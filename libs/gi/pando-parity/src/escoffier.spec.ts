@@ -95,27 +95,30 @@ describe('Escoffier WR ↔ Pando finals', () => {
     [false, true, false],
     [false, false, true],
     [true, true, true],
-  ] as const)('aligned finals (a4SkillBurstHit=%s c1AfterSkillBurst=%s c2Stacks=%s)', (a4SkillBurstHit, c1AfterSkillBurst, c2Stacks) => {
-    const fixture = withConds(a4SkillBurstHit, c1AfterSkillBurst, c2Stacks)
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    // WR-hidden teamBuff stats do not move DEFAULT_FINALS in solo (see header).
-    assertFinals(wr, pando)
-    assertPandoListingsFinite(pando)
+  ] as const)(
+    'aligned finals (a4SkillBurstHit=%s c1AfterSkillBurst=%s c2Stacks=%s)',
+    (a4SkillBurstHit, c1AfterSkillBurst, c2Stacks) => {
+      const fixture = withConds(a4SkillBurstHit, c1AfterSkillBurst, c2Stacks)
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      // WR-hidden teamBuff stats do not move DEFAULT_FINALS in solo (see header).
+      assertFinals(wr, pando)
+      assertPandoListingsFinite(pando)
 
-    const names = pandoListingNames(pando)
-    for (const name of [
-      'charged',
-      'skill',
-      'parfaitDmg',
-      'bladeDmg',
-      'burst',
-      'burst_heal',
-      'a1_heal',
-      'c6',
-      'c2Stacks_cryo_dmgInc',
-    ]) {
-      expect(names, name).toContain(name)
+      const names = pandoListingNames(pando)
+      for (const name of [
+        'charged',
+        'skill',
+        'parfaitDmg',
+        'bladeDmg',
+        'burst',
+        'burst_heal',
+        'a1_heal',
+        'c6',
+        'c2Stacks_cryo_dmgInc',
+      ]) {
+        expect(names, name).toContain(name)
+      }
     }
-  })
+  )
 })

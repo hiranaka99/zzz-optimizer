@@ -17,7 +17,7 @@ import {
   TextField,
   useTheme,
 } from '@mui/material'
-import type { ReactNode } from 'react'
+import type { ReactNode, JSX } from 'react'
 import { Suspense, useMemo } from 'react'
 import { ColorText } from './ColorText'
 /**

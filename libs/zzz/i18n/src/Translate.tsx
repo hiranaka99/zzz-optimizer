@@ -19,7 +19,7 @@ function LinkedTooltip({
   ns?: string
   baseKey18?: string
   color?: string
-  children?: ReactElement
+  children?: ReactElement<any>
 }) {
   const tooltipContent = (
     <>

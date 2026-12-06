@@ -103,15 +103,18 @@ describe('Kinich WR ↔ Pando finals', () => {
     [0, false, false],
     [2, false, false],
     [0, true, true],
-  ] as const)('aligned finals (a4=%s c2Hit=%s c2First=%s)', (a4, c2Hit, c2First) => {
-    const fixture =
-      a4 || c2Hit || c2First ? withConds(a4, c2Hit, c2First) : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    assertFinals(wr, pando)
-    assertPandoListingsFinite(pando)
-    expect(pandoListingNames(pando)).toEqual(
-      expect.arrayContaining(EXPECTED_LISTINGS)
-    )
-  })
+  ] as const)(
+    'aligned finals (a4=%s c2Hit=%s c2First=%s)',
+    (a4, c2Hit, c2First) => {
+      const fixture =
+        a4 || c2Hit || c2First ? withConds(a4, c2Hit, c2First) : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      assertFinals(wr, pando)
+      assertPandoListingsFinite(pando)
+      expect(pandoListingNames(pando)).toEqual(
+        expect.arrayContaining(EXPECTED_LISTINGS)
+      )
+    }
+  )
 })

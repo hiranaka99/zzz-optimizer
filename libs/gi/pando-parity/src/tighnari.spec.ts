@@ -115,28 +115,31 @@ describe('Tighnari WR ↔ Pando finals', () => {
     [false, true, false],
     [false, false, true],
     [true, true, true],
-  ] as const)('aligned finals (p1AfterWreath=%s c2EnemyField=%s c4React=%s)', (p1AfterWreath, c2EnemyField, c4React) => {
-    const fixture =
-      p1AfterWreath || c2EnemyField || c4React
-        ? withConds(p1AfterWreath, c2EnemyField, c4React)
-        : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    assertFinals(
-      wr,
-      pando,
-      c4React ? DEFAULT_FINALS.filter((s) => s !== 'eleMas') : DEFAULT_FINALS
-    )
-    assertPandoListingsFinite(pando)
-    expect(pandoListingNames(pando)).toEqual(
-      expect.arrayContaining(EXPECTED_LISTINGS)
-    )
-
-    if (c4React) {
-      const off = buildPando(FIXTURE)
-      expect(pando.compute(own.final.eleMas).val as number).toBeGreaterThan(
-        off.compute(own.final.eleMas).val as number
+  ] as const)(
+    'aligned finals (p1AfterWreath=%s c2EnemyField=%s c4React=%s)',
+    (p1AfterWreath, c2EnemyField, c4React) => {
+      const fixture =
+        p1AfterWreath || c2EnemyField || c4React
+          ? withConds(p1AfterWreath, c2EnemyField, c4React)
+          : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      assertFinals(
+        wr,
+        pando,
+        c4React ? DEFAULT_FINALS.filter((s) => s !== 'eleMas') : DEFAULT_FINALS
       )
+      assertPandoListingsFinite(pando)
+      expect(pandoListingNames(pando)).toEqual(
+        expect.arrayContaining(EXPECTED_LISTINGS)
+      )
+
+      if (c4React) {
+        const off = buildPando(FIXTURE)
+        expect(pando.compute(own.final.eleMas).val as number).toBeGreaterThan(
+          off.compute(own.final.eleMas).val as number
+        )
+      }
     }
-  })
+  )
 })

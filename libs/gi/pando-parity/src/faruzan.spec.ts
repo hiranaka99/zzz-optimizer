@@ -122,31 +122,35 @@ describe('Faruzan WR ↔ Pando finals', () => {
   test.each([
     [false, false, false, false],
     [true, true, true, true],
-  ] as const)('aligned finals (burstBenefit=%s burstHit=%s a4Active=%s c6Crit=%s)', (burstBenefit, burstHit, a4Active, c6Crit) => {
-    const fixture = withConds(burstBenefit, burstHit, a4Active, c6Crit)
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    // TeamBuff anemo_dmg_ / enemy RES / A4 base / C6 critDMG_ are hidden in solo WR.
-    assertFinals(wr, pando)
-    assertPandoListingsFinite(pando)
-    expect(pandoListingNames(pando)).toEqual(
-      expect.arrayContaining(EXPECTED_LISTINGS)
-    )
+  ] as const)(
+    'aligned finals (burstBenefit=%s burstHit=%s a4Active=%s c6Crit=%s)',
+    (burstBenefit, burstHit, a4Active, c6Crit) => {
+      const fixture = withConds(burstBenefit, burstHit, a4Active, c6Crit)
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      // TeamBuff anemo_dmg_ / enemy RES / A4 base / C6 critDMG_ are hidden in solo WR.
+      assertFinals(wr, pando)
+      assertPandoListingsFinite(pando)
+      expect(pandoListingNames(pando)).toEqual(
+        expect.arrayContaining(EXPECTED_LISTINGS)
+      )
 
-    const pandoAnemoDmg_ = pando.compute(own.final.dmg_.anemo).val as number
-    // C5 burst +3 on talent 8 → burst lvl 11 → dm.burst.anemo_dmg_[10] = 0.342
-    expect(pandoAnemoDmg_).toBeCloseTo(burstBenefit ? 0.342 : 0)
+      const pandoAnemoDmg_ = pando.compute(own.final.dmg_.anemo).val as number
+      // C5 burst +3 on talent 8 → burst lvl 11 → dm.burst.anemo_dmg_[10] = 0.342
+      expect(pandoAnemoDmg_).toBeCloseTo(burstBenefit ? 0.342 : 0)
 
-    const pandoAnemoRes = pando.compute(enemy.common.preRes.anemo).val as number
-    expect(pandoAnemoRes).toBeCloseTo(burstHit ? 0.1 - 0.3 : 0.1)
+      const pandoAnemoRes = pando.compute(enemy.common.preRes.anemo)
+        .val as number
+      expect(pandoAnemoRes).toBeCloseTo(burstHit ? 0.1 - 0.3 : 0.1)
 
-    const pandoAnemoCritDmg = pando.compute(own.final.critDMG_.anemo)
-      .val as number
-    const offAnemoCritDmg = buildPando(
-      withConds(false, false, false, false)
-    ).compute(own.final.critDMG_.anemo).val as number
-    expect(pandoAnemoCritDmg).toBeCloseTo(
-      offAnemoCritDmg + (burstBenefit && c6Crit ? 0.4 : 0)
-    )
-  })
+      const pandoAnemoCritDmg = pando.compute(own.final.critDMG_.anemo)
+        .val as number
+      const offAnemoCritDmg = buildPando(
+        withConds(false, false, false, false)
+      ).compute(own.final.critDMG_.anemo).val as number
+      expect(pandoAnemoCritDmg).toBeCloseTo(
+        offAnemoCritDmg + (burstBenefit && c6Crit ? 0.4 : 0)
+      )
+    }
+  )
 })

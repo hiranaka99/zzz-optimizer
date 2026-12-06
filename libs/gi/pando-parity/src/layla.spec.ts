@@ -98,15 +98,18 @@ describe('Layla WR ↔ Pando finals', () => {
     [4, false],
     [0, true],
     [4, true],
-  ] as const)('aligned finals (a1Stacks=%s c4Active=%s)', (a1Stacks, c4Active) => {
-    const fixture =
-      a1Stacks || c4Active ? withConds(a1Stacks, c4Active) : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    assertFinals(wr, pando)
-    assertPandoListingsFinite(pando)
-    expect(pandoListingNames(pando)).toEqual(
-      expect.arrayContaining(EXPECTED_LISTINGS)
-    )
-  })
+  ] as const)(
+    'aligned finals (a1Stacks=%s c4Active=%s)',
+    (a1Stacks, c4Active) => {
+      const fixture =
+        a1Stacks || c4Active ? withConds(a1Stacks, c4Active) : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      assertFinals(wr, pando)
+      assertPandoListingsFinite(pando)
+      expect(pandoListingNames(pando)).toEqual(
+        expect.arrayContaining(EXPECTED_LISTINGS)
+      )
+    }
+  )
 })

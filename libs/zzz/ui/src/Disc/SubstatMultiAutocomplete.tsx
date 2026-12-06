@@ -28,7 +28,7 @@ export function SubstatMultiAutocomplete<
     () =>
       allSubstatKeys.map((key) => ({
         key,
-        label: `${tk(key)}${getUnitStr(key)}`,
+        label: `${tk(key as string)}${getUnitStr(key)}`,
       })),
     [allSubstatKeys, tk]
   )

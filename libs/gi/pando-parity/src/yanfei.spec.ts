@@ -111,17 +111,20 @@ describe('Yanfei WR ↔ Pando finals', () => {
     [false, 4, false],
     [false, 0, true],
     [true, 4, true],
-  ] as const)('aligned finals (afterBurst=%s p1Seals=%s c2EnemyHp=%s)', (afterBurst, p1Seals, c2EnemyHp) => {
-    const fixture =
-      afterBurst || p1Seals || c2EnemyHp
-        ? withConds(afterBurst, p1Seals, c2EnemyHp)
-        : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    assertFinals(wr, pando)
-    assertPandoListingsFinite(pando)
-    expect(pandoListingNames(pando)).toEqual(
-      expect.arrayContaining(EXPECTED_LISTINGS)
-    )
-  })
+  ] as const)(
+    'aligned finals (afterBurst=%s p1Seals=%s c2EnemyHp=%s)',
+    (afterBurst, p1Seals, c2EnemyHp) => {
+      const fixture =
+        afterBurst || p1Seals || c2EnemyHp
+          ? withConds(afterBurst, p1Seals, c2EnemyHp)
+          : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      assertFinals(wr, pando)
+      assertPandoListingsFinite(pando)
+      expect(pandoListingNames(pando)).toEqual(
+        expect.arrayContaining(EXPECTED_LISTINGS)
+      )
+    }
+  )
 })

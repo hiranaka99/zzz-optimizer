@@ -118,19 +118,22 @@ describe('RaidenShogun WR ↔ Pando finals', () => {
     [true, false, false],
     [false, true, false],
     [true, true, true],
-  ] as const)('aligned finals (skillEye=%s InBurst=%s c4=%s)', (skillEye, inBurst, c4) => {
-    const fixture =
-      skillEye || inBurst || c4 ? withConds(skillEye, inBurst, c4) : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    assertFinals(
-      wr,
-      pando,
-      c4 ? DEFAULT_FINALS.filter((s) => s !== 'atk') : DEFAULT_FINALS
-    )
-    assertPandoListingsFinite(pando)
-    expect(pandoListingNames(pando)).toEqual(
-      expect.arrayContaining(EXPECTED_LISTINGS)
-    )
-  })
+  ] as const)(
+    'aligned finals (skillEye=%s InBurst=%s c4=%s)',
+    (skillEye, inBurst, c4) => {
+      const fixture =
+        skillEye || inBurst || c4 ? withConds(skillEye, inBurst, c4) : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      assertFinals(
+        wr,
+        pando,
+        c4 ? DEFAULT_FINALS.filter((s) => s !== 'atk') : DEFAULT_FINALS
+      )
+      assertPandoListingsFinite(pando)
+      expect(pandoListingNames(pando)).toEqual(
+        expect.arrayContaining(EXPECTED_LISTINGS)
+      )
+    }
+  )
 })

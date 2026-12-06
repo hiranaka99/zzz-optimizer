@@ -127,8 +127,9 @@ function FormulaAccordian({ node }: { node: CalcResult }) {
     (_e: React.SyntheticEvent, isExpanded: boolean) => setExpanded(isExpanded),
     []
   )
-  const scrollRef =
-    useRef<HTMLDivElement>() as MutableRefObject<HTMLDivElement | null>
+  const scrollRef = useRef<HTMLDivElement>(
+    undefined
+  ) as MutableRefObject<HTMLDivElement | null>
 
   useEffect(() => {
     if (node === contextNode)

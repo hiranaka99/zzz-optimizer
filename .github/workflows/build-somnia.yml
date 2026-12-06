@@ -41,7 +41,7 @@ on:
       - 'libs/sr/solver/**'
       - 'libs/sr/ui/**'
       - 'libs/zzz/**'
-    types: [opened, reopened, synchronize, labeled]
+    types: [ opened, reopened, synchronize, labeled ]
 
 jobs:
   build:

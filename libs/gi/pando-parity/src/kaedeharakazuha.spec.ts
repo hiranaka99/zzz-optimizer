@@ -154,25 +154,28 @@ describe('KaedeharaKazuha WR ↔ Pando finals', () => {
     [false, false, false, true, false, false],
     [false, false, false, false, false, true],
     [true, true, true, true, true, true],
-  ] as const)('aligned finals (swirlpyro=%s burstAbs=%s skillAbs=%s c2=%s c2p=%s c6=%s)', (swirlpyro, burstAbsorbPyro, skillAbsorbPyro, c2, c2p, c6) => {
-    const anyCond =
-      swirlpyro || burstAbsorbPyro || skillAbsorbPyro || c2 || c2p || c6
-    const fixture = anyCond
-      ? withConds(swirlpyro, burstAbsorbPyro, skillAbsorbPyro, c2, c2p, c6)
-      : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    assertFinals(wr, pando)
-    assertPandoListingsFinite(pando)
-    expect(pandoListingNames(pando)).toEqual(
-      expect.arrayContaining(EXPECTED_LISTINGS)
-    )
-
-    if (c2) {
-      const off = buildPando(FIXTURE)
-      expect(pando.compute(own.final.eleMas).val as number).toBeGreaterThan(
-        off.compute(own.final.eleMas).val as number
+  ] as const)(
+    'aligned finals (swirlpyro=%s burstAbs=%s skillAbs=%s c2=%s c2p=%s c6=%s)',
+    (swirlpyro, burstAbsorbPyro, skillAbsorbPyro, c2, c2p, c6) => {
+      const anyCond =
+        swirlpyro || burstAbsorbPyro || skillAbsorbPyro || c2 || c2p || c6
+      const fixture = anyCond
+        ? withConds(swirlpyro, burstAbsorbPyro, skillAbsorbPyro, c2, c2p, c6)
+        : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      assertFinals(wr, pando)
+      assertPandoListingsFinite(pando)
+      expect(pandoListingNames(pando)).toEqual(
+        expect.arrayContaining(EXPECTED_LISTINGS)
       )
+
+      if (c2) {
+        const off = buildPando(FIXTURE)
+        expect(pando.compute(own.final.eleMas).val as number).toBeGreaterThan(
+          off.compute(own.final.eleMas).val as number
+        )
+      }
     }
-  })
+  )
 })

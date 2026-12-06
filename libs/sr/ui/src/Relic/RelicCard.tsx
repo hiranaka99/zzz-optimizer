@@ -33,7 +33,7 @@ import {
   SvgIcon,
   Typography,
 } from '@mui/material'
-import { Suspense } from 'react'
+import { Suspense, type JSX } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LocationAutocomplete, StatDisplay } from '../Character'
 import { LocationName } from '../Components'

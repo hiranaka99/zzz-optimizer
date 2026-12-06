@@ -112,28 +112,31 @@ describe('YaeMiko WR ↔ Pando finals', () => {
     [true, true, false],
     [false, false, true],
     [true, true, true],
-  ] as const)('aligned finals (revelation=%s c2=%s c4=%s)', (lockRevelation, c2, c4) => {
-    const fixture =
-      lockRevelation || c2 || c4 ? withConds(lockRevelation, c2, c4) : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    assertFinals(
-      wr,
-      pando,
-      lockRevelation && c2
-        ? DEFAULT_FINALS.filter((s) => s !== 'eleMas')
-        : DEFAULT_FINALS
-    )
-    assertPandoListingsFinite(pando)
-    expect(pandoListingNames(pando)).toEqual(
-      expect.arrayContaining(EXPECTED_LISTINGS)
-    )
-
-    if (lockRevelation && c2) {
-      const off = buildPando(FIXTURE)
-      expect(pando.compute(own.final.eleMas).val as number).toBeGreaterThan(
-        off.compute(own.final.eleMas).val as number
+  ] as const)(
+    'aligned finals (revelation=%s c2=%s c4=%s)',
+    (lockRevelation, c2, c4) => {
+      const fixture =
+        lockRevelation || c2 || c4 ? withConds(lockRevelation, c2, c4) : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      assertFinals(
+        wr,
+        pando,
+        lockRevelation && c2
+          ? DEFAULT_FINALS.filter((s) => s !== 'eleMas')
+          : DEFAULT_FINALS
       )
+      assertPandoListingsFinite(pando)
+      expect(pandoListingNames(pando)).toEqual(
+        expect.arrayContaining(EXPECTED_LISTINGS)
+      )
+
+      if (lockRevelation && c2) {
+        const off = buildPando(FIXTURE)
+        expect(pando.compute(own.final.eleMas).val as number).toBeGreaterThan(
+          off.compute(own.final.eleMas).val as number
+        )
+      }
     }
-  })
+  )
 })

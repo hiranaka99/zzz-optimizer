@@ -120,17 +120,20 @@ describe('Nefer WR ↔ Pando finals', () => {
     [0, 5, false],
     [0, 0, true],
     [5, 5, true],
-  ] as const)('aligned finals (a1VeilStacks=%s burstVeilsAbsorbed=%s c4ShadowDance=%s)', (a1VeilStacks, burstVeilsAbsorbed, c4ShadowDance) => {
-    const fixture =
-      a1VeilStacks || burstVeilsAbsorbed || c4ShadowDance
-        ? withConds(a1VeilStacks, burstVeilsAbsorbed, c4ShadowDance)
-        : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    assertFinals(wr, pando)
-    assertPandoListingsFinite(pando)
-    expect(pandoListingNames(pando)).toEqual(
-      expect.arrayContaining(EXPECTED_LISTINGS)
-    )
-  })
+  ] as const)(
+    'aligned finals (a1VeilStacks=%s burstVeilsAbsorbed=%s c4ShadowDance=%s)',
+    (a1VeilStacks, burstVeilsAbsorbed, c4ShadowDance) => {
+      const fixture =
+        a1VeilStacks || burstVeilsAbsorbed || c4ShadowDance
+          ? withConds(a1VeilStacks, burstVeilsAbsorbed, c4ShadowDance)
+          : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      assertFinals(wr, pando)
+      assertPandoListingsFinite(pando)
+      expect(pandoListingNames(pando)).toEqual(
+        expect.arrayContaining(EXPECTED_LISTINGS)
+      )
+    }
+  )
 })

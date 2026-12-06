@@ -44,7 +44,7 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material'
-import type { ReactNode } from 'react'
+import type { ReactNode, JSX } from 'react'
 import {
   memo,
   Suspense,

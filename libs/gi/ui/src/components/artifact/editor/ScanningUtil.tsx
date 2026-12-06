@@ -1,7 +1,14 @@
 import { imageDataToCanvas } from '@genshin-optimizer/common/img-util'
 import { BorrowManager } from '@genshin-optimizer/common/util'
-import type { RecognizeResult, Scheduler } from 'tesseract.js'
+import type { Block, RecognizeResult, Scheduler } from 'tesseract.js'
 import { createScheduler, createWorker } from 'tesseract.js'
+
+/** Tesseract.js 6+ no longer returns a flat line list; collect it from the block tree. */
+function pageLines(blocks: Block[] | null) {
+  return (blocks ?? []).flatMap((block) =>
+    block.paragraphs.flatMap((paragraph) => paragraph.lines)
+  )
+}
 
 const workerCount = 2
 
@@ -36,7 +43,9 @@ export async function textsFromImage(
     async (scheduler) =>
       (await (
         await scheduler
-      ).addJob('recognize', canvas, options)) as RecognizeResult
+      ).addJob('recognize', canvas, options, {
+        blocks: true,
+      })) as RecognizeResult
   )
-  return rec.data.lines.map((line) => line.text)
+  return pageLines(rec.data.blocks).map((line) => line.text)
 }

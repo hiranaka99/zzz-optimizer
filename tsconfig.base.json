@@ -10,7 +10,7 @@
     "importHelpers": true,
     "target": "es6",
     "module": "nodenext",
-    "lib": ["es2021", "dom"],
+    "lib": ["es2022", "dom"],
     "skipLibCheck": true,
     "skipDefaultLibCheck": true,
     "strict": true,

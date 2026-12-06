@@ -26,7 +26,7 @@ import {
   Skeleton,
   Typography,
 } from '@mui/material'
-import { Suspense, useMemo } from 'react'
+import { Suspense, useMemo, type JSX } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LocationAutocomplete, StatDisplay } from '../Character'
 import { LocationName } from '../Components'

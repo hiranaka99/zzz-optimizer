@@ -114,35 +114,38 @@ describe('Dori WR ↔ Pando finals', () => {
     [false, true, false],
     [false, false, true],
     [true, true, true],
-  ] as const)('aligned finals (c4BelowHp=%s c4BelowEner=%s c6AfterSkill=%s)', (c4BelowHp, c4BelowEner, c6AfterSkill) => {
-    const fixture =
-      c4BelowHp || c4BelowEner || c6AfterSkill
-        ? withConds(c4BelowHp, c4BelowEner, c6AfterSkill)
-        : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    assertFinals(
-      wr,
-      pando,
-      c4BelowEner
-        ? DEFAULT_FINALS.filter((s) => s !== 'enerRech_')
-        : DEFAULT_FINALS
-    )
-    assertPandoListingsFinite(pando)
-    expect(pandoListingNames(pando)).toEqual(
-      expect.arrayContaining(EXPECTED_LISTINGS)
-    )
+  ] as const)(
+    'aligned finals (c4BelowHp=%s c4BelowEner=%s c6AfterSkill=%s)',
+    (c4BelowHp, c4BelowEner, c6AfterSkill) => {
+      const fixture =
+        c4BelowHp || c4BelowEner || c6AfterSkill
+          ? withConds(c4BelowHp, c4BelowEner, c6AfterSkill)
+          : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      assertFinals(
+        wr,
+        pando,
+        c4BelowEner
+          ? DEFAULT_FINALS.filter((s) => s !== 'enerRech_')
+          : DEFAULT_FINALS
+      )
+      assertPandoListingsFinite(pando)
+      expect(pandoListingNames(pando)).toEqual(
+        expect.arrayContaining(EXPECTED_LISTINGS)
+      )
 
-    if (c4BelowEner) {
-      const off = buildPando(FIXTURE)
-      expect(pando.compute(own.premod.enerRech_).val as number).toBeGreaterThan(
-        off.compute(own.premod.enerRech_).val as number
-      )
+      if (c4BelowEner) {
+        const off = buildPando(FIXTURE)
+        expect(
+          pando.compute(own.premod.enerRech_).val as number
+        ).toBeGreaterThan(off.compute(own.premod.enerRech_).val as number)
+      }
+      if (c4BelowHp) {
+        expect(
+          pando.compute(own.premod.incHeal_).val as number
+        ).toBeGreaterThan(0)
+      }
     }
-    if (c4BelowHp) {
-      expect(pando.compute(own.premod.incHeal_).val as number).toBeGreaterThan(
-        0
-      )
-    }
-  })
+  )
 })

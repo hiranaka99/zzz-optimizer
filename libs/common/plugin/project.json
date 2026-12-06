@@ -38,16 +38,19 @@
       }
     },
     "test": {
-      "executor": "@nx/vitest:test",
-      "outputs": ["{options.reportsDirectory}"],
-      "options": {
-        "reportsDirectory": "{workspaceRoot}/coverage/{projectRoot}",
-        "passWithNoTests": true
-      },
       "configurations": {
         "ci": {
-          "coverage": true
+          "coverage.enabled": true
         }
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": ["production", "^production"],
+      "options": {
+        "command": "tsc -p tsconfig.lib.json --noEmit",
+        "cwd": "libs/common/plugin"
       }
     }
   }

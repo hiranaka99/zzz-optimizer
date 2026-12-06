@@ -17,7 +17,7 @@ on:
       - 'apps/somnia-e2e/**'
       - 'libs/sr/**'
       - 'libs/zzz/**'
-    types: [opened, reopened, synchronize, labeled]
+    types: [ opened, reopened, synchronize, labeled ]
 
 jobs:
   call-build:

@@ -269,29 +269,29 @@ const shapes: { name: string; bounds: MinMax[]; err: number }[] = [
 ]
 
 describe('monomial bound LPs', () => {
-  test.each([
-    'upper',
-    'lower',
-  ] as const)('terminates on the reported %s bound', (direction) => {
-    const { cons, objective, nVar } = monomialLP(reported, direction)
-    const soln = solveLP(objective, cons)
-    // Feasibility here *is* the statement that the resulting linear bound is valid on
-    // every corner of the box; the objective only measures how tight it is.
-    expect(isFeasible(cons, soln)).toBe(true)
-    expect(soln[nVar + 1]).toBeGreaterThanOrEqual(0)
-    expect(Number.isFinite(soln[nVar + 1])).toBe(true)
-  })
+  test.each(['upper', 'lower'] as const)(
+    'terminates on the reported %s bound',
+    (direction) => {
+      const { cons, objective, nVar } = monomialLP(reported, direction)
+      const soln = solveLP(objective, cons)
+      // Feasibility here *is* the statement that the resulting linear bound is valid on
+      // every corner of the box; the objective only measures how tight it is.
+      expect(isFeasible(cons, soln)).toBe(true)
+      expect(soln[nVar + 1]).toBeGreaterThanOrEqual(0)
+      expect(Number.isFinite(soln[nVar + 1])).toBe(true)
+    }
+  )
 
-  test.each([
-    'upper',
-    'lower',
-  ] as const)('finds the optimal %s bound for the reported case', (direction) => {
-    const { cons, objective, nVar } = monomialLP(reported, direction)
-    // Optimum cross-checked with Dantzig's rule and Bland's rule, both directions.
-    // Loosen to `toBeLessThanOrEqual` if the solver ever settles for a feasible
-    // but suboptimal vertex — the bound is still correct, just less tight.
-    expect(solveLP(objective, cons)[nVar + 1]).toBeCloseTo(0.332591421396, 8)
-  })
+  test.each(['upper', 'lower'] as const)(
+    'finds the optimal %s bound for the reported case',
+    (direction) => {
+      const { cons, objective, nVar } = monomialLP(reported, direction)
+      // Optimum cross-checked with Dantzig's rule and Bland's rule, both directions.
+      // Loosen to `toBeLessThanOrEqual` if the solver ever settles for a feasible
+      // but suboptimal vertex — the bound is still correct, just less tight.
+      expect(solveLP(objective, cons)[nVar + 1]).toBeCloseTo(0.332591421396, 8)
+    }
+  )
 
   describe.each(shapes)('$name', ({ bounds, err }) => {
     test.each(['upper', 'lower'] as const)('%s bound', (direction) => {
@@ -340,15 +340,15 @@ describe('solveLPBland', () => {
   })
 
   // The case `solveLP` cycles on; this is the solver it hands off to
-  test.each([
-    'upper',
-    'lower',
-  ] as const)('solves the reported %s bound outright', (direction) => {
-    const { cons, objective, nVar } = monomialLP(reported, direction)
-    const soln = solveLPBland(objective, cons)
-    expect(isFeasible(cons, soln)).toBe(true)
-    expect(soln[nVar + 1]).toBeCloseTo(0.332591421396, 8)
-  })
+  test.each(['upper', 'lower'] as const)(
+    'solves the reported %s bound outright',
+    (direction) => {
+      const { cons, objective, nVar } = monomialLP(reported, direction)
+      const soln = solveLPBland(objective, cons)
+      expect(isFeasible(cons, soln)).toBe(true)
+      expect(soln[nVar + 1]).toBeCloseTo(0.332591421396, 8)
+    }
+  )
 
   describe.each(shapes)('$name', ({ bounds, err }) => {
     test.each(['upper', 'lower'] as const)('%s bound', (direction) => {

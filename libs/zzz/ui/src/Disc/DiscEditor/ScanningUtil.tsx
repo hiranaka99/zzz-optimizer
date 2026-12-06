@@ -1,7 +1,13 @@
 import { imageDataToCanvas } from '@genshin-optimizer/common/img-util'
 import { BorrowManager } from '@genshin-optimizer/common/util'
 import type { OcrTextLine } from '@genshin-optimizer/zzz/disc-scanner'
-import type { Line, RecognizeResult, Scheduler, Word } from 'tesseract.js'
+import type {
+  Block,
+  Line,
+  RecognizeResult,
+  Scheduler,
+  Word,
+} from 'tesseract.js'
 import { createScheduler, createWorker } from 'tesseract.js'
 
 function contentWordsForLine(line: Line) {
@@ -53,6 +59,13 @@ function lineBoxFromWords(line: Line) {
   return unionBoxes(tessBox, unionWordBox(words))
 }
 
+/** Tesseract.js 6+ no longer returns a flat line list; collect it from the block tree. */
+function pageLines(blocks: Block[] | null) {
+  return (blocks ?? []).flatMap((block) =>
+    block.paragraphs.flatMap((paragraph) => paragraph.lines)
+  )
+}
+
 const workerCount = 2
 
 const schedulers = new BorrowManager(
@@ -83,9 +96,11 @@ export async function linesFromImage(
     async (scheduler) =>
       (await (
         await scheduler
-      ).addJob('recognize', canvas, options)) as RecognizeResult
+      ).addJob('recognize', canvas, options, {
+        blocks: true,
+      })) as RecognizeResult
   )
-  return rec.data.lines
+  return pageLines(rec.data.blocks)
     .map((line) => {
       const contentWords = contentWordsForLine(line)
       const { x, y, width, height } = lineBoxFromWords(line)

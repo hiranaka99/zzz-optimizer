@@ -136,28 +136,31 @@ describe('Eula WR ↔ Pando finals', () => {
     [0, true, 0, false, false],
     [0, false, 30, true, true],
     [2, true, 30, true, true],
-  ] as const)('aligned finals (grim=%s consumed=%s sword=%s c4=%s tidal=%s)', (grimheart, grimheartConsumed, lightfall, c4, tidal) => {
-    const fixture =
-      grimheart || grimheartConsumed || lightfall || c4 || tidal
-        ? withConds(grimheart, grimheartConsumed, lightfall, c4, tidal)
-        : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    assertFinals(
-      wr,
-      pando,
-      grimheart ? DEFAULT_FINALS.filter((s) => s !== 'def') : DEFAULT_FINALS
-    )
-    assertPandoListingsFinite(pando)
-    expect(pandoListingNames(pando)).toEqual(
-      expect.arrayContaining(EXPECTED_LISTINGS)
-    )
-
-    if (grimheart) {
-      const off = buildPando(FIXTURE)
-      expect(pando.compute(own.final.def).val as number).toBeGreaterThan(
-        off.compute(own.final.def).val as number
+  ] as const)(
+    'aligned finals (grim=%s consumed=%s sword=%s c4=%s tidal=%s)',
+    (grimheart, grimheartConsumed, lightfall, c4, tidal) => {
+      const fixture =
+        grimheart || grimheartConsumed || lightfall || c4 || tidal
+          ? withConds(grimheart, grimheartConsumed, lightfall, c4, tidal)
+          : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      assertFinals(
+        wr,
+        pando,
+        grimheart ? DEFAULT_FINALS.filter((s) => s !== 'def') : DEFAULT_FINALS
       )
+      assertPandoListingsFinite(pando)
+      expect(pandoListingNames(pando)).toEqual(
+        expect.arrayContaining(EXPECTED_LISTINGS)
+      )
+
+      if (grimheart) {
+        const off = buildPando(FIXTURE)
+        expect(pando.compute(own.final.def).val as number).toBeGreaterThan(
+          off.compute(own.final.def).val as number
+        )
+      }
     }
-  })
+  )
 })

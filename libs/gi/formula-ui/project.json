@@ -22,13 +22,6 @@
       "options": {
         "command": "ts-node --project libs/gi/formula-ui/tsconfig.lib.json libs/gi/formula-ui/scripts/check-ui-coverage.ts"
       }
-    },
-    "test": {
-      "executor": "@nx/vitest:test",
-      "outputs": ["{options.reportsDirectory}"],
-      "options": {
-        "reportsDirectory": "{workspaceRoot}/coverage/libs/gi/formula-ui"
-      }
     }
   }
 }

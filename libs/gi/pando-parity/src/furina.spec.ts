@@ -145,31 +145,34 @@ describe('Furina WR ↔ Pando finals', () => {
     [0, 0, 0, true, false],
     [0, 0, 0, true, true],
     [4, 400, 400, true, true],
-  ] as const)('aligned finals (skillHpConsumeStacks=%s burstFanfare=%s c2Overstack=%s c6=%s c6Pneuma=%s)', (skillHpConsumeStacks, burstFanfare, c2Overstack, c6, c6Pneuma) => {
-    const fixture =
-      skillHpConsumeStacks || burstFanfare || c2Overstack || c6 || c6Pneuma
-        ? withConds(
-            skillHpConsumeStacks,
-            burstFanfare,
-            c2Overstack,
-            c6,
-            c6Pneuma
-          )
-        : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    // Fanfare teamBuff dmg_/incHeal_ are hidden in solo WR UIData and are
-    // not in DEFAULT_FINALS. C2 hp_ is own, so hp still compares.
-    assertFinals(wr, pando)
-    assertPandoListingsFinite(pando)
-    expect(pandoListingNames(pando)).toEqual(
-      expect.arrayContaining(EXPECTED_LISTINGS)
-    )
-
-    if (c2Overstack) {
-      expect(pando.compute(own.premod.hp_).val as number).toBeCloseTo(
-        c2Overstack * C2_HP_PER_STACK
+  ] as const)(
+    'aligned finals (skillHpConsumeStacks=%s burstFanfare=%s c2Overstack=%s c6=%s c6Pneuma=%s)',
+    (skillHpConsumeStacks, burstFanfare, c2Overstack, c6, c6Pneuma) => {
+      const fixture =
+        skillHpConsumeStacks || burstFanfare || c2Overstack || c6 || c6Pneuma
+          ? withConds(
+              skillHpConsumeStacks,
+              burstFanfare,
+              c2Overstack,
+              c6,
+              c6Pneuma
+            )
+          : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      // Fanfare teamBuff dmg_/incHeal_ are hidden in solo WR UIData and are
+      // not in DEFAULT_FINALS. C2 hp_ is own, so hp still compares.
+      assertFinals(wr, pando)
+      assertPandoListingsFinite(pando)
+      expect(pandoListingNames(pando)).toEqual(
+        expect.arrayContaining(EXPECTED_LISTINGS)
       )
+
+      if (c2Overstack) {
+        expect(pando.compute(own.premod.hp_).val as number).toBeCloseTo(
+          c2Overstack * C2_HP_PER_STACK
+        )
+      }
     }
-  })
+  )
 })

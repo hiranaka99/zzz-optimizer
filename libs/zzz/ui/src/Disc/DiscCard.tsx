@@ -31,7 +31,7 @@ import {
   Typography,
 } from '@mui/material'
 import type { Theme } from '@mui/system'
-import type { ReactNode } from 'react'
+import type { ReactNode, JSX } from 'react'
 import { memo, Suspense, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StatDisplay } from '../Character'

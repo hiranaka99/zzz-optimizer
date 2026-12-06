@@ -5,12 +5,13 @@
   "implicitDependencies": ["somnia"],
   "targets": {
     "e2e": {
-      "executor": "@nx/vitest:test",
-      "outputs": ["{options.reportsDirectory}"],
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": ["default", "^production"],
+      "outputs": ["{workspaceRoot}/coverage/somnia-e2e"],
       "options": {
-        "reportsDirectory": "{workspaceRoot}/coverage/{projectRoot}",
-        "configFile": "apps/somnia-e2e/vitest.e2e.config.ts",
-        "passWithNoTests": true
+        "command": "vitest run --config apps/somnia-e2e/vitest.e2e.config.ts",
+        "cwd": "."
       }
     }
   }

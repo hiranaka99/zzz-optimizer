@@ -130,17 +130,20 @@ describe('Varesa WR ↔ Pando finals', () => {
     [false, 0, true, false],
     [false, 0, false, true],
     [true, 2, true, true],
-  ] as const)('aligned finals (a1Rainbow=%s a4NsBurst=%s c4Diligent=%s c4FpApex=%s)', (a1Rainbow, a4NsBurst, c4Diligent, c4FpApex) => {
-    const fixture =
-      a1Rainbow || a4NsBurst || c4Diligent || c4FpApex
-        ? withConds(a1Rainbow, a4NsBurst, c4Diligent, c4FpApex)
-        : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    assertFinals(wr, pando)
-    assertPandoListingsFinite(pando)
-    expect(pandoListingNames(pando)).toEqual(
-      expect.arrayContaining(EXPECTED_LISTINGS)
-    )
-  })
+  ] as const)(
+    'aligned finals (a1Rainbow=%s a4NsBurst=%s c4Diligent=%s c4FpApex=%s)',
+    (a1Rainbow, a4NsBurst, c4Diligent, c4FpApex) => {
+      const fixture =
+        a1Rainbow || a4NsBurst || c4Diligent || c4FpApex
+          ? withConds(a1Rainbow, a4NsBurst, c4Diligent, c4FpApex)
+          : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      assertFinals(wr, pando)
+      assertPandoListingsFinite(pando)
+      expect(pandoListingNames(pando)).toEqual(
+        expect.arrayContaining(EXPECTED_LISTINGS)
+      )
+    }
+  )
 })

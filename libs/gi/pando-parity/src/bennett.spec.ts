@@ -102,26 +102,31 @@ describe('Bennett WR ↔ Pando finals', () => {
     [true, false],
     [false, true],
     [true, true],
-  ] as const)('aligned finals (activeInArea=%s underHP=%s)', (activeInArea, underHP) => {
-    const fixture =
-      activeInArea || underHP ? withConds(activeInArea, underHP) : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    assertFinals(
-      wr,
-      pando,
-      activeInArea ? DEFAULT_FINALS.filter((s) => s !== 'atk') : DEFAULT_FINALS
-    )
-    assertPandoListingsFinite(pando)
-    expect(pandoListingNames(pando)).toEqual(
-      expect.arrayContaining(EXPECTED_LISTINGS)
-    )
-
-    if (activeInArea) {
-      const off = buildPando(FIXTURE)
-      expect(pando.compute(own.final.atk).val as number).toBeGreaterThan(
-        off.compute(own.final.atk).val as number
+  ] as const)(
+    'aligned finals (activeInArea=%s underHP=%s)',
+    (activeInArea, underHP) => {
+      const fixture =
+        activeInArea || underHP ? withConds(activeInArea, underHP) : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      assertFinals(
+        wr,
+        pando,
+        activeInArea
+          ? DEFAULT_FINALS.filter((s) => s !== 'atk')
+          : DEFAULT_FINALS
       )
+      assertPandoListingsFinite(pando)
+      expect(pandoListingNames(pando)).toEqual(
+        expect.arrayContaining(EXPECTED_LISTINGS)
+      )
+
+      if (activeInArea) {
+        const off = buildPando(FIXTURE)
+        expect(pando.compute(own.final.atk).val as number).toBeGreaterThan(
+          off.compute(own.final.atk).val as number
+        )
+      }
     }
-  })
+  )
 })

@@ -80,16 +80,19 @@ describe('KukiShinobu WR ↔ Pando finals', () => {
     [true, false],
     [false, true],
     [true, true],
-  ] as const)('aligned finals (underHP=%s c6Trigger=%s)', (underHP, c6Trigger) => {
-    const fixture = withConds(underHP, c6Trigger)
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    assertFinals(wr, pando)
-    assertPandoListingsFinite(pando)
+  ] as const)(
+    'aligned finals (underHP=%s c6Trigger=%s)',
+    (underHP, c6Trigger) => {
+      const fixture = withConds(underHP, c6Trigger)
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      assertFinals(wr, pando)
+      assertPandoListingsFinite(pando)
 
-    const wrHeal_ = wr.get(input.total.heal_).value as number
-    const pandoHeal_ = pando.compute(own.final.heal_).val as number
-    expect(relDiff(wrHeal_, pandoHeal_)).toBeLessThan(1e-4)
-    expect(pandoHeal_).toBeCloseTo(underHP ? 0.15 : 0)
-  })
+      const wrHeal_ = wr.get(input.total.heal_).value as number
+      const pandoHeal_ = pando.compute(own.final.heal_).val as number
+      expect(relDiff(wrHeal_, pandoHeal_)).toBeLessThan(1e-4)
+      expect(pandoHeal_).toBeCloseTo(underHP ? 0.15 : 0)
+    }
+  )
 })

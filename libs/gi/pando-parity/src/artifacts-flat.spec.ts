@@ -77,27 +77,29 @@ function withArts(key: ArtifactSetKey, n: number): ParityFixture {
 }
 
 describe('flat artifact batch WR ↔ Pando', () => {
-  test.each(
-    SETS.flatMap(({ key, pcs }) => pcs.map((n) => [key, n] as const))
-  )('%s %spc counts + 0pc-aligned finals', (key, n) => {
-    const fixture = withArts(key, n)
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    expect(readWrArtSet(wr, key), `WR count n=${n}`).toBe(n)
-    expect(readPandoArtSet(pando, key), `Pando count n=${n}`).toBe(n)
-    assertFinals(wr, pando)
-  })
+  test.each(SETS.flatMap(({ key, pcs }) => pcs.map((n) => [key, n] as const)))(
+    '%s %spc counts + 0pc-aligned finals',
+    (key, n) => {
+      const fixture = withArts(key, n)
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      expect(readWrArtSet(wr, key), `WR count n=${n}`).toBe(n)
+      expect(readPandoArtSet(pando, key), `Pando count n=${n}`).toBe(n)
+      assertFinals(wr, pando)
+    }
+  )
 
-  test.each(
-    SETS.filter((s) => s.moved).map((s) => [s.key, s.moved] as const)
-  )('%s 2pc moves final %s on both engines', (key, stat) => {
-    const wr0 = buildWrSolo(withArts(key, 0))
-    const wr2 = buildWrSolo(withArts(key, 2))
-    const pando0 = buildPando(withArts(key, 0))
-    const pando2 = buildPando(withArts(key, 2))
-    expect(readWrFinal(wr2, stat)).toBeGreaterThan(readWrFinal(wr0, stat))
-    expect(readPandoFinal(pando2, stat)).toBeGreaterThan(
-      readPandoFinal(pando0, stat)
-    )
-  })
+  test.each(SETS.filter((s) => s.moved).map((s) => [s.key, s.moved] as const))(
+    '%s 2pc moves final %s on both engines',
+    (key, stat) => {
+      const wr0 = buildWrSolo(withArts(key, 0))
+      const wr2 = buildWrSolo(withArts(key, 2))
+      const pando0 = buildPando(withArts(key, 0))
+      const pando2 = buildPando(withArts(key, 2))
+      expect(readWrFinal(wr2, stat)).toBeGreaterThan(readWrFinal(wr0, stat))
+      expect(readPandoFinal(pando2, stat)).toBeGreaterThan(
+        readPandoFinal(pando0, stat)
+      )
+    }
+  )
 })

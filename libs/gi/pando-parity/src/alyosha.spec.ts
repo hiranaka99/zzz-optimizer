@@ -96,21 +96,24 @@ describe('Alyosha WR ↔ Pando finals', () => {
     [0, false],
     [1, false],
     [2, true],
-  ] as const)('aligned finals (skillPrecision=%s a0=%s)', (skillPrecision, a0) => {
-    const fixture =
-      skillPrecision || a0 ? withConds(skillPrecision, a0) : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    assertFinals(
-      wr,
-      pando,
-      skillPrecision
-        ? DEFAULT_FINALS.filter((s) => s !== 'atk' && s !== 'eleMas')
-        : DEFAULT_FINALS
-    )
-    assertPandoListingsFinite(pando)
-    expect(pandoListingNames(pando)).toEqual(
-      expect.arrayContaining(EXPECTED_LISTINGS)
-    )
-  })
+  ] as const)(
+    'aligned finals (skillPrecision=%s a0=%s)',
+    (skillPrecision, a0) => {
+      const fixture =
+        skillPrecision || a0 ? withConds(skillPrecision, a0) : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      assertFinals(
+        wr,
+        pando,
+        skillPrecision
+          ? DEFAULT_FINALS.filter((s) => s !== 'atk' && s !== 'eleMas')
+          : DEFAULT_FINALS
+      )
+      assertPandoListingsFinite(pando)
+      expect(pandoListingNames(pando)).toEqual(
+        expect.arrayContaining(EXPECTED_LISTINGS)
+      )
+    }
+  )
 })

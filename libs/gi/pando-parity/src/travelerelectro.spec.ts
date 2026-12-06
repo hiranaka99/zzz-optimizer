@@ -138,37 +138,40 @@ describe('TravelerElectro WR ↔ Pando finals', () => {
     [false, false, true, false],
     [false, false, false, true],
     [true, true, true, true],
-  ] as const)('aligned finals (electroSkillAmulet=%s electroC2Thunder=%s lockedPassive=%s bonusCanned=%s)', (electroSkillAmulet, electroC2Thunder, lockedPassive, bonusCanned) => {
-    const fixture =
-      electroSkillAmulet || electroC2Thunder || lockedPassive || bonusCanned
-        ? withConds(
-            electroSkillAmulet,
-            electroC2Thunder,
-            lockedPassive,
-            bonusCanned
-          )
-        : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    assertFinals(
-      wr,
-      pando,
-      electroSkillAmulet
-        ? DEFAULT_FINALS.filter((s) => s !== 'enerRech_')
-        : DEFAULT_FINALS
-    )
-    assertPandoListingsFinite(pando)
-    const names = pandoListingNames(pando)
-    expect(names).toEqual(expect.arrayContaining(EXPECTED_LISTINGS))
-    if (lockedPassive) {
-      expect(names).toEqual(expect.arrayContaining(LOCKED_PASSIVE_LISTINGS))
-    }
-
-    if (electroSkillAmulet) {
-      const off = buildPando(FIXTURE)
-      expect(pando.compute(own.final.enerRech_).val as number).toBeGreaterThan(
-        off.compute(own.final.enerRech_).val as number
+  ] as const)(
+    'aligned finals (electroSkillAmulet=%s electroC2Thunder=%s lockedPassive=%s bonusCanned=%s)',
+    (electroSkillAmulet, electroC2Thunder, lockedPassive, bonusCanned) => {
+      const fixture =
+        electroSkillAmulet || electroC2Thunder || lockedPassive || bonusCanned
+          ? withConds(
+              electroSkillAmulet,
+              electroC2Thunder,
+              lockedPassive,
+              bonusCanned
+            )
+          : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      assertFinals(
+        wr,
+        pando,
+        electroSkillAmulet
+          ? DEFAULT_FINALS.filter((s) => s !== 'enerRech_')
+          : DEFAULT_FINALS
       )
+      assertPandoListingsFinite(pando)
+      const names = pandoListingNames(pando)
+      expect(names).toEqual(expect.arrayContaining(EXPECTED_LISTINGS))
+      if (lockedPassive) {
+        expect(names).toEqual(expect.arrayContaining(LOCKED_PASSIVE_LISTINGS))
+      }
+
+      if (electroSkillAmulet) {
+        const off = buildPando(FIXTURE)
+        expect(
+          pando.compute(own.final.enerRech_).val as number
+        ).toBeGreaterThan(off.compute(own.final.enerRech_).val as number)
+      }
     }
-  })
+  )
 })

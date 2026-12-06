@@ -1,10 +1,12 @@
-import { nxViteTsPaths } from '@nx/vite/plugins/nx-tsconfig-paths.plugin'
 import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
+  resolve: {
+    tsconfigPaths: true,
+  },
   root: __dirname,
   cacheDir: '../../../node_modules/.vite/libs/common/img-util',
-  plugins: [nxViteTsPaths()],
+  plugins: [],
   test: {
     watch: false,
     globals: true,

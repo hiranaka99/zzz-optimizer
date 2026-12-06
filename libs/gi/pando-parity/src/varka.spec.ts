@@ -135,24 +135,27 @@ describe('Varka WR ↔ Pando finals', () => {
     [false, 4, false],
     [false, 0, true],
     [true, 4, true],
-  ] as const)('aligned finals (lockHomework=%s a4Stacks=%s c4Swirlpyro=%s)', (lockHomework, a4Stacks, c4Swirlpyro) => {
-    const fixture =
-      lockHomework || a4Stacks || c4Swirlpyro
-        ? withConds(lockHomework, a4Stacks, c4Swirlpyro)
-        : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    assertFinals(wr, pando)
-    assertPandoListingsFinite(pando)
-    expect(pandoListingNames(pando)).toEqual(
-      expect.arrayContaining(EXPECTED_LISTINGS)
-    )
-
-    if (a4Stacks) {
-      const off = buildPando(FIXTURE)
-      expect(pando.compute(own.final.critDMG_).val as number).toBeGreaterThan(
-        off.compute(own.final.critDMG_).val as number
+  ] as const)(
+    'aligned finals (lockHomework=%s a4Stacks=%s c4Swirlpyro=%s)',
+    (lockHomework, a4Stacks, c4Swirlpyro) => {
+      const fixture =
+        lockHomework || a4Stacks || c4Swirlpyro
+          ? withConds(lockHomework, a4Stacks, c4Swirlpyro)
+          : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      assertFinals(wr, pando)
+      assertPandoListingsFinite(pando)
+      expect(pandoListingNames(pando)).toEqual(
+        expect.arrayContaining(EXPECTED_LISTINGS)
       )
+
+      if (a4Stacks) {
+        const off = buildPando(FIXTURE)
+        expect(pando.compute(own.final.critDMG_).val as number).toBeGreaterThan(
+          off.compute(own.final.critDMG_).val as number
+        )
+      }
     }
-  })
+  )
 })

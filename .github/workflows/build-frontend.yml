@@ -56,7 +56,7 @@ jobs:
           echo $NX_SHOW_DEV_COMPONENTS
           yarn run nx run ${{inputs.frontend_name}}:build:production
         env:
-          NX_URL_GITHUB_GO_CURRENT_VERSION: "https://github.com/${{ github.repository }}/commit/${{ github.sha }}"
+          NX_URL_GITHUB_GO_CURRENT_VERSION: 'https://github.com/${{ github.repository }}/commit/${{ github.sha }}'
           NX_DAEMON: false
           NX_SHOW_DEV_COMPONENTS: ${{inputs.show_dev_components}}
       - name: echos

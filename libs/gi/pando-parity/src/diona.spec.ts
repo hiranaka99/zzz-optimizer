@@ -105,20 +105,23 @@ describe('Diona WR ↔ Pando finals', () => {
     [false, undefined],
     [true, undefined],
     [true, 'lower'],
-  ] as const)('aligned finals (lockRevelation=%s Constellation6=%s)', (lockRevelation, c6) => {
-    const fixture = withConds(lockRevelation, c6)
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    assertFinals(wr, pando)
-    assertPandoListingsFinite(pando)
-    expect(pandoListingNames(pando)).toEqual(
-      expect.arrayContaining(EXPECTED_LISTINGS)
-    )
+  ] as const)(
+    'aligned finals (lockRevelation=%s Constellation6=%s)',
+    (lockRevelation, c6) => {
+      const fixture = withConds(lockRevelation, c6)
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      assertFinals(wr, pando)
+      assertPandoListingsFinite(pando)
+      expect(pandoListingNames(pando)).toEqual(
+        expect.arrayContaining(EXPECTED_LISTINGS)
+      )
 
-    const hpOff = buildPando(withConds(false)).compute(own.final.hp)
-      .val as number
-    const hpOn = pando.compute(own.final.hp).val as number
-    if (lockRevelation) expect(hpOn).toBeGreaterThan(hpOff)
-    else expect(hpOn).toBeCloseTo(hpOff)
-  })
+      const hpOff = buildPando(withConds(false)).compute(own.final.hp)
+        .val as number
+      const hpOn = pando.compute(own.final.hp).val as number
+      if (lockRevelation) expect(hpOn).toBeGreaterThan(hpOff)
+      else expect(hpOn).toBeCloseTo(hpOff)
+    }
+  )
 })

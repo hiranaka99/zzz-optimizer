@@ -103,19 +103,22 @@ describe('SangonomiyaKokomi WR ↔ Pando finals', () => {
     [true, false, true],
     [false, true, false],
     [true, true, true],
-  ] as const)('aligned finals (burst=%s c2=%s c6=%s)', (burstOn, c2On, c6On) => {
-    const fixture = withConds(burstOn, c2On, c6On)
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    assertFinals(wr, pando)
-    assertPandoListingsFinite(pando)
-    expect(pandoListingNames(pando)).toEqual(
-      expect.arrayContaining(EXPECTED_LISTINGS)
-    )
+  ] as const)(
+    'aligned finals (burst=%s c2=%s c6=%s)',
+    (burstOn, c2On, c6On) => {
+      const fixture = withConds(burstOn, c2On, c6On)
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      assertFinals(wr, pando)
+      assertPandoListingsFinite(pando)
+      expect(pandoListingNames(pando)).toEqual(
+        expect.arrayContaining(EXPECTED_LISTINGS)
+      )
 
-    const wrCrit = readWrFinal(wr, 'critRate_')
-    const pandoCrit = readPandoFinal(pando, 'critRate_')
-    expect(relDiff(wrCrit, pandoCrit)).toBeLessThan(1e-4)
-    expect(pandoCrit).toBeCloseTo(-0.95)
-  })
+      const wrCrit = readWrFinal(wr, 'critRate_')
+      const pandoCrit = readPandoFinal(pando, 'critRate_')
+      expect(relDiff(wrCrit, pandoCrit)).toBeLessThan(1e-4)
+      expect(pandoCrit).toBeCloseTo(-0.95)
+    }
+  )
 })

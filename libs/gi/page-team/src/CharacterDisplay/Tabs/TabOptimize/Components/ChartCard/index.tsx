@@ -47,6 +47,7 @@ import type { LegendType } from 'recharts'
 import {
   CartesianGrid,
   ComposedChart,
+  DefaultLegendContent,
   Label,
   Legend,
   Line,
@@ -454,36 +455,42 @@ function Chart({
           cursor={false}
         />
         <Legend
-          payload={[
-            ...(showMin
-              ? [
-                  {
-                    id: 'min',
-                    value: t('tcGraph.statReqThr'),
-                    type: 'line' as LegendType,
-                    color: lineColor,
-                  },
-                ]
-              : []),
-            {
-              id: 'trueY',
-              value: t('tcGraph.generatedBuilds'),
-              type: 'circle',
-              color: optTargetColor,
-            },
-            {
-              id: 'highlighted',
-              value: t('tcGraph.highlightedBuilds'),
-              type: 'square',
-              color: highlightedColor,
-            },
-            {
-              id: 'current',
-              value: t('tcGraph.currentBuild'),
-              type: 'diamond',
-              color: currentColor,
-            },
-          ]}
+          // recharts 3 dropped Legend's `payload` prop; render the default content with our own items
+          content={(props) => (
+            <DefaultLegendContent
+              {...props}
+              payload={[
+                ...(showMin
+                  ? [
+                      {
+                        dataKey: 'min',
+                        value: t('tcGraph.statReqThr'),
+                        type: 'line' as LegendType,
+                        color: lineColor,
+                      },
+                    ]
+                  : []),
+                {
+                  dataKey: 'trueY',
+                  value: t('tcGraph.generatedBuilds'),
+                  type: 'circle',
+                  color: optTargetColor,
+                },
+                {
+                  dataKey: 'highlighted',
+                  value: t('tcGraph.highlightedBuilds'),
+                  type: 'square',
+                  color: highlightedColor,
+                },
+                {
+                  dataKey: 'current',
+                  value: t('tcGraph.currentBuild'),
+                  type: 'diamond',
+                  color: currentColor,
+                },
+              ]}
+            />
+          )}
         />
         {showMin && (
           <Line

@@ -117,28 +117,31 @@ describe('Chevreuse WR ↔ Pando finals', () => {
     [false, true, 0],
     [false, false, 3],
     [true, true, 3],
-  ] as const)('aligned finals (a1AfterOverload=%s a4AfterBall=%s c6Stacks=%s)', (a1AfterOverload, a4AfterBall, c6AfterHealStacks) => {
-    const fixture =
-      a1AfterOverload || a4AfterBall || c6AfterHealStacks
-        ? withConds(a1AfterOverload, a4AfterBall, c6AfterHealStacks)
-        : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    assertFinals(
-      wr,
-      pando,
-      a4AfterBall ? DEFAULT_FINALS.filter((s) => s !== 'atk') : DEFAULT_FINALS
-    )
-    assertPandoListingsFinite(pando)
-    expect(pandoListingNames(pando)).toEqual(
-      expect.arrayContaining(EXPECTED_LISTINGS)
-    )
-
-    if (a4AfterBall) {
-      const off = buildPando(FIXTURE)
-      expect(pando.compute(own.premod.atk_).val as number).toBeGreaterThan(
-        off.compute(own.premod.atk_).val as number
+  ] as const)(
+    'aligned finals (a1AfterOverload=%s a4AfterBall=%s c6Stacks=%s)',
+    (a1AfterOverload, a4AfterBall, c6AfterHealStacks) => {
+      const fixture =
+        a1AfterOverload || a4AfterBall || c6AfterHealStacks
+          ? withConds(a1AfterOverload, a4AfterBall, c6AfterHealStacks)
+          : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      assertFinals(
+        wr,
+        pando,
+        a4AfterBall ? DEFAULT_FINALS.filter((s) => s !== 'atk') : DEFAULT_FINALS
       )
+      assertPandoListingsFinite(pando)
+      expect(pandoListingNames(pando)).toEqual(
+        expect.arrayContaining(EXPECTED_LISTINGS)
+      )
+
+      if (a4AfterBall) {
+        const off = buildPando(FIXTURE)
+        expect(pando.compute(own.premod.atk_).val as number).toBeGreaterThan(
+          off.compute(own.premod.atk_).val as number
+        )
+      }
     }
-  })
+  )
 })

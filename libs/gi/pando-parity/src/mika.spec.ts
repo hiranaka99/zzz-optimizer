@@ -120,37 +120,42 @@ describe('Mika WR ↔ Pando finals', () => {
     [true, 0, false],
     [true, 3, false],
     [true, 5, true],
-  ] as const)('aligned finals (inSoulwind=%s a1DetectorStacks=%s c6Crit=%s)', (inSoulwind, a1DetectorStacks, c6Crit) => {
-    const fixture =
-      inSoulwind || a1DetectorStacks || c6Crit
-        ? withConds(inSoulwind, a1DetectorStacks, c6Crit)
-        : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    // WR teamBuff (atkSPD_ / physical_dmg_ / physical_critDMG_) is hidden in
-    // solo UIData; those do not move DEFAULT_FINALS.
-    assertFinals(wr, pando)
-    assertPandoListingsFinite(pando)
-    expect(pandoListingNames(pando)).toEqual(
-      expect.arrayContaining(EXPECTED_LISTINGS)
-    )
+  ] as const)(
+    'aligned finals (inSoulwind=%s a1DetectorStacks=%s c6Crit=%s)',
+    (inSoulwind, a1DetectorStacks, c6Crit) => {
+      const fixture =
+        inSoulwind || a1DetectorStacks || c6Crit
+          ? withConds(inSoulwind, a1DetectorStacks, c6Crit)
+          : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      // WR teamBuff (atkSPD_ / physical_dmg_ / physical_critDMG_) is hidden in
+      // solo UIData; those do not move DEFAULT_FINALS.
+      assertFinals(wr, pando)
+      assertPandoListingsFinite(pando)
+      expect(pandoListingNames(pando)).toEqual(
+        expect.arrayContaining(EXPECTED_LISTINGS)
+      )
 
-    const pandoAtkSpd = pando.compute(own.final.atkSPD_).val as number
-    expect(pandoAtkSpd).toBeCloseTo(inSoulwind ? SKILL11_ATKSPD_ : 0)
+      const pandoAtkSpd = pando.compute(own.final.atkSPD_).val as number
+      expect(pandoAtkSpd).toBeCloseTo(inSoulwind ? SKILL11_ATKSPD_ : 0)
 
-    const physDmg_ = pando.compute(own.premod.dmg_.physical).val as number
-    expect(physDmg_).toBeCloseTo(
-      inSoulwind && a1DetectorStacks ? a1DetectorStacks * DETECTOR_PHYS_DMG_ : 0
-    )
+      const physDmg_ = pando.compute(own.premod.dmg_.physical).val as number
+      expect(physDmg_).toBeCloseTo(
+        inSoulwind && a1DetectorStacks
+          ? a1DetectorStacks * DETECTOR_PHYS_DMG_
+          : 0
+      )
 
-    const physCritDmg_ = pando.compute(own.premod.critDMG_.physical)
-      .val as number
-    const offPhysCritDmg_ = inSoulwind
-      ? (buildPando(FIXTURE).compute(own.premod.critDMG_.physical)
-          .val as number)
-      : physCritDmg_
-    expect(physCritDmg_).toBeCloseTo(
-      offPhysCritDmg_ + (inSoulwind && c6Crit ? C6_PHYS_CRITDMG_ : 0)
-    )
-  })
+      const physCritDmg_ = pando.compute(own.premod.critDMG_.physical)
+        .val as number
+      const offPhysCritDmg_ = inSoulwind
+        ? (buildPando(FIXTURE).compute(own.premod.critDMG_.physical)
+            .val as number)
+        : physCritDmg_
+      expect(physCritDmg_).toBeCloseTo(
+        offPhysCritDmg_ + (inSoulwind && c6Crit ? C6_PHYS_CRITDMG_ : 0)
+      )
+    }
+  )
 })

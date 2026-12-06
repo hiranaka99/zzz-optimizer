@@ -126,29 +126,34 @@ describe('Albedo WR ↔ Pando finals', () => {
     [false, true, false, false],
     [true, false, true, false],
     [true, true, true, true],
-  ] as const)('aligned finals (homework=%s burstUsed=%s lockC1=%s c2=%s)', (lockHomework, burstUsed, c1LockAfterSkill, c2Stack4) => {
-    const fixture =
-      lockHomework || burstUsed || c1LockAfterSkill || c2Stack4
-        ? withConds(lockHomework, burstUsed, c1LockAfterSkill, c2Stack4)
-        : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    const skipEleMas = burstUsed || (lockHomework && c2Stack4)
-    assertFinals(
-      wr,
-      pando,
-      skipEleMas ? DEFAULT_FINALS.filter((s) => s !== 'eleMas') : DEFAULT_FINALS
-    )
-    assertPandoListingsFinite(pando)
-    expect(pandoListingNames(pando)).toEqual(
-      expect.arrayContaining(EXPECTED_LISTINGS)
-    )
-
-    if (lockHomework && c1LockAfterSkill) {
-      const off = buildPando(FIXTURE)
-      expect(pando.compute(own.final.def).val as number).toBeGreaterThan(
-        off.compute(own.final.def).val as number
+  ] as const)(
+    'aligned finals (homework=%s burstUsed=%s lockC1=%s c2=%s)',
+    (lockHomework, burstUsed, c1LockAfterSkill, c2Stack4) => {
+      const fixture =
+        lockHomework || burstUsed || c1LockAfterSkill || c2Stack4
+          ? withConds(lockHomework, burstUsed, c1LockAfterSkill, c2Stack4)
+          : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      const skipEleMas = burstUsed || (lockHomework && c2Stack4)
+      assertFinals(
+        wr,
+        pando,
+        skipEleMas
+          ? DEFAULT_FINALS.filter((s) => s !== 'eleMas')
+          : DEFAULT_FINALS
       )
+      assertPandoListingsFinite(pando)
+      expect(pandoListingNames(pando)).toEqual(
+        expect.arrayContaining(EXPECTED_LISTINGS)
+      )
+
+      if (lockHomework && c1LockAfterSkill) {
+        const off = buildPando(FIXTURE)
+        expect(pando.compute(own.final.def).val as number).toBeGreaterThan(
+          off.compute(own.final.def).val as number
+        )
+      }
     }
-  })
+  )
 })

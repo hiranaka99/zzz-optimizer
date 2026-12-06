@@ -101,17 +101,20 @@ describe('Sucrose WR ↔ Pando finals', () => {
     [true, false],
     [false, true],
     [true, true],
-  ] as const)('aligned finals (lockHomework=%s absorptionPyro=%s)', (lockHomework, absorptionPyro) => {
-    const fixture =
-      lockHomework || absorptionPyro
-        ? withConds(lockHomework, absorptionPyro)
-        : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    assertFinals(wr, pando)
-    assertPandoListingsFinite(pando)
-    expect(pandoListingNames(pando)).toEqual(
-      expect.arrayContaining(EXPECTED_LISTINGS)
-    )
-  })
+  ] as const)(
+    'aligned finals (lockHomework=%s absorptionPyro=%s)',
+    (lockHomework, absorptionPyro) => {
+      const fixture =
+        lockHomework || absorptionPyro
+          ? withConds(lockHomework, absorptionPyro)
+          : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      assertFinals(wr, pando)
+      assertPandoListingsFinite(pando)
+      expect(pandoListingNames(pando)).toEqual(
+        expect.arrayContaining(EXPECTED_LISTINGS)
+      )
+    }
+  )
 })

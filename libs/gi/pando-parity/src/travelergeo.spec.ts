@@ -137,42 +137,45 @@ describe('TravelerGeo WR ↔ Pando finals', () => {
     [false, true, true, false],
     [false, false, false, true],
     [true, true, true, true],
-  ] as const)('aligned finals (geoC1BurstArea=%s lockedPassive=%s lockedPassiveHit=%s bonusCanned=%s)', (geoC1BurstArea, lockedPassive, lockedPassiveHit, bonusCanned) => {
-    const fixture =
-      geoC1BurstArea || lockedPassive || lockedPassiveHit || bonusCanned
-        ? withConds(
-            geoC1BurstArea,
-            lockedPassive,
-            lockedPassiveHit,
-            bonusCanned
-          )
-        : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    assertFinals(
-      wr,
-      pando,
-      geoC1BurstArea
-        ? DEFAULT_FINALS.filter((s) => s !== 'critRate_')
-        : DEFAULT_FINALS
-    )
-    assertPandoListingsFinite(pando)
-    const names = pandoListingNames(pando)
-    expect(names).toEqual(expect.arrayContaining(EXPECTED_LISTINGS))
-    if (lockedPassive) {
-      expect(names).toEqual(expect.arrayContaining(LOCKED_PASSIVE_LISTINGS))
-    }
+  ] as const)(
+    'aligned finals (geoC1BurstArea=%s lockedPassive=%s lockedPassiveHit=%s bonusCanned=%s)',
+    (geoC1BurstArea, lockedPassive, lockedPassiveHit, bonusCanned) => {
+      const fixture =
+        geoC1BurstArea || lockedPassive || lockedPassiveHit || bonusCanned
+          ? withConds(
+              geoC1BurstArea,
+              lockedPassive,
+              lockedPassiveHit,
+              bonusCanned
+            )
+          : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      assertFinals(
+        wr,
+        pando,
+        geoC1BurstArea
+          ? DEFAULT_FINALS.filter((s) => s !== 'critRate_')
+          : DEFAULT_FINALS
+      )
+      assertPandoListingsFinite(pando)
+      const names = pandoListingNames(pando)
+      expect(names).toEqual(expect.arrayContaining(EXPECTED_LISTINGS))
+      if (lockedPassive) {
+        expect(names).toEqual(expect.arrayContaining(LOCKED_PASSIVE_LISTINGS))
+      }
 
-    if (geoC1BurstArea) {
-      const off = buildPando(FIXTURE)
-      expect(pando.compute(own.final.critRate_).val as number).toBeCloseTo(
-        (off.compute(own.final.critRate_).val as number) + C1_CRIT_RATE_
-      )
+      if (geoC1BurstArea) {
+        const off = buildPando(FIXTURE)
+        expect(pando.compute(own.final.critRate_).val as number).toBeCloseTo(
+          (off.compute(own.final.critRate_).val as number) + C1_CRIT_RATE_
+        )
+      }
+      if (lockedPassive && lockedPassiveHit) {
+        expect(pando.compute(own.premod.shield_).val as number).toBeCloseTo(
+          LOCKED_PASSIVE_SHIELD_
+        )
+      }
     }
-    if (lockedPassive && lockedPassiveHit) {
-      expect(pando.compute(own.premod.shield_).val as number).toBeCloseTo(
-        LOCKED_PASSIVE_SHIELD_
-      )
-    }
-  })
+  )
 })

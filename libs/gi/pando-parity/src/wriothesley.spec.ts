@@ -113,24 +113,27 @@ describe('Wriothesley WR ↔ Pando finals', () => {
     [true, false, 0],
     [false, false, 5],
     [true, true, 5],
-  ] as const)('aligned finals (hex=%s stellar=%s edict=%s)', (lockRevelation, lockStellarRadianceSc, a4EdictStacks) => {
-    const fixture =
-      lockRevelation || lockStellarRadianceSc || a4EdictStacks
-        ? withConds(lockRevelation, lockStellarRadianceSc, a4EdictStacks)
-        : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    assertFinals(wr, pando)
-    assertPandoListingsFinite(pando)
-    expect(pandoListingNames(pando)).toEqual(
-      expect.arrayContaining(EXPECTED_LISTINGS)
-    )
-
-    if (a4EdictStacks) {
-      const off = buildPando(FIXTURE)
-      expect(pando.compute(own.final.atk).val as number).toBeGreaterThan(
-        off.compute(own.final.atk).val as number
+  ] as const)(
+    'aligned finals (hex=%s stellar=%s edict=%s)',
+    (lockRevelation, lockStellarRadianceSc, a4EdictStacks) => {
+      const fixture =
+        lockRevelation || lockStellarRadianceSc || a4EdictStacks
+          ? withConds(lockRevelation, lockStellarRadianceSc, a4EdictStacks)
+          : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      assertFinals(wr, pando)
+      assertPandoListingsFinite(pando)
+      expect(pandoListingNames(pando)).toEqual(
+        expect.arrayContaining(EXPECTED_LISTINGS)
       )
+
+      if (a4EdictStacks) {
+        const off = buildPando(FIXTURE)
+        expect(pando.compute(own.final.atk).val as number).toBeGreaterThan(
+          off.compute(own.final.atk).val as number
+        )
+      }
     }
-  })
+  )
 })

@@ -32,6 +32,8 @@ import Artiscan from './artiscan.png'
 import GIScanner from './GIScanner.png'
 import Irminsul from './Irminsul.webp'
 
+import type { JSX } from 'react'
+
 export default function PageScanner() {
   const { t } = useTranslation('page_scanner')
   ReactGA.send({ hitType: 'pageview', page: '/scanner' })
