@@ -37,7 +37,7 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material'
-import type { ReactNode } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import { useCallback, useContext, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BuildTcContext } from '../../BuildTcContext'
@@ -298,9 +298,14 @@ function SkillDisplayCard({
       typeof headerAction !== 'string' &&
       typeof headerAction !== 'number' &&
       typeof headerAction !== 'boolean' &&
+      typeof headerAction !== 'bigint' &&
       'props' in headerAction
     ) {
-      const key: string = headerAction.props.children.props.key18
+      const key: string = (
+        headerAction as ReactElement<{
+          children: ReactElement<{ key18: string }>
+        }>
+      ).props.children.props.key18
       return key.includes(talentKey)
     }
     return false

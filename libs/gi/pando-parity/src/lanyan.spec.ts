@@ -81,31 +81,31 @@ function withC4(c4AfterBurst: boolean): ParityFixture {
 }
 
 describe('LanYan WR ↔ Pando finals', () => {
-  test.each([
-    false,
-    true,
-  ])('aligned finals (c4AfterBurst=%s)', (c4AfterBurst) => {
-    const fixture = withC4(c4AfterBurst)
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    // WR teamBuff.eleMas is hidden in solo UIData; Pando applies it.
-    assertFinals(
-      wr,
-      pando,
-      c4AfterBurst
-        ? DEFAULT_FINALS.filter((s) => s !== 'eleMas')
-        : DEFAULT_FINALS
-    )
-    assertPandoListingsFinite(pando)
-    expect(pandoListingNames(pando)).toEqual(
-      expect.arrayContaining(EXPECTED_LISTINGS)
-    )
-
-    if (c4AfterBurst) {
-      const off = buildPando(FIXTURE)
-      expect(pando.compute(own.final.eleMas).val as number).toBeCloseTo(
-        (off.compute(own.final.eleMas).val as number) + 60
+  test.each([false, true])(
+    'aligned finals (c4AfterBurst=%s)',
+    (c4AfterBurst) => {
+      const fixture = withC4(c4AfterBurst)
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      // WR teamBuff.eleMas is hidden in solo UIData; Pando applies it.
+      assertFinals(
+        wr,
+        pando,
+        c4AfterBurst
+          ? DEFAULT_FINALS.filter((s) => s !== 'eleMas')
+          : DEFAULT_FINALS
       )
+      assertPandoListingsFinite(pando)
+      expect(pandoListingNames(pando)).toEqual(
+        expect.arrayContaining(EXPECTED_LISTINGS)
+      )
+
+      if (c4AfterBurst) {
+        const off = buildPando(FIXTURE)
+        expect(pando.compute(own.final.eleMas).val as number).toBeCloseTo(
+          (off.compute(own.final.eleMas).val as number) + 60
+        )
+      }
     }
-  })
+  )
 })

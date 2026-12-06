@@ -13,7 +13,7 @@ import {
   Skeleton,
   Typography,
 } from '@mui/material'
-import type { ReactNode } from 'react'
+import type { ReactNode, JSX } from 'react'
 import { Suspense, useCallback, useState } from 'react'
 export function initialInfoShownState() {
   return {

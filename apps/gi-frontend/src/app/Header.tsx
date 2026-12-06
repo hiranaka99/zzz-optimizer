@@ -135,7 +135,7 @@ function DesktopHeader({
             icon
           ) : (
             <Tooltip arrow title={t(i18Key)}>
-              {icon as ReactElement}
+              {icon as ReactElement<any>}
             </Tooltip>
           )
           return (
@@ -145,7 +145,7 @@ function DesktopHeader({
               component={RouterLink}
               nativeButton={false}
               to={to}
-              icon={tooltipIcon as ReactElement}
+              icon={tooltipIcon as ReactElement<any>}
               iconPosition="start"
               label={
                 isXL || textSuffix ? (
@@ -213,7 +213,7 @@ function MobileHeader({
               component={RouterLink}
               nativeButton={false}
               to={to}
-              icon={icon as ReactElement}
+              icon={icon as ReactElement<any>}
               iconPosition="start"
               label={t(i18Key)}
             />

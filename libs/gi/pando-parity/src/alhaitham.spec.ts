@@ -125,24 +125,27 @@ describe('Alhaitham WR ↔ Pando finals', () => {
     [false, 0, 3, false],
     [false, 0, 0, true],
     [true, 4, 3, true],
-  ] as const)('aligned finals (withMirrors=%s debateStacks=%s mirrorsConsumed=%s excessMirror=%s)', (withMirrors, debateStacks, mirrorsConsumed, excessMirror) => {
-    const fixture =
-      withMirrors || debateStacks || mirrorsConsumed || excessMirror
-        ? withConds(withMirrors, debateStacks, mirrorsConsumed, excessMirror)
-        : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    // WR teamBuff.eleMas is hidden in solo UIData; Pando applies it.
-    assertFinals(
-      wr,
-      pando,
-      mirrorsConsumed
-        ? DEFAULT_FINALS.filter((s) => s !== 'eleMas')
-        : DEFAULT_FINALS
-    )
-    assertPandoListingsFinite(pando)
-    expect(pandoListingNames(pando)).toEqual(
-      expect.arrayContaining(EXPECTED_LISTINGS)
-    )
-  })
+  ] as const)(
+    'aligned finals (withMirrors=%s debateStacks=%s mirrorsConsumed=%s excessMirror=%s)',
+    (withMirrors, debateStacks, mirrorsConsumed, excessMirror) => {
+      const fixture =
+        withMirrors || debateStacks || mirrorsConsumed || excessMirror
+          ? withConds(withMirrors, debateStacks, mirrorsConsumed, excessMirror)
+          : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      // WR teamBuff.eleMas is hidden in solo UIData; Pando applies it.
+      assertFinals(
+        wr,
+        pando,
+        mirrorsConsumed
+          ? DEFAULT_FINALS.filter((s) => s !== 'eleMas')
+          : DEFAULT_FINALS
+      )
+      assertPandoListingsFinite(pando)
+      expect(pandoListingNames(pando)).toEqual(
+        expect.arrayContaining(EXPECTED_LISTINGS)
+      )
+    }
+  )
 })

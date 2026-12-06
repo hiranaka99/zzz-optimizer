@@ -116,33 +116,38 @@ describe('Arlecchino WR ↔ Pando finals', () => {
     [false, true, false],
     [false, false, true],
     [true, true, true],
-  ] as const)('aligned finals (bond200=%s c2=%s c6=%s)', (bondPercent200, c2AfterAbsorb, c6AfterSkill) => {
-    const fixture =
-      bondPercent200 || c2AfterAbsorb || c6AfterSkill
-        ? withConds(bondPercent200, c2AfterAbsorb, c6AfterSkill)
-        : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    assertFinals(wr, pando)
-    assertPandoListingsFinite(pando)
-    expect(pandoListingNames(pando)).toEqual(
-      expect.arrayContaining(EXPECTED_LISTINGS)
-    )
-
-    if (c2AfterAbsorb) {
-      const off = buildPando(FIXTURE)
-      expect(pando.compute(own.premod.res_.pyro).val as number).toBeGreaterThan(
-        off.compute(own.premod.res_.pyro).val as number
+  ] as const)(
+    'aligned finals (bond200=%s c2=%s c6=%s)',
+    (bondPercent200, c2AfterAbsorb, c6AfterSkill) => {
+      const fixture =
+        bondPercent200 || c2AfterAbsorb || c6AfterSkill
+          ? withConds(bondPercent200, c2AfterAbsorb, c6AfterSkill)
+          : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      assertFinals(wr, pando)
+      assertPandoListingsFinite(pando)
+      expect(pandoListingNames(pando)).toEqual(
+        expect.arrayContaining(EXPECTED_LISTINGS)
       )
+
+      if (c2AfterAbsorb) {
+        const off = buildPando(FIXTURE)
+        expect(
+          pando.compute(own.premod.res_.pyro).val as number
+        ).toBeGreaterThan(off.compute(own.premod.res_.pyro).val as number)
+      }
+      if (c6AfterSkill) {
+        const off = buildPando(FIXTURE)
+        expect(
+          pando.compute(own.premod.critRate_.normal).val as number
+        ).toBeGreaterThan(
+          off.compute(own.premod.critRate_.normal).val as number
+        )
+        expect(
+          pando.compute(own.premod.critDMG_.burst).val as number
+        ).toBeGreaterThan(off.compute(own.premod.critDMG_.burst).val as number)
+      }
     }
-    if (c6AfterSkill) {
-      const off = buildPando(FIXTURE)
-      expect(
-        pando.compute(own.premod.critRate_.normal).val as number
-      ).toBeGreaterThan(off.compute(own.premod.critRate_.normal).val as number)
-      expect(
-        pando.compute(own.premod.critDMG_.burst).val as number
-      ).toBeGreaterThan(off.compute(own.premod.critDMG_.burst).val as number)
-    }
-  })
+  )
 })

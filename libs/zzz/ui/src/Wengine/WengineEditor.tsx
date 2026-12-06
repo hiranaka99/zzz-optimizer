@@ -21,7 +21,7 @@ import {
   IconButton,
   Typography,
 } from '@mui/material'
-import { useCallback } from 'react'
+import { useCallback, type JSX } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LocationAutocomplete, StatDisplay } from '../Character'
 import { LevelSelect } from '../LevelSelect'

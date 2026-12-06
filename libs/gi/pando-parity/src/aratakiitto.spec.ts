@@ -110,24 +110,27 @@ describe('AratakiItto WR ↔ Pando finals', () => {
     [false, 3, false],
     [false, 0, true],
     [true, 3, true],
-  ] as const)('aligned finals (burst=%s passive1=%s constellation4=%s)', (burst, passive1, constellation4) => {
-    const fixture =
-      burst || passive1 || constellation4
-        ? withConds(burst, passive1, constellation4)
-        : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    // WR teamBuff.atk_/def_ is hidden in solo UIData; Pando applies it.
-    assertFinals(
-      wr,
-      pando,
-      constellation4
-        ? DEFAULT_FINALS.filter((s) => s !== 'atk' && s !== 'def')
-        : DEFAULT_FINALS
-    )
-    assertPandoListingsFinite(pando)
-    expect(pandoListingNames(pando)).toEqual(
-      expect.arrayContaining(EXPECTED_LISTINGS)
-    )
-  })
+  ] as const)(
+    'aligned finals (burst=%s passive1=%s constellation4=%s)',
+    (burst, passive1, constellation4) => {
+      const fixture =
+        burst || passive1 || constellation4
+          ? withConds(burst, passive1, constellation4)
+          : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      // WR teamBuff.atk_/def_ is hidden in solo UIData; Pando applies it.
+      assertFinals(
+        wr,
+        pando,
+        constellation4
+          ? DEFAULT_FINALS.filter((s) => s !== 'atk' && s !== 'def')
+          : DEFAULT_FINALS
+      )
+      assertPandoListingsFinite(pando)
+      expect(pandoListingNames(pando)).toEqual(
+        expect.arrayContaining(EXPECTED_LISTINGS)
+      )
+    }
+  )
 })

@@ -109,29 +109,32 @@ describe('Jahoda WR ↔ Pando finals', () => {
     [true, false],
     [false, true],
     [true, true],
-  ] as const)('aligned finals (a4Heal=%s c6FlaskFull=%s)', (a4Heal, c6FlaskFull) => {
-    const fixture =
-      a4Heal || c6FlaskFull ? withConds(a4Heal, c6FlaskFull) : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    // WR teamBuff.eleMas is hidden in solo UIData; Pando applies it.
-    assertFinals(
-      wr,
-      pando,
-      a4Heal ? DEFAULT_FINALS.filter((s) => s !== 'eleMas') : DEFAULT_FINALS
-    )
-    assertPandoListingsFinite(pando)
-
-    const names = pandoListingNames(pando)
-    for (const name of EXPECTED_LISTINGS) {
-      expect(names, name).toContain(name)
-    }
-
-    if (a4Heal) {
-      const off = buildPando(FIXTURE)
-      expect(pando.compute(own.final.eleMas).val as number).toBeCloseTo(
-        (off.compute(own.final.eleMas).val as number) + 100
+  ] as const)(
+    'aligned finals (a4Heal=%s c6FlaskFull=%s)',
+    (a4Heal, c6FlaskFull) => {
+      const fixture =
+        a4Heal || c6FlaskFull ? withConds(a4Heal, c6FlaskFull) : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      // WR teamBuff.eleMas is hidden in solo UIData; Pando applies it.
+      assertFinals(
+        wr,
+        pando,
+        a4Heal ? DEFAULT_FINALS.filter((s) => s !== 'eleMas') : DEFAULT_FINALS
       )
+      assertPandoListingsFinite(pando)
+
+      const names = pandoListingNames(pando)
+      for (const name of EXPECTED_LISTINGS) {
+        expect(names, name).toContain(name)
+      }
+
+      if (a4Heal) {
+        const off = buildPando(FIXTURE)
+        expect(pando.compute(own.final.eleMas).val as number).toBeCloseTo(
+          (off.compute(own.final.eleMas).val as number) + 100
+        )
+      }
     }
-  })
+  )
 })

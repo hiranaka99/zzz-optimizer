@@ -146,23 +146,26 @@ describe('KamisatoAyaka WR ↔ Pando finals', () => {
     [false, false, false, true, false],
     [false, false, false, false, true],
     [true, true, true, true, true],
-  ] as const)('aligned finals (sprint=%s a1=%s a4=%s c4=%s c6=%s)', (afterSprint, afterSkillA1, afterApplySprint, afterBurst, c6) => {
-    const anyCond =
-      afterSprint || afterSkillA1 || afterApplySprint || afterBurst || c6
-    const fixture = anyCond
-      ? withConds(afterSprint, afterSkillA1, afterApplySprint, afterBurst, c6)
-      : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    assertFinals(wr, pando)
-    assertPandoListingsFinite(pando)
-    expect(pandoListingNames(pando)).toEqual(
-      expect.arrayContaining(EXPECTED_LISTINGS)
-    )
-    if (afterSprint) {
+  ] as const)(
+    'aligned finals (sprint=%s a1=%s a4=%s c4=%s c6=%s)',
+    (afterSprint, afterSkillA1, afterApplySprint, afterBurst, c6) => {
+      const anyCond =
+        afterSprint || afterSkillA1 || afterApplySprint || afterBurst || c6
+      const fixture = anyCond
+        ? withConds(afterSprint, afterSkillA1, afterApplySprint, afterBurst, c6)
+        : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      assertFinals(wr, pando)
+      assertPandoListingsFinite(pando)
       expect(pandoListingNames(pando)).toEqual(
-        expect.arrayContaining(CRYO_LISTINGS)
+        expect.arrayContaining(EXPECTED_LISTINGS)
       )
+      if (afterSprint) {
+        expect(pandoListingNames(pando)).toEqual(
+          expect.arrayContaining(CRYO_LISTINGS)
+        )
+      }
     }
-  })
+  )
 })

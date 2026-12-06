@@ -37,29 +37,29 @@ const FIXTURE: ParityFixture = {
 }
 
 describe('Noelle WR ↔ Pando finals', () => {
-  test.each([
-    false,
-    true,
-  ])('aligned finals (SweepingTime=%s)', (sweepingTime) => {
-    const fixture: ParityFixture = sweepingTime
-      ? {
-          ...FIXTURE,
-          wrConditionals: { Noelle: { SweepingTime: 'on' } },
-          pandoConditionals: [
-            {
-              sheet: 'Noelle',
-              src: '0',
-              dst: null,
-              name: 'SweepingTime',
-              value: 1,
-            },
-          ],
-        }
-      : FIXTURE
+  test.each([false, true])(
+    'aligned finals (SweepingTime=%s)',
+    (sweepingTime) => {
+      const fixture: ParityFixture = sweepingTime
+        ? {
+            ...FIXTURE,
+            wrConditionals: { Noelle: { SweepingTime: 'on' } },
+            pandoConditionals: [
+              {
+                sheet: 'Noelle',
+                src: '0',
+                dst: null,
+                name: 'SweepingTime',
+                value: 1,
+              },
+            ],
+          }
+        : FIXTURE
 
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    assertFinals(wr, pando)
-    assertPandoListingsFinite(pando)
-  })
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      assertFinals(wr, pando)
+      assertPandoListingsFinite(pando)
+    }
+  )
 })

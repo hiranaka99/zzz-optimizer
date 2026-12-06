@@ -1,6 +1,6 @@
 import { Skeleton, Typography } from '@mui/material'
 import type { TFunction } from 'i18next'
-import type { ReactNode } from 'react'
+import type { ReactNode, JSX } from 'react'
 import { Suspense } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
@@ -18,7 +18,7 @@ export function TranslateBase({
   key18: string
   values?: Record<string, string | number>
   children?: ReactNode
-  components?: Record<string, React.ReactElement>
+  components?: Record<string, React.ReactElement<any>>
 }) {
   const { t } = useTranslation(ns)
   const textKey = `${ns}:${key18}`
@@ -61,7 +61,7 @@ function T({
   li?: boolean
   t: TFunction<string, undefined>
   values?: any
-  components?: Record<string, React.ReactElement>
+  components?: Record<string, React.ReactElement<any>>
 }) {
   if (typeof obj === 'string')
     return (

@@ -116,17 +116,20 @@ describe('Freminet WR ↔ Pando finals', () => {
     [false, true, 0],
     [false, false, 3],
     [true, true, 3],
-  ] as const)('aligned finals (stalk=%s a4AfterShatter=%s c4C6Stacks=%s)', (stalk, a4AfterShatter, c4C6Stacks) => {
-    const fixture =
-      stalk || a4AfterShatter || c4C6Stacks
-        ? withConds(stalk, a4AfterShatter, c4C6Stacks)
-        : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    assertFinals(wr, pando)
-    assertPandoListingsFinite(pando)
-    expect(pandoListingNames(pando)).toEqual(
-      expect.arrayContaining(EXPECTED_LISTINGS)
-    )
-  })
+  ] as const)(
+    'aligned finals (stalk=%s a4AfterShatter=%s c4C6Stacks=%s)',
+    (stalk, a4AfterShatter, c4C6Stacks) => {
+      const fixture =
+        stalk || a4AfterShatter || c4C6Stacks
+          ? withConds(stalk, a4AfterShatter, c4C6Stacks)
+          : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      assertFinals(wr, pando)
+      assertPandoListingsFinite(pando)
+      expect(pandoListingNames(pando)).toEqual(
+        expect.arrayContaining(EXPECTED_LISTINGS)
+      )
+    }
+  )
 })

@@ -127,30 +127,33 @@ describe('Keqing WR ↔ Pando finals', () => {
     [false, true, false, 0],
     [false, false, true, 0],
     [true, true, true, 4],
-  ] as const)('aligned finals (recast=%s burst=%s react=%s c6=%s)', (afterRecast, afterBurst, afterReact, c6Stack) => {
-    const fixture =
-      afterRecast || afterBurst || afterReact || c6Stack
-        ? withConds(afterRecast, afterBurst, afterReact, c6Stack)
-        : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    assertFinals(wr, pando)
-    assertPandoListingsFinite(pando)
-    expect(pandoListingNames(pando)).toEqual(
-      expect.arrayContaining(EXPECTED_LISTINGS)
-    )
+  ] as const)(
+    'aligned finals (recast=%s burst=%s react=%s c6=%s)',
+    (afterRecast, afterBurst, afterReact, c6Stack) => {
+      const fixture =
+        afterRecast || afterBurst || afterReact || c6Stack
+          ? withConds(afterRecast, afterBurst, afterReact, c6Stack)
+          : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      assertFinals(wr, pando)
+      assertPandoListingsFinite(pando)
+      expect(pandoListingNames(pando)).toEqual(
+        expect.arrayContaining(EXPECTED_LISTINGS)
+      )
 
-    if (afterBurst) {
-      const off = buildPando(FIXTURE)
-      expect(pando.compute(own.final.critRate_).val as number).toBeGreaterThan(
-        off.compute(own.final.critRate_).val as number
-      )
+      if (afterBurst) {
+        const off = buildPando(FIXTURE)
+        expect(
+          pando.compute(own.final.critRate_).val as number
+        ).toBeGreaterThan(off.compute(own.final.critRate_).val as number)
+      }
+      if (afterReact) {
+        const off = buildPando(FIXTURE)
+        expect(pando.compute(own.final.atk).val as number).toBeGreaterThan(
+          off.compute(own.final.atk).val as number
+        )
+      }
     }
-    if (afterReact) {
-      const off = buildPando(FIXTURE)
-      expect(pando.compute(own.final.atk).val as number).toBeGreaterThan(
-        off.compute(own.final.atk).val as number
-      )
-    }
-  })
+  )
 })

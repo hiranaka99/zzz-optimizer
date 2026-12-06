@@ -40,7 +40,7 @@ import {
   ListItem,
   Typography,
 } from '@mui/material'
-import { useCallback, useContext, useMemo } from 'react'
+import { useCallback, useContext, useMemo, type JSX } from 'react'
 import { DataContext } from '../../context'
 import { useTeamData } from '../../hooks'
 import { LocationAutocomplete } from '../character'

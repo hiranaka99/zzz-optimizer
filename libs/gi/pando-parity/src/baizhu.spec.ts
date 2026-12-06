@@ -119,31 +119,34 @@ describe('Baizhu WR ↔ Pando finals', () => {
     [undefined, true, false],
     [undefined, false, true],
     ['above', true, true],
-  ] as const)('aligned finals (a1HpStatus=%s a4AfterHeal=%s c4AfterBurst=%s)', (a1, a4AfterHeal, c4AfterBurst) => {
-    const fixture =
-      a1 || a4AfterHeal || c4AfterBurst
-        ? withConds(a1, a4AfterHeal, c4AfterBurst)
-        : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    // WR teamBuff.eleMas is hidden in solo UIData; Pando applies it.
-    assertFinals(
-      wr,
-      pando,
-      c4AfterBurst
-        ? DEFAULT_FINALS.filter((s) => s !== 'eleMas')
-        : DEFAULT_FINALS
-    )
-    assertPandoListingsFinite(pando)
-    expect(pandoListingNames(pando)).toEqual(
-      expect.arrayContaining(EXPECTED_LISTINGS)
-    )
-
-    if (c4AfterBurst) {
-      const off = buildPando(FIXTURE)
-      expect(pando.compute(own.final.eleMas).val as number).toBeCloseTo(
-        (off.compute(own.final.eleMas).val as number) + 80
+  ] as const)(
+    'aligned finals (a1HpStatus=%s a4AfterHeal=%s c4AfterBurst=%s)',
+    (a1, a4AfterHeal, c4AfterBurst) => {
+      const fixture =
+        a1 || a4AfterHeal || c4AfterBurst
+          ? withConds(a1, a4AfterHeal, c4AfterBurst)
+          : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      // WR teamBuff.eleMas is hidden in solo UIData; Pando applies it.
+      assertFinals(
+        wr,
+        pando,
+        c4AfterBurst
+          ? DEFAULT_FINALS.filter((s) => s !== 'eleMas')
+          : DEFAULT_FINALS
       )
+      assertPandoListingsFinite(pando)
+      expect(pandoListingNames(pando)).toEqual(
+        expect.arrayContaining(EXPECTED_LISTINGS)
+      )
+
+      if (c4AfterBurst) {
+        const off = buildPando(FIXTURE)
+        expect(pando.compute(own.final.eleMas).val as number).toBeCloseTo(
+          (off.compute(own.final.eleMas).val as number) + 80
+        )
+      }
     }
-  })
+  )
 })

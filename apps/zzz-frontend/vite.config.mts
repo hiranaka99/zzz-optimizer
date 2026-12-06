@@ -2,16 +2,19 @@
 // https://vitejs.dev/guide/troubleshooting.html#this-package-is-esm-only
 
 import { resolve } from 'node:path'
-import { nxViteTsPaths } from '@nx/vite/plugins/nx-tsconfig-paths.plugin'
 /// <reference types='vitest' />
 import react from '@vitejs/plugin-react'
 import { defineConfig, normalizePath } from 'vite'
 import { viteStaticCopy } from 'vite-plugin-static-copy'
 import pkg from './package.json' with { type: 'json' }
+import { nxReadySignal } from '@nx/vite/plugins/nx-ready-signal.plugin'
 
 export default defineConfig(() => ({
+  resolve: {
+    tsconfigPaths: true,
+  },
   base: '',
-  root: __dirname,
+  root: import.meta.dirname,
   cacheDir: '../../node_modules/.vite/apps/zzz-frontend',
 
   server: {
@@ -33,9 +36,6 @@ export default defineConfig(() => ({
 
   plugins: [
     react(),
-    nxViteTsPaths(),
-    // Nx executor for vite does not support `assets` prop for copying files.
-    // So we need to do it with this plugin. This works for both `build` and `serve`.
     viteStaticCopy({
       targets: [
         {
@@ -66,6 +66,7 @@ export default defineConfig(() => ({
         reloadPageOnChange: true,
       },
     }),
+    nxReadySignal(),
   ],
 
   define: {
@@ -76,7 +77,7 @@ export default defineConfig(() => ({
   // Uncomment this if you are using workers.
   worker: {
     // https://vitejs.dev/guide/migration#worker-plugins-is-now-a-function
-    plugins: () => [nxViteTsPaths()],
+    plugins: () => [],
   },
 
   build: {

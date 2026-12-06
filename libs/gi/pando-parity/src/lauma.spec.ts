@@ -138,17 +138,25 @@ describe('Lauma WR ↔ Pando finals', () => {
     [0, false, true, false],
     [0, false, false, true],
     [3, true, true, true],
-  ] as const)('aligned finals (skillVerdantDew=%s skillAfterHit=%s burstPaleHymn=%s a1AfterSkill=%s)', (skillVerdantDew, skillAfterHit, burstPaleHymn, a1AfterSkill) => {
-    const fixture =
-      skillVerdantDew || skillAfterHit || burstPaleHymn || a1AfterSkill
-        ? withConds(skillVerdantDew, skillAfterHit, burstPaleHymn, a1AfterSkill)
-        : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    assertFinals(wr, pando)
-    assertPandoListingsFinite(pando)
-    expect(pandoListingNames(pando)).toEqual(
-      expect.arrayContaining(EXPECTED_LISTINGS)
-    )
-  })
+  ] as const)(
+    'aligned finals (skillVerdantDew=%s skillAfterHit=%s burstPaleHymn=%s a1AfterSkill=%s)',
+    (skillVerdantDew, skillAfterHit, burstPaleHymn, a1AfterSkill) => {
+      const fixture =
+        skillVerdantDew || skillAfterHit || burstPaleHymn || a1AfterSkill
+          ? withConds(
+              skillVerdantDew,
+              skillAfterHit,
+              burstPaleHymn,
+              a1AfterSkill
+            )
+          : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      assertFinals(wr, pando)
+      assertPandoListingsFinite(pando)
+      expect(pandoListingNames(pando)).toEqual(
+        expect.arrayContaining(EXPECTED_LISTINGS)
+      )
+    }
+  )
 })

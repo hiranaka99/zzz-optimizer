@@ -53,19 +53,20 @@ function OptimizePageHarness({
 }
 
 describe('CharStatsDisplay optimize panel', () => {
-  it.each(
-    CHAR_UI_AUDIT_KEYS
-  )('%s renders catalog rows without unresolved tag labels', (characterKey) => {
-    const calc = buildOptimizePageCalc(characterKey)
-    const unresolved = listUnresolvedOptimizeCatalogLabels(characterKey, calc)
-    expect(
-      unresolved.map(({ name, label }) => `${name} (${label})`),
-      `${characterKey} optimize catalog labels`
-    ).toEqual([])
-    render(
-      <OptimizePageHarness characterKey={characterKey}>
-        <CharStatsDisplay characterKey={characterKey} />
-      </OptimizePageHarness>
-    )
-  })
+  it.each(CHAR_UI_AUDIT_KEYS)(
+    '%s renders catalog rows without unresolved tag labels',
+    (characterKey) => {
+      const calc = buildOptimizePageCalc(characterKey)
+      const unresolved = listUnresolvedOptimizeCatalogLabels(characterKey, calc)
+      expect(
+        unresolved.map(({ name, label }) => `${name} (${label})`),
+        `${characterKey} optimize catalog labels`
+      ).toEqual([])
+      render(
+        <OptimizePageHarness characterKey={characterKey}>
+          <CharStatsDisplay characterKey={characterKey} />
+        </OptimizePageHarness>
+      )
+    }
+  )
 })

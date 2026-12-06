@@ -133,42 +133,45 @@ describe('Mona WR ↔ Pando finals', () => {
     [false, true, false, false, 0],
     [false, false, true, false, 0],
     [true, true, true, true, 3],
-  ] as const)('aligned finals (homework=%s Omen=%s C1=%s lockC2=%s C6=%s)', (lockHomework, Omen, ProphecyOfSubmersion, lockC2Charged, RhetoricsOfCalamitas) => {
-    const fixture =
-      lockHomework ||
-      Omen ||
-      ProphecyOfSubmersion ||
-      lockC2Charged ||
-      RhetoricsOfCalamitas
-        ? withConds(
-            lockHomework,
-            Omen,
-            ProphecyOfSubmersion,
-            lockC2Charged,
-            RhetoricsOfCalamitas
-          )
-        : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    const skip = new Set<string>()
-    if (Omen) skip.add('critRate_')
-    if (lockHomework && Omen) skip.add('critDMG_')
-    if (lockHomework && lockC2Charged) skip.add('eleMas')
-    assertFinals(
-      wr,
-      pando,
-      DEFAULT_FINALS.filter((s) => !skip.has(s))
-    )
-    assertPandoListingsFinite(pando)
-    expect(pandoListingNames(pando)).toEqual(
-      expect.arrayContaining(EXPECTED_LISTINGS)
-    )
-
-    if (Omen) {
-      const off = buildPando(FIXTURE)
-      expect(pando.compute(own.final.critRate_).val as number).toBeGreaterThan(
-        off.compute(own.final.critRate_).val as number
+  ] as const)(
+    'aligned finals (homework=%s Omen=%s C1=%s lockC2=%s C6=%s)',
+    (lockHomework, Omen, ProphecyOfSubmersion, lockC2Charged, RhetoricsOfCalamitas) => {
+      const fixture =
+        lockHomework ||
+        Omen ||
+        ProphecyOfSubmersion ||
+        lockC2Charged ||
+        RhetoricsOfCalamitas
+          ? withConds(
+              lockHomework,
+              Omen,
+              ProphecyOfSubmersion,
+              lockC2Charged,
+              RhetoricsOfCalamitas
+            )
+          : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      const skip = new Set<string>()
+      if (Omen) skip.add('critRate_')
+      if (lockHomework && Omen) skip.add('critDMG_')
+      if (lockHomework && lockC2Charged) skip.add('eleMas')
+      assertFinals(
+        wr,
+        pando,
+        DEFAULT_FINALS.filter((s) => !skip.has(s))
       )
+      assertPandoListingsFinite(pando)
+      expect(pandoListingNames(pando)).toEqual(
+        expect.arrayContaining(EXPECTED_LISTINGS)
+      )
+
+      if (Omen) {
+        const off = buildPando(FIXTURE)
+        expect(
+          pando.compute(own.final.critRate_).val as number
+        ).toBeGreaterThan(off.compute(own.final.critRate_).val as number)
+      }
     }
-  })
+  )
 })

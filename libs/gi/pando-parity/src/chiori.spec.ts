@@ -97,19 +97,23 @@ describe('Chiori WR ↔ Pando finals', () => {
     [true, false],
     [false, true],
     [true, true],
-  ] as const)('aligned finals (a1Infusion=%s a4Construct=%s)', (a1Infusion, a4Construct) => {
-    const fixture = withConds(a1Infusion, a4Construct)
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    assertFinals(wr, pando)
-    assertPandoListingsFinite(pando)
-    expect(pandoListingNames(pando)).toEqual(
-      expect.arrayContaining(EXPECTED_LISTINGS)
-    )
+  ] as const)(
+    'aligned finals (a1Infusion=%s a4Construct=%s)',
+    (a1Infusion, a4Construct) => {
+      const fixture = withConds(a1Infusion, a4Construct)
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      assertFinals(wr, pando)
+      assertPandoListingsFinite(pando)
+      expect(pandoListingNames(pando)).toEqual(
+        expect.arrayContaining(EXPECTED_LISTINGS)
+      )
 
-    const off = buildPando(FIXTURE)
-    expect(pando.compute(own.premod.dmg_.geo).val as number).toBeCloseTo(
-      (off.compute(own.premod.dmg_.geo).val as number) + (a4Construct ? 0.2 : 0)
-    )
-  })
+      const off = buildPando(FIXTURE)
+      expect(pando.compute(own.premod.dmg_.geo).val as number).toBeCloseTo(
+        (off.compute(own.premod.dmg_.geo).val as number) +
+          (a4Construct ? 0.2 : 0)
+      )
+    }
+  )
 })

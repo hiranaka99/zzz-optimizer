@@ -19,7 +19,7 @@ import TabWeapon from './TabWeapon'
 
 type ArchiveTab = {
   i18Key: string
-  icon: ReactElement
+  icon: ReactElement<any>
   value: string
   to: string
 }

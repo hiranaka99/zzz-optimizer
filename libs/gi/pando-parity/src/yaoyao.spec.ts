@@ -93,17 +93,21 @@ describe('Yaoyao WR ↔ Pando finals', () => {
     [false, true, false],
     [false, false, true],
     [true, true, true],
-  ] as const)('aligned finals (adeptalLegacy=%s c1Explode=%s c4AfterSkillBurst=%s)', (adeptalLegacy, c1Explode, c4AfterSkillBurst) => {
-    const fixture =
-      adeptalLegacy || c1Explode || c4AfterSkillBurst
-        ? withConds(adeptalLegacy, c1Explode, c4AfterSkillBurst)
-        : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    assertFinals(wr, pando)
-    assertPandoListingsFinite(pando)
+  ] as const)(
+    'aligned finals (adeptalLegacy=%s c1Explode=%s c4AfterSkillBurst=%s)',
+    (adeptalLegacy, c1Explode, c4AfterSkillBurst) => {
+      const fixture =
+        adeptalLegacy || c1Explode || c4AfterSkillBurst
+          ? withConds(adeptalLegacy, c1Explode, c4AfterSkillBurst)
+          : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      assertFinals(wr, pando)
+      assertPandoListingsFinite(pando)
 
-    const pandoDendroDmg_ = pando.compute(own.premod.dmg_.dendro).val as number
-    expect(pandoDendroDmg_).toBeCloseTo(c1Explode ? 0.15 : 0)
-  })
+      const pandoDendroDmg_ = pando.compute(own.premod.dmg_.dendro)
+        .val as number
+      expect(pandoDendroDmg_).toBeCloseTo(c1Explode ? 0.15 : 0)
+    }
+  )
 })

@@ -2,7 +2,7 @@ name: Build ZO Release
 
 on:
   pull_request:
-    types: [closed]
+    types: [ closed ]
 
 jobs:
   call-build-frontend:

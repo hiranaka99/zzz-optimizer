@@ -108,24 +108,27 @@ describe('Ineffa WR ↔ Pando finals', () => {
     [true, false],
     [false, true],
     [true, true],
-  ] as const)('aligned finals (a4AfterBurst=%s c1AfterShield=%s)', (a4AfterBurst, c1AfterShield) => {
-    const fixture =
-      a4AfterBurst || c1AfterShield
-        ? withConds(a4AfterBurst, c1AfterShield)
-        : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    // WR teamBuff.eleMas is hidden in solo UIData; Pando applies it.
-    assertFinals(
-      wr,
-      pando,
-      a4AfterBurst
-        ? DEFAULT_FINALS.filter((s) => s !== 'eleMas')
-        : DEFAULT_FINALS
-    )
-    assertPandoListingsFinite(pando)
-    expect(pandoListingNames(pando)).toEqual(
-      expect.arrayContaining(EXPECTED_LISTINGS)
-    )
-  })
+  ] as const)(
+    'aligned finals (a4AfterBurst=%s c1AfterShield=%s)',
+    (a4AfterBurst, c1AfterShield) => {
+      const fixture =
+        a4AfterBurst || c1AfterShield
+          ? withConds(a4AfterBurst, c1AfterShield)
+          : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      // WR teamBuff.eleMas is hidden in solo UIData; Pando applies it.
+      assertFinals(
+        wr,
+        pando,
+        a4AfterBurst
+          ? DEFAULT_FINALS.filter((s) => s !== 'eleMas')
+          : DEFAULT_FINALS
+      )
+      assertPandoListingsFinite(pando)
+      expect(pandoListingNames(pando)).toEqual(
+        expect.arrayContaining(EXPECTED_LISTINGS)
+      )
+    }
+  )
 })

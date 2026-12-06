@@ -151,25 +151,28 @@ describe('TravelerHydro WR ↔ Pando finals', () => {
     [false, false, true, true, false],
     [false, false, false, false, true],
     [true, true, true, true, true],
-  ] as const)('aligned finals (suffusion=%s a4Max=%s lockedPassive=%s lockedPassiveHp=%s bonusCanned=%s)', (suffusion, a4Max, lockedPassive, lockedPassiveHp, bonusCanned) => {
-    const fixture =
-      suffusion || a4Max || lockedPassive || lockedPassiveHp || bonusCanned
-        ? withConds(
-            suffusion,
-            a4Max,
-            lockedPassive,
-            lockedPassiveHp,
-            bonusCanned
-          )
-        : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    assertFinals(wr, pando)
-    assertPandoListingsFinite(pando)
-    const names = pandoListingNames(pando)
-    expect(names).toEqual(expect.arrayContaining(EXPECTED_LISTINGS))
-    if (lockedPassive) {
-      expect(names).toEqual(expect.arrayContaining(LOCKED_PASSIVE_LISTINGS))
+  ] as const)(
+    'aligned finals (suffusion=%s a4Max=%s lockedPassive=%s lockedPassiveHp=%s bonusCanned=%s)',
+    (suffusion, a4Max, lockedPassive, lockedPassiveHp, bonusCanned) => {
+      const fixture =
+        suffusion || a4Max || lockedPassive || lockedPassiveHp || bonusCanned
+          ? withConds(
+              suffusion,
+              a4Max,
+              lockedPassive,
+              lockedPassiveHp,
+              bonusCanned
+            )
+          : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      assertFinals(wr, pando)
+      assertPandoListingsFinite(pando)
+      const names = pandoListingNames(pando)
+      expect(names).toEqual(expect.arrayContaining(EXPECTED_LISTINGS))
+      if (lockedPassive) {
+        expect(names).toEqual(expect.arrayContaining(LOCKED_PASSIVE_LISTINGS))
+      }
     }
-  })
+  )
 })

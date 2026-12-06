@@ -35,7 +35,7 @@ import {
   Stack,
   Typography,
 } from '@mui/material'
-import type { ReactNode } from 'react'
+import type { ReactNode, JSX } from 'react'
 import { useContext, useMemo } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 

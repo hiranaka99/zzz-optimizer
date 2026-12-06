@@ -110,7 +110,7 @@ export function randomizeRelic(base: Partial<IRelic> = {}): IRelic {
   const numOfInitialSubstats = Math.min(totRolls, 4)
   const numUpgradesOrUnlocks = totRolls - numOfInitialSubstats
 
-  const RollStat = (substat: RelicSubStatKey): number =>
+  const rollStat = (substat: RelicSubStatKey): number =>
     allStats.relic.sub[rarity][substat].base +
     getRandomElementFromArray(range(0, 2)) *
       allStats.relic.sub[rarity][substat].step
@@ -120,12 +120,12 @@ export function randomizeRelic(base: Partial<IRelic> = {}): IRelic {
   )
   for (const substat of substats.slice(0, numOfInitialSubstats)) {
     substat.key = getRandomElementFromArray(remainingSubstats)
-    substat.value = RollStat(substat.key as RelicSubStatKey)
+    substat.value = rollStat(substat.key as RelicSubStatKey)
     remainingSubstats = remainingSubstats.filter((key) => key !== substat.key)
   }
   for (let i = 0; i < numUpgradesOrUnlocks; i++) {
     const substat = getRandomElementFromArray(substats)
-    substat.value += RollStat(substat.key as any)
+    substat.value += rollStat(substat.key as any)
   }
   for (const substat of substats)
     if (substat.key) {

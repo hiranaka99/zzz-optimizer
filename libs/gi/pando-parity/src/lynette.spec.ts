@@ -119,25 +119,30 @@ describe('Lynette WR ↔ Pando finals', () => {
     [false, true, false],
     [false, false, true],
     [true, true, true],
-  ] as const)('aligned finals (burstAbsorbPyro=%s a1AfterBurst=%s c6AfterThrust=%s)', (burstAbsorbPyro, a1AfterBurst, c6AfterThrust) => {
-    const fixture =
-      burstAbsorbPyro || a1AfterBurst || c6AfterThrust
-        ? withConds(burstAbsorbPyro, a1AfterBurst, c6AfterThrust)
-        : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    assertFinals(
-      wr,
-      pando,
-      a1AfterBurst ? DEFAULT_FINALS.filter((s) => s !== 'atk') : DEFAULT_FINALS
-    )
-    assertPandoListingsFinite(pando)
-    expect(pandoListingNames(pando)).toEqual(
-      expect.arrayContaining(EXPECTED_LISTINGS)
-    )
+  ] as const)(
+    'aligned finals (burstAbsorbPyro=%s a1AfterBurst=%s c6AfterThrust=%s)',
+    (burstAbsorbPyro, a1AfterBurst, c6AfterThrust) => {
+      const fixture =
+        burstAbsorbPyro || a1AfterBurst || c6AfterThrust
+          ? withConds(burstAbsorbPyro, a1AfterBurst, c6AfterThrust)
+          : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      assertFinals(
+        wr,
+        pando,
+        a1AfterBurst
+          ? DEFAULT_FINALS.filter((s) => s !== 'atk')
+          : DEFAULT_FINALS
+      )
+      assertPandoListingsFinite(pando)
+      expect(pandoListingNames(pando)).toEqual(
+        expect.arrayContaining(EXPECTED_LISTINGS)
+      )
 
-    if (a1AfterBurst) {
-      expect(pando.compute(own.premod.atk_).val as number).toBeGreaterThan(0)
+      if (a1AfterBurst) {
+        expect(pando.compute(own.premod.atk_).val as number).toBeGreaterThan(0)
+      }
     }
-  })
+  )
 })

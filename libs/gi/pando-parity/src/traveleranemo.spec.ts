@@ -178,56 +178,61 @@ describe('TravelerAnemo WR ↔ Pando finals', () => {
     [false, false, false, true, false],
     [false, false, false, false, true],
     [true, true, true, true, true],
-  ] as const)('aligned finals (skillAbs=%s burstAbs=%s c6=%s lockedPassive=%s bonuses=%s)', (skillAbsorption, anemoBurstAbsorption, anemoC6Hit, lockedPassive, bonuses) => {
-    const anyCond =
-      skillAbsorption ||
-      anemoBurstAbsorption ||
-      anemoC6Hit ||
-      lockedPassive ||
-      bonuses
-    const fixture = anyCond
-      ? withConds(
-          skillAbsorption,
-          anemoBurstAbsorption,
-          anemoC6Hit,
-          lockedPassive,
-          bonuses
+  ] as const)(
+    'aligned finals (skillAbs=%s burstAbs=%s c6=%s lockedPassive=%s bonuses=%s)',
+    (skillAbsorption, anemoBurstAbsorption, anemoC6Hit, lockedPassive, bonuses) => {
+      const anyCond =
+        skillAbsorption ||
+        anemoBurstAbsorption ||
+        anemoC6Hit ||
+        lockedPassive ||
+        bonuses
+      const fixture = anyCond
+        ? withConds(
+            skillAbsorption,
+            anemoBurstAbsorption,
+            anemoC6Hit,
+            lockedPassive,
+            bonuses
+          )
+        : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      assertFinals(wr, pando)
+      assertPandoListingsFinite(pando)
+      const names = pandoListingNames(pando)
+      expect(names).toEqual(expect.arrayContaining(EXPECTED_LISTINGS))
+      if (skillAbsorption) {
+        expect(names).toEqual(
+          expect.arrayContaining(SKILL_ABSORB_PYRO_LISTINGS)
         )
-      : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    assertFinals(wr, pando)
-    assertPandoListingsFinite(pando)
-    const names = pandoListingNames(pando)
-    expect(names).toEqual(expect.arrayContaining(EXPECTED_LISTINGS))
-    if (skillAbsorption) {
-      expect(names).toEqual(expect.arrayContaining(SKILL_ABSORB_PYRO_LISTINGS))
-    }
-    if (anemoBurstAbsorption) {
-      expect(names).toEqual(expect.arrayContaining(['burst_absorb_pyro']))
-    }
-    if (lockedPassive) {
-      expect(names).toEqual(expect.arrayContaining(LOCKED_PASSIVE_LISTINGS))
-    }
+      }
+      if (anemoBurstAbsorption) {
+        expect(names).toEqual(expect.arrayContaining(['burst_absorb_pyro']))
+      }
+      if (lockedPassive) {
+        expect(names).toEqual(expect.arrayContaining(LOCKED_PASSIVE_LISTINGS))
+      }
 
-    if (lockedPassive) {
-      const off = buildPando(FIXTURE)
-      expect(pando.compute(own.final.critRate_).val as number).toBeCloseTo(
-        (off.compute(own.final.critRate_).val as number) +
-          LOCKED_PASSIVE_CRIT_RATE_
-      )
+      if (lockedPassive) {
+        const off = buildPando(FIXTURE)
+        expect(pando.compute(own.final.critRate_).val as number).toBeCloseTo(
+          (off.compute(own.final.critRate_).val as number) +
+            LOCKED_PASSIVE_CRIT_RATE_
+        )
+      }
+      if (bonuses) {
+        const off = buildPando(FIXTURE)
+        expect(pando.compute(own.final.atk).val as number).toBeGreaterThan(
+          off.compute(own.final.atk).val as number
+        )
+        expect(pando.compute(own.final.eleMas).val as number).toBeGreaterThan(
+          off.compute(own.final.eleMas).val as number
+        )
+        expect(pando.compute(own.final.hp).val as number).toBeGreaterThan(
+          off.compute(own.final.hp).val as number
+        )
+      }
     }
-    if (bonuses) {
-      const off = buildPando(FIXTURE)
-      expect(pando.compute(own.final.atk).val as number).toBeGreaterThan(
-        off.compute(own.final.atk).val as number
-      )
-      expect(pando.compute(own.final.eleMas).val as number).toBeGreaterThan(
-        off.compute(own.final.eleMas).val as number
-      )
-      expect(pando.compute(own.final.hp).val as number).toBeGreaterThan(
-        off.compute(own.final.hp).val as number
-      )
-    }
-  })
+  )
 })

@@ -1,13 +1,13 @@
 import {
-  type CreateNodesContextV2,
-  type CreateNodesV2,
+  type CreateNodesContext,
+  type CreateNodes,
   createNodesFromFiles,
 } from '@nx/devkit'
 import { dirname } from 'path'
 
 export type MyPluginOptions = {}
 
-export const createNodesV2: CreateNodesV2<MyPluginOptions> = [
+export const createNodesV2: CreateNodes<MyPluginOptions> = [
   // look for all package.json files in the workspace
   // (keep this as project.json if you're not using npm workspaces)
   '**/project.json',
@@ -25,7 +25,7 @@ export const createNodesV2: CreateNodesV2<MyPluginOptions> = [
 async function createNodesInternal(
   configFilePath: string,
   options: MyPluginOptions | undefined,
-  context: CreateNodesContextV2
+  context: CreateNodesContext
 ) {
   const root = dirname(configFilePath)
 

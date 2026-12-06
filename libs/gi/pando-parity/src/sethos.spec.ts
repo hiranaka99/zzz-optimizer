@@ -113,28 +113,31 @@ describe('Sethos WR ↔ Pando finals', () => {
     [false, 2, false],
     [false, 0, true],
     [true, 2, true],
-  ] as const)('aligned finals (a4Sandshade=%s c2Stacks=%s c4Strike=%s)', (a4Sandshade, c2Stacks, c4Strike) => {
-    const fixture =
-      a4Sandshade || c2Stacks || c4Strike
-        ? withConds(a4Sandshade, c2Stacks, c4Strike)
-        : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    assertFinals(
-      wr,
-      pando,
-      c4Strike ? DEFAULT_FINALS.filter((s) => s !== 'eleMas') : DEFAULT_FINALS
-    )
-    assertPandoListingsFinite(pando)
-    expect(pandoListingNames(pando)).toEqual(
-      expect.arrayContaining(EXPECTED_LISTINGS)
-    )
-
-    if (c4Strike) {
-      const off = buildPando(FIXTURE)
-      expect(pando.compute(own.final.eleMas).val as number).toBeGreaterThan(
-        off.compute(own.final.eleMas).val as number
+  ] as const)(
+    'aligned finals (a4Sandshade=%s c2Stacks=%s c4Strike=%s)',
+    (a4Sandshade, c2Stacks, c4Strike) => {
+      const fixture =
+        a4Sandshade || c2Stacks || c4Strike
+          ? withConds(a4Sandshade, c2Stacks, c4Strike)
+          : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      assertFinals(
+        wr,
+        pando,
+        c4Strike ? DEFAULT_FINALS.filter((s) => s !== 'eleMas') : DEFAULT_FINALS
       )
+      assertPandoListingsFinite(pando)
+      expect(pandoListingNames(pando)).toEqual(
+        expect.arrayContaining(EXPECTED_LISTINGS)
+      )
+
+      if (c4Strike) {
+        const off = buildPando(FIXTURE)
+        expect(pando.compute(own.final.eleMas).val as number).toBeGreaterThan(
+          off.compute(own.final.eleMas).val as number
+        )
+      }
     }
-  })
+  )
 })

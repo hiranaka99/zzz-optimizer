@@ -158,38 +158,43 @@ describe('Cyno WR ↔ Pando finals', () => {
     [false, true, false, 0, false],
     [false, false, true, 0, false],
     [true, true, false, 4, true],
-  ] as const)('aligned finals (burst=%s a1=%s c1=%s c2=%s hex=%s)', (afterBurst, a1Judication, c1Together, c2NormHitStacks, lockRevelation) => {
-    const fixture =
-      afterBurst ||
-      a1Judication ||
-      c1Together ||
-      c2NormHitStacks ||
-      lockRevelation
-        ? withConds(
-            afterBurst,
-            a1Judication,
-            c1Together,
-            c2NormHitStacks,
-            lockRevelation
-          )
-        : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    assertFinals(
-      wr,
-      pando,
-      c1Together ? DEFAULT_FINALS.filter((s) => s !== 'eleMas') : DEFAULT_FINALS
-    )
-    assertPandoListingsFinite(pando)
-    expect(pandoListingNames(pando)).toEqual(
-      expect.arrayContaining(EXPECTED_LISTINGS)
-    )
-
-    if (afterBurst && !c1Together) {
-      const off = buildPando(FIXTURE)
-      expect(pando.compute(own.final.eleMas).val as number).toBeGreaterThan(
-        off.compute(own.final.eleMas).val as number
+  ] as const)(
+    'aligned finals (burst=%s a1=%s c1=%s c2=%s hex=%s)',
+    (afterBurst, a1Judication, c1Together, c2NormHitStacks, lockRevelation) => {
+      const fixture =
+        afterBurst ||
+        a1Judication ||
+        c1Together ||
+        c2NormHitStacks ||
+        lockRevelation
+          ? withConds(
+              afterBurst,
+              a1Judication,
+              c1Together,
+              c2NormHitStacks,
+              lockRevelation
+            )
+          : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      assertFinals(
+        wr,
+        pando,
+        c1Together
+          ? DEFAULT_FINALS.filter((s) => s !== 'eleMas')
+          : DEFAULT_FINALS
       )
+      assertPandoListingsFinite(pando)
+      expect(pandoListingNames(pando)).toEqual(
+        expect.arrayContaining(EXPECTED_LISTINGS)
+      )
+
+      if (afterBurst && !c1Together) {
+        const off = buildPando(FIXTURE)
+        expect(pando.compute(own.final.eleMas).val as number).toBeGreaterThan(
+          off.compute(own.final.eleMas).val as number
+        )
+      }
     }
-  })
+  )
 })

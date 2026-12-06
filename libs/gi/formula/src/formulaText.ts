@@ -28,7 +28,7 @@ export function translate(
   ): string[] {
     return ops.map((op) => {
       const text = translate(op, cache)
-      if (text.name) return deps.add(text), text.name
+      if (text.name) return (deps.add(text), text.name)
       text.deps.forEach((dep) => deps.add(dep))
       return text.prec >= prec ? text.formula : `(${text.formula})`
     })

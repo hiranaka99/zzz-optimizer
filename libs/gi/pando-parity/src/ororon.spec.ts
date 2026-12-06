@@ -122,28 +122,31 @@ describe('Ororon WR ↔ Pando finals', () => {
     [false, true, 4, 0],
     [false, false, 0, 3],
     [true, true, 4, 3],
-  ] as const)('aligned finals (c1=%s c2Supersense=%s c2Stacks=%s c6Stacks=%s)', (c1AfterSkillHit, c2Supersense, c2BurstHitStack, c6Stacks) => {
-    const fixture =
-      c1AfterSkillHit || c2Supersense || c2BurstHitStack || c6Stacks
-        ? withConds(c1AfterSkillHit, c2Supersense, c2BurstHitStack, c6Stacks)
-        : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    assertFinals(
-      wr,
-      pando,
-      c6Stacks ? DEFAULT_FINALS.filter((s) => s !== 'atk') : DEFAULT_FINALS
-    )
-    assertPandoListingsFinite(pando)
-    expect(pandoListingNames(pando)).toEqual(
-      expect.arrayContaining(EXPECTED_LISTINGS)
-    )
-
-    if (c6Stacks) {
-      const off = buildPando(FIXTURE)
-      expect(pando.compute(own.premod.atk_).val as number).toBeGreaterThan(
-        off.compute(own.premod.atk_).val as number
+  ] as const)(
+    'aligned finals (c1=%s c2Supersense=%s c2Stacks=%s c6Stacks=%s)',
+    (c1AfterSkillHit, c2Supersense, c2BurstHitStack, c6Stacks) => {
+      const fixture =
+        c1AfterSkillHit || c2Supersense || c2BurstHitStack || c6Stacks
+          ? withConds(c1AfterSkillHit, c2Supersense, c2BurstHitStack, c6Stacks)
+          : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      assertFinals(
+        wr,
+        pando,
+        c6Stacks ? DEFAULT_FINALS.filter((s) => s !== 'atk') : DEFAULT_FINALS
       )
+      assertPandoListingsFinite(pando)
+      expect(pandoListingNames(pando)).toEqual(
+        expect.arrayContaining(EXPECTED_LISTINGS)
+      )
+
+      if (c6Stacks) {
+        const off = buildPando(FIXTURE)
+        expect(pando.compute(own.premod.atk_).val as number).toBeGreaterThan(
+          off.compute(own.premod.atk_).val as number
+        )
+      }
     }
-  })
+  )
 })

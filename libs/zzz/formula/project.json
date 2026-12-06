@@ -10,13 +10,6 @@
       "options": {
         "outputPath": "libs/zzz/formula/src/meta"
       }
-    },
-    "test": {
-      "executor": "@nx/vitest:test",
-      "outputs": ["{options.reportsDirectory}"],
-      "options": {
-        "reportsDirectory": "{projectRoot}/../../../coverage/libs/test"
-      }
     }
   }
 }

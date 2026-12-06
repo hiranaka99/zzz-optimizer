@@ -73,14 +73,14 @@ function withLockOverload(lockOverload: boolean): ParityFixture {
 }
 
 describe('Fischl WR ↔ Pando finals', () => {
-  test.each([
-    false,
-    true,
-  ])('aligned finals (lockOverload=%s)', (lockOverload) => {
-    const fixture = withLockOverload(lockOverload)
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    assertFinals(wr, pando)
-    assertPandoListingsFinite(pando)
-  })
+  test.each([false, true])(
+    'aligned finals (lockOverload=%s)',
+    (lockOverload) => {
+      const fixture = withLockOverload(lockOverload)
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      assertFinals(wr, pando)
+      assertPandoListingsFinite(pando)
+    }
+  )
 })

@@ -17,7 +17,7 @@ import CheckBoxIcon from '@mui/icons-material/CheckBox'
 import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank'
 import type { ButtonProps, Palette } from '@mui/material'
 import { Button, ButtonGroup, Divider, MenuItem } from '@mui/material'
-import type { ReactNode } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import { useCallback, useContext } from 'react'
 import { DataContext } from '../../context'
 
@@ -197,7 +197,15 @@ function MultipleConditionalSelector({
   )
 }
 
-function isElement(disp: ReactNode): disp is JSX.Element {
+// React 19 types default element props to `unknown`; spell out the props read below.
+type ConditionalNameElement = ReactElement<{
+  color?: ButtonProps['color']
+  children?: ReactNode
+  ns: string
+  key18: string
+  values?: Record<string, string | number>
+}>
+function isElement(disp: ReactNode): disp is ConditionalNameElement {
   return typeof disp !== 'string'
 }
 

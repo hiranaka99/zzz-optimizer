@@ -30,7 +30,7 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material'
-import type { ReactNode } from 'react'
+import type { ReactNode, JSX } from 'react'
 import { Suspense, useCallback, useMemo } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { GetCalcDisplay, resolveInfo } from '../../util'

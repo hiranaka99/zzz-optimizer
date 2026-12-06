@@ -133,28 +133,31 @@ describe('KamisatoAyato WR ↔ Pando finals', () => {
     [0, false, true, false],
     [0, false, false, true],
     [5, true, true, true],
-  ] as const)('aligned finals (skillStacks=%s burstInArea=%s c1OppHp=%s c4AfterBurst=%s)', (skillStacks, burstInArea, c1OppHp, c4AfterBurst) => {
-    const fixture =
-      skillStacks || burstInArea || c1OppHp || c4AfterBurst
-        ? withConds(skillStacks, burstInArea, c1OppHp, c4AfterBurst)
-        : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    assertFinals(wr, pando)
-    assertPandoListingsFinite(pando)
-    expect(pandoListingNames(pando)).toEqual(
-      expect.arrayContaining(EXPECTED_LISTINGS)
-    )
-
-    if (skillStacks >= 3) {
-      const off = buildPando(FIXTURE)
-      expect(pando.compute(own.premod.hp_).val as number).toBeCloseTo(C2_HP_)
-      expect(pando.compute(own.final.hp).val as number).toBeGreaterThan(
-        off.compute(own.final.hp).val as number
+  ] as const)(
+    'aligned finals (skillStacks=%s burstInArea=%s c1OppHp=%s c4AfterBurst=%s)',
+    (skillStacks, burstInArea, c1OppHp, c4AfterBurst) => {
+      const fixture =
+        skillStacks || burstInArea || c1OppHp || c4AfterBurst
+          ? withConds(skillStacks, burstInArea, c1OppHp, c4AfterBurst)
+          : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      assertFinals(wr, pando)
+      assertPandoListingsFinite(pando)
+      expect(pandoListingNames(pando)).toEqual(
+        expect.arrayContaining(EXPECTED_LISTINGS)
       )
-    }
 
-    const pandoAtkSpd = pando.compute(own.final.atkSPD_).val as number
-    expect(pandoAtkSpd).toBeCloseTo(c4AfterBurst ? C4_ATKSPD_ : 0)
-  })
+      if (skillStacks >= 3) {
+        const off = buildPando(FIXTURE)
+        expect(pando.compute(own.premod.hp_).val as number).toBeCloseTo(C2_HP_)
+        expect(pando.compute(own.final.hp).val as number).toBeGreaterThan(
+          off.compute(own.final.hp).val as number
+        )
+      }
+
+      const pandoAtkSpd = pando.compute(own.final.atkSPD_).val as number
+      expect(pandoAtkSpd).toBeCloseTo(c4AfterBurst ? C4_ATKSPD_ : 0)
+    }
+  )
 })

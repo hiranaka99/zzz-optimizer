@@ -163,61 +163,64 @@ describe('TravelerDendro WR ↔ Pando finals', () => {
     [0, false, false, true, false],
     [0, false, false, false, true],
     [10, true, true, true, true],
-  ] as const)('aligned finals (a1Stacks=%s c6BurstEffect=%s c6BurstEleHydro=%s lockedPassive=%s bonuses=%s)', (a1Stacks, c6BurstEffect, c6BurstEleHydro, lockedPassive, bonuses) => {
-    const anyCond =
-      a1Stacks || c6BurstEffect || c6BurstEleHydro || lockedPassive || bonuses
-    const fixture = anyCond
-      ? withConds(
-          a1Stacks,
-          c6BurstEffect,
-          c6BurstEleHydro,
-          lockedPassive,
-          bonuses
-        )
-      : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    // WR teamBuff.eleMas is hidden in solo UIData; Pando destIsActive applies it.
-    assertFinals(
-      wr,
-      pando,
-      a1Stacks ? DEFAULT_FINALS.filter((s) => s !== 'eleMas') : DEFAULT_FINALS
-    )
-    assertPandoListingsFinite(pando)
-    const names = pandoListingNames(pando)
-    expect(names).toEqual(expect.arrayContaining(EXPECTED_LISTINGS))
-    if (lockedPassive) {
-      expect(names).toEqual(expect.arrayContaining(LOCKED_PASSIVE_LISTINGS))
-    }
+  ] as const)(
+    'aligned finals (a1Stacks=%s c6BurstEffect=%s c6BurstEleHydro=%s lockedPassive=%s bonuses=%s)',
+    (a1Stacks, c6BurstEffect, c6BurstEleHydro, lockedPassive, bonuses) => {
+      const anyCond =
+        a1Stacks || c6BurstEffect || c6BurstEleHydro || lockedPassive || bonuses
+      const fixture = anyCond
+        ? withConds(
+            a1Stacks,
+            c6BurstEffect,
+            c6BurstEleHydro,
+            lockedPassive,
+            bonuses
+          )
+        : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      // WR teamBuff.eleMas is hidden in solo UIData; Pando destIsActive applies it.
+      assertFinals(
+        wr,
+        pando,
+        a1Stacks ? DEFAULT_FINALS.filter((s) => s !== 'eleMas') : DEFAULT_FINALS
+      )
+      assertPandoListingsFinite(pando)
+      const names = pandoListingNames(pando)
+      expect(names).toEqual(expect.arrayContaining(EXPECTED_LISTINGS))
+      if (lockedPassive) {
+        expect(names).toEqual(expect.arrayContaining(LOCKED_PASSIVE_LISTINGS))
+      }
 
-    const off = buildPando(FIXTURE)
-    if (a1Stacks) {
-      expect(pando.compute(own.final.eleMas).val as number).toBeGreaterThan(
-        off.compute(own.final.eleMas).val as number
-      )
-    }
-    if (c6BurstEffect) {
-      expect(pando.compute(own.premod.dmg_.dendro).val as number).toBeCloseTo(
-        C6_ELE_DMG_
-      )
-    }
-    if (c6BurstEffect && c6BurstEleHydro) {
-      expect(pando.compute(own.premod.dmg_.hydro).val as number).toBeCloseTo(
-        C6_ELE_DMG_
-      )
-    }
-    if (bonuses) {
-      expect(pando.compute(own.final.atk).val as number).toBeGreaterThan(
-        off.compute(own.final.atk).val as number
-      )
-      expect(pando.compute(own.final.hp).val as number).toBeGreaterThan(
-        off.compute(own.final.hp).val as number
-      )
-      if (!a1Stacks) {
+      const off = buildPando(FIXTURE)
+      if (a1Stacks) {
         expect(pando.compute(own.final.eleMas).val as number).toBeGreaterThan(
           off.compute(own.final.eleMas).val as number
         )
       }
+      if (c6BurstEffect) {
+        expect(pando.compute(own.premod.dmg_.dendro).val as number).toBeCloseTo(
+          C6_ELE_DMG_
+        )
+      }
+      if (c6BurstEffect && c6BurstEleHydro) {
+        expect(pando.compute(own.premod.dmg_.hydro).val as number).toBeCloseTo(
+          C6_ELE_DMG_
+        )
+      }
+      if (bonuses) {
+        expect(pando.compute(own.final.atk).val as number).toBeGreaterThan(
+          off.compute(own.final.atk).val as number
+        )
+        expect(pando.compute(own.final.hp).val as number).toBeGreaterThan(
+          off.compute(own.final.hp).val as number
+        )
+        if (!a1Stacks) {
+          expect(pando.compute(own.final.eleMas).val as number).toBeGreaterThan(
+            off.compute(own.final.eleMas).val as number
+          )
+        }
+      }
     }
-  })
+  )
 })

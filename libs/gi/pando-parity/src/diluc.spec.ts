@@ -125,24 +125,27 @@ describe('Diluc WR ↔ Pando finals', () => {
     [false, true, 0, false],
     [false, false, 3, false],
     [true, true, 3, true],
-  ] as const)('aligned finals (Burst=%s C1=%s C2=%s C6=%s)', (Burst, DilucC1, DilucC2, DilucC6) => {
-    const fixture =
-      Burst || DilucC1 || DilucC2 || DilucC6
-        ? withConds(Burst, DilucC1, DilucC2, DilucC6)
-        : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    assertFinals(wr, pando)
-    assertPandoListingsFinite(pando)
-    expect(pandoListingNames(pando)).toEqual(
-      expect.arrayContaining(EXPECTED_LISTINGS)
-    )
-
-    if (DilucC2) {
-      const off = buildPando(FIXTURE)
-      expect(pando.compute(own.final.atk).val as number).toBeGreaterThan(
-        off.compute(own.final.atk).val as number
+  ] as const)(
+    'aligned finals (Burst=%s C1=%s C2=%s C6=%s)',
+    (Burst, DilucC1, DilucC2, DilucC6) => {
+      const fixture =
+        Burst || DilucC1 || DilucC2 || DilucC6
+          ? withConds(Burst, DilucC1, DilucC2, DilucC6)
+          : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      assertFinals(wr, pando)
+      assertPandoListingsFinite(pando)
+      expect(pandoListingNames(pando)).toEqual(
+        expect.arrayContaining(EXPECTED_LISTINGS)
       )
+
+      if (DilucC2) {
+        const off = buildPando(FIXTURE)
+        expect(pando.compute(own.final.atk).val as number).toBeGreaterThan(
+          off.compute(own.final.atk).val as number
+        )
+      }
     }
-  })
+  )
 })

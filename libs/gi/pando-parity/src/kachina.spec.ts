@@ -102,33 +102,36 @@ describe('Kachina WR ↔ Pando finals', () => {
     [true, 0],
     [false, 4],
     [true, 4],
-  ] as const)('aligned finals (a1NightsoulBurst=%s c4Opponents=%s)', (a1NightsoulBurst, c4Opponents) => {
-    const fixture =
-      a1NightsoulBurst || c4Opponents
-        ? withConds(a1NightsoulBurst, c4Opponents)
-        : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    // WR teamBuff.def_ is hidden in solo UIData; Pando applies it.
-    assertFinals(
-      wr,
-      pando,
-      c4Opponents ? DEFAULT_FINALS.filter((s) => s !== 'def') : DEFAULT_FINALS
-    )
-    assertPandoListingsFinite(pando)
+  ] as const)(
+    'aligned finals (a1NightsoulBurst=%s c4Opponents=%s)',
+    (a1NightsoulBurst, c4Opponents) => {
+      const fixture =
+        a1NightsoulBurst || c4Opponents
+          ? withConds(a1NightsoulBurst, c4Opponents)
+          : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      // WR teamBuff.def_ is hidden in solo UIData; Pando applies it.
+      assertFinals(
+        wr,
+        pando,
+        c4Opponents ? DEFAULT_FINALS.filter((s) => s !== 'def') : DEFAULT_FINALS
+      )
+      assertPandoListingsFinite(pando)
 
-    const names = pandoListingNames(pando)
-    for (const name of EXPECTED_LISTINGS) {
-      expect(names, name).toContain(name)
+      const names = pandoListingNames(pando)
+      for (const name of EXPECTED_LISTINGS) {
+        expect(names, name).toContain(name)
+      }
+
+      const off = buildPando(FIXTURE)
+      expect(pando.compute(own.premod.dmg_.geo).val as number).toBeCloseTo(
+        (off.compute(own.premod.dmg_.geo).val as number) +
+          (a1NightsoulBurst ? 0.2 : 0)
+      )
+      expect(pando.compute(own.final.def_).val as number).toBeCloseTo(
+        (off.compute(own.final.def_).val as number) + C4_DEF_[c4Opponents]
+      )
     }
-
-    const off = buildPando(FIXTURE)
-    expect(pando.compute(own.premod.dmg_.geo).val as number).toBeCloseTo(
-      (off.compute(own.premod.dmg_.geo).val as number) +
-        (a1NightsoulBurst ? 0.2 : 0)
-    )
-    expect(pando.compute(own.final.def_).val as number).toBeCloseTo(
-      (off.compute(own.final.def_).val as number) + C4_DEF_[c4Opponents]
-    )
-  })
+  )
 })

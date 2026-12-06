@@ -27,7 +27,7 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material'
-import type { ReactElement, ReactNode } from 'react'
+import type { ReactElement, ReactNode, JSX } from 'react'
 import { Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link as RouterLink, useMatch } from 'react-router-dom'
@@ -216,7 +216,7 @@ function DesktopHeader({
               component={RouterLink}
               nativeButton={false}
               to={to}
-              icon={tooltipIcon as ReactElement}
+              icon={tooltipIcon as ReactElement<any>}
               iconPosition="start"
               label={
                 isXL || textSuffix ? (
@@ -325,7 +325,7 @@ function MobileHeader({
                 nativeButton={false}
                 to={to}
                 onClick={handleDrawerToggle}
-                icon={icon as ReactElement}
+                icon={icon as ReactElement<any>}
                 iconPosition="start"
                 label={
                   <Box

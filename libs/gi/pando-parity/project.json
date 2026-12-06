@@ -4,13 +4,5 @@
   "sourceRoot": "libs/gi/pando-parity/src",
   "projectType": "library",
   "tags": [],
-  "targets": {
-    "test": {
-      "executor": "@nx/vitest:test",
-      "outputs": ["{options.reportsDirectory}"],
-      "options": {
-        "reportsDirectory": "{workspaceRoot}/coverage/libs/gi/pando-parity"
-      }
-    }
-  }
+  "targets": {}
 }

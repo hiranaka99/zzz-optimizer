@@ -76,16 +76,16 @@ function withLockRevelation(a4Phec: boolean): ParityFixture {
 }
 
 describe('Yumemizuki Mizuki WR ↔ Pando finals', () => {
-  test.each([
-    false,
-    true,
-  ])('aligned finals (lockRevelation overlay, a4Phec=%s)', (a4Phec) => {
-    const fixture = withLockRevelation(a4Phec)
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    assertFinals(wr, pando)
-    assertPandoListingsFinite(pando)
-  })
+  test.each([false, true])(
+    'aligned finals (lockRevelation overlay, a4Phec=%s)',
+    (a4Phec) => {
+      const fixture = withLockRevelation(a4Phec)
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      assertFinals(wr, pando)
+      assertPandoListingsFinite(pando)
+    }
+  )
 
   test('aligned finals (no hexerei)', () => {
     const wr = buildWrSolo(FIXTURE)

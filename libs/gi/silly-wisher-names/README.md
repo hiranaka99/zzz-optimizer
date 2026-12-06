@@ -9,14 +9,16 @@ Run `nx gen-file gi-silly-wisher-names` to build the library.
 ## Updating the translation file
 
 Things to download:
-* [UABEA](https://github.com/nesrak1/UABEA/releases/latest)
-  * Extract to your preferred folder.
-* [Silly Wisher xAPK](https://apkcombo.com/silly-wisher/com.sketchi.sillywisher/download/apk)
-  * Once downloaded, extract/open in 7zip to grab the APK `com.sketchi.sillywisher.apk`.
-* [Custom fork of I2Editor](https://github.com/nguyentvan7/I2Editor/releases/latest)
-  * Extract to your preferred folder.
+
+- [UABEA](https://github.com/nesrak1/UABEA/releases/latest)
+  - Extract to your preferred folder.
+- [Silly Wisher xAPK](https://apkcombo.com/silly-wisher/com.sketchi.sillywisher/download/apk)
+  - Once downloaded, extract/open in 7zip to grab the APK `com.sketchi.sillywisher.apk`.
+- [Custom fork of I2Editor](https://github.com/nguyentvan7/I2Editor/releases/latest)
+  - Extract to your preferred folder.
 
 Steps:
+
 1. Open APK `com.sketchi.sillywisher.apk` in 7zip, or extract to a preferred folder.
 1. Grab the `assets/bin/Data/data.unity3d` file and keep it somewhere.
 1. Open `UABEAvalonia.exe`.

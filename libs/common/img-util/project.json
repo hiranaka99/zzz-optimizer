@@ -6,15 +6,9 @@
   "tags": [],
   "targets": {
     "test": {
-      "executor": "@nx/vitest:test",
-      "outputs": ["{options.reportsDirectory}"],
-      "options": {
-        "reportsDirectory": "{workspaceRoot}/coverage/{projectRoot}",
-        "passWithNoTests": true
-      },
       "configurations": {
         "ci": {
-          "coverage": true
+          "coverage.enabled": true
         }
       }
     }

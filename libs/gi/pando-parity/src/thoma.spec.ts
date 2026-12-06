@@ -106,33 +106,36 @@ describe('Thoma WR ↔ Pando finals', () => {
     [5, false],
     [0, true],
     [5, true],
-  ] as const)('aligned finals (p1BarrierStacks=%s c6AfterBarrier=%s)', (p1BarrierStacks, c6AfterBarrier) => {
-    const fixture =
-      p1BarrierStacks || c6AfterBarrier
-        ? withConds(p1BarrierStacks, c6AfterBarrier)
-        : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    // WR teamBuff (shield_ / C6 auto dmg_) is hidden in solo UIData; those
-    // do not move DEFAULT_FINALS.
-    assertFinals(wr, pando)
-    assertPandoListingsFinite(pando)
-    expect(pandoListingNames(pando)).toEqual(
-      expect.arrayContaining(EXPECTED_LISTINGS)
-    )
+  ] as const)(
+    'aligned finals (p1BarrierStacks=%s c6AfterBarrier=%s)',
+    (p1BarrierStacks, c6AfterBarrier) => {
+      const fixture =
+        p1BarrierStacks || c6AfterBarrier
+          ? withConds(p1BarrierStacks, c6AfterBarrier)
+          : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      // WR teamBuff (shield_ / C6 auto dmg_) is hidden in solo UIData; those
+      // do not move DEFAULT_FINALS.
+      assertFinals(wr, pando)
+      assertPandoListingsFinite(pando)
+      expect(pandoListingNames(pando)).toEqual(
+        expect.arrayContaining(EXPECTED_LISTINGS)
+      )
 
-    const shield_ = pando.compute(own.premod.shield_).val as number
-    expect(shield_).toBeCloseTo(p1BarrierStacks * A1_SHIELD_PER_STACK)
+      const shield_ = pando.compute(own.premod.shield_).val as number
+      expect(shield_).toBeCloseTo(p1BarrierStacks * A1_SHIELD_PER_STACK)
 
-    const autoDmg_ = c6AfterBarrier ? C6_AUTO_DMG_ : 0
-    expect(pando.compute(own.final.dmg_.normal).val as number).toBeCloseTo(
-      autoDmg_
-    )
-    expect(pando.compute(own.final.dmg_.charged).val as number).toBeCloseTo(
-      autoDmg_
-    )
-    expect(pando.compute(own.final.dmg_.plunging).val as number).toBeCloseTo(
-      autoDmg_
-    )
-  })
+      const autoDmg_ = c6AfterBarrier ? C6_AUTO_DMG_ : 0
+      expect(pando.compute(own.final.dmg_.normal).val as number).toBeCloseTo(
+        autoDmg_
+      )
+      expect(pando.compute(own.final.dmg_.charged).val as number).toBeCloseTo(
+        autoDmg_
+      )
+      expect(pando.compute(own.final.dmg_.plunging).val as number).toBeCloseTo(
+        autoDmg_
+      )
+    }
+  )
 })

@@ -122,19 +122,24 @@ describe('Shenhe WR ↔ Pando finals', () => {
     [false, true, false, 0],
     [false, false, true, 0],
     [true, true, true, 4],
-  ] as const)('aligned finals (quill=%s burst=%s asc1=%s c4=%s)', (quill, burst, asc1, c4) => {
-    const fixture =
-      quill || burst || asc1 || c4 ? withConds(quill, burst, asc1, c4) : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    assertFinals(
-      wr,
-      pando,
-      asc1 ? DEFAULT_FINALS.filter((s) => s !== 'critDMG_') : DEFAULT_FINALS
-    )
-    assertPandoListingsFinite(pando)
-    expect(pandoListingNames(pando)).toEqual(
-      expect.arrayContaining(EXPECTED_LISTINGS)
-    )
-  })
+  ] as const)(
+    'aligned finals (quill=%s burst=%s asc1=%s c4=%s)',
+    (quill, burst, asc1, c4) => {
+      const fixture =
+        quill || burst || asc1 || c4
+          ? withConds(quill, burst, asc1, c4)
+          : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      assertFinals(
+        wr,
+        pando,
+        asc1 ? DEFAULT_FINALS.filter((s) => s !== 'critDMG_') : DEFAULT_FINALS
+      )
+      assertPandoListingsFinite(pando)
+      expect(pandoListingNames(pando)).toEqual(
+        expect.arrayContaining(EXPECTED_LISTINGS)
+      )
+    }
+  )
 })

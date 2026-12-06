@@ -100,30 +100,34 @@ describe('Aino WR ↔ Pando finals', () => {
     [true, false],
     [false, true],
     [true, true],
-  ] as const)('aligned finals (c1AfterSkillOrBurst=%s c6AfterBurst=%s)', (c1AfterSkillOrBurst, c6AfterBurst) => {
-    const fixture =
-      c1AfterSkillOrBurst || c6AfterBurst
-        ? withConds(c1AfterSkillOrBurst, c6AfterBurst)
-        : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    // C1 ownBuff eleMas is in DEFAULT_FINALS; C6 teamBuff reaction dmg_ is not.
-    assertFinals(wr, pando)
-    assertPandoListingsFinite(pando)
+  ] as const)(
+    'aligned finals (c1AfterSkillOrBurst=%s c6AfterBurst=%s)',
+    (c1AfterSkillOrBurst, c6AfterBurst) => {
+      const fixture =
+        c1AfterSkillOrBurst || c6AfterBurst
+          ? withConds(c1AfterSkillOrBurst, c6AfterBurst)
+          : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      // C1 ownBuff eleMas is in DEFAULT_FINALS; C6 teamBuff reaction dmg_ is not.
+      assertFinals(wr, pando)
+      assertPandoListingsFinite(pando)
 
-    const names = pandoListingNames(pando)
-    for (const name of EXPECTED_LISTINGS) {
-      expect(names, name).toContain(name)
+      const names = pandoListingNames(pando)
+      for (const name of EXPECTED_LISTINGS) {
+        expect(names, name).toContain(name)
+      }
+
+      if (c1AfterSkillOrBurst) {
+        const off = buildPando(FIXTURE)
+        expect(pando.compute(own.final.eleMas).val as number).toBeCloseTo(
+          (off.compute(own.final.eleMas).val as number) + 80
+        )
+      }
+
+      const pandoEc = pando.compute(own.premod.dmg_.electrocharged)
+        .val as number
+      expect(pandoEc).toBeCloseTo(c6AfterBurst ? 0.15 : 0)
     }
-
-    if (c1AfterSkillOrBurst) {
-      const off = buildPando(FIXTURE)
-      expect(pando.compute(own.final.eleMas).val as number).toBeCloseTo(
-        (off.compute(own.final.eleMas).val as number) + 80
-      )
-    }
-
-    const pandoEc = pando.compute(own.premod.dmg_.electrocharged).val as number
-    expect(pandoEc).toBeCloseTo(c6AfterBurst ? 0.15 : 0)
-  })
+  )
 })

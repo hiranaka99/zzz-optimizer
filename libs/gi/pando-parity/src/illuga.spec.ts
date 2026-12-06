@@ -117,31 +117,36 @@ describe('Illuga WR ↔ Pando finals', () => {
     [false, true, false],
     [false, false, true],
     [true, true, true],
-  ] as const)('aligned finals (burstSong=%s a1AfterSkillBurst=%s c4BurstActive=%s)', (burstSong, a1AfterSkillBurst, c4BurstActive) => {
-    const fixture =
-      burstSong || a1AfterSkillBurst || c4BurstActive
-        ? withConds(burstSong, a1AfterSkillBurst, c4BurstActive)
-        : FIXTURE
-    const wr = buildWrSolo(fixture)
-    const pando = buildPando(fixture)
-    // WR teamBuff.def is hidden in solo UIData; Pando destIsActive applies it.
-    assertFinals(
-      wr,
-      pando,
-      c4BurstActive ? DEFAULT_FINALS.filter((s) => s !== 'def') : DEFAULT_FINALS
-    )
-    assertPandoListingsFinite(pando)
-
-    const names = pandoListingNames(pando)
-    for (const name of EXPECTED_LISTINGS) {
-      expect(names, name).toContain(name)
-    }
-
-    if (c4BurstActive) {
-      const off = buildPando(FIXTURE)
-      expect(pando.compute(own.final.def).val as number).toBeCloseTo(
-        (off.compute(own.final.def).val as number) + 200
+  ] as const)(
+    'aligned finals (burstSong=%s a1AfterSkillBurst=%s c4BurstActive=%s)',
+    (burstSong, a1AfterSkillBurst, c4BurstActive) => {
+      const fixture =
+        burstSong || a1AfterSkillBurst || c4BurstActive
+          ? withConds(burstSong, a1AfterSkillBurst, c4BurstActive)
+          : FIXTURE
+      const wr = buildWrSolo(fixture)
+      const pando = buildPando(fixture)
+      // WR teamBuff.def is hidden in solo UIData; Pando destIsActive applies it.
+      assertFinals(
+        wr,
+        pando,
+        c4BurstActive
+          ? DEFAULT_FINALS.filter((s) => s !== 'def')
+          : DEFAULT_FINALS
       )
+      assertPandoListingsFinite(pando)
+
+      const names = pandoListingNames(pando)
+      for (const name of EXPECTED_LISTINGS) {
+        expect(names, name).toContain(name)
+      }
+
+      if (c4BurstActive) {
+        const off = buildPando(FIXTURE)
+        expect(pando.compute(own.final.def).val as number).toBeCloseTo(
+          (off.compute(own.final.def).val as number) + 200
+        )
+      }
     }
-  })
+  )
 })

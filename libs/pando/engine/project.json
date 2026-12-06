@@ -16,13 +16,6 @@
       "options": {
         "command": "node tools/scripts/publish.mjs pando {args.ver} {args.tag}"
       }
-    },
-    "test": {
-      "executor": "@nx/vitest:test",
-      "outputs": ["{options.reportsDirectory}"],
-      "options": {
-        "reportsDirectory": "{projectRoot}/../../../coverage/libs/test"
-      }
     }
   }
 }

@@ -6,7 +6,7 @@ import { useDeferredValue, useEffect, useRef, useState } from 'react'
  * @returns
  */
 export function useRefSize(deferred = false) {
-  const ref = useRef<HTMLElement>()
+  const ref = useRef<HTMLElement>(undefined)
   const [width, setWidth] = useState(0)
   const [height, setHeight] = useState(0)
   const deferredWidth = useDeferredValue(width)
