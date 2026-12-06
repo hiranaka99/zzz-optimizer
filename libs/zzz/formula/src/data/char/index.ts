@@ -51,6 +51,7 @@ import Soldier0Anby from './sheets/Soldier0Anby'
 import Soldier11 from './sheets/Soldier11'
 import Soukaku from './sheets/Soukaku'
 import StarlightBilly from './sheets/StarlightBilly'
+import Sunbringer from './sheets/Sunbringer'
 import Sunna from './sheets/Sunna'
 import Trigger from './sheets/Trigger'
 import Velina from './sheets/Velina'
@@ -115,6 +116,7 @@ const data: TagMapNodeEntries[] = [
   Soldier11,
   Soukaku,
   StarlightBilly,
+  Sunbringer,
   Sunna,
   Trigger,
   Velina,

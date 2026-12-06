@@ -50,6 +50,7 @@ import Soldier0Anby from './maps/Soldier0Anby'
 import Soldier11 from './maps/Soldier11'
 import Soukaku from './maps/Soukaku'
 import StarlightBilly from './maps/StarlightBilly'
+import Sunbringer from './maps/Sunbringer'
 import Sunna from './maps/Sunna'
 import Trigger from './maps/Trigger'
 import Velina from './maps/Velina'
@@ -114,6 +115,7 @@ const maps = {
   Soldier11,
   Soukaku,
   StarlightBilly,
+  Sunbringer,
   Sunna,
   Trigger,
   Velina,

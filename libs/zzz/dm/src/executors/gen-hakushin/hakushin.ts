@@ -7,7 +7,7 @@ import { PROJROOT_PATH } from '../../consts'
 import { DEBUG } from './debug'
 
 const URL_BASE = 'https://static.nanoka.cc/zzz/'
-const VERSION = '3.3'
+const VERSION = '3.4'
 
 async function dumpHakushinData(filename: string, obj: object) {
   obj = convertSnakeToPascal(obj) as object

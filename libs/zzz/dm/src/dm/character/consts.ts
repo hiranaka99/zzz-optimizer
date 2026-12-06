@@ -67,6 +67,7 @@ export const characterIdMap = {
   '1571': 'Norma',
   '1581': 'Remielle',
   '1591': 'Sigrid',
+  '1601': 'Sunbringer',
   '1611': 'Claret',
   '1621': 'Roxy',
   '1631': 'Severian',
