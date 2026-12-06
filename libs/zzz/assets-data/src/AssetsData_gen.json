@@ -588,6 +588,13 @@
       "select": "IconRoleSelect66.png",
       "interknot": "IconInterKnotRole0066.png"
     },
+    "Sunbringer": {
+      "full": "IconRole1601.png",
+      "circle": "IconRoleCircle1601.png",
+      "trap": "IconRoleGeneral1601.png",
+      "select": "IconRoleSelect1601.png",
+      "interknot": "IconInterKnotRole1601.png"
+    },
     "Claret": {
       "full": "IconRole1611.png",
       "circle": "IconRoleCircle1611.png",

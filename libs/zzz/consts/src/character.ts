@@ -51,6 +51,7 @@ export const allCharacterKeys = [
   'Soldier11',
   'Soukaku',
   'StarlightBilly',
+  'Sunbringer',
   'Sunna',
   'Trigger',
   'Velina',
