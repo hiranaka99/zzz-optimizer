@@ -21,6 +21,7 @@ import {
   enemyDebuff,
   hitDmg,
   own,
+  ownBuff,
   percent,
   type Tag,
   type TagMapNodeEntries,
@@ -30,39 +31,95 @@ setDebugMode(true)
 // This is generally unnecessary, but without it, some tags in `DebugCalculator` will be missing
 Object.assign(values, compileTagMapValues(keys, data))
 
-function testCalculator(
-  characterKey: CharacterKey,
-  mindscape: number,
-  conds: Record<string, number> = {}
-) {
+type SquadMember = {
+  key: CharacterKey
+  level?: number
+  promotion?: number
+  mindscape?: number
+  skills?: Partial<
+    Record<'basic' | 'dodge' | 'special' | 'assist' | 'chain', number>
+  >
+  core?: number
+  /** Extra entries for this member, e.g. `ownBuff.initial.hp.add(1000)` */
+  stats?: TagMapNodeEntries
+  /** Conditionals owned by this member, by name */
+  conds?: Record<string, number>
+}
+
+/** A squad in member order. Unset fields default to Lv60, M0, skills 11, Core 6 */
+function squadCalculator(members: readonly SquadMember[]) {
   const data: TagMapNodeEntries = [
-    ...teamData([characterKey]),
-    ...withMember(
-      characterKey,
-      ...charTagMapNodeEntries({
-        level: 60,
-        promotion: 5,
-        key: characterKey,
-        mindscape,
-        potential: 0,
-        basic: 11,
-        dodge: 11,
-        special: 11,
-        assist: 11,
-        chain: 11,
-        core: 6,
-      })
+    ...teamData(members.map(({ key }) => key)),
+    ...members.flatMap(
+      ({
+        key,
+        level = 60,
+        promotion = 5,
+        mindscape = 0,
+        skills = {},
+        core = 6,
+        stats = [],
+        conds = {},
+      }) => [
+        ...withMember(
+          key,
+          ...charTagMapNodeEntries({
+            level,
+            promotion,
+            key,
+            mindscape,
+            potential: 0,
+            basic: 11,
+            dodge: 11,
+            special: 11,
+            assist: 11,
+            chain: 11,
+            ...skills,
+            core,
+          }),
+          ...stats
+        ),
+        ...Object.entries(conds).map(([name, value]) =>
+          conditionalEntries(key, key, null)(name, value)
+        ),
+      ]
     ),
     own.common.critMode.add('avg'),
     enemy.common.def.add(953),
     enemy.common.res_.fire.add(0.1),
     enemyDebuff.common.stun_.add(1.5),
     enemyDebuff.common.unstun_.add(1),
-    ...Object.entries(conds).map(([name, value]) =>
-      conditionalEntries(characterKey, characterKey, null)(name, value)
-    ),
   ]
   return new Calculator(keys, values, compileTagMapValues(keys, data))
+}
+
+/** Reads any member's final stats and hit DMG, from that member's view */
+function squad(members: readonly SquadMember[]) {
+  const calc = squadCalculator(members)
+  const view = (key: CharacterKey) => calc.withTag({ src: key, dst: key })
+  return {
+    calc,
+    final: (key: CharacterKey, stat: keyof typeof own.final) =>
+      view(key).compute(own.final[stat]).val,
+    hit: <K extends CharacterKey>(
+      key: K,
+      formula: keyof (typeof formulas)[K] & string
+    ) =>
+      view(key).compute(
+        read(
+          (formulas[key] as Record<string, { tag: Tag }>)[formula].tag,
+          undefined
+        )
+      ).val,
+  }
+}
+
+function testCalculator(
+  characterKey: CharacterKey,
+  mindscape: number,
+  conds: Record<string, number> = {}
+) {
+  return squadCalculator([{ key: characterKey, mindscape, conds }])
 }
 
 describe('hitDmg', () => {
@@ -253,6 +310,85 @@ describe('Sunbringer Emberburst', () => {
     expect(emberburst).toBeGreaterThan(0)
     expect(calc.compute(read(emberburstTag, undefined)).val).toBeCloseTo(
       emberburst
+    )
+  })
+})
+
+describe('squad', () => {
+  const lucia = conditionals.Lucia
+  const anbyHit = 'BasicAttackTurboVolt_0:standardDmg'
+
+  it("gives a teammate the owner's squad buff only while it is on", () => {
+    const off = squad([{ key: 'Lucia' }, { key: 'Anby' }])
+    const on = squad([
+      { key: 'Lucia', conds: { [lucia.etherVeil.name]: 1 } },
+      { key: 'Anby' },
+    ])
+    // Core Passive: +5% HP for the squad
+    expect(on.final('Anby', 'hp')).toBeCloseTo(1.05 * off.final('Anby', 'hp'))
+    expect(on.final('Lucia', 'hp')).toBeCloseTo(1.05 * off.final('Lucia', 'hp'))
+    const zero = squad([
+      { key: 'Lucia', conds: { [lucia.etherVeil.name]: 0 } },
+      { key: 'Anby' },
+    ])
+    expect(zero.final('Anby', 'hp')).toEqual(off.final('Anby', 'hp'))
+  })
+
+  it('adds initial stats to one member only', () => {
+    const base = squad([{ key: 'Lucia' }, { key: 'Anby' }])
+    const more = squad([
+      { key: 'Lucia' },
+      { key: 'Anby', stats: [ownBuff.initial.hp.add(1000)] },
+    ])
+    expect(more.final('Anby', 'hp')).toBeCloseTo(
+      base.final('Anby', 'hp') + 1000
+    )
+    expect(more.final('Lucia', 'hp')).toEqual(base.final('Lucia', 'hp'))
+  })
+
+  it("reads a teammate's hit DMG with the owner's Core Skill level", () => {
+    const rhyme = { [lucia.dreamersNurseryRhyme.name]: 1 }
+    const off = squad([{ key: 'Lucia' }, { key: 'Anby' }])
+    const core6 = squad([{ key: 'Lucia', conds: rhyme }, { key: 'Anby' }])
+    const core3 = squad([
+      { key: 'Lucia', core: 3, conds: rhyme },
+      { key: 'Anby' },
+    ])
+    expect(off.hit('Anby', anbyHit)).toBeGreaterThan(0)
+    // Core Passive: +20% DMG at Core Skill level 6, +15% at level 3
+    expect(core6.hit('Anby', anbyHit)).toBeCloseTo(
+      1.2 * off.hit('Anby', anbyHit)
+    )
+    expect(core3.hit('Anby', anbyHit)).toBeCloseTo(
+      1.15 * off.hit('Anby', anbyHit)
+    )
+  })
+
+  it("sets each member's level, Mindscape and skill levels", () => {
+    const rhyme = { [lucia.dreamersNurseryRhyme.name]: 1 }
+    const base = squad([{ key: 'Lucia', conds: rhyme }, { key: 'Anby' }])
+    // M1: +18% RES Ignore for the squad
+    expect(base.final('Anby', 'resIgn_')).toEqual(0)
+    const m1 = squad([
+      { key: 'Lucia', mindscape: 1, conds: rhyme },
+      { key: 'Anby' },
+    ])
+    expect(m1.final('Anby', 'resIgn_')).toBeCloseTo(0.18)
+
+    const lowLevel = squad([
+      { key: 'Lucia', conds: rhyme },
+      { key: 'Anby', level: 50, promotion: 4 },
+    ])
+    expect(lowLevel.final('Anby', 'hp')).toBeLessThan(base.final('Anby', 'hp'))
+    expect(lowLevel.final('Lucia', 'hp')).toEqual(base.final('Lucia', 'hp'))
+
+    const lowBasic = squad([
+      { key: 'Lucia', conds: rhyme },
+      { key: 'Anby', skills: { basic: 1 } },
+    ])
+    expect(lowBasic.final('Anby', 'atk')).toEqual(base.final('Anby', 'atk'))
+    expect(lowBasic.hit('Anby', anbyHit)).toBeLessThan(
+      base.hit('Anby', anbyHit)
     )
   })
 })
