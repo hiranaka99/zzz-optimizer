@@ -42,6 +42,7 @@ import Pyrois from './sheets/Pyrois'
 import Qingyi from './sheets/Qingyi'
 import Remielle from './sheets/Remielle'
 import Rina from './sheets/Rina'
+import Robin from './sheets/Robin'
 import Roxy from './sheets/Roxy'
 import Seed from './sheets/Seed'
 import Seth from './sheets/Seth'
@@ -107,6 +108,7 @@ const data: TagMapNodeEntries[] = [
   Qingyi,
   Remielle,
   Rina,
+  Robin,
   Roxy,
   Seed,
   Seth,

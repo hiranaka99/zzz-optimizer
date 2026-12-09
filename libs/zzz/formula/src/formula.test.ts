@@ -497,6 +497,39 @@ describe('team', () => {
       calc.compute(team.common.count.withFaction('UnknownRealm')).val
     ).toEqual(0)
   })
+  test('counts Robin as an Unknown Realm Defense agent', () => {
+    const data: TagMapNodeEntries = [
+      ...teamData(['Anby', 'Robin']),
+      ...(['Anby', 'Robin'] as const).flatMap((key) =>
+        withMember(
+          key,
+          ...charTagMapNodeEntries({
+            level: 1,
+            promotion: 0,
+            key,
+            mindscape: 0,
+            basic: 0,
+            dodge: 0,
+            special: 0,
+            assist: 0,
+            chain: 0,
+            core: 0,
+            potential: 0,
+          })
+        )
+      ),
+    ]
+    const calc = new Calculator(keys, values, compileTagMapValues(keys, data))
+    expect(
+      calc.compute(team.common.count.withFaction('UnknownRealm')).val
+    ).toEqual(1)
+    expect(
+      calc.compute(team.common.count.withFaction('CunningHares')).val
+    ).toEqual(1)
+    expect(
+      calc.compute(team.common.count.withSpecialty('defense')).val
+    ).toEqual(1)
+  })
   test('target works', () => {
     const data: TagMapNodeEntries = [
       ...teamData(['Seth', 'Vivian']),

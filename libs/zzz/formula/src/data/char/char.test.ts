@@ -392,3 +392,115 @@ describe('squad', () => {
     )
   })
 })
+
+describe('Robin', () => {
+  // Every ability of her kit with its number of hits (#6, Mapped stats)
+  const abilities = {
+    BasicAttackGentleNotes: 3,
+    DashAttackMusicalFeatherstep: 1,
+    DodgeCounterTwinklingRhythm: 1,
+    SpecialAttackAllVoicesSingWithMe: 1,
+    SpecialAttackSongsInHarmony: 1,
+    EXSpecialAttackSeismicChorus: 1,
+    ChainAttackBoomingBeat: 1,
+    UltimateStellarConcerto: 1,
+    EntrySkillMomentOfStarglow: 1,
+    QuickAssistLastMinuteEntrance: 1,
+    DefensiveAssistSoundwaveReverb: 3,
+    AssistFollowUpShiningAid: 1,
+    CounterAssistNeverendingHarmony: 1,
+    AssistFollowUpPerfectRhythm: 1,
+  }
+  const dazeOnly = ['DefensiveAssistSoundwaveReverb']
+  const aftershocks = [
+    'SpecialAttackSongsInHarmony',
+    'EXSpecialAttackSeismicChorus',
+    'AssistFollowUpPerfectRhythm',
+  ]
+  const hits = Object.entries(abilities).flatMap(([ability, count]) =>
+    Array.from({ length: count }, (_, i) => ({
+      ability,
+      hit: `${ability}_${i}`,
+    }))
+  )
+  const dmgHits = hits.filter(({ ability }) => !dazeOnly.includes(ability))
+  type RobinFormula = keyof (typeof formulas)['Robin'] & string
+  const formula = (hit: string, q = 'standardDmg') =>
+    `${hit}:${q}` as RobinFormula
+
+  it('has DMG, Daze and Anomaly Buildup for every hit', () => {
+    const robin = squad([{ key: 'Robin' }])
+    for (const { ability, hit } of hits) {
+      for (const q of ['standardDmg', 'dazeBuildup', 'anomBuildup'])
+        expect(Object.keys(formulas.Robin)).toContain(formula(hit, q))
+      expect(
+        robin.hit('Robin', formula(hit, 'dazeBuildup')),
+        hit
+      ).toBeGreaterThan(0)
+      if (dazeOnly.includes(ability))
+        expect(robin.hit('Robin', formula(hit)), hit).toEqual(0)
+      else expect(robin.hit('Robin', formula(hit)), hit).toBeGreaterThan(0)
+    }
+  })
+
+  it('deals Ether DMG that scales on ATK with every hit', () => {
+    const base = squad([{ key: 'Robin' }])
+    const ether = squad([
+      { key: 'Robin', stats: [ownBuff.combat.dmg_.ether.add(0.5)] },
+    ])
+    const physical = squad([
+      { key: 'Robin', stats: [ownBuff.combat.dmg_.physical.add(0.5)] },
+    ])
+    const atk = squad([{ key: 'Robin', stats: [ownBuff.combat.atk.add(500)] }])
+    const atkRatio = atk.final('Robin', 'atk') / base.final('Robin', 'atk')
+    expect(atkRatio).toBeGreaterThan(1)
+    for (const { hit } of dmgHits) {
+      const b = base.hit('Robin', formula(hit))
+      expect(ether.hit('Robin', formula(hit)), hit).toBeCloseTo(1.5 * b)
+      expect(physical.hit('Robin', formula(hit)), hit).toEqual(b)
+      expect(atk.hit('Robin', formula(hit)), hit).toBeCloseTo(atkRatio * b)
+    }
+  })
+
+  it('an Aftershock-only DMG bonus raises her Aftershocks and no other hit', () => {
+    const base = squad([{ key: 'Robin' }])
+    const bonus = squad([
+      {
+        key: 'Robin',
+        stats: [...ownBuff.combat.dmg_.addWithDmgType('aftershock', 0.5)],
+      },
+    ])
+    for (const { ability, hit } of dmgHits) {
+      const b = base.hit('Robin', formula(hit))
+      if (aftershocks.includes(ability))
+        expect(bonus.hit('Robin', formula(hit)), hit).toBeCloseTo(1.5 * b)
+      else expect(bonus.hit('Robin', formula(hit)), hit).toEqual(b)
+    }
+  })
+
+  it('takes her core stat bonuses from her Core Skill level', () => {
+    const core0 = squad([{ key: 'Robin', core: 0 }])
+    const core6 = squad([{ key: 'Robin', core: 6 }])
+    // Core Skill F: +18% HP and +75 ATK
+    expect(core6.final('Robin', 'hp')).toBeCloseTo(
+      1.18 * core0.final('Robin', 'hp')
+    )
+    expect(core6.final('Robin', 'atk')).toBeCloseTo(
+      core0.final('Robin', 'atk') + 75
+    )
+  })
+
+  it('raises her skill levels at Mindscapes 3 and 5', () => {
+    const special = formula('SpecialAttackAllVoicesSingWithMe_0')
+    const basic = formula('BasicAttackGentleNotes_0')
+    const m0 = squad([{ key: 'Robin' }])
+    const m3 = squad([{ key: 'Robin', mindscape: 3 }])
+    const m5 = squad([{ key: 'Robin', mindscape: 5 }])
+    const lv13 = squad([{ key: 'Robin', skills: { special: 13, basic: 13 } }])
+    const lv15 = squad([{ key: 'Robin', skills: { special: 15, basic: 15 } }])
+    expect(m0.hit('Robin', special)).toBeLessThan(m3.hit('Robin', special))
+    expect(m3.hit('Robin', special)).toBeCloseTo(lv13.hit('Robin', special))
+    expect(m3.hit('Robin', basic)).toBeCloseTo(lv13.hit('Robin', basic))
+    expect(m5.hit('Robin', special)).toBeCloseTo(lv15.hit('Robin', special))
+  })
+})

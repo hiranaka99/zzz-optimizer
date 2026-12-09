@@ -41,6 +41,7 @@ import Pyrois from './maps/Pyrois'
 import Qingyi from './maps/Qingyi'
 import Remielle from './maps/Remielle'
 import Rina from './maps/Rina'
+import Robin from './maps/Robin'
 import Roxy from './maps/Roxy'
 import Seed from './maps/Seed'
 import Seth from './maps/Seth'
@@ -106,6 +107,7 @@ const maps = {
   Qingyi,
   Remielle,
   Rina,
+  Robin,
   Roxy,
   Seed,
   Seth,
