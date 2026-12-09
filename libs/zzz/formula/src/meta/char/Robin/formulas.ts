@@ -854,4 +854,59 @@ export const formulas = {
       name: 'AssistFollowUpPerfectRhythm_0',
     },
   },
+  allVoices_shield: {
+    sheet: 'Robin',
+    name: 'allVoices_shield',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'shield',
+      sheet: 'Robin',
+      name: 'allVoices_shield',
+    },
+  },
+  songsInHarmony_shield: {
+    sheet: 'Robin',
+    name: 'songsInHarmony_shield',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'shield',
+      sheet: 'Robin',
+      name: 'songsInHarmony_shield',
+    },
+  },
+  seismicChorus_shield: {
+    sheet: 'Robin',
+    name: 'seismicChorus_shield',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'shield',
+      sheet: 'Robin',
+      name: 'seismicChorus_shield',
+    },
+  },
+  starglow_shield: {
+    sheet: 'Robin',
+    name: 'starglow_shield',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'shield',
+      sheet: 'Robin',
+      name: 'starglow_shield',
+    },
+  },
+  core_maxShield: {
+    sheet: 'Robin',
+    name: 'core_maxShield',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'shield',
+      sheet: 'Robin',
+      name: 'core_maxShield',
+    },
+  },
 } as const

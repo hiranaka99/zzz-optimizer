@@ -41493,7 +41493,7 @@ export const formulaCatalog = {
           name: 'EXSpecialAttackSeismicChorus_0',
         },
       },
-      exposeInProd: false,
+      exposeInProd: true,
       skill: 'special',
       abilityKey: 'EXSpecialAttackSeismicChorus',
       hitIndex: '0',
@@ -41900,6 +41900,76 @@ export const formulaCatalog = {
       skill: 'assist',
       abilityKey: 'AssistFollowUpPerfectRhythm',
       hitIndex: '0',
+    },
+    allVoices_shield: {
+      sheet: 'Robin',
+      name: 'allVoices_shield',
+      dims: {
+        shield: {
+          et: 'own',
+          qt: 'formula',
+          q: 'shield',
+          sheet: 'Robin',
+          name: 'allVoices_shield',
+        },
+      },
+      exposeInProd: true,
+    },
+    songsInHarmony_shield: {
+      sheet: 'Robin',
+      name: 'songsInHarmony_shield',
+      dims: {
+        shield: {
+          et: 'own',
+          qt: 'formula',
+          q: 'shield',
+          sheet: 'Robin',
+          name: 'songsInHarmony_shield',
+        },
+      },
+      exposeInProd: true,
+    },
+    seismicChorus_shield: {
+      sheet: 'Robin',
+      name: 'seismicChorus_shield',
+      dims: {
+        shield: {
+          et: 'own',
+          qt: 'formula',
+          q: 'shield',
+          sheet: 'Robin',
+          name: 'seismicChorus_shield',
+        },
+      },
+      exposeInProd: true,
+    },
+    starglow_shield: {
+      sheet: 'Robin',
+      name: 'starglow_shield',
+      dims: {
+        shield: {
+          et: 'own',
+          qt: 'formula',
+          q: 'shield',
+          sheet: 'Robin',
+          name: 'starglow_shield',
+        },
+      },
+      exposeInProd: true,
+    },
+    core_maxShield: {
+      sheet: 'Robin',
+      name: 'core_maxShield',
+      dims: {
+        shield: {
+          et: 'own',
+          qt: 'formula',
+          q: 'shield',
+          sheet: 'Robin',
+          name: 'core_maxShield',
+        },
+      },
+      exposeInProd: true,
     },
   },
   Roxy: {

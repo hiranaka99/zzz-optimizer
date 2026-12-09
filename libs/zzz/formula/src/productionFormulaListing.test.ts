@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { formulaCatalog } from './meta/formulaCatalog'
 import {
   isProductionFormulaListing,
   isProductionFormulaName,
@@ -13,6 +14,27 @@ describe('productionFormulaListing', () => {
 
   it('rejects per-ability formula names in production', () => {
     expect(isProductionFormulaName('BasicAttackTurboVolt_0')).toBe(false)
+  })
+
+  it("exposes Robin's shields and Seismic Chorus, not other agents' shields", () => {
+    const robin = formulaCatalog.Robin!
+    for (const name of [
+      'allVoices_shield',
+      'songsInHarmony_shield',
+      'seismicChorus_shield',
+      'starglow_shield',
+      'core_maxShield',
+      'EXSpecialAttackSeismicChorus_0',
+    ])
+      expect(robin[name]?.exposeInProd, name).toBe(true)
+    expect(robin.SpecialAttackSongsInHarmony_0?.exposeInProd).toBe(false)
+    const otherShields = Object.entries(formulaCatalog)
+      .filter(([sheet]) => sheet !== 'Robin')
+      .flatMap(([, entries]) => Object.values(entries ?? {}))
+      .filter((entry) => entry.dims.shield)
+    expect(otherShields.length).toBeGreaterThan(0)
+    for (const { sheet, name, exposeInProd } of otherShields)
+      expect(exposeInProd, `${sheet}/${name}`).toBe(false)
   })
 
   it('allows non-formula listing tags', () => {

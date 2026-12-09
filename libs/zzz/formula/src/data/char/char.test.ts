@@ -454,10 +454,12 @@ describe('Robin', () => {
     const atk = squad([{ key: 'Robin', stats: [ownBuff.combat.atk.add(500)] }])
     const atkRatio = atk.final('Robin', 'atk') / base.final('Robin', 'atk')
     expect(atkRatio).toBeGreaterThan(1)
-    for (const { hit } of dmgHits) {
+    for (const { ability, hit } of dmgHits) {
       const b = base.hit('Robin', formula(hit))
       expect(ether.hit('Robin', formula(hit)), hit).toBeCloseTo(1.5 * b)
       expect(physical.hit('Robin', formula(hit)), hit).toEqual(b)
+      // Seismic Chorus also has an HP part (see "Seismic Chorus HP bonus")
+      if (ability === 'EXSpecialAttackSeismicChorus') continue
       expect(atk.hit('Robin', formula(hit)), hit).toBeCloseTo(atkRatio * b)
     }
   })
@@ -502,5 +504,109 @@ describe('Robin', () => {
     expect(m3.hit('Robin', special)).toBeCloseTo(lv13.hit('Robin', special))
     expect(m3.hit('Robin', basic)).toBeCloseTo(lv13.hit('Robin', basic))
     expect(m5.hit('Robin', special)).toBeCloseTo(lv15.hit('Robin', special))
+  })
+
+  describe('Harmonic Shield', () => {
+    // Share of Robin's initial Max HP, from the skill and Core Skill text
+    const shields = {
+      allVoices_shield: 0.02,
+      songsInHarmony_shield: 0.04,
+      seismicChorus_shield: 0.08,
+      starglow_shield: 0.04,
+      core_maxShield: 0.12,
+    } as const
+    const shieldNames = Object.keys(shields) as (keyof typeof shields)[]
+    const initialHp = ({ calc }: ReturnType<typeof squad>) =>
+      calc.withTag({ src: 'Robin', dst: 'Robin' }).compute(own.initial.hp).val
+
+    it('grants 2% / 4% / 8% / 4% of her initial Max HP, up to 12%', () => {
+      const robin = squad([{ key: 'Robin' }])
+      for (const name of shieldNames)
+        expect(robin.hit('Robin', name), name).toBeCloseTo(
+          shields[name] * initialHp(robin)
+        )
+    })
+
+    it('rises with her initial HP', () => {
+      const base = squad([{ key: 'Robin' }])
+      const more = squad([
+        { key: 'Robin', stats: [ownBuff.initial.hp.add(1000)] },
+      ])
+      expect(initialHp(more)).toBeCloseTo(initialHp(base) + 1000)
+      for (const name of shieldNames)
+        expect(
+          more.hit('Robin', name) - base.hit('Robin', name),
+          name
+        ).toBeCloseTo(shields[name] * 1000)
+    })
+
+    it('ignores HP that is not initial HP', () => {
+      const base = squad([{ key: 'Robin' }])
+      const combatHp = squad([
+        { key: 'Robin', stats: [ownBuff.combat.hp_.add(0.5)] },
+      ])
+      expect(combatHp.final('Robin', 'hp')).toBeGreaterThan(
+        base.final('Robin', 'hp')
+      )
+      for (const name of shieldNames)
+        expect(combatHp.hit('Robin', name), name).toEqual(
+          base.hit('Robin', name)
+        )
+    })
+  })
+
+  describe('Seismic Chorus HP bonus', () => {
+    const seismicChorus = formula('EXSpecialAttackSeismicChorus_0')
+    const moreHp = ownBuff.combat.hp_.add(0.5)
+    /** DMG multipliers of a hit: the DMG that 1 flat DMG adds to it */
+    const multipliers = (robin: SquadMember, hit: RobinFormula) =>
+      squad([
+        {
+          ...robin,
+          stats: [...(robin.stats ?? []), ownBuff.combat.flat_dmg.add(1)],
+        },
+      ]).hit('Robin', hit) - squad([robin]).hit('Robin', hit)
+
+    it.each([1, 12, 16])(
+      'adds (44% + 8% × Special Attack Lv %i) of her Max HP to its DMG',
+      (special) => {
+        const robin: SquadMember = { key: 'Robin', skills: { special } }
+        const base = squad([robin])
+        const hp = squad([{ ...robin, stats: [moreHp] }])
+        expect(hp.final('Robin', 'atk')).toEqual(base.final('Robin', 'atk'))
+        const addedHp = hp.final('Robin', 'hp') - base.final('Robin', 'hp')
+        expect(addedHp).toBeGreaterThan(0)
+        expect(
+          hp.hit('Robin', seismicChorus) - base.hit('Robin', seismicChorus)
+        ).toBeCloseTo(
+          addedHp * (0.44 + 0.08 * special) * multipliers(robin, seismicChorus)
+        )
+      }
+    )
+
+    it('keeps the ATK part of its DMG scaling on ATK', () => {
+      const robin: SquadMember = { key: 'Robin' }
+      const base = squad([robin])
+      const atk = squad([{ ...robin, stats: [ownBuff.combat.atk.add(500)] }])
+      const atkRatio = atk.final('Robin', 'atk') / base.final('Robin', 'atk')
+      const hpPart =
+        base.final('Robin', 'hp') *
+        (0.44 + 0.08 * 11) *
+        multipliers(robin, seismicChorus)
+      expect(atk.hit('Robin', seismicChorus) - hpPart).toBeCloseTo(
+        atkRatio * (base.hit('Robin', seismicChorus) - hpPart)
+      )
+    })
+
+    it('is not added to her other hits', () => {
+      const base = squad([{ key: 'Robin' }])
+      const hp = squad([{ key: 'Robin', stats: [moreHp] }])
+      for (const { hit } of dmgHits) {
+        if (formula(hit) === seismicChorus) continue
+        expect(hp.hit('Robin', formula(hit)), hit).toEqual(
+          base.hit('Robin', formula(hit))
+        )
+      }
+    })
   })
 })
