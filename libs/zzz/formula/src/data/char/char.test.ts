@@ -5,9 +5,11 @@ import {
 } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import {
+  buffs,
   charTagMapNodeEntries,
   conditionals,
   formulas,
+  listTeammateTeamBuffReads,
   teamData,
   withMember,
 } from '../..'
@@ -608,5 +610,209 @@ describe('Robin', () => {
         )
       }
     })
+  })
+
+  describe('Rousing Aria', () => {
+    const anbyHit = 'BasicAttackTurboVolt_0:standardDmg'
+    const robinHit = formula('BasicAttackGentleNotes_0')
+    const on = { [conditionals.Robin.rousingAria.name]: 1 }
+
+    it('raises the DMG of the whole squad by her Core Skill level', () => {
+      const off = squad([{ key: 'Robin' }, { key: 'Anby' }])
+      const core6 = squad([{ key: 'Robin', conds: on }, { key: 'Anby' }])
+      // Core Skill F: +20% DMG
+      expect(core6.hit('Anby', anbyHit)).toBeCloseTo(
+        1.2 * off.hit('Anby', anbyHit)
+      )
+      expect(core6.hit('Robin', robinHit)).toBeCloseTo(
+        1.2 * off.hit('Robin', robinHit)
+      )
+      // Lowest Core Skill level: +10% DMG
+      const off0 = squad([{ key: 'Robin', core: 0 }, { key: 'Anby' }])
+      const core0 = squad([
+        { key: 'Robin', core: 0, conds: on },
+        { key: 'Anby' },
+      ])
+      expect(core0.hit('Anby', anbyHit)).toBeCloseTo(
+        1.1 * off0.hit('Anby', anbyHit)
+      )
+      expect(core0.hit('Robin', robinHit)).toBeCloseTo(
+        1.1 * off0.hit('Robin', robinHit)
+      )
+    })
+
+    it('gives no DMG while off, and is off by default', () => {
+      const unset = squad([{ key: 'Robin' }, { key: 'Anby' }])
+      const off = squad([
+        {
+          key: 'Robin',
+          conds: { [conditionals.Robin.rousingAria.name]: 0 },
+        },
+        { key: 'Anby' },
+      ])
+      for (const key of ['Robin', 'Anby'] as const) {
+        expect(unset.final(key, 'common_dmg_')).toEqual(0)
+        expect(off.final(key, 'common_dmg_')).toEqual(0)
+      }
+      expect(off.hit('Anby', anbyHit)).toEqual(unset.hit('Anby', anbyHit))
+      expect(off.hit('Robin', robinHit)).toEqual(unset.hit('Robin', robinHit))
+    })
+  })
+
+  describe('Additional Ability', () => {
+    // Anby is Stun, Sunbringer is Armorer, Lucia is Support
+    const atk = (members: Parameters<typeof squad>[0], key: CharacterKey) =>
+      squad(members).final(key, 'atk')
+    const alone = (key: CharacterKey) => atk([{ key }], key)
+
+    it('gives a Stun teammate ATK by her level, up to 800', () => {
+      expect(atk([{ key: 'Robin' }, { key: 'Anby' }], 'Anby')).toBeCloseTo(
+        alone('Anby') + 800
+      )
+      // Lv40: 80 + 12 × 40 = 560
+      expect(
+        atk(
+          [{ key: 'Robin', level: 40, promotion: 3 }, { key: 'Anby' }],
+          'Anby'
+        )
+      ).toBeCloseTo(alone('Anby') + 560)
+    })
+
+    it('gives no ATK to Robin or to a teammate who is not Stun', () => {
+      const members = [
+        { key: 'Robin' },
+        { key: 'Anby' },
+        { key: 'Lucia' },
+      ] as const
+      expect(atk(members, 'Anby')).toBeCloseTo(alone('Anby') + 800)
+      expect(atk(members, 'Robin')).toEqual(alone('Robin'))
+      expect(atk(members, 'Lucia')).toEqual(alone('Lucia'))
+    })
+
+    it('needs an Armorer or Stun teammate and a Stun agent to buff', () => {
+      const armorer = [{ key: 'Robin' }, { key: 'Sunbringer' }] as const
+      expect(atk(armorer, 'Sunbringer')).toEqual(alone('Sunbringer'))
+      expect(atk(armorer, 'Robin')).toEqual(alone('Robin'))
+      const support = [{ key: 'Robin' }, { key: 'Lucia' }] as const
+      expect(atk(support, 'Lucia')).toEqual(alone('Lucia'))
+      expect(atk(support, 'Robin')).toEqual(alone('Robin'))
+    })
+
+    it('gives Robin no ATK while she is alone in the squad', () => {
+      // Reads the buff itself: her ATK next to `alone` would be compared with itself
+      const abilityAtk = (
+        members: Parameters<typeof squad>[0],
+        key: CharacterKey
+      ) =>
+        squad(members)
+          .calc.withTag({ src: key, dst: key })
+          .compute(read(buffs.Robin.ability_atk.tag, undefined)).val
+      expect(abilityAtk([{ key: 'Robin' }], 'Robin')).toEqual(0)
+      // The same read sees the buff once a Stun teammate joins
+      expect(abilityAtk([{ key: 'Robin' }, { key: 'Anby' }], 'Anby')).toEqual(
+        800
+      )
+    })
+  })
+
+  it("lists Rousing Aria and the Additional Ability in a teammate's buff list", () => {
+    const { calc } = squad([{ key: 'Robin' }, { key: 'Anby' }])
+    // Robin's teammate card on Anby's optimize page: Robin gives, Anby receives
+    const names = listTeammateTeamBuffReads(
+      calc.withTag({ src: 'Robin', dst: 'Anby' }),
+      'Robin',
+      0
+    ).map(({ tag }) => tag.name)
+    expect(names).toEqual(
+      expect.arrayContaining(['core_common_dmg_', 'ability_atk'])
+    )
+  })
+})
+
+describe('Robin Guardian Aria', () => {
+  const cond = conditionals.Robin
+  const guardianAria = { [cond.guardianAria.name]: 1 }
+  const accentBeat = { [cond.accentBeat.name]: 1 }
+  const bothOn = { ...guardianAria, ...accentBeat }
+  const baseInitialHp = squad([{ key: 'Robin' }])
+    .calc.withTag({ src: 'Robin', dst: 'Robin' })
+    .compute(own.initial.hp).val
+
+  /** Robin with exactly `hp` initial Max HP, next to a Sunbringer */
+  function withHp(hp: number, conds: Record<string, number> = {}) {
+    return squad([
+      {
+        key: 'Robin',
+        stats: [ownBuff.initial.hp.add(hp - baseInitialHp)],
+        conds,
+      },
+      { key: 'Sunbringer' },
+    ])
+  }
+  /** Flat DEF that Guardian Aria gives `member` */
+  function guardianAriaDef(
+    hp: number,
+    conds: Record<string, number>,
+    member: CharacterKey = 'Robin'
+  ) {
+    return (
+      withHp(hp, conds).final(member, 'def') - withHp(hp).final(member, 'def')
+    )
+  }
+
+  // Special Attack level 11: 44 + 3 × 11 = 77 DEF per 1,000 HP, 440 + 30 × 11 = 770 at most
+  it.each([
+    [15000, 0],
+    [16000, 0],
+    [21000, 385],
+    [26000, 770],
+    [30000, 770],
+  ])('gives DEF by initial Max HP (%i HP: %d DEF)', (hp, def) => {
+    expect(guardianAriaDef(hp, guardianAria)).toBeCloseTo(def)
+  })
+
+  // Accent Beat: +25% DEF and +25% maximum
+  it.each([
+    [16000, 0],
+    [21000, 481.25],
+    [26000, 962.5],
+    [30000, 962.5],
+  ])('gives 1.25 times the DEF with Accent Beat (%i HP: %d DEF)', (hp, def) => {
+    expect(guardianAriaDef(hp, bothOn)).toBeCloseTo(def)
+  })
+
+  it('gives no DEF with Accent Beat alone or with both toggles off', () => {
+    expect(guardianAriaDef(30000, accentBeat)).toEqual(0)
+    const off = { [cond.guardianAria.name]: 0, [cond.accentBeat.name]: 0 }
+    expect(guardianAriaDef(30000, off)).toEqual(0)
+    // Both toggles are off by default
+    expect(withHp(30000).final('Robin', 'def')).toEqual(
+      withHp(30000, off).final('Robin', 'def')
+    )
+  })
+
+  it('gives the DEF to Robin and her teammate', () => {
+    expect(guardianAriaDef(21000, guardianAria, 'Sunbringer')).toBeCloseTo(385)
+    expect(guardianAriaDef(21000, bothOn, 'Sunbringer')).toBeCloseTo(481.25)
+  })
+
+  it("raises an Armorer teammate's Sharp DMG", () => {
+    const sharpHit = 'BasicAttackThornbreak_0:sharpDmg'
+    const off = withHp(26000).hit('Sunbringer', sharpHit)
+    expect(off).toBeGreaterThan(0)
+    expect(
+      withHp(26000, guardianAria).hit('Sunbringer', sharpHit)
+    ).toBeGreaterThan(off)
+  })
+
+  it("is listed under Robin's name in a teammate's buff list", () => {
+    const { calc } = withHp(21000, guardianAria)
+    // The optimizer's teammate tag: Robin applies, the main agent receives
+    const reads = listTeammateTeamBuffReads(
+      calc.withTag({ src: 'Robin', dst: 'Sunbringer' }),
+      'Robin',
+      0
+    )
+    expect(reads.map(({ tag }) => tag.name)).toContain('guardianAria_def')
   })
 })

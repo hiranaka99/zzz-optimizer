@@ -1,4 +1,8 @@
 {
+  "guardianAria": "Squad members have the <strong>Guardian Aria</strong> effect",
+  "accentBeat": "Robin consumes an <strong>Accent Beat</strong>",
+  "rousingAria": "Squad members are in the <strong>Rousing Aria</strong> state",
+  "ability_atk": "Stun Agents' ATK",
   "allVoices_shield": "Harmonic Shield (All Voices Sing With Me)",
   "songsInHarmony_shield": "Harmonic Shield (Songs in Harmony)",
   "seismicChorus_shield": "Harmonic Shield (Seismic Chorus)",
