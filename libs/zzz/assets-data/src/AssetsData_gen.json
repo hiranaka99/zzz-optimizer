@@ -1021,6 +1021,10 @@
       "icon": "Weapon_S_1591.png",
       "big": "Weapon_S_1591Big.png"
     },
+    "DragonfireMirage": {
+      "icon": "Weapon_S_1601.png",
+      "big": "Weapon_S_1601Big.png"
+    },
     "CrimsonThirst": {
       "icon": "Weapon_S_1611.png",
       "big": "Weapon_S_1611Big.png"

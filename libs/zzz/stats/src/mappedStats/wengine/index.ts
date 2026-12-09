@@ -20,6 +20,7 @@ import CrimsonMoonCasket from './maps/CrimsonMoonCasket'
 import CrimsonThirst from './maps/CrimsonThirst'
 import DeepSeaVisitor from './maps/DeepSeaVisitor'
 import DemaraBatteryMarkII from './maps/DemaraBatteryMarkII'
+import DragonfireMirage from './maps/DragonfireMirage'
 import DreamlitHearth from './maps/DreamlitHearth'
 import DrillRigRedAxis from './maps/DrillRigRedAxis'
 import ElectroLipGloss from './maps/ElectroLipGloss'
@@ -125,6 +126,7 @@ const maps = {
   CrimsonThirst,
   DeepSeaVisitor,
   DemaraBatteryMarkII,
+  DragonfireMirage,
   DreamlitHearth,
   DrillRigRedAxis,
   ElectroLipGloss,
