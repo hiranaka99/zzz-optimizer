@@ -43,6 +43,13 @@ export type AssetData = {
   >
 }
 
+// Interknot icons whose id doesn't follow the character icon id.
+// Source: PartnerInfo.InterKnotIcon in the character data.
+const interknotOverrides: Record<string, string> = {
+  '1611': '69', // Claret
+  '1601': '1603', // Sunbringer
+}
+
 const runExecutor: PromiseExecutor<GenAssetsDataExecutorSchema> = async (
   options
 ) => {
@@ -62,9 +69,9 @@ const runExecutor: PromiseExecutor<GenAssetsDataExecutorSchema> = async (
     chars: objMap(charactersDetailedJSONData, ({ icon }) => {
       const strKey = icon.match(/\d+$/)?.[0]
       if (!strKey) throw Error(`Failed to parse character icon name: ${icon}`)
-      // Override for Claret
       const interknot =
-        strKey === '1611' ? '69' : strKey.length <= 2 ? `00${strKey}` : strKey
+        interknotOverrides[strKey] ??
+        (strKey.length <= 2 ? `00${strKey}` : strKey)
       return {
         full: `IconRole${strKey}.png`,
         circle: `IconRoleCircle${strKey}.png`,

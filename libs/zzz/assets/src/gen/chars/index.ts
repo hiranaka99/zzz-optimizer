@@ -50,6 +50,7 @@ import Soldier0Anby from './Soldier0Anby'
 import Soldier11 from './Soldier11'
 import Soukaku from './Soukaku'
 import StarlightBilly from './StarlightBilly'
+import Sunbringer from './Sunbringer'
 import Sunna from './Sunna'
 import Trigger from './Trigger'
 import Velina from './Velina'
@@ -114,6 +115,7 @@ const data = {
   Soldier11,
   Soukaku,
   StarlightBilly,
+  Sunbringer,
   Sunna,
   Trigger,
   Velina,
