@@ -23,6 +23,7 @@ import CrimsonMoonCasket from './CrimsonMoonCasket'
 import CrimsonThirst from './CrimsonThirst'
 import DeepSeaVisitor from './DeepSeaVisitor'
 import DemaraBatteryMarkII from './DemaraBatteryMarkII'
+import DragonfireMirage from './DragonfireMirage'
 import DreamlitHearth from './DreamlitHearth'
 import DrillRigRedAxis from './DrillRigRedAxis'
 import ElectroLipGloss from './ElectroLipGloss'
@@ -129,6 +130,7 @@ export const wengineUiSheets: Record<WengineKey, UISheetElement> = {
   CrimsonThirst,
   DeepSeaVisitor,
   DemaraBatteryMarkII,
+  DragonfireMirage,
   DreamlitHearth,
   DrillRigRedAxis,
   ElectroLipGloss,

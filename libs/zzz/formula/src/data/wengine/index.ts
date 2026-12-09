@@ -21,6 +21,7 @@ import CrimsonMoonCasket from './sheets/CrimsonMoonCasket'
 import CrimsonThirst from './sheets/CrimsonThirst'
 import DeepSeaVisitor from './sheets/DeepSeaVisitor'
 import DemaraBatteryMarkII from './sheets/DemaraBatteryMarkII'
+import DragonfireMirage from './sheets/DragonfireMirage'
 import DreamlitHearth from './sheets/DreamlitHearth'
 import DrillRigRedAxis from './sheets/DrillRigRedAxis'
 import ElectroLipGloss from './sheets/ElectroLipGloss'
@@ -127,6 +128,7 @@ const data: TagMapNodeEntries[] = [
   CrimsonThirst,
   DeepSeaVisitor,
   DemaraBatteryMarkII,
+  DragonfireMirage,
   DreamlitHearth,
   DrillRigRedAxis,
   ElectroLipGloss,

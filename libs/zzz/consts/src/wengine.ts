@@ -23,6 +23,7 @@ export const allWengineKeys = [
   'CrimsonThirst',
   'DeepSeaVisitor',
   'DemaraBatteryMarkII',
+  'DragonfireMirage',
   'DreamlitHearth',
   'DrillRigRedAxis',
   'ElectroLipGloss',

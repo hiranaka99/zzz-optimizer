@@ -252,6 +252,53 @@ describe('Disc sheets test', () => {
     expect(calc.compute(char.combat.enerRegen_).val).toBeCloseTo(0.275)
   })
 
+  it('DragonfireMirage', () => {
+    const finalStats = (exSpecialOrEnterCombat: 0 | 1) => {
+      const { data, characterKey } = testCharacterData('DragonfireMirage')
+      data.push(
+        cond(
+          characterKey,
+          'DragonfireMirage',
+          conditionals.DragonfireMirage.exSpecialOrEnterCombat.name,
+          exSpecialOrEnterCombat
+        )
+      )
+      const calc = new Calculator(
+        keys,
+        values,
+        compileTagMapValues(keys, data)
+      ).withTag({ src: characterKey, dst: characterKey })
+      const { final } = convert(ownTag, { et: 'own', src: characterKey })
+      return {
+        crit_: calc.compute(final.crit_).val,
+        fire_dmg_: calc.compute(final.dmg_.fire).val,
+        fire_sharp_dmg_: calc.compute(final.sharp_dmg_.fire).val,
+        electric_dmg_: calc.compute(final.dmg_.electric).val,
+        electric_sharp_dmg_: calc.compute(final.sharp_dmg_.electric).val,
+      }
+    }
+    const off = finalStats(0)
+    const on = finalStats(1)
+
+    // Sunbringer's own CRIT Rate: base + Core Passive (35% of the 50% base
+    // CRIT DMG)
+    const ownCrit_ = 0.05 + 0.5 * 0.35
+
+    // Passive
+    expect(off.crit_).toBeCloseTo(ownCrit_ + 0.28)
+    expect(on.crit_).toBeCloseTo(ownCrit_ + 0.28)
+
+    // The equipper uses an EX Special Attack or enters combat
+    expect(off.fire_dmg_).toBeCloseTo(0)
+    expect(off.fire_sharp_dmg_).toBeCloseTo(0)
+    expect(on.fire_dmg_).toBeCloseTo(0.32)
+    expect(on.fire_sharp_dmg_).toBeCloseTo(0.16)
+
+    // Only Fire is buffed
+    expect(on.electric_dmg_).toBeCloseTo(0)
+    expect(on.electric_sharp_dmg_).toBeCloseTo(0)
+  })
+
   it('DrillRigRedAxis', () => {
     const { data, characterKey } = testCharacterData('DrillRigRedAxis')
     data.push(
