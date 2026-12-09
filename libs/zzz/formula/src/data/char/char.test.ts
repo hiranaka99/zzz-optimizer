@@ -5,6 +5,7 @@ import {
 } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import {
+  buffs,
   charTagMapNodeEntries,
   conditionals,
   formulas,
@@ -589,6 +590,22 @@ describe('Robin', () => {
       const support = [{ key: 'Robin' }, { key: 'Lucia' }] as const
       expect(atk(support, 'Lucia')).toEqual(alone('Lucia'))
       expect(atk(support, 'Robin')).toEqual(alone('Robin'))
+    })
+
+    it('gives Robin no ATK while she is alone in the squad', () => {
+      // Reads the buff itself: her ATK next to `alone` would be compared with itself
+      const abilityAtk = (
+        members: Parameters<typeof squad>[0],
+        key: CharacterKey
+      ) =>
+        squad(members)
+          .calc.withTag({ src: key, dst: key })
+          .compute(read(buffs.Robin.ability_atk.tag, undefined)).val
+      expect(abilityAtk([{ key: 'Robin' }], 'Robin')).toEqual(0)
+      // The same read sees the buff once a Stun teammate joins
+      expect(abilityAtk([{ key: 'Robin' }, { key: 'Anby' }], 'Anby')).toEqual(
+        800
+      )
     })
   })
 
