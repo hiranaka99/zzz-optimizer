@@ -11,6 +11,7 @@ import FreedomBlues from './FreedomBlues'
 import HormonePunk from './HormonePunk'
 import InfernoMetal from './InfernoMetal'
 import KingOfTheSummit from './KingOfTheSummit'
+import MonumentOfTheStar from './MonumentOfTheStar'
 import MoonlightLullaby from './MoonlightLullaby'
 import NotesFromTheChained from './NotesFromTheChained'
 import PhaethonsMelody from './PhaethonsMelody'
@@ -43,6 +44,7 @@ const data = {
   HormonePunk,
   InfernoMetal,
   KingOfTheSummit,
+  MonumentOfTheStar,
   MoonlightLullaby,
   NotesFromTheChained,
   PhaethonsMelody,

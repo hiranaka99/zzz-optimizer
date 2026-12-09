@@ -1,3 +1,4 @@
+import type { NumNode } from '@genshin-optimizer/pando/engine'
 import {
   cmpGT,
   lookup,
@@ -19,6 +20,29 @@ const defLevelFactor = [
   555, 573, 592, 610, 629, 649, 669, 689, 709, 730, 751, 772, 794,
 ]
 
+/**
+ * DEF Multiplier
+ *
+ * levelFactor / (max(def * (1 - defRed_ - defIgn_) * (1 - pen_) - pen, 0) + levelFactor)
+ * @param defIgn_ DEF ignore of the hit. Hits that have their own DEF ignore stat add it to the general one
+ */
+function defMult(defIgn_: NumNode = own.final.defIgn_) {
+  return sumfrac(
+    subscript(own.char.lvl, defLevelFactor),
+    max(
+      sum(
+        prod(
+          enemy.common.def,
+          sum(percent(1), prod(-1, enemy.common.defRed_), prod(-1, defIgn_)),
+          sum(percent(1), prod(-1, own.final.pen_))
+        ),
+        prod(-1, own.final.pen)
+      ),
+      0
+    )
+  )
+}
+
 const data: TagMapNodeEntries = [
   // Factors shared between standard and anomaly damage
   ...[
@@ -36,27 +60,11 @@ const data: TagMapNodeEntries = [
   ),
   // Buff Multiplier (e.g. Timeweaver Disorder DMG Bonus)
   ownBuff.dmg.buff_mult_.add(sum(percent(1), own.final.buff_)),
-  // DEF Multiplier
-  // levelFactor / (max(def * (1 - defRed_) * (1 - pen_) - pen, 0) + levelFactor)
-  ownBuff.dmg.def_mult_.add(
-    sumfrac(
-      subscript(own.char.lvl, defLevelFactor),
-      max(
-        sum(
-          prod(
-            enemy.common.def,
-            sum(
-              percent(1),
-              prod(-1, enemy.common.defRed_),
-              prod(-1, own.final.defIgn_)
-            ),
-            sum(percent(1), prod(-1, own.final.pen_))
-          ),
-          prod(-1, own.final.pen)
-        ),
-        0
-      )
-    )
+  // DEF Multiplier of standard and anomaly dmg
+  ownBuff.dmg.def_mult_.add(defMult()),
+  // DEF Multiplier of sharp dmg, which also ignores DEF by `sharp_defIgn_`
+  ownBuff.dmg.sharp_def_mult_.add(
+    defMult(sum(own.final.defIgn_, own.final.sharp_defIgn_))
   ),
   // RES Multiplier
   ownBuff.dmg.res_mult_.add(
