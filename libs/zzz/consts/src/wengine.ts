@@ -68,6 +68,7 @@ export const allWengineKeys = [
   'RadiowaveJourney',
   'RainforestGourmet',
   'ReelProjector',
+  'RequiemAraneae',
   'ReverbMarkI',
   'ReverbMarkII',
   'ReverbMarkIII',
