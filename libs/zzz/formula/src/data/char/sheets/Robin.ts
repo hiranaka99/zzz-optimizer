@@ -1,6 +1,23 @@
+import {
+  cmpEq,
+  cmpGE,
+  min,
+  prod,
+  subscript,
+  sum,
+} from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
-import { register } from '../../util'
+import {
+  allBoolConditionals,
+  own,
+  percent,
+  register,
+  registerBuff,
+  target,
+  team,
+  teamBuff,
+} from '../../util'
 import {
   dmgDazeAndAnomOverride,
   entriesForChar,
@@ -12,6 +29,10 @@ const key: CharacterKey = 'Robin'
 const data_gen = allStats.char[key]
 const dm = mappedStats.char[key]
 const baseTag = getBaseTag(data_gen)
+
+const { char } = own
+
+const { rousingAria } = allBoolConditionals(key)
 
 const sheet = register(
   key,
@@ -46,6 +67,35 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'assistFollowUp', damageType2: 'aftershock' },
       'atk'
+    )
+  ),
+
+  // Buffs
+  registerBuff(
+    'core_common_dmg_',
+    teamBuff.combat.common_dmg_.add(
+      rousingAria.ifOn(percent(subscript(char.core, dm.core.common_dmg_)))
+    )
+  ),
+  // Stun agents gain ATK while the squad has another Armorer or Stun agent
+  registerBuff(
+    'ability_atk',
+    teamBuff.combat.atk.add(
+      cmpGE(
+        sum(
+          team.common.count.withSpecialty('armorer'),
+          team.common.count.withSpecialty('stun')
+        ),
+        1,
+        cmpEq(
+          target.char.specialty,
+          'stun',
+          min(
+            dm.ability.maxAtk,
+            sum(dm.ability.atk, prod(char.lvl, dm.ability.atkPerLevel))
+          )
+        )
+      )
     )
   )
 )

@@ -1,25 +1,30 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { Robin } from '@genshin-optimizer/zzz/formula'
 import { trans } from '../../util'
-import { createBaseSheet } from '../sheetUtil'
+import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Robin'
-// TODO: Cleanup
-// biome-ignore lint/suspicious/noTsIgnore: temp
-//@ts-ignore
-// biome-ignore lint/correctness/noUnusedVariables: temp
 const [, ch] = trans('char', key)
-// TODO: Cleanup
-// biome-ignore lint/suspicious/noTsIgnore: temp
-//@ts-ignore
-// biome-ignore lint/correctness/noUnusedVariables: temp
 const cond = Robin.conditionals
-// TODO: Cleanup
-// biome-ignore lint/suspicious/noTsIgnore: temp
-//@ts-ignore
-// biome-ignore lint/correctness/noUnusedVariables: temp
 const buff = Robin.buffs
 
-const sheet = createBaseSheet(key)
+const sheet = createBaseSheet(key, {
+  core: [
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('rousingAria'),
+        metadata: cond.rousingAria,
+        fields: [fieldForBuff(buff.core_common_dmg_)],
+      },
+    },
+  ],
+  ability: [
+    {
+      type: 'fields',
+      fields: [{ title: ch('ability_atk'), fieldRef: buff.ability_atk.tag }],
+    },
+  ],
+})
 
 export default sheet

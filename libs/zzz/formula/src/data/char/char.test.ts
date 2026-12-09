@@ -8,6 +8,7 @@ import {
   charTagMapNodeEntries,
   conditionals,
   formulas,
+  listTeammateTeamBuffReads,
   teamData,
   withMember,
 } from '../..'
@@ -502,5 +503,105 @@ describe('Robin', () => {
     expect(m3.hit('Robin', special)).toBeCloseTo(lv13.hit('Robin', special))
     expect(m3.hit('Robin', basic)).toBeCloseTo(lv13.hit('Robin', basic))
     expect(m5.hit('Robin', special)).toBeCloseTo(lv15.hit('Robin', special))
+  })
+
+  describe('Rousing Aria', () => {
+    const anbyHit = 'BasicAttackTurboVolt_0:standardDmg'
+    const robinHit = formula('BasicAttackGentleNotes_0')
+    const on = { [conditionals.Robin.rousingAria.name]: 1 }
+
+    it('raises the DMG of the whole squad by her Core Skill level', () => {
+      const off = squad([{ key: 'Robin' }, { key: 'Anby' }])
+      const core6 = squad([{ key: 'Robin', conds: on }, { key: 'Anby' }])
+      // Core Skill F: +20% DMG
+      expect(core6.hit('Anby', anbyHit)).toBeCloseTo(
+        1.2 * off.hit('Anby', anbyHit)
+      )
+      expect(core6.hit('Robin', robinHit)).toBeCloseTo(
+        1.2 * off.hit('Robin', robinHit)
+      )
+      // Lowest Core Skill level: +10% DMG
+      const off0 = squad([{ key: 'Robin', core: 0 }, { key: 'Anby' }])
+      const core0 = squad([
+        { key: 'Robin', core: 0, conds: on },
+        { key: 'Anby' },
+      ])
+      expect(core0.hit('Anby', anbyHit)).toBeCloseTo(
+        1.1 * off0.hit('Anby', anbyHit)
+      )
+      expect(core0.hit('Robin', robinHit)).toBeCloseTo(
+        1.1 * off0.hit('Robin', robinHit)
+      )
+    })
+
+    it('gives no DMG while off, and is off by default', () => {
+      const unset = squad([{ key: 'Robin' }, { key: 'Anby' }])
+      const off = squad([
+        {
+          key: 'Robin',
+          conds: { [conditionals.Robin.rousingAria.name]: 0 },
+        },
+        { key: 'Anby' },
+      ])
+      for (const key of ['Robin', 'Anby'] as const) {
+        expect(unset.final(key, 'common_dmg_')).toEqual(0)
+        expect(off.final(key, 'common_dmg_')).toEqual(0)
+      }
+      expect(off.hit('Anby', anbyHit)).toEqual(unset.hit('Anby', anbyHit))
+      expect(off.hit('Robin', robinHit)).toEqual(unset.hit('Robin', robinHit))
+    })
+  })
+
+  describe('Additional Ability', () => {
+    // Anby is Stun, Sunbringer is Armorer, Lucia is Support
+    const atk = (members: Parameters<typeof squad>[0], key: CharacterKey) =>
+      squad(members).final(key, 'atk')
+    const alone = (key: CharacterKey) => atk([{ key }], key)
+
+    it('gives a Stun teammate ATK by her level, up to 800', () => {
+      expect(atk([{ key: 'Robin' }, { key: 'Anby' }], 'Anby')).toBeCloseTo(
+        alone('Anby') + 800
+      )
+      // Lv40: 80 + 12 × 40 = 560
+      expect(
+        atk(
+          [{ key: 'Robin', level: 40, promotion: 3 }, { key: 'Anby' }],
+          'Anby'
+        )
+      ).toBeCloseTo(alone('Anby') + 560)
+    })
+
+    it('gives no ATK to Robin or to a teammate who is not Stun', () => {
+      const members = [
+        { key: 'Robin' },
+        { key: 'Anby' },
+        { key: 'Lucia' },
+      ] as const
+      expect(atk(members, 'Anby')).toBeCloseTo(alone('Anby') + 800)
+      expect(atk(members, 'Robin')).toEqual(alone('Robin'))
+      expect(atk(members, 'Lucia')).toEqual(alone('Lucia'))
+    })
+
+    it('needs an Armorer or Stun teammate and a Stun agent to buff', () => {
+      const armorer = [{ key: 'Robin' }, { key: 'Sunbringer' }] as const
+      expect(atk(armorer, 'Sunbringer')).toEqual(alone('Sunbringer'))
+      expect(atk(armorer, 'Robin')).toEqual(alone('Robin'))
+      const support = [{ key: 'Robin' }, { key: 'Lucia' }] as const
+      expect(atk(support, 'Lucia')).toEqual(alone('Lucia'))
+      expect(atk(support, 'Robin')).toEqual(alone('Robin'))
+    })
+  })
+
+  it("lists Rousing Aria and the Additional Ability in a teammate's buff list", () => {
+    const { calc } = squad([{ key: 'Robin' }, { key: 'Anby' }])
+    // Robin's teammate card on Anby's optimize page: Robin gives, Anby receives
+    const names = listTeammateTeamBuffReads(
+      calc.withTag({ src: 'Robin', dst: 'Anby' }),
+      'Robin',
+      0
+    ).map(({ tag }) => tag.name)
+    expect(names).toEqual(
+      expect.arrayContaining(['core_common_dmg_', 'ability_atk'])
+    )
   })
 })
