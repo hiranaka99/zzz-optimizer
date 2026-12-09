@@ -493,6 +493,9 @@ describe('team', () => {
     expect(
       calc.compute(team.common.count.withFaction('StarsOfLyra')).val
     ).toEqual(0)
+    expect(
+      calc.compute(team.common.count.withFaction('UnknownRealm')).val
+    ).toEqual(0)
   })
   test.each(allCharacterKeys)('%s has a known faction', (key) => {
     const { faction } = allStats.char[key]
