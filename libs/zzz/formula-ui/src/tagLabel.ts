@@ -1,16 +1,13 @@
 import { shouldShowDevComponents } from '@genshin-optimizer/common/util'
 import { elementalData, statKeyTextMap } from '@genshin-optimizer/zzz/consts'
 import type { Tag } from '@genshin-optimizer/zzz/formula'
-import { isAbilityDim } from '@genshin-optimizer/zzz/formula'
+import { dmgQs, isAbilityDim } from '@genshin-optimizer/zzz/formula'
 import { damageTypeKeysMap } from './char/util'
 import { dimLabel } from './dimLabels'
 import { statKeyFromListingTag } from './listingStatLabels'
 
 const formulaBaseQs = new Set([
-  'standardDmgBase',
-  'sheerDmgBase',
-  'sharpDmgBase',
-  'anomalyDmgBase',
+  ...dmgQs.map((q) => `${q}Base`),
   'shieldBase',
   'dazeBuildupBase',
   'anomBuildupBase',

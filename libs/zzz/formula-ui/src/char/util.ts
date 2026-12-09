@@ -1,4 +1,5 @@
 import type { Attribute, DamageType, Tag } from '@genshin-optimizer/zzz/formula'
+import { isDmgQ } from '@genshin-optimizer/zzz/formula'
 
 export function getVariant(tag: Tag) {
   const { attribute } = tag
@@ -8,10 +9,7 @@ export function getVariant(tag: Tag) {
   return
 }
 export function isDmg(tag: Tag) {
-  const { q } = tag
-  return ['standardDmg', 'anomalyDmg', 'sheerDmg', 'sharpDmg'].includes(
-    q as string
-  )
+  return isDmgQ(tag.q)
 }
 
 export function getDmgType(tag: Tag) {

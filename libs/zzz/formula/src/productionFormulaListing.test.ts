@@ -8,6 +8,7 @@ describe('productionFormulaListing', () => {
   it('allows generic inst formulas in production', () => {
     expect(isProductionFormulaName('anomalyBuildupInst')).toBe(true)
     expect(isProductionFormulaName('standardDmgInst')).toBe(true)
+    expect(isProductionFormulaName('core_emberburst')).toBe(true)
   })
 
   it('rejects per-ability formula names in production', () => {

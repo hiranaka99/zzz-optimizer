@@ -12,6 +12,22 @@ export type AbilityDim = (typeof abilityDims)[number]
 export const dmgAbilityDims = ['standardDmg', 'sheerDmg', 'sharpDmg'] as const
 export type DmgAbilityDim = (typeof dmgAbilityDims)[number]
 
+/** Formula `q`s of DMG computed from the hit's own multipliers. `hitDmg` reads these. */
+export const hitDmgQs = [...dmgAbilityDims, 'anomalyDmg'] as const
+export type HitDmgQ = (typeof hitDmgQs)[number]
+
+/** Every formula `q` whose value is DMG, including DMG derived from other hits */
+export const dmgQs = [...hitDmgQs, 'derivedDmg'] as const
+export type DmgQ = (typeof dmgQs)[number]
+
+export function isHitDmgQ(q: string | null | undefined): q is HitDmgQ {
+  return !!q && (hitDmgQs as readonly string[]).includes(q)
+}
+
+export function isDmgQ(q: string | null | undefined): q is DmgQ {
+  return !!q && (dmgQs as readonly string[]).includes(q)
+}
+
 export function isAbilityDim(q: string | null | undefined): q is AbilityDim {
   return !!q && (abilityDims as readonly string[]).includes(q)
 }

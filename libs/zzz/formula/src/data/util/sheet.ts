@@ -9,6 +9,7 @@ import {
   type TagMapNodeEntry,
   teamBuff,
 } from '.'
+import { isHitDmgQ } from '../../formulaMeta'
 import type { Attribute, Sheet } from './listing'
 
 export type FormulaArg = {
@@ -132,7 +133,7 @@ function registerFormula(
     | 'anomalyDmg'
     | 'dazeBuildup'
     | 'anomBuildup'
-    | 'abloomDmg',
+    | 'derivedDmg',
   cond: string | StrNode,
   ...extra: TagMapNodeEntries
 ): TagMapNodeEntries {
@@ -231,6 +232,66 @@ export function customSharpDmg(
     tag(cond, dmgTag),
     ownBuff.formula.sharpDmgBase.add(base),
     ...extra
+  )
+}
+
+/** Clears the damage tags of the reading formula, so only the hit's own tags apply to it */
+const noDmgTag: Required<DmgTag> = {
+  attribute: null,
+  damageType1: null,
+  damageType2: null,
+  skillType1: null,
+  skillType2: null,
+}
+
+/**
+ * Reads the final ("actual") damage of a hit that is registered in `entries`, for use in another formula on the same sheet.
+ * Used for mechanics that deal "damage equal to X% of the damage of other hits". See `customDerivedDmg`.
+ *
+ * The read is built from the hit's formula listing, so it is the same value as the hit's own formula,
+ * including its attribute, damage types and the buffs that only apply to that hit.
+ * @param entries Entries containing the hit's registration, e.g., the result of `registerAllDmgDazeAndAnom` or `customDmg`
+ * @param name Name the hit is registered under, e.g., `BasicAttackXXX_0`
+ * @returns Node representing the final damage of the hit
+ */
+export function hitDmg(
+  entries: (TagMapNodeEntry | TagMapNodeEntries)[],
+  name: string
+): Read {
+  for (const { tag, value } of entries.flat()) {
+    if (tag.qt !== 'listing' || tag.q !== 'formulas' || value.op !== 'tag')
+      continue
+    const hitTag = value.tag as Tag
+    if (hitTag.name === name && isHitDmgQ(hitTag.q))
+      return reader.withTag({ ...noDmgTag, ...hitTag })
+  }
+  throw new Error(`No damage formula is registered under the name ${name}`)
+}
+
+/**
+ * Creates TagMapNodeEntries representing a damage instance that is derived from the final damage of other hits, and registers the formula.
+ * Unlike the other damage formulas, `base` is used as is: no DMG%, CRIT, DEF, RES, etc. multipliers are applied to it.
+ * @param name Base name to be used as the key
+ * @param base Node representing the damage value, built from other hits' damage with `hitDmg`
+ * @param arg `{ team: true }` to use `teamBuff` instead of `ownBuff`, and also show the formula in teammates' listing.
+ *
+ * `{ cond: <node> }` to hide these instances behind a conditional check.
+ *
+ * There is no `extra` buffs parameter: no multiplier is applied, so a buff could not affect this instance.
+ * Buff the hits that `base` is built from instead.
+ * @returns TagMapNodeEntries representing the derived damage instance
+ */
+export function customDerivedDmg(
+  name: string,
+  base: NumNode,
+  { team, cond = 'infer' }: FormulaArg = {}
+): TagMapNodeEntries {
+  return registerFormula(
+    name,
+    team,
+    'derivedDmg',
+    cond,
+    ownBuff.formula.derivedDmgBase.add(base)
   )
 }
 

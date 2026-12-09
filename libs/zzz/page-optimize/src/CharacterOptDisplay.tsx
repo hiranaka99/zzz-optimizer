@@ -152,6 +152,7 @@ function CharacterSection() {
         ['anomaly', <AnomalySection key={'anomaly'} />],
         ...(characterKey === 'Yixuan' ||
         characterKey === 'Soldier0Anby' ||
+        characterKey === 'Sunbringer' ||
         shouldShowDevComponents
           ? [
               ['charSheet', <CharSheetSection key={'charSheet'} />] as [

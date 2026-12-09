@@ -1,6 +1,6 @@
 import { isSkillKey, type SkillKey } from '@genshin-optimizer/zzz/consts'
 import type { Tag } from './data/util'
-import { abilityBaseName, parseAbilityHitFromName } from './formulaMeta'
+import { abilityBaseName, dmgQs, parseAbilityHitFromName } from './formulaMeta'
 import {
   type FormulaCatalog,
   type FormulaCatalogEntry,
@@ -29,6 +29,7 @@ const CATALOG_DIM_ORDER = [
   'standardDmg',
   'sheerDmg',
   'sharpDmg',
+  'derivedDmg',
   'dazeBuildup',
   'anomBuildup',
   'anomalyDmg',
@@ -39,7 +40,8 @@ const CATALOG_DIM_ORDER = [
 
 const catalogDimOrderSet = new Set<string>(CATALOG_DIM_ORDER)
 
-const CATALOG_DMG_DIMS = ['standardDmg', 'sheerDmg', 'sharpDmg'] as const
+/** An entry has at most one DMG dim. Anomaly DMG is listed under its own entries. */
+const CATALOG_DMG_DIMS = dmgQs.filter((q) => q !== 'anomalyDmg')
 
 /** Stable dim key order: known preference, then leftover names. */
 export function orderCatalogDimKeys(dims: Iterable<string>): string[] {
