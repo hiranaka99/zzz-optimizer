@@ -45,6 +45,18 @@ export const buffs = {
       name: 'core_defensiveAssist_dazeInc_',
     },
   },
+  core_assistFollowUp_gashBuildup_: {
+    sheet: 'Sunbringer',
+    name: 'core_assistFollowUp_gashBuildup_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'gashBuildup_',
+      sheet: 'Sunbringer',
+      damageType1: 'assistFollowUp',
+      name: 'core_assistFollowUp_gashBuildup_',
+    },
+  },
   core_assistFollowUp_dmg_: {
     sheet: 'Sunbringer',
     name: 'core_assistFollowUp_dmg_',
@@ -66,6 +78,17 @@ export const buffs = {
       q: 'laceration_dmg_',
       sheet: 'Sunbringer',
       name: 'ability_laceration_dmg_',
+    },
+  },
+  m1_gashBuildup_: {
+    sheet: 'Sunbringer',
+    name: 'm1_gashBuildup_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'gashBuildup_',
+      sheet: 'Sunbringer',
+      name: 'm1_gashBuildup_',
     },
   },
   m1_fire_resIgn_: {

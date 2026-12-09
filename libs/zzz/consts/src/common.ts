@@ -139,6 +139,7 @@ export const statKeyTextMap: Partial<Record<string, string>> = {
   laceration_dmg_: 'Laceration DMG',
   sheer_dmg_: 'Sheer DMG',
   sharp_dmg_: 'Sharp DMG',
+  gashBuildup_: 'Gash Buildup Rate',
   enerRegen_: 'Energy Regen',
   enerRegen: 'Energy Regen',
   base_enerRegen: 'Base Energy Regen',

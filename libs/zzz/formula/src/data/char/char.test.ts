@@ -93,6 +93,42 @@ describe('hitDmg', () => {
   })
 })
 
+describe('Gash Buildup Rate', () => {
+  function gashBuildup(key: CharacterKey, mindscape: number) {
+    const calc = testCalculator(key, mindscape).withTag({ src: key, dst: key })
+    const { gashBuildup_ } = own.final
+    return {
+      any: calc.compute(gashBuildup_).val,
+      assistFollowUp: calc.compute(gashBuildup_.assistFollowUp[0]).val,
+    }
+  }
+
+  it("is 15% for Sunbringer's Assist Follow-Ups from her Core Passive", () => {
+    const { any, assistFollowUp } = gashBuildup('Sunbringer', 0)
+    expect(any).toEqual(0)
+    expect(assistFollowUp).toBeCloseTo(0.15)
+  })
+
+  it('gains 10% at Sunbringer M1, for every damage type', () => {
+    const { any, assistFollowUp } = gashBuildup('Sunbringer', 1)
+    expect(any).toBeCloseTo(0.1)
+    expect(assistFollowUp).toBeCloseTo(0.25)
+  })
+
+  it('is in the stat listing of Armorers only', () => {
+    const listedStats = (key: CharacterKey) =>
+      testCalculator(key, 0)
+        .withTag({ src: key, dst: key })
+        .listFormulas(own.listing.formulas)
+        .filter(({ tag }) => !tag.name && tag.qt === 'final')
+        .map(({ tag }) => tag.q)
+    // Sunbringer is an Armorer, Anby is a Stun agent
+    expect(listedStats('Sunbringer')).toContain('gashBuildup_')
+    expect(listedStats('Anby')).toContain('atk')
+    expect(listedStats('Anby')).not.toContain('gashBuildup_')
+  })
+})
+
 describe('Sunbringer Emberburst', () => {
   const key: CharacterKey = 'Sunbringer'
   const cond = conditionals.Sunbringer

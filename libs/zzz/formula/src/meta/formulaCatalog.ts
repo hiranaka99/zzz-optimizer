@@ -1061,6 +1061,14 @@ export const formulaCatalog = {
       exposeInProd: true,
       overlays: { attribute: true },
     },
+    gashBuildup_: {
+      sheet: 'stat',
+      name: 'gashBuildup_',
+      dims: {
+        final: { et: 'own', qt: 'final', q: 'gashBuildup_', sheet: 'agg' },
+      },
+      exposeInProd: true,
+    },
   },
   Anby: {
     standardDmgInst: {
