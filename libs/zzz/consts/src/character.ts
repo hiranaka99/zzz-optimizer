@@ -98,6 +98,7 @@ export const allFactionKeys = [
   'RoscaeliferExternalStrategyDepartment',
   'Phaethon',
   'CovenantOfDayat',
+  'UnknownRealm',
 ] as const
 export type FactionKey = (typeof allFactionKeys)[number]
 

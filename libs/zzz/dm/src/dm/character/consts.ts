@@ -110,6 +110,7 @@ export const factionMap: Record<number, FactionKey> = {
   15: 'Phaethon',
   16: 'RoscaeliferExternalStrategyDepartment',
   17: 'CovenantOfDayat',
+  18: 'UnknownRealm',
 }
 
 export const characterRarityMap: Record<number, CharacterRarityKey> = {
