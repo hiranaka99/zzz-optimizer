@@ -1,6 +1,14 @@
+import { max, min, prod, sum } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
-import { register } from '../../util'
+import {
+  allBoolConditionals,
+  own,
+  percent,
+  register,
+  registerBuff,
+  teamBuff,
+} from '../../util'
 import {
   dmgDazeAndAnomOverride,
   entriesForChar,
@@ -8,10 +16,55 @@ import {
   registerAllDmgDazeAndAnom,
 } from '../util'
 
+/**
+ * Numbers the stats generator doesn't scrape: they exist only in the skill
+ * description text named above each entry. Re-check them after a data bump.
+ */
+const textValues = {
+  // Special Attack: All Voices Sing With Me, Guardian Aria: "When Robin's
+  // initial Max HP exceeds 16,000, every additional 1,000 HP increases DEF by
+  // {CAL:44+specialLevel*3}, up to a maximum of {CAL:440+specialLevel*30}.
+  // The DEF bonus reaches its maximum when Robin's Max initial HP reaches
+  // 26,000." (26,000 = 16,000 + 10 steps, so it follows from the rest.)
+  guardianAria: {
+    hpThreshold: 16000,
+    hpStep: 1000,
+    defPerStep: 44,
+    defPerStepPerLevel: 3,
+    maxDef: 440,
+    maxDefPerLevel: 30,
+  },
+} as const
+
 const key: CharacterKey = 'Robin'
 const data_gen = allStats.char[key]
 const dm = mappedStats.char[key]
 const baseTag = getBaseTag(data_gen)
+
+const { char } = own
+
+// guardianAria: Backstage Concerto is active, so the squad has Guardian Aria.
+// accentBeat: Robin consumes an Accent Beat (Core Passive).
+const { guardianAria, accentBeat } = allBoolConditionals(key)
+
+// Guardian Aria: squad DEF from Robin's initial Max HP above the threshold,
+// linear between 1,000-HP steps and capped. Accent Beat raises the DEF and its
+// maximum by 25%.
+const ga = textValues.guardianAria
+const guardianAria_def = teamBuff.combat.def.add(
+  guardianAria.ifOn(
+    prod(
+      min(
+        sum(ga.maxDef, prod(char.special, ga.maxDefPerLevel)),
+        prod(
+          max(0, prod(sum(own.initial.hp, -ga.hpThreshold), 1 / ga.hpStep)),
+          sum(ga.defPerStep, prod(char.special, ga.defPerStepPerLevel))
+        )
+      ),
+      accentBeat.ifOn(sum(1, percent(dm.core.accentBeat_)), 1)
+    )
+  )
+)
 
 const sheet = register(
   key,
@@ -47,6 +100,9 @@ const sheet = register(
       { ...baseTag, damageType1: 'assistFollowUp', damageType2: 'aftershock' },
       'atk'
     )
-  )
+  ),
+
+  // Buffs
+  registerBuff('guardianAria_def', guardianAria_def)
 )
 export default sheet
