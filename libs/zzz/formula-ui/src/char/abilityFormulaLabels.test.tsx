@@ -6,13 +6,13 @@ import { describe, expect, it, vi } from 'vitest'
 import { AbilityRowTitle } from './abilityFormulaLabels'
 
 const anbyTurboVoltHit3 =
-  formulaCatalog.Anby.BasicAttackTurboVolt_3.dims.standardDmg
+  formulaCatalog.Anby!.BasicAttackTurboVolt_3.dims.standardDmg
 
 const s0AnbyAftershockUlt =
-  formulaCatalog.Soldier0Anby.UltimateVoidstrike_aftershock0.dims.standardDmg
+  formulaCatalog.Soldier0Anby!.UltimateVoidstrike_aftershock0.dims.standardDmg
 
 const s0AnbyUltHit0 =
-  formulaCatalog.Soldier0Anby.UltimateVoidstrike_0.dims.standardDmg
+  formulaCatalog.Soldier0Anby!.UltimateVoidstrike_0.dims.standardDmg
 
 function rowText(tag: Tag): string {
   const { container } = render(<AbilityRowTitle tag={tag} />)
@@ -20,7 +20,10 @@ function rowText(tag: Tag): string {
 }
 
 function mockBlankUltimateVoidstrikeParam() {
-  return vi.spyOn(i18n, 't').mockImplementation((key, opts) => {
+  return vi.spyOn(i18n, 't').mockImplementation(((
+    key: unknown,
+    opts: unknown
+  ) => {
     if (
       typeof key === 'string' &&
       key === 'chain.UltimateVoidstrike.params.0'
@@ -29,7 +32,7 @@ function mockBlankUltimateVoidstrikeParam() {
     }
     const options = opts as { defaultValue?: string } | undefined
     return options?.defaultValue ?? key
-  })
+  }) as typeof i18n.t)
 }
 
 describe('AbilityRowTitle', () => {

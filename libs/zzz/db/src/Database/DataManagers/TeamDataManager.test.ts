@@ -163,6 +163,10 @@ describe('TeamDataManager', () => {
       frames: [
         {
           ref: { sheet: 'stat', name: 'atk', dim: 'final' },
+          multiplier: 1,
+          critMode: 'avg',
+          bonusStats: [],
+          conditionals: [],
           enemyStats: [],
         },
       ],

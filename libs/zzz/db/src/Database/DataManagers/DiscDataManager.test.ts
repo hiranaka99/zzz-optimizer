@@ -21,7 +21,7 @@ describe('DiscDataManager', () => {
       slotKey: '1' as const,
       mainStatKey: 'hp' as const,
       substats: [{ key: 'hp' as const, upgrades: 2 }],
-      location: '',
+      location: '' as const,
       lock: false,
       trash: false,
     }
@@ -43,7 +43,7 @@ describe('validateDiscBasedOnRarity (business logic)', () => {
         { key: 'crit_' as const, upgrades: 2 },
         { key: 'crit_dmg_' as const, upgrades: 1 },
       ],
-      location: '',
+      location: '' as const,
       lock: false,
       trash: false,
     }
@@ -64,7 +64,7 @@ describe('validateDiscBasedOnRarity (business logic)', () => {
         { key: 'def_' as const, upgrades: 2 },
         { key: 'crit_' as const, upgrades: 2 },
       ],
-      location: '',
+      location: '' as const,
       lock: false,
       trash: false,
     }
@@ -80,7 +80,7 @@ describe('validateDiscBasedOnRarity (business logic)', () => {
       slotKey: '1' as const,
       mainStatKey: 'hp' as const,
       substats: [{ key: 'atk_' as const, upgrades: 2 }],
-      location: '',
+      location: '' as const,
       lock: false,
       trash: false,
     }
@@ -102,7 +102,7 @@ describe('validateDiscBasedOnRarity (business logic)', () => {
         { key: 'def_' as const, upgrades: 10 },
         { key: 'crit_' as const, upgrades: 10 },
       ],
-      location: '',
+      location: '' as const,
       lock: false,
       trash: false,
     }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { orderCatalogDimKeys } from './formulaCatalogBuild'
 import {
+  type FormulaRef,
   listingJoinId,
   STAT_SHEET,
   sameFormula,
@@ -57,11 +58,11 @@ describe('FormulaRef catalog invariants', () => {
     })
     expect(tag?.q).toBe('sheerDmg')
     expect(tag?.name).toBe('BasicAttackCirrusStrike_0')
-    expect(formulaCatalog.Yixuan.BasicAttackCirrusStrike_0.skill).toBe('basic')
+    expect(formulaCatalog.Yixuan!.BasicAttackCirrusStrike_0.skill).toBe('basic')
   })
 
   it('allows overlays on generic inst and not on ability-stamped entries', () => {
-    const inst = formulaCatalog.Anby.standardDmgInst
+    const inst = formulaCatalog.Anby!.standardDmgInst
     expect(inst.overlays?.damageType1).toBe(true)
     expect(inst.overlays?.damageType2).toBe(true)
     expect(
@@ -77,7 +78,7 @@ describe('FormulaRef catalog invariants', () => {
       damageType2: 'aftershock',
     })
 
-    const ability = formulaCatalog.Anby.BasicAttackTurboVolt_0
+    const ability = formulaCatalog.Anby!.BasicAttackTurboVolt_0
     expect(ability.skill).toBe('basic')
     expect(ability.overlays).toBeUndefined()
     expect(
@@ -125,18 +126,19 @@ describe('FormulaRef catalog invariants', () => {
   })
 
   it('sameFormula ignores dim', () => {
+    const standard: FormulaRef = {
+      sheet: 'Anby',
+      name: 'BasicAttackTurboVolt_0',
+      dim: 'standardDmg',
+    }
+    const daze: FormulaRef = { ...standard, dim: 'dazeBuildup' }
     expect(
       sameFormula(
         { sheet: 'Anby', name: 'BasicAttackTurboVolt_0' },
         { sheet: 'Anby', name: 'BasicAttackTurboVolt_0' }
       )
     ).toBe(true)
-    expect(
-      sameFormula(
-        { sheet: 'Anby', name: 'BasicAttackTurboVolt_0', dim: 'standardDmg' },
-        { sheet: 'Anby', name: 'BasicAttackTurboVolt_0', dim: 'dazeBuildup' }
-      )
-    ).toBe(true)
+    expect(sameFormula(standard, daze)).toBe(true)
     expect(
       sameFormula(
         { sheet: 'Anby', name: 'BasicAttackTurboVolt_0' },

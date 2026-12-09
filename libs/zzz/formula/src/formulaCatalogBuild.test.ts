@@ -40,7 +40,7 @@ describe('buildFormulaCatalog', () => {
         },
       },
     ])
-    const entry = catalog.Anby.Hit_0
+    const entry = catalog.Anby!.Hit_0
     expect(Object.keys(entry.dims)).toEqual(['standardDmg', 'dazeBuildup'])
     expect(entry.skill).toBe('basic')
     expect(entry.abilityKey).toBe('Hit')
@@ -63,10 +63,10 @@ describe('buildFormulaCatalog', () => {
         tag: atkFinal,
       },
     ])
-    expect(Object.keys(catalog.stat.atk.dims)).toEqual(['final', 'initial'])
-    expect(catalog.stat.atk.dims.final.q).toBe('atk')
-    expect(catalog.stat.atk.dims.initial.qt).toBe('initial')
-    expect(catalog.stat.atk.exposeInProd).toBe(true)
+    expect(Object.keys(catalog.stat!.atk.dims)).toEqual(['final', 'initial'])
+    expect(catalog.stat!.atk.dims.final.q).toBe('atk')
+    expect(catalog.stat!.atk.dims.initial.qt).toBe('initial')
+    expect(catalog.stat!.atk.exposeInProd).toBe(true)
   })
 
   it('sets inst overlays and strips dmg_ attribute', () => {
@@ -96,12 +96,12 @@ describe('buildFormulaCatalog', () => {
         },
       },
     ])
-    expect(catalog.Anby.standardDmgInst.overlays).toEqual({
+    expect(catalog.Anby!.standardDmgInst.overlays).toEqual({
       damageType1: true,
       damageType2: true,
     })
-    expect(catalog.stat.dmg_.overlays?.attribute).toBe(true)
-    expect(catalog.stat.dmg_.dims.final.attribute).toBeUndefined()
+    expect(catalog.stat!.dmg_.overlays?.attribute).toBe(true)
+    expect(catalog.stat!.dmg_.dims.final.attribute).toBeUndefined()
   })
 
   it.each([

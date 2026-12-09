@@ -26,7 +26,7 @@ describe('parseAbilityFromTag', () => {
   it('parses aftershock-only hits that use damageType2 on a standard name', () => {
     expect(
       parseAbilityFromTag(
-        formulaCatalog.Trigger.BasicAttackHarmonizingShot_0.dims.standardDmg
+        formulaCatalog.Trigger!.BasicAttackHarmonizingShot_0.dims.standardDmg
       )
     ).toEqual({
       skill: 'basic',
@@ -38,7 +38,7 @@ describe('parseAbilityFromTag', () => {
   it('parses sibling aftershock hits that use a distinct meta name', () => {
     expect(
       parseAbilityFromTag(
-        formulaCatalog.Soldier0Anby.UltimateVoidstrike_aftershock0.dims
+        formulaCatalog.Soldier0Anby!.UltimateVoidstrike_aftershock0.dims
           .standardDmg
       )
     ).toEqual({
