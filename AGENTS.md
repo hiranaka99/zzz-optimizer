@@ -1,5 +1,9 @@
 # AGENTS.md
 
+## Game content
+
+Adding or wiring up a ZZZ W-Engine: follow `libs/zzz/docs/adding-a-wengine.md` (steps, generators, positional-param gotcha).
+
 ## Agent skills
 
 ### Issue tracker
