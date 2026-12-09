@@ -19,7 +19,10 @@ const sheet = createBaseSheet(key, {
       conditional: {
         label: ch('crimsonInscription'),
         metadata: cond.crimsonInscription,
-        fields: [fieldForBuff(buff.core_crit_)],
+        fields: [
+          fieldForBuff(buff.core_crit_),
+          fieldForBuff(buff.core_gashBuildup_),
+        ],
       },
     },
     {
@@ -42,6 +45,14 @@ const sheet = createBaseSheet(key, {
     },
   ],
   m1: [
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('lacerationTriggered'),
+        metadata: cond.lacerationTriggered,
+        fields: [fieldForBuff(buff.m1_gashBuildup_)],
+      },
+    },
     {
       type: 'fields',
       fields: [fieldForBuff(buff.m1_maim_mult_)],

@@ -125,6 +125,7 @@ const stats: Record<Stat, Desc> = {
   anom_mv_mult_: agg,
   veilVulnerabilityCap_: agg,
   direct_dmg_: agg,
+  gashBuildup_: agg,
 } as const
 const finalStats = objFilterKeys(stats, [
   ...flatAndPercentStats,

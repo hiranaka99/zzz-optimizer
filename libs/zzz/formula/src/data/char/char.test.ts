@@ -33,7 +33,8 @@ Object.assign(values, compileTagMapValues(keys, data))
 function testCalculator(
   characterKey: CharacterKey,
   mindscape: number,
-  conds: Record<string, number> = {}
+  conds: Record<string, number> = {},
+  core = 6
 ) {
   const data: TagMapNodeEntries = [
     ...teamData([characterKey]),
@@ -50,7 +51,7 @@ function testCalculator(
         special: 11,
         assist: 11,
         chain: 11,
-        core: 6,
+        core,
       })
     ),
     own.common.critMode.add('avg'),
@@ -90,6 +91,92 @@ describe('hitDmg', () => {
     // A formula that is not a hit's DMG
     const derived = customDerivedDmg('derived', hitDmg(hit, 'TestHit_0'))
     expect(() => hitDmg(derived, 'derived')).toThrowError('derived')
+  })
+})
+
+describe('Gash Buildup Rate', () => {
+  /**
+   * Final Gash Buildup Rate, read with no damage type (`allDmgTypes`: only
+   * the buffs that apply to every hit) and for Assist Follow-Ups.
+   */
+  function gashBuildup(
+    key: CharacterKey,
+    {
+      mindscape,
+      conds,
+      core,
+    }: { mindscape: number; conds?: Record<string, number>; core?: number }
+  ) {
+    const calc = testCalculator(key, mindscape, conds, core).withTag({
+      src: key,
+      dst: key,
+    })
+    const { gashBuildup_ } = own.final
+    return {
+      allDmgTypes: calc.compute(gashBuildup_).val,
+      assistFollowUp: calc.compute(gashBuildup_.assistFollowUp[0]).val,
+    }
+  }
+
+  it("is 15% for Sunbringer's Assist Follow-Ups from her Core Passive", () => {
+    const { allDmgTypes, assistFollowUp } = gashBuildup('Sunbringer', {
+      mindscape: 0,
+    })
+    expect(allDmgTypes).toEqual(0)
+    expect(assistFollowUp).toBeCloseTo(0.15)
+  })
+
+  it('gains 10% at Sunbringer M1, for every damage type', () => {
+    const { allDmgTypes, assistFollowUp } = gashBuildup('Sunbringer', {
+      mindscape: 1,
+    })
+    expect(allDmgTypes).toBeCloseTo(0.1)
+    expect(assistFollowUp).toBeCloseTo(0.25)
+  })
+
+  describe('Claret', () => {
+    const cond = conditionals.Claret
+    const crimsonInscription = { [cond.crimsonInscription.name]: 1 }
+    const laceration = { [cond.lacerationTriggered.name]: 1 }
+    const both = { ...crimsonInscription, ...laceration }
+    const claret = (options: Parameters<typeof gashBuildup>[1]) =>
+      gashBuildup('Claret', options).allDmgTypes
+
+    it('is 0 outside the Crimson Inscription state', () => {
+      expect(claret({ mindscape: 0 })).toEqual(0)
+    })
+
+    it('follows her Core Skill level in the Crimson Inscription state', () => {
+      // Core Skill level F (highest, the default) and none (lowest)
+      expect(claret({ mindscape: 0, conds: crimsonInscription })).toBeCloseTo(
+        0.5
+      )
+      expect(
+        claret({ mindscape: 0, conds: crimsonInscription, core: 0 })
+      ).toBeCloseTo(0.2)
+    })
+
+    it('gains 20% at M1 when her attack triggers Laceration', () => {
+      expect(claret({ mindscape: 1 })).toEqual(0)
+      expect(claret({ mindscape: 1, conds: laceration })).toBeCloseTo(0.2)
+      expect(claret({ mindscape: 1, conds: both })).toBeCloseTo(0.7)
+      // Below M1 the conditional does nothing
+      expect(claret({ mindscape: 0, conds: laceration })).toEqual(0)
+      expect(claret({ mindscape: 0, conds: both })).toBeCloseTo(0.5)
+    })
+  })
+
+  it('is in the stat listing of Armorers only', () => {
+    const listedStats = (key: CharacterKey) =>
+      testCalculator(key, 0)
+        .withTag({ src: key, dst: key })
+        .listFormulas(own.listing.formulas)
+        .filter(({ tag }) => !tag.name && tag.qt === 'final')
+        .map(({ tag }) => tag.q)
+    // Sunbringer is an Armorer, Anby is a Stun agent
+    expect(listedStats('Sunbringer')).toContain('gashBuildup_')
+    expect(listedStats('Anby')).toContain('atk')
+    expect(listedStats('Anby')).not.toContain('gashBuildup_')
   })
 })
 

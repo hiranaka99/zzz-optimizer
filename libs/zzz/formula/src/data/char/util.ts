@@ -591,5 +591,9 @@ export function entriesForChar(data_gen: CharacterDatum): TagMapNodeEntries {
     ownBuff.listing.formulas.add(
       listingItem(own.final.dmg_[data_gen.attribute])
     ),
+    // Only Armorers build up Gash
+    ...(data_gen.specialty === 'armorer'
+      ? [ownBuff.listing.formulas.add(listingItem(own.final.gashBuildup_))]
+      : []),
   ]
 }

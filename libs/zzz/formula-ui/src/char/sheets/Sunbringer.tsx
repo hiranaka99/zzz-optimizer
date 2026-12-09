@@ -22,6 +22,7 @@ const sheet = createBaseSheet(key, {
       fields: [
         fieldForBuff(buff.core_initial_crit_),
         fieldForBuff(buff.core_defensiveAssist_dazeInc_),
+        fieldForBuff(buff.core_assistFollowUp_gashBuildup_),
         fieldForBuff(buff.core_assistFollowUp_dmg_),
         sunbringerEmberburstField,
       ],
@@ -52,7 +53,10 @@ const sheet = createBaseSheet(key, {
   m1: [
     {
       type: 'fields',
-      fields: [fieldForBuff(buff.m1_fire_resIgn_)],
+      fields: [
+        fieldForBuff(buff.m1_gashBuildup_),
+        fieldForBuff(buff.m1_fire_resIgn_),
+      ],
     },
   ],
   m4: [

@@ -98,7 +98,7 @@ const dm = {
     defIgn_: data_gen.coreParams[8],
     duration: data_gen.coreParams[9][0],
     defensiveAssist_dazeInc_: data_gen.coreParams[10][0],
-    assistFollowUp_gashBuildupRate_: data_gen.coreParams[11][0],
+    assistFollowUp_gashBuildup_: data_gen.coreParams[11][0],
     assistFollowUp_dmg_: data_gen.coreParams[12][0],
     wishfirePerGash: data_gen.coreParams[13][0],
     maxWishfire: data_gen.coreParams[14][0],
@@ -119,7 +119,7 @@ const dm = {
     cooldown: data_gen.mindscapeParams[0][1],
     wishfireOnDefeat: data_gen.mindscapeParams[0][2],
     defeatCooldown: data_gen.mindscapeParams[0][3],
-    gashBuildupRate_: data_gen.mindscapeParams[0][4],
+    gashBuildup_: data_gen.mindscapeParams[0][4],
     fire_resIgn_: data_gen.mindscapeParams[0][5],
   },
   m2: {

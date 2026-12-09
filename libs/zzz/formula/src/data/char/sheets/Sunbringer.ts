@@ -268,6 +268,13 @@ const sheet = register(
     )
   ),
   registerBuff(
+    'core_assistFollowUp_gashBuildup_',
+    ownBuff.combat.gashBuildup_.addWithDmgType(
+      'assistFollowUp',
+      percent(dm.core.assistFollowUp_gashBuildup_)
+    )
+  ),
+  registerBuff(
     'core_assistFollowUp_dmg_',
     core_assistFollowUp_dmg_,
     undefined,
@@ -292,6 +299,12 @@ const sheet = register(
     ),
     undefined,
     true
+  ),
+  registerBuff(
+    'm1_gashBuildup_',
+    ownBuff.combat.gashBuildup_.add(
+      cmpGE(char.mindscape, 1, percent(dm.m1.gashBuildup_))
+    )
   ),
   registerBuff(
     'm1_fire_resIgn_',
