@@ -95,11 +95,17 @@ describe('hitDmg', () => {
 })
 
 describe('Gash Buildup Rate', () => {
+  /**
+   * Final Gash Buildup Rate, read with no damage type (`allDmgTypes`: only
+   * the buffs that apply to every hit) and for Assist Follow-Ups.
+   */
   function gashBuildup(
     key: CharacterKey,
-    mindscape: number,
-    conds: Record<string, number> = {},
-    core?: number
+    {
+      mindscape,
+      conds,
+      core,
+    }: { mindscape: number; conds?: Record<string, number>; core?: number }
   ) {
     const calc = testCalculator(key, mindscape, conds, core).withTag({
       src: key,
@@ -107,46 +113,57 @@ describe('Gash Buildup Rate', () => {
     })
     const { gashBuildup_ } = own.final
     return {
-      any: calc.compute(gashBuildup_).val,
+      allDmgTypes: calc.compute(gashBuildup_).val,
       assistFollowUp: calc.compute(gashBuildup_.assistFollowUp[0]).val,
     }
   }
 
   it("is 15% for Sunbringer's Assist Follow-Ups from her Core Passive", () => {
-    const { any, assistFollowUp } = gashBuildup('Sunbringer', 0)
-    expect(any).toEqual(0)
+    const { allDmgTypes, assistFollowUp } = gashBuildup('Sunbringer', {
+      mindscape: 0,
+    })
+    expect(allDmgTypes).toEqual(0)
     expect(assistFollowUp).toBeCloseTo(0.15)
   })
 
   it('gains 10% at Sunbringer M1, for every damage type', () => {
-    const { any, assistFollowUp } = gashBuildup('Sunbringer', 1)
-    expect(any).toBeCloseTo(0.1)
+    const { allDmgTypes, assistFollowUp } = gashBuildup('Sunbringer', {
+      mindscape: 1,
+    })
+    expect(allDmgTypes).toBeCloseTo(0.1)
     expect(assistFollowUp).toBeCloseTo(0.25)
   })
 
-  it('is 0 for Claret outside the Crimson Inscription state', () => {
-    expect(gashBuildup('Claret', 0).any).toEqual(0)
-  })
-
-  it("follows Claret's Core Skill level in the Crimson Inscription state", () => {
-    const crimsonInscription = {
-      [conditionals.Claret.crimsonInscription.name]: 1,
-    }
-    // Core Skill level F (highest) and none (lowest)
-    expect(gashBuildup('Claret', 0, crimsonInscription).any).toBeCloseTo(0.5)
-    expect(gashBuildup('Claret', 0, crimsonInscription, 0).any).toBeCloseTo(0.2)
-  })
-
-  it('gains 20% at Claret M1 when her attack triggers Laceration', () => {
+  describe('Claret', () => {
     const cond = conditionals.Claret
+    const crimsonInscription = { [cond.crimsonInscription.name]: 1 }
     const laceration = { [cond.lacerationTriggered.name]: 1 }
-    const both = { ...laceration, [cond.crimsonInscription.name]: 1 }
-    expect(gashBuildup('Claret', 1).any).toEqual(0)
-    expect(gashBuildup('Claret', 1, laceration).any).toBeCloseTo(0.2)
-    expect(gashBuildup('Claret', 1, both).any).toBeCloseTo(0.7)
-    // Below M1 the conditional does nothing
-    expect(gashBuildup('Claret', 0, laceration).any).toEqual(0)
-    expect(gashBuildup('Claret', 0, both).any).toBeCloseTo(0.5)
+    const both = { ...crimsonInscription, ...laceration }
+    const claret = (options: Parameters<typeof gashBuildup>[1]) =>
+      gashBuildup('Claret', options).allDmgTypes
+
+    it('is 0 outside the Crimson Inscription state', () => {
+      expect(claret({ mindscape: 0 })).toEqual(0)
+    })
+
+    it('follows her Core Skill level in the Crimson Inscription state', () => {
+      // Core Skill level F (highest, the default) and none (lowest)
+      expect(claret({ mindscape: 0, conds: crimsonInscription })).toBeCloseTo(
+        0.5
+      )
+      expect(
+        claret({ mindscape: 0, conds: crimsonInscription, core: 0 })
+      ).toBeCloseTo(0.2)
+    })
+
+    it('gains 20% at M1 when her attack triggers Laceration', () => {
+      expect(claret({ mindscape: 1 })).toEqual(0)
+      expect(claret({ mindscape: 1, conds: laceration })).toBeCloseTo(0.2)
+      expect(claret({ mindscape: 1, conds: both })).toBeCloseTo(0.7)
+      // Below M1 the conditional does nothing
+      expect(claret({ mindscape: 0, conds: laceration })).toEqual(0)
+      expect(claret({ mindscape: 0, conds: both })).toBeCloseTo(0.5)
+    })
   })
 
   it('is in the stat listing of Armorers only', () => {
