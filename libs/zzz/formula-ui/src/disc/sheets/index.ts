@@ -13,6 +13,7 @@ import FreedomBlues from './FreedomBlues'
 import HormonePunk from './HormonePunk'
 import InfernoMetal from './InfernoMetal'
 import KingOfTheSummit from './KingOfTheSummit'
+import MonumentOfTheStar from './MonumentOfTheStar'
 import MoonlightLullaby from './MoonlightLullaby'
 import NotesFromTheChained from './NotesFromTheChained'
 import PhaethonsMelody from './PhaethonsMelody'
@@ -45,6 +46,7 @@ export const discUiSheets: Record<DiscSetKey, UISheet<'2' | '4'>> = {
   HormonePunk,
   InfernoMetal,
   KingOfTheSummit,
+  MonumentOfTheStar,
   MoonlightLullaby,
   NotesFromTheChained,
   PhaethonsMelody,

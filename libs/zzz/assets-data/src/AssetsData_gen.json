@@ -179,6 +179,12 @@
       "cd_s": "ItemSuitThornedRose_S.png",
       "cd_a": "ItemSuitThornedRose_A.png",
       "cd_b": "ItemSuitThornedRose_B.png"
+    },
+    "MonumentOfTheStar": {
+      "circle": "SuitMonumentoftheStar.png",
+      "cd_s": "ItemSuitMonumentoftheStar_S.png",
+      "cd_a": "ItemSuitMonumentoftheStar_A.png",
+      "cd_b": "ItemSuitMonumentoftheStar_B.png"
     }
   },
   "chars": {
@@ -1021,6 +1027,10 @@
       "icon": "Weapon_S_1591.png",
       "big": "Weapon_S_1591Big.png"
     },
+    "DragonfireMirage": {
+      "icon": "Weapon_S_1601.png",
+      "big": "Weapon_S_1601Big.png"
+    },
     "CrimsonThirst": {
       "icon": "Weapon_S_1611.png",
       "big": "Weapon_S_1611Big.png"
@@ -1036,6 +1046,10 @@
     "PlumeOfRebirth": {
       "icon": "Weapon_S_1641.png",
       "big": "Weapon_S_1641Big.png"
+    },
+    "RequiemAraneae": {
+      "icon": "Weapon_S_1651.png",
+      "big": "Weapon_S_1651Big.png"
     }
   }
 }

@@ -45,6 +45,7 @@ export const stats = [
   'sheerForce',
   'sheer_dmg_',
   'sharp_dmg_',
+  'sharp_defIgn_',
   'flat_dmg',
   'addlMult_',
   'anom_flat_dmg',
