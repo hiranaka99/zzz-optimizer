@@ -33,7 +33,8 @@ Object.assign(values, compileTagMapValues(keys, data))
 function testCalculator(
   characterKey: CharacterKey,
   mindscape: number,
-  conds: Record<string, number> = {}
+  conds: Record<string, number> = {},
+  core = 6
 ) {
   const data: TagMapNodeEntries = [
     ...teamData([characterKey]),
@@ -50,7 +51,7 @@ function testCalculator(
         special: 11,
         assist: 11,
         chain: 11,
-        core: 6,
+        core,
       })
     ),
     own.common.critMode.add('avg'),
@@ -94,8 +95,16 @@ describe('hitDmg', () => {
 })
 
 describe('Gash Buildup Rate', () => {
-  function gashBuildup(key: CharacterKey, mindscape: number) {
-    const calc = testCalculator(key, mindscape).withTag({ src: key, dst: key })
+  function gashBuildup(
+    key: CharacterKey,
+    mindscape: number,
+    conds: Record<string, number> = {},
+    core?: number
+  ) {
+    const calc = testCalculator(key, mindscape, conds, core).withTag({
+      src: key,
+      dst: key,
+    })
     const { gashBuildup_ } = own.final
     return {
       any: calc.compute(gashBuildup_).val,
@@ -113,6 +122,31 @@ describe('Gash Buildup Rate', () => {
     const { any, assistFollowUp } = gashBuildup('Sunbringer', 1)
     expect(any).toBeCloseTo(0.1)
     expect(assistFollowUp).toBeCloseTo(0.25)
+  })
+
+  it('is 0 for Claret outside the Crimson Inscription state', () => {
+    expect(gashBuildup('Claret', 0).any).toEqual(0)
+  })
+
+  it("follows Claret's Core Skill level in the Crimson Inscription state", () => {
+    const crimsonInscription = {
+      [conditionals.Claret.crimsonInscription.name]: 1,
+    }
+    // Core Skill level F (highest) and none (lowest)
+    expect(gashBuildup('Claret', 0, crimsonInscription).any).toBeCloseTo(0.5)
+    expect(gashBuildup('Claret', 0, crimsonInscription, 0).any).toBeCloseTo(0.2)
+  })
+
+  it('gains 20% at Claret M1 when her attack triggers Laceration', () => {
+    const cond = conditionals.Claret
+    const laceration = { [cond.lacerationTriggered.name]: 1 }
+    const both = { ...laceration, [cond.crimsonInscription.name]: 1 }
+    expect(gashBuildup('Claret', 1).any).toEqual(0)
+    expect(gashBuildup('Claret', 1, laceration).any).toBeCloseTo(0.2)
+    expect(gashBuildup('Claret', 1, both).any).toBeCloseTo(0.7)
+    // Below M1 the conditional does nothing
+    expect(gashBuildup('Claret', 0, laceration).any).toEqual(0)
+    expect(gashBuildup('Claret', 0, both).any).toBeCloseTo(0.5)
   })
 
   it('is in the stat listing of Armorers only', () => {
