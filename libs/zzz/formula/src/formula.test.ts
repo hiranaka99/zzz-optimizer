@@ -497,13 +497,6 @@ describe('team', () => {
       calc.compute(team.common.count.withFaction('UnknownRealm')).val
     ).toEqual(0)
   })
-  test.each(allCharacterKeys)('%s has a known faction', (key) => {
-    const { faction } = allStats.char[key]
-    expect(
-      allFactionKeys,
-      `${key} has unknown faction ${String(faction)}`
-    ).toContain(faction)
-  })
   test('target works', () => {
     const data: TagMapNodeEntries = [
       ...teamData(['Seth', 'Vivian']),
@@ -602,6 +595,16 @@ describe('team', () => {
         read(Vivian.buffs.core_electric_anom_mv_mult_.tag, undefined)
       ).val
     ).toBeCloseTo(456 * 0.1 * 0.032)
+  })
+})
+
+describe('generated stats', () => {
+  test.each(allCharacterKeys)('%s has a known faction', (key) => {
+    const { faction } = allStats.char[key]
+    expect(
+      allFactionKeys,
+      `${key} has unknown faction ${String(faction)}`
+    ).toContain(faction)
   })
 })
 
