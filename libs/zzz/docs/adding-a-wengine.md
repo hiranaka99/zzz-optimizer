@@ -1,0 +1,41 @@
+# Adding a W-Engine
+
+Use this to add a new W-Engine, or to wire up one that is already in `libs/zzz/dm/HakushinData` but has no sheet. Each step lists what it writes and when it is done.
+
+Pick a **model engine** first: an existing W-Engine with the same specialty and the same kind of effect (for example, Crimson Thirst for "EX Special Attack grants Sharp DMG"). Every hand-written file below follows the model engine's file in the same folder. Running `git grep -l <ModelEngine> libs/zzz` lists all its touchpoints.
+
+## Steps
+
+1. **Keys.** Add the key to `allWengineKeys` in `libs/zzz/consts/src/wengine.ts`. Add `'<id>': '<Key>'` to `libs/zzz/dm/src/dm/wengine/consts.ts`. The id and key are in `wengineIdMap.json` next to it, which `nx get-hakushin zzz-dm` generates.
+   _Done when_ both files have the key, in the same order as their neighbours.
+
+2. **Stats.** Run `nx run zzz-stats:gen-file`. It writes `libs/zzz/stats/src/allStat_gen.json` and `libs/zzz/stats/Data/Wengine/<Key>.json`.
+   _Done when_ `Data/Wengine/<Key>.json` exists with 5 phases of `params`.
+
+3. **Stat map.** Run `nx g @genshin-optimizer/zzz/stats:gen-map wengine <Key>`. Then name each entry in `libs/zzz/stats/src/mappedStats/wengine/maps/<Key>.ts`.
+   The params are scraped **by position** from the phase description: the Nth number in the text is `params[N]`. The order is not by stat type. Name the entries in the order the numbers appear in the text, and a trailing duration becomes `duration: data_gen[o++][1]`.
+   _Done when_ every number in the phase-1 text maps to one named entry. Check each one against `Data/Wengine/<Key>.json`.
+
+4. **Formula sheet.** Run `nx g @genshin-optimizer/zzz/formula:gen-sheet wengine <Key>`. It writes the sheet and the index. Fill in the buffs in `libs/zzz/formula/src/data/wengine/sheets/<Key>.ts`:
+   - Passives use `registerBuff('passive_<stat>', ...)`, conditionals use `registerBuff('cond_<stat>', ...)`.
+   - Read every value as `subscript(phase, dm.<entry>)`. Numbers always come from the stat map, never typed by hand.
+   - Gate every buff on the specialty with `cmpSpecialtyAndEquipped` and `showSpecialtyAndEquipped`.
+   _Done when_ every effect in the description has a buff.
+
+5. **Formula meta.** Run `nx run zzz-formula:gen-file`. It writes `libs/zzz/formula/src/meta/wengine/<Key>/`. On Windows it also rewrites hundreds of unchanged generated files to LF line endings. `git checkout --` the ones whose `git diff --quiet` is clean.
+   _Done when_ `meta/wengine/<Key>/conditionals.ts` and `buffs.ts` list everything the sheet registers.
+
+6. **UI sheet.** Run `nx g @genshin-optimizer/zzz/formula-ui:gen-sheet wengine <Key>`. Then fill in `libs/zzz/formula-ui/src/wengine/sheets/<Key>.tsx`: phase text, a `fields` block for the passives, and one `conditional` block per conditional.
+   _Done when_ every buff from step 4 appears in a field.
+
+7. **Labels.** Add `libs/zzz/localization/assets/locales/en/wengine_<Key>.json`, mapping each conditional name to its label. Use the in-game wording: "Equipper uses an <strong>EX Special Attack</strong> …".
+   _Done when_ every conditional has a label.
+
+8. **Generated text and assets.**
+   - Run `nx run zzz-dm-localization:gen-file`, which writes the name and phase descriptions.
+   - Add `icon.png` and `big.png` under `libs/zzz/assets/src/gen/wengines/<Key>/`. `nx run zzz-assets:gen-file` copies them from a local dump in `libs/zzz/dm/assets`. Without a dump, add them by hand with an `index.ts` like the model engine's, and register the folder in `wengines/index.ts`.
+   - Run `nx run zzz-assets-data:gen-file`.
+   _Done when_ `wengineNames_gen.json` and `AssetsData_gen.json` include the key and `libs/zzz/assets/src/gen/wengines/index.ts` imports it.
+
+9. **Test.** Add a case to `libs/zzz/formula/src/data/wengine/wengine.test.ts`. Equip the engine at phase 5 on the specialty's agent from `specialtyMap`. Turn each conditional on, and assert the `final` stats each buff changes, with values from the phase-5 text.
+   _Done when_ `nx test zzz-formula` and `nx run zzz-formula:typecheck` pass.
