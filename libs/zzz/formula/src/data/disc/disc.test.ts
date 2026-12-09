@@ -1,9 +1,11 @@
 import { prettify } from '@genshin-optimizer/common/util'
 import {
   compileTagMapValues,
+  read,
   setDebugMode,
 } from '@genshin-optimizer/pando/engine'
 import type {
+  CharacterKey,
   DiscMainStatKey,
   DiscSetKey,
   DiscSubStatKey,
@@ -12,6 +14,7 @@ import {
   charTagMapNodeEntries,
   conditionals,
   discTagMapNodeEntries,
+  formulas,
   teamData,
   withMember,
 } from '../..'
@@ -26,6 +29,7 @@ import {
   own,
   ownBuff,
   ownTag,
+  type Tag,
   type TagMapNodeEntries,
 } from '../util'
 
@@ -33,19 +37,25 @@ setDebugMode(true)
 // This is generally unnecessary, but without it, some tags in `DebugCalculator` will be missing
 Object.assign(values, compileTagMapValues(keys, data))
 
+const enemyDef = 953
+
 function testCharacterData(
   setKey: DiscSetKey,
   discStats: Partial<Record<DiscMainStatKey | DiscSubStatKey, number>> = {},
-  otherCharData: TagMapNodeEntries = []
+  otherCharData: TagMapNodeEntries = [],
+  {
+    charKey = 'Anby',
+    count = 4,
+  }: { charKey?: CharacterKey; count?: number } = {}
 ) {
   const data: TagMapNodeEntries = [
-    ...teamData(['Anby']),
+    ...teamData([charKey]),
     ...withMember(
-      'Anby',
+      charKey,
       ...charTagMapNodeEntries({
         level: 60,
         promotion: 5,
-        key: 'Anby',
+        key: charKey,
         mindscape: 0,
         basic: 0,
         dodge: 0,
@@ -56,17 +66,19 @@ function testCharacterData(
         potential: 0,
       }),
       ...discTagMapNodeEntries(discStats, {
-        [setKey]: 4,
+        [setKey]: count,
       }),
       ...otherCharData
     ),
     own.common.critMode.add('avg'),
-    enemy.common.def.add(953),
+    enemy.common.def.add(enemyDef),
     enemy.common.res_.electric.add(0.1),
     enemyDebuff.common.resRed_.electric.add(0.15),
     enemyDebuff.common.dmgInc_.add(0.1),
     enemyDebuff.common.dmgRed_.add(0.15),
     enemyDebuff.common.stun_.add(1.5),
+    // Without it, hits deal no DMG to an enemy that is not stunned
+    enemyDebuff.common.unstun_.add(1),
   ]
   return data
 }
@@ -364,5 +376,109 @@ describe('Disc sheets test', () => {
     const anby = convert(ownTag, { et: 'own', src: 'Anby' })
     expect(calc.compute(anby.final.crit_).val).toBeCloseTo(0.05 + 0.08) // 2p passive
     expect(calc.compute(anby.combat.atk_).val).toBeCloseTo(0.09 * 3) // 4p cond
+  })
+})
+
+describe('MonumentOfTheStar', () => {
+  // Sunbringer is a Fire agent whose hits are Sharp DMG
+  const charKey: CharacterKey = 'Sunbringer'
+  const sunbringer = convert(ownTag, { et: 'own', src: charKey })
+
+  /** Sunbringer wearing `count` pieces of the set. 0 is the same agent without the set */
+  function wearing(count: number, extraData: TagMapNodeEntries = []) {
+    const data = testCharacterData('MonumentOfTheStar', undefined, undefined, {
+      charKey,
+      count,
+    })
+    data.push(...extraData)
+    return new Calculator(
+      keys,
+      values,
+      compileTagMapValues(keys, data)
+    ).withTag({ src: charKey, dst: charKey })
+  }
+
+  /** How much `count` pieces of the set add to a stat of Sunbringer */
+  function gain(count: number, stat: Read) {
+    return wearing(count).compute(stat).val - wearing(0).compute(stat).val
+  }
+
+  it('gives DEF +16% and CRIT Rate +12% with 4 pieces', () => {
+    expect(gain(4, sunbringer.initial.def_)).toBeCloseTo(0.16)
+    expect(gain(4, sunbringer.final.crit_)).toBeCloseTo(0.12)
+  })
+
+  it('gives 20% Sharp DMG DEF ignore to Fire only with 4 pieces', () => {
+    const with4 = wearing(4)
+    const { sharp_defIgn_ } = sunbringer.final
+    expect(with4.compute(sharp_defIgn_.fire).val).toBeCloseTo(0.2)
+    expect(with4.compute(sharp_defIgn_.electric).val).toBeCloseTo(0)
+  })
+
+  it('gives only the DEF bonus with 2 pieces', () => {
+    expect(gain(2, sunbringer.initial.def_)).toBeCloseTo(0.16)
+    expect(gain(2, sunbringer.final.crit_)).toBeCloseTo(0)
+    expect(gain(2, sunbringer.final.sharp_defIgn_.fire)).toBeCloseTo(0)
+  })
+
+  describe('DEF multiplier of a hit', () => {
+    // Level factor of a level 60 agent
+    const levelFactor = 794
+    /** The DEF multiplier the game formula gives when `defIgn_` of the enemy's DEF is ignored */
+    const expected = (defIgn_: number) =>
+      levelFactor / (enemyDef * (1 - defIgn_) + levelFactor)
+
+    type SunbringerFormula = keyof typeof formulas.Sunbringer
+    const fireSharpHit: SunbringerFormula =
+      'UltimateFaceTheRoadAheadTogether_0:sharpDmg'
+
+    /**
+     * The share of a hit's DMG that is left after the enemy's DEF:
+     * its DMG against the enemy, over its DMG against the same enemy with 0 DEF
+     */
+    function dmgShareAfterDef(
+      count: number,
+      formula: SunbringerFormula,
+      extraData: TagMapNodeEntries = []
+    ) {
+      const dmg = (calc: Calculator) =>
+        calc.compute(read(formulas.Sunbringer[formula].tag as Tag, undefined))
+          .val
+      // Cancels the DEF of the test enemy
+      const noDef = enemy.common.def.add(-enemyDef)
+      return (
+        dmg(wearing(count, extraData)) /
+        dmg(wearing(count, [...extraData, noDef]))
+      )
+    }
+
+    it('ignores 20% of the enemy DEF on Fire Sharp DMG with 4 pieces', () => {
+      expect(dmgShareAfterDef(0, fireSharpHit)).toBeCloseTo(expected(0))
+      expect(dmgShareAfterDef(4, fireSharpHit)).toBeCloseTo(expected(0.2))
+    })
+
+    it("adds to Sunbringer's own DEF ignore", () => {
+      // Eternal Day ignores 20% DEF at Core Skill F
+      const eternalDay = [
+        conditionalEntries(
+          charKey,
+          charKey,
+          null
+        )(conditionals.Sunbringer.eternalDay.name, 1),
+      ]
+      expect(dmgShareAfterDef(0, fireSharpHit, eternalDay)).toBeCloseTo(
+        expected(0.2)
+      )
+      expect(dmgShareAfterDef(4, fireSharpHit, eternalDay)).toBeCloseTo(
+        expected(0.4)
+      )
+    })
+
+    it('leaves Fire DMG that is not Sharp DMG unchanged', () => {
+      for (const formula of ['standardDmgInst', 'anomalyDmgInst'] as const) {
+        expect(dmgShareAfterDef(0, formula)).toBeCloseTo(expected(0))
+        expect(dmgShareAfterDef(4, formula)).toBeCloseTo(expected(0))
+      }
+    })
   })
 })

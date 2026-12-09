@@ -17,6 +17,7 @@ export const allDiscSetKeys = [
   'HormonePunk',
   'InfernoMetal',
   'KingOfTheSummit',
+  'MonumentOfTheStar',
   'MoonlightLullaby',
   'NotesFromTheChained',
   'PhaethonsMelody',
@@ -213,6 +214,7 @@ export const disc2pEffect: Record<
   TheSkyAblaze: { ether_dmg_: 0.1 },
   ThornedRose: { def_: 0.16 },
   FeatheredFate: { anomProf: 30 },
+  MonumentOfTheStar: { def_: 0.16 },
 }
 
 // Copied from libs\zzz\dm\src\dm\disc\discNames.json, mainly used for scanner.
@@ -247,4 +249,5 @@ export const discSetNames: Record<DiscSetKey, string> = {
   TheSkyAblaze: 'The Sky Ablaze',
   FeatheredFate: 'Feathered Fate',
   ThornedRose: 'Thorned Rose',
+  MonumentOfTheStar: 'Monument of the Star',
 }

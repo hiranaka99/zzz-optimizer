@@ -12,6 +12,7 @@ import FreedomBlues from './sheets/FreedomBlues'
 import HormonePunk from './sheets/HormonePunk'
 import InfernoMetal from './sheets/InfernoMetal'
 import KingOfTheSummit from './sheets/KingOfTheSummit'
+import MonumentOfTheStar from './sheets/MonumentOfTheStar'
 import MoonlightLullaby from './sheets/MoonlightLullaby'
 import NotesFromTheChained from './sheets/NotesFromTheChained'
 import PhaethonsMelody from './sheets/PhaethonsMelody'
@@ -44,6 +45,7 @@ const data: TagMapNodeEntries[] = [
   HormonePunk,
   InfernoMetal,
   KingOfTheSummit,
+  MonumentOfTheStar,
   MoonlightLullaby,
   NotesFromTheChained,
   PhaethonsMelody,
