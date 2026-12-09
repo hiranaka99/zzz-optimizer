@@ -35,7 +35,7 @@ describe('TagTitle', () => {
 
   it('titles ability tags from the tag, not the formula name', () => {
     const tag =
-      formulaCatalog.Soldier0Anby.UltimateVoidstrike_aftershock0.dims
+      formulaCatalog.Soldier0Anby!.UltimateVoidstrike_aftershock0.dims
         .standardDmg
     const { container } = render(<TagTitle tag={tag} />)
     expect(container.textContent).toBe('UltimateVoidstrike')

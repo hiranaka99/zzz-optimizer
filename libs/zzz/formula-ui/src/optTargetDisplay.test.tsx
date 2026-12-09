@@ -1,4 +1,4 @@
-import { toTag } from '@genshin-optimizer/zzz/formula'
+import { type FormulaRef, toTag } from '@genshin-optimizer/zzz/formula'
 import { render, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { TagTitle } from './components/TagTitle'
@@ -6,7 +6,7 @@ import { OptTargetSelectedLabel } from './optTargetDisplay'
 
 describe('OptTargetSelectedLabel', () => {
   it('renders CharBase inst formulas from the Other opt-target section', () => {
-    const formulaRef = {
+    const formulaRef: FormulaRef = {
       sheet: 'Yixuan',
       name: 'sheerDmgInst',
       dim: 'sheerDmg',
@@ -21,7 +21,7 @@ describe('OptTargetSelectedLabel', () => {
 
 describe('opt target labels from formula tags', () => {
   it('falls back to TagTitle for generic inst', () => {
-    const formulaRef = {
+    const formulaRef: FormulaRef = {
       sheet: 'Anby',
       name: 'standardDmgInst',
       dim: 'standardDmg',
@@ -35,7 +35,7 @@ describe('opt target labels from formula tags', () => {
   })
 
   it('uses parsed ability identity, not the raw meta name', async () => {
-    const formulaRef = {
+    const formulaRef: FormulaRef = {
       sheet: 'Soldier0Anby',
       name: 'UltimateVoidstrike_aftershock0',
       dim: 'standardDmg',

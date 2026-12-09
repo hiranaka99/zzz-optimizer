@@ -38,6 +38,8 @@ const specialtyMap: Record<SpecialtyKey, CharacterKey> = {
   anomaly: 'Piper',
   support: 'Nicole',
   defense: 'Ben',
+  rupture: 'Yixuan',
+  armorer: 'Sunbringer',
 }
 
 function testCharacterData(wengineKey: WengineKey) {
@@ -52,6 +54,7 @@ function testCharacterData(wengineKey: WengineKey) {
         promotion: 5,
         key: characterKey,
         mindscape: 0,
+        potential: 0,
         basic: 0,
         dodge: 0,
         special: 0,

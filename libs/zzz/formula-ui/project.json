@@ -4,5 +4,16 @@
   "sourceRoot": "libs/zzz/formula-ui/src",
   "projectType": "library",
   "tags": [],
-  "targets": {}
+  "targets": {
+    "typecheck": {
+      "inputs": [
+        "default",
+        "^production",
+        { "externalDependencies": ["typescript"] }
+      ],
+      "options": {
+        "command": "tsc -p tsconfig.lib.json --noEmit && tsc -p tsconfig.spec.json --noEmit"
+      }
+    }
+  }
 }

@@ -25,10 +25,10 @@ describe('statKeyFromListingTag', () => {
   it('uses attribute prefix for elemental stat rows', () => {
     expect(
       statKeyFromListingTag({
-        q: 'atk_',
+        q: 'dmg_',
         qt: 'final',
-        attribute: 'atk',
+        attribute: 'fire',
       })
-    ).toBe('atk_atk_')
+    ).toBe('fire_dmg_')
   })
 })

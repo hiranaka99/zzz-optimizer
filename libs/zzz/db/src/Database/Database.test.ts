@@ -1,12 +1,13 @@
 import { createTestDBStorage } from '@genshin-optimizer/common/database'
-import { currentDBVersion, zzzSource } from '../Interfaces'
+import { zzzSource } from '../Interfaces'
+import { currentDBVersion } from './migrate'
 import { ZzzDatabase } from './Database'
 
 const testDatabaseJson = {
   format: 'ZOD',
   dbVersion: currentDBVersion,
   source: zzzSource,
-  version: 1,
+  version: 1 as const,
   characters: [{ key: 'Anby', level: 1, ascension: 0, core: 0, skill: {} }],
   discs: [],
   wengines: [],
