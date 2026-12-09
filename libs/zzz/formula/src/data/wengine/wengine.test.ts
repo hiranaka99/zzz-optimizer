@@ -42,7 +42,7 @@ const specialtyMap: Record<SpecialtyKey, CharacterKey> = {
   armorer: 'Sunbringer',
 }
 
-function testCharacterData(wengineKey: WengineKey, equipped = true) {
+function testCharacterData(wengineKey: WengineKey) {
   const type = getWengineStat(wengineKey).type
   const characterKey = specialtyMap[type]
   const data: TagMapNodeEntries = [
@@ -62,14 +62,12 @@ function testCharacterData(wengineKey: WengineKey, equipped = true) {
         chain: 0,
         core: 0,
       }),
-      ...(equipped
-        ? wengineTagMapNodeEntries({
-            key: wengineKey,
-            level: 60,
-            modification: 5,
-            phase: 5,
-          })
-        : [])
+      ...wengineTagMapNodeEntries({
+        key: wengineKey,
+        level: 60,
+        modification: 5,
+        phase: 5,
+      })
     ),
     own.common.critMode.add('avg'),
     enemy.common.def.add(953),
@@ -254,15 +252,14 @@ describe('Disc sheets test', () => {
   })
 
   it('DragonfireMirage', () => {
-    const key = 'DragonfireMirage'
-    const compute = (equipped: boolean, exSpecialOrEnterCombat: boolean) => {
-      const { data, characterKey } = testCharacterData(key, equipped)
+    const finalStats = (exSpecialOrEnterCombat: 0 | 1) => {
+      const { data, characterKey } = testCharacterData('DragonfireMirage')
       data.push(
         cond(
           characterKey,
-          key,
+          'DragonfireMirage',
           conditionals.DragonfireMirage.exSpecialOrEnterCombat.name,
-          exSpecialOrEnterCombat ? 1 : 0
+          exSpecialOrEnterCombat
         )
       )
       const calc = new Calculator(
@@ -279,23 +276,26 @@ describe('Disc sheets test', () => {
         electric_sharp_dmg_: calc.compute(final.sharp_dmg_.electric).val,
       }
     }
-    const unequipped = compute(false, false)
-    const off = compute(true, false)
-    const on = compute(true, true)
+    const off = finalStats(0)
+    const on = finalStats(1)
+
+    // Sunbringer's own CRIT Rate: base + Core Passive (35% of the 50% base
+    // CRIT DMG)
+    const ownCrit_ = 0.05 + 0.5 * 0.35
 
     // Passive
-    expect(off.crit_ - unequipped.crit_).toBeCloseTo(0.28)
-    expect(on.crit_ - unequipped.crit_).toBeCloseTo(0.28)
+    expect(off.crit_).toBeCloseTo(ownCrit_ + 0.28)
+    expect(on.crit_).toBeCloseTo(ownCrit_ + 0.28)
 
     // The equipper uses an EX Special Attack or enters combat
-    expect(off.fire_dmg_).toBeCloseTo(unequipped.fire_dmg_)
-    expect(off.fire_sharp_dmg_).toBeCloseTo(unequipped.fire_sharp_dmg_)
-    expect(on.fire_dmg_ - unequipped.fire_dmg_).toBeCloseTo(0.32)
-    expect(on.fire_sharp_dmg_ - unequipped.fire_sharp_dmg_).toBeCloseTo(0.16)
+    expect(off.fire_dmg_).toBeCloseTo(0)
+    expect(off.fire_sharp_dmg_).toBeCloseTo(0)
+    expect(on.fire_dmg_).toBeCloseTo(0.32)
+    expect(on.fire_sharp_dmg_).toBeCloseTo(0.16)
 
     // Only Fire is buffed
-    expect(on.electric_dmg_).toBeCloseTo(unequipped.electric_dmg_)
-    expect(on.electric_sharp_dmg_).toBeCloseTo(unequipped.electric_sharp_dmg_)
+    expect(on.electric_dmg_).toBeCloseTo(0)
+    expect(on.electric_sharp_dmg_).toBeCloseTo(0)
   })
 
   it('DrillRigRedAxis', () => {
