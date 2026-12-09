@@ -37,6 +37,8 @@ setDebugMode(true)
 // This is generally unnecessary, but without it, some tags in `DebugCalculator` will be missing
 Object.assign(values, compileTagMapValues(keys, data))
 
+const enemyDef = 953
+
 function testCharacterData(
   setKey: DiscSetKey,
   discStats: Partial<Record<DiscMainStatKey | DiscSubStatKey, number>> = {},
@@ -69,12 +71,13 @@ function testCharacterData(
       ...otherCharData
     ),
     own.common.critMode.add('avg'),
-    enemy.common.def.add(953),
+    enemy.common.def.add(enemyDef),
     enemy.common.res_.electric.add(0.1),
     enemyDebuff.common.resRed_.electric.add(0.15),
     enemyDebuff.common.dmgInc_.add(0.1),
     enemyDebuff.common.dmgRed_.add(0.15),
     enemyDebuff.common.stun_.add(1.5),
+    // Without it, hits deal no DMG to an enemy that is not stunned
     enemyDebuff.common.unstun_.add(1),
   ]
   return data
@@ -395,17 +398,14 @@ describe('MonumentOfTheStar', () => {
     ).withTag({ src: charKey, dst: charKey })
   }
 
+  /** How much `count` pieces of the set add to a stat of Sunbringer */
+  function gain(count: number, stat: Read) {
+    return wearing(count).compute(stat).val - wearing(0).compute(stat).val
+  }
+
   it('gives DEF +16% and CRIT Rate +12% with 4 pieces', () => {
-    const without = wearing(0)
-    const with4 = wearing(4)
-    expect(
-      with4.compute(sunbringer.initial.def_).val -
-        without.compute(sunbringer.initial.def_).val
-    ).toBeCloseTo(0.16)
-    expect(
-      with4.compute(sunbringer.final.crit_).val -
-        without.compute(sunbringer.final.crit_).val
-    ).toBeCloseTo(0.12)
+    expect(gain(4, sunbringer.initial.def_)).toBeCloseTo(0.16)
+    expect(gain(4, sunbringer.final.crit_)).toBeCloseTo(0.12)
   })
 
   it('gives 20% Sharp DMG DEF ignore to Fire only with 4 pieces', () => {
@@ -416,21 +416,18 @@ describe('MonumentOfTheStar', () => {
   })
 
   it('gives only the DEF bonus with 2 pieces', () => {
-    const without = wearing(0)
-    const with2 = wearing(2)
-    expect(
-      with2.compute(sunbringer.initial.def_).val -
-        without.compute(sunbringer.initial.def_).val
-    ).toBeCloseTo(0.16)
-    expect(with2.compute(sunbringer.final.crit_).val).toBeCloseTo(
-      without.compute(sunbringer.final.crit_).val
-    )
-    const { sharp_defIgn_ } = sunbringer.final
-    expect(with2.compute(sharp_defIgn_.fire).val).toBeCloseTo(0)
+    expect(gain(2, sunbringer.initial.def_)).toBeCloseTo(0.16)
+    expect(gain(2, sunbringer.final.crit_)).toBeCloseTo(0)
+    expect(gain(2, sunbringer.final.sharp_defIgn_.fire)).toBeCloseTo(0)
   })
 
-  // Sunbringer is level 60 (level factor 794) and the enemy has 953 DEF
   describe('DEF multiplier of a hit', () => {
+    // Level factor of a level 60 agent
+    const levelFactor = 794
+    /** The DEF multiplier the game formula gives when `defIgn_` of the enemy's DEF is ignored */
+    const expected = (defIgn_: number) =>
+      levelFactor / (enemyDef * (1 - defIgn_) + levelFactor)
+
     type SunbringerFormula = keyof typeof formulas.Sunbringer
     const fireSharpHit: SunbringerFormula =
       'UltimateFaceTheRoadAheadTogether_0:sharpDmg'
@@ -439,7 +436,7 @@ describe('MonumentOfTheStar', () => {
      * The share of a hit's DMG that is left after the enemy's DEF:
      * its DMG against the enemy, over its DMG against the same enemy with 0 DEF
      */
-    function defMult(
+    function dmgShareAfterDef(
       count: number,
       formula: SunbringerFormula,
       extraData: TagMapNodeEntries = []
@@ -448,7 +445,7 @@ describe('MonumentOfTheStar', () => {
         calc.compute(read(formulas.Sunbringer[formula].tag as Tag, undefined))
           .val
       // Cancels the DEF of the test enemy
-      const noDef = enemy.common.def.add(-953)
+      const noDef = enemy.common.def.add(-enemyDef)
       return (
         dmg(wearing(count, extraData)) /
         dmg(wearing(count, [...extraData, noDef]))
@@ -456,8 +453,8 @@ describe('MonumentOfTheStar', () => {
     }
 
     it('ignores 20% of the enemy DEF on Fire Sharp DMG with 4 pieces', () => {
-      expect(defMult(0, fireSharpHit)).toBeCloseTo(794 / (953 + 794))
-      expect(defMult(4, fireSharpHit)).toBeCloseTo(794 / (953 * 0.8 + 794))
+      expect(dmgShareAfterDef(0, fireSharpHit)).toBeCloseTo(expected(0))
+      expect(dmgShareAfterDef(4, fireSharpHit)).toBeCloseTo(expected(0.2))
     })
 
     it("adds to Sunbringer's own DEF ignore", () => {
@@ -469,18 +466,18 @@ describe('MonumentOfTheStar', () => {
           null
         )(conditionals.Sunbringer.eternalDay.name, 1),
       ]
-      expect(defMult(0, fireSharpHit, eternalDay)).toBeCloseTo(
-        794 / (953 * 0.8 + 794)
+      expect(dmgShareAfterDef(0, fireSharpHit, eternalDay)).toBeCloseTo(
+        expected(0.2)
       )
-      expect(defMult(4, fireSharpHit, eternalDay)).toBeCloseTo(
-        794 / (953 * 0.6 + 794)
+      expect(dmgShareAfterDef(4, fireSharpHit, eternalDay)).toBeCloseTo(
+        expected(0.4)
       )
     })
 
     it('leaves Fire DMG that is not Sharp DMG unchanged', () => {
       for (const formula of ['standardDmgInst', 'anomalyDmgInst'] as const) {
-        expect(defMult(0, formula)).toBeCloseTo(794 / (953 + 794))
-        expect(defMult(4, formula)).toBeCloseTo(794 / (953 + 794))
+        expect(dmgShareAfterDef(0, formula)).toBeCloseTo(expected(0))
+        expect(dmgShareAfterDef(4, formula)).toBeCloseTo(expected(0))
       }
     })
   })
