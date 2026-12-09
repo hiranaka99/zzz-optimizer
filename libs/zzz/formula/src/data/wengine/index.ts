@@ -66,6 +66,7 @@ import QingmingBirdcage from './sheets/QingmingBirdcage'
 import RadiowaveJourney from './sheets/RadiowaveJourney'
 import RainforestGourmet from './sheets/RainforestGourmet'
 import ReelProjector from './sheets/ReelProjector'
+import RequiemAraneae from './sheets/RequiemAraneae'
 import ReverbMarkI from './sheets/ReverbMarkI'
 import ReverbMarkII from './sheets/ReverbMarkII'
 import ReverbMarkIII from './sheets/ReverbMarkIII'
@@ -171,6 +172,7 @@ const data: TagMapNodeEntries[] = [
   RadiowaveJourney,
   RainforestGourmet,
   ReelProjector,
+  RequiemAraneae,
   ReverbMarkI,
   ReverbMarkII,
   ReverbMarkIII,

@@ -65,6 +65,7 @@ import QingmingBirdcage from './maps/QingmingBirdcage'
 import RadiowaveJourney from './maps/RadiowaveJourney'
 import RainforestGourmet from './maps/RainforestGourmet'
 import ReelProjector from './maps/ReelProjector'
+import RequiemAraneae from './maps/RequiemAraneae'
 import ReverbMarkI from './maps/ReverbMarkI'
 import ReverbMarkII from './maps/ReverbMarkII'
 import ReverbMarkIII from './maps/ReverbMarkIII'
@@ -170,6 +171,7 @@ const maps = {
   RadiowaveJourney,
   RainforestGourmet,
   ReelProjector,
+  RequiemAraneae,
   ReverbMarkI,
   ReverbMarkII,
   ReverbMarkIII,

@@ -68,6 +68,7 @@ import QingmingBirdcage from './QingmingBirdcage'
 import RadiowaveJourney from './RadiowaveJourney'
 import RainforestGourmet from './RainforestGourmet'
 import ReelProjector from './ReelProjector'
+import RequiemAraneae from './RequiemAraneae'
 import ReverbMarkI from './ReverbMarkI'
 import ReverbMarkII from './ReverbMarkII'
 import ReverbMarkIII from './ReverbMarkIII'
@@ -173,6 +174,7 @@ export const wengineUiSheets: Record<WengineKey, UISheetElement> = {
   RadiowaveJourney,
   RainforestGourmet,
   ReelProjector,
+  RequiemAraneae,
   ReverbMarkI,
   ReverbMarkII,
   ReverbMarkIII,
