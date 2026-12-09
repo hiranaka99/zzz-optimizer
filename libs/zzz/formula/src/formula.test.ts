@@ -8,9 +8,11 @@ import type { MilestoneKey, WengineKey } from '@genshin-optimizer/zzz/consts'
 import {
   allCharacterKeys,
   allDiscSetKeys,
+  allFactionKeys,
   allWengineKeys,
   type CharacterKey,
 } from '@genshin-optimizer/zzz/consts'
+import { allStats } from '@genshin-optimizer/zzz/stats'
 import {
   charTagMapNodeEntries,
   conditionals,
@@ -491,6 +493,13 @@ describe('team', () => {
     expect(
       calc.compute(team.common.count.withFaction('StarsOfLyra')).val
     ).toEqual(0)
+  })
+  test.each(allCharacterKeys)('%s has a known faction', (key) => {
+    const { faction } = allStats.char[key]
+    expect(
+      allFactionKeys,
+      `${key} has unknown faction ${String(faction)}`
+    ).toContain(faction)
   })
   test('target works', () => {
     const data: TagMapNodeEntries = [
