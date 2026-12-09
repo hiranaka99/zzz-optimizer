@@ -605,3 +605,91 @@ describe('Robin', () => {
     )
   })
 })
+
+describe('Robin Guardian Aria', () => {
+  const cond = conditionals.Robin
+  const guardianAria = { [cond.guardianAria.name]: 1 }
+  const accentBeat = { [cond.accentBeat.name]: 1 }
+  const bothOn = { ...guardianAria, ...accentBeat }
+  const baseInitialHp = squad([{ key: 'Robin' }])
+    .calc.withTag({ src: 'Robin', dst: 'Robin' })
+    .compute(own.initial.hp).val
+
+  /** Robin with exactly `hp` initial Max HP, next to a Sunbringer */
+  function withHp(hp: number, conds: Record<string, number> = {}) {
+    return squad([
+      {
+        key: 'Robin',
+        stats: [ownBuff.initial.hp.add(hp - baseInitialHp)],
+        conds,
+      },
+      { key: 'Sunbringer' },
+    ])
+  }
+  /** Flat DEF that Guardian Aria gives `member` */
+  function guardianAriaDef(
+    hp: number,
+    conds: Record<string, number>,
+    member: CharacterKey = 'Robin'
+  ) {
+    return (
+      withHp(hp, conds).final(member, 'def') - withHp(hp).final(member, 'def')
+    )
+  }
+
+  // Special Attack level 11: 44 + 3 × 11 = 77 DEF per 1,000 HP, 440 + 30 × 11 = 770 at most
+  it.each([
+    [15000, 0],
+    [16000, 0],
+    [21000, 385],
+    [26000, 770],
+    [30000, 770],
+  ])('gives DEF by initial Max HP (%i HP: %d DEF)', (hp, def) => {
+    expect(guardianAriaDef(hp, guardianAria)).toBeCloseTo(def)
+  })
+
+  // Accent Beat: +25% DEF and +25% maximum
+  it.each([
+    [16000, 0],
+    [21000, 481.25],
+    [26000, 962.5],
+    [30000, 962.5],
+  ])('gives 1.25 times the DEF with Accent Beat (%i HP: %d DEF)', (hp, def) => {
+    expect(guardianAriaDef(hp, bothOn)).toBeCloseTo(def)
+  })
+
+  it('gives no DEF with Accent Beat alone or with both toggles off', () => {
+    expect(guardianAriaDef(30000, accentBeat)).toEqual(0)
+    const off = { [cond.guardianAria.name]: 0, [cond.accentBeat.name]: 0 }
+    expect(guardianAriaDef(30000, off)).toEqual(0)
+    // Both toggles are off by default
+    expect(withHp(30000).final('Robin', 'def')).toEqual(
+      withHp(30000, off).final('Robin', 'def')
+    )
+  })
+
+  it('gives the DEF to Robin and her teammate', () => {
+    expect(guardianAriaDef(21000, guardianAria, 'Sunbringer')).toBeCloseTo(385)
+    expect(guardianAriaDef(21000, bothOn, 'Sunbringer')).toBeCloseTo(481.25)
+  })
+
+  it("raises an Armorer teammate's Sharp DMG", () => {
+    const sharpHit = 'BasicAttackThornbreak_0:sharpDmg'
+    const off = withHp(26000).hit('Sunbringer', sharpHit)
+    expect(off).toBeGreaterThan(0)
+    expect(
+      withHp(26000, guardianAria).hit('Sunbringer', sharpHit)
+    ).toBeGreaterThan(off)
+  })
+
+  it("is listed under Robin's name in a teammate's buff list", () => {
+    const { calc } = withHp(21000, guardianAria)
+    // The optimizer's teammate tag: Robin applies, the main agent receives
+    const reads = listTeammateTeamBuffReads(
+      calc.withTag({ src: 'Robin', dst: 'Sunbringer' }),
+      'Robin',
+      0
+    )
+    expect(reads.map(({ tag }) => tag.name)).toContain('guardianAria_def')
+  })
+})

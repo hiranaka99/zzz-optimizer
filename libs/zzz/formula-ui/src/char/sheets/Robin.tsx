@@ -25,6 +25,27 @@ const sheet = createBaseSheet(key, {
       fields: [{ title: ch('ability_atk'), fieldRef: buff.ability_atk.tag }],
     },
   ],
+  perSkillAbility: {
+    special: {
+      SpecialAttackAllVoicesSingWithMe: [
+        {
+          type: 'conditional',
+          conditional: {
+            label: ch('guardianAria'),
+            metadata: cond.guardianAria,
+            fields: [fieldForBuff(buff.guardianAria_def)],
+          },
+        },
+        {
+          type: 'conditional',
+          conditional: {
+            label: ch('accentBeat'),
+            metadata: cond.accentBeat,
+          },
+        },
+      ],
+    },
+  },
 })
 
 export default sheet
