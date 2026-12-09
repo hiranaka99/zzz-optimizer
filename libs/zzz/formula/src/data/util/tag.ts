@@ -195,6 +195,7 @@ export const ownTag = {
     dazeBuildupBase: agg,
     anomBuildupBase: agg,
     healBase: agg,
+    derivedDmgBase: agg,
     listing: aggStr,
     standardDmg: prepProd,
     sheerDmg: prepProd,
@@ -210,6 +211,7 @@ export const ownTag = {
     enemyDazeTaken_mult_: prep,
     dazeBuildup: prep,
     heal: prep,
+    derivedDmg: prep,
   },
   listing: {
     // Anything that is intended to be allowed as an optimization target.

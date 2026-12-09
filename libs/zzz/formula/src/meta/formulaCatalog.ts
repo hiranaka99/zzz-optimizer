@@ -51494,6 +51494,20 @@ export const formulaCatalog = {
       abilityKey: 'AssistFollowUpLighthouseInTheSky',
       hitIndex: '0',
     },
+    core_emberburst: {
+      sheet: 'Sunbringer',
+      name: 'core_emberburst',
+      dims: {
+        derivedDmg: {
+          et: 'own',
+          qt: 'formula',
+          q: 'derivedDmg',
+          sheet: 'Sunbringer',
+          name: 'core_emberburst',
+        },
+      },
+      exposeInProd: true,
+    },
   },
   Sunna: {
     standardDmgInst: {

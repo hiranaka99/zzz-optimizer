@@ -12,6 +12,8 @@ export const productionFormulaNames = [
   'disorderDmgInst_frost',
   ...allAttributeAnomalyKeys.map((k) => `vortexDmgInst_${k}`),
   'vortexDmgInst_frost',
+  // Character DMG that no generic inst covers, with its inputs on the optimize page
+  'core_emberburst',
 ] as const
 
 export type ProductionFormulaName = (typeof productionFormulaNames)[number]

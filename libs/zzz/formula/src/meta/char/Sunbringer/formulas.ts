@@ -1685,4 +1685,15 @@ export const formulas = {
       name: 'AssistFollowUpLighthouseInTheSky_0',
     },
   },
+  core_emberburst: {
+    sheet: 'Sunbringer',
+    name: 'core_emberburst',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'derivedDmg',
+      sheet: 'Sunbringer',
+      name: 'core_emberburst',
+    },
+  },
 } as const

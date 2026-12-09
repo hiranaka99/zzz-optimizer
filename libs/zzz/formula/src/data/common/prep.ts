@@ -46,5 +46,9 @@ const data: TagMapNodeEntries = [
   ),
 
   ownBuff.formula.heal.add(own.formula.healBase),
+
+  // Derived DMG is built from the final DMG of other hits (see `hitDmg`),
+  // so every multiplier is already applied and nothing is applied again
+  ownBuff.formula.derivedDmg.add(own.formula.derivedDmgBase),
 ]
 export default data
