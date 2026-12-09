@@ -41,6 +41,7 @@ import Pyrois from './Pyrois'
 import Qingyi from './Qingyi'
 import Remielle from './Remielle'
 import Rina from './Rina'
+import Robin from './Robin'
 import Roxy from './Roxy'
 import Seed from './Seed'
 import Seth from './Seth'
@@ -106,6 +107,7 @@ const data = {
   Qingyi,
   Remielle,
   Rina,
+  Robin,
   Roxy,
   Seed,
   Seth,
