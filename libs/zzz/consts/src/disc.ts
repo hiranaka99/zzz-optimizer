@@ -6,6 +6,7 @@ export type DiscSlotKey = (typeof allDiscSlotKeys)[number]
 // Copied from libs\zzz\dm\src\dm\disc\discKeys.json
 export const allDiscSetKeys = [
   'AstralVoice',
+  'BloodwingNocturne',
   'BranchBladeSong',
   'BunnyInWonderland',
   'ChaosJazz',
@@ -215,6 +216,7 @@ export const disc2pEffect: Record<
   ThornedRose: { def_: 0.16 },
   FeatheredFate: { anomProf: 30 },
   MonumentOfTheStar: { def_: 0.16 },
+  BloodwingNocturne: { enerRegen_: 0.2 },
 }
 
 // Copied from libs\zzz\dm\src\dm\disc\discNames.json, mainly used for scanner.
@@ -250,4 +252,5 @@ export const discSetNames: Record<DiscSetKey, string> = {
   FeatheredFate: 'Feathered Fate',
   ThornedRose: 'Thorned Rose',
   MonumentOfTheStar: 'Monument of the Star',
+  BloodwingNocturne: 'Bloodwing Nocturne',
 }

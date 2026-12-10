@@ -2,6 +2,7 @@
 import type { UISheet } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
 import AstralVoice from './AstralVoice'
+import BloodwingNocturne from './BloodwingNocturne'
 import BranchBladeSong from './BranchBladeSong'
 import BunnyInWonderland from './BunnyInWonderland'
 import ChaosJazz from './ChaosJazz'
@@ -35,6 +36,7 @@ import YunkuiTales from './YunkuiTales'
 
 export const discUiSheets: Record<DiscSetKey, UISheet<'2' | '4'>> = {
   AstralVoice,
+  BloodwingNocturne,
   BranchBladeSong,
   BunnyInWonderland,
   ChaosJazz,

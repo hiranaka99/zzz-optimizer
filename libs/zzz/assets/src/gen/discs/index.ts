@@ -1,5 +1,6 @@
 // This is a generated index file.
 import AstralVoice from './AstralVoice'
+import BloodwingNocturne from './BloodwingNocturne'
 import BranchBladeSong from './BranchBladeSong'
 import BunnyInWonderland from './BunnyInWonderland'
 import ChaosJazz from './ChaosJazz'
@@ -33,6 +34,7 @@ import YunkuiTales from './YunkuiTales'
 
 const data = {
   AstralVoice,
+  BloodwingNocturne,
   BranchBladeSong,
   BunnyInWonderland,
   ChaosJazz,
