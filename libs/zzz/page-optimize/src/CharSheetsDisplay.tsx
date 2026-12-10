@@ -12,7 +12,6 @@ import {
 } from '@genshin-optimizer/zzz/formula'
 import {
   CharMechanicsGroupedDisplay,
-  sunbringerEmberburstDocuments,
   TagDisplay,
 } from '@genshin-optimizer/zzz/formula-ui'
 import { Box } from '@mui/material'
@@ -27,9 +26,6 @@ export function CharSheetSection() {
       {characterKey === 'Yidhari' && <MinimalYidhariSheet />}
       {characterKey === 'Banyue' && <MinimalBanyueSheet />}
       {characterKey === 'StarlightBilly' && <MinimalStarlightBillySheet />}
-      {characterKey === 'Sunbringer' && (
-        <MinimalSheetDocs docs={sunbringerEmberburstDocuments} />
-      )}
       {shouldShowDevComponents && (
         <CharMechanicsGroupedDisplay charKey={characterKey} />
       )}

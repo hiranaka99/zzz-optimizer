@@ -10,6 +10,7 @@
   "teammates": "Teammates",
   "enemyStats": "Enemy Editor",
   "anomaly": "Anomaly Conditionals",
+  "emberburst": "Emberburst",
   "buildDropdownDesc": "Reducing generated builds shortens calculation time.",
   "bonusStatsNotes": "Write some notes about how you play your character",
   "build_one": "{{count}} Build",
