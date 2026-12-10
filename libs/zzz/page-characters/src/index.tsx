@@ -3,11 +3,7 @@ import {
   useDataManagerKeys,
 } from '@genshin-optimizer/common/database-ui'
 import { useMediaQueryUp } from '@genshin-optimizer/common/react-util'
-import {
-  CardThemed,
-  ShowingAndSortOptionSelect,
-  useInfScroll,
-} from '@genshin-optimizer/common/ui'
+import { SortByButton, useInfScroll } from '@genshin-optimizer/common/ui'
 import {
   catTotal,
   filterFunction,
@@ -38,6 +34,10 @@ import {
   CharacterRarityToggle,
   CharacterSingleSelectionModal,
   CharSpecialtyToggle,
+  CommandBar,
+  CommandBarCount,
+  CommandBarSearch,
+  CommandBarSpacer,
   characterFilterConfigs,
   characterSortConfigs,
   characterSortMap,
@@ -45,15 +45,7 @@ import {
   StatHighlightContext,
 } from '@genshin-optimizer/zzz/ui'
 import AddIcon from '@mui/icons-material/Add'
-import {
-  Box,
-  Button,
-  CardContent,
-  Grid,
-  Skeleton,
-  TextField,
-} from '@mui/material'
-import type { ChangeEvent } from 'react'
+import { Box, Button, Grid, Skeleton } from '@mui/material'
 import {
   Suspense,
   useCallback,
@@ -67,6 +59,9 @@ import { useMatch, useNavigate } from 'react-router-dom'
 const columns = { xs: 1, sm: 2, md: 2, lg: 3, xl: 4 }
 const numToShowMap = { xs: 1, sm: 2, md: 2, lg: 3, xl: 12 }
 const sortKeys = Object.keys(characterSortMap)
+const compactToggleSx = {
+  '& .MuiToggleButton-root': { py: 0.25, px: 0.75, minWidth: 0, gap: 0.5 },
+}
 
 export default function PageCharacter() {
   const { t } = useTranslation('page_characters')
@@ -191,37 +186,12 @@ export default function PageCharacter() {
     [filteredCharKeys, numShow]
   )
 
-  const totalShowing =
-    filteredCharKeys.length !== totalCharNum
-      ? `${filteredCharKeys.length}/${totalCharNum}`
-      : `${totalCharNum}`
-
-  const showingTextProps = {
-    numShowing: charKeysToShow.length,
-    total: totalShowing,
-    t: t,
-    namespace: 'page_character',
-  }
-
-  const sortByButtonProps = {
-    sortKeys: [...sortKeys],
-    value: sortType,
-    onChange: (sortType: CharacterSortKey) => {
-      if (sortType !== 'new')
-        database.displayCharacter.set({
-          sortType: sortType,
-        })
-    },
-    ascending: ascending,
-    onChangeAsc: (ascending: boolean) =>
-      database.displayCharacter.set({ ascending }),
-  }
   return (
     <Box
       sx={{
         display: 'flex',
         flexDirection: 'column',
-        gap: 2,
+        gap: 1,
       }}
     >
       {characterKey && character && team && (
@@ -249,86 +219,57 @@ export default function PageCharacter() {
           newFirst={true}
         />
       </Suspense>
-      <CardThemed>
-        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-          <Grid container spacing={1}>
-            <Grid>
-              <CharSpecialtyToggle
-                sx={{ height: '100%' }}
-                onChange={(specialtyType) =>
-                  database.displayCharacter.set({ specialtyType })
-                }
-                value={specialtyType}
-                totals={charSpecialtyTotals}
-                size="small"
-              />
-            </Grid>
-            <Grid>
-              <ElementToggle
-                sx={{ height: '100%' }}
-                onChange={(attribute) =>
-                  database.displayCharacter.set({ attribute })
-                }
-                value={attribute}
-                totals={attributeTotals}
-                size="small"
-              />
-            </Grid>
-            <Grid>
-              <CharacterRarityToggle
-                sx={{ height: '100%' }}
-                onChange={(rarity) => database.displayCharacter.set({ rarity })}
-                value={rarity}
-                totals={rarityTotals}
-                size="small"
-              />
-            </Grid>
-            <Grid
-              sx={{
-                flexGrow: 1,
-              }}
-            />
-            <Grid>
-              <TextField
-                autoFocus
-                value={searchTerm}
-                onChange={(e: ChangeEvent<HTMLTextAreaElement>) =>
-                  setSearchTerm(e.target.value)
-                }
-                label={t('characterName')}
-                size="small"
-                sx={{ height: '100%' }}
-                slotProps={{
-                  input: {
-                    sx: { height: '100%' },
-                  },
-                }}
-              />
-            </Grid>
-          </Grid>
-          <Box
-            sx={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-            }}
-          >
-            <ShowingAndSortOptionSelect
-              showingTextProps={showingTextProps}
-              sortByButtonProps={sortByButtonProps}
-            />
-          </Box>
-        </CardContent>
-      </CardThemed>
-      <Button
-        fullWidth
-        onClick={() => setnewCharacter(true)}
-        color="info"
-        startIcon={<AddIcon />}
-      >
-        {t('addNew')}
-      </Button>
+      <CommandBar>
+        <CommandBarSearch
+          value={searchTerm}
+          onChange={setSearchTerm}
+          label={t('characterName')}
+        />
+        <CharSpecialtyToggle
+          onChange={(specialtyType) =>
+            database.displayCharacter.set({ specialtyType })
+          }
+          value={specialtyType}
+          totals={charSpecialtyTotals}
+          size="small"
+          sx={compactToggleSx}
+        />
+        <ElementToggle
+          onChange={(attribute) => database.displayCharacter.set({ attribute })}
+          value={attribute}
+          totals={attributeTotals}
+          size="small"
+          sx={compactToggleSx}
+        />
+        <CharacterRarityToggle
+          onChange={(rarity) => database.displayCharacter.set({ rarity })}
+          value={rarity}
+          totals={rarityTotals}
+          size="small"
+          sx={compactToggleSx}
+        />
+        <CommandBarSpacer />
+        <CommandBarCount count={filteredCharKeys.length} total={totalCharNum} />
+        <SortByButton
+          size="small"
+          sortKeys={[...sortKeys] as CharacterSortKey[]}
+          value={sortType}
+          onChange={(sortType) => {
+            if (sortType !== 'new') database.displayCharacter.set({ sortType })
+          }}
+          ascending={ascending}
+          onChangeAsc={(ascending) =>
+            database.displayCharacter.set({ ascending })
+          }
+        />
+        <Button
+          size="small"
+          onClick={() => setnewCharacter(true)}
+          startIcon={<AddIcon />}
+        >
+          {t('addNew')}
+        </Button>
+      </CommandBar>
       <Suspense
         fallback={
           <Skeleton
@@ -337,7 +278,7 @@ export default function PageCharacter() {
           />
         }
       >
-        <Grid container spacing={2} columns={columns}>
+        <Grid container spacing={1} columns={columns}>
           {charKeysToShow.map((charKey) => (
             <Grid key={charKey} size={1}>
               <CharacterCard

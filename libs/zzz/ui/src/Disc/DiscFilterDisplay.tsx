@@ -56,51 +56,31 @@ interface DiscFilterDisplayProps {
   disableSlotFilter?: boolean
   enableExclusionFilter?: boolean
   excludedIds?: string[]
+  /** 1 stacks every group in one column, e.g. inside a narrow drawer */
+  columns?: 1 | 2
 }
-export function DiscFilterDisplay({
-  filterOption,
-  filterOptionDispatch,
-  filteredIds,
-  disableSlotFilter = false,
-  enableExclusionFilter = false,
-  excludedIds = [],
-}: DiscFilterDisplayProps) {
-  const { t } = useTranslation(['disc', 'ui'])
 
+/**
+ * Per-category disc counts ("current" = among the filtered discs) used to label
+ * every filter control.
+ */
+export function useDiscFilterTotals({
+  filteredIds,
+  slotKeys,
+  disableSlotFilter = false,
+  excludedIds = [],
+}: {
+  filteredIds: string[]
+  slotKeys: DiscSlotKey[]
+  disableSlotFilter?: boolean
+  excludedIds?: string[]
+}) {
+  const { database } = useDatabaseContext()
   const filteredIdMap = useMemo(
     () => objKeyMap(filteredIds, (_) => true),
     [filteredIds]
   )
-  const {
-    discSetKeys = [],
-    mainStatKeys = [],
-    rarity = [],
-    slotKeys = [],
-    levelLow = 0,
-    levelHigh = 15,
-    substats = [],
-    locations,
-    showEquipped,
-    showInventory,
-    locked = [...lockedValues],
-    lines = [],
-    excluded = [...excludedValues],
-  } = filterOption
-
-  const { database } = useDatabaseContext()
-
-  const {
-    rarityTotal,
-    slotTotal,
-    lockedTotal,
-    linesTotal,
-    equippedTotal,
-    setTotal,
-    mainStatTotal,
-    subStatTotal,
-    locationTotal,
-    excludedTotal,
-  } = useMemo(() => {
+  return useMemo(() => {
     const catKeys = {
       rarityTotal: allDiscRarityKeys,
       slotTotal: allDiscSlotKeys,
@@ -123,7 +103,7 @@ export function DiscFilterDisplay({
         const excluded = excludedIds.includes(id) ? 'excluded' : 'included'
         // The slot filter is disabled during artifact swapping, in which case our artifact total displayed by
         // the filter should reflect only the slot being swapped.
-        if (!disableSlotFilter || disc.slotKey === filterOption.slotKeys[0]) {
+        if (!disableSlotFilter || disc.slotKey === slotKeys[0]) {
           ctMap['rarityTotal'][rarity].total++
           ctMap['slotTotal'][slotKey].total++
           ctMap['lockedTotal'][lock].total++
@@ -158,18 +138,62 @@ export function DiscFilterDisplay({
     database.discs.entries,
     disableSlotFilter,
     excludedIds,
-    filterOption.slotKeys,
+    slotKeys,
     filteredIdMap,
   ])
+}
+
+export function DiscFilterDisplay({
+  filterOption,
+  filterOptionDispatch,
+  filteredIds,
+  disableSlotFilter = false,
+  enableExclusionFilter = false,
+  excludedIds = [],
+  columns = 2,
+}: DiscFilterDisplayProps) {
+  const { t } = useTranslation(['disc', 'ui'])
+  const groupSize = { xs: 12, md: columns === 1 ? 12 : 6 }
+
+  const {
+    discSetKeys = [],
+    mainStatKeys = [],
+    rarity = [],
+    slotKeys = [],
+    levelLow = 0,
+    levelHigh = 15,
+    substats = [],
+    locations,
+    showEquipped,
+    showInventory,
+    locked = [...lockedValues],
+    lines = [],
+    excluded = [...excludedValues],
+  } = filterOption
+
+  const {
+    rarityTotal,
+    slotTotal,
+    lockedTotal,
+    linesTotal,
+    equippedTotal,
+    setTotal,
+    mainStatTotal,
+    subStatTotal,
+    locationTotal,
+    excludedTotal,
+  } = useDiscFilterTotals({
+    filteredIds,
+    slotKeys: filterOption.slotKeys,
+    disableSlotFilter,
+    excludedIds,
+  })
   return (
     <Box>
       <Grid container spacing={1}>
         {/* left */}
         <Grid
-          size={{
-            xs: 12,
-            md: 6,
-          }}
+          size={groupSize}
           sx={{
             display: 'flex',
             flexDirection: 'column',
@@ -277,10 +301,7 @@ export function DiscFilterDisplay({
         </Grid>
         {/* right */}
         <Grid
-          size={{
-            xs: 12,
-            md: 6,
-          }}
+          size={groupSize}
           sx={{
             display: 'flex',
             flexDirection: 'column',

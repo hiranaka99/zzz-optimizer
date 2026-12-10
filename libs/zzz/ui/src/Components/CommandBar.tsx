@@ -1,0 +1,380 @@
+import CloseIcon from '@mui/icons-material/Close'
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
+import ReplayIcon from '@mui/icons-material/Replay'
+import SearchIcon from '@mui/icons-material/Search'
+import TuneIcon from '@mui/icons-material/Tune'
+import type { SxProps, Theme } from '@mui/material'
+import {
+  Badge,
+  Box,
+  Button,
+  Chip,
+  Drawer,
+  IconButton,
+  InputAdornment,
+  Popover,
+  TextField,
+  Typography,
+} from '@mui/material'
+import type { ReactNode } from 'react'
+import { useCallback, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+
+/** Height of the app header, published by the header as a CSS variable. */
+export const HEADER_HEIGHT_VAR = 'var(--zo-header-h, 0px)'
+
+/** Where content starts below the app header and the page command bar. */
+export const COMMAND_BAR_BOTTOM =
+  'calc(var(--zo-header-h, 0px) + var(--zo-commandbar-h, 0px))'
+
+/** Publishes the command bar height as --zo-commandbar-h while mounted. */
+function useCommandBarHeightVar() {
+  return useCallback((node: HTMLElement | null) => {
+    if (!node) return
+    const root = document.documentElement
+    const update = () =>
+      root.style.setProperty('--zo-commandbar-h', `${node.offsetHeight}px`)
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(node)
+    return () => {
+      observer.disconnect()
+      root.style.removeProperty('--zo-commandbar-h')
+    }
+  }, [])
+}
+
+/**
+ * A single sticky toolbar that sits directly under the app header.
+ * Holds a page's filters, counts and actions so the content below gets the
+ * rest of the window. `chips` renders on a second line, only when provided.
+ */
+export function CommandBar({
+  children,
+  chips,
+  sx,
+}: {
+  children: ReactNode
+  chips?: ReactNode
+  sx?: SxProps<Theme>
+}) {
+  const ref = useCommandBarHeightVar()
+  return (
+    <Box
+      ref={ref}
+      sx={[
+        (theme) => ({
+          position: 'sticky',
+          top: HEADER_HEIGHT_VAR,
+          zIndex: theme.zIndex.appBar - 1,
+          bgcolor: 'rgba(12, 15, 26, 0.96)',
+          backdropFilter: 'blur(6px)',
+          borderBottom: `1px solid ${theme.palette.contentLight.main}`,
+          mx: { xs: -0.5, sm: -1 },
+          px: { xs: 0.5, sm: 1 },
+          py: 1,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 1,
+        }),
+        ...(Array.isArray(sx) ? sx : [sx]),
+      ]}
+    >
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: 1,
+        }}
+      >
+        {children}
+      </Box>
+      {chips}
+    </Box>
+  )
+}
+
+/** Pushes the following command bar items to the right edge. */
+export function CommandBarSpacer() {
+  return <Box sx={{ flexGrow: 1 }} />
+}
+
+/** Small search field sized for the command bar. */
+export function CommandBarSearch({
+  value,
+  onChange,
+  label,
+  width = 200,
+}: {
+  value: string
+  onChange: (value: string) => void
+  label: string
+  width?: number
+}) {
+  return (
+    <TextField
+      size="small"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={label}
+      sx={{ width, '& .MuiInputBase-root': { height: 32 } }}
+      slotProps={{
+        htmlInput: { 'aria-label': label },
+        input: {
+          startAdornment: (
+            <InputAdornment position="start">
+              <SearchIcon fontSize="small" />
+            </InputAdornment>
+          ),
+        },
+      }}
+    />
+  )
+}
+
+/** Muted "N of M" count, shown in the command bar. */
+export function CommandBarCount({
+  count,
+  total,
+}: {
+  count: number
+  total: number
+}) {
+  const { t } = useTranslation('ui')
+  return (
+    <Typography
+      variant="body2"
+      sx={{
+        color: 'text.secondary',
+        fontVariantNumeric: 'tabular-nums',
+        whiteSpace: 'nowrap',
+      }}
+    >
+      {count === total ? total : t('countOf', { count, total })}
+    </Typography>
+  )
+}
+
+/**
+ * An outlined pill button that opens a popover holding one filter control.
+ * `activeCount` shows how many values the filter currently has selected.
+ */
+export function FilterPopoverButton({
+  label,
+  activeCount = 0,
+  width = 380,
+  children,
+}: {
+  label: ReactNode
+  activeCount?: number
+  width?: number
+  children: ReactNode
+}) {
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
+  return (
+    <>
+      <Button
+        size="small"
+        variant="outlined"
+        color={activeCount ? 'primary' : 'secondary'}
+        onClick={(e) => setAnchor(e.currentTarget)}
+        endIcon={<ExpandMoreIcon />}
+        aria-haspopup="dialog"
+        aria-expanded={!!anchor}
+        sx={{
+          borderRadius: 999,
+          whiteSpace: 'nowrap',
+          bgcolor: activeCount ? 'rgba(30, 120, 200, 0.12)' : undefined,
+        }}
+      >
+        {label}
+        {!!activeCount && <CountBadge count={activeCount} />}
+      </Button>
+      <Popover
+        open={!!anchor}
+        anchorEl={anchor}
+        onClose={() => setAnchor(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+        slotProps={{
+          paper: {
+            sx: {
+              mt: 0.5,
+              p: 1.5,
+              width,
+              maxWidth: 'calc(100vw - 16px)',
+              bgcolor: 'contentNormal.main',
+              backgroundImage: 'none',
+            },
+          },
+        }}
+      >
+        {children}
+      </Popover>
+    </>
+  )
+}
+
+function CountBadge({ count }: { count: number }) {
+  return (
+    <Box
+      component="span"
+      sx={{
+        ml: 0.75,
+        px: 0.75,
+        minWidth: 20,
+        height: 18,
+        borderRadius: 999,
+        bgcolor: 'primary.main',
+        color: 'primary.contrastText',
+        fontSize: 11,
+        fontWeight: 600,
+        lineHeight: '18px',
+        textAlign: 'center',
+      }}
+    >
+      {count}
+    </Box>
+  )
+}
+
+/**
+ * "More filters" button plus the right-side drawer it opens.
+ * The drawer holds the page's complete filter panel.
+ */
+export function FilterDrawerButton({
+  activeCount = 0,
+  title,
+  onReset,
+  children,
+}: {
+  activeCount?: number
+  title?: ReactNode
+  onReset?: () => void
+  children: ReactNode
+}) {
+  const { t } = useTranslation('ui')
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Button
+        size="small"
+        variant="outlined"
+        color={activeCount ? 'primary' : 'secondary'}
+        onClick={() => setOpen(true)}
+        startIcon={
+          <Badge
+            color="primary"
+            variant="dot"
+            invisible={!activeCount}
+            overlap="circular"
+          >
+            <TuneIcon />
+          </Badge>
+        }
+        sx={{
+          borderRadius: 999,
+          whiteSpace: 'nowrap',
+          bgcolor: activeCount ? 'rgba(30, 120, 200, 0.12)' : undefined,
+        }}
+      >
+        {t('moreFilters')}
+        {!!activeCount && <CountBadge count={activeCount} />}
+      </Button>
+      <Drawer
+        anchor="right"
+        open={open}
+        onClose={() => setOpen(false)}
+        slotProps={{
+          paper: {
+            sx: {
+              width: 480,
+              maxWidth: '100vw',
+              bgcolor: 'contentNormal.main',
+              backgroundImage: 'none',
+            },
+          },
+        }}
+      >
+        <Box
+          sx={(theme) => ({
+            position: 'sticky',
+            top: 0,
+            zIndex: 1,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1,
+            px: 2,
+            py: 1,
+            bgcolor: 'contentNormal.main',
+            borderBottom: `1px solid ${theme.palette.contentLight.main}`,
+          })}
+        >
+          <Typography variant="h6" sx={{ flexGrow: 1 }}>
+            {title ?? t('filters')}
+          </Typography>
+          {onReset && (
+            <Button
+              size="small"
+              color="error"
+              startIcon={<ReplayIcon />}
+              onClick={onReset}
+            >
+              {t('reset')}
+            </Button>
+          )}
+          <IconButton onClick={() => setOpen(false)} aria-label={t('close')}>
+            <CloseIcon />
+          </IconButton>
+        </Box>
+        <Box sx={{ p: 2 }}>{children}</Box>
+      </Drawer>
+    </>
+  )
+}
+
+export type ActiveFilterChip = {
+  key: string
+  label: ReactNode
+  onDelete: () => void
+}
+
+/** One line of removable chips naming the filters that are on. */
+export function ActiveFilterChips({
+  chips,
+  onClearAll,
+}: {
+  chips: ActiveFilterChip[]
+  onClearAll?: () => void
+}) {
+  const { t } = useTranslation('ui')
+  if (!chips.length) return null
+  return (
+    <Box
+      sx={{
+        display: 'flex',
+        alignItems: 'center',
+        flexWrap: 'wrap',
+        gap: 0.75,
+      }}
+    >
+      <Typography variant="body2" sx={{ color: 'text.secondary', mr: 0.25 }}>
+        {t('filtering')}
+      </Typography>
+      {chips.map(({ key, label, onDelete }) => (
+        <Chip
+          key={key}
+          size="small"
+          label={label}
+          onDelete={onDelete}
+          sx={{ bgcolor: 'rgba(50, 69, 153, 0.45)' }}
+        />
+      ))}
+      {onClearAll && (
+        <Button size="small" color="secondary" onClick={onClearAll}>
+          {t('clearAll')}
+        </Button>
+      )}
+    </Box>
+  )
+}

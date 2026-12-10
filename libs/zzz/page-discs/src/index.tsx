@@ -38,7 +38,7 @@ export default function PageDiscs() {
           display: 'flex',
           flexDirection: 'column',
           gap: 1,
-          my: 1,
+          mb: 1,
         }}
       >
         <Suspense fallback={false}>
