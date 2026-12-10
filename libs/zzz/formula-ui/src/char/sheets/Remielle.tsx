@@ -34,8 +34,11 @@ const luminizeInputDocuments: Document[] = [
   {
     type: 'conditional',
     conditional: {
+      // Unset also counts as the maximum, so mark it apart from that option
       label: (_, value) =>
-        ch('storedVoidflares', { count: remielleStoredVoidflares(value) }),
+        ch(value ? 'storedVoidflares' : 'storedVoidflares_default', {
+          count: remielleStoredVoidflares(value),
+        }),
       metadata: cond.storedVoidflares,
     },
   },
