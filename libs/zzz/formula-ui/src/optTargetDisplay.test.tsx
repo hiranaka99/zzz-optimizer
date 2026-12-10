@@ -48,4 +48,24 @@ describe('opt target labels from formula tags', () => {
     })
     expect(container.textContent).not.toContain('_aftershock')
   })
+
+  it.each([
+    'assist_luminize_dmg',
+    'ult_luminize_dmg',
+    'basic_rainbowsEnd_luminize_dmg',
+    'basic_fleetingGrace_luminize_dmg',
+  ])("titles Remielle's %s from her sheet's label", async (name) => {
+    const formulaRef: FormulaRef = {
+      sheet: 'Remielle',
+      name,
+      dim: 'derivedDmg',
+    }
+    const { container } = render(
+      <OptTargetSelectedLabel formulaRef={formulaRef} />
+    )
+    // Translations are not loaded in tests: the label shows as its key
+    await waitFor(() => {
+      expect(container.textContent).toBe(`char_Remielle:${name}`)
+    })
+  })
 })

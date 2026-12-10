@@ -9,6 +9,7 @@ import {
   buffs,
   charTagMapNodeEntries,
   conditionals,
+  discTagMapNodeEntries,
   formulas,
   listTeammateTeamBuffReads,
   teamData,
@@ -56,8 +57,12 @@ type SquadMember = {
 /**
  * A squad in member order. Unset fields default to Lv60, M0, Potential Lv. 0,
  * skills 11, Core 6
+ * @param extra Entries outside any member, e.g. `enemy.common.res_.ice.add(0.2)`
  */
-function squadCalculator(members: readonly SquadMember[]) {
+function squadCalculator(
+  members: readonly SquadMember[],
+  extra: TagMapNodeEntries = []
+) {
   const data: TagMapNodeEntries = [
     ...teamData(members.map(({ key }) => key)),
     ...members.flatMap(
@@ -100,6 +105,7 @@ function squadCalculator(members: readonly SquadMember[]) {
     enemy.common.res_.fire.add(0.1),
     enemyDebuff.common.stun_.add(1.5),
     enemyDebuff.common.unstun_.add(1),
+    ...extra,
   ]
   return new Calculator(keys, values, compileTagMapValues(keys, data))
 }
@@ -107,9 +113,10 @@ function squadCalculator(members: readonly SquadMember[]) {
 /**
  * Reads any member's initial and final stats and formulas (hit DMG, shields),
  * from that member's view
+ * @param extra Entries outside any member, see `squadCalculator`
  */
-function squad(members: readonly SquadMember[]) {
-  const calc = squadCalculator(members)
+function squad(members: readonly SquadMember[], extra: TagMapNodeEntries = []) {
+  const calc = squadCalculator(members, extra)
   const view = (key: CharacterKey) => calc.withTag({ src: key, dst: key })
   return {
     calc,
@@ -1971,6 +1978,185 @@ describe('Remielle', () => {
             `${mate} ${name}`
           ).toEqual(plain.formula(mate, name as 'anomalyDmgInst'))
       }
+    })
+  })
+
+  describe('Luminize', () => {
+    const cond = conditionals.Remielle
+    /** Skill multipliers at skill level 11, from the `{CAL:…}` text */
+    const luminize = [
+      ['assist_luminize_dmg', 3.1],
+      ['ult_luminize_dmg', 3.255],
+      ['basic_rainbowsEnd_luminize_dmg', 1.55],
+      ['basic_fleetingGrace_luminize_dmg', 3.1],
+    ] as const satisfies readonly (readonly [RemielleFormula, number])[]
+
+    /**
+     * Each Luminize formula, with Remielle's final Anomaly Proficiency raised
+     * to `anomProf` by a combat buff
+     */
+    function luminizeDmg({
+      anomProf = 400,
+      mindscape = 0,
+      conds = { [cond.voidflareAnomalyDmg.name]: 10000 },
+      stats = [],
+      enemyRes = 0,
+    }: {
+      anomProf?: number
+      mindscape?: number
+      conds?: Record<string, number>
+      stats?: TagMapNodeEntries
+      /** Enemy's Lumiflux RES */
+      enemyRes?: number
+    } = {}) {
+      const members = (apBuff: TagMapNodeEntries) =>
+        squad(
+          [{ key: 'Remielle', mindscape, conds, stats: [...stats, ...apBuff] }],
+          [enemy.common.res_.lumiflux.add(enemyRes)]
+        )
+      const base = members([]).final('Remielle', 'anomProf')
+      const s = members([ownBuff.combat.anomProf.add(anomProf - base)])
+      return Object.fromEntries(
+        luminize.map(([name]) => [name, s.formula('Remielle', name)])
+      ) as Record<(typeof luminize)[number][0], number>
+    }
+
+    it('replays the Voidflare base × 3 stored Voidflares × (1 + Refringe Coefficient) × (skill multiplier + Core rate × AP)', () => {
+      // 400 AP: Refringe Coefficient 8%, Core 6 rate 0.2% -> +0.8
+      const dmg = luminizeDmg()
+      for (const [name, mult] of luminize)
+        expect(dmg[name], name).toBeCloseTo(10000 * 3 * 1.08 * (mult + 0.8))
+    })
+
+    it('is the same without a target, as read by the solver', () => {
+      const conds = { [cond.voidflareAnomalyDmg.name]: 10000 }
+      const calc = squadCalculator(
+        [{ key: 'Remielle', mindscape: 6, conds }],
+        [enemy.common.res_.lumiflux.add(0.2)]
+      )
+      for (const [name] of luminize) {
+        const formula = read(formulas.Remielle[name].tag as Tag, undefined)
+        const ui = calc.withTag({ src: 'Remielle', dst: 'Remielle' })
+        const solver = calc.withTag({ src: 'Remielle' })
+        expect(ui.compute(formula).val, name).toBeGreaterThan(0)
+        expect(solver.compute(formula).val, name).toBeCloseTo(
+          ui.compute(formula).val
+        )
+      }
+    })
+
+    /** Conditional value for `n` stored Voidflares. Unset means 3 */
+    const stored = (n: number) =>
+      n === 3
+        ? 0
+        : (cond.storedVoidflares.list as readonly string[]).indexOf(`${n}`) + 1
+
+    it('scales with the number of stored Voidflares', () => {
+      const three = luminizeDmg()
+      const withStored = (n: number) =>
+        luminizeDmg({
+          conds: {
+            [cond.voidflareAnomalyDmg.name]: 10000,
+            [cond.storedVoidflares.name]: stored(n),
+          },
+        })
+      const [one, two] = [withStored(1), withStored(2)]
+      for (const [name] of luminize) {
+        expect(one[name], name).toBeCloseTo(three[name] / 3)
+        expect(two[name], name).toBeCloseTo((three[name] * 2) / 3)
+      }
+    })
+
+    it('is 0 with no stored Voidflares or no Voidflare base', () => {
+      const none = luminizeDmg({
+        conds: {
+          [cond.voidflareAnomalyDmg.name]: 10000,
+          [cond.storedVoidflares.name]: stored(0),
+        },
+      })
+      const noBase = luminizeDmg({ conds: {} })
+      for (const [name] of luminize) {
+        expect(none[name], name).toEqual(0)
+        expect(noBase[name], name).toEqual(0)
+      }
+    })
+
+    it("rises with Feathered Fate 4pc's 15% Anomaly Buff multiplier", () => {
+      const plain = luminizeDmg()
+      // Same final Anomaly Proficiency (400) with and without the set
+      const featheredFate = luminizeDmg({
+        stats: [
+          ...discTagMapNodeEntries({}, { FeatheredFate: 4 }),
+          conditionalEntries(
+            'FeatheredFate',
+            'Remielle',
+            null
+          )(conditionals.FeatheredFate.entersOrActive.name, 1),
+        ],
+      })
+      for (const [name] of luminize)
+        expect(featheredFate[name] / plain[name], name).toBeCloseTo(1.15)
+    })
+
+    it('ignores CRIT DMG, ATK% and DMG%, already in the Voidflare base', () => {
+      const plain = luminizeDmg()
+      const boosted = luminizeDmg({
+        stats: [
+          ownBuff.combat.crit_dmg_.add(1),
+          ownBuff.combat.atk_.add(1),
+          ownBuff.combat.common_dmg_.add(1),
+        ],
+      })
+      for (const [name] of luminize)
+        expect(boosted[name], name).toEqual(plain[name])
+    })
+
+    it('rises with her Anomaly Proficiency through both the Refringe Coefficient and the multiplier', () => {
+      // 500 AP: Refringe Coefficient 10%, Core 6 rate 0.2% -> +1.0
+      const dmg = luminizeDmg({ anomProf: 500 })
+      for (const [name, mult] of luminize)
+        expect(dmg[name], name).toBeCloseTo(10000 * 3 * 1.1 * (mult + 1))
+    })
+
+    describe('Mindscapes', () => {
+      it('M1 ignores 50% more of the enemy RES', () => {
+        // RES multiplier 80% at 20% RES -> 130%: × 1.625
+        const [m0, m1] = [0, 1].map((mindscape) =>
+          luminizeDmg({ mindscape, enemyRes: 0.2 })
+        )
+        for (const [name] of luminize)
+          expect(m1[name] / m0[name], name).toBeCloseTo(1.625)
+      })
+
+      it('below M1, the enemy RES is not applied again', () => {
+        const [noRes, res] = [0, 0.2].map((enemyRes) =>
+          luminizeDmg({ enemyRes })
+        )
+        for (const [name] of luminize)
+          expect(res[name], name).toEqual(noRes[name])
+      })
+
+      it('M4 adds 12% to the multiplier', () => {
+        // Skill levels 13 from M3. 400 AP: Refringe Coefficient 28% from M2.
+        // M1 at 0% RES: RES multiplier 100% -> 150%
+        const [m3, m4] = [3, 4].map((mindscape) => luminizeDmg({ mindscape }))
+        for (const [name] of luminize)
+          expect(m4[name] - m3[name], name).toBeCloseTo(
+            10000 * 3 * 1.28 * 0.12 * 1.5
+          )
+      })
+
+      it("M6 triggers Rainbow's End and Fleeting Grace twice", () => {
+        const [m5, m6] = [5, 6].map((mindscape) => luminizeDmg({ mindscape }))
+        expect(m6.basic_rainbowsEnd_luminize_dmg).toBeCloseTo(
+          2 * m5.basic_rainbowsEnd_luminize_dmg
+        )
+        expect(m6.basic_fleetingGrace_luminize_dmg).toBeCloseTo(
+          2 * m5.basic_fleetingGrace_luminize_dmg
+        )
+        expect(m6.assist_luminize_dmg).toEqual(m5.assist_luminize_dmg)
+        expect(m6.ult_luminize_dmg).toEqual(m5.ult_luminize_dmg)
+      })
     })
   })
 

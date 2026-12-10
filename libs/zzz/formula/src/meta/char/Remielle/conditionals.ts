@@ -3,4 +3,17 @@ export const conditionals = {
   phaseFlow: { sheet: 'Remielle', name: 'phaseFlow', type: 'bool' },
   prismatic: { sheet: 'Remielle', name: 'prismatic', type: 'bool' },
   refringed: { sheet: 'Remielle', name: 'refringed', type: 'bool' },
+  storedVoidflares: {
+    sheet: 'Remielle',
+    name: 'storedVoidflares',
+    type: 'list',
+    list: ['2', '1', '0'],
+  },
+  voidflareAnomalyDmg: {
+    sheet: 'Remielle',
+    name: 'voidflareAnomalyDmg',
+    type: 'num',
+    int_only: false,
+    min: 0,
+  },
 } as const
