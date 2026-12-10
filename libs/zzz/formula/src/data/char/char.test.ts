@@ -1240,6 +1240,100 @@ describe('Kafka', () => {
       calc.compute(team.common.count.withSpecialty('anomaly')).val
     ).toEqual(1)
   })
+
+  describe('Additional Ability', () => {
+    /** Anomaly Mastery Kafka gains on top of her initial stat, at `enerRegen` initial Energy Regen */
+    function anomMasGained(enerRegen: number, teammates: CharacterKey[]) {
+      const baseEnerRegen = squad([{ key: 'Kafka' }]).initial(
+        'Kafka',
+        'enerRegen'
+      )
+      const s = squad([
+        {
+          key: 'Kafka',
+          stats: [ownBuff.initial.enerRegen.add(enerRegen - baseEnerRegen)],
+        },
+        ...teammates.map((key) => ({ key })),
+      ])
+      expect(s.initial('Kafka', 'enerRegen')).toBeCloseTo(enerRegen)
+      return s.final('Kafka', 'anomMas') - s.initial('Kafka', 'anomMas')
+    }
+
+    it.each([
+      ['an Anomaly', 'Yanagi'],
+      ['a Support', 'Nicole'],
+    ] as const)(
+      'gives 10 Anomaly Mastery per 0.12 initial Energy Regen above 1.2, up to 140, with %s teammate',
+      (_, teammate) => {
+        const team: CharacterKey[] = [teammate, 'Anby']
+        expect(anomMasGained(1.2, team)).toBeCloseTo(0)
+        expect(anomMasGained(1.8, team)).toBeCloseTo(50)
+        // Linear between 0.12 steps
+        expect(anomMasGained(1.86, team)).toBeCloseTo(55)
+        expect(anomMasGained(2.88, team)).toBeCloseTo(140)
+        expect(anomMasGained(3.5, team)).toBeCloseTo(140)
+      }
+    )
+
+    it('gives nothing without another Anomaly or Support agent', () => {
+      expect(anomMasGained(2.4, ['Anby', 'Ellen'])).toBeCloseTo(0)
+      expect(anomMasGained(2.4, [])).toBeCloseTo(0)
+    })
+  })
+
+  describe('EX Special Attack: Nocturne Hunt - Aria', () => {
+    const aria = (cond?: number) =>
+      squad([
+        {
+          key: 'Kafka',
+          conds:
+            cond === undefined
+              ? {}
+              : { [conditionals.Kafka.no_electric_anomaly.name]: cond },
+        },
+      ])
+    const ariaHits = dmgHits.filter(
+      ({ ability }) => ability === 'EXSpecialAttackNocturneHuntAria'
+    )
+
+    it('has +50% Anomaly Buildup Rate on both rounds against an enemy without an Electric Anomaly', () => {
+      const off = aria(0)
+      const on = aria(1)
+      expect(ariaHits).toHaveLength(2)
+      for (const { hit } of ariaHits) {
+        const name = formulaName(hit, 'anomBuildup')
+        expect(on.formula('Kafka', name), hit).toBeCloseTo(
+          1.5 * off.formula('Kafka', name)
+        )
+        // DMG is unchanged
+        expect(on.formula('Kafka', formulaName(hit)), hit).toEqual(
+          off.formula('Kafka', formulaName(hit))
+        )
+      }
+    })
+
+    it("doesn't change any other hit's Anomaly Buildup", () => {
+      const off = aria(0)
+      const on = aria(1)
+      for (const { hit } of dmgHits.filter((h) => !ariaHits.includes(h))) {
+        const name = formulaName(hit, 'anomBuildup')
+        expect(on.formula('Kafka', name), hit).toEqual(
+          off.formula('Kafka', name)
+        )
+      }
+    })
+
+    it('is off by default', () => {
+      const unset = aria()
+      const off = aria(0)
+      for (const { hit } of ariaHits) {
+        const name = formulaName(hit, 'anomBuildup')
+        expect(unset.formula('Kafka', name), hit).toEqual(
+          off.formula('Kafka', name)
+        )
+      }
+    })
+  })
 })
 
 describe('Disorder DMG', () => {
