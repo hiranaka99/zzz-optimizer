@@ -26,6 +26,10 @@ import {
   teamBuff,
 } from '../../util'
 import {
+  remielleStoredVoidflareOptions,
+  remielleStoredVoidflares,
+} from '../remielleVoidflares'
+import {
   atSkillLevel,
   entriesForChar,
   type LevelScaling,
@@ -41,6 +45,9 @@ const { char } = own
 // Phase Flow: Remielle is in Phase Flow. Prismatic: the enemy has Prismatic
 const { phaseFlow, prismatic, refringed } = allBoolConditionals(key)
 
+/** Anomaly agents in the squad, Remielle included */
+const anomalyAgents = team.common.count.withSpecialty('anomaly')
+
 /**
  * Share by which Remielle's Refringe raises an Anomaly's Anomaly Effect Strength.
  * Remielle counts herself among the Anomaly agents.
@@ -48,7 +55,7 @@ const { phaseFlow, prismatic, refringed } = allBoolConditionals(key)
 const refringeCoefficient = sum(
   prod(own.final.anomProf, percent(dm.core.refringe_per_anomProf)),
   cmpGE(
-    team.common.count.withSpecialty('anomaly'),
+    anomalyAgents,
     dm.core.refringe_anomalyAgents,
     percent(dm.core.refringe_anomalyAgents_bonus)
   ),
@@ -60,29 +67,31 @@ const refringeCoefficient = sum(
 // Attribute Anomaly DMG before Refringe, shared by every stored Voidflare.
 const { voidflareAnomalyDmg } = allNumConditionals(key, false, 0)
 
-/**
- * Conditionals read 0 while unset, but an untouched sheet should replay a full
- * set of Voidflares. So the options count down from one fewer than the maximum
- * ("2", "1", "0"), and the unset state stands for the maximum.
- */
-const storedVoidflareOptions = Array.from(
-  { length: dm.core.maxVoidflares },
-  (_, i) => `${dm.core.maxVoidflares - 1 - i}`
-)
+// Stored Voidflares: unset stands for a full set, see `remielleStoredVoidflares`
 const { storedVoidflares: storedVoidflaresCond } = allListConditionals(
   key,
-  storedVoidflareOptions
+  remielleStoredVoidflareOptions
 )
 const storedVoidflares = storedVoidflaresCond.map(
-  Object.fromEntries(storedVoidflareOptions.map((o) => [o, +o])),
-  dm.core.maxVoidflares
+  Object.fromEntries(
+    remielleStoredVoidflareOptions.map((o, i) => [
+      o,
+      remielleStoredVoidflares(i + 1),
+    ])
+  ),
+  remielleStoredVoidflares(0)
 )
 
 /**
  * M1: Luminize ignores more of the enemy's RES. The input already has the
  * enemy's RES in it, so this is the ratio of the RES multiplier with the extra
- * RES ignore to the one without: (m + h) / m = sumfrac(m + h, -h). It reads
- * the RES against Lumiflux, not against the Voidflare's original attribute.
+ * RES ignore to the one without: (m + h) / m = sumfrac(m + h, -h).
+ *
+ * An approximation: m is Remielle's own RES multiplier against Lumiflux (the
+ * enemy's Lumiflux RES less her RES ignore), not the RES multiplier the
+ * teammate's input was computed with (the Voidflare's original attribute and
+ * the teammate's RES ignore). The two differ when the enemy's RES or the RES
+ * ignore differ between them.
  */
 const m1_luminize_resRatio = cmpGE(
   char.mindscape,
@@ -132,8 +141,6 @@ const luminizeArg = {
   dmgTag: { attribute: 'lumiflux', damageType1: 'anomaly' },
 } as const
 
-// Invitation to Bloom: Anomaly agents in the squad, Remielle included
-const anomalyAgents = team.common.count.withSpecialty('anomaly')
 /** `node` while another squad member is Anomaly or Covenant of Dayat, else 0 */
 const invitationToBloom = (node: NumNode) =>
   cmpGE(
@@ -142,9 +149,17 @@ const invitationToBloom = (node: NumNode) =>
     3,
     node
   )
-/** The tier value for the squad's Anomaly agent count (1, 2 or 3) */
+/**
+ * Invitation to Bloom: the value of the highest tier whose Anomaly agent count
+ * (`dm.ability.anomalyAgents`) the squad reaches, else 0
+ */
 const byAnomalyAgents = (tiers: readonly number[]) =>
-  percent(subscript(anomalyAgents, [0, ...tiers]))
+  percent(
+    dm.ability.anomalyAgents.reduce<NumNode | number>(
+      (below, count, i) => cmpGE(anomalyAgents, count, tiers[i], below),
+      0
+    )
+  )
 
 const sheet = register(
   key,
@@ -190,7 +205,7 @@ const sheet = register(
   ),
   // Radiant Turn: squad DMG while Remielle is in Phase Flow
   registerBuff(
-    'radiantTurn_common_dmg_',
+    'special_common_dmg_',
     teamBuff.combat.common_dmg_.add(
       phaseFlow.ifOn(
         atSkillLevel(char.special, dm.radiantTurn.common_dmg_, percent)

@@ -24,6 +24,9 @@ export type DmgTag = Partial<
   >
 >
 
+/** `FormulaArg` that can also tag the formula with an attribute and damage types */
+export type TaggedFormulaArg = FormulaArg & { dmgTag?: DmgTag }
+
 /** Entry types that register on `teamBuff.listing` when `team` is omitted. */
 const TEAM_LISTING_ENTRY_TYPES = new Set<Tag['et']>([
   'teamBuff',
@@ -287,7 +290,7 @@ export function hitDmg(
 export function customDerivedDmg(
   name: string,
   base: NumNode,
-  { team, cond = 'infer', dmgTag = {} }: FormulaArg & { dmgTag?: DmgTag } = {}
+  { team, cond = 'infer', dmgTag = {} }: TaggedFormulaArg = {}
 ): TagMapNodeEntries {
   return registerFormula(
     name,

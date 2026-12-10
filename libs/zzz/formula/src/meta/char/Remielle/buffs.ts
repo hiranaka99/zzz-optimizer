@@ -22,15 +22,15 @@ export const buffs = {
       name: 'core_refringed_anomEffect_',
     },
   },
-  radiantTurn_common_dmg_: {
+  special_common_dmg_: {
     sheet: 'Remielle',
-    name: 'radiantTurn_common_dmg_',
+    name: 'special_common_dmg_',
     tag: {
       et: 'display',
       qt: 'combat',
       q: 'common_dmg_',
       sheet: 'Remielle',
-      name: 'radiantTurn_common_dmg_',
+      name: 'special_common_dmg_',
     },
   },
   ability_atk: {
