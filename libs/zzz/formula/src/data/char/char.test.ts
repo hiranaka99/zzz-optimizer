@@ -1993,6 +1993,81 @@ describe('Vivian', () => {
       })
     })
   })
+
+  describe('Potential Awakening: Abloom DMG ratio', () => {
+    const abloomOn = { [conditionals.Vivian.abloom.name]: 1 }
+    // An Ether and an Electric teammate
+    const attributes = { ZhuYuan: 'ether', Yanagi: 'electric' } as const
+    const mates = ['ZhuYuan', 'Yanagi'] as const
+    const withMate = (
+      mate: (typeof mates)[number],
+      potential: number,
+      mindscape = 0
+    ) =>
+      squad([
+        { key: 'Vivian', potential, mindscape, conds: abloomOn },
+        { key: mate },
+      ])
+    /** The Abloom multiplier on `mate`'s Abloom DMG */
+    const abloomMultiplier = (
+      { calc }: ReturnType<typeof squad>,
+      mate: (typeof mates)[number]
+    ) =>
+      calc
+        .withTag({
+          src: mate,
+          dst: mate,
+          attribute: attributes[mate],
+          damageType1: 'anomaly',
+          damageType2: 'abloom',
+        })
+        .compute(own.final.anom_mv_mult_).val
+
+    it('raises the Abloom multiplier by 20% at Lv. 2 and 65% at Lv. 6', () => {
+      for (const mate of mates) {
+        const lv0 = abloomMultiplier(withMate(mate, 0), mate)
+        expect(lv0, mate).toBeGreaterThan(0)
+        expect(abloomMultiplier(withMate(mate, 2), mate), mate).toBeCloseTo(
+          1.2 * lv0
+        )
+        expect(abloomMultiplier(withMate(mate, 6), mate), mate).toBeCloseTo(
+          1.65 * lv0
+        )
+      }
+    })
+
+    it('leaves the Abloom multiplier unchanged at Lv. 0 and 1', () => {
+      for (const mate of mates)
+        expect(abloomMultiplier(withMate(mate, 1), mate), mate).toEqual(
+          abloomMultiplier(withMate(mate, 0), mate)
+        )
+    })
+
+    it("leaves M2's own contribution unchanged", () => {
+      for (const mate of mates) {
+        const m2Contribution = (potential: number) =>
+          abloomMultiplier(withMate(mate, potential, 2), mate) -
+          abloomMultiplier(withMate(mate, potential), mate)
+        expect(m2Contribution(0), mate).toBeGreaterThan(0)
+        expect(m2Contribution(6), mate).toBeCloseTo(m2Contribution(0))
+      }
+    })
+
+    it("raises a teammate's Abloom DMG, the target when optimising them", () => {
+      for (const mate of mates) {
+        const lv0 = withMate(mate, 0).formula(mate, 'abloomDmgInst')
+        expect(lv0, mate).toBeGreaterThan(0)
+        expect(
+          withMate(mate, 2).formula(mate, 'abloomDmgInst'),
+          mate
+        ).toBeCloseTo(1.2 * lv0)
+        expect(
+          withMate(mate, 6).formula(mate, 'abloomDmgInst'),
+          mate
+        ).toBeCloseTo(1.65 * lv0)
+      }
+    })
+  })
 })
 
 describe('Disorder DMG', () => {

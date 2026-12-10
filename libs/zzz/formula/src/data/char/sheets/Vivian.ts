@@ -39,6 +39,11 @@ const abilityCheck = (node: NumNode | number) =>
 const m4_crit_ = ownBuff.combat.crit_.add(cmpGE(char.mindscape, 4, percent(1)))
 // Enhanced kit hits are hidden below Potential Lv. 1
 const enhancedKit = { cond: cmpGE(char.potential, 1, 'infer', '') }
+// Potential Awakening: her Core Passive Abloom ratio * (100% + bonus). The
+// bonus is modelled as scaling the ratio (not verified in game); M2 is #44
+const abloomRatioBonus = percent(
+  sum(1, subscript(char.potential, dm.potential.abloom_ratio_))
+)
 
 const sheet = register(
   key,
@@ -142,7 +147,8 @@ const sheet = register(
           prod(
             percent(subscript(char.core, dm.core.dmg_ether)),
             percent(1 / dm.core.anomProf_step),
-            own.final.anomProf
+            own.final.anomProf,
+            abloomRatioBonus
           )
         )
       )
@@ -157,7 +163,8 @@ const sheet = register(
           prod(
             percent(subscript(char.core, dm.core.dmg_electric)),
             percent(1 / dm.core.anomProf_step),
-            own.final.anomProf
+            own.final.anomProf,
+            abloomRatioBonus
           )
         )
       )
@@ -172,7 +179,8 @@ const sheet = register(
           prod(
             percent(subscript(char.core, dm.core.dmg_fire)),
             percent(1 / dm.core.anomProf_step),
-            own.final.anomProf
+            own.final.anomProf,
+            abloomRatioBonus
           )
         )
       )
@@ -187,7 +195,8 @@ const sheet = register(
           prod(
             percent(subscript(char.core, dm.core.dmg_physical)),
             percent(1 / dm.core.anomProf_step),
-            own.final.anomProf
+            own.final.anomProf,
+            abloomRatioBonus
           )
         )
       )
@@ -202,7 +211,8 @@ const sheet = register(
           prod(
             percent(subscript(char.core, dm.core.dmg_ice)),
             percent(1 / dm.core.anomProf_step),
-            own.final.anomProf
+            own.final.anomProf,
+            abloomRatioBonus
           )
         )
       )
