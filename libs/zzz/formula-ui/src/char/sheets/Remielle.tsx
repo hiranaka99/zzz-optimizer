@@ -1,5 +1,7 @@
+import type { Document } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { Remielle } from '@genshin-optimizer/zzz/formula'
+import { mappedStats } from '@genshin-optimizer/zzz/stats'
 import { trans } from '../../util'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
@@ -7,8 +9,60 @@ const key: CharacterKey = 'Remielle'
 const [, ch] = trans('char', key)
 const cond = Remielle.conditionals
 const buff = Remielle.buffs
+const formula = Remielle.formulas
+const dm = mappedStats.char[key]
+
+/** A document with one Luminize formula, titled from char_Remielle */
+function luminizeDocument(name: keyof typeof formula): Document {
+  return {
+    type: 'fields',
+    fields: [{ title: ch(name), fieldRef: formula[name].tag }],
+  }
+}
+
+/** Luminize replay: the explanation and its two inputs */
+const luminizeInputDocuments: Document[] = [
+  { type: 'text', text: ch('luminizeNote') },
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('voidflareAnomalyDmg'),
+      metadata: cond.voidflareAnomalyDmg,
+    },
+  },
+  {
+    type: 'conditional',
+    conditional: {
+      // Unset (0) stands for the maximum, see the formula sheet
+      label: (_, value) =>
+        ch('storedVoidflares', {
+          count:
+            value === 0
+              ? dm.core.maxVoidflares
+              : cond.storedVoidflares.list[value - 1],
+        }),
+      metadata: cond.storedVoidflares,
+    },
+  },
+]
 
 const sheet = createBaseSheet(key, {
+  perSkillAbility: {
+    basic: {
+      BasicAttackRainbowsEnd: [
+        luminizeDocument('basic_rainbowsEnd_luminize_dmg'),
+      ],
+      BasicAttackFleetingGrace: [
+        luminizeDocument('basic_fleetingGrace_luminize_dmg'),
+      ],
+    },
+    chain: {
+      UltimateDazzlingCurtainCall: [luminizeDocument('ult_luminize_dmg')],
+    },
+    assist: {
+      AssistFlowerFeatherDance: [luminizeDocument('assist_luminize_dmg')],
+    },
+  },
   core: [
     {
       type: 'fields',
@@ -27,6 +81,7 @@ const sheet = createBaseSheet(key, {
         fields: [fieldForBuff(buff.core_refringed_anomEffect_)],
       },
     },
+    ...luminizeInputDocuments,
   ],
 })
 

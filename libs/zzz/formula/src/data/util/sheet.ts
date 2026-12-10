@@ -277,6 +277,9 @@ export function hitDmg(
  *
  * `{ cond: <node> }` to hide these instances behind a conditional check.
  *
+ * `{ dmgTag: <tag> }` to tag the instance with an attribute and damage types. Reads inside `base`
+ * (e.g. `own.dmg.buff_mult_`) then pick up the buffs for that tag. Still no multiplier is applied by itself.
+ *
  * There is no `extra` buffs parameter: no multiplier is applied, so a buff could not affect this instance.
  * Buff the hits that `base` is built from instead.
  * @returns TagMapNodeEntries representing the derived damage instance
@@ -284,13 +287,13 @@ export function hitDmg(
 export function customDerivedDmg(
   name: string,
   base: NumNode,
-  { team, cond = 'infer' }: FormulaArg = {}
+  { team, cond = 'infer', dmgTag = {} }: FormulaArg & { dmgTag?: DmgTag } = {}
 ): TagMapNodeEntries {
   return registerFormula(
     name,
     team,
     'derivedDmg',
-    cond,
+    tag(cond, dmgTag),
     ownBuff.formula.derivedDmgBase.add(base)
   )
 }
