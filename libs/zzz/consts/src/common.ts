@@ -224,6 +224,7 @@ export const statKeyTextMap: Partial<Record<string, string>> = {
   buff_mult_: 'Buff Multiplier',
   anom_base_mult_: 'Anomaly Base DMG Multiplier',
   veilVulnerabilityCap_: 'Veil Vulnerability',
+  special_stun_mult_: 'Special Stun DMG Multiplier',
   direct_dmg_mult_: 'Direct DMG Multiplier',
 }
 

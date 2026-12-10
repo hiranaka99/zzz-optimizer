@@ -1231,6 +1231,146 @@ describe('Kafka', () => {
     )
   })
 
+  describe('Core Passive', () => {
+    it('raises her Anomaly Proficiency by 45 at the lowest Core Skill level and 90 at the highest', () => {
+      // Combat AP on top of her initial stats (her core stat AP is initial)
+      const combatAp = (core: number) => {
+        const kafka = squad([{ key: 'Kafka', core }])
+        return (
+          kafka.final('Kafka', 'anomProf') - kafka.initial('Kafka', 'anomProf')
+        )
+      }
+      expect(combatAp(0)).toBeCloseTo(45)
+      expect(combatAp(6)).toBeCloseTo(90)
+    })
+
+    describe('Disorder Stun DMG Multiplier', () => {
+      /** Not Stunned (100%), or Stunned at this Stun DMG Multiplier */
+      type Enemy = 'unstunned' | 1.1 | 1.5
+      const enemyStates = ['unstunned', 1.1, 1.5] as const
+      const stunMult = (enemyState: Enemy) =>
+        enemyState === 'unstunned' ? 1 : enemyState
+      /** A squad member's debuff to the enemy's Stun DMG Multiplier, as a sheet adds it */
+      const memberStunMult = (value: number) => {
+        const { tag, value: node } = enemyDebuff.common.stun_.add(value)
+        return { tag: { ...tag, et: 'enemyDeBuff' as const }, value: node }
+      }
+      /** The squad helper's enemy is not Stunned, with a 150% Stun DMG Multiplier */
+      const vsEnemy = (
+        key: CharacterKey,
+        enemyState: Enemy,
+        setsStunMult: boolean
+      ): TagMapNodeEntries =>
+        enemyState === 'unstunned'
+          ? []
+          : [
+              conditionalEntries('enemy', key, null)('isStunned', 1),
+              ...(setsStunMult ? [memberStunMult(enemyState - 1.5)] : []),
+            ]
+      /** `first` then Yanagi, an Electric Anomaly agent, both fighting `enemyState` */
+      const withYanagi = (first: SquadMember, enemyState: Enemy) =>
+        squad([
+          { ...first, stats: vsEnemy(first.key, enemyState, true) },
+          { key: 'Yanagi', stats: vsEnemy('Yanagi', enemyState, false) },
+        ])
+      type YanagiFormula = keyof (typeof formulas)['Yanagi'] & string
+      const yanagiDisorder: YanagiFormula = 'disorderDmgInst_electric'
+      const yanagiOther: YanagiFormula[] = [
+        'anomalyDmgInst',
+        'DashAttackFleetingFlight_0:standardDmg',
+      ]
+      const kafkaOther: KafkaFormula[] = [
+        'anomalyDmgInst' as KafkaFormula,
+        formulaName('DashAttackPlunder_0'),
+      ]
+
+      it.each([
+        [6, 0.35],
+        [0, 0.18],
+      ])(
+        'raises Disorder DMG against a non-Stunned enemy by × (100% + bonus) (Core %i: %f)',
+        (core, bonus) => {
+          const kafka = withYanagi({ key: 'Kafka', core }, 'unstunned')
+          const anby = withYanagi({ key: 'Anby' }, 'unstunned')
+          // Her teammate: against the same squad with Anby instead of Kafka
+          expect(kafka.formula('Yanagi', yanagiDisorder)).toBeCloseTo(
+            anby.formula('Yanagi', yanagiDisorder) * (1 + bonus)
+          )
+          // Herself: against a Stunned 150% enemy, where the bonus does nothing
+          const stunned = withYanagi({ key: 'Kafka', core }, 1.5)
+          expect(kafka.formula('Kafka', disorder)).toBeCloseTo(
+            (stunned.formula('Kafka', disorder) * (1 + bonus)) / 1.5
+          )
+        }
+      )
+
+      it('treats a Stunned enemy at 110% as 135% for Disorder DMG', () => {
+        const kafka = withYanagi({ key: 'Kafka' }, 1.1)
+        const anby = withYanagi({ key: 'Anby' }, 1.1)
+        const stunned150 = withYanagi({ key: 'Kafka' }, 1.5)
+        expect(kafka.formula('Yanagi', yanagiDisorder)).toBeCloseTo(
+          (anby.formula('Yanagi', yanagiDisorder) * 1.35) / 1.1
+        )
+        expect(kafka.formula('Kafka', disorder)).toBeCloseTo(
+          (stunned150.formula('Kafka', disorder) * 1.35) / 1.5
+        )
+      })
+
+      it('leaves Disorder DMG against a Stunned enemy at 150% unchanged', () => {
+        const kafka = withYanagi({ key: 'Kafka' }, 1.5)
+        const anby = withYanagi({ key: 'Anby' }, 1.5)
+        expect(kafka.formula('Yanagi', yanagiDisorder)).toBeCloseTo(
+          anby.formula('Yanagi', yanagiDisorder)
+        )
+      })
+
+      it.each(enemyStates)(
+        'leaves Anomaly and skill hits unchanged (enemy: %s)',
+        (enemyState) => {
+          const kafka = withYanagi({ key: 'Kafka' }, enemyState)
+          const anby = withYanagi({ key: 'Anby' }, enemyState)
+          for (const name of yanagiOther)
+            expect(kafka.formula('Yanagi', name), name).toBeCloseTo(
+              anby.formula('Yanagi', name)
+            )
+          const stunned150 = withYanagi({ key: 'Kafka' }, 1.5)
+          for (const name of kafkaOther)
+            expect(kafka.formula('Kafka', name), name).toBeCloseTo(
+              (stunned150.formula('Kafka', name) * stunMult(enemyState)) / 1.5
+            )
+        }
+      )
+
+      it("is listed under Kafka in a teammate's buff list", () => {
+        const { calc } = withYanagi({ key: 'Kafka' }, 'unstunned')
+        const listed = listTeammateTeamBuffReads(
+          calc.withTag({ src: 'Kafka', dst: 'Yanagi' }),
+          'Kafka',
+          0
+        )
+        expect(listed.map(({ tag }) => tag.q)).toContain('special_stun_mult_')
+      })
+
+      it("leaves a teammate's Disorder DMG unchanged without Kafka", () => {
+        // Yanagi's solo Disorder, pinned in 'Disorder DMG' below
+        expect(
+          withYanagi({ key: 'Anby' }, 'unstunned').formula(
+            'Yanagi',
+            yanagiDisorder
+          )
+        ).toBeCloseTo(15371.407, 2)
+        for (const enemyState of enemyStates)
+          expect(
+            withYanagi({ key: 'Anby' }, enemyState).formula(
+              'Yanagi',
+              yanagiDisorder
+            ),
+            String(enemyState)
+          ).toBeCloseTo(15371.407 * stunMult(enemyState), 2)
+      })
+    })
+  })
+
   it('counts as 1 Unknown Realm agent in her squad', () => {
     const { calc } = squad([{ key: 'Kafka' }, { key: 'Anby' }])
     expect(
