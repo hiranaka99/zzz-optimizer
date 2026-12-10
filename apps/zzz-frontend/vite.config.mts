@@ -37,24 +37,29 @@ export default defineConfig(() => ({
   plugins: [
     react(),
     viteStaticCopy({
+      // static-copy v4 keeps each file's source path under `dest`. `stripBase: 4` drops
+      // `libs/<game>/<lib>/assets` so locales land in `assets/locales`, where i18n loads them.
       targets: [
         {
           src: normalizePath(
             resolve('../../libs/common/localization/assets/locales')
           ),
           dest: 'assets',
+          rename: { stripBase: 4 },
         },
         {
           src: normalizePath(
             resolve('../../libs/zzz/localization/assets/locales')
           ),
           dest: 'assets',
+          rename: { stripBase: 4 },
         },
         {
           src: normalizePath(
             resolve('../../libs/zzz/dm-localization/assets/locales')
           ),
           dest: 'assets',
+          rename: { stripBase: 4 },
         },
         {
           src: normalizePath(resolve('../../apps/zzz-frontend/assets/*')),
