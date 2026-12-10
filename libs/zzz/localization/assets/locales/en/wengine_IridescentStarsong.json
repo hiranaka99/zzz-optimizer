@@ -1,5 +1,5 @@
 {
-  "shieldGranted": "Equipper grants a <strong>Shield</strong>",
-  "aftershock": "Equipper launches an <strong>Aftershock</strong>",
+  "shieldGranted": "The equipper grants a Shield",
+  "aftershock": "The equipper launches an <strong>Aftershock</strong>",
   "maxDuration": "Max Duration"
 }

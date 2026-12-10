@@ -40,7 +40,9 @@ const sheet = registerWengine(
   // Conditional buffs
   registerBuff(
     'cond_laceration_dmg_',
-    teamBuff.combat.laceration_dmg_.add(
+    // Only one instance of each squad buff can exist in the same squad
+    teamBuff.combat.laceration_dmg_.addOnce(
+      key,
       cmpSpecialtyAndEquipped(
         key,
         shieldGranted.ifOn(subscript(phase, dm.laceration_dmg_))
@@ -50,8 +52,12 @@ const sheet = registerWengine(
   ),
   registerBuff(
     'cond_common_dmg_',
-    teamBuff.combat.common_dmg_.add(
-      cmpSpecialtyAndEquipped(key, prod(aftershock, subscript(phase, dm.dmg_)))
+    teamBuff.combat.common_dmg_.addOnce(
+      key,
+      cmpSpecialtyAndEquipped(
+        key,
+        prod(aftershock, subscript(phase, dm.common_dmg_))
+      )
     ),
     showSpecialtyAndEquipped(key)
   )

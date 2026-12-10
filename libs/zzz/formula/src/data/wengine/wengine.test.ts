@@ -627,6 +627,85 @@ describe('Disc sheets test', () => {
       expect(on.laceration_dmg_).toBeCloseTo(off.laceration_dmg_)
       expect(on.common_dmg_).toBeCloseTo(0)
     })
+
+    /** Ben and Caesar (both Defense); `equippers` hold Iridescent Starsong */
+    function squadStats(
+      equippers: readonly CharacterKey[],
+      shieldGranted: 0 | 1,
+      aftershockStacks: number
+    ) {
+      const members: CharacterKey[] = ['Ben', 'Caesar']
+      const data: TagMapNodeEntries = [
+        ...teamData(members),
+        ...members.flatMap((characterKey) =>
+          withMember(
+            characterKey,
+            ...charTagMapNodeEntries({
+              level: 60,
+              promotion: 5,
+              key: characterKey,
+              mindscape: 0,
+              potential: 0,
+              basic: 0,
+              dodge: 0,
+              special: 0,
+              assist: 0,
+              chain: 0,
+              core: 0,
+            }),
+            ...(equippers.includes(characterKey)
+              ? wengineTagMapNodeEntries({
+                  key: 'IridescentStarsong',
+                  level: 60,
+                  modification: 5,
+                  phase: 5,
+                })
+              : [])
+          )
+        ),
+        ...equippers.flatMap((characterKey) => [
+          cond(
+            characterKey,
+            'IridescentStarsong',
+            conditionals.IridescentStarsong.shieldGranted.name,
+            shieldGranted
+          ),
+          cond(
+            characterKey,
+            'IridescentStarsong',
+            conditionals.IridescentStarsong.aftershock.name,
+            aftershockStacks
+          ),
+        ]),
+      ]
+      const calc = new Calculator(keys, values, compileTagMapValues(keys, data))
+      return (characterKey: CharacterKey) => {
+        const member = calc.withTag({ src: characterKey, dst: characterKey })
+        const { final } = convert(ownTag, { et: 'own', src: characterKey })
+        return {
+          laceration_dmg_: member.compute(final.laceration_dmg_).val,
+          common_dmg_: member.compute(final.common_dmg_).val,
+        }
+      }
+    }
+
+    it('gives a teammate who does not equip it both squad buffs', () => {
+      const off = squadStats(['Ben'], 0, 0)('Caesar')
+      const on = squadStats(['Ben'], 1, 2)('Caesar')
+      expect(on.laceration_dmg_ - off.laceration_dmg_).toBeCloseTo(0.24)
+      expect(on.common_dmg_).toBeCloseTo(0.272)
+    })
+
+    it('applies each squad buff once when two members equip it', () => {
+      const off = squadStats(['Ben', 'Caesar'], 0, 0)
+      const on = squadStats(['Ben', 'Caesar'], 1, 2)
+      for (const member of ['Ben', 'Caesar'] as const) {
+        expect(
+          on(member).laceration_dmg_ - off(member).laceration_dmg_
+        ).toBeCloseTo(0.24)
+        expect(on(member).common_dmg_).toBeCloseTo(0.272)
+      }
+    })
   })
 
   it('KaboomTheCannon', () => {
