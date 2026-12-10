@@ -1,6 +1,7 @@
 // WARNING: Generated file, do not modify
 import type { TagMapNodeEntries } from '../util'
 import AstralVoice from './sheets/AstralVoice'
+import BloodwingNocturne from './sheets/BloodwingNocturne'
 import BranchBladeSong from './sheets/BranchBladeSong'
 import BunnyInWonderland from './sheets/BunnyInWonderland'
 import ChaosJazz from './sheets/ChaosJazz'
@@ -34,6 +35,7 @@ import YunkuiTales from './sheets/YunkuiTales'
 
 const data: TagMapNodeEntries[] = [
   AstralVoice,
+  BloodwingNocturne,
   BranchBladeSong,
   BunnyInWonderland,
   ChaosJazz,

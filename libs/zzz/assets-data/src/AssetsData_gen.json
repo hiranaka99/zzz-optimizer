@@ -185,6 +185,12 @@
       "cd_s": "ItemSuitMonumentoftheStar_S.png",
       "cd_a": "ItemSuitMonumentoftheStar_A.png",
       "cd_b": "ItemSuitMonumentoftheStar_B.png"
+    },
+    "BloodwingNocturne": {
+      "circle": "SuitBloodwingNocturne.png",
+      "cd_s": "ItemSuitBloodwingNocturne_S.png",
+      "cd_a": "ItemSuitBloodwingNocturne_A.png",
+      "cd_b": "ItemSuitBloodwingNocturne_B.png"
     }
   },
   "chars": {

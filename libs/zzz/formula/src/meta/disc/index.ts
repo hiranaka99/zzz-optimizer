@@ -1,5 +1,6 @@
 // WARNING: Generated file, do not modify
 export * as AstralVoice from './AstralVoice'
+export * as BloodwingNocturne from './BloodwingNocturne'
 export * as BranchBladeSong from './BranchBladeSong'
 export * as BunnyInWonderland from './BunnyInWonderland'
 export * as ChaosJazz from './ChaosJazz'

@@ -78,6 +78,7 @@ const {
 } = char
 const {
   AstralVoice,
+  BloodwingNocturne,
   BranchBladeSong,
   BunnyInWonderland,
   ChaosJazz,
@@ -286,6 +287,7 @@ export const conditionals = {
   Zhao: Zhao.conditionals,
   ZhuYuan: ZhuYuan.conditionals,
   AstralVoice: AstralVoice.conditionals,
+  BloodwingNocturne: BloodwingNocturne.conditionals,
   BranchBladeSong: BranchBladeSong.conditionals,
   BunnyInWonderland: BunnyInWonderland.conditionals,
   ChaosJazz: ChaosJazz.conditionals,
@@ -493,6 +495,7 @@ export const formulas = {
   Zhao: Zhao.formulas,
   ZhuYuan: ZhuYuan.formulas,
   AstralVoice: AstralVoice.formulas,
+  BloodwingNocturne: BloodwingNocturne.formulas,
   BranchBladeSong: BranchBladeSong.formulas,
   BunnyInWonderland: BunnyInWonderland.formulas,
   ChaosJazz: ChaosJazz.formulas,
@@ -700,6 +703,7 @@ export const buffs = {
   Zhao: Zhao.buffs,
   ZhuYuan: ZhuYuan.buffs,
   AstralVoice: AstralVoice.buffs,
+  BloodwingNocturne: BloodwingNocturne.buffs,
   BranchBladeSong: BranchBladeSong.buffs,
   BunnyInWonderland: BunnyInWonderland.buffs,
   ChaosJazz: ChaosJazz.buffs,

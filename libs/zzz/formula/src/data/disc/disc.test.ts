@@ -1,4 +1,5 @@
 import { prettify } from '@genshin-optimizer/common/util'
+import type { NumNode } from '@genshin-optimizer/pando/engine'
 import {
   compileTagMapValues,
   read,
@@ -39,37 +40,67 @@ Object.assign(values, compileTagMapValues(keys, data))
 
 const enemyDef = 953
 
+type DiscStats = Partial<Record<DiscMainStatKey | DiscSubStatKey, number>>
+
+/** A squad member with the discs they wear */
+type SquadMember = {
+  charKey: CharacterKey
+  /** Number of pieces worn of each disc set */
+  sets?: Partial<Record<DiscSetKey, number>>
+  discStats?: DiscStats
+  otherCharData?: TagMapNodeEntries
+}
+
+function memberData({
+  charKey,
+  sets = {},
+  discStats = {},
+  otherCharData = [],
+}: SquadMember): TagMapNodeEntries {
+  return withMember(
+    charKey,
+    ...charTagMapNodeEntries({
+      level: 60,
+      promotion: 5,
+      key: charKey,
+      mindscape: 0,
+      basic: 0,
+      dodge: 0,
+      special: 0,
+      assist: 0,
+      chain: 0,
+      core: 6,
+      potential: 0,
+    }),
+    ...discTagMapNodeEntries(discStats, sets),
+    ...otherCharData
+  )
+}
+
 function testCharacterData(
   setKey: DiscSetKey,
-  discStats: Partial<Record<DiscMainStatKey | DiscSubStatKey, number>> = {},
+  discStats: DiscStats = {},
   otherCharData: TagMapNodeEntries = [],
   {
     charKey = 'Anby',
     count = 4,
-  }: { charKey?: CharacterKey; count?: number } = {}
+    teammates = [],
+  }: {
+    charKey?: CharacterKey
+    count?: number
+    /** Squad members besides the tested agent */
+    teammates?: SquadMember[]
+  } = {}
 ) {
   const data: TagMapNodeEntries = [
-    ...teamData([charKey]),
-    ...withMember(
+    ...teamData([charKey, ...teammates.map(({ charKey }) => charKey)]),
+    ...memberData({
       charKey,
-      ...charTagMapNodeEntries({
-        level: 60,
-        promotion: 5,
-        key: charKey,
-        mindscape: 0,
-        basic: 0,
-        dodge: 0,
-        special: 0,
-        assist: 0,
-        chain: 0,
-        core: 6,
-        potential: 0,
-      }),
-      ...discTagMapNodeEntries(discStats, {
-        [setKey]: count,
-      }),
-      ...otherCharData
-    ),
+      sets: { [setKey]: count },
+      discStats,
+      otherCharData,
+    }),
+    ...teammates.flatMap(memberData),
     own.common.critMode.add('avg'),
     enemy.common.def.add(enemyDef),
     enemy.common.res_.electric.add(0.1),
@@ -82,8 +113,14 @@ function testCharacterData(
   ]
   return data
 }
-function cond(setKey: DiscSetKey, name: string, value: number) {
-  return conditionalEntries(setKey, 'Anby', null)(name, value)
+/** Sets a conditional of a disc set worn by `charKey` */
+function cond(
+  setKey: DiscSetKey,
+  name: string,
+  value: number,
+  charKey: CharacterKey = 'Anby'
+) {
+  return conditionalEntries(setKey, charKey, null)(name, value)
 }
 // biome-ignore lint/correctness/noUnusedVariables: helper util for tests
 function printDebug(calc: Calculator, read: Read) {
@@ -480,5 +517,235 @@ describe('MonumentOfTheStar', () => {
         expect(dmgShareAfterDef(4, formula)).toBeCloseTo(expected(0))
       }
     })
+  })
+})
+
+describe('BloodwingNocturne', () => {
+  const setKey: DiscSetKey = 'BloodwingNocturne'
+
+  /** A squad member and what they do with the set */
+  type Wearer = {
+    charKey: CharacterKey
+    /** Pieces of the set worn */
+    count: number
+    discStats?: DiscStats
+    /** "Upon launching EX Special Attack or Chain Attack". Unset by default */
+    launches?: boolean
+  }
+
+  /** Disc stats that bring the 5% base CRIT Rate of an agent to 55% */
+  const critRate55: DiscStats = { crit_: 0.5 }
+
+  /** The same squad wearing no piece of the set */
+  const withoutSet = (members: readonly Wearer[]) =>
+    members.map((member) => ({ ...member, count: 0 }))
+
+  /** A squad in member order. Returns a stat of a member, from their own view */
+  function squad(members: readonly Wearer[]) {
+    const [equipper, ...teammates] = members
+    const data = testCharacterData(setKey, equipper.discStats, undefined, {
+      charKey: equipper.charKey,
+      count: equipper.count,
+      teammates: teammates.map(({ charKey, count, discStats }) => ({
+        charKey,
+        sets: { [setKey]: count },
+        discStats,
+      })),
+    })
+    for (const { charKey, launches } of members)
+      if (launches !== undefined)
+        data.push(
+          cond(
+            setKey,
+            conditionals.BloodwingNocturne.launchExSpecialOrChain.name,
+            +launches,
+            charKey
+          )
+        )
+    const calc = new Calculator(keys, values, compileTagMapValues(keys, data))
+    return (charKey: CharacterKey, stat: NumNode) =>
+      calc.withTag({ src: charKey, dst: charKey }).compute(stat).val
+  }
+
+  /** How much the set adds to a stat of a member: the squad against the same squad without the set */
+  function gain(
+    members: readonly Wearer[],
+    charKey: CharacterKey,
+    stat: NumNode
+  ) {
+    return (
+      squad(members)(charKey, stat) - squad(withoutSet(members))(charKey, stat)
+    )
+  }
+
+  it('gives Energy Regen +20% with 2 pieces', () => {
+    for (const count of [2, 3, 4])
+      expect(
+        gain([{ charKey: 'Anby', count }], 'Anby', own.initial.enerRegen_),
+        `${count} pieces`
+      ).toBeCloseTo(0.2)
+    expect(
+      gain([{ charKey: 'Anby', count: 1 }], 'Anby', own.initial.enerRegen_)
+    ).toBeCloseTo(0)
+  })
+
+  it('gives any equipper CRIT DMG +30% and Daze +5% on all attacks with 4 pieces', () => {
+    // Anby is a Stun agent, Nicole is a Support agent
+    for (const charKey of ['Anby', 'Nicole'] as const) {
+      const members = [{ charKey, count: 4 }]
+      const { crit_dmg_, dazeInc_ } = own.final
+      expect(gain(members, charKey, crit_dmg_), charKey).toBeCloseTo(0.3)
+      expect(gain(members, charKey, dazeInc_), charKey).toBeCloseTo(0.05)
+      for (const attack of ['basic', 'exSpecial', 'chain', 'ult'] as const)
+        expect(
+          gain(members, charKey, dazeInc_[attack][0]),
+          `${charKey} ${attack}`
+        ).toBeCloseTo(0.05)
+    }
+  })
+
+  it('gives Sharp DMG +8% of every attribute when a Stun equipper with at least 50% CRIT Rate launches', () => {
+    const members = [
+      { charKey: 'Anby', count: 4, discStats: critRate55, launches: true },
+    ] as const
+    const { sharp_dmg_ } = own.final
+    expect(gain(members, 'Anby', sharp_dmg_)).toBeCloseTo(0.08)
+    expect(gain(members, 'Anby', sharp_dmg_.fire)).toBeCloseTo(0.08)
+    expect(gain(members, 'Anby', sharp_dmg_.electric)).toBeCloseTo(0.08)
+  })
+
+  it('gives Sharp DMG at exactly 50% CRIT Rate', () => {
+    // 5% base and 45% from discs
+    const members = [
+      { charKey: 'Anby', count: 4, discStats: { crit_: 0.45 }, launches: true },
+    ] as const
+    expect(squad(members)('Anby', own.final.crit_)).toEqual(0.5)
+    expect(gain(members, 'Anby', own.final.sharp_dmg_)).toBeCloseTo(0.08)
+  })
+
+  describe('gives no Sharp DMG', () => {
+    const stunEquipper = {
+      charKey: 'Anby',
+      count: 4,
+      discStats: critRate55,
+      launches: true,
+    } as const
+    const sharpDmg = (equipper: Wearer) =>
+      gain([equipper], equipper.charKey, own.final.sharp_dmg_)
+
+    it('when the CRIT Rate of the equipper is below 50%', () => {
+      const lowCrit = { ...stunEquipper, discStats: { crit_: 0.4 } }
+      expect(sharpDmg(lowCrit)).toBeCloseTo(0)
+      // The passives stay
+      expect(gain([lowCrit], 'Anby', own.final.crit_dmg_)).toBeCloseTo(0.3)
+      expect(gain([lowCrit], 'Anby', own.final.dazeInc_)).toBeCloseTo(0.05)
+    })
+
+    it('when the toggle is off, its default', () => {
+      expect(sharpDmg({ ...stunEquipper, launches: false })).toBeCloseTo(0)
+      expect(sharpDmg({ ...stunEquipper, launches: undefined })).toBeCloseTo(0)
+    })
+
+    it('when the equipper is not a Stun agent', () => {
+      // Nicole is a Support agent
+      const support = { ...stunEquipper, charKey: 'Nicole' } as const
+      expect(sharpDmg(support)).toBeCloseTo(0)
+      // The passives stay
+      expect(gain([support], 'Nicole', own.final.crit_dmg_)).toBeCloseTo(0.3)
+      expect(gain([support], 'Nicole', own.final.dazeInc_)).toBeCloseTo(0.05)
+    })
+
+    it('below 4 pieces', () => {
+      for (const count of [2, 3])
+        expect(sharpDmg({ ...stunEquipper, count })).toBeCloseTo(0)
+    })
+  })
+
+  describe('with a teammate who does not wear the set', () => {
+    // Sunbringer is not a Stun agent, and her hits are Fire Sharp DMG
+    const members: Wearer[] = [
+      { charKey: 'Anby', count: 4, discStats: critRate55, launches: true },
+      { charKey: 'Sunbringer', count: 0 },
+    ]
+    const without = withoutSet(members)
+    const hit = (formula: keyof typeof formulas.Sunbringer) =>
+      read(formulas.Sunbringer[formula].tag as Tag, undefined)
+
+    it('gives the teammate Sharp DMG +8%, and no CRIT DMG or Daze', () => {
+      const { sharp_dmg_, crit_dmg_, dazeInc_ } = own.final
+      expect(gain(members, 'Sunbringer', sharp_dmg_)).toBeCloseTo(0.08)
+      expect(gain(members, 'Sunbringer', sharp_dmg_.fire)).toBeCloseTo(0.08)
+      expect(gain(members, 'Sunbringer', crit_dmg_)).toBeCloseTo(0)
+      expect(gain(members, 'Sunbringer', dazeInc_)).toBeCloseTo(0)
+    })
+
+    it('raises the Sharp DMG hits of the teammate by 8%, and no other hit', () => {
+      const sharpHit = hit('UltimateFaceTheRoadAheadTogether_0:sharpDmg')
+      expect(
+        squad(members)('Sunbringer', sharpHit) /
+          squad(without)('Sunbringer', sharpHit)
+      ).toBeCloseTo(1.08)
+      for (const formula of ['standardDmgInst', 'anomalyDmgInst'] as const)
+        expect(squad(members)('Sunbringer', hit(formula)), formula).toBeCloseTo(
+          squad(without)('Sunbringer', hit(formula))
+        )
+    })
+  })
+
+  describe('with two equippers', () => {
+    // Anby and Koleda are Stun agents
+    const equipper = { count: 4, discStats: critRate55, launches: true }
+    const members: Wearer[] = [
+      { ...equipper, charKey: 'Anby' },
+      { ...equipper, charKey: 'Koleda' },
+      { charKey: 'Sunbringer', count: 0 },
+    ]
+    const charKeys = members.map(({ charKey }) => charKey)
+
+    it('gives the squad one instance of Sharp DMG +8%', () => {
+      for (const charKey of charKeys)
+        expect(
+          gain(members, charKey, own.final.sharp_dmg_),
+          charKey
+        ).toBeCloseTo(0.08)
+    })
+
+    it('still gives Sharp DMG +8% when only one of them triggers it', () => {
+      const onlyKoleda = [
+        { ...members[0], launches: false },
+        ...members.slice(1),
+      ]
+      const onlyAnby = [
+        members[0],
+        { ...members[1], discStats: { crit_: 0.4 } },
+        members[2],
+      ]
+      for (const squadMembers of [onlyKoleda, onlyAnby])
+        for (const charKey of charKeys)
+          expect(
+            gain(squadMembers, charKey, own.final.sharp_dmg_),
+            charKey
+          ).toBeCloseTo(0.08)
+    })
+
+    it('gives each equipper their own CRIT DMG +30% and Daze +5%', () => {
+      for (const charKey of ['Anby', 'Koleda'] as const) {
+        expect(
+          gain(members, charKey, own.final.crit_dmg_),
+          charKey
+        ).toBeCloseTo(0.3)
+        expect(gain(members, charKey, own.final.dazeInc_), charKey).toBeCloseTo(
+          0.05
+        )
+      }
+    })
+  })
+
+  it('gives no CRIT DMG or Daze below 4 pieces', () => {
+    for (const count of [2, 3]) {
+      const members = [{ charKey: 'Anby' as const, count }]
+      expect(gain(members, 'Anby', own.final.crit_dmg_)).toBeCloseTo(0)
+      expect(gain(members, 'Anby', own.final.dazeInc_)).toBeCloseTo(0)
+    }
   })
 })
