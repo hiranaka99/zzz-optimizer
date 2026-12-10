@@ -4,6 +4,7 @@ import {
   setDebugMode,
 } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import { mappedStats } from '@genshin-optimizer/zzz/stats'
 import {
   buffs,
   charTagMapNodeEntries,
@@ -29,6 +30,7 @@ import {
   type TagMapNodeEntries,
   team,
 } from '../util'
+import { atSkillLevel } from './util'
 
 setDebugMode(true)
 // This is generally unnecessary, but without it, some tags in `DebugCalculator` will be missing
@@ -1821,6 +1823,46 @@ describe('Kafka', () => {
           )
         }
       })
+    })
+  })
+})
+
+describe('Remielle', () => {
+  const dm = mappedStats.char.Remielle
+
+  describe('hand-typed multipliers from the skill text', () => {
+    // Expected values worked out from the `{CAL:…}` text at each level
+    it.each([
+      [
+        'Flower & Feather Dance Luminize',
+        dm.luminize.flowerFeatherDance,
+        'assist',
+        12,
+        3.2,
+      ],
+      [
+        'Dazzling Curtain Call Luminize',
+        dm.luminize.dazzlingCurtainCall,
+        'chain',
+        16,
+        3.78,
+      ],
+      ["Rainbow's End Luminize", dm.luminize.rainbowsEnd, 'basic', 16, 1.8],
+      ['Fleeting Grace Luminize', dm.luminize.fleetingGrace, 'basic', 16, 3.6],
+      [
+        'Radiant Turn squad DMG',
+        dm.radiantTurn.common_dmg_,
+        'special',
+        11,
+        0.165,
+      ],
+    ] as const)('%s at %s level %i', (_, value, skill, level, expected) => {
+      const calc = squad([
+        { key: 'Remielle', skills: { [skill]: level } },
+      ]).calc.withTag({ src: 'Remielle', dst: 'Remielle' })
+      expect(
+        calc.compute(atSkillLevel(own.char[skill], value)).val
+      ).toBeCloseTo(expected)
     })
   })
 })
