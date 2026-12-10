@@ -604,7 +604,12 @@ describe('Disc sheets test', () => {
     }
 
     it('increases Shield granted by the equipper as a passive', () => {
-      expect(finalStats('Ben', 0, 0).shield_).toBeCloseTo(0.24)
+      const stats = finalStats('Ben', 0, 0)
+      expect(stats.shield_).toBeCloseTo(0.24)
+      // No squad buff while both conditionals are off
+      const billy = finalStats('Billy', 0, 0)
+      expect(stats.laceration_dmg_).toBeCloseTo(billy.laceration_dmg_)
+      expect(stats.common_dmg_).toBeCloseTo(0)
     })
 
     it('increases Laceration DMG once the equipper grants a Shield', () => {
@@ -612,6 +617,7 @@ describe('Disc sheets test', () => {
       const off = finalStats('Ben', 0, 0).laceration_dmg_
       const on = finalStats('Ben', 1, 0).laceration_dmg_
       expect(on - off).toBeCloseTo(0.24)
+      expect(finalStats('Ben', 1, 0).common_dmg_).toBeCloseTo(0)
     })
 
     it('increases DMG per Aftershock stack, up to 2 stacks', () => {
@@ -626,6 +632,85 @@ describe('Disc sheets test', () => {
       expect(on.shield_).toBeCloseTo(0)
       expect(on.laceration_dmg_).toBeCloseTo(off.laceration_dmg_)
       expect(on.common_dmg_).toBeCloseTo(0)
+    })
+
+    /** Ben and Caesar (both Defense); `equippers` hold Iridescent Starsong */
+    function squadMemberStats(
+      equippers: readonly CharacterKey[],
+      shieldGranted: 0 | 1,
+      aftershockStacks: number
+    ) {
+      const members: CharacterKey[] = ['Ben', 'Caesar']
+      const data: TagMapNodeEntries = [
+        ...teamData(members),
+        ...members.flatMap((characterKey) =>
+          withMember(
+            characterKey,
+            ...charTagMapNodeEntries({
+              level: 60,
+              promotion: 5,
+              key: characterKey,
+              mindscape: 0,
+              potential: 0,
+              basic: 0,
+              dodge: 0,
+              special: 0,
+              assist: 0,
+              chain: 0,
+              core: 0,
+            }),
+            ...(equippers.includes(characterKey)
+              ? wengineTagMapNodeEntries({
+                  key: 'IridescentStarsong',
+                  level: 60,
+                  modification: 5,
+                  phase: 5,
+                })
+              : [])
+          )
+        ),
+        ...equippers.flatMap((characterKey) => [
+          cond(
+            characterKey,
+            'IridescentStarsong',
+            conditionals.IridescentStarsong.shieldGranted.name,
+            shieldGranted
+          ),
+          cond(
+            characterKey,
+            'IridescentStarsong',
+            conditionals.IridescentStarsong.aftershock.name,
+            aftershockStacks
+          ),
+        ]),
+      ]
+      const calc = new Calculator(keys, values, compileTagMapValues(keys, data))
+      return (characterKey: CharacterKey) => {
+        const member = calc.withTag({ src: characterKey, dst: characterKey })
+        const { final } = convert(ownTag, { et: 'own', src: characterKey })
+        return {
+          laceration_dmg_: member.compute(final.laceration_dmg_).val,
+          common_dmg_: member.compute(final.common_dmg_).val,
+        }
+      }
+    }
+
+    it('gives a teammate who does not equip it both squad buffs', () => {
+      const off = squadMemberStats(['Ben'], 0, 0)('Caesar')
+      const on = squadMemberStats(['Ben'], 1, 2)('Caesar')
+      expect(on.laceration_dmg_ - off.laceration_dmg_).toBeCloseTo(0.24)
+      expect(on.common_dmg_).toBeCloseTo(0.272)
+    })
+
+    it('applies each squad buff once when two members equip it', () => {
+      const off = squadMemberStats(['Ben', 'Caesar'], 0, 0)
+      const on = squadMemberStats(['Ben', 'Caesar'], 1, 2)
+      for (const member of ['Ben', 'Caesar'] as const) {
+        expect(
+          on(member).laceration_dmg_ - off(member).laceration_dmg_
+        ).toBeCloseTo(0.24)
+        expect(on(member).common_dmg_).toBeCloseTo(0.272)
+      }
     })
   })
 
