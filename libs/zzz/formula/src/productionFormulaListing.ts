@@ -32,6 +32,11 @@ export const productionFormulaNames = [
   'm4_lightningSurge_dmg',
   'basic_polarityDisorder_dmg',
   'ult_polarityDisorder_dmg',
+  // Vivian's Plunge (M4 always-CRIT) and Featherbloom (Potential Anomaly
+  // Buildup Rate): hit-only buffs that `standardDmgInst` and
+  // `anomalyBuildupInst` don't have. Twirl has none, so it stays dev-only.
+  'EXSpecialAttackFlutteringFrockPlunge_0',
+  'BasicAttackFeatherbloom_0',
 ] as const
 
 export type ProductionFormulaName = (typeof productionFormulaNames)[number]

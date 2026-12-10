@@ -48,6 +48,19 @@ describe('productionFormulaListing', () => {
       expect(exposeInProd, name).toBe(true)
   })
 
+  it("exposes Vivian's Plunge and Featherbloom, not her other per-ability hits", () => {
+    // Their hit-only buffs (M4 CRIT, Potential Anomaly Buildup Rate) are
+    // missing from `standardDmgInst` / `anomalyBuildupInst`
+    const vivian = formulaCatalog.Vivian!
+    for (const name of [
+      'EXSpecialAttackFlutteringFrockPlunge_0',
+      'BasicAttackFeatherbloom_0',
+    ])
+      expect(vivian[name]?.exposeInProd, name).toBe(true)
+    // Twirl has no hit-only buff
+    expect(vivian.EXSpecialAttackNoblewomanTwirl_0?.exposeInProd).toBe(false)
+  })
+
   it('allows non-formula listing tags', () => {
     expect(isProductionFormulaListing({ qt: 'final', name: undefined })).toBe(
       true
