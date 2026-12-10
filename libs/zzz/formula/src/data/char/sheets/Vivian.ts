@@ -37,6 +37,8 @@ const abilityCheck = (node: NumNode | number) =>
     node
   )
 const m4_crit_ = ownBuff.combat.crit_.add(cmpGE(char.mindscape, 4, percent(1)))
+// Enhanced kit hits are hidden below Potential Lv. 1
+const enhancedKit = { cond: cmpGE(char.potential, 1, 'infer', '') }
 
 const sheet = register(
   key,
@@ -101,6 +103,26 @@ const sheet = register(
       'atk',
       undefined,
       m4_crit_
+    ),
+    // Enhanced kit EX Special Attacks
+    dmgDazeAndAnomOverride(
+      dm,
+      'special',
+      'EXSpecialAttackFlutteringFrockPlunge',
+      0,
+      { ...baseTag, damageType1: 'exSpecial' },
+      'atk',
+      enhancedKit,
+      m4_crit_
+    ),
+    dmgDazeAndAnomOverride(
+      dm,
+      'special',
+      'EXSpecialAttackNoblewomanTwirl',
+      0,
+      { ...baseTag, damageType1: 'exSpecial' },
+      'atk',
+      enhancedKit
     )
   ),
 

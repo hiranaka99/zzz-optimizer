@@ -39,6 +39,8 @@ type SquadMember = {
   level?: number
   promotion?: number
   mindscape?: number
+  /** Potential level: 0 is the base kit, 1+ the enhanced kit */
+  potential?: number
   skills?: Partial<
     Record<'basic' | 'dodge' | 'special' | 'assist' | 'chain', number>
   >
@@ -49,7 +51,10 @@ type SquadMember = {
   conds?: Record<string, number>
 }
 
-/** A squad in member order. Unset fields default to Lv60, M0, skills 11, Core 6 */
+/**
+ * A squad in member order. Unset fields default to Lv60, M0, Potential Lv. 0,
+ * skills 11, Core 6
+ */
 function squadCalculator(members: readonly SquadMember[]) {
   const data: TagMapNodeEntries = [
     ...teamData(members.map(({ key }) => key)),
@@ -59,6 +64,7 @@ function squadCalculator(members: readonly SquadMember[]) {
         level = 60,
         promotion = 5,
         mindscape = 0,
+        potential = 0,
         skills = {},
         core = 6,
         stats = [],
@@ -71,7 +77,7 @@ function squadCalculator(members: readonly SquadMember[]) {
             promotion,
             key,
             mindscape,
-            potential: 0,
+            potential,
             basic: 11,
             dodge: 11,
             special: 11,
@@ -1814,6 +1820,176 @@ describe('Kafka', () => {
             m5.formula('Kafka', name)
           )
         }
+      })
+    })
+  })
+})
+
+describe('Vivian', () => {
+  type VivianFormula = keyof (typeof formulas)['Vivian'] & string
+  const formulaName = (hit: string, q = 'standardDmg') =>
+    `${hit}:${q}` as VivianFormula
+  // EX Special Attacks of her enhanced kit, from Potential Lv. 1
+  const plunge = 'EXSpecialAttackFlutteringFrockPlunge_0'
+  const twirl = 'EXSpecialAttackNoblewomanTwirl_0'
+  const enhancedHits = [plunge, twirl]
+  const qs = ['standardDmg', 'dazeBuildup', 'anomBuildup']
+
+  /** Names of the formulas in Vivian's formula list */
+  const listedFormulas = ({ calc }: ReturnType<typeof squad>) =>
+    calc
+      .withTag({ src: 'Vivian', dst: 'Vivian' })
+      .listFormulas(own.listing.formulas)
+      .map(({ tag }) => tag.name)
+
+  describe('Enhanced kit EX Special Attacks', () => {
+    it('are zero and not listed at Potential Lv. 0', () => {
+      const lv0 = squad([{ key: 'Vivian' }])
+      for (const hit of enhancedHits) {
+        for (const q of qs)
+          expect(lv0.formula('Vivian', formulaName(hit, q)), hit).toEqual(0)
+        expect(listedFormulas(lv0)).not.toContain(hit)
+      }
+    })
+
+    it('have DMG, Daze and Anomaly Buildup and are listed from Potential Lv. 1', () => {
+      for (const potential of [1, 6]) {
+        const vivian = squad([{ key: 'Vivian', potential }])
+        for (const hit of enhancedHits) {
+          expect(listedFormulas(vivian)).toContain(hit)
+          expect(
+            vivian.formula('Vivian', formulaName(hit)),
+            hit
+          ).toBeGreaterThan(0)
+          expect(
+            vivian.formula('Vivian', formulaName(hit, 'anomBuildup')),
+            hit
+          ).toBeGreaterThan(0)
+        }
+        // Twirl's generated Daze is 0% at Lv. 1, +19.4% per level
+        expect(
+          vivian.formula('Vivian', formulaName(plunge, 'dazeBuildup'))
+        ).toBeGreaterThan(0)
+      }
+    })
+
+    it('leave her other results unchanged at Potential Lv. 0 and 1', () => {
+      const lv0 = squad([{ key: 'Vivian' }])
+      const lv1 = squad([{ key: 'Vivian', potential: 1 }])
+      const others = (Object.keys(formulas.Vivian) as VivianFormula[]).filter(
+        (name) => !enhancedHits.some((hit) => name.startsWith(`${hit}:`))
+      )
+      expect(others.length).toBeGreaterThan(0)
+      for (const name of others)
+        expect(lv1.formula('Vivian', name), name).toEqual(
+          lv0.formula('Vivian', name)
+        )
+      for (const stat of ['atk', 'anomProf', 'anomMas', 'crit_'] as const)
+        expect(lv1.final('Vivian', stat), stat).toEqual(
+          lv0.final('Vivian', stat)
+        )
+    })
+
+    it('Twirl / Plunge DMG is 220% / 528.4% at Special Attack Lv. 1 and 420% / 1009.4% at Lv. 11', () => {
+      const ratio = (special: number) => {
+        const vivian = squad([
+          { key: 'Vivian', potential: 1, skills: { special } },
+        ])
+        return (
+          vivian.formula('Vivian', formulaName(twirl)) /
+          vivian.formula('Vivian', formulaName(plunge))
+        )
+      }
+      expect(ratio(1)).toBeCloseTo(2.2 / 5.284)
+      expect(ratio(11)).toBeCloseTo(4.2 / 10.094)
+    })
+
+    it('deal Ether DMG and are EX Special Attacks', () => {
+      const base = squad([{ key: 'Vivian', potential: 1 }])
+      const ether = squad([
+        {
+          key: 'Vivian',
+          potential: 1,
+          stats: [ownBuff.combat.dmg_.ether.add(0.5)],
+        },
+      ])
+      const physical = squad([
+        {
+          key: 'Vivian',
+          potential: 1,
+          stats: [ownBuff.combat.dmg_.physical.add(0.5)],
+        },
+      ])
+      const exSpecial = squad([
+        {
+          key: 'Vivian',
+          potential: 1,
+          stats: [...ownBuff.combat.dmg_.addWithDmgType('exSpecial', 0.5)],
+        },
+      ])
+      for (const hit of enhancedHits) {
+        const b = base.formula('Vivian', formulaName(hit))
+        expect(ether.formula('Vivian', formulaName(hit)), hit).toBeCloseTo(
+          1.5 * b
+        )
+        expect(exSpecial.formula('Vivian', formulaName(hit)), hit).toBeCloseTo(
+          1.5 * b
+        )
+        expect(physical.formula('Vivian', formulaName(hit)), hit).toEqual(b)
+      }
+    })
+
+    it('scale on ATK', () => {
+      const base = squad([{ key: 'Vivian', potential: 1 }])
+      const atk = squad([
+        { key: 'Vivian', potential: 1, stats: [ownBuff.combat.atk.add(500)] },
+      ])
+      const atkRatio = atk.final('Vivian', 'atk') / base.final('Vivian', 'atk')
+      expect(atkRatio).toBeGreaterThan(1)
+      for (const hit of enhancedHits)
+        expect(atk.formula('Vivian', formulaName(hit)), hit).toBeCloseTo(
+          atkRatio * base.formula('Vivian', formulaName(hit))
+        )
+    })
+
+    it('follow her Special Attack level, raised at Mindscapes 3 and 5', () => {
+      const m3 = squad([{ key: 'Vivian', potential: 1, mindscape: 3 }])
+      const lv13 = squad([
+        { key: 'Vivian', potential: 1, skills: { special: 13 } },
+      ])
+      for (const hit of enhancedHits)
+        expect(m3.formula('Vivian', formulaName(hit)), hit).toBeCloseTo(
+          lv13.formula('Vivian', formulaName(hit))
+        )
+    })
+
+    describe('M4', () => {
+      const suspension = 'BasicAttackFlutteringFrockSuspension_0'
+      const m3 = squad([{ key: 'Vivian', potential: 1, mindscape: 3 }])
+      const m4 = squad([{ key: 'Vivian', potential: 1, mindscape: 4 }])
+
+      it('makes Plunge always CRIT, like Suspension', () => {
+        const suspensionFactor =
+          m4.formula('Vivian', formulaName(suspension)) /
+          m3.formula('Vivian', formulaName(suspension))
+        expect(suspensionFactor).toBeGreaterThan(1)
+        expect(
+          m4.formula('Vivian', formulaName(plunge)) /
+            m3.formula('Vivian', formulaName(plunge))
+        ).toBeCloseTo(suspensionFactor)
+        // Twirl has her normal CRIT Rate at M4
+        expect(m4.formula('Vivian', formulaName(twirl))).toBeCloseTo(
+          m3.formula('Vivian', formulaName(twirl))
+        )
+      })
+
+      it('leaves Plunge at her normal CRIT Rate at M3', () => {
+        // Same CRIT as Twirl, so in the ratio of their multipliers at
+        // Special Attack Lv. 13
+        expect(
+          m3.formula('Vivian', formulaName(twirl)) /
+            m3.formula('Vivian', formulaName(plunge))
+        ).toBeCloseTo((2.2 + 12 * 0.2) / (5.284 + 12 * 0.481))
       })
     })
   })
