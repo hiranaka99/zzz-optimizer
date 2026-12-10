@@ -2,10 +2,30 @@
   "eternalDay": "Sunbringer has the <strong>Eternal Day</strong> effect",
   "allWishesUnited": "Armorer Agents are in the <strong>All Wishes United</strong> state",
   "emberburst_dmg": "Emberburst DMG",
-  "emberburstDesc": "Emberburst deals the <strong>Embermark</strong> built up on the target since the last Emberburst. Under each skill, enter how many times it is used in that window: one use counts every hit of the skill. Emberburst DMG is 0 until uses are entered.",
   "embermarkUses": "Uses that build up <strong>Embermark</strong> (every hit of the skill)",
   "m2_embermarkUses": "Uses that build up <strong>Embermark</strong> (every hit of the skill, Mindscape 2)",
   "maimInstances": "Sunbringer's <strong>Maim</strong> triggers that build up <strong>Embermark</strong>",
   "teammateMaimDmg": "<strong>Maim</strong> DMG dealt by other squad members",
-  "devoteesPhantom": "Skill that builds up bonus <strong>Embermark</strong>"
+  "devoteesPhantom": "Skill that builds up bonus <strong>Embermark</strong>",
+  "emberburstUi": {
+    "desc": "Emberburst deals all the <strong>Embermark</strong> built up on the target since the last Emberburst. Enter how often each skill is used in between. One use counts every hit of the skill.",
+    "reset": "Reset",
+    "corePassive": "Core Passive",
+    "skills": "Skills",
+    "share": "{{pct}}% of DMG dealt",
+    "maim": "Maim",
+    "maimInstances": "Sunbringer's Maim triggers",
+    "teammateMaimDmg": "Maim DMG dealt by teammates",
+    "m2": "Mindscape 2",
+    "m2Detail": "Other skills, {{pct}}% of DMG dealt",
+    "m2Locked": "From Mindscape 2, every other skill also builds up Embermark ({{pct}}% of DMG dealt).",
+    "m2Note": "Mindscape 2: +{{pct}}% Embermark build-up",
+    "m4": "Mindscape 4",
+    "m4Share": "+{{pct}}% build-up",
+    "m4Label": "First skill used after Gathering Blades",
+    "m4None": "Neither",
+    "m6Note": "Mindscape 6: \"This Wish, Shall Reshape the World\" builds up its Embermark a second time at {{pct}}%",
+    "fewer": "One use fewer",
+    "more": "One more use"
+  }
 }
