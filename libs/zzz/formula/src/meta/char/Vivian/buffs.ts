@@ -91,6 +91,28 @@ export const buffs = {
       name: 'ability_corruption_disorder_dmg_',
     },
   },
+  potential_common_dmg_: {
+    sheet: 'Vivian',
+    name: 'potential_common_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'common_dmg_',
+      sheet: 'Vivian',
+      name: 'potential_common_dmg_',
+    },
+  },
+  potential_anomMas: {
+    sheet: 'Vivian',
+    name: 'potential_anomMas',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'anomMas',
+      sheet: 'Vivian',
+      name: 'potential_anomMas',
+    },
+  },
   m1_anomaly_dmg_: {
     sheet: 'Vivian',
     name: 'm1_anomaly_dmg_',
@@ -171,6 +193,29 @@ export const buffs = {
       q: 'atk_',
       sheet: 'Vivian',
       name: 'm4_atk_',
+    },
+  },
+  potential_featherbloom_anomBuildup_: {
+    sheet: 'Vivian',
+    name: 'potential_featherbloom_anomBuildup_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'anomBuildup_',
+      sheet: 'Vivian',
+      name: 'potential_featherbloom_anomBuildup_',
+    },
+  },
+  potential_disorder_dmg_: {
+    sheet: 'Vivian',
+    name: 'potential_disorder_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'buff_',
+      sheet: 'Vivian',
+      damageType1: 'disorder',
+      name: 'potential_disorder_dmg_',
     },
   },
   m6_ether_dmg_: {

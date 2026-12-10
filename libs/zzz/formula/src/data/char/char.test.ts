@@ -39,6 +39,8 @@ type SquadMember = {
   level?: number
   promotion?: number
   mindscape?: number
+  /** Potential level: 0 is the base kit, 1+ the enhanced kit */
+  potential?: number
   skills?: Partial<
     Record<'basic' | 'dodge' | 'special' | 'assist' | 'chain', number>
   >
@@ -49,7 +51,10 @@ type SquadMember = {
   conds?: Record<string, number>
 }
 
-/** A squad in member order. Unset fields default to Lv60, M0, skills 11, Core 6 */
+/**
+ * A squad in member order. Unset fields default to Lv60, M0, Potential Lv. 0,
+ * skills 11, Core 6
+ */
 function squadCalculator(members: readonly SquadMember[]) {
   const data: TagMapNodeEntries = [
     ...teamData(members.map(({ key }) => key)),
@@ -59,6 +64,7 @@ function squadCalculator(members: readonly SquadMember[]) {
         level = 60,
         promotion = 5,
         mindscape = 0,
+        potential = 0,
         skills = {},
         core = 6,
         stats = [],
@@ -71,7 +77,7 @@ function squadCalculator(members: readonly SquadMember[]) {
             promotion,
             key,
             mindscape,
-            potential: 0,
+            potential,
             basic: 11,
             dodge: 11,
             special: 11,
@@ -1815,6 +1821,458 @@ describe('Kafka', () => {
           )
         }
       })
+    })
+  })
+})
+
+describe('Vivian', () => {
+  type VivianFormula = keyof (typeof formulas)['Vivian'] & string
+  const formulaName = (hit: string, q = 'standardDmg') =>
+    `${hit}:${q}` as VivianFormula
+  // EX Special Attacks of her enhanced kit, from Potential Lv. 1
+  const plunge = 'EXSpecialAttackFlutteringFrockPlunge_0'
+  const twirl = 'EXSpecialAttackNoblewomanTwirl_0'
+  const enhancedHits = [plunge, twirl]
+  const qs = ['standardDmg', 'dazeBuildup', 'anomBuildup']
+
+  /** Names of the formulas in Vivian's formula list */
+  const listedFormulas = ({ calc }: ReturnType<typeof squad>) =>
+    calc
+      .withTag({ src: 'Vivian', dst: 'Vivian' })
+      .listFormulas(own.listing.formulas)
+      .map(({ tag }) => tag.name)
+
+  describe('Enhanced kit EX Special Attacks', () => {
+    it('are zero and not listed at Potential Lv. 0', () => {
+      const lv0 = squad([{ key: 'Vivian' }])
+      for (const hit of enhancedHits) {
+        for (const q of qs)
+          expect(lv0.formula('Vivian', formulaName(hit, q)), hit).toEqual(0)
+        expect(listedFormulas(lv0)).not.toContain(hit)
+      }
+    })
+
+    it('have DMG, Daze and Anomaly Buildup and are listed from Potential Lv. 1', () => {
+      for (const potential of [1, 6]) {
+        const vivian = squad([{ key: 'Vivian', potential }])
+        for (const hit of enhancedHits) {
+          expect(listedFormulas(vivian)).toContain(hit)
+          expect(
+            vivian.formula('Vivian', formulaName(hit)),
+            hit
+          ).toBeGreaterThan(0)
+          expect(
+            vivian.formula('Vivian', formulaName(hit, 'anomBuildup')),
+            hit
+          ).toBeGreaterThan(0)
+        }
+        // Twirl's generated Daze is 0% at Lv. 1, +19.4% per level
+        expect(
+          vivian.formula('Vivian', formulaName(plunge, 'dazeBuildup'))
+        ).toBeGreaterThan(0)
+      }
+    })
+
+    it('leave her other results unchanged at Potential Lv. 0 and 1', () => {
+      const lv0 = squad([{ key: 'Vivian' }])
+      const lv1 = squad([{ key: 'Vivian', potential: 1 }])
+      const others = (Object.keys(formulas.Vivian) as VivianFormula[]).filter(
+        (name) => !enhancedHits.some((hit) => name.startsWith(`${hit}:`))
+      )
+      expect(others.length).toBeGreaterThan(0)
+      for (const name of others)
+        expect(lv1.formula('Vivian', name), name).toEqual(
+          lv0.formula('Vivian', name)
+        )
+      for (const stat of ['atk', 'anomProf', 'anomMas', 'crit_'] as const)
+        expect(lv1.final('Vivian', stat), stat).toEqual(
+          lv0.final('Vivian', stat)
+        )
+    })
+
+    it('Twirl / Plunge DMG is 220% / 528.4% at Special Attack Lv. 1 and 420% / 1009.4% at Lv. 11', () => {
+      const ratio = (special: number) => {
+        const vivian = squad([
+          { key: 'Vivian', potential: 1, skills: { special } },
+        ])
+        return (
+          vivian.formula('Vivian', formulaName(twirl)) /
+          vivian.formula('Vivian', formulaName(plunge))
+        )
+      }
+      expect(ratio(1)).toBeCloseTo(2.2 / 5.284)
+      expect(ratio(11)).toBeCloseTo(4.2 / 10.094)
+    })
+
+    it('deal Ether DMG and are EX Special Attacks', () => {
+      const base = squad([{ key: 'Vivian', potential: 1 }])
+      const ether = squad([
+        {
+          key: 'Vivian',
+          potential: 1,
+          stats: [ownBuff.combat.dmg_.ether.add(0.5)],
+        },
+      ])
+      const physical = squad([
+        {
+          key: 'Vivian',
+          potential: 1,
+          stats: [ownBuff.combat.dmg_.physical.add(0.5)],
+        },
+      ])
+      const exSpecial = squad([
+        {
+          key: 'Vivian',
+          potential: 1,
+          stats: [...ownBuff.combat.dmg_.addWithDmgType('exSpecial', 0.5)],
+        },
+      ])
+      for (const hit of enhancedHits) {
+        const b = base.formula('Vivian', formulaName(hit))
+        expect(ether.formula('Vivian', formulaName(hit)), hit).toBeCloseTo(
+          1.5 * b
+        )
+        expect(exSpecial.formula('Vivian', formulaName(hit)), hit).toBeCloseTo(
+          1.5 * b
+        )
+        expect(physical.formula('Vivian', formulaName(hit)), hit).toEqual(b)
+      }
+    })
+
+    it('scale on ATK', () => {
+      const base = squad([{ key: 'Vivian', potential: 1 }])
+      const atk = squad([
+        { key: 'Vivian', potential: 1, stats: [ownBuff.combat.atk.add(500)] },
+      ])
+      const atkRatio = atk.final('Vivian', 'atk') / base.final('Vivian', 'atk')
+      expect(atkRatio).toBeGreaterThan(1)
+      for (const hit of enhancedHits)
+        expect(atk.formula('Vivian', formulaName(hit)), hit).toBeCloseTo(
+          atkRatio * base.formula('Vivian', formulaName(hit))
+        )
+    })
+
+    it('follow her Special Attack level, raised at Mindscapes 3 and 5', () => {
+      const m3 = squad([{ key: 'Vivian', potential: 1, mindscape: 3 }])
+      const lv13 = squad([
+        { key: 'Vivian', potential: 1, skills: { special: 13 } },
+      ])
+      for (const hit of enhancedHits)
+        expect(m3.formula('Vivian', formulaName(hit)), hit).toBeCloseTo(
+          lv13.formula('Vivian', formulaName(hit))
+        )
+    })
+
+    describe('M4', () => {
+      const suspension = 'BasicAttackFlutteringFrockSuspension_0'
+      const m3 = squad([{ key: 'Vivian', potential: 1, mindscape: 3 }])
+      const m4 = squad([{ key: 'Vivian', potential: 1, mindscape: 4 }])
+
+      it('makes Plunge always CRIT, like Suspension', () => {
+        const suspensionFactor =
+          m4.formula('Vivian', formulaName(suspension)) /
+          m3.formula('Vivian', formulaName(suspension))
+        expect(suspensionFactor).toBeGreaterThan(1)
+        expect(
+          m4.formula('Vivian', formulaName(plunge)) /
+            m3.formula('Vivian', formulaName(plunge))
+        ).toBeCloseTo(suspensionFactor)
+        // Twirl has her normal CRIT Rate at M4
+        expect(m4.formula('Vivian', formulaName(twirl))).toBeCloseTo(
+          m3.formula('Vivian', formulaName(twirl))
+        )
+      })
+
+      it('leaves Plunge at her normal CRIT Rate at M3', () => {
+        // Same CRIT as Twirl, so in the ratio of their multipliers at
+        // Special Attack Lv. 13
+        expect(
+          m3.formula('Vivian', formulaName(twirl)) /
+            m3.formula('Vivian', formulaName(plunge))
+        ).toBeCloseTo((2.2 + 12 * 0.2) / (5.284 + 12 * 0.481))
+      })
+    })
+  })
+
+  describe('Featherbloom stacks (Potential Awakening)', () => {
+    const stacksCond = conditionals.Vivian.featherbloom_stacks
+    const suspension = formulaName('BasicAttackFlutteringFrockSuspension_0')
+    /** Vivian at `potential` with `stacks` Featherbloom stacks, and Anby */
+    const withStacks = (potential: number, stacks?: number) =>
+      squad([
+        {
+          key: 'Vivian',
+          potential,
+          conds: stacks === undefined ? {} : { [stacksCond.name]: stacks },
+        },
+        { key: 'Anby' },
+      ])
+    const base = withStacks(0)
+
+    it('is a stack control from 0 to 3, at 0 by default', () => {
+      expect(stacksCond).toMatchObject({ type: 'num', min: 0, max: 3 })
+      const unset = withStacks(2)
+      const zero = withStacks(2, 0)
+      expect(unset.final('Vivian', 'anomMas')).toEqual(
+        zero.final('Vivian', 'anomMas')
+      )
+      expect(unset.formula('Anby', anbyHit)).toEqual(
+        zero.formula('Anby', anbyHit)
+      )
+    })
+
+    it.each([
+      // Potential Lv., stacks, Anomaly Mastery, squad DMG
+      [2, 3, 6, 0.21],
+      [6, 3, 18, 0.21],
+      [2, 1, 2, 0.07],
+    ])(
+      'at Potential Lv. %i with %i stacks: +%i Anomaly Mastery for Vivian, +%f DMG for the squad',
+      (potential, stacks, anomMas, dmg_) => {
+        const buffed = withStacks(potential, stacks)
+        expect(buffed.final('Vivian', 'anomMas')).toBeCloseTo(
+          base.final('Vivian', 'anomMas') + anomMas
+        )
+        // Neither Anby nor Vivian has another DMG bonus here
+        expect(buffed.formula('Anby', anbyHit)).toBeCloseTo(
+          (1 + dmg_) * base.formula('Anby', anbyHit)
+        )
+        expect(buffed.formula('Vivian', suspension)).toBeCloseTo(
+          (1 + dmg_) * base.formula('Vivian', suspension)
+        )
+        // Anomaly Mastery is Vivian's only
+        expect(buffed.final('Anby', 'anomMas')).toEqual(
+          base.final('Anby', 'anomMas')
+        )
+      }
+    )
+
+    it.each([
+      [2, 0],
+      [0, 3],
+      [1, 3],
+    ])(
+      'changes nothing at Potential Lv. %i with %i stacks',
+      (potential, stacks) => {
+        const vivian = withStacks(potential, stacks)
+        expect(vivian.final('Vivian', 'anomMas')).toEqual(
+          base.final('Vivian', 'anomMas')
+        )
+        expect(vivian.formula('Anby', anbyHit)).toEqual(
+          base.formula('Anby', anbyHit)
+        )
+        expect(vivian.formula('Vivian', suspension)).toEqual(
+          base.formula('Vivian', suspension)
+        )
+      }
+    )
+
+    it("lists the squad DMG under Vivian in a teammate's buff list", () => {
+      const { calc } = withStacks(2, 3)
+      const listed = listTeammateTeamBuffReads(
+        calc.withTag({ src: 'Vivian', dst: 'Anby' }),
+        'Vivian',
+        0
+      )
+      expect(listed.map(({ tag }) => tag.name)).toContain(
+        'potential_common_dmg_'
+      )
+    })
+  })
+
+  describe('Potential Awakening: Abloom DMG ratio', () => {
+    const abloomOn = { [conditionals.Vivian.abloom.name]: 1 }
+    // An Ether and an Electric teammate
+    const attributes = { ZhuYuan: 'ether', Yanagi: 'electric' } as const
+    type Mate = keyof typeof attributes
+    const mates = Object.keys(attributes) as Mate[]
+    const withMate = (mate: Mate, potential: number, mindscape = 0) =>
+      squad([
+        { key: 'Vivian', potential, mindscape, conds: abloomOn },
+        { key: mate },
+      ])
+    /** The Abloom multiplier on `mate`'s Abloom DMG */
+    const abloomMultiplier = ({ calc }: ReturnType<typeof squad>, mate: Mate) =>
+      calc
+        .withTag({
+          src: mate,
+          dst: mate,
+          attribute: attributes[mate],
+          damageType1: 'anomaly',
+          damageType2: 'abloom',
+        })
+        .compute(own.final.anom_mv_mult_).val
+
+    it('raises the Abloom multiplier by 20% at Lv. 2 and 65% at Lv. 6', () => {
+      for (const mate of mates) {
+        const lv0 = abloomMultiplier(withMate(mate, 0), mate)
+        expect(lv0, mate).toBeGreaterThan(0)
+        expect(abloomMultiplier(withMate(mate, 2), mate), mate).toBeCloseTo(
+          1.2 * lv0
+        )
+        expect(abloomMultiplier(withMate(mate, 6), mate), mate).toBeCloseTo(
+          1.65 * lv0
+        )
+      }
+    })
+
+    it('leaves the Abloom multiplier unchanged at Lv. 0 and 1', () => {
+      for (const mate of mates)
+        expect(abloomMultiplier(withMate(mate, 1), mate), mate).toEqual(
+          abloomMultiplier(withMate(mate, 0), mate)
+        )
+    })
+
+    it("leaves M2's own contribution unchanged", () => {
+      for (const mate of mates) {
+        const m2Contribution = (potential: number) =>
+          abloomMultiplier(withMate(mate, potential, 2), mate) -
+          abloomMultiplier(withMate(mate, potential), mate)
+        expect(m2Contribution(0), mate).toBeGreaterThan(0)
+        expect(m2Contribution(6), mate).toBeCloseTo(m2Contribution(0))
+      }
+    })
+
+    it("raises a teammate's Abloom DMG, the target when optimising them", () => {
+      for (const mate of mates) {
+        const lv0 = withMate(mate, 0).formula(mate, 'abloomDmgInst')
+        expect(lv0, mate).toBeGreaterThan(0)
+        expect(
+          withMate(mate, 2).formula(mate, 'abloomDmgInst'),
+          mate
+        ).toBeCloseTo(1.2 * lv0)
+        expect(
+          withMate(mate, 6).formula(mate, 'abloomDmgInst'),
+          mate
+        ).toBeCloseTo(1.65 * lv0)
+      }
+    })
+  })
+
+  describe('Potential Awakening: Featherbloom Anomaly Buildup Rate', () => {
+    const featherbloom = formulaName('BasicAttackFeatherbloom_0', 'anomBuildup')
+    const suspension = formulaName(
+      'BasicAttackFlutteringFrockSuspension_0',
+      'anomBuildup'
+    )
+    /** Vivian's Featherbloom buildup with `bonus` Anomaly Buildup Rate on all her hits */
+    const featherbloomWithAllHitsBonus = (
+      potential: number,
+      bonus: number,
+      mindscape = 0
+    ) =>
+      squad([
+        {
+          key: 'Vivian',
+          potential,
+          mindscape,
+          stats: [ownBuff.combat.anomBuildup_.add(bonus)],
+        },
+      ]).formula('Vivian', featherbloom)
+    /** Squad of Vivian alone at `potential` and `mindscape` */
+    const vivianAt = (potential: number, mindscape = 0) =>
+      squad([{ key: 'Vivian', potential, mindscape }])
+
+    it.each([
+      [2, 0.11],
+      [3, 0.17],
+      [6, 0.35],
+    ])('at Potential Lv. %i adds %f against Lv. 1', (potential, bonus) => {
+      expect(vivianAt(potential).formula('Vivian', featherbloom)).toBeCloseTo(
+        featherbloomWithAllHitsBonus(1, bonus)
+      )
+      expect(
+        vivianAt(potential).formula('Vivian', featherbloom)
+      ).toBeGreaterThan(vivianAt(1).formula('Vivian', featherbloom))
+    })
+
+    it("adds to M2's Ether Anomaly Buildup Rate", () => {
+      expect(vivianAt(2, 2).formula('Vivian', featherbloom)).toBeCloseTo(
+        featherbloomWithAllHitsBonus(1, 0.11, 2)
+      )
+    })
+
+    it('is zero at Potential Lv. 0 and 1', () => {
+      expect(vivianAt(1).formula('Vivian', featherbloom)).toEqual(
+        vivianAt(0).formula('Vivian', featherbloom)
+      )
+      expect(vivianAt(1).formula('Vivian', featherbloom)).toBeCloseTo(
+        featherbloomWithAllHitsBonus(0, 0)
+      )
+    })
+
+    it("leaves her other hits' Anomaly Buildup unchanged", () => {
+      expect(vivianAt(6).formula('Vivian', suspension)).toEqual(
+        vivianAt(1).formula('Vivian', suspension)
+      )
+    })
+  })
+
+  describe('Potential Awakening: squad Disorder DMG', () => {
+    const disorder = 'disorderDmgInst_electric'
+    const notDisorder = [
+      'StanceJougen_0:standardDmg',
+      'anomalyDmgInst',
+    ] as const
+    /** Vivian and Yanagi; `stats` are extra entries for Yanagi */
+    const withYanagi = (
+      vivian: Omit<SquadMember, 'key'>,
+      stats: TagMapNodeEntries = []
+    ) =>
+      squad([
+        { key: 'Vivian', ...vivian },
+        { key: 'Yanagi', stats },
+      ])
+    const plus15 = [...ownBuff.combat.buff_.addWithDmgType('disorder', 0.15)]
+
+    it.each([2, 6])(
+      "raises a teammate's Disorder DMG by a 15% Disorder DMG bonus at Potential Lv. %i against Lv. 1",
+      (potential) => {
+        const lv1 = withYanagi({ potential: 1 }).formula('Yanagi', disorder)
+        expect(
+          withYanagi({ potential }).formula('Yanagi', disorder)
+        ).toBeCloseTo(
+          withYanagi({ potential: 1 }, plus15).formula('Yanagi', disorder)
+        )
+        expect(
+          withYanagi({ potential }).formula('Yanagi', disorder) / lv1
+        ).toBeGreaterThan(1)
+      }
+    )
+
+    it('is zero at Potential Lv. 0 and 1', () => {
+      expect(withYanagi({ potential: 1 }).formula('Yanagi', disorder)).toEqual(
+        withYanagi({ potential: 0 }).formula('Yanagi', disorder)
+      )
+    })
+
+    it('stacks with her M1 Disorder DMG', () => {
+      const m1 = { mindscape: 1, conds: { prophecy: 1 } }
+      expect(
+        withYanagi({ ...m1, potential: 2 }).formula('Yanagi', disorder)
+      ).toBeCloseTo(
+        withYanagi({ ...m1, potential: 1 }, plus15).formula('Yanagi', disorder)
+      )
+    })
+
+    it("leaves a teammate's non-Disorder DMG unchanged", () => {
+      for (const name of notDisorder)
+        expect(
+          withYanagi({ potential: 6 }).formula('Yanagi', name),
+          name
+        ).toEqual(withYanagi({ potential: 1 }).formula('Yanagi', name))
+    })
+
+    it("is listed under Vivian in a teammate's buff list", () => {
+      const listedValues = (potential: number) => {
+        const { calc } = withYanagi({ potential })
+        const view = calc.withTag({ src: 'Vivian', dst: 'Yanagi' })
+        return listTeammateTeamBuffReads(view, 'Vivian', 0)
+          .filter(({ tag }) => tag.q === 'buff_')
+          .map((r) => view.compute(r).val)
+      }
+      expect(listedValues(2)).toContainEqual(expect.closeTo(0.15))
+      expect(listedValues(1)).not.toContainEqual(expect.closeTo(0.15))
     })
   })
 })

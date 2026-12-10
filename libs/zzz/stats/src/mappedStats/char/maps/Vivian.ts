@@ -28,6 +28,11 @@ const dm = {
       data_gen.skillParams['special']['SpecialAttackSongOfSilverWings'],
     EXSpecialAttackVioletRequiem:
       data_gen.skillParams['special']['EXSpecialAttackVioletRequiem'],
+    // Enhanced kit, from Potential Lv. 1
+    EXSpecialAttackFlutteringFrockPlunge:
+      data_gen.skillParams['special']['EXSpecialAttackFlutteringFrockPlunge'],
+    EXSpecialAttackNoblewomanTwirl:
+      data_gen.skillParams['special']['EXSpecialAttackNoblewomanTwirl'],
   },
   chain: {
     ChainAttackChorusOfCelestialWings:
@@ -54,6 +59,23 @@ const dm = {
     dmg: data_gen.coreParams[7][0],
     cooldown: data_gen.coreParams[8][0],
     flight_feathers: data_gen.coreParams[9][0],
+    // Feather economy of the enhanced kit. No formula reads these.
+    // Flight Feather - Overflow
+    overflow_excess_feathers: data_gen.coreParams[10][0],
+    overflow_stacks_gained: data_gen.coreParams[11][0],
+    overflow_max_stacks: data_gen.coreParams[12][0],
+    overflow_below_flight_feathers: data_gen.coreParams[13][0],
+    overflow_max_stacks_consumed: data_gen.coreParams[14][0],
+    overflow_flight_feathers_per_stack: data_gen.coreParams[15][0],
+    // Teammate EX Special Attack
+    teammate_ex_min_flight_feathers: data_gen.coreParams[16][0],
+    teammate_ex_max_guard_feathers: data_gen.coreParams[17][0],
+    teammate_ex_flight_feathers_consumed: data_gen.coreParams[18][0],
+    teammate_ex_guard_feathers_gained: data_gen.coreParams[19][0],
+    teammate_ex_cooldown: data_gen.coreParams[20][0],
+    // Teammate Perfect Assist
+    perfect_assist_flight_feathers: data_gen.coreParams[21][0],
+    perfect_assist_cooldown: data_gen.coreParams[22][0],
   },
   ability: {
     guard_feathers_consumed: data_gen.abilityParams[0],
@@ -80,6 +102,17 @@ const dm = {
     flight_feathers_gained: data_gen.mindscapeParams[5][1],
     max_guard_feathers_consumed: data_gen.mindscapeParams[5][2],
     max_bonus: data_gen.mindscapeParams[5][3],
+  },
+  // Per Potential level (index = level). Zero at Lv. 0 and 1, Potential
+  // Awakening values at Lv. 2-6
+  potential: {
+    featherbloom_anomBuildup_: data_gen.potentialParams[0],
+    common_dmg_: data_gen.potentialParams[1],
+    anomMas: data_gen.potentialParams[2],
+    max_stacks: data_gen.potentialParams[3],
+    duration: data_gen.potentialParams[4],
+    abloom_ratio_: data_gen.potentialParams[5],
+    disorder_dmg_: data_gen.potentialParams[6],
   },
 } as const
 

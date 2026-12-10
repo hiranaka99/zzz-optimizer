@@ -4,6 +4,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
 import {
   allBoolConditionals,
+  allNumConditionals,
   customDmg,
   own,
   ownBuff,
@@ -29,6 +30,15 @@ const { char } = own
 
 const { abloom, prophecy, fluttering_featherbloom_used } =
   allBoolConditionals(key)
+// Potential: stacks from using Basic Attack: Featherbloom. The stack cap (3)
+// is the same at every Potential Awakening level and 0 below them, so the
+// max over the levels is that cap
+const { featherbloom_stacks } = allNumConditionals(
+  key,
+  true,
+  0,
+  Math.max(...dm.potential.max_stacks)
+)
 
 const abilityCheck = (node: NumNode | number) =>
   cmpGE(
@@ -37,6 +47,32 @@ const abilityCheck = (node: NumNode | number) =>
     node
   )
 const m4_crit_ = ownBuff.combat.crit_.add(cmpGE(char.mindscape, 4, percent(1)))
+// Enhanced kit hits are hidden below Potential Lv. 1
+const enhancedKit = { cond: cmpGE(char.potential, 1, 'infer', '') }
+// Potential Awakening: Basic Attack: Featherbloom only
+const potential_featherbloom_anomBuildup_ = ownBuff.combat.anomBuildup_.add(
+  percent(subscript(char.potential, dm.potential.featherbloom_anomBuildup_))
+)
+// Potential Awakening: multiplier on her Core Passive Abloom ratio,
+// 100% + bonus. The bonus is modelled as scaling the ratio (not verified in
+// game). M2's Abloom bonus (`m2_anom_mv_mult_`) is left as it is, unscaled
+// by this: it is itself wrong (flat instead of x130%), and how the two
+// combine in game is to be decided when fixing it in #44
+const abloomRatioMult = percent(
+  sum(1, subscript(char.potential, dm.potential.abloom_ratio_))
+)
+/** Her Core Passive Abloom multiplier for one attribute's ratio `dmg` */
+const coreAbloom = (dmg: readonly number[]) =>
+  abloom.ifOn(
+    percent(
+      prod(
+        percent(subscript(char.core, dmg)),
+        percent(1 / dm.core.anomProf_step),
+        own.final.anomProf,
+        abloomRatioMult
+      )
+    )
+  )
 
 const sheet = register(
   key,
@@ -100,7 +136,28 @@ const sheet = register(
       { ...baseTag, damageType1: 'basic' },
       'atk',
       undefined,
+      m4_crit_,
+      potential_featherbloom_anomBuildup_
+    ),
+    // Enhanced kit EX Special Attacks
+    dmgDazeAndAnomOverride(
+      dm,
+      'special',
+      'EXSpecialAttackFlutteringFrockPlunge',
+      0,
+      { ...baseTag, damageType1: 'exSpecial' },
+      'atk',
+      enhancedKit,
       m4_crit_
+    ),
+    dmgDazeAndAnomOverride(
+      dm,
+      'special',
+      'EXSpecialAttackNoblewomanTwirl',
+      0,
+      { ...baseTag, damageType1: 'exSpecial' },
+      'atk',
+      enhancedKit
     )
   ),
 
@@ -115,75 +172,35 @@ const sheet = register(
     'core_ether_anom_mv_mult_',
     teamBuff.combat.anom_mv_mult_.ether.addWithDmgType(
       'abloom',
-      abloom.ifOn(
-        percent(
-          prod(
-            percent(subscript(char.core, dm.core.dmg_ether)),
-            percent(1 / dm.core.anomProf_step),
-            own.final.anomProf
-          )
-        )
-      )
+      coreAbloom(dm.core.dmg_ether)
     )
   ),
   registerBuff(
     'core_electric_anom_mv_mult_',
     teamBuff.combat.anom_mv_mult_.electric.addWithDmgType(
       'abloom',
-      abloom.ifOn(
-        percent(
-          prod(
-            percent(subscript(char.core, dm.core.dmg_electric)),
-            percent(1 / dm.core.anomProf_step),
-            own.final.anomProf
-          )
-        )
-      )
+      coreAbloom(dm.core.dmg_electric)
     )
   ),
   registerBuff(
     'core_fire_anom_mv_mult_',
     teamBuff.combat.anom_mv_mult_.fire.addWithDmgType(
       'abloom',
-      abloom.ifOn(
-        percent(
-          prod(
-            percent(subscript(char.core, dm.core.dmg_fire)),
-            percent(1 / dm.core.anomProf_step),
-            own.final.anomProf
-          )
-        )
-      )
+      coreAbloom(dm.core.dmg_fire)
     )
   ),
   registerBuff(
     'core_physical_anom_mv_mult_',
     teamBuff.combat.anom_mv_mult_.physical.addWithDmgType(
       'abloom',
-      abloom.ifOn(
-        percent(
-          prod(
-            percent(subscript(char.core, dm.core.dmg_physical)),
-            percent(1 / dm.core.anomProf_step),
-            own.final.anomProf
-          )
-        )
-      )
+      coreAbloom(dm.core.dmg_physical)
     )
   ),
   registerBuff(
     'core_ice_anom_mv_mult_',
     teamBuff.combat.anom_mv_mult_.ice.addWithDmgType(
       'abloom',
-      abloom.ifOn(
-        percent(
-          prod(
-            percent(subscript(char.core, dm.core.dmg_ice)),
-            percent(1 / dm.core.anomProf_step),
-            own.final.anomProf
-          )
-        )
-      )
+      coreAbloom(dm.core.dmg_ice)
     )
   ),
   registerBuff(
@@ -198,6 +215,21 @@ const sheet = register(
     teamBuff.combat.buff_.ether.addWithDmgType(
       'disorder',
       abilityCheck(percent(dm.ability.ether_anom_dmg_))
+    )
+  ),
+  registerBuff(
+    'potential_common_dmg_',
+    teamBuff.combat.common_dmg_.add(
+      prod(
+        featherbloom_stacks,
+        percent(subscript(char.potential, dm.potential.common_dmg_))
+      )
+    )
+  ),
+  registerBuff(
+    'potential_anomMas',
+    ownBuff.combat.anomMas.add(
+      prod(featherbloom_stacks, subscript(char.potential, dm.potential.anomMas))
     )
   ),
   registerBuff(
@@ -243,6 +275,20 @@ const sheet = register(
     'm4_atk_',
     ownBuff.combat.atk_.add(
       cmpGE(char.mindscape, 4, fluttering_featherbloom_used.ifOn(dm.m4.atk_))
+    )
+  ),
+  registerBuff(
+    'potential_featherbloom_anomBuildup_',
+    potential_featherbloom_anomBuildup_,
+    undefined,
+    undefined,
+    false
+  ),
+  registerBuff(
+    'potential_disorder_dmg_',
+    teamBuff.combat.buff_.addWithDmgType(
+      'disorder',
+      percent(subscript(char.potential, dm.potential.disorder_dmg_))
     )
   ),
   registerBuff(
