@@ -3,6 +3,7 @@ import {
   cmpGE,
   max,
   min,
+  type NumNode,
   prod,
   subscript,
   sum,
@@ -29,40 +30,53 @@ import {
 } from '../util'
 
 /**
- * Numbers the stats generator doesn't scrape (#6): they exist only in the skill
- * description text named above each entry. Re-check them after a data bump.
+ * Numbers that no generated stat carries (#6). Each one exists only in the
+ * skill description text (`char_Robin_gen.json`) or as an unparsed `{CAL:…}`
+ * string in `calcedParams` of `libs/zzz/stats/Data/Characters/Robin.json`,
+ * which no sheet reads. The source strings are quoted verbatim above each
+ * entry: search for them after a data bump and re-check the numbers.
+ *
+ * A value that grows with the Special Attack level is a `{ base, perLevel }`
+ * pair, read with `atSpecialLevel`.
  */
 const textValues = {
-  // Special Attack: All Voices Sing With Me, Guardian Aria: "When Robin's
+  // Special Attack: All Voices Sing With Me. Description text: "When Robin's
   // initial Max HP exceeds 16,000, every additional 1,000 HP increases DEF by
-  // {CAL:44+specialLevel*3}, up to a maximum of {CAL:440+specialLevel*30}.
-  // The DEF bonus reaches its maximum when Robin's Max initial HP reaches
-  // 26,000." (26,000 = 16,000 + 10 steps, so it follows from the rest.)
+  // <ct color=#2BAD00>{CAL:44+AvatarSkillLevel(1)*3,1,3}</ct>, up to a maximum
+  // of <ct color=#2BAD00>{CAL:440+AvatarSkillLevel(1)*30,1,2}</ct>." and "The
+  // DEF bonus reaches its maximum when Robin's Max initial HP reaches 26,000."
+  // (26,000 = 16,000 + 10 steps, so it follows from the rest.)
+  // calcedParams.special.SpecialAttackAllVoicesSingWithMe:
+  // "{CAL:44+specialLevel*3,1,3}" and "{CAL:440+specialLevel*30,1,2}"
   guardianAria: {
     hpThreshold: 16000,
     hpStep: 1000,
-    defPerStep: 44,
-    defPerStepPerLevel: 3,
-    maxDef: 440,
-    maxDefPerLevel: 30,
+    defPerStep: { base: 44, perLevel: 3 },
+    maxDef: { base: 440, perLevel: 30 },
   },
-  // Special Attack: All Voices Sing With Me: "All squad members also gain
-  // Harmonic Shield equal to 2% of Robin's Max initial HP for 15s."
-  allVoices_shield_: 0.02,
-  // Special Attack: Songs in Harmony: "grants all squad members Harmonic
-  // Shield equal to 4% of Robin's Max initial HP for 15s."
-  songsInHarmony_shield_: 0.04,
-  // EX Special Attack: Seismic Chorus: "grants all squad members Harmonic
-  // Shield equal to 8% of Robin's Max initial HP for 15s."
-  seismicChorus_shield_: 0.08,
-  // Entry Skill: Moment of Starglow: "grants all squad members Harmonic
-  // Shield equal to 4% of her Max initial HP for 15s."
-  starglow_shield_: 0.04,
-  // EX Special Attack: Seismic Chorus: "Robin's heavy attack DMG is
-  // additionally increased based on {CAL:0.44+AvatarSkillLevel(1)*0.08,100,2}%
-  // of her Max HP."
-  seismicChorus_hp_: 0.44,
-  seismicChorus_hp_perLevel_: 0.08,
+  // Share of Robin's initial Max HP that each skill grants as Harmonic Shield.
+  // Description text only; a tooltip tag ends right before each quote.
+  shieldShare: {
+    // Special Attack: All Voices Sing With Me: "equal to 2% of Robin's Max
+    // initial HP for 15s."
+    allVoices: 0.02,
+    // Special Attack: Songs in Harmony: "equal to 4% of Robin's Max initial HP
+    // for 15s."
+    songsInHarmony: 0.04,
+    // EX Special Attack: Seismic Chorus: "equal to 8% of Robin's Max initial HP
+    // for 15s."
+    seismicChorus: 0.08,
+    // Entry Skill: Moment of Starglow: "equal to 4% of her Max initial HP for
+    // 15s."
+    starglow: 0.04,
+  },
+  // EX Special Attack: Seismic Chorus. Description text: "Robin's heavy attack
+  // DMG is additionally increased based on
+  // <ct color=#2BAD00>{CAL:0.44+AvatarSkillLevel(1)*0.08,100,2}%</ct> of her
+  // Max HP."
+  // calcedParams.special.EXSpecialAttackSeismicChorus:
+  // "{CAL:0.44+specialLevel*0.08,100,2}%"
+  seismicChorus_hp_: { base: 0.44, perLevel: 0.08 },
 } as const
 
 const key: CharacterKey = 'Robin'
@@ -78,36 +92,48 @@ const { char } = own
 const { guardianAria, accentBeat, rousingAria, aftershock } =
   allBoolConditionals(key)
 
+/**
+ * A `textValues` pair at Robin's Special Attack level. `unit` wraps both
+ * numbers, e.g. `percent`.
+ */
+const atSpecialLevel = (
+  { base, perLevel }: { base: number; perLevel: number },
+  unit: (value: number) => number | NumNode = (value) => value
+) => sum(unit(base), prod(char.special, unit(perLevel)))
+
 // Guardian Aria: squad DEF from Robin's initial Max HP above the threshold,
 // linear between 1,000-HP steps and capped. Accent Beat raises the DEF and its
 // maximum by 25%.
-const ga = textValues.guardianAria
+const guardianAriaValues = textValues.guardianAria
 const guardianAria_def = teamBuff.combat.def.add(
   guardianAria.ifOn(
     prod(
       min(
-        sum(ga.maxDef, prod(char.special, ga.maxDefPerLevel)),
+        atSpecialLevel(guardianAriaValues.maxDef),
         prod(
-          max(0, prod(sum(own.initial.hp, -ga.hpThreshold), 1 / ga.hpStep)),
-          sum(ga.defPerStep, prod(char.special, ga.defPerStepPerLevel))
+          max(
+            0,
+            prod(
+              sum(own.initial.hp, -guardianAriaValues.hpThreshold),
+              1 / guardianAriaValues.hpStep
+            )
+          ),
+          atSpecialLevel(guardianAriaValues.defPerStep)
         )
       ),
-      accentBeat.ifOn(sum(1, percent(dm.core.accentBeat_)), 1)
+      accentBeat.ifOn(sum(1, percent(dm.core.guardianAria_def_)), 1)
     )
   )
 )
 
-// Share of her Max HP that Seismic Chorus adds as flat DMG. Mindscape 6
+// Flat DMG that Seismic Chorus gains per point of her Max HP. Mindscape 6
 // multiplies it ("increases to 200%").
-const seismicChorus_hp_ = prod(
-  sum(
-    percent(textValues.seismicChorus_hp_),
-    prod(char.special, percent(textValues.seismicChorus_hp_perLevel_))
-  ),
+const seismicChorus_flatDmgPerHp = prod(
+  atSpecialLevel(textValues.seismicChorus_hp_, percent),
   cmpGE(char.mindscape, 6, dm.m6.flat_dmg_mult, 1)
 )
 const exSpecial_flat_dmg = ownBuff.combat.flat_dmg.add(
-  prod(own.final.hp, seismicChorus_hp_)
+  prod(own.final.hp, seismicChorus_flatDmgPerHp)
 )
 // Mindscape 6: "Seismic Chorus is guaranteed to CRIT."
 const m6_exSpecial_crit_ = ownBuff.combat.crit_.add(
@@ -160,19 +186,19 @@ const sheet = register(
   // Harmonic Shield granted by each skill, and the maximum (Core Skill)
   ...customShield(
     'allVoices_shield',
-    harmonicShield(textValues.allVoices_shield_)
+    harmonicShield(textValues.shieldShare.allVoices)
   ),
   ...customShield(
     'songsInHarmony_shield',
-    harmonicShield(textValues.songsInHarmony_shield_)
+    harmonicShield(textValues.shieldShare.songsInHarmony)
   ),
   ...customShield(
     'seismicChorus_shield',
-    harmonicShield(textValues.seismicChorus_shield_)
+    harmonicShield(textValues.shieldShare.seismicChorus)
   ),
   ...customShield(
     'starglow_shield',
-    harmonicShield(textValues.starglow_shield_)
+    harmonicShield(textValues.shieldShare.starglow)
   ),
   ...customShield('core_maxShield', harmonicShield(dm.core.maxShield_)),
 

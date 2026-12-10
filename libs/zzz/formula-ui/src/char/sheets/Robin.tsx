@@ -10,8 +10,17 @@ const cond = Robin.conditionals
 const buff = Robin.buffs
 const formula = Robin.formulas
 
+/** Names of the formulas that are a shield */
+type ShieldFormula = {
+  [Name in keyof typeof formula]: (typeof formula)[Name]['tag'] extends {
+    q: 'shield'
+  }
+    ? Name
+    : never
+}[keyof typeof formula]
+
 /** Harmonic Shield field, titled by its label in char_Robin */
-function shieldField(name: keyof typeof formula) {
+function shieldField(name: ShieldFormula) {
   return {
     type: 'fields',
     fields: [{ title: ch(name), fieldRef: formula[name].tag }],

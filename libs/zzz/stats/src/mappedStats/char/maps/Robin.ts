@@ -57,7 +57,7 @@ const dm = {
     accentBeatGained: data_gen.coreParams[9][0],
     accentBeatMax: data_gen.coreParams[10][0],
     accentBeatConsumed: data_gen.coreParams[11][0],
-    accentBeat_: data_gen.coreParams[12][0],
+    guardianAria_def_: data_gen.coreParams[12][0],
     energy: data_gen.coreParams[13][0],
   },
   ability: {

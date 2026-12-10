@@ -95,21 +95,26 @@ function squadCalculator(members: readonly SquadMember[]) {
   return new Calculator(keys, values, compileTagMapValues(keys, data))
 }
 
-/** Reads any member's final stats and hit DMG, from that member's view */
+/**
+ * Reads any member's initial and final stats and formulas (hit DMG, shields),
+ * from that member's view
+ */
 function squad(members: readonly SquadMember[]) {
   const calc = squadCalculator(members)
   const view = (key: CharacterKey) => calc.withTag({ src: key, dst: key })
   return {
     calc,
+    initial: (key: CharacterKey, stat: keyof typeof own.initial) =>
+      view(key).compute(own.initial[stat]).val,
     final: (key: CharacterKey, stat: keyof typeof own.final) =>
       view(key).compute(own.final[stat]).val,
-    hit: <K extends CharacterKey>(
+    formula: <K extends CharacterKey>(
       key: K,
-      formula: keyof (typeof formulas)[K] & string
+      name: keyof (typeof formulas)[K] & string
     ) =>
       view(key).compute(
         read(
-          (formulas[key] as Record<string, { tag: Tag }>)[formula].tag,
+          (formulas[key] as Record<string, { tag: Tag }>)[name].tag,
           undefined
         )
       ).val,
@@ -316,9 +321,10 @@ describe('Sunbringer Emberburst', () => {
   })
 })
 
+const anbyHit = 'BasicAttackTurboVolt_0:standardDmg'
+
 describe('squad', () => {
   const lucia = conditionals.Lucia
-  const anbyHit = 'BasicAttackTurboVolt_0:standardDmg'
 
   it("gives a teammate the owner's squad buff only while it is on", () => {
     const off = squad([{ key: 'Lucia' }, { key: 'Anby' }])
@@ -356,13 +362,13 @@ describe('squad', () => {
       { key: 'Lucia', core: 3, conds: rhyme },
       { key: 'Anby' },
     ])
-    expect(off.hit('Anby', anbyHit)).toBeGreaterThan(0)
+    expect(off.formula('Anby', anbyHit)).toBeGreaterThan(0)
     // Core Passive: +20% DMG at Core Skill level 6, +15% at level 3
-    expect(core6.hit('Anby', anbyHit)).toBeCloseTo(
-      1.2 * off.hit('Anby', anbyHit)
+    expect(core6.formula('Anby', anbyHit)).toBeCloseTo(
+      1.2 * off.formula('Anby', anbyHit)
     )
-    expect(core3.hit('Anby', anbyHit)).toBeCloseTo(
-      1.15 * off.hit('Anby', anbyHit)
+    expect(core3.formula('Anby', anbyHit)).toBeCloseTo(
+      1.15 * off.formula('Anby', anbyHit)
     )
   })
 
@@ -389,8 +395,8 @@ describe('squad', () => {
       { key: 'Anby', skills: { basic: 1 } },
     ])
     expect(lowBasic.final('Anby', 'atk')).toEqual(base.final('Anby', 'atk'))
-    expect(lowBasic.hit('Anby', anbyHit)).toBeLessThan(
-      base.hit('Anby', anbyHit)
+    expect(lowBasic.formula('Anby', anbyHit)).toBeLessThan(
+      base.formula('Anby', anbyHit)
     )
   })
 })
@@ -427,21 +433,44 @@ describe('Robin', () => {
   )
   const dmgHits = hits.filter(({ ability }) => !dazeOnly.includes(ability))
   type RobinFormula = keyof (typeof formulas)['Robin'] & string
-  const formula = (hit: string, q = 'standardDmg') =>
+  const formulaName = (hit: string, q = 'standardDmg') =>
     `${hit}:${q}` as RobinFormula
+  const robinHit = formulaName('BasicAttackGentleNotes_0')
+  const seismicChorus = formulaName('EXSpecialAttackSeismicChorus_0')
+  const sunbringerHit = 'BasicAttackThornbreak_0:sharpDmg'
+
+  const cond = conditionals.Robin
+  const guardianAria = { [cond.guardianAria.name]: 1 }
+  const accentBeat = { [cond.accentBeat.name]: 1 }
+
+  /**
+   * Names of the buffs on Robin's teammate card on `receiver`'s optimize page:
+   * Robin gives, `receiver` receives
+   */
+  const listedBuffs = (
+    { calc }: ReturnType<typeof squad>,
+    receiver: CharacterKey,
+    mindscape = 0
+  ) =>
+    listTeammateTeamBuffReads(
+      calc.withTag({ src: 'Robin', dst: receiver }),
+      'Robin',
+      mindscape
+    ).map(({ tag }) => tag.name)
 
   it('has DMG, Daze and Anomaly Buildup for every hit', () => {
     const robin = squad([{ key: 'Robin' }])
     for (const { ability, hit } of hits) {
       for (const q of ['standardDmg', 'dazeBuildup', 'anomBuildup'])
-        expect(Object.keys(formulas.Robin)).toContain(formula(hit, q))
+        expect(Object.keys(formulas.Robin)).toContain(formulaName(hit, q))
       expect(
-        robin.hit('Robin', formula(hit, 'dazeBuildup')),
+        robin.formula('Robin', formulaName(hit, 'dazeBuildup')),
         hit
       ).toBeGreaterThan(0)
       if (dazeOnly.includes(ability))
-        expect(robin.hit('Robin', formula(hit)), hit).toEqual(0)
-      else expect(robin.hit('Robin', formula(hit)), hit).toBeGreaterThan(0)
+        expect(robin.formula('Robin', formulaName(hit)), hit).toEqual(0)
+      else
+        expect(robin.formula('Robin', formulaName(hit)), hit).toBeGreaterThan(0)
     }
   })
 
@@ -457,12 +486,14 @@ describe('Robin', () => {
     const atkRatio = atk.final('Robin', 'atk') / base.final('Robin', 'atk')
     expect(atkRatio).toBeGreaterThan(1)
     for (const { ability, hit } of dmgHits) {
-      const b = base.hit('Robin', formula(hit))
-      expect(ether.hit('Robin', formula(hit)), hit).toBeCloseTo(1.5 * b)
-      expect(physical.hit('Robin', formula(hit)), hit).toEqual(b)
+      const b = base.formula('Robin', formulaName(hit))
+      expect(ether.formula('Robin', formulaName(hit)), hit).toBeCloseTo(1.5 * b)
+      expect(physical.formula('Robin', formulaName(hit)), hit).toEqual(b)
       // Seismic Chorus also has an HP part (see "Seismic Chorus HP bonus")
       if (ability === 'EXSpecialAttackSeismicChorus') continue
-      expect(atk.hit('Robin', formula(hit)), hit).toBeCloseTo(atkRatio * b)
+      expect(atk.formula('Robin', formulaName(hit)), hit).toBeCloseTo(
+        atkRatio * b
+      )
     }
   })
 
@@ -475,10 +506,12 @@ describe('Robin', () => {
       },
     ])
     for (const { ability, hit } of dmgHits) {
-      const b = base.hit('Robin', formula(hit))
+      const b = base.formula('Robin', formulaName(hit))
       if (aftershocks.includes(ability))
-        expect(bonus.hit('Robin', formula(hit)), hit).toBeCloseTo(1.5 * b)
-      else expect(bonus.hit('Robin', formula(hit)), hit).toEqual(b)
+        expect(bonus.formula('Robin', formulaName(hit)), hit).toBeCloseTo(
+          1.5 * b
+        )
+      else expect(bonus.formula('Robin', formulaName(hit)), hit).toEqual(b)
     }
   })
 
@@ -495,19 +528,23 @@ describe('Robin', () => {
   })
 
   it('raises her skill levels at Mindscapes 3 and 5', () => {
-    const special = formula('SpecialAttackAllVoicesSingWithMe_0')
-    const basic = formula('BasicAttackGentleNotes_0')
+    const special = formulaName('SpecialAttackAllVoicesSingWithMe_0')
+    const basic = formulaName('BasicAttackGentleNotes_0')
     const m0 = squad([{ key: 'Robin' }])
     const m3 = squad([{ key: 'Robin', mindscape: 3 }])
     const m5 = squad([{ key: 'Robin', mindscape: 5 }])
     const lv13 = squad([{ key: 'Robin', skills: { special: 13, basic: 13 } }])
     const lv15 = squad([{ key: 'Robin', skills: { special: 15, basic: 15 } }])
-    expect(m0.hit('Robin', special)).toBeLessThan(m3.hit('Robin', special))
-    expect(m3.hit('Robin', special)).toBeCloseTo(lv13.hit('Robin', special))
-    expect(m3.hit('Robin', basic)).toBeCloseTo(lv13.hit('Robin', basic))
+    expect(m0.formula('Robin', special)).toBeLessThan(
+      m3.formula('Robin', special)
+    )
+    expect(m3.formula('Robin', special)).toBeCloseTo(
+      lv13.formula('Robin', special)
+    )
+    expect(m3.formula('Robin', basic)).toBeCloseTo(lv13.formula('Robin', basic))
     // M5 also has the +10% DMG of M4
-    expect(m5.hit('Robin', special)).toBeCloseTo(
-      1.1 * lv15.hit('Robin', special)
+    expect(m5.formula('Robin', special)).toBeCloseTo(
+      1.1 * lv15.formula('Robin', special)
     )
   })
 
@@ -521,14 +558,12 @@ describe('Robin', () => {
       core_maxShield: 0.12,
     } as const
     const shieldNames = Object.keys(shields) as (keyof typeof shields)[]
-    const initialHp = ({ calc }: ReturnType<typeof squad>) =>
-      calc.withTag({ src: 'Robin', dst: 'Robin' }).compute(own.initial.hp).val
 
     it('grants 2% / 4% / 8% / 4% of her initial Max HP, up to 12%', () => {
       const robin = squad([{ key: 'Robin' }])
       for (const name of shieldNames)
-        expect(robin.hit('Robin', name), name).toBeCloseTo(
-          shields[name] * initialHp(robin)
+        expect(robin.formula('Robin', name), name).toBeCloseTo(
+          shields[name] * robin.initial('Robin', 'hp')
         )
     })
 
@@ -537,10 +572,12 @@ describe('Robin', () => {
       const more = squad([
         { key: 'Robin', stats: [ownBuff.initial.hp.add(1000)] },
       ])
-      expect(initialHp(more)).toBeCloseTo(initialHp(base) + 1000)
+      expect(more.initial('Robin', 'hp')).toBeCloseTo(
+        base.initial('Robin', 'hp') + 1000
+      )
       for (const name of shieldNames)
         expect(
-          more.hit('Robin', name) - base.hit('Robin', name),
+          more.formula('Robin', name) - base.formula('Robin', name),
           name
         ).toBeCloseTo(shields[name] * 1000)
     })
@@ -554,14 +591,13 @@ describe('Robin', () => {
         base.final('Robin', 'hp')
       )
       for (const name of shieldNames)
-        expect(combatHp.hit('Robin', name), name).toEqual(
-          base.hit('Robin', name)
+        expect(combatHp.formula('Robin', name), name).toEqual(
+          base.formula('Robin', name)
         )
     })
   })
 
   describe('Seismic Chorus HP bonus', () => {
-    const seismicChorus = formula('EXSpecialAttackSeismicChorus_0')
     const moreHp = ownBuff.combat.hp_.add(0.5)
     /** DMG multipliers of a hit: the DMG that 1 flat DMG adds to it */
     const multipliers = (robin: SquadMember, hit: RobinFormula) =>
@@ -570,7 +606,7 @@ describe('Robin', () => {
           ...robin,
           stats: [...(robin.stats ?? []), ownBuff.combat.flat_dmg.add(1)],
         },
-      ]).hit('Robin', hit) - squad([robin]).hit('Robin', hit)
+      ]).formula('Robin', hit) - squad([robin]).formula('Robin', hit)
 
     it.each([1, 12, 16])(
       'adds (44% + 8% × Special Attack Lv %i) of her Max HP to its DMG',
@@ -582,7 +618,8 @@ describe('Robin', () => {
         const addedHp = hp.final('Robin', 'hp') - base.final('Robin', 'hp')
         expect(addedHp).toBeGreaterThan(0)
         expect(
-          hp.hit('Robin', seismicChorus) - base.hit('Robin', seismicChorus)
+          hp.formula('Robin', seismicChorus) -
+            base.formula('Robin', seismicChorus)
         ).toBeCloseTo(
           addedHp * (0.44 + 0.08 * special) * multipliers(robin, seismicChorus)
         )
@@ -596,7 +633,8 @@ describe('Robin', () => {
         const base = squad([robin])
         const hp = squad([{ ...robin, stats: [moreHp] }])
         return (
-          (hp.hit('Robin', seismicChorus) - base.hit('Robin', seismicChorus)) /
+          (hp.formula('Robin', seismicChorus) -
+            base.formula('Robin', seismicChorus)) /
           (hp.final('Robin', 'hp') - base.final('Robin', 'hp')) /
           multipliers(robin, seismicChorus)
         )
@@ -615,8 +653,8 @@ describe('Robin', () => {
         base.final('Robin', 'hp') *
         (0.44 + 0.08 * 11) *
         multipliers(robin, seismicChorus)
-      expect(atk.hit('Robin', seismicChorus) - hpPart).toBeCloseTo(
-        atkRatio * (base.hit('Robin', seismicChorus) - hpPart)
+      expect(atk.formula('Robin', seismicChorus) - hpPart).toBeCloseTo(
+        atkRatio * (base.formula('Robin', seismicChorus) - hpPart)
       )
     })
 
@@ -624,28 +662,26 @@ describe('Robin', () => {
       const base = squad([{ key: 'Robin' }])
       const hp = squad([{ key: 'Robin', stats: [moreHp] }])
       for (const { hit } of dmgHits) {
-        if (formula(hit) === seismicChorus) continue
-        expect(hp.hit('Robin', formula(hit)), hit).toEqual(
-          base.hit('Robin', formula(hit))
+        if (formulaName(hit) === seismicChorus) continue
+        expect(hp.formula('Robin', formulaName(hit)), hit).toEqual(
+          base.formula('Robin', formulaName(hit))
         )
       }
     })
   })
 
   describe('Rousing Aria', () => {
-    const anbyHit = 'BasicAttackTurboVolt_0:standardDmg'
-    const robinHit = formula('BasicAttackGentleNotes_0')
-    const on = { [conditionals.Robin.rousingAria.name]: 1 }
+    const on = { [cond.rousingAria.name]: 1 }
 
     it('raises the DMG of the whole squad by her Core Skill level', () => {
       const off = squad([{ key: 'Robin' }, { key: 'Anby' }])
       const core6 = squad([{ key: 'Robin', conds: on }, { key: 'Anby' }])
       // Core Skill F: +20% DMG
-      expect(core6.hit('Anby', anbyHit)).toBeCloseTo(
-        1.2 * off.hit('Anby', anbyHit)
+      expect(core6.formula('Anby', anbyHit)).toBeCloseTo(
+        1.2 * off.formula('Anby', anbyHit)
       )
-      expect(core6.hit('Robin', robinHit)).toBeCloseTo(
-        1.2 * off.hit('Robin', robinHit)
+      expect(core6.formula('Robin', robinHit)).toBeCloseTo(
+        1.2 * off.formula('Robin', robinHit)
       )
       // Lowest Core Skill level: +10% DMG
       const off0 = squad([{ key: 'Robin', core: 0 }, { key: 'Anby' }])
@@ -653,29 +689,30 @@ describe('Robin', () => {
         { key: 'Robin', core: 0, conds: on },
         { key: 'Anby' },
       ])
-      expect(core0.hit('Anby', anbyHit)).toBeCloseTo(
-        1.1 * off0.hit('Anby', anbyHit)
+      expect(core0.formula('Anby', anbyHit)).toBeCloseTo(
+        1.1 * off0.formula('Anby', anbyHit)
       )
-      expect(core0.hit('Robin', robinHit)).toBeCloseTo(
-        1.1 * off0.hit('Robin', robinHit)
+      expect(core0.formula('Robin', robinHit)).toBeCloseTo(
+        1.1 * off0.formula('Robin', robinHit)
       )
     })
 
     it('gives no DMG while off, and is off by default', () => {
       const unset = squad([{ key: 'Robin' }, { key: 'Anby' }])
       const off = squad([
-        {
-          key: 'Robin',
-          conds: { [conditionals.Robin.rousingAria.name]: 0 },
-        },
+        { key: 'Robin', conds: { [cond.rousingAria.name]: 0 } },
         { key: 'Anby' },
       ])
       for (const key of ['Robin', 'Anby'] as const) {
         expect(unset.final(key, 'common_dmg_')).toEqual(0)
         expect(off.final(key, 'common_dmg_')).toEqual(0)
       }
-      expect(off.hit('Anby', anbyHit)).toEqual(unset.hit('Anby', anbyHit))
-      expect(off.hit('Robin', robinHit)).toEqual(unset.hit('Robin', robinHit))
+      expect(off.formula('Anby', anbyHit)).toEqual(
+        unset.formula('Anby', anbyHit)
+      )
+      expect(off.formula('Robin', robinHit)).toEqual(
+        unset.formula('Robin', robinHit)
+      )
     })
   })
 
@@ -736,261 +773,241 @@ describe('Robin', () => {
   })
 
   it("lists Rousing Aria and the Additional Ability in a teammate's buff list", () => {
-    const { calc } = squad([{ key: 'Robin' }, { key: 'Anby' }])
-    // Robin's teammate card on Anby's optimize page: Robin gives, Anby receives
-    const names = listTeammateTeamBuffReads(
-      calc.withTag({ src: 'Robin', dst: 'Anby' }),
-      'Robin',
-      0
-    ).map(({ tag }) => tag.name)
+    const names = listedBuffs(
+      squad([{ key: 'Robin' }, { key: 'Anby' }]),
+      'Anby'
+    )
     expect(names).toEqual(
       expect.arrayContaining(['core_common_dmg_', 'ability_atk'])
     )
   })
-})
 
-describe('Robin Guardian Aria', () => {
-  const cond = conditionals.Robin
-  const guardianAria = { [cond.guardianAria.name]: 1 }
-  const accentBeat = { [cond.accentBeat.name]: 1 }
-  const bothOn = { ...guardianAria, ...accentBeat }
-  const baseInitialHp = squad([{ key: 'Robin' }])
-    .calc.withTag({ src: 'Robin', dst: 'Robin' })
-    .compute(own.initial.hp).val
+  describe('Guardian Aria', () => {
+    const bothOn = { ...guardianAria, ...accentBeat }
+    const baseInitialHp = squad([{ key: 'Robin' }]).initial('Robin', 'hp')
 
-  /** Robin with exactly `hp` initial Max HP, next to a Sunbringer */
-  function withHp(hp: number, conds: Record<string, number> = {}) {
-    return squad([
-      {
-        key: 'Robin',
-        stats: [ownBuff.initial.hp.add(hp - baseInitialHp)],
-        conds,
-      },
-      { key: 'Sunbringer' },
-    ])
-  }
-  /** Flat DEF that Guardian Aria gives `member` */
-  function guardianAriaDef(
-    hp: number,
-    conds: Record<string, number>,
-    member: CharacterKey = 'Robin'
-  ) {
-    return (
-      withHp(hp, conds).final(member, 'def') - withHp(hp).final(member, 'def')
-    )
-  }
-
-  // Special Attack level 11: 44 + 3 × 11 = 77 DEF per 1,000 HP, 440 + 30 × 11 = 770 at most
-  it.each([
-    [15000, 0],
-    [16000, 0],
-    [21000, 385],
-    [26000, 770],
-    [30000, 770],
-  ])('gives DEF by initial Max HP (%i HP: %d DEF)', (hp, def) => {
-    expect(guardianAriaDef(hp, guardianAria)).toBeCloseTo(def)
-  })
-
-  // Accent Beat: +25% DEF and +25% maximum
-  it.each([
-    [16000, 0],
-    [21000, 481.25],
-    [26000, 962.5],
-    [30000, 962.5],
-  ])('gives 1.25 times the DEF with Accent Beat (%i HP: %d DEF)', (hp, def) => {
-    expect(guardianAriaDef(hp, bothOn)).toBeCloseTo(def)
-  })
-
-  it('gives no DEF with Accent Beat alone or with both toggles off', () => {
-    expect(guardianAriaDef(30000, accentBeat)).toEqual(0)
-    const off = { [cond.guardianAria.name]: 0, [cond.accentBeat.name]: 0 }
-    expect(guardianAriaDef(30000, off)).toEqual(0)
-    // Both toggles are off by default
-    expect(withHp(30000).final('Robin', 'def')).toEqual(
-      withHp(30000, off).final('Robin', 'def')
-    )
-  })
-
-  it('gives the DEF to Robin and her teammate', () => {
-    expect(guardianAriaDef(21000, guardianAria, 'Sunbringer')).toBeCloseTo(385)
-    expect(guardianAriaDef(21000, bothOn, 'Sunbringer')).toBeCloseTo(481.25)
-  })
-
-  it("raises an Armorer teammate's Sharp DMG", () => {
-    const sharpHit = 'BasicAttackThornbreak_0:sharpDmg'
-    const off = withHp(26000).hit('Sunbringer', sharpHit)
-    expect(off).toBeGreaterThan(0)
-    expect(
-      withHp(26000, guardianAria).hit('Sunbringer', sharpHit)
-    ).toBeGreaterThan(off)
-  })
-
-  it("is listed under Robin's name in a teammate's buff list", () => {
-    const { calc } = withHp(21000, guardianAria)
-    // The optimizer's teammate tag: Robin applies, the main agent receives
-    const reads = listTeammateTeamBuffReads(
-      calc.withTag({ src: 'Robin', dst: 'Sunbringer' }),
-      'Robin',
-      0
-    )
-    expect(reads.map(({ tag }) => tag.name)).toContain('guardianAria_def')
-  })
-})
-
-describe('Robin Mindscapes', () => {
-  const cond = conditionals.Robin
-  const guardianAria = { [cond.guardianAria.name]: 1 }
-  const accentBeat = { [cond.accentBeat.name]: 1 }
-  const members = ['Robin', 'Sunbringer'] as const
-
-  /** Robin at a Mindscape level, next to a Sunbringer */
-  function at(mindscape: number, conds: Record<string, number> = {}) {
-    return squad([{ key: 'Robin', mindscape, conds }, { key: 'Sunbringer' }])
-  }
-
-  it("lists her squad buffs in a teammate's buff list from their Mindscape on", () => {
-    /** Robin's Mindscape buffs on her teammate card, on Sunbringer's page */
-    const listed = (mindscape: number) =>
-      listTeammateTeamBuffReads(
-        at(mindscape).calc.withTag({ src: 'Robin', dst: 'Sunbringer' }),
-        'Robin',
-        mindscape
+    /** Robin with exactly `hp` initial Max HP, next to a Sunbringer */
+    function withHp(hp: number, conds: Record<string, number> = {}) {
+      return squad([
+        {
+          key: 'Robin',
+          stats: [ownBuff.initial.hp.add(hp - baseInitialHp)],
+          conds,
+        },
+        { key: 'Sunbringer' },
+      ])
+    }
+    /** Flat DEF that Guardian Aria gives `member` */
+    function guardianAriaDef(
+      hp: number,
+      conds: Record<string, number>,
+      member: CharacterKey = 'Robin'
+    ) {
+      return (
+        withHp(hp, conds).final(member, 'def') - withHp(hp).final(member, 'def')
       )
-        .map(({ tag }) => tag.name)
-        .filter((name) => name?.match(/^m\d_/))
-        .sort()
-    expect(listed(0)).toEqual([])
-    expect(listed(1)).toEqual(['m1_defIgn_'])
-    expect(listed(2)).toEqual(['m1_defIgn_', 'm2_resIgn_'])
-    // M4 and the Seismic Chorus CRIT are Robin's own, so they are never listed
-    expect(listed(6)).toEqual(['m1_defIgn_', 'm2_resIgn_', 'm6_sharp_dmg_'])
-  })
+    }
 
-  describe('M1', () => {
-    it('makes the squad ignore 20% DEF with Accent Beat, with or without Guardian Aria', () => {
-      for (const key of members) {
-        expect(at(1, accentBeat).final(key, 'defIgn_'), key).toBeCloseTo(0.2)
-        expect(
-          at(1, { ...accentBeat, ...guardianAria }).final(key, 'defIgn_'),
-          key
-        ).toBeCloseTo(0.2)
+    // Special Attack level 11: 44 + 3 × 11 = 77 DEF per 1,000 HP, 440 + 30 × 11 = 770 at most
+    it.each([
+      [15000, 0],
+      [16000, 0],
+      [21000, 385],
+      [26000, 770],
+      [30000, 770],
+    ])('gives DEF by initial Max HP (%i HP: %d DEF)', (hp, def) => {
+      expect(guardianAriaDef(hp, guardianAria)).toBeCloseTo(def)
+    })
+
+    // Accent Beat: +25% DEF and +25% maximum
+    it.each([
+      [16000, 0],
+      [21000, 481.25],
+      [26000, 962.5],
+      [30000, 962.5],
+    ])(
+      'gives 1.25 times the DEF with Accent Beat (%i HP: %d DEF)',
+      (hp, def) => {
+        expect(guardianAriaDef(hp, bothOn)).toBeCloseTo(def)
       }
-    })
+    )
 
-    it('ignores no DEF below M1 or with Accent Beat off', () => {
-      for (const key of members) {
-        expect(at(0, accentBeat).final(key, 'defIgn_'), key).toEqual(0)
-        expect(at(1).final(key, 'defIgn_'), key).toEqual(0)
-        expect(at(1, guardianAria).final(key, 'defIgn_'), key).toEqual(0)
-        expect(
-          at(1, { [cond.accentBeat.name]: 0 }).final(key, 'defIgn_'),
-          key
-        ).toEqual(0)
-      }
-    })
-  })
-
-  describe('M2', () => {
-    it('makes the squad ignore 15% All-Attribute RES after an Aftershock', () => {
-      const aftershock = at(2, { [cond.aftershock.name]: 1 })
-      for (const key of members)
-        expect(aftershock.final(key, 'resIgn_'), key).toBeCloseTo(0.15)
-    })
-
-    it('ignores no RES below M2 or with the toggle off, its default', () => {
-      const m1 = at(1, { [cond.aftershock.name]: 1 })
-      const unset = at(2)
-      const off = at(2, { [cond.aftershock.name]: 0 })
-      for (const key of members) {
-        expect(m1.final(key, 'resIgn_'), key).toEqual(0)
-        expect(unset.final(key, 'resIgn_'), key).toEqual(0)
-        expect(off.final(key, 'resIgn_'), key).toEqual(0)
-      }
-    })
-  })
-
-  describe('M4', () => {
-    const robinHit = 'BasicAttackGentleNotes_0:standardDmg'
-    const teammateHit = 'BasicAttackThornbreak_0:sharpDmg'
-
-    it("raises Robin's own DMG by 10%, and no teammate's", () => {
-      const m3 = at(3)
-      const m4 = at(4)
-      expect(m4.final('Robin', 'common_dmg_')).toBeCloseTo(0.1)
-      expect(m4.final('Sunbringer', 'common_dmg_')).toEqual(0)
-      // M3 and M4 have the same skill levels
-      expect(m4.hit('Robin', robinHit)).toBeCloseTo(
-        1.1 * m3.hit('Robin', robinHit)
-      )
-      expect(m4.hit('Sunbringer', teammateHit)).toEqual(
-        m3.hit('Sunbringer', teammateHit)
+    it('gives no DEF with Accent Beat alone or with both toggles off', () => {
+      expect(guardianAriaDef(30000, accentBeat)).toEqual(0)
+      const off = { [cond.guardianAria.name]: 0, [cond.accentBeat.name]: 0 }
+      expect(guardianAriaDef(30000, off)).toEqual(0)
+      // Both toggles are off by default
+      expect(withHp(30000).final('Robin', 'def')).toEqual(
+        withHp(30000, off).final('Robin', 'def')
       )
     })
 
-    it('gives no DMG below M4', () => {
-      expect(at(3).final('Robin', 'common_dmg_')).toEqual(0)
+    it('gives the DEF to Robin and her teammate', () => {
+      expect(guardianAriaDef(21000, guardianAria, 'Sunbringer')).toBeCloseTo(
+        385
+      )
+      expect(guardianAriaDef(21000, bothOn, 'Sunbringer')).toBeCloseTo(481.25)
+    })
+
+    it("raises an Armorer teammate's Sharp DMG", () => {
+      const off = withHp(26000).formula('Sunbringer', sunbringerHit)
+      expect(off).toBeGreaterThan(0)
+      expect(
+        withHp(26000, guardianAria).formula('Sunbringer', sunbringerHit)
+      ).toBeGreaterThan(off)
+    })
+
+    it("is listed under Robin's name in a teammate's buff list", () => {
+      expect(listedBuffs(withHp(21000, guardianAria), 'Sunbringer')).toContain(
+        'guardianAria_def'
+      )
     })
   })
 
-  describe('M6', () => {
-    /** Sharp DMG that Guardian Aria gives `key` at a Mindscape level */
-    const sharpDmg = (mindscape: number, key: CharacterKey) =>
-      at(mindscape, guardianAria).final(key, 'sharp_dmg_') -
-      at(mindscape).final(key, 'sharp_dmg_')
+  describe('Mindscapes', () => {
+    const members = ['Robin', 'Sunbringer'] as const
 
-    it('raises the Sharp DMG of the squad by 15% with Guardian Aria', () => {
-      for (const key of members) expect(sharpDmg(6, key), key).toBeCloseTo(0.15)
+    /** Robin at a Mindscape level, next to a Sunbringer */
+    function at(mindscape: number, conds: Record<string, number> = {}) {
+      return squad([{ key: 'Robin', mindscape, conds }, { key: 'Sunbringer' }])
+    }
+
+    it("lists her squad buffs in a teammate's buff list from their Mindscape on", () => {
+      /** Robin's Mindscape buffs on her teammate card, on Sunbringer's page */
+      const listed = (mindscape: number) =>
+        listedBuffs(at(mindscape), 'Sunbringer', mindscape)
+          .filter((name) => name?.match(/^m\d_/))
+          .sort()
+      expect(listed(0)).toEqual([])
+      expect(listed(1)).toEqual(['m1_defIgn_'])
+      expect(listed(2)).toEqual(['m1_defIgn_', 'm2_resIgn_'])
+      // M4 and the Seismic Chorus CRIT are Robin's own, so they are never listed
+      expect(listed(6)).toEqual(['m1_defIgn_', 'm2_resIgn_', 'm6_sharp_dmg_'])
     })
 
-    it('gives no Sharp DMG below M6 or with Guardian Aria off', () => {
-      for (const key of members) {
-        expect(sharpDmg(5, key), key).toEqual(0)
-        expect(at(6).final(key, 'sharp_dmg_'), key).toEqual(
-          at(5).final(key, 'sharp_dmg_')
-        )
-        expect(
-          at(6, { [cond.guardianAria.name]: 0 }).final(key, 'sharp_dmg_'),
-          key
-        ).toEqual(at(5).final(key, 'sharp_dmg_'))
-      }
-    })
-
-    describe('Seismic Chorus CRIT', () => {
-      const seismicChorus = 'EXSpecialAttackSeismicChorus_0:standardDmg'
-      const otherHits = [
-        'BasicAttackGentleNotes_0:standardDmg',
-        'SpecialAttackSongsInHarmony_0:standardDmg',
-        'AssistFollowUpPerfectRhythm_0:standardDmg',
-        'UltimateStellarConcerto_0:standardDmg',
-      ] as const
-      /** Robin's hits, and their CRIT values: the same hits at 100% CRIT Rate */
-      const hits = (mindscape: number) => ({
-        dmg: squad([{ key: 'Robin', mindscape }]),
-        crit: squad([
-          { key: 'Robin', mindscape, stats: [ownBuff.combat.crit_.add(1)] },
-        ]),
+    describe('M1', () => {
+      it('makes the squad ignore 20% DEF with Accent Beat, with or without Guardian Aria', () => {
+        for (const key of members) {
+          expect(at(1, accentBeat).final(key, 'defIgn_'), key).toBeCloseTo(0.2)
+          expect(
+            at(1, { ...accentBeat, ...guardianAria }).final(key, 'defIgn_'),
+            key
+          ).toBeCloseTo(0.2)
+        }
       })
 
-      it('makes Seismic Chorus deal its CRIT value at M6', () => {
-        const { dmg, crit } = hits(6)
-        expect(dmg.hit('Robin', seismicChorus)).toBeCloseTo(
-          crit.hit('Robin', seismicChorus)
+      it('ignores no DEF below M1 or with Accent Beat off', () => {
+        for (const key of members) {
+          expect(at(0, accentBeat).final(key, 'defIgn_'), key).toEqual(0)
+          expect(at(1).final(key, 'defIgn_'), key).toEqual(0)
+          expect(at(1, guardianAria).final(key, 'defIgn_'), key).toEqual(0)
+          expect(
+            at(1, { [cond.accentBeat.name]: 0 }).final(key, 'defIgn_'),
+            key
+          ).toEqual(0)
+        }
+      })
+    })
+
+    describe('M2', () => {
+      it('makes the squad ignore 15% All-Attribute RES after an Aftershock', () => {
+        const aftershock = at(2, { [cond.aftershock.name]: 1 })
+        for (const key of members)
+          expect(aftershock.final(key, 'resIgn_'), key).toBeCloseTo(0.15)
+      })
+
+      it('ignores no RES below M2 or with the toggle off, its default', () => {
+        const m1 = at(1, { [cond.aftershock.name]: 1 })
+        const unset = at(2)
+        const off = at(2, { [cond.aftershock.name]: 0 })
+        for (const key of members) {
+          expect(m1.final(key, 'resIgn_'), key).toEqual(0)
+          expect(unset.final(key, 'resIgn_'), key).toEqual(0)
+          expect(off.final(key, 'resIgn_'), key).toEqual(0)
+        }
+      })
+    })
+
+    describe('M4', () => {
+      it("raises Robin's own DMG by 10%, and no teammate's", () => {
+        const m3 = at(3)
+        const m4 = at(4)
+        expect(m4.final('Robin', 'common_dmg_')).toBeCloseTo(0.1)
+        expect(m4.final('Sunbringer', 'common_dmg_')).toEqual(0)
+        // M3 and M4 have the same skill levels
+        expect(m4.formula('Robin', robinHit)).toBeCloseTo(
+          1.1 * m3.formula('Robin', robinHit)
+        )
+        expect(m4.formula('Sunbringer', sunbringerHit)).toEqual(
+          m3.formula('Sunbringer', sunbringerHit)
         )
       })
 
-      it('does not force her other hits to CRIT', () => {
-        const { dmg, crit } = hits(6)
-        for (const hit of otherHits)
-          expect(dmg.hit('Robin', hit), hit).toBeLessThan(
-            0.9 * crit.hit('Robin', hit)
+      it('gives no DMG below M4', () => {
+        expect(at(3).final('Robin', 'common_dmg_')).toEqual(0)
+      })
+    })
+
+    describe('M6', () => {
+      /** Sharp DMG that Guardian Aria gives `key` at a Mindscape level */
+      const sharpDmg = (mindscape: number, key: CharacterKey) =>
+        at(mindscape, guardianAria).final(key, 'sharp_dmg_') -
+        at(mindscape).final(key, 'sharp_dmg_')
+
+      it('raises the Sharp DMG of the squad by 15% with Guardian Aria', () => {
+        for (const key of members)
+          expect(sharpDmg(6, key), key).toBeCloseTo(0.15)
+      })
+
+      it('gives no Sharp DMG below M6 or with Guardian Aria off', () => {
+        for (const key of members) {
+          expect(sharpDmg(5, key), key).toEqual(0)
+          expect(at(6).final(key, 'sharp_dmg_'), key).toEqual(
+            at(5).final(key, 'sharp_dmg_')
           )
+          expect(
+            at(6, { [cond.guardianAria.name]: 0 }).final(key, 'sharp_dmg_'),
+            key
+          ).toEqual(at(5).final(key, 'sharp_dmg_'))
+        }
       })
 
-      it('does not force Seismic Chorus to CRIT below M6', () => {
-        const { dmg, crit } = hits(5)
-        expect(dmg.hit('Robin', seismicChorus)).toBeLessThan(
-          0.9 * crit.hit('Robin', seismicChorus)
-        )
+      describe('Seismic Chorus CRIT', () => {
+        const otherHits = [
+          'BasicAttackGentleNotes_0:standardDmg',
+          'SpecialAttackSongsInHarmony_0:standardDmg',
+          'AssistFollowUpPerfectRhythm_0:standardDmg',
+          'UltimateStellarConcerto_0:standardDmg',
+        ] as const
+        /** Robin's hits, and their CRIT values: the same hits at 100% CRIT Rate */
+        const dmgAndCrit = (mindscape: number) => ({
+          dmg: squad([{ key: 'Robin', mindscape }]),
+          crit: squad([
+            { key: 'Robin', mindscape, stats: [ownBuff.combat.crit_.add(1)] },
+          ]),
+        })
+
+        it('makes Seismic Chorus deal its CRIT value at M6', () => {
+          const { dmg, crit } = dmgAndCrit(6)
+          expect(dmg.formula('Robin', seismicChorus)).toBeCloseTo(
+            crit.formula('Robin', seismicChorus)
+          )
+        })
+
+        it('does not force her other hits to CRIT', () => {
+          const { dmg, crit } = dmgAndCrit(6)
+          for (const hit of otherHits)
+            expect(dmg.formula('Robin', hit), hit).toBeLessThan(
+              0.9 * crit.formula('Robin', hit)
+            )
+        })
+
+        it('does not force Seismic Chorus to CRIT below M6', () => {
+          const { dmg, crit } = dmgAndCrit(5)
+          expect(dmg.formula('Robin', seismicChorus)).toBeLessThan(
+            0.9 * crit.formula('Robin', seismicChorus)
+          )
+        })
       })
     })
   })
