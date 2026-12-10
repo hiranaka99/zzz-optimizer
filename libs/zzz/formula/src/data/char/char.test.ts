@@ -2159,6 +2159,139 @@ describe('Remielle', () => {
       })
     })
   })
+
+  describe('squad buffs', () => {
+    const phaseFlowOn = { [conditionals.Remielle.phaseFlow.name]: 1 }
+    const prismaticOn = { [conditionals.Remielle.prismatic.name]: 1 }
+    // Yanagi and Jane are Anomaly; Anby is Stun, Ellen is Attack
+    const withMates = (
+      remielle: Omit<SquadMember, 'key'>,
+      mates: readonly CharacterKey[]
+    ) =>
+      squad([
+        { key: 'Remielle', ...remielle },
+        ...mates.map((key) => ({ key })),
+      ])
+
+    describe('Radiant Turn', () => {
+      it('raises every squad member’s DMG by 1.5% per Special Attack level in Phase Flow', () => {
+        const on = withMates({ skills: { special: 16 }, conds: phaseFlowOn }, [
+          'Anby',
+          'Ellen',
+        ])
+        for (const key of ['Remielle', 'Anby', 'Ellen'] as const)
+          expect(on.final(key, 'common_dmg_'), key).toBeCloseTo(0.24)
+      })
+
+      it('gives no DMG outside Phase Flow', () => {
+        const off = withMates({ skills: { special: 16 } }, ['Anby', 'Ellen'])
+        for (const key of ['Remielle', 'Anby', 'Ellen'] as const)
+          expect(off.final(key, 'common_dmg_'), key).toEqual(0)
+      })
+    })
+
+    describe('Invitation to Bloom', () => {
+      // Remielle is the only Covenant of Dayat agent: fake a teammate's faction
+      const dayatAnby: SquadMember = {
+        key: 'Anby',
+        stats: [ownBuff.common.count.withFaction('CovenantOfDayat').add(1)],
+      }
+      const tiers = [
+        ['3 Anomaly agents', [{ key: 'Yanagi' }, { key: 'Jane' }], 0.4],
+        ['2 Anomaly agents', [{ key: 'Yanagi' }, { key: 'Anby' }], 0.12],
+        ['1 Anomaly agent and a Covenant of Dayat teammate', [dayatAnby], 0.06],
+      ] as const
+      /** Gained ATK: against the squad without Remielle, or for her, a squad that misses the condition */
+      const atkGain = (
+        mates: readonly SquadMember[],
+        key: CharacterKey,
+        remielle: Omit<SquadMember, 'key'> = {}
+      ) => {
+        const full = squad([{ key: 'Remielle', ...remielle }, ...mates])
+        const base =
+          key === 'Remielle'
+            ? squad([
+                { key: 'Remielle', ...remielle },
+                { key: 'Anby' },
+                { key: 'Ellen' },
+              ])
+            : squad(mates)
+        return full.final(key, 'atk') - base.final(key, 'atk')
+      }
+
+      it.each(tiers)(
+        'gives every squad member ATK by her initial ATK with %s',
+        (_, mates, share) => {
+          const initialAtk = squad([{ key: 'Remielle' }]).initial(
+            'Remielle',
+            'atk'
+          )
+          for (const { key } of [{ key: 'Remielle' as const }, ...mates])
+            expect(atkGain(mates, key), key).toBeCloseTo(share * initialAtk)
+        }
+      )
+
+      it('caps the ATK at 1,600', () => {
+        const strong = { stats: [ownBuff.initial.atk.add(4000)] }
+        for (const key of ['Remielle', 'Yanagi', 'Jane'] as const)
+          expect(
+            atkGain([{ key: 'Yanagi' }, { key: 'Jane' }], key, strong),
+            key
+          ).toBeCloseTo(1600)
+      })
+
+      it.each([
+        ['3 Anomaly agents', [{ key: 'Yanagi' }, { key: 'Jane' }], 0.35],
+        ['2 Anomaly agents', [{ key: 'Yanagi' }, { key: 'Anby' }], 0.12],
+        ['1 Anomaly agent and a Covenant of Dayat teammate', [dayatAnby], 0.06],
+      ] as const)(
+        'raises only Remielle’s Daze in Phase Flow with %s',
+        (_, mates, daze) => {
+          const on = squad([{ key: 'Remielle', conds: phaseFlowOn }, ...mates])
+          const off = squad([{ key: 'Remielle' }, ...mates])
+          expect(
+            on.final('Remielle', 'dazeInc_') - off.final('Remielle', 'dazeInc_')
+          ).toBeCloseTo(daze)
+          for (const { key } of mates)
+            expect(on.final(key, 'dazeInc_'), key).toEqual(
+              off.final(key, 'dazeInc_')
+            )
+        }
+      )
+
+      it('raises every squad member’s Anomaly Buildup Rate by 15% against a Prismatic enemy', () => {
+        for (const [, mates] of tiers) {
+          const on = squad([{ key: 'Remielle', conds: prismaticOn }, ...mates])
+          const off = squad([{ key: 'Remielle' }, ...mates])
+          for (const { key } of [{ key: 'Remielle' as const }, ...mates])
+            expect(
+              on.final(key, 'anomBuildup_') - off.final(key, 'anomBuildup_'),
+              key
+            ).toBeCloseTo(0.15)
+        }
+      })
+
+      it('gives nothing without another Anomaly or Covenant of Dayat squad member', () => {
+        const mates = [{ key: 'Anby' }, { key: 'Ellen' }] as const
+        const withRemielle = squad([
+          { key: 'Remielle', conds: { ...phaseFlowOn, ...prismaticOn } },
+          ...mates,
+        ])
+        const alone = squad([{ key: 'Remielle' }])
+        const without = squad(mates)
+        for (const { key } of mates)
+          for (const stat of ['atk', 'dazeInc_', 'anomBuildup_'] as const)
+            expect(withRemielle.final(key, stat), `${key} ${stat}`).toEqual(
+              without.final(key, stat)
+            )
+        // Alone she misses the condition too
+        for (const stat of ['atk', 'dazeInc_', 'anomBuildup_'] as const)
+          expect(withRemielle.final('Remielle', stat), stat).toEqual(
+            alone.final('Remielle', stat)
+          )
+      })
+    })
+  })
 })
 
 describe('Vivian', () => {
