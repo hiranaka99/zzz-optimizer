@@ -39,6 +39,8 @@ const dm = {
       data_gen.skillParams['assist']['DefensiveAssistAegisShield'],
     AssistFollowUpAidingBlade:
       data_gen.skillParams['assist']['AssistFollowUpAidingBlade'],
+    CounterAssistBastionSuppression:
+      data_gen.skillParams['assist']['CounterAssistBastionSuppression'],
   },
   core: {
     shield_: data_gen.coreParams[0],
