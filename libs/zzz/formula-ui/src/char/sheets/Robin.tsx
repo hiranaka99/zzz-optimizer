@@ -74,6 +74,51 @@ const sheet = createBaseSheet(key, {
       EntrySkillMomentOfStarglow: [shieldField('starglow_shield')],
     },
   },
+  m1: [
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('accentBeat'),
+        metadata: cond.accentBeat,
+        fields: [fieldForBuff(buff.m1_defIgn_)],
+      },
+    },
+  ],
+  m2: [
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('aftershock'),
+        metadata: cond.aftershock,
+        fields: [fieldForBuff(buff.m2_resIgn_)],
+      },
+    },
+  ],
+  m4: [
+    {
+      type: 'fields',
+      fields: [fieldForBuff(buff.m4_common_dmg_)],
+    },
+  ],
+  m6: [
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('guardianAria'),
+        metadata: cond.guardianAria,
+        fields: [fieldForBuff(buff.m6_sharp_dmg_)],
+      },
+    },
+    {
+      type: 'fields',
+      fields: [
+        {
+          title: ch('m6_exSpecial_crit_'),
+          fieldRef: buff.m6_exSpecial_crit_.tag,
+        },
+      ],
+    },
+  ],
 })
 
 export default sheet

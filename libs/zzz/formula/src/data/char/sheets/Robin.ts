@@ -74,7 +74,9 @@ const { char } = own
 
 // guardianAria: Backstage Concerto is active, so the squad has Guardian Aria.
 // accentBeat: Robin consumes an Accent Beat (Core Passive).
-const { guardianAria, accentBeat, rousingAria } = allBoolConditionals(key)
+// aftershock: Robin used an Aftershock (Mindscape 2).
+const { guardianAria, accentBeat, rousingAria, aftershock } =
+  allBoolConditionals(key)
 
 // Guardian Aria: squad DEF from Robin's initial Max HP above the threshold,
 // linear between 1,000-HP steps and capped. Accent Beat raises the DEF and its
@@ -95,17 +97,24 @@ const guardianAria_def = teamBuff.combat.def.add(
   )
 )
 
-// Share of her Max HP that Seismic Chorus adds as flat DMG (#27 multiplies it
-// by dm.m6.flat_dmg_mult at M6)
-const seismicChorus_hp_ = sum(
-  percent(textValues.seismicChorus_hp_),
-  prod(char.special, percent(textValues.seismicChorus_hp_perLevel_))
+// Share of her Max HP that Seismic Chorus adds as flat DMG. Mindscape 6
+// multiplies it ("increases to 200%").
+const seismicChorus_hp_ = prod(
+  sum(
+    percent(textValues.seismicChorus_hp_),
+    prod(char.special, percent(textValues.seismicChorus_hp_perLevel_))
+  ),
+  cmpGE(char.mindscape, 6, dm.m6.flat_dmg_mult, 1)
 )
 const exSpecial_flat_dmg = ownBuff.combat.flat_dmg.add(
   prod(own.final.hp, seismicChorus_hp_)
 )
-// Buffs that apply to the Seismic Chorus hit only (#27 adds its M6 CRIT Rate)
-const seismicChorusBuffs = [exSpecial_flat_dmg]
+// Mindscape 6: "Seismic Chorus is guaranteed to CRIT."
+const m6_exSpecial_crit_ = ownBuff.combat.crit_.add(
+  cmpGE(char.mindscape, 6, percent(1))
+)
+// Buffs that apply to the Seismic Chorus hit only
+const seismicChorusBuffs = [exSpecial_flat_dmg, m6_exSpecial_crit_]
 
 // Harmonic Shield: a share of Robin's initial Max HP
 const harmonicShield = (share: number) => prod(own.initial.hp, percent(share))
@@ -199,6 +208,37 @@ const sheet = register(
   registerBuff(
     'exSpecial_flat_dmg',
     exSpecial_flat_dmg,
+    undefined,
+    false,
+    false
+  ),
+  registerBuff(
+    'm1_defIgn_',
+    teamBuff.combat.defIgn_.add(
+      cmpGE(char.mindscape, 1, accentBeat.ifOn(percent(dm.m1.defIgn_)))
+    )
+  ),
+  registerBuff(
+    'm2_resIgn_',
+    teamBuff.combat.resIgn_.add(
+      cmpGE(char.mindscape, 2, aftershock.ifOn(percent(dm.m2.resIgn_)))
+    )
+  ),
+  registerBuff(
+    'm4_common_dmg_',
+    ownBuff.combat.common_dmg_.add(
+      cmpGE(char.mindscape, 4, percent(dm.m4.common_dmg_))
+    )
+  ),
+  registerBuff(
+    'm6_sharp_dmg_',
+    teamBuff.combat.sharp_dmg_.add(
+      cmpGE(char.mindscape, 6, guardianAria.ifOn(percent(dm.m6.sharp_dmg_)))
+    )
+  ),
+  registerBuff(
+    'm6_exSpecial_crit_',
+    m6_exSpecial_crit_,
     undefined,
     false,
     false

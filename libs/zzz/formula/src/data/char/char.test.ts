@@ -505,7 +505,10 @@ describe('Robin', () => {
     expect(m0.hit('Robin', special)).toBeLessThan(m3.hit('Robin', special))
     expect(m3.hit('Robin', special)).toBeCloseTo(lv13.hit('Robin', special))
     expect(m3.hit('Robin', basic)).toBeCloseTo(lv13.hit('Robin', basic))
-    expect(m5.hit('Robin', special)).toBeCloseTo(lv15.hit('Robin', special))
+    // M5 also has the +10% DMG of M4
+    expect(m5.hit('Robin', special)).toBeCloseTo(
+      1.1 * lv15.hit('Robin', special)
+    )
   })
 
   describe('Harmonic Shield', () => {
@@ -585,6 +588,23 @@ describe('Robin', () => {
         )
       }
     )
+
+    it('is doubled at M6', () => {
+      /** Share of her Max HP added to the hit, before its DMG multipliers */
+      const hpShare = (mindscape: number) => {
+        const robin: SquadMember = { key: 'Robin', mindscape }
+        const base = squad([robin])
+        const hp = squad([{ ...robin, stats: [moreHp] }])
+        return (
+          (hp.hit('Robin', seismicChorus) - base.hit('Robin', seismicChorus)) /
+          (hp.final('Robin', 'hp') - base.final('Robin', 'hp')) /
+          multipliers(robin, seismicChorus)
+        )
+      }
+      // M5: Special Attack Lv 11 + 4, so 44% + 8% × 15 = 164%
+      expect(hpShare(5)).toBeCloseTo(1.64)
+      expect(hpShare(6)).toBeCloseTo(3.28)
+    })
 
     it('keeps the ATK part of its DMG scaling on ATK', () => {
       const robin: SquadMember = { key: 'Robin' }
@@ -814,5 +834,164 @@ describe('Robin Guardian Aria', () => {
       0
     )
     expect(reads.map(({ tag }) => tag.name)).toContain('guardianAria_def')
+  })
+})
+
+describe('Robin Mindscapes', () => {
+  const cond = conditionals.Robin
+  const guardianAria = { [cond.guardianAria.name]: 1 }
+  const accentBeat = { [cond.accentBeat.name]: 1 }
+  const members = ['Robin', 'Sunbringer'] as const
+
+  /** Robin at a Mindscape level, next to a Sunbringer */
+  function at(mindscape: number, conds: Record<string, number> = {}) {
+    return squad([{ key: 'Robin', mindscape, conds }, { key: 'Sunbringer' }])
+  }
+
+  it("lists her squad buffs in a teammate's buff list from their Mindscape on", () => {
+    /** Robin's Mindscape buffs on her teammate card, on Sunbringer's page */
+    const listed = (mindscape: number) =>
+      listTeammateTeamBuffReads(
+        at(mindscape).calc.withTag({ src: 'Robin', dst: 'Sunbringer' }),
+        'Robin',
+        mindscape
+      )
+        .map(({ tag }) => tag.name)
+        .filter((name) => name?.match(/^m\d_/))
+        .sort()
+    expect(listed(0)).toEqual([])
+    expect(listed(1)).toEqual(['m1_defIgn_'])
+    expect(listed(2)).toEqual(['m1_defIgn_', 'm2_resIgn_'])
+    // M4 and the Seismic Chorus CRIT are Robin's own, so they are never listed
+    expect(listed(6)).toEqual(['m1_defIgn_', 'm2_resIgn_', 'm6_sharp_dmg_'])
+  })
+
+  describe('M1', () => {
+    it('makes the squad ignore 20% DEF with Accent Beat, with or without Guardian Aria', () => {
+      for (const key of members) {
+        expect(at(1, accentBeat).final(key, 'defIgn_'), key).toBeCloseTo(0.2)
+        expect(
+          at(1, { ...accentBeat, ...guardianAria }).final(key, 'defIgn_'),
+          key
+        ).toBeCloseTo(0.2)
+      }
+    })
+
+    it('ignores no DEF below M1 or with Accent Beat off', () => {
+      for (const key of members) {
+        expect(at(0, accentBeat).final(key, 'defIgn_'), key).toEqual(0)
+        expect(at(1).final(key, 'defIgn_'), key).toEqual(0)
+        expect(at(1, guardianAria).final(key, 'defIgn_'), key).toEqual(0)
+        expect(
+          at(1, { [cond.accentBeat.name]: 0 }).final(key, 'defIgn_'),
+          key
+        ).toEqual(0)
+      }
+    })
+  })
+
+  describe('M2', () => {
+    it('makes the squad ignore 15% All-Attribute RES after an Aftershock', () => {
+      const aftershock = at(2, { [cond.aftershock.name]: 1 })
+      for (const key of members)
+        expect(aftershock.final(key, 'resIgn_'), key).toBeCloseTo(0.15)
+    })
+
+    it('ignores no RES below M2 or with the toggle off, its default', () => {
+      const m1 = at(1, { [cond.aftershock.name]: 1 })
+      const unset = at(2)
+      const off = at(2, { [cond.aftershock.name]: 0 })
+      for (const key of members) {
+        expect(m1.final(key, 'resIgn_'), key).toEqual(0)
+        expect(unset.final(key, 'resIgn_'), key).toEqual(0)
+        expect(off.final(key, 'resIgn_'), key).toEqual(0)
+      }
+    })
+  })
+
+  describe('M4', () => {
+    const robinHit = 'BasicAttackGentleNotes_0:standardDmg'
+    const teammateHit = 'BasicAttackThornbreak_0:sharpDmg'
+
+    it("raises Robin's own DMG by 10%, and no teammate's", () => {
+      const m3 = at(3)
+      const m4 = at(4)
+      expect(m4.final('Robin', 'common_dmg_')).toBeCloseTo(0.1)
+      expect(m4.final('Sunbringer', 'common_dmg_')).toEqual(0)
+      // M3 and M4 have the same skill levels
+      expect(m4.hit('Robin', robinHit)).toBeCloseTo(
+        1.1 * m3.hit('Robin', robinHit)
+      )
+      expect(m4.hit('Sunbringer', teammateHit)).toEqual(
+        m3.hit('Sunbringer', teammateHit)
+      )
+    })
+
+    it('gives no DMG below M4', () => {
+      expect(at(3).final('Robin', 'common_dmg_')).toEqual(0)
+    })
+  })
+
+  describe('M6', () => {
+    /** Sharp DMG that Guardian Aria gives `key` at a Mindscape level */
+    const sharpDmg = (mindscape: number, key: CharacterKey) =>
+      at(mindscape, guardianAria).final(key, 'sharp_dmg_') -
+      at(mindscape).final(key, 'sharp_dmg_')
+
+    it('raises the Sharp DMG of the squad by 15% with Guardian Aria', () => {
+      for (const key of members) expect(sharpDmg(6, key), key).toBeCloseTo(0.15)
+    })
+
+    it('gives no Sharp DMG below M6 or with Guardian Aria off', () => {
+      for (const key of members) {
+        expect(sharpDmg(5, key), key).toEqual(0)
+        expect(at(6).final(key, 'sharp_dmg_'), key).toEqual(
+          at(5).final(key, 'sharp_dmg_')
+        )
+        expect(
+          at(6, { [cond.guardianAria.name]: 0 }).final(key, 'sharp_dmg_'),
+          key
+        ).toEqual(at(5).final(key, 'sharp_dmg_'))
+      }
+    })
+
+    describe('Seismic Chorus CRIT', () => {
+      const seismicChorus = 'EXSpecialAttackSeismicChorus_0:standardDmg'
+      const otherHits = [
+        'BasicAttackGentleNotes_0:standardDmg',
+        'SpecialAttackSongsInHarmony_0:standardDmg',
+        'AssistFollowUpPerfectRhythm_0:standardDmg',
+        'UltimateStellarConcerto_0:standardDmg',
+      ] as const
+      /** Robin's hits, and their CRIT values: the same hits at 100% CRIT Rate */
+      const hits = (mindscape: number) => ({
+        dmg: squad([{ key: 'Robin', mindscape }]),
+        crit: squad([
+          { key: 'Robin', mindscape, stats: [ownBuff.combat.crit_.add(1)] },
+        ]),
+      })
+
+      it('makes Seismic Chorus deal its CRIT value at M6', () => {
+        const { dmg, crit } = hits(6)
+        expect(dmg.hit('Robin', seismicChorus)).toBeCloseTo(
+          crit.hit('Robin', seismicChorus)
+        )
+      })
+
+      it('does not force her other hits to CRIT', () => {
+        const { dmg, crit } = hits(6)
+        for (const hit of otherHits)
+          expect(dmg.hit('Robin', hit), hit).toBeLessThan(
+            0.9 * crit.hit('Robin', hit)
+          )
+      })
+
+      it('does not force Seismic Chorus to CRIT below M6', () => {
+        const { dmg, crit } = hits(5)
+        expect(dmg.hit('Robin', seismicChorus)).toBeLessThan(
+          0.9 * crit.hit('Robin', seismicChorus)
+        )
+      })
+    })
   })
 })

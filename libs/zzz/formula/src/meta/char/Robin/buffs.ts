@@ -44,4 +44,59 @@ export const buffs = {
       name: 'exSpecial_flat_dmg',
     },
   },
+  m1_defIgn_: {
+    sheet: 'Robin',
+    name: 'm1_defIgn_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'defIgn_',
+      sheet: 'Robin',
+      name: 'm1_defIgn_',
+    },
+  },
+  m2_resIgn_: {
+    sheet: 'Robin',
+    name: 'm2_resIgn_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'resIgn_',
+      sheet: 'Robin',
+      name: 'm2_resIgn_',
+    },
+  },
+  m4_common_dmg_: {
+    sheet: 'Robin',
+    name: 'm4_common_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'common_dmg_',
+      sheet: 'Robin',
+      name: 'm4_common_dmg_',
+    },
+  },
+  m6_sharp_dmg_: {
+    sheet: 'Robin',
+    name: 'm6_sharp_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'sharp_dmg_',
+      sheet: 'Robin',
+      name: 'm6_sharp_dmg_',
+    },
+  },
+  m6_exSpecial_crit_: {
+    sheet: 'Robin',
+    name: 'm6_exSpecial_crit_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'crit_',
+      sheet: 'Robin',
+      name: 'm6_exSpecial_crit_',
+    },
+  },
 } as const
