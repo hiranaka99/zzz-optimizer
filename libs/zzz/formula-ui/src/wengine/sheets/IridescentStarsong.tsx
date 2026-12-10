@@ -41,6 +41,10 @@ const sheet: UISheetElement = {
             title: st('duration'),
             fieldValue: dm.lacerationDuration,
           },
+          {
+            title: ch('maxDuration'),
+            fieldValue: dm.lacerationMaxDuration,
+          },
         ],
       },
     },
