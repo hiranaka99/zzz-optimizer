@@ -23,7 +23,11 @@ import {
   type CharacterDatum,
   type SkillParam,
 } from '@genshin-optimizer/zzz/stats'
-import { anomTimePassed } from '../common/anomaly'
+import {
+  anomTimePassed,
+  disorderBase,
+  disorderTimeMultipliers,
+} from '../common/anomaly'
 import type { DamageType, DmgTag, FormulaArg, Stat } from '../util'
 import {
   customAnomalyBuildup,
@@ -367,15 +371,6 @@ const anomalyMultipliers: Record<AttributeAnomalyKey, number> = {
   physical: 7.13,
   wind: 12.5,
 }
-const disorderTimeMultipliers: Record<AttributeAnomalyKey | 'frost', number> = {
-  fire: 1, // 2 * 0.5
-  electric: 1.25,
-  ether: 1.25, // 2 * 0.625
-  ice: 0.075,
-  physical: 0.075,
-  frost: 0.75,
-  wind: 0, // Only for Polarity Disorder
-}
 const vortexMultipliers: Record<AttributeAnomalyKey | 'frost', number> = {
   fire: 9,
   electric: 6.5,
@@ -512,29 +507,7 @@ export function entriesForChar(data_gen: CharacterDatum): TagMapNodeEntries {
             attribute: data_gen.attribute,
             damageType1: 'disorder',
           },
-          prod(
-            sum(
-              percent(isMiyabi ? 6 : data_gen.attribute === 'wind' ? 1 : 4.5),
-              own.final.addl_disorder_,
-              prod(
-                data_gen.attribute === 'wind'
-                  ? percent(1)
-                  : max(
-                      0,
-                      sum(
-                        constant(isMiyabi ? 20 : 10),
-                        prod(constant(-1), anomTimePassed)
-                      )
-                    ),
-                percent(
-                  disorderTimeMultipliers[
-                    isMiyabi ? 'frost' : data_gen.attribute
-                  ]
-                )
-              )
-            ),
-            own.final.atk
-          )
+          disorderBase(isMiyabi ? 'frost' : data_gen.attribute)
         )
       : []),
     // Vortex DMG
