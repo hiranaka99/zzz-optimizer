@@ -37,7 +37,7 @@ Last updated Feb 2025
 ### Zenless Optimizer(alpha) site [https://frzyc.github.io/zenless-optimizer/](https://frzyc.github.io/zenless-optimizer/)
 
 - ~~A (bare-bones) Optimizer for Zenless Zone Zero. Q1 2025~~
-- Pando (New calculation engine) **TBD**
+- ~~Pando (New calculation engine) Q1 2025~~
 - Team/combo system **TBD**
 - Complete addition of characters/discs/wengines to the system **TBD**
 
@@ -65,7 +65,7 @@ For a more interactive and detailed view of the project, run `nx graph`.
 
 [`frontend`](/apps/frontend/) - Genshin Optimizer frontend - static website built using React with MUI, using the now deprecated Waverider calculation engine.
 
-[`zzz-frontend`](/apps/zzz-frontend/) - Zenless Optimizer frontend - static website built using React with MUI, using a bare-bones calculation engine.
+[`zzz-frontend`](/apps/zzz-frontend/) - Zenless Optimizer frontend - static website built using React with MUI, using the Pando calculation engine.
 
 [`sr-frontend`](/apps/sr-frontend/) - WIP Star Rail optimizer frontend - static website built using React with MUI, using the Pando calculation engine.
 
