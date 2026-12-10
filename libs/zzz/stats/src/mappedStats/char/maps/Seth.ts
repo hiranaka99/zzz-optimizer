@@ -39,6 +39,8 @@ const dm = {
       data_gen.skillParams['assist']['DefensiveAssistThundershield'],
     AssistFollowUpPublicSecurityRuling:
       data_gen.skillParams['assist']['AssistFollowUpPublicSecurityRuling'],
+    CounterAssistThunderclapSuppressor:
+      data_gen.skillParams['assist']['CounterAssistThunderclapSuppressor'],
   },
   core: {
     shield: data_gen.coreParams[0],
