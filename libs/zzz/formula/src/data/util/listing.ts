@@ -54,6 +54,7 @@ export const stats = [
   'special_stun_mult_',
   'direct_dmg_',
   'gashBuildup_',
+  'anomEffect_',
 ] as const
 
 export const flatAndPercentStats = [

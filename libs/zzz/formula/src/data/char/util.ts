@@ -519,7 +519,9 @@ export function entriesForChar(data_gen: CharacterDatum): TagMapNodeEntries {
               0,
               percent(1),
               own.final.anom_mv_mult_
-            )
+            ),
+            // Only Attribute Anomaly DMG, not Disorder, Vortex or Abloom
+            sum(percent(1), own.final.anomEffect_)
           )
         )
       : []),
