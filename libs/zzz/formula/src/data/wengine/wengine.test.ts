@@ -42,9 +42,10 @@ const specialtyMap: Record<SpecialtyKey, CharacterKey> = {
   armorer: 'Sunbringer',
 }
 
-function testCharacterData(wengineKey: WengineKey) {
-  const type = getWengineStat(wengineKey).type
-  const characterKey = specialtyMap[type]
+function testCharacterData(
+  wengineKey: WengineKey,
+  characterKey: CharacterKey = specialtyMap[getWengineStat(wengineKey).type]
+) {
   const data: TagMapNodeEntries = [
     ...teamData([characterKey]),
     ...withMember(
@@ -249,6 +250,53 @@ describe('Disc sheets test', () => {
 
     expect(calc.compute(char.final.dmg_.electric).val).toBeCloseTo(0.24)
     expect(calc.compute(char.combat.enerRegen_).val).toBeCloseTo(0.275)
+  })
+
+  it('DragonfireMirage', () => {
+    const finalStats = (exSpecialOrEnterCombat: 0 | 1) => {
+      const { data, characterKey } = testCharacterData('DragonfireMirage')
+      data.push(
+        cond(
+          characterKey,
+          'DragonfireMirage',
+          conditionals.DragonfireMirage.exSpecialOrEnterCombat.name,
+          exSpecialOrEnterCombat
+        )
+      )
+      const calc = new Calculator(
+        keys,
+        values,
+        compileTagMapValues(keys, data)
+      ).withTag({ src: characterKey, dst: characterKey })
+      const { final } = convert(ownTag, { et: 'own', src: characterKey })
+      return {
+        crit_: calc.compute(final.crit_).val,
+        fire_dmg_: calc.compute(final.dmg_.fire).val,
+        fire_sharp_dmg_: calc.compute(final.sharp_dmg_.fire).val,
+        electric_dmg_: calc.compute(final.dmg_.electric).val,
+        electric_sharp_dmg_: calc.compute(final.sharp_dmg_.electric).val,
+      }
+    }
+    const off = finalStats(0)
+    const on = finalStats(1)
+
+    // Sunbringer's own CRIT Rate: base + Core Passive (35% of the 50% base
+    // CRIT DMG)
+    const ownCrit_ = 0.05 + 0.5 * 0.35
+
+    // Passive
+    expect(off.crit_).toBeCloseTo(ownCrit_ + 0.28)
+    expect(on.crit_).toBeCloseTo(ownCrit_ + 0.28)
+
+    // The equipper uses an EX Special Attack or enters combat
+    expect(off.fire_dmg_).toBeCloseTo(0)
+    expect(off.fire_sharp_dmg_).toBeCloseTo(0)
+    expect(on.fire_dmg_).toBeCloseTo(0.32)
+    expect(on.fire_sharp_dmg_).toBeCloseTo(0.16)
+
+    // Only Fire is buffed
+    expect(on.electric_dmg_).toBeCloseTo(0)
+    expect(on.electric_sharp_dmg_).toBeCloseTo(0)
   })
 
   it('DrillRigRedAxis', () => {
@@ -707,6 +755,51 @@ describe('Disc sheets test', () => {
     const char = convert(ownTag, { et: 'own', src: characterKey })
 
     expect(calc.compute(char.combat.atk_).val).toBeCloseTo(10 * 0.04)
+  })
+
+  describe('RequiemAraneae', () => {
+    function equippedOn(characterKey: CharacterKey, stacks: number) {
+      const { data } = testCharacterData('RequiemAraneae', characterKey)
+      data.push(
+        cond(
+          characterKey,
+          'RequiemAraneae',
+          conditionals.RequiemAraneae.electricExSpecialUsed.name,
+          stacks
+        )
+      )
+      const calc = new Calculator(
+        keys,
+        values,
+        compileTagMapValues(keys, data)
+      ).withTag({ src: characterKey, dst: characterKey })
+      const char = convert(ownTag, { et: 'own', src: characterKey })
+      return { calc, char }
+    }
+
+    it('adds Anomaly Proficiency, DMG and Disorder DMG at 3 stacks on an Electric Anomaly agent', () => {
+      const { calc, char } = equippedOn('Yanagi', 3)
+
+      expect(calc.compute(char.combat.anomProf).val).toBeCloseTo(144)
+      expect(calc.compute(char.final.common_dmg_).val).toBeCloseTo(0.56)
+      expect(calc.compute(char.final.buff_.disorder[0]).val).toBeCloseTo(0.24)
+    })
+
+    it('adds only Anomaly Proficiency below 3 stacks', () => {
+      const { calc, char } = equippedOn('Yanagi', 2)
+
+      expect(calc.compute(char.combat.anomProf).val).toBeCloseTo(96)
+      expect(calc.compute(char.final.common_dmg_).val).toBeCloseTo(0)
+      expect(calc.compute(char.final.buff_.disorder[0]).val).toBeCloseTo(0)
+    })
+
+    it('adds nothing on an Anomaly agent who is not Electric', () => {
+      const { calc, char } = equippedOn('Piper', 3)
+
+      expect(calc.compute(char.combat.anomProf).val).toBeCloseTo(0)
+      expect(calc.compute(char.final.common_dmg_).val).toBeCloseTo(0)
+      expect(calc.compute(char.final.buff_.disorder[0]).val).toBeCloseTo(0)
+    })
   })
 
   it('ReverbMarkI', () => {

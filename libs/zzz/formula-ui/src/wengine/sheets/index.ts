@@ -23,6 +23,7 @@ import CrimsonMoonCasket from './CrimsonMoonCasket'
 import CrimsonThirst from './CrimsonThirst'
 import DeepSeaVisitor from './DeepSeaVisitor'
 import DemaraBatteryMarkII from './DemaraBatteryMarkII'
+import DragonfireMirage from './DragonfireMirage'
 import DreamlitHearth from './DreamlitHearth'
 import DrillRigRedAxis from './DrillRigRedAxis'
 import ElectroLipGloss from './ElectroLipGloss'
@@ -68,6 +69,7 @@ import QingmingBirdcage from './QingmingBirdcage'
 import RadiowaveJourney from './RadiowaveJourney'
 import RainforestGourmet from './RainforestGourmet'
 import ReelProjector from './ReelProjector'
+import RequiemAraneae from './RequiemAraneae'
 import ReverbMarkI from './ReverbMarkI'
 import ReverbMarkII from './ReverbMarkII'
 import ReverbMarkIII from './ReverbMarkIII'
@@ -128,6 +130,7 @@ export const wengineUiSheets: Record<WengineKey, UISheetElement> = {
   CrimsonThirst,
   DeepSeaVisitor,
   DemaraBatteryMarkII,
+  DragonfireMirage,
   DreamlitHearth,
   DrillRigRedAxis,
   ElectroLipGloss,
@@ -173,6 +176,7 @@ export const wengineUiSheets: Record<WengineKey, UISheetElement> = {
   RadiowaveJourney,
   RainforestGourmet,
   ReelProjector,
+  RequiemAraneae,
   ReverbMarkI,
   ReverbMarkII,
   ReverbMarkIII,

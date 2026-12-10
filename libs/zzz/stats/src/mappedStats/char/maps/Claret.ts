@@ -77,7 +77,7 @@ const dm = {
     cooldown: data_gen.coreParams[6][0],
     duration: data_gen.coreParams[7][0],
     crit_: data_gen.coreParams[8],
-    gashBuildupRate_: data_gen.coreParams[9],
+    gashBuildup_: data_gen.coreParams[9],
     dmg_: data_gen.coreParams[10][0],
   },
   ability: {
@@ -87,7 +87,7 @@ const dm = {
     duration: data_gen.abilityParams[3],
   },
   m1: {
-    gashBuildupRate_: data_gen.mindscapeParams[0][0],
+    gashBuildup_: data_gen.mindscapeParams[0][0],
     maim_mult_: data_gen.mindscapeParams[0][1],
   },
   m2: {

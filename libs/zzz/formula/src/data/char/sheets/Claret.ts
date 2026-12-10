@@ -32,7 +32,7 @@ const baseTag = getBaseTag(data_gen)
 
 const { char } = own
 
-const { crimsonInscription, perfectDodge, remnantEdge } =
+const { crimsonInscription, lacerationTriggered, perfectDodge, remnantEdge } =
   allBoolConditionals(key)
 
 const core_basic_dmg_ = ownBuff.combat.dmg_.addWithDmgType(
@@ -140,6 +140,14 @@ const sheet = register(
       crimsonInscription.ifOn(percent(subscript(char.core, dm.core.crit_)))
     )
   ),
+  registerBuff(
+    'core_gashBuildup_',
+    ownBuff.combat.gashBuildup_.add(
+      crimsonInscription.ifOn(
+        percent(subscript(char.core, dm.core.gashBuildup_))
+      )
+    )
+  ),
   registerBuff('core_basic_dmg_', core_basic_dmg_, undefined, false, false),
   registerBuff(
     'ability_laceration_dmg_',
@@ -158,6 +166,16 @@ const sheet = register(
     ),
     undefined,
     true
+  ),
+  registerBuff(
+    'm1_gashBuildup_',
+    ownBuff.combat.gashBuildup_.add(
+      cmpGE(
+        char.mindscape,
+        1,
+        lacerationTriggered.ifOn(percent(dm.m1.gashBuildup_))
+      )
+    )
   ),
   registerBuff(
     'm1_maim_mult_',

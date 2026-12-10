@@ -45,12 +45,14 @@ export const stats = [
   'sheerForce',
   'sheer_dmg_',
   'sharp_dmg_',
+  'sharp_defIgn_',
   'flat_dmg',
   'addlMult_',
   'anom_flat_dmg',
   'addl_disorder_',
   'veilVulnerabilityCap_',
   'direct_dmg_',
+  'gashBuildup_',
 ] as const
 
 export const flatAndPercentStats = [

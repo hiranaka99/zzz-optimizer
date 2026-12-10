@@ -117,6 +117,7 @@ const stats: Record<Stat, Desc> = {
   dmg_red_: agg,
   sheer_dmg_: agg,
   sharp_dmg_: agg,
+  sharp_defIgn_: agg,
   flat_dmg: agg,
   addlMult_: agg,
   anom_flat_dmg: agg,
@@ -124,6 +125,7 @@ const stats: Record<Stat, Desc> = {
   anom_mv_mult_: agg,
   veilVulnerabilityCap_: agg,
   direct_dmg_: agg,
+  gashBuildup_: agg,
 } as const
 const finalStats = objFilterKeys(stats, [
   ...flatAndPercentStats,
@@ -176,6 +178,7 @@ export const ownTag = {
     dmg_mult_: fixed,
     buff_mult_: fixed,
     def_mult_: fixed,
+    sharp_def_mult_: fixed,
     res_mult_: fixed,
     dmg_taken_mult_: fixed,
     stunned_mult_: fixed,

@@ -22,6 +22,17 @@ export const buffs = {
       name: 'core_crit_',
     },
   },
+  core_gashBuildup_: {
+    sheet: 'Claret',
+    name: 'core_gashBuildup_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'gashBuildup_',
+      sheet: 'Claret',
+      name: 'core_gashBuildup_',
+    },
+  },
   core_basic_dmg_: {
     sheet: 'Claret',
     name: 'core_basic_dmg_',
@@ -43,6 +54,17 @@ export const buffs = {
       q: 'laceration_dmg_',
       sheet: 'Claret',
       name: 'ability_laceration_dmg_',
+    },
+  },
+  m1_gashBuildup_: {
+    sheet: 'Claret',
+    name: 'm1_gashBuildup_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'gashBuildup_',
+      sheet: 'Claret',
+      name: 'm1_gashBuildup_',
     },
   },
   m1_maim_mult_: {
