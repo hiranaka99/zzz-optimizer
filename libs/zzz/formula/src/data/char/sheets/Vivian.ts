@@ -4,6 +4,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
 import {
   allBoolConditionals,
+  allNumConditionals,
   customDmg,
   own,
   ownBuff,
@@ -29,6 +30,13 @@ const { char } = own
 
 const { abloom, prophecy, fluttering_featherbloom_used } =
   allBoolConditionals(key)
+// Potential: stacks from using Basic Attack: Featherbloom
+const { featherbloom_stacks } = allNumConditionals(
+  key,
+  true,
+  0,
+  dm.potential.max_stacks[2]
+)
 
 const abilityCheck = (node: NumNode | number) =>
   cmpGE(
@@ -42,6 +50,11 @@ const enhancedKit = { cond: cmpGE(char.potential, 1, 'infer', '') }
 // Potential Awakening: Basic Attack: Featherbloom only
 const potential_featherbloom_anomBuildup_ = ownBuff.combat.anomBuildup_.add(
   percent(subscript(char.potential, dm.potential.featherbloom_anomBuildup_))
+)
+// Potential Awakening: her Core Passive Abloom ratio * (100% + bonus). The
+// bonus is modelled as scaling the ratio (not verified in game); M2 is #44
+const abloomRatioBonus = percent(
+  sum(1, subscript(char.potential, dm.potential.abloom_ratio_))
 )
 
 const sheet = register(
@@ -147,7 +160,8 @@ const sheet = register(
           prod(
             percent(subscript(char.core, dm.core.dmg_ether)),
             percent(1 / dm.core.anomProf_step),
-            own.final.anomProf
+            own.final.anomProf,
+            abloomRatioBonus
           )
         )
       )
@@ -162,7 +176,8 @@ const sheet = register(
           prod(
             percent(subscript(char.core, dm.core.dmg_electric)),
             percent(1 / dm.core.anomProf_step),
-            own.final.anomProf
+            own.final.anomProf,
+            abloomRatioBonus
           )
         )
       )
@@ -177,7 +192,8 @@ const sheet = register(
           prod(
             percent(subscript(char.core, dm.core.dmg_fire)),
             percent(1 / dm.core.anomProf_step),
-            own.final.anomProf
+            own.final.anomProf,
+            abloomRatioBonus
           )
         )
       )
@@ -192,7 +208,8 @@ const sheet = register(
           prod(
             percent(subscript(char.core, dm.core.dmg_physical)),
             percent(1 / dm.core.anomProf_step),
-            own.final.anomProf
+            own.final.anomProf,
+            abloomRatioBonus
           )
         )
       )
@@ -207,7 +224,8 @@ const sheet = register(
           prod(
             percent(subscript(char.core, dm.core.dmg_ice)),
             percent(1 / dm.core.anomProf_step),
-            own.final.anomProf
+            own.final.anomProf,
+            abloomRatioBonus
           )
         )
       )
@@ -225,6 +243,24 @@ const sheet = register(
     teamBuff.combat.buff_.ether.addWithDmgType(
       'disorder',
       abilityCheck(percent(dm.ability.ether_anom_dmg_))
+    )
+  ),
+  registerBuff(
+    'potential_common_dmg_',
+    teamBuff.combat.common_dmg_.add(
+      prod(
+        featherbloom_stacks,
+        percent(subscript(char.potential, dm.potential.common_dmg_))
+      )
+    )
+  ),
+  registerBuff(
+    'potential_anomMas',
+    ownBuff.combat.anomMas.add(
+      prod(
+        featherbloom_stacks,
+        subscript(char.potential, dm.potential.anomMas)
+      )
     )
   ),
   registerBuff(

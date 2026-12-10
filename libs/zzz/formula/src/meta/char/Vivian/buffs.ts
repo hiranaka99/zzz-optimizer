@@ -91,6 +91,28 @@ export const buffs = {
       name: 'ability_corruption_disorder_dmg_',
     },
   },
+  potential_common_dmg_: {
+    sheet: 'Vivian',
+    name: 'potential_common_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'common_dmg_',
+      sheet: 'Vivian',
+      name: 'potential_common_dmg_',
+    },
+  },
+  potential_anomMas: {
+    sheet: 'Vivian',
+    name: 'potential_anomMas',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'anomMas',
+      sheet: 'Vivian',
+      name: 'potential_anomMas',
+    },
+  },
   m1_anomaly_dmg_: {
     sheet: 'Vivian',
     name: 'm1_anomaly_dmg_',

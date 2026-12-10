@@ -44,6 +44,29 @@ const sheet = createBaseSheet(key, {
       ],
     },
   ],
+  potential: [
+    {
+      type: 'fields',
+      fields: [
+        {
+          title: ch('potential_featherbloom_anomBuildup_'),
+          fieldRef: buff.potential_featherbloom_anomBuildup_.tag,
+        },
+        fieldForBuff(buff.potential_disorder_dmg_),
+      ],
+    },
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('featherbloomStacksCond'),
+        metadata: cond.featherbloom_stacks,
+        fields: [
+          fieldForBuff(buff.potential_common_dmg_),
+          fieldForBuff(buff.potential_anomMas),
+        ],
+      },
+    },
+  ],
   m1: [
     {
       type: 'conditional',
@@ -91,18 +114,6 @@ const sheet = createBaseSheet(key, {
         metadata: cond.fluttering_featherbloom_used,
         fields: [fieldForBuff(buff.m4_atk_)],
       },
-    },
-  ],
-  potential: [
-    {
-      type: 'fields',
-      fields: [
-        {
-          title: ch('potential_featherbloom_anomBuildup_'),
-          fieldRef: buff.potential_featherbloom_anomBuildup_.tag,
-        },
-        fieldForBuff(buff.potential_disorder_dmg_),
-      ],
     },
   ],
   m6: [

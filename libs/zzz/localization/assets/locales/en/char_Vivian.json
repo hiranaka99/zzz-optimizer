@@ -2,6 +2,7 @@
   "coreAbloom": "Abloom",
   "core_prophecy_dmg": "Vivian's Prophecy DMG",
   "prophecyCond": "Target under Vivian's Prophecy",
+  "featherbloomStacksCond": "Times Basic Attack: Featherbloom is used",
   "m4_crit_": "Basic Attack: Fluttering Frock - Suspension, EX Special Attack: Fluttering Frock - Plunge, and Basic Attack: Featherbloom CRIT Rate",
   "m4Cond": "Basic Attack: Fluttering Frock - Suspension, EX Special Attack: Fluttering Frock - Plunge, or Basic Attack: Featherbloom hits target",
   "potential_featherbloom_anomBuildup_": "Basic Attack: Featherbloom Anomaly Buildup Rate"
