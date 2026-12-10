@@ -1,4 +1,3 @@
-import { shouldShowDevComponents } from '@genshin-optimizer/common/util'
 import type { Read } from '@genshin-optimizer/game-opt/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import type {
@@ -57,7 +56,6 @@ export function joinCatalogRows(
   const joinMap = buildListingJoinMap(reads)
   const rows: CatalogJoinedRow[] = []
   for (const entry of catalogEntriesForChar(charKey)) {
-    if (!shouldShowDevComponents && !entry.exposeInProd) continue
     const joined = joinEntryReads(entry, joinMap)
     if (!joined.size) continue
     rows.push({ entry, reads: joined })
