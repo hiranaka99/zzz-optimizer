@@ -40299,6 +40299,66 @@ export const formulaCatalog = {
         },
       },
     },
+    assist_specialLuminize_dmg: {
+      sheet: 'Remielle',
+      name: 'assist_specialLuminize_dmg',
+      dims: {
+        derivedDmg: {
+          et: 'own',
+          qt: 'formula',
+          q: 'derivedDmg',
+          sheet: 'Remielle',
+          attribute: 'lumiflux',
+          damageType1: 'anomaly',
+          name: 'assist_specialLuminize_dmg',
+        },
+      },
+    },
+    ult_specialLuminize_dmg: {
+      sheet: 'Remielle',
+      name: 'ult_specialLuminize_dmg',
+      dims: {
+        derivedDmg: {
+          et: 'own',
+          qt: 'formula',
+          q: 'derivedDmg',
+          sheet: 'Remielle',
+          attribute: 'lumiflux',
+          damageType1: 'anomaly',
+          name: 'ult_specialLuminize_dmg',
+        },
+      },
+    },
+    basic_rainbowsEnd_specialLuminize_dmg: {
+      sheet: 'Remielle',
+      name: 'basic_rainbowsEnd_specialLuminize_dmg',
+      dims: {
+        derivedDmg: {
+          et: 'own',
+          qt: 'formula',
+          q: 'derivedDmg',
+          sheet: 'Remielle',
+          attribute: 'lumiflux',
+          damageType1: 'anomaly',
+          name: 'basic_rainbowsEnd_specialLuminize_dmg',
+        },
+      },
+    },
+    basic_fleetingGrace_specialLuminize_dmg: {
+      sheet: 'Remielle',
+      name: 'basic_fleetingGrace_specialLuminize_dmg',
+      dims: {
+        derivedDmg: {
+          et: 'own',
+          qt: 'formula',
+          q: 'derivedDmg',
+          sheet: 'Remielle',
+          attribute: 'lumiflux',
+          damageType1: 'anomaly',
+          name: 'basic_fleetingGrace_specialLuminize_dmg',
+        },
+      },
+    },
   },
   Rina: {
     standardDmgInst: {

@@ -1,5 +1,10 @@
 // WARNING: Generated file, do not modify
 export const conditionals = {
+  m6SpecialVoidflares: {
+    sheet: 'Remielle',
+    name: 'm6SpecialVoidflares',
+    type: 'bool',
+  },
   phaseFlow: { sheet: 'Remielle', name: 'phaseFlow', type: 'bool' },
   prismatic: { sheet: 'Remielle', name: 'prismatic', type: 'bool' },
   refringed: { sheet: 'Remielle', name: 'refringed', type: 'bool' },
