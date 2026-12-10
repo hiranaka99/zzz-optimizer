@@ -22,6 +22,7 @@ import Harumasa from './Harumasa'
 import Hugo from './Hugo'
 import Jane from './Jane'
 import JuFufu from './JuFufu'
+import Kafka from './Kafka'
 import Koleda from './Koleda'
 import Lighter from './Lighter'
 import Lucia from './Lucia'
@@ -88,6 +89,7 @@ export const charSheets: Record<CharacterKey, CharUISheet> = {
   Hugo,
   Jane,
   JuFufu,
+  Kafka,
   Koleda,
   Lighter,
   Lucia,

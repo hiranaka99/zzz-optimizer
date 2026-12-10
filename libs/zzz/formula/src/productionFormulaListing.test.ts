@@ -37,6 +37,17 @@ describe('productionFormulaListing', () => {
       expect(exposeInProd, `${sheet}/${name}`).toBe(false)
   })
 
+  it("exposes every Disorder hit of Kafka's sheet", () => {
+    // Her Lightning Surges and Polarity Disorders, besides the standard Disorder
+    const kafkaDisorderHits = Object.values(formulaCatalog.Kafka!).filter(
+      ({ dims }) =>
+        Object.values(dims).some((tag) => tag.damageType1 === 'disorder')
+    )
+    expect(kafkaDisorderHits.length).toBeGreaterThan(1)
+    for (const { name, exposeInProd } of kafkaDisorderHits)
+      expect(exposeInProd, name).toBe(true)
+  })
+
   it('allows non-formula listing tags', () => {
     expect(isProductionFormulaListing({ qt: 'final', name: undefined })).toBe(
       true

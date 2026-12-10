@@ -5,6 +5,7 @@ import {
   cmpNE,
   constant,
   max,
+  type NumNode,
   prod,
   subscript,
   sum,
@@ -23,7 +24,13 @@ import {
   type CharacterDatum,
   type SkillParam,
 } from '@genshin-optimizer/zzz/stats'
-import { anomTimePassed } from '../common/anomaly'
+import {
+  anomalyDmgAttribute,
+  anomTimePassed,
+  type DisorderAttribute,
+  disorderBase,
+  disorderTimeMultipliers,
+} from '../common/anomaly'
 import type { DamageType, DmgTag, FormulaArg, Stat } from '../util'
 import {
   customAnomalyBuildup,
@@ -53,6 +60,21 @@ type SkillOverides = Partial<
 
 export function getBaseTag(data_gen: CharacterDatum): DmgTag {
   return { attribute: data_gen.attribute }
+}
+
+/** A value that grows with a skill's level: `base + perLevel × level` */
+export type LevelScaling = { base: number; perLevel: number }
+
+/**
+ * A `LevelScaling` value at `level`, a skill level such as `own.char.special`.
+ * `unit` wraps both numbers, e.g. `percent`.
+ */
+export function atSkillLevel(
+  level: NumNode,
+  { base, perLevel }: LevelScaling,
+  unit: (value: number) => number | NumNode = (value) => value
+): NumNode {
+  return sum(unit(base), prod(level, unit(perLevel)))
 }
 
 /**
@@ -367,16 +389,7 @@ const anomalyMultipliers: Record<AttributeAnomalyKey, number> = {
   physical: 7.13,
   wind: 12.5,
 }
-const disorderTimeMultipliers: Record<AttributeAnomalyKey | 'frost', number> = {
-  fire: 1, // 2 * 0.5
-  electric: 1.25,
-  ether: 1.25, // 2 * 0.625
-  ice: 0.075,
-  physical: 0.075,
-  frost: 0.75,
-  wind: 0, // Only for Polarity Disorder
-}
-const vortexMultipliers: Record<AttributeAnomalyKey | 'frost', number> = {
+const vortexMultipliers: Record<DisorderAttribute, number> = {
   fire: 9,
   electric: 6.5,
   ether: 6.5,
@@ -410,13 +423,19 @@ export function entriesForChar(data_gen: CharacterDatum): TagMapNodeEntries {
     },
     {} as Partial<Record<CoreStatKey, number[]>>
   )
-  const isMiyabi = data_gen.id === '1091'
+  // The anomaly this agent's Disorder and Vortex come from: Miyabi's is Frost
+  const disorderAttribute: DisorderAttribute | undefined =
+    data_gen.attribute === 'lumiflux'
+      ? undefined
+      : data_gen.id === '1091'
+        ? 'frost'
+        : data_gen.attribute
 
-  const vortex = (attribute: AttributeAnomalyKey | 'frost') =>
+  const vortex = (attribute: DisorderAttribute) =>
     customAnomalyDmg(
       `vortexDmgInst_${attribute}`,
       {
-        attribute: attribute === 'frost' ? 'ice' : attribute,
+        attribute: anomalyDmgAttribute(attribute),
         damageType1: 'vortex',
       },
       prod(
@@ -505,47 +524,25 @@ export function entriesForChar(data_gen: CharacterDatum): TagMapNodeEntries {
         )
       : []),
     // Disorder DMG
-    ...(data_gen.attribute !== 'lumiflux'
+    ...(disorderAttribute
       ? customAnomalyDmg(
-          `disorderDmgInst_${isMiyabi ? 'frost' : data_gen.attribute}`,
+          `disorderDmgInst_${disorderAttribute}`,
           {
             attribute: data_gen.attribute,
             damageType1: 'disorder',
           },
-          prod(
-            sum(
-              percent(isMiyabi ? 6 : data_gen.attribute === 'wind' ? 1 : 4.5),
-              own.final.addl_disorder_,
-              prod(
-                data_gen.attribute === 'wind'
-                  ? percent(1)
-                  : max(
-                      0,
-                      sum(
-                        constant(isMiyabi ? 20 : 10),
-                        prod(constant(-1), anomTimePassed)
-                      )
-                    ),
-                percent(
-                  disorderTimeMultipliers[
-                    isMiyabi ? 'frost' : data_gen.attribute
-                  ]
-                )
-              )
-            ),
-            own.final.atk
-          )
+          disorderBase(disorderAttribute)
         )
       : []),
     // Vortex DMG
-    ...(data_gen.attribute === 'lumiflux'
+    ...(!disorderAttribute
       ? []
-      : data_gen.attribute === 'wind'
+      : disorderAttribute === 'wind'
         ? [
             ...allAttributeAnomalyKeys.filter((attr) => attr !== 'wind'),
             'frost' as const,
           ].flatMap(vortex)
-        : vortex(isMiyabi ? 'frost' : data_gen.attribute)),
+        : vortex(disorderAttribute)),
     // Abloom DMG
     ...(data_gen.attribute !== 'lumiflux'
       ? customAnomalyDmg(

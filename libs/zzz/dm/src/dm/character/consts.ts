@@ -72,6 +72,7 @@ export const characterIdMap = {
   '1621': 'Roxy',
   '1631': 'Severian',
   '1641': 'Phoenix',
+  '1651': 'Kafka',
   '1661': 'Robin',
 } as const
 

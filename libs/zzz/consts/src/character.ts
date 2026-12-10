@@ -21,6 +21,7 @@ export const allCharacterKeys = [
   'Hugo',
   'Jane',
   'JuFufu',
+  'Kafka',
   'Koleda',
   'Lighter',
   'Lucia',

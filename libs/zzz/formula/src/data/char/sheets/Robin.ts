@@ -3,7 +3,6 @@ import {
   cmpGE,
   max,
   min,
-  type NumNode,
   prod,
   subscript,
   sum,
@@ -23,6 +22,7 @@ import {
   teamBuff,
 } from '../../util'
 import {
+  atSkillLevel,
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
@@ -36,8 +36,8 @@ import {
  * which no sheet reads. The source strings are quoted verbatim above each
  * entry: search for them after a data bump and re-check the numbers.
  *
- * A value that grows with the Special Attack level is a `{ base, perLevel }`
- * pair, read with `atSpecialLevel`.
+ * A value that grows with the Special Attack level is a `LevelScaling` pair,
+ * read with `atSkillLevel(char.special, …)`.
  */
 const textValues = {
   // Special Attack: All Voices Sing With Me. Description text: "When Robin's
@@ -92,15 +92,6 @@ const { char } = own
 const { guardianAria, accentBeat, rousingAria, aftershock } =
   allBoolConditionals(key)
 
-/**
- * A `textValues` pair at Robin's Special Attack level. `unit` wraps both
- * numbers, e.g. `percent`.
- */
-const atSpecialLevel = (
-  { base, perLevel }: { base: number; perLevel: number },
-  unit: (value: number) => number | NumNode = (value) => value
-) => sum(unit(base), prod(char.special, unit(perLevel)))
-
 // Guardian Aria: squad DEF from Robin's initial Max HP above the threshold,
 // linear between 1,000-HP steps and capped. Accent Beat raises the DEF and its
 // maximum by 25%.
@@ -109,7 +100,7 @@ const guardianAria_def = teamBuff.combat.def.add(
   guardianAria.ifOn(
     prod(
       min(
-        atSpecialLevel(guardianAriaValues.maxDef),
+        atSkillLevel(char.special, guardianAriaValues.maxDef),
         prod(
           max(
             0,
@@ -118,7 +109,7 @@ const guardianAria_def = teamBuff.combat.def.add(
               1 / guardianAriaValues.hpStep
             )
           ),
-          atSpecialLevel(guardianAriaValues.defPerStep)
+          atSkillLevel(char.special, guardianAriaValues.defPerStep)
         )
       ),
       accentBeat.ifOn(sum(1, percent(dm.core.guardianAria_def_)), 1)
@@ -129,7 +120,7 @@ const guardianAria_def = teamBuff.combat.def.add(
 // Flat DMG that Seismic Chorus gains per point of her Max HP. Mindscape 6
 // multiplies it ("increases to 200%").
 const seismicChorus_flatDmgPerHp = prod(
-  atSpecialLevel(textValues.seismicChorus_hp_, percent),
+  atSkillLevel(char.special, textValues.seismicChorus_hp_, percent),
   cmpGE(char.mindscape, 6, dm.m6.flat_dmg_mult, 1)
 )
 const exSpecial_flat_dmg = ownBuff.combat.flat_dmg.add(
