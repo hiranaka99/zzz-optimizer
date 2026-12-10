@@ -17,6 +17,7 @@ import {
   CharStatsDisplay,
   DiscSheetDisplay,
   OptTargetTagRowSxProvider,
+  SunbringerEmberburstDisplay,
   WengineSheetDisplay,
 } from '@genshin-optimizer/zzz/formula-ui'
 import { CharacterCard, StatHighlightContext } from '@genshin-optimizer/zzz/ui'
@@ -150,9 +151,16 @@ function CharacterSection() {
         ['teammates', <TeammatesSection key={'teammates'} />],
         ['enemyStats', <EnemyStatsSection key={'enemyStats'} />],
         ['anomaly', <AnomalySection key={'anomaly'} />],
+        ...(characterKey === 'Sunbringer'
+          ? [
+              [
+                'emberburst',
+                <SunbringerEmberburstDisplay key="emberburst" />,
+              ] as [key: string, content: ReactNode],
+            ]
+          : []),
         ...(characterKey === 'Yixuan' ||
         characterKey === 'Soldier0Anby' ||
-        characterKey === 'Sunbringer' ||
         shouldShowDevComponents
           ? [
               ['charSheet', <CharSheetSection key={'charSheet'} />] as [

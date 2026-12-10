@@ -1,3 +1,4 @@
+import { objMap } from '@genshin-optimizer/common/util'
 import type { IConditionalData } from '@genshin-optimizer/game-opt/engine'
 import type { Document, TagField } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey, SkillKey } from '@genshin-optimizer/zzz/consts'
@@ -20,18 +21,40 @@ export const sunbringerEmberburstField: TagField = {
 /** `<ability>_uses` (Core Passive skills) or `m2_<ability>_uses` (other skills) */
 const usesConditionalName = /^(m2_)?(.+)_uses$/
 
-/** Every Embermark use-count conditional of the formula sheet, with the ability it counts */
-const usesConditionals = Object.values(cond).flatMap((metadata) => {
-  const match = metadata.name.match(usesConditionalName)
-  if (!match) return []
-  const [, m2, ability] = match
-  const skill = allSkillKeys.find((skill) => ability in dm[skill])
-  if (!skill)
-    throw new Error(
-      `[zzz-formula-ui] Sunbringer conditional ${metadata.name} counts an unknown ability`
-    )
-  return [{ skill, ability, m2: !!m2, metadata }]
-})
+/** An input counting how many times an ability builds up Embermark before Emberburst */
+export type EmbermarkUses = {
+  skill: SkillKey
+  ability: string
+  /** Only builds up Embermark from Mindscape 2 */
+  m2: boolean
+  metadata: IConditionalData
+}
+
+/** Every Embermark use-count conditional of the formula sheet, in the order of the skill sheet */
+const usesConditionals: EmbermarkUses[] = Object.values(cond)
+  .flatMap((metadata) => {
+    const match = metadata.name.match(usesConditionalName)
+    if (!match) return []
+    const [, m2, ability] = match
+    const skill = allSkillKeys.find((skill) => ability in dm[skill])
+    if (!skill)
+      throw new Error(
+        `[zzz-formula-ui] Sunbringer conditional ${metadata.name} counts an unknown ability`
+      )
+    return [{ skill, ability, m2: !!m2, metadata }]
+  })
+  .sort(
+    (a, b) =>
+      allSkillKeys.indexOf(a.skill) - allSkillKeys.indexOf(b.skill) ||
+      Object.keys(dm[a.skill]).indexOf(a.ability) -
+        Object.keys(dm[b.skill]).indexOf(b.ability)
+  )
+
+/** Use counts of the Core Passive skills, then of the skills that count from Mindscape 2 */
+export const sunbringerEmbermarkUses = {
+  core: usesConditionals.filter(({ m2 }) => !m2),
+  m2: usesConditionals.filter(({ m2 }) => m2),
+}
 
 function conditionalDoc(
   metadata: IConditionalData,
@@ -65,15 +88,27 @@ export const sunbringerMaimDocuments: Document[] = [
   conditionalDoc(cond.teammateMaimDmg, ch('teammateMaimDmg')),
 ]
 
-const m4BonusSkillLabels: Record<
-  (typeof cond.devoteesPhantom.list)[number],
-  ReactNode
+type M4BonusSkill = (typeof cond.devoteesPhantom.list)[number]
+
+/** The ability each `devoteesPhantom` option gives the Mindscape 4 bonus to */
+export const sunbringerM4BonusAbilities: Record<
+  M4BonusSkill,
+  { skill: SkillKey; ability: string }
 > = {
-  torchOfEternalDay: chg(
-    'special.EXSpecialAttackKindledLightTorchOfEternalDay.name'
-  ),
-  reshapeTheWorld: chg('chain.UltimateThisWishShallReshapeTheWorld.name'),
+  torchOfEternalDay: {
+    skill: 'special',
+    ability: 'EXSpecialAttackKindledLightTorchOfEternalDay',
+  },
+  reshapeTheWorld: {
+    skill: 'chain',
+    ability: 'UltimateThisWishShallReshapeTheWorld',
+  },
 }
+
+const m4BonusSkillLabels = objMap(
+  sunbringerM4BonusAbilities,
+  ({ skill, ability }): ReactNode => chg(`${skill}.${ability}.name`)
+)
 
 export const sunbringerM4Documents: Document[] = [
   {
@@ -88,21 +123,4 @@ export const sunbringerM4Documents: Document[] = [
       fields: [sunbringerEmberburstField],
     },
   },
-]
-
-/** All Emberburst inputs in one list, for pages that don't show the full sheet */
-export const sunbringerEmberburstDocuments: Document[] = [
-  { type: 'text', text: ch('emberburstDesc') },
-  { type: 'fields', fields: [sunbringerEmberburstField] },
-  ...usesConditionals.map(({ skill, ability, m2, metadata }) =>
-    conditionalDoc(
-      metadata,
-      <>
-        {chg(`${skill}.${ability}.name`)}
-        {m2 && <> {ch('m2Only')}</>}
-      </>
-    )
-  ),
-  ...sunbringerMaimDocuments,
-  ...sunbringerM4Documents,
 ]
