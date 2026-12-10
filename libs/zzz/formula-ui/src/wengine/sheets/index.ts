@@ -43,6 +43,7 @@ import IceJadeTeapot from './IceJadeTeapot'
 import IdentityBase from './IdentityBase'
 import IdentityInflection from './IdentityInflection'
 import IncarceratingGrip from './IncarceratingGrip'
+import IridescentStarsong from './IridescentStarsong'
 import JoyauDore from './JoyauDore'
 import KaboomTheCannon from './KaboomTheCannon'
 import KnightsExtolment from './KnightsExtolment'
@@ -150,6 +151,7 @@ export const wengineUiSheets: Record<WengineKey, UISheetElement> = {
   IdentityBase,
   IdentityInflection,
   IncarceratingGrip,
+  IridescentStarsong,
   JoyauDore,
   KaboomTheCannon,
   KnightsExtolment,

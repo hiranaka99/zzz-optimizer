@@ -40,6 +40,7 @@ import IceJadeTeapot from './maps/IceJadeTeapot'
 import IdentityBase from './maps/IdentityBase'
 import IdentityInflection from './maps/IdentityInflection'
 import IncarceratingGrip from './maps/IncarceratingGrip'
+import IridescentStarsong from './maps/IridescentStarsong'
 import JoyauDore from './maps/JoyauDore'
 import KaboomTheCannon from './maps/KaboomTheCannon'
 import KnightsExtolment from './maps/KnightsExtolment'
@@ -147,6 +148,7 @@ const maps = {
   IdentityBase,
   IdentityInflection,
   IncarceratingGrip,
+  IridescentStarsong,
   JoyauDore,
   KaboomTheCannon,
   KnightsExtolment,

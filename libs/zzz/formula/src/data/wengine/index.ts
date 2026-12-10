@@ -41,6 +41,7 @@ import IceJadeTeapot from './sheets/IceJadeTeapot'
 import IdentityBase from './sheets/IdentityBase'
 import IdentityInflection from './sheets/IdentityInflection'
 import IncarceratingGrip from './sheets/IncarceratingGrip'
+import IridescentStarsong from './sheets/IridescentStarsong'
 import JoyauDore from './sheets/JoyauDore'
 import KaboomTheCannon from './sheets/KaboomTheCannon'
 import KnightsExtolment from './sheets/KnightsExtolment'
@@ -148,6 +149,7 @@ const data: TagMapNodeEntries[] = [
   IdentityBase,
   IdentityInflection,
   IncarceratingGrip,
+  IridescentStarsong,
   JoyauDore,
   KaboomTheCannon,
   KnightsExtolment,

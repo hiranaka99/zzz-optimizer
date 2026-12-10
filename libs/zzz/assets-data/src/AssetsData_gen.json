@@ -1057,6 +1057,10 @@
     "RequiemAraneae": {
       "icon": "Weapon_S_1651.png",
       "big": "Weapon_S_1651Big.png"
+    },
+    "IridescentStarsong": {
+      "icon": "Weapon_S_1661.png",
+      "big": "Weapon_S_1661Big.png"
     }
   }
 }

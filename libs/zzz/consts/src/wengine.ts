@@ -43,6 +43,7 @@ export const allWengineKeys = [
   'IdentityBase',
   'IdentityInflection',
   'IncarceratingGrip',
+  'IridescentStarsong',
   'JoyauDore',
   'KaboomTheCannon',
   'KnightsExtolment',
