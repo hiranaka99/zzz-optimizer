@@ -1487,7 +1487,8 @@ describe('Kafka', () => {
     it('M4: 60% of her Disorder, with no AP part, from Mindscape 4 only', () => {
       const name = f('m4_lightningSurge_dmg')
       const m4 = parts(name, { mindscape: 4 })
-      expect(m4.disorder_).toBeCloseTo(0.6)
+      // ×115%: M1's 15% RES ignore on her Lightning Surges (not on her Disorder)
+      expect(m4.disorder_).toBeCloseTo(0.6 * 1.15)
       expect(m4.anomProf_).toBeCloseTo(0)
       expect(
         squad([{ key: 'Kafka', mindscape: 3 }]).formula('Kafka', name)
@@ -1614,6 +1615,207 @@ describe('Kafka', () => {
           off.formula('Kafka', name)
         )
       }
+    })
+  })
+
+  describe('Mindscapes', () => {
+    describe('M1', () => {
+      /** Kafka at `mindscape`, then Yanagi (an Electric Anomaly agent) */
+      const withYanagi = (mindscape: number) =>
+        squad([{ key: 'Kafka', mindscape }, { key: 'Yanagi' }])
+
+      it("raises a teammate's Disorder DMG by 25% as a Disorder DMG bonus", () => {
+        const m0 = withYanagi(0)
+        const m1 = withYanagi(1)
+        expect(m1.formula('Yanagi', 'disorderDmgInst_electric')).toBeCloseTo(
+          1.25 * m0.formula('Yanagi', 'disorderDmgInst_electric')
+        )
+        // A Disorder-only bonus: her teammate's other Anomaly and skill hits are unchanged
+        for (const name of [
+          'anomalyDmgInst',
+          'DashAttackFleetingFlight_0:standardDmg',
+        ] as const)
+          expect(m1.formula('Yanagi', name), name).toEqual(
+            m0.formula('Yanagi', name)
+          )
+      })
+
+      it("leaves a teammate's Disorder DMG unchanged at M0", () => {
+        // Only her Core Passive's +35% Disorder Stun DMG Multiplier (Core 6, enemy not Stunned)
+        expect(
+          withYanagi(0).formula('Yanagi', 'disorderDmgInst_electric')
+        ).toBeCloseTo(
+          1.35 *
+            squad([{ key: 'Anby' }, { key: 'Yanagi' }]).formula(
+              'Yanagi',
+              'disorderDmgInst_electric'
+            )
+        )
+      })
+
+      it("is listed under Kafka in a teammate's buff list", () => {
+        const { calc } = withYanagi(1)
+        const listed = (mindscape: number) =>
+          listTeammateTeamBuffReads(
+            calc.withTag({ src: 'Kafka', dst: 'Yanagi' }),
+            'Kafka',
+            mindscape
+          ).map(({ tag }) => tag.name)
+        expect(listed(1)).toContain('m1_disorder_buff_')
+        expect(listed(0)).not.toContain('m1_disorder_buff_')
+      })
+
+      /** One of her hits as a share of her standard Disorder, at `mindscape` */
+      const vsDisorder = (name: KafkaFormula, mindscape: number) => {
+        const kafka = squad([{ key: 'Kafka', mindscape }])
+        return kafka.formula('Kafka', name) / kafka.formula('Kafka', disorder)
+      }
+
+      it('makes her Lightning Surges ignore 15% RES (the enemy has 0% Electric RES), and not her Polarity Disorders', () => {
+        for (const name of [
+          'core_lightningSurge_dmg',
+          'basic_lightningSurge_dmg',
+          'exSpecial_lightningSurge_dmg',
+        ] as KafkaFormula[])
+          expect(vsDisorder(name, 1), name).toBeCloseTo(
+            1.15 * vsDisorder(name, 0)
+          )
+        // M4's Lightning Surge: 60% of her Disorder, at RES Multiplier 115%
+        expect(
+          vsDisorder('m4_lightningSurge_dmg' as KafkaFormula, 4)
+        ).toBeCloseTo(0.6 * 1.15)
+        for (const name of [
+          'basic_polarityDisorder_dmg',
+          'ult_polarityDisorder_dmg',
+        ] as KafkaFormula[])
+          expect(vsDisorder(name, 1), name).toBeCloseTo(vsDisorder(name, 0))
+      })
+
+      it('leaves her Disorder and skill hits at RES Multiplier 100%', () => {
+        const m0 = squad([{ key: 'Kafka' }])
+        const m1 = squad([{ key: 'Kafka', mindscape: 1 }])
+        // Her Disorder only gets the +25% Disorder DMG bonus
+        expect(m1.formula('Kafka', disorder)).toBeCloseTo(
+          1.25 * m0.formula('Kafka', disorder)
+        )
+        for (const { hit } of dmgHits)
+          expect(m1.formula('Kafka', formulaName(hit)), hit).toEqual(
+            m0.formula('Kafka', formulaName(hit))
+          )
+      })
+    })
+
+    describe("M2: Hunter's Overture", () => {
+      const kafka = (mindscape: number, cond?: number) =>
+        squad([
+          {
+            key: 'Kafka',
+            mindscape,
+            conds:
+              cond === undefined
+                ? {}
+                : { [conditionals.Kafka.hunters_overture.name]: cond },
+          },
+        ])
+      const hit = formulaName('BasicAttackTorture_0')
+      /** Anomaly Proficiency, DMG bonus and a skill hit's DMG, over M2 with it off */
+      const gained = (on: ReturnType<typeof kafka>) => {
+        const off = kafka(2, 0)
+        return {
+          anomProf:
+            on.final('Kafka', 'anomProf') - off.final('Kafka', 'anomProf'),
+          dmg_:
+            on.final('Kafka', 'common_dmg_') -
+            off.final('Kafka', 'common_dmg_'),
+          hitRatio: on.formula('Kafka', hit) / off.formula('Kafka', hit),
+        }
+      }
+
+      it('gives her +35 Anomaly Proficiency and +25% DMG while on', () => {
+        const { anomProf, dmg_, hitRatio } = gained(kafka(2, 1))
+        expect(anomProf).toBeCloseTo(35)
+        expect(dmg_).toBeCloseTo(0.25)
+        // Her DMG Bonus Multiplier goes from 100% to 125%
+        expect(hitRatio).toBeCloseTo(1.25)
+      })
+
+      it('gives nothing below M2, or while off (its default)', () => {
+        for (const [label, on] of [
+          ['M1, on', kafka(1, 1)],
+          ['M2, unset', kafka(2)],
+        ] as const) {
+          const { anomProf, dmg_, hitRatio } = gained(on)
+          expect(anomProf, label).toBeCloseTo(0)
+          expect(dmg_, label).toBeCloseTo(0)
+          expect(hitRatio, label).toBeCloseTo(1)
+        }
+      })
+    })
+
+    describe('M6', () => {
+      const recitativeHits = dmgHits.filter(
+        ({ ability }) => ability === 'EXSpecialAttackNocturneHuntRecitative'
+      )
+      const otherHits = dmgHits.filter((h) => !recitativeHits.includes(h))
+      const recitativeSurge = 'exSpecial_lightningSurge_dmg' as KafkaFormula
+      const otherDisorderHits = [
+        'core_lightningSurge_dmg',
+        'basic_lightningSurge_dmg',
+        'm4_lightningSurge_dmg',
+        'basic_polarityDisorder_dmg',
+        'ult_polarityDisorder_dmg',
+      ] as KafkaFormula[]
+      const m5 = squad([{ key: 'Kafka', mindscape: 5 }])
+      const m6 = squad([{ key: 'Kafka', mindscape: 6 }])
+
+      it("makes Recitative's hits and its Lightning Surge ignore 30% DEF", () => {
+        // What a 30% DEF ignore on every hit gives at M5
+        const defIgn = squad([
+          {
+            key: 'Kafka',
+            mindscape: 5,
+            stats: [ownBuff.combat.defIgn_.add(0.3)],
+          },
+        ])
+        expect(recitativeHits).toHaveLength(2)
+        for (const name of [
+          ...recitativeHits.map(({ hit }) => formulaName(hit)),
+          recitativeSurge,
+        ]) {
+          expect(m6.formula('Kafka', name), name).toBeGreaterThan(
+            m5.formula('Kafka', name)
+          )
+          expect(m6.formula('Kafka', name), name).toBeCloseTo(
+            defIgn.formula('Kafka', name)
+          )
+        }
+      })
+
+      it('leaves her other hits unchanged', () => {
+        for (const name of [
+          ...otherHits.map(({ hit }) => formulaName(hit)),
+          ...otherDisorderHits,
+          disorder,
+        ])
+          expect(m6.formula('Kafka', name), name).toEqual(
+            m5.formula('Kafka', name)
+          )
+      })
+
+      it("raises Recitative's Anomaly Buildup by 45%, and no other hit's", () => {
+        for (const { hit } of recitativeHits) {
+          const name = formulaName(hit, 'anomBuildup')
+          expect(m6.formula('Kafka', name), hit).toBeCloseTo(
+            1.45 * m5.formula('Kafka', name)
+          )
+        }
+        for (const { hit } of otherHits) {
+          const name = formulaName(hit, 'anomBuildup')
+          expect(m6.formula('Kafka', name), hit).toEqual(
+            m5.formula('Kafka', name)
+          )
+        }
+      })
     })
   })
 })

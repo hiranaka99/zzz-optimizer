@@ -18,6 +18,7 @@ import {
   percent,
   register,
   registerBuff,
+  type TagMapNodeEntries,
   team,
   teamBuff,
 } from '../../util'
@@ -70,13 +71,27 @@ const kitText = {
   },
 } as const
 
-const { no_electric_anomaly } = allBoolConditionals(key)
+const { no_electric_anomaly, hunters_overture } = allBoolConditionals(key)
 
 const aria_anomBuildup_ = ownBuff.combat.anomBuildup_.add(
   no_electric_anomaly.ifOn(percent(kitText.aria_anomBuildup_))
 )
 
 const { char } = own
+
+/** M1: her Lightning Surges (not her Polarity Disorders) ignore All-Attribute RES */
+const m1_lightningSurge_resIgn_ = ownBuff.combat.resIgn_.add(
+  cmpGE(char.mindscape, 1, percent(dm.m1.lightningSurge_resIgn_))
+)
+
+/** M6: EX Special Attack: Nocturne Hunt - Recitative's hits and Lightning Surge ignore DEF */
+const m6_recitative_defIgn_ = ownBuff.combat.defIgn_.add(
+  cmpGE(char.mindscape, 6, percent(dm.m6.recitative_defIgn_))
+)
+/** M6: EX Special Attack: Nocturne Hunt - Recitative's hits build up more Anomaly */
+const m6_recitative_anomBuildup_ = ownBuff.combat.anomBuildup_.add(
+  cmpGE(char.mindscape, 6, percent(dm.m6.recitative_anomBuildup_))
+)
 
 /** `anomProf_ + anomProf_perLvl_ × level`, for the skill's level */
 function byLevel(
@@ -95,12 +110,14 @@ function byLevel(
  * flat anomaly DMG on this hit only, so anomaly base DMG bonuses don't scale it.
  * Counts as Electric Disorder DMG. Bounces are not modelled.
  * @param mindscape The Mindscape it needs: zero and hidden below it
+ * @param extra Buffs that only apply to this hit
  */
 function disorderHit(
   name: string,
   disorder_: number | NumNode,
   anomProf_?: NumNode,
-  mindscape = 0
+  mindscape = 0,
+  ...extra: TagMapNodeEntries
 ) {
   const gate = (node: NumNode) =>
     mindscape ? cmpGE(char.mindscape, mindscape, node) : node
@@ -115,7 +132,8 @@ function disorderHit(
             gate(prod(percent(anomProf_), own.final.anomProf))
           ),
         ]
-      : [])
+      : []),
+    ...extra
   )
 }
 
@@ -140,22 +158,42 @@ const sheet = register(
         undefined,
         aria_anomBuildup_
       )
+    ),
+    ...[0, 1].map((i) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'special',
+        'EXSpecialAttackNocturneHuntRecitative',
+        i,
+        { ...baseTag, damageType1: 'exSpecial' },
+        'atk',
+        undefined,
+        m6_recitative_defIgn_,
+        m6_recitative_anomBuildup_
+      )
     )
   ),
   ...disorderHit(
     'core_lightningSurge_dmg',
     dm.core.lightningSurge_disorder_,
-    subscript(char.core, dm.core.lightningSurge_anomProf_)
+    subscript(char.core, dm.core.lightningSurge_anomProf_),
+    0,
+    m1_lightningSurge_resIgn_
   ),
   ...disorderHit(
     'basic_lightningSurge_dmg',
     kitText.basic_lightningSurge.disorder_,
-    byLevel(char.basic, kitText.basic_lightningSurge)
+    byLevel(char.basic, kitText.basic_lightningSurge),
+    0,
+    m1_lightningSurge_resIgn_
   ),
   ...disorderHit(
     'exSpecial_lightningSurge_dmg',
     kitText.exSpecial_lightningSurge.disorder_,
-    byLevel(char.special, kitText.exSpecial_lightningSurge)
+    byLevel(char.special, kitText.exSpecial_lightningSurge),
+    0,
+    m1_lightningSurge_resIgn_,
+    m6_recitative_defIgn_
   ),
   ...disorderHit(
     'basic_polarityDisorder_dmg',
@@ -171,7 +209,8 @@ const sheet = register(
     'm4_lightningSurge_dmg',
     dm.m4.lightningSurge_disorder_,
     undefined,
-    4
+    4,
+    m1_lightningSurge_resIgn_
   ),
 
   // Core Passive
@@ -211,6 +250,48 @@ const sheet = register(
   registerBuff(
     'aria_anomBuildup_',
     aria_anomBuildup_,
+    undefined,
+    undefined,
+    false
+  ),
+
+  // Mindscapes
+  registerBuff(
+    'm1_disorder_buff_',
+    teamBuff.combat.buff_.addWithDmgType(
+      'disorder',
+      cmpGE(char.mindscape, 1, percent(dm.m1.disorder_dmg_))
+    )
+  ),
+  registerBuff(
+    'm1_lightningSurge_resIgn_',
+    m1_lightningSurge_resIgn_,
+    undefined,
+    undefined,
+    false
+  ),
+  registerBuff(
+    'm2_anomProf',
+    ownBuff.combat.anomProf.add(
+      cmpGE(char.mindscape, 2, hunters_overture.ifOn(dm.m2.anomProf))
+    )
+  ),
+  registerBuff(
+    'm2_common_dmg_',
+    ownBuff.combat.common_dmg_.add(
+      cmpGE(char.mindscape, 2, hunters_overture.ifOn(percent(dm.m2.dmg_)))
+    )
+  ),
+  registerBuff(
+    'm6_recitative_defIgn_',
+    m6_recitative_defIgn_,
+    undefined,
+    undefined,
+    false
+  ),
+  registerBuff(
+    'm6_recitative_anomBuildup_',
+    m6_recitative_anomBuildup_,
     undefined,
     undefined,
     false

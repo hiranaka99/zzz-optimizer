@@ -64,7 +64,38 @@ const sheet = createBaseSheet(key, {
       fields: [fieldForBuff(buff.ability_anomMas)],
     },
   ],
+  m1: [
+    {
+      type: 'fields',
+      fields: [
+        fieldForBuff(buff.m1_disorder_buff_),
+        fieldForBuff(buff.m1_lightningSurge_resIgn_),
+      ],
+    },
+  ],
+  m2: [
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('hunters_overture'),
+        metadata: cond.hunters_overture,
+        fields: [
+          fieldForBuff(buff.m2_anomProf),
+          fieldForBuff(buff.m2_common_dmg_),
+        ],
+      },
+    },
+  ],
   m4: [disorderHitDocument('m4_lightningSurge_dmg')],
+  m6: [
+    {
+      type: 'fields',
+      fields: [
+        fieldForBuff(buff.m6_recitative_defIgn_),
+        fieldForBuff(buff.m6_recitative_anomBuildup_),
+      ],
+    },
+  ],
 })
 
 export default sheet
