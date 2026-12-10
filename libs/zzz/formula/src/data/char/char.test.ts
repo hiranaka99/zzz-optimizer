@@ -27,6 +27,7 @@ import {
   percent,
   type Tag,
   type TagMapNodeEntries,
+  team,
 } from '../util'
 
 setDebugMode(true)
@@ -1097,5 +1098,145 @@ describe('Robin', () => {
         })
       })
     })
+  })
+})
+
+describe('Kafka', () => {
+  // Every ability of her kit with its number of hits (#5, Mapped stats)
+  const abilities = {
+    BasicAttackTorture: 4,
+    BasicAttackDiscordantEcho: 1,
+    DashAttackPlunder: 1,
+    DodgeCounterEphemeral: 1,
+    SpecialAttackNocturneHunt: 1,
+    SpecialAttackNocturneHuntDelirium: 1,
+    EXSpecialAttackNocturneHuntRecitative: 2,
+    EXSpecialAttackNocturneHuntAria: 2,
+    ChainAttackMoonlightConcerto: 1,
+    UltimateRequiemForYesterday: 1,
+    QuickAssistCaress: 1,
+    DefensiveAssistDominance: 3,
+    AssistFollowUpMonologue: 1,
+  }
+  const dazeOnly = ['DefensiveAssistDominance']
+  const hits = Object.entries(abilities).flatMap(([ability, count]) =>
+    Array.from({ length: count }, (_, i) => ({
+      ability,
+      hit: `${ability}_${i}`,
+    }))
+  )
+  const dmgHits = hits.filter(({ ability }) => !dazeOnly.includes(ability))
+  type KafkaFormula = keyof (typeof formulas)['Kafka'] & string
+  const formulaName = (hit: string, q = 'standardDmg') =>
+    `${hit}:${q}` as KafkaFormula
+  const disorder = 'disorderDmgInst_electric' as KafkaFormula
+
+  it('has DMG, Daze and Anomaly Buildup for every hit', () => {
+    const kafka = squad([{ key: 'Kafka' }])
+    for (const { ability, hit } of hits) {
+      for (const q of ['standardDmg', 'dazeBuildup', 'anomBuildup'])
+        expect(Object.keys(formulas.Kafka)).toContain(formulaName(hit, q))
+      expect(
+        kafka.formula('Kafka', formulaName(hit, 'dazeBuildup')),
+        hit
+      ).toBeGreaterThan(0)
+      if (dazeOnly.includes(ability)) {
+        expect(kafka.formula('Kafka', formulaName(hit)), hit).toEqual(0)
+      } else {
+        expect(kafka.formula('Kafka', formulaName(hit)), hit).toBeGreaterThan(0)
+        expect(
+          kafka.formula('Kafka', formulaName(hit, 'anomBuildup')),
+          hit
+        ).toBeGreaterThan(0)
+      }
+    }
+  })
+
+  it('deals Electric DMG that scales on ATK with every hit', () => {
+    const base = squad([{ key: 'Kafka' }])
+    const electric = squad([
+      { key: 'Kafka', stats: [ownBuff.combat.dmg_.electric.add(0.5)] },
+    ])
+    const physical = squad([
+      { key: 'Kafka', stats: [ownBuff.combat.dmg_.physical.add(0.5)] },
+    ])
+    const atk = squad([{ key: 'Kafka', stats: [ownBuff.combat.atk.add(500)] }])
+    const atkRatio = atk.final('Kafka', 'atk') / base.final('Kafka', 'atk')
+    expect(atkRatio).toBeGreaterThan(1)
+    for (const { hit } of dmgHits) {
+      const b = base.formula('Kafka', formulaName(hit))
+      expect(electric.formula('Kafka', formulaName(hit)), hit).toBeCloseTo(
+        1.5 * b
+      )
+      expect(physical.formula('Kafka', formulaName(hit)), hit).toEqual(b)
+      expect(atk.formula('Kafka', formulaName(hit)), hit).toBeCloseTo(
+        atkRatio * b
+      )
+    }
+  })
+
+  it('has an Electric standard Disorder', () => {
+    const base = squad([{ key: 'Kafka' }])
+    const electric = squad([
+      { key: 'Kafka', stats: [ownBuff.combat.dmg_.electric.add(0.5)] },
+    ])
+    const physical = squad([
+      { key: 'Kafka', stats: [ownBuff.combat.dmg_.physical.add(0.5)] },
+    ])
+    const b = base.formula('Kafka', disorder)
+    expect(b).toBeGreaterThan(0)
+    expect(electric.formula('Kafka', disorder)).toBeCloseTo(1.5 * b)
+    expect(physical.formula('Kafka', disorder)).toEqual(b)
+  })
+
+  it('takes her base stats from her level and promotion', () => {
+    const lv1 = squad([{ key: 'Kafka', level: 1, promotion: 0, core: 0 }])
+    const lv60 = squad([{ key: 'Kafka', core: 0 }])
+    for (const stat of ['hp', 'atk', 'def'] as const)
+      expect(lv60.initial('Kafka', stat), stat).toBeGreaterThan(
+        5 * lv1.initial('Kafka', stat)
+      )
+  })
+
+  it('takes her core stat bonuses from her Core Skill level', () => {
+    const core0 = squad([{ key: 'Kafka', core: 0 }])
+    const core6 = squad([{ key: 'Kafka', core: 6 }])
+    // Core Skill F: +75 Base ATK and +54 Anomaly Proficiency
+    expect(core6.final('Kafka', 'atk')).toBeCloseTo(
+      core0.final('Kafka', 'atk') + 75
+    )
+    expect(core6.initial('Kafka', 'anomProf')).toBeCloseTo(
+      core0.initial('Kafka', 'anomProf') + 54
+    )
+  })
+
+  it('raises her skill levels at Mindscapes 3 and 5', () => {
+    const special = formulaName('SpecialAttackNocturneHunt_0')
+    const basic = formulaName('BasicAttackTorture_0')
+    const m0 = squad([{ key: 'Kafka' }])
+    const m3 = squad([{ key: 'Kafka', mindscape: 3 }])
+    const m5 = squad([{ key: 'Kafka', mindscape: 5 }])
+    const lv13 = squad([{ key: 'Kafka', skills: { special: 13, basic: 13 } }])
+    const lv15 = squad([{ key: 'Kafka', skills: { special: 15, basic: 15 } }])
+    expect(m0.formula('Kafka', special)).toBeLessThan(
+      m3.formula('Kafka', special)
+    )
+    expect(m3.formula('Kafka', special)).toBeCloseTo(
+      lv13.formula('Kafka', special)
+    )
+    expect(m3.formula('Kafka', basic)).toBeCloseTo(lv13.formula('Kafka', basic))
+    expect(m5.formula('Kafka', special)).toBeCloseTo(
+      lv15.formula('Kafka', special)
+    )
+  })
+
+  it('counts as 1 Unknown Realm agent in her squad', () => {
+    const { calc } = squad([{ key: 'Kafka' }, { key: 'Anby' }])
+    expect(
+      calc.compute(team.common.count.withFaction('UnknownRealm')).val
+    ).toEqual(1)
+    expect(
+      calc.compute(team.common.count.withSpecialty('anomaly')).val
+    ).toEqual(1)
   })
 })

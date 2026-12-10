@@ -20,6 +20,7 @@ import Harumasa from './maps/Harumasa'
 import Hugo from './maps/Hugo'
 import Jane from './maps/Jane'
 import JuFufu from './maps/JuFufu'
+import Kafka from './maps/Kafka'
 import Koleda from './maps/Koleda'
 import Lighter from './maps/Lighter'
 import Lucia from './maps/Lucia'
@@ -86,6 +87,7 @@ const maps = {
   Hugo,
   Jane,
   JuFufu,
+  Kafka,
   Koleda,
   Lighter,
   Lucia,

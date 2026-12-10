@@ -629,6 +629,13 @@
       "select": "IconRoleSelect1641.png",
       "interknot": "IconInterKnotRole1641.png"
     },
+    "Kafka": {
+      "full": "IconRole1651.png",
+      "circle": "IconRoleCircle1651.png",
+      "trap": "IconRoleGeneral1651.png",
+      "select": "IconRoleSelect1651.png",
+      "interknot": "IconInterKnotRole1651.png"
+    },
     "Robin": {
       "full": "IconRole1661.png",
       "circle": "IconRoleCircle1661.png",

@@ -21,6 +21,7 @@ import Harumasa from './sheets/Harumasa'
 import Hugo from './sheets/Hugo'
 import Jane from './sheets/Jane'
 import JuFufu from './sheets/JuFufu'
+import Kafka from './sheets/Kafka'
 import Koleda from './sheets/Koleda'
 import Lighter from './sheets/Lighter'
 import Lucia from './sheets/Lucia'
@@ -87,6 +88,7 @@ const data: TagMapNodeEntries[] = [
   Hugo,
   Jane,
   JuFufu,
+  Kafka,
   Koleda,
   Lighter,
   Lucia,
