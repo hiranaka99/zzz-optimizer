@@ -1,18 +1,19 @@
 // WARNING: Generated file, do not modify
 export const conditionals = {
-  boolConditional: { sheet: 'Remielle', name: 'boolConditional', type: 'bool' },
-  listConditional: {
+  phaseFlow: { sheet: 'Remielle', name: 'phaseFlow', type: 'bool' },
+  prismatic: { sheet: 'Remielle', name: 'prismatic', type: 'bool' },
+  refringed: { sheet: 'Remielle', name: 'refringed', type: 'bool' },
+  storedVoidflares: {
     sheet: 'Remielle',
-    name: 'listConditional',
+    name: 'storedVoidflares',
     type: 'list',
-    list: ['val1', 'val2'],
+    list: ['3', '2', '1', '0'],
   },
-  numConditional: {
+  voidflareAnomalyDmg: {
     sheet: 'Remielle',
-    name: 'numConditional',
+    name: 'voidflareAnomalyDmg',
     type: 'num',
-    int_only: true,
+    int_only: false,
     min: 0,
-    max: 2,
   },
 } as const

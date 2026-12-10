@@ -155,6 +155,7 @@ export const statKeyTextMap: Partial<Record<string, string>> = {
   anom_crit_: 'Anomaly CRIT Rate',
   anom_crit_dmg_: 'Anomaly CRIT DMG',
   anom_mv_mult_: 'Anomaly Damage Multiplier',
+  anomEffect_: 'Anomaly Effect Strength',
   addl_disorder_: 'Additional Disorder Multiplier',
   anom_base_: 'Anomaly Base DMG Increase',
   anom_flat_dmg: 'Anomaly Flat DMG Bonus',

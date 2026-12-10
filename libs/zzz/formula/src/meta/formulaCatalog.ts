@@ -40239,6 +40239,66 @@ export const formulaCatalog = {
       abilityKey: 'AssistFlowerFeatherDance',
       hitIndex: '0',
     },
+    assist_luminize_dmg: {
+      sheet: 'Remielle',
+      name: 'assist_luminize_dmg',
+      dims: {
+        derivedDmg: {
+          et: 'own',
+          qt: 'formula',
+          q: 'derivedDmg',
+          sheet: 'Remielle',
+          attribute: 'lumiflux',
+          damageType1: 'anomaly',
+          name: 'assist_luminize_dmg',
+        },
+      },
+    },
+    ult_luminize_dmg: {
+      sheet: 'Remielle',
+      name: 'ult_luminize_dmg',
+      dims: {
+        derivedDmg: {
+          et: 'own',
+          qt: 'formula',
+          q: 'derivedDmg',
+          sheet: 'Remielle',
+          attribute: 'lumiflux',
+          damageType1: 'anomaly',
+          name: 'ult_luminize_dmg',
+        },
+      },
+    },
+    basic_rainbowsEnd_luminize_dmg: {
+      sheet: 'Remielle',
+      name: 'basic_rainbowsEnd_luminize_dmg',
+      dims: {
+        derivedDmg: {
+          et: 'own',
+          qt: 'formula',
+          q: 'derivedDmg',
+          sheet: 'Remielle',
+          attribute: 'lumiflux',
+          damageType1: 'anomaly',
+          name: 'basic_rainbowsEnd_luminize_dmg',
+        },
+      },
+    },
+    basic_fleetingGrace_luminize_dmg: {
+      sheet: 'Remielle',
+      name: 'basic_fleetingGrace_luminize_dmg',
+      dims: {
+        derivedDmg: {
+          et: 'own',
+          qt: 'formula',
+          q: 'derivedDmg',
+          sheet: 'Remielle',
+          attribute: 'lumiflux',
+          damageType1: 'anomaly',
+          name: 'basic_fleetingGrace_luminize_dmg',
+        },
+      },
+    },
   },
   Rina: {
     standardDmgInst: {

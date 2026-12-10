@@ -1,25 +1,154 @@
+import type { Document } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { Remielle } from '@genshin-optimizer/zzz/formula'
+import {
+  Remielle,
+  remielleStoredVoidflares,
+} from '@genshin-optimizer/zzz/formula'
 import { trans } from '../../util'
-import { createBaseSheet } from '../sheetUtil'
+import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Remielle'
-// TODO: Cleanup
-// biome-ignore lint/suspicious/noTsIgnore: temp
-//@ts-ignore
-// biome-ignore lint/correctness/noUnusedVariables: temp
 const [, ch] = trans('char', key)
-// TODO: Cleanup
-// biome-ignore lint/suspicious/noTsIgnore: temp
-//@ts-ignore
-// biome-ignore lint/correctness/noUnusedVariables: temp
 const cond = Remielle.conditionals
-// TODO: Cleanup
-// biome-ignore lint/suspicious/noTsIgnore: temp
-//@ts-ignore
-// biome-ignore lint/correctness/noUnusedVariables: temp
 const buff = Remielle.buffs
+const formula = Remielle.formulas
 
-const sheet = createBaseSheet(key)
+/** A document with one Luminize formula, titled from char_Remielle */
+function luminizeDocument(name: keyof typeof formula): Document {
+  return {
+    type: 'fields',
+    fields: [{ title: ch(name), fieldRef: formula[name].tag }],
+  }
+}
+
+/** Luminize replay: the explanation and its two inputs */
+const luminizeInputDocuments: Document[] = [
+  { type: 'text', text: ch('luminizeNote') },
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('voidflareAnomalyDmg'),
+      metadata: cond.voidflareAnomalyDmg,
+    },
+  },
+  {
+    type: 'conditional',
+    conditional: {
+      // Unset also counts as the maximum, so mark it apart from that option
+      label: (_, value) =>
+        ch(value ? 'storedVoidflares' : 'storedVoidflares_default', {
+          count: remielleStoredVoidflares(value),
+        }),
+      metadata: cond.storedVoidflares,
+    },
+  },
+]
+
+const sheet = createBaseSheet(key, {
+  perSkillAbility: {
+    basic: {
+      BasicAttackRainbowsEnd: [
+        luminizeDocument('basic_rainbowsEnd_luminize_dmg'),
+      ],
+      BasicAttackFleetingGrace: [
+        luminizeDocument('basic_fleetingGrace_luminize_dmg'),
+      ],
+    },
+    special: {
+      SpecialAttackOdeToDawnRadiantTurn: [
+        {
+          type: 'conditional',
+          conditional: {
+            label: ch('phaseFlow'),
+            metadata: cond.phaseFlow,
+            fields: [fieldForBuff(buff.special_common_dmg_)],
+          },
+        },
+      ],
+    },
+    chain: {
+      UltimateDazzlingCurtainCall: [luminizeDocument('ult_luminize_dmg')],
+    },
+    assist: {
+      AssistFlowerFeatherDance: [luminizeDocument('assist_luminize_dmg')],
+    },
+  },
+  core: [
+    {
+      type: 'fields',
+      fields: [
+        // Not fieldForBuff: the stat label would read as her own Anomaly Effect Strength
+        {
+          title: ch('refringeCoefficient'),
+          fieldRef: buff.core_refringeCoefficient.tag,
+        },
+      ],
+    },
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('refringed'),
+        metadata: cond.refringed,
+        fields: [fieldForBuff(buff.core_refringed_anomEffect_)],
+      },
+    },
+    ...luminizeInputDocuments,
+  ],
+  ability: [
+    {
+      type: 'fields',
+      // Not fieldForBuff: the stat label would read as plain ATK, not the squad's
+      fields: [{ title: ch('ability_atk'), fieldRef: buff.ability_atk.tag }],
+    },
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('phaseFlow'),
+        metadata: cond.phaseFlow,
+        fields: [fieldForBuff(buff.ability_dazeInc_)],
+      },
+    },
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('prismatic'),
+        metadata: cond.prismatic,
+        fields: [fieldForBuff(buff.ability_anomBuildup_)],
+      },
+    },
+  ],
+  m1: [
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('phaseFlow'),
+        metadata: cond.phaseFlow,
+        fields: [
+          // Not fieldForBuff: the stat label would drop "other squad members'"
+          {
+            title: ch('m1_anomaly_dmg_'),
+            fieldRef: buff.m1_anomaly_dmg_.tag,
+          },
+        ],
+      },
+    },
+  ],
+  m2: [
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('prismatic'),
+        metadata: cond.prismatic,
+        fields: [
+          // Not fieldForBuff: the stat label would drop "Anomaly agents'"
+          {
+            title: ch('m2_anomaly_defIgn_'),
+            fieldRef: buff.m2_anomaly_defIgn_.tag,
+          },
+        ],
+      },
+    },
+  ],
+})
 
 export default sheet

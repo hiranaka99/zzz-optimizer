@@ -1,36 +1,93 @@
 // WARNING: Generated file, do not modify
 export const buffs = {
-  m6_dmg_: {
+  core_refringeCoefficient: {
     sheet: 'Remielle',
-    name: 'm6_dmg_',
+    name: 'core_refringeCoefficient',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'anomEffect_',
+      sheet: 'Remielle',
+      name: 'core_refringeCoefficient',
+    },
+  },
+  core_refringed_anomEffect_: {
+    sheet: 'Remielle',
+    name: 'core_refringed_anomEffect_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'anomEffect_',
+      sheet: 'Remielle',
+      name: 'core_refringed_anomEffect_',
+    },
+  },
+  special_common_dmg_: {
+    sheet: 'Remielle',
+    name: 'special_common_dmg_',
     tag: {
       et: 'display',
       qt: 'combat',
       q: 'common_dmg_',
       sheet: 'Remielle',
-      name: 'm6_dmg_',
+      name: 'special_common_dmg_',
     },
   },
-  team_dmg_: {
+  ability_atk: {
     sheet: 'Remielle',
-    name: 'team_dmg_',
+    name: 'ability_atk',
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'common_dmg_',
+      q: 'atk',
       sheet: 'Remielle',
-      name: 'team_dmg_',
+      name: 'ability_atk',
     },
   },
-  enemy_defRed_: {
+  ability_dazeInc_: {
     sheet: 'Remielle',
-    name: 'enemy_defRed_',
+    name: 'ability_dazeInc_',
     tag: {
       et: 'display',
-      qt: 'common',
-      q: 'defRed_',
+      qt: 'combat',
+      q: 'dazeInc_',
       sheet: 'Remielle',
-      name: 'enemy_defRed_',
+      name: 'ability_dazeInc_',
+    },
+  },
+  ability_anomBuildup_: {
+    sheet: 'Remielle',
+    name: 'ability_anomBuildup_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'anomBuildup_',
+      sheet: 'Remielle',
+      name: 'ability_anomBuildup_',
+    },
+  },
+  m1_anomaly_dmg_: {
+    sheet: 'Remielle',
+    name: 'm1_anomaly_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'buff_',
+      sheet: 'Remielle',
+      damageType1: 'anomaly',
+      name: 'm1_anomaly_dmg_',
+    },
+  },
+  m2_anomaly_defIgn_: {
+    sheet: 'Remielle',
+    name: 'm2_anomaly_defIgn_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'defIgn_',
+      sheet: 'Remielle',
+      damageType1: 'anomaly',
+      name: 'm2_anomaly_defIgn_',
     },
   },
 } as const
