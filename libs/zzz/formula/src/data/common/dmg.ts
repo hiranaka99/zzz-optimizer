@@ -86,8 +86,8 @@ const data: TagMapNodeEntries = [
       0,
       min(sum(percent(1), own.final.veilVulnerabilityCap_), enemy.common.stun_),
       isStunned.ifOn(
-        // A special Stun DMG Multiplier (e.g. Kafka's on Disorder DMG) is a
-        // floor of 100% + bonus while Stunned, and is added while not Stunned
+        // A special Stun DMG Multiplier is a floor of 100% + bonus while
+        // Stunned, and is added while not Stunned
         cmpGT(
           own.final.special_stun_mult_,
           0,

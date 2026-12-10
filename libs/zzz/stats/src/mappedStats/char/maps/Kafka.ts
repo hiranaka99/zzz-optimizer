@@ -67,7 +67,7 @@ const dm = {
   },
   m2: {
     anomProf: data_gen.mindscapeParams[1][0],
-    dmg_: data_gen.mindscapeParams[1][1],
+    common_dmg_: data_gen.mindscapeParams[1][1],
     duration: data_gen.mindscapeParams[1][2],
   },
   m4: {

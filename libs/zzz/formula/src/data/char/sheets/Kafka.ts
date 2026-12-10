@@ -23,6 +23,7 @@ import {
   teamBuff,
 } from '../../util'
 import {
+  atSkillLevel,
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
@@ -35,46 +36,67 @@ const dm = mappedStats.char[key]
 const baseTag = getBaseTag(data_gen)
 
 /**
- * Numbers that only exist in skill description text (or in `{CAL:…}` expressions, which the
- * stats generator keeps as formula strings in `calcedParams`), so no data map holds them.
- * Source: HakushinData 3.4 `character/1651.json` skill descriptions (also in
- * `char_Kafka_gen.json`). Re-check them against the 3.4 text after a data bump. Every other
- * number on this sheet is read from the data map.
+ * Numbers that no generated stat carries. Each one exists only in the skill
+ * description text (`char_Kafka_gen.json`) or as an unparsed `{CAL:…}` string
+ * in `calcedParams` of `libs/zzz/stats/Data/Characters/Kafka.json`, which no
+ * sheet reads. The source strings are quoted verbatim above each entry: search
+ * for them after a data bump and re-check the numbers. Every other number on
+ * this sheet is read from the data map.
+ *
+ * A share of Kafka's Anomaly Proficiency that grows with a skill level is a
+ * `LevelScaling` pair, read with `atSkillLevel`.
  */
-const kitText = {
-  // EX Special Attack: Nocturne Hunt - Aria: "When the attack hits an enemy not affected by
-  // an Electric Attribute Anomaly, Anomaly Buildup Rate is increased by 50%."
+const textValues = {
+  // EX Special Attack: Nocturne Hunt - Aria. Description text: "When the
+  // attack hits an enemy not affected by an <ct color=#2EB6FF>Electric
+  // Attribute Anomaly</ct>, Anomaly Buildup Rate is increased by 50%."
   aria_anomBuildup_: 0.5,
-  // Basic Attack: Torture: "...1% of the original Disorder DMG, plus additional
-  // DMG equal to {CAL:110+AvatarSkillLevel(0)*10,1,2}% of Kafka's Anomaly Proficiency."
+  // Basic Attack: Torture. Description text: "...it triggers 1 instance of
+  // <tooltip ns=tooltips_gen baseKey18=1000050>Lightning Surge</tooltip>,
+  // dealing DMG equal to 1% of the original <ct color=#FFFFFF>Disorder</ct>
+  // DMG, plus additional DMG equal to
+  // <ct color=#2BAD00>{CAL:110+AvatarSkillLevel(0)*10,1,2}%</ct> of Kafka's
+  // Anomaly Proficiency."
+  // calcedParams.basic.BasicAttackTorture: "{CAL:110+basicLevel*10,1,2}%"
   basic_lightningSurge: {
     disorder_: 0.01,
-    anomProf_: 1.1,
-    anomProf_perLvl_: 0.1,
+    anomProf_: { base: 1.1, perLevel: 0.1 },
   },
-  // EX Special Attack: Nocturne Hunt - Recitative: "...15% of the original
-  // Disorder DMG, plus additional DMG equal to
-  // {CAL:1040+AvatarSkillLevel(1)*80,1,2}% of Kafka's Anomaly Proficiency."
+  // EX Special Attack: Nocturne Hunt - Recitative. Description text: "...it
+  // triggers <tooltip ns=tooltips_gen baseKey18=1000050>Lightning
+  // Surge</tooltip> once, dealing DMG equal to 15% of the original
+  // <ct color=#FFFFFF>Disorder</ct> DMG, plus additional DMG equal to
+  // <ct color=#2BAD00>{CAL:1040+AvatarSkillLevel(1)*80,1,2}%</ct> of Kafka's
+  // Anomaly Proficiency."
+  // calcedParams.special.EXSpecialAttackNocturneHuntRecitative:
+  // "{CAL:1040+specialLevel*80,1,2}%"
   exSpecial_lightningSurge: {
     disorder_: 0.15,
-    anomProf_: 10.4,
-    anomProf_perLvl_: 0.8,
+    anomProf_: { base: 10.4, perLevel: 0.8 },
   },
-  // Basic Attack: Discordant Echo: "...Polarity Disorder, dealing DMG equal to
-  // 25% of the original Disorder DMG, plus additional DMG equal to
-  // {CAL:14.2+AvatarSkillLevel(0)*1.15,100,2}% of Kafka's Anomaly Proficiency."
-  // Ultimate: Requiem for Yesterday: same, with AvatarSkillLevel(3) (Chain Attack).
+  // Basic Attack: Discordant Echo. Description text: "...dealing DMG equal to
+  // 25% of the original <ct color=#FFFFFF>Disorder</ct> DMG, plus additional
+  // DMG equal to <ct color=#2BAD00>{CAL:14.2+AvatarSkillLevel(0)*1.15,100,2}%</ct>
+  // of Kafka's Anomaly Proficiency."
+  // calcedParams.basic.BasicAttackDiscordantEcho:
+  // "{CAL:14.2+basicLevel*1.15,100,2}%"
+  // Ultimate: Requiem for Yesterday, the same numbers at the Chain Attack
+  // level. Description text: "This deals DMG equal to 25% of the original
+  // <ct color=#FFFFFF>Disorder</ct> plus an additional
+  // <ct color=#2BAD00>{CAL:14.2+AvatarSkillLevel(3)*1.15,100,2}%</ct> of
+  // Kafka's Anomaly Proficiency."
+  // calcedParams.chain.UltimateRequiemForYesterday:
+  // "{CAL:14.2+chainLevel*1.15,100,2}%"
   polarityDisorder: {
     disorder_: 0.25,
-    anomProf_: 14.2,
-    anomProf_perLvl_: 1.15,
+    anomProf_: { base: 14.2, perLevel: 1.15 },
   },
 } as const
 
 const { no_electric_anomaly, hunters_overture } = allBoolConditionals(key)
 
 const aria_anomBuildup_ = ownBuff.combat.anomBuildup_.add(
-  no_electric_anomaly.ifOn(percent(kitText.aria_anomBuildup_))
+  no_electric_anomaly.ifOn(percent(textValues.aria_anomBuildup_))
 )
 
 const { char } = own
@@ -93,15 +115,25 @@ const m6_recitative_anomBuildup_ = ownBuff.combat.anomBuildup_.add(
   cmpGE(char.mindscape, 6, percent(dm.m6.recitative_anomBuildup_))
 )
 
-/** `anomProf_ + anomProf_perLvl_ × level`, for the skill's level */
-function byLevel(
-  level: NumNode,
-  {
-    anomProf_,
-    anomProf_perLvl_,
-  }: { anomProf_: number; anomProf_perLvl_: number }
+/** Both hits of an EX Special Attack: Nocturne Hunt variant, with `extra` buffs on them only */
+function exSpecialHits(
+  name:
+    | 'EXSpecialAttackNocturneHuntAria'
+    | 'EXSpecialAttackNocturneHuntRecitative',
+  ...extra: TagMapNodeEntries
 ) {
-  return sum(anomProf_, prod(level, anomProf_perLvl_))
+  return [0, 1].map((i) =>
+    dmgDazeAndAnomOverride(
+      dm,
+      'special',
+      name,
+      i,
+      { ...baseTag, damageType1: 'exSpecial' },
+      'atk',
+      undefined,
+      ...extra
+    )
+  )
 }
 
 /**
@@ -109,15 +141,25 @@ function byLevel(
  * her own Electric Disorder, plus `anomProf_` of her Anomaly Proficiency as
  * flat anomaly DMG on this hit only, so anomaly base DMG bonuses don't scale it.
  * Counts as Electric Disorder DMG. Bounces are not modelled.
- * @param mindscape The Mindscape it needs: zero and hidden below it
- * @param extra Buffs that only apply to this hit
  */
 function disorderHit(
   name: string,
   disorder_: number | NumNode,
-  anomProf_?: NumNode,
-  mindscape = 0,
-  ...extra: TagMapNodeEntries
+  {
+    anomProf_,
+    mindscape = 0,
+    lightningSurge = false,
+    extra = [],
+  }: {
+    /** Share of her Anomaly Proficiency added as flat DMG */
+    anomProf_?: NumNode
+    /** The Mindscape it needs: zero and hidden below it */
+    mindscape?: number
+    /** A Lightning Surge, so M1's RES ignore applies to it */
+    lightningSurge?: boolean
+    /** Other buffs that only apply to this hit */
+    extra?: TagMapNodeEntries
+  } = {}
 ) {
   const gate = (node: NumNode) =>
     mindscape ? cmpGE(char.mindscape, mindscape, node) : node
@@ -133,6 +175,7 @@ function disorderHit(
           ),
         ]
       : []),
+    ...(lightningSurge ? [m1_lightningSurge_resIgn_] : []),
     ...extra
   )
 }
@@ -147,71 +190,64 @@ const sheet = register(
     key,
     dm,
     // Per-hit buffs
-    ...[0, 1].map((i) =>
-      dmgDazeAndAnomOverride(
-        dm,
-        'special',
-        'EXSpecialAttackNocturneHuntAria',
-        i,
-        { ...baseTag, damageType1: 'exSpecial' },
-        'atk',
-        undefined,
-        aria_anomBuildup_
-      )
-    ),
-    ...[0, 1].map((i) =>
-      dmgDazeAndAnomOverride(
-        dm,
-        'special',
-        'EXSpecialAttackNocturneHuntRecitative',
-        i,
-        { ...baseTag, damageType1: 'exSpecial' },
-        'atk',
-        undefined,
-        m6_recitative_defIgn_,
-        m6_recitative_anomBuildup_
-      )
+    ...exSpecialHits('EXSpecialAttackNocturneHuntAria', aria_anomBuildup_),
+    ...exSpecialHits(
+      'EXSpecialAttackNocturneHuntRecitative',
+      m6_recitative_defIgn_,
+      m6_recitative_anomBuildup_
     )
   ),
-  ...disorderHit(
-    'core_lightningSurge_dmg',
-    dm.core.lightningSurge_disorder_,
-    subscript(char.core, dm.core.lightningSurge_anomProf_),
-    0,
-    m1_lightningSurge_resIgn_
-  ),
+  ...disorderHit('core_lightningSurge_dmg', dm.core.lightningSurge_disorder_, {
+    anomProf_: subscript(char.core, dm.core.lightningSurge_anomProf_),
+    lightningSurge: true,
+  }),
   ...disorderHit(
     'basic_lightningSurge_dmg',
-    kitText.basic_lightningSurge.disorder_,
-    byLevel(char.basic, kitText.basic_lightningSurge),
-    0,
-    m1_lightningSurge_resIgn_
+    textValues.basic_lightningSurge.disorder_,
+    {
+      anomProf_: atSkillLevel(
+        char.basic,
+        textValues.basic_lightningSurge.anomProf_
+      ),
+      lightningSurge: true,
+    }
   ),
   ...disorderHit(
     'exSpecial_lightningSurge_dmg',
-    kitText.exSpecial_lightningSurge.disorder_,
-    byLevel(char.special, kitText.exSpecial_lightningSurge),
-    0,
-    m1_lightningSurge_resIgn_,
-    m6_recitative_defIgn_
+    textValues.exSpecial_lightningSurge.disorder_,
+    {
+      anomProf_: atSkillLevel(
+        char.special,
+        textValues.exSpecial_lightningSurge.anomProf_
+      ),
+      lightningSurge: true,
+      extra: [m6_recitative_defIgn_],
+    }
   ),
   ...disorderHit(
     'basic_polarityDisorder_dmg',
-    kitText.polarityDisorder.disorder_,
-    byLevel(char.basic, kitText.polarityDisorder)
+    textValues.polarityDisorder.disorder_,
+    {
+      anomProf_: atSkillLevel(
+        char.basic,
+        textValues.polarityDisorder.anomProf_
+      ),
+    }
   ),
   ...disorderHit(
     'ult_polarityDisorder_dmg',
-    kitText.polarityDisorder.disorder_,
-    byLevel(char.chain, kitText.polarityDisorder)
+    textValues.polarityDisorder.disorder_,
+    {
+      anomProf_: atSkillLevel(
+        char.chain,
+        textValues.polarityDisorder.anomProf_
+      ),
+    }
   ),
-  ...disorderHit(
-    'm4_lightningSurge_dmg',
-    dm.m4.lightningSurge_disorder_,
-    undefined,
-    4,
-    m1_lightningSurge_resIgn_
-  ),
+  ...disorderHit('m4_lightningSurge_dmg', dm.m4.lightningSurge_disorder_, {
+    mindscape: 4,
+    lightningSurge: true,
+  }),
 
   // Core Passive
   registerBuff(
@@ -279,7 +315,11 @@ const sheet = register(
   registerBuff(
     'm2_common_dmg_',
     ownBuff.combat.common_dmg_.add(
-      cmpGE(char.mindscape, 2, hunters_overture.ifOn(percent(dm.m2.dmg_)))
+      cmpGE(
+        char.mindscape,
+        2,
+        hunters_overture.ifOn(percent(dm.m2.common_dmg_))
+      )
     )
   ),
   registerBuff(

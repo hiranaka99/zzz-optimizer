@@ -37,17 +37,15 @@ describe('productionFormulaListing', () => {
       expect(exposeInProd, `${sheet}/${name}`).toBe(false)
   })
 
-  it("exposes Kafka's Lightning Surge and Polarity Disorder", () => {
-    const kafka = formulaCatalog.Kafka!
-    for (const name of [
-      'core_lightningSurge_dmg',
-      'basic_lightningSurge_dmg',
-      'exSpecial_lightningSurge_dmg',
-      'm4_lightningSurge_dmg',
-      'basic_polarityDisorder_dmg',
-      'ult_polarityDisorder_dmg',
-    ])
-      expect(kafka[name]?.exposeInProd, name).toBe(true)
+  it("exposes every Disorder hit of Kafka's sheet", () => {
+    // Her Lightning Surges and Polarity Disorders, besides the standard Disorder
+    const kafkaDisorderHits = Object.values(formulaCatalog.Kafka!).filter(
+      ({ dims }) =>
+        Object.values(dims).some((tag) => tag.damageType1 === 'disorder')
+    )
+    expect(kafkaDisorderHits.length).toBeGreaterThan(1)
+    for (const { name, exposeInProd } of kafkaDisorderHits)
+      expect(exposeInProd, name).toBe(true)
   })
 
   it('allows non-formula listing tags', () => {

@@ -24,6 +24,13 @@ export const { anomTimePassed } = allNumConditionals('anomaly', true, 0, 30)
 /** An Attribute Anomaly, with Miyabi's Frost apart from Freeze */
 export type DisorderAttribute = AttributeAnomalyKey | 'frost'
 
+/** The attribute of an anomaly's DMG: Frost deals Ice DMG */
+export function anomalyDmgAttribute(
+  attribute: DisorderAttribute
+): AttributeAnomalyKey {
+  return attribute === 'frost' ? 'ice' : attribute
+}
+
 /** Disorder multiplier gained per second of the anomaly left */
 export const disorderTimeMultipliers: Record<DisorderAttribute, number> = {
   fire: 1, // 2 * 0.5
@@ -48,7 +55,10 @@ export function disorderBase(attribute: DisorderAttribute): NumNode {
   return prod(
     sum(
       percent(isFrost ? 6 : attribute === 'wind' ? 1 : 4.5),
-      own.final.addl_disorder_.with('attribute', isFrost ? 'ice' : attribute),
+      own.final.addl_disorder_.with(
+        'attribute',
+        anomalyDmgAttribute(attribute)
+      ),
       prod(
         attribute === 'wind'
           ? percent(1)

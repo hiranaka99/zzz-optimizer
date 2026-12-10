@@ -15,7 +15,6 @@ import {
 } from '../..'
 import { Calculator } from '../../calculator'
 import { data, keys, values } from '..'
-import { disorderBase } from '../common/anomaly'
 import {
   conditionalEntries,
   customDerivedDmg,
@@ -1821,59 +1820,79 @@ describe('Kafka', () => {
 })
 
 describe('Disorder DMG', () => {
-  /** A lone agent's view, `timePassed` seconds into the anomaly */
-  function soloView(key: CharacterKey, timePassed: number) {
-    return squadCalculator([
-      {
-        key,
+  /**
+   * `key`'s standard Disorder DMG, `timePassed` seconds into the anomaly, in a
+   * squad of `members` (alone by default)
+   */
+  function disorder(
+    key: CharacterKey,
+    name: string,
+    timePassed = 0,
+    members: readonly CharacterKey[] = [key]
+  ) {
+    return squadCalculator(
+      members.map((member) => ({
+        key: member,
         stats: [
           conditionalEntries(
             'anomaly',
-            key,
+            member,
             null
           )('anomTimePassed', timePassed),
         ],
-      },
-    ]).withTag({ src: key, dst: key })
-  }
-  /** A lone agent's standard Disorder DMG, `timePassed` seconds into the anomaly */
-  function disorder(key: CharacterKey, name: string, timePassed = 0) {
-    return soloView(key, timePassed).compute(
-      read((formulas[key] as Record<string, { tag: Tag }>)[name].tag, undefined)
-    ).val
+      }))
+    )
+      .withTag({ src: key, dst: key })
+      .compute(
+        read(
+          (formulas[key] as Record<string, { tag: Tag }>)[name].tag,
+          undefined
+        )
+      ).val
   }
 
-  describe('base', () => {
-    /** The Disorder base of `attribute`, as a multiple of the reader's final ATK */
-    function baseInAtk(
-      key: CharacterKey,
-      attribute: Parameters<typeof disorderBase>[0],
-      timePassed = 0
-    ) {
-      const view = soloView(key, timePassed)
-      return (
-        view.compute(disorderBase(attribute)).val /
-        view.compute(own.final.atk).val
-      )
-    }
-
-    it('is (450% + 125% per second left of 10s) × ATK for Shock', () => {
-      expect(baseInAtk('Yanagi', 'electric')).toBeCloseTo(17)
-      expect(baseInAtk('Yanagi', 'electric', 4)).toBeCloseTo(12)
+  // The Disorder multiplier scales the whole hit, so DMG at two times passed
+  // are in the ratio of the multipliers. Once the anomaly has run its course,
+  // only the base multiplier is left.
+  it('is 450% + 125% per second left of 10s for Shock', () => {
+    const atEnd = disorder('Yanagi', 'disorderDmgInst_electric', 10)
+    expect(disorder('Yanagi', 'disorderDmgInst_electric', 12)).toBeCloseTo(
+      atEnd
+    )
+    expect(
+      disorder('Yanagi', 'disorderDmgInst_electric', 0) / atEnd
+    ).toBeCloseTo(17 / 4.5)
+    expect(
+      disorder('Yanagi', 'disorderDmgInst_electric', 4) / atEnd
+    ).toBeCloseTo(12 / 4.5)
+  })
+  it('is 600% + 75% per second left of 20s for Frost', () => {
+    const atEnd = disorder('Miyabi', 'disorderDmgInst_frost', 20)
+    expect(disorder('Miyabi', 'disorderDmgInst_frost', 0) / atEnd).toBeCloseTo(
+      21 / 6
+    )
+    expect(disorder('Miyabi', 'disorderDmgInst_frost', 12) / atEnd).toBeCloseTo(
+      12 / 6
+    )
+  })
+  it("doesn't depend on time passed for Wind", () => {
+    const atStart = disorder('Velina', 'disorderDmgInst_wind', 0)
+    expect(disorder('Velina', 'disorderDmgInst_wind', 6)).toBeCloseTo(atStart)
+    expect(disorder('Velina', 'disorderDmgInst_wind', 30)).toBeCloseTo(atStart)
+  })
+  describe("Alice's Core Passive (+18% Physical Disorder multiplier per second left)", () => {
+    it('raises her Physical Disorder', () => {
+      const atEnd = disorder('Alice', 'disorderDmgInst_physical', 10)
+      expect(
+        disorder('Alice', 'disorderDmgInst_physical', 0) / atEnd
+      ).toBeCloseTo((4.5 + 10 * 0.075 + 10 * 0.18) / 4.5)
     })
-    it('is (600% + 75% per second left of 20s) × ATK for Frost', () => {
-      expect(baseInAtk('Miyabi', 'frost')).toBeCloseTo(21)
-      expect(baseInAtk('Miyabi', 'frost', 12)).toBeCloseTo(12)
-    })
-    it('is 100% × ATK for Wind, however long the anomaly ran', () => {
-      expect(baseInAtk('Velina', 'wind', 6)).toBeCloseTo(1)
-    })
-    it("adds the Disorder multiplier bonuses of the attribute it's read for", () => {
-      // Alice's Core Passive adds Physical Disorder multiplier only
-      expect(baseInAtk('Alice', 'physical', 3)).toBeGreaterThan(
-        4.5 + 7 * 0.075 + 0.01
-      )
-      expect(baseInAtk('Alice', 'electric', 3)).toBeCloseTo(4.5 + 7 * 1.25)
+    it("doesn't raise a squadmate's Shock Disorder", () => {
+      const squad = ['Yanagi', 'Alice'] as const
+      expect(
+        disorder('Yanagi', 'disorderDmgInst_electric', 0, squad) /
+          disorder('Yanagi', 'disorderDmgInst_electric', 10, squad)
+      ).toBeCloseTo(17 / 4.5)
     })
   })
 
