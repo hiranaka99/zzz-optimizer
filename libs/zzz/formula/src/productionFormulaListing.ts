@@ -24,6 +24,14 @@ export const productionFormulaNames = [
   // Robin's Seismic Chorus: its HP-based flat DMG is a hit-only buff that
   // `standardDmgInst` doesn't have
   'EXSpecialAttackSeismicChorus_0',
+  // Kafka's Lightning Surge and Polarity Disorder: shares of her Disorder plus
+  // a hit-only Anomaly Proficiency part that no generic inst has
+  'core_lightningSurge_dmg',
+  'basic_lightningSurge_dmg',
+  'exSpecial_lightningSurge_dmg',
+  'm4_lightningSurge_dmg',
+  'basic_polarityDisorder_dmg',
+  'ult_polarityDisorder_dmg',
 ] as const
 
 export type ProductionFormulaName = (typeof productionFormulaNames)[number]

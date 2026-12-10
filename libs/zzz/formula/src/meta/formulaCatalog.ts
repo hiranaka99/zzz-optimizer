@@ -21678,6 +21678,102 @@ export const formulaCatalog = {
       abilityKey: 'AssistFollowUpMonologue',
       hitIndex: '0',
     },
+    core_lightningSurge_dmg: {
+      sheet: 'Kafka',
+      name: 'core_lightningSurge_dmg',
+      dims: {
+        anomalyDmg: {
+          et: 'own',
+          qt: 'formula',
+          q: 'anomalyDmg',
+          sheet: 'Kafka',
+          attribute: 'electric',
+          damageType1: 'disorder',
+          name: 'core_lightningSurge_dmg',
+        },
+      },
+      exposeInProd: true,
+    },
+    basic_lightningSurge_dmg: {
+      sheet: 'Kafka',
+      name: 'basic_lightningSurge_dmg',
+      dims: {
+        anomalyDmg: {
+          et: 'own',
+          qt: 'formula',
+          q: 'anomalyDmg',
+          sheet: 'Kafka',
+          attribute: 'electric',
+          damageType1: 'disorder',
+          name: 'basic_lightningSurge_dmg',
+        },
+      },
+      exposeInProd: true,
+    },
+    exSpecial_lightningSurge_dmg: {
+      sheet: 'Kafka',
+      name: 'exSpecial_lightningSurge_dmg',
+      dims: {
+        anomalyDmg: {
+          et: 'own',
+          qt: 'formula',
+          q: 'anomalyDmg',
+          sheet: 'Kafka',
+          attribute: 'electric',
+          damageType1: 'disorder',
+          name: 'exSpecial_lightningSurge_dmg',
+        },
+      },
+      exposeInProd: true,
+    },
+    basic_polarityDisorder_dmg: {
+      sheet: 'Kafka',
+      name: 'basic_polarityDisorder_dmg',
+      dims: {
+        anomalyDmg: {
+          et: 'own',
+          qt: 'formula',
+          q: 'anomalyDmg',
+          sheet: 'Kafka',
+          attribute: 'electric',
+          damageType1: 'disorder',
+          name: 'basic_polarityDisorder_dmg',
+        },
+      },
+      exposeInProd: true,
+    },
+    ult_polarityDisorder_dmg: {
+      sheet: 'Kafka',
+      name: 'ult_polarityDisorder_dmg',
+      dims: {
+        anomalyDmg: {
+          et: 'own',
+          qt: 'formula',
+          q: 'anomalyDmg',
+          sheet: 'Kafka',
+          attribute: 'electric',
+          damageType1: 'disorder',
+          name: 'ult_polarityDisorder_dmg',
+        },
+      },
+      exposeInProd: true,
+    },
+    m4_lightningSurge_dmg: {
+      sheet: 'Kafka',
+      name: 'm4_lightningSurge_dmg',
+      dims: {
+        anomalyDmg: {
+          et: 'own',
+          qt: 'formula',
+          q: 'anomalyDmg',
+          sheet: 'Kafka',
+          attribute: 'electric',
+          damageType1: 'disorder',
+          name: 'm4_lightningSurge_dmg',
+        },
+      },
+      exposeInProd: true,
+    },
   },
   Koleda: {
     standardDmgInst: {

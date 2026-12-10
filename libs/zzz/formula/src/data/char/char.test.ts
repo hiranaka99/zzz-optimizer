@@ -1240,6 +1240,148 @@ describe('Kafka', () => {
       calc.compute(team.common.count.withSpecialty('anomaly')).val
     ).toEqual(1)
   })
+
+  describe('Lightning Surge and Polarity Disorder', () => {
+    /**
+     * Splits one of her Disorder hits into its two parts, from the hit and her
+     * standard Disorder at two Anomaly Proficiency values (hit / Disorder =
+     * share + AP part × AP / Disorder base):
+     * - `disorder_`: the share of her standard Electric Disorder
+     * - `anomProf_`: the Anomaly Proficiency part, as a multiple of her AP
+     */
+    function parts(name: KafkaFormula, member: Omit<SquadMember, 'key'> = {}) {
+      const at = (ap: number) => {
+        const kafka = squad([
+          {
+            key: 'Kafka',
+            ...member,
+            stats: [ownBuff.initial.anomProf.add(ap), ...(member.stats ?? [])],
+          },
+        ])
+        return {
+          ap: kafka.final('Kafka', 'anomProf'),
+          atk: kafka.final('Kafka', 'atk'),
+          ratio:
+            kafka.formula('Kafka', name) / kafka.formula('Kafka', disorder),
+        }
+      }
+      const lo = at(0)
+      const hi = at(200)
+      const slope = (hi.ratio - lo.ratio) / (hi.ap - lo.ap)
+      // Shock's Disorder base with no time passed: (450% + 10s × 125%) × ATK
+      const disorderBaseValue = 17 * lo.atk
+      return {
+        disorder_: lo.ratio - slope * lo.ap,
+        anomProf_: slope * disorderBaseValue,
+      }
+    }
+    const f = (name: string) => name as KafkaFormula
+
+    it('Core Passive: 3% of her Disorder + 232–460% of AP by Core Skill level', () => {
+      const core6 = parts(f('core_lightningSurge_dmg'))
+      expect(core6.disorder_).toBeCloseTo(0.03)
+      expect(core6.anomProf_).toBeCloseTo(4.6)
+      expect(
+        parts(f('core_lightningSurge_dmg'), { core: 0 }).anomProf_
+      ).toBeCloseTo(2.32)
+      expect(
+        parts(f('core_lightningSurge_dmg'), { core: 3 }).anomProf_
+      ).toBeCloseTo(3.46)
+    })
+
+    it('Basic Attack: Torture: 1% of her Disorder + (110% + 10% × Basic Attack level) of AP', () => {
+      const name = f('basic_lightningSurge_dmg')
+      expect(parts(name).disorder_).toBeCloseTo(0.01)
+      expect(parts(name, { skills: { basic: 1 } }).anomProf_).toBeCloseTo(1.2)
+      expect(parts(name, { skills: { basic: 12 } }).anomProf_).toBeCloseTo(2.3)
+      expect(
+        parts(name, { skills: { basic: 16, special: 1, chain: 1 } }).anomProf_
+      ).toBeCloseTo(2.7)
+    })
+
+    it('EX Special Attack: Nocturne Hunt - Recitative: 15% of her Disorder + (1040% + 80% × Special Attack level) of AP', () => {
+      const name = f('exSpecial_lightningSurge_dmg')
+      expect(parts(name).disorder_).toBeCloseTo(0.15)
+      expect(parts(name, { skills: { special: 1 } }).anomProf_).toBeCloseTo(
+        11.2
+      )
+      expect(parts(name, { skills: { special: 12 } }).anomProf_).toBeCloseTo(20)
+      expect(
+        parts(name, { skills: { special: 16, basic: 1, chain: 1 } }).anomProf_
+      ).toBeCloseTo(23.2)
+    })
+
+    it.each([
+      [
+        'Basic Attack: Discordant Echo',
+        'Basic Attack',
+        'basic_polarityDisorder_dmg',
+        'basic',
+      ],
+      [
+        'Ultimate: Requiem for Yesterday',
+        'Chain Attack',
+        'ult_polarityDisorder_dmg',
+        'chain',
+      ],
+    ] as const)(
+      'Polarity Disorder (%s): 25% of her Disorder + (1420% + 115% × %s level) of AP',
+      (_, _level, polarity, skill) => {
+        const others = { basic: 11, special: 11, chain: 11 }
+        const name = f(polarity)
+        expect(parts(name).disorder_).toBeCloseTo(0.25)
+        expect(
+          parts(name, { skills: { ...others, [skill]: 1 } }).anomProf_
+        ).toBeCloseTo(15.35)
+        expect(
+          parts(name, { skills: { ...others, [skill]: 12 } }).anomProf_
+        ).toBeCloseTo(28)
+        expect(
+          parts(name, {
+            skills: { basic: 1, special: 1, chain: 1, [skill]: 16 },
+          }).anomProf_
+        ).toBeCloseTo(32.6)
+      }
+    )
+
+    it('M4: 60% of her Disorder, with no AP part, from Mindscape 4 only', () => {
+      const name = f('m4_lightningSurge_dmg')
+      const m4 = parts(name, { mindscape: 4 })
+      expect(m4.disorder_).toBeCloseTo(0.6)
+      expect(m4.anomProf_).toBeCloseTo(0)
+      expect(
+        squad([{ key: 'Kafka', mindscape: 3 }]).formula('Kafka', name)
+      ).toEqual(0)
+    })
+
+    it('are Disorder DMG: a Disorder-only DMG bonus raises them and her Disorder, and none of her skill hits', () => {
+      const names = [
+        'core_lightningSurge_dmg',
+        'basic_lightningSurge_dmg',
+        'exSpecial_lightningSurge_dmg',
+        'm4_lightningSurge_dmg',
+        'basic_polarityDisorder_dmg',
+        'ult_polarityDisorder_dmg',
+      ].map(f)
+      const base = squad([{ key: 'Kafka', mindscape: 4 }])
+      const bonus = squad([
+        {
+          key: 'Kafka',
+          mindscape: 4,
+          stats: ownBuff.combat.dmg_.addWithDmgType('disorder', 0.3),
+        },
+      ])
+      for (const name of [...names, disorder]) {
+        const b = base.formula('Kafka', name)
+        expect(b, name).toBeGreaterThan(0)
+        expect(bonus.formula('Kafka', name), name).toBeCloseTo(1.3 * b)
+      }
+      for (const { hit } of dmgHits)
+        expect(bonus.formula('Kafka', formulaName(hit)), hit).toEqual(
+          base.formula('Kafka', formulaName(hit))
+        )
+    })
+  })
 })
 
 describe('Disorder DMG', () => {
