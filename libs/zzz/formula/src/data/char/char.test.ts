@@ -2292,6 +2292,131 @@ describe('Remielle', () => {
       })
     })
   })
+
+  describe('Mindscapes', () => {
+    const phaseFlowOn = { [conditionals.Remielle.phaseFlow.name]: 1 }
+    // Yanagi is Anomaly, Anby is Stun
+    const withMates = (
+      mindscape: number,
+      conds: Record<string, number>,
+      mateStats: TagMapNodeEntries = []
+    ) =>
+      squad([
+        { key: 'Remielle', mindscape, conds },
+        { key: 'Yanagi', stats: mateStats },
+        { key: 'Anby', stats: mateStats },
+      ])
+
+    describe('M1: Attribute Anomaly DMG in Phase Flow', () => {
+      // Like Jane's M4: "Attribute Anomaly DMG" is the anomaly damage type, so
+      // Disorder and Vortex are not raised
+      const plus10 = [...ownBuff.combat.buff_.addWithDmgType('anomaly', 0.1)]
+
+      it("raises every other squad member's Attribute Anomaly DMG by 10%", () => {
+        const m1 = withMates(1, phaseFlowOn)
+        const m0 = withMates(0, phaseFlowOn, plus10)
+        for (const mate of ['Yanagi', 'Anby'] as const)
+          for (const name of ['anomalyDmgInst', 'abloomDmgInst'] as const)
+            expect(m1.formula(mate, name), `${mate} ${name}`).toBeCloseTo(
+              m0.formula(mate, name)
+            )
+      })
+
+      it("leaves the other members' Disorder, Vortex and standard DMG unchanged", () => {
+        const [m1, m0] = [withMates(1, phaseFlowOn), withMates(0, phaseFlowOn)]
+        for (const name of [
+          'disorderDmgInst_electric',
+          'vortexDmgInst_electric',
+          'standardDmgInst',
+        ] as const)
+          expect(m1.formula('Yanagi', name), name).toEqual(
+            m0.formula('Yanagi', name)
+          )
+      })
+
+      it('gives Remielle nothing', () => {
+        const [m1, m0] = [withMates(1, phaseFlowOn), withMates(0, phaseFlowOn)]
+        const anomalyBuff = (s: typeof m1) =>
+          s.calc
+            .withTag({ src: 'Remielle', dst: 'Remielle' })
+            .compute(own.final.buff_.withTag({ damageType1: 'anomaly' })).val
+        expect(anomalyBuff(m1)).toEqual(0)
+        // M1's Luminize RES ignore (#84) is a separate effect
+        for (const name of Object.keys(formulas.Remielle).filter(
+          (name) => !name.includes('luminize')
+        ) as RemielleFormula[])
+          expect(m1.formula('Remielle', name), name).toEqual(
+            m0.formula('Remielle', name)
+          )
+      })
+
+      it('changes nothing at Mindscape 0 or outside Phase Flow', () => {
+        const m0 = withMates(0, phaseFlowOn)
+        const buff = m0.calc
+          .withTag({ src: 'Remielle', dst: 'Remielle' })
+          .compute(read(buffs.Remielle.m1_anomaly_dmg_.tag, undefined)).val
+        expect(buff).toEqual(0)
+        const [m1Off, m0Off] = [withMates(1, {}), withMates(0, {})]
+        for (const mate of ['Yanagi', 'Anby'] as const)
+          expect(m1Off.formula(mate, 'anomalyDmgInst'), mate).toEqual(
+            m0Off.formula(mate, 'anomalyDmgInst')
+          )
+      })
+    })
+
+    describe('M2: Anomaly agents ignore DEF against a Prismatic enemy', () => {
+      const prismaticOn = { [conditionals.Remielle.prismatic.name]: 1 }
+      // Like Jane's M2: the anomaly damage type only
+      const defIgn15 = [
+        ...ownBuff.combat.defIgn_.addWithDmgType('anomaly', 0.15),
+      ]
+      // M1 leaves teammates alone without Phase Flow
+      const [m2, m1] = [withMates(2, prismaticOn), withMates(1, prismaticOn)]
+
+      it("makes an Anomaly teammate's Anomaly DMG ignore 15% of the target's DEF", () => {
+        const reference = withMates(1, prismaticOn, defIgn15)
+        expect(m2.formula('Yanagi', 'anomalyDmgInst')).toBeGreaterThan(
+          m1.formula('Yanagi', 'anomalyDmgInst')
+        )
+        expect(m2.formula('Yanagi', 'anomalyDmgInst')).toBeCloseTo(
+          reference.formula('Yanagi', 'anomalyDmgInst')
+        )
+      })
+
+      it('applies to Remielle, an Anomaly agent', () => {
+        const defIgn = (s: typeof m2) =>
+          s.calc
+            .withTag({ src: 'Remielle', dst: 'Remielle' })
+            .compute(own.final.defIgn_.withTag({ damageType1: 'anomaly' })).val
+        expect(defIgn(m2) - defIgn(m1)).toBeCloseTo(0.15)
+      })
+
+      it("leaves a non-Anomaly teammate's Anomaly DMG and every standard hit unchanged", () => {
+        expect(m2.formula('Anby', 'anomalyDmgInst')).toEqual(
+          m1.formula('Anby', 'anomalyDmgInst')
+        )
+        for (const key of ['Remielle', 'Yanagi', 'Anby'] as const)
+          for (const name of Object.keys(formulas[key]).filter((name) =>
+            name.includes('standardDmg')
+          ))
+            expect(
+              m2.formula(key, name as 'standardDmgInst'),
+              `${key} ${name}`
+            ).toEqual(m1.formula(key, name as 'standardDmgInst'))
+      })
+
+      it('changes nothing below Mindscape 2 or without Prismatic', () => {
+        const buff = m1.calc
+          .withTag({ src: 'Remielle', dst: 'Yanagi' })
+          .compute(read(buffs.Remielle.m2_anomaly_defIgn_.tag, undefined)).val
+        expect(buff).toEqual(0)
+        const [m2Off, m1Off] = [withMates(2, {}), withMates(1, {})]
+        expect(m2Off.formula('Yanagi', 'anomalyDmgInst')).toEqual(
+          m1Off.formula('Yanagi', 'anomalyDmgInst')
+        )
+      })
+    })
+  })
 })
 
 describe('Vivian', () => {

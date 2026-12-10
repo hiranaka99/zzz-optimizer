@@ -1,5 +1,6 @@
 import type { NumNode } from '@genshin-optimizer/pando/engine'
 import {
+  cmpEq,
   cmpGE,
   min,
   prod,
@@ -20,6 +21,7 @@ import {
   percent,
   register,
   registerBuff,
+  target,
   team,
   teamBuff,
 } from '../../util'
@@ -219,6 +221,30 @@ const sheet = register(
     'ability_anomBuildup_',
     teamBuff.combat.anomBuildup_.add(
       invitationToBloom(prismatic.ifOn(percent(dm.ability.anomBuildup_)))
+    )
+  ),
+  // M1: the other members' Attribute Anomaly DMG in Phase Flow. Like Jane's M4
+  // and Feathered Fate, "Attribute Anomaly DMG" is the anomaly damage type only
+  registerBuff(
+    'm1_anomaly_dmg_',
+    notOwnBuff.combat.buff_.addWithDmgType(
+      'anomaly',
+      cmpGE(char.mindscape, 1, phaseFlow.ifOn(percent(dm.m1.anomaly_dmg_)))
+    )
+  ),
+  // M2: Anomaly agents' Anomaly DMG ignores DEF against a Prismatic enemy.
+  // Luminize replays a DMG that already had DEF applied, so it is unaffected
+  registerBuff(
+    'm2_anomaly_defIgn_',
+    teamBuff.combat.defIgn_.addWithDmgType(
+      'anomaly',
+      cmpGE(
+        char.mindscape,
+        2,
+        prismatic.ifOn(
+          cmpEq(target.char.specialty, 'anomaly', percent(dm.m2.defIgn_))
+        )
+      )
     )
   )
 )

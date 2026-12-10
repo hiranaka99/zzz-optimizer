@@ -10,5 +10,7 @@
   "storedVoidflares": "<strong>Stored Voidflares</strong>: {{count}}",
   "phaseFlow": "Remielle is in <strong>Phase Flow</strong>",
   "prismatic": "The enemy has <strong>Prismatic</strong>",
-  "ability_atk": "Squad ATK (Invitation to Bloom)"
+  "ability_atk": "Squad ATK (Invitation to Bloom)",
+  "m1_anomaly_dmg_": "Other squad members' Attribute Anomaly DMG",
+  "m2_anomaly_defIgn_": "Anomaly agents' DEF ignore on Anomaly DMG"
 }

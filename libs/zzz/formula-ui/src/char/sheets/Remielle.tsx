@@ -117,6 +117,36 @@ const sheet = createBaseSheet(key, {
       },
     },
   ],
+  m1: [
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('phaseFlow'),
+        metadata: cond.phaseFlow,
+        fields: [
+          {
+            title: ch('m1_anomaly_dmg_'),
+            fieldRef: buff.m1_anomaly_dmg_.tag,
+          },
+        ],
+      },
+    },
+  ],
+  m2: [
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('prismatic'),
+        metadata: cond.prismatic,
+        fields: [
+          {
+            title: ch('m2_anomaly_defIgn_'),
+            fieldRef: buff.m2_anomaly_defIgn_.tag,
+          },
+        ],
+      },
+    },
+  ],
 })
 
 export default sheet
