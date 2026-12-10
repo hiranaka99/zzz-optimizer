@@ -569,6 +569,66 @@ describe('Disc sheets test', () => {
 
   // IdentityInflection should be here but no conds
 
+  describe('IridescentStarsong', () => {
+    function finalStats(
+      characterKey: CharacterKey,
+      shieldGranted: 0 | 1,
+      aftershockStacks: number
+    ) {
+      const { data } = testCharacterData('IridescentStarsong', characterKey)
+      data.push(
+        cond(
+          characterKey,
+          'IridescentStarsong',
+          conditionals.IridescentStarsong.shieldGranted.name,
+          shieldGranted
+        ),
+        cond(
+          characterKey,
+          'IridescentStarsong',
+          conditionals.IridescentStarsong.aftershock.name,
+          aftershockStacks
+        )
+      )
+      const calc = new Calculator(
+        keys,
+        values,
+        compileTagMapValues(keys, data)
+      ).withTag({ src: characterKey, dst: characterKey })
+      const { final } = convert(ownTag, { et: 'own', src: characterKey })
+      return {
+        shield_: calc.compute(final.shield_).val,
+        laceration_dmg_: calc.compute(final.laceration_dmg_).val,
+        common_dmg_: calc.compute(final.common_dmg_).val,
+      }
+    }
+
+    it('increases Shield granted by the equipper as a passive', () => {
+      expect(finalStats('Ben', 0, 0).shield_).toBeCloseTo(0.24)
+    })
+
+    it('increases Laceration DMG once the equipper grants a Shield', () => {
+      // Every agent starts with a base Laceration DMG, so compare the toggle
+      const off = finalStats('Ben', 0, 0).laceration_dmg_
+      const on = finalStats('Ben', 1, 0).laceration_dmg_
+      expect(on - off).toBeCloseTo(0.24)
+    })
+
+    it('increases DMG per Aftershock stack, up to 2 stacks', () => {
+      expect(finalStats('Ben', 0, 0).common_dmg_).toBeCloseTo(0)
+      expect(finalStats('Ben', 0, 1).common_dmg_).toBeCloseTo(0.136)
+      expect(finalStats('Ben', 0, 2).common_dmg_).toBeCloseTo(0.272)
+    })
+
+    it('adds nothing when the equipper is not a Defense agent', () => {
+      const off = finalStats('Billy', 0, 0)
+      const on = finalStats('Billy', 1, 2)
+      expect(on.shield_).toBeCloseTo(0)
+      expect(on.laceration_dmg_).toBeCloseTo(off.laceration_dmg_)
+      expect(on.common_dmg_).toBeCloseTo(0)
+    })
+  })
+
   it('KaboomTheCannon', () => {
     const { data, characterKey } = testCharacterData('KaboomTheCannon')
     data.push(

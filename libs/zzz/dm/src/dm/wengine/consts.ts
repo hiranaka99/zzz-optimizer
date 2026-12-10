@@ -110,6 +110,7 @@ export const WengineIdMap = {
   '14163': 'IncarceratingGrip',
   '14164': 'PlumeOfRebirth',
   '14165': 'RequiemAraneae',
+  '14166': 'IridescentStarsong',
 } as const
 
 export const specialtyMap: Record<number, SpecialtyKey> = {
