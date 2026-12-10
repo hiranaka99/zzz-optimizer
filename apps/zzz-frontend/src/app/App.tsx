@@ -1,9 +1,4 @@
-import {
-  AdBanner,
-  AdBlockContextWrapper,
-  AdRailSticky,
-} from '@genshin-optimizer/common/ad'
-import { ScrollTop, useRefSize } from '@genshin-optimizer/common/ui'
+import { ScrollTop } from '@genshin-optimizer/common/ui'
 import { isDev } from '@genshin-optimizer/common/util'
 import { setDebugMode } from '@genshin-optimizer/pando/engine'
 import { DatabaseProvider } from '@genshin-optimizer/zzz/db-ui'
@@ -22,7 +17,6 @@ import type { ComponentType } from 'react'
 import { lazy, Suspense } from 'react'
 import { HashRouter, Route, Routes } from 'react-router-dom'
 import '../styles.scss'
-import { ZOAdWrapper } from '@genshin-optimizer/zzz/ui'
 import Footer from './Footer'
 import Header from './Header'
 
@@ -68,9 +62,7 @@ export default function App() {
         <CssBaseline enableColorScheme />
         <DatabaseProvider>
           <HashRouter basename="/">
-            <AdBlockContextWrapper>
-              <Content />
-            </AdBlockContextWrapper>
+            <Content />
             <ScrollTop />
           </HashRouter>
         </DatabaseProvider>
@@ -80,8 +72,6 @@ export default function App() {
 }
 
 function Content() {
-  const { width, ref } = useRefSize(true)
-  const adWidth = width - (theme.breakpoints.values.xl + 10) //account for the "full width" of container
   return (
     <Box
       sx={{
@@ -92,23 +82,14 @@ function Content() {
       }}
     >
       <Header anchor="back-to-top-anchor" />
-      {/* Top banner ad */}
-      <AdBanner width={width} dataAdSlot="4434533013" Ad={ZOAdWrapper} />
       {/* Main content */}
       <Box
-        ref={ref}
         sx={{
           display: 'flex',
           justifyContent: 'center',
           alignItems: 'flex-start',
         }}
       >
-        {/* left Rail ad */}
-        <AdRailSticky
-          adWidth={adWidth}
-          dataAdSlot="4545087926"
-          Ad={ZOAdWrapper}
-        />
         {/* Content */}
         <Container maxWidth="xl" sx={{ px: { xs: 0.5, sm: 1 } }}>
           <Suspense
@@ -129,13 +110,6 @@ function Content() {
             </Routes>
           </Suspense>
         </Container>
-        {/* right rail ad */}
-        <AdRailSticky
-          adWidth={adWidth}
-          dataAdSlot="4545087926"
-          Ad={ZOAdWrapper}
-          isRightRail
-        />
       </Box>
 
       {/* make sure footer is always at bottom */}
@@ -145,8 +119,6 @@ function Content() {
         }}
       />
 
-      {/* Footer Ad */}
-      <AdBanner width={width} dataAdSlot="3150205650" Ad={ZOAdWrapper} />
       <Footer />
     </Box>
   )
