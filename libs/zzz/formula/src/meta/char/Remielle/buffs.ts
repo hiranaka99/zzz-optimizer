@@ -66,4 +66,28 @@ export const buffs = {
       name: 'ability_anomBuildup_',
     },
   },
+  m1_anomaly_dmg_: {
+    sheet: 'Remielle',
+    name: 'm1_anomaly_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'buff_',
+      sheet: 'Remielle',
+      damageType1: 'anomaly',
+      name: 'm1_anomaly_dmg_',
+    },
+  },
+  m2_anomaly_defIgn_: {
+    sheet: 'Remielle',
+    name: 'm2_anomaly_defIgn_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'defIgn_',
+      sheet: 'Remielle',
+      damageType1: 'anomaly',
+      name: 'm2_anomaly_defIgn_',
+    },
+  },
 } as const
