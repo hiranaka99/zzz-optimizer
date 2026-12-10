@@ -173,6 +173,29 @@ export const buffs = {
       name: 'm4_atk_',
     },
   },
+  potential_featherbloom_anomBuildup_: {
+    sheet: 'Vivian',
+    name: 'potential_featherbloom_anomBuildup_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'anomBuildup_',
+      sheet: 'Vivian',
+      name: 'potential_featherbloom_anomBuildup_',
+    },
+  },
+  potential_disorder_dmg_: {
+    sheet: 'Vivian',
+    name: 'potential_disorder_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'buff_',
+      sheet: 'Vivian',
+      damageType1: 'disorder',
+      name: 'potential_disorder_dmg_',
+    },
+  },
   m6_ether_dmg_: {
     sheet: 'Vivian',
     name: 'm6_ether_dmg_',

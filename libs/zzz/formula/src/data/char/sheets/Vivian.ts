@@ -39,6 +39,10 @@ const abilityCheck = (node: NumNode | number) =>
 const m4_crit_ = ownBuff.combat.crit_.add(cmpGE(char.mindscape, 4, percent(1)))
 // Enhanced kit hits are hidden below Potential Lv. 1
 const enhancedKit = { cond: cmpGE(char.potential, 1, 'infer', '') }
+// Potential Awakening: Basic Attack: Featherbloom only
+const potential_featherbloom_anomBuildup_ = ownBuff.combat.anomBuildup_.add(
+  percent(subscript(char.potential, dm.potential.featherbloom_anomBuildup_))
+)
 
 const sheet = register(
   key,
@@ -102,7 +106,8 @@ const sheet = register(
       { ...baseTag, damageType1: 'basic' },
       'atk',
       undefined,
-      m4_crit_
+      m4_crit_,
+      potential_featherbloom_anomBuildup_
     ),
     // Enhanced kit EX Special Attacks
     dmgDazeAndAnomOverride(
@@ -265,6 +270,20 @@ const sheet = register(
     'm4_atk_',
     ownBuff.combat.atk_.add(
       cmpGE(char.mindscape, 4, fluttering_featherbloom_used.ifOn(dm.m4.atk_))
+    )
+  ),
+  registerBuff(
+    'potential_featherbloom_anomBuildup_',
+    potential_featherbloom_anomBuildup_,
+    undefined,
+    undefined,
+    false
+  ),
+  registerBuff(
+    'potential_disorder_dmg_',
+    teamBuff.combat.buff_.addWithDmgType(
+      'disorder',
+      percent(subscript(char.potential, dm.potential.disorder_dmg_))
     )
   ),
   registerBuff(

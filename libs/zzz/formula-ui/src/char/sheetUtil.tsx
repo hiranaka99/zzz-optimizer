@@ -151,6 +151,7 @@ function createPotentialSheet(
   addlPotentialDocuments: Document[] = []
 ): UISheetElement {
   const [chg, _ch] = trans('char', charKey)
+  const { potentialParams } = getCharStat(charKey)
   return {
     title: 'potential',
     documents: [
@@ -160,8 +161,14 @@ function createPotentialSheet(
           icon: <ImgIcon src={commonDefIcon('coreFlat')} size={1.5} />,
           text: chg('potential.name'),
         },
-        text: (calc) =>
-          chg(`potential.desc.${calc.compute(own.char.potential).val}`),
+        text: (calc) => {
+          const level = calc.compute(own.char.potential).val
+          // The generated text is empty at levels where every Potential param
+          // is 0 (Lv. 0 and 1), and i18next would show its key instead
+          return potentialParams.some((params) => params[level])
+            ? chg(`potential.desc.${level}`)
+            : null
+        },
       },
       ...addlPotentialDocuments,
     ],

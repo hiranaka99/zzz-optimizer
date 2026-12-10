@@ -1993,6 +1993,126 @@ describe('Vivian', () => {
       })
     })
   })
+
+  describe('Potential Awakening: Featherbloom Anomaly Buildup Rate', () => {
+    const featherbloom = formulaName('BasicAttackFeatherbloom_0', 'anomBuildup')
+    const suspension = formulaName(
+      'BasicAttackFlutteringFrockSuspension_0',
+      'anomBuildup'
+    )
+    /** Vivian's Featherbloom buildup with `bonus` Anomaly Buildup Rate on all her hits */
+    const withBonus = (potential: number, bonus: number, mindscape = 0) =>
+      squad([
+        {
+          key: 'Vivian',
+          potential,
+          mindscape,
+          stats: [ownBuff.combat.anomBuildup_.add(bonus)],
+        },
+      ]).formula('Vivian', featherbloom)
+    const at = (potential: number, mindscape = 0) =>
+      squad([{ key: 'Vivian', potential, mindscape }])
+
+    it.each([
+      [2, 0.11],
+      [3, 0.17],
+      [6, 0.35],
+    ])('at Potential Lv. %i adds %f against Lv. 1', (potential, bonus) => {
+      expect(at(potential).formula('Vivian', featherbloom)).toBeCloseTo(
+        withBonus(1, bonus)
+      )
+      expect(at(potential).formula('Vivian', featherbloom)).toBeGreaterThan(
+        at(1).formula('Vivian', featherbloom)
+      )
+    })
+
+    it("adds to M2's Ether Anomaly Buildup Rate", () => {
+      expect(at(2, 2).formula('Vivian', featherbloom)).toBeCloseTo(
+        withBonus(1, 0.11, 2)
+      )
+    })
+
+    it('is zero at Potential Lv. 0 and 1', () => {
+      expect(at(1).formula('Vivian', featherbloom)).toEqual(
+        at(0).formula('Vivian', featherbloom)
+      )
+      expect(at(1).formula('Vivian', featherbloom)).toBeCloseTo(withBonus(0, 0))
+    })
+
+    it("leaves her other hits' Anomaly Buildup unchanged", () => {
+      expect(at(6).formula('Vivian', suspension)).toEqual(
+        at(1).formula('Vivian', suspension)
+      )
+    })
+  })
+
+  describe('Potential Awakening: squad Disorder DMG', () => {
+    const disorder = 'disorderDmgInst_electric'
+    const notDisorder = [
+      'StanceJougen_0:standardDmg',
+      'anomalyDmgInst',
+    ] as const
+    /** Vivian and Yanagi; `stats` are extra entries for Yanagi */
+    const withYanagi = (
+      vivian: Omit<SquadMember, 'key'>,
+      stats: TagMapNodeEntries = []
+    ) =>
+      squad([
+        { key: 'Vivian', ...vivian },
+        { key: 'Yanagi', stats },
+      ])
+    const plus15 = [...ownBuff.combat.buff_.addWithDmgType('disorder', 0.15)]
+
+    it.each([2, 6])(
+      "raises a teammate's Disorder DMG by a 15% Disorder DMG bonus at Potential Lv. %i against Lv. 1",
+      (potential) => {
+        const lv1 = withYanagi({ potential: 1 }).formula('Yanagi', disorder)
+        expect(
+          withYanagi({ potential }).formula('Yanagi', disorder)
+        ).toBeCloseTo(
+          withYanagi({ potential: 1 }, plus15).formula('Yanagi', disorder)
+        )
+        expect(
+          withYanagi({ potential }).formula('Yanagi', disorder) / lv1
+        ).toBeGreaterThan(1)
+      }
+    )
+
+    it('is zero at Potential Lv. 0 and 1', () => {
+      expect(withYanagi({ potential: 1 }).formula('Yanagi', disorder)).toEqual(
+        withYanagi({ potential: 0 }).formula('Yanagi', disorder)
+      )
+    })
+
+    it('stacks with her M1 Disorder DMG', () => {
+      const m1 = { mindscape: 1, conds: { prophecy: 1 } }
+      expect(
+        withYanagi({ ...m1, potential: 2 }).formula('Yanagi', disorder)
+      ).toBeCloseTo(
+        withYanagi({ ...m1, potential: 1 }, plus15).formula('Yanagi', disorder)
+      )
+    })
+
+    it("leaves a teammate's non-Disorder DMG unchanged", () => {
+      for (const name of notDisorder)
+        expect(
+          withYanagi({ potential: 6 }).formula('Yanagi', name),
+          name
+        ).toEqual(withYanagi({ potential: 1 }).formula('Yanagi', name))
+    })
+
+    it("is listed under Vivian in a teammate's buff list", () => {
+      const listedValues = (potential: number) => {
+        const { calc } = withYanagi({ potential })
+        const view = calc.withTag({ src: 'Vivian', dst: 'Yanagi' })
+        return listTeammateTeamBuffReads(view, 'Vivian', 0)
+          .filter(({ tag }) => tag.q === 'buff_')
+          .map((r) => view.compute(r).val)
+      }
+      expect(listedValues(2)).toContainEqual(expect.closeTo(0.15))
+      expect(listedValues(1)).not.toContainEqual(expect.closeTo(0.15))
+    })
+  })
 })
 
 describe('Disorder DMG', () => {

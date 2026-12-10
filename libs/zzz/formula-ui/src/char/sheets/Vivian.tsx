@@ -93,6 +93,18 @@ const sheet = createBaseSheet(key, {
       },
     },
   ],
+  potential: [
+    {
+      type: 'fields',
+      fields: [
+        {
+          title: ch('potential_featherbloom_anomBuildup_'),
+          fieldRef: buff.potential_featherbloom_anomBuildup_.tag,
+        },
+        fieldForBuff(buff.potential_disorder_dmg_),
+      ],
+    },
+  ],
   m6: [
     {
       type: 'fields',
