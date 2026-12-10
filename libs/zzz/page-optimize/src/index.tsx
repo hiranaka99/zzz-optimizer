@@ -40,28 +40,155 @@ import { getCharStat } from '@genshin-optimizer/zzz/stats'
 import {
   CharacterName,
   CharacterSingleSelectionModal,
+  CommandBar,
 } from '@genshin-optimizer/zzz/ui'
-import { Box, Button } from '@mui/material'
-import { Suspense, useCallback, useEffect, useMemo } from 'react'
+import { Box, Button, Tab, Tabs } from '@mui/material'
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CharacterOptDisplay } from './CharacterOptDisplay'
-import { TeamHeaderHeightContext } from './context/TeamHeaderHeightContext'
 import { OptTargetRow } from './OptTargetRow'
+import type { OptimizeTab } from './optimizeSections'
+import { setupSectionId, setupSectionKeys } from './optimizeSections'
 
-function OptimizePageContent({ character }: { character: ICachedCharacter }) {
+function OptimizePageContent({
+  character,
+  onSwitchCharacter,
+}: {
+  character: ICachedCharacter
+  onSwitchCharacter: () => void
+}) {
+  const { t } = useTranslation(['page_optimize', 'charNames_gen'])
+  const [tab, setTab] = useState<OptimizeTab>('setup')
+  const characterKey = character.key
+  const sectionKeys = useMemo(
+    () => setupSectionKeys(characterKey),
+    [characterKey]
+  )
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+      <CommandBar
+        chips={
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 2,
+              minWidth: 0,
+            }}
+          >
+            <Tabs
+              value={tab}
+              onChange={(_e, v: OptimizeTab) => setTab(v)}
+              sx={{
+                minHeight: 32,
+                flexShrink: 0,
+                '& .MuiTab-root': {
+                  minHeight: 32,
+                  py: 0,
+                  px: 1.5,
+                  minWidth: 'auto',
+                },
+              }}
+            >
+              <Tab value="setup" label={t('setup')} />
+              <Tab value="optimize" label={t('optTab')} />
+            </Tabs>
+            {tab === 'setup' && <SetupJumpRow keys={sectionKeys} />}
+          </Box>
+        }
+      >
+        <Button
+          size="small"
+          color={getCharStat(characterKey).attribute}
+          onClick={onSwitchCharacter}
+          startIcon={
+            <ImgIcon size={1.75} src={characterAsset(characterKey, 'circle')} />
+          }
+          sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}
+        >
+          {t(`charNames_gen:${characterKey}`)}
+        </Button>
+        <OptTargetRow />
+      </CommandBar>
+      <CharacterOptDisplay key={characterKey} tab={tab} />
+    </Box>
+  )
+}
+
+/**
+ * Links to each Setup section, highlighting the one at the top of the window.
+ */
+function SetupJumpRow({ keys }: { keys: string[] }) {
+  const { t } = useTranslation('page_optimize')
+  const [active, setActive] = useState(keys[0])
+  useEffect(() => {
+    let frame = 0
+    const update = () => {
+      frame = 0
+      const barBottom =
+        Number.parseFloat(
+          getComputedStyle(document.documentElement).getPropertyValue(
+            '--zo-header-h'
+          ) || '0'
+        ) +
+        Number.parseFloat(
+          getComputedStyle(document.documentElement).getPropertyValue(
+            '--zo-commandbar-h'
+          ) || '0'
+        )
+      let current = keys[0]
+      for (const key of keys) {
+        const el = document.getElementById(setupSectionId(key))
+        if (el && el.getBoundingClientRect().top <= barBottom + 24)
+          current = key
+      }
+      setActive(current)
+    }
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update)
+    }
+    update()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      if (frame) cancelAnimationFrame(frame)
+    }
+  }, [keys])
   return (
     <Box
+      component="nav"
+      aria-label={t('setup')}
       sx={{
         display: 'flex',
-        gap: 1,
-        flexDirection: 'column',
-        mt: 1,
+        gap: 0.5,
+        overflowX: 'auto',
+        minWidth: 0,
+        scrollbarWidth: 'none',
       }}
     >
-      <OptTargetRow />
-      <TeamHeaderHeightContext.Provider value={74}>
-        <CharacterOptDisplay key={character.key} />
-      </TeamHeaderHeightContext.Provider>
+      {keys.map((key) => (
+        <Button
+          key={key}
+          size="small"
+          variant="text"
+          color={active === key ? 'primary' : 'secondary'}
+          aria-current={active === key ? 'location' : undefined}
+          onClick={() =>
+            document
+              .getElementById(setupSectionId(key))
+              ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+          }
+          sx={{
+            flexShrink: 0,
+            whiteSpace: 'nowrap',
+            py: 0.25,
+            fontWeight: active === key ? 700 : 500,
+            bgcolor: active === key ? 'rgba(30, 120, 200, 0.14)' : undefined,
+          }}
+        >
+          {t(key)}
+        </Button>
+      ))}
     </Box>
   )
 }
@@ -158,29 +285,6 @@ export default function PageOptimize() {
           onSelect={setCharacterKey}
         />
       </Suspense>
-      <Box
-        sx={{
-          position: 'sticky',
-          top: 0,
-          zIndex: 100,
-          background: '#0C1020',
-        }}
-      >
-        <Button
-          fullWidth
-          color={getCharStat(characterKey).attribute}
-          sx={{
-            justifyContent: 'flex-start',
-            pl: '6px',
-          }}
-          onClick={onShow}
-        >
-          <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-            <ImgIcon size={2} src={characterAsset(characterKey, 'circle')} />
-            {t(`charNames_gen:${characterKey}`)}
-          </Box>
-        </Button>
-      </Box>
       {character && team && (
         <CharacterContext.Provider value={character}>
           <TagContext.Provider value={tag}>
@@ -195,10 +299,16 @@ export default function PageOptimize() {
                   <SetConditionalContext.Provider value={setConditional}>
                     {shouldShowDevComponents ? (
                       <DebugReadProvider>
-                        <OptimizePageContent character={character} />
+                        <OptimizePageContent
+                          character={character}
+                          onSwitchCharacter={onShow}
+                        />
                       </DebugReadProvider>
                     ) : (
-                      <OptimizePageContent character={character} />
+                      <OptimizePageContent
+                        character={character}
+                        onSwitchCharacter={onShow}
+                      />
                     )}
                   </SetConditionalContext.Provider>
                 </ConditionalValuesContext.Provider>

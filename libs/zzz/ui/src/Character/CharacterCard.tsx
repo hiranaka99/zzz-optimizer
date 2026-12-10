@@ -1,5 +1,6 @@
 import { ConditionalWrapper, ImgIcon } from '@genshin-optimizer/common/ui'
 import {
+  characterAsset,
   commonDefIcon,
   rarityDefIcon,
   specialtyDefIcon,
@@ -92,6 +93,69 @@ export function CharacterCard({
             promotion={promotion}
             level={level}
             charCardConfig={config}
+          />
+        </Box>
+      </ConditionalWrapper>
+    </ZCard>
+  )
+}
+
+const compactCardConfig: CharCardConfigProps = {
+  cardWidth: '100%',
+  charImgWidth: '100%',
+  iconsSize: 1.5,
+  isEditing: false,
+  charNameWidth: '100%',
+  charNameVariant: 'h6',
+  scrollingBgSize: '200px',
+}
+
+/**
+ * Character card without the splash art: avatar plus the same icon row as
+ * the full card (rarity, name, element, specialty, mindscape, level, skills).
+ */
+export function CompactCharacterCard({
+  characterKey,
+  onClick,
+}: {
+  characterKey: CharacterKey
+  onClick?: (characterKey: CharacterKey) => void
+}) {
+  const { level = 0, promotion = 0 } = useCharacter(characterKey) ?? {}
+  const characterStat = getCharStat(characterKey)
+  const onClickHandler = useCallback(
+    () => onClick?.(characterKey),
+    [characterKey, onClick]
+  )
+  const actionWrapperFunc = useCallback(
+    (children: ReactNode) => (
+      <CardActionArea onClick={onClickHandler}>{children}</CardActionArea>
+    ),
+    [onClickHandler]
+  )
+  return (
+    <ZCard>
+      <ConditionalWrapper condition={!!onClick} wrapper={actionWrapperFunc}>
+        <Box sx={{ display: 'flex', alignItems: 'center', pl: 1 }}>
+          <Box
+            component="img"
+            alt=""
+            src={characterAsset(characterKey, 'circle')}
+            sx={(theme) => ({
+              width: 64,
+              height: 64,
+              flexShrink: 0,
+              borderRadius: '50%',
+              border: `2px solid ${theme.palette[characterStat.attribute].main}`,
+              bgcolor: 'contentLight.main',
+            })}
+          />
+          <CharInformation
+            characterKey={characterKey}
+            characterStat={characterStat}
+            promotion={promotion}
+            level={level}
+            charCardConfig={compactCardConfig}
           />
         </Box>
       </ConditionalWrapper>

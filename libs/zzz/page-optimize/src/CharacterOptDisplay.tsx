@@ -1,4 +1,3 @@
-import { CardThemed, useScrollRef } from '@genshin-optimizer/common/ui'
 import { shouldShowDevComponents } from '@genshin-optimizer/common/util'
 import { DebugListingsDisplay } from '@genshin-optimizer/game-opt/formula-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
@@ -22,12 +21,14 @@ import {
   SunbringerEmberburstDisplay,
   WengineSheetDisplay,
 } from '@genshin-optimizer/zzz/formula-ui'
-import { CharacterCard, StatHighlightContext } from '@genshin-optimizer/zzz/ui'
+import {
+  COMMAND_BAR_BOTTOM,
+  CompactCharacterCard,
+  StatHighlightContext,
+} from '@genshin-optimizer/zzz/ui'
 import WarningAmberIcon from '@mui/icons-material/WarningAmber'
 import {
   Box,
-  CardActionArea,
-  CardContent,
   Grid,
   Stack,
   Typography,
@@ -35,110 +36,69 @@ import {
   useTheme,
 } from '@mui/material'
 import type { ReactNode } from 'react'
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useMemo,
-  useState,
-} from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AnomalySection } from './Anomaly'
 import { BonusStatsSection } from './BonusStats'
 import { CharSheetSection } from './CharSheetsDisplay'
-import { TeamHeaderHeightContext } from './context/TeamHeaderHeightContext'
 import { EnemyStatsSection } from './EnemyStats'
 import Optimize from './Optimize'
 import { EquippedGrid } from './Optimize/EquippedGrid'
 import GeneratedBuildsDisplay from './Optimize/GeneratedBuildsDisplay'
+import type { OptimizeTab } from './optimizeSections'
+import { setupSectionId, setupSectionKeys } from './optimizeSections'
 import { TeammatesSection } from './Teammates'
 
-const BOT_PX = 0
-const SECTION_SPACING_PX = 33
-const SectionNumContext = createContext(0)
-export function CharacterOptDisplay() {
-  const sections: Array<[key: string, content: ReactNode]> = useMemo(() => {
-    return [
-      ['char', <CharacterSection key="char" />],
-      ['opt', <OptimizeSection key="opt" />],
-      ['builds', <BuildsSection key="builds" />],
-    ] as const
-  }, [])
+/** Space kept free under the sticky header and context bar. */
+const STICKY_TOP = `calc(${COMMAND_BAR_BOTTOM} + 8px)`
 
+/**
+ * Both tabs stay mounted and the inactive one is hidden, so a running
+ * optimization survives a tab switch.
+ */
+export function CharacterOptDisplay({ tab }: { tab: OptimizeTab }) {
   return (
     <OptTargetTagRowSxProvider>
-      <SectionNumContext.Provider value={sections.length}>
-        <Stack
-          sx={{
-            gap: 1,
-          }}
-        >
-          {sections.map(([key, content], i) => (
-            <Section key={key} title={key} index={i} zIndex={100}>
-              {content}
-            </Section>
-          ))}
-        </Stack>
-      </SectionNumContext.Provider>
+      <Box sx={{ display: tab === 'setup' ? 'block' : 'none' }}>
+        <CharacterSection />
+      </Box>
+      <Stack spacing={1} sx={{ display: tab === 'optimize' ? 'flex' : 'none' }}>
+        <OptimizeSection />
+        <BuildsSection />
+      </Stack>
     </OptTargetTagRowSxProvider>
   )
 }
-function Section({
-  index,
+
+function SectionHeading({
   title,
-  titleAdornment,
-  children,
-  zIndex,
-  top = 0,
-  bottom = 0,
+  adornment,
 }: {
-  index: number
-  title: React.ReactNode
-  /** Shown after the title, e.g. a warning icon */
-  titleAdornment?: React.ReactNode
-  children: React.ReactNode
-  zIndex: number
-  top?: number
-  bottom?: number
+  title: string
+  adornment?: ReactNode
 }) {
   const { t } = useTranslation('page_optimize')
-  const [charScrollRef, onScroll] = useScrollRef()
-  const numSections = useContext(SectionNumContext)
-  const headerHeight = useContext(TeamHeaderHeightContext)
   return (
-    <>
-      <CardThemed
-        sx={(theme) => ({
-          outline: `2px solid ${theme.palette.secondary.main}`,
-          position: 'sticky',
-          top: headerHeight + index * SECTION_SPACING_PX + top,
-          bottom:
-            BOT_PX + (numSections - 1 - index) * SECTION_SPACING_PX + bottom,
-          zIndex,
-        })}
-      >
-        <CardActionArea onClick={onScroll} sx={{ px: 2 }}>
-          <Typography
-            variant="h6"
-            sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
-          >
-            {t(`${title}`)}
-            {titleAdornment}
-          </Typography>
-        </CardActionArea>
-      </CardThemed>
-      <Box
-        ref={charScrollRef}
-        sx={{
-          scrollMarginTop:
-            headerHeight + (index + 1) * SECTION_SPACING_PX + top,
-        }}
-      >
-        {children}
-      </Box>
-    </>
+    <Typography
+      variant="h6"
+      component="h2"
+      sx={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 1,
+        fontSize: '1rem',
+        fontWeight: 700,
+        letterSpacing: '0.02em',
+        color: 'text.secondary',
+        mb: 0.75,
+      }}
+    >
+      {t(title)}
+      {adornment}
+    </Typography>
   )
 }
+
 function CharacterSection() {
   const character = useCharacterContext()!
   const { key: characterKey } = character
@@ -154,39 +114,31 @@ function CharacterSection() {
     character?.key && setCharacterKey(character.key)
   }, [character])
 
-  const characterInfoSections: Array<
-    [key: string, content: ReactNode, titleAdornment?: ReactNode]
-  > = useMemo(() => {
-    return [
-      ['eq', <EquippedGrid key={'eq'} onClick={onClick} />],
-      ['Conditionals', <EquippedConditionals key={'conditionals'} />],
-      ['bonusStats', <BonusStatsSection key={'bonusStats'} />],
-      ['teammates', <TeammatesSection key={'teammates'} />],
-      ['enemyStats', <EnemyStatsSection key={'enemyStats'} />],
-      ['anomaly', <AnomalySection key={'anomaly'} />],
-      ...(characterKey === 'Sunbringer'
-        ? [
-            [
-              'emberburst',
-              <SunbringerEmberburstDisplay key="emberburst" />,
-            ] as [key: string, content: ReactNode],
-          ]
-        : []),
-      [
-        'charSheet',
-        <CharSheetSection key={'charSheet'} />,
-        // Flags an unfinished sheet in the header, which stays visible while scrolling
+  const sectionContent = useMemo<
+    Record<string, [content: ReactNode, titleAdornment?: ReactNode]>
+  >(
+    () => ({
+      eq: [<EquippedGrid key="eq" onClick={onClick} />],
+      Conditionals: [<EquippedConditionals key="conditionals" />],
+      bonusStats: [<BonusStatsSection key="bonusStats" />],
+      teammates: [<TeammatesSection key="teammates" />],
+      enemyStats: [<EnemyStatsSection key="enemyStats" />],
+      anomaly: [<AnomalySection key="anomaly" />],
+      emberburst: [<SunbringerEmberburstDisplay key="emberburst" />],
+      charSheet: [
+        <CharSheetSection key="charSheet" />,
         incompleteCharSheets[characterKey] && (
           <WarningAmberIcon
-            key={'incomplete'}
+            key="incomplete"
             color="warning"
             fontSize="small"
             titleAccess={incompleteSheetLabel}
           />
         ),
       ],
-    ]
-  }, [characterKey, onClick])
+    }),
+    [characterKey, onClick]
+  )
   const theme = useTheme()
   const isNotXs = useMediaQuery(theme.breakpoints.up('sm'))
 
@@ -196,99 +148,65 @@ function CharacterSection() {
         characterKey={editorKey}
         onClose={() => setCharacterKey(undefined)}
       />
-      <Stack spacing={1}>
-        {/* `overflow: 'visible'` for the CardThemed and CardContent is needed to allow the CharStatsDisplay to be sticky */}
-        <CardThemed sx={{ overflow: 'visible' }}>
-          <CardContent
-            sx={{
-              display: 'flex',
-              gap: 1,
-              overflow: 'visible',
-            }}
+      <Grid container spacing={2}>
+        <Grid size={{ xs: 12, sm: 6, md: 5, lg: 4, xl: 3 }}>
+          <Stack
+            spacing={1}
+            sx={
+              isNotXs
+                ? {
+                    position: 'sticky',
+                    top: STICKY_TOP,
+                    maxHeight: `calc(100vh - ${COMMAND_BAR_BOTTOM} - 16px)`,
+                  }
+                : undefined
+            }
           >
-            <Grid
-              container
-              spacing={2}
-              sx={{ flexWrap: 'wrap', overflow: 'visible' }}
+            <Box sx={{ flexShrink: 0 }}>
+              <CompactCharacterCard
+                characterKey={characterKey}
+                onClick={onClick}
+              />
+            </Box>
+            {/* Pinned with the card; scrolls on its own when taller than the window */}
+            <Box
+              sx={
+                isNotXs
+                  ? { minHeight: 0, overflowY: 'auto', borderRadius: 1 }
+                  : undefined
+              }
             >
-              <Grid
-                sx={{
-                  height: isNotXs ? '100%' : undefined,
-                  overflow: 'visible',
-                }}
-                size={{
-                  xs: 12,
-                  sm: 7,
-                  md: 5,
-                  lg: 4,
-                  xl: 3,
-                }}
-              >
-                <Stack
-                  spacing={1}
-                  sx={isNotXs ? { height: '100%' } : undefined}
+              <CharStatsDisplay />
+            </Box>
+          </Stack>
+        </Grid>
+        <Grid size={{ xs: 12, sm: 6, md: 7, lg: 8, xl: 9 }}>
+          <Stack spacing={2.5}>
+            {setupSectionKeys(characterKey).map((key) => {
+              const [content, adornment] = sectionContent[key] ?? []
+              return (
+                <Box
+                  component="section"
+                  key={key}
+                  id={setupSectionId(key)}
+                  sx={{ scrollMarginTop: STICKY_TOP }}
                 >
-                  <CharacterCard
-                    characterKey={characterKey}
-                    onClick={onClick}
-                  />
-                  {/* This container is the "sticky" area for the stats display */}
-                  <Box sx={{ flexGrow: 1 }}>
-                    <Box
-                      sx={
-                        isNotXs
-                          ? {
-                              position: 'sticky',
-                              top: '115px',
-                              bottom: '0px',
-                            }
-                          : undefined
-                      }
-                    >
-                      <CharStatsDisplay />
-                    </Box>
-                  </Box>
-                </Stack>
-              </Grid>
-              <Grid
-                size={{
-                  xs: 12,
-                  sm: 5,
-                  md: 7,
-                  lg: 8,
-                  xl: 9,
-                }}
-              >
-                <Stack spacing={1.5}>
-                  {characterInfoSections.map(
-                    ([key, content, titleAdornment], i) => (
-                      <Section
-                        key={key}
-                        title={key}
-                        titleAdornment={titleAdornment}
-                        index={i}
-                        zIndex={99} // lower than the outer wrapper sections
-                        // This is hardcoded to have 1 section above, and 2 below.
-                        // Any changes to outer sections needs to update this.
-                        top={SECTION_SPACING_PX}
-                        bottom={SECTION_SPACING_PX * 2}
-                      >
-                        {content}
-                      </Section>
-                    )
-                  )}
-                </Stack>
-              </Grid>
-            </Grid>
-          </CardContent>
-        </CardThemed>
-        {shouldShowDevComponents && (
+                  <SectionHeading title={key} adornment={adornment} />
+                  {content}
+                </Box>
+              )
+            })}
+          </Stack>
+        </Grid>
+      </Grid>
+      {shouldShowDevComponents && (
+        <Box sx={{ mt: 1 }}>
           <DebugListingsDisplay
             formulasRead={own.listing.formulas}
             buffsRead={own.listing.buffs}
           />
-        )}
-      </Stack>
+        </Box>
+      )}
     </StatHighlightContext.Provider>
   )
 }
@@ -303,6 +221,7 @@ function BuildsSection() {
   if (!optConfigId) return null
   return (
     <OptConfigProvider optConfigId={optConfigId}>
+      <SectionHeading title="builds" />
       <GeneratedBuildsDisplay />
     </OptConfigProvider>
   )

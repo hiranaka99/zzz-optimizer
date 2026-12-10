@@ -24,8 +24,8 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material'
-import type { ReactElement, ReactNode, JSX } from 'react'
-import { Suspense, useState } from 'react'
+import type { JSX, ReactElement, ReactNode } from 'react'
+import { Suspense, useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link as RouterLink, useMatch } from 'react-router-dom'
 
@@ -96,6 +96,23 @@ function CharactersTab() {
   return <Tally>{useDataManagerKeys(database.chars).length}</Tally>
 }
 
+/**
+ * Publishes the header's rendered height as `--zo-header-h` on the document
+ * root, so page-level sticky bars can sit directly underneath it.
+ */
+function useHeaderHeightVar() {
+  return useCallback((node: HTMLElement | null) => {
+    if (!node) return
+    const root = document.documentElement
+    const update = () =>
+      root.style.setProperty('--zo-header-h', `${node.offsetHeight}px`)
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
+}
+
 export default function Header({ anchor }: { anchor: string }) {
   return (
     <Suspense fallback={<Skeleton variant="rectangular" height={56} />}>
@@ -128,22 +145,26 @@ function DesktopHeader({
   currentTab: string
 }) {
   const theme = useTheme()
-  const isXL = useMediaQuery(theme.breakpoints.up('xl'))
+  const showLabels = useMediaQuery(theme.breakpoints.up('lg'))
   const { t } = useTranslation(['ui', 'header'])
+  const headerRef = useHeaderHeightVar()
   return (
     <AppBar
-      position="static"
-      sx={{ bgcolor: 'neutral900.main' }}
+      ref={headerRef}
+      position="sticky"
+      sx={{ bgcolor: 'neutral900.main', top: 0 }}
       elevation={0}
       id={anchor}
     >
       <Tabs
         value={currentTab}
         sx={(theme) => ({
+          minHeight: 44,
           '& .MuiTab-root': {
-            p: 1,
+            px: 1.25,
+            py: 0,
             minWidth: 'auto',
-            minHeight: 'auto',
+            minHeight: 44,
           },
           '& .MuiTab-root:hover': {
             transition: 'background-color 0.5s ease',
@@ -169,7 +190,10 @@ function DesktopHeader({
                 alignItems: 'center',
               }}
             >
-              <Typography variant="h6" sx={{ px: 1, fontWeight: 'Normal' }}>
+              <Typography
+                variant="h6"
+                sx={{ px: 1, fontWeight: 'Normal', fontSize: '1.125rem' }}
+              >
                 Zenless Optimizer
                 {/* TODO: {t('pageTitle')} */}
               </Typography>
@@ -180,7 +204,7 @@ function DesktopHeader({
           }
         />
         {maincontent.map(({ i18Key, value, to, icon, textSuffix }) => {
-          const tooltipIcon = isXL ? (
+          const tooltipIcon = showLabels ? (
             icon
           ) : (
             <Tooltip arrow title={t(`header:${i18Key}`)}>
@@ -197,7 +221,7 @@ function DesktopHeader({
               icon={tooltipIcon as ReactElement<any>}
               iconPosition="start"
               label={
-                isXL || textSuffix ? (
+                showLabels || textSuffix ? (
                   <Box
                     sx={{
                       display: 'flex',
@@ -205,7 +229,7 @@ function DesktopHeader({
                       alignItems: 'center',
                     }}
                   >
-                    {isXL && <span>{t(`header:${i18Key}`)}</span>}
+                    {showLabels && <span>{t(`header:${i18Key}`)}</span>}
                     {textSuffix}
                   </Box>
                 ) : undefined
@@ -235,9 +259,11 @@ function MobileHeader({
   }
 
   const { t } = useTranslation(['ui', 'header'])
+  const headerRef = useHeaderHeightVar()
   return (
     <>
       <AppBar
+        ref={headerRef}
         position="fixed"
         sx={{ bgcolor: 'neutral900.main' }}
         elevation={0}

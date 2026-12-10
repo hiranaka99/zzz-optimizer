@@ -6,16 +6,17 @@ import { DimensionSelector } from './DimensionSelector'
 import { OptSelector } from './OptSelector'
 import { SpecificDmgTypeSelector } from './SpecificDmgTypeSelector'
 
+/** Optimization target controls; lives in the page context bar. */
 export function OptTargetRow() {
   return (
     <Box
       sx={{
         display: 'flex',
+        alignItems: 'center',
+        flexWrap: { xs: 'wrap', md: 'nowrap' },
         gap: 1,
-        position: 'sticky',
-        top: 36,
-        zIndex: 100,
-        background: '#0C1020',
+        flexGrow: 1,
+        minWidth: 0,
       }}
     >
       <OptSelector />

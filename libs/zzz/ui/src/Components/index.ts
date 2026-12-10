@@ -1,4 +1,5 @@
 export * from './BuildsSelector'
+export * from './CommandBar'
 export * from './MindscapesSwitch'
 export * from './WorkerSelector'
 export * from './ZCard'

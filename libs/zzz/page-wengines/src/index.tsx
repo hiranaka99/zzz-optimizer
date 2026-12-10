@@ -7,32 +7,39 @@ import {
   useMediaQueryUp,
 } from '@genshin-optimizer/common/react-util'
 import {
-  CardThemed,
-  ShowingAndSortOptionSelect,
+  ImgIcon,
+  SortByButton,
   useInfScroll,
 } from '@genshin-optimizer/common/ui'
 import { filterFunction, sortFunction } from '@genshin-optimizer/common/util'
+import { specialtyDefIcon } from '@genshin-optimizer/zzz/assets'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
+import {
+  allSpecialtyKeys,
+  allWengineRarityKeys,
+} from '@genshin-optimizer/zzz/consts'
 import type { WengineSortKey } from '@genshin-optimizer/zzz/db'
 import { initialWengine } from '@genshin-optimizer/zzz/db'
 import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
+import type { ActiveFilterChip } from '@genshin-optimizer/zzz/ui'
 import {
-  WengineCard,
+  ActiveFilterChips,
+  CommandBar,
+  CommandBarCount,
+  CommandBarSearch,
+  CommandBarSpacer,
+  FilterDrawerButton,
+  WENGINE_ROW_CARD_HEIGHT_PX,
   WengineEditor,
+  WengineRowCard,
   WengineSelectionModal,
+  WengineToggle,
   wengineFilterConfigs,
   wengineSortConfigs,
   wengineSortMap,
 } from '@genshin-optimizer/zzz/ui'
-import {
-  Box,
-  Button,
-  CardContent,
-  Grid,
-  Skeleton,
-  TextField,
-} from '@mui/material'
-import type { ChangeEvent } from 'react'
+import AddIcon from '@mui/icons-material/Add'
+import { Box, Button, Skeleton } from '@mui/material'
 import {
   Suspense,
   useCallback,
@@ -41,21 +48,17 @@ import {
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import WengineFilter from './WengineFilter'
+import WengineFilter, { useWengineFilterTotals } from './WengineFilter'
 
-const columns = { xs: 2, sm: 3, md: 4, lg: 4, xl: 6 }
-const numToShowMap = { xs: 10, sm: 12, md: 24, lg: 24, xl: 24 }
+const numToShowMap = { xs: 12, sm: 18, md: 36, lg: 36, xl: 48 }
 
 const sortKeys = Object.keys(wengineSortMap)
 export default function PageWengine() {
-  const { t } = useTranslation(['page_wengine', 'ui'])
+  const { t } = useTranslation(['page_wengine', 'disc', 'ui'])
   const { database } = useDatabaseContext()
   const [newWengineModalShow, onNewWengineModalShow, onNewWengineModalHide] =
     useBoolState(false)
   const displayWengine = useDataEntryBase(database.displayWengine)
-  // useEffect(() => {
-  //   ReactGA.send({ hitType: 'pageview', page: '/wengine' }) Needs Google Analytics
-  // }, [])
   const [searchTerm, setSearchTerm] = useState('')
   const deferredSearchTerm = useDeferredValue(searchTerm)
 
@@ -124,6 +127,7 @@ export default function PageWengine() {
       ascending,
     ]
   )
+  const totals = useWengineFilterTotals(wengineIds)
 
   const brPt = useMediaQueryUp()
 
@@ -140,42 +144,82 @@ export default function PageWengine() {
     () => database.displayWengine.set({ editWengineId: '' }),
     [database]
   )
+  const onReset = useCallback(() => {
+    database.displayWengine.set({ action: 'reset' })
+    setSearchTerm('')
+  }, [database])
 
   const { editWengineId } = displayWengine
 
   // Validate wengineId to be an actual wengine
   if (editWengineId && !database.wengines.get(editWengineId)) resetEditWengine()
 
-  // Pagination
-  const totalShowing =
-    wengineIds.length !== totalWengineNum
-      ? `${wengineIds.length}/${totalWengineNum}`
-      : `${totalWengineNum}`
+  const chips = useMemo(() => {
+    const chips: ActiveFilterChip[] = []
+    const set = database.displayWengine.set.bind(database.displayWengine)
+    if (specialty.length !== allSpecialtyKeys.length)
+      chips.push({
+        key: 'specialty',
+        label: (
+          <Box component="span" sx={{ display: 'inline-flex', gap: 0.5 }}>
+            {specialty.map((s) => (
+              <ImgIcon key={s} src={specialtyDefIcon(s)} size={1.25} />
+            ))}
+          </Box>
+        ),
+        onDelete: () => set({ specialty: [...allSpecialtyKeys] }),
+      })
+    if (rarity.length !== allWengineRarityKeys.length)
+      chips.push({
+        key: 'more:rarity',
+        label: t('disc:chips.rarity', { value: rarity.join(', ') }),
+        onDelete: () => set({ rarity: [...allWengineRarityKeys] }),
+      })
+    if (locked.length === 1)
+      chips.push({
+        key: 'more:locked',
+        label: t(
+          locked[0] === 'locked'
+            ? 'disc:chips.lockedOnly'
+            : 'disc:chips.unlockedOnly'
+        ),
+        onDelete: () => set({ locked: ['locked', 'unlocked'] }),
+      })
+    if (!showInventory)
+      chips.push({
+        key: 'more:inventory',
+        label: t('disc:chips.hideInventory'),
+        onDelete: () => set({ showInventory: true }),
+      })
+    if (!showEquipped)
+      chips.push({
+        key: 'more:equipped',
+        label: t('disc:chips.hideEquipped'),
+        onDelete: () => set({ showEquipped: true, locations: [] }),
+      })
+    if (!showEquipped)
+      locations.forEach((lk) =>
+        chips.push({
+          key: `more:loc:${lk}`,
+          label: lk,
+          onDelete: () => set({ locations: locations.filter((l) => l !== lk) }),
+        })
+      )
+    return chips
+  }, [
+    database,
+    specialty,
+    rarity,
+    locked,
+    showInventory,
+    showEquipped,
+    locations,
+    t,
+  ])
+  const drawerOnlyCount = chips.filter((c) => c.key.startsWith('more:')).length
 
-  const showingTextProps = {
-    numShowing: wenginesIdsToShow.length,
-    total: totalShowing,
-    t: t,
-    namespace: 'page_wengine',
-  }
-
-  const sortByButtonProps = {
-    sortKeys: [...sortKeys],
-    value: sortType,
-    onChange: (sortType: string) =>
-      database.displayWengine.set({ sortType: sortType as WengineSortKey }),
-    ascending: ascending,
-    onChangeAsc: (ascending: boolean) =>
-      database.displayWengine.set({ ascending }),
-  }
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 1,
-      }}
-    >
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
       <Suspense fallback={false}>
         <WengineSelectionModal
           show={newWengineModalShow}
@@ -190,56 +234,71 @@ export default function PageWengine() {
           onClose={resetEditWengine}
         />
       </Suspense>
-      <WengineFilter
-        numShowing={wengineIds.length}
-        total={totalWengineNum}
-        wengineIds={wengineIds}
-      />
-      <CardThemed>
-        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-          <Box
-            sx={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-            }}
-          >
-            <TextField
-              autoFocus
-              size="small"
-              value={searchTerm}
-              onChange={(e: ChangeEvent<HTMLTextAreaElement>) =>
-                setSearchTerm(e.target.value)
-              }
-              label={t('wengineName')}
-              sx={{ height: '100%' }}
-              slotProps={{
-                input: { sx: { height: '100%' } },
-              }}
-            />
-            <ShowingAndSortOptionSelect
-              showingTextProps={showingTextProps}
-              sortByButtonProps={sortByButtonProps}
-            />
-          </Box>
-        </CardContent>
-      </CardThemed>
-      <Button fullWidth onClick={onNewWengineModalShow} color="info">
-        {t('page_wengine:addWengine')}
-      </Button>
-      <Box>
-        <Grid container spacing={1} columns={columns}>
-          {wenginesIdsToShow.map((wengineId) => (
-            <Grid key={wengineId} size={1}>
-              <WengineCard
-                key={wengineId}
-                wengineId={wengineId}
-                onEdit={editWegine}
-              />
-            </Grid>
-          ))}
-        </Grid>
+      <CommandBar
+        chips={
+          <ActiveFilterChips
+            chips={chips}
+            onClearAll={chips.length > 1 ? onReset : undefined}
+          />
+        }
+      >
+        <CommandBarSearch
+          value={searchTerm}
+          onChange={setSearchTerm}
+          label={t('wengineName')}
+        />
+        <WengineToggle
+          onChange={(specialty) => database.displayWengine.set({ specialty })}
+          value={specialty}
+          totals={totals.wengineTotals}
+          size="small"
+          sx={{ '& .MuiToggleButton-root': { py: 0.25, minWidth: 0 } }}
+        />
+        <FilterDrawerButton
+          activeCount={drawerOnlyCount}
+          title={t('wengineFilterTitle')}
+          onReset={onReset}
+        >
+          <WengineFilter totals={totals} />
+        </FilterDrawerButton>
+        <CommandBarSpacer />
+        <CommandBarCount count={wengineIds.length} total={totalWengineNum} />
+        <SortByButton
+          size="small"
+          sortKeys={[...sortKeys]}
+          value={sortType}
+          onChange={(sortType) =>
+            database.displayWengine.set({
+              sortType: sortType as WengineSortKey,
+            })
+          }
+          ascending={ascending}
+          onChangeAsc={(ascending) =>
+            database.displayWengine.set({ ascending })
+          }
+        />
+        <Button
+          size="small"
+          onClick={onNewWengineModalShow}
+          startIcon={<AddIcon />}
+        >
+          {t('addWengineShort')}
+        </Button>
+      </CommandBar>
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
+          gap: 1,
+        }}
+      >
+        {wenginesIdsToShow.map((wengineId) => (
+          <WengineRowCard
+            key={wengineId}
+            wengineId={wengineId}
+            onEdit={editWegine}
+          />
+        ))}
       </Box>
       {wengineIds.length !== wenginesIdsToShow.length && (
         <Skeleton
@@ -250,7 +309,7 @@ export default function PageWengine() {
           sx={{ borderRadius: 1 }}
           variant="rectangular"
           width="100%"
-          height={100}
+          height={WENGINE_ROW_CARD_HEIGHT_PX}
         />
       )}
     </Box>

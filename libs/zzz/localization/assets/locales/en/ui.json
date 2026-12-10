@@ -3,6 +3,12 @@
   "locked": "Locked",
   "unlocked": "Unlocked",
   "reset": "Reset",
+  "filters": "Filters",
+  "moreFilters": "More filters",
+  "clearAll": "Clear all",
+  "filtering": "Filtering:",
+  "countOf": "{{count}} of {{total}}",
+  "close": "Close",
   "discFilter": "Disc Filter",
   "sortMap": {
     "name": "Name",
