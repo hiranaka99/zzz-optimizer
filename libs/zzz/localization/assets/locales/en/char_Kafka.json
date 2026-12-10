@@ -4,5 +4,6 @@
   "exSpecial_lightningSurge_dmg": "Lightning Surge DMG (EX Special Attack: Nocturne Hunt - Recitative)",
   "m4_lightningSurge_dmg": "Lightning Surge DMG (Chain Attack heavy hit)",
   "basic_polarityDisorder_dmg": "Polarity Disorder DMG (Basic Attack: Discordant Echo)",
-  "ult_polarityDisorder_dmg": "Polarity Disorder DMG (Ultimate: Requiem for Yesterday)"
+  "ult_polarityDisorder_dmg": "Polarity Disorder DMG (Ultimate: Requiem for Yesterday)",
+  "no_electric_anomaly": "Enemy is not affected by an <strong>Electric Attribute Anomaly</strong>"
 }

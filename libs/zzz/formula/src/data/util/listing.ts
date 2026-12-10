@@ -51,6 +51,7 @@ export const stats = [
   'anom_flat_dmg',
   'addl_disorder_',
   'veilVulnerabilityCap_',
+  'special_stun_mult_',
   'direct_dmg_',
   'gashBuildup_',
 ] as const

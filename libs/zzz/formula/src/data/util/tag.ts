@@ -124,6 +124,7 @@ const stats: Record<Stat, Desc> = {
   addl_disorder_: agg,
   anom_mv_mult_: agg,
   veilVulnerabilityCap_: agg,
+  special_stun_mult_: agg,
   direct_dmg_: agg,
   gashBuildup_: agg,
 } as const
