@@ -1,6 +1,6 @@
 # zzz-frontend
 
-Frontend code for static Star Rail Optimizer.
+Frontend code for static Zenless Optimizer.
 
 ## Dev Server
 

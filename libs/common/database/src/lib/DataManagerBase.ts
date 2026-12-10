@@ -11,7 +11,7 @@ export class DataManagerBase<
 > {
   database: DatabaseType
   /**
-   * The "list name" when an DataManagerBase is exported to GO data
+   * The "list name" when an DataManagerBase is exported to database JSON
    */
   dataKey: DataKey
 

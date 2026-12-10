@@ -28,7 +28,7 @@ export function createMockStorage() {
 /**
  * Create a DBLocalStorage for testing with isolated storage
  */
-export function createTestDBStorage(storageType: StorageType = 'go') {
+export function createTestDBStorage(storageType: StorageType = 'zzz') {
   const mockStorage = createMockStorage()
   return new DBLocalStorage(mockStorage, storageType)
 }
