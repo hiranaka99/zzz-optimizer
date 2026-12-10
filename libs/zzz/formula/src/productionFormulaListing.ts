@@ -14,6 +14,16 @@ export const productionFormulaNames = [
   'vortexDmgInst_frost',
   // Character DMG that no generic inst covers, with its inputs on the optimize page
   'core_emberburst',
+  // Robin's Harmonic Shields. Names are unique to her, so other agents'
+  // shields (e.g. `core_shield`) stay dev-only.
+  'allVoices_shield',
+  'songsInHarmony_shield',
+  'seismicChorus_shield',
+  'starglow_shield',
+  'core_maxShield',
+  // Robin's Seismic Chorus: its HP-based flat DMG is a hit-only buff that
+  // `standardDmgInst` doesn't have
+  'EXSpecialAttackSeismicChorus_0',
 ] as const
 
 export type ProductionFormulaName = (typeof productionFormulaNames)[number]

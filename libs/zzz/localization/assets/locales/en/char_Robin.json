@@ -1,0 +1,14 @@
+{
+  "guardianAria": "Squad members have the <strong>Guardian Aria</strong> effect",
+  "accentBeat": "Robin consumes an <strong>Accent Beat</strong>",
+  "rousingAria": "Squad members are in the <strong>Rousing Aria</strong> state",
+  "aftershock": "Robin used an <strong>Aftershock</strong>",
+  "ability_atk": "Stun Agents' ATK",
+  "allVoices_shield": "Harmonic Shield (All Voices Sing With Me)",
+  "songsInHarmony_shield": "Harmonic Shield (Songs in Harmony)",
+  "seismicChorus_shield": "Harmonic Shield (Seismic Chorus)",
+  "starglow_shield": "Harmonic Shield (Moment of Starglow)",
+  "core_maxShield": "Max Harmonic Shield",
+  "exSpecial_flat_dmg": "Seismic Chorus Flat DMG (Max HP)",
+  "m6_exSpecial_crit_": "Seismic Chorus CRIT Rate"
+}

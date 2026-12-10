@@ -42,6 +42,7 @@ export const allCharacterKeys = [
   'Qingyi',
   'Remielle',
   'Rina',
+  'Robin',
   'Roxy',
   'Seed',
   'Seth',

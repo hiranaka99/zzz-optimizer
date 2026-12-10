@@ -439,44 +439,35 @@ describe('disc2p test', () => {
   })
 })
 
+/** A squad of level 1 agents with nothing levelled */
+function level1SquadCalculator(members: readonly CharacterKey[]) {
+  const data: TagMapNodeEntries = [
+    ...teamData(members),
+    ...members.flatMap((key) =>
+      withMember(
+        key,
+        ...charTagMapNodeEntries({
+          level: 1,
+          promotion: 0,
+          key,
+          mindscape: 0,
+          basic: 0,
+          dodge: 0,
+          special: 0,
+          assist: 0,
+          chain: 0,
+          core: 0,
+          potential: 0,
+        })
+      )
+    ),
+  ]
+  return new Calculator(keys, values, compileTagMapValues(keys, data))
+}
+
 describe('team', () => {
   test('can count faction and specialty', () => {
-    const data: TagMapNodeEntries = [
-      ...teamData(['Anby', 'Anton']),
-      ...withMember(
-        'Anby',
-        ...charTagMapNodeEntries({
-          level: 1,
-          promotion: 0,
-          key: 'Anby',
-          mindscape: 0,
-          basic: 0,
-          dodge: 0,
-          special: 0,
-          assist: 0,
-          chain: 0,
-          core: 0,
-          potential: 0,
-        })
-      ),
-      ...withMember(
-        'Anton',
-        ...charTagMapNodeEntries({
-          level: 1,
-          promotion: 0,
-          key: 'Anton',
-          mindscape: 0,
-          basic: 0,
-          dodge: 0,
-          special: 0,
-          assist: 0,
-          chain: 0,
-          core: 0,
-          potential: 0,
-        })
-      ),
-    ]
-    const calc = new Calculator(keys, values, compileTagMapValues(keys, data))
+    const calc = level1SquadCalculator(['Anby', 'Anton'])
     expect(calc.compute(team.common.count.withSpecialty('attack')).val).toEqual(
       1
     )
@@ -605,6 +596,18 @@ describe('generated stats', () => {
       allFactionKeys,
       `${key} has unknown faction ${String(faction)}`
     ).toContain(faction)
+  })
+  test('counts Robin as an Unknown Realm Defense agent', () => {
+    const calc = level1SquadCalculator(['Anby', 'Robin'])
+    expect(
+      calc.compute(team.common.count.withFaction('UnknownRealm')).val
+    ).toEqual(1)
+    expect(
+      calc.compute(team.common.count.withFaction('CunningHares')).val
+    ).toEqual(1)
+    expect(
+      calc.compute(team.common.count.withSpecialty('defense')).val
+    ).toEqual(1)
   })
 })
 

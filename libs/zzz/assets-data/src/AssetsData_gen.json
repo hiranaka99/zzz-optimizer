@@ -628,6 +628,13 @@
       "trap": "IconRoleGeneral1641.png",
       "select": "IconRoleSelect1641.png",
       "interknot": "IconInterKnotRole1641.png"
+    },
+    "Robin": {
+      "full": "IconRole1661.png",
+      "circle": "IconRoleCircle1661.png",
+      "trap": "IconRoleGeneral1661.png",
+      "select": "IconRoleSelect1661.png",
+      "interknot": "IconInterKnotRole1661.png"
     }
   },
   "wengines": {
