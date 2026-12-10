@@ -44,6 +44,22 @@ const luminizeInputDocuments: Document[] = [
   },
 ]
 
+/** Special Voidflares: how they differ, and their Luminize for each skill */
+const specialLuminizeDocuments: Document[] = [
+  { type: 'text', text: ch('specialLuminizeNote') },
+  {
+    type: 'fields',
+    fields: (
+      [
+        'assist_specialLuminize_dmg',
+        'ult_specialLuminize_dmg',
+        'basic_rainbowsEnd_specialLuminize_dmg',
+        'basic_fleetingGrace_specialLuminize_dmg',
+      ] as const
+    ).map((name) => ({ title: ch(name), fieldRef: formula[name].tag })),
+  },
+]
+
 const sheet = createBaseSheet(key, {
   perSkillAbility: {
     basic: {
@@ -118,6 +134,7 @@ const sheet = createBaseSheet(key, {
     },
   ],
   m1: [
+    ...specialLuminizeDocuments,
     {
       type: 'conditional',
       conditional: {
@@ -146,6 +163,15 @@ const sheet = createBaseSheet(key, {
             fieldRef: buff.m2_anomaly_defIgn_.tag,
           },
         ],
+      },
+    },
+  ],
+  m6: [
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('m6SpecialVoidflares'),
+        metadata: cond.m6SpecialVoidflares,
       },
     },
   ],

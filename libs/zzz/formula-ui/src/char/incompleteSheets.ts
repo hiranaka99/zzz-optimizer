@@ -47,10 +47,6 @@ export const incompleteCharSheets: Partial<
   Norma: { note: kitNotModelled, issues: [57] },
   Promeia: { note: kitNotModelled, issues: [53] },
   Pyrois: { note: kitNotModelled, issues: [60, 14] },
-  Remielle: {
-    note: 'Special Voidflares (Mindscapes 1, 4 and 6) are not modelled: their strength is not stated.',
-    issues: [81],
-  },
   Seed: {
     note: 'Vanguard is not modelled correctly: the pick is wrong when Seed has the highest initial ATK, Seed herself can get the Vanguard buffs, and Besiege DMG% is not applied separately to Seed and the Vanguard.',
     issues: [],

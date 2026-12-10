@@ -42,8 +42,11 @@ const dm = mappedStats.char[key]
 
 const { char } = own
 
-// Phase Flow: Remielle is in Phase Flow. Prismatic: the enemy has Prismatic
-const { phaseFlow, prismatic, refringed } = allBoolConditionals(key)
+// Phase Flow: Remielle is in Phase Flow. Prismatic: the enemy has Prismatic.
+// m6SpecialVoidflares: the stored Special Voidflares come from the 4th hit of
+// her Basic Attack (M6), not from entering the battlefield (M1)
+const { phaseFlow, prismatic, refringed, m6SpecialVoidflares } =
+  allBoolConditionals(key)
 
 /** Anomaly agents in the squad, Remielle included */
 const anomalyAgents = team.common.count.withSpecialty('anomaly')
@@ -104,6 +107,26 @@ const m1_luminize_resRatio = cmpGE(
 )
 
 /**
+ * Luminize multiplier of a skill. The Core rate × her Anomaly Proficiency and
+ * M4's 12% each raise the skill's multiplier by that share, so they multiply:
+ * skill multiplier × (1 + Core rate × AP) × 1.12. Adding them instead misses
+ * the in-game Special Voidflare DMG by about 18%, see `specialLuminizeDmg`.
+ */
+function luminizeMult(skillLevel: NumNode, skillMult: LevelScaling) {
+  return prod(
+    atSkillLevel(skillLevel, skillMult, percent),
+    sum(
+      percent(1),
+      prod(
+        percent(subscript(char.core, dm.core.luminize_per_anomProf)),
+        own.final.anomProf
+      )
+    ),
+    sum(percent(1), cmpGE(char.mindscape, 4, percent(dm.m4.luminize_mult_)))
+  )
+}
+
+/**
  * Luminize DMG, triggered after a skill ends
  * @param skillLevel Level of the skill that triggers it
  * @param skillMult Luminize multiplier of that skill
@@ -119,19 +142,79 @@ function luminizeDmg(
     storedVoidflares,
     // A Voidflare is a Refringed Anomaly, whatever the "Refringed" toggle says
     sum(percent(1), refringeCoefficient),
-    sum(
-      atSkillLevel(skillLevel, skillMult, percent),
-      prod(
-        percent(subscript(char.core, dm.core.luminize_per_anomProf)),
-        own.final.anomProf
-      ),
-      cmpGE(char.mindscape, 4, percent(dm.m4.luminize_mult_))
-    ),
+    luminizeMult(skillLevel, skillMult),
     // Remielle's anomaly-type Buff multiplier, e.g. Feathered Fate 4pc. Her
     // ATK, DMG%, PEN, CRIT and the enemy's DEF are already in the input.
     own.dmg.buff_mult_,
     m1_luminize_resRatio,
     triggers
+  )
+}
+/*
+ * Special Voidflares (M1, M4, M6) hold Remielle's own Anomaly, not a
+ * teammate's, so their Luminize is built from her stats. No kit text gives
+ * their strength. The formula is a community one whose numbers match in-game
+ * hits at M1 and M2 (325,244 and 379,925 with 5,488 ATK, 448 AP, 27 PEN, Lv.
+ * 60, Rainbow's End Lv. 12, 3 Anomaly agents): https://codecc2.github.io/Remielle-Cal-DMG/
+ *
+ *   ATK × AP / 100 × Anomaly Level multiplier × (1 + 2.5% × level)
+ *   × (1 + Refringe Coefficient) × Luminize multiplier
+ *   × Buff, RES (with M1's RES ignore), DEF, DMG Taken and Stun multipliers
+ *
+ * The level bonus takes the place of her DMG%, so DMG% and Radiant Turn's
+ * squad DMG do not raise it. M4's ×1.12 is not checked against a hit.
+ */
+/** Special Voidflares' DMG bonus per Remielle level, 150% at Lv. 60 */
+const specialVoidflare_dmg_per_level = 0.025
+/** The Anomaly Level multiplier of Attribute Anomaly DMG: 1 + (level - 1) / 59 */
+const anomalyLevelMult = sum(1, prod(1 / 59, sum(char.lvl, -1)))
+/** Anomaly Effect Strength of one Special Voidflare */
+const specialVoidflareStrength = prod(
+  own.final.atk,
+  prod(own.final.anomProf, 0.01),
+  anomalyLevelMult,
+  sum(percent(1), prod(percent(specialVoidflare_dmg_per_level), char.lvl)),
+  sum(percent(1), refringeCoefficient),
+  // M6: Special Voidflares from the 4th Basic Attack hit deal 25% of those
+  // gained on entering the battlefield
+  cmpGE(
+    char.mindscape,
+    6,
+    m6SpecialVoidflares.ifOn(
+      percent(dm.m6.specialVoidflare_share_),
+      percent(1)
+    ),
+    percent(1)
+  )
+)
+
+/**
+ * Luminize DMG of stored Special Voidflares, from Mindscape 1. The store
+ * holds 3 Voidflares of either kind; mixed stores are not modelled
+ * @param skillLevel Level of the skill that triggers it
+ * @param skillMult Luminize multiplier of that skill
+ * @param triggers How often the skill triggers Luminize
+ */
+function specialLuminizeDmg(
+  skillLevel: NumNode,
+  skillMult: LevelScaling,
+  triggers: NumNode | number = 1
+) {
+  return cmpGE(
+    char.mindscape,
+    1,
+    prod(
+      specialVoidflareStrength,
+      storedVoidflares,
+      luminizeMult(skillLevel, skillMult),
+      own.dmg.buff_mult_,
+      // M1: Luminize ignores 50% of the enemy's RES
+      sum(own.dmg.res_mult_, percent(dm.m1.luminize_resIgn_)),
+      own.dmg.def_mult_,
+      own.dmg.dmg_taken_mult_,
+      own.dmg.stunned_mult_,
+      triggers
+    )
   )
 }
 /** M6: Rainbow's End and Fleeting Grace trigger Luminize twice */
@@ -140,6 +223,11 @@ const m6_basicTriggers = cmpGE(char.mindscape, 6, dm.m6.luminizeTriggers, 1)
 const luminizeArg = {
   dmgTag: { attribute: 'lumiflux', damageType1: 'anomaly' },
 } as const
+/** Special Voidflares come from Mindscape 1: hide their formulas below it */
+const specialLuminizeArg = {
+  ...luminizeArg,
+  cond: cmpGE(char.mindscape, 1, 'infer', ''),
+}
 
 /** `node` while another squad member is Anomaly or Covenant of Dayat, else 0 */
 const invitationToBloom = (node: NumNode) =>
@@ -187,6 +275,26 @@ const sheet = register(
     'basic_fleetingGrace_luminize_dmg',
     luminizeDmg(char.basic, dm.luminize.fleetingGrace, m6_basicTriggers),
     luminizeArg
+  ),
+  ...customDerivedDmg(
+    'assist_specialLuminize_dmg',
+    specialLuminizeDmg(char.assist, dm.luminize.flowerFeatherDance),
+    specialLuminizeArg
+  ),
+  ...customDerivedDmg(
+    'ult_specialLuminize_dmg',
+    specialLuminizeDmg(char.chain, dm.luminize.dazzlingCurtainCall),
+    specialLuminizeArg
+  ),
+  ...customDerivedDmg(
+    'basic_rainbowsEnd_specialLuminize_dmg',
+    specialLuminizeDmg(char.basic, dm.luminize.rainbowsEnd, m6_basicTriggers),
+    specialLuminizeArg
+  ),
+  ...customDerivedDmg(
+    'basic_fleetingGrace_specialLuminize_dmg',
+    specialLuminizeDmg(char.basic, dm.luminize.fleetingGrace, m6_basicTriggers),
+    specialLuminizeArg
   ),
 
   // Buffs
@@ -248,7 +356,8 @@ const sheet = register(
     )
   ),
   // M2: Anomaly agents' Anomaly DMG ignores DEF against a Prismatic enemy.
-  // Luminize replays a DMG that already had DEF applied, so it is unaffected
+  // Luminize of a teammate's Voidflare replays a DMG that already had DEF
+  // applied, so it is unaffected; Special Voidflares' Luminize is
   registerBuff(
     'm2_anomaly_defIgn_',
     teamBuff.combat.defIgn_.addWithDmgType(
