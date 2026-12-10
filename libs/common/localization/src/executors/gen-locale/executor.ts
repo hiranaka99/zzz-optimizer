@@ -5,11 +5,10 @@ import type { GenLocaleExecutorSchema } from './schema'
 /*
  * Projects:
  * common: /libs/common/localization
- * gi: /libs/gi/localization
- * sr: /libs/sr/localization
  * zzz: /libs/zzz/localization
  */
-type ProjNames = 'common' | 'gi' | 'sr' | 'zzz'
+type ProjNames = 'common' | 'zzz'
+const projNames: ProjNames[] = ['common', 'zzz']
 export const projRootPath = (cat: ProjNames) =>
   `${process.env['NX_WORKSPACE_ROOT']}/libs/${cat}/localization/`
 
@@ -24,18 +23,13 @@ export default async function runExecutor(_options: GenLocaleExecutorSchema) {
       const lang = file.split('.json')[0]
       const raw = readFileSync(transDirPath + file).toString()
       const json = JSON.parse(raw)
-      Object.entries(json).map(([ns, entry]) => {
-        if (ns.startsWith('zzz_')) {
-          dumpFile(`${localeDir('zzz')}${lang}/${ns.slice(3)}.json`, entry)
-        } else if (ns.startsWith('sr_')) {
-          dumpFile(`${localeDir('sr')}${lang}/${ns.slice(3)}.json`, entry)
-        } else if (ns.startsWith('common_')) {
-          dumpFile(`${localeDir('common')}${lang}/${ns.slice(7)}.json`, entry)
-        } else {
-          //dump to gi by default, due to legacy namespacing
-          if (ns.startsWith('gi_')) ns = ns.slice(3)
-          dumpFile(`${localeDir('gi')}${lang}/${ns}.json`, entry)
-        }
+      Object.entries(json).forEach(([ns, entry]) => {
+        const cat = projNames.find((p) => ns.startsWith(`${p}_`))
+        if (!cat) return
+        dumpFile(
+          `${localeDir(cat)}${lang}/${ns.slice(cat.length + 1)}.json`,
+          entry
+        )
       })
     })
   )
@@ -45,13 +39,11 @@ export default async function runExecutor(_options: GenLocaleExecutorSchema) {
    * need append prefixes:
    *
    * common: XXX -> common_XXX
-   * gi XXX -> XXX (no change due to legacy)
-   * sr XXX -> sr_XXX
    * zzz XXX -> zzz_XXX
    */
   const main = {} as { [key: string]: object }
 
-  function enToMain(enDir: string, prefix = '') {
+  function enToMain(enDir: string, prefix: string) {
     const jsonFiles = readdirSync(enDir).filter((fn) => fn.endsWith('.json'))
 
     jsonFiles.forEach((jfile) => {
@@ -63,10 +55,7 @@ export default async function runExecutor(_options: GenLocaleExecutorSchema) {
       main[filename] = json
     })
   }
-  enToMain(`${localeDir('common')}en/`, 'common_')
-  enToMain(`${localeDir('gi')}en/`) // do not add prefix to gi files
-  enToMain(`${localeDir('sr')}en/`, 'sr_')
-  enToMain(`${localeDir('zzz')}en/`, 'zzz_')
+  projNames.forEach((cat) => enToMain(`${localeDir(cat)}en/`, `${cat}_`))
   // dump main file to common lib
   dumpFile(`${projRootPath('common')}/main_gen.json`, main)
 

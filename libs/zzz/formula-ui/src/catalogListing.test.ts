@@ -1,7 +1,7 @@
 import type { Read } from '@genshin-optimizer/game-opt/engine'
 import type { FormulaSheet, Tag } from '@genshin-optimizer/zzz/formula'
 import { formulaCatalog, STAT_SHEET } from '@genshin-optimizer/zzz/formula'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import {
   dimReadForDisplay,
   groupJoinedRows,
@@ -11,15 +11,6 @@ import {
 import { abilityFieldsBySkillFromRows } from './catalogRowField'
 import { skillAbilityTextDocument } from './char/sheetDocuments'
 import { injectAllAbilityFieldsIntoSkillDocuments } from './char/skillDocuments'
-
-vi.mock('@genshin-optimizer/common/util', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('@genshin-optimizer/common/util')>()
-  return {
-    ...actual,
-    shouldShowDevComponents: true,
-  }
-})
 
 function readsFromCatalog(sheet: FormulaSheet, names: string[]): Read<Tag>[] {
   return names.flatMap((name) => {
@@ -70,7 +61,6 @@ describe('joinCatalogRows', () => {
           },
           skill: 'special',
           abilityKey: 'SpecialAttackAzureFlash_Boundary',
-          exposeInProd: false,
         },
         reads: new Map([
           [

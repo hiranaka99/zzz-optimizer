@@ -21,22 +21,9 @@
     {
       "type": "node",
       "request": "launch",
-      "name": "Start GO dev server and launch Chrome against localhost",
+      "name": "Start ZO dev server and launch Chrome against localhost",
       "runtimeExecutable": "yarn",
-      "runtimeArgs": ["run", "nx", "serve", "frontend"],
-      "serverReadyAction": {
-        "action": "debugWithChrome",
-        "pattern": "http://localhost:.*1m([0-9]+)",
-        "uriFormat": "http://localhost:%s",
-        "webRoot": "${workspaceFolder}"
-      }
-    },
-    {
-      "type": "node",
-      "request": "launch",
-      "name": "Start SRO dev server and launch Chrome against localhost",
-      "runtimeExecutable": "yarn",
-      "runtimeArgs": ["run", "nx", "serve", "sr-frontend"],
+      "runtimeArgs": ["run", "nx", "serve", "zzz-frontend"],
       "serverReadyAction": {
         "action": "debugWithChrome",
         "pattern": "http://localhost:.*1m([0-9]+)",

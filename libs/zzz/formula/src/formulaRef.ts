@@ -90,7 +90,6 @@ export type FormulaCatalogEntry = {
   skill?: SkillKey
   abilityKey?: string
   hitIndex?: string
-  exposeInProd: boolean
 }
 
 export type FormulaCatalog = Partial<

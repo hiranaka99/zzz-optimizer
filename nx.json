@@ -11,10 +11,6 @@
       "inputs": ["production", "^production"],
       "cache": true
     },
-    "e2e": {
-      "inputs": ["default", "^production"],
-      "cache": true
-    },
     "test": {
       "options": {
         "passWithNoTests": true
@@ -51,9 +47,6 @@
           "transitive": true
         }
       ]
-    },
-    "e2e-ci--**/*": {
-      "dependsOn": ["^build"]
     }
   },
   "namedInputs": {
@@ -74,7 +67,7 @@
       "style": "scss",
       "linter": "biome",
       "unitTestRunner": "vitest",
-      "e2eTestRunner": "cypress"
+      "e2eTestRunner": "none"
     },
     "@nx/web:library": {
       "style": "scss",
@@ -111,9 +104,6 @@
         }
       },
       "include": [
-        "apps/frontend/tsconfig*.json",
-        "apps/gi-frontend/tsconfig*.json",
-        "apps/sr-frontend/tsconfig*.json",
         "apps/zzz-frontend/tsconfig*.json",
         "libs/common/database/tsconfig*.json",
         "libs/common/img-util/tsconfig*.json",
@@ -123,28 +113,7 @@
         "libs/common/svgicons/tsconfig*.json",
         "libs/common/util/tsconfig*.json",
         "libs/game-opt/solver/tsconfig*.json",
-        "libs/gi/assets/tsconfig*.json",
-        "libs/gi/char-cards/tsconfig*.json",
-        "libs/gi/db/tsconfig*.json",
-        "libs/gi/formula/tsconfig*.json",
-        "libs/gi/formula-ui/tsconfig*.json",
-        "libs/gi/good/tsconfig*.json",
-        "libs/gi/keymap/tsconfig*.json",
-        "libs/gi/pando-parity/tsconfig*.json",
-        "libs/gi/pando-solver/tsconfig*.json",
-        "libs/gi/sheets/tsconfig*.json",
-        "libs/gi/silly-wisher/tsconfig*.json",
-        "libs/gi/solver/tsconfig*.json",
-        "libs/gi/svgicons/tsconfig*.json",
-        "libs/gi/ui/tsconfig*.json",
-        "libs/gi/upopt/tsconfig*.json",
-        "libs/gi/util/tsconfig*.json",
-        "libs/gi/wr/tsconfig*.json",
         "libs/pando/engine/tsconfig*.json",
-        "libs/sr/assets/tsconfig*.json",
-        "libs/sr/db/tsconfig*.json",
-        "libs/sr/formula/tsconfig*.json",
-        "libs/sr/solver/tsconfig*.json",
         "libs/zzz/assets/tsconfig*.json",
         "libs/zzz/db/tsconfig*.json",
         "libs/zzz/formula/tsconfig*.json",
@@ -161,20 +130,10 @@
       }
     },
     {
-      "plugin": "@nx/cypress/plugin",
-      "options": {
-        "targetName": "cypress:e2e",
-        "openTargetName": "open-cypress",
-        "componentTestingTargetName": "component-test",
-        "ciTargetName": "e2e-ci"
-      }
-    },
-    {
       "plugin": "@nx/vitest",
       "options": {
         "testTargetName": "test",
-        "testMode": "run",
-        "exclude": ["somnia-e2e"]
+        "testMode": "run"
       }
     },
     {

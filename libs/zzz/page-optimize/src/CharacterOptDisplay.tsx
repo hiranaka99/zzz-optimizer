@@ -16,11 +16,14 @@ import {
   CharacterEditor,
   CharStatsDisplay,
   DiscSheetDisplay,
+  incompleteCharSheets,
+  incompleteSheetLabel,
   OptTargetTagRowSxProvider,
   SunbringerEmberburstDisplay,
   WengineSheetDisplay,
 } from '@genshin-optimizer/zzz/formula-ui'
 import { CharacterCard, StatHighlightContext } from '@genshin-optimizer/zzz/ui'
+import WarningAmberIcon from '@mui/icons-material/WarningAmber'
 import {
   Box,
   CardActionArea,
@@ -83,6 +86,7 @@ export function CharacterOptDisplay() {
 function Section({
   index,
   title,
+  titleAdornment,
   children,
   zIndex,
   top = 0,
@@ -90,6 +94,8 @@ function Section({
 }: {
   index: number
   title: React.ReactNode
+  /** Shown after the title, e.g. a warning icon */
+  titleAdornment?: React.ReactNode
   children: React.ReactNode
   zIndex: number
   top?: number
@@ -112,7 +118,13 @@ function Section({
         })}
       >
         <CardActionArea onClick={onScroll} sx={{ px: 2 }}>
-          <Typography variant="h6">{t(`${title}`)}</Typography>
+          <Typography
+            variant="h6"
+            sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
+          >
+            {t(`${title}`)}
+            {titleAdornment}
+          </Typography>
         </CardActionArea>
       </CardThemed>
       <Box
@@ -142,35 +154,39 @@ function CharacterSection() {
     character?.key && setCharacterKey(character.key)
   }, [character])
 
-  const characterInfoSections: Array<[key: string, content: ReactNode]> =
-    useMemo(() => {
-      return [
-        ['eq', <EquippedGrid key={'eq'} onClick={onClick} />],
-        ['Conditionals', <EquippedConditionals key={'conditionals'} />],
-        ['bonusStats', <BonusStatsSection key={'bonusStats'} />],
-        ['teammates', <TeammatesSection key={'teammates'} />],
-        ['enemyStats', <EnemyStatsSection key={'enemyStats'} />],
-        ['anomaly', <AnomalySection key={'anomaly'} />],
-        ...(characterKey === 'Sunbringer'
-          ? [
-              [
-                'emberburst',
-                <SunbringerEmberburstDisplay key="emberburst" />,
-              ] as [key: string, content: ReactNode],
-            ]
-          : []),
-        ...(characterKey === 'Yixuan' ||
-        characterKey === 'Soldier0Anby' ||
-        shouldShowDevComponents
-          ? [
-              ['charSheet', <CharSheetSection key={'charSheet'} />] as [
-                key: string,
-                content: ReactNode,
-              ],
-            ]
-          : []),
-      ] as const
-    }, [characterKey, onClick])
+  const characterInfoSections: Array<
+    [key: string, content: ReactNode, titleAdornment?: ReactNode]
+  > = useMemo(() => {
+    return [
+      ['eq', <EquippedGrid key={'eq'} onClick={onClick} />],
+      ['Conditionals', <EquippedConditionals key={'conditionals'} />],
+      ['bonusStats', <BonusStatsSection key={'bonusStats'} />],
+      ['teammates', <TeammatesSection key={'teammates'} />],
+      ['enemyStats', <EnemyStatsSection key={'enemyStats'} />],
+      ['anomaly', <AnomalySection key={'anomaly'} />],
+      ...(characterKey === 'Sunbringer'
+        ? [
+            [
+              'emberburst',
+              <SunbringerEmberburstDisplay key="emberburst" />,
+            ] as [key: string, content: ReactNode],
+          ]
+        : []),
+      [
+        'charSheet',
+        <CharSheetSection key={'charSheet'} />,
+        // Flags an unfinished sheet in the header, which stays visible while scrolling
+        incompleteCharSheets[characterKey] && (
+          <WarningAmberIcon
+            key={'incomplete'}
+            color="warning"
+            fontSize="small"
+            titleAccess={incompleteSheetLabel}
+          />
+        ),
+      ],
+    ]
+  }, [characterKey, onClick])
   const theme = useTheme()
   const isNotXs = useMediaQuery(theme.breakpoints.up('sm'))
 
@@ -244,20 +260,23 @@ function CharacterSection() {
                 }}
               >
                 <Stack spacing={1.5}>
-                  {characterInfoSections.map(([key, content], i) => (
-                    <Section
-                      key={key}
-                      title={key}
-                      index={i}
-                      zIndex={99} // lower than the outer wrapper sections
-                      // This is hardcoded to have 1 section above, and 2 below.
-                      // Any changes to outer sections needs to update this.
-                      top={SECTION_SPACING_PX}
-                      bottom={SECTION_SPACING_PX * 2}
-                    >
-                      {content}
-                    </Section>
-                  ))}
+                  {characterInfoSections.map(
+                    ([key, content, titleAdornment], i) => (
+                      <Section
+                        key={key}
+                        title={key}
+                        titleAdornment={titleAdornment}
+                        index={i}
+                        zIndex={99} // lower than the outer wrapper sections
+                        // This is hardcoded to have 1 section above, and 2 below.
+                        // Any changes to outer sections needs to update this.
+                        top={SECTION_SPACING_PX}
+                        bottom={SECTION_SPACING_PX * 2}
+                      >
+                        {content}
+                      </Section>
+                    )
+                  )}
                 </Stack>
               </Grid>
             </Grid>

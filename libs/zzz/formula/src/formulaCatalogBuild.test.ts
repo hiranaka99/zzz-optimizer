@@ -66,7 +66,6 @@ describe('buildFormulaCatalog', () => {
     expect(Object.keys(catalog.stat!.atk.dims)).toEqual(['final', 'initial'])
     expect(catalog.stat!.atk.dims.final.q).toBe('atk')
     expect(catalog.stat!.atk.dims.initial.qt).toBe('initial')
-    expect(catalog.stat!.atk.exposeInProd).toBe(true)
   })
 
   it('sets inst overlays and strips dmg_ attribute', () => {
