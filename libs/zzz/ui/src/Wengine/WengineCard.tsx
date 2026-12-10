@@ -1,4 +1,3 @@
-import { useBoolState } from '@genshin-optimizer/common/react-util'
 import {
   BootstrapTooltip,
   CardThemed,
@@ -22,18 +21,18 @@ import {
   Button,
   CardActionArea,
   CardContent,
-  ClickAwayListener,
   Skeleton,
   Stack,
   Typography,
 } from '@mui/material'
-import type { ReactNode, JSX } from 'react'
+import type { JSX, ReactNode } from 'react'
 import { memo, Suspense, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StatDisplay } from '../Character'
 import { LocationAutocomplete } from '../Character/LocationAutocomplete'
 import { LocationName } from '../Character/LocationName'
 import { ZCard } from '../Components'
+import { WengineTooltip } from '../GameTooltip'
 import { WengineSubstatDisplay } from './WengineSubstatDisplay'
 import { WengineName } from './WengineTrans'
 
@@ -85,7 +84,6 @@ export function WengineCardObj({
   extraButtons?: JSX.Element
 }) {
   const { t } = useTranslation('ui')
-  const [show, onShow, onHide] = useBoolState()
   const wrapperFunc = useCallback(
     (children: ReactNode) => (
       <CardActionArea onClick={() => onClick?.()}>{children}</CardActionArea>
@@ -139,59 +137,44 @@ export function WengineCardObj({
                   paddingBottom: '0 !important',
                 }}
               >
-                <ClickAwayListener onClickAway={onHide}>
-                  <div>
-                    <BootstrapTooltip
-                      placement="top"
-                      onClose={onHide}
-                      open={show}
-                      disableFocusListener
-                      disableTouchListener
-                      title={
-                        <Box>
-                          <Typography>Description</Typography>
-                        </Box>
-                      }
-                      slotProps={{
-                        popper: {
-                          disablePortal: true,
-                        },
-                      }}
-                    >
-                      <Typography
-                        noWrap
-                        variant="subtitle1"
-                        align="center"
-                        onClick={onShow}
-                        sx={{
-                          fontWeight: 'bold',
-                          maxWidth: '100%',
-                          width: '200px',
-                        }}
-                      >
-                        {
-                          <ImgIcon
-                            size={2}
-                            src={specialtyDefIcon(wengineStat.type)}
-                          />
-                        }{' '}
-                        <WengineName wKey={key} />
-                      </Typography>
-                    </BootstrapTooltip>
-                  </div>
-                </ClickAwayListener>
-                <Box component="div">
+                <WengineTooltip
+                  wengineKey={key}
+                  phase={phase}
+                  sx={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    maxWidth: '100%',
+                  }}
+                >
+                  <Typography
+                    noWrap
+                    variant="subtitle1"
+                    align="center"
+                    sx={{
+                      fontWeight: 'bold',
+                      maxWidth: '100%',
+                      width: '200px',
+                    }}
+                  >
+                    {
+                      <ImgIcon
+                        size={2}
+                        src={specialtyDefIcon(wengineStat.type)}
+                      />
+                    }{' '}
+                    <WengineName wKey={key} />
+                  </Typography>
                   <Box
                     component="img"
                     alt="Wengine Image"
                     src={wengineAsset(key, 'icon')}
                     sx={{
                       width: 'auto',
-                      float: 'right',
                       height: '150px',
                     }}
                   />
-                </Box>
+                </WengineTooltip>
                 <Box
                   sx={{
                     display: 'flex',

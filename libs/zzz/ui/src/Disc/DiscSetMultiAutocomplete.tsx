@@ -5,8 +5,10 @@ import { allDiscRarityKeys } from '@genshin-optimizer/zzz/consts'
 import { setKeysByRarities } from '@genshin-optimizer/zzz/util'
 import type { AutocompleteRenderGroupParams } from '@mui/material'
 import { Box, Chip, List, ListSubheader } from '@mui/material'
+import type { ReactNode } from 'react'
 import { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { DiscSetTooltip } from '../GameTooltip'
 
 export function DiscSetMultiAutocomplete({
   allowRarities = [...allDiscRarityKeys],
@@ -35,6 +37,19 @@ export function DiscSetMultiAutocomplete({
     [totals]
   )
 
+  const wrapOptionContent = useCallback(
+    (key: DiscSetKey, content: ReactNode) => (
+      <DiscSetTooltip
+        setKey={key}
+        placement="right"
+        sx={{ display: 'flex', alignItems: 'center', flexGrow: 1 }}
+      >
+        {content}
+      </DiscSetTooltip>
+    ),
+    []
+  )
+
   const allDiscSetsAndRarities = useMemo(
     () =>
       Object.entries(setKeysByRarities)
@@ -58,6 +73,7 @@ export function DiscSetMultiAutocomplete({
       toImg={toImg}
       toExLabel={toExLabel}
       toExItemLabel={toExItemLabel}
+      wrapOptionContent={wrapOptionContent}
       onChange={setDiscSetKeys}
       groupBy={(option) => option.grouper?.toString() ?? ''}
       renderGroup={(params: AutocompleteRenderGroupParams) =>

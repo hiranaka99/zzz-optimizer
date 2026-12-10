@@ -7,6 +7,7 @@ import { Typography } from '@mui/material'
 import { Stack } from '@mui/system'
 import { useTranslation } from 'react-i18next'
 import { ZCard } from '../Components'
+import { DiscSetTooltip } from '../GameTooltip'
 import { COMPACT_CARD_HEIGHT_PX, EmptyCompactCard } from '../util'
 import { DiscSetName } from './DiscTrans'
 
@@ -31,47 +32,48 @@ export function DiscSetCardCompact({
         spacing={0.5}
       >
         {Object.entries(sets).map(([key, count]) => (
-          <CardThemed
-            key={key}
-            bgt="light"
-            sx={(theme) => ({
-              height: `${
-                (COMPACT_CARD_HEIGHT_PX -
-                  Number.parseFloat(theme.spacing(0.5 * 4))) /
-                3
-              }px`,
-              display: 'flex',
-              px: 0.5,
-              borderRadius: '12px',
-              alignItems: 'center',
-              gap: 1,
-            })}
-          >
-            <ImgIcon size={2.4} src={discDefIcon(key)} />
-            <Typography
-              key={key}
-              sx={{
-                fontWeight: '900',
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                flexGrow: 1,
-              }}
-            >
-              <DiscSetName setKey={key} />
-            </Typography>
-            <SqBadge
-              color="success"
-              sx={{
+          <DiscSetTooltip key={key} setKey={key} pieces={count}>
+            <CardThemed
+              bgt="light"
+              sx={(theme) => ({
+                height: `${
+                  (COMPACT_CARD_HEIGHT_PX -
+                    Number.parseFloat(theme.spacing(0.5 * 4))) /
+                  3
+                }px`,
+                display: 'flex',
+                px: 0.5,
                 borderRadius: '12px',
-                px: '10px',
-                py: '5px',
-                fontWeight: '900',
-              }}
+                alignItems: 'center',
+                gap: 1,
+              })}
             >
-              {count}
-            </SqBadge>
-          </CardThemed>
+              <ImgIcon size={2.4} src={discDefIcon(key)} />
+              <Typography
+                key={key}
+                sx={{
+                  fontWeight: '900',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  flexGrow: 1,
+                }}
+              >
+                <DiscSetName setKey={key} />
+              </Typography>
+              <SqBadge
+                color="success"
+                sx={{
+                  borderRadius: '12px',
+                  px: '10px',
+                  py: '5px',
+                  fontWeight: '900',
+                }}
+              >
+                {count}
+              </SqBadge>
+            </CardThemed>
+          </DiscSetTooltip>
         ))}
       </Stack>
     </ZCard>

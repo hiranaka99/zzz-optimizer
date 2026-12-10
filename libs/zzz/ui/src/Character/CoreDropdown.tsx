@@ -9,6 +9,7 @@ import {
 import { MenuItem } from '@mui/material'
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
+import { CoreTooltip } from '../GameTooltip'
 
 export function CoreDropdown() {
   const { t } = useTranslation('page_characters')
@@ -23,7 +24,7 @@ export function CoreDropdown() {
       }),
     [database, characterKey]
   )
-  return (
+  const dropdown = (
     <DropdownButton
       fullWidth
       title={t('core', { level: core })}
@@ -41,5 +42,11 @@ export function CoreDropdown() {
         </MenuItem>
       ))}
     </DropdownButton>
+  )
+  if (!characterKey) return dropdown
+  return (
+    <CoreTooltip characterKey={characterKey} core={core}>
+      {dropdown}
+    </CoreTooltip>
   )
 }

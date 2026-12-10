@@ -21,6 +21,7 @@ import type { ReactNode } from 'react'
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ZCard } from '../Components'
+import { CoreTooltip, SkillTooltip } from '../GameTooltip'
 import { CharacterName } from './CharacterTrans'
 
 export type CharCardConfigProps = {
@@ -276,30 +277,42 @@ function CharInformation({
                 alignItems: 'center',
               }}
             >
-              {allSkillKeys.map((item, index) => (
+              {allSkillKeys.map((item) => (
+                <SkillTooltip
+                  key={item}
+                  characterKey={characterKey}
+                  skillKey={item}
+                  level={character?.[item]}
+                  sx={{ display: 'flex' }}
+                >
+                  <Badge
+                    anchorOrigin={{
+                      vertical: 'bottom',
+                      horizontal: 'left',
+                    }}
+                    badgeContent={`${character ? character[item] : 0}`}
+                    color="primary"
+                  >
+                    <ImgIcon size={1.9} src={commonDefIcon(item)} />
+                  </Badge>
+                </SkillTooltip>
+              ))}
+              <CoreTooltip
+                characterKey={characterKey}
+                core={character?.core ?? 0}
+                sx={{ display: 'flex' }}
+              >
                 <Badge
-                  key={index}
                   anchorOrigin={{
                     vertical: 'bottom',
                     horizontal: 'left',
                   }}
-                  badgeContent={`${character ? character[item] : 0}`}
+                  badgeContent={`${character ? character['core'] : 0}`}
                   color="primary"
                 >
-                  <ImgIcon size={1.9} src={commonDefIcon(item)} />
+                  <ImgIcon size={1.9} src={commonDefIcon('core')} />
                 </Badge>
-              ))}
-              <Badge
-                key={6}
-                anchorOrigin={{
-                  vertical: 'bottom',
-                  horizontal: 'left',
-                }}
-                badgeContent={`${character ? character['core'] : 0}`}
-                color="primary"
-              >
-                <ImgIcon size={1.9} src={commonDefIcon('core')} />
-              </Badge>
+              </CoreTooltip>
             </Box>
           </Box>
         ) : (

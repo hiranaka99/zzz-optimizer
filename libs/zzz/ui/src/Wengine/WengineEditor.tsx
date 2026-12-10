@@ -21,7 +21,7 @@ import {
   IconButton,
   Typography,
 } from '@mui/material'
-import { useCallback, type JSX } from 'react'
+import { type JSX, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LocationAutocomplete, StatDisplay } from '../Character'
 import { LevelSelect } from '../LevelSelect'
@@ -105,6 +105,7 @@ export function WengineEditor({
           onSelect={(k) => wengineDispatch({ key: k })}
           // can only swap to a weapon of the same type
           wengineTypeFilter={wengineType}
+          phase={phase}
         />
         <CardContent>
           {wengineStat && (

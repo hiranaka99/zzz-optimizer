@@ -15,6 +15,7 @@ import type { ReactNode } from 'react'
 import { Suspense, useCallback, useContext } from 'react'
 import { ZCard } from '../Components'
 import { getHighlightRGBA, isHighlight, StatHighlightContext } from '../context'
+import { WengineTooltip } from '../GameTooltip'
 import { COMPACT_CARD_HEIGHT_PX, EmptyCompactCard } from '../util'
 
 export function CompactWengineCard({
@@ -82,20 +83,26 @@ export function CompactWengineCard({
             }}
           >
             <Box sx={{ display: 'flex', flexGrow: 1 }}>
-              <Box
-                component="img"
-                alt="Wengine Image"
-                src={wengineAsset(wengine.key, 'icon')}
-                sx={(theme) => ({
-                  border: `${theme.spacing(0.5)} solid ${
-                    theme.palette[rarityColor[wengineStat.rarity]].main
-                  }`,
-                  borderRadius: '12px',
-                  background: theme.palette.contentLight.main,
-                  width: `${COMPACT_CARD_HEIGHT_PX - 40}px`,
-                  height: `${COMPACT_CARD_HEIGHT_PX - 40}px`,
-                })}
-              />
+              <WengineTooltip
+                wengineKey={wengine.key}
+                phase={wengine.phase}
+                sx={{ display: 'flex' }}
+              >
+                <Box
+                  component="img"
+                  alt="Wengine Image"
+                  src={wengineAsset(wengine.key, 'icon')}
+                  sx={(theme) => ({
+                    border: `${theme.spacing(0.5)} solid ${
+                      theme.palette[rarityColor[wengineStat.rarity]].main
+                    }`,
+                    borderRadius: '12px',
+                    background: theme.palette.contentLight.main,
+                    width: `${COMPACT_CARD_HEIGHT_PX - 40}px`,
+                    height: `${COMPACT_CARD_HEIGHT_PX - 40}px`,
+                  })}
+                />
+              </WengineTooltip>
 
               <Box
                 sx={{
