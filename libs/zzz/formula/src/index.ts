@@ -14,6 +14,7 @@ import type { Tag } from './data/util'
 
 export { Calculator } from './calculator'
 export * from './conditionalUtil'
+export * from './data/char/remielleVoidflares'
 export * from './data/util'
 export * from './formulaCatalogBuild'
 export * from './formulaMeta'

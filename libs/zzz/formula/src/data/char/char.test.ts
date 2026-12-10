@@ -12,6 +12,7 @@ import {
   discTagMapNodeEntries,
   formulas,
   listTeammateTeamBuffReads,
+  remielleStoredVoidflares,
   teamData,
   withMember,
 } from '../..'
@@ -2045,11 +2046,41 @@ describe('Remielle', () => {
       }
     })
 
-    /** Conditional value for `n` stored Voidflares. Unset means 3 */
+    /** Conditional value for picking `n` stored Voidflares */
     const stored = (n: number) =>
-      n === 3
-        ? 0
-        : (cond.storedVoidflares.list as readonly string[]).indexOf(`${n}`) + 1
+      (cond.storedVoidflares.list as readonly string[]).indexOf(`${n}`) + 1
+    const withStoredValue = (value: number) =>
+      luminizeDmg({
+        conds: {
+          [cond.voidflareAnomalyDmg.name]: 10000,
+          [cond.storedVoidflares.name]: value,
+        },
+      })
+
+    it('can pick 3 stored Voidflares back, the same as an untouched sheet', () => {
+      const three = stored(3)
+      expect(three).toBeGreaterThan(0)
+      const [untouched, picked] = [luminizeDmg(), withStoredValue(three)]
+      for (const [name] of luminize)
+        expect(picked[name], name).toEqual(untouched[name])
+    })
+
+    it('replays as many Voidflares as the sheet shows for each option', () => {
+      const one = luminizeDmg()[luminize[0][0]] / 3
+      // Unset (0) and each option
+      const values = Array.from(
+        { length: cond.storedVoidflares.list.length + 1 },
+        (_, i) => i
+      )
+      expect(remielleStoredVoidflares(0)).toEqual(3)
+      expect(new Set(values.map(remielleStoredVoidflares))).toEqual(
+        new Set([0, 1, 2, 3])
+      )
+      for (const value of values)
+        expect(withStoredValue(value)[luminize[0][0]], `${value}`).toBeCloseTo(
+          one * remielleStoredVoidflares(value)
+        )
+    })
 
     it('scales with the number of stored Voidflares', () => {
       const three = luminizeDmg()

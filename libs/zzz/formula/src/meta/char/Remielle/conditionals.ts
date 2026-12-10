@@ -7,7 +7,7 @@ export const conditionals = {
     sheet: 'Remielle',
     name: 'storedVoidflares',
     type: 'list',
-    list: ['2', '1', '0'],
+    list: ['3', '2', '1', '0'],
   },
   voidflareAnomalyDmg: {
     sheet: 'Remielle',

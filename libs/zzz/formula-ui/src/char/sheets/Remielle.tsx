@@ -1,7 +1,9 @@
 import type { Document } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { Remielle } from '@genshin-optimizer/zzz/formula'
-import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import {
+  Remielle,
+  remielleStoredVoidflares,
+} from '@genshin-optimizer/zzz/formula'
 import { trans } from '../../util'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
@@ -10,7 +12,6 @@ const [, ch] = trans('char', key)
 const cond = Remielle.conditionals
 const buff = Remielle.buffs
 const formula = Remielle.formulas
-const dm = mappedStats.char[key]
 
 /** A document with one Luminize formula, titled from char_Remielle */
 function luminizeDocument(name: keyof typeof formula): Document {
@@ -33,14 +34,8 @@ const luminizeInputDocuments: Document[] = [
   {
     type: 'conditional',
     conditional: {
-      // Unset (0) stands for the maximum, see the formula sheet
       label: (_, value) =>
-        ch('storedVoidflares', {
-          count:
-            value === 0
-              ? dm.core.maxVoidflares
-              : cond.storedVoidflares.list[value - 1],
-        }),
+        ch('storedVoidflares', { count: remielleStoredVoidflares(value) }),
       metadata: cond.storedVoidflares,
     },
   },
@@ -63,7 +58,7 @@ const sheet = createBaseSheet(key, {
           conditional: {
             label: ch('phaseFlow'),
             metadata: cond.phaseFlow,
-            fields: [fieldForBuff(buff.radiantTurn_common_dmg_)],
+            fields: [fieldForBuff(buff.special_common_dmg_)],
           },
         },
       ],
@@ -79,6 +74,7 @@ const sheet = createBaseSheet(key, {
     {
       type: 'fields',
       fields: [
+        // Not fieldForBuff: the stat label would read as her own Anomaly Effect Strength
         {
           title: ch('refringeCoefficient'),
           fieldRef: buff.core_refringeCoefficient.tag,
@@ -98,6 +94,7 @@ const sheet = createBaseSheet(key, {
   ability: [
     {
       type: 'fields',
+      // Not fieldForBuff: the stat label would read as plain ATK, not the squad's
       fields: [{ title: ch('ability_atk'), fieldRef: buff.ability_atk.tag }],
     },
     {
@@ -124,6 +121,7 @@ const sheet = createBaseSheet(key, {
         label: ch('phaseFlow'),
         metadata: cond.phaseFlow,
         fields: [
+          // Not fieldForBuff: the stat label would drop "other squad members'"
           {
             title: ch('m1_anomaly_dmg_'),
             fieldRef: buff.m1_anomaly_dmg_.tag,
@@ -139,6 +137,7 @@ const sheet = createBaseSheet(key, {
         label: ch('prismatic'),
         metadata: cond.prismatic,
         fields: [
+          // Not fieldForBuff: the stat label would drop "Anomaly agents'"
           {
             title: ch('m2_anomaly_defIgn_'),
             fieldRef: buff.m2_anomaly_defIgn_.tag,
