@@ -28,6 +28,42 @@ const sheet = createBaseSheet(key, {
       },
     },
   ],
+  ability: [
+    {
+      type: 'fields',
+      fields: [{ title: ch('ability_atk'), fieldRef: buff.ability_atk.tag }],
+    },
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('phaseFlow'),
+        metadata: cond.phaseFlow,
+        fields: [fieldForBuff(buff.ability_dazeInc_)],
+      },
+    },
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('prismatic'),
+        metadata: cond.prismatic,
+        fields: [fieldForBuff(buff.ability_anomBuildup_)],
+      },
+    },
+  ],
+  perSkillAbility: {
+    special: {
+      SpecialAttackOdeToDawnRadiantTurn: [
+        {
+          type: 'conditional',
+          conditional: {
+            label: ch('phaseFlow'),
+            metadata: cond.phaseFlow,
+            fields: [fieldForBuff(buff.radiantTurn_common_dmg_)],
+          },
+        },
+      ],
+    },
+  },
 })
 
 export default sheet

@@ -1,4 +1,7 @@
 {
   "refringeCoefficient": "Refringe Coefficient",
-  "refringed": "The squad's Attribute Anomalies are <strong>Refringed</strong>"
+  "refringed": "The squad's Attribute Anomalies are <strong>Refringed</strong>",
+  "phaseFlow": "Remielle is in <strong>Phase Flow</strong>",
+  "prismatic": "The enemy has <strong>Prismatic</strong>",
+  "ability_atk": "Squad ATK (Invitation to Bloom)"
 }
