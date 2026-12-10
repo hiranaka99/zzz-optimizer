@@ -26,8 +26,8 @@ import type { ReactNode } from 'react'
 import { Suspense, useCallback, useContext } from 'react'
 import { ZCard } from '../Components'
 import { getHighlightRGBA, isHighlight, StatHighlightContext } from '../context'
+import { DiscSetTooltip } from '../GameTooltip'
 import { COMPACT_CARD_HEIGHT_PX, EmptyCompactCard } from '../util'
-import { useSpinner } from './util'
 
 export function CompactDiscCard({
   disc,
@@ -38,14 +38,6 @@ export function CompactDiscCard({
   slotKey: DiscSlotKey
   onClick?: () => void
 }) {
-  const {
-    rotation,
-    handleMouseDown,
-    handleMouseMove,
-    handleMouseUp,
-    isDragging,
-  } = useSpinner()
-
   const { statHighlight, setStatHighlight } = useContext(StatHighlightContext)
   const isHL = disc?.mainStatKey
     ? isHighlight(statHighlight, disc?.mainStatKey)
@@ -142,91 +134,77 @@ export function CompactDiscCard({
                     </Box>
                   )}
                 </Box>
-                <Box
-                  sx={(theme: Theme) => ({
-                    border: `4px solid ${
-                      theme.palette[rarityColor[disc.rarity]].main
-                    }`,
-                    borderRadius: '50%',
-                  })}
-                >
+                <DiscSetTooltip setKey={disc.setKey}>
                   <Box
-                    onMouseDown={(e: React.MouseEvent) =>
-                      handleMouseDown(e.nativeEvent)
-                    }
-                    onMouseMove={(e: React.MouseEvent) =>
-                      handleMouseMove(e.nativeEvent)
-                    }
-                    onMouseUp={(e: React.MouseEvent) =>
-                      handleMouseUp(e.nativeEvent)
-                    }
-                    onMouseLeave={(e: React.MouseEvent) =>
-                      handleMouseUp(e.nativeEvent)
-                    }
-                    sx={{
-                      position: 'relative',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      overflow: 'hidden',
+                    sx={(theme: Theme) => ({
+                      border: `4px solid ${
+                        theme.palette[rarityColor[disc.rarity]].main
+                      }`,
                       borderRadius: '50%',
-                      border: '4px solid #1B263B',
-                    }}
+                    })}
                   >
                     <Box
-                      component="img"
-                      alt="Disc Piece Image"
-                      src={discDefIcon(disc.setKey)}
-                      style={{
-                        transform: `rotate(${rotation}deg)`,
-                        width: 'auto',
-                        float: 'right',
-                        height: '92px',
-                        transition: isDragging
-                          ? 'none'
-                          : 'transform 0.1s ease-out',
-                      }}
-                    />
-
-                    <Box
                       sx={{
-                        height: 0,
-                        position: 'absolute',
-                        bottom: '66px',
+                        position: 'relative',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        overflow: 'hidden',
+                        borderRadius: '50%',
+                        border: '4px solid #1B263B',
                       }}
                     >
-                      <SlotIcon
-                        slotKey={disc.slotKey}
-                        iconProps={{
-                          sx: (theme) => ({
-                            border: '1px solid #1B263B',
-                            background: '#1B263B',
-                            borderRadius: '20px',
-                            fontSize: '2.5rem',
-                            fill: `${
-                              theme.palette[rarityColor[disc.rarity]].main
-                            }`,
-                          }),
+                      <Box
+                        component="img"
+                        alt="Disc Piece Image"
+                        src={discDefIcon(disc.setKey)}
+                        style={{
+                          width: 'auto',
+                          float: 'right',
+                          height: '92px',
                         }}
                       />
-                    </Box>
-                    <Box sx={{ height: 0, position: 'absolute', bottom: 20 }}>
-                      <Typography
-                        sx={(theme) => ({
-                          backgroundColor: `${theme.palette.contentNormal.main}`,
-                          px: '20px',
-                          borderRadius: '20px',
-                          fontWeight: 'bold',
-                          fontSize: '1rem',
-                        })}
-                        variant="h6"
+
+                      <Box
+                        sx={{
+                          height: 0,
+                          position: 'absolute',
+                          bottom: '66px',
+                        }}
                       >
-                        {disc.level}
-                      </Typography>
+                        <SlotIcon
+                          slotKey={disc.slotKey}
+                          iconProps={{
+                            sx: (theme) => ({
+                              border: '1px solid #1B263B',
+                              background: '#1B263B',
+                              borderRadius: '20px',
+                              fontSize: '2.5rem',
+                              fill: `${
+                                theme.palette[rarityColor[disc.rarity]].main
+                              }`,
+                            }),
+                          }}
+                        />
+                      </Box>
+                      <Box sx={{ height: 0, position: 'absolute', bottom: 20 }}>
+                        <Typography
+                          sx={(theme) => ({
+                            backgroundColor: `${theme.palette.contentNormal.main}`,
+                            px: '20px',
+                            borderRadius: '20px',
+                            fontWeight: 'bold',
+                            fontSize: '1rem',
+                          })}
+                          variant="h6"
+                        >
+                          {disc.level}
+                        </Typography>
+                      </Box>
                     </Box>
                   </Box>
-                </Box>
+                </DiscSetTooltip>
                 <CardThemed
                   sx={{
                     padding: '4px 8px',

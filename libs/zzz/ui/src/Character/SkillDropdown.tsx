@@ -10,6 +10,7 @@ import {
 import { MenuItem } from '@mui/material'
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
+import { SkillTooltip } from '../GameTooltip'
 
 export function SkillDropdown({ skillKey }: { skillKey: SkillKey }) {
   const { database } = useDatabaseContext()
@@ -28,7 +29,7 @@ export function SkillDropdown({ skillKey }: { skillKey: SkillKey }) {
       }),
     [database, characterKey, skillKey]
   )
-  return (
+  const dropdown = (
     <DropdownButton
       fullWidth
       title={t(skillKey, { level: level })}
@@ -48,5 +49,11 @@ export function SkillDropdown({ skillKey }: { skillKey: SkillKey }) {
         </MenuItem>
       ))}
     </DropdownButton>
+  )
+  if (!characterKey) return dropdown
+  return (
+    <SkillTooltip characterKey={characterKey} skillKey={skillKey} level={level}>
+      {dropdown}
+    </SkillTooltip>
   )
 }

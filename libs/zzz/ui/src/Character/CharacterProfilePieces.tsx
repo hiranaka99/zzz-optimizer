@@ -1,5 +1,4 @@
 import { ImgIcon, SqBadge } from '@genshin-optimizer/common/ui'
-import { range } from '@genshin-optimizer/common/util'
 import {
   characterAsset,
   rarityDefIcon,
@@ -16,12 +15,15 @@ import { ElementIcon } from '@genshin-optimizer/zzz/svgicons'
 import { Box, Chip, FormControlLabel, Typography } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 import { MindscapesSwitch, ZCard } from '../Components'
+import { MindscapeTooltip } from '../GameTooltip'
 import { CharacterName } from './CharacterTrans'
 
 export function CharacterCompactMindscapeSelector({
+  characterKey,
   mindscape,
   setMindscape,
 }: {
+  characterKey: CharacterKey
   mindscape: number
   setMindscape: (mindscape: number) => void
 }) {
@@ -36,8 +38,8 @@ export function CharacterCompactMindscapeSelector({
         justifyContent: 'center',
       }}
     >
-      {range(1, 6).map((i) => (
-        <Box key={i}>
+      {([1, 2, 3, 4, 5, 6] as const).map((i) => (
+        <MindscapeTooltip key={i} characterKey={characterKey} mindscape={i}>
           <ZCard sx={{ position: 'relative', borderRadius: '40px' }}>
             <FormControlLabel
               control={
@@ -88,7 +90,7 @@ export function CharacterCompactMindscapeSelector({
               }}
             />
           </ZCard>
-        </Box>
+        </MindscapeTooltip>
       ))}
     </Box>
   )

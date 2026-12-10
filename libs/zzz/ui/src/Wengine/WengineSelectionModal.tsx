@@ -34,6 +34,7 @@ import {
 import type { ChangeEvent } from 'react'
 import { useDeferredValue, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { WengineTooltip } from '../GameTooltip'
 import { WengineRarityToggle, WengineToggle } from '../toggles'
 import { WengineName } from './WengineTrans'
 
@@ -42,6 +43,8 @@ type WengineSelectionModalProps = {
   onHide: () => void
   onSelect: (wKey: WengineKey) => void
   wengineTypeFilter?: SpecialtyKey | ''
+  /** Phase whose effect the tooltips show, e.g. the engine being swapped */
+  phase?: number
 }
 
 export function WengineSelectionModal({
@@ -49,6 +52,7 @@ export function WengineSelectionModal({
   onHide,
   onSelect,
   wengineTypeFilter,
+  phase = 1,
 }: WengineSelectionModalProps) {
   const { t } = useTranslation(['page_wengine'])
   const [wengineFilter, setWenginefilter] = useState<SpecialtyKey[]>(
@@ -163,39 +167,45 @@ export function WengineSelectionModal({
                     md: 4,
                   }}
                 >
-                  <CardThemed bgt="light" sx={{ height: '100%' }}>
-                    <CardActionArea
-                      onClick={() => {
-                        onHide()
-                        onSelect(wengineKey)
-                      }}
-                      sx={{ display: 'flex' }}
-                    >
-                      <Box
-                        component="img"
-                        src={wengineAsset(wengineKey, 'icon')}
-                        sx={{ width: 100, height: 'auto' }}
-                        className={` grad-${wengineStat.rarity}star`}
-                      />
-                      <Box sx={{ flexGrow: 1, px: 1 }}>
-                        <Typography variant="subtitle1">
-                          <WengineName wKey={wengineKey} />
-                        </Typography>
-                        <Typography
-                          sx={{ display: 'flex', alignItems: 'baseline' }}
-                        >
-                          <ImgIcon
-                            size={1.5}
-                            src={specialtyDefIcon(wengineStat.type)}
-                          />
-                          <ImgIcon
-                            size={1.5}
-                            src={rarityDefIcon(wengineStat.rarity)}
-                          />
-                        </Typography>
-                      </Box>
-                    </CardActionArea>
-                  </CardThemed>
+                  <WengineTooltip
+                    wengineKey={wengineKey}
+                    phase={phase}
+                    sx={{ height: '100%' }}
+                  >
+                    <CardThemed bgt="light" sx={{ height: '100%' }}>
+                      <CardActionArea
+                        onClick={() => {
+                          onHide()
+                          onSelect(wengineKey)
+                        }}
+                        sx={{ display: 'flex' }}
+                      >
+                        <Box
+                          component="img"
+                          src={wengineAsset(wengineKey, 'icon')}
+                          sx={{ width: 100, height: 'auto' }}
+                          className={` grad-${wengineStat.rarity}star`}
+                        />
+                        <Box sx={{ flexGrow: 1, px: 1 }}>
+                          <Typography variant="subtitle1">
+                            <WengineName wKey={wengineKey} />
+                          </Typography>
+                          <Typography
+                            sx={{ display: 'flex', alignItems: 'baseline' }}
+                          >
+                            <ImgIcon
+                              size={1.5}
+                              src={specialtyDefIcon(wengineStat.type)}
+                            />
+                            <ImgIcon
+                              size={1.5}
+                              src={rarityDefIcon(wengineStat.rarity)}
+                            />
+                          </Typography>
+                        </Box>
+                      </CardActionArea>
+                    </CardThemed>
+                  </WengineTooltip>
                 </Grid>
               )
             })}

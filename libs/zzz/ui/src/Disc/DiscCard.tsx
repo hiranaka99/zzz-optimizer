@@ -1,4 +1,3 @@
-import { useBoolState } from '@genshin-optimizer/common/react-util'
 import {
   BootstrapTooltip,
   CardThemed,
@@ -25,21 +24,20 @@ import {
   Button,
   CardActionArea,
   CardContent,
-  ClickAwayListener,
   Skeleton,
   Stack,
   Typography,
 } from '@mui/material'
 import type { Theme } from '@mui/system'
-import type { ReactNode, JSX } from 'react'
+import type { JSX, ReactNode } from 'react'
 import { memo, Suspense, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StatDisplay } from '../Character'
 import { LocationAutocomplete } from '../Character/LocationAutocomplete'
 import { LocationName } from '../Character/LocationName'
 import { ZCard } from '../Components'
-import { DiscSet2p, DiscSet4p, DiscSetName } from './DiscTrans'
-import { useSpinner } from './util'
+import { DiscSetTooltip } from '../GameTooltip'
+import { DiscSetName } from './DiscTrans'
 
 export const DiscCard = memo(function DiscCard({
   discId,
@@ -90,16 +88,8 @@ export function DiscCardObj({
   extraButtons?: JSX.Element
 }) {
   const { t } = useTranslation('disc')
-  const {
-    rotation,
-    handleMouseDown,
-    handleMouseMove,
-    handleMouseUp,
-    isDragging,
-  } = useSpinner()
   const { slotKey, setKey, rarity, level, mainStatKey, substats, location } =
     disc
-  const [show, onShow, onHide] = useBoolState()
 
   const wrapperFunc = useCallback(
     (children: ReactNode) => (
@@ -163,102 +153,68 @@ export function DiscCardObj({
                   alignItems: 'center',
                 }}
               >
-                <ClickAwayListener onClickAway={onHide}>
-                  <div>
-                    <BootstrapTooltip
-                      placement="top"
-                      onClose={onHide}
-                      open={show}
-                      disableFocusListener
-                      disableTouchListener
-                      title={
-                        <Box>
-                          <Typography>
-                            2-Piece Set: <DiscSet2p setKey={setKey} />
-                          </Typography>
-                          <Typography>
-                            4-Piece Set: <DiscSet4p setKey={setKey} />
-                          </Typography>
-                        </Box>
-                      }
-                      slotProps={{
-                        popper: {
-                          disablePortal: true,
-                        },
-                      }}
-                    >
-                      <Typography
-                        noWrap
-                        variant="subtitle1"
-                        align="center"
-                        onClick={onShow}
-                        sx={{
-                          fontWeight: 'bold',
-                          maxWidth: '100%',
-                        }}
-                      >
-                        [{slotKey}] <DiscSetName setKey={setKey} />
-                      </Typography>
-                    </BootstrapTooltip>
-                  </div>
-                </ClickAwayListener>
-                <Box
-                  sx={(theme: Theme) => ({
-                    border: `4px solid ${
-                      theme.palette[rarityColor[rarity]].main
-                    }`,
-                    borderRadius: '50%',
-                  })}
-                >
-                  <Box
-                    component="div"
-                    onMouseDown={handleMouseDown as any}
-                    onMouseMove={handleMouseMove as any}
-                    onMouseUp={handleMouseUp as any}
-                    onMouseLeave={handleMouseUp as any}
+                <DiscSetTooltip setKey={setKey} sx={{ maxWidth: '100%' }}>
+                  <Typography
+                    noWrap
+                    variant="subtitle1"
+                    align="center"
                     sx={{
-                      position: 'relative',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      overflow: 'hidden',
-                      borderRadius: '50%',
-                      border: '2px solid black',
+                      fontWeight: 'bold',
+                      maxWidth: '100%',
                     }}
                   >
+                    [{slotKey}] <DiscSetName setKey={setKey} />
+                  </Typography>
+                </DiscSetTooltip>
+                <DiscSetTooltip setKey={setKey}>
+                  <Box
+                    sx={(theme: Theme) => ({
+                      border: `4px solid ${
+                        theme.palette[rarityColor[rarity]].main
+                      }`,
+                      borderRadius: '50%',
+                    })}
+                  >
                     <Box
-                      component="img"
-                      alt="Disc Piece Image"
-                      src={discDefIcon(setKey)}
-                      style={{
-                        transform: `rotate(${rotation}deg)`,
-                      }}
+                      component="div"
                       sx={{
-                        width: 'auto',
-                        float: 'right',
-                        height: '150px',
-                        transition: isDragging
-                          ? 'none'
-                          : 'transform 0.1s ease-out',
+                        position: 'relative',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        overflow: 'hidden',
+                        borderRadius: '50%',
+                        border: '2px solid black',
                       }}
-                    />
-                    <Box sx={{ height: 0, position: 'absolute', bottom: 30 }}>
-                      <Typography
+                    >
+                      <Box
+                        component="img"
+                        alt="Disc Piece Image"
+                        src={discDefIcon(setKey)}
                         sx={{
-                          backgroundColor: 'rgba(0,0,0,0.85)',
-                          py: '3px',
-                          px: '30px',
-                          borderRadius: '20px',
-                          fontWeight: 'bold',
+                          width: 'auto',
+                          float: 'right',
+                          height: '150px',
                         }}
-                        variant="h6"
-                      >
-                        {level}
-                      </Typography>
+                      />
+                      <Box sx={{ height: 0, position: 'absolute', bottom: 30 }}>
+                        <Typography
+                          sx={{
+                            backgroundColor: 'rgba(0,0,0,0.85)',
+                            py: '3px',
+                            px: '30px',
+                            borderRadius: '20px',
+                            fontWeight: 'bold',
+                          }}
+                          variant="h6"
+                        >
+                          {level}
+                        </Typography>
+                      </Box>
                     </Box>
                   </Box>
-                </Box>
+                </DiscSetTooltip>
                 {/* Main stats */}
               </CardContent>
             </CardThemed>

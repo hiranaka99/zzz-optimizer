@@ -189,6 +189,7 @@ export function Content({ onClose }: { onClose?: () => void }) {
                 )}
               </Box>
               <CharacterCompactMindscapeSelector
+                characterKey={characterKey}
                 mindscape={character.mindscape}
                 setMindscape={(mindscape) =>
                   database.chars.set(characterKey, {

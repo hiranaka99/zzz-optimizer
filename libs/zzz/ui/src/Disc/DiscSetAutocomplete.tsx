@@ -4,8 +4,10 @@ import { discDefIcon } from '@genshin-optimizer/zzz/assets'
 import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
 import { allDiscSetKeys } from '@genshin-optimizer/zzz/consts'
 import type { AutocompleteProps } from '@mui/material'
+import type { ReactNode } from 'react'
 import { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { DiscSetTooltip } from '../GameTooltip'
 
 type DiscSetAutocompleteProps = {
   discSetKey: DiscSetKey | ''
@@ -46,6 +48,22 @@ export function DiscSetAutocomplete({
     [t]
   )
 
+  const wrapOptionContent = useCallback(
+    (key: DiscSetKey | '', content: ReactNode) =>
+      key ? (
+        <DiscSetTooltip
+          setKey={key}
+          placement="right"
+          sx={{ display: 'flex', alignItems: 'center', flexGrow: 1 }}
+        >
+          {content}
+        </DiscSetTooltip>
+      ) : (
+        content
+      ),
+    []
+  )
+
   const onChange = useCallback(
     (k: DiscSetKey | '' | null) => setDiscSetKey(k ?? ''),
     [setDiscSetKey]
@@ -56,6 +74,7 @@ export function DiscSetAutocomplete({
       valueKey={discSetKey}
       onChange={onChange}
       toImg={toImg}
+      wrapOptionContent={wrapOptionContent}
       label={label}
       {...props}
     />

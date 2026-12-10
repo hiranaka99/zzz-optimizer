@@ -17,7 +17,7 @@ import {
   TextField,
   useTheme,
 } from '@mui/material'
-import type { ReactNode, JSX } from 'react'
+import type { JSX, ReactNode } from 'react'
 import { Suspense, useMemo } from 'react'
 import { ColorText } from './ColorText'
 /**
@@ -38,6 +38,15 @@ type GeneralAutocompletePropsBase<T extends string> = {
   toExLabel?: (v: T) => ReactNode
   chipProps?: Partial<ChipProps>
   textFieldProps?: Partial<TextFieldProps>
+  /** Wraps an option's icon and label, e.g. to give each option a tooltip */
+  wrapOptionContent?: (v: T, content: ReactNode) => ReactNode
+}
+function wrapContent<T extends string>(
+  wrap: GeneralAutocompletePropsBase<T>['wrapOptionContent'],
+  key: T,
+  content: ReactNode
+) {
+  return wrap ? wrap(key, content) : content
 }
 export type GeneralAutocompleteProps<T extends string> =
   GeneralAutocompletePropsBase<T> & {
@@ -60,6 +69,7 @@ export function GeneralAutocomplete<T extends string>({
   toExItemLabel,
   toExLabel,
   textFieldProps,
+  wrapOptionContent,
   ...acProps
 }: GeneralAutocompleteProps<T>) {
   const value = options.find((o) => o.key === valueKey)
@@ -105,22 +115,28 @@ export function GeneralAutocomplete<T extends string>({
           props as React.HTMLAttributes<HTMLLIElement> & { key: string }
         return (
           <ListItem sx={{ whiteSpace: 'normal' }} key={key} {...rest}>
-            <ListItemIcon>{toImg(option.key)}</ListItemIcon>
-            <ListItemText color={option.color}>
-              <Suspense fallback={<Skeleton variant="text" width={100} />}>
-                <ColorText
-                  color={option.color}
-                  sx={{ display: 'flex', gap: 1 }}
-                >
-                  {option.key === value?.key ? (
-                    <strong>{option.label}</strong>
-                  ) : (
-                    <span>{option.label}</span>
-                  )}
-                  {toExItemLabel?.(option.key)}
-                </ColorText>
-              </Suspense>
-            </ListItemText>
+            {wrapContent(
+              wrapOptionContent,
+              option.key,
+              <>
+                <ListItemIcon>{toImg(option.key)}</ListItemIcon>
+                <ListItemText color={option.color}>
+                  <Suspense fallback={<Skeleton variant="text" width={100} />}>
+                    <ColorText
+                      color={option.color}
+                      sx={{ display: 'flex', gap: 1 }}
+                    >
+                      {option.key === value?.key ? (
+                        <strong>{option.label}</strong>
+                      ) : (
+                        <span>{option.label}</span>
+                      )}
+                      {toExItemLabel?.(option.key)}
+                    </ColorText>
+                  </Suspense>
+                </ListItemText>
+              </>
+            )}
             {!!option.favorite && <FavoriteIcon />}
           </ListItem>
         )
@@ -159,6 +175,7 @@ export function GeneralAutocompleteMulti<T extends string>({
   toExItemLabel,
   toExLabel,
   chipProps,
+  wrapOptionContent,
   ...acProps
 }: GeneralAutocompleteMultiProps<T>) {
   const value = useMemo(
@@ -200,22 +217,28 @@ export function GeneralAutocompleteMulti<T extends string>({
           props as React.HTMLAttributes<HTMLLIElement> & { key: string }
         return (
           <ListItem sx={{ whiteSpace: 'normal' }} key={key} {...rest}>
-            <ListItemIcon>{toImg(option.key)}</ListItemIcon>
-            <ListItemText>
-              <Suspense fallback={<Skeleton variant="text" width={100} />}>
-                <ColorText
-                  color={option.color}
-                  sx={{ display: 'flex', gap: 1 }}
-                >
-                  {keys.includes(option.key) ? (
-                    <strong>{option.label}</strong>
-                  ) : (
-                    <span>{option.label}</span>
-                  )}
-                  {toExItemLabel?.(option.key)}
-                </ColorText>
-              </Suspense>
-            </ListItemText>
+            {wrapContent(
+              wrapOptionContent,
+              option.key,
+              <>
+                <ListItemIcon>{toImg(option.key)}</ListItemIcon>
+                <ListItemText>
+                  <Suspense fallback={<Skeleton variant="text" width={100} />}>
+                    <ColorText
+                      color={option.color}
+                      sx={{ display: 'flex', gap: 1 }}
+                    >
+                      {keys.includes(option.key) ? (
+                        <strong>{option.label}</strong>
+                      ) : (
+                        <span>{option.label}</span>
+                      )}
+                      {toExItemLabel?.(option.key)}
+                    </ColorText>
+                  </Suspense>
+                </ListItemText>
+              </>
+            )}
             {!!option.favorite && <FavoriteIcon />}
           </ListItem>
         )
