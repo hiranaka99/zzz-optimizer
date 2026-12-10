@@ -44,6 +44,19 @@ const sheet = createBaseSheet(key, {
       ],
     },
   ],
+  potential: [
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('featherbloomStacksCond'),
+        metadata: cond.featherbloom_stacks,
+        fields: [
+          fieldForBuff(buff.potential_common_dmg_),
+          fieldForBuff(buff.potential_anomMas),
+        ],
+      },
+    },
+  ],
   m1: [
     {
       type: 'conditional',
