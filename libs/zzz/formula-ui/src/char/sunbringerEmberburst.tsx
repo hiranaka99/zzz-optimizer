@@ -89,20 +89,3 @@ export const sunbringerM4Documents: Document[] = [
     },
   },
 ]
-
-/** All Emberburst inputs in one list, for pages that don't show the full sheet */
-export const sunbringerEmberburstDocuments: Document[] = [
-  { type: 'text', text: ch('emberburstDesc') },
-  { type: 'fields', fields: [sunbringerEmberburstField] },
-  ...usesConditionals.map(({ skill, ability, m2, metadata }) =>
-    conditionalDoc(
-      metadata,
-      <>
-        {chg(`${skill}.${ability}.name`)}
-        {m2 && <> {ch('m2Only')}</>}
-      </>
-    )
-  ),
-  ...sunbringerMaimDocuments,
-  ...sunbringerM4Documents,
-]

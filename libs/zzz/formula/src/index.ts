@@ -21,7 +21,6 @@ export * from './formulaRef'
 export * from './hit'
 export * from './meta'
 export { formulaCatalog } from './meta/formulaCatalog'
-export * from './productionFormulaListing'
 export * from './util'
 
 export function zzzCalculatorWithValues(extras: TagMapEntries<number>) {

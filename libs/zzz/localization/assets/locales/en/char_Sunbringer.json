@@ -2,10 +2,9 @@
   "eternalDay": "Sunbringer has the <strong>Eternal Day</strong> effect",
   "allWishesUnited": "Armorer Agents are in the <strong>All Wishes United</strong> state",
   "emberburst_dmg": "Emberburst DMG",
-  "emberburstDesc": "Emberburst deals the <strong>Embermark</strong> built up on the target since the last Emberburst. Enter how many times each skill is used in that window: one use counts every hit of the skill. Emberburst DMG is 0 until uses are entered.",
+  "emberburstDesc": "Emberburst deals the <strong>Embermark</strong> built up on the target since the last Emberburst. Under each skill, enter how many times it is used in that window: one use counts every hit of the skill. Emberburst DMG is 0 until uses are entered.",
   "embermarkUses": "Uses that build up <strong>Embermark</strong> (every hit of the skill)",
   "m2_embermarkUses": "Uses that build up <strong>Embermark</strong> (every hit of the skill, Mindscape 2)",
-  "m2Only": "(Mindscape 2)",
   "maimInstances": "Sunbringer's <strong>Maim</strong> triggers that build up <strong>Embermark</strong>",
   "teammateMaimDmg": "<strong>Maim</strong> DMG dealt by other squad members",
   "devoteesPhantom": "Skill that builds up bonus <strong>Embermark</strong>"

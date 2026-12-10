@@ -10,7 +10,6 @@ import {
   listingJoinId,
   STAT_SHEET,
 } from './formulaRef'
-import { isProductionFormulaListing } from './productionFormulaListing'
 
 export type CatalogListing = {
   catalogSheet: string
@@ -92,7 +91,6 @@ export function buildFormulaCatalog(
         sheet: catalogSheet,
         name,
         dims: { [dim]: dimTag },
-        exposeInProd: exposeInProdForListing(tag, name),
       }
       continue
     }
@@ -104,8 +102,6 @@ export function buildFormulaCatalog(
       )
     }
     existing.dims[dim] = prev ?? dimTag
-    existing.exposeInProd =
-      existing.exposeInProd || exposeInProdForListing(tag, name)
   }
 
   for (const sheetEntries of Object.values(catalog)) {
@@ -177,8 +173,4 @@ function stampsFromListingTag(tag: Tag): {
     abilityBaseName(tag.name)
   )
   return { skill, abilityKey, ...(hitIndex ? { hitIndex } : {}) }
-}
-
-function exposeInProdForListing(tag: Tag, name: string): boolean {
-  return isProductionFormulaListing({ qt: tag.qt, name })
 }

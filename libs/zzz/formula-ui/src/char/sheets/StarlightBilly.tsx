@@ -1,7 +1,7 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { StarlightBilly } from '@genshin-optimizer/zzz/formula'
 import { trans } from '../../util'
-import { createBaseSheet } from '../sheetUtil'
+import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'StarlightBilly'
 // TODO: Cleanup
@@ -14,12 +14,15 @@ const [, ch] = trans('char', key)
 //@ts-ignore
 // biome-ignore lint/correctness/noUnusedVariables: temp
 const cond = StarlightBilly.conditionals
-// TODO: Cleanup
-// biome-ignore lint/suspicious/noTsIgnore: temp
-//@ts-ignore
-// biome-ignore lint/correctness/noUnusedVariables: temp
 const buff = StarlightBilly.buffs
 
-const sheet = createBaseSheet(key)
+const sheet = createBaseSheet(key, {
+  core: [
+    {
+      type: 'fields',
+      fields: [fieldForBuff(buff.core_hpSheerForce)],
+    },
+  ],
+})
 
 export default sheet

@@ -1,3 +1,5 @@
+import { ImgIcon } from '@genshin-optimizer/common/ui'
+import { commonDefIcon } from '@genshin-optimizer/zzz/assets'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { Sunbringer } from '@genshin-optimizer/zzz/formula'
 import { trans } from '../../util'
@@ -24,7 +26,6 @@ const sheet = createBaseSheet(key, {
         fieldForBuff(buff.core_defensiveAssist_dazeInc_),
         fieldForBuff(buff.core_assistFollowUp_gashBuildup_),
         fieldForBuff(buff.core_assistFollowUp_dmg_),
-        sunbringerEmberburstField,
       ],
     },
     {
@@ -37,6 +38,18 @@ const sheet = createBaseSheet(key, {
           fieldForBuff(buff.core_defIgn_),
         ],
       },
+    },
+    {
+      type: 'text',
+      header: {
+        icon: <ImgIcon src={commonDefIcon('coreFlat')} size={1.5} />,
+        text: ch('emberburst_dmg'),
+      },
+      text: ch('emberburstDesc'),
+    },
+    {
+      type: 'fields',
+      fields: [sunbringerEmberburstField],
     },
     ...sunbringerMaimDocuments,
   ],
