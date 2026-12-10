@@ -35,7 +35,7 @@ export function createBaseSheet(
   key: CharacterKey,
   addlDocuments: AddlDocuments = {}
 ): CharUISheet {
-  const hasPotential = getCharStat(key).potentialParams.length > 0
+  const { potentialParams } = getCharStat(key)
 
   return {
     ...createSkillsSheets(key, addlDocuments?.perSkillAbility),
@@ -44,8 +44,14 @@ export function createBaseSheet(
       addlDocuments?.core,
       addlDocuments?.ability
     ),
-    ...(hasPotential
-      ? { potential: createPotentialSheet(key, addlDocuments?.potential) }
+    ...(potentialParams.length > 0
+      ? {
+          potential: createPotentialSheet(
+            key,
+            potentialParams,
+            addlDocuments?.potential
+          ),
+        }
       : {}),
     m1: createMindscapeSheet(key, 1, addlDocuments?.m1),
     m2: createMindscapeSheet(key, 2, addlDocuments?.m2),
@@ -146,12 +152,13 @@ function createMindscapeSheet(
   }
 }
 
+/** `potentialParams[i][level]` is the agent's i-th Potential value at `level` */
 function createPotentialSheet(
   charKey: CharacterKey,
+  potentialParams: readonly (readonly number[])[],
   addlPotentialDocuments: Document[] = []
 ): UISheetElement {
   const [chg, _ch] = trans('char', charKey)
-  const { potentialParams } = getCharStat(charKey)
   return {
     title: 'potential',
     documents: [
@@ -163,8 +170,9 @@ function createPotentialSheet(
         },
         text: (calc) => {
           const level = calc.compute(own.char.potential).val
-          // The generated text is empty at levels where every Potential param
-          // is 0 (Lv. 0 and 1), and i18next would show its key instead
+          // The generated text is empty at the levels where every Potential
+          // param is 0, and i18next would show its key instead. The text
+          // loads asynchronously, so this checks the params, not the text
           return potentialParams.some((params) => params[level])
             ? chg(`potential.desc.${level}`)
             : null

@@ -48,6 +48,7 @@ const sheet = createBaseSheet(key, {
     {
       type: 'fields',
       fields: [
+        // fieldForBuff's title names only the stat; this is Featherbloom's only
         {
           title: ch('potential_featherbloom_anomBuildup_'),
           fieldRef: buff.potential_featherbloom_anomBuildup_.tag,

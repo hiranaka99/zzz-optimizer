@@ -2026,40 +2026,46 @@ describe('Vivian', () => {
       [2, 3, 6, 0.21],
       [6, 3, 18, 0.21],
       [2, 1, 2, 0.07],
-    ])('at Potential Lv. %i with %i stacks: +%i Anomaly Mastery for Vivian, +%f DMG for the squad', (potential, stacks, anomMas, dmg_) => {
-      const buffed = withStacks(potential, stacks)
-      expect(buffed.final('Vivian', 'anomMas')).toBeCloseTo(
-        base.final('Vivian', 'anomMas') + anomMas
-      )
-      // Neither Anby nor Vivian has another DMG bonus here
-      expect(buffed.formula('Anby', anbyHit)).toBeCloseTo(
-        (1 + dmg_) * base.formula('Anby', anbyHit)
-      )
-      expect(buffed.formula('Vivian', suspension)).toBeCloseTo(
-        (1 + dmg_) * base.formula('Vivian', suspension)
-      )
-      // Anomaly Mastery is Vivian's only
-      expect(buffed.final('Anby', 'anomMas')).toEqual(
-        base.final('Anby', 'anomMas')
-      )
-    })
+    ])(
+      'at Potential Lv. %i with %i stacks: +%i Anomaly Mastery for Vivian, +%f DMG for the squad',
+      (potential, stacks, anomMas, dmg_) => {
+        const buffed = withStacks(potential, stacks)
+        expect(buffed.final('Vivian', 'anomMas')).toBeCloseTo(
+          base.final('Vivian', 'anomMas') + anomMas
+        )
+        // Neither Anby nor Vivian has another DMG bonus here
+        expect(buffed.formula('Anby', anbyHit)).toBeCloseTo(
+          (1 + dmg_) * base.formula('Anby', anbyHit)
+        )
+        expect(buffed.formula('Vivian', suspension)).toBeCloseTo(
+          (1 + dmg_) * base.formula('Vivian', suspension)
+        )
+        // Anomaly Mastery is Vivian's only
+        expect(buffed.final('Anby', 'anomMas')).toEqual(
+          base.final('Anby', 'anomMas')
+        )
+      }
+    )
 
     it.each([
       [2, 0],
       [0, 3],
       [1, 3],
-    ])('changes nothing at Potential Lv. %i with %i stacks', (potential, stacks) => {
-      const vivian = withStacks(potential, stacks)
-      expect(vivian.final('Vivian', 'anomMas')).toEqual(
-        base.final('Vivian', 'anomMas')
-      )
-      expect(vivian.formula('Anby', anbyHit)).toEqual(
-        base.formula('Anby', anbyHit)
-      )
-      expect(vivian.formula('Vivian', suspension)).toEqual(
-        base.formula('Vivian', suspension)
-      )
-    })
+    ])(
+      'changes nothing at Potential Lv. %i with %i stacks',
+      (potential, stacks) => {
+        const vivian = withStacks(potential, stacks)
+        expect(vivian.final('Vivian', 'anomMas')).toEqual(
+          base.final('Vivian', 'anomMas')
+        )
+        expect(vivian.formula('Anby', anbyHit)).toEqual(
+          base.formula('Anby', anbyHit)
+        )
+        expect(vivian.formula('Vivian', suspension)).toEqual(
+          base.formula('Vivian', suspension)
+        )
+      }
+    )
 
     it("lists the squad DMG under Vivian in a teammate's buff list", () => {
       const { calc } = withStacks(2, 3)
@@ -2078,21 +2084,15 @@ describe('Vivian', () => {
     const abloomOn = { [conditionals.Vivian.abloom.name]: 1 }
     // An Ether and an Electric teammate
     const attributes = { ZhuYuan: 'ether', Yanagi: 'electric' } as const
-    const mates = ['ZhuYuan', 'Yanagi'] as const
-    const withMate = (
-      mate: (typeof mates)[number],
-      potential: number,
-      mindscape = 0
-    ) =>
+    type Mate = keyof typeof attributes
+    const mates = Object.keys(attributes) as Mate[]
+    const withMate = (mate: Mate, potential: number, mindscape = 0) =>
       squad([
         { key: 'Vivian', potential, mindscape, conds: abloomOn },
         { key: mate },
       ])
     /** The Abloom multiplier on `mate`'s Abloom DMG */
-    const abloomMultiplier = (
-      { calc }: ReturnType<typeof squad>,
-      mate: (typeof mates)[number]
-    ) =>
+    const abloomMultiplier = ({ calc }: ReturnType<typeof squad>, mate: Mate) =>
       calc
         .withTag({
           src: mate,
@@ -2156,7 +2156,11 @@ describe('Vivian', () => {
       'anomBuildup'
     )
     /** Vivian's Featherbloom buildup with `bonus` Anomaly Buildup Rate on all her hits */
-    const withBonus = (potential: number, bonus: number, mindscape = 0) =>
+    const featherbloomWithAllHitsBonus = (
+      potential: number,
+      bonus: number,
+      mindscape = 0
+    ) =>
       squad([
         {
           key: 'Vivian',
@@ -2165,7 +2169,8 @@ describe('Vivian', () => {
           stats: [ownBuff.combat.anomBuildup_.add(bonus)],
         },
       ]).formula('Vivian', featherbloom)
-    const at = (potential: number, mindscape = 0) =>
+    /** Squad of Vivian alone at `potential` and `mindscape` */
+    const vivianAt = (potential: number, mindscape = 0) =>
       squad([{ key: 'Vivian', potential, mindscape }])
 
     it.each([
@@ -2173,30 +2178,32 @@ describe('Vivian', () => {
       [3, 0.17],
       [6, 0.35],
     ])('at Potential Lv. %i adds %f against Lv. 1', (potential, bonus) => {
-      expect(at(potential).formula('Vivian', featherbloom)).toBeCloseTo(
-        withBonus(1, bonus)
+      expect(vivianAt(potential).formula('Vivian', featherbloom)).toBeCloseTo(
+        featherbloomWithAllHitsBonus(1, bonus)
       )
-      expect(at(potential).formula('Vivian', featherbloom)).toBeGreaterThan(
-        at(1).formula('Vivian', featherbloom)
-      )
+      expect(
+        vivianAt(potential).formula('Vivian', featherbloom)
+      ).toBeGreaterThan(vivianAt(1).formula('Vivian', featherbloom))
     })
 
     it("adds to M2's Ether Anomaly Buildup Rate", () => {
-      expect(at(2, 2).formula('Vivian', featherbloom)).toBeCloseTo(
-        withBonus(1, 0.11, 2)
+      expect(vivianAt(2, 2).formula('Vivian', featherbloom)).toBeCloseTo(
+        featherbloomWithAllHitsBonus(1, 0.11, 2)
       )
     })
 
     it('is zero at Potential Lv. 0 and 1', () => {
-      expect(at(1).formula('Vivian', featherbloom)).toEqual(
-        at(0).formula('Vivian', featherbloom)
+      expect(vivianAt(1).formula('Vivian', featherbloom)).toEqual(
+        vivianAt(0).formula('Vivian', featherbloom)
       )
-      expect(at(1).formula('Vivian', featherbloom)).toBeCloseTo(withBonus(0, 0))
+      expect(vivianAt(1).formula('Vivian', featherbloom)).toBeCloseTo(
+        featherbloomWithAllHitsBonus(0, 0)
+      )
     })
 
     it("leaves her other hits' Anomaly Buildup unchanged", () => {
-      expect(at(6).formula('Vivian', suspension)).toEqual(
-        at(1).formula('Vivian', suspension)
+      expect(vivianAt(6).formula('Vivian', suspension)).toEqual(
+        vivianAt(1).formula('Vivian', suspension)
       )
     })
   })
