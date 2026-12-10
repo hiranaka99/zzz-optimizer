@@ -10,21 +10,10 @@ export class DBLocalStorage implements DBStorage {
   dbVersionKey: DbVersionKey
   dbIndexKey: DbIndexKey
 
-  constructor(storage: Storage, storageType: StorageType = 'go') {
+  constructor(storage: Storage, storageType: StorageType = 'zzz') {
     this.storage = storage
-    switch (storageType) {
-      case 'go':
-        this.dbVersionKey = 'db_ver'
-        this.dbIndexKey = 'dbIndex'
-        break
-      case 'sro':
-        this.dbVersionKey = 'sro_db_ver'
-        this.dbIndexKey = 'sro_dbIndex'
-        break
-      case 'zzz':
-        this.dbVersionKey = 'zzz_db_ver'
-        this.dbIndexKey = 'zzz_dbIndex'
-    }
+    this.dbVersionKey = `${storageType}_db_ver`
+    this.dbIndexKey = `${storageType}_dbIndex`
   }
 
   get keys(): string[] {

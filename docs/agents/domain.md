@@ -2,7 +2,7 @@
 
 How the engineering skills should consume this repo's domain documentation when exploring the codebase.
 
-This repo is **multi-context**: `GLOSSARY-MAP.md` at the root lists one context per library area under `libs/` (ZZZ, Pando, Game-opt, Common, GI, SR).
+This repo is **multi-context**: `GLOSSARY-MAP.md` at the root lists one context per library area under `libs/` (ZZZ, Pando, Game-opt, Common).
 
 ## Before exploring, read these
 
@@ -24,7 +24,7 @@ If any of these files don't exist, **proceed silently**. Don't flag their absenc
     ├── pando/
     │   ├── GLOSSARY.md
     │   └── docs/adr/
-    └── ...                            ← game-opt, common, gi, sr likewise
+    └── ...                            ← game-opt, common likewise
 ```
 
 ## Use the glossary's vocabulary

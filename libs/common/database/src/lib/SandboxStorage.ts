@@ -10,21 +10,10 @@ export class SandboxStorage implements DBStorage {
   dbVersionKey: DbVersionKey
   dbIndexKey: DbIndexKey
 
-  constructor(obj?: Record<string, string>, storageType: StorageType = 'go') {
+  constructor(obj?: Record<string, string>, storageType: StorageType = 'zzz') {
     if (obj) this.storage = obj
-    switch (storageType) {
-      case 'go':
-        this.dbVersionKey = 'db_ver'
-        this.dbIndexKey = 'dbIndex'
-        break
-      case 'sro':
-        this.dbVersionKey = 'sro_db_ver'
-        this.dbIndexKey = 'sro_dbIndex'
-        break
-      case 'zzz':
-        this.dbVersionKey = 'zzz_db_ver'
-        this.dbIndexKey = 'zzz_dbIndex'
-    }
+    this.dbVersionKey = `${storageType}_db_ver`
+    this.dbIndexKey = `${storageType}_dbIndex`
   }
 
   get keys(): string[] {

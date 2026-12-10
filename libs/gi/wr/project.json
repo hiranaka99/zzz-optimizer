@@ -1,8 +1,0 @@
-{
-  "name": "gi-wr",
-  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
-  "sourceRoot": "libs/gi/wr/src",
-  "projectType": "library",
-  "tags": [],
-  "targets": {}
-}
