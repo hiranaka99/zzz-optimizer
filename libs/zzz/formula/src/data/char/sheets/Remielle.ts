@@ -10,6 +10,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
 import {
   allBoolConditionals,
+  notOwnBuff,
   own,
   ownBuff,
   percent,
@@ -31,7 +32,21 @@ const dm = mappedStats.char[key]
 const { char } = own
 
 // Phase Flow: Remielle is in Phase Flow. Prismatic: the enemy has Prismatic
-const { phaseFlow, prismatic } = allBoolConditionals(key)
+const { phaseFlow, prismatic, refringed } = allBoolConditionals(key)
+
+/**
+ * Share by which Remielle's Refringe raises an Anomaly's Anomaly Effect Strength.
+ * Remielle counts herself among the Anomaly agents.
+ */
+const refringeCoefficient = sum(
+  prod(own.final.anomProf, percent(dm.core.refringe_per_anomProf)),
+  cmpGE(
+    team.common.count.withSpecialty('anomaly'),
+    dm.core.refringe_anomalyAgents,
+    percent(dm.core.refringe_anomalyAgents_bonus)
+  ),
+  cmpGE(char.mindscape, 2, percent(dm.m2.refringe_))
+)
 
 // Invitation to Bloom: Anomaly agents in the squad, Remielle included
 const anomalyAgents = team.common.count.withSpecialty('anomaly')
@@ -56,6 +71,19 @@ const sheet = register(
   ...registerAllDmgDazeAndAnom(key, dm),
 
   // Buffs
+  // Shown on her sheet only: Remielle has no Attribute Anomaly of her own
+  registerBuff(
+    'core_refringeCoefficient',
+    ownBuff.combat.anomEffect_.add(refringeCoefficient),
+    undefined,
+    false,
+    false
+  ),
+  // Raises the other members' Attribute Anomaly DMG by the Refringe Coefficient
+  registerBuff(
+    'core_refringed_anomEffect_',
+    notOwnBuff.combat.anomEffect_.add(refringed.ifOn(refringeCoefficient))
+  ),
   // Radiant Turn: squad DMG while Remielle is in Phase Flow
   registerBuff(
     'radiantTurn_common_dmg_',

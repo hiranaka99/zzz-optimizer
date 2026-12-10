@@ -1829,6 +1829,7 @@ describe('Kafka', () => {
 
 describe('Remielle', () => {
   const dm = mappedStats.char.Remielle
+  type RemielleFormula = keyof (typeof formulas)['Remielle'] & string
 
   describe('hand-typed multipliers from the skill text', () => {
     // Expected values worked out from the `{CAL:…}` text at each level
@@ -1863,6 +1864,113 @@ describe('Remielle', () => {
       expect(
         calc.compute(atSkillLevel(own.char[skill], value)).val
       ).toBeCloseTo(expected)
+    })
+  })
+
+  describe('Refringe Coefficient', () => {
+    type Mate = Exclude<CharacterKey, 'Remielle'>
+    /**
+     * Remielle's Refringe Coefficient as shown on her sheet, with her final
+     * Anomaly Proficiency raised to `anomProf` by a combat buff
+     */
+    function refringeCoefficient(
+      anomProf: number,
+      mates: readonly Mate[],
+      mindscape = 0
+    ) {
+      const members = (stats: TagMapNodeEntries) =>
+        squad([
+          { key: 'Remielle', mindscape, stats },
+          ...mates.map((key) => ({ key })),
+        ])
+      const base = members([]).final('Remielle', 'anomProf')
+      return members([ownBuff.combat.anomProf.add(anomProf - base)])
+        .calc.withTag({ src: 'Remielle', dst: 'Remielle' })
+        .compute(read(buffs.Remielle.core_refringeCoefficient.tag, undefined))
+        .val
+    }
+
+    it('is 0.02% of her Anomaly Proficiency with fewer than 3 Anomaly agents', () => {
+      expect(refringeCoefficient(400, ['Yanagi', 'Anby'])).toBeCloseTo(0.08)
+      expect(refringeCoefficient(250, ['Yanagi', 'Anby'])).toBeCloseTo(0.05)
+    })
+
+    it('gains 10% with 3 Anomaly agents, counting Remielle', () => {
+      expect(refringeCoefficient(400, ['Yanagi', 'Jane'])).toBeCloseTo(0.18)
+    })
+
+    it('gains 20% more at Mindscape 2', () => {
+      expect(refringeCoefficient(400, ['Yanagi', 'Anby'], 1)).toBeCloseTo(0.08)
+      expect(refringeCoefficient(400, ['Yanagi', 'Anby'], 2)).toBeCloseTo(0.28)
+      expect(refringeCoefficient(400, ['Yanagi', 'Jane'], 2)).toBeCloseTo(0.38)
+    })
+  })
+
+  describe('Refringed', () => {
+    /** Remielle at M2 with 400 Anomaly Proficiency (38%), Yanagi and Jane */
+    const withMates = (refringed: number) => {
+      const base = squad([
+        { key: 'Remielle' },
+        { key: 'Yanagi' },
+        { key: 'Jane' },
+      ]).final('Remielle', 'anomProf')
+      return squad([
+        {
+          key: 'Remielle',
+          mindscape: 2,
+          stats: [ownBuff.combat.anomProf.add(400 - base)],
+          conds: { [conditionals.Remielle.refringed.name]: refringed },
+        },
+        { key: 'Yanagi' },
+        { key: 'Jane' },
+      ])
+    }
+
+    it("multiplies a teammate's Attribute Anomaly DMG by 1 + the Refringe Coefficient", () => {
+      const [on, off] = [withMates(1), withMates(0)]
+      for (const mate of ['Yanagi', 'Jane'] as const)
+        expect(
+          on.formula(mate, 'anomalyDmgInst') /
+            off.formula(mate, 'anomalyDmgInst'),
+          mate
+        ).toBeCloseTo(1.38)
+    })
+
+    it("leaves a teammate's Disorder, Vortex and Abloom DMG unchanged", () => {
+      const [on, off] = [withMates(1), withMates(0)]
+      for (const name of [
+        'disorderDmgInst_electric',
+        'vortexDmgInst_electric',
+        'abloomDmgInst',
+      ] as const)
+        expect(on.formula('Yanagi', name), name).toEqual(
+          off.formula('Yanagi', name)
+        )
+    })
+
+    it("leaves Remielle's own formulas unchanged", () => {
+      const [on, off] = [withMates(1), withMates(0)]
+      for (const name of Object.keys(formulas.Remielle) as RemielleFormula[])
+        expect(on.formula('Remielle', name), name).toEqual(
+          off.formula('Remielle', name)
+        )
+    })
+
+    it('changes nothing for any teammate while off', () => {
+      const plain = squad([
+        { key: 'Remielle' },
+        { key: 'Yanagi' },
+        { key: 'Jane' },
+      ])
+      const off = withMates(0)
+      for (const mate of ['Yanagi', 'Jane'] as const) {
+        expect(off.final(mate, 'anomEffect_'), mate).toEqual(0)
+        for (const name of Object.keys(formulas[mate]))
+          expect(
+            off.formula(mate, name as 'anomalyDmgInst'),
+            `${mate} ${name}`
+          ).toEqual(plain.formula(mate, name as 'anomalyDmgInst'))
+      }
     })
   })
 
