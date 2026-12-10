@@ -1994,6 +1994,86 @@ describe('Vivian', () => {
     })
   })
 
+  describe('Featherbloom stacks (Potential Awakening)', () => {
+    const stacksCond = conditionals.Vivian.featherbloom_stacks
+    const suspension = formulaName('BasicAttackFlutteringFrockSuspension_0')
+    /** Vivian at `potential` with `stacks` Featherbloom stacks, and Anby */
+    const withStacks = (potential: number, stacks?: number) =>
+      squad([
+        {
+          key: 'Vivian',
+          potential,
+          conds: stacks === undefined ? {} : { [stacksCond.name]: stacks },
+        },
+        { key: 'Anby' },
+      ])
+    const base = withStacks(0)
+
+    it('is a stack control from 0 to 3, at 0 by default', () => {
+      expect(stacksCond).toMatchObject({ type: 'num', min: 0, max: 3 })
+      const unset = withStacks(2)
+      const zero = withStacks(2, 0)
+      expect(unset.final('Vivian', 'anomMas')).toEqual(
+        zero.final('Vivian', 'anomMas')
+      )
+      expect(unset.formula('Anby', anbyHit)).toEqual(
+        zero.formula('Anby', anbyHit)
+      )
+    })
+
+    it.each([
+      // Potential Lv., stacks, Anomaly Mastery, squad DMG
+      [2, 3, 6, 0.21],
+      [6, 3, 18, 0.21],
+      [2, 1, 2, 0.07],
+    ])('at Potential Lv. %i with %i stacks: +%i Anomaly Mastery for Vivian, +%f DMG for the squad', (potential, stacks, anomMas, dmg_) => {
+      const buffed = withStacks(potential, stacks)
+      expect(buffed.final('Vivian', 'anomMas')).toBeCloseTo(
+        base.final('Vivian', 'anomMas') + anomMas
+      )
+      // Neither Anby nor Vivian has another DMG bonus here
+      expect(buffed.formula('Anby', anbyHit)).toBeCloseTo(
+        (1 + dmg_) * base.formula('Anby', anbyHit)
+      )
+      expect(buffed.formula('Vivian', suspension)).toBeCloseTo(
+        (1 + dmg_) * base.formula('Vivian', suspension)
+      )
+      // Anomaly Mastery is Vivian's only
+      expect(buffed.final('Anby', 'anomMas')).toEqual(
+        base.final('Anby', 'anomMas')
+      )
+    })
+
+    it.each([
+      [2, 0],
+      [0, 3],
+      [1, 3],
+    ])('changes nothing at Potential Lv. %i with %i stacks', (potential, stacks) => {
+      const vivian = withStacks(potential, stacks)
+      expect(vivian.final('Vivian', 'anomMas')).toEqual(
+        base.final('Vivian', 'anomMas')
+      )
+      expect(vivian.formula('Anby', anbyHit)).toEqual(
+        base.formula('Anby', anbyHit)
+      )
+      expect(vivian.formula('Vivian', suspension)).toEqual(
+        base.formula('Vivian', suspension)
+      )
+    })
+
+    it("lists the squad DMG under Vivian in a teammate's buff list", () => {
+      const { calc } = withStacks(2, 3)
+      const listed = listTeammateTeamBuffReads(
+        calc.withTag({ src: 'Vivian', dst: 'Anby' }),
+        'Vivian',
+        0
+      )
+      expect(listed.map(({ tag }) => tag.name)).toContain(
+        'potential_common_dmg_'
+      )
+    })
+  })
+
   describe('Potential Awakening: Abloom DMG ratio', () => {
     const abloomOn = { [conditionals.Vivian.abloom.name]: 1 }
     // An Ether and an Electric teammate

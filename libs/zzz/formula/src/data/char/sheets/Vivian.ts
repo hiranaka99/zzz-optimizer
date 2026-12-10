@@ -4,6 +4,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
 import {
   allBoolConditionals,
+  allNumConditionals,
   customDmg,
   own,
   ownBuff,
@@ -29,6 +30,13 @@ const { char } = own
 
 const { abloom, prophecy, fluttering_featherbloom_used } =
   allBoolConditionals(key)
+// Potential: stacks from using Basic Attack: Featherbloom
+const { featherbloom_stacks } = allNumConditionals(
+  key,
+  true,
+  0,
+  dm.potential.max_stacks[2]
+)
 
 const abilityCheck = (node: NumNode | number) =>
   cmpGE(
@@ -230,6 +238,24 @@ const sheet = register(
     teamBuff.combat.buff_.ether.addWithDmgType(
       'disorder',
       abilityCheck(percent(dm.ability.ether_anom_dmg_))
+    )
+  ),
+  registerBuff(
+    'potential_common_dmg_',
+    teamBuff.combat.common_dmg_.add(
+      prod(
+        featherbloom_stacks,
+        percent(subscript(char.potential, dm.potential.common_dmg_))
+      )
+    )
+  ),
+  registerBuff(
+    'potential_anomMas',
+    ownBuff.combat.anomMas.add(
+      prod(
+        featherbloom_stacks,
+        subscript(char.potential, dm.potential.anomMas)
+      )
     )
   ),
   registerBuff(
