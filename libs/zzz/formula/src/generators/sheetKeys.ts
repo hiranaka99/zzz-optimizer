@@ -1,0 +1,13 @@
+import {
+  allCharacterKeys,
+  allDiscSetKeys,
+  allWengineKeys,
+} from '@genshin-optimizer/zzz/consts'
+import { commonSheets } from '../data/util/listing'
+
+export const sheetKeys = {
+  char: allCharacterKeys,
+  disc: allDiscSetKeys,
+  wengine: allWengineKeys,
+  common: commonSheets,
+}

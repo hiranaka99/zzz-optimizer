@@ -143,7 +143,7 @@ export function UploadCard({
               <Typography>
                 {ignoreDups
                   ? t('uploadCard.tooltip.ignoreDup')
-                  : t('uploadCard.tooltip.detectdup')}
+                  : t('uploadCard.tooltip.detectDup')}
               </Typography>
             }
             placement="top"

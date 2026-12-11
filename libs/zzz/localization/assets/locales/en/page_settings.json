@@ -38,10 +38,10 @@
     },
     "hint": "Load your JSON file here...",
     "tooltip": {
-      "ignoreDup": "Do not detect upgrades/duplicates. The import will be added on top of existing SRO inventory.",
-      "detectDup": "Find upgrades/duplicates in the SRO inventory and merge the import into SRO.",
+      "ignoreDup": "Add imported discs to your inventory without checking for upgrades or duplicates.",
+      "detectDup": "Match imported discs to your inventory and merge upgrades and duplicates.",
       "keepNotInImport": "Assume the import is a partial inventory. Nothing will be deleted.",
-      "delNotInImport": "Assume the import is your full inventory. Items in the SRO Inventory that don't exist in the import will be deleted."
+      "delNotInImport": "Treat the import as your full inventory. If it contains any valid discs, delete discs missing from the import."
     },
     "hintPaste": "...or paste your data below.",
     "dbSource": "Data source:",

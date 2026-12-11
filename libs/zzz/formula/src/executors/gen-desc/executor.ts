@@ -4,14 +4,9 @@ import {
   extractCondMetadata,
   extractFormulaMetadata,
 } from '@genshin-optimizer/game-opt/formula'
-import {
-  allCharacterKeys,
-  allDiscSetKeys,
-  allWengineKeys,
-} from '@genshin-optimizer/zzz/consts'
 import { workspaceRoot } from '@nx/devkit'
 import { data } from '../../data'
-import { commonSheets, type Tag } from '../../data/util'
+import type { Tag } from '../../data/util'
 import type { CatalogListing } from '../../formulaCatalogBuild'
 import { buildFormulaCatalog } from '../../formulaCatalogBuild'
 import {
@@ -19,6 +14,7 @@ import {
   provisionalFormulaMetaKey,
 } from '../../formulaMeta'
 import { STAT_SHEET } from '../../formulaRef'
+import { sheetKeys } from '../../generators/sheetKeys'
 import { stripCalcContextTag } from '../../hit'
 import type { GenDescExecutorSchema } from './schema'
 
@@ -147,12 +143,7 @@ export default async function runExecutor(
   const root = path.join(workspaceRoot, outputPath)
   const files: Record<string, string> = {}
   const metadata = Object.entries({ formulas, buffs, conditionals })
-  for (const [type, keys] of Object.entries({
-    char: allCharacterKeys,
-    wengine: allWengineKeys,
-    disc: allDiscSetKeys,
-    common: commonSheets,
-  })) {
+  for (const [type, keys] of Object.entries(sheetKeys)) {
     for (const key of keys) {
       for (const [name, sheets] of metadata) {
         files[path.join(root, type, key, `${name}.ts`)] = `

@@ -7,7 +7,7 @@
   "moreFilters": "More filters",
   "clearAll": "Clear all",
   "filtering": "Filtering:",
-  "countOf": "{{count}} of {{total}}",
+  "countOf": "<strong>{{count}}</strong> of {{total}}",
   "close": "Close",
   "discFilter": "Disc Filter",
   "sortMap": {

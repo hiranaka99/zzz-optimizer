@@ -6,6 +6,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { linesFromImage } from './ScanningUtil'
 import { playScanErrorSound } from './scanSounds'
 
+export type ScanPreview = Omit<Processed, 'disc'>
+
 export function useHandleScanningQueue(
   onShow: () => void,
   setDiscFromScan: (disc: Partial<ICachedDisc>) => void
@@ -16,9 +18,7 @@ export function useHandleScanningQueue(
 
   const [{ processedNum, outstandingNum, scanningNum }, setScanningData] =
     useState({ processedNum: 0, outstandingNum: 0, scanningNum: 0 })
-  const [scannedData, setScannedData] = useState<
-    undefined | Omit<Processed, 'disc'>
-  >()
+  const [scannedData, setScannedData] = useState<ScanPreview>()
 
   const queueTotal = processedNum + outstandingNum + scanningNum
   const queueBusy = !!(processedNum || outstandingNum || scanningNum)

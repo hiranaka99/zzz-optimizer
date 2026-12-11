@@ -35,7 +35,6 @@ import {
   Typography,
 } from '@mui/material'
 import {
-  type JSX,
   type ReactNode,
   useCallback,
   useContext,
@@ -276,14 +275,6 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
   )
 }
 
-function Monospace({ value }: { value: number }): JSX.Element {
-  const str = value.toLocaleString()
-  return (
-    <Box component="span" sx={{ fontFamily: 'Monospace', display: 'inline' }}>
-      {str}
-    </Box>
-  )
-}
 function ProgressIndicator(props: { progress: Progress }) {
   const { t } = useTranslation('page_optimize')
   const { computed, remaining, skipped, total } = props.progress
@@ -293,19 +284,20 @@ function ProgressIndicator(props: { progress: Progress }) {
     ? (remaining / unskipped) * (Math.log1p(unskipped) / Math.log1p(total))
     : 0
   return (
-    <Box>
+    <Box sx={{ fontVariantNumeric: 'tabular-nums' }}>
       <Typography>
-        {t('computed')}: <Monospace value={computed} /> /{' '}
-        <Monospace value={unskipped} />{' '}
+        {t('computed')}: <strong>{computed.toLocaleString()}</strong> /{' '}
+        <strong>{unskipped.toLocaleString()}</strong>
       </Typography>
       <Typography>
-        {t('computedAndSkipped')}: <Monospace value={computed + skipped} /> /{' '}
-        <Monospace value={total} />
+        {t('computedAndSkipped')}:{' '}
+        <strong>{(computed + skipped).toLocaleString()}</strong> /{' '}
+        <strong>{total.toLocaleString()}</strong>
       </Typography>
       <LinearProgress // ideally, it should be | <computed> | <remaining> | <skipped> |
         variant="determinate"
         value={(1 - remRatio) * 100}
-        sx={{ height: 10, borderRadius: 5 }}
+        sx={{ height: 10, borderRadius: '4px' }}
       />
     </Box>
   )
