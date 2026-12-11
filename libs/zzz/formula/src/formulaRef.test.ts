@@ -130,6 +130,19 @@ describe('FormulaRef catalog invariants', () => {
     expect(validateFormulaRef('Anby')).toBeUndefined()
   })
 
+  it('rejects inherited properties as saved target names or dimensions', () => {
+    expect(
+      validateFormulaRef({
+        sheet: STAT_SHEET,
+        name: 'constructor',
+        dim: 'final',
+      })
+    ).toBeUndefined()
+    expect(
+      validateFormulaRef({ sheet: STAT_SHEET, name: 'atk', dim: 'toString' })
+    ).toBeUndefined()
+  })
+
   it('sameFormula ignores dim', () => {
     const standard: FormulaRef = {
       sheet: 'Anby',

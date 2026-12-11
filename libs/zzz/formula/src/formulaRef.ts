@@ -125,9 +125,10 @@ function catalogEntryForDim(
   dim: string,
   catalog: FormulaCatalog
 ): FormulaCatalogEntry | undefined {
-  const entry = catalog[ref.sheet]?.[ref.name]
-  if (!entry || !(dim in entry.dims)) return undefined
-  return entry
+  const entries = catalog[ref.sheet]
+  if (!entries || !Object.hasOwn(entries, ref.name)) return undefined
+  const entry = entries[ref.name]
+  return Object.hasOwn(entry.dims, dim) ? entry : undefined
 }
 
 function overlayFields(
