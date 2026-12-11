@@ -48,9 +48,11 @@ export class Calculator<
   ): CalcMeta<Tag_, COp> {
     let x = _x.filter((x) => !!x) as CalcResult<number, CalcMeta<Tag_, COp>>[]
     const info = extractInfo(x, br)
-    // A read of a named value keeps its own name when it collapses onto its
-    // only operand, instead of taking the operand's name
-    const outerName = op === 'read' && isNamedTag(tag)
+    // A value named inline, e.g. `tag(sum(...), { q })`
+    const namedInline = op === 'tag' && !!(nTag as Partial<Tag_> | undefined)?.q
+    // A read of a named value, or a value named inline, keeps its own name
+    // when it collapses onto its only operand, instead of taking the operand's
+    const outerName = (op === 'read' || namedInline) && isNamedTag(tag)
 
     function finalize(meta: CalcMeta<Tag_, COp>): CalcMeta<Tag_, COp> {
       if (tag && (!meta.tag || (outerName && meta.tag !== tag)))
@@ -69,10 +71,26 @@ export class Calculator<
       extraCats?: (keyof Tag_)[]
     ): CalcMeta<Tag_, COp> {
       let { meta } = result
-      if (meta.conds !== info.conds) meta = { ...meta, ...info }
+      if (showsNamedOperand(meta))
+        meta = newMeta('sum', [
+          result as CalcResult<number, CalcMeta<Tag_, COp>>,
+        ])
+      else if (meta.conds !== info.conds) meta = { ...meta, ...info }
       if (extraCats?.some((c) => !meta.usedCats.has(c)))
         meta = { ...meta, usedCats: new Set([...meta.usedCats, ...extraCats]) }
       return finalize(meta)
+    }
+    /**
+     * Whether a named value that collapses onto a named operand shows that
+     * operand as its formula, where taking the operand over would hide it:
+     * - a value named inline over one of its named parts, e.g. a DMG
+     *   Multiplier that is only its Base when its Growth term is 0
+     * - a read that is another entity's named constant as is, e.g. a factor
+     *   that is an enemy stat, which would otherwise leave a bare number
+     */
+    function showsNamedOperand(meta: CalcMeta<Tag_, COp>): boolean {
+      if (!outerName || !isNamed(meta) || meta.tag === tag) return false
+      return namedInline || (meta.op === 'const' && meta.tag!.et !== tag!.et)
     }
 
     if (op === 'read' && tag?.qt === 'cond') {

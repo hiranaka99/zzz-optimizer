@@ -186,6 +186,7 @@ export const statKeyTextMap: Partial<Record<string, string>> = {
   dazeRes_: 'Enemy Daze RES',
   dazeRed_: 'Enemy Daze Taken Reduction',
   dmgInc_: 'Enemy DMG Taken Increase',
+  dmgRed_: 'Enemy DMG Taken Reduction',
   direct_dmg_: 'Direct DMG Bonus',
 
   initial_hp: 'Initial HP',

@@ -7,6 +7,7 @@ import type { CalcMeta } from '@genshin-optimizer/game-opt/engine'
 import type { FormulaText } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CalcResult } from '@genshin-optimizer/pando/engine'
 import type { Tag } from '@genshin-optimizer/zzz/formula'
+import { isHitDmgQ } from '@genshin-optimizer/zzz/formula'
 import type { ReactNode } from 'react'
 import { Fragment } from 'react'
 import { TagDisplay } from './components'
@@ -14,6 +15,13 @@ import { formulaValueKind, formulaValueString } from './formulaValueKind'
 import { enemyStatLabel } from './tagLabel'
 
 type Output = CalcMeta<Tag, never>
+
+/**
+ * Named factors of the damage formula that have a breakdown. A row for one of
+ * these also brings the rows of the factors nested in it, so the DMG
+ * Multiplier inside Base DMG gets its own row in the hit's tooltip.
+ */
+const factorRows = new WeakSet<FormulaText>()
 
 export function formulaText(
   data: CalcResult<number, Output>,
@@ -37,6 +45,8 @@ export function formulaText(
       const text = formulaText(op, cache)
       if (text.name) {
         deps.add(text)
+        if (factorRows.has(text))
+          text.deps.forEach((dep) => factorRows.has(dep) && deps.add(dep))
         return text.name
       }
       text.deps.forEach((dep) => deps.add(dep))
@@ -124,8 +134,21 @@ export function formulaText(
     sheet,
     deps: [...new Set(deps)],
   }
+  if (usedTag && op !== 'const' && isFactor(data)) factorRows.add(result)
   cache.set(data, result)
   return result
+}
+
+/**
+ * Whether `data` is a factor of the damage formula (a multiplier, or a hit's
+ * Base DMG), rather than a stat that goes into one. The rows of stats are not
+ * lifted: tracing a stat to its sources is a different breakdown.
+ */
+function isFactor(data: CalcResult<number, Output>): boolean {
+  const { qt, q } = data.meta.tag ?? {}
+  if (!q) return false
+  if (qt === 'dmg') return q !== 'mv_mult_' // DMG Multiplier Increase is a stat
+  return qt === 'formula' && q.endsWith('Base') && isHitDmgQ(q.slice(0, -4))
 }
 
 function FormulaName({ tag }: { tag: Tag }) {
