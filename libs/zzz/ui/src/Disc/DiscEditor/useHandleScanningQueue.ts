@@ -2,7 +2,7 @@ import { shouldShowDevComponents } from '@genshin-optimizer/common/util'
 import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
 import type { Processed } from '@genshin-optimizer/zzz/disc-scanner'
 import { ScanningQueue } from '@genshin-optimizer/zzz/disc-scanner'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { linesFromImage } from './ScanningUtil'
 import { playScanErrorSound } from './scanSounds'
 
@@ -10,10 +10,9 @@ export function useHandleScanningQueue(
   onShow: () => void,
   setDiscFromScan: (disc: Partial<ICachedDisc>) => void
 ) {
-  const queueRef = useRef(
-    new ScanningQueue(linesFromImage, shouldShowDevComponents)
+  const [queue] = useState(
+    () => new ScanningQueue(linesFromImage, shouldShowDevComponents)
   )
-  const queue = queueRef.current
 
   const [{ processedNum, outstandingNum, scanningNum }, setScanningData] =
     useState({ processedNum: 0, outstandingNum: 0, scanningNum: 0 })
@@ -24,20 +23,21 @@ export function useHandleScanningQueue(
   const queueTotal = processedNum + outstandingNum + scanningNum
   const queueBusy = !!(processedNum || outstandingNum || scanningNum)
 
-  const addFiles = useCallback(
-    (files: File[]) => {
-      onShow()
-      queue.addFiles(files.map((f) => ({ f, fName: f.name })))
+  const addCapture = useCallback(
+    (panel: ImageData) => {
+      const timestamp = new Date().toISOString().replace(/[:.]/g, '-')
+      queue.addFiles([{ panel, fName: `screen-capture-${timestamp}.png` }])
     },
-    [onShow, queue]
+    [queue]
   )
 
   const uploadFiles = useCallback(
     (files?: FileList | null) => {
       if (!files) return
-      addFiles(Array.from(files))
+      onShow()
+      queue.addFiles(Array.from(files, (f) => ({ f, fName: f.name })))
     },
-    [addFiles]
+    [onShow, queue]
   )
 
   const clearQueue = useCallback(() => {
@@ -52,6 +52,7 @@ export function useHandleScanningQueue(
     queue.callback = setScanningData
     return () => {
       queue.callback = () => {}
+      queue.clearQueue()
     }
   }, [queue])
 
@@ -73,7 +74,7 @@ export function useHandleScanningQueue(
     scanningNum,
     queueTotal,
     queueBusy,
-    addFiles,
+    addCapture,
     uploadFiles,
     clearQueue,
     clearScannedData,
