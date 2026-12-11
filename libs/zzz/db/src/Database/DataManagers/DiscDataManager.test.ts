@@ -1,5 +1,6 @@
 import { createTestDBStorage } from '@genshin-optimizer/common/database'
 import { allDiscSetKeys } from '@genshin-optimizer/zzz/consts'
+import type { IDisc } from '@genshin-optimizer/zzz/zood'
 import { ZzzDatabase } from '../Database'
 import { validateDiscBasedOnRarity } from './DiscDataManager'
 
@@ -11,6 +12,99 @@ describe('DiscDataManager', () => {
     const dbStorage = createTestDBStorage('zzz')
     database = new ZzzDatabase(1, dbStorage)
     discs = database.discs
+  })
+
+  const disc: IDisc = {
+    setKey: 'AstralVoice',
+    rarity: 'S',
+    level: 3,
+    slotKey: '4',
+    mainStatKey: 'hp_',
+    substats: [
+      { key: 'atk_', upgrades: 1 },
+      { key: 'def_', upgrades: 1 },
+      { key: 'crit_', upgrades: 1 },
+      { key: 'crit_dmg_', upgrades: 1 },
+    ],
+    location: '',
+    lock: false,
+    trash: false,
+  }
+
+  it('reviews each copy with its later duplicates in match order, excluding upgrades', () => {
+    discs.set('first', disc)
+    discs.set('other', { ...disc, setKey: 'SwingJazz' })
+    discs.set('equipped', { ...disc, location: 'Nicole' })
+    discs.set('locked', { ...disc, lock: true })
+    discs.set('lower', {
+      ...disc,
+      level: 2,
+      substats: disc.substats.slice(0, 3),
+    })
+    discs.set('otherCopy', { ...disc, setKey: 'SwingJazz' })
+    discs.set('spare', disc)
+    discs.set('secondAgent', { ...disc, location: 'Anby' })
+    discs.set('differentSlot', { ...disc, slotKey: '6' })
+    discs.set('differentMainStat', { ...disc, mainStatKey: 'anomProf' })
+    discs.set('differentRarity', { ...disc, rarity: 'A' })
+    discs.set('differentOrder', {
+      ...disc,
+      substats: [...disc.substats].reverse(),
+    })
+
+    // Worked example of the original review. Later copies in the same
+    // location come first (newest first), then the other locations in order.
+    const ids = discs
+      .findDuplicateGroups()
+      .map((group) => group.map((d) => d.id))
+    expect(ids).toEqual([
+      ['first', 'spare', 'locked', 'equipped', 'secondAgent'],
+      ['other', 'otherCopy'],
+      ['equipped', 'locked', 'spare', 'secondAgent'],
+      ['locked', 'spare', 'secondAgent'],
+      ['spare', 'secondAgent'],
+    ])
+  })
+
+  it('keeps duplicates and upgrades separate and prefers matching locations among eligible IDs', () => {
+    const lower = { ...disc, level: 2, substats: disc.substats.slice(0, 3) }
+    discs.set('stored', disc)
+    discs.set('equipped', { ...disc, location: 'Anby' })
+    discs.set('omitted', disc)
+    discs.set('lowerEquipped', { ...lower, location: 'Nicole' })
+    discs.set('lowerStored', lower)
+    discs.set('noExtraRoll', { ...disc, level: 2 })
+    discs.set('otherSlot', { ...lower, slotKey: '6' })
+    const eligible = new Set([
+      'equipped',
+      'lowerEquipped',
+      'missing',
+      'stored',
+      'noExtraRoll',
+      'lowerStored',
+      'otherSlot',
+    ])
+    const { duplicated, upgraded } = discs.findDups(disc, eligible)
+    expect(duplicated.map((d) => d.id)).toEqual(['stored', 'equipped'])
+    expect(upgraded.map((d) => d.id)).toEqual(['lowerStored', 'lowerEquipped'])
+  })
+
+  it('reflects edits and equipment changes when duplicate review reopens', () => {
+    const id = discs.new(disc)
+    const copy = discs.new(disc)
+    expect(discs.findDuplicateGroups()).toHaveLength(1)
+    discs.set(copy, { lock: true, location: 'Anby' })
+    expect(discs.findDuplicateGroups()[0][1]).toMatchObject({
+      id: copy,
+      lock: true,
+      location: 'Anby',
+    })
+    discs.set(copy, { setKey: 'SwingJazz' })
+    expect(discs.findDuplicateGroups()).toEqual([])
+    discs.set(copy, { setKey: 'AstralVoice' })
+    discs.remove(id)
+    expect(discs.findDuplicateGroups()).toEqual([])
+    expect(discs.keys).toEqual([copy])
   })
 
   it('should reject substat with same key as mainstat', () => {
