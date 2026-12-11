@@ -5,7 +5,8 @@ import { z } from 'zod'
 import type { DiscIds, ZzzDatabase } from '../..'
 import { DataManager } from '../DataManager'
 
-const discIdValueSchema = z.union([z.string(), z.undefined()])
+// JSON omits the keys for unequipped slots when serializing DiscIds.
+const discIdValueSchema = z.string().optional()
 const discIdsSchema = zodTypedRecord(
   allDiscSlotKeys,
   discIdValueSchema
