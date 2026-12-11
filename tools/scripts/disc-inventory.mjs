@@ -95,6 +95,34 @@ export async function checkInventory(page, count) {
     assert.equal(await anchor.textContent(), original)
   }
 
+  // When the grid narrows, a focused disc several rows below the top
+  // should still be usable without hunting for it by scrolling.
+  const active = card(410).getByRole('button', { name: 'Edit Disc' })
+  await active.focus()
+  for (const [width, columns] of [
+    [390, 1],
+    [viewport.width, 4],
+  ]) {
+    await page.setViewportSize({ ...viewport, width })
+    await page.waitForFunction(
+      (columns) => {
+        const active = document.activeElement
+        const grid = active.closest('[aria-posinset="410"]')?.parentElement
+        const { x, y, width, height } = active.getBoundingClientRect()
+        return (
+          grid &&
+          getComputedStyle(grid).gridTemplateColumns.split(' ').length ===
+            columns &&
+          active.contains(
+            document.elementFromPoint(x + width / 2, y + height / 2)
+          )
+        )
+      },
+      columns,
+      { timeout: 3000 }
+    )
+  }
+  await page.evaluate((y) => scrollTo(0, y), 100 * pitch)
   const target = card(421)
   const picker = target.getByRole('combobox')
   const focused = async (control) =>

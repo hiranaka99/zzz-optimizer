@@ -48,10 +48,17 @@ export function DiscGrid({
         Math.floor((node.clientWidth + gap) / (minWidth + gap))
       )
       if (next !== columns) {
-        // The header and command bar stay above the first visible row.
-        const anchor = Math.floor(window.scrollY / pitch) * columns
+        // Keep a visible keyboard target at its current height. If the user
+        // has scrolled away from focus, anchor the first visible row instead.
+        const active = node.querySelector(':scope > li:focus-within')
+        const rect = active?.getBoundingClientRect()
+        const anchor =
+          active && rect && rect.top >= 0 && rect.bottom <= window.innerHeight
+            ? Number(active.getAttribute('aria-posinset')) - 1
+            : Math.floor(window.scrollY / pitch) * columns
         restoreY.current =
-          Math.floor(anchor / next) * pitch + (window.scrollY % pitch)
+          window.scrollY +
+          (Math.floor(anchor / next) - Math.floor(anchor / columns)) * pitch
         setColumns(next)
       }
       measure()
