@@ -1,5 +1,3 @@
-import { fileURLToPath } from 'node:url'
-import { Worker as NodeWorker } from 'node:worker_threads'
 import { objKeyMap } from '@genshin-optimizer/common/util'
 import {
   type Candidate,
@@ -15,40 +13,17 @@ import {
 } from '@genshin-optimizer/zzz/consts'
 import type { ICachedDisc, ICachedWengine } from '@genshin-optimizer/zzz/db'
 import { zzzCalculatorWithValues } from '@genshin-optimizer/zzz/formula'
-import { buildSync } from 'esbuild'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { rainbowFilter } from './filters'
-import { createOptimizeConfig } from './index'
-
-// Run the coordinator's actual worker entry point, adapting only the Web Worker transport.
-let workerSource: string
-class TestWorker extends NodeWorker {
-  onmessage?: (event: MessageEvent) => void
-
-  constructor(url: URL) {
-    workerSource ??= buildSync({
-      entryPoints: [fileURLToPath(url)],
-      bundle: true,
-      platform: 'node',
-      write: false,
-      banner: {
-        js: `
-          const { parentPort } = require('node:worker_threads')
-          globalThis.postMessage = data => parentPort.postMessage(data)
-          globalThis.onmessage = undefined
-          parentPort.on('message', data => globalThis.onmessage({ data }))
-        `,
-      },
-    }).outputFiles[0].text
-    super(workerSource, { eval: true, execArgv: [] })
-    this.on('message', (data) =>
-      this.onmessage?.(new MessageEvent('message', { data }))
-    )
-  }
-}
+import {
+  type CreateSolverConfigArgs,
+  createOptimizeConfig,
+  getEligibleEquipment,
+} from './index'
 
 beforeEach(() => {
-  vi.stubGlobal('Worker', TestWorker)
+  vi.stubGlobal('Worker', SolverWorker)
 })
 afterEach(() => vi.unstubAllGlobals())
 
@@ -76,6 +51,182 @@ const engine: ICachedWengine = {
   location: '',
   lock: false,
 }
+
+const filters: Parameters<typeof getEligibleEquipment>[1] = {
+  levelLow: 12,
+  levelHigh: 15,
+  useEquipped: false,
+  slot4: ['hp_'],
+  slot5: ['hp_'],
+  slot6: ['hp_'],
+  optWengine: true,
+  wlevelLow: 50,
+  wlevelHigh: 59,
+  useEquippedWengine: false,
+  wEngineTypes: ['stun'],
+}
+
+test('a level filter that empties a slot prevents both grouped and rainbow searches', () => {
+  const equipment = getEligibleEquipment(
+    'Anby',
+    { ...filters, optWengine: false, levelHigh: 14 },
+    allDiscSlotKeys.map((slot) => ({
+      ...disc(slot, 'AstralVoice'),
+      level: slot === '3' ? 15 : 14,
+    })),
+    [{ ...engine, location: 'Anby' }]
+  )
+  expect(equipment.wengines).toHaveLength(1)
+  expect(equipment.missingSlot).toBe('3')
+  for (const allowRainbow of [true, false]) {
+    expect(
+      createOptimizeConfig({
+        ...equipment,
+        allowRainbow,
+        characterKey: 'Anby',
+        calc: zzzCalculatorWithValues([]),
+        frames: [
+          {
+            tag: { et: 'own', sheet: 'AstralVoice', qt: 'common', q: 'count' },
+            multiplier: 1,
+          },
+        ],
+        setFilter2: [],
+        setFilter4: [],
+        statFilters: [],
+        numWorkers: 1,
+        numOfBuilds: 1,
+        setProgress: () => {},
+      })
+    ).toBeNull()
+  }
+})
+
+test('only eligible equipment can appear in the ranked builds', async () => {
+  const discs = allDiscSlotKeys.map((slot) => disc(slot, 'AstralVoice'))
+  discs[0].location = 'Anby'
+  const equipment = getEligibleEquipment(
+    'Anby',
+    filters,
+    [
+      ...discs,
+      { ...disc('1', 'BloodwingNocturne'), location: 'Billy' },
+      { ...disc('2', 'BloodwingNocturne'), level: 11 },
+      { ...disc('4', 'BloodwingNocturne'), mainStatKey: 'atk_' },
+      { ...disc('5', 'BloodwingNocturne'), level: 12 },
+    ],
+    [
+      engine,
+      { ...engine, id: 'mine', level: 50, location: 'Anby' },
+      { ...engine, id: 'other', level: 55, location: 'Billy' },
+      { ...engine, id: 'low', level: 49 },
+      { ...engine, id: 'attack', level: 55, key: 'TheBrimstone' },
+    ]
+  )
+  const cfg = createOptimizeConfig({
+    characterKey: 'Anby',
+    calc: zzzCalculatorWithValues([]),
+    frames: [
+      {
+        tag: {
+          et: 'own',
+          sheet: 'BloodwingNocturne',
+          qt: 'common',
+          q: 'count',
+        },
+        multiplier: 1,
+      },
+    ],
+    allowRainbow: true,
+    setFilter2: [],
+    setFilter4: [],
+    statFilters: [],
+    ...equipment,
+    numWorkers: 1,
+    numOfBuilds: 10,
+    setProgress: () => {},
+  })
+  expect(await new Solver(cfg!).results).toEqual([
+    {
+      ids: [
+        'mine',
+        'AstralVoice-1',
+        'AstralVoice-2',
+        'AstralVoice-3',
+        'AstralVoice-4',
+        'BloodwingNocturne-5',
+        'AstralVoice-6',
+      ],
+      value: 1,
+    },
+    {
+      ids: [
+        'mine',
+        'AstralVoice-1',
+        'AstralVoice-2',
+        'AstralVoice-3',
+        'AstralVoice-4',
+        'AstralVoice-5',
+        'AstralVoice-6',
+      ],
+      value: 0,
+    },
+  ])
+})
+
+test('changing worker count reuses the formula, changing the target scores the new objective', async () => {
+  const args: CreateSolverConfigArgs & { allowRainbow: boolean } = {
+    characterKey: 'Anby',
+    calc: zzzCalculatorWithValues([]),
+    frames: [
+      {
+        tag: { et: 'own', sheet: 'AstralVoice', qt: 'common', q: 'count' },
+        multiplier: 1,
+      },
+    ],
+    allowRainbow: true,
+    setFilter2: [],
+    setFilter4: [],
+    statFilters: [],
+    wengines: [engine],
+    discsBySlot: objKeyMap(allDiscSlotKeys, (slot) => [
+      disc(slot, 'AstralVoice'),
+      disc(slot, 'BloodwingNocturne'),
+    ]),
+    numWorkers: 1,
+    numOfBuilds: 1,
+    setProgress: () => {},
+  }
+  const first = createOptimizeConfig(args)!
+  expect((await new Solver(first).results)[0].value).toBe(6)
+  // A run can raise its top-N threshold without changing the next search.
+  first.minimum[0] = 7
+  const repeat = createOptimizeConfig({
+    ...args,
+    frames: structuredClone(args.frames),
+    numWorkers: 2,
+  })!
+  expect(repeat.nodes).toBe(first.nodes)
+  expect(repeat.numWorkers).toBe(2)
+  expect((await new Solver(repeat).results)[0]?.value).toBe(6)
+  const changed = createOptimizeConfig({
+    ...args,
+    frames: [
+      {
+        tag: {
+          et: 'own',
+          sheet: 'BloodwingNocturne',
+          qt: 'common',
+          q: 'count',
+        },
+        multiplier: 2,
+      },
+    ],
+  })!
+  const [best] = await new Solver(changed).results
+  expect(best.value).toBe(12)
+  expect(best.ids[1]).toBe('BloodwingNocturne-1')
+})
 
 test('the only legal 4+2 build survives stronger individual discs in slots 5 and 6', async () => {
   const discsBySlot = objKeyMap(allDiscSlotKeys, (slot) => [

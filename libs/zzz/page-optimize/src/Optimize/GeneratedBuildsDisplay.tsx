@@ -44,7 +44,12 @@ function useGeneratedBuildList(listId: string) {
 /**
  * A UI component that renders a list of generated builds
  */
-const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay() {
+const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
+  current,
+}: {
+  current: boolean
+}) {
+  const { t } = useTranslation('page_optimize')
   const { optConfig } = useContext(OptConfigContext)
   const generatedBuildList = useGeneratedBuildList(
     optConfig.generatedBuildListId ?? ''
@@ -59,6 +64,11 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay() {
   )
   return (
     <Stack spacing={1}>
+      {!current && !!generatedBuildList?.builds.length && (
+        <Typography color="text.secondary" role="status">
+          {t('previousSearch')}
+        </Typography>
+      )}
       {generatedBuildList?.builds.map((build, i) => (
         <GeneratedBuildDisplay
           key={`${i}-${build.wengineId}-${Object.values(build.discIds).join(
@@ -66,8 +76,8 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay() {
           )}`}
           build={build}
           index={i}
-          baseValue={baseValue}
-          valueLabel={valueLabel}
+          baseValue={current ? baseValue : undefined}
+          valueLabel={current ? valueLabel : ''}
         />
       ))}
     </Stack>

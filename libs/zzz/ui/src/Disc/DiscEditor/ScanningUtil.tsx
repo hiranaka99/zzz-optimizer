@@ -1,5 +1,7 @@
-import { imageDataToCanvas } from '@genshin-optimizer/common/img-util'
-import type { OcrTextLine } from '@genshin-optimizer/zzz/disc-scanner'
+import {
+  encodeDiscPng,
+  type OcrTextLine,
+} from '@genshin-optimizer/zzz/disc-scanner'
 import type { Block, Line, Scheduler, Word } from 'tesseract.js'
 
 function contentWordsForLine(line: Line) {
@@ -97,11 +99,18 @@ export async function linesFromImage(
         })
       )
     }
-    await Promise.any(batch.workers)
+    // Tesseract reads a canvas asynchronously before posting its job. A
+    // cancelled scan can terminate the worker during that read. Finish the
+    // read here so cancellation can still prevent the dispatch.
+    const [, png] = await Promise.all([
+      Promise.any(batch.workers),
+      encodeDiscPng(imageData).then((blob) => blob.arrayBuffer()),
+    ])
     signal.throwIfAborted()
     const rec = await batch.scheduler.addJob(
       'recognize',
-      imageDataToCanvas(imageData),
+      // Tesseract accepts a byte array in the browser, typed as Node Buffer.
+      new Uint8Array(png) as Buffer,
       {},
       { blocks: true }
     )
