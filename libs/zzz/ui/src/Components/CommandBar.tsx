@@ -144,6 +144,7 @@ export function CommandBarCount({
   const { t } = useTranslation('ui')
   return (
     <Typography
+      component="span"
       variant="body2"
       sx={{
         color: 'text.secondary',
