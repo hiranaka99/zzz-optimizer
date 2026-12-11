@@ -69,7 +69,17 @@ function tooltip(name: string) {
   return {
     headline: text(fText.formula),
     rows: fText.deps.map((dep) => `${text(dep.name)} := ${text(dep.formula)}`),
+    nestedRows: allRows(fText),
   }
+}
+
+/** `name := formula` for every named value under `fText`, nested ones included. */
+function allRows(fText: FormulaText, seen = new Set<FormulaText>()): string[] {
+  return fText.deps.flatMap((dep) => {
+    if (seen.has(dep)) return []
+    seen.add(dep)
+    return [`${text(dep.name)} := ${text(dep.formula)}`, ...allRows(dep, seen)]
+  })
 }
 
 const basicHit = 'BasicAttackTurboVolt_0:standardDmg'
@@ -82,8 +92,8 @@ describe('formulaText for a Basic Attack hit', () => {
   })
 
   it('subtracts with − instead of adding -1 × x or a negative constant', () => {
-    const { rows } = tooltip(basicHit)
-    const all = rows.join('\n')
+    const { nestedRows } = tooltip(basicHit)
+    const all = nestedRows.join('\n')
     expect(all).toContain('953 − PEN 27')
     expect(all).toContain('12 − 1)')
     expect(all).not.toContain('-1')
@@ -92,7 +102,9 @@ describe('formulaText for a Basic Attack hit', () => {
   it('writes max in lowercase without doubled parentheses', () => {
     const { rows } = tooltip(basicHit)
     const defRow = rows.find((row) => row.includes('DEF Multiplier'))
-    expect(defRow).toMatch(/ \/ \(794 \+ max\([^()]*953 − PEN 27, 0\)\)$/)
+    expect(defRow).toMatch(
+      / \/ \(Level Factor 794 \+ max\([^()]*953 − PEN 27, 0\)\)$/
+    )
   })
 
   it('formats percentage stats as %, multipliers as decimals, flat stats plainly', () => {
@@ -123,12 +135,12 @@ describe('formulaText for a Basic Attack hit', () => {
   it('labels enemy stats "Enemy …"', () => {
     const { rows } = tooltip(basicHit)
     expect(rows).toContain(
-      'DEF Multiplier 0.462 := 794 / (794 + max(Enemy DEF 953 − PEN 27, 0))'
+      'DEF Multiplier 0.462 := Level Factor 794 / (Level Factor 794 + max(Enemy DEF 953 − PEN 27, 0))'
     )
   })
 
   it('labels the skill level "Basic Attack Level"', () => {
-    const { rows } = tooltip(basicHit)
-    expect(rows.join('\n')).toContain('(Basic Attack Level 12 − 1)')
+    const { nestedRows } = tooltip(basicHit)
+    expect(nestedRows.join('\n')).toContain('(Basic Attack Level 12 − 1)')
   })
 })

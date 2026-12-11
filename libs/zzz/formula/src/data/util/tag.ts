@@ -190,6 +190,14 @@ export const ownTag = {
     anomaly_crit_mult_: fixed,
     anom_base_mult_: fixed,
     direct_dmg_mult_: fixed,
+    level_factor: fixed,
+    ap_mult_: fixed,
+    anom_lvl_mult_: fixed,
+    // Names of a hit's own constants, tagged inline (see `skillDmgMult`)
+    // rather than read: they are never added to
+    skill_mult_: fixed,
+    skill_mult_base_: fixed,
+    skill_mult_growth_: fixed,
   },
   formula: {
     standardDmgBase: agg,
