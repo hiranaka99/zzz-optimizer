@@ -1,6 +1,4 @@
 import { useDataManagerValues } from '@genshin-optimizer/common/database-ui'
-import { useMediaQueryUp } from '@genshin-optimizer/common/react-util'
-import { useInfScroll } from '@genshin-optimizer/common/ui'
 import {
   filterFunction,
   handleMultiSelect,
@@ -24,7 +22,6 @@ import {
 import AddIcon from '@mui/icons-material/Add'
 import DifferenceIcon from '@mui/icons-material/Difference'
 import {
-  Box,
   Button,
   Skeleton,
   ToggleButton,
@@ -32,6 +29,7 @@ import {
 } from '@mui/material'
 import { Suspense, useCallback, useDeferredValue, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { LocationOptionsProvider } from '../Character/LocationAutocomplete'
 import type { ActiveFilterChip } from '../Components'
 import {
   ActiveFilterChips,
@@ -42,13 +40,12 @@ import {
   FilterPopoverButton,
 } from '../Components'
 import { DiscFilterDisplay, useDiscFilterTotals } from './DiscFilterDisplay'
+import { DiscGrid } from './DiscGrid'
 import { DiscMainStatMultiAutocomplete } from './DiscMainStatMultiAutocomplete'
-import { DISC_ROW_CARD_HEIGHT_PX, DiscRowCard } from './DiscRowCard'
 import { DiscSetMultiAutocomplete } from './DiscSetMultiAutocomplete'
 import { DiscSetName } from './DiscTrans'
 import { SubstatMultiAutocomplete } from './SubstatMultiAutocomplete'
 
-const numToShowMap = { xs: 12, sm: 18, md: 36, lg: 36, xl: 48 }
 const slotHandler = handleMultiSelect([...allDiscSlotKeys])
 
 export type DiscInventoryProps = {
@@ -98,16 +95,6 @@ export function DiscInventory({
   const chips = useActiveDiscFilterChips(filterOption, filterOptionDispatch)
   // Filters that live only in the drawer
   const drawerOnlyCount = chips.filter((c) => c.key.startsWith('more:')).length
-
-  const brPt = useMediaQueryUp()
-  const { numShow, setTriggerElement } = useInfScroll(
-    numToShowMap[brPt],
-    discIds.length
-  )
-  const discsIdsToShow = useMemo(
-    () => discIds.slice(0, numShow),
-    [discIds, numShow]
-  )
 
   const { slotKeys, discSetKeys, mainStatKeys, substats } = filterOption
   const allSlots = slotKeys.length === allDiscSlotKeys.length
@@ -220,29 +207,9 @@ export function DiscInventory({
           />
         }
       >
-        <Box
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
-            gap: 1,
-          }}
-        >
-          {discsIdsToShow.map((discId) => (
-            <DiscRowCard key={discId} discId={discId} onEdit={onEdit} />
-          ))}
-        </Box>
-        {discIds.length !== discsIdsToShow.length && (
-          <Skeleton
-            ref={(node) => {
-              if (!node) return
-              setTriggerElement(node)
-            }}
-            sx={{ borderRadius: 1 }}
-            variant="rectangular"
-            width="100%"
-            height={DISC_ROW_CARD_HEIGHT_PX}
-          />
-        )}
+        <LocationOptionsProvider>
+          <DiscGrid discIds={discIds} onEdit={onEdit} />
+        </LocationOptionsProvider>
       </Suspense>
     </>
   )

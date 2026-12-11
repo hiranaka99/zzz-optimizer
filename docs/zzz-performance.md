@@ -4,7 +4,7 @@ Run the grouped setup benchmark in [the solver guide](../libs/zzz/solver/README.
 
 ## Production browser runs
 
-These PowerShell commands create an isolated test installation under the ignored `tmp` directory. They use the normal Vite production build, synthetic analytics configuration, intercepted local files and fixture release notes. The browser has a fresh profile with four populated databases, one equipped W-Engine, a saved target and a conditional. No user storage, network service or running development server is needed.
+These PowerShell commands create an isolated test installation under the ignored `tmp` directory. They use the normal Vite production build, synthetic analytics configuration, intercepted local files and fixture release notes. The route and search checks use a fresh profile with four populated databases, one equipped W-Engine, a saved target and a conditional. No user storage, network service or running development server is needed.
 
 ```powershell
 npm install --prefix tmp/profile --no-audit --no-fund playwright-core@1.65.1
@@ -27,3 +27,16 @@ Use the same bundled script on the comparison build. Use `6e9de215d` for grouped
 - For Settings, upload a scanner export of the same inventory, toggle both options through all four combinations, then cancel. Confirm a fresh preview, reload, swap to a second database and back, and compare the export. In an isolated test profile also download a backup, delete the fixture, restore the download and reload. Check character equipment, team frames and disc IDs throughout.
 
 These measurements describe one machine. CPU contention, browser caching and the selected number of workers all affect them. Keep timing thresholds out of correctness tests.
+
+## Drive Disc scrolling
+
+After the build and setup above, run these checks from the repository root. Both use the seed-42 development generator and populate only the active database to isolate scrolling from the cost of restoring other databases.
+
+```powershell
+node tmp/profile/run.cjs dist/apps/zzz-frontend inventory 2000
+node tmp/profile/run.cjs dist/apps/zzz-frontend scroll 2000
+```
+
+`inventory` is a correctness check. It walks the list in both directions, checks for gaps and repeated cards, and compares a slot-filtered walk with the original cards. It exercises End and Home, resizes from four columns to two to one and back, and checks Tab and Shift+Tab after scrolling away from the focused disc. It equips, locks and edits that disc, verifies focus and position on return, then filters to equipped discs and reloads in German. The picker should show “Inventar” and the saved agent. Agent names currently fall back to English.
+
+`scroll` measures two consecutive round trips per fresh browser context at 1500 × 950. Each animation frame requests up to four rows of scrolling. If a batch stops advancing for 12 frames, the driver backs up one screen and crosses the loading trigger again. Run this mode on both production builds with the same bundled script. The driver reports median results after two warm-ups and seven measured runs. Frame gaps are the 95th percentile per pass. Blocking sums the portion of each long task above 50 ms. Chromium supplies main-thread task duration, retained JS heap and DOM node counts. Garbage collection runs after timing each pass.

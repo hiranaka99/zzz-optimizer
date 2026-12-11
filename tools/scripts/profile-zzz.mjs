@@ -10,6 +10,7 @@ import {
   ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
 import { chromium } from 'playwright-core'
+import { checkInventory, profileScroll } from './disc-inventory.mjs'
 
 const [directory, mode = 'routes', size = '2000', runs = '9'] =
   process.argv.slice(2)
@@ -40,6 +41,11 @@ function fixture(count) {
       const db = new ZzzDatabase(index, new SandboxStorage())
       for (let i = 0; i < count + (index === 1 ? 0 : index); i++)
         db.discs.new(randomDevDisc())
+      // Isolate retained card memory from inactive database hydration.
+      if (mode === 'inventory' || mode === 'scroll') {
+        db.saveStorage()
+        return Object.fromEntries(db.storage.entries)
+      }
       db.chars.getOrCreate('Anby')
       db.wengines.new({ ...maxedDevWengine('HellfireGears'), location: 'Anby' })
       db.teams.getOrCreate('Anby')
@@ -361,14 +367,29 @@ async function measureRoutes(browser) {
 }
 
 async function main() {
-  assert(['routes', 'grouped', 'rainbow'].includes(mode))
+  assert(['routes', 'grouped', 'rainbow', 'inventory', 'scroll'].includes(mode))
   const browser = await chromium.launch()
   try {
     console.log({ browser: browser.version(), mode, count })
-    const results =
-      mode === 'routes'
-        ? await measureRoutes(browser)
-        : await measureSearch(browser)
+    if (mode === 'inventory') {
+      await checkInventory(await open(browser, '#/discs'), count)
+      console.log('Inventory checks passed')
+      return
+    }
+    let results
+    if (mode === 'scroll') {
+      results = []
+      for (let i = 0; i < repeats; i++) {
+        const page = await open(browser, '#/discs')
+        results.push(await profileScroll(page, count))
+        await page.context().close()
+      }
+    } else {
+      results =
+        mode === 'routes'
+          ? await measureRoutes(browser)
+          : await measureSearch(browser)
+    }
     if (results[0].scores) console.log({ scores: results[0].scores })
     const samples = results.slice(repeats >= 3 ? 2 : 0)
     const medians = {}

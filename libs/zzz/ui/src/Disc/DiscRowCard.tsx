@@ -192,6 +192,7 @@ export const DiscRowCard = memo(function DiscRowCard({
           >
             <Box sx={{ flexGrow: 1, minWidth: 0 }}>
               <LocationAutocomplete
+                aria-label={`${t('disc:filterLocation.location')} ${t('disc:slotName', { slotKey })}`}
                 size="small"
                 locKey={location}
                 setLocKey={setLocation}
