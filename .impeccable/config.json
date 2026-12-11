@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-11T22:32:45.912Z",
+        "reason": "Agent: apps/zzz-frontend/DESIGN.md explicitly requires self-hosted Inter throughout the app. All four generated profiling stylesheets are byte-identical to the ac705c483 baseline."
+      }
+    ]
+  }
+}
