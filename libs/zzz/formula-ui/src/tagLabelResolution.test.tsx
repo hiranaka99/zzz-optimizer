@@ -103,10 +103,50 @@ describe('attributed stat label resolution', () => {
     expect(getTagLabel(tag)).toBe('dmg_mult_')
     const { container } = render(<TagLabel tag={tag} />)
     expect(container.textContent).toContain(
-      'Electric Aftershock DMG Multiplier'
+      'Electric Aftershock DMG Bonus Multiplier'
     )
     expect(container.textContent).not.toContain('electric_dmg_mult_')
     expect(container.querySelector('svg')).toBeTruthy()
+  })
+})
+
+describe('damage multiplier glossary labels', () => {
+  it.each([
+    ['dmg_mult_', own.dmg.dmg_mult_.tag, 'DMG Bonus Multiplier'],
+    ['res_mult_', own.dmg.res_mult_.tag, 'RES Multiplier'],
+    ['dmg_taken_mult_', own.dmg.dmg_taken_mult_.tag, 'DMG Taken Multiplier'],
+  ])('renders %s as the glossary term', (_key, tag, label) => {
+    const { container } = render(<TagLabel tag={tag} />)
+    expect(container.textContent?.trim()).toBe(label)
+  })
+
+  it.each([
+    ['res_mult_', own.dmg.res_mult_.tag, 'Fire Basic RES Multiplier'],
+    [
+      'dmg_taken_mult_',
+      own.dmg.dmg_taken_mult_.tag,
+      'Fire Basic DMG Taken Multiplier',
+    ],
+  ])('qualifies %s with attribute and damage type', (_key, base, label) => {
+    const tag = {
+      ...base,
+      attribute: 'fire' as const,
+      damageType1: 'basic' as const,
+    }
+    const { container } = render(<TagLabel tag={tag} />)
+    expect(container.textContent).toContain(label)
+  })
+
+  it('renders formula *Base reads as Base DMG', () => {
+    const tag = { et: 'own' as const, qt: 'formula' as const, q: 'standardDmgBase' }
+    expect(getTagLabel(tag)).toBe('base')
+    const { container } = render(<TagLabel tag={tag} />)
+    expect(container.textContent?.trim()).toBe('Base DMG')
+  })
+
+  it('keeps the Stun DMG Multiplier name', () => {
+    const { container } = render(<TagLabel tag={enemy.common.stun_.tag} />)
+    expect(container.textContent).toContain('Stun DMG Multiplier')
   })
 })
 
