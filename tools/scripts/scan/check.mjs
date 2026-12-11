@@ -5,6 +5,23 @@ await runEditor(
   process.argv[2],
   async ({ page, open, close, input, button, capture }) => {
     await open()
+    // Cancel while the OCR copy is being encoded, before it can be posted.
+    await page.evaluate(() => {
+      const encode = HTMLCanvasElement.prototype.toBlob
+      let calls = 0
+      HTMLCanvasElement.prototype.toBlob = function (callback, ...args) {
+        if (++calls !== 2) return encode.call(this, callback, ...args)
+        HTMLCanvasElement.prototype.toBlob = encode
+        window.finishEncoding = () => encode.call(this, callback, ...args)
+      }
+    })
+    await input.setInputFiles(card)
+    await page.waitForFunction(() => window.finishEncoding)
+    await button('Clear file-queue').click()
+    await page.evaluate(() => window.finishEncoding())
+    await close()
+    await open()
+
     const gate = Promise.withResolvers()
     await page.route('**/worker.min.js', async (route) => {
       await gate.promise

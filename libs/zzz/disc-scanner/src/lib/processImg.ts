@@ -83,11 +83,11 @@ function ocrLinesForPreview(
   })
 }
 
-function encodePreview(pixels: ImageData) {
+export function encodeDiscPng(pixels: ImageData) {
   return new Promise<Blob>((resolve, reject) => {
     imageDataToCanvas(pixels).toBlob((blob) => {
       if (blob) resolve(blob)
-      else reject(new Error('Could not encode disc preview'))
+      else reject(new Error('Could not encode disc image'))
     })
   })
 }
@@ -116,7 +116,7 @@ export async function processEntry(
   }
 
   const [preview, ocrLines] = await Promise.all([
-    encodePreview(discCardImageData),
+    encodeDiscPng(discCardImageData),
     linesFromImage(bwHeader, signal),
   ])
   const retProcessed: Processed = {
