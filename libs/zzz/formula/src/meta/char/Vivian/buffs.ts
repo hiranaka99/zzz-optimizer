@@ -149,18 +149,6 @@ export const buffs = {
       name: 'm2_ether_anomBuildup_',
     },
   },
-  m2_anom_mv_mult_: {
-    sheet: 'Vivian',
-    name: 'm2_anom_mv_mult_',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'anom_mv_mult_',
-      sheet: 'Vivian',
-      damageType1: 'abloom',
-      name: 'm2_anom_mv_mult_',
-    },
-  },
   m2_resIgn_: {
     sheet: 'Vivian',
     name: 'm2_resIgn_',
