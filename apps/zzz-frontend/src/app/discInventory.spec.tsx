@@ -85,10 +85,11 @@ function inventory() {
 
 function page(
   database: ZzzDatabase,
-  children: ReactNode = <DiscInventory onEdit={() => {}} />
+  children: ReactNode = <DiscInventory onEdit={() => {}} />,
+  translations = i18n
 ) {
   return (
-    <I18nextProvider i18n={i18n}>
+    <I18nextProvider i18n={translations}>
       <ThemeProvider theme={theme}>
         <DatabaseContext.Provider
           value={{ database, databases: [database], setDatabase: () => {} }}
@@ -99,6 +100,35 @@ function page(
     </I18nextProvider>
   )
 }
+
+it('relabels equipped and unequipped discs when the language changes with the inventory open', async () => {
+  // The shipped agent catalog only has English names. Give this instance a
+  // second catalog so a stale translation cannot pass via English fallback.
+  const translations = i18n.cloneInstance({
+    forkResourceStore: true,
+    fallbackLng: 'en',
+  })
+  translations.addResources('en', 'common', { inventory: 'Inventory' })
+  translations.addResources('en', 'charNames_gen', {
+    Nicole: 'Nicole',
+    Anby: 'Anby',
+  })
+  translations.addResources('ja', 'common', { inventory: '所持品' })
+  translations.addResources('ja', 'charNames_gen', {
+    Nicole: 'ニコ',
+    Anby: 'アンビー',
+  })
+  render(page(inventory(), undefined, translations))
+  const owners = () =>
+    screen
+      .getAllByRole<HTMLInputElement>('combobox')
+      .map((input) => input.value)
+  expect(owners()).toEqual(['Nicole', 'Inventory', 'Inventory', 'Anby'])
+  await act(async () => {
+    await translations.changeLanguage('ja')
+  })
+  expect(owners()).toEqual(['ニコ', '所持品', '所持品', 'アンビー'])
+})
 
 it('reuses the inventory totals when the matching discs have not changed', () => {
   const db = inventory()
