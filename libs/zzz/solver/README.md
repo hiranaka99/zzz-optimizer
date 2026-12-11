@@ -26,3 +26,55 @@ and 6 offered Bloodwing Nocturne.
 | --- | --- | ---: | ---: | ---: | ---: |
 | Before (`ac705c483`) | Empty | 1 | 0 | 1 | 0 |
 | With group-local pruning | 58, Astral Voice 1–4 and Bloodwing Nocturne 5–6 | 1 | 1 | 0 | 0 |
+
+## Benchmarking grouped setup (#108)
+
+Run the solver tests above first. Copy `libs/zzz/solver/benchmark.ts` to the
+same path in a checkout of the corrected baseline (`6e9de215d`). Run these
+commands from each repository root with the same dependencies and Node version.
+
+```sh
+node_modules/.bin/esbuild libs/zzz/solver/benchmark.ts --bundle --platform=node --format=esm --outfile=tmp/solver-setup.mjs
+node tmp/solver-setup.mjs
+```
+
+The fixture resets the development disc generator to seed 42 for each size.
+It uses one W-Engine, top five, ATK + 100 × CRIT Rate (as a fraction), no
+set preferences and no stat limits. Compare the SHA-256 values before using
+the timings. Each digest covers every allocation's ordered lists of eligible
+IDs and its combination count before pruning. The fixture checks the summed
+counts against the coordinator's progress total.
+
+Each timing is the median of seven runs after two warm-ups. Preparation
+builds the slot and set index and enumerates 4+2 groups. The coordinator
+measurement covers synchronous `Solver` construction. The combined column
+uses the elapsed time for both phases in each run. Unrestricted setup covers
+the coordinator with global pruning and no groups.
+
+Formula detachment and candidate conversion happen before timing. A stub
+replaces the browser worker, excluding startup, message cloning and computation.
+Measure time to first progress and end-to-end search separately in the browser.
+
+### Local results
+
+Windows 11 Pro, Ryzen 7 9800X3D, Node 26.15.0, esbuild 0.28.2. Each cell
+shows baseline → indexed setup in milliseconds, with the candidate run first.
+
+| Discs | Group preparation | Coordinator | Combined | Unrestricted |
+| ---: | ---: | ---: | ---: | ---: |
+| 500 | 21.92 → 4.49 | 80.41 → 0.91 | 100.69 → 5.65 | 3.86 → 3.97 |
+| 1,000 | 37.52 → 4.03 | 240.23 → 1.52 | 280.05 → 8.70 | 9.81 → 12.28 |
+| 2,000 | 135.54 → 7.09 | 552.41 → 1.42 | 676.23 → 8.41 | 22.27 → 19.23 |
+
+All three digests matched. In order of increasing inventory size, the 9,535,
+14,415 and 14,880 groups represented 4,779,909, 294,498,873 and 18,911,707,035
+combinations. Each group holds seven references to shared ID lists. Callers
+must supply IDs from the corresponding candidate slots and treat the lists
+as read-only. This avoids rebuilding a flat set and rescanning the inventory.
+
+Other tasks saturated the CPU during measurement. Running the baseline first
+also reduced grouped setup at 1,000 and 2,000 discs (293.88 → 7.20 and
+593.48 → 5.83 ms). Unrestricted results were noisier. At 1,000 discs that
+pair took 10.55 → 21.80 ms. Repeating just the unrestricted loop in both
+orders gave 9.23 → 11.00 and 10.48 → 11.84 ms. Recheck on an idle machine
+before drawing conclusions about small differences in global pruning.
