@@ -81,20 +81,26 @@ it('reports an empty set search only on Optimize and clears it when the filters 
   expect(start.disabled).toBe(false)
 })
 
-it('can correct an impossible stat limit, then marks the result as previous after an edit', async () => {
+it('keeps focus when committing a stat limit and distinguishes empty, current and previous results', async () => {
   const { database, configId } = await openOptimize({
     optWengine: true,
     useEquipped: true,
     statFilters: [
       {
         tag: { q: 'atk', qt: 'final' },
-        value: 999999,
+        value: 0,
         isMax: false,
         disabled: false,
       },
     ],
   })
   act(() => targetTurboVolt(database))
+  const limit = screen.getByPlaceholderText('Stat Value')
+  act(() => limit.focus())
+  fireEvent.change(limit, { target: { value: '999999' } })
+  fireEvent.keyDown(limit, { key: 'Enter' })
+  expect(limit.matches(':focus')).toBe(true)
+
   const start = () =>
     fireEvent.click(screen.getByRole('button', { name: /^optimize$/i }))
   start()
