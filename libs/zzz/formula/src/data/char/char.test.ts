@@ -4,7 +4,7 @@ import {
   setDebugMode,
 } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
 import {
   buffs,
   charTagMapNodeEntries,
@@ -502,6 +502,118 @@ describe('squad', () => {
     expect(lowBasic.formula('Anby', anbyHit)).toBeLessThan(
       base.formula('Anby', anbyHit)
     )
+  })
+})
+
+describe('Pyrois M6', () => {
+  const key = 'Pyrois'
+  const basic = 'BasicAttackCelestialLight_3:standardDmg'
+  const ult = 'UltimateUnboundSwordstorm_0:standardDmg'
+  const { stacksFromContamination, stacksFromSwordstorm } =
+    mappedStats.char[key].m6
+  const full = { radiantEdgeStacks: stacksFromSwordstorm, contamination: 1 }
+  // Read the two damage values directly from the 3.4 data to check the map.
+  const params = allStats.char[key].mindscapeParams[5]
+  const radiantEdge = params[6]
+  const heavyHit = params[9]
+
+  // Compare final hit DMG with the same amount of ATK added as flat DMG.
+  function withExtraDamage(multiplier: number) {
+    const atk = squad([{ key, mindscape: 6 }]).final(key, 'atk')
+    return squad([
+      {
+        key,
+        mindscape: 6,
+        stats: [ownBuff.combat.flat_dmg.add(atk * multiplier)],
+      },
+    ])
+  }
+
+  it('spends one Radiant Edge on Celestial Light hit 4 or Unbound Swordstorm, even at full stacks', () => {
+    const expected = withExtraDamage(radiantEdge)
+    for (const radiantEdgeStacks of [
+      stacksFromContamination,
+      stacksFromSwordstorm,
+    ]) {
+      const active = squad([
+        { key, mindscape: 6, conds: { radiantEdgeStacks } },
+      ])
+      for (const hit of [basic, ult] as const)
+        expect(active.formula(key, hit), hit).toBeCloseTo(
+          expected.formula(key, hit)
+        )
+    }
+  })
+
+  it('adds the Contamination bonus to Unbound Swordstorm independently of Radiant Edge', () => {
+    for (const radiantEdgeStacks of [0, stacksFromContamination]) {
+      const active = squad([
+        { key, mindscape: 6, conds: { radiantEdgeStacks, contamination: 1 } },
+      ])
+      const expected = withExtraDamage(
+        heavyHit + (radiantEdgeStacks ? radiantEdge : 0)
+      )
+      expect(active.formula(key, ult)).toBeCloseTo(expected.formula(key, ult))
+      const noContamination = squad([
+        { key, mindscape: 6, conds: { radiantEdgeStacks } },
+      ])
+      expect(active.formula(key, basic)).toEqual(
+        noContamination.formula(key, basic)
+      )
+    }
+  })
+
+  it('forces Contamination on a Windswept enemy without counting the heavy hit bonus twice', () => {
+    const windswept = conditionalEntries('anomaly', key, null)('windswept', 1)
+    const expected = withExtraDamage(heavyHit).formula(key, ult)
+    for (const contamination of [0, 1]) {
+      const active = squad(
+        [{ key, mindscape: 6, conds: { contamination } }],
+        [windswept]
+      )
+      expect(active.formula(key, ult)).toBeCloseTo(expected)
+    }
+  })
+
+  it('shares Windswept between Pyrois and Roxy and applies each bonus once', () => {
+    const members = [{ key, mindscape: 6 }, { key: 'Roxy' }] as const
+    const pyrois = conditionalEntries('anomaly', key, null)('windswept', 1)
+    const roxy = conditionalEntries('anomaly', 'Roxy', null)('windswept', 1)
+    const direct = 0.1 + mappedStats.char.Roxy.ability.direct_dmg_
+    const contaminated = squad(members, [
+      conditionalEntries(key, key, null)('contamination', 1),
+    ])
+    expect(contaminated.final(key, 'direct_dmg_')).toBe(0)
+    for (const entries of [[roxy], [pyrois], [pyrois, roxy]]) {
+      const active = squad(members, entries)
+      expect(active.formula(key, ult)).toBeCloseTo(
+        contaminated.formula(key, ult) * (1 + direct)
+      )
+      expect(active.final(key, 'direct_dmg_')).toBeCloseTo(direct)
+      expect(active.final('Roxy', 'direct_dmg_')).toBeCloseTo(direct)
+    }
+  })
+
+  it('requires M6 and an active effect', () => {
+    const base = squad([{ key, mindscape: 5 }])
+    const locked = squad([{ key, mindscape: 5, conds: full }])
+    const inactive = squad([{ key, mindscape: 6 }])
+    for (const hit of [basic, ult] as const) {
+      expect(locked.formula(key, hit)).toEqual(base.formula(key, hit))
+      expect(inactive.formula(key, hit)).toEqual(base.formula(key, hit))
+    }
+  })
+
+  it('leaves other hits, Daze and Anomaly Buildup unchanged', () => {
+    const base = squad([{ key, mindscape: 6 }])
+    const active = squad([{ key, mindscape: 6, conds: full }])
+    for (const hit of [
+      'BasicAttackCelestialLight_2:standardDmg',
+      'UltimateTotalAnnihilation_0:standardDmg',
+      'BasicAttackCelestialLight_3:dazeBuildup',
+      'UltimateUnboundSwordstorm_0:anomBuildup',
+    ] as const)
+      expect(active.formula(key, hit), hit).toEqual(base.formula(key, hit))
   })
 })
 

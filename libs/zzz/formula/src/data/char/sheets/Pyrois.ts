@@ -1,29 +1,58 @@
 import { cmpGE } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
+import { ifWindswept } from '../../common/anomaly'
 import {
   allBoolConditionals,
-  allListConditionals,
   allNumConditionals,
-  enemyDebuff,
   own,
   ownBuff,
+  percent,
   register,
   registerBuff,
-  teamBuff,
 } from '../../util'
-import { entriesForChar, registerAllDmgDazeAndAnom } from '../util'
+import {
+  dmgDazeAndAnomOverride,
+  entriesForChar,
+  getBaseTag,
+  registerAllDmgDazeAndAnom,
+} from '../util'
 
 const key: CharacterKey = 'Pyrois'
 const data_gen = allStats.char[key]
 const dm = mappedStats.char[key]
+const baseTag = getBaseTag(data_gen)
 
 const { char } = own
 
-// TODO: Add conditionals
-const { boolConditional } = allBoolConditionals(key)
-const { listConditional } = allListConditionals(key, ['val1', 'val2'])
-const { numConditional } = allNumConditionals(key, true, 0, 2)
+const { contamination } = allBoolConditionals(key)
+// Stacks available just before the hit. Each eligible hit spends one stack.
+const { radiantEdgeStacks } = allNumConditionals(
+  key,
+  true,
+  0,
+  dm.m6.maxRadiantEdge
+)
+const m6_radiantEdge_addlMult_ = ownBuff.combat.addlMult_.add(
+  cmpGE(
+    char.mindscape,
+    6,
+    cmpGE(
+      radiantEdgeStacks,
+      dm.m6.radiantEdgeCost,
+      percent(dm.m6.radiantEdge_addlMult_)
+    )
+  )
+)
+// Unbound Swordstorm forces Contamination if the enemy is Windswept.
+const heavyHitBonus = percent(dm.m6.contamination_addlMult_)
+const m6_contamination_addlMult_ = ownBuff.combat.addlMult_.add(
+  cmpGE(
+    char.mindscape,
+    6,
+    contamination.ifOn(heavyHitBonus, ifWindswept(heavyHitBonus))
+  )
+)
 
 const sheet = register(
   key,
@@ -31,19 +60,47 @@ const sheet = register(
   entriesForChar(data_gen),
 
   // Formulas
-  ...registerAllDmgDazeAndAnom(key, dm),
-
-  // Buffs
-  registerBuff(
-    'm6_dmg_',
-    ownBuff.combat.common_dmg_.add(
-      cmpGE(char.mindscape, 6, boolConditional.ifOn(1))
+  ...registerAllDmgDazeAndAnom(
+    key,
+    dm,
+    dmgDazeAndAnomOverride(
+      dm,
+      'basic',
+      'BasicAttackCelestialLight',
+      3,
+      { ...baseTag, damageType1: 'basic' },
+      'atk',
+      undefined,
+      m6_radiantEdge_addlMult_
+    ),
+    // The downward slash and heavy hit share one Unbound Swordstorm entry.
+    dmgDazeAndAnomOverride(
+      dm,
+      'chain',
+      'UltimateUnboundSwordstorm',
+      0,
+      { ...baseTag, damageType1: 'ult' },
+      'atk',
+      undefined,
+      m6_radiantEdge_addlMult_,
+      m6_contamination_addlMult_
     )
   ),
+
+  // The overrides apply the buffs to their hits. Only list them here.
   registerBuff(
-    'team_dmg_',
-    teamBuff.combat.common_dmg_.add(listConditional.map({ val1: 1, val2: 2 }))
+    'm6_radiantEdge_addlMult_',
+    m6_radiantEdge_addlMult_,
+    undefined,
+    undefined,
+    false
   ),
-  registerBuff('enemy_defRed_', enemyDebuff.common.defRed_.add(numConditional))
+  registerBuff(
+    'm6_contamination_addlMult_',
+    m6_contamination_addlMult_,
+    undefined,
+    undefined,
+    false
+  )
 )
 export default sheet

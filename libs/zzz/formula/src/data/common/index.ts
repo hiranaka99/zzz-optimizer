@@ -25,7 +25,8 @@ const data: TagMapNodeEntries = [
   reader.withTag({ sheet: 'iso', et: 'own' }).reread(reader.sheet('custom')),
   reader.withTag({ sheet: 'agg', et: 'own' }).reread(reader.sheet('custom')),
 
-  // Anomaly buffs
+  // Windswept applies once per recipient, regardless of squad size.
+  ownBuff.combat.direct_dmg_.sheet('agg').reread(reader.sheet('anomaly')),
   reader
     .withTag({ sheet: 'agg', et: 'teamBuff' })
     .reread(reader.sheet('anomaly')),

@@ -27,7 +27,7 @@ import {
   useTeam,
   useWengine,
 } from '@genshin-optimizer/zzz/db-ui'
-import type { Tag } from '@genshin-optimizer/zzz/formula'
+import { isSharedConditional, type Tag } from '@genshin-optimizer/zzz/formula'
 import {
   TeammateDiscSheetDisplay,
   TeammateWengineSheetDisplay,
@@ -282,7 +282,8 @@ function TeammateConditionalProvider({
   const parentSrcDstDisplay = useContext(SrcDstDisplayContext)
   const setConditional = useCallback<SetConditionalFunc>(
     (sheet, condKey, _src, _dst, condValue) => {
-      parentSetConditional?.(sheet, condKey, teammateKey, mainCharacterKey, 0)
+      if (!isSharedConditional(sheet, condKey))
+        parentSetConditional?.(sheet, condKey, teammateKey, mainCharacterKey, 0)
       parentSetConditional?.(sheet, condKey, teammateKey, null, condValue)
     },
     [parentSetConditional, teammateKey, mainCharacterKey]
@@ -407,13 +408,18 @@ function coalesceTeammateConditionals(
   for (const conditional of conditionals) {
     // Setter clears main with condValue 0 (kept in DB); don't let that beat dst=null.
     if (!conditional.condValue) continue
-    if (conditional.src !== teammateKey) continue
+    const shared = isSharedConditional(conditional.sheet, conditional.condKey)
+    if (conditional.src !== (shared ? mainCharacterKey : teammateKey)) continue
     if (conditional.dst !== mainCharacterKey && conditional.dst !== null)
       continue
     const key = `${conditional.sheet}:${conditional.condKey}`
     const existing = byCond.get(key)
     if (!existing || conditional.dst === mainCharacterKey) {
-      byCond.set(key, { ...conditional, dst: mainCharacterKey })
+      byCond.set(key, {
+        ...conditional,
+        src: teammateKey,
+        dst: mainCharacterKey,
+      })
     }
   }
   return [...byCond.values()]
