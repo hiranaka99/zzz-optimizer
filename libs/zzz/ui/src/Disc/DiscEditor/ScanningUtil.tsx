@@ -85,14 +85,14 @@ export async function linesFromImage(
   imageData: ImageData,
   signal: AbortSignal
 ): Promise<OcrTextLine[]> {
-  const { createScheduler, createWorker } = await import('tesseract.js')
+  const { createScheduler, createOcrWorker } = await import('./ocrWorker.js')
   signal.throwIfAborted()
   const batch = batches.get(signal) ?? startBatch(signal, createScheduler())
   batch.pending++
   try {
     if (batch.workers.length < Math.min(batch.pending, 2)) {
       batch.workers.push(
-        createWorker('eng').then((worker) => {
+        createOcrWorker().then((worker) => {
           // Worker initialization itself cannot be cancelled.
           if (batches.get(signal) !== batch) void worker.terminate()
           else batch.scheduler.addWorker(worker)

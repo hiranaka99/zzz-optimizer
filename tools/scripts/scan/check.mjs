@@ -4,6 +4,10 @@ import { card, full, invalid, runEditor } from './editor.mjs'
 await runEditor(
   process.argv[2],
   async ({ page, open, close, input, button, capture }) => {
+    const workerURLs = new Set()
+    page.on('worker', (worker) => {
+      if (worker.url().startsWith('blob:')) workerURLs.add(worker.url())
+    })
     await open()
     // Cancel while the OCR copy is being encoded, before it can be posted.
     await page.evaluate(() => {
@@ -23,15 +27,16 @@ await runEditor(
     await open()
 
     const gate = Promise.withResolvers()
-    await page.route('**/worker.min.js', async (route) => {
+    const workerScript = '**/worker.min*.js'
+    await page.route(workerScript, async (route) => {
       await gate.promise
       await route.fallback()
     })
-    const loading = page.waitForRequest('**/worker.min.js')
+    const loading = page.waitForRequest(workerScript)
     await input.setInputFiles(full)
     await loading
     await button('Clear file-queue').click()
-    await page.unroute('**/worker.min.js')
+    await page.unroute(workerScript)
     await input.setInputFiles(invalid)
     await page.getByAltText('apple-touch-icon.png').waitFor()
     gate.resolve()
@@ -153,6 +158,15 @@ await runEditor(
     await Promise.all(
       page.workers().map((worker) => worker.waitForEvent('close'))
     )
+    const retained = await page.evaluate(
+      async (urls) => {
+        const results = await Promise.allSettled(urls.map((url) => fetch(url)))
+        return results.filter((r) => r.status === 'fulfilled' && r.value.ok)
+          .length
+      },
+      [...workerURLs]
+    )
+    assert.equal(retained, 0, 'Discarded OCR worker scripts are still readable')
     console.log(
       'Disc Editor queue, confirmation, capture and discard checks passed'
     )

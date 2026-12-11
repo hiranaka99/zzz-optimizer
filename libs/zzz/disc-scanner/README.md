@@ -4,7 +4,9 @@ The Disc Editor reads the same panel from a video frame, an uploaded bitmap or
 an image element. Frames within 10% of 16:9 use the right third. Other frames
 use the whole image. The queue keeps up to three scans in progress, uses up to
 two OCR workers and presents results in selection order. A displayed preview
-owns its blob URL until it leaves the editor.
+owns its blob URL until it leaves the editor. The first scan loads the
+Tesseract worker from the built site. Its WASM core and English data still use
+Tesseract's normal download paths.
 
 ## Production checks
 
@@ -37,6 +39,10 @@ to the current script, for example
   confirmation, invalid capture pause and resume, automatic duplicate handling,
   late permission responses, track shutdown, preview URL revocation, worker
   shutdown and recovery from corrupt input with bitmap decoding disabled.
+  It also checks for script blob URLs that remain readable after workers exit.
+  The run against `716168030` found 14. Loading the packaged worker directly
+  left zero. The paired profile preserved the fields, warnings and preview
+  pixels across the entire corpus.
 - `profile.mjs` runs the editor's example full screenshot (1924 × 1081), a
   1920 × 1080 copy trimmed to exactly 16:9, the cropped card (481 × 863) and
   the app icon as a non-disc image through upload and capture. It also
