@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-10T16:36:10+00:00",
+  "generatedAt": "2026-12-11T15:04:47+00:00",
   "title": "Design System: Zenless Optimizer",
   "extensions": {
     "colorMeta": {
@@ -19,6 +19,36 @@
           "#EBEEF8"
         ]
       },
+      "night-bar": {
+        "role": "neutral",
+        "displayName": "Night Bar",
+        "canonical": "oklch(12.3% 0.039 266.6)",
+        "tonalRamp": [
+          "#090B10",
+          "#1E222A",
+          "#343A48",
+          "#4D5568",
+          "#707A91",
+          "#969EB1",
+          "#BEC4D2",
+          "#EBEEF6"
+        ]
+      },
+      "footer-ink": {
+        "role": "neutral",
+        "displayName": "Footer Ink",
+        "canonical": "oklch(17.1% 0.024 272.0)",
+        "tonalRamp": [
+          "#0A0B0E",
+          "#202127",
+          "#383A43",
+          "#515560",
+          "#757A88",
+          "#9A9EA9",
+          "#C1C4CC",
+          "#EDEEF3"
+        ]
+      },
       "slate-card": {
         "role": "neutral",
         "displayName": "Slate Card",
@@ -32,6 +62,36 @@
           "#9BA5BA",
           "#C1CADA",
           "#E8EFFB"
+        ]
+      },
+      "slate-card-rim": {
+        "role": "neutral",
+        "displayName": "Slate Card Rim",
+        "canonical": "oklch(35.5% 0.036 263.0)",
+        "tonalRamp": [
+          "#090B0F",
+          "#1E222A",
+          "#343B47",
+          "#4D5666",
+          "#707B8F",
+          "#969FAF",
+          "#BEC4D0",
+          "#EBEFF5"
+        ]
+      },
+      "sunken-slate": {
+        "role": "neutral",
+        "displayName": "Sunken Slate",
+        "canonical": "oklch(24.4% 0.037 263.5)",
+        "tonalRamp": [
+          "#090B10",
+          "#1D222A",
+          "#343B47",
+          "#4D5567",
+          "#707B90",
+          "#969FB0",
+          "#BEC4D1",
+          "#EBEFF5"
         ]
       },
       "raised-slate": {
@@ -49,6 +109,21 @@
           "#E8EFFB"
         ]
       },
+      "zzz-slate": {
+        "role": "neutral",
+        "displayName": "ZZZ Slate",
+        "canonical": "oklch(33.4% 0.044 264.5)",
+        "tonalRamp": [
+          "#090B10",
+          "#1D222B",
+          "#333B49",
+          "#4B556A",
+          "#6E7A93",
+          "#959FB3",
+          "#BDC4D3",
+          "#EAEFF7"
+        ]
+      },
       "cobalt": {
         "role": "primary",
         "displayName": "Cobalt",
@@ -64,6 +139,21 @@
           "#D0F2FF"
         ]
       },
+      "cobalt-deep": {
+        "role": "primary",
+        "displayName": "Cobalt Deep",
+        "canonical": "oklch(50.1% 0.130 250.3)",
+        "tonalRamp": [
+          "#020C19",
+          "#07233D",
+          "#123C64",
+          "#1E588D",
+          "#3B7EC0",
+          "#71A3D7",
+          "#A4C8EE",
+          "#E3F0FE"
+        ]
+      },
       "header-indigo": {
         "role": "primary",
         "displayName": "Header Indigo",
@@ -77,6 +167,21 @@
           "#8BA2E7",
           "#B4C7FF",
           "#DFEEFF"
+        ]
+      },
+      "header-shade": {
+        "role": "neutral",
+        "displayName": "Header Shade",
+        "canonical": "oklch(23.1% 0.029 275.2)",
+        "tonalRamp": [
+          "#0A0B0F",
+          "#202128",
+          "#373A45",
+          "#515463",
+          "#75798B",
+          "#9A9EAC",
+          "#C1C4CE",
+          "#EDEEF4"
         ]
       },
       "teal-action": {
@@ -109,6 +214,21 @@
           "#D6FAD3"
         ]
       },
+      "toggle-green-deep": {
+        "role": "secondary",
+        "displayName": "Toggle Green Deep",
+        "canonical": "oklch(56.0% 0.136 143.5)",
+        "tonalRamp": [
+          "#030F03",
+          "#0C290C",
+          "#1A461A",
+          "#286429",
+          "#468D45",
+          "#79AF76",
+          "#AAD0A8",
+          "#E0F5DF"
+        ]
+      },
       "steel-grey": {
         "role": "secondary",
         "displayName": "Steel Grey",
@@ -122,6 +242,21 @@
           "#9FA6AC",
           "#C4CACF",
           "#EBEFF3"
+        ]
+      },
+      "steel-grey-deep": {
+        "role": "secondary",
+        "displayName": "Steel Grey Deep",
+        "canonical": "oklch(49.6% 0.014 248.1)",
+        "tonalRamp": [
+          "#0A0B0D",
+          "#1F2225",
+          "#373B3F",
+          "#50565C",
+          "#747B82",
+          "#9A9FA5",
+          "#C1C5C9",
+          "#ECEFF1"
         ]
       },
       "alert-red": {
@@ -139,6 +274,81 @@
           "#FFDCD6"
         ]
       },
+      "amber-warning": {
+        "role": "tertiary",
+        "displayName": "Amber Warning",
+        "canonical": "oklch(84.4% 0.172 84.9)",
+        "tonalRamp": [
+          "#110A00",
+          "#2D1F01",
+          "#4C3700",
+          "#6C5003",
+          "#9A7300",
+          "#C29732",
+          "#DEC081",
+          "#FDEDCB"
+        ]
+      },
+      "text-primary": {
+        "role": "neutral",
+        "displayName": "Text Primary",
+        "canonical": "rgba(255,255,255,0.9)",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#222222",
+          "#3A3A3A",
+          "#555555",
+          "#7A7A7A",
+          "#9E9E9E",
+          "#C4C4C4",
+          "#EEEEEE"
+        ]
+      },
+      "text-secondary": {
+        "role": "neutral",
+        "displayName": "Text Secondary",
+        "canonical": "rgba(255,255,255,0.7)",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#222222",
+          "#3A3A3A",
+          "#555555",
+          "#7A7A7A",
+          "#9E9E9E",
+          "#C4C4C4",
+          "#EEEEEE"
+        ]
+      },
+      "text-muted": {
+        "role": "neutral",
+        "displayName": "Text Muted",
+        "canonical": "oklch(58.6% 0.029 276.1)",
+        "tonalRamp": [
+          "#0A0B0F",
+          "#202128",
+          "#383A44",
+          "#515463",
+          "#75798B",
+          "#9A9EAC",
+          "#C1C3CE",
+          "#EDEEF4"
+        ]
+      },
+      "text-bright": {
+        "role": "neutral",
+        "displayName": "Text Bright",
+        "canonical": "oklch(94.1% 0.014 277.1)",
+        "tonalRamp": [
+          "#0B0B0D",
+          "#212125",
+          "#393A3F",
+          "#53555C",
+          "#787A82",
+          "#9D9EA5",
+          "#C3C4C9",
+          "#EEEEF1"
+        ]
+      },
       "element-fire": {
         "role": "semantic",
         "displayName": "Fire",
@@ -152,6 +362,21 @@
           "#F87B5A",
           "#FFAB90",
           "#FFDAC5"
+        ]
+      },
+      "element-ice": {
+        "role": "semantic",
+        "displayName": "Ice",
+        "canonical": "oklch(88.3% 0.082 194.8)",
+        "tonalRamp": [
+          "#000F10",
+          "#002C2C",
+          "#074C4C",
+          "#1C6E6E",
+          "#449190",
+          "#76B2B1",
+          "#A5D4D3",
+          "#D5F6F5"
         ]
       },
       "element-electric": {
@@ -169,19 +394,19 @@
           "#C8F1FF"
         ]
       },
-      "element-ether": {
+      "element-frost": {
         "role": "semantic",
-        "displayName": "Ether",
-        "canonical": "oklch(67.1% 0.225 6.9)",
+        "displayName": "Frost Element",
+        "canonical": "oklch(70.6% 0.141 263.1)",
         "tonalRamp": [
-          "#260005",
-          "#52001A",
-          "#820033",
-          "#B6004D",
-          "#DF376D",
-          "#FA7193",
-          "#FFA4BB",
-          "#FFD5E4"
+          "#040A1B",
+          "#112040",
+          "#213869",
+          "#325295",
+          "#4F77C9",
+          "#7D9EDF",
+          "#ACC5F4",
+          "#E7EFFE"
         ]
       },
       "element-physical": {
@@ -199,19 +424,49 @@
           "#FCEFBB"
         ]
       },
-      "element-ice": {
+      "element-ether": {
         "role": "semantic",
-        "displayName": "Ice",
-        "canonical": "oklch(88.3% 0.082 194.8)",
+        "displayName": "Ether",
+        "canonical": "oklch(67.1% 0.225 6.9)",
         "tonalRamp": [
-          "#000F10",
-          "#002C2C",
-          "#074C4C",
-          "#1C6E6E",
-          "#449190",
-          "#76B2B1",
-          "#A5D4D3",
-          "#D5F6F5"
+          "#260005",
+          "#52001A",
+          "#820033",
+          "#B6004D",
+          "#DF376D",
+          "#FA7193",
+          "#FFA4BB",
+          "#FFD5E4"
+        ]
+      },
+      "element-wind": {
+        "role": "semantic",
+        "displayName": "Wind Element",
+        "canonical": "oklch(72.4% 0.143 262.3)",
+        "tonalRamp": [
+          "#040A1B",
+          "#102040",
+          "#1F3869",
+          "#305295",
+          "#4D78CA",
+          "#7B9EDF",
+          "#ABC5F4",
+          "#E6EFFF"
+        ]
+      },
+      "element-lumiflux": {
+        "role": "semantic",
+        "displayName": "Lumiflux Element",
+        "canonical": "oklch(80.2% 0.131 350.8)",
+        "tonalRamp": [
+          "#16050D",
+          "#361425",
+          "#5A2640",
+          "#80395D",
+          "#B05983",
+          "#CC86A6",
+          "#E7B3C9",
+          "#FEE7F1"
         ]
       },
       "rank-s": {
@@ -258,6 +513,36 @@
           "#90D1FF",
           "#C7F5FF"
         ]
+      },
+      "mindscape-on": {
+        "role": "semantic",
+        "displayName": "Mindscape Active",
+        "canonical": "oklch(79.1% 0.137 181.7)",
+        "tonalRamp": [
+          "#010F0C",
+          "#012823",
+          "#03453D",
+          "#026358",
+          "#038E7F",
+          "#49B3A3",
+          "#91D3C7",
+          "#D4F7F0"
+        ]
+      },
+      "mindscape-off": {
+        "role": "semantic",
+        "displayName": "Mindscape Inactive",
+        "canonical": "oklch(47.8% 0.000 89.9)",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#222222",
+          "#3A3A3A",
+          "#555555",
+          "#7A7A7A",
+          "#9E9E9E",
+          "#C4C4C4",
+          "#EEEEEE"
+        ]
       }
     },
     "typographyMeta": {
@@ -271,7 +556,7 @@
       },
       "subtitle": {
         "displayName": "Subtitle (MUI h6)",
-        "purpose": "Panel and section headings, agent names, header wordmark."
+        "purpose": "Panel and section headings, the filter drawer title, agent names, the mobile wordmark."
       },
       "body": {
         "displayName": "Body (MUI body1)",
@@ -279,11 +564,15 @@
       },
       "body-small": {
         "displayName": "Body Small (MUI body2)",
-        "purpose": "Dense stat rows and secondary descriptions."
+        "purpose": "Dense stat rows, secondary descriptions, the command bar count."
       },
       "label": {
         "displayName": "Label (MUI button)",
         "purpose": "Button and toggle labels, sentence case."
+      },
+      "label-small": {
+        "displayName": "Label Small (MUI small button)",
+        "purpose": "Command bar controls: filter pills, Add, Duplicates, sort; the drawer Reset."
       },
       "caption": {
         "displayName": "Caption",
@@ -305,6 +594,16 @@
         "name": "card-rim",
         "value": "inset 0 0 0 4px #323C4F",
         "purpose": "Not a shadow: the 4px lighter border that separates ZCards (implemented as border)."
+      },
+      {
+        "name": "floating-tooltip",
+        "value": "0 12px 32px rgba(0,0,0,0.55)",
+        "purpose": "Game tooltip only: deep drop shadow for a floating layer."
+      },
+      {
+        "name": "command-bar-glass",
+        "value": "background: rgba(12,15,26,0.96); backdrop-filter: blur(6px); border-bottom: 1px solid #2A364D",
+        "purpose": "Not a shadow: how the sticky command bar separates from content scrolling under it."
       }
     ],
     "motion": [
@@ -322,6 +621,11 @@
         "name": "mui-standard",
         "value": "250ms cubic-bezier(0.4, 0, 0.2, 1)",
         "purpose": "MUI default for button and input state changes."
+      },
+      {
+        "name": "jump-scroll",
+        "value": "scrollIntoView({ behavior: 'smooth', block: 'start' })",
+        "purpose": "Optimize jump row scrolling to a Setup section."
       }
     ],
     "breakpoints": [
@@ -353,12 +657,12 @@
       "css": ".ds-btn-primary{font-family: Inter, system-ui, sans-serif;display:inline-flex;align-items:center;gap:8px;background:#1E78C8;color:#fff;border:0;border-radius:20px;padding:6px 16px;font-size:.875rem;font-weight:500;line-height:1.75;letter-spacing:.02857em;cursor:pointer;box-shadow:0 3px 1px -2px rgba(0,0,0,.2),0 2px 2px 0 rgba(0,0,0,.14),0 1px 5px 0 rgba(0,0,0,.12);transition:background-color 250ms cubic-bezier(.4,0,.2,1)}.ds-btn-primary:hover{background:#1966AA}.ds-btn-primary:focus-visible{outline:2px solid #6EAAE8;outline-offset:2px}.ds-btn-primary:active{background:#00437A}"
     },
     {
-      "name": "Add Bar",
+      "name": "Inspect Button",
       "kind": "button",
-      "refersTo": "button-add",
-      "description": "Full-width teal bar for the page's main create action (Add Disc, Add Character).",
-      "html": "<button class=\"ds-btn-add\"><span aria-hidden=\"true\">+</span> Add New Disc</button>",
-      "css": ".ds-btn-add{font-family: Inter, system-ui, sans-serif;display:flex;justify-content:center;align-items:center;gap:8px;width:100%;min-width:320px;background:#17A2B8;color:#fff;border:0;border-radius:20px;padding:6px 16px;font-size:.875rem;font-weight:500;line-height:1.75;cursor:pointer;transition:background-color 250ms cubic-bezier(.4,0,.2,1)}.ds-btn-add:hover{background:#138A9C}.ds-btn-add:focus-visible{outline:2px solid #98D5E2;outline-offset:2px}"
+      "refersTo": "button-inspect",
+      "description": "Teal pill for Edit, Swap, equip and picker openers inside panels.",
+      "html": "<button class=\"ds-btn-inspect\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M6.99 11 3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z\"/></svg>Swap</button>",
+      "css": ".ds-btn-inspect{font-family:Inter,system-ui,sans-serif;display:inline-flex;align-items:center;gap:8px;background:#17A2B8;color:#fff;border:0;border-radius:20px;padding:6px 16px;font-size:.875rem;font-weight:500;line-height:1.75;cursor:pointer;transition:background-color 250ms cubic-bezier(.4,0,.2,1)}.ds-btn-inspect:hover{background:#138A9C}.ds-btn-inspect:focus-visible{outline:2px solid #98D5E2;outline-offset:2px}"
     },
     {
       "name": "Reset Button",
@@ -372,9 +676,17 @@
       "name": "Segmented Toggle with Tallies",
       "kind": "custom",
       "refersTo": "toggle-segment",
-      "description": "Signature filter: full-width pill split into equal segments, grey off, green on, each with a count.",
-      "html": "<div class=\"ds-seg\" role=\"group\"><button class=\"on\">S <span class=\"ds-tally\">12</span></button><button class=\"on\">A <span class=\"ds-tally\">40</span></button><button>B <span class=\"ds-tally\">3</span></button></div>",
-      "css": ".ds-seg{font-family: Inter, system-ui, sans-serif;display:flex;min-width:360px;border-radius:20px;overflow:hidden;gap:1px;background:rgba(255,255,255,.12)}.ds-seg button{flex:1;display:flex;justify-content:center;align-items:center;gap:6px;border:0;padding:7px;background:#6C757D;color:#fff;font-size:.875rem;font-weight:500;cursor:pointer;transition:background-color .25s ease}.ds-seg button:hover{background:#5C636A}.ds-seg button.on{background:#46A046}.ds-seg button.on:hover{background:#3B883B}.ds-seg button:focus-visible{outline:2px solid #fff;outline-offset:-3px}.ds-tally{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:rgba(255,255,255,.25);font-size:.75rem;line-height:20px}"
+      "description": "Signature filter: pill split into equal segments with tallies. Grey off; green on in filter panels, cobalt on for inline Character toggles.",
+      "html": "<div class=\"ds-seg\" role=\"group\"><button class=\"on\">S <span class=\"ds-tally\">12</span></button><button class=\"on\">A <span class=\"ds-tally\">40</span></button><button>B <span class=\"ds-tally\">3</span></button></div><div class=\"ds-seg ds-seg-primary\" role=\"group\" style=\"margin-top:8px\"><button class=\"on\">Attack <span class=\"ds-tally\">5</span></button><button>Stun <span class=\"ds-tally\">3</span></button><button>Anomaly <span class=\"ds-tally\">4</span></button></div>",
+      "css": ".ds-seg{font-family: Inter, system-ui, sans-serif;display:flex;min-width:360px;border-radius:20px;overflow:hidden;gap:1px;background:rgba(255,255,255,.12)}.ds-seg button{flex:1;display:flex;justify-content:center;align-items:center;gap:6px;border:0;padding:7px;background:#6C757D;color:#fff;font-size:.875rem;font-weight:500;cursor:pointer;transition:background-color .25s ease}.ds-seg button:hover{background:#5C636A}.ds-seg button.on{background:#46A046}.ds-seg button.on:hover{background:#3B883B}.ds-seg button:focus-visible{outline:2px solid #fff;outline-offset:-3px}.ds-tally{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:rgba(255,255,255,.25);font-size:.75rem;line-height:20px}.ds-seg-primary button.on{background:#1E78C8}.ds-seg-primary button.on:hover{background:#1966AA}"
+    },
+    {
+      "name": "Command Bar",
+      "kind": "custom",
+      "refersTo": "command-bar",
+      "description": "Signature sticky strip under the header: inline filters, filter pills, count, text actions and a small Cobalt Add; active-filter chips on a second line.",
+      "html": "<div class=\"ds-cbar\"><div class=\"ds-cbar-row\"><div class=\"ds-slots\" role=\"group\"><button>1</button><button class=\"on\">2</button><button>3</button><button>4</button><button>5</button><button>6</button></div><button class=\"ds-fpill on\">Disc set<span class=\"ds-cbadge\">2</span><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z\"/></svg></button><button class=\"ds-fpill\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z\"/></svg>More filters</button><span class=\"ds-cbar-spacer\"></span><span class=\"ds-ccount\">36 of 412</span><button class=\"ds-ctext\">Duplicates</button><button class=\"ds-cadd\"><span aria-hidden=\"true\">+</span> Add disc</button></div><div class=\"ds-cbar-row\"><span class=\"ds-ccount\">Filtering</span><span class=\"ds-afchip\">Slot 2 <span aria-hidden=\"true\">&#x2715;</span></span><span class=\"ds-afchip\">Woodpecker Electro <span aria-hidden=\"true\">&#x2715;</span></span><button class=\"ds-ctext\">Clear all</button></div></div>",
+      "css": ".ds-cbar{font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;gap:8px;padding:8px;background:rgba(12,15,26,.96);backdrop-filter:blur(6px);border-bottom:1px solid #2A364D;color:rgba(255,255,255,.9);min-width:680px}.ds-cbar-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.ds-cbar-spacer{flex:1}.ds-slots{display:inline-flex;border:1px solid rgba(255,255,255,.12);border-radius:20px;overflow:hidden}.ds-slots button{background:transparent;border:0;border-left:1px solid rgba(255,255,255,.12);color:rgba(255,255,255,.7);padding:2px 10px;font:500 .8125rem/1.75 Inter,system-ui,sans-serif;cursor:pointer}.ds-slots button:first-child{border-left:0}.ds-slots button:hover{background:rgba(255,255,255,.08)}.ds-slots button.on{background:rgba(255,255,255,.16);color:#fff}.ds-fpill{display:inline-flex;align-items:center;gap:6px;background:transparent;color:#6C757D;border:1px solid rgba(108,117,125,.5);border-radius:999px;padding:3px 9px;font:500 .8125rem/1.75 Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap;transition:background-color 250ms,border-color 250ms}.ds-fpill:hover{border-color:#6C757D;background:rgba(108,117,125,.08)}.ds-fpill.on{color:#1E78C8;border-color:rgba(30,120,200,.5);background:rgba(30,120,200,.12)}.ds-fpill:focus-visible,.ds-cadd:focus-visible,.ds-ctext:focus-visible{outline:2px solid #6EAAE8;outline-offset:2px}.ds-cbadge{min-width:20px;height:18px;padding:0 6px;border-radius:999px;background:#1E78C8;color:#fff;font-size:11px;font-weight:600;line-height:18px;text-align:center}.ds-ccount{color:rgba(255,255,255,.7);font-size:.875rem;font-variant-numeric:tabular-nums;white-space:nowrap}.ds-ctext{background:transparent;border:0;border-radius:20px;color:#6C757D;padding:4px 5px;font:500 .8125rem/1.75 Inter,system-ui,sans-serif;cursor:pointer}.ds-ctext:hover{background:rgba(108,117,125,.08)}.ds-cadd{display:inline-flex;align-items:center;gap:6px;background:#1E78C8;color:#fff;border:0;border-radius:20px;padding:4px 10px;font:500 .8125rem/1.75 Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 3px 1px -2px rgba(0,0,0,.2),0 2px 2px 0 rgba(0,0,0,.14),0 1px 5px 0 rgba(0,0,0,.12)}.ds-cadd:hover{background:#1966AA}.ds-afchip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px 0 10px;border-radius:999px;background:rgba(50,69,153,.45);font-size:.8125rem}.ds-afchip span{opacity:.7;cursor:pointer}.ds-afchip span:hover{opacity:1}"
     },
     {
       "name": "ZCard",
@@ -383,6 +695,14 @@
       "description": "Top-level panel: slate fill, 4px lighter rim, 20px radius, icon-led heading.",
       "html": "<section class=\"ds-zcard\"><h3><svg width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z\"/></svg>Quick Links</h3><div class=\"ds-zcard-tile\">Showing <b>0</b> out of 0 Items</div></section>",
       "css": ".ds-zcard{font-family: Inter, system-ui, sans-serif;background:#1B263B;border:4px solid #323C4F;border-radius:20px;padding:16px;color:rgba(255,255,255,.9);min-width:320px}.ds-zcard h3{display:flex;align-items:center;gap:12px;margin:0 0 12px;font-size:1.5rem;font-weight:400;line-height:1.334}.ds-zcard-tile{background:#2A364D;border-radius:12px;padding:16px;font-size:1rem}"
+    },
+    {
+      "name": "Disc Row Card",
+      "kind": "card",
+      "refersTo": "row-card",
+      "description": "Compact inventory item: sunken ZCard, 80px rank-ringed art with level pill, bold set name, two-column substats.",
+      "html": "<article class=\"ds-row\"><div class=\"ds-row-art\"><span>15</span></div><div class=\"ds-row-head\"><b>Woodpecker Electro</b><small>Slot 4</small><div class=\"ds-row-main\">CRIT Rate <b>24%</b></div></div><div class=\"ds-row-subs\"><span>ATK%<b>6%</b></span><span>CRIT DMG<b>14.4%</b></span><span>PEN<b>9</b></span><span>HP<b>112</b></span></div></article>",
+      "css": ".ds-row{font-family:Inter,system-ui,sans-serif;display:grid;grid-template-columns:80px minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:10px;row-gap:6px;box-sizing:border-box;height:156px;width:320px;padding:8px;background:#172032;border:4px solid #2E3646;border-radius:20px;color:rgba(255,255,255,.9)}.ds-row-art{position:relative;width:80px;height:80px;box-sizing:border-box;border-radius:50%;border:3px solid #FF9100;background:linear-gradient(to bottom right,#695453,#e6ac54)}.ds-row-art span{position:absolute;left:50%;bottom:2px;transform:translateX(-50%);padding:0 8px;border-radius:999px;background:rgba(0,0,0,.85);font-size:12px;font-weight:700;line-height:18px}.ds-row-head{display:flex;flex-direction:column;gap:2px;min-width:0;font-size:.875rem}.ds-row-head small{color:rgba(255,255,255,.7);font-size:.75rem}.ds-row-main{color:#FF9100}.ds-row-main b,.ds-row-subs b{font-variant-numeric:tabular-nums}.ds-row-subs{grid-column:1/3;display:grid;grid-template-columns:1fr 1fr;column-gap:16px;row-gap:2px;align-content:end;font-size:.875rem}.ds-row-subs span{display:flex;justify-content:space-between}"
     },
     {
       "name": "Outlined Pill Field",
@@ -396,28 +716,28 @@
       "name": "Header Tabs",
       "kind": "nav",
       "refersTo": "nav-bar",
-      "description": "Night-bar tab row: wordmark, icon tabs with tallies, active tab as an indigo-to-shade gradient.",
+      "description": "Sticky 44px Night Bar tab row: wordmark, icon tabs with tallies, active tab as an indigo-to-shade gradient with the Cobalt indicator.",
       "html": "<nav class=\"ds-nav\"><a class=\"ds-tab\">Zenless Optimizer</a><a class=\"ds-tab on\">Discs <span class=\"ds-n\">128</span></a><a class=\"ds-tab\">W-Engines <span class=\"ds-n\">9</span></a><a class=\"ds-tab\">Characters <span class=\"ds-n\">14</span></a><a class=\"ds-tab\">Optimize</a></nav>",
-      "css": ".ds-nav{font-family: Inter, system-ui, sans-serif;display:flex;align-items:stretch;background:#020515;min-width:520px}.ds-tab{display:flex;align-items:center;gap:4px;padding:12px 8px;color:rgba(255,255,255,.7);font-size:.875rem;font-weight:500;text-decoration:none;cursor:pointer;transition:background-color .5s ease}.ds-tab:first-child{font-size:1.25rem;font-weight:400;padding:8px 16px}.ds-tab:hover{background:rgba(255,255,255,.1)}.ds-tab.on{background-image:linear-gradient(to top,#324599,#191C2B);color:#E9EBF5;text-shadow:.25px 0 0 currentColor,-.25px 0 0 currentColor}.ds-tab:focus-visible{outline:2px solid #6EAAE8;outline-offset:-2px}.ds-n{font-size:.75rem;opacity:.85}"
+      "css": ".ds-nav{font-family:Inter,system-ui,sans-serif;display:flex;align-items:stretch;height:44px;background:#020515;min-width:520px}.ds-tab{position:relative;display:flex;align-items:center;gap:4px;padding:0 10px;color:rgba(255,255,255,.7);font-size:.875rem;font-weight:500;text-decoration:none;cursor:pointer;transition:background-color .5s ease}.ds-tab:first-child{font-size:1.125rem;font-weight:400;padding:0 18px}.ds-tab:hover{background:rgba(255,255,255,.1)}.ds-tab.on{background-image:linear-gradient(to top,#324599,#191C2B);color:#E9EBF5;text-shadow:.25px 0 0 currentColor,-.25px 0 0 currentColor}.ds-tab.on::after{content:\"\";position:absolute;left:0;right:0;bottom:0;height:2px;background:#1E78C8}.ds-tab:focus-visible{outline:2px solid #6EAAE8;outline-offset:-2px}.ds-n{font-size:.75rem;opacity:.85}"
     },
     {
-      "name": "Element & Rank Chips",
-      "kind": "chip",
-      "refersTo": "badge-status",
-      "description": "Game-semantic colour used only for the game fact it names.",
-      "html": "<div class=\"ds-chips\"><span class=\"ds-chip\" style=\"--c:#FF5623\">Fire</span><span class=\"ds-chip\" style=\"--c:#0177FF\">Electric</span><span class=\"ds-chip\" style=\"--c:#FE427E\">Ether</span><span class=\"ds-rank\" style=\"background:#FF9100\">S</span><span class=\"ds-rank\" style=\"background:#E900FF\">A</span><span class=\"ds-sq\">COMPLETED</span></div>",
-      "css": ".ds-chips{font-family: Inter, system-ui, sans-serif;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ds-chip{padding:4px 12px;border-radius:20px;border:1px solid var(--c);color:var(--c);font-size:.8125rem;font-weight:500}.ds-rank{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:4px;color:#fff;font-weight:700;font-size:.875rem}.ds-sq{padding:.25em .4em;border-radius:4px;background:#46A046;color:#fff;line-height:1;font-size:1.1rem}"
+      "name": "Game Tooltip",
+      "kind": "custom",
+      "refersTo": "tooltip-game",
+      "description": "The game's own text on hover: black, hairline border, deep shadow; inactive set bonuses greyed.",
+      "html": "<div class=\"ds-gtip\" role=\"tooltip\"><b>Woodpecker Electro</b><p><span class=\"ds-gtip-k\">2-Set</span> CRIT Rate +8%.</p><p class=\"off\"><span class=\"ds-gtip-k\">4-Set</span> Landing a critical hit on an enemy with a Basic Attack, Dodge Counter, or EX Special Attack increases ATK by 9% for 6s.</p></div>",
+      "css": ".ds-gtip{font-family:Inter,system-ui,sans-serif;max-width:400px;padding:12px 14px;background:#000;color:#fff;border:1px solid rgba(255,255,255,.12);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.55);font-size:.875rem;line-height:1.55}.ds-gtip p{margin:6px 0 0}.ds-gtip .off{color:rgba(255,255,255,.45)}.ds-gtip-k{font-weight:700;margin-right:4px}"
     }
   ],
   "narrative": {
     "northStar": "The Proxy's Workbench",
-    "overview": "ZO is the bench a Proxy works at between runs. It's dark, solid and covered in parts: discs, W-Engines, agents, numbers. The shell is a quiet stack of deep navy surfaces that stays out of the way. Colour belongs to what's on the bench: element hues, rank colours, roll quality and the single action that matters on each panel. Saturated colour is meaning, never decoration.\n\nThe controls are chunky and tactile. Buttons are filled pills, filters are segmented pill rows you can hit without aiming, and cards sit in a thick lighter rim so each panel reads as one object. Density comes from tight 8px rhythm and full-width controls, not from shrinking things. Players read this at a desktop between sessions, often with a screenshot of their in-game inventory next to it. Every panel should say what it holds and what you can do with it at a glance.\n\nThis is a Material UI dark theme (`libs/common/ui/src/theme`, extended by `libs/zzz/theme/src/Theme.tsx`). It has its own tonal surfaces, a 20px shape radius and Inter type. Future work extends that theme. It does not replace it with ad-hoc styles.",
+    "overview": "**Creative North Star: \"The Proxy's Workbench\"**\n\nZO is the bench a Proxy works at between runs. It's dark, solid and covered in parts: discs, W-Engines, agents, numbers. The shell is a quiet stack of deep navy surfaces that stays out of the way. Colour belongs to what's on the bench: element hues, rank colours, roll quality and the single action that matters on each panel. Saturated colour is meaning, never decoration.\n\nThe controls are chunky and tactile. Buttons are filled pills. Each page keeps its filters, counts, sort and Add in one sticky command bar, so the parts themselves get the rest of the window. Cards sit in a thick lighter rim so each panel reads as one object. Density comes from tight 8px rhythm and compact row cards, not from shrinking things. Players read this at a desktop between sessions, often with a screenshot of their in-game inventory next to it. Every panel should say what it holds and what you can do with it at a glance.\n\nThis is a Material UI dark theme (`libs/common/ui/src/theme`, extended by `libs/zzz/theme/src/Theme.tsx`). It has its own tonal surfaces, a 20px shape radius and Inter type. Future work extends that theme. It does not replace it with ad-hoc styles.",
     "keyCharacteristics": [
       "Quiet shell, loud data: navy neutrals for chrome, saturated game colours only where they carry game meaning or mark the primary action.",
       "Flat tonal layering. Depth comes from lighter surfaces and thick rims, not shadows.",
-      "Fully rounded, filled, full-width controls that are big enough to hit without aiming.",
+      "Fully rounded pill controls: filled for actions, outlined for filters, big enough to hit without aiming.",
       "Inter throughout, sentence case, no uppercase button labels.",
-      "Counts and tallies are everywhere (header tabs, filter segments), so the inventory is always visible."
+      "Counts and tallies are everywhere (header tabs, toggle segments, the command bar's count), so the inventory is always visible."
     ],
     "rules": [
       {
@@ -437,8 +757,13 @@
       },
       {
         "name": "The Numbers Are Bold Rule",
-        "body": "Counts and key values inside running text are set in bold (for example \"Showing **0** out of 0 Items\"), so the number is what the eye lands on.",
+        "body": "Counts and key values inside running text are set in bold (for example \"Showing **0** out of 0 Items\"), so the number is what the eye lands on. Numbers that change in place, such as the command bar's count and row-card stat values, use tabular figures (`font-variant-numeric: tabular-nums`) so they don't jitter.",
         "section": "typography"
+      },
+      {
+        "name": "The One Bar Rule",
+        "body": "A page gets one sticky command bar under the header. Its filters, count, sort and Add go in that bar, and the full filter panel goes in the More filters drawer. Don't stack filter cards above the content.",
+        "section": "layout"
       },
       {
         "name": "The Rim, Not Shadow, Rule",
@@ -447,7 +772,7 @@
       },
       {
         "name": "The Four Radii Rule",
-        "body": "Use pill, tile, inline or circle and nothing else. One-offs in the code today (16px, 30px, 40px, `1em`, and `borderRadius: 0.5`, which MUI scales to 10px) are drift. Bring them onto the scale when you touch them. Remember that a numeric `borderRadius` in `sx` is multiplied by 20px.",
+        "body": "Use pill, tile, inline or circle and nothing else. One-offs in the code today are drift: 10px on the game tooltip, 11px on image frames in disc and W-Engine cards, 16px, 30px, 40px, `1rem`, `1em`, and the numeric `sx` radii `0.5` (10px) and `5` (100px, on the Optimize progress bar). Bring them onto the scale when you touch them. Remember that a numeric `borderRadius` in `sx` is multiplied by 20px.",
         "section": "shapes"
       }
     ],
@@ -455,13 +780,15 @@
       "**Do** build new surfaces from `ZCard` / `CardThemed` and theme palette keys (`contentNormal`, `contentDark`, `contentLight`, `info`, `success`, element keys), not raw hex in `sx`.",
       "**Do** keep the shell navy and spend saturated colour on game meaning or on the single primary action of a panel.",
       "**Do** use the four radii (20px pill, 12px tile, 4px inline, 50% circle) and the 8px spacing unit.",
-      "**Do** make filters segmented toggles with tallies, and make the page's main create action a full-width teal bar.",
+      "**Do** give a list page one `CommandBar`. Put common filters inline as filter pills or segmented toggles with tallies, the full panel in the More filters drawer, and Add as a small Cobalt button at the right end.",
+      "**Do** offset sticky and scrolled-to content from `--zo-header-h` and `--zo-commandbar-h` (`COMMAND_BAR_BOTTOM`), not a fixed pixel height.",
       "**Do** lead card headings with an icon and bold the key number in summary lines.",
       "**Do** keep button and tab labels in sentence case. The theme already turns off uppercase."
     ],
     "donts": [
       "**Don't** use an element, rank, Mindscape or roll colour for anything other than that game fact.",
       "**Don't** add box shadows to resting cards. Use a tonal step or the 4px rim instead.",
+      "**Don't** stack filter cards or a full-width Add bar above an inventory. They belong in the command bar and its drawer.",
       "**Don't** introduce a new navy, radius or font. The Three Slates, Four Radii and single Inter family are the whole system.",
       "**Don't** add advertising, ad slots, or anything shaped like one.",
       "**Don't** set long or small body text on Teal Action or Toggle Green. White on those fills is only about 3:1."
