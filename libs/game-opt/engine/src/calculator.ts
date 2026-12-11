@@ -48,9 +48,14 @@ export class Calculator<
   ): CalcMeta<Tag_, COp> {
     let x = _x.filter((x) => !!x) as CalcResult<number, CalcMeta<Tag_, COp>>[]
     const info = extractInfo(x, br)
+    // A read of a named value keeps its own name when it collapses onto its
+    // only operand, instead of taking the operand's name
+    const outerName = op === 'read' && isNamedTag(tag)
 
     function finalize(meta: CalcMeta<Tag_, COp>): CalcMeta<Tag_, COp> {
-      return Object.freeze(tag && !meta.tag ? { tag, ...meta } : meta) // use inner tag when available
+      if (tag && (!meta.tag || (outerName && meta.tag !== tag)))
+        meta = { ...meta, tag }
+      return Object.freeze(meta)
     }
 
     function newMeta(
@@ -64,9 +69,10 @@ export class Calculator<
       extraCats?: (keyof Tag_)[]
     ): CalcMeta<Tag_, COp> {
       let { meta } = result
+      if (meta.conds !== info.conds) meta = { ...meta, ...info }
       if (extraCats?.some((c) => !meta.usedCats.has(c)))
         meta = { ...meta, usedCats: new Set([...meta.usedCats, ...extraCats]) }
-      return finalize(meta.conds === info.conds ? meta : { ...meta, ...info })
+      return finalize(meta)
     }
 
     if (op === 'read' && tag?.qt === 'cond') {
@@ -76,6 +82,13 @@ export class Calculator<
           [dst ?? 'All']: { [src]: { [sheet!]: { [q!]: val } } },
         })
     }
+    if (op === 'read' && !x.length && nTag)
+      // A read that gathers nothing is still identified by its own tag
+      info.usedCats = new Set(
+        Object.entries(nTag)
+          .filter(([_, v]) => v !== null)
+          .map(([k]) => k as keyof Tag_)
+      )
     if (op === 'read' && ex !== 'unique') [op, ex] = [ex, undefined]
     switch (op) {
       case 'sum':
@@ -85,7 +98,15 @@ export class Calculator<
       case 'sumfrac':
         if (x.length > 1) {
           const empty = arithmetic[op]([])
-          x = x.filter((x) => x.val !== empty)
+          // Keep the named factors of a product that equal 1, and the named
+          // terms that explain why a sum is exactly 1
+          const keep =
+            op === 'prod'
+              ? ({ meta }: (typeof x)[number]) => isNamed(meta)
+              : op === 'sum' && val === 1
+                ? ({ meta }: (typeof x)[number]) => mentionsName(meta)
+                : () => false
+          x = x.filter((x) => x.val !== empty || keep(x))
         }
         if (x.length === 1) return wrap(x[0])
         return newMeta(x.length ? op : 'const', x)
@@ -159,6 +180,21 @@ function extractInfo<Tag_ extends Tag, COp>(
   const catLen = usedCats.size
   usedCats = metas.find((m) => m.usedCats.size === catLen)?.usedCats ?? usedCats
   return { usedCats, conds }
+}
+/**
+ * Whether a value carries a name a formula can display: a tag with a `q` that
+ * was used to compute it, and that is not a misc constant (e.g. `percent(1)`)
+ */
+function isNamed<Tag_ extends Tag, COp>(meta: CalcMeta<Tag_, COp>): boolean {
+  return isNamedTag(meta.tag) && meta.usedCats.has('q')
+}
+function isNamedTag(tag: Tag | undefined): boolean {
+  return !!tag?.q && tag.qt !== 'misc'
+}
+function mentionsName<Tag_ extends Tag, COp>(
+  meta: CalcMeta<Tag_, COp>
+): boolean {
+  return isNamed(meta) || meta.ops.some(({ meta }) => mentionsName(meta))
 }
 function merge<T extends object>(o: T, n: any): T {
   if (o === n) return o
