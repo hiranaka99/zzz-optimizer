@@ -22,10 +22,10 @@ disabled and no set preferences, the new top-one test gave Astral Voice 10
 points per disc, Bloodwing Nocturne 9 and the W-Engine zero. Only slots 5
 and 6 offered Bloodwing Nocturne.
 
-| Coordinator | Result | Total | Computed | Skipped | Remaining |
-| --- | --- | ---: | ---: | ---: | ---: |
-| Before (`ac705c483`) | Empty | 1 | 0 | 1 | 0 |
-| With group-local pruning | 58, Astral Voice 1–4 and Bloodwing Nocturne 5–6 | 1 | 1 | 0 | 0 |
+| Coordinator              | Result                                          | Total | Computed | Skipped | Remaining |
+| ------------------------ | ----------------------------------------------- | ----: | -------: | ------: | --------: |
+| Before (`ac705c483`)     | Empty                                           |     1 |        0 |       1 |         0 |
+| With group-local pruning | 58, Astral Voice 1–4 and Bloodwing Nocturne 5–6 |     1 |        1 |       0 |         0 |
 
 ## Benchmarking grouped setup (#108)
 
@@ -60,11 +60,11 @@ Measure time to first progress and end-to-end search separately in the browser.
 Windows 11 Pro, Ryzen 7 9800X3D, Node 26.15.0, esbuild 0.28.2. Each cell
 shows baseline → indexed setup in milliseconds, with the candidate run first.
 
-| Discs | Group preparation | Coordinator | Combined | Unrestricted |
-| ---: | ---: | ---: | ---: | ---: |
-| 500 | 21.92 → 4.49 | 80.41 → 0.91 | 100.69 → 5.65 | 3.86 → 3.97 |
-| 1,000 | 37.52 → 4.03 | 240.23 → 1.52 | 280.05 → 8.70 | 9.81 → 12.28 |
-| 2,000 | 135.54 → 7.09 | 552.41 → 1.42 | 676.23 → 8.41 | 22.27 → 19.23 |
+| Discs | Group preparation |   Coordinator |      Combined |  Unrestricted |
+| ----: | ----------------: | ------------: | ------------: | ------------: |
+|   500 |      21.92 → 4.49 |  80.41 → 0.91 | 100.69 → 5.65 |   3.86 → 3.97 |
+| 1,000 |      37.52 → 4.03 | 240.23 → 1.52 | 280.05 → 8.70 |  9.81 → 12.28 |
+| 2,000 |     135.54 → 7.09 | 552.41 → 1.42 | 676.23 → 8.41 | 22.27 → 19.23 |
 
 All three digests matched. In order of increasing inventory size, the 9,535,
 14,415 and 14,880 groups represented 4,779,909, 294,498,873 and 18,911,707,035
@@ -85,8 +85,8 @@ still matched. Setup uses stub workers throughout this comparison. See
 [the production runs](../../../docs/zzz-performance.md) for click-to-progress
 times, manual worker selection and completion with real browser workers.
 
-| Discs | Group preparation | Coordinator | Combined | Unrestricted |
-| ---: | ---: | ---: | ---: | ---: |
-| 500 | 11.66 → 7.37 | 57.95 → 1.04 | 70.00 → 8.42 | 3.32 → 5.17 |
-| 1,000 | 31.07 → 5.06 | 226.31 → 1.47 | 261.83 → 6.46 | 11.99 → 11.22 |
-| 2,000 | 48.74 → 3.75 | 410.38 → 1.25 | 479.10 → 5.03 | 19.37 → 21.54 |
+| Discs | Group preparation |   Coordinator |      Combined |  Unrestricted |
+| ----: | ----------------: | ------------: | ------------: | ------------: |
+|   500 |      11.66 → 7.37 |  57.95 → 1.04 |  70.00 → 8.42 |   3.32 → 5.17 |
+| 1,000 |      31.07 → 5.06 | 226.31 → 1.47 | 261.83 → 6.46 | 11.99 → 11.22 |
+| 2,000 |      48.74 → 3.75 | 410.38 → 1.25 | 479.10 → 5.03 | 19.37 → 21.54 |

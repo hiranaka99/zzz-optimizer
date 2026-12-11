@@ -32,11 +32,11 @@ These measurements describe one machine. CPU contention, browser caching and the
 
 The grouped comparison used the corrected baseline `6e9de215d` and the integrated solver at `3894c900d`. Both ran eight real workers on Windows 11 with a Ryzen 7 9800X3D, Node 26.15.0 and headless Chromium 159.0.8154.6. Each cell gives baseline → candidate in milliseconds. Each pair returned identical ranked scores on all nine runs.
 
-| Discs | First worker message | First progress | Saved top five | Ten edits | Edit blocking | Cancel |
-| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 500 | 85 → 29 | 104 → 43 | 4,192 → 4,019 | 443 → 486 | 0 → 0 | 2 → 0 |
-| 1,000 | 211 → 34 | 235 → 44 | 8,887 → 8,444 | 673 → 400 | 85 → 0 | 2 → 0 |
-| 2,000 | 384 → 39 | 421 → 52 | 21,564 → 21,362 | 804 → 447 | 169 → 0 | 2 → 1 |
+| Discs | First worker message | First progress |  Saved top five | Ten edits | Edit blocking | Cancel |
+| ----: | -------------------: | -------------: | --------------: | --------: | ------------: | -----: |
+|   500 |              85 → 29 |       104 → 43 |   4,192 → 4,019 | 443 → 486 |         0 → 0 |  2 → 0 |
+| 1,000 |             211 → 34 |       235 → 44 |   8,887 → 8,444 | 673 → 400 |        85 → 0 |  2 → 0 |
+| 2,000 |             384 → 39 |       421 → 52 | 21,564 → 21,362 | 804 → 447 |       169 → 0 |  2 → 1 |
 
 The first three columns are medians. Ten edits include two animation frames per toggle. Cancellation measures the click through the final worker termination call, rounded to milliseconds. The edit and cancellation figures are individual samples. At 500 discs the edit sample was slower. Overall search time is dominated by worker computation. An earlier 500-disc comparison during concurrent builds took 5,117 → 5,759 ms. Small differences in elapsed time were sensitive to other work on the machine.
 
@@ -50,17 +50,17 @@ For an empty-result check, set a minimum final ATK of 1,000,000 on the 500-disc 
 
 The production runs alternated between `ac705c483` and `b0f8f64c0` on the same machine and browser as the searches above. Four populated databases held 2,000, 2,002, 2,003 and 2,004 discs. Baseline and candidate both restored the saved target, conditional and equipment. With each slot active in turn, the candidate showed the expected name and counts on home and after reload, without visiting Settings or overwriting inactive inventories.
 
-| Median in ms | Baseline | Integrated |
-| --- | ---: | ---: |
-| Home ready with active counts | 864 | 637 |
-| Home blocking | 229 | 59 |
-| Direct Optimize link | 1,763 | 1,458 |
-| First Optimize visit from home | 720 | 795 |
-| First Settings visit from home | 79 | 168 |
-| First Discs visit from home | 76 | 52 |
-| Open filter drawer | 26 | 23 |
-| Open duplicate review | 73 | 28 |
-| Open disc editor | 28 | 30 |
+| Median in ms                   | Baseline | Integrated |
+| ------------------------------ | -------: | ---------: |
+| Home ready with active counts  |      864 |        637 |
+| Home blocking                  |      229 |         59 |
+| Direct Optimize link           |    1,763 |      1,458 |
+| First Optimize visit from home |      720 |        795 |
+| First Settings visit from home |       79 |        168 |
+| First Discs visit from home    |       76 |         52 |
+| Open filter drawer             |       26 |         23 |
+| Open duplicate review          |       73 |         28 |
+| Open disc editor               |       28 |         30 |
 
 The production manifests gave 4,849,685 → 2,971,736 minified startup bytes and 785,771 → 570,993 gzip bytes. Follow the entry's `imports` recursively in Vite's `--manifest` output, count each JavaScript file once, strip the source map comment and use gzip level 6 on each file. A first Optimize visit then added 60,179 → 269,000 gzip bytes. The [home](../libs/zzz/page-home/README.md) and [validation](../libs/zzz/formula/README.md) comparisons isolate the two import changes in builds with source maps disabled. Settings now loads inactive databases on first access. In a separate comparison immediately around deferred hydration, median home readiness went from 896 to 685 ms, blocking from 223 to 78 ms and first Settings from 151 to 177 ms.
 

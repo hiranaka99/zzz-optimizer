@@ -24,12 +24,12 @@ The batched executors stage inputs under `tmp` and publish only changed outputs 
 
 These runs used Windows 11, Node 26.15.0, Biome 2.6.10 and HakushinData `c89ce79ab` on a shared machine with 16 logical processors. The comparison used the generator inputs from `6e9de215d`. Each row shows seven measured repetitions after two warm-ups. The ranges reflect substantial machine contention. The baseline times include the four-job safety limit.
 
-| Generator | Version | Median (ms) | Range (ms) | Launches | Peak active | Peak requested | Repeat writes |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Stats | Baseline | 13,140 | 6,902–43,364 | 210 | 4 | 106 | 211 |
-| Stats | Batched | 4,650 | 3,970–5,927 | 1 | 1 | 1 | 0 |
-| Formula | Baseline | 61,938 | 30,895–113,867 | 616 | 4 | 205 | 616 |
-| Formula | Batched | 14,673 | 10,337–30,939 | 1 | 1 | 1 | 0 |
+| Generator | Version  | Median (ms) |     Range (ms) | Launches | Peak active | Peak requested | Repeat writes |
+| --------- | -------- | ----------: | -------------: | -------: | ----------: | -------------: | ------------: |
+| Stats     | Baseline |      13,140 |   6,902–43,364 |      210 |           4 |            106 |           211 |
+| Stats     | Batched  |       4,650 |    3,970–5,927 |        1 |           1 |              1 |             0 |
+| Formula   | Baseline |      61,938 | 30,895–113,867 |      616 |           4 |            205 |           616 |
+| Formula   | Batched  |      14,673 |  10,337–30,939 |        1 |           1 |              1 |             0 |
 
 Both versions produced identical bytes for the 203 individual stats files, seven data indexes and combined stats, and for all 826 files in the original metadata tree. The 616 generated metadata files comprise three files per sheet for 205 sheets plus the formula catalog.
 

@@ -54,16 +54,16 @@ included the scanning changes on `051d08f22`. The repeat included final editor
 cleanup on `8194023e0`. Other jobs were running on this machine. These are local
 medians, with no CI timing thresholds.
 
-| Path | Build | Before OCR (ms) | OCR (ms) | Preview (ms) | Peak (MiB) | Retained (MiB) |
-| --- | --- | ---: | ---: | ---: | ---: | ---: |
-| Upload | Base | 263.4 | 357.9 | 644.5 | 56.54 | 35.04 |
-| Upload | Candidate | 207.6 | 347.5 | 588.1 | 47.02 | 34.75 |
-| Capture | Base | 245.4 | 355.4 | 626.7 | 48.14 | 35.08 |
-| Capture | Candidate | 211.0 | 350.9 | 587.5 | 47.76 | 34.79 |
-| Upload | Base repeat | 265.7 | 316.7 | 609.6 | 56.39 | 35.02 |
-| Upload | Candidate repeat | 213.0 | 382.8 | 633.4 | 46.25 | 34.75 |
-| Capture | Base repeat | 244.5 | 304.1 | 623.1 | 47.80 | 35.12 |
-| Capture | Candidate repeat | 217.3 | 376.2 | 635.0 | 47.89 | 34.80 |
+| Path    | Build            | Before OCR (ms) | OCR (ms) | Preview (ms) | Peak (MiB) | Retained (MiB) |
+| ------- | ---------------- | --------------: | -------: | -----------: | ---------: | -------------: |
+| Upload  | Base             |           263.4 |    357.9 |        644.5 |      56.54 |          35.04 |
+| Upload  | Candidate        |           207.6 |    347.5 |        588.1 |      47.02 |          34.75 |
+| Capture | Base             |           245.4 |    355.4 |        626.7 |      48.14 |          35.08 |
+| Capture | Candidate        |           211.0 |    350.9 |        587.5 |      47.76 |          34.79 |
+| Upload  | Base repeat      |           265.7 |    316.7 |        609.6 |      56.39 |          35.02 |
+| Upload  | Candidate repeat |           213.0 |    382.8 |        633.4 |      46.25 |          34.75 |
+| Capture | Base repeat      |           244.5 |    304.1 |        623.1 |      47.80 |          35.12 |
+| Capture | Candidate repeat |           217.3 |    376.2 |        635.0 |      47.89 |          34.80 |
 
 Both runs saved 53–56 ms before recognition on upload and 27–34 ms on
 capture. Upload peak fell by about 10 MiB. OCR varied enough to reverse the

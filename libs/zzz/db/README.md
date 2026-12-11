@@ -43,10 +43,10 @@ The counts timer stops when a consumer can read the active inventory. Startup co
 
 Back-to-back runs on Windows 11, Ryzen 7 9800X3D, Node 26.15.0 and Vitest 5.1.2 gave the following medians in milliseconds.
 
-| Measurement | Before (`8194023e0`) | Deferred inventories |
-| --- | ---: | ---: |
-| Active counts ready | 196.04 | 34.34 |
-| Synchronous startup | 196.27 | 34.63 |
-| First Settings summaries | 0.35 | 78.49 |
+| Measurement              | Before (`8194023e0`) | Deferred inventories |
+| ------------------------ | -------------------: | -------------------: |
+| Active counts ready      |               196.04 |                34.34 |
+| Synchronous startup      |               196.27 |                34.63 |
+| First Settings summaries |                 0.35 |                78.49 |
 
 Other tasks were running on the machine. An earlier comparison at `6e9de215d` measured 114.13 ms and 37.30 ms for startup, so repeat locally before drawing conclusions about the size of the gain. Settings now pays for reading and validating three inventories on first access. Later reads reuse those instances. Comparing the active backup still requires decoding it, but catches changes to teams and saved builds even when the last edit timestamp stays the same.

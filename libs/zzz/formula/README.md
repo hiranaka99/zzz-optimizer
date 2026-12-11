@@ -20,10 +20,10 @@ Run `node tools/scripts/measure-startup.mjs --check` from the repository root to
 
 On Windows with Node 26.15.0 and Vite 8.4.1, the isolated validation change against `8194023e0` deferred 134,143 gzipped bytes from startup. A first visit to Optimize after home required 133,012 more gzipped bytes. Both builds excluded source maps and used gzip level 6 per chunk.
 
-| JavaScript | Before (bytes) | After (bytes) | Before gzip (bytes) | After gzip (bytes) |
-| --- | ---: | ---: | ---: | ---: |
-| Startup | 4,575,518 | 2,971,458 | 704,904 | 570,761 |
-| Additional first Optimize visit | 468,510 | 2,061,621 | 134,886 | 267,898 |
+| JavaScript                      | Before (bytes) | After (bytes) | Before gzip (bytes) | After gzip (bytes) |
+| ------------------------------- | -------------: | ------------: | ------------------: | -----------------: |
+| Startup                         |      4,575,518 |     2,971,458 |             704,904 |            570,761 |
+| Additional first Optimize visit |        468,510 |     2,061,621 |             134,886 |            267,898 |
 
 ## Running unit tests
 
