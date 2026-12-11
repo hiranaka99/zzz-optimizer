@@ -175,6 +175,12 @@ it('updates fixed-slot and exclusion counts when a matching disc is edited', () 
   })
   expect(screen.getByRole('button', { name: 'Locked 0/1' })).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Unlocked 1/2' })).toBeTruthy()
+  act(() => {
+    db.discs.set('equipped', { slotKey: '6', location: '' })
+  })
+  expect(screen.getByRole('button', { name: '4 0/2' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: /excluded 0\/1/i })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Unlocked 0/1' })).toBeTruthy()
 })
 
 function countText(value: string) {

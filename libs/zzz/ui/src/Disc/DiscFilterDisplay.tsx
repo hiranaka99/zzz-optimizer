@@ -95,6 +95,8 @@ export function useDiscFilterTotals({
     } as const
     return bulkCatTotal(catKeys, (ctMap) =>
       allDiscs.forEach((disc) => {
+        // A swap counts only discs that fit the fixed slot.
+        if (disableSlotFilter && disc.slotKey !== swapSlot) return
         const { id, rarity, slotKey, location, setKey, mainStatKey, substats } =
           disc
         const lock = disc.lock ? 'locked' : 'unlocked'
@@ -102,24 +104,21 @@ export function useDiscFilterTotals({
         const equipped = location ? 'equipped' : 'unequipped'
         const excluded = exclusions?.has(id) ? 'excluded' : 'included'
         const current = filtered.has(id)
-        // A swap counts only discs that fit the fixed slot.
-        if (!disableSlotFilter || disc.slotKey === swapSlot) {
-          ctMap['rarityTotal'][rarity].total++
-          ctMap['slotTotal'][slotKey].total++
-          ctMap['lockedTotal'][lock].total++
-          ctMap['linesTotal'][lns] && ctMap['linesTotal'][lns].total++
-          ctMap['equippedTotal'][equipped].total++
-          ctMap['setTotal'][setKey].total++
-          ctMap['mainStatTotal'][mainStatKey].total++
-          substats.forEach((sub) => {
-            const subKey = sub.key
-            if (!subKey) return
-            ctMap['subStatTotal'][subKey].total++
-            if (current) ctMap['subStatTotal'][subKey].current++
-          })
-          if (location) ctMap['locationTotal'][location].total++
-          ctMap['excludedTotal'][excluded].total++
-        }
+        ctMap['rarityTotal'][rarity].total++
+        ctMap['slotTotal'][slotKey].total++
+        ctMap['lockedTotal'][lock].total++
+        ctMap['linesTotal'][lns] && ctMap['linesTotal'][lns].total++
+        ctMap['equippedTotal'][equipped].total++
+        ctMap['setTotal'][setKey].total++
+        ctMap['mainStatTotal'][mainStatKey].total++
+        substats.forEach((sub) => {
+          const subKey = sub.key
+          if (!subKey) return
+          ctMap['subStatTotal'][subKey].total++
+          if (current) ctMap['subStatTotal'][subKey].current++
+        })
+        if (location) ctMap['locationTotal'][location].total++
+        ctMap['excludedTotal'][excluded].total++
 
         if (current) {
           ctMap['rarityTotal'][rarity].current++
