@@ -45,7 +45,7 @@ import {
   StatHighlightContext,
 } from '@genshin-optimizer/zzz/ui'
 import AddIcon from '@mui/icons-material/Add'
-import { Box, Button, Grid, Skeleton } from '@mui/material'
+import { Box, Button, Skeleton } from '@mui/material'
 import {
   Suspense,
   useCallback,
@@ -56,7 +56,6 @@ import {
 import { useTranslation } from 'react-i18next'
 import { useMatch, useNavigate } from 'react-router-dom'
 
-const columns = { xs: 1, sm: 2, md: 2, lg: 3, xl: 4 }
 const numToShowMap = { xs: 1, sm: 2, md: 2, lg: 3, xl: 12 }
 const sortKeys = Object.keys(characterSortMap)
 const compactToggleSx = {
@@ -278,16 +277,25 @@ export default function PageCharacter() {
           />
         }
       >
-        <Grid container spacing={1} columns={columns}>
+        <Box
+          sx={{
+            display: 'grid',
+            gap: 1,
+            gridTemplateColumns: {
+              xs: 'minmax(0, 1fr)',
+              sm: 'repeat(2, minmax(0, 1fr))',
+              md: 'repeat(auto-fill, minmax(340px, 1fr))',
+            },
+          }}
+        >
           {charKeysToShow.map((charKey) => (
-            <Grid key={charKey} size={1}>
-              <CharacterCard
-                characterKey={charKey}
-                onClick={() => navigate(`${charKey}`)}
-              />
-            </Grid>
+            <CharacterCard
+              key={charKey}
+              characterKey={charKey}
+              onClick={() => navigate(`${charKey}`)}
+            />
           ))}
-        </Grid>
+        </Box>
       </Suspense>
       {filteredCharKeys.length !== charKeysToShow.length && (
         <Skeleton

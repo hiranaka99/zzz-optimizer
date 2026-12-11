@@ -27,16 +27,9 @@ import {
   StatHighlightContext,
 } from '@genshin-optimizer/zzz/ui'
 import WarningAmberIcon from '@mui/icons-material/WarningAmber'
-import {
-  Box,
-  Grid,
-  Stack,
-  Typography,
-  useMediaQuery,
-  useTheme,
-} from '@mui/material'
+import { Box, Stack, Typography, useMediaQuery, useTheme } from '@mui/material'
 import type { ReactNode } from 'react'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AnomalySection } from './Anomaly'
 import { BonusStatsSection } from './BonusStats'
@@ -46,7 +39,11 @@ import Optimize from './Optimize'
 import { EquippedGrid } from './Optimize/EquippedGrid'
 import GeneratedBuildsDisplay from './Optimize/GeneratedBuildsDisplay'
 import type { OptimizeTab } from './optimizeSections'
-import { setupSectionId, setupSectionKeys } from './optimizeSections'
+import {
+  setupBoardLayout,
+  setupSectionId,
+  setupSectionKeys,
+} from './optimizeSections'
 import { TeammatesSection } from './Teammates'
 
 /** Space kept free under the sticky header and context bar. */
@@ -148,57 +145,52 @@ function CharacterSection() {
         characterKey={editorKey}
         onClose={() => setCharacterKey(undefined)}
       />
-      <Grid container spacing={2}>
-        <Grid size={{ xs: 12, sm: 6, md: 5, lg: 4, xl: 3 }}>
-          <Stack
-            spacing={1}
+      <Box
+        sx={{
+          display: 'grid',
+          gap: 2,
+          alignItems: 'start',
+          gridTemplateColumns: {
+            xs: 'minmax(0, 1fr)',
+            sm: '280px minmax(0, 1fr)',
+            lg: '320px minmax(0, 1fr)',
+          },
+        }}
+      >
+        <Stack
+          spacing={1}
+          sx={
+            isNotXs
+              ? {
+                  position: 'sticky',
+                  top: STICKY_TOP,
+                  maxHeight: `calc(100vh - ${COMMAND_BAR_BOTTOM} - 16px)`,
+                }
+              : undefined
+          }
+        >
+          <Box sx={{ flexShrink: 0 }}>
+            <CompactCharacterCard
+              characterKey={characterKey}
+              onClick={onClick}
+            />
+          </Box>
+          {/* Pinned with the card; scrolls on its own when taller than the window */}
+          <Box
             sx={
               isNotXs
-                ? {
-                    position: 'sticky',
-                    top: STICKY_TOP,
-                    maxHeight: `calc(100vh - ${COMMAND_BAR_BOTTOM} - 16px)`,
-                  }
+                ? { minHeight: 0, overflowY: 'auto', borderRadius: 1 }
                 : undefined
             }
           >
-            <Box sx={{ flexShrink: 0 }}>
-              <CompactCharacterCard
-                characterKey={characterKey}
-                onClick={onClick}
-              />
-            </Box>
-            {/* Pinned with the card; scrolls on its own when taller than the window */}
-            <Box
-              sx={
-                isNotXs
-                  ? { minHeight: 0, overflowY: 'auto', borderRadius: 1 }
-                  : undefined
-              }
-            >
-              <CharStatsDisplay />
-            </Box>
-          </Stack>
-        </Grid>
-        <Grid size={{ xs: 12, sm: 6, md: 7, lg: 8, xl: 9 }}>
-          <Stack spacing={2.5}>
-            {setupSectionKeys(characterKey).map((key) => {
-              const [content, adornment] = sectionContent[key] ?? []
-              return (
-                <Box
-                  component="section"
-                  key={key}
-                  id={setupSectionId(key)}
-                  sx={{ scrollMarginTop: STICKY_TOP }}
-                >
-                  <SectionHeading title={key} adornment={adornment} />
-                  {content}
-                </Box>
-              )
-            })}
-          </Stack>
-        </Grid>
-      </Grid>
+            <CharStatsDisplay />
+          </Box>
+        </Stack>
+        <SetupBoard
+          keys={setupSectionKeys(characterKey)}
+          sectionContent={sectionContent}
+        />
+      </Box>
       {shouldShowDevComponents && (
         <Box sx={{ mt: 1 }}>
           <DebugListingsDisplay
@@ -208,6 +200,90 @@ function CharacterSection() {
         </Box>
       )}
     </StatHighlightContext.Provider>
+  )
+}
+
+/** Narrowest a board column may get before the board drops a column. */
+const BOARD_MIN_COLUMN_PX = 560
+const BOARD_MAX_COLUMNS = 4
+/** Matches the board's `gap: 2`. */
+const BOARD_GAP_PX = 16
+
+/**
+ * The Setup sections laid out as side-by-side columns, as many as the
+ * available width allows, so wide screens show most of Setup at once.
+ */
+function SetupBoard({
+  keys,
+  sectionContent,
+}: {
+  keys: string[]
+  sectionContent: Record<
+    string,
+    [content: ReactNode, titleAdornment?: ReactNode]
+  >
+}) {
+  const [board, setBoard] = useState<HTMLDivElement | null>(null)
+  const [columnCount, setColumnCount] = useState(1)
+  useLayoutEffect(() => {
+    if (!board) return
+    const measure = () =>
+      setColumnCount(
+        Math.min(
+          BOARD_MAX_COLUMNS,
+          Math.max(
+            1,
+            Math.floor(
+              (board.clientWidth + BOARD_GAP_PX) /
+                (BOARD_MIN_COLUMN_PX + BOARD_GAP_PX)
+            )
+          )
+        )
+      )
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(board)
+    return () => observer.disconnect()
+  }, [board])
+  const { columns, band } = useMemo(
+    () => setupBoardLayout(keys, columnCount),
+    [keys, columnCount]
+  )
+  const renderSection = (key: string) => {
+    const [content, adornment] = sectionContent[key] ?? []
+    return (
+      <Box
+        component="section"
+        key={key}
+        id={setupSectionId(key)}
+        sx={{ scrollMarginTop: STICKY_TOP, containerType: 'inline-size' }}
+      >
+        <SectionHeading title={key} adornment={adornment} />
+        {content}
+      </Box>
+    )
+  }
+  return (
+    <Box
+      ref={setBoard}
+      sx={{
+        display: 'grid',
+        gap: `${BOARD_GAP_PX}px`,
+        alignItems: 'start',
+        gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))`,
+      }}
+    >
+      {columns.map((column) => (
+        <Stack key={column[0]} spacing={2.5}>
+          {column.map(renderSection)}
+        </Stack>
+      ))}
+      {band.length > 0 && (
+        <Stack spacing={2.5} sx={{ gridColumn: '1 / -1' }}>
+          {band.map(renderSection)}
+        </Stack>
+      )}
+    </Box>
   )
 }
 
@@ -233,23 +309,23 @@ function EquippedConditionals() {
   const sets = useDiscSets(discs)
   const wengine = useWengine(equippedWengine)
   return (
-    <Box>
-      <Grid container spacing={1} columns={{ xs: 1, sm: 1, md: 2, lg: 3 }}>
-        {wengine && (
-          <Grid size={1}>
-            <WengineSheetDisplay wengine={wengine} />
-          </Grid>
-        )}
-        {Object.entries(sets).map(([setKey, count]) => (
-          <Grid key={setKey} size={1}>
-            <DiscSheetDisplay
-              setKey={setKey}
-              fade2={count < 2}
-              fade4={count < 4}
-            />
-          </Grid>
-        ))}
-      </Grid>
+    <Box
+      sx={{
+        display: 'grid',
+        gap: 1,
+        alignItems: 'start',
+        gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))',
+      }}
+    >
+      {wengine && <WengineSheetDisplay wengine={wengine} />}
+      {Object.entries(sets).map(([setKey, count]) => (
+        <DiscSheetDisplay
+          key={setKey}
+          setKey={setKey}
+          fade2={count < 2}
+          fade4={count < 4}
+        />
+      ))}
     </Box>
   )
 }
