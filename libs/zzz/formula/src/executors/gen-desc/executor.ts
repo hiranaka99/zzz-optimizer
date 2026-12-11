@@ -1,6 +1,5 @@
-import { writeFile } from 'node:fs/promises'
 import * as path from 'node:path'
-import { formatText } from '@genshin-optimizer/common/pipeline'
+import { formatAndWriteFiles } from '@genshin-optimizer/common/pipeline'
 import {
   extractCondMetadata,
   extractFormulaMetadata,
@@ -145,57 +144,31 @@ export default async function runExecutor(
   }
   const formulaCatalog = buildFormulaCatalog(catalogListings)
 
-  const mapMeta = async (type: string, key: string) => {
-    await dumpMeta(
-      path.join(outputPath, type, key),
-      'formulas',
-      formulas[key] ?? {}
-    )
-    await dumpMeta(path.join(outputPath, type, key), 'buffs', buffs[key] ?? {})
-    await dumpMeta(
-      path.join(outputPath, type, key),
-      'conditionals',
-      conditionals[key] ?? {}
-    )
+  const root = path.join(workspaceRoot, outputPath)
+  const files: Record<string, string> = {}
+  const metadata = Object.entries({ formulas, buffs, conditionals })
+  for (const [type, keys] of Object.entries({
+    char: allCharacterKeys,
+    wengine: allWengineKeys,
+    disc: allDiscSetKeys,
+    common: commonSheets,
+  })) {
+    for (const key of keys) {
+      for (const [name, sheets] of metadata) {
+        files[path.join(root, type, key, `${name}.ts`)] = `
+// WARNING: Generated file, do not modify
+export const ${name} = ${JSON.stringify(sheets[key] ?? {})} as const
+`
+      }
+    }
   }
-
-  await Promise.all([
-    ...allCharacterKeys.map(async (ck) => {
-      await mapMeta('char', ck)
-    }),
-    ...allWengineKeys.map(async (wk) => {
-      await mapMeta('wengine', wk)
-    }),
-    ...allDiscSetKeys.map(async (dk) => {
-      await mapMeta('disc', dk)
-    }),
-    ...commonSheets.map(async (key) => {
-      await mapMeta('common', key)
-    }),
-  ])
-
-  const catalogPath = path.join(workspaceRoot, outputPath, 'formulaCatalog.ts')
-  const catalogSrc = `
+  files[path.join(root, 'formulaCatalog.ts')] = `
 // WARNING: Generated file, do not modify
 import type { FormulaCatalog } from '../formulaRef'
 
 export const formulaCatalog = ${JSON.stringify(formulaCatalog)} as FormulaCatalog
 `
-  await writeFile(catalogPath, await formatText('index.ts', catalogSrc))
+  await formatAndWriteFiles(files)
 
   return { success: true }
-}
-
-async function dumpMeta(
-  outputPath: string,
-  metaType: 'conditionals' | 'formulas' | 'buffs',
-  data: any
-) {
-  const cwd = path.join(workspaceRoot, outputPath)
-  const str = `
-// WARNING: Generated file, do not modify
-export const ${metaType} = ${JSON.stringify(data)} as const
-`
-  const formatted = await formatText('index.ts', str)
-  await writeFile(path.join(cwd, `${metaType}.ts`), formatted)
 }

@@ -1,5 +1,12 @@
 import { spawn } from 'node:child_process'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { dirname, extname, join } from 'node:path'
 import { workspaceRoot } from '@nx/devkit'
 
@@ -10,6 +17,12 @@ import { workspaceRoot } from '@nx/devkit'
  * @param text Contents to be formatted
  */
 export async function formatText(path: string, text: string): Promise<string> {
+  // Use a synthetic filename even for paths excluded by the repository config.
+  const stdinFilePath = join(workspaceRoot, `temp${extname(path)}`)
+  return runBiome([`--stdin-file-path=${stdinFilePath}`], text)
+}
+
+function runBiome(args: string[], input?: string): Promise<string> {
   const biomePath = join(
     workspaceRoot,
     'node_modules',
@@ -19,27 +32,24 @@ export async function formatText(path: string, text: string): Promise<string> {
     'biome'
   )
   const biomeConfigPath = join(workspaceRoot, 'biome.json')
-  // we ignore some file formatting so have to use a non existent file name
-  const stdinFilePath = join(workspaceRoot, `temp${extname(path)}`)
-
   return new Promise((resolve, reject) => {
-    const spawnedProcess = spawn('node', [
+    const spawnedProcess = spawn(process.execPath, [
       biomePath,
       'check',
-      `--stdin-file-path=${stdinFilePath}`,
       `--config-path=${biomeConfigPath}`,
       '--fix',
+      ...args,
     ])
 
     let data = ''
     let error = ''
 
-    spawnedProcess.stdout.on('data', (chunk: Buffer) => {
-      data += chunk.toString()
+    spawnedProcess.stdout.setEncoding('utf8').on('data', (chunk) => {
+      data += chunk
     })
 
-    spawnedProcess.stderr.on('data', (err: Buffer) => {
-      error += err.toString()
+    spawnedProcess.stderr.setEncoding('utf8').on('data', (err) => {
+      error += err
     })
 
     spawnedProcess.on('close', (code: number | null) => {
@@ -50,9 +60,37 @@ export async function formatText(path: string, text: string): Promise<string> {
       }
     })
 
-    spawnedProcess.stdin.write(text)
-    spawnedProcess.stdin.end()
+    spawnedProcess.on('error', reject)
+    spawnedProcess.stdin.on('error', reject)
+    spawnedProcess.stdin.end(input)
   })
+}
+
+export function writeFileIfChanged(filename: string, content: string) {
+  if (existsSync(filename) && readFileSync(filename, 'utf8') === content) return
+  mkdirSync(dirname(filename), { recursive: true })
+  writeFileSync(filename, content)
+}
+
+/** Format the whole batch before publishing any output. */
+export async function formatAndWriteFiles(files: Record<string, string>) {
+  const tmp = join(workspaceRoot, 'tmp')
+  mkdirSync(tmp, { recursive: true })
+  const dir = mkdtempSync(join(tmp, 'biome-'))
+  try {
+    const staged = Object.entries(files).map(([filename, source], i) => {
+      const path = join(dir, `${i}${extname(filename)}`)
+      writeFileSync(path, source)
+      return { filename, path }
+    })
+    // tmp is gitignored. Only give Biome our private staging directory.
+    await runBiome(['--vcs-enabled=false', dir])
+    for (const { filename, path } of staged) {
+      writeFileIfChanged(filename, readFileSync(path, 'utf8'))
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 }
 
 export function dumpFile(filename: string, obj: unknown, print = false) {

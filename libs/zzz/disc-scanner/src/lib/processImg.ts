@@ -3,14 +3,12 @@ import {
   crop,
   darkerColor,
   drawHistogram,
-  fileToURL,
   findHistogramRange,
   histogramContAnalysis,
   imageDataToCanvas,
   invertColors,
   lighterColor,
   thresholdFilter,
-  urlToImageData,
 } from '@genshin-optimizer/common/img-util'
 import { clamp, levenshteinDistance } from '@genshin-optimizer/common/util'
 import type { DiscSlotKey } from '@genshin-optimizer/zzz/consts'
@@ -45,7 +43,7 @@ export type OcrTextLine = OcrBox & {
 
 export type Processed = {
   fileName: string
-  imageURL: string
+  image: Blob
   imageWidth: number
   imageHeight: number
   ocrLines: OcrTextLine[]
@@ -53,10 +51,9 @@ export type Processed = {
   texts: ReactNode[]
   debugImgs?: Record<string, string> | undefined
 }
-export type Outstanding = {
-  f: File
-  fName: string
-}
+export type Outstanding =
+  | { f: File; fName: string }
+  | { panel: ImageData; fName: string }
 
 // since ZZZ discs have relatively high contrast, only invert and threshold is needed.
 export function zzzPreprocessImage(pixelData: ImageData) {
@@ -86,30 +83,31 @@ function ocrLinesForPreview(
   })
 }
 
+function encodePreview(pixels: ImageData) {
+  return new Promise<Blob>((resolve, reject) => {
+    imageDataToCanvas(pixels).toBlob((blob) => {
+      if (blob) resolve(blob)
+      else reject(new Error('Could not encode disc preview'))
+    })
+  })
+}
+
+export type Recognize = (
+  imageData: ImageData,
+  signal: AbortSignal
+) => Promise<OcrTextLine[]>
+
 export async function processEntry(
   entry: Outstanding,
-  linesFromImage: (
-    imageData: ImageData,
-    options?: object | undefined
-  ) => Promise<OcrTextLine[]>,
+  linesFromImage: Recognize,
+  signal: AbortSignal,
   debug = false
 ): Promise<Processed> {
-  const { f, fName } = entry
-  const imageURL = await fileToURL(f)
-  const imageData = await urlToImageData(imageURL)
-
   const debugImgs = debug ? ({} as Record<string, string>) : undefined
-  const discCardImageData = cropDiscCard(imageData, debugImgs)
-
-  const retProcessed: Processed = {
-    fileName: fName,
-    imageURL: imageDataToCanvas(discCardImageData).toDataURL(),
-    imageWidth: discCardImageData.width,
-    imageHeight: discCardImageData.height,
-    ocrLines: [],
-    texts: [],
-    debugImgs,
-  }
+  const panel = 'panel' in entry ? entry.panel : await readUpload(entry.f)
+  signal.throwIfAborted()
+  if (debugImgs) debugImgs['panel crop'] = imageDataToCanvas(panel).toDataURL()
+  const discCardImageData = cropInnerDiscCard(panel, debugImgs)
 
   const bwHeader = zzzPreprocessImage(discCardImageData)
 
@@ -117,7 +115,19 @@ export async function processEntry(
     debugImgs['bwHeader'] = imageDataToCanvas(bwHeader).toDataURL()
   }
 
-  const ocrLines = await linesFromImage(bwHeader)
+  const [preview, ocrLines] = await Promise.all([
+    encodePreview(discCardImageData),
+    linesFromImage(bwHeader, signal),
+  ])
+  const retProcessed: Processed = {
+    fileName: entry.fName,
+    image: preview,
+    imageWidth: discCardImageData.width,
+    imageHeight: discCardImageData.height,
+    ocrLines: [],
+    texts: [],
+    debugImgs,
+  }
   const whiteTexts = ocrLines.map((line) => line.text)
   const mainStatTextIndex = whiteTexts.findIndex(
     (t) => levenshteinDistance(t.toLowerCase(), 'main stat') < 2
@@ -513,35 +523,49 @@ function cropInnerDiscCard(
   return verticalWork
 }
 
-function cropDiscCard(
-  imageData: ImageData,
-  debugImgs?: Record<string, string>
+async function readUpload(file: File) {
+  const bitmap =
+    typeof createImageBitmap === 'function'
+      ? await createImageBitmap(file).catch(() => undefined)
+      : undefined
+  if (bitmap) {
+    try {
+      return readDiscPanel(bitmap, bitmap.width, bitmap.height)
+    } finally {
+      bitmap.close()
+    }
+  }
+
+  // Some browser decoders support more file formats through <img>.
+  const image = new Image()
+  const url = URL.createObjectURL(file)
+  try {
+    image.src = url
+    await image.decode()
+    return readDiscPanel(image, image.naturalWidth, image.naturalHeight)
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+}
+
+export function readDiscPanel(
+  source: CanvasImageSource,
+  width: number,
+  height: number
 ) {
-  // Check if the image is within 90% of 16:9 ratio and crop to right 1/3
-  const aspectRatio = imageData.width / imageData.height
+  // Keep the right third only for frames within 10% of 16:9.
+  const aspectRatio = width / height
   const targetRatio = 16 / 9
   const ratioTolerance = 0.1 // 10% tolerance
   const isNear16to9 =
     Math.abs(aspectRatio - targetRatio) <= targetRatio * ratioTolerance
 
-  let processedImageData = imageData
-  if (isNear16to9) {
-    // Crop to keep only the right 1/3 of the image
-    const sourceX = Math.floor((imageData.width * 2) / 3) // Start from 2/3 of the width
-    const sourceWidth = Math.floor(imageData.width / 3) // Take only 1/3 of the width
-
-    processedImageData = crop(imageDataToCanvas(imageData), {
-      x1: sourceX,
-      x2: sourceX + sourceWidth,
-      y1: 0,
-      y2: imageData.height,
-    })
-
-    if (debugImgs) {
-      debugImgs['panel crop'] =
-        imageDataToCanvas(processedImageData).toDataURL()
-    }
-  }
-
-  return cropInnerDiscCard(processedImageData, debugImgs)
+  const x = isNear16to9 ? Math.floor((width * 2) / 3) : 0
+  const panelWidth = isNear16to9 ? Math.floor(width / 3) : width
+  const canvas = document.createElement('canvas')
+  canvas.width = panelWidth
+  canvas.height = height
+  const context = canvas.getContext('2d', { willReadFrequently: true })!
+  context.drawImage(source, x, 0, panelWidth, height, 0, 0, panelWidth, height)
+  return context.getImageData(0, 0, panelWidth, height)
 }

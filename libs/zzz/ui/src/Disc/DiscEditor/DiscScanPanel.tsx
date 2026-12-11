@@ -1,6 +1,6 @@
 import { CardThemed } from '@genshin-optimizer/common/ui'
 import { shouldShowDevComponents } from '@genshin-optimizer/common/util'
-import type { OcrTextLine } from '@genshin-optimizer/zzz/disc-scanner'
+import type { Processed } from '@genshin-optimizer/zzz/disc-scanner'
 import PhotoCameraIcon from '@mui/icons-material/PhotoCamera'
 import ScreenShareIcon from '@mui/icons-material/ScreenShare'
 import StopIcon from '@mui/icons-material/Stop'
@@ -90,14 +90,7 @@ export type DiscScanPanelProps = {
   capturePhase: CapturePhase | null
   captureDeadlineAt: number | null
   onToggleCapture: () => void
-  preview?: {
-    fileName?: string
-    imageURL: string
-    imageWidth: number
-    imageHeight: number
-    ocrLines: OcrTextLine[]
-    debugImgs?: Record<string, string>
-  }
+  preview?: Omit<Processed, 'disc'>
   queueTotal: number
   processedNum: number
   scanningNum: number
@@ -185,14 +178,14 @@ export function DiscScanPanel({
               />
             ))}
 
-          {preview?.imageURL && (
+          {preview && (
             <Box
               sx={{
                 width: '100%',
               }}
             >
               <ScanImagePreview
-                imageURL={preview.imageURL}
+                image={preview.image}
                 imageWidth={preview.imageWidth}
                 imageHeight={preview.imageHeight}
                 ocrLines={preview.ocrLines}

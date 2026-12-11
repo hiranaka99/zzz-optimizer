@@ -1,4 +1,3 @@
-import { dumpPrettyFile } from '@genshin-optimizer/common/pipeline'
 import { nameToKey, objFilter, objMap } from '@genshin-optimizer/common/util'
 import { PROJROOT_PATH } from '../../consts'
 import { readHakushinJSON } from '../../util'
@@ -26,16 +25,15 @@ const discNames = Object.fromEntries(
   ])
 )
 
-dumpPrettyFile(`${PROJROOT_PATH}/src/dm/disc/discNames.json`, discNames)
-
 const discIdMap = objFilter(
   objMap(discsJsonData, ({ EN: { name } }) => nameToKey(name)),
   (key) => !!key && !key.startsWith('EquipmentSuit')
 )
-dumpPrettyFile(`${PROJROOT_PATH}/src/dm/disc/discIdMap.json`, discIdMap)
-dumpPrettyFile(
-  `${PROJROOT_PATH}/src/dm/disc/discKeys.json`,
-  Object.values(discIdMap).sort()
-)
+export const discIndexFiles = {
+  [`${PROJROOT_PATH}/src/dm/disc/discNames.json`]: discNames,
+  [`${PROJROOT_PATH}/src/dm/disc/discIdMap.json`]: discIdMap,
+  [`${PROJROOT_PATH}/src/dm/disc/discKeys.json`]:
+    Object.values(discIdMap).sort(),
+}
 
 export { discsJsonData }

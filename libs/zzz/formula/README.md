@@ -4,7 +4,7 @@ This library was generated with [Nx](https://nx.dev).
 
 ## Generating formula metadata
 
-Run `nx run zzz-formula:gen-file` to update the per-sheet formulas, buffs and conditionals and the saved target catalog in `src/meta`.
+Run `nx run zzz-formula:gen-file` to update the per-sheet formulas, buffs and conditionals and the saved target catalog in `src/meta`. See [the generator checks](../docs/generator-benchmark.md) for output verification and timing.
 
 ## Generating template sheets
 
