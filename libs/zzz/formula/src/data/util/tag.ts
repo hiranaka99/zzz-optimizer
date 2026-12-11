@@ -193,11 +193,6 @@ export const ownTag = {
     level_factor: fixed,
     ap_mult_: fixed,
     anom_lvl_mult_: fixed,
-    // Names of a hit's own constants, tagged inline (see `skillDmgMult`)
-    // rather than read: they are never added to
-    skill_mult_: fixed,
-    skill_mult_base_: fixed,
-    skill_mult_growth_: fixed,
   },
   formula: {
     standardDmgBase: agg,
@@ -309,3 +304,15 @@ export const queryTypes = new Set([
 // Register q:
 for (const values of [...Object.values(ownTag), ...Object.values(enemyTag)])
   for (const q of Object.keys(values)) reader.register('q', q)
+
+/**
+ * Queries that name a hit's DMG Multiplier and its Base and Growth. They tag
+ * the hit's own constants inline (see `hitDmgMult`) and are never added to or
+ * read, so they are registered without a reader.
+ */
+export const hitDmgMultQs = {
+  mult: 'hit_dmg_mult_',
+  base: 'hit_dmg_mult_base_',
+  growth: 'hit_dmg_mult_growth_',
+} as const
+for (const q of Object.values(hitDmgMultQs)) reader.register('q', q)

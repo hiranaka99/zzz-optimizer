@@ -43,6 +43,7 @@ import {
   customSheerDmg,
   customShield,
   damageTypes,
+  hitDmgMultQs,
   listingItem,
   own,
   ownBuff,
@@ -82,20 +83,20 @@ export function atSkillLevel(
  * A hit's DMG Multiplier, `Base + Growth × (<Skill> Level − 1)`, with each
  * part named so the damage tooltip can show where it comes from
  */
-function skillDmgMult(
+function hitDmgMult(
   base: NumNode,
   growth: NumNode,
   abilityScalingType: AbilityScalingType
 ): NumNode {
   return tag(
     sum(
-      tag(base, { qt: 'dmg', q: 'skill_mult_base_' }),
+      tag(base, { qt: 'dmg', q: hitDmgMultQs.base }),
       prod(
-        tag(growth, { qt: 'dmg', q: 'skill_mult_growth_' }),
+        tag(growth, { qt: 'dmg', q: hitDmgMultQs.growth }),
         sum(own.char[abilityScalingType], -1)
       )
     ),
-    { qt: 'dmg', q: 'skill_mult_' }
+    { qt: 'dmg', q: hitDmgMultQs.mult }
   )
 }
 
@@ -121,7 +122,7 @@ export function dmgDazeAndAnom(
 ): TagMapNodeEntries[] {
   if (!dmgTag.attribute) dmgTag.attribute = 'physical'
   if (!dmgTag.skillType1) dmgTag.skillType1 = `${abilityScalingType}Skill`
-  const dmgMulti = skillDmgMult(
+  const dmgMulti = hitDmgMult(
     percent(skillParam.DamagePercentage),
     percent(skillParam.DamagePercentageGrowth),
     abilityScalingType
@@ -177,7 +178,7 @@ export function dmgDazeAndAnomMerge(
 ): TagMapNodeEntries[] {
   if (!dmgTag.attribute) dmgTag.attribute = 'physical'
   if (!dmgTag.skillType1) dmgTag.skillType1 = `${abilityScalingType}Skill`
-  const dmgMulti = skillDmgMult(
+  const dmgMulti = hitDmgMult(
     sum(...skillParam.map((sp) => percent(sp.DamagePercentage))),
     sum(...skillParam.map((sp) => percent(sp.DamagePercentageGrowth))),
     abilityScalingType

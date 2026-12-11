@@ -21,7 +21,7 @@ export const formulaValueKindOverrides: Partial<
   // "DMG Multiplier Increase" is a percentage buff, not a factor of the hit
   mv_mult_: 'percent',
   // A skill's DMG Multiplier reads as a percentage, like the game's skill table
-  skill_mult_: 'percent',
+  hit_dmg_mult_: 'percent',
   // Enemy Stun / Unstun DMG Multipliers
   stun_: 'multiplier',
   unstun_: 'multiplier',
