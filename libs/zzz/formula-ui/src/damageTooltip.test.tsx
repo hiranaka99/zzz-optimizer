@@ -151,6 +151,20 @@ describe('damage tooltip of a Basic Attack hit', () => {
     )
   })
 
+  it('names what lowers the enemy DEF in the DEF Multiplier row', () => {
+    const { rows } = tooltip('Anby', basicHit, {
+      member: [
+        ...anbyBuild,
+        ownBuff.initial.pen_.add(0.24),
+        ownBuff.combat.defIgn_.add(0.2),
+      ],
+      team: [enemyDebuff.common.defRed_.add(0.25)],
+    })
+    expect(rowNamed(rows, 'DEF Multiplier')).toBe(
+      'DEF Multiplier 0.681 := Level Factor 794 / (Level Factor 794 + max(Enemy DEF 953 × (1 − Enemy DEF Reduction 25% − DEF Ignore 20%) × (1 − PEN Ratio 24%) − PEN 27, 0))'
+    )
+  })
+
   it('has a row for the DMG Multiplier inside Base DMG', () => {
     const { rows } = tooltip('Anby', basicHit, { member: anbyBuild })
     expect(rowNamed(rows, 'DMG Multiplier')).toBe(
@@ -240,6 +254,20 @@ describe('damage tooltip of Sheer and Sharp hits', () => {
     )
     expect(rowNamed(rows, 'Sharp DMG DEF Multiplier')).toBe(
       'Sharp DMG DEF Multiplier 0.454 := Level Factor 794 / (Level Factor 794 + max(Enemy DEF 953, 0))'
+    )
+  })
+
+  it('names the DEF Ignore of Sharp DMG in its DEF Multiplier row', () => {
+    const { rows } = tooltip('Sunbringer', 'BasicAttackThornbreak_0:sharpDmg', {
+      member: [
+        ownBuff.combat.sharp_defIgn_.add(0.3),
+        ownBuff.combat.defIgn_.add(0.2),
+        ownBuff.initial.pen_.add(0.1),
+      ],
+      team: [enemyDebuff.common.defRed_.add(0.25)],
+    })
+    expect(rowNamed(rows, 'Sharp DMG DEF Multiplier')).toBe(
+      'Sharp DMG DEF Multiplier 0.787 := Level Factor 794 / (Level Factor 794 + max(Enemy DEF 953 × (1 − Enemy DEF Reduction 25% − (DEF Ignore 20% + Sharp DMG DEF Ignore 30%)) × (1 − PEN Ratio 10%), 0))'
     )
   })
 })
