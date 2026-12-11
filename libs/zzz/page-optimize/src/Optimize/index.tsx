@@ -3,11 +3,8 @@ import { CardThemed } from '@genshin-optimizer/common/ui'
 import { objKeyMap } from '@genshin-optimizer/common/util'
 import type { BuildResult, Progress } from '@genshin-optimizer/game-opt/solver'
 import { Solver } from '@genshin-optimizer/game-opt/solver'
-import {
-  allDiscSlotKeys,
-  type DiscSlotKey,
-} from '@genshin-optimizer/zzz/consts'
-import { getTeamFrame0, type ICachedDisc } from '@genshin-optimizer/zzz/db'
+import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
+import { getTeamFrame0 } from '@genshin-optimizer/zzz/db'
 import {
   OptConfigContext,
   OptConfigProvider,
@@ -17,8 +14,11 @@ import {
 } from '@genshin-optimizer/zzz/db-ui'
 import { toTag } from '@genshin-optimizer/zzz/formula'
 import { useZzzCalcContext } from '@genshin-optimizer/zzz/formula-ui'
-import { createOptimizeConfig } from '@genshin-optimizer/zzz/solver'
-import { getCharStat, getWengineStat } from '@genshin-optimizer/zzz/stats'
+import {
+  createOptimizeConfig,
+  getEligibleEquipment,
+} from '@genshin-optimizer/zzz/solver'
+import { getCharStat } from '@genshin-optimizer/zzz/stats'
 import { BuildsSelector, WorkerSelector } from '@genshin-optimizer/zzz/ui'
 import CloseIcon from '@mui/icons-material/Close'
 import TrendingUpIcon from '@mui/icons-material/TrendingUp'
@@ -31,13 +31,13 @@ import {
   Typography,
 } from '@mui/material'
 import {
+  type JSX,
   useCallback,
   useContext,
   useEffect,
   useMemo,
   useRef,
   useState,
-  type JSX,
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DiscFilter } from './DiscFilter'
@@ -72,7 +72,7 @@ export default function Optimize() {
 }
 
 function OptimizeWrapper() {
-  const { t } = useTranslation('optimize')
+  const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()
   const calc = useZzzCalcContext()
   const { key: characterKey } = useCharacterContext()!
@@ -82,78 +82,21 @@ function OptimizeWrapper() {
   const [progress, setProgress] = useState<Progress | undefined>(undefined)
   const { optConfig, optConfigId } = useContext(OptConfigContext)
   const discs = useDataManagerValues(database.discs)
-  const discsBySlot = useMemo(() => {
-    const slotKeyMap = {
-      4: optConfig.slot4,
-      5: optConfig.slot5,
-      6: optConfig.slot6,
-    } as const
-    const isFilteredSlot = (slotKey: DiscSlotKey): slotKey is '4' | '5' | '6' =>
-      ['4', '5', '6'].includes(slotKey)
-
-    return discs.reduce(
-      (discsBySlot, disc) => {
-        const { slotKey, mainStatKey, level, location } = disc
-        if (level < optConfig.levelLow || level > optConfig.levelHigh)
-          return discsBySlot
-        if (location && !optConfig.useEquipped && location !== characterKey)
-          return discsBySlot
-        if (
-          isFilteredSlot(slotKey) &&
-          !slotKeyMap[slotKey].includes(mainStatKey)
-        )
-          return discsBySlot
-        discsBySlot[disc.slotKey].push(disc)
-        return discsBySlot
-      },
-      {
-        1: [],
-        2: [],
-        3: [],
-        4: [],
-        5: [],
-        6: [],
-      } as Record<DiscSlotKey, ICachedDisc[]>
-    )
-  }, [
-    optConfig.slot4,
-    optConfig.slot5,
-    optConfig.slot6,
-    optConfig.levelLow,
-    optConfig.levelHigh,
-    optConfig.useEquipped,
-    discs,
-    characterKey,
-  ])
   const wengines = useDataManagerValues(database.wengines)
-  const filteredWengines = useMemo(() => {
-    return wengines.filter(({ key, level, location }) => {
-      // only return equipped wengine if not opting for wengine
-      if (!optConfig.optWengine) return location === characterKey
-
-      if (level < optConfig.wlevelLow || level > optConfig.wlevelHigh)
-        return false
-      if (
-        location &&
-        !optConfig.useEquippedWengine &&
-        location !== characterKey
-      )
-        return false
-
-      const { type } = getWengineStat(key)
-      // filter by path
-      if (!optConfig.wEngineTypes.includes(type)) return false
-      return true
-    })
-  }, [
-    characterKey,
-    wengines,
-    optConfig.wlevelLow,
-    optConfig.wlevelHigh,
-    optConfig.optWengine,
-    optConfig.wEngineTypes,
-    optConfig.useEquippedWengine,
-  ])
+  const { discsBySlot, wengines: filteredWengines } = useMemo(
+    () => getEligibleEquipment(characterKey, optConfig, discs, wengines),
+    [characterKey, optConfig, discs, wengines]
+  )
+  const target = useMemo(() => toTag(ref), [ref])
+  const missingSlot = allDiscSlotKeys.find((slot) => !discsBySlot[slot].length)
+  const missingInput =
+    !target || !calc
+      ? t('missingTarget')
+      : !filteredWengines.length
+        ? t(optConfig.optWengine ? 'missingWengine' : 'equipWengine')
+        : missingSlot
+          ? t('missingDisc', { slot: missingSlot })
+          : undefined
 
   const [optimizing, setOptimizing] = useState(false)
 
@@ -163,56 +106,60 @@ function OptimizeWrapper() {
   useEffect(() => () => cancelToken.current(), [])
 
   const currentSolver = useRef<Solver<string> | null>(null)
-  const cfg = useMemo(() => {
-    if (!calc || !ref) return
-    const resolvedTag = toTag(ref)
-    if (!resolvedTag) return
-    return createOptimizeConfig({
-      characterKey,
+  // Saving the first result assigns a list ID and revalidates the filters.
+  // Only edits to search inputs should make the result out of date.
+  const { generatedBuildListId: _listId, ...filters } = optConfig
+  const search = useMemo(
+    () => Symbol(),
+    [
       calc,
-      frames: [{ tag: resolvedTag, multiplier: 1 }],
-      statFilters: (optConfig.statFilters ?? []).filter((s) => !s.disabled),
-      setFilter2: optConfig.setFilter2,
-      setFilter4: optConfig.setFilter4,
-      allowRainbow: optConfig.allowRainbow,
-      wengines: filteredWengines,
-      discsBySlot,
-      numWorkers,
-      numOfBuilds: optConfig.maxBuildsToShow,
-      setProgress,
-    })
-  }, [
-    calc,
-    ref,
-    optConfig.statFilters,
-    optConfig.setFilter2,
-    optConfig.setFilter4,
-    optConfig.allowRainbow,
-    optConfig.maxBuildsToShow,
-    characterKey,
-    filteredWengines,
-    discsBySlot,
-    numWorkers,
-    setProgress,
-  ])
+      target,
+      characterKey,
+      optConfigId,
+      discs,
+      wengines,
+      JSON.stringify(filters),
+    ]
+  )
+  const [completion, setCompletion] = useState<{
+    search: symbol
+    empty: boolean
+  }>()
 
   const onOptimize = useCallback(async () => {
+    if (!calc || !target || missingInput) return
     const cancelled = new Promise<void>((r) => (cancelToken.current = r))
     setProgress(undefined)
+    setCompletion(undefined)
     setOptimizing(true)
     await new Promise<void>((resolve) => {
       requestAnimationFrame(() => setTimeout(resolve, 0))
     })
 
     cancelled.then(() => currentSolver.current?.terminate('user cancelled'))
-    let optimizer: Solver<string> | undefined
-    let results: BuildResult<string>[]
+    let optimizer: Solver<string> | null = null
+    let results: BuildResult<string>[] = []
     try {
-      if (!cfg) return
-      currentSolver.current = optimizer = new Solver(cfg)
-      results = await optimizer.results
-      // a newer run replaced us, let it own the state
-      if (currentSolver.current !== optimizer) return
+      const cfg = createOptimizeConfig({
+        characterKey,
+        calc,
+        frames: [{ tag: target, multiplier: 1 }],
+        statFilters: optConfig.statFilters.filter((s) => !s.disabled),
+        setFilter2: optConfig.setFilter2,
+        setFilter4: optConfig.setFilter4,
+        allowRainbow: optConfig.allowRainbow,
+        wengines: filteredWengines,
+        discsBySlot,
+        numWorkers,
+        numOfBuilds: optConfig.maxBuildsToShow,
+        setProgress,
+      })
+      if (cfg) {
+        currentSolver.current = optimizer = new Solver(cfg)
+        results = await optimizer.results
+        // a newer run replaced us, let it own the state
+        if (currentSolver.current !== optimizer) return
+      }
     } catch {
       return
     } finally {
@@ -232,7 +179,20 @@ function OptimizeWrapper() {
       })),
       buildDate: Date.now(),
     })
-  }, [cfg, setProgress, database.optConfigs, optConfigId])
+    setCompletion({ search, empty: !results.length })
+  }, [
+    calc,
+    target,
+    missingInput,
+    characterKey,
+    optConfig,
+    filteredWengines,
+    discsBySlot,
+    numWorkers,
+    database.optConfigs,
+    optConfigId,
+    search,
+  ])
 
   const onCancel = useCallback(() => {
     cancelToken.current()
@@ -257,7 +217,15 @@ function OptimizeWrapper() {
             <DiscFilter discsBySlot={discsBySlot} />
           </Box>
 
-          {progress && <ProgressIndicator progress={progress} />}
+          {missingInput && (
+            <Typography role="status">{missingInput}</Typography>
+          )}
+          {completion?.search === search && completion.empty && (
+            <Typography role="status">{t('noBuilds')}</Typography>
+          )}
+          {progress && (optimizing || completion?.search === search) && (
+            <ProgressIndicator progress={progress} />
+          )}
           <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
             <BuildsSelector
               maxBuildsToShow={optConfig.maxBuildsToShow}
@@ -268,12 +236,12 @@ function OptimizeWrapper() {
               setNumWorkers={setNumWorkers}
             />
             <Button
-              disabled={!cfg}
+              disabled={!optimizing && !!missingInput}
               onClick={optimizing ? onCancel : onOptimize}
               color={optimizing ? 'error' : 'primary'}
               startIcon={optimizing ? <CloseIcon /> : <TrendingUpIcon />}
             >
-              {optimizing ? t('cancel') : t('optimize')}
+              {optimizing ? t('cancel') : t('opt')}
             </Button>
           </Box>
         </Stack>

@@ -37,6 +37,8 @@ import {
 import { type Calculator, Read, type Tag } from '@genshin-optimizer/zzz/formula'
 import { rainbowFilter } from './filters'
 
+export { getEligibleEquipment } from './eligibility'
+
 const EPSILON = 1e-7
 
 type Frames = Array<{ tag: Tag; multiplier: number }>
@@ -60,6 +62,14 @@ type DetachedSolverBase = {
   minimum: number[]
 }
 
+// A new calculator represents a new team, its equipment and conditionals.
+// Keep only the latest formula per calculator. Filter arrays are re-created
+// by database validation, even when saving a result leaves them unchanged.
+const lastFormula = new WeakMap<
+  Calculator,
+  { key: string; base: DetachedSolverBase }
+>()
+
 function buildDetachedSolverBase({
   characterKey,
   calc,
@@ -71,6 +81,16 @@ function buildDetachedSolverBase({
   CreateSolverConfigArgs,
   'wengines' | 'discsBySlot' | 'numWorkers' | 'numOfBuilds' | 'setProgress'
 >): DetachedSolverBase {
+  const key = JSON.stringify([
+    characterKey,
+    frames,
+    statFilters,
+    setFilter2,
+    setFilter4,
+  ])
+  const cached = lastFormula.get(calc)
+  if (cached?.key === key) return cached.base
+
   const discSetKeys = new Set(allDiscSetKeys)
   const wengineKeys = new Set(allWengineKeys)
   const undetachedNodes = [
@@ -147,7 +167,7 @@ function buildDetachedSolverBase({
     // other calcs (graph, etc)
   )
 
-  return {
+  const base = {
     nodes,
     minimum: [
       Number.NEGATIVE_INFINITY, // opt-target itself is also used as a min constraint
@@ -160,6 +180,8 @@ function buildDetachedSolverBase({
       4, // setFilter4
     ],
   }
+  lastFormula.set(calc, { key, base })
+  return base
 }
 
 function slotCandidates(

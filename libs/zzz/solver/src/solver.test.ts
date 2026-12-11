@@ -18,7 +18,11 @@ import { zzzCalculatorWithValues } from '@genshin-optimizer/zzz/formula'
 import { buildSync } from 'esbuild'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { rainbowFilter } from './filters'
-import { createOptimizeConfig } from './index'
+import {
+  type CreateSolverConfigArgs,
+  createOptimizeConfig,
+  getEligibleEquipment,
+} from './index'
 
 // Run the coordinator's actual worker entry point, adapting only the Web Worker transport.
 let workerSource: string
@@ -76,6 +80,141 @@ const engine: ICachedWengine = {
   location: '',
   lock: false,
 }
+
+test('only eligible equipment can appear in the ranked builds', async () => {
+  const discs = allDiscSlotKeys.map((slot) => disc(slot, 'AstralVoice'))
+  discs[0].location = 'Anby'
+  const equipment = getEligibleEquipment(
+    'Anby',
+    {
+      levelLow: 12,
+      levelHigh: 15,
+      useEquipped: false,
+      slot4: ['hp_'],
+      slot5: ['hp_'],
+      slot6: ['hp_'],
+      optWengine: true,
+      wlevelLow: 50,
+      wlevelHigh: 59,
+      useEquippedWengine: false,
+      wEngineTypes: ['stun'],
+    },
+    [
+      ...discs,
+      { ...disc('1', 'BloodwingNocturne'), location: 'Billy' },
+      { ...disc('2', 'BloodwingNocturne'), level: 11 },
+      { ...disc('4', 'BloodwingNocturne'), mainStatKey: 'atk_' },
+      { ...disc('5', 'BloodwingNocturne'), level: 12 },
+    ],
+    [
+      engine,
+      { ...engine, id: 'mine', level: 50, location: 'Anby' },
+      { ...engine, id: 'other', level: 55, location: 'Billy' },
+      { ...engine, id: 'low', level: 49 },
+      { ...engine, id: 'attack', level: 55, key: 'TheBrimstone' },
+    ]
+  )
+  const cfg = createOptimizeConfig({
+    characterKey: 'Anby',
+    calc: zzzCalculatorWithValues([]),
+    frames: [
+      {
+        tag: {
+          et: 'own',
+          sheet: 'BloodwingNocturne',
+          qt: 'common',
+          q: 'count',
+        },
+        multiplier: 1,
+      },
+    ],
+    allowRainbow: true,
+    setFilter2: [],
+    setFilter4: [],
+    statFilters: [],
+    ...equipment,
+    numWorkers: 1,
+    numOfBuilds: 10,
+    setProgress: () => {},
+  })
+  expect(await new Solver(cfg!).results).toEqual([
+    {
+      ids: [
+        'mine',
+        'AstralVoice-1',
+        'AstralVoice-2',
+        'AstralVoice-3',
+        'AstralVoice-4',
+        'BloodwingNocturne-5',
+        'AstralVoice-6',
+      ],
+      value: 1,
+    },
+    {
+      ids: [
+        'mine',
+        'AstralVoice-1',
+        'AstralVoice-2',
+        'AstralVoice-3',
+        'AstralVoice-4',
+        'AstralVoice-5',
+        'AstralVoice-6',
+      ],
+      value: 0,
+    },
+  ])
+})
+
+test('changing worker count reuses the formula, changing the target scores the new objective', async () => {
+  const args: CreateSolverConfigArgs & { allowRainbow: boolean } = {
+    characterKey: 'Anby',
+    calc: zzzCalculatorWithValues([]),
+    frames: [
+      {
+        tag: { et: 'own', sheet: 'AstralVoice', qt: 'common', q: 'count' },
+        multiplier: 1,
+      },
+    ],
+    allowRainbow: true,
+    setFilter2: [],
+    setFilter4: [],
+    statFilters: [],
+    wengines: [engine],
+    discsBySlot: objKeyMap(allDiscSlotKeys, (slot) => [
+      disc(slot, 'AstralVoice'),
+      disc(slot, 'BloodwingNocturne'),
+    ]),
+    numWorkers: 1,
+    numOfBuilds: 1,
+    setProgress: () => {},
+  }
+  const first = createOptimizeConfig(args)!
+  expect((await new Solver(first).results)[0].value).toBe(6)
+  const repeat = createOptimizeConfig({
+    ...args,
+    frames: structuredClone(args.frames),
+    numWorkers: 2,
+  })!
+  expect(repeat.nodes).toBe(first.nodes)
+  expect(repeat.numWorkers).toBe(2)
+  const changed = createOptimizeConfig({
+    ...args,
+    frames: [
+      {
+        tag: {
+          et: 'own',
+          sheet: 'BloodwingNocturne',
+          qt: 'common',
+          q: 'count',
+        },
+        multiplier: 2,
+      },
+    ],
+  })!
+  const [best] = await new Solver(changed).results
+  expect(best.value).toBe(12)
+  expect(best.ids[1]).toBe('BloodwingNocturne-1')
+})
 
 test('the only legal 4+2 build survives stronger individual discs in slots 5 and 6', async () => {
   const discsBySlot = objKeyMap(allDiscSlotKeys, (slot) => [
