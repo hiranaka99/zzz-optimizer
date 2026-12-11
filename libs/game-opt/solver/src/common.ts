@@ -4,8 +4,10 @@ export const splitThreshold = 2_000_000 // split if there are more possible buil
 
 export type Candidate = BaseCnd<string | number>
 export type BuildResult<ID = Candidate['id']> = { value: number; ids: ID[] }
+/** Eligible IDs in candidate slot order. Groups may share slot lists. */
+export type CandidateGroup<ID> = readonly (readonly ID[])[]
 export interface Work {
-  ids: Candidate['id'][][] // possible ids for each slot
+  ids: CandidateGroup<Candidate['id']>
   count: number // # of possible builds
 }
 
@@ -17,6 +19,6 @@ export interface Progress {
   total: number // # of total builds
 }
 
-export function buildCount<V>(candidates: V[][]): number {
+export function buildCount<V>(candidates: readonly (readonly V[])[]): number {
   return candidates.reduce((num, cnds) => num * cnds.length, 1)
 }

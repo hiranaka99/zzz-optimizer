@@ -273,6 +273,79 @@ test('the only legal 4+2 build survives stronger individual discs in slots 5 and
   })
 })
 
+test('4+2 allocations keep all eligible choices in W-Engine and slot order', async () => {
+  const discsBySlot = objKeyMap(allDiscSlotKeys, (slot) => [
+    ...(slot === '2' ? [] : [disc(slot, 'AstralVoice')]),
+    ...(['2', '4', '6'].includes(slot)
+      ? [disc(slot, 'BloodwingNocturne')]
+      : []),
+  ])
+  discsBySlot['4'].push({ ...disc('4', 'AstralVoice'), id: 'alternate' })
+  const cfg = createOptimizeConfig({
+    characterKey: 'Anby',
+    calc: zzzCalculatorWithValues([]),
+    frames: [
+      {
+        tag: { et: 'own', sheet: 'AstralVoice', qt: 'common', q: 'count' },
+        multiplier: 1,
+      },
+    ],
+    allowRainbow: false,
+    setFilter2: [],
+    setFilter4: [],
+    statFilters: [],
+    wengines: [engine, { ...engine, id: 'another' }],
+    discsBySlot,
+    numWorkers: 2,
+    numOfBuilds: 10,
+    setProgress: () => {},
+  })
+  expect(cfg?.filter).toEqual([
+    [
+      ['engine', 'another'],
+      ['AstralVoice-1'],
+      ['BloodwingNocturne-2'],
+      ['AstralVoice-3'],
+      ['AstralVoice-4', 'alternate'],
+      ['AstralVoice-5'],
+      ['BloodwingNocturne-6'],
+    ],
+    [
+      ['engine', 'another'],
+      ['AstralVoice-1'],
+      ['BloodwingNocturne-2'],
+      ['AstralVoice-3'],
+      ['BloodwingNocturne-4'],
+      ['AstralVoice-5'],
+      ['AstralVoice-6'],
+    ],
+  ])
+  const solver = new Solver(cfg!)
+  const builds = await solver.results
+  expect(new Set(builds.map((b) => b.ids.join())).size).toBe(6)
+  expect(solver.progress).toMatchObject({ total: 6, remaining: 0, computed: 6 })
+})
+
+test('empty allocations contribute neither builds nor progress', async () => {
+  const solver = new Solver({
+    nodes: [read({ q: 'score' }, 'sum')],
+    minimum: [Number.NEGATIVE_INFINITY],
+    candidates: [[{ id: 1, score: 2 }], [{ id: 2, score: 3 }]],
+    filter: [[], [[1], []], [[1], [2]]],
+    topN: 5,
+    numWorkers: 1,
+    setProgress: () => {},
+  })
+  expect(await solver.results).toEqual([{ ids: [1, 2], value: 5 }])
+  expect(solver.progress).toEqual({
+    total: 1,
+    remaining: 0,
+    computed: 1,
+    skipped: 0,
+    failed: 0,
+  })
+})
+
 test.each([1, 5, 10])(
   'top %i agrees with exhaustive enumeration',
   async (topN) => {
@@ -333,7 +406,7 @@ test.each([1, 5, 10])(
                   wengines: engines,
                   setFilter2: explicit ? ['BloodwingNocturne'] : [],
                   setFilter4: explicit ? ['AstralVoice'] : [],
-                })!,
+                }),
               }),
         })
         const results = await solver.results

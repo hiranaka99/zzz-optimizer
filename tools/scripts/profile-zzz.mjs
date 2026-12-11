@@ -1,0 +1,386 @@
+// Bundle for Node with esbuild. See docs/zzz-performance.md for the commands.
+import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
+import { resolve, sep } from 'node:path'
+import { SandboxStorage } from '@genshin-optimizer/common/database'
+import { compressToB64Gzip } from '@genshin-optimizer/common/util'
+import {
+  maxedDevWengine,
+  randomDevDisc,
+  ZzzDatabase,
+} from '@genshin-optimizer/zzz/db'
+import { chromium } from 'playwright-core'
+
+const [directory, mode = 'routes', size = '2000', runs = '9'] =
+  process.argv.slice(2)
+assert(directory, 'Pass a Vite production output directory')
+const dir = resolve(directory)
+assert(
+  existsSync(resolve(dir, 'index.html')),
+  'Pass a Vite production output directory'
+)
+const count = Number(size)
+const repeats = Number(runs)
+assert(
+  Number.isInteger(count) &&
+    count > 0 &&
+    Number.isInteger(repeats) &&
+    repeats > 0
+)
+const seed = fixture(count)
+
+function fixture(count) {
+  let state = 42
+  const random = Math.random
+  Math.random = () =>
+    (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296
+  const raw = {}
+  try {
+    for (const index of [1, 2, 3, 4]) {
+      const db = new ZzzDatabase(index, new SandboxStorage())
+      for (let i = 0; i < count + (index === 1 ? 0 : index); i++)
+        db.discs.new(randomDevDisc())
+      db.chars.getOrCreate('Anby')
+      db.wengines.new({ ...maxedDevWengine('HellfireGears'), location: 'Anby' })
+      db.teams.getOrCreate('Anby')
+      db.teams.setFrame0('Anby', {
+        ref: {
+          sheet: 'Anby',
+          name: 'BasicAttackTurboVolt_0',
+          dim: 'standardDmg',
+        },
+      })
+      db.teams.setFrameConditional(
+        'Anby',
+        0,
+        'Anby',
+        'core_after3rdBasic',
+        'Anby',
+        null,
+        1
+      )
+      db.teams.setTeammateOptConfigId(
+        'Anby',
+        'Anby',
+        db.optConfigs.new({ maxBuildsToShow: 5 })
+      )
+      db.dbMeta.set({ name: `Seed ${index}`, optCharKey: 'Anby' })
+      db.saveStorage()
+      const entries = Object.fromEntries(db.storage.entries)
+      if (index === 1) {
+        Object.assign(raw, entries)
+      }
+      raw[`zzz_extraDatabase_${index}`] = compressToB64Gzip(entries)
+    }
+  } finally {
+    Math.random = random
+  }
+  return raw
+}
+
+const root = 'http://localhost/'
+async function open(browser, url = '', data = seed) {
+  const context = await browser.newContext({
+    viewport: { width: 1500, height: 950 },
+    locale: 'en-US',
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: new URL(root).origin,
+          localStorage: Object.entries(data).map(([name, value]) => ({
+            name,
+            value,
+          })),
+        },
+      ],
+    },
+  })
+  await context.route('**/*', async (r) => {
+    const u = new URL(r.request().url()),
+      path = resolve(
+        dir,
+        decodeURIComponent(u.pathname.slice(1)) || 'index.html'
+      )
+    if (
+      u.origin === new URL(root).origin &&
+      path.startsWith(dir + sep) &&
+      existsSync(path)
+    )
+      return r.fulfill({ path })
+    if (u.pathname.startsWith('/release/'))
+      return r.fulfill({ json: { body: 'Release fixture' } })
+    return r.fulfill({ status: 404, body: '' })
+  })
+  const p = await context.newPage()
+  p.setDefaultTimeout(20000)
+  p.on('pageerror', (err) => {
+    console.error(err)
+    process.exitCode = 1
+  })
+  await p.addInitScript(() => {
+    window.timings = { long: [], workers: 0, stopped: 0 }
+    new PerformanceObserver((l) =>
+      timings.long.push(
+        ...l
+          .getEntries()
+          .map((e) => [Math.round(e.startTime), Math.round(e.duration)])
+      )
+    ).observe({ type: 'longtask', buffered: true })
+    const now = () => Math.round(performance.now())
+    window.Worker = class extends Worker {
+      constructor(...args) {
+        super(...args)
+        timings.workers++
+
+        this.addEventListener('message', ({ data: m }) => {
+          if (m.ty === 'progress') {
+            timings.ready ??= now()
+            if (m.computed + m.skipped > 0) timings.progress ??= now()
+          }
+          if (m.ty === 'err') timings.error = m.msg
+        })
+      }
+      terminate() {
+        timings.stopped++
+        timings.terminated = now()
+        super.terminate()
+      }
+    }
+    const save = Storage.prototype.setItem
+    Storage.prototype.setItem = function (k, v) {
+      if (k.startsWith('zzz_generatedBuildList_')) {
+        timings.saved = now()
+        timings.result = JSON.parse(v).builds
+      }
+      return save.call(this, k, v)
+    }
+    document.addEventListener(
+      'click',
+      (e) => {
+        const label = e.target
+          .closest('button')
+          ?.textContent.trim()
+          .toLowerCase()
+        if (label === 'optimize') timings.start = now()
+        if (label === 'cancel') timings.cancel = now()
+      },
+      true
+    )
+  })
+  await p.goto(root + url)
+  return p
+}
+
+async function ready(page, text) {
+  return page.evaluate(async (txt) => {
+    const start = performance.now()
+    while (!document.body.textContent.includes(txt)) {
+      if (performance.now() - start > 12000)
+        throw new Error(
+          `Missing ${txt}: ${document.body.textContent.slice(0, 200)}`
+        )
+      await new Promise(requestAnimationFrame)
+    }
+    await new Promise(requestAnimationFrame)
+    return Math.round(performance.now())
+  }, text)
+}
+async function measureRoute(browser, route) {
+  const p = await open(browser, route === 'direct' ? '#/optimize' : '')
+  try {
+    const out = {}
+    if (route !== 'direct') {
+      out.home = await ready(p, 'Release fixture')
+      const [text] = await p.locator('body').allInnerTexts()
+      assert(
+        text.includes(`Seed ${seed.zzz_dbIndex}`) &&
+          text.includes(`Discs\n${count}\n`) &&
+          text.includes('W-Engines\n1') &&
+          text.includes('Roadmap'),
+        text.slice(0, 150)
+      )
+      out.block = await p.evaluate(() =>
+        timings.long.reduce((n, [, d]) => n + Math.max(0, d - 50), 0)
+      )
+    }
+    const start = await p.evaluate((r) => {
+      const t = performance.now()
+      if (r !== 'direct') location.hash = `/${r}`
+      return Math.round(t)
+    }, route)
+    if (route === 'optimize' || route === 'direct') {
+      const t = await ready(p, 'Basic Attack: Turbo Volt')
+      out[route] = route === 'direct' ? t : t - start
+      assert.deepEqual(
+        await p.evaluate(
+          () => JSON.parse(localStorage.zzz_team_Anby).frames[0]
+        ),
+        JSON.parse(seed.zzz_team_Anby).frames[0]
+      )
+    } else if (route === 'settings') {
+      out.settings = (await ready(p, 'Current Database')) - start
+      assert.deepEqual(
+        await p.locator('input').evaluateAll((a) =>
+          a
+            .map((e) => e.value)
+            .filter((x) => x.startsWith('Seed'))
+            .sort()
+        ),
+        ['Seed 1', 'Seed 2', 'Seed 3', 'Seed 4']
+      )
+    } else {
+      out.discs = (await ready(p, 'Add disc')) - start
+      const click = (label) =>
+        p.getByRole('button', { name: label, exact: true }).evaluate((b) => {
+          const t = performance.now()
+          b.click()
+          return Math.round(t)
+        })
+      const close = async () => {
+        await p.keyboard.press('Escape')
+        await p.waitForTimeout(300)
+      }
+      let at = await click('More filters')
+      out.drawer = (await ready(p, 'Disc Filter')) - at
+      await close()
+      at = await click('Duplicates')
+      out.duplicates = (await ready(p, 'Show Duplicates')) - at
+      await close()
+      at = await click('Add disc')
+      out.editor = (await ready(p, 'Upload Screenshot')) - at
+    }
+    return out
+  } finally {
+    await p.context().close()
+  }
+}
+
+async function measureSearch(browser) {
+  const data = { ...seed }
+
+  const cfg = JSON.parse(data.zzz_optConfig_0)
+  if (mode === 'rainbow') cfg.allowRainbow = true
+  data.zzz_optConfig_0 = JSON.stringify(cfg)
+  const p = await open(browser, '#/optimize', data)
+  try {
+    const button = (name) => p.getByRole('button', { name })
+    await p.getByRole('tab', { name: /Optimize & Builds/i }).click()
+    await button(/^optimize$/i).waitFor()
+    await button('Disc Filter Config').click()
+    const edit = await button(/Use equipped Discs/i).evaluate(async (btn) => {
+      const frame = () => new Promise(requestAnimationFrame)
+      await frame()
+      const start = performance.now()
+      for (let i = 0; i < 10; i++) {
+        btn.click()
+        await frame()
+        await frame()
+      }
+      const end = performance.now()
+      return {
+        edit: Math.round(end - start),
+        editBlock: timings.long
+          .filter(([t]) => t >= start && t <= end)
+          .reduce((s, [, d]) => s + d - 50, 0),
+      }
+    })
+    await p.keyboard.press('Escape')
+    const go = button(/^optimize$/i)
+    if (mode === 'grouped') {
+      await go.click()
+      await p.waitForFunction(() => timings.workers > 0)
+      await button(/^cancel$/i).evaluate((b) => b.click())
+      await p.waitForFunction(() => timings.stopped === timings.workers)
+      edit.cancel = await p.evaluate(() => timings.terminated - timings.cancel)
+      assert.equal(await p.evaluate(() => timings.saved), undefined)
+    }
+
+    const results = []
+    for (let i = 0; i < repeats; i++) {
+      await p.evaluate(() => {
+        window.timings = { long: [], workers: 0, stopped: 0 }
+      })
+      await go.click()
+      await p.waitForFunction(() => timings.saved || timings.error, null, {
+        timeout: 90000,
+      })
+      const t = await p.evaluate(() => timings)
+      assert(!t.error, t.error)
+      assert.equal(t.stopped, t.workers)
+      assert.equal(t.result.length, 5)
+      const scores = t.result.map((b) => b.value)
+      assert.deepEqual(
+        scores,
+        [...scores].sort((a, b) => b - a)
+      )
+      assert.equal(
+        new Set(t.result.map((b) => JSON.stringify(b.discIds))).size,
+        5
+      )
+      for (const build of t.result) {
+        assert.equal(build.wengineId, 'zzz_wengine_0')
+        const sets = {}
+        for (const [slot, id] of Object.entries(build.discIds)) {
+          const disc = JSON.parse(data[id])
+          assert.equal(disc.slotKey, slot)
+          sets[disc.setKey] = (sets[disc.setKey] || 0) + 1
+        }
+        if (!cfg.allowRainbow)
+          assert.deepEqual(Object.values(sets).sort(), [2, 4])
+      }
+      if (results.length) assert.deepEqual(results[0].scores, scores)
+      const out = {
+        workers: t.workers,
+        ready: t.ready - t.start,
+        progress: t.progress - t.start,
+        saved: t.saved - t.start,
+        scores,
+      }
+      results.push(out)
+    }
+    console.log({ interaction: edit })
+    return results
+  } finally {
+    await p.context().close()
+  }
+}
+
+async function measureRoutes(browser) {
+  const results = []
+  for (let i = 0; i < repeats; i++) {
+    const row = {}
+    for (const route of ['optimize', 'direct', 'settings', 'discs']) {
+      const { home, block, ...rest } = await measureRoute(browser, route)
+      if (route === 'optimize') Object.assign(row, { home, block })
+      Object.assign(row, rest)
+    }
+    results.push(row)
+  }
+  return results
+}
+
+async function main() {
+  assert(['routes', 'grouped', 'rainbow'].includes(mode))
+  const browser = await chromium.launch()
+  try {
+    console.log({ browser: browser.version(), mode, count })
+    const results =
+      mode === 'routes'
+        ? await measureRoutes(browser)
+        : await measureSearch(browser)
+    if (results[0].scores) console.log({ scores: results[0].scores })
+    const samples = results.slice(repeats >= 3 ? 2 : 0)
+    const medians = {}
+    for (const key of Object.keys(samples[0])) {
+      if (key === 'scores') continue
+      const values = samples.map((row) => row[key]).sort((a, b) => a - b)
+      assert(values.every(Number.isFinite), key)
+      medians[key] = values[Math.floor(values.length / 2)]
+    }
+    console.table(medians)
+  } finally {
+    await browser.close()
+  }
+}
+main()
