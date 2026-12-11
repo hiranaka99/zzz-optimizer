@@ -1,6 +1,6 @@
 import type { Candidate, NumTagFree } from '@genshin-optimizer/pando/engine'
 import { prune } from '@genshin-optimizer/pando/engine'
-import type { BuildResult, Progress, Work } from './common.js'
+import type { BuildResult, CandidateGroup, Progress, Work } from './common.js'
 import { buildCount, splitThreshold } from './common.js'
 import type { Command, ErrMsg, Response } from './workerHandle.js'
 
@@ -13,9 +13,8 @@ export interface SolverConfig<ID> {
   topN: number
   numWorkers: number
   setProgress: (_: Progress) => void
-  /** The list of ids in each group, default to [<all ids>].
-   * Only groups in this list will be tested.  */
-  filter?: Set<ID>[]
+  /** One list of eligible IDs per slot in each group. Omit for unrestricted work. */
+  filter?: CandidateGroup<ID>[]
 }
 
 type WorkerInfo<ID> = { builds: BuildResult<ID>[] }
@@ -50,15 +49,20 @@ export class Solver<ID extends string | number> {
     const { nodes, minimum, candidates } = cfg.filter
       ? cfg
       : prune(cfg.nodes, cfg.candidates, 'q', cfg.minimum, topN)
-    const allIds = candidates.map((slot) => slot.map((c) => c.id))
-    const works = cfg.filter
-      ? cfg.filter.map((allowed): Work => {
-          const ids = allIds.map((ids) => ids.filter((id) => allowed.has(id)))
-          return { ids, count: buildCount(ids) }
-        })
-      : [{ ids: allIds, count: buildCount(allIds) }]
-
-    progress.remaining = works.reduce((c, w) => c + w.count, 0)
+    const groups = cfg.filter ?? [
+      candidates.map((slot) => slot.map((c) => c.id)),
+    ]
+    const works: Work[] = []
+    let parallelism = 0
+    for (const ids of groups) {
+      if (ids.length !== candidates.length) continue
+      const count = buildCount(ids)
+      if (!count) continue
+      works.push({ ids, count })
+      progress.remaining += count
+      // Large groups can be split and shared with idle workers.
+      parallelism += Math.ceil(count / splitThreshold)
+    }
     progress.total = cfg.filter
       ? progress.remaining
       : buildCount(cfg.candidates)
@@ -89,13 +93,9 @@ export class Solver<ID extends string | number> {
       return
     }
 
-    // A worker can share a single large search by splitting it into subworks.
-    const parallelism = works.reduce(
-      (n, work) => n + Math.ceil(work.count / splitThreshold),
-      0
-    )
+    const workerCount = Math.min(numWorkers, parallelism)
     try {
-      for (let i = 0; i < Math.min(numWorkers, parallelism); i++) {
+      for (let i = 0; i < workerCount; i++) {
         const worker = new Worker(
           new URL('./workerHandle.ts', import.meta.url),
           {

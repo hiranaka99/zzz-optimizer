@@ -8,7 +8,6 @@ import type {
   Scheduler,
   Word,
 } from 'tesseract.js'
-import { createScheduler, createWorker } from 'tesseract.js'
 
 function contentWordsForLine(line: Line) {
   return line.words?.filter((w) => w.text.trim()) ?? []
@@ -70,6 +69,7 @@ const workerCount = 2
 
 const schedulers = new BorrowManager(
   async (language): Promise<Scheduler> => {
+    const { createScheduler, createWorker } = await import('tesseract.js')
     const scheduler = createScheduler()
     const promises = Array(workerCount)
       .fill(0)
