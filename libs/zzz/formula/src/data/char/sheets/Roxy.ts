@@ -12,7 +12,7 @@ import {
 } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
-import { windswept } from '../../common/anomaly'
+import { ifWindswept } from '../../common/anomaly'
 import {
   allBoolConditionals,
   enemyDebuff,
@@ -204,7 +204,7 @@ const sheet = register(
   registerBuff(
     'ability_direct_dmg_',
     teamBuff.combat.direct_dmg_.add(
-      abilityCheck(windswept.ifOn(percent(dm.ability.direct_dmg_)))
+      abilityCheck(ifWindswept(percent(dm.ability.direct_dmg_)))
     ),
     undefined,
     true

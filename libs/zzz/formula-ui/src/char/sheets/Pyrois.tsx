@@ -1,25 +1,56 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { Pyrois } from '@genshin-optimizer/zzz/formula'
+import { anomalyMeta, Pyrois } from '@genshin-optimizer/zzz/formula'
+import { mappedStats } from '@genshin-optimizer/zzz/stats'
 import { trans } from '../../util'
 import { createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Pyrois'
-// TODO: Cleanup
-// biome-ignore lint/suspicious/noTsIgnore: temp
-//@ts-ignore
-// biome-ignore lint/correctness/noUnusedVariables: temp
 const [, ch] = trans('char', key)
-// TODO: Cleanup
-// biome-ignore lint/suspicious/noTsIgnore: temp
-//@ts-ignore
-// biome-ignore lint/correctness/noUnusedVariables: temp
 const cond = Pyrois.conditionals
-// TODO: Cleanup
-// biome-ignore lint/suspicious/noTsIgnore: temp
-//@ts-ignore
-// biome-ignore lint/correctness/noUnusedVariables: temp
 const buff = Pyrois.buffs
+const { stacksFromContamination, stacksFromSwordstorm } =
+  mappedStats.char[key].m6
 
-const sheet = createBaseSheet(key)
+const sheet = createBaseSheet(key, {
+  m6: [
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('radiantEdgeStacks', {
+          stacksFromContamination,
+          stacksFromSwordstorm,
+        }),
+        metadata: cond.radiantEdgeStacks,
+      },
+    },
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('contamination'),
+        metadata: cond.contamination,
+      },
+    },
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('windswept'),
+        metadata: anomalyMeta.conditionals.windswept,
+      },
+    },
+    {
+      type: 'fields',
+      fields: [
+        {
+          title: ch('m6_radiantEdge_addlMult_'),
+          fieldRef: buff.m6_radiantEdge_addlMult_.tag,
+        },
+        {
+          title: ch('m6_contamination_addlMult_'),
+          fieldRef: buff.m6_contamination_addlMult_.tag,
+        },
+      ],
+    },
+  ],
+})
 
 export default sheet

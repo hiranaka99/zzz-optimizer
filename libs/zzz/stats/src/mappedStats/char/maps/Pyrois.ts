@@ -45,6 +45,14 @@ const dm = {
     AssistFollowUpReturnToDaylight:
       data_gen.skillParams['assist']['AssistFollowUpReturnToDaylight'],
   },
+  m6: {
+    stacksFromContamination: data_gen.mindscapeParams[5][0],
+    maxRadiantEdge: data_gen.mindscapeParams[5][1],
+    stacksFromSwordstorm: data_gen.mindscapeParams[5][3],
+    radiantEdgeCost: data_gen.mindscapeParams[5][5],
+    radiantEdge_addlMult_: data_gen.mindscapeParams[5][6],
+    contamination_addlMult_: data_gen.mindscapeParams[5][9],
+  },
 } as const
 
 export default dm
