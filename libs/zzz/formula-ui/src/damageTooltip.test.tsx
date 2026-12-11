@@ -27,13 +27,15 @@ type Setup = {
   team?: TagMapNodeEntries
   /** The character's own conditionals */
   conds?: Record<string, number>
+  /** The level of every skill but the Core Skill, 12 by default */
+  skillLevel?: number
 }
 
 // A Lv60 character, skills 12, against a Lv60 enemy with 953 DEF that is not
 // Stunned, does not resist, and takes no more or less DMG than usual
 function calc(
   key: CharacterKey,
-  { member = [], team = [], conds = {} }: Setup
+  { member = [], team = [], conds = {}, skillLevel = 12 }: Setup
 ) {
   const data: TagMapNodeEntries = [
     ...teamData([key]),
@@ -45,11 +47,11 @@ function calc(
         promotion: 5,
         mindscape: 0,
         potential: 0,
-        basic: 12,
-        dodge: 12,
-        special: 12,
-        assist: 12,
-        chain: 12,
+        basic: skillLevel,
+        dodge: skillLevel,
+        special: skillLevel,
+        assist: skillLevel,
+        chain: skillLevel,
         core: 6,
       }),
       ...member
@@ -153,6 +155,21 @@ describe('damage tooltip of a Basic Attack hit', () => {
     const { rows } = tooltip('Anby', basicHit, { member: anbyBuild })
     expect(rowNamed(rows, 'DMG Multiplier')).toBe(
       'DMG Multiplier 63.1% := Base 31.2% + Growth 2.9% × (Basic Attack Level 12 − 1)'
+    )
+  })
+})
+
+describe('damage tooltip of a Basic Attack hit at skill level 1', () => {
+  it('still names the DMG Multiplier, which is only its Base', () => {
+    const { rows } = tooltip('Anby', basicHit, {
+      member: anbyBuild,
+      skillLevel: 1,
+    })
+    expect(rowNamed(rows, 'Base DMG')).toMatch(
+      / := Final ATK [\d.]+ × DMG Multiplier 31\.2%$/
+    )
+    expect(rowNamed(rows, 'DMG Multiplier')).toBe(
+      'DMG Multiplier 31.2% := Base 31.2%'
     )
   })
 })
