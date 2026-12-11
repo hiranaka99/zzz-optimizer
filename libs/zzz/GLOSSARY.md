@@ -52,3 +52,43 @@ Remielle's empowered state, entered when her Floating Radiance is full and left 
 
 **Prismatic**:
 The effect Remielle applies alongside Lumiflux Buildup; it lasts as long as the enemy has Lumiflux Buildup.
+
+### Damage formula
+
+**DMG Multiplier**:
+The share of a stat that a skill's hit deals as damage, as the game lists it on the skill: a Base value plus a Growth value for each skill level above 1.
+_Avoid_: Skill multiplier, motion value, MV
+
+**Base DMG**:
+What a hit deals before any multiplier below applies: the stat it scales on times its DMG Multiplier, plus any flat DMG.
+
+**DMG Bonus Multiplier**:
+1 plus every DMG Bonus that applies to the hit.
+_Avoid_: DMG Multiplier (that is the skill's share of a stat)
+
+**CRIT Multiplier**:
+How much critical hits raise the hit: 1 plus CRIT DMG on a crit, or 1 plus CRIT Rate times CRIT DMG on average.
+
+**DEF Multiplier**:
+The share of the hit that gets through the enemy's DEF, after PEN and DEF reductions. A higher-level attacker loses less to the same DEF.
+
+**RES Multiplier**:
+The share of the hit that gets through the enemy's resistance to the hit's attribute.
+_Avoid_: Resistance Multiplier
+
+**DMG Taken Multiplier**:
+1 plus the enemy's increases to the damage it takes, minus its reductions.
+_Avoid_: Enemy DMG Taken Multiplier
+
+**Stun DMG Multiplier**:
+How much more damage the enemy takes while Stunned, as the game names it.
+_Avoid_: Stun Multiplier
+
+**Level Factor**:
+The value from the attacker's level that sets how much enemy DEF the DEF Multiplier lets through: the higher it is, the less the same DEF reduces the hit.
+
+**AP Multiplier**:
+How much an Anomaly's damage scales with the attacker's Anomaly Proficiency: one hundredth of it.
+
+**Anomaly Level Multiplier**:
+How much an Anomaly's damage grows with the attacker's level, from 1 at level 1 to 2 at level 60.
