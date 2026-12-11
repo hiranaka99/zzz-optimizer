@@ -81,6 +81,9 @@
         "./libs/zzz/dm-localization/src/index.ts"
       ],
       "@genshin-optimizer/zzz/formula": ["./libs/zzz/formula/src/index.ts"],
+      "@genshin-optimizer/zzz/formula/validation": [
+        "./libs/zzz/formula/src/validation.ts"
+      ],
       "@genshin-optimizer/zzz/formula-ui": [
         "./libs/zzz/formula-ui/src/index.ts"
       ],
