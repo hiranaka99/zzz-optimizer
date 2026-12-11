@@ -183,10 +183,10 @@ describe('damage tooltip of an Anomaly hit', () => {
       'Base DMG 1567.2 × Anomaly Base DMG Multiplier 1.000 × Anomaly CRIT Multiplier 1.000 × DMG Bonus Multiplier 1.000 × Buff Multiplier 1.000 × RES Multiplier 1.000 × DMG Taken Multiplier 1.000 × Stun DMG Multiplier 1.000 × Direct DMG Multiplier 1.000 × DEF Multiplier 0.462 × AP Multiplier 0.930 × Anomaly Level Multiplier 2.000'
     )
     expect(rowNamed(rows, 'AP Multiplier')).toBe(
-      'AP Multiplier 0.930 := Anomaly Proficiency 93 × 0.010'
+      'AP Multiplier 0.930 := Anomaly Proficiency 93 / 100'
     )
-    expect(rowNamed(rows, 'Anomaly Level Multiplier')).toMatch(
-      /^Anomaly Level Multiplier 2\.000 := 1 \+ [\d.]+ × \(Character Level 60 − 1\)$/
+    expect(rowNamed(rows, 'Anomaly Level Multiplier')).toBe(
+      'Anomaly Level Multiplier 2.000 := 1 + (Character Level 60 − 1) / 59'
     )
     // Stats get no rows of their own
     expect(

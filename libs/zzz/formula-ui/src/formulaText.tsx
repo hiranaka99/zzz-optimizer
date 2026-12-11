@@ -75,6 +75,20 @@ export function formulaText(
       )
     })
   }
+  /** `x × y`, where a factor 1/n reads as a division: `x / n` */
+  function product(ops: CalcResult<number, Output>[]): ReactNode {
+    const divisors = ops.map(wholeDivisor)
+    const factors = ops.filter((_, i) => divisors[i] === undefined)
+    if (!factors.length) return joined(getString(ops, details.prod.prec), ' × ')
+    return (
+      <>
+        {joined(getString(factors, details.prod.prec), ' × ')}
+        {divisors.map(
+          (n, i) => n !== undefined && <Fragment key={i}> / {n}</Fragment>
+        )}
+      </>
+    )
+  }
 
   let formula: ReactNode,
     prec = Number.POSITIVE_INFINITY
@@ -94,7 +108,7 @@ export function formulaText(
             if (!negated) [term] = getString([op], prec)
             else if (typeof negated === 'number')
               term = valueString(negated, '')
-            else term = joined(getString(negated, details.prod.prec), ' × ')
+            else term = product(negated)
             return (
               <Fragment key={i}>
                 {sign}
@@ -106,6 +120,9 @@ export function formulaText(
       )
       break
     case 'prod':
+      prec = details.prod.prec
+      formula = <span>{product(ops)}</span>
+      break
     case 'max':
     case 'min':
       {
@@ -178,7 +195,7 @@ function FormulaName({ tag }: { tag: Tag }) {
 
 const details = {
   sum: { prec: 1 },
-  prod: { head: '', joiner: ' × ', end: '', prec: 2, argPrec: 2 },
+  prod: { prec: 2 },
   // Arguments are comma-separated, so they never need their own parentheses
   max: {
     head: 'max(',
@@ -203,6 +220,16 @@ function joined(nodes: ReactNode[], joiner: string): ReactNode {
       {x}
     </Fragment>
   ))
+}
+
+/**
+ * The whole number `n` (10 or more) that an unnamed constant `1/n` stands
+ * for, so `x × 0.017` reads `x / 59`, which shows how the value comes about
+ */
+function wholeDivisor(data: CalcResult<number, Output>): number | undefined {
+  if (data.meta.op !== 'const' || nameTag(data) || data.val <= 0) return undefined
+  const n = Math.round(1 / data.val)
+  return n >= 10 && Math.abs(1 / data.val - n) < 1e-9 * n ? n : undefined
 }
 
 /**
