@@ -19,7 +19,11 @@ import {
   getEligibleEquipment,
 } from '@genshin-optimizer/zzz/solver'
 import { getCharStat } from '@genshin-optimizer/zzz/stats'
-import { BuildsSelector, WorkerSelector } from '@genshin-optimizer/zzz/ui'
+import {
+  BuildsSelector,
+  defaultWorkerCount,
+  WorkerSelector,
+} from '@genshin-optimizer/zzz/ui'
 import CloseIcon from '@mui/icons-material/Close'
 import TrendingUpIcon from '@mui/icons-material/TrendingUp'
 import {
@@ -36,6 +40,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -75,6 +80,8 @@ export default function Optimize({ buildsHeading }: OptimizeProps) {
   )
 }
 
+type SearchRun = { solver?: Solver<string> }
+
 function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
   const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()
@@ -82,7 +89,7 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
   const { key: characterKey } = useCharacterContext()!
   const team = useTeam(characterKey)!
   const { ref } = getTeamFrame0(team)
-  const [numWorkers, setNumWorkers] = useState(8)
+  const [numWorkers, setNumWorkers] = useState(defaultWorkerCount)
   const [progress, setProgress] = useState<Progress | undefined>(undefined)
   const { optConfig, optConfigId } = useContext(OptConfigContext)
   const discs = useDataManagerValues(database.discs)
@@ -107,12 +114,14 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
 
   const [optimizing, setOptimizing] = useState(false)
 
-  // Provides a function to cancel the work
-  const cancelToken = useRef(() => {})
-  //terminate worker when component unmounts
-  useEffect(() => () => cancelToken.current(), [])
+  const currentRun = useRef<SearchRun | null>(null)
+  const cancelRun = useCallback(() => {
+    const run = currentRun.current
+    currentRun.current = null
+    run?.solver?.terminate('cancelled')
+  }, [])
+  useLayoutEffect(() => cancelRun, [cancelRun])
 
-  const currentSolver = useRef<Solver<string> | null>(null)
   // Saving the first result assigns a list ID and revalidates the filters.
   // Only edits to search inputs should make the result out of date.
   const { generatedBuildListId: _listId, ...filters } = optConfig
@@ -135,18 +144,19 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
 
   const onOptimize = useCallback(async () => {
     if (!calc || !target || missingInput) return
-    const cancelled = new Promise<void>((r) => (cancelToken.current = r))
+    cancelRun()
+    // Take ownership before yielding for paint, while there is no solver yet.
+    const run: SearchRun = {}
+    currentRun.current = run
     setProgress(undefined)
     setCompletion(undefined)
     setOptimizing(true)
-    await new Promise<void>((resolve) => {
-      requestAnimationFrame(() => setTimeout(resolve, 0))
-    })
-
-    cancelled.then(() => currentSolver.current?.terminate('user cancelled'))
-    let optimizer: Solver<string> | null = null
     let results: BuildResult<string>[] = []
     try {
+      await new Promise<void>((resolve) => {
+        requestAnimationFrame(() => setTimeout(resolve, 0))
+      })
+      if (currentRun.current !== run) return
       const cfg = createOptimizeConfig({
         characterKey,
         calc,
@@ -159,21 +169,20 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
         discsBySlot,
         numWorkers,
         numOfBuilds: optConfig.maxBuildsToShow,
-        setProgress,
+        setProgress: (progress) => {
+          if (currentRun.current === run) setProgress(progress)
+        },
       })
       if (cfg) {
-        currentSolver.current = optimizer = new Solver(cfg)
-        results = await optimizer.results
-        // a newer run replaced us, let it own the state
-        if (currentSolver.current !== optimizer) return
+        run.solver = new Solver(cfg)
+        results = await run.solver.results
+        if (currentRun.current !== run) return
       }
     } catch {
       return
     } finally {
-      // skip cleanup if a newer run replaced us
-      if (currentSolver.current === optimizer) {
-        currentSolver.current = null
-        cancelToken.current = () => {}
+      if (currentRun.current === run) {
+        currentRun.current = null
         setOptimizing(false)
       }
     }
@@ -191,6 +200,7 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
     calc,
     target,
     missingInput,
+    cancelRun,
     characterKey,
     optConfig,
     filteredWengines,
@@ -202,10 +212,14 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
   ])
 
   const onCancel = useCallback(() => {
-    cancelToken.current()
+    cancelRun()
     setOptimizing(false)
     setProgress(undefined)
-  }, [cancelToken, setProgress])
+  }, [cancelRun])
+
+  useLayoutEffect(() => {
+    if (currentRun.current) onCancel()
+  }, [search, numWorkers, database, onCancel])
 
   const current = completion?.search === search
   return (
