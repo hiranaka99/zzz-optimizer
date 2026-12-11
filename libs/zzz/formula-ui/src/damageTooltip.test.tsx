@@ -1,5 +1,5 @@
 import type { FormulaText } from '@genshin-optimizer/game-opt/sheet-ui'
-import { constant, read, tag } from '@genshin-optimizer/pando/engine'
+import { constant, read, sum, tag } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import type { Tag, TagMapNodeEntries } from '@genshin-optimizer/zzz/formula'
 import {
@@ -117,9 +117,9 @@ describe('damage tooltip of a Basic Attack hit', () => {
       'Base DMG 791.12 := Final ATK 1253.8 × DMG Multiplier 63.1%',
       'DMG Multiplier 63.1% := Base 31.2% + Growth 2.9% × (Basic Attack Level 12 − 1)',
       'CRIT Multiplier 1.109 := 1 + CRIT Rate 21.8% × CRIT DMG 50%',
-      'DMG Bonus Multiplier 1.300 := 1 + DMG Bonus 30%',
+      'DMG Bonus Multiplier 1.300 := 1 + Physical Basic DMG Bonus 30%',
       'Buff Multiplier 1.000 := 1 + Buff Bonus 0%',
-      'RES Multiplier 1.000 := 1 − Enemy Resistance 0% + Enemy Resistance Reduction 0% + Res Ignore 0%',
+      'RES Multiplier 1.000 := 1 − Enemy RES 0% + Enemy RES Reduction 0% + RES Ignore 0%',
       'DMG Taken Multiplier 1.000 := 1 + Enemy DMG Taken Increase 0% − Enemy DMG Taken Reduction 0%',
       'Stun DMG Multiplier 1.000 := Enemy Unstun DMG Multiplier 1.000 + Special Stun DMG Multiplier 0.000',
       'Direct DMG Multiplier 1.000 := 1 + Direct DMG Bonus 0%',
@@ -141,13 +141,27 @@ describe('damage tooltip of a Basic Attack hit', () => {
       ' × RES Multiplier 0.920 × DMG Taken Multiplier 0.950 × Stun DMG Multiplier 1.500 × '
     )
     expect(rowNamed(rows, 'RES Multiplier')).toBe(
-      'RES Multiplier 0.920 := 1 − Enemy Resistance 10% + Res Ignore 2%'
+      'RES Multiplier 0.920 := 1 − Enemy RES 10% + RES Ignore 2%'
     )
     expect(rowNamed(rows, 'DMG Taken Multiplier')).toBe(
       'DMG Taken Multiplier 0.950 := 1 + Enemy DMG Taken Increase 10% − Enemy DMG Taken Reduction 15%'
     )
     expect(rowNamed(rows, 'Stun DMG Multiplier')).toBe(
       'Stun DMG Multiplier 1.500 := Enemy Stun DMG Multiplier 1.500'
+    )
+  })
+
+  it('names what lowers the enemy DEF in the DEF Multiplier row', () => {
+    const { rows } = tooltip('Anby', basicHit, {
+      member: [
+        ...anbyBuild,
+        ownBuff.initial.pen_.add(0.24),
+        ownBuff.combat.defIgn_.add(0.2),
+      ],
+      team: [enemyDebuff.common.defRed_.add(0.25)],
+    })
+    expect(rowNamed(rows, 'DEF Multiplier')).toBe(
+      'DEF Multiplier 0.681 := Level Factor 794 / (Level Factor 794 + max(Enemy DEF 953 × (1 − Enemy DEF Reduction 25% − DEF Ignore 20%) × (1 − PEN Ratio 24%) − PEN 27, 0))'
     )
   })
 
@@ -183,10 +197,14 @@ describe('damage tooltip of an Anomaly hit', () => {
       'Base DMG 1567.2 × Anomaly Base DMG Multiplier 1.000 × Anomaly CRIT Multiplier 1.000 × DMG Bonus Multiplier 1.000 × Buff Multiplier 1.000 × RES Multiplier 1.000 × DMG Taken Multiplier 1.000 × Stun DMG Multiplier 1.000 × Direct DMG Multiplier 1.000 × DEF Multiplier 0.462 × AP Multiplier 0.930 × Anomaly Level Multiplier 2.000'
     )
     expect(rowNamed(rows, 'AP Multiplier')).toBe(
-      'AP Multiplier 0.930 := Anomaly Proficiency 93 × 0.010'
+      'AP Multiplier 0.930 := Anomaly Proficiency 93 / 100'
     )
-    expect(rowNamed(rows, 'Anomaly Level Multiplier')).toMatch(
-      /^Anomaly Level Multiplier 2\.000 := 1 \+ [\d.]+ × \(Character Level 60 − 1\)$/
+    expect(rowNamed(rows, 'Anomaly Level Multiplier')).toBe(
+      'Anomaly Level Multiplier 2.000 := 1 + (Character Level 60 − 1) / 59'
+    )
+    // The hit's own DMG Bonus and the generic one are told apart
+    expect(rowNamed(rows, 'DMG Bonus Multiplier')).toBe(
+      'DMG Bonus Multiplier 1.000 := 1 + Electric Anomaly DMG Bonus 0% + DMG Bonus 0%'
     )
     // Stats get no rows of their own
     expect(
@@ -238,17 +256,31 @@ describe('damage tooltip of Sheer and Sharp hits', () => {
       'Sharp DMG DEF Multiplier 0.454 := Level Factor 794 / (Level Factor 794 + max(Enemy DEF 953, 0))'
     )
   })
+
+  it('names the DEF Ignore of Sharp DMG in its DEF Multiplier row', () => {
+    const { rows } = tooltip('Sunbringer', 'BasicAttackThornbreak_0:sharpDmg', {
+      member: [
+        ownBuff.combat.sharp_defIgn_.add(0.3),
+        ownBuff.combat.defIgn_.add(0.2),
+        ownBuff.initial.pen_.add(0.1),
+      ],
+      team: [enemyDebuff.common.defRed_.add(0.25)],
+    })
+    expect(rowNamed(rows, 'Sharp DMG DEF Multiplier')).toBe(
+      'Sharp DMG DEF Multiplier 0.787 := Level Factor 794 / (Level Factor 794 + max(Enemy DEF 953 × (1 − Enemy DEF Reduction 25% − (DEF Ignore 20% + Sharp DMG DEF Ignore 30%)) × (1 − PEN Ratio 10%), 0))'
+    )
+  })
 })
 
 describe('damage tooltip of a merged hit', () => {
-  it('names its DMG Multiplier the same way', () => {
+  it('names its DMG Multiplier the same way, Base and Growth summed in its row', () => {
     const { rows } = tooltip('Miyabi', 'ChainAttackSpringsCall_0:standardDmg')
-    expect(rowNamed(rows, 'Base DMG')).toMatch(
-      / := Final ATK [\d.]+ × DMG Multiplier [\d.]+%$/
-    )
-    expect(rowNamed(rows, 'DMG Multiplier')).toMatch(
-      /^DMG Multiplier [\d.]+% := Base [\d.]+% \+ Growth [\d.]+% × \(Chain Attack Level 12 − 1\)$/
-    )
+    expect(rows.slice(0, 2)).toEqual([
+      'Base DMG 11082 := Final ATK 880.70 × DMG Multiplier 1258.3%',
+      'DMG Multiplier 1258.3% := Base 628.0% + Growth 57.3% × (Chain Attack Level 12 − 1)',
+    ])
+    // Base and Growth are no factors: they get no rows of their own
+    expect(rows.filter((row) => /^(Base|Growth) [\d.]+% :=/.test(row))).toEqual([])
   })
 })
 
@@ -306,5 +338,11 @@ describe('names in formulas', () => {
     const named = tag(constant(794), { qt: 'dmg', q: 'def_mult_' })
     const fText = formulaText(calc('Anby', {}).compute(named) as never)
     expect(text(fText.name)).toBe('DEF Multiplier 794.000')
+  })
+
+  it('keeps the named zero terms of a sum that is 1 up to rounding', () => {
+    const almostOne = sum(constant(1 + 1e-7), own.final.resIgn_)
+    const fText = formulaText(calc('Anby', {}).compute(almostOne) as never)
+    expect(text(fText.formula)).toBe('1.000 + RES Ignore 0%')
   })
 })

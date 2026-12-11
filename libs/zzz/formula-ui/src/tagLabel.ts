@@ -1,18 +1,27 @@
 import { shouldShowDevComponents } from '@genshin-optimizer/common/util'
 import { elementalData, statKeyTextMap } from '@genshin-optimizer/zzz/consts'
 import type { Tag } from '@genshin-optimizer/zzz/formula'
-import { dmgQs, isAbilityDim } from '@genshin-optimizer/zzz/formula'
+import { hitDmgQs, isAbilityDim } from '@genshin-optimizer/zzz/formula'
 import { damageTypeKeysMap } from './char/util'
 import { dimLabel } from './dimLabels'
 import { statKeyFromListingTag } from './listingStatLabels'
 
+const hitDmgBaseQs: ReadonlySet<string> = new Set(
+  hitDmgQs.map((q) => `${q}Base`)
+)
 const formulaBaseQs = new Set([
-  ...dmgQs.map((q) => `${q}Base`),
+  ...hitDmgBaseQs,
+  'derivedDmgBase',
   'shieldBase',
   'dazeBuildupBase',
   'anomBuildupBase',
   'healBase',
 ])
+
+/** Whether `q` is the Base DMG of a hit's formula, e.g. `standardDmgBase` */
+export function isHitDmgBaseQ(q: string): boolean {
+  return hitDmgBaseQs.has(q)
+}
 
 /** Attribute / damage-type prefix plus a trailing label segment. */
 export function tagQualifierLabel(tag: Tag, suffix: string): string {
