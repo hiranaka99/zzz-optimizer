@@ -8,6 +8,24 @@ import type {
 import type { ZzzDatabase } from '../Database'
 import { DataManager } from '../DataManager'
 import type { ImportResult } from '../exim'
+
+// Keep IDs in inventory order and look up the current disc when matching.
+// Each scan owns its buckets, so consuming IDs never changes the inventory.
+function indexDiscCandidates(discs: readonly ICachedDisc[]) {
+  const buckets = new Map<string, Set<string>>()
+  function candidatesFor({ setKey, rarity, slotKey, mainStatKey }: IDisc) {
+    const key = `${setKey}:${rarity}:${slotKey}:${mainStatKey}`
+    let ids = buckets.get(key)
+    if (!ids) {
+      ids = new Set()
+      buckets.set(key, ids)
+    }
+    return ids
+  }
+  for (const disc of discs) candidatesFor(disc).add(disc.id)
+  return candidatesFor
+}
+
 export class DiscDataManager extends DataManager<
   string,
   'discs',
@@ -194,9 +212,26 @@ export class DiscDataManager extends DataManager<
       result.discs.notInImport = idtoRemoveArr.length
     else idtoRemoveArr.forEach((k) => this.remove(k))
   }
+  findDuplicateGroups(
+    discs: readonly ICachedDisc[] = this.values
+  ): ICachedDisc[][] {
+    const candidatesFor = indexDiscCandidates(discs)
+    const groups: ICachedDisc[][] = []
+    for (const disc of discs) {
+      // Each row compares its leading copy with all later copies, even
+      // when they also appear in a previous row.
+      const ids = candidatesFor(disc)
+      ids.delete(disc.id)
+      if (!ids.size) continue
+      const { duplicated } = this.findDups(disc, ids)
+      if (duplicated.length) groups.push([disc, ...duplicated])
+    }
+    return groups
+  }
+
   findDups(
     editorDisc: IDisc,
-    idList = this.keys
+    idList: Iterable<string> = this.keys
   ): { duplicated: ICachedDisc[]; upgraded: ICachedDisc[] } {
     const {
       setKey,
@@ -207,11 +242,11 @@ export class DiscDataManager extends DataManager<
       substats = [],
     } = editorDisc
 
-    const discs = idList
-      .map((id) => this.get(id))
-      .filter((r) => r) as ICachedDisc[]
-    const candidates = discs.filter(
-      (candidate) =>
+    const candidates: ICachedDisc[] = []
+    for (const id of idList) {
+      const candidate = this.get(id)
+      if (
+        candidate &&
         setKey === candidate.setKey &&
         rarity === candidate.rarity &&
         slotKey === candidate.slotKey &&
@@ -223,7 +258,9 @@ export class DiscDataManager extends DataManager<
             (substat.key === candidate.substats[i]?.key && // Or editor simply has better substat
               substat.upgrades >= candidate.substats[i]?.upgrades)
         )
-    )
+      )
+        candidates.push(candidate)
+    }
 
     // Strictly upgraded disc
     const upgraded = candidates
