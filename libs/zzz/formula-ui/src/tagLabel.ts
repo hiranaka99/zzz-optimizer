@@ -63,6 +63,13 @@ export function getTagLabel(tag: Tag | undefined | null): string {
   return listing ?? q ?? ''
 }
 
+/** Label for an enemy stat read: "Enemy …", unless the stat name says so already. */
+export function enemyStatLabel(tag: Tag): string {
+  const key = getTagLabel(tag)
+  const label = statKeyTextMap[key] ?? key
+  return label.startsWith('Enemy ') ? label : `Enemy ${label}`
+}
+
 /** Apply attribute / damage-type prefixes when they are not already in `key`. */
 export function qualifyMappedLabel(
   tag: Tag,
