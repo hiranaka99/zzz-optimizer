@@ -123,22 +123,22 @@ export class DiscDataManager extends DataManager<
   ) {
     result.discs.beforeMerge = this.values.length
 
-    // Match discs for counter, metadata, and locations
-    const discs = zood.discs
-
-    if (!Array.isArray(discs) || !discs.length) {
+    // Only valid rows can signal a full inventory or supply equipment.
+    const discs = Array.isArray(zood.discs) ? zood.discs : []
+    result.discs.import = discs.length
+    const valid: { disc: IDisc; id?: string }[] = []
+    for (const row of discs) {
+      const disc = this.validate(row)
+      if (disc) valid.push({ disc, id: (row as ICachedDisc).id })
+      else result.discs.invalid.push(row)
+    }
+    if (!valid.length) {
       result.discs.notInImport = this.values.length
       return
     }
 
     const takenIds = new Set(this.keys)
-    discs.forEach((r) => {
-      const id = (r as ICachedDisc)?.id
-      if (!id) return
-      takenIds.add(id)
-    })
-
-    result.discs.import = discs.length
+    for (const { id } of valid) if (id) takenIds.add(id)
     const unmatched = new Set(this.keys)
     // A collision can move a copy before or after it is matched. Track
     // saved builds by original ID, independently of remaining candidates.
@@ -157,16 +157,10 @@ export class DiscDataManager extends DataManager<
     const candidatesFor = result.ignoreDups
       ? undefined
       : indexDiscCandidates(this.values)
-    const hasEquipment = discs.some((r) => r?.location)
-    discs.forEach((r): void => {
-      const disc = this.validate(r)
-      if (!disc) {
-        result.discs.invalid.push(r)
-        return
-      }
-
+    const hasEquipment = valid.some(({ disc }) => disc.location)
+    for (const { disc, id } of valid) {
       let importDisc = disc
-      let importId: string | undefined = (r as ICachedDisc).id
+      let importId = id
       let matchedId: string | undefined
       if (candidatesFor) {
         const candidates = candidatesFor(disc)
@@ -227,7 +221,7 @@ export class DiscDataManager extends DataManager<
       if (matchedId && matchedId !== importId)
         moveReference(matchedId, importId)
       this.set(importId, importDisc, !matchedId)
-    })
+    }
     if (result.keepNotInImport || result.ignoreDups)
       result.discs.notInImport = unmatched.size
     else

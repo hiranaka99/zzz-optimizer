@@ -41,8 +41,8 @@ function fixture(count) {
       const db = new ZzzDatabase(index, new SandboxStorage())
       for (let i = 0; i < count + (index === 1 ? 0 : index); i++)
         db.discs.new(randomDevDisc())
-      // Isolate retained card memory from inactive database hydration.
-      if (mode === 'inventory' || mode === 'scroll') {
+      // Isolate inventory interactions from inactive database hydration.
+      if (mode === 'inventory' || mode === 'scroll' || mode === 'filters') {
         db.saveStorage()
         return Object.fromEntries(db.storage.entries)
       }
@@ -192,6 +192,62 @@ async function ready(page, text) {
     return Math.round(performance.now())
   }, text)
 }
+
+function clickAt(page, label) {
+  return page
+    .getByRole('button', { name: label, exact: true })
+    .evaluate((b) => {
+      const t = performance.now()
+      b.click()
+      return Math.round(t)
+    })
+}
+
+async function closePanel(page) {
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(300)
+}
+
+async function measureFilters(browser) {
+  const page = await open(browser, '#/discs')
+  try {
+    const matches = Object.entries(seed).filter(
+      ([key, value]) =>
+        key.startsWith('zzz_disc_') && JSON.parse(value).slotKey === '1'
+    ).length
+    const filtered = page.getByText(`${matches} of ${count}`, { exact: true })
+    await page.getByRole('button', { name: 'Slot 1', exact: true }).click()
+    await filtered.waitFor()
+
+    const results = []
+    for (let i = 0; i < repeats; i++) {
+      const row = {}
+      for (const [key, button, title] of [
+        ['drawer', 'More filters', 'Disc Filter'],
+        ['editor', 'Add disc', 'Upload Screenshot'],
+      ]) {
+        const start = await clickAt(page, button)
+        const end = await ready(page, title)
+        row[key] = end - start
+        await closePanel(page)
+        assert(await filtered.isVisible(), 'Slot 1 inventory count changed')
+        row[`${key}Block`] = await page.evaluate(
+          ([start, end]) =>
+            timings.long.reduce((sum, [t, d]) => {
+              const overlap = Math.min(end, t + d) - Math.max(start, t)
+              return sum + Math.max(0, overlap - 50)
+            }, 0),
+          [start, end]
+        )
+      }
+      results.push(row)
+    }
+    return results
+  } finally {
+    await page.context().close()
+  }
+}
+
 async function measureRoute(browser, route) {
   const p = await open(browser, route === 'direct' ? '#/optimize' : '')
   try {
@@ -237,23 +293,13 @@ async function measureRoute(browser, route) {
       )
     } else {
       out.discs = (await ready(p, 'Add disc')) - start
-      const click = (label) =>
-        p.getByRole('button', { name: label, exact: true }).evaluate((b) => {
-          const t = performance.now()
-          b.click()
-          return Math.round(t)
-        })
-      const close = async () => {
-        await p.keyboard.press('Escape')
-        await p.waitForTimeout(300)
-      }
-      let at = await click('More filters')
+      let at = await clickAt(p, 'More filters')
       out.drawer = (await ready(p, 'Disc Filter')) - at
-      await close()
-      at = await click('Duplicates')
+      await closePanel(p)
+      at = await clickAt(p, 'Duplicates')
       out.duplicates = (await ready(p, 'Show Duplicates')) - at
-      await close()
-      at = await click('Add disc')
+      await closePanel(p)
+      at = await clickAt(p, 'Add disc')
       out.editor = (await ready(p, 'Upload Screenshot')) - at
     }
     return out
@@ -367,7 +413,11 @@ async function measureRoutes(browser) {
 }
 
 async function main() {
-  assert(['routes', 'grouped', 'rainbow', 'inventory', 'scroll'].includes(mode))
+  assert(
+    ['routes', 'grouped', 'rainbow', 'inventory', 'scroll', 'filters'].includes(
+      mode
+    )
+  )
   const browser = await chromium.launch()
   try {
     console.log({ browser: browser.version(), mode, count })
@@ -377,7 +427,9 @@ async function main() {
       return
     }
     let results
-    if (mode === 'scroll') {
+    if (mode === 'filters') {
+      results = await measureFilters(browser)
+    } else if (mode === 'scroll') {
       results = []
       for (let i = 0; i < repeats; i++) {
         const page = await open(browser, '#/discs')

@@ -1,19 +1,11 @@
-import { createTestDBStorage } from '@genshin-optimizer/common/database'
 import {
   allDiscSlotKeys,
   discSlotToMainStatKeys,
 } from '@genshin-optimizer/zzz/consts'
-import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
-import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
-import PageOptimize from '@genshin-optimizer/zzz/page-optimize'
-import { theme } from '@genshin-optimizer/zzz/theme'
-import { ThemeProvider } from '@mui/material'
-import { act, fireEvent, render, screen } from '@testing-library/react'
-import { createInstance } from 'i18next'
-import { I18nextProvider } from 'react-i18next'
-import { MemoryRouter } from 'react-router-dom'
+import { initialWengine } from '@genshin-optimizer/zzz/db'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import page_optimize from '../../../../libs/zzz/localization/assets/locales/en/page_optimize.json'
+import { renderOptimize, setupAnby, targetTurboVolt } from './optimizeTestUtils'
 
 afterEach(() => {
   vi.useRealTimers()
@@ -23,27 +15,8 @@ afterEach(() => {
 
 async function openSearch(cores: number | undefined) {
   vi.spyOn(navigator, 'hardwareConcurrency', 'get').mockReturnValue(cores!)
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    }
-  )
-  const i18n = createInstance()
-  await i18n.init({ lng: 'en', resources: { en: { page_optimize } } })
-  const database = new ZzzDatabase(1, createTestDBStorage('zzz'))
-  database.dbMeta.set({ optCharKey: 'Anby' })
-  database.chars.getOrCreate('Anby')
-  database.teams.getOrCreate('Anby')
-  database.teams.setFrame0('Anby', {
-    ref: { sheet: 'Anby', name: 'BasicAttackTurboVolt_0', dim: 'standardDmg' },
-  })
-  const configId = database.optConfigs.new({
-    wEngineTypes: ['stun'],
-    optWengine: true,
-  })
-  database.teams.setTeammateOptConfigId('Anby', 'Anby', configId)
+  const { database, configId } = setupAnby({ optWengine: true })
+  targetTurboVolt(database)
   database.wengines.new(initialWengine('DemaraBatteryMarkII'))
   for (const slotKey of allDiscSlotKeys) {
     for (const setKey of ['AstralVoice', 'BloodwingNocturne'] as const) {
@@ -65,20 +38,7 @@ async function openSearch(cores: number | undefined) {
       })
     }
   }
-  const view = render(
-    <I18nextProvider i18n={i18n}>
-      <MemoryRouter>
-        <ThemeProvider theme={theme}>
-          <DatabaseContext.Provider
-            value={{ database, databases: [database], setDatabase: () => {} }}
-          >
-            <PageOptimize />
-          </DatabaseContext.Provider>
-        </ThemeProvider>
-      </MemoryRouter>
-    </I18nextProvider>
-  )
-  fireEvent.click(await screen.findByRole('tab', { name: 'Optimize & Builds' }))
+  const view = await renderOptimize(database)
   return { database, configId, ...view }
 }
 
@@ -189,6 +149,11 @@ it('drops progress and results for changed filters and saves only the next searc
   })
   expect(database.generatedBuildList.values).toMatchObject([
     { builds: [{ value: 42 }] },
+  ])
+  const computed = within(screen.getByText(/^Computed:/))
+  expect(computed.getAllByRole('strong').map((n) => n.textContent)).toEqual([
+    '15',
+    '15',
   ])
   expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe(
     '100'

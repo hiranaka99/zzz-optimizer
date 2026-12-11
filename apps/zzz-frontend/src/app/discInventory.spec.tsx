@@ -177,6 +177,10 @@ it('updates fixed-slot and exclusion counts when a matching disc is edited', () 
   expect(screen.getByRole('button', { name: 'Unlocked 1/2' })).toBeTruthy()
 })
 
+function countText(value: string) {
+  return (_: string, element: Element | null) => element?.textContent === value
+}
+
 it('shows the same matches in the inventory and drawer through empty results and reset', async () => {
   const db = inventory()
   db.displayDisc.set(({ filterOption }) => ({
@@ -194,11 +198,14 @@ it('shows the same matches in the inventory and drawer through empty results and
   }))
   const { container } = render(page(db))
   const bar = within(container)
-  expect(bar.getByText('1 of 4')).toBeTruthy()
+  const count = bar.getByText(countText('1 of 4'))
+  expect(within(count).getByRole('strong').textContent).toBe('1')
   expect(bar.getAllByLabelText('Edit Disc')).toHaveLength(1)
   fireEvent.click(screen.getByText('More filters'))
   const drawer = within(await screen.findByRole('dialog'))
-  expect(drawer.getByText('1 of 4')).toBeTruthy()
+  expect(
+    drawer.getByRole('heading', { name: 'Disc Filter 1 of 4' })
+  ).toBeTruthy()
   expect(drawer.getByRole('button', { name: 'Astral Voice 1/3' })).toBeTruthy()
   expect(drawer.getByRole('button', { name: 'HP% 1/3' })).toBeTruthy()
   expect(drawer.getByRole('button', { name: 'CRIT Rate% 1/3' })).toBeTruthy()
@@ -209,8 +216,10 @@ it('shows the same matches in the inventory and drawer through empty results and
   fireEvent.click(
     drawer.getByRole('button', { name: 'All Equipped Discs 1/2' })
   )
-  expect(await bar.findByText('0 of 4')).toBeTruthy()
-  expect(drawer.getByText('0 of 4')).toBeTruthy()
+  expect(await bar.findByText(countText('0 of 4'))).toBeTruthy()
+  expect(
+    drawer.getByRole('heading', { name: 'Disc Filter 0 of 4' })
+  ).toBeTruthy()
   expect(bar.queryAllByLabelText('Edit Disc')).toHaveLength(0)
   fireEvent.click(drawer.getByText('Reset'))
   expect(await bar.findAllByLabelText('Edit Disc')).toHaveLength(4)
@@ -224,16 +233,18 @@ it('refreshes the drawer after editing a disc and switching databases with overl
   fireEvent.click(screen.getByText('More filters'))
   const drawer = within(await screen.findByRole('dialog'))
   fireEvent.click(drawer.getByRole('button', { name: 'Locked 2' }))
-  expect(await bar.findByText('2 of 4')).toBeTruthy()
+  expect(await bar.findByText(countText('2 of 4'))).toBeTruthy()
   fireEvent.click(drawer.getByLabelText('Close'))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   act(() => {
     db.discs.set('equipped', { lock: false })
   })
-  expect(await bar.findByText('1 of 4')).toBeTruthy()
+  expect(await bar.findByText(countText('1 of 4'))).toBeTruthy()
   fireEvent.click(screen.getByText('More filters'))
   const reopened = within(await screen.findByRole('dialog'))
-  expect(reopened.getByText('1 of 4')).toBeTruthy()
+  expect(
+    reopened.getByRole('heading', { name: 'Disc Filter 1 of 4' })
+  ).toBeTruthy()
   expect(reopened.getByRole('button', { name: 'Unlocked 0/3' })).toBeTruthy()
 
   const other = new ZzzDatabase(2, createTestDBStorage())
@@ -243,9 +254,11 @@ it('refreshes the drawer after editing a disc and switching databases with overl
     filterOption: { ...filterOption, slotKeys: ['4'] },
   }))
   rerender(page(other))
-  expect(await bar.findByText('1 of 2')).toBeTruthy()
+  expect(await bar.findByText(countText('1 of 2'))).toBeTruthy()
   expect(bar.getAllByLabelText('Edit Disc')).toHaveLength(1)
-  expect(reopened.getByText('1 of 2')).toBeTruthy()
+  expect(
+    reopened.getByRole('heading', { name: 'Disc Filter 1 of 2' })
+  ).toBeTruthy()
   expect(reopened.getByRole('button', { name: 'A 0/1' })).toBeTruthy()
   expect(reopened.getByRole('button', { name: 'Unlocked 1/2' })).toBeTruthy()
 })

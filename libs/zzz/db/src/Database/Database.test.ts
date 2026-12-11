@@ -91,6 +91,83 @@ function savedBuild(id: string) {
 }
 
 describe('Drive Disc import previews', () => {
+  it('preserves inventory, equipment and saved builds when every scanned disc is invalid', () => {
+    const storage = createTestSandboxStorage()
+    const active = new ZzzDatabase(1, storage)
+    const equipped = active.discs.new({ ...disc, location: 'Anby' })
+    const spare = active.discs.new({ ...disc, setKey: 'SwingJazz' })
+    const listId = active.generatedBuildList.new({
+      builds: [savedBuild(equipped), savedBuild(spare)],
+      buildDate: 1,
+    })
+    const file = JSON.parse(
+      '{"format":"ZOOD","version":1,"source":"Scanner","discs":[null]}'
+    )
+    const { importResult, importedDatabase } = active.previewZOOD(
+      file,
+      false,
+      false
+    )
+    expect(importResult.discs).toMatchObject({
+      import: 1,
+      invalid: [null],
+      beforeMerge: 2,
+      notInImport: 2,
+      remove: [],
+    })
+    expect(active.importZOOD(file, false, false)).toEqual(importResult)
+    for (const db of [importedDatabase, active, new ZzzDatabase(1, storage)]) {
+      expect(db.discs.keys).toEqual([equipped, spare])
+      expect(db.chars.get('Anby')?.equippedDiscs['4']).toBe(equipped)
+      expect(db.generatedBuildList.get(listId)?.builds).toEqual([
+        savedBuild(equipped),
+        savedBuild(spare),
+      ])
+    }
+  })
+
+  it('ignores equipment on an invalid row when a valid scan omits locations', () => {
+    const storage = createTestSandboxStorage()
+    const active = new ZzzDatabase(1, storage)
+    const equipped = active.discs.new({ ...disc, location: 'Anby' })
+    const spare = active.discs.new({ ...disc, setKey: 'SwingJazz' })
+    const listId = active.generatedBuildList.new({
+      builds: [savedBuild(equipped)],
+      buildDate: 1,
+    })
+    const invalid = {
+      ...disc,
+      location: 'Nicole',
+      substats: [{ key: 'hp_', upgrades: 1 }],
+    }
+    const file = JSON.stringify({
+      format: 'ZOOD',
+      source: 'Scanner',
+      version: 1,
+      discs: [{ ...disc, location: undefined }, invalid],
+    })
+    const { importResult, importedDatabase } = active.previewZOOD(
+      JSON.parse(file),
+      false,
+      false
+    )
+    expect(importResult.discs).toMatchObject({
+      import: 2,
+      invalid: [invalid],
+      unchanged: [disc],
+      remove: [{ id: spare }],
+    })
+    importedDatabase.swapStorage(active)
+    for (const db of [importedDatabase, new ZzzDatabase(1, storage)]) {
+      expect(db.discs.keys).toEqual([equipped])
+      expect(db.discs.get(equipped)?.location).toBe('Anby')
+      expect(db.chars.get('Anby')?.equippedDiscs['4']).toBe(equipped)
+      expect(db.generatedBuildList.get(listId)?.builds).toEqual([
+        savedBuild(equipped),
+      ])
+    }
+  })
+
   it('previews every option from the same unmodified scanner file and leaves canceled changes isolated', () => {
     const active = new ZzzDatabase(2, createTestSandboxStorage())
     const equipped = active.discs.new({ ...disc, location: 'AstraYao' })

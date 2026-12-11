@@ -1,14 +1,11 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { formatText } from '@genshin-optimizer/common/pipeline'
+import { join } from 'node:path'
 import {
-  allCharacterKeys,
-  allDiscSetKeys,
-  allWengineKeys,
-} from '@genshin-optimizer/zzz/consts'
+  formatText,
+  writeFileIfChanged,
+} from '@genshin-optimizer/common/pipeline'
 import type { Tree } from '@nx/devkit'
 import { workspaceRoot } from '@nx/devkit'
-import { commonSheets } from '../../data/util'
+import { sheetKeys } from '../sheetKeys'
 
 const metaDir = 'libs/zzz/formula/src/meta'
 
@@ -48,110 +45,93 @@ async function writeCharIndex(path: string) {
   const index = `
 // WARNING: Generated file, do not modify
 import { type TagMapNodeEntries } from '../util'
-${allCharacterKeys
+${sheetKeys.char
   .map((charKey) => `import ${charKey} from './sheets/${charKey}'`)
   .join('\n')}
 
 const data: TagMapNodeEntries[] = [
-  ${allCharacterKeys.join('\n,  ')}
+  ${sheetKeys.char.join('\n,  ')}
 ]
 export default data.flat()
   `
-  const formatted = await formatText(path, index)
-  writeFileSync(path, formatted)
+  writeFileIfChanged(path, await formatText(path, index))
 }
 
 async function writeCharMetaIndex(path: string) {
   const index = `
 // WARNING: Generated file, do not modify
-${allCharacterKeys.map((charKey) => `export * as ${charKey} from './${charKey}'`).join('\n')}
+${sheetKeys.char.map((charKey) => `export * as ${charKey} from './${charKey}'`).join('\n')}
 `
 
-  const formatted = await formatText('index.ts', index)
-  mkdirSync(dirname(path), { recursive: true })
-  writeFileSync(path, formatted)
+  writeFileIfChanged(path, await formatText(path, index))
 }
 
 async function writeDiscIndex(path: string) {
   const index = `
 // WARNING: Generated file, do not modify
 import type { TagMapNodeEntries } from '../util'
-${allDiscSetKeys
+${sheetKeys.disc
   .map((setKey) => `import ${setKey} from './sheets/${setKey}'`)
   .join('\n')}
 
 const data: TagMapNodeEntries[] = [
-  ${allDiscSetKeys.join('\n,  ')}
+  ${sheetKeys.disc.join('\n,  ')}
 ]
 export default data.flat()
 
   `
-  const formatted = await formatText(path, index)
-  writeFileSync(path, formatted)
+  writeFileIfChanged(path, await formatText(path, index))
 }
 
 async function writeDiscMetaIndex(path: string) {
   const index = `
 // WARNING: Generated file, do not modify
-${allDiscSetKeys.map((setKey) => `export * as ${setKey} from './${setKey}'`).join('\n')}
+${sheetKeys.disc.map((setKey) => `export * as ${setKey} from './${setKey}'`).join('\n')}
 `
 
-  const formatted = await formatText('index.ts', index)
-  mkdirSync(dirname(path), { recursive: true })
-  writeFileSync(path, formatted)
+  writeFileIfChanged(path, await formatText(path, index))
 }
 
 async function writeWengineIndex(path: string) {
   const index = `
 // WARNING: Generated file, do not modify
 import type { TagMapNodeEntries } from '../util'
-${allWengineKeys
+${sheetKeys.wengine
   .map((wKey) => `import ${wKey} from './sheets/${wKey}'`)
   .join('\n')}
 
 const data: TagMapNodeEntries[] = [
-  ${allWengineKeys.join(',\n  ')}
+  ${sheetKeys.wengine.join(',\n  ')}
 ]
 
 export default data.flat()
 
   `
-  const formatted = await formatText(path, index)
-  writeFileSync(path, formatted)
+  writeFileIfChanged(path, await formatText(path, index))
 }
 
 async function writeWengineMetaIndex(path: string) {
   const index = `
 // WARNING: Generated file, do not modify
-${allWengineKeys.map((wKey) => `export * as ${wKey} from './${wKey}'`).join('\n')}
+${sheetKeys.wengine.map((wKey) => `export * as ${wKey} from './${wKey}'`).join('\n')}
 `
 
-  const formatted = await formatText('index.ts', index)
-  mkdirSync(dirname(path), { recursive: true })
-  writeFileSync(path, formatted)
+  writeFileIfChanged(path, await formatText(path, index))
 }
 
 async function writeCommonMetaIndex(path: string) {
   const index = `
 // WARNING: Generated file, do not modify
-${commonSheets.map((sheet) => `export * as ${sheet}Meta from './${sheet}'`).join('\n')}
+${sheetKeys.common.map((sheet) => `export * as ${sheet}Meta from './${sheet}'`).join('\n')}
 `
-  const formatted = await formatText('index.ts', index)
-  mkdirSync(dirname(path), { recursive: true })
-  writeFileSync(path, formatted)
+  writeFileIfChanged(path, await formatText(path, index))
 }
 
 async function writeMetaIndexes(tree: Tree) {
-  const sheets = {
-    char: allCharacterKeys,
-    disc: allDiscSetKeys,
-    wengine: allWengineKeys,
-    common: commonSheets,
-  }
-  const allKeys = Object.values(sheets).flat()
+  const allKeys = Object.values(sheetKeys).flat()
 
   // Import each sheet's conditionals directly so restoring a team skips formulas and buffs.
-  const conditionalImports = Object.entries(sheets)
+  const conditionalImports = Object.entries(sheetKeys)
     .flatMap(([type, keys]) =>
       keys.map(
         (key) =>
@@ -183,10 +163,10 @@ import * as common from './common'
 import * as disc from './disc'
 import * as wengine from './wengine'
 
-const { ${allCharacterKeys.join(', ')} } = char
-const { ${allDiscSetKeys.join(', ')} } = disc
-const { ${allWengineKeys.join(', ')} } = wengine
-const { ${commonSheets.map((sheet) => `${sheet}Meta: ${sheet}`).join(', ')} } = common
+const { ${sheetKeys.char.join(', ')} } = char
+const { ${sheetKeys.disc.join(', ')} } = disc
+const { ${sheetKeys.wengine.join(', ')} } = wengine
+const { ${sheetKeys.common.map((sheet) => `${sheet}Meta: ${sheet}`).join(', ')} } = common
 
 export const formulas = {
 ${formulaEntries}
