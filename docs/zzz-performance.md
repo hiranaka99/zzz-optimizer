@@ -42,6 +42,8 @@ The first three columns are medians. Ten edits include two animation frames per 
 
 The unrestricted 100-disc comparison used the same baseline and the integrated grid build at `b0f8f64c0`. It returned the same top five with eight workers before and five after the work-based cap. First progress took 70 ms on both. Saving took 352 → 322 ms. See [the solver benchmark](../libs/zzz/solver/README.md) for the separate setup measurements, including unrestricted timing variability and the score-58 regression.
 
+On the 500-disc fixture, choosing one worker manually reproduced all five scores from the eight-worker run. Both finished at 100% progress. Reloading and importing the same 500 discs twice preserved the saved scores, W-Engine and all six slot references in each build.
+
 For an empty-result check, set a minimum final ATK of 1,000,000 on the 500-disc fixture. Starting a search displayed “No builds match your filters.” Deleting that constraint and starting again saved five distinct results. Interrupting startup at the second worker, cancelling and immediately restarting, and navigating away each released the old pool without saving a stale result. A fresh search then succeeded. Reopening Optimize labels persisted results as previous searches because their input configuration is not stored with them.
 
 ## Startup and navigation
@@ -69,6 +71,10 @@ The Settings check cycled through the four scanner option combinations, cancelle
 The [scanner checks](../libs/zzz/disc-scanner/README.md) compared decoded pixels, text, warnings and overlay geometry across upload and canvas capture. Repeating the profile after the cancellation fix gave 451 → 414 ms to preview on upload and 452 → 398 ms on capture. OCR round trips took 263 → 258 and 259 → 257 ms respectively. Peak page memory was 57.7 → 31.2 MiB on upload and 49.1 → 32.3 MiB on capture. After closing, both paths retained about 35 → 20 MiB. Other startup changes also affect that measurement. It excludes worker heaps, native images and GPU memory. The corpus uses one real disc with crop and aspect variants plus an invalid image. Live desktop sharing was not measured.
 
 The [generator comparison](../libs/zzz/docs/generator-benchmark.md) covers byte equality, formatter concurrency, changed inputs, repeat writes and failure propagation.
+
+## Unchanged Drive Disc filters
+
+On a 2,000-disc inventory filtered to slot 1, the inventory and the drawer both showed 332 matches. Opening Add disc and dismissing it makes the inventory's parent render again without changing the filters. Across nine cycles of opening the drawer and then the editor, the median of the final seven was 24 ms for the drawer and 22 ms for the editor on both the pre-sharing and shared-count builds. Neither interaction had median blocking above the 50 ms threshold. The shared totals remove a duplicate calculation, with no measurable latency gain in this run. Further caching was deferred to keep equipment changes and database switches visible.
 
 ## Drive Disc scrolling
 

@@ -78,3 +78,15 @@ also reduced grouped setup at 1,000 and 2,000 discs (293.88 → 7.20 and
 pair took 10.55 → 21.80 ms. Repeating just the unrestricted loop in both
 orders gave 9.23 → 11.00 and 10.48 → 11.84 ms. Recheck on an idle machine
 before drawing conclusions about small differences in global pruning.
+
+A repeat after integrating the worker limit and cancellation changes gave the
+following medians with the corrected baseline first. The three SHA-256 digests
+still matched. Setup uses stub workers throughout this comparison. See
+[the production runs](../../../docs/zzz-performance.md) for click-to-progress
+times, manual worker selection and completion with real browser workers.
+
+| Discs | Group preparation | Coordinator | Combined | Unrestricted |
+| ---: | ---: | ---: | ---: | ---: |
+| 500 | 11.66 → 7.37 | 57.95 → 1.04 | 70.00 → 8.42 | 3.32 → 5.17 |
+| 1,000 | 31.07 → 5.06 | 226.31 → 1.47 | 261.83 → 6.46 | 11.99 → 11.22 |
+| 2,000 | 48.74 → 3.75 | 410.38 → 1.25 | 479.10 → 5.03 | 19.37 → 21.54 |
