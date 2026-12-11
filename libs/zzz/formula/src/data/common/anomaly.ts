@@ -10,7 +10,9 @@ import type { AttributeAnomalyKey } from '@genshin-optimizer/zzz/consts'
 import {
   allBoolConditionals,
   allNumConditionals,
+  allStatics,
   own,
+  ownBuff,
   percent,
   register,
   registerBuff,
@@ -18,8 +20,18 @@ import {
   teamBuff,
 } from '../util'
 
-export const { frostbite, windswept } = allBoolConditionals('anomaly')
+const { frostbite, windswept } = allBoolConditionals('anomaly')
 export const { anomTimePassed } = allNumConditionals('anomaly', true, 0, 30)
+
+// Windswept belongs to the enemy. Any squad member can set it, and older
+// frames can have it enabled on several members at once.
+const { windswept: memberWindswept } = allStatics('anomaly')
+const squadWindswept = memberWindswept.withTag({
+  et: 'team',
+  src: null,
+  dst: null,
+}).max
+export const ifWindswept = (bonus: NumNode) => cmpGE(squadWindswept, 1, bonus)
 
 /** An Attribute Anomaly, with Miyabi's Frost apart from Freeze */
 export type DisorderAttribute = AttributeAnomalyKey | 'frost'
@@ -78,6 +90,7 @@ export function disorderBase(attribute: DisorderAttribute): NumNode {
 
 export default register(
   'anomaly',
+  memberWindswept.add(windswept.ifOn(1)),
   registerBuff(
     'frostbite_crit_dmg_',
     teamBuff.combat.crit_dmg_.add(
@@ -86,8 +99,8 @@ export default register(
   ),
   registerBuff(
     'windswept_direct_dmg_',
-    teamBuff.combat.direct_dmg_.add(
-      cmpGE(team.common.count.wind, 1, windswept.ifOn(percent(0.1)))
+    ownBuff.combat.direct_dmg_.add(
+      cmpGE(team.common.count.wind, 1, ifWindswept(percent(0.1)))
     )
   )
 )

@@ -1,36 +1,25 @@
 // WARNING: Generated file, do not modify
 export const buffs = {
-  m6_dmg_: {
+  m6_radiantEdge_addlMult_: {
     sheet: 'Pyrois',
-    name: 'm6_dmg_',
+    name: 'm6_radiantEdge_addlMult_',
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'common_dmg_',
+      q: 'addlMult_',
       sheet: 'Pyrois',
-      name: 'm6_dmg_',
+      name: 'm6_radiantEdge_addlMult_',
     },
   },
-  team_dmg_: {
+  m6_contamination_addlMult_: {
     sheet: 'Pyrois',
-    name: 'team_dmg_',
+    name: 'm6_contamination_addlMult_',
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'common_dmg_',
+      q: 'addlMult_',
       sheet: 'Pyrois',
-      name: 'team_dmg_',
-    },
-  },
-  enemy_defRed_: {
-    sheet: 'Pyrois',
-    name: 'enemy_defRed_',
-    tag: {
-      et: 'display',
-      qt: 'common',
-      q: 'defRed_',
-      sheet: 'Pyrois',
-      name: 'enemy_defRed_',
+      name: 'm6_contamination_addlMult_',
     },
   },
 } as const

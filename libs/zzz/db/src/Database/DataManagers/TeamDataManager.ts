@@ -28,6 +28,7 @@ import {
   specificDmgTypeKeys as formulaSpecificDmgTypeKeys,
   getConditional,
   isMember,
+  isSharedConditional,
   type SpecificDmgTypeKey,
   toTag,
   validateFormulaRef,
@@ -243,7 +244,7 @@ export class TeamDataManager extends DataManager<
     if (!teammates) return undefined
 
     const frames = rawFrames
-      .map((frame) => this.validateOptFrame(frame))
+      .map((frame) => this.validateOptFrame(frame, key))
       .filter(notEmpty)
 
     return {
@@ -284,7 +285,10 @@ export class TeamDataManager extends DataManager<
     return teammates
   }
 
-  private validateOptFrame(raw: ParsedOptFrame): OptFrame | undefined {
+  private validateOptFrame(
+    raw: ParsedOptFrame,
+    teamKey: CharacterKey
+  ): OptFrame | undefined {
     const result = optFrameSchema.safeParse(raw)
     if (!result.success) return undefined
 
@@ -300,7 +304,7 @@ export class TeamDataManager extends DataManager<
 
     const ref = validateFormulaRef(rawRef)
     const bonusStats = this.validateBonusStats(rawBonusStats)
-    const conditionals = this.validateConditionals(rawConditionals)
+    const conditionals = this.validateConditionals(rawConditionals, teamKey)
     const enemyStats = this.validateEnemyStats(rawEnemyStats)
 
     return {
@@ -338,7 +342,8 @@ export class TeamDataManager extends DataManager<
   }
 
   private validateConditionals(
-    rawConditionals: TeamConditional[]
+    rawConditionals: TeamConditional[],
+    teamKey: CharacterKey
   ): TeamConditional[] {
     const hashList: string[] = []
     return rawConditionals
@@ -348,6 +353,11 @@ export class TeamDataManager extends DataManager<
         const cond = getConditional(sheet, condKey)
         if (!cond) return undefined
 
+        // Collapse saved rows from different squad members into one toggle.
+        if (isSharedConditional(sheet, condKey)) {
+          src = teamKey
+          dst = null
+        }
         const hash = `${sheet}:${condKey}:${src}:${dst}`
         if (hashList.includes(hash)) return undefined
         hashList.push(hash)
@@ -441,6 +451,10 @@ export class TeamDataManager extends DataManager<
     dst: Dst,
     condValue: number
   ) {
+    if (isSharedConditional(sheet, condKey)) {
+      src = teamKey
+      dst = null
+    }
     this.set(teamKey, (team) => {
       const frames = [...team.frames]
       const frame = frames[frameIndex]

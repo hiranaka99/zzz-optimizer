@@ -1,18 +1,12 @@
 // WARNING: Generated file, do not modify
 export const conditionals = {
-  boolConditional: { sheet: 'Pyrois', name: 'boolConditional', type: 'bool' },
-  listConditional: {
+  contamination: { sheet: 'Pyrois', name: 'contamination', type: 'bool' },
+  radiantEdgeStacks: {
     sheet: 'Pyrois',
-    name: 'listConditional',
-    type: 'list',
-    list: ['val1', 'val2'],
-  },
-  numConditional: {
-    sheet: 'Pyrois',
-    name: 'numConditional',
+    name: 'radiantEdgeStacks',
     type: 'num',
     int_only: true,
     min: 0,
-    max: 2,
+    max: 3,
   },
 } as const

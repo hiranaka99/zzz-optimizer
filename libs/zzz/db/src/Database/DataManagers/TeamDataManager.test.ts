@@ -14,6 +14,39 @@ describe('TeamDataManager', () => {
     teams = database.teams
   })
 
+  it('lets either squad member clear Windswept, including duplicate saved rows', () => {
+    teams.getOrCreate('Pyrois')
+    teams.setTeammate('Pyrois', 'Roxy', 0)
+    const windswept = {
+      sheet: 'anomaly',
+      condKey: 'windswept',
+      src: 'Pyrois',
+      dst: null,
+      condValue: 1,
+    } as const
+    const rows = () => teams.get('Pyrois')!.frames[0].conditionals
+    const setWindswept = (src: 'Pyrois' | 'Roxy', value: number) =>
+      teams.setFrameConditional(
+        'Pyrois',
+        0,
+        'anomaly',
+        'windswept',
+        src,
+        null,
+        value
+      )
+    teams.setFrame0('Pyrois', {
+      conditionals: [{ ...windswept, src: 'Roxy', dst: 'Pyrois' }, windswept],
+    })
+    expect(rows()).toEqual([windswept])
+    setWindswept('Roxy', 0)
+    expect(rows()).toEqual([])
+    setWindswept('Roxy', 1)
+    expect(rows()).toEqual([windswept])
+    setWindswept('Pyrois', 0)
+    expect(rows()).toEqual([])
+  })
+
   it('should remove invalid target stat in frame 0', () => {
     const invalid = {
       teammates: [{ characterKey: mainKey }],
