@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-11T22:14:40.057Z",
+        "reason": "Agent: apps/zzz-frontend/DESIGN.md explicitly requires Inter throughout the app. All four generated profiling stylesheets are byte-identical to the #106 baseline."
+      }
+    ]
+  }
+}
