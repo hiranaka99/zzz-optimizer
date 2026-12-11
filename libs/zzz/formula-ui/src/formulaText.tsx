@@ -17,11 +17,7 @@ import {
   formulaValueString,
   isMultiplierQ,
 } from './formulaValueKind'
-import {
-  enemyStatLabel,
-  isHitDmgBaseQ,
-  tagQualifierLabel,
-} from './tagLabel'
+import { enemyStatLabel, isHitDmgBaseQ, tagQualifierLabel } from './tagLabel'
 
 type Output = CalcMeta<Tag, never>
 
@@ -235,7 +231,8 @@ function joined(nodes: ReactNode[], joiner: string): ReactNode {
  * for, so `x × 0.017` reads `x / 59`, which shows how the value comes about
  */
 function wholeDivisor(data: CalcResult<number, Output>): number | undefined {
-  if (data.meta.op !== 'const' || nameTag(data) || data.val <= 0) return undefined
+  if (data.meta.op !== 'const' || nameTag(data) || data.val <= 0)
+    return undefined
   const n = Math.round(1 / data.val)
   return n >= 10 && Math.abs(1 / data.val - n) < 1e-9 * n ? n : undefined
 }

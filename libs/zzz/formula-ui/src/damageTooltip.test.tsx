@@ -280,7 +280,9 @@ describe('damage tooltip of a merged hit', () => {
       'DMG Multiplier 1258.3% := Base 628.0% + Growth 57.3% × (Chain Attack Level 12 − 1)',
     ])
     // Base and Growth are no factors: they get no rows of their own
-    expect(rows.filter((row) => /^(Base|Growth) [\d.]+% :=/.test(row))).toEqual([])
+    expect(rows.filter((row) => /^(Base|Growth) [\d.]+% :=/.test(row))).toEqual(
+      []
+    )
   })
 })
 

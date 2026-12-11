@@ -138,7 +138,11 @@ describe('damage multiplier glossary labels', () => {
   })
 
   it('renders formula *Base reads as Base DMG', () => {
-    const tag = { et: 'own' as const, qt: 'formula' as const, q: 'standardDmgBase' }
+    const tag = {
+      et: 'own' as const,
+      qt: 'formula' as const,
+      q: 'standardDmgBase',
+    }
     expect(getTagLabel(tag)).toBe('base')
     const { container } = render(<TagLabel tag={tag} />)
     expect(container.textContent?.trim()).toBe('Base DMG')

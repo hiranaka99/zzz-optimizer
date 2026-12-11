@@ -59,9 +59,7 @@ const data: TagMapNodeEntries = [
   // AP Multiplier
   ownBuff.dmg.ap_mult_.add(prod(own.final.anomProf, 0.01)),
   // Anomaly Level Multiplier: 1 + 1/59 * (level - 1)
-  ownBuff.dmg.anom_lvl_mult_.add(
-    sum(1, prod(1 / 59, sum(own.char.lvl, -1)))
-  ),
+  ownBuff.dmg.anom_lvl_mult_.add(sum(1, prod(1 / 59, sum(own.char.lvl, -1)))),
 
   // DMG Bonus Multiplier
   ownBuff.dmg.dmg_mult_.add(
