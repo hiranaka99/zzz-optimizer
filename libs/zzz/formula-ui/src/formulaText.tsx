@@ -7,6 +7,7 @@ import type { CalcMeta } from '@genshin-optimizer/game-opt/engine'
 import { isNamedMeta } from '@genshin-optimizer/game-opt/engine'
 import type { FormulaText } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CalcResult } from '@genshin-optimizer/pando/engine'
+import { statKeyTextMap } from '@genshin-optimizer/zzz/consts'
 import type { Tag } from '@genshin-optimizer/zzz/formula'
 import type { ReactNode } from 'react'
 import { Fragment } from 'react'
@@ -16,7 +17,11 @@ import {
   formulaValueString,
   isMultiplierQ,
 } from './formulaValueKind'
-import { enemyStatLabel, isHitDmgBaseQ } from './tagLabel'
+import {
+  enemyStatLabel,
+  isHitDmgBaseQ,
+  tagQualifierLabel,
+} from './tagLabel'
 
 type Output = CalcMeta<Tag, never>
 
@@ -190,6 +195,9 @@ function isFactorRow(data: CalcResult<number, Output>): boolean {
 
 function FormulaName({ tag }: { tag: Tag }) {
   if (tag.et === 'enemy') return <span>{enemyStatLabel(tag)}</span>
+  // "Physical Basic DMG Bonus", in the order of the tooltip's header chips
+  if (tag.q === 'dmg_')
+    return <span>{tagQualifierLabel(tag, statKeyTextMap['dmg_']!)}</span>
   return <TagDisplay tag={tag} />
 }
 
@@ -269,7 +277,19 @@ const hitQualifiers: ReadonlySet<keyof Tag> = new Set<keyof Tag>([
 function labelTag(data: CalcResult<number, Output>, usedTag: Tag): Tag {
   const { tag } = data.meta
   if (!tag?.name && !tag?.damageType1) return usedTag
-  return objFilter(usedTag, (_, k) => !hitQualifiers.has(k as keyof Tag)) as Tag
+  const label = objFilter(
+    usedTag,
+    (_, k) => !hitQualifiers.has(k as keyof Tag)
+  ) as Tag
+  if (label.q !== 'dmg_') return label
+  // `dmg_` is the DMG Bonus that the hit's attribute and damage types select,
+  // next to the generic DMG Bonus of every hit (`common_dmg_`). They tell the
+  // two apart, so it keeps them, whether or not any bonus applies.
+  const { attribute, damageType1, damageType2 } = tag
+  return objFilter(
+    { ...label, attribute, damageType1, damageType2 },
+    (v) => v != null
+  ) as Tag
 }
 
 /** The part of `data`'s tag that names it, if it is a named node. */

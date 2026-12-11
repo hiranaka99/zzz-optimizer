@@ -117,9 +117,9 @@ describe('damage tooltip of a Basic Attack hit', () => {
       'Base DMG 791.12 := Final ATK 1253.8 × DMG Multiplier 63.1%',
       'DMG Multiplier 63.1% := Base 31.2% + Growth 2.9% × (Basic Attack Level 12 − 1)',
       'CRIT Multiplier 1.109 := 1 + CRIT Rate 21.8% × CRIT DMG 50%',
-      'DMG Bonus Multiplier 1.300 := 1 + DMG Bonus 30%',
+      'DMG Bonus Multiplier 1.300 := 1 + Physical Basic DMG Bonus 30%',
       'Buff Multiplier 1.000 := 1 + Buff Bonus 0%',
-      'RES Multiplier 1.000 := 1 − Enemy Resistance 0% + Enemy Resistance Reduction 0% + Res Ignore 0%',
+      'RES Multiplier 1.000 := 1 − Enemy RES 0% + Enemy RES Reduction 0% + RES Ignore 0%',
       'DMG Taken Multiplier 1.000 := 1 + Enemy DMG Taken Increase 0% − Enemy DMG Taken Reduction 0%',
       'Stun DMG Multiplier 1.000 := Enemy Unstun DMG Multiplier 1.000 + Special Stun DMG Multiplier 0.000',
       'Direct DMG Multiplier 1.000 := 1 + Direct DMG Bonus 0%',
@@ -141,7 +141,7 @@ describe('damage tooltip of a Basic Attack hit', () => {
       ' × RES Multiplier 0.920 × DMG Taken Multiplier 0.950 × Stun DMG Multiplier 1.500 × '
     )
     expect(rowNamed(rows, 'RES Multiplier')).toBe(
-      'RES Multiplier 0.920 := 1 − Enemy Resistance 10% + Res Ignore 2%'
+      'RES Multiplier 0.920 := 1 − Enemy RES 10% + RES Ignore 2%'
     )
     expect(rowNamed(rows, 'DMG Taken Multiplier')).toBe(
       'DMG Taken Multiplier 0.950 := 1 + Enemy DMG Taken Increase 10% − Enemy DMG Taken Reduction 15%'
@@ -187,6 +187,10 @@ describe('damage tooltip of an Anomaly hit', () => {
     )
     expect(rowNamed(rows, 'Anomaly Level Multiplier')).toBe(
       'Anomaly Level Multiplier 2.000 := 1 + (Character Level 60 − 1) / 59'
+    )
+    // The hit's own DMG Bonus and the generic one are told apart
+    expect(rowNamed(rows, 'DMG Bonus Multiplier')).toBe(
+      'DMG Bonus Multiplier 1.000 := 1 + Electric Anomaly DMG Bonus 0% + DMG Bonus 0%'
     )
     // Stats get no rows of their own
     expect(
@@ -311,6 +315,6 @@ describe('names in formulas', () => {
   it('keeps the named zero terms of a sum that is 1 up to rounding', () => {
     const almostOne = sum(constant(1 + 1e-7), own.final.resIgn_)
     const fText = formulaText(calc('Anby', {}).compute(almostOne) as never)
-    expect(text(fText.formula)).toBe('1.000 + Res Ignore 0%')
+    expect(text(fText.formula)).toBe('1.000 + RES Ignore 0%')
   })
 })
