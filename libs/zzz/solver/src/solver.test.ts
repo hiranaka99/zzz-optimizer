@@ -6,7 +6,7 @@ import {
   type Progress,
   Solver,
 } from '@genshin-optimizer/game-opt/solver'
-import { read } from '@genshin-optimizer/pando/engine'
+import { prod, read } from '@genshin-optimizer/pando/engine'
 import {
   allDiscSlotKeys,
   type DiscSetKey,
@@ -230,7 +230,8 @@ test.each([1, 5, 10])(
     for (const numWorkers of [1, 3]) {
       for (const mode of ['any', 'grouped', 'explicit', 'impossible']) {
         const explicit = mode === 'explicit'
-        const limit = mode === 'impossible' ? 100 : 17
+        const lower = mode === 'impossible' ? 100 : 17
+        const upper = 25
         const legal = all.filter((build) => {
           if (mode === 'any') return true
           const sets = build.slice(1).map((item) => item.id.split('-')[0])
@@ -245,17 +246,21 @@ test.each([1, 5, 10])(
           )
         })
         const expected = legal
-          .filter((b) => b.reduce((n, i) => n + i.stat, 0) >= limit)
+          .filter((b) => {
+            const total = b.reduce((n, i) => n + i.stat, 0)
+            return total >= lower && total <= upper
+          })
           .map((b) => ({
             ids: b.map((i) => i.id),
             value: b.reduce((n, i) => n + i.score, 0),
           }))
           .sort((a, b) => b.value - a.value)
+        const stat = read({ q: 'stat' }, 'sum')
         const solver = new Solver({
-          nodes: [read({ q: 'score' }, 'sum'), read({ q: 'stat' }, 'sum')],
+          nodes: [read({ q: 'score' }, 'sum'), stat, prod(-1, stat)],
           // Pando’s numeric index signature also covers the string ID.
           candidates: items as unknown as Candidate<string>[][],
-          minimum: [Number.NEGATIVE_INFINITY, limit],
+          minimum: [Number.NEGATIVE_INFINITY, lower, -upper],
           topN,
           numWorkers,
           setProgress: () => {},
