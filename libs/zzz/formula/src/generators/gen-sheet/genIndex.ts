@@ -1,5 +1,5 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { dirname } from 'node:path'
+import { dirname, join } from 'node:path'
 import { formatText } from '@genshin-optimizer/common/pipeline'
 import {
   allCharacterKeys,
@@ -10,10 +10,21 @@ import type { Tree } from '@nx/devkit'
 import { workspaceRoot } from '@nx/devkit'
 import { commonSheets } from '../../data/util'
 
-export default async function genIndex(_tree: Tree, sheet_type: string) {
+const metaDir = 'libs/zzz/formula/src/meta'
+
+export default async function genIndex(tree: Tree, ...sheetTypes: string[]) {
+  for (const type of sheetTypes) await writeSheetIndexes(type)
+  await writeMetaIndexes(tree)
+}
+
+async function writeSheetIndexes(sheet_type: string) {
   const file_location = `${workspaceRoot}/libs/zzz/formula/src/data/${sheet_type}/index.ts`
-  const meta_file_location = `${workspaceRoot}/libs/zzz/formula/src/meta/${sheet_type}/index.ts`
-  const main_meta_location = `${workspaceRoot}/libs/zzz/formula/src/meta/index.ts`
+  const meta_file_location = join(
+    workspaceRoot,
+    metaDir,
+    sheet_type,
+    'index.ts'
+  )
   switch (sheet_type) {
     case 'char':
       await writeCharIndex(file_location)
@@ -31,7 +42,6 @@ export default async function genIndex(_tree: Tree, sheet_type: string) {
       await writeCommonMetaIndex(meta_file_location)
       break
   }
-  await writeMainMetaIndex(main_meta_location)
 }
 
 async function writeCharIndex(path: string) {
@@ -131,17 +141,30 @@ ${commonSheets.map((sheet) => `export * as ${sheet}Meta from './${sheet}'`).join
   writeFileSync(path, formatted)
 }
 
-async function writeMainMetaIndex(path: string) {
-  const allKeys = [
-    ...allCharacterKeys,
-    ...allDiscSetKeys,
-    ...allWengineKeys,
-    ...commonSheets,
-  ]
+async function writeMetaIndexes(tree: Tree) {
+  const sheets = {
+    char: allCharacterKeys,
+    disc: allDiscSetKeys,
+    wengine: allWengineKeys,
+    common: commonSheets,
+  }
+  const allKeys = Object.values(sheets).flat()
 
-  const conditionalEntries = allKeys
-    .map((key) => `  ${key}: ${key}.conditionals,`)
+  // Import each sheet's conditionals directly so restoring a team skips formulas and buffs.
+  const conditionalImports = Object.entries(sheets)
+    .flatMap(([type, keys]) =>
+      keys.map(
+        (key) =>
+          `import { conditionals as ${key} } from './${type}/${key}/conditionals'`
+      )
+    )
     .join('\n')
+  const conditionalIndex = `
+// WARNING: Generated file, do not modify
+${conditionalImports}
+
+export const conditionals = { ${allKeys.join(', ')} }
+`
   const formulaEntries = allKeys
     .map((key) => `  ${key}: ${key}.formulas,`)
     .join('\n')
@@ -151,6 +174,7 @@ async function writeMainMetaIndex(path: string) {
 // WARNING: Generated file, do not modify
 export * from './char'
 export * from './common'
+export { conditionals } from './conditionals'
 export * from './disc'
 export * from './wengine'
 
@@ -164,10 +188,6 @@ const { ${allDiscSetKeys.join(', ')} } = disc
 const { ${allWengineKeys.join(', ')} } = wengine
 const { ${commonSheets.map((sheet) => `${sheet}Meta: ${sheet}`).join(', ')} } = common
 
-export const conditionals = {
-${conditionalEntries}
-} as any
-
 export const formulas = {
 ${formulaEntries}
 } as any
@@ -176,7 +196,9 @@ export const buffs = {
 ${buffEntries}
 } as any
 `
-  const formatted = await formatText('index.ts', index)
-  mkdirSync(dirname(path), { recursive: true })
-  writeFileSync(path, formatted)
+  tree.write(
+    join(metaDir, 'conditionals.ts'),
+    await formatText('conditionals.ts', conditionalIndex)
+  )
+  tree.write(join(metaDir, 'index.ts'), await formatText('index.ts', index))
 }
