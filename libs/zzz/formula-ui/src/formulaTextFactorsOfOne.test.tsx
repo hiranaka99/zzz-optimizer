@@ -78,10 +78,10 @@ describe('damage tooltip keeps named factors of 1', () => {
   it('lists every factor of a standard hit in the headline, including those equal to 1', () => {
     const headline = text(standardHit().formula)
     for (const factor of [
-      'Base Damage',
+      'Base DMG',
       'CRIT Multiplier',
-      'DMG Multiplier',
-      'Resistance Multiplier',
+      'DMG Bonus Multiplier',
+      'RES Multiplier',
       'DMG Taken Multiplier',
       'Stun DMG Multiplier',
       'Buff Multiplier',
@@ -95,7 +95,7 @@ describe('damage tooltip keeps named factors of 1', () => {
 
   it('keeps the named zero terms of a factor equal to 1, and drops them elsewhere', () => {
     const fText = standardHit()
-    const res = row(fText, 'Resistance Multiplier')
+    const res = row(fText, 'RES Multiplier')
     expect(res).toContain('Resistance')
     expect(res).toContain('Res Ignore')
     const stun = row(fText, 'Stun DMG Multiplier')
