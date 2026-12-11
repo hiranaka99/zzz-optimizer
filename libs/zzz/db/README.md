@@ -12,3 +12,18 @@ node tmp/discs.cjs
 The benchmark uses development discs with seed 42. Each number is the median of seven runs after two warm-ups. It checks the ordered groups against the original review loop before timing. These measurements exclude the dialog render.
 
 On Windows with Node 26.15.0, the original scan at `6e9de215d` took 5.97, 17.39, 149.98 and 363.18 ms at 500, 1,000, 2,000 and 4,000 discs. The indexed scan took 0.36, 0.88, 4.78 and 6.03 ms. Other tasks were running on this machine. Recheck locally before comparing absolute times. The index adds temporary storage proportional to inventory size. A bucket full of identical copies still has quadratic output because review shows each copy alongside all later matches.
+
+### Scanner re-import
+
+The same command exports each inventory as scanner ZOOD and checks that both previews report every disc unchanged and preserve the exported discs, including IDs. `initialPreviewMs` includes parsing the file. `keepMissingToggleMs` switches on keeping missing discs while duplicate detection stays enabled. The baseline reparses the file on each toggle. The new preview reuses the parsed file and clones it before migration and import. Both measurements include copying and loading the in-memory database. They exclude reading the file, rendering and confirming the import.
+
+Paired medians in milliseconds on Windows with Node 26.15.0 and esbuild 0.28.2, comparing `2645926cd` with the indexed import.
+
+| Discs | Initial baseline | Initial indexed | Toggle baseline | Toggle indexed |
+| ----: | ---------------: | --------------: | --------------: | -------------: |
+|   500 |            52.92 |           73.08 |           50.70 |          88.50 |
+| 1,000 |           121.36 |           98.20 |          115.33 |          97.56 |
+| 2,000 |           283.71 |          258.55 |          278.63 |         223.02 |
+| 4,000 |           902.03 |          535.50 |          942.25 |         566.70 |
+
+The temporary index and input clone cost time and memory even for small files. The savings depend on how many unrelated discs the index can skip. These timings varied with other work on the machine. A second run with the indexed version first also improved both measurements at 2,000 and 4,000 discs. At 4,000, initial preview fell from 1,138.19 to 736.72 ms and refresh fell from 1,040.96 to 560.36 ms. The 500-disc result changed direction between runs.
