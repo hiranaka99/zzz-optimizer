@@ -1,11 +1,11 @@
-import { SandboxStorage } from '@genshin-optimizer/common/database'
 import { iconInlineProps } from '@genshin-optimizer/common/svgicons'
 import { CardThemed } from '@genshin-optimizer/common/ui'
 import type {
   ImportResult,
   ImportResultCounter,
+  IZZZDatabase,
+  ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
-import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import { CheckBox, CheckBoxOutlineBlank, FileOpen } from '@mui/icons-material'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
@@ -21,7 +21,7 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
 const InvisInput = styled('input')({ display: 'none' })
@@ -38,66 +38,44 @@ export function UploadCard({
   const { t } = useTranslation('page_settings')
   const [data, setData] = useState('')
   const [filename, setFilename] = useState('')
-  const [errorMsg, setErrorMsg] = useState('')
+  const pendingFile = useRef<FileReader | null>(null)
   const [keepNotInImport, setKeepNotInImport] = useState(false)
   const [ignoreDups, setIgnoreDups] = useState(false)
-  const { importResult, importedDatabase } =
-    useMemo(() => {
-      if (!data) return undefined
-      let parsed: any
-      try {
-        parsed = JSON.parse(data)
-        if (typeof parsed !== 'object') {
-          setErrorMsg('uploadCard.error.jsonParse')
-          return undefined
-        }
-      } catch (_e) {
-        setErrorMsg('uploadCard.error.jsonParse')
-        return undefined
+  const parsed = useMemo(() => {
+    if (!data) return ''
+    try {
+      const file: IZZZDatabase = JSON.parse(data)
+      if (!file || typeof file !== 'object') return 'uploadCard.error.jsonParse'
+      if (file.format !== 'ZOOD' && file.format !== 'ZOD')
+        return 'uploadCard.error.unknown'
+      return file
+    } catch {
+      return 'uploadCard.error.jsonParse'
+    }
+  }, [data])
+  const { preview, errorMsg } = useMemo(() => {
+    if (typeof parsed === 'string') return { errorMsg: parsed }
+    try {
+      return {
+        preview: database.previewZOOD(parsed, keepNotInImport, ignoreDups),
       }
-      // Figure out the file format
-      if (parsed.format === 'ZOOD' || parsed.format === 'ZOD') {
-        // Parse as ZOOD format
-        const copyStorage = new SandboxStorage(undefined, 'zzz')
-        copyStorage.copyFrom(database.storage)
-        const importedDatabase = new ZzzDatabase(
-          (index + 1) as 1 | 2 | 3 | 4,
-          copyStorage
-        )
-        const importResult = importedDatabase.importZOOD(
-          parsed,
-          keepNotInImport,
-          ignoreDups
-        )
-        if (!importResult) {
-          setErrorMsg('uploadCard.error.sroInvalid')
-          return undefined
-        }
-
-        return { importResult, importedDatabase }
-      }
-      setErrorMsg('uploadCard.error.unknown')
-      return undefined
-    }, [data, database, keepNotInImport, ignoreDups, index]) ?? {}
+    } catch {
+      return { errorMsg: 'uploadCard.error.unknown' }
+    }
+  }, [parsed, database, keepNotInImport, ignoreDups])
   const reset = () => {
     setData('')
     setFilename('')
     onReplace()
   }
-  const onUpload = async (e: any) => {
-    const file = e.target.files[0]
-    e.target.value = null // Reset the value so the same file can be uploaded again...
-    if (file) setFilename(file.name)
+  const readFile = (file?: File) => {
+    if (!file) return
+    // A previous preview must not remain confirmable under the new filename.
+    pendingFile.current?.abort()
+    setData('')
+    setFilename(file.name)
     const reader = new FileReader()
-    reader.onload = () => setData(reader.result as string)
-    reader.readAsText(file)
-  }
-  const onDrop = async (e: any) => {
-    e.preventDefault()
-    const file = e.dataTransfer.files[0]
-    e.target.value = null // Reset the value so the same file can be uploaded again...
-    if (file) setFilename(file.name)
-    const reader = new FileReader()
+    pendingFile.current = reader
     reader.onload = () => setData(reader.result as string)
     reader.readAsText(file)
   }
@@ -106,7 +84,10 @@ export function UploadCard({
     <CardThemed
       bgt="light"
       onDragOver={(e) => e.preventDefault()}
-      onDrop={onDrop}
+      onDrop={(e) => {
+        e.preventDefault()
+        readFile(e.dataTransfer.files[0])
+      }}
       sx={{ height: '100%' }}
     >
       <CardContent sx={{ py: 1 }}>
@@ -120,7 +101,10 @@ export function UploadCard({
                 accept=".json"
                 id="icon-button-file"
                 type="file"
-                onChange={onUpload}
+                onChange={(e) => {
+                  readFile(e.target.files?.[0])
+                  e.target.value = '' // Allow selecting the same file again.
+                }}
               />
               <Button
                 component="span"
@@ -216,20 +200,17 @@ export function UploadCard({
             resize: 'vertical',
           }}
           value={data}
-          onChange={(e) => setData(e.target.value)}
+          onChange={(e) => {
+            pendingFile.current?.abort()
+            setFilename('')
+            setData(e.target.value)
+          }}
         />
-        {importResult && importedDatabase ? (
-          <ZOODUploadInfo
-            importResult={importResult}
-            importedDatabase={importedDatabase}
-          />
-        ) : (
-          t(errorMsg)
-        )}
+        {preview ? <ZOODUploadInfo {...preview} /> : errorMsg && t(errorMsg)}
       </CardContent>
       <ZOUploadAction
         index={index}
-        importedDatabase={importedDatabase}
+        importedDatabase={preview?.importedDatabase}
         reset={reset}
       />
     </CardThemed>

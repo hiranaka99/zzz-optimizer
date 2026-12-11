@@ -55,7 +55,7 @@ export function migrateZOOD(
       const discs = zood.discs
       if (discs) {
         discs
-          .filter((disc) => (disc.location as string) === oldKey)
+          .filter((disc) => (disc?.location as string) === oldKey)
           .forEach((disc) => (disc.location = newKey))
       }
 

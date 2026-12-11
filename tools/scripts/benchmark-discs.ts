@@ -24,6 +24,42 @@ function reference(db: ZzzDatabase) {
   return groups
 }
 
+function benchmarkImport(db: ZzzDatabase) {
+  const { discs } = db.exportZOOD()
+  const file = JSON.stringify({
+    format: 'ZOOD',
+    version: 1,
+    source: 'Scanner',
+    discs,
+  })
+  const parsed = JSON.parse(file)
+  function preview(keepMissing: boolean) {
+    if (typeof db.previewZOOD === 'function')
+      return db.previewZOOD(
+        keepMissing ? parsed : JSON.parse(file),
+        keepMissing,
+        false
+      )
+
+    // Settings before #115 reparses the upload on every option change.
+    const input = JSON.parse(file)
+    const storage = new SandboxStorage()
+    storage.copyFrom(db.storage)
+    const importedDatabase = new ZzzDatabase(db.dbIndex, storage)
+    const importResult = importedDatabase.importZOOD(input, keepMissing, false)
+    return { importedDatabase, importResult }
+  }
+  for (const keepMissing of [false, true]) {
+    const { importedDatabase, importResult } = preview(keepMissing)
+    assert.equal(importResult.discs.unchanged.length, db.discs.keys.length)
+    assert.deepEqual(importedDatabase.exportZOOD().discs, discs)
+  }
+  return {
+    initialPreviewMs: measure(() => preview(false)),
+    keepMissingToggleMs: measure(() => preview(true)),
+  }
+}
+
 for (const count of [500, 1000, 2000, 4000]) {
   const db = new ZzzDatabase(1, new SandboxStorage())
   const random = Math.random
@@ -38,5 +74,5 @@ for (const count of [500, 1000, 2000, 4000]) {
   assert.equal(db.discs.keys.length, count)
   const review = () => db.discs.findDuplicateGroups?.() ?? reference(db)
   assert.deepEqual(review(), reference(db))
-  console.log({ count, duplicateMs: measure(review) })
+  console.log({ count, duplicateMs: measure(review), ...benchmarkImport(db) })
 }
