@@ -19,7 +19,11 @@ import { toTag } from '@genshin-optimizer/zzz/formula'
 import { useZzzCalcContext } from '@genshin-optimizer/zzz/formula-ui'
 import { createOptimizeConfig } from '@genshin-optimizer/zzz/solver'
 import { getCharStat, getWengineStat } from '@genshin-optimizer/zzz/stats'
-import { BuildsSelector, WorkerSelector } from '@genshin-optimizer/zzz/ui'
+import {
+  BuildsSelector,
+  defaultWorkerCount,
+  WorkerSelector,
+} from '@genshin-optimizer/zzz/ui'
 import CloseIcon from '@mui/icons-material/Close'
 import TrendingUpIcon from '@mui/icons-material/TrendingUp'
 import {
@@ -31,13 +35,14 @@ import {
   Typography,
 } from '@mui/material'
 import {
+  type JSX,
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
-  type JSX,
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DiscFilter } from './DiscFilter'
@@ -71,6 +76,8 @@ export default function Optimize() {
   )
 }
 
+type SearchRun = { solver?: Solver<string> }
+
 function OptimizeWrapper() {
   const { t } = useTranslation('optimize')
   const { database } = useDatabaseContext()
@@ -78,7 +85,7 @@ function OptimizeWrapper() {
   const { key: characterKey } = useCharacterContext()!
   const team = useTeam(characterKey)!
   const { ref } = getTeamFrame0(team)
-  const [numWorkers, setNumWorkers] = useState(8)
+  const [numWorkers, setNumWorkers] = useState(defaultWorkerCount)
   const [progress, setProgress] = useState<Progress | undefined>(undefined)
   const { optConfig, optConfigId } = useContext(OptConfigContext)
   const discs = useDataManagerValues(database.discs)
@@ -157,12 +164,14 @@ function OptimizeWrapper() {
 
   const [optimizing, setOptimizing] = useState(false)
 
-  // Provides a function to cancel the work
-  const cancelToken = useRef(() => {})
-  //terminate worker when component unmounts
-  useEffect(() => () => cancelToken.current(), [])
+  const currentRun = useRef<SearchRun | null>(null)
+  const cancelRun = useCallback(() => {
+    const run = currentRun.current
+    currentRun.current = null
+    run?.solver?.terminate('cancelled')
+  }, [])
+  useLayoutEffect(() => cancelRun, [cancelRun])
 
-  const currentSolver = useRef<Solver<string> | null>(null)
   const cfg = useMemo(() => {
     if (!calc || !ref) return
     const resolvedTag = toTag(ref)
@@ -197,29 +206,31 @@ function OptimizeWrapper() {
   ])
 
   const onOptimize = useCallback(async () => {
-    const cancelled = new Promise<void>((r) => (cancelToken.current = r))
+    cancelRun()
+    // Take ownership before yielding for paint, while there is no solver yet.
+    const run: SearchRun = {}
+    currentRun.current = run
     setProgress(undefined)
     setOptimizing(true)
-    await new Promise<void>((resolve) => {
-      requestAnimationFrame(() => setTimeout(resolve, 0))
-    })
-
-    cancelled.then(() => currentSolver.current?.terminate('user cancelled'))
-    let optimizer: Solver<string> | undefined
     let results: BuildResult<string>[]
     try {
-      if (!cfg) return
-      currentSolver.current = optimizer = new Solver(cfg)
-      results = await optimizer.results
-      // a newer run replaced us, let it own the state
-      if (currentSolver.current !== optimizer) return
+      await new Promise<void>((resolve) => {
+        requestAnimationFrame(() => setTimeout(resolve, 0))
+      })
+      if (currentRun.current !== run || !cfg) return
+      run.solver = new Solver({
+        ...cfg,
+        setProgress: (progress) => {
+          if (currentRun.current === run) setProgress(progress)
+        },
+      })
+      results = await run.solver.results
+      if (currentRun.current !== run) return
     } catch {
       return
     } finally {
-      // skip cleanup if a newer run replaced us
-      if (currentSolver.current === optimizer) {
-        currentSolver.current = null
-        cancelToken.current = () => {}
+      if (currentRun.current === run) {
+        currentRun.current = null
         setOptimizing(false)
       }
     }
@@ -232,13 +243,17 @@ function OptimizeWrapper() {
       })),
       buildDate: Date.now(),
     })
-  }, [cfg, setProgress, database.optConfigs, optConfigId])
+  }, [cfg, cancelRun, database.optConfigs, optConfigId])
 
   const onCancel = useCallback(() => {
-    cancelToken.current()
+    cancelRun()
     setOptimizing(false)
     setProgress(undefined)
-  }, [cancelToken, setProgress])
+  }, [cancelRun])
+
+  useLayoutEffect(() => {
+    if (currentRun.current) onCancel()
+  }, [cfg, database, optConfigId, onCancel])
 
   return (
     <CardThemed>
@@ -295,8 +310,9 @@ function ProgressIndicator(props: { progress: Progress }) {
   const { computed, remaining, skipped, total } = props.progress
   const unskipped = computed + remaining
 
-  const unskippedRatio = Math.log1p(unskipped) / Math.log1p(total)
-  const remRatio = (remaining / unskipped) * unskippedRatio
+  const remRatio = remaining
+    ? (remaining / unskipped) * (Math.log1p(unskipped) / Math.log1p(total))
+    : 0
   return (
     <Box>
       <Typography>
