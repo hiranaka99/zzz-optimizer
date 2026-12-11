@@ -6,7 +6,7 @@ Pick a **model engine** first: an existing W-Engine with the same specialty and 
 
 ## Steps
 
-1. **Keys.** Add the key to `allWengineKeys` in `libs/zzz/consts/src/wengine.ts`. Add `'<id>': '<Key>'` to `libs/zzz/dm/src/dm/wengine/consts.ts`. The id and key are in `wengineIdMap.json` next to it, which `nx get-hakushin zzz-dm` generates.
+1. **Keys.** Add the key to `allWengineKeys` in `libs/zzz/consts/src/wengine.ts`. Add `'<id>': '<Key>'` to `libs/zzz/dm/src/dm/wengine/consts.ts`. The id and key are in `wengineIdMap.json` next to it. Run `nx run zzz-stats:gen-file` to refresh the map after updating HakushinData.
    _Done when_ both files have the key, in the same order as their neighbours.
 
 2. **Stats.** Run `nx run zzz-stats:gen-file`. It writes `libs/zzz/stats/src/allStat_gen.json` and `libs/zzz/stats/Data/Wengine/<Key>.json`.
@@ -22,7 +22,7 @@ Pick a **model engine** first: an existing W-Engine with the same specialty and 
    - Gate every buff on the specialty with `cmpSpecialtyAndEquipped` and `showSpecialtyAndEquipped`.
    _Done when_ every effect in the description has a buff.
 
-5. **Formula meta.** Run `nx run zzz-formula:gen-file`. It writes `libs/zzz/formula/src/meta/wengine/<Key>/`. On Windows it also rewrites hundreds of unchanged generated files to LF line endings. `git checkout --` the ones whose `git diff --quiet` is clean.
+5. **Formula meta.** Run `nx run zzz-formula:gen-file`. It writes `libs/zzz/formula/src/meta/wengine/<Key>/`. The first run after a CRLF checkout can normalize generated files to LF. Subsequent runs skip byte-identical files.
    _Done when_ `meta/wengine/<Key>/conditionals.ts` and `buffs.ts` list everything the sheet registers.
 
 6. **UI sheet.** Run `nx g @genshin-optimizer/zzz/formula-ui:gen-sheet wengine <Key>`. Then fill in `libs/zzz/formula-ui/src/wengine/sheets/<Key>.tsx`: phase text, a `fields` block for the passives, and one `conditional` block per conditional.

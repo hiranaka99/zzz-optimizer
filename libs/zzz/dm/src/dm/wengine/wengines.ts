@@ -1,4 +1,3 @@
-import { dumpPrettyFile } from '@genshin-optimizer/common/pipeline'
 import { nameToKey, objFilter, objMap } from '@genshin-optimizer/common/util'
 import { PROJROOT_PATH } from '../../consts'
 import { readHakushinJSON } from '../../util'
@@ -15,13 +14,10 @@ const wengineIdMap = objFilter(
   (key) => !!key && !key.startsWith('ItemWeapon')
 )
 
-dumpPrettyFile(
-  `${PROJROOT_PATH}/src/dm/wengine/wengineIdMap.json`,
-  wengineIdMap
-)
-dumpPrettyFile(
-  `${PROJROOT_PATH}/src/dm/wengine/wengineKeys.json`,
-  Object.values(wengineIdMap).sort()
-)
+export const wengineIndexFiles = {
+  [`${PROJROOT_PATH}/src/dm/wengine/wengineIdMap.json`]: wengineIdMap,
+  [`${PROJROOT_PATH}/src/dm/wengine/wengineKeys.json`]:
+    Object.values(wengineIdMap).sort(),
+}
 
 export { wenginesJsonData }
