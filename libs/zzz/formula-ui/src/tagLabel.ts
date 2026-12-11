@@ -1,18 +1,27 @@
 import { shouldShowDevComponents } from '@genshin-optimizer/common/util'
 import { elementalData, statKeyTextMap } from '@genshin-optimizer/zzz/consts'
 import type { Tag } from '@genshin-optimizer/zzz/formula'
-import { dmgQs, isAbilityDim } from '@genshin-optimizer/zzz/formula'
+import { hitDmgQs, isAbilityDim } from '@genshin-optimizer/zzz/formula'
 import { damageTypeKeysMap } from './char/util'
 import { dimLabel } from './dimLabels'
 import { statKeyFromListingTag } from './listingStatLabels'
 
+const hitDmgBaseQs: ReadonlySet<string> = new Set(
+  hitDmgQs.map((q) => `${q}Base`)
+)
 const formulaBaseQs = new Set([
-  ...dmgQs.map((q) => `${q}Base`),
+  ...hitDmgBaseQs,
+  'derivedDmgBase',
   'shieldBase',
   'dazeBuildupBase',
   'anomBuildupBase',
   'healBase',
 ])
+
+/** Whether `q` is the Base DMG of a hit's formula, e.g. `standardDmgBase` */
+export function isHitDmgBaseQ(q: string): boolean {
+  return hitDmgBaseQs.has(q)
+}
 
 /** Attribute / damage-type prefix plus a trailing label segment. */
 export function tagQualifierLabel(tag: Tag, suffix: string): string {
@@ -61,6 +70,13 @@ export function getTagLabel(tag: Tag | undefined | null): string {
   const mapped = firstMappedKey(attributedKey, staged, listing, q)
   if (mapped) return mapped
   return listing ?? q ?? ''
+}
+
+/** Label for an enemy stat read: "Enemy …", unless the stat name says so already. */
+export function enemyStatLabel(tag: Tag): string {
+  const key = getTagLabel(tag)
+  const label = statKeyTextMap[key] ?? key
+  return label.startsWith('Enemy ') ? label : `Enemy ${label}`
 }
 
 /** Apply attribute / damage-type prefixes when they are not already in `key`. */

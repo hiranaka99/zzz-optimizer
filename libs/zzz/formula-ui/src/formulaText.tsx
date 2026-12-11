@@ -1,38 +1,55 @@
 import {
   assertUnreachable,
-  getUnitStr,
   objFilter,
   valueString,
 } from '@genshin-optimizer/common/util'
 import type { CalcMeta } from '@genshin-optimizer/game-opt/engine'
+import { isNamedMeta } from '@genshin-optimizer/game-opt/engine'
 import type { FormulaText } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CalcResult } from '@genshin-optimizer/pando/engine'
+import { statKeyTextMap } from '@genshin-optimizer/zzz/consts'
 import type { Tag } from '@genshin-optimizer/zzz/formula'
 import type { ReactNode } from 'react'
 import { Fragment } from 'react'
 import { TagDisplay } from './components'
-import { statKeyFromListingTag } from './listingStatLabels'
+import {
+  formulaValueKind,
+  formulaValueString,
+  isMultiplierQ,
+} from './formulaValueKind'
+import { enemyStatLabel, isHitDmgBaseQ, tagQualifierLabel } from './tagLabel'
 
 type Output = CalcMeta<Tag, never>
 
+/** The text of a formula, and which of its rows are factors of the damage formula */
+export type DamageFormulaText = FormulaText & {
+  /**
+   * The `deps` that are named factors with a breakdown. A formula that shows
+   * this one by name, as a factor, lifts these into its own rows too, so the
+   * DMG Multiplier inside Base DMG gets its own row in the hit's tooltip.
+   */
+  factorRows: FormulaText[]
+}
+
+/**
+ * @param cache shared by the tooltips of one calculator. Only `formulaText`
+ * fills it, so its entries are `DamageFormulaText`s.
+ */
 export function formulaText(
   data: CalcResult<number, Output>,
   cache: Map<CalcResult<number, Output>, FormulaText> = new Map()
-): FormulaText {
-  const old = cache.get(data)
+): DamageFormulaText {
+  const old = cache.get(data) as DamageFormulaText | undefined
   if (old) return old
   const {
     val,
-    meta: { tag, op, ops, usedCats },
+    meta: { op, ops },
   } = data
-  const usedTag =
-    tag && (objFilter(tag, (_, k) => usedCats.has(k as keyof Tag)) as Tag)
-  const displayVal = valueString(
-    val,
-    getUnitStr(tag ? statKeyFromListingTag(tag) : '')
-  )
+  const usedTag = nameTag(data)
+  const displayVal = formulaValueString(val, formulaValueKind(usedTag))
 
   const deps = new Set<FormulaText>()
+  const factorRows = new Set<FormulaText>()
   function getString(
     ops: CalcResult<number, Output>[],
     prec: number
@@ -41,15 +58,37 @@ export function formulaText(
       const text = formulaText(op, cache)
       if (text.name) {
         deps.add(text)
+        if (isFactorRow(op)) {
+          factorRows.add(text)
+          for (const row of text.factorRows) {
+            deps.add(row)
+            factorRows.add(row)
+          }
+        }
         return text.name
       }
       text.deps.forEach((dep) => deps.add(dep))
+      text.factorRows.forEach((row) => factorRows.add(row))
       return text.prec >= prec ? (
         text.formula
       ) : (
         <span key={i}>({text.formula})</span>
       )
     })
+  }
+  /** `x × y`, where a factor 1/n reads as a division: `x / n` */
+  function product(ops: CalcResult<number, Output>[]): ReactNode {
+    const divisors = ops.map(wholeDivisor)
+    const factors = ops.filter((_, i) => divisors[i] === undefined)
+    if (!factors.length) return joined(getString(ops, details.prod.prec), ' × ')
+    return (
+      <>
+        {joined(getString(factors, details.prod.prec), ' × ')}
+        {divisors.map(
+          (n, i) => n !== undefined && <Fragment key={i}> / {n}</Fragment>
+        )}
+      </>
+    )
   }
 
   let formula: ReactNode,
@@ -60,7 +99,31 @@ export function formulaText(
       prec = Number.POSITIVE_INFINITY
       break
     case 'sum':
+      prec = details.sum.prec
+      formula = (
+        <span>
+          {ops.map((op, i) => {
+            const negated = negatedTerm(op)
+            const sign = negated ? (i ? ' − ' : '−') : i ? ' + ' : ''
+            let term: ReactNode
+            if (!negated) [term] = getString([op], prec)
+            else if (typeof negated === 'number')
+              term = valueString(negated, '')
+            else term = product(negated)
+            return (
+              <Fragment key={i}>
+                {sign}
+                {term}
+              </Fragment>
+            )
+          })}
+        </span>
+      )
+      break
     case 'prod':
+      prec = details.prod.prec
+      formula = <span>{product(ops)}</span>
+      break
     case 'max':
     case 'min':
       {
@@ -69,12 +132,7 @@ export function formulaText(
         formula = (
           <span>
             {head}
-            {getString(ops, prec).map((x, i) => (
-              <Fragment key={i}>
-                {x}
-                {i < ops.length - 1 && joiner}
-              </Fragment>
-            ))}
+            {joined(getString(ops, details[op].argPrec), joiner)}
             {end}
           </span>
         )
@@ -97,30 +155,143 @@ export function formulaText(
   }
   let name: ReactNode, sheet: string | undefined
   if (usedTag) {
-    name =
-      // Prevent the values that are misc/percent from being displayed
-      usedTag.q === '_' ? undefined : (
-        <span>
-          <TagDisplay tag={usedTag} /> {displayVal}
-        </span>
-      )
+    name = (
+      <span>
+        <FormulaName tag={labelTag(data, usedTag)} /> {displayVal}
+      </span>
+    )
     sheet = undefined
   }
 
-  const result: FormulaText = {
+  const result: DamageFormulaText = {
     name,
     formula,
     prec,
     sheet,
-    deps: [...new Set(deps)],
+    deps: [...deps],
+    factorRows: [...factorRows],
   }
   cache.set(data, result)
   return result
 }
 
+/**
+ * Whether `data` is a named factor of the damage formula with a breakdown (a
+ * multiplier, or a hit's Base DMG), rather than a stat or constant that goes
+ * into one. The rows of stats are not lifted: tracing a stat to its sources is
+ * a different breakdown. Nor are those of a DMG Multiplier's Base and Growth,
+ * which its own row shows.
+ */
+function isFactorRow(data: CalcResult<number, Output>): boolean {
+  if (data.meta.op === 'const' || !nameTag(data)) return false
+  const { qt, q } = data.meta.tag!
+  if (qt === 'dmg') return isMultiplierQ(q!)
+  return qt === 'formula' && isHitDmgBaseQ(q!)
+}
+
+function FormulaName({ tag }: { tag: Tag }) {
+  if (tag.et === 'enemy') return <span>{enemyStatLabel(tag)}</span>
+  // "Physical Basic DMG Bonus", in the order of the tooltip's header chips
+  if (tag.q === 'dmg_')
+    return <span>{tagQualifierLabel(tag, statKeyTextMap['dmg_']!)}</span>
+  return <TagDisplay tag={tag} />
+}
+
 const details = {
-  sum: { head: '', joiner: ' + ', end: '', prec: 1 },
-  prod: { head: '', joiner: ' * ', end: '', prec: 2 },
-  max: { head: 'Max(', joiner: ', ', end: ')', prec: Number.POSITIVE_INFINITY },
-  min: { head: 'Min(', joiner: ', ', end: ')', prec: Number.POSITIVE_INFINITY },
+  sum: { prec: 1 },
+  prod: { prec: 2 },
+  // Arguments are comma-separated, so they never need their own parentheses
+  max: {
+    head: 'max(',
+    joiner: ', ',
+    end: ')',
+    prec: Number.POSITIVE_INFINITY,
+    argPrec: 0,
+  },
+  min: {
+    head: 'min(',
+    joiner: ', ',
+    end: ')',
+    prec: Number.POSITIVE_INFINITY,
+    argPrec: 0,
+  },
 } as const
+
+function joined(nodes: ReactNode[], joiner: string): ReactNode {
+  return nodes.map((x, i) => (
+    <Fragment key={i}>
+      {i > 0 && joiner}
+      {x}
+    </Fragment>
+  ))
+}
+
+/**
+ * The whole number `n` (10 or more) that an unnamed constant `1/n` stands
+ * for, so `x × 0.017` reads `x / 59`, which shows how the value comes about
+ */
+function wholeDivisor(data: CalcResult<number, Output>): number | undefined {
+  if (data.meta.op !== 'const' || nameTag(data) || data.val <= 0)
+    return undefined
+  const n = Math.round(1 / data.val)
+  return n >= 10 && Math.abs(1 / data.val - n) < 1e-9 * n ? n : undefined
+}
+
+/**
+ * A sum term that reads as a subtraction: an unnamed negative constant gives
+ * its absolute value, and `-1 × x` gives the remaining factors `x`.
+ */
+function negatedTerm(
+  data: CalcResult<number, Output>
+): number | CalcResult<number, Output>[] | undefined {
+  const { op, ops } = data.meta
+  if (nameTag(data)) return undefined
+  if (op === 'const' && data.val < 0) return -data.val
+  if (op !== 'prod' || ops.length < 2) return undefined
+  const minusOne = ops.findIndex(
+    (x) => x.meta.op === 'const' && x.val === -1 && !nameTag(x)
+  )
+  if (minusOne === -1) return undefined
+  return ops.filter((_, i) => i !== minusOne)
+}
+
+/**
+ * Inside a hit, every read carries the hit's name, damage and skill types and
+ * attribute (enemy reads drop the name but keep the damage type). The tooltip
+ * header shows those as chips, so the names below it drop them: "CRIT
+ * Multiplier", not "Basic CRIT Multiplier". This also keeps nested reads from
+ * being labelled as the hit itself.
+ */
+const hitQualifiers: ReadonlySet<keyof Tag> = new Set<keyof Tag>([
+  'name',
+  'attribute',
+  'damageType1',
+  'damageType2',
+  'skillType1',
+  'skillType2',
+])
+
+function labelTag(data: CalcResult<number, Output>, usedTag: Tag): Tag {
+  const { tag } = data.meta
+  if (!tag?.name && !tag?.damageType1) return usedTag
+  const label = objFilter(
+    usedTag,
+    (_, k) => !hitQualifiers.has(k as keyof Tag)
+  ) as Tag
+  if (label.q !== 'dmg_') return label
+  // `dmg_` is the DMG Bonus that the hit's attribute and damage types select,
+  // next to the generic DMG Bonus of every hit (`common_dmg_`). They tell the
+  // two apart, so it keeps them, whether or not any bonus applies.
+  const { attribute, damageType1, damageType2 } = tag
+  return objFilter(
+    { ...label, attribute, damageType1, damageType2 },
+    (v) => v != null
+  ) as Tag
+}
+
+/** The part of `data`'s tag that names it, if it is a named node. */
+function nameTag(data: CalcResult<number, Output>): Tag | undefined {
+  const { tag, usedCats } = data.meta
+  if (!isNamedMeta(data.meta)) return undefined
+  return objFilter(tag!, (_, k) => usedCats.has(k as keyof Tag)) as Tag
+}

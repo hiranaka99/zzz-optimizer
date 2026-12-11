@@ -1,4 +1,5 @@
 import { crawlObject, layeredAssignment } from '@genshin-optimizer/common/util'
+import { tag } from '@genshin-optimizer/game-opt/engine'
 import {
   cmpEq,
   cmpGE,
@@ -42,6 +43,7 @@ import {
   customSheerDmg,
   customShield,
   damageTypes,
+  hitDmgMultQs,
   listingItem,
   own,
   ownBuff,
@@ -78,6 +80,27 @@ export function atSkillLevel(
 }
 
 /**
+ * A hit's DMG Multiplier, `Base + Growth × (<Skill> Level − 1)`, with each
+ * part named so the damage tooltip can show where it comes from
+ */
+function hitDmgMult(
+  base: NumNode,
+  growth: NumNode,
+  abilityScalingType: AbilityScalingType
+): NumNode {
+  return tag(
+    sum(
+      tag(base, { qt: 'dmg', q: hitDmgMultQs.base }),
+      prod(
+        tag(growth, { qt: 'dmg', q: hitDmgMultQs.growth }),
+        sum(own.char[abilityScalingType], -1)
+      )
+    ),
+    { qt: 'dmg', q: hitDmgMultQs.mult }
+  )
+}
+
+/**
  * Creates an array of TagMapNodeEntries representing a levelable ability's damage instance, daze and anomaly buildup, and registers their formulas
  * @param skillParam SkillParams object corresponding to the specific ability
  * @param name Name to register under
@@ -99,12 +122,10 @@ export function dmgDazeAndAnom(
 ): TagMapNodeEntries[] {
   if (!dmgTag.attribute) dmgTag.attribute = 'physical'
   if (!dmgTag.skillType1) dmgTag.skillType1 = `${abilityScalingType}Skill`
-  const dmgMulti = sum(
+  const dmgMulti = hitDmgMult(
     percent(skillParam.DamagePercentage),
-    prod(
-      sum(own.char[abilityScalingType], -1),
-      percent(skillParam.DamagePercentageGrowth)
-    )
+    percent(skillParam.DamagePercentageGrowth),
+    abilityScalingType
   )
   const dmgBase = prod(
     own.final[stat],
@@ -157,12 +178,10 @@ export function dmgDazeAndAnomMerge(
 ): TagMapNodeEntries[] {
   if (!dmgTag.attribute) dmgTag.attribute = 'physical'
   if (!dmgTag.skillType1) dmgTag.skillType1 = `${abilityScalingType}Skill`
-  const dmgMulti = sum(
-    ...skillParam.map((sp) => percent(sp.DamagePercentage)),
-    prod(
-      sum(own.char[abilityScalingType], -1),
-      sum(...skillParam.map((sp) => percent(sp.DamagePercentageGrowth)))
-    )
+  const dmgMulti = hitDmgMult(
+    sum(...skillParam.map((sp) => percent(sp.DamagePercentage))),
+    sum(...skillParam.map((sp) => percent(sp.DamagePercentageGrowth))),
+    abilityScalingType
   )
   const dmgBase = prod(
     own.final[stat],

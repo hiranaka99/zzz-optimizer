@@ -48,9 +48,16 @@ export class Calculator<
   ): CalcMeta<Tag_, COp> {
     let x = _x.filter((x) => !!x) as CalcResult<number, CalcMeta<Tag_, COp>>[]
     const info = extractInfo(x, br)
+    // A value named inline, e.g. `tag(sum(...), { q })`
+    const namedInline = op === 'tag' && !!(nTag as Partial<Tag_> | undefined)?.q
+    // A read of a named value, or a value named inline, keeps its own name
+    // when it collapses onto its only operand, instead of taking the operand's
+    const keepsOuterName = (op === 'read' || namedInline) && isNamedTag(tag)
 
     function finalize(meta: CalcMeta<Tag_, COp>): CalcMeta<Tag_, COp> {
-      return Object.freeze(tag && !meta.tag ? { tag, ...meta } : meta) // use inner tag when available
+      if (tag && (!meta.tag || (keepsOuterName && meta.tag !== tag)))
+        meta = { ...meta, tag }
+      return Object.freeze(meta)
     }
 
     function newMeta(
@@ -64,9 +71,27 @@ export class Calculator<
       extraCats?: (keyof Tag_)[]
     ): CalcMeta<Tag_, COp> {
       let { meta } = result
+      if (showsNamedOperand(meta))
+        meta = newMeta('sum', [
+          result as CalcResult<number, CalcMeta<Tag_, COp>>,
+        ])
+      else if (meta.conds !== info.conds) meta = { ...meta, ...info }
       if (extraCats?.some((c) => !meta.usedCats.has(c)))
         meta = { ...meta, usedCats: new Set([...meta.usedCats, ...extraCats]) }
-      return finalize(meta.conds === info.conds ? meta : { ...meta, ...info })
+      return finalize(meta)
+    }
+    /**
+     * Whether a named value that collapses onto a named operand shows that
+     * operand as its formula, where taking the operand over would hide it:
+     * - a value named inline over one of its named parts, e.g. a DMG
+     *   Multiplier that is only its Base when its Growth term is 0
+     * - a read that is another entity's named constant as is, e.g. a factor
+     *   that is an enemy stat, which would otherwise leave a bare number
+     */
+    function showsNamedOperand(meta: CalcMeta<Tag_, COp>): boolean {
+      if (!keepsOuterName || !isNamedMeta(meta) || meta.tag === tag)
+        return false
+      return namedInline || (meta.op === 'const' && meta.tag!.et !== tag!.et)
     }
 
     if (op === 'read' && tag?.qt === 'cond') {
@@ -76,6 +101,13 @@ export class Calculator<
           [dst ?? 'All']: { [src]: { [sheet!]: { [q!]: val } } },
         })
     }
+    if (op === 'read' && !x.length && nTag)
+      // A read that gathers nothing is still identified by its own tag
+      info.usedCats = new Set(
+        Object.entries(nTag)
+          .filter(([_, v]) => v != null)
+          .map(([k]) => k as keyof Tag_)
+      )
     if (op === 'read' && ex !== 'unique') [op, ex] = [ex, undefined]
     switch (op) {
       case 'sum':
@@ -85,7 +117,9 @@ export class Calculator<
       case 'sumfrac':
         if (x.length > 1) {
           const empty = arithmetic[op]([])
-          x = x.filter((x) => x.val !== empty)
+          x = x.filter(
+            (x) => x.val !== empty || keepsIdentity(op, val as number, x.meta)
+          )
         }
         if (x.length === 1) return wrap(x[0])
         return newMeta(x.length ? op : 'const', x)
@@ -159,6 +193,38 @@ function extractInfo<Tag_ extends Tag, COp>(
   const catLen = usedCats.size
   usedCats = metas.find((m) => m.usedCats.size === catLen)?.usedCats ?? usedCats
   return { usedCats, conds }
+}
+/**
+ * Whether a value carries a name a formula can display: a tag with a `q` that
+ * was used to compute it. Anonymous constants are unnamed: the `_` query (see
+ * `usedQ`), and misc constants such as `percent(1)` (`qt: 'misc'`).
+ */
+export function isNamedMeta<Tag_ extends Tag, COp>(
+  meta: CalcMeta<Tag_, COp>
+): boolean {
+  return isNamedTag(meta.tag) && meta.usedCats.has('q')
+}
+function isNamedTag(tag: Tag | undefined): boolean {
+  return !!tag?.q && tag.q !== '_' && tag.qt !== 'misc'
+}
+function mentionsName<Tag_ extends Tag, COp>(
+  meta: CalcMeta<Tag_, COp>
+): boolean {
+  return isNamedMeta(meta) || meta.ops.some(({ meta }) => mentionsName(meta))
+}
+/**
+ * Whether an operand equal to `op`'s identity stays in the formula: a named
+ * factor of a product that equals 1, or a term that names why a sum is 1
+ * (within rounding)
+ */
+function keepsIdentity<Tag_ extends Tag, COp>(
+  op: 'sum' | 'prod' | 'min' | 'max' | 'sumfrac',
+  val: number,
+  meta: CalcMeta<Tag_, COp>
+): boolean {
+  if (op === 'prod') return isNamedMeta(meta)
+  if (op === 'sum') return Math.abs(val - 1) < 1e-6 && mentionsName(meta)
+  return false
 }
 function merge<T extends object>(o: T, n: any): T {
   if (o === n) return o
