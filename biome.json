@@ -19,7 +19,8 @@
       "!!.nx/cache",
       "!!.nx/workspace-data",
       "!**/*_gen.json",
-      "!libs/**/*/localization/assets/locales/**/*/*.json"
+      "!libs/**/*/localization/assets/locales/**/*/*.json",
+      "!apps/zzz-frontend/DESIGN.md"
     ]
   },
   "formatter": {
