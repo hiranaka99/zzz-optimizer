@@ -2,6 +2,7 @@ import {
   createTestDBStorage,
   createTestSandboxStorage,
 } from '@genshin-optimizer/common/database'
+import type { IDisc } from '@genshin-optimizer/zzz/zood'
 import { zzzSource } from '../Interfaces'
 import { ZzzDatabase } from './Database'
 import { currentDBVersion } from './migrate'
@@ -52,6 +53,252 @@ function normalizeForComparison(data: Record<string, unknown>) {
   }
   return clone
 }
+
+const disc: IDisc = {
+  setKey: 'AstralVoice',
+  rarity: 'S',
+  slotKey: '4',
+  mainStatKey: 'hp_',
+  level: 2,
+  substats: [
+    { key: 'atk_', upgrades: 1 },
+    { key: 'def_', upgrades: 1 },
+    { key: 'crit_', upgrades: 1 },
+  ],
+  location: '',
+  lock: false,
+  trash: false,
+}
+
+const upgraded: IDisc = {
+  ...disc,
+  level: 3,
+  substats: [...disc.substats, { key: 'crit_dmg_', upgrades: 1 }],
+}
+
+function savedBuild(id: string) {
+  return {
+    value: 100,
+    discIds: {
+      '1': undefined,
+      '2': undefined,
+      '3': undefined,
+      '4': id,
+      '5': undefined,
+      '6': undefined,
+    },
+  }
+}
+
+describe('Drive Disc import previews', () => {
+  it('previews every option from the same unmodified scanner file and leaves canceled changes isolated', () => {
+    const active = new ZzzDatabase(2, createTestSandboxStorage())
+    const equipped = active.discs.new({ ...disc, location: 'AstraYao' })
+    const missing = active.discs.new({ ...disc, setKey: 'SwingJazz' })
+    const before = active.exportZOOD()
+    const storageBefore = active.storage.entries
+    const file = JSON.stringify({
+      format: 'ZOOD',
+      source: 'Scanner',
+      version: 1,
+      dbVersion: 1,
+      discs: [
+        { ...disc, id: missing, location: 'Astra' },
+        { ...disc, substats: [{ key: 'hp_', upgrades: 1 }] },
+      ],
+    })
+    const parsed = JSON.parse(file)
+    for (const [keep, ignore] of [
+      [false, false],
+      [true, false],
+      [true, true],
+      [false, true],
+      [false, false],
+    ]) {
+      const { importResult, importedDatabase } = active.previewZOOD(
+        parsed,
+        keep,
+        ignore
+      )
+      const storage = createTestSandboxStorage()
+      storage.copyFrom(active.storage)
+      const fresh = new ZzzDatabase(2, storage)
+      const expected = fresh.importZOOD(JSON.parse(file), keep, ignore)
+      expect(importResult).toEqual(expected)
+      expect(importResult.discs.invalid).toHaveLength(1)
+      expect(importResult.discs.unchanged).toHaveLength(ignore ? 0 : 1)
+      expect(importResult.discs.new).toHaveLength(ignore ? 1 : 0)
+      expect(importResult.discs.notInImport).toBe(ignore ? 2 : keep ? 1 : 0)
+      expect(importResult.discs.remove).toHaveLength(keep || ignore ? 0 : 1)
+      expect(importedDatabase.dbIndex).toBe(2)
+      expect(normalizeForComparison(importedDatabase.exportZOOD())).toEqual(
+        normalizeForComparison(fresh.exportZOOD())
+      )
+      expect(importedDatabase.chars.get('AstraYao')?.equippedDiscs['4']).toBe(
+        ignore ? 'zzz_disc_2' : equipped
+      )
+      importedDatabase.clear()
+      expect(parsed).toEqual(JSON.parse(file))
+      expect(active.exportZOOD()).toEqual(before)
+      expect(active.storage.entries).toEqual(storageBefore)
+    }
+  })
+
+  it('keeps equipped copies and saved builds through a collision, a later upgrade, confirmation and re-import', () => {
+    const storage = createTestSandboxStorage()
+    const active = new ZzzDatabase(1, storage)
+    const anby = active.discs.new({ ...disc, location: 'Anby' })
+    const other: IDisc = { ...disc, setKey: 'SwingJazz' }
+    const nicole = active.discs.new({ ...other, location: 'Nicole' })
+    const listId = active.generatedBuildList.new({
+      builds: [savedBuild(anby), savedBuild(nicole)],
+      buildDate: 1,
+    })
+    const optConfigId = active.optConfigs.new({ generatedBuildListId: listId })
+    active.teams.set('Anby', {
+      teammates: [{ characterKey: 'Anby', optConfigId }],
+    })
+
+    // The file assigns Anby's old ID to Nicole's copy. Equipment is omitted.
+    const incoming = {
+      format: 'ZOD',
+      dbVersion: currentDBVersion,
+      source: zzzSource,
+      version: 1 as const,
+      discs: [{ ...other, id: anby }, upgraded],
+    }
+    const { importedDatabase, importResult } = active.previewZOOD(
+      incoming,
+      false,
+      false
+    )
+    expect(importResult.discs.unchanged).toHaveLength(1)
+    expect(importResult.discs.upgraded).toHaveLength(1)
+    expect(importResult.discs.new).toHaveLength(0)
+    expect(importResult.discs.remove).toHaveLength(0)
+    const moved = 'zzz_disc_2'
+    function checkCopies(db: ZzzDatabase) {
+      expect(db.discs.keys).toEqual([anby, moved])
+      expect(db.discs.get(anby)).toMatchObject({ ...other, location: 'Nicole' })
+      expect(db.discs.get(moved)).toMatchObject({
+        ...upgraded,
+        location: 'Anby',
+      })
+      expect(db.chars.get('Anby')?.equippedDiscs['4']).toBe(moved)
+      expect(db.chars.get('Nicole')?.equippedDiscs['4']).toBe(anby)
+      expect(db.teams.get('Anby')?.teammates[0].optConfigId).toBe(optConfigId)
+      expect(db.optConfigs.get(optConfigId)?.generatedBuildListId).toBe(listId)
+      expect(db.generatedBuildList.get(listId)?.builds).toEqual([
+        savedBuild(moved),
+        savedBuild(anby),
+      ])
+    }
+    checkCopies(importedDatabase)
+    const expected = normalizeForComparison(importedDatabase.exportZOOD())
+    importedDatabase.swapStorage(active)
+    const reloaded = new ZzzDatabase(1, storage)
+    checkCopies(reloaded)
+    expect(normalizeForComparison(reloaded.exportZOOD())).toEqual(expected)
+    const repeated = reloaded.previewZOOD(incoming, false, false)
+    expect(repeated.importResult.discs.unchanged).toHaveLength(2)
+    checkCopies(repeated.importedDatabase)
+    expect(
+      normalizeForComparison(repeated.importedDatabase.exportZOOD())
+    ).toEqual(expected)
+  })
+
+  it('counts invalid scanner rows without consuming a copy, then uses each identical copy once', () => {
+    const active = new ZzzDatabase(1, createTestSandboxStorage())
+    const first = active.discs.new(disc)
+    const second = active.discs.new(disc)
+    const file = JSON.stringify({
+      format: 'ZOOD',
+      source: 'Scanner',
+      version: 1,
+      discs: [null, { ...disc, lock: true }, disc, disc],
+    })
+    const { importResult, importedDatabase } = active.previewZOOD(
+      JSON.parse(file),
+      false,
+      false
+    )
+    expect(importResult.discs.invalid).toEqual([null])
+    expect(importResult.discs.unchanged).toHaveLength(2)
+    expect(importResult.discs.new).toHaveLength(1)
+    expect(importedDatabase.discs.keys).toEqual([second, first, 'zzz_disc_2'])
+    expect(importedDatabase.discs.get(second)?.lock).toBe(true)
+    expect(importedDatabase.discs.get(first)?.lock).toBe(false)
+  })
+
+  it('keeps already matched copies out of later comparisons when the file repeats an ID', () => {
+    const active = new ZzzDatabase(1, createTestSandboxStorage())
+    const id = active.discs.new({ ...disc, location: 'Nicole' })
+    const listId = active.generatedBuildList.new({
+      builds: [savedBuild(id)],
+      buildDate: 1,
+    })
+    const incoming = {
+      ...testDatabaseJson,
+      discs: [
+        { ...disc, id },
+        { ...disc, id, setKey: 'SwingJazz' as const },
+        disc,
+      ],
+    }
+    const { importedDatabase, importResult } = active.previewZOOD(
+      incoming,
+      false,
+      false
+    )
+    expect(importResult.discs.unchanged).toHaveLength(1)
+    expect(importResult.discs.new).toHaveLength(2)
+    expect(importedDatabase.discs.get(id)?.setKey).toBe('SwingJazz')
+    expect(importedDatabase.chars.get('Nicole')?.equippedDiscs['4']).toBe(
+      'zzz_disc_1'
+    )
+    expect(importedDatabase.generatedBuildList.get(listId)?.builds).toEqual([
+      savedBuild('zzz_disc_1'),
+    ])
+  })
+
+  it('prefers an exact ID, then an upgrade at the equipped location, over another duplicate', () => {
+    const active = new ZzzDatabase(1, createTestSandboxStorage())
+    const duplicate = active.discs.new({ ...upgraded, location: 'Anby' })
+    const lower = active.discs.new(disc)
+    const equipped = active.discs.new({ ...disc, location: 'Nicole' })
+    const listId = active.generatedBuildList.new({
+      builds: [savedBuild(duplicate)],
+      buildDate: 1,
+    })
+    for (const [id, expected] of [
+      [duplicate, duplicate],
+      [lower, lower],
+      [undefined, equipped],
+    ]) {
+      const incoming = {
+        ...testDatabaseJson,
+        discs: [{ ...upgraded, location: 'Nicole' as const, id }],
+      }
+      const { importResult, importedDatabase } = active.previewZOOD(
+        incoming,
+        false,
+        false
+      )
+      expect(importResult.discs.unchanged).toHaveLength(
+        id === duplicate ? 1 : 0
+      )
+      expect(importResult.discs.upgraded).toHaveLength(id === duplicate ? 0 : 1)
+      expect(importedDatabase.discs.keys).toEqual([expected])
+      expect(importedDatabase.chars.get('Nicole')?.equippedDiscs['4']).toBe(
+        expected
+      )
+      expect(importedDatabase.chars.get('Anby')?.equippedDiscs['4']).toBe('')
+      expect(
+        importedDatabase.generatedBuildList.get(listId)?.builds[0].discIds['4']
+      ).toBe(id === duplicate ? duplicate : undefined)
+    }
+  })
+})
 
 describe('Database import/export round trip', () => {
   it('reloads migrated targets and sanitized conditionals after export and re-import', () => {
