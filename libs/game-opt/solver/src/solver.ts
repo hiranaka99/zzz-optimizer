@@ -1,7 +1,7 @@
 import type { Candidate, NumTagFree } from '@genshin-optimizer/pando/engine'
 import { prune } from '@genshin-optimizer/pando/engine'
 import type { BuildResult, Progress, Work } from './common.js'
-import { buildCount } from './common.js'
+import { buildCount, splitThreshold } from './common.js'
 import type { Command, ErrMsg, Response } from './workerHandle.js'
 
 const reportInterval = 50 // (minimum) progress report interval for solver, in ms
@@ -40,18 +40,11 @@ export class Solver<ID extends string | number> {
   nextReport = Date.now()
   report: () => void
   finalize: (result: BuildResult<ID>[]) => void = () => {}
-  terminate: (reason: any) => void = () => {}
+  terminate: (reason: unknown) => void = () => {}
 
   constructor(cfg: SolverConfig<ID>) {
     const { progress } = this
     const { topN, numWorkers, setProgress } = cfg
-    const workers = [...Array(numWorkers)].map(
-      () =>
-        new Worker(new URL('./workerHandle.ts', import.meta.url), {
-          type: 'module',
-        })
-    )
-
     // A globally stronger candidate may be illegal in a particular group.
     // Workers already prune each work item after restricting it to its IDs.
     const { nodes, minimum, candidates } = cfg.filter
@@ -78,26 +71,68 @@ export class Solver<ID extends string | number> {
 
     this.topN = topN
     this.optThreshold = minimum[0]
-    this.info = new Map(workers.map((w) => [w, { builds: [] }]))
     this.state = { ty: 'work', works }
     this.report = () => setProgress({ ...progress })
     this.results = new Promise((res, rej) => {
-      this.finalize = (result) => (this.report(), res(result))
-      this.terminate = rej
-    })
-    const terminate = () => workers.forEach((w) => w.terminate())
-    this.results.then(terminate, terminate)
-
-    for (const worker of workers) {
-      worker.onmessage = ({ data }) => {
-        try {
-          this.onWorkerMsg(data, worker)
-        } catch (e) {
-          this.terminate(e)
-        }
+      this.finalize = (result) => {
+        this.releaseWorkers()
+        res(result)
       }
-      postMsg(worker, { ty: 'init', nodes, minimum, candidates, topN })
+      this.terminate = (reason) => {
+        this.releaseWorkers()
+        rej(reason)
+      }
+    })
+    if (!progress.remaining) {
+      this.report()
+      this.finalize([])
+      return
     }
+
+    // A worker can share a single large search by splitting it into subworks.
+    const parallelism = works.reduce(
+      (n, work) => n + Math.ceil(work.count / splitThreshold),
+      0
+    )
+    try {
+      for (let i = 0; i < Math.min(numWorkers, parallelism); i++) {
+        const worker = new Worker(
+          new URL('./workerHandle.ts', import.meta.url),
+          {
+            type: 'module',
+          }
+        )
+        this.info.set(worker, { builds: [] })
+        worker.onerror = (event) =>
+          this.terminate(
+            event.error ?? new Error(event.message || 'Worker failed')
+          )
+        worker.onmessageerror = () =>
+          this.terminate(new Error('Could not decode worker message'))
+        worker.onmessage = ({ data }) => {
+          if (!this.info.has(worker)) return
+          try {
+            this.onWorkerMsg(data, worker)
+          } catch (e) {
+            this.terminate(e)
+          }
+        }
+        postMsg(worker, { ty: 'init', nodes, minimum, candidates, topN })
+      }
+    } catch (e) {
+      this.terminate(e)
+    }
+  }
+
+  private releaseWorkers() {
+    for (const worker of this.info.keys()) {
+      worker.onmessage = null
+      worker.onerror = null
+      worker.onmessageerror = null
+      worker.terminate()
+    }
+    this.info.clear()
+    this.state = { ty: 'work', works: [] }
   }
 
   distribute(works: Work[]) {
