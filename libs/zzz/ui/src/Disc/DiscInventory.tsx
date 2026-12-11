@@ -39,7 +39,7 @@ import {
   FilterDrawerButton,
   FilterPopoverButton,
 } from '../Components'
-import { DiscFilterDisplay, useDiscFilterTotals } from './DiscFilterDisplay'
+import { DiscFilterControls, useDiscFilterTotals } from './DiscFilterDisplay'
 import { DiscGrid } from './DiscGrid'
 import { DiscMainStatMultiAutocomplete } from './DiscMainStatMultiAutocomplete'
 import { DiscSetMultiAutocomplete } from './DiscSetMultiAutocomplete'
@@ -87,10 +87,11 @@ export function DiscInventory({
     () => database.displayDisc.set({ action: 'reset' }),
     [database]
   )
-  const { setTotal, mainStatTotal, subStatTotal } = useDiscFilterTotals({
+  const totals = useDiscFilterTotals({
     filteredIds: discIds,
-    slotKeys: filterOption.slotKeys,
+    slotKeys: deferredFilterOption.slotKeys,
   })
+  const { setTotal, mainStatTotal, subStatTotal } = totals
 
   const chips = useActiveDiscFilterChips(filterOption, filterOptionDispatch)
   // Filters that live only in the drawer
@@ -98,6 +99,7 @@ export function DiscInventory({
 
   const { slotKeys, discSetKeys, mainStatKeys, substats } = filterOption
   const allSlots = slotKeys.length === allDiscSlotKeys.length
+  const count = <CommandBarCount count={discIds.length} total={totalDiscsNum} />
 
   return (
     <>
@@ -168,7 +170,11 @@ export function DiscInventory({
         </FilterPopoverButton>
         <FilterDrawerButton
           activeCount={drawerOnlyCount}
-          title={t('discFilter')}
+          title={
+            <>
+              {t('discFilter')} {count}
+            </>
+          }
           onReset={onReset}
         >
           <Suspense
@@ -176,16 +182,16 @@ export function DiscInventory({
               <Skeleton variant="rectangular" width="100%" height={400} />
             }
           >
-            <DiscFilterDisplay
+            <DiscFilterControls
               columns={1}
               filterOption={filterOption}
               filterOptionDispatch={filterOptionDispatch}
-              filteredIds={discIds}
+              totals={totals}
             />
           </Suspense>
         </FilterDrawerButton>
         <CommandBarSpacer />
-        <CommandBarCount count={discIds.length} total={totalDiscsNum} />
+        {count}
         <Button
           size="small"
           color="secondary"
