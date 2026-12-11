@@ -10,17 +10,29 @@ import type { Tag } from '@genshin-optimizer/zzz/formula'
 export type FormulaValueKind = 'percent' | 'multiplier' | 'flat'
 
 /**
- * Keys whose kind the naming convention gets wrong. By convention a `q`
- * ending in `_mult_` is a multiplier, any other `q` ending in `_` is a
- * percentage stat, and the rest are flat. Register new keys here when they
- * break that convention.
+ * Keys that end in `_mult_` but name a stat, not a multiplier of the hit
  */
-export const formulaValueKindOverrides: Partial<
-  Record<string, FormulaValueKind>
-> = {
-  // "DMG Multiplier Increase" is a percentage buff, not a factor of the hit
-  mv_mult_: 'percent',
-  // A skill's DMG Multiplier reads as a percentage, like the game's skill table
+const multiplierLikeStats: ReadonlySet<string> = new Set([
+  // "DMG Multiplier Increase" is a percentage buff
+  'mv_mult_',
+])
+
+/**
+ * Whether `q` names a multiplier of the hit: by convention a `q` ending in
+ * `_mult_`, but for the stats in `multiplierLikeStats`
+ */
+export function isMultiplierQ(q: string): boolean {
+  return q.endsWith('_mult_') && !multiplierLikeStats.has(q)
+}
+
+/**
+ * Keys whose kind the naming convention gets wrong. By convention a
+ * multiplier (see `isMultiplierQ`) is a decimal, any other `q` ending in `_`
+ * is a percentage stat, and the rest are flat. Register new keys here when
+ * they break that convention.
+ */
+const formulaValueKindOverrides: Partial<Record<string, FormulaValueKind>> = {
+  // A hit's DMG Multiplier reads as a percentage, like the game's skill table
   hit_dmg_mult_: 'percent',
   // Enemy Stun / Unstun DMG Multipliers
   stun_: 'multiplier',
@@ -32,7 +44,7 @@ export function formulaValueKind(tag: Tag | undefined): FormulaValueKind {
   if (!q) return 'flat'
   const override = formulaValueKindOverrides[q]
   if (override) return override
-  if (q.endsWith('_mult_')) return 'multiplier'
+  if (isMultiplierQ(q)) return 'multiplier'
   if (q.endsWith('_')) return 'percent'
   return 'flat'
 }

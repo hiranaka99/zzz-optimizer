@@ -4,30 +4,41 @@ import {
   valueString,
 } from '@genshin-optimizer/common/util'
 import type { CalcMeta } from '@genshin-optimizer/game-opt/engine'
+import { isNamedMeta } from '@genshin-optimizer/game-opt/engine'
 import type { FormulaText } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CalcResult } from '@genshin-optimizer/pando/engine'
 import type { Tag } from '@genshin-optimizer/zzz/formula'
-import { isHitDmgQ } from '@genshin-optimizer/zzz/formula'
 import type { ReactNode } from 'react'
 import { Fragment } from 'react'
 import { TagDisplay } from './components'
-import { formulaValueKind, formulaValueString } from './formulaValueKind'
-import { enemyStatLabel } from './tagLabel'
+import {
+  formulaValueKind,
+  formulaValueString,
+  isMultiplierQ,
+} from './formulaValueKind'
+import { enemyStatLabel, isHitDmgBaseQ } from './tagLabel'
 
 type Output = CalcMeta<Tag, never>
 
-/**
- * Named factors of the damage formula that have a breakdown. A row for one of
- * these also brings the rows of the factors nested in it, so the DMG
- * Multiplier inside Base DMG gets its own row in the hit's tooltip.
- */
-const factorRows = new WeakSet<FormulaText>()
+/** The text of a formula, and which of its rows are factors of the damage formula */
+export type DamageFormulaText = FormulaText & {
+  /**
+   * The `deps` that are named factors with a breakdown. A formula that shows
+   * this one by name, as a factor, lifts these into its own rows too, so the
+   * DMG Multiplier inside Base DMG gets its own row in the hit's tooltip.
+   */
+  factorRows: FormulaText[]
+}
 
+/**
+ * @param cache shared by the tooltips of one calculator. Only `formulaText`
+ * fills it, so its entries are `DamageFormulaText`s.
+ */
 export function formulaText(
   data: CalcResult<number, Output>,
   cache: Map<CalcResult<number, Output>, FormulaText> = new Map()
-): FormulaText {
-  const old = cache.get(data)
+): DamageFormulaText {
+  const old = cache.get(data) as DamageFormulaText | undefined
   if (old) return old
   const {
     val,
@@ -37,6 +48,7 @@ export function formulaText(
   const displayVal = formulaValueString(val, formulaValueKind(usedTag))
 
   const deps = new Set<FormulaText>()
+  const factorRows = new Set<FormulaText>()
   function getString(
     ops: CalcResult<number, Output>[],
     prec: number
@@ -45,11 +57,17 @@ export function formulaText(
       const text = formulaText(op, cache)
       if (text.name) {
         deps.add(text)
-        if (factorRows.has(text))
-          text.deps.forEach((dep) => factorRows.has(dep) && deps.add(dep))
+        if (isFactorRow(op)) {
+          factorRows.add(text)
+          for (const row of text.factorRows) {
+            deps.add(row)
+            factorRows.add(row)
+          }
+        }
         return text.name
       }
       text.deps.forEach((dep) => deps.add(dep))
+      text.factorRows.forEach((row) => factorRows.add(row))
       return text.prec >= prec ? (
         text.formula
       ) : (
@@ -127,28 +145,30 @@ export function formulaText(
     sheet = undefined
   }
 
-  const result: FormulaText = {
+  const result: DamageFormulaText = {
     name,
     formula,
     prec,
     sheet,
-    deps: [...new Set(deps)],
+    deps: [...deps],
+    factorRows: [...factorRows],
   }
-  if (usedTag && op !== 'const' && isFactor(data)) factorRows.add(result)
   cache.set(data, result)
   return result
 }
 
 /**
- * Whether `data` is a factor of the damage formula (a multiplier, or a hit's
- * Base DMG), rather than a stat that goes into one. The rows of stats are not
- * lifted: tracing a stat to its sources is a different breakdown.
+ * Whether `data` is a named factor of the damage formula with a breakdown (a
+ * multiplier, or a hit's Base DMG), rather than a stat or constant that goes
+ * into one. The rows of stats are not lifted: tracing a stat to its sources is
+ * a different breakdown. Nor are those of a DMG Multiplier's Base and Growth,
+ * which its own row shows.
  */
-function isFactor(data: CalcResult<number, Output>): boolean {
-  const { qt, q } = data.meta.tag ?? {}
-  if (!q) return false
-  if (qt === 'dmg') return q !== 'mv_mult_' // DMG Multiplier Increase is a stat
-  return qt === 'formula' && q.endsWith('Base') && isHitDmgQ(q.slice(0, -4))
+function isFactorRow(data: CalcResult<number, Output>): boolean {
+  if (data.meta.op === 'const' || !nameTag(data)) return false
+  const { qt, q } = data.meta.tag!
+  if (qt === 'dmg') return isMultiplierQ(q!)
+  return qt === 'formula' && isHitDmgBaseQ(q!)
 }
 
 function FormulaName({ tag }: { tag: Tag }) {
@@ -228,9 +248,6 @@ function labelTag(data: CalcResult<number, Output>, usedTag: Tag): Tag {
 /** The part of `data`'s tag that names it, if it is a named node. */
 function nameTag(data: CalcResult<number, Output>): Tag | undefined {
   const { tag, usedCats } = data.meta
-  if (!tag) return undefined
-  const usedTag = objFilter(tag, (_, k) => usedCats.has(k as keyof Tag)) as Tag
-  // Unnamed constants: `percent()` tags them misc `_`, or no category survives
-  if (!usedTag.q || usedTag.q === '_') return undefined
-  return usedTag
+  if (!isNamedMeta(data.meta)) return undefined
+  return objFilter(tag!, (_, k) => usedCats.has(k as keyof Tag)) as Tag
 }

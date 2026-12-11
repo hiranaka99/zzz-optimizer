@@ -1,5 +1,5 @@
 import type { FormulaText } from '@genshin-optimizer/game-opt/sheet-ui'
-import { constant, read, tag } from '@genshin-optimizer/pando/engine'
+import { constant, read, sum, tag } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import type { Tag, TagMapNodeEntries } from '@genshin-optimizer/zzz/formula'
 import {
@@ -241,14 +241,14 @@ describe('damage tooltip of Sheer and Sharp hits', () => {
 })
 
 describe('damage tooltip of a merged hit', () => {
-  it('names its DMG Multiplier the same way', () => {
+  it('names its DMG Multiplier the same way, Base and Growth summed in its row', () => {
     const { rows } = tooltip('Miyabi', 'ChainAttackSpringsCall_0:standardDmg')
-    expect(rowNamed(rows, 'Base DMG')).toMatch(
-      / := Final ATK [\d.]+ × DMG Multiplier [\d.]+%$/
-    )
-    expect(rowNamed(rows, 'DMG Multiplier')).toMatch(
-      /^DMG Multiplier [\d.]+% := Base [\d.]+% \+ Growth [\d.]+% × \(Chain Attack Level 12 − 1\)$/
-    )
+    expect(rows.slice(0, 2)).toEqual([
+      'Base DMG 11082 := Final ATK 880.70 × DMG Multiplier 1258.3%',
+      'DMG Multiplier 1258.3% := Base 628.0% + Growth 57.3% × (Chain Attack Level 12 − 1)',
+    ])
+    // Base and Growth are no factors: they get no rows of their own
+    expect(rows.filter((row) => /^(Base|Growth) [\d.]+% :=/.test(row))).toEqual([])
   })
 })
 
@@ -306,5 +306,11 @@ describe('names in formulas', () => {
     const named = tag(constant(794), { qt: 'dmg', q: 'def_mult_' })
     const fText = formulaText(calc('Anby', {}).compute(named) as never)
     expect(text(fText.name)).toBe('DEF Multiplier 794.000')
+  })
+
+  it('keeps the named zero terms of a sum that is 1 up to rounding', () => {
+    const almostOne = sum(constant(1 + 1e-7), own.final.resIgn_)
+    const fText = formulaText(calc('Anby', {}).compute(almostOne) as never)
+    expect(text(fText.formula)).toBe('1.000 + Res Ignore 0%')
   })
 })
