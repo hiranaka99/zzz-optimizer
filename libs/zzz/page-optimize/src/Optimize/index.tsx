@@ -32,6 +32,7 @@ import {
 } from '@mui/material'
 import {
   type JSX,
+  type ReactNode,
   useCallback,
   useContext,
   useEffect,
@@ -41,10 +42,13 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DiscFilter } from './DiscFilter'
+import GeneratedBuildsDisplay from './GeneratedBuildsDisplay'
 import { StatFilterCard } from './StatFilterCard'
 import { WengineFilter } from './WengineFilter'
 
-export default function Optimize() {
+type OptimizeProps = { buildsHeading: ReactNode }
+
+export default function Optimize({ buildsHeading }: OptimizeProps) {
   const { key: characterKey } = useCharacterContext()!
   const team = useTeam(characterKey)!
   const { database } = useDatabaseContext()
@@ -66,12 +70,12 @@ export default function Optimize() {
   if (!optConfigId) return null
   return (
     <OptConfigProvider optConfigId={optConfigId}>
-      <OptimizeWrapper />
+      <OptimizeWrapper buildsHeading={buildsHeading} />
     </OptConfigProvider>
   )
 }
 
-function OptimizeWrapper() {
+function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
   const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()
   const calc = useZzzCalcContext()
@@ -200,53 +204,58 @@ function OptimizeWrapper() {
     setProgress(undefined)
   }, [cancelToken, setProgress])
 
+  const current = completion?.search === search
   return (
-    <CardThemed>
-      <CardContent>
-        <Stack spacing={1}>
-          <Box
-            sx={{
-              display: 'flex',
-              gap: 1,
-              flexWrap: 'wrap',
-              '& .MuiPaper-root': { flexGrow: 1 },
-            }}
-          >
-            <StatFilterCard />
-            <WengineFilter wengines={filteredWengines} />
-            <DiscFilter discsBySlot={discsBySlot} />
-          </Box>
-
-          {missingInput && (
-            <Typography role="status">{missingInput}</Typography>
-          )}
-          {completion?.search === search && completion.empty && (
-            <Typography role="status">{t('noBuilds')}</Typography>
-          )}
-          {progress && (optimizing || completion?.search === search) && (
-            <ProgressIndicator progress={progress} />
-          )}
-          <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
-            <BuildsSelector
-              maxBuildsToShow={optConfig.maxBuildsToShow}
-              optConfigId={optConfigId}
-            />
-            <WorkerSelector
-              numWorkers={numWorkers}
-              setNumWorkers={setNumWorkers}
-            />
-            <Button
-              disabled={!optimizing && !!missingInput}
-              onClick={optimizing ? onCancel : onOptimize}
-              color={optimizing ? 'error' : 'primary'}
-              startIcon={optimizing ? <CloseIcon /> : <TrendingUpIcon />}
+    <>
+      <CardThemed>
+        <CardContent>
+          <Stack spacing={1}>
+            <Box
+              sx={{
+                display: 'flex',
+                gap: 1,
+                flexWrap: 'wrap',
+                '& .MuiPaper-root': { flexGrow: 1 },
+              }}
             >
-              {optimizing ? t('cancel') : t('opt')}
-            </Button>
-          </Box>
-        </Stack>
-      </CardContent>
-    </CardThemed>
+              <StatFilterCard />
+              <WengineFilter wengines={filteredWengines} />
+              <DiscFilter discsBySlot={discsBySlot} />
+            </Box>
+
+            {missingInput && (
+              <Typography role="status">{missingInput}</Typography>
+            )}
+            {current && completion.empty && (
+              <Typography role="status">{t('noBuilds')}</Typography>
+            )}
+            {progress && (optimizing || current) && (
+              <ProgressIndicator progress={progress} />
+            )}
+            <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
+              <BuildsSelector
+                maxBuildsToShow={optConfig.maxBuildsToShow}
+                optConfigId={optConfigId}
+              />
+              <WorkerSelector
+                numWorkers={numWorkers}
+                setNumWorkers={setNumWorkers}
+              />
+              <Button
+                disabled={!optimizing && !!missingInput}
+                onClick={optimizing ? onCancel : onOptimize}
+                color={optimizing ? 'error' : 'primary'}
+                startIcon={optimizing ? <CloseIcon /> : <TrendingUpIcon />}
+              >
+                {optimizing ? t('cancel') : t('opt')}
+              </Button>
+            </Box>
+          </Stack>
+        </CardContent>
+      </CardThemed>
+      {buildsHeading}
+      <GeneratedBuildsDisplay current={current} />
+    </>
   )
 }
 
@@ -259,12 +268,13 @@ function Monospace({ value }: { value: number }): JSX.Element {
   )
 }
 function ProgressIndicator(props: { progress: Progress }) {
-  const { t } = useTranslation('optimize')
+  const { t } = useTranslation('page_optimize')
   const { computed, remaining, skipped, total } = props.progress
   const unskipped = computed + remaining
 
-  const unskippedRatio = Math.log1p(unskipped) / Math.log1p(total)
-  const remRatio = (remaining / unskipped) * unskippedRatio
+  const remRatio = remaining
+    ? (remaining / unskipped) * (Math.log1p(unskipped) / Math.log1p(total))
+    : 0
   return (
     <Box>
       <Typography>
@@ -272,7 +282,7 @@ function ProgressIndicator(props: { progress: Progress }) {
         <Monospace value={unskipped} />{' '}
       </Typography>
       <Typography>
-        {t('computed + skipped')}: <Monospace value={computed + skipped} /> /{' '}
+        {t('computedAndSkipped')}: <Monospace value={computed + skipped} /> /{' '}
         <Monospace value={total} />
       </Typography>
       <LinearProgress // ideally, it should be | <computed> | <remaining> | <skipped> |

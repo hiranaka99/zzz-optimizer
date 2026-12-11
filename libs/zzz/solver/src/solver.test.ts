@@ -1,5 +1,3 @@
-import { fileURLToPath } from 'node:url'
-import { Worker as NodeWorker } from 'node:worker_threads'
 import { objKeyMap } from '@genshin-optimizer/common/util'
 import {
   type Candidate,
@@ -15,8 +13,8 @@ import {
 } from '@genshin-optimizer/zzz/consts'
 import type { ICachedDisc, ICachedWengine } from '@genshin-optimizer/zzz/db'
 import { zzzCalculatorWithValues } from '@genshin-optimizer/zzz/formula'
-import { buildSync } from 'esbuild'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { rainbowFilter } from './filters'
 import {
   type CreateSolverConfigArgs,
@@ -24,35 +22,8 @@ import {
   getEligibleEquipment,
 } from './index'
 
-// Run the coordinator's actual worker entry point, adapting only the Web Worker transport.
-let workerSource: string
-class TestWorker extends NodeWorker {
-  onmessage?: (event: MessageEvent) => void
-
-  constructor(url: URL) {
-    workerSource ??= buildSync({
-      entryPoints: [fileURLToPath(url)],
-      bundle: true,
-      platform: 'node',
-      write: false,
-      banner: {
-        js: `
-          const { parentPort } = require('node:worker_threads')
-          globalThis.postMessage = data => parentPort.postMessage(data)
-          globalThis.onmessage = undefined
-          parentPort.on('message', data => globalThis.onmessage({ data }))
-        `,
-      },
-    }).outputFiles[0].text
-    super(workerSource, { eval: true, execArgv: [] })
-    this.on('message', (data) =>
-      this.onmessage?.(new MessageEvent('message', { data }))
-    )
-  }
-}
-
 beforeEach(() => {
-  vi.stubGlobal('Worker', TestWorker)
+  vi.stubGlobal('Worker', SolverWorker)
 })
 afterEach(() => vi.unstubAllGlobals())
 

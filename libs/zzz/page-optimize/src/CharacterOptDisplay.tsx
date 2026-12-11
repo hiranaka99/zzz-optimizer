@@ -1,13 +1,10 @@
 import { shouldShowDevComponents } from '@genshin-optimizer/common/util'
 import { DebugListingsDisplay } from '@genshin-optimizer/game-opt/formula-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { getMainCharacterOptConfigId } from '@genshin-optimizer/zzz/db'
 import {
-  OptConfigProvider,
   useCharacterContext,
   useDiscSets,
   useDiscs,
-  useTeam,
   useWengine,
 } from '@genshin-optimizer/zzz/db-ui'
 import { own } from '@genshin-optimizer/zzz/formula'
@@ -37,7 +34,6 @@ import { CharSheetSection } from './CharSheetsDisplay'
 import { EnemyStatsSection } from './EnemyStats'
 import Optimize from './Optimize'
 import { EquippedGrid } from './Optimize/EquippedGrid'
-import GeneratedBuildsDisplay from './Optimize/GeneratedBuildsDisplay'
 import type { OptimizeTab } from './optimizeSections'
 import {
   setupBoardLayout,
@@ -60,8 +56,7 @@ export function CharacterOptDisplay({ tab }: { tab: OptimizeTab }) {
         <CharacterSection />
       </Box>
       <Stack spacing={1} sx={{ display: tab === 'optimize' ? 'flex' : 'none' }}>
-        <OptimizeSection />
-        <BuildsSection />
+        <Optimize buildsHeading={<SectionHeading title="builds" />} />
       </Stack>
     </OptTargetTagRowSxProvider>
   )
@@ -284,22 +279,6 @@ function SetupBoard({
         </Stack>
       )}
     </Box>
-  )
-}
-
-function OptimizeSection() {
-  return <Optimize />
-}
-function BuildsSection() {
-  const { key: characterKey } = useCharacterContext()!
-  const team = useTeam(characterKey)!
-  const optConfigId = getMainCharacterOptConfigId(team)
-  if (!optConfigId) return null
-  return (
-    <OptConfigProvider optConfigId={optConfigId}>
-      <SectionHeading title="builds" />
-      <GeneratedBuildsDisplay />
-    </OptConfigProvider>
   )
 }
 

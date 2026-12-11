@@ -18,10 +18,12 @@ import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, expect, it, vi } from 'vitest'
 import page_optimize from '../../../../libs/zzz/localization/assets/locales/en/page_optimize.json'
+import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 
 afterEach(() => vi.unstubAllGlobals())
 
 async function openOptimize(filters: Partial<OptConfig> = {}) {
+  vi.stubGlobal('Worker', SolverWorker)
   vi.stubGlobal(
     'ResizeObserver',
     class {
@@ -136,3 +138,50 @@ it('reports an empty set search only on Optimize and clears it when the filters 
   expect(screen.queryByText(/no builds match/i)).toBeNull()
   expect(start.disabled).toBe(false)
 })
+
+it('can correct an impossible stat limit, then marks the result as previous after an edit', async () => {
+  const { database, configId } = await openOptimize({
+    optWengine: true,
+    useEquipped: true,
+    statFilters: [
+      {
+        tag: { q: 'atk', qt: 'final' },
+        value: 999999,
+        isMax: false,
+        disabled: false,
+      },
+    ],
+  })
+  act(() =>
+    database.teams.setFrame0('Anby', {
+      ref: {
+        sheet: 'Anby',
+        name: 'BasicAttackTurboVolt_0',
+        dim: 'standardDmg',
+      },
+    })
+  )
+  const start = () =>
+    fireEvent.click(screen.getByRole('button', { name: /^optimize$/i }))
+  start()
+  expect(
+    await screen.findByText(/no builds match/i, {}, { timeout: 10000 })
+  ).toBeTruthy()
+  expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe(
+    '100'
+  )
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Delete Stat Constraint' })
+  )
+  start()
+  expect(
+    await screen.findByText(/Build 1:/, {}, { timeout: 10000 })
+  ).toBeTruthy()
+  expect(screen.queryByText(/no builds match/i)).toBeNull()
+  expect(screen.queryByText(/previous search/i)).toBeNull()
+  act(() => {
+    database.optConfigs.set(configId, { slot6: ['atk_'] })
+  })
+  expect(screen.getByText(/previous search/i)).toBeTruthy()
+  expect(screen.queryByRole('progressbar')).toBeNull()
+}, 30000)
