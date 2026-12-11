@@ -5,7 +5,8 @@ import { z } from 'zod'
 import type { DiscIds, ZzzDatabase } from '../..'
 import { DataManager } from '../DataManager'
 
-const discIdValueSchema = z.union([z.string(), z.undefined()])
+// JSON omits unequipped slots when their value is undefined.
+const discIdValueSchema = z.string().optional()
 const discIdsSchema = zodTypedRecord(
   allDiscSlotKeys,
   discIdValueSchema
@@ -69,5 +70,20 @@ export class GeneratedBuildListDataManager extends DataManager<
     const id = this.generateKey()
     this.set(id, { ...data })
     return id
+  }
+  remapDiscIds(changes: ReadonlyMap<string, string | undefined>) {
+    for (const [id, list] of this.entries) {
+      let changed = false
+      const builds = list.builds.map((build) => {
+        const discIds = objKeyMap(allDiscSlotKeys, (slot) => {
+          const oldId = build.discIds[slot]
+          if (!oldId || !changes.has(oldId)) return oldId
+          changed = true
+          return changes.get(oldId)
+        })
+        return { ...build, discIds }
+      })
+      if (changed) this.set(id, { builds })
+    }
   }
 }

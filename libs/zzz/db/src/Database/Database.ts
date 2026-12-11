@@ -121,6 +121,23 @@ export class ZzzDatabase extends Database {
     this.dataEntries.map((de) => de.exportZOOD(zood))
     return zood as IZZZDatabase & IZenlessObjectDescription
   }
+  previewZOOD(
+    parsed: IZZZDatabase,
+    keepNotInImport: boolean,
+    ignoreDups: boolean
+  ) {
+    const storage = new SandboxStorage()
+    storage.copyFrom(this.storage)
+    const importedDatabase = new ZzzDatabase(this.dbIndex, storage)
+    // Both migration and scanner ID removal mutate the import. Keep the
+    // parsed file intact for the next option change.
+    const importResult = importedDatabase.importZOOD(
+      structuredClone(parsed),
+      keepNotInImport,
+      ignoreDups
+    )
+    return { importedDatabase, importResult }
+  }
   importZOOD(
     zood: IZenlessObjectDescription & IZZZDatabase,
     keepNotInImport: boolean,
@@ -130,7 +147,7 @@ export class ZzzDatabase extends Database {
     const source = zood.source ?? 'Unknown'
     // Some Scanners might carry their own id field, which would conflict with GO dup resolution.
     if (source !== zzzSource) {
-      zood.discs?.forEach((a) => delete (a as unknown as { id?: string }).id)
+      zood.discs?.forEach((a) => delete (a as { id?: string })?.id)
     }
     const result: ImportResult = newImportResult(
       source,
