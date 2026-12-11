@@ -3035,19 +3035,17 @@ describe('Vivian', () => {
     type Mate = (typeof ratios)[number][0]
     const mates = ratios.map(([mate]) => mate)
     const baseAP = squad([{ key: 'Vivian' }]).final('Vivian', 'anomProf')
-    const vivian = (
-      ap: number,
-      mindscape: number,
-      potential = 0
-    ): SquadMember => ({
+    type VivianBuild = Pick<SquadMember, 'mindscape' | 'potential' | 'core'> & {
+      ap?: number
+    }
+    const vivian = ({ ap = 428, ...levels }: VivianBuild): SquadMember => ({
       key: 'Vivian',
-      potential,
-      mindscape,
+      ...levels,
       conds: abloomOn,
       stats: [ownBuff.combat.anomProf.add(ap - baseAP)],
     })
-    const withMate = (mate: Mate, potential: number, mindscape = 0) =>
-      squad([vivian(428, mindscape, potential), { key: mate }])
+    const withMate = (mate: Mate, build: VivianBuild) =>
+      squad([vivian(build), { key: mate }])
     /** The Abloom multiplier on `mate`'s Abloom DMG */
     const abloomMultiplier = ({ calc }: ReturnType<typeof squad>, mate: Mate) =>
       calc
@@ -3060,31 +3058,30 @@ describe('Vivian', () => {
         })
         .compute(own.final.anom_mv_mult_).val
 
+    const ratioFor = (mate: Mate, build: VivianBuild) =>
+      abloomMultiplier(withMate(mate, build), mate)
+
     it('raises the Abloom multiplier by 20% at Lv. 2 and 65% at Lv. 6', () => {
       for (const mate of mates) {
-        const lv0 = abloomMultiplier(withMate(mate, 0), mate)
+        const lv0 = ratioFor(mate, { potential: 0 })
         expect(lv0, mate).toBeGreaterThan(0)
-        expect(abloomMultiplier(withMate(mate, 2), mate), mate).toBeCloseTo(
-          1.2 * lv0
-        )
-        expect(abloomMultiplier(withMate(mate, 6), mate), mate).toBeCloseTo(
-          1.65 * lv0
-        )
+        expect(ratioFor(mate, { potential: 2 }), mate).toBeCloseTo(1.2 * lv0)
+        expect(ratioFor(mate, { potential: 6 }), mate).toBeCloseTo(1.65 * lv0)
       }
     })
 
     it('leaves the Abloom multiplier unchanged at Lv. 0 and 1', () => {
       for (const mate of mates)
-        expect(abloomMultiplier(withMate(mate, 1), mate), mate).toEqual(
-          abloomMultiplier(withMate(mate, 0), mate)
+        expect(ratioFor(mate, { potential: 1 }), mate).toEqual(
+          ratioFor(mate, { potential: 0 })
         )
     })
 
     it.each(ratios)(
       'scales the ratio for %s at Core F and 428 AP',
       (mate, m1, m2) => {
-        expect(abloomMultiplier(withMate(mate, 0, 1), mate)).toBeCloseTo(m1, 6)
-        expect(abloomMultiplier(withMate(mate, 0, 2), mate)).toBeCloseTo(m2, 6)
+        expect(ratioFor(mate, { mindscape: 1 })).toBeCloseTo(m1, 6)
+        expect(ratioFor(mate, { mindscape: 2 })).toBeCloseTo(m2, 6)
       }
     )
 
@@ -3101,10 +3098,7 @@ describe('Vivian', () => {
       'applies M2 once to ordinary Abloom at Potential Lv. %i',
       (potential, before, after) => {
         for (let mindscape = 0; mindscape <= 6; mindscape++) {
-          const ratio = abloomMultiplier(
-            withMate('Piper', potential, mindscape),
-            'Piper'
-          )
+          const ratio = ratioFor('Piper', { mindscape, potential })
           expect(ratio / 0.321, `M${mindscape}`).toBeCloseTo(
             mindscape < 2 ? before : after,
             6
@@ -3122,19 +3116,24 @@ describe('Vivian', () => {
           ]),
           'Piper'
         )
-      expect(physical(vivian(400, 1))).toBeCloseTo(0.3, 6)
-      expect(physical(vivian(400, 2))).toBeCloseTo(0.39, 6)
-      expect(physical(vivian(400, 2, 6))).toBeCloseTo(0.6435, 6)
+      expect(physical(vivian({ ap: 400, mindscape: 1 }))).toBeCloseTo(0.3, 6)
+      expect(physical(vivian({ ap: 400, mindscape: 2 }))).toBeCloseTo(0.39, 6)
+      expect(
+        physical(vivian({ ap: 400, mindscape: 2, potential: 6 }))
+      ).toBeCloseTo(0.6435, 6)
       // Core C gives 0.58% per 10 AP.
-      expect(physical({ ...vivian(400, 2), core: 3 })).toBeCloseTo(0.3016, 6)
-      expect(physical(vivian(428, 2))).toBeCloseTo(0.4173, 6)
-      expect(physical(vivian(428, 2), 100)).toBeCloseTo(0.4173, 6)
+      expect(physical(vivian({ ap: 400, mindscape: 2, core: 3 }))).toBeCloseTo(
+        0.3016,
+        6
+      )
+      expect(physical(vivian({ mindscape: 2 }))).toBeCloseTo(0.4173, 6)
+      expect(physical(vivian({ mindscape: 2 }), 100)).toBeCloseTo(0.4173, 6)
     })
 
     it('contributes nothing at zero AP or with Abloom off, even at M2 and Lv. 6', () => {
       for (const member of [
-        vivian(0, 2, 6),
-        { ...vivian(428, 2, 6), conds: {} },
+        vivian({ ap: 0, mindscape: 2, potential: 6 }),
+        { ...vivian({ mindscape: 2, potential: 6 }), conds: {} },
       ])
         expect(
           abloomMultiplier(squad([member, { key: 'Piper' }]), 'Piper')
@@ -3145,7 +3144,7 @@ describe('Vivian', () => {
       const withGrace = (enabled: boolean) =>
         abloomMultiplier(
           squad([
-            { ...vivian(428, 2), conds: enabled ? abloomOn : {} },
+            { ...vivian({ mindscape: 2 }), conds: enabled ? abloomOn : {} },
             { key: 'Grace', conds: { [conditionals.Grace.abloom.name]: 1 } },
             { key: 'Piper' },
           ]),
@@ -3157,7 +3156,7 @@ describe('Vivian', () => {
     })
 
     it("lists each scaled M2 ratio once in Piper's teammate buffs", () => {
-      const { calc } = withMate('Piper', 0, 2)
+      const { calc } = withMate('Piper', { mindscape: 2 })
       const view = calc.withTag({ src: 'Vivian', dst: 'Piper' })
       const listed = listTeammateTeamBuffReads(view, 'Vivian', 2).filter(
         ({ tag }) => tag.q === 'anom_mv_mult_'
@@ -3175,7 +3174,10 @@ describe('Vivian', () => {
       (mindscape) => {
         for (const mate of mates) {
           const damage = (potential: number) =>
-            withMate(mate, potential, mindscape).formula(mate, 'abloomDmgInst')
+            withMate(mate, { mindscape, potential }).formula(
+              mate,
+              'abloomDmgInst'
+            )
           const lv0 = damage(0)
           expect(lv0, mate).toBeGreaterThan(0)
           expect(damage(2) / lv0, mate).toBeCloseTo(1.2, 6)
