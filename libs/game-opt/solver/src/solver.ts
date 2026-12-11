@@ -52,21 +52,23 @@ export class Solver<ID extends string | number> {
         })
     )
 
-    cfg.filter ??= [new Set(cfg.candidates.flatMap((c) => c.map((c) => c.id)))]
-    const unprunedCounts = cfg.filter.map((allowed) =>
-      buildCount(cfg.candidates.map((c) => c.filter((c) => allowed.has(c.id))))
-    )
-
-    const pruned = prune(cfg.nodes, cfg.candidates, 'q', cfg.minimum, topN)
-    const { nodes, minimum, candidates } = pruned
+    // A globally stronger candidate may be illegal in a particular group.
+    // Workers already prune each work item after restricting it to its IDs.
+    const { nodes, minimum, candidates } = cfg.filter
+      ? cfg
+      : prune(cfg.nodes, cfg.candidates, 'q', cfg.minimum, topN)
     const allIds = candidates.map((slot) => slot.map((c) => c.id))
-    const works = cfg.filter.map((allowed): Work => {
-      const ids = allIds.map((ids) => ids.filter((id) => allowed.has(id)))
-      return { ids, count: buildCount(ids) }
-    })
+    const works = cfg.filter
+      ? cfg.filter.map((allowed): Work => {
+          const ids = allIds.map((ids) => ids.filter((id) => allowed.has(id)))
+          return { ids, count: buildCount(ids) }
+        })
+      : [{ ids: allIds, count: buildCount(allIds) }]
 
-    progress.total = unprunedCounts.reduce((c, w) => c + w, 0)
     progress.remaining = works.reduce((c, w) => c + w.count, 0)
+    progress.total = cfg.filter
+      ? progress.remaining
+      : buildCount(cfg.candidates)
     progress.skipped = progress.total - progress.remaining
 
     if (progress.remaining > Number.MAX_SAFE_INTEGER)

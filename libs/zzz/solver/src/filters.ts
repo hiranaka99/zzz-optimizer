@@ -8,7 +8,10 @@ export function rainbowFilter({
   setFilter4,
   wengines,
   discsBySlot,
-}: CreateSolverConfigArgs): SolverConfig<string>['filter'] {
+}: Pick<
+  CreateSolverConfigArgs,
+  'discsBySlot' | 'wengines' | 'setFilter2' | 'setFilter4'
+>): SolverConfig<string>['filter'] {
   // empty = any set
   setFilter2 = setFilter2.length ? setFilter2 : [...allDiscSetKeys]
   setFilter4 = setFilter4.length ? setFilter4 : [...allDiscSetKeys]

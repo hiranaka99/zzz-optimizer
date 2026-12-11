@@ -1,0 +1,216 @@
+import { fileURLToPath } from 'node:url'
+import { Worker as NodeWorker } from 'node:worker_threads'
+import { objKeyMap } from '@genshin-optimizer/common/util'
+import {
+  type Candidate,
+  type Progress,
+  Solver,
+} from '@genshin-optimizer/game-opt/solver'
+import { read } from '@genshin-optimizer/pando/engine'
+import {
+  allDiscSlotKeys,
+  type DiscSetKey,
+  type DiscSlotKey,
+  discSlotToMainStatKeys,
+} from '@genshin-optimizer/zzz/consts'
+import type { ICachedDisc, ICachedWengine } from '@genshin-optimizer/zzz/db'
+import { zzzCalculatorWithValues } from '@genshin-optimizer/zzz/formula'
+import { buildSync } from 'esbuild'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { rainbowFilter } from './filters'
+import { createOptimizeConfig } from './index'
+
+// Run the coordinator's actual worker entry point, adapting only the Web Worker transport.
+let workerSource: string
+class TestWorker extends NodeWorker {
+  onmessage?: (event: MessageEvent) => void
+
+  constructor(url: URL) {
+    workerSource ??= buildSync({
+      entryPoints: [fileURLToPath(url)],
+      bundle: true,
+      platform: 'node',
+      write: false,
+      banner: {
+        js: `
+          const { parentPort } = require('node:worker_threads')
+          globalThis.postMessage = data => parentPort.postMessage(data)
+          globalThis.onmessage = undefined
+          parentPort.on('message', data => globalThis.onmessage({ data }))
+        `,
+      },
+    }).outputFiles[0].text
+    super(workerSource, { eval: true, execArgv: [] })
+    this.on('message', (data) =>
+      this.onmessage?.(new MessageEvent('message', { data }))
+    )
+  }
+}
+
+beforeEach(() => {
+  vi.stubGlobal('Worker', TestWorker)
+})
+afterEach(() => vi.unstubAllGlobals())
+
+function disc(slotKey: DiscSlotKey, setKey: DiscSetKey): ICachedDisc {
+  return {
+    id: `${setKey}-${slotKey}`,
+    setKey,
+    slotKey,
+    rarity: 'S',
+    mainStatKey: discSlotToMainStatKeys[slotKey][0],
+    substats: [],
+    level: 15,
+    location: '',
+    lock: false,
+    trash: false,
+  }
+}
+
+const engine: ICachedWengine = {
+  id: 'engine',
+  key: 'DemaraBatteryMarkII',
+  level: 60,
+  modification: 5,
+  phase: 1,
+  location: '',
+  lock: false,
+}
+
+test('the only legal 4+2 build survives stronger individual discs in slots 5 and 6', async () => {
+  const discsBySlot = objKeyMap(allDiscSlotKeys, (slot) => [
+    disc(slot, 'AstralVoice'),
+    ...(slot === '5' || slot === '6' ? [disc(slot, 'BloodwingNocturne')] : []),
+  ])
+  let progress: Progress | undefined
+  const cfg = createOptimizeConfig({
+    characterKey: 'Anby',
+    calc: zzzCalculatorWithValues([]),
+    frames: [
+      {
+        tag: { et: 'own', sheet: 'AstralVoice', qt: 'common', q: 'count' },
+        multiplier: 10,
+      },
+      {
+        tag: {
+          et: 'own',
+          sheet: 'BloodwingNocturne',
+          qt: 'common',
+          q: 'count',
+        },
+        multiplier: 9,
+      },
+    ],
+    allowRainbow: false,
+    setFilter2: [],
+    setFilter4: [],
+    statFilters: [],
+    wengines: [engine],
+    discsBySlot,
+    numWorkers: 1,
+    numOfBuilds: 1,
+    setProgress: (p) => {
+      progress = p
+    },
+  })
+  expect(cfg).not.toBeNull()
+  const builds = await new Solver(cfg!).results
+  expect({ builds, progress }).toEqual({
+    builds: [
+      {
+        ids: [
+          'engine',
+          'AstralVoice-1',
+          'AstralVoice-2',
+          'AstralVoice-3',
+          'AstralVoice-4',
+          'BloodwingNocturne-5',
+          'BloodwingNocturne-6',
+        ],
+        value: 58,
+      },
+    ],
+    progress: { total: 1, remaining: 0, computed: 1, skipped: 0, failed: 0 },
+  })
+})
+
+test.each([1, 5, 10])(
+  'top %i agrees with exhaustive enumeration',
+  async (topN) => {
+    let seed = 42
+    const next = () =>
+      (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) % 7
+    const slots = objKeyMap(allDiscSlotKeys, (slot) => [
+      disc(slot, 'AstralVoice'),
+      disc(slot, 'BloodwingNocturne'),
+      ...(slot === '1' ? [disc(slot, 'ChaoticMetal')] : []),
+    ])
+    const engines = [engine, { ...engine, id: 'other' }]
+    const items = [engines, ...allDiscSlotKeys.map((slot) => slots[slot])].map(
+      (slot) => slot.map(({ id }) => ({ id, score: next(), stat: next() }))
+    )
+    const all = items.reduce<typeof items>(
+      (acc, slot) =>
+        acc.flatMap((build) => slot.map((item) => [...build, item])),
+      [[]]
+    )
+    for (const numWorkers of [1, 3]) {
+      for (const mode of ['any', 'grouped', 'explicit', 'impossible']) {
+        const explicit = mode === 'explicit'
+        const limit = mode === 'impossible' ? 100 : 17
+        const legal = all.filter((build) => {
+          if (mode === 'any') return true
+          const sets = build.slice(1).map((item) => item.id.split('-')[0])
+          const four = sets.find(
+            (key) => sets.filter((k) => k === key).length === 4
+          )
+          return (
+            four &&
+            new Set(sets).size === 2 &&
+            (!explicit ||
+              (four === 'AstralVoice' && sets.includes('BloodwingNocturne')))
+          )
+        })
+        const expected = legal
+          .filter((b) => b.reduce((n, i) => n + i.stat, 0) >= limit)
+          .map((b) => ({
+            ids: b.map((i) => i.id),
+            value: b.reduce((n, i) => n + i.score, 0),
+          }))
+          .sort((a, b) => b.value - a.value)
+        const solver = new Solver({
+          nodes: [read({ q: 'score' }, 'sum'), read({ q: 'stat' }, 'sum')],
+          // Pando’s numeric index signature also covers the string ID.
+          candidates: items as unknown as Candidate<string>[][],
+          minimum: [Number.NEGATIVE_INFINITY, limit],
+          topN,
+          numWorkers,
+          setProgress: () => {},
+          ...(mode === 'any'
+            ? {}
+            : {
+                filter: rainbowFilter({
+                  discsBySlot: slots,
+                  wengines: engines,
+                  setFilter2: explicit ? ['BloodwingNocturne'] : [],
+                  setFilter4: explicit ? ['AstralVoice'] : [],
+                })!,
+              }),
+        })
+        const results = await solver.results
+        expect(results.map((r) => r.value)).toEqual(
+          expected.slice(0, topN).map((r) => r.value)
+        )
+        expect(new Set(results.map((r) => r.ids.join())).size).toBe(
+          results.length
+        )
+        for (const result of results) expect(expected).toContainEqual(result)
+        const { remaining, computed, skipped, total } = solver.progress
+        expect(remaining).toBe(0)
+        expect(computed + skipped).toBe(total)
+        expect(total).toBe(legal.length)
+      }
+    }
+  },
+  20000
+)
