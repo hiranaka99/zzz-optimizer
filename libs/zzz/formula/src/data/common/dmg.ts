@@ -28,7 +28,7 @@ const defLevelFactor = [
  */
 function defMult(defIgn_: NumNode = own.final.defIgn_) {
   return sumfrac(
-    subscript(own.char.lvl, defLevelFactor),
+    own.dmg.level_factor,
     max(
       sum(
         prod(
@@ -53,6 +53,15 @@ const data: TagMapNodeEntries = [
     ownBuff.dmg.stunned_mult_,
     ownBuff.dmg.direct_dmg_mult_,
   ].map((buff) => ownBuff.dmg.shared.add(buff)),
+
+  // Level Factor of the DEF Multiplier
+  ownBuff.dmg.level_factor.add(subscript(own.char.lvl, defLevelFactor)),
+  // AP Multiplier
+  ownBuff.dmg.ap_mult_.add(prod(own.final.anomProf, 0.01)),
+  // Anomaly Level Multiplier: 1 + 1/59 * (level - 1)
+  ownBuff.dmg.anom_lvl_mult_.add(
+    sum(1, prod(1 / 59, sum(own.char.lvl, -1)))
+  ),
 
   // DMG Bonus Multiplier
   ownBuff.dmg.dmg_mult_.add(

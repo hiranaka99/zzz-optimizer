@@ -233,6 +233,12 @@ export const statKeyTextMap: Partial<Record<string, string>> = {
   veilVulnerabilityCap_: 'Veil Vulnerability',
   special_stun_mult_: 'Special Stun DMG Multiplier',
   direct_dmg_mult_: 'Direct DMG Multiplier',
+  skill_mult_: 'DMG Multiplier',
+  skill_mult_base_: 'Base',
+  skill_mult_growth_: 'Growth',
+  level_factor: 'Level Factor',
+  ap_mult_: 'AP Multiplier',
+  anom_lvl_mult_: 'Anomaly Level Multiplier',
 }
 
 export const elementalData: Record<AttributeKey, string> = {

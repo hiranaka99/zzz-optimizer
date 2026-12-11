@@ -35,11 +35,8 @@ const data: TagMapNodeEntries = [
   // Reread to flatten the formula
   ownBuff.formula.anomalyDmg.reread(own.dmg.shared),
   ownBuff.formula.anomalyDmg.add(own.dmg.def_mult_),
-  // AP Multiplier
-  ownBuff.formula.anomalyDmg.add(prod(own.final.anomProf, 0.01)),
-  // Anomaly Level Multiplier
-  // 1 + 1/59 * (level - 1)
-  ownBuff.formula.anomalyDmg.add(sum(1, prod(1 / 59, sum(own.char.lvl, -1)))),
+  ownBuff.formula.anomalyDmg.add(own.dmg.ap_mult_),
+  ownBuff.formula.anomalyDmg.add(own.dmg.anom_lvl_mult_),
 
   ownBuff.formula.shield.add(
     prod(own.formula.shieldBase, sum(percent(1), own.final.shield_))
