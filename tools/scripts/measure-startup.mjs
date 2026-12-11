@@ -84,6 +84,20 @@ for (const chunk of chunks.values()) {
   }
 }
 if (process.argv.includes('--check')) {
+  const formulaFiles = [...startup]
+    .flatMap((file) => chunks.get(file).moduleIds)
+    .map(normalizePath)
+    .filter((id) => id.includes('/zzz/formula/src/'))
+  assert(
+    !formulaFiles.some((id) => /\/(buffs|formulas|calculator)\.ts$/.test(id)),
+    'Formula listings, buffs or calculator reached startup'
+  )
+  for (const index of ['formulaCatalog', 'conditionals']) {
+    assert(
+      formulaFiles.some((id) => id.endsWith(`/meta/${index}.ts`)),
+      `Missing ${index} for saved teams at startup`
+    )
+  }
   const featuresIn = (files) =>
     new Set([...files].flatMap((file) => modulesByFile.get(file)))
   assert.deepEqual(

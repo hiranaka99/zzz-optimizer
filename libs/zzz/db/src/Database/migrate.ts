@@ -55,7 +55,7 @@ export function migrateZOOD(
       const discs = zood.discs
       if (discs) {
         discs
-          .filter((disc) => (disc.location as string) === oldKey)
+          .filter((disc) => (disc?.location as string) === oldKey)
           .forEach((disc) => (disc.location = newKey))
       }
 
@@ -139,6 +139,8 @@ export function migrateZOOD(
  */
 export function migrateStorage(storage: DBStorage) {
   const version = storage.getDBVersion()
+  if (version > currentDBVersion)
+    throw new Error(`Database version ${version} is not supported`)
 
   function migrateVersion(version: number, cb: () => void) {
     const dbver = storage.getDBVersion()
@@ -268,8 +270,6 @@ export function migrateStorage(storage: DBStorage) {
   })
 
   storage.setDBVersion(currentDBVersion)
-  if (version > currentDBVersion)
-    throw new Error(`Database version ${version} is not supported`)
 }
 
 /** Structural only: v3 frames[].tag bag → frames[].ref. No catalog. */

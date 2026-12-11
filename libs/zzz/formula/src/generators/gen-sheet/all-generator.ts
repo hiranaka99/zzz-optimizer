@@ -24,8 +24,5 @@ export default async function genSheetGenerator(tree: Tree) {
   for (const sheet of commonSheets) {
     await genMeta(tree, { sheet_type: 'common', sheet })
   }
-  await genIndex(tree, 'char')
-  await genIndex(tree, 'disc')
-  await genIndex(tree, 'wengine')
-  await genIndex(tree, 'common')
+  await genIndex(tree, 'char', 'disc', 'wengine', 'common')
 }
