@@ -9,7 +9,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allSkillKeys } from '@genshin-optimizer/zzz/consts'
 import { ZCard } from '@genshin-optimizer/zzz/ui'
 import { Box, Stack, Typography } from '@mui/material'
-import { type ReactNode, useMemo } from 'react'
+import { type ReactNode, useLayoutEffect, useMemo, useState } from 'react'
 import { useCharCatalogRows, useZzzCalcContext } from '../hooks'
 import {
   skillSectionFlatIconKey,
@@ -171,9 +171,11 @@ export function CharMechanicsGroupedDisplay({
     [abilityFieldsBySkill, charKey]
   )
 
-  return (
-    <Stack spacing={2} sx={{ pb: 1 }}>
-      {skillSections.map(({ skill, documents }) => (
+  const cards: MechanicsCard[] = [
+    ...skillSections.map(({ skill, documents }) => ({
+      key: skill,
+      weight: documentsWeight(documents),
+      node: (
         <CharMechanicsSectionCard
           key={skill}
           iconSrc={commonDefIcon(
@@ -185,23 +187,36 @@ export function CharMechanicsGroupedDisplay({
         >
           <GroupedTalentSheetDocuments documents={documents} />
         </CharMechanicsSectionCard>
-      ))}
-      {nonSkillSheetKeys.map((sheetKey) => {
-        const element = charSheets[charKey][sheetKey]
-        if (!element?.documents.length) return null
-        return (
-          <CharMechanicsSectionCard
-            key={sheetKey}
-            iconSrc={talentSheetElementIcon(sheetKey)}
-            title={talentSheetElementLabel(sheetKey)}
-          >
-            <GroupedTalentSheetDocuments documents={element.documents} />
-          </CharMechanicsSectionCard>
-        )
-      })}
-      {allMindscapeSheetElementKeys.some(
-        (sheetKey) => charSheets[charKey][sheetKey]?.documents.length
-      ) && (
+      ),
+    })),
+    ...nonSkillSheetKeys.flatMap((sheetKey) => {
+      const element = charSheets[charKey][sheetKey]
+      if (!element?.documents.length) return []
+      return [
+        {
+          key: sheetKey,
+          weight: documentsWeight(element.documents),
+          node: (
+            <CharMechanicsSectionCard
+              key={sheetKey}
+              iconSrc={talentSheetElementIcon(sheetKey)}
+              title={talentSheetElementLabel(sheetKey)}
+            >
+              <GroupedTalentSheetDocuments documents={element.documents} />
+            </CharMechanicsSectionCard>
+          ),
+        },
+      ]
+    }),
+  ]
+  const mindscapeDocs = allMindscapeSheetElementKeys.flatMap(
+    (sheetKey) => charSheets[charKey][sheetKey]?.documents ?? []
+  )
+  if (mindscapeDocs.length)
+    cards.push({
+      key: 'mindscapes',
+      weight: documentsWeight(mindscapeDocs),
+      node: (
         <CharMechanicsSectionCard key="mindscapes" title={st('mindscapes')}>
           <Stack spacing={1.5}>
             {allMindscapeSheetElementKeys.flatMap((sheetKey) => {
@@ -218,7 +233,97 @@ export function CharMechanicsGroupedDisplay({
             })}
           </Stack>
         </CharMechanicsSectionCard>
-      )}
-    </Stack>
+      ),
+    })
+
+  return <MechanicsColumns cards={cards} />
+}
+
+type MechanicsCard = { key: string; weight: number; node: ReactNode }
+
+/** Narrowest a column of mechanics cards may get before dropping a column. */
+const MECHANICS_MIN_COLUMN_PX = 520
+/** Matches the columns' `gap: 2`. */
+const MECHANICS_GAP_PX = 16
+
+/** Rough height of a run of documents: one line each, plus one per field. */
+function documentsWeight(documents: Document[]): number {
+  return documents.reduce((sum, doc) => {
+    const fields =
+      doc.type === 'fields'
+        ? doc.fields.length
+        : doc.type === 'conditional'
+          ? (doc.conditional.fields?.length ?? 0)
+          : 0
+    return sum + 1 + fields
+  }, 0)
+}
+
+/**
+ * Lays the mechanics cards out in as many columns as the width allows, read
+ * top to bottom then left to right. Cards are cut into runs of roughly equal
+ * estimated height; the split depends only on the column count, so expanding
+ * a description never moves a card to another column.
+ */
+function MechanicsColumns({ cards }: { cards: MechanicsCard[] }) {
+  const [box, setBox] = useState<HTMLDivElement | null>(null)
+  const [count, setCount] = useState(1)
+  useLayoutEffect(() => {
+    if (!box) return
+    const measure = () =>
+      setCount(
+        Math.max(
+          1,
+          Math.floor(
+            (box.clientWidth + MECHANICS_GAP_PX) /
+              (MECHANICS_MIN_COLUMN_PX + MECHANICS_GAP_PX)
+          )
+        )
+      )
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(box)
+    return () => observer.disconnect()
+  }, [box])
+  const columns = useMemo(() => {
+    const groups = Math.min(count, cards.length) || 1
+    const target = cards.reduce((sum, card) => sum + card.weight, 0) / groups
+    const result: MechanicsCard[][] = [[]]
+    let height = 0
+    for (const card of cards) {
+      const current = result[result.length - 1]
+      // Start the next column once adding this card overshoots the target
+      // by more than stopping short of it would undershoot.
+      if (
+        result.length < groups &&
+        current.length &&
+        Math.abs(height + card.weight - target) > Math.abs(height - target)
+      ) {
+        result.push([card])
+        height = card.weight
+      } else {
+        current.push(card)
+        height += card.weight
+      }
+    }
+    return result
+  }, [cards, count])
+  return (
+    <Box
+      ref={setBox}
+      sx={{
+        display: 'grid',
+        gap: `${MECHANICS_GAP_PX}px`,
+        alignItems: 'start',
+        gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))`,
+        pb: 1,
+      }}
+    >
+      {columns.map((column) => (
+        <Stack key={column[0]?.key ?? 'empty'} spacing={2}>
+          {column.map((card) => card.node)}
+        </Stack>
+      ))}
+    </Box>
   )
 }

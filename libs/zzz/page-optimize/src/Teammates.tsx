@@ -64,7 +64,14 @@ export function TeammatesSection() {
   )
 
   return (
-    <Grid container spacing={1} columns={{ xs: 1, md: 2 }}>
+    <Box
+      sx={{
+        display: 'grid',
+        gap: 1,
+        alignItems: 'start',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
+      }}
+    >
       <Suspense fallback={false}>
         <CharacterSingleSelectionModal
           show={pickingSlot !== undefined}
@@ -89,7 +96,7 @@ export function TeammatesSection() {
           onPick={() => setPickingSlot(slot)}
         />
       ))}
-    </Grid>
+    </Box>
   )
 }
 
@@ -105,34 +112,30 @@ function TeammateSlotColumn({
   onPick: () => void
 }) {
   return (
-    <Grid size={1}>
-      <Stack
-        sx={{
-          gap: 1,
-          height: '100%',
-        }}
+    <Stack
+      sx={{
+        gap: 1,
+        height: '100%',
+      }}
+    >
+      <Button
+        fullWidth
+        color={(teammateKey && getCharStat(teammateKey).attribute) || undefined}
+        onClick={onPick}
       >
-        <Button
-          fullWidth
-          color={
-            (teammateKey && getCharStat(teammateKey).attribute) || undefined
-          }
-          onClick={onPick}
-        >
-          {(teammateKey && <CharacterName characterKey={teammateKey} />) ||
-            `Add ${slot === 1 ? 'First' : 'Second'} Teammate`}
-        </Button>
-        {teammateKey && (
-          <>
-            <TeammateProfileCard teammateKey={teammateKey} />
-            <TeammateBuffs
-              teammateKey={teammateKey}
-              mainCharacterKey={mainCharacterKey}
-            />
-          </>
-        )}
-      </Stack>
-    </Grid>
+        {(teammateKey && <CharacterName characterKey={teammateKey} />) ||
+          `Add ${slot === 1 ? 'First' : 'Second'} Teammate`}
+      </Button>
+      {teammateKey && (
+        <>
+          <TeammateProfileCard teammateKey={teammateKey} />
+          <TeammateBuffs
+            teammateKey={teammateKey}
+            mainCharacterKey={mainCharacterKey}
+          />
+        </>
+      )}
+    </Stack>
   )
 }
 

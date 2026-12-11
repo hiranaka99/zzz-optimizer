@@ -91,7 +91,7 @@ function Content() {
         }}
       >
         {/* Content */}
-        <Container maxWidth="xl" sx={{ px: { xs: 0.5, sm: 1 } }}>
+        <Container maxWidth={false} sx={{ px: { xs: 0.5, sm: 1, md: 3 } }}>
           <Suspense
             fallback={
               <Skeleton

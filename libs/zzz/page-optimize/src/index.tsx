@@ -116,11 +116,12 @@ function OptimizePageContent({
 }
 
 /**
- * Links to each Setup section, highlighting the one at the top of the window.
+ * Links to each Setup section, highlighting every section currently on
+ * screen (the board shows several side by side on wide windows).
  */
 function SetupJumpRow({ keys }: { keys: string[] }) {
   const { t } = useTranslation('page_optimize')
-  const [active, setActive] = useState(keys[0])
+  const [visible, setVisible] = useState<string[]>(keys.slice(0, 1))
   useEffect(() => {
     let frame = 0
     const update = () => {
@@ -136,21 +137,37 @@ function SetupJumpRow({ keys }: { keys: string[] }) {
             '--zo-commandbar-h'
           ) || '0'
         )
-      let current = keys[0]
-      for (const key of keys) {
-        const el = document.getElementById(setupSectionId(key))
-        if (el && el.getBoundingClientRect().top <= barBottom + 24)
-          current = key
-      }
-      setActive(current)
+      const onScreen = keys.filter((key) => {
+        const rect = document
+          .getElementById(setupSectionId(key))
+          ?.getBoundingClientRect()
+        return (
+          !!rect &&
+          rect.bottom > barBottom + 24 &&
+          rect.top < window.innerHeight - 24
+        )
+      })
+      setVisible((prev) =>
+        prev.length === onScreen.length &&
+        prev.every((key, i) => key === onScreen[i])
+          ? prev
+          : onScreen
+      )
     }
-    const onScroll = () => {
+    const onChange = () => {
       if (!frame) frame = requestAnimationFrame(update)
     }
     update()
-    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('scroll', onChange, { passive: true })
+    window.addEventListener('resize', onChange)
+    // The board re-lays itself out (column count, expanding sections) without
+    // a scroll or window resize; the page height changes when it does.
+    const observer = new ResizeObserver(onChange)
+    observer.observe(document.body)
     return () => {
-      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('scroll', onChange)
+      window.removeEventListener('resize', onChange)
+      observer.disconnect()
       if (frame) cancelAnimationFrame(frame)
     }
   }, [keys])
@@ -166,29 +183,32 @@ function SetupJumpRow({ keys }: { keys: string[] }) {
         scrollbarWidth: 'none',
       }}
     >
-      {keys.map((key) => (
-        <Button
-          key={key}
-          size="small"
-          variant="text"
-          color={active === key ? 'primary' : 'secondary'}
-          aria-current={active === key ? 'location' : undefined}
-          onClick={() =>
-            document
-              .getElementById(setupSectionId(key))
-              ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-          }
-          sx={{
-            flexShrink: 0,
-            whiteSpace: 'nowrap',
-            py: 0.25,
-            fontWeight: active === key ? 700 : 500,
-            bgcolor: active === key ? 'rgba(30, 120, 200, 0.14)' : undefined,
-          }}
-        >
-          {t(key)}
-        </Button>
-      ))}
+      {keys.map((key) => {
+        const active = visible.includes(key)
+        return (
+          <Button
+            key={key}
+            size="small"
+            variant="text"
+            color={active ? 'primary' : 'secondary'}
+            aria-current={key === visible[0] ? 'location' : undefined}
+            onClick={() =>
+              document
+                .getElementById(setupSectionId(key))
+                ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            }
+            sx={{
+              flexShrink: 0,
+              whiteSpace: 'nowrap',
+              py: 0.25,
+              fontWeight: active ? 700 : 500,
+              bgcolor: active ? 'rgba(30, 120, 200, 0.14)' : undefined,
+            }}
+          >
+            {t(key)}
+          </Button>
+        )
+      })}
     </Box>
   )
 }
