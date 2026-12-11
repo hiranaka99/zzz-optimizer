@@ -69,6 +69,18 @@ export class Calculator<
       extraCats?: (keyof Tag_)[]
     ): CalcMeta<Tag_, COp> {
       let { meta } = result
+      // A named value that is only another entity's named value, e.g. a
+      // factor that is an enemy stat as is, shows that value as its formula:
+      // taking it over would leave only a number, with no say whose it is
+      if (
+        outerName &&
+        meta.op === 'const' &&
+        isNamed(meta) &&
+        meta.tag!.et !== tag!.et
+      )
+        return newMeta('sum', [
+          result as CalcResult<number, CalcMeta<Tag_, COp>>,
+        ])
       if (meta.conds !== info.conds) meta = { ...meta, ...info }
       if (extraCats?.some((c) => !meta.usedCats.has(c)))
         meta = { ...meta, usedCats: new Set([...meta.usedCats, ...extraCats]) }
