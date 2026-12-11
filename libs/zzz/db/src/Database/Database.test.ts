@@ -301,6 +301,58 @@ describe('Drive Disc import previews', () => {
 })
 
 describe('Database import/export round trip', () => {
+  it('reloads migrated targets and sanitized conditionals after export and re-import', () => {
+    const database = new ZzzDatabase(1, createTestDBStorage('zzz'))
+    const team = testDatabaseJson.teams[0]
+    const member = { src: 'Anby', dst: null }
+    const astral = { ...member, sheet: 'AstralVoice', condKey: 'astral' }
+    const stunned = { ...member, sheet: 'enemy', condKey: 'isStunned' }
+    const hit = { sheet: 'Anby', name: 'BasicAttackTurboVolt_0' }
+    database.importZOOD(
+      {
+        ...structuredClone(testDatabaseJson),
+        dbVersion: 3,
+        teams: [
+          {
+            ...team,
+            frames: [
+              {
+                tag: { ...hit, q: 'standardDmg', damageType1: 'ult' },
+                conditionals: [
+                  { ...astral, condValue: 9 },
+                  { ...astral, condValue: 1 },
+                  { ...stunned, condValue: 2 },
+                  { ...stunned, dst: 'Unknown', condValue: 1 },
+                  { ...stunned, condKey: 'missing', condValue: 1 },
+                  { ...astral, sheet: 'Unknown', condValue: 1 },
+                  { ...astral, dst: 'Anby', condValue: 0 },
+                ],
+              },
+              { tag: { ...hit, q: 'sheerDmg' } },
+              { tag: { q: 'atk', qt: 'final' } },
+            ],
+          },
+        ],
+      },
+      false,
+      false
+    )
+
+    const storage = createTestSandboxStorage()
+    new ZzzDatabase(1, storage).importZOOD(database.exportZOOD(), false, false)
+    const reloaded = new ZzzDatabase(1, storage)
+    const frames = reloaded.teams.get('Anby')?.frames
+    expect(frames?.map(({ ref }) => ref)).toEqual([
+      { ...hit, dim: 'standardDmg' },
+      undefined,
+      { sheet: 'stat', name: 'atk', dim: 'final' },
+    ])
+    expect(frames?.[0].conditionals).toEqual([
+      { ...astral, condValue: 3 },
+      { ...stunned, condValue: 1 },
+    ])
+  })
+
   it('should produce identical JSON across import/export cycles', () => {
     const dbStorage1 = createTestDBStorage('zzz')
     const database1 = new ZzzDatabase(1, dbStorage1)
