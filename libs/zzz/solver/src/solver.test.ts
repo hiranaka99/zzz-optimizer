@@ -52,24 +52,62 @@ const engine: ICachedWengine = {
   lock: false,
 }
 
+const filters: Parameters<typeof getEligibleEquipment>[1] = {
+  levelLow: 12,
+  levelHigh: 15,
+  useEquipped: false,
+  slot4: ['hp_'],
+  slot5: ['hp_'],
+  slot6: ['hp_'],
+  optWengine: true,
+  wlevelLow: 50,
+  wlevelHigh: 59,
+  useEquippedWengine: false,
+  wEngineTypes: ['stun'],
+}
+
+test('a level filter that empties a slot prevents both grouped and rainbow searches', () => {
+  const equipment = getEligibleEquipment(
+    'Anby',
+    { ...filters, optWengine: false, levelHigh: 14 },
+    allDiscSlotKeys.map((slot) => ({
+      ...disc(slot, 'AstralVoice'),
+      level: slot === '3' ? 15 : 14,
+    })),
+    [{ ...engine, location: 'Anby' }]
+  )
+  expect(equipment.wengines).toHaveLength(1)
+  expect(equipment.missingSlot).toBe('3')
+  for (const allowRainbow of [true, false]) {
+    expect(
+      createOptimizeConfig({
+        ...equipment,
+        allowRainbow,
+        characterKey: 'Anby',
+        calc: zzzCalculatorWithValues([]),
+        frames: [
+          {
+            tag: { et: 'own', sheet: 'AstralVoice', qt: 'common', q: 'count' },
+            multiplier: 1,
+          },
+        ],
+        setFilter2: [],
+        setFilter4: [],
+        statFilters: [],
+        numWorkers: 1,
+        numOfBuilds: 1,
+        setProgress: () => {},
+      })
+    ).toBeNull()
+  }
+})
+
 test('only eligible equipment can appear in the ranked builds', async () => {
   const discs = allDiscSlotKeys.map((slot) => disc(slot, 'AstralVoice'))
   discs[0].location = 'Anby'
   const equipment = getEligibleEquipment(
     'Anby',
-    {
-      levelLow: 12,
-      levelHigh: 15,
-      useEquipped: false,
-      slot4: ['hp_'],
-      slot5: ['hp_'],
-      slot6: ['hp_'],
-      optWengine: true,
-      wlevelLow: 50,
-      wlevelHigh: 59,
-      useEquippedWengine: false,
-      wEngineTypes: ['stun'],
-    },
+    filters,
     [
       ...discs,
       { ...disc('1', 'BloodwingNocturne'), location: 'Billy' },
@@ -161,6 +199,8 @@ test('changing worker count reuses the formula, changing the target scores the n
   }
   const first = createOptimizeConfig(args)!
   expect((await new Solver(first).results)[0].value).toBe(6)
+  // A run can raise its top-N threshold without changing the next search.
+  first.minimum[0] = 7
   const repeat = createOptimizeConfig({
     ...args,
     frames: structuredClone(args.frames),
@@ -168,6 +208,7 @@ test('changing worker count reuses the formula, changing the target scores the n
   })!
   expect(repeat.nodes).toBe(first.nodes)
   expect(repeat.numWorkers).toBe(2)
+  expect((await new Solver(repeat).results)[0]?.value).toBe(6)
   const changed = createOptimizeConfig({
     ...args,
     frames: [

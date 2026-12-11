@@ -5,7 +5,6 @@ import type {
   Progress,
   SolverConfig,
 } from '@genshin-optimizer/game-opt/solver'
-import { buildCount } from '@genshin-optimizer/game-opt/solver'
 import type { NumTagFree } from '@genshin-optimizer/pando/engine'
 import {
   constant,
@@ -35,6 +34,7 @@ import {
   StatFilterTagToTag,
 } from '@genshin-optimizer/zzz/db'
 import { type Calculator, Read, type Tag } from '@genshin-optimizer/zzz/formula'
+import { missingDiscSlot } from './eligibility'
 import { rainbowFilter } from './filters'
 
 export { getEligibleEquipment } from './eligibility'
@@ -204,7 +204,8 @@ function solverConfigFromBase(
   }: Pick<CreateSolverConfigArgs, 'numWorkers' | 'numOfBuilds' | 'setProgress'>
 ): SolverConfig<string> {
   return {
-    ...base,
+    nodes: base.nodes,
+    minimum: [...base.minimum], // each run owns its optimization threshold
     candidates,
     numWorkers,
     topN: numOfBuilds,
@@ -231,13 +232,10 @@ export function createSolverConfig(
 export function createOptimizeConfig(
   args: CreateSolverConfigArgs & { allowRainbow: boolean }
 ): SolverConfig<string> | null {
-  const cfg = createSolverConfig(args)
-  if (!buildCount(cfg.candidates)) return null
-  if (!args.allowRainbow) {
-    cfg.filter = rainbowFilter(args)
-    if (!cfg.filter?.length) return null // no valid group
-  }
-  return cfg
+  if (!args.wengines.length || missingDiscSlot(args.discsBySlot)) return null
+  if (args.allowRainbow) return createSolverConfig(args)
+  const filter = rainbowFilter(args)
+  return filter.length ? { ...createSolverConfig(args), filter } : null
 }
 
 function discCandidate(disc: ICachedDisc): Candidate<string> {

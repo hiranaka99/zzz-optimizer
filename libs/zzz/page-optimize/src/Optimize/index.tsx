@@ -87,12 +87,15 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
   const { optConfig, optConfigId } = useContext(OptConfigContext)
   const discs = useDataManagerValues(database.discs)
   const wengines = useDataManagerValues(database.wengines)
-  const { discsBySlot, wengines: filteredWengines } = useMemo(
+  const {
+    discsBySlot,
+    missingSlot,
+    wengines: filteredWengines,
+  } = useMemo(
     () => getEligibleEquipment(characterKey, optConfig, discs, wengines),
     [characterKey, optConfig, discs, wengines]
   )
   const target = useMemo(() => toTag(ref), [ref])
-  const missingSlot = allDiscSlotKeys.find((slot) => !discsBySlot[slot].length)
   const missingInput =
     !target || !calc
       ? t('missingTarget')
