@@ -44,6 +44,9 @@ export class Solver<ID extends string | number> {
   constructor(cfg: SolverConfig<ID>) {
     const { progress } = this
     const { topN, numWorkers, setProgress } = cfg
+    if (!Number.isSafeInteger(numWorkers) || numWorkers < 1)
+      throw new RangeError('Worker count must be a positive integer')
+
     // A globally stronger candidate may be illegal in a particular group.
     // Workers already prune each work item after restricting it to its IDs.
     const { nodes, minimum, candidates } = cfg.filter

@@ -96,6 +96,13 @@ test('one indivisible search only starts one worker', async () => {
   await expect(solver.results).rejects.toBe('cancel')
 })
 
+test('a zero worker limit cannot leave a search waiting forever', () => {
+  const Worker = vi.fn(BrowserWorker)
+  vi.stubGlobal('Worker', Worker)
+  expect(() => new Solver({ ...config(), numWorkers: 0 })).toThrow(/worker/i)
+  expect(Worker).not.toHaveBeenCalled()
+})
+
 test('a failure creating the second worker releases the first', async () => {
   const workers: BrowserWorker[] = []
   vi.stubGlobal(
