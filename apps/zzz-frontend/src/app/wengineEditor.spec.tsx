@@ -100,6 +100,42 @@ it('keeps the filtered view and saved copy when the player dismisses a hidden ad
   ])
 })
 
+it('reveals from zero matches by clearing the conflicting query and widening only excluded filters', async () => {
+  const storage = createTestSandboxStorage()
+  const db = new ZzzDatabase(1, storage)
+  db.displayWengine.set({
+    specialty: ['attack'],
+    rarity: ['B'],
+    locked: ['unlocked'],
+    showInventory: false,
+    showEquipped: false,
+    locations: ['Nicole'],
+  })
+  renderInventory(db)
+  const search = screen.getByRole<HTMLInputElement>('textbox', {
+    name: page_wengine.wengineName,
+  })
+  fireEvent.change(search, { target: { value: 'Lunar' } })
+  await addVault()
+  expect(screen.getByText(page_wengine.inventory.noMatches)).toBeTruthy()
+  expect(search.value).toBe('Lunar')
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Show added W-Engine' }))
+  })
+  expect(search.value).toBe('')
+  expect(document.activeElement).toBe(screen.getByRole('listitem'))
+  expect(screen.getByText(wengineNames_gen.TheVault)).toBeTruthy()
+  // The Vault's specialty and rank come from stats/Data/Wengine/TheVault.json.
+  expect(new ZzzDatabase(1, storage).displayWengine.get()).toMatchObject({
+    specialty: ['attack', 'support'],
+    rarity: ['B', 'A'],
+    locked: ['unlocked'],
+    showInventory: true,
+    showEquipped: false,
+    locations: ['Nicole'],
+  })
+})
+
 it('reveals the exact new copy beyond the mounted rows and keeps matching restrictions', async () => {
   const storage = createTestSandboxStorage()
   const db = new ZzzDatabase(1, storage)
