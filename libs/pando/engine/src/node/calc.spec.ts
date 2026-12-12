@@ -9,6 +9,26 @@ const keys = compileTagMapKeys([
 ])
 
 describe('Calculator', () => {
+  it('shares a compiled catalog while isolating team entries and results', () => {
+    const tag = { cat1: 'val1' }
+    const catalog = compileTagMapValues(keys, [{ tag, value: constant(5) }])
+    const base = new Calculator(keys, catalog)
+    const team = (value: number) =>
+      new Calculator(
+        keys,
+        catalog,
+        compileTagMapValues(keys, [{ tag, value: constant(value) }])
+      )
+    const first = team(3)
+    const second = team(7)
+    const query = read(tag, 'sum')
+    expect(first.compute(query).val).toBe(8)
+    expect(second.compute(query).val).toBe(12)
+    expect(base.compute(query).val).toBe(5)
+    expect(new Calculator(keys, catalog).nodes).toBe(base.nodes)
+    const updated = compileTagMapValues(keys, [{ tag, value: constant(9) }])
+    expect(new Calculator(keys, updated).compute(query).val).toBe(9)
+  })
   it('is initializable with no entry', () => {
     new Calculator(keys)
   })
@@ -54,6 +74,23 @@ describe('Calculator', () => {
   })
 
   describe('withTag', () => {
+    it('preserves calculator subclasses that require constructor data', () => {
+      class TeamCalculator extends Calculator {
+        constructor(readonly team: { stats: number[] }) {
+          super(
+            keys,
+            compileTagMapValues(keys, [
+              { tag: { cat1: 'val1' }, value: constant(team.stats[0]) },
+            ])
+          )
+        }
+      }
+      const base = new TeamCalculator({ stats: [42] })
+      const tagged = base.withTag({ cat1: 'val1' })
+      expect(tagged).toBeInstanceOf(TeamCalculator)
+      expect(tagged.team).toBe(base.team)
+      expect(tagged.compute(read({})).val).toBe(42)
+    })
     // 1 suffix means it includes `cat1:val1`
     const calc = new Calculator(keys)
     const calc1 = calc.withTag({ cat1: 'val1' })

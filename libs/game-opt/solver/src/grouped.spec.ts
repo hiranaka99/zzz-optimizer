@@ -1,0 +1,236 @@
+// @vitest-environment node
+import { cmpGE, read } from '@genshin-optimizer/pando/engine'
+import { Solver } from './index.js'
+import { Worker as SolverWorker } from './worker.js'
+import type { Command } from './workerHandle.js'
+
+afterEach(() => vi.unstubAllGlobals())
+
+function captureWorkerMessages() {
+  const messages: Command[] = []
+  vi.stubGlobal(
+    'Worker',
+    class {
+      postMessage(message: Command) {
+        messages.push(message)
+      }
+      terminate() {}
+    }
+  )
+  return messages
+}
+
+test('a worker evaluates the best bound first even within a batch', async () => {
+  const messages = captureWorkerMessages()
+  const solver = new Solver({
+    nodes: [read({ q: 'score' }, 'sum')],
+    minimum: [Number.NEGATIVE_INFINITY],
+    candidates: [
+      [
+        { id: 1, score: 1 },
+        { id: 2, score: 2 },
+        { id: 3, score: 9 },
+      ],
+      [{ id: 4, score: 1 }],
+    ],
+    filter: [
+      [[1], [4]],
+      [[2], [4]],
+      [[3], [4]],
+    ],
+    topN: 1,
+    numWorkers: 1,
+    setProgress: vi.fn(),
+  })
+  const [browser] = solver.info.keys()
+  solver.idle(browser)
+  const init = messages.find((m) => m.ty === 'init')!
+  const batch = messages.find((m) => m.ty === 'add')!
+  const worker = new SolverWorker(init)
+  worker.add(batch.works)
+  worker.compute()
+  expect(worker.resetProgress().builds).toEqual([{ ids: [3, 4], value: 10 }])
+  solver.terminate('cancel')
+  await expect(solver.results).rejects.toBe('cancel')
+})
+
+test('a raised cutoff rejects lower groups on arrival and preserves ties', () => {
+  const worker = new SolverWorker({
+    nodes: [read({ q: 'score' }, 'sum')],
+    minimum: [0],
+    candidates: [
+      [
+        { id: 1, score: 9 },
+        { id: 2, score: 10 },
+      ],
+    ],
+    topN: 1,
+  })
+  worker.setOptThreshold(10)
+  worker.add([
+    { ids: [[1]], count: 1, upperBound: 9 },
+    { ids: [[2]], count: 1, upperBound: 10 },
+  ])
+  expect(worker.resetProgress()).toMatchObject({ remaining: 1, skipped: 1 })
+  worker.compute()
+  expect(worker.resetProgress()).toMatchObject({
+    remaining: 0,
+    computed: 1,
+    builds: [{ ids: [2], value: 10 }],
+  })
+})
+
+test('a recipient can reject a donated partition using the original group bound', () => {
+  const candidates = Array.from({ length: 6 }, () =>
+    Array.from({ length: 10 }, (_, id) => ({ id, score: id }))
+  )
+  const makeWorker = () =>
+    new SolverWorker({
+      nodes: [read({ q: 'score' }, 'sum')],
+      minimum: [0],
+      candidates,
+      topN: 1,
+    })
+  const donor = makeWorker()
+  donor.add([
+    {
+      ids: candidates.map((slot) => slot.map((c) => c.id)),
+      count: 1_000_000,
+      upperBound: 54,
+    },
+  ])
+  const recipient = makeWorker()
+  recipient.setOptThreshold(55)
+  recipient.add(donor.steal(500_000))
+  expect(recipient.resetProgress()).toMatchObject({
+    remaining: 0,
+    skipped: 500_000,
+  })
+  donor.setOptThreshold(55)
+  donor.compute()
+  expect(donor.resetProgress()).toMatchObject({
+    remaining: 0,
+    skipped: 500_000,
+  })
+})
+
+test('partitions with the same bonus share a graph without freezing their individual stats', async () => {
+  const messages = captureWorkerMessages()
+  const score = read({ q: 'score' }, 'sum')
+  const solver = new Solver({
+    nodes: [cmpGE(read({ q: 'set' }, 'sum'), 1, score, 0)],
+    minimum: [1],
+    candidates: [
+      [
+        { id: 1, set: 1, score: 1 },
+        { id: 2, score: 6 },
+      ],
+      [
+        { id: 3, set: 1, score: 2 },
+        { id: 4, score: 10 },
+      ],
+    ],
+    filter: [
+      [[2], [4]],
+      [[1], [3]],
+      [[1], [4]],
+      [[2], [3]],
+    ],
+    groupReadKeys: ['set'],
+    topN: 3,
+    numWorkers: 1,
+    setProgress: vi.fn(),
+  })
+  expect(solver.progress).toMatchObject({ total: 4, skipped: 1 })
+  const [browser] = solver.info.keys()
+  solver.idle(browser)
+  const batch = messages.find((m) => m.ty === 'add')!
+  const [first, second] = batch.works
+  expect(first.nodes).toEqual([score])
+  expect(second.nodes).toBe(first.nodes)
+  const worker = new SolverWorker(messages.find((m) => m.ty === 'init')!)
+  worker.add(batch.works)
+  while (worker.hasWork()) worker.compute()
+  expect(worker.resetProgress().builds).toEqual([
+    { ids: [1, 4], value: 11 },
+    { ids: [2, 3], value: 8 },
+  ])
+  solver.terminate('cancel')
+  await expect(solver.results).rejects.toBe('cancel')
+})
+
+test('workers receive only eligible choices and branches, including weaker choices required by a group', async () => {
+  const messages = captureWorkerMessages()
+  const score = read({ q: 'score' }, 'sum')
+  const solver = new Solver({
+    nodes: [cmpGE(read({ q: 'bonus' }, 'sum'), 1, 100, score)],
+    minimum: [Number.NEGATIVE_INFINITY],
+    candidates: [
+      [
+        { id: 1, score: 9 },
+        { id: 2, score: 1 },
+        { id: 3, bonus: 1 },
+      ],
+      [
+        { id: 4, score: 1 },
+        { id: 5, score: 20 },
+      ],
+    ],
+    filter: [
+      [[1], [4]],
+      [[2], [5]],
+    ],
+    topN: 1,
+    numWorkers: 1,
+    setProgress: vi.fn(),
+  })
+  expect(messages[0]).toMatchObject({
+    ty: 'init',
+    nodes: [score],
+    candidates: [
+      [{ id: 1 }, { id: 2 }],
+      [{ id: 4 }, { id: 5 }],
+    ],
+  })
+  solver.terminate('cancel')
+  await expect(solver.results).rejects.toBe('cancel')
+})
+
+test('impossible groups finish before worker startup, even when the union meets the limit', async () => {
+  const Worker = vi.fn(
+    class {
+      postMessage() {}
+    }
+  )
+  vi.stubGlobal('Worker', Worker)
+  const solver = new Solver({
+    nodes: [read({ q: 'score' }, 'sum')],
+    minimum: [15],
+    candidates: [
+      [
+        { id: 1, score: 10 },
+        { id: 2, score: 1 },
+      ],
+      [
+        { id: 3, score: 10 },
+        { id: 4, score: 1 },
+      ],
+    ],
+    filter: [
+      [[1], [4]],
+      [[2], [3]],
+    ],
+    topN: 1,
+    numWorkers: 8,
+    setProgress: vi.fn(),
+  })
+  expect(Worker).not.toHaveBeenCalled()
+  await expect(solver.results).resolves.toEqual([])
+  expect(solver.progress).toEqual({
+    total: 2,
+    remaining: 0,
+    skipped: 2,
+    computed: 0,
+    failed: 0,
+  })
+})

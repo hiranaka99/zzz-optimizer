@@ -10,7 +10,7 @@ import type {
   SkillKey,
   WengineKey,
 } from '@genshin-optimizer/zzz/consts'
-import { Translate } from '@genshin-optimizer/zzz/i18n'
+import { Translate } from '@genshin-optimizer/zzz/i18n/translate'
 import type { SxProps, Theme, TooltipProps } from '@mui/material'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'

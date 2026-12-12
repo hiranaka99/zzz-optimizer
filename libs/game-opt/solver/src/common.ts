@@ -1,4 +1,7 @@
-import type { Candidate as BaseCnd } from '@genshin-optimizer/pando/engine'
+import type {
+  Candidate as BaseCnd,
+  NumTagFree,
+} from '@genshin-optimizer/pando/engine'
 
 export const splitThreshold = 2_000_000 // split if there are more possible builds than this
 export const minKeep = splitThreshold / 16 // permit smaller donations near the end of a search
@@ -8,6 +11,9 @@ export type BuildResult<ID = Candidate['id']> = { value: number; ids: ID[] }
 /** Eligible IDs in candidate slot order. Groups may share slot lists. */
 export type CandidateGroup<ID> = readonly (readonly ID[])[]
 export interface Work {
+  /** Shared within a dispatch batch. Stolen work can use the global graph. */
+  nodes?: NumTagFree[]
+  upperBound?: number
   ids: CandidateGroup<Candidate['id']>
   count: number // # of possible builds
 }

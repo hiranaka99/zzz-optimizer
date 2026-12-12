@@ -150,16 +150,16 @@ export class Calculator<
     _n: AnyNode,
     result: CalcResult<string | number, CalcMeta<Tag_, COp>>
   ): CalcResult<string | number, CalcMeta<Tag_, COp>> {
-    const { val } = result
-    const meta = { ...result.meta }
-    let dirty = false
-
-    const newUsedCats = new Set([...meta.usedCats, ...Object.keys(entryTag)])
-    if (meta.usedCats.size !== newUsedCats.size) {
-      meta.usedCats = newUsedCats
-      dirty = true
+    const { val, meta } = result
+    let usedCats = meta.usedCats
+    for (const key in entryTag) {
+      if (!Object.hasOwn(entryTag, key) || usedCats.has(key)) continue
+      if (usedCats === meta.usedCats) usedCats = new Set(usedCats)
+      usedCats.add(key)
     }
-    return dirty ? { val, meta: Object.freeze(meta) } : result
+    return usedCats === meta.usedCats
+      ? result
+      : { val, meta: Object.freeze({ ...meta, usedCats }) }
   }
 
   listFormulas(read: Read<Tag_>): Read<Tag_>[] {

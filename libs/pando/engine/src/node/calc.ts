@@ -23,28 +23,43 @@ export type PreRead<M> = Partial<
 const getV = <V, M>(n: CalcResult<V, M>[]) => extract(n, 'val')
 
 export type CalcResult<V, M> = { val: V; meta: M }
+type Catalog = RawTagMapValues<AnyNode | ReRead>
+const catalogs = new WeakMap<Catalog, TagMapSubsetValues<AnyNode | ReRead>>()
+
 export class Calculator<M = any> {
   nodes: TagMapSubsetValues<AnyNode | ReRead>
   cache: DedupTag<PreRead<M>>
   calc: DedupTag<this>
 
+  /** Reuse the immutable first catalog. Recompile it when the loaded sheets change. */
   constructor(
     rawKeys: RawTagMapKeys,
-    ...values: RawTagMapValues<AnyNode | ReRead>[]
+    catalog: Catalog = {},
+    ...extras: Catalog[]
   ) {
     const keys = new TagMapKeys(rawKeys)
-    this.nodes = new TagMapSubsetValues(keys.tagLen, mergeTagMapValues(values))
+    let base = catalogs.get(catalog)
+    if (!base) {
+      base = new TagMapSubsetValues(keys.tagLen, catalog)
+      catalogs.set(catalog, base)
+    }
+    this.nodes = extras.length
+      ? new TagMapSubsetValues(keys.tagLen, mergeTagMapValues(extras), base)
+      : base
     this.cache = new DedupTags(keys).at({})
     this.calc = new DedupTags(keys).at({})
     this.calc.val = this
   }
   withTag(tag: Tag): this {
     const calc = this.calc.with(tag)
-    return (calc.val ??= Object.assign(
-      new (this.constructor as any)(this.cache.keys),
-      this,
-      { cache: this.cache.with(tag), calc }
-    ))
+    if (calc.val) return calc.val
+    const tagged: this = Object.assign(
+      Object.create(Object.getPrototypeOf(this)),
+      this
+    )
+    tagged.cache = this.cache.with(tag)
+    tagged.calc = calc
+    return (calc.val = tagged)
   }
 
   gather<V extends number | string = number | string>(
@@ -63,13 +78,14 @@ export class Calculator<M = any> {
 
   _gather(cache: TagCache<M>): PreRead<M> {
     if (cache.val) return cache.val
-    const pre = this.nodes
-      .entries(cache.id)
-      .flatMap(({ tag, value: n }) =>
-        n.op === 'reread'
-          ? this._gather(cache.with(n.tag)).pre
-          : [this.markGathered(cache.tag, tag, n, this._compute(n, cache))]
-      )
+    const pre: PreRead<M>['pre'] = []
+    for (const { tag, value: n } of this.nodes.entries(cache.id)) {
+      if (n.op === 'reread') {
+        for (const result of this._gather(cache.with(n.tag)).pre)
+          pre.push(result)
+      } else
+        pre.push(this.markGathered(cache.tag, tag, n, this._compute(n, cache)))
+    }
     return (cache.val = { pre })
   }
 
