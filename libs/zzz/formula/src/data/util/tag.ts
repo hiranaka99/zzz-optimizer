@@ -183,7 +183,8 @@ export const ownTag = {
     sharp_def_mult_: fixed,
     res_mult_: fixed,
     dmg_taken_mult_: fixed,
-    stunned_mult_: fixed,
+    // Personal additions stack with the shared enemy multiplier.
+    stunned_mult_: agg,
     mv_mult_: agg,
     sheer_mult_: fixed,
     sharp_mult_: fixed,
