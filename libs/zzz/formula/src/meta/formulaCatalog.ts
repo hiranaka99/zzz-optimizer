@@ -38437,6 +38437,19 @@ export const formulaCatalog = {
       abilityKey: 'AssistFollowUpReturnToDaylight',
       hitIndex: '0',
     },
+    m4_shield: {
+      sheet: 'Pyrois',
+      name: 'm4_shield',
+      dims: {
+        shield: {
+          et: 'own',
+          qt: 'formula',
+          q: 'shield',
+          sheet: 'Pyrois',
+          name: 'm4_shield',
+        },
+      },
+    },
   },
   Qingyi: {
     standardDmgInst: {

@@ -1,5 +1,10 @@
 {
   "incompleteSheet": "The Core Passive, Additional Ability and effects of Mindscapes 1 and 4 are not modelled yet.",
+  "ability_crit_dmg_": "Glorious Legion CRIT DMG",
+  "m1_crit_": "CRIT Rate",
+  "m4_shield": "Sun’s Halo Perfect Block shield",
+  "sunsHaloShield": "Sun’s Halo shield is active",
+  "m4_dazeInc_": "Daze increase while shielded",
   "radiantEdgeStacks": "<strong>Radiant Edge</strong> stacks before the hit (+{{stacksFromContamination}} from Contamination, +{{stacksFromSwordstorm}} from Unbound Swordstorm)",
   "contamination": "Enemy is affected by <strong>Contamination</strong>",
   "windswept": "Enemy is <strong>Windswept</strong>",

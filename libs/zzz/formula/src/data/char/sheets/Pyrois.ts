@@ -1,15 +1,17 @@
-import { cmpGE } from '@genshin-optimizer/pando/engine'
+import { cmpGE, prod, sum } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
 import { ifWindswept } from '../../common/anomaly'
 import {
   allBoolConditionals,
   allNumConditionals,
+  customShield,
   own,
   ownBuff,
   percent,
   register,
   registerBuff,
+  team,
 } from '../../util'
 import {
   dmgDazeAndAnomOverride,
@@ -25,7 +27,7 @@ const baseTag = getBaseTag(data_gen)
 
 const { char } = own
 
-const { contamination } = allBoolConditionals(key)
+const { contamination, sunsHaloShield } = allBoolConditionals(key)
 // Stacks available just before the hit. Each eligible hit spends one stack.
 const { radiantEdgeStacks } = allNumConditionals(
   key,
@@ -84,6 +86,38 @@ const sheet = register(
       undefined,
       m6_radiantEdge_addlMult_,
       m6_contamination_addlMult_
+    )
+  ),
+
+  ...customShield(
+    'm4_shield',
+    cmpGE(char.mindscape, 4, prod(own.final.hp, percent(dm.m4.shield_)))
+  ),
+
+  // Buffs
+  registerBuff(
+    'ability_crit_dmg_',
+    ownBuff.combat.crit_dmg_.add(
+      cmpGE(
+        sum(
+          team.common.count.withSpecialty('stun'),
+          team.common.count.withSpecialty('support')
+        ),
+        1,
+        percent(dm.ability.crit_dmg_)
+      )
+    )
+  ),
+
+  registerBuff(
+    'm1_crit_',
+    ownBuff.combat.crit_.add(cmpGE(char.mindscape, 1, percent(dm.m1.crit_)))
+  ),
+
+  registerBuff(
+    'm4_dazeInc_',
+    ownBuff.combat.dazeInc_.add(
+      cmpGE(char.mindscape, 4, sunsHaloShield.ifOn(percent(dm.m4.dazeInc_)))
     )
   ),
 

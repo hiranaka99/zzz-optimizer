@@ -12,6 +12,39 @@ const { stacksFromContamination, stacksFromSwordstorm } =
   mappedStats.char[key].m6
 
 const sheet = createBaseSheet(key, {
+  ability: [
+    {
+      type: 'fields',
+      fields: [
+        {
+          title: ch('ability_crit_dmg_'),
+          fieldRef: buff.ability_crit_dmg_.tag,
+        },
+      ],
+    },
+  ],
+  m1: [
+    {
+      type: 'fields',
+      fields: [{ title: ch('m1_crit_'), fieldRef: buff.m1_crit_.tag }],
+    },
+  ],
+  m4: [
+    {
+      type: 'fields',
+      fields: [
+        { title: ch('m4_shield'), fieldRef: Pyrois.formulas.m4_shield.tag },
+      ],
+    },
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('sunsHaloShield'),
+        metadata: cond.sunsHaloShield,
+        fields: [{ title: ch('m4_dazeInc_'), fieldRef: buff.m4_dazeInc_.tag }],
+      },
+    },
+  ],
   m6: [
     {
       type: 'conditional',

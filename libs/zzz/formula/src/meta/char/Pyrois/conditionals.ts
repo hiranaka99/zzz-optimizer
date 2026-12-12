@@ -9,4 +9,5 @@ export const conditionals = {
     min: 0,
     max: 3,
   },
+  sunsHaloShield: { sheet: 'Pyrois', name: 'sunsHaloShield', type: 'bool' },
 } as const
