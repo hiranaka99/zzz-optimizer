@@ -426,25 +426,75 @@ it('reports an empty set search only on Optimize and clears it when the filters 
   expect(start.disabled).toBe(false)
 })
 
+it('saves a DMG Bonus stat limit and toggles and removes it independently of ATK', async () => {
+  const { database, storage } = setupRemielle()
+  const view = await renderOptimize(database)
+  const button = (name: string) => screen.getByRole('button', { name })
+  const select = async (label: string, option: string, current?: string) => {
+    fireEvent.click(button(label))
+    if (current)
+      expect(
+        screen.getByRole('menuitemradio', { name: current, checked: true })
+      ).toBeTruthy()
+    fireEvent.click(
+      screen.getByRole(current ? 'menuitemradio' : 'menuitem', { name: option })
+    )
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+  }
+  await select('Add stat limit', 'ATK')
+  const atk = screen.getByRole('textbox', { name: 'Minimum ATK' })
+  fireEvent.change(atk, { target: { value: '1500' } })
+  fireEvent.blur(atk)
+  await select('Add stat limit', 'DMG Bonus%')
+  await select('DMG Bonus attribute: No attribute', 'Electric', 'No attribute')
+  await select('Electric DMG Bonus value type: Final', 'Combat', 'Final')
+  fireEvent.click(button('Minimum Electric DMG Bonus'))
+  const bonus = () =>
+    screen.getByRole<HTMLInputElement>('textbox', {
+      name: 'Maximum Electric DMG Bonus%',
+    })
+  act(() => bonus().focus())
+  fireEvent.change(bonus(), { target: { value: '12.5' } })
+  fireEvent.keyDown(bonus(), { key: 'Enter' })
+  expect(document.activeElement).toBe(bonus())
+  expect(bonus().value).toBe('12.5')
+  const toggle = () => button('Enable Electric DMG Bonus limit')
+  expect(toggle().getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(toggle())
+  expect(toggle().getAttribute('aria-pressed')).toBe('false')
+  expect(button('Enable ATK limit').getAttribute('aria-pressed')).toBe('true')
+
+  view.unmount()
+  await renderOptimize(new ZzzDatabase(1, storage))
+  expect(bonus().value).toBe('12.5')
+  expect(button('Electric DMG Bonus value type: Combat')).toBeTruthy()
+  expect(toggle().getAttribute('aria-pressed')).toBe('false')
+  fireEvent.click(toggle())
+  expect(toggle().getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(button('Delete Electric DMG Bonus limit'))
+  expect(screen.queryByRole('button', { name: /DMG Bonus/ })).toBeNull()
+  expect(screen.getByDisplayValue('1500')).toBe(
+    screen.getByRole('textbox', { name: 'Minimum ATK' })
+  )
+  expect(button('Enable ATK limit').getAttribute('aria-pressed')).toBe('true')
+}, 30000)
+
 it('keeps focus when committing a stat limit and distinguishes empty, current and previous results', async () => {
   const { database, configId } = await openOptimize({
     optWengine: true,
     useEquipped: true,
-    statFilters: [
-      {
-        tag: { q: 'atk', qt: 'final' },
-        value: 0,
-        isMax: false,
-        disabled: false,
-      },
-    ],
   })
   act(() => targetTurboVolt(database))
-  const limit = screen.getByPlaceholderText('Stat Value')
+  fireEvent.click(screen.getByRole('button', { name: 'Add stat limit' }))
+  fireEvent.click(screen.getByRole('menuitem', { name: 'ATK' }))
+  const limit = screen.getByRole<HTMLInputElement>('textbox', {
+    name: 'Minimum ATK',
+  })
   act(() => limit.focus())
   fireEvent.change(limit, { target: { value: '999999' } })
   fireEvent.keyDown(limit, { key: 'Enter' })
   expect(limit.matches(':focus')).toBe(true)
+  expect(limit.value).toBe('999999')
 
   const start = () =>
     fireEvent.click(screen.getByRole('button', { name: /^optimize$/i }))
@@ -455,9 +505,8 @@ it('keeps focus when committing a stat limit and distinguishes empty, current an
   expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe(
     '100'
   )
-  fireEvent.click(
-    screen.getByRole('button', { name: 'Delete Stat Constraint' })
-  )
+  fireEvent.click(screen.getByRole('button', { name: 'Delete ATK limit' }))
+  expect(screen.queryByRole('textbox', { name: 'Minimum ATK' })).toBeNull()
   start()
   expect(
     await screen.findByText(/Build 1:/, {}, { timeout: 10000 })
