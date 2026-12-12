@@ -103,6 +103,7 @@ it('defers search controls until first visit and keeps a running search across S
   expect(screen.queryByText('Optimize Wengine')).toBeNull()
   const builds = screen.getByRole('tab', { name: 'Optimize & Builds' })
   fireEvent.click(builds)
+  await screen.findByText('Disc Filter Config')
   const Worker = vi.fn(BrowserWorker)
   vi.stubGlobal('Worker', Worker)
   vi.useFakeTimers()
