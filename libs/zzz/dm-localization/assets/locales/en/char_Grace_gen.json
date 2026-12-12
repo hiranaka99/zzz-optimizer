@@ -99,6 +99,20 @@
       "params": [
         " "
       ]
+    },
+    "VortexClusterGrenadeBaseMultiplier": {
+      "name": "Vortex Cluster Grenade Base Multiplier",
+      "desc": "",
+      "params": [
+        " "
+      ]
+    },
+    "PulseGrenadeMultiplier": {
+      "name": "Pulse Grenade Multiplier",
+      "desc": "",
+      "params": [
+        " "
+      ]
     }
   },
   "chain": {

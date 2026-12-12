@@ -23,7 +23,13 @@ import {
   teamBuff,
 } from '../../util'
 import { gnawed } from '../janeConditionals'
-import { entriesForChar, getBaseTag, registerAllDmgDazeAndAnom } from '../util'
+import {
+  dmgDazeAndAnomOverride,
+  enhancedAttackGate,
+  entriesForChar,
+  getBaseTag,
+  registerAllDmgDazeAndAnom,
+} from '../util'
 
 const key: CharacterKey = 'Jane'
 const data_gen = allStats.char[key]
@@ -41,7 +47,21 @@ const sheet = register(
   entriesForChar(data_gen),
 
   // Formulas
-  ...registerAllDmgDazeAndAnom(key, dm),
+  ...registerAllDmgDazeAndAnom(
+    key,
+    dm,
+    // ZZZ 3.4, HakushinData c89ce79, character/1261.json:1183-1186,
+    // 1305-1360, 2110-2120. Energy is managed by the player.
+    dmgDazeAndAnomOverride(
+      dm,
+      'special',
+      'EXSpecialAttackAerialSweepOnslaught',
+      0,
+      { ...baseTag, damageType1: 'exSpecial', damageType2: 'dash' },
+      'atk',
+      ...enhancedAttackGate(passion)
+    )
+  ),
 
   ...customDmg(
     'm6_additional_dmg',

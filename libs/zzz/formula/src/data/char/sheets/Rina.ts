@@ -20,6 +20,7 @@ import {
 } from '../../util'
 import {
   dmgDazeAndAnomOverride,
+  enhancedAttackGate,
   entriesForChar,
   registerAllDmgDazeAndAnom,
 } from '../util'
@@ -63,6 +64,34 @@ const sheet = register(
       1,
       { damageType1: 'basic' },
       'atk'
+    ),
+    // Spotless cycles one stage per trigger (ZenlessData e3945772,
+    // Rina_Upgrade_01.json:834–961). At six Fright stacks Midnight replaces
+    // that stage (3.4 HakushinData c89ce79, character/1211.json:270–278).
+    // ZZZ Analytics logs A–C in hiranaka99/zzz-optimizer#78: 1211023–24
+    // are Physical, 1211025 is Electric. Companion 1211026 deals no damage.
+    ...dm.basic.BasicAttackMorningCleanup.map((_, stage) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackMorningCleanup',
+        stage,
+        {
+          attribute: stage < 2 ? 'physical' : 'electric',
+          damageType1: 'basic',
+        },
+        'atk',
+        ...enhancedAttackGate()
+      )
+    ),
+    dmgDazeAndAnomOverride(
+      dm,
+      'basic',
+      'BasicAttackMidnightCleanup',
+      0,
+      { attribute: 'electric', damageType1: 'basic' },
+      'atk',
+      ...enhancedAttackGate()
     ),
     // Dash attack is physical
     dmgDazeAndAnomOverride(

@@ -36,6 +36,7 @@ import {
 } from '../common/vortexAttribution'
 import type { DamageType, DmgTag, FormulaArg, Stat } from '../util'
 import {
+  type allBoolConditionals,
   customAnomalyBuildup,
   customAnomalyDmg,
   customDaze,
@@ -65,6 +66,18 @@ type SkillOverides = Partial<
 
 export function getBaseTag(data_gen: CharacterDatum): DmgTag {
   return { attribute: data_gen.attribute }
+}
+
+/** Gate both the listing and final hit, since flat DMG is added after Base DMG. */
+export function enhancedAttackGate(
+  condition?: ReturnType<typeof allBoolConditionals>[string]
+) {
+  const unlocked = cmpGE(own.char.potential, 1, 1)
+  const active = condition?.ifOn(unlocked) ?? unlocked
+  return [
+    { cond: cmpGE(active, 1, 'infer', '') },
+    ownBuff.formula.standardDmg.add(active),
+  ] as const
 }
 
 /** A value that grows with a skill's level: `base + perLevel × level` */
