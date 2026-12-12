@@ -31,7 +31,6 @@ beforeAll(async () => {
   i18n.addResourceBundle('en', 'char_Velina', english)
   i18n.addResourceBundle('en', 'char_Velina_gen', generated)
   i18n.addResourceBundle('en', 'sheet', sheetLabels)
-  vi.stubEnv('NODE_ENV', 'development')
   vi.stubGlobal(
     'ResizeObserver',
     class {
@@ -43,7 +42,6 @@ beforeAll(async () => {
 
 afterAll(() => {
   vi.unstubAllGlobals()
-  vi.unstubAllEnvs()
 })
 
 function sheet(mindscape: number, mate: 'Roxy' | 'Anby') {

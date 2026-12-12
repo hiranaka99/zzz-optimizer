@@ -1,16 +1,12 @@
-import { cmpGE } from '@genshin-optimizer/pando/engine'
+import { max, min, prod, sum } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
 import {
-  allBoolConditionals,
-  allListConditionals,
-  allNumConditionals,
-  enemyDebuff,
   own,
   ownBuff,
+  percent,
   register,
-  registerBuff,
-  teamBuff,
+  registerBuffFormula,
 } from '../../util'
 import { entriesForChar, registerAllDmgDazeAndAnom } from '../util'
 import { windsweptBuffs } from '../velinaTeaParty'
@@ -19,12 +15,12 @@ const key: CharacterKey = 'Velina'
 const data_gen = allStats.char[key]
 const dm = mappedStats.char[key]
 
-const { char } = own
-
-// TODO: Add conditionals
-const { boolConditional } = allBoolConditionals(key)
-const { listConditional } = allListConditionals(key, ['val1', 'val2'])
-const { numConditional } = allNumConditionals(key, true, 0, 2)
+// Breeze in Bloom uses fractional steps of initial Energy Regen.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Velina_UniqueSkill.json#L350-L405
+const steps = prod(
+  max(0, sum(own.initial.enerRegen, -dm.core.initEnerRegen)),
+  1 / dm.core.enerRegenStep
+)
 
 const sheet = register(
   key,
@@ -35,17 +31,21 @@ const sheet = register(
   ...registerAllDmgDazeAndAnom(key, dm),
 
   // Buffs
-  windsweptBuffs,
-  registerBuff(
-    'm6_dmg_',
+  registerBuffFormula(
+    'core_common_dmg_',
     ownBuff.combat.common_dmg_.add(
-      cmpGE(char.mindscape, 6, boolConditional.ifOn(1))
+      min(
+        percent(dm.core.max_common_dmg_),
+        prod(steps, percent(dm.core.common_dmg_))
+      )
     )
   ),
-  registerBuff(
-    'team_dmg_',
-    teamBuff.combat.common_dmg_.add(listConditional.map({ val1: 1, val2: 2 }))
+  registerBuffFormula(
+    'core_anomMas',
+    ownBuff.combat.anomMas.add(
+      min(dm.core.max_anomMas, prod(steps, dm.core.anomMas))
+    )
   ),
-  registerBuff('enemy_defRed_', enemyDebuff.common.defRed_.add(numConditional))
+  windsweptBuffs
 )
 export default sheet

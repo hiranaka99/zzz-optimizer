@@ -43,8 +43,18 @@ const dm = {
     AssistFollowUpNegotiationTechniques:
       data_gen.skillParams['assist']['AssistFollowUpNegotiationTechniques'],
   },
-  // CNPRODWin3.4.0, rev 21230404. Generated parameters follow description
-  // order. The configured overrides set the runtime values.
+  // CNPRODWin3.4.0 rev 21230404, Velina_UniqueSkill overrides 15611201–15611207.
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L17598-L17729
+  core: {
+    initEnerRegen: data_gen.coreParams[0][0],
+    enerRegenStep: data_gen.coreParams[1][0],
+    common_dmg_: data_gen.coreParams[2][0],
+    max_common_dmg_: data_gen.coreParams[3][0],
+    anomMas: data_gen.coreParams[4][0],
+    max_anomMas: data_gen.coreParams[5][0],
+  },
+  // Generated parameters follow description order. The configured overrides
+  // set the runtime values (15611301, 15611101 and 15611102).
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L17522-L17748
   ability: {
     windAnomaly_dmg_: data_gen.abilityParams[0], // AS_WindBuffDamageRatio

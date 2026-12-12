@@ -8,11 +8,15 @@ const [, ch] = trans('char', key)
 const buff = Velina.buffs
 
 function buffField(name: keyof typeof buff) {
-  return { title: ch(name), fieldRef: buff[name].tag }
+  return { title: ch(name), fieldRef: buff[name].tag, showZero: true }
 }
 
 const sheet = createBaseSheet(key, {
   core: [
+    {
+      type: 'fields',
+      fields: [buffField('core_common_dmg_'), buffField('core_anomMas')],
+    },
     {
       type: 'conditional',
       conditional: {
