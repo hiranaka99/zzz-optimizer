@@ -1,29 +1,43 @@
-import { cmpGE } from '@genshin-optimizer/pando/engine'
+import {
+  cmpEq,
+  cmpGE,
+  max,
+  min,
+  prod,
+  subscript,
+  sum,
+} from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
+import { vortexSelection, windbiteMult_ } from '../../common/vortexAttribution'
 import {
   allBoolConditionals,
-  allListConditionals,
-  allNumConditionals,
-  enemyDebuff,
   own,
   ownBuff,
+  percent,
   register,
   registerBuff,
-  teamBuff,
+  registerBuffFormula,
 } from '../../util'
 import { entriesForChar, registerAllDmgDazeAndAnom } from '../util'
+import { velinaAbloom } from '../velinaAbloom'
+import { convertedHit, sweepingBuffs } from '../velinaCyclone'
+import { cycloneReductions } from '../velinaCycloneRes'
+import { velinaM4 } from '../velinaM4'
+import { velinaM6 } from '../velinaM6'
+import { teaPartyAnomalyBonus, windsweptBuffs } from '../velinaTeaParty'
 
 const key: CharacterKey = 'Velina'
 const data_gen = allStats.char[key]
 const dm = mappedStats.char[key]
+const { spendWindbite } = allBoolConditionals(key)
 
-const { char } = own
-
-// TODO: Add conditionals
-const { boolConditional } = allBoolConditionals(key)
-const { listConditional } = allListConditionals(key, ['val1', 'val2'])
-const { numConditional } = allNumConditionals(key, true, 0, 2)
+// Breeze in Bloom uses fractional steps of initial Energy Regen.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Velina_UniqueSkill.json#L350-L405
+const steps = prod(
+  max(0, sum(own.initial.enerRegen, -dm.core.initEnerRegen)),
+  1 / dm.core.enerRegenStep
+)
 
 const sheet = register(
   key,
@@ -31,19 +45,58 @@ const sheet = register(
   entriesForChar(data_gen),
 
   // Formulas
-  ...registerAllDmgDazeAndAnom(key, dm),
+  ...registerAllDmgDazeAndAnom(key, dm, convertedHit),
+  velinaAbloom,
+  sweepingBuffs,
+  velinaM4,
+  velinaM6,
 
   // Buffs
+  // Only the two-Windbite branch modifies this Vortex's DMG Multiplier.
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Velina_UniqueSkill.json#L763-L840
   registerBuff(
-    'm6_dmg_',
-    ownBuff.combat.common_dmg_.add(
-      cmpGE(char.mindscape, 6, boolConditional.ifOn(1))
+    'core_windbiteMult_',
+    windbiteMult_.add(
+      cmpEq(
+        vortexSelection.vortexOwner,
+        Number(data_gen.id),
+        spendWindbite.ifOn(
+          percent(subscript(own.char.core, dm.core.windbiteMult_))
+        )
+      )
     )
   ),
-  registerBuff(
-    'team_dmg_',
-    teamBuff.combat.common_dmg_.add(listConditional.map({ val1: 1, val2: 2 }))
+  registerBuffFormula(
+    'core_common_dmg_',
+    ownBuff.combat.common_dmg_.add(
+      min(
+        percent(dm.core.max_common_dmg_),
+        prod(steps, percent(dm.core.common_dmg_))
+      )
+    )
   ),
-  registerBuff('enemy_defRed_', enemyDebuff.common.defRed_.add(numConditional))
+  registerBuffFormula(
+    'core_anomMas',
+    ownBuff.combat.anomMas.add(
+      min(dm.core.max_anomMas, prod(steps, dm.core.anomMas))
+    )
+  ),
+  windsweptBuffs,
+  // Catalysis and Wind both use Actor_BuffDamageRatio.
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Velina_MathSkill.json#L95-L115
+  registerBuff(
+    'ability_vortex_buff_',
+    ownBuff.combat.buff_.addWithDmgType('vortex', teaPartyAnomalyBonus)
+  ),
+  // Catalysis modifies Actor_AllDamageResist without a squad check.
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Velina_Talent_01.json#L26-L41
+  registerBuff(
+    'm1_vortex_resIgn_',
+    ownBuff.combat.resIgn_.addWithDmgType(
+      'vortex',
+      cmpGE(own.char.mindscape, 1, percent(dm.m1.vortex_resIgn_))
+    )
+  ),
+  cycloneReductions
 )
 export default sheet

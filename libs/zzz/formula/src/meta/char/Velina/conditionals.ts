@@ -1,18 +1,52 @@
 // WARNING: Generated file, do not modify
 export const conditionals = {
-  boolConditional: { sheet: 'Velina', name: 'boolConditional', type: 'bool' },
-  listConditional: {
+  chromaticTint: {
     sheet: 'Velina',
-    name: 'listConditional',
+    name: 'chromaticTint',
     type: 'list',
-    list: ['val1', 'val2'],
+    list: ['fire', 'ice', 'electric', 'physical', 'ether'],
   },
-  numConditional: {
+  cyclone_electric: { sheet: 'Velina', name: 'cyclone_electric', type: 'bool' },
+  cyclone_ether: { sheet: 'Velina', name: 'cyclone_ether', type: 'bool' },
+  cyclone_fire: { sheet: 'Velina', name: 'cyclone_fire', type: 'bool' },
+  cyclone_ice: { sheet: 'Velina', name: 'cyclone_ice', type: 'bool' },
+  cyclone_physical: { sheet: 'Velina', name: 'cyclone_physical', type: 'bool' },
+  cyclone_wind: { sheet: 'Velina', name: 'cyclone_wind', type: 'bool' },
+  exSpecialAtk: { sheet: 'Velina', name: 'exSpecialAtk', type: 'bool' },
+  previousWindsweptSeconds: {
     sheet: 'Velina',
-    name: 'numConditional',
+    name: 'previousWindsweptSeconds',
+    type: 'num',
+    int_only: false,
+    min: 0,
+  },
+  spendWindbite: { sheet: 'Velina', name: 'spendWindbite', type: 'bool' },
+  vortexContributor: {
+    sheet: 'Velina',
+    name: 'vortexContributor',
     type: 'num',
     int_only: true,
     min: 0,
-    max: 2,
+  },
+  vortexOwner: {
+    sheet: 'Velina',
+    name: 'vortexOwner',
+    type: 'num',
+    int_only: true,
+    min: 0,
+  },
+  windAbloom: {
+    sheet: 'Velina',
+    name: 'windAbloom',
+    type: 'list',
+    list: ['condensed', 'sweeping', 'ultimate'],
+  },
+  windBuildupAtk: { sheet: 'Velina', name: 'windBuildupAtk', type: 'bool' },
+  windContributor: {
+    sheet: 'Velina',
+    name: 'windContributor',
+    type: 'num',
+    int_only: true,
+    min: 0,
   },
 } as const

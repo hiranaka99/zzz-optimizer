@@ -1,5 +1,5 @@
 import type { Read } from '@genshin-optimizer/game-opt/engine'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import { type CharacterKey, isWengineKey } from '@genshin-optimizer/zzz/consts'
 import type {
   FormulaCatalogEntry,
   FormulaRef,
@@ -55,7 +55,14 @@ export function joinCatalogRows(
 ): CatalogJoinedRow[] {
   const joinMap = buildListingJoinMap(reads)
   const rows: CatalogJoinedRow[] = []
-  for (const entry of catalogEntriesForChar(charKey)) {
+  const entries = catalogEntriesForChar(charKey)
+  // Only live W-Engine hits belong to this build, including imported targets.
+  const engines = new Set(
+    reads.map(({ tag }) => tag.sheet).filter(isWengineKey)
+  )
+  for (const key of engines)
+    entries.push(...Object.values(formulaCatalog[key] ?? {}))
+  for (const entry of entries) {
     const joined = joinEntryReads(entry, joinMap)
     if (!joined.size) continue
     rows.push({ entry, reads: joined })

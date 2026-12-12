@@ -22,6 +22,7 @@ import {
   team,
   teamBuff,
 } from '../../util'
+import { gnawed } from '../janeConditionals'
 import {
   dmgDazeAndAnomOverride,
   enhancedAttackGate,
@@ -37,12 +38,8 @@ const baseTag = getBaseTag(data_gen)
 
 const { char } = own
 
-const {
-  enemy_suffering_anomaly,
-  passion,
-  gnawed,
-  assault_or_disorder_triggered,
-} = allBoolConditionals(key)
+const { enemy_suffering_anomaly, passion, assault_or_disorder_triggered } =
+  allBoolConditionals(key)
 
 const sheet = register(
   key,

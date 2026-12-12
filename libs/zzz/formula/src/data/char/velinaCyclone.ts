@@ -1,0 +1,104 @@
+import {
+  cmpGE,
+  cmpGT,
+  dynTag,
+  subscript,
+  sum,
+} from '@genshin-optimizer/pando/engine'
+import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import {
+  allListConditionals,
+  listingItem,
+  own,
+  ownBuff,
+  percent,
+  reader,
+  registerBuff,
+} from '../util'
+import { skillHitBases } from './util'
+import { ifTeaParty } from './velinaTeaParty'
+
+// One locked Contamination per Cyclone. Both summons use the same Wind ticks.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Velina_WindRegion_Controller.json#L217-L779
+const tints = ['fire', 'ice', 'electric', 'physical', 'ether']
+const { chromaticTint } = allListConditionals('Velina', tints)
+const tint = cmpGE(tints.length, chromaticTint.value, chromaticTint.value)
+const attribute = subscript(tint, ['', ...tints])
+const dm = mappedStats.char.Velina
+const name = 'SweepingCyclone_1'
+
+// Both OnHitOther filters include the Wind tick and the five ordinary Tints.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Velina_MathSkill.json#L117-L168
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Velina_Talent_01.json#L42-L66
+const daze = ifTeaParty(
+  sum(
+    percent(dm.ability.sweepingDaze_),
+    cmpGE(own.char.mindscape, 1, percent(dm.m1.sweepingDaze_))
+  )
+)
+const buildup = ifTeaParty(percent(dm.ability.sweepingBuildup_))
+export const sweepingBuffs = [
+  ...registerBuff(
+    'ability_sweeping_dazeInc_',
+    ownBuff.combat.dazeInc_.add(daze),
+    'infer',
+    false,
+    false
+  ),
+  ...registerBuff(
+    'ability_sweeping_anomBuildup_',
+    ownBuff.combat.anomBuildup_.add(buildup),
+    'infer',
+    false,
+    false
+  ),
+  ...['SweepingCyclone_0', name].flatMap((hit) => [
+    ownBuff.combat.dazeInc_.name(hit).add(daze),
+    ownBuff.combat.anomBuildup_.name(hit).add(buildup),
+  ]),
+]
+
+const { dmgBase, dazeBase, anomBase } = skillHitBases(
+  dm.special.SweepingCyclone[1],
+  'atk',
+  'special'
+)
+
+// Keep one saved target per dimension. Resolve the whole hit under its Tint
+// so attribute bonuses and enemy modifiers both use the same attribute.
+function tinted(q: 'standardDmg' | 'dazeBuildup' | 'anomBuildup') {
+  // M2 allows buildup but mutes its Anomaly Effect Strength. Only expose
+  // the buildup target, leaving damage with the ordinary Anomaly contributor.
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Velina_UniqueSkill.json#L553-L597
+  const active = q === 'anomBuildup' ? cmpGE(own.char.mindscape, 2, tint) : tint
+  const target = reader.name(name).withTag({
+    et: 'display',
+    qt: 'formula',
+    q,
+    damageType1: 'exSpecial',
+    skillType1: 'specialSkill',
+  })
+  return [
+    ownBuff.listing.formulas.add(
+      listingItem(target, cmpGT(active, 0, 'infer', ''))
+    ),
+    target.add(cmpGT(active, 0, dynTag(own.formula[q], { attribute }))),
+  ]
+}
+
+export const convertedHit = {
+  special: {
+    SweepingCyclone: {
+      1: [
+        tinted('standardDmg'),
+        tinted('dazeBuildup'),
+        tinted('anomBuildup'),
+        [
+          ownBuff.formula.standardDmgBase.name(name).add(dmgBase),
+          ownBuff.formula.dazeBuildupBase.name(name).add(dazeBase),
+          ownBuff.formula.anomBuildupBase.name(name).add(anomBase),
+        ],
+      ],
+    },
+  },
+}

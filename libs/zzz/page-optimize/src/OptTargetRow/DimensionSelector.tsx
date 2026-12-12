@@ -12,9 +12,9 @@ import { ToggleButton, ToggleButtonGroup } from '@mui/material'
 export function DimensionSelector() {
   const { database } = useDatabaseContext()
   const character = useCharacterContext()!
-  const { ref, entry } = useResolvedOptTarget()
-  const dims = entry ? Object.keys(entry.dims) : []
-  if (!ref || !entry || dims.length < 2) return null
+  const { ref, dims } = useResolvedOptTarget()
+  if (!ref || !dims.length || (dims.length === 1 && dims[0] === ref.dim))
+    return null
 
   return (
     <ToggleButtonGroup

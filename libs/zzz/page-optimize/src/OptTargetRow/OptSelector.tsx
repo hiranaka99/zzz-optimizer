@@ -5,7 +5,6 @@ import {
 } from '@genshin-optimizer/zzz/db-ui'
 import { sameFormula } from '@genshin-optimizer/zzz/formula'
 import {
-  listingReadForRef,
   OptFormulaSections,
   OptTargetDebugHelp,
   OptTargetSelectedLabel,
@@ -16,6 +15,7 @@ import {
   useZzzCalcContext,
 } from '@genshin-optimizer/zzz/formula-ui'
 import { Box } from '@mui/material'
+import { useTranslation } from 'react-i18next'
 import { OptTargetFieldMenuItem } from './OptTargetFieldMenuItem'
 
 export function OptSelector() {
@@ -23,24 +23,19 @@ export function OptSelector() {
   const characterKey = character?.key
   const { database } = useDatabaseContext()
   const calc = useZzzCalcContext()
-  const { ref: currentRef, tag } = useResolvedOptTarget()
-  const { rows, statRows, categorySections, otherRows } = useCharCatalogRows(
+  const { t } = useTranslation('page_optimize')
+  const { ref: currentRef, tag, calcRead } = useResolvedOptTarget()
+  const { statRows, categorySections, otherRows } = useCharCatalogRows(
     characterKey,
     calc
   )
   const collapse = useOptCategoryCollapse()
-  const calcRead = listingReadForRef(currentRef, rows)
-
-  const selectedTitle =
-    currentRef && tag ? (
-      <OptTargetSelectedLabel formulaRef={currentRef} inline />
-    ) : null
 
   return (
     <DropdownButton
       color={tag ? 'success' : 'warning'}
       title={
-        tag ? (
+        currentRef ? (
           <Box
             sx={{
               display: 'flex',
@@ -51,12 +46,12 @@ export function OptSelector() {
               textWrap: 'nowrap',
             }}
           >
-            <strong>Target:</strong>
-            {selectedTitle}
-            <OptTargetDebugHelp tag={tag} calcRead={calcRead} />
+            <strong>{t(tag ? 'target' : 'unavailableTarget')}</strong>
+            <OptTargetSelectedLabel formulaRef={currentRef} inline />
+            {tag && <OptTargetDebugHelp tag={tag} calcRead={calcRead} />}
           </Box>
         ) : (
-          'Select an Optimization Target'
+          t('selectTarget')
         )
       }
       variant={tag ? 'outlined' : undefined}

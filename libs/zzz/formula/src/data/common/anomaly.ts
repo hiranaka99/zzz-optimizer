@@ -9,7 +9,6 @@ import {
 import type { AttributeAnomalyKey } from '@genshin-optimizer/zzz/consts'
 import {
   allBoolConditionals,
-  allNumConditionals,
   allStatics,
   hitDmgMult,
   hitDmgPart,
@@ -21,14 +20,16 @@ import {
   team,
   teamBuff,
 } from '../util'
+import { anomTimePassed, vortexRemaining, vortexTiming } from './vortexTiming'
+
+export { anomTimePassed }
 
 const { frostbite, windswept } = allBoolConditionals('anomaly')
-export const { anomTimePassed } = allNumConditionals('anomaly', true, 0, 30)
 
 // Windswept belongs to the enemy. Any squad member can set it, and older
 // frames can have it enabled on several members at once.
 const { windswept: memberWindswept } = allStatics('anomaly')
-const squadWindswept = memberWindswept.withTag({
+export const squadWindswept = memberWindswept.withTag({
   et: 'team',
   src: null,
   dst: null,
@@ -56,17 +57,22 @@ export const disorderTimeMultipliers: Record<DisorderAttribute, number> = {
   wind: 0, // Only for Polarity Disorder
 }
 
-/** Disorder and Vortex use the same rate but different durations. */
+// ZZZ 3.4 (CNPRODWin3.4.0, rev 21230404), including Frost_FrostFire_System:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/BuffTemplateTb.json
+// https://upload-os-bbs.hoyolab.com/upload/2026/06/16/306023932/bdb5237a85e11276d30e601dcc5f420f_2862057778100771986.png
+/** Both reactions use the consumed Anomaly's clock, never Windswept's. */
 export function timedDisorderMult(
   attribute: DisorderAttribute,
   base: number,
   additional: NumNode,
   type: 'disorder' | 'vortex'
 ): NumNode {
-  const duration = type === 'vortex' ? 30 : attribute === 'frost' ? 20 : 10
+  const duration = attribute === 'frost' ? 20 : 10
   const remaining = hitDmgPart(
     'remainingTime',
-    max(0, sum(duration, prod(-1, anomTimePassed)))
+    type === 'vortex'
+      ? vortexRemaining(attribute, duration)
+      : max(0, sum(duration, prod(-1, anomTimePassed)))
   )
   const rate = hitDmgPart('perSecond', disorderTimeMultipliers[attribute])
   return hitDmgMult(
@@ -106,6 +112,7 @@ export function disorderBase(attribute: DisorderAttribute): NumNode {
 
 export default register(
   'anomaly',
+  vortexTiming,
   memberWindswept.add(windswept.ifOn(1)),
   registerBuff(
     'frostbite_crit_dmg_',
