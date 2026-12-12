@@ -331,7 +331,7 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
             current && completion.empty ? (
               <NoMatchingBuilds discFilters={discFilters} />
             ) : (
-              !optimizing &&
+              runStatus === 'idle' &&
               !current && (
                 <Typography aria-live="polite">
                   {t(missingInput ? 'beforeSearch' : 'readyToSearch')}
