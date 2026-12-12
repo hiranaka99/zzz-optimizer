@@ -269,7 +269,8 @@ export function migrateStorage(storage: DBStorage) {
     }
   })
 
-  storage.setDBVersion(currentDBVersion)
+  if (storage.getString(storage.dbVersionKey) !== String(currentDBVersion))
+    storage.setDBVersion(currentDBVersion)
 }
 
 /** Structural only: v3 frames[].tag bag → frames[].ref. No catalog. */

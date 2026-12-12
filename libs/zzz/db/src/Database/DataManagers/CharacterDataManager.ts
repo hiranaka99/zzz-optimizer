@@ -1,5 +1,5 @@
 import type { TriggerString } from '@genshin-optimizer/common/database'
-import { deepClone, objKeyMap } from '@genshin-optimizer/common/util'
+import { deepFreeze, objKeyMap } from '@genshin-optimizer/common/util'
 import type { CharacterKey, DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
 import type { ICharacter } from '@genshin-optimizer/zzz/zood'
@@ -24,22 +24,23 @@ export class CharacterDataManager extends DataManager<
   override toCache(storageObj: ICharacter, id: CharacterKey): ICachedCharacter {
     const oldChar = this.get(id)
     return {
-      equippedDiscs: oldChar
-        ? oldChar.equippedDiscs
-        : objKeyMap(
-            allDiscSlotKeys,
-            (sk) =>
-              Object.values(this.database.discs?.data ?? {}).find(
-                (a) => a?.location === id && a.slotKey === sk
-              )?.id ?? ''
-          ),
-      equippedWengine: oldChar
-        ? oldChar.equippedWengine
-        : (Object.values(this.database.wengines?.data ?? {}).find(
-            (w) => w?.location === id
-          )?.id ?? ''),
+      // Gear managers attach equipment after the character is created.
+      equippedDiscs:
+        oldChar?.equippedDiscs ?? objKeyMap(allDiscSlotKeys, () => ''),
+      equippedWengine: oldChar?.equippedWengine ?? '',
       ...storageObj,
     }
+  }
+  override deCache({
+    equippedDiscs,
+    equippedWengine,
+    ...character
+  }: ICachedCharacter): ICharacter {
+    return character
+  }
+  private updateEquipment(key: CharacterKey, character: ICachedCharacter) {
+    this.data[key] = deepFreeze(character)
+    this.trigger(key, 'update', character)
   }
   // These overrides allow CharacterKey to be used as id.
   // This assumes we only support one copy of a character in a DB.
@@ -51,7 +52,7 @@ export class CharacterDataManager extends DataManager<
   }
 
   getOrCreate(key: CharacterKey): ICachedCharacter {
-    if (!this.keys.includes(key)) {
+    if (!this.get(key)) {
       this.set(key, initialCharacterData(key))
     }
     return this.get(key) as ICachedCharacter
@@ -147,7 +148,7 @@ export class CharacterDataManager extends DataManager<
   ) {
     const char = super.get(key)
     if (!char) return
-    super.setCached(key, { ...char, equippedWengine })
+    this.updateEquipment(key, { ...char, equippedWengine })
   }
 
   /**
@@ -158,9 +159,8 @@ export class CharacterDataManager extends DataManager<
   setEquippedDisc(key: CharacterKey, slotKey: DiscSlotKey, discId: string) {
     const char = super.get(key)
     if (!char) return
-    const equippedDiscs = deepClone(char.equippedDiscs)
-    equippedDiscs[slotKey] = discId
-    super.setCached(key, { ...char, equippedDiscs })
+    const equippedDiscs = { ...char.equippedDiscs, [slotKey]: discId }
+    this.updateEquipment(key, { ...char, equippedDiscs })
   }
 }
 

@@ -45,8 +45,8 @@ export class ZzzDatabase extends Database {
     // Transfer non DataManager/DataEntry data from storage
     this.dbIndex = dbIndex
     this.dbVer = storage.getDBVersion()
-    this.storage.setDBVersion(this.dbVer)
-    this.storage.setDBIndex(this.dbIndex)
+    if (storage.getString(storage.dbIndexKey) !== String(dbIndex))
+      storage.setDBIndex(dbIndex)
 
     // Handle Datamanagers
     this.chars = new CharacterDataManager(this)
@@ -66,6 +66,17 @@ export class ZzzDatabase extends Database {
     // Depends on optConfigs
     this.teams = new TeamDataManager(this)
     this.charMeta = new CharMetaDataManager(this)
+
+    // Bucket once, then hydrate in dependency order, regardless of storage order.
+    const buckets = new Map<string, string[]>()
+    for (const manager of this.dataManagers)
+      buckets.set(manager.goKeySingle, [])
+    for (const key of storage.keys) {
+      const end = key.indexOf('_', this.keyPrefix.length + 1)
+      if (end !== -1) buckets.get(key.slice(0, end))?.push(key)
+    }
+    for (const manager of this.dataManagers)
+      manager.hydrate(buckets.get(manager.goKeySingle)!)
 
     // Handle DataEntries
     this.dbMeta = new DBMetaEntry(this)
@@ -93,7 +104,7 @@ export class ZzzDatabase extends Database {
     })
   }
   get dataManagers() {
-    // IMPORTANT: it must be chars, wengines, discs in order, to respect import order
+    // Characters precede gear, gear precedes builds, and configs precede teams.
     return [
       this.chars,
       this.discs,

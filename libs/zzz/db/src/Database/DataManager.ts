@@ -1,4 +1,8 @@
-import { DataManagerBase } from '@genshin-optimizer/common/database'
+import {
+  DataManagerBase,
+  hydrateRecord,
+} from '@genshin-optimizer/common/database'
+import { deepFreeze } from '@genshin-optimizer/common/util'
 import type { IZenlessObjectDescription, IZZZDatabase, ZzzDatabase } from '..'
 import type { ImportResult } from './exim'
 export class DataManager<
@@ -13,18 +17,17 @@ export class DataManager<
   StorageValue,
   ZzzDatabase
 > {
-  constructor(database: ZzzDatabase, dataKey: DataKey) {
-    super(database, dataKey)
-    // If the storage has a key for some entry AND
-    // the entry doesn't exist in memory:
-    // Delete it from storage
-    for (const key of this.database.storage.keys)
-      if (
-        key.startsWith(`${this.goKeySingle}_`) &&
-        !this.set(this.toCacheKey(key), {})
-      ) {
-        this.database.storage.remove(key)
-      }
+  hydrate(keys: readonly string[]) {
+    for (const key of keys) {
+      const id = this.toCacheKey(key)
+      hydrateRecord(this.database.storage, key, (value) => {
+        const valid = this.validate(value, id)
+        const cached = valid && this.toCache(valid, id)
+        if (!cached) return undefined
+        this.data[id] = deepFreeze(cached)
+        return this.deCache(cached)
+      })
+    }
   }
   exportZOOD(zood: Partial<IZenlessObjectDescription & IZZZDatabase>) {
     const key = this.dataKey
