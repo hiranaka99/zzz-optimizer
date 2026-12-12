@@ -259,6 +259,9 @@ it('ranks both sheet scores for Jane selected in Optimize and hides them when sh
   expect(
     screen.getByRole('button', { name: /Target Electric · Luminize/ })
   ).toBeTruthy()
+  const restored = screen.getByRole('group', { name: 'Build 1' })
+  expect(restored.textContent).toContain(`Physical · ${label}`)
+  expect(restored.textContent).not.toMatch(/Electric|vs equipped/)
   expect(optimize().disabled).toBe(false)
 }, 30000)
 
@@ -343,6 +346,38 @@ it('hides saved scores while a Luminize target is unavailable and restores the p
   })
   expect(await screen.findByText(/Build 1:/)).toBeTruthy()
   expect(screen.getByText(/previous search/i)).toBeTruthy()
+  const row = screen.getByRole('group', { name: 'Build 1' })
+  expect(row.textContent).toMatch(
+    /Previous.*Unknown metric 12345.*Unknown target/
+  )
+  expect(row.textContent).not.toMatch(/Luminize|DMG|vs equipped/)
+}, 30000)
+
+it('keeps saved scores but rejects invalid historical targets and run times on reload', async () => {
+  const { database, configId } = setupAnby({})
+  targetTurboVolt(database)
+  database.optConfigs.newOrSetGeneratedBuildList(configId, {
+    buildDate: 1,
+    builds: [{ value: 42, discIds: database.chars.get('Anby')!.equippedDiscs }],
+  })
+  const [[id, list]] = database.generatedBuildList.entries
+  database.storage.set(id, {
+    ...list,
+    target: { sheet: 'Anby', name: 'notInCatalog', dim: 'standardDmg' },
+    targetLabel: 'Unverified hit',
+    buildDate: 9e15,
+  })
+  const reopened = new ZzzDatabase(1, database.storage)
+  await renderOptimize(reopened)
+  const row = screen.getByRole('group', { name: 'Build 1' })
+  expect(row.textContent).toMatch(
+    /Unknown metric 42.*Unknown target.*Unknown run time/
+  )
+  expect(row.textContent).not.toMatch(
+    /Turbo Volt|DMG|Unverified hit|vs equipped/
+  )
+  expect(screen.queryByRole('button', { name: 'Review build 1' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Back to search' })).toBeTruthy()
 }, 30000)
 
 async function openOptimize(

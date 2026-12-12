@@ -162,6 +162,7 @@ function AbilityOptTargetLabel({
               color: 'text.primary',
             }}
           >
+            {' '}
             {[hitLabel, damageType2Label].filter(Boolean).join(' · ')}
           </Typography>
         )}

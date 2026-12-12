@@ -1,9 +1,13 @@
-import { useDataManagerValues } from '@genshin-optimizer/common/database-ui'
+import {
+  useDataManagerBase,
+  useDataManagerValues,
+} from '@genshin-optimizer/common/database-ui'
 import { CardThemed } from '@genshin-optimizer/common/ui'
 import { objKeyMap } from '@genshin-optimizer/common/util'
 import type { BuildResult, Progress } from '@genshin-optimizer/game-opt/solver'
 import { Solver } from '@genshin-optimizer/game-opt/solver'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
+import type { GeneratedBuildList } from '@genshin-optimizer/zzz/db'
 import {
   OptConfigContext,
   OptConfigProvider,
@@ -28,6 +32,7 @@ import {
 import { getCharStat } from '@genshin-optimizer/zzz/stats'
 import {
   BuildsSelector,
+  COMMAND_BAR_BOTTOM,
   defaultWorkerCount,
   WorkerSelector,
 } from '@genshin-optimizer/zzz/ui'
@@ -58,6 +63,7 @@ import {
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
+import { searchControlsId } from '../optimizeSections'
 import { DiscFilter } from './DiscFilter'
 import GeneratedBuildsDisplay from './GeneratedBuildsDisplay'
 import { NoMatchingBuilds, SearchRequirements } from './SearchRequirements'
@@ -119,7 +125,11 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
   const wengines = useDataManagerValues(database.wengines)
   // Validation clones arrays on every config edit. Set rules and stat limits
   // don't change which pieces are available, or their counts in the modals.
-  const { generatedBuildListId: _listId, ...filters } = optConfig
+  const { generatedBuildListId, ...filters } = optConfig
+  const generatedBuildList = useDataManagerBase(
+    database.generatedBuildList,
+    generatedBuildListId ?? ''
+  )
   const {
     setFilter2: _twoPiece,
     setFilter4: _fourPiece,
@@ -166,11 +176,16 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
     ]
   )
   const [completion, setCompletion] = useState<
-    SearchResult & { search: symbol }
+    SearchResult & { search: symbol; list: GeneratedBuildList | undefined }
   >()
 
   const onOptimize = useCallback(async () => {
     if (!calc || !target || missingInput) return
+    // Rich sheet titles can depend on the squad. Snapshot the translated
+    // name and hit before yielding, while they still describe this run.
+    const targetLabel = targetRef.current
+      ?.querySelector('[data-target-label]')
+      ?.textContent.trim()
     cancelRun()
     // Take ownership before yielding for paint, while there is no solver yet.
     const run: SearchRun = {}
@@ -229,9 +244,14 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
         value,
       })),
       buildDate: Date.now(),
+      target: ref,
+      targetLabel,
     })
     setCompletion({
       search,
+      list: database.generatedBuildList.get(
+        database.optConfigs.get(optConfigId)?.generatedBuildListId
+      ),
       count: results.length,
       computed: run.solver?.progress.computed ?? 0,
       skipped: run.solver?.progress.skipped ?? 0,
@@ -239,6 +259,8 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
   }, [
     calc,
     target,
+    ref,
+    targetRef,
     missingInput,
     cancelRun,
     characterKey,
@@ -246,7 +268,7 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
     filteredWengines,
     discsBySlot,
     numWorkers,
-    database.optConfigs,
+    database,
     optConfigId,
     search,
   ])
@@ -261,10 +283,18 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
     if (currentRun.current) onCancel()
   }, [search, numWorkers, database, onCancel])
 
-  const current = completion?.search === search
+  // An import can replace a list under the same ID without editing filters.
+  const current =
+    completion?.search === search && completion.list === generatedBuildList
   return (
     <>
-      <CardThemed>
+      <CardThemed
+        id={searchControlsId}
+        tabIndex={-1}
+        role="region"
+        aria-label={t('searchControls')}
+        sx={{ scrollMarginTop: `calc(${COMMAND_BAR_BOTTOM} + 8px)` }}
+      >
         <CardContent>
           <Stack spacing={1}>
             <Box
@@ -346,6 +376,7 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
       {(!ref || target) && (
         <GeneratedBuildsDisplay
           current={current}
+          generatedBuildList={generatedBuildList}
           emptyState={
             current && !completion.count ? (
               <NoMatchingBuilds discFilters={discFilters} />

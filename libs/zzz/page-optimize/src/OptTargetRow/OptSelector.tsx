@@ -73,7 +73,9 @@ export function OptSelector({ ref }: { ref?: Ref<HTMLButtonElement> }) {
             <Box component="strong" sx={{ flexShrink: 0 }}>
               {t(tag ? 'target' : 'unavailableTarget')}
             </Box>
-            <OptTargetSelectedLabel formulaRef={currentRef} inline />
+            <Box data-target-label sx={{ display: 'contents' }}>
+              <OptTargetSelectedLabel formulaRef={currentRef} inline />
+            </Box>
             {tag && <OptTargetDebugHelp tag={tag} calcRead={calcRead} />}
           </Box>
         ) : (
