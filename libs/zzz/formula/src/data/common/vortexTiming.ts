@@ -11,19 +11,24 @@ import type { DisorderAttribute } from './anomaly'
 
 export const { anomTimePassed } = allNumConditionals('anomaly', true, 0, 30)
 const { vortexWindsweptFirst } = allBoolConditionals('anomaly')
+const { gnawed } = allBoolConditionals('Jane')
 
 // A single Vortex has the same clock from either member's target list.
-const { vortexElapsed, windsweptFirst, burnExtension, shockExtension } =
-  allStatics('anomaly')
+const { vortexElapsed, windsweptFirst, vortexExtension } = allStatics('anomaly')
 const { count } = team.common
+const anomalyOrSupport = sum(
+  count.withSpecialty('anomaly'),
+  count.withSpecialty('support')
+)
 // CNPRODWin3.4.0, rev 21230404. Ability configuration overrides the defaults
-// in the ability scripts. See char_{Burnice,Rina,Phoenix,Kafka}_gen.json and
+// in the ability scripts. Gates follow the generated English character sheets.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json
-// Burnice_MathSkill (L6408) and Rina_MathSkill (L7947) apply to TeamAvatars.
+// Burnice (L6408), Rina (L7947), Aria (L16060), Promeia (L17237) and
+// Jane (L9049) extend the matching Anomaly for any squad member.
 export const vortexTiming = [
   vortexElapsed.add(anomTimePassed),
   windsweptFirst.add(vortexWindsweptFirst.ifOn(1)),
-  burnExtension.add(
+  vortexExtension.fire.add(
     cmpEq(
       own.char.key,
       'Burnice',
@@ -34,7 +39,7 @@ export const vortexTiming = [
       )
     )
   ),
-  shockExtension.add(
+  vortexExtension.electric.add(
     cmpEq(
       own.char.key,
       'Rina',
@@ -43,6 +48,41 @@ export const vortexTiming = [
         3,
         mappedStats.char.Rina.ability.shocked_duration
       )
+    )
+  ),
+  vortexExtension.ether.add(
+    cmpEq(
+      own.char.key,
+      'Aria',
+      cmpGE(
+        sum(
+          anomalyOrSupport,
+          count.withSpecialty('stun'),
+          count.withFaction('AngelsOfDelusion')
+        ),
+        3,
+        mappedStats.char.Aria.ability.corruptionExtension
+      )
+    )
+  ),
+  // Promeia_MathSkill.json L201 targets group Frost (37 and 1037).
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/BuffGroupTemplateTb.json
+  vortexExtension.ice.add(
+    cmpEq(
+      own.char.key,
+      'Promeia',
+      cmpGE(
+        anomalyOrSupport,
+        2,
+        mappedStats.char.Promeia.ability.frostbiteExtension
+      )
+    )
+  ),
+  vortexExtension.physical.add(
+    cmpEq(
+      own.char.key,
+      'Jane',
+      gnawed.ifOn(mappedStats.char.Jane.core.flinch_extend_duration)
     )
   ),
 ]
@@ -57,23 +97,26 @@ const phoenixBurn = cmpEq(
 const kafkaShock = cmpEq(
   own.char.key,
   'Kafka',
-  cmpGE(
-    sum(count.withSpecialty('anomaly'), count.withSpecialty('support')),
-    2,
-    mappedStats.char.Kafka.ability.shockExtension
-  )
+  cmpGE(anomalyOrSupport, 2, mappedStats.char.Kafka.ability.shockExtension)
 )
 
 export function vortexRemaining(
   attribute: DisorderAttribute,
   baseDuration: number
 ) {
-  const duration =
+  const extension = vortexExtension.withTag({
+    ...squad,
+    attribute: attribute === 'frost' ? 'ice' : attribute,
+  }).max
+  const duration = sum(
+    baseDuration,
+    extension,
     attribute === 'fire'
-      ? sum(baseDuration, burnExtension.withTag(squad).max, phoenixBurn)
+      ? phoenixBurn
       : attribute === 'electric'
-        ? sum(baseDuration, shockExtension.withTag(squad).max, kafkaShock)
-        : baseDuration
+        ? kafkaShock
+        : 0
+  )
   const elapsed = vortexElapsed.withTag(squad).max
   return cmpGE(
     windsweptFirst.withTag(squad).max,

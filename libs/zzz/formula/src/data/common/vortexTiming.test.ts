@@ -29,6 +29,9 @@ beforeAll(async () => {
       'Kafka',
       'Phoenix',
       'Alice',
+      'Aria',
+      'Promeia',
+      'Jane',
     ],
     []
   )
@@ -37,9 +40,17 @@ beforeAll(async () => {
 function squad(
   key: CharacterKey,
   elapsed = 0,
-  windsweptFirst = false,
-  teammate?: CharacterKey,
-  mindscape = 0
+  {
+    windsweptFirst = false,
+    teammate,
+    mindscape = 0,
+    gnawed = false,
+  }: {
+    windsweptFirst?: boolean
+    teammate?: CharacterKey
+    mindscape?: number
+    gnawed?: boolean
+  } = {}
 ) {
   const members: CharacterKey[] = [key, 'Roxy']
   if (teammate) members.push(teammate)
@@ -64,6 +75,7 @@ function squad(
       )
     ),
     own.common.critMode.add('nonCrit'),
+    ...(gnawed ? [conditionalEntries('Jane', 'Jane', null)('gnawed', 1)] : []),
     conditionalEntries(
       'anomaly',
       'Roxy',
@@ -93,7 +105,7 @@ it.each([
 
 it('uses fresh Burn when Windswept came first without resetting Disorder', () => {
   const burnFirst = squad('Soldier11', 5)
-  const windFirst = squad('Soldier11', 5, true)
+  const windFirst = squad('Soldier11', 5, { windsweptFirst: true })
   expect(burnFirst('vortexDmgInst_fire')).toBeCloseTo(128 * 0.93 * 14, 8)
   expect(windFirst('vortexDmgInst_fire')).toBeCloseTo(128 * 0.93 * 19, 8)
   expect(windFirst('disorderDmgInst_fire')).toBe(
@@ -108,29 +120,31 @@ it.each([
   'includes %s’s squad extension before subtracting elapsed time',
   (key, teammate, attr, factor, full, lastSecond) => {
     const name = `vortexDmgInst_${attr}`
-    expect(squad(key, 12, true, teammate)(name)).toBeCloseTo(factor * full, 8)
-    expect(squad(key, 12, false, teammate)(name)).toBeCloseTo(
+    expect(
+      squad(key, 12, { windsweptFirst: true, teammate })(name)
+    ).toBeCloseTo(factor * full, 8)
+    expect(squad(key, 12, { teammate })(name)).toBeCloseTo(
       factor * lastSecond,
       8
     )
-    expect(squad(key, 12, false)(name)).toBeLessThan(factor * lastSecond)
+    expect(squad(key, 12)(name)).toBeLessThan(factor * lastSecond)
   }
 )
 
 it('includes the applicator’s own duration increase only when unlocked', () => {
   const burn = 'vortexDmgInst_fire'
-  expect(squad('Phoenix', 10, false, undefined, 1)(burn)).toBeCloseTo(
+  expect(squad('Phoenix', 10, { mindscape: 1 })(burn)).toBeCloseTo(
     126 * 1.61 * 9,
     8
   )
-  expect(squad('Phoenix', 10, false, undefined, 2)(burn)).toBeCloseTo(
+  expect(squad('Phoenix', 10, { mindscape: 2 })(burn)).toBeCloseTo(
     126 * 1.61 * 11,
     8
   )
 
   const shock = 'vortexDmgInst_electric'
   expect(squad('Kafka', 10)(shock)).toBeCloseTo(126 * 1.59 * 6.5, 8)
-  expect(squad('Kafka', 10, false, 'Piper')(shock)).toBeCloseTo(
+  expect(squad('Kafka', 10, { teammate: 'Piper' })(shock)).toBeCloseTo(
     126 * 1.59 * 10.25,
     8
   )
@@ -139,7 +153,31 @@ it('includes the applicator’s own duration increase only when unlocked', () =>
 // 3.4 tooltips_gen.json (Vortex) and char_Alice_gen.json (Core Passive):
 // Vortex settles the Physical Anomaly without triggering Disorder.
 it('excludes Alice’s remaining-time Disorder bonus from Physical Vortex', () => {
-  const full = squad('Alice', 3, true)
+  const full = squad('Alice', 3, { windsweptFirst: true })
   expect(full('vortexDmgInst_physical')).toBeCloseTo(127 * 1.18 * 8.75, 8)
   expect(full('disorderDmgInst_physical')).toBeCloseTo(127 * 1.18 * 6.285, 8)
 })
+
+// 3.4 AbilityConfigTemplateTb and BuffGroupTemplateTb: Erosion, Frost (37
+// and 1037) and Strike. Check each extension at the ordinary expiry time.
+it.each([
+  ['Nicole', 'Aria', 'ether', 10, 93 * 0.93 * 10.25],
+  ['Soukaku', 'Promeia', 'ice', 10, 96 * 0.96 * 13.225],
+  ['Miyabi', 'Promeia', 'frost', 20, 127 * 1.48 * 2.25],
+  ['Piper', 'Jane', 'physical', 10, 109 * 1.18 * 8.375],
+] as const)(
+  'uses %s’s remaining time with %s extending %s',
+  (key, mate, attr, elapsed, expected) => {
+    const hit = `vortexDmgInst_${attr}`
+    const active = squad(key, elapsed, {
+      teammate: mate,
+      gnawed: mate === 'Jane',
+    })
+    expect(active(hit)).toBeCloseTo(expected, 8)
+    if (mate === 'Jane')
+      expect(squad(key, elapsed, { teammate: mate })(hit)).toBeCloseTo(
+        109 * 1.18 * 8,
+        8
+      )
+  }
+)

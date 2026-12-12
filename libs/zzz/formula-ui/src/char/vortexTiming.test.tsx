@@ -19,7 +19,7 @@ import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
 import { fireEvent, render } from '@testing-library/react'
-import { Children, useState } from 'react'
+import { useState } from 'react'
 import { beforeAll, expect, it } from 'vitest'
 import english from '../../../localization/assets/locales/en/sheet.json'
 import { joinCatalogRows } from '../catalogListing'
@@ -86,9 +86,11 @@ function Sheet() {
                 <AnomalyTiming />
                 <TagTitle tag={target.tag} />
                 <output>{result.val}</output>
-                {Children.toArray(
-                  tooltip.deps.flatMap((row) => [row.name, row.formula])
-                )}
+                {tooltip.deps.map((row, i) => (
+                  <div key={i}>
+                    {row.name} {row.formula}
+                  </div>
+                ))}
               </SetConditionalContext.Provider>
             </ConditionalValuesContext.Provider>
           </SrcDstDisplayContext.Provider>
