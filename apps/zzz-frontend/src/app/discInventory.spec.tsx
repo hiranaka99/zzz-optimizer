@@ -114,6 +114,31 @@ function page(
   )
 }
 
+it('delays set details, shows localized bonuses and dismisses on click or Escape', async () => {
+  const translations = i18n.cloneInstance({ forkResourceStore: true })
+  translations.addResource('en', 'disc', 'setEffectNum', 'Bonus × {{setNum}}')
+  render(page(inventory(), undefined, translations))
+  const name = screen.getAllByText('Astral Voice')[0].parentElement!
+  fireEvent.pointerEnter(name)
+  expect(screen.queryByRole('tooltip')).toBeNull()
+  const tooltip = await screen.findByRole('tooltip')
+  fireEvent.pointerLeave(name, { relatedTarget: tooltip })
+  fireEvent.pointerEnter(tooltip, { relatedTarget: name })
+  expect(screen.getByRole('tooltip')).toBe(tooltip)
+  expect(tooltip.textContent).toContain('Bonus × 2')
+  expect(tooltip.textContent).toContain('Bonus × 4')
+  fireEvent.click(name)
+  await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull())
+  fireEvent.pointerLeave(name)
+  act(() => name.focus())
+  expect(document.activeElement).toBe(name)
+  expect((await screen.findByRole('tooltip')).id).toBe(
+    name.getAttribute('aria-describedby')
+  )
+  fireEvent.keyDown(name, { key: 'Escape' })
+  await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull())
+})
+
 it('reserves space for disc and owner images while deferring loading and decoding', () => {
   const { container } = render(page(inventory()))
   const images = container.querySelectorAll('img')
@@ -210,6 +235,11 @@ it('keeps focus and adjacent controls mounted across a long scroll and updates l
     )
   expect(card(100)).toBeNull()
   const spare = within(card(2)!)
+  const swatch = document.createElement('span')
+  swatch.style.backgroundColor = theme.palette.info.main
+  expect(getComputedStyle(spare.getByTitle('Edit Disc')).backgroundColor).toBe(
+    swatch.style.backgroundColor
+  )
   act(() => spare.getByRole('combobox').focus())
   const focused = document.activeElement
   const pitch =

@@ -21,6 +21,11 @@ const Actions = styled('div')(({ theme }) => ({
     color: theme.palette.action.active,
     '&[aria-pressed=true]': { color: theme.palette.warning.main },
     '&:hover': { backgroundColor: theme.palette.action.hover },
+    '&.edit': {
+      backgroundColor: theme.palette.info.main,
+      color: theme.palette.info.contrastText,
+      '&:hover': { backgroundColor: theme.palette.info.dark },
+    },
     '&:focus-visible': { outline: '2px solid currentColor' },
   },
 }))
@@ -67,6 +72,7 @@ export function InventoryActions({
       </button>
       {onEdit && (
         <button
+          className="edit"
           type="button"
           onClick={onEdit}
           title={labels.edit}

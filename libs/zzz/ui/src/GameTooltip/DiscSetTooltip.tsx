@@ -29,7 +29,7 @@ export function DiscSetTooltip({
   )
 }
 
-function DiscSetTooltipContent({
+export function DiscSetTooltipContent({
   setKey,
   pieces,
 }: {
