@@ -1,0 +1,254 @@
+import { SandboxStorage } from '@genshin-optimizer/common/database'
+import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
+import {
+  ConditionalValuesContext,
+  SetConditionalContext,
+  type SetConditionalFunc,
+  SrcDstDisplayContext,
+} from '@genshin-optimizer/game-opt/sheet-ui'
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import {
+  type ICachedCharacter,
+  initialCharacterData,
+  ZzzDatabase,
+} from '@genshin-optimizer/zzz/db'
+import { DatabaseContext, useTeam } from '@genshin-optimizer/zzz/db-ui'
+import { isMember, isSheet } from '@genshin-optimizer/zzz/formula'
+import { i18n } from '@genshin-optimizer/zzz/i18n'
+import { theme } from '@genshin-optimizer/zzz/theme'
+import { ThemeProvider } from '@mui/material'
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { afterAll, beforeAll, expect, it, vi } from 'vitest'
+import anbyGenerated from '../../../dm-localization/assets/locales/en/char_Anby_gen.json'
+import claretGenerated from '../../../dm-localization/assets/locales/en/char_Claret_gen.json'
+import sunbringerGenerated from '../../../dm-localization/assets/locales/en/char_Sunbringer_gen.json'
+import anby from '../../../localization/assets/locales/en/char_Anby.json'
+import claret from '../../../localization/assets/locales/en/char_Claret.json'
+import sunbringer from '../../../localization/assets/locales/en/char_Sunbringer.json'
+import sheetLabels from '../../../localization/assets/locales/en/sheet.json'
+import { loadTeamSheets } from '../teamSheets'
+import { CharCalcProvider } from './CharCalcProvider'
+import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
+
+beforeAll(async () => {
+  await loadTeamSheets(['Claret', 'Anby', 'Sunbringer'], [])
+  i18n.addResourceBundle('en', 'char_Anby', anby)
+  i18n.addResourceBundle('en', 'char_Anby_gen', anbyGenerated)
+  i18n.addResourceBundle('en', 'char_Claret', claret)
+  i18n.addResourceBundle('en', 'char_Claret_gen', claretGenerated)
+  i18n.addResourceBundle('en', 'char_Sunbringer', sunbringer)
+  i18n.addResourceBundle('en', 'char_Sunbringer_gen', sunbringerGenerated)
+  i18n.addResourceBundle('en', 'sheet', sheetLabels)
+  // Show zero values so formula thresholds cannot hide locked rows for us.
+  vi.stubEnv('NODE_ENV', 'development')
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    }
+  )
+})
+
+afterAll(() => {
+  vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
+})
+
+function renderSheet(
+  key: CharacterKey,
+  mindscape: number,
+  saved: string[] = []
+) {
+  const database = new ZzzDatabase(1, new SandboxStorage())
+  database.teams.getOrCreate(key)
+  for (const condKey of saved)
+    database.teams.setFrameConditional(key, 0, key, condKey, key, null, 1)
+
+  const onChange = vi.fn<SetConditionalFunc>()
+  function Sheet({ agent, level }: { agent: CharacterKey; level: number }) {
+    const setConditional: SetConditionalFunc = (
+      sheet,
+      condKey,
+      src,
+      dst,
+      value
+    ) => {
+      onChange(sheet, condKey, src, dst, value)
+      if (isSheet(sheet) && isMember(src) && (dst === null || isMember(dst)))
+        database.teams.setFrameConditional(
+          agent,
+          0,
+          sheet,
+          condKey,
+          src,
+          dst,
+          value
+        )
+    }
+    const character: ICachedCharacter = {
+      ...initialCharacterData(agent),
+      promotion: 5,
+      mindscape: level,
+    }
+    const team = useTeam(agent)!
+    return (
+      <TagContext.Provider
+        value={{ src: agent, dst: agent, preset: 'preset0' }}
+      >
+        <CharCalcProvider
+          character={character}
+          team={team}
+          discIds={character.equippedDiscs}
+        >
+          <SrcDstDisplayContext.Provider
+            value={{
+              srcDisplay: { [agent]: agent },
+              dstDisplay: {},
+              showSrcPicker: false,
+              showDstPicker: false,
+            }}
+          >
+            <ConditionalValuesContext.Provider
+              value={team.frames[0].conditionals}
+            >
+              <SetConditionalContext.Provider value={setConditional}>
+                <CharMechanicsGroupedDisplay charKey={agent} />
+              </SetConditionalContext.Provider>
+            </ConditionalValuesContext.Provider>
+          </SrcDstDisplayContext.Provider>
+        </CharCalcProvider>
+      </TagContext.Provider>
+    )
+  }
+  const sheet = (agent: CharacterKey, level: number) => (
+    <ThemeProvider theme={theme}>
+      <DatabaseContext.Provider
+        value={{ database, databases: [database], setDatabase: () => {} }}
+      >
+        <Sheet agent={agent} level={level} />
+      </DatabaseContext.Provider>
+    </ThemeProvider>
+  )
+  const view = render(sheet(key, mindscape))
+  return {
+    onChange,
+    show(agent: CharacterKey, level: number) {
+      database.teams.getOrCreate(agent)
+      view.rerender(sheet(agent, level))
+    },
+  }
+}
+
+function toggle(name: string) {
+  fireEvent.click(screen.getByRole('button', { name }))
+}
+
+function expectField(label: string, ...values: string[]) {
+  const rows = screen.getAllByText(label)
+  expect(rows).toHaveLength(values.length)
+  rows.forEach((row, i) => {
+    expect(within(row.closest('li')!).getByText(values[i])).toBeTruthy()
+  })
+}
+
+function expectClaretM0() {
+  expect(
+    screen.queryByRole('button', { name: claret.lacerationTriggered })
+  ).toBeNull()
+  expect(
+    screen.getByRole('button', { name: claret.crimsonInscription })
+  ).toBeTruthy()
+  expect(screen.queryByText('Maim DMG Multiplier Increase')).toBeNull()
+  expect(screen.queryByText('Electric RES Ignore')).toBeNull()
+}
+
+it('keeps all six Mindscapes readable at M0 with only Core Passive Crimson Inscription available', () => {
+  renderSheet('Claret', 0, ['crimsonInscription', 'lacerationTriggered'])
+  for (const { name } of Object.values(claretGenerated.mindscapes))
+    expect(screen.getByText(name)).toBeTruthy()
+  fireEvent.click(screen.getByText('Bloodstained Chronicle'))
+  expect(screen.getByText(/Gash Buildup Rate increases by 20%/)).toBeTruthy()
+  expect(screen.getByText(/The girl turns the pages/)).toBeTruthy()
+
+  expectClaretM0()
+  expectField('Gash Buildup Rate', '50%')
+  toggle(claret.crimsonInscription)
+  expectField('Gash Buildup Rate', '0%')
+})
+
+it('unlocks Laceration and Maim at M1 and shares Crimson Inscription with M2', () => {
+  const { show } = renderSheet('Claret', 1)
+  expectField('Maim DMG Multiplier Increase', '130%')
+  toggle(claret.lacerationTriggered)
+  expectField('Gash Buildup Rate', '0%', '20%')
+  expect(screen.queryByText('Electric RES Ignore')).toBeNull()
+  toggle(claret.crimsonInscription)
+  expectField('Gash Buildup Rate', '50%', '20%')
+
+  show('Claret', 2)
+  const inscriptions = () =>
+    screen.getAllByRole('button', { name: claret.crimsonInscription })
+  expect(inscriptions()).toHaveLength(2)
+  expectField('Electric RES Ignore', '18%')
+  fireEvent.click(inscriptions()[1])
+  expectField('Gash Buildup Rate', '0%', '20%')
+  expectField('Electric RES Ignore', '0%')
+  fireEvent.click(inscriptions()[0])
+  expectField('Gash Buildup Rate', '50%', '20%')
+  expectField('Electric RES Ignore', '18%')
+})
+
+it('keeps Anby’s M1 usable at M5 and M6 and unlocks Charge only at M6', () => {
+  const { show } = renderSheet('Anby', 5)
+  fireEvent.click(screen.getByText('Charging Field'))
+  expect(screen.getByText(/she gains 8 stacks of Charge/)).toBeTruthy()
+  expect(screen.queryByRole('button', { name: anby.m6Cond })).toBeNull()
+  toggle(anby.m1Cond)
+  expectField('Energy Regen', '12%')
+
+  show('Anby', 6)
+  expect(screen.getByText(/she gains 8 stacks of Charge/)).toBeTruthy()
+  toggle(anby.m6Cond)
+  expectField('EX Special DMG Bonus', '45%')
+  toggle(anby.m1Cond)
+  expectField('Energy Regen', '0%')
+})
+
+it('preserves Laceration when Claret drops to M0 and returns to M1', () => {
+  const { show, onChange } = renderSheet('Claret', 1)
+  toggle(claret.lacerationTriggered)
+  expectField('Gash Buildup Rate', '0%', '20%')
+  onChange.mockClear()
+
+  show('Claret', 0)
+  expectClaretM0()
+  expectField('Gash Buildup Rate', '0%')
+
+  show('Claret', 1)
+  expect(onChange).not.toHaveBeenCalled()
+  expectField('Gash Buildup Rate', '0%', '20%')
+  toggle(claret.lacerationTriggered)
+  expectField('Gash Buildup Rate', '0%', '0%')
+})
+
+it('uses the new agent’s unlocks when switching from M6 Anby to M0 Claret', () => {
+  const { show } = renderSheet('Anby', 6)
+  expect(screen.getByRole('button', { name: anby.m6Cond })).toBeTruthy()
+  show('Claret', 0)
+  expect(screen.queryByText('Charging Field')).toBeNull()
+  expect(screen.getByText('Bloodstained Chronicle')).toBeTruthy()
+  expect(screen.getByText(/Gash Buildup Rate increases by 20%/)).toBeTruthy()
+  expect(screen.queryByRole('button', { name: anby.m6Cond })).toBeNull()
+  expectClaretM0()
+})
+
+it('keeps Sunbringer’s bonus Embermark skill list out of the tab order until M4', () => {
+  const { show } = renderSheet('Sunbringer', 3)
+  const name = /Skill that builds up bonus Embermark/
+  expect(screen.queryByRole('button', { name })).toBeNull()
+
+  show('Sunbringer', 4)
+  const skill = screen.getByRole('button', { name })
+  expect(skill.tabIndex).toBe(0)
+})

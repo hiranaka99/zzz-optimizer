@@ -215,19 +215,14 @@ export function CharMechanicsGroupedDisplay({
       ]
     }),
   ]
-  const mindscape =
-    charKey === 'Pyrois'
-      ? (calc?.compute(own.char.mindscape).val ?? 0)
-      : undefined
+  const mindscape = calc?.compute(own.char.mindscape).val ?? 0
   const mindscapes = allMindscapeSheetElementKeys.map((sheetKey) => {
     const documents = charSheets[charKey]![sheetKey]?.documents ?? []
-    const locked =
-      mindscape !== undefined && !isKitSheetSectionUnlocked(sheetKey, mindscape)
     return {
       sheetKey,
-      documents: locked
-        ? documents.filter((doc) => doc.type === 'text')
-        : documents,
+      documents: isKitSheetSectionUnlocked(sheetKey, mindscape)
+        ? documents
+        : documents.filter((doc) => doc.type === 'text'),
     }
   })
   const mindscapeDocs = mindscapes.flatMap(({ documents }) => documents)
