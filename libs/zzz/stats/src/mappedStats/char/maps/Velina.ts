@@ -1,47 +1,47 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { getCharStat } from '../../../char'
+import type { CharacterKey } from "@genshin-optimizer/zzz/consts";
+import { getCharStat } from "../../../char";
 
-const key: CharacterKey = 'Velina'
-const data_gen = getCharStat(key)
+const key: CharacterKey = "Velina";
+const data_gen = getCharStat(key);
 
 const dm = {
   basic: {
     BasicAttackDancingFans:
-      data_gen.skillParams['basic']['BasicAttackDancingFans'],
+      data_gen.skillParams["basic"]["BasicAttackDancingFans"],
   },
   dodge: {
-    DodgeWindwardSweep: data_gen.skillParams['dodge']['DodgeWindwardSweep'],
-    DashAttackGaleStep: data_gen.skillParams['dodge']['DashAttackGaleStep'],
+    DodgeWindwardSweep: data_gen.skillParams["dodge"]["DodgeWindwardSweep"],
+    DashAttackGaleStep: data_gen.skillParams["dodge"]["DashAttackGaleStep"],
     DodgeCounterCloudrend:
-      data_gen.skillParams['dodge']['DodgeCounterCloudrend'],
+      data_gen.skillParams["dodge"]["DodgeCounterCloudrend"],
   },
   special: {
     SpecialAttackWindShearPurgingSurge:
-      data_gen.skillParams['special']['SpecialAttackWindShearPurgingSurge'],
+      data_gen.skillParams["special"]["SpecialAttackWindShearPurgingSurge"],
     EXSpecialAttackWindShearPurifyingRise:
-      data_gen.skillParams['special']['EXSpecialAttackWindShearPurifyingRise'],
+      data_gen.skillParams["special"]["EXSpecialAttackWindShearPurifyingRise"],
     EXSpecialAttackWindShearTripleDeathblow:
-      data_gen.skillParams['special'][
-        'EXSpecialAttackWindShearTripleDeathblow'
+      data_gen.skillParams["special"][
+        "EXSpecialAttackWindShearTripleDeathblow"
       ],
     EXSpecialAttackWindShearEyeOfTheStorm:
-      data_gen.skillParams['special']['EXSpecialAttackWindShearEyeOfTheStorm'],
-    SweepingCyclone: data_gen.skillParams['special']['SweepingCyclone'],
-    CondensedCyclone: data_gen.skillParams['special']['CondensedCyclone'],
+      data_gen.skillParams["special"]["EXSpecialAttackWindShearEyeOfTheStorm"],
+    SweepingCyclone: data_gen.skillParams["special"]["SweepingCyclone"],
+    CondensedCyclone: data_gen.skillParams["special"]["CondensedCyclone"],
   },
   chain: {
     ChainAttackThousandfoldSpiral:
-      data_gen.skillParams['chain']['ChainAttackThousandfoldSpiral'],
+      data_gen.skillParams["chain"]["ChainAttackThousandfoldSpiral"],
     UltimateHeedTheTempest:
-      data_gen.skillParams['chain']['UltimateHeedTheTempest'],
+      data_gen.skillParams["chain"]["UltimateHeedTheTempest"],
   },
   assist: {
     QuickAssistEmergencyProtocol:
-      data_gen.skillParams['assist']['QuickAssistEmergencyProtocol'],
+      data_gen.skillParams["assist"]["QuickAssistEmergencyProtocol"],
     DefensiveAssistJudiciousIntervention:
-      data_gen.skillParams['assist']['DefensiveAssistJudiciousIntervention'],
+      data_gen.skillParams["assist"]["DefensiveAssistJudiciousIntervention"],
     AssistFollowUpNegotiationTechniques:
-      data_gen.skillParams['assist']['AssistFollowUpNegotiationTechniques'],
+      data_gen.skillParams["assist"]["AssistFollowUpNegotiationTechniques"],
   },
   // CNPRODWin3.4.0 rev 21230404, Velina_UniqueSkill overrides 15611201–15611207.
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L17598-L17729
@@ -52,12 +52,15 @@ const dm = {
     max_common_dmg_: data_gen.coreParams[3][0],
     anomMas: data_gen.coreParams[4][0],
     max_anomMas: data_gen.coreParams[5][0],
+    condensedAbloom: data_gen.coreParams[20], // AS_Velina_SmallWind_AbloomDamageRatio
+    sweepingAbloom: data_gen.coreParams[21], // AS_Velina_LargeWind_AbloomDamageRatio
   },
   // Generated parameters follow description order. The configured overrides
   // set the runtime values (15611301, 15611101 and 15611102).
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L17522-L17748
   ability: {
     windAnomaly_dmg_: data_gen.abilityParams[0], // AS_WindBuffDamageRatio
+    ultimateAbloom: data_gen.abilityParams[1], // AS_SwitchInEx_AbloomDamageRatio
   },
   m1: {
     // The third 20% is the Wind RES ignore, after Daze and Vortex RES ignore.
@@ -73,6 +76,6 @@ const dm = {
     atk_: data_gen.mindscapeParams[3][0],
     duration: data_gen.mindscapeParams[3][1],
   },
-} as const
+} as const;
 
-export default dm
+export default dm;
