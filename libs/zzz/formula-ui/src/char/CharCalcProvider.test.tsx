@@ -221,6 +221,7 @@ it('reopens Velina’s generated build and suspends the Ultimate target until el
 
 it('highlights matching stats across gear and the stat list without a React commit', async () => {
   const { database, wrapper, character } = setup()
+  await loadTeamSheets([character.key], [])
   const wengineId = database.wengines.new(initialWengine('DemaraBatteryMarkII'))
   const id = database.discs.new({
     slotKey: '2',

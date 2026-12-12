@@ -22,6 +22,9 @@ import { loadTeamSheets } from '../teamSheets'
 import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
 
 export function setupVelinaSheet(members: CharacterKey[]) {
+  // These comparisons render the full sheet repeatedly across squad and
+  // Mindscape changes. On shared CI workers one comparison can take 9s.
+  vi.setConfig({ testTimeout: 20_000 })
   beforeAll(async () => {
     await loadTeamSheets(members, [])
     i18n.addResourceBundle('en', 'charNames_gen', names)
@@ -36,7 +39,10 @@ export function setupVelinaSheet(members: CharacterKey[]) {
       }
     )
   })
-  afterAll(() => vi.unstubAllGlobals())
+  afterAll(() => {
+    vi.unstubAllGlobals()
+    vi.resetConfig()
+  })
 }
 
 export function VelinaSheet({
