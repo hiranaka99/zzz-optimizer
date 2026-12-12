@@ -106,9 +106,9 @@ const sheet = register(
           min(
             percent(dm.core.max_crit_dmg_),
             prod(
-              max(0, sum(own.final.atk, -dm.core.atk_threshold)),
+              max(0, sum(own.initial.atk, -dm.core.atk_threshold)),
               percent(dm.core.additional_crit_dmg_),
-              percent(1 / dm.core.atk_step)
+              1 / dm.core.atk_step
             )
           )
         )
@@ -132,7 +132,7 @@ const sheet = register(
   registerBuff(
     'core_impact',
     ownBuff.combat.impact.add(
-      tigers_roar.ifOn(percent(subscript(char.core, dm.core.impact)))
+      tigers_roar.ifOn(subscript(char.core, dm.core.impact))
     )
   ),
   registerBuff(
@@ -148,13 +148,13 @@ const sheet = register(
   registerBuff(
     'm2_crit_dmg_',
     teamBuff.combat.crit_dmg_.add(
-      cmpGE(char.mindscape, 2, percent(dm.m2.crit_dmg_))
+      cmpGE(char.mindscape, 2, tigers_roar.ifOn(percent(dm.m2.crit_dmg_)))
     )
   ),
   registerBuff(
     'm4_crit_dmg_',
     ownBuff.combat.crit_dmg_.add(
-      cmpGE(char.mindscape, 4, percent(dm.m4.crit_dmg_))
+      cmpGE(char.mindscape, 4, tigers_roar.ifOn(percent(dm.m4.crit_dmg_)))
     )
   ),
   registerBuff(
