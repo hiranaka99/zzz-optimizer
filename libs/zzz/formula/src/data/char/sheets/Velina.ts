@@ -10,6 +10,7 @@ import {
 } from '../../util'
 import { entriesForChar, registerAllDmgDazeAndAnom } from '../util'
 import { velinaM4 } from '../velinaM4'
+import { windsweptBuffs } from '../velinaTeaParty'
 
 const key: CharacterKey = 'Velina'
 const data_gen = allStats.char[key]
@@ -46,6 +47,7 @@ const sheet = register(
     ownBuff.combat.anomMas.add(
       min(dm.core.max_anomMas, prod(steps, dm.core.anomMas))
     )
-  )
+  ),
+  windsweptBuffs
 )
 export default sheet
