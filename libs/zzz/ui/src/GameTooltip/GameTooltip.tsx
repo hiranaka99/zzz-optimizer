@@ -72,10 +72,10 @@ export function DeferredGameTooltip({
   className: string
 }) {
   const id = useId()
-  const [anchor, setAnchor] = useState<HTMLDivElement | null>(null)
+  const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null)
   const timer = useRef<number | undefined>(undefined)
   useEffect(() => () => window.clearTimeout(timer.current), [])
-  function show(event: SyntheticEvent<HTMLDivElement>) {
+  function show(event: SyntheticEvent<HTMLButtonElement>) {
     const target = event.currentTarget
     window.clearTimeout(timer.current)
     if (!anchor)
@@ -86,8 +86,8 @@ export function DeferredGameTooltip({
     setAnchor(null)
   }
   return (
-    <div
-      tabIndex={0}
+    <button
+      type="button"
       className={className}
       aria-describedby={anchor ? id : undefined}
       onPointerEnter={show}
@@ -98,7 +98,10 @@ export function DeferredGameTooltip({
         if (anchor) timer.current = window.setTimeout(dismiss, 150)
       }}
       onBlur={dismiss}
-      onClick={dismiss}
+      onClick={(event) => {
+        dismiss()
+        if (!anchor && event.detail === 0) setAnchor(event.currentTarget)
+      }}
       onKeyDown={(event) => {
         if (event.key === 'Escape') dismiss()
       }}
@@ -116,7 +119,7 @@ export function DeferredGameTooltip({
           <span hidden />
         </TooltipSurface>
       )}
-    </div>
+    </button>
   )
 }
 

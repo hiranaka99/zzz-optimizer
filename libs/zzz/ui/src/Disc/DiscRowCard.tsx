@@ -63,6 +63,13 @@ const Card = styled(ZCard, { shouldForwardProp: (key) => key !== 'rarity' })<{
     gap: 6,
     fontWeight: 'bold',
   },
+  '& .name': {
+    background: 'none',
+    color: 'inherit',
+    padding: 0,
+    border: 0,
+    cursor: 'help',
+  },
   '& .name > span, & .main > span:first-of-type': {
     overflow: 'hidden',
     textOverflow: 'ellipsis',

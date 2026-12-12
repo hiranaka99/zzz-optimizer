@@ -118,7 +118,7 @@ it('delays set details, shows localized bonuses and dismisses on click or Escape
   const translations = i18n.cloneInstance({ forkResourceStore: true })
   translations.addResource('en', 'disc', 'setEffectNum', 'Bonus × {{setNum}}')
   render(page(inventory(), undefined, translations))
-  const name = screen.getAllByText('Astral Voice')[0].parentElement!
+  const name = screen.getAllByRole('button', { name: /Astral Voice/ })[0]
   fireEvent.pointerEnter(name)
   expect(screen.queryByRole('tooltip')).toBeNull()
   const tooltip = await screen.findByRole('tooltip')
