@@ -2,7 +2,7 @@ import { constant, mapBottomUp, type NumTagFree, traverse } from '../node'
 import type { Range } from '../util'
 import { type Candidate, pruneBranches, State } from './prune'
 import { RangePlan } from './ranges'
-import { simplify } from './simplify'
+import { deduplicate } from './simplify'
 
 type SlotRanges = Record<string, Range>[]
 
@@ -17,7 +17,9 @@ export function prepareGroupedGraph<ID>(
 ) {
   const global = new State(input, minimum, candidates, cat)
   pruneBranches(global)
-  const nodes = simplify(global.nodes)
+  // Keep the original grouping of sums and products until the worker folds
+  // the affine terms. Flattening before that step changes rounding.
+  const nodes = deduplicate(global.nodes)
 
   function prepare(graph: NumTagFree[]) {
     const plan = new RangePlan(graph.slice(0, minimum.length), cat)
