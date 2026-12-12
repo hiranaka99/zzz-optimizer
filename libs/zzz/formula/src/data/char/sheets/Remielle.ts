@@ -28,7 +28,14 @@ import {
   ordinaryHit,
   ordinaryInputs,
 } from '../ordinaryLuminize'
-import { remielleStoredCount as storedVoidflares } from '../remielleVoidflares'
+import {
+  remielleSpecialMindscape,
+  remielleSpecialSources,
+} from '../remielleSpecialSources'
+import {
+  storedSpecialVoidflares,
+  remielleStoredCount as storedVoidflares,
+} from '../remielleVoidflares'
 import {
   atSkillLevel,
   entriesForChar,
@@ -51,9 +58,12 @@ const { prismatic } = allListConditionals(key, ['active', 'lingering'])
 // Both bonuses persist for 8s after removal, with independent eligibility.
 const duringPrismaticBuffs = (node: NumNode) => cmpGE(prismatic.value, 1, node)
 
-// m6SpecialVoidflares: the stored Special Voidflares come from the 4th hit of
-// her Basic Attack (M6), not from entering the battlefield (M1)
-const { refringed, m6SpecialVoidflares } = allBoolConditionals(key)
+const { refringed } = allBoolConditionals(key)
+
+const { m6SpecialVoidflares: specialSource } = allListConditionals(
+  key,
+  remielleSpecialSources.slice(1)
+)
 
 /** Anomaly agents in the squad, Remielle included */
 const anomalyAgents = team.common.count.withSpecialty('anomaly')
@@ -135,18 +145,33 @@ const specialVoidflareStrength = prod(
   prod(own.final.anomProf, 0.01),
   anomalyLevelMult,
   sum(percent(1), prod(percent(specialVoidflare_dmg_per_level), char.lvl)),
-  sum(percent(1), refringeCoefficient),
-  // M6: Special Voidflares from the 4th Basic Attack hit deal 25% of those
-  // gained on entering the battlefield
-  cmpGE(
-    char.mindscape,
-    6,
-    m6SpecialVoidflares.ifOn(
-      percent(dm.m6.specialVoidflare_share_),
-      percent(1)
-    ),
-    percent(1)
+  sum(percent(1), refringeCoefficient)
+)
+
+// M4 refills the entire store for a subsequent cast. It never adds hits
+// to the entry cast. See https://codecc2.github.io/Remielle-Cal-DMG/
+// Radiant Turn alone also means Phase Flow has started since entry.
+const fromSource = (
+  kind: 'entry' | 'refill' | 'fourthHit',
+  value: NumNode | number
+) => cmpEq(specialSource.value, remielleSpecialSources.indexOf(kind), value)
+const outsidePhaseFlow = cmpEq(phaseFlow.value, 1, 0, 1)
+const specialAvailable = cmpGE(
+  char.mindscape,
+  specialSource.map(remielleSpecialMindscape, remielleSpecialMindscape.entry),
+  sum(
+    fromSource('entry', outsidePhaseFlow),
+    fromSource('fourthHit', outsidePhaseFlow),
+    fromSource('refill', cmpEq(phaseFlow.value, 0, 1))
   )
+)
+const specialStore = sum(
+  fromSource('entry', storedSpecialVoidflares),
+  fromSource(
+    'fourthHit',
+    prod(storedSpecialVoidflares, percent(dm.m6.specialVoidflare_share_))
+  ),
+  fromSource('refill', dm.core.maxVoidflares)
 )
 
 /**
@@ -162,11 +187,11 @@ function specialLuminizeDmg(
   triggers: NumNode | number = 1
 ) {
   return cmpGE(
-    char.mindscape,
+    specialAvailable,
     1,
     prod(
       specialVoidflareStrength,
-      storedVoidflares,
+      specialStore,
       luminizeMult(skillLevel, skillMult),
       own.dmg.buff_mult_,
       // M1: Luminize ignores 50% of the enemy's RES
@@ -196,7 +221,7 @@ const ordinaryLuminizeArg = {
 /** Special Voidflares come from Mindscape 1: hide their formulas below it */
 const specialLuminizeArg = {
   ...luminizeArg,
-  cond: cmpGE(char.mindscape, 1, 'infer', ''),
+  cond: cmpGE(specialAvailable, 1, 'infer', ''),
 }
 
 /** `node` while another squad member is Anomaly or Covenant of Dayat, else 0 */

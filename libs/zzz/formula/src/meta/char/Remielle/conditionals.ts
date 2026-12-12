@@ -3,7 +3,8 @@ export const conditionals = {
   m6SpecialVoidflares: {
     sheet: 'Remielle',
     name: 'm6SpecialVoidflares',
-    type: 'bool',
+    type: 'list',
+    list: ['fourthHit', 'refill', 'spent'],
   },
   phaseFlow: {
     sheet: 'Remielle',
@@ -18,6 +19,12 @@ export const conditionals = {
     list: ['active', 'lingering'],
   },
   refringed: { sheet: 'Remielle', name: 'refringed', type: 'bool' },
+  storedSpecialVoidflares: {
+    sheet: 'Remielle',
+    name: 'storedSpecialVoidflares',
+    type: 'list',
+    list: ['3', '2', '1', '0'],
+  },
   storedVoidflares: {
     sheet: 'Remielle',
     name: 'storedVoidflares',

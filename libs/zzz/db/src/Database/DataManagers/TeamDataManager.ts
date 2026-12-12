@@ -29,6 +29,7 @@ import {
   getConditional,
   isMember,
   isSharedConditional,
+  remielleSpecialSources,
   toTag,
   validateFormulaRef,
 } from '@genshin-optimizer/zzz/formula/validation'
@@ -343,7 +344,7 @@ export class TeamDataManager extends DataManager<
     teamKey: CharacterKey
   ): TeamConditional[] {
     const seen = new Set<string>()
-    return rawConditionals
+    const rows = rawConditionals
       .map(({ sheet, condKey, src, dst, condValue }) => {
         if (!condValue) return undefined
         if (!isMember(src) || !(dst === null || isMember(dst))) return undefined
@@ -356,8 +357,12 @@ export class TeamDataManager extends DataManager<
           (!Number.isInteger(condValue) ||
             condValue < 1 ||
             condValue > cond.list.length)
-        )
-          return undefined
+        ) {
+          // Unset means entry. Never turn an unknown source into a full store.
+          if (sheet !== 'Remielle' || condKey !== 'm6SpecialVoidflares')
+            return undefined
+          condValue = remielleSpecialSources.indexOf('spent')
+        }
 
         // Collapse saved rows from different squad members into one toggle.
         if (isSharedConditional(sheet, condKey)) {
@@ -377,6 +382,25 @@ export class TeamDataManager extends DataManager<
         }
       })
       .filter(notEmpty)
+
+    // ZZZ 3.4 char_Remielle_gen.json M4. Leaving Phase Flow cannot
+    // restore a canceled refill, including after reloading the frame.
+    const remielle = (name: string) =>
+      rows.find(
+        (row) =>
+          row.sheet === 'Remielle' &&
+          row.src === 'Remielle' &&
+          row.condKey === name &&
+          row.dst === null
+      )
+    const source = remielle('m6SpecialVoidflares')
+    if (
+      source &&
+      remielleSpecialSources[source.condValue] === 'refill' &&
+      remielle('phaseFlow')
+    )
+      source.condValue = remielleSpecialSources.indexOf('spent')
+    return rows
   }
 
   private validateBonusStats(rawBonusStats: TeamBonusStat[]): TeamBonusStat[] {

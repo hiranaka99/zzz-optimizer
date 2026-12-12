@@ -234,6 +234,54 @@ it.each([
   }
 )
 
+it('reopens the selected Special Voidflare cast without reviving a canceled refill', async () => {
+  const key = 'Remielle'
+  await loadTeamSheets([key, 'Yanagi', 'Jane'], [])
+  const storage = new SandboxStorage()
+  const { database } = setup(key, storage)
+  database.chars.set(key, { promotion: 5, mindscape: 6 })
+  database.chars.getOrCreate('Yanagi')
+  database.chars.getOrCreate('Jane')
+  database.teams.setTeammate(key, 'Yanagi', 0)
+  database.teams.setTeammate(key, 'Jane', 1)
+  const ref = {
+    sheet: key,
+    name: 'basic_rainbowsEnd_specialLuminize_dmg',
+    dim: 'derivedDmg',
+  } as const
+  database.teams.setFrame0(key, { ref })
+  function reopen() {
+    const { wrapper } = setup(key, storage)
+    const { result, unmount } = renderHook(
+      () => ({
+        ref: useResolvedOptTarget().ref,
+        value: useEquippedOptTargetValue(),
+      }),
+      { wrapper }
+    )
+    expect(result.current.ref).toEqual(ref)
+    const { value } = result.current
+    unmount()
+    return value
+  }
+  const set = (name: string, value: number) =>
+    database.teams.setFrameConditional(key, 0, key, name, key, null, value)
+  const entry = reopen()!
+  expect(entry).toBeGreaterThan(0)
+  set('m6SpecialVoidflares', 1)
+  expect(reopen()).toBeCloseTo(entry / 4)
+  set('m6SpecialVoidflares', 3)
+  expect(reopen()).toBeUndefined()
+  set('m6SpecialVoidflares', 2)
+  expect(reopen()).toEqual(entry)
+  set('phaseFlow', 1)
+  expect(reopen()).toBeUndefined()
+  set('phaseFlow', 0)
+  expect(reopen()).toBeUndefined()
+  set('m6SpecialVoidflares', 99)
+  expect(reopen()).toBeUndefined()
+})
+
 it('does not turn unsupported saved choices into Ether Tint or Ultimate Abloom', async () => {
   await loadTeamSheets(['Velina', 'Piper'], [])
   const storage = new SandboxStorage()

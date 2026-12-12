@@ -248,6 +248,77 @@ it('shares Remielle’s buff windows across her sheet and Optimize', async () =>
   expect(checkTarget()).toBe(expired)
 }, 20_000)
 
+// 3.4 char_Remielle_gen.json, Core and M1/M4/M6.
+it('selects one Special Voidflare store for the cast and flags unavailable saved sources', async () => {
+  const { show } = renderSheet('Remielle', 0, [], {
+    sheet: 'Remielle',
+    name: 'assist_specialLuminize_dmg',
+    dim: 'derivedDmg',
+  })
+  const score = () =>
+    Number(screen.getByLabelText('Equipped target').textContent)
+  const label = 'Special Voidflare source'
+  const select = () =>
+    screen.getByRole('combobox', { name: label }) as HTMLSelectElement
+  const choices = () => Array.from(select().options, (option) => option.text)
+  const choose = (name: string) => {
+    const option = within(select()).getByRole('option', {
+      name,
+    }) as HTMLOptionElement
+    fireEvent.change(select(), { target: { value: option.value } })
+    expect(select().selectedOptions[0].text).toBe(name)
+  }
+  const entry = 'Battlefield entry'
+  const refill = 'M4 refill'
+  const spent = 'Refill spent'
+  const fourth = 'M6 fourth hit'
+  expect(screen.queryByRole('combobox', { name: label })).toBeNull()
+  show('Remielle', 1)
+  expect(choices()).toEqual([entry])
+  show('Remielle', 4)
+  expect(choices()).toEqual([entry, refill, spent])
+  const full = score()
+  expect(full).toBeGreaterThan(0)
+  const count = screen.getByRole('combobox', {
+    name: 'Stored Special Voidflares',
+  })
+  fireEvent.change(count, { target: { value: '4' } })
+  expect(score()).toBe(0)
+  choose(refill)
+  expect(screen.getByText('Full refill (3)')).toBeTruthy()
+  expect(score()).toBe(full)
+  choose(spent)
+  expect(screen.getByText(/The refill has been used/)).toBeTruthy()
+  expect(score()).toBe(0)
+  choose(entry)
+  fireEvent.change(
+    screen.getByRole('combobox', { name: 'Stored Special Voidflares' }),
+    { target: { value: '0' } }
+  )
+  show('Remielle', 6)
+  const m6 = score()
+  choose(fourth)
+  expect(score()).toBeCloseTo(m6 / 4)
+  show('Remielle', 5)
+  expect(screen.getByText(/This source requires M6/)).toBeTruthy()
+  expect(score()).toBe(0)
+  choose(refill)
+  const phase = 'Phase Flow active'
+  const radiant = 'Radiant Turn only (60s from last entry)'
+  async function window(from: string, to: string) {
+    fireEvent.click(screen.getAllByRole('button', { name: from })[0])
+    fireEvent.click(screen.getByRole('menuitem', { name: to }))
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+  }
+  await window('Phase Flow and Radiant Turn inactive', phase)
+  expect(select().disabled).toBe(true)
+  expect(score()).toBe(0)
+  await window(phase, radiant)
+  expect(select().selectedOptions[0].text).toBe(spent)
+  expect(screen.queryByRole('option', { name: refill })).toBeNull()
+  expect(score()).toBe(0)
+}, 20000)
+
 function expectField(label: string, ...values: string[]) {
   const rows = screen.getAllByText(label)
   expect(rows).toHaveLength(values.length)

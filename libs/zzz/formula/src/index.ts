@@ -22,6 +22,7 @@ export {
   voidflareSources,
 } from './data/char/ordinaryLuminize'
 export { remielleFluxAttribute } from './data/char/remielleFlux'
+export * from './data/char/remielleSpecialSources'
 export * from './data/char/remielleVoidflares'
 export { squadWindswept } from './data/common/anomaly'
 export {

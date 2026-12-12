@@ -23,17 +23,19 @@ export function remielleStoredVoidflares(value: number): number {
     : +remielleStoredVoidflareOptions[value - 1]
 }
 
-// Stored Voidflares: unset stands for a full set, see `remielleStoredVoidflares`
-const { storedVoidflares: storedVoidflaresCond } = allListConditionals(
-  'Remielle',
-  remielleStoredVoidflareOptions
+// The two stores have separate saved counts, both full when unset.
+const stores = allListConditionals('Remielle', remielleStoredVoidflareOptions)
+const counts = Object.fromEntries(
+  remielleStoredVoidflareOptions.map((o, i) => [
+    o,
+    remielleStoredVoidflares(i + 1),
+  ])
 )
-export const remielleStoredCount = storedVoidflaresCond.map(
-  Object.fromEntries(
-    remielleStoredVoidflareOptions.map((o, i) => [
-      o,
-      remielleStoredVoidflares(i + 1),
-    ])
-  ),
+export const remielleStoredCount = stores['storedVoidflares'].map(
+  counts,
+  remielleStoredVoidflares(0)
+)
+export const storedSpecialVoidflares = stores['storedSpecialVoidflares'].map(
+  counts,
   remielleStoredVoidflares(0)
 )

@@ -6,6 +6,7 @@ import {
 } from '@genshin-optimizer/zzz/formula'
 import { trans } from '../../util'
 import { OrdinaryLuminizeStatus } from '../OrdinaryLuminizeStatus'
+import { specialStoreDocument } from '../remielleSpecialVoidflares'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Remielle'
@@ -64,6 +65,7 @@ const luminizeInputDocuments: Document[] = [
 /** Special Voidflares: how they differ, and their Luminize for each skill */
 const specialLuminizeDocuments: Document[] = [
   { type: 'text', text: ch('specialLuminizeNote') },
+  specialStoreDocument,
   {
     type: 'fields',
     fields: (
@@ -177,15 +179,6 @@ const sheet = createBaseSheet(key, {
             fieldRef: buff.m2_anomaly_defIgn_.tag,
           },
         ],
-      },
-    },
-  ],
-  m6: [
-    {
-      type: 'conditional',
-      conditional: {
-        label: ch('m6SpecialVoidflares'),
-        metadata: cond.m6SpecialVoidflares,
       },
     },
   ],
