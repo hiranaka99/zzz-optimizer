@@ -57,7 +57,12 @@ async function openSearch(
           (d) => d.slotKey === slot && d.setKey === set
         )!.id
     )
-  return { database, configId, discIds, ...view }
+  const buildIds = [
+    database.wengines.values[0].id,
+    ...discIds('AstralVoice').slice(0, 4),
+    ...discIds('BloodwingNocturne').slice(4),
+  ]
+  return { database, configId, discIds, buildIds, ...view }
 }
 
 it.each([
@@ -86,6 +91,14 @@ class BrowserWorker {
   terminate = vi.fn()
   postMessage() {}
   onmessage?: (event: MessageEvent) => void
+
+  fail() {
+    this.onmessage?.(
+      new MessageEvent('message', {
+        data: { ty: 'err', msg: 'worker calculation error' },
+      })
+    )
+  }
 
   report(total: number, builds: { ids: string[]; value: number }[] = []) {
     const computed = builds.length ? total : 0
@@ -224,6 +237,8 @@ it('defers search controls until first visit and keeps a running search across S
     screen.getByRole('progressbar', { name: 'Search progress' })
   ).toBeTruthy()
   click(/^cancel$/i)
+  await afterPaint()
+  expect(screen.queryByRole('alert')).toBeNull()
   expect(worker.terminate).toHaveBeenCalledOnce()
   expect(screen.queryByRole('progressbar')).toBeNull()
   expect(
@@ -294,8 +309,33 @@ it('limits the saved builds to the requested count', async () => {
   expect(limit.textContent).toBe('Up to 2 builds')
 })
 
+it.each(['error', 'result'])(
+  'ignores a queued worker %s when cancelling and immediately restarting',
+  async (response) => {
+    const { database, buildIds: ids } = await openSearch(1)
+    const Worker = vi.fn(BrowserWorker)
+    vi.stubGlobal('Worker', Worker)
+    vi.useFakeTimers()
+    click(/^optimize$/i)
+    await afterPaint()
+    const old = Worker.mock.instances[0]
+    // Cancel before the page handles the settled solver promise.
+    act(() => {
+      if (response === 'error') old.fail()
+      else old.report(30, [{ ids, value: 99 }])
+    })
+    click(/^cancel$/i)
+    click(/^optimize$/i)
+    await afterPaint()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy()
+    expect(database.generatedBuildList.values).toEqual([])
+    click(/^cancel$/i)
+  }
+)
+
 it('drops progress and results for changed filters and saves only the next search', async () => {
-  const { database, configId } = await openSearch(1)
+  const { database, configId, buildIds: ids } = await openSearch(1)
   const Worker = vi.fn(BrowserWorker)
   vi.stubGlobal('Worker', Worker)
   vi.useFakeTimers()
@@ -312,22 +352,12 @@ it('drops progress and results for changed filters and saves only the next searc
 
   click(/^optimize$/i)
   await afterPaint()
-  const ids = [
-    database.wengines.values[0].id,
-    ...allDiscSlotKeys.map(
-      (slot) =>
-        database.discs.values.find(
-          (d) =>
-            d.slotKey === slot &&
-            d.setKey ===
-              (Number(slot) <= 4 ? 'AstralVoice' : 'BloodwingNocturne')
-        )!.id
-    ),
-  ]
   await act(async () => old.report(30, [{ ids, value: 99 }]))
   expect(
     screen.getByRole('progressbar', { name: 'Preparing search' })
   ).toBeTruthy()
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy()
   expect(database.generatedBuildList.values).toEqual([])
   const next = Worker.mock.instances[1]
   await act(async () => {
@@ -357,6 +387,63 @@ it('drops progress and results for changed filters and saves only the next searc
   expect(next.terminate).toHaveBeenCalledOnce()
 })
 
+it('keeps previous builds and search settings after an execution failure until Retry succeeds', async () => {
+  const { database, configId, buildIds: ids } = await openSearch(4)
+  const Worker = vi.fn(BrowserWorker)
+  vi.stubGlobal('Worker', Worker)
+  click(/^Advanced settings$/)
+  fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Workers' }))
+  fireEvent.click(screen.getByRole('option', { name: '1 worker' }))
+  act(() => {
+    database.optConfigs.set(configId, {
+      maxBuildsToShow: 3,
+      setFilter4: ['AstralVoice'],
+    })
+  })
+  vi.useFakeTimers()
+  click(/^optimize$/i)
+  await afterPaint()
+  await act(async () =>
+    Worker.mock.instances[0].report(15, [{ ids, value: 42 }])
+  )
+
+  click(/^optimize$/i)
+  await afterPaint()
+  const worker = Worker.mock.instances[1]
+  act(() => worker.report(15))
+  expect(screen.getByRole('progressbar')).toBeTruthy()
+  await act(async () => worker.fail())
+  expect(screen.getByRole('alert').textContent).toMatch(
+    /failed while calculating/i
+  )
+  expect(screen.queryByRole('progressbar')).toBeNull()
+  expect(screen.queryByText(/no builds match/i)).toBeNull()
+  expect(screen.getByText(/previous search/i)).toBeTruthy()
+  expect(database.generatedBuildList.values).toMatchObject([
+    { builds: [{ value: 42 }] },
+  ])
+  expect(screen.getByRole('combobox', { name: 'Workers' }).textContent).toBe(
+    '1 worker'
+  )
+  expect(
+    screen.getByRole('combobox', { name: 'Build limit' }).textContent
+  ).toBe('Up to 3 builds')
+  expect(screen.getByRole('button', { name: /TurboVolt/ })).toBeTruthy()
+  expect(database.optConfigs.get(configId)?.setFilter4).toEqual(['AstralVoice'])
+
+  click(/^retry$/i)
+  await afterPaint()
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(screen.getByText(/previous search/i)).toBeTruthy()
+  await act(async () =>
+    Worker.mock.instances[2].report(15, [{ ids, value: 56 }])
+  )
+  expect(screen.queryByText(/previous search/i)).toBeNull()
+  expect(database.generatedBuildList.values).toMatchObject([
+    { builds: [{ value: 56 }] },
+  ])
+})
+
 it('can retry after worker initialization fails and shows completion when all builds are pruned', async () => {
   const { database, configId } = await openSearch(4)
   const Worker = vi.fn(
@@ -371,6 +458,11 @@ it('can retry after worker initialization fails and shows completion when all bu
   click(/^optimize$/i)
   await afterPaint()
   expect(Worker.mock.instances[0].terminate).toHaveBeenCalledOnce()
+  expect(screen.getByRole('alert').textContent).toMatch(
+    /search failed to start/i
+  )
+  expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy()
   expect(database.generatedBuildList.values).toEqual([])
 
   act(() => {
@@ -387,8 +479,9 @@ it('can retry after worker initialization fails and shows completion when all bu
     })
   })
   Worker.mockClear()
-  click(/^optimize$/i)
+  click(/^retry$/i)
   await afterPaint()
+  expect(screen.queryByRole('alert')).toBeNull()
   expect(Worker).not.toHaveBeenCalled()
   expect(database.generatedBuildList.values).toMatchObject([{ builds: [] }])
   expect(screen.getByText('0 builds found')).toBeTruthy()

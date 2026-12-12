@@ -36,6 +36,7 @@ import ExpandLessIcon from '@mui/icons-material/ExpandLess'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import TrendingUpIcon from '@mui/icons-material/TrendingUp'
 import {
+  Alert,
   Box,
   Button,
   CardContent,
@@ -93,6 +94,7 @@ export function Optimize({ buildsHeading }: OptimizeProps) {
 
 type SearchRun = { solver?: Solver<string> }
 type SearchResult = { count: number; computed: number; skipped: number }
+type RunStatus = 'idle' | 'running' | 'searchStartFailed' | 'searchFailed'
 type ReportProgress = (progress: Progress | undefined) => void
 
 function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
@@ -137,7 +139,9 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
           ? t('missingDisc', { slot: missingSlot })
           : undefined
 
-  const [optimizing, setOptimizing] = useState(false)
+  const [runStatus, setRunStatus] = useState<RunStatus>('idle')
+  const optimizing = runStatus === 'running'
+  const failure = runStatus === 'idle' || optimizing ? undefined : runStatus
 
   const currentRun = useRef<SearchRun | null>(null)
   const cancelRun = useCallback(() => {
@@ -173,7 +177,8 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
     currentRun.current = run
     reportProgress.current?.(undefined)
     setCompletion(undefined)
-    setOptimizing(true)
+    setRunStatus('running')
+    let started = false
     let results: BuildResult<string>[] = []
     try {
       await new Promise<void>((resolve) => {
@@ -197,7 +202,9 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
         numWorkers,
         numOfBuilds: optConfig.maxBuildsToShow,
         setProgress: (progress) => {
-          if (currentRun.current === run) reportProgress.current?.(progress)
+          if (currentRun.current !== run) return
+          started = true
+          reportProgress.current?.(progress)
         },
       })
       if (cfg) {
@@ -206,13 +213,14 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
         if (currentRun.current !== run) return
       }
     } catch {
-      return
-    } finally {
       if (currentRun.current === run) {
         currentRun.current = null
-        setOptimizing(false)
+        setRunStatus(started ? 'searchFailed' : 'searchStartFailed')
       }
+      return
     }
+    currentRun.current = null
+    setRunStatus('idle')
     // Save results to optConfig
     database.optConfigs.newOrSetGeneratedBuildList(optConfigId, {
       builds: results.map(({ ids, value }) => ({
@@ -245,7 +253,7 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
 
   const onCancel = useCallback(() => {
     cancelRun()
-    setOptimizing(false)
+    setRunStatus('idle')
     reportProgress.current?.(undefined)
   }, [cancelRun])
 
@@ -284,6 +292,7 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
                 )}
               </Typography>
             )}
+            {failure && <Alert severity="error">{t(failure)}</Alert>}
             <Box
               sx={{
                 display: 'flex',
@@ -313,7 +322,7 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
                 color={optimizing ? 'error' : 'primary'}
                 startIcon={optimizing ? <CloseIcon /> : <TrendingUpIcon />}
               >
-                {optimizing ? t('cancel') : t('opt')}
+                {optimizing ? t('cancel') : failure ? t('retry') : t('opt')}
               </Button>
             </Box>
             <ProgressIndicator ref={reportProgress} visible={optimizing} />
