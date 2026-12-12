@@ -3347,14 +3347,7 @@ export const formulaCatalog = expandCatalog({
       skill: 'special',
     },
     {
-      dims: {
-        standardDmg: {
-          et: 'own',
-          qt: 'formula',
-          q: 'standardDmg',
-          attribute: 'lumiflux',
-        },
-      },
+      dims: { standardDmg: { et: 'display', qt: 'formula', q: 'standardDmg' } },
       overlays: { damageType1: true, damageType2: true },
     },
     {
@@ -3380,10 +3373,9 @@ export const formulaCatalog = expandCatalog({
     {
       dims: {
         standardDmg: {
-          et: 'own',
+          et: 'display',
           qt: 'formula',
           q: 'standardDmg',
-          attribute: 'lumiflux',
           damageType1: 'basic',
           skillType1: 'basicSkill',
         },
@@ -3409,10 +3401,9 @@ export const formulaCatalog = expandCatalog({
     {
       dims: {
         standardDmg: {
-          et: 'own',
+          et: 'display',
           qt: 'formula',
           q: 'standardDmg',
-          attribute: 'lumiflux',
           damageType1: 'dash',
           skillType1: 'dodgeSkill',
         },
@@ -3438,10 +3429,9 @@ export const formulaCatalog = expandCatalog({
     {
       dims: {
         standardDmg: {
-          et: 'own',
+          et: 'display',
           qt: 'formula',
           q: 'standardDmg',
-          attribute: 'lumiflux',
           damageType1: 'dodgeCounter',
           skillType1: 'dodgeSkill',
         },
@@ -3467,10 +3457,9 @@ export const formulaCatalog = expandCatalog({
     {
       dims: {
         standardDmg: {
-          et: 'own',
+          et: 'display',
           qt: 'formula',
           q: 'standardDmg',
-          attribute: 'lumiflux',
           damageType1: 'special',
           skillType1: 'specialSkill',
         },
@@ -3496,10 +3485,9 @@ export const formulaCatalog = expandCatalog({
     {
       dims: {
         standardDmg: {
-          et: 'own',
+          et: 'display',
           qt: 'formula',
           q: 'standardDmg',
-          attribute: 'lumiflux',
           damageType1: 'exSpecial',
           skillType1: 'specialSkill',
         },
@@ -3525,10 +3513,9 @@ export const formulaCatalog = expandCatalog({
     {
       dims: {
         standardDmg: {
-          et: 'own',
+          et: 'display',
           qt: 'formula',
           q: 'standardDmg',
-          attribute: 'lumiflux',
           damageType1: 'chain',
           skillType1: 'chainSkill',
         },
@@ -3554,10 +3541,9 @@ export const formulaCatalog = expandCatalog({
     {
       dims: {
         standardDmg: {
-          et: 'own',
+          et: 'display',
           qt: 'formula',
           q: 'standardDmg',
-          attribute: 'lumiflux',
           damageType1: 'ult',
           skillType1: 'chainSkill',
         },
@@ -3583,10 +3569,9 @@ export const formulaCatalog = expandCatalog({
     {
       dims: {
         standardDmg: {
-          et: 'own',
+          et: 'display',
           qt: 'formula',
           q: 'standardDmg',
-          attribute: 'lumiflux',
           damageType1: 'quickAssist',
           skillType1: 'assistSkill',
         },
@@ -3612,10 +3597,9 @@ export const formulaCatalog = expandCatalog({
     {
       dims: {
         standardDmg: {
-          et: 'own',
+          et: 'display',
           qt: 'formula',
           q: 'standardDmg',
-          attribute: 'lumiflux',
           damageType1: 'defensiveAssist',
           skillType1: 'assistSkill',
         },
@@ -3641,10 +3625,9 @@ export const formulaCatalog = expandCatalog({
     {
       dims: {
         standardDmg: {
-          et: 'own',
+          et: 'display',
           qt: 'formula',
           q: 'standardDmg',
-          attribute: 'lumiflux',
           damageType1: 'assistFollowUp',
           skillType1: 'assistSkill',
         },
@@ -3670,10 +3653,9 @@ export const formulaCatalog = expandCatalog({
     {
       dims: {
         standardDmg: {
-          et: 'own',
+          et: 'display',
           qt: 'formula',
           q: 'standardDmg',
-          attribute: 'lumiflux',
           damageType1: 'entrySkill',
           skillType1: 'assistSkill',
         },

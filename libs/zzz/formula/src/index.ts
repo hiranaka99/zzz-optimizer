@@ -16,6 +16,7 @@ import type { Tag } from './data/util'
 
 export { Calculator } from './calculator'
 export * from './conditionalUtil'
+export { remielleFluxAttribute } from './data/char/remielleFlux'
 export * from './data/char/remielleVoidflares'
 export { squadWindswept } from './data/common/anomaly'
 export {
