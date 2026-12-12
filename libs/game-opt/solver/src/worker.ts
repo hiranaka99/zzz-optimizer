@@ -1,6 +1,6 @@
 import type { NumTagFree } from '@genshin-optimizer/pando/engine'
 import type { BuildResult, Candidate, Progress, Work } from './common.js'
-import { minKeep } from './common.js'
+import { buildOrder, minKeep } from './common.js'
 import { type Evaluator, evaluate } from './evaluation.js'
 import { splitSubwork } from './split.js'
 
@@ -27,6 +27,7 @@ export class Worker {
 
   subworks: Subwork[] = []
   builds: BuildResult[] = []
+  readonly order
   private readonly evaluators = new Map<string, Evaluator>()
 
   progress: Progress = {
@@ -38,6 +39,7 @@ export class Worker {
   }
 
   constructor(cfg: WorkerConfig) {
+    this.order = buildOrder(cfg.candidates)
     this.nodes = cfg.nodes
     this.minimum = cfg.minimum
     this.candidates = cfg.candidates.map(
@@ -147,7 +149,7 @@ export class Worker {
     progress.failed += failed
     progress.remaining -= count
     this.builds.push(...results)
-    this.builds.sort((a, b) => b.value - a.value).splice(topN)
+    this.builds.sort(this.order.compare).splice(topN)
     if (this.builds.length === topN)
       this.minimum[0] = Math.max(this.minimum[0], this.builds[topN - 1].value)
   }

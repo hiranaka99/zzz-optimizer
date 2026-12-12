@@ -1,9 +1,57 @@
 import { Solver } from '@genshin-optimizer/game-opt/solver'
-import { prod, read, sum } from '@genshin-optimizer/pando/engine'
+import { min, prod, read, sum } from '@genshin-optimizer/pando/engine'
 import { afterEach, expect, test, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 
 afterEach(() => vi.unstubAllGlobals())
+
+test.each([1, 8])(
+  'equal singleton groups keep the earliest candidate with %i workers',
+  async (numWorkers) => {
+    vi.stubGlobal('Worker', SolverWorker)
+    const slot = Array.from({ length: 8 }, (_, id) => ({ id, score: 7 }))
+    const solver = new Solver({
+      nodes: [read({ q: 'score' }, 'sum')],
+      minimum: [7],
+      candidates: [slot],
+      filter: slot.map(({ id }) => [[id]]).reverse(),
+      topN: 1,
+      numWorkers,
+      setProgress: () => {},
+    })
+    expect(await solver.results).toEqual([{ ids: [0], value: 7 }])
+  }
+)
+
+test.each([false, true])(
+  'a capped objective keeps earlier ties through pruning and local cutoffs (grouped %s)',
+  async (grouped) => {
+    vi.stubGlobal('Worker', SolverWorker)
+    const solver = new Solver({
+      nodes: [min(5, read({ q: 'stat' }, 'sum'))],
+      minimum: [0],
+      candidates: [
+        [5, 6, 8, 0].map((stat, i) => ({ id: 9 - i, stat })),
+        [{ id: 3 }, { id: 1 }],
+      ],
+      filter: grouped
+        ? [
+            [
+              [6, 7, 8, 9],
+              [1, 3],
+            ],
+          ]
+        : undefined,
+      topN: 2,
+      numWorkers: 1,
+      setProgress: () => {},
+    })
+    expect(await solver.results).toEqual([
+      { ids: [9, 3], value: 5 },
+      { ids: [9, 1], value: 5 },
+    ])
+  }
+)
 
 test('group preparation preserves the rounding of nested multipliers', async () => {
   vi.stubGlobal('Worker', SolverWorker)

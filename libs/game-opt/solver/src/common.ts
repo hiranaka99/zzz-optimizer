@@ -8,6 +8,33 @@ export const minKeep = splitThreshold / 16 // permit smaller donations near the 
 
 export type Candidate = BaseCnd<string | number>
 export type BuildResult<ID = Candidate['id']> = { value: number; ids: ID[] }
+
+/** Match exhaustive traversal of the input slots, regardless of dispatch order. */
+export function buildOrder<ID>(candidates: { id: ID }[][]) {
+  const ranks = candidates.map(
+    (slot) => new Map(slot.map(({ id }, index) => [id, index]))
+  )
+  function compare(a: BuildResult<ID>, b: BuildResult<ID>) {
+    if (a.value !== b.value) return b.value - a.value
+    for (let i = 0; i < ranks.length; ++i) {
+      if (a.ids[i] !== b.ids[i])
+        return ranks[i].get(a.ids[i])! - ranks[i].get(b.ids[i])!
+    }
+    return 0
+  }
+  // The packed evaluator keeps the first N ties. Splitting, pruning and
+  // group filters may all have changed the traversal order.
+  function restore<T extends { id: ID }>(slots: T[][]) {
+    return slots.map((slot, i) => {
+      const rank = ranks[i]
+      for (let j = 1; j < slot.length; ++j)
+        if (rank.get(slot[j - 1].id)! > rank.get(slot[j].id)!)
+          return [...slot].sort((a, b) => rank.get(a.id)! - rank.get(b.id)!)
+      return slot
+    })
+  }
+  return { ranks, compare, restore }
+}
 /** Eligible IDs in candidate slot order. Groups may share slot lists. */
 export type CandidateGroup<ID> = readonly (readonly ID[])[]
 export interface Work {
