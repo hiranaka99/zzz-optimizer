@@ -1,14 +1,11 @@
 import type { Color } from '@genshin-optimizer/common/img-util'
 import {
-  crop,
   darkerColor,
   drawHistogram,
   findHistogramRange,
   histogramContAnalysis,
   imageDataToCanvas,
-  invertColors,
   lighterColor,
-  thresholdFilter,
 } from '@genshin-optimizer/common/img-util'
 import { clamp, levenshteinDistance } from '@genshin-optimizer/common/util'
 import type { DiscSlotKey } from '@genshin-optimizer/zzz/consts'
@@ -57,10 +54,20 @@ export type Outstanding =
 
 // since ZZZ discs have relatively high contrast, only invert and threshold is needed.
 export function zzzPreprocessImage(pixelData: ImageData) {
-  const imageClone = Uint8ClampedArray.from(pixelData.data)
-  invertColors(imageClone)
-  thresholdFilter(imageClone, 0.5)
-  return new ImageData(imageClone, pixelData.width, pixelData.height)
+  const { data, width, height } = pixelData
+  const binary = new Uint8ClampedArray(data.length)
+  // Match thresholdFilter(inverted, 0.5), including rounding at the cutoff.
+  const threshold = Math.floor(0.5 * 255)
+  for (let i = 0; i < data.length; i += 4) {
+    const gray =
+      0.2126 * (255 - data[i]) +
+      0.7152 * (255 - data[i + 1]) +
+      0.0722 * (255 - data[i + 2])
+    const value = Number(gray >= threshold) * 255
+    binary[i] = binary[i + 1] = binary[i + 2] = value
+    binary[i + 3] = data[i + 3]
+  }
+  return new ImageData(binary, width, height)
 }
 
 /** Matches processEntry slices: setLvl, mainStat, substat, and optionally setEffect texts. */
@@ -374,48 +381,30 @@ function findBorderPeaks(
   return [best.start, best.end] as const
 }
 
-function findVerticalCardBounds(imageData: ImageData) {
+function cropVerticalSlice(
+  imageData: ImageData,
+  histogram: number[],
+  inset: number
+) {
   const { height } = imageData
-  const histogram = cardTopBottomBorderRowHistogram(imageData)
-  return findBorderPeaks(
+  const verticalSpan = findBorderPeaks(
     histogram,
     height,
     [Math.floor(height * 0.07), Math.floor(height * 0.42)],
     [Math.floor(height * 0.58), Math.floor(height * 0.93)]
   )
-}
-
-/** Gate for each vertical pass: row-border run spans > this fraction of current width. */
-function hasWideVerticalBorderSpike(imageData: ImageData, widthFraction = 0.8) {
-  const histogram = cardTopBottomBorderRowHistogram(imageData)
-  return Math.max(...histogram) >= imageData.width * widthFraction
-}
-
-function cropVerticalSlice(imageData: ImageData, inset: number) {
-  const { height } = imageData
-  const verticalSpan = findVerticalCardBounds(imageData)
   if (!verticalSpan) return null
   let [top, bottom] = verticalSpan
   top = clamp(top + inset, 0, height - 1)
   bottom = clamp(bottom - inset, top + 1, height)
-  const cropped = crop(imageDataToCanvas(imageData), {
-    x1: 0,
-    x2: imageData.width,
-    y1: top,
-    y2: bottom,
-  })
-  return { cropped, top, bottom }
-}
-
-function findHorizontalCardBounds(imageData: ImageData) {
-  const { width } = imageData
-  const histogram = cardLeftRightBorderColumnHistogram(imageData)
-  return findBorderPeaks(
-    histogram,
-    width,
-    [Math.floor(width * 0.12), Math.floor(width * 0.52)],
-    [Math.floor(width * 0.48), Math.floor(width * 0.98)]
+  // Full rows are contiguous. The remaining pipeline only reads this view.
+  const stride = imageData.width * 4
+  const cropped = new ImageData(
+    imageData.data.subarray(top * stride, bottom * stride),
+    imageData.width,
+    bottom - top
   )
+  return { cropped, top, bottom }
 }
 
 function findCardSpan(
@@ -434,13 +423,18 @@ function cropInnerDiscCard(
   debugImgs?: Record<string, string>
 ) {
   const { width, height } = imageData
-  const sourceCanvas = imageDataToCanvas(imageData)
   const inset = 3
 
   // Pass 1: horizontal bounds on the full panel, then slice
   let left = 0
   let right = width
-  const horizontalGrey = findHorizontalCardBounds(imageData)
+  const columns = cardLeftRightBorderColumnHistogram(imageData)
+  const horizontalGrey = findBorderPeaks(
+    columns,
+    width,
+    [Math.floor(width * 0.12), Math.floor(width * 0.52)],
+    [Math.floor(width * 0.48), Math.floor(width * 0.98)]
+  )
   if (horizontalGrey) {
     left = horizontalGrey[0]
     right = horizontalGrey[1]
@@ -455,16 +449,19 @@ function cropInnerDiscCard(
   left = clamp(left + inset, 0, width - 1)
   right = clamp(right - inset, left + 1, width)
 
-  const horizontalSlice = crop(sourceCanvas, {
-    x1: left,
-    x2: right,
-    y1: 0,
-    y2: height,
-  })
+  const horizontalSlice = new ImageData(right - left, height)
+  const stride = horizontalSlice.width * 4
+  for (let y = 0; y < height; y++) {
+    const start = (y * width + left) * 4
+    horizontalSlice.data.set(
+      imageData.data.subarray(start, start + stride),
+      y * stride
+    )
+  }
 
   if (debugImgs) {
     const horiCanvas = imageDataToCanvas(imageData)
-    drawHistogram(horiCanvas, cardLeftRightBorderColumnHistogram(imageData), {
+    drawHistogram(horiCanvas, columns, {
       r: 255,
       g: 0,
       b: 0,
@@ -480,8 +477,9 @@ function cropInnerDiscCard(
   // Pass 2+: vertical trim while a row-border run spans >80% of current width (max 2 passes)
   let verticalWork = horizontalSlice
   for (let pass = 0; pass < 2; pass++) {
-    if (!hasWideVerticalBorderSpike(verticalWork)) break
-    const verticalCrop = cropVerticalSlice(verticalWork, inset)
+    const rows = cardTopBottomBorderRowHistogram(verticalWork)
+    if (Math.max(...rows) < verticalWork.width * 0.8) break
+    const verticalCrop = cropVerticalSlice(verticalWork, rows, inset)
     if (!verticalCrop) break
 
     if (debugImgs) {
@@ -489,12 +487,7 @@ function cropInnerDiscCard(
       const slicedLabel =
         pass === 0 ? 'innerCard vertical sliced' : 'innerCard vertical sliced 2'
       const vertCanvas = imageDataToCanvas(verticalWork)
-      drawHistogram(
-        vertCanvas,
-        cardTopBottomBorderRowHistogram(verticalWork),
-        { r: 255, g: 0, b: 0, a: 100 },
-        false
-      )
+      drawHistogram(vertCanvas, rows, { r: 255, g: 0, b: 0, a: 100 }, false)
       drawCropMark(
         vertCanvas,
         verticalCrop.top,
