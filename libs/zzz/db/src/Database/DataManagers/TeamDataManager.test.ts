@@ -50,6 +50,52 @@ describe('TeamDataManager', () => {
     expect(rows()).toEqual([])
   })
 
+  it('reloads Remielle’s legacy toggles and saves both lingering windows without losing targets', () => {
+    const storage = createTestSandboxStorage()
+    const ref = {
+      sheet: 'Remielle',
+      name: 'assist_specialLuminize_dmg',
+      dim: 'derivedDmg',
+    }
+    const selection = (condKey: string, condValue: number) => ({
+      sheet: 'Remielle',
+      src: 'Remielle',
+      dst: null,
+      condKey,
+      condValue,
+    })
+    const reload = () => new ZzzDatabase(1, storage).teams
+    for (const value of [0, 1]) {
+      const conditionals = [
+        selection('phaseFlow', value),
+        selection('prismatic', value),
+      ]
+      storage.set('zzz_team_Remielle', {
+        teammates: [{ characterKey: 'Remielle' }],
+        frames: [{ ref, conditionals }],
+      })
+      expect(reload().get('Remielle')?.frames[0]).toMatchObject({
+        ref,
+        conditionals: value ? conditionals : [],
+      })
+    }
+    const saved = reload()
+    for (const key of ['phaseFlow', 'prismatic'])
+      saved.setFrameConditional(
+        'Remielle',
+        0,
+        'Remielle',
+        key,
+        'Remielle',
+        null,
+        2
+      )
+    expect(reload().get('Remielle')?.frames[0]).toMatchObject({
+      ref,
+      conditionals: [selection('phaseFlow', 2), selection('prismatic', 2)],
+    })
+  })
+
   it('should remove invalid target stat in frame 0', () => {
     const invalid = {
       teammates: [{ characterKey: mainKey }],
