@@ -1,4 +1,5 @@
 export * from './CharacterCard'
+export * from './CharacterFilters'
 export * from './CharacterProfilePieces'
 export * from './CharacterSelectionModal'
 export * from './CharacterSort'
