@@ -17,6 +17,7 @@ import {
 
 const { m6 } = mappedStats.char.Velina
 const { previousWindsweptSeconds } = allNumConditionals('Velina', false, 0)
+const unlocked = cmpGE(own.char.mindscape, 6, 'infer', '')
 const againstWindswept = (bonus: NumNode) =>
   cmpGE(own.char.mindscape, 6, ifWindswept(bonus))
 
@@ -34,12 +35,14 @@ export const velinaM6 = [
     'm6_wind_anomBuildup_',
     ownBuff.combat.anomBuildup_.wind.add(
       againstWindswept(percent(m6.wind_anomBuildup_))
-    )
+    ),
+    unlocked
   ),
   ...registerBuff(
     'm6_windswept_buff_',
     ownBuff.combat.buff_.wind
       .name('anomalyDmgInst')
-      .add(againstWindswept(reapplication))
+      .add(againstWindswept(reapplication)),
+    unlocked
   ),
 ]

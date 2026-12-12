@@ -136,6 +136,10 @@ it('shows fractional seconds and separate bonuses matching the Optimize targets,
     expect(view.queryByText(buildup)).toBeNull()
     expect(view.queryByText(damage)).toBeNull()
   }
+  fireEvent.click(view.getByText('Chief Angel'))
+  expect(view.container.textContent).toContain(
+    'Each remaining second increases the DMG'
+  )
   view.rerender(sheetAt(6).sheet)
   expect(view.getByLabelText(label).getAttribute('value')).toBe('0.5')
   expect(field(damage).getByText('1.25%')).toBeTruthy()

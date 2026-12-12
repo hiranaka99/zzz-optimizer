@@ -21,13 +21,13 @@ beforeAll(async () => {
   await loadFormulaSheets([...members, 'Anby'], [])
 })
 
-function squad(
+function calculator(
   mindscape: number,
   windswept: readonly WindAgent[],
   seconds?: number,
   team: readonly (WindAgent | 'Anby')[] = members
 ) {
-  const calc = zzzCalculatorWithEntries([
+  return zzzCalculatorWithEntries([
     ...teamData(team),
     ...team.flatMap((key) =>
       withMember(
@@ -65,6 +65,10 @@ function squad(
           )(Velina.conditionals.previousWindsweptSeconds.name, seconds),
         ]),
   ])
+}
+
+function squad(...args: Parameters<typeof calculator>) {
+  const calc = calculator(...args)
   return (
     key: WindAgent,
     name: keyof typeof Velina.formulas & keyof typeof Roxy.formulas
@@ -73,6 +77,24 @@ function squad(
       .withTag({ src: key, dst: key })
       .compute(read({ Velina, Roxy }[key].formulas[name].tag, undefined)).val
 }
+
+it('lists each M6 bonus once at unlock and hides both while locked', () => {
+  const bonuses = (mindscape: number) => {
+    const view = calculator(mindscape, members, 0.5).withTag({
+      src: 'Velina',
+      dst: 'Velina',
+    })
+    return view
+      .listFormulas(own.listing.buffs)
+      .filter(
+        ({ tag }) => tag.sheet === 'Velina' && tag.name?.startsWith('m6_')
+      )
+      .map((bonus) => view.compute(bonus).val)
+      .sort((a, b) => a - b)
+  }
+  expect(bonuses(5)).toEqual([])
+  expect(bonuses(6)).toEqual([0.0125, 0.2])
+})
 
 it('gives only Velina 20% Wind buildup once at M6 with any shared Windswept and no time set', () => {
   const base = squad(6, [])
