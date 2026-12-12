@@ -46,6 +46,7 @@ const dm = {
       data_gen.skillParams['assist']['AssistFollowUpReturnToDaylight'],
   },
   core: {
+    contamination_addlMult_: data_gen.coreParams[12],
     totalize_addlMult_: data_gen.coreParams[13],
   },
   m6: {

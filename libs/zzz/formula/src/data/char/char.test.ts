@@ -505,29 +505,41 @@ describe('squad', () => {
   })
 })
 
-describe('Pyrois M6', () => {
+describe('Pyrois Unbound Swordstorm and Radiant Edge', () => {
   const key = 'Pyrois'
   const basic = 'BasicAttackCelestialLight_3:standardDmg'
   const ult = 'UltimateUnboundSwordstorm_0:standardDmg'
   const { stacksFromContamination, stacksFromSwordstorm } =
     mappedStats.char[key].m6
   const full = { radiantEdgeStacks: stacksFromSwordstorm, contamination: 1 }
-  // Read the two damage values directly from the 3.4 data to check the map.
-  const params = allStats.char[key].mindscapeParams[5]
-  const radiantEdge = params[6]
-  const heavyHit = params[9]
+  const windswept = conditionalEntries('anomaly', key, null)('windswept', 1)
+  const radiantEdge = allStats.char[key].mindscapeParams[5][6]
+  // Core F (900% ATK) and M6 (1,000% ATK) apply once each.
+  const heavyHit = 19
 
   // Compare final hit DMG with the same amount of ATK added as flat DMG.
-  function withExtraDamage(multiplier: number) {
-    const atk = squad([{ key, mindscape: 6 }]).final(key, 'atk')
+  function withExtraDamage(multiplier: number, mindscape = 6, core = 6) {
+    const atk = squad([{ key, mindscape, core }]).final(key, 'atk')
     return squad([
       {
         key,
-        mindscape: 6,
+        mindscape,
+        core,
         stats: [ownBuff.combat.flat_dmg.add(atk * multiplier)],
       },
     ])
   }
+
+  it('scales the Contaminated heavy hit with the selected Core from M0', () => {
+    for (const [core, multiplier] of [
+      4.5, 5.25, 6, 6.75, 7.5, 8.25, 9,
+    ].entries()) {
+      const active = squad([{ key, core, conds: { contamination: 1 } }])
+      expect(active.formula(key, ult)).toBeCloseTo(
+        withExtraDamage(multiplier, 0, core).formula(key, ult)
+      )
+    }
+  })
 
   it('spends one Radiant Edge on Celestial Light hit 4 or Unbound Swordstorm, even at full stacks', () => {
     const expected = withExtraDamage(radiantEdge)
@@ -563,28 +575,44 @@ describe('Pyrois M6', () => {
     }
   })
 
-  it('forces Contamination on a Windswept enemy without counting the heavy hit bonus twice', () => {
-    const windswept = conditionalEntries('anomaly', key, null)('windswept', 1)
-    const expected = withExtraDamage(heavyHit).formula(key, ult)
-    for (const contamination of [0, 1]) {
-      const active = squad(
-        [{ key, mindscape: 6, conds: { contamination } }],
-        [windswept]
+  it('ignores Windswept for the heavy hit below M6', () => {
+    for (let mindscape = 0; mindscape < 6; mindscape++) {
+      for (const contamination of [0, 1]) {
+        const active = squad(
+          [{ key, mindscape, conds: { contamination } }],
+          [windswept]
+        )
+        expect(active.formula(key, ult)).toBeCloseTo(
+          withExtraDamage(contamination ? 9 : 0, mindscape).formula(key, ult)
+        )
+      }
+    }
+  })
+
+  it('forces Contamination at M6 without counting either bonus twice', () => {
+    for (const radiantEdgeStacks of [0, stacksFromContamination]) {
+      const expected = withExtraDamage(
+        heavyHit + (radiantEdgeStacks ? radiantEdge : 0)
       )
-      expect(active.formula(key, ult)).toBeCloseTo(expected)
+      for (const contamination of [0, 1]) {
+        const active = squad(
+          [{ key, mindscape: 6, conds: { contamination, radiantEdgeStacks } }],
+          [windswept]
+        )
+        expect(active.formula(key, ult)).toBeCloseTo(expected.formula(key, ult))
+      }
     }
   })
 
   it('shares Windswept between Pyrois and Roxy and applies each bonus once', () => {
     const members = [{ key, mindscape: 6 }, { key: 'Roxy' }] as const
-    const pyrois = conditionalEntries('anomaly', key, null)('windswept', 1)
     const roxy = conditionalEntries('anomaly', 'Roxy', null)('windswept', 1)
     const direct = 0.1 + mappedStats.char.Roxy.ability.direct_dmg_
     const contaminated = squad(members, [
       conditionalEntries(key, key, null)('contamination', 1),
     ])
     expect(contaminated.final(key, 'direct_dmg_')).toBe(0)
-    for (const entries of [[roxy], [pyrois], [pyrois, roxy]]) {
+    for (const entries of [[roxy], [windswept], [windswept, roxy]]) {
       const active = squad(members, entries)
       expect(active.formula(key, ult)).toBeCloseTo(
         contaminated.formula(key, ult) * (1 + direct)
@@ -594,14 +622,16 @@ describe('Pyrois M6', () => {
     }
   })
 
-  it('requires M6 and an active effect', () => {
+  it('allows only the Core bonus at M5 and requires active effects at M6', () => {
     const base = squad([{ key, mindscape: 5 }])
     const locked = squad([{ key, mindscape: 5, conds: full }])
     const inactive = squad([{ key, mindscape: 6 }])
-    for (const hit of [basic, ult] as const) {
-      expect(locked.formula(key, hit)).toEqual(base.formula(key, hit))
+    expect(locked.formula(key, basic)).toEqual(base.formula(key, basic))
+    expect(locked.formula(key, ult)).toBeCloseTo(
+      withExtraDamage(9, 5).formula(key, ult)
+    )
+    for (const hit of [basic, ult] as const)
       expect(inactive.formula(key, hit)).toEqual(base.formula(key, hit))
-    }
   })
 
   it('leaves other hits, Daze and Anomaly Buildup unchanged', () => {
@@ -611,6 +641,7 @@ describe('Pyrois M6', () => {
       'BasicAttackCelestialLight_2:standardDmg',
       'UltimateTotalAnnihilation_0:standardDmg',
       'BasicAttackCelestialLight_3:dazeBuildup',
+      'UltimateUnboundSwordstorm_0:dazeBuildup',
       'UltimateUnboundSwordstorm_0:anomBuildup',
     ] as const)
       expect(active.formula(key, hit), hit).toEqual(base.formula(key, hit))
