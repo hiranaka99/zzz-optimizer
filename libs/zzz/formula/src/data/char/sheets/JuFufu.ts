@@ -98,6 +98,22 @@ const sheet = register(
 
   // Buffs
   registerBuff(
+    'core_enhanced_impact',
+    ownBuff.combat.impact.add(
+      cmpGE(
+        char.potential,
+        1,
+        min(
+          dm.core.max_extra_impact,
+          prod(
+            max(0, sum(own.initial.atk, -dm.core.impact_atk_threshold)),
+            dm.core.impact_per_step / dm.core.impact_atk_step
+          )
+        )
+      )
+    )
+  ),
+  registerBuff(
     'core_crit_dmg_',
     teamBuff.combat.crit_dmg_.add(
       tigers_roar.ifOn(

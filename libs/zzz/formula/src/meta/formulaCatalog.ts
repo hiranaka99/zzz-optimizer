@@ -6417,6 +6417,7 @@ export const formulaCatalog = expandCatalog({
       DashAttackTigerSevenFormsMountainKingsGame_0: 51,
       DodgeCounterTigerSevenFormsReignitedMountain_0: 91,
       DashAttackTigerSevenFormsMountainKingsGameMomentum_0: 103,
+      DashAttackTigerSevenFormsMountainKingsGameHuWei_0: 103,
       SpecialAttackTigerSevenFormsMountainDescendingTiger_0: 94,
       EXSpecialAttackTigerSevenFormsAltMountainDescendingSavageTiger_0: 93,
       ChainAttackTigerCauldronCollapse_0: 95,

@@ -1,5 +1,16 @@
 // WARNING: Generated file, do not modify
 export const buffs = {
+  core_enhanced_impact: {
+    sheet: 'JuFufu',
+    name: 'core_enhanced_impact',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'impact',
+      sheet: 'JuFufu',
+      name: 'core_enhanced_impact',
+    },
+  },
   core_crit_dmg_: {
     sheet: 'JuFufu',
     name: 'core_crit_dmg_',
