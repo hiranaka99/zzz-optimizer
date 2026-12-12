@@ -45,6 +45,10 @@ export function filterCharacters(
   return { matches, charSpecialtyTotals, attributeTotals, rarityTotals }
 }
 
+const toggleSpecialty = handleMultiSelect([...allSpecialtyKeys])
+const toggleAttribute = handleMultiSelect([...allAttributeKeys])
+const toggleRank = handleMultiSelect([...allCharacterRarityKeys])
+
 export function useCharacterFilterChips(
   { specialtyType, attribute, rarity }: CharacterFilters,
   search: string,
@@ -58,7 +62,10 @@ export function useCharacterFilterChips(
     chips.push({
       key,
       label,
-      removeLabel: t('filters.remove', { label }),
+      removeLabel:
+        key === 'search'
+          ? t('page_wengine:inventory.clearSearch')
+          : t('page_wengine:inventory.removeFilter', { label }),
       onDelete: () => {
         remove()
         searchInput.current?.focus()
@@ -69,26 +76,17 @@ export function useCharacterFilterChips(
   if (specialtyType.length !== allSpecialtyKeys.length)
     for (const key of specialtyType)
       add(key, t(`page_wengine:specialty.${key}`), () =>
-        setFilters({
-          specialtyType: handleMultiSelect([...allSpecialtyKeys])(
-            specialtyType,
-            key
-          ),
-        })
+        setFilters({ specialtyType: toggleSpecialty(specialtyType, key) })
       )
   if (attribute.length !== allAttributeKeys.length)
     for (const key of attribute)
       add(key, t(`sheet:attributes.${key}`), () =>
-        setFilters({
-          attribute: handleMultiSelect([...allAttributeKeys])(attribute, key),
-        })
+        setFilters({ attribute: toggleAttribute(attribute, key) })
       )
   if (rarity && rarity.length !== allCharacterRarityKeys.length)
     for (const key of rarity)
       add(key, t('filters.rank', { rank: key }), () =>
-        setFilters({
-          rarity: handleMultiSelect([...allCharacterRarityKeys])(rarity, key),
-        })
+        setFilters({ rarity: toggleRank(rarity, key) })
       )
   return chips
 }

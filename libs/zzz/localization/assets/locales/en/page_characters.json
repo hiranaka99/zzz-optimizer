@@ -1,7 +1,6 @@
 {
   "addNew": "Add Character",
   "filters": {
-    "remove": "Remove filter for {{label}}",
     "rank": "Rank {{rank}}"
   },
   "roster": {
