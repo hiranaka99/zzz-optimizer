@@ -1,5 +1,14 @@
 {
   "addNew": "Add Character",
+  "filters": {
+    "rank": "Rank {{rank}}"
+  },
+  "roster": {
+    "empty": "Your roster is empty",
+    "noMatches": "No agents match your search or filters",
+    "agents_one": "agent",
+    "agents_other": "agents"
+  },
   "charLevel": "Lv. {{level}}",
   "characterCard": {
     "edit": "Edit {{name}}",

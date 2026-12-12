@@ -1,4 +1,3 @@
-import { useDataEntryBase } from '@genshin-optimizer/common/database-ui'
 import {
   CardThemed,
   ImgIcon,
@@ -69,19 +68,10 @@ type CharacterSingleSelectionModalProps = {
 export function CharacterSingleSelectionModal(
   props: CharacterSingleSelectionModalProps
 ) {
-  const [searchTerm, setSearchTerm] = useState('')
-  const onClose = () => {
-    setSearchTerm('')
-    props.onHide()
-  }
   return props.show ? (
-    <CharacterDialog title={props.title} onClose={onClose}>
+    <CharacterDialog title={props.title} onClose={props.onHide}>
       <Suspense fallback={<CharacterLoading />}>
-        <CharacterSingleSelectionModalBody
-          {...props}
-          searchTerm={searchTerm}
-          setSearchTerm={setSearchTerm}
-        />
+        <CharacterSingleSelectionModalBody {...props} />
       </Suspense>
     </CharacterDialog>
   ) : null
@@ -93,16 +83,17 @@ function CharacterSingleSelectionModalBody({
   newFirst = false,
   showNone = false,
   characterFilter,
-  searchTerm,
-  setSearchTerm,
-}: CharacterSingleSelectionModalProps & {
-  searchTerm: string
-  setSearchTerm: (value: string) => void
-}) {
+}: CharacterSingleSelectionModalProps) {
   const { database } = useDatabaseContext()
-  const displayCharacter = useDataEntryBase(database.displayCharacter)
+  const [searchTerm, setSearchTerm] = useState('')
+  const [preferences, setPreferences] = useState<PickerPreferences>(() => ({
+    specialtyType: [...allSpecialtyKeys],
+    attribute: [...allAttributeKeys],
+    sortType: 'level',
+    ascending: false,
+  }))
   const deferredSearchTerm = useDeferredValue(searchTerm)
-  const deferredState = useDeferredValue(displayCharacter)
+  const deferredState = useDeferredValue(preferences)
   const { names, nameOrder } = useCharacterNames()
   const characterKeyList = useMemo(() => {
     const { attribute, specialtyType, sortType, ascending } = deferredState
@@ -138,21 +129,22 @@ function CharacterSingleSelectionModalBody({
   ])
 
   const filterSearchSortProps = {
-    searchTerm: searchTerm,
+    ...preferences,
+    searchTerm,
     onChangeSpecialtyFilter: (specialtyType: SpecialtyKey[]) => {
-      database.displayCharacter.set({ specialtyType })
+      setPreferences((prev) => ({ ...prev, specialtyType }))
     },
     onChangeAttributeFilter: (attribute: AttributeKey[]) => {
-      database.displayCharacter.set({ attribute })
+      setPreferences((prev) => ({ ...prev, attribute }))
     },
     onChangeSearch: (e: ChangeEvent<HTMLTextAreaElement>) => {
       setSearchTerm(e.target.value)
     },
     onChangeSort: (sortType: CharacterSortKey) => {
-      if (sortType !== 'new') database.displayCharacter.set({ sortType })
+      setPreferences((prev) => ({ ...prev, sortType }))
     },
     onChangeAsc: (ascending: boolean) => {
-      database.displayCharacter.set({ ascending })
+      setPreferences((prev) => ({ ...prev, ascending }))
     },
   }
 
@@ -215,7 +207,14 @@ function CharacterCard({
   )
 }
 
-type FilterSearchSortProps = {
+type PickerPreferences = {
+  specialtyType: SpecialtyKey[]
+  attribute: AttributeKey[]
+  sortType: CharacterSortKey
+  ascending: boolean
+}
+
+type FilterSearchSortProps = PickerPreferences & {
   searchTerm: string
   onChangeSpecialtyFilter: (weaps: SpecialtyKey[]) => void
   onChangeAttributeFilter: (elements: AttributeKey[]) => void
@@ -238,7 +237,6 @@ function CharacterSelectionModalBase({
 }: CharacterSelectionModalBaseProps) {
   const { t } = useTranslation('page_characters')
   const { database } = useDatabaseContext()
-  const displayCharacter = useDataEntryBase(database.displayCharacter)
 
   const visible = useMemo(() => new Set(charactersToShow), [charactersToShow])
   const charSpecialtyTotals = useMemo(
@@ -265,7 +263,8 @@ function CharacterSelectionModalBase({
     [visible, database.chars.data]
   )
 
-  const { specialtyType, attribute, sortType, ascending } = displayCharacter
+  const { specialtyType, attribute, sortType, ascending } =
+    filterSearchSortProps
 
   return (
     <>
@@ -279,17 +278,13 @@ function CharacterSelectionModalBase({
         <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
             <CharSpecialtyToggle
-              onChange={(specialtyType) =>
-                database.displayCharacter.set({ specialtyType })
-              }
+              onChange={filterSearchSortProps.onChangeSpecialtyFilter}
               value={specialtyType}
               totals={charSpecialtyTotals}
               size="small"
             />
             <ElementToggle
-              onChange={(attribute) =>
-                database.displayCharacter.set({ attribute })
-              }
+              onChange={filterSearchSortProps.onChangeAttributeFilter}
               value={attribute}
               totals={attributeTotals}
               size="small"
