@@ -1,9 +1,13 @@
-import { useDataManagerValues } from '@genshin-optimizer/common/database-ui'
 import { CardThemed, ModalWrapper } from '@genshin-optimizer/common/ui'
-import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
+import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
 import {
-  DiscCardObj,
+  useDatabaseContext,
+  useInventoryDiscs,
+} from '@genshin-optimizer/zzz/db-ui'
+import {
+  DiscRowCard,
   useDiscInventoryLabels,
+  useDiscMove,
 } from '@genshin-optimizer/zzz/ui/disc'
 import { LocationOptionsProvider } from '@genshin-optimizer/zzz/ui/location'
 import CloseIcon from '@mui/icons-material/Close'
@@ -18,8 +22,9 @@ import {
   Stack,
   Typography,
 } from '@mui/material'
-import { useMemo } from 'react'
+import { useId, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+
 export default function DupModal({
   setDiscToEdit,
   show,
@@ -29,13 +34,25 @@ export default function DupModal({
   show: boolean
   onHide: () => void
 }) {
-  const { t } = useTranslation('disc')
+  const { t } = useTranslation(['disc', 'ui'])
+  const titleId = useId()
   return (
-    <ModalWrapper open={show} onClose={onHide}>
+    <ModalWrapper
+      open={show}
+      onClose={onHide}
+      containerProps={{
+        role: 'dialog',
+        'aria-modal': true,
+        'aria-labelledby': titleId,
+      }}
+    >
       <CardThemed>
         <CardHeader
+          disableTypography
           title={
             <Typography
+              id={titleId}
+              component="h2"
               variant="h6"
               sx={{
                 flexGrow: 1,
@@ -48,13 +65,17 @@ export default function DupModal({
             </Typography>
           }
           action={
-            <IconButton onClick={onHide}>
+            <IconButton
+              aria-label={t('ui:close')}
+              onClick={onHide}
+              sx={{ p: 1.25 }}
+            >
               <CloseIcon />
             </IconButton>
           }
         />
         <Divider />
-        <CardContent>
+        <CardContent sx={{ px: { xs: 1, sm: 2 } }}>
           <LocationOptionsProvider>
             <DupContent setDiscToEdit={setDiscToEdit} />
           </LocationOptionsProvider>
@@ -63,6 +84,35 @@ export default function DupModal({
     </ModalWrapper>
   )
 }
+
+// A shorter substat list can link two otherwise separate comparison rows.
+// Merge all linked IDs and keep cards in inventory order, even when changing
+// an owner alters the matcher's preferred order.
+function groupCopies(discs: readonly ICachedDisc[], matches: ICachedDisc[][]) {
+  const parent = new Map<string, string>()
+  function root(id: string): string {
+    const next = parent.get(id)
+    if (next === undefined || next === id) return id
+    const first = root(next)
+    parent.set(id, first)
+    return first
+  }
+  for (const row of matches) {
+    const first = root(row[0].id)
+    for (const disc of row) parent.set(root(disc.id), first)
+  }
+
+  const groups = new Map<string, ICachedDisc[]>()
+  for (const disc of discs) {
+    if (!parent.has(disc.id)) continue
+    const id = root(disc.id)
+    const group = groups.get(id)
+    if (group) group.push(disc)
+    else groups.set(id, [disc])
+  }
+  return [...groups.values()]
+}
+
 function DupContent({
   setDiscToEdit,
 }: {
@@ -70,43 +120,67 @@ function DupContent({
 }) {
   const { t } = useTranslation('disc')
   const { database } = useDatabaseContext()
+  const { moveDisc, moveNotice } = useDiscMove()
   const labels = useDiscInventoryLabels()
-  const discs = useDataManagerValues(database.discs)
+  const discs = useInventoryDiscs()
   const dupList = useMemo(
-    () => database.discs.findDuplicateGroups(discs),
+    () => groupCopies(discs, database.discs.findDuplicateGroups(discs)),
     [database.discs, discs]
   )
   return (
     <Stack spacing={2}>
       {dupList.map((dups) => (
-        <CardThemed key={dups[0].id} sx={{ overflowX: 'scroll' }}>
-          <CardContent sx={{ display: 'flex', gap: 1 }}>
-            {dups.map((dupDisc) => (
-              <Box key={dupDisc.id} sx={{ minWidth: 300 }}>
-                <DiscCardObj
+        <Box component="section" key={dups[0].id}>
+          <Typography
+            component="h3"
+            variant="subtitle1"
+            sx={{ fontWeight: 700, mb: 1 }}
+          >
+            {t('duplicateGroup', {
+              set: labels.names[dups[0].setKey],
+              slot: labels.slots[dups[0].slotKey],
+              count: dups.length,
+            })}
+          </Typography>
+          <Box
+            component="ol"
+            sx={{
+              m: 0,
+              p: 0,
+              listStyle: 'none',
+              display: 'grid',
+              gridTemplateColumns:
+                'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
+              gap: 1,
+            }}
+          >
+            {dups.map((disc, index) => (
+              <Box component="li" key={disc.id} sx={{ minWidth: 0 }}>
+                <Typography
+                  component="h4"
+                  variant="body2"
+                  color="text.secondary"
+                  sx={{ mb: 0.5 }}
+                >
+                  {t('duplicateCopy', { number: index + 1 })}
+                </Typography>
+                <DiscRowCard
                   labels={labels}
-                  disc={dupDisc}
-                  setLocation={(location) =>
-                    database.discs.set(dupDisc.id, { location })
-                  }
-                  onLockToggle={() =>
-                    database.discs.set(dupDisc.id, ({ lock }) => ({
-                      lock: !lock,
-                    }))
-                  }
-                  onDelete={() => database.discs.remove(dupDisc.id)}
-                  onEdit={() => setDiscToEdit(dupDisc.id)}
+                  discId={disc.id}
+                  onMove={moveDisc}
+                  onEdit={setDiscToEdit}
                 />
               </Box>
             ))}
-          </CardContent>
-        </CardThemed>
+          </Box>
+        </Box>
       ))}
       {!dupList.length && (
         <Alert variant="filled" severity="success">
           {t('noDupAlert')}
         </Alert>
       )}
+      {moveNotice}
     </Stack>
   )
 }

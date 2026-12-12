@@ -22,7 +22,7 @@ import {
   Stack,
   Typography,
 } from '@mui/material'
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StatDisplay } from '../../Character'
 
@@ -39,6 +39,7 @@ export default function SubstatInput({
   setSubstat: (index: number, substat?: ISubstat) => void
 }) {
   const { t } = useTranslation('disc')
+  const labelId = useId()
   const { mainStatKey = '' } = disc ?? {}
   const { key, upgrades = 0 } = disc?.substats?.[index] ?? {}
   const isEnabled =
@@ -57,10 +58,14 @@ export default function SubstatInput({
       sx={{
         gap: 1,
         alignItems: 'center',
+        '@container (max-width: 430px)': {
+          display: 'grid',
+          gridTemplateColumns: 'minmax(0, 1fr) 2em 4em',
+        },
       }}
     >
       <DropdownButton
-        // startIcon={key ? <StatIcon statKey={key} /> : undefined}
+        id={labelId}
         title={
           key ? (
             <StatDisplay statKey={key} showPercent disableIcon />
@@ -70,7 +75,10 @@ export default function SubstatInput({
         }
         disabled={!disc?.mainStatKey || !isEnabled}
         color={key ? 'success' : 'primary'}
-        sx={{ whiteSpace: 'nowrap', width: '13em' }}
+        sx={{
+          width: '13em',
+          '@container (max-width: 430px)': { width: '100%', px: 1 },
+        }}
       >
         {key && (
           <MenuItem onClick={() => setSubstat(index)}>
@@ -98,7 +106,6 @@ export default function SubstatInput({
       <CardThemed
         bgt="light"
         sx={{
-          // px: 2,
           display: 'flex',
           justifyContent: 'center',
           alignItems: 'center',
@@ -108,7 +115,7 @@ export default function SubstatInput({
         }}
       >
         {!!upgrades && (
-          <ColorText color={upgrades - 1 ? 'warning' : undefined}>
+          <ColorText color={upgrades > 1 ? 'warning' : 'inherit'}>
             +{upgrades - 1}
           </ColorText>
         )}
@@ -116,6 +123,10 @@ export default function SubstatInput({
       <CardThemed
         sx={{
           flexGrow: 1,
+          '@container (max-width: 430px)': {
+            gridRow: 2,
+            gridColumn: '1 / -1',
+          },
           px: 2,
           display: 'flex',
           alignItems: 'center',
@@ -124,6 +135,7 @@ export default function SubstatInput({
         }}
       >
         <SliderWrapper
+          labelId={labelId}
           key={upgrades}
           value={upgrades}
           marks={marks}
@@ -166,12 +178,14 @@ export default function SubstatInput({
   )
 }
 function SliderWrapper({
+  labelId,
   value,
   setValue,
   marks,
   disabled = false,
   valueLabelFormat,
 }: {
+  labelId: string
   key: number // remount when value changes
   value: number
   setValue: (v: number) => void
@@ -182,6 +196,7 @@ function SliderWrapper({
   const [innerValue, setinnerValue] = useState(value)
   return (
     <Slider
+      aria-labelledby={labelId}
       value={innerValue}
       step={null}
       disabled={disabled}

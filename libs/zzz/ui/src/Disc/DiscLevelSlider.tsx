@@ -24,7 +24,9 @@ export function DiscLevelSlider({
   disabled?: boolean
   showLevelText?: boolean
 }) {
-  const { t } = useTranslation('artifact')
+  const { t } = useTranslation('disc')
+  const minimum = t('inventory.minimum')
+  const maximum = t('inventory.maximum')
   const [sliderLow, setsliderLow] = useState(levelLow)
   if (usePrev(levelLow) !== levelLow) setsliderLow(levelLow)
   const [sliderHigh, setsliderHigh] = useState(levelHigh)
@@ -63,7 +65,7 @@ export function DiscLevelSlider({
                 backgroundColor: 'rgb(30,120,200)',
               }}
             >
-              {t('levelSliderTitle')}
+              {t('inventory.level')}
             </span>
             <Divider orientation="vertical" flexItem />
           </>
@@ -75,14 +77,20 @@ export function DiscLevelSlider({
           sx={{
             px: 1,
             width: '3em',
+            bgcolor: 'primary.dark',
           }}
-          inputProps={{ sx: { textAlign: showLevelText ? 'right' : 'center' } }}
+          inputProps={{
+            'aria-label': minimum,
+            min: 0,
+            max: levelHigh,
+            sx: { textAlign: showLevelText ? 'right' : 'center' },
+          }}
           disabled={disabled}
         />
       </Box>
       <Slider
         sx={{ flex: '0 1 100%', mx: 2 }}
-        getAriaLabel={() => 'Arifact Level Range'}
+        getAriaLabel={(index) => (index === 0 ? minimum : maximum)}
         value={[sliderLow, sliderHigh]}
         onChange={setSlider}
         onChangeCommitted={(_, value) =>
@@ -100,8 +108,13 @@ export function DiscLevelSlider({
         onChange={(val) =>
           setHigh(clamp(val ?? 0, levelLow, discMaxLevel['S']))
         }
-        sx={{ px: 1, flex: '0 0 3em' }}
-        inputProps={{ sx: { textAlign: 'center' } }}
+        sx={{ px: 1, flex: '0 0 3em', bgcolor: 'primary.dark' }}
+        inputProps={{
+          'aria-label': maximum,
+          min: levelLow,
+          max: discMaxLevel['S'],
+          sx: { textAlign: 'center' },
+        }}
         disabled={disabled}
       />
     </Box>

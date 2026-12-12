@@ -1,9 +1,4 @@
-import { useDataManagerValues } from '@genshin-optimizer/common/database-ui'
-import {
-  BootstrapTooltip,
-  SolidToggleButtonGroup,
-  theme,
-} from '@genshin-optimizer/common/ui'
+import { SolidToggleButtonGroup } from '@genshin-optimizer/common/ui'
 import { bulkCatTotal, handleMultiSelect } from '@genshin-optimizer/common/util'
 import type { DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import {
@@ -14,20 +9,23 @@ import {
   allDiscSubStatKeys,
   allLocationKeys,
 } from '@genshin-optimizer/zzz/consts'
-import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
+import { useInventoryDiscs } from '@genshin-optimizer/zzz/db-ui'
 import type { DiscFilterOption } from '@genshin-optimizer/zzz/util'
 import BusinessCenterIcon from '@mui/icons-material/BusinessCenter'
 import LockIcon from '@mui/icons-material/Lock'
 import LockOpenIcon from '@mui/icons-material/LockOpen'
 import PersonSearchIcon from '@mui/icons-material/PersonSearch'
 import {
+  alpha,
   Box,
   Button,
   Card,
   Chip,
   Divider,
+  darken,
   Grid,
   ToggleButton,
+  Typography,
 } from '@mui/material'
 import Stack from '@mui/system/Stack'
 import { memo, Suspense, useMemo } from 'react'
@@ -69,11 +67,10 @@ export function useDiscFilterTotals({
 }: {
   filteredIds: string[]
   slotKeys: DiscSlotKey[]
-  disableSlotFilter?: boolean
-  excludedIds?: string[]
+  disableSlotFilter?: boolean | undefined
+  excludedIds?: string[] | undefined
 }) {
-  const { database } = useDatabaseContext()
-  const allDiscs = useDataManagerValues(database.discs)
+  const allDiscs = useInventoryDiscs()
   const swapSlot = disableSlotFilter ? slotKeys[0] : undefined
   const filtered = useMemo(() => new Set(filteredIds), [filteredIds])
   const exclusions = useMemo(
@@ -194,7 +191,28 @@ export const DiscFilterControls = memo(function DiscFilterControls({
     excludedTotal,
   } = totals
   return (
-    <Box>
+    <Box
+      sx={(theme) => ({
+        '& .MuiToggleButtonGroup-root .MuiToggleButton-root.Mui-selected, & .MuiButton-contained.MuiButton-colorSuccess':
+          {
+            bgcolor: darken(theme.palette.success.main, 0.24),
+            color: 'common.white',
+            '&:hover': { bgcolor: darken(theme.palette.success.main, 0.34) },
+          },
+        '& .MuiToggleButton-root .MuiChip-root, & .MuiButton-root .MuiChip-root':
+          {
+            bgcolor: alpha(theme.palette.common.black, 0.2),
+            color: 'common.white',
+            height: 'auto',
+            minHeight: 24,
+            '& .MuiChip-label': {
+              whiteSpace: 'normal',
+              overflowWrap: 'anywhere',
+              px: 0.5,
+            },
+          },
+      })}
+    >
       <Grid container spacing={1}>
         {/* left */}
         <Grid
@@ -207,8 +225,11 @@ export const DiscFilterControls = memo(function DiscFilterControls({
           {/* General */}
           <Trans t={t} i18nKey="subheadings.general" />
           <Stack spacing={1}>
-            <Divider sx={{ bgcolor: theme.palette.contentNormal.light }} />
+            <Divider sx={{ bgcolor: 'contentNormal.light' }} />
             {/* Disc level filter */}
+            <Typography variant="body2" color="text.secondary">
+              {t('inventory.level')}
+            </Typography>
             <Card>
               <DiscLevelSlider
                 levelLow={levelLow}
@@ -243,7 +264,11 @@ export const DiscFilterControls = memo(function DiscFilterControls({
               {[1, 2, 3, 4].map((line) => (
                 <ToggleButton
                   key={line}
-                  sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}
+                  sx={{
+                    flexDirection: { xs: 'column', sm: 'row' },
+                    gap: { xs: 0.25, sm: 1 },
+                    flexWrap: 'wrap',
+                  }}
                   value={line}
                   onClick={() =>
                     filterOptionDispatch({
@@ -263,7 +288,11 @@ export const DiscFilterControls = memo(function DiscFilterControls({
               ))}
             </SolidToggleButtonGroup>
             {/* Disc Slot */}
+            <Typography variant="body2" color="text.secondary">
+              {t('slot')}
+            </Typography>
             <DiscSlotToggle
+              aria-label={t('slot')}
               disabled={disableSlotFilter}
               onChange={(slotKeys: DiscSlotKey[]) =>
                 filterOptionDispatch({ slotKeys })
@@ -317,24 +346,26 @@ export const DiscFilterControls = memo(function DiscFilterControls({
           <Box>
             <Trans t={t} i18nKey="subheadings.inventory" />
             <Stack spacing={1}>
-              <Divider sx={{ bgcolor: theme.palette.contentNormal.light }} />
+              <Divider sx={{ bgcolor: 'contentNormal.light' }} />
               {/* exclusion + locked */}
               <SolidToggleButtonGroup fullWidth value={locked} size="small">
                 {lockedValues.map((v, i) => (
                   <ToggleButton
                     key={v}
                     value={v}
-                    sx={{ display: 'flex', gap: 1 }}
+                    sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}
                     onClick={() =>
                       filterOptionDispatch({ locked: lockedHandler(locked, v) })
                     }
                   >
                     {i ? <LockOpenIcon /> : <LockIcon />}
                     <Trans i18nKey={`ui:${v}`} t={t} />
-                    <Chip
-                      label={lockedTotal[i ? 'unlocked' : 'locked']}
-                      size="small"
-                    />
+                    <Box sx={{ flexBasis: { xs: '100%', sm: 'auto' } }}>
+                      <Chip
+                        label={lockedTotal[i ? 'unlocked' : 'locked']}
+                        size="small"
+                      />
+                    </Box>
                   </ToggleButton>
                 ))}
               </SolidToggleButtonGroup>
@@ -365,6 +396,7 @@ export const DiscFilterControls = memo(function DiscFilterControls({
               {/* All inventory toggle */}
               <Button
                 startIcon={<BusinessCenterIcon />}
+                aria-pressed={showInventory}
                 color={showInventory ? 'success' : 'secondary'}
                 onClick={() =>
                   filterOptionDispatch({ showInventory: !showInventory })
@@ -380,9 +412,13 @@ export const DiscFilterControls = memo(function DiscFilterControls({
               {/* All equipped toggle */}
               <Button
                 startIcon={<PersonSearchIcon />}
+                aria-pressed={showEquipped}
                 color={showEquipped ? 'success' : 'secondary'}
                 onClick={() =>
-                  filterOptionDispatch({ showEquipped: !showEquipped })
+                  filterOptionDispatch({
+                    showEquipped: !showEquipped,
+                    locations: [],
+                  })
                 }
               >
                 {t('equippedDiscs')}{' '}
@@ -401,21 +437,19 @@ export const DiscFilterControls = memo(function DiscFilterControls({
             >
               {/* Filter characters */}
               <Suspense fallback={null}>
-                <BootstrapTooltip
-                  title={showEquipped ? t('locationsTooltip') : ''}
-                  placement="top"
-                >
-                  <span>
-                    <LocationFilterMultiAutocomplete
-                      totals={locationTotal}
-                      locations={showEquipped ? [] : locations}
-                      setLocations={(locations) =>
-                        filterOptionDispatch({ locations })
-                      }
-                      disabled={showEquipped}
-                    />
-                  </span>
-                </BootstrapTooltip>
+                <LocationFilterMultiAutocomplete
+                  totals={locationTotal}
+                  locations={showEquipped ? [] : locations}
+                  setLocations={(locations) =>
+                    filterOptionDispatch({
+                      locations,
+                      showEquipped: locations.length === 0,
+                    })
+                  }
+                />
+                <Typography variant="body2" color="text.secondary">
+                  {t('inventory.chooseOwners')}
+                </Typography>
               </Suspense>
             </Stack>
           </Box>

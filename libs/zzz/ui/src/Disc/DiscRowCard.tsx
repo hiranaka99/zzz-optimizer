@@ -4,7 +4,7 @@ import {
   toPercent,
 } from '@genshin-optimizer/common/util'
 import { discDefIcon } from '@genshin-optimizer/zzz/assets/discs'
-import type { DiscRarityKey } from '@genshin-optimizer/zzz/consts'
+import type { DiscRarityKey, LocationKey } from '@genshin-optimizer/zzz/consts'
 import {
   getDiscMainStatVal,
   getDiscSubStatBaseVal,
@@ -12,9 +12,9 @@ import {
   statKeyTextMap,
 } from '@genshin-optimizer/zzz/consts'
 import { useDatabaseContext, useDisc } from '@genshin-optimizer/zzz/db-ui'
-import { StatIcon } from '@genshin-optimizer/zzz/svgicons'
 import type { ISubstat } from '@genshin-optimizer/zzz/zood'
 import { styled } from '@mui/material'
+import { visuallyHidden } from '@mui/utils'
 import { memo } from 'react'
 import { StatDisplay } from '../Character/StatDisplay'
 import { InventoryActions } from '../Components/InventoryActions'
@@ -23,7 +23,7 @@ import { DiscSetTooltipContent } from '../GameTooltip/DiscSetTooltip'
 import { DeferredGameTooltip } from '../GameTooltip/GameTooltip'
 import type { DiscInventoryLabels } from './DiscTrans'
 
-export const DISC_ROW_CARD_HEIGHT_PX = 156
+export const DISC_ROW_CARD_HEIGHT_PX = 176
 
 const Card = styled(ZCard, { shouldForwardProp: (key) => key !== 'rarity' })<{
   rarity: DiscRarityKey
@@ -31,13 +31,13 @@ const Card = styled(ZCard, { shouldForwardProp: (key) => key !== 'rarity' })<{
   height: DISC_ROW_CARD_HEIGHT_PX,
   padding: 8,
   display: 'grid',
-  gridTemplateColumns: '80px minmax(0, 1fr)',
-  gridTemplateRows: 'auto 1fr',
-  gap: '6px 10px',
+  gridTemplateColumns: '56px minmax(0, 1fr)',
+  gridTemplateRows: '56px 1fr auto',
+  gap: '6px 8px',
   '& .art': {
     position: 'relative',
-    width: 80,
-    height: 80,
+    width: 56,
+    height: 56,
     borderRadius: '50%',
     border: `3px solid ${theme.palette[rarityColor[rarity]].main}`,
     overflow: 'hidden',
@@ -55,7 +55,12 @@ const Card = styled(ZCard, { shouldForwardProp: (key) => key !== 'rarity' })<{
     fontWeight: 700,
     lineHeight: '18px',
   },
-  '& .details': { display: 'flex', flexDirection: 'column', minWidth: 0 },
+  '& .details': {
+    display: 'flex',
+    flexDirection: 'column',
+    minWidth: 0,
+    justifyContent: 'center',
+  },
   '& .name, & .main': {
     ...theme.typography.subtitle2,
     display: 'flex',
@@ -79,6 +84,11 @@ const Card = styled(ZCard, { shouldForwardProp: (key) => key !== 'rarity' })<{
     ...theme.typography.caption,
     color: theme.palette.text.secondary,
     flexShrink: 0,
+    marginLeft: 'auto',
+  },
+  '& .rank': {
+    color: theme.palette[rarityColor[rarity]].main,
+    flexShrink: 0,
   },
   '& .main': {
     alignItems: 'center',
@@ -89,24 +99,32 @@ const Card = styled(ZCard, { shouldForwardProp: (key) => key !== 'rarity' })<{
   },
   '& .substats': {
     ...theme.typography.body2,
-    gridColumn: '1 / 3',
+    margin: 0,
+    gridColumn: '1 / -1',
     display: 'grid',
-    gridTemplateColumns: '1fr 1fr',
-    gap: '2px 16px',
-    alignContent: 'end',
+    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+    columnGap: 16,
+    alignContent: 'start',
     fontWeight: 500,
     fontVariantNumeric: 'tabular-nums',
   },
   '& .substats > div': {
     display: 'flex',
     alignItems: 'center',
-    gap: 6,
+    gap: 4,
     minWidth: 0,
   },
-  '& .substats svg': { marginRight: 'auto' },
+  '& dt': {
+    ...theme.typography.caption,
+    color: theme.palette.text.secondary,
+    whiteSpace: 'nowrap',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+  },
+  '& dd': { margin: 0, marginLeft: 'auto', whiteSpace: 'nowrap' },
   '& .upgrades': {
-    width: 22,
-    flexShrink: 0,
+    marginLeft: 4,
+    fontSize: 12,
     color: theme.palette.warning.main,
   },
 }))
@@ -114,10 +132,12 @@ const Card = styled(ZCard, { shouldForwardProp: (key) => key !== 'rarity' })<{
 export const DiscRowCard = memo(function DiscRowCard({
   discId,
   onEdit,
+  onMove,
   labels,
 }: {
   discId: string
-  onEdit?: (id: string) => void
+  onEdit?: ((id: string) => void) | undefined
+  onMove: (discId: string, location: LocationKey) => void
   labels: DiscInventoryLabels
 }) {
   const { database } = useDatabaseContext()
@@ -130,13 +150,20 @@ export const DiscRowCard = memo(function DiscRowCard({
     <Card bgt="dark" rarity={rarity}>
       <div className="art">
         <img alt="" src={discDefIcon(setKey)} loading="lazy" decoding="async" />
-        <span className="level">{level}</span>
+        <span className="level">
+          <span style={visuallyHidden}>{labels.level} </span>
+          {level}
+        </span>
       </div>
       <div className="details">
         <DeferredGameTooltip
           className="name"
           title={<DiscSetTooltipContent setKey={setKey} />}
         >
+          <strong className="rank">
+            <span style={visuallyHidden}>{labels.rank} </span>
+            {rarity}
+          </strong>
           <span>{labels.names[setKey]}</span>
           <small>{slot}</small>
         </DeferredGameTooltip>
@@ -150,19 +177,8 @@ export const DiscRowCard = memo(function DiscRowCard({
             {getUnitStr(mainStatKey)}
           </span>
         </div>
-        <InventoryActions
-          location={location}
-          locationLabel={`${labels.location} ${slot}`}
-          setLocation={(location) => database.discs.set(discId, { location })}
-          lock={disc.lock}
-          onLockToggle={() =>
-            database.discs.set(discId, ({ lock }) => ({ lock: !lock }))
-          }
-          onEdit={onEdit && (() => onEdit(discId))}
-          labels={labels}
-        />
       </div>
-      <div className="substats">
+      <dl className="substats">
         {substats.map(
           (substat) =>
             substat.key && (
@@ -173,7 +189,20 @@ export const DiscRowCard = memo(function DiscRowCard({
               />
             )
         )}
-      </div>
+      </dl>
+      <InventoryActions
+        discId={discId}
+        discSlotKey={slotKey}
+        location={location}
+        locationLabel={`${labels.location} ${slot}`}
+        setLocation={(location) => onMove(discId, location)}
+        lock={disc.lock}
+        onLockToggle={() =>
+          database.discs.set(discId, ({ lock }) => ({ lock: !lock }))
+        }
+        onEdit={onEdit && (() => onEdit(discId))}
+        labels={labels}
+      />
     </Card>
   )
 })
@@ -193,13 +222,13 @@ function SubstatCell({
   ).toFixed(statKeyToFixed(key))
 
   return (
-    <div title={statKeyTextMap[key] ?? key}>
-      <StatIcon statKey={key} iconProps={{ fontSize: 'inherit' }} />
-      <span>
+    <div>
+      <dt title={statKeyTextMap[key]}>{statKeyTextMap[key] ?? key}</dt>
+      <dd>
         {displayValue}
         {getUnitStr(key)}
-      </span>
-      <span className="upgrades">{upgrades > 1 && `+${upgrades - 1}`}</span>
+        {upgrades > 1 && <span className="upgrades">+{upgrades - 1}</span>}
+      </dd>
     </div>
   )
 }
