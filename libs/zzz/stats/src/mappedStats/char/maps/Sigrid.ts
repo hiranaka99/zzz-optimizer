@@ -45,6 +45,9 @@ const dm = {
     AssistFollowUpDevouringFrost:
       data_gen.skillParams['assist']['AssistFollowUpDevouringFrost'],
   },
+  m2: {
+    pen_: data_gen.mindscapeParams[1][0],
+  },
 } as const
 
 export default dm

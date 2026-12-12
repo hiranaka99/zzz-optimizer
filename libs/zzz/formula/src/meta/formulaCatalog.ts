@@ -7315,7 +7315,7 @@ export const formulaCatalog = expandCatalog({
       BasicAttackConvergingSpear1stStage_0: 132,
       BasicAttackConvergingSpear2ndStage_0: 132,
       BasicAttackConvergingSpear3rdStage_0: 132,
-      DashAttackWindchase_0: 133,
+      DashAttackWindchase_0: 9,
       DodgeCounterCounterthrust_0: 134,
       SpecialAttackFrostflower_0: 135,
       EXSpecialAttackScatteredJade_0: 136,

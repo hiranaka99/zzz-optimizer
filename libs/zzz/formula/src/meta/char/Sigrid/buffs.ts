@@ -1,5 +1,16 @@
 // WARNING: Generated file, do not modify
 export const buffs = {
+  m2_pen_: {
+    sheet: 'Sigrid',
+    name: 'm2_pen_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'pen_',
+      sheet: 'Sigrid',
+      name: 'm2_pen_',
+    },
+  },
   m6_dmg_: {
     sheet: 'Sigrid',
     name: 'm6_dmg_',
