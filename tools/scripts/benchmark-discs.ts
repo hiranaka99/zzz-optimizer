@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { SandboxStorage } from '@genshin-optimizer/common/database'
-import { randomDevDisc, ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import { randomDevDisc } from '@genshin-optimizer/zzz/db/devData'
 
 function measure(fn: () => void) {
   const ms = []

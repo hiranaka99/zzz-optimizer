@@ -5,11 +5,11 @@ import { readFile } from 'node:fs/promises'
 import { resolve, sep } from 'node:path'
 import { SandboxStorage } from '@genshin-optimizer/common/database'
 import { compressToB64Gzip } from '@genshin-optimizer/common/util'
+import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import {
   maxedDevWengine,
   randomDevDisc,
-  ZzzDatabase,
-} from '@genshin-optimizer/zzz/db'
+} from '@genshin-optimizer/zzz/db/devData'
 import { chromium } from 'playwright-core'
 import { checkInventory, profileScroll } from './disc-inventory.mjs'
 
