@@ -15,7 +15,11 @@ On Windows with Node 26.15.0, the original scan at `6e9de215d` took 5.97, 17.39,
 
 ### Scanner re-import
 
-The same command exports each inventory as scanner ZOOD and checks that both previews report every disc unchanged and preserve the exported discs, including IDs. `initialPreviewMs` includes parsing the file. `keepMissingToggleMs` switches on keeping missing discs while duplicate detection stays enabled. The baseline reparses the file on each toggle. The new preview reuses the parsed file and clones it before migration and import. Both measurements include copying and loading the in-memory database. They exclude reading the file, rendering and confirming the import.
+The same command exports each inventory as scanner ZOOD and checks that both previews report every disc unchanged and preserve the exported discs, including IDs. `initialPreviewMs` includes parsing the file. `keepMissingToggleMs` switches on keeping missing discs while duplicate detection stays enabled. Both measurements include creating the preview database. They exclude reading the file, rendering and confirming the import.
+
+Previews copy the active database's maps and share frozen records. Each preview clones the parsed file before migration, then replaces only changed records. Confirming the preview writes the full inventory to storage. The temporary sandbox alone does not contain a complete backup.
+
+With 2,000 discs, median initial preview time fell from 262.77 ms at `bef5a5de4` to 14.66 ms with frozen records. Toggling the option fell from 229.03 ms to 15.66 ms. At 4,000 discs the medians went from 440.05 ms to 30.80 ms and from 317.94 ms to 26.79 ms respectively. These paired runs used Windows and Node 26.15.0 with other work running. Use the same fixture on both revisions for local comparisons.
 
 Paired medians in milliseconds on Windows with Node 26.15.0 and esbuild 0.28.2, comparing `2645926cd` with the indexed import.
 

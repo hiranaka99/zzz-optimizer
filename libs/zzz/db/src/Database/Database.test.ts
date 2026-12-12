@@ -302,7 +302,13 @@ describe('Drive Disc import previews', () => {
     const id = active.discs.new({ ...disc, location: 'Anby' })
     active.dbMeta.set({ name: 'Main' })
     active.teams.getOrCreate('Anby')
-    active.teams.setFrameBonusStat('Anby', 0, { q: 'atk', qt: 'base' }, 12, -1)
+    active.teams.setFrameBonusStat(
+      'Anby',
+      0,
+      { q: 'atk', qt: 'base' },
+      12,
+      false
+    )
     storage.setString('zzz_extraDatabase_4', 'unrelated compressed backup')
     const reads = vi.spyOn(storage, 'entries', 'get')
     const readKey = vi.spyOn(storage, 'getString')
