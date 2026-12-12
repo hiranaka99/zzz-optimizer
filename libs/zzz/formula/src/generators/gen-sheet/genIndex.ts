@@ -145,11 +145,6 @@ ${conditionalImports}
 
 export const conditionals = { ${allKeys.join(', ')} }
 `
-  const formulaEntries = allKeys
-    .map((key) => `  ${key}: ${key}.formulas,`)
-    .join('\n')
-  const buffEntries = allKeys.map((key) => `  ${key}: ${key}.buffs,`).join('\n')
-
   const index = `
 // WARNING: Generated file, do not modify
 export * from './char'
@@ -157,24 +152,6 @@ export * from './common'
 export { conditionals } from './conditionals'
 export * from './disc'
 export * from './wengine'
-
-import * as char from './char'
-import * as common from './common'
-import * as disc from './disc'
-import * as wengine from './wengine'
-
-const { ${sheetKeys.char.join(', ')} } = char
-const { ${sheetKeys.disc.join(', ')} } = disc
-const { ${sheetKeys.wengine.join(', ')} } = wengine
-const { ${sheetKeys.common.map((sheet) => `${sheet}Meta: ${sheet}`).join(', ')} } = common
-
-export const formulas = {
-${formulaEntries}
-} as any
-
-export const buffs = {
-${buffEntries}
-} as any
 `
   tree.write(
     join(metaDir, 'conditionals.ts'),

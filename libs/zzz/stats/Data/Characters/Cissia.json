@@ -40,10 +40,6 @@
           "DamagePercentageGrowth": 0.071,
           "StunRatio": 0.603,
           "StunRatioGrowth": 0.028,
-          "SpRecovery": 235.2,
-          "SpRecoveryGrowth": 0,
-          "FeverRecovery": 1798.5,
-          "FeverRecoveryGrowth": 0,
           "AttributeInfliction": 65.3
         },
         {
@@ -51,10 +47,6 @@
           "DamagePercentageGrowth": 0.127,
           "StunRatio": 0.984,
           "StunRatioGrowth": 0.045,
-          "SpRecovery": 376.8,
-          "SpRecoveryGrowth": 0,
-          "FeverRecovery": 2879.25,
-          "FeverRecoveryGrowth": 0,
           "AttributeInfliction": 104.66
         },
         {
@@ -62,10 +54,6 @@
           "DamagePercentageGrowth": 0.123,
           "StunRatio": 0.874,
           "StunRatioGrowth": 0.04,
-          "SpRecovery": 327.5,
-          "SpRecoveryGrowth": 0,
-          "FeverRecovery": 2502.5,
-          "FeverRecoveryGrowth": 0,
           "AttributeInfliction": 90.96
         },
         {
@@ -73,10 +61,6 @@
           "DamagePercentageGrowth": 0.228,
           "StunRatio": 1.591,
           "StunRatioGrowth": 0.073,
-          "SpRecovery": 674.4,
-          "SpRecoveryGrowth": 0,
-          "FeverRecovery": 5153.5,
-          "FeverRecoveryGrowth": 0,
           "AttributeInfliction": 187.32
         }
       ],
@@ -86,10 +70,6 @@
           "DamagePercentageGrowth": 0.459,
           "StunRatio": 1.797,
           "StunRatioGrowth": 0.082,
-          "SpRecovery": 499.7,
-          "SpRecoveryGrowth": 0,
-          "FeverRecovery": 3594.25,
-          "FeverRecoveryGrowth": 0,
           "AttributeInfliction": 130.63
         }
       ],
@@ -99,10 +79,6 @@
           "DamagePercentageGrowth": 0.116,
           "StunRatio": 1.551,
           "StunRatioGrowth": 0.071,
-          "SpRecovery": 0,
-          "SpRecoveryGrowth": 0,
-          "FeverRecovery": 0,
-          "FeverRecoveryGrowth": 0,
           "AttributeInfliction": 0
         }
       ]
@@ -115,10 +91,6 @@
           "DamagePercentageGrowth": 0.134,
           "StunRatio": 0.624,
           "StunRatioGrowth": 0.029,
-          "SpRecovery": 204,
-          "SpRecoveryGrowth": 0,
-          "FeverRecovery": 1559.25,
-          "FeverRecoveryGrowth": 0,
           "AttributeInfliction": 56.65
         }
       ],
@@ -128,10 +100,6 @@
           "DamagePercentageGrowth": 0.295,
           "StunRatio": 2.366,
           "StunRatioGrowth": 0.108,
-          "SpRecovery": 414.2,
-          "SpRecoveryGrowth": 0,
-          "FeverRecovery": 3165.25,
-          "FeverRecoveryGrowth": 0,
           "AttributeInfliction": 115.03
         }
       ]
@@ -143,10 +111,6 @@
           "DamagePercentageGrowth": 0.048,
           "StunRatio": 0.44,
           "StunRatioGrowth": 0.02,
-          "SpRecovery": 0,
-          "SpRecoveryGrowth": 0,
-          "FeverRecovery": 1100,
-          "FeverRecoveryGrowth": 0,
           "AttributeInfliction": 39.98
         }
       ],
@@ -156,10 +120,6 @@
           "DamagePercentageGrowth": 0.183,
           "StunRatio": 1.083,
           "StunRatioGrowth": 0.05,
-          "SpRecovery": 0,
-          "SpRecoveryGrowth": 0,
-          "FeverRecovery": 5775,
-          "FeverRecoveryGrowth": 0,
           "AttributeInfliction": 163.75
         },
         {
@@ -167,10 +127,6 @@
           "DamagePercentageGrowth": 0.061,
           "StunRatio": 0.361,
           "StunRatioGrowth": 0.017,
-          "SpRecovery": 0,
-          "SpRecoveryGrowth": 0,
-          "FeverRecovery": 1925,
-          "FeverRecoveryGrowth": 0,
           "AttributeInfliction": 54.59
         }
       ]
@@ -182,10 +138,6 @@
           "DamagePercentageGrowth": 0.671,
           "StunRatio": 2.586,
           "StunRatioGrowth": 0.118,
-          "SpRecovery": 0,
-          "SpRecoveryGrowth": 0,
-          "FeverRecovery": 24752.75,
-          "FeverRecoveryGrowth": 0,
           "AttributeInfliction": 434.53
         }
       ],
@@ -195,10 +147,6 @@
           "DamagePercentageGrowth": 1.647,
           "StunRatio": 1.211,
           "StunRatioGrowth": 0.056,
-          "SpRecovery": 0,
-          "SpRecoveryGrowth": 0,
-          "FeverRecovery": 0,
-          "FeverRecoveryGrowth": 0,
           "AttributeInfliction": 110.03
         }
       ]
@@ -210,10 +158,6 @@
           "DamagePercentageGrowth": 0.068,
           "StunRatio": 0.633,
           "StunRatioGrowth": 0.029,
-          "SpRecovery": 207.1,
-          "SpRecoveryGrowth": 0,
-          "FeverRecovery": 1584,
-          "FeverRecoveryGrowth": 0,
           "AttributeInfliction": 57.51
         }
       ],
@@ -223,10 +167,6 @@
           "DamagePercentageGrowth": 0,
           "StunRatio": 2.713,
           "StunRatioGrowth": 0.124,
-          "SpRecovery": 0,
-          "SpRecoveryGrowth": 0,
-          "FeverRecovery": 0,
-          "FeverRecoveryGrowth": 0,
           "AttributeInfliction": 0
         },
         {
@@ -234,10 +174,6 @@
           "DamagePercentageGrowth": 0,
           "StunRatio": 3.428,
           "StunRatioGrowth": 0.156,
-          "SpRecovery": 0,
-          "SpRecoveryGrowth": 0,
-          "FeverRecovery": 0,
-          "FeverRecoveryGrowth": 0,
           "AttributeInfliction": 0
         },
         {
@@ -245,10 +181,6 @@
           "DamagePercentageGrowth": 0,
           "StunRatio": 1.668,
           "StunRatioGrowth": 0.076,
-          "SpRecovery": 0,
-          "SpRecoveryGrowth": 0,
-          "FeverRecovery": 0,
-          "FeverRecoveryGrowth": 0,
           "AttributeInfliction": 0
         }
       ],
@@ -258,35 +190,9 @@
           "DamagePercentageGrowth": 0.474,
           "StunRatio": 3.872,
           "StunRatioGrowth": 0.176,
-          "SpRecovery": 0,
-          "SpRecoveryGrowth": 0,
-          "FeverRecovery": 12344.75,
-          "FeverRecoveryGrowth": 0,
           "AttributeInfliction": 376.17
         }
       ]
-    }
-  },
-  "calcedParams": {
-    "basic": {
-      "BasicAttackTongueFlick": [],
-      "BasicAttackSerpentsKiss": [],
-      "CorrodeBone": []
-    },
-    "dodge": {
-      "DodgeSlither": [],
-      "DashAttackBiteMark": [],
-      "DodgeCounterBiteBack": []
-    },
-    "special": {
-      "SpecialAttackBaredFangs": [],
-      "EXSpecialAttackVenomousBite": []
-    },
-    "chain": { "ChainAttackGangOperation": [], "UltimateOphidiophobia": [] },
-    "assist": {
-      "QuickAssistAlarmSystem": [],
-      "DefensiveAssistExtraPrisonRations": [],
-      "AssistFollowUpPartnersInCrime": []
     }
   },
   "coreParams": [

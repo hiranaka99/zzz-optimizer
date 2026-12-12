@@ -16,12 +16,12 @@ import {
   talentSheetElementIcon,
   talentSheetElementLabel,
 } from '../optPanelSections'
+import { charSheets } from '../teamSheets'
 import { st } from '../util'
 import {
   allMindscapeSheetElementKeys,
   allTalentSheetElementKey,
 } from './consts'
-import { charSheets } from './sheets'
 import { injectAllAbilityFieldsIntoSkillDocuments } from './skillDocuments'
 
 const nonSkillSheetKeys = allTalentSheetElementKey.filter(
@@ -159,7 +159,7 @@ export function CharMechanicsGroupedDisplay({
     () =>
       allSkillKeys
         .map((skill) => {
-          const staticDocs = charSheets[charKey][skill]?.documents ?? []
+          const staticDocs = charSheets[charKey]![skill]?.documents ?? []
           const documents = injectAllAbilityFieldsIntoSkillDocuments(
             staticDocs,
             skill,
@@ -190,7 +190,7 @@ export function CharMechanicsGroupedDisplay({
       ),
     })),
     ...nonSkillSheetKeys.flatMap((sheetKey) => {
-      const element = charSheets[charKey][sheetKey]
+      const element = charSheets[charKey]![sheetKey]
       if (!element?.documents.length) return []
       return [
         {
@@ -210,7 +210,7 @@ export function CharMechanicsGroupedDisplay({
     }),
   ]
   const mindscapeDocs = allMindscapeSheetElementKeys.flatMap(
-    (sheetKey) => charSheets[charKey][sheetKey]?.documents ?? []
+    (sheetKey) => charSheets[charKey]![sheetKey]?.documents ?? []
   )
   if (mindscapeDocs.length)
     cards.push({
@@ -220,7 +220,7 @@ export function CharMechanicsGroupedDisplay({
         <CharMechanicsSectionCard key="mindscapes" title={st('mindscapes')}>
           <Stack spacing={1.5}>
             {allMindscapeSheetElementKeys.flatMap((sheetKey) => {
-              const element = charSheets[charKey][sheetKey]
+              const element = charSheets[charKey]![sheetKey]
               if (!element?.documents.length) return []
               return groupDocumentsBySection(element.documents).map(
                 (group, i) => (

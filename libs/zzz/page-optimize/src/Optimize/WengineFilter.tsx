@@ -228,6 +228,7 @@ function WengineCondSelector({ wengines }: { wengines: ICachedWengine[] }) {
         <CharCalcMockCountProvider
           character={character}
           conditionals={conditionals}
+          wengineKeys={wengineKeys}
         >
           <Grid container spacing={1} columns={{ xs: 2, md: 3, lg: 4 }}>
             {wengineKeys.map((d) => (

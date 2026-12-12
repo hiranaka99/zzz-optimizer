@@ -8,9 +8,8 @@ import {
 import type { Tag } from '@genshin-optimizer/zzz/formula'
 import { createTagMap } from '@genshin-optimizer/zzz/formula'
 import { discUiSheets } from '../disc/sheets'
-import { wengineUiSheets } from '../wengine/sheets'
+import { charSheets, wengineUiSheets } from '../teamSheets'
 import { charBaseUiSheet } from './CharBase'
-import { charSheets } from './sheets'
 
 export function buildTagFieldMaps() {
   const tagValue: Array<{ tag: Tag; value: TagField }> = []

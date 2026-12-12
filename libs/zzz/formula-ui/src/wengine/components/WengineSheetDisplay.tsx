@@ -11,7 +11,7 @@ import { getWengineStat, getWengineStats } from '@genshin-optimizer/zzz/stats'
 import { StatDisplay, WengineName, ZCard } from '@genshin-optimizer/zzz/ui'
 import type { IWengine } from '@genshin-optimizer/zzz/zood'
 import { Box, CardContent, CardHeader, Stack, Typography } from '@mui/material'
-import { wengineUiSheets } from '../sheets'
+import { readTeamSheets, wengineUiSheets } from '../../teamSheets'
 
 export function WengineSheetDisplay({
   headerAction,
@@ -23,6 +23,7 @@ export function WengineSheetDisplay({
   wengine: IWengine
 }) {
   const { key: wengineKey, level, phase, modification } = wengine
+  readTeamSheets([], [wengineKey])
   const wengineSheet = wengineUiSheets[wengineKey]
   const wengineStats = getWengineStats(wengineKey, level, phase, modification)
   const wengineStat = getWengineStat(wengineKey)
