@@ -14,6 +14,8 @@ export function useDiscInventoryLabels() {
         t('slotName', { slotKey })
       ),
       location: t('filterLocation.location'),
+      rank: t('rank'),
+      level: t('editor.level'),
       locked: t('ui:locked'),
       unlocked: t('ui:unlocked'),
       edit: t('edit'),

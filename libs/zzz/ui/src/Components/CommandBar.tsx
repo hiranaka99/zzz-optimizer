@@ -136,19 +136,25 @@ export function CommandBarSearch({
 export function CommandBarCount({
   count,
   total,
+  label,
 }: {
   count: number
   total: number
+  /** Supply a localized subject to announce changes to the result count. */
+  label?: string
 }) {
   const { t } = useTranslation('ui')
   return (
     <Typography
       component="span"
       variant="body2"
+      role={label ? 'status' : undefined}
+      aria-atomic={label ? true : undefined}
       sx={{
         color: 'text.secondary',
         fontVariantNumeric: 'tabular-nums',
-        whiteSpace: 'nowrap',
+        display: label ? 'inline-block' : undefined,
+        whiteSpace: label ? 'normal' : 'nowrap',
       }}
     >
       {count === total ? (
@@ -156,6 +162,7 @@ export function CommandBarCount({
       ) : (
         <Trans t={t} i18nKey="countOf" count={count} values={{ total }} />
       )}
+      {label && ` ${label}`}
     </Typography>
   )
 }

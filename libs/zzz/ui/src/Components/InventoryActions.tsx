@@ -1,4 +1,4 @@
-import type { LocationKey } from '@genshin-optimizer/zzz/consts'
+import type { DiscSlotKey, LocationKey } from '@genshin-optimizer/zzz/consts'
 import EditIcon from '@mui/icons-material/Edit'
 import LockIcon from '@mui/icons-material/Lock'
 import LockOpenIcon from '@mui/icons-material/LockOpen'
@@ -11,12 +11,24 @@ const Actions = styled('div')(({ theme }) => ({
   alignItems: 'center',
   gap: 2,
   '& > div': { flexGrow: 1, minWidth: 0 },
+  '&.disc': {
+    gridColumn: '1 / -1',
+    gap: 4,
+    '@media (any-pointer: coarse)': {
+      gap: 8,
+      '& > button': { width: 44, height: 44 },
+      '& > div > div, & .MuiInputBase-root': { minHeight: 44 },
+    },
+  },
   '& > button': {
     background: 'none',
     border: 0,
     padding: 5,
     borderRadius: '50%',
     display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
     cursor: 'pointer',
     color: theme.palette.action.active,
     '&[aria-pressed=true]': { color: theme.palette.warning.main },
@@ -38,20 +50,24 @@ export function InventoryActions({
   onLockToggle,
   onEdit,
   labels,
+  ...discProps
 }: {
+  discId?: string
+  discSlotKey?: DiscSlotKey
   location: LocationKey
   locationLabel: string
   setLocation: (key: LocationKey) => void
   lock: boolean
   onLockToggle: () => void
-  onEdit?: () => void
+  onEdit?: (() => void) | undefined
   labels: { locked: string; unlocked: string; edit: string }
 }) {
   const title = lock ? labels.locked : labels.unlocked
   return (
-    <Actions>
+    <Actions className={discProps.discSlotKey ? 'disc' : undefined}>
       <div>
         <LocationAutocomplete
+          {...discProps}
           aria-label={locationLabel}
           locKey={location}
           setLocKey={setLocation}

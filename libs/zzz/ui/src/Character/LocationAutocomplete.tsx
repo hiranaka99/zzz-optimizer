@@ -1,11 +1,12 @@
 import type { GeneralAutocompleteOption } from '@genshin-optimizer/common/ui'
 import { GeneralAutocomplete } from '@genshin-optimizer/common/ui'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import type { CharacterKey, DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
+import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown'
 import BusinessCenterIcon from '@mui/icons-material/BusinessCenter'
 import type { AutocompleteProps, TextFieldProps } from '@mui/material'
-import { Box, styled } from '@mui/material'
+import { Box, styled, Typography } from '@mui/material'
 import {
   createContext,
   type ReactNode,
@@ -51,6 +52,8 @@ function toImg(key: CharacterKey | '') {
 type LocationProps = {
   locKey: CharacterKey | ''
   setLocKey: (v: CharacterKey | '') => void
+  discSlotKey?: DiscSlotKey
+  discId?: string
 } & Omit<
   AutocompleteProps<
     GeneralAutocompleteOption<CharacterKey | ''>,
@@ -81,8 +84,14 @@ function LocationInput({
   locKey,
   setLocKey,
   options,
+  discSlotKey,
+  discId,
   ...props
 }: InputProps & { textFieldProps?: TextFieldProps }) {
+  const { database } = useDatabaseContext()
+  const { t } = useTranslation(
+    discSlotKey ? ['disc', 'discNames_gen'] : ['common']
+  )
   return (
     <GeneralAutocomplete
       size="small"
@@ -90,6 +99,31 @@ function LocationInput({
       toImg={toImg}
       valueKey={locKey}
       onChange={(k) => setLocKey(k ?? '')}
+      slotProps={
+        discSlotKey
+          ? {
+              popper: { sx: { minWidth: 'min(300px, calc(100vw - 24px))' } },
+            }
+          : undefined
+      }
+      wrapOptionContent={(key, content) => {
+        if (!discSlotKey || !key) return content
+        const occupant = database.discs.get(
+          database.chars.get(key)?.equippedDiscs[discSlotKey]
+        )
+        if (!occupant || occupant.id === discId) return content
+        return (
+          <Box>
+            <Box sx={{ display: 'flex', alignItems: 'center' }}>{content}</Box>
+            <Typography variant="body2" color="text.secondary">
+              {t('move.occupied', {
+                set: t(`discNames_gen:${occupant.setKey}`),
+                level: occupant.level,
+              })}
+            </Typography>
+          </Box>
+        )
+      }}
       {...props}
     />
   )

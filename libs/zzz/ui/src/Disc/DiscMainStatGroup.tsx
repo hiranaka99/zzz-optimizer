@@ -1,5 +1,6 @@
 import type { DropdownButtonProps } from '@genshin-optimizer/common/ui'
-import { BootstrapTooltip, CardThemed } from '@genshin-optimizer/common/ui'
+import { BootstrapTooltip } from '@genshin-optimizer/common/ui'
+import { getUnitStr } from '@genshin-optimizer/common/util'
 import type {
   DiscMainStatKey,
   DiscSlotKey,
@@ -9,46 +10,50 @@ import {
   statKeyTextMap,
 } from '@genshin-optimizer/zzz/consts'
 import { StatIcon } from '@genshin-optimizer/zzz/svgicons'
-import { Button, ButtonGroup } from '@mui/material'
+import { Box, Button } from '@mui/material'
 import type { ReactNode } from 'react'
-import { StatDisplay } from '../Character/StatDisplay'
+import { useTranslation } from 'react-i18next'
 
 export function DiscMainStatGroup({
   statKey,
   slotKey,
   setStatKey,
 }: {
-  statKey?: DiscMainStatKey
+  statKey?: DiscMainStatKey | undefined
   slotKey?: DiscSlotKey
   setStatKey: (statKey: DiscMainStatKey) => void
   defText?: ReactNode
   dropdownButtonProps?: Omit<DropdownButtonProps, 'children' | 'title'>
 }) {
-  if (!slotKey) return null
-  if (statKey && ['1', '2', '3'].includes(slotKey))
-    return (
-      <CardThemed sx={{ p: 1 }} bgt="light">
-        <StatDisplay statKey={discSlotToMainStatKeys[slotKey][0]} showPercent />
-      </CardThemed>
-    )
+  const { t } = useTranslation('disc')
+  if (!slotKey || discSlotToMainStatKeys[slotKey].length < 2) return null
   return (
-    <ButtonGroup>
-      {slotKey &&
-        discSlotToMainStatKeys[slotKey].map((stat) => (
-          <BootstrapTooltip
-            key={stat}
-            placement="top"
-            title={statKeyTextMap[stat]}
+    <Box
+      role="group"
+      aria-label={t('mainStat')}
+      sx={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        gap: 0.5,
+        width: '100%',
+      }}
+    >
+      {discSlotToMainStatKeys[slotKey].map((stat) => (
+        <BootstrapTooltip
+          key={stat}
+          placement="top"
+          title={statKeyTextMap[stat] + getUnitStr(stat)}
+        >
+          <Button
+            aria-pressed={statKey === stat}
+            color={statKey === stat ? 'success' : undefined}
+            onClick={() => setStatKey(stat)}
+            sx={{ minWidth: 44, flex: '1 0 44px', px: 0 }}
           >
-            <Button
-              color={statKey === stat ? 'success' : undefined}
-              onClick={() => setStatKey(stat)}
-              sx={{ p: 0 }}
-            >
-              <StatIcon statKey={stat} />
-            </Button>
-          </BootstrapTooltip>
-        ))}
-    </ButtonGroup>
+            <StatIcon statKey={stat} />
+          </Button>
+        </BootstrapTooltip>
+      ))}
+    </Box>
   )
 }
