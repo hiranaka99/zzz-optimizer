@@ -22,6 +22,7 @@ import {
   characterSortMap,
   filterCharacters,
   useCharacterFilterChips,
+  useCharacterNames,
 } from '@genshin-optimizer/zzz/ui/character'
 import {
   ActiveFilterChips,
@@ -104,6 +105,7 @@ export default function PageCharacter() {
     [database.chars, navigate]
   )
   const charKeys = useDataManagerKeys(database.chars)
+  const { names, nameOrder } = useCharacterNames()
   const totalCharNum = charKeys.length
   const { specialtyType, attribute, rarity, sortType, ascending } =
     displayCharacter
@@ -118,14 +120,14 @@ export default function PageCharacter() {
       displayCharacter,
       filterFunction(
         { name: deferredSearchTerm },
-        characterFilterConfigs(database)
+        characterFilterConfigs(database, names)
       )
     )
     results.matches.sort(
       sortFunction(
         characterSortMap[sortType] ?? [],
         ascending,
-        characterSortConfigs(database),
+        characterSortConfigs(database, nameOrder),
         ['new']
       )
     )
@@ -135,6 +137,8 @@ export default function PageCharacter() {
     charKeys,
     deferredSearchTerm,
     database,
+    names,
+    nameOrder,
     sortType,
     ascending,
   ])
