@@ -1,4 +1,4 @@
-import { cmpGE, subscript } from '@genshin-optimizer/pando/engine'
+import { cmpGE, type NumNode, subscript } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
 import { ifWindswept } from '../../common/anomaly'
@@ -45,13 +45,17 @@ const m6_radiantEdge_addlMult_ = ownBuff.combat.addlMult_.add(
     )
   )
 )
-// Unbound Swordstorm forces Contamination if the enemy is Windswept.
-const heavyHitBonus = percent(dm.m6.contamination_addlMult_)
+// At M6, Unbound Swordstorm forces Contamination on a Windswept enemy.
+const ifContaminated = (bonus: NumNode) =>
+  contamination.ifOn(bonus, cmpGE(char.mindscape, 6, ifWindswept(bonus)))
+const core_contamination_addlMult_ = ownBuff.combat.addlMult_.add(
+  ifContaminated(percent(subscript(char.core, dm.core.contamination_addlMult_)))
+)
 const m6_contamination_addlMult_ = ownBuff.combat.addlMult_.add(
   cmpGE(
     char.mindscape,
     6,
-    contamination.ifOn(heavyHitBonus, ifWindswept(heavyHitBonus))
+    ifContaminated(percent(dm.m6.contamination_addlMult_))
   )
 )
 
@@ -84,6 +88,7 @@ const sheet = register(
       'atk',
       undefined,
       m6_radiantEdge_addlMult_,
+      core_contamination_addlMult_,
       m6_contamination_addlMult_
     )
   ),
@@ -114,6 +119,13 @@ const sheet = register(
   ),
 
   // The overrides apply the buffs to their hits. Only list them here.
+  registerBuff(
+    'core_contamination_addlMult_',
+    core_contamination_addlMult_,
+    undefined,
+    undefined,
+    false
+  ),
   registerBuff(
     'm6_radiantEdge_addlMult_',
     m6_radiantEdge_addlMult_,

@@ -34,6 +34,17 @@ export const buffs = {
       name: 'core_sunflare_common_dmg_',
     },
   },
+  core_contamination_addlMult_: {
+    sheet: 'Pyrois',
+    name: 'core_contamination_addlMult_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'addlMult_',
+      sheet: 'Pyrois',
+      name: 'core_contamination_addlMult_',
+    },
+  },
   m6_radiantEdge_addlMult_: {
     sheet: 'Pyrois',
     name: 'm6_radiantEdge_addlMult_',
