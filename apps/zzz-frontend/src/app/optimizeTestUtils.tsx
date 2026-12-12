@@ -1,7 +1,4 @@
-import {
-  createTestDBStorage,
-  createTestSandboxStorage,
-} from '@genshin-optimizer/common/database'
+import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
 import {
   allDiscSlotKeys,
   type DiscSlotKey,
@@ -23,6 +20,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { vi } from 'vitest'
 import char_Anby_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/char_Anby_gen.json'
 import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
+import discNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/discNames_gen.json'
 import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
 import char_Remielle from '../../../../libs/zzz/localization/assets/locales/en/char_Remielle.json'
 import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
@@ -73,7 +71,7 @@ export function setupRemielle() {
 }
 
 export function setupAnby(filters: Partial<OptConfig>) {
-  const database = new ZzzDatabase(1, createTestDBStorage('zzz'))
+  const database = new ZzzDatabase(1, createTestSandboxStorage())
   database.dbMeta.set({ optCharKey: 'Anby' })
   database.chars.getOrCreate('Anby')
   database.teams.getOrCreate('Anby')
@@ -107,14 +105,16 @@ export async function renderOptimize(
   const i18n = createInstance()
   await i18n.init({
     lng: 'en',
+    interpolation: { escapeValue: false },
     resources: {
       en: {
-        disc,
         header,
         page_characters,
         page_wengine,
         ui,
         page_optimize,
+        disc,
+        discNames_gen,
         wengineNames_gen,
         charNames_gen,
         char_Anby_gen,

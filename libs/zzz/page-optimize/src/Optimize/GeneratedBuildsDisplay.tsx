@@ -1,10 +1,6 @@
 import { useDataManagerBase } from '@genshin-optimizer/common/database-ui'
 import { CardThemed } from '@genshin-optimizer/common/ui'
-import type { Calculator } from '@genshin-optimizer/game-opt/engine'
-import {
-  CompareCalcContext,
-  CompareValueDisplay,
-} from '@genshin-optimizer/game-opt/sheet-ui'
+import { valueString } from '@genshin-optimizer/common/util'
 import type { GeneratedBuild } from '@genshin-optimizer/zzz/db'
 import { getTeamFrame0 } from '@genshin-optimizer/zzz/db'
 import {
@@ -14,13 +10,9 @@ import {
   useTeam,
 } from '@genshin-optimizer/zzz/db-ui'
 import {
-  CharCalcProvider,
-  CharStatsDisplay,
   optTargetShortValueLabel,
   useEquippedOptTargetValue,
-  useZzzCalcContext,
 } from '@genshin-optimizer/zzz/formula-ui'
-import { EquipGrid } from '@genshin-optimizer/zzz/ui'
 import CheckroomIcon from '@mui/icons-material/Checkroom'
 import ExpandLessIcon from '@mui/icons-material/ExpandLess'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
@@ -28,13 +20,22 @@ import {
   Box,
   Button,
   CardContent,
-  Grid,
   IconButton,
   Stack,
   Typography,
 } from '@mui/material'
-import { memo, useCallback, useContext, useMemo, useState } from 'react'
+import {
+  memo,
+  Suspense,
+  useCallback,
+  useContext,
+  useId,
+  useMemo,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
+import { BuildSummary, type BuildSummaryProps } from './BuildSummary'
+import { GeneratedBuildDetails } from './GeneratedBuildDetails'
 
 function useGeneratedBuildList(listId: string) {
   const { database } = useDatabaseContext()
@@ -62,22 +63,36 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
     () => optTargetShortValueLabel(ref?.dim, ref?.name),
     [ref]
   )
+  const builds = generatedBuildList?.builds ?? []
+  const scores = builds.map(({ value }) => valueString(value))
+  // An integer and a rounded decimal can display the same value with different trailing zeros.
+  const rounded = scores.map(Number)
   return (
     <Stack spacing={1}>
-      {!current && !!generatedBuildList?.builds.length && (
+      {!current && !!builds.length && (
         <Typography color="text.secondary" role="status">
           {t('previousSearch')}
         </Typography>
       )}
-      {generatedBuildList?.builds.map((build, i) => (
+      {builds.map((build, i) => (
         <GeneratedBuildDisplay
           key={`${i}-${build.wengineId}-${Object.values(build.discIds).join(
             '-'
           )}`}
           build={build}
           index={i}
-          baseValue={current ? baseValue : undefined}
-          valueLabel={current ? valueLabel : ''}
+          score={scores[i]}
+          comparison={
+            current
+              ? {
+                  baseValue,
+                  valueLabel,
+                  tied:
+                    rounded.indexOf(rounded[i]) !==
+                    rounded.lastIndexOf(rounded[i]),
+                }
+              : undefined
+          }
         />
       ))}
     </Stack>
@@ -114,41 +129,11 @@ function EquipBtn({
   )
 }
 
-function BuildValueCompare({
-  value,
-  baseValue,
-  label,
-}: {
-  value: number
-  baseValue: number | undefined
-  label: string
-}) {
-  return (
-    <>
-      {label && `${label} `}
-      <CompareValueDisplay
-        calcValue={value}
-        compareCalcValue={baseValue}
-        unit=""
-      />
-    </>
-  )
-}
-
-function GeneratedBuildDisplay({
-  build,
-  index,
-  baseValue,
-  valueLabel,
-}: {
-  build: GeneratedBuild
-  index: number
-  baseValue: number | undefined
-  valueLabel: string
-}) {
-  const character = useCharacterContext()!
-  const team = useTeam(character.key)!
-  const baseCalc = useZzzCalcContext()
+function GeneratedBuildDisplay(props: BuildSummaryProps) {
+  const { build, index } = props
+  const { t } = useTranslation('page_optimize')
+  const detailsId = useId()
+  const number = index + 1
   const [expanded, setExpanded] = useState(false)
   const toggleExpanded = useCallback(() => setExpanded((v) => !v), [])
   return (
@@ -158,15 +143,29 @@ function GeneratedBuildDisplay({
           <Box
             sx={{
               display: 'flex',
-              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              justifyContent: 'flex-end',
               gap: 1,
               alignItems: 'center',
             }}
           >
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+            <Box
+              sx={{
+                display: 'flex',
+                flex: '1 1 16rem',
+                minWidth: 0,
+                alignItems: 'center',
+                gap: 0.5,
+              }}
+            >
               <IconButton
                 size="small"
-                aria-label={expanded ? 'Collapse build' : 'Expand build'}
+                aria-label={t(expanded ? 'collapseBuild' : 'expandBuild', {
+                  number,
+                })}
+                aria-expanded={expanded}
+                aria-controls={expanded ? detailsId : undefined}
+                sx={{ width: 44, height: 44, flexShrink: 0 }}
                 onClick={toggleExpanded}
               >
                 {expanded ? (
@@ -175,54 +174,26 @@ function GeneratedBuildDisplay({
                   <ExpandMoreIcon fontSize="small" />
                 )}
               </IconButton>
-              <Typography component="span">
-                Build {index + 1}:{' '}
-                <BuildValueCompare
-                  value={build.value}
-                  baseValue={baseValue}
-                  label={valueLabel}
-                />
-              </Typography>
+              <BuildSummary {...props} />
             </Box>
             <EquipBtn build={build} />
           </Box>
           {expanded && (
-            <CharCalcProvider
-              character={character}
-              team={team}
-              discIds={build.discIds}
-              wengineId={build.wengineId}
+            <Box
+              component="section"
+              id={detailsId}
+              aria-label={t('buildDetails', { number })}
             >
-              <CompareCalcContext.Provider value={baseCalc as Calculator}>
-                <Box>
-                  <Grid container spacing={1}>
-                    <Grid
-                      size={{
-                        xs: 6,
-                        md: 4,
-                        lg: 3,
-                        xl: 3,
-                      }}
-                    >
-                      <CharStatsDisplay />
-                    </Grid>
-                    <Grid
-                      size={{
-                        xs: 6,
-                        md: 8,
-                        lg: 9,
-                        xl: 9,
-                      }}
-                    >
-                      <EquipGrid
-                        discIds={build.discIds}
-                        wengineId={build.wengineId}
-                      />
-                    </Grid>
-                  </Grid>
-                </Box>
-              </CompareCalcContext.Provider>
-            </CharCalcProvider>
+              <Suspense
+                fallback={
+                  <Typography role="status">
+                    {t('loadingBuild', { number })}
+                  </Typography>
+                }
+              >
+                <GeneratedBuildDetails build={build} />
+              </Suspense>
+            </Box>
           )}
         </Stack>
       </CardContent>
