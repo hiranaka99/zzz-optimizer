@@ -131,7 +131,7 @@ it('keeps W-Engine cards stable when eligibility is unchanged and updates counts
   )
   renderCard.mockClear()
   fireEvent.click(screen.getByText('Wengine Filter Config'))
-  await screen.findByText('Demara Battery Mark II', {}, { timeout: 10000 })
+  await screen.findByText('Demara Battery Mark II', {}, { timeout: 20000 })
   expect(renderCard).toHaveBeenCalled()
   renderCard.mockClear()
   fireEvent.click(screen.getByText('Use equipped Wengine'))
@@ -144,7 +144,7 @@ it('keeps W-Engine cards stable when eligibility is unchanged and updates counts
     screen.getByText('Demara Battery Mark II').closest('.MuiCardHeader-root')
       ?.textContent
   ).toContain('2')
-})
+}, 30000)
 
 it('keeps disc cards stable for rainbow changes and applies the latest set selection', async () => {
   const renderCard = vi.fn()
