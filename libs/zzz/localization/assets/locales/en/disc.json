@@ -64,6 +64,7 @@
   },
   "slot": "Slot",
   "slotName": "Slot {{slotKey}}",
+  "discSlot": "Drive Disc slot {{slotKey}}",
   "setEffectNum": "{{setNum}}-Set",
   "discFilter": "Disc Filter",
   "efficiencyFilter": {

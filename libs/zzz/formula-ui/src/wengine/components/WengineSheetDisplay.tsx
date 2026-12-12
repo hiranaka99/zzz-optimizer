@@ -33,7 +33,11 @@ export function WengineSheetDisplay({
   return (
     <ZCard bgt="light" sx={{ height: '100%' }}>
       <CardHeader
-        title={<WengineName wKey={wengineKey} />}
+        title={
+          <Typography variant="body2" component="h3">
+            <WengineName wKey={wengineKey} />
+          </Typography>
+        }
         avatar={<ImgIcon src={wengineAsset(wengineKey, 'icon')} size={2} />}
         action={headerAction}
       />
@@ -72,7 +76,9 @@ function WengineUiSheetElement({
   const { documents, title } = uiSheetElement
   return (
     <CardContent>
-      <Typography variant="subtitle1">{title}</Typography>
+      <Typography variant="subtitle1" component="h4">
+        {title}
+      </Typography>
       <Stack spacing={1}>
         {documents.map((doc, i) => (
           <DocumentDisplay

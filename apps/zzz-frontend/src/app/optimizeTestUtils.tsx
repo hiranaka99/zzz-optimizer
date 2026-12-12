@@ -26,6 +26,7 @@ import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locale
 import char_Remielle from '../../../../libs/zzz/localization/assets/locales/en/char_Remielle.json'
 import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
 import header from '../../../../libs/zzz/localization/assets/locales/en/header.json'
+import page_characters from '../../../../libs/zzz/localization/assets/locales/en/page_characters.json'
 import page_optimize from '../../../../libs/zzz/localization/assets/locales/en/page_optimize.json'
 import page_wengine from '../../../../libs/zzz/localization/assets/locales/en/page_wengine.json'
 import sheet from '../../../../libs/zzz/localization/assets/locales/en/sheet.json'
@@ -111,6 +112,7 @@ export async function renderOptimize(
     resources: {
       en: {
         header,
+        page_characters,
         page_wengine,
         ui,
         page_optimize,

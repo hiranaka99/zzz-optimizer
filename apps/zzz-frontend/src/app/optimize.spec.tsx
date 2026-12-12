@@ -376,6 +376,83 @@ async function openOptimize(
   return { database, configId, view }
 }
 
+it('groups Setup sections and Character Mechanics under consecutive heading levels', async () => {
+  const { database } = setupAnby({})
+  await renderOptimize(database, false)
+  expect(screen.getByRole('heading', { level: 1, name: 'Setup' })).toBeTruthy()
+  expect(
+    screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+  ).toEqual([
+    'Equip',
+    'Conditionals',
+    'Bonus Stats',
+    'Teammates',
+    'Enemy Editor',
+    'Anomaly Conditionals',
+    'Character Mechanics',
+  ])
+  expect(
+    screen.getByRole('heading', { level: 3, name: 'Basic Attack' })
+  ).toBeTruthy()
+  expect(
+    screen.getByRole('heading', { level: 4, name: 'Basic Attack: Turbo Volt' })
+  ).toBeTruthy()
+  for (const level of [5, 6]) {
+    expect(
+      screen.queryAllByRole('heading', { level }).map((h) => h.textContent)
+    ).toEqual([])
+  }
+})
+
+it('keeps equipped stats out of the heading list and nests equipment effects under Conditionals', async () => {
+  const { database } = setupRemielle()
+  await renderOptimize(database, false)
+  expect(
+    within(screen.getByRole('region', { name: 'Equip' })).getAllByRole(
+      'heading'
+    )
+  ).toHaveLength(1)
+  const effects = within(screen.getByRole('region', { name: 'Conditionals' }))
+  expect(
+    effects.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)
+  ).toContain('Ode of Resurrected Wings')
+  expect(
+    screen.queryAllByRole('heading', { level: 6 }).map((h) => h.textContent)
+  ).toEqual([])
+})
+
+it('opens the selected empty Drive Disc slot and leaves the set summary informational', async () => {
+  const { database } = setupAnby({})
+  await renderOptimize(database, false)
+  const equipment = within(screen.getByRole('region', { name: 'Equip' }))
+  expect(equipment.getByText('No Active Sets')).toBeTruthy()
+  expect(equipment.queryByRole('button', { name: /No Active Sets/ })).toBeNull()
+  fireEvent.click(
+    equipment.getByRole('button', { name: /Drive Disc slot 4.*Equip/ })
+  )
+  const dialog = await screen.findByRole('dialog', {
+    name: /Swap Disc.*Slot 4/,
+  })
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
+  expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+it('equips a W-Engine from the empty Setup tile', async () => {
+  const { database } = setupAnby({})
+  database.wengines.new(initialWengine('DemaraBatteryMarkII'))
+  await renderOptimize(database, false)
+  const equipment = within(screen.getByRole('region', { name: 'Equip' }))
+  fireEvent.click(
+    equipment.getByRole('button', { name: /No W-Engine equipped.*Equip/ })
+  )
+  const dialog = await screen.findByRole('dialog', { name: 'Swap W-Engine' })
+  fireEvent.click(within(dialog).getByText('Demara Battery Mark II'))
+  expect(
+    await equipment.findByRole('img', { name: 'Demara Battery Mark II' })
+  ).toBeTruthy()
+  expect(screen.queryByRole('dialog')).toBeNull()
+})
+
 it('keeps focus and other builds usable while inspecting an unloaded W-Engine without equipping it', async () => {
   const { database, configId } = await openOptimize()
   const discIds = objKeyMap(
@@ -508,8 +585,45 @@ it('marks the first visible Setup section in reading order as intersections chan
   expect(current()).toBe('Bonus Stats')
   act(() => visibility.get(bonuses)?.(false))
   expect(current()).toBe('Enemy Editor')
+  act(() => visibility.get(enemy)?.(false))
+  expect(screen.queryByRole('button', { current: 'location' })).toBeNull()
+  act(() => visibility.get(bonuses)?.(true))
+  expect(current()).toBe('Bonus Stats')
   await openBuildsTab(screen.getByRole('tab', { name: 'Optimize & Builds' }))
   expect(visibility.size).toBe(0)
+})
+
+it('offers every Setup section in reading order on phones and moves focus to the chosen section', async () => {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('max-width'),
+    addEventListener() {},
+    removeEventListener() {},
+  }))
+  const { database } = setupAnby({})
+  database.chars.getOrCreate('Sunbringer')
+  database.teams.getOrCreate('Sunbringer')
+  database.dbMeta.set({ optCharKey: 'Sunbringer' })
+  await renderOptimize(database, false)
+  const sections = screen.getAllByRole('heading', { level: 2 })
+  const mechanics = screen.getByRole('region', { name: 'Character Mechanics' })
+  const scroll = vi.fn()
+  mechanics.scrollIntoView = scroll
+  const nav = within(screen.getByRole('navigation', { name: 'Setup' }))
+  fireEvent.click(nav.getByRole('button', { name: /Sections/ }))
+  const menu = within(await screen.findByRole('menu', { name: 'Sections' }))
+  expect(menu.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(
+    sections.map((section) => section.textContent)
+  )
+  expect(menu.getByRole('menuitem', { name: 'Emberburst' })).toBeTruthy()
+  expect(menu.getByRole('menuitem', { current: 'location' }).textContent).toBe(
+    'Equip'
+  )
+  fireEvent.click(menu.getByRole('menuitem', { name: 'Character Mechanics' }))
+  await waitFor(() => expect(mechanics.matches(':focus')).toBe(true))
+  expect(screen.queryByRole('menu')).toBeNull()
+  expect(scroll).toHaveBeenCalledWith(
+    expect.objectContaining({ block: 'start' })
+  )
 })
 
 it('keeps Character Mechanics mounted when a wide viewport receives its first size measurement', async () => {

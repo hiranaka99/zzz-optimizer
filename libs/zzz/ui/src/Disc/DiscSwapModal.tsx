@@ -73,7 +73,8 @@ function DiscSwapModalBody({
   changes: Partial<DiscFilterOption>
   filterOptionDispatch: (changes: Partial<DiscFilterOption>) => void
 }) {
-  const { t } = useTranslation(['page_characters', 'disc'])
+  const { t } = useTranslation(['page_characters', 'disc', 'ui'])
+  const title = `${t('tabEquip.swapDisc')} · ${t('disc:slotName', { slotKey })}`
   const { database } = useDatabaseContext()
   const discId = disc?.id
 
@@ -138,7 +139,12 @@ function DiscSwapModalBody({
     <ModalWrapper
       open={show}
       onClose={onClose}
-      containerProps={{ maxWidth: 'xl' }}
+      containerProps={{
+        maxWidth: 'xl',
+        role: 'dialog',
+        'aria-modal': true,
+        'aria-label': title,
+      }}
     >
       <CardThemed>
         <CardContent
@@ -148,8 +154,14 @@ function DiscSwapModalBody({
             alignItems: 'center',
           }}
         >
-          <Typography variant="h6">{t('tabEquip.swapDisc')}</Typography>
-          <IconButton onClick={onClose} sx={{ ml: 'auto' }}>
+          <Typography variant="h6" component="h2">
+            {title}
+          </Typography>
+          <IconButton
+            onClick={onClose}
+            aria-label={t('ui:close')}
+            sx={{ ml: 'auto' }}
+          >
             <CloseIcon />
           </IconButton>
         </CardContent>
