@@ -51,7 +51,10 @@ export const incompleteCharSheets: Partial<
     issues: [61],
   },
   Sunna: { note: kitNotModelled, issues: [59] },
-  Velina: { note: kitNotModelled, issues: [54] },
+  Velina: {
+    note: 'Breeze in Bloom’s Energy Regen bonuses are calculated. The remaining Core Passive, Additional Ability and Mindscape effects are still under review.',
+    issues: [54],
+  },
   ZhuYuan: {
     note: 'The Assist Follow-Up hit has no override yet (open TODO in her formula sheet), so hit-specific buffs may be missing from it.',
     issues: [],
