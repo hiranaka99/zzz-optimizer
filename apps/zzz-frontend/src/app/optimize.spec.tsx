@@ -565,9 +565,13 @@ it('keeps focus when committing a stat limit and distinguishes empty, current an
   ).toBeTruthy()
   expect(screen.queryByText(/no builds match/i)).toBeNull()
   expect(screen.queryByText(/previous search/i)).toBeNull()
+  expect(screen.getByRole('group', { name: 'Build 1' }).textContent).toMatch(
+    /\+[\d.]+% vs equipped/
+  )
   act(() => {
     database.optConfigs.set(configId, { slot6: ['atk_'] })
   })
   expect(screen.getByText(/previous search/i)).toBeTruthy()
+  expect(screen.queryByText(/vs equipped/)).toBeNull()
   expect(screen.queryByRole('progressbar')).toBeNull()
 }, 30000)
