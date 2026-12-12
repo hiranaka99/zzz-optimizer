@@ -51,6 +51,7 @@ import { useTranslation } from 'react-i18next'
 import { WengineCard } from './WengineCard'
 import { WengineEditor } from './WengineEditor'
 import { WengineSelectionModal } from './WengineSelectionModal'
+import { useWengineNames } from './WengineTrans'
 import {
   wengineFilterConfigs,
   wengineSortConfigs,
@@ -117,17 +118,18 @@ function WengineSwapModalBody({
   const brPt = useMediaQueryUp()
 
   const deferredSearchTerm = useDeferredValue(searchTerm)
+  const names = useWengineNames()
 
   const allWengines = useDataManagerValues(database.wengines)
   const wengineIds = useMemo(() => {
     const filterFunc = filterFunction(
       { specialty, rarity, name: deferredSearchTerm },
-      wengineFilterConfigs()
+      wengineFilterConfigs(names)
     )
     const sortFunc = sortFunction(
       wengineSortMap['level'] ?? [],
       false,
-      wengineSortConfigs()
+      wengineSortConfigs(names)
     )
     let wengineIds = allWengines
       .filter(filterFunc)
@@ -143,6 +145,7 @@ function WengineSwapModalBody({
     specialty,
     rarity,
     deferredSearchTerm,
+    names,
     allWengines,
     wengineId,
     database.wengines,
