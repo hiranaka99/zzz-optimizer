@@ -2,7 +2,7 @@
   "char": "Character",
   "opt": "Optimize",
   "cancel": "Cancel",
-  "searchStartFailed": "Search failed to start. Your settings are unchanged. Try again with fewer workers if the problem continues.",
+  "searchStartFailed": "Search failed to start. Your settings are unchanged. Retry to start a new search.",
   "searchFailed": "Search failed while calculating builds. Your settings are unchanged. Retry to start a new search.",
   "retry": "Retry",
   "computed": "Computed",

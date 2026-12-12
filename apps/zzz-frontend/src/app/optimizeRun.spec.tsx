@@ -2,7 +2,7 @@ import {
   allDiscSlotKeys,
   discSlotToMainStatKeys,
 } from '@genshin-optimizer/zzz/consts'
-import { initialWengine, type ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import { initialWengine } from '@genshin-optimizer/zzz/db'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { act, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -56,7 +56,12 @@ async function openSearch(
           (d) => d.slotKey === slot && d.setKey === set
         )!.id
     )
-  return { database, configId, discIds, ...view }
+  const buildIds = [
+    database.wengines.values[0].id,
+    ...discIds('AstralVoice').slice(0, 4),
+    ...discIds('BloodwingNocturne').slice(4),
+  ]
+  return { database, configId, discIds, buildIds, ...view }
 }
 
 it.each([
@@ -272,23 +277,33 @@ it('honors a manual selection when cancelling and restarting before the first pa
   expect(database.generatedBuildList.values).toEqual([])
 })
 
-function buildIds(database: ZzzDatabase) {
-  return [
-    database.wengines.values[0].id,
-    ...allDiscSlotKeys.map(
-      (slot) =>
-        database.discs.values.find(
-          (d) =>
-            d.slotKey === slot &&
-            d.setKey ===
-              (Number(slot) <= 4 ? 'AstralVoice' : 'BloodwingNocturne')
-        )!.id
-    ),
-  ]
-}
+it.each(['error', 'result'])(
+  'ignores a queued worker %s when cancelling and immediately restarting',
+  async (response) => {
+    const { database, buildIds: ids } = await openSearch(1)
+    const Worker = vi.fn(BrowserWorker)
+    vi.stubGlobal('Worker', Worker)
+    vi.useFakeTimers()
+    click(/^optimize$/i)
+    await afterPaint()
+    const old = Worker.mock.instances[0]
+    // Cancel before the page handles the settled solver promise.
+    act(() => {
+      if (response === 'error') old.fail()
+      else old.report(30, [{ ids, value: 99 }])
+    })
+    click(/^cancel$/i)
+    click(/^optimize$/i)
+    await afterPaint()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy()
+    expect(database.generatedBuildList.values).toEqual([])
+    click(/^cancel$/i)
+  }
+)
 
-it('drops progress, errors and results for changed filters and saves only the next search', async () => {
-  const { database, configId } = await openSearch(1)
+it('drops progress and results for changed filters and saves only the next search', async () => {
+  const { database, configId, buildIds: ids } = await openSearch(1)
   const Worker = vi.fn(BrowserWorker)
   vi.stubGlobal('Worker', Worker)
   vi.useFakeTimers()
@@ -298,8 +313,6 @@ it('drops progress, errors and results for changed filters and saves only the ne
   act(() => old.report(30))
   expect(screen.getByRole('progressbar')).toBeTruthy()
   act(() => {
-    // The rejection is queued, but the filters change before it reaches the page.
-    old.fail()
     database.optConfigs.set(configId, { setFilter4: ['AstralVoice'] })
   })
   expect(old.terminate).toHaveBeenCalledOnce()
@@ -307,7 +320,6 @@ it('drops progress, errors and results for changed filters and saves only the ne
 
   click(/^optimize$/i)
   await afterPaint()
-  const ids = buildIds(database)
   await act(async () => old.report(30, [{ ids, value: 99 }]))
   expect(screen.queryByRole('alert')).toBeNull()
   expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy()
@@ -333,8 +345,7 @@ it('drops progress, errors and results for changed filters and saves only the ne
 })
 
 it('keeps previous builds and search settings after an execution failure until Retry succeeds', async () => {
-  const { database, configId } = await openSearch(4)
-  const ids = buildIds(database)
+  const { database, configId, buildIds: ids } = await openSearch(4)
   const Worker = vi.fn(BrowserWorker)
   vi.stubGlobal('Worker', Worker)
   click(/^3 Workers$/)
