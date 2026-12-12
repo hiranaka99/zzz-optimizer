@@ -313,7 +313,7 @@ const sheet = register(
     false,
     false
   ),
-  // Raises the other members' Attribute Anomaly DMG by the Refringe Coefficient
+  // The enhancement belongs to the Anomaly, including reactions that use it.
   registerBuff(
     'core_refringed_anomEffect_',
     notOwnBuff.combat.anomEffect_.add(refringed.ifOn(refringeCoefficient))

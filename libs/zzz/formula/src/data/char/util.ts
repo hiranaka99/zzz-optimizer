@@ -25,6 +25,7 @@ import {
 } from '@genshin-optimizer/zzz/stats'
 import {
   anomalyDmgAttribute,
+  anomalyEffectMult,
   type DisorderAttribute,
   disorderBase,
   timedDisorderMult,
@@ -507,7 +508,8 @@ export function entriesForChar(data_gen: CharacterDatum): TagMapNodeEntries {
           hitDmgPart('windbite', vortexAddition),
           'vortex'
         ),
-        own.final.atk
+        own.final.atk,
+        anomalyEffectMult
       ),
       { cond: vortexListing }
     )
@@ -564,8 +566,7 @@ export function entriesForChar(data_gen: CharacterDatum): TagMapNodeEntries {
               percent(1),
               own.final.anom_mv_mult_
             ),
-            // Only Attribute Anomaly DMG, not Disorder, Vortex or Abloom
-            sum(percent(1), own.final.anomEffect_)
+            anomalyEffectMult
           )
         )
       : []),
@@ -606,7 +607,8 @@ export function entriesForChar(data_gen: CharacterDatum): TagMapNodeEntries {
               0,
               percent(1),
               own.final.anom_mv_mult_
-            )
+            ),
+            anomalyEffectMult
           ),
           { cond: cmpEq(own.final.anom_mv_mult_, 0, '', 'infer') }
         )

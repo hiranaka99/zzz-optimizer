@@ -112,6 +112,7 @@ const sheet = createBaseSheet(key, {
         },
       ],
     },
+    { type: 'text', text: ch('refringedNote') },
     {
       type: 'conditional',
       conditional: {
