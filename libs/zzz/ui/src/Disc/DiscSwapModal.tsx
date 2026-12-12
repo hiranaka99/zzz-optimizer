@@ -74,9 +74,11 @@ function DiscSwapModalBody({
   filterOptionDispatch: (changes: Partial<DiscFilterOption>) => void
 }) {
   const { t } = useTranslation(['page_characters', 'disc', 'ui'])
-  const title = `${t('tabEquip.swapDisc')} · ${t('disc:slotName', { slotKey })}`
   const { database } = useDatabaseContext()
   const discId = disc?.id
+  const title = t(discId ? 'tabEquip.swapDisc' : 'tabEquip.chooseDisc', {
+    slotKey,
+  })
 
   const filterOption = useMemo<DiscFilterOption>(
     () => ({ ...initialDiscFilterOption(), ...changes, slotKeys: [slotKey] }),
@@ -158,8 +160,8 @@ function DiscSwapModalBody({
             {title}
           </Typography>
           <IconButton
-            onClick={onClose}
             aria-label={t('ui:close')}
+            onClick={onClose}
             sx={{ ml: 'auto' }}
           >
             <CloseIcon />
@@ -203,7 +205,11 @@ function DiscSwapModalBody({
                 <Skeleton variant="rectangular" width="100%" height={1000} />
               }
             >
-              <Grid container spacing={1} columns={{ xs: 2, md: 3, lg: 4 }}>
+              <Grid
+                container
+                spacing={1}
+                columns={{ xs: 1, sm: 2, md: 3, lg: 4 }}
+              >
                 {/* only show "unequip" when a disc is equipped */}
                 {discId && (
                   <Grid size={1}>

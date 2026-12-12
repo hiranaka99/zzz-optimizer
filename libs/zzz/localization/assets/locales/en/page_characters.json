@@ -1,12 +1,33 @@
 {
   "addNew": "Add Character",
+  "catalog": {
+    "owned": "Owned",
+    "agents_one": "catalog agent",
+    "agents_other": "catalog agents"
+  },
+  "roster": {
+    "empty": "Your roster is empty",
+    "noMatches": "No agents match your search or filters",
+    "hiddenAddition": "Added {{name}}. Your search or filters hide this agent.",
+    "agents_one": "agent",
+    "agents_other": "agents"
+  },
   "charLevel": "Lv. {{level}}",
   "characterCard": {
+    "edit": "Edit {{name}}",
+    "description": "Level {{level}} of {{cap}}. Mindscape {{mindscape}}. Basic Attack {{basic}}, Dodge {{dodge}}, Assist {{assist}}, Special Attack {{special}}, Chain Attack {{chain}}, Core Skill {{core}}.",
     "coreStat": "Core Stat",
     "notUnlocked": "Not Unlocked"
   },
   "characterEditor": {
+    "done": "Done",
+    "localSave": "Changes save automatically to this local database.",
+    "skills": "Skills",
     "delete": "Delete Character",
+    "deleteTitle": "Delete {{name}}?",
+    "deleteDescription": "This removes the agent from your roster. Their W-Engine and Drive Discs will be unequipped and kept in your inventory.",
+    "cancel": "Cancel",
+    "confirmDelete": "Delete",
     "new": "NEW",
     "none": "None"
   },
@@ -17,11 +38,19 @@
   "chain": "Chain Lv. {{level}}",
   "core": "Core Lv. {{level}}",
   "tabEquip": {
-    "swapDisc": "Swap Disc",
+    "chooseWengine": "Choose a W-Engine",
+    "chooseDisc": "Choose a Drive Disc for slot {{slotKey}}",
+    "swapDisc": "Swap Drive Disc in slot {{slotKey}}",
     "swapWengine": "Swap W-Engine"
   },
   "mindscapeTitle": "Mindscape",
   "mindscape": "M{{level}}",
   "characterName": "Character Name",
+  "filter": {
+    "attribute": "Attribute",
+    "rank": "Rank",
+    "rankName": "Rank {{rank}}",
+    "option": "{{name}}, {{tally}}"
+  },
   "potential": "Potential Lv. {{level}}"
 }

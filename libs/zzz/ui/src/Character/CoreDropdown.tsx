@@ -26,10 +26,12 @@ export function CoreDropdown() {
   )
   const dropdown = (
     <DropdownButton
+      focusMenu
       fullWidth
       title={t('core', { level: core })}
       color={'primary'}
-      startIcon={<ImgIcon src={commonDefIcon('core')} size={1.75} sideMargin />}
+      sx={{ minHeight: 44 }}
+      startIcon={<ImgIcon src={commonDefIcon('core')} size={1.75} />}
     >
       {range(0, coreByLevel(level)).map((i) => (
         <MenuItem

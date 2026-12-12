@@ -14,12 +14,14 @@ import { Suspense, useCallback, useId, useState } from 'react'
 export type DropdownButtonProps = Omit<ButtonProps, 'title'> & {
   title: React.ReactNode
   id?: string
+  focusMenu?: boolean
   children: React.ReactNode
 }
 export function DropdownButton({
   title,
   children,
   id,
+  focusMenu = false,
   ...props
 }: DropdownButtonProps) {
   const instanceId = useId()
@@ -33,6 +35,10 @@ export function DropdownButton({
     [setAnchorEl]
   )
   const handleClose = useCallback(() => setAnchorEl(null), [setAnchorEl])
+  function closeAndRestoreFocus() {
+    handleClose()
+    if (focusMenu) anchorEl?.focus()
+  }
 
   return (
     <Suspense
@@ -59,7 +65,7 @@ export function DropdownButton({
         open={open}
         placement="bottom-start"
         transition
-        onClick={handleClose}
+        onClick={closeAndRestoreFocus}
         sx={{ zIndex: 1500 }} // Appear above modals
       >
         {({ TransitionProps, placement }) => (
@@ -89,7 +95,21 @@ export function DropdownButton({
                   {/* div needed for ClickAwayListener to function */}
                   {/* set Skeleton to be really high so the taller dropdowns can still be placed properly... */}
                   <Suspense fallback={<Skeleton width="100%" height="1000" />}>
-                    <MenuList id={menuId} aria-labelledby={triggerId}>
+                    <MenuList
+                      id={menuId}
+                      aria-labelledby={triggerId}
+                      autoFocus={focusMenu}
+                      autoFocusItem={focusMenu}
+                      onKeyDown={(event) => {
+                        if (
+                          !focusMenu ||
+                          !['Escape', 'Tab'].includes(event.key)
+                        )
+                          return
+                        event.stopPropagation()
+                        closeAndRestoreFocus()
+                      }}
+                    >
                       {children}
                     </MenuList>
                   </Suspense>

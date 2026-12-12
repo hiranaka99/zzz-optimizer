@@ -467,7 +467,7 @@ it('opens the selected empty Drive Disc slot and leaves the set summary informat
     equipment.getByRole('button', { name: /Drive Disc slot 4.*Equip/ })
   )
   const dialog = await screen.findByRole('dialog', {
-    name: /Swap Disc.*Slot 4/,
+    name: 'Choose a Drive Disc for slot 4',
   })
   fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
   expect(screen.queryByRole('dialog')).toBeNull()

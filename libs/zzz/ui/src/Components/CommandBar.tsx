@@ -250,6 +250,7 @@ function CountBadge({ count }: { count: number }) {
         bgcolor: 'primary.main',
         color: 'primary.contrastText',
         fontSize: 11,
+        fontVariantNumeric: 'tabular-nums',
         fontWeight: 600,
         lineHeight: '18px',
         textAlign: 'center',
@@ -356,17 +357,37 @@ export function FilterDrawerButton({
               color="error"
               startIcon={<ReplayIcon />}
               onClick={onReset}
+              sx={{ minHeight: { xs: 44, md: 32 } }}
             >
               {resetLabel ?? t('reset')}
             </Button>
           )}
-          <IconButton onClick={() => setOpen(false)} aria-label={t('close')}>
+          <IconButton
+            onClick={() => setOpen(false)}
+            aria-label={t('close')}
+            sx={{ width: 44, height: 44 }}
+          >
             <CloseIcon />
           </IconButton>
         </Box>
         <Box sx={{ p: 2 }}>{children}</Box>
       </Drawer>
     </>
+  )
+}
+
+export function ClearAllButton({ onClick }: { onClick: () => void }) {
+  const { t } = useTranslation('ui')
+  return (
+    <Button
+      variant="text"
+      color="secondary"
+      size="small"
+      sx={{ color: 'text.secondary', minHeight: { xs: 44, md: 32 } }}
+      onClick={onClick}
+    >
+      {t('clearAll')}
+    </Button>
   )
 }
 
@@ -410,11 +431,7 @@ export function ActiveFilterChips({
           sx={{ bgcolor: 'rgba(50, 69, 153, 0.45)' }}
         />
       ))}
-      {onClearAll && (
-        <Button size="small" color="secondary" onClick={onClearAll}>
-          {t('clearAll')}
-        </Button>
-      )}
+      {onClearAll && <ClearAllButton onClick={onClearAll} />}
     </Box>
   )
 }

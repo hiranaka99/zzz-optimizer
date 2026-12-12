@@ -241,7 +241,7 @@ function WengineSwapModalBody({
             <Grid container spacing={1}>
               <Grid>
                 <SolidToggleButtonGroup
-                  sx={{ height: '100%' }}
+                  sx={{ height: '100%', flexWrap: 'wrap' }}
                   value={specialty}
                 >
                   {allSpecialtyKeys.map((sk) => (
@@ -338,7 +338,7 @@ function WengineSwapModalBody({
                   {wengineId && (
                     <Grid
                       size={{
-                        xs: 6,
+                        xs: 12,
                         sm: 6,
                         md: 4,
                         lg: 3,
@@ -387,7 +387,7 @@ function WengineSwapModalBody({
                         }),
                       })}
                       size={{
-                        xs: 6,
+                        xs: 12,
                         sm: 6,
                         md: 4,
                         lg: 3,
