@@ -982,12 +982,14 @@ describe('W-Engine equipment filters', () => {
     expect(container.textContent).toContain('2 of 3')
     expect(screen.queryByDisplayValue('Inventory')).toBeNull()
     const removeAgent = (name: RegExp) =>
-      fireEvent.keyUp(screen.getByRole('button', { name }), { key: 'Delete' })
-    removeAgent(/Equipped by Soldier 11/)
+      act(async () => {
+        fireEvent.keyUp(screen.getByRole('button', { name }), { key: 'Delete' })
+      })
+    await removeAgent(/Equipped by Soldier 11/)
     expect(container.textContent).toContain('1 of 3')
     expect(screen.queryByDisplayValue('Soldier 11')).toBeNull()
     expect(screen.getByDisplayValue('Zhu Yuan')).toBeTruthy()
-    removeAgent(/Equipped by Zhu Yuan/)
+    await removeAgent(/Equipped by Zhu Yuan/)
     expect(screen.queryByText('Equipped hidden')).toBeNull()
     expect(container.textContent).toContain('2 of 3')
     expect(screen.getByDisplayValue('Soldier 11')).toBeTruthy()
