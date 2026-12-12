@@ -22,11 +22,13 @@ export function LocationFilterMultiAutocomplete({
   setLocations,
   totals,
   disabled,
+  label,
 }: {
   locations: LocationKey[]
   setLocations: (v: LocationKey[]) => void
   totals: Record<LocationKey, string>
   disabled?: boolean
+  label?: string
 }) {
   const { t } = useTranslation(['disc', 'charNames_gen'])
   const { database } = useDatabaseContext()
@@ -86,7 +88,7 @@ export function LocationFilterMultiAutocomplete({
         toImg={toImg}
         toExLabel={toExLabel}
         toExItemLabel={toExItemLabel}
-        label={t('disc:filterLocation.location')}
+        label={label ?? t('disc:filterLocation.location')}
         chipProps={{ variant: 'outlined' }}
       />
     </Suspense>

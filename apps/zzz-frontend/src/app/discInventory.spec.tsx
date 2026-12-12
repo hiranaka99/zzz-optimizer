@@ -29,6 +29,7 @@ import { I18nextProvider } from 'react-i18next'
 import common from '../../../../libs/common/localization/assets/locales/en/common.json'
 import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
 import discNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/discNames_gen.json'
+import wengine_MagneticStormCharlie_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengine_MagneticStormCharlie_gen.json'
 import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
 import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
 import page_wengine from '../../../../libs/zzz/localization/assets/locales/en/page_wengine.json'
@@ -47,6 +48,7 @@ beforeAll(async () => {
         ui,
         page_wengine,
         wengineNames_gen,
+        wengine_MagneticStormCharlie_gen,
       },
     },
   })
@@ -380,7 +382,12 @@ describe('Browsing Add W-Engine', () => {
     }
     checkInventory()
     const picker = await openPicker()
-    expect(picker.getByText('The Vault')).toBeTruthy()
+    expect(
+      picker.getByRole('button', {
+        name: 'The Vault',
+        description: 'Rank A, Support',
+      })
+    ).toBeTruthy()
     fireEvent.click(picker.getByRole('button', { name: /^A\s*\d/ }))
     expect(picker.queryByText('[Lunar] Pleniluna')).toBeNull()
     fireEvent.change(picker.getByRole('textbox'), {
@@ -394,6 +401,14 @@ describe('Browsing Add W-Engine', () => {
 
     const reopened = await openPicker()
     expect(reopened.getByText('The Vault')).toBeTruthy()
+    const field = reopened.getByRole<HTMLInputElement>('textbox')
+    expect(field.value.slice(field.selectionStart!, field.selectionEnd!)).toBe(
+      'Vault'
+    )
+    fireEvent.click(reopened.getByRole('button', { name: 'Clear search' }))
+    expect(field.value).toBe('')
+    expect(document.activeElement).toBe(field)
+    expect(reopened.queryByText('[Lunar] Pleniluna')).toBeNull()
     await closePicker()
     checkInventory()
   })
@@ -430,16 +445,18 @@ it('reveals the full W-Engine name on focus, hover and tap without editing', asy
   const name = '[Magnetic Storm] Charlie'
   const trigger = screen.getByRole('button', { name })
   act(() => trigger.focus())
-  expect((await screen.findByRole('tooltip')).textContent).toBe(name)
+  const tooltip = await screen.findByRole('tooltip')
+  expect(tooltip.textContent).toContain(name)
+  expect(tooltip.textContent).toContain(wengine_MagneticStormCharlie_gen.phase)
   fireEvent.keyDown(trigger, { key: 'Escape' })
   expect(screen.queryByRole('tooltip')).toBeNull()
   act(() => trigger.blur())
   fireEvent.pointerEnter(trigger)
-  expect((await screen.findByRole('tooltip')).textContent).toBe(name)
+  expect((await screen.findByRole('tooltip')).textContent).toContain(name)
   fireEvent.pointerLeave(trigger)
   await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull())
   fireEvent.click(trigger, { detail: 1 })
-  expect(screen.getByRole('tooltip').textContent).toBe(name)
+  expect(screen.getByRole('tooltip').textContent).toContain(name)
   expect(screen.queryByRole('dialog')).toBeNull()
 })
 
@@ -889,7 +906,7 @@ describe('W-Engine equipment filters', () => {
     expect(screen.getByDisplayValue('Zhu Yuan')).toBeTruthy()
     fireEvent.click(screen.getByText('More filters'))
     const drawer = within(screen.getByRole('dialog'))
-    const owners = drawer.getByRole('combobox', { name: 'Characters' })
+    const owners = drawer.getByRole('combobox', { name: 'Agents' })
     fireEvent.mouseDown(owners)
     fireEvent.click(screen.getByRole('option', { name: 'Soldier 11 1' }))
     fireEvent.keyDown(owners, { key: 'Escape' })
@@ -913,7 +930,7 @@ describe('W-Engine equipment filters', () => {
     fireEvent.click(screen.getByText('More filters'))
     const drawer = within(screen.getByRole('dialog'))
     fireEvent.click(drawer.getByRole('button', { name: /Unequipped/i }))
-    const owners = drawer.getByRole('combobox', { name: 'Characters' })
+    const owners = drawer.getByRole('combobox', { name: 'Agents' })
     fireEvent.mouseDown(owners)
     fireEvent.click(screen.getByRole('option', { name: 'Soldier 11 1' }))
     fireEvent.click(screen.getByRole('option', { name: 'Zhu Yuan 0/1' }))
@@ -962,7 +979,7 @@ describe('W-Engine equipment filters', () => {
     expect(bar.getByText('Unequipped hidden')).toBeTruthy()
     expect(drawer.getByText(/Turn on.*or choose an agent/)).toBeTruthy()
 
-    const owners = drawer.getByRole('combobox', { name: 'Characters' })
+    const owners = drawer.getByRole('combobox', { name: 'Agents' })
     fireEvent.mouseDown(owners)
     fireEvent.click(screen.getByRole('option', { name: 'Zhu Yuan 0/1' }))
     fireEvent.keyDown(owners, { key: 'Escape' })

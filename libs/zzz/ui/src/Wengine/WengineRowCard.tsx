@@ -28,6 +28,7 @@ import { StatDisplay } from '../Character/StatDisplay'
 import { InventoryActions } from '../Components/InventoryActions'
 import { ZCard } from '../Components/ZCard'
 import { DeferredGameTooltip } from '../GameTooltip/GameTooltip'
+import { WengineTooltipContent } from '../GameTooltip/WengineTooltip'
 
 // 80px art, 44px touch controls and the card's padding and rim.
 export const WENGINE_ROW_CARD_HEIGHT_PX = 148
@@ -143,7 +144,7 @@ export const WengineRowCard = memo(function WengineRowCard({
       <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         <DeferredGameTooltip
           className="name"
-          title={labels.names[key]}
+          title={<WengineTooltipContent wengineKey={key} phase={phase} />}
           openOnClick
         >
           <bdi>{labels.names[key]}</bdi>

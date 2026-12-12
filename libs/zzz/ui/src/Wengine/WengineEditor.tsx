@@ -147,7 +147,18 @@ function WengineEditorBody({
         'aria-label': id ? t('editor.edit') : t('addWengine'),
       }}
     >
-      <CardThemed bgt="light">
+      <CardThemed
+        bgt="light"
+        sx={
+          onSave
+            ? {
+                display: 'flex',
+                flexDirection: 'column',
+                maxHeight: 'calc(100dvh - 16px)',
+              }
+            : undefined
+        }
+      >
         <WengineSelectionModal
           show={showModal}
           onHide={onHideModal}
@@ -156,7 +167,7 @@ function WengineEditorBody({
           wengineTypeFilter={wengineStat.type}
           phase={phase}
         />
-        <CardContent>
+        <CardContent sx={onSave ? { overflowY: 'auto' } : undefined}>
           {wengineStat && (
             <Grid container spacing={1.5}>
               {/* Left column */}
@@ -169,7 +180,7 @@ function WengineEditorBody({
                 <Grid container spacing={1.5}>
                   <Grid
                     size={{
-                      xs: 6,
+                      xs: 4,
                       sm: 12,
                     }}
                   >
@@ -190,7 +201,7 @@ function WengineEditorBody({
                         }}
                       />
                       <IconButton
-                        color="primary"
+                        color="inherit"
                         aria-label={t('editor.lock')}
                         aria-pressed={lock}
                         onClick={() => wengineDispatch({ lock: !lock })}
@@ -199,6 +210,9 @@ function WengineEditorBody({
                           right: 0,
                           bottom: 0,
                           zIndex: 2,
+                          bgcolor: 'contentDark.main',
+                          color: lock ? 'warning.main' : 'common.white',
+                          '&:hover': { bgcolor: 'common.black' },
                         }}
                       >
                         {lock ? <Lock /> : <LockOpen />}
@@ -207,11 +221,11 @@ function WengineEditorBody({
                   </Grid>
                   <Grid
                     size={{
-                      xs: 6,
+                      xs: 8,
                       sm: 12,
                     }}
                   >
-                    <Typography>
+                    <Typography sx={{ lineHeight: { xs: 1.25, sm: 1.5 } }}>
                       <small>
                         <Translate ns={`wengine_${key}_gen`} key18="desc3" />
                       </small>
@@ -231,11 +245,25 @@ function WengineEditorBody({
                   sx={{
                     display: 'flex',
                     gap: 1,
-                    flexWrap: 'wrap',
+                    alignItems: 'flex-start',
+                    flexWrap: { xs: 'nowrap', sm: 'wrap' },
                   }}
                 >
-                  <ButtonGroup>
-                    <Button color="info" onClick={onShowModal}>
+                  <ButtonGroup
+                    sx={{
+                      minWidth: 0,
+                      '& > button:last-child': { whiteSpace: 'nowrap' },
+                    }}
+                  >
+                    <Button
+                      color="info"
+                      onClick={onShowModal}
+                      sx={{
+                        '&&': { color: 'common.black' },
+                        overflowWrap: 'anywhere',
+                        px: { xs: 1, sm: 2 },
+                      }}
+                    >
                       <WengineName wKey={key} />
                     </Button>
                     <PhaseDropdown
@@ -276,7 +304,10 @@ function WengineEditorBody({
                     <WengineRefineName wKey={key} />
                   </strong>
                 </Typography>
-                <Typography gutterBottom>
+                <Typography
+                  gutterBottom
+                  sx={{ bgcolor: 'contentDark.main', p: 1, borderRadius: 1 }}
+                >
                   <WengineRefineDesc phase={phase} wKey={key} />
                 </Typography>
                 <Box
@@ -337,7 +368,7 @@ function WengineEditorBody({
           )}
         </CardContent>
         {footer && (
-          <CardContent sx={{ py: 1 }}>
+          <CardContent sx={{ py: 1, flexShrink: 0 }}>
             <Grid container spacing={1} sx={{ alignItems: 'center' }}>
               <Grid
                 sx={{

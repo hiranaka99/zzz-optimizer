@@ -22,6 +22,12 @@ import { Button, Chip, Stack, ToggleButton, Typography } from '@mui/material'
 import { Suspense, useMemo } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
+const selectedText = {
+  color: 'common.black',
+  '&:hover': { color: 'common.white' },
+}
+const countStyle = { bgcolor: 'contentDark.main', color: 'common.white' }
+
 export const lockedValues = ['locked', 'unlocked'] as const
 
 const lockedHandler = handleMultiSelect([...lockedValues])
@@ -84,7 +90,7 @@ export default function WengineFilter({
     <Stack spacing={2}>
       <Stack spacing={1}>
         <Typography variant="subtitle2" sx={{ color: 'text.secondary' }}>
-          <Trans t={t} i18nKey="subheadings.general" />
+          {t('subheadings.rank')}
         </Typography>
         <WengineRarityToggle
           fullWidth
@@ -103,7 +109,7 @@ export default function WengineFilter({
             <ToggleButton
               key={v}
               value={v}
-              sx={{ display: 'flex', gap: 1 }}
+              sx={{ display: 'flex', gap: 1, '&&&.Mui-selected': selectedText }}
               onClick={() =>
                 database.displayWengine.set({
                   locked: lockedHandler(locked, v),
@@ -115,7 +121,7 @@ export default function WengineFilter({
               <Chip
                 label={lockedTotal[i ? 'unlocked' : 'locked']}
                 size="small"
-                sx={{ bgcolor: 'contentDark.main', color: 'common.white' }}
+                sx={countStyle}
               />
             </ToggleButton>
           ))}
@@ -126,6 +132,7 @@ export default function WengineFilter({
           }
           aria-pressed={showInventory}
           color={showInventory ? 'success' : 'secondary'}
+          sx={showInventory ? selectedText : undefined}
           onClick={() =>
             database.displayWengine.set({
               showInventory: !showInventory,
@@ -134,7 +141,7 @@ export default function WengineFilter({
         >
           {t('wengineInInv')}{' '}
           <Chip
-            sx={{ ml: 1 }}
+            sx={{ ml: 1, ...countStyle }}
             label={equippedTotal['unequipped']}
             size="small"
           />
@@ -145,6 +152,7 @@ export default function WengineFilter({
           }
           aria-pressed={showEquipped}
           color={showEquipped ? 'success' : 'secondary'}
+          sx={showEquipped ? selectedText : undefined}
           onClick={() =>
             database.displayWengine.set({
               showEquipped: !showEquipped,
@@ -153,7 +161,11 @@ export default function WengineFilter({
           }
         >
           {t('equippedWengine')}{' '}
-          <Chip sx={{ ml: 1 }} label={equippedTotal['equipped']} size="small" />
+          <Chip
+            sx={{ ml: 1, ...countStyle }}
+            label={equippedTotal['equipped']}
+            size="small"
+          />
         </Button>
         <Typography variant="body2" color="text.secondary" role="status">
           {!showInventory && !showEquipped && !locations.length
@@ -162,6 +174,7 @@ export default function WengineFilter({
         </Typography>
         <Suspense fallback={null}>
           <LocationFilterMultiAutocomplete
+            label={t('subheadings.agents')}
             totals={locationTotal}
             locations={showEquipped ? [] : locations}
             setLocations={(locations) =>

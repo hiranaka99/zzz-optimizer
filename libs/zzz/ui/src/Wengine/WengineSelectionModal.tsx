@@ -22,6 +22,7 @@ import {
   allWengineRarityKeys,
 } from '@genshin-optimizer/zzz/consts'
 import { getWengineStat } from '@genshin-optimizer/zzz/stats'
+import ClearIcon from '@mui/icons-material/Clear'
 import CloseIcon from '@mui/icons-material/Close'
 import {
   Box,
@@ -30,11 +31,12 @@ import {
   CardContent,
   Divider,
   IconButton,
+  InputAdornment,
   TextField,
   Typography,
 } from '@mui/material'
 import type { ChangeEvent } from 'react'
-import { useDeferredValue, useMemo, useRef, useState } from 'react'
+import { useDeferredValue, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { WengineTooltip } from '../GameTooltip'
 import { WengineRarityToggle, WengineToggle } from '../toggles'
@@ -94,7 +96,12 @@ function WengineSelectionModalBody({
 }: WengineSelectionModalProps & ReturnType<typeof useSelectionFilters>) {
   const { t } = useTranslation(['page_wengine', 'ui'])
   const searchInput = useRef<HTMLInputElement>(null)
+  function clearSearch() {
+    setSearchTerm('')
+    searchInput.current?.focus()
+  }
   const names = useWengineNames()
+  const catalogId = useId()
 
   const deferredSearchTerm = useDeferredValue(searchTerm)
 
@@ -185,6 +192,26 @@ function WengineSelectionModalBody({
           <TextField
             autoFocus
             inputRef={searchInput}
+            onFocus={(event) => event.target.select()}
+            slotProps={{
+              input: {
+                endAdornment: searchTerm && (
+                  <InputAdornment position="end">
+                    <IconButton
+                      size="small"
+                      edge="end"
+                      aria-label={t('inventory.clearSearch')}
+                      onClick={clearSearch}
+                    >
+                      <ClearIcon fontSize="small" />
+                    </IconButton>
+                  </InputAdornment>
+                ),
+              },
+              inputLabel: {
+                sx: { '&.Mui-focused': { color: 'text.primary' } },
+              },
+            }}
             size="small"
             value={searchTerm}
             onChange={(e: ChangeEvent<HTMLTextAreaElement>) =>
@@ -228,10 +255,9 @@ function WengineSelectionModalBody({
               </Typography>
               <Button
                 onClick={() => {
-                  setSearchTerm('')
+                  clearSearch()
                   setWenginefilter([...allSpecialtyKeys])
                   setRarity([...allWengineRarityKeys])
-                  searchInput.current?.focus()
                 }}
               >
                 {t('ui:clearAll')}
@@ -249,6 +275,7 @@ function WengineSelectionModalBody({
                 >
                   <CardThemed bgt="light" sx={{ height: '100%' }}>
                     <CardActionArea
+                      aria-describedby={`${catalogId}-${wengineKey}`}
                       onClick={() => {
                         onHide()
                         onSelect(wengineKey)
@@ -272,6 +299,12 @@ function WengineSelectionModalBody({
                           overflowWrap: 'anywhere',
                         }}
                       >
+                        <span hidden id={`${catalogId}-${wengineKey}`}>
+                          {t('catalogDescription', {
+                            rank: wengineStat.rarity,
+                            specialty: t(`specialty.${wengineStat.type}`),
+                          })}
+                        </span>
                         <Typography variant="subtitle1">
                           {names[wengineKey]}
                         </Typography>
