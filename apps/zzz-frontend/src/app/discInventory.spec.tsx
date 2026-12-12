@@ -1,6 +1,6 @@
 import {
   createTestDBStorage,
-  createTestSandboxStorage,
+  SandboxStorage,
 } from '@genshin-optimizer/common/database'
 import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
@@ -318,7 +318,7 @@ it('keeps focus and adjacent controls mounted across a long scroll and updates l
 
 describe('Browsing Add W-Engine', () => {
   function renderInventory() {
-    const storage = createTestSandboxStorage()
+    const storage = new SandboxStorage()
     const db = new ZzzDatabase(1, storage)
     db.wengines.new({
       ...initialWengine('LunarPleniluna'),
@@ -463,6 +463,135 @@ it('reaches and edits the final W-Engine without mounting the whole inventory', 
   expect(db.wengines.get('engine100')?.lock).toBe(true)
   fireEvent.click(last.getByRole('button', { name: 'Edit Wengine' }))
   expect(db.displayWengine.get().editWengineId).toBe('engine100')
+})
+
+describe('W-Engine names', () => {
+  const catalog = new Set<string>(Object.values(wengineNames_gen))
+  const visibleNames = () =>
+    screen
+      .queryAllByText((text) => catalog.has(text))
+      .map((node) => node.textContent)
+
+  it('finds an owned W-Engine by its full or partial displayed name', () => {
+    const db = new ZzzDatabase(1, createTestDBStorage())
+    db.wengines.new(initialWengine('TheVault'))
+    render(page(db, <PageWengine />))
+    const search = screen.getByRole('textbox', {
+      name: page_wengine.wengineName,
+    })
+    for (const value of ['The Vault', 'Vault', '  tHE   vAUlt  ']) {
+      fireEvent.change(search, { target: { value } })
+      expect(visibleNames()).toEqual(['The Vault'])
+    }
+    fireEvent.change(search, { target: { value: 'unrelated' } })
+    expect(visibleNames()).toEqual([])
+  })
+
+  it('keeps saved copies distinct when searching for a punctuated name', () => {
+    const storage = new SandboxStorage()
+    const db = new ZzzDatabase(1, storage)
+    const copy = initialWengine('LunarPleniluna')
+    db.wengines.new(copy)
+    db.wengines.new({ ...copy, level: 2, modification: 0 })
+    db.wengines.new(initialWengine('ElectroLipGloss'))
+    render(page(new ZzzDatabase(1, storage), <PageWengine />))
+    const search = screen.getByRole('textbox', {
+      name: page_wengine.wengineName,
+    })
+    fireEvent.change(search, { target: { value: '[Lunar] Pleniluna' } })
+    expect(visibleNames()).toEqual(['[Lunar] Pleniluna', '[Lunar] Pleniluna'])
+    expect(screen.getByText('Lv.2')).toBeTruthy()
+    fireEvent.change(search, { target: { value: 'Electro-Lip Gloss' } })
+    expect(visibleNames()).toEqual(['Electro-Lip Gloss'])
+  })
+
+  it('searches the Add catalog by the same displayed names and punctuation', async () => {
+    const db = new ZzzDatabase(1, createTestDBStorage())
+    render(page(db, <PageWengine />))
+    fireEvent.click(screen.getByRole('button', { name: 'Add W-Engine' }))
+    await screen.findByText('The Vault')
+    const search = screen.getByRole('textbox', {
+      name: page_wengine.wengineName,
+    })
+    for (const [value, match] of [
+      ['The Vault', 'The Vault'],
+      ['Vault', 'The Vault'],
+      ['  tHE   vAUlt  ', 'The Vault'],
+      ['[Lunar] Pleniluna', '[Lunar] Pleniluna'],
+      ['Electro-Lip Gloss', 'Electro-Lip Gloss'],
+    ]) {
+      fireEvent.change(search, { target: { value } })
+      expect(visibleNames()).toEqual([match])
+    }
+    fireEvent.change(search, { target: { value: 'unrelated' } })
+    expect(visibleNames()).toEqual([])
+  })
+
+  it('orders displayed names in either direction and keeps Level numeric', () => {
+    const db = new ZzzDatabase(1, createTestDBStorage())
+    db.wengines.new({
+      ...initialWengine('TheVault'),
+      level: 2,
+      modification: 0,
+    })
+    db.wengines.new(initialWengine('Housekeeper'))
+    db.wengines.new({
+      ...initialWengine('LunarPleniluna'),
+      level: 10,
+      modification: 0,
+    })
+    render(page(db, <PageWengine />))
+    expect(visibleNames()).toEqual([
+      'Housekeeper',
+      '[Lunar] Pleniluna',
+      'The Vault',
+    ])
+    fireEvent.click(screen.getByRole('button', { name: 'Descending' }))
+    expect(visibleNames()).toEqual([
+      'The Vault',
+      '[Lunar] Pleniluna',
+      'Housekeeper',
+    ])
+    fireEvent.click(screen.getByRole('button', { name: 'Level' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Name' }))
+    expect(visibleNames()).toEqual([
+      '[Lunar] Pleniluna',
+      'Housekeeper',
+      'The Vault',
+    ])
+    fireEvent.click(screen.getByRole('button', { name: 'Ascending' }))
+    expect(visibleNames()).toEqual([
+      'The Vault',
+      'Housekeeper',
+      '[Lunar] Pleniluna',
+    ])
+  })
+
+  it('reorders names when the active locale changes', async () => {
+    const db = new ZzzDatabase(1, createTestDBStorage())
+    db.wengines.new(initialWengine('TheVault'))
+    db.wengines.new(initialWengine('Housekeeper'))
+    db.displayWengine.set({ sortType: 'name', ascending: true })
+    const translations = i18n.cloneInstance({
+      forkResourceStore: true,
+      fallbackLng: 'en',
+    })
+    // Synthetic labels isolate the difference between German and Turkish collation.
+    for (const language of ['de', 'tr'])
+      translations.addResources(language, 'wengineNames_gen', {
+        TheVault: 'Öa',
+        Housekeeper: 'Oz',
+      })
+    await translations.changeLanguage('de')
+    render(page(db, <PageWengine />, translations))
+    const names = () =>
+      screen.getAllByText(/^(Öa|Oz)$/).map((node) => node.textContent)
+    expect(names()).toEqual(['Öa', 'Oz'])
+    await act(async () => {
+      await translations.changeLanguage('tr')
+    })
+    expect(names()).toEqual(['Oz', 'Öa'])
+  })
 })
 
 it('reuses the inventory totals when the matching discs have not changed', () => {

@@ -39,7 +39,8 @@ import { useDeferredValue, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { WengineTooltip } from '../GameTooltip'
 import { WengineRarityToggle, WengineToggle } from '../toggles'
-import { WengineName } from './WengineTrans'
+import { useWengineNames } from './WengineTrans'
+import { matchesWengineName } from './wengineSortUtil'
 
 type WengineSelectionModalProps = {
   show: boolean
@@ -94,6 +95,7 @@ function WengineSelectionModalBody({
 }: WengineSelectionModalProps & ReturnType<typeof useSelectionFilters>) {
   const { t } = useTranslation(['page_wengine', 'ui'])
   const searchInput = useRef<HTMLInputElement>(null)
+  const names = useWengineNames()
 
   const deferredSearchTerm = useDeferredValue(searchTerm)
 
@@ -101,13 +103,7 @@ function WengineSelectionModalBody({
     () =>
       allWengineKeys
         .filter((wKey) => wengineFilter.includes(getWengineStat(wKey).type))
-        .filter(
-          (wKey) =>
-            !deferredSearchTerm ||
-            t(`${wKey}`)
-              .toLowerCase()
-              .includes(deferredSearchTerm.toLowerCase())
-        )
+        .filter((wKey) => matchesWengineName(names[wKey], deferredSearchTerm))
         .filter((wKey) => rarity.includes(getWengineStat(wKey).rarity))
         .sort((a, b) => {
           const wengineSortRarityMap = allRaritykeys
@@ -116,7 +112,7 @@ function WengineSelectionModalBody({
             wengineSortRarityMap.indexOf(getWengineStat(b).rarity)
           )
         }),
-    [deferredSearchTerm, rarity, t, wengineFilter]
+    [deferredSearchTerm, rarity, names, wengineFilter]
   )
 
   const visible = useMemo(() => new Set(wengineIdList), [wengineIdList])
@@ -252,7 +248,7 @@ function WengineSelectionModalBody({
                         />
                         <Box sx={{ flexGrow: 1, px: 1 }}>
                           <Typography variant="subtitle1">
-                            <WengineName wKey={wengineKey} />
+                            {names[wengineKey]}
                           </Typography>
                           <Typography
                             sx={{ display: 'flex', alignItems: 'baseline' }}
