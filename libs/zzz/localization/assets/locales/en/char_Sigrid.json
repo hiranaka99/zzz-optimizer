@@ -1,0 +1,20 @@
+{
+  "timing": "An Unbridled Spear hit starts or refreshes Aerial Patrol Spear for {{stance}}s at stages 1/2/3 ({{extended}}s at M2+). Sky Knight lasts {{duration}}s. Each refresh adds {{extension}}s, up to {{maxDuration}}s, without stacking the bonus. The stance and timed bonus can expire separately.",
+  "aerialPatrolSpear": "Aerial Patrol Spear active (Sigrid’s hits against Stunned enemies)",
+  "skyKnight": "Sky Knight timed bonus active (CRIT Rate)",
+  "skyKnightM4": "Sky Knight timed bonuses active (CRIT Rate and M4 DMG)",
+  "ability_atk": "Legion of the Skies ATK",
+  "contamination": "Enemy is affected by <strong>Contamination</strong>",
+  "ability_contamination_common_dmg_": "DMG Bonus against Contaminated enemies",
+  "m1_atk_": "Combat ATK",
+  "successfulBlock": "Next <strong>Converging Spear</strong> after a successful block",
+  "successfulBlock_dazeInc_": "Converging Spear Daze increase",
+  "tempered": "<strong>Tempered</strong> is active after Encroaching Ice",
+  "tempered_dmg_": "Converging Spear DMG Bonus",
+  "overflow": "Next <strong>Converging Spear</strong> after overflow",
+  "m1_overflow_addlMult_": "Extra Ice DMG from ATK on the final hit of any Converging Spear stage",
+  "m2_pen_": "PEN Ratio for Unbridled Spear and all Converging Spear stages",
+  "m6_stage1_addlMult_": "Converging Spear stage 1 final hit • Extra Ice DMG from ATK",
+  "m6_stage2_addlMult_": "Converging Spear stage 2 final hit • Extra Ice DMG from ATK",
+  "m6_stage3_addlMult_": "Converging Spear stage 3 final hit • Extra Ice DMG from ATK"
+}

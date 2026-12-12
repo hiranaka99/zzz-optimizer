@@ -22650,7 +22650,11 @@
           1
         ]
       ],
-      "potentialParams": []
+      "potentialParams": [],
+      "skillBonuses": {
+        "tempered": 0.2,
+        "successfulBlock": 1
+      }
     },
     "Sunbringer": {
       "id": "1601",

@@ -232,5 +232,6 @@
     [2],
     [0.8, 0.9, 1]
   ],
-  "potentialParams": []
+  "potentialParams": [],
+  "skillBonuses": { "tempered": 0.2, "successfulBlock": 1 }
 }
