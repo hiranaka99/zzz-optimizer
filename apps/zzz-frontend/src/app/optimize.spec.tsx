@@ -418,11 +418,14 @@ it('reports an empty set search only on Optimize and clears it when the filters 
   expect(screen.queryByText(/no builds match/i)).toBeNull()
   fireEvent.click(start)
   expect(await screen.findByText(/no builds match/i)).toBeTruthy()
+  expect(screen.getByText('0 builds found')).toBeTruthy()
   expect(start.disabled).toBe(false)
   act(() => {
     database.optConfigs.set(configId, { setFilter4: ['AstralVoice'] })
   })
   expect(screen.queryByText(/no builds match/i)).toBeNull()
+  expect(screen.queryByText('0 builds found')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Search details' })).toBeNull()
   expect(start.disabled).toBe(false)
 })
 
@@ -452,9 +455,8 @@ it('keeps focus when committing a stat limit and distinguishes empty, current an
   expect(
     await screen.findByText(/no builds match/i, {}, { timeout: 10000 })
   ).toBeTruthy()
-  expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe(
-    '100'
-  )
+  expect(screen.getByText('0 builds found')).toBeTruthy()
+  expect(screen.queryByRole('progressbar')).toBeNull()
   fireEvent.click(
     screen.getByRole('button', { name: 'Delete Stat Constraint' })
   )

@@ -32,6 +32,8 @@ import {
   WorkerSelector,
 } from '@genshin-optimizer/zzz/ui'
 import CloseIcon from '@mui/icons-material/Close'
+import ExpandLessIcon from '@mui/icons-material/ExpandLess'
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import TrendingUpIcon from '@mui/icons-material/TrendingUp'
 import {
   Box,
@@ -90,6 +92,7 @@ export function Optimize({ buildsHeading }: OptimizeProps) {
 }
 
 type SearchRun = { solver?: Solver<string> }
+type SearchResult = { count: number; computed: number; skipped: number }
 type ReportProgress = (progress: Progress | undefined) => void
 
 function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
@@ -158,10 +161,9 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
       JSON.stringify(filters),
     ]
   )
-  const [completion, setCompletion] = useState<{
-    search: symbol
-    empty: boolean
-  }>()
+  const [completion, setCompletion] = useState<
+    SearchResult & { search: symbol }
+  >()
 
   const onOptimize = useCallback(async () => {
     if (!calc || !target || missingInput) return
@@ -220,7 +222,12 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
       })),
       buildDate: Date.now(),
     })
-    setCompletion({ search, empty: !results.length })
+    setCompletion({
+      search,
+      count: results.length,
+      computed: run.solver?.progress.computed ?? 0,
+      skipped: run.solver?.progress.skipped ?? 0,
+    })
   }, [
     calc,
     target,
@@ -277,23 +284,30 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
                 )}
               </Typography>
             )}
-            {current && completion.empty && (
-              <Typography role="status">{t('noBuilds')}</Typography>
-            )}
-            <ProgressIndicator
-              ref={reportProgress}
-              visible={optimizing || current}
-            />
-            <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
-              <BuildsSelector
-                maxBuildsToShow={optConfig.maxBuildsToShow}
-                optConfigId={optConfigId}
-              />
+            <Box
+              sx={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                justifyContent: 'flex-end',
+                gap: 1,
+              }}
+            >
               <WorkerSelector
                 numWorkers={numWorkers}
                 setNumWorkers={setNumWorkers}
               />
+              <BuildsSelector
+                maxBuildsToShow={optConfig.maxBuildsToShow}
+                optConfigId={optConfigId}
+              />
               <Button
+                size="large"
+                sx={{
+                  minHeight: 48,
+                  minWidth: 168,
+                  width: { xs: '100%', sm: 'auto' },
+                }}
                 disabled={!optimizing && !!missingInput}
                 onClick={optimizing ? onCancel : onOptimize}
                 color={optimizing ? 'error' : 'primary'}
@@ -302,12 +316,56 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
                 {optimizing ? t('cancel') : t('opt')}
               </Button>
             </Box>
+            <ProgressIndicator ref={reportProgress} visible={optimizing} />
           </Stack>
         </CardContent>
       </CardThemed>
       {buildsHeading}
+      {current && <SearchSummary {...completion} />}
+      {current && !completion.count && (
+        <Typography role="status">{t('noBuilds')}</Typography>
+      )}
       {(!ref || target) && <GeneratedBuildsDisplay current={current} />}
     </>
+  )
+}
+
+function SearchSummary({ count, computed, skipped }: SearchResult) {
+  const { t } = useTranslation('page_optimize')
+  const [expanded, setExpanded] = useState(false)
+  return (
+    <Box>
+      <Box
+        sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}
+      >
+        <Typography role="status" fontWeight="bold">
+          {t('buildsFound', { count })}
+        </Typography>
+        <Button
+          variant="text"
+          color="inherit"
+          aria-expanded={expanded}
+          endIcon={expanded ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+          onClick={() => setExpanded(!expanded)}
+          sx={{ minHeight: 44 }}
+        >
+          {t('searchDetails')}
+        </Button>
+      </Box>
+      {expanded && (
+        <Box sx={{ fontVariantNumeric: 'tabular-nums' }}>
+          <Typography variant="body2">
+            {t('computed', { total: computed.toLocaleString() })}
+          </Typography>
+          <Typography variant="body2">
+            {t('skipped', { total: skipped.toLocaleString() })}
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            {t('searchDetailsHelp')}
+          </Typography>
+        </Box>
+      )}
+    </Box>
   )
 }
 
@@ -321,29 +379,24 @@ function ProgressIndicator({
   const [progress, setProgress] = useState<Progress>()
   useImperativeHandle(ref, () => setProgress, [])
   const { t } = useTranslation('page_optimize')
-  if (!visible || !progress) return null
-  const { computed, remaining, skipped, total } = progress
-  const unskipped = computed + remaining
-
-  const remRatio = remaining
-    ? (remaining / unskipped) * (Math.log1p(unskipped) / Math.log1p(total))
-    : 0
+  if (!visible) return null
+  const processed = progress ? progress.computed + progress.skipped : 0
   return (
-    <Box sx={{ fontVariantNumeric: 'tabular-nums' }}>
-      <Typography>
-        {t('computed')}: <strong>{computed.toLocaleString()}</strong> /{' '}
-        <strong>{unskipped.toLocaleString()}</strong>
+    <Stack spacing={0.5} sx={{ fontVariantNumeric: 'tabular-nums' }}>
+      <Typography variant="body2">
+        {progress
+          ? t('processed', {
+              processed: processed.toLocaleString(),
+              total: progress.total.toLocaleString(),
+            })
+          : t('preparingSearch')}
       </Typography>
-      <Typography>
-        {t('computedAndSkipped')}:{' '}
-        <strong>{(computed + skipped).toLocaleString()}</strong> /{' '}
-        <strong>{total.toLocaleString()}</strong>
-      </Typography>
-      <LinearProgress // ideally, it should be | <computed> | <remaining> | <skipped> |
-        variant="determinate"
-        value={(1 - remRatio) * 100}
-        sx={{ height: 10, borderRadius: '4px' }}
+      <LinearProgress
+        aria-label={t(progress ? 'searchProgress' : 'preparingSearch')}
+        variant={progress?.total ? 'determinate' : 'indeterminate'}
+        value={progress?.total ? (processed / progress.total) * 100 : undefined}
+        sx={{ height: 8, borderRadius: '4px' }}
       />
-    </Box>
+    </Stack>
   )
 }

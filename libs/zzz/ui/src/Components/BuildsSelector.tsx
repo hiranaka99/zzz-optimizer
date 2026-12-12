@@ -1,7 +1,6 @@
-import { DropdownButton } from '@genshin-optimizer/common/ui'
 import { maxBuildsToShowList } from '@genshin-optimizer/zzz/db'
 import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
-import { MenuItem, Typography } from '@mui/material'
+import { MenuItem, Select } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 
 export function BuildsSelector({
@@ -14,27 +13,22 @@ export function BuildsSelector({
   const { database } = useDatabaseContext()
   const { t } = useTranslation('page_optimize')
   return (
-    <DropdownButton title={t('build', { count: maxBuildsToShow })}>
-      <MenuItem>
-        <Typography
-          variant="caption"
-          sx={{
-            color: 'info.main',
-          }}
-        >
-          {t('buildDropdownDesc')}
-        </Typography>
-      </MenuItem>
+    <Select
+      size="small"
+      inputProps={{ 'aria-label': t('buildLimit') }}
+      title={t('buildDropdownDesc')}
+      value={maxBuildsToShow}
+      onChange={(event) =>
+        database.optConfigs.set(optConfigId, {
+          maxBuildsToShow: Number(event.target.value),
+        })
+      }
+    >
       {maxBuildsToShowList.map((n) => (
-        <MenuItem
-          key={n}
-          onClick={() =>
-            database.optConfigs.set(optConfigId, { maxBuildsToShow: n })
-          }
-        >
+        <MenuItem key={n} value={n}>
           {t('build', { count: n })}
         </MenuItem>
       ))}
-    </DropdownButton>
+    </Select>
   )
 }

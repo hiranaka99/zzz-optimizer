@@ -93,7 +93,8 @@ export function WengineFilter({
             wengines={wengines}
           />
           <Button
-            color="info"
+            variant="outlined"
+            color="inherit"
             fullWidth
             onClick={onOpen}
             disabled={disabled || !optConfig.optWengine}

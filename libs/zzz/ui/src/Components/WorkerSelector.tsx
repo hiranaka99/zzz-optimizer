@@ -1,6 +1,8 @@
-import { DropdownButton } from '@genshin-optimizer/common/ui'
 import { range } from '@genshin-optimizer/common/util'
-import { MenuItem } from '@mui/material'
+import ExpandLessIcon from '@mui/icons-material/ExpandLess'
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
+import { Button, MenuItem, Select } from '@mui/material'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 export function defaultWorkerCount() {
@@ -17,15 +19,34 @@ export function WorkerSelector({
   setNumWorkers: (w: number) => void
 }) {
   const { t } = useTranslation('page_optimize')
+  const [expanded, setExpanded] = useState(false)
   const maxWorkers = navigator.hardwareConcurrency || 8
   return (
-    <DropdownButton title={t('worker', { count: numWorkers })}>
-      <MenuItem disabled>Scales with available CPU cores.</MenuItem>
-      {range(1, maxWorkers).map((n) => (
-        <MenuItem key={n} onClick={() => setNumWorkers(n)}>
-          {t('worker', { count: n })}
-        </MenuItem>
-      ))}
-    </DropdownButton>
+    <>
+      <Button
+        variant="text"
+        color="inherit"
+        aria-expanded={expanded}
+        endIcon={expanded ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+        onClick={() => setExpanded(!expanded)}
+        sx={{ minHeight: 44 }}
+      >
+        {t('advancedSettings')}
+      </Button>
+      {expanded && (
+        <Select
+          size="small"
+          inputProps={{ 'aria-label': t('workers') }}
+          value={numWorkers}
+          onChange={(event) => setNumWorkers(Number(event.target.value))}
+        >
+          {range(1, maxWorkers).map((n) => (
+            <MenuItem key={n} value={n}>
+              {t('worker', { count: n })}
+            </MenuItem>
+          ))}
+        </Select>
+      )}
+    </>
   )
 }

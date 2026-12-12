@@ -180,6 +180,8 @@ function InitialStatDropdown({
 }) {
   return (
     <DropdownButton
+      variant="outlined"
+      color="inherit"
       title={(tag && <TagDisplay tag={tag} />) ?? 'Add Stat Filter'}
     >
       {statFilterStatKeys.map((statKey) => (

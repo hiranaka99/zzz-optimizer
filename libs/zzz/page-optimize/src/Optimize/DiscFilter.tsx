@@ -57,7 +57,7 @@ export function DiscFilter({
             discsBySlot={discsBySlot}
           />
           {/* TODO: localization */}
-          <Button color="info" fullWidth onClick={onOpen}>
+          <Button variant="outlined" color="inherit" fullWidth onClick={onOpen}>
             Disc Filter Config
           </Button>
         </Stack>
