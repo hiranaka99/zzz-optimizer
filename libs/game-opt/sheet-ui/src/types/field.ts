@@ -10,6 +10,8 @@ export type TagField = {
   multi?: number // for multi-hits, displayed before a number, e.g. 3x100
   /** Overrides unit inferred from `fieldRef.q` (`%` from keys ending `_`). */
   unit?: Unit
+  /** Keep an inactive effect visible when comparing levels or conditions. */
+  showZero?: boolean
 }
 
 export type MultiTagField = {
