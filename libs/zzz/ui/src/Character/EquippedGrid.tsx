@@ -13,19 +13,9 @@ import {
 } from '@genshin-optimizer/zzz/db-ui'
 import { getCharStat } from '@genshin-optimizer/zzz/stats'
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz'
-import {
-  Box,
-  Button,
-  CardContent,
-  Divider,
-  Grid,
-  Stack,
-  Tooltip,
-  Typography,
-} from '@mui/material'
+import { Box, Button, Grid, Stack, Tooltip } from '@mui/material'
 import { Suspense, useCallback, useContext, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ZCard } from '../Components'
 import {
   DiscCardObj,
   DiscEditor,
@@ -37,7 +27,7 @@ import { WengineCardObj, WengineEditor, WengineSwapModal } from '../Wengine'
 const columns = {
   xs: 1,
   sm: 2,
-  md: 3,
+  md: 2,
   lg: 3,
   xl: 3,
 } as const
@@ -168,43 +158,26 @@ export function WeaponSwapCard({
   onChangeId: (id: string) => void
 }) {
   const [show, onOpen, onClose] = useBoolState()
+  const { t } = useTranslation('page_characters')
   return (
-    <ZCard
-      bgt="light"
-      sx={{
-        height: '100%',
-        width: '100%',
-        minHeight: 300,
-        display: 'flex',
-        flexDirection: 'column',
-      }}
-    >
-      <CardContent>
-        <Typography>
-          <ImgIcon src={specialtyDefIcon(wengineTypeKey)} />{' '}
-        </Typography>
-      </CardContent>
-      <Divider />
-      <Box
-        sx={{
-          flexGrow: 1,
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-        }}
+    <>
+      <Button
+        fullWidth
+        onClick={onOpen}
+        color="info"
+        startIcon={<ImgIcon src={specialtyDefIcon(wengineTypeKey)} />}
+        sx={{ minHeight: 56, color: 'common.black' }}
       >
-        <WengineSwapModal
-          wengineId={wengineId}
-          wengineTypeKey={wengineTypeKey}
-          show={show}
-          onClose={onClose}
-          onChangeId={onChangeId}
-        />
-        <Button onClick={onOpen} color="info" sx={{ borderRadius: '1em' }}>
-          <SwapHorizIcon sx={{ height: 100, width: 100 }} />
-        </Button>
-      </Box>
-    </ZCard>
+        {t('tabEquip.chooseWengine')}
+      </Button>
+      <WengineSwapModal
+        wengineId={wengineId}
+        wengineTypeKey={wengineTypeKey}
+        show={show}
+        onClose={onClose}
+        onChangeId={onChangeId}
+      />
+    </>
   )
 }
 
@@ -216,42 +189,25 @@ export function DiscSwapCard({
   onChangeId: (id: string | null) => void
 }) {
   const [show, onOpen, onClose] = useBoolState()
-  const { t } = useTranslation('disc')
+  const { t } = useTranslation('page_characters')
   return (
-    <ZCard
-      bgt="light"
-      sx={{
-        height: '100%',
-        width: '100%',
-        minHeight: 300,
-        display: 'flex',
-        flexDirection: 'column',
-      }}
-    >
-      <CardContent>
-        <Typography>{t('slotName', { slotKey: slotKey })}</Typography>
-      </CardContent>
-      <Divider />
-      <Box
-        sx={{
-          flexGrow: 1,
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-        }}
+    <>
+      <Button
+        fullWidth
+        onClick={onOpen}
+        color="info"
+        sx={{ minHeight: 56, height: '100%', color: 'common.black' }}
       >
-        <DiscSwapModal
-          disc={undefined}
-          slotKey={slotKey}
-          show={show}
-          onClose={onClose}
-          onChangeId={onChangeId}
-        />
-        <Button onClick={onOpen} color="info" sx={{ borderRadius: '1em' }}>
-          <SwapHorizIcon sx={{ height: 100, width: 100 }} />
-        </Button>
-      </Box>
-    </ZCard>
+        {t('tabEquip.chooseDisc', { slotKey })}
+      </Button>
+      <DiscSwapModal
+        disc={undefined}
+        slotKey={slotKey}
+        show={show}
+        onClose={onClose}
+        onChangeId={onChangeId}
+      />
+    </>
   )
 }
 function DiscSwapButtonButton({
@@ -268,16 +224,11 @@ function DiscSwapButtonButton({
   return (
     <>
       <Tooltip
-        title={<Typography>{t('tabEquip.swapDisc')}</Typography>}
+        title={t('tabEquip.swapDisc', { slotKey })}
         placement="top"
         arrow
       >
-        <Button
-          color="info"
-          size="small"
-          onClick={onOpen}
-          aria-label={t('tabEquip.swapDisc')}
-        >
+        <Button color="info" size="small" onClick={onOpen}>
           <SwapHorizIcon />
         </Button>
       </Tooltip>

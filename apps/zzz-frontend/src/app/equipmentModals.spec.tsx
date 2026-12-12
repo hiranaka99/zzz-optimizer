@@ -316,7 +316,7 @@ it('keeps idle agent cards still and shows updated mindscapes before opening the
   act(() => {
     db.chars.getOrCreate('Anby')
   })
-  expect(screen.getByRole('button', { name: '1' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Stun, 1' })).toBeTruthy()
   const card = screen.getByRole('button', { name: /Anby/ })
   const background = screen
     .getAllByText('Anby')

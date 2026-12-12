@@ -12,6 +12,7 @@ export function SortByButton<Key extends string>({
   ascending,
   onChangeAsc,
   compact = false,
+  focusMenu = false,
   ...props
 }: Omit<ButtonGroupProps, 'onChange'> & {
   sortKeys: Key[]
@@ -20,6 +21,7 @@ export function SortByButton<Key extends string>({
   ascending: boolean
   onChangeAsc: (value: boolean) => void
   compact?: boolean
+  focusMenu?: boolean
 }) {
   const { t } = useTranslation('ui')
   const direction = ascending
@@ -40,6 +42,7 @@ export function SortByButton<Key extends string>({
       )}
       <ButtonGroup {...props}>
         <DropdownButton
+          focusMenu={focusMenu}
           title={
             <Trans t={t} i18nKey={`sortMap.${value}`}>
               {{ value: t(`sortMap.${value as string}`) }}

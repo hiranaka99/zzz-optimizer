@@ -4,51 +4,59 @@ import {
 } from '@genshin-optimizer/common/database-ui'
 import { useMediaQueryUp } from '@genshin-optimizer/common/react-util'
 import { SortByButton, useInfScroll } from '@genshin-optimizer/common/ui'
-import {
-  filterFunction,
-  objKeyMap,
-  sortFunction,
-} from '@genshin-optimizer/common/util'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import {
   allAttributeKeys,
-  allCharacterKeys,
   allCharacterRarityKeys,
   allSpecialtyKeys,
 } from '@genshin-optimizer/zzz/consts'
 import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
-import { getCharStat } from '@genshin-optimizer/zzz/stats'
 import type { CharacterSortKey } from '@genshin-optimizer/zzz/ui/character'
 import {
   CharacterCard,
+  CharacterEditorDialog,
   CharacterSingleSelectionModal,
-  characterFilterConfigs,
-  characterSortConfigs,
   characterSortMap,
+  useCharacterFilterChips,
+  useCharacterQuery,
 } from '@genshin-optimizer/zzz/ui/character'
+import { CharacterLoading } from '@genshin-optimizer/zzz/ui/character-loading'
 import {
+  ActiveFilterChips,
+  ClearAllButton,
   CommandBar,
   CommandBarCount,
   CommandBarSearch,
-  CommandBarSpacer,
 } from '@genshin-optimizer/zzz/ui/command-bar'
 import {
+  CharacterFilters,
   CharacterRarityToggle,
   CharSpecialtyToggle,
+  characterSortSx,
   ElementToggle,
 } from '@genshin-optimizer/zzz/ui/toggles'
 import AddIcon from '@mui/icons-material/Add'
-import { Box, Button, Skeleton } from '@mui/material'
+import {
+  Alert,
+  Box,
+  Button,
+  Skeleton,
+  Stack,
+  Typography,
+  useMediaQuery,
+  useTheme,
+} from '@mui/material'
 import {
   lazy,
   Suspense,
   useCallback,
-  useDeferredValue,
+  useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useMatch, useNavigate } from 'react-router-dom'
+import { useLocation, useMatch, useNavigate } from 'react-router-dom'
 
 const RosterEditor = lazy(() =>
   import('@genshin-optimizer/zzz/formula-ui/roster-editor').then(
@@ -58,32 +66,66 @@ const RosterEditor = lazy(() =>
 
 const numToShowMap = { xs: 1, sm: 2, md: 2, lg: 3, xl: 12 }
 const sortKeys = Object.keys(characterSortMap)
-const compactToggleSx = {
-  '& .MuiToggleButton-root': { py: 0.25, px: 0.75, minWidth: 0, gap: 0.5 },
-}
 
 export default function PageCharacter() {
-  const { t } = useTranslation('page_characters')
+  const { t } = useTranslation(['page_characters', 'ui'])
+  const theme = useTheme()
+  const compact = useMediaQuery(theme.breakpoints.down('md'))
+  const compactSort = useMediaQuery(theme.breakpoints.down('lg'))
   const { database } = useDatabaseContext()
   const navigate = useNavigate()
-  const {
-    params: { characterKey: characterKeyRaw },
-  } = useMatch({ path: '/characters/:characterKey', end: false }) ?? {
-    params: {},
-  }
+  const { state } = useLocation()
+  const addButtonRef = useRef<HTMLButtonElement>(null)
+  const requestedKey = useMatch('/characters/*')?.params['*']?.replace(
+    /\/+$/,
+    ''
+  )
+  const charKeys = useDataManagerKeys(database.chars)
+  const characterKey = charKeys.find((key) => key === requestedKey)
+  useEffect(() => {
+    if (requestedKey && !characterKey)
+      navigate('/characters', {
+        replace: true,
+        state: { focusAddCharacter: true },
+      })
+  }, [requestedKey, characterKey, navigate])
   const displayCharacter = useDataEntryBase(database.displayCharacter)
   const [searchTerm, setSearchTerm] = useState('')
-  const deferredSearchTerm = useDeferredValue(searchTerm)
+  const searchInput = useRef<HTMLInputElement>(null)
+  const { chips, activeCount } = useCharacterFilterChips(
+    displayCharacter,
+    searchTerm,
+    (changes) => database.displayCharacter.set(changes),
+    () => setSearchTerm(''),
+    searchInput
+  )
 
-  const characterKey = useMemo(() => {
-    if (!characterKeyRaw) return null
-    if (!allCharacterKeys.includes(characterKeyRaw as CharacterKey)) {
-      navigate('/characters')
-      return null
-    }
-    return characterKeyRaw as CharacterKey
-  }, [characterKeyRaw, navigate])
   const [newCharacter, setnewCharacter] = useState(false)
+  // Only surface a creation once its editor has returned to the roster.
+  const pendingAddition = useRef<CharacterKey | null>(null)
+  const [lastAddition, setLastAddition] = useState<CharacterKey | null>(null)
+  const closeEditor = () => navigate('/characters')
+  const editorOpen = !!characterKey
+  useEffect(() => {
+    setLastAddition(null)
+  }, [database, displayCharacter, searchTerm, newCharacter])
+  const wasEditing = useRef(false)
+  useEffect(() => {
+    if (editorOpen) setLastAddition(null)
+    else if (wasEditing.current) {
+      setLastAddition(pendingAddition.current)
+      pendingAddition.current = null
+    }
+    // The modal restores focus unless its opener left the roster.
+    if (
+      state?.focusAddCharacter ||
+      (wasEditing.current &&
+        !editorOpen &&
+        document.activeElement === document.body)
+    )
+      addButtonRef.current?.focus()
+    wasEditing.current = editorOpen
+  }, [editorOpen, state])
 
   const editCharacter = useCallback(
     (characterKey: CharacterKey | null) => {
@@ -91,48 +133,22 @@ export default function PageCharacter() {
       const character = database.chars.get(characterKey)
       if (!character) {
         database.chars.getOrCreate(characterKey)
+        pendingAddition.current = characterKey
       }
       navigate(`/characters/${characterKey}`)
     },
     [database.chars, navigate]
   )
-  const charKeys = useDataManagerKeys(database.chars)
   const totalCharNum = charKeys.length
-  const filteredCharKeys = useMemo(() => {
-    const { attribute, specialtyType, rarity, sortType, ascending } =
-      displayCharacter
-    return charKeys
-      .filter(
-        filterFunction(
-          { attribute, specialtyType, rarity, name: deferredSearchTerm },
-          characterFilterConfigs(database)
-        )
-      )
-      .sort(
-        sortFunction(
-          characterSortMap[sortType] ?? [],
-          ascending,
-          characterSortConfigs(database),
-          ['new']
-        )
-      )
-  }, [displayCharacter, charKeys, deferredSearchTerm, database])
-
   const { specialtyType, attribute, rarity, sortType, ascending } =
     displayCharacter
-
-  const { charSpecialtyTotals, attributeTotals, rarityTotals } = useMemo(() => {
-    const charSpecialtyTotals = objKeyMap(allSpecialtyKeys, () => 0)
-    const attributeTotals = objKeyMap(allAttributeKeys, () => 0)
-    const rarityTotals = objKeyMap(allCharacterRarityKeys, () => 0)
-    for (const key of charKeys) {
-      const { specialty, attribute, rarity } = getCharStat(key)
-      charSpecialtyTotals[specialty]++
-      attributeTotals[attribute]++
-      rarityTotals[rarity]++
-    }
-    return { charSpecialtyTotals, attributeTotals, rarityTotals }
-  }, [charKeys])
+  const {
+    names,
+    matches: filteredCharKeys,
+    charSpecialtyTotals,
+    attributeTotals,
+    rarityTotals,
+  } = useCharacterQuery(charKeys, displayCharacter, searchTerm)
   const brPt = useMediaQueryUp()
   const { numShow, setTriggerElement } = useInfScroll(
     numToShowMap[brPt],
@@ -141,6 +157,73 @@ export default function PageCharacter() {
   const charKeysToShow = useMemo(
     () => filteredCharKeys.slice(0, numShow),
     [filteredCharKeys, numShow]
+  )
+
+  const resultCount = (
+    <CommandBarCount
+      count={filteredCharKeys.length}
+      total={totalCharNum}
+      label={t('roster.agents', { count: totalCharNum })}
+      compact={compact}
+    />
+  )
+  const noMatches = totalCharNum > 0 && !filteredCharKeys.length
+  const hiddenAddition =
+    lastAddition &&
+    charKeys.includes(lastAddition) &&
+    !filteredCharKeys.includes(lastAddition)
+      ? lastAddition
+      : null
+
+  function resetFilters() {
+    database.displayCharacter.set({
+      specialtyType: [...allSpecialtyKeys],
+      attribute: [...allAttributeKeys],
+      rarity: [...allCharacterRarityKeys],
+    })
+  }
+  function clearAll() {
+    resetFilters()
+    setSearchTerm('')
+    searchInput.current?.focus()
+  }
+  const clearAllButton = <ClearAllButton onClick={clearAll} />
+  const additionNotice = hiddenAddition && (
+    <Alert
+      severity="info"
+      aria-live="polite"
+      closeText={t('ui:close')}
+      onClose={() => {
+        setLastAddition(null)
+        addButtonRef.current?.focus()
+      }}
+      slotProps={{ closeButton: { sx: { width: 44, height: 44 } } }}
+    >
+      <Box
+        sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}
+      >
+        {t('roster.hiddenAddition', { name: names[hiddenAddition] })}
+        {clearAllButton}
+      </Box>
+    </Alert>
+  )
+  const addButton = (
+    <Button
+      ref={addButtonRef}
+      size={totalCharNum ? 'small' : 'medium'}
+      sx={{
+        minHeight: { xs: 44, md: 32 },
+        whiteSpace: 'nowrap',
+        '@media (max-width: 359px)': {
+          px: 0.5,
+          '& .MuiButton-startIcon': { ml: 0, mr: 0.25 },
+        },
+      }}
+      onClick={() => setnewCharacter(true)}
+      startIcon={<AddIcon />}
+    >
+      {t('addNew')}
+    </Button>
   )
 
   return (
@@ -152,80 +235,120 @@ export default function PageCharacter() {
       }}
     >
       {characterKey && (
-        <Suspense fallback={null}>
-          <RosterEditor
-            characterKey={characterKey}
-            onClose={() => navigate('/characters')}
-          />
-        </Suspense>
-      )}
-      <Suspense fallback={false}>
-        <CharacterSingleSelectionModal
-          show={newCharacter}
-          onHide={() => setnewCharacter(false)}
-          onSelect={editCharacter}
-          newFirst={true}
-        />
-      </Suspense>
-      <CommandBar>
-        <CommandBarSearch
-          value={searchTerm}
-          onChange={setSearchTerm}
-          label={t('characterName')}
-        />
-        <CharSpecialtyToggle
-          onChange={(specialtyType) =>
-            database.displayCharacter.set({ specialtyType })
-          }
-          value={specialtyType}
-          totals={charSpecialtyTotals}
-          size="small"
-          sx={compactToggleSx}
-        />
-        <ElementToggle
-          onChange={(attribute) => database.displayCharacter.set({ attribute })}
-          value={attribute}
-          totals={attributeTotals}
-          size="small"
-          sx={compactToggleSx}
-        />
-        <CharacterRarityToggle
-          onChange={(rarity) => database.displayCharacter.set({ rarity })}
-          value={rarity}
-          totals={rarityTotals}
-          size="small"
-          sx={compactToggleSx}
-        />
-        <CommandBarSpacer />
-        <CommandBarCount count={filteredCharKeys.length} total={totalCharNum} />
-        <SortByButton
-          size="small"
-          sortKeys={[...sortKeys] as CharacterSortKey[]}
-          value={sortType}
-          onChange={(sortType) => {
-            if (sortType !== 'new') database.displayCharacter.set({ sortType })
-          }}
-          ascending={ascending}
-          onChangeAsc={(ascending) =>
-            database.displayCharacter.set({ ascending })
-          }
-        />
-        <Button
-          size="small"
-          onClick={() => setnewCharacter(true)}
-          startIcon={<AddIcon />}
+        <CharacterEditorDialog
+          characterKey={characterKey}
+          onClose={closeEditor}
         >
-          {t('addNew')}
-        </Button>
-      </CommandBar>
-      <Suspense
-        fallback={
-          <Skeleton
-            variant="rectangular"
-            sx={{ width: '100%', height: '100%', minHeight: 5000 }}
-          />
-        }
-      >
+          <RosterEditor characterKey={characterKey} onClose={closeEditor} />
+        </CharacterEditorDialog>
+      )}
+      <CharacterSingleSelectionModal
+        title={t('addNew')}
+        show={newCharacter}
+        onHide={() => setnewCharacter(false)}
+        onSelect={editCharacter}
+        newFirst={true}
+      />
+      {totalCharNum > 0 && (
+        <CommandBar
+          chips={
+            <>
+              {!!chips.length && (
+                <Box
+                  sx={{
+                    maxHeight: { xs: 'min(6rem, 18dvh)', sm: 'none' },
+                    overflowY: 'auto',
+                  }}
+                >
+                  <ActiveFilterChips
+                    chips={chips}
+                    onClearAll={
+                      noMatches || hiddenAddition ? undefined : clearAll
+                    }
+                  />
+                </Box>
+              )}
+              {additionNotice}
+            </>
+          }
+        >
+          <Box
+            sx={{
+              flex: compact ? '1 1 176px' : '0 0 200px',
+              minWidth: 0,
+              '& .MuiInputBase-root': { minHeight: compact ? 44 : 32 },
+            }}
+          >
+            <CommandBarSearch
+              width={1}
+              inputRef={searchInput}
+              value={searchTerm}
+              onChange={setSearchTerm}
+              label={t('characterName')}
+            />
+          </Box>
+          {compact && addButton}
+          <CharacterFilters
+            count={resultCount}
+            activeCount={activeCount}
+            onReset={resetFilters}
+          >
+            <CharSpecialtyToggle
+              onChange={(specialtyType) =>
+                database.displayCharacter.set({ specialtyType })
+              }
+              value={specialtyType}
+              totals={charSpecialtyTotals}
+            />
+            <ElementToggle
+              onChange={(attribute) =>
+                database.displayCharacter.set({ attribute })
+              }
+              value={attribute}
+              totals={attributeTotals}
+            />
+            <CharacterRarityToggle
+              onChange={(rarity) => database.displayCharacter.set({ rarity })}
+              value={rarity}
+              totals={rarityTotals}
+            />
+          </CharacterFilters>
+          <Box
+            sx={{ ml: 'auto', display: 'flex', alignItems: 'center', gap: 1 }}
+          >
+            {resultCount}
+            <SortByButton
+              focusMenu
+              compact={compactSort}
+              sx={characterSortSx}
+              size="small"
+              sortKeys={[...sortKeys] as CharacterSortKey[]}
+              value={sortType}
+              onChange={(sortType) => {
+                if (sortType !== 'new')
+                  database.displayCharacter.set({ sortType })
+              }}
+              ascending={ascending}
+              onChangeAsc={(ascending) =>
+                database.displayCharacter.set({ ascending })
+              }
+            />
+            {!compact && addButton}
+          </Box>
+        </CommandBar>
+      )}
+      {!filteredCharKeys.length && (
+        <Stack
+          spacing={1.5}
+          sx={{ py: 6, px: 2, textAlign: 'center', alignItems: 'center' }}
+        >
+          <Typography variant="h5" component="h2">
+            {noMatches ? t('roster.noMatches') : t('roster.empty')}
+          </Typography>
+          {noMatches ? !hiddenAddition && clearAllButton : addButton}
+        </Stack>
+      )}
+      <Suspense fallback={<CharacterLoading />}>
         <Box
           sx={{
             display: 'grid',
