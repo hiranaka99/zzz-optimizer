@@ -366,7 +366,7 @@ describe('Browsing Add W-Engine', () => {
     const checkInventory = () => {
       expect(query.value).toBe('Lunar')
       expect(screen.getByText('Rarity B')).toBeTruthy()
-      expect(screen.getByText(countText('2 of 3'))).toBeTruthy()
+      expect(screen.getByRole('status').textContent).toBe('2 of 3 W-Engines')
       expect(
         within(screen.getByRole('list'))
           .getAllByText(/\[Lunar\]/)
