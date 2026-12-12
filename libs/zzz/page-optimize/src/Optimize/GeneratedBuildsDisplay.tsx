@@ -1,14 +1,8 @@
-import { useDataManagerBase } from '@genshin-optimizer/common/database-ui'
 import { CardThemed } from '@genshin-optimizer/common/ui'
 import { valueString } from '@genshin-optimizer/common/util'
-import { getTeamFrame0 } from '@genshin-optimizer/zzz/db'
+import type { GeneratedBuildList } from '@genshin-optimizer/zzz/db'
 import {
-  OptConfigContext,
-  useCharacterContext,
-  useDatabaseContext,
-  useTeam,
-} from '@genshin-optimizer/zzz/db-ui'
-import {
+  dimLabel,
   optTargetShortValueLabel,
   useEquippedOptTargetValue,
 } from '@genshin-optimizer/zzz/formula-ui'
@@ -20,9 +14,7 @@ import {
   type ReactNode,
   Suspense,
   useCallback,
-  useContext,
   useId,
-  useMemo,
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -30,44 +22,31 @@ import { BuildSummary, type BuildSummaryProps } from './BuildSummary'
 import { EquipBuild } from './EquipBuild'
 import { GeneratedBuildDetails } from './GeneratedBuildDetails'
 
-function useGeneratedBuildList(listId: string) {
-  const { database } = useDatabaseContext()
-  return useDataManagerBase(database.generatedBuildList, listId)
-}
-
 /**
  * A UI component that renders a list of generated builds
  */
 const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
   current,
+  generatedBuildList,
   emptyState,
 }: {
   current: boolean
+  generatedBuildList?: GeneratedBuildList
   emptyState: ReactNode
 }) {
   const { t } = useTranslation('page_optimize')
-  const { optConfig } = useContext(OptConfigContext)
-  const generatedBuildList = useGeneratedBuildList(
-    optConfig.generatedBuildListId ?? ''
-  )
-  const character = useCharacterContext()!
-  const team = useTeam(character.key)!
   const baseValue = useEquippedOptTargetValue()
-  const { ref } = getTeamFrame0(team)
-  const valueLabel = useMemo(
-    () => optTargetShortValueLabel(ref?.dim, ref?.name),
-    [ref]
-  )
-  const builds = generatedBuildList?.builds ?? []
-  if (!builds.length) return emptyState
-  const { target, targetLabel, buildDate } = generatedBuildList ?? {}
+  if (!generatedBuildList?.builds.length) return emptyState
+  const { builds, target, targetLabel, buildDate } = generatedBuildList
+  const valueLabel = target
+    ? optTargetShortValueLabel(target.dim, target.name)
+    : t('unknownMetric')
   const previous = current
     ? undefined
     : {
         target: targetLabel ?? t('unknownTarget'),
-        metric: target
-          ? optTargetShortValueLabel(target.dim, target.name)
-          : t('unknownMetric'),
+        metric: target?.sheet === 'stat' ? dimLabel(target.dim) : valueLabel,
+        stat: target?.sheet === 'stat',
         time: buildDate
           ? new Date(buildDate).toLocaleString()
           : t('unknownTime'),

@@ -58,10 +58,10 @@ async function openBuild(transfer = false) {
         substats: [],
       })
     : ''
-  const { unmount } = await renderOptimize(database)
+  const view = await renderOptimize(database)
   fireEvent.click(screen.getByRole('button', { name: /^optimize$/i }))
   await screen.findByText(/Build 1:/, {}, { timeout: 10000 })
-  return { database, discIds, wengineId, oldEngine, oldDisc, unmount }
+  return { database, discIds, wengineId, oldEngine, oldDisc, view }
 }
 
 function equip() {
@@ -69,8 +69,8 @@ function equip() {
 }
 
 it('reviews a previous inventory build after a disc ID change and reload before equipping it', async () => {
-  const { database, discIds, wengineId, unmount } = await openBuild()
-  unmount()
+  const { database, discIds, wengineId, view } = await openBuild()
+  view.unmount()
   const [original] = database.generatedBuildList.values
   const remapped = 'zzz_disc_99'
   const { format, version, dbVersion, source } = database.exportZOOD()
@@ -120,23 +120,29 @@ it('reviews a previous inventory build after a disc ID change and reload before 
 }, 30000)
 
 it('does not attach a newer search target to an imported legacy list with the same ID', async () => {
-  const { database, unmount } = await openBuild()
-  unmount()
+  const { database, view } = await openBuild()
   const [[id, { builds }]] = database.generatedBuildList.entries
   const { format, version, dbVersion, source } = database.exportZOOD()
-  database.importZOOD(
-    {
-      format,
-      version,
-      dbVersion,
-      source,
-      generatedBuildList: [
-        { id, buildDate: 1, builds: [{ ...builds[0], value: 42 }] },
-      ],
-    },
-    false,
-    false
+  act(() => {
+    database.importZOOD(
+      {
+        format,
+        version,
+        dbVersion,
+        source,
+        generatedBuildList: [
+          { id, buildDate: 1, builds: [{ ...builds[0], value: 42 }] },
+        ],
+      },
+      false,
+      false
+    )
+  })
+  expect(screen.getByRole('group', { name: 'Build 1' }).textContent).toMatch(
+    /Previous.*Unknown metric 42/
   )
+  expect(screen.getByRole('button', { name: 'Review build 1' })).toBeTruthy()
+  view.unmount()
   const reopened = new ZzzDatabase(1, database.storage)
   await renderOptimize(reopened)
   const row = screen.getByRole('group', { name: 'Build 1' })

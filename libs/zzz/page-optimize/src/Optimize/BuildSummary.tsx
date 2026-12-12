@@ -14,7 +14,7 @@ export type BuildSummaryProps = {
   build: GeneratedBuild
   index: number
   score: string
-  previous?: { target: string; metric: string; time: string }
+  previous?: { target: string; metric: string; time: string; stat: boolean }
   comparison?: { baseValue?: number; valueLabel: string; tied: boolean }
 }
 
@@ -49,11 +49,13 @@ export function BuildSummary({
         )}
         <Typography>
           {title}: {comparison?.valueLabel ?? previous?.metric}{' '}
+          {previous?.stat && `${previous.target} `}
           <strong>{score}</strong>
         </Typography>
         {previous && (
           <Typography variant="body2" color="text.secondary">
-            {previous.target} · {previous.time}
+            {!previous.stat && `${previous.target} · `}
+            {previous.time}
           </Typography>
         )}
         {comparison && (

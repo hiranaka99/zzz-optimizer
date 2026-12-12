@@ -237,6 +237,9 @@ it('keeps the collapsed build score without a percentage when equipped PEN is ze
   expect(row.textContent).toContain('PEN 42')
   expect(row.textContent).toContain('vs equipped (0)')
   expect(row.textContent).not.toMatch(/%|NaN|∞|Tied/)
+  act(() => targetTurboVolt(database))
+  expect(row.textContent).toMatch(/Previous.*Final PEN 42/)
+  expect(row.textContent).not.toMatch(/Turbo Volt|DMG|vs equipped/)
 }, 30000)
 
 it('defers search controls until first visit and keeps a running search across Setup visits', async () => {

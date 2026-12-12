@@ -1,9 +1,13 @@
-import { useDataManagerValues } from '@genshin-optimizer/common/database-ui'
+import {
+  useDataManagerBase,
+  useDataManagerValues,
+} from '@genshin-optimizer/common/database-ui'
 import { CardThemed } from '@genshin-optimizer/common/ui'
 import { objKeyMap } from '@genshin-optimizer/common/util'
 import type { BuildResult, Progress } from '@genshin-optimizer/game-opt/solver'
 import { Solver } from '@genshin-optimizer/game-opt/solver'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
+import type { GeneratedBuildList } from '@genshin-optimizer/zzz/db'
 import {
   OptConfigContext,
   OptConfigProvider,
@@ -121,7 +125,11 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
   const wengines = useDataManagerValues(database.wengines)
   // Validation clones arrays on every config edit. Set rules and stat limits
   // don't change which pieces are available, or their counts in the modals.
-  const { generatedBuildListId: _listId, ...filters } = optConfig
+  const { generatedBuildListId, ...filters } = optConfig
+  const generatedBuildList = useDataManagerBase(
+    database.generatedBuildList,
+    generatedBuildListId ?? ''
+  )
   const {
     setFilter2: _twoPiece,
     setFilter4: _fourPiece,
@@ -168,7 +176,7 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
     ]
   )
   const [completion, setCompletion] = useState<
-    SearchResult & { search: symbol }
+    SearchResult & { search: symbol; list: GeneratedBuildList | undefined }
   >()
 
   const onOptimize = useCallback(async () => {
@@ -241,6 +249,9 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
     })
     setCompletion({
       search,
+      list: database.generatedBuildList.get(
+        database.optConfigs.get(optConfigId)?.generatedBuildListId
+      ),
       count: results.length,
       computed: run.solver?.progress.computed ?? 0,
       skipped: run.solver?.progress.skipped ?? 0,
@@ -257,7 +268,7 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
     filteredWengines,
     discsBySlot,
     numWorkers,
-    database.optConfigs,
+    database,
     optConfigId,
     search,
   ])
@@ -272,7 +283,9 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
     if (currentRun.current) onCancel()
   }, [search, numWorkers, database, onCancel])
 
-  const current = completion?.search === search
+  // An import can replace a list under the same ID without editing filters.
+  const current =
+    completion?.search === search && completion.list === generatedBuildList
   return (
     <>
       <CardThemed
@@ -363,6 +376,7 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
       {(!ref || target) && (
         <GeneratedBuildsDisplay
           current={current}
+          generatedBuildList={generatedBuildList}
           emptyState={
             current && !completion.count ? (
               <NoMatchingBuilds discFilters={discFilters} />
