@@ -4,7 +4,6 @@ import { setDebugMode } from '@genshin-optimizer/pando/engine'
 import { DatabaseProvider } from '@genshin-optimizer/zzz/db-ui'
 import '@genshin-optimizer/zzz/i18n' // import to load translations
 import { theme } from '@genshin-optimizer/zzz/theme'
-import { CharacterLoading } from '@genshin-optimizer/zzz/ui/character-loading'
 import {
   Box,
   Container,
@@ -17,6 +16,7 @@ import type { ComponentType } from 'react'
 import { lazy, Suspense } from 'react'
 import { HashRouter, Route, Routes } from 'react-router-dom'
 import '../styles.scss'
+import { CharactersRoute } from './CharactersRoute'
 import Footer from './Footer'
 import Header from './Header'
 
@@ -35,12 +35,6 @@ const PageDiscs = lazy(
 const PageOptimize = lazy(
   () =>
     import('@genshin-optimizer/zzz/page-optimize') as unknown as Promise<{
-      default: ComponentType<any>
-    }>
-)
-const PageCharacters = lazy(
-  () =>
-    import('@genshin-optimizer/zzz/page-characters') as unknown as Promise<{
       default: ComponentType<any>
     }>
 )
@@ -110,14 +104,7 @@ function Content() {
               <Route index element={<PageHome />} />
               <Route path="/discs" element={<PageDiscs />} />
               <Route path="/optimize" element={<PageOptimize />} />
-              <Route
-                path="/characters/*"
-                element={
-                  <Suspense fallback={<CharacterLoading />}>
-                    <PageCharacters />
-                  </Suspense>
-                }
-              />
+              <Route path="/characters/*" element={<CharactersRoute />} />
               <Route path="/wengines" element={<PageWengines />} />
               <Route path="/settings" element={<PageSettings />} />
             </Routes>

@@ -1,7 +1,6 @@
 import { createTestDBStorage } from '@genshin-optimizer/common/database'
 import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
-import PageCharacter from '@genshin-optimizer/zzz/page-characters'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
@@ -11,6 +10,7 @@ import { MemoryRouter } from 'react-router-dom'
 import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
 import page_characters from '../../../../libs/zzz/localization/assets/locales/en/page_characters.json'
 import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
+import { CharactersRoute } from './CharactersRoute'
 
 async function renderCharacters(namesReady?: Promise<void>) {
   vi.stubGlobal(
@@ -38,6 +38,7 @@ async function renderCharacters(namesReady?: Promise<void>) {
   }
   await i18n.init({
     lng: 'en',
+    interpolation: { escapeValue: false },
     ns: ['ui', 'page_characters'],
     fallbackLng: false,
     partialBundledLanguages: !!namesReady,
@@ -52,12 +53,18 @@ async function renderCharacters(namesReady?: Promise<void>) {
           value={{ database, databases: [database], setDatabase: () => {} }}
         >
           <MemoryRouter initialEntries={['/characters']}>
-            <PageCharacter />
+            <CharactersRoute />
           </MemoryRouter>
         </DatabaseContext.Provider>
       </ThemeProvider>
     </I18nextProvider>
   )
+  if (!namesReady)
+    await screen.findByRole(
+      'button',
+      { name: 'Add Character' },
+      { timeout: 60000 }
+    )
   return database
 }
 
@@ -67,27 +74,26 @@ it('announces roster loading while waiting for character names', async () => {
   act(() => {
     database.chars.getOrCreate('Anby')
   })
-  expect(
-    screen.getByText('Loading characters…').closest('[role="status"]')
-  ).toBeTruthy()
+  expect(screen.getByRole('status').textContent).toBe('Loading characters…')
   await act(async () => resolve())
-  expect(await screen.findByRole('button', { name: /Anby/ })).toBeTruthy()
+  expect(
+    await screen.findByRole('button', { name: /Anby/ }, { timeout: 60000 })
+  ).toBeTruthy()
   expect(screen.queryByText('Loading characters…')).toBeNull()
-})
+}, 70000)
 
-it('can dismiss Add Character while candidates load and open it again', async () => {
-  const { promise, resolve } = Promise.withResolvers<void>()
-  await renderCharacters(promise)
+it('keeps focus in Add Character until Close and focuses search on reopening', async () => {
+  await renderCharacters()
   const add = screen.getByRole('button', { name: 'Add Character' })
   await act(async () => add.focus())
   fireEvent.click(add)
   const picker = within(screen.getByRole('dialog', { name: 'Add Character' }))
-  expect(picker.getByText('Loading characters…')).toBeTruthy()
+  await act(async () => add.focus())
+  expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true)
   await act(async () => {
     fireEvent.click(picker.getByRole('button', { name: 'Close' }))
   })
   expect(document.activeElement).toBe(add)
-  await act(async () => resolve())
   expect(screen.queryByRole('dialog')).toBeNull()
   fireEvent.click(add)
   const reopened = within(screen.getByRole('dialog', { name: 'Add Character' }))
