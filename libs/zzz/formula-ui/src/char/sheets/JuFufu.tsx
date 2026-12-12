@@ -10,6 +10,10 @@ const buff = JuFufu.buffs
 const formula = JuFufu.formulas
 
 const sheet = createBaseSheet(key, {
+  headerOnlyAbilities: [
+    'DashAttackTigerSevenFormsMountainKingsGameMomentum',
+    'DashAttackTigerSevenFormsMountainKingsGameHuWei',
+  ],
   core: [
     {
       type: 'fields',
