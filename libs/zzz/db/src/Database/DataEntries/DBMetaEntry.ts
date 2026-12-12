@@ -52,6 +52,18 @@ export class DBMetaEntry extends DataEntry<
     if (this.batch) this.batch.edited = true
     else this.set({ lastEdit: Date.now() })
   }
+  /** The equipment transaction saved this timestamp alongside the gear. */
+  publishSavedEdit(meta: IDBMeta, notify: () => void) {
+    const previous = this.batch
+    this.batch = {}
+    this.data = meta
+    try {
+      notify()
+      this.trigger('update', meta)
+    } finally {
+      this.batch = previous
+    }
+  }
   override clear() {
     if (this.batch)
       this.batch.patch = { ...this.init(this.database), optCharKey: undefined }
