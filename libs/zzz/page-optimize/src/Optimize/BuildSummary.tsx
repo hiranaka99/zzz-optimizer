@@ -1,0 +1,122 @@
+import { valueString } from '@genshin-optimizer/common/util'
+import { allDiscSlotKeys, type DiscSetKey } from '@genshin-optimizer/zzz/consts'
+import type { GeneratedBuild } from '@genshin-optimizer/zzz/db'
+import {
+  useCharacterContext,
+  useDiscs,
+  useWengine,
+} from '@genshin-optimizer/zzz/db-ui'
+import { DiscSetName, WengineName } from '@genshin-optimizer/zzz/ui'
+import { Box, Typography } from '@mui/material'
+import { useTranslation } from 'react-i18next'
+
+export type BuildSummaryProps = {
+  build: GeneratedBuild
+  index: number
+  score: string
+  comparison?: { baseValue?: number; valueLabel: string; tied: boolean }
+}
+
+export function BuildSummary({
+  build,
+  index,
+  score,
+  comparison,
+}: BuildSummaryProps) {
+  const { t } = useTranslation('page_optimize')
+  const title = t('buildNumber', { number: index + 1 })
+  return (
+    <Box
+      role="group"
+      aria-label={title}
+      sx={{ minWidth: 0, overflowWrap: 'anywhere' }}
+    >
+      <Box
+        sx={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          columnGap: 1.5,
+          alignItems: 'baseline',
+          fontVariantNumeric: 'tabular-nums',
+        }}
+      >
+        <Typography>
+          {title}: {comparison && `${comparison.valueLabel} `}
+          <strong>{score}</strong>
+        </Typography>
+        {comparison && (
+          <EquippedComparison value={build.value} base={comparison.baseValue} />
+        )}
+        {comparison?.tied && (
+          <Typography variant="body2" color="text.secondary">
+            {t('displayedTie')}
+          </Typography>
+        )}
+      </Box>
+      {comparison && <EquipmentSummary build={build} />}
+    </Box>
+  )
+}
+
+function EquippedComparison({ value, base }: { value: number; base?: number }) {
+  const { t } = useTranslation('page_optimize')
+  if (base === undefined || !Number.isFinite(base)) return null
+  const change = base === 0 ? undefined : (value - base) / base
+  return (
+    <Typography variant="body2">
+      {change !== undefined &&
+        Number.isFinite(change) &&
+        Math.round(change * 1000) !== 0 && (
+          <Box
+            component="strong"
+            sx={{ color: change > 0 ? 'success.light' : 'error.light' }}
+          >
+            {change > 0 ? '+' : ''}
+            {valueString(change, '%', 1)}{' '}
+          </Box>
+        )}
+      {t('vsEquipped', { score: valueString(base) })}
+    </Typography>
+  )
+}
+
+function EquipmentSummary({ build }: { build: GeneratedBuild }) {
+  const { t } = useTranslation('page_optimize')
+  const character = useCharacterContext()!
+  const wengine = useWengine(build.wengineId)
+  const discs = useDiscs(build.discIds)
+  const changedSlots = allDiscSlotKeys.filter(
+    (slot) => build.discIds[slot] !== character.equippedDiscs[slot]
+  )
+  const sets = new Map<DiscSetKey, number>()
+  for (const disc of Object.values(discs)) {
+    if (disc) sets.set(disc.setKey, (sets.get(disc.setKey) ?? 0) + 1)
+  }
+  return (
+    <Typography
+      variant="body2"
+      sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 2, rowGap: 0.25 }}
+    >
+      {wengine && (
+        <span>
+          {t(
+            wengine.id === character.equippedWengine
+              ? 'wengine'
+              : 'wengineChanged'
+          )}
+          : <WengineName wKey={wengine.key} />
+        </span>
+      )}
+      {[...sets].map(([key, count]) => (
+        <span key={key}>
+          {count}× <DiscSetName setKey={key} />
+        </span>
+      ))}
+      <span>
+        {changedSlots.length
+          ? t('changedSlots', { slots: changedSlots.join(', ') })
+          : t('unchangedSlots')}
+      </span>
+    </Typography>
+  )
+}
