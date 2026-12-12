@@ -27,7 +27,7 @@ import {
 import WarningAmberIcon from '@mui/icons-material/WarningAmber'
 import { Box, Stack, Typography, useMediaQuery, useTheme } from '@mui/material'
 import { visuallyHidden } from '@mui/utils'
-import type { ReactNode } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AnomalySection } from './Anomaly'
@@ -64,7 +64,13 @@ function VisitedPanel({
   return <Box hidden={!active}>{children}</Box>
 }
 
-export function CharacterOptDisplay({ tab }: { tab: OptimizeTab }) {
+export function CharacterOptDisplay({
+  tab,
+  targetRef,
+}: {
+  tab: OptimizeTab
+  targetRef: RefObject<HTMLButtonElement | null>
+}) {
   const { t } = useTranslation('page_optimize')
   return (
     <OptTargetTagRowSxProvider>
@@ -75,7 +81,10 @@ export function CharacterOptDisplay({ tab }: { tab: OptimizeTab }) {
       <Suspense fallback={null}>
         <VisitedPanel active={tab === 'optimize'}>
           <Stack spacing={1}>
-            <Optimize buildsHeading={<SectionHeading title="builds" />} />
+            <Optimize
+              buildsHeading={<SectionHeading title="builds" />}
+              targetRef={targetRef}
+            />
           </Stack>
         </VisitedPanel>
       </Suspense>

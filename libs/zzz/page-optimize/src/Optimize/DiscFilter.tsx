@@ -17,7 +17,7 @@ import { StatDisplay } from '@genshin-optimizer/zzz/ui'
 import { CardContent, Stack, Typography } from '@mui/material'
 import { Box } from '@mui/system'
 import { visuallyHidden } from '@mui/utils'
-import { useContext, useRef } from 'react'
+import { type RefObject, useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActiveDiscFilters } from './ActiveFilters'
 import { DiscLevelFilter } from './DiscLevelFilter'
@@ -29,13 +29,14 @@ import {
 
 export function DiscFilter({
   discsBySlot,
+  opener,
 }: {
   discsBySlot: Record<DiscSlotKey, ICachedDisc[]>
+  opener: RefObject<HTMLButtonElement | null>
 }) {
   const { database } = useDatabaseContext()
   const { optConfigId, optConfig } = useContext(OptConfigContext)
   const { t } = useTranslation('page_optimize')
-  const opener = useRef<HTMLButtonElement>(null)
   return (
     <CardThemed bgt="light" sx={{ minWidth: 0, flexBasis: '24rem' }}>
       <CardContent>

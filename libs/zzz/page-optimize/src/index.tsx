@@ -79,6 +79,7 @@ function OptimizePageContent({
 }) {
   const { t } = useTranslation(['page_optimize', 'charNames_gen'])
   const [tab, setTab] = useState<OptimizeTab>('setup')
+  const targetRef = useRef<HTMLButtonElement>(null)
   const characterKey = character.key
   const sectionKeys = useMemo(
     () => setupSectionKeys(characterKey),
@@ -134,9 +135,9 @@ function OptimizePageContent({
         >
           {t(`charNames_gen:${characterKey}`)}
         </Button>
-        <OptTargetRow />
+        <OptTargetRow targetRef={targetRef} />
       </CommandBar>
-      <CharacterOptDisplay key={characterKey} tab={tab} />
+      <CharacterOptDisplay key={characterKey} tab={tab} targetRef={targetRef} />
     </Box>
   )
 }

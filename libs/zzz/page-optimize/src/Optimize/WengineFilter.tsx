@@ -19,7 +19,7 @@ import { WengineToggle } from '@genshin-optimizer/zzz/ui'
 import type { IWengine } from '@genshin-optimizer/zzz/zood'
 import { CardContent, Grid, Skeleton, Stack, Typography } from '@mui/material'
 import { Box } from '@mui/system'
-import { memo, Suspense, useContext, useMemo, useRef } from 'react'
+import { memo, type RefObject, Suspense, useContext, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActiveWengineFilters } from './ActiveFilters'
 import {
@@ -30,15 +30,16 @@ import { useFilterValue } from './useFilterValue'
 import { WengineLevelFilter } from './WengineLevelFilter'
 export function WengineFilter({
   wengines,
+  opener,
   disabled,
 }: {
   wengines: ICachedWengine[]
+  opener: RefObject<HTMLButtonElement | null>
   disabled?: boolean
 }) {
   const { database } = useDatabaseContext()
   const { optConfigId, optConfig } = useContext(OptConfigContext)
   const { t } = useTranslation(['page_optimize', 'page_wengine'])
-  const opener = useRef<HTMLButtonElement>(null)
   return (
     <CardThemed bgt="light" sx={{ minWidth: 0, flexBasis: '22rem' }}>
       <CardContent>
