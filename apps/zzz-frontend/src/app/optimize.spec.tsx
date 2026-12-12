@@ -3,6 +3,7 @@ import {
   discSlotToMainStatKeys,
 } from '@genshin-optimizer/zzz/consts'
 import { initialWengine, type OptConfig } from '@genshin-optimizer/zzz/db'
+import { theme } from '@genshin-optimizer/zzz/theme'
 import { act, fireEvent, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
@@ -10,7 +11,10 @@ import { renderOptimize, setupAnby, targetTurboVolt } from './optimizeTestUtils'
 
 afterEach(() => vi.unstubAllGlobals())
 
-async function openOptimize(filters: Partial<OptConfig> = {}) {
+async function openOptimize(
+  filters: Partial<OptConfig> = {},
+  testTheme = theme
+) {
   vi.stubGlobal('Worker', SolverWorker)
   const { database, configId } = setupAnby(filters)
   for (const slotKey of allDiscSlotKeys) {
@@ -35,7 +39,7 @@ async function openOptimize(filters: Partial<OptConfig> = {}) {
     })
   }
   database.wengines.new(initialWengine('DemaraBatteryMarkII'))
-  await renderOptimize(database)
+  await renderOptimize(database, true, testTheme)
   return { database, configId }
 }
 
@@ -100,6 +104,66 @@ it('keeps Character Mechanics mounted when a wide viewport receives its first si
   Object.defineProperty(board, 'clientWidth', { value: 1536 })
   act(() => measured.get(board)!())
   expect(mechanics()).toBe(heading)
+})
+
+function trackCards(renderCard: () => void): typeof theme {
+  return {
+    ...theme,
+    components: {
+      ...theme.components,
+      MuiCardHeader: {
+        styleOverrides: {
+          root: ({ ownerState }) => {
+            if (ownerState.avatar) renderCard()
+            return {}
+          },
+        },
+      },
+    },
+  }
+}
+
+it('keeps W-Engine cards stable when eligibility is unchanged and updates counts for newly eligible copies', async () => {
+  const renderCard = vi.fn()
+  const { database } = await openOptimize(
+    { optWengine: true },
+    trackCards(renderCard)
+  )
+  renderCard.mockClear()
+  fireEvent.click(screen.getByText('Wengine Filter Config'))
+  expect(renderCard).toHaveBeenCalled()
+  renderCard.mockClear()
+  fireEvent.click(screen.getByText('Use equipped Wengine'))
+  expect(renderCard).not.toHaveBeenCalled()
+  act(() => {
+    database.wengines.new(initialWengine('DemaraBatteryMarkII'))
+  })
+  expect(renderCard).toHaveBeenCalled()
+  expect(
+    screen.getByText('Demara Battery Mark II').closest('.MuiCardHeader-root')
+      ?.textContent
+  ).toContain('2')
+})
+
+it('keeps disc cards stable for rainbow changes and applies the latest set selection', async () => {
+  const renderCard = vi.fn()
+  await openOptimize({}, trackCards(renderCard))
+  renderCard.mockClear()
+  fireEvent.click(screen.getByText('Disc Filter Config'))
+  expect(renderCard).toHaveBeenCalled()
+  renderCard.mockClear()
+  fireEvent.click(screen.getByText('Allow rainbow builds'))
+  expect(renderCard).not.toHaveBeenCalled()
+  const [first, second] = screen.getAllByText('Allow 4p')
+  fireEvent.click(first)
+  expect(second.getAttribute('aria-pressed')).toBe('false')
+  fireEvent.click(second)
+  expect(first.getAttribute('aria-pressed')).toBe('true')
+  expect(second.getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(first)
+  expect(first.getAttribute('aria-pressed')).toBe('false')
+  fireEvent.click(screen.getByText('Reset 4p filter'))
+  expect(first.getAttribute('aria-pressed')).toBe('true')
 })
 
 it('explains each missing input and enables Optimize when the last slot is filled', async () => {

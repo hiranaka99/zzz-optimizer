@@ -33,7 +33,7 @@ import {
   Typography,
 } from '@mui/material'
 import { Box } from '@mui/system'
-import { Suspense, useContext, useMemo } from 'react'
+import { memo, Suspense, useContext, useMemo } from 'react'
 import { WengineLevelFilter } from './WengineLevelFilter'
 export function WengineFilter({
   wengines,
@@ -208,6 +208,11 @@ function WengineCondSelector({ wengines }: { wengines: ICachedWengine[] }) {
     team?.frames[0]?.conditionals ?? stableArr<TeamConditional>()
   const { optConfig } = useContext(OptConfigContext)
   const { wEngineTypes } = optConfig
+  const counts = useMemo(() => {
+    const counts = objKeyMap(allWengineKeys, () => 0)
+    for (const { key } of wengines) counts[key]++
+    return counts
+  }, [wengines])
   const wengineKeys = useMemo(
     () =>
       wEngineTypes.length
@@ -232,10 +237,7 @@ function WengineCondSelector({ wengines }: { wengines: ICachedWengine[] }) {
           <Grid container spacing={1} columns={{ xs: 2, md: 3, lg: 4 }}>
             {wengineKeys.map((d) => (
               <Grid key={d} size={1}>
-                <WengineCondCard
-                  wengineKey={d}
-                  count={wengines.filter((w) => w.key === d).length}
-                />
+                <WengineCondCard wengineKey={d} count={counts[d]} />
               </Grid>
             ))}
           </Grid>
@@ -254,7 +256,7 @@ function getWengine(key: WengineKey): IWengine {
     lock: false,
   }
 }
-function WengineCondCard({
+const WengineCondCard = memo(function WengineCondCard({
   wengineKey,
   count,
 }: {
@@ -271,4 +273,4 @@ function WengineCondCard({
       fade={!count}
     />
   )
-}
+})

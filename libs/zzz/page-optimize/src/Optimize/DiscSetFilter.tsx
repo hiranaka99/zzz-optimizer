@@ -7,28 +7,40 @@ import {
 import type { DiscSetKey, DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import { allDiscSetKeys, allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
 import type { ICachedDisc, TeamConditional } from '@genshin-optimizer/zzz/db'
-import { useCharacterContext, useTeam } from '@genshin-optimizer/zzz/db-ui'
+import {
+  OptConfigContext,
+  useCharacterContext,
+  useDatabaseContext,
+  useTeam,
+} from '@genshin-optimizer/zzz/db-ui'
 import {
   CharCalcMockCountProvider,
   DiscSheetDisplay,
 } from '@genshin-optimizer/zzz/formula-ui'
 import { Box, Button, ButtonGroup, Grid, Typography } from '@mui/material'
-import { useMemo, useState } from 'react'
+import { memo, useCallback, useContext, useMemo, useState } from 'react'
+
+type SetRule = 'setFilter2' | 'setFilter4'
+type ToggleSet = (rule: SetRule, key: DiscSetKey) => void
 
 export function DiscSetFilter({
   discBySlot,
-  setFilter4,
-  setFilter2,
-  setSetFilter4,
-  setSetFilter2,
 }: {
   discBySlot: Record<DiscSlotKey, ICachedDisc[]>
-  disabled?: boolean
-  setFilter4: DiscSetKey[]
-  setFilter2: DiscSetKey[]
-  setSetFilter4: (setFilter4: DiscSetKey[]) => void
-  setSetFilter2: (setFilter2: DiscSetKey[]) => void
 }) {
+  const { database } = useDatabaseContext()
+  const {
+    optConfigId,
+    optConfig: { setFilter2, setFilter4 },
+  } = useContext(OptConfigContext)
+  const toggle = useCallback<ToggleSet>(
+    (rule, key) => {
+      database.optConfigs.set(optConfigId, (config) => ({
+        [rule]: toggleInArr([...config[rule]], key),
+      }))
+    },
+    [database, optConfigId]
+  )
   const character = useCharacterContext()
   const team = useTeam(character?.key)
   const conditionals =
@@ -61,10 +73,20 @@ export function DiscSetFilter({
         <Typography variant="h6" sx={{ flexGrow: 1 }}>
           Disc Set Config
         </Typography>
-        <Button disabled={!setFilter4.length} onClick={() => setSetFilter4([])}>
+        <Button
+          disabled={!setFilter4.length}
+          onClick={() =>
+            database.optConfigs.set(optConfigId, { setFilter4: [] })
+          }
+        >
           Reset 4p filter
         </Button>
-        <Button disabled={!setFilter2.length} onClick={() => setSetFilter2([])}>
+        <Button
+          disabled={!setFilter2.length}
+          onClick={() =>
+            database.optConfigs.set(optConfigId, { setFilter2: [] })
+          }
+        >
           Reset 2p filter
         </Button>
         <Button onClick={() => setShowAllSets((v) => !v)}>
@@ -91,10 +113,9 @@ export function DiscSetFilter({
                   <AdvSetFilterDiscCard
                     numSlot={discSetBySlot[d]}
                     setKey={d}
-                    setFilter4={setFilter4}
-                    setFilter2={setFilter2}
-                    setSetFilter4={setSetFilter4}
-                    setSetFilter2={setSetFilter2}
+                    allow4={!setFilter4.length || setFilter4.includes(d)}
+                    allow2={!setFilter2.length || setFilter2.includes(d)}
+                    toggle={toggle}
                   />
                 </Grid>
               ))}
@@ -105,25 +126,21 @@ export function DiscSetFilter({
     </>
   )
 }
-function AdvSetFilterDiscCard({
+const AdvSetFilterDiscCard = memo(function AdvSetFilterDiscCard({
   numSlot,
   setKey,
-  setFilter4,
-  setFilter2,
-  setSetFilter4,
-  setSetFilter2,
+  allow4,
+  allow2,
+  toggle,
 }: {
   numSlot: Record<DiscSlotKey, number>
   setKey: DiscSetKey
-  setFilter4: DiscSetKey[]
-  setFilter2: DiscSetKey[]
-  setSetFilter4: (setFilter4: DiscSetKey[]) => void
-  setSetFilter2: (setFilter2: DiscSetKey[]) => void
+  allow4: boolean
+  allow2: boolean
+  toggle: ToggleSet
 }) {
-  const greyOut2 = !!setFilter2.length && !setFilter2.includes(setKey)
-  const greyOut4 = !!setFilter4.length && !setFilter4.includes(setKey)
   return (
-    <DiscSheetDisplay setKey={setKey} fade2={greyOut2} fade4={greyOut4}>
+    <DiscSheetDisplay setKey={setKey} fade2={!allow2} fade4={!allow4}>
       <Box sx={{ display: 'flex', justifyContent: 'space-around', pb: 1 }}>
         {Object.entries(numSlot).map(([slotKey, count]) => (
           <Box key={slotKey}>
@@ -134,39 +151,21 @@ function AdvSetFilterDiscCard({
       <ButtonGroup fullWidth>
         <Button
           sx={{ borderRadius: 0 }}
-          color={
-            !setFilter4.length || setFilter4.includes(setKey)
-              ? 'success'
-              : 'secondary'
-          }
-          onClick={() =>
-            setSetFilter4(
-              setFilter4.length
-                ? toggleInArr([...setFilter4], setKey)
-                : [setKey]
-            )
-          }
+          aria-pressed={allow4}
+          color={allow4 ? 'success' : 'secondary'}
+          onClick={() => toggle('setFilter4', setKey)}
         >
           Allow 4p
         </Button>
         <Button
           sx={{ borderRadius: 0 }}
-          color={
-            !setFilter2.length || setFilter2.includes(setKey)
-              ? 'success'
-              : 'secondary'
-          }
-          onClick={() =>
-            setSetFilter2(
-              setFilter2.length
-                ? toggleInArr([...setFilter2], setKey)
-                : [setKey]
-            )
-          }
+          aria-pressed={allow2}
+          color={allow2 ? 'success' : 'secondary'}
+          onClick={() => toggle('setFilter2', setKey)}
         >
           Allow 2p
         </Button>
       </ButtonGroup>
     </DiscSheetDisplay>
   )
-}
+})

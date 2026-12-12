@@ -96,13 +96,24 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
   const { optConfig, optConfigId } = useContext(OptConfigContext)
   const discs = useDataManagerValues(database.discs)
   const wengines = useDataManagerValues(database.wengines)
+  // Validation clones arrays on every config edit. Set rules and stat limits
+  // don't change which pieces are available, or their counts in the modals.
+  const { generatedBuildListId: _listId, ...filters } = optConfig
+  const {
+    setFilter2: _twoPiece,
+    setFilter4: _fourPiece,
+    allowRainbow: _rainbow,
+    maxBuildsToShow: _maxBuilds,
+    statFilters: _limits,
+    ...equipment
+  } = filters
   const {
     discsBySlot,
     missingSlot,
     wengines: filteredWengines,
   } = useMemo(
-    () => getEligibleEquipment(characterKey, optConfig, discs, wengines),
-    [characterKey, optConfig, discs, wengines]
+    () => getEligibleEquipment(characterKey, equipment, discs, wengines),
+    [characterKey, JSON.stringify(equipment), discs, wengines]
   )
   const target = useMemo(() => toTag(ref), [ref])
   const missingInput =
@@ -126,7 +137,6 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
 
   // Saving the first result assigns a list ID and revalidates the filters.
   // Only edits to search inputs should make the result out of date.
-  const { generatedBuildListId: _listId, ...filters } = optConfig
   const search = useMemo(
     () => Symbol(),
     [
