@@ -60,7 +60,7 @@ const luminizeInputDocuments: Document[] = [
     fields: [
       {
         title: ch('voidflareSource'),
-        fieldValue: <OrdinaryLuminizeStatus showLegacy />,
+        fieldValue: <OrdinaryLuminizeStatus onSheet />,
       },
     ],
   },

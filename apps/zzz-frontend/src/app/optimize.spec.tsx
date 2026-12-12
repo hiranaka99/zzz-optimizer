@@ -9,17 +9,103 @@ import {
   ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
 import { theme } from '@genshin-optimizer/zzz/theme'
-import { act, fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import {
   openBuildsTab,
   renderOptimize,
   setupAnby,
+  setupRemielle,
   targetTurboVolt,
 } from './optimizeTestUtils'
 
 afterEach(() => vi.unstubAllGlobals())
+
+it('ranks both sheet scores for Jane selected in Optimize and hides them when she leaves', async () => {
+  vi.stubGlobal('Worker', SolverWorker)
+  const { database, storage, atkDisc } = setupRemielle()
+  const view = await renderOptimize(database, false)
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Select an optimization target' })
+  )
+  const menu = within(await screen.findByRole('menu'))
+  const label = 'Luminize (Assist: Flower & Feather Dance)'
+  expect(menu.getByText('Ordinary Voidflare source')).toBeTruthy()
+  expect(menu.queryByText(label)).toBeNull()
+  const select = menu.getByRole('combobox', {
+    name: 'Ordinary Voidflare source',
+  })
+  fireEvent.click(select)
+  const jane = within(select).getByRole<HTMLOptionElement>('option', {
+    name: 'Jane',
+  })
+  fireEvent.change(select, { target: { value: jane.value } })
+  expect(menu.getByText('Jane · Physical')).toBeTruthy()
+  expect(
+    menu.getAllByRole('menuitem', { name: /Physical · Luminize/ })
+  ).toHaveLength(4)
+  fireEvent.click(menu.getByText(label))
+  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+  const sheetScore = () => {
+    const section = screen
+      .getByRole('heading', { name: /^Character Mechanics/ })
+      .closest('section')!
+    const row = within(section).getByText(label).closest('li')!
+    return within(row).getByText(/^\d+(\.\d+)?$/).textContent!
+  }
+  const low = sheetScore()
+  act(() => {
+    database.discs.set(atkDisc, { location: 'Remielle' })
+  })
+  const high = sheetScore()
+  expect(Number(high)).toBeGreaterThan(Number(low))
+  await openBuildsTab(screen.getByRole('tab', { name: 'Optimize & Builds' }))
+  const optimize = () =>
+    screen.getByRole<HTMLButtonElement>('button', { name: /^optimize$/i })
+  fireEvent.click(optimize())
+  const first = await screen.findByText(/Build 1:/, {}, { timeout: 10000 })
+  expect(within(first).getByText(high)).toBeTruthy()
+  expect(within(screen.getByText(/Build 2:/)).getByText(low)).toBeTruthy()
+  view.unmount()
+  const reopened = new ZzzDatabase(1, storage)
+  const [main, janeSlot, yanagiSlot] = reopened.teams.get('Remielle')!.teammates
+  reopened.teams.set('Remielle', { teammates: [main, yanagiSlot, janeSlot] })
+  await renderOptimize(reopened)
+  expect(
+    screen.getByRole('button', { name: /Target Physical · Luminize/ })
+  ).toBeTruthy()
+  expect(screen.getByText(/previous search/i)).toBeTruthy()
+  expect(within(screen.getByText(/Build 1:/)).getByText(high)).toBeTruthy()
+  act(() => {
+    reopened.chars.set('Jane', { level: 50 })
+  })
+  expect(screen.getByRole('status').textContent).toMatch(
+    /Jane.*different levels/
+  )
+  expect(screen.queryByText(/Build [12]:/)).toBeNull()
+  act(() => {
+    reopened.chars.set('Jane', { level: 60 })
+  })
+  expect(screen.getByText(/Build 1:/)).toBeTruthy()
+  act(() => reopened.teams.setTeammate('Remielle', null, 1))
+  expect(screen.getByRole('status').textContent).toMatch(
+    /Jane.*no longer in the squad/
+  )
+  expect(optimize().disabled).toBe(true)
+  expect(screen.queryByText(/Build [12]:/)).toBeNull()
+  const replace = screen.getByRole('combobox', {
+    name: 'Ordinary Voidflare source',
+  })
+  const auto = within(replace).getByRole<HTMLOptionElement>('option', {
+    name: 'Automatic',
+  })
+  fireEvent.change(replace, { target: { value: auto.value } })
+  expect(
+    screen.getByRole('button', { name: /Target Electric · Luminize/ })
+  ).toBeTruthy()
+  expect(optimize().disabled).toBe(false)
+}, 30000)
 
 it('hides saved scores while a Luminize target is unavailable and restores the previous search when eligible', async () => {
   const database = new ZzzDatabase(1, createTestDBStorage('zzz'))

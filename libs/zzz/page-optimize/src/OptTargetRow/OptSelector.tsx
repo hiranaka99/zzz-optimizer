@@ -65,7 +65,11 @@ export function OptSelector() {
       }}
     >
       {characterKey === 'Remielle' && (
-        <Box sx={{ px: 2, py: 1, typography: 'body2' }}>
+        <Box
+          sx={{ px: 2, py: 1, typography: 'body2' }}
+          onClick={(event) => event.stopPropagation()}
+          onKeyDown={(event) => event.stopPropagation()}
+        >
           <OrdinaryLuminizeStatus />
         </Box>
       )}

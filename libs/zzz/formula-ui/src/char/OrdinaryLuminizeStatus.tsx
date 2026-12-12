@@ -2,6 +2,7 @@ import {
   ConditionalValuesContext,
   SetConditionalContext,
 } from '@genshin-optimizer/game-opt/sheet-ui'
+import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
 import {
   type Calculator,
   isMember,
@@ -35,9 +36,9 @@ export function ordinaryStore(calc: Calculator) {
 }
 
 export function OrdinaryLuminizeStatus({
-  showLegacy = false,
+  onSheet = false,
 }: {
-  showLegacy?: boolean
+  onSheet?: boolean
 }) {
   const { t } = useTranslation('char_Remielle')
   const calc = useZzzCalcContext()
@@ -50,8 +51,13 @@ export function OrdinaryLuminizeStatus({
   if (!calc) return null
   const { options, id, source } = ordinaryStore(calc)
   const agentName = (key: string) =>
-    t('charNames_gen:' + key, { defaultValue: key })
-  const legacy = showLegacy && calc.compute(legacyVoidflareDmg).val
+    t(`charNames_gen:${key}`, { defaultValue: key })
+  const removed =
+    id && !source
+      ? voidflareSources(allCharacterKeys).find((option) => option.id === id)
+      : undefined
+  const missingName = removed ? agentName(removed.key) : String(id)
+  const legacy = onSheet && calc.compute(legacyVoidflareDmg).val
   const empty = calc.compute(remielleStoredCount).val === 0
   const available = rows.some(
     ({ entry }) => entry.name === 'assist_luminize_dmg'
@@ -59,27 +65,30 @@ export function OrdinaryLuminizeStatus({
   const status = () => {
     if (empty) return t('voidflareEmpty')
     if (!source) {
-      if (id) return t('voidflareRemoved')
+      if (id) return t('voidflareRemoved', { agent: missingName })
       return t(options.length ? 'voidflareAmbiguous' : 'voidflareMissing')
     }
     const label = t('voidflareSourceLabel', {
       agent: agentName(source.key),
-      attribute: t('sheet:attributes.' + source.attribute),
+      attribute: t(`sheet:attributes.${source.attribute}`),
     })
     if (available) return label
     const unequal =
       calc.compute(own.char.lvl).val !==
       calc.compute(own.char.lvl.withTag({ src: source.key })).val
-    return (
-      label + ' · ' + t(unequal ? 'voidflareLevel' : 'voidflareUnsupported')
-    )
+    return `${label} · ${t(unequal ? 'voidflareLevel' : 'voidflareUnsupported')}`
   }
   return (
     <Box
       component="span"
       sx={{ color: available ? 'inherit' : 'warning.main' }}
     >
-      {!!options.length && (
+      {!onSheet && (
+        <Box component="span" sx={{ display: 'block', mb: 0.5 }}>
+          {t('voidflareSource')}
+        </Box>
+      )}
+      {(!!options.length || !!selected) && (
         <Select
           native
           size="small"
@@ -90,6 +99,11 @@ export function OrdinaryLuminizeStatus({
           }
         >
           <option value={0}>{t('voidflareAuto')}</option>
+          {!!selected && !source && (
+            <option value={selected} disabled>
+              {missingName}
+            </option>
+          )}
           {options.map(({ key, id }) => (
             <option key={key} value={id}>
               {agentName(key)}

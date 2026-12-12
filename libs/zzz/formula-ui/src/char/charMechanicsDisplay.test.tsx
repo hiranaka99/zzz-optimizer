@@ -245,7 +245,7 @@ it('uses one selected contributor for all ordinary Luminize skills and the saved
     ]) {
       expect(
         screen.getByText(title, { selector: 'li *' }).closest('li')!.textContent
-      ).toContain(attribute + ' · ' + title)
+      ).toContain(`${attribute} · ${title}`)
     }
     return checkLuminize(label, attribute)
   }
