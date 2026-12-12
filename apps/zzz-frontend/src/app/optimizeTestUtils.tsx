@@ -17,8 +17,8 @@ import { ThemeProvider } from '@mui/material'
 import {
   act,
   fireEvent,
-  render,
   type RenderResult,
+  render,
   screen,
 } from '@testing-library/react'
 import { createInstance } from 'i18next'
