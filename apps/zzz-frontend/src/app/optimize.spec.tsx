@@ -10,6 +10,7 @@ import {
   ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
 import { theme } from '@genshin-optimizer/zzz/theme'
+import { getContrastRatio } from '@mui/material'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
@@ -355,6 +356,33 @@ it('shows only changed stats alongside equipment before the full calculation she
   expect(details.queryByText('Stats')).toBeNull()
   expect(changes.getByText('Final ATK')).toBeTruthy()
 }, 30000)
+
+it('announces the Aftershock selection when toggling a damage target', async () => {
+  const { database } = setupAnby({})
+  database.teams.setFrame0('Anby', {
+    ref: { sheet: 'Anby', name: 'standardDmgInst', dim: 'standardDmg' },
+  })
+  await renderOptimize(database, false)
+  const aftershock = (pressed: boolean) =>
+    screen.getByRole('button', { name: 'Aftershock', pressed })
+  fireEvent.click(aftershock(false))
+  fireEvent.click(aftershock(true))
+  expect(aftershock(false)).toBeTruthy()
+})
+
+it('keeps the selected tab readable when switching from Setup to Builds', async () => {
+  const { database } = setupAnby({})
+  await renderOptimize(database, false)
+  // The lightest command bar backdrop, with white behind its 96% tint.
+  const selectedContrast = () =>
+    getContrastRatio(
+      getComputedStyle(screen.getByRole('tab', { selected: true })).color,
+      'rgb(22, 25, 35)'
+    )
+  expect(selectedContrast()).toBeGreaterThanOrEqual(4.5)
+  await openBuildsTab(screen.getByRole('tab', { name: 'Optimize & Builds' }))
+  expect(selectedContrast()).toBeGreaterThanOrEqual(4.5)
+})
 
 it('marks the first visible Setup section in reading order as intersections change', async () => {
   const visibility = new Map<Element, (visible: boolean) => void>()
