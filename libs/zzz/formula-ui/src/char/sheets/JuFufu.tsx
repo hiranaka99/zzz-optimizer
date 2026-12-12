@@ -10,7 +10,20 @@ const buff = JuFufu.buffs
 const formula = JuFufu.formulas
 
 const sheet = createBaseSheet(key, {
+  headerOnlyAbilities: [
+    'DashAttackTigerSevenFormsMountainKingsGameMomentum',
+    'DashAttackTigerSevenFormsMountainKingsGameHuWei',
+  ],
   core: [
+    {
+      type: 'fields',
+      fields: [
+        {
+          title: ch('enhancedImpact'),
+          fieldRef: buff.core_enhanced_impact.tag,
+        },
+      ],
+    },
     {
       type: 'conditional',
       conditional: {
@@ -32,6 +45,25 @@ const sheet = createBaseSheet(key, {
         label: ch('tigersRoarHit'),
         metadata: cond.tigers_roar_hit,
         fields: [fieldForBuff(buff.ability_stun_)],
+      },
+    },
+  ],
+  potential: [
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('coreCond'),
+        metadata: cond.tigers_roar,
+        fields: [
+          {
+            title: ch('potential_chain_final_dmg_'),
+            fieldRef: buff.potential_chain_final_dmg_.tag,
+          },
+          {
+            title: ch('potential_ult_final_dmg_'),
+            fieldRef: buff.potential_ult_final_dmg_.tag,
+          },
+        ],
       },
     },
   ],

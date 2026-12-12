@@ -116,6 +116,22 @@ const sheet = register(
 
   // Buffs
   registerBuff(
+    'core_enhanced_impact',
+    ownBuff.combat.impact.add(
+      cmpGE(
+        char.potential,
+        1,
+        min(
+          dm.core.max_extra_impact,
+          prod(
+            max(0, sum(own.initial.atk, -dm.core.impact_atk_threshold)),
+            dm.core.impact_per_step / dm.core.impact_atk_step
+          )
+        )
+      )
+    )
+  ),
+  registerBuff(
     'core_crit_dmg_',
     teamBuff.combat.crit_dmg_.add(
       tigers_roar.ifOn(
@@ -124,9 +140,9 @@ const sheet = register(
           min(
             percent(dm.core.max_crit_dmg_),
             prod(
-              max(0, sum(own.final.atk, -dm.core.atk_threshold)),
+              max(0, sum(own.initial.atk, -dm.core.atk_threshold)),
               percent(dm.core.additional_crit_dmg_),
-              percent(1 / dm.core.atk_step)
+              1 / dm.core.atk_step
             )
           )
         )
@@ -150,7 +166,7 @@ const sheet = register(
   registerBuff(
     'core_impact',
     ownBuff.combat.impact.add(
-      tigers_roar.ifOn(percent(subscript(char.core, dm.core.impact)))
+      tigers_roar.ifOn(subscript(char.core, dm.core.impact))
     )
   ),
   registerBuff(
@@ -176,13 +192,13 @@ const sheet = register(
   registerBuff(
     'm2_crit_dmg_',
     teamBuff.combat.crit_dmg_.add(
-      cmpGE(char.mindscape, 2, percent(dm.m2.crit_dmg_))
+      cmpGE(char.mindscape, 2, tigers_roar.ifOn(percent(dm.m2.crit_dmg_)))
     )
   ),
   registerBuff(
     'm4_crit_dmg_',
     ownBuff.combat.crit_dmg_.add(
-      cmpGE(char.mindscape, 4, percent(dm.m4.crit_dmg_))
+      cmpGE(char.mindscape, 4, tigers_roar.ifOn(percent(dm.m4.crit_dmg_)))
     )
   ),
   registerBuff(
@@ -190,6 +206,25 @@ const sheet = register(
     ownBuff.combat.dmg_.addWithDmgType(
       'chain',
       cmpGE(char.mindscape, 6, percent(dm.m6.chain_dmg_))
+    )
+  ),
+  // Awakening multiplies final DMG separately from Core and M6 DMG bonuses.
+  registerBuff(
+    'potential_chain_final_dmg_',
+    teamBuff.combat.buff_.addWithDmgType(
+      'chain',
+      tigers_roar.ifOn(
+        percent(subscript(char.potential, dm.potential.chain_final_dmg_))
+      )
+    )
+  ),
+  registerBuff(
+    'potential_ult_final_dmg_',
+    teamBuff.combat.buff_.addWithDmgType(
+      'ult',
+      tigers_roar.ifOn(
+        percent(subscript(char.potential, dm.potential.ult_final_dmg_))
+      )
     )
   )
 )

@@ -16,6 +16,8 @@ import type { CharUISheet } from './consts'
 import { skillAbilityTextDocument } from './sheetDocuments'
 
 type AddlDocuments = {
+  /** Hits with a generated name whose description belongs to the parent skill. */
+  headerOnlyAbilities?: readonly string[]
   perSkillAbility?: Partial<
     Record<SkillKey, Partial<Record<string, Document[]>>>
   >
@@ -38,7 +40,7 @@ export function createBaseSheet(
   const { potentialParams } = getCharStat(key)
 
   return {
-    ...createSkillsSheets(key, addlDocuments?.perSkillAbility),
+    ...createSkillsSheets(key, addlDocuments),
     core: createCoreAndAbilitySheet(
       key,
       addlDocuments?.core,
@@ -68,7 +70,7 @@ export function fieldForBuff(buff: IFormulaData<Tag>) {
 
 function createSkillsSheets(
   charKey: CharacterKey,
-  addlDocumentsPerSkillAbility?: AddlDocuments['perSkillAbility']
+  { perSkillAbility, headerOnlyAbilities }: AddlDocuments
 ) {
   const dm = mappedStats.char[charKey]
   const [chg, _ch] = trans('char', charKey)
@@ -84,9 +86,11 @@ function createSkillsSheets(
             icon: <ImgIcon src={commonDefIcon(`${skill}Flat`)} size={1.5} />,
             text: chg(`${skill}.${ability}.name`),
           },
-          text: chg(`${skill}.${ability}.desc`),
+          text: headerOnlyAbilities?.includes(ability)
+            ? null
+            : chg(`${skill}.${ability}.desc`),
         }),
-        ...(addlDocumentsPerSkillAbility?.[skill]?.[ability] ?? []),
+        ...(perSkillAbility?.[skill]?.[ability] ?? []),
       ]),
     })
   )
