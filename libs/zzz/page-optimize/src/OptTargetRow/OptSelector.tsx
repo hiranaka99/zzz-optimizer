@@ -16,10 +16,11 @@ import {
   useZzzCalcContext,
 } from '@genshin-optimizer/zzz/formula-ui'
 import { Box } from '@mui/material'
+import type { Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { OptTargetFieldMenuItem } from './OptTargetFieldMenuItem'
 
-export function OptSelector() {
+export function OptSelector({ ref }: { ref?: Ref<HTMLButtonElement> }) {
   const character = useCharacterContext()
   const characterKey = character?.key
   const { database } = useDatabaseContext()
@@ -34,6 +35,7 @@ export function OptSelector() {
 
   return (
     <DropdownButton
+      ref={ref}
       color={tag ? 'success' : 'warning'}
       title={
         currentRef ? (

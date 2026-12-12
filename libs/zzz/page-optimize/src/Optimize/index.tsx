@@ -44,6 +44,7 @@ import {
 import {
   type ReactNode,
   type Ref,
+  type RefObject,
   useCallback,
   useContext,
   useEffect,
@@ -56,13 +57,17 @@ import {
 import { useTranslation } from 'react-i18next'
 import { DiscFilter } from './DiscFilter'
 import GeneratedBuildsDisplay from './GeneratedBuildsDisplay'
+import { NoMatchingBuilds, SearchRequirements } from './SearchRequirements'
 import { StatFilterCard } from './StatFilterCard'
 import { useFilterValue } from './useFilterValue'
 import { WengineFilter } from './WengineFilter'
 
-type OptimizeProps = { buildsHeading: ReactNode }
+type OptimizeProps = {
+  buildsHeading: ReactNode
+  targetRef: RefObject<HTMLButtonElement | null>
+}
 
-export function Optimize({ buildsHeading }: OptimizeProps) {
+export function Optimize(props: OptimizeProps) {
   const { key: characterKey } = useCharacterContext()!
   const team = useTeam(characterKey)!
   const { database } = useDatabaseContext()
@@ -84,7 +89,7 @@ export function Optimize({ buildsHeading }: OptimizeProps) {
   if (!optConfigId) return null
   return (
     <OptConfigProvider optConfigId={optConfigId}>
-      <OptimizeWrapper buildsHeading={buildsHeading} />
+      <OptimizeWrapper {...props} />
     </OptConfigProvider>
   )
 }
@@ -92,7 +97,7 @@ export function Optimize({ buildsHeading }: OptimizeProps) {
 type SearchRun = { solver?: Solver<string> }
 type ReportProgress = (progress: Progress | undefined) => void
 
-function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
+function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
   const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()
   const calc = useZzzCalcContext()
@@ -102,6 +107,8 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
     ref?.sheet === 'Remielle' && ref.name.endsWith('_luminize_dmg')
   const [numWorkers, setNumWorkers] = useState(defaultWorkerCount)
   const reportProgress = useRef<ReportProgress>(null)
+  const discFilters = useRef<HTMLButtonElement>(null)
+  const wengineFilters = useRef<HTMLButtonElement>(null)
   const { optConfig, optConfigId } = useContext(OptConfigContext)
   const discs = useDataManagerValues(database.discs)
   const wengines = useDataManagerValues(database.wengines)
@@ -117,22 +124,15 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
     ...equipment
   } = filters
   const equipmentFilters = useFilterValue(equipment)
-  const {
-    discsBySlot,
-    missingSlot,
-    wengines: filteredWengines,
-  } = useMemo(
+  const { discsBySlot, wengines: filteredWengines } = useMemo(
     () => getEligibleEquipment(characterKey, equipmentFilters, discs, wengines),
     [characterKey, equipmentFilters, discs, wengines]
   )
+  const missingSlots = allDiscSlotKeys.filter(
+    (slot) => !discsBySlot[slot].length
+  )
   const missingInput =
-    !target || !calc
-      ? t(ref ? 'inactiveTarget' : 'missingTarget')
-      : !filteredWengines.length
-        ? t(optConfig.optWengine ? 'missingWengine' : 'equipWengine')
-        : missingSlot
-          ? t('missingDisc', { slot: missingSlot })
-          : undefined
+    !target || !calc || !filteredWengines.length || !!missingSlots.length
 
   const [optimizing, setOptimizing] = useState(false)
 
@@ -261,24 +261,33 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
               }}
             >
               <StatFilterCard />
-              <WengineFilter wengines={filteredWengines} />
-              <DiscFilter discsBySlot={discsBySlot} />
+              <WengineFilter
+                wengines={filteredWengines}
+                triggerRef={wengineFilters}
+              />
+              <DiscFilter discsBySlot={discsBySlot} triggerRef={discFilters} />
             </Box>
 
             {target && ordinary && !!calc?.compute(remielleStoredCount).val && (
               <OrdinaryLuminizeEstimate />
             )}
             {missingInput && (
-              <Typography component="div" role="status">
-                {!target && ordinary ? (
-                  <OrdinaryLuminizeStatus />
-                ) : (
-                  missingInput
-                )}
-              </Typography>
-            )}
-            {current && completion.empty && (
-              <Typography role="status">{t('noBuilds')}</Typography>
+              <SearchRequirements
+                targetRef={targetRef}
+                targetMessage={
+                  !target && ordinary ? (
+                    <OrdinaryLuminizeStatus />
+                  ) : !target || !calc ? (
+                    t(ref ? 'inactiveTarget' : 'missingTarget')
+                  ) : null
+                }
+                missingWengine={!filteredWengines.length}
+                hasWengines={!!wengines.length}
+                missingSlots={missingSlots}
+                discs={discs}
+                discFilters={discFilters}
+                wengineFilters={wengineFilters}
+              />
             )}
             <ProgressIndicator
               ref={reportProgress}
@@ -294,7 +303,7 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
                 setNumWorkers={setNumWorkers}
               />
               <Button
-                disabled={!optimizing && !!missingInput}
+                disabled={!optimizing && missingInput}
                 onClick={optimizing ? onCancel : onOptimize}
                 color={optimizing ? 'error' : 'primary'}
                 startIcon={optimizing ? <CloseIcon /> : <TrendingUpIcon />}
@@ -306,7 +315,23 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
         </CardContent>
       </CardThemed>
       {buildsHeading}
-      {(!ref || target) && <GeneratedBuildsDisplay current={current} />}
+      {(!ref || target) && (
+        <GeneratedBuildsDisplay
+          current={current}
+          emptyState={
+            current && completion.empty ? (
+              <NoMatchingBuilds discFilters={discFilters} />
+            ) : (
+              !optimizing &&
+              !current && (
+                <Typography aria-live="polite">
+                  {t(missingInput ? 'beforeSearch' : 'readyToSearch')}
+                </Typography>
+              )
+            )
+          }
+        />
+      )}
     </>
   )
 }

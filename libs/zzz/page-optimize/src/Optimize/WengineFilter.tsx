@@ -33,15 +33,17 @@ import {
   Typography,
 } from '@mui/material'
 import { Box } from '@mui/system'
-import { memo, Suspense, useContext, useMemo } from 'react'
+import { memo, type Ref, Suspense, useContext, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useFilterValue } from './useFilterValue'
 import { WengineLevelFilter } from './WengineLevelFilter'
 export function WengineFilter({
   wengines,
+  triggerRef,
   disabled,
 }: {
   wengines: ICachedWengine[]
+  triggerRef: Ref<HTMLButtonElement>
   disabled?: boolean
 }) {
   const { database } = useDatabaseContext()
@@ -93,6 +95,7 @@ export function WengineFilter({
             wengines={wengines}
           />
           <Button
+            ref={triggerRef}
             color="info"
             fullWidth
             onClick={onOpen}

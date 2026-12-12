@@ -1,4 +1,5 @@
 import { Box } from '@mui/material'
+import type { Ref } from 'react'
 import { AfterShockOverlayToggle } from './AfterShockOverlayToggle'
 import { AttributeOverlaySelector } from './AttributeOverlaySelector'
 import { CritModeSelector } from './CritModeSelector'
@@ -7,7 +8,11 @@ import { OptSelector } from './OptSelector'
 import { SpecificDmgTypeSelector } from './SpecificDmgTypeSelector'
 
 /** Optimization target controls; lives in the page context bar. */
-export function OptTargetRow() {
+export function OptTargetRow({
+  targetRef,
+}: {
+  targetRef?: Ref<HTMLButtonElement>
+}) {
   return (
     <Box
       sx={{
@@ -19,7 +24,7 @@ export function OptTargetRow() {
         minWidth: 0,
       }}
     >
-      <OptSelector />
+      <OptSelector ref={targetRef} />
       <DimensionSelector />
       <SpecificDmgTypeSelector />
       <AttributeOverlaySelector />

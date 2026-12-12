@@ -33,7 +33,14 @@ import {
   Stack,
   Typography,
 } from '@mui/material'
-import { memo, useCallback, useContext, useMemo, useState } from 'react'
+import {
+  memo,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 
 function useGeneratedBuildList(listId: string) {
@@ -46,8 +53,10 @@ function useGeneratedBuildList(listId: string) {
  */
 const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
   current,
+  emptyState,
 }: {
   current: boolean
+  emptyState: ReactNode
 }) {
   const { t } = useTranslation('page_optimize')
   const { optConfig } = useContext(OptConfigContext)
@@ -62,6 +71,7 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
     () => optTargetShortValueLabel(ref?.dim, ref?.name),
     [ref]
   )
+  if (!generatedBuildList?.builds.length) return emptyState
   return (
     <Stack spacing={1}>
       {!current && !!generatedBuildList?.builds.length && (

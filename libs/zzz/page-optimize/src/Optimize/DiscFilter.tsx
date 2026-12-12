@@ -29,15 +29,17 @@ import {
   Typography,
 } from '@mui/material'
 import { Box } from '@mui/system'
-import { Suspense, useContext } from 'react'
+import { type Ref, Suspense, useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DiscLevelFilter } from './DiscLevelFilter'
 import { DiscSetFilter } from './DiscSetFilter'
 
 export function DiscFilter({
   discsBySlot,
+  triggerRef,
 }: {
   discsBySlot: Record<DiscSlotKey, ICachedDisc[]>
+  triggerRef: Ref<HTMLButtonElement>
 }) {
   const [show, onOpen, onClose] = useBoolState()
   return (
@@ -57,7 +59,7 @@ export function DiscFilter({
             discsBySlot={discsBySlot}
           />
           {/* TODO: localization */}
-          <Button color="info" fullWidth onClick={onOpen}>
+          <Button ref={triggerRef} color="info" fullWidth onClick={onOpen}>
             Disc Filter Config
           </Button>
         </Stack>
