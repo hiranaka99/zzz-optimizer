@@ -1,0 +1,187 @@
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import { allStats } from '@genshin-optimizer/zzz/stats'
+import {
+  charTagMapNodeEntries,
+  conditionalEntries,
+  enemy,
+  loadFormulaSheets,
+  own,
+  ownBuff,
+  type TagMapNodeEntries,
+  teamData,
+  wengineTagMapNodeEntries,
+  withMember,
+  zzzCalculatorWithEntries,
+} from '../..'
+
+async function squad(
+  members: CharacterKey[],
+  extra: TagMapNodeEntries = [],
+  levels: Partial<Record<CharacterKey, number>> = {}
+) {
+  await loadFormulaSheets(members, ['JoyauDore'])
+  const calc = zzzCalculatorWithEntries([
+    ...teamData(members),
+    ...members.flatMap((key) =>
+      withMember(
+        key,
+        ...charTagMapNodeEntries({
+          key,
+          level: levels[key] ?? 60,
+          promotion: 5,
+          mindscape: 0,
+          potential: 0,
+          basic: 1,
+          dodge: 1,
+          special: 1,
+          chain: 1,
+          assist: 1,
+          core: 6,
+        })
+      )
+    ),
+    own.common.critMode.add('avg'),
+    enemy.common.def.add(953),
+    enemy.common.unstun_.add(1),
+    ...extra,
+  ])
+  return (key: CharacterKey) => {
+    const view = calc.withTag({ src: key, dst: key })
+    return Object.fromEntries(
+      view
+        .listFormulas(own.listing.formulas)
+        .filter(({ tag }) => tag.damageType1 === 'vortex')
+        .map((read) => [read.tag.name!, view.compute(read).val])
+    )
+  }
+}
+
+it('lists the same Fire Vortex for the only Wind owner and Burn contributor', async () => {
+  const targets = await squad(['Velina', 'Burnice'])
+  expect(targets('Burnice').vortexDmgInst_fire).toBeGreaterThan(0)
+  expect(targets('Velina')).toEqual(targets('Burnice'))
+})
+
+const select = conditionalEntries('Velina', 'Velina', null)
+
+it('requires a Wind owner independently of who enabled shared Windswept', async () => {
+  const members: CharacterKey[] = ['Roxy', 'Piper', 'Velina']
+  for (const toggler of ['Roxy', 'Velina'] as const) {
+    const windswept = conditionalEntries(
+      'anomaly',
+      toggler,
+      null
+    )('windswept', 1)
+    const ambiguous = await squad(members, [windswept])
+    for (const member of members) expect(ambiguous(member)).toEqual({})
+    for (const owner of ['Roxy', 'Velina'] as const) {
+      const targets = await squad(members, [
+        windswept,
+        select('vortexOwner', Number(allStats.char[owner].id)),
+      ])
+      expect(targets(owner).vortexDmgInst_physical).toBeGreaterThan(0)
+      expect(targets('Piper')).toEqual(targets(owner))
+      expect(targets(owner === 'Roxy' ? 'Velina' : 'Roxy')).toEqual({})
+    }
+  }
+})
+
+it('binds the consumed attribute to the chosen agent and rejects a replaced contributor', async () => {
+  const members: CharacterKey[] = ['Velina', 'Miyabi', 'Ellen']
+  const choose = select('vortexContributor', Number(allStats.char.Miyabi.id))
+  const ambiguous = await squad(members)
+  expect(ambiguous('Velina')).toEqual({})
+  const frost = await squad(members, [choose])
+  expect(Object.keys(frost('Velina'))).toEqual(['vortexDmgInst_frost'])
+  expect(frost('Miyabi')).toEqual(frost('Velina'))
+  expect(frost('Ellen')).toEqual({})
+  const replaced = await squad(['Velina', 'Burnice', 'Ellen'], [choose])
+  expect(replaced('Velina')).toEqual({})
+  const ice = await squad(['Velina', 'Ellen'], [choose])
+  expect(Object.keys(ice('Velina'))).toEqual(['vortexDmgInst_ice'])
+})
+
+// 3.4 in-game phase 1 text, dm-localization/assets/locales/en/wengine_JoyauDore_gen.json.
+// One stack grants the equipper 7% Vortex DMG before the squad AP threshold.
+// With Anby alone, Tea Party cannot increase the baseline.
+it('resolves Joyau Dore on the selected owner only, on both target lists', async () => {
+  for (const owner of ['Velina', 'Roxy'] as const) {
+    const compare = (stacks: number) =>
+      squad(
+        owner === 'Velina' ? ['Velina', 'Anby'] : ['Velina', 'Anby', 'Roxy'],
+        [
+          ...withMember(
+            'Velina',
+            ...wengineTagMapNodeEntries({
+              key: 'JoyauDore',
+              level: 1,
+              modification: 0,
+              phase: 1,
+            })
+          ),
+          select('vortexOwner', Number(allStats.char[owner].id)),
+          conditionalEntries(
+            'JoyauDore',
+            'Velina',
+            null
+          )('windExSpecialUsed', stacks),
+        ]
+      )
+    const base = await compare(0)
+    const active = await compare(1)
+    expect(
+      active(owner).vortexDmgInst_electric / base(owner).vortexDmgInst_electric
+    ).toBeCloseTo(owner === 'Velina' ? 1.07 : 1, 8)
+    expect(active('Anby')).toEqual(active(owner))
+  }
+})
+
+// Compare a single synthetic stat change with the same Burn, including when
+// both agents can build it. Nothing about squad order implies a share.
+it('scales only with the selected Fire contributor’s buildup stats', async () => {
+  const members: CharacterKey[] = ['Velina', 'Burnice', 'Soldier11']
+  const chosen = select('vortexContributor', Number(allStats.char.Soldier11.id))
+  const damage = async (extra: TagMapNodeEntries = [], levels = {}) => {
+    const targets = await squad(members, [chosen, ...extra], levels)
+    expect(targets('Velina')).toEqual(targets('Soldier11'))
+    expect(targets('Burnice')).toEqual({})
+    return targets('Velina').vortexDmgInst_fire
+  }
+  const base = await damage()
+  expect(base).toBeGreaterThan(0)
+  for (const change of [
+    ownBuff.initial.atk.add(100),
+    ownBuff.initial.anomProf.add(100),
+    ownBuff.initial.dmg_.fire.add(0.25),
+    ownBuff.initial.pen.add(100),
+    ownBuff.initial.pen_.add(0.25),
+  ]) {
+    expect(await damage(withMember('Soldier11', change))).toBeGreaterThan(base)
+    expect(await damage(withMember('Velina', change))).toBe(base)
+    expect(await damage(withMember('Burnice', change))).toBe(base)
+  }
+  expect(await damage([], { Soldier11: 55 })).toBeLessThan(base)
+  expect(await damage([], { Velina: 55 })).toBe(base)
+})
+
+// CNPRODWin3.4.0 rev. 21230404, #141 timing examples. Five seconds of
+// Burn left gives 1,400%, a fresh Burn gives 1,900%.
+// https://www.hoyolab.com/article/45484490
+it('uses Soldier 11’s Burn from either target list in both application orders', async () => {
+  const compare = async (windFirst: boolean) => {
+    const targets = await squad(
+      ['Soldier11', 'Velina'],
+      [
+        conditionalEntries('anomaly', 'Velina', null)('anomTimePassed', 5),
+        conditionalEntries(
+          'anomaly',
+          'Soldier11',
+          null
+        )('vortexWindsweptFirst', +windFirst),
+      ]
+    )
+    expect(targets('Velina')).toEqual(targets('Soldier11'))
+    return targets('Velina').vortexDmgInst_fire
+  }
+  expect((await compare(true)) / (await compare(false))).toBeCloseTo(19 / 14, 8)
+})

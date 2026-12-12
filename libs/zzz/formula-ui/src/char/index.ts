@@ -1,3 +1,4 @@
+export * from './AnomalyTiming'
 export * from './CharacterEditor'
 export * from './CharCalcProvider'
 export * from './CharStatsDisplay'

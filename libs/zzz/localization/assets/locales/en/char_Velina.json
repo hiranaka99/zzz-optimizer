@@ -7,5 +7,26 @@
   "exSpecialAtk": "EX Special Attack started within the last {{duration}}s",
   "windBuildupAtk": "ATK bonus was active during Velina’s Wind buildup",
   "m4_atk_": "Current ATK bonus",
-  "m4_buildup_atk_": "ATK bonus at Wind buildup"
+  "m4_buildup_atk_": "ATK bonus at Wind buildup",
+  "previousWindsweptSeconds": "Previous Windswept remaining time (seconds)",
+  "m6_wind_anomBuildup_": "Wind Anomaly Buildup against Windswept enemies",
+  "m6_windswept_buff_": "New Windswept DMG Bonus",
+  "vortex": "Vortex",
+  "vortexOwner": "Windswept owner",
+  "vortexContributor": "Anomaly contributor",
+  "vortexAttribute": "Consumed attribute",
+  "vortexDamage": "Vortex DMG",
+  "vortexChoose": "Choose an agent",
+  "vortexMissingOwner": "Choose who inflicted Windswept.",
+  "vortexMissingContributor": "Choose one contributor. Mixed buildup is unsupported.",
+  "vortexNoContributor": "Add a non-Wind Anomaly contributor. Lumiflux is unsupported.",
+  "vortexOtherOwner": "See {{owner}}’s Vortex targets.",
+  "vortexAttributes": {
+    "physical": "Physical",
+    "fire": "Fire",
+    "electric": "Electric",
+    "ether": "Ether",
+    "ice": "Ice",
+    "frost": "Frost"
+  }
 }

@@ -9,7 +9,7 @@ import {
   sum,
   sumfrac,
 } from '@genshin-optimizer/pando/engine'
-import type { TagMapNodeEntries } from '../util'
+import type { Member, TagMapNodeEntries } from '../util'
 import { enemy, own, ownBuff, percent } from '../util'
 import { isStunned } from './enemy'
 
@@ -43,16 +43,35 @@ function defMult(defIgn_: NumNode = own.final.defIgn_) {
   )
 }
 
-const data: TagMapNodeEntries = [
-  // Factors shared between standard and anomaly damage
-  ...[
+// Vortex resolves the Wind owner's Anomaly DMG bonus and RES ignore against
+// the consumed attribute. The contributor supplies the DMG Bonus Multiplier.
+function sharedDamageFactors(owner?: Member) {
+  const resolution = (factor: typeof own.dmg.buff_mult_) =>
+    owner ? factor.withTag({ src: owner }) : factor
+  return [
     ownBuff.dmg.dmg_mult_,
-    ownBuff.dmg.buff_mult_,
-    ownBuff.dmg.res_mult_,
+    resolution(ownBuff.dmg.buff_mult_),
+    resolution(ownBuff.dmg.res_mult_),
     ownBuff.dmg.dmg_taken_mult_,
     ownBuff.dmg.stunned_mult_,
     ownBuff.dmg.direct_dmg_mult_,
-  ].map((buff) => ownBuff.dmg.shared.add(buff)),
+  ]
+}
+export const anomalyDamage = (owner?: Member) =>
+  prod(
+    sum(
+      prod(own.formula.anomalyDmgBase, own.dmg.anom_base_mult_),
+      own.final.anom_flat_dmg
+    ),
+    own.dmg.anomaly_crit_mult_,
+    ...sharedDamageFactors(owner),
+    own.dmg.def_mult_,
+    own.dmg.ap_mult_,
+    own.dmg.anom_lvl_mult_
+  )
+
+const data: TagMapNodeEntries = [
+  ...sharedDamageFactors().map((buff) => ownBuff.dmg.shared.add(buff)),
 
   // Level Factor of the DEF Multiplier
   ownBuff.dmg.level_factor.add(subscript(own.char.lvl, defLevelFactor)),
