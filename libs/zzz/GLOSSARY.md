@@ -56,15 +56,15 @@ The effect Remielle applies alongside Lumiflux Buildup; it lasts as long as the 
 ### Damage formula
 
 **DMG Multiplier**:
-The share of a stat that a skill's hit deals as damage, as the game lists it on the skill: a Base value plus a Growth value for each skill level above 1.
+The share of a hit's scaling stat used to calculate **Base DMG** before flat DMG is added. It can be fixed, grow with skill level (Base plus Growth for each level above 1), or depend on other factors such as the time remaining on an Attribute Anomaly.
 _Avoid_: Skill multiplier, motion value, MV
 
 **Base DMG**:
-What a hit deals before any multiplier below applies: the stat it scales on times its DMG Multiplier, plus any flat DMG.
+What a hit deals before the damage factors below apply. It equals the stat the hit scales on times its **DMG Multiplier**, plus any flat DMG.
 
 **DMG Bonus Multiplier**:
 1 plus every DMG Bonus that applies to the hit.
-_Avoid_: DMG Multiplier (that is the skill's share of a stat)
+_Avoid_: DMG Multiplier (the hit's share of its scaling stat)
 
 **CRIT Multiplier**:
 How much critical hits raise the hit: 1 plus CRIT DMG on a crit, or 1 plus CRIT Rate times CRIT DMG on average.
