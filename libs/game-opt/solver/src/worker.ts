@@ -12,6 +12,7 @@ export interface WorkerConfig {
 }
 
 export type Subwork = {
+  upperBound?: number
   nodes: NumTagFree[]
   minimum: number[]
   candidates: Candidate[][]
@@ -47,17 +48,31 @@ export class Worker {
 
   add(works: Work[]): void {
     const { subworks, progress, candidates } = this
-    works.forEach((w) => (progress.remaining += w.count))
-    subworks.unshift(
-      ...works.map(({ ids, count }) => ({
-        nodes: this.nodes,
+    // The coordinator dispatches best-first, but compute pops from the end.
+    const batch: Subwork[] = []
+    for (let i = works.length - 1; i >= 0; i--) {
+      const {
+        ids,
+        count,
+        nodes = this.nodes,
+        upperBound = Number.POSITIVE_INFINITY,
+      } = works[i]
+      if (upperBound < this.minimum[0]) {
+        progress.skipped += count
+        continue
+      }
+      progress.remaining += count
+      batch.push({
+        nodes,
+        upperBound,
         minimum: this.minimum,
         candidates: ids.map((ids, slot) =>
           ids.map((id) => candidates[slot].get(id)!)
         ),
         count,
-      }))
-    )
+      })
+    }
+    subworks.unshift(...batch)
   }
 
   steal(maxKeep: number): Work[] {
@@ -89,9 +104,10 @@ export class Worker {
       }
     }
     for (const work of stealing) progress.remaining -= work.count
-    return stealing.map(({ candidates, count }) => ({
+    return stealing.map(({ candidates, count, upperBound }) => ({
       ids: candidates.map((cnds) => cnds.map((c) => c.id)),
       count,
+      upperBound: upperBound ?? Number.POSITIVE_INFINITY,
     }))
   }
 
@@ -102,6 +118,12 @@ export class Worker {
   compute(): void {
     const next = this.subworks.pop()
     if (!next) return
+    // The local or broadcast cutoff may have advanced since dispatch.
+    if (next.upperBound !== undefined && next.upperBound < this.minimum[0]) {
+      this.progress.skipped += next.count
+      this.progress.remaining -= next.count
+      return
+    }
     next.minimum[0] = this.minimum[0]
     const subwork = splitSubwork(next, this)
     if (Array.isArray(subwork)) {

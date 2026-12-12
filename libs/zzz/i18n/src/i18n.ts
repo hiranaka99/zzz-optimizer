@@ -1,9 +1,13 @@
 import i18n from 'i18next'
 import LanguageDetector from 'i18next-browser-languagedetector'
-import Backend from 'i18next-http-backend'
+import Backend, { type HttpBackendOptions } from 'i18next-http-backend'
 import { initReactI18next } from 'react-i18next'
+import header from '../../localization/assets/locales/en/header.json'
+import ui from '../../localization/assets/locales/en/ui.json'
 
-// Probably a way to auto-populate this.
+// Non-English common.json files in libs/common/localization/assets/locales.
+const translatedCommon = new Set(['de', 'fr', 'ko', 'pt', 'th', 'vi'])
+
 export const languageCodeList = [
   'chs',
   'cht',
@@ -37,15 +41,21 @@ i18n
   // learn more: https://github.com/i18next/i18next-browser-languageDetector
   .use(LanguageDetector)
   // Configure localization.
-  .init({
+  .init<HttpBackendOptions>({
     // debug: process.env.NODE_ENV === "development",
     // Use English strings by default, if the current language does not include
     // the specified string.
     fallbackLng: 'en',
     // fallbackLng: 'dev', // Switch to this to force the fallback value on missing strings.
 
-    // List all translation namespaces.
-    ns: ['languages', 'ui'],
+    // The shell is English-only. Mark it ready for every detected language
+    // so react-i18next can render it synchronously, even while offline.
+    supportedLngs: languageCodeList,
+    ns: ['ui', 'header'],
+    resources: Object.fromEntries(
+      languageCodeList.map((language) => [language, { ui, header }])
+    ),
+    partialBundledLanguages: true,
     // Specify the default namespace.
     defaultNS: 'ui',
 
@@ -56,8 +66,16 @@ i18n
     returnNull: false,
 
     backend: {
-      // Path to load localization data from.
-      loadPath: './assets/locales/{{lng}}/{{ns}}.json',
+      loadPath: ([language], [namespace]) => {
+        // i18next already requests the English fallback. An empty path
+        // skips unavailable variants without duplicating that request.
+        if (
+          language === 'en' ||
+          (namespace === 'common' && translatedCommon.has(language))
+        )
+          return './assets/locales/{{lng}}/{{ns}}.json'
+        return ''
+      },
     },
     interpolation: {
       escapeValue: false, // react does interlopation already

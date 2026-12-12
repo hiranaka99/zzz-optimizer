@@ -10,17 +10,13 @@ import {
   discSubstatRollData,
   wengineMaxLevel,
 } from '@genshin-optimizer/zzz/consts'
-import { getWengineStat } from '@genshin-optimizer/zzz/stats'
+import { getWengineStat } from '@genshin-optimizer/zzz/stats/wengine'
 import type { IDisc, IWengine } from '@genshin-optimizer/zzz/zood'
 import type { ZzzDatabase } from './Database'
 
 const DEV_DISC_COUNT = 1000
 const DEV_DISC_RARITY: DiscRarityKey = 'S'
 const DEV_DISC_LEVEL = 15
-
-const sRankWengineKeys = allWengineKeys.filter(
-  (key) => getWengineStat(key).rarity === 'S'
-)
 
 function pickRandom<T>(items: readonly T[]): T {
   return items[Math.floor(Math.random() * items.length)]!
@@ -107,7 +103,9 @@ export function addDevData(database: ZzzDatabase): {
       if (database.discs.get(id)) discsAdded++
     }
 
-    for (const key of sRankWengineKeys) {
+    // Keep the stats lookup out of database module initialization.
+    for (const key of allWengineKeys) {
+      if (getWengineStat(key).rarity !== 'S') continue
       database.wengines.new(maxedDevWengine(key))
       wenginesAdded++
     }

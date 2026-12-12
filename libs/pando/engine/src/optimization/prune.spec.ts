@@ -14,7 +14,7 @@ import {
   sumfrac,
 } from '../node'
 import { addCustomOperation, type Monotonicity } from '../util'
-import { pruneBranches, pruneRange, reaffine, State } from './prune'
+import { prune, pruneBranches, pruneRange, reaffine, State } from './prune'
 
 const r0 = read({ q: 'c0' })
 const r1 = read({ q: 'c1' })
@@ -97,6 +97,46 @@ describe('pruning', () => {
     expect(state.nodes[5]).toBe(r0)
     expect(state.nodes[6]).toEqual(constant(22))
   })
+  test('an impossible constraint discards the entire search even when the objective can tie', () => {
+    const slots = [...candidates, [{ id: 4, c0: 1, c1: 10 }]]
+    const result = prune([r0, prod(-1, r1)], slots, 'q', [11, -10], 1)
+    expect(result.candidates).toEqual([[], []])
+    expect(slots[0]).toHaveLength(3)
+  })
+  test('dominance pruning leaves slots with at most topN choices untouched', () => {
+    const small = [
+      { id: 4, c0: 1 },
+      { id: 5, c0: 2 },
+    ]
+    const result = prune(
+      [r0],
+      [...candidates, small],
+      'q',
+      [Number.NEGATIVE_INFINITY],
+      2
+    )
+    expect(result.candidates[0].map((c) => c.id)).toEqual([3, 2])
+    expect(result.candidates[1]).toBe(small)
+  })
+  test('unknown bounds keep constraints active and only reject provably failing choices', () => {
+    const slots = [
+      [{ id: 1, c1: -2 }, { id: 2 }],
+      [{ id: 3, c1: -2 }, { id: 4 }],
+    ]
+    const state = new State([r0, sumfrac(1, r1)], [0, 1], slots, 'q')
+    pruneRange(state, 1)
+    expect(state.candidates).toEqual([[{ id: 2 }], [{ id: 4 }]])
+  })
+  test('a tied build survives fractional peer sums in slot order', () => {
+    const slots = [
+      [{ id: 1, c0: 0.1 }, { id: 2 }],
+      [{ id: 3, c0: 0.2 }],
+      [{ id: 4, c0: 0.3 }],
+    ]
+    const state = new State([r0], [0.6000000000000001], slots, 'q')
+    pruneRange(state, 1)
+    expect(state.candidates).toEqual([[slots[0][0]], slots[1], slots[2]])
+  })
   test('pruneRanges', () => {
     const nodes = [sum(1, r2), r0, r1, prod(r1, r2)]
     const minimum = [Number.NEGATIVE_INFINITY, 5, 0]
@@ -141,6 +181,24 @@ describe('state', () => {
   ]
   const state = new State(nodes, [], candidates, 'q')
 
+  test('sparse slots include zero only for omitted stats, independent of order', () => {
+    const choices = [
+      { id: 1, c0: 2, c1: 5 },
+      { id: 2, c0: 3, c2: -4 },
+      { id: 3, c0: 1, c1: 7, c2: -2 },
+    ]
+    const state = new State(
+      [r0, r1, r2],
+      [],
+      [choices, choices.slice().reverse()],
+      'q'
+    )
+    for (const range of state.cndRanges) {
+      expect(range['c0']).toEqual({ min: 1, max: 3 })
+      expect(range['c1']).toEqual({ min: 0, max: 7 })
+      expect(range['c2']).toEqual({ min: -4, max: 0 })
+    }
+  })
   test('comp ranges', () => {
     const { cndRanges } = state
     expect(cndRanges.length).toEqual(candidates.length)
