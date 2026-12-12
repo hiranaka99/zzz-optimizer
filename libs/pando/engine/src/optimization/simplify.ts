@@ -67,6 +67,9 @@ export function combineConst<I extends OP>(n: AnyNode<I>[]): AnyNode<I>[] {
 }
 
 /** Reuse nodes if they share the same computation with another node */
+export function deduplicate<I extends OP>(n: NumNode<I>[]): NumNode<I>[]
+export function deduplicate<I extends OP>(n: StrNode<I>[]): StrNode<I>[]
+export function deduplicate<I extends OP>(n: AnyNode<I>[]): AnyNode<I>[]
 export function deduplicate<I extends OP>(n: AnyNode<I>[]): AnyNode<I>[] {
   type Key = string | number | undefined | string[] | number[]
   const nodeIds = new Map<AnyNode<I>, number>()

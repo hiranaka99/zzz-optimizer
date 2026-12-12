@@ -13,9 +13,9 @@ export function saveSlotSummary(db: ZzzDatabase) {
   const summary: SlotSummary = {
     name,
     lastEdit,
-    numChar: db.chars.keys.length,
-    numDiscs: db.discs.keys.length,
-    numWengines: db.wengines.keys.length,
+    numChar: db.chars.size,
+    numDiscs: db.discs.size,
+    numWengines: db.wengines.size,
   }
   const key = `zzz_extraDatabaseSummary_${db.dbIndex}`
   const value = JSON.stringify(summary)
