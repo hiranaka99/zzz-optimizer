@@ -1,5 +1,6 @@
 export * from './BuildsSelector'
 export * from './CommandBar'
+export * from './InventoryGrid'
 export * from './MindscapesSwitch'
 export * from './WorkerSelector'
 export * from './ZCard'

@@ -1,6 +1,7 @@
 import { createTestDBStorage } from '@genshin-optimizer/common/database'
 import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
+import PageDiscs from '@genshin-optimizer/zzz/page-discs'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import {
   DiscFilterDisplay,
@@ -128,6 +129,79 @@ it('relabels equipped and unequipped discs when the language changes with the in
     await translations.changeLanguage('ja')
   })
   expect(owners()).toEqual(['ニコ', '所持品', '所持品', 'アンビー'])
+})
+
+it('activates only the focused picker and equips a disc from the keyboard', () => {
+  const db = inventory()
+  render(page(db))
+  const pickers = () =>
+    screen.getAllByRole<HTMLInputElement>('combobox', {
+      name: 'Characters Slot 4',
+    })
+  expect(pickers().every((input) => input.readOnly)).toBe(true)
+  act(() => pickers()[1].focus())
+  const input = pickers()[1]
+  expect(document.activeElement).toBe(input)
+  expect(input.readOnly).toBe(false)
+  expect(pickers()[0].readOnly).toBe(true)
+  fireEvent.keyDown(input, { key: 'ArrowDown' })
+  expect(input.getAttribute('aria-expanded')).toBe('true')
+  fireEvent.change(input, { target: { value: 'nicole' } })
+  fireEvent.keyDown(input, { key: 'Enter' })
+  expect(db.discs.get('spare')?.location).toBe('Nicole')
+  expect(document.activeElement).toBe(input)
+  act(() => input.blur())
+  expect(pickers()[1].readOnly).toBe(true)
+})
+
+it('opens an idle duplicate picker with one click and assigns the selected agent', async () => {
+  const db = inventory()
+  db.discs.set('copy', db.discs.get('spare')!)
+  render(page(db, <PageDiscs />))
+  fireEvent.click(screen.getByText('Duplicates'))
+  const pickers = () =>
+    screen.getAllByRole<HTMLInputElement>('combobox', {
+      name: 'Characters Slot 4',
+    })
+  expect(pickers()).toHaveLength(2)
+  expect(pickers().every((input) => input.readOnly)).toBe(true)
+  fireEvent.mouseDown(pickers()[0])
+  expect(document.activeElement).toBe(pickers()[0])
+  fireEvent.click(await screen.findByRole('option', { name: 'Billy' }))
+  expect(pickers().some((input) => input.value === 'Billy')).toBe(true)
+})
+
+it('keeps focus and adjacent controls mounted across a long scroll and updates lock and edit actions', () => {
+  const db = inventory()
+  for (let i = 0; i < 96; i++) db.discs.new(db.discs.get('spare')!)
+  const onEdit = vi.fn()
+  render(page(db, <DiscInventory onEdit={onEdit} />))
+  const grid = screen.getByRole('list')
+  const card = (position: number) =>
+    grid.querySelector<HTMLElement>(
+      `[aria-posinset="${position}"][aria-setsize="100"]`
+    )
+  expect(card(100)).toBeNull()
+  const spare = within(card(2)!)
+  act(() => spare.getByRole('combobox').focus())
+  const focused = document.activeElement
+  const pitch =
+    Number.parseFloat(grid.style.gridAutoRows) +
+    Number.parseFloat(grid.style.gap)
+  vi.spyOn(grid, 'getBoundingClientRect').mockReturnValue(
+    new DOMRect(0, -95 * pitch)
+  )
+  fireEvent.scroll(window)
+  expect(card(100)).toBeTruthy()
+  expect(card(4)).toBeNull()
+  expect(card(1)).toBeTruthy()
+  expect(card(3)).toBeTruthy()
+  expect(document.activeElement).toBe(focused)
+  fireEvent.click(spare.getByTitle('Unlocked'))
+  expect(db.discs.get('spare')?.lock).toBe(true)
+  expect(spare.getByRole('button', { name: 'Locked' }).title).toBe('Locked')
+  fireEvent.click(spare.getByTitle('Edit Disc'))
+  expect(onEdit).toHaveBeenCalledWith('spare')
 })
 
 it('reuses the inventory totals when the matching discs have not changed', () => {

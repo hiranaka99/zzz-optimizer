@@ -1,11 +1,10 @@
-import { BootstrapTooltip, ColorText } from '@genshin-optimizer/common/ui'
 import {
   getUnitStr,
   statKeyToFixed,
   toPercent,
 } from '@genshin-optimizer/common/util'
 import { discDefIcon } from '@genshin-optimizer/zzz/assets'
-import type { DiscRarityKey, LocationKey } from '@genshin-optimizer/zzz/consts'
+import type { DiscRarityKey } from '@genshin-optimizer/zzz/consts'
 import {
   getDiscMainStatVal,
   getDiscSubStatBaseVal,
@@ -15,245 +14,194 @@ import {
 import { useDatabaseContext, useDisc } from '@genshin-optimizer/zzz/db-ui'
 import { StatIcon } from '@genshin-optimizer/zzz/svgicons'
 import type { ISubstat } from '@genshin-optimizer/zzz/zood'
-import EditIcon from '@mui/icons-material/Edit'
-import LockIcon from '@mui/icons-material/Lock'
-import LockOpenIcon from '@mui/icons-material/LockOpen'
-import { Box, IconButton, Skeleton, Typography } from '@mui/material'
-import { memo, Suspense, useCallback } from 'react'
-import { useTranslation } from 'react-i18next'
-import { StatDisplay } from '../Character'
-import { LocationAutocomplete } from '../Character/LocationAutocomplete'
-import { ZCard } from '../Components'
-import { DiscSet2p, DiscSet4p, DiscSetName } from './DiscTrans'
+
+import { Paper, Popper, Skeleton, styled } from '@mui/material'
+import { memo, Suspense, useState } from 'react'
+import { StatDisplay } from '../Character/StatDisplay'
+import { InventoryActions } from '../Components/InventoryActions'
+import { ZCard } from '../Components/ZCard'
+import { type DiscInventoryLabels, DiscSet2p, DiscSet4p } from './DiscTrans'
 
 export const DISC_ROW_CARD_HEIGHT_PX = 156
 
-/**
- * Compact horizontal disc card for the inventory grid.
- * Keeps the actions of the full card (equip, lock, edit) at about a third of its height.
- */
+const Card = styled(ZCard, { shouldForwardProp: (key) => key !== 'rarity' })<{
+  rarity: DiscRarityKey
+}>(({ theme, rarity }) => ({
+  height: DISC_ROW_CARD_HEIGHT_PX,
+  padding: 8,
+  display: 'grid',
+  gridTemplateColumns: '80px minmax(0, 1fr)',
+  gridTemplateRows: 'auto 1fr',
+  gap: '6px 10px',
+  '& .art': {
+    position: 'relative',
+    width: 80,
+    height: 80,
+    borderRadius: '50%',
+    border: `3px solid ${theme.palette[rarityColor[rarity]].main}`,
+    overflow: 'hidden',
+  },
+  '& .level': {
+    position: 'absolute',
+    left: '50%',
+    bottom: 2,
+    transform: 'translateX(-50%)',
+    padding: '0 8px',
+    borderRadius: 999,
+    backgroundColor: 'rgba(0,0,0,0.85)',
+    fontSize: 12,
+    fontWeight: 700,
+    lineHeight: '18px',
+  },
+  '& .details': { display: 'flex', flexDirection: 'column', minWidth: 0 },
+  '& .name, & .main': {
+    ...theme.typography.subtitle2,
+    display: 'flex',
+    alignItems: 'baseline',
+    gap: 6,
+    fontWeight: 'bold',
+  },
+  '& .name > span, & .main > span:first-of-type': {
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+  '& .name small': {
+    ...theme.typography.caption,
+    color: theme.palette.text.secondary,
+    flexShrink: 0,
+  },
+  '& .main': {
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    fontVariantNumeric: 'tabular-nums',
+    color: theme.palette[rarityColor[rarity]].main,
+  },
+  '& .substats': {
+    ...theme.typography.body2,
+    gridColumn: '1 / 3',
+    display: 'grid',
+    gridTemplateColumns: '1fr 1fr',
+    gap: '2px 16px',
+    alignContent: 'end',
+    fontWeight: 500,
+    fontVariantNumeric: 'tabular-nums',
+  },
+  '& .substats > div': {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 6,
+    minWidth: 0,
+  },
+  '& .substats svg': { marginRight: 'auto' },
+  '& .upgrades': {
+    width: 22,
+    flexShrink: 0,
+    color: theme.palette.warning.main,
+  },
+}))
+
 export const DiscRowCard = memo(function DiscRowCard({
   discId,
   onEdit,
+  labels,
 }: {
-  key: string //remount when id changes
   discId: string
   onEdit?: (id: string) => void
+  labels: DiscInventoryLabels
 }) {
-  const { t } = useTranslation(['disc', 'ui'])
   const { database } = useDatabaseContext()
   const disc = useDisc(discId)
-  const onEditCB = useCallback(() => onEdit?.(discId), [discId, onEdit])
-  const setLocation = useCallback(
-    (location: LocationKey) => database.discs.set(discId, { location }),
-    [database.discs, discId]
-  )
-  const onLockToggle = useCallback(
-    () => database.discs.set(discId, ({ lock }) => ({ lock: !lock })),
-    [database.discs, discId]
-  )
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   if (!disc) return null
   const { slotKey, setKey, rarity, level, mainStatKey, substats, location } =
     disc
+  const slot = labels.slots[slotKey]
   return (
-    <Suspense
-      fallback={
-        <Skeleton
-          variant="rectangular"
-          sx={{ width: '100%', height: DISC_ROW_CARD_HEIGHT_PX }}
+    <Card bgt="dark" rarity={rarity}>
+      <div className="art">
+        <img
+          alt=""
+          src={discDefIcon(setKey)}
+          width="100%"
+          height="100%"
+          loading="lazy"
+          decoding="async"
         />
-      }
-    >
-      <ZCard
-        bgt="dark"
-        sx={{
-          height: DISC_ROW_CARD_HEIGHT_PX,
-          p: 1,
-          display: 'grid',
-          gridTemplateColumns: '80px minmax(0, 1fr)',
-          gridTemplateRows: 'auto 1fr',
-          columnGap: 1.25,
-          rowGap: 0.75,
-        }}
-      >
-        {/* Disc art with level */}
-        <Box
-          sx={(theme) => ({
-            position: 'relative',
-            width: 80,
-            height: 80,
-            borderRadius: '50%',
-            border: `3px solid ${theme.palette[rarityColor[rarity]].main}`,
-            overflow: 'hidden',
-          })}
+        <span className="level">{level}</span>
+      </div>
+      <div className="details">
+        <div
+          className="name"
+          onPointerEnter={(event) => setAnchor(event.currentTarget)}
+          onPointerLeave={() => setAnchor(null)}
         >
-          <Box
-            component="img"
-            alt=""
-            src={discDefIcon(setKey)}
-            sx={{ width: '100%', height: '100%', display: 'block' }}
-          />
-          <Typography
-            component="span"
-            sx={{
-              position: 'absolute',
-              left: '50%',
-              bottom: 2,
-              transform: 'translateX(-50%)',
-              px: 1,
-              borderRadius: 999,
-              bgcolor: 'rgba(0,0,0,0.85)',
-              fontSize: 12,
-              fontWeight: 700,
-              lineHeight: '18px',
-            }}
-          >
-            {level}
-          </Typography>
-        </Box>
-
-        {/* Name, main stat, actions */}
-        <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-          <BootstrapTooltip
+          <span>{labels.names[setKey]}</span>
+          <small>{slot}</small>
+        </div>
+        {anchor && (
+          <Popper
+            open
+            anchorEl={anchor}
             placement="top"
-            title={
-              <Box>
-                <Typography>
+            role="tooltip"
+            sx={{ zIndex: 'tooltip', pointerEvents: 'none' }}
+          >
+            <Paper
+              sx={{
+                p: 1,
+                maxWidth: 500,
+                bgcolor: 'common.black',
+                typography: 'body2',
+              }}
+            >
+              <Suspense fallback={<Skeleton width={200} />}>
+                <div>
                   2-Piece Set: <DiscSet2p setKey={setKey} />
-                </Typography>
-                <Typography>
+                </div>
+                <div>
                   4-Piece Set: <DiscSet4p setKey={setKey} />
-                </Typography>
-              </Box>
-            }
-          >
-            <Box
-              sx={{
-                display: 'flex',
-                alignItems: 'baseline',
-                gap: 0.75,
-                minWidth: 0,
-              }}
-            >
-              <Typography
-                noWrap
-                variant="subtitle2"
-                sx={{ fontWeight: 'bold', minWidth: 0 }}
-              >
-                <DiscSetName setKey={setKey} />
-              </Typography>
-              <Typography
-                variant="caption"
-                sx={{ color: 'text.secondary', flexShrink: 0 }}
-              >
-                {t('disc:slotName', { slotKey })}
-              </Typography>
-            </Box>
-          </BootstrapTooltip>
-          <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 1,
-              color: `${rarityColor[rarity]}.main`,
-            }}
-          >
-            <Typography
-              variant="subtitle2"
-              noWrap
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                flexGrow: 1,
-                fontWeight: 'bold',
-                minWidth: 0,
-              }}
-            >
-              <StatDisplay statKey={mainStatKey} />
-            </Typography>
-            <Typography
-              variant="subtitle2"
-              sx={{ fontWeight: 'bold', fontVariantNumeric: 'tabular-nums' }}
-            >
-              {toPercent(
-                getDiscMainStatVal(rarity, mainStatKey, level),
-                mainStatKey
-              ).toFixed(statKeyToFixed(mainStatKey))}
-              {getUnitStr(mainStatKey)}
-            </Typography>
-          </Box>
-          <Box
-            sx={{
-              mt: 'auto',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 0.25,
-            }}
-          >
-            <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-              <LocationAutocomplete
-                aria-label={`${t('disc:filterLocation.location')} ${t('disc:slotName', { slotKey })}`}
-                size="small"
-                locKey={location}
-                setLocKey={setLocation}
+                </div>
+              </Suspense>
+            </Paper>
+          </Popper>
+        )}
+        <div className="main">
+          <StatDisplay statKey={mainStatKey} />
+          <span>
+            {toPercent(
+              getDiscMainStatVal(rarity, mainStatKey, level),
+              mainStatKey
+            ).toFixed(statKeyToFixed(mainStatKey))}
+            {getUnitStr(mainStatKey)}
+          </span>
+        </div>
+        <InventoryActions
+          location={location}
+          locationLabel={`${labels.location} ${slot}`}
+          setLocation={(location) => database.discs.set(discId, { location })}
+          lock={disc.lock}
+          onLockToggle={() =>
+            database.discs.set(discId, ({ lock }) => ({ lock: !lock }))
+          }
+          onEdit={onEdit && (() => onEdit(discId))}
+          labels={labels}
+        />
+      </div>
+      <div className="substats">
+        {substats.map(
+          (substat) =>
+            substat.key && (
+              <SubstatCell
+                key={substat.key}
+                substat={substat}
+                rarity={rarity}
               />
-            </Box>
-            <BootstrapTooltip
-              title={t(disc.lock ? 'ui:locked' : 'ui:unlocked')}
-              placement="top"
-            >
-              <IconButton
-                size="small"
-                onClick={onLockToggle}
-                aria-label={t(disc.lock ? 'ui:locked' : 'ui:unlocked')}
-                aria-pressed={disc.lock}
-                color={disc.lock ? 'warning' : 'default'}
-              >
-                {disc.lock ? (
-                  <LockIcon fontSize="small" />
-                ) : (
-                  <LockOpenIcon fontSize="small" />
-                )}
-              </IconButton>
-            </BootstrapTooltip>
-            {!!onEdit && (
-              <BootstrapTooltip title={t('disc:edit')} placement="top">
-                <IconButton
-                  size="small"
-                  onClick={onEditCB}
-                  aria-label={t('disc:edit')}
-                >
-                  <EditIcon fontSize="small" />
-                </IconButton>
-              </BootstrapTooltip>
-            )}
-          </Box>
-        </Box>
-
-        {/* Substats */}
-        <Box
-          sx={{
-            gridColumn: '1 / 3',
-            display: 'grid',
-            gridTemplateColumns: '1fr 1fr',
-            columnGap: 2,
-            rowGap: 0.25,
-            alignContent: 'end',
-          }}
-        >
-          {substats.map(
-            (substat) =>
-              substat.key && (
-                <SubstatCell
-                  key={substat.key}
-                  substat={substat}
-                  rarity={rarity}
-                />
-              )
-          )}
-        </Box>
-      </ZCard>
-    </Suspense>
+            )
+        )}
+      </div>
+    </Card>
   )
 })
 
@@ -270,31 +218,15 @@ function SubstatCell({
     getDiscSubStatBaseVal(key, rarity) * upgrades,
     key
   ).toFixed(statKeyToFixed(key))
+
   return (
-    <Typography
-      variant="body2"
-      title={statKeyTextMap[key] ?? key}
-      sx={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 0.75,
-        fontWeight: 500,
-        fontVariantNumeric: 'tabular-nums',
-        minWidth: 0,
-      }}
-    >
+    <div title={statKeyTextMap[key] ?? key}>
       <StatIcon statKey={key} iconProps={{ fontSize: 'inherit' }} />
-      <Box component="span" sx={{ flexGrow: 1 }} />
       <span>
         {displayValue}
         {getUnitStr(key)}
       </span>
-      <Box
-        component="span"
-        sx={{ width: 22, textAlign: 'left', flexShrink: 0 }}
-      >
-        {upgrades > 1 && <ColorText color="warning">+{upgrades - 1}</ColorText>}
-      </Box>
-    </Typography>
+      <span className="upgrades">{upgrades > 1 && `+${upgrades - 1}`}</span>
+    </div>
   )
 }
