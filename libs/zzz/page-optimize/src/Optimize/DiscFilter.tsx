@@ -17,8 +17,9 @@ import { StatDisplay } from '@genshin-optimizer/zzz/ui'
 import { CardContent, Stack, Typography } from '@mui/material'
 import { Box } from '@mui/system'
 import { visuallyHidden } from '@mui/utils'
-import { useContext } from 'react'
+import { useContext, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ActiveDiscFilters } from './ActiveFilters'
 import { DiscLevelFilter } from './DiscLevelFilter'
 import { DiscSetFilter } from './DiscSetFilter'
 import {
@@ -34,8 +35,9 @@ export function DiscFilter({
   const { database } = useDatabaseContext()
   const { optConfigId, optConfig } = useContext(OptConfigContext)
   const { t } = useTranslation('page_optimize')
+  const opener = useRef<HTMLButtonElement>(null)
   return (
-    <CardThemed bgt="light">
+    <CardThemed bgt="light" sx={{ minWidth: 0, flexBasis: '24rem' }}>
       <CardContent>
         <Stack spacing={1}>
           <Box
@@ -50,7 +52,7 @@ export function DiscFilter({
               <DiscTypo key={key} discsBySlot={discsBySlot} slotKey={key} />
             ))}
           </Box>
-          <EquipmentFilterDialog title={t('discFilters')}>
+          <EquipmentFilterDialog opener={opener} title={t('discFilters')}>
             <DiscLevelFilter />
             <MainStatSelector discsBySlot={discsBySlot} />
             <EquipmentFilterToggle
@@ -78,6 +80,7 @@ export function DiscFilter({
             </Typography>
             <DiscSetFilter discBySlot={discsBySlot} />
           </EquipmentFilterDialog>
+          <ActiveDiscFilters opener={opener} />
         </Stack>
       </CardContent>
     </CardThemed>

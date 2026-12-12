@@ -13,16 +13,18 @@ import {
   Skeleton,
   Stack,
 } from '@mui/material'
-import { type ReactNode, Suspense } from 'react'
+import { type ReactNode, type Ref, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 
 const focusRing = { outline: '2px solid white', outlineOffset: -3 }
 
 export function EquipmentFilterDialog({
+  opener,
   title,
   disabled,
   children,
 }: {
+  opener: Ref<HTMLButtonElement>
   title: string
   disabled?: boolean
   children: ReactNode
@@ -32,6 +34,7 @@ export function EquipmentFilterDialog({
   return (
     <>
       <Button
+        ref={opener}
         color="info"
         fullWidth
         onClick={onOpen}

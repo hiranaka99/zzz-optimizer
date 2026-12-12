@@ -19,8 +19,9 @@ import { WengineToggle } from '@genshin-optimizer/zzz/ui'
 import type { IWengine } from '@genshin-optimizer/zzz/zood'
 import { CardContent, Grid, Skeleton, Stack, Typography } from '@mui/material'
 import { Box } from '@mui/system'
-import { memo, Suspense, useContext, useMemo } from 'react'
+import { memo, Suspense, useContext, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ActiveWengineFilters } from './ActiveFilters'
 import {
   EquipmentFilterDialog,
   EquipmentFilterToggle,
@@ -37,8 +38,9 @@ export function WengineFilter({
   const { database } = useDatabaseContext()
   const { optConfigId, optConfig } = useContext(OptConfigContext)
   const { t } = useTranslation(['page_optimize', 'page_wengine'])
+  const opener = useRef<HTMLButtonElement>(null)
   return (
-    <CardThemed bgt="light">
+    <CardThemed bgt="light" sx={{ minWidth: 0, flexBasis: '22rem' }}>
       <CardContent>
         <Stack spacing={1}>
           <Box
@@ -71,6 +73,7 @@ export function WengineFilter({
             </EquipmentFilterToggle>
           </Box>
           <EquipmentFilterDialog
+            opener={opener}
             title={t('page_wengine:wengineFilterTitle')}
             disabled={disabled || !optConfig.optWengine}
           >
@@ -90,6 +93,7 @@ export function WengineFilter({
               <WengineCondSelector wengines={wengines} />
             </Suspense>
           </EquipmentFilterDialog>
+          {optConfig.optWengine && <ActiveWengineFilters opener={opener} />}
         </Stack>
       </CardContent>
     </CardThemed>

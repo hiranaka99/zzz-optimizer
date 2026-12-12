@@ -1,7 +1,4 @@
-import {
-  createTestDBStorage,
-  createTestSandboxStorage,
-} from '@genshin-optimizer/common/database'
+import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
 import {
   allDiscSlotKeys,
   type DiscSlotKey,
@@ -72,7 +69,7 @@ export function setupRemielle() {
 }
 
 export function setupAnby(filters: Partial<OptConfig>) {
-  const database = new ZzzDatabase(1, createTestDBStorage('zzz'))
+  const database = new ZzzDatabase(1, createTestSandboxStorage())
   database.dbMeta.set({ optCharKey: 'Anby' })
   database.chars.getOrCreate('Anby')
   database.teams.getOrCreate('Anby')
@@ -106,13 +103,14 @@ export async function renderOptimize(
   const i18n = createInstance()
   await i18n.init({
     lng: 'en',
+    interpolation: { escapeValue: false },
     resources: {
       en: {
-        disc,
         header,
         page_wengine,
         ui,
         page_optimize,
+        disc,
         discNames_gen,
         wengineNames_gen,
         charNames_gen,

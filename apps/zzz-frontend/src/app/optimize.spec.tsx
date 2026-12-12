@@ -1,4 +1,5 @@
 import { createTestDBStorage } from '@genshin-optimizer/common/database'
+import { objKeyMap } from '@genshin-optimizer/common/util'
 import {
   allDiscSlotKeys,
   discSlotToMainStatKeys,
@@ -254,9 +255,106 @@ async function openOptimize(
     })
   }
   database.wengines.new(initialWengine('DemaraBatteryMarkII'))
-  await renderOptimize(database, true, testTheme)
-  return { database, configId }
+  const view = await renderOptimize(database, true, testTheme)
+  return { database, configId, view }
 }
+
+it('keeps focus and other builds usable while inspecting an unloaded W-Engine without equipping it', async () => {
+  const { database, configId } = await openOptimize()
+  const discIds = objKeyMap(
+    allDiscSlotKeys,
+    (slot) => database.discs.values.find((disc) => disc.slotKey === slot)!.id
+  )
+  act(() => {
+    const wengineId = database.wengines.new(initialWengine('SteamOven'))
+    database.optConfigs.newOrSetGeneratedBuildList(configId, {
+      buildDate: 1,
+      builds: [
+        { value: 42, discIds, wengineId },
+        { value: 41, discIds, wengineId: database.wengines.values[0].id },
+      ],
+    })
+  })
+  const assignments = () =>
+    [...database.discs.values, ...database.wengines.values].map(
+      ({ id, location }) => [id, location]
+    )
+  const before = assignments()
+  const first = screen.getByRole('button', {
+    name: 'Expand build 1',
+    expanded: false,
+  })
+  const second = screen.getByRole('button', { name: 'Expand build 2' })
+  act(() => first.focus())
+  fireEvent.click(first)
+  expect(
+    screen.getByRole('button', { name: 'Collapse build 1', expanded: true })
+  ).toBe(first)
+  expect(document.activeElement).toBe(first)
+  const details = screen.getByRole('region', { name: 'Build 1 details' })
+  expect(within(details).getByRole('status').textContent).toMatch(/loading/i)
+  expect(screen.getByRole('button', { name: 'Expand build 2' })).toBe(second)
+  fireEvent.click(second)
+  expect(
+    screen.getByRole('button', { name: 'Collapse build 2', expanded: true })
+  ).toBe(second)
+  fireEvent.click(second)
+  await within(details).findByRole('img', { name: 'Steam Oven' })
+  expect(within(details).queryByRole('status')).toBeNull()
+  expect(document.activeElement).toBe(first)
+  expect(assignments()).toEqual(before)
+  fireEvent.click(first)
+  expect(screen.queryByRole('region', { name: 'Build 1 details' })).toBeNull()
+  expect(
+    screen.getByRole('button', { name: 'Expand build 1', expanded: false })
+  ).toBe(first)
+  expect(document.activeElement).toBe(first)
+  expect(assignments()).toEqual(before)
+}, 30000)
+
+it('shows only changed stats alongside equipment before the full calculation sheet', async () => {
+  const { database, atkDisc } = setupRemielle()
+  database.teams.setTeammate('Remielle', null, 1)
+  const { equippedDiscs, equippedWengine } = database.chars.get('Remielle')!
+  database.optConfigs.newOrSetGeneratedBuildList(database.optConfigs.keys[0], {
+    buildDate: 1,
+    builds: [
+      {
+        value: 42,
+        discIds: { ...equippedDiscs, '1': atkDisc },
+        wengineId: equippedWengine,
+      },
+    ],
+  })
+  await renderOptimize(database)
+  fireEvent.click(screen.getByRole('button', { name: 'Expand build 1' }))
+  const details = within(
+    screen.getByRole('region', { name: 'Build 1 details' })
+  )
+  const changes = within(
+    await details.findByRole('list', { name: 'Changed stats vs equipped' })
+  )
+  expect(changes.getByText('Final ATK')).toBeTruthy()
+  expect(changes.getByText('Final DEF')).toBeTruthy()
+  expect(changes.queryByText('Final HP')).toBeNull()
+  expect(
+    details.getAllByRole('img', { name: 'Disc Piece Image' })
+  ).toHaveLength(allDiscSlotKeys.length)
+  expect(details.queryByText('Stats')).toBeNull()
+  const sheet = details.getByRole('button', {
+    name: 'Full calculation sheet',
+    expanded: false,
+  })
+  fireEvent.click(sheet)
+  expect(details.getByText('Stats')).toBeTruthy()
+  expect(details.getByText('Final HP')).toBeTruthy()
+  expect(
+    details.getByText('Luminize (Assist: Flower & Feather Dance)')
+  ).toBeTruthy()
+  fireEvent.click(sheet)
+  expect(details.queryByText('Stats')).toBeNull()
+  expect(changes.getByText('Final ATK')).toBeTruthy()
+}, 30000)
 
 it('marks the first visible Setup section in reading order as intersections change', async () => {
   const visibility = new Map<Element, (visible: boolean) => void>()
@@ -468,28 +566,131 @@ it('keeps W-Engine cards stable when eligibility is unchanged and updates counts
   ).toContain('2')
 }, 30000)
 
-it('keeps disc cards stable for rainbow changes and applies the latest set selection', async () => {
-  const renderCard = vi.fn()
-  await openOptimize({}, trackCards(renderCard))
-  renderCard.mockClear()
+async function openDiscFilters() {
   await act(async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Disc filters' }))
   })
+}
+
+it('keeps disc cards stable for rainbow changes', async () => {
+  const renderCard = vi.fn()
+  await openOptimize({}, trackCards(renderCard))
+  renderCard.mockClear()
+  await openDiscFilters()
   expect(renderCard).toHaveBeenCalled()
   renderCard.mockClear()
   fireEvent.click(screen.getByText('Allow rainbow builds'))
   expect(renderCard).not.toHaveBeenCalled()
-  const [first, second] = screen.getAllByText('Allow 4p')
-  fireEvent.click(first)
+})
+
+it('starts with any disc set and restricts only the chosen rule', async () => {
+  await openOptimize()
+  await openDiscFilters()
+  expect(screen.getByRole('heading', { name: 'Disc sets' })).toBeTruthy()
+  expect(screen.getByText('2p · Any set')).toBeTruthy()
+  expect(screen.getByText('4p · Any set')).toBeTruthy()
+  const first = screen.getByRole('button', { name: 'Allow 4p Astral Voice' })
+  const second = screen.getByRole('button', {
+    name: 'Allow 4p Bloodwing Nocturne',
+  })
+  expect(first.getAttribute('aria-pressed')).toBe('false')
   expect(second.getAttribute('aria-pressed')).toBe('false')
+  fireEvent.click(first)
+  expect(screen.getByText('4p · Astral Voice')).toBeTruthy()
+  expect(screen.getByText('2p · Any set')).toBeTruthy()
+  expect(first.getAttribute('aria-pressed')).toBe('true')
+  expect(second.getAttribute('aria-pressed')).toBe('false')
+})
+
+it('allows alternative disc sets and clears choices independently', async () => {
+  await openOptimize()
+  await openDiscFilters()
+  const first = screen.getByRole('button', { name: 'Allow 4p Astral Voice' })
+  const second = screen.getByRole('button', {
+    name: 'Allow 4p Bloodwing Nocturne',
+  })
+  const pair = screen.getByRole('button', {
+    name: 'Allow 2p Bloodwing Nocturne',
+  })
+  fireEvent.click(pair)
+  fireEvent.click(first)
   fireEvent.click(second)
+  expect(
+    screen.getByText('4p · Astral Voice or Bloodwing Nocturne')
+  ).toBeTruthy()
   expect(first.getAttribute('aria-pressed')).toBe('true')
   expect(second.getAttribute('aria-pressed')).toBe('true')
   fireEvent.click(first)
-  expect(first.getAttribute('aria-pressed')).toBe('false')
-  fireEvent.click(screen.getByText('Reset 4p filter'))
+  expect(screen.getByText('4p · Bloodwing Nocturne')).toBeTruthy()
+  fireEvent.click(second)
+  expect(screen.getByText('4p · Any set')).toBeTruthy()
+  expect(pair.getAttribute('aria-pressed')).toBe('true')
+
+  fireEvent.click(first)
+  fireEvent.click(screen.getByRole('button', { name: 'Reset 2p' }))
+  expect(screen.getByText('2p · Any set')).toBeTruthy()
   expect(first.getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(pair)
+  fireEvent.click(screen.getByRole('button', { name: 'Reset 4p' }))
+  expect(screen.getByText('4p · Any set')).toBeTruthy()
+  expect(first.getAttribute('aria-pressed')).toBe('false')
+  expect(screen.getByText('2p · Bloodwing Nocturne')).toBeTruthy()
 })
+
+it('keeps a chosen disc set with no eligible discs visible in relevant sets', async () => {
+  await openOptimize()
+  await openDiscFilters()
+  const name = 'Allow 2p Branch & Blade Song'
+  expect(screen.queryByRole('button', { name })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Show all sets' }))
+  fireEvent.click(screen.getByRole('button', { name, pressed: false }))
+  fireEvent.click(screen.getByRole('button', { name: 'Show relevant sets' }))
+  expect(screen.getByText('2p · Branch & Blade Song')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name, pressed: true }))
+  expect(screen.getByText('2p · Any set')).toBeTruthy()
+  expect(screen.queryByRole('button', { name })).toBeNull()
+}, 20000)
+
+it('reopens saved disc set rules and searches only the allowed combinations', async () => {
+  const { database, view } = await openOptimize({
+    optWengine: true,
+    useEquipped: true,
+  })
+  act(() => targetTurboVolt(database))
+  const search = () => {
+    fireEvent.keyDown(screen.getByRole('heading', { name: 'Disc sets' }), {
+      key: 'Escape',
+    })
+    fireEvent.click(screen.getByRole('button', { name: /^optimize$/i }))
+  }
+  await openDiscFilters()
+  fireEvent.click(screen.getByRole('button', { name: 'Allow 4p Astral Voice' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Allow 2p Astral Voice' }))
+  view.unmount()
+
+  await renderOptimize(new ZzzDatabase(1, database.storage))
+  await openDiscFilters()
+  expect(
+    screen.getByRole('button', { name: 'Allow 4p Astral Voice', pressed: true })
+  ).toBeTruthy()
+  expect(
+    screen.getByRole('button', { name: 'Allow 2p Astral Voice', pressed: true })
+  ).toBeTruthy()
+  search()
+  expect(
+    await screen.findByText(/no builds match/i, {}, { timeout: 10000 })
+  ).toBeTruthy()
+
+  // The only available layout has Astral Voice in slots 1–4 and Bloodwing in 5–6.
+  await openDiscFilters()
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Allow 2p Bloodwing Nocturne' })
+  )
+  search()
+  expect(
+    await screen.findByText(/Build 1:/, {}, { timeout: 10000 })
+  ).toBeTruthy()
+}, 30000)
 
 it('explains each missing input and enables Optimize when the last slot is filled', async () => {
   const { database, configId } = await openOptimize()
@@ -533,25 +734,173 @@ it('reports an empty set search only on Optimize and clears it when the filters 
   expect(start.disabled).toBe(false)
 })
 
+it('saves a DMG Bonus stat limit and toggles and removes it independently of ATK', async () => {
+  const { database, storage } = setupRemielle()
+  const view = await renderOptimize(database)
+  const button = (name: string) => screen.getByRole('button', { name })
+  const select = async (label: string, option: string, current?: string) => {
+    fireEvent.click(button(label))
+    if (current)
+      expect(
+        screen.getByRole('menuitemradio', { name: current, checked: true })
+      ).toBeTruthy()
+    fireEvent.click(
+      screen.getByRole(current ? 'menuitemradio' : 'menuitem', { name: option })
+    )
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+  }
+  await select('Add stat limit', 'ATK')
+  const atk = screen.getByRole('textbox', { name: 'Minimum ATK' })
+  fireEvent.change(atk, { target: { value: '1500' } })
+  fireEvent.blur(atk)
+  await select('Add stat limit', 'DMG Bonus%')
+  await select('DMG Bonus attribute: No attribute', 'Electric', 'No attribute')
+  await select('Electric DMG Bonus value type: Final', 'Combat', 'Final')
+  fireEvent.click(button('Minimum Electric DMG Bonus'))
+  const bonus = () =>
+    screen.getByRole<HTMLInputElement>('textbox', {
+      name: 'Maximum Electric DMG Bonus%',
+    })
+  act(() => bonus().focus())
+  fireEvent.change(bonus(), { target: { value: '12.5' } })
+  fireEvent.keyDown(bonus(), { key: 'Enter' })
+  expect(document.activeElement).toBe(bonus())
+  expect(bonus().value).toBe('12.5')
+  const toggle = () => button('Enable Electric DMG Bonus limit')
+  expect(toggle().getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(toggle())
+  expect(toggle().getAttribute('aria-pressed')).toBe('false')
+  expect(button('Enable ATK limit').getAttribute('aria-pressed')).toBe('true')
+
+  view.unmount()
+  await renderOptimize(new ZzzDatabase(1, storage))
+  expect(bonus().value).toBe('12.5')
+  expect(button('Electric DMG Bonus value type: Combat')).toBeTruthy()
+  expect(toggle().getAttribute('aria-pressed')).toBe('false')
+  fireEvent.click(toggle())
+  expect(toggle().getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(button('Delete Electric DMG Bonus limit'))
+  expect(screen.queryByRole('button', { name: /DMG Bonus/ })).toBeNull()
+  expect(screen.getByDisplayValue('1500')).toBe(
+    screen.getByRole('textbox', { name: 'Minimum ATK' })
+  )
+  expect(button('Enable ATK limit').getAttribute('aria-pressed')).toBe('true')
+}, 30000)
+
+it('removes only the requested set rule when all six slot counts stay the same', async () => {
+  const { database } = await openOptimize({
+    optWengine: true,
+    useEquipped: true,
+    setFilter2: ['BloodwingNocturne'],
+    setFilter4: ['ChaoticMetal'],
+  })
+  act(() => targetTurboVolt(database))
+  const slotCounts = () =>
+    allDiscSlotKeys.map((slot) => screen.getByText(`Disc ${slot}`).textContent)
+  const before = slotCounts()
+  const start = () =>
+    fireEvent.click(screen.getByRole('button', { name: /^optimize$/i }))
+  start()
+  expect(await screen.findByText(/no builds match/i)).toBeTruthy()
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Remove 4p set · Chaotic Metal' })
+  )
+  expect(screen.queryByText(/no builds match/i)).toBeNull()
+  expect(slotCounts()).toEqual(before)
+  expect(screen.queryByText('4p set · Chaotic Metal')).toBeNull()
+  expect(screen.getByText('2p set · Bloodwing Nocturne')).toBeTruthy()
+  start()
+  expect(
+    await screen.findByText(/Build 1:/, {}, { timeout: 10000 })
+  ).toBeTruthy()
+}, 30000)
+
+it('reopens saved disc filters with only the chosen restrictions cleared', async () => {
+  const { database, view } = await openOptimize({
+    levelLow: 10,
+    slot4: ['atk_'],
+    slot5: ['hp_'],
+    setFilter2: ['AstralVoice', 'BloodwingNocturne'],
+  })
+  expect(screen.getByText('2p set · 2 allowed')).toBeTruthy()
+  expect(screen.getByText('Disc levels · 10–15')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Remove Slot 4 · ATK%' }))
+  expect(screen.getByText('Disc 4').textContent).toContain('1')
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Remove Disc levels · 10–15' })
+  )
+  view.unmount()
+  await renderOptimize(new ZzzDatabase(1, database.storage))
+  expect(screen.queryByText(/Slot 4 ·/)).toBeNull()
+  expect(screen.queryByText(/Disc levels ·/)).toBeNull()
+  expect(screen.getByText('Slot 5 · HP%')).toBeTruthy()
+  await openDiscFilters()
+  expect(
+    screen.getByRole<HTMLInputElement>('slider', { name: 'Minimum disc level' })
+      .value
+  ).toBe('0')
+  const reset = screen.getByRole('button', { name: /reset 2p/i })
+  fireEvent.click(reset)
+  fireEvent.keyDown(reset, { key: 'Escape' })
+  expect(screen.queryByText('2p set · 2 allowed')).toBeNull()
+  expect(screen.getByText('Slot 5 · HP%')).toBeTruthy()
+}, 30000)
+
+it('distinguishes defaults and removes active equipment rules independently', async () => {
+  const { database } = await openOptimize({
+    wlevelLow: 20,
+    wEngineTypes: ['attack'],
+  })
+  act(() => targetTurboVolt(database))
+  const defaults = screen.getByRole('group', { name: 'Disc defaults' })
+  expect(within(defaults).getByText('Disc levels · 15')).toBeTruthy()
+  expect(within(defaults).getByText('4p + 2p only')).toBeTruthy()
+  expect(screen.queryByText(/Specialty ·/)).toBeNull()
+  expect(screen.queryByText(/W-Engine levels ·/)).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Optimize W-Engine' }))
+  const remove = (name: string) =>
+    act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: `Remove ${name}` }))
+    })
+  const start = screen.getByRole<HTMLButtonElement>('button', {
+    name: /^optimize$/i,
+  })
+  expect(screen.getByText('W-Engine levels · 20–60')).toBeTruthy()
+  await remove('Specialty · Attack')
+  expect(screen.queryByText(/Specialty ·/)).toBeNull()
+  expect(start.disabled).toBe(true)
+  await remove('Other agents’ discs excluded')
+  expect(start.disabled).toBe(false)
+  await remove('4p + 2p only')
+  await remove('Other agents’ W-Engines excluded')
+  expect(screen.getByText('W-Engine levels · 20–60')).toBeTruthy()
+  await remove('W-Engine levels · 20–60')
+  expect(screen.queryByText(/W-Engine levels ·/)).toBeNull()
+  expect(screen.getByRole('button', { name: 'W-Engine filters' })).toBe(
+    document.activeElement
+  )
+  expect(screen.getByText('Disc levels · 15')).toBeTruthy()
+  await remove('Disc levels · 15')
+  expect(screen.queryByRole('group', { name: 'Disc defaults' })).toBeNull()
+  expect(screen.queryByRole('button', { name: /^Remove / })).toBeNull()
+}, 30000)
+
 it('keeps focus when committing a stat limit and distinguishes empty, current and previous results', async () => {
   const { database, configId } = await openOptimize({
     optWengine: true,
     useEquipped: true,
-    statFilters: [
-      {
-        tag: { q: 'atk', qt: 'final' },
-        value: 0,
-        isMax: false,
-        disabled: false,
-      },
-    ],
   })
   act(() => targetTurboVolt(database))
-  const limit = screen.getByPlaceholderText('Stat Value')
+  fireEvent.click(screen.getByRole('button', { name: 'Add stat limit' }))
+  fireEvent.click(screen.getByRole('menuitem', { name: 'ATK' }))
+  const limit = screen.getByRole<HTMLInputElement>('textbox', {
+    name: 'Minimum ATK',
+  })
   act(() => limit.focus())
   fireEvent.change(limit, { target: { value: '999999' } })
   fireEvent.keyDown(limit, { key: 'Enter' })
   expect(limit.matches(':focus')).toBe(true)
+  expect(limit.value).toBe('999999')
 
   const start = () =>
     fireEvent.click(screen.getByRole('button', { name: /^optimize$/i }))
@@ -562,9 +911,8 @@ it('keeps focus when committing a stat limit and distinguishes empty, current an
   expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe(
     '100'
   )
-  fireEvent.click(
-    screen.getByRole('button', { name: 'Delete Stat Constraint' })
-  )
+  fireEvent.click(screen.getByRole('button', { name: 'Delete ATK limit' }))
+  expect(screen.queryByRole('textbox', { name: 'Minimum ATK' })).toBeNull()
   start()
   expect(
     await screen.findByText(/Build 1:/, {}, { timeout: 10000 })
