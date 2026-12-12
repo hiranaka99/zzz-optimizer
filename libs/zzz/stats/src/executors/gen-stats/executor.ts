@@ -46,7 +46,11 @@ export default async function runExecutor(_options: GenStatsExecutorSchema) {
   await formatAndWriteFiles(files)
   writeFileIfChanged(
     `${proj_path}/src/allStat_gen.json`,
-    JSON.stringify(allStat, undefined, 2)
+    JSON.stringify({ disc: allStat.disc, char: allStat.char }, undefined, 2)
+  )
+  writeFileIfChanged(
+    `${proj_path}/src/wengineStat_gen.json`,
+    JSON.stringify({ wengine: allStat.wengine }, undefined, 2)
   )
 
   return { success: true }

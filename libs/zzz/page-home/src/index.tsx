@@ -10,7 +10,7 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material'
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, startTransition, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IntroCard } from './IntroCard'
 import QuickLinksCard from './QuickLinksCard'
@@ -99,7 +99,8 @@ function PatchNotesCard() {
     notesRequest ??= fetchNotes()
     notesRequest.then(
       (body) => {
-        if (active) setText(body)
+        // Keep the mounted loading message until the markdown chunk is ready.
+        if (active) startTransition(() => setText(body))
       },
       () => {
         notesRequest = undefined // Retry on a subsequent visit.
@@ -125,11 +126,7 @@ function PatchNotesCard() {
       <CardContent>
         {text === undefined && 'Loading...'}
         {text === null && 'Patch notes unavailable.'}
-        {text && (
-          <Suspense fallback="Loading...">
-            <ReleaseMarkdown text={text} />
-          </Suspense>
-        )}
+        {text && <ReleaseMarkdown text={text} />}
       </CardContent>
     </CardThemed>
   )

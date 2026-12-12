@@ -117,11 +117,20 @@ if (process.argv.includes('--check')) {
     /\/node_modules\/(react-markdown|remark-gfm)\//,
     'Eager release notes parser'
   )
-  checkModules(home, /\/zzz\/stats\/src\/allStat_gen\.json/, 'Eager game stats')
+  checkModules(
+    home.union(pages.get('settings')),
+    /\/zzz\/stats\/src\/\w+_gen\.json/,
+    'Game stats reached Home or Settings'
+  )
+  checkModules(
+    pages.get('wengines'),
+    /\/zzz\/stats\/src\/(allStat_gen\.json|mappedStats\/char\/)/,
+    'Agent stats reached the W-Engine inventory'
+  )
   checkModules(
     roster,
-    /\/zzz\/formula\/src\/calculator\.ts$/,
-    'Eager roster calculator'
+    /\/zzz\/(formula\/src\/calculator\.ts$|stats\/src\/mappedStats\/)/,
+    'Eager roster calculator or skill mappings'
   )
   const formulaFiles = [...startup]
     .flatMap((file) => chunks.get(file).moduleIds)

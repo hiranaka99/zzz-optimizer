@@ -2,7 +2,6 @@ import {
   useDataEntryBase,
   useDataManagerValues,
 } from '@genshin-optimizer/common/database-ui'
-import { useBoolState } from '@genshin-optimizer/common/react-util'
 import { ImgIcon, SortByButton } from '@genshin-optimizer/common/ui'
 import {
   filterFunction,
@@ -33,9 +32,7 @@ import { LocationOptionsProvider } from '@genshin-optimizer/zzz/ui/location'
 import { WengineToggle } from '@genshin-optimizer/zzz/ui/toggles'
 import {
   WENGINE_ROW_CARD_HEIGHT_PX,
-  WengineEditor,
   WengineRowCard,
-  WengineSelectionModal,
   wengineFilterConfigs,
   wengineSortConfigs,
   wengineSortMap,
@@ -43,6 +40,7 @@ import {
 import AddIcon from '@mui/icons-material/Add'
 import { Box, Button } from '@mui/material'
 import {
+  lazy,
   Suspense,
   useCallback,
   useDeferredValue,
@@ -52,6 +50,16 @@ import {
 import { useTranslation } from 'react-i18next'
 import WengineFilter, { useWengineFilterTotals } from './WengineFilter'
 
+const WengineSelectionModal = lazy(() =>
+  import('./modals.js').then(({ WengineSelectionModal }) => ({
+    default: WengineSelectionModal,
+  }))
+)
+const WengineEditor = lazy(() =>
+  import('./modals.js').then(({ WengineEditor }) => ({
+    default: WengineEditor,
+  }))
+)
 const sortKeys = Object.keys(wengineSortMap)
 export default function PageWengine() {
   const { t } = useTranslation([
@@ -73,8 +81,8 @@ export default function PageWengine() {
     [t]
   )
   const { database } = useDatabaseContext()
-  const [newWengineModalShow, onNewWengineModalShow, onNewWengineModalHide] =
-    useBoolState(false)
+  // Keep the filter state after closing, but defer the first import until needed.
+  const [newWengineModalShow, setNewWengineModalShow] = useState<boolean>()
   const displayWengine = useDataEntryBase(database.displayWengine)
   const [searchTerm, setSearchTerm] = useState('')
   const deferredSearchTerm = useDeferredValue(searchTerm)
@@ -227,18 +235,22 @@ export default function PageWengine() {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
       <Suspense fallback={false}>
-        <WengineSelectionModal
-          show={newWengineModalShow}
-          onHide={onNewWengineModalHide}
-          onSelect={newWengine}
-        />
+        {newWengineModalShow !== undefined && (
+          <WengineSelectionModal
+            show={newWengineModalShow}
+            onHide={() => setNewWengineModalShow(false)}
+            onSelect={newWengine}
+          />
+        )}
       </Suspense>
       <Suspense fallback={false}>
-        <WengineEditor
-          wengineId={editWengineId}
-          footer
-          onClose={resetEditWengine}
-        />
+        {editWengineId && (
+          <WengineEditor
+            wengineId={editWengineId}
+            footer
+            onClose={resetEditWengine}
+          />
+        )}
       </Suspense>
       <CommandBar
         chips={
@@ -285,7 +297,7 @@ export default function PageWengine() {
         />
         <Button
           size="small"
-          onClick={onNewWengineModalShow}
+          onClick={() => setNewWengineModalShow(true)}
           startIcon={<AddIcon />}
         >
           {t('addWengineShort')}

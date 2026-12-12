@@ -10,7 +10,7 @@ import {
   allWengineRarityKeys,
 } from '@genshin-optimizer/zzz/consts'
 import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
-import { getWengineStat } from '@genshin-optimizer/zzz/stats'
+import { getWengineStat } from '@genshin-optimizer/zzz/stats/wengine'
 import { LocationFilterMultiAutocomplete } from '@genshin-optimizer/zzz/ui/character'
 import { WengineRarityToggle } from '@genshin-optimizer/zzz/ui/toggles'
 import BusinessCenterIcon from '@mui/icons-material/BusinessCenter'

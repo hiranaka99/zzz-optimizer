@@ -1,9 +1,12 @@
 import { clamp, transposeArray } from '@genshin-optimizer/common/util'
 import { allWengineKeys, type WengineKey } from '@genshin-optimizer/zzz/consts'
-import { allStats } from './allStats'
+import type { AllStats } from './allStats'
+import { wengine } from './wengineStat_gen.json'
+
+const wengines = wengine as unknown as AllStats['wengine']
 
 export function getWengineStat(wKey: WengineKey) {
-  return allStats.wengine[wKey]
+  return wengines[wKey]
 }
 
 const atk_multiplier = [

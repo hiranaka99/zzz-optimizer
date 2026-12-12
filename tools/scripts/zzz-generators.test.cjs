@@ -81,7 +81,7 @@ test('a change in W-Engine base ATK refreshes both the individual and combined s
   fs.writeFileSync(input, JSON.stringify(weapon))
   f.run()
   const individual = join('libs/zzz/stats/Data/Wengine/WeepingCradle.json')
-  const combined = join('libs/zzz/stats/src/allStat_gen.json')
+  const combined = join('libs/zzz/stats/src/wengineStat_gen.json')
   assert.deepEqual(f.rewritten(), [individual, combined].sort())
   assert.equal(require(f.file(individual)).base_statvalue, 47)
   assert.equal(

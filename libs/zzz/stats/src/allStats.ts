@@ -1,9 +1,14 @@
-import * as allStat_gen from './allStat_gen.json'
+import { char, disc } from './allStat_gen.json'
 // Make sure these are type-only imports/exports.
 // Importing the executor is quite costly.
 import type { AllStats } from './executors/gen-stats/executor'
+import { wengine } from './wengineStat_gen.json'
 
-const allStats = allStat_gen as unknown as AllStats
+const allStats = {
+  disc,
+  char,
+  wengine,
+} as unknown as AllStats
 
 export type { AllStats }
 export { allStats }
