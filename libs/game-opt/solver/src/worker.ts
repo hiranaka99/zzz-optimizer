@@ -1,7 +1,7 @@
 import type { NumTagFree } from '@genshin-optimizer/pando/engine'
 import { executionStr } from '@genshin-optimizer/pando/engine'
 import type { BuildResult, Candidate, Progress, Work } from './common.js'
-import { splitThreshold } from './common.js'
+import { minKeep } from './common.js'
 import { splitSubwork } from './split.js'
 
 const cleanThreshold = 3000 // clean results if there are more results than this
@@ -28,6 +28,7 @@ export class Worker {
 
   subworks: Subwork[] = []
   builds: BuildResult[] = []
+  private readonly evaluators = new Map<string, Evaluator>()
 
   progress: Progress = {
     computed: 0,
@@ -59,18 +60,37 @@ export class Worker {
         count,
       }))
     )
-    if (subworks.length === works.length) this.spreadSubworks()
   }
 
   steal(maxKeep: number): Work[] {
     const { subworks, progress } = this
-    maxKeep = Math.floor(Math.max(maxKeep, splitThreshold))
-    let quota = progress.remaining - maxKeep // steal a little more than this
+    let quota = progress.remaining - Math.max(Math.floor(maxKeep), minKeep)
     if (quota <= 0) return []
+    let whole = 0
+    while (subworks[whole].count <= quota) quota -= subworks[whole++].count
+    const stealing = subworks.splice(0, whole)
 
-    const stealLen = subworks.findIndex((w) => (quota -= w.count) <= 0) + 1
-    const stealing = subworks.splice(0, stealLen || subworks.length)
-    progress.remaining = maxKeep + quota
+    // Divide the next Cartesian product along its widest slot. This works
+    // even for a single group below the normal evaluation split threshold.
+    if (quota > 0) {
+      const next = subworks[0]
+      const slot = next.candidates.reduce(
+        (best, c, i, slots) => (c.length > slots[best].length ? i : best),
+        0
+      )
+      const choices = next.candidates[slot]
+      const perChoice = next.count / choices.length
+      const take = Math.floor(quota / perChoice)
+      if (take) {
+        const candidates = [...next.candidates]
+        candidates[slot] = choices.slice(0, take)
+        const count = take * perChoice
+        stealing.push({ ...next, candidates, count })
+        next.candidates[slot] = choices.slice(take)
+        next.count -= count
+      }
+    }
+    for (const work of stealing) progress.remaining -= work.count
     return stealing.map(({ candidates, count }) => ({
       ids: candidates.map((cnds) => cnds.map((c) => c.id)),
       count,
@@ -82,63 +102,64 @@ export class Worker {
   }
 
   compute(): void {
-    const subwork = this.subworks.pop()
-    if (!subwork) return
-    this.spreadSubworks()
+    const next = this.subworks.pop()
+    if (!next) return
+    next.minimum[0] = this.minimum[0]
+    const subwork = splitSubwork(next, this)
+    if (Array.isArray(subwork)) {
+      this.subworks.push(...subwork)
+      return
+    }
 
     const { progress, topN } = this
     const { nodes, minimum, candidates, count } = subwork
-    const f = compile(nodes, minimum, topN, 'q', candidates.length)
+    const f = compile(
+      nodes,
+      minimum,
+      topN,
+      'q',
+      candidates.length,
+      this.evaluators
+    )
     const { failed, results } = f(candidates, this.minimum[0])
     progress.computed += count
     progress.failed += failed
     progress.remaining -= count
     this.builds.push(...results)
+    this.builds.sort((a, b) => b.value - a.value).splice(topN)
+    if (this.builds.length === topN)
+      this.minimum[0] = Math.max(this.minimum[0], this.builds[topN - 1].value)
   }
 
   setOptThreshold(threshold: number): void {
+    if (!(threshold > this.minimum[0])) return
     this.minimum[0] = threshold
     this.builds = this.builds.filter((b) => b.value >= threshold)
   }
 
   resetProgress(): { builds: BuildResult[] } & Progress {
-    const { progress, topN, builds, minimum } = this
-    builds.sort((a, b) => b.value - a.value).splice(topN)
-    if (builds.length === topN) minimum[0] = builds[topN - 1].value
-
+    const { progress, builds } = this
     const out = { builds: [...builds], ...progress }
     progress.computed = 0
     progress.failed = 0
     progress.skipped = 0
     return out
   }
-
-  /** Ensure the last subwork is smaller than `splitThreshold` */
-  spreadSubworks(): void {
-    const { subworks, minimum } = this
-    while (subworks.length) {
-      const subwork = subworks.pop()!
-      subwork.minimum[0] = minimum[0] // in case the threshold was updated
-      const splitted = splitSubwork(subwork, this)
-      if (Array.isArray(splitted)) subworks.push(...splitted)
-      else {
-        subworks.push(splitted)
-        return
-      }
-    }
-  }
 }
+
+type Evaluator = (
+  candidates: Candidate[][],
+  m0: number
+) => { failed: number; results: BuildResult[] }
 
 function compile(
   nodes: NumTagFree[],
   minimum: number[],
   topN: number,
   dynTagCat: string,
-  slotCount: number
-): (
-  candidates: Candidate[][],
-  m0: number
-) => { failed: number; results: BuildResult[] } {
+  slotCount: number,
+  cache: Map<string, Evaluator>
+): Evaluator {
   const slotIds = [...new Array(slotCount)].map((_, i) => i)
   const cnds = slotIds.map((i) => `cnds${i}`) // cnds0, cnds1, ..
   const cs = slotIds.map((i) => `c${i}`) // c0, c1, ..
@@ -166,5 +187,10 @@ ${forEachO.join('')}
   out.push({ids:[${ids}],value:${names.get(nodes[0])}})
 ${forEachC.join('')}
 return{failed,results:out}`
-  return new Function('candidates', 'm', body) as any
+  let evaluate = cache.get(body)
+  if (!evaluate) {
+    evaluate = new Function('candidates', 'm', body) as Evaluator
+    cache.set(body, evaluate)
+  }
+  return evaluate
 }
