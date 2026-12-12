@@ -7,6 +7,8 @@
   "removeWengine": "Are you sure you want to remove {{value}}?",
   "addWengine": "Add New Wengine",
   "addWengineShort": "Add W-Engine",
+  "selectWengine": "Select a W-Engine",
+  "noCatalogMatches": "No W-Engines match your search and filters.",
   "cantDeleteLock": "Cannot delete wengine because it is locked",
   "button": {
     "deleteWengines": "Delete Wengines",
