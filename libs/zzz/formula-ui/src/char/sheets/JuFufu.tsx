@@ -45,7 +45,7 @@ const sheet = createBaseSheet(key, {
       conditional: {
         label: ch('tigersRoarHit'),
         metadata: cond.tigers_roar_hit,
-        fields: [fieldForBuff(buff.ability_stun_)],
+        fields: [{ ...fieldForBuff(buff.ability_stun_), showZero: true }],
       },
     },
   ],
