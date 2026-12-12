@@ -62,6 +62,7 @@ import {
   characterSortConfigs,
   characterSortMap,
 } from './CharacterSort'
+import { useCharacterNames } from './CharacterTrans'
 
 type CharacterSingleSelectionModalProps = {
   show: boolean
@@ -102,6 +103,7 @@ function CharacterSingleSelectionModalBody({
   const displayCharacter = useDataEntryBase(database.displayCharacter)
   const deferredSearchTerm = useDeferredValue(searchTerm)
   const deferredState = useDeferredValue(displayCharacter)
+  const { names, nameOrder } = useCharacterNames()
   const characterKeyList = useMemo(() => {
     const { attribute, specialtyType, sortType, ascending } = deferredState
     const sortByKeys = [
@@ -112,17 +114,28 @@ function CharacterSingleSelectionModalBody({
       .filter(
         filterFunction(
           { attribute, specialtyType, name: deferredSearchTerm },
-          characterFilterConfigs(database)
+          characterFilterConfigs(database, names)
         )
       )
       .filter((ck) => (characterFilter ? characterFilter(ck) : true))
       .sort(
-        sortFunction(sortByKeys, ascending, characterSortConfigs(database), [
-          'new',
-        ])
+        sortFunction(
+          sortByKeys,
+          ascending,
+          characterSortConfigs(database, nameOrder),
+          ['new']
+        )
       )
     return filteredKeys
-  }, [deferredState, newFirst, deferredSearchTerm, database, characterFilter])
+  }, [
+    deferredState,
+    newFirst,
+    deferredSearchTerm,
+    database,
+    characterFilter,
+    names,
+    nameOrder,
+  ])
 
   const onClose = () => {
     setSearchTerm('')

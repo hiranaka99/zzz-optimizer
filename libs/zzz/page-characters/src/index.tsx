@@ -25,6 +25,7 @@ import {
   characterFilterConfigs,
   characterSortConfigs,
   characterSortMap,
+  useCharacterNames,
 } from '@genshin-optimizer/zzz/ui/character'
 import {
   CommandBar,
@@ -45,11 +46,13 @@ import {
   Suspense,
   useCallback,
   useDeferredValue,
+  useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useMatch, useNavigate } from 'react-router-dom'
+import { useLocation, useMatch, useNavigate } from 'react-router-dom'
 
 const RosterEditor = lazy(() =>
   import('@genshin-optimizer/zzz/formula-ui/roster-editor').then(
@@ -67,6 +70,11 @@ export default function PageCharacter() {
   const compactSort = useMediaQuery(theme.breakpoints.down('lg'))
   const { database } = useDatabaseContext()
   const navigate = useNavigate()
+  const { state } = useLocation()
+  const addButtonRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (state?.focusAddCharacter) addButtonRef.current?.focus()
+  }, [state])
   const {
     params: { characterKey: characterKeyRaw },
   } = useMatch({ path: '/characters/:characterKey', end: false }) ?? {
@@ -98,6 +106,7 @@ export default function PageCharacter() {
     [database.chars, navigate]
   )
   const charKeys = useDataManagerKeys(database.chars)
+  const { names, nameOrder } = useCharacterNames()
   const totalCharNum = charKeys.length
   const filteredCharKeys = useMemo(() => {
     const { attribute, specialtyType, rarity, sortType, ascending } =
@@ -106,18 +115,25 @@ export default function PageCharacter() {
       .filter(
         filterFunction(
           { attribute, specialtyType, rarity, name: deferredSearchTerm },
-          characterFilterConfigs(database)
+          characterFilterConfigs(database, names)
         )
       )
       .sort(
         sortFunction(
           characterSortMap[sortType] ?? [],
           ascending,
-          characterSortConfigs(database),
+          characterSortConfigs(database, nameOrder),
           ['new']
         )
       )
-  }, [displayCharacter, charKeys, deferredSearchTerm, database])
+  }, [
+    displayCharacter,
+    charKeys,
+    deferredSearchTerm,
+    database,
+    names,
+    nameOrder,
+  ])
 
   const { specialtyType, attribute, rarity, sortType, ascending } =
     displayCharacter
@@ -146,6 +162,7 @@ export default function PageCharacter() {
 
   const addButton = (
     <Button
+      ref={addButtonRef}
       size="small"
       sx={{
         minHeight: { xs: 44, md: 32 },
