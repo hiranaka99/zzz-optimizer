@@ -922,12 +922,18 @@ it('allows alternative disc sets and clears choices independently', async () => 
   expect(pair.getAttribute('aria-pressed')).toBe('true')
 
   fireEvent.click(first)
-  fireEvent.click(screen.getByRole('button', { name: 'Reset 2p' }))
+  const resetPair = screen.getByRole('button', { name: 'Reset 2p' })
+  await act(async () => resetPair.focus())
+  await act(async () => {
+    fireEvent.click(resetPair)
+  })
   expect(document.activeElement).toBe(screen.getByText('2p · Any set'))
   expect(first.getAttribute('aria-pressed')).toBe('true')
   fireEvent.click(pair)
-  fireEvent.click(screen.getByRole('button', { name: 'Reset 4p' }))
-  expect(screen.getByText('4p · Any set')).toBeTruthy()
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Reset 4p' }))
+  })
+  expect(document.activeElement).toBe(screen.getByText('4p · Any set'))
   expect(first.getAttribute('aria-pressed')).toBe('false')
   expect(screen.getByText('2p · Bloodwing Nocturne')).toBeTruthy()
 })
