@@ -2,7 +2,6 @@ import { useDataEntryBase } from '@genshin-optimizer/common/database-ui'
 import {
   CardThemed,
   ImgIcon,
-  ModalWrapper,
   SortByButton,
   SqBadge,
 } from '@genshin-optimizer/common/ui'
@@ -32,15 +31,12 @@ import { useCharacter, useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import { getCharStat } from '@genshin-optimizer/zzz/stats'
 import { ElementIcon } from '@genshin-optimizer/zzz/svgicons'
 import Block from '@mui/icons-material/Block'
-import CloseIcon from '@mui/icons-material/Close'
 import {
   Box,
   CardActionArea,
   CardContent,
   Divider,
   Grid,
-  IconButton,
-  Skeleton,
   TextField,
   Typography,
   useTheme,
@@ -50,6 +46,8 @@ import type { ChangeEvent } from 'react'
 import { Suspense, useDeferredValue, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CharSpecialtyToggle, ElementToggle } from '../toggles'
+import { CharacterDialog } from './CharacterDialog'
+import { CharacterLoading } from './CharacterLoading'
 import {
   type CharacterSortKey,
   characterFilterConfigs,
@@ -58,6 +56,7 @@ import {
 } from './CharacterSort'
 
 type CharacterSingleSelectionModalProps = {
+  title?: string
   show: boolean
   onHide: () => void
   onSelect: (cKey: CharacterKey | null) => void
@@ -70,17 +69,24 @@ export function CharacterSingleSelectionModal(
   props: CharacterSingleSelectionModalProps
 ) {
   const [searchTerm, setSearchTerm] = useState('')
+  const onClose = () => {
+    setSearchTerm('')
+    props.onHide()
+  }
   return props.show ? (
-    <CharacterSingleSelectionModalBody
-      {...props}
-      searchTerm={searchTerm}
-      setSearchTerm={setSearchTerm}
-    />
+    <CharacterDialog title={props.title} onClose={onClose}>
+      <Suspense fallback={<CharacterLoading />}>
+        <CharacterSingleSelectionModalBody
+          {...props}
+          searchTerm={searchTerm}
+          setSearchTerm={setSearchTerm}
+        />
+      </Suspense>
+    </CharacterDialog>
   ) : null
 }
 
 function CharacterSingleSelectionModalBody({
-  show,
   onHide,
   onSelect,
   newFirst = false,
@@ -118,11 +124,6 @@ function CharacterSingleSelectionModalBody({
     return filteredKeys
   }, [deferredState, newFirst, deferredSearchTerm, database, characterFilter])
 
-  const onClose = () => {
-    setSearchTerm('')
-    onHide()
-  }
-
   const filterSearchSortProps = {
     searchTerm: searchTerm,
     onChangeSpecialtyFilter: (specialtyType: SpecialtyKey[]) => {
@@ -144,42 +145,34 @@ function CharacterSingleSelectionModalBody({
 
   return (
     <CharacterSelectionModalBase
-      show={show}
       charactersToShow={characterKeyList}
       filterSearchSortProps={filterSearchSortProps}
-      onClose={onClose}
     >
-      <CardContent sx={{ flex: '1', overflow: 'auto' }}>
-        <Suspense
-          fallback={
-            <Skeleton variant="rectangular" width="100%" height={1000} />
-          }
-        >
-          <Grid container spacing={0.5} columns={{ xs: 1, sm: 2, lg: 3 }}>
-            {showNone && (
-              <Grid size={1}>
-                <CharacterCard
-                  characterKey={undefined}
-                  onClick={() => {
-                    onHide()
-                    onSelect(null)
-                  }}
-                />
-              </Grid>
-            )}
-            {characterKeyList.map((characterKey) => (
-              <Grid key={characterKey} size={1}>
-                <CharacterCard
-                  characterKey={characterKey}
-                  onClick={() => {
-                    onHide()
-                    onSelect(characterKey)
-                  }}
-                />
-              </Grid>
-            ))}
-          </Grid>
-        </Suspense>
+      <CardContent sx={{ flex: 1, minHeight: 160, overflow: 'auto' }}>
+        <Grid container spacing={0.5} columns={{ xs: 1, sm: 2, lg: 3 }}>
+          {showNone && (
+            <Grid size={1}>
+              <CharacterCard
+                characterKey={undefined}
+                onClick={() => {
+                  onHide()
+                  onSelect(null)
+                }}
+              />
+            </Grid>
+          )}
+          {characterKeyList.map((characterKey) => (
+            <Grid key={characterKey} size={1}>
+              <CharacterCard
+                characterKey={characterKey}
+                onClick={() => {
+                  onHide()
+                  onSelect(characterKey)
+                }}
+              />
+            </Grid>
+          ))}
+        </Grid>
       </CardContent>
     </CharacterSelectionModalBase>
   )
@@ -219,19 +212,15 @@ type FilterSearchSortProps = {
 }
 
 type CharacterSelectionModalBaseProps = {
-  show: boolean
   charactersToShow: CharacterKey[]
   filterSearchSortProps: FilterSearchSortProps
-  onClose: () => void
   children: React.ReactNode
 }
 const sortKeys = Object.keys(characterSortMap)
 
 function CharacterSelectionModalBase({
-  show,
   charactersToShow,
   filterSearchSortProps,
-  onClose,
   children,
 }: CharacterSelectionModalBaseProps) {
   const { t } = useTranslation('page_characters')
@@ -266,91 +255,71 @@ function CharacterSelectionModalBase({
   const { specialtyType, attribute, sortType, ascending } = displayCharacter
 
   return (
-    <ModalWrapper
-      open={show}
-      onClose={onClose}
-      containerProps={{
-        sx: {
-          height: '100vh',
-          p: { xs: 1 },
-        },
-      }}
-    >
-      <CardThemed
+    <>
+      <CardContent
         sx={{
           display: 'flex',
           flexDirection: 'column',
-          height: '100%',
+          gap: 1,
         }}
       >
-        <CardContent
+        <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+            <CharSpecialtyToggle
+              onChange={(specialtyType) =>
+                database.displayCharacter.set({ specialtyType })
+              }
+              value={specialtyType}
+              totals={charSpecialtyTotals}
+              size="small"
+            />
+            <ElementToggle
+              onChange={(attribute) =>
+                database.displayCharacter.set({ attribute })
+              }
+              value={attribute}
+              totals={attributeTotals}
+              size="small"
+            />
+          </Box>
+        </Box>
+        <Box
           sx={{
             display: 'flex',
-            flexDirection: 'column',
             gap: 1,
           }}
         >
-          <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-              <CharSpecialtyToggle
-                onChange={(specialtyType) =>
-                  database.displayCharacter.set({ specialtyType })
-                }
-                value={specialtyType}
-                totals={charSpecialtyTotals}
-                size="small"
-              />
-              <ElementToggle
-                onChange={(attribute) =>
-                  database.displayCharacter.set({ attribute })
-                }
-                value={attribute}
-                totals={attributeTotals}
-                size="small"
-              />
-            </Box>
-            <IconButton sx={{ ml: 'auto' }} onClick={() => onClose()}>
-              <CloseIcon />
-            </IconButton>
-          </Box>
-          <Box
-            sx={{
-              display: 'flex',
-              gap: 1,
+          <TextField
+            autoFocus
+            value={filterSearchSortProps.searchTerm}
+            onChange={(e: ChangeEvent<HTMLTextAreaElement>) =>
+              filterSearchSortProps.onChangeSearch(e)
+            }
+            label={t('characterName')}
+            size="small"
+            sx={{ height: '100%', mr: 'auto' }}
+            slotProps={{
+              input: {
+                sx: { height: '100%' },
+              },
             }}
-          >
-            <TextField
-              autoFocus
-              value={filterSearchSortProps.searchTerm}
-              onChange={(e: ChangeEvent<HTMLTextAreaElement>) =>
-                filterSearchSortProps.onChangeSearch(e)
-              }
-              label={t('characterName')}
-              size="small"
-              sx={{ height: '100%', mr: 'auto' }}
-              slotProps={{
-                input: {
-                  sx: { height: '100%' },
-                },
-              }}
-            />
-            <SortByButton
-              sortKeys={sortKeys}
-              value={sortType}
-              onChange={(sortType) =>
-                filterSearchSortProps.onChangeSort(sortType)
-              }
-              ascending={ascending}
-              onChangeAsc={(ascending) =>
-                filterSearchSortProps.onChangeAsc(ascending)
-              }
-            />
-          </Box>
-        </CardContent>
-        <Divider />
-        {children}
-      </CardThemed>
-    </ModalWrapper>
+          />
+          <SortByButton
+            sortKeys={sortKeys}
+            value={sortType}
+            onChange={(sortType) =>
+              filterSearchSortProps.onChangeSort(sortType)
+            }
+            ascending={ascending}
+            onChangeAsc={(ascending) =>
+              filterSearchSortProps.onChangeAsc(ascending)
+            }
+          />
+        </Box>
+      </CardContent>
+      <Divider />
+      {children}
+    </>
   )
 }
 

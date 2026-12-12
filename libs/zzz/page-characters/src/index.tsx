@@ -21,11 +21,13 @@ import { getCharStat } from '@genshin-optimizer/zzz/stats'
 import type { CharacterSortKey } from '@genshin-optimizer/zzz/ui/character'
 import {
   CharacterCard,
+  CharacterEditorDialog,
   CharacterSingleSelectionModal,
   characterFilterConfigs,
   characterSortConfigs,
   characterSortMap,
 } from '@genshin-optimizer/zzz/ui/character'
+import { CharacterLoading } from '@genshin-optimizer/zzz/ui/character-loading'
 import {
   CommandBar,
   CommandBarCount,
@@ -44,7 +46,9 @@ import {
   Suspense,
   useCallback,
   useDeferredValue,
+  useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -84,6 +88,20 @@ export default function PageCharacter() {
     return characterKeyRaw as CharacterKey
   }, [characterKeyRaw, navigate])
   const [newCharacter, setnewCharacter] = useState(false)
+  const closeEditor = () => navigate('/characters')
+  const addButton = useRef<HTMLButtonElement>(null)
+  const editorOpen = !!characterKey
+  const wasEditing = useRef(false)
+  useEffect(() => {
+    // The modal restores focus unless its opener left the roster.
+    if (
+      wasEditing.current &&
+      !editorOpen &&
+      document.activeElement === document.body
+    )
+      addButton.current?.focus()
+    wasEditing.current = editorOpen
+  }, [editorOpen])
 
   const editCharacter = useCallback(
     (characterKey: CharacterKey | null) => {
@@ -152,21 +170,20 @@ export default function PageCharacter() {
       }}
     >
       {characterKey && (
-        <Suspense fallback={null}>
-          <RosterEditor
-            characterKey={characterKey}
-            onClose={() => navigate('/characters')}
-          />
-        </Suspense>
+        <CharacterEditorDialog
+          characterKey={characterKey}
+          onClose={closeEditor}
+        >
+          <RosterEditor characterKey={characterKey} onClose={closeEditor} />
+        </CharacterEditorDialog>
       )}
-      <Suspense fallback={false}>
-        <CharacterSingleSelectionModal
-          show={newCharacter}
-          onHide={() => setnewCharacter(false)}
-          onSelect={editCharacter}
-          newFirst={true}
-        />
-      </Suspense>
+      <CharacterSingleSelectionModal
+        title={t('addNew')}
+        show={newCharacter}
+        onHide={() => setnewCharacter(false)}
+        onSelect={editCharacter}
+        newFirst={true}
+      />
       <CommandBar>
         <CommandBarSearch
           value={searchTerm}
@@ -211,6 +228,7 @@ export default function PageCharacter() {
           }
         />
         <Button
+          ref={addButton}
           size="small"
           onClick={() => setnewCharacter(true)}
           startIcon={<AddIcon />}
@@ -218,14 +236,7 @@ export default function PageCharacter() {
           {t('addNew')}
         </Button>
       </CommandBar>
-      <Suspense
-        fallback={
-          <Skeleton
-            variant="rectangular"
-            sx={{ width: '100%', height: '100%', minHeight: 5000 }}
-          />
-        }
-      >
+      <Suspense fallback={<CharacterLoading />}>
         <Box
           sx={{
             display: 'grid',

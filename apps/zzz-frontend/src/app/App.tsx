@@ -4,6 +4,7 @@ import { setDebugMode } from '@genshin-optimizer/pando/engine'
 import { DatabaseProvider } from '@genshin-optimizer/zzz/db-ui'
 import '@genshin-optimizer/zzz/i18n' // import to load translations
 import { theme } from '@genshin-optimizer/zzz/theme'
+import { CharacterLoading } from '@genshin-optimizer/zzz/ui/character-loading'
 import {
   Box,
   Container,
@@ -109,7 +110,14 @@ function Content() {
               <Route index element={<PageHome />} />
               <Route path="/discs" element={<PageDiscs />} />
               <Route path="/optimize" element={<PageOptimize />} />
-              <Route path="/characters/*" element={<PageCharacters />} />
+              <Route
+                path="/characters/*"
+                element={
+                  <Suspense fallback={<CharacterLoading />}>
+                    <PageCharacters />
+                  </Suspense>
+                }
+              />
               <Route path="/wengines" element={<PageWengines />} />
               <Route path="/settings" element={<PageSettings />} />
             </Routes>
