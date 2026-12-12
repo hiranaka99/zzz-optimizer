@@ -68,6 +68,10 @@ const m6_contamination_addlMult_ = ownBuff.combat.addlMult_.add(
   )
 )
 
+const core_totalize_addlMult_ = ownBuff.combat.addlMult_.add(
+  isStunned.ifOn(percent(subscript(char.core, dm.core.totalize_addlMult_)))
+)
+
 const sheet = register(
   key,
   // Handles base stats, core stats and Mindscapes 3 + 5
@@ -99,6 +103,16 @@ const sheet = register(
       m6_radiantEdge_addlMult_,
       core_contamination_addlMult_,
       m6_contamination_addlMult_
+    ),
+    dmgDazeAndAnomOverride(
+      dm,
+      'chain',
+      'UltimateEternalImprisonment',
+      0,
+      { ...baseTag, damageType1: 'ult' },
+      'atk',
+      undefined,
+      core_totalize_addlMult_
     )
   ),
 
@@ -163,6 +177,13 @@ const sheet = register(
   registerBuff(
     'core_contamination_addlMult_',
     core_contamination_addlMult_,
+    undefined,
+    undefined,
+    false
+  ),
+  registerBuff(
+    'core_totalize_addlMult_',
+    core_totalize_addlMult_,
     undefined,
     undefined,
     false

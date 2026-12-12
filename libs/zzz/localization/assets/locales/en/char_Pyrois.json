@@ -13,6 +13,7 @@
   "radiantEdgeStacks": "<strong>Radiant Edge</strong> stacks before the hit (+{{stacksFromContamination}} from Contamination, +{{stacksFromSwordstorm}} from Unbound Swordstorm)",
   "contamination": "Enemy is affected by <strong>Contamination</strong>",
   "core_contamination_addlMult_": "Unbound Swordstorm heavy hit bonus from Core Passive",
+  "core_totalize_addlMult_": "Totalize DMG Multiplier (Eternal Imprisonment’s heavy hit against a Stunned enemy)",
   "windswept": "Enemy is <strong>Windswept</strong>",
   "m6_radiantEdge_addlMult_": "Radiant Edge DMG Multiplier (Celestial Light’s fourth hit or Unbound Swordstorm’s downward slash)",
   "m6_contamination_addlMult_": "Unbound Swordstorm heavy hit bonus (Contamination or Windswept)"

@@ -57,6 +57,10 @@ const sheet = createBaseSheet(key, {
           title: ch('core_contamination_addlMult_'),
           fieldRef: buff.core_contamination_addlMult_.tag,
         },
+        {
+          title: ch('core_totalize_addlMult_'),
+          fieldRef: buff.core_totalize_addlMult_.tag,
+        },
       ],
     },
   ],
