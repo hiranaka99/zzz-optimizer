@@ -1,3 +1,4 @@
+import { deepFreeze } from '@genshin-optimizer/common/util'
 import type { IDisc } from '@genshin-optimizer/zzz/zood'
 import { validateDisc } from '@genshin-optimizer/zzz/zood'
 import type {
@@ -121,17 +122,30 @@ export class DiscDataManager extends DataManager<
     zood: IZenlessObjectDescription & IZZZDatabase,
     result: ImportResult
   ) {
-    result.discs.beforeMerge = this.size
-
+    this.prepareImport(zood.discs)(this, result)
+  }
+  prepareImport(rows: IDisc[] | undefined) {
     // Only valid rows can signal a full inventory or supply equipment.
-    const discs = Array.isArray(zood.discs) ? zood.discs : []
-    result.discs.import = discs.length
+    const discs = Array.isArray(rows) ? rows : []
     const valid: { disc: IDisc; id?: string }[] = []
+    const invalid: IDisc[] = []
     for (const row of discs) {
       const disc = this.validate(row)
-      if (disc) valid.push({ disc, id: (row as ICachedDisc).id })
-      else result.discs.invalid.push(row)
+      if (disc)
+        valid.push({ disc: deepFreeze(disc, 3), id: (row as ICachedDisc).id })
+      else invalid.push(row)
     }
+    return (target: DiscDataManager, result: ImportResult) => {
+      result.discs.import = valid.length + invalid.length
+      if (invalid.length) result.discs.invalid = structuredClone(invalid)
+      target.mergeDiscs(valid, result)
+    }
+  }
+  private mergeDiscs(
+    valid: { disc: IDisc; id?: string }[],
+    result: ImportResult
+  ) {
+    result.discs.beforeMerge = this.size
     if (!valid.length) {
       result.discs.notInImport = this.size
       return

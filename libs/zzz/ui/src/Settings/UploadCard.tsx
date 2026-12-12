@@ -58,16 +58,24 @@ export function UploadCard({
   const [keepNotInImport, setKeepNotInImport] = useState(false)
   const [ignoreDups, setIgnoreDups] = useState(false)
   useEffect(() => () => pendingFile.current?.abort(), [])
+  const prepared = useMemo(() => {
+    if (typeof parsed === 'string') return parsed
+    try {
+      return database.prepareZOODPreview(parsed)
+    } catch {
+      return 'uploadCard.error.unknown'
+    }
+  }, [parsed, database])
   const { preview, errorMsg } = useMemo(() => {
-    if (typeof parsed === 'string') return { errorMsg: parsed }
+    if (typeof prepared === 'string') return { errorMsg: prepared }
     try {
       return {
-        preview: database.previewZOOD(parsed, keepNotInImport, ignoreDups),
+        preview: prepared(keepNotInImport, ignoreDups),
       }
     } catch {
       return { errorMsg: 'uploadCard.error.unknown' }
     }
-  }, [parsed, database, keepNotInImport, ignoreDups])
+  }, [prepared, keepNotInImport, ignoreDups])
   const reset = () => {
     setParsed('')
     setPaste('')
