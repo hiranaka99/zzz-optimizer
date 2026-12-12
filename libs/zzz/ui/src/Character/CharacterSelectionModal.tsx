@@ -43,13 +43,19 @@ import {
   Skeleton,
   TextField,
   Typography,
+  useMediaQuery,
   useTheme,
 } from '@mui/material'
 import type React from 'react'
 import type { ChangeEvent } from 'react'
 import { Suspense, useDeferredValue, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CharSpecialtyToggle, ElementToggle } from '../toggles'
+import {
+  CharacterFilters,
+  CharSpecialtyToggle,
+  characterSortSx,
+  ElementToggle,
+} from '../toggles'
 import {
   type CharacterSortKey,
   characterFilterConfigs,
@@ -235,6 +241,7 @@ function CharacterSelectionModalBase({
   children,
 }: CharacterSelectionModalBaseProps) {
   const { t } = useTranslation('page_characters')
+  const compactSort = useMediaQuery(useTheme().breakpoints.down('lg'))
   const { database } = useDatabaseContext()
   const displayCharacter = useDataEntryBase(database.displayCharacter)
 
@@ -290,33 +297,12 @@ function CharacterSelectionModalBase({
             gap: 1,
           }}
         >
-          <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-              <CharSpecialtyToggle
-                onChange={(specialtyType) =>
-                  database.displayCharacter.set({ specialtyType })
-                }
-                value={specialtyType}
-                totals={charSpecialtyTotals}
-                size="small"
-              />
-              <ElementToggle
-                onChange={(attribute) =>
-                  database.displayCharacter.set({ attribute })
-                }
-                value={attribute}
-                totals={attributeTotals}
-                size="small"
-              />
-            </Box>
-            <IconButton sx={{ ml: 'auto' }} onClick={() => onClose()}>
-              <CloseIcon />
-            </IconButton>
-          </Box>
           <Box
             sx={{
               display: 'flex',
+              flexWrap: 'wrap',
               gap: 1,
+              alignItems: 'center',
             }}
           >
             <TextField
@@ -327,14 +313,32 @@ function CharacterSelectionModalBase({
               }
               label={t('characterName')}
               size="small"
-              sx={{ height: '100%', mr: 'auto' }}
-              slotProps={{
-                input: {
-                  sx: { height: '100%' },
-                },
+              sx={{
+                flex: { xs: '1 1 100%', sm: '1 1 200px' },
+                '& .MuiInputBase-root': { minHeight: { xs: 44, md: 40 } },
               }}
             />
+            <CharacterFilters>
+              <CharSpecialtyToggle
+                onChange={(specialtyType) =>
+                  database.displayCharacter.set({ specialtyType })
+                }
+                value={specialtyType}
+                totals={charSpecialtyTotals}
+              />
+              <ElementToggle
+                onChange={(attribute) =>
+                  database.displayCharacter.set({ attribute })
+                }
+                value={attribute}
+                totals={attributeTotals}
+              />
+            </CharacterFilters>
             <SortByButton
+              focusMenu
+              size="small"
+              compact={compactSort}
+              sx={characterSortSx}
               sortKeys={sortKeys}
               value={sortType}
               onChange={(sortType) =>
@@ -345,6 +349,9 @@ function CharacterSelectionModalBase({
                 filterSearchSortProps.onChangeAsc(ascending)
               }
             />
+            <IconButton sx={{ ml: 'auto' }} onClick={() => onClose()}>
+              <CloseIcon />
+            </IconButton>
           </Box>
         </CardContent>
         <Divider />

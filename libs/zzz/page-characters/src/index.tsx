@@ -30,15 +30,16 @@ import {
   CommandBar,
   CommandBarCount,
   CommandBarSearch,
-  CommandBarSpacer,
 } from '@genshin-optimizer/zzz/ui/command-bar'
 import {
+  CharacterFilters,
   CharacterRarityToggle,
   CharSpecialtyToggle,
+  characterSortSx,
   ElementToggle,
 } from '@genshin-optimizer/zzz/ui/toggles'
 import AddIcon from '@mui/icons-material/Add'
-import { Box, Button, Skeleton } from '@mui/material'
+import { Box, Button, Skeleton, useMediaQuery, useTheme } from '@mui/material'
 import {
   lazy,
   Suspense,
@@ -58,12 +59,12 @@ const RosterEditor = lazy(() =>
 
 const numToShowMap = { xs: 1, sm: 2, md: 2, lg: 3, xl: 12 }
 const sortKeys = Object.keys(characterSortMap)
-const compactToggleSx = {
-  '& .MuiToggleButton-root': { py: 0.25, px: 0.75, minWidth: 0, gap: 0.5 },
-}
 
 export default function PageCharacter() {
   const { t } = useTranslation('page_characters')
+  const theme = useTheme()
+  const compact = useMediaQuery(theme.breakpoints.down('md'))
+  const compactSort = useMediaQuery(theme.breakpoints.down('lg'))
   const { database } = useDatabaseContext()
   const navigate = useNavigate()
   const {
@@ -143,6 +144,23 @@ export default function PageCharacter() {
     [filteredCharKeys, numShow]
   )
 
+  const addButton = (
+    <Button
+      size="small"
+      sx={{
+        minHeight: { xs: 44, md: 32 },
+        whiteSpace: 'nowrap',
+        '@media (max-width: 359px)': {
+          '& .MuiButton-startIcon': { display: 'none' },
+        },
+      }}
+      onClick={() => setnewCharacter(true)}
+      startIcon={<AddIcon />}
+    >
+      {t('addNew')}
+    </Button>
+  )
+
   return (
     <Box
       sx={{
@@ -168,55 +186,66 @@ export default function PageCharacter() {
         />
       </Suspense>
       <CommandBar>
-        <CommandBarSearch
-          value={searchTerm}
-          onChange={setSearchTerm}
-          label={t('characterName')}
-        />
-        <CharSpecialtyToggle
-          onChange={(specialtyType) =>
-            database.displayCharacter.set({ specialtyType })
-          }
-          value={specialtyType}
-          totals={charSpecialtyTotals}
-          size="small"
-          sx={compactToggleSx}
-        />
-        <ElementToggle
-          onChange={(attribute) => database.displayCharacter.set({ attribute })}
-          value={attribute}
-          totals={attributeTotals}
-          size="small"
-          sx={compactToggleSx}
-        />
-        <CharacterRarityToggle
-          onChange={(rarity) => database.displayCharacter.set({ rarity })}
-          value={rarity}
-          totals={rarityTotals}
-          size="small"
-          sx={compactToggleSx}
-        />
-        <CommandBarSpacer />
-        <CommandBarCount count={filteredCharKeys.length} total={totalCharNum} />
-        <SortByButton
-          size="small"
-          sortKeys={[...sortKeys] as CharacterSortKey[]}
-          value={sortType}
-          onChange={(sortType) => {
-            if (sortType !== 'new') database.displayCharacter.set({ sortType })
+        <Box
+          sx={{
+            flex: compact ? '1 1 176px' : '0 0 200px',
+            minWidth: 0,
+            '& .MuiInputBase-root': { minHeight: compact ? 44 : 32 },
           }}
-          ascending={ascending}
-          onChangeAsc={(ascending) =>
-            database.displayCharacter.set({ ascending })
-          }
-        />
-        <Button
-          size="small"
-          onClick={() => setnewCharacter(true)}
-          startIcon={<AddIcon />}
         >
-          {t('addNew')}
-        </Button>
+          <CommandBarSearch
+            width={1}
+            value={searchTerm}
+            onChange={setSearchTerm}
+            label={t('characterName')}
+          />
+        </Box>
+        {compact && addButton}
+        <CharacterFilters>
+          <CharSpecialtyToggle
+            onChange={(specialtyType) =>
+              database.displayCharacter.set({ specialtyType })
+            }
+            value={specialtyType}
+            totals={charSpecialtyTotals}
+          />
+          <ElementToggle
+            onChange={(attribute) =>
+              database.displayCharacter.set({ attribute })
+            }
+            value={attribute}
+            totals={attributeTotals}
+          />
+          <CharacterRarityToggle
+            onChange={(rarity) => database.displayCharacter.set({ rarity })}
+            value={rarity}
+            totals={rarityTotals}
+          />
+        </CharacterFilters>
+        <Box sx={{ ml: 'auto', display: 'flex', alignItems: 'center', gap: 1 }}>
+          <CommandBarCount
+            count={filteredCharKeys.length}
+            total={totalCharNum}
+            compact={compact}
+          />
+          <SortByButton
+            focusMenu
+            compact={compactSort}
+            sx={characterSortSx}
+            size="small"
+            sortKeys={[...sortKeys] as CharacterSortKey[]}
+            value={sortType}
+            onChange={(sortType) => {
+              if (sortType !== 'new')
+                database.displayCharacter.set({ sortType })
+            }}
+            ascending={ascending}
+            onChangeAsc={(ascending) =>
+              database.displayCharacter.set({ ascending })
+            }
+          />
+          {!compact && addButton}
+        </Box>
       </CommandBar>
       <Suspense
         fallback={

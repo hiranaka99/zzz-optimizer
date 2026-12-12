@@ -1,6 +1,7 @@
 import SortIcon from '@mui/icons-material/Sort'
 import type { ButtonGroupProps } from '@mui/material'
 import { Box, Button, ButtonGroup, MenuItem } from '@mui/material'
+import { useId } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { DropdownButton } from './DropdownButton'
 
@@ -12,6 +13,7 @@ export function SortByButton<Key extends string>({
   ascending,
   onChangeAsc,
   compact = false,
+  focusMenu = false,
   ...props
 }: Omit<ButtonGroupProps, 'onChange'> & {
   sortKeys: Key[]
@@ -20,8 +22,10 @@ export function SortByButton<Key extends string>({
   ascending: boolean
   onChangeAsc: (value: boolean) => void
   compact?: boolean
+  focusMenu?: boolean
 }) {
   const { t } = useTranslation('ui')
+  const sortId = useId()
   const direction = ascending
     ? t('ascending', 'Ascending')
     : t('descending', 'Descending')
@@ -40,6 +44,8 @@ export function SortByButton<Key extends string>({
       )}
       <ButtonGroup {...props}>
         <DropdownButton
+          id={focusMenu ? sortId : undefined}
+          focusMenu={focusMenu}
           title={
             <Trans t={t} i18nKey={`sortMap.${value}`}>
               {{ value: t(`sortMap.${value as string}`) }}

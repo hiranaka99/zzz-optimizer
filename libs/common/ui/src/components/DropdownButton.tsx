@@ -14,12 +14,14 @@ import { Suspense, useCallback, useState } from 'react'
 export type DropdownButtonProps = Omit<ButtonProps, 'title'> & {
   title: React.ReactNode
   id?: string
+  focusMenu?: boolean
   children: React.ReactNode
 }
 export function DropdownButton({
   title,
   children,
   id = 'dropdownbtn',
+  focusMenu = false,
   ...props
 }: DropdownButtonProps) {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null)
@@ -30,6 +32,11 @@ export function DropdownButton({
     [setAnchorEl]
   )
   const handleClose = useCallback(() => setAnchorEl(null), [setAnchorEl])
+  const menuId = focusMenu ? `${id}-menu` : 'basic-menu'
+  function closeAndRestoreFocus() {
+    handleClose()
+    if (focusMenu) anchorEl?.focus()
+  }
 
   return (
     <Suspense
@@ -42,7 +49,7 @@ export function DropdownButton({
       <Button
         {...props}
         id={id}
-        aria-controls="basic-menu"
+        aria-controls={menuId}
         aria-haspopup="true"
         aria-expanded={open ? 'true' : undefined}
         onClick={handleClick}
@@ -51,12 +58,12 @@ export function DropdownButton({
         {title}
       </Button>
       <Popper
-        id="basic-menu"
+        id={menuId}
         anchorEl={anchorEl}
         open={open}
         placement="bottom-start"
         transition
-        onClick={handleClose}
+        onClick={closeAndRestoreFocus}
         sx={{ zIndex: 1500 }} // Appear above modals
       >
         {({ TransitionProps, placement }) => (
@@ -86,7 +93,21 @@ export function DropdownButton({
                   {/* div needed for ClickAwayListener to function */}
                   {/* set Skeleton to be really high so the taller dropdowns can still be placed properly... */}
                   <Suspense fallback={<Skeleton width="100%" height="1000" />}>
-                    <MenuList aria-labelledby={id}>{children}</MenuList>
+                    <MenuList
+                      aria-labelledby={id}
+                      autoFocusItem={focusMenu}
+                      onKeyDown={(event) => {
+                        if (
+                          !focusMenu ||
+                          !['Escape', 'Tab'].includes(event.key)
+                        )
+                          return
+                        event.stopPropagation()
+                        closeAndRestoreFocus()
+                      }}
+                    >
+                      {children}
+                    </MenuList>
                   </Suspense>
                 </div>
               </ClickAwayListener>
