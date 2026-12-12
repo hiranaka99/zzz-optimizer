@@ -10,7 +10,6 @@ import {
 } from '@genshin-optimizer/common/ui'
 import { range, shouldShowDevComponents } from '@genshin-optimizer/common/util'
 import { getSlotSummary, type SlotSummary } from '@genshin-optimizer/zzz/db'
-import { addDevData } from '@genshin-optimizer/zzz/db/devData'
 import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import ContentPasteIcon from '@mui/icons-material/ContentPaste'
 import Delete from '@mui/icons-material/Delete'
@@ -127,7 +126,7 @@ function DataCard({ index, summary }: { index: number; summary: SlotSummary }) {
     setDatabase(index, database)
   }
 
-  const onAddDevData = () => {
+  const onAddDevData = async () => {
     if (!shouldShowDevComponents) return
     if (
       !window.confirm(
@@ -136,6 +135,7 @@ function DataCard({ index, summary }: { index: number; summary: SlotSummary }) {
     )
       return
     const database = databases[index]
+    const { addDevData } = await import('@genshin-optimizer/zzz/db/devData')
     const { discsAdded, wenginesAdded } = addDevData(database)
     if (!current) setDatabase(index, database)
     alert(`Added ${discsAdded} discs and ${wenginesAdded} wengines.`)

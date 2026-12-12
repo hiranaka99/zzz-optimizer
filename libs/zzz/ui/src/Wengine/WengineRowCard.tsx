@@ -12,7 +12,10 @@ import {
 import type { StatKey, WengineKey } from '@genshin-optimizer/zzz/consts'
 import { rarityColor } from '@genshin-optimizer/zzz/consts'
 import { useDatabaseContext, useWengine } from '@genshin-optimizer/zzz/db-ui'
-import { getWengineStat, getWengineStats } from '@genshin-optimizer/zzz/stats'
+import {
+  getWengineStat,
+  getWengineStats,
+} from '@genshin-optimizer/zzz/stats/wengine'
 import { Box, Typography } from '@mui/material'
 import { memo } from 'react'
 import { StatDisplay } from '../Character/StatDisplay'
