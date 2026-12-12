@@ -1,6 +1,7 @@
 import { DiscordIcon } from '@genshin-optimizer/common/svgicons'
 import { ZCard } from '@genshin-optimizer/zzz/ui/card'
-import { GitHub, InsertLink } from '@mui/icons-material'
+import GitHub from '@mui/icons-material/GitHub'
+import InsertLink from '@mui/icons-material/InsertLink'
 import {
   Button,
   CardContent,
