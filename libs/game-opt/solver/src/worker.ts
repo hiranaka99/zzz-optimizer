@@ -87,14 +87,15 @@ export class Worker {
     const { progress, topN } = this
     const { nodes, minimum, candidates, count } = subwork
 
-    const { failed, results } = evaluate(
+    const { failed, skipped, results } = evaluate(
       nodes,
       minimum,
       candidates,
       topN,
       this.minimum[0]
     )
-    progress.computed += count
+    progress.computed += count - skipped
+    progress.skipped += skipped
     progress.failed += failed
     progress.remaining -= count
     this.builds.push(...results)
