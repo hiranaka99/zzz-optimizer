@@ -104,9 +104,10 @@ export function squadCalculator(
  */
 export function squad(
   members: readonly SquadMember[],
-  extra: TagMapNodeEntries = []
+  extra: TagMapNodeEntries = [],
+  critMode: CritMode = 'avg'
 ) {
-  const calc = squadCalculator(members, extra)
+  const calc = squadCalculator(members, extra, critMode)
   const view = (key: CharacterKey) => calc.withTag({ src: key, dst: key })
   return {
     calc,

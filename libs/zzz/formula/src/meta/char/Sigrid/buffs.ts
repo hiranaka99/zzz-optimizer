@@ -22,6 +22,28 @@ export const buffs = {
       name: 'successfulBlock_dazeInc_',
     },
   },
+  core_stunned_mult_: {
+    sheet: 'Sigrid',
+    name: 'core_stunned_mult_',
+    tag: {
+      et: 'display',
+      qt: 'dmg',
+      q: 'stunned_mult_',
+      sheet: 'Sigrid',
+      name: 'core_stunned_mult_',
+    },
+  },
+  core_crit_: {
+    sheet: 'Sigrid',
+    name: 'core_crit_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'crit_',
+      sheet: 'Sigrid',
+      name: 'core_crit_',
+    },
+  },
   ability_atk: {
     sheet: 'Sigrid',
     name: 'ability_atk',
@@ -55,37 +77,15 @@ export const buffs = {
       name: 'm1_atk_',
     },
   },
-  m6_dmg_: {
+  m4_common_dmg_: {
     sheet: 'Sigrid',
-    name: 'm6_dmg_',
+    name: 'm4_common_dmg_',
     tag: {
       et: 'display',
       qt: 'combat',
       q: 'common_dmg_',
       sheet: 'Sigrid',
-      name: 'm6_dmg_',
-    },
-  },
-  team_dmg_: {
-    sheet: 'Sigrid',
-    name: 'team_dmg_',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'common_dmg_',
-      sheet: 'Sigrid',
-      name: 'team_dmg_',
-    },
-  },
-  enemy_defRed_: {
-    sheet: 'Sigrid',
-    name: 'enemy_defRed_',
-    tag: {
-      et: 'display',
-      qt: 'common',
-      q: 'defRed_',
-      sheet: 'Sigrid',
-      name: 'enemy_defRed_',
+      name: 'm4_common_dmg_',
     },
   },
 } as const

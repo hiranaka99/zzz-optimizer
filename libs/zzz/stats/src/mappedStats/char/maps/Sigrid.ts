@@ -47,6 +47,20 @@ const dm = {
     AssistFollowUpDevouringFrost:
       data_gen.skillParams['assist']['AssistFollowUpDevouringFrost'],
   },
+  // ZZZ 3.4, HakushinData c89ce79, character/1591.json, Core and Talent.
+  // Extracted parameter order verified in hiranaka99/zzz-optimizer#157.
+  core: {
+    stanceDurations: [
+      data_gen.coreParams[5][0],
+      data_gen.coreParams[6][0],
+      data_gen.coreParams[7][0],
+    ],
+    crit_: data_gen.coreParams[9],
+    duration: data_gen.coreParams[10][0],
+    extension: data_gen.coreParams[11][0],
+    maxDuration: data_gen.coreParams[12][0],
+    stunned_mult_: data_gen.coreParams[13][0],
+  },
   additional: {
     atk: data_gen.abilityParams[0],
     atkPerLevel: data_gen.abilityParams[1],
@@ -55,6 +69,12 @@ const dm = {
   },
   m1: {
     atk_: data_gen.mindscapeParams[0][2],
+  },
+  m2: {
+    stanceExtension: data_gen.mindscapeParams[1][1],
+  },
+  m4: {
+    common_dmg_: data_gen.mindscapeParams[3][0],
   },
 } as const
 
