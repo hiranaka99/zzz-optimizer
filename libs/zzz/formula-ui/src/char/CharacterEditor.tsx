@@ -1,4 +1,4 @@
-import { CardThemed, ModalWrapper } from '@genshin-optimizer/common/ui'
+import { CardThemed } from '@genshin-optimizer/common/ui'
 import { allSkillKeys, type CharacterKey } from '@genshin-optimizer/zzz/consts'
 import {
   CharacterContext,
@@ -10,6 +10,7 @@ import { getCharStat } from '@genshin-optimizer/zzz/stats'
 import {
   CharacterCard,
   CharacterCompactMindscapeSelector,
+  CharacterEditorDialog,
   CoreDropdown,
   EquippedGrid,
   LevelSelect,
@@ -17,10 +18,9 @@ import {
   SkillDropdown,
   statHighlightScope,
 } from '@genshin-optimizer/zzz/ui'
-import CloseIcon from '@mui/icons-material/Close'
-import { Box, CardContent, Grid, IconButton, Skeleton } from '@mui/material'
+import { Box, CardContent, Grid } from '@mui/material'
 import type { TypographyVariant as Variant } from '@mui/material/styles'
-import { Suspense, useMemo } from 'react'
+import { useMemo } from 'react'
 import { CharStatsDisplay } from './CharStatsDisplay'
 import { DeleteCharacterButton } from './DeleteCharacterButton'
 
@@ -31,54 +31,37 @@ export function CharacterEditor({
   characterKey?: CharacterKey
   onClose: () => void
 }) {
-  return (
-    <ModalWrapper open={!!characterKey} onClose={onClose}>
-      <Suspense
-        fallback={<Skeleton variant="rectangular" width="100%" height={1000} />}
-      >
-        {characterKey && (
-          <CharacterEditorContent
-            key={characterKey}
-            characterKey={characterKey}
-            onClose={onClose}
-          />
-        )}
-      </Suspense>
-    </ModalWrapper>
-  )
+  return characterKey ? (
+    <CharacterEditorDialog characterKey={characterKey} onClose={onClose}>
+      <CharacterEditorContent
+        key={characterKey}
+        characterKey={characterKey}
+        onClose={onClose}
+      />
+    </CharacterEditorDialog>
+  ) : null
 }
 
 type CharacterDisplayCardProps = {
   characterKey: CharacterKey
   onClose?: () => void
 }
-function CharacterEditorContent({
+export function CharacterEditorContent({
   characterKey,
   onClose,
 }: CharacterDisplayCardProps) {
   const character = useCharacter(characterKey)
+  if (!character) return null
 
   return (
-    <CardThemed>
-      <CardContent
-        {...statHighlightScope}
-        sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}
-      >
-        <Suspense
-          fallback={
-            <Skeleton variant="rectangular" width="100%" height={1000} />
-          }
-        >
-          {character ? (
-            <CharacterContext.Provider value={character}>
-              <Content onClose={onClose} />
-            </CharacterContext.Provider>
-          ) : (
-            <Skeleton variant="rectangular" width="100%" height={1000} />
-          )}
-        </Suspense>
-      </CardContent>
-    </CardThemed>
+    <CardContent
+      {...statHighlightScope}
+      sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}
+    >
+      <CharacterContext.Provider value={character}>
+        <Content onClose={onClose} />
+      </CharacterContext.Provider>
+    </CardContent>
   )
 }
 
@@ -92,7 +75,7 @@ const charCardConfig = {
   scrollingBgSize: '220px',
 }
 
-export function Content({ onClose }: { onClose?: () => void }) {
+export function Content(_props: { onClose?: () => void }) {
   const { database } = useDatabaseContext()
   const character = useCharacterContext()!
   const { key: characterKey, equippedDiscs, equippedWengine } = character
@@ -115,11 +98,6 @@ export function Content({ onClose }: { onClose?: () => void }) {
         }}
       >
         <DeleteCharacterButton characterKey={characterKey} />
-        {!!onClose && (
-          <IconButton onClick={onClose}>
-            <CloseIcon />
-          </IconButton>
-        )}
       </Box>
       <Box>
         <Grid container spacing={1} sx={{ justifyContent: 'center' }}>

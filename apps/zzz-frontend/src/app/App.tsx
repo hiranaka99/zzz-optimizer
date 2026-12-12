@@ -16,6 +16,7 @@ import type { ComponentType } from 'react'
 import { lazy, Suspense } from 'react'
 import { HashRouter, Route, Routes } from 'react-router-dom'
 import '../styles.scss'
+import { CharactersRoute } from './CharactersRoute'
 import Footer from './Footer'
 import Header from './Header'
 
@@ -34,12 +35,6 @@ const PageDiscs = lazy(
 const PageOptimize = lazy(
   () =>
     import('@genshin-optimizer/zzz/page-optimize') as unknown as Promise<{
-      default: ComponentType<any>
-    }>
-)
-const PageCharacters = lazy(
-  () =>
-    import('@genshin-optimizer/zzz/page-characters') as unknown as Promise<{
       default: ComponentType<any>
     }>
 )
@@ -109,7 +104,7 @@ function Content() {
               <Route index element={<PageHome />} />
               <Route path="/discs" element={<PageDiscs />} />
               <Route path="/optimize" element={<PageOptimize />} />
-              <Route path="/characters/*" element={<PageCharacters />} />
+              <Route path="/characters/*" element={<CharactersRoute />} />
               <Route path="/wengines" element={<PageWengines />} />
               <Route path="/settings" element={<PageSettings />} />
             </Routes>

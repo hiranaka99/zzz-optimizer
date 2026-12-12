@@ -1,7 +1,6 @@
 import {
   CardThemed,
   ImgIcon,
-  ModalWrapper,
   SortByButton,
   SqBadge,
 } from '@genshin-optimizer/common/ui'
@@ -31,15 +30,12 @@ import { useCharacter, useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import { getCharStat } from '@genshin-optimizer/zzz/stats'
 import { ElementIcon } from '@genshin-optimizer/zzz/svgicons'
 import Block from '@mui/icons-material/Block'
-import CloseIcon from '@mui/icons-material/Close'
 import {
   Box,
   CardActionArea,
   CardContent,
   Divider,
   Grid,
-  IconButton,
-  Skeleton,
   TextField,
   Typography,
   useMediaQuery,
@@ -55,6 +51,8 @@ import {
   characterSortSx,
   ElementToggle,
 } from '../toggles'
+import { CharacterDialog } from './CharacterDialog'
+import { CharacterLoading } from './CharacterLoading'
 import {
   type CharacterSortKey,
   characterFilterConfigs,
@@ -64,6 +62,7 @@ import {
 import { useCharacterNames } from './CharacterTrans'
 
 type CharacterSingleSelectionModalProps = {
+  title?: string
   show: boolean
   onHide: () => void
   onSelect: (cKey: CharacterKey | null) => void
@@ -75,11 +74,16 @@ type CharacterSingleSelectionModalProps = {
 export function CharacterSingleSelectionModal(
   props: CharacterSingleSelectionModalProps
 ) {
-  return props.show ? <CharacterSingleSelectionModalBody {...props} /> : null
+  return props.show ? (
+    <CharacterDialog title={props.title} onClose={props.onHide}>
+      <Suspense fallback={<CharacterLoading />}>
+        <CharacterSingleSelectionModalBody {...props} />
+      </Suspense>
+    </CharacterDialog>
+  ) : null
 }
 
 function CharacterSingleSelectionModalBody({
-  show,
   onHide,
   onSelect,
   newFirst = false,
@@ -152,42 +156,34 @@ function CharacterSingleSelectionModalBody({
 
   return (
     <CharacterSelectionModalBase
-      show={show}
       charactersToShow={characterKeyList}
       filterSearchSortProps={filterSearchSortProps}
-      onClose={onHide}
     >
-      <CardContent sx={{ flex: '1', overflow: 'auto' }}>
-        <Suspense
-          fallback={
-            <Skeleton variant="rectangular" width="100%" height={1000} />
-          }
-        >
-          <Grid container spacing={0.5} columns={{ xs: 1, sm: 2, lg: 3 }}>
-            {showNone && (
-              <Grid size={1}>
-                <CharacterCard
-                  characterKey={undefined}
-                  onClick={() => {
-                    onHide()
-                    onSelect(null)
-                  }}
-                />
-              </Grid>
-            )}
-            {characterKeyList.map((characterKey) => (
-              <Grid key={characterKey} size={1}>
-                <CharacterCard
-                  characterKey={characterKey}
-                  onClick={() => {
-                    onHide()
-                    onSelect(characterKey)
-                  }}
-                />
-              </Grid>
-            ))}
-          </Grid>
-        </Suspense>
+      <CardContent sx={{ flex: 1, minHeight: 160, overflow: 'auto' }}>
+        <Grid container spacing={0.5} columns={{ xs: 1, sm: 2, lg: 3 }}>
+          {showNone && (
+            <Grid size={1}>
+              <CharacterCard
+                characterKey={undefined}
+                onClick={() => {
+                  onHide()
+                  onSelect(null)
+                }}
+              />
+            </Grid>
+          )}
+          {characterKeyList.map((characterKey) => (
+            <Grid key={characterKey} size={1}>
+              <CharacterCard
+                characterKey={characterKey}
+                onClick={() => {
+                  onHide()
+                  onSelect(characterKey)
+                }}
+              />
+            </Grid>
+          ))}
+        </Grid>
       </CardContent>
     </CharacterSelectionModalBase>
   )
@@ -234,19 +230,15 @@ type FilterSearchSortProps = PickerPreferences & {
 }
 
 type CharacterSelectionModalBaseProps = {
-  show: boolean
   charactersToShow: CharacterKey[]
   filterSearchSortProps: FilterSearchSortProps
-  onClose: () => void
   children: React.ReactNode
 }
 const sortKeys = Object.keys(characterSortMap)
 
 function CharacterSelectionModalBase({
-  show,
   charactersToShow,
   filterSearchSortProps,
-  onClose,
   children,
 }: CharacterSelectionModalBaseProps) {
   const { t } = useTranslation('page_characters')
@@ -282,91 +274,67 @@ function CharacterSelectionModalBase({
     filterSearchSortProps
 
   return (
-    <ModalWrapper
-      open={show}
-      onClose={onClose}
-      containerProps={{
-        sx: {
-          height: '100vh',
-          p: { xs: 1 },
-        },
-      }}
-    >
-      <CardThemed
+    <>
+      <CardContent
         sx={{
           display: 'flex',
           flexDirection: 'column',
-          height: '100%',
+          gap: 1,
         }}
       >
-        <CardContent
+        <Box
           sx={{
             display: 'flex',
-            flexDirection: 'column',
+            flexWrap: 'wrap',
             gap: 1,
+            alignItems: 'center',
           }}
         >
-          <Box
+          <TextField
+            autoFocus
+            value={filterSearchSortProps.searchTerm}
+            onChange={(e: ChangeEvent<HTMLTextAreaElement>) =>
+              filterSearchSortProps.onChangeSearch(e)
+            }
+            label={t('characterName')}
+            size="small"
             sx={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: 1,
-              alignItems: 'center',
+              flex: { xs: '1 1 100%', sm: '1 1 200px' },
+              '& .MuiInputBase-root': { minHeight: { xs: 44, md: 40 } },
             }}
-          >
-            <TextField
-              autoFocus
-              value={filterSearchSortProps.searchTerm}
-              onChange={(e: ChangeEvent<HTMLTextAreaElement>) =>
-                filterSearchSortProps.onChangeSearch(e)
-              }
-              label={t('characterName')}
-              size="small"
-              sx={{
-                flex: { xs: '1 1 100%', sm: '1 1 200px' },
-                '& .MuiInputBase-root': { minHeight: { xs: 44, md: 40 } },
-              }}
+          />
+          <CharacterFilters>
+            <CharSpecialtyToggle
+              onChange={filterSearchSortProps.onChangeSpecialtyFilter}
+              value={specialtyType}
+              totals={charSpecialtyTotals}
             />
-            <CharacterFilters>
-              <CharSpecialtyToggle
-                onChange={filterSearchSortProps.onChangeSpecialtyFilter}
-                value={specialtyType}
-                totals={charSpecialtyTotals}
-              />
-              <ElementToggle
-                onChange={filterSearchSortProps.onChangeAttributeFilter}
-                value={attribute}
-                totals={attributeTotals}
-              />
-            </CharacterFilters>
-            <SortByButton
-              focusMenu
-              size="small"
-              compact={compactSort}
-              sx={characterSortSx}
-              sortKeys={sortKeys}
-              value={sortType}
-              onChange={(sortType) =>
-                filterSearchSortProps.onChangeSort(sortType)
-              }
-              ascending={ascending}
-              onChangeAsc={(ascending) =>
-                filterSearchSortProps.onChangeAsc(ascending)
-              }
+            <ElementToggle
+              onChange={filterSearchSortProps.onChangeAttributeFilter}
+              value={attribute}
+              totals={attributeTotals}
             />
-            <IconButton
-              aria-label={t('ui:close')}
-              sx={{ ml: 'auto' }}
-              onClick={onClose}
-            >
-              <CloseIcon />
-            </IconButton>
-          </Box>
-        </CardContent>
-        <Divider />
-        {children}
-      </CardThemed>
-    </ModalWrapper>
+          </CharacterFilters>
+          <SortByButton
+            focusMenu
+            size="small"
+            compact={compactSort}
+            sx={characterSortSx}
+            sortKeys={sortKeys}
+            value={sortType}
+            onChange={(sortType) =>
+              filterSearchSortProps.onChangeSort(sortType)
+            }
+            ascending={ascending}
+            onChangeAsc={(ascending) =>
+              filterSearchSortProps.onChangeAsc(ascending)
+            }
+          />
+        </Box>
+      </CardContent>
+      <Divider />
+      {children}
+    </>
   )
 }
 

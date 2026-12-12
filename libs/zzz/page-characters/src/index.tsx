@@ -16,6 +16,7 @@ import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import type { CharacterSortKey } from '@genshin-optimizer/zzz/ui/character'
 import {
   CharacterCard,
+  CharacterEditorDialog,
   CharacterSingleSelectionModal,
   characterFilterConfigs,
   characterSortConfigs,
@@ -24,6 +25,7 @@ import {
   useCharacterFilterChips,
   useCharacterNames,
 } from '@genshin-optimizer/zzz/ui/character'
+import { CharacterLoading } from '@genshin-optimizer/zzz/ui/character-loading'
 import {
   ActiveFilterChips,
   CommandBar,
@@ -78,9 +80,6 @@ export default function PageCharacter() {
   const navigate = useNavigate()
   const { state } = useLocation()
   const addButtonRef = useRef<HTMLButtonElement>(null)
-  useEffect(() => {
-    if (state?.focusAddCharacter) addButtonRef.current?.focus()
-  }, [state])
   const {
     params: { characterKey: characterKeyRaw },
   } = useMatch({ path: '/characters/:characterKey', end: false }) ?? {
@@ -107,6 +106,20 @@ export default function PageCharacter() {
     return characterKeyRaw as CharacterKey
   }, [characterKeyRaw, navigate])
   const [newCharacter, setnewCharacter] = useState(false)
+  const closeEditor = () => navigate('/characters')
+  const editorOpen = !!characterKey
+  const wasEditing = useRef(false)
+  useEffect(() => {
+    // The modal restores focus unless its opener left the roster.
+    if (
+      state?.focusAddCharacter ||
+      (wasEditing.current &&
+        !editorOpen &&
+        document.activeElement === document.body)
+    )
+      addButtonRef.current?.focus()
+    wasEditing.current = editorOpen
+  }, [editorOpen, state])
 
   const editCharacter = useCallback(
     (characterKey: CharacterKey | null) => {
@@ -204,21 +217,20 @@ export default function PageCharacter() {
       }}
     >
       {characterKey && (
-        <Suspense fallback={null}>
-          <RosterEditor
-            characterKey={characterKey}
-            onClose={() => navigate('/characters')}
-          />
-        </Suspense>
+        <CharacterEditorDialog
+          characterKey={characterKey}
+          onClose={closeEditor}
+        >
+          <RosterEditor characterKey={characterKey} onClose={closeEditor} />
+        </CharacterEditorDialog>
       )}
-      <Suspense fallback={false}>
-        <CharacterSingleSelectionModal
-          show={newCharacter}
-          onHide={() => setnewCharacter(false)}
-          onSelect={editCharacter}
-          newFirst={true}
-        />
-      </Suspense>
+      <CharacterSingleSelectionModal
+        title={t('addNew')}
+        show={newCharacter}
+        onHide={() => setnewCharacter(false)}
+        onSelect={editCharacter}
+        newFirst={true}
+      />
       {totalCharNum > 0 && (
         <CommandBar
           chips={
@@ -318,14 +330,7 @@ export default function PageCharacter() {
           )}
         </Stack>
       )}
-      <Suspense
-        fallback={
-          <Skeleton
-            variant="rectangular"
-            sx={{ width: '100%', height: '100%', minHeight: 5000 }}
-          />
-        }
-      >
+      <Suspense fallback={<CharacterLoading />}>
         <Box
           sx={{
             display: 'grid',
