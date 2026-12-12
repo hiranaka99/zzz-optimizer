@@ -79,13 +79,14 @@ export function OptSelector({ ref }: { ref?: Ref<HTMLButtonElement> }) {
         )}
       </Button>
       <Popper
+        role="presentation"
         disablePortal
         anchorEl={anchor}
         open={!!anchor}
         placement="bottom-start"
         sx={{ zIndex: 1 }}
       >
-        <ClickAwayListener onClickAway={() => setAnchor(null)}>
+        <ClickAwayListener onClickAway={dismiss}>
           <Paper
             role="dialog"
             id={`${id}-picker`}

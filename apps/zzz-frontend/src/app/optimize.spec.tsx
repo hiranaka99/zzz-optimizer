@@ -46,6 +46,14 @@ it('opens the target picker from the keyboard and returns to the saved target on
   expect(trigger.getAttribute('aria-expanded')).toBe('false')
   expect(document.activeElement).toBe(trigger)
   expect(trigger.textContent).toBe(saved)
+  fireEvent.click(trigger)
+  await screen.findByRole('dialog')
+  // A click on a heading leaves no other control to receive focus.
+  await act(async () => {
+    fireEvent.click(screen.getByRole('heading', { name: 'Builds' }))
+  })
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(document.activeElement).toBe(trigger)
 }, 20000)
 
 // Hit labels and order from char_Anby_gen.json, basic.BasicAttackTurboVolt.params.

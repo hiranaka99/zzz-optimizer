@@ -54,6 +54,7 @@ export function DropdownButton({
         {title}
       </Button>
       <Popper
+        role="presentation"
         anchorEl={anchorEl}
         open={open}
         placement="bottom-start"
