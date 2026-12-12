@@ -2,12 +2,13 @@
 // https://vitejs.dev/guide/troubleshooting.html#this-package-is-esm-only
 
 import { resolve } from 'node:path'
+import { nxReadySignal } from '@nx/vite/plugins/nx-ready-signal.plugin'
 /// <reference types='vitest' />
 import react from '@vitejs/plugin-react'
 import { defineConfig, normalizePath } from 'vite'
 import { viteStaticCopy } from 'vite-plugin-static-copy'
+import { gameImages } from './gameImages.mjs'
 import pkg from './package.json' with { type: 'json' }
-import { nxReadySignal } from '@nx/vite/plugins/nx-ready-signal.plugin'
 
 export default defineConfig(() => ({
   resolve: {
@@ -36,6 +37,7 @@ export default defineConfig(() => ({
 
   plugins: [
     react(),
+    gameImages(),
     viteStaticCopy({
       // static-copy v4 keeps each file's source path under `dest`. `stripBase: 4` drops
       // `libs/<game>/<lib>/assets` so locales land in `assets/locales`, where i18n loads them.
