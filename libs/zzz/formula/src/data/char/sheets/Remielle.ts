@@ -34,10 +34,7 @@ import {
   remielleSpecialMindscape,
   remielleSpecialSources,
 } from '../remielleSpecialSources'
-import {
-  storedSpecialVoidflares,
-  remielleStoredCount as storedVoidflares,
-} from '../remielleVoidflares'
+import { storedSpecialVoidflares } from '../remielleVoidflares'
 import {
   atSkillLevel,
   entriesForChar,
@@ -116,8 +113,7 @@ function luminizeDmg(
   triggers: NumNode | number = 1
 ) {
   return prod(
-    ordinaryHit.sum,
-    storedVoidflares,
+    cmpEq(ordinaryAvailable, 1, ordinaryHit.sum),
     sum(percent(1), refringeCoefficient),
     luminizeMult(skillLevel, skillMult),
     triggers
@@ -232,12 +228,7 @@ const luminizeArg = {
 } as const
 const ordinaryLuminizeArg = {
   ...luminizeArg,
-  cond: cmpEq(
-    storedVoidflares,
-    0,
-    'infer',
-    cmpEq(ordinaryAvailable.sum, 1, 'infer', '')
-  ),
+  cond: cmpEq(ordinaryAvailable, 1, 'infer', ''),
 }
 const specialLuminizeArg = {
   ...luminizeArg,

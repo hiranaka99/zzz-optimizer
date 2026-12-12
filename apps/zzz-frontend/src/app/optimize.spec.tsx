@@ -107,6 +107,65 @@ it('ranks both sheet scores for Jane selected in Optimize and hides them when sh
   expect(optimize().disabled).toBe(false)
 }, 30000)
 
+it('keeps mixed ordinary hits in Optimize across reload and blocks the cast when a selected source leaves', async () => {
+  vi.stubGlobal('Worker', SolverWorker)
+  const { database, storage } = setupRemielle()
+  const view = await renderOptimize(database, false)
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Select an optimization target' })
+  )
+  const menu = within(await screen.findByRole('menu'))
+  function choose(parent: HTMLElement, name: string, agent: string) {
+    const select = within(parent).getByRole('combobox', { name })
+    const option = within(select).getByRole<HTMLOptionElement>('option', {
+      name: agent,
+    })
+    fireEvent.change(select, { target: { value: option.value } })
+  }
+  const popup = screen.getByRole('menu')
+  choose(popup, 'Voidflare 1', 'Jane')
+  choose(popup, 'Voidflare 2', 'Yanagi')
+  expect(menu.queryByRole('menuitem', { name: / · Luminize/ })).toBeNull()
+  choose(popup, 'Voidflare 3', 'Jane')
+  const mixed = /Physical \+ Electric \+ Physical · Luminize/
+  expect(menu.getAllByRole('menuitem', { name: mixed })).toHaveLength(4)
+  const label = 'Luminize (Ultimate: Dazzling Curtain Call)'
+  fireEvent.click(menu.getByText(label))
+  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+  const section = screen
+    .getByRole('heading', { name: /^Character Mechanics/ })
+    .closest('section')!
+  const row = within(section).getByText(label).closest('li')!
+  const score = within(row).getByText(/^\d+(\.\d+)?$/).textContent!
+  expect(Number(score)).toBeGreaterThan(0)
+  await openBuildsTab(screen.getByRole('tab', { name: 'Optimize & Builds' }))
+  const optimize = () =>
+    screen.getByRole<HTMLButtonElement>('button', { name: /^optimize$/i })
+  fireEvent.click(optimize())
+  const second = await screen.findByText(/Build 2:/, {}, { timeout: 10000 })
+  expect(within(second).getByText(score)).toBeTruthy()
+  view.unmount()
+
+  const reopened = new ZzzDatabase(1, storage)
+  const [main, jane, yanagi] = reopened.teams.get('Remielle')!.teammates
+  reopened.teams.set('Remielle', { teammates: [main, yanagi, jane] })
+  await renderOptimize(reopened)
+  expect(screen.getByRole('button', { name: mixed })).toBeTruthy()
+  expect(within(screen.getByText(/Build 2:/)).getByText(score)).toBeTruthy()
+  act(() => reopened.teams.setTeammate('Remielle', null, 0))
+  const warning = screen.getByRole('status')
+  expect(warning.textContent).toMatch(
+    /Voidflare 2.*Yanagi.*no longer in the squad/
+  )
+  expect(optimize().disabled).toBe(true)
+  expect(screen.queryByText(/Build [12]:/)).toBeNull()
+  choose(warning, 'Voidflare 2', 'Jane')
+  expect(
+    screen.getByRole('button', { name: /Target Physical · Luminize/ })
+  ).toBeTruthy()
+  expect(optimize().disabled).toBe(false)
+}, 30000)
+
 it('hides saved scores while a Luminize target is unavailable and restores the previous search when eligible', async () => {
   const database = new ZzzDatabase(1, createTestDBStorage('zzz'))
   const key = 'Remielle'

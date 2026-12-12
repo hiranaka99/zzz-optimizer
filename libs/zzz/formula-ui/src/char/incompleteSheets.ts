@@ -41,7 +41,7 @@ export const incompleteCharSheets: Partial<
   Norma: { note: kitNotModelled, issues: [57] },
   Promeia: { note: kitNotModelled, issues: [53] },
   Remielle: {
-    note: 'Attribute Flux uses the next agent’s base attribute for direct damage and Special Voidflare Luminize, wrapping from last to first. Solo behavior is unverified. Add a teammate to enable these targets. Ordinary Luminize assumes one teammate of the same level supplies all buildup. Its absolute damage still needs verification. Mixed ordinary and Special stores are unavailable.',
+    note: 'Solo Attribute Flux is unverified. Add a teammate for direct damage and Special Voidflare Luminize. Each ordinary Voidflare assumes one teammate of Remielle’s level supplies its buildup. Absolute ordinary damage still needs verification. The calculator models ordinary and Special stores separately.',
     issues: [172, 173, 176, 178],
   },
   Seed: {

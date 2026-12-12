@@ -7,8 +7,9 @@ import {
   remielleFluxAttribute,
   remielleStoredVoidflares,
 } from '@genshin-optimizer/zzz/formula'
+import { useTranslation } from 'react-i18next'
 import { useZzzCalcContext } from '../../hooks/useZzzCalcContext'
-import { st, trans } from '../../util'
+import { trans } from '../../util'
 import {
   OrdinaryLuminizeStatus,
   ordinaryStore,
@@ -91,15 +92,19 @@ function LuminizeTitle({
 }) {
   // Saved targets can render without a squad calculator.
   const calc = useZzzCalcContext()
-  const attribute =
-    calc &&
-    (special ? specialAttribute(calc) : ordinaryStore(calc).source?.attribute)
-  return attribute ? (
+  const { t } = useTranslation('sheet')
+  if (!calc) return ch(name)
+  const attributes = special
+    ? [specialAttribute(calc)]
+    : ordinaryStore(calc).slots.map((slot) => slot.source?.attribute)
+  if (!attributes.length || attributes.includes(undefined)) return ch(name)
+  const hits =
+    new Set(attributes).size === 1 ? attributes.slice(0, 1) : attributes
+  return (
     <>
-      {st(`attributes.${attribute}`)} · {ch(name)}
+      {hits.map((attribute) => t(`attributes.${attribute}`)).join(' + ')} ·{' '}
+      {ch(name)}
     </>
-  ) : (
-    ch(name)
   )
 }
 

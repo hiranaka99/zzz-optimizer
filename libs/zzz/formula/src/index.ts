@@ -18,6 +18,7 @@ export { Calculator } from './calculator'
 export * from './conditionalUtil'
 export {
   legacyVoidflareDmg,
+  ordinarySlots,
   ordinarySourceId,
   voidflareSources,
 } from './data/char/ordinaryLuminize'
