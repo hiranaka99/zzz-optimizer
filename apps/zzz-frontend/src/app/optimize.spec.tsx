@@ -22,6 +22,43 @@ import {
 
 afterEach(() => vi.unstubAllGlobals())
 
+function sheetScore(label: string) {
+  const section = screen
+    .getByRole('heading', { name: /^Character Mechanics/ })
+    .closest('section')!
+  const row = within(section).getByText(label).closest('li')!
+  return within(row).getByText(/^\d+(\.\d+)?$/).textContent!
+}
+
+// 3.4 wengine_OdeOfResurrectedWings_gen.json, phase 1.
+it('can activate Ode after buildup in Optimize without changing the stored bonus', async () => {
+  const { database, storage } = setupRemielle()
+  database.teams.setTeammate('Remielle', null, 1)
+  const view = await renderOptimize(database, false)
+  const score = () =>
+    Number(sheetScore('Luminize (Assist: Flower & Feather Dance)'))
+  const off = score()
+  expect(off).toBeGreaterThan(0)
+  fireEvent.click(
+    screen.getByRole('button', {
+      name: /Ordinary Luminize buildup: Match impact/,
+    })
+  )
+  fireEvent.click(
+    screen.getByRole('menuitem', {
+      name: /Ordinary Luminize buildup: Inactive/,
+    })
+  )
+  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+  fireEvent.click(
+    screen.getByRole('button', { name: /Refringe bonuses active at impact/ })
+  )
+  expect(score() / off).toBeCloseTo(1.2, 3)
+  view.unmount()
+  await renderOptimize(new ZzzDatabase(1, storage), false)
+  expect(score() / off).toBeCloseTo(1.2, 3)
+}, 20000)
+
 it('ranks both sheet scores for Jane selected in Optimize and hides them when she leaves', async () => {
   vi.stubGlobal('Worker', SolverWorker)
   const { database, storage, atkDisc } = setupRemielle()
@@ -31,7 +68,9 @@ it('ranks both sheet scores for Jane selected in Optimize and hides them when sh
   )
   const menu = within(await screen.findByRole('menu'))
   const label = 'Luminize (Assist: Flower & Feather Dance)'
+  const estimate = /Ordinary Luminize is an estimate/
   expect(menu.getByText('Ordinary Voidflare source')).toBeTruthy()
+  expect(menu.queryByText(estimate)).toBeNull()
   expect(menu.queryByText(label)).toBeNull()
   const select = menu.getByRole('combobox', {
     name: 'Ordinary Voidflare source',
@@ -42,25 +81,21 @@ it('ranks both sheet scores for Jane selected in Optimize and hides them when sh
   })
   fireEvent.change(select, { target: { value: jane.value } })
   expect(menu.getByText('Jane · Physical')).toBeTruthy()
+  expect(menu.getByText(estimate)).toBeTruthy()
   expect(
     menu.getAllByRole('menuitem', { name: /Physical · Luminize/ })
   ).toHaveLength(4)
   fireEvent.click(menu.getByText(label))
   await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
-  const sheetScore = () => {
-    const section = screen
-      .getByRole('heading', { name: /^Character Mechanics/ })
-      .closest('section')!
-    const row = within(section).getByText(label).closest('li')!
-    return within(row).getByText(/^\d+(\.\d+)?$/).textContent!
-  }
-  const low = sheetScore()
+  const low = sheetScore(label)
+  expect(screen.getByText(estimate)).toBeTruthy()
   act(() => {
     database.discs.set(atkDisc, { location: 'Remielle' })
   })
-  const high = sheetScore()
+  const high = sheetScore(label)
   expect(Number(high)).toBeGreaterThan(Number(low))
   await openBuildsTab(screen.getByRole('tab', { name: 'Optimize & Builds' }))
+  expect(screen.getByRole('note').textContent).toMatch(estimate)
   const optimize = () =>
     screen.getByRole<HTMLButtonElement>('button', { name: /^optimize$/i })
   fireEvent.click(optimize())
@@ -83,6 +118,7 @@ it('ranks both sheet scores for Jane selected in Optimize and hides them when sh
   expect(screen.getByRole('status').textContent).toMatch(
     /Jane.*different levels/
   )
+  expect(screen.queryByText(estimate)).toBeNull()
   expect(screen.queryByText(/Build [12]:/)).toBeNull()
   act(() => {
     reopened.chars.set('Jane', { level: 60 })
@@ -132,11 +168,7 @@ it('keeps mixed ordinary hits in Optimize across reload and blocks the cast when
   const label = 'Luminize (Ultimate: Dazzling Curtain Call)'
   fireEvent.click(menu.getByText(label))
   await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
-  const section = screen
-    .getByRole('heading', { name: /^Character Mechanics/ })
-    .closest('section')!
-  const row = within(section).getByText(label).closest('li')!
-  const score = within(row).getByText(/^\d+(\.\d+)?$/).textContent!
+  const score = sheetScore(label)
   expect(Number(score)).toBeGreaterThan(0)
   await openBuildsTab(screen.getByRole('tab', { name: 'Optimize & Builds' }))
   const optimize = () =>

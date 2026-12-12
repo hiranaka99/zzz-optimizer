@@ -39,6 +39,15 @@ const sheet: UISheetElement = {
         ],
       },
     },
+    {
+      type: 'conditional',
+      conditional: {
+        metadata: cond.luminizeBuildup,
+        label: (_, value) =>
+          ch(`buildup.${cond.luminizeBuildup.list[value - 1] ?? 'default'}`),
+      },
+    },
+    { type: 'text', text: ch('buildupNote') },
   ],
 }
 

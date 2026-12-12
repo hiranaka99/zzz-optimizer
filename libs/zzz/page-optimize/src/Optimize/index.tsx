@@ -11,8 +11,12 @@ import {
   useDatabaseContext,
   useTeam,
 } from '@genshin-optimizer/zzz/db-ui'
-import { calculatorForWengines } from '@genshin-optimizer/zzz/formula'
 import {
+  calculatorForWengines,
+  remielleStoredCount,
+} from '@genshin-optimizer/zzz/formula'
+import {
+  OrdinaryLuminizeEstimate,
   OrdinaryLuminizeStatus,
   useResolvedOptTarget,
   useZzzCalcContext,
@@ -94,6 +98,8 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
   const calc = useZzzCalcContext()
   const { key: characterKey } = useCharacterContext()!
   const { ref, tag: target } = useResolvedOptTarget()
+  const ordinary =
+    ref?.sheet === 'Remielle' && ref.name.endsWith('_luminize_dmg')
   const [numWorkers, setNumWorkers] = useState(defaultWorkerCount)
   const reportProgress = useRef<ReportProgress>(null)
   const { optConfig, optConfigId } = useContext(OptConfigContext)
@@ -259,11 +265,12 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
               <DiscFilter discsBySlot={discsBySlot} />
             </Box>
 
+            {target && ordinary && !!calc?.compute(remielleStoredCount).val && (
+              <OrdinaryLuminizeEstimate />
+            )}
             {missingInput && (
               <Typography component="div" role="status">
-                {!target &&
-                ref?.sheet === 'Remielle' &&
-                ref.name.endsWith('_luminize_dmg') ? (
+                {!target && ordinary ? (
                   <OrdinaryLuminizeStatus />
                 ) : (
                   missingInput

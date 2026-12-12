@@ -166,14 +166,15 @@ const fromSource = (
   kind: 'entry' | 'refill' | 'fourthHit',
   value: NumNode | number
 ) => cmpEq(specialSource.value, remielleSpecialSources.indexOf(kind), value)
-const outsidePhaseFlow = cmpEq(phaseFlow.value, 1, 0, 1)
+// 3.4 char_Remielle_gen.json:270,285. Phase Flow clears the entry store.
+const beforePhaseFlow = cmpEq(phaseFlow.value, 0, 1)
 const specialAvailable = cmpGE(
   specialMindscape,
   specialSource.map(remielleSpecialMindscape, remielleSpecialMindscape.entry),
   sum(
-    fromSource('entry', outsidePhaseFlow),
-    fromSource('fourthHit', outsidePhaseFlow),
-    fromSource('refill', cmpEq(phaseFlow.value, 0, 1))
+    fromSource('entry', beforePhaseFlow),
+    fromSource('fourthHit', cmpEq(phaseFlow.value, 1, 0, 1)),
+    fromSource('refill', beforePhaseFlow)
   )
 )
 const specialStore = sum(

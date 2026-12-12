@@ -1,14 +1,8 @@
-import {
-  cmpEq,
-  cmpGE,
-  cmpGT,
-  prod,
-  sum,
-  tag,
-} from '@genshin-optimizer/pando/engine'
+import { cmpEq, cmpGE, prod, sum, tag } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
 import { defMult } from '../common/dmg'
+import { missingPromeiaConversion } from '../common/vortexAttribution'
 import {
   allNumConditionals,
   allStatics,
@@ -80,14 +74,7 @@ export function ordinaryLuminizeTeamData(
     // Neither level factor has an independently verified owner.
     const supported = prod(
       cmpEq(own.char.lvl, own.char.lvl.withTag({ src }), 1),
-      src === 'Promeia'
-        ? cmpGT(
-            own.initial.anomMas.withTag({ src }),
-            allStats.char.Promeia.coreParams[0][0],
-            0,
-            1
-          )
-        : 1
+      src === 'Promeia' ? cmpEq(missingPromeiaConversion, 0, 1) : 1
     )
     // Resolve enemy factors once, at hit time. PEN and PEN Ratio come from
     // buildup, DEF/RES ignore and Anomaly bonuses come from Remielle.
@@ -101,7 +88,7 @@ export function ordinaryLuminizeTeamData(
           own.dmg.ap_mult_,
           // Common and attribute DMG only. Grace's Shock bonus, for example,
           // belongs to the original Anomaly rather than buildup.
-          own.dmg.dmg_mult_.withTag({ damageType1: null }),
+          own.dmg.dmg_mult_.withTag({ damageType1: null, buildup: 'luminize' }),
           own.dmg.anom_lvl_mult_,
           defMult(
             own.final.defIgn_.withTag({ src: 'Remielle', attribute: null })

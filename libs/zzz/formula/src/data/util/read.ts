@@ -41,6 +41,7 @@ export const fixedTags = {
   skillType2: skillTypes,
   damageType1: damageTypes,
   damageType2: damageTypes,
+  buildup: ['luminize'],
 
   // For `count`
   specialty: specialties,
@@ -52,6 +53,7 @@ export interface Tag extends BaseTag<Sheet, Src, Dst, EntryType> {
   skillType2?: SkillType | null
   damageType1?: DamageType | null
   damageType2?: DamageType | null
+  buildup?: 'luminize' | null
 
   specialty?: Specialty | null
   faction?: Faction | null

@@ -12,7 +12,7 @@ import { isAbilityFormulaTag } from '../abilityTag'
 import { AbilityRowTitle } from '../char/abilityFormulaLabels'
 import { getCondMap, tagFieldSubset } from '../char/tagFieldMap'
 import { getVariant } from '../char/util'
-import { useFluxAttribute } from '../hooks/useFluxAttribute'
+import { isLuminize, useFluxAttribute } from '../hooks/useFluxAttribute'
 import { useZzzCalcContext } from '../hooks/useZzzCalcContext'
 import { TagLabel } from './TagLabel'
 
@@ -80,6 +80,9 @@ export function TagTitle({
   includeCond?: boolean
 }) {
   const flux = useFluxAttribute(tag)
+  // The sheet title resolves and colors the stored hits. The catalog's
+  // Lumiflux tag is only their saved identity, even outside a squad.
+  if (isLuminize(tag)) return <TagTitleContent tag={tag} />
   // Match CharBase's generic damage title without changing the saved read.
   const generic = flux && tag.name === 'standardDmgInst'
   return (

@@ -39,18 +39,19 @@ function SpecialStore({ quantity = false }: { quantity?: boolean }) {
   const locked = mindscape < minimum[kind]
   const phase = phaseFlow.list[value(phaseFlow.name) - 1]
   const active = phase === 'active'
+  const cleared = active || (!!phase && kind !== 'fourthHit')
   const field = quantity ? count : source
   if (quantity) {
-    if (active || locked || kind === 'spent') return '—'
+    if (cleared || locked || kind === 'spent') return '—'
     if (kind === 'refill')
-      return t('specialFull', { count: remielleStoredVoidflares(0) })
+      return ch('specialFull', { count: remielleStoredVoidflares(0) })
   }
   return (
     <Stack spacing={0.5}>
       <Select
         native
         size="small"
-        disabled={active}
+        disabled={active || (!!phase && mindscape < minimum.fourthHit)}
         inputProps={{
           'aria-label': t(quantity ? 'specialCount' : 'specialSource'),
         }}
@@ -84,7 +85,7 @@ function SpecialStore({ quantity = false }: { quantity?: boolean }) {
             return (
               <option
                 key={option}
-                disabled={disabled}
+                disabled={disabled || (!!phase && option === 'entry')}
                 value={remielleSpecialSources.indexOf(option)}
               >
                 {t(`specialSources.${option}`)}
@@ -95,11 +96,11 @@ function SpecialStore({ quantity = false }: { quantity?: boolean }) {
       </Select>
       {!quantity && (
         <span>
-          {active || (phase && kind === 'spent')
+          {cleared
             ? t('specialCleared')
             : locked
-              ? t('specialLocked', { level: minimum[kind] })
-              : t(`specialHelp.${kind}`)}
+              ? ch('specialLocked', { level: minimum[kind] })
+              : ch(`specialHelp.${kind}`)}
         </span>
       )}
     </Stack>

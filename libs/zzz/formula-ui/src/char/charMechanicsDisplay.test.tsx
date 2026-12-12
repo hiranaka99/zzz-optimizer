@@ -7,7 +7,10 @@ import {
   type SetConditionalFunc,
   SrcDstDisplayContext,
 } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import {
+  allAttributeAnomalyKeys,
+  type CharacterKey,
+} from '@genshin-optimizer/zzz/consts'
 import {
   type ICachedCharacter,
   initialCharacterData,
@@ -211,6 +214,18 @@ function checkLuminize(label: string, attribute: string) {
   expect(damage).toBeGreaterThan(0)
   const row = screen.getByText(label, { selector: 'li *' }).closest('li')!
   expect(row.textContent).toContain(title)
+  const key = allAttributeAnomalyKeys.find(
+    (key) => key === attribute.toLowerCase()
+  )
+  const swatch = document.createElement('span')
+  if (key) swatch.style.color = theme.palette[key].main
+  for (const container of [row, output.parentElement!]) {
+    const text = within(container).getByText(label)
+    const actual = getComputedStyle(text).color
+    expect(actual).toBe(
+      key ? swatch.style.color : getComputedStyle(container).color
+    )
+  }
   expect(within(row).getByText(valueString(damage))).toBeTruthy()
   return damage
 }
@@ -237,6 +252,10 @@ it('uses one selected contributor for all ordinary Luminize skills and the saved
   setTeammate('Yanagi', 1)
   expect(screen.getByLabelText('Equipped target').textContent).toBe('')
   expect(screen.getByText(/Multiple possible sources/)).toBeTruthy()
+  const target = screen.getByLabelText('Equipped target').parentElement!
+  expect(getComputedStyle(within(target).getByText(label)).color).toBe(
+    getComputedStyle(target).color
+  )
   function choose(name: string, attribute: string) {
     chooseContributor('Ordinary Voidflare source', name)
     for (const title of [
@@ -335,6 +354,7 @@ it('distinguishes default, explicit counts and zero without losing inactive choi
   await count(4)
   expect(score()).toBe('0')
   expect(screen.getByText(/No stored Voidflares/)).toBeTruthy()
+  expect(screen.queryByText(/Ordinary Luminize is an estimate/)).toBeNull()
   // Yanagi moved to the first teammate slot when Jane left.
   setTeammate('Jane', 1)
   await count(0)
@@ -400,7 +420,16 @@ it('shares Remielle’s buff windows across her sheet and Optimize', async () =>
   expectField(remielle.m1_anomaly_dmg_, '10%')
   await choose(phase, 2, radiant, 3)
   expectField(remielle.m1_anomaly_dmg_, '0%')
+  expect(screen.getByLabelText('Equipped target').textContent).toBe('')
+  expect(
+    screen.queryByText(remielle.assist_specialLuminize_dmg, {
+      selector: 'li *',
+    })
+  ).toBeNull()
+  expect(screen.getByText(/Phase Flow cleared the store/)).toBeTruthy()
+  expect(screen.queryByLabelText('Stored Special Voidflares')).toBeNull()
 
+  await choose(radiant, 0, 'Phase Flow and Radiant Turn inactive', 3)
   const checkTarget = () =>
     checkLuminize(remielle.assist_specialLuminize_dmg, 'Electric')
   const expired = checkTarget()
@@ -443,6 +472,13 @@ it('selects one Special Voidflare store for the cast and flags unavailable saved
   expect(screen.queryByRole('combobox', { name: label })).toBeNull()
   show('Remielle', 1)
   expect(choices()).toEqual([entry])
+  const bold = (value: string) =>
+    expect(
+      screen.getAllByText(value, { selector: 'strong' }).length
+    ).toBeGreaterThan(0)
+  bold('2.5%')
+  bold('60s')
+  bold('3')
   show('Remielle', 4)
   expect(choices()).toEqual([entry, refill, spent])
   const full = score()
@@ -460,7 +496,8 @@ it('selects one Special Voidflare store for the cast and flags unavailable saved
       ?.closest('li')
   expect(specialRow()?.textContent).toContain(valueString(0))
   choose(refill)
-  expect(screen.getByText('Full refill (3)')).toBeTruthy()
+  expect(screen.getByText(/Full refill/).textContent).toBe('Full refill (3)')
+  bold('3')
   expect(score()).toBe(full)
   choose(spent)
   expect(screen.getByText(/The refill has been used/)).toBeTruthy()
@@ -474,9 +511,10 @@ it('selects one Special Voidflare store for the cast and flags unavailable saved
   show('Remielle', 6)
   const m6 = score()
   choose(fourth)
+  bold('25%')
   expect(score()).toBeCloseTo(m6 / 4)
   show('Remielle', 5)
-  expect(screen.getByText(/This source requires M6/)).toBeTruthy()
+  expect(screen.getByText(/This source requires/).textContent).toContain('M6')
   expect(score()).toBe(0)
   choose(refill)
   const phase = 'Phase Flow active'
@@ -493,6 +531,9 @@ it('selects one Special Voidflare store for the cast and flags unavailable saved
   expect(select().selectedOptions[0].text).toBe(spent)
   expect(screen.queryByRole('option', { name: refill })).toBeNull()
   expect(score()).toBe(0)
+  show('Remielle', 6)
+  choose(fourth)
+  expect(score()).toBeCloseTo(m6 / 4)
 }, 20000)
 
 function expectField(label: string, ...values: string[]) {

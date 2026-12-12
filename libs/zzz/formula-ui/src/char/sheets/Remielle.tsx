@@ -1,13 +1,13 @@
+import { ColorText } from '@genshin-optimizer/common/ui'
 import type { Document, TagField } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { Calculator } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import {
   own,
   Remielle,
-  remielleFluxAttribute,
   remielleStoredVoidflares,
 } from '@genshin-optimizer/zzz/formula'
 import { useTranslation } from 'react-i18next'
+import { fluxAttribute } from '../../hooks/useFluxAttribute'
 import { useZzzCalcContext } from '../../hooks/useZzzCalcContext'
 import { trans } from '../../util'
 import {
@@ -78,11 +78,6 @@ const luminizeInputDocuments: Document[] = [
   },
 ]
 
-function specialAttribute(calc: Calculator) {
-  const attribute = String(calc.compute(remielleFluxAttribute).val)
-  return attribute === 'lumiflux' ? undefined : attribute
-}
-
 function LuminizeTitle({
   name,
   special = false,
@@ -95,16 +90,18 @@ function LuminizeTitle({
   const { t } = useTranslation('sheet')
   if (!calc) return ch(name)
   const attributes = special
-    ? [specialAttribute(calc)]
-    : ordinaryStore(calc).slots.map((slot) => slot.source?.attribute)
+    ? [fluxAttribute(calc)]
+    : ordinaryStore(calc).slots.map((slot) =>
+        slot.available ? slot.source?.attribute : undefined
+      )
   if (!attributes.length || attributes.includes(undefined)) return ch(name)
   const hits =
     new Set(attributes).size === 1 ? attributes.slice(0, 1) : attributes
   return (
-    <>
+    <ColorText color={hits.length === 1 ? hits[0] : undefined}>
       {hits.map((attribute) => t(`attributes.${attribute}`)).join(' + ')} ·{' '}
       {ch(name)}
-    </>
+    </ColorText>
   )
 }
 
@@ -113,9 +110,7 @@ const specialLuminizeDocuments: Document[] = [
   {
     type: 'text',
     text: (calc) =>
-      ch(
-        specialAttribute(calc) ? 'specialLuminizeNote' : 'specialLuminizeSolo'
-      ),
+      ch(fluxAttribute(calc) ? 'specialLuminizeNote' : 'specialLuminizeSolo'),
   },
   specialStoreDocument,
   {

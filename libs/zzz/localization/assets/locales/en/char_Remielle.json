@@ -10,7 +10,8 @@
   "ult_specialLuminize_dmg": "Special Voidflare Luminize (Ultimate: Dazzling Curtain Call)",
   "basic_rainbowsEnd_specialLuminize_dmg": "Special Voidflare Luminize (Basic Attack: Rainbow's End)",
   "basic_fleetingGrace_specialLuminize_dmg": "Special Voidflare Luminize (Basic Attack: Fleeting Grace)",
-  "luminizeNote": "Choose a source for all ordinary Voidflares, then override individual hits as needed. Automatic selection works with one possible source. Each hit uses one teammate’s Anomaly Effect Strength and attribute. Each build updates buildup stats and applies Refringe once. Set squad buffs for buildup and enemy effects for impact. Each source must be the same level as Remielle.",
+  "luminizeNote": "Choose a source for all ordinary Voidflares, then override individual hits as needed. Automatic selection works with one possible source. Each hit uses one teammate’s Anomaly Effect Strength and attribute. Each build updates buildup stats and applies Refringe once. Set squad buffs for buildup and enemy effects for impact. On Ode of Resurrected Wings, set Refringe at impact and override the squad bonus if it differed during buildup. Each source must be the same level as Remielle.",
+  "voidflareEstimate": "Ordinary Luminize is an estimate. Absolute damage still needs independent in-game verification across two attributes in version 3.4.",
   "voidflareSource": "Ordinary Voidflare source",
   "voidflareSlot": "Voidflare {{number}}",
   "voidflareDefault": "Use shared source",
@@ -25,13 +26,13 @@
   "voidflareAnomalyDmg": "Previously saved damage {{value}} (reference only)",
   "storedVoidflares": "<strong>Stored Voidflares</strong>: {{count}}",
   "storedVoidflares_default": "<strong>Stored Voidflares</strong>: {{count}} (default)",
-  "specialLuminizeNote": "<strong>Special Voidflares</strong> use Remielle’s stats and the next squad member’s attribute, wrapping to the first member if Remielle is last. Phoenix’s Sear can make Luminize CRIT. Jane’s Assault bonuses do not apply. Special Voidflares gain 2.5% DMG per level in place of general DMG bonuses. Only the wearer’s Anomaly DMG bonus from Ode of Resurrected Wings applies. Choose one store for one cast. Rainbow’s End and Fleeting Grace consume the store and trigger Luminize twice at M6. Flower & Feather Dance and Dazzling Curtain Call trigger it once and leave the store intact. Entering Phase Flow clears the store and cancels any unused refill. Ordinary and Special stores are calculated separately. Mixed stores and replacement rules are unverified.",
+  "specialLuminizeNote": "<strong>Special Voidflares</strong> use Remielle’s stats and the next squad member’s attribute, wrapping to the first member if Remielle is last. Phoenix’s Sear can make Luminize CRIT. Jane’s Assault bonuses do not apply. Special Voidflares gain <strong>2.5%</strong> DMG per level in place of general DMG bonuses. Only the wearer’s Anomaly DMG bonus from Ode of Resurrected Wings applies. Choose one store for one cast. Rainbow’s End and Fleeting Grace consume the store and trigger Luminize twice at <strong>M6</strong>. Flower & Feather Dance and Dazzling Curtain Call trigger it once and leave the store intact. Entering Phase Flow clears the store and cancels any unused refill. Ordinary and Special stores are calculated separately. Mixed stores and replacement rules are unverified.",
   "specialLuminizeSolo": "Special Voidflare Luminize is unavailable. The solo damage attribute is unverified. Add a teammate to resolve Attribute Flux.",
   "specialSource": "Special Voidflare source",
   "specialCount": "Stored Special Voidflares",
   "specialDefault": "{{count}} (default)",
-  "specialFull": "Full refill ({{count}})",
-  "specialLocked": "This source requires M{{level}}. Choose another source.",
+  "specialFull": "Full refill (<strong>{{count}}</strong>)",
+  "specialLocked": "This source requires <strong>M{{level}}</strong>. Choose another source.",
   "specialCleared": "Phase Flow cleared the store and canceled the refill.",
   "specialSources": {
     "entry": "Battlefield entry",
@@ -40,12 +41,12 @@
     "fourthHit": "M6 fourth hit"
   },
   "specialHelp": {
-    "entry": "Remielle gains 3 Special Voidflares on entry.",
+    "entry": "Remielle gains <strong>3</strong> Special Voidflares on entry.",
     "refill": "Choose this for the next cast after consuming the entire entry store before Phase Flow. Once you consume the refill, select Refill spent.",
     "spent": "The refill has been used. No Special Voidflares remain.",
-    "fourthHit": "After the fourth Basic Attack hit lands, Remielle gains 3 Special Voidflares at 25% of entry damage."
+    "fourthHit": "After the fourth Basic Attack hit lands, Remielle gains <strong>3</strong> Special Voidflares at <strong>25%</strong> of entry damage."
   },
-  "radiantTurnNote": "Entering <strong>Phase Flow</strong> starts or refreshes <strong>Radiant Turn</strong> for 60s. After Phase Flow ends, select Radiant Turn only for the remaining time. The squad keeps its DMG bonus. Remielle's Daze bonus and Mindscape 1's teammate bonus end with Phase Flow.",
+  "radiantTurnNote": "Entering <strong>Phase Flow</strong> starts or refreshes <strong>Radiant Turn</strong> for <strong>60s</strong>. After Phase Flow ends, select Radiant Turn only for the remaining time. The squad keeps its DMG bonus. Remielle's Daze bonus and <strong>Mindscape 1</strong>'s teammate bonus end with Phase Flow.",
   "phaseFlow": {
     "inactive": "Phase Flow and Radiant Turn inactive",
     "active": "Phase Flow active",
