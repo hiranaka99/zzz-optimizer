@@ -291,19 +291,17 @@ export default function PageWengine() {
         }}
         startIcon={<AddIcon />}
       >
-        {t('addWengineShort')}
+        {t('addWengine')}
       </Button>
       {addition.notice}
     </>
   )
   const noMatches = totalWengineNum > 0 && wengineIds.length === 0
-  const count = (
-    <CommandBarCount
-      count={wengineIds.length}
-      total={totalWengineNum}
-      label={t('inventory.wengines', { count: totalWengineNum })}
-    />
-  )
+  const countProps = {
+    count: wengineIds.length,
+    total: totalWengineNum,
+    label: t('inventory.wengines', { count: totalWengineNum }),
+  }
 
   return (
     <Box
@@ -392,7 +390,7 @@ export default function PageWengine() {
           buttonSx={{ color: 'common.white', borderColor: 'text.secondary' }}
           activeCount={drawerOnlyCount}
           title={t('wengineFilterTitle')}
-          count={count}
+          count={<CommandBarCount {...countProps} />}
           onReset={resetFilters}
           resetLabel={t('disc:resetFilters')}
         >
@@ -406,7 +404,7 @@ export default function PageWengine() {
             textAlign: 'center',
           }}
         >
-          {count}
+          <CommandBarCount {...countProps} compact={compact} />
         </Box>
         <SortByButton
           compact={compact}

@@ -144,7 +144,7 @@ function WengineEditorBody({
         maxWidth: 'md',
         role: 'dialog',
         'aria-modal': true,
-        'aria-label': id ? t('editor.edit') : t('addWengineShort'),
+        'aria-label': id ? t('editor.edit') : t('addWengine'),
       }}
     >
       <CardThemed bgt="light">
@@ -372,7 +372,7 @@ function WengineEditorBody({
                     {t('editor.cancel')}
                   </Button>
                   <Button onClick={onSave}>
-                    {id ? t('editor.save') : t('addWengineShort')}
+                    {id ? t('editor.save') : t('addWengine')}
                   </Button>
                 </Box>
               )}

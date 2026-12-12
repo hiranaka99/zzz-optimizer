@@ -87,7 +87,7 @@ export function LevelSelect({
         color={warning ? 'warning' : undefined}
         focused={warning ? true : undefined}
         sx={{ height: '100%', mr: '4px', flexGrow: 1 }}
-        label="Level"
+        label={t('sortMap.level')}
       />
       <DropdownButton
         title={t('selectlevel')}

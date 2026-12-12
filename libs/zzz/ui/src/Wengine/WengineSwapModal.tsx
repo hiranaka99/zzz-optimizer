@@ -53,6 +53,7 @@ import { WengineEditor } from './WengineEditor'
 import { WengineSelectionModal } from './WengineSelectionModal'
 import { useWengineNames } from './WengineTrans'
 import {
+  matchesWengineName,
   wengineFilterConfigs,
   wengineSortConfigs,
   wengineSortMap,
@@ -103,6 +104,7 @@ function WengineSwapModalBody({
   setSearchTerm,
 }: WengineSwapModalProps & ReturnType<typeof useSwapFilters>) {
   const { t } = useTranslation(['page_characters', 'page_wengine'])
+  const title = t('page_characters:tabEquip.swapWengine')
   const { database } = useDatabaseContext()
   const [newWengineModalShow, setnewWengineModalShow] = useState(false)
 
@@ -124,7 +126,13 @@ function WengineSwapModalBody({
   const wengineIds = useMemo(() => {
     const filterFunc = filterFunction(
       { specialty, rarity, name: deferredSearchTerm },
-      wengineFilterConfigs(names)
+      {
+        ...wengineFilterConfigs(names),
+        // Swap also accepts the compact keys searchable before display names.
+        name: ({ key }, query) =>
+          matchesWengineName(names[key], query) ||
+          matchesWengineName(key, query),
+      }
     )
     const sortFunc = sortFunction(
       wengineSortMap['level'] ?? [],
@@ -195,7 +203,15 @@ function WengineSwapModalBody({
           onClose={resetEditWengine}
         />
       </Suspense>
-      <ModalWrapper open={show} onClose={onClose}>
+      <ModalWrapper
+        open={show}
+        onClose={onClose}
+        containerProps={{
+          role: 'dialog',
+          'aria-modal': true,
+          'aria-label': title,
+        }}
+      >
         <CardThemed>
           <CardHeader
             title={
@@ -209,11 +225,11 @@ function WengineSwapModalBody({
                 {wengineTypeKey ? (
                   <ImgIcon src={specialtyDefIcon(wengineTypeKey)} />
                 ) : null}
-                <span>{t('page_characters:tabEquip.swapWengine')}</span>
+                <span>{title}</span>
               </Typography>
             }
             action={
-              <IconButton onClick={onClose}>
+              <IconButton aria-label={t('ui:close')} onClick={onClose}>
                 <CloseIcon />
               </IconButton>
             }
@@ -232,6 +248,7 @@ function WengineSwapModalBody({
                     <ToggleButton
                       key={sk}
                       value={sk}
+                      aria-label={t(`page_wengine:specialty.${sk}`)}
                       onClick={() =>
                         setWengineType(wengineTypeHandler(specialty, sk))
                       }
@@ -350,7 +367,7 @@ function WengineSwapModalBody({
                           >
                             <RemoveCircleIcon sx={{ fontSize: '10em' }} />
                             <Typography>
-                              {t('wengine:button.unequipWengine')}
+                              {t('page_wengine:unequipWengine')}
                             </Typography>
                           </Box>
                         </CardActionArea>

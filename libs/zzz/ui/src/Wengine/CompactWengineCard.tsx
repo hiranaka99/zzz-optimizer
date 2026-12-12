@@ -16,6 +16,7 @@ import { StatIcon } from '@genshin-optimizer/zzz/svgicons'
 import { Box, CardActionArea, Skeleton, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
 import { Suspense, useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ZCard } from '../Components'
 import { statHighlightSx, statOverlaySx } from '../context'
 import { WengineTooltip } from '../GameTooltip'
@@ -41,10 +42,9 @@ export function CompactWengineCard({
     []
   )
   const wengine = useWengine(wengineId)
+  const { t } = useTranslation(['page_wengine', 'wengineNames_gen'])
   if (!wengine) {
-    return (
-      <EmptyCompactCard placeholder={'No Wengine Equipped'} onClick={onClick} />
-    )
+    return <EmptyCompactCard placeholder={t('notEquipped')} onClick={onClick} />
   }
   const wengineStat = getWengineStat(wengine.key)
   const wengineStats = getWengineStats(
@@ -94,7 +94,7 @@ export function CompactWengineCard({
                   component="img"
                   loading="lazy"
                   decoding="async"
-                  alt="Wengine Image"
+                  alt={t(`wengineNames_gen:${wengine.key}`)}
                   src={wengineAsset(wengine.key, 'icon')}
                   sx={(theme) => ({
                     border: `${theme.spacing(0.5)} solid ${
@@ -186,7 +186,7 @@ export function CompactWengineCard({
                 }}
                 variant="subtitle1"
               >
-                Lv.{wengine.level}
+                {t('card.level', { value: wengine.level })}
               </Typography>
               <Box sx={{ display: 'flex', alignItems: 'center' }}>
                 {range(1, 5).map((index: number) => (

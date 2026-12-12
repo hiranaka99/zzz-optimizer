@@ -43,7 +43,11 @@ export function WengineRarityToggle({
             }}
           >
             <strong>{wrk}</strong>
-            <Chip label={totals[wrk]} size="small" />
+            <Chip
+              label={totals[wrk]}
+              size="small"
+              sx={{ bgcolor: 'contentDark.main', color: 'common.white' }}
+            />
           </Box>
         </ToggleButton>
       ))}

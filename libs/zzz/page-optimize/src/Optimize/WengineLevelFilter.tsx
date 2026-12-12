@@ -7,6 +7,7 @@ import {
 import { WengineLevelSlider } from '@genshin-optimizer/zzz/ui'
 import { CardContent, Divider, Typography } from '@mui/material'
 import { memo, useContext } from 'react'
+import { useTranslation } from 'react-i18next'
 
 export const WengineLevelFilter = memo(function WengineLevelFilter({
   disabled = false,
@@ -14,15 +15,12 @@ export const WengineLevelFilter = memo(function WengineLevelFilter({
   disabled?: boolean
 }) {
   const { database } = useDatabaseContext()
+  const { t } = useTranslation('page_wengine')
   const { optConfigId, optConfig } = useContext(OptConfigContext)
   return (
     <CardThemed bgt="light">
       <CardContent sx={{ display: 'flex', gap: 1 }}>
-        <Typography sx={{ fontWeight: 'bold' }}>
-          Wengine Level Filter
-          {/* TODO: Translate */}
-          {/* {t('levelFilter')} */}
-        </Typography>
+        <Typography sx={{ fontWeight: 'bold' }}>{t('levelRange')}</Typography>
       </CardContent>
       <Divider />
       <WengineLevelSlider

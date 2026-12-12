@@ -16,6 +16,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material'
+import { visuallyHidden } from '@mui/utils'
 import type { ReactNode, Ref } from 'react'
 import { useCallback, useId, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
@@ -143,11 +144,14 @@ export function CommandBarCount({
   count,
   total,
   label,
+  compact = false,
 }: {
   count: number
   total: number
   /** Supply a localized subject to announce changes to the result count. */
   label?: string
+  /** Keep the subject in the live announcement when only the numbers fit. */
+  compact?: boolean
 }) {
   const { t } = useTranslation('ui')
   return (
@@ -160,7 +164,7 @@ export function CommandBarCount({
         color: 'text.secondary',
         fontVariantNumeric: 'tabular-nums',
         display: label ? 'inline-block' : undefined,
-        whiteSpace: label ? 'normal' : 'nowrap',
+        whiteSpace: label && !compact ? 'normal' : 'nowrap',
       }}
     >
       {count === total ? (
@@ -168,7 +172,9 @@ export function CommandBarCount({
       ) : (
         <Trans t={t} i18nKey="countOf" count={count} values={{ total }} />
       )}
-      {label && ` ${label}`}
+      {label && (
+        <span style={compact ? visuallyHidden : undefined}>{` ${label}`}</span>
+      )}
     </Typography>
   )
 }

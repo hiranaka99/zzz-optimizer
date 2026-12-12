@@ -24,13 +24,13 @@ export function WengineAutocomplete({
   >,
   'options' | 'valueKey' | 'onChange' | 'toImg' | 'renderInput'
 >) {
-  const { t } = useTranslation('wengineNames_gen')
+  const { t } = useTranslation(['wengineNames_gen', 'page_wengine'])
 
   const options: GeneralAutocompleteOption<WengineKey | ''>[] = useMemo(
     () => [
       {
         key: '',
-        label: 'Select a Wengine', //t('inventory') // TODO: Translation
+        label: t('page_wengine:selectWengine'),
       },
       ...allWengineKeys.map(
         (key): GeneralAutocompleteOption<WengineKey | ''> => ({

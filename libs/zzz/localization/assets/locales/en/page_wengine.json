@@ -1,11 +1,15 @@
 {
   "wengineFilterTitle": "W-Engine filters",
-  "showingNum_one": "Showing <1>{{count}}</1> out of {{value}} Wengine",
-  "showingNum_other": "Showing <1>{{count}}</1> out of {{value}} Wengines",
-  "edit": "Edit Wengine",
-  "wengineName": "Wengine Name",
-  "addWengine": "Add New Wengine",
-  "addWengineShort": "Add W-Engine",
+  "levelRange": "W-Engine level range",
+  "minLevel": "Minimum W-Engine level",
+  "maxLevel": "Maximum W-Engine level",
+  "showingNum_one": "Showing <1>{{count}}</1> out of {{value}} W-Engine",
+  "showingNum_other": "Showing <1>{{count}}</1> out of {{value}} W-Engines",
+  "wengineName": "W-Engine name",
+  "addWengine": "Add W-Engine",
+  "unequipWengine": "Unequip W-Engine",
+  "notFound": "W-Engine not found.",
+  "notEquipped": "No W-Engine equipped",
   "specialty": {
     "label": "Specialty",
     "all": "All",
@@ -56,11 +60,11 @@
     "save": "Save"
   },
   "button": {
-    "deleteWengines": "Delete Wengines",
-    "lockWengines": "Lock Wengines",
-    "unlockWengines": "Unlock Wengines"
+    "deleteWengines": "Delete W-Engines",
+    "lockWengines": "Lock W-Engines",
+    "unlockWengines": "Unlock W-Engines"
   },
-  "buttonHint": "Note: the red buttons above only apply to <1>filtered wengines</1>",
+  "buttonHint": "The red buttons apply only to <1>filtered W-Engines</1>.",
   "equippedWengine": "All equipped W-Engines",
   "wengineInInv": "Unequipped W-Engines",
   "chooseOwners": "Choose agents to narrow the equipped results. This leaves unequipped W-Engines unchanged.",

@@ -306,11 +306,7 @@ function WengineSwapButton({
   const [show, onOpen, onClose] = useBoolState()
   return (
     <>
-      <Tooltip
-        title={<Typography>{t('tabEquip.swapWengine')}</Typography>}
-        placement="top"
-        arrow
-      >
+      <Tooltip title={t('tabEquip.swapWengine')} placement="top" arrow>
         <Button color="info" size="small" onClick={onOpen}>
           <SwapHorizIcon />
         </Button>

@@ -24,7 +24,7 @@ export function WengineLevelSlider({
   disabled?: boolean
   showLevelText?: boolean
 }) {
-  const { t } = useTranslation('wengine')
+  const { t } = useTranslation('page_wengine')
   const [sliderLow, setsliderLow] = useState(levelLow)
   if (usePrev(levelLow) !== levelLow) setsliderLow(levelLow)
   const [sliderHigh, setsliderHigh] = useState(levelHigh)
@@ -64,7 +64,7 @@ export function WengineLevelSlider({
                 backgroundColor: 'rgb(30,120,200)',
               }}
             >
-              {t('levelSliderTitle')}
+              {t('levelRange')}
             </span>
             <Divider orientation="vertical" flexItem />
           </>
@@ -83,7 +83,7 @@ export function WengineLevelSlider({
       </Box>
       <Slider
         sx={{ flex: '0 1 100%', mx: 2 }}
-        getAriaLabel={() => 'Wengine Level Range'}
+        getAriaLabel={(index) => t(index === 0 ? 'minLevel' : 'maxLevel')}
         value={[sliderLow, sliderHigh]}
         onChange={setSlider}
         onChangeCommitted={(_, value) =>

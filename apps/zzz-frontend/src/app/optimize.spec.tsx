@@ -135,11 +135,13 @@ it('keeps W-Engine cards stable when eligibility is unchanged and updates counts
     trackCards(renderCard)
   )
   renderCard.mockClear()
-  fireEvent.click(screen.getByText('Wengine Filter Config'))
+  fireEvent.click(screen.getByRole('button', { name: 'W-Engine filters' }))
   await screen.findByText('Demara Battery Mark II', {}, { timeout: 20000 })
   expect(renderCard).toHaveBeenCalled()
   renderCard.mockClear()
-  fireEvent.click(screen.getByText('Use equipped Wengine'))
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Use equipped W-Engines' })
+  )
   expect(renderCard).not.toHaveBeenCalled()
   act(() => {
     database.wengines.new(initialWengine('DemaraBatteryMarkII'))
@@ -182,7 +184,7 @@ it('explains each missing input and enables Optimize when the last slot is fille
   )
   act(() => targetTurboVolt(database))
   expect(screen.getByText(/equip a W-Engine/i)).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: 'Optimize Wengine' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Optimize W-Engine' }))
   expect(screen.getByText(/no eligible Drive Disc in slot 6/i)).toBeTruthy()
   expect(start().disabled).toBe(true)
   act(() => {

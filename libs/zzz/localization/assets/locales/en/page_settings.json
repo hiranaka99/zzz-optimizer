@@ -1,6 +1,8 @@
 {
   "DatabaseCard": {
     "title": "Database",
+    "confirmDevData": "Add {{count}} S-rank discs (Lv.15) and all S-rank W-Engines (max level) to \"{{name}}\"?",
+    "addedDevData": "Added {{discsAdded}} discs and {{wenginesAdded}} W-Engines.",
     "button": {
       "swap": "Swap",
       "copy": "Clipboard",
@@ -13,7 +15,7 @@
   "count": {
     "chars": "Characters:",
     "discs": "Discs: ",
-    "wengines": "Wengines:",
+    "wengines": "W-Engines:",
     "teams": "Teams:",
     "builds": "Builds:",
     "new": "New:",

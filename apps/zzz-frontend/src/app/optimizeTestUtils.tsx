@@ -10,7 +10,10 @@ import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
 import { vi } from 'vitest'
 import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
+import header from '../../../../libs/zzz/localization/assets/locales/en/header.json'
 import page_optimize from '../../../../libs/zzz/localization/assets/locales/en/page_optimize.json'
+import page_wengine from '../../../../libs/zzz/localization/assets/locales/en/page_wengine.json'
+import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
 
 export function setupAnby(filters: Partial<OptConfig>) {
   const database = new ZzzDatabase(1, createTestDBStorage('zzz'))
@@ -47,7 +50,9 @@ export async function renderOptimize(
   const i18n = createInstance()
   await i18n.init({
     lng: 'en',
-    resources: { en: { page_optimize, wengineNames_gen } },
+    resources: {
+      en: { header, page_optimize, page_wengine, ui, wengineNames_gen },
+    },
   })
   const view = render(
     <I18nextProvider i18n={i18n}>

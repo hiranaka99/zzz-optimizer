@@ -626,7 +626,7 @@ describe('W-Engine specialty filters', () => {
     const db = new ZzzDatabase(1, storage)
     render(page(db, <PageWengine />))
     fireEvent.click(
-      screen.getByRole('button', { name: page_wengine.addWengineShort })
+      screen.getByRole('button', { name: page_wengine.addWengine })
     )
     await screen.findByText(wengineNames_gen.TheVault, {}, { timeout: 5000 })
     const filters = within(screen.getByRole('group', { name: 'Specialty' }))
@@ -674,9 +674,8 @@ describe('W-Engine names', () => {
     const db = new ZzzDatabase(1, createTestDBStorage())
     db.wengines.new(initialWengine('TheVault'))
     render(page(db, <PageWengine />))
-    const search = screen.getByRole('textbox', {
-      name: page_wengine.wengineName,
-    })
+    const search = screen.getByRole('textbox', { name: 'W-Engine name' })
+    expect(search).toBe(screen.getByPlaceholderText('W-Engine name'))
     for (const value of ['The Vault', 'Vault', '  tHE   vAUlt  ']) {
       fireEvent.change(search, { target: { value } })
       expect(visibleNames()).toEqual(['The Vault'])
@@ -708,9 +707,9 @@ describe('W-Engine names', () => {
     render(page(db, <PageWengine />))
     fireEvent.click(screen.getByRole('button', { name: 'Add W-Engine' }))
     await screen.findByText('The Vault')
-    const search = screen.getByRole('textbox', {
-      name: page_wengine.wengineName,
-    })
+    const search = screen.getByRole('textbox', { name: 'W-Engine name' })
+    const picker = screen.getByRole('dialog', { name: 'Select a W-Engine' })
+    expect(search).toBe(within(picker).getByLabelText('W-Engine name'))
     for (const [value, match] of [
       ['The Vault', 'The Vault'],
       ['Vault', 'The Vault'],
@@ -1326,6 +1325,9 @@ describe('W-Engine controls on narrow screens', () => {
     })
     expect(screen.getByText(wengineNames_gen.LunarPleniluna)).toBeTruthy()
     expect(screen.queryByText(wengineNames_gen.TheVault)).toBeNull()
+    const count = screen.getByRole('status')
+    expect(count.textContent).toBe('1 of 2 W-Engines')
+    expect(getComputedStyle(count).whiteSpace).toBe('nowrap')
     const direction = screen.getByRole('button', { name: 'Descending' })
     expect(direction.textContent).toBe('')
     fireEvent.click(direction)
@@ -1356,7 +1358,7 @@ describe('W-Engine controls on narrow screens', () => {
     db.wengines.new(initialWengine('LunarPleniluna'))
     const { unmount } = render(page(db, <PageWengine />))
     fireEvent.click(
-      screen.getByRole('button', { name: page_wengine.addWengineShort })
+      screen.getByRole('button', { name: page_wengine.addWengine })
     )
     const picker = within(
       await screen.findByRole('dialog', { name: page_wengine.selectWengine })

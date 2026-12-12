@@ -34,6 +34,7 @@ import {
 } from '@mui/material'
 import { Box } from '@mui/system'
 import { memo, Suspense, useContext, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useFilterValue } from './useFilterValue'
 import { WengineLevelFilter } from './WengineLevelFilter'
 export function WengineFilter({
@@ -46,6 +47,7 @@ export function WengineFilter({
   const { database } = useDatabaseContext()
   const { optConfigId, optConfig } = useContext(OptConfigContext)
   const [show, onOpen, onClose] = useBoolState()
+  const { t } = useTranslation(['page_optimize', 'page_wengine'])
   return (
     <CardThemed bgt="light">
       <CardContent>
@@ -61,7 +63,7 @@ export function WengineFilter({
             <Box
               sx={{ display: 'flex', gap: 1, justifyContent: 'space-between' }}
             >
-              Wengines:{' '}
+              {t('header:tabs.wengines')}
               <SqBadge color={wengines.length ? 'primary' : 'error'}>
                 {wengines.length}
               </SqBadge>
@@ -82,7 +84,7 @@ export function WengineFilter({
                 })
               }
             >
-              Optimize Wengine
+              {t('optimizeWengine')}
             </Button>
           </Box>
           <WengineFilterModal
@@ -90,14 +92,13 @@ export function WengineFilter({
             onClose={onClose}
             wengines={wengines}
           />
-          {/* TODO: localization */}
           <Button
             color="info"
             fullWidth
             onClick={onOpen}
             disabled={disabled || !optConfig.optWengine}
           >
-            Wengine Filter Config
+            {t('page_wengine:wengineFilterTitle')}
           </Button>
         </Stack>
       </CardContent>
@@ -117,14 +118,24 @@ function WengineFilterModal({
   disabled?: boolean
 }) {
   const { database } = useDatabaseContext()
+  const { t } = useTranslation(['page_optimize', 'page_wengine'])
+  const title = t('page_wengine:wengineFilterTitle')
   const { optConfigId, optConfig } = useContext(OptConfigContext)
   return (
-    <ModalWrapper open={show} onClose={onClose}>
+    <ModalWrapper
+      open={show}
+      onClose={onClose}
+      containerProps={{
+        role: 'dialog',
+        'aria-modal': true,
+        'aria-label': title,
+      }}
+    >
       <CardThemed>
         <CardHeader
-          title="Wengine Filter"
+          title={title}
           action={
-            <IconButton onClick={onClose}>
+            <IconButton onClick={onClose} aria-label={t('ui:close')}>
               <CloseIcon />
             </IconButton>
           }
@@ -144,7 +155,7 @@ function WengineFilterModal({
                 }
                 color={optConfig.useEquippedWengine ? 'success' : 'secondary'}
               >
-                Use equipped Wengine
+                {t('useEquippedWengines')}
               </Button>
               <WengineCondSelector wengines={wengines} />
             </Stack>
@@ -203,6 +214,7 @@ function SpecialtySelector({ disabled }: { disabled?: boolean }) {
 }
 
 function WengineCondSelector({ wengines }: { wengines: ICachedWengine[] }) {
+  const { t } = useTranslation('page_optimize')
   const character = useCharacterContext()
   const team = useTeam(character?.key)
   const conditionals =
@@ -225,11 +237,8 @@ function WengineCondSelector({ wengines }: { wengines: ICachedWengine[] }) {
   )
   return (
     <Box>
-      <Typography variant="h6">Wengine Condtional Configuration</Typography>
-      <Typography>
-        Wengine stats are displayed to be Lvl 60/60, P1, actual level/phase of
-        wengine will be used in the solver.
-      </Typography>
+      <Typography variant="h6">{t('wengineCond')}</Typography>
+      <Typography>{t('wenginePreview')}</Typography>
       {character && (
         <CharCalcMockCountProvider
           character={character}

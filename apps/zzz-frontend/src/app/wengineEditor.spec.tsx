@@ -599,6 +599,9 @@ it('labels the editor and its controls and shows the secondary stat alongside it
   const editor = await startEdit()
   expect(screen.getByRole('dialog', { name: 'Edit W-Engine' })).toBe(editor)
   expect(
+    within(editor).getByRole('button', { name: 'Select level' })
+  ).toBeTruthy()
+  expect(
     within(editor).getByRole('button', { name: 'Delete W-Engine' })
   ).toBeTruthy()
   // The Vault's secondary stat is enerRegen_ in stats/Data/Wengine/TheVault.json.

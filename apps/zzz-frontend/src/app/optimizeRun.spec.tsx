@@ -105,7 +105,7 @@ async function afterPaint() {
 
 it('defers search controls until first visit and keeps a running search across Setup visits', async () => {
   await openSearch(1, false)
-  expect(screen.queryByText('Optimize Wengine')).toBeNull()
+  expect(screen.queryByText('Optimize W-Engine')).toBeNull()
   const builds = screen.getByRole('tab', { name: 'Optimize & Builds' })
   await openBuildsTab(builds)
   const Worker = vi.fn(BrowserWorker)
@@ -124,7 +124,7 @@ it('defers search controls until first visit and keeps a running search across S
   expect(screen.queryByRole('progressbar')).toBeNull()
 }, 30000)
 
-it('updates progress without rendering the Wengine filter again', async () => {
+it('updates progress without rendering the W-Engine filter again', async () => {
   // Use the theme's render callback to observe the real filter control.
   const renderFilter = vi.fn()
   await openSearch(1, true, {
@@ -134,7 +134,7 @@ it('updates progress without rendering the Wengine filter again', async () => {
       MuiButton: {
         styleOverrides: {
           root: ({ ownerState }) => {
-            if (ownerState.children === 'Optimize Wengine') renderFilter()
+            if (ownerState.children === 'Optimize W-Engine') renderFilter()
             return {}
           },
         },

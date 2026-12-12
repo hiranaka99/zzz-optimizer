@@ -115,6 +115,7 @@ export default function WengineFilter({
               <Chip
                 label={lockedTotal[i ? 'unlocked' : 'locked']}
                 size="small"
+                sx={{ bgcolor: 'contentDark.main', color: 'common.white' }}
               />
             </ToggleButton>
           ))}
