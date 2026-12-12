@@ -21,6 +21,7 @@ import {
   percent,
   register,
   registerBuff,
+  statScaledBaseDmg,
   team,
   teamBuff,
 } from '../../util'
@@ -201,7 +202,7 @@ const sheet = register(
     cmpGE(
       char.mindscape,
       6,
-      prod(own.final.atk, hitDmgMult(dm.m6.special_afterburn_dmg))
+      statScaledBaseDmg(own.final.atk, dm.m6.special_afterburn_dmg)
     ),
     undefined,
     m6_fire_resIgn_

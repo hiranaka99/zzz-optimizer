@@ -1,14 +1,14 @@
-import { cmpGE, prod, subscript } from '@genshin-optimizer/pando/engine'
+import { cmpGE, subscript } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
 import {
   customDmg,
-  hitDmgMult,
   own,
   ownBuff,
   percent,
   register,
   registerBuff,
+  statScaledBaseDmg,
 } from '../../util'
 import {
   dmgDazeAndAnomOverride,
@@ -232,7 +232,7 @@ const sheet = register(
   customDmg(
     'm6_dmg',
     { ...baseTag, damageType1: 'elemental' },
-    cmpGE(char.mindscape, 6, prod(own.final.atk, hitDmgMult(dm.m6.dmg)))
+    cmpGE(char.mindscape, 6, statScaledBaseDmg(own.final.atk, dm.m6.dmg))
   ),
 
   // Buffs

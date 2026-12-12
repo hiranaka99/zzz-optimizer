@@ -12,13 +12,13 @@ import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
 import {
   allBoolConditionals,
   customDmg,
-  hitDmgMult,
   notOwnBuff,
   own,
   ownBuff,
   percent,
   register,
   registerBuff,
+  statScaledBaseDmg,
   team,
   teamBuff,
 } from '../../util'
@@ -49,7 +49,7 @@ const sheet = register(
   ...customDmg(
     'm6_additional_dmg',
     { ...baseTag, damageType1: 'elemental' },
-    cmpGE(char.mindscape, 6, prod(own.final.anomProf, hitDmgMult(dm.m6.dmg)))
+    cmpGE(char.mindscape, 6, statScaledBaseDmg(own.final.anomProf, dm.m6.dmg))
   ),
 
   // Buffs

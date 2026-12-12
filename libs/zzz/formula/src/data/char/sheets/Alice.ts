@@ -14,12 +14,12 @@ import {
   allBoolConditionals,
   customDmg,
   enemyDebuff,
-  hitDmgMult,
   own,
   ownBuff,
   percent,
   register,
   registerBuff,
+  statScaledBaseDmg,
   team,
   teamBuff,
 } from '../../util'
@@ -119,7 +119,7 @@ const sheet = register(
   ...customDmg(
     'm6_dmg',
     { attribute: 'physical', damageType1: 'elemental' },
-    cmpGE(char.mindscape, 6, prod(own.final.anomProf, hitDmgMult(dm.m6.dmg))),
+    cmpGE(char.mindscape, 6, statScaledBaseDmg(own.final.anomProf, dm.m6.dmg)),
     undefined,
     m6_crit_
   ),

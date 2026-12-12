@@ -7,12 +7,12 @@ import {
   allBoolConditionals,
   allNumConditionals,
   customSheerDmg,
-  hitDmgMult,
   own,
   ownBuff,
   percent,
   register,
   registerBuff,
+  statScaledBaseDmg,
   team,
 } from '../../util'
 import {
@@ -112,17 +112,17 @@ const sheet = register(
   ...customSheerDmg(
     'ability_dmg',
     { ...baseTag, damageType1: 'elemental' },
-    ability_check(prod(own.final.sheerForce, hitDmgMult(dm.ability.dmg)))
+    ability_check(statScaledBaseDmg(own.final.sheerForce, dm.ability.dmg))
   ),
   ...customSheerDmg(
     'm1_dmg',
     { ...baseTag, damageType1: 'elemental' },
-    cmpGE(char.mindscape, 1, prod(own.final.sheerForce, hitDmgMult(dm.m1.dmg)))
+    cmpGE(char.mindscape, 1, statScaledBaseDmg(own.final.sheerForce, dm.m1.dmg))
   ),
   ...customSheerDmg(
     'm2_dmg',
     { ...baseTag, damageType1: 'exSpecial' },
-    cmpGE(char.mindscape, 2, prod(own.final.sheerForce, hitDmgMult(dm.m2.dmg)))
+    cmpGE(char.mindscape, 2, statScaledBaseDmg(own.final.sheerForce, dm.m2.dmg))
   ),
 
   // Buffs

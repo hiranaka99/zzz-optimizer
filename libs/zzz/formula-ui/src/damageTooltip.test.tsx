@@ -375,7 +375,17 @@ describe('names in formulas', () => {
 })
 
 // Expected damage was captured before the multiplier labels were added (#104).
-describe('hand-built damage bases', () => {
+describe('Base DMG for hand-built hits', () => {
+  function expectInlineDmgMultiplier(
+    { rows, value }: ReturnType<typeof tooltip>,
+    formula: string,
+    expectedDamage: number
+  ) {
+    expect(rowNamed(rows, 'Base DMG')).toContain(` := ${formula}`)
+    expect(rows.some((row) => row.startsWith('DMG Multiplier '))).toBe(false)
+    expect(value).toBeCloseTo(expectedDamage, 9)
+  }
+
   it.each([
     [
       'Yixuan',
@@ -422,10 +432,7 @@ describe('hand-built damage bases', () => {
   ] as const)(
     'names the inline multiplier for %s %s',
     (key, name, setup, formula, expected) => {
-      const { rows, value } = tooltip(key, name, setup)
-      expect(rowNamed(rows, 'Base DMG')).toContain(` := ${formula}`)
-      expect(rows.some((row) => row.startsWith('DMG Multiplier '))).toBe(false)
-      expect(value).toBeCloseTo(expected, 9)
+      expectInlineDmgMultiplier(tooltip(key, name, setup), formula, expected)
     }
   )
 
@@ -435,7 +442,7 @@ describe('hand-built damage bases', () => {
   ] as const)(
     'uses the equipped Big Cylinder phase %i',
     (phase, multiplier, expected) => {
-      const { rows, value } = tooltip('Ben', 'damage', {
+      const hit = tooltip('Ben', 'damage', {
         sheet: 'BigCylinder',
         member: wengineTagMapNodeEntries({
           key: 'BigCylinder',
@@ -444,11 +451,11 @@ describe('hand-built damage bases', () => {
           phase,
         }),
       })
-      expect(rowNamed(rows, 'Base DMG')).toContain(
-        ` := Final DEF 1013.6 × DMG Multiplier ${multiplier}`
+      expectInlineDmgMultiplier(
+        hit,
+        `Final DEF 1013.6 × DMG Multiplier ${multiplier}`,
+        expected
       )
-      expect(rows.some((row) => row.startsWith('DMG Multiplier '))).toBe(false)
-      expect(value).toBeCloseTo(expected, 9)
     }
   )
 

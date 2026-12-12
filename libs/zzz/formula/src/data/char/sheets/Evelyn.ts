@@ -5,12 +5,12 @@ import {
   allBoolConditionals,
   customDmg,
   customShield,
-  hitDmgMult,
   own,
   ownBuff,
   percent,
   register,
   registerBuff,
+  statScaledBaseDmg,
   team,
 } from '../../util'
 import {
@@ -88,7 +88,7 @@ const sheet = register(
   ...customDmg(
     'm6_follow_up_dmg_',
     { ...baseTag, skillType1: 'chainSkill' },
-    cmpGE(char.mindscape, 6, prod(own.final.atk, hitDmgMult(dm.m6.dmg))),
+    cmpGE(char.mindscape, 6, statScaledBaseDmg(own.final.atk, dm.m6.dmg)),
     { cond: cmpGE(char.mindscape, 6, 'infer', '') }
   ),
 

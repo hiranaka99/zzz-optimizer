@@ -12,12 +12,12 @@ import {
   allBoolConditionals,
   allNumConditionals,
   customDmg,
-  hitDmgMult,
   own,
   ownBuff,
   percent,
   register,
   registerBuff,
+  statScaledBaseDmg,
   team,
   teamBuff,
 } from '../../util'
@@ -211,7 +211,7 @@ const sheet = register(
   ...customDmg(
     'core_frostburnBreak_dmg',
     { ...baseTag, damageType1: 'anomaly' },
-    prod(own.final.atk, hitDmgMult(subscript(char.core, dm.core.dmg))),
+    statScaledBaseDmg(own.final.atk, subscript(char.core, dm.core.dmg)),
     undefined,
     m4_frostburnBreak_dmg_
   ),

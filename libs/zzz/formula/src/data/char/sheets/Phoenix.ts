@@ -11,12 +11,12 @@ import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
 import {
   allBoolConditionals,
   customDmg,
-  hitDmgMult,
   own,
   ownBuff,
   percent,
   register,
   registerBuff,
+  statScaledBaseDmg,
   team,
   teamBuff,
 } from '../../util'
@@ -101,7 +101,7 @@ const sheet = register(
     'core_dmg',
     { ...baseTag, damageType1: 'exSpecial' },
     sear.ifOn(
-      prod(own.final.atk, hitDmgMult(subscript(char.core, dm.core.dmg)))
+      statScaledBaseDmg(own.final.atk, subscript(char.core, dm.core.dmg))
     )
   ),
   registerBuff(

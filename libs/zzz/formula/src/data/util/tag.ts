@@ -9,7 +9,7 @@ import {
   tag,
 } from '@genshin-optimizer/game-opt/engine'
 import type { NumNode } from '@genshin-optimizer/pando/engine'
-import { constant } from '@genshin-optimizer/pando/engine'
+import { constant, prod } from '@genshin-optimizer/pando/engine'
 import type { Sheet, Stat } from './listing'
 import { flatAndPercentStats, nonFlatAndPercentStats } from './listing'
 import type { Read, Tag } from './read'
@@ -326,6 +326,13 @@ for (const q of Object.values(hitDmgMultQs)) reader.register('q', q)
 /** The share of a hit's scaling stat used to calculate Base DMG. */
 export function hitDmgMult(value: number | NumNode): NumNode {
   return tag(value, { qt: 'dmg', q: hitDmgMultQs.mult })
+}
+
+export function statScaledBaseDmg(
+  stat: NumNode,
+  multiplier: number | NumNode
+): NumNode {
+  return prod(stat, hitDmgMult(multiplier))
 }
 
 export function hitDmgPart(
