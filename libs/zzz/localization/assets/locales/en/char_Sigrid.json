@@ -1,4 +1,8 @@
 {
+  "ability_atk": "Legion of the Skies ATK",
+  "contamination": "Enemy is affected by <strong>Contamination</strong>",
+  "ability_contamination_common_dmg_": "DMG Bonus against Contaminated enemies",
+  "m1_atk_": "Combat ATK",
   "overflow": "Next <strong>Converging Spear</strong> after overflow",
   "m1_overflow_addlMult_": "Extra Ice DMG from ATK on the final hit of any Converging Spear stage",
   "m6_stage1_addlMult_": "Converging Spear stage 1 final hit • Extra Ice DMG from ATK",

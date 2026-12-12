@@ -45,9 +45,16 @@ const dm = {
     AssistFollowUpDevouringFrost:
       data_gen.skillParams['assist']['AssistFollowUpDevouringFrost'],
   },
+  additional: {
+    atk: data_gen.abilityParams[0],
+    atkPerLevel: data_gen.abilityParams[1],
+    maxAtk: data_gen.abilityParams[2],
+    contamination_common_dmg_: data_gen.abilityParams[3],
+  },
   // ZZZ 3.4, HakushinData c89ce79, character/1591.json, Talent 1 and 6.
   m1: {
     overflow_addlMult_: data_gen.mindscapeParams[0][1],
+    atk_: data_gen.mindscapeParams[0][2],
   },
   m6: {
     stage1_addlMult_: data_gen.mindscapeParams[5][0],

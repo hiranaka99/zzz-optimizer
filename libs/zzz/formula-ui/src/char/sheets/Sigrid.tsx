@@ -13,7 +13,25 @@ function buffField(name: keyof typeof buff) {
 }
 
 const sheet = createBaseSheet(key, {
+  ability: [
+    {
+      type: 'fields',
+      fields: [buffField('ability_atk')],
+    },
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('contamination'),
+        metadata: cond.contamination,
+        fields: [buffField('ability_contamination_common_dmg_')],
+      },
+    },
+  ],
   m1: [
+    {
+      type: 'fields',
+      fields: [buffField('m1_atk_')],
+    },
     {
       type: 'conditional',
       conditional: {
