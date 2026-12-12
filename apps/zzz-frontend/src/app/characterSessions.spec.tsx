@@ -69,10 +69,11 @@ function renderPage(database: ZzzDatabase, route = '/characters') {
   )
 }
 
-function filterBy(value: string) {
+function filterBy(label: string) {
   fireEvent.click(
     screen.getByRole('button', {
-      name: (_, button) => button.getAttribute('value') === value,
+      name: new RegExp(`^${label}, \\d+`),
+      pressed: true,
     })
   )
 }
@@ -91,10 +92,10 @@ function filteredRoster() {
   database.chars.getOrCreate('Anby')
   database.chars.set('Anby', { mindscape: 2 })
   const view = renderPage(database)
-  const { attribute, specialty, rarity } = getCharStat('Anby')
-  filterBy(attribute)
-  filterBy(specialty)
-  filterBy(rarity)
+  // Shipped agent data in libs/zzz/stats/Data/Characters/Anby.json.
+  filterBy('Electric')
+  filterBy('Stun')
+  filterBy('Rank A')
   sortAscendingBy('Name')
   fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Anb' } })
   return { database, storage, view }
@@ -121,9 +122,9 @@ function expectFreshPicker(ownedCount: number) {
 function narrowPickerTo(agent: 'Nicole' | 'Anby') {
   const search = openPicker()
   fireEvent.change(search, { target: { value: agent } })
-  const { attribute, specialty } = getCharStat(agent)
-  filterBy(specialty)
-  filterBy(attribute)
+  // See libs/zzz/stats/Data/Characters/{Anby,Nicole}.json.
+  filterBy(agent === 'Anby' ? 'Stun' : 'Support')
+  filterBy(agent === 'Anby' ? 'Electric' : 'Ether')
   sortAscendingBy('Rarity')
   return search
 }
