@@ -40,7 +40,14 @@ import {
   CommandBar,
 } from '@genshin-optimizer/zzz/ui'
 import { Box, Button, Tab, Tabs } from '@mui/material'
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  Suspense,
+  startTransition,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { CharacterOptDisplay } from './CharacterOptDisplay'
 import { OptTargetRow } from './OptTargetRow'
@@ -75,7 +82,9 @@ function OptimizePageContent({
           >
             <Tabs
               value={tab}
-              onChange={(_e, v: OptimizeTab) => setTab(v)}
+              onChange={(_e, v: OptimizeTab) =>
+                startTransition(() => setTab(v))
+              }
               sx={{
                 minHeight: 32,
                 flexShrink: 0,

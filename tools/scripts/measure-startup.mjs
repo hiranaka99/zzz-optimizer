@@ -132,6 +132,11 @@ if (process.argv.includes('--check')) {
     /\/zzz\/(formula\/src\/calculator\.ts$|stats\/src\/mappedStats\/)/,
     'Eager roster calculator or skill mappings'
   )
+  checkModules(
+    pages.get('optimize'),
+    /\/page-optimize\/src\/Optimize\/index\.tsx$/,
+    'Search controls reached Setup before the first tab visit'
+  )
   const formulaFiles = [...startup]
     .flatMap((file) => chunks.get(file).moduleIds)
     .map(normalizePath)

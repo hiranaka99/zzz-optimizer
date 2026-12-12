@@ -63,6 +63,9 @@ export async function renderOptimize(
     </I18nextProvider>
   )
   const builds = await screen.findByRole('tab', { name: 'Optimize & Builds' })
-  if (openBuilds) fireEvent.click(builds)
+  if (openBuilds) {
+    fireEvent.click(builds)
+    await screen.findByText('Disc Filter Config')
+  }
   return view
 }

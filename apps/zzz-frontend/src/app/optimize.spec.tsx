@@ -79,6 +79,7 @@ it('marks the first visible Setup section in reading order as intersections chan
   act(() => visibility.get(bonuses)?.(false))
   expect(current()).toBe('Enemy Editor')
   fireEvent.click(screen.getByRole('tab', { name: 'Optimize & Builds' }))
+  await screen.findByText('Disc Filter Config')
   expect(visibility.size).toBe(0)
 })
 

@@ -55,7 +55,7 @@ import { WengineFilter } from './WengineFilter'
 
 type OptimizeProps = { buildsHeading: ReactNode }
 
-export default function Optimize({ buildsHeading }: OptimizeProps) {
+export function Optimize({ buildsHeading }: OptimizeProps) {
   const { key: characterKey } = useCharacterContext()!
   const team = useTeam(characterKey)!
   const { database } = useDatabaseContext()

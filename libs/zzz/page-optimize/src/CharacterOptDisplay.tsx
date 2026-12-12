@@ -27,13 +27,12 @@ import {
 import WarningAmberIcon from '@mui/icons-material/WarningAmber'
 import { Box, Stack, Typography, useMediaQuery, useTheme } from '@mui/material'
 import type { ReactNode } from 'react'
-import { useCallback, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AnomalySection } from './Anomaly'
 import { BonusStatsSection } from './BonusStats'
 import { CharSheetSection } from './CharSheetsDisplay'
 import { EnemyStatsSection } from './EnemyStats'
-import Optimize from './Optimize'
 import { EquippedGrid } from './Optimize/EquippedGrid'
 import type { OptimizeTab } from './optimizeSections'
 import {
@@ -42,6 +41,10 @@ import {
   setupSectionKeys,
 } from './optimizeSections'
 import { TeammatesSection } from './Teammates'
+
+const Optimize = lazy(() =>
+  import('./Optimize/index.js').then(({ Optimize }) => ({ default: Optimize }))
+)
 
 /** Space kept free under the sticky header and context bar. */
 const STICKY_TOP = `calc(${COMMAND_BAR_BOTTOM} + 8px)`
@@ -66,11 +69,13 @@ export function CharacterOptDisplay({ tab }: { tab: OptimizeTab }) {
       <VisitedPanel active={tab === 'setup'}>
         <CharacterSection />
       </VisitedPanel>
-      <VisitedPanel active={tab === 'optimize'}>
-        <Stack spacing={1}>
-          <Optimize buildsHeading={<SectionHeading title="builds" />} />
-        </Stack>
-      </VisitedPanel>
+      <Suspense fallback={null}>
+        <VisitedPanel active={tab === 'optimize'}>
+          <Stack spacing={1}>
+            <Optimize buildsHeading={<SectionHeading title="builds" />} />
+          </Stack>
+        </VisitedPanel>
+      </Suspense>
     </OptTargetTagRowSxProvider>
   )
 }
