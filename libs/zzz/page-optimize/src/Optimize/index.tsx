@@ -347,7 +347,7 @@ function SearchSummary({ count, computed, skipped }: SearchResult) {
       <Box
         sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}
       >
-        <Typography role="status" fontWeight="bold">
+        <Typography role="status" sx={{ fontWeight: 'bold' }}>
           {t('buildsFound', { count })}
         </Typography>
         <Button
