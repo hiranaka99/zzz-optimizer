@@ -54,10 +54,11 @@ function calculator(
     enemy.common.def.add(953),
     enemy.common.unstun_.add(1),
     // Keep Velina's Vortex available even when Roxy sets Windswept.
-    conditionalEntries('Velina', 'Velina', null)(
-      Velina.conditionals.vortexOwner.name,
-      Number(allStats.char.Velina.id)
-    ),
+    conditionalEntries(
+      'Velina',
+      'Velina',
+      null
+    )(Velina.conditionals.vortexOwner.name, Number(allStats.char.Velina.id)),
     ...windswept.map((key) =>
       conditionalEntries('anomaly', key, null)('windswept', 1)
     ),

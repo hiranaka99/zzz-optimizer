@@ -3,7 +3,7 @@ import {
   DocumentDisplay,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import { anomalyMeta } from '@genshin-optimizer/zzz/formula'
-import { TagDisplay } from '@genshin-optimizer/zzz/formula-ui'
+import { AnomalyTiming, TagDisplay } from '@genshin-optimizer/zzz/formula-ui'
 import { Box } from '@mui/system'
 
 export function AnomalySection() {
@@ -12,6 +12,7 @@ export function AnomalySection() {
       {anomalyDocs.map((doc, index) => (
         <DocumentDisplay key={index} document={doc} />
       ))}
+      <AnomalyTiming />
     </Box>
   )
 }
@@ -43,13 +44,6 @@ const anomalyDocs: Document[] = [
           fieldRef: anomalyMeta.buffs.windswept_direct_dmg_.tag,
         },
       ],
-    },
-  },
-  {
-    type: 'conditional',
-    conditional: {
-      label: 'Anomaly Time Passed',
-      metadata: anomalyMeta.conditionals.anomTimePassed,
     },
   },
 ]
