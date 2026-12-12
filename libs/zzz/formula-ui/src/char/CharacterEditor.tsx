@@ -18,7 +18,6 @@ import {
   statHighlightScope,
 } from '@genshin-optimizer/zzz/ui'
 import CloseIcon from '@mui/icons-material/Close'
-import DeleteForeverIcon from '@mui/icons-material/DeleteForever'
 import {
   Box,
   Button,
@@ -28,10 +27,10 @@ import {
   Typography,
 } from '@mui/material'
 import type { TypographyVariant as Variant } from '@mui/material/styles'
-import { Suspense, useCallback, useMemo } from 'react'
+import { Suspense, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router-dom'
 import { CharStatsDisplay } from './CharStatsDisplay'
+import { DeleteCharacterButton } from './DeleteCharacterButton'
 
 export function CharacterEditor({
   characterKey,
@@ -102,17 +101,10 @@ const charCardConfig = {
 }
 
 export function Content({ onClose }: { onClose?: () => void }) {
-  const { t } = useTranslation(['page_characters'])
-  const navigate = useNavigate()
+  const { t } = useTranslation('page_characters')
   const { database } = useDatabaseContext()
   const character = useCharacterContext()!
   const { key: characterKey, equippedDiscs, equippedWengine } = character
-  const deleteCharacter = useCallback(async () => {
-    const name = t(`${characterKey}`)
-    if (!window.confirm(t('removeCharacter', { value: name }))) return
-    database.chars.remove(characterKey)
-    navigate('/characters')
-  }, [database, navigate, characterKey, t])
   const hasPotential = useMemo(() => {
     return getCharStat(characterKey).potentialParams.length > 0
   }, [characterKey])
@@ -136,15 +128,7 @@ export function Content({ onClose }: { onClose?: () => void }) {
         <Typography variant="body2" sx={{ flex: '1 1 16rem' }}>
           {t('characterEditor.localSave')}
         </Typography>
-        <Button
-          variant="text"
-          color="error"
-          onClick={() => deleteCharacter()}
-          startIcon={<DeleteForeverIcon sx={{ color: 'error.light' }} />}
-          sx={{ minHeight: 44, color: 'text.secondary' }}
-        >
-          {t('characterEditor.delete')}
-        </Button>
+        <DeleteCharacterButton characterKey={characterKey} />
         {onClose && (
           <Button
             onClick={onClose}

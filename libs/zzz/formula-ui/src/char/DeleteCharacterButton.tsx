@@ -1,0 +1,73 @@
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
+import DeleteForeverIcon from '@mui/icons-material/DeleteForever'
+import {
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+} from '@mui/material'
+import { useId, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router-dom'
+
+export function DeleteCharacterButton({
+  characterKey,
+}: {
+  characterKey: CharacterKey
+}) {
+  const { t } = useTranslation(['page_characters', 'charNames_gen'])
+  const { database } = useDatabaseContext()
+  const navigate = useNavigate()
+  const [open, setOpen] = useState(false)
+  const descriptionId = useId()
+  const cancel = () => setOpen(false)
+
+  return (
+    <>
+      <Button
+        variant="text"
+        color="error"
+        onClick={() => setOpen(true)}
+        startIcon={<DeleteForeverIcon sx={{ color: 'error.light' }} />}
+        sx={{ minHeight: 44, color: 'text.secondary' }}
+      >
+        {t('characterEditor.delete')}
+      </Button>
+      <Dialog
+        open={open}
+        onClose={cancel}
+        role="alertdialog"
+        aria-describedby={descriptionId}
+        maxWidth="xs"
+      >
+        <DialogTitle>
+          {t('characterEditor.deleteTitle', {
+            name: t(characterKey, { ns: 'charNames_gen' }),
+          })}
+        </DialogTitle>
+        <DialogContent>
+          <DialogContentText id={descriptionId}>
+            {t('characterEditor.deleteDescription')}
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button autoFocus onClick={cancel}>
+            {t('characterEditor.cancel')}
+          </Button>
+          <Button
+            color="error"
+            onClick={() => {
+              database.chars.remove(characterKey)
+              navigate('/characters', { state: { focusAddCharacter: true } })
+            }}
+          >
+            {t('characterEditor.confirmDelete')}
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </>
+  )
+}

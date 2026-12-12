@@ -10,6 +10,10 @@
     "localSave": "Changes save automatically to this local database.",
     "skills": "Skills",
     "delete": "Delete Character",
+    "deleteTitle": "Delete {{name}}?",
+    "deleteDescription": "This removes the agent from your roster. Their W-Engine and Drive Discs will be unequipped and kept in your inventory.",
+    "cancel": "Cancel",
+    "confirmDelete": "Delete",
     "new": "NEW",
     "none": "None"
   },
