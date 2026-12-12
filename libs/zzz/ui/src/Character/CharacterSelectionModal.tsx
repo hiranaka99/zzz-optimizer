@@ -4,11 +4,7 @@ import {
   SortByButton,
   SqBadge,
 } from '@genshin-optimizer/common/ui'
-import {
-  catTotal,
-  filterFunction,
-  sortFunction,
-} from '@genshin-optimizer/common/util'
+import { filterFunction, sortFunction } from '@genshin-optimizer/common/util'
 import { characterAsset } from '@genshin-optimizer/zzz/assets/characters'
 import {
   factionDefIcon,
@@ -32,19 +28,20 @@ import { ElementIcon } from '@genshin-optimizer/zzz/svgicons'
 import Block from '@mui/icons-material/Block'
 import {
   Box,
+  Button,
   CardActionArea,
   CardContent,
   Divider,
   Grid,
+  Stack,
   TextField,
   Typography,
   useMediaQuery,
   useTheme,
 } from '@mui/material'
-import type React from 'react'
-import type { ChangeEvent } from 'react'
-import { Suspense, useDeferredValue, useMemo, useState } from 'react'
+import { Suspense, useDeferredValue, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ActiveFilterChips, CommandBarCount } from '../Components/CommandBar'
 import {
   CharacterFilters,
   CharSpecialtyToggle,
@@ -52,6 +49,7 @@ import {
   ElementToggle,
 } from '../toggles'
 import { CharacterDialog } from './CharacterDialog'
+import { filterCharacters, useCharacterFilterChips } from './CharacterFilters'
 import { CharacterLoading } from './CharacterLoading'
 import {
   type CharacterSortKey,
@@ -93,73 +91,164 @@ function CharacterSingleSelectionModalBody({
   const { database } = useDatabaseContext()
   const [searchTerm, setSearchTerm] = useState('')
   const [preferences, setPreferences] = useState<PickerPreferences>(() => ({
-    specialtyType: [...allSpecialtyKeys],
-    attribute: [...allAttributeKeys],
+    ...allPickerFilters(),
     sortType: 'level',
     ascending: false,
   }))
   const deferredSearchTerm = useDeferredValue(searchTerm)
   const deferredState = useDeferredValue(preferences)
   const { names, nameOrder } = useCharacterNames()
-  const characterKeyList = useMemo(() => {
-    const { attribute, specialtyType, sortType, ascending } = deferredState
+  const eligible = useMemo(
+    () =>
+      characterFilter
+        ? allCharacterKeys.filter(characterFilter)
+        : allCharacterKeys,
+    [characterFilter]
+  )
+  const { matches, charSpecialtyTotals, attributeTotals } = useMemo(() => {
+    const { sortType, ascending } = deferredState
     const sortByKeys = [
       ...(newFirst ? ['new'] : []),
       ...(characterSortMap[sortType] ?? []),
     ] as CharacterSortKey[]
-    const filteredKeys = allCharacterKeys
-      .filter(
-        filterFunction(
-          { attribute, specialtyType, name: deferredSearchTerm },
-          characterFilterConfigs(database, names)
-        )
+    const results = filterCharacters(
+      eligible,
+      deferredState,
+      filterFunction(
+        { name: deferredSearchTerm },
+        characterFilterConfigs(database, names)
       )
-      .filter((ck) => (characterFilter ? characterFilter(ck) : true))
-      .sort(
-        sortFunction(
-          sortByKeys,
-          ascending,
-          characterSortConfigs(database, nameOrder),
-          ['new']
-        )
+    )
+    results.matches.sort(
+      sortFunction(
+        sortByKeys,
+        ascending,
+        characterSortConfigs(database, nameOrder),
+        ['new']
       )
-    return filteredKeys
+    )
+    return results
   }, [
     deferredState,
     newFirst,
     deferredSearchTerm,
     database,
-    characterFilter,
+    eligible,
     names,
     nameOrder,
   ])
 
-  const filterSearchSortProps = {
-    ...preferences,
+  const { t } = useTranslation(['page_characters', 'ui'])
+  const theme = useTheme()
+  const compact = useMediaQuery(theme.breakpoints.down('md'))
+  const compactSort = useMediaQuery(theme.breakpoints.down('lg'))
+  const { specialtyType, attribute, sortType, ascending } = preferences
+  const searchInput = useRef<HTMLInputElement>(null)
+  function updatePreferences(changes: Partial<PickerPreferences>) {
+    setPreferences((prev) => ({ ...prev, ...changes }))
+  }
+  const chips = useCharacterFilterChips(
+    preferences,
     searchTerm,
-    onChangeSpecialtyFilter: (specialtyType: SpecialtyKey[]) => {
-      setPreferences((prev) => ({ ...prev, specialtyType }))
-    },
-    onChangeAttributeFilter: (attribute: AttributeKey[]) => {
-      setPreferences((prev) => ({ ...prev, attribute }))
-    },
-    onChangeSearch: (e: ChangeEvent<HTMLTextAreaElement>) => {
-      setSearchTerm(e.target.value)
-    },
-    onChangeSort: (sortType: CharacterSortKey) => {
-      setPreferences((prev) => ({ ...prev, sortType }))
-    },
-    onChangeAsc: (ascending: boolean) => {
-      setPreferences((prev) => ({ ...prev, ascending }))
-    },
+    updatePreferences,
+    () => setSearchTerm(''),
+    searchInput
+  )
+  const noMatches = !matches.length && !!chips.length
+  function clearAll() {
+    updatePreferences(allPickerFilters())
+    setSearchTerm('')
+    searchInput.current?.focus()
   }
 
   return (
-    <CharacterSelectionModalBase
-      charactersToShow={characterKeyList}
-      filterSearchSortProps={filterSearchSortProps}
-    >
+    <>
+      <CardContent
+        sx={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 1,
+        }}
+      >
+        <Box
+          sx={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: 1,
+            alignItems: 'center',
+          }}
+        >
+          <TextField
+            autoFocus
+            inputRef={searchInput}
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            label={t('characterName')}
+            size="small"
+            sx={{
+              flex: { xs: '1 1 100%', sm: '1 1 200px' },
+              '& .MuiInputBase-root': { minHeight: { xs: 44, md: 40 } },
+            }}
+          />
+          <CharacterFilters>
+            <CharSpecialtyToggle
+              onChange={(specialtyType) => updatePreferences({ specialtyType })}
+              value={specialtyType}
+              totals={charSpecialtyTotals}
+            />
+            <ElementToggle
+              onChange={(attribute) => updatePreferences({ attribute })}
+              value={attribute}
+              totals={attributeTotals}
+            />
+          </CharacterFilters>
+          <CommandBarCount
+            count={matches.length}
+            total={eligible.length}
+            label={t('catalog.agents', { count: eligible.length })}
+            compact={compact}
+          />
+          <SortByButton
+            focusMenu
+            size="small"
+            compact={compactSort}
+            sx={characterSortSx}
+            sortKeys={sortKeys}
+            value={sortType}
+            onChange={(sortType) => updatePreferences({ sortType })}
+            ascending={ascending}
+            onChangeAsc={(ascending) => updatePreferences({ ascending })}
+          />
+        </Box>
+        {!!chips.length && (
+          <Box
+            sx={{
+              maxHeight: { xs: 'min(6rem, 18dvh)', sm: 'none' },
+              overflowY: 'auto',
+            }}
+          >
+            <ActiveFilterChips
+              chips={chips}
+              onClearAll={noMatches ? undefined : clearAll}
+            />
+          </Box>
+        )}
+      </CardContent>
+      <Divider />
       <CardContent sx={{ flex: 1, minHeight: 160, overflow: 'auto' }}>
+        {noMatches && (
+          <Stack
+            spacing={1.5}
+            sx={{ py: 2, alignItems: 'center', textAlign: 'center' }}
+          >
+            <Typography component="h2" variant="h6">
+              {t('roster.noMatches')}
+            </Typography>
+            <Button onClick={clearAll} sx={{ minHeight: 44 }}>
+              {t('ui:clearAll')}
+            </Button>
+          </Stack>
+        )}
         <Grid container spacing={0.5} columns={{ xs: 1, sm: 2, lg: 3 }}>
           {showNone && (
             <Grid size={1}>
@@ -172,7 +261,7 @@ function CharacterSingleSelectionModalBody({
               />
             </Grid>
           )}
-          {characterKeyList.map((characterKey) => (
+          {matches.map((characterKey) => (
             <Grid key={characterKey} size={1}>
               <CharacterCard
                 characterKey={characterKey}
@@ -185,7 +274,7 @@ function CharacterSingleSelectionModalBody({
           ))}
         </Grid>
       </CardContent>
-    </CharacterSelectionModalBase>
+    </>
   )
 }
 
@@ -213,6 +302,13 @@ function CharacterCard({
   )
 }
 
+function allPickerFilters() {
+  return {
+    specialtyType: [...allSpecialtyKeys],
+    attribute: [...allAttributeKeys],
+  }
+}
+
 type PickerPreferences = {
   specialtyType: SpecialtyKey[]
   attribute: AttributeKey[]
@@ -220,123 +316,7 @@ type PickerPreferences = {
   ascending: boolean
 }
 
-type FilterSearchSortProps = PickerPreferences & {
-  searchTerm: string
-  onChangeSpecialtyFilter: (weaps: SpecialtyKey[]) => void
-  onChangeAttributeFilter: (elements: AttributeKey[]) => void
-  onChangeSearch: (e: ChangeEvent<HTMLTextAreaElement>) => void
-  onChangeSort: (sortType: CharacterSortKey) => void
-  onChangeAsc: (asc: boolean) => void
-}
-
-type CharacterSelectionModalBaseProps = {
-  charactersToShow: CharacterKey[]
-  filterSearchSortProps: FilterSearchSortProps
-  children: React.ReactNode
-}
 const sortKeys = Object.keys(characterSortMap)
-
-function CharacterSelectionModalBase({
-  charactersToShow,
-  filterSearchSortProps,
-  children,
-}: CharacterSelectionModalBaseProps) {
-  const { t } = useTranslation('page_characters')
-  const compactSort = useMediaQuery(useTheme().breakpoints.down('lg'))
-  const { database } = useDatabaseContext()
-
-  const visible = useMemo(() => new Set(charactersToShow), [charactersToShow])
-  const charSpecialtyTotals = useMemo(
-    () =>
-      catTotal(allSpecialtyKeys, (sk) =>
-        database.chars.entries.forEach(([id, char]) => {
-          const specialty = getCharStat(char.key).specialty
-          sk[specialty].total++
-          if (visible.has(id)) sk[specialty].current++
-        })
-      ),
-    [visible, database.chars.entries]
-  )
-
-  const attributeTotals = useMemo(
-    () =>
-      catTotal(allAttributeKeys, (ct) =>
-        Object.entries(database.chars.data).forEach(([ck]) => {
-          const attribute = getCharStat(ck).attribute
-          ct[attribute].total++
-          if (visible.has(ck)) ct[attribute].current++
-        })
-      ),
-    [visible, database.chars.data]
-  )
-
-  const { specialtyType, attribute, sortType, ascending } =
-    filterSearchSortProps
-
-  return (
-    <>
-      <CardContent
-        sx={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 1,
-        }}
-      >
-        <Box
-          sx={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: 1,
-            alignItems: 'center',
-          }}
-        >
-          <TextField
-            autoFocus
-            value={filterSearchSortProps.searchTerm}
-            onChange={(e: ChangeEvent<HTMLTextAreaElement>) =>
-              filterSearchSortProps.onChangeSearch(e)
-            }
-            label={t('characterName')}
-            size="small"
-            sx={{
-              flex: { xs: '1 1 100%', sm: '1 1 200px' },
-              '& .MuiInputBase-root': { minHeight: { xs: 44, md: 40 } },
-            }}
-          />
-          <CharacterFilters>
-            <CharSpecialtyToggle
-              onChange={filterSearchSortProps.onChangeSpecialtyFilter}
-              value={specialtyType}
-              totals={charSpecialtyTotals}
-            />
-            <ElementToggle
-              onChange={filterSearchSortProps.onChangeAttributeFilter}
-              value={attribute}
-              totals={attributeTotals}
-            />
-          </CharacterFilters>
-          <SortByButton
-            focusMenu
-            size="small"
-            compact={compactSort}
-            sx={characterSortSx}
-            sortKeys={sortKeys}
-            value={sortType}
-            onChange={(sortType) =>
-              filterSearchSortProps.onChangeSort(sortType)
-            }
-            ascending={ascending}
-            onChangeAsc={(ascending) =>
-              filterSearchSortProps.onChangeAsc(ascending)
-            }
-          />
-        </Box>
-      </CardContent>
-      <Divider />
-      {children}
-    </>
-  )
-}
 
 function SelectionCard({
   characterKey,
@@ -364,7 +344,7 @@ function SelectionCard({
         sx={{
           position: 'relative',
           width: '100%',
-          height: '120px',
+          minHeight: 120,
           display: 'flex',
           paddingLeft: '3px',
           gap: 0.5,
@@ -387,7 +367,8 @@ function SelectionCard({
             display: 'flex',
             flexDirection: 'column',
             zIndex: 1,
-            flexShrink: 1,
+            flex: '0 0 min(35%, 123px)',
+            minWidth: 0,
           }}
         >
           {characterKey ? (
@@ -396,11 +377,11 @@ function SelectionCard({
               loading="lazy"
               decoding="async"
               alt=""
-              sx={{ height: 120, aspectRatio: '256 / 250' }}
+              sx={{ width: '100%', aspectRatio: '256 / 250' }}
               src={characterAsset(characterKey, 'select')}
             />
           ) : (
-            <Block sx={{ fontSize: '100px' }} />
+            <Block sx={{ fontSize: '100px', maxWidth: '100%' }} />
           )}
         </Box>
         <Box
@@ -410,26 +391,35 @@ function SelectionCard({
             zIndex: 1,
             justifyContent: 'space-evenly',
             background: theme.palette.contentNormal.main,
-            padding: '4px 12px',
-            width: '100%',
-            height: '100%',
+            py: 0.5,
+            px: 1,
+            flex: 1,
+            minWidth: 0,
+            alignSelf: 'stretch',
           }}
         >
           {characterKey ? (
             <>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                <Typography
-                  variant="h6"
-                  sx={{
-                    fontWeight: '900',
-                    textTransform: 'uppercase',
-                    fontStyle: 'italic',
-                  }}
-                >
-                  {t(`charNames_gen:${characterKey}`)}
-                </Typography>
-              </Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+              <Typography
+                variant="h6"
+                sx={{
+                  fontWeight: '900',
+                  lineHeight: 1.15,
+                  overflowWrap: 'anywhere',
+                  textTransform: 'uppercase',
+                  fontStyle: 'italic',
+                }}
+              >
+                {t(`charNames_gen:${characterKey}`)}
+              </Typography>
+              <Box
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 0.5,
+                  flexWrap: 'wrap',
+                }}
+              >
                 <ImgIcon
                   size={2}
                   src={factionDefIcon(faction ?? 'BelebogHeavyIndustries')}
@@ -442,9 +432,21 @@ function SelectionCard({
                   size={1.5}
                   src={specialtyDefIcon(specialty ?? 'anomaly')}
                 />
+                {character && (
+                  <Typography component="span" variant="body2">
+                    <SqBadge color="contentZzz">{t('catalog.owned')}</SqBadge>
+                  </Typography>
+                )}
               </Box>
 
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Box
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 1,
+                  flexWrap: 'wrap',
+                }}
+              >
                 <ImgIcon size={1.5} src={rarityDefIcon(rarity ?? 'A')} />
                 {!!character && (
                   <Box
@@ -464,7 +466,7 @@ function SelectionCard({
                         variant="body2"
                         component="span"
                         sx={{
-                          color: 'text.secondary',
+                          color: 'text.primary',
                         }}
                       >
                         /{milestoneMaxLevel[promotion]}

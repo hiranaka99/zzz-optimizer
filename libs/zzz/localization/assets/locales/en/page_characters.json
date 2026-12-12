@@ -1,5 +1,10 @@
 {
   "addNew": "Add Character",
+  "catalog": {
+    "owned": "Owned",
+    "agents_one": "catalog agent",
+    "agents_other": "catalog agents"
+  },
   "filters": {
     "rank": "Rank {{rank}}"
   },
