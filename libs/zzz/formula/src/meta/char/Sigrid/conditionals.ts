@@ -1,6 +1,7 @@
 // WARNING: Generated file, do not modify
 export const conditionals = {
   boolConditional: { sheet: 'Sigrid', name: 'boolConditional', type: 'bool' },
+  contamination: { sheet: 'Sigrid', name: 'contamination', type: 'bool' },
   listConditional: {
     sheet: 'Sigrid',
     name: 'listConditional',

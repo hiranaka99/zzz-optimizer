@@ -45,6 +45,15 @@ const dm = {
     AssistFollowUpDevouringFrost:
       data_gen.skillParams['assist']['AssistFollowUpDevouringFrost'],
   },
+  additional: {
+    atk: data_gen.abilityParams[0],
+    atkPerLevel: data_gen.abilityParams[1],
+    maxAtk: data_gen.abilityParams[2],
+    contamination_common_dmg_: data_gen.abilityParams[3],
+  },
+  m1: {
+    atk_: data_gen.mindscapeParams[0][2],
+  },
 } as const
 
 export default dm

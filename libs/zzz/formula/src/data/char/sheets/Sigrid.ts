@@ -1,4 +1,4 @@
-import { cmpGE } from '@genshin-optimizer/pando/engine'
+import { cmpGE, min, prod, sum } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
 import {
@@ -8,8 +8,10 @@ import {
   enemyDebuff,
   own,
   ownBuff,
+  percent,
   register,
   registerBuff,
+  team,
   teamBuff,
 } from '../../util'
 import { entriesForChar, registerAllDmgDazeAndAnom } from '../util'
@@ -19,9 +21,13 @@ const data_gen = allStats.char[key]
 const dm = mappedStats.char[key]
 
 const { char } = own
+const qualifyingTeammates = sum(
+  team.common.count.withSpecialty('support'),
+  team.common.count.withSpecialty('stun')
+)
 
 // TODO: Add conditionals
-const { boolConditional } = allBoolConditionals(key)
+const { boolConditional, contamination } = allBoolConditionals(key)
 const { listConditional } = allListConditionals(key, ['val1', 'val2'])
 const { numConditional } = allNumConditionals(key, true, 0, 2)
 
@@ -34,6 +40,33 @@ const sheet = register(
   ...registerAllDmgDazeAndAnom(key, dm),
 
   // Buffs
+  registerBuff(
+    'ability_atk',
+    ownBuff.combat.atk.add(
+      cmpGE(
+        qualifyingTeammates,
+        1,
+        min(
+          dm.additional.maxAtk,
+          sum(dm.additional.atk, prod(char.lvl, dm.additional.atkPerLevel))
+        )
+      )
+    )
+  ),
+  registerBuff(
+    'ability_contamination_common_dmg_',
+    ownBuff.combat.common_dmg_.add(
+      cmpGE(
+        qualifyingTeammates,
+        1,
+        contamination.ifOn(percent(dm.additional.contamination_common_dmg_))
+      )
+    )
+  ),
+  registerBuff(
+    'm1_atk_',
+    ownBuff.combat.atk_.add(cmpGE(char.mindscape, 1, percent(dm.m1.atk_)))
+  ),
   registerBuff(
     'm6_dmg_',
     ownBuff.combat.common_dmg_.add(
