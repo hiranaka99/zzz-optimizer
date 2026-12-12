@@ -30,11 +30,12 @@ import sheetLabels from '../../../localization/assets/locales/en/sheet.json'
 import { joinCatalogRows, listingReadForRef } from '../catalogListing'
 import { formulaText } from '../formulaText'
 import { loadTeamSheets } from '../teamSheets'
+import { AnomalyTiming } from './AnomalyTiming'
 import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
 
 beforeAll(async () => {
   await loadTeamSheets(
-    ['Velina', 'Roxy', 'Piper', 'Miyabi', 'Ellen', 'Remielle'],
+    ['Velina', 'Roxy', 'Piper', 'Miyabi', 'Ellen', 'Remielle', 'Soldier11'],
     []
   )
   i18n.addResourceBundle('en', 'charNames_gen', names)
@@ -53,6 +54,8 @@ afterAll(() => vi.unstubAllGlobals())
 
 function renderSheet(members: CharacterKey[], mindscape = 0) {
   const values: Record<string, number> = {}
+  const sheetFor = (name: string) =>
+    name === 'anomTimePassed' ? 'anomaly' : 'Velina'
   function build() {
     return zzzCalculatorWithEntries([
       ...teamData(members),
@@ -71,20 +74,24 @@ function renderSheet(members: CharacterKey[], mindscape = 0) {
       enemy.common.stun_.add(1.5),
       enemy.common.unstun_.add(1),
       ...Object.entries(values).map(([name, value]) =>
-        conditionalEntries('Velina', 'Velina', null)(name, value)
+        conditionalEntries(sheetFor(name), 'Velina', null)(name, value)
       ),
     ])
   }
   let calc = build()
   const setConditional: SetConditionalFunc = (sheet, name, src, dst, value) => {
-    expect([sheet, src, dst]).toEqual(['Velina', 'Velina', null])
+    expect([sheet, src, dst]).toEqual([sheetFor(name), 'Velina', null])
     values[name] = value
+    refresh(members)
+  }
+  function refresh(next: CharacterKey[]) {
+    members = next
     calc = build()
     view.rerender(sheetView())
   }
   function sheetView() {
     const selections = Object.entries(values).map(([condKey, condValue]) => ({
-      sheet: 'Velina',
+      sheet: sheetFor(condKey),
       src: 'Velina',
       dst: null,
       condKey,
@@ -99,6 +106,7 @@ function renderSheet(members: CharacterKey[], mindscape = 0) {
             >
               <SetConditionalContext.Provider value={setConditional}>
                 <ConditionalValuesContext.Provider value={selections}>
+                  <AnomalyTiming />
                   <CharMechanicsGroupedDisplay charKey="Velina" />
                 </ConditionalValuesContext.Provider>
               </SetConditionalContext.Provider>
@@ -129,8 +137,36 @@ function renderSheet(members: CharacterKey[], mindscape = 0) {
     }) as HTMLOptionElement
     fireEvent.change(select, { target: { value: option.value } })
   }
-  return { view, optimize, choose, target }
+  return { view, optimize, choose, target, refresh }
 }
+
+// CNPRODWin3.4.0, #141 Testing Decisions. With five seconds of Burn left,
+// spending two Windbite at Core F raises the multiplier from 1,400% to 1,550%.
+it('retains the Vortex clock but withholds a replaced contributor on both listings', () => {
+  const members: CharacterKey[] = ['Velina', 'Soldier11', 'Piper']
+  const { view, optimize, choose, refresh } = renderSheet(members)
+  choose('Anomaly contributor', 'Soldier 11')
+  fireEvent.change(
+    view.getByRole('slider', { name: 'Elapsed Anomaly time (s)' }),
+    { target: { value: '5' } }
+  )
+  const hit = 'vortexDmgInst_fire'
+  const ordinary = optimize('Velina', hit)!
+  fireEvent.click(
+    view.getByRole('button', { name: 'Velina spends 2 Windbite on Vortex' })
+  )
+  const spent = optimize('Soldier11', hit)!
+  expect(spent / ordinary).toBeCloseTo(15.5 / 14, 8)
+  expect(view.getByText(valueString(spent))).toBeTruthy()
+  refresh(['Velina', 'Ellen', 'Piper'])
+  expect(
+    view.getByText('Choose one contributor. Mixed buildup is unsupported.')
+  ).toBeTruthy()
+  expect(optimize('Velina', hit)).toBeUndefined()
+  expect(optimize('Ellen', 'vortexDmgInst_ice')).toBeUndefined()
+  refresh(members)
+  expect(optimize('Velina', hit)).toBe(spent)
+})
 
 it('shows the Cyclone and separate Vortex modifiers for the same hit as Optimize', () => {
   const { view, optimize, choose, target } = renderSheet(

@@ -114,6 +114,14 @@ it('shows fractional seconds and separate bonuses matching the Optimize targets,
   }
   const base = sheetAt(6)
   const view = render(base.sheet)
+  function checkDescriptions() {
+    for (const { name } of Object.values(generated.mindscapes))
+      expect(view.getByText(name)).toBeTruthy()
+    expect(view.container.textContent).not.toMatch(
+      /char_Velina|\{\{|placeholder|dummy/i
+    )
+  }
+  checkDescriptions()
   const field = (name: string) => within(view.getByText(name).closest('li')!)
   expect(view.getByLabelText(label).getAttribute('value')).toBe('0')
   fireEvent.click(view.getByRole('button', { name: 'Enemy is Windswept' }))
@@ -131,7 +139,7 @@ it('shows fractional seconds and separate bonuses matching the Optimize targets,
   expect(field(damage).getByText('1.25%')).toBeTruthy()
   for (const mindscape of [5, 4, 3, 2, 1, 0]) {
     view.rerender(sheetAt(mindscape).sheet)
-    expect(view.container.textContent).toContain('Chief Angel')
+    checkDescriptions()
     expect(view.queryByLabelText(label)).toBeNull()
     expect(view.queryByText(buildup)).toBeNull()
     expect(view.queryByText(damage)).toBeNull()

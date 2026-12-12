@@ -26,6 +26,7 @@ import english from '../../../localization/assets/locales/en/char_Velina.json'
 import sheetLabels from '../../../localization/assets/locales/en/sheet.json'
 import { loadTeamSheets } from '../teamSheets'
 import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
+import { incompleteCharSheets } from './incompleteSheets'
 
 const key = 'Velina'
 beforeAll(async () => {
@@ -108,6 +109,21 @@ function sheet(
     ),
   }
 }
+
+it('explains unavailable hits without flagging the whole kit as incomplete', () => {
+  const view = render(sheet(0, 0, vi.fn(), true).content)
+  expect(
+    view.getByText(
+      'Lumiflux interactions with Chromatic Tint are unverified and excluded.'
+    )
+  ).toBeTruthy()
+  expect(
+    view.getByText(
+      'Vortex and Wind Abloom each use one contributor. Mixed buildup weights are unsupported.'
+    )
+  ).toBeTruthy()
+  expect(incompleteCharSheets.Velina).toBeUndefined()
+})
 
 it('locks one localized Tint and shows the same two hits as Optimize', () => {
   let tint = 0

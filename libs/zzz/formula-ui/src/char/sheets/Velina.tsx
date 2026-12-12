@@ -20,6 +20,8 @@ function buffField(name: keyof typeof buff) {
 }
 
 const sheet = createBaseSheet(key, {
+  // The 3.4 char_Velina_gen special entries have names but empty descriptions.
+  headerOnlyAbilities: ['SweepingCyclone', 'CondensedCyclone'],
   perSkillAbility: {
     special: {
       SweepingCyclone: [
@@ -37,6 +39,7 @@ const sheet = createBaseSheet(key, {
             metadata: cond.chromaticTint,
           },
         },
+        { type: 'text', text: ch('lumifluxNote') },
       ],
     },
   },
@@ -52,6 +55,7 @@ const sheet = createBaseSheet(key, {
         metadata: anomalyMeta.conditionals.windswept,
       },
     },
+    { type: 'text', text: ch('contributionNote') },
     windAbloomDocument,
     vortexAttributionDocument,
     {

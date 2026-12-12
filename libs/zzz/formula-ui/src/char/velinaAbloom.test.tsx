@@ -31,7 +31,7 @@ import { loadTeamSheets } from '../teamSheets'
 import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
 
 beforeAll(async () => {
-  await loadTeamSheets(['Velina', 'Roxy', 'Piper', 'Anby'], [])
+  await loadTeamSheets(['Velina', 'Roxy', 'Severian', 'Piper', 'Anby'], [])
   i18n.addResourceBundle('en', 'charNames_gen', names)
   i18n.addResourceBundle('en', 'char_Velina', english)
   i18n.addResourceBundle('en', 'char_Velina_gen', generated)
@@ -46,7 +46,7 @@ beforeAll(async () => {
 })
 afterAll(() => vi.unstubAllGlobals())
 
-function renderSheet(mate: 'Roxy' | 'Piper' | 'Anby') {
+function renderSheet(mate: 'Roxy' | 'Severian' | 'Piper' | 'Anby') {
   const values: Record<string, number> = {}
   function build() {
     const members = ['Velina', mate] as const
@@ -183,6 +183,13 @@ it('requires a separate Wind contributor and warns about mixed buildup', () => {
   choose('Wind Abloom contributor', 'Velina')
   expect(check('255%', '20.4%')).not.toBe(roxy)
   choose('Wind Abloom contributor', 'Roxy')
+  refresh('Severian')
+  expect(damage()).toBeUndefined()
+  expect(
+    view.getByText('Choose one Wind contributor. Mixed buildup is unsupported.')
+  ).toBeTruthy()
+  refresh('Roxy')
+  expect(check('255%', '20.4%')).toBe(roxy)
   refresh('Piper')
   expect(
     view.queryByRole('combobox', { name: 'Wind Abloom contributor' })

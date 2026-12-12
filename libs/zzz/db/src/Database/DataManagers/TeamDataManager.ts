@@ -349,6 +349,15 @@ export class TeamDataManager extends DataManager<
         if (!isMember(src) || !(dst === null || isMember(dst))) return undefined
         const cond = getConditional(sheet, condKey)
         if (!cond) return undefined
+        // A saved choice identifies an option. Clamping an unknown index
+        // could silently enable a different effect (e.g. Ultimate Abloom).
+        if (
+          cond.type === 'list' &&
+          (!Number.isInteger(condValue) ||
+            condValue < 1 ||
+            condValue > cond.list.length)
+        )
+          return undefined
 
         // Collapse saved rows from different squad members into one toggle.
         if (isSharedConditional(sheet, condKey)) {

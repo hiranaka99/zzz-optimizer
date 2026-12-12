@@ -170,13 +170,17 @@ it('matches the captured Sweeping hit with one Tea Party and M1 RES bonus', () =
   expect(Math.round((4_180_194 * m2.abloom!) / m2.wind)).toBe(852_760)
 })
 
-it('excludes M6 reapplication from Velina’s own Abloom', () => {
-  const setup = { mindscape: 6, event: 2 }
-  const prior = squad(setup)
-  const reapplied = squad({ ...setup, seconds: 16 })
+// #141, CNPRODWin3.4.0 rev. 21230404, Velina_Talent_03 and Velina_Talent_04_Enemy.
+it('keeps M4 buildup on Abloom and M6 reapplication off both Abloom and Vortex', () => {
+  const setup = { mates: ['Piper'] as CharacterKey[], mindscape: 6, event: 2 }
+  const prior = squad({ ...setup, stored: 1 })
+  const reapplied = squad({ ...setup, stored: 1, seconds: 16 })
   expect(reapplied.wind).toBeGreaterThan(prior.wind)
-  expect(prior.abloom).toBeGreaterThan(0)
+  expect(prior.abloom! / squad(setup).abloom!).toBeCloseTo(1.15, 8)
   expect(reapplied.abloom).toBe(prior.abloom)
+  const vortex = 'vortexDmgInst_physical'
+  expect(prior.damage(vortex)).toBeGreaterThan(0)
+  expect(reapplied.damage(vortex, 'Piper')).toBe(prior.damage(vortex))
 })
 
 it('keeps Tea Party off another attacker’s Abloom from Velina’s buildup', () => {

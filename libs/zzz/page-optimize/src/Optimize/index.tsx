@@ -4,7 +4,6 @@ import { objKeyMap } from '@genshin-optimizer/common/util'
 import type { BuildResult, Progress } from '@genshin-optimizer/game-opt/solver'
 import { Solver } from '@genshin-optimizer/game-opt/solver'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
-import { getTeamFrame0 } from '@genshin-optimizer/zzz/db'
 import {
   OptConfigContext,
   OptConfigProvider,
@@ -12,8 +11,11 @@ import {
   useDatabaseContext,
   useTeam,
 } from '@genshin-optimizer/zzz/db-ui'
-import { calculatorForWengines, toTag } from '@genshin-optimizer/zzz/formula'
-import { useZzzCalcContext } from '@genshin-optimizer/zzz/formula-ui'
+import { calculatorForWengines } from '@genshin-optimizer/zzz/formula'
+import {
+  useResolvedOptTarget,
+  useZzzCalcContext,
+} from '@genshin-optimizer/zzz/formula-ui'
 import {
   createOptimizeConfig,
   getEligibleEquipment,
@@ -90,8 +92,7 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
   const { database } = useDatabaseContext()
   const calc = useZzzCalcContext()
   const { key: characterKey } = useCharacterContext()!
-  const team = useTeam(characterKey)!
-  const { ref } = getTeamFrame0(team)
+  const { ref, tag: target } = useResolvedOptTarget()
   const [numWorkers, setNumWorkers] = useState(defaultWorkerCount)
   const reportProgress = useRef<ReportProgress>(null)
   const { optConfig, optConfigId } = useContext(OptConfigContext)
@@ -117,10 +118,9 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
     () => getEligibleEquipment(characterKey, equipmentFilters, discs, wengines),
     [characterKey, equipmentFilters, discs, wengines]
   )
-  const target = useMemo(() => toTag(ref), [ref])
   const missingInput =
     !target || !calc
-      ? t('missingTarget')
+      ? t(ref ? 'inactiveTarget' : 'missingTarget')
       : !filteredWengines.length
         ? t(optConfig.optWengine ? 'missingWengine' : 'equipWengine')
         : missingSlot

@@ -1,5 +1,6 @@
 import { SandboxStorage } from '@genshin-optimizer/common/database'
 import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import {
   CharacterContext,
@@ -23,25 +24,38 @@ import {
 } from '@testing-library/react'
 import { Profiler, type ReactNode, Suspense } from 'react'
 import { expect, it, vi } from 'vitest'
-import { useCharCatalogRows, useZzzCalcContext } from '../hooks'
+import {
+  useCharCatalogRows,
+  useEquippedOptTargetValue,
+  useResolvedOptTarget,
+  useZzzCalcContext,
+} from '../hooks'
+import { loadTeamSheets } from '../teamSheets'
 import { CharCalcProvider } from './CharCalcProvider'
 import { CharStatsDisplay } from './CharStatsDisplay'
 
-function setup() {
-  const database = new ZzzDatabase(1, new SandboxStorage())
-  const character = database.chars.getOrCreate('Anby')
-  database.teams.getOrCreate('Anby')
-  const tag = { src: 'Anby', dst: 'Anby', preset: 'preset0' } as const
+function setup(
+  key: CharacterKey = 'Anby',
+  storage = new SandboxStorage(),
+  listId?: string
+) {
+  const database = new ZzzDatabase(1, storage)
+  const character = database.chars.getOrCreate(key)
+  const build = database.generatedBuildList.get(listId)?.builds[0]
+  database.teams.getOrCreate(key)
+  const tag = { src: key, dst: key, preset: 'preset0' } as const
   function TeamProvider({ children }: { children: ReactNode }) {
-    const team = useTeam('Anby')!
+    const team = useTeam(key)!
     return (
       <CharCalcProvider
         character={character}
         team={team}
-        wengineId={character.equippedWengine}
-        discIds={character.equippedDiscs}
+        wengineId={build ? build.wengineId : character.equippedWengine}
+        discIds={build?.discIds ?? character.equippedDiscs}
       >
-        {children}
+        <CharacterContext.Provider value={character}>
+          {children}
+        </CharacterContext.Provider>
       </CharCalcProvider>
     )
   }
@@ -60,6 +74,112 @@ function setup() {
   }
   return { database, wrapper, character }
 }
+
+it('does not turn unsupported saved choices into Ether Tint or Ultimate Abloom', async () => {
+  await loadTeamSheets(['Velina', 'Piper'], [])
+  const storage = new SandboxStorage()
+  storage.set('zzz_team_Velina', {
+    teammates: [{ characterKey: 'Velina' }, { characterKey: 'Piper' }],
+    frames: [
+      {
+        ref: { sheet: 'Velina', name: 'SweepingCyclone_1', dim: 'standardDmg' },
+        conditionals: [
+          { sheet: 'Velina', condKey: 'chromaticTint', condValue: 6 },
+          { sheet: 'Velina', condKey: 'windAbloom', condValue: 4 },
+          { sheet: 'anomaly', condKey: 'windswept', condValue: 1 },
+        ].map((c) => ({ ...c, src: 'Velina', dst: null })),
+      },
+    ],
+  })
+  const { wrapper, database: reopened } = setup('Velina', storage)
+  reopened.chars.getOrCreate('Piper')
+  const { result } = renderHook(useEquippedOptTargetValue, { wrapper })
+  expect(result.current).toBeUndefined()
+  act(() =>
+    reopened.teams.setFrame0('Velina', {
+      ref: { sheet: 'Velina', name: 'windAbloomDmg', dim: 'derivedDmg' },
+    })
+  )
+  expect(result.current).toBeUndefined()
+  act(() =>
+    reopened.teams.setFrameConditional(
+      'Velina',
+      0,
+      'Velina',
+      'windAbloom',
+      'Velina',
+      null,
+      3
+    )
+  )
+  expect(result.current).toBeGreaterThan(0)
+})
+
+// #141 Testing Decisions, CNPRODWin3.4.0. Joyau Dore at Lv. 1 gives 1.488 initial Energy Regen.
+it('reopens Velina’s generated build and suspends the Ultimate target until eligible again', async () => {
+  const key = 'Velina'
+  await loadTeamSheets([key, 'Piper', 'Anby'], ['JoyauDore'])
+  const storage = new SandboxStorage()
+  const { database, character } = setup(key, storage)
+  database.chars.set(key, { promotion: 5, mindscape: 5 })
+  database.chars.getOrCreate('Piper')
+  database.chars.getOrCreate('Anby')
+  const wengineId = database.wengines.new({
+    ...initialWengine('JoyauDore'),
+    level: 1,
+    modification: 0,
+  })
+  const listId = database.generatedBuildList.new({
+    buildDate: 1,
+    builds: [{ value: 0, wengineId, discIds: character.equippedDiscs }],
+  })
+  const basic = {
+    sheet: key,
+    name: 'BasicAttackDancingFans_0',
+    dim: 'standardDmg',
+  } as const
+  database.teams.setFrame0(key, { ref: basic })
+  const {
+    wrapper,
+    database: { teams },
+  } = setup(key, storage, listId)
+  const { result } = renderHook(
+    () => ({
+      ...useResolvedOptTarget(),
+      value: useEquippedOptTargetValue(),
+      calc: useZzzCalcContext()!,
+    }),
+    { wrapper }
+  )
+  expect(result.current.ref).toEqual(basic)
+  expect(result.current.value).toBeGreaterThan(0)
+  expect(result.current.calc.compute(own.initial.enerRegen).val).toBeCloseTo(
+    1.488,
+    8
+  )
+  expect(result.current.calc.compute(own.char.basic).val).toBe(5)
+  expect(teams.get(key)!.frames[0].conditionals).toEqual([])
+  const abloom = {
+    sheet: key,
+    name: 'windAbloomDmg',
+    dim: 'derivedDmg',
+  } as const
+  act(() => {
+    teams.setTeammate(key, 'Piper', 0)
+    teams.setFrame0(key, { ref: abloom })
+    teams.setFrameConditional(key, 0, 'anomaly', 'windswept', key, null, 1)
+    teams.setFrameConditional(key, 0, key, 'windAbloom', key, null, 3)
+  })
+  const active = result.current.value
+  expect(active).toBeGreaterThan(0)
+  act(() => teams.setTeammate(key, 'Anby', 0))
+  expect(result.current.ref).toEqual(abloom)
+  expect(result.current.value).toBeUndefined()
+  expect(result.current.tag).toBeUndefined()
+  act(() => teams.setTeammate(key, 'Piper', 0))
+  expect(result.current.tag?.name).toBe(abloom.name)
+  expect(result.current.value).toBe(active)
+})
 
 it('highlights matching stats across gear and the stat list without a React commit', async () => {
   const { database, wrapper, character } = setup()

@@ -1,6 +1,8 @@
 {
   "noTint": "Chromatic Tint (None)",
   "chromaticTint": "Chromatic Tint ({{attribute}})",
+  "lumifluxNote": "Lumiflux interactions with Chromatic Tint are unverified and excluded.",
+  "contributionNote": "Vortex and Wind Abloom each use one contributor. Mixed buildup weights are unsupported.",
   "core_common_dmg_": "DMG Bonus from initial Energy Regen",
   "core_anomMas": "Anomaly Mastery from initial Energy Regen",
   "windswept": "Enemy is Windswept",
