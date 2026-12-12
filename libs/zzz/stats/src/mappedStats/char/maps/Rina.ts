@@ -10,6 +10,10 @@ const dm = {
       data_gen.skillParams['basic']['BasicAttackWhackTheDimwit'],
     BasicAttackShooTheFool:
       data_gen.skillParams['basic']['BasicAttackShooTheFool'],
+    BasicAttackMorningCleanup:
+      data_gen.skillParams['basic']['BasicAttackMorningCleanup'],
+    BasicAttackMidnightCleanup:
+      data_gen.skillParams['basic']['BasicAttackMidnightCleanup'],
   },
   dodge: {
     DodgeDressAdjustment: data_gen.skillParams['dodge']['DodgeDressAdjustment'],
