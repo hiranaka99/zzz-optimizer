@@ -154,6 +154,7 @@ export function CommandBarCount({
   compact?: boolean
 }) {
   const { t } = useTranslation('ui')
+  const subject = label && ` ${label}`
   return (
     <Typography
       component="span"
@@ -172,9 +173,7 @@ export function CommandBarCount({
       ) : (
         <Trans t={t} i18nKey="countOf" count={count} values={{ total }} />
       )}
-      {label && (
-        <span style={compact ? visuallyHidden : undefined}>{` ${label}`}</span>
-      )}
+      {compact ? <span style={visuallyHidden}>{subject}</span> : subject}
     </Typography>
   )
 }
