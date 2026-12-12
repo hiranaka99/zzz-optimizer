@@ -261,6 +261,7 @@ function CountBadge({ count }: { count: number }) {
  */
 export function FilterDrawerButton({
   activeCount = 0,
+  buttonSx,
   title,
   count,
   onReset,
@@ -268,6 +269,7 @@ export function FilterDrawerButton({
   children,
 }: {
   activeCount?: number
+  buttonSx?: SxProps<Theme>
   title?: ReactNode
   count?: ReactNode
   onReset?: () => void
@@ -298,11 +300,14 @@ export function FilterDrawerButton({
             <TuneIcon />
           </Badge>
         }
-        sx={{
-          borderRadius: 999,
-          whiteSpace: 'nowrap',
-          bgcolor: activeCount ? 'rgba(30, 120, 200, 0.12)' : undefined,
-        }}
+        sx={[
+          {
+            borderRadius: 999,
+            whiteSpace: 'nowrap',
+            bgcolor: activeCount ? 'rgba(30, 120, 200, 0.12)' : undefined,
+          },
+          ...(Array.isArray(buttonSx) ? buttonSx : [buttonSx]),
+        ]}
       >
         {t('moreFilters')}
         {!!activeCount && <CountBadge count={activeCount} />}
