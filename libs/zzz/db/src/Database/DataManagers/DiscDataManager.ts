@@ -121,7 +121,7 @@ export class DiscDataManager extends DataManager<
     zood: IZenlessObjectDescription & IZZZDatabase,
     result: ImportResult
   ) {
-    result.discs.beforeMerge = this.values.length
+    result.discs.beforeMerge = this.size
 
     // Only valid rows can signal a full inventory or supply equipment.
     const discs = Array.isArray(zood.discs) ? zood.discs : []
@@ -133,7 +133,7 @@ export class DiscDataManager extends DataManager<
       else result.discs.invalid.push(row)
     }
     if (!valid.length) {
-      result.discs.notInImport = this.values.length
+      result.discs.notInImport = this.size
       return
     }
 
@@ -143,7 +143,7 @@ export class DiscDataManager extends DataManager<
     // A collision can move a copy before or after it is matched. Track
     // saved builds by original ID, independently of remaining candidates.
     const originals = new Map<string, string>()
-    if (this.database.generatedBuildList.keys.length)
+    if (this.database.generatedBuildList.size)
       for (const id of this.keys) originals.set(id, id)
     const changedIds = new Map<string, string | undefined>()
     function moveReference(from: string, to?: string) {
@@ -158,16 +158,25 @@ export class DiscDataManager extends DataManager<
       ? undefined
       : indexDiscCandidates(this.values)
     const hasEquipment = valid.some(({ disc }) => disc.location)
+    const importOrder = new Set<string>()
+    let reused = false
     for (const { disc, id } of valid) {
       let importDisc = disc
       let importId = id
       let matchedId: string | undefined
       if (candidatesFor) {
         const candidates = candidatesFor(disc)
-        const { duplicated, upgraded } = this.findDups(disc, candidates)
+        // Native exports usually retain the ID, which wins over every other
+        // candidate even when there are many identical copies.
+        const exact =
+          id && candidates.has(id) ? this.findDups(disc, [id]) : undefined
+        const { duplicated, upgraded } =
+          exact && (exact.duplicated.length || exact.upgraded.length)
+            ? exact
+            : this.findDups(disc, candidates)
         if (duplicated[0] || upgraded[0]) {
           // Favor upgrades with the same location, else use 1st dupe
-          let [match, isUpgrade] =
+          const [match, isUpgrade] =
             hasEquipment &&
             disc.location &&
             upgraded[0]?.location === disc.location
@@ -175,13 +184,6 @@ export class DiscDataManager extends DataManager<
               : duplicated[0]
                 ? [duplicated[0], false]
                 : [upgraded[0], true]
-          if (importId) {
-            // favor exact id matches
-            const up = upgraded.find((a) => a.id === importId)
-            if (up) [match, isUpgrade] = [up, true]
-            const dup = duplicated.find((a) => a.id === importId)
-            if (dup) [match, isUpgrade] = [dup, false]
-          }
           isUpgrade
             ? result.discs.upgraded.push(disc)
             : result.discs.unchanged.push(disc)
@@ -189,13 +191,30 @@ export class DiscDataManager extends DataManager<
           matchedId = match.id
           unmatched.delete(match.id)
 
-          //Imported disc will be set to `importId` later, so remove the dup/upgrade now to avoid a duplicate
-          this.remove(match.id, false) // Do not notify, since this is a "replacement"
           if (!importId) importId = match.id // always resolve some id
           importDisc = {
             ...disc,
             location: hasEquipment ? disc.location : match.location,
           }
+          // Duplicate matching permits shorter substat lists and ignores flags.
+          // Only an exact replacement can keep the frozen object and equipment.
+          if (
+            !isUpgrade &&
+            importId === match.id &&
+            importDisc.location === match.location &&
+            disc.lock === match.lock &&
+            disc.trash === match.trash &&
+            disc.substats.length === match.substats.length &&
+            disc.substats.every(
+              (stat, i) => stat.upgrades === match.substats[i].upgrades
+            )
+          ) {
+            reused = true
+            importOrder.add(importId)
+            continue
+          }
+          importOrder.delete(match.id)
+          this.remove(match.id, false)
         }
       }
       if (importId) {
@@ -205,6 +224,8 @@ export class DiscDataManager extends DataManager<
           const newId = this.generateKey(takenIds)
           takenIds.add(newId)
           if (this.changeId(importId, newId)) {
+            importOrder.delete(importId)
+            importOrder.add(newId)
             moveReference(importId, newId)
             if (unmatched.delete(importId)) {
               unmatched.add(newId)
@@ -220,20 +241,36 @@ export class DiscDataManager extends DataManager<
       }
       if (matchedId && matchedId !== importId)
         moveReference(matchedId, importId)
-      this.set(importId, importDisc, !matchedId)
+      this.setValidated(importId, importDisc, matchedId ? 'update' : 'new')
+      importOrder.add(importId)
     }
     if (result.keepNotInImport || result.ignoreDups)
       result.discs.notInImport = unmatched.size
     else
       for (const id of unmatched) {
+        importOrder.delete(id)
         this.remove(id)
         moveReference(id)
       }
-    // Silent replacements can change keys and order without a new/remove event.
-    this.cachedKeys = undefined
+    if (reused) this.restoreImportOrder(importOrder)
     // Incoming build lists are imported later and already use the file's IDs.
     if (changedIds.size)
       this.database.generatedBuildList.remapDiscIds(changedIds)
+  }
+  // Match the order of the old replacement path, including when a scanner
+  // consumes duplicate copies in reverse order. Only rebuild a reordered map.
+  private restoreImportOrder(order: Set<string>) {
+    let index = this.size - order.size
+    for (const id of order) {
+      if (this.keys[index++] === id) continue
+      const sorted = Object.create(null)
+      for (const key of this.keys)
+        if (!order.has(key)) sorted[key] = this.data[key]
+      for (const key of order) sorted[key] = this.data[key]
+      this.data = sorted
+      this.cachedKeys = this.cachedValues = this.cachedEntries = undefined
+      return
+    }
   }
   findDuplicateGroups(
     discs: readonly ICachedDisc[] = this.values
