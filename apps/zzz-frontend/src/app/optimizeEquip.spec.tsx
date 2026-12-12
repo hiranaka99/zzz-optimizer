@@ -119,6 +119,32 @@ it('reviews a previous inventory build after a disc ID change and reload before 
   })
 }, 30000)
 
+it('does not attach a newer search target to an imported legacy list with the same ID', async () => {
+  const { database, unmount } = await openBuild()
+  unmount()
+  const [[id, { builds }]] = database.generatedBuildList.entries
+  const { format, version, dbVersion, source } = database.exportZOOD()
+  database.importZOOD(
+    {
+      format,
+      version,
+      dbVersion,
+      source,
+      generatedBuildList: [
+        { id, buildDate: 1, builds: [{ ...builds[0], value: 42 }] },
+      ],
+    },
+    false,
+    false
+  )
+  const reopened = new ZzzDatabase(1, database.storage)
+  await renderOptimize(reopened)
+  const row = screen.getByRole('group', { name: 'Build 1' })
+  expect(row.textContent).toMatch(/Unknown metric 42.*Unknown target/)
+  expect(row.textContent).not.toMatch(/Turbo Volt|DMG|vs equipped/)
+  expect(reopened.generatedBuildList.get(id)?.target).toBeUndefined()
+}, 30000)
+
 it('shows previous transfers, blocks a missing piece on confirm and returns to search controls', async () => {
   const { database, discIds, oldEngine } = await openBuild(true)
   act(() => {

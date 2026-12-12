@@ -3,7 +3,7 @@ import { objKeyMap } from '@genshin-optimizer/common/util'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
 import { validateFormulaRef } from '@genshin-optimizer/zzz/formula/validation'
 import { z } from 'zod'
-import type { DiscIds, ZzzDatabase } from '../..'
+import type { DiscIds, IZZZDatabase, ZzzDatabase } from '../..'
 import { DataManager } from '../DataManager'
 
 // JSON omits unequipped slots when their value is undefined.
@@ -23,7 +23,12 @@ export type GeneratedBuild = z.infer<typeof generatedBuildSchema>
 
 const generatedBuildListSchema = z.object({
   builds: z.array(generatedBuildSchema).catch([]),
-  buildDate: z.number().int().catch(0),
+  buildDate: z
+    .number()
+    .int()
+    .positive()
+    .refine((date) => Number.isFinite(new Date(date).getTime()))
+    .catch(0),
   // The dimension belongs to the original formula, even if the player
   // switches to a different metric on the same hit.
   target: z
@@ -80,6 +85,18 @@ export class GeneratedBuildListDataManager extends DataManager<
     const id = this.generateKey()
     this.set(id, { ...data })
     return id
+  }
+  override importZOOD(zood: IZZZDatabase) {
+    // Imported lists replace a whole run. Merging with the existing ID as a
+    // partial update would assign its target to an unrelated legacy score.
+    const lists = zood[this.dataKey]
+    if (!Array.isArray(lists)) return
+    for (const entry of lists) {
+      const id = entry?.id
+      if (typeof id !== 'string' || !id) continue
+      const list = this.validate(entry)
+      if (list) this.setValidated(id, list, this.get(id) ? 'update' : 'new')
+    }
   }
   remapDiscIds(changes: ReadonlyMap<string, string | undefined>) {
     for (const [id, list] of this.entries) {
