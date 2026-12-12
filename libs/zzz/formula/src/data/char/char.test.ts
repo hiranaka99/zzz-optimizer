@@ -505,29 +505,249 @@ describe('squad', () => {
   })
 })
 
-describe('Pyrois M6', () => {
+describe('Pyrois Additional Ability and Mindscapes', () => {
+  const key = 'Pyrois'
+
+  it('gains Glorious Legion CRIT DMG once with a Stun or Support teammate', () => {
+    const critDmg = (...teammates: CharacterKey[]) =>
+      squad([{ key }, ...teammates.map((key) => ({ key }))]).final(
+        key,
+        'crit_dmg_'
+      )
+    expect(critDmg('Billy')).toBeCloseTo(0.5)
+    expect(critDmg('Anby')).toBeCloseTo(0.9)
+    expect(critDmg('Nicole')).toBeCloseTo(0.9)
+    expect(critDmg('Anby', 'Nicole')).toBeCloseTo(0.9)
+  })
+
+  it('gains 8% CRIT Rate from M1 onward', () => {
+    // At Core F Pyrois has 5% base CRIT Rate plus 14.4% from her Core.
+    const crit = (mindscape: number) =>
+      squad([{ key, mindscape }]).final(key, 'crit_')
+    expect(crit(0)).toBeCloseTo(0.194)
+    expect(crit(1)).toBeCloseTo(0.274)
+    expect(crit(6)).toBeCloseTo(0.274)
+  })
+
+  it('shows the Sun’s Halo Perfect Block shield at 8% of Max HP from M4', () => {
+    const locked = squad([{ key, mindscape: 3, conds: { sunsHaloShield: 1 } }])
+    expect(locked.formula(key, 'm4_shield')).toBe(0)
+    for (const mindscape of [4, 6]) {
+      const base = squad([{ key, mindscape }])
+      const boosted = squad([
+        { key, mindscape, stats: [ownBuff.combat.hp.add(1000)] },
+      ])
+      const amount = base.formula(key, 'm4_shield')
+      expect(amount / base.final(key, 'hp')).toBeCloseTo(0.08)
+      expect(boosted.formula(key, 'm4_shield') - amount).toBeCloseTo(80)
+    }
+  })
+
+  it('deals 10% more Daze only while shielded at M4 or higher', () => {
+    const hit = 'BasicAttackEmberglow_0:dazeBuildup'
+    for (const mindscape of [3, 4, 5, 6]) {
+      const off = squad([{ key, mindscape }])
+      const on = squad([{ key, mindscape, conds: { sunsHaloShield: 1 } }])
+      expect(off.final(key, 'dazeInc_')).toBe(0)
+      expect(on.formula(key, hit) / off.formula(key, hit)).toBeCloseTo(
+        mindscape === 3 ? 1 : 1.1
+      )
+    }
+  })
+})
+
+describe('Pyrois Core states', () => {
+  const key = 'Pyrois'
+  const stunned = conditionalEntries('enemy', key, null)('isStunned', 1)
+  const ult = 'UltimateTotalAnnihilation_0:standardDmg'
+  const basic = 'BasicAttackEmberglow_0:standardDmg'
+
+  it('Mirage adds 40% CRIT DMG only to Ultimates against Stunned enemies', () => {
+    const mirage = { key, conds: { mirage: 1 } } as const
+    const active = squad([mirage], [stunned])
+    const inactive = squad([{ key }], [stunned])
+    const boosted = squad(
+      [{ key, stats: [ownBuff.combat.crit_dmg_.add(0.4)] }],
+      [stunned]
+    )
+    for (const hit of [
+      ult,
+      'UltimateTriumphantReturn_0:standardDmg',
+      'UltimateUnboundSwordstorm_0:standardDmg',
+      'UltimateEternalImprisonment_0:standardDmg',
+    ] as const)
+      expect(active.formula(key, hit), hit).toBeCloseTo(
+        boosted.formula(key, hit)
+      )
+    for (const hit of [
+      basic,
+      'ChainAttackCeremonialMarch_0:standardDmg',
+    ] as const)
+      expect(active.formula(key, hit), hit).toEqual(inactive.formula(key, hit))
+    expect(squad([mirage]).formula(key, ult)).toEqual(
+      squad([{ key }]).formula(key, ult)
+    )
+  })
+
+  it.each([
+    { core: 0, bonus: 0.2, isStunned: true },
+    { core: 3, bonus: 0.302, isStunned: false },
+    { core: 6, bonus: 0.4, isStunned: true },
+  ])(
+    'Sunflare grants Energy Generation Rate and DMG Bonus independently of Mirage at Core $core',
+    ({ core, bonus, isStunned }) => {
+      for (const mirage of [0, 1]) {
+        const state = (sunflare: number) =>
+          squad(
+            [{ key, core, conds: { mirage, sunflare } }],
+            isStunned ? [stunned] : []
+          )
+        const off = state(0)
+        const on = state(1)
+        expect(off.final(key, 'enerRegen')).toEqual(
+          off.initial(key, 'enerRegen')
+        )
+        expect(on.final(key, 'enerRegen')).toBeCloseTo(
+          off.initial(key, 'enerRegen') * 1.15
+        )
+        expect(off.final(key, 'common_dmg_')).toEqual(0)
+        expect(on.final(key, 'common_dmg_')).toBeCloseTo(bonus)
+        for (const hit of [basic, ult] as const)
+          expect(on.formula(key, hit), hit).toBeCloseTo(
+            off.formula(key, hit) * (1 + bonus)
+          )
+      }
+    }
+  )
+
+  it.each([
+    [0, 11.25],
+    [3, 16.86],
+    [6, 22.5],
+  ])(
+    'at Core %i Totalize adds %f × ATK only to Eternal Imprisonment DMG against a Stunned enemy',
+    (core, bonus) => {
+      const eternalImprisonment = 'UltimateEternalImprisonment_0:standardDmg'
+      const pyrois = { key, core, skills: { chain: 1 } } as const
+      const normal = squad([pyrois])
+      // Cancel the squad's ordinary 50% Stun DMG increase to isolate Totalize.
+      const active = squad(
+        [pyrois],
+        [stunned, enemyDebuff.common.stun_.add(-0.5)]
+      )
+      // Eternal Imprisonment at skill level 1 deals 997% ATK before Totalize.
+      const base = normal.formula(key, eternalImprisonment)
+      expect(active.formula(key, eternalImprisonment)).toBeCloseTo(
+        base * ((9.97 + bonus) / 9.97)
+      )
+
+      for (const hit of [
+        'UltimateUnboundSwordstorm_0:standardDmg',
+        'BasicAttackCelestialLight_3:standardDmg',
+        'UltimateEternalImprisonment_0:dazeBuildup',
+        'UltimateEternalImprisonment_0:anomBuildup',
+      ] as const)
+        expect(active.formula(key, hit), hit).toEqual(normal.formula(key, hit))
+    }
+  )
+})
+
+describe('Pyrois Unbound Swordstorm and Radiant Edge', () => {
   const key = 'Pyrois'
   const basic = 'BasicAttackCelestialLight_3:standardDmg'
   const ult = 'UltimateUnboundSwordstorm_0:standardDmg'
   const { stacksFromContamination, stacksFromSwordstorm } =
     mappedStats.char[key].m6
   const full = { radiantEdgeStacks: stacksFromSwordstorm, contamination: 1 }
-  // Read the two damage values directly from the 3.4 data to check the map.
-  const params = allStats.char[key].mindscapeParams[5]
-  const radiantEdge = params[6]
-  const heavyHit = params[9]
+  const windswept = conditionalEntries('anomaly', key, null)('windswept', 1)
+  const radiantEdge = allStats.char[key].mindscapeParams[5][6]
+  // Core F (900% ATK) and M6 (1,000% ATK) apply once each.
+  const combinedSwordstormBonus = 19
+
+  it('stacks Mirage, Sunflare, Glorious Legion and Mindscapes once on each eligible hit', () => {
+    const pyrois = { key, mindscape: 6 } as const
+    const teammates = [{ key: 'Anby' }, { key: 'Nicole' }] as const
+    const stunned = conditionalEntries('enemy', key, null)('isStunned', 1)
+    const base = squad([pyrois, ...teammates])
+    const active = (radiantEdgeStacks: number) =>
+      squad(
+        [
+          {
+            ...pyrois,
+            conds: {
+              mirage: 1,
+              sunflare: 1,
+              sunsHaloShield: 1,
+              contamination: 1,
+              radiantEdgeStacks,
+            },
+          },
+          ...teammates,
+        ],
+        [stunned, windswept]
+      )
+    const noEdge = active(0)
+    const fullEdge = active(3)
+    expect(fullEdge.final(key, 'enerRegen')).toBeCloseTo(
+      base.initial(key, 'enerRegen') * 1.15
+    )
+
+    // Level 60 vs 953 DEF, Sunflare and Stun. M1 gives 27.4% total CRIT
+    // Rate, Glorious Legion gives 90% total CRIT DMG and Mirage adds 40%.
+    const damage = base.final(key, 'atk') * (794 / (794 + 953)) * 1.4 * 1.5
+    const ultimate = damage * (1 + 0.274 * 1.3)
+    // Level 15 Chain and Ultimate DMG Multipliers include M3 and M5.
+    expect(noEdge.formula(key, ult)).toBeCloseTo(
+      ultimate * (22.123 + combinedSwordstormBonus)
+    )
+    expect(fullEdge.formula(key, ult)).toBeCloseTo(
+      ultimate * (22.123 + combinedSwordstormBonus + 5.1)
+    )
+    expect(
+      fullEdge.formula(key, 'UltimateEternalImprisonment_0:standardDmg')
+    ).toBeCloseTo(ultimate * (22.668 + 22.5))
+    expect(
+      fullEdge.formula(key, 'ChainAttackCeremonialMarch_0:standardDmg')
+    ).toBeCloseTo(damage * (1 + 0.274 * 0.9) * 24.065)
+
+    for (const skill of [
+      'UltimateUnboundSwordstorm',
+      'UltimateEternalImprisonment',
+    ] as const) {
+      const daze = `${skill}_0:dazeBuildup` as const
+      const anomaly = `${skill}_0:anomBuildup` as const
+      expect(fullEdge.formula(key, daze), daze).toBeCloseTo(
+        base.formula(key, daze) * 1.1
+      )
+      expect(fullEdge.formula(key, anomaly), anomaly).toEqual(
+        base.formula(key, anomaly)
+      )
+    }
+  })
 
   // Compare final hit DMG with the same amount of ATK added as flat DMG.
-  function withExtraDamage(multiplier: number) {
-    const atk = squad([{ key, mindscape: 6 }]).final(key, 'atk')
+  function withExtraDamage(multiplier: number, mindscape = 6, core = 6) {
+    const atk = squad([{ key, mindscape, core }]).final(key, 'atk')
     return squad([
       {
         key,
-        mindscape: 6,
+        mindscape,
+        core,
         stats: [ownBuff.combat.flat_dmg.add(atk * multiplier)],
       },
     ])
   }
+
+  it('scales the Contaminated heavy hit with the selected Core from M0', () => {
+    for (const [core, multiplier] of [
+      4.5, 5.25, 6, 6.75, 7.5, 8.25, 9,
+    ].entries()) {
+      const active = squad([{ key, core, conds: { contamination: 1 } }])
+      expect(active.formula(key, ult)).toBeCloseTo(
+        withExtraDamage(multiplier, 0, core).formula(key, ult)
+      )
+    }
+  })
 
   it('spends one Radiant Edge on Celestial Light hit 4 or Unbound Swordstorm, even at full stacks', () => {
     const expected = withExtraDamage(radiantEdge)
@@ -551,7 +771,7 @@ describe('Pyrois M6', () => {
         { key, mindscape: 6, conds: { radiantEdgeStacks, contamination: 1 } },
       ])
       const expected = withExtraDamage(
-        heavyHit + (radiantEdgeStacks ? radiantEdge : 0)
+        combinedSwordstormBonus + (radiantEdgeStacks ? radiantEdge : 0)
       )
       expect(active.formula(key, ult)).toBeCloseTo(expected.formula(key, ult))
       const noContamination = squad([
@@ -563,28 +783,44 @@ describe('Pyrois M6', () => {
     }
   })
 
-  it('forces Contamination on a Windswept enemy without counting the heavy hit bonus twice', () => {
-    const windswept = conditionalEntries('anomaly', key, null)('windswept', 1)
-    const expected = withExtraDamage(heavyHit).formula(key, ult)
-    for (const contamination of [0, 1]) {
-      const active = squad(
-        [{ key, mindscape: 6, conds: { contamination } }],
-        [windswept]
+  it('ignores Windswept for the heavy hit below M6', () => {
+    for (let mindscape = 0; mindscape < 6; mindscape++) {
+      for (const contamination of [0, 1]) {
+        const active = squad(
+          [{ key, mindscape, conds: { contamination } }],
+          [windswept]
+        )
+        expect(active.formula(key, ult)).toBeCloseTo(
+          withExtraDamage(contamination ? 9 : 0, mindscape).formula(key, ult)
+        )
+      }
+    }
+  })
+
+  it('forces Contamination at M6 without counting either bonus twice', () => {
+    for (const radiantEdgeStacks of [0, stacksFromContamination]) {
+      const expected = withExtraDamage(
+        combinedSwordstormBonus + (radiantEdgeStacks ? radiantEdge : 0)
       )
-      expect(active.formula(key, ult)).toBeCloseTo(expected)
+      for (const contamination of [0, 1]) {
+        const active = squad(
+          [{ key, mindscape: 6, conds: { contamination, radiantEdgeStacks } }],
+          [windswept]
+        )
+        expect(active.formula(key, ult)).toBeCloseTo(expected.formula(key, ult))
+      }
     }
   })
 
   it('shares Windswept between Pyrois and Roxy and applies each bonus once', () => {
     const members = [{ key, mindscape: 6 }, { key: 'Roxy' }] as const
-    const pyrois = conditionalEntries('anomaly', key, null)('windswept', 1)
     const roxy = conditionalEntries('anomaly', 'Roxy', null)('windswept', 1)
     const direct = 0.1 + mappedStats.char.Roxy.ability.direct_dmg_
     const contaminated = squad(members, [
       conditionalEntries(key, key, null)('contamination', 1),
     ])
     expect(contaminated.final(key, 'direct_dmg_')).toBe(0)
-    for (const entries of [[roxy], [pyrois], [pyrois, roxy]]) {
+    for (const entries of [[roxy], [windswept], [windswept, roxy]]) {
       const active = squad(members, entries)
       expect(active.formula(key, ult)).toBeCloseTo(
         contaminated.formula(key, ult) * (1 + direct)
@@ -594,14 +830,16 @@ describe('Pyrois M6', () => {
     }
   })
 
-  it('requires M6 and an active effect', () => {
+  it('allows only the Core bonus at M5 and requires active effects at M6', () => {
     const base = squad([{ key, mindscape: 5 }])
     const locked = squad([{ key, mindscape: 5, conds: full }])
     const inactive = squad([{ key, mindscape: 6 }])
-    for (const hit of [basic, ult] as const) {
-      expect(locked.formula(key, hit)).toEqual(base.formula(key, hit))
+    expect(locked.formula(key, basic)).toEqual(base.formula(key, basic))
+    expect(locked.formula(key, ult)).toBeCloseTo(
+      withExtraDamage(9, 5).formula(key, ult)
+    )
+    for (const hit of [basic, ult] as const)
       expect(inactive.formula(key, hit)).toEqual(base.formula(key, hit))
-    }
   })
 
   it('leaves other hits, Daze and Anomaly Buildup unchanged', () => {
@@ -611,6 +849,7 @@ describe('Pyrois M6', () => {
       'BasicAttackCelestialLight_2:standardDmg',
       'UltimateTotalAnnihilation_0:standardDmg',
       'BasicAttackCelestialLight_3:dazeBuildup',
+      'UltimateUnboundSwordstorm_0:dazeBuildup',
       'UltimateUnboundSwordstorm_0:anomBuildup',
     ] as const)
       expect(active.formula(key, hit), hit).toEqual(base.formula(key, hit))
