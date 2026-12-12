@@ -21,7 +21,7 @@ import {
   renderHook,
   waitFor,
 } from '@testing-library/react'
-import { Profiler, type ReactNode } from 'react'
+import { Profiler, type ReactNode, Suspense } from 'react'
 import { expect, it, vi } from 'vitest'
 import { useCharCatalogRows, useZzzCalcContext } from '../hooks'
 import { CharCalcProvider } from './CharCalcProvider'
@@ -51,7 +51,9 @@ function setup() {
         value={{ database, databases: [database], setDatabase: () => {} }}
       >
         <TagContext.Provider value={tag}>
-          <TeamProvider>{children}</TeamProvider>
+          <Suspense fallback={null}>
+            <TeamProvider>{children}</TeamProvider>
+          </Suspense>
         </TagContext.Provider>
       </DatabaseContext.Provider>
     )
@@ -111,7 +113,7 @@ it('highlights matching stats across gear and the stat list without a React comm
   expect(onRender).not.toHaveBeenCalled()
 })
 
-it('shares live catalog rows across consumers only for the same calculator and agent', () => {
+it('shares live catalog rows across consumers only for the same calculator and agent', async () => {
   const { wrapper } = setup()
   const { result } = renderHook(
     () => {
@@ -124,6 +126,7 @@ it('shares live catalog rows across consumers only for the same calculator and a
     },
     { wrapper }
   )
+  await waitFor(() => expect(result.current).toBeTruthy())
   const { stats, target, other } = result.current
   expect(
     stats.rows.some(({ entry }) => entry.name === 'BasicAttackTurboVolt_0')
@@ -134,13 +137,15 @@ it('shares live catalog rows across consumers only for the same calculator and a
     () => useCharCatalogRows('Anby', useZzzCalcContext()),
     { wrapper }
   )
+  await waitFor(() => expect(second.result.current).toBeTruthy())
   expect(second.result.current === stats).toBe(false)
 })
 
-it('preserves the calculator across target and config edits, and applies combat changes', () => {
+it('preserves the calculator across target and config edits, and applies combat changes', async () => {
   const { database, wrapper } = setup()
   const { teams } = database
   const { result } = renderHook(useZzzCalcContext, { wrapper })
+  await waitFor(() => expect(result.current).toBeTruthy())
   const initial = result.current!
   const atk = initial.compute(own.final.atk).val
   act(() => {
