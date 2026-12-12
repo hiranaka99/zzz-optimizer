@@ -57,6 +57,17 @@ export const buffs = {
       name: 'core_impact',
     },
   },
+  ability_stun_: {
+    sheet: 'JuFufu',
+    name: 'ability_stun_',
+    tag: {
+      et: 'display',
+      qt: 'common',
+      q: 'stun_',
+      sheet: 'JuFufu',
+      name: 'ability_stun_',
+    },
+  },
   m1_crit_: {
     sheet: 'JuFufu',
     name: 'm1_crit_',

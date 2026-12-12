@@ -1,6 +1,7 @@
 {
   "enhancedImpact": "Impact from initial ATK (Potential Lv. 1+)",
   "coreCond": "In Tiger's Roar state",
+  "tigersRoarHit": "A character in Tiger's Roar has hit this enemy during the current Stun",
   "potential_chain_final_dmg_": "Chain Attack Final DMG Increase",
   "potential_ult_final_dmg_": "Ultimate Final DMG Increase",
   "potential_basic_hu_wei_dazeInc_": "Basic Attack: Hu Wei Daze Increase",

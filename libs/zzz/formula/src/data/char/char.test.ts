@@ -701,6 +701,74 @@ describe('Pyrois Additional Ability and Mindscapes', () => {
   })
 })
 
+describe('Ju Fufu – Aura of Authority', () => {
+  const key = 'JuFufu'
+  const hit = 'BasicAttackTigerSevenFormsFlamingClaw_0:standardDmg'
+  const billyHit = 'BasicAttackFullFirepower_0:standardDmg'
+  const stunned = (member: CharacterKey) =>
+    conditionalEntries('enemy', member, null)('isStunned', 1)
+
+  it.each([
+    [{}, 1.5],
+    [{ tigers_roar_hit: 1 }, 1.7],
+    [{ chain_hit: 1 }, 1.85],
+    [{ tigers_roar_hit: 1, chain_hit: 1 }, 2.05],
+  ] as const)(
+    "applies the hit conditions %j to Ju Fufu and Billy after Tiger's Roar expires (×%f)",
+    (conds, multiplier) => {
+      const members = [
+        { key, potential: 1, mindscape: 1, conds },
+        { key: 'Billy' },
+      ] as const
+      const base = squad(members)
+      // The optimizer sets Stun on the member whose damage is being viewed.
+      const juFufu = squad(members, [stunned(key)])
+      const billy = squad(members, [stunned('Billy')])
+      expect(juFufu.formula(key, hit) / base.formula(key, hit)).toBeCloseTo(
+        multiplier
+      )
+      expect(
+        billy.formula('Billy', billyHit) / base.formula('Billy', billyHit)
+      ).toBeCloseTo(multiplier)
+    }
+  )
+
+  it.each([
+    [0, ['Billy'], 1.5],
+    [1, ['Anby'], 1.5],
+    [1, ['Manato'], 1.7],
+    [2, ['Billy'], 1.7],
+    [6, ['Billy', 'Manato'], 1.7],
+  ] as const)(
+    'at Potential Lv. %i with %j, applies ×%f once after a qualifying hit',
+    (potential, teammates, multiplier) => {
+      const members = [
+        { key, potential, conds: { tigers_roar: 1, tigers_roar_hit: 1 } },
+        ...teammates.map((key) => ({ key })),
+      ] as const
+      const base = squad(members)
+      const active = squad(members, [stunned(key)])
+      expect(active.formula(key, hit) / base.formula(key, hit)).toBeCloseTo(
+        multiplier
+      )
+    }
+  )
+
+  it('leaves an unstunned enemy unchanged even for hits that use Veil Vulnerability', () => {
+    const teammate = 'YeShunguang'
+    const veilHit = 'BasicAttackEnlightenedMindSplittingCurrents_0:standardDmg'
+    const before = squad([{ key, potential: 1 }, { key: teammate }])
+    const after = squad([
+      { key, potential: 1, conds: { tigers_roar_hit: 1 } },
+      { key: teammate },
+    ])
+    expect(after.formula(key, hit)).toEqual(before.formula(key, hit))
+    expect(after.formula(teammate, veilHit)).toEqual(
+      before.formula(teammate, veilHit)
+    )
+  })
+})
+
 describe('Ju Fufu enhanced Core Impact', () => {
   const key = 'JuFufu'
   const baseAtk = squad([{ key }]).initial(key, 'atk')
