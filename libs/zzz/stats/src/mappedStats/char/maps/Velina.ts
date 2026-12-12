@@ -61,12 +61,15 @@ const dm = {
     windResDuration: data_gen.coreParams[16][0],
     tint_anomBuildupResRed_: data_gen.coreParams[17][0],
     tintResDuration: data_gen.coreParams[18][0],
+    condensedAbloom: data_gen.coreParams[20], // AS_Velina_SmallWind_AbloomDamageRatio
+    sweepingAbloom: data_gen.coreParams[21], // AS_Velina_LargeWind_AbloomDamageRatio
   },
   // Generated parameters follow description order. The configured overrides
   // set the runtime values (15611301, 15611101 and 15611102).
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L17522-L17748
   ability: {
     windAnomaly_dmg_: data_gen.abilityParams[0], // AS_WindBuffDamageRatio
+    ultimateAbloom: data_gen.abilityParams[1], // AS_SwitchInEx_AbloomDamageRatio
     anomBuildupResRed_: data_gen.abilityParams[2], // AS_ResistDownValue_MathSkill
     sweepingDaze_: data_gen.abilityParams[3], // AS_AddedBreakStunRatio
     sweepingBuildup_: data_gen.abilityParams[4], // AS_AddedAccumulationRatio

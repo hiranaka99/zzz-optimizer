@@ -413,7 +413,7 @@ export function heal(
   return customHeal(name, base, arg, ...extra)
 }
 
-const anomalyMultipliers: Record<AttributeAnomalyKey, number> = {
+export const anomalyMultipliers: Record<AttributeAnomalyKey, number> = {
   fire: 0.5,
   electric: 1.25,
   ether: 0.625,

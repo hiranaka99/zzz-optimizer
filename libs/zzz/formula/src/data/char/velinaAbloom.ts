@@ -1,0 +1,94 @@
+import {
+  cmpEq,
+  cmpGT,
+  cmpNE,
+  constant,
+  dynTag,
+  lookup,
+  prod,
+  type StrNode,
+  subscript,
+  tag,
+} from '@genshin-optimizer/pando/engine'
+import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
+import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import { ifWindswept } from '../common/anomaly'
+import { anomalyDamage } from '../common/dmg'
+import { vortexChoices, windContributorId } from '../common/vortexAttribution'
+import {
+  allListConditionals,
+  customDerivedDmg,
+  hitDmgMult,
+  own,
+  ownBuff,
+  percent,
+  registerBuff,
+} from '../util'
+import { anomalyMultipliers } from './util'
+import { ifTeaParty, teaPartyAnomalyBonus } from './velinaTeaParty'
+
+const dm = mappedStats.char.Velina
+const events = ['condensed', 'sweeping', 'ultimate']
+const { windAbloom } = allListConditionals('Velina', events)
+// Match the saved game ID to a Wind agent still in the squad.
+const src = vortexChoices(allCharacterKeys).owners.reduce<StrNode>(
+  (other, { key, id }) => cmpEq(windContributorId, id, key, other),
+  constant('')
+)
+const present = cmpNE(src, '', dynTag(own.common.count.wind, { src }))
+
+// OverrideFinalDamageRatio replaces the Windswept multiplier on this hit.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Velina_UniqueSkill.json#L540-L687
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Velina_MathSkill.json
+const multiplier = cmpGT(
+  present,
+  0,
+  ifWindswept(
+    lookup(
+      subscript(windAbloom.value, ['', ...events]),
+      {
+        condensed: subscript(own.char.core, dm.core.condensedAbloom),
+        sweeping: subscript(own.char.core, dm.core.sweepingAbloom),
+        ultimate: ifTeaParty(percent(dm.ability.ultimateAbloom)),
+      },
+      0
+    )
+  )
+)
+
+// Keep the stored agent's ATK, AP, level, DMG bonuses and PEN together.
+// Velina resolves the hit with her own Anomaly modifiers, including Tea Party.
+const base = prod(hitDmgMult(tag(multiplier, { src: 'Velina' })), own.final.atk)
+export const velinaAbloom = [
+  // Both fields are display-only. Other attacks still use their own Abloom share.
+  // Wind_System: https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/BuffTemplateTb.json#L40-L334
+  ...registerBuff(
+    'windAbloomMultiplier',
+    ownBuff.combat.anom_mv_mult_.wind.add(multiplier),
+    cmpGT(multiplier, 0, 'infer', ''),
+    false,
+    false
+  ),
+  ...registerBuff(
+    'windAbloomShare',
+    ownBuff.combat.anom_mv_mult_.wind.add(
+      prod(multiplier, 1 / anomalyMultipliers.wind)
+    ),
+    cmpGT(multiplier, 0, 'infer', ''),
+    false,
+    false
+  ),
+  ownBuff.combat.buff_.name('windAbloomDmg').add(teaPartyAnomalyBonus),
+  ...customDerivedDmg(
+    'windAbloomDmg',
+    cmpGT(multiplier, 0, dynTag(anomalyDamage('Velina', base), { src })),
+    {
+      cond: cmpGT(multiplier, 0, 'infer', ''),
+      dmgTag: {
+        attribute: 'wind',
+        damageType1: 'anomaly',
+        damageType2: 'abloom',
+      },
+    }
+  ),
+]

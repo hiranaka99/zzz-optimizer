@@ -17,7 +17,12 @@ import type { Tag } from './data/util'
 export { Calculator } from './calculator'
 export * from './conditionalUtil'
 export * from './data/char/remielleVoidflares'
-export { vortexChoices, vortexSelection } from './data/common/vortexAttribution'
+export { squadWindswept } from './data/common/anomaly'
+export {
+  vortexChoices,
+  vortexSelection,
+  windContributorId,
+} from './data/common/vortexAttribution'
 export { loadFormulaSheets } from './data/runtime'
 export * from './data/util'
 export * from './formulaCatalogBuild'

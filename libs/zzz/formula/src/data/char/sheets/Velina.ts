@@ -20,6 +20,7 @@ import {
   registerBuffFormula,
 } from '../../util'
 import { entriesForChar, registerAllDmgDazeAndAnom } from '../util'
+import { velinaAbloom } from '../velinaAbloom'
 import { convertedHit, sweepingBuffs } from '../velinaCyclone'
 import { cycloneReductions } from '../velinaCycloneRes'
 import { velinaM4 } from '../velinaM4'
@@ -45,6 +46,7 @@ const sheet = register(
 
   // Formulas
   ...registerAllDmgDazeAndAnom(key, dm, convertedHit),
+  velinaAbloom,
   sweepingBuffs,
   velinaM4,
   velinaM6,

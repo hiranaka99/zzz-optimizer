@@ -164,7 +164,7 @@ it('shows the Cyclone and separate Vortex modifiers for the same hit as Optimize
   field('Vortex DMG Multiplier from Windbite', '150%')
   const breakdown = formulaText(target('Velina', hit)!)
   const rows = breakdown.deps.map(
-    ({ formula }) => render(<>{formula}</>).container.textContent
+    ({ formula }) => render(formula).container.textContent
   )
   expect(rows).toContainEqual(expect.stringContaining('Windbite 150%'))
   field('Cyclone summoned by Vortex', 'Sweeping Cyclone')

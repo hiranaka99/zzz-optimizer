@@ -1,4 +1,10 @@
-import { cmpGE, type NumNode, sum } from '@genshin-optimizer/pando/engine'
+import {
+  cmpGE,
+  cmpNE,
+  type NumNode,
+  sum,
+  tagVal,
+} from '@genshin-optimizer/pando/engine'
 import { mappedStats } from '@genshin-optimizer/zzz/stats'
 import { own, ownBuff, percent, registerBuff, team, teamBuff } from '../util'
 
@@ -25,7 +31,11 @@ export const teaPartyAnomalyBonus = ifTeaParty(
 export const windsweptBuffs = [
   ...registerBuff(
     'ability_windswept_buff_',
-    ownBuff.combat.buff_.wind.addWithDmgType('anomaly', teaPartyAnomalyBonus)
+    // Generic Abloom uses the buildup contributor's stats for a different attacker.
+    ownBuff.combat.buff_.wind.addWithDmgType(
+      'anomaly',
+      cmpNE(tagVal('damageType2'), 'abloom', teaPartyAnomalyBonus)
+    )
   ),
   ...registerBuff(
     'm1_windAnomaly_resIgn_',

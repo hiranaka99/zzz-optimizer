@@ -154,6 +154,20 @@ export const formulas = {
       name: 'dazeInst',
     },
   },
+  windAbloomDmg: {
+    sheet: 'Velina',
+    name: 'windAbloomDmg',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'derivedDmg',
+      sheet: 'Velina',
+      attribute: 'wind',
+      damageType1: 'anomaly',
+      damageType2: 'abloom',
+      name: 'windAbloomDmg',
+    },
+  },
   core_common_dmg_: {
     sheet: 'Velina',
     name: 'core_common_dmg_',
