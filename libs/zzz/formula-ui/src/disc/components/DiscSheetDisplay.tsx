@@ -30,7 +30,11 @@ export function DiscSheetDisplay({
   return (
     <ZCard bgt="light" sx={{ height: '100%' }}>
       <CardHeader
-        title={<DiscSetName setKey={setKey} />}
+        title={
+          <Typography variant="body2" component="h3">
+            <DiscSetName setKey={setKey} />
+          </Typography>
+        }
         avatar={<ImgIcon src={discDefIcon(setKey)} size={2} />}
       />
       {children}
@@ -62,7 +66,9 @@ function DiscUiSheetElement({
   const { documents, title } = uiSheetElement
   return (
     <CardContent>
-      <Typography variant="subtitle1">{title}</Typography>
+      <Typography variant="subtitle1" component="h4">
+        {title}
+      </Typography>
       <Stack spacing={1}>
         {documents.map((doc, i) => (
           <DocumentDisplay

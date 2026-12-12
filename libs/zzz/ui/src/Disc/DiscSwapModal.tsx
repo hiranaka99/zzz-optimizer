@@ -156,7 +156,9 @@ function DiscSwapModalBody({
             alignItems: 'center',
           }}
         >
-          <Typography variant="h6">{title}</Typography>
+          <Typography variant="h6" component="h2">
+            {title}
+          </Typography>
           <IconButton
             aria-label={t('ui:close')}
             onClick={onClose}

@@ -20,12 +20,13 @@ export type DropdownButtonProps = Omit<ButtonProps, 'title'> & {
 export function DropdownButton({
   title,
   children,
-  id: suppliedId,
+  id,
   focusMenu = false,
   ...props
 }: DropdownButtonProps) {
-  const generatedId = useId()
-  const id = suppliedId ?? (focusMenu ? generatedId : 'dropdownbtn')
+  const instanceId = useId()
+  const triggerId = id ?? instanceId
+  const menuId = `${instanceId}-menu`
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null)
   const open = Boolean(anchorEl)
   const handleClick = useCallback(
@@ -34,7 +35,6 @@ export function DropdownButton({
     [setAnchorEl]
   )
   const handleClose = useCallback(() => setAnchorEl(null), [setAnchorEl])
-  const menuId = focusMenu ? `${id}-menu` : 'basic-menu'
   function closeAndRestoreFocus() {
     handleClose()
     if (focusMenu) anchorEl?.focus()
@@ -50,17 +50,17 @@ export function DropdownButton({
     >
       <Button
         {...props}
-        id={id}
-        aria-controls={menuId}
+        id={triggerId}
+        aria-controls={open ? menuId : undefined}
         aria-haspopup="true"
-        aria-expanded={open ? 'true' : undefined}
+        aria-expanded={open}
         onClick={handleClick}
         endIcon={<KeyboardArrowDownIcon />}
       >
         {title}
       </Button>
       <Popper
-        id={menuId}
+        role="presentation"
         anchorEl={anchorEl}
         open={open}
         placement="bottom-start"
@@ -96,7 +96,8 @@ export function DropdownButton({
                   {/* set Skeleton to be really high so the taller dropdowns can still be placed properly... */}
                   <Suspense fallback={<Skeleton width="100%" height="1000" />}>
                     <MenuList
-                      aria-labelledby={id}
+                      id={menuId}
+                      aria-labelledby={triggerId}
                       autoFocus={focusMenu}
                       autoFocusItem={focusMenu}
                       onKeyDown={(event) => {

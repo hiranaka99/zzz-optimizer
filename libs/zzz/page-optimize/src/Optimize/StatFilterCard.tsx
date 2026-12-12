@@ -4,9 +4,13 @@ import {
   DropdownButton,
   NumberInputLazy,
 } from '@genshin-optimizer/common/ui'
-import { isPercentStat, type UnArray } from '@genshin-optimizer/common/util'
+import { getUnitStr, type UnArray } from '@genshin-optimizer/common/util'
 import type { AttributeKey } from '@genshin-optimizer/zzz/consts'
-import { allAttributeKeys } from '@genshin-optimizer/zzz/consts'
+import {
+  allAttributeKeys,
+  elementalData,
+  statKeyTextMap,
+} from '@genshin-optimizer/zzz/consts'
 import type { StatFilterTag } from '@genshin-optimizer/zzz/db'
 import {
   newStatFilterTag,
@@ -19,27 +23,28 @@ import {
   OptConfigContext,
   useDatabaseContext,
 } from '@genshin-optimizer/zzz/db-ui'
-import type { Tag } from '@genshin-optimizer/zzz/formula'
-import { qtMap, TagDisplay } from '@genshin-optimizer/zzz/formula-ui'
+import { getTagLabel } from '@genshin-optimizer/zzz/formula-ui'
 import { AttributeName, StatDisplay } from '@genshin-optimizer/zzz/ui'
 import {
   CheckBox,
   CheckBoxOutlineBlank,
   DeleteForever,
+  Tune,
 } from '@mui/icons-material'
 import {
   Box,
   Button,
   CardContent,
   Divider,
-  IconButton,
   InputAdornment,
   MenuItem,
   Typography,
 } from '@mui/material'
-import { useCallback, useContext } from 'react'
+import { useCallback, useContext, useId } from 'react'
+import { useTranslation } from 'react-i18next'
 
 export function StatFilterCard({ disabled = false }: { disabled?: boolean }) {
+  const { t } = useTranslation('page_optimize')
   const {
     optConfigId,
     optConfig: { statFilters },
@@ -53,27 +58,20 @@ export function StatFilterCard({ disabled = false }: { disabled?: boolean }) {
     [database, optConfigId]
   )
   return (
-    <CardThemed bgt="light">
-      <CardContent
-        sx={{
-          display: 'flex',
-          gap: 1,
-          justifyContent: 'space-between',
-          flexDirection: 'column',
-        }}
-      >
-        <Box
+    <CardThemed bgt="light" sx={{ minWidth: 0, maxWidth: '100%' }}>
+      <CardContent>
+        <Typography
+          component="h2"
           sx={{
             display: 'flex',
-            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 1,
+            fontWeight: 'bold',
           }}
         >
-          {/* TODO: Translate */}
-          <Typography sx={{ fontWeight: 'bold' }}>Stat Filter</Typography>
-          {/* <InfoTooltip
-              title={<Typography>{t('constraintFilter.tooltip')}</Typography>}
-            /> */}
-        </Box>
+          <Tune fontSize="small" />
+          {t('statLimits.title')}
+        </Typography>
       </CardContent>
       <Divider />
       <CardContent>
@@ -166,21 +164,27 @@ export function StatFilterDisplay({
           key={JSON.stringify(statFilter.tag) + i}
         />
       ))}
-      <InitialStatDropdown onSelect={newTarget} />
+      <InitialStatDropdown onSelect={newTarget} disabled={disabled} />
     </Box>
   )
 }
 
 function InitialStatDropdown({
-  tag,
   onSelect,
+  disabled,
 }: {
-  tag?: Tag
   onSelect: (key: (typeof statFilterStatKeys)[number]) => void
+  disabled: boolean
 }) {
+  const { t } = useTranslation('page_optimize')
   return (
     <DropdownButton
-      title={(tag && <TagDisplay tag={tag} />) ?? 'Add Stat Filter'}
+      variant="outlined"
+      color="inherit"
+      id={useId()}
+      title={t('statLimits.add')}
+      disabled={disabled}
+      sx={{ minHeight: 44 }}
     >
       {statFilterStatKeys.map((statKey) => (
         <MenuItem key={statKey} onClick={() => onSelect(statKey)}>
@@ -209,62 +213,102 @@ function StatFilterItem({
   disabled: boolean
 }) {
   const { tag, value, isMax, disabled: valueDisabled } = statFilter
-
-  const isPercent = isPercentStat(tag.q ?? '')
+  const { t } = useTranslation('page_optimize')
+  const stat =
+    statKeyTextMap[getTagLabel({ q: tag.q, attribute: tag.attribute })] ?? tag.q
+  const unit = getUnitStr(tag.q)
+  const bound = isMax ? 'statLimits.maximum' : 'statLimits.minimum'
   return (
     <CardThemed>
-      <CardContent sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-        <Button
-          color={valueDisabled ? 'secondary' : 'success'}
-          onClick={() => setDisabled(!valueDisabled)}
-          disabled={disabled}
-          size="small"
+      <CardContent
+        sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}
+      >
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Button
+            aria-label={t('statLimits.enable', { stat })}
+            aria-pressed={!valueDisabled}
+            color={valueDisabled ? 'secondary' : 'success'}
+            onClick={() => setDisabled(!valueDisabled)}
+            disabled={disabled}
+            size="small"
+            sx={{ minWidth: 44, minHeight: 44 }}
+          >
+            {valueDisabled ? <CheckBoxOutlineBlank /> : <CheckBox />}
+          </Button>
+          <Typography>
+            <StatDisplay statKey={tag.q} />
+          </Typography>
+        </Box>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+          <QtDropdown
+            stat={stat}
+            disabled={disabled}
+            qt={tag.qt}
+            setQt={(qt) => setTarget({ ...tag, qt })}
+          />
+          {tag.q === 'dmg_' && (
+            <AttributeDropdown
+              tag={tag}
+              disabled={disabled}
+              setAttribute={(ele) => {
+                const { attribute, ...rest } = tag
+                setTarget(ele ? { ...rest, attribute: ele } : rest)
+              }}
+            />
+          )}
+        </Box>
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1,
+            flex: '1 1 17rem',
+            minWidth: 0,
+          }}
         >
-          {valueDisabled ? <CheckBoxOutlineBlank /> : <CheckBox />}
-        </Button>
-        <Typography>
-          <TagDisplay tag={tag} />
-        </Typography>
-        <QtDropdown qt={tag.qt} setQt={(qt) => setTarget({ ...tag, qt })} />
-        {tag.q === 'dmg_' && (
-          <AttributeDropdown
-            tag={tag}
-            setAttribute={(ele) => {
-              const { attribute, ...rest } = tag
-              setTarget(ele ? { ...rest, attribute: ele } : rest)
+          <Button
+            aria-label={t(bound, { stat })}
+            onClick={() => setTargetisMax(!isMax)}
+            disabled={disabled}
+            size="small"
+            sx={{ minHeight: 44 }}
+          >
+            <strong>{t(isMax ? 'statLimits.max' : 'statLimits.min')}</strong>
+          </Button>
+
+          <NumberInputLazy
+            float
+            value={value}
+            sx={{ flex: 1, minWidth: 0 }}
+            disabled={disabled}
+            onChange={setTargetValue}
+            size="small"
+            slotProps={{
+              htmlInput: {
+                'aria-label': t(bound, { stat: stat + unit }),
+                inputMode: 'decimal',
+                sx: { textAlign: 'right' },
+              },
+              input: {
+                sx: { minHeight: 44 },
+                endAdornment: unit && (
+                  <InputAdornment position="end">{unit}</InputAdornment>
+                ),
+              },
             }}
           />
-        )}
-        <Button onClick={() => setTargetisMax(!isMax)} size="small">
-          <strong>{isMax ? 'MAX' : 'MIN'}</strong>
-        </Button>
-
-        <NumberInputLazy
-          float
-          value={value}
-          sx={{ flexBasis: 150, flexGrow: 1, height: '100%' }}
-          disabled={disabled}
-          onChange={setTargetValue}
-          placeholder="Stat Value"
-          size="small"
-          slotProps={{
-            htmlInput: { sx: { textAlign: 'right' } },
-            input: {
-              endAdornment: (
-                <InputAdornment position="end" sx={{ ml: 0 }}>
-                  {isPercent ? '%' : undefined}{' '}
-                  <IconButton
-                    aria-label="Delete Stat Constraint"
-                    onClick={delTarget}
-                    edge="end"
-                  >
-                    <DeleteForever fontSize="small" />
-                  </IconButton>
-                </InputAdornment>
-              ),
-            },
-          }}
-        />
+          <Button
+            size="small"
+            variant="contained"
+            color="error"
+            aria-label={t('statLimits.delete', { stat })}
+            disabled={disabled}
+            onClick={delTarget}
+            sx={{ minWidth: 44, height: 44, p: 0 }}
+          >
+            <DeleteForever />
+          </Button>
+        </Box>
       </CardContent>
     </CardThemed>
   )
@@ -272,24 +316,44 @@ function StatFilterItem({
 function AttributeDropdown({
   tag,
   setAttribute,
+  disabled,
 }: {
-  tag: Tag
+  tag: StatFilterTag
   setAttribute: (ele: AttributeKey | null) => void
+  disabled: boolean
 }) {
+  const { t } = useTranslation('page_optimize')
+  const attribute = tag.attribute
+    ? elementalData[tag.attribute]
+    : t('statLimits.noAttribute')
   return (
     <DropdownButton
-      title={
-        tag.attribute ? (
-          <AttributeName attribute={tag.attribute} />
-        ) : (
-          'No Attribute'
-        )
-      }
-      color={tag.attribute!}
+      id={useId()}
+      disabled={disabled}
+      sx={{ minHeight: 44 }}
+      aria-label={t('statLimits.attribute', {
+        stat: statKeyTextMap[tag.q],
+        attribute,
+      })}
+      title={attribute}
+      color={tag.attribute}
     >
-      <MenuItem onClick={() => setAttribute(null)}>No Attribute</MenuItem>
+      <MenuItem
+        role="menuitemradio"
+        aria-checked={!tag.attribute}
+        selected={!tag.attribute}
+        onClick={() => setAttribute(null)}
+      >
+        {t('statLimits.noAttribute')}
+      </MenuItem>
       {allAttributeKeys.map((attr) => (
-        <MenuItem key={attr} onClick={() => setAttribute(attr)}>
+        <MenuItem
+          key={attr}
+          role="menuitemradio"
+          aria-checked={tag.attribute === attr}
+          selected={tag.attribute === attr}
+          onClick={() => setAttribute(attr)}
+        >
           <ColorText color={attr}>
             <AttributeName attribute={attr} />
           </ColorText>
@@ -300,22 +364,36 @@ function AttributeDropdown({
 }
 
 function QtDropdown({
-  qt,
+  qt = 'final',
+  stat,
+  disabled,
   setQt,
 }: {
-  qt: Tag['qt']
+  qt: StatFilterTag['qt']
+  stat: string
+  disabled: boolean
   setQt: (qt: (typeof statFilterStatQtKeys)[number]) => void
 }) {
+  const { t } = useTranslation('page_optimize')
+  const type = t(`statLimits.${qt}`)
   return (
-    <DropdownButton title={qt && qtMap[qt as keyof typeof qtMap]}>
+    <DropdownButton
+      id={useId()}
+      title={type}
+      disabled={disabled}
+      sx={{ minHeight: 44 }}
+      aria-label={t('statLimits.valueType', { stat, type })}
+    >
       {statFilterStatQtKeys.map((q) => (
         <MenuItem
           key={q}
+          role="menuitemradio"
+          aria-checked={qt === q}
           onClick={() => setQt(q)}
           selected={qt === q}
           disabled={qt === q}
         >
-          {qtMap[q]}
+          {t(`statLimits.${q}`)}
         </MenuItem>
       ))}
     </DropdownButton>

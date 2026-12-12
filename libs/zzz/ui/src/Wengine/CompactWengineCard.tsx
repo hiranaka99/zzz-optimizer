@@ -185,6 +185,7 @@ export function CompactWengineCard({
                   fontWeight: '900',
                 }}
                 variant="subtitle1"
+                component="span"
               >
                 {t('card.level', { value: wengine.level })}
               </Typography>

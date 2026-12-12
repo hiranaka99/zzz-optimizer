@@ -8,11 +8,13 @@ export function CardHeaderCustom({
   title,
   action,
   compact = false,
+  titleComponent = 'h6',
 }: {
   avatar?: ReactNode
   title: ReactNode
   action?: ReactNode
   compact?: boolean
+  titleComponent?: 'h3' | 'h4' | 'h5' | 'h6'
 }) {
   return (
     <Box
@@ -25,6 +27,7 @@ export function CardHeaderCustom({
     >
       {avatar}
       <Typography
+        component={titleComponent}
         variant={compact ? 'subtitle2' : 'subtitle1'}
         sx={{ flexGrow: 1 }}
       >

@@ -19,6 +19,12 @@ export class DataManager<
   override clear() {
     this.database.dbMeta.batchEdits(() => super.clear())
   }
+  /** Publish a record only after all related storage writes have succeeded. */
+  publishSaved(id: CacheKey, value: CacheValue) {
+    const reason = this.get(id) ? 'update' : 'new'
+    this.cache(id, value)
+    this.trigger(id, reason, value)
+  }
   hydrate(keys: readonly string[]) {
     for (const key of keys) {
       const id = this.toCacheKey(key)
@@ -51,5 +57,30 @@ export class DataManager<
     if (key.endsWith('s'))
       return `${this.database.keyPrefix}_${key.slice(0, -1)}`
     return `${this.database.keyPrefix}_${key}`
+  }
+}
+
+export class EquipmentDataManager<
+  DataKey extends 'discs' | 'wengines',
+  CacheValue extends StorageValue,
+  StorageValue,
+> extends DataManager<string, DataKey, CacheValue, StorageValue> {
+  // Undo must survive edits such as locking an item, but never a deletion
+  // followed by a new item with the same ID and attributes.
+  private readonly identities = new Map<string, symbol>()
+  identity(id: string) {
+    const current = this.identities.get(id)
+    if (current) return current
+    const token = Symbol()
+    this.identities.set(id, token)
+    return token
+  }
+  override remove(id: string, notify = true) {
+    this.identities.delete(id)
+    return super.remove(id, notify)
+  }
+  storedValue(id: string) {
+    const item = this.get(id)
+    return item && this.deCache(item)
   }
 }

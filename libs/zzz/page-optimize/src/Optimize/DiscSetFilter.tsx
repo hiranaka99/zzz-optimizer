@@ -17,22 +17,52 @@ import {
   CharCalcMockCountProvider,
   DiscSheetDisplay,
 } from '@genshin-optimizer/zzz/formula-ui'
-import { Box, Button, ButtonGroup, Grid, Typography } from '@mui/material'
-import { memo, useCallback, useContext, useMemo, useState } from 'react'
+import CheckIcon from '@mui/icons-material/Check'
+import RestartAltIcon from '@mui/icons-material/RestartAlt'
+import {
+  Box,
+  Button,
+  ButtonGroup,
+  Skeleton,
+  Stack,
+  Typography,
+} from '@mui/material'
+import {
+  memo,
+  Suspense,
+  useCallback,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
+import { useTranslation } from 'react-i18next'
 
-type SetRule = 'setFilter2' | 'setFilter4'
+const rules = [
+  { key: 'setFilter2', pieces: 2 },
+  { key: 'setFilter4', pieces: 4 },
+] as const
+type SetRule = (typeof rules)[number]['key']
 type ToggleSet = (rule: SetRule, key: DiscSetKey) => void
+
+function choice(sets: DiscSetKey[], key: DiscSetKey) {
+  if (!sets.length) return 'any'
+  return sets.includes(key) ? 'selected' : 'excluded'
+}
 
 export function DiscSetFilter({
   discBySlot,
 }: {
   discBySlot: Record<DiscSlotKey, ICachedDisc[]>
 }) {
+  const { t } = useTranslation(['page_optimize', 'discNames_gen'])
   const { database } = useDatabaseContext()
-  const {
-    optConfigId,
-    optConfig: { setFilter2, setFilter4 },
-  } = useContext(OptConfigContext)
+  const { optConfigId, optConfig } = useContext(OptConfigContext)
+  const { setFilter2, setFilter4 } = optConfig
+  const summaries = {
+    setFilter2: useRef<HTMLParagraphElement>(null),
+    setFilter4: useRef<HTMLParagraphElement>(null),
+  }
   const toggle = useCallback<ToggleSet>(
     (rule, key) => {
       database.optConfigs.set(optConfigId, (config) => ({
@@ -68,79 +98,105 @@ export function DiscSetFilter({
     return allDiscSetKeys.filter((key) => keys.has(key))
   }, [discSetBySlot, setFilter2, setFilter4, showAllSets])
   return (
-    <>
-      <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-        <Typography variant="h6" sx={{ flexGrow: 1 }}>
-          Disc Set Config
+    <Stack spacing={1}>
+      <Box
+        sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}
+      >
+        <Typography component="h3" variant="h6" sx={{ flexGrow: 1 }}>
+          {t('discSets')}
         </Typography>
         <Button
-          disabled={!setFilter4.length}
-          onClick={() =>
-            database.optConfigs.set(optConfigId, { setFilter4: [] })
-          }
+          sx={{ minHeight: 44 }}
+          onClick={() => setShowAllSets((v) => !v)}
         >
-          Reset 4p filter
-        </Button>
-        <Button
-          disabled={!setFilter2.length}
-          onClick={() =>
-            database.optConfigs.set(optConfigId, { setFilter2: [] })
-          }
-        >
-          Reset 2p filter
-        </Button>
-        <Button onClick={() => setShowAllSets((v) => !v)}>
-          {showAllSets ? 'Show relevant sets' : 'Show all sets'}
+          {t(showAllSets ? 'showRelevantSets' : 'showAllSets')}
         </Button>
       </Box>
+      <Typography variant="body2">{t('discSetHelp')}</Typography>
+      {rules.map(({ key, pieces }) => (
+        <Box key={key} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Typography
+            ref={summaries[key]}
+            role="status"
+            tabIndex={-1}
+            sx={{ flex: 1, overflowWrap: 'anywhere' }}
+          >
+            {t('discSetRule', {
+              pieces,
+              sets: optConfig[key].length
+                ? optConfig[key].map((set) => t(`discNames_gen:${set}`))
+                : [t('anySet')],
+            })}
+          </Typography>
+          <Button
+            color="error"
+            size="small"
+            startIcon={<RestartAltIcon />}
+            disabled={!optConfig[key].length}
+            sx={{ minHeight: 44 }}
+            onClick={() => {
+              // Reset disables itself. Keep keyboard navigation at this rule.
+              database.optConfigs.set(optConfigId, { [key]: [] })
+              summaries[key].current?.focus()
+            }}
+          >
+            {t('resetDiscSetRule', { pieces })}
+          </Button>
+        </Box>
+      ))}
 
-      <Box>
+      <Suspense
+        fallback={<Skeleton variant="rounded" width="100%" height={240} />}
+      >
         {character && team && (
           <CharCalcMockCountProvider
             character={character}
             conditionals={conditionals}
           >
-            <Grid container spacing={1}>
+            <Box
+              sx={{
+                display: 'grid',
+                gap: 1,
+                gridTemplateColumns:
+                  'repeat(auto-fill, minmax(min(100%, 18rem), 1fr))',
+                overflowWrap: 'anywhere',
+              }}
+            >
               {visibleSetKeys.map((d) => (
-                <Grid
+                <AdvSetFilterDiscCard
                   key={d}
-                  size={{
-                    xs: 1,
-                    md: 2,
-                    lg: 3,
-                  }}
-                >
-                  <AdvSetFilterDiscCard
-                    numSlot={discSetBySlot[d]}
-                    setKey={d}
-                    allow4={!setFilter4.length || setFilter4.includes(d)}
-                    allow2={!setFilter2.length || setFilter2.includes(d)}
-                    toggle={toggle}
-                  />
-                </Grid>
+                  numSlot={discSetBySlot[d]}
+                  setKey={d}
+                  setFilter2={choice(setFilter2, d)}
+                  setFilter4={choice(setFilter4, d)}
+                  toggle={toggle}
+                />
               ))}
-            </Grid>
+            </Box>
           </CharCalcMockCountProvider>
         )}
-      </Box>
-    </>
+      </Suspense>
+    </Stack>
   )
 }
 const AdvSetFilterDiscCard = memo(function AdvSetFilterDiscCard({
   numSlot,
   setKey,
-  allow4,
-  allow2,
   toggle,
+  ...choices
 }: {
   numSlot: Record<DiscSlotKey, number>
   setKey: DiscSetKey
-  allow4: boolean
-  allow2: boolean
   toggle: ToggleSet
-}) {
+} & Record<SetRule, ReturnType<typeof choice>>) {
+  const { t } = useTranslation(['page_optimize', 'discNames_gen'])
+  const set = t(`discNames_gen:${setKey}`)
   return (
-    <DiscSheetDisplay setKey={setKey} fade2={!allow2} fade4={!allow4}>
+    <DiscSheetDisplay
+      setKey={setKey}
+      fade2={choices.setFilter2 === 'excluded'}
+      fade4={choices.setFilter4 === 'excluded'}
+    >
       <Box sx={{ display: 'flex', justifyContent: 'space-around', pb: 1 }}>
         {Object.entries(numSlot).map(([slotKey, count]) => (
           <Box key={slotKey}>
@@ -149,22 +205,22 @@ const AdvSetFilterDiscCard = memo(function AdvSetFilterDiscCard({
         ))}
       </Box>
       <ButtonGroup fullWidth>
-        <Button
-          sx={{ borderRadius: 0 }}
-          aria-pressed={allow4}
-          color={allow4 ? 'success' : 'secondary'}
-          onClick={() => toggle('setFilter4', setKey)}
-        >
-          Allow 4p
-        </Button>
-        <Button
-          sx={{ borderRadius: 0 }}
-          aria-pressed={allow2}
-          color={allow2 ? 'success' : 'secondary'}
-          onClick={() => toggle('setFilter2', setKey)}
-        >
-          Allow 2p
-        </Button>
+        {rules.map(({ key, pieces }) => {
+          const selected = choices[key] === 'selected'
+          return (
+            <Button
+              key={key}
+              sx={{ minHeight: 44, px: 1 }}
+              aria-label={t('allowDiscSetNamed', { pieces, set })}
+              aria-pressed={selected}
+              startIcon={selected && <CheckIcon />}
+              color={selected ? 'success' : 'secondary'}
+              onClick={() => toggle(key, setKey)}
+            >
+              {t('allowDiscSet', { pieces })}
+            </Button>
+          )
+        })}
       </ButtonGroup>
     </DiscSheetDisplay>
   )

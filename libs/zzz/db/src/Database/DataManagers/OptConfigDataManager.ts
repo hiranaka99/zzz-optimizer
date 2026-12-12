@@ -190,14 +190,30 @@ export class OptConfigDataManager extends DataManager<
       console.warn(`OptConfig not found for ID: ${optConfigId}`)
       return false
     }
-    const listId = optConfig.generatedBuildListId
-    const generatedBuildList =
-      listId && this.database.generatedBuildList.get(listId)
-    if (listId && generatedBuildList)
-      return this.database.generatedBuildList.set(listId, list)
-    return this.set(optConfigId, {
-      generatedBuildListId: this.database.generatedBuildList.new(list),
-    })
+    const lists = this.database.generatedBuildList
+    const existing = lists.get(optConfig.generatedBuildListId)
+    const id = existing ? optConfig.generatedBuildListId! : lists.generateKey()
+    const validated = lists.validate(list)
+    const result = validated && lists.toCache(validated, id)
+    if (!result) return false
+
+    // On the first run the list and its config link must both be durable
+    // before readers see either change. A later run only replaces the list.
+    const linked = existing
+      ? undefined
+      : { ...optConfig, generatedBuildListId: id }
+    lists.saveStorageEntry(id, result)
+    if (linked) {
+      try {
+        this.saveStorageEntry(optConfigId, linked)
+      } catch (error) {
+        lists.removeStorageEntry(id)
+        throw error
+      }
+    }
+    lists.publishSaved(id, result)
+    if (linked) this.publishSaved(optConfigId, linked)
+    return true
   }
 }
 

@@ -7,7 +7,7 @@ import type {
   IZZZDatabase,
 } from '../../Interfaces'
 import type { ZzzDatabase } from '../Database'
-import { DataManager } from '../DataManager'
+import { EquipmentDataManager } from '../DataManager'
 import type { ImportResult } from '../exim'
 
 // Keep IDs in inventory order and look up the current disc when matching.
@@ -27,8 +27,7 @@ function indexDiscCandidates(discs: readonly ICachedDisc[]) {
   return candidatesFor
 }
 
-export class DiscDataManager extends DataManager<
-  string,
+export class DiscDataManager extends EquipmentDataManager<
   'discs',
   ICachedDisc,
   IDisc
@@ -111,7 +110,11 @@ export class DiscDataManager extends DataManager<
     this.set(id, value)
     return id
   }
+  // Imports remap original IDs once, after all collisions have been resolved.
+  private merging = false
   override remove(key: string, notify = true): ICachedDisc | undefined {
+    if (!this.merging && this.get(key))
+      this.database.generatedBuildList.remapDiscIds(new Map([[key, undefined]]))
     const disc = super.remove(key, notify)
     if (disc)
       disc.location &&
@@ -138,7 +141,12 @@ export class DiscDataManager extends DataManager<
     return (target: DiscDataManager, result: ImportResult) => {
       result.discs.import = valid.length + invalid.length
       if (invalid.length) result.discs.invalid = structuredClone(invalid)
-      target.mergeDiscs(valid, result)
+      target.merging = true
+      try {
+        target.mergeDiscs(valid, result)
+      } finally {
+        target.merging = false
+      }
     }
   }
   private mergeDiscs(

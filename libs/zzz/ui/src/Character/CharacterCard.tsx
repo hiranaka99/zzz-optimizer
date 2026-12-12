@@ -296,6 +296,7 @@ function CharInformation({
           <Typography
             title={name}
             variant={charCardConfig.charNameVariant}
+            component="span"
             sx={{
               fontWeight: '900',
               maxWidth: charCardConfig.charNameWidth,
@@ -321,6 +322,7 @@ function CharInformation({
           {!charCardConfig.isEditing ? (
             <Typography
               variant="h5"
+              component="span"
               color="primary"
               sx={{
                 fontWeight: '900',

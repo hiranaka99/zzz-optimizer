@@ -75,7 +75,7 @@ function CharMechanicsSectionHeader({
       {iconSrc && <ImgIcon src={iconSrc} size={1.5} />}
       <Typography
         variant="h6"
-        component="div"
+        component="h3"
         sx={{ fontSize: '1.1rem', fontWeight: 700, lineHeight: 1.3 }}
       >
         {children}
@@ -104,7 +104,7 @@ function groupDocumentsBySection(documents: Document[]): Document[][] {
 function TalentSheetDocuments({ documents }: { documents: Document[] }) {
   if (!documents.length) return null
   return (
-    <DocumentGroupProvider>
+    <DocumentGroupProvider heading="h4">
       <ZCard bgt="normal" sx={talentSheetDocumentsSx}>
         {documents.map((document, i) => (
           <DocumentContent

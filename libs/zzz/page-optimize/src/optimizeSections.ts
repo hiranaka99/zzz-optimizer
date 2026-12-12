@@ -17,6 +17,7 @@ export function setupSectionKeys(characterKey: CharacterKey): string[] {
 }
 
 export const setupSectionId = (key: string) => `opt-section-${key}`
+export const searchControlsId = 'opt-search-controls'
 
 /** Rough relative heights of the Setup sections, used to balance board columns. */
 const sectionWeight: Record<string, number> = {
