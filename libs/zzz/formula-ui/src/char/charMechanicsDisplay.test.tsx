@@ -22,11 +22,13 @@ import {
   type FormulaRef,
   isMember,
   isSheet,
+  validateFormulaRef,
 } from '@genshin-optimizer/zzz/formula'
 import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -186,6 +188,10 @@ function renderSheet(
   const view = render(sheet(key, initialMindscape))
   return {
     onChange,
+    setTeammate(mate: CharacterKey | null) {
+      if (mate) database.chars.getOrCreate(mate)
+      act(() => database.teams.setTeammate(key, mate, 0))
+    },
     show(agent: CharacterKey, mindscape: number) {
       database.teams.getOrCreate(agent)
       view.rerender(sheet(agent, mindscape))
@@ -197,13 +203,58 @@ function toggle(name: string) {
   fireEvent.click(screen.getByRole('button', { name }))
 }
 
-// ZZZ 3.4, #172 [B]. A solo Remielle has M2 but no Invitation to Bloom.
+function checkSpecial(label: string, attribute: string) {
+  const output = screen.getByLabelText('Equipped target')
+  const title = `${attribute} · ${label}`
+  expect(output.parentElement!.textContent).toContain(title)
+  const damage = Number(output.textContent)
+  expect(damage).toBeGreaterThan(0)
+  const row = screen.getByText(label, { selector: 'li *' }).closest('li')!
+  expect(row.textContent).toContain(title)
+  expect(within(row).getByText(valueString(damage))).toBeTruthy()
+  return damage
+}
+
+// v3.4 stats/Data/Characters/{Anby,Sunbringer}.json and char_Remielle_gen.json M1.
+it.each([
+  'assist_specialLuminize_dmg',
+  'ult_specialLuminize_dmg',
+  'basic_rainbowsEnd_specialLuminize_dmg',
+  'basic_fleetingGrace_specialLuminize_dmg',
+] as const)(
+  'keeps saved %s on the sheet and in Optimize only with M1 and a teammate',
+  (name) => {
+    const ref = { sheet: 'Remielle', name, dim: 'derivedDmg' } as const
+    const saved = validateFormulaRef(JSON.parse(JSON.stringify(ref)))
+    expect(saved).toEqual(ref)
+    const { show, setTeammate } = renderSheet('Remielle', 0, [], saved)
+    const label = remielle[name]
+    function unavailable() {
+      expect(screen.getByLabelText('Equipped target').textContent).toBe('')
+      expect(screen.queryByText(label, { selector: 'li *' })).toBeNull()
+    }
+    setTeammate('Anby')
+    unavailable()
+    show('Remielle', 1)
+    checkSpecial(label, 'Electric')
+    setTeammate(null)
+    unavailable()
+    expect(
+      screen.getByText(/The solo damage attribute is unverified/)
+    ).toBeTruthy()
+    setTeammate('Sunbringer')
+    checkSpecial(label, 'Fire')
+  }
+)
+
+// ZZZ 3.4, #172 [B]. Anby supplies Attribute Flux without Invitation to Bloom.
 it('shares Remielle’s buff windows across her sheet and Optimize', async () => {
-  renderSheet('Remielle', 2, [], {
+  const { setTeammate } = renderSheet('Remielle', 2, [], {
     sheet: 'Remielle',
     name: 'assist_specialLuminize_dmg',
     dim: 'derivedDmg',
   })
+  setTeammate('Anby')
   const buttons = (name: string) => screen.getAllByRole('button', { name })
   async function choose(
     from: string,
@@ -223,19 +274,8 @@ it('shares Remielle’s buff windows across her sheet and Optimize', async () =>
   await choose(phase, 2, radiant, 3)
   expectField(remielle.m1_anomaly_dmg_, '0%')
 
-  const checkTarget = () => {
-    const label = remielle.assist_specialLuminize_dmg
-    const output = screen.getByLabelText('Equipped target')
-    expect(within(output.parentElement!).getByText(label)).toBeTruthy()
-    const damage = Number(output.textContent)
-    expect(damage).toBeGreaterThan(0)
-    expect(
-      within(
-        screen.getByText(label, { selector: 'li *' }).closest('li')!
-      ).getByText(valueString(damage))
-    ).toBeTruthy()
-    return damage
-  }
+  const checkTarget = () =>
+    checkSpecial(remielle.assist_specialLuminize_dmg, 'Electric')
   const expired = checkTarget()
   await choose('Prismatic buffs inactive', 0, 'Prismatic active', 2)
   const active = checkTarget()

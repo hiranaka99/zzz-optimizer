@@ -1,10 +1,13 @@
 import type { Document } from '@genshin-optimizer/game-opt/sheet-ui'
+import type { Calculator } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import {
   Remielle,
+  remielleFluxAttribute,
   remielleStoredVoidflares,
 } from '@genshin-optimizer/zzz/formula'
-import { trans } from '../../util'
+import { useZzzCalcContext } from '../../hooks/useZzzCalcContext'
+import { st, trans } from '../../util'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Remielle'
@@ -56,9 +59,33 @@ const luminizeInputDocuments: Document[] = [
   },
 ]
 
+function specialAttribute(calc: Calculator) {
+  const attribute = String(calc.compute(remielleFluxAttribute).val)
+  return attribute === 'lumiflux' ? undefined : attribute
+}
+
+function SpecialTitle({ name }: { name: keyof typeof formula }) {
+  // Saved targets can render without a squad calculator.
+  const calc = useZzzCalcContext()
+  const attribute = calc && specialAttribute(calc)
+  return attribute ? (
+    <>
+      {st(`attributes.${attribute}`)} · {ch(name)}
+    </>
+  ) : (
+    ch(name)
+  )
+}
+
 /** Special Voidflares: how they differ, and their Luminize for each skill */
 const specialLuminizeDocuments: Document[] = [
-  { type: 'text', text: ch('specialLuminizeNote') },
+  {
+    type: 'text',
+    text: (calc) =>
+      ch(
+        specialAttribute(calc) ? 'specialLuminizeNote' : 'specialLuminizeSolo'
+      ),
+  },
   {
     type: 'fields',
     fields: (
@@ -68,7 +95,11 @@ const specialLuminizeDocuments: Document[] = [
         'basic_rainbowsEnd_specialLuminize_dmg',
         'basic_fleetingGrace_specialLuminize_dmg',
       ] as const
-    ).map((name) => ({ title: ch(name), fieldRef: formula[name].tag })),
+    ).map((name) => ({
+      title: <SpecialTitle name={name} />,
+      fieldRef: formula[name].tag,
+      showZero: false,
+    })),
   },
 ]
 

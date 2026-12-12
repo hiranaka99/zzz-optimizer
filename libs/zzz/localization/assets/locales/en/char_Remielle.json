@@ -14,7 +14,8 @@
   "voidflareAnomalyDmg": "Voidflare base: a teammate's Attribute Anomaly DMG before <strong>Refringe</strong>",
   "storedVoidflares": "<strong>Stored Voidflares</strong>: {{count}}",
   "storedVoidflares_default": "<strong>Stored Voidflares</strong>: {{count}} (default)",
-  "specialLuminizeNote": "<strong>Special Voidflares</strong> hold Remielle's own Anomaly, so their <strong>Luminize</strong> is calculated from her ATK, Anomaly Proficiency, level, PEN and Refringe Coefficient, not from the Voidflare base. DMG% does not raise it: it takes a fixed DMG bonus of 2.5% per level instead. Pick the Special Voidflare Luminize of the skill that uses them. <strong>Stored Voidflares</strong> counts them too; a store with both kinds is not modelled.",
+  "specialLuminizeNote": "<strong>Special Voidflares</strong> use Remielle's stats and the next squad member's attribute, wrapping to the first member if Remielle is last. Phoenix's Sear can make Luminize CRIT. Jane's Assault bonuses do not apply. Special Voidflares gain 2.5% DMG per level in place of general DMG bonuses. Ode of Resurrected Wings contributes its wearer's Anomaly DMG bonus only. <strong>Stored Voidflares</strong> counts one kind at a time.",
+  "specialLuminizeSolo": "Special Voidflare Luminize is unavailable. The solo damage attribute is unverified. Add a teammate to resolve Attribute Flux.",
   "m6SpecialVoidflares": "The <strong>Special Voidflares</strong> come from the 4th hit of her Basic Attack",
   "radiantTurnNote": "Entering <strong>Phase Flow</strong> starts or refreshes <strong>Radiant Turn</strong> for 60s. After Phase Flow ends, select Radiant Turn only for the remaining time. The squad keeps its DMG bonus. Remielle's Daze bonus and Mindscape 1's teammate bonus end with Phase Flow.",
   "phaseFlow": {

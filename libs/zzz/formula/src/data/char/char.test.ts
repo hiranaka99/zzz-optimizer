@@ -9,6 +9,7 @@ import {
   Robin,
   remielleStoredVoidflares,
   toTag,
+  wengineTagMapNodeEntries,
 } from '../..'
 import { formulas } from '../testFormulas'
 import {
@@ -2672,6 +2673,49 @@ describe('Remielle', () => {
       'basic_fleetingGrace_specialLuminize_dmg',
     ] as const satisfies readonly RemielleFormula[]
 
+    // v3.4 char_Phoenix_gen.json (Core F and Krampus Ace) and
+    // char_Jane_gen.json (Gnawed applies to Assault only).
+    it('uses only Sear for Special Luminize CRIT, even with Jane next', () => {
+      const damage = (mode: CritMode, sear: number, gnawed = 0) =>
+        squad(
+          [
+            {
+              key: 'Remielle',
+              mindscape: 1,
+              stats: [
+                ownBuff.combat.crit_.add(1),
+                ownBuff.combat.crit_dmg_.add(1),
+              ],
+            },
+            { key: 'Jane', conds: { [conditionals.Jane.gnawed.name]: gnawed } },
+            {
+              key: 'Phoenix',
+              conds: { [conditionals.Phoenix.sear.name]: sear },
+            },
+          ],
+          [],
+          mode
+        )
+      const plain = damage('nonCrit', 0)
+      for (const [mode, factor] of [
+        ['avg', 1.12],
+        ['crit', 1.4],
+        ['nonCrit', 1],
+      ] as const) {
+        const off = damage(mode, 0, 1)
+        const on = damage(mode, 1, 1)
+        for (const name of special) {
+          const base = plain.formula('Remielle', name)
+          expect(base).toBeGreaterThan(0)
+          expect(off.formula('Remielle', name), name).toEqual(base)
+          expect(on.formula('Remielle', name) / base, name).toBeCloseTo(
+            factor,
+            6
+          )
+        }
+      }
+    })
+
     /**
      * Each Special Voidflare Luminize formula, with Remielle and two Anomaly
      * teammates (3 Anomaly agents) and her final ATK, Anomaly Proficiency and
@@ -2732,11 +2776,14 @@ describe('Remielle', () => {
 
     // The in-game test of https://codecc2.github.io/Remielle-Cal-DMG/: 5,488
     // ATK, 448 AP, 27 PEN, Lv. 60, Rainbow's End Lv. 12, 3 Anomaly agents,
-    // an enemy with 857.5 DEF and no RES, one hit per Special Voidflare
+    // an enemy with 857.5 DEF and no RES, one hit per Special Voidflare.
+    // At M4, M3 raises the skill to Lv. 14. Recorded 452,110 per hit:
+    // https://codecc2.github.io/Remielle-Cal-DMG/remielle-test-m4.png
     const testEnemy = [enemy.common.def.add(857.5 - 953)]
     it.each([
       [1, 325244],
       [2, 379925],
+      [4, 452110],
     ])("matches the in-game Rainbow's End hit at M%i", (mindscape, inGame) => {
       const dmg = specialDmg({ mindscape, extra: testEnemy })
       const perHit = dmg.basic_rainbowsEnd_specialLuminize_dmg / 3
@@ -2763,20 +2810,52 @@ describe('Remielle', () => {
         ).toBeCloseTo(1)
     })
 
-    it('is the same without a target, as read by the solver', () => {
-      const calc = squadCalculator([
-        { key: 'Remielle', mindscape: 6 },
-        { key: 'Yanagi' },
-        { key: 'Jane' },
-      ])
-      for (const name of special) {
-        const formula = read(formulas.Remielle[name].tag as Tag, undefined)
+    it('uses the next agent’s RES with M1 ignore on the sheet and in Optimize', () => {
+      const remielle = { key: 'Remielle', mindscape: 6 } as const
+      const jane = { key: 'Jane' } as const
+      const yanagi = { key: 'Yanagi' } as const
+      const baseline = squad([remielle, jane, yanagi])
+      // Physical RES cancels the normal multiplier. Electric cancels even M1.
+      for (const [members, ratio] of [
+        [[remielle, jane, yanagi], 1 / 3],
+        [[jane, yanagi, remielle], 1 / 3],
+        [[remielle, yanagi, jane], 0],
+      ] as const) {
+        const calc = squadCalculator(members, [
+          enemy.common.res_.physical.add(1),
+          enemy.common.res_.electric.add(1.5),
+          enemy.common.res_.lumiflux.add(0.2),
+        ])
         const ui = calc.withTag({ src: 'Remielle', dst: 'Remielle' })
-        const solver = calc.withTag({ src: 'Remielle' })
-        expect(ui.compute(formula).val, name).toBeGreaterThan(0)
-        expect(solver.compute(formula).val, name).toBeCloseTo(
-          ui.compute(formula).val
-        )
+        for (const name of special) {
+          const formula = read(formulas.Remielle[name].tag as Tag, undefined)
+          const [optimized] = detach(
+            [read({ ...formula.tag, src: 'Remielle' })],
+            calc,
+            () => undefined
+          )
+          const plain = baseline.formula('Remielle', name)
+          expect(plain).toBeGreaterThan(0)
+          expect(ui.compute(formula).val / plain, name).toBeCloseTo(ratio, 6)
+          expect(calc.compute(optimized).val / plain, name).toBeCloseTo(
+            ratio,
+            6
+          )
+        }
+      }
+    })
+
+    it('withholds solo Special targets when no Attribute Flux is verified', () => {
+      const solo = squad([{ key: 'Remielle', mindscape: 1 }])
+      const listing = solo.calc
+        .withTag({ src: 'Remielle', dst: 'Remielle' })
+        .listFormulas(own.listing.formulas)
+      for (const name of special) {
+        expect(
+          listing.some(({ tag }) => tag.name === name),
+          name
+        ).toBe(false)
+        expect(solo.formula('Remielle', name), name).toBe(0)
       }
     })
 
@@ -2820,6 +2899,31 @@ describe('Remielle', () => {
       })
       for (const name of special)
         expect(featheredFate[name] / plain[name], name).toBeCloseTo(1.15)
+    })
+
+    // v3.4 wengine_OdeOfResurrectedWings_gen.json, phase 1. Hold ATK and
+    // AP fixed to isolate the wearer's Anomaly bonus from squad DMG%.
+    it("applies Ode's 20% Anomaly bonus once to every Special target", () => {
+      const key = 'OdeOfResurrectedWings'
+      const [off, on] = [0, 1].map((active) =>
+        specialDmg({
+          stats: [
+            ...wengineTagMapNodeEntries({
+              key,
+              level: 60,
+              modification: 5,
+              phase: 1,
+            }),
+            conditionalEntries(
+              key,
+              'Remielle',
+              null
+            )(conditionals[key].refringeTriggered.name, active),
+          ],
+        })
+      )
+      for (const name of special)
+        expect(on[name] / off[name], name).toBeCloseTo(1.2, 6)
     })
 
     it.each(prismaticWindows)("M2's DEF ignore applies %s", (_, window) => {
