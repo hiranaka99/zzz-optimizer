@@ -144,6 +144,7 @@ function saveEquipment(
   const meta = db.dbMeta.toStorageKey()
   const keys = [...items.map((item) => item.id), meta]
   const saved = new Map<string, string>()
+  const written: string[] = []
   try {
     // Hydration and writes use the same canonical deCache serialization.
     // Check backing storage too, in case another page saved newer equipment.
@@ -157,14 +158,15 @@ function saveEquipment(
     const raw = db.storage.getString(meta)
     if (raw !== JSON.stringify(db.dbMeta.get())) return 'conflict'
     saved.set(meta, raw)
-    for (const key of keys) db.storage.set(key, staged.storage.get(key))
+    for (const key of keys) {
+      db.storage.set(key, staged.storage.get(key))
+      written.push(key)
+    }
+    return undefined
   } catch {
     // Restore in reverse write order so a quota failure can release space first.
-    for (const key of keys.reverse()) {
-      const raw = saved.get(key)
-      if (raw !== undefined && db.storage.getString(key) !== raw)
-        db.storage.setString(key, raw)
-    }
+    for (const key of written.reverse())
+      db.storage.setString(key, saved.get(key)!)
     return 'failed'
   }
 }

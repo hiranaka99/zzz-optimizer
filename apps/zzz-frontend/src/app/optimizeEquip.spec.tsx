@@ -86,6 +86,10 @@ it('equips inventory gear directly and tracks the equipped build when the baseli
   for (const id of Object.values(discIds))
     expect(database.discs.getStorage(id).location).toBe('Anby')
   expect(database.wengines.getStorage(wengineId).location).toBe('Anby')
+  fireEvent.click(screen.getByRole('button', { name: /^optimize$/i }))
+  await screen.findByText(/vs equipped/i, {}, { timeout: 10000 })
+  expect(screen.queryByText(/Equipped build 1 on Anby/)).toBeNull()
+  expect(screen.getByText('Equipped')).toBeTruthy()
   act(() => {
     database.discs.set(discIds[1], { location: '' })
   })

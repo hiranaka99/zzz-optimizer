@@ -34,7 +34,12 @@ export function EquipBuild({
   const { database } = useDatabaseContext()
   const { key } = useCharacterContext()!
   const [preview, setPreview] = useState<BuildEquipPlan>()
-  const [result, setResult] = useState<ReturnType<typeof applyBuildEquip>>()
+  const [lastAction, setLastAction] = useState<{
+    build: GeneratedBuild
+    result: ReturnType<typeof applyBuildEquip>
+  }>()
+  // A new search can return the same items at the same rank.
+  const result = lastAction?.build === build ? lastAction.result : undefined
   const plan = planBuildEquip(database, key, build)
   const equipped = plan?.slots.length === 0
   const number = index + 1
@@ -42,7 +47,7 @@ export function EquipBuild({
   const titleId = useId()
   function confirm(change: BuildEquipPlan) {
     setPreview(undefined)
-    setResult(applyBuildEquip(database, change))
+    setLastAction({ build, result: applyBuildEquip(database, change) })
   }
   function equip() {
     if (!plan || equipped) return
