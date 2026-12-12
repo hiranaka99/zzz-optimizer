@@ -4,7 +4,11 @@ import { lazy, Suspense, useEffect, useRef } from 'react'
 
 export * from './DiscEditorSnackbarContext'
 
-const Editor = lazy(() => import('./DiscEditor'))
+const Editor = lazy(() =>
+  import('./DiscEditor.js').then(({ DiscEditorBody }) => ({
+    default: DiscEditorBody,
+  }))
+)
 
 export type DiscEditorProps = {
   disc: Partial<ICachedDisc>

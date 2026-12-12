@@ -97,6 +97,9 @@
       "@genshin-optimizer/zzz/formula-ui": [
         "./libs/zzz/formula-ui/src/index.ts"
       ],
+      "@genshin-optimizer/zzz/formula-ui/roster-editor": [
+        "./libs/zzz/formula-ui/src/char/RosterEditor.tsx"
+      ],
       "@genshin-optimizer/zzz/i18n": ["./libs/zzz/i18n/src/index.ts"],
       "@genshin-optimizer/zzz/i18n-node": ["./libs/zzz/i18n-node/src/index.ts"],
       "@genshin-optimizer/zzz/localization": [

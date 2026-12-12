@@ -5,11 +5,10 @@ import {
 import { useMediaQueryUp } from '@genshin-optimizer/common/react-util'
 import { SortByButton, useInfScroll } from '@genshin-optimizer/common/ui'
 import {
-  catTotal,
   filterFunction,
+  objKeyMap,
   sortFunction,
 } from '@genshin-optimizer/common/util'
-import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import {
   allAttributeKeys,
@@ -17,16 +16,7 @@ import {
   allCharacterRarityKeys,
   allSpecialtyKeys,
 } from '@genshin-optimizer/zzz/consts'
-import {
-  useCharacter,
-  useDatabaseContext,
-  useTeam,
-} from '@genshin-optimizer/zzz/db-ui'
-import type { Tag } from '@genshin-optimizer/zzz/formula'
-import {
-  CharacterEditor,
-  CharCalcProvider,
-} from '@genshin-optimizer/zzz/formula-ui'
+import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import { getCharStat } from '@genshin-optimizer/zzz/stats'
 import { StatHighlightContext } from '@genshin-optimizer/zzz/ui'
 import type { CharacterSortKey } from '@genshin-optimizer/zzz/ui/character'
@@ -51,6 +41,7 @@ import {
 import AddIcon from '@mui/icons-material/Add'
 import { Box, Button, Skeleton } from '@mui/material'
 import {
+  lazy,
   Suspense,
   useCallback,
   useDeferredValue,
@@ -59,6 +50,12 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMatch, useNavigate } from 'react-router-dom'
+
+const RosterEditor = lazy(() =>
+  import('@genshin-optimizer/zzz/formula-ui/roster-editor').then(
+    ({ RosterEditor }) => ({ default: RosterEditor })
+  )
+)
 
 const numToShowMap = { xs: 1, sm: 2, md: 2, lg: 3, xl: 12 }
 const sortKeys = Object.keys(characterSortMap)
@@ -93,19 +90,6 @@ export default function PageCharacter() {
     }
     return characterKeyRaw as CharacterKey
   }, [characterKeyRaw, navigate])
-  const character = useCharacter(characterKey ?? undefined)
-  const team =
-    useTeam(characterKey ?? undefined) ??
-    (characterKey && database.teams.getOrCreate(characterKey))
-  const tag = useMemo<Tag>(
-    () => ({
-      src: characterKey,
-      dst: characterKey,
-      preset: 'preset0',
-    }),
-    [characterKey]
-  )
-
   const [newCharacter, setnewCharacter] = useState(false)
 
   const editCharacter = useCallback(
@@ -144,41 +128,18 @@ export default function PageCharacter() {
   const { specialtyType, attribute, rarity, sortType, ascending } =
     displayCharacter
 
-  const charSpecialtyTotals = useMemo(
-    () =>
-      catTotal(allSpecialtyKeys, (sk) =>
-        database.chars.entries.forEach(([id, char]) => {
-          const specialty = getCharStat(char.key).specialty
-          sk[specialty].total++
-          if (database.chars.keys.includes(id)) sk[specialty].current++
-        })
-      ),
-    [database]
-  )
-
-  const attributeTotals = useMemo(
-    () =>
-      catTotal(allAttributeKeys, (ct) =>
-        Object.entries(database.chars.data).forEach(([ck]) => {
-          const attribute = getCharStat(ck).attribute
-          ct[attribute].total++
-          if (database.chars.keys.includes(ck)) ct[attribute].current++
-        })
-      ),
-    [database]
-  )
-
-  const rarityTotals = useMemo(
-    () =>
-      catTotal(allCharacterRarityKeys, (ct) =>
-        Object.entries(database.chars.data).forEach(([ck]) => {
-          const rarity = getCharStat(ck).rarity
-          ct[rarity].total++
-          if (database.chars.keys.includes(ck)) ct[rarity].current++
-        })
-      ),
-    [database]
-  )
+  const { charSpecialtyTotals, attributeTotals, rarityTotals } = useMemo(() => {
+    const charSpecialtyTotals = objKeyMap(allSpecialtyKeys, () => 0)
+    const attributeTotals = objKeyMap(allAttributeKeys, () => 0)
+    const rarityTotals = objKeyMap(allCharacterRarityKeys, () => 0)
+    for (const key of charKeys) {
+      const { specialty, attribute, rarity } = getCharStat(key)
+      charSpecialtyTotals[specialty]++
+      attributeTotals[attribute]++
+      rarityTotals[rarity]++
+    }
+    return { charSpecialtyTotals, attributeTotals, rarityTotals }
+  }, [charKeys])
   const brPt = useMediaQueryUp()
   const { numShow, setTriggerElement } = useInfScroll(
     numToShowMap[brPt],
@@ -197,22 +158,15 @@ export default function PageCharacter() {
         gap: 1,
       }}
     >
-      {characterKey && character && team && (
-        <TagContext.Provider value={tag}>
+      {characterKey && (
+        <Suspense fallback={null}>
           <StatHighlightContext.Provider value={statHLContextObj}>
-            <CharCalcProvider
-              character={character}
-              team={team}
-              wengineId={character.equippedWengine}
-              discIds={character.equippedDiscs}
-            >
-              <CharacterEditor
-                characterKey={characterKey}
-                onClose={() => navigate('/characters')}
-              />
-            </CharCalcProvider>
+            <RosterEditor
+              characterKey={characterKey}
+              onClose={() => navigate('/characters')}
+            />
           </StatHighlightContext.Provider>
-        </TagContext.Provider>
+        </Suspense>
       )}
       <Suspense fallback={false}>
         <CharacterSingleSelectionModal
@@ -296,7 +250,7 @@ export default function PageCharacter() {
             <CharacterCard
               key={charKey}
               characterKey={charKey}
-              onClick={() => navigate(`${charKey}`)}
+              onClick={editCharacter}
             />
           ))}
         </Box>

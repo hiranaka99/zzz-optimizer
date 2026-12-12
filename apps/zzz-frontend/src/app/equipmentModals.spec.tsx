@@ -1,6 +1,7 @@
 import { createTestDBStorage } from '@genshin-optimizer/common/database'
 import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
+import PageCharacter from '@genshin-optimizer/zzz/page-characters'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import {
   CharacterSingleSelectionModal,
@@ -17,9 +18,15 @@ import { createInstance } from 'i18next'
 import { type ReactNode, StrictMode, useState } from 'react'
 import { I18nextProvider } from 'react-i18next'
 
+import { MemoryRouter } from 'react-router-dom'
+import page_characters from '../../../../libs/zzz/localization/assets/locales/en/page_characters.json'
+
 const i18n = createInstance()
 beforeAll(async () => {
-  await i18n.init({ lng: 'en', resources: { en: {} } })
+  await i18n.init({
+    lng: 'en',
+    resources: { en: { page_characters, charNames_gen: { Anby: 'Anby' } } },
+  })
 })
 
 function page(database: ZzzDatabase, children: ReactNode) {
@@ -149,3 +156,46 @@ it('validates an existing disc immediately when its editor mounts', async () => 
   )
   expect(save.disabled).toBe(false)
 })
+
+it('keeps idle agent cards still and shows updated mindscapes before opening the editor', async () => {
+  const db = new ZzzDatabase(1, createTestDBStorage())
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    }
+  )
+  onTestFinished(() => {
+    vi.unstubAllGlobals()
+  })
+  render(
+    page(
+      db,
+      <MemoryRouter initialEntries={['/characters']}>
+        <PageCharacter />
+      </MemoryRouter>
+    )
+  )
+  act(() => {
+    db.chars.getOrCreate('Anby')
+  })
+  expect(screen.getByRole('button', { name: '1' })).toBeTruthy()
+  const card = screen.getByRole('button', { name: /Anby/ })
+  const background = screen
+    .getAllByText('Anby')
+    .filter((el) => el.getAttribute('aria-hidden') === 'true')
+  expect(background.length).toBeGreaterThan(0)
+  for (const text of background)
+    expect(getComputedStyle(text).animationPlayState).toBe('paused')
+  expect(card.textContent).toContain('M0')
+  act(() => {
+    db.chars.set('Anby', { mindscape: 2 })
+  })
+  expect(card.textContent).toContain('M2')
+  expect(screen.queryByText('Delete Character')).toBeNull()
+  fireEvent.click(card)
+  expect(
+    await screen.findByText('Delete Character', {}, { timeout: 60000 })
+  ).toBeTruthy()
+}, 70000)

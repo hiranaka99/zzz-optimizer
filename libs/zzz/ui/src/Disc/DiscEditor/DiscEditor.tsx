@@ -118,7 +118,7 @@ function useDiscValidation(discFromProp: Partial<ICachedDisc>) {
   return { disc, validatedDisc, errors, setDisc }
 }
 
-export default function DiscEditorBody({
+export function DiscEditorBody({
   disc: discFromProp,
   pending,
   upload,

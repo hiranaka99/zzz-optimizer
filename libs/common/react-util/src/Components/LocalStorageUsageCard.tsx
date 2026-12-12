@@ -1,6 +1,6 @@
 import { CardThemed } from '@genshin-optimizer/common/ui'
 import { objMap } from '@genshin-optimizer/common/util'
-import { SdStorage } from '@mui/icons-material'
+import SdStorage from '@mui/icons-material/SdStorage'
 import {
   Alert,
   Box,
