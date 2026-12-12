@@ -30,17 +30,33 @@ export function WengineToggle({
   onChange,
   showAll,
   allButtonRef,
+  sx,
   ...props
 }: WengineToggleProps) {
   const { t } = useTranslation('page_wengine')
   const theme = useTheme()
   const xs = !useMediaQuery(theme.breakpoints.up('sm'))
+  const compact = xs && props.size === 'small'
   const allSelected = value.length === allSpecialtyKeys.length
   return (
     <SolidToggleButtonGroup
       aria-label={t('specialty.label')}
       value={value}
       {...props}
+      sx={[
+        props.size === 'small' && {
+          maxWidth: '100%',
+          flexWrap: 'wrap',
+          width: { xs: '100%', sm: 'auto' },
+          '& .MuiToggleButton-root': {
+            flex: { xs: '1 1 0', sm: '0 0 auto' },
+            minWidth: 0,
+            px: { xs: 0.5, sm: 1 },
+            minHeight: { xs: 40, sm: 32 },
+          },
+        },
+        ...(Array.isArray(sx) ? sx : [sx]),
+      ]}
     >
       {showAll && (
         <ToggleButton
@@ -82,11 +98,13 @@ export function WengineToggle({
             onClick={() => onChange(wengineTypeHandler(value, sk))}
           >
             <ImgIcon src={specialtyDefIcon(sk)} size={2} sideMargin />
-            <Chip
-              label={current === total ? total : `${current}/${total}`}
-              size="small"
-              sx={{ bgcolor: 'contentDark.main', color: 'common.white' }}
-            />
+            {!compact && (
+              <Chip
+                label={current === total ? total : `${current}/${total}`}
+                size="small"
+                sx={{ bgcolor: 'contentDark.main', color: 'common.white' }}
+              />
+            )}
           </ToggleButton>
         )
       })}

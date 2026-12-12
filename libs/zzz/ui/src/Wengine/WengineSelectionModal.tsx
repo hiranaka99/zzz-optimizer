@@ -29,7 +29,6 @@ import {
   CardActionArea,
   CardContent,
   Divider,
-  Grid,
   IconButton,
   TextField,
   Typography,
@@ -151,8 +150,21 @@ function WengineSelectionModalBody({
         sx: { p: 1, justifyContent: 'flex-start' },
       }}
     >
-      <CardThemed>
-        <CardContent sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+      <CardThemed
+        sx={{
+          display: 'flex',
+          flexDirection: 'column',
+          maxHeight: 'calc(100dvh - 16px)',
+        }}
+      >
+        <CardContent
+          sx={{
+            display: 'flex',
+            gap: 1,
+            flexWrap: 'wrap',
+            alignItems: 'center',
+          }}
+        >
           <WengineToggle
             showAll
             value={wengineFilter}
@@ -161,7 +173,10 @@ function WengineSelectionModalBody({
             size="small"
           />
           <WengineRarityToggle
-            sx={{ height: '100%' }}
+            sx={{
+              width: { xs: '100%', sm: 'auto' },
+              '& button': { flexGrow: 1 },
+            }}
             onChange={setRarity}
             value={rarity}
             totals={wengineRarityTotals}
@@ -176,12 +191,7 @@ function WengineSelectionModalBody({
               setSearchTerm(e.target.value)
             }
             label={t('wengineName')}
-            sx={{ height: '100%' }}
-            slotProps={{
-              input: {
-                sx: { height: '100%' },
-              },
-            }}
+            sx={{ flex: { xs: '1 1 50%', sm: '0 1 auto' }, minWidth: 0 }}
           />
           <IconButton
             aria-label={t('ui:close')}
@@ -192,9 +202,27 @@ function WengineSelectionModalBody({
           </IconButton>
         </CardContent>
         <Divider />
-        <CardContent>
+        <CardContent
+          component="ul"
+          sx={{
+            m: 0,
+            listStyle: 'none',
+            overflowY: 'auto',
+            display: 'grid',
+            gap: 1,
+            gridTemplateColumns: {
+              xs: 'minmax(0, 1fr)',
+              sm: 'repeat(2, minmax(0, 1fr))',
+              md: 'repeat(3, minmax(0, 1fr))',
+              lg: 'repeat(4, minmax(0, 1fr))',
+            },
+          }}
+        >
           {!wengineIdList.length && (
-            <Box sx={{ textAlign: 'center', py: 6 }}>
+            <Box
+              component="li"
+              sx={{ gridColumn: '1 / -1', textAlign: 'center', py: 6 }}
+            >
               <Typography role="status" variant="h6" gutterBottom>
                 {t('noCatalogMatches')}
               </Typography>
@@ -210,63 +238,62 @@ function WengineSelectionModalBody({
               </Button>
             </Box>
           )}
-          <Grid container spacing={1}>
-            {wengineIdList.map((wengineKey) => {
-              const wengineStat = getWengineStat(wengineKey)
-              return (
-                <Grid
-                  key={wengineKey}
-                  size={{
-                    lg: 3,
-                    md: 4,
-                  }}
+          {wengineIdList.map((wengineKey) => {
+            const wengineStat = getWengineStat(wengineKey)
+            return (
+              <Box component="li" key={wengineKey}>
+                <WengineTooltip
+                  wengineKey={wengineKey}
+                  phase={phase}
+                  sx={{ height: '100%' }}
                 >
-                  <WengineTooltip
-                    wengineKey={wengineKey}
-                    phase={phase}
-                    sx={{ height: '100%' }}
-                  >
-                    <CardThemed bgt="light" sx={{ height: '100%' }}>
-                      <CardActionArea
-                        onClick={() => {
-                          onHide()
-                          onSelect(wengineKey)
+                  <CardThemed bgt="light" sx={{ height: '100%' }}>
+                    <CardActionArea
+                      onClick={() => {
+                        onHide()
+                        onSelect(wengineKey)
+                      }}
+                      sx={{ display: 'flex', height: '100%' }}
+                    >
+                      <Box
+                        component="img"
+                        loading="lazy"
+                        decoding="async"
+                        src={wengineAsset(wengineKey, 'icon')}
+                        alt=""
+                        sx={{ width: 100, height: 100 }}
+                        className={` grad-${wengineStat.rarity}star`}
+                      />
+                      <Box
+                        sx={{
+                          flexGrow: 1,
+                          minWidth: 0,
+                          px: 1,
+                          overflowWrap: 'anywhere',
                         }}
-                        sx={{ display: 'flex' }}
                       >
-                        <Box
-                          component="img"
-                          loading="lazy"
-                          decoding="async"
-                          src={wengineAsset(wengineKey, 'icon')}
-                          alt=""
-                          sx={{ width: 100, height: 100 }}
-                          className={` grad-${wengineStat.rarity}star`}
-                        />
-                        <Box sx={{ flexGrow: 1, px: 1 }}>
-                          <Typography variant="subtitle1">
-                            {names[wengineKey]}
-                          </Typography>
-                          <Typography
-                            sx={{ display: 'flex', alignItems: 'baseline' }}
-                          >
-                            <ImgIcon
-                              size={1.5}
-                              src={specialtyDefIcon(wengineStat.type)}
-                            />
-                            <ImgIcon
-                              size={1.5}
-                              src={rarityDefIcon(wengineStat.rarity)}
-                            />
-                          </Typography>
-                        </Box>
-                      </CardActionArea>
-                    </CardThemed>
-                  </WengineTooltip>
-                </Grid>
-              )
-            })}
-          </Grid>
+                        <Typography variant="subtitle1">
+                          {names[wengineKey]}
+                        </Typography>
+                        <Typography
+                          sx={{ display: 'flex', alignItems: 'baseline' }}
+                        >
+                          <ImgIcon
+                            size={1.5}
+                            src={specialtyDefIcon(wengineStat.type)}
+                          />
+                          <ImgIcon
+                            size={1.5}
+                            src={rarityDefIcon(wengineStat.rarity)}
+                          />
+                        </Typography>
+                      </Box>
+                    </CardActionArea>
+                  </CardThemed>
+                </WengineTooltip>
+              </Box>
+            )
+          })}
         </CardContent>
       </CardThemed>
     </ModalWrapper>

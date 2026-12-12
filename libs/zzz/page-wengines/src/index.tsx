@@ -45,6 +45,8 @@ import {
   InputAdornment,
   Stack,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from '@mui/material'
 import {
   lazy,
@@ -70,6 +72,7 @@ const WengineEditor = lazy(() =>
 )
 const sortKeys = Object.keys(wengineSortMap)
 export default function PageWengine() {
+  const compact = useMediaQuery(useTheme().breakpoints.down('sm'))
   const { t, i18n } = useTranslation([
     'page_wengine',
     'disc',
@@ -268,6 +271,15 @@ export default function PageWengine() {
     t,
   ])
   const drawerOnlyCount = chips.filter((c) => c.key.startsWith('more:')).length
+  const addButton = (
+    <Button
+      size="small"
+      onClick={() => setNewWengineModalShow(true)}
+      startIcon={<AddIcon />}
+    >
+      {t('addWengineShort')}
+    </Button>
+  )
   const noMatches = totalWengineNum > 0 && wengineIds.length === 0
   const count = (
     <CommandBarCount
@@ -304,32 +316,45 @@ export default function PageWengine() {
       </Suspense>
       <CommandBar
         chips={
-          <ActiveFilterChips
-            chips={chips}
-            onClearAll={noMatches ? undefined : clearAll}
-          />
+          !!chips.length && (
+            <Box
+              sx={{
+                maxHeight: { xs: 'min(6rem, 18dvh)', sm: 'none' },
+                overflowY: 'auto',
+              }}
+            >
+              <ActiveFilterChips
+                chips={chips}
+                onClearAll={noMatches ? undefined : clearAll}
+              />
+            </Box>
+          )
         }
       >
-        <CommandBarSearch
-          value={searchTerm}
-          onChange={setSearchTerm}
-          label={t('wengineName')}
-          inputRef={searchInput}
-          endAdornment={
-            searchTerm && (
-              <InputAdornment position="end">
-                <IconButton
-                  size="small"
-                  edge="end"
-                  aria-label={t('inventory.clearSearch')}
-                  onClick={clearSearch}
-                >
-                  <ClearIcon fontSize="small" />
-                </IconButton>
-              </InputAdornment>
-            )
-          }
-        />
+        <Box sx={{ flex: compact ? '1 1 160px' : '0 1 200px', minWidth: 0 }}>
+          <CommandBarSearch
+            width={1}
+            value={searchTerm}
+            onChange={setSearchTerm}
+            label={t('wengineName')}
+            inputRef={searchInput}
+            endAdornment={
+              searchTerm && (
+                <InputAdornment position="end">
+                  <IconButton
+                    size="small"
+                    edge="end"
+                    aria-label={t('inventory.clearSearch')}
+                    onClick={clearSearch}
+                  >
+                    <ClearIcon fontSize="small" />
+                  </IconButton>
+                </InputAdornment>
+              )
+            }
+          />
+        </Box>
+        {compact && addButton}
         <WengineToggle
           showAll
           allButtonRef={allSpecialtiesRef}
@@ -340,6 +365,7 @@ export default function PageWengine() {
           sx={{ '& .MuiToggleButton-root': { py: 0.25, minWidth: 0 } }}
         />
         <FilterDrawerButton
+          buttonSx={{ color: 'common.white', borderColor: 'text.secondary' }}
           activeCount={drawerOnlyCount}
           title={t('wengineFilterTitle')}
           count={count}
@@ -348,9 +374,18 @@ export default function PageWengine() {
         >
           <WengineFilter totals={totals} />
         </FilterDrawerButton>
-        <CommandBarSpacer />
-        {count}
+        {!compact && <CommandBarSpacer />}
+        <Box
+          sx={{
+            display: { xs: 'block', sm: 'contents' },
+            flex: '1 1 0',
+            textAlign: 'center',
+          }}
+        >
+          {count}
+        </Box>
         <SortByButton
+          compact={compact}
           size="small"
           sortKeys={[...sortKeys]}
           value={sortType}
@@ -364,13 +399,7 @@ export default function PageWengine() {
             database.displayWengine.set({ ascending })
           }
         />
-        <Button
-          size="small"
-          onClick={() => setNewWengineModalShow(true)}
-          startIcon={<AddIcon />}
-        >
-          {t('addWengineShort')}
-        </Button>
+        {!compact && addButton}
       </CommandBar>
       {wengineIds.length ? (
         <LocationOptionsProvider>
