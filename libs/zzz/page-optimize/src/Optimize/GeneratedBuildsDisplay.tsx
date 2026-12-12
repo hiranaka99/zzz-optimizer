@@ -1,11 +1,8 @@
 import { useDataManagerBase } from '@genshin-optimizer/common/database-ui'
 import { CardThemed } from '@genshin-optimizer/common/ui'
+import { valueString } from '@genshin-optimizer/common/util'
 import type { Calculator } from '@genshin-optimizer/game-opt/engine'
-import {
-  CompareCalcContext,
-  CompareValueDisplay,
-} from '@genshin-optimizer/game-opt/sheet-ui'
-import type { GeneratedBuild } from '@genshin-optimizer/zzz/db'
+import { CompareCalcContext } from '@genshin-optimizer/game-opt/sheet-ui'
 import { getTeamFrame0 } from '@genshin-optimizer/zzz/db'
 import {
   OptConfigContext,
@@ -33,6 +30,7 @@ import {
 } from '@mui/material'
 import { memo, useCallback, useContext, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { BuildSummary, type BuildSummaryProps } from './BuildSummary'
 import { EquipBuild } from './EquipBuild'
 
 function useGeneratedBuildList(listId: string) {
@@ -61,22 +59,36 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
     () => optTargetShortValueLabel(ref?.dim, ref?.name),
     [ref]
   )
+  const builds = generatedBuildList?.builds ?? []
+  const scores = builds.map(({ value }) => valueString(value))
+  // An integer and a rounded decimal can display the same value with different trailing zeros.
+  const rounded = scores.map(Number)
   return (
     <Stack spacing={1}>
-      {!current && !!generatedBuildList?.builds.length && (
+      {!current && !!builds.length && (
         <Typography color="text.secondary" role="status">
           {t('previousSearch')}
         </Typography>
       )}
-      {generatedBuildList?.builds.map((build, i) => (
+      {builds.map((build, i) => (
         <GeneratedBuildDisplay
           key={`${i}-${build.wengineId}-${Object.values(build.discIds).join(
             '-'
           )}`}
           build={build}
           index={i}
-          baseValue={current ? baseValue : undefined}
-          valueLabel={current ? valueLabel : ''}
+          score={scores[i]}
+          comparison={
+            current
+              ? {
+                  baseValue,
+                  valueLabel,
+                  tied:
+                    rounded.indexOf(rounded[i]) !==
+                    rounded.lastIndexOf(rounded[i]),
+                }
+              : undefined
+          }
         />
       ))}
     </Stack>
@@ -84,38 +96,8 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
 })
 export default GeneratedBuildsDisplay
 
-function BuildValueCompare({
-  value,
-  baseValue,
-  label,
-}: {
-  value: number
-  baseValue: number | undefined
-  label: string
-}) {
-  return (
-    <>
-      {label && `${label} `}
-      <CompareValueDisplay
-        calcValue={value}
-        compareCalcValue={baseValue}
-        unit=""
-      />
-    </>
-  )
-}
-
-function GeneratedBuildDisplay({
-  build,
-  index,
-  baseValue,
-  valueLabel,
-}: {
-  build: GeneratedBuild
-  index: number
-  baseValue: number | undefined
-  valueLabel: string
-}) {
+function GeneratedBuildDisplay(props: BuildSummaryProps) {
+  const { build } = props
   const character = useCharacterContext()!
   const team = useTeam(character.key)!
   const baseCalc = useZzzCalcContext()
@@ -128,13 +110,21 @@ function GeneratedBuildDisplay({
           <Box
             sx={{
               display: 'flex',
-              justifyContent: 'space-between',
               flexWrap: 'wrap',
+              justifyContent: 'flex-end',
               gap: 1,
               alignItems: 'center',
             }}
           >
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+            <Box
+              sx={{
+                display: 'flex',
+                flex: '1 1 16rem',
+                minWidth: 0,
+                alignItems: 'center',
+                gap: 0.5,
+              }}
+            >
               <IconButton
                 size="small"
                 aria-label={expanded ? 'Collapse build' : 'Expand build'}
@@ -146,16 +136,9 @@ function GeneratedBuildDisplay({
                   <ExpandMoreIcon fontSize="small" />
                 )}
               </IconButton>
-              <Typography component="span">
-                Build {index + 1}:{' '}
-                <BuildValueCompare
-                  value={build.value}
-                  baseValue={baseValue}
-                  label={valueLabel}
-                />
-              </Typography>
+              <BuildSummary {...props} />
             </Box>
-            <EquipBuild build={build} index={index} />
+            <EquipBuild build={build} index={props.index} />
           </Box>
           {expanded && (
             <CharCalcProvider
