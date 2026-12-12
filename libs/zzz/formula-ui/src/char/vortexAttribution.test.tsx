@@ -28,6 +28,7 @@ import names from '../../../dm-localization/assets/locales/en/charNames_gen.json
 import english from '../../../localization/assets/locales/en/char_Velina.json'
 import sheetLabels from '../../../localization/assets/locales/en/sheet.json'
 import { joinCatalogRows, listingReadForRef } from '../catalogListing'
+import { formulaText } from '../formulaText'
 import { loadTeamSheets } from '../teamSheets'
 import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
 
@@ -108,7 +109,7 @@ function renderSheet(members: CharacterKey[], mindscape = 0) {
     )
   }
   const view = render(sheetView())
-  function optimize(
+  function target(
     key: CharacterKey,
     name: string,
     dim: 'anomalyDmg' | 'standardDmg' = 'anomalyDmg'
@@ -116,7 +117,10 @@ function renderSheet(members: CharacterKey[], mindscape = 0) {
     const member = calc.withTag({ src: key, dst: key })
     const rows = joinCatalogRows(key, member.listFormulas(own.listing.formulas))
     const read = listingReadForRef({ sheet: key, name, dim }, rows)
-    return read && member.compute(read).val
+    return read && member.compute(read)
+  }
+  function optimize(...args: Parameters<typeof target>) {
+    return target(...args)?.val
   }
   function choose(label: string, name: string) {
     const select = view.getByRole('combobox', { name: label })
@@ -125,11 +129,14 @@ function renderSheet(members: CharacterKey[], mindscape = 0) {
     }) as HTMLOptionElement
     fireEvent.change(select, { target: { value: option.value } })
   }
-  return { view, optimize, choose }
+  return { view, optimize, choose, target }
 }
 
 it('shows the Cyclone and separate Vortex modifiers for the same hit as Optimize', () => {
-  const { view, optimize, choose } = renderSheet(['Velina', 'Piper', 'Roxy'], 2)
+  const { view, optimize, choose, target } = renderSheet(
+    ['Velina', 'Piper', 'Roxy'],
+    2
+  )
   const hit = 'vortexDmgInst_physical'
   function field(label: string, value: string) {
     expect(
@@ -155,6 +162,11 @@ it('shows the Cyclone and separate Vortex modifiers for the same hit as Optimize
   expect(optimize('Piper', hit)).toBe(spent)
   field('Vortex DMG', valueString(spent))
   field('Vortex DMG Multiplier from Windbite', '150%')
+  const breakdown = formulaText(target('Velina', hit)!)
+  const rows = breakdown.deps.map(
+    ({ formula }) => render(<>{formula}</>).container.textContent
+  )
+  expect(rows).toContainEqual(expect.stringContaining('Windbite 150%'))
   field('Cyclone summoned by Vortex', 'Sweeping Cyclone')
   choose('Windswept owner', 'Roxy')
   field('Vortex DMG Multiplier from Windbite', '0%')

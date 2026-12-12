@@ -491,7 +491,7 @@ export function entriesForChar(data_gen: CharacterDatum): TagMapNodeEntries {
           vortexMultipliers[attribute],
           // Vortex settles the Anomaly without triggering Disorder (3.4
           // tooltips_gen.json). Its multiplier excludes timed Disorder buffs.
-          vortexAddition,
+          hitDmgPart('windbite', vortexAddition),
           'vortex'
         ),
         own.final.atk
