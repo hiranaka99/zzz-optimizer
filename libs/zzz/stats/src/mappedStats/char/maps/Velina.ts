@@ -53,6 +53,19 @@ const dm = {
     anomMas: data_gen.coreParams[4][0],
     max_anomMas: data_gen.coreParams[5][0],
   },
+  // Generated parameters follow description order. The configured overrides
+  // set the runtime values (15611301, 15611101 and 15611102).
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L17522-L17748
+  ability: {
+    windAnomaly_dmg_: data_gen.abilityParams[0], // AS_WindBuffDamageRatio
+  },
+  m1: {
+    // The third 20% is the Wind RES ignore, after Daze and Vortex RES ignore.
+    windAnomaly_resIgn_: data_gen.mindscapeParams[0][2], // AS_WindDamageResistIgnore
+  },
+  m2: {
+    windAnomaly_dmg_: data_gen.mindscapeParams[1][2], // AS_WindBuffDamageRatio_Add
+  },
   // CNPRODWin3.4.0 (21230404), M4 → 15611103. These values override Talent_03's defaults.
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AvatarTalentTemplateTb.json#L5995-L6005
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L17560-L17563
