@@ -1,25 +1,25 @@
-import { ImgIcon } from '@genshin-optimizer/common/ui'
+import { ImgIcon } from "@genshin-optimizer/common/ui";
 import {
   getUnitStr,
   statKeyToFixed,
   toPercent,
-} from '@genshin-optimizer/common/util'
+} from "@genshin-optimizer/common/util";
+import { specialtyDefIcon } from "@genshin-optimizer/zzz/assets/common";
 import {
-  specialtyDefIcon,
   wengineAsset,
   wenginePhaseIcon,
-} from '@genshin-optimizer/zzz/assets'
-import type { StatKey, WengineKey } from '@genshin-optimizer/zzz/consts'
-import { rarityColor } from '@genshin-optimizer/zzz/consts'
-import { useDatabaseContext, useWengine } from '@genshin-optimizer/zzz/db-ui'
-import { getWengineStat, getWengineStats } from '@genshin-optimizer/zzz/stats'
-import { Box, Typography } from '@mui/material'
-import { memo } from 'react'
-import { StatDisplay } from '../Character/StatDisplay'
-import { InventoryActions } from '../Components/InventoryActions'
-import { ZCard } from '../Components/ZCard'
+} from "@genshin-optimizer/zzz/assets/wengines";
+import type { StatKey, WengineKey } from "@genshin-optimizer/zzz/consts";
+import { rarityColor } from "@genshin-optimizer/zzz/consts";
+import { useDatabaseContext, useWengine } from "@genshin-optimizer/zzz/db-ui";
+import { getWengineStat, getWengineStats } from "@genshin-optimizer/zzz/stats";
+import { Box, Typography } from "@mui/material";
+import { memo } from "react";
+import { StatDisplay } from "../Character/StatDisplay";
+import { InventoryActions } from "../Components/InventoryActions";
+import { ZCard } from "../Components/ZCard";
 
-export const WENGINE_ROW_CARD_HEIGHT_PX = 132
+export const WENGINE_ROW_CARD_HEIGHT_PX = 132;
 
 /**
  * Compact horizontal W-Engine card for the inventory grid.
@@ -31,81 +31,81 @@ export const WengineRowCard = memo(function WengineRowCard({
   onEdit,
 }: {
   labels: {
-    names: Record<WengineKey, string>
-    location: string
-    edit: string
-    locked: string
-    unlocked: string
-  }
-  wengineId: string
-  onEdit?: (id: string) => void
+    names: Record<WengineKey, string>;
+    location: string;
+    edit: string;
+    locked: string;
+    unlocked: string;
+  };
+  wengineId: string;
+  onEdit?: (id: string) => void;
 }) {
-  const { database } = useDatabaseContext()
-  const wengine = useWengine(wengineId)
-  if (!wengine?.key) return null
-  const { key, level, phase, modification, location, lock } = wengine
-  const wengineStat = getWengineStat(key)
-  const wengineStats = getWengineStats(key, level, phase, modification)
-  const mainKey = wengineStat.base_statkey
-  const subKey = wengineStat.second_statkey
-  const color = rarityColor[wengineStat.rarity]
+  const { database } = useDatabaseContext();
+  const wengine = useWengine(wengineId);
+  if (!wengine?.key) return null;
+  const { key, level, phase, modification, location, lock } = wengine;
+  const wengineStat = getWengineStat(key);
+  const wengineStats = getWengineStats(key, level, phase, modification);
+  const mainKey = wengineStat.base_statkey;
+  const subKey = wengineStat.second_statkey;
+  const color = rarityColor[wengineStat.rarity];
   return (
     <ZCard
       bgt="dark"
       sx={{
         height: WENGINE_ROW_CARD_HEIGHT_PX,
         p: 1,
-        display: 'grid',
-        gridTemplateColumns: '96px minmax(0, 1fr)',
+        display: "grid",
+        gridTemplateColumns: "96px minmax(0, 1fr)",
         columnGap: 1.25,
       }}
     >
       {/* Art with level */}
       <Box
         sx={(theme) => ({
-          position: 'relative',
+          position: "relative",
           width: 96,
-          height: '100%',
+          height: "100%",
           borderRadius: 1,
-          bgcolor: 'contentLight.main',
+          bgcolor: "contentLight.main",
           borderBottom: `3px solid ${theme.palette[color].main}`,
-          overflow: 'hidden',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
+          overflow: "hidden",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
         })}
       >
         <Box
           component="img"
           alt=""
-          src={wengineAsset(key, 'icon')}
+          src={wengineAsset(key, "icon")}
           loading="lazy"
           decoding="async"
-          sx={{ width: '100%', aspectRatio: '1', display: 'block' }}
+          sx={{ width: "100%", aspectRatio: "1", display: "block" }}
         />
         <Typography
           component="span"
           sx={{
-            position: 'absolute',
+            position: "absolute",
             left: 4,
             top: 4,
             px: 0.75,
             borderRadius: 999,
-            bgcolor: 'rgba(0,0,0,0.85)',
+            bgcolor: "rgba(0,0,0,0.85)",
             fontSize: 12,
             fontWeight: 700,
-            lineHeight: '18px',
+            lineHeight: "18px",
           }}
         >
           Lv.{level}
         </Typography>
       </Box>
 
-      <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+      <Box sx={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
         <Box
           sx={{
-            display: 'flex',
-            alignItems: 'center',
+            display: "flex",
+            alignItems: "center",
             gap: 0.5,
             minWidth: 0,
           }}
@@ -114,7 +114,7 @@ export const WengineRowCard = memo(function WengineRowCard({
           <Typography
             noWrap
             variant="subtitle2"
-            sx={{ fontWeight: 'bold', minWidth: 0, flexGrow: 1 }}
+            sx={{ fontWeight: "bold", minWidth: 0, flexGrow: 1 }}
           >
             {labels.names[key]}
           </Typography>
@@ -128,7 +128,7 @@ export const WengineRowCard = memo(function WengineRowCard({
               height: 16,
               width: 44,
               flexShrink: 0,
-              objectFit: 'contain',
+              objectFit: "contain",
             }}
           />
         </Box>
@@ -154,8 +154,8 @@ export const WengineRowCard = memo(function WengineRowCard({
         />
       </Box>
     </ZCard>
-  )
-})
+  );
+});
 
 function StatRow({
   statKey,
@@ -163,32 +163,32 @@ function StatRow({
   color,
   bold,
 }: {
-  statKey: StatKey
-  value: number
-  color?: string
-  bold?: boolean
+  statKey: StatKey;
+  value: number;
+  color?: string;
+  bold?: boolean;
 }) {
   return (
     <Typography
       variant="body2"
       component="div"
       sx={{
-        display: 'flex',
-        alignItems: 'center',
+        display: "flex",
+        alignItems: "center",
         gap: 1,
         color,
-        fontWeight: bold ? 'bold' : 500,
-        fontVariantNumeric: 'tabular-nums',
+        fontWeight: bold ? "bold" : 500,
+        fontVariantNumeric: "tabular-nums",
       }}
     >
       <Box
         sx={{
-          display: 'flex',
-          alignItems: 'center',
+          display: "flex",
+          alignItems: "center",
           flexGrow: 1,
           minWidth: 0,
-          overflow: 'hidden',
-          whiteSpace: 'nowrap',
+          overflow: "hidden",
+          whiteSpace: "nowrap",
         }}
       >
         <StatDisplay statKey={statKey} />
@@ -198,5 +198,5 @@ function StatRow({
         {getUnitStr(statKey)}
       </span>
     </Typography>
-  )
+  );
 }

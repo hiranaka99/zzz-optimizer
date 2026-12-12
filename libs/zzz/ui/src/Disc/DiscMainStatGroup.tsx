@@ -11,7 +11,7 @@ import {
 import { StatIcon } from '@genshin-optimizer/zzz/svgicons'
 import { Button, ButtonGroup } from '@mui/material'
 import type { ReactNode } from 'react'
-import { StatDisplay } from '../Character'
+import { StatDisplay } from '../Character/StatDisplay'
 
 export function DiscMainStatGroup({
   statKey,

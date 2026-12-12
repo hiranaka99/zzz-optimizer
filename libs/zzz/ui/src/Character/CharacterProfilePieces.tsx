@@ -1,9 +1,9 @@
 import { ImgIcon, SqBadge } from '@genshin-optimizer/common/ui'
+import { characterAsset } from '@genshin-optimizer/zzz/assets/characters'
 import {
-  characterAsset,
   rarityDefIcon,
   specialtyDefIcon,
-} from '@genshin-optimizer/zzz/assets'
+} from '@genshin-optimizer/zzz/assets/common'
 import {
   type CharacterKey,
   getLevelString,

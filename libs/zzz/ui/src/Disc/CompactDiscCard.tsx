@@ -9,7 +9,8 @@ import {
   statKeyToFixed,
   toPercent,
 } from '@genshin-optimizer/common/util'
-import { characterAsset, discDefIcon } from '@genshin-optimizer/zzz/assets'
+import { characterAsset } from '@genshin-optimizer/zzz/assets/characters'
+import { discDefIcon } from '@genshin-optimizer/zzz/assets/discs'
 import type { DiscRarityKey, DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import {
   getDiscMainStatVal,

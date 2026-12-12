@@ -1,7 +1,7 @@
 import type { SolidToggleButtonGroupProps } from '@genshin-optimizer/common/ui'
 import { ImgIcon, SolidToggleButtonGroup } from '@genshin-optimizer/common/ui'
 import { handleMultiSelect } from '@genshin-optimizer/common/util'
-import { specialtyDefIcon } from '@genshin-optimizer/zzz/assets'
+import { specialtyDefIcon } from '@genshin-optimizer/zzz/assets/common'
 import type { SpecialtyKey } from '@genshin-optimizer/zzz/consts'
 import { allSpecialtyKeys } from '@genshin-optimizer/zzz/consts'
 import { Chip, ToggleButton, useMediaQuery, useTheme } from '@mui/material'

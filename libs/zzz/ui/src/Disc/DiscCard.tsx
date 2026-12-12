@@ -9,7 +9,7 @@ import {
   statKeyToFixed,
   toPercent,
 } from '@genshin-optimizer/common/util'
-import { discDefIcon } from '@genshin-optimizer/zzz/assets'
+import { discDefIcon } from '@genshin-optimizer/zzz/assets/discs'
 import type { DiscRarityKey, LocationKey } from '@genshin-optimizer/zzz/consts'
 import {
   getDiscMainStatVal,
@@ -18,7 +18,7 @@ import {
 } from '@genshin-optimizer/zzz/consts'
 import { useDatabaseContext, useDisc } from '@genshin-optimizer/zzz/db-ui'
 import type { IDisc, ISubstat } from '@genshin-optimizer/zzz/zood'
-import { Edit } from '@mui/icons-material'
+import Edit from '@mui/icons-material/Edit'
 import {
   Box,
   Button,
@@ -32,9 +32,9 @@ import type { Theme } from '@mui/system'
 import type { JSX, ReactNode } from 'react'
 import { memo, Suspense, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StatDisplay } from '../Character'
 import { LocationAutocomplete } from '../Character/LocationAutocomplete'
 import { LocationName } from '../Character/LocationName'
+import { StatDisplay } from '../Character/StatDisplay'
 import { ZCard } from '../Components'
 import { DiscSetTooltip } from '../GameTooltip'
 import { type DiscInventoryLabels, DiscSetName } from './DiscTrans'

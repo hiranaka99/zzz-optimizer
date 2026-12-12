@@ -1,6 +1,6 @@
 import { DropdownButton, ImgIcon } from '@genshin-optimizer/common/ui'
 import { range } from '@genshin-optimizer/common/util'
-import { commonDefIcon } from '@genshin-optimizer/zzz/assets'
+import { commonDefIcon } from '@genshin-optimizer/zzz/assets/common'
 import { coreByLevel } from '@genshin-optimizer/zzz/consts'
 import {
   useCharacterContext,

@@ -9,7 +9,6 @@ import { playScanErrorSound } from './scanSounds'
 export type ScanPreview = Omit<Processed, 'disc'>
 
 export function useHandleScanningQueue(
-  onShow: () => void,
   setDiscFromScan: (disc: Partial<ICachedDisc>) => void
 ) {
   const [queue] = useState(
@@ -32,12 +31,11 @@ export function useHandleScanningQueue(
   )
 
   const uploadFiles = useCallback(
-    (files?: FileList | null) => {
+    (files?: FileList | File[] | null) => {
       if (!files) return
-      onShow()
       queue.addFiles(Array.from(files, (f) => ({ f, fName: f.name })))
     },
-    [onShow, queue]
+    [queue]
   )
 
   const clearQueue = useCallback(() => {

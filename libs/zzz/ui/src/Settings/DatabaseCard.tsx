@@ -12,8 +12,11 @@ import { range, shouldShowDevComponents } from '@genshin-optimizer/common/util'
 import { getSlotSummary, type SlotSummary } from '@genshin-optimizer/zzz/db'
 import { addDevData } from '@genshin-optimizer/zzz/db/devData'
 import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
-import { Delete, Download, ImportExport, Upload } from '@mui/icons-material'
 import ContentPasteIcon from '@mui/icons-material/ContentPaste'
+import Delete from '@mui/icons-material/Delete'
+import Download from '@mui/icons-material/Download'
+import ImportExport from '@mui/icons-material/ImportExport'
+import Upload from '@mui/icons-material/Upload'
 import {
   Box,
   Button,

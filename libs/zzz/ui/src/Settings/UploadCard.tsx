@@ -7,8 +7,10 @@ import type {
   ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
 import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
-import { CheckBox, CheckBoxOutlineBlank, FileOpen } from '@mui/icons-material'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
+import CheckBox from '@mui/icons-material/CheckBox'
+import CheckBoxOutlineBlank from '@mui/icons-material/CheckBoxOutlineBlank'
+import FileOpen from '@mui/icons-material/FileOpen'
 import TextSnippetIcon from '@mui/icons-material/TextSnippet'
 import UploadFileIcon from '@mui/icons-material/UploadFile'
 import {

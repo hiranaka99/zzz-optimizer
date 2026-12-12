@@ -1,205 +1,163 @@
 import {
   useDataEntryBase,
   useDataManagerKeys,
-} from '@genshin-optimizer/common/database-ui'
-import { useMediaQueryUp } from '@genshin-optimizer/common/react-util'
-import { SortByButton, useInfScroll } from '@genshin-optimizer/common/ui'
+} from "@genshin-optimizer/common/database-ui";
+import { useMediaQueryUp } from "@genshin-optimizer/common/react-util";
+import { SortByButton, useInfScroll } from "@genshin-optimizer/common/ui";
 import {
-  catTotal,
   filterFunction,
+  objKeyMap,
   sortFunction,
-} from '@genshin-optimizer/common/util'
-import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+} from "@genshin-optimizer/common/util";
+import type { CharacterKey } from "@genshin-optimizer/zzz/consts";
 import {
   allAttributeKeys,
   allCharacterKeys,
   allCharacterRarityKeys,
   allSpecialtyKeys,
-} from '@genshin-optimizer/zzz/consts'
-import {
-  useCharacter,
-  useDatabaseContext,
-  useTeam,
-} from '@genshin-optimizer/zzz/db-ui'
-import type { Tag } from '@genshin-optimizer/zzz/formula'
-import {
-  CharacterEditor,
-  CharCalcProvider,
-} from '@genshin-optimizer/zzz/formula-ui'
-import { getCharStat } from '@genshin-optimizer/zzz/stats'
-import type { CharacterSortKey } from '@genshin-optimizer/zzz/ui'
+} from "@genshin-optimizer/zzz/consts";
+import { useDatabaseContext } from "@genshin-optimizer/zzz/db-ui";
+import { getCharStat } from "@genshin-optimizer/zzz/stats";
+import type { CharacterSortKey } from "@genshin-optimizer/zzz/ui/character";
 import {
   CharacterCard,
-  CharacterRarityToggle,
   CharacterSingleSelectionModal,
-  CharSpecialtyToggle,
+  characterFilterConfigs,
+  characterSortConfigs,
+  characterSortMap,
+} from "@genshin-optimizer/zzz/ui/character";
+import {
   CommandBar,
   CommandBarCount,
   CommandBarSearch,
   CommandBarSpacer,
-  characterFilterConfigs,
-  characterSortConfigs,
-  characterSortMap,
-  ElementToggle,
-} from '@genshin-optimizer/zzz/ui'
-import AddIcon from '@mui/icons-material/Add'
-import { Box, Button, Skeleton } from '@mui/material'
+} from "@genshin-optimizer/zzz/ui/command-bar";
 import {
+  CharacterRarityToggle,
+  CharSpecialtyToggle,
+  ElementToggle,
+} from "@genshin-optimizer/zzz/ui/toggles";
+import AddIcon from "@mui/icons-material/Add";
+import { Box, Button, Skeleton } from "@mui/material";
+import {
+  lazy,
   Suspense,
   useCallback,
   useDeferredValue,
   useMemo,
   useState,
-} from 'react'
-import { useTranslation } from 'react-i18next'
-import { useMatch, useNavigate } from 'react-router-dom'
+} from "react";
+import { useTranslation } from "react-i18next";
+import { useMatch, useNavigate } from "react-router-dom";
 
-const numToShowMap = { xs: 1, sm: 2, md: 2, lg: 3, xl: 12 }
-const sortKeys = Object.keys(characterSortMap)
+const RosterEditor = lazy(() =>
+  import("@genshin-optimizer/zzz/formula-ui/roster-editor").then(
+    ({ RosterEditor }) => ({ default: RosterEditor }),
+  ),
+);
+
+const numToShowMap = { xs: 1, sm: 2, md: 2, lg: 3, xl: 12 };
+const sortKeys = Object.keys(characterSortMap);
 const compactToggleSx = {
-  '& .MuiToggleButton-root': { py: 0.25, px: 0.75, minWidth: 0, gap: 0.5 },
-}
+  "& .MuiToggleButton-root": { py: 0.25, px: 0.75, minWidth: 0, gap: 0.5 },
+};
 
 export default function PageCharacter() {
-  const { t } = useTranslation('page_characters')
-  const { database } = useDatabaseContext()
-  const navigate = useNavigate()
+  const { t } = useTranslation("page_characters");
+  const { database } = useDatabaseContext();
+  const navigate = useNavigate();
   const {
     params: { characterKey: characterKeyRaw },
-  } = useMatch({ path: '/characters/:characterKey', end: false }) ?? {
+  } = useMatch({ path: "/characters/:characterKey", end: false }) ?? {
     params: {},
-  }
-  const displayCharacter = useDataEntryBase(database.displayCharacter)
-  const [searchTerm, setSearchTerm] = useState('')
-  const deferredSearchTerm = useDeferredValue(searchTerm)
+  };
+  const displayCharacter = useDataEntryBase(database.displayCharacter);
+  const [searchTerm, setSearchTerm] = useState("");
+  const deferredSearchTerm = useDeferredValue(searchTerm);
 
   const characterKey = useMemo(() => {
-    if (!characterKeyRaw) return null
+    if (!characterKeyRaw) return null;
     if (!allCharacterKeys.includes(characterKeyRaw as CharacterKey)) {
-      navigate('/characters')
-      return null
+      navigate("/characters");
+      return null;
     }
-    return characterKeyRaw as CharacterKey
-  }, [characterKeyRaw, navigate])
-  const character = useCharacter(characterKey ?? undefined)
-  const team =
-    useTeam(characterKey ?? undefined) ??
-    (characterKey && database.teams.getOrCreate(characterKey))
-  const tag = useMemo<Tag>(
-    () => ({
-      src: characterKey,
-      dst: characterKey,
-      preset: 'preset0',
-    }),
-    [characterKey]
-  )
-
-  const [newCharacter, setnewCharacter] = useState(false)
+    return characterKeyRaw as CharacterKey;
+  }, [characterKeyRaw, navigate]);
+  const [newCharacter, setnewCharacter] = useState(false);
 
   const editCharacter = useCallback(
     (characterKey: CharacterKey | null) => {
-      if (characterKey === null) return
-      const character = database.chars.get(characterKey)
+      if (characterKey === null) return;
+      const character = database.chars.get(characterKey);
       if (!character) {
-        database.chars.getOrCreate(characterKey)
+        database.chars.getOrCreate(characterKey);
       }
-      navigate(`/characters/${characterKey}`)
+      navigate(`/characters/${characterKey}`);
     },
-    [database.chars, navigate]
-  )
-  const charKeys = useDataManagerKeys(database.chars)
-  const totalCharNum = charKeys.length
+    [database.chars, navigate],
+  );
+  const charKeys = useDataManagerKeys(database.chars);
+  const totalCharNum = charKeys.length;
   const filteredCharKeys = useMemo(() => {
     const { attribute, specialtyType, rarity, sortType, ascending } =
-      displayCharacter
+      displayCharacter;
     return charKeys
       .filter(
         filterFunction(
           { attribute, specialtyType, rarity, name: deferredSearchTerm },
-          characterFilterConfigs(database)
-        )
+          characterFilterConfigs(database),
+        ),
       )
       .sort(
         sortFunction(
           characterSortMap[sortType] ?? [],
           ascending,
           characterSortConfigs(database),
-          ['new']
-        )
-      )
-  }, [displayCharacter, charKeys, deferredSearchTerm, database])
+          ["new"],
+        ),
+      );
+  }, [displayCharacter, charKeys, deferredSearchTerm, database]);
 
   const { specialtyType, attribute, rarity, sortType, ascending } =
-    displayCharacter
+    displayCharacter;
 
-  const charSpecialtyTotals = useMemo(
-    () =>
-      catTotal(allSpecialtyKeys, (sk) =>
-        database.chars.entries.forEach(([id, char]) => {
-          const specialty = getCharStat(char.key).specialty
-          sk[specialty].total++
-          if (database.chars.keys.includes(id)) sk[specialty].current++
-        })
-      ),
-    [database]
-  )
-
-  const attributeTotals = useMemo(
-    () =>
-      catTotal(allAttributeKeys, (ct) =>
-        Object.entries(database.chars.data).forEach(([ck]) => {
-          const attribute = getCharStat(ck).attribute
-          ct[attribute].total++
-          if (database.chars.keys.includes(ck)) ct[attribute].current++
-        })
-      ),
-    [database]
-  )
-
-  const rarityTotals = useMemo(
-    () =>
-      catTotal(allCharacterRarityKeys, (ct) =>
-        Object.entries(database.chars.data).forEach(([ck]) => {
-          const rarity = getCharStat(ck).rarity
-          ct[rarity].total++
-          if (database.chars.keys.includes(ck)) ct[rarity].current++
-        })
-      ),
-    [database]
-  )
-  const brPt = useMediaQueryUp()
+  const { charSpecialtyTotals, attributeTotals, rarityTotals } = useMemo(() => {
+    const charSpecialtyTotals = objKeyMap(allSpecialtyKeys, () => 0);
+    const attributeTotals = objKeyMap(allAttributeKeys, () => 0);
+    const rarityTotals = objKeyMap(allCharacterRarityKeys, () => 0);
+    for (const key of charKeys) {
+      const { specialty, attribute, rarity } = getCharStat(key);
+      charSpecialtyTotals[specialty]++;
+      attributeTotals[attribute]++;
+      rarityTotals[rarity]++;
+    }
+    return { charSpecialtyTotals, attributeTotals, rarityTotals };
+  }, [charKeys]);
+  const brPt = useMediaQueryUp();
   const { numShow, setTriggerElement } = useInfScroll(
     numToShowMap[brPt],
-    filteredCharKeys.length
-  )
+    filteredCharKeys.length,
+  );
   const charKeysToShow = useMemo(
     () => filteredCharKeys.slice(0, numShow),
-    [filteredCharKeys, numShow]
-  )
+    [filteredCharKeys, numShow],
+  );
 
   return (
     <Box
       sx={{
-        display: 'flex',
-        flexDirection: 'column',
+        display: "flex",
+        flexDirection: "column",
         gap: 1,
       }}
     >
-      {characterKey && character && team && (
-        <TagContext.Provider value={tag}>
-          <CharCalcProvider
-            character={character}
-            team={team}
-            wengineId={character.equippedWengine}
-            discIds={character.equippedDiscs}
-          >
-            <CharacterEditor
-              characterKey={characterKey}
-              onClose={() => navigate('/characters')}
-            />
-          </CharCalcProvider>
-        </TagContext.Provider>
+      {characterKey && (
+        <Suspense fallback={null}>
+          <RosterEditor
+            characterKey={characterKey}
+            onClose={() => navigate("/characters")}
+          />
+        </Suspense>
       )}
       <Suspense fallback={false}>
         <CharacterSingleSelectionModal
@@ -213,7 +171,7 @@ export default function PageCharacter() {
         <CommandBarSearch
           value={searchTerm}
           onChange={setSearchTerm}
-          label={t('characterName')}
+          label={t("characterName")}
         />
         <CharSpecialtyToggle
           onChange={(specialtyType) =>
@@ -245,7 +203,7 @@ export default function PageCharacter() {
           sortKeys={[...sortKeys] as CharacterSortKey[]}
           value={sortType}
           onChange={(sortType) => {
-            if (sortType !== 'new') database.displayCharacter.set({ sortType })
+            if (sortType !== "new") database.displayCharacter.set({ sortType });
           }}
           ascending={ascending}
           onChangeAsc={(ascending) =>
@@ -257,25 +215,25 @@ export default function PageCharacter() {
           onClick={() => setnewCharacter(true)}
           startIcon={<AddIcon />}
         >
-          {t('addNew')}
+          {t("addNew")}
         </Button>
       </CommandBar>
       <Suspense
         fallback={
           <Skeleton
             variant="rectangular"
-            sx={{ width: '100%', height: '100%', minHeight: 5000 }}
+            sx={{ width: "100%", height: "100%", minHeight: 5000 }}
           />
         }
       >
         <Box
           sx={{
-            display: 'grid',
+            display: "grid",
             gap: 1,
             gridTemplateColumns: {
-              xs: 'minmax(0, 1fr)',
-              sm: 'repeat(2, minmax(0, 1fr))',
-              md: 'repeat(auto-fill, minmax(340px, 1fr))',
+              xs: "minmax(0, 1fr)",
+              sm: "repeat(2, minmax(0, 1fr))",
+              md: "repeat(auto-fill, minmax(340px, 1fr))",
             },
           }}
         >
@@ -283,7 +241,7 @@ export default function PageCharacter() {
             <CharacterCard
               key={charKey}
               characterKey={charKey}
-              onClick={() => navigate(`${charKey}`)}
+              onClick={editCharacter}
             />
           ))}
         </Box>
@@ -291,8 +249,8 @@ export default function PageCharacter() {
       {filteredCharKeys.length !== charKeysToShow.length && (
         <Skeleton
           ref={(node) => {
-            if (!node) return
-            setTriggerElement(node)
+            if (!node) return;
+            setTriggerElement(node);
           }}
           sx={{ borderRadius: 1 }}
           variant="rectangular"
@@ -301,5 +259,5 @@ export default function PageCharacter() {
         />
       )}
     </Box>
-  )
+  );
 }

@@ -36,35 +36,51 @@ import { DiscFilterDisplay } from './DiscFilterDisplay'
 
 const numToShowMap = { xs: 2 * 3, sm: 2 * 3, md: 3 * 3, lg: 4 * 3, xl: 4 * 3 }
 
-export function DiscSwapModal({
-  disc,
-  onChangeId,
-  slotKey,
-  show,
-  onClose,
-}: {
+type DiscSwapModalProps = {
   disc: ICachedDisc | undefined
   onChangeId: (id: string | null) => void
   slotKey: DiscSlotKey
   show: boolean
   onClose: () => void
+}
+
+export function DiscSwapModal(props: DiscSwapModalProps) {
+  const [changes, filterOptionDispatch] = useReducer(
+    (state: Partial<DiscFilterOption>, action: Partial<DiscFilterOption>) => ({
+      ...state,
+      ...action,
+    }),
+    {}
+  )
+  return props.show ? (
+    <DiscSwapModalBody
+      {...props}
+      changes={changes}
+      filterOptionDispatch={filterOptionDispatch}
+    />
+  ) : null
+}
+
+function DiscSwapModalBody({
+  disc,
+  onChangeId,
+  slotKey,
+  show,
+  onClose,
+  changes,
+  filterOptionDispatch,
+}: DiscSwapModalProps & {
+  changes: Partial<DiscFilterOption>
+  filterOptionDispatch: (changes: Partial<DiscFilterOption>) => void
 }) {
   const { t } = useTranslation(['page_characters', 'disc'])
   const { database } = useDatabaseContext()
   const discId = disc?.id
 
-  const filterOptionReducer = useCallback(
-    (state: any, action: any) => ({ ...state, ...action, slotKeys: [slotKey] }),
-    [slotKey]
+  const filterOption = useMemo<DiscFilterOption>(
+    () => ({ ...initialDiscFilterOption(), ...changes, slotKeys: [slotKey] }),
+    [changes, slotKey]
   )
-
-  const [filterOption, filterOptionDispatch]: [
-    DiscFilterOption,
-    (action: any) => void,
-  ] = useReducer(filterOptionReducer, {
-    ...initialDiscFilterOption(),
-    slotKeys: [slotKey],
-  })
 
   const brPt = useMediaQueryUp()
 

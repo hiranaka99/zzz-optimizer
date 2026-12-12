@@ -1,5 +1,5 @@
 import { GeneralAutocompleteMulti, ImgIcon } from '@genshin-optimizer/common/ui'
-import { discDefIcon } from '@genshin-optimizer/zzz/assets'
+import { discDefIcon } from '@genshin-optimizer/zzz/assets/discs'
 import type { DiscRarityKey, DiscSetKey } from '@genshin-optimizer/zzz/consts'
 import { allDiscRarityKeys } from '@genshin-optimizer/zzz/consts'
 import { setKeysByRarities } from '@genshin-optimizer/zzz/util'

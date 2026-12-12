@@ -1,14 +1,13 @@
 import { ConditionalWrapper, ImgIcon } from '@genshin-optimizer/common/ui'
+import { characterAsset } from '@genshin-optimizer/zzz/assets/characters'
 import {
-  characterAsset,
   commonDefIcon,
   rarityDefIcon,
   specialtyDefIcon,
-} from '@genshin-optimizer/zzz/assets'
+} from '@genshin-optimizer/zzz/assets/common'
 import {
   allSkillKeys,
   type CharacterKey,
-  type MilestoneKey,
   milestoneMaxLevel,
 } from '@genshin-optimizer/zzz/consts'
 import { useCharacter } from '@genshin-optimizer/zzz/db-ui'
@@ -19,7 +18,7 @@ import { Badge, CardActionArea, Typography } from '@mui/material'
 import type { TypographyVariant as Variant } from '@mui/material/styles'
 import { Box } from '@mui/system'
 import type { ReactNode } from 'react'
-import { useCallback } from 'react'
+import { memo, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ZCard } from '../Components'
 import { CoreTooltip, SkillTooltip } from '../GameTooltip'
@@ -35,7 +34,7 @@ export type CharCardConfigProps = {
   scrollingBgSize: string
 }
 
-export function CharacterCard({
+export const CharacterCard = memo(function CharacterCard({
   characterKey,
   onClick,
   charCardConfig,
@@ -44,7 +43,6 @@ export function CharacterCard({
   onClick?: (characterKey: CharacterKey) => void
   charCardConfig?: CharCardConfigProps
 }) {
-  const { level = 0, promotion = 0 } = useCharacter(characterKey) ?? {}
   const characterStat = getCharStat(characterKey)
   const config: CharCardConfigProps = charCardConfig
     ? charCardConfig
@@ -81,6 +79,10 @@ export function CharacterCard({
             display: 'flex',
             flexDirection: 'column',
             width: config.cardWidth,
+            '@media (hover: hover) and (prefers-reduced-motion: no-preference)':
+              {
+                '&:hover .agent-marquee': { animationPlayState: 'running' },
+              },
           }}
         >
           <CharImage
@@ -91,15 +93,13 @@ export function CharacterCard({
           <CharInformation
             characterKey={characterKey}
             characterStat={characterStat}
-            promotion={promotion}
-            level={level}
             charCardConfig={config}
           />
         </Box>
       </ConditionalWrapper>
     </ZCard>
   )
-}
+})
 
 const compactCardConfig: CharCardConfigProps = {
   cardWidth: '100%',
@@ -122,7 +122,6 @@ export function CompactCharacterCard({
   characterKey: CharacterKey
   onClick?: (characterKey: CharacterKey) => void
 }) {
-  const { level = 0, promotion = 0 } = useCharacter(characterKey) ?? {}
   const characterStat = getCharStat(characterKey)
   const onClickHandler = useCallback(
     () => onClick?.(characterKey),
@@ -156,8 +155,6 @@ export function CompactCharacterCard({
           <CharInformation
             characterKey={characterKey}
             characterStat={characterStat}
-            promotion={promotion}
-            level={level}
             charCardConfig={compactCardConfig}
           />
         </Box>
@@ -230,19 +227,16 @@ function CharImage({
 function CharInformation({
   characterKey,
   characterStat,
-  promotion,
-  level,
   charCardConfig,
 }: {
   characterKey: CharacterKey
   characterStat: CharacterDatum
-  promotion: MilestoneKey
-  level: number
   charCardConfig: CharCardConfigProps
 }) {
   const { t } = useTranslation('page_characters')
   const { attribute, rarity, specialty } = characterStat
   const character = useCharacter(characterKey)
+  const { level = 0, promotion = 0 } = character ?? {}
   return (
     <Box
       sx={{
@@ -403,6 +397,8 @@ function ScrollingBackgroundText({
   const { t } = useTranslation('charNames_gen')
   const scroll = {
     animation: 'scroll 16s infinite linear',
+    animationPlayState: 'paused',
+    '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
     '@keyframes scroll': {
       '0%': { transform: 'translateX(-100%)' },
       '100%': { transform: 'translateX(0)' },
@@ -411,7 +407,9 @@ function ScrollingBackgroundText({
 
   return (
     <Box
-      component={'span'}
+      component="span"
+      className="agent-marquee"
+      aria-hidden="true"
       sx={{
         color: '#000',
         marginTop: '20px',

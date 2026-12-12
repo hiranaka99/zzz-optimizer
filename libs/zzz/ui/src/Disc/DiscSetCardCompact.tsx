@@ -1,5 +1,5 @@
 import { CardThemed, ImgIcon, SqBadge } from '@genshin-optimizer/common/ui'
-import { discDefIcon } from '@genshin-optimizer/zzz/assets'
+import { discDefIcon } from '@genshin-optimizer/zzz/assets/discs'
 import type { DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
 import { useDiscSets } from '@genshin-optimizer/zzz/db-ui'

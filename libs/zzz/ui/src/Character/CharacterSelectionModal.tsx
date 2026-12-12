@@ -11,12 +11,12 @@ import {
   filterFunction,
   sortFunction,
 } from '@genshin-optimizer/common/util'
+import { characterAsset } from '@genshin-optimizer/zzz/assets/characters'
 import {
-  characterAsset,
   factionDefIcon,
   rarityDefIcon,
   specialtyDefIcon,
-} from '@genshin-optimizer/zzz/assets'
+} from '@genshin-optimizer/zzz/assets/common'
 import type {
   AttributeKey,
   CharacterKey,
@@ -31,7 +31,7 @@ import {
 import { useCharacter, useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import { getCharStat } from '@genshin-optimizer/zzz/stats'
 import { ElementIcon } from '@genshin-optimizer/zzz/svgicons'
-import { Block } from '@mui/icons-material'
+import Block from '@mui/icons-material/Block'
 import CloseIcon from '@mui/icons-material/Close'
 import {
   Box,
@@ -57,24 +57,43 @@ import {
   characterSortMap,
 } from './CharacterSort'
 
-export function CharacterSingleSelectionModal({
-  show,
-  onHide,
-  onSelect,
-  newFirst = false,
-  showNone = false,
-  characterFilter,
-}: {
+type CharacterSingleSelectionModalProps = {
   show: boolean
   onHide: () => void
   onSelect: (cKey: CharacterKey | null) => void
   newFirst?: boolean
   showNone?: boolean
   characterFilter?: (ck: CharacterKey) => boolean
+}
+
+export function CharacterSingleSelectionModal(
+  props: CharacterSingleSelectionModalProps
+) {
+  const [searchTerm, setSearchTerm] = useState('')
+  return props.show ? (
+    <CharacterSingleSelectionModalBody
+      {...props}
+      searchTerm={searchTerm}
+      setSearchTerm={setSearchTerm}
+    />
+  ) : null
+}
+
+function CharacterSingleSelectionModalBody({
+  show,
+  onHide,
+  onSelect,
+  newFirst = false,
+  showNone = false,
+  characterFilter,
+  searchTerm,
+  setSearchTerm,
+}: CharacterSingleSelectionModalProps & {
+  searchTerm: string
+  setSearchTerm: (value: string) => void
 }) {
   const { database } = useDatabaseContext()
   const displayCharacter = useDataEntryBase(database.displayCharacter)
-  const [searchTerm, setSearchTerm] = useState('')
   const deferredSearchTerm = useDeferredValue(searchTerm)
   const deferredState = useDeferredValue(displayCharacter)
   const characterKeyList = useMemo(() => {
@@ -219,16 +238,17 @@ function CharacterSelectionModalBase({
   const { database } = useDatabaseContext()
   const displayCharacter = useDataEntryBase(database.displayCharacter)
 
+  const visible = useMemo(() => new Set(charactersToShow), [charactersToShow])
   const charSpecialtyTotals = useMemo(
     () =>
       catTotal(allSpecialtyKeys, (sk) =>
         database.chars.entries.forEach(([id, char]) => {
           const specialty = getCharStat(char.key).specialty
           sk[specialty].total++
-          if (charactersToShow.includes(id)) sk[specialty].current++
+          if (visible.has(id)) sk[specialty].current++
         })
       ),
-    [charactersToShow, database.chars.entries]
+    [visible, database.chars.entries]
   )
 
   const attributeTotals = useMemo(
@@ -237,10 +257,10 @@ function CharacterSelectionModalBase({
         Object.entries(database.chars.data).forEach(([ck]) => {
           const attribute = getCharStat(ck).attribute
           ct[attribute].total++
-          if (charactersToShow.includes(ck)) ct[attribute].current++
+          if (visible.has(ck)) ct[attribute].current++
         })
       ),
-    [charactersToShow, database.chars.data]
+    [visible, database.chars.data]
   )
 
   const { specialtyType, attribute, sortType, ascending } = displayCharacter

@@ -46,6 +46,12 @@ const scrollSx = {
   scrollbarColor: 'rgba(255, 255, 255, 0.25) transparent',
 } as const
 
+export type TooltipWrapperProps = {
+  children: ReactNode
+  placement?: TooltipProps['placement']
+  sx?: SxProps<Theme>
+}
+
 /**
  * Hover tooltip for in-game text (Mindscapes, skills, W-Engines, Disc sets).
  * It waits a beat before opening so sweeping the pointer across a row of
@@ -57,13 +63,7 @@ export function GameTooltip({
   children,
   placement = 'top',
   sx,
-}: {
-  title: ReactNode
-  children: ReactNode
-  placement?: TooltipProps['placement']
-  /** Styles for the element that wraps `children` and anchors the tooltip */
-  sx?: SxProps<Theme>
-}) {
+}: TooltipWrapperProps & { title: ReactNode }) {
   const [open, setOpen] = useState(false)
   const anchorRef = useRef<HTMLDivElement>(null)
   // After a click, stay closed until the pointer leaves: the hover delay that

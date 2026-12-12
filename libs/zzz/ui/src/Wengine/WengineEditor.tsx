@@ -1,15 +1,17 @@
 import { useBoolState } from '@genshin-optimizer/common/react-util'
 import { CardThemed, ImgIcon, ModalWrapper } from '@genshin-optimizer/common/ui'
 import { FieldDisplayList } from '@genshin-optimizer/game-opt/sheet-ui'
-import { rarityDefIcon, wengineAsset } from '@genshin-optimizer/zzz/assets'
+import { rarityDefIcon } from '@genshin-optimizer/zzz/assets/common'
+import { wengineAsset } from '@genshin-optimizer/zzz/assets/wengines'
 import type { LocationKey } from '@genshin-optimizer/zzz/consts'
 import type { ICachedWengine } from '@genshin-optimizer/zzz/db'
 import { useDatabaseContext, useWengine } from '@genshin-optimizer/zzz/db-ui'
 import { Translate } from '@genshin-optimizer/zzz/i18n/translate'
 import { getWengineStat, getWengineStats } from '@genshin-optimizer/zzz/stats'
-import { Lock, LockOpen } from '@mui/icons-material'
 import CloseIcon from '@mui/icons-material/Close'
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever'
+import Lock from '@mui/icons-material/Lock'
+import LockOpen from '@mui/icons-material/LockOpen'
 import {
   Box,
   Button,
@@ -23,7 +25,8 @@ import {
 } from '@mui/material'
 import { type JSX, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
-import { LocationAutocomplete, StatDisplay } from '../Character'
+import { LocationAutocomplete } from '../Character/LocationAutocomplete'
+import { StatDisplay } from '../Character/StatDisplay'
 import { LevelSelect } from '../LevelSelect'
 import { PhaseDropdown } from './PhaseDropdown'
 import { WengineSelectionModal } from './WengineSelectionModal'
@@ -40,7 +43,11 @@ type WengineStatsEditorCardProps = {
   onClose?: () => void
   extraButtons?: JSX.Element
 }
-export function WengineEditor({
+export function WengineEditor(props: WengineStatsEditorCardProps) {
+  return props.wengineId ? <WengineEditorBody {...props} /> : null
+}
+
+function WengineEditorBody({
   wengineId: propWengineId,
   footer = false,
   onClose,

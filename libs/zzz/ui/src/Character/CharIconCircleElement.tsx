@@ -1,4 +1,4 @@
-import { characterAsset } from '@genshin-optimizer/zzz/assets'
+import { characterAsset } from '@genshin-optimizer/zzz/assets/characters'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { styled } from '@mui/material/styles'
 
