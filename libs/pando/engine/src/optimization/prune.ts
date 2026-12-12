@@ -419,7 +419,7 @@ export function reaffine<ID>(state: State<OP, ID>) {
 }
 
 /** Get range assuming any item in `cnds` can be selected */
-function computeCndRanges<ID>(cnds: Candidate<ID>[]): CndRanges[number] {
+export function computeCndRanges<ID>(cnds: Candidate<ID>[]): CndRanges[number] {
   // CAUTION:
   // This is the only place where `id` is treated as non-opaque (comparable)
   // objects. If `c1.id < c2.id` may crash, we have to change the algorithm
