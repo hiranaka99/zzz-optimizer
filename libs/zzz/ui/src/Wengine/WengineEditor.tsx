@@ -313,7 +313,12 @@ function WengineEditorBody({
                 </Typography>
                 <Typography
                   gutterBottom
-                  sx={{ bgcolor: 'contentDark.main', p: 1, borderRadius: 1 }}
+                  sx={{
+                    bgcolor: 'contentDark.main',
+                    p: 1,
+                    borderRadius: 1,
+                    textWrap: 'pretty',
+                  }}
                 >
                   <WengineRefineDesc phase={phase} wKey={key} />
                 </Typography>

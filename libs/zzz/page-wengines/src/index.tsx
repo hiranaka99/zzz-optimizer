@@ -80,6 +80,7 @@ const WengineEditor = lazy(() =>
 const sortKeys = Object.keys(wengineSortMap)
 export default function PageWengine() {
   const compact = useMediaQuery(useTheme().breakpoints.down('sm'))
+  const compactSort = useMediaQuery(useTheme().breakpoints.down('xl'))
   const { t, i18n } = useTranslation([
     'page_wengine',
     'disc',
@@ -145,6 +146,27 @@ export default function PageWengine() {
     showInventory,
     locations,
   } = displayWengine
+
+  // A new query, filter or sort starts at the first result. Saving, opening
+  // an editor and explicitly revealing a copy must keep their own anchors.
+  const viewKey = JSON.stringify([
+    searchTerm,
+    sortType,
+    ascending,
+    specialty,
+    rarity,
+    locked,
+    showEquipped,
+    showInventory,
+    locations,
+  ])
+  const previousView = useRef(viewKey)
+  const revealing = addition.target?.reveal
+  useEffect(() => {
+    if (previousView.current === viewKey) return
+    previousView.current = viewKey
+    if (!revealing && window.scrollY) window.scrollTo(0, 0)
+  }, [viewKey, revealing])
 
   const allWegines = useDataManagerValues(database.wengines)
   const totalWengineNum = allWegines.length
@@ -325,8 +347,10 @@ export default function PageWengine() {
         display: 'flex',
         flexDirection: 'column',
         gap: 1,
-        // Let the final row scroll clear of Undo when revealing an equipped copy.
-        paddingBottom: moveNotice ? `${WENGINE_ROW_CARD_HEIGHT_PX}px` : 0,
+        // Leave room to scroll the last card above Undo and the back-to-top button.
+        paddingBottom: wengineIds.length
+          ? `${WENGINE_ROW_CARD_HEIGHT_PX}px`
+          : 0,
         '& li:focus': { outline: '2px solid currentColor', outlineOffset: 2 },
       }}
     >
@@ -413,6 +437,23 @@ export default function PageWengine() {
           onReset={resetFilters}
           resetLabel={t('disc:resetFilters')}
         >
+          {searchTerm && (
+            <Stack direction="row" sx={{ alignItems: 'center', mb: 2, gap: 1 }}>
+              <Typography
+                variant="body2"
+                sx={{ flex: 1, overflowWrap: 'anywhere' }}
+              >
+                {t('wengineName')} <strong>{searchTerm}</strong>
+              </Typography>
+              <Button
+                size="small"
+                color="secondary"
+                onClick={() => setSearchTerm('')}
+              >
+                {t('inventory.clearSearch')}
+              </Button>
+            </Stack>
+          )}
           <WengineFilter totals={totals} />
         </FilterDrawerButton>
         {!compact && <CommandBarSpacer />}
@@ -426,7 +467,7 @@ export default function PageWengine() {
           <CommandBarCount {...countProps} compact={compact} />
         </Box>
         <SortByButton
-          compact={compact}
+          compact={compactSort}
           size="small"
           sortKeys={[...sortKeys]}
           value={sortType}

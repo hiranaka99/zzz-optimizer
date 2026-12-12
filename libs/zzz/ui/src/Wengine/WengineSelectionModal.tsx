@@ -228,6 +228,20 @@ function WengineSelectionModalBody({
             <CloseIcon />
           </IconButton>
         </CardContent>
+        {wengineFilter.length !== allSpecialtyKeys.length && (
+          <Typography variant="body2" sx={{ px: 1, pb: 1 }}>
+            {t('specialty.count', {
+              name: wengineFilter
+                .map((key) => t(`specialty.${key}`))
+                .join(', '),
+              current: wengineIdList.length,
+              total: wengineFilter.reduce(
+                (sum, key) => sum + wengineTotals[key].total,
+                0
+              ),
+            })}
+          </Typography>
+        )}
         <Divider />
         <CardContent
           component="ul"

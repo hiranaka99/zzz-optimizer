@@ -98,7 +98,18 @@ export function useWengineMove() {
           ),
         }
       : undefined
-  const moveNotice = notice && (!move || move.database === database) && (
+  const summary =
+    typeof notice === 'string'
+      ? t(`move.${notice}`)
+      : move &&
+        undo &&
+        t('move.summary', {
+          name: t(`wengineNames_gen:${move.moved.key}`),
+          owner: undo.owner,
+        })
+  const severity: 'success' | 'warning' =
+    notice === 'stale' ? 'warning' : 'success'
+  const moveNotice = summary && (
     <Snackbar
       open
       anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
@@ -108,7 +119,7 @@ export function useWengineMove() {
       }}
     >
       <Alert
-        severity={notice === 'stale' ? 'warning' : 'success'}
+        severity={severity}
         onClose={() => setNotice(undefined)}
         sx={{
           alignItems: 'center',
@@ -116,19 +127,10 @@ export function useWengineMove() {
           color: 'text.primary',
         }}
       >
-        {typeof notice === 'string' ? (
-          t(`move.${notice}`)
-        ) : (
-          <>
-            {t('move.summary', {
-              name: t(`wengineNames_gen:${notice.moved.key}`),
-              owner: undo?.owner,
-            })}
-            {undo?.button}
-          </>
-        )}
+        {summary}
+        {undo?.button}
       </Alert>
     </Snackbar>
   )
-  return { moveWengine, saveWengine, moveNotice, undo }
+  return { moveWengine, saveWengine, moveNotice, undo, summary, severity }
 }

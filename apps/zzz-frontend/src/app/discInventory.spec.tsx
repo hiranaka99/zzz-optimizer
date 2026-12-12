@@ -719,6 +719,7 @@ describe('W-Engine specialty filters', () => {
       })
     ).toBeTruthy()
     expect(screen.queryByText(wengineNames_gen.TheVault)).toBeNull()
+    expect(screen.getByText(/^Attack, 0 of \d+ shown$/)).toBeTruthy()
     fireEvent.click(all)
     expect(screen.getByText(wengineNames_gen.TheVault)).toBeTruthy()
     expect(new ZzzDatabase(1, storage).wengines.entries).toHaveLength(0)
@@ -1102,6 +1103,20 @@ describe('W-Engine inventory results and recovery', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   }
+
+  it('shows the remaining name query in the drawer and clears it independently', async () => {
+    const search = populatedInventory()
+    fireEvent.change(search, { target: { value: 'vault' } })
+    const drawer = await filterLocked()
+    expect(drawer.getByText('vault')).toBeTruthy()
+    fireEvent.click(drawer.getByRole('button', { name: 'Clear search' }))
+    await closeDrawer()
+    expect(search.value).toBe('')
+    expect(screen.getByText('Locked only')).toBeTruthy()
+    expect(screen.getByRole('listitem').textContent).toContain(
+      wengineNames_gen.LunarPleniluna
+    )
+  })
 
   it('announces drawer changes and resets filters without clearing the search or sort', async () => {
     const search = populatedInventory()

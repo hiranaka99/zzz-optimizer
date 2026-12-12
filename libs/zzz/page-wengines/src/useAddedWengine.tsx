@@ -2,7 +2,6 @@ import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import type { ICachedWengine } from '@genshin-optimizer/zzz/db'
 import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import { getWengineStat } from '@genshin-optimizer/zzz/stats/wengine'
-import { COMMAND_BAR_BOTTOM } from '@genshin-optimizer/zzz/ui/command-bar'
 import { matchesWengineName } from '@genshin-optimizer/zzz/ui/wengine'
 import { Alert, Button, Snackbar } from '@mui/material'
 import { useEffect, useRef, useState } from 'react'
@@ -13,7 +12,7 @@ export function useAddedWengine(
   names: Record<WengineKey, string>,
   query: string,
   clearQuery: () => void,
-  movement: Pick<ReturnType<typeof useWengineMove>, 'moveNotice' | 'undo'>
+  movement: ReturnType<typeof useWengineMove>
 ) {
   const { t } = useTranslation('page_wengine')
   const { database } = useDatabaseContext()
@@ -39,7 +38,8 @@ export function useAddedWengine(
     added && notice?.status !== 'reveal' && movement.undo?.id === added.id
       ? movement.undo
       : undefined
-  const hasMoveNotice = !!movement.moveNotice && !combined
+  const hasMoveNotice =
+    !!movement.moveNotice && (!added || notice?.status === 'reveal')
   const dismiss = () => setNotice(undefined)
   const close = () => {
     combined?.dismiss()
@@ -79,12 +79,8 @@ export function useAddedWengine(
       {added && !target?.reveal && (
         <Snackbar
           open
-          anchorOrigin={{
-            vertical: hasMoveNotice ? 'top' : 'bottom',
-            horizontal: 'right',
-          }}
-          sx={hasMoveNotice ? { '&&': { top: COMMAND_BAR_BOTTOM } } : undefined}
-          autoHideDuration={hidden || combined ? null : 4000}
+          anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+          autoHideDuration={hidden || movement.undo ? null : 4000}
           onClose={(_, reason) => {
             if (reason === 'clickaway') return
             if (reason === 'escapeKeyDown') close()
@@ -93,7 +89,7 @@ export function useAddedWengine(
         >
           <Alert
             role="presentation"
-            severity="success"
+            severity={movement.severity}
             closeText={t(
               edited ? 'inventory.dismissEdited' : 'inventory.dismissAdded'
             )}
@@ -110,7 +106,8 @@ export function useAddedWengine(
               })}
             </span>{' '}
             {combined && t('inventory.assigned', { owner: combined.owner })}
-            {(hidden || combined) && (
+            {!combined && movement.summary && <div>{movement.summary}</div>}
+            {(hidden || movement.undo) && (
               <div>
                 {hidden && (
                   <Button
@@ -122,7 +119,7 @@ export function useAddedWengine(
                     {t(edited ? 'inventory.showEdited' : 'inventory.showAdded')}
                   </Button>
                 )}
-                {combined?.button}
+                {movement.undo?.button}
               </div>
             )}
           </Alert>

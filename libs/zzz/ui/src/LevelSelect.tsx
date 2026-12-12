@@ -95,7 +95,18 @@ export function LevelSelect({
     },
     color: warning ? 'warning' : undefined,
     focused: warning ? true : undefined,
-    sx: { height: '100%', mr: '4px', flexGrow: 1 },
+    sx: {
+      height: draft ? 'auto' : '100%',
+      mr: '4px',
+      flexGrow: 1,
+      ...(draft && {
+        minWidth: 0,
+        '& .MuiFormHelperText-root.Mui-error, & .MuiInputLabel-root.Mui-error':
+          {
+            color: 'text.primary',
+          },
+      }),
+    },
     label: t('sortMap.level'),
   } as const
   return (

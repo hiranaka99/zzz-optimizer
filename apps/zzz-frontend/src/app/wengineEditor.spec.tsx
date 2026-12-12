@@ -343,6 +343,27 @@ it('previews the equipped W-Engine returning to inventory and undoes the inline 
   })
 })
 
+it('keeps an earlier move and a hidden addition together until the player acts', async () => {
+  const db = new ZzzDatabase(1, createTestSandboxStorage())
+  const id = db.wengines.new(initialWengine('LunarPleniluna'))
+  renderInventory(db)
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'lunar' } })
+  fireEvent.mouseDown(screen.getByRole('combobox', { name: /Pleniluna/ }))
+  fireEvent.click(screen.getByRole('option', { name: charNames_gen.Nicole }))
+  await addVault()
+  const feedback = within(
+    screen
+      .getByText('Added The Vault.')
+      .closest<HTMLElement>('[aria-live="polite"]')!
+  )
+  expect(feedback.getByText(/Pleniluna moved to Nicole/)).toBeTruthy()
+  fireEvent.click(feedback.getByRole('button', { name: 'Undo' }))
+  expect(db.wengines.get(id)?.location).toBe('')
+  expect(feedback.getByText(page_wengine.move.undone)).toBeTruthy()
+  fireEvent.click(feedback.getByRole('button', { name: 'Show added W-Engine' }))
+  expect(document.activeElement?.textContent).toContain('The Vault')
+})
+
 it('keeps Undo available in the inventory after reopening and closing the editor', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage())
   const id = db.wengines.new(initialWengine('TheVault'))
