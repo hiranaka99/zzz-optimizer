@@ -4,22 +4,35 @@ import { trans } from '../../util'
 import { createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Sigrid'
-// TODO: Cleanup
-// biome-ignore lint/suspicious/noTsIgnore: temp
-//@ts-ignore
-// biome-ignore lint/correctness/noUnusedVariables: temp
 const [, ch] = trans('char', key)
-// TODO: Cleanup
-// biome-ignore lint/suspicious/noTsIgnore: temp
-//@ts-ignore
-// biome-ignore lint/correctness/noUnusedVariables: temp
 const cond = Sigrid.conditionals
-// TODO: Cleanup
-// biome-ignore lint/suspicious/noTsIgnore: temp
-//@ts-ignore
-// biome-ignore lint/correctness/noUnusedVariables: temp
 const buff = Sigrid.buffs
 
-const sheet = createBaseSheet(key)
+function buffField(name: keyof typeof buff) {
+  return { title: ch(name), fieldRef: buff[name].tag }
+}
+
+const sheet = createBaseSheet(key, {
+  m1: [
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('overflow'),
+        metadata: cond.overflow,
+        fields: [buffField('m1_overflow_addlMult_')],
+      },
+    },
+  ],
+  m6: [
+    {
+      type: 'fields',
+      fields: [
+        buffField('m6_stage1_addlMult_'),
+        buffField('m6_stage2_addlMult_'),
+        buffField('m6_stage3_addlMult_'),
+      ],
+    },
+  ],
+})
 
 export default sheet

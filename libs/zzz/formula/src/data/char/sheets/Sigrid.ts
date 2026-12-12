@@ -8,11 +8,17 @@ import {
   enemyDebuff,
   own,
   ownBuff,
+  percent,
   register,
   registerBuff,
   teamBuff,
 } from '../../util'
-import { entriesForChar, registerAllDmgDazeAndAnom } from '../util'
+import {
+  dmgDazeAndAnomOverride,
+  entriesForChar,
+  getBaseTag,
+  registerAllDmgDazeAndAnom,
+} from '../util'
 
 const key: CharacterKey = 'Sigrid'
 const data_gen = allStats.char[key]
@@ -21,9 +27,27 @@ const dm = mappedStats.char[key]
 const { char } = own
 
 // TODO: Add conditionals
-const { boolConditional } = allBoolConditionals(key)
+const { boolConditional, overflow } = allBoolConditionals(key)
 const { listConditional } = allListConditionals(key, ['val1', 'val2'])
 const { numConditional } = allNumConditionals(key, true, 0, 2)
+
+const m1_overflow_addlMult_ = ownBuff.combat.addlMult_.add(
+  cmpGE(char.mindscape, 1, overflow.ifOn(percent(dm.m1.overflow_addlMult_)))
+)
+// Each stage has one total. Both final-hit additions use that same Ice Basic hit.
+const stages = (
+  [
+    ['BasicAttackConvergingSpear1stStage', 'stage1_addlMult_'],
+    ['BasicAttackConvergingSpear2ndStage', 'stage2_addlMult_'],
+    ['BasicAttackConvergingSpear3rdStage', 'stage3_addlMult_'],
+  ] as const
+).map(([stage, coefficient]) => ({
+  stage,
+  name: `m6_${coefficient}`,
+  bonus: ownBuff.combat.addlMult_.add(
+    cmpGE(char.mindscape, 6, percent(dm.m6[coefficient]))
+  ),
+}))
 
 const sheet = register(
   key,
@@ -31,9 +55,41 @@ const sheet = register(
   entriesForChar(data_gen),
 
   // Formulas
-  ...registerAllDmgDazeAndAnom(key, dm),
+  ...registerAllDmgDazeAndAnom(
+    key,
+    dm,
+    ...stages.map(({ stage, bonus }) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        stage,
+        0,
+        { ...getBaseTag(data_gen), damageType1: 'basic' },
+        'atk',
+        undefined,
+        m1_overflow_addlMult_,
+        bonus
+      )
+    )
+  ),
 
   // Buffs
+  registerBuff(
+    'm1_overflow_addlMult_',
+    m1_overflow_addlMult_,
+    cmpGE(char.mindscape, 1, 'infer', ''),
+    undefined,
+    false
+  ),
+  ...stages.map(({ name, bonus }) =>
+    registerBuff(
+      name,
+      bonus,
+      cmpGE(char.mindscape, 6, 'infer', ''),
+      undefined,
+      false
+    )
+  ),
   registerBuff(
     'm6_dmg_',
     ownBuff.combat.common_dmg_.add(

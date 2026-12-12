@@ -45,6 +45,15 @@ const dm = {
     AssistFollowUpDevouringFrost:
       data_gen.skillParams['assist']['AssistFollowUpDevouringFrost'],
   },
+  // ZZZ 3.4, HakushinData c89ce79, character/1591.json, Talent 1 and 6.
+  m1: {
+    overflow_addlMult_: data_gen.mindscapeParams[0][1],
+  },
+  m6: {
+    stage1_addlMult_: data_gen.mindscapeParams[5][0],
+    stage2_addlMult_: data_gen.mindscapeParams[5][1],
+    stage3_addlMult_: data_gen.mindscapeParams[5][2],
+  },
 } as const
 
 export default dm

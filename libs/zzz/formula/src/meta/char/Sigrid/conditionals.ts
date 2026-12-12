@@ -15,4 +15,5 @@ export const conditionals = {
     min: 0,
     max: 2,
   },
+  overflow: { sheet: 'Sigrid', name: 'overflow', type: 'bool' },
 } as const
