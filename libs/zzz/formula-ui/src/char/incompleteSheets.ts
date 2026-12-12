@@ -41,8 +41,8 @@ export const incompleteCharSheets: Partial<
   Norma: { note: kitNotModelled, issues: [57] },
   Promeia: { note: kitNotModelled, issues: [53] },
   Remielle: {
-    note: 'Ordinary Luminize assumes one teammate of the same level supplies all buildup. Absolute hit damage still needs verification. Mixed ordinary and Special stores are unavailable.',
-    issues: [172, 173],
+    note: 'Solo Attribute Flux is unverified. Add a teammate to enable direct damage targets. Ordinary Luminize assumes one teammate of the same level supplies all buildup. Absolute hit damage still needs verification. Mixed ordinary and Special stores are unavailable.',
+    issues: [172, 173, 176],
   },
   Seed: {
     note: 'Vanguard is not modelled correctly: the pick is wrong when Seed has the highest initial ATK, Seed herself can get the Vanguard buffs, and Besiege DMG% is not applied separately to Seed and the Vanguard.',
