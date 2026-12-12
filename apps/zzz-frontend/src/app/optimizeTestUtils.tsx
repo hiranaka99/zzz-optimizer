@@ -4,7 +4,7 @@ import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import PageOptimize from '@genshin-optimizer/zzz/page-optimize'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { createInstance } from 'i18next'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
@@ -63,9 +63,15 @@ export async function renderOptimize(
     </I18nextProvider>
   )
   const builds = await screen.findByRole('tab', { name: 'Optimize & Builds' })
-  if (openBuilds) {
-    fireEvent.click(builds)
-    await screen.findByText('Disc Filter Config')
-  }
+  if (openBuilds) await openBuildsTab(builds)
   return view
+}
+
+export async function openBuildsTab(tab: HTMLElement) {
+  fireEvent.click(tab)
+  // The first visit imports the Optimize panel before its controls can render.
+  await act(async () => {
+    await vi.dynamicImportSettled()
+  })
+  await screen.findByText('Disc Filter Config')
 }

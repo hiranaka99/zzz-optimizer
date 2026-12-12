@@ -6,7 +6,12 @@ import { initialWengine } from '@genshin-optimizer/zzz/db'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { act, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { renderOptimize, setupAnby, targetTurboVolt } from './optimizeTestUtils'
+import {
+  openBuildsTab,
+  renderOptimize,
+  setupAnby,
+  targetTurboVolt,
+} from './optimizeTestUtils'
 
 afterEach(() => {
   vi.useRealTimers()
@@ -102,8 +107,7 @@ it('defers search controls until first visit and keeps a running search across S
   await openSearch(1, false)
   expect(screen.queryByText('Optimize Wengine')).toBeNull()
   const builds = screen.getByRole('tab', { name: 'Optimize & Builds' })
-  fireEvent.click(builds)
-  await screen.findByText('Disc Filter Config')
+  await openBuildsTab(builds)
   const Worker = vi.fn(BrowserWorker)
   vi.stubGlobal('Worker', Worker)
   vi.useFakeTimers()
