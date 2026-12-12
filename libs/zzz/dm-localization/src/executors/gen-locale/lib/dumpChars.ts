@@ -2,6 +2,7 @@ import { dumpFile } from '@genshin-optimizer/common/pipeline'
 import { nameToKey } from '@genshin-optimizer/common/util'
 import {
   type CharacterKey,
+  graceHeaderOnlyAbilities,
   juFufuHeaderOnlyAbilities,
   sigridHeaderOnlyAbilities,
 } from '@genshin-optimizer/zzz/consts'
@@ -37,6 +38,7 @@ function getSkillStrings(data: CharacterData['skills']) {
   const skillExceptions = new Set([
     'StanceJougen',
     'StanceKagen',
+    ...graceHeaderOnlyAbilities,
     ...juFufuHeaderOnlyAbilities,
     'BasicAttackFallingPetalsDownfallFirstForm',
     'BasicAttackFallingPetalsDownfallSecondForm',

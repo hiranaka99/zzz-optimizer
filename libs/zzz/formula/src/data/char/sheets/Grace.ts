@@ -28,6 +28,7 @@ const { char } = own
 const { fullZap, grenadeHit, chargeConsumed, zapConsumed, abloom } =
   allBoolConditionals(key)
 const { exSpecialHit } = allNumConditionals(key, true, 0, dm.ability.stacks)
+const enhancedKit = cmpGE(char.potential, 1, 'infer', '')
 
 const sheet = register(
   key,
@@ -71,6 +72,30 @@ const sheet = register(
       0,
       { damageType1: 'dash' },
       'atk'
+    ),
+    // 3.4 HakushinData c89ce79, character/1181.json:722–726, 855–884.
+    // Logs A, B and D in #78: 1181020 splits one EX multiplier across
+    // the opening hit, six field ticks and the final hit.
+    dmgDazeAndAnomOverride(
+      dm,
+      'special',
+      'VortexClusterGrenadeBaseMultiplier',
+      0,
+      { attribute: 'electric', damageType1: 'exSpecial' },
+      'atk',
+      { cond: cmpGE(fullZap.ifOn(1), 1, enhancedKit, '') }
+    ),
+    // 1181019 is the extra Pulse throw's direct hit (NormalSp in #78).
+    // Abloom triggers separately on hit. See 1181.json:728–731, 945–974
+    // and ZenlessData e394577, Data/_unsorted/Lisa_Upgrade_01.json:318–351.
+    dmgDazeAndAnomOverride(
+      dm,
+      'special',
+      'PulseGrenadeMultiplier',
+      0,
+      { attribute: 'electric', damageType1: 'special' },
+      'atk',
+      { cond: enhancedKit }
     )
   ),
 

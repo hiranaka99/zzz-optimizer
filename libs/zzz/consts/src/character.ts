@@ -137,6 +137,12 @@ export function isSkillKey(tKey: string): tKey is SkillKey {
   return allSkillKeys.includes(tKey as SkillKey)
 }
 
+// The EX Special Attack and Pulse describe these extra grenades (3.4, character/1181.json:722–731).
+export const graceHeaderOnlyAbilities = [
+  'VortexClusterGrenadeBaseMultiplier',
+  'PulseGrenadeMultiplier',
+] as const
+
 // These hits have their own names but share Mountain King's Game's description.
 export const juFufuHeaderOnlyAbilities = [
   'DashAttackTigerSevenFormsMountainKingsGameMomentum',

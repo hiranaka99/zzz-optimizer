@@ -6315,6 +6315,8 @@ export const formulaCatalog = expandCatalog({
       SpecialAttackObstructionRemoval_0: 44,
       EXSpecialAttackSuperchargedObstructionRemoval_0: 45,
       SpecialAttackObstructionRemovalCycle_0: 44,
+      VortexClusterGrenadeBaseMultiplier_0: 45,
+      PulseGrenadeMultiplier_0: 44,
       ChainAttackCollaborativeConstruction_0: 46,
       UltimateDemolitionBlastBeware_0: 47,
       QuickAssistIncidentManagement_0: 48,
