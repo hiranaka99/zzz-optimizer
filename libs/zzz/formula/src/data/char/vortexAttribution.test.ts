@@ -62,6 +62,23 @@ it('lists the same Fire Vortex for the only Wind owner and Burn contributor', as
   expect(targets('Velina')).toEqual(targets('Burnice'))
 })
 
+// 3.4 tooltips_gen.json:396–399. Windswept settles the other Anomaly
+// regardless of which Wind agent owns the hit. Lumiflux cannot supply it.
+it('keeps Refringed Burn on both Vortex lists with Roxy as the Wind owner', async () => {
+  const active = conditionalEntries(
+    'Remielle',
+    'Remielle',
+    null
+  )('refringed', 1)
+  const targets = await squad(['Remielle', 'Roxy', 'Burnice'], [active])
+  expect(targets('Burnice').vortexDmgInst_fire).toBeGreaterThan(0)
+  expect(targets('Roxy')).toEqual(targets('Burnice'))
+  const missing = await squad(['Remielle', 'Roxy'], [active])
+  expect(missing('Roxy')).toEqual({})
+  const noWind = await squad(['Remielle', 'Burnice'], [active])
+  expect(noWind('Burnice')).toEqual({})
+})
+
 const select = conditionalEntries('Velina', 'Velina', null)
 
 // 3.4 char_Aria_gen.json:192–216. Her missing Core AP applies at every rank.
