@@ -366,6 +366,10 @@ it('distinguishes main stats by slot and keeps disc choices after dismissal', as
   const opener = screen.getByRole('button', { name: 'Disc filters' })
   expect(screen.getByText('Disc 6').textContent).toBe('Disc 6 0')
   fireEvent.click(opener)
+  for (const name of ['Minimum disc level', 'Maximum disc level']) {
+    expect(screen.getByRole('spinbutton', { name })).toBeTruthy()
+    expect(screen.getByRole('slider', { name })).toBeTruthy()
+  }
   const choice = (name: string, pressed: boolean) =>
     screen.getByRole('button', { name, pressed })
   expect(choice('Slot 4 main stat HP%', true)).toBeTruthy()
@@ -468,7 +472,9 @@ it('keeps disc cards stable for rainbow changes and applies the latest set selec
   const renderCard = vi.fn()
   await openOptimize({}, trackCards(renderCard))
   renderCard.mockClear()
-  fireEvent.click(screen.getByRole('button', { name: 'Disc filters' }))
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Disc filters' }))
+  })
   expect(renderCard).toHaveBeenCalled()
   renderCard.mockClear()
   fireEvent.click(screen.getByText('Allow rainbow builds'))

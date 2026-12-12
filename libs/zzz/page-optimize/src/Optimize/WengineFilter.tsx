@@ -184,7 +184,7 @@ function WengineCondSelector({ wengines }: { wengines: ICachedWengine[] }) {
           conditionals={conditionals}
           wengineKeys={wengineKeys}
         >
-          <Grid container spacing={1} columns={{ xs: 2, md: 3, lg: 4 }}>
+          <Grid container spacing={1} columns={{ xs: 1, sm: 2, md: 3, lg: 4 }}>
             {wengineKeys.map((d) => (
               <Grid key={d} size={1}>
                 <WengineCondCard wengineKey={d} count={counts[d]} />
