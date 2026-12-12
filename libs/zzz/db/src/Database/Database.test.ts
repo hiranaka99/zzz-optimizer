@@ -155,6 +155,25 @@ describe('cold hydration', () => {
 })
 
 describe('bulk edits', () => {
+  it('scans a reserved block only once per import when allocating sparse IDs', () => {
+    const db = new ZzzDatabase(1, createTestSandboxStorage())
+    const reserved = new Set(
+      Array.from({ length: 1000 }, (_, i) => `zzz_disc_${1000 + i}`)
+    )
+    let probes = 0
+    const has = reserved.has.bind(reserved)
+    reserved.has = (key) => {
+      probes++
+      return has(key)
+    }
+    for (let i = 0; i < 1000; i++) reserved.add(db.discs.generateKey(reserved))
+    expect(reserved.size).toBe(2000)
+    expect(has('zzz_disc_2999')).toBe(true)
+    expect(probes).toBeLessThanOrEqual(3000)
+    expect(db.discs.generateKey(new Set())).toBe('zzz_disc_0')
+    expect(db.discs.new(disc)).toBe('zzz_disc_0')
+  })
+
   it('timestamps a direct inventory clear once', () => {
     const db = new ZzzDatabase(1, createTestSandboxStorage())
     db.discs.new(disc)
@@ -225,6 +244,32 @@ describe('bulk edits', () => {
 })
 
 describe('Drive Disc import previews', () => {
+  it('validates each uploaded row once across options and isolates subsequent input edits', () => {
+    const db = new ZzzDatabase(1, createTestSandboxStorage())
+    const row = structuredClone(disc)
+    const input = {
+      ...testDatabaseJson,
+      discs: [
+        row,
+        { ...disc, substats: [{ key: 'hp_' as const, upgrades: 1 }] },
+      ],
+    }
+    const validate = vi.spyOn(db.discs, 'validate')
+    const preview = db.prepareZOODPreview(input)
+    row.substats[0].key = 'hp_'
+    for (const keep of [false, true])
+      for (const ignore of [false, true]) {
+        const { importedDatabase, importResult } = preview(keep, ignore)
+        expect(importResult.discs.invalid).toHaveLength(1)
+        expect(importedDatabase.discs.values[0].substats[0].key).toBe('atk_')
+      }
+    expect(validate).toHaveBeenCalledTimes(2)
+    expect(
+      db.previewZOOD(input, false, false).importResult.discs.invalid
+    ).toHaveLength(2)
+    expect(db.discs.size).toBe(0)
+  })
+
   it('round-trips an unchanged match, upgrade, collision and invalid row under every import option', () => {
     for (const keep of [false, true])
       for (const ignore of [false, true]) {

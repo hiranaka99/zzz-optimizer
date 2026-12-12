@@ -29,6 +29,7 @@ import {
 } from '@mui/material'
 import type { ElementType, ReactNode } from 'react'
 import { isValidElement, useContext, useId, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   CompareCalcContext,
   FormulaTextCacheContext,
@@ -489,6 +490,7 @@ function FormulaHelpIcon({
   fieldRead: BaseRead
 }) {
   const setDebugTarget = useSetDebugTarget()
+  const { t } = useTranslation('ui')
   const [open, setOpen] = useState(false)
   const id = useId()
   if (!computed.meta.tag) return null
@@ -498,7 +500,7 @@ function FormulaHelpIcon({
     <button
       type="button"
       style={helpStyle}
-      aria-label="Formula details"
+      aria-label={t('formulaDetails')}
       aria-describedby={open ? id : undefined}
       onFocus={() => setOpen(true)}
       onBlur={() => setOpen(false)}

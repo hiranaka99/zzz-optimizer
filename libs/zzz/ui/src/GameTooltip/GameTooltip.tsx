@@ -9,7 +9,16 @@ import {
   tooltipClasses,
 } from '@mui/material'
 import type { ReactNode, SyntheticEvent } from 'react'
-import { Suspense, useCallback, useRef, useState } from 'react'
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react'
+
+const enterDelay = 350
 
 const StyledTooltip = styled(({ className, ...props }: TooltipProps) => (
   <Tooltip {...props} arrow classes={{ popper: className }} />
@@ -24,7 +33,7 @@ const StyledTooltip = styled(({ className, ...props }: TooltipProps) => (
     backgroundColor: theme.palette.common.black,
     color: theme.palette.common.white,
     border: '1px solid rgba(255, 255, 255, 0.12)',
-    borderRadius: 10,
+    borderRadius: 12,
     boxShadow: '0 12px 32px rgba(0, 0, 0, 0.55)',
     // Scrolling lives on the inner box: overflow here would clip the arrow
     padding: 0,
@@ -50,6 +59,68 @@ export type TooltipWrapperProps = {
   children: ReactNode
   placement?: TooltipProps['placement']
   sx?: SxProps<Theme>
+}
+
+/** Keep the focus target stable and mount MUI only after hovering a row. */
+export function DeferredGameTooltip({
+  title,
+  children,
+  className,
+}: {
+  title: ReactNode
+  children: ReactNode
+  className: string
+}) {
+  const id = useId()
+  const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null)
+  const timer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+  function show(event: SyntheticEvent<HTMLButtonElement>) {
+    const target = event.currentTarget
+    window.clearTimeout(timer.current)
+    if (!anchor)
+      timer.current = window.setTimeout(() => setAnchor(target), enterDelay)
+  }
+  function dismiss() {
+    window.clearTimeout(timer.current)
+    setAnchor(null)
+  }
+  return (
+    <button
+      type="button"
+      className={className}
+      aria-describedby={anchor ? id : undefined}
+      onPointerEnter={show}
+      onFocus={show}
+      onPointerLeave={() => {
+        window.clearTimeout(timer.current)
+        // Give the pointer time to cross the gap to the portaled content.
+        if (anchor) timer.current = window.setTimeout(dismiss, 150)
+      }}
+      onBlur={dismiss}
+      onClick={(event) => {
+        dismiss()
+        if (!anchor && event.detail === 0) setAnchor(event.currentTarget)
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') dismiss()
+      }}
+    >
+      {children}
+      {anchor && (
+        <TooltipSurface
+          title={title}
+          id={id}
+          open
+          placement="top"
+          onClose={dismiss}
+          anchorEl={anchor}
+        >
+          <span hidden />
+        </TooltipSurface>
+      )}
+    </button>
+  )
 }
 
 /**
@@ -84,6 +155,33 @@ export function GameTooltip({
     suppressed.current = false
   }, [])
 
+  return (
+    <TooltipSurface
+      open={open}
+      onOpen={onOpen}
+      onClose={onClose}
+      enterDelay={enterDelay}
+      enterNextDelay={150}
+      placement={placement}
+      title={title}
+    >
+      <Box
+        ref={anchorRef}
+        onClickCapture={onClick}
+        onPointerLeave={onPointerLeave}
+        sx={sx}
+      >
+        {children}
+      </Box>
+    </TooltipSurface>
+  )
+}
+
+function TooltipSurface({
+  title,
+  anchorEl,
+  ...props
+}: TooltipProps & { anchorEl?: HTMLElement }) {
   // The game text loads after the tooltip has been placed around its
   // skeleton; re-place it as it grows so it can still flip away from an edge
   const popper = useRef<{ update: () => unknown } | null>(null)
@@ -102,28 +200,16 @@ export function GameTooltip({
 
   return (
     <StyledTooltip
-      open={open}
-      onOpen={onOpen}
-      onClose={onClose}
-      enterDelay={350}
-      enterNextDelay={150}
-      placement={placement}
-      slotProps={{ popper: { popperRef: setPopper } }}
+      {...props}
+      slotProps={{
+        popper: { ...(anchorEl && { anchorEl }), popperRef: setPopper },
+      }}
       title={
         <Box ref={contentRef} sx={scrollSx}>
           <Suspense fallback={<GameTooltipFallback />}>{title}</Suspense>
         </Box>
       }
-    >
-      <Box
-        ref={anchorRef}
-        onClickCapture={onClick}
-        onPointerLeave={onPointerLeave}
-        sx={sx}
-      >
-        {children}
-      </Box>
-    </StyledTooltip>
+    />
   )
 }
 

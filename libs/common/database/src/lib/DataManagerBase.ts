@@ -23,6 +23,8 @@ export class DataManagerBase<
   data: Partial<Record<CacheKey, CacheValue>> = Object.create(null)
   private count = 0
   private nextIndex = 0
+  // Each import reserves IDs in its own growing set, independently of storage.
+  private readonly reservedIndices = new WeakMap<Set<string>, number>()
   get size() {
     return this.count
   }
@@ -214,12 +216,15 @@ export class DataManagerBase<
     return this.dataKey
   }
   generateKey(keys?: Set<string>): string {
-    let index = keys?.size ?? Math.max(this.size, this.nextIndex)
+    let index = keys
+      ? Math.max(keys.size, this.reservedIndices.get(keys) ?? 0)
+      : Math.max(this.size, this.nextIndex)
     const prefix = this.goKeySingle
     while (true) {
       const key = `${prefix}_${index}`
       if (keys ? !keys.has(key) : !this.data[key as CacheKey]) {
-        if (!keys) this.nextIndex = index
+        if (keys) this.reservedIndices.set(keys, index)
+        else this.nextIndex = index
         return key
       }
       index++

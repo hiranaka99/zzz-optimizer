@@ -23,6 +23,15 @@ import type { ImportResult } from './exim'
 import { newImportResult } from './exim'
 import { currentDBVersion, migrateStorage, migrateZOOD } from './migrate'
 import { saveSlotSummary } from './slotSummary'
+
+function prepareUpload(input: IZZZDatabase) {
+  const zood = migrateZOOD(input)
+  // Scanner IDs can conflict with native duplicate resolution.
+  if (zood.source !== zzzSource)
+    zood.discs?.forEach((a) => delete (a as { id?: string })?.id)
+  return zood
+}
+
 export class ZzzDatabase extends Database {
   discs: DiscDataManager
   chars: CharacterDataManager
@@ -136,6 +145,24 @@ export class ZzzDatabase extends Database {
     keepNotInImport: boolean,
     ignoreDups: boolean
   ) {
+    return this.prepareZOODPreview(parsed)(keepNotInImport, ignoreDups)
+  }
+  /** One snapshot per upload. Option changes still match against the live inventory. */
+  prepareZOODPreview(parsed: IZZZDatabase) {
+    const { discs, ...rest } = prepareUpload(structuredClone(parsed))
+    const merge = this.discs.prepareImport(discs)
+    return (keepNotInImport: boolean, ignoreDups: boolean) => {
+      const importedDatabase = this.cloneForPreview()
+      const importResult = importedDatabase.applyImport(
+        structuredClone(rest),
+        keepNotInImport,
+        ignoreDups,
+        merge
+      )
+      return { importedDatabase, importResult }
+    }
+  }
+  private cloneForPreview() {
     const importedDatabase = new ZzzDatabase(this.dbIndex, new SandboxStorage())
     importedDatabase.chars.copyFrom(this.chars)
     importedDatabase.discs.copyFrom(this.discs)
@@ -150,26 +177,22 @@ export class ZzzDatabase extends Database {
       entry.data = entries[index].data
       entry.saveStorage()
     })
-    // Both migration and scanner ID removal mutate the import. Keep the
-    // parsed file intact for the next option change.
-    const importResult = importedDatabase.importZOOD(
-      structuredClone(parsed),
-      keepNotInImport,
-      ignoreDups
-    )
-    return { importedDatabase, importResult }
+    return importedDatabase
   }
   importZOOD(
     zood: IZenlessObjectDescription & IZZZDatabase,
     keepNotInImport: boolean,
     ignoreDups: boolean
   ): ImportResult {
-    zood = migrateZOOD(zood)
+    return this.applyImport(prepareUpload(zood), keepNotInImport, ignoreDups)
+  }
+  private applyImport(
+    zood: IZZZDatabase,
+    keepNotInImport: boolean,
+    ignoreDups: boolean,
+    merge?: ReturnType<DiscDataManager['prepareImport']>
+  ): ImportResult {
     const source = zood.source ?? 'Unknown'
-    // Some Scanners might carry their own id field, which would conflict with GO dup resolution.
-    if (source !== zzzSource) {
-      zood.discs?.forEach((a) => delete (a as { id?: string })?.id)
-    }
     const result: ImportResult = newImportResult(
       source,
       keepNotInImport,
@@ -199,7 +222,10 @@ export class ZzzDatabase extends Database {
 
     try {
       this.dbMeta.batchEdits(() => {
-        this.dataManagers.forEach((dm) => dm.importZOOD(zood, result))
+        this.dataManagers.forEach((dm) => {
+          if (dm === this.discs && merge) merge(this.discs, result)
+          else dm.importZOOD(zood, result)
+        })
         this.dataEntries.forEach((de) => de.importZOOD(zood, result))
       })
     } finally {

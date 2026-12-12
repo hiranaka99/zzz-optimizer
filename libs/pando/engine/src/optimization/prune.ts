@@ -49,6 +49,7 @@ type PruneResult<I extends OP, ID> = {
  * @param dynTagCat Tag category used by `compile` in the actual computation
  * @param minimum Minimum values for min constraint nodes.
  * @param topN The number of top builds to keep.
+ * @param ranks Original per-slot candidate order when equal scores must keep earlier builds.
  * @returns
  *    A new values for `nodes`, `candidates`, and `minimum`. The returned values are incompatible
  *    with the passed-in arguments (DO NOT mix them). Candidates may also change, so all related
@@ -60,7 +61,8 @@ export function prune<I extends OP, ID>(
   candidates: Candidate<ID>[][],
   dynTagCat: string,
   minimum: number[],
-  topN: number
+  topN: number,
+  ranks?: ReadonlyMap<ID, number>[]
 ): PruneResult<I, ID> {
   const state = new State(nodes, minimum, candidates, dynTagCat)
   if (candidates.some((slot) => !slot.length)) return state.reject()
@@ -70,7 +72,7 @@ export function prune<I extends OP, ID>(
     pruneBranches(state)
     if (!pruneRange(state, 1)) return state
     reaffine(state)
-    pruneBottom(state, topN)
+    pruneBottom(state, topN, ranks)
   }
   state.nodes = simplify(state.nodes)
   return state
@@ -258,14 +260,28 @@ export function pruneRange<ID>(state: State<OP, ID>, numReq: number) {
 }
 
 /** Remove candidates that are never in the `topN` builds */
-export function pruneBottom<ID>(state: State<OP, ID>, topN: number) {
+export function pruneBottom<ID>(
+  state: State<OP, ID>,
+  topN: number,
+  ranks?: ReadonlyMap<ID, number>[]
+) {
   if (state.candidates.every((slot) => slot.length <= topN)) return
   const monotonicities = [...state.monotonicities]
-  type Val = { incomp: number[]; inc: Record<string, number>; c: Candidate<ID> }
-  const candidates = state.candidates.map((comp) => {
+  type Val = {
+    incomp: number[]
+    inc: Record<string, number>
+    c: Candidate<ID>
+    rank: number
+  }
+  const candidates = state.candidates.map((comp, slot) => {
     if (comp.length <= topN) return comp
     const vals = comp.map((c) => {
-      const out: Val = { incomp: [], inc: {}, c }
+      const out: Val = {
+        incomp: [],
+        inc: {},
+        c,
+        rank: ranks?.[slot].get(c.id) ?? 0,
+      }
       for (const [cat, m] of monotonicities)
         if (m.inc)
           out.inc[cat] = c[cat] ?? 0 // increasing
@@ -287,13 +303,15 @@ export function pruneBottom<ID>(state: State<OP, ID>, topN: number) {
 
     return [...groups.values()]
       .flatMap((vals) => {
-        vals.sort(({ inc: a }, { inc: b }) => {
+        vals.sort(({ inc: a, rank: i }, { inc: b, rank: j }) => {
           const cat = revCats.find((cat) => a[cat] !== b[cat])
-          return cat === undefined ? 0 : b[cat] - a[cat] // assume non-NaN
+          return cat === undefined ? i - j : b[cat] - a[cat] // assume non-NaN
         })
-        return vals.filter(({ inc }, i) => {
+        return vals.filter(({ inc, rank }, i) => {
           let betterCount = 0
           for (let j = 0, extra = i - topN; j <= extra + betterCount; j++) {
+            // Monotonicity is weak. Even strictly better stats can tie on a cap.
+            if (vals[j].rank > rank) continue
             const other = vals[j].inc
             if (cats.every((cat) => other[cat] >= inc[cat]))
               if (++betterCount >= topN) return false

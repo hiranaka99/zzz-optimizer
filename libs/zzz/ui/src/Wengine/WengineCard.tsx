@@ -128,7 +128,7 @@ export function WengineCardObj({
           falseWrapper={falseWrapperFunc}
         >
           <CardContent>
-            <CardThemed bgt="light" sx={{ borderRadius: '11px' }}>
+            <CardThemed bgt="light" sx={{ borderRadius: '12px' }}>
               <CardContent
                 sx={{
                   display: 'flex',

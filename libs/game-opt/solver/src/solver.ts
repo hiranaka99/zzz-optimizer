@@ -1,7 +1,7 @@
 import type { Candidate, NumTagFree } from '@genshin-optimizer/pando/engine'
 import { prune } from '@genshin-optimizer/pando/engine'
 import type { BuildResult, CandidateGroup, Progress, Work } from './common.js'
-import { buildCount, minKeep, splitThreshold } from './common.js'
+import { buildCount, buildOrder, minKeep, splitThreshold } from './common.js'
 import { prepareGroups } from './grouped.js'
 import type { Command, ErrMsg, Response } from './workerHandle.js'
 
@@ -31,6 +31,7 @@ type ExcessWorks = { ty: 'work'; workers?: never; works: Work[] }
 export class Solver<ID extends string | number> {
   topN: number
   optThreshold: number
+  private readonly order
 
   info = new Map<Worker, WorkerInfo<ID>>()
   state: IdleWorkers | ExcessWorks
@@ -54,9 +55,10 @@ export class Solver<ID extends string | number> {
     if (!Number.isSafeInteger(numWorkers) || numWorkers < 1)
       throw new RangeError('Worker count must be a positive integer')
 
+    this.order = buildOrder(cfg.candidates)
     const { nodes, minimum, candidates, works, total } = cfg.filter
       ? prepareGroups(cfg, cfg.filter)
-      : prepareUnrestricted(cfg)
+      : prepareUnrestricted(cfg, this.order)
     let parallelism = 0
     for (const { count } of works) {
       progress.remaining += count
@@ -190,7 +192,7 @@ export class Solver<ID extends string | number> {
         // A stronger cutoff should reach the next assignment even when the
         // UI progress callback is throttled.
         const bestBuilds = [...this.info.values()].flatMap((i) => i.builds)
-        bestBuilds.sort((a, b) => b.value - a.value)
+        bestBuilds.sort(this.order.compare)
         const threshold =
           bestBuilds[this.topN - 1]?.value ?? Number.NEGATIVE_INFINITY
         if (threshold > this.optThreshold) {
@@ -225,14 +227,17 @@ export class Solver<ID extends string | number> {
   }
 }
 
-function prepareUnrestricted<ID>(cfg: SolverConfig<ID>) {
-  const { nodes, minimum, candidates } = prune(
-    cfg.nodes,
-    cfg.candidates,
-    'q',
-    cfg.minimum,
-    cfg.topN
-  )
+function prepareUnrestricted<ID>(
+  cfg: SolverConfig<ID>,
+  order: ReturnType<typeof buildOrder<ID>>
+) {
+  const {
+    nodes,
+    minimum,
+    candidates: pruned,
+  } = prune(cfg.nodes, cfg.candidates, 'q', cfg.minimum, cfg.topN, order.ranks)
+  // Workers derive their own tie ranks from the initialization payload.
+  const candidates = order.restore(pruned)
   const ids = candidates.map((slot) => slot.map((c) => c.id))
   const count = buildCount(ids)
   const works = count ? [{ ids, count }] : []

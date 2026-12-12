@@ -10,11 +10,17 @@ import page_home from '../../../../libs/zzz/localization/assets/locales/en/page_
 it('shares a pending release request and reuses the rendered notes on return', async () => {
   const i18n = createInstance()
   await i18n.init({ lng: 'en', resources: { en: { page_home, ui: {} } } })
+  i18n.addResources('en', 'page_home', {
+    'patchNotes.loading': 'Fetching notes…',
+    'patchNotes.unavailable': 'No release notes available',
+  })
   let respond!: (response: Response) => void
   const response = new Promise<Response>((resolve) => {
     respond = resolve
   })
-  const fetchNotes = vi.fn(() => response)
+  const fetchNotes = vi
+    .fn(() => response)
+    .mockResolvedValueOnce(new Response(null, { status: 503 }))
   vi.stubGlobal('fetch', fetchNotes)
   onTestFinished(() => {
     vi.unstubAllGlobals()
@@ -29,12 +35,16 @@ it('shares a pending release request and reuses the rendered notes on return', a
       </I18nextProvider>
     </StrictMode>
   )
+  const failed = render(home)
+  expect(await screen.findByText('No release notes available')).toBeTruthy()
+  failed.unmount()
+  expect(fetchNotes).toHaveBeenCalledTimes(1)
   const first = render(home)
   expect(screen.getByText('Quick Links')).toBeTruthy()
-  expect(screen.getByText('Loading...')).toBeTruthy()
+  expect(screen.getByText('Fetching notes…')).toBeTruthy()
   first.unmount()
   const second = render(home)
-  expect(fetchNotes).toHaveBeenCalledTimes(1)
+  expect(fetchNotes).toHaveBeenCalledTimes(2)
   await act(async () => {
     respond(Response.json({ body: '~~Retired~~' }))
   })
@@ -43,5 +53,5 @@ it('shares a pending release request and reuses the rendered notes on return', a
   second.unmount()
   render(home)
   expect(await screen.findByText('Retired')).toBeTruthy()
-  expect(fetchNotes).toHaveBeenCalledTimes(1)
+  expect(fetchNotes).toHaveBeenCalledTimes(2)
 })

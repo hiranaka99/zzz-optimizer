@@ -10,14 +10,27 @@ export function splitSubwork(
 ): Subwork | Subwork[] {
   const { progress, topN } = worker
   let { nodes, minimum, candidates } = subwork
-  const pruned = prune(nodes, candidates, 'q', minimum, topN)
+  const pruned = prune(
+    nodes,
+    candidates,
+    'q',
+    minimum,
+    topN,
+    worker.order.ranks
+  )
   ;({ nodes, minimum, candidates } = pruned)
   const count = buildCount(candidates)
   progress.skipped += subwork.count - count
   progress.remaining -= subwork.count - count
 
   if (!count) return []
-  if (count <= splitThreshold) return { nodes, candidates, minimum, count }
+  if (count <= splitThreshold)
+    return {
+      nodes,
+      candidates: worker.order.restore(candidates),
+      minimum,
+      count,
+    }
   const { cndRanges, monotonicities } = pruned
   return splitCandidates(candidates, cndRanges, monotonicities).map(
     (candidates) => {

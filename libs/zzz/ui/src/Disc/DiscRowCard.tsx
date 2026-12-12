@@ -14,12 +14,14 @@ import {
 import { useDatabaseContext, useDisc } from '@genshin-optimizer/zzz/db-ui'
 import { StatIcon } from '@genshin-optimizer/zzz/svgicons'
 import type { ISubstat } from '@genshin-optimizer/zzz/zood'
-import { Paper, Popper, Skeleton, styled } from '@mui/material'
-import { memo, Suspense, useState } from 'react'
+import { styled } from '@mui/material'
+import { memo } from 'react'
 import { StatDisplay } from '../Character/StatDisplay'
 import { InventoryActions } from '../Components/InventoryActions'
 import { ZCard } from '../Components/ZCard'
-import { type DiscInventoryLabels, DiscSet2p, DiscSet4p } from './DiscTrans'
+import { DiscSetTooltipContent } from '../GameTooltip/DiscSetTooltip'
+import { DeferredGameTooltip } from '../GameTooltip/GameTooltip'
+import type { DiscInventoryLabels } from './DiscTrans'
 
 export const DISC_ROW_CARD_HEIGHT_PX = 156
 
@@ -60,6 +62,13 @@ const Card = styled(ZCard, { shouldForwardProp: (key) => key !== 'rarity' })<{
     alignItems: 'baseline',
     gap: 6,
     fontWeight: 'bold',
+  },
+  '& .name': {
+    background: 'none',
+    color: 'inherit',
+    padding: 0,
+    border: 0,
+    cursor: 'help',
   },
   '& .name > span, & .main > span:first-of-type': {
     overflow: 'hidden',
@@ -113,7 +122,6 @@ export const DiscRowCard = memo(function DiscRowCard({
 }) {
   const { database } = useDatabaseContext()
   const disc = useDisc(discId)
-  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   if (!disc) return null
   const { slotKey, setKey, rarity, level, mainStatKey, substats, location } =
     disc
@@ -125,41 +133,13 @@ export const DiscRowCard = memo(function DiscRowCard({
         <span className="level">{level}</span>
       </div>
       <div className="details">
-        <div
+        <DeferredGameTooltip
           className="name"
-          onPointerEnter={(event) => setAnchor(event.currentTarget)}
-          onPointerLeave={() => setAnchor(null)}
+          title={<DiscSetTooltipContent setKey={setKey} />}
         >
           <span>{labels.names[setKey]}</span>
           <small>{slot}</small>
-        </div>
-        {anchor && (
-          <Popper
-            open
-            anchorEl={anchor}
-            placement="top"
-            role="tooltip"
-            sx={{ zIndex: 'tooltip', pointerEvents: 'none' }}
-          >
-            <Paper
-              sx={{
-                p: 1,
-                maxWidth: 500,
-                bgcolor: 'common.black',
-                typography: 'body2',
-              }}
-            >
-              <Suspense fallback={<Skeleton width={200} />}>
-                <div>
-                  2-Piece Set: <DiscSet2p setKey={setKey} />
-                </div>
-                <div>
-                  4-Piece Set: <DiscSet4p setKey={setKey} />
-                </div>
-              </Suspense>
-            </Paper>
-          </Popper>
-        )}
+        </DeferredGameTooltip>
         <div className="main">
           <StatDisplay statKey={mainStatKey} />
           <span>

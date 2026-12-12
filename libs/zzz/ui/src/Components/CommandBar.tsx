@@ -68,6 +68,7 @@ export function CommandBar({
           top: HEADER_HEIGHT_VAR,
           zIndex: theme.zIndex.appBar - 1,
           bgcolor: 'rgba(12, 15, 26, 0.96)',
+          backdropFilter: 'blur(6px)',
           borderBottom: `1px solid ${theme.palette.contentLight.main}`,
           mx: { xs: -0.5, sm: -1 },
           px: { xs: 0.5, sm: 1 },

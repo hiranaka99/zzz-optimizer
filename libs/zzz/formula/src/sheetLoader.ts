@@ -1,3 +1,35 @@
+import type { CharacterKey, WengineKey } from '@genshin-optimizer/zzz/consts'
+
+type Pending = Promise<unknown> | undefined
+type TeamLoader = (
+  characters: readonly CharacterKey[],
+  engines: readonly WengineKey[]
+) => Pending
+
+/** Leave warm reads synchronous so they never suspend a render. */
+export function teamSheetLoader(
+  character: (key: CharacterKey) => Pending,
+  engine: (key: WengineKey) => Pending,
+  prerequisite?: TeamLoader
+): TeamLoader {
+  return (characters, engines) => {
+    const pending = new Set<Promise<unknown>>()
+    const base = prerequisite?.(characters, engines)
+    if (base) pending.add(base)
+    for (const key of characters) {
+      const request = character(key)
+      if (request) pending.add(request)
+    }
+    for (const key of engines) {
+      const request = engine(key)
+      if (request) pending.add(request)
+    }
+    return pending.size > 1
+      ? Promise.all(pending)
+      : pending.values().next().value
+  }
+}
+
 /** Share requests across concurrent renders. A warm read is synchronous. */
 export function sheetLoader<K extends string, S>(
   load: (key: K) => Promise<{ default: S }>,

@@ -124,8 +124,8 @@ function PatchNotesCard() {
         sx={{ padding: '16px 16px 0 16px' }}
       />
       <CardContent>
-        {text === undefined && 'Loading...'}
-        {text === null && 'Patch notes unavailable.'}
+        {text === undefined && t('patchNotes.loading')}
+        {text === null && t('patchNotes.unavailable')}
         {text && <ReleaseMarkdown text={text} />}
       </CardContent>
     </CardThemed>

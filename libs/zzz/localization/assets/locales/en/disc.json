@@ -1,5 +1,13 @@
 {
   "editor": {
+    "scanInfo": {
+      "title": "How to scan screenshots",
+      "language": "The scanner only supports screenshots in English.",
+      "full": "Open your inventory and take a screenshot of the whole game window. On Windows, press <strong>Alt + Print Screen</strong>.",
+      "fullAlt": "Full game inventory screenshot",
+      "crop": "If the scanner can't read the screenshot, crop it to the Drive Disc details. On Windows, press <strong>Windows + Shift + S</strong> to select the area.",
+      "cropAlt": "Cropped Drive Disc details"
+    },
     "title": "Disc Editor",
     "rarity": "Rarity",
     "level": "Level",
