@@ -1,5 +1,6 @@
 import { read } from '@genshin-optimizer/pando/engine'
 import { Solver, type SolverConfig } from './index.js'
+import type { Command, ProgressMsg } from './workerHandle.js'
 
 function config(): SolverConfig<number> {
   return {
@@ -29,28 +30,103 @@ afterEach(() => {
 
 class BrowserWorker {
   terminate = vi.fn()
-  postMessage() {}
+  commands: Command[] = []
+  postMessage(command: Command) {
+    this.commands.push(command)
+  }
   onmessage?: (event: MessageEvent) => void
   onerror?: (event: ErrorEvent) => void
   onmessageerror?: (event: MessageEvent) => void
 
+  report(update: Partial<ProgressMsg> = {}) {
+    const data: ProgressMsg = {
+      ty: 'progress',
+      computed: 0,
+      failed: 0,
+      skipped: 0,
+      remaining: 0,
+      total: 0,
+      idle: true,
+      builds: [],
+      ...update,
+    }
+    this.onmessage?.(new MessageEvent('message', { data }))
+  }
+
   complete() {
-    this.onmessage?.(
-      new MessageEvent('message', {
-        data: {
-          ty: 'progress',
-          computed: 1,
-          failed: 0,
-          skipped: 0,
-          remaining: 0,
-          total: 1,
-          idle: false,
-          builds: [{ ids: [1, 2], value: 13 }],
-        },
-      })
-    )
+    this.report({ computed: 1, total: 1, builds: [{ ids: [1, 2], value: 13 }] })
   }
 }
+
+test.each([1, 3])(
+  'broadcasts the Nth score as soon as %i worker(s) report enough builds',
+  async (numWorkers) => {
+    const Worker = vi.fn(BrowserWorker)
+    vi.stubGlobal('Worker', Worker)
+    const cfg = largeSearch()
+    const ids = cfg.candidates.map((slot) => slot.map((c) => c.id))
+    const filter = ids[0].map((id) => [[id], ...ids.slice(1)])
+    const solver = new Solver({ ...cfg, filter, numWorkers })
+    const workers = Worker.mock.instances
+    for (const worker of workers) worker.report()
+    const builds = Array.from({ length: 10 }, (_, i) => ({
+      ids: [i],
+      value: 40 + i,
+    }))
+    workers[0].report({
+      builds: builds.slice(1),
+      computed: 9,
+      idle: false,
+      remaining: 100,
+    })
+    expect(solver.optThreshold).toBe(Number.NEGATIVE_INFINITY)
+    workers.at(-1)!.report({
+      builds: numWorkers === 1 ? builds : builds.slice(0, 1),
+      computed: 1,
+      idle: false,
+      remaining: 99,
+    })
+    for (const worker of workers)
+      expect(worker.commands).toContainEqual({ ty: 'config', threshold: 40 })
+    solver.terminate('cancel')
+    await expect(solver.results).rejects.toBe('cancel')
+  }
+)
+
+test('idle workers keep stealing after the central queue drains, with one request per donor in flight', async () => {
+  const Worker = vi.fn(BrowserWorker)
+  vi.stubGlobal('Worker', Worker)
+  const cfg = largeSearch()
+  const solver = new Solver(cfg)
+  const [donor, second, third] = Worker.mock.instances
+  const requests = () => donor.commands.filter((c) => c.ty === 'work?')
+  donor.report()
+  second.report()
+  third.report()
+  expect(requests()).toHaveLength(1)
+
+  const ids = cfg.candidates.map((slot) => slot.map((c) => c.id))
+  const share = (first: number) => ({
+    ids: [[first, first + 1], ...ids.slice(1)],
+    count: 2_000_000,
+  })
+  const donate = (...works: ReturnType<typeof share>[]) =>
+    donor.onmessage?.(
+      new MessageEvent('message', { data: { ty: 'add', works } })
+    )
+  donate(share(0), share(2))
+  second.report({ computed: 2_000_000 })
+  third.report({ computed: 2_000_000 })
+  expect(requests()).toHaveLength(2)
+  donate(share(4), share(6))
+  expect(second.commands.at(-1)).toEqual({ ty: 'add', works: [share(4)] })
+  expect(third.commands.at(-1)).toEqual({ ty: 'add', works: [share(6)] })
+  donor.report({ computed: 2_000_000 })
+  second.report({ computed: 2_000_000 })
+  third.report({ computed: 2_000_000 })
+  await expect(solver.results).resolves.toEqual([])
+  expect(solver.progress).toMatchObject({ remaining: 0, computed: 10_000_000 })
+})
 
 test('a search with no eligible builds finishes without starting workers', async () => {
   const Worker = vi.fn(BrowserWorker)
