@@ -13,6 +13,7 @@ import {
   ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
 import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
+import { i18n as formulaI18n } from '@genshin-optimizer/zzz/i18n'
 import PageOptimize from '@genshin-optimizer/zzz/page-optimize'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
@@ -21,6 +22,7 @@ import { createInstance } from 'i18next'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
 import { vi } from 'vitest'
+import char_Anby_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/char_Anby_gen.json'
 import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
 import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
 import char_Remielle from '../../../../libs/zzz/localization/assets/locales/en/char_Remielle.json'
@@ -102,6 +104,8 @@ export async function renderOptimize(
       }
     )
   const i18n = createInstance()
+  // Ability hit parameters are looked up outside React by the formula labels.
+  formulaI18n.addResourceBundle('en', 'char_Anby_gen', char_Anby_gen)
   await i18n.init({
     lng: 'en',
     resources: {
@@ -112,6 +116,7 @@ export async function renderOptimize(
         page_optimize,
         wengineNames_gen,
         charNames_gen,
+        char_Anby_gen,
         char_Remielle,
         wengine_OdeOfResurrectedWings,
         sheet,

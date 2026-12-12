@@ -1,42 +1,64 @@
-import { DropdownButton } from '@genshin-optimizer/common/ui'
 import {
-  useCharacterContext,
-  useDatabaseContext,
-} from '@genshin-optimizer/zzz/db-ui'
-import { sameFormula } from '@genshin-optimizer/zzz/formula'
-import {
-  OptFormulaSections,
   OptTargetDebugHelp,
   OptTargetSelectedLabel,
-  OrdinaryLuminizeStatus,
-  refFromJoinedRow,
-  useCharCatalogRows,
-  useOptCategoryCollapse,
   useResolvedOptTarget,
-  useZzzCalcContext,
 } from '@genshin-optimizer/zzz/formula-ui'
-import { Box } from '@mui/material'
+import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
+import {
+  Box,
+  Button,
+  ClickAwayListener,
+  Paper,
+  Popper,
+  Skeleton,
+} from '@mui/material'
+import { type Ref, Suspense, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { OptTargetFieldMenuItem } from './OptTargetFieldMenuItem'
+import { TargetPicker } from './TargetPicker'
 
-export function OptSelector() {
-  const character = useCharacterContext()
-  const characterKey = character?.key
-  const { database } = useDatabaseContext()
-  const calc = useZzzCalcContext()
+export function OptSelector({ ref }: { ref?: Ref<HTMLButtonElement> }) {
   const { t } = useTranslation('page_optimize')
   const { ref: currentRef, tag, calcRead } = useResolvedOptTarget()
-  const { statRows, categorySections, otherRows } = useCharCatalogRows(
-    characterKey,
-    calc
-  )
-  const collapse = useOptCategoryCollapse()
+  const id = useId()
+  const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null)
+  function dismiss() {
+    setAnchor(null)
+    anchor?.focus({ preventScroll: true })
+  }
 
   return (
-    <DropdownButton
-      color={tag ? 'success' : 'warning'}
-      title={
-        currentRef ? (
+    <>
+      <Button
+        ref={ref}
+        id={id}
+        aria-haspopup="dialog"
+        aria-controls={anchor ? `${id}-picker` : undefined}
+        aria-expanded={!!anchor}
+        endIcon={<KeyboardArrowDownIcon />}
+        onMouseDown={(event) => {
+          // Keep the search from dismissing on blur before the toggle click.
+          if (anchor) event.preventDefault()
+        }}
+        onClick={(event) =>
+          anchor ? dismiss() : setAnchor(event.currentTarget)
+        }
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === 'ArrowDown') {
+            event.preventDefault()
+            setAnchor(event.currentTarget)
+          }
+        }}
+        color={tag ? 'success' : 'warning'}
+        variant={tag ? 'outlined' : undefined}
+        sx={{
+          height: '100%',
+          minWidth: 0,
+          maxWidth: '100%',
+          width: '100%',
+          justifyContent: 'flex-start',
+        }}
+      >
+        {currentRef ? (
           <Box
             sx={{
               display: 'flex',
@@ -44,7 +66,8 @@ export function OptSelector() {
               alignItems: 'center',
               minWidth: 0,
               overflow: 'hidden',
-              textWrap: 'nowrap',
+              whiteSpace: 'normal',
+              overflowWrap: 'anywhere',
             }}
           >
             <strong>{t(tag ? 'target' : 'unavailableTarget')}</strong>
@@ -53,48 +76,47 @@ export function OptSelector() {
           </Box>
         ) : (
           t('selectTarget')
-        )
-      }
-      variant={tag ? 'outlined' : undefined}
-      sx={{
-        height: '100%',
-        minWidth: 0,
-        maxWidth: '100%',
-        width: '100%',
-        justifyContent: 'flex-start',
-      }}
-    >
-      {characterKey === 'Remielle' && (
-        <Box
-          sx={{ px: 2, py: 1, typography: 'body2' }}
-          onClick={(event) => event.stopPropagation()}
-          onKeyDown={(event) => event.stopPropagation()}
-        >
-          <OrdinaryLuminizeStatus />
-        </Box>
-      )}
-      {characterKey && (
-        <OptFormulaSections
-          statRows={statRows}
-          otherRows={otherRows}
-          categorySections={categorySections}
-          collapse={collapse}
-          renderRow={(row) => {
-            const formulaRef = refFromJoinedRow(row)
-            if (!formulaRef) return null
-            return (
-              <OptTargetFieldMenuItem
-                key={`${formulaRef.sheet}:${formulaRef.name}`}
-                formulaRef={formulaRef}
-                selected={sameFormula(currentRef, formulaRef)}
-                onSelect={() =>
-                  database.teams.setFrame0(characterKey, { ref: formulaRef })
-                }
-              />
-            )
-          }}
-        />
-      )}
-    </DropdownButton>
+        )}
+      </Button>
+      <Popper
+        disablePortal
+        anchorEl={anchor}
+        open={!!anchor}
+        placement="bottom-start"
+        sx={{ zIndex: 1 }}
+      >
+        <ClickAwayListener onClickAway={() => setAnchor(null)}>
+          <Paper
+            role="dialog"
+            id={`${id}-picker`}
+            aria-labelledby={id}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
+                event.preventDefault()
+                dismiss()
+              }
+            }}
+            onBlur={(event) => {
+              if (
+                event.relatedTarget &&
+                !event.currentTarget.contains(event.relatedTarget)
+              )
+                setAnchor(null)
+            }}
+            sx={{
+              width: 440,
+              maxWidth: 'calc(100vw - 16px)',
+              maxHeight: '60dvh',
+              overflow: 'auto',
+              p: 1,
+            }}
+          >
+            <Suspense fallback={<Skeleton height={64} />}>
+              <TargetPicker currentRef={currentRef} onSelect={dismiss} />
+            </Suspense>
+          </Paper>
+        </ClickAwayListener>
+      </Popper>
+    </>
   )
 }
