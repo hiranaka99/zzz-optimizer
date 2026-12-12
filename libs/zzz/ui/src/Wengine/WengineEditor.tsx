@@ -96,7 +96,12 @@ export function WengineEditor({
     <ModalWrapper
       open={!!propWengineId}
       onClose={onClose}
-      containerProps={{ maxWidth: 'md' }}
+      containerProps={{
+        maxWidth: 'md',
+        role: 'dialog',
+        'aria-modal': true,
+        'aria-label': t('edit'),
+      }}
     >
       <CardThemed bgt="light">
         <WengineSelectionModal

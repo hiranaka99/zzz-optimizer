@@ -263,7 +263,11 @@ async function checkWengines(page) {
     .waitFor()
   assert.equal(await picker.inputValue(), 'Anby')
   await card(count).getByRole('button', { name: 'Edit Wengine' }).click()
-  await page.getByRole('dialog').waitFor()
+  const editor = page.getByRole('dialog', { name: 'Edit Wengine' })
+  await editor.waitFor()
+  await page.keyboard.press('Escape')
+  await editor.waitFor({ state: 'hidden' })
+  await card(count).getByRole('button', { name: 'Edit Wengine' }).waitFor()
 }
 
 async function checkBackup(browser) {
