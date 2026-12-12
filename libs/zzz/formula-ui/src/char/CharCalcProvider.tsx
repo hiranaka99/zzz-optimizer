@@ -29,7 +29,6 @@ import {
 import type {
   DiscIds,
   ICachedCharacter,
-  OptFrame,
   Team,
   TeamConditional,
 } from '@genshin-optimizer/zzz/db'
@@ -37,6 +36,7 @@ import { getTeamFrame0, teamCharacterKeys } from '@genshin-optimizer/zzz/db'
 import {
   useCharacter,
   useDiscs,
+  useTeamSlice,
   useWengine,
 } from '@genshin-optimizer/zzz/db-ui'
 import type { TagMapNodeEntries } from '@genshin-optimizer/zzz/formula'
@@ -78,18 +78,19 @@ export function CharCalcProvider({
 }) {
   const member0 = useCharacterAndEquipment(character, wengineId, discIds)
   const fullTeammateEntries = useFullTeammateMemberEntries(team, character.key)
+  const inputs = useTeamSlice(team, calculatorInputs)
 
   const calc = useMemo(
     () =>
       zzzCalculatorWithEntries(
         buildTeamCalculatorEntries({
           character,
-          team,
+          team: inputs,
           member0,
           fullTeammateEntries,
         })
       ),
-    [member0, fullTeammateEntries, team, character]
+    [member0, fullTeammateEntries, inputs, character]
   )
   // New map per calc so formula tooltips do not reuse stale nodes after gear/opt changes.
   const formulaTextCache = useMemo(() => calc && new Map(), [calc])
@@ -103,6 +104,26 @@ export function CharCalcProvider({
   )
 }
 
+function calculatorInputs(team: Team) {
+  const frames = team.frames.length ? team.frames : [getTeamFrame0(team)]
+  return {
+    members: teamCharacterKeys(team),
+    enemyLvl: team.enemyLvl,
+    enemyDef: team.enemyDef,
+    enemyStunMultiplier: team.enemyStunMultiplier,
+    frames: frames.map(
+      ({ critMode, conditionals, bonusStats, enemyStats }) => ({
+        critMode,
+        conditionals,
+        bonusStats,
+        enemyStats,
+      })
+    ),
+  }
+}
+
+type CalculatorInputs = ReturnType<typeof calculatorInputs>
+
 function buildTeamCalculatorEntries({
   character,
   team,
@@ -110,25 +131,24 @@ function buildTeamCalculatorEntries({
   fullTeammateEntries = EMPTY_ENTRIES,
 }: {
   character: ICachedCharacter
-  team: Team
+  team: CalculatorInputs
   member0: TagMapNodeEntries
   fullTeammateEntries?: TagMapNodeEntries
 }) {
-  const frames = team.frames.length > 0 ? team.frames : [getTeamFrame0(team)]
   return [
-    ...teamData(teamCharacterKeys(team)),
+    ...teamData(team.members),
     ...member0,
     // Teammate char/wengine/disc (src = teammate) for team-buff formulas.
     // Also supplies specialty/faction/attribute counts via sheet reread.
     ...fullTeammateEntries,
     ...enemyStatEntries(team),
-    ...frames.flatMap((frame, index) =>
+    ...team.frames.flatMap((frame, index) =>
       presetFrameEntries(frame, presets[index] ?? 'preset0', character.key)
     ),
   ]
 }
 
-function enemyStatEntries(team: Team): TagMapNodeEntries {
+function enemyStatEntries(team: CalculatorInputs): TagMapNodeEntries {
   return [
     enemy.common.lvl.add(team.enemyLvl),
     enemy.common.def.add(team.enemyDef),
@@ -138,7 +158,7 @@ function enemyStatEntries(team: Team): TagMapNodeEntries {
 }
 
 function presetFrameEntries(
-  frame: OptFrame,
+  frame: CalculatorInputs['frames'][number],
   preset: (typeof presets)[number],
   characterKey: CharacterKey
 ): TagMapNodeEntries {
