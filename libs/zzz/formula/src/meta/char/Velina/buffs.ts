@@ -1,5 +1,27 @@
 // WARNING: Generated file, do not modify
 export const buffs = {
+  ability_sweeping_dazeInc_: {
+    sheet: 'Velina',
+    name: 'ability_sweeping_dazeInc_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'dazeInc_',
+      sheet: 'Velina',
+      name: 'ability_sweeping_dazeInc_',
+    },
+  },
+  ability_sweeping_anomBuildup_: {
+    sheet: 'Velina',
+    name: 'ability_sweeping_anomBuildup_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'anomBuildup_',
+      sheet: 'Velina',
+      name: 'ability_sweeping_anomBuildup_',
+    },
+  },
   m4_atk_: {
     sheet: 'Velina',
     name: 'm4_atk_',
