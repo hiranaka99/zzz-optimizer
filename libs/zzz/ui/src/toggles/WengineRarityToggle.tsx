@@ -34,6 +34,10 @@ export function WengineRarityToggle({
             minWidth: xs ? 0 : '6em',
             display: 'flex',
             gap: xs ? 0 : 1,
+            '&&&.Mui-selected': {
+              color: 'common.black',
+              '&:hover': { color: 'common.white' },
+            },
           }}
           onClick={() => onChange(rarityHandler(value, wrk))}
         >
@@ -43,7 +47,11 @@ export function WengineRarityToggle({
             }}
           >
             <strong>{wrk}</strong>
-            <Chip label={totals[wrk]} size="small" />
+            <Chip
+              label={totals[wrk]}
+              size="small"
+              sx={{ bgcolor: 'contentDark.main', color: 'common.white' }}
+            />
           </Box>
         </ToggleButton>
       ))}

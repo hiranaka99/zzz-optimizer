@@ -34,7 +34,6 @@ import { StatDisplay } from '../Character/StatDisplay'
 import { ZCard } from '../Components'
 import { WengineTooltip } from '../GameTooltip'
 import { WengineSubstatDisplay } from './WengineSubstatDisplay'
-import { WengineName } from './WengineTrans'
 
 const wenginePhaseIconsMap: Record<PhaseKey, WenginePhaseKey> = {
   1: 'p1',
@@ -83,7 +82,7 @@ export function WengineCardObj({
   setLocation?: (lk: LocationKey) => void
   extraButtons?: JSX.Element
 }) {
-  const { t } = useTranslation('ui')
+  const { t } = useTranslation(['page_wengine', 'wengineNames_gen'])
   const wrapperFunc = useCallback(
     (children: ReactNode) => (
       <CardActionArea onClick={() => onClick?.()}>{children}</CardActionArea>
@@ -98,9 +97,10 @@ export function WengineCardObj({
   if (!key)
     return (
       <CardThemed>
-        <Typography color="error">Error: Wengine not found</Typography>
+        <Typography color="error">{t('notFound')}</Typography>
       </CardThemed>
     )
+  const name = t(`wengineNames_gen:${key}`)
   const wengineStat = getWengineStat(key)
   const wengineStats = getWengineStats(key, level, phase, modification)
 
@@ -163,13 +163,13 @@ export function WengineCardObj({
                         src={specialtyDefIcon(wengineStat.type)}
                       />
                     }{' '}
-                    <WengineName wKey={key} />
+                    {name}
                   </Typography>
                   <Box
                     component="img"
                     loading="lazy"
                     decoding="async"
-                    alt="Wengine Image"
+                    alt=""
                     src={wengineAsset(key, 'icon')}
                     sx={{
                       width: '150px',
@@ -191,7 +191,7 @@ export function WengineCardObj({
                     }}
                     variant="h6"
                   >
-                    Lv.{level}
+                    {t('card.level', { value: level })}
                   </Typography>
                   <Box>
                     <ImgIcon
@@ -270,7 +270,7 @@ export function WengineCardObj({
           >
             {!!onEdit && (
               <BootstrapTooltip
-                title={<Typography>{t('edit')}</Typography>}
+                title={t('card.edit', { name, level, phase })}
                 placement="top"
                 arrow
               >

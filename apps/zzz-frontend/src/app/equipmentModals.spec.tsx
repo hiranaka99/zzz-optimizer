@@ -1,5 +1,5 @@
 import { createTestDBStorage } from '@genshin-optimizer/common/database'
-import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import PageCharacter from '@genshin-optimizer/zzz/page-characters'
 import { theme } from '@genshin-optimizer/zzz/theme'
@@ -19,9 +19,13 @@ import { type ReactNode, StrictMode, useState } from 'react'
 import { I18nextProvider } from 'react-i18next'
 
 import { MemoryRouter } from 'react-router-dom'
+import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
 import discNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/discNames_gen.json'
+import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
 import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
 import page_characters from '../../../../libs/zzz/localization/assets/locales/en/page_characters.json'
+import page_wengine from '../../../../libs/zzz/localization/assets/locales/en/page_wengine.json'
+import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
 
 const i18n = createInstance()
 beforeAll(async () => {
@@ -32,7 +36,10 @@ beforeAll(async () => {
         disc,
         discNames_gen,
         page_characters,
-        charNames_gen: { Anby: 'Anby' },
+        page_wengine,
+        ui,
+        wengineNames_gen,
+        charNames_gen,
       },
     },
   })
@@ -329,8 +336,37 @@ it('keeps idle agent cards still and shows updated mindscapes before opening the
   ).toBeTruthy()
 }, 70000)
 
+it('finds a swap candidate by display name and by the previous compact key', () => {
+  const db = new ZzzDatabase(1, createTestDBStorage())
+  db.wengines.new(initialWengine('TheBrimstone'))
+  db.wengines.new(initialWengine('StarlightEngine'))
+  render(
+    page(
+      db,
+      <WengineSwapModal
+        show
+        onChangeId={vi.fn()}
+        onClose={vi.fn()}
+        wengineId=""
+        wengineTypeKey="attack"
+      />
+    )
+  )
+  const search = screen.getByRole('textbox', { name: 'W-Engine name' })
+  expect(screen.getByText(wengineNames_gen.StarlightEngine)).toBeTruthy()
+  for (const value of ['The Brimstone', 'theBRIM', 'TheBrimstone']) {
+    fireEvent.change(search, { target: { value } })
+    expect(screen.getByText(wengineNames_gen.TheBrimstone)).toBeTruthy()
+    expect(screen.queryByText(wengineNames_gen.StarlightEngine)).toBeNull()
+  }
+})
+
 it('retains the W-Engine swap search across closes and still permits unequipping', () => {
   const db = new ZzzDatabase(1, createTestDBStorage())
+  db.wengines.set('equipped', {
+    ...initialWengine('TheBrimstone'),
+    location: 'Anby',
+  })
   const onChangeId = vi.fn()
   const onClose = vi.fn()
   const modal = (show: boolean) =>
@@ -345,14 +381,22 @@ it('retains the W-Engine swap search across closes and still permits unequipping
       />
     )
   const { rerender } = render(modal(true))
-  fireEvent.change(screen.getByRole('textbox'), {
+  const dialog = screen.getByRole('dialog', { name: 'Swap W-Engine' })
+  expect(dialog.textContent).toContain('Swap W-Engine')
+  expect(dialog.textContent).toContain('Showing 1 out of 1 W-Engine')
+  expect(screen.getByRole('button', { name: 'Add W-Engine' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy()
+  expect(
+    screen.getByRole('button', { name: /^Edit The Brimstone,/ })
+  ).toBeTruthy()
+  fireEvent.change(screen.getByRole('textbox', { name: 'W-Engine name' }), {
     target: { value: 'Brimstone' },
   })
   rerender(modal(false))
   expect(screen.queryByRole('textbox')).toBeNull()
   rerender(modal(true))
   expect(screen.getByRole<HTMLInputElement>('textbox').value).toBe('Brimstone')
-  fireEvent.click(screen.getByText('button.unequipWengine'))
+  fireEvent.click(screen.getByRole('button', { name: 'Unequip W-Engine' }))
   expect(onChangeId).toHaveBeenCalledWith('')
   expect(onClose).toHaveBeenCalled()
 })

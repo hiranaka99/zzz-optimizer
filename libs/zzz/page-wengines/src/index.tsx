@@ -2,20 +2,18 @@ import {
   useDataEntryBase,
   useDataManagerValues,
 } from '@genshin-optimizer/common/database-ui'
-import { ImgIcon, SortByButton } from '@genshin-optimizer/common/ui'
+import { SortByButton } from '@genshin-optimizer/common/ui'
 import {
   filterFunction,
   objKeyMap,
   sortFunction,
 } from '@genshin-optimizer/common/util'
-import { specialtyDefIcon } from '@genshin-optimizer/zzz/assets/common'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import {
   allSpecialtyKeys,
-  allWengineKeys,
   allWengineRarityKeys,
 } from '@genshin-optimizer/zzz/consts'
-import type { WengineSortKey } from '@genshin-optimizer/zzz/db'
+import type { IDisplayWengine, WengineSortKey } from '@genshin-optimizer/zzz/db'
 import { initialWengine } from '@genshin-optimizer/zzz/db'
 import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import type { ActiveFilterChip } from '@genshin-optimizer/zzz/ui/command-bar'
@@ -31,24 +29,43 @@ import { InventoryGrid } from '@genshin-optimizer/zzz/ui/inventory-grid'
 import { LocationOptionsProvider } from '@genshin-optimizer/zzz/ui/location'
 import { WengineToggle } from '@genshin-optimizer/zzz/ui/toggles'
 import {
+  useWengineNames,
   WENGINE_ROW_CARD_HEIGHT_PX,
+  type WengineCopyLabel,
   WengineRowCard,
   wengineFilterConfigs,
   wengineSortConfigs,
   wengineSortMap,
 } from '@genshin-optimizer/zzz/ui/wengine'
 import AddIcon from '@mui/icons-material/Add'
-import { Box, Button } from '@mui/material'
+import ClearIcon from '@mui/icons-material/Clear'
+import {
+  Box,
+  Button,
+  IconButton,
+  InputAdornment,
+  Stack,
+  Typography,
+  useMediaQuery,
+  useTheme,
+} from '@mui/material'
 import {
   lazy,
   Suspense,
   useCallback,
   useDeferredValue,
+  useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import WengineFilter, { useWengineFilterTotals } from './WengineFilter'
+import { useAddedWengine } from './useAddedWengine'
+import { useWengineMove } from './useWengineMove'
+import WengineFilter, {
+  ownerFilter,
+  useWengineFilterTotals,
+} from './WengineFilter'
 
 const WengineSelectionModal = lazy(() =>
   import('./modals.js').then(({ WengineSelectionModal }) => ({
@@ -62,43 +79,61 @@ const WengineEditor = lazy(() =>
 )
 const sortKeys = Object.keys(wengineSortMap)
 export default function PageWengine() {
-  const { t } = useTranslation([
+  const compact = useMediaQuery(useTheme().breakpoints.down('sm'))
+  const compactSort = useMediaQuery(useTheme().breakpoints.down('xl'))
+  const { t, i18n } = useTranslation([
     'page_wengine',
     'disc',
     'ui',
-    'wengineNames_gen',
     'common',
     'charNames_gen',
   ])
+  const names = useWengineNames()
+  const collator = useMemo(
+    () => new Intl.Collator(i18n.language),
+    [i18n.language]
+  )
   const labels = useMemo(
     () => ({
-      names: objKeyMap(allWengineKeys, (key) => t(`wengineNames_gen:${key}`)),
-      location: t('disc:filterLocation.location'),
-      locked: t('ui:locked'),
-      unlocked: t('ui:unlocked'),
-      edit: t('edit'),
+      names,
+      rank: t('disc:rank'),
+      specialties: objKeyMap(allSpecialtyKeys, (key) => t(`specialty.${key}`)),
+      level: (value: string) => t('card.level', { value }),
+      phase: (value: number) => t('ui:phase', { value }),
+      actions: (copy: WengineCopyLabel) => ({
+        owner: t('card.owner', copy),
+        locked: t('card.unlock', copy),
+        unlocked: t('card.lock', copy),
+        edit: t('card.edit', copy),
+      }),
     }),
-    [t]
+    [names, t]
   )
   const { database } = useDatabaseContext()
+  const searchInput = useRef<HTMLInputElement>(null)
+  const movement = useWengineMove(searchInput)
+  const { moveWengine, saveWengine, moveNotice } = movement
   // Keep the filter state after closing, but defer the first import until needed.
   const [newWengineModalShow, setNewWengineModalShow] = useState<boolean>()
   const displayWengine = useDataEntryBase(database.displayWengine)
   const [searchTerm, setSearchTerm] = useState('')
+  const returnFocusId = useRef('')
   const deferredSearchTerm = useDeferredValue(searchTerm)
 
-  const editWegine = useCallback(
-    (key: string | undefined) => {
-      database.displayWengine.set({ editWengineId: key })
+  const editWengine = useCallback(
+    (id: string) => {
+      if (id) returnFocusId.current = id
+      database.displayWengine.set({ editWengineId: id })
     },
     [database]
   )
 
-  const newWengine = useCallback(
-    (wengineKey: WengineKey) => {
-      editWegine(database.wengines.new(initialWengine(wengineKey)))
-    },
-    [database.wengines, editWegine]
+  const [newWengineKey, setNewWengineKey] = useState<WengineKey>()
+  const addition = useAddedWengine(
+    names,
+    searchTerm,
+    () => setSearchTerm(''),
+    movement
   )
 
   const {
@@ -112,35 +147,45 @@ export default function PageWengine() {
     locations,
   } = displayWengine
 
+  // A new query, filter or sort starts at the first result. Saving, opening
+  // an editor and explicitly revealing a copy must keep their own anchors.
+  const viewKey = JSON.stringify([
+    searchTerm,
+    sortType,
+    ascending,
+    specialty,
+    rarity,
+    locked,
+    showEquipped,
+    showInventory,
+    locations,
+  ])
+  const previousView = useRef(viewKey)
+  const revealing = addition.target?.reveal
+  useEffect(() => {
+    if (previousView.current === viewKey) return
+    previousView.current = viewKey
+    if (!revealing && window.scrollY) window.scrollTo(0, 0)
+  }, [viewKey, revealing])
+
   const allWegines = useDataManagerValues(database.wengines)
   const totalWengineNum = allWegines.length
-  const wengineIds = useMemo(
+  const matchesFilters = useMemo(
     () =>
-      allWegines
-        .filter(
-          filterFunction(
-            {
-              specialty,
-              rarity,
-              name: deferredSearchTerm,
-              locked,
-              showInventory,
-              showEquipped,
-              locations,
-            },
-            wengineFilterConfigs()
-          )
-        )
-        .sort(
-          sortFunction(
-            wengineSortMap[sortType as WengineSortKey] ?? [],
-            ascending,
-            wengineSortConfigs()
-          )
-        )
-        .map((key) => key.id),
+      filterFunction(
+        {
+          specialty,
+          rarity,
+          name: deferredSearchTerm,
+          locked,
+          showInventory,
+          showEquipped,
+          locations,
+        },
+        wengineFilterConfigs(names)
+      ),
     [
-      allWegines,
+      names,
       specialty,
       rarity,
       deferredSearchTerm,
@@ -148,76 +193,118 @@ export default function PageWengine() {
       showInventory,
       showEquipped,
       locations,
-      sortType,
-      ascending,
     ]
+  )
+  const wengineIds = useMemo(
+    () =>
+      allWegines
+        .filter(matchesFilters)
+        .sort(
+          sortType === 'name'
+            ? (a, b) =>
+                (ascending ? 1 : -1) *
+                collator.compare(names[a.key], names[b.key])
+            : sortFunction(
+                wengineSortMap[sortType] ?? [],
+                ascending,
+                wengineSortConfigs(names)
+              )
+        )
+        .map((key) => key.id),
+    [allWegines, names, collator, matchesFilters, sortType, ascending]
   )
   const totals = useWengineFilterTotals(wengineIds)
 
-  const resetEditWengine = useCallback(
-    () => database.displayWengine.set({ editWengineId: '' }),
-    [database]
-  )
-  const onReset = useCallback(() => {
+  const resetFilters = useCallback(() => {
     database.displayWengine.set({ action: 'reset' })
-    setSearchTerm('')
   }, [database])
+  const clearSearch = () => {
+    setSearchTerm('')
+    searchInput.current?.focus()
+  }
+  const clearAll = () => {
+    resetFilters()
+    clearSearch()
+  }
 
   const { editWengineId } = displayWengine
+  useEffect(() => {
+    const id = returnFocusId.current
+    if (!id || editWengineId || wengineIds.includes(id)) return
+    returnFocusId.current = ''
+    if (document.activeElement === document.body) searchInput.current?.focus()
+  }, [editWengineId, wengineIds])
 
-  // Validate wengineId to be an actual wengine
-  if (editWengineId && !database.wengines.get(editWengineId)) resetEditWengine()
+  const initial = newWengineKey
+    ? initialWengine(newWengineKey)
+    : database.wengines.get(editWengineId)
+  const closeEditor = () => {
+    if (newWengineKey) setNewWengineKey(undefined)
+    else editWengine('')
+  }
 
+  const allSpecialtiesRef = useRef<HTMLButtonElement>(null)
   const chips = useMemo(() => {
     const chips: ActiveFilterChip[] = []
     const set = database.displayWengine.set.bind(database.displayWengine)
-    if (specialty.length !== allSpecialtyKeys.length)
+    if (specialty.length !== allSpecialtyKeys.length) {
+      const names = specialty.map((s) => t(`specialty.${s}`)).join(', ')
       chips.push({
         key: 'specialty',
-        label: (
-          <Box component="span" sx={{ display: 'inline-flex', gap: 0.5 }}>
-            {specialty.map((s) => (
-              <ImgIcon key={s} src={specialtyDefIcon(s)} size={1.25} />
-            ))}
-          </Box>
-        ),
-        onDelete: () => set({ specialty: [...allSpecialtyKeys] }),
+        label: names,
+        removeLabel: t('specialty.remove', { names }),
+        onDelete: () => {
+          set({ specialty: [...allSpecialtyKeys] })
+          allSpecialtiesRef.current?.focus()
+        },
       })
+    }
+    function drawerChip(
+      key: string,
+      label: string,
+      reset: Partial<IDisplayWengine>
+    ) {
+      chips.push({
+        key: `more:${key}`,
+        label,
+        removeLabel: t('inventory.removeFilter', { label }),
+        onDelete: () => {
+          set(reset)
+          searchInput.current?.focus()
+        },
+      })
+    }
     if (rarity.length !== allWengineRarityKeys.length)
-      chips.push({
-        key: 'more:rarity',
-        label: t('disc:chips.rarity', { value: rarity.join(', ') }),
-        onDelete: () => set({ rarity: [...allWengineRarityKeys] }),
-      })
+      drawerChip(
+        'rarity',
+        t('disc:chips.rarity', { value: rarity.join(', ') }),
+        { rarity: [...allWengineRarityKeys] }
+      )
     if (locked.length === 1)
-      chips.push({
-        key: 'more:locked',
-        label: t(
+      drawerChip(
+        'locked',
+        t(
           locked[0] === 'locked'
             ? 'disc:chips.lockedOnly'
             : 'disc:chips.unlockedOnly'
         ),
-        onDelete: () => set({ locked: ['locked', 'unlocked'] }),
-      })
+        { locked: ['locked', 'unlocked'] }
+      )
     if (!showInventory)
-      chips.push({
-        key: 'more:inventory',
-        label: t('disc:chips.hideInventory'),
-        onDelete: () => set({ showInventory: true }),
+      drawerChip('inventory', t('disc:chips.hideInventory'), {
+        showInventory: true,
       })
-    if (!showEquipped)
-      chips.push({
-        key: 'more:equipped',
-        label: t('disc:chips.hideEquipped'),
-        onDelete: () => set({ showEquipped: true, locations: [] }),
-      })
+    if (!showEquipped && !locations.length)
+      drawerChip('equipped', t('disc:chips.hideEquipped'), ownerFilter([]))
     if (!showEquipped)
       locations.forEach((lk) =>
-        chips.push({
-          key: `more:loc:${lk}`,
-          label: lk,
-          onDelete: () => set({ locations: locations.filter((l) => l !== lk) }),
-        })
+        drawerChip(
+          `loc:${lk}`,
+          t('disc:inventory.owners', {
+            owners: t(`charNames_gen:${lk}`),
+          }),
+          ownerFilter(locations.filter((l) => l !== lk))
+        )
       )
     return chips
   }, [
@@ -231,41 +318,133 @@ export default function PageWengine() {
     t,
   ])
   const drawerOnlyCount = chips.filter((c) => c.key.startsWith('more:')).length
+  const addButton = (
+    <>
+      <Button
+        ref={addition.addButton}
+        size="small"
+        onClick={() => {
+          addition.dismiss()
+          setNewWengineModalShow(true)
+        }}
+        startIcon={<AddIcon />}
+        sx={{
+          '@media (max-width: 339px)': {
+            '& .MuiButton-startIcon': { display: 'none' },
+          },
+        }}
+      >
+        {t('addWengine')}
+      </Button>
+      {addition.notice}
+    </>
+  )
+  const noMatches = totalWengineNum > 0 && wengineIds.length === 0
+  const countProps = {
+    count: wengineIds.length,
+    total: totalWengineNum,
+    label: t('inventory.wengines', { count: totalWengineNum }),
+  }
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+    <Box
+      onKeyDown={(event) => {
+        if (
+          movement.undo &&
+          !initial &&
+          !newWengineModalShow &&
+          !event.repeat &&
+          event.altKey &&
+          !event.ctrlKey &&
+          !event.metaKey &&
+          !event.shiftKey &&
+          event.code === 'KeyU' &&
+          !(event.target as HTMLElement).closest('[role="dialog"]')
+        ) {
+          event.preventDefault()
+          movement.undo.run()
+        }
+      }}
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 1,
+        // Leave room to scroll the last card above Undo and the back-to-top button.
+        paddingBottom: wengineIds.length
+          ? `${WENGINE_ROW_CARD_HEIGHT_PX}px`
+          : 0,
+        '& li:focus': { outline: '2px solid currentColor', outlineOffset: 2 },
+      }}
+    >
       <Suspense fallback={false}>
         {newWengineModalShow !== undefined && (
           <WengineSelectionModal
             show={newWengineModalShow}
             onHide={() => setNewWengineModalShow(false)}
-            onSelect={newWengine}
+            onSelect={setNewWengineKey}
           />
         )}
       </Suspense>
       <Suspense fallback={false}>
-        {editWengineId && (
+        {initial && (
           <WengineEditor
-            wengineId={editWengineId}
-            footer
-            onClose={resetEditWengine}
+            key={initial.id}
+            initial={initial}
+            onSave={(draft) => {
+              const id = saveWengine(draft)
+              if (!id) return
+              if (!draft.id) addition.announce(id)
+              else if (!matchesFilters(draft)) addition.announce(id, 'edited')
+              closeEditor()
+            }}
+            onClose={closeEditor}
           />
         )}
       </Suspense>
       <CommandBar
         chips={
-          <ActiveFilterChips
-            chips={chips}
-            onClearAll={chips.length > 1 ? onReset : undefined}
-          />
+          !!chips.length && (
+            <Box
+              sx={{
+                maxHeight: { xs: 'min(6rem, 18dvh)', sm: 'none' },
+                overflowY: 'auto',
+              }}
+            >
+              <ActiveFilterChips
+                chips={chips}
+                onClearAll={noMatches ? undefined : clearAll}
+              />
+            </Box>
+          )
         }
       >
-        <CommandBarSearch
-          value={searchTerm}
-          onChange={setSearchTerm}
-          label={t('wengineName')}
-        />
+        <Box sx={{ flex: compact ? '1 1 160px' : '0 1 200px', minWidth: 0 }}>
+          <CommandBarSearch
+            width={1}
+            value={searchTerm}
+            onChange={setSearchTerm}
+            label={t('wengineName')}
+            inputRef={searchInput}
+            endAdornment={
+              searchTerm && (
+                <InputAdornment position="end">
+                  <IconButton
+                    size="small"
+                    edge="end"
+                    aria-label={t('inventory.clearSearch')}
+                    onClick={clearSearch}
+                  >
+                    <ClearIcon fontSize="small" />
+                  </IconButton>
+                </InputAdornment>
+              )
+            }
+          />
+        </Box>
+        {compact && addButton}
         <WengineToggle
+          showAll
+          allButtonRef={allSpecialtiesRef}
           onChange={(specialty) => database.displayWengine.set({ specialty })}
           value={specialty}
           totals={totals.wengineTotals}
@@ -273,15 +452,44 @@ export default function PageWengine() {
           sx={{ '& .MuiToggleButton-root': { py: 0.25, minWidth: 0 } }}
         />
         <FilterDrawerButton
+          buttonSx={{ color: 'common.white', borderColor: 'text.secondary' }}
           activeCount={drawerOnlyCount}
           title={t('wengineFilterTitle')}
-          onReset={onReset}
+          count={<CommandBarCount {...countProps} />}
+          onReset={resetFilters}
+          resetLabel={t('disc:resetFilters')}
         >
+          {searchTerm && (
+            <Stack direction="row" sx={{ alignItems: 'center', mb: 2, gap: 1 }}>
+              <Typography
+                variant="body2"
+                sx={{ flex: 1, overflowWrap: 'anywhere' }}
+              >
+                {t('wengineName')} <strong>{searchTerm}</strong>
+              </Typography>
+              <Button
+                size="small"
+                color="secondary"
+                onClick={() => setSearchTerm('')}
+              >
+                {t('inventory.clearSearch')}
+              </Button>
+            </Stack>
+          )}
           <WengineFilter totals={totals} />
         </FilterDrawerButton>
-        <CommandBarSpacer />
-        <CommandBarCount count={wengineIds.length} total={totalWengineNum} />
+        {!compact && <CommandBarSpacer />}
+        <Box
+          sx={{
+            display: { xs: 'block', sm: 'contents' },
+            flex: '1 1 0',
+            textAlign: 'center',
+          }}
+        >
+          <CommandBarCount {...countProps} compact={compact} />
+        </Box>
         <SortByButton
+          compact={compactSort}
           size="small"
           sortKeys={[...sortKeys]}
           value={sortType}
@@ -295,27 +503,45 @@ export default function PageWengine() {
             database.displayWengine.set({ ascending })
           }
         />
-        <Button
-          size="small"
-          onClick={() => setNewWengineModalShow(true)}
-          startIcon={<AddIcon />}
-        >
-          {t('addWengineShort')}
-        </Button>
+        {!compact && addButton}
       </CommandBar>
-      <LocationOptionsProvider>
-        <InventoryGrid
-          ids={wengineIds}
-          cardHeight={WENGINE_ROW_CARD_HEIGHT_PX}
-          renderCard={(id) => (
-            <WengineRowCard
-              wengineId={id}
-              labels={labels}
-              onEdit={editWegine}
-            />
+      {!initial && !newWengineModalShow && addition.hasMoveNotice && moveNotice}
+      {wengineIds.length ? (
+        <LocationOptionsProvider>
+          <InventoryGrid
+            ids={wengineIds}
+            onCardFocus={(id) => {
+              returnFocusId.current = id
+            }}
+            target={addition.target}
+            cardHeight={WENGINE_ROW_CARD_HEIGHT_PX}
+            renderCard={(id) => (
+              <WengineRowCard
+                wengineId={id}
+                labels={labels}
+                onEdit={editWengine}
+                onMove={moveWengine}
+              />
+            )}
+          />
+        </LocationOptionsProvider>
+      ) : (
+        <Stack
+          spacing={1.5}
+          sx={{ py: 6, px: 2, textAlign: 'center', alignItems: 'center' }}
+        >
+          <Typography variant="h5" component="h2">
+            {noMatches ? t('inventory.noMatches') : t('inventory.empty')}
+          </Typography>
+          {noMatches ? (
+            <Button onClick={clearAll}>{t('ui:clearAll')}</Button>
+          ) : (
+            <Typography color="text.secondary">
+              {t('inventory.getStarted')}
+            </Typography>
           )}
-        />
-      </LocationOptionsProvider>
+        </Stack>
+      )}
     </Box>
   )
 }

@@ -17,7 +17,9 @@
     "rarity": "Rarity"
   },
   "phase": "Phase {{value}}",
-  "selectlevel": "Select Level",
+  "selectlevel": "Select level",
+  "levelCap": "Level cap {{cap}}",
+  "changeLevelCap": "Change level cap, currently {{cap}}",
   "rightsDisclaimer": "Zenless Optimizer is not affiliated with or endorsed by HoYoverse.",
   "appVersion": "Zenless Optimizer Version: <1>{{version}}</1>"
 }

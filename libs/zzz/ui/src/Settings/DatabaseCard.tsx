@@ -129,16 +129,14 @@ function DataCard({ index, summary }: { index: number; summary: SlotSummary }) {
   const onAddDevData = async () => {
     if (!shouldShowDevComponents) return
     if (
-      !window.confirm(
-        `Add ${1000} S-rank discs (Lv.15) and all S-rank wengines (max level) to "${name}"?`
-      )
+      !window.confirm(t('DatabaseCard.confirmDevData', { count: 1000, name }))
     )
       return
     const database = databases[index]
     const { addDevData } = await import('@genshin-optimizer/zzz/db/devData')
     const { discsAdded, wenginesAdded } = addDevData(database)
     if (!current) setDatabase(index, database)
-    alert(`Added ${discsAdded} discs and ${wenginesAdded} wengines.`)
+    alert(t('DatabaseCard.addedDevData', { discsAdded, wenginesAdded }))
   }
 
   return (

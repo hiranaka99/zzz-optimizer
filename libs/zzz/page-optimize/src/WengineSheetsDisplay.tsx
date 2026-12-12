@@ -22,11 +22,7 @@ export function WengineSheetsDisplay() {
   }, [conditionals, wkey])
   return (
     <Stack spacing={1} sx={{ pt: 1 }}>
-      <WengineAutocomplete
-        wkey={wkey}
-        setWKey={setWkey}
-        //label="Search Wengine"
-      />
+      <WengineAutocomplete wkey={wkey} setWKey={setWkey} />
       <Box>
         <Grid container columns={3} spacing={1}>
           {wList.map((wk) => (

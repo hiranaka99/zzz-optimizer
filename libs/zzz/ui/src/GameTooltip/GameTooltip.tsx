@@ -23,6 +23,9 @@ const enterDelay = 350
 const StyledTooltip = styled(({ className, ...props }: TooltipProps) => (
   <Tooltip {...props} arrow classes={{ popper: className }} />
 ))(({ theme }) => ({
+  // A modal can open while the pointer is over a portaled tooltip. MUI
+  // hides the old portal from assistive technology. Hide it visually too.
+  '&[aria-hidden="true"]': { display: 'none' },
   [`& .${tooltipClasses.arrow}`]: {
     color: theme.palette.common.black,
     '&::before': {
@@ -66,10 +69,12 @@ export function DeferredGameTooltip({
   title,
   children,
   className,
+  openOnClick = false,
 }: {
   title: ReactNode
   children: ReactNode
   className: string
+  openOnClick?: boolean
 }) {
   const id = useId()
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null)
@@ -79,7 +84,9 @@ export function DeferredGameTooltip({
     const target = event.currentTarget
     window.clearTimeout(timer.current)
     if (!anchor)
-      timer.current = window.setTimeout(() => setAnchor(target), enterDelay)
+      timer.current = window.setTimeout(() => {
+        if (!target.closest('[aria-hidden="true"]')) setAnchor(target)
+      }, enterDelay)
   }
   function dismiss() {
     window.clearTimeout(timer.current)
@@ -90,17 +97,23 @@ export function DeferredGameTooltip({
       type="button"
       className={className}
       aria-describedby={anchor ? id : undefined}
-      onPointerEnter={show}
+      onPointerEnter={(event) => {
+        if (openOnClick && event.pointerType === 'touch') return
+        show(event)
+      }}
       onFocus={show}
-      onPointerLeave={() => {
+      onPointerLeave={(event) => {
+        if (openOnClick && event.pointerType === 'touch') return
         window.clearTimeout(timer.current)
         // Give the pointer time to cross the gap to the portaled content.
         if (anchor) timer.current = window.setTimeout(dismiss, 150)
       }}
       onBlur={dismiss}
       onClick={(event) => {
+        if (openOnClick) event.currentTarget.focus({ preventScroll: true })
         dismiss()
-        if (!anchor && event.detail === 0) setAnchor(event.currentTarget)
+        if (!anchor && (openOnClick || event.detail === 0))
+          setAnchor(event.currentTarget)
       }}
       onKeyDown={(event) => {
         if (event.key === 'Escape') dismiss()

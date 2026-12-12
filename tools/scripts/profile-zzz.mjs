@@ -301,37 +301,49 @@ async function checkWengines(page) {
   await card(count).waitFor()
   assert.equal(await card(1).count(), 0, 'First row should have unmounted')
   const picker = card(count).getByRole('combobox')
-  const previous = card(count - 1).getByRole('button', { name: 'Edit Wengine' })
+  const edit = (i) =>
+    card(i).getByRole('button', { name: /^Edit Hellfire Gears,/ })
+  const previous = edit(count - 1)
+  const name = card(count).getByRole('button', {
+    name: 'Hellfire Gears',
+    exact: true,
+  })
+  const focused = (locator) =>
+    locator.evaluate((el) => el === document.activeElement)
   await previous.focus()
+  await page.keyboard.press('Tab')
+  assert(await focused(name))
   await page.keyboard.press('Tab')
   await page.waitForFunction(
     () => document.activeElement?.getAttribute('role') === 'combobox'
   )
-  assert(await picker.evaluate((el) => el === document.activeElement))
+  assert(await focused(picker))
   await page.keyboard.press('Shift+Tab')
-  assert(await previous.evaluate((el) => el === document.activeElement))
+  assert(await focused(name))
+  await page.keyboard.press('Shift+Tab')
+  assert(await focused(previous))
+  await page.keyboard.press('Tab')
   await page.keyboard.press('Tab')
   await page.keyboard.press('ArrowDown')
   await page.getByRole('option', { name: 'Inventory' }).waitFor()
   await page.keyboard.type('Anby')
   await page.keyboard.press('Enter')
   assert.equal(await picker.inputValue(), 'Anby')
-  await card(count)
-    .getByRole('button', { name: 'Unlocked', exact: true })
-    .click()
+  const lock = card(count).getByRole('button', {
+    name: /^Lock Hellfire Gears,/,
+  })
+  assert.equal(await lock.getAttribute('aria-pressed'), 'false')
+  await lock.click()
+  assert.equal(await lock.getAttribute('aria-pressed'), 'true')
   await page.setViewportSize({ width: 390, height: 900 })
-  await card(count)
-    .getByRole('button', { name: 'Locked', exact: true })
-    .waitFor()
+  assert.equal(await lock.getAttribute('aria-pressed'), 'true')
   assert.equal(await picker.inputValue(), 'Anby')
-  const start = await card(count)
-    .getByRole('button', { name: 'Edit Wengine' })
-    .evaluate((button) => {
-      const now = performance.now()
-      button.click()
-      return now
-    })
-  const editor = page.getByRole('dialog', { name: 'Edit Wengine' })
+  const start = await edit(count).evaluate((button) => {
+    const now = performance.now()
+    button.click()
+    return now
+  })
+  const editor = page.getByRole('dialog', { name: 'Edit W-Engine' })
   const visible = await page.waitForFunction(
     () =>
       document.querySelector('[role="dialog"]')?.getClientRects().length &&
@@ -344,10 +356,12 @@ async function checkWengines(page) {
   )
   await page.keyboard.press('Escape')
   await editor.waitFor({ state: 'hidden' })
-  await card(count).getByRole('button', { name: 'Edit Wengine' }).waitFor()
+  await edit(count).waitFor()
   await page.setViewportSize({ width: 1500, height: 950 })
   const add = page.getByRole('button', { name: 'Add W-Engine' })
-  const search = page.getByRole('presentation').getByRole('textbox')
+  const search = page
+    .getByRole('dialog', { name: 'Select a W-Engine' })
+    .getByRole('textbox')
   await add.click()
   await search.fill('Brimstone')
   await page.keyboard.press('Escape')

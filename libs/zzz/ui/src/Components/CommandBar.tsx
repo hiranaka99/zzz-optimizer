@@ -16,8 +16,9 @@ import {
   TextField,
   Typography,
 } from '@mui/material'
-import type { ReactNode } from 'react'
-import { useCallback, useState } from 'react'
+import { visuallyHidden } from '@mui/utils'
+import type { ReactNode, Ref } from 'react'
+import { useCallback, useId, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
 /** Height of the app header, published by the header as a CSS variable. */
@@ -104,16 +105,21 @@ export function CommandBarSearch({
   value,
   onChange,
   label,
+  inputRef,
+  endAdornment,
   width = 200,
 }: {
   value: string
   onChange: (value: string) => void
   label: string
+  inputRef?: Ref<HTMLInputElement>
+  endAdornment?: ReactNode
   width?: number
 }) {
   return (
     <TextField
       size="small"
+      inputRef={inputRef}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={label}
@@ -121,6 +127,7 @@ export function CommandBarSearch({
       slotProps={{
         htmlInput: { 'aria-label': label },
         input: {
+          endAdornment,
           startAdornment: (
             <InputAdornment position="start">
               <SearchIcon fontSize="small" />
@@ -137,13 +144,17 @@ export function CommandBarCount({
   count,
   total,
   label,
+  compact = false,
 }: {
   count: number
   total: number
   /** Supply a localized subject to announce changes to the result count. */
   label?: string
+  /** Keep the subject in the live announcement when only the numbers fit. */
+  compact?: boolean
 }) {
   const { t } = useTranslation('ui')
+  const subject = label && ` ${label}`
   return (
     <Typography
       component="span"
@@ -154,7 +165,7 @@ export function CommandBarCount({
         color: 'text.secondary',
         fontVariantNumeric: 'tabular-nums',
         display: label ? 'inline-block' : undefined,
-        whiteSpace: label ? 'normal' : 'nowrap',
+        whiteSpace: label && !compact ? 'normal' : 'nowrap',
       }}
     >
       {count === total ? (
@@ -162,7 +173,7 @@ export function CommandBarCount({
       ) : (
         <Trans t={t} i18nKey="countOf" count={count} values={{ total }} />
       )}
-      {label && ` ${label}`}
+      {compact ? <span style={visuallyHidden}>{subject}</span> : subject}
     </Typography>
   )
 }
@@ -255,24 +266,35 @@ function CountBadge({ count }: { count: number }) {
  */
 export function FilterDrawerButton({
   activeCount = 0,
+  buttonSx,
   title,
+  count,
   onReset,
+  resetLabel,
   children,
 }: {
   activeCount?: number
+  buttonSx?: SxProps<Theme>
   title?: ReactNode
+  count?: ReactNode
   onReset?: () => void
+  resetLabel?: string
   children: ReactNode
 }) {
   const { t } = useTranslation('ui')
   const [open, setOpen] = useState(false)
+  const titleId = useId()
   return (
     <>
       <Button
         size="small"
         variant="outlined"
         color={activeCount ? 'primary' : 'secondary'}
-        onClick={() => setOpen(true)}
+        onClick={(event) => {
+          // Give the drawer a return target even when tapping didn't focus it.
+          event.currentTarget.focus({ preventScroll: true })
+          setOpen(true)
+        }}
         startIcon={
           <Badge
             color="primary"
@@ -283,11 +305,14 @@ export function FilterDrawerButton({
             <TuneIcon />
           </Badge>
         }
-        sx={{
-          borderRadius: 999,
-          whiteSpace: 'nowrap',
-          bgcolor: activeCount ? 'rgba(30, 120, 200, 0.12)' : undefined,
-        }}
+        sx={[
+          {
+            borderRadius: 999,
+            whiteSpace: 'nowrap',
+            bgcolor: activeCount ? 'rgba(30, 120, 200, 0.12)' : undefined,
+          },
+          ...(Array.isArray(buttonSx) ? buttonSx : [buttonSx]),
+        ]}
       >
         {t('moreFilters')}
         {!!activeCount && <CountBadge count={activeCount} />}
@@ -298,6 +323,7 @@ export function FilterDrawerButton({
         onClose={() => setOpen(false)}
         slotProps={{
           paper: {
+            'aria-labelledby': titleId,
             sx: {
               width: 480,
               maxWidth: '100vw',
@@ -322,7 +348,7 @@ export function FilterDrawerButton({
           })}
         >
           <Typography variant="h6" sx={{ flexGrow: 1 }}>
-            {title ?? t('filters')}
+            <span id={titleId}>{title ?? t('filters')}</span> {count}
           </Typography>
           {onReset && (
             <Button
@@ -331,7 +357,7 @@ export function FilterDrawerButton({
               startIcon={<ReplayIcon />}
               onClick={onReset}
             >
-              {t('reset')}
+              {resetLabel ?? t('reset')}
             </Button>
           )}
           <IconButton onClick={() => setOpen(false)} aria-label={t('close')}>
@@ -347,6 +373,7 @@ export function FilterDrawerButton({
 export type ActiveFilterChip = {
   key: string
   label: ReactNode
+  removeLabel?: string
   onDelete: () => void
 }
 
@@ -372,11 +399,13 @@ export function ActiveFilterChips({
       <Typography variant="body2" sx={{ color: 'text.secondary', mr: 0.25 }}>
         {t('filtering')}
       </Typography>
-      {chips.map(({ key, label, onDelete }) => (
+      {chips.map(({ key, label, removeLabel, onDelete }) => (
         <Chip
           key={key}
           size="small"
           label={label}
+          aria-label={removeLabel}
+          onClick={removeLabel ? onDelete : undefined}
           onDelete={onDelete}
           sx={{ bgcolor: 'rgba(50, 69, 153, 0.45)' }}
         />

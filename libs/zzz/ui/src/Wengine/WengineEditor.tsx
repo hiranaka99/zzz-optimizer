@@ -1,9 +1,10 @@
 import { useBoolState } from '@genshin-optimizer/common/react-util'
 import { CardThemed, ImgIcon, ModalWrapper } from '@genshin-optimizer/common/ui'
+import { shallowCompareObj } from '@genshin-optimizer/common/util'
 import { FieldDisplayList } from '@genshin-optimizer/game-opt/sheet-ui'
 import { rarityDefIcon } from '@genshin-optimizer/zzz/assets/common'
 import { wengineAsset } from '@genshin-optimizer/zzz/assets/wengines'
-import type { LocationKey } from '@genshin-optimizer/zzz/consts'
+import { maxLevel } from '@genshin-optimizer/zzz/consts'
 import type { ICachedWengine } from '@genshin-optimizer/zzz/db'
 import { useDatabaseContext, useWengine } from '@genshin-optimizer/zzz/db-ui'
 import { Translate } from '@genshin-optimizer/zzz/i18n/translate'
@@ -23,11 +24,11 @@ import {
   IconButton,
   Typography,
 } from '@mui/material'
-import { type JSX, useCallback } from 'react'
+import { type JSX, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LocationAutocomplete } from '../Character/LocationAutocomplete'
 import { StatDisplay } from '../Character/StatDisplay'
-import { LevelSelect } from '../LevelSelect'
+import { type LevelDraft, LevelSelect, levelSelection } from '../LevelSelect'
 import { PhaseDropdown } from './PhaseDropdown'
 import { WengineSelectionModal } from './WengineSelectionModal'
 import { WengineSubstatDisplay } from './WengineSubstatDisplay'
@@ -36,90 +37,145 @@ import {
   WengineRefineDesc,
   WengineRefineName,
 } from './WengineTrans'
+import { wengineLevelLabel } from './wengineLevelLabel'
 
-type WengineStatsEditorCardProps = {
+type LiveEditorProps = {
   wengineId: string
   footer?: boolean
   onClose?: () => void
   extraButtons?: JSX.Element
 }
-export function WengineEditor(props: WengineStatsEditorCardProps) {
-  return props.wengineId ? <WengineEditorBody {...props} /> : null
+type DraftEditorProps = {
+  initial: ICachedWengine
+  onSave: (draft: ICachedWengine) => void
+  onClose: () => void
+}
+
+export function WengineEditor(props: LiveEditorProps | DraftEditorProps) {
+  if ('initial' in props) return <DraftEditor {...props} />
+  return props.wengineId ? <LiveEditor {...props} /> : null
+}
+
+function LiveEditor({ wengineId, ...props }: LiveEditorProps) {
+  const { database } = useDatabaseContext()
+  const wengine = useWengine(wengineId)
+  return (
+    wengine && (
+      <WengineEditorBody
+        {...props}
+        wengine={wengine}
+        saved={wengine}
+        wengineDispatch={(changes) => database.wengines.set(wengineId, changes)}
+      />
+    )
+  )
+}
+
+function DraftEditor({ initial, onSave, onClose }: DraftEditorProps) {
+  const { t } = useTranslation('page_wengine')
+  const [selected, setSelected] = useState(initial)
+  const [levelText, setLevelText] = useState(String(initial.level))
+  const level = Number(levelText)
+  const valid = Number.isInteger(level) && level >= 1 && level <= maxLevel
+  // Keep the explicit promotion at a shared boundary unless the level changes.
+  const draft =
+    valid && level !== selected.level
+      ? { ...selected, level, modification: levelSelection(level).milestone }
+      : selected
+  const dismiss = () => {
+    const dirty = !valid || !shallowCompareObj(draft, initial)
+    if (!dirty || window.confirm(t('editor.discard'))) onClose()
+  }
+  return (
+    <WengineEditorBody
+      footer
+      levelDraft={{
+        value: levelText,
+        onChange: setLevelText,
+        error: valid ? undefined : t('editor.invalidLevel', { maxLevel }),
+      }}
+      saved={initial}
+      wengine={draft}
+      wengineDispatch={(changes) => {
+        if (changes.level !== undefined) setLevelText(String(changes.level))
+        setSelected((prev) => ({ ...prev, ...changes }))
+      }}
+      onSave={() => onSave(draft)}
+      onClose={dismiss}
+    />
+  )
 }
 
 function WengineEditorBody({
-  wengineId: propWengineId,
-  footer = false,
+  wengine,
+  saved,
+  wengineDispatch,
+  onSave,
+  footer,
   onClose,
   extraButtons,
-}: WengineStatsEditorCardProps) {
-  const { t } = useTranslation(['page_wengine'])
+  levelDraft,
+}: Omit<LiveEditorProps, 'wengineId'> & {
+  wengine: ICachedWengine
+  saved: ICachedWengine
+  wengineDispatch: (changes: Partial<ICachedWengine>) => void
+  onSave?: () => void
+  levelDraft?: LevelDraft
+}) {
+  const { t } = useTranslation(['page_wengine', 'wengineNames_gen'])
   const { database } = useDatabaseContext()
-  const wengine = useWengine(propWengineId)
-  const {
-    key,
-    level = 0,
-    phase = 1,
-    modification = 0,
-    lock,
-    location = '',
-    id,
-  } = wengine ?? {}
-  const wengineStat = key ? getWengineStat(key) : undefined
-  const wengineType = wengineStat?.type
-  const wengineStats = key
-    ? getWengineStats(key, level, phase, modification)
-    : undefined
-  const wengineDispatch = useCallback(
-    (newWengine: Partial<ICachedWengine>) => {
-      database.wengines.set(propWengineId, newWengine)
-    },
-    [database.wengines, propWengineId]
-  )
-
-  const setLocation = useCallback(
-    (k: LocationKey | '') => {
-      id && database.wengines.set(id, { location: k })
-    },
-    [database, id]
-  )
-
-  const deleteWengine = useCallback(
-    async (key: string) => {
-      if (!wengine) return
-      const name = t(`${key}`)
-
-      if (!window.confirm(t('removeWengine', { value: name }))) return
-      database.wengines.remove(key)
-      if (propWengineId === key)
-        database.displayWengine.set({ editWengineId: '' })
-    },
-    [wengine, t, database.wengines, database.displayWengine, propWengineId]
-  )
+  const { key, level, phase, modification, lock, location, id } = wengine
+  const wengineStat = getWengineStat(key)
+  const wengineStats = getWengineStats(key, level, phase, modification)
+  const deleteHintId = useId()
+  const protectedCopy = saved.lock || !!saved.location
+  const showDeleteHint = !!onSave && !!saved.id && protectedCopy
+  const deleteWengine = () => {
+    if (!saved.id || protectedCopy) return
+    const prompt = t('editor.confirmDelete', {
+      name: t(`wengineNames_gen:${saved.key}`),
+      level: wengineLevelLabel(saved),
+      phase: saved.phase,
+    })
+    if (!window.confirm(prompt)) return
+    database.wengines.remove(saved.id)
+    database.displayWengine.set({ editWengineId: '' })
+  }
 
   const [showModal, onShowModal, onHideModal] = useBoolState()
-  const img = key ? wengineAsset(key, 'icon') : ''
+  const img = wengineAsset(key, 'icon')
   return (
     <ModalWrapper
-      open={!!propWengineId}
+      open
       onClose={onClose}
       containerProps={{
         maxWidth: 'md',
         role: 'dialog',
         'aria-modal': true,
-        'aria-label': t('edit'),
+        'aria-label': id ? t('editor.edit') : t('addWengine'),
       }}
     >
-      <CardThemed bgt="light">
+      <CardThemed
+        bgt="light"
+        sx={
+          onSave
+            ? {
+                display: 'flex',
+                flexDirection: 'column',
+                maxHeight: 'calc(100dvh - 16px)',
+              }
+            : undefined
+        }
+      >
         <WengineSelectionModal
           show={showModal}
           onHide={onHideModal}
           onSelect={(k) => wengineDispatch({ key: k })}
           // can only swap to a weapon of the same type
-          wengineTypeFilter={wengineType}
+          wengineTypeFilter={wengineStat.type}
           phase={phase}
         />
-        <CardContent>
+        <CardContent sx={onSave ? { overflowY: 'auto' } : undefined}>
           {wengineStat && (
             <Grid container spacing={1.5}>
               {/* Left column */}
@@ -132,7 +188,7 @@ function WengineEditorBody({
                 <Grid container spacing={1.5}>
                   <Grid
                     size={{
-                      xs: 6,
+                      xs: 4,
                       sm: 12,
                     }}
                   >
@@ -153,15 +209,18 @@ function WengineEditorBody({
                         }}
                       />
                       <IconButton
-                        color="primary"
-                        onClick={() =>
-                          id && database.wengines.set(id, { lock: !lock })
-                        }
+                        color="inherit"
+                        aria-label={t('editor.lock')}
+                        aria-pressed={lock}
+                        onClick={() => wengineDispatch({ lock: !lock })}
                         sx={{
                           position: 'absolute',
                           right: 0,
                           bottom: 0,
                           zIndex: 2,
+                          bgcolor: 'contentDark.main',
+                          color: lock ? 'warning.main' : 'common.white',
+                          '&:hover': { bgcolor: 'common.black' },
                         }}
                       >
                         {lock ? <Lock /> : <LockOpen />}
@@ -170,15 +229,13 @@ function WengineEditorBody({
                   </Grid>
                   <Grid
                     size={{
-                      xs: 6,
+                      xs: 8,
                       sm: 12,
                     }}
                   >
-                    <Typography>
+                    <Typography sx={{ lineHeight: { xs: 1.25, sm: 1.5 } }}>
                       <small>
-                        {key && (
-                          <Translate ns={`wengine_${key}_gen`} key18="desc3" />
-                        )}
+                        <Translate ns={`wengine_${key}_gen`} key18="desc3" />
                       </small>
                     </Typography>
                   </Grid>
@@ -196,23 +253,40 @@ function WengineEditorBody({
                   sx={{
                     display: 'flex',
                     gap: 1,
-                    flexWrap: 'wrap',
+                    alignItems: 'flex-start',
+                    flexWrap: { xs: 'nowrap', sm: 'wrap' },
                   }}
                 >
-                  <ButtonGroup>
-                    <Button color="info" onClick={onShowModal}>
-                      {key ? <WengineName wKey={key} /> : 'Select a Wengine'}
+                  <ButtonGroup
+                    sx={{
+                      minWidth: 0,
+                      '& > button:last-child': { whiteSpace: 'nowrap' },
+                    }}
+                  >
+                    <Button
+                      color="info"
+                      onClick={onShowModal}
+                      title={t('editor.change')}
+                      sx={{
+                        '&&': { color: 'common.black' },
+                        overflowWrap: 'anywhere',
+                        px: { xs: 1, sm: 2 },
+                      }}
+                    >
+                      <WengineName wKey={key} />
                     </Button>
-                    {key && (
-                      <PhaseDropdown
-                        phase={phase}
-                        setPhase={(r) => wengineDispatch({ phase: r })}
-                      />
-                    )}
+                    <PhaseDropdown
+                      phase={phase}
+                      setPhase={(r) => wengineDispatch({ phase: r })}
+                    />
                     {extraButtons}
                   </ButtonGroup>
                   {onClose && (
-                    <IconButton onClick={onClose} sx={{ marginLeft: 'auto' }}>
+                    <IconButton
+                      aria-label={t('editor.close')}
+                      onClick={onClose}
+                      sx={{ marginLeft: 'auto' }}
+                    >
                       <CloseIcon />
                     </IconButton>
                   )}
@@ -224,22 +298,31 @@ function WengineEditorBody({
                     flexWrap: 'wrap',
                   }}
                 >
-                  {key && (
-                    <LevelSelect
-                      level={level}
-                      milestone={modification}
-                      setBoth={({ level, milestone }) =>
-                        wengineDispatch({ level, modification: milestone })
-                      }
-                    />
-                  )}
+                  <LevelSelect
+                    draft={levelDraft}
+                    level={level}
+                    milestone={modification}
+                    setBoth={({ level, milestone }) =>
+                      wengineDispatch({ level, modification: milestone })
+                    }
+                  />
                 </Box>
                 <ImgIcon size={1.5} src={rarityDefIcon(wengineStat.rarity)} />
                 <Typography variant="subtitle1">
-                  <strong>{key && <WengineRefineName wKey={key} />}</strong>
+                  <strong>
+                    <WengineRefineName wKey={key} />
+                  </strong>
                 </Typography>
-                <Typography gutterBottom>
-                  {key && <WengineRefineDesc phase={phase} wKey={key} />}
+                <Typography
+                  gutterBottom
+                  sx={{
+                    bgcolor: 'contentDark.main',
+                    p: 1,
+                    borderRadius: 1,
+                    textWrap: 'pretty',
+                  }}
+                >
+                  <WengineRefineDesc phase={phase} wKey={key} />
                 </Typography>
                 <Box
                   sx={{
@@ -250,7 +333,7 @@ function WengineEditorBody({
                 >
                   <CardThemed>
                     <CardHeader
-                      title={'Main Stats'}
+                      title={t('editor.mainStats')}
                       slotProps={{
                         title: { variant: 'subtitle2' },
                       }}
@@ -282,19 +365,14 @@ function WengineEditorBody({
                           variant="subtitle1"
                           sx={{ fontWeight: 'bold' }}
                         >
-                          {wengineStats?.[
-                            wengineStat['base_statkey']
-                          ].toFixed()}
+                          {wengineStats[wengineStat.base_statkey].toFixed()}
                         </Typography>
                       </Box>
 
                       <WengineSubstatDisplay
+                        showStatName
                         substatKey={wengineStat.second_statkey}
-                        substatValue={
-                          wengineStats
-                            ? wengineStats[wengineStat.second_statkey]
-                            : 0
-                        }
+                        substatValue={wengineStats[wengineStat.second_statkey]}
                       />
                     </FieldDisplayList>
                   </CardThemed>
@@ -303,36 +381,64 @@ function WengineEditorBody({
             </Grid>
           )}
         </CardContent>
-        {footer && id && (
-          <CardContent sx={{ py: 1 }}>
-            <Grid container spacing={1}>
+        {footer && (
+          <CardContent sx={{ py: 1, flexShrink: 0 }}>
+            {onSave && id && saved.key !== key && (
+              <Typography variant="body2" sx={{ mb: 1 }}>
+                {t('editor.replace', {
+                  previous: t(`wengineNames_gen:${saved.key}`),
+                  next: t(`wengineNames_gen:${key}`),
+                })}
+              </Typography>
+            )}
+            <Grid container spacing={1} sx={{ alignItems: 'center' }}>
               <Grid
                 sx={{
-                  flexGrow: 1,
+                  flex: '1 1 200px',
+                  minWidth: 0,
                 }}
               >
                 <LocationAutocomplete
+                  wengineId={onSave ? id : undefined}
+                  aria-label={t('editor.owner')}
                   locKey={location}
-                  setLocKey={setLocation}
+                  setLocKey={(location) => wengineDispatch({ location })}
                 />
               </Grid>
-              <Grid
-                sx={{
-                  flexGrow: 1,
-                }}
-              >
-                {!!deleteWengine && (
+              {id && (
+                <Grid>
                   <Button
+                    aria-label={t('editor.delete')}
+                    aria-describedby={showDeleteHint ? deleteHintId : undefined}
                     color="error"
                     size="small"
-                    onClick={() => deleteWengine(id)}
-                    disabled={!!location || lock}
+                    onClick={deleteWengine}
+                    disabled={protectedCopy}
                   >
                     <DeleteForeverIcon />
                   </Button>
-                )}
-              </Grid>
+                </Grid>
+              )}
+              {onSave && (
+                <Box sx={{ display: 'flex', gap: 1, ml: 'auto' }}>
+                  <Button color="inherit" variant="text" onClick={onClose}>
+                    {t('editor.cancel')}
+                  </Button>
+                  <Button onClick={onSave} disabled={!!levelDraft?.error}>
+                    {id ? t('editor.save') : t('addWengine')}
+                  </Button>
+                </Box>
+              )}
             </Grid>
+            {showDeleteHint && (
+              <Typography id={deleteHintId} variant="body2" sx={{ mt: 1 }}>
+                {saved.lock && saved.location
+                  ? t('editor.deleteLockedEquipped')
+                  : saved.lock
+                    ? t('editor.deleteLocked')
+                    : t('editor.deleteEquipped')}
+              </Typography>
+            )}
           </CardContent>
         )}
       </CardThemed>

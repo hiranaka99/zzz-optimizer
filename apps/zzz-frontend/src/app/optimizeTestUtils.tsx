@@ -24,8 +24,11 @@ import { vi } from 'vitest'
 import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
 import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
 import char_Remielle from '../../../../libs/zzz/localization/assets/locales/en/char_Remielle.json'
+import header from '../../../../libs/zzz/localization/assets/locales/en/header.json'
 import page_optimize from '../../../../libs/zzz/localization/assets/locales/en/page_optimize.json'
+import page_wengine from '../../../../libs/zzz/localization/assets/locales/en/page_wengine.json'
 import sheet from '../../../../libs/zzz/localization/assets/locales/en/sheet.json'
+import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
 import wengine_OdeOfResurrectedWings from '../../../../libs/zzz/localization/assets/locales/en/wengine_OdeOfResurrectedWings.json'
 
 // Same squad and slot 1 comparison as the ordinary Luminize solver regression.
@@ -103,6 +106,9 @@ export async function renderOptimize(
     lng: 'en',
     resources: {
       en: {
+        header,
+        page_wengine,
+        ui,
         page_optimize,
         wengineNames_gen,
         charNames_gen,

@@ -15,6 +15,7 @@ import {
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
+import { wengineLevelLabel } from '../Wengine/wengineLevelLabel'
 import { CharIconCircle } from './CharIconCircleElement'
 
 type LocationOption = GeneralAutocompleteOption<CharacterKey | ''>
@@ -54,6 +55,7 @@ type LocationProps = {
   setLocKey: (v: CharacterKey | '') => void
   discSlotKey?: DiscSlotKey
   discId?: string
+  wengineId?: string
 } & Omit<
   AutocompleteProps<
     GeneralAutocompleteOption<CharacterKey | ''>,
@@ -86,11 +88,16 @@ function LocationInput({
   options,
   discSlotKey,
   discId,
+  wengineId,
   ...props
 }: InputProps & { textFieldProps?: TextFieldProps }) {
   const { database } = useDatabaseContext()
   const { t } = useTranslation(
-    discSlotKey ? ['disc', 'discNames_gen'] : ['common']
+    discSlotKey
+      ? ['disc', 'discNames_gen']
+      : wengineId !== undefined
+        ? ['page_wengine', 'wengineNames_gen', 'charNames_gen', 'common']
+        : ['common']
   )
   return (
     <GeneralAutocomplete
@@ -100,26 +107,39 @@ function LocationInput({
       valueKey={locKey}
       onChange={(k) => setLocKey(k ?? '')}
       slotProps={
-        discSlotKey
+        discSlotKey || wengineId !== undefined
           ? {
               popper: { sx: { minWidth: 'min(300px, calc(100vw - 24px))' } },
             }
           : undefined
       }
       wrapOptionContent={(key, content) => {
-        if (!discSlotKey || !key) return content
-        const occupant = database.discs.get(
-          database.chars.get(key)?.equippedDiscs[discSlotKey]
-        )
-        if (!occupant || occupant.id === discId) return content
+        if (!key) return content
+        const owner = database.chars.get(key)
+        let preview: string
+        if (wengineId !== undefined) {
+          const occupant = database.wengines.get(owner?.equippedWengine)
+          if (!occupant || occupant.id === wengineId) return content
+          const from = database.wengines.get(wengineId)?.location
+          preview = t('page_wengine:move.occupied', {
+            name: t(`wengineNames_gen:${occupant.key}`),
+            level: wengineLevelLabel(occupant),
+            phase: occupant.phase,
+            owner: from ? t(`charNames_gen:${from}`) : t('common:inventory'),
+          })
+        } else if (discSlotKey) {
+          const occupant = database.discs.get(owner?.equippedDiscs[discSlotKey])
+          if (!occupant || occupant.id === discId) return content
+          preview = t('disc:move.occupied', {
+            set: t(`discNames_gen:${occupant.setKey}`),
+            level: occupant.level,
+          })
+        } else return content
         return (
           <Box>
             <Box sx={{ display: 'flex', alignItems: 'center' }}>{content}</Box>
             <Typography variant="body2" color="text.secondary">
-              {t('move.occupied', {
-                set: t(`discNames_gen:${occupant.setKey}`),
-                level: occupant.level,
-              })}
+              {preview}
             </Typography>
           </Box>
         )

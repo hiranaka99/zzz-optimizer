@@ -8,8 +8,10 @@ import {
   Stack,
   Typography,
 } from '@mui/material'
+import { useTranslation } from 'react-i18next'
 
 export function Roadmap() {
+  const { t } = useTranslation('page_home')
   return (
     <ZCard>
       <CardContent>
@@ -81,7 +83,7 @@ export function Roadmap() {
                   <ListItemText primary="🧙‍♂️ Scuffed datamine via Hakushin API" />
                 </ListItem>
                 <ListItem>
-                  <ListItemText primary="📥 Import character & Wengine stats (No more manual typing, rejoice!)" />
+                  <ListItemText primary={t('roadmap.importStats')} />
                 </ListItem>
                 <ListItem>
                   <ListItemText primary="🎭 4p Disc conditionals (because 2p ain't enough)" />
@@ -109,7 +111,7 @@ export function Roadmap() {
               </Typography>
               <List dense>
                 <ListItem>
-                  <ListItemText primary="🔧 Wengine conditionals (min-maxers be eatin’ GOOD 🧠💪)" />
+                  <ListItemText primary={t('roadmap.wengineConditionals')} />
                 </ListItem>
                 <ListItem>
                   <ListItemText primary="🕵️‍♂️ Advanced 2p/4p set filters (no more 💩 builds—only PEAK performance)" />

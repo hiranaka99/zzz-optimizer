@@ -7,20 +7,33 @@ import {
   useState,
 } from 'react'
 import { flushSync } from 'react-dom'
+import { COMMAND_BAR_BOTTOM } from './CommandBar'
 
 const gap = 8
 const minWidth = 300
 const overscan = 3
+
+function commandBarInset(item: Element) {
+  return Number.parseFloat(getComputedStyle(item).scrollMarginTop) || 0
+}
 
 // Keep the full scroll range, but only mount cards near the viewport.
 export function InventoryGrid({
   ids,
   cardHeight,
   renderCard,
+  onCardFocus,
+  target,
 }: {
   ids: readonly string[]
   cardHeight: number
   renderCard: (id: string) => ReactNode
+  onCardFocus?: (id: string) => void
+  target?: {
+    id: string
+    reveal: boolean
+    onVisible: () => void
+  }
 }) {
   const pitch = cardHeight + gap
   const grid = useRef<HTMLUListElement>(null)
@@ -28,9 +41,11 @@ export function InventoryGrid({
   const [columns, setColumns] = useState(1)
   const [rows, setRows] = useState({ first: 0, end: 0 })
   const [focusedId, setFocusedId] = useState<string>()
+  const targetRow = useRef<HTMLLIElement>(null)
+  const anchorId = target?.reveal ? target.id : focusedId
   const focused = useMemo(
-    () => (focusedId ? ids.indexOf(focusedId) : -1),
-    [ids, focusedId]
+    () => (anchorId ? ids.indexOf(anchorId) : -1),
+    [ids, anchorId]
   )
 
   useLayoutEffect(() => {
@@ -43,8 +58,12 @@ export function InventoryGrid({
     }
     let firstRow = -1
     let endRow = -1
+    let previousTop = node.getBoundingClientRect().top
+    let previousHeight = window.innerHeight
     const measure = (sync = false) => {
       const { top } = node.getBoundingClientRect()
+      previousTop = top
+      previousHeight = window.innerHeight
       const first = Math.max(0, Math.floor(-top / pitch) - overscan)
       const end = Math.ceil((window.innerHeight - top) / pitch) + overscan
       if (first === firstRow && end === endRow) return
@@ -58,18 +77,35 @@ export function InventoryGrid({
         1,
         Math.floor((node.clientWidth + gap) / (minWidth + gap))
       )
-      if (next !== columns) {
-        // Keep a visible keyboard target at its current height. If the user
-        // has scrolled away from focus, anchor the first visible row instead.
-        const active = node.querySelector(':scope > li:focus-within')
-        const rect = active?.getBoundingClientRect()
-        const anchor =
-          active && rect && rect.top >= 0 && rect.bottom <= window.innerHeight
-            ? Number(active.getAttribute('aria-posinset')) - 1
-            : Math.floor(window.scrollY / pitch) * columns
-        restoreY.current =
-          window.scrollY +
-          (Math.floor(anchor / next) - Math.floor(anchor / columns)) * pitch
+      const active = node.querySelector(':scope > li:focus-within')
+      const inset = active ? commandBarInset(active) : 0
+      const index = Number(active?.getAttribute('aria-posinset')) - 1
+      const top = previousTop + Math.floor(index / columns) * pitch
+      const nextTop =
+        node.getBoundingClientRect().top + Math.floor(index / next) * pitch
+      // The command bar's ResizeObserver may publish its new height after
+      // the window resize, even when the column count has already settled.
+      if (
+        next !== columns ||
+        previousHeight !== window.innerHeight ||
+        (active && nextTop < inset)
+      ) {
+        // Check visibility before the resize. The toolbar may have wrapped
+        // and pushed a previously visible card past the new viewport edge.
+        if (active && top >= 0 && top < previousHeight) {
+          const target = Math.max(
+            inset,
+            Math.min(top, window.innerHeight - pitch)
+          )
+          const y = window.scrollY + nextTop - target
+          if (next === columns) window.scrollTo(0, y)
+          else restoreY.current = y
+        } else if (next !== columns) {
+          // If the user scrolled away from focus, anchor the first visible row.
+          const row = Math.floor(window.scrollY / pitch)
+          restoreY.current =
+            window.scrollY + (Math.floor((row * columns) / next) - row) * pitch
+        }
         setColumns(next)
       }
       measure()
@@ -89,6 +125,23 @@ export function InventoryGrid({
       window.removeEventListener('resize', resize)
     }
   }, [columns, pitch])
+
+  // Wait for filtered results and the final column count before scrolling.
+  useLayoutEffect(() => {
+    const item = targetRow.current
+    if (!target || !item || restoreY.current !== null) return
+    if (target.reveal) {
+      item.tabIndex = -1
+      item.focus({ preventScroll: true })
+      item.scrollIntoView?.({ block: 'center' })
+    } else {
+      // Overscan mounts rows outside the visible part of the window.
+      const { top, bottom } = item.getBoundingClientRect()
+      const inset = commandBarInset(item)
+      if (top < inset || bottom > window.innerHeight) return
+    }
+    target.onVisible()
+  }, [columns, rows, target])
 
   const first = rows.first * columns
   const end = Math.min(rows.end * columns, ids.length)
@@ -122,10 +175,15 @@ export function InventoryGrid({
         return (
           <li
             key={id}
-            onFocus={() => setFocusedId(id)}
+            ref={id === target?.id ? targetRow : undefined}
+            onFocus={() => {
+              setFocusedId(id)
+              onCardFocus?.(id)
+            }}
             aria-posinset={index + 1}
             aria-setsize={ids.length}
             style={{
+              scrollMarginTop: COMMAND_BAR_BOTTOM,
               gridRow: 1 + Math.floor(index / columns),
               gridColumn: 1 + (index % columns),
             }}

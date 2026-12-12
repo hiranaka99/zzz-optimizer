@@ -9,16 +9,13 @@ const Actions = styled('div')(({ theme }) => ({
   marginTop: 'auto',
   display: 'flex',
   alignItems: 'center',
-  gap: 2,
+  gridColumn: '1 / -1',
+  gap: 4,
   '& > div': { flexGrow: 1, minWidth: 0 },
-  '&.disc': {
-    gridColumn: '1 / -1',
-    gap: 4,
-    '@media (any-pointer: coarse)': {
-      gap: 8,
-      '& > button': { width: 44, height: 44 },
-      '& > div > div, & .MuiInputBase-root': { minHeight: 44 },
-    },
+  '@media (any-pointer: coarse)': {
+    gap: 8,
+    '& > button': { width: 44, height: 44 },
+    '& > div > div, & .MuiInputBase-root': { minHeight: 44 },
   },
   '& > button': {
     background: 'none',
@@ -50,8 +47,9 @@ export function InventoryActions({
   onLockToggle,
   onEdit,
   labels,
-  ...discProps
+  ...equipment
 }: {
+  wengineId?: string
   discId?: string
   discSlotKey?: DiscSlotKey
   location: LocationKey
@@ -64,10 +62,10 @@ export function InventoryActions({
 }) {
   const title = lock ? labels.locked : labels.unlocked
   return (
-    <Actions className={discProps.discSlotKey ? 'disc' : undefined}>
+    <Actions>
       <div>
         <LocationAutocomplete
-          {...discProps}
+          {...equipment}
           aria-label={locationLabel}
           locKey={location}
           setLocKey={setLocation}
@@ -77,7 +75,7 @@ export function InventoryActions({
         type="button"
         onClick={onLockToggle}
         title={title}
-        aria-label={title}
+        aria-label={equipment.discSlotKey ? title : labels.unlocked}
         aria-pressed={lock}
       >
         {lock ? (

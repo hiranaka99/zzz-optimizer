@@ -1,4 +1,8 @@
 {
+  "roadmap": {
+    "importStats": "📥 Import character & W-Engine stats (No more manual typing, rejoice!)",
+    "wengineConditionals": "🔧 W-Engine conditionals (min-maxers be eatin’ GOOD 🧠💪)"
+  },
   "patchNotes": {
     "loading": "Loading...",
     "unavailable": "Patch notes unavailable."
