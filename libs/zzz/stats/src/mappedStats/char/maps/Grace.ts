@@ -27,6 +27,10 @@ const dm = {
     Pulse: data_gen.skillParams['special']['Pulse'],
     SpecialAttackObstructionRemovalCycle:
       data_gen.skillParams['special']['SpecialAttackObstructionRemovalCycle'],
+    VortexClusterGrenadeBaseMultiplier:
+      data_gen.skillParams['special']['VortexClusterGrenadeBaseMultiplier'],
+    PulseGrenadeMultiplier:
+      data_gen.skillParams['special']['PulseGrenadeMultiplier'],
   },
   chain: {
     ChainAttackCollaborativeConstruction:

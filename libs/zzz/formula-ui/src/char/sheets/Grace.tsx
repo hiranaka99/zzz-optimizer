@@ -1,5 +1,9 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import {
+  type CharacterKey,
+  graceHeaderOnlyAbilities,
+} from '@genshin-optimizer/zzz/consts'
 import { Grace } from '@genshin-optimizer/zzz/formula'
+import type { mappedStats } from '@genshin-optimizer/zzz/stats'
 import { st, trans } from '../../util'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
@@ -9,6 +13,8 @@ const cond = Grace.conditionals
 const buff = Grace.buffs
 
 const sheet = createBaseSheet(key, {
+  headerOnlyAbilities:
+    graceHeaderOnlyAbilities satisfies readonly (keyof typeof mappedStats.char.Grace.special)[],
   perSkillAbility: {
     special: {
       Pulse: [
