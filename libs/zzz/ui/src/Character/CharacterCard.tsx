@@ -276,7 +276,6 @@ function CharInformation({
           width: '100%',
           display: 'flex',
           flexDirection: 'column',
-          minWidth: 0,
         }}
       >
         <Box

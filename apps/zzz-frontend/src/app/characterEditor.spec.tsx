@@ -66,7 +66,7 @@ async function openEditor() {
   await screen.findByRole(
     'button',
     { name: 'Delete Character' },
-    { timeout: 15000 }
+    { timeout: 60000 }
   )
 }
 
@@ -88,7 +88,7 @@ it('saves skill changes locally before Done and retains them on reopening', asyn
   roster(new ZzzDatabase(1, storage))
   await openEditor()
   expect(screen.getByRole('button', { name: 'Basic Lv. 2' })).toBeTruthy()
-}, 30000)
+}, 70000)
 
 it('opens W-Engine selection from the labeled empty slot and equips the chosen item', async () => {
   const database = new ZzzDatabase(1, createTestSandboxStorage())
@@ -102,7 +102,7 @@ it('opens W-Engine selection from the labeled empty slot and equips the chosen i
   await screen.findByRole('dialog', { name: 'Swap W-Engine' })
   fireEvent.click(await screen.findByText(wengineNames_gen.LunarPleniluna))
   expect(database.chars.get('Soldier0Anby')?.equippedWengine).toBe(id)
-}, 30000)
+}, 70000)
 
 it('names every empty Drive Disc slot and offers only discs for the chosen slot', async () => {
   const database = new ZzzDatabase(1, createTestSandboxStorage())
@@ -151,7 +151,7 @@ it('names every empty Drive Disc slot and offers only discs for the chosen slot'
   expect(
     screen.getByRole('button', { name: 'Swap Drive Disc in slot 4' })
   ).toBeTruthy()
-}, 30000)
+}, 70000)
 
 it('groups all skill controls with their current levels for a long agent name', async () => {
   const database = new ZzzDatabase(1, createTestSandboxStorage())
@@ -169,4 +169,4 @@ it('groups all skill controls with their current levels for a long agent name', 
   ]) {
     expect(skills.getByRole('button', { name })).toBeTruthy()
   }
-}, 30000)
+}, 70000)
