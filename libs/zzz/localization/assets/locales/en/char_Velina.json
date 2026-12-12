@@ -50,13 +50,7 @@
   "vortexMissingOwner": "Choose who inflicted Windswept.",
   "vortexMissingContributor": "Choose one contributor. Mixed buildup is unsupported.",
   "vortexNoContributor": "Add a non-Wind Anomaly contributor. Lumiflux is unsupported.",
-  "vortexOtherOwner": "See {{owner}}’s Vortex targets.",
-  "vortexAttributes": {
-    "physical": "Physical",
-    "fire": "Fire",
-    "electric": "Electric",
-    "ether": "Ether",
-    "ice": "Ice",
-    "frost": "Frost"
-  }
+  "vortexAriaUnavailable": "Vortex is unavailable because Aria’s Core Anomaly Proficiency bonus is unsupported.",
+  "vortexPromeiaUnavailable": "Vortex is unavailable because Promeia’s Core Anomaly Proficiency bonus is unsupported.",
+  "windAbloomPromeiaUnavailable": "Wind Abloom is unavailable because Promeia’s squad Abloom DMG bonus is unsupported."
 }

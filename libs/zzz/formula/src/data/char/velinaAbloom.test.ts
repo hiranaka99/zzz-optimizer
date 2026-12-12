@@ -16,7 +16,10 @@ import {
 } from '../..'
 
 beforeAll(async () => {
-  await loadFormulaSheets(['Velina', 'Piper', 'Vivian', 'Roxy', 'Severian'], [])
+  await loadFormulaSheets(
+    ['Velina', 'Piper', 'Vivian', 'Roxy', 'Severian', 'Promeia'],
+    []
+  )
 })
 
 function squad({
@@ -31,6 +34,7 @@ function squad({
   seconds = 0,
   tint = 0,
   otherAbloom = false,
+  mastery = 0,
 } = {}) {
   const members: CharacterKey[] = ['Velina', ...mates]
   const select = conditionalEntries('Velina', 'Velina', null)
@@ -52,6 +56,7 @@ function squad({
           core: key === 'Velina' ? core : 6,
           mindscape: key === 'Velina' ? mindscape : 0,
         }),
+        ...(key === 'Promeia' ? [ownBuff.initial.anomMas.add(mastery)] : []),
         // Isolate a second attacker's Wind Abloom. Vivian's own five listed
         // attributes don't include Wind, so supply a fixed share for this control.
         ...(otherAbloom && key === 'Velina'
@@ -105,6 +110,22 @@ function squad({
     wind: damage('anomalyDmgInst')!,
   }
 }
+
+// 3.4 stats/Data/Characters/Promeia.json (112 + 36 at F) and
+// char_Promeia_gen.json:275. Only initial Mastery above 150 triggers conversion.
+it('withholds only the hits missing Promeia’s active Core conversion', () => {
+  const compare = (mastery: number) =>
+    squad({ mates: ['Promeia'], event: 1, mastery })
+  const at = compare(2)
+  const over = compare(3)
+  expect(at.abloom).toBeGreaterThan(0)
+  expect(over.abloom).toBeUndefined()
+  expect(over.wind).toBe(at.wind)
+  for (const key of ['Velina', 'Promeia'] as const) {
+    expect(at.damage('vortexDmgInst_ice', key)).toBeGreaterThan(0)
+    expect(over.damage('vortexDmgInst_ice', key)).toBeUndefined()
+  }
+})
 
 // #141 Testing Decisions, CNPRODWin3.4.0 abilities 15611201–15611207.
 it.each([

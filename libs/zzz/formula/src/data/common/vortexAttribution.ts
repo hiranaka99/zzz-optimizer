@@ -1,5 +1,6 @@
 import {
   cmpEq,
+  cmpGT,
   type NumNode,
   prod,
   tag,
@@ -7,7 +8,12 @@ import {
 } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats, type CharacterDatum } from '@genshin-optimizer/zzz/stats'
-import { allNumConditionals, allStatics, type TagMapNodeEntries } from '../util'
+import {
+  allNumConditionals,
+  allStatics,
+  own,
+  type TagMapNodeEntries,
+} from '../util'
 import { anomalyDamage } from './dmg'
 
 const {
@@ -18,7 +24,13 @@ const {
   inferredContributor,
   ownerId,
   contributorId,
+  promeiaConversion,
 } = allStatics('Velina')
+
+// CNPRODWin3.4.0 stats/Data/Characters/Promeia.json coreParams[0] and
+// dm-localization/assets/locales/en/char_Promeia_gen.json:221–275.
+// The unimplemented conversion affects her own AP and the squad's Abloom.
+export const missingPromeiaConversion = promeiaConversion.sum
 
 // Persist game IDs rather than squad positions, which change on a swap.
 const { vortexOwner, vortexContributor, windContributor } = allNumConditionals(
@@ -103,13 +115,31 @@ export function vortexTeamData(
 ): TagMapNodeEntries {
   if (!members.includes('Velina')) return []
   const entries = [vortexSquad.add(1)]
+  if (members.includes('Promeia'))
+    entries.push(
+      promeiaConversion.add(
+        cmpGT(
+          own.initial.anomMas.withTag({ src: 'Promeia', dst: 'Promeia' }),
+          allStats.char.Promeia.coreParams[0][0],
+          1
+        )
+      )
+    )
   const { owners, contributors } = vortexChoices(members)
   if (owners.length === 1) entries.push(inferredOwner.add(owners[0].id))
   if (contributors.length === 1)
     entries.push(inferredContributor.add(contributors[0].id))
   for (const owner of owners) {
     for (const contributor of contributors) {
+      // 3.4 char_Aria_gen.json:192–216 and AS_ElementMysteryDeltaFinal:
+      // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L15927-L16048
+      // Her missing Core AP applies at every rank.
+      // Keep her in the choices so another contributor is never inferred instead.
+      if (contributor.key === 'Aria') continue
       const selected = prod(
+        contributor.key === 'Promeia'
+          ? cmpEq(missingPromeiaConversion, 0, 1)
+          : 1,
         cmpEq(ownerId.sum, owner.id, 1),
         cmpEq(contributorId.sum, contributor.id, 1)
       )

@@ -4,6 +4,7 @@ import {
 } from '@genshin-optimizer/zzz/consts'
 import { anomalyMeta, Velina } from '@genshin-optimizer/zzz/formula'
 import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import { sharedTargetDocument } from '../../teammate/teamBuffDocuments'
 import { trans } from '../../util'
 import { createBaseSheet } from '../sheetUtil'
 import { windAbloomDocument } from '../velinaAbloom'
@@ -57,15 +58,15 @@ const sheet = createBaseSheet(key, {
     },
     { type: 'text', text: ch('contributionNote') },
     windAbloomDocument,
-    vortexAttributionDocument,
-    {
+    sharedTargetDocument(vortexAttributionDocument),
+    sharedTargetDocument({
       type: 'conditional',
       conditional: {
         label: ch('spendWindbite'),
         metadata: cond.spendWindbite,
         fields: [buffField('core_windbiteMult_')],
       },
-    },
+    }),
     { type: 'text', text: ch('eyeOfTheStormNote') },
     ...allAttributeAnomalyKeys.map((attribute) => {
       const label = `$t(sheet:attributes.${attribute})`
@@ -96,20 +97,23 @@ const sheet = createBaseSheet(key, {
       type: 'fields',
       fields: [
         buffField('ability_windswept_buff_'),
-        buffField('ability_vortex_buff_'),
         buffField('ability_sweeping_dazeInc_'),
         buffField('ability_sweeping_anomBuildup_'),
       ],
     },
+    sharedTargetDocument({
+      type: 'fields',
+      fields: [buffField('ability_vortex_buff_')],
+    }),
   ],
   m1: [
-    {
+    sharedTargetDocument({
       type: 'fields',
       fields: [
         buffField('m1_windAnomaly_resIgn_'),
         buffField('m1_vortex_resIgn_'),
       ],
-    },
+    }),
   ],
   m4: [
     {

@@ -14,7 +14,11 @@ import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
 import { mappedStats } from '@genshin-optimizer/zzz/stats'
 import { ifWindswept } from '../common/anomaly'
 import { anomalyDamage } from '../common/dmg'
-import { vortexChoices, windContributorId } from '../common/vortexAttribution'
+import {
+  missingPromeiaConversion,
+  vortexChoices,
+  windContributorId,
+} from '../common/vortexAttribution'
 import {
   allListConditionals,
   customDerivedDmg,
@@ -56,6 +60,8 @@ const multiplier = cmpGT(
   )
 )
 
+// Promeia's missing squad bonus affects damage, not the event's fixed multiplier.
+const supportedMultiplier = cmpEq(missingPromeiaConversion, 0, multiplier)
 // Keep the stored agent's ATK, AP, level, DMG bonuses and PEN together.
 // Velina resolves the hit with her own Anomaly modifiers, including Tea Party.
 const base = prod(hitDmgMult(tag(multiplier, { src: 'Velina' })), own.final.atk)
@@ -81,9 +87,13 @@ export const velinaAbloom = [
   ownBuff.combat.buff_.name('windAbloomDmg').add(teaPartyAnomalyBonus),
   ...customDerivedDmg(
     'windAbloomDmg',
-    cmpGT(multiplier, 0, dynTag(anomalyDamage('Velina', base), { src })),
+    cmpGT(
+      supportedMultiplier,
+      0,
+      dynTag(anomalyDamage('Velina', base), { src })
+    ),
     {
-      cond: cmpGT(multiplier, 0, 'infer', ''),
+      cond: cmpGT(supportedMultiplier, 0, 'infer', ''),
       dmgTag: {
         attribute: 'wind',
         damageType1: 'anomaly',

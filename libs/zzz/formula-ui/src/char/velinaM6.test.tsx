@@ -1,11 +1,4 @@
-import type { Calculator } from '@genshin-optimizer/game-opt/engine'
-import { CalcContext, TagContext } from '@genshin-optimizer/game-opt/formula-ui'
-import {
-  ConditionalValuesContext,
-  SetConditionalContext,
-  type SetConditionalFunc,
-  SrcDstDisplayContext,
-} from '@genshin-optimizer/game-opt/sheet-ui'
+import type { SetConditionalFunc } from '@genshin-optimizer/game-opt/sheet-ui'
 import {
   initialCharacterData,
   type TeamConditional,
@@ -19,34 +12,12 @@ import {
   withMember,
   zzzCalculatorWithEntries,
 } from '@genshin-optimizer/zzz/formula'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { theme } from '@genshin-optimizer/zzz/theme'
-import { ThemeProvider } from '@mui/material'
 import { fireEvent, render, within } from '@testing-library/react'
-import { afterAll, beforeAll, expect, it, vi } from 'vitest'
+import { expect, it } from 'vitest'
 import generated from '../../../dm-localization/assets/locales/en/char_Velina_gen.json'
-import english from '../../../localization/assets/locales/en/char_Velina.json'
-import sheetLabels from '../../../localization/assets/locales/en/sheet.json'
-import { loadTeamSheets } from '../teamSheets'
-import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
+import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
 
-beforeAll(async () => {
-  await loadTeamSheets(['Velina'], [])
-  i18n.addResourceBundle('en', 'char_Velina', english)
-  i18n.addResourceBundle('en', 'char_Velina_gen', generated)
-  i18n.addResourceBundle('en', 'sheet', sheetLabels)
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    }
-  )
-})
-
-afterAll(() => {
-  vi.unstubAllGlobals()
-})
+setupVelinaSheet(['Velina'])
 
 const key = 'Velina'
 const label = 'Previous Windswept remaining time (seconds)'
@@ -90,21 +61,7 @@ it('shows fractional seconds and separate bonuses matching the Optimize targets,
     const value = (name: string) =>
       member.compute(targets.find(({ tag }) => tag.name === name)!).val
     const sheet = (
-      <ThemeProvider theme={theme}>
-        <CalcContext.Provider value={calc as Calculator}>
-          <TagContext.Provider value={{ src: key, dst: key }}>
-            <SrcDstDisplayContext.Provider
-              value={{ srcDisplay: { Velina: key }, dstDisplay: {} }}
-            >
-              <ConditionalValuesContext.Provider value={active}>
-                <SetConditionalContext.Provider value={setConditional}>
-                  <CharMechanicsGroupedDisplay charKey={key} />
-                </SetConditionalContext.Provider>
-              </ConditionalValuesContext.Provider>
-            </SrcDstDisplayContext.Provider>
-          </TagContext.Provider>
-        </CalcContext.Provider>
-      </ThemeProvider>
+      <VelinaSheet calc={calc} values={active} update={setConditional} />
     )
     return {
       sheet,

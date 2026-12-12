@@ -6,7 +6,7 @@
   "computedAndSkipped": "Computed + skipped",
   "missingTarget": "Select an optimization target to start a search.",
   "target": "Target",
-  "selectTarget": "Select an Optimization Target",
+  "selectTarget": "Select an optimization target",
   "unavailableTarget": "Unavailable",
   "inactiveTarget": "The saved target is unavailable with this squad and its current settings. Check Character Mechanics or choose another target.",
   "equipWengine": "Equip a W-Engine or enable W-Engine optimization.",

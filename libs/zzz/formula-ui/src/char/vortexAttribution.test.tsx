@@ -1,11 +1,8 @@
 import { valueString } from '@genshin-optimizer/common/util'
-import type { Calculator } from '@genshin-optimizer/game-opt/engine'
-import { CalcContext, TagContext } from '@genshin-optimizer/game-opt/formula-ui'
+import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
 import {
-  ConditionalValuesContext,
-  SetConditionalContext,
+  DocumentDisplay,
   type SetConditionalFunc,
-  SrcDstDisplayContext,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { initialCharacterData } from '@genshin-optimizer/zzz/db'
@@ -14,48 +11,54 @@ import {
   conditionalEntries,
   enemy,
   own,
+  ownBuff,
   teamData,
   withMember,
   zzzCalculatorWithEntries,
 } from '@genshin-optimizer/zzz/formula'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { theme } from '@genshin-optimizer/zzz/theme'
-import { ThemeProvider } from '@mui/material'
 import { fireEvent, render, within } from '@testing-library/react'
-import { afterAll, beforeAll, expect, it, vi } from 'vitest'
-import generated from '../../../dm-localization/assets/locales/en/char_Velina_gen.json'
-import names from '../../../dm-localization/assets/locales/en/charNames_gen.json'
-import english from '../../../localization/assets/locales/en/char_Velina.json'
-import sheetLabels from '../../../localization/assets/locales/en/sheet.json'
+import { expect, it } from 'vitest'
 import { joinCatalogRows, listingReadForRef } from '../catalogListing'
 import { formulaText } from '../formulaText'
-import { loadTeamSheets } from '../teamSheets'
+import { useTeammateBuffDisplayData } from '../teammate'
 import { AnomalyTiming } from './AnomalyTiming'
 import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
+import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
 
-beforeAll(async () => {
-  await loadTeamSheets(
-    ['Velina', 'Roxy', 'Piper', 'Miyabi', 'Ellen', 'Remielle', 'Soldier11'],
-    []
-  )
-  i18n.addResourceBundle('en', 'charNames_gen', names)
-  i18n.addResourceBundle('en', 'char_Velina', english)
-  i18n.addResourceBundle('en', 'char_Velina_gen', generated)
-  i18n.addResourceBundle('en', 'sheet', sheetLabels)
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    }
-  )
-})
-afterAll(() => vi.unstubAllGlobals())
+setupVelinaSheet([
+  'Velina',
+  'Roxy',
+  'Piper',
+  'Miyabi',
+  'Ellen',
+  'Remielle',
+  'Soldier11',
+  'Aria',
+  'Promeia',
+])
 
-function renderSheet(members: CharacterKey[], mindscape = 0) {
+function TeammateKit({ mindscape }: { mindscape: number }) {
+  const { kitDocuments } = useTeammateBuffDisplayData({
+    teammateKey: 'Velina',
+    mindscape,
+    sets: {},
+    wengine: undefined,
+  })
+  return kitDocuments.map((document, index) => (
+    // biome-ignore lint/suspicious/noArrayIndexKey: Mirror TeammateBuffsContent's fixed sheet order.
+    <DocumentDisplay key={index} document={document} />
+  ))
+}
+
+function renderSheet(members: CharacterKey[], mindscape = 0, mastery = 0) {
+  const main = members[0]
+  const source = (name: string) =>
+    sheetFor(name) === 'anomaly' ? main : 'Velina'
   const values: Record<string, number> = {}
   const sheetFor = (name: string) =>
-    name === 'anomTimePassed' ? 'anomaly' : 'Velina'
+    ['anomTimePassed', 'vortexWindsweptFirst', 'windswept'].includes(name)
+      ? 'anomaly'
+      : 'Velina'
   function build() {
     return zzzCalculatorWithEntries([
       ...teamData(members),
@@ -66,7 +69,10 @@ function renderSheet(members: CharacterKey[], mindscape = 0) {
             ...initialCharacterData(member),
             promotion: 5,
             mindscape: member === 'Velina' ? mindscape : 0,
-          })
+          }),
+          ...(member === 'Promeia'
+            ? [ownBuff.initial.anomMas.add(mastery)]
+            : [])
         )
       ),
       own.common.critMode.add('avg'),
@@ -74,13 +80,13 @@ function renderSheet(members: CharacterKey[], mindscape = 0) {
       enemy.common.stun_.add(1.5),
       enemy.common.unstun_.add(1),
       ...Object.entries(values).map(([name, value]) =>
-        conditionalEntries(sheetFor(name), 'Velina', null)(name, value)
+        conditionalEntries(sheetFor(name), source(name), null)(name, value)
       ),
     ])
   }
   let calc = build()
   const setConditional: SetConditionalFunc = (sheet, name, src, dst, value) => {
-    expect([sheet, src, dst]).toEqual([sheetFor(name), 'Velina', null])
+    expect([sheet, src, dst]).toEqual([sheetFor(name), source(name), null])
     values[name] = value
     refresh(members)
   }
@@ -92,28 +98,29 @@ function renderSheet(members: CharacterKey[], mindscape = 0) {
   function sheetView() {
     const selections = Object.entries(values).map(([condKey, condValue]) => ({
       sheet: sheetFor(condKey),
-      src: 'Velina',
+      src: source(condKey),
       dst: null,
       condKey,
       condValue,
     }))
     return (
-      <ThemeProvider theme={theme}>
-        <CalcContext.Provider value={calc as Calculator}>
-          <TagContext.Provider value={{ src: 'Velina', dst: 'Velina' }}>
-            <SrcDstDisplayContext.Provider
-              value={{ srcDisplay: { Velina: 'Velina' }, dstDisplay: {} }}
-            >
-              <SetConditionalContext.Provider value={setConditional}>
-                <ConditionalValuesContext.Provider value={selections}>
-                  <AnomalyTiming />
-                  <CharMechanicsGroupedDisplay charKey="Velina" />
-                </ConditionalValuesContext.Provider>
-              </SetConditionalContext.Provider>
-            </SrcDstDisplayContext.Provider>
+      <VelinaSheet
+        main={main}
+        calc={calc}
+        values={selections}
+        update={setConditional}
+      >
+        <AnomalyTiming />
+        {main === 'Velina' ? (
+          <CharMechanicsGroupedDisplay charKey="Velina" />
+        ) : (
+          <TagContext.Provider
+            value={{ src: 'Velina', dst: main, preset: 'preset0' }}
+          >
+            <TeammateKit mindscape={mindscape} />
           </TagContext.Provider>
-        </CalcContext.Provider>
-      </ThemeProvider>
+        )}
+      </VelinaSheet>
     )
   }
   const view = render(sheetView())
@@ -139,6 +146,84 @@ function renderSheet(members: CharacterKey[], mindscape = 0) {
   }
   return { view, optimize, choose, target, refresh }
 }
+
+// #141 Testing Decisions, CNPRODWin3.4.0, Core F Physical Vortex.
+it('configures Vortex from Piper’s teammate card with one shared clock and both M1 rows', () => {
+  const { view, choose, optimize, refresh } = renderSheet(
+    ['Piper', 'Velina', 'Roxy'],
+    1
+  )
+  const hit = 'vortexDmgInst_physical'
+  expect(optimize('Piper', hit)).toBeUndefined()
+  expect(view.getByText('Choose who inflicted Windswept.')).toBeTruthy()
+  choose('Windswept owner', 'Velina')
+  const ordinary = optimize('Piper', hit)!
+  expect(ordinary).toBeGreaterThan(0)
+  const toggle = () =>
+    fireEvent.click(
+      view.getByRole('button', { name: 'Velina spends 2 Windbite on Vortex' })
+    )
+  toggle()
+  const spent = optimize('Piper', hit)!
+  expect(spent / ordinary).toBeCloseTo(10.25 / 8.75, 8)
+  expect(view.getByText(valueString(spent))).toBeTruthy()
+  for (const label of [
+    'Squad Wind Anomaly DMG RES Ignore',
+    'Velina’s Vortex All-Attribute DMG RES Ignore',
+  ]) {
+    expect(
+      within(view.getByText(label).closest('li')!).getByText('20%')
+    ).toBeTruthy()
+  }
+  choose('Windswept owner', 'Roxy')
+  const roxy = optimize('Roxy', hit)!
+  expect(optimize('Piper', hit)).toBe(roxy)
+  expect(view.getByText(valueString(roxy))).toBeTruthy()
+  toggle()
+  expect(optimize('Piper', hit)).toBe(roxy)
+  refresh(['Piper', 'Velina', 'Soldier11'])
+  expect(
+    view.getByText('Choose one contributor. Mixed buildup is unsupported.')
+  ).toBeTruthy()
+  choose('Anomaly contributor', 'Piper')
+  expect(optimize('Piper', hit)).toBe(ordinary)
+  fireEvent.change(
+    view.getByRole('slider', { name: 'Elapsed Anomaly time (s)' }),
+    { target: { value: '5' } }
+  )
+  expect(optimize('Piper', hit)).toBeLessThan(ordinary)
+  fireEvent.click(
+    view.getByRole('button', { name: 'Windswept was applied first' })
+  )
+  expect(optimize('Piper', hit)).toBe(ordinary)
+  refresh(['Piper', 'Velina'])
+  toggle()
+  expect(optimize('Piper', hit)).toBe(spent)
+})
+
+it('explains unavailable Core bonuses while preserving a supported contributor', () => {
+  const { view, refresh, choose, optimize } = renderSheet(
+    ['Velina', 'Aria'],
+    0,
+    100
+  )
+  expect(view.getByText(/Aria’s Core Anomaly Proficiency/)).toBeTruthy()
+  refresh(['Velina', 'Promeia', 'Piper'])
+  choose('Anomaly contributor', 'Promeia')
+  expect(view.getByText(/Promeia’s Core Anomaly Proficiency/)).toBeTruthy()
+  choose('Wind Abloom event', 'Condensed Cyclone dissipation')
+  fireEvent.click(view.getByRole('button', { name: 'Enemy is Windswept' }))
+  expect(view.getByText(/Promeia’s squad Abloom/)).toBeTruthy()
+  expect(view.queryByText('Wind Abloom DMG')).toBeNull()
+  expect(
+    within(
+      view.getByText('Wind Abloom DMG Multiplier').closest('li')!
+    ).getByText('145%')
+  ).toBeTruthy()
+  choose('Anomaly contributor', 'Piper')
+  expect(view.queryByText(/Promeia’s Core Anomaly Proficiency/)).toBeNull()
+  expect(optimize('Piper', 'vortexDmgInst_physical')).toBeGreaterThan(0)
+})
 
 // CNPRODWin3.4.0, #141 Testing Decisions. With five seconds of Burn left,
 // spending two Windbite at Core F raises the multiplier from 1,400% to 1,550%.

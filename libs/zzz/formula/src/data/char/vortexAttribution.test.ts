@@ -64,6 +64,22 @@ it('lists the same Fire Vortex for the only Wind owner and Burn contributor', as
 
 const select = conditionalEntries('Velina', 'Velina', null)
 
+// 3.4 char_Aria_gen.json:192–216. Her missing Core AP applies at every rank.
+it('withholds Aria’s contribution without silently selecting another agent', async () => {
+  const solo = await squad(['Velina', 'Aria'])
+  expect(solo('Aria')).toEqual({})
+  expect(solo('Velina')).toEqual({})
+  const members: CharacterKey[] = ['Velina', 'Aria', 'Nicole']
+  const ambiguous = await squad(members)
+  expect(ambiguous('Velina')).toEqual({})
+  const choose = (key: CharacterKey) =>
+    squad(members, [select('vortexContributor', Number(allStats.char[key].id))])
+  expect((await choose('Aria'))('Velina')).toEqual({})
+  const supported = await choose('Nicole')
+  expect(supported('Nicole').vortexDmgInst_ether).toBeGreaterThan(0)
+  expect(supported('Velina')).toEqual(supported('Nicole'))
+})
+
 it('requires a Wind owner independently of who enabled shared Windswept', async () => {
   const members: CharacterKey[] = ['Roxy', 'Piper', 'Velina']
   for (const toggler of ['Roxy', 'Velina'] as const) {

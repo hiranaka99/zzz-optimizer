@@ -1,11 +1,4 @@
-import type { Calculator } from '@genshin-optimizer/game-opt/engine'
-import { CalcContext, TagContext } from '@genshin-optimizer/game-opt/formula-ui'
-import {
-  ConditionalValuesContext,
-  SetConditionalContext,
-  type SetConditionalFunc,
-  SrcDstDisplayContext,
-} from '@genshin-optimizer/game-opt/sheet-ui'
+import type { SetConditionalFunc } from '@genshin-optimizer/game-opt/sheet-ui'
 import { initialCharacterData } from '@genshin-optimizer/zzz/db'
 import {
   charTagMapNodeEntries,
@@ -15,34 +8,11 @@ import {
   withMember,
   zzzCalculatorWithEntries,
 } from '@genshin-optimizer/zzz/formula'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { theme } from '@genshin-optimizer/zzz/theme'
-import { ThemeProvider } from '@mui/material'
 import { fireEvent, render, within } from '@testing-library/react'
-import { afterAll, beforeAll, expect, it, vi } from 'vitest'
-import generated from '../../../dm-localization/assets/locales/en/char_Velina_gen.json'
-import english from '../../../localization/assets/locales/en/char_Velina.json'
-import sheetLabels from '../../../localization/assets/locales/en/sheet.json'
-import { loadTeamSheets } from '../teamSheets'
-import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
+import { expect, it, vi } from 'vitest'
+import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
 
-beforeAll(async () => {
-  await loadTeamSheets(['Velina', 'Roxy', 'Anby'], [])
-  i18n.addResourceBundle('en', 'char_Velina', english)
-  i18n.addResourceBundle('en', 'char_Velina_gen', generated)
-  i18n.addResourceBundle('en', 'sheet', sheetLabels)
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    }
-  )
-})
-
-afterAll(() => {
-  vi.unstubAllGlobals()
-})
+setupVelinaSheet(['Velina', 'Roxy', 'Anby'])
 
 function sheet(mindscape: number, mate: 'Roxy' | 'Anby') {
   const key = 'Velina'
@@ -65,23 +35,7 @@ function sheet(mindscape: number, mate: 'Roxy' | 'Anby') {
     enemy.common.res_.wind.add(0.3),
   ])
   const setConditional = vi.fn<SetConditionalFunc>()
-  const content = (
-    <ThemeProvider theme={theme}>
-      <CalcContext.Provider value={calc as Calculator}>
-        <TagContext.Provider value={{ src: key, dst: key }}>
-          <SrcDstDisplayContext.Provider
-            value={{ srcDisplay: { Velina: key }, dstDisplay: {} }}
-          >
-            <ConditionalValuesContext.Provider value={[]}>
-              <SetConditionalContext.Provider value={setConditional}>
-                <CharMechanicsGroupedDisplay charKey={key} />
-              </SetConditionalContext.Provider>
-            </ConditionalValuesContext.Provider>
-          </SrcDstDisplayContext.Provider>
-        </TagContext.Provider>
-      </CalcContext.Provider>
-    </ThemeProvider>
-  )
+  const content = <VelinaSheet calc={calc} update={setConditional} />
   const view = calc.withTag({ src: key, dst: key })
   const windswept = view
     .listFormulas(own.listing.formulas)

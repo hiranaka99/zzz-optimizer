@@ -1,15 +1,19 @@
 import {
   ConditionalValuesContext,
   type Document,
-  SetConditionalContext,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import { read } from '@genshin-optimizer/pando/engine'
-import { squadWindswept, Velina } from '@genshin-optimizer/zzz/formula'
-import { Box, Stack } from '@mui/material'
+import {
+  missingPromeiaConversion,
+  squadWindswept,
+  Velina,
+} from '@genshin-optimizer/zzz/formula'
+import { Stack } from '@mui/material'
 import { useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useZzzCalcContext } from '../hooks'
 import { trans } from '../util'
+import { VelinaSelect } from './VelinaSelect'
 import { AttributionField } from './vortexAttribution'
 
 const [, ch] = trans('char', 'Velina')
@@ -31,29 +35,13 @@ function WindContributor() {
 function WindAbloomEvent() {
   const { t } = useTranslation('char_Velina')
   const calc = useZzzCalcContext()
-  const setConditional = useContext(SetConditionalContext)
   const event = useWindAbloomEvent()
   const teaParty = calc?.compute(
     read(Velina.buffs.ability_windswept_buff_.tag)
   ).val
   return (
-    <Stack component="span" spacing={1}>
-      <Box
-        component="select"
-        aria-label={t(name)}
-        value={event}
-        sx={{
-          font: 'inherit',
-          color: 'text.primary',
-          bgcolor: 'background.paper',
-          borderRadius: 1,
-          px: 1,
-          py: 0.5,
-        }}
-        onChange={(e) =>
-          setConditional(sheet, name, sheet, null, Number(e.target.value))
-        }
-      >
+    <Stack spacing={1}>
+      <VelinaSelect field="windAbloom" value={event}>
         {['off', ...list].map((key, i) => (
           <option
             key={key}
@@ -63,12 +51,15 @@ function WindAbloomEvent() {
             {t(`windAbloomOptions.${key}`)}
           </option>
         ))}
-      </Box>
+      </VelinaSelect>
       {list[event - 1] === 'ultimate' && !teaParty && (
         <span>{t('windAbloomNeedsAbility')}</span>
       )}
       {!!event && !calc?.compute(squadWindswept).val && (
         <span>{t('windAbloomNeedsWindswept')}</span>
+      )}
+      {!!event && !!calc?.compute(missingPromeiaConversion).val && (
+        <span>{t('windAbloomPromeiaUnavailable')}</span>
       )}
     </Stack>
   )

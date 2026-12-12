@@ -11,6 +11,7 @@ import {
   withMember,
   zzzCalculatorWithEntries,
 } from '../..'
+import { listedTargetValue } from './listedTargetValue'
 
 beforeAll(async () => {
   await loadFormulaSheets(['Velina', 'Anby', 'Piper', 'Roxy'], [])
@@ -54,11 +55,7 @@ function buildSquad(
     ),
   ])
   function targetValue(key: CharacterKey, name: string) {
-    const view = calc.withTag({ src: key, dst: key })
-    const target = view
-      .listFormulas(own.listing.formulas)
-      .find(({ tag }) => tag.name === name)!
-    return view.compute(target).val
+    return listedTargetValue(calc, key, name)
   }
   const windswept = (key: CharacterKey = 'Velina') =>
     targetValue(key, 'anomalyDmgInst')

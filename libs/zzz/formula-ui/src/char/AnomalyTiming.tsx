@@ -13,7 +13,11 @@ export function AnomalyTiming() {
           conditional={{
             metadata: anomTimePassed,
             label: st('anomalyTiming.elapsed'),
-            badge: (_, value) => <span aria-hidden>{value}</span>,
+            badge: (_, value) => (
+              <span aria-hidden style={{ fontVariantNumeric: 'tabular-nums' }}>
+                {value}
+              </span>
+            ),
           }}
         />
       </label>

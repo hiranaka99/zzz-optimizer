@@ -1,11 +1,4 @@
-import type { Calculator } from '@genshin-optimizer/game-opt/engine'
-import { CalcContext, TagContext } from '@genshin-optimizer/game-opt/formula-ui'
-import {
-  ConditionalValuesContext,
-  SetConditionalContext,
-  type SetConditionalFunc,
-  SrcDstDisplayContext,
-} from '@genshin-optimizer/game-opt/sheet-ui'
+import type { SetConditionalFunc } from '@genshin-optimizer/game-opt/sheet-ui'
 import { initialCharacterData } from '@genshin-optimizer/zzz/db'
 import {
   charTagMapNodeEntries,
@@ -16,35 +9,16 @@ import {
   withMember,
   zzzCalculatorWithEntries,
 } from '@genshin-optimizer/zzz/formula'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { theme } from '@genshin-optimizer/zzz/theme'
-import { ThemeProvider } from '@mui/material'
 import { fireEvent, render, within } from '@testing-library/react'
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
-import generated from '../../../dm-localization/assets/locales/en/char_Velina_gen.json'
-import english from '../../../localization/assets/locales/en/char_Velina.json'
-import sheetLabels from '../../../localization/assets/locales/en/sheet.json'
-import { loadTeamSheets } from '../teamSheets'
-import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
+import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
 
-beforeAll(async () => {
-  await loadTeamSheets(['Velina'], [])
-  i18n.addResourceBundle('en', 'char_Velina', english)
-  i18n.addResourceBundle('en', 'char_Velina_gen', generated)
-  i18n.addResourceBundle('en', 'sheet', sheetLabels)
-  // Include zero-value rows so a locked field cannot pass just because it has no effect.
+setupVelinaSheet(['Velina'])
+// Include zero-value rows so locked fields cannot pass just because they have no effect.
+beforeAll(() => {
   vi.stubEnv('NODE_ENV', 'development')
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    }
-  )
 })
-
 afterAll(() => {
-  vi.unstubAllGlobals()
   vi.unstubAllEnvs()
 })
 
@@ -87,23 +61,7 @@ function sheet(
   return {
     direct: damage('standardDmgInst'),
     wind: damage('anomalyDmgInst'),
-    content: (
-      <ThemeProvider theme={theme}>
-        <CalcContext.Provider value={calc as Calculator}>
-          <TagContext.Provider value={{ src: key, dst: key }}>
-            <SrcDstDisplayContext.Provider
-              value={{ srcDisplay: { Velina: key }, dstDisplay: {} }}
-            >
-              <ConditionalValuesContext.Provider value={values}>
-                <SetConditionalContext.Provider value={update}>
-                  <CharMechanicsGroupedDisplay charKey={key} />
-                </SetConditionalContext.Provider>
-              </ConditionalValuesContext.Provider>
-            </SrcDstDisplayContext.Provider>
-          </TagContext.Provider>
-        </CalcContext.Provider>
-      </ThemeProvider>
-    ),
+    content: <VelinaSheet calc={calc} values={values} update={update} />,
   }
 }
 

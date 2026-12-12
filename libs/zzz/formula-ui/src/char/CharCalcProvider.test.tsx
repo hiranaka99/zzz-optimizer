@@ -75,6 +75,44 @@ function setup(
   return { database, wrapper, character }
 }
 
+// 3.4 stats/Data/Characters/{Billy,Ben}.json and Wengine/{CannonRotor,BigCylinder}.json.
+it.each([
+  ['Billy', 'CannonRotor', 'BigCylinder'],
+  ['Ben', 'BigCylinder', 'CannonRotor'],
+] as const)(
+  'for %s, resolves a saved W-Engine hit only with the matching live equipment',
+  async (key, engine, other) => {
+    await loadTeamSheets([key], [engine, other])
+    const storage = new SandboxStorage()
+    const { database, character } = setup(key, storage)
+    const wengineId = database.wengines.new(initialWengine(engine))
+    const listId = database.generatedBuildList.new({
+      buildDate: 1,
+      builds: [{ value: 0, wengineId, discIds: character.equippedDiscs }],
+    })
+    const ref = {
+      sheet: engine,
+      name: 'damage',
+      dim: 'standardDmg',
+    } as const
+    database.teams.setFrame0(key, { ref })
+    const { wrapper, database: reopened } = setup(key, storage, listId)
+    const { result } = renderHook(
+      () => ({
+        ...useResolvedOptTarget(),
+        value: useEquippedOptTargetValue(),
+      }),
+      { wrapper }
+    )
+    expect(result.current.ref).toEqual(ref)
+    expect(result.current.value).toBeGreaterThan(0)
+    expect(result.current.dims).toContain(ref.dim)
+    act(() => reopened.teams.setFrame0(key, { ref: { ...ref, sheet: other } }))
+    expect(result.current.tag).toBeUndefined()
+    expect(result.current.value).toBeUndefined()
+  }
+)
+
 it('does not turn unsupported saved choices into Ether Tint or Ultimate Abloom', async () => {
   await loadTeamSheets(['Velina', 'Piper'], [])
   const storage = new SandboxStorage()

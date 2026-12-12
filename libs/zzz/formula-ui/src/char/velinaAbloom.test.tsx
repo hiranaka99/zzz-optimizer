@@ -1,12 +1,5 @@
 import { valueString } from '@genshin-optimizer/common/util'
-import type { Calculator } from '@genshin-optimizer/game-opt/engine'
-import { CalcContext, TagContext } from '@genshin-optimizer/game-opt/formula-ui'
-import {
-  ConditionalValuesContext,
-  SetConditionalContext,
-  type SetConditionalFunc,
-  SrcDstDisplayContext,
-} from '@genshin-optimizer/game-opt/sheet-ui'
+import type { SetConditionalFunc } from '@genshin-optimizer/game-opt/sheet-ui'
 import { initialCharacterData } from '@genshin-optimizer/zzz/db'
 import {
   charTagMapNodeEntries,
@@ -17,34 +10,12 @@ import {
   withMember,
   zzzCalculatorWithEntries,
 } from '@genshin-optimizer/zzz/formula'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { theme } from '@genshin-optimizer/zzz/theme'
-import { ThemeProvider } from '@mui/material'
 import { fireEvent, render, within } from '@testing-library/react'
-import { afterAll, beforeAll, expect, it, vi } from 'vitest'
-import generated from '../../../dm-localization/assets/locales/en/char_Velina_gen.json'
-import names from '../../../dm-localization/assets/locales/en/charNames_gen.json'
-import english from '../../../localization/assets/locales/en/char_Velina.json'
-import sheetLabels from '../../../localization/assets/locales/en/sheet.json'
+import { expect, it } from 'vitest'
 import { joinCatalogRows, listingReadForRef } from '../catalogListing'
-import { loadTeamSheets } from '../teamSheets'
-import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
+import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
 
-beforeAll(async () => {
-  await loadTeamSheets(['Velina', 'Roxy', 'Severian', 'Piper', 'Anby'], [])
-  i18n.addResourceBundle('en', 'charNames_gen', names)
-  i18n.addResourceBundle('en', 'char_Velina', english)
-  i18n.addResourceBundle('en', 'char_Velina_gen', generated)
-  i18n.addResourceBundle('en', 'sheet', sheetLabels)
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    }
-  )
-})
-afterAll(() => vi.unstubAllGlobals())
+setupVelinaSheet(['Velina', 'Roxy', 'Severian', 'Piper', 'Anby'])
 
 function renderSheet(mate: 'Roxy' | 'Severian' | 'Piper' | 'Anby') {
   const values: Record<string, number> = {}
@@ -88,23 +59,7 @@ function renderSheet(mate: 'Roxy' | 'Severian' | 'Piper' | 'Anby') {
     )
     return {
       damage: read && member.compute(read).val,
-      content: (
-        <ThemeProvider theme={theme}>
-          <CalcContext.Provider value={calc as Calculator}>
-            <TagContext.Provider value={{ src: 'Velina', dst: 'Velina' }}>
-              <SrcDstDisplayContext.Provider
-                value={{ srcDisplay: { Velina: 'Velina' }, dstDisplay: {} }}
-              >
-                <ConditionalValuesContext.Provider value={selections}>
-                  <SetConditionalContext.Provider value={update}>
-                    <CharMechanicsGroupedDisplay charKey="Velina" />
-                  </SetConditionalContext.Provider>
-                </ConditionalValuesContext.Provider>
-              </SrcDstDisplayContext.Provider>
-            </TagContext.Provider>
-          </CalcContext.Provider>
-        </ThemeProvider>
-      ),
+      content: <VelinaSheet calc={calc} values={selections} update={update} />,
     }
   }
   const update: SetConditionalFunc = (sheet, name, src, dst, value) => {

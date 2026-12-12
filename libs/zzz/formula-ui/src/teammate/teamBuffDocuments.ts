@@ -52,6 +52,11 @@ export function kitDocumentsForMindscape(
   })
 }
 
+/** A shared target needs the source's controls even when they aren't team buffs. */
+export function sharedTargetDocument(document: Document) {
+  return { ...document, sharedTarget: true }
+}
+
 export function filterDocumentsForTeamBuffs(
   documents: Document[],
   teamBuffListingKeys: ReadonlySet<string>,
@@ -60,6 +65,10 @@ export function filterDocumentsForTeamBuffs(
 ): Document[] {
   const result: Document[] = []
   for (const document of documents) {
+    if ('sharedTarget' in document && document.sharedTarget) {
+      result.push(document)
+      continue
+    }
     switch (document.type) {
       case 'fields': {
         const fields = filterTeamBuffFields(

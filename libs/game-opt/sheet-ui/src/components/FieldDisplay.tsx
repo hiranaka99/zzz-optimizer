@@ -164,7 +164,7 @@ export function TextFieldDisplay({
         {titleEle}
         {subtitleEle}
       </Typography>
-      <Typography>
+      <Typography component="div">
         {typeof fieldValue === 'number' && toFixed !== undefined
           ? fieldValue.toFixed?.(toFixed)
           : fieldValue}
