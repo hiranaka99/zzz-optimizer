@@ -17,7 +17,7 @@ import {
   Typography,
 } from '@mui/material'
 import type { ReactNode } from 'react'
-import { useCallback, useState } from 'react'
+import { useCallback, useId, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
 /** Height of the app header, published by the header as a CSS variable. */
@@ -266,13 +266,18 @@ export function FilterDrawerButton({
 }) {
   const { t } = useTranslation('ui')
   const [open, setOpen] = useState(false)
+  const titleId = useId()
   return (
     <>
       <Button
         size="small"
         variant="outlined"
         color={activeCount ? 'primary' : 'secondary'}
-        onClick={() => setOpen(true)}
+        onClick={(event) => {
+          // Give the drawer a return target even when tapping didn't focus it.
+          event.currentTarget.focus({ preventScroll: true })
+          setOpen(true)
+        }}
         startIcon={
           <Badge
             color="primary"
@@ -298,6 +303,7 @@ export function FilterDrawerButton({
         onClose={() => setOpen(false)}
         slotProps={{
           paper: {
+            'aria-labelledby': titleId,
             sx: {
               width: 480,
               maxWidth: '100vw',
@@ -321,7 +327,7 @@ export function FilterDrawerButton({
             borderBottom: `1px solid ${theme.palette.contentLight.main}`,
           })}
         >
-          <Typography variant="h6" sx={{ flexGrow: 1 }}>
+          <Typography id={titleId} variant="h6" sx={{ flexGrow: 1 }}>
             {title ?? t('filters')}
           </Typography>
           {onReset && (

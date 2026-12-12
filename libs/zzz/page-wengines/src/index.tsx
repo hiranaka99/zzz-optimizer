@@ -205,7 +205,7 @@ export default function PageWengine() {
         label: t('disc:chips.hideInventory'),
         onDelete: () => set({ showInventory: true }),
       })
-    if (!showEquipped)
+    if (!showEquipped && !locations.length)
       chips.push({
         key: 'more:equipped',
         label: t('disc:chips.hideEquipped'),
@@ -215,8 +215,13 @@ export default function PageWengine() {
       locations.forEach((lk) =>
         chips.push({
           key: `more:loc:${lk}`,
-          label: lk,
-          onDelete: () => set({ locations: locations.filter((l) => l !== lk) }),
+          label: t('disc:inventory.owners', {
+            owners: t(`charNames_gen:${lk}`),
+          }),
+          onDelete: () => {
+            const remaining = locations.filter((l) => l !== lk)
+            set({ locations: remaining, showEquipped: remaining.length === 0 })
+          },
         })
       )
     return chips
