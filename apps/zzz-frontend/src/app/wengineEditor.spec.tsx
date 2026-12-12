@@ -88,10 +88,14 @@ it('creates one copy only when Add W-Engine is confirmed', async () => {
 })
 
 async function startEdit() {
-  const edit = screen.getByRole('button', { name: /Edit W-?engine/i })
+  const edit = screen.getByRole('button', { name: /^Edit The Vault,/ })
   await act(async () => edit.focus())
   fireEvent.click(edit)
-  return screen.findByRole('dialog', {}, { timeout: 5000 })
+  return screen.findByRole(
+    'dialog',
+    { name: 'Edit W-Engine' },
+    { timeout: 5000 }
+  )
 }
 
 it('saves edits to the same copy and reopens with the saved level, phase, lock and owner', async () => {
@@ -189,7 +193,7 @@ it('labels the editor and its controls and shows the secondary stat alongside it
   expect(confirm).not.toHaveBeenCalled()
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(document.activeElement).toBe(
-    screen.getByRole('button', { name: /Edit W-?engine/i })
+    screen.getByRole('button', { name: /^Edit The Vault,/ })
   )
 })
 
