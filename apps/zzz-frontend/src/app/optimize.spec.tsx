@@ -5,6 +5,7 @@ import {
   discSlotToMainStatKeys,
 } from '@genshin-optimizer/zzz/consts'
 import {
+  getTeamFrame0,
   initialWengine,
   type OptConfig,
   ZzzDatabase,
@@ -23,6 +24,122 @@ import {
 } from './optimizeTestUtils'
 
 afterEach(() => vi.unstubAllGlobals())
+
+it('opens the target picker from the keyboard and returns to the saved target on Escape', async () => {
+  const { database } = setupAnby({})
+  targetTurboVolt(database)
+  await renderOptimize(database)
+  const trigger = screen.getByRole('button', { name: /^Target / })
+  act(() => trigger.focus())
+  const saved = trigger.textContent
+  fireEvent.keyDown(trigger, { key: 'Enter' })
+  const picker = await screen.findByRole('dialog', { name: /target/i })
+  expect(trigger.getAttribute('aria-controls')).toBe(picker.id)
+  expect(trigger.getAttribute('aria-expanded')).toBe('true')
+  const search = within(picker).getByRole('combobox', {
+    name: 'Search targets',
+  })
+  expect(document.activeElement).toBe(search)
+  fireEvent.keyDown(search, { key: 'ArrowDown' })
+  await act(async () => {
+    fireEvent.keyDown(search, { key: 'Escape' })
+  })
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(trigger.getAttribute('aria-expanded')).toBe('false')
+  expect(document.activeElement).toBe(trigger)
+  expect(trigger.textContent).toBe(saved)
+  fireEvent.click(trigger)
+  await screen.findByRole('dialog')
+  // A click on a heading leaves no other control to receive focus.
+  await act(async () => {
+    fireEvent.click(screen.getByRole('heading', { name: 'Builds' }))
+  })
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(document.activeElement).toBe(trigger)
+}, 20000)
+
+// Hit labels and order from char_Anby_gen.json, basic.BasicAttackTurboVolt.params.
+it('searches by ability and saves the exact hit chosen with the arrow keys', async () => {
+  const { database } = setupAnby({})
+  await renderOptimize(database)
+  const trigger = screen.getByRole('button', {
+    name: 'Select an optimization target',
+  })
+  fireEvent.keyDown(trigger, { key: 'Enter' })
+  const search = await screen.findByRole('combobox', {
+    name: 'Search targets',
+  })
+  fireEvent.change(search, { target: { value: 'turbo volt' } })
+  const hits = within(screen.getByRole('listbox')).getAllByRole('option')
+  expect(hits).toHaveLength(4)
+  fireEvent.keyDown(search, { key: 'ArrowDown' })
+  fireEvent.keyDown(search, { key: 'ArrowDown' })
+  fireEvent.keyDown(search, { key: 'ArrowUp' })
+  expect(search.getAttribute('aria-activedescendant')).toBe(hits[1].id)
+  expect(hits[1].textContent).toContain('2nd-Hit')
+  await act(async () => {
+    fireEvent.keyDown(search, { key: 'Enter' })
+  })
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(document.activeElement).toBe(trigger)
+  expect(trigger.textContent).toMatch(/Turbo Volt.*2nd-Hit/)
+  expect(getTeamFrame0(database.teams.get('Anby')!).ref).toMatchObject({
+    sheet: 'Anby',
+    name: 'BasicAttackTurboVolt_1',
+    dim: 'standardDmg',
+  })
+}, 20000)
+
+it('narrows hits by category and clears a search with no matches without changing the saved target', async () => {
+  const { database } = setupAnby({})
+  targetTurboVolt(database)
+  await renderOptimize(database)
+  const trigger = screen.getByRole('button', { name: /^Target / })
+  fireEvent.click(trigger)
+  const picker = within(await screen.findByRole('dialog'))
+  const category = picker.getByRole('combobox', { name: 'Target category' })
+  const dodge = within(category).getByRole<HTMLOptionElement>('option', {
+    name: 'Dodge',
+  })
+  fireEvent.change(category, { target: { value: dodge.value } })
+  const hits = within(picker.getByRole('listbox'))
+  // char_Anby_gen.json, dodge.DashAttackTaserBlast and basic.BasicAttackTurboVolt.
+  expect(hits.getByRole('option', { name: /Taser Blast/ })).toBeTruthy()
+  expect(hits.queryByRole('option', { name: /Turbo Volt/ })).toBeNull()
+  const search = picker.getByRole('combobox', { name: 'Search targets' })
+  fireEvent.change(search, { target: { value: 'turbo' } })
+  expect(picker.getByRole('status').textContent).toMatch(/no matching targets/i)
+  expect(hits.queryAllByRole('option')).toHaveLength(0)
+  fireEvent.keyDown(search, { key: 'Enter' })
+  fireEvent.click(picker.getByRole('button', { name: 'Clear target search' }))
+  expect(document.activeElement).toBe(search)
+  expect(hits.getByRole('option', { name: /Taser Blast/ })).toBeTruthy()
+  expect(hits.queryByRole('option', { name: /Turbo Volt/ })).toBeNull()
+  fireEvent.keyDown(search, { key: 'Tab' })
+  const mode = screen.getByRole('button', { name: /Hit mode/ })
+  await act(async () => mode.focus())
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(document.activeElement).toBe(mode)
+  expect(trigger.textContent).toContain('Turbo Volt')
+}, 20000)
+
+it('links each Optimize dropdown to its own popup alongside the target picker', async () => {
+  const { database } = setupAnby({})
+  await renderOptimize(database)
+  const mode = screen.getByRole('button', { name: /Hit mode/ })
+  const builds = screen.getByRole('button', { name: /^\d+ Builds?$/ })
+  expect(mode.id).not.toBe(builds.id)
+  fireEvent.click(mode)
+  const menu = await screen.findByRole('menu', { name: /Hit mode/ })
+  expect(mode.getAttribute('aria-controls')).toBe(menu.id)
+  expect(builds.getAttribute('aria-controls')).not.toBe(menu.id)
+  fireEvent.click(within(menu).getByRole('menuitem', { name: 'Crit Hit' }))
+  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+  fireEvent.click(builds)
+  const counts = await screen.findByRole('menu', { name: /^\d+ Builds?$/ })
+  expect(builds.getAttribute('aria-controls')).toBe(counts.id)
+  expect(counts.id).not.toBe(menu.id)
+}, 20000)
 
 function sheetScore(label: string) {
   const section = screen
@@ -68,7 +185,7 @@ it('ranks both sheet scores for Jane selected in Optimize and hides them when sh
   fireEvent.click(
     screen.getByRole('button', { name: 'Select an optimization target' })
   )
-  const menu = within(await screen.findByRole('menu'))
+  const menu = within(await screen.findByRole('dialog'))
   const label = 'Luminize (Assist: Flower & Feather Dance)'
   const estimate = /Ordinary Luminize is an estimate/
   expect(menu.getByText('Ordinary Voidflare source')).toBeTruthy()
@@ -85,10 +202,10 @@ it('ranks both sheet scores for Jane selected in Optimize and hides them when sh
   expect(menu.getByText('Jane · Physical')).toBeTruthy()
   expect(menu.getByText(estimate)).toBeTruthy()
   expect(
-    menu.getAllByRole('menuitem', { name: /Physical · Luminize/ })
+    menu.getAllByRole('option', { name: /Physical · Luminize/ })
   ).toHaveLength(4)
   fireEvent.click(menu.getByText(label))
-  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   const low = sheetScore(label)
   expect(screen.getByText(estimate)).toBeTruthy()
   act(() => {
@@ -152,7 +269,7 @@ it('keeps mixed ordinary hits in Optimize across reload and blocks the cast when
   fireEvent.click(
     screen.getByRole('button', { name: 'Select an optimization target' })
   )
-  const menu = within(await screen.findByRole('menu'))
+  const menu = within(await screen.findByRole('dialog'))
   function choose(parent: HTMLElement, name: string, agent: string) {
     const select = within(parent).getByRole('combobox', { name })
     const option = within(select).getByRole<HTMLOptionElement>('option', {
@@ -160,16 +277,16 @@ it('keeps mixed ordinary hits in Optimize across reload and blocks the cast when
     })
     fireEvent.change(select, { target: { value: option.value } })
   }
-  const popup = screen.getByRole('menu')
+  const popup = screen.getByRole('dialog')
   choose(popup, 'Voidflare 1', 'Jane')
   choose(popup, 'Voidflare 2', 'Yanagi')
-  expect(menu.queryByRole('menuitem', { name: / · Luminize/ })).toBeNull()
+  expect(menu.queryByRole('option', { name: / · Luminize/ })).toBeNull()
   choose(popup, 'Voidflare 3', 'Jane')
   const mixed = /Physical \+ Electric \+ Physical · Luminize/
-  expect(menu.getAllByRole('menuitem', { name: mixed })).toHaveLength(4)
+  expect(menu.getAllByRole('option', { name: mixed })).toHaveLength(4)
   const label = 'Luminize (Ultimate: Dazzling Curtain Call)'
   fireEvent.click(menu.getByText(label))
-  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   const score = sheetScore(label)
   expect(Number(score)).toBeGreaterThan(0)
   await openBuildsTab(screen.getByRole('tab', { name: 'Optimize & Builds' }))
@@ -464,6 +581,111 @@ function trackCards(renderCard: () => void): typeof theme {
   }
 }
 
+it.each(['Disc filters', 'W-Engine filters'])(
+  'moves focus into %s and restores it on Close and Escape',
+  async (name) => {
+    await openOptimize({ optWengine: true })
+    const opener = screen.getByRole('button', { name })
+    await act(async () => opener.focus())
+    for (const dismiss of ['Close', 'Escape']) {
+      fireEvent.click(opener)
+      const dialog = screen.getByRole('dialog', { name })
+      expect(within(dialog).getByRole('heading', { name })).toBeTruthy()
+      const close = within(dialog).getByRole('button', { name: 'Close' })
+      expect(document.activeElement).toBe(close)
+      await act(async () => {
+        if (dismiss === 'Close') fireEvent.click(close)
+        else fireEvent.keyDown(close, { key: 'Escape' })
+      })
+      expect(screen.queryByRole('dialog', { name })).toBeNull()
+      expect(document.activeElement).toBe(opener)
+    }
+  },
+  30000
+)
+
+it('distinguishes main stats by slot and keeps disc choices after dismissal', async () => {
+  await openOptimize()
+  const opener = screen.getByRole('button', { name: 'Disc filters' })
+  expect(screen.getByText('Disc 6').textContent).toBe('Disc 6 0')
+  fireEvent.click(opener)
+  for (const name of ['Minimum disc level', 'Maximum disc level']) {
+    expect(screen.getByRole('spinbutton', { name })).toBeTruthy()
+    expect(screen.getByRole('slider', { name })).toBeTruthy()
+  }
+  const choice = (name: string, pressed: boolean) =>
+    screen.getByRole('button', { name, pressed })
+  expect(choice('Slot 4 main stat HP%', true)).toBeTruthy()
+  fireEvent.click(choice('Slot 4 main stat ATK%', true))
+  expect(choice('Slot 4 main stat HP%', false)).toBeTruthy()
+  expect(choice('Slot 5 main stat HP%', true)).toBeTruthy()
+  fireEvent.click(choice('Use equipped discs', false))
+  fireEvent.click(choice('Allow rainbow builds', false))
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+  expect(screen.getByText('Disc 4').textContent).toBe('Disc 4 0')
+  expect(screen.getByText('Disc 6').textContent).toBe('Disc 6 1')
+  fireEvent.click(opener)
+  expect(choice('Use equipped discs', true)).toBeTruthy()
+  expect(choice('Allow rainbow builds', true)).toBeTruthy()
+  expect(choice('Slot 4 main stat HP%', false)).toBeTruthy()
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+  })
+}, 30000)
+
+it('enables W-Engine filters with optimization and preserves the selected options', async () => {
+  await openOptimize()
+  const optimize = screen.getByRole('button', {
+    name: 'Optimize W-Engine',
+    pressed: false,
+  })
+  const opener = screen.getByRole<HTMLButtonElement>('button', {
+    name: 'W-Engine filters',
+  })
+  expect(opener.disabled).toBe(true)
+  fireEvent.click(optimize)
+  expect(optimize.getAttribute('aria-pressed')).toBe('true')
+  expect(opener.disabled).toBe(false)
+  fireEvent.click(opener)
+  const equipped = await screen.findByRole(
+    'button',
+    { name: 'Use equipped W-Engines', pressed: false },
+    { timeout: 20000 }
+  )
+  for (const name of ['Minimum W-Engine level', 'Maximum W-Engine level']) {
+    expect(screen.getByRole('spinbutton', { name })).toBeTruthy()
+    expect(screen.getByRole('slider', { name })).toBeTruthy()
+  }
+  expect(
+    screen.getByRole('button', { name: /^Stun,/, pressed: true })
+  ).toBeTruthy()
+  fireEvent.click(equipped)
+  expect(equipped.getAttribute('aria-pressed')).toBe('true')
+  const attack = screen.getByRole('button', {
+    name: /^Attack,/,
+    pressed: false,
+  })
+  act(() => attack.focus())
+  fireEvent.click(attack)
+  expect(screen.getByRole('button', { name: /^Attack,/, pressed: true })).toBe(
+    document.activeElement
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+  fireEvent.click(optimize)
+  expect(opener.disabled).toBe(true)
+  fireEvent.click(optimize)
+  fireEvent.click(opener)
+  expect(
+    await screen.findByRole('button', {
+      name: 'Use equipped W-Engines',
+      pressed: true,
+    })
+  ).toBeTruthy()
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+  })
+}, 30000)
+
 it('keeps W-Engine cards stable when eligibility is unchanged and updates counts for newly eligible copies', async () => {
   const renderCard = vi.fn()
   const { database } = await openOptimize(
@@ -489,15 +711,17 @@ it('keeps W-Engine cards stable when eligibility is unchanged and updates counts
   ).toContain('2')
 }, 30000)
 
-function openDiscFilters() {
-  fireEvent.click(screen.getByRole('button', { name: /disc filter/i }))
+async function openDiscFilters() {
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Disc filters' }))
+  })
 }
 
 it('keeps disc cards stable for rainbow changes', async () => {
   const renderCard = vi.fn()
   await openOptimize({}, trackCards(renderCard))
   renderCard.mockClear()
-  openDiscFilters()
+  await openDiscFilters()
   expect(renderCard).toHaveBeenCalled()
   renderCard.mockClear()
   fireEvent.click(screen.getByText('Allow rainbow builds'))
@@ -506,7 +730,7 @@ it('keeps disc cards stable for rainbow changes', async () => {
 
 it('starts with any disc set and restricts only the chosen rule', async () => {
   await openOptimize()
-  openDiscFilters()
+  await openDiscFilters()
   expect(screen.getByRole('heading', { name: 'Disc sets' })).toBeTruthy()
   expect(screen.getByText('2p · Any set')).toBeTruthy()
   expect(screen.getByText('4p · Any set')).toBeTruthy()
@@ -525,7 +749,7 @@ it('starts with any disc set and restricts only the chosen rule', async () => {
 
 it('allows alternative disc sets and clears choices independently', async () => {
   await openOptimize()
-  openDiscFilters()
+  await openDiscFilters()
   const first = screen.getByRole('button', { name: 'Allow 4p Astral Voice' })
   const second = screen.getByRole('button', {
     name: 'Allow 4p Bloodwing Nocturne',
@@ -560,7 +784,7 @@ it('allows alternative disc sets and clears choices independently', async () => 
 
 it('keeps a chosen disc set with no eligible discs visible in relevant sets', async () => {
   await openOptimize()
-  openDiscFilters()
+  await openDiscFilters()
   const name = 'Allow 2p Branch & Blade Song'
   expect(screen.queryByRole('button', { name })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Show all sets' }))
@@ -584,13 +808,13 @@ it('reopens saved disc set rules and searches only the allowed combinations', as
     })
     fireEvent.click(screen.getByRole('button', { name: /^optimize$/i }))
   }
-  openDiscFilters()
+  await openDiscFilters()
   fireEvent.click(screen.getByRole('button', { name: 'Allow 4p Astral Voice' }))
   fireEvent.click(screen.getByRole('button', { name: 'Allow 2p Astral Voice' }))
   view.unmount()
 
   await renderOptimize(new ZzzDatabase(1, database.storage))
-  openDiscFilters()
+  await openDiscFilters()
   expect(
     screen.getByRole('button', { name: 'Allow 4p Astral Voice', pressed: true })
   ).toBeTruthy()
@@ -603,7 +827,7 @@ it('reopens saved disc set rules and searches only the allowed combinations', as
   ).toBeTruthy()
 
   // The only available layout has Astral Voice in slots 1–4 and Bloodwing in 5–6.
-  openDiscFilters()
+  await openDiscFilters()
   fireEvent.click(
     screen.getByRole('button', { name: 'Allow 2p Bloodwing Nocturne' })
   )
@@ -755,7 +979,7 @@ it('reopens saved disc filters with only the chosen restrictions cleared', async
   expect(screen.queryByText(/Slot 4 ·/)).toBeNull()
   expect(screen.queryByText(/Disc levels ·/)).toBeNull()
   expect(screen.getByText('Slot 5 · HP%')).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: /Disc filter/i }))
+  await openDiscFilters()
   expect(
     screen.getByRole<HTMLInputElement>('slider', { name: 'Minimum disc level' })
       .value
