@@ -199,3 +199,31 @@ it('keeps idle agent cards still and shows updated mindscapes before opening the
     await screen.findByText('Delete Character', {}, { timeout: 60000 })
   ).toBeTruthy()
 }, 70000)
+
+it('retains the W-Engine swap search across closes and still permits unequipping', () => {
+  const db = new ZzzDatabase(1, createTestDBStorage())
+  const onChangeId = vi.fn()
+  const onClose = vi.fn()
+  const modal = (show: boolean) =>
+    page(
+      db,
+      <WengineSwapModal
+        show={show}
+        onChangeId={onChangeId}
+        onClose={onClose}
+        wengineId="equipped"
+        wengineTypeKey="attack"
+      />
+    )
+  const { rerender } = render(modal(true))
+  fireEvent.change(screen.getByRole('textbox'), {
+    target: { value: 'Brimstone' },
+  })
+  rerender(modal(false))
+  expect(screen.queryByRole('textbox')).toBeNull()
+  rerender(modal(true))
+  expect(screen.getByRole<HTMLInputElement>('textbox').value).toBe('Brimstone')
+  fireEvent.click(screen.getByText('button.unequipWengine'))
+  expect(onChangeId).toHaveBeenCalledWith('')
+  expect(onClose).toHaveBeenCalled()
+})

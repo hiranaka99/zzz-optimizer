@@ -69,7 +69,14 @@ type CharacterSingleSelectionModalProps = {
 export function CharacterSingleSelectionModal(
   props: CharacterSingleSelectionModalProps
 ) {
-  return props.show ? <CharacterSingleSelectionModalBody {...props} /> : null
+  const [searchTerm, setSearchTerm] = useState('')
+  return props.show ? (
+    <CharacterSingleSelectionModalBody
+      {...props}
+      searchTerm={searchTerm}
+      setSearchTerm={setSearchTerm}
+    />
+  ) : null
 }
 
 function CharacterSingleSelectionModalBody({
@@ -79,10 +86,14 @@ function CharacterSingleSelectionModalBody({
   newFirst = false,
   showNone = false,
   characterFilter,
-}: CharacterSingleSelectionModalProps) {
+  searchTerm,
+  setSearchTerm,
+}: CharacterSingleSelectionModalProps & {
+  searchTerm: string
+  setSearchTerm: (value: string) => void
+}) {
   const { database } = useDatabaseContext()
   const displayCharacter = useDataEntryBase(database.displayCharacter)
-  const [searchTerm, setSearchTerm] = useState('')
   const deferredSearchTerm = useDeferredValue(searchTerm)
   const deferredState = useDeferredValue(displayCharacter)
   const characterKeyList = useMemo(() => {

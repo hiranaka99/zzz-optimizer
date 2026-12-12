@@ -69,8 +69,23 @@ type WengineSwapModalProps = {
   onClose: () => void
 }
 
+function useSwapFilters(wengineTypeKey: SpecialtyKey) {
+  const [rarity, setRarity] = useState<Raritykey[]>(['S', 'A', 'B'])
+  const [specialty, setWengineType] = useState<SpecialtyKey[]>([wengineTypeKey])
+  const [searchTerm, setSearchTerm] = useState('')
+  return {
+    rarity,
+    setRarity,
+    specialty,
+    setWengineType,
+    searchTerm,
+    setSearchTerm,
+  }
+}
+
 export function WengineSwapModal(props: WengineSwapModalProps) {
-  return props.show ? <WengineSwapModalBody {...props} /> : null
+  const filters = useSwapFilters(props.wengineTypeKey)
+  return props.show ? <WengineSwapModalBody {...props} {...filters} /> : null
 }
 
 function WengineSwapModalBody({
@@ -79,7 +94,13 @@ function WengineSwapModalBody({
   wengineTypeKey,
   show,
   onClose,
-}: WengineSwapModalProps) {
+  rarity,
+  setRarity,
+  specialty,
+  setWengineType,
+  searchTerm,
+  setSearchTerm,
+}: WengineSwapModalProps & ReturnType<typeof useSwapFilters>) {
   const { t } = useTranslation(['page_characters', 'page_wengine'])
   const { database } = useDatabaseContext()
   const [newWengineModalShow, setnewWengineModalShow] = useState(false)
@@ -95,9 +116,6 @@ function WengineSwapModalBody({
 
   const brPt = useMediaQueryUp()
 
-  const [rarity, setRarity] = useState<Raritykey[]>(['S', 'A', 'B'])
-  const [specialty, setWengineType] = useState<SpecialtyKey[]>([wengineTypeKey])
-  const [searchTerm, setSearchTerm] = useState('')
   const deferredSearchTerm = useDeferredValue(searchTerm)
 
   const allWengines = useDataManagerValues(database.wengines)

@@ -47,28 +47,40 @@ type WengineSelectionModalProps = {
   phase?: number
 }
 
-export function WengineSelectionModal(props: WengineSelectionModalProps) {
-  return props.show ? <WengineSelectionModalBody {...props} /> : null
-}
-
-function WengineSelectionModalBody({
-  show,
-  onHide,
-  onSelect,
-  wengineTypeFilter,
-  phase = 1,
-}: WengineSelectionModalProps) {
-  const { t } = useTranslation(['page_wengine'])
+function useSelectionFilters(
+  wengineTypeFilter: WengineSelectionModalProps['wengineTypeFilter']
+) {
   const [wengineFilter, setWenginefilter] = useState<SpecialtyKey[]>(
     wengineTypeFilter ? [wengineTypeFilter] : [...allSpecialtyKeys]
   )
   if (usePrev(wengineTypeFilter) !== wengineTypeFilter && wengineTypeFilter)
     setWenginefilter([wengineTypeFilter])
 
+  const [searchTerm, setSearchTerm] = useState('')
+  return { wengineFilter, setWenginefilter, searchTerm, setSearchTerm }
+}
+
+export function WengineSelectionModal(props: WengineSelectionModalProps) {
+  const filters = useSelectionFilters(props.wengineTypeFilter)
+  return props.show ? (
+    <WengineSelectionModalBody {...props} {...filters} />
+  ) : null
+}
+
+function WengineSelectionModalBody({
+  show,
+  onHide,
+  onSelect,
+  phase = 1,
+  wengineFilter,
+  setWenginefilter,
+  searchTerm,
+  setSearchTerm,
+}: WengineSelectionModalProps & ReturnType<typeof useSelectionFilters>) {
+  const { t } = useTranslation(['page_wengine'])
   const { database } = useDatabaseContext()
   const displayWengine = useDataEntryBase(database.displayWengine)
 
-  const [searchTerm, setSearchTerm] = useState('')
   const deferredSearchTerm = useDeferredValue(searchTerm)
 
   const { rarity } = displayWengine
