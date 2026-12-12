@@ -24,6 +24,9 @@
   "selectWengine": "Select a W-Engine",
   "noCatalogMatches": "No W-Engines match your search and filters.",
   "inventory": {
+    "added": "Added {{name}}.",
+    "showAdded": "Show added W-Engine",
+    "dismissAdded": "Dismiss addition",
     "clearSearch": "Clear search",
     "wengines_one": "W-Engine",
     "wengines_other": "W-Engines",

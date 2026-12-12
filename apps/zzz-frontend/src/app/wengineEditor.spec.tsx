@@ -50,14 +50,123 @@ async function startAdd() {
   const add = screen.getByRole("button", { name: "Add W-Engine" });
   await act(async () => add.focus());
   fireEvent.click(add);
-  const tile = await screen.findByText(
-    wengineNames_gen.TheVault,
-    {},
+  const picker = await screen.findByRole(
+    "dialog",
+    { name: page_wengine.selectWengine },
     { timeout: 5000 },
   );
-  fireEvent.click(tile);
+  fireEvent.click(within(picker).getByText(wengineNames_gen.TheVault));
   return screen.findByRole("dialog");
 }
+
+async function addVault() {
+  const editor = await startAdd();
+  await act(async () => {
+    fireEvent.click(
+      within(editor).getByRole("button", { name: "Add W-Engine" }),
+    );
+  });
+}
+
+it("keeps the filtered view and saved copy when the player dismisses a hidden addition", async () => {
+  const storage = createTestSandboxStorage();
+  const db = new ZzzDatabase(1, storage);
+  db.wengines.new(initialWengine("LunarPleniluna"));
+  db.displayWengine.set({ sortType: "name", ascending: true, rarity: ["B"] });
+  const original = db.displayWengine.get();
+  renderInventory(db);
+  const search = screen.getByRole<HTMLInputElement>("textbox", {
+    name: page_wengine.wengineName,
+  });
+  fireEvent.change(search, { target: { value: "Lunar" } });
+  await addVault();
+  expect(screen.getByText(`Added ${wengineNames_gen.TheVault}.`)).toBeTruthy();
+  expect(
+    screen.getByRole("button", { name: "Show added W-Engine" }).tabIndex,
+  ).toBe(0);
+  expect(screen.getByRole("status").textContent).toBe("1 of 2 W-Engines");
+  expect(search.value).toBe("Lunar");
+  expect(db.displayWengine.get()).toEqual(original);
+  fireEvent.click(screen.getByRole("button", { name: "Dismiss addition" }));
+  expect(screen.queryByText(/^Added /)).toBeNull();
+  expect(screen.queryByText(wengineNames_gen.TheVault)).toBeNull();
+  expect(screen.getByText(wengineNames_gen.LunarPleniluna)).toBeTruthy();
+  expect(search.value).toBe("Lunar");
+  const saved = new ZzzDatabase(1, storage);
+  expect(saved.displayWengine.get()).toEqual(original);
+  expect(saved.wengines.values).toMatchObject([
+    { key: "LunarPleniluna" },
+    { key: "TheVault" },
+  ]);
+});
+
+it("reveals the exact new copy beyond the mounted rows and keeps matching restrictions", async () => {
+  const storage = createTestSandboxStorage();
+  const db = new ZzzDatabase(1, storage);
+  for (let i = 0; i < 40; i++)
+    db.wengines.new({ ...initialWengine("TheVault"), lock: true });
+  db.displayWengine.set({
+    sortType: "name",
+    ascending: true,
+    locked: ["locked"],
+    showEquipped: false,
+  });
+  renderInventory(db);
+  const search = screen.getByRole<HTMLInputElement>("textbox", {
+    name: page_wengine.wengineName,
+  });
+  fireEvent.change(search, { target: { value: " Vault " } });
+  await addVault();
+  expect(screen.getByRole("status").textContent).toBe("40 of 41 W-Engines");
+  const show = screen.getByRole("button", { name: "Show added W-Engine" });
+  await act(async () => show.focus());
+  fireEvent.click(show);
+  expect(search.value).toBe(" Vault ");
+  expect(screen.getByRole("status").textContent).toBe("41 W-Engines");
+  const target = document.activeElement!.closest("li")!;
+  expect(target?.getAttribute("aria-posinset")).toBe("41");
+  expect(
+    within(target).getByRole("button", {
+      name: /^Lock The Vault,/,
+      pressed: false,
+    }),
+  ).toBeTruthy();
+  const saved = new ZzzDatabase(1, storage);
+  expect(saved.displayWengine.get()).toMatchObject({
+    sortType: "name",
+    ascending: true,
+    showEquipped: false,
+  });
+  expect(saved.wengines.values).toHaveLength(41);
+});
+
+it("offers to reveal an offscreen match among identical copies without moving first", async () => {
+  const storage = createTestSandboxStorage();
+  const db = new ZzzDatabase(1, storage);
+  const originals = Array.from({ length: 40 }, () =>
+    db.wengines.new(initialWengine("TheVault")),
+  );
+  renderInventory(db);
+  await addVault();
+  expect(screen.getByRole("status").textContent).toBe("41 W-Engines");
+  expect(
+    screen.getAllByRole("listitem").at(-1)?.getAttribute("aria-posinset"),
+  ).not.toBe("41");
+  await act(async () => {
+    fireEvent.click(
+      screen.getByRole("button", { name: "Show added W-Engine" }),
+    );
+  });
+  const focused = document.activeElement!.closest("li")!;
+  fireEvent.click(
+    within(focused).getByRole("button", { name: /^Lock The Vault,/ }),
+  );
+  const saved = new ZzzDatabase(1, storage);
+  expect(saved.wengines.values.filter((copy) => copy.lock)).toHaveLength(1);
+  expect(originals.every((id) => saved.wengines.get(id)?.lock === false)).toBe(
+    true,
+  );
+});
 
 it("creates one copy only when Add W-Engine is confirmed", async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage());
@@ -89,6 +198,14 @@ it("creates one copy only when Add W-Engine is confirmed", async () => {
     db.wengines.values[0].id,
   );
   expect(screen.getByText(wengineNames_gen.TheVault)).toBeTruthy();
+  expect(
+    screen
+      .getByText(`Added ${wengineNames_gen.TheVault}.`)
+      .closest('[aria-live="polite"]'),
+  ).toBeTruthy();
+  expect(
+    screen.queryByRole("button", { name: "Show added W-Engine" }),
+  ).toBeNull();
 });
 
 async function startEdit() {
@@ -278,6 +395,10 @@ it("closes a pristine Add draft on Escape without saving or asking to discard", 
   expect(confirm).not.toHaveBeenCalled();
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(db.wengines.values).toHaveLength(0);
+  expect(screen.queryByText(/^Added /)).toBeNull();
+  expect(
+    screen.queryByRole("button", { name: "Show added W-Engine" }),
+  ).toBeNull();
 });
 
 it("treats a restored level as pristine even before the field loses focus", async () => {

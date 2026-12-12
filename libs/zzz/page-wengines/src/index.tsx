@@ -56,6 +56,7 @@ import {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
+import { useAddedWengine } from "./useAddedWengine";
 import WengineFilter, { useWengineFilterTotals } from "./WengineFilter";
 
 const WengineSelectionModal = lazy(() =>
@@ -117,6 +118,7 @@ export default function PageWengine() {
   );
 
   const [newWengineKey, setNewWengineKey] = useState<WengineKey>();
+  const addition = useAddedWengine(names, searchTerm, () => setSearchTerm(""));
 
   const {
     sortType,
@@ -295,7 +297,7 @@ export default function PageWengine() {
             initial={initial}
             onSave={(draft) => {
               if (draft.id) database.wengines.set(draft.id, draft);
-              else database.wengines.new(draft);
+              else addition.announce(database.wengines.new(draft));
               closeEditor();
             }}
             onClose={closeEditor}
@@ -365,17 +367,23 @@ export default function PageWengine() {
           }
         />
         <Button
+          ref={addition.addButton}
           size="small"
-          onClick={() => setNewWengineModalShow(true)}
+          onClick={() => {
+            addition.dismiss();
+            setNewWengineModalShow(true);
+          }}
           startIcon={<AddIcon />}
         >
           {t("addWengineShort")}
         </Button>
+        {addition.notice}
       </CommandBar>
       {wengineIds.length ? (
         <LocationOptionsProvider>
           <InventoryGrid
             ids={wengineIds}
+            target={addition.target}
             cardHeight={WENGINE_ROW_CARD_HEIGHT_PX}
             renderCard={(id) => (
               <WengineRowCard

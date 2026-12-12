@@ -7,6 +7,7 @@ import {
   useState,
 } from 'react'
 import { flushSync } from 'react-dom'
+import { COMMAND_BAR_BOTTOM } from './CommandBar'
 
 const gap = 8
 const minWidth = 300
@@ -17,10 +18,16 @@ export function InventoryGrid({
   ids,
   cardHeight,
   renderCard,
+  target,
 }: {
   ids: readonly string[]
   cardHeight: number
   renderCard: (id: string) => ReactNode
+  target?: {
+    id: string
+    reveal: boolean
+    onVisible: () => void
+  }
 }) {
   const pitch = cardHeight + gap
   const grid = useRef<HTMLUListElement>(null)
@@ -28,9 +35,11 @@ export function InventoryGrid({
   const [columns, setColumns] = useState(1)
   const [rows, setRows] = useState({ first: 0, end: 0 })
   const [focusedId, setFocusedId] = useState<string>()
+  const targetRow = useRef<HTMLLIElement>(null)
+  const anchorId = target?.reveal ? target.id : focusedId
   const focused = useMemo(
-    () => (focusedId ? ids.indexOf(focusedId) : -1),
-    [ids, focusedId]
+    () => (anchorId ? ids.indexOf(anchorId) : -1),
+    [ids, anchorId]
   )
 
   useLayoutEffect(() => {
@@ -90,6 +99,23 @@ export function InventoryGrid({
     }
   }, [columns, pitch])
 
+  // Wait for filtered results and the final column count before scrolling.
+  useLayoutEffect(() => {
+    const item = targetRow.current
+    if (!target || !item || restoreY.current !== null) return
+    if (target.reveal) {
+      item.focus({ preventScroll: true })
+      item.scrollIntoView?.({ block: 'center' })
+    } else {
+      // Overscan mounts rows outside the visible part of the window.
+      const { top, bottom } = item.getBoundingClientRect()
+      const inset =
+        Number.parseFloat(getComputedStyle(item).scrollMarginTop) || 0
+      if (top < inset || bottom > window.innerHeight) return
+    }
+    target.onVisible()
+  }, [columns, rows, target])
+
   const first = rows.first * columns
   const end = Math.min(rows.end * columns, ids.length)
   const indices = range(first, end - 1)
@@ -122,10 +148,14 @@ export function InventoryGrid({
         return (
           <li
             key={id}
+            ref={id === target?.id ? targetRow : undefined}
+            tabIndex={id === anchorId ? -1 : undefined}
             onFocus={() => setFocusedId(id)}
             aria-posinset={index + 1}
             aria-setsize={ids.length}
             style={{
+              scrollMarginTop:
+                id === target?.id ? COMMAND_BAR_BOTTOM : undefined,
               gridRow: 1 + Math.floor(index / columns),
               gridColumn: 1 + (index % columns),
             }}
