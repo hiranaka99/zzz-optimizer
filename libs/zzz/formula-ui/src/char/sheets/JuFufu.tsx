@@ -1,6 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { JuFufu } from '@genshin-optimizer/zzz/formula'
-import { st, trans } from '../../util'
+import { trans } from '../../util'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'JuFufu'
@@ -9,35 +9,34 @@ const cond = JuFufu.conditionals
 const buff = JuFufu.buffs
 const formula = JuFufu.formulas
 
+function effect(name: keyof typeof buff) {
+  return { title: ch(name), fieldRef: buff[name].tag, showZero: true }
+}
+
+function tigersRoar(...effects: (keyof typeof buff)[]) {
+  return {
+    type: 'conditional' as const,
+    conditional: {
+      label: ch('coreCond'),
+      metadata: cond.tigers_roar,
+      fields: effects.map(effect),
+    },
+  }
+}
+
 const sheet = createBaseSheet(key, {
   headerOnlyAbilities: [
     'DashAttackTigerSevenFormsMountainKingsGameMomentum',
     'DashAttackTigerSevenFormsMountainKingsGameHuWei',
   ],
   core: [
-    {
-      type: 'fields',
-      fields: [
-        {
-          title: ch('enhancedImpact'),
-          fieldRef: buff.core_enhanced_impact.tag,
-          showZero: true,
-        },
-      ],
-    },
-    {
-      type: 'conditional',
-      conditional: {
-        label: ch('coreCond'),
-        metadata: cond.tigers_roar,
-        fields: [
-          { ...fieldForBuff(buff.core_crit_dmg_), showZero: true },
-          { ...fieldForBuff(buff.core_chain_dmg_), showZero: true },
-          { ...fieldForBuff(buff.core_ult_dmg_), showZero: true },
-          { ...fieldForBuff(buff.core_impact), showZero: true },
-        ],
-      },
-    },
+    { type: 'fields', fields: [effect('core_enhanced_impact')] },
+    tigersRoar(
+      'core_crit_dmg_',
+      'core_chain_dmg_',
+      'core_ult_dmg_',
+      'core_impact'
+    ),
   ],
   ability: [
     {
@@ -50,38 +49,12 @@ const sheet = createBaseSheet(key, {
     },
   ],
   potential: [
-    {
-      type: 'conditional',
-      conditional: {
-        label: ch('coreCond'),
-        metadata: cond.tigers_roar,
-        fields: [
-          {
-            title: ch('potential_chain_final_dmg_'),
-            fieldRef: buff.potential_chain_final_dmg_.tag,
-            showZero: true,
-          },
-          {
-            title: ch('potential_ult_final_dmg_'),
-            fieldRef: buff.potential_ult_final_dmg_.tag,
-            showZero: true,
-          },
-        ],
-      },
-    },
+    tigersRoar('potential_chain_final_dmg_', 'potential_ult_final_dmg_'),
     {
       type: 'fields',
       fields: [
-        {
-          title: ch('potential_basic_hu_wei_dazeInc_'),
-          fieldRef: buff.potential_basic_hu_wei_dazeInc_.tag,
-          showZero: true,
-        },
-        {
-          title: ch('potential_dash_hu_wei_dazeInc_'),
-          fieldRef: buff.potential_dash_hu_wei_dazeInc_.tag,
-          showZero: true,
-        },
+        effect('potential_basic_hu_wei_dazeInc_'),
+        effect('potential_dash_hu_wei_dazeInc_'),
       ],
     },
   ],
@@ -93,41 +66,20 @@ const sheet = createBaseSheet(key, {
     {
       type: 'conditional',
       conditional: {
-        label: st('uponLaunch.1', { val1: '$t(skills.chain)' }),
+        label: ch('chainHit'),
         metadata: cond.chain_hit,
         fields: [{ ...fieldForBuff(buff.m1_stun_), showZero: true }],
       },
     },
   ],
-  m2: [
-    {
-      type: 'conditional',
-      conditional: {
-        label: ch('coreCond'),
-        metadata: cond.tigers_roar,
-        fields: [{ ...fieldForBuff(buff.m2_crit_dmg_), showZero: true }],
-      },
-    },
-  ],
-  m4: [
-    {
-      type: 'conditional',
-      conditional: {
-        label: ch('coreCond'),
-        metadata: cond.tigers_roar,
-        fields: [{ ...fieldForBuff(buff.m4_crit_dmg_), showZero: true }],
-      },
-    },
-  ],
+  m2: [tigersRoar('m2_crit_dmg_')],
+  m4: [tigersRoar('m4_crit_dmg_')],
   m6: [
     {
       type: 'fields',
       fields: [
         fieldForBuff(buff.m6_chain_dmg_),
-        {
-          title: st('dmg'),
-          fieldRef: formula.m6_dmg.tag,
-        },
+        { title: ch('popcornHit'), fieldRef: formula.m6_dmg.tag },
       ],
     },
   ],
