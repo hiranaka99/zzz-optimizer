@@ -3,7 +3,7 @@ import type {
   DiscSetKey,
   WengineKey,
 } from '@genshin-optimizer/zzz/consts'
-import { Translate } from '@genshin-optimizer/zzz/i18n'
+import { Translate } from '@genshin-optimizer/zzz/i18n/translate'
 import type { ReactNode } from 'react'
 
 export function st(strKey: string, values?: Record<string, string | number>) {

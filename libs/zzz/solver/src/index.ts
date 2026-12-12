@@ -70,23 +70,25 @@ const lastFormula = new WeakMap<
   { key: string; base: DetachedSolverBase }
 >()
 
-function buildDetachedSolverBase({
-  characterKey,
-  calc,
-  frames,
-  statFilters,
-  setFilter2,
-  setFilter4,
-}: Omit<
-  CreateSolverConfigArgs,
-  'wengines' | 'discsBySlot' | 'numWorkers' | 'numOfBuilds' | 'setProgress'
->): DetachedSolverBase {
-  const key = JSON.stringify([
+function buildDetachedSolverBase(
+  {
     characterKey,
+    calc,
     frames,
     statFilters,
     setFilter2,
     setFilter4,
+  }: Omit<
+    CreateSolverConfigArgs,
+    'wengines' | 'discsBySlot' | 'numWorkers' | 'numOfBuilds' | 'setProgress'
+  >,
+  grouped: boolean
+): DetachedSolverBase {
+  const key = JSON.stringify([
+    characterKey,
+    frames,
+    statFilters,
+    grouped ? null : [setFilter2, setFilter4],
   ])
   const cached = lastFormula.get(calc)
   if (cached?.key === key) return cached.base
@@ -155,17 +157,19 @@ function buildDetachedSolverBase({
 
     return undefined
   })
-  nodes.push(
-    // filter2: if not empty, at least one >= 2
-    setFilter2.length
-      ? max(...setFilter2.map((q) => read({ q }, 'sum')))
-      : constant(Number.POSITIVE_INFINITY),
-    // filter4: if not empty, at least one >= 4
-    setFilter4.length
-      ? max(...setFilter4.map((q) => read({ q }, 'sum')))
-      : constant(Number.POSITIVE_INFINITY)
-    // other calcs (graph, etc)
-  )
+  // Grouped allocations already enforce both set counts.
+  if (!grouped)
+    nodes.push(
+      // filter2: if not empty, at least one >= 2
+      setFilter2.length
+        ? max(...setFilter2.map((q) => read({ q }, 'sum')))
+        : constant(Number.POSITIVE_INFINITY),
+      // filter4: if not empty, at least one >= 4
+      setFilter4.length
+        ? max(...setFilter4.map((q) => read({ q }, 'sum')))
+        : constant(Number.POSITIVE_INFINITY)
+      // other calcs (graph, etc)
+    )
 
   const base = {
     nodes,
@@ -176,8 +180,7 @@ function buildDetachedSolverBase({
         const decimalVal = toDecimal(value, tag.q ?? '')
         return (isMax ? decimalVal * -1 : decimalVal) - EPSILON
       }),
-      2, // setFilter2
-      4, // setFilter4
+      ...(grouped ? [] : [2, 4]),
     ],
   }
   lastFormula.set(calc, { key, base })
@@ -216,7 +219,7 @@ function solverConfigFromBase(
 export function createSolverConfig(
   args: CreateSolverConfigArgs
 ): SolverConfig<string> {
-  const base = buildDetachedSolverBase(args)
+  const base = buildDetachedSolverBase(args, false)
   return solverConfigFromBase(
     base,
     slotCandidates(args.wengines, args.discsBySlot),
@@ -235,7 +238,17 @@ export function createOptimizeConfig(
   if (!args.wengines.length || missingDiscSlot(args.discsBySlot)) return null
   if (args.allowRainbow) return createSolverConfig(args)
   const filter = rainbowFilter(args)
-  return filter.length ? { ...createSolverConfig(args), filter } : null
+  if (!filter.length) return null
+  const base = buildDetachedSolverBase(args, true)
+  return {
+    ...solverConfigFromBase(
+      base,
+      slotCandidates(args.wengines, args.discsBySlot),
+      args
+    ),
+    filter,
+    groupReadKeys: allDiscSetKeys,
+  }
 }
 
 function discCandidate(disc: ICachedDisc): Candidate<string> {

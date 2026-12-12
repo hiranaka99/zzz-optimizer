@@ -265,6 +265,11 @@ export function DiscEditor({
     stopGameCapture()
   }, [stopGameCapture])
 
+  const stopScanning = useCallback(() => {
+    stopCapture()
+    clearQueue()
+  }, [stopCapture, clearQueue])
+
   const startCapture = useCallback(async () => {
     await startGameCapture()
   }, [startGameCapture])
@@ -296,12 +301,11 @@ export function DiscEditor({
         e?.preventDefault()
         return
       }
-      stopCapture()
-      clearQueue()
+      stopScanning()
       onClose()
       clearEditor()
     },
-    [t, disc, onClose, clearEditor, clearQueue, stopCapture]
+    [t, disc, onClose, clearEditor, stopScanning]
   )
 
   const onUpload = useCallback(
@@ -516,7 +520,7 @@ export function DiscEditor({
                       queueTotal={queueTotal}
                       processedNum={processedNum}
                       scanningNum={scanningNum}
-                      onClearQueue={clearQueue}
+                      onClearQueue={stopScanning}
                     />
                   )}
                 </Grid>

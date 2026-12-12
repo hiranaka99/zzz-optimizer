@@ -1,4 +1,9 @@
-import { TagMapKeys, TagMapSubset } from './'
+import {
+  mergeTagMapValues,
+  TagMapKeys,
+  TagMapSubset,
+  TagMapSubsetValues,
+} from './'
 import type {
   RawTagMapKeys,
   RawTagMapValues,
@@ -11,6 +16,42 @@ function tagList(category: string, n: number) {
 }
 
 describe('TagMapValues', () => {
+  it('layers preserve merged order across masks, duplicate tags and multiple words', () => {
+    const keys = new TagMapKeys(
+      compileTagMapKeys([
+        tagList('a', 2),
+        tagList('b', 2),
+        undefined,
+        tagList('c', 2),
+      ])
+    )
+    const base = compileTagMapValues(keys, [
+      { tag: { a: 'val0', c: 'val0' }, value: 1 },
+      { tag: { b: 'val0' }, value: 2 },
+      { tag: { b: 'val1' }, value: 3 },
+    ])
+    const extra = compileTagMapValues(keys, [
+      { tag: { a: 'val0' }, value: 4 },
+      { tag: { a: 'val0', c: 'val0' }, value: 5 },
+      { tag: {}, value: 6 },
+    ])
+    const shared = new TagMapSubsetValues(keys.tagLen, base)
+    const layered = new TagMapSubsetValues(keys.tagLen, extra, shared)
+    const merged = new TagMapSubsetValues(
+      keys.tagLen,
+      mergeTagMapValues([base, extra])
+    )
+    for (const a of [null, 'val0', 'val1'])
+      for (const b of [null, 'val0', 'val1'])
+        for (const c of [null, 'val0', 'val1']) {
+          const id = keys.get({ a, b, c })
+          expect(layered.entries(id)).toEqual(merged.entries(id))
+          expect(layered.subset(id)).toEqual(merged.subset(id))
+        }
+    const id = keys.get({ a: 'val0', b: 'val0', c: 'val0' })
+    expect(layered.subset(id)).toEqual([6, 4, 1, 5, 2])
+    expect(shared.subset(id)).toEqual([1, 2])
+  })
   it('can process simple queries', () => {
     const { keys, values } = compileTagMapEntries([
         { value: 1, tag: { cat1: 'val1', cat2: 'val1' } },
@@ -61,7 +102,7 @@ function compileTagMapEntries<V>(entries: TagMapEntries<V>): {
   const tags = new Map<string, Set<string>>()
   for (const { tag } of entries) {
     for (const [cat, val] of Object.entries(tag)) {
-      if (val === null) continue
+      if (val == null) continue
       if (!tags.has(cat)) tags.set(cat, new Set())
       tags.get(cat)!.add(val)
     }

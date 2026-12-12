@@ -2743,10 +2743,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@fontsource/inter@npm:^5.3.0":
-  version: 5.3.0
-  resolution: "@fontsource/inter@npm:5.3.0"
-  checksum: 10/d023db472d33f1fec6bc639e18beeb0f5142e46adad4c274ad787475ff393698c75dbf4e2c24c01063325d24bd70e71de7061b3558b64331237d4db8d56781be
+"@fontsource-variable/inter@npm:^5.3.0":
+  version: 5.3.1
+  resolution: "@fontsource-variable/inter@npm:5.3.1"
+  checksum: 10/7c55685128aaec40d2ea21e64c499f20cada03670fd1e110bae41f1cfdcb7e12c63991ad69bf95a40162cbb94c3ea04d0dfd5a25f9437f58f9d2661f71bd3490
   languageName: node
   linkType: hard
 
@@ -9985,7 +9985,7 @@ __metadata:
     "@emotion/babel-plugin": "npm:11.13.5"
     "@emotion/react": "npm:11.14.0"
     "@emotion/styled": "npm:11.14.1"
-    "@fontsource/inter": "npm:^5.3.0"
+    "@fontsource-variable/inter": "npm:^5.3.0"
     "@mui/icons-material": "npm:9.6.0"
     "@mui/material": "npm:9.6.0"
     "@mui/system": "npm:9.6.0"

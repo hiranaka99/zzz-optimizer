@@ -25,6 +25,8 @@ async function exactFrame(page) {
 // Instrument the browser boundaries only. In particular do not replace OCR,
 // the video element, the image decoders, or the actual canvas operations.
 function measure() {
+  // Keep the decoder available to the verifier during the <img> fallback run.
+  window.decodeOCR = window.createImageBitmap.bind(window)
   const tasks = []
   new PerformanceObserver((list) => tasks.push(...list.getEntries())).observe({
     type: 'longtask',
@@ -52,6 +54,7 @@ function measure() {
   const post = Worker.prototype.postMessage
   Worker.prototype.postMessage = function (message, ...args) {
     if (message.action === 'recognize') {
+      window.ocrInput = message.payload.image
       const start = performance.now()
       window.sample.beforeOCR = start - window.sample.start
       const done = ({ data }) => {
@@ -97,15 +100,24 @@ async function result(image) {
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
-  const ctx = canvas.getContext('2d')
-  ctx.drawImage(image, 0, 0)
-  const pixels = await crypto.subtle.digest(
-    'SHA-256',
-    ctx.getImageData(0, 0, width, height).data
-  )
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })
+  const hash = async (source) => {
+    ctx.clearRect(0, 0, width, height)
+    ctx.drawImage(source, 0, 0)
+    const digest = await crypto.subtle.digest(
+      'SHA-256',
+      ctx.getImageData(0, 0, width, height).data
+    )
+    return new Uint8Array(digest).toHex()
+  }
+  const ocr = await window.decodeOCR(new Blob([window.ocrInput]))
+  window.ocrInput = undefined
+  const ocrPixels = await hash(ocr)
+  ocr.close()
   return {
     crop: [width, height],
-    pixels: new Uint8Array(pixels).toHex(),
+    pixels: await hash(image),
+    ocrPixels,
     boxes: Array.from(svg?.querySelectorAll('rect') ?? [], (rect) =>
       ['x', 'y', 'width', 'height'].map((key) => rect.getAttribute(key))
     ),
@@ -127,7 +139,7 @@ async function profile(build) {
   const samples = []
   await runEditor(
     build,
-    async ({ page, open, close, input, capture, browser }) => {
+    async ({ page, open, close, input, capture, browser, button }) => {
       console.log(build, browser.version(), process.version)
       const cdp = await page.context().newCDPSession(page)
       const heap = async () => {
@@ -192,6 +204,17 @@ async function profile(build) {
           console.log(name, crop, boxes.length, 'OCR boxes', observed.pixels)
           outputs[name] = observed
         }
+        if (path === full && method !== 'fallback') {
+          await button('Clear').click()
+          await preview.waitFor({ state: 'detached' })
+          if (method === 'capture') await page.evaluate(() => window.tick())
+          else await input.setInputFiles(path)
+          await page.waitForFunction(() => window.sample?.preview)
+          const second = await page.evaluate(() => window.sample)
+          reading.secondBeforeOCR = second.beforeOCR
+          reading.secondPreview = second.preview
+          assert.deepEqual(await preview.evaluate(result), observed)
+        }
         await close()
         if (method === 'capture')
           assert.equal(
@@ -224,6 +247,8 @@ async function profile(build) {
       'beforeOCR',
       'ocr',
       'preview',
+      'secondBeforeOCR',
+      'secondPreview',
       'blocking',
       'peak',
       'retained',

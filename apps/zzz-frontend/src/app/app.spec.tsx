@@ -11,15 +11,7 @@ import App from './App'
 import Header from './Header'
 
 describe('App', () => {
-  it('should render successfully', () => {
-    const { baseElement } = render(<App />)
-    expect(baseElement).toBeTruthy()
-  })
-
-  it('updates the active database name in the header on rename and reset', async () => {
-    const database = new ZzzDatabase(2, createTestDBStorage())
-    const i18n = createInstance()
-    await i18n.init({ lng: 'en', resources: { en: { ui: {}, header: {} } } })
+  beforeEach(() => {
     vi.stubGlobal(
       'ResizeObserver',
       class {
@@ -30,6 +22,20 @@ describe('App', () => {
     onTestFinished(() => {
       vi.unstubAllGlobals()
     })
+  })
+
+  it('renders navigation and the footer before any translation response', () => {
+    render(<App />)
+    expect(screen.getByRole('banner').textContent).toContain(
+      'Zenless Optimizer'
+    )
+    expect(screen.getByRole('contentinfo').textContent).toContain('HoYoverse')
+  })
+
+  it('updates the active database name in the header on rename and reset', async () => {
+    const database = new ZzzDatabase(2, createTestDBStorage())
+    const i18n = createInstance()
+    await i18n.init({ lng: 'en', resources: { en: { ui: {}, header: {} } } })
     render(
       <I18nextProvider i18n={i18n}>
         <ThemeProvider theme={theme}>

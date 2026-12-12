@@ -4,8 +4,41 @@ const { join, matchesGlob } = require('node:path')
 const { test } = require('node:test')
 const { fixture } = require('./zzz-generators.cjs')
 
-for (const name of ['stats', 'formula']) {
-  test(`${name} reproduces the checked-in bytes without touching identical outputs`, (t) => {
+test('data mining loads only the requested Hakushin map and caches it', (t) => {
+  const f = fixture('hakushin')
+  t.after(f.cleanup)
+  const previous = process.env
+  process.env = {
+    ...previous,
+    NX_WORKSPACE_ROOT: f.file(''),
+    TS_NODE_PROJECT: join(process.cwd(), 'tsconfig.base.json'),
+  }
+  t.after(() => {
+    process.env = previous
+  })
+  const unregister = require('@swc-node/register/register').register()
+  t.after(unregister)
+  const dm = require('../../libs/zzz/dm/src/index.ts')
+  fs.mkdirSync(dm.HAKUSHIN_PATH, { recursive: true })
+  const path = join(dm.HAKUSHIN_PATH, 'noun.json')
+  fs.writeFileSync(path, '{"1":{"Name":"Windbloom","Desc":"A charge"}}')
+  assert.deepEqual(dm.getTooltipJSONData(), {
+    1: { name: 'Windbloom', desc: 'A charge' },
+  })
+  fs.unlinkSync(path)
+  assert.equal(dm.getTooltipJSONData()[1].name, 'Windbloom')
+})
+
+for (const name of [
+  'stats',
+  'formula',
+  'locale',
+  'assets-data',
+  'hakushin',
+  'assets',
+]) {
+  const launches = name === 'locale' || name === 'assets-data' ? 0 : 1
+  test(`${name} reproduces the expected bytes without touching identical outputs`, (t) => {
     const f = fixture(name)
     t.after(f.cleanup)
     if (name === 'formula') {
@@ -19,14 +52,16 @@ for (const name of ['stats', 'formula']) {
           fs.unlinkSync(f.file(path))
       }
     }
-    f.run()
+    const first = f.run()
     f.verify()
+    assert.equal(first.launches, launches)
     f.mark()
-    f.run()
+    assert.equal(f.run().launches, launches)
     f.verify()
     assert.deepEqual(f.rewritten(), [])
   })
 
+  if (!launches) continue
   test(`${name} reports a formatter failure to its caller`, (t) => {
     const f = fixture(name)
     t.after(f.cleanup)
