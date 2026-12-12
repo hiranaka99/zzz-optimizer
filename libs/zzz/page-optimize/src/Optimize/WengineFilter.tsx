@@ -1,6 +1,5 @@
 import { useDataManagerValues } from '@genshin-optimizer/common/database-ui'
-import { useBoolState } from '@genshin-optimizer/common/react-util'
-import { CardThemed, ModalWrapper, SqBadge } from '@genshin-optimizer/common/ui'
+import { CardThemed, SqBadge } from '@genshin-optimizer/common/ui'
 import { objKeyMap, stableArr } from '@genshin-optimizer/common/util'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import { allSpecialtyKeys, allWengineKeys } from '@genshin-optimizer/zzz/consts'
@@ -18,37 +17,28 @@ import {
 import { getWengineStat } from '@genshin-optimizer/zzz/stats'
 import { WengineToggle } from '@genshin-optimizer/zzz/ui'
 import type { IWengine } from '@genshin-optimizer/zzz/zood'
-import CheckBoxIcon from '@mui/icons-material/CheckBox'
-import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank'
-import CloseIcon from '@mui/icons-material/Close'
-import {
-  Button,
-  CardContent,
-  CardHeader,
-  Divider,
-  Grid,
-  IconButton,
-  Skeleton,
-  Stack,
-  Typography,
-} from '@mui/material'
+import { CardContent, Grid, Skeleton, Stack, Typography } from '@mui/material'
 import { Box } from '@mui/system'
-import { memo, Suspense, useContext, useMemo, useRef } from 'react'
+import { memo, type RefObject, Suspense, useContext, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActiveWengineFilters } from './ActiveFilters'
+import {
+  EquipmentFilterDialog,
+  EquipmentFilterToggle,
+} from './EquipmentFilterControls'
 import { useFilterValue } from './useFilterValue'
 import { WengineLevelFilter } from './WengineLevelFilter'
 export function WengineFilter({
   wengines,
+  opener,
   disabled,
 }: {
   wengines: ICachedWengine[]
+  opener: RefObject<HTMLButtonElement | null>
   disabled?: boolean
 }) {
   const { database } = useDatabaseContext()
   const { optConfigId, optConfig } = useContext(OptConfigContext)
-  const [show, onOpen, onClose] = useBoolState()
-  const opener = useRef<HTMLButtonElement>(null)
   const { t } = useTranslation(['page_optimize', 'page_wengine'])
   return (
     <CardThemed bgt="light" sx={{ minWidth: 0, flexBasis: '22rem' }}>
@@ -57,6 +47,7 @@ export function WengineFilter({
           <Box
             sx={{
               display: 'flex',
+              flexWrap: 'wrap',
               gap: 2,
               justifyContent: 'space-between',
               alignItems: 'center',
@@ -70,16 +61,9 @@ export function WengineFilter({
                 {wengines.length}
               </SqBadge>
             </Box>
-            <Button
-              sx={{ flexGrow: 1 }}
-              startIcon={
-                optConfig.optWengine ? (
-                  <CheckBoxIcon />
-                ) : (
-                  <CheckBoxOutlineBlankIcon />
-                )
-              }
-              color={optConfig.optWengine ? 'success' : 'secondary'}
+            <EquipmentFilterToggle
+              selected={optConfig.optWengine}
+              style={{ flexGrow: 1 }}
               onClick={() =>
                 database.optConfigs.set(optConfigId, {
                   optWengine: !optConfig.optWengine,
@@ -87,22 +71,29 @@ export function WengineFilter({
               }
             >
               {t('optimizeWengine')}
-            </Button>
+            </EquipmentFilterToggle>
           </Box>
-          <WengineFilterModal
-            show={show}
-            onClose={onClose}
-            wengines={wengines}
-          />
-          <Button
-            ref={opener}
-            color="info"
-            fullWidth
-            onClick={onOpen}
+          <EquipmentFilterDialog
+            opener={opener}
+            title={t('page_wengine:wengineFilterTitle')}
             disabled={disabled || !optConfig.optWengine}
           >
-            {t('page_wengine:wengineFilterTitle')}
-          </Button>
+            <WengineLevelFilter />
+            <SpecialtySelector />
+            <EquipmentFilterToggle
+              selected={optConfig.useEquippedWengine}
+              onClick={() =>
+                database.optConfigs.set(optConfigId, {
+                  useEquippedWengine: !optConfig.useEquippedWengine,
+                })
+              }
+            >
+              {t('useEquippedWengines')}
+            </EquipmentFilterToggle>
+            <Suspense fallback={<Skeleton width="100%" height={500} />}>
+              <WengineCondSelector wengines={wengines} />
+            </Suspense>
+          </EquipmentFilterDialog>
           {optConfig.optWengine && <ActiveWengineFilters opener={opener} />}
         </Stack>
       </CardContent>
@@ -110,67 +101,7 @@ export function WengineFilter({
   )
 }
 
-function WengineFilterModal({
-  wengines,
-  show,
-  onClose,
-  disabled,
-}: {
-  wengines: ICachedWengine[]
-  show: boolean
-  onClose: () => void
-  disabled?: boolean
-}) {
-  const { database } = useDatabaseContext()
-  const { t } = useTranslation(['page_optimize', 'page_wengine'])
-  const title = t('page_wengine:wengineFilterTitle')
-  const { optConfigId, optConfig } = useContext(OptConfigContext)
-  return (
-    <ModalWrapper
-      open={show}
-      onClose={onClose}
-      containerProps={{
-        role: 'dialog',
-        'aria-modal': true,
-        'aria-label': title,
-      }}
-    >
-      <CardThemed>
-        <CardHeader
-          title={title}
-          action={
-            <IconButton onClick={onClose} aria-label={t('ui:close')}>
-              <CloseIcon />
-            </IconButton>
-          }
-        />
-        <Divider />
-        <CardContent>
-          <Suspense fallback={<Skeleton width="100%" height={'500px'} />}>
-            <Stack spacing={1}>
-              <WengineLevelFilter disabled={disabled} />
-              <SpecialtySelector disabled={disabled} />
-              <Button
-                disabled={disabled}
-                onClick={() =>
-                  database.optConfigs.set(optConfigId, {
-                    useEquippedWengine: !optConfig.useEquippedWengine,
-                  })
-                }
-                color={optConfig.useEquippedWengine ? 'success' : 'secondary'}
-              >
-                {t('useEquippedWengines')}
-              </Button>
-              <WengineCondSelector wengines={wengines} />
-            </Stack>
-          </Suspense>
-        </CardContent>
-      </CardThemed>
-    </ModalWrapper>
-  )
-}
-
-function SpecialtySelector({ disabled }: { disabled?: boolean }) {
+function SpecialtySelector() {
   const { database } = useDatabaseContext()
   const { optConfigId, optConfig } = useContext(OptConfigContext)
   const { wEngineTypes } = optConfig
@@ -210,9 +141,18 @@ function SpecialtySelector({ disabled }: { disabled?: boolean }) {
         database.optConfigs.set(optConfigId, { wEngineTypes })
       }
       value={wEngineTypes}
-      disabled={disabled}
       totals={totals}
       fullWidth
+      sx={{
+        flexWrap: 'wrap',
+        '& .MuiToggleButton-root': {
+          flex: '1 0 6em',
+          minHeight: 44,
+          '&[aria-pressed="true"]': {
+            boxShadow: 'inset 0 -4px currentColor',
+          },
+        },
+      }}
     />
   )
 }
@@ -249,7 +189,7 @@ function WengineCondSelector({ wengines }: { wengines: ICachedWengine[] }) {
           conditionals={conditionals}
           wengineKeys={wengineKeys}
         >
-          <Grid container spacing={1} columns={{ xs: 2, md: 3, lg: 4 }}>
+          <Grid container spacing={1} columns={{ xs: 1, sm: 2, md: 3, lg: 4 }}>
             {wengineKeys.map((d) => (
               <Grid key={d} size={1}>
                 <WengineCondCard wengineKey={d} count={counts[d]} />

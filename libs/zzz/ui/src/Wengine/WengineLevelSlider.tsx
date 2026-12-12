@@ -75,9 +75,12 @@ export function WengineLevelSlider({
           onChange={(val) => setLow(clamp(val ?? 0, 0, levelHigh))}
           sx={{
             px: 1,
-            width: '3em',
+            width: '3.5em',
           }}
-          inputProps={{ sx: { textAlign: showLevelText ? 'right' : 'center' } }}
+          inputProps={{
+            'aria-label': t('minLevel'),
+            sx: { textAlign: showLevelText ? 'right' : 'center' },
+          }}
           disabled={disabled}
         />
       </Box>
@@ -99,8 +102,11 @@ export function WengineLevelSlider({
       <CustomNumberInput
         value={sliderHigh}
         onChange={(val) => setHigh(clamp(val ?? 0, levelLow, wengineMaxLevel))}
-        sx={{ px: 1, flex: '0 0 3em' }}
-        inputProps={{ sx: { textAlign: 'center' } }}
+        sx={{ px: 1, flex: '0 0 3.5em' }}
+        inputProps={{
+          'aria-label': t('maxLevel'),
+          sx: { textAlign: 'center' },
+        }}
         disabled={disabled}
       />
     </Box>

@@ -27,7 +27,9 @@ export function AnomalyTiming() {
           label: st('anomalyTiming.windsweptFirst'),
         }}
       />
-      <Typography variant="body2">{st('anomalyTiming.explanation')}</Typography>
+      <Typography variant="body2" sx={{ px: { xs: 2, sm: 0 } }}>
+        {st('anomalyTiming.explanation')}
+      </Typography>
     </Stack>
   )
 }

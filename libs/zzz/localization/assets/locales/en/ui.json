@@ -10,6 +10,7 @@
   "filtering": "Filtering:",
   "countOf": "<strong>{{count}}</strong> of {{total}}",
   "close": "Close",
+  "equip": "Equip",
   "discFilter": "Disc Filter",
   "sortMap": {
     "name": "Name",

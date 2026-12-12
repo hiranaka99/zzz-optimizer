@@ -10,6 +10,7 @@ import {
   ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
 import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
+import { i18n as formulaI18n } from '@genshin-optimizer/zzz/i18n'
 import PageOptimize from '@genshin-optimizer/zzz/page-optimize'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
@@ -18,12 +19,14 @@ import { createInstance } from 'i18next'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
 import { vi } from 'vitest'
+import char_Anby_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/char_Anby_gen.json'
 import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
 import discNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/discNames_gen.json'
 import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
 import char_Remielle from '../../../../libs/zzz/localization/assets/locales/en/char_Remielle.json'
 import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
 import header from '../../../../libs/zzz/localization/assets/locales/en/header.json'
+import page_characters from '../../../../libs/zzz/localization/assets/locales/en/page_characters.json'
 import page_optimize from '../../../../libs/zzz/localization/assets/locales/en/page_optimize.json'
 import page_wengine from '../../../../libs/zzz/localization/assets/locales/en/page_wengine.json'
 import sheet from '../../../../libs/zzz/localization/assets/locales/en/sheet.json'
@@ -101,12 +104,15 @@ export async function renderOptimize(
       }
     )
   const i18n = createInstance()
+  // Ability hit parameters are looked up outside React by the formula labels.
+  formulaI18n.addResourceBundle('en', 'char_Anby_gen', char_Anby_gen)
   await i18n.init({
     lng: 'en',
     interpolation: { escapeValue: false },
     resources: {
       en: {
         header,
+        page_characters,
         page_wengine,
         ui,
         page_optimize,
@@ -114,6 +120,7 @@ export async function renderOptimize(
         discNames_gen,
         wengineNames_gen,
         charNames_gen,
+        char_Anby_gen,
         char_Remielle,
         wengine_OdeOfResurrectedWings,
         sheet,
@@ -148,5 +155,5 @@ export async function openBuildsTab(tab: HTMLElement) {
   await act(async () => {
     await vi.dynamicImportSettled()
   })
-  await screen.findByText('Disc Filter Config')
+  await screen.findByRole('button', { name: 'Disc filters' })
 }

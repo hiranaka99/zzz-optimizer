@@ -72,11 +72,13 @@ it('equips inventory gear directly and tracks the equipped build when the baseli
   const { database, discIds, wengineId } = await openBuild()
   equip()
   expect(screen.queryByRole('dialog')).toBeNull()
-  expect(
-    (await screen.findAllByRole('status'))
-      .map((status) => status.textContent)
-      .join(' ')
-  ).toMatch(/Equipped build 1 on Anby.*baseline/i)
+  await waitFor(() =>
+    expect(
+      screen.getAllByRole('status').map((status) => status.textContent)
+    ).toContainEqual(
+      expect.stringMatching(/Equipped build 1 on Anby.*baseline/i)
+    )
+  )
   expect(screen.getByText('Equipped')).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Equip build 1' })).toBeNull()
   expect(database.chars.get('Anby')).toMatchObject({

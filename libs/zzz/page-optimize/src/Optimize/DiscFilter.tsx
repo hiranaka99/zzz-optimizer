@@ -1,5 +1,4 @@
-import { useBoolState } from '@genshin-optimizer/common/react-util'
-import { CardThemed, ModalWrapper, SqBadge } from '@genshin-optimizer/common/ui'
+import { CardThemed, SqBadge } from '@genshin-optimizer/common/ui'
 import { handleMultiSelect } from '@genshin-optimizer/common/util'
 import type {
   DiscMainStatKey,
@@ -15,33 +14,29 @@ import {
   useDatabaseContext,
 } from '@genshin-optimizer/zzz/db-ui'
 import { StatDisplay } from '@genshin-optimizer/zzz/ui'
-import CheckBoxIcon from '@mui/icons-material/CheckBox'
-import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank'
-import CloseIcon from '@mui/icons-material/Close'
-import {
-  Button,
-  CardContent,
-  CardHeader,
-  Divider,
-  IconButton,
-  Skeleton,
-  Stack,
-  Typography,
-} from '@mui/material'
+import { CardContent, Stack, Typography } from '@mui/material'
 import { Box } from '@mui/system'
-import { Suspense, useContext, useRef } from 'react'
+import { visuallyHidden } from '@mui/utils'
+import { type RefObject, useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActiveDiscFilters } from './ActiveFilters'
 import { DiscLevelFilter } from './DiscLevelFilter'
 import { DiscSetFilter } from './DiscSetFilter'
+import {
+  EquipmentFilterDialog,
+  EquipmentFilterToggle,
+} from './EquipmentFilterControls'
 
 export function DiscFilter({
   discsBySlot,
+  opener,
 }: {
   discsBySlot: Record<DiscSlotKey, ICachedDisc[]>
+  opener: RefObject<HTMLButtonElement | null>
 }) {
-  const [show, onOpen, onClose] = useBoolState()
-  const opener = useRef<HTMLButtonElement>(null)
+  const { database } = useDatabaseContext()
+  const { optConfigId, optConfig } = useContext(OptConfigContext)
+  const { t } = useTranslation('page_optimize')
   return (
     <CardThemed bgt="light" sx={{ minWidth: 0, flexBasis: '24rem' }}>
       <CardContent>
@@ -58,15 +53,34 @@ export function DiscFilter({
               <DiscTypo key={key} discsBySlot={discsBySlot} slotKey={key} />
             ))}
           </Box>
-          <DiscFilterModal
-            show={show}
-            onClose={onClose}
-            discsBySlot={discsBySlot}
-          />
-          {/* TODO: localization */}
-          <Button ref={opener} color="info" fullWidth onClick={onOpen}>
-            Disc Filter Config
-          </Button>
+          <EquipmentFilterDialog opener={opener} title={t('discFilters')}>
+            <DiscLevelFilter />
+            <MainStatSelector discsBySlot={discsBySlot} />
+            <EquipmentFilterToggle
+              selected={optConfig.useEquipped}
+              onClick={() =>
+                database.optConfigs.set(optConfigId, {
+                  useEquipped: !optConfig.useEquipped,
+                })
+              }
+            >
+              {t('useEquippedDiscs')}
+            </EquipmentFilterToggle>
+            <EquipmentFilterToggle
+              selected={optConfig.allowRainbow}
+              onClick={() =>
+                database.optConfigs.set(optConfigId, {
+                  allowRainbow: !optConfig.allowRainbow,
+                })
+              }
+            >
+              {t('allowRainbow')}
+            </EquipmentFilterToggle>
+            <Typography variant="body2" color="text.secondary">
+              {t('allowRainbowDesc')}
+            </Typography>
+            <DiscSetFilter discBySlot={discsBySlot} />
+          </EquipmentFilterDialog>
           <ActiveDiscFilters opener={opener} />
         </Stack>
       </CardContent>
@@ -80,9 +94,10 @@ function DiscTypo({
   discsBySlot: Record<DiscSlotKey, ICachedDisc[]>
   slotKey: DiscSlotKey
 }) {
+  const { t } = useTranslation('page_optimize')
   return (
-    <Typography>
-      Disc {slotKey}{' '}
+    <Typography noWrap>
+      {t('discSlot', { slot: slotKey })}{' '}
       <SqBadge color={discsBySlot[slotKey].length ? 'primary' : 'error'}>
         {discsBySlot[slotKey].length}
       </SqBadge>
@@ -90,101 +105,14 @@ function DiscTypo({
   )
 }
 
-function DiscFilterModal({
-  discsBySlot,
-  show,
-  onClose,
-  disabled,
-}: {
-  discsBySlot: Record<DiscSlotKey, ICachedDisc[]>
-  show: boolean
-  onClose: () => void
-  disabled?: boolean
-}) {
-  const { t } = useTranslation('page_optimize')
-  const { database } = useDatabaseContext()
-  const { optConfigId, optConfig } = useContext(OptConfigContext)
-  return (
-    <ModalWrapper open={show} onClose={onClose}>
-      <CardThemed>
-        <CardHeader
-          title="Disc Filter"
-          action={
-            <IconButton onClick={onClose}>
-              <CloseIcon />
-            </IconButton>
-          }
-        />
-        <Divider />
-        <CardContent>
-          <Suspense fallback={<Skeleton width="100%" height={'500px'} />}>
-            <Stack spacing={1}>
-              <DiscLevelFilter disabled={disabled} />
-              <MainStatSelector discsBySlot={discsBySlot} disabled={disabled} />
-              <Button
-                disabled={disabled}
-                fullWidth
-                startIcon={
-                  optConfig.useEquipped ? (
-                    <CheckBoxIcon />
-                  ) : (
-                    <CheckBoxOutlineBlankIcon />
-                  )
-                }
-                onClick={() =>
-                  database.optConfigs.set(optConfigId, {
-                    useEquipped: !optConfig.useEquipped,
-                  })
-                }
-                color={optConfig.useEquipped ? 'success' : 'secondary'}
-              >
-                Use equipped Discs
-              </Button>
-              <Button
-                disabled={disabled}
-                fullWidth
-                startIcon={
-                  optConfig.allowRainbow ? (
-                    <CheckBoxIcon />
-                  ) : (
-                    <CheckBoxOutlineBlankIcon />
-                  )
-                }
-                onClick={() =>
-                  database.optConfigs.set(optConfigId, {
-                    allowRainbow: !optConfig.allowRainbow,
-                  })
-                }
-                color={optConfig.allowRainbow ? 'success' : 'secondary'}
-              >
-                {t('allowRainbow')}
-              </Button>
-              <Typography
-                variant="body2"
-                sx={{
-                  color: 'text.secondary',
-                }}
-              >
-                {t('allowRainbowDesc')}
-              </Typography>
-              <DiscSetFilter discBySlot={discsBySlot} />
-            </Stack>
-          </Suspense>
-        </CardContent>
-      </CardThemed>
-    </ModalWrapper>
-  )
-}
-
 function MainStatSelector({
   discsBySlot,
-  disabled,
 }: {
   discsBySlot: Record<DiscSlotKey, ICachedDisc[]>
-  disabled?: boolean
 }) {
   const { database } = useDatabaseContext()
   const { optConfigId, optConfig } = useContext(OptConfigContext)
+  const { t } = useTranslation('page_optimize')
   const discSlotBtns = (slotKey: '4' | '5' | '6') => {
     const mainKeysHandler = handleMultiSelect([
       ...discSlotToMainStatKeys[slotKey],
@@ -204,18 +132,25 @@ function MainStatSelector({
     } as Record<'4' | '5' | '6', (slots: DiscMainStatKey[]) => void>
     return (
       <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-        {discSlotToMainStatKeys[slotKey].map((key) => (
-          <Button
-            disabled={disabled}
-            key={key}
-            variant={keysMap[slotKey].includes(key) ? 'contained' : 'outlined'}
-            onClick={() =>
-              funcMap[slotKey](mainKeysHandler([...keysMap[slotKey]], key))
-            }
-          >
-            <StatDisplay statKey={key} showPercent />
-          </Button>
-        ))}
+        {discSlotToMainStatKeys[slotKey].map((key) => {
+          const selected = keysMap[slotKey].includes(key)
+          return (
+            <EquipmentFilterToggle
+              key={key}
+              selected={selected}
+              color={selected ? 'primary' : 'inherit'}
+              variant={selected ? 'contained' : 'outlined'}
+              onClick={() =>
+                funcMap[slotKey](mainKeysHandler([...keysMap[slotKey]], key))
+              }
+            >
+              <span style={visuallyHidden}>
+                {t('discMainStat', { slot: slotKey })}
+              </span>
+              <StatDisplay statKey={key} showPercent />
+            </EquipmentFilterToggle>
+          )
+        })}
       </Box>
     )
   }

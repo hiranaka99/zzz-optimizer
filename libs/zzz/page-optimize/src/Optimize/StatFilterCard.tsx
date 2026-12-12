@@ -170,6 +170,8 @@ function InitialStatDropdown({
   const { t } = useTranslation('page_optimize')
   return (
     <DropdownButton
+      variant="outlined"
+      color="inherit"
       id={useId()}
       title={t('statLimits.add')}
       disabled={disabled}

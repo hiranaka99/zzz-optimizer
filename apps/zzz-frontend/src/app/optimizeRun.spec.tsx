@@ -4,8 +4,9 @@ import {
 } from '@genshin-optimizer/zzz/consts'
 import { initialWengine } from '@genshin-optimizer/zzz/db'
 import { theme } from '@genshin-optimizer/zzz/theme'
-import { act, fireEvent, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
+import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import {
   openBuildsTab,
   renderOptimize,
@@ -73,9 +74,16 @@ it.each([
   'chooses a default worker limit for %s logical cores',
   async (cores, expected) => {
     await openSearch(cores)
+    expect(screen.queryByRole('combobox', { name: 'Workers' })).toBeNull()
+    const advanced = screen.getByRole('button', {
+      name: 'Advanced settings',
+      expanded: false,
+    })
+    fireEvent.click(advanced)
+    expect(advanced.getAttribute('aria-expanded')).toBe('true')
     expect(
-      screen.getByRole('button', { name: /\d+ Workers?$/ }).textContent
-    ).toMatch(new RegExp(`^${expected} Workers?$`))
+      screen.getByRole('combobox', { name: 'Workers' }).textContent
+    ).toMatch(new RegExp(`^${expected} workers?$`))
   }
 )
 
@@ -216,19 +224,28 @@ it('defers search controls until first visit and keeps a running search across S
   vi.stubGlobal('Worker', Worker)
   vi.useFakeTimers()
   click(/^optimize$/i)
+  expect(
+    screen.getByRole('progressbar', { name: 'Preparing search' })
+  ).toBeTruthy()
   await afterPaint()
   const worker = Worker.mock.instances[0]
   fireEvent.click(screen.getByRole('tab', { name: 'Setup' }))
   act(() => worker.report(30))
   expect(worker.terminate).not.toHaveBeenCalled()
   fireEvent.click(builds)
-  expect(screen.getByRole('progressbar')).toBeTruthy()
+  expect(
+    screen.getByRole('progressbar', { name: 'Search progress' })
+  ).toBeTruthy()
   click(/^cancel$/i)
   await afterPaint()
   expect(screen.queryByRole('alert')).toBeNull()
-  expect(screen.getByRole('button', { name: 'Optimize' })).toBeTruthy()
+  expect(screen.queryByText(/no builds match/i)).toBeNull()
   expect(worker.terminate).toHaveBeenCalledOnce()
   expect(screen.queryByRole('progressbar')).toBeNull()
+  expect(
+    screen.getByRole<HTMLButtonElement>('button', { name: 'Optimize' }).disabled
+  ).toBe(false)
+  expect(screen.queryByText(/builds? found/i)).toBeNull()
 }, 30000)
 
 it('updates progress without rendering the W-Engine filter again', async () => {
@@ -264,8 +281,10 @@ it('honors a manual selection when cancelling and restarting before the first pa
   const { database, unmount } = await openSearch(4)
   const Worker = vi.fn(BrowserWorker)
   vi.stubGlobal('Worker', Worker)
-  click(/^3 Workers$/)
-  fireEvent.click(screen.getByRole('menuitem', { name: '2 Workers' }))
+  click(/^Advanced settings$/)
+  fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Workers' }))
+  fireEvent.click(screen.getByRole('option', { name: '2 workers' }))
+  click(/^Advanced settings$/)
   vi.useFakeTimers()
   click(/^optimize$/i)
   click(/^cancel$/i)
@@ -276,6 +295,19 @@ it('honors a manual selection when cancelling and restarting before the first pa
   for (const worker of Worker.mock.instances)
     expect(worker.terminate).toHaveBeenCalledOnce()
   expect(database.generatedBuildList.values).toEqual([])
+})
+
+it('limits the saved builds to the requested count', async () => {
+  const { database } = await openSearch(1)
+  vi.stubGlobal('Worker', SolverWorker)
+  const limit = screen.getByRole('combobox', { name: 'Build limit' })
+  expect(limit.textContent).toBe('Up to 5 builds')
+  fireEvent.mouseDown(limit)
+  fireEvent.click(screen.getByRole('option', { name: 'Up to 2 builds' }))
+  click(/^optimize$/i)
+  await screen.findByText('2 builds found', {}, { timeout: 10000 })
+  expect(database.generatedBuildList.values[0].builds).toHaveLength(2)
+  expect(limit.textContent).toBe('Up to 2 builds')
 })
 
 it.each(['error', 'result'])(
@@ -322,9 +354,11 @@ it('drops progress and results for changed filters and saves only the next searc
   click(/^optimize$/i)
   await afterPaint()
   await act(async () => old.report(30, [{ ids, value: 99 }]))
+  expect(
+    screen.getByRole('progressbar', { name: 'Preparing search' })
+  ).toBeTruthy()
   expect(screen.queryByRole('alert')).toBeNull()
   expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy()
-  expect(screen.queryByRole('progressbar')).toBeNull()
   expect(database.generatedBuildList.values).toEqual([])
   const next = Worker.mock.instances[1]
   await act(async () => {
@@ -334,14 +368,23 @@ it('drops progress and results for changed filters and saves only the next searc
   expect(database.generatedBuildList.values).toMatchObject([
     { builds: [{ value: 42 }] },
   ])
-  const computed = within(screen.getByText(/^Computed:/))
-  expect(computed.getAllByRole('strong').map((n) => n.textContent)).toEqual([
-    '15',
-    '15',
-  ])
-  expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe(
-    '100'
-  )
+  expect(
+    screen.getByRole('combobox', { name: 'Build limit' }).textContent
+  ).toBe('Up to 5 builds')
+  expect(screen.getByRole('status').textContent).toBe('1 build found')
+  expect(screen.queryByRole('progressbar')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Optimize' })).toBeTruthy()
+  const details = screen.getByRole('button', {
+    name: 'Search details',
+    expanded: false,
+  })
+  expect(screen.queryByText(/computed/i)).toBeNull()
+  fireEvent.click(details)
+  expect(details.getAttribute('aria-expanded')).toBe('true')
+  expect(screen.getByText('Computed: 15')).toBeTruthy()
+  expect(screen.getByText('Skipped: 0')).toBeTruthy()
+  fireEvent.click(details)
+  expect(screen.queryByText('Computed: 15')).toBeNull()
   expect(next.terminate).toHaveBeenCalledOnce()
 })
 
@@ -349,8 +392,9 @@ it('keeps previous builds and search settings after an execution failure until R
   const { database, configId, buildIds: ids } = await openSearch(4)
   const Worker = vi.fn(BrowserWorker)
   vi.stubGlobal('Worker', Worker)
-  click(/^3 Workers$/)
-  fireEvent.click(screen.getByRole('menuitem', { name: '1 Worker' }))
+  click(/^Advanced settings$/)
+  fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Workers' }))
+  fireEvent.click(screen.getByRole('option', { name: '1 worker' }))
   act(() => {
     database.optConfigs.set(configId, {
       maxBuildsToShow: 3,
@@ -379,9 +423,15 @@ it('keeps previous builds and search settings after an execution failure until R
   expect(database.generatedBuildList.values).toMatchObject([
     { builds: [{ value: 42 }] },
   ])
-  expect(screen.getByRole('button', { name: '1 Worker' })).toBeTruthy()
-  expect(screen.getByRole('button', { name: '3 Builds' })).toBeTruthy()
-  expect(screen.getByRole('button', { name: /TurboVolt/ })).toBeTruthy()
+  expect(screen.getByRole('combobox', { name: 'Workers' }).textContent).toBe(
+    '1 worker'
+  )
+  expect(
+    screen.getByRole('combobox', { name: 'Build limit' }).textContent
+  ).toBe('Up to 3 builds')
+  expect(
+    screen.getByRole('button', { name: /^Target .*Turbo Volt.*1st-Hit/ })
+  ).toBeTruthy()
   expect(database.optConfigs.get(configId)?.setFilter4).toEqual(['AstralVoice'])
 
   click(/^retry$/i)
@@ -416,6 +466,7 @@ it('can retry after worker initialization fails and shows completion when all bu
   )
   expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull()
   expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy()
+  expect(screen.queryByText(/ready to search|no builds match/i)).toBeNull()
   expect(database.generatedBuildList.values).toEqual([])
 
   act(() => {
@@ -437,7 +488,9 @@ it('can retry after worker initialization fails and shows completion when all bu
   expect(screen.queryByRole('alert')).toBeNull()
   expect(Worker).not.toHaveBeenCalled()
   expect(database.generatedBuildList.values).toMatchObject([{ builds: [] }])
-  expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe(
-    '100'
-  )
+  expect(screen.getByText('0 builds found')).toBeTruthy()
+  expect(screen.queryByRole('progressbar')).toBeNull()
+  click(/^Search details$/)
+  expect(screen.getByText('Computed: 0')).toBeTruthy()
+  expect(screen.getByText('Skipped: 64')).toBeTruthy()
 })
