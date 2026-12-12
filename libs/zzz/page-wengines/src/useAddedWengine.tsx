@@ -94,17 +94,21 @@ export function useAddedWengine(
           >
             <span>{t('inventory.added', { name: names[added.key] })}</span>{' '}
             {combined && t('inventory.assigned', { owner: combined.owner })}
-            {hidden && (
-              <Button
-                size="small"
-                color="inherit"
-                sx={{ ml: 1, minHeight: 44 }}
-                onClick={() => show(added)}
-              >
-                {t('inventory.showAdded')}
-              </Button>
+            {(hidden || combined) && (
+              <div>
+                {hidden && (
+                  <Button
+                    size="small"
+                    color="inherit"
+                    sx={{ minHeight: 44 }}
+                    onClick={() => show(added)}
+                  >
+                    {t('inventory.showAdded')}
+                  </Button>
+                )}
+                {combined?.button}
+              </div>
             )}
-            {combined?.button}
           </Alert>
         </Snackbar>
       )}
