@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { resolve, sep } from 'node:path'
+import { gzipSync } from 'node:zlib'
 import { SandboxStorage } from '@genshin-optimizer/common/database'
 import { compressToB64Gzip } from '@genshin-optimizer/common/util'
 import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
@@ -191,6 +192,72 @@ async function open(browser, url = '', data = seed) {
   return page
 }
 
+const destinations = [
+  ['/characters', 'Add Character'],
+  ['/wengines', 'Add W-Engine'],
+  ['/discs', 'Add disc'],
+  ['/settings', 'Current Database'],
+  ['/optimize', 'Basic Attack: Turbo Volt'],
+]
+
+// Include dynamic imports that a static manifest walk can't see. Open each
+// destination in a new context so earlier routes don't warm its dependencies.
+async function measurePayload(browser) {
+  const rows = {}
+  for (const [hash, marker] of destinations) {
+    const page = await createPage(browser, seed, 'en-US')
+    const files = new Set()
+    page.on('response', (response) => {
+      const url = new URL(response.url())
+      if (
+        url.origin === new URL(root).origin &&
+        url.pathname.endsWith('.js') &&
+        response.ok()
+      )
+        files.add(url.pathname)
+    })
+    await page.addInitScript(() => {
+      window.redundantWrites = 0
+      const put = Storage.prototype.setItem
+      Storage.prototype.setItem = function (key, value) {
+        if (key.startsWith('zzz_disc_') && this.getItem(key) === value)
+          window.redundantWrites++
+        return put.call(this, key, value)
+      }
+    })
+    async function bytes(paths) {
+      let raw = 0
+      let gzip = 0
+      for (const path of paths) {
+        const data = await readFile(resolve(dir, path.slice(1)))
+        raw += data.length
+        gzip += gzipSync(data, { level: 6 }).length
+      }
+      return { chunks: paths.size, raw, gzip }
+    }
+    try {
+      await page.goto(root)
+      await ready(page, 'Release fixture')
+      const home = new Set(files)
+      if (!rows.home) {
+        rows.home = await bytes(home)
+        console.log(
+          'Redundant disc writes',
+          await page.evaluate(() => window.redundantWrites)
+        )
+      }
+      await page.evaluate((route) => {
+        location.hash = route
+      }, hash)
+      await ready(page, marker)
+      rows[hash] = await bytes(files.difference(home))
+    } finally {
+      await page.context().close()
+    }
+  }
+  console.table(rows)
+}
+
 async function checkLocale(browser, locale) {
   const p = await createPage(browser, seed, locale)
   const missing = new Set()
@@ -207,14 +274,7 @@ async function checkLocale(browser, locale) {
   try {
     await p.goto(root)
     await ready(p, 'Release fixture')
-    for (const [hash, text] of [
-      ['/characters', 'Add Character'],
-      ['/wengines', 'Add W-Engine'],
-      ['/discs', 'Add disc'],
-      ['/settings', 'Current Database'],
-      ['/optimize', 'Basic Attack: Turbo Volt'],
-      ['/', 'Release fixture'],
-    ]) {
+    for (const [hash, text] of [...destinations, ['/', 'Release fixture']]) {
       await p.evaluate((route) => {
         location.hash = route
       }, hash)
@@ -241,14 +301,16 @@ async function checkWengines(page) {
   await card(count).waitFor()
   assert.equal(await card(1).count(), 0, 'First row should have unmounted')
   const picker = card(count).getByRole('combobox')
-  await card(count - 1)
-    .getByRole('button', { name: 'Edit Wengine' })
-    .focus()
+  const previous = card(count - 1).getByRole('button', { name: 'Edit Wengine' })
+  await previous.focus()
   await page.keyboard.press('Tab')
   await page.waitForFunction(
     () => document.activeElement?.getAttribute('role') === 'combobox'
   )
   assert(await picker.evaluate((el) => el === document.activeElement))
+  await page.keyboard.press('Shift+Tab')
+  assert(await previous.evaluate((el) => el === document.activeElement))
+  await page.keyboard.press('Tab')
   await page.keyboard.press('ArrowDown')
   await page.getByRole('option', { name: 'Inventory' }).waitFor()
   await page.keyboard.type('Anby')
@@ -498,6 +560,7 @@ async function measureSearch(browser) {
     }
 
     const results = []
+    let rankedIds
     for (let i = 0; i < repeats; i++) {
       await p.evaluate(() => {
         window.timings = { long: [], workers: 0, stopped: 0 }
@@ -531,12 +594,14 @@ async function measureSearch(browser) {
         if (!cfg.allowRainbow)
           assert.deepEqual(Object.values(sets).sort(), [2, 4])
       }
-      if (results.length) assert.deepEqual(results[0].scores, scores)
-      else
-        console.log(
-          'Ranked disc IDs',
-          JSON.stringify(t.result.map((build) => build.discIds))
-        )
+      const ids = t.result.map((build) => build.discIds)
+      if (results.length) {
+        assert.deepEqual(results[0].scores, scores)
+        assert.deepEqual(rankedIds, ids)
+      } else {
+        rankedIds = ids
+        console.log('Ranked disc IDs', JSON.stringify(ids))
+      }
       const out = {
         workers: t.workers,
         ready: t.ready - t.start,
@@ -571,6 +636,7 @@ async function main() {
   assert(
     [
       'routes',
+      'payload',
       'grouped',
       'rainbow',
       'inventory',
@@ -584,6 +650,7 @@ async function main() {
   const browser = await chromium.launch()
   try {
     console.log({ browser: browser.version(), mode, count })
+    if (mode === 'payload') return await measurePayload(browser)
     if (mode === 'backup') return await checkBackup(browser)
     if (mode === 'locales') {
       for (const locale of ['en-US', 'de-DE']) {

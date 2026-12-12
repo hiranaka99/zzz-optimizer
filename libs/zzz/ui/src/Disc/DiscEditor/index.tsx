@@ -1,6 +1,6 @@
 import type { DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
-import { lazy, Suspense, useEffect, useRef } from 'react'
+import { lazy, Suspense, useDeferredValue, useEffect, useRef } from 'react'
 
 export * from './DiscEditorSnackbarContext'
 
@@ -55,10 +55,14 @@ export function DiscEditor(props: DiscEditorProps) {
     return () => window.removeEventListener('paste', paste)
   }, [allowUpload, onShow, show])
 
-  if (!show) return null
+  // Keep the resolved boundary visible while the editor chunk loads. A new
+  // fallback on the click would delay the first paint even on a fast import.
+  const deferredShow = useDeferredValue(show)
   return (
     <Suspense fallback={null}>
-      <Editor {...props} pending={pending} upload={upload} />
+      {show && deferredShow && (
+        <Editor {...props} pending={pending} upload={upload} />
+      )}
     </Suspense>
   )
 }
