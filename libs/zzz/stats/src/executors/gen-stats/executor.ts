@@ -3,9 +3,9 @@ import {
   writeFileIfChanged,
 } from '@genshin-optimizer/common/pipeline'
 import {
-  characterIndexFiles,
-  discIndexFiles,
-  wengineIndexFiles,
+  getCharacterIndexFiles,
+  getDiscIndexFiles,
+  getWengineIndexFiles,
 } from '@genshin-optimizer/zzz/dm'
 import { workspaceRoot } from '@nx/devkit'
 import type { GenStatsExecutorSchema } from './schema'
@@ -15,30 +15,30 @@ import { getWenginesData } from './src/wengineData'
 
 const proj_path = `${workspaceRoot}/libs/zzz/stats`
 const path = `${proj_path}/Data`
-const characterDataDump = getCharactersData()
-const wengineDataDump = getWenginesData()
-const discDataDump = getDiscsData()
-const allStat = {
-  disc: discDataDump,
-  char: characterDataDump,
-  wengine: wengineDataDump,
-} as const
+function getAllStats() {
+  return {
+    disc: getDiscsData(),
+    char: getCharactersData(),
+    wengine: getWenginesData(),
+  } as const
+}
 
-export type AllStats = typeof allStat
+export type AllStats = ReturnType<typeof getAllStats>
 
 export default async function runExecutor(_options: GenStatsExecutorSchema) {
   console.log('Generating ZZZ stats')
+  const allStat = getAllStats()
   const files: Record<string, string> = {}
   for (const [filename, data] of Object.entries({
-    ...characterIndexFiles,
-    ...discIndexFiles,
-    ...wengineIndexFiles,
+    ...getCharacterIndexFiles(),
+    ...getDiscIndexFiles(),
+    ...getWengineIndexFiles(),
   }))
     files[filename] = JSON.stringify(data)
   for (const [folder, entries] of Object.entries({
-    Characters: characterDataDump,
-    Wengine: wengineDataDump,
-    Discs: discDataDump,
+    Characters: allStat.char,
+    Wengine: allStat.wengine,
+    Discs: allStat.disc,
   })) {
     for (const [key, data] of Object.entries(entries))
       files[`${path}/${folder}/${key}.json`] = JSON.stringify(data)

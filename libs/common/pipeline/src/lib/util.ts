@@ -66,19 +66,25 @@ function runBiome(args: string[], input?: string): Promise<string> {
   })
 }
 
-export function writeFileIfChanged(filename: string, content: string) {
-  if (existsSync(filename) && readFileSync(filename, 'utf8') === content) return
+export function writeFileIfChanged(filename: string, content: string | Buffer) {
+  const bytes = typeof content === 'string' ? Buffer.from(content) : content
+  if (existsSync(filename) && readFileSync(filename).equals(bytes)) return
   mkdirSync(dirname(filename), { recursive: true })
-  writeFileSync(filename, content)
+  writeFileSync(filename, bytes)
 }
 
 /** Format the whole batch before publishing any output. */
-export async function formatAndWriteFiles(files: Record<string, string>) {
+export async function formatAndWriteFiles(
+  files: Record<string, string>,
+  header = ''
+) {
+  const entries = Object.entries(files)
+  if (!entries.length) return
   const tmp = join(workspaceRoot, 'tmp')
   mkdirSync(tmp, { recursive: true })
   const dir = mkdtempSync(join(tmp, 'biome-'))
   try {
-    const staged = Object.entries(files).map(([filename, source], i) => {
+    const staged = entries.map(([filename, source], i) => {
       const path = join(dir, `${i}${extname(filename)}`)
       writeFileSync(path, source)
       return { filename, path }
@@ -86,7 +92,7 @@ export async function formatAndWriteFiles(files: Record<string, string>) {
     // tmp is gitignored. Only give Biome our private staging directory.
     await runBiome(['--vcs-enabled=false', dir])
     for (const { filename, path } of staged) {
-      writeFileIfChanged(filename, readFileSync(path, 'utf8'))
+      writeFileIfChanged(filename, header + readFileSync(path, 'utf8'))
     }
   } finally {
     rmSync(dir, { recursive: true, force: true })
@@ -94,16 +100,12 @@ export async function formatAndWriteFiles(files: Record<string, string>) {
 }
 
 export function dumpFile(filename: string, obj: unknown, print = false) {
-  mkdirSync(dirname(filename), { recursive: true })
-  const fileStr = JSON.stringify(obj, undefined, 2)
-  writeFileSync(filename, fileStr)
+  writeFileIfChanged(filename, JSON.stringify(obj, undefined, 2))
   if (print) console.log('Generated JSON at', filename)
 }
 export async function dumpPrettyFile(filename: string, obj: unknown) {
-  mkdirSync(dirname(filename), { recursive: true })
   const fileStr = await formatText(filename, JSON.stringify(obj))
-
-  writeFileSync(filename, fileStr)
+  writeFileIfChanged(filename, fileStr)
 }
 
 /**
@@ -113,6 +115,17 @@ export async function dumpPrettyFile(filename: string, obj: unknown) {
  * @returns
  */
 export async function generateIndexFromObj(obj: object, path: string) {
+  const files: Record<string, string> = {}
+  collectIndexes(obj, path, files)
+  // Keep the header outside Biome's import sorting to preserve the original bytes.
+  await formatAndWriteFiles(files, '// This is a generated index file.\n')
+}
+
+function collectIndexes(
+  obj: object,
+  path: string,
+  files: Record<string, string>
+) {
   const keys = Object.keys(obj)
   if (!keys.length) return
   const isImg = typeof Object.values(obj)[0] === 'string'
@@ -125,7 +138,7 @@ export async function generateIndexFromObj(obj: object, path: string) {
     .map((k) => `  ${k},`)
     .join('\n')
 
-  const indexContent = `
+  files[`${path}/index.ts`] = `
 ${imports}
 
 const data = {
@@ -133,16 +146,7 @@ ${dataContent}
 } as const
 export default data
 `
-  const formatted =
-    '// This is a generated index file.\n' +
-    (await formatText(`${path}/index.ts`, indexContent))
-  mkdirSync(path, { recursive: true })
-  writeFileSync(`${path}/index.ts`, formatted)
-
-  await Promise.all(
-    Object.entries(obj).map(async ([key, val]) => {
-      if (typeof val === 'object')
-        await generateIndexFromObj(val, `${path}/${key}`)
-    })
-  )
+  for (const [key, val] of Object.entries(obj)) {
+    if (typeof val === 'object') collectIndexes(val, `${path}/${key}`, files)
+  }
 }

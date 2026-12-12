@@ -4,7 +4,7 @@ import type {
   WengineKey,
   WengineRarityKey,
 } from '@genshin-optimizer/zzz/consts'
-import { readHakushinJSON } from '../../util'
+import { cached, readHakushinJSON } from '../../util'
 import {
   baseStatMap,
   specialtyMap,
@@ -54,31 +54,35 @@ type PhaseData = {
   name: string
   desc: string
 }
-export const wengineDetailedJSONData = Object.fromEntries(
-  Object.entries(WengineIdMap).map(([id, name]) => {
-    const raw = JSON.parse(
-      readHakushinJSON(`weapon/${id}.json`)
-    ) as WengineRawData
-    const base_statkey = baseStatMap[raw.BaseProperty.Name]
-    const second_statkey = subStatMap[raw.RandProperty.Name2]
-    const data: WengineData = {
-      name: raw.Name,
-      rarity: wengineRarityMap[raw.Rarity],
-      type: specialtyMap[Object.keys(raw.WeaponType)[0] as any],
-      base_statkey: base_statkey,
-      base_statvalue: raw.BaseProperty.Value,
-      second_statkey,
-      second_statvalue:
-        raw.RandProperty.Value / (isPercentStat(second_statkey) ? SCALING : 1),
-      icon: raw.Icon,
-      desc: raw.Desc,
-      desc2: raw.Desc2,
-      desc3: raw.Desc3,
-      phase: Object.values(raw.Talents).map(({ Name, Desc }) => ({
-        name: Name,
-        desc: Desc,
-      })),
-    }
-    return [name, data] as const
-  })
-) as Record<WengineKey, WengineData>
+export const getWengineDetailedJSONData = cached(
+  () =>
+    Object.fromEntries(
+      Object.entries(WengineIdMap).map(([id, name]) => {
+        const raw = JSON.parse(
+          readHakushinJSON(`weapon/${id}.json`)
+        ) as WengineRawData
+        const base_statkey = baseStatMap[raw.BaseProperty.Name]
+        const second_statkey = subStatMap[raw.RandProperty.Name2]
+        const data: WengineData = {
+          name: raw.Name,
+          rarity: wengineRarityMap[raw.Rarity],
+          type: specialtyMap[Object.keys(raw.WeaponType)[0] as any],
+          base_statkey: base_statkey,
+          base_statvalue: raw.BaseProperty.Value,
+          second_statkey,
+          second_statvalue:
+            raw.RandProperty.Value /
+            (isPercentStat(second_statkey) ? SCALING : 1),
+          icon: raw.Icon,
+          desc: raw.Desc,
+          desc2: raw.Desc2,
+          desc3: raw.Desc3,
+          phase: Object.values(raw.Talents).map(({ Name, Desc }) => ({
+            name: Name,
+            desc: Desc,
+          })),
+        }
+        return [name, data] as const
+      })
+    ) as Record<WengineKey, WengineData>
+)

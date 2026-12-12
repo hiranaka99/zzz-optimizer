@@ -1,6 +1,8 @@
 import * as fs from 'node:fs'
-import * as path from 'node:path'
-import { generateIndexFromObj } from '@genshin-optimizer/common/pipeline'
+import {
+  generateIndexFromObj,
+  writeFileIfChanged,
+} from '@genshin-optimizer/common/pipeline'
 import { crawlObject, layeredAssignment } from '@genshin-optimizer/common/util'
 import { AssetData } from '@genshin-optimizer/zzz/assets-data'
 import { DM2D_PATH } from '@genshin-optimizer/zzz/dm'
@@ -17,10 +19,7 @@ export default async function runExecutor(
       console.warn('Cannot find file', src)
       return
     }
-    fs.mkdirSync(path.dirname(dest), { recursive: true })
-    fs.copyFile(src, dest, (err) => {
-      if (err) console.error(err)
-    })
+    writeFileIfChanged(dest, fs.readFileSync(src))
   }
 
   // Dump out the asset List.
