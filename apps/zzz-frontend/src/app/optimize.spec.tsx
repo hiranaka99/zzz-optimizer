@@ -39,6 +39,69 @@ async function openOptimize(filters: Partial<OptConfig> = {}) {
   return { database, configId }
 }
 
+it('marks the first visible Setup section in reading order as intersections change', async () => {
+  const visibility = new Map<Element, (visible: boolean) => void>()
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      constructor(
+        private callback: (
+          entries: Partial<IntersectionObserverEntry>[]
+        ) => void
+      ) {}
+      observe(target: Element) {
+        visibility.set(target, (isIntersecting) =>
+          this.callback([{ target, isIntersecting }])
+        )
+      }
+      disconnect() {
+        visibility.clear()
+      }
+    }
+  )
+  const { database } = setupAnby({})
+  await renderOptimize(database, false)
+  const section = (name: string) =>
+    screen.getByRole('heading', { name }).closest('section')!
+  const current = () =>
+    screen.getByRole('button', { current: 'location' }).textContent
+  const bonuses = section('Bonus Stats')
+  const enemy = section('Enemy Editor')
+  act(() => {
+    visibility.get(enemy)?.(true)
+    visibility.get(bonuses)?.(true)
+  })
+  expect(current()).toBe('Bonus Stats')
+  act(() => visibility.get(bonuses)?.(false))
+  expect(current()).toBe('Enemy Editor')
+  fireEvent.click(screen.getByRole('tab', { name: 'Optimize & Builds' }))
+  expect(visibility.size).toBe(0)
+})
+
+it('keeps Character Mechanics mounted when a wide viewport receives its first size measurement', async () => {
+  vi.stubGlobal('innerWidth', 1920)
+  const measured = new Map<Element, () => void>()
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(private callback: () => void) {}
+      observe(target: Element) {
+        measured.set(target, this.callback)
+      }
+      disconnect() {}
+    }
+  )
+  const { database } = setupAnby({})
+  await renderOptimize(database, false)
+  const mechanics = () =>
+    screen.getByRole('heading', { name: 'Character Mechanics' })
+  const heading = mechanics()
+  const board = document.getElementById('opt-setup-board')!
+  Object.defineProperty(board, 'clientWidth', { value: 1536 })
+  act(() => measured.get(board)!())
+  expect(mechanics()).toBe(heading)
+})
+
 it('explains each missing input and enables Optimize when the last slot is filled', async () => {
   const { database, configId } = await openOptimize()
   const start = () =>

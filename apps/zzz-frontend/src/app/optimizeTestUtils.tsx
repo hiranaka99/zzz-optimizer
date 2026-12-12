@@ -35,13 +35,14 @@ export async function renderOptimize(
   openBuilds = true,
   testTheme = theme
 ) {
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    }
-  )
+  if (typeof ResizeObserver === 'undefined')
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      }
+    )
   const i18n = createInstance()
   await i18n.init({ lng: 'en', resources: { en: { page_optimize } } })
   const view = render(

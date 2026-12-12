@@ -123,52 +123,40 @@ function SetupJumpRow({ keys }: { keys: string[] }) {
   const { t } = useTranslation('page_optimize')
   const [visible, setVisible] = useState<string[]>(keys.slice(0, 1))
   useEffect(() => {
-    let frame = 0
-    const update = () => {
-      frame = 0
+    if (typeof IntersectionObserver === 'undefined') return
+    const root = document.documentElement
+    let observer: IntersectionObserver
+    const observeSections = () => {
+      observer?.disconnect()
+      const style = getComputedStyle(root)
       const barBottom =
-        Number.parseFloat(
-          getComputedStyle(document.documentElement).getPropertyValue(
-            '--zo-header-h'
-          ) || '0'
-        ) +
-        Number.parseFloat(
-          getComputedStyle(document.documentElement).getPropertyValue(
-            '--zo-commandbar-h'
-          ) || '0'
-        )
-      const onScreen = keys.filter((key) => {
-        const rect = document
-          .getElementById(setupSectionId(key))
-          ?.getBoundingClientRect()
-        return (
-          !!rect &&
-          rect.bottom > barBottom + 24 &&
-          rect.top < window.innerHeight - 24
-        )
-      })
-      setVisible((prev) =>
-        prev.length === onScreen.length &&
-        prev.every((key, i) => key === onScreen[i])
-          ? prev
-          : onScreen
+        parseFloat(style.getPropertyValue('--zo-header-h') || '0') +
+        parseFloat(style.getPropertyValue('--zo-commandbar-h') || '0')
+      const onScreen = new Set<string>()
+      observer = new IntersectionObserver(
+        (entries) => {
+          for (const { target, isIntersecting } of entries) {
+            if (isIntersecting) onScreen.add(target.id)
+            else onScreen.delete(target.id)
+          }
+          setVisible(keys.filter((key) => onScreen.has(setupSectionId(key))))
+        },
+        { rootMargin: `-${barBottom + 24}px 0px -24px` }
       )
+      for (const key of keys) {
+        const section = document.getElementById(setupSectionId(key))
+        if (section) observer.observe(section)
+      }
     }
-    const onChange = () => {
-      if (!frame) frame = requestAnimationFrame(update)
-    }
-    update()
-    window.addEventListener('scroll', onChange, { passive: true })
-    window.addEventListener('resize', onChange)
-    // The board re-lays itself out (column count, expanding sections) without
-    // a scroll or window resize; the page height changes when it does.
-    const observer = new ResizeObserver(onChange)
-    observer.observe(document.body)
+    observeSections()
+    // Columns can remount sections, and sticky bar heights change on wrap.
+    const changes = new MutationObserver(observeSections)
+    const board = document.getElementById('opt-setup-board')
+    if (board) changes.observe(board, { childList: true })
+    changes.observe(root, { attributeFilter: ['style'] })
     return () => {
-      window.removeEventListener('scroll', onChange)
-      window.removeEventListener('resize', onChange)
+      changes.disconnect()
       observer.disconnect()
-      if (frame) cancelAnimationFrame(frame)
     }
   }, [keys])
   return (

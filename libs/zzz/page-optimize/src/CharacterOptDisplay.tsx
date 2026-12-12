@@ -16,6 +16,7 @@ import {
   incompleteSheetLabel,
   OptTargetTagRowSxProvider,
   SunbringerEmberburstDisplay,
+  useSetupColumns,
   WengineSheetDisplay,
 } from '@genshin-optimizer/zzz/formula-ui'
 import {
@@ -26,7 +27,7 @@ import {
 import WarningAmberIcon from '@mui/icons-material/WarningAmber'
 import { Box, Stack, Typography, useMediaQuery, useTheme } from '@mui/material'
 import type { ReactNode } from 'react'
-import { useCallback, useLayoutEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AnomalySection } from './Anomaly'
 import { BonusStatsSection } from './BonusStats'
@@ -230,28 +231,11 @@ function SetupBoard({
     [content: ReactNode, titleAdornment?: ReactNode]
   >
 }) {
-  const [board, setBoard] = useState<HTMLDivElement | null>(null)
-  const [columnCount, setColumnCount] = useState(1)
-  useLayoutEffect(() => {
-    if (!board) return
-    const measure = () =>
-      setColumnCount(
-        Math.min(
-          BOARD_MAX_COLUMNS,
-          Math.max(
-            1,
-            Math.floor(
-              (board.clientWidth + BOARD_GAP_PX) /
-                (BOARD_MIN_COLUMN_PX + BOARD_GAP_PX)
-            )
-          )
-        )
-      )
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(board)
-    return () => observer.disconnect()
-  }, [board])
+  const { ref, count: columnCount } = useSetupColumns(
+    BOARD_MIN_COLUMN_PX,
+    BOARD_GAP_PX,
+    BOARD_MAX_COLUMNS
+  )
   const { columns, band } = useMemo(
     () => setupBoardLayout(keys, columnCount),
     [keys, columnCount]
@@ -272,7 +256,8 @@ function SetupBoard({
   }
   return (
     <Box
-      ref={setBoard}
+      id="opt-setup-board"
+      ref={ref}
       sx={{
         display: 'grid',
         gap: `${BOARD_GAP_PX}px`,
