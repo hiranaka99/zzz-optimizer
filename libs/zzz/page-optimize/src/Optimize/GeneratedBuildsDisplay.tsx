@@ -21,12 +21,10 @@ import {
   useZzzCalcContext,
 } from '@genshin-optimizer/zzz/formula-ui'
 import { EquipGrid } from '@genshin-optimizer/zzz/ui'
-import CheckroomIcon from '@mui/icons-material/Checkroom'
 import ExpandLessIcon from '@mui/icons-material/ExpandLess'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import {
   Box,
-  Button,
   CardContent,
   Grid,
   IconButton,
@@ -35,6 +33,7 @@ import {
 } from '@mui/material'
 import { memo, useCallback, useContext, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { EquipBuild } from './EquipBuild'
 
 function useGeneratedBuildList(listId: string) {
   const { database } = useDatabaseContext()
@@ -85,35 +84,6 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
 })
 export default GeneratedBuildsDisplay
 
-function EquipBtn({
-  build: { discIds, wengineId },
-}: {
-  build: GeneratedBuild
-}) {
-  const { t } = useTranslation('build')
-
-  const { database } = useDatabaseContext()
-  const { key: characterKey } = useCharacterContext() ?? {}
-  const onEquip = useCallback(() => {
-    if (!characterKey) return
-    Object.entries(discIds).forEach(
-      ([_slotKey, discId]) =>
-        discId && database.discs.set(discId, { location: characterKey })
-    )
-    wengineId && database.wengines.set(wengineId, { location: characterKey })
-  }, [characterKey, discIds, wengineId, database.wengines, database.discs])
-  return (
-    <Button
-      color="info"
-      size="small"
-      startIcon={<CheckroomIcon />}
-      onClick={onEquip}
-    >
-      {t('buildDisplay.equipToCrr')}
-    </Button>
-  )
-}
-
 function BuildValueCompare({
   value,
   baseValue,
@@ -159,6 +129,7 @@ function GeneratedBuildDisplay({
             sx={{
               display: 'flex',
               justifyContent: 'space-between',
+              flexWrap: 'wrap',
               gap: 1,
               alignItems: 'center',
             }}
@@ -184,7 +155,7 @@ function GeneratedBuildDisplay({
                 />
               </Typography>
             </Box>
-            <EquipBtn build={build} />
+            <EquipBuild build={build} index={index} />
           </Box>
           {expanded && (
             <CharCalcProvider
