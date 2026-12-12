@@ -4,7 +4,7 @@ import {
   SandboxStorage,
 } from '@genshin-optimizer/common/database'
 import { allWengineKeys } from '@genshin-optimizer/zzz/consts'
-import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import { getSlotSummary, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { maxedDevWengine } from '@genshin-optimizer/zzz/db/devData'
 import {
   DatabaseProvider,
@@ -113,8 +113,52 @@ function normalizedExport(db: ZzzDatabase) {
 }
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.restoreAllMocks()
   localStorage.clear()
+})
+
+it('defers the active backup until idle and flushes later edits on page hide', () => {
+  populate(2)
+  vi.useFakeTimers()
+  const reads = vi.spyOn(Storage.prototype, 'getItem')
+  const app = openApp()
+  expect(reads).not.toHaveBeenCalledWith('zzz_extraDatabase_2')
+  const { database } = app.result.current
+  database.dbMeta.set({ name: 'Idle' })
+  vi.runOnlyPendingTimers()
+  expect(recover(2).dbMeta.get().name).toBe('Idle')
+  saveBuild(database)
+  window.dispatchEvent(new Event('pagehide'))
+  expectSavedBuild(recover(2))
+  app.unmount()
+})
+
+it('retries a failed backup before releasing live storage to another slot', () => {
+  populate(1)
+  const app = openApp()
+  const { database, databases } = app.result.current
+  const target = databases[2]
+  database.dbMeta.set({ name: 'Pending' })
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+    throw new DOMException('Storage full', 'QuotaExceededError')
+  })
+  expect(() => target.swapStorage(database)).toThrow('Storage full')
+  expect(localStorage.getItem('zzz_dbIndex')).toBe('1')
+  target.swapStorage(database)
+  expect(recover(1).dbMeta.get().name).toBe('Pending')
+  app.unmount()
+})
+
+it('keeps backing up metadata edits after a reset', () => {
+  const app = openApp()
+  const { database } = app.result.current
+  database.clear()
+  database.toExtraLocalDB()
+  database.dbMeta.set({ name: 'New inventory' })
+  window.dispatchEvent(new Event('pagehide'))
+  expect(recover(1).dbMeta.get().name).toBe('New inventory')
+  app.unmount()
 })
 
 it('refreshes the backup for team and build edits that leave the inventory counts unchanged', () => {
@@ -131,6 +175,17 @@ it('refreshes the backup for team and build edits that leave the inventory count
   const recovered = recover(2)
   expectSavedBuild(recovered)
   expect(normalizedExport(recovered)).toEqual(expected)
+})
+
+it('decodes compressed backups without first parsing base64 as JSON', () => {
+  populate(1)
+  const key = 'zzz_extraDatabase_1'
+  const raw = localStorage.getItem(key)
+  const parse = vi.spyOn(JSON, 'parse')
+  const snapshot = loadJsonOrB64GzipFromStorage(key)
+  expect(parse.mock.calls.some(([input]) => input === raw)).toBe(false)
+  localStorage.setItem(key, `  ${JSON.stringify(snapshot)}`)
+  expect(loadJsonOrB64GzipFromStorage(key)).toEqual(snapshot)
 })
 
 it('rebuilds an unreadable active backup from its live inventory', () => {
@@ -214,8 +269,8 @@ it('switches inventories without opening unrelated slots and retains edits on bo
   target.dbMeta.set({ name: 'Fourth' })
   target.toExtraLocalDB()
   act(() => {
-    database.toExtraLocalDB()
     target.swapStorage(database)
+    expectSavedBuild(recover(1))
     setDatabase(3, target)
   })
   expect(summary(app.result.current.database)).toEqual(['Fourth', 1, 4, 1])
@@ -228,6 +283,50 @@ it('switches inventories without opening unrelated slots and retains edits on bo
   next.unmount()
   expect(reads).not.toHaveBeenCalledWith('zzz_extraDatabase_2')
   expect(reads).not.toHaveBeenCalledWith('zzz_extraDatabase_3')
+})
+
+it('reads inactive names, edit times and counts without accessing their backups', () => {
+  populate(1)
+  const lastEdit = recover(3).dbMeta.get().lastEdit
+  const app = openApp()
+  const reads = vi.spyOn(Storage.prototype, 'getItem')
+  expect(getSlotSummary(app.result.current.databases, 2)).toEqual({
+    name: 'Inventory 3',
+    lastEdit,
+    numChar: 1,
+    numDiscs: 3,
+    numWengines: 1,
+  })
+  expect(reads).not.toHaveBeenCalledWith('zzz_extraDatabase_3')
+  app.unmount()
+})
+
+it('backfills missing or malformed summaries once, preserving legacy backups', () => {
+  populate(1)
+  localStorage.removeItem('zzz_extraDatabaseSummary_2')
+  localStorage.setItem('zzz_extraDatabaseSummary_3', '{')
+  localStorage.setItem('zzz_extraDatabaseSummary_4', '{"name":false}')
+  const writes = vi.spyOn(Storage.prototype, 'setItem')
+  for (let visit = 0; visit < 2; visit++) {
+    const app = openApp()
+    const reads = vi.spyOn(Storage.prototype, 'getItem')
+    for (const slot of [2, 3, 4]) {
+      expect(
+        getSlotSummary(app.result.current.databases, slot - 1)
+      ).toMatchObject({
+        name: `Inventory ${slot}`,
+        numDiscs: slot,
+      })
+      if (visit)
+        expect(reads).not.toHaveBeenCalledWith(`zzz_extraDatabase_${slot}`)
+      expect(writes).not.toHaveBeenCalledWith(
+        `zzz_extraDatabase_${slot}`,
+        expect.anything()
+      )
+    }
+    reads.mockRestore()
+    app.unmount()
+  }
 })
 
 it('preserves all four saved snapshots on an unchanged visit, including Settings', () => {

@@ -9,6 +9,7 @@ import {
   TextFieldLazy,
 } from '@genshin-optimizer/common/ui'
 import { range, shouldShowDevComponents } from '@genshin-optimizer/common/util'
+import { getSlotSummary, type SlotSummary } from '@genshin-optimizer/zzz/db'
 import { addDevData } from '@genshin-optimizer/zzz/db/devData'
 import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import { Delete, Download, ImportExport, Upload } from '@mui/icons-material'
@@ -22,12 +23,14 @@ import {
   Grid,
   Typography,
 } from '@mui/material'
-import { useCallback } from 'react'
+import { useEffect } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { UploadCard } from './UploadCard'
 
 export function DatabaseCard() {
   const { t } = useTranslation('page_settings')
+  const { database, databases } = useDatabaseContext()
+  useEffect(() => database.flushBackup(), [database])
 
   return (
     <CardThemed bgt="light">
@@ -39,7 +42,11 @@ export function DatabaseCard() {
         <Grid container spacing={2} columns={{ xs: 1, md: 2 }}>
           {range(0, 3).map((i) => (
             <Grid key={i} size={1}>
-              <DataCard index={i} />
+              {database.dbIndex === i + 1 ? (
+                <ActiveDataCard />
+              ) : (
+                <DataCard index={i} summary={getSlotSummary(databases, i)} />
+              )}
             </Grid>
           ))}
         </Grid>
@@ -48,69 +55,88 @@ export function DatabaseCard() {
   )
 }
 
-function DataCard({ index }: { index: number }) {
-  const { databases, database: mainDB, setDatabase } = useDatabaseContext()
-  const database = databases[index]
+function ActiveDataCard() {
+  const { database } = useDatabaseContext()
   const { name, lastEdit } = useDataEntryBase(database.dbMeta)
-
-  const current = mainDB === database
-  const [uploadOpen, onOpen, onClose] = useBoolState()
-  const { t } = useTranslation('page_settings')
   const numChar = useDataManagerSize(database.chars)
   const numDiscs = useDataManagerSize(database.discs)
   const numWengines = useDataManagerSize(database.wengines)
-  const hasData = Boolean(numChar || numDiscs || numWengines)
-  const copyToClipboard = useCallback(
-    () =>
-      navigator.clipboard
-        .writeText(JSON.stringify(database.exportZOOD()))
-        .then(() => alert('Copied database to clipboard.'))
-        .catch(console.error),
-    [database]
+  return (
+    <DataCard
+      index={database.dbIndex - 1}
+      summary={{ name, lastEdit, numChar, numDiscs, numWengines }}
+    />
   )
+}
 
-  const onDelete = useCallback(() => {
-    if (!window.confirm(`Are you sure you want to delete "${name}"?`)) return
-    database.clear()
+function DataCard({ index, summary }: { index: number; summary: SlotSummary }) {
+  const { databases, database: mainDB, setDatabase } = useDatabaseContext()
+  const { name, lastEdit, numChar, numDiscs, numWengines } = summary
+  const current = mainDB.dbIndex === index + 1
+  const [uploadOpen, onOpen, onClose] = useBoolState()
+  const { t } = useTranslation('page_settings')
+  const hasData = Boolean(numChar || numDiscs || numWengines)
+  const copyToClipboard = () =>
+    navigator.clipboard
+      .writeText(JSON.stringify(databases[index].exportZOOD()))
+      .then(() => alert('Copied database to clipboard.'))
+      .catch(console.error)
+
+  const save = () => {
+    const database = databases[index]
     database.toExtraLocalDB()
-  }, [database, name])
+    if (!current) setDatabase(index, database)
+  }
+  const onDelete = () => {
+    if (!window.confirm(`Are you sure you want to delete "${name}"?`)) return
+    databases[index].clear()
+    save()
+  }
 
-  const download = useCallback(() => {
+  const download = () => {
     const date = new Date()
     const dateStr = date
       .toISOString()
       .split('.')[0]
       .replace('T', '_')
       .replaceAll(':', '-')
-    const JSONStr = JSON.stringify(database.exportZOOD())
+    const JSONStr = JSON.stringify(databases[index].exportZOOD())
     const filename = `${name.trim().replaceAll(' ', '_')}_${dateStr}.json`
-    const contentType = 'application/json;charset=utf-8'
+    const blob = new Blob([JSONStr], { type: 'application/json;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.download = filename
-    a.href = `data:${contentType},${encodeURIComponent(JSONStr)}`
-    a.target = '_blank'
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
-  }, [database, name])
+    a.href = url
+    try {
+      document.body.appendChild(a)
+      a.click()
+    } finally {
+      a.remove()
+      // Let the browser start reading the download before releasing the URL.
+      window.setTimeout(() => URL.revokeObjectURL(url), 0)
+    }
+  }
 
-  const onSwap = useCallback(() => {
+  const onSwap = () => {
     if (current) return
-    mainDB.toExtraLocalDB()
+    const database = databases[index]
     database.swapStorage(mainDB)
     setDatabase(index, database)
-  }, [index, setDatabase, mainDB, current, database])
+  }
 
-  const onAddDevData = useCallback(() => {
+  const onAddDevData = () => {
+    if (!shouldShowDevComponents) return
     if (
       !window.confirm(
         `Add ${1000} S-rank discs (Lv.15) and all S-rank wengines (max level) to "${name}"?`
       )
     )
       return
+    const database = databases[index]
     const { discsAdded, wenginesAdded } = addDevData(database)
+    if (!current) setDatabase(index, database)
     alert(`Added ${discsAdded} discs and ${wenginesAdded} wengines.`)
-  }, [database, name])
+  }
 
   return (
     <CardThemed
@@ -132,9 +158,10 @@ function DataCard({ index }: { index: number }) {
           fullWidth
           value={name}
           sx={{ borderRadius: 1, px: 1, flexGrow: 1 }}
-          onChange={(name) => {
-            database.dbMeta.set({ name })
-            database.toExtraLocalDB()
+          onChange={(nextName) => {
+            if (nextName === name) return
+            databases[index].dbMeta.set({ name: nextName })
+            save()
           }}
         />
         {!current && (
@@ -148,7 +175,7 @@ function DataCard({ index }: { index: number }) {
           label={
             current
               ? t('DatabaseCard.currentDB')
-              : `${t('DatabaseCard.title')} ${database.dbIndex}`
+              : `${t('DatabaseCard.title')} ${index + 1}`
           }
         />
       </CardContent>

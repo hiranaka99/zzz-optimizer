@@ -22,6 +22,7 @@ import { WengineDataManager } from './DataManagers/WengineDataManager'
 import type { ImportResult } from './exim'
 import { newImportResult } from './exim'
 import { currentDBVersion, migrateStorage, migrateZOOD } from './migrate'
+import { saveSlotSummary } from './slotSummary'
 export class ZzzDatabase extends Database {
   discs: DiscDataManager
   chars: CharacterDataManager
@@ -218,6 +219,10 @@ export class ZzzDatabase extends Database {
     this.storage.setDBIndex(this.dbIndex)
   }
   swapStorage(other: ZzzDatabase) {
+    if (this.dbIndex !== other.dbIndex) {
+      this.flushBackup()
+      other.flushBackup()
+    }
     this.clearStorage()
     other.clearStorage()
 
@@ -227,6 +232,39 @@ export class ZzzDatabase extends Database {
 
     this.saveStorage()
     other.saveStorage()
+  }
+  private cancelBackup?: () => void
+  flushBackup = () => {
+    if (this.cancelBackup) this.toExtraLocalDB()
+  }
+  watchBackup() {
+    const liveStorage = this.storage
+    const schedule = () => {
+      if (this.cancelBackup) return
+      if (window.requestIdleCallback) {
+        const id = window.requestIdleCallback(this.flushBackup, {
+          timeout: 5000,
+        })
+        this.cancelBackup = () => window.cancelIdleCallback(id)
+      } else {
+        const id = window.setTimeout(this.flushBackup, 1000)
+        this.cancelBackup = () => window.clearTimeout(id)
+      }
+    }
+    const unfollow = [
+      ...this.dataManagers.map((manager) => manager.followAny(schedule)),
+      ...this.dataEntries.map((entry) => entry.follow(schedule)),
+    ]
+    window.addEventListener('pagehide', this.flushBackup)
+    schedule()
+    return () => {
+      window.removeEventListener('pagehide', this.flushBackup)
+      unfollow.forEach((stop) => stop())
+      // Replaced imports relinquish live storage to the new database.
+      if (this.storage === liveStorage) this.flushBackup()
+      this.cancelBackup?.()
+      this.cancelBackup = undefined
+    }
   }
   override toExtraLocalDB() {
     const key = `zzz_extraDatabase_${this.storage.getDBIndex()}`
@@ -240,11 +278,16 @@ export class ZzzDatabase extends Database {
     } finally {
       this.storage = liveStorage
     }
+    let unchanged = false
     try {
-      if (shallowCompareObj(snapshot, loadJsonOrB64GzipFromStorage(key))) return
+      unchanged = shallowCompareObj(snapshot, loadJsonOrB64GzipFromStorage(key))
     } catch {
       // The live inventory can replace a missing or unreadable backup.
     }
-    localStorage.setItem(key, compressToB64Gzip(snapshot))
+    if (!unchanged) localStorage.setItem(key, compressToB64Gzip(snapshot))
+    // Keep a failed write pending so another swap cannot discard live edits.
+    this.cancelBackup?.()
+    this.cancelBackup = undefined
+    saveSlotSummary(this)
   }
 }
