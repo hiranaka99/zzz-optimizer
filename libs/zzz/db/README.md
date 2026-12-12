@@ -60,6 +60,6 @@ On Windows with Node 26.15.0 and Vitest 5.1.2, the next comparison measured the 
 | Active counts ready      |                37.23 |            20.98 |
 | Synchronous startup      |                37.63 |            21.26 |
 | First Settings summaries |                67.07 |             0.02 |
-| Active backup comparison | Included in startup  |             6.37 |
+| Active backup comparison |  Included in startup |             6.37 |
 
 Settings reads the active counts directly and uses plain JSON for each inactive slot. A legacy inventory without a summary pays the validation cost once to populate the cache. Backup comparison runs at idle or when forced by Settings, page hide or a slot change. The benchmark times this step separately after reading the summaries. It still compares all managed entries to catch team and build edits that leave the last edit timestamp unchanged.

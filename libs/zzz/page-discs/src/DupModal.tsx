@@ -1,13 +1,13 @@
-import { useDataManagerValues } from "@genshin-optimizer/common/database-ui";
-import { CardThemed, ModalWrapper } from "@genshin-optimizer/common/ui";
-import { useDatabaseContext } from "@genshin-optimizer/zzz/db-ui";
+import { useDataManagerValues } from '@genshin-optimizer/common/database-ui'
+import { CardThemed, ModalWrapper } from '@genshin-optimizer/common/ui'
+import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import {
   DiscCardObj,
   useDiscInventoryLabels,
-} from "@genshin-optimizer/zzz/ui/disc";
-import { LocationOptionsProvider } from "@genshin-optimizer/zzz/ui/location";
-import CloseIcon from "@mui/icons-material/Close";
-import DifferenceIcon from "@mui/icons-material/Difference";
+} from '@genshin-optimizer/zzz/ui/disc'
+import { LocationOptionsProvider } from '@genshin-optimizer/zzz/ui/location'
+import CloseIcon from '@mui/icons-material/Close'
+import DifferenceIcon from '@mui/icons-material/Difference'
 import {
   Alert,
   Box,
@@ -17,19 +17,19 @@ import {
   IconButton,
   Stack,
   Typography,
-} from "@mui/material";
-import { useMemo } from "react";
-import { useTranslation } from "react-i18next";
+} from '@mui/material'
+import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 export default function DupModal({
   setDiscToEdit,
   show,
   onHide,
 }: {
-  setDiscToEdit: (id: string) => void;
-  show: boolean;
-  onHide: () => void;
+  setDiscToEdit: (id: string) => void
+  show: boolean
+  onHide: () => void
 }) {
-  const { t } = useTranslation("disc");
+  const { t } = useTranslation('disc')
   return (
     <ModalWrapper open={show} onClose={onHide}>
       <CardThemed>
@@ -39,12 +39,12 @@ export default function DupModal({
               variant="h6"
               sx={{
                 flexGrow: 1,
-                display: "flex",
-                alignItems: "center",
+                display: 'flex',
+                alignItems: 'center',
               }}
             >
-              <DifferenceIcon sx={{ verticalAlign: "text-top", mr: 1 }} />
-              {t("showDupes")}
+              <DifferenceIcon sx={{ verticalAlign: 'text-top', mr: 1 }} />
+              {t('showDupes')}
             </Typography>
           }
           action={
@@ -61,26 +61,26 @@ export default function DupModal({
         </CardContent>
       </CardThemed>
     </ModalWrapper>
-  );
+  )
 }
 function DupContent({
   setDiscToEdit,
 }: {
-  setDiscToEdit: (id: string) => void;
+  setDiscToEdit: (id: string) => void
 }) {
-  const { t } = useTranslation("disc");
-  const { database } = useDatabaseContext();
-  const labels = useDiscInventoryLabels();
-  const discs = useDataManagerValues(database.discs);
+  const { t } = useTranslation('disc')
+  const { database } = useDatabaseContext()
+  const labels = useDiscInventoryLabels()
+  const discs = useDataManagerValues(database.discs)
   const dupList = useMemo(
     () => database.discs.findDuplicateGroups(discs),
-    [database.discs, discs],
-  );
+    [database.discs, discs]
+  )
   return (
     <Stack spacing={2}>
       {dupList.map((dups) => (
-        <CardThemed key={dups[0].id} sx={{ overflowX: "scroll" }}>
-          <CardContent sx={{ display: "flex", gap: 1 }}>
+        <CardThemed key={dups[0].id} sx={{ overflowX: 'scroll' }}>
+          <CardContent sx={{ display: 'flex', gap: 1 }}>
             {dups.map((dupDisc) => (
               <Box key={dupDisc.id} sx={{ minWidth: 300 }}>
                 <DiscCardObj
@@ -104,9 +104,9 @@ function DupContent({
       ))}
       {!dupList.length && (
         <Alert variant="filled" severity="success">
-          {t("noDupAlert")}
+          {t('noDupAlert')}
         </Alert>
       )}
     </Stack>
-  );
+  )
 }

@@ -14,12 +14,10 @@ import { compiledSheets, loadFormulaSheets } from './data/runtime'
 
 import type { Tag } from './data/util'
 
-export { loadFormulaSheets } from './data/runtime'
-export { sheetLoader } from './sheetLoader'
-
 export { Calculator } from './calculator'
 export * from './conditionalUtil'
 export * from './data/char/remielleVoidflares'
+export { loadFormulaSheets } from './data/runtime'
 export * from './data/util'
 export * from './formulaCatalogBuild'
 export * from './formulaMeta'
@@ -27,6 +25,7 @@ export * from './formulaRef'
 export * from './hit'
 export * from './meta'
 export { formulaCatalog } from './meta/formulaCatalog'
+export { sheetLoader } from './sheetLoader'
 export * from './util'
 
 // Tagged views share the same nodes. Keep their original dynamic inputs so a
