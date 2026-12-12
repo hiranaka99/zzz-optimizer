@@ -23,6 +23,9 @@ export type DebugReadContextObj = {
 export const DebugReadContext = createContext<DebugReadContextObj>(
   {} as DebugReadContextObj
 )
+export const SetDebugTargetContext = createContext<
+  DebugReadContextObj['setTarget'] | undefined
+>(undefined)
 
 export function useDebugReadContextValue(): DebugReadContextObj {
   const [target, setTarget] = useState<DebugReadTarget | undefined>()
@@ -31,9 +34,8 @@ export function useDebugReadContextValue(): DebugReadContextObj {
 
 /** Open the debug modal for a read. tag defaults to local `TagContext`. */
 export function useSetDebugTarget():
-  | ((read: BaseRead, tag?: Tag) => void)
-  | undefined {
-  const { setTarget } = useContext(DebugReadContext)
+  ((read: BaseRead, tag?: Tag) => void) | undefined {
+  const setTarget = useContext(SetDebugTargetContext)
   const contextTag = useContext(TagContext)
   const setDebugTarget = useCallback(
     (read: BaseRead, tag?: Tag) => {
