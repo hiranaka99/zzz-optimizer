@@ -1,7 +1,7 @@
 import type { NumTagFree } from '@genshin-optimizer/pando/engine'
 import { executionStr } from '@genshin-optimizer/pando/engine'
 import type { BuildResult, Candidate, Progress, Work } from './common.js'
-import { splitThreshold } from './common.js'
+import { minKeep } from './common.js'
 import { splitSubwork } from './split.js'
 
 const cleanThreshold = 3000 // clean results if there are more results than this
@@ -64,13 +64,33 @@ export class Worker {
 
   steal(maxKeep: number): Work[] {
     const { subworks, progress } = this
-    maxKeep = Math.floor(Math.max(maxKeep, splitThreshold))
-    let quota = progress.remaining - maxKeep // steal a little more than this
+    let quota = progress.remaining - Math.max(Math.floor(maxKeep), minKeep)
     if (quota <= 0) return []
+    let whole = 0
+    while (subworks[whole].count <= quota) quota -= subworks[whole++].count
+    const stealing = subworks.splice(0, whole)
 
-    const stealLen = subworks.findIndex((w) => (quota -= w.count) <= 0) + 1
-    const stealing = subworks.splice(0, stealLen || subworks.length)
-    progress.remaining = maxKeep + quota
+    // Divide the next Cartesian product along its widest slot. This works
+    // even for a single group below the normal evaluation split threshold.
+    if (quota > 0) {
+      const next = subworks[0]
+      const slot = next.candidates.reduce(
+        (best, c, i, slots) => (c.length > slots[best].length ? i : best),
+        0
+      )
+      const choices = next.candidates[slot]
+      const perChoice = next.count / choices.length
+      const take = Math.floor(quota / perChoice)
+      if (take) {
+        const candidates = [...next.candidates]
+        candidates[slot] = choices.slice(0, take)
+        const count = take * perChoice
+        stealing.push({ ...next, candidates, count })
+        next.candidates[slot] = choices.slice(take)
+        next.count -= count
+      }
+    }
+    for (const work of stealing) progress.remaining -= work.count
     return stealing.map(({ candidates, count }) => ({
       ids: candidates.map((cnds) => cnds.map((c) => c.id)),
       count,

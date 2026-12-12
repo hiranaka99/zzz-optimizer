@@ -12,7 +12,7 @@ export type InitMsg = { ty: 'init' } & WorkerConfig
 export type ConfigMsg = { ty: 'config'; threshold: number }
 /** submitting works */
 export type AddWorkMsg = { ty: 'add'; works: Work[] }
-/** requesting unperformed works. The worker can retain up to `maxKeep` builds */
+/** Ask for work above a target share. An empty add also acknowledges the request. */
 export type ReqWorkMsg = { ty: 'work?'; maxKeep: number }
 /** progress report */
 export type ProgressMsg = {
@@ -42,10 +42,8 @@ async function processMsg(msg: Command): Promise<Response | undefined> {
     case 'config':
       worker.setOptThreshold(msg.threshold)
       return
-    case 'work?': {
-      const works = worker.steal(msg.maxKeep)
-      return works.length ? { ty: 'add', works } : undefined
-    }
+    case 'work?':
+      return { ty: 'add', works: worker.steal(msg.maxKeep) }
     case 'add':
       worker.add(msg.works)
       return processAllWorks()

@@ -113,6 +113,33 @@ test('a warmed evaluator handles fresh candidates without compiling again', () =
   ])
 })
 
+test('one large remaining group can be shared without losing or repeating builds', () => {
+  const candidates = Array.from({ length: 6 }, () =>
+    Array.from({ length: 10 }, (_, id) => ({ id, score: id }))
+  )
+  const makeWorker = () =>
+    new Worker({
+      nodes: [read({ q: 'score' }, 'sum')],
+      minimum: [0],
+      candidates,
+      topN: 1,
+    })
+  const donor = makeWorker()
+  const ids = candidates.map((slot) => slot.map((c) => c.id))
+  donor.add([{ ids, count: buildCount(ids) }])
+  const recipient = makeWorker()
+  recipient.add(donor.steal(500_000))
+  expect(donor.progress.remaining).toBe(500_000)
+  expect(recipient.progress.remaining).toBe(500_000)
+  // The two halves have distinct optima.
+  const reports = [donor, recipient].map((worker) => {
+    while (worker.hasWork()) worker.compute()
+    return worker.resetProgress()
+  })
+  expect(reports.map(total)).toEqual([500_000, 500_000])
+  expect(reports.map((r) => r.builds[0].value).sort()).toEqual([49, 54])
+})
+
 test('Worker', () => {
   const readA = read({ q: 'a' }, 'sum')
   const readB = read({ q: 'b' }, 'sum')

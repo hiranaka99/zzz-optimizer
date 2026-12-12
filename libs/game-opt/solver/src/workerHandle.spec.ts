@@ -8,7 +8,7 @@ afterEach(() => {
   vi.resetModules()
 })
 
-test('a worker batches small groups and accepts a new cutoff between slices', async () => {
+async function startWorker() {
   const replies: Response[] = []
   vi.stubGlobal('onmessage', null)
   vi.stubGlobal('postMessage', (reply: Response) => replies.push(reply))
@@ -31,6 +31,17 @@ test('a worker batches small groups and accepts a new cutoff between slices', as
     topN: 3,
   })
   replies.length = 0
+  return { send, replies }
+}
+
+test('a worker acknowledges a steal request even if it just finished', async () => {
+  const { send, replies } = await startWorker()
+  await send({ ty: 'work?', maxKeep: 100_000 })
+  expect(replies).toEqual([{ ty: 'add', works: [] }])
+})
+
+test('a worker batches small groups and accepts a new cutoff between slices', async () => {
+  const { send, replies } = await startWorker()
   // The first group takes a full slice. All remaining groups fit in the next.
   vi.spyOn(performance, 'now').mockReturnValueOnce(0).mockReturnValue(20)
   const done = send({
