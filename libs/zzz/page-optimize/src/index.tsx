@@ -215,7 +215,10 @@ function SetupJumpRow({ keys }: { keys: string[] }) {
 
 export default function PageOptimize() {
   const { database } = useDatabaseContext()
-  const { optCharKey } = useDataEntryBase(database.dbMeta)
+  const optCharKey = useDataEntryBase(
+    database.dbMeta,
+    (meta) => meta.optCharKey
+  )
   const characterKey = optCharKey ?? allCharacterKeys[0]
   const [show, onShow, onHide] = useBoolState()
   const setCharacterKey = useCallback(

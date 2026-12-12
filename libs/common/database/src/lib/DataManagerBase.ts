@@ -21,6 +21,10 @@ export class DataManagerBase<
   }
 
   data: Partial<Record<CacheKey, CacheValue>> = {}
+  private count = 0
+  get size() {
+    return this.count
+  }
   listeners: Partial<Record<CacheKey, DataManagerCallback<CacheKey>[]>> = {}
   anyListeners: DataManagerCallback<CacheKey>[] = []
 
@@ -117,9 +121,13 @@ export class DataManagerBase<
     if (!old && notify) this.trigger(key, 'new', cached)
     return true
   }
+  /** Shared by hydration and edits. Membership can change without a notification. */
+  protected storeCached(key: CacheKey, cached: CacheValue) {
+    if (!Object.hasOwn(this.data, key)) this.count++
+    this.data[key] = deepFreeze(cached)
+  }
   setCached(key: CacheKey, cached: CacheValue) {
-    deepFreeze(cached)
-    this.data[key] = cached
+    this.storeCached(key, cached)
     this.saveStorageEntry(key, cached)
     this.trigger(key, 'update', cached)
   }
@@ -141,6 +149,7 @@ export class DataManagerBase<
     const rem = this.data[key]
     if (!rem) return rem
     delete this.data[key]
+    this.count--
     this.removeStorageEntry(key)
 
     if (notify) this.trigger(key, 'remove', rem)

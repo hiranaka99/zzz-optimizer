@@ -1,6 +1,6 @@
 import {
   useDataEntryBase,
-  useDataManagerKeys,
+  useDataManagerSize,
 } from '@genshin-optimizer/common/database-ui'
 import { useBoolState } from '@genshin-optimizer/common/react-util'
 import {
@@ -56,9 +56,9 @@ function DataCard({ index }: { index: number }) {
   const current = mainDB === database
   const [uploadOpen, onOpen, onClose] = useBoolState()
   const { t } = useTranslation('page_settings')
-  const numChar = useDataManagerKeys(database.chars).length
-  const numDiscs = useDataManagerKeys(database.discs).length
-  const numWengines = useDataManagerKeys(database.wengines).length
+  const numChar = useDataManagerSize(database.chars)
+  const numDiscs = useDataManagerSize(database.discs)
+  const numWengines = useDataManagerSize(database.wengines)
   const hasData = Boolean(numChar || numDiscs || numWengines)
   const copyToClipboard = useCallback(
     () =>
