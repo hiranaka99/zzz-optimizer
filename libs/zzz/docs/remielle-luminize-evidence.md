@@ -4,7 +4,7 @@ The [data import](../dm/src/executors/gen-hakushin/hakushin.ts) pins version 3.4
 Use the [in-game tooltips](../dm-localization/assets/locales/en/tooltips_gen.json)
 for Anomaly Effect Strength (1000023), Refringe (1000031), Voidflare (1000033)
 and Luminize (1000034). The [skill map](../stats/src/mappedStats/char/maps/Remielle.ts)
-links each skill multiplier to the [game text](../dm-localization/assets/locales/en/char_Remielle_gen.json).
+links each skill’s DMG Multiplier to the [game text](../dm-localization/assets/locales/en/char_Remielle_gen.json).
 
 ## What an ordinary hit can tell us
 
@@ -21,7 +21,11 @@ assigns Anomaly DMG bonuses and DEF and RES ignore to Remielle in section
 Assist ratio below and the Special entry captures. Use the multiplicative
 Core scaling for both. The 3.4 [Ode of Resurrected Wings text](../dm-localization/assets/locales/en/wengine_OdeOfResurrectedWings_gen.json)
 distinguishes the squad DMG bonus during buildup from the wearer’s Anomaly
-DMG bonus at impact. [Sear](../dm-localization/assets/locales/en/char_Phoenix_gen.json)
+DMG bonus at impact. Both effects last 30 seconds from the wearer’s most recent
+Refringe. For ordinary Luminize, the buildup setting applies to all stored hits
+and defaults to the current switch. A Refringe after buildup can grant the
+wearer’s bonus without changing the stored DMG Bonus.
+[Sear](../dm-localization/assets/locales/en/char_Phoenix_gen.json)
 applies to Anomaly DMG. [Grace’s Additional Ability](../dm-localization/assets/locales/en/char_Grace_gen.json)
 applies only to Shock. For equal-level sources both possible owners give
 the same level factors. Withhold unequal-level hits pending a controlled test.
@@ -36,9 +40,11 @@ stats and enemy settings. It cannot establish level ownership or calibrate
 absolute damage. [The community calculator’s author](https://www.reddit.com/r/RemielleMains/comments/1vfk0yw/i_made_a_remielle_luminize_damage_calculator_for/)
 also describes the ordinary result as an estimate.
 
-For a reproducible check, record two single-source casts with different
-attributes. Save the game version, squad order, levels, Mindscapes, Core and
-triggering skill levels, equipment, combat ATK, AP, PEN, PEN Ratio and active
+We lack complete independent 3.4 captures for two ordinary attributes.
+Equal-level results remain estimates. For a reproducible check, record two
+single-source casts with different attributes. Save the game version, squad
+order, levels, Mindscapes, Core and triggering skill levels, equipment,
+combat ATK, AP, PEN, PEN Ratio and active
 bonuses at buildup and at impact. Record enemy level, DEF, attribute RES,
 debuffs, Stun and CRIT state. Capture each Luminize number separately from the
 direct hit. A comparison with different agent levels is needed to distinguish

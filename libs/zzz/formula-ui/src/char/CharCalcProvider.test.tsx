@@ -268,7 +268,13 @@ it('reopens the selected Special Voidflare cast without reviving a canceled refi
     database.teams.setFrameConditional(key, 0, key, name, key, null, value)
   const entry = reopen()!
   expect(entry).toBeGreaterThan(0)
+  // 3.4 char_Remielle_gen.json:270,285,347. Radiant Turn alone follows
+  // Phase Flow, so the entry store has already been cleared.
+  set('phaseFlow', 2)
+  expect(reopen()).toBeUndefined()
   set('m6SpecialVoidflares', 1)
+  expect(reopen()).toBeCloseTo(entry / 4)
+  set('phaseFlow', 0)
   expect(reopen()).toBeCloseTo(entry / 4)
   set('m6SpecialVoidflares', 3)
   expect(reopen()).toBeUndefined()

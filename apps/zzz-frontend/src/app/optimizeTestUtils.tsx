@@ -26,6 +26,7 @@ import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locale
 import char_Remielle from '../../../../libs/zzz/localization/assets/locales/en/char_Remielle.json'
 import page_optimize from '../../../../libs/zzz/localization/assets/locales/en/page_optimize.json'
 import sheet from '../../../../libs/zzz/localization/assets/locales/en/sheet.json'
+import wengine_OdeOfResurrectedWings from '../../../../libs/zzz/localization/assets/locales/en/wengine_OdeOfResurrectedWings.json'
 
 // Same squad and slot 1 comparison as the ordinary Luminize solver regression.
 export function setupRemielle() {
@@ -106,6 +107,7 @@ export async function renderOptimize(
         wengineNames_gen,
         charNames_gen,
         char_Remielle,
+        wengine_OdeOfResurrectedWings,
         sheet,
       },
     },

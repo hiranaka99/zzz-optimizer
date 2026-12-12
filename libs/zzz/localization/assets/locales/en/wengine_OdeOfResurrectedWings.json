@@ -1,3 +1,9 @@
 {
-  "cond": "When the equipper triggers a <lumiflux>Refringe</lumiflux> reaction"
+  "cond": "<lumiflux>Refringe</lumiflux> bonuses active at impact",
+  "buildup": {
+    "default": "Ordinary Luminize buildup: Match impact",
+    "inactive": "Ordinary Luminize buildup: Inactive",
+    "active": "Ordinary Luminize buildup: Active"
+  },
+  "buildupNote": "Set the squad DMG bonus for all stored ordinary Voidflares. If the wearer first triggered Refringe after buildup, choose Inactive here and enable Refringe at impact. The impact switch controls the wearer’s Anomaly DMG bonus and all other attacks."
 }

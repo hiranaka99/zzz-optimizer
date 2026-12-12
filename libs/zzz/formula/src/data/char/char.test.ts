@@ -2648,6 +2648,14 @@ describe('Remielle', () => {
       expect(targets([{ key: 'Yanagi' }], jane)).toEqual([])
       expect(targets([{ key: 'Jane', level: 50 }])).toEqual([])
       expect(targets([{ key: 'Aria' }])).toEqual([])
+      // 3.4 stats/Data/Characters/Promeia.json (112 + 36 at F),
+      // char_Promeia_gen.json:275. Conversion starts above 150 Mastery.
+      const promeia = (extra: number) =>
+        targets([
+          { key: 'Promeia', stats: [ownBuff.initial.anomMas.add(extra)] },
+        ])
+      expect(promeia(2)).toHaveLength(4)
+      expect(promeia(3)).toEqual([])
       expect(targets([], jane, stored(0))).toEqual([0, 0, 0, 0])
     })
 
@@ -2695,27 +2703,45 @@ describe('Remielle', () => {
     })
 
     // 3.4 wengine_OdeOfResurrectedWings_gen.json, phase 1.
-    it('applies Ode once to buildup and once to the wearer’s Anomaly hit', () => {
-      const cast = (enabled: number) =>
-        luminizeDmg({
-          stats: [
-            ...wengineTagMapNodeEntries({
-              key: 'OdeOfResurrectedWings',
-              level: 60,
-              modification: 5,
-              phase: 1,
-            }),
-            conditionalEntries(
-              'OdeOfResurrectedWings',
-              'Remielle',
-              null
-            )('refringeTriggered', enabled),
-          ],
-        })
-      const on = cast(1),
-        off = cast(0)
-      for (const [name] of luminize)
-        expect(on[name] / off[name]).toBeCloseTo(1.56)
+    it('applies Ode independently at ordinary buildup and at impact', () => {
+      const key = 'OdeOfResurrectedWings'
+      const set = conditionalEntries(key, 'Remielle', null)
+      const cast = (impact: number, buildup?: number) =>
+        squad([
+          {
+            key: 'Remielle',
+            stats: [
+              ...wengineTagMapNodeEntries({
+                key,
+                level: 60,
+                modification: 5,
+                phase: 1,
+              }),
+              set('refringeTriggered', impact),
+              ...(buildup ? [set('luminizeBuildup', buildup)] : []),
+            ],
+          },
+          { key: 'Jane' },
+        ])
+      const off = cast(0)
+      for (const [impact, buildup, factor] of [
+        [1, 0, 1.56], // legacy switch
+        [1, 1, 1.2], // Refringe triggered after buildup
+        [0, 2, 1.3], // expired before impact
+        [1, 2, 1.56],
+        [0, 1, 1],
+      ]) {
+        const damage = cast(impact, buildup)
+        // The buildup override must leave Jane’s own Assault unchanged.
+        expect(damage.formula('Jane', 'anomalyDmgInst')).toEqual(
+          cast(impact).formula('Jane', 'anomalyDmgInst')
+        )
+        for (const [name] of luminize)
+          expect(
+            damage.formula('Remielle', name) / off.formula('Remielle', name),
+            name
+          ).toBeCloseTo(factor, 6)
+      }
     })
 
     it('takes PEN and AP from buildup but applies ignore effects when Remielle hits', () => {
@@ -2776,7 +2802,7 @@ describe('Remielle', () => {
       )
     })
 
-    it('uses the triggering skill multiplier at level 11 and Refringe once', () => {
+    it('uses the triggering skill’s DMG Multiplier at level 11 and Refringe once', () => {
       const base = luminizeDmg()
       expect(luminizeDmg({ conds: { refringed: 1 } })).toEqual(base)
       for (const [name, mult] of luminize)
@@ -3169,14 +3195,18 @@ describe('Remielle', () => {
         expect(single[name], name).toBeCloseTo(three[name] / 3)
     })
 
-    it('ignores DMG% and Radiant Turn: a level bonus replaces them', () => {
-      const plain = specialDmg()
+    it('uses the level bonus in place of DMG% and Radiant Turn on M6 fourth-hit stores', () => {
+      const conds = { m6SpecialVoidflares: 1 }
+      const plain = specialDmg({ mindscape: 6, conds })
       const boosted = specialDmg({
+        mindscape: 6,
         stats: [ownBuff.combat.common_dmg_.add(1)],
-        conds: { [cond.phaseFlow.name]: 2 }, // Radiant Turn alone
+        conds: { ...conds, phaseFlow: 2 },
       })
-      for (const name of special)
+      for (const name of special) {
+        expect(plain[name]).toBeGreaterThan(0)
         expect(boosted[name], name).toEqual(plain[name])
+      }
     })
 
     it("rises with Feathered Fate 4pc's 15% Anomaly Buff multiplier", () => {
@@ -3213,6 +3243,11 @@ describe('Remielle', () => {
               'Remielle',
               null
             )(conditionals[key].refringeTriggered.name, active),
+            conditionalEntries(
+              key,
+              'Remielle',
+              null
+            )('luminizeBuildup', active ? 1 : 2),
           ],
         })
       )
@@ -3283,6 +3318,8 @@ describe('Remielle', () => {
         expect(listed(mindscape, source, 1)).toEqual([])
       }
       expect(listed(6, 3)).toEqual([])
+      expect(listed(1, 0, 2)).toEqual([])
+      expect(new Set(listed(6, 1, 2))).toEqual(new Set(special))
     })
 
     it("M6 triggers Rainbow's End and Fleeting Grace twice", () => {

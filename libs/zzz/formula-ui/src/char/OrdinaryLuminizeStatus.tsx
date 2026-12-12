@@ -40,6 +40,15 @@ export function ordinaryStore(calc: Calculator) {
   return { options, slots }
 }
 
+export function OrdinaryLuminizeEstimate() {
+  const { t } = useTranslation('char_Remielle')
+  return (
+    <Box component="span" role="note" sx={{ color: 'warning.main' }}>
+      {t('voidflareEstimate')}
+    </Box>
+  )
+}
+
 export function OrdinaryLuminizeStatus({
   onSheet = false,
 }: {
@@ -116,6 +125,9 @@ export function OrdinaryLuminizeStatus({
       {(!!options.length || !!selected(name)) &&
         picker(name, t('voidflareSource'))}
       {!slots.length && <span>{t('voidflareEmpty')}</span>}
+      {!!slots.length && slots.every((slot) => slot.available) && (
+        <OrdinaryLuminizeEstimate />
+      )}
       {!!slots.length && !individual && (
         <Box
           component="span"
