@@ -43,8 +43,12 @@ export function InventoryGrid({
     }
     let firstRow = -1
     let endRow = -1
+    let previousTop = node.getBoundingClientRect().top
+    let previousHeight = window.innerHeight
     const measure = (sync = false) => {
       const { top } = node.getBoundingClientRect()
+      previousTop = top
+      previousHeight = window.innerHeight
       const first = Math.max(0, Math.floor(-top / pitch) - overscan)
       const end = Math.ceil((window.innerHeight - top) / pitch) + overscan
       if (first === firstRow && end === endRow) return
@@ -58,18 +62,27 @@ export function InventoryGrid({
         1,
         Math.floor((node.clientWidth + gap) / (minWidth + gap))
       )
-      if (next !== columns) {
-        // Keep a visible keyboard target at its current height. If the user
-        // has scrolled away from focus, anchor the first visible row instead.
+      if (next !== columns || previousHeight !== window.innerHeight) {
+        // Check visibility before the resize. The toolbar may have wrapped
+        // and pushed a previously visible card past the new viewport edge.
         const active = node.querySelector(':scope > li:focus-within')
-        const rect = active?.getBoundingClientRect()
-        const anchor =
-          active && rect && rect.top >= 0 && rect.bottom <= window.innerHeight
-            ? Number(active.getAttribute('aria-posinset')) - 1
-            : Math.floor(window.scrollY / pitch) * columns
-        restoreY.current =
-          window.scrollY +
-          (Math.floor(anchor / next) - Math.floor(anchor / columns)) * pitch
+        const index = Number(active?.getAttribute('aria-posinset')) - 1
+        const top = previousTop + Math.floor(index / columns) * pitch
+        if (active && top >= 0 && top < previousHeight) {
+          const target = Math.min(top, window.innerHeight - pitch)
+          const y =
+            window.scrollY +
+            node.getBoundingClientRect().top +
+            Math.floor(index / next) * pitch -
+            target
+          if (next === columns) window.scrollTo(0, y)
+          else restoreY.current = y
+        } else if (next !== columns) {
+          // If the user scrolled away from focus, anchor the first visible row.
+          const row = Math.floor(window.scrollY / pitch)
+          restoreY.current =
+            window.scrollY + (Math.floor((row * columns) / next) - row) * pitch
+        }
         setColumns(next)
       }
       measure()

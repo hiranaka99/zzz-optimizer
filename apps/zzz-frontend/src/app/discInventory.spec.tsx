@@ -468,8 +468,9 @@ it('reaches and edits the final W-Engine without mounting the whole inventory', 
   const pitch =
     Number.parseFloat(grid.style.gridAutoRows) +
     Number.parseFloat(grid.style.gap)
-  vi.spyOn(grid, 'getBoundingClientRect').mockReturnValue(
-    new DOMRect(0, -95 * pitch)
+  let gridTop = -95 * pitch
+  vi.spyOn(grid, 'getBoundingClientRect').mockImplementation(
+    () => new DOMRect(0, gridTop)
   )
   fireEvent.scroll(window)
   expect(card(1)).toBeNull()
@@ -490,11 +491,21 @@ it('reaches and edits the final W-Engine without mounting the whole inventory', 
   fireEvent.change(picker(), { target: { value: 'Nicole' } })
   fireEvent.keyDown(picker(), { key: 'Enter' })
   expect(db.wengines.get(lastId)?.location).toBe('Nicole')
-  const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  const scroll = vi.spyOn(window, 'scrollTo').mockImplementation((_, y) => {
+    gridTop -= y ?? 0
+  })
   const singleColumnHeight = Number.parseFloat(grid.style.height)
   Object.defineProperty(grid, 'clientWidth', { value: 680 })
+  // A taller toolbar pushes the focused row below the viewport before reflow.
+  gridTop += 160
+  vi.spyOn(card(100)!, 'getBoundingClientRect').mockReturnValue(
+    new DOMRect(0, gridTop + 99 * pitch, 300, pitch - 8)
+  )
   fireEvent.resize(window)
   scroll.mockRestore()
+  const lastRowTop = gridTop + 49 * pitch
+  expect(lastRowTop).toBeGreaterThanOrEqual(0)
+  expect(lastRowTop + pitch).toBeLessThanOrEqual(window.innerHeight)
   expect(Number.parseFloat(grid.style.height)).toBeLessThan(singleColumnHeight)
   expect(document.activeElement).toBe(picker())
   expect(picker().value).toBe('Nicole')
