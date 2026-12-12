@@ -1,0 +1,49 @@
+import { Solver } from '@genshin-optimizer/game-opt/solver'
+import { prod, read, sum } from '@genshin-optimizer/pando/engine'
+import { afterEach, expect, test, vi } from 'vitest'
+import { SolverWorker } from '../../../../tools/testing/SolverWorker'
+
+afterEach(() => vi.unstubAllGlobals())
+
+// One large group exercises work sharing across real worker threads. A small
+// fixture that fits in one subwork can silently use just one worker.
+test.each([1, 8])(
+  'a skewed search with %i workers preserves the best builds and accounts for every combination',
+  async (numWorkers) => {
+    vi.stubGlobal('Worker', SolverWorker)
+    const candidates = Array.from({ length: 6 }, (_, slot) =>
+      Array.from({ length: 16 }, (_, id) => ({
+        id,
+        stat: id,
+        rank: id * 16 ** (5 - slot),
+      }))
+    )
+    const stat = read({ q: 'stat' }, 'sum')
+    const rank = read({ q: 'rank' }, 'sum')
+    // The objective peaks at 42. A six-digit hexadecimal tie breaker ranks
+    // builds lexicographically without outweighing one point of the objective.
+    const score = sum(prod(stat, sum(84, prod(-1, stat)), 16 ** 6), rank)
+    const solver = new Solver({
+      nodes: [score, stat, prod(-1, stat)],
+      minimum: [Number.NEGATIVE_INFINITY, 40, -45],
+      candidates,
+      filter: [candidates.map((slot) => slot.map((item) => item.id))],
+      topN: 5,
+      numWorkers,
+      setProgress: () => {},
+    })
+    const peak = 42 ** 2 * 16 ** 6
+    expect(await solver.results).toEqual([
+      { ids: [15, 15, 12, 0, 0, 0], value: peak + 0xffc000 },
+      { ids: [15, 15, 11, 1, 0, 0], value: peak + 0xffb100 },
+      { ids: [15, 15, 11, 0, 1, 0], value: peak + 0xffb010 },
+      { ids: [15, 15, 11, 0, 0, 1], value: peak + 0xffb001 },
+      { ids: [15, 15, 10, 2, 0, 0], value: peak + 0xffa200 },
+    ])
+    const { computed, skipped, remaining, total } = solver.progress
+    expect(total).toBe(16 ** 6)
+    expect(computed + skipped).toBe(total)
+    expect(remaining).toBe(0)
+  },
+  30000
+)

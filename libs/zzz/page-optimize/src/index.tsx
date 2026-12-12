@@ -224,7 +224,7 @@ export default function PageOptimize() {
     [database.dbMeta]
   )
 
-  const { t } = useTranslation(['charNames_gen', 'page_character'])
+  const { t } = useTranslation('charNames_gen')
   // Load tooltip translations
   useTranslation('tooltips_gen')
   const character = useCharacter(characterKey)
