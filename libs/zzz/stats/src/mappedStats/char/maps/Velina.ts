@@ -43,6 +43,16 @@ const dm = {
     AssistFollowUpNegotiationTechniques:
       data_gen.skillParams['assist']['AssistFollowUpNegotiationTechniques'],
   },
+  // CNPRODWin3.4.0 rev 21230404, Velina_UniqueSkill overrides 15611201–15611207.
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L17598-L17729
+  core: {
+    initEnerRegen: data_gen.coreParams[0][0],
+    enerRegenStep: data_gen.coreParams[1][0],
+    common_dmg_: data_gen.coreParams[2][0],
+    max_common_dmg_: data_gen.coreParams[3][0],
+    anomMas: data_gen.coreParams[4][0],
+    max_anomMas: data_gen.coreParams[5][0],
+  },
   // CNPRODWin3.4.0 rev 21230404, M6 -> 15611104. The first three
   // description parameters concern Windbite, ending with its cooldown.
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AvatarTalentTemplateTb.json#L6030-L6041

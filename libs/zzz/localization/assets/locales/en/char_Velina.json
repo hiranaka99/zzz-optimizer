@@ -1,4 +1,6 @@
 {
+  "core_common_dmg_": "DMG Bonus from initial Energy Regen",
+  "core_anomMas": "Anomaly Mastery from initial Energy Regen",
   "previousWindsweptSeconds": "Previous Windswept remaining time (seconds)",
   "m6_wind_anomBuildup_": "Wind Anomaly Buildup against Windswept enemies",
   "m6_windswept_buff_": "New Windswept DMG Bonus"

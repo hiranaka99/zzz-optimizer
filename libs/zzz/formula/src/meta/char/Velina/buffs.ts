@@ -1,5 +1,27 @@
 // WARNING: Generated file, do not modify
 export const buffs = {
+  core_common_dmg_: {
+    sheet: 'Velina',
+    name: 'core_common_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'common_dmg_',
+      sheet: 'Velina',
+      name: 'core_common_dmg_',
+    },
+  },
+  core_anomMas: {
+    sheet: 'Velina',
+    name: 'core_anomMas',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'anomMas',
+      sheet: 'Velina',
+      name: 'core_anomMas',
+    },
+  },
   m6_wind_anomBuildup_: {
     sheet: 'Velina',
     name: 'm6_wind_anomBuildup_',
@@ -22,39 +44,6 @@ export const buffs = {
       sheet: 'Velina',
       attribute: 'wind',
       name: 'm6_windswept_buff_',
-    },
-  },
-  m6_dmg_: {
-    sheet: 'Velina',
-    name: 'm6_dmg_',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'common_dmg_',
-      sheet: 'Velina',
-      name: 'm6_dmg_',
-    },
-  },
-  team_dmg_: {
-    sheet: 'Velina',
-    name: 'team_dmg_',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'common_dmg_',
-      sheet: 'Velina',
-      name: 'team_dmg_',
-    },
-  },
-  enemy_defRed_: {
-    sheet: 'Velina',
-    name: 'enemy_defRed_',
-    tag: {
-      et: 'display',
-      qt: 'common',
-      q: 'defRed_',
-      sheet: 'Velina',
-      name: 'enemy_defRed_',
     },
   },
 } as const
