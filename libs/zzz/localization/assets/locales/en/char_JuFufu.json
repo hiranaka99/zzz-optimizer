@@ -1,3 +1,5 @@
 {
-  "coreCond": "In Tiger's Roar state"
+  "coreCond": "In Tiger's Roar state",
+  "potential_chain_final_dmg_": "Chain Attack Final DMG Increase",
+  "potential_ult_final_dmg_": "Ultimate Final DMG Increase"
 }

@@ -3008,6 +3008,110 @@ describe('Remielle', () => {
   })
 })
 
+describe('Ju Fufu – Potential Awakening final DMG', () => {
+  // Both agents have an ordinary DMG bonus. Initial ATK stays below the
+  // Impact threshold and Anby does not activate Aura of Authority.
+  function withRoar(potential: number, active = true, mindscape = 6) {
+    const stats = [ownBuff.combat.common_dmg_.add(0.25)]
+    return squad([
+      {
+        key: 'JuFufu',
+        potential,
+        mindscape,
+        conds: { [conditionals.JuFufu.tigers_roar.name]: Number(active) },
+        stats,
+      },
+      { key: 'Anby', stats },
+    ])
+  }
+
+  const chainAttacks = [
+    'ChainAttackTigerCauldronCollapse_0:standardDmg',
+    'ChainAttackSuppressingTigerCauldron_0:standardDmg',
+  ]
+  const chains = [...chainAttacks, 'm6_dmg'] // Includes each popcorn hit
+  const anbyChain = 'ChainAttackElectroEngine_0:standardDmg'
+  const ultimate = 'UltimateTigerSevenFormsRagingTigerExplosion_0:standardDmg'
+  const anbyUlt = 'UltimateOverdriveEngine_0:standardDmg'
+  const base = withRoar(1)
+
+  it.each([
+    // Potential Lv., Chain Attack and Ultimate ratios vs. Lv. 1
+    [0, 1, 1],
+    [2, 1.03, 1.08],
+    [3, 1.047, 1.12],
+    [4, 1.064, 1.16],
+    [5, 1.081, 1.2],
+    [6, 1.1, 1.25],
+  ])(
+    'at Lv. %i multiplies only squad Chain Attacks and Ultimates once',
+    (level, chainRatio, ultRatio) => {
+      const boosted = withRoar(level)
+      for (const hit of chains)
+        expect(
+          boosted.formula('JuFufu', hit) / base.formula('JuFufu', hit),
+          hit
+        ).toBeCloseTo(chainRatio, 5)
+      expect(
+        boosted.formula('Anby', anbyChain) / base.formula('Anby', anbyChain)
+      ).toBeCloseTo(chainRatio, 5)
+      expect(
+        boosted.formula('JuFufu', ultimate) / base.formula('JuFufu', ultimate)
+      ).toBeCloseTo(ultRatio, 5)
+      expect(
+        boosted.formula('Anby', anbyUlt) / base.formula('Anby', anbyUlt)
+      ).toBeCloseTo(ultRatio, 5)
+      expect(boosted.formula('Anby', anbyHit)).toEqual(
+        base.formula('Anby', anbyHit)
+      )
+    }
+  )
+
+  it("does not boost either attack type outside Tiger's Roar", () => {
+    const off = withRoar(1, false)
+    const awakened = withRoar(6, false)
+    for (const hit of [...chains, ultimate])
+      expect(awakened.formula('JuFufu', hit), hit).toEqual(
+        off.formula('JuFufu', hit)
+      )
+    for (const hit of [anbyChain, anbyUlt])
+      expect(awakened.formula('Anby', hit), hit).toEqual(
+        off.formula('Anby', hit)
+      )
+  })
+
+  it.each([false, true])(
+    "preserves M6's ordinary Chain Attack bonus with Tiger's Roar active = %s",
+    (active) => {
+      const m5 = withRoar(6, active, 5)
+      const m6 = withRoar(6, active)
+      // +25% ordinary DMG and, during Tiger's Roar, +20% from Core.
+      const ratio = active ? 1.75 / 1.45 : 1.55 / 1.25
+      for (const hit of chainAttacks)
+        expect(
+          m6.formula('JuFufu', hit) / m5.formula('JuFufu', hit),
+          hit
+        ).toBeCloseTo(ratio, 5)
+    }
+  )
+
+  it("lists both final DMG increases alongside Core in Anby's teammate buffs", () => {
+    const listed = (potential: number, active = true) => {
+      const { calc } = withRoar(potential, active)
+      const view = calc.withTag({ src: 'JuFufu', dst: 'Anby' })
+      return listTeammateTeamBuffReads(view, 'JuFufu', 6).map(
+        (buff) => view.compute(buff).val
+      )
+    }
+    expect(listed(2)).toEqual(expect.arrayContaining([0.2, 0.4, 0.03, 0.08]))
+    expect(listed(6)).toEqual(expect.arrayContaining([0.2, 0.4, 0.1, 0.25]))
+    for (const values of [listed(0), listed(1), listed(6, false)]) {
+      expect(values).not.toContain(0.1)
+      expect(values).not.toContain(0.25)
+    }
+  })
+})
+
 describe('Vivian', () => {
   type VivianFormula = keyof (typeof formulas)['Vivian'] & string
   const formulaName = (hit: string, q = 'standardDmg') =>

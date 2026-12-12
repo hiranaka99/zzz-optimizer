@@ -91,6 +91,10 @@ const dm = {
     popcorn: data_gen.mindscapeParams[5][1],
     dmg: data_gen.mindscapeParams[5][2],
   },
+  potential: {
+    chain_final_dmg_: data_gen.potentialParams[0],
+    ult_final_dmg_: data_gen.potentialParams[1],
+  },
 } as const
 
 export default dm

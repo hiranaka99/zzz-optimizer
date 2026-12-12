@@ -163,6 +163,25 @@ const sheet = register(
       'chain',
       cmpGE(char.mindscape, 6, percent(dm.m6.chain_dmg_))
     )
+  ),
+  // Awakening multiplies final DMG separately from Core and M6 DMG bonuses.
+  registerBuff(
+    'potential_chain_final_dmg_',
+    teamBuff.combat.buff_.addWithDmgType(
+      'chain',
+      tigers_roar.ifOn(
+        percent(subscript(char.potential, dm.potential.chain_final_dmg_))
+      )
+    )
+  ),
+  registerBuff(
+    'potential_ult_final_dmg_',
+    teamBuff.combat.buff_.addWithDmgType(
+      'ult',
+      tigers_roar.ifOn(
+        percent(subscript(char.potential, dm.potential.ult_final_dmg_))
+      )
+    )
   )
 )
 export default sheet

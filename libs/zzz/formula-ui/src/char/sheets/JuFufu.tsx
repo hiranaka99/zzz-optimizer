@@ -25,6 +25,25 @@ const sheet = createBaseSheet(key, {
       },
     },
   ],
+  potential: [
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('coreCond'),
+        metadata: cond.tigers_roar,
+        fields: [
+          {
+            title: ch('potential_chain_final_dmg_'),
+            fieldRef: buff.potential_chain_final_dmg_.tag,
+          },
+          {
+            title: ch('potential_ult_final_dmg_'),
+            fieldRef: buff.potential_ult_final_dmg_.tag,
+          },
+        ],
+      },
+    },
+  ],
   m1: [
     {
       type: 'fields',

@@ -102,4 +102,28 @@ export const buffs = {
       name: 'm6_chain_dmg_',
     },
   },
+  potential_chain_final_dmg_: {
+    sheet: 'JuFufu',
+    name: 'potential_chain_final_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'buff_',
+      sheet: 'JuFufu',
+      damageType1: 'chain',
+      name: 'potential_chain_final_dmg_',
+    },
+  },
+  potential_ult_final_dmg_: {
+    sheet: 'JuFufu',
+    name: 'potential_ult_final_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'buff_',
+      sheet: 'JuFufu',
+      damageType1: 'ult',
+      name: 'potential_ult_final_dmg_',
+    },
+  },
 } as const
