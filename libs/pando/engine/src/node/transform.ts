@@ -165,7 +165,7 @@ export function mapBottomUp<I extends OP, O extends OP>(
     if (n.x !== x || n.br !== br) n = { ...n, x, br } as any
 
     const result = map(n, prev)
-    cache.set(n, result)
+    cache.set(prev, result)
     return result
   }
   return dedupMapArray(n, internal)
