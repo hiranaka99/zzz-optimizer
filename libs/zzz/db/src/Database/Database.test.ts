@@ -673,6 +673,67 @@ describe('Drive Disc import previews', () => {
 })
 
 describe('Database import/export round trip', () => {
+  it.each(['storage', 'import'])(
+    'splits legacy Remielle stores once on %s and keeps all four targets',
+    (mode) => {
+      const storage = createTestSandboxStorage()
+      const key = 'Remielle'
+      const row = { sheet: key, src: key, dst: null }
+      const count = { ...row, condKey: 'storedVoidflares', condValue: 4 }
+      const fourth = { ...row, condKey: 'm6SpecialVoidflares', condValue: 1 }
+      const frames = [
+        'assist',
+        'ult',
+        'basic_rainbowsEnd',
+        'basic_fleetingGrace',
+      ].map((skill, i) => ({
+        ref: {
+          sheet: key,
+          name: `${skill}_specialLuminize_dmg`,
+          dim: 'derivedDmg',
+        },
+        conditionals: i % 2 ? [count, fourth] : [count],
+      }))
+      const team = { teammates: [{ characterKey: key }], frames }
+      if (mode === 'storage') {
+        storage.setDBVersion(4)
+        storage.set('zzz_team_Remielle', team)
+      } else {
+        new ZzzDatabase(1, storage).importZOOD(
+          {
+            ...structuredClone(testDatabaseJson),
+            dbVersion: 4,
+            teams: [{ id: key, ...structuredClone(team) }],
+          },
+          false,
+          false
+        )
+      }
+      const { teams } = new ZzzDatabase(1, storage)
+      expect(teams.get(key)?.frames).toMatchObject(
+        frames.map(({ ref, conditionals }) => ({
+          ref,
+          conditionals: [
+            ...conditionals,
+            { ...count, condKey: 'storedSpecialVoidflares' },
+          ],
+        }))
+      )
+      teams.setFrameConditional(
+        key,
+        0,
+        key,
+        'storedSpecialVoidflares',
+        key,
+        null,
+        0
+      )
+      expect(
+        new ZzzDatabase(1, storage).teams.get(key)?.frames[0].conditionals
+      ).toEqual([count])
+    }
+  )
+
   it('reloads migrated targets and sanitized conditionals after export and re-import', () => {
     const database = new ZzzDatabase(1, createTestDBStorage('zzz'))
     const team = testDatabaseJson.teams[0]

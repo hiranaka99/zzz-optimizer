@@ -283,9 +283,10 @@ function ListConditional({
       disabled={disabled}
     >
       <Divider />
-      {['0', ...list].map((val, ind) => (
+      {/* Keep the default distinct from an explicit "0" option. */}
+      {[undefined, ...list].map((val, ind) => (
         <MenuItem
-          key={val}
+          key={val === undefined ? 'default' : `option:${val}`}
           onClick={() => setValue(ind)}
           selected={value === ind}
           disabled={value === ind}

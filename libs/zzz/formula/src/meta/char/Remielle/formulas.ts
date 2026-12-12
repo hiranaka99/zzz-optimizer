@@ -4,11 +4,10 @@ export const formulas = {
     sheet: 'Remielle',
     name: 'standardDmgInst',
     tag: {
-      et: 'own',
+      et: 'display',
       qt: 'formula',
       q: 'standardDmg',
       sheet: 'Remielle',
-      attribute: 'lumiflux',
       name: 'standardDmgInst',
     },
   },

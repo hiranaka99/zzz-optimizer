@@ -4,6 +4,10 @@ export * from './CharCalcProvider'
 export * from './CharStatsDisplay'
 export * from './charMechanicsDisplay'
 export * from './incompleteSheets'
+export {
+  OrdinaryLuminizeEstimate,
+  OrdinaryLuminizeStatus,
+} from './OrdinaryLuminizeStatus'
 export * from './SunbringerEmberburstDisplay'
 export * from './sunbringerEmberburst'
 export * from './tagFieldMap'

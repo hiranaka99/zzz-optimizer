@@ -1,4 +1,5 @@
 import type { Unit } from '@genshin-optimizer/common/util'
+import type { Calculator } from '@genshin-optimizer/game-opt/engine'
 import type { Tag } from '@genshin-optimizer/pando/engine'
 import type { ReactNode } from 'react'
 
@@ -12,8 +13,8 @@ export type TagField = {
   unit?: Unit
   /** Decimal places for fractional values, overriding the unit default. */
   toFixed?: number
-  /** Keep an inactive effect visible when comparing levels or conditions. */
-  showZero?: boolean
+  /** Show a valid zero even when other conditions can make the field unavailable. */
+  showZero?: boolean | ((calc: Calculator) => boolean)
 }
 
 export type MultiTagField = {

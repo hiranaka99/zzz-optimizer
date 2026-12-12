@@ -1,8 +1,9 @@
-import { subscript } from '@genshin-optimizer/pando/engine'
+import { cmpEq, subscript, tagVal } from '@genshin-optimizer/pando/engine'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import { mappedStats } from '@genshin-optimizer/zzz/stats'
 import {
   allBoolConditionals,
+  allListConditionals,
   own,
   ownBuff,
   percent,
@@ -21,6 +22,17 @@ const dm = mappedStats.wengine[key]
 const { phase } = own.wengine
 
 const { refringeTriggered } = allBoolConditionals(key)
+// 3.4 wengine_OdeOfResurrectedWings_gen.json:16–20. Both effects last
+// 30s. The stored squad bonus can predate the current Refringe window.
+const { luminizeBuildup } = allListConditionals(key, ['inactive', 'active'])
+const squadBonus = percent(subscript(phase, dm.common_dmg_))
+const currentBonus = refringeTriggered.ifOn(squadBonus)
+const buildupBonus = cmpEq(
+  luminizeBuildup.value,
+  0,
+  currentBonus,
+  cmpEq(luminizeBuildup.value, 2, squadBonus)
+)
 
 const sheet = registerWengine(
   key,
@@ -53,7 +65,7 @@ const sheet = registerWengine(
     teamBuff.combat.common_dmg_.add(
       cmpSpecialtyAndEquipped(
         key,
-        refringeTriggered.ifOn(percent(subscript(phase, dm.common_dmg_)))
+        cmpEq(tagVal('buildup'), 'luminize', buildupBonus, currentBonus)
       )
     ),
     showSpecialtyAndEquipped(key)

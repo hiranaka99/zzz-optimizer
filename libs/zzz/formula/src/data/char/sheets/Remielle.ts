@@ -2,18 +2,17 @@ import type { NumNode } from '@genshin-optimizer/pando/engine'
 import {
   cmpEq,
   cmpGE,
+  dynTag,
   min,
   prod,
   subscript,
   sum,
-  sumfrac,
 } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
 import {
   allBoolConditionals,
   allListConditionals,
-  allNumConditionals,
   customDerivedDmg,
   notOwnBuff,
   own,
@@ -26,9 +25,16 @@ import {
   teamBuff,
 } from '../../util'
 import {
-  remielleStoredVoidflareOptions,
-  remielleStoredVoidflares,
-} from '../remielleVoidflares'
+  ordinaryAvailable,
+  ordinaryHit,
+  ordinaryInputs,
+} from '../ordinaryLuminize'
+import { remielleFluxAttribute } from '../remielleFlux'
+import {
+  remielleSpecialMindscape,
+  remielleSpecialSources,
+} from '../remielleSpecialSources'
+import { storedSpecialVoidflares } from '../remielleVoidflares'
 import {
   atSkillLevel,
   entriesForChar,
@@ -42,11 +48,21 @@ const dm = mappedStats.char[key]
 
 const { char } = own
 
-// Phase Flow: Remielle is in Phase Flow. Prismatic: the enemy has Prismatic.
-// m6SpecialVoidflares: the stored Special Voidflares come from the 4th hit of
-// her Basic Attack (M6), not from entering the battlefield (M1)
-const { phaseFlow, prismatic, refringed, m6SpecialVoidflares } =
-  allBoolConditionals(key)
+// ZZZ 3.4, #172 [B], char_Remielle_gen.json at 829c5813b7b40ca4fd3cd41750aa52328a7a3c6e
+// (Radiant Turn desc.3, Invitation to Bloom desc.1–2 and Mindscapes 1–2).
+// Preserve the saved toggle values: unset = expired, 1 = active.
+const { phaseFlow } = allListConditionals(key, ['active', 'radiantTurn'])
+const inPhaseFlow = (node: NumNode) => cmpEq(phaseFlow.value, 1, node)
+const { prismatic } = allListConditionals(key, ['active', 'lingering'])
+// Both bonuses persist for 8s after removal, with independent eligibility.
+const duringPrismaticBuffs = (node: NumNode) => cmpGE(prismatic.value, 1, node)
+
+const { refringed } = allBoolConditionals(key)
+
+const { m6SpecialVoidflares: specialSource } = allListConditionals(
+  key,
+  remielleSpecialSources.slice(1)
+)
 
 /** Anomaly agents in the squad, Remielle included */
 const anomalyAgents = team.common.count.withSpecialty('anomaly')
@@ -65,52 +81,11 @@ const refringeCoefficient = sum(
   cmpGE(char.mindscape, 2, percent(dm.m2.refringe_))
 )
 
-// Luminize replays the stored Voidflares. The engine can't follow a
-// teammate's Anomaly into a Voidflare, so the user types in one teammate's
-// Attribute Anomaly DMG before Refringe, shared by every stored Voidflare.
-const { voidflareAnomalyDmg } = allNumConditionals(key, false, 0)
-
-// Stored Voidflares: unset stands for a full set, see `remielleStoredVoidflares`
-const { storedVoidflares: storedVoidflaresCond } = allListConditionals(
-  key,
-  remielleStoredVoidflareOptions
-)
-const storedVoidflares = storedVoidflaresCond.map(
-  Object.fromEntries(
-    remielleStoredVoidflareOptions.map((o, i) => [
-      o,
-      remielleStoredVoidflares(i + 1),
-    ])
-  ),
-  remielleStoredVoidflares(0)
-)
-
-/**
- * M1: Luminize ignores more of the enemy's RES. The input already has the
- * enemy's RES in it, so this is the ratio of the RES multiplier with the extra
- * RES ignore to the one without: (m + h) / m = sumfrac(m + h, -h).
- *
- * An approximation: m is Remielle's own RES multiplier against Lumiflux (the
- * enemy's Lumiflux RES less her RES ignore), not the RES multiplier the
- * teammate's input was computed with (the Voidflare's original attribute and
- * the teammate's RES ignore). The two differ when the enemy's RES or the RES
- * ignore differ between them.
- */
-const m1_luminize_resRatio = cmpGE(
-  char.mindscape,
-  1,
-  sumfrac(
-    sum(own.dmg.res_mult_, percent(dm.m1.luminize_resIgn_)),
-    percent(-dm.m1.luminize_resIgn_)
-  ),
-  1
-)
-
 /**
  * Luminize multiplier of a skill. The Core rate × her Anomaly Proficiency and
  * M4's 12% each raise the skill's multiplier by that share, so they multiply:
  * skill multiplier × (1 + Core rate × AP) × 1.12. Adding them instead misses
- * the in-game Special Voidflare DMG by about 18%, see `specialLuminizeDmg`.
+ * the recorded Special Voidflare hits, see `specialLuminizeDmg`.
  */
 function luminizeMult(skillLevel: NumNode, skillMult: LevelScaling) {
   return prod(
@@ -138,54 +113,77 @@ function luminizeDmg(
   triggers: NumNode | number = 1
 ) {
   return prod(
-    voidflareAnomalyDmg,
-    storedVoidflares,
-    // A Voidflare is a Refringed Anomaly, whatever the "Refringed" toggle says
+    cmpEq(ordinaryAvailable, 1, ordinaryHit.sum),
     sum(percent(1), refringeCoefficient),
     luminizeMult(skillLevel, skillMult),
-    // Remielle's anomaly-type Buff multiplier, e.g. Feathered Fate 4pc. Her
-    // ATK, DMG%, PEN, CRIT and the enemy's DEF are already in the input.
-    own.dmg.buff_mult_,
-    m1_luminize_resRatio,
     triggers
   )
 }
 /*
- * Special Voidflares (M1, M4, M6) hold Remielle's own Anomaly, not a
- * teammate's, so their Luminize is built from her stats. No kit text gives
- * their strength. The formula is a community one whose numbers match in-game
- * hits at M1 and M2 (325,244 and 379,925 with 5,488 ATK, 448 AP, 27 PEN, Lv.
- * 60, Rainbow's End Lv. 12, 3 Anomaly agents): https://codecc2.github.io/Remielle-Cal-DMG/
+ * CNPRODWin3.4.0: Special Voidflares use Remielle's combat ATK, AP and PEN.
+ * The stored AddedDamageRatio is 0.025 × level. This supersedes the general
+ * DMG% claim in the 4399 guide, including Ode's squad DMG and Radiant Turn.
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_Talent_01.json#L201-L250
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L18072-L18080
  *
- *   ATK × AP / 100 × Anomaly Level multiplier × (1 + 2.5% × level)
- *   × (1 + Refringe Coefficient) × Luminize multiplier
- *   × Buff, RES (with M1's RES ignore), DEF, DMG Taken and Stun multipliers
+ * Entry Rainbow's End matches the recorded M1, M2 and M4 hits (325,244,
+ * 379,925 and 452,110). M4 includes M3's skill levels and the 12% increase.
+ * https://codecc2.github.io/Remielle-Cal-DMG/
+ * https://codecc2.github.io/Remielle-Cal-DMG/remielle-test-m4.png
  *
- * The level bonus takes the place of her DMG%, so DMG% and Radiant Turn's
- * squad DMG do not raise it. M4's ×1.12 is not checked against a hit.
+ * Luminize takes universal Anomaly bonuses (Feathered Fate, Ode's wearer
+ * bonus) and Sear, excluding Assault-specific effects. See v3.4
+ * char_Phoenix_gen.json (Core and Additional Ability), char_Jane_gen.json,
+ * disc_FeatheredFate_gen.json and wengine_OdeOfResurrectedWings_gen.json.
+ * https://www.prydwen.gg/zenless/characters/phoenix
+ * https://zzz.gachabase.net/guides/1/covenant-of-dayat-remielle-dan-guide#luminize
  */
 /** Special Voidflares' DMG bonus per Remielle level, 150% at Lv. 60 */
 const specialVoidflare_dmg_per_level = 0.025
-/** The Anomaly Level multiplier of Attribute Anomaly DMG: 1 + (level - 1) / 59 */
-const anomalyLevelMult = sum(1, prod(1 / 59, sum(char.lvl, -1)))
 /** Anomaly Effect Strength of one Special Voidflare */
 const specialVoidflareStrength = prod(
   own.final.atk,
-  prod(own.final.anomProf, 0.01),
-  anomalyLevelMult,
+  own.dmg.ap_mult_,
+  own.dmg.anom_lvl_mult_,
   sum(percent(1), prod(percent(specialVoidflare_dmg_per_level), char.lvl)),
-  sum(percent(1), refringeCoefficient),
-  // M6: Special Voidflares from the 4th Basic Attack hit deal 25% of those
-  // gained on entering the battlefield
-  cmpGE(
-    char.mindscape,
-    6,
-    m6SpecialVoidflares.ifOn(
-      percent(dm.m6.specialVoidflare_share_),
-      percent(1)
-    ),
-    percent(1)
+  sum(percent(1), refringeCoefficient)
+)
+
+// M1 item ② identifies Attribute Flux specifically for Special Voidflares,
+// including a Fire example: https://a.4399.cn/gl/53681368_359313.html
+// With no teammate, nextMember points back at Remielle. Solo RES is unverified.
+const specialMindscape = cmpEq(
+  remielleFluxAttribute,
+  'lumiflux',
+  0,
+  char.mindscape
+)
+
+// M4 refills the entire store for a subsequent cast. It never adds hits
+// to the entry cast. See https://codecc2.github.io/Remielle-Cal-DMG/
+// Radiant Turn alone also means Phase Flow has started since entry.
+const fromSource = (
+  kind: 'entry' | 'refill' | 'fourthHit',
+  value: NumNode | number
+) => cmpEq(specialSource.value, remielleSpecialSources.indexOf(kind), value)
+// 3.4 char_Remielle_gen.json:270,285. Phase Flow clears the entry store.
+const beforePhaseFlow = cmpEq(phaseFlow.value, 0, 1)
+const specialAvailable = cmpGE(
+  specialMindscape,
+  specialSource.map(remielleSpecialMindscape, remielleSpecialMindscape.entry),
+  sum(
+    fromSource('entry', beforePhaseFlow),
+    fromSource('fourthHit', cmpEq(phaseFlow.value, 1, 0, 1)),
+    fromSource('refill', beforePhaseFlow)
   )
+)
+const specialStore = sum(
+  fromSource('entry', storedSpecialVoidflares),
+  fromSource(
+    'fourthHit',
+    prod(storedSpecialVoidflares, percent(dm.m6.specialVoidflare_share_))
+  ),
+  fromSource('refill', dm.core.maxVoidflares)
 )
 
 /**
@@ -201,15 +199,20 @@ function specialLuminizeDmg(
   triggers: NumNode | number = 1
 ) {
   return cmpGE(
-    char.mindscape,
+    specialAvailable,
     1,
     prod(
       specialVoidflareStrength,
-      storedVoidflares,
+      specialStore,
       luminizeMult(skillLevel, skillMult),
+      own.dmg.anomaly_crit_mult_,
       own.dmg.buff_mult_,
-      // M1: Luminize ignores 50% of the enemy's RES
-      sum(own.dmg.res_mult_, percent(dm.m1.luminize_resIgn_)),
+      // Only resolve RES against the Flux attribute. Physical Luminize
+      // remains distinct from Assault, including Jane's Gnawed bonuses.
+      sum(
+        dynTag(own.dmg.res_mult_, { attribute: remielleFluxAttribute }),
+        percent(dm.m1.luminize_resIgn_)
+      ),
       own.dmg.def_mult_,
       own.dmg.dmg_taken_mult_,
       own.dmg.stunned_mult_,
@@ -219,14 +222,18 @@ function specialLuminizeDmg(
 }
 /** M6: Rainbow's End and Fleeting Grace trigger Luminize twice */
 const m6_basicTriggers = cmpGE(char.mindscape, 6, dm.m6.luminizeTriggers, 1)
-/** Luminize is anomaly-type DMG of Remielle's attribute */
+// Preserve the saved catalog tag and keep Luminize distinct from Assault.
+// Ordinary hits resolve the stored attribute separately.
 const luminizeArg = {
   dmgTag: { attribute: 'lumiflux', damageType1: 'anomaly' },
 } as const
-/** Special Voidflares come from Mindscape 1: hide their formulas below it */
+const ordinaryLuminizeArg = {
+  ...luminizeArg,
+  cond: cmpEq(ordinaryAvailable, 1, 'infer', ''),
+}
 const specialLuminizeArg = {
   ...luminizeArg,
-  cond: cmpGE(char.mindscape, 1, 'infer', ''),
+  cond: cmpGE(specialAvailable, 1, 'infer', ''),
 }
 
 /** `node` while another squad member is Anomaly or Covenant of Dayat, else 0 */
@@ -253,28 +260,29 @@ const sheet = register(
   key,
   // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
+  ...ordinaryInputs,
 
   // Formulas
   ...registerAllDmgDazeAndAnom(key, dm),
   ...customDerivedDmg(
     'assist_luminize_dmg',
     luminizeDmg(char.assist, dm.luminize.flowerFeatherDance),
-    luminizeArg
+    ordinaryLuminizeArg
   ),
   ...customDerivedDmg(
     'ult_luminize_dmg',
     luminizeDmg(char.chain, dm.luminize.dazzlingCurtainCall),
-    luminizeArg
+    ordinaryLuminizeArg
   ),
   ...customDerivedDmg(
     'basic_rainbowsEnd_luminize_dmg',
     luminizeDmg(char.basic, dm.luminize.rainbowsEnd, m6_basicTriggers),
-    luminizeArg
+    ordinaryLuminizeArg
   ),
   ...customDerivedDmg(
     'basic_fleetingGrace_luminize_dmg',
     luminizeDmg(char.basic, dm.luminize.fleetingGrace, m6_basicTriggers),
-    luminizeArg
+    ordinaryLuminizeArg
   ),
   ...customDerivedDmg(
     'assist_specialLuminize_dmg',
@@ -306,16 +314,18 @@ const sheet = register(
     false,
     false
   ),
-  // Raises the other members' Attribute Anomaly DMG by the Refringe Coefficient
+  // The enhancement belongs to the Anomaly, including reactions that use it.
   registerBuff(
     'core_refringed_anomEffect_',
     notOwnBuff.combat.anomEffect_.add(refringed.ifOn(refringeCoefficient))
   ),
-  // Radiant Turn: squad DMG while Remielle is in Phase Flow
+  // Radiant Turn: squad DMG for 60s from the latest Phase Flow entry
   registerBuff(
     'special_common_dmg_',
     teamBuff.combat.common_dmg_.add(
-      phaseFlow.ifOn(
+      cmpGE(
+        phaseFlow.value,
+        1,
         atSkillLevel(char.special, dm.radiantTurn.common_dmg_, percent)
       )
     )
@@ -336,14 +346,14 @@ const sheet = register(
   registerBuff(
     'ability_dazeInc_',
     ownBuff.combat.dazeInc_.add(
-      invitationToBloom(phaseFlow.ifOn(byAnomalyAgents(dm.ability.dazeInc_)))
+      invitationToBloom(inPhaseFlow(byAnomalyAgents(dm.ability.dazeInc_)))
     )
   ),
-  // Invitation to Bloom: squad Anomaly Buildup Rate against a Prismatic enemy
+  // Invitation to Bloom: squad Anomaly Buildup Rate
   registerBuff(
     'ability_anomBuildup_',
     teamBuff.combat.anomBuildup_.add(
-      invitationToBloom(prismatic.ifOn(percent(dm.ability.anomBuildup_)))
+      invitationToBloom(duringPrismaticBuffs(percent(dm.ability.anomBuildup_)))
     )
   ),
   // M1: the other members' Attribute Anomaly DMG in Phase Flow. Like Jane's M4
@@ -352,12 +362,11 @@ const sheet = register(
     'm1_anomaly_dmg_',
     notOwnBuff.combat.buff_.addWithDmgType(
       'anomaly',
-      cmpGE(char.mindscape, 1, phaseFlow.ifOn(percent(dm.m1.anomaly_dmg_)))
+      cmpGE(char.mindscape, 1, inPhaseFlow(percent(dm.m1.anomaly_dmg_)))
     )
   ),
-  // M2: Anomaly agents' Anomaly DMG ignores DEF against a Prismatic enemy.
-  // Luminize of a teammate's Voidflare replays a DMG that already had DEF
-  // applied, so it is unaffected; Special Voidflares' Luminize is
+  // M2: Anomaly agents' Anomaly DMG ignores DEF during the Prismatic buff.
+  // Remielle resolves DEF at hit time for both kinds of Voidflare.
   registerBuff(
     'm2_anomaly_defIgn_',
     teamBuff.combat.defIgn_.addWithDmgType(
@@ -365,7 +374,7 @@ const sheet = register(
       cmpGE(
         char.mindscape,
         2,
-        prismatic.ifOn(
+        duringPrismaticBuffs(
           cmpEq(target.char.specialty, 'anomaly', percent(dm.m2.defIgn_))
         )
       )

@@ -1,5 +1,17 @@
-import { createTestDBStorage } from '@genshin-optimizer/common/database'
-import { type OptConfig, ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import {
+  createTestDBStorage,
+  createTestSandboxStorage,
+} from '@genshin-optimizer/common/database'
+import {
+  allDiscSlotKeys,
+  type DiscSlotKey,
+  discSlotToMainStatKeys,
+} from '@genshin-optimizer/zzz/consts'
+import {
+  initialWengine,
+  type OptConfig,
+  ZzzDatabase,
+} from '@genshin-optimizer/zzz/db'
 import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import PageOptimize from '@genshin-optimizer/zzz/page-optimize'
 import { theme } from '@genshin-optimizer/zzz/theme'
@@ -9,8 +21,50 @@ import { createInstance } from 'i18next'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
 import { vi } from 'vitest'
+import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
 import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
+import char_Remielle from '../../../../libs/zzz/localization/assets/locales/en/char_Remielle.json'
 import page_optimize from '../../../../libs/zzz/localization/assets/locales/en/page_optimize.json'
+import sheet from '../../../../libs/zzz/localization/assets/locales/en/sheet.json'
+import wengine_OdeOfResurrectedWings from '../../../../libs/zzz/localization/assets/locales/en/wengine_OdeOfResurrectedWings.json'
+
+// Same squad and slot 1 comparison as the ordinary Luminize solver regression.
+export function setupRemielle() {
+  const storage = createTestSandboxStorage()
+  const database = new ZzzDatabase(1, storage)
+  const key = 'Remielle'
+  database.dbMeta.set({ optCharKey: key })
+  for (const member of [key, 'Jane', 'Yanagi'] as const)
+    database.chars.getOrCreate(member)
+  database.teams.getOrCreate(key)
+  database.teams.setTeammate(key, 'Jane', 0)
+  database.teams.setTeammate(key, 'Yanagi', 1)
+  const configId = database.optConfigs.new({ levelLow: 0, maxBuildsToShow: 2 })
+  database.teams.setTeammateOptConfigId(key, key, configId)
+  database.wengines.new({
+    ...initialWengine('OdeOfResurrectedWings'),
+    location: key,
+  })
+  const addDisc = (slotKey: DiscSlotKey, stat: 'atk' | 'def' | 'pen') =>
+    database.discs.new({
+      slotKey,
+      setKey: slotKey === '5' || slotKey === '6' ? 'SwingJazz' : 'AstralVoice',
+      rarity: 'S',
+      mainStatKey: discSlotToMainStatKeys[slotKey][0],
+      level: 0,
+      substats: [
+        { key: stat, upgrades: 1 },
+        { key: 'crit_', upgrades: 1 },
+        { key: 'crit_dmg_', upgrades: 1 },
+      ],
+      location: stat === 'atk' ? '' : key,
+      lock: false,
+      trash: false,
+    })
+  for (const slot of allDiscSlotKeys)
+    addDisc(slot, slot === '1' ? 'def' : 'pen')
+  return { database, storage, atkDisc: addDisc('1', 'atk') }
+}
 
 export function setupAnby(filters: Partial<OptConfig>) {
   const database = new ZzzDatabase(1, createTestDBStorage('zzz'))
@@ -47,7 +101,16 @@ export async function renderOptimize(
   const i18n = createInstance()
   await i18n.init({
     lng: 'en',
-    resources: { en: { page_optimize, wengineNames_gen } },
+    resources: {
+      en: {
+        page_optimize,
+        wengineNames_gen,
+        charNames_gen,
+        char_Remielle,
+        wengine_OdeOfResurrectedWings,
+        sheet,
+      },
+    },
   })
   const view = render(
     <I18nextProvider i18n={i18n}>

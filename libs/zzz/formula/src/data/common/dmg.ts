@@ -26,7 +26,7 @@ const defLevelFactor = [
  * levelFactor / (max(def * (1 - defRed_ - defIgn_) * (1 - pen_) - pen, 0) + levelFactor)
  * @param defIgn_ DEF ignore of the hit. Hits that have their own DEF ignore stat add it to the general one
  */
-function defMult(defIgn_: NumNode = own.final.defIgn_) {
+export function defMult(defIgn_: NumNode = own.final.defIgn_) {
   return sumfrac(
     own.dmg.level_factor,
     max(

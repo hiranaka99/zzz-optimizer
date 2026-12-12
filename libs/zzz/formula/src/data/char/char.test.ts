@@ -1,4 +1,4 @@
-import { read } from '@genshin-optimizer/pando/engine'
+import { detach, read } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
 import {
@@ -9,6 +9,7 @@ import {
   Robin,
   remielleStoredVoidflares,
   toTag,
+  wengineTagMapNodeEntries,
 } from '../..'
 import { formulas } from '../testFormulas'
 import {
@@ -2207,6 +2208,11 @@ describe('Kafka', () => {
 
 describe('Remielle', () => {
   const dm = mappedStats.char.Remielle
+  // ZZZ 3.4, #172 [B], Invitation to Bloom and Fall Into the Noise.
+  const prismaticWindows = [
+    ['while Prismatic is active', 1],
+    ['for 8s after Prismatic ends', 2],
+  ] as const
   type RemielleFormula = keyof (typeof formulas)['Remielle'] & string
 
   describe('hand-typed multipliers from the skill text', () => {
@@ -2285,23 +2291,50 @@ describe('Remielle', () => {
   })
 
   describe('Refringed', () => {
-    /** Remielle at M2 with 400 Anomaly Proficiency (38%), Yanagi and Jane */
-    const withMates = (refringed: number) => {
-      const base = squad([
-        { key: 'Remielle' },
-        { key: 'Yanagi' },
-        { key: 'Jane' },
-      ]).final('Remielle', 'anomProf')
-      return squad([
-        {
-          key: 'Remielle',
-          mindscape: 2,
-          stats: [ownBuff.combat.anomProf.add(400 - base)],
-          conds: { [conditionals.Remielle.refringed.name]: refringed },
-        },
-        { key: 'Yanagi' },
-        { key: 'Jane' },
-      ])
+    /** Remielle at M2 with 400 Anomaly Proficiency and two Anomaly teammates. */
+    const withMates = (
+      refringed: number,
+      third: SquadMember = { key: 'Jane' },
+      extra: TagMapNodeEntries = []
+    ) => {
+      const base = squad(
+        [{ key: 'Remielle' }, { key: 'Yanagi' }, third],
+        extra
+      ).final('Remielle', 'anomProf')
+      return squad(
+        [
+          {
+            key: 'Remielle',
+            mindscape: 2,
+            stats: [ownBuff.combat.anomProf.add(400 - base)],
+            conds: { [conditionals.Remielle.refringed.name]: refringed },
+          },
+          { key: 'Yanagi' },
+          third,
+        ],
+        extra
+      )
+    }
+
+    function listedDamage(
+      { calc }: ReturnType<typeof squad>,
+      sheet: 'Yanagi' | 'Velina',
+      name: string,
+      dim = 'anomalyDmg'
+    ) {
+      const view = calc.withTag({ src: sheet, dst: sheet })
+      const target = view
+        .listFormulas(own.listing.formulas)
+        .find(({ tag }) => tag.name === name)!
+      const damage = view.compute(target).val
+      const tag = toTag({ sheet, name, dim })!
+      const [optimized] = detach(
+        [read({ ...tag, src: sheet, dst: sheet })],
+        calc,
+        () => undefined
+      )
+      expect(calc.compute(optimized).val).toBeCloseTo(damage, 8)
+      return damage
     }
 
     it("multiplies a teammate's Attribute Anomaly DMG by 1 + the Refringe Coefficient", () => {
@@ -2314,20 +2347,93 @@ describe('Remielle', () => {
         ).toBeCloseTo(1.38)
     })
 
-    it("leaves a teammate's Disorder, Vortex and Abloom DMG unchanged", () => {
+    // 3.4 char_Remielle_gen.json (Core and M2): 400 AP, three Anomaly
+    // agents and M2 give 8% + 10% + 20%. Only the original Shock is scaled.
+    it("carries Shock's Refringe into Disorder once and leaves direct hits alone", () => {
       const [on, off] = [withMates(1), withMates(0)]
-      for (const name of [
-        'disorderDmgInst_electric',
-        'vortexDmgInst_electric',
-        'abloomDmgInst',
-      ] as const)
-        expect(on.formula('Yanagi', name), name).toEqual(
-          off.formula('Yanagi', name)
-        )
+      const disorder = listedDamage(off, 'Yanagi', 'disorderDmgInst_electric')
+      expect(disorder).toBeGreaterThan(0)
+      expect(
+        listedDamage(on, 'Yanagi', 'disorderDmgInst_electric')
+      ).toBeCloseTo(disorder * 1.38, 8)
+      const direct = off.formula('Yanagi', 'standardDmgInst')
+      expect(direct).toBeGreaterThan(0)
+      expect(on.formula('Yanagi', 'standardDmgInst')).toEqual(direct)
     })
 
+    // 3.4 char_Vivian_gen.json:225. Featherbloom uses the active Anomaly.
+    it("carries Shock's Refringe into Vivian's Abloom once", () => {
+      const damage = (refringed: number) =>
+        listedDamage(
+          withMates(refringed, { key: 'Vivian', conds: { abloom: 1 } }),
+          'Yanagi',
+          'abloomDmgInst'
+        )
+      const off = damage(0)
+      expect(off).toBeGreaterThan(0)
+      expect(damage(1)).toBeCloseTo(off * 1.38, 8)
+    })
+
+    // 3.4 tooltips_gen.json:50. Condensed Cyclone triggers Abloom on Windswept.
+    it("carries Windswept's Refringe into Velina's fixed Abloom once", () => {
+      const damage = (refringed: number) =>
+        listedDamage(
+          withMates(refringed, { key: 'Velina', conds: { windAbloom: 1 } }, [
+            conditionalEntries('anomaly', 'Velina', null)('windswept', 1),
+          ]),
+          'Velina',
+          'windAbloomDmg',
+          'derivedDmg'
+        )
+      const off = damage(0)
+      expect(off).toBeGreaterThan(0)
+      expect(damage(1)).toBeCloseTo(off * 1.38, 8)
+    })
+
+    it.each([false, true])(
+      'uses only the consumed Shock’s Refringe on both Vortex listings (Windswept first: %s)',
+      (windFirst) => {
+        const anomaly = conditionalEntries('anomaly', 'Velina', null)
+        const damage = (refringed: number, windOnly = 0) => {
+          const team = withMates(
+            refringed,
+            {
+              key: 'Velina',
+              stats: [ownBuff.combat.anomEffect_.add(windOnly)],
+            },
+            [
+              anomaly('anomTimePassed', 5),
+              anomaly('vortexWindsweptFirst', +windFirst),
+            ]
+          )
+          const name = 'vortexDmgInst_electric'
+          const hit = listedDamage(team, 'Yanagi', name)
+          expect(listedDamage(team, 'Velina', name)).toEqual(hit)
+          return hit
+        }
+        const off = damage(0)
+        expect(off).toBeGreaterThan(0)
+        // A synthetic boost to Windswept alone must leave Shock unchanged.
+        expect(damage(0, 0.25)).toEqual(off)
+        expect(damage(1)).toBeCloseTo(off * 1.38, 8)
+      }
+    )
+
     it("leaves Remielle's own formulas unchanged", () => {
-      const [on, off] = [withMates(1), withMates(0)]
+      const [on, off] = [1, 0].map((refringed) =>
+        squad([
+          {
+            key: 'Remielle',
+            mindscape: 2,
+            conds: { refringed, voidflareAnomalyDmg: 10000 },
+          },
+          { key: 'Yanagi' },
+        ])
+      )
+      expect(off.formula('Remielle', 'assist_luminize_dmg')).toBeGreaterThan(0)
+      expect(
+        off.formula('Remielle', 'assist_specialLuminize_dmg')
+      ).toBeGreaterThan(0)
       for (const name of Object.keys(formulas.Remielle) as RemielleFormula[])
         expect(on.formula('Remielle', name), name).toEqual(
           off.formula('Remielle', name)
@@ -2354,6 +2460,27 @@ describe('Remielle', () => {
 
   describe('Luminize', () => {
     const cond = conditionals.Remielle
+    it.each([0, 1])(
+      'withholds ordinary targets at M%i when only legacy final damage is available',
+      (mindscape) => {
+        const { calc } = squad([
+          {
+            key: 'Remielle',
+            mindscape,
+            conds: { [cond.voidflareAnomalyDmg.name]: 10000 },
+          },
+        ])
+        const sheet = calc.withTag({ src: 'Remielle', dst: 'Remielle' })
+        expect(
+          sheet
+            .listFormulas(own.listing.formulas)
+            .filter(({ tag }) => tag.name?.endsWith('_luminize_dmg'))
+        ).toEqual([])
+        expect(
+          sheet.compute(read(Remielle.formulas.assist_luminize_dmg.tag)).val
+        ).toBe(0)
+      }
+    )
     /** Skill multipliers at skill level 11, from the `{CAL:…}` text */
     const luminize = [
       ['assist_luminize_dmg', 3.1],
@@ -2369,7 +2496,7 @@ describe('Remielle', () => {
     function luminizeDmg({
       anomProf = 400,
       mindscape = 0,
-      conds = { [cond.voidflareAnomalyDmg.name]: 10000 },
+      conds = {},
       stats = [],
       enemyRes = 0,
     }: {
@@ -2377,13 +2504,19 @@ describe('Remielle', () => {
       mindscape?: number
       conds?: Record<string, number>
       stats?: TagMapNodeEntries
-      /** Enemy's Lumiflux RES */
+      /** Enemy's Physical RES */
       enemyRes?: number
     } = {}) {
       const members = (apBuff: TagMapNodeEntries) =>
         squad(
-          [{ key: 'Remielle', mindscape, conds, stats: [...stats, ...apBuff] }],
-          [enemy.common.res_.lumiflux.add(enemyRes)]
+          [
+            { key: 'Remielle', mindscape, conds, stats: [...stats, ...apBuff] },
+            { key: 'Jane' },
+          ],
+          [
+            enemy.common.res_.physical.add(enemyRes),
+            enemy.common.res_.lumiflux.add(1),
+          ]
         )
       const base = members([]).final('Remielle', 'anomProf')
       const s = members([ownBuff.combat.anomProf.add(anomProf - base)])
@@ -2392,17 +2525,314 @@ describe('Remielle', () => {
       ) as Record<(typeof luminize)[number][0], number>
     }
 
-    it('replays the Voidflare base × 3 stored Voidflares × (1 + Refringe Coefficient) × skill multiplier × (1 + Core rate × AP)', () => {
-      // 400 AP: Refringe Coefficient 8%, Core 6 rate 0.2% -> × 1.8
-      const dmg = luminizeDmg()
+    // 3.4 tooltips 1000033–34, char_Remielle_gen.json Core, M1 and M6.
+    // Calculated single-hit comparisons, not recorded in-game totals.
+    it.each([0, 1, 6])(
+      'sums the active Physical and Electric hits at M%s',
+      (mindscape) => {
+        const jane = Number(allStats.char.Jane.id)
+        const yanagi = Number(allStats.char.Yanagi.id)
+        const cast = (conds: Record<string, number>) =>
+          squad(
+            [
+              { key: 'Remielle', mindscape, conds },
+              { key: 'Jane' },
+              { key: 'Yanagi' },
+            ],
+            [
+              enemy.common.res_.physical.add(0.2),
+              enemy.common.res_.electric.add(1),
+            ]
+          )
+        const single = (voidflareContributor: number) =>
+          cast({ voidflareContributor, storedVoidflares: stored(1) })
+        const physical = single(jane)
+        const electric = single(yanagi)
+        const mixed = {
+          voidflareContributor: jane,
+          voidflareContributor2: yanagi,
+        }
+        const full = cast(mixed)
+        const two = cast({ ...mixed, storedVoidflares: stored(2) })
+        const one = cast({ ...mixed, storedVoidflares: stored(1) })
+        for (const [name] of luminize) {
+          const p = physical.formula('Remielle', name)
+          const e = electric.formula('Remielle', name)
+          expect(p).toBeGreaterThan(0)
+          if (mindscape) expect(e).toBeGreaterThan(0)
+          else expect(e).toBe(0)
+          expect(full.formula('Remielle', name)).toBeCloseTo(p + e + p)
+          expect(two.formula('Remielle', name)).toBeCloseTo(p + e)
+          expect(one.formula('Remielle', name)).toEqual(p)
+        }
+      }
+    )
+
+    it('withholds the entire cast only while an invalid slot is active', () => {
+      const jane = Number(allStats.char.Jane.id)
+      const cast = (source: SquadMember, count: number) => {
+        const conds = {
+          voidflareContributor1: jane,
+          voidflareContributor2: jane,
+          voidflareContributor3: Number(allStats.char[source.key].id),
+          storedVoidflares: stored(count),
+        }
+        return squad([
+          { key: 'Remielle', mindscape: 1, conds },
+          { key: 'Jane' },
+          source,
+        ])
+      }
+      for (const source of [
+        { key: 'Yanagi', level: 50 },
+        { key: 'Aria' },
+      ] as const) {
+        const full = cast(source, 3)
+        const two = cast(source, 2)
+        const view = full.calc.withTag({ src: 'Remielle', dst: 'Remielle' })
+        expect(
+          view
+            .listFormulas(own.listing.formulas)
+            .filter(({ tag }) => tag.name?.endsWith('_luminize_dmg'))
+        ).toEqual([])
+        for (const [name] of luminize) {
+          expect(full.formula('Remielle', name)).toBe(0)
+          expect(two.formula('Remielle', name)).toBeGreaterThan(0)
+        }
+        expect(
+          full.formula('Remielle', 'assist_specialLuminize_dmg')
+        ).toBeGreaterThan(0)
+      }
+    })
+
+    it('binds a saved source to its ID and requires a supported, equal-level contributor', () => {
+      const jane = Number(allStats.char.Jane.id)
+      function targets(
+        mates: SquadMember[],
+        voidflareContributor = 0,
+        count = 0
+      ) {
+        const calc = squadCalculator(
+          [
+            {
+              key: 'Remielle',
+              conds: { voidflareContributor, storedVoidflares: count },
+            },
+            ...mates,
+          ],
+          [enemy.common.res_.electric.add(1)]
+        ).withTag({ src: 'Remielle', dst: 'Remielle' })
+        return calc
+          .listFormulas(own.listing.formulas)
+          .filter(({ tag }) => tag.name?.endsWith('_luminize_dmg'))
+          .map((hit) => calc.compute(hit).val)
+      }
+      const mates: SquadMember[] = [{ key: 'Jane' }, { key: 'Yanagi' }]
+      expect(targets(mates)).toEqual([])
+      const hits = targets(mates, jane)
+      expect(hits).toHaveLength(4)
+      for (const hit of hits) expect(hit).toBeGreaterThan(0)
+      expect(targets([...mates].reverse(), jane)).toEqual(hits)
+      const buildup = [
+        ownBuff.combat.anomProf.add(100),
+        ownBuff.initial.atk.add(500),
+      ]
+      expect(
+        targets([mates[0], { key: 'Yanagi', stats: buildup }], jane)
+      ).toEqual(hits)
+      const boosted = targets([{ key: 'Jane', stats: buildup }, mates[1]], jane)
+      hits.forEach((hit, i) => expect(boosted[i]).toBeGreaterThan(hit))
+      expect(targets(mates, Number(allStats.char.Yanagi.id))).toEqual([
+        0, 0, 0, 0,
+      ])
+      expect(targets([{ key: 'Yanagi' }], jane)).toEqual([])
+      expect(targets([{ key: 'Jane', level: 50 }])).toEqual([])
+      expect(targets([{ key: 'Aria' }])).toEqual([])
+      // 3.4 stats/Data/Characters/Promeia.json (112 + 36 at F),
+      // char_Promeia_gen.json:275. Conversion starts above 150 Mastery.
+      const promeia = (extra: number) =>
+        targets([
+          { key: 'Promeia', stats: [ownBuff.initial.anomMas.add(extra)] },
+        ])
+      expect(promeia(2)).toHaveLength(4)
+      expect(promeia(3)).toEqual([])
+      expect(targets([], jane, stored(0))).toEqual([0, 0, 0, 0])
+    })
+
+    // 3.4 char_Remielle_gen.json, M2 applies to the agent dealing Anomaly DMG.
+    it('uses Remielle’s Prismatic DEF ignore even for a non-Anomaly contributor', () => {
+      const hit = (prismatic: number) =>
+        squad([
+          { key: 'Remielle', mindscape: 2, conds: { prismatic } },
+          { key: 'Anby' },
+        ]).formula('Remielle', 'assist_luminize_dmg')
+      expect(hit(1)).toBeGreaterThan(hit(0))
+      expect(hit(2)).toEqual(hit(1))
+    })
+
+    // 3.4 char_Phoenix_gen.json:287-304. Core F, 30% rate and 40% DMG with her Additional Ability.
+    it.each([
+      ['avg', 1.12],
+      ['crit', 1.4],
+      ['nonCrit', 1],
+    ] as const)('uses Sear but excludes Gnawed in %s mode', (mode, factor) => {
+      const cast = (sear: number, gnawed: number) =>
+        squad(
+          [
+            {
+              key: 'Remielle',
+              conds: { voidflareContributor: Number(allStats.char.Jane.id) },
+            },
+            { key: 'Jane', mindscape: 2, conds: { gnawed } },
+            { key: 'Phoenix', conds: { sear } },
+          ],
+          [],
+          mode
+        )
+      const off = cast(0, 0),
+        on = cast(1, 0),
+        gnawed = cast(1, 1)
+      for (const [name] of luminize) {
+        expect(
+          on.formula('Remielle', name) / off.formula('Remielle', name)
+        ).toBeCloseTo(factor)
+        expect(gnawed.formula('Remielle', name)).toEqual(
+          on.formula('Remielle', name)
+        )
+      }
+    })
+
+    // 3.4 wengine_OdeOfResurrectedWings_gen.json, phase 1.
+    it('applies Ode independently at ordinary buildup and at impact', () => {
+      const key = 'OdeOfResurrectedWings'
+      const set = conditionalEntries(key, 'Remielle', null)
+      const cast = (impact: number, buildup?: number) =>
+        squad([
+          {
+            key: 'Remielle',
+            stats: [
+              ...wengineTagMapNodeEntries({
+                key,
+                level: 60,
+                modification: 5,
+                phase: 1,
+              }),
+              set('refringeTriggered', impact),
+              ...(buildup ? [set('luminizeBuildup', buildup)] : []),
+            ],
+          },
+          { key: 'Jane' },
+        ])
+      const off = cast(0)
+      for (const [impact, buildup, factor] of [
+        [1, 0, 1.56], // legacy switch
+        [1, 1, 1.2], // Refringe triggered after buildup
+        [0, 2, 1.3], // expired before impact
+        [1, 2, 1.56],
+        [0, 1, 1],
+      ]) {
+        const damage = cast(impact, buildup)
+        // The buildup override must leave Jane’s own Assault unchanged.
+        expect(damage.formula('Jane', 'anomalyDmgInst')).toEqual(
+          cast(impact).formula('Jane', 'anomalyDmgInst')
+        )
+        for (const [name] of luminize)
+          expect(
+            damage.formula('Remielle', name) / off.formula('Remielle', name),
+            name
+          ).toBeCloseTo(factor, 6)
+      }
+    })
+
+    it('takes PEN and AP from buildup but applies ignore effects when Remielle hits', () => {
+      const hit = (
+        stats: TagMapNodeEntries = [],
+        source: TagMapNodeEntries = []
+      ) =>
+        squad([
+          { key: 'Remielle', stats },
+          { key: 'Yanagi', stats: source },
+        ]).formula('Remielle', 'assist_luminize_dmg')
+      const base = hit()
+      expect(base).toBeGreaterThan(0)
+      for (const buff of [
+        ownBuff.combat.pen.add(50),
+        ownBuff.combat.pen_.add(0.2),
+      ]) {
+        expect(hit([buff])).toEqual(base)
+        expect(hit([], [buff])).toBeGreaterThan(base)
+      }
+      for (const buff of [
+        ownBuff.combat.defIgn_.add(0.15),
+        ownBuff.combat.resIgn_.add(0.1),
+      ]) {
+        expect(hit([buff])).toBeGreaterThan(base)
+        expect(hit([], [buff])).toEqual(base)
+      }
+      expect(hit([], [ownBuff.combat.anomProf.add(100)])).toBeGreaterThan(base)
+    })
+
+    // 3.4 char_Remielle_gen.json, Invitation to Bloom with three Anomaly agents.
+    it('stops raising the hit at the 1600 squad ATK cap', () => {
+      const hit = (atk: number) =>
+        squad([
+          {
+            key: 'Remielle',
+            stats: [ownBuff.initial.atk.add(atk)],
+            conds: { voidflareContributor: Number(allStats.char.Jane.id) },
+          },
+          { key: 'Jane' },
+          { key: 'Yanagi' },
+        ]).formula('Remielle', 'assist_luminize_dmg')
+      expect(hit(500)).toBeGreaterThan(hit(0))
+      expect(hit(4500)).toEqual(hit(4000))
+    })
+
+    // 3.4 char_Grace_gen.json, Additional Ability applies to the next Shock.
+    it('keeps Grace’s Shock bonus out of Electric Luminize', () => {
+      const cast = (exSpecialHit: number) =>
+        squad([{ key: 'Remielle' }, { key: 'Grace', conds: { exSpecialHit } }])
+      const on = cast(1),
+        off = cast(0)
+      expect(on.formula('Grace', 'anomalyDmgInst')).toBeGreaterThan(
+        off.formula('Grace', 'anomalyDmgInst')
+      )
+      expect(on.formula('Remielle', 'assist_luminize_dmg')).toEqual(
+        off.formula('Remielle', 'assist_luminize_dmg')
+      )
+    })
+
+    it('uses the triggering skill’s DMG Multiplier at level 11 and Refringe once', () => {
+      const base = luminizeDmg()
+      expect(luminizeDmg({ conds: { refringed: 1 } })).toEqual(base)
       for (const [name, mult] of luminize)
-        expect(dmg[name], name).toBeCloseTo(10000 * 3 * 1.08 * mult * 1.8)
+        expect(base[name] / base.assist_luminize_dmg).toBeCloseTo(mult / 3.1)
+    })
+
+    // A recorded Physical comparison, not a fully specified build:
+    // https://www.reddit.com/r/ZZZ_Discussion/comments/1vbbooc/need_clarification_on_how_voidflares_actually/
+    // Dialyn's Refringed Assault and a single Lv.11 Assist at 215 combat AP.
+    it('matches the observed Assist to Assault ratio without copying the hit', () => {
+      const lineup: SquadMember[] = [{ key: 'Remielle' }, { key: 'Dialyn' }]
+      const base = squad(lineup).final('Remielle', 'anomProf')
+      const s = squad([
+        {
+          key: 'Remielle',
+          stats: [ownBuff.combat.anomProf.add(215 - base)],
+          conds: { refringed: 1, storedVoidflares: stored(1) },
+        },
+        { key: 'Dialyn' },
+      ])
+      expect(
+        s.formula('Remielle', 'assist_luminize_dmg') /
+          s.formula('Dialyn', 'anomalyDmgInst')
+      ).toBeCloseTo(26598 / 42780, 5)
     })
 
     it('is the same without a target, as read by the solver', () => {
       const conds = { [cond.voidflareAnomalyDmg.name]: 10000 }
       const calc = squadCalculator(
-        [{ key: 'Remielle', mindscape: 6, conds }],
+        [{ key: 'Remielle', mindscape: 6, conds }, { key: 'Jane' }],
         [enemy.common.res_.lumiflux.add(0.2)]
       )
       for (const [name] of luminize) {
@@ -2468,18 +2898,11 @@ describe('Remielle', () => {
       }
     })
 
-    it('is 0 with no stored Voidflares or no Voidflare base', () => {
-      const none = luminizeDmg({
-        conds: {
-          [cond.voidflareAnomalyDmg.name]: 10000,
-          [cond.storedVoidflares.name]: stored(0),
-        },
-      })
-      const noBase = luminizeDmg({ conds: {} })
-      for (const [name] of luminize) {
-        expect(none[name], name).toEqual(0)
-        expect(noBase[name], name).toEqual(0)
-      }
+    it('returns zero for an empty store and ignores saved damage in a full one', () => {
+      const none = withStoredValue(stored(0))
+      const legacy = luminizeDmg({ conds: { voidflareAnomalyDmg: 10000 } })
+      expect(legacy).toEqual(luminizeDmg())
+      for (const [name] of luminize) expect(none[name], name).toEqual(0)
     })
 
     it("rises with Feathered Fate 4pc's 15% Anomaly Buff multiplier", () => {
@@ -2499,7 +2922,7 @@ describe('Remielle', () => {
         expect(featheredFate[name] / plain[name], name).toBeCloseTo(1.15)
     })
 
-    it('ignores CRIT DMG, ATK% and DMG%, already in the Voidflare base', () => {
+    it('ignores standard CRIT and Remielle’s personal combat ATK and DMG bonuses', () => {
       const plain = luminizeDmg()
       const boosted = luminizeDmg({
         stats: [
@@ -2513,10 +2936,11 @@ describe('Remielle', () => {
     })
 
     it('rises with her Anomaly Proficiency through both the Refringe Coefficient and the multiplier', () => {
-      // 500 AP: Refringe Coefficient 10%, Core 6 rate 0.2% -> × 2
+      // 500 AP gives 10% Refringe and a 2x Core multiplier. 400 AP gives 8% and 1.8x.
       const dmg = luminizeDmg({ anomProf: 500 })
-      for (const [name, mult] of luminize)
-        expect(dmg[name], name).toBeCloseTo(10000 * 3 * 1.1 * mult * 2)
+      const base = luminizeDmg({ anomProf: 400 })
+      for (const [name] of luminize)
+        expect(dmg[name] / base[name], name).toBeCloseTo(2.2 / 1.944)
     })
 
     describe('Mindscapes', () => {
@@ -2529,12 +2953,15 @@ describe('Remielle', () => {
           expect(m1[name] / m0[name], name).toBeCloseTo(1.625)
       })
 
-      it('below M1, the enemy RES is not applied again', () => {
-        const [noRes, res] = [0, 0.2].map((enemyRes) =>
-          luminizeDmg({ enemyRes })
-        )
-        for (const [name] of luminize)
-          expect(res[name], name).toEqual(noRes[name])
+      it('uses stored Physical RES even at zero RES multiplier, independently of Lumiflux RES', () => {
+        const neutral = luminizeDmg()
+        const immune = luminizeDmg({ enemyRes: 1 })
+        const m1 = luminizeDmg({ mindscape: 1, enemyRes: 1 })
+        for (const [name] of luminize) {
+          expect(neutral[name], name).toBeGreaterThan(0)
+          expect(immune[name], name).toBe(0)
+          expect(m1[name], name).toBeCloseTo(neutral[name] / 2)
+        }
       })
 
       it('M4 raises the multiplier by 12%', () => {
@@ -2566,6 +2993,49 @@ describe('Remielle', () => {
       'basic_rainbowsEnd_specialLuminize_dmg',
       'basic_fleetingGrace_specialLuminize_dmg',
     ] as const satisfies readonly RemielleFormula[]
+
+    // v3.4 char_Phoenix_gen.json (Core F and Krampus Ace) and
+    // char_Jane_gen.json (Gnawed applies to Assault only).
+    it('uses only Sear for Special Luminize CRIT, even with Jane next', () => {
+      const damage = (mode: CritMode, sear: number, gnawed = 0) =>
+        squad(
+          [
+            {
+              key: 'Remielle',
+              mindscape: 1,
+              stats: [
+                ownBuff.combat.crit_.add(1),
+                ownBuff.combat.crit_dmg_.add(1),
+              ],
+            },
+            { key: 'Jane', conds: { [conditionals.Jane.gnawed.name]: gnawed } },
+            {
+              key: 'Phoenix',
+              conds: { [conditionals.Phoenix.sear.name]: sear },
+            },
+          ],
+          [],
+          mode
+        )
+      const plain = damage('nonCrit', 0)
+      for (const [mode, factor] of [
+        ['avg', 1.12],
+        ['crit', 1.4],
+        ['nonCrit', 1],
+      ] as const) {
+        const off = damage(mode, 0, 1)
+        const on = damage(mode, 1, 1)
+        for (const name of special) {
+          const base = plain.formula('Remielle', name)
+          expect(base).toBeGreaterThan(0)
+          expect(off.formula('Remielle', name), name).toEqual(base)
+          expect(on.formula('Remielle', name) / base, name).toBeCloseTo(
+            factor,
+            6
+          )
+        }
+      }
+    })
 
     /**
      * Each Special Voidflare Luminize formula, with Remielle and two Anomaly
@@ -2627,11 +3097,14 @@ describe('Remielle', () => {
 
     // The in-game test of https://codecc2.github.io/Remielle-Cal-DMG/: 5,488
     // ATK, 448 AP, 27 PEN, Lv. 60, Rainbow's End Lv. 12, 3 Anomaly agents,
-    // an enemy with 857.5 DEF and no RES, one hit per Special Voidflare
+    // an enemy with 857.5 DEF and no RES, one hit per Special Voidflare.
+    // At M4, M3 raises the skill to Lv. 14. Recorded 452,110 per hit:
+    // https://codecc2.github.io/Remielle-Cal-DMG/remielle-test-m4.png
     const testEnemy = [enemy.common.def.add(857.5 - 953)]
     it.each([
       [1, 325244],
       [2, 379925],
+      [4, 452110],
     ])("matches the in-game Rainbow's End hit at M%i", (mindscape, inGame) => {
       const dmg = specialDmg({ mindscape, extra: testEnemy })
       const perHit = dmg.basic_rainbowsEnd_specialLuminize_dmg / 3
@@ -2658,20 +3131,52 @@ describe('Remielle', () => {
         ).toBeCloseTo(1)
     })
 
-    it('is the same without a target, as read by the solver', () => {
-      const calc = squadCalculator([
-        { key: 'Remielle', mindscape: 6 },
-        { key: 'Yanagi' },
-        { key: 'Jane' },
-      ])
-      for (const name of special) {
-        const formula = read(formulas.Remielle[name].tag as Tag, undefined)
+    it('uses the next agent’s RES with M1 ignore on the sheet and in Optimize', () => {
+      const remielle = { key: 'Remielle', mindscape: 6 } as const
+      const jane = { key: 'Jane' } as const
+      const yanagi = { key: 'Yanagi' } as const
+      const baseline = squad([remielle, jane, yanagi])
+      // Physical RES cancels the normal multiplier. Electric cancels even M1.
+      for (const [members, ratio] of [
+        [[remielle, jane, yanagi], 1 / 3],
+        [[jane, yanagi, remielle], 1 / 3],
+        [[remielle, yanagi, jane], 0],
+      ] as const) {
+        const calc = squadCalculator(members, [
+          enemy.common.res_.physical.add(1),
+          enemy.common.res_.electric.add(1.5),
+          enemy.common.res_.lumiflux.add(0.2),
+        ])
         const ui = calc.withTag({ src: 'Remielle', dst: 'Remielle' })
-        const solver = calc.withTag({ src: 'Remielle' })
-        expect(ui.compute(formula).val, name).toBeGreaterThan(0)
-        expect(solver.compute(formula).val, name).toBeCloseTo(
-          ui.compute(formula).val
-        )
+        for (const name of special) {
+          const formula = read(formulas.Remielle[name].tag as Tag, undefined)
+          const [optimized] = detach(
+            [read({ ...formula.tag, src: 'Remielle' })],
+            calc,
+            () => undefined
+          )
+          const plain = baseline.formula('Remielle', name)
+          expect(plain).toBeGreaterThan(0)
+          expect(ui.compute(formula).val / plain, name).toBeCloseTo(ratio, 6)
+          expect(calc.compute(optimized).val / plain, name).toBeCloseTo(
+            ratio,
+            6
+          )
+        }
+      }
+    })
+
+    it('withholds solo Special targets when no Attribute Flux is verified', () => {
+      const solo = squad([{ key: 'Remielle', mindscape: 1 }])
+      const listing = solo.calc
+        .withTag({ src: 'Remielle', dst: 'Remielle' })
+        .listFormulas(own.listing.formulas)
+      for (const name of special) {
+        expect(
+          listing.some(({ tag }) => tag.name === name),
+          name
+        ).toBe(false)
+        expect(solo.formula('Remielle', name), name).toBe(0)
       }
     })
 
@@ -2680,25 +3185,28 @@ describe('Remielle', () => {
       for (const name of special) expect(dmg[name], name).toEqual(0)
     })
 
-    it('scales with the number of stored Voidflares', () => {
+    it('counts Special Voidflares independently of ordinary Voidflares', () => {
       const one =
         (cond.storedVoidflares.list as readonly string[]).indexOf('1') + 1
       const three = specialDmg()
-      const single = specialDmg({
-        conds: { [cond.storedVoidflares.name]: one },
-      })
+      expect(specialDmg({ conds: { storedVoidflares: one } })).toEqual(three)
+      const single = specialDmg({ conds: { storedSpecialVoidflares: one } })
       for (const name of special)
         expect(single[name], name).toBeCloseTo(three[name] / 3)
     })
 
-    it('ignores DMG% and Radiant Turn: a level bonus replaces them', () => {
-      const plain = specialDmg()
+    it('uses the level bonus in place of DMG% and Radiant Turn on M6 fourth-hit stores', () => {
+      const conds = { m6SpecialVoidflares: 1 }
+      const plain = specialDmg({ mindscape: 6, conds })
       const boosted = specialDmg({
+        mindscape: 6,
         stats: [ownBuff.combat.common_dmg_.add(1)],
-        conds: { [cond.phaseFlow.name]: 1 },
+        conds: { ...conds, phaseFlow: 2 },
       })
-      for (const name of special)
+      for (const name of special) {
+        expect(plain[name]).toBeGreaterThan(0)
         expect(boosted[name], name).toEqual(plain[name])
+      }
     })
 
     it("rises with Feathered Fate 4pc's 15% Anomaly Buff multiplier", () => {
@@ -2717,8 +3225,38 @@ describe('Remielle', () => {
         expect(featheredFate[name] / plain[name], name).toBeCloseTo(1.15)
     })
 
-    it("M2's DEF ignore applies against a Prismatic enemy", () => {
-      const [off, on] = [0, 1].map((prismatic) =>
+    // v3.4 wengine_OdeOfResurrectedWings_gen.json, phase 1. Hold ATK and
+    // AP fixed to isolate the wearer's Anomaly bonus from squad DMG%.
+    it("applies Ode's 20% Anomaly bonus once to every Special target", () => {
+      const key = 'OdeOfResurrectedWings'
+      const [off, on] = [0, 1].map((active) =>
+        specialDmg({
+          stats: [
+            ...wengineTagMapNodeEntries({
+              key,
+              level: 60,
+              modification: 5,
+              phase: 1,
+            }),
+            conditionalEntries(
+              key,
+              'Remielle',
+              null
+            )(conditionals[key].refringeTriggered.name, active),
+            conditionalEntries(
+              key,
+              'Remielle',
+              null
+            )('luminizeBuildup', active ? 1 : 2),
+          ],
+        })
+      )
+      for (const name of special)
+        expect(on[name] / off[name], name).toBeCloseTo(1.2, 6)
+    })
+
+    it.each(prismaticWindows)("M2's DEF ignore applies %s", (_, window) => {
+      const [off, on] = [0, window].map((prismatic) =>
         specialDmg({
           mindscape: 2,
           conds: { [cond.prismatic.name]: prismatic },
@@ -2737,6 +3275,53 @@ describe('Remielle', () => {
         expect(m4[name] / m3[name], name).toBeCloseTo(1.12)
     })
 
+    // 3.4 char_Remielle_gen.json, Core F and M4. The second set is a
+    // separate cast (https://codecc2.github.io/Remielle-Cal-DMG/).
+    it('refills once to full after consuming the entry store before Phase Flow', () => {
+      const entry = specialDmg({ mindscape: 4 })
+      const refill = { m6SpecialVoidflares: 2, storedSpecialVoidflares: 4 }
+      expect(specialDmg({ mindscape: 4, conds: refill })).toEqual(entry)
+      for (const [mindscape, conds] of [
+        [3, { m6SpecialVoidflares: 2 }],
+        [4, { m6SpecialVoidflares: 3 }],
+        [4, { m6SpecialVoidflares: 2, phaseFlow: 1 }],
+        [4, { m6SpecialVoidflares: 2, phaseFlow: 2 }],
+      ] as const) {
+        const dmg = specialDmg({ mindscape, conds })
+        for (const name of special) expect(dmg[name], name).toEqual(0)
+      }
+    })
+
+    it('lists only available Special stores and clears them in Phase Flow', () => {
+      function listed(mindscape: number, source: number, phaseFlow = 0) {
+        const calc = squadCalculator([
+          {
+            key: 'Remielle',
+            mindscape,
+            conds: { m6SpecialVoidflares: source, phaseFlow },
+          },
+          { key: 'Yanagi' },
+          { key: 'Jane' },
+        ]).withTag({ src: 'Remielle', dst: 'Remielle' })
+        return calc
+          .listFormulas(own.listing.formulas)
+          .filter(({ tag }) => tag.name?.endsWith('_specialLuminize_dmg'))
+          .map(({ tag }) => tag.name)
+      }
+      for (const [mindscape, source] of [
+        [1, 0],
+        [4, 2],
+        [6, 1],
+      ]) {
+        expect(new Set(listed(mindscape, source))).toEqual(new Set(special))
+        expect(listed(mindscape - 1, source)).toEqual([])
+        expect(listed(mindscape, source, 1)).toEqual([])
+      }
+      expect(listed(6, 3)).toEqual([])
+      expect(listed(1, 0, 2)).toEqual([])
+      expect(new Set(listed(6, 1, 2))).toEqual(new Set(special))
+    })
+
     it("M6 triggers Rainbow's End and Fleeting Grace twice", () => {
       const [m5, m6] = [5, 6].map((mindscape) => specialDmg({ mindscape }))
       expect(m6.basic_rainbowsEnd_specialLuminize_dmg).toBeCloseTo(
@@ -2748,6 +3333,7 @@ describe('Remielle', () => {
       expect(m6.assist_specialLuminize_dmg).toEqual(
         m5.assist_specialLuminize_dmg
       )
+      expect(m6.ult_specialLuminize_dmg).toEqual(m5.ult_specialLuminize_dmg)
     })
 
     it('M6 Special Voidflares from the 4th Basic Attack hit deal 25%', () => {
@@ -2757,18 +3343,16 @@ describe('Remielle', () => {
         specialDmg({ mindscape: 6, conds: on }),
         specialDmg({ mindscape: 5, conds: on }),
       ]
-      const m5 = specialDmg({ mindscape: 5 })
       for (const name of special) {
         expect(m6basic4[name] / m6[name], name).toBeCloseTo(0.25)
-        // No such Special Voidflares below M6
-        expect(m5basic4[name], name).toEqual(m5[name])
+        // A saved fourth-hit selection cannot silently become entry damage.
+        expect(m5basic4[name], name).toEqual(0)
       }
     })
   })
 
   describe('squad buffs', () => {
     const phaseFlowOn = { [conditionals.Remielle.phaseFlow.name]: 1 }
-    const prismaticOn = { [conditionals.Remielle.prismatic.name]: 1 }
     // Yanagi and Jane are Anomaly; Anby is Stun, Ellen is Attack
     const withMates = (
       remielle: Omit<SquadMember, 'key'>,
@@ -2789,7 +3373,38 @@ describe('Remielle', () => {
           expect(on.final(key, 'common_dmg_'), key).toBeCloseTo(0.24)
       })
 
-      it('gives no DMG outside Phase Flow', () => {
+      // ZZZ 3.4, #172 [B], Radiant Turn, Invitation to Bloom and Naive Oath.
+      it('keeps only Radiant Turn for 60s from the latest Phase Flow entry', () => {
+        const cast = (phaseFlow: number, mindscape = 1) =>
+          withMates(
+            { mindscape, skills: { special: 16 }, conds: { phaseFlow } },
+            ['Yanagi', 'Anby']
+          )
+        const active = cast(1)
+        const lingering = cast(2)
+        const expired = cast(0)
+        for (const key of ['Remielle', 'Yanagi', 'Anby'] as const) {
+          expect(lingering.final(key, 'common_dmg_'), key).toBeCloseTo(0.24)
+          expect(expired.final(key, 'common_dmg_'), key).toBe(0)
+        }
+        expect(active.final('Remielle', 'dazeInc_')).toBeGreaterThan(
+          lingering.final('Remielle', 'dazeInc_')
+        )
+        expect(lingering.final('Remielle', 'dazeInc_')).toEqual(
+          expired.final('Remielle', 'dazeInc_')
+        )
+        const m0 = cast(2, 0)
+        for (const key of ['Yanagi', 'Anby'] as const) {
+          expect(active.formula(key, 'anomalyDmgInst')).toBeGreaterThan(
+            lingering.formula(key, 'anomalyDmgInst')
+          )
+          expect(lingering.formula(key, 'anomalyDmgInst')).toEqual(
+            m0.formula(key, 'anomalyDmgInst')
+          )
+        }
+      })
+
+      it('gives no DMG before the first Phase Flow entry', () => {
         const off = withMates({ skills: { special: 16 } }, ['Anby', 'Ellen'])
         for (const key of ['Remielle', 'Anby', 'Ellen'] as const)
           expect(off.final(key, 'common_dmg_'), key).toEqual(0)
@@ -2865,37 +3480,46 @@ describe('Remielle', () => {
         }
       )
 
-      it('raises every squad member’s Anomaly Buildup Rate by 15% against a Prismatic enemy', () => {
-        for (const [, mates] of tiers) {
-          const on = squad([{ key: 'Remielle', conds: prismaticOn }, ...mates])
-          const off = squad([{ key: 'Remielle' }, ...mates])
-          for (const { key } of [{ key: 'Remielle' as const }, ...mates])
-            expect(
-              on.final(key, 'anomBuildup_') - off.final(key, 'anomBuildup_'),
-              key
-            ).toBeCloseTo(0.15)
+      it.each(prismaticWindows)(
+        'raises the squad’s Anomaly Buildup Rate by 15% %s',
+        (_, prismatic) => {
+          for (const [, mates] of tiers) {
+            const on = squad([
+              { key: 'Remielle', conds: { prismatic } },
+              ...mates,
+            ])
+            const off = squad([{ key: 'Remielle' }, ...mates])
+            for (const { key } of [{ key: 'Remielle' as const }, ...mates])
+              expect(
+                on.final(key, 'anomBuildup_') - off.final(key, 'anomBuildup_'),
+                key
+              ).toBeCloseTo(0.15)
+          }
         }
-      })
+      )
 
-      it('gives nothing without another Anomaly or Covenant of Dayat squad member', () => {
-        const mates = [{ key: 'Anby' }, { key: 'Ellen' }] as const
-        const withRemielle = squad([
-          { key: 'Remielle', conds: { ...phaseFlowOn, ...prismaticOn } },
-          ...mates,
-        ])
-        const alone = squad([{ key: 'Remielle' }])
-        const without = squad(mates)
-        for (const { key } of mates)
+      it.each(prismaticWindows)(
+        'gives nothing without another Anomaly or Covenant of Dayat squad member %s',
+        (_, prismatic) => {
+          const mates = [{ key: 'Anby' }, { key: 'Ellen' }] as const
+          const withRemielle = squad([
+            { key: 'Remielle', conds: { ...phaseFlowOn, prismatic } },
+            ...mates,
+          ])
+          const alone = squad([{ key: 'Remielle' }])
+          const without = squad(mates)
+          for (const { key } of mates)
+            for (const stat of ['atk', 'dazeInc_', 'anomBuildup_'] as const)
+              expect(withRemielle.final(key, stat), `${key} ${stat}`).toEqual(
+                without.final(key, stat)
+              )
+          // Alone she misses the condition too
           for (const stat of ['atk', 'dazeInc_', 'anomBuildup_'] as const)
-            expect(withRemielle.final(key, stat), `${key} ${stat}`).toEqual(
-              without.final(key, stat)
+            expect(withRemielle.final('Remielle', stat), stat).toEqual(
+              alone.final('Remielle', stat)
             )
-        // Alone she misses the condition too
-        for (const stat of ['atk', 'dazeInc_', 'anomBuildup_'] as const)
-          expect(withRemielle.final('Remielle', stat), stat).toEqual(
-            alone.final('Remielle', stat)
-          )
-      })
+        }
+      )
     })
   })
 
@@ -2929,7 +3553,16 @@ describe('Remielle', () => {
       })
 
       it("leaves the other members' Disorder, Vortex and standard DMG unchanged", () => {
-        const [m1, m0] = [withMates(1, phaseFlowOn), withMates(0, phaseFlowOn)]
+        const [m1, m0] = [1, 0].map((mindscape) =>
+          squad([
+            { key: 'Remielle', mindscape, conds: phaseFlowOn },
+            { key: 'Yanagi' },
+            { key: 'Velina' },
+          ])
+        )
+        expect(m0.formula('Yanagi', 'vortexDmgInst_electric')).toBeGreaterThan(
+          0
+        )
         for (const name of [
           'disorderDmgInst_electric',
           'vortexDmgInst_electric',
@@ -2971,8 +3604,8 @@ describe('Remielle', () => {
       })
     })
 
-    describe('M2: Anomaly agents ignore DEF against a Prismatic enemy', () => {
-      const prismaticOn = { [conditionals.Remielle.prismatic.name]: 1 }
+    describe.each(prismaticWindows)('M2 DEF ignore %s', (_, prismatic) => {
+      const prismaticOn = { prismatic }
       // Like Jane's M2: the anomaly damage type only
       const defIgn15 = [
         ...ownBuff.combat.defIgn_.addWithDmgType('anomaly', 0.15),
@@ -3012,12 +3645,11 @@ describe('Remielle', () => {
             ).toEqual(m1.formula(key, name as 'standardDmgInst'))
       })
 
-      it('changes nothing below Mindscape 2 or without Prismatic', () => {
-        const buff = m1.calc
-          .withTag({ src: 'Remielle', dst: 'Yanagi' })
-          .compute(read(Remielle.buffs.m2_anomaly_defIgn_.tag, undefined)).val
-        expect(buff).toEqual(0)
+      it('changes nothing below Mindscape 2 or once the buff expires', () => {
         const [m2Off, m1Off] = [withMates(2, {}), withMates(1, {})]
+        expect(m1.formula('Yanagi', 'anomalyDmgInst')).toEqual(
+          m1Off.formula('Yanagi', 'anomalyDmgInst')
+        )
         expect(m2Off.formula('Yanagi', 'anomalyDmgInst')).toEqual(
           m1Off.formula('Yanagi', 'anomalyDmgInst')
         )

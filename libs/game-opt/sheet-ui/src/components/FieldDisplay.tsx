@@ -365,7 +365,7 @@ export function TagFieldDisplay({
   emphasize?: boolean
 
   // Show field, even if the value is zero
-  showZero?: boolean
+  showZero?: TagField['showZero']
   /** Use when `listFormulas` returns a full `Read`. */
   calcRead?: Read
   /** Adjust displayed value; formula tooltip still uses raw `calcRead`. */
@@ -404,7 +404,13 @@ export function TagFieldDisplay({
       ? valueAdjust(compareCalcValue as number)
       : compareCalcValue
 
-  if (!showZero && !calcValue && !compareValue) return null
+  if (!calcValue && !compareValue) {
+    const visible =
+      typeof showZero === 'function'
+        ? showZero(calc.withTag(contextTag))
+        : showZero
+    if (!visible) return null
+  }
 
   const unitTag = fieldRead.tag ?? field.fieldRef
   const unit = unitOverride ?? getUnitStr(unitTag['q'] || unitTag['name'] || '')

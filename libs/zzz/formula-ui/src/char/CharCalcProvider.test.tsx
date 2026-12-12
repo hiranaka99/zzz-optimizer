@@ -1,5 +1,11 @@
 import { SandboxStorage } from '@genshin-optimizer/common/database'
+import { valueString } from '@genshin-optimizer/common/util'
 import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
+import {
+  ConditionalValuesContext,
+  SetConditionalContext,
+  SrcDstDisplayContext,
+} from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import {
@@ -7,7 +13,9 @@ import {
   DatabaseContext,
   useTeam,
 } from '@genshin-optimizer/zzz/db-ui'
-import { enemy, own } from '@genshin-optimizer/zzz/formula'
+import { enemy, own, Remielle } from '@genshin-optimizer/zzz/formula'
+import { i18n } from '@genshin-optimizer/zzz/i18n'
+import { allStats } from '@genshin-optimizer/zzz/stats'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import {
   CompactDiscCard,
@@ -24,15 +32,21 @@ import {
 } from '@testing-library/react'
 import { Profiler, type ReactNode, Suspense } from 'react'
 import { expect, it, vi } from 'vitest'
+import remielle from '../../../dm-localization/assets/locales/en/char_Remielle_gen.json'
+import english from '../../../localization/assets/locales/en/char_Remielle.json'
+import sheetLabels from '../../../localization/assets/locales/en/sheet.json'
 import {
   useCharCatalogRows,
   useEquippedOptTargetValue,
   useResolvedOptTarget,
   useZzzCalcContext,
 } from '../hooks'
+import { OptTargetSelectedLabel } from '../optTargetDisplay'
 import { loadTeamSheets } from '../teamSheets'
 import { CharCalcProvider } from './CharCalcProvider'
 import { CharStatsDisplay } from './CharStatsDisplay'
+import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
+import { incompleteCharSheets } from './incompleteSheets'
 
 function setup(
   key: CharacterKey = 'Anby',
@@ -75,6 +89,113 @@ function setup(
   return { database, wrapper, character }
 }
 
+// 3.4 stats/Data/Characters/{Jane,Anby}.json; test bonuses and RES are synthetic.
+it.each([
+  ['BasicAttackLeap_0', '1st-Hit'],
+  ['SpecialAttackSliverOfLight_0', 'Sliver of Light'],
+  ['standardDmgInst', 'Damage'],
+] as const)(
+  'shows matching %s scores after reordering and reloading Remielle',
+  async (name, label) => {
+    const key = 'Remielle'
+    await loadTeamSheets([key, 'Jane', 'Anby'], [])
+    i18n.addResourceBundle('en', 'char_Remielle_gen', remielle)
+    const storage = new SandboxStorage()
+    const { database, wrapper } = setup(key, storage)
+    const { teams, chars } = database
+    chars.getOrCreate('Jane')
+    chars.getOrCreate('Anby')
+    teams.setTeammate(key, 'Jane', 0)
+    teams.setTeammate(key, 'Anby', 1)
+    teams.setFrame0(key, {
+      ref: { sheet: key, name, dim: 'standardDmg' },
+      bonusStats: [
+        {
+          tag: { qt: 'combat', q: 'dmg_', attribute: 'physical' },
+          value: 25,
+          disabled: false,
+        },
+        {
+          tag: { qt: 'combat', q: 'dmg_', attribute: 'electric' },
+          value: 50,
+          disabled: false,
+        },
+      ],
+      enemyStats: [
+        { tag: { q: 'res_', attribute: 'physical' }, value: 40 },
+        { tag: { q: 'res_', attribute: 'electric' }, value: 20 },
+      ],
+    })
+
+    function Comparison() {
+      const { ref } = useResolvedOptTarget()
+      const value = useEquippedOptTargetValue()
+      return (
+        <ThemeProvider theme={theme}>
+          <header>
+            {ref && <OptTargetSelectedLabel formulaRef={ref} inline />}
+          </header>
+          <output>{value}</output>
+          <CharStatsDisplay />
+        </ThemeProvider>
+      )
+    }
+    let view = render(<Comparison />, { wrapper })
+    function score(attribute: string) {
+      const selected = view.container.querySelector('header')!.textContent
+      expect(selected).toContain(attribute)
+      const value = Number(view.container.querySelector('output')!.textContent)
+      expect(value).toBeGreaterThan(0)
+      const row = Array.from(view.container.querySelectorAll('li')).find(
+        ({ textContent }) =>
+          textContent?.includes(label) && textContent.includes(attribute)
+      )
+      expect(row?.textContent, label).toContain(value.toFixed(2))
+      return value
+    }
+    await view.findByRole('banner', {}, { timeout: 10000 })
+    const initial = score('Physical')
+    await act(async () => {
+      teams.set(key, {
+        teammates: ([key, 'Anby', 'Jane'] as const).map((characterKey) => ({
+          characterKey,
+        })),
+      })
+    })
+    const reordered = score('Electric')
+    expect(reordered / initial).toBeCloseTo(1.6)
+    view.unmount()
+    const reopened = setup(key, storage)
+    view = render(<Comparison />, { wrapper: reopened.wrapper })
+    await view.findByRole('banner', {}, { timeout: 10000 })
+    expect(score('Electric')).toEqual(reordered)
+  },
+  20000
+)
+
+it('explains why a solo Remielle keeps her target but cannot optimize direct damage', async () => {
+  const key = 'Remielle'
+  await loadTeamSheets([key], [])
+  const { database, wrapper } = setup(key)
+  const ref = {
+    sheet: key,
+    name: 'standardDmgInst',
+    dim: 'standardDmg',
+  } as const
+  database.teams.setFrame0(key, { ref })
+  const { result } = renderHook(
+    () => ({
+      ...useResolvedOptTarget(),
+      value: useEquippedOptTargetValue(),
+    }),
+    { wrapper }
+  )
+  expect(result.current.ref).toEqual(ref)
+  expect(result.current.tag).toBeUndefined()
+  expect(result.current.value).toBeUndefined()
+  expect(incompleteCharSheets.Remielle?.note).toMatch(/solo.*unverified/i)
+})
+
 // 3.4 stats/Data/Characters/{Billy,Ben}.json and Wengine/{CannonRotor,BigCylinder}.json.
 it.each([
   ['Billy', 'CannonRotor', 'BigCylinder'],
@@ -112,6 +233,60 @@ it.each([
     expect(result.current.value).toBeUndefined()
   }
 )
+
+it('reopens the selected Special Voidflare cast without reviving a canceled refill', async () => {
+  const key = 'Remielle'
+  await loadTeamSheets([key, 'Yanagi', 'Jane'], [])
+  const storage = new SandboxStorage()
+  const { database } = setup(key, storage)
+  database.chars.set(key, { promotion: 5, mindscape: 6 })
+  database.chars.getOrCreate('Yanagi')
+  database.chars.getOrCreate('Jane')
+  database.teams.setTeammate(key, 'Yanagi', 0)
+  database.teams.setTeammate(key, 'Jane', 1)
+  const ref = {
+    sheet: key,
+    name: 'basic_rainbowsEnd_specialLuminize_dmg',
+    dim: 'derivedDmg',
+  } as const
+  database.teams.setFrame0(key, { ref })
+  function reopen() {
+    const { wrapper } = setup(key, storage)
+    const { result, unmount } = renderHook(
+      () => ({
+        ref: useResolvedOptTarget().ref,
+        value: useEquippedOptTargetValue(),
+      }),
+      { wrapper }
+    )
+    expect(result.current.ref).toEqual(ref)
+    const { value } = result.current
+    unmount()
+    return value
+  }
+  const set = (name: string, value: number) =>
+    database.teams.setFrameConditional(key, 0, key, name, key, null, value)
+  const entry = reopen()!
+  expect(entry).toBeGreaterThan(0)
+  // 3.4 char_Remielle_gen.json:270,285,347. Radiant Turn alone follows
+  // Phase Flow, so the entry store has already been cleared.
+  set('phaseFlow', 2)
+  expect(reopen()).toBeUndefined()
+  set('m6SpecialVoidflares', 1)
+  expect(reopen()).toBeCloseTo(entry / 4)
+  set('phaseFlow', 0)
+  expect(reopen()).toBeCloseTo(entry / 4)
+  set('m6SpecialVoidflares', 3)
+  expect(reopen()).toBeUndefined()
+  set('m6SpecialVoidflares', 2)
+  expect(reopen()).toEqual(entry)
+  set('phaseFlow', 1)
+  expect(reopen()).toBeUndefined()
+  set('phaseFlow', 0)
+  expect(reopen()).toBeUndefined()
+  set('m6SpecialVoidflares', 99)
+  expect(reopen()).toBeUndefined()
+})
 
 it('does not turn unsupported saved choices into Ether Tint or Ultimate Abloom', async () => {
   await loadTeamSheets(['Velina', 'Piper'], [])
@@ -333,3 +508,108 @@ it('preserves the calculator across target and config edits, and applies combat 
   })
   expect(result.current === beforeStun).toBe(false)
 })
+
+it('keeps saved ordinary Luminize targets in sync with the sheet after a legacy reload', async ({
+  onTestFinished,
+}) => {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    }
+  )
+  onTestFinished(() => {
+    vi.unstubAllGlobals()
+  })
+  await loadTeamSheets(['Remielle', 'Jane', 'Yanagi'], [])
+  i18n.addResourceBundle('en', 'char_Remielle', english)
+  i18n.addResourceBundle('en', 'char_Remielle_gen', remielle)
+  i18n.addResourceBundle('en', 'sheet', sheetLabels)
+  const storage = new SandboxStorage()
+  const key = 'Remielle'
+  const names = [
+    'assist_luminize_dmg',
+    'ult_luminize_dmg',
+    'basic_rainbowsEnd_luminize_dmg',
+    'basic_fleetingGrace_luminize_dmg',
+  ] as const
+  const ref = (name: (typeof names)[number]) =>
+    ({ sheet: key, name, dim: 'derivedDmg' }) as const
+  storage.set('zzz_team_Remielle', {
+    teammates: [{ characterKey: key }, { characterKey: 'Jane' }],
+    frames: [
+      {
+        ref: ref(names[0]),
+        conditionals: [
+          {
+            sheet: key,
+            src: key,
+            dst: null,
+            condKey: 'voidflareAnomalyDmg',
+            condValue: 12345,
+          },
+        ],
+      },
+    ],
+  })
+  const { database, wrapper } = setup(key, storage)
+  database.chars.getOrCreate('Jane')
+  database.chars.getOrCreate('Yanagi')
+  const { teams } = database
+  const { result } = renderHook(useEquippedOptTargetValue, { wrapper })
+  const view = render(
+    <ThemeProvider theme={theme}>
+      <SrcDstDisplayContext.Provider
+        value={{ srcDisplay: { Remielle: key }, dstDisplay: {} }}
+      >
+        <SetConditionalContext.Provider value={vi.fn()}>
+          <ConditionalValuesContext.Provider
+            value={teams.get(key)!.frames[0].conditionals}
+          >
+            <CharMechanicsGroupedDisplay charKey={key} />
+          </ConditionalValuesContext.Provider>
+        </SetConditionalContext.Provider>
+      </SrcDstDisplayContext.Provider>
+    </ThemeProvider>,
+    { wrapper }
+  )
+  expect(view.container.textContent).toContain('Jane · Physical')
+  expect(view.container.textContent).toContain('12345')
+  for (const name of names) {
+    act(() => teams.setFrame0(key, { ref: ref(name) }))
+    expect(result.current).toBeGreaterThan(0)
+    expect(view.getByText(english[name]).closest('li')!.textContent).toContain(
+      valueString(result.current!)
+    )
+  }
+  act(() => teams.setTeammate(key, 'Yanagi', 1))
+  expect(result.current).toBeUndefined()
+  expect(view.container.textContent).toContain('Multiple possible sources')
+  expect(view.queryByText(english[names[0]])).toBeNull()
+  act(() =>
+    teams.setFrameConditional(
+      key,
+      0,
+      key,
+      'voidflareContributor',
+      key,
+      null,
+      Number(allStats.char.Jane.id)
+    )
+  )
+  expect(result.current).toBeGreaterThan(0)
+  act(() => teams.setTeammate(key, null, 0))
+  expect(result.current).toBeUndefined()
+  expect(view.container.textContent).toContain('saved source is no longer')
+  const empty = Remielle.conditionals.storedVoidflares.list.indexOf('0') + 1
+  act(() =>
+    teams.setFrameConditional(key, 0, key, 'storedVoidflares', key, null, empty)
+  )
+  expect(result.current).toBe(0)
+  expect(view.container.textContent).toContain('No stored Voidflares')
+  for (const name of names)
+    expect(view.getByText(english[name]).closest('li')!.textContent).toContain(
+      '0'
+    )
+}, 20000)

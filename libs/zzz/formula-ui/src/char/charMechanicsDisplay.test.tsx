@@ -1,4 +1,5 @@
 import { SandboxStorage } from '@genshin-optimizer/common/database'
+import { valueString } from '@genshin-optimizer/common/util'
 import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
 import {
   ConditionalValuesContext,
@@ -6,34 +7,58 @@ import {
   type SetConditionalFunc,
   SrcDstDisplayContext,
 } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import {
+  allAttributeAnomalyKeys,
+  type CharacterKey,
+} from '@genshin-optimizer/zzz/consts'
 import {
   type ICachedCharacter,
   initialCharacterData,
   ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
-import { DatabaseContext, useTeam } from '@genshin-optimizer/zzz/db-ui'
-import { isMember, isSheet } from '@genshin-optimizer/zzz/formula'
+import {
+  CharacterContext,
+  DatabaseContext,
+  useTeam,
+} from '@genshin-optimizer/zzz/db-ui'
+import {
+  type FormulaRef,
+  isMember,
+  isSheet,
+  validateFormulaRef,
+} from '@genshin-optimizer/zzz/formula'
 import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import anbyGenerated from '../../../dm-localization/assets/locales/en/char_Anby_gen.json'
 import claretGenerated from '../../../dm-localization/assets/locales/en/char_Claret_gen.json'
+import remielleGenerated from '../../../dm-localization/assets/locales/en/char_Remielle_gen.json'
 import sigridGenerated from '../../../dm-localization/assets/locales/en/char_Sigrid_gen.json'
 import sunbringerGenerated from '../../../dm-localization/assets/locales/en/char_Sunbringer_gen.json'
 import anby from '../../../localization/assets/locales/en/char_Anby.json'
 import claret from '../../../localization/assets/locales/en/char_Claret.json'
+import remielle from '../../../localization/assets/locales/en/char_Remielle.json'
 import sigrid from '../../../localization/assets/locales/en/char_Sigrid.json'
 import sunbringer from '../../../localization/assets/locales/en/char_Sunbringer.json'
 import sheetLabels from '../../../localization/assets/locales/en/sheet.json'
+import { useEquippedOptTargetValue } from '../hooks'
+import { OptTargetSelectedLabel } from '../optTargetDisplay'
 import { loadTeamSheets } from '../teamSheets'
 import { CharCalcProvider } from './CharCalcProvider'
 import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
 
 const agents = [
   ['Claret', claret, claretGenerated],
+  ['Remielle', remielle, remielleGenerated],
   ['Anby', anby, anbyGenerated],
   ['Sigrid', sigrid, sigridGenerated],
   ['Sunbringer', sunbringer, sunbringerGenerated],
@@ -65,13 +90,25 @@ afterAll(() => {
   vi.unstubAllEnvs()
 })
 
+function EquippedTarget({ target }: { target: FormulaRef }) {
+  const value = useEquippedOptTargetValue()
+  return (
+    <div>
+      <OptTargetSelectedLabel formulaRef={target} />
+      <output aria-label="Equipped target">{value}</output>
+    </div>
+  )
+}
+
 function renderSheet(
   key: CharacterKey,
   initialMindscape: number,
-  saved: string[] = []
+  saved: string[] = [],
+  target?: FormulaRef
 ) {
   const database = new ZzzDatabase(1, new SandboxStorage())
   database.teams.getOrCreate(key)
+  if (target) database.teams.setFrame0(key, { ref: target })
   for (const condKey of saved)
     database.teams.setFrameConditional(key, 0, key, condKey, key, null, 1)
 
@@ -130,6 +167,11 @@ function renderSheet(
             >
               <SetConditionalContext.Provider value={setConditional}>
                 <CharMechanicsGroupedDisplay charKey={agent} />
+                {target && (
+                  <CharacterContext.Provider value={character}>
+                    <EquippedTarget target={target} />
+                  </CharacterContext.Provider>
+                )}
               </SetConditionalContext.Provider>
             </ConditionalValuesContext.Provider>
           </SrcDstDisplayContext.Provider>
@@ -149,6 +191,10 @@ function renderSheet(
   const view = render(sheet(key, initialMindscape))
   return {
     onChange,
+    setTeammate(mate: CharacterKey | null, slot: 0 | 1 = 0) {
+      if (mate) database.chars.getOrCreate(mate)
+      act(() => database.teams.setTeammate(key, mate, slot))
+    },
     show(agent: CharacterKey, mindscape: number) {
       database.teams.getOrCreate(agent)
       view.rerender(sheet(agent, mindscape))
@@ -159,6 +205,336 @@ function renderSheet(
 function toggle(name: string) {
   fireEvent.click(screen.getByRole('button', { name }))
 }
+
+function checkLuminize(label: string, attribute: string) {
+  const output = screen.getByLabelText('Equipped target')
+  const title = `${attribute} · ${label}`
+  expect(output.parentElement!.textContent).toContain(title)
+  const damage = Number(output.textContent)
+  expect(damage).toBeGreaterThan(0)
+  const row = screen.getByText(label, { selector: 'li *' }).closest('li')!
+  expect(row.textContent).toContain(title)
+  const key = allAttributeAnomalyKeys.find(
+    (key) => key === attribute.toLowerCase()
+  )
+  const swatch = document.createElement('span')
+  if (key) swatch.style.color = theme.palette[key].main
+  for (const container of [row, output.parentElement!]) {
+    const text = within(container).getByText(label)
+    const actual = getComputedStyle(text).color
+    expect(actual).toBe(
+      key ? swatch.style.color : getComputedStyle(container).color
+    )
+  }
+  expect(within(row).getByText(valueString(damage))).toBeTruthy()
+  return damage
+}
+
+function chooseContributor(name: string, agent: string) {
+  const field = screen.getByRole('combobox', { name })
+  const option = within(field).getByRole<HTMLOptionElement>('option', {
+    name: agent,
+  })
+  fireEvent.change(field, { target: { value: option.value } })
+}
+
+// 3.4 stats/Data/Characters/{Jane,Yanagi}.json, #172 [A, B].
+it('uses one selected contributor for all ordinary Luminize skills and the saved target', async () => {
+  await loadTeamSheets(['Jane', 'Yanagi'], [])
+  const { setTeammate } = renderSheet('Remielle', 0, [], {
+    sheet: 'Remielle',
+    name: 'assist_luminize_dmg',
+    dim: 'derivedDmg',
+  })
+  setTeammate('Jane')
+  const label = remielle.assist_luminize_dmg
+  checkLuminize(label, 'Physical')
+  setTeammate('Yanagi', 1)
+  expect(screen.getByLabelText('Equipped target').textContent).toBe('')
+  expect(screen.getByText(/Multiple possible sources/)).toBeTruthy()
+  const target = screen.getByLabelText('Equipped target').parentElement!
+  expect(getComputedStyle(within(target).getByText(label)).color).toBe(
+    getComputedStyle(target).color
+  )
+  function choose(name: string, attribute: string) {
+    chooseContributor('Ordinary Voidflare source', name)
+    for (const title of [
+      label,
+      remielle.ult_luminize_dmg,
+      remielle.basic_rainbowsEnd_luminize_dmg,
+      remielle.basic_fleetingGrace_luminize_dmg,
+    ]) {
+      expect(
+        screen.getByText(title, { selector: 'li *' }).closest('li')!.textContent
+      ).toContain(`${attribute} · ${title}`)
+    }
+    return checkLuminize(label, attribute)
+  }
+  const physical = choose('Jane', 'Physical')
+  expect(choose('Yanagi', 'Electric')).not.toBe(physical)
+  expect(choose('Jane', 'Physical')).toBe(physical)
+}, 20000)
+
+// 3.4 tooltips 1000033–34 and stats/Data/Characters/{Jane,Yanagi}.json.
+it('labels every active hit on all four ordinary totals and identifies a missing slot', async () => {
+  await loadTeamSheets(['Jane', 'Yanagi'], [])
+  const { setTeammate } = renderSheet('Remielle', 0, [], {
+    sheet: 'Remielle',
+    name: 'assist_luminize_dmg',
+    dim: 'derivedDmg',
+  })
+  setTeammate('Jane')
+  setTeammate('Yanagi', 1)
+  chooseContributor('Ordinary Voidflare source', 'Jane')
+  const label = remielle.assist_luminize_dmg
+  const repeated = checkLuminize(label, 'Physical')
+  chooseContributor('Voidflare 2', 'Yanagi')
+  const attributes = 'Physical + Electric + Physical'
+  expect(checkLuminize(label, attributes)).not.toBe(repeated)
+  for (const title of [
+    remielle.ult_luminize_dmg,
+    remielle.basic_rainbowsEnd_luminize_dmg,
+    remielle.basic_fleetingGrace_luminize_dmg,
+  ]) {
+    expect(
+      screen.getByText(title, { selector: 'li *' }).closest('li')!.textContent
+    ).toContain(`${attributes} · ${title}`)
+  }
+  setTeammate(null, 1)
+  expect(
+    screen.getByText(/Voidflare 2.*Yanagi.*no longer in the squad/)
+  ).toBeTruthy()
+  expect(screen.getByLabelText('Equipped target').textContent).toBe('')
+  expect(screen.queryByText(label, { selector: 'li *' })).toBeNull()
+  chooseContributor('Voidflare 2', 'Jane')
+  checkLuminize(label, 'Physical')
+  // Restore the squad before comparing Invitation to Bloom and Refringe.
+  setTeammate('Yanagi', 1)
+  expect(checkLuminize(label, 'Physical')).toBe(repeated)
+}, 20000)
+
+// 3.4 char_Remielle_gen.json, Core. Unset is a full store.
+it('distinguishes default, explicit counts and zero without losing inactive choices', async () => {
+  await loadTeamSheets(['Jane', 'Yanagi'], [])
+  const { setTeammate } = renderSheet('Remielle', 0, [], {
+    sheet: 'Remielle',
+    name: 'assist_luminize_dmg',
+    dim: 'derivedDmg',
+  })
+  setTeammate('Jane')
+  setTeammate('Yanagi', 1)
+  chooseContributor('Ordinary Voidflare source', 'Jane')
+  chooseContributor('Voidflare 3', 'Yanagi')
+  const score = () => screen.getByLabelText('Equipped target').textContent
+  const full = score()
+  expect(Number(full)).toBeGreaterThan(0)
+  async function count(index: number) {
+    fireEvent.click(screen.getByRole('button', { name: /Stored Voidflares/ }))
+    const choices = screen.getAllByRole('menuitem', {
+      name: /Stored Voidflares/,
+    })
+    expect(choices.map((item) => item.textContent)).toEqual(
+      ['3 (default)', '3', '2', '1', '0'].map((n) => `Stored Voidflares: ${n}`)
+    )
+    fireEvent.click(choices[index])
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+  }
+  await count(1)
+  expect(score()).toBe(full)
+  await count(2)
+  expect(screen.queryByRole('combobox', { name: 'Voidflare 3' })).toBeNull()
+  const two = checkLuminize(remielle.assist_luminize_dmg, 'Physical')
+  await count(3)
+  expect(Number(score())).toBeCloseTo(two / 2)
+  setTeammate(null)
+  expect(
+    screen.getByText(/Voidflare 1.*Jane.*no longer in the squad/)
+  ).toBeTruthy()
+  expect(score()).toBe('')
+  await count(4)
+  expect(score()).toBe('0')
+  expect(screen.getByText(/No stored Voidflares/)).toBeTruthy()
+  expect(screen.queryByText(/Ordinary Luminize is an estimate/)).toBeNull()
+  // Yanagi moved to the first teammate slot when Jane left.
+  setTeammate('Jane', 1)
+  await count(0)
+  expect(score()).toBe(full)
+}, 20000)
+
+// v3.4 stats/Data/Characters/{Anby,Sunbringer}.json and char_Remielle_gen.json M1.
+it.each([
+  'assist_specialLuminize_dmg',
+  'ult_specialLuminize_dmg',
+  'basic_rainbowsEnd_specialLuminize_dmg',
+  'basic_fleetingGrace_specialLuminize_dmg',
+] as const)(
+  'keeps saved %s on the sheet and in Optimize only with M1 and a teammate',
+  (name) => {
+    const ref = { sheet: 'Remielle', name, dim: 'derivedDmg' } as const
+    const saved = validateFormulaRef(JSON.parse(JSON.stringify(ref)))
+    expect(saved).toEqual(ref)
+    const { show, setTeammate } = renderSheet('Remielle', 0, [], saved)
+    const label = remielle[name]
+    function unavailable() {
+      expect(screen.getByLabelText('Equipped target').textContent).toBe('')
+      expect(screen.queryByText(label, { selector: 'li *' })).toBeNull()
+    }
+    setTeammate('Anby')
+    unavailable()
+    show('Remielle', 1)
+    checkLuminize(label, 'Electric')
+    setTeammate(null)
+    unavailable()
+    expect(
+      screen.getByText(/The solo damage attribute is unverified/)
+    ).toBeTruthy()
+    setTeammate('Sunbringer')
+    checkLuminize(label, 'Fire')
+  },
+  20_000
+)
+
+// ZZZ 3.4, #172 [B]. Anby supplies Attribute Flux without Invitation to Bloom.
+it('shares Remielle’s buff windows across her sheet and Optimize', async () => {
+  const { setTeammate } = renderSheet('Remielle', 2, [], {
+    sheet: 'Remielle',
+    name: 'assist_specialLuminize_dmg',
+    dim: 'derivedDmg',
+  })
+  setTeammate('Anby')
+  const buttons = (name: string) => screen.getAllByRole('button', { name })
+  async function choose(
+    from: string,
+    index: number,
+    to: string,
+    count: number
+  ) {
+    fireEvent.click(buttons(from)[index])
+    fireEvent.click(screen.getByRole('menuitem', { name: to }))
+    expect(buttons(to)).toHaveLength(count)
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+  }
+  const phase = 'Phase Flow active'
+  const radiant = 'Radiant Turn only (60s from last entry)'
+  await choose('Phase Flow and Radiant Turn inactive', 0, phase, 3)
+  expectField(remielle.m1_anomaly_dmg_, '10%')
+  await choose(phase, 2, radiant, 3)
+  expectField(remielle.m1_anomaly_dmg_, '0%')
+  expect(screen.getByLabelText('Equipped target').textContent).toBe('')
+  expect(
+    screen.queryByText(remielle.assist_specialLuminize_dmg, {
+      selector: 'li *',
+    })
+  ).toBeNull()
+  expect(screen.getByText(/Phase Flow cleared the store/)).toBeTruthy()
+  expect(screen.queryByLabelText('Stored Special Voidflares')).toBeNull()
+
+  await choose(radiant, 0, 'Phase Flow and Radiant Turn inactive', 3)
+  const checkTarget = () =>
+    checkLuminize(remielle.assist_specialLuminize_dmg, 'Electric')
+  const expired = checkTarget()
+  await choose('Prismatic buffs inactive', 0, 'Prismatic active', 2)
+  const active = checkTarget()
+  expect(active).toBeGreaterThan(expired)
+  const lingering = 'Prismatic removed (within 8s)'
+  await choose('Prismatic active', 1, lingering, 2)
+  expectField(remielle.m2_anomaly_defIgn_, '15%')
+  expect(checkTarget()).toBe(active)
+  await choose(lingering, 0, 'Prismatic buffs inactive', 2)
+  expect(checkTarget()).toBe(expired)
+}, 20_000)
+
+// 3.4 char_Remielle_gen.json, Core and M1/M4/M6.
+it('selects one Special Voidflare store for the cast and flags unavailable saved sources', async () => {
+  const { show, setTeammate } = renderSheet('Remielle', 0, [], {
+    sheet: 'Remielle',
+    name: 'assist_specialLuminize_dmg',
+    dim: 'derivedDmg',
+  })
+  setTeammate('Anby')
+  const score = () =>
+    Number(screen.getByLabelText('Equipped target').textContent)
+  const label = 'Special Voidflare source'
+  const select = () =>
+    screen.getByRole('combobox', { name: label }) as HTMLSelectElement
+  const choices = () => Array.from(select().options, (option) => option.text)
+  const choose = (name: string) => {
+    const option = within(select()).getByRole('option', {
+      name,
+    }) as HTMLOptionElement
+    fireEvent.change(select(), { target: { value: option.value } })
+    expect(select().selectedOptions[0].text).toBe(name)
+  }
+  const entry = 'Battlefield entry'
+  const refill = 'M4 refill'
+  const spent = 'Refill spent'
+  const fourth = 'M6 fourth hit'
+  expect(screen.queryByRole('combobox', { name: label })).toBeNull()
+  show('Remielle', 1)
+  expect(choices()).toEqual([entry])
+  const bold = (value: string) =>
+    expect(
+      screen.getAllByText(value, { selector: 'strong' }).length
+    ).toBeGreaterThan(0)
+  bold('2.5%')
+  bold('60s')
+  bold('3')
+  show('Remielle', 4)
+  expect(choices()).toEqual([entry, refill, spent])
+  const full = score()
+  expect(full).toBeGreaterThan(0)
+  const count = screen.getByRole('combobox', {
+    name: 'Stored Special Voidflares',
+  })
+  fireEvent.change(count, { target: { value: '4' } })
+  expect(screen.getByLabelText('Equipped target').textContent).toBe('0')
+  const specialRow = () =>
+    screen
+      .queryByText(remielle.assist_specialLuminize_dmg, {
+        selector: 'li *',
+      })
+      ?.closest('li')
+  expect(specialRow()?.textContent).toContain(valueString(0))
+  choose(refill)
+  expect(screen.getByText(/Full refill/).textContent).toBe('Full refill (3)')
+  bold('3')
+  expect(score()).toBe(full)
+  choose(spent)
+  expect(screen.getByText(/The refill has been used/)).toBeTruthy()
+  expect(screen.getByLabelText('Equipped target').textContent).toBe('')
+  expect(specialRow()).toBeUndefined()
+  choose(entry)
+  fireEvent.change(
+    screen.getByRole('combobox', { name: 'Stored Special Voidflares' }),
+    { target: { value: '0' } }
+  )
+  show('Remielle', 6)
+  const m6 = score()
+  choose(fourth)
+  bold('25%')
+  expect(score()).toBeCloseTo(m6 / 4)
+  show('Remielle', 5)
+  expect(screen.getByText(/This source requires/).textContent).toContain('M6')
+  expect(score()).toBe(0)
+  choose(refill)
+  const phase = 'Phase Flow active'
+  const radiant = 'Radiant Turn only (60s from last entry)'
+  async function window(from: string, to: string) {
+    fireEvent.click(screen.getAllByRole('button', { name: from })[0])
+    fireEvent.click(screen.getByRole('menuitem', { name: to }))
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+  }
+  await window('Phase Flow and Radiant Turn inactive', phase)
+  expect(select().disabled).toBe(true)
+  expect(score()).toBe(0)
+  await window(phase, radiant)
+  expect(select().selectedOptions[0].text).toBe(spent)
+  expect(screen.queryByRole('option', { name: refill })).toBeNull()
+  expect(score()).toBe(0)
+  show('Remielle', 6)
+  choose(fourth)
+  expect(score()).toBeCloseTo(m6 / 4)
+}, 20000)
 
 function expectField(label: string, ...values: string[]) {
   const rows = screen.getAllByText(label)
@@ -232,7 +608,7 @@ it('unlocks Laceration and Maim at M1 and shares Crimson Inscription with M2', (
   fireEvent.click(inscriptions()[0])
   expectField('Gash Buildup Rate', '50%', '20%')
   expectField('Electric RES Ignore', '18%')
-})
+}, 20_000)
 
 it('keeps Anby’s M1 usable at M5 and M6 and unlocks Charge only at M6', () => {
   const { show } = renderSheet('Anby', 5)

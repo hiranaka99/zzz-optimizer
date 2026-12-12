@@ -1,20 +1,230 @@
+import { createTestDBStorage } from '@genshin-optimizer/common/database'
 import {
   allDiscSlotKeys,
   discSlotToMainStatKeys,
 } from '@genshin-optimizer/zzz/consts'
-import { initialWengine, type OptConfig } from '@genshin-optimizer/zzz/db'
+import {
+  initialWengine,
+  type OptConfig,
+  ZzzDatabase,
+} from '@genshin-optimizer/zzz/db'
 import { theme } from '@genshin-optimizer/zzz/theme'
-import { act, fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import {
   openBuildsTab,
   renderOptimize,
   setupAnby,
+  setupRemielle,
   targetTurboVolt,
 } from './optimizeTestUtils'
 
 afterEach(() => vi.unstubAllGlobals())
+
+function sheetScore(label: string) {
+  const section = screen
+    .getByRole('heading', { name: /^Character Mechanics/ })
+    .closest('section')!
+  const row = within(section).getByText(label).closest('li')!
+  return within(row).getByText(/^\d+(\.\d+)?$/).textContent!
+}
+
+// 3.4 wengine_OdeOfResurrectedWings_gen.json, phase 1.
+it('can activate Ode after buildup in Optimize without changing the stored bonus', async () => {
+  const { database, storage } = setupRemielle()
+  database.teams.setTeammate('Remielle', null, 1)
+  const view = await renderOptimize(database, false)
+  const score = () =>
+    Number(sheetScore('Luminize (Assist: Flower & Feather Dance)'))
+  const off = score()
+  expect(off).toBeGreaterThan(0)
+  fireEvent.click(
+    screen.getByRole('button', {
+      name: /Ordinary Luminize buildup: Match impact/,
+    })
+  )
+  fireEvent.click(
+    screen.getByRole('menuitem', {
+      name: /Ordinary Luminize buildup: Inactive/,
+    })
+  )
+  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+  fireEvent.click(
+    screen.getByRole('button', { name: /Refringe bonuses active at impact/ })
+  )
+  expect(score() / off).toBeCloseTo(1.2, 3)
+  view.unmount()
+  await renderOptimize(new ZzzDatabase(1, storage), false)
+  expect(score() / off).toBeCloseTo(1.2, 3)
+}, 20000)
+
+it('ranks both sheet scores for Jane selected in Optimize and hides them when she leaves', async () => {
+  vi.stubGlobal('Worker', SolverWorker)
+  const { database, storage, atkDisc } = setupRemielle()
+  const view = await renderOptimize(database, false)
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Select an optimization target' })
+  )
+  const menu = within(await screen.findByRole('menu'))
+  const label = 'Luminize (Assist: Flower & Feather Dance)'
+  const estimate = /Ordinary Luminize is an estimate/
+  expect(menu.getByText('Ordinary Voidflare source')).toBeTruthy()
+  expect(menu.queryByText(estimate)).toBeNull()
+  expect(menu.queryByText(label)).toBeNull()
+  const select = menu.getByRole('combobox', {
+    name: 'Ordinary Voidflare source',
+  })
+  fireEvent.click(select)
+  const jane = within(select).getByRole<HTMLOptionElement>('option', {
+    name: 'Jane',
+  })
+  fireEvent.change(select, { target: { value: jane.value } })
+  expect(menu.getByText('Jane · Physical')).toBeTruthy()
+  expect(menu.getByText(estimate)).toBeTruthy()
+  expect(
+    menu.getAllByRole('menuitem', { name: /Physical · Luminize/ })
+  ).toHaveLength(4)
+  fireEvent.click(menu.getByText(label))
+  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+  const low = sheetScore(label)
+  expect(screen.getByText(estimate)).toBeTruthy()
+  act(() => {
+    database.discs.set(atkDisc, { location: 'Remielle' })
+  })
+  const high = sheetScore(label)
+  expect(Number(high)).toBeGreaterThan(Number(low))
+  await openBuildsTab(screen.getByRole('tab', { name: 'Optimize & Builds' }))
+  expect(screen.getByRole('note').textContent).toMatch(estimate)
+  const optimize = () =>
+    screen.getByRole<HTMLButtonElement>('button', { name: /^optimize$/i })
+  fireEvent.click(optimize())
+  const first = await screen.findByText(/Build 1:/, {}, { timeout: 10000 })
+  expect(within(first).getByText(high)).toBeTruthy()
+  expect(within(screen.getByText(/Build 2:/)).getByText(low)).toBeTruthy()
+  view.unmount()
+  const reopened = new ZzzDatabase(1, storage)
+  const [main, janeSlot, yanagiSlot] = reopened.teams.get('Remielle')!.teammates
+  reopened.teams.set('Remielle', { teammates: [main, yanagiSlot, janeSlot] })
+  await renderOptimize(reopened)
+  expect(
+    screen.getByRole('button', { name: /Target Physical · Luminize/ })
+  ).toBeTruthy()
+  expect(screen.getByText(/previous search/i)).toBeTruthy()
+  expect(within(screen.getByText(/Build 1:/)).getByText(high)).toBeTruthy()
+  act(() => {
+    reopened.chars.set('Jane', { level: 50 })
+  })
+  expect(screen.getByRole('status').textContent).toMatch(
+    /Jane.*different levels/
+  )
+  expect(screen.queryByText(estimate)).toBeNull()
+  expect(screen.queryByText(/Build [12]:/)).toBeNull()
+  act(() => {
+    reopened.chars.set('Jane', { level: 60 })
+  })
+  expect(screen.getByText(/Build 1:/)).toBeTruthy()
+  act(() => reopened.teams.setTeammate('Remielle', null, 1))
+  expect(screen.getByRole('status').textContent).toMatch(
+    /Jane.*no longer in the squad/
+  )
+  expect(optimize().disabled).toBe(true)
+  expect(screen.queryByText(/Build [12]:/)).toBeNull()
+  const replace = screen.getByRole('combobox', {
+    name: 'Ordinary Voidflare source',
+  })
+  const auto = within(replace).getByRole<HTMLOptionElement>('option', {
+    name: 'Automatic',
+  })
+  fireEvent.change(replace, { target: { value: auto.value } })
+  expect(
+    screen.getByRole('button', { name: /Target Electric · Luminize/ })
+  ).toBeTruthy()
+  expect(optimize().disabled).toBe(false)
+}, 30000)
+
+it('keeps mixed ordinary hits in Optimize across reload and blocks the cast when a selected source leaves', async () => {
+  vi.stubGlobal('Worker', SolverWorker)
+  const { database, storage } = setupRemielle()
+  const view = await renderOptimize(database, false)
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Select an optimization target' })
+  )
+  const menu = within(await screen.findByRole('menu'))
+  function choose(parent: HTMLElement, name: string, agent: string) {
+    const select = within(parent).getByRole('combobox', { name })
+    const option = within(select).getByRole<HTMLOptionElement>('option', {
+      name: agent,
+    })
+    fireEvent.change(select, { target: { value: option.value } })
+  }
+  const popup = screen.getByRole('menu')
+  choose(popup, 'Voidflare 1', 'Jane')
+  choose(popup, 'Voidflare 2', 'Yanagi')
+  expect(menu.queryByRole('menuitem', { name: / · Luminize/ })).toBeNull()
+  choose(popup, 'Voidflare 3', 'Jane')
+  const mixed = /Physical \+ Electric \+ Physical · Luminize/
+  expect(menu.getAllByRole('menuitem', { name: mixed })).toHaveLength(4)
+  const label = 'Luminize (Ultimate: Dazzling Curtain Call)'
+  fireEvent.click(menu.getByText(label))
+  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+  const score = sheetScore(label)
+  expect(Number(score)).toBeGreaterThan(0)
+  await openBuildsTab(screen.getByRole('tab', { name: 'Optimize & Builds' }))
+  const optimize = () =>
+    screen.getByRole<HTMLButtonElement>('button', { name: /^optimize$/i })
+  fireEvent.click(optimize())
+  const second = await screen.findByText(/Build 2:/, {}, { timeout: 10000 })
+  expect(within(second).getByText(score)).toBeTruthy()
+  view.unmount()
+
+  const reopened = new ZzzDatabase(1, storage)
+  const [main, jane, yanagi] = reopened.teams.get('Remielle')!.teammates
+  reopened.teams.set('Remielle', { teammates: [main, yanagi, jane] })
+  await renderOptimize(reopened)
+  expect(screen.getByRole('button', { name: mixed })).toBeTruthy()
+  expect(within(screen.getByText(/Build 2:/)).getByText(score)).toBeTruthy()
+  act(() => reopened.teams.setTeammate('Remielle', null, 0))
+  const warning = screen.getByRole('status')
+  expect(warning.textContent).toMatch(
+    /Voidflare 2.*Yanagi.*no longer in the squad/
+  )
+  expect(optimize().disabled).toBe(true)
+  expect(screen.queryByText(/Build [12]:/)).toBeNull()
+  choose(warning, 'Voidflare 2', 'Jane')
+  expect(
+    screen.getByRole('button', { name: /Target Physical · Luminize/ })
+  ).toBeTruthy()
+  expect(optimize().disabled).toBe(false)
+}, 30000)
+
+it('hides saved scores while a Luminize target is unavailable and restores the previous search when eligible', async () => {
+  const database = new ZzzDatabase(1, createTestDBStorage('zzz'))
+  const key = 'Remielle'
+  database.dbMeta.set({ optCharKey: key })
+  const character = database.chars.getOrCreate(key)
+  database.chars.getOrCreate('Jane')
+  database.teams.getOrCreate(key)
+  database.teams.setTeammate(key, 'Jane', 0)
+  const configId = database.optConfigs.new({})
+  database.teams.setTeammateOptConfigId(key, key, configId)
+  // v3.4 char_Remielle_gen.json, Naive Oath grants the entry store at M1.
+  database.teams.setFrame0(key, {
+    ref: { sheet: key, name: 'assist_specialLuminize_dmg', dim: 'derivedDmg' },
+  })
+  database.optConfigs.newOrSetGeneratedBuildList(configId, {
+    buildDate: 1,
+    builds: [{ value: 12345, discIds: character.equippedDiscs }],
+  })
+  await renderOptimize(database)
+  expect(await screen.findByText(/saved target is unavailable/i)).toBeTruthy()
+  expect(screen.queryByText(/Build 1:/)).toBeNull()
+  act(() => {
+    database.chars.set(key, { mindscape: 1 })
+  })
+  expect(await screen.findByText(/Build 1:/)).toBeTruthy()
+  expect(screen.getByText(/previous search/i)).toBeTruthy()
+}, 30000)
 
 async function openOptimize(
   filters: Partial<OptConfig> = {},
