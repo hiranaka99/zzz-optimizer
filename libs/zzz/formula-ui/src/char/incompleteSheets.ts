@@ -40,10 +40,6 @@ export const incompleteCharSheets: Partial<
     note: "The previous squad member's ATK or Sheer Force is a manual input, not read from the squad.",
     issues: [],
   },
-  JuFufu: {
-    note: 'The 3.4 enhanced kit (Impact from ATK, Stun multiplier, Potential effects) is not modelled yet.',
-    issues: [15],
-  },
   NangongYu: { note: kitNotModelled, issues: [55] },
   Norma: { note: kitNotModelled, issues: [57] },
   Promeia: { note: kitNotModelled, issues: [53] },

@@ -1,3 +1,17 @@
 {
-  "coreCond": "In Tiger's Roar state"
+  "coreCond": "In Tiger's Roar state",
+  "core_enhanced_impact": "Impact from initial ATK (Potential Lv. 1+)",
+  "core_crit_dmg_": "Squad CRIT DMG (Core)",
+  "core_chain_dmg_": "Squad Chain Attack DMG Bonus",
+  "core_ult_dmg_": "Squad Ultimate DMG Bonus",
+  "core_impact": "Ju Fufu's Impact",
+  "tigersRoarHit": "A character in Tiger's Roar has hit this enemy during the current Stun",
+  "chainHit": "Ju Fufu's Chain Attack hit this enemy",
+  "m2_crit_dmg_": "Squad CRIT DMG (M2)",
+  "m4_crit_dmg_": "Ju Fufu's CRIT DMG (M4)",
+  "popcornHit": "DMG per popcorn hit",
+  "potential_chain_final_dmg_": "Squad Chain Attack Final DMG Increase",
+  "potential_ult_final_dmg_": "Squad Ultimate Final DMG Increase",
+  "potential_basic_hu_wei_dazeInc_": "Basic Attack: Hu Wei Daze Increase",
+  "potential_dash_hu_wei_dazeInc_": "Dash Attack: Mountain King's Game - Hu Wei Daze Increase"
 }

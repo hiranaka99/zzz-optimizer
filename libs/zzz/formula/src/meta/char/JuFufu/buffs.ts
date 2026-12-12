@@ -1,5 +1,16 @@
 // WARNING: Generated file, do not modify
 export const buffs = {
+  core_enhanced_impact: {
+    sheet: 'JuFufu',
+    name: 'core_enhanced_impact',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'impact',
+      sheet: 'JuFufu',
+      name: 'core_enhanced_impact',
+    },
+  },
   core_crit_dmg_: {
     sheet: 'JuFufu',
     name: 'core_crit_dmg_',
@@ -44,6 +55,17 @@ export const buffs = {
       q: 'impact',
       sheet: 'JuFufu',
       name: 'core_impact',
+    },
+  },
+  ability_stun_: {
+    sheet: 'JuFufu',
+    name: 'ability_stun_',
+    tag: {
+      et: 'display',
+      qt: 'common',
+      q: 'stun_',
+      sheet: 'JuFufu',
+      name: 'ability_stun_',
     },
   },
   m1_crit_: {
@@ -100,6 +122,52 @@ export const buffs = {
       sheet: 'JuFufu',
       damageType1: 'chain',
       name: 'm6_chain_dmg_',
+    },
+  },
+  potential_chain_final_dmg_: {
+    sheet: 'JuFufu',
+    name: 'potential_chain_final_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'buff_',
+      sheet: 'JuFufu',
+      damageType1: 'chain',
+      name: 'potential_chain_final_dmg_',
+    },
+  },
+  potential_ult_final_dmg_: {
+    sheet: 'JuFufu',
+    name: 'potential_ult_final_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'buff_',
+      sheet: 'JuFufu',
+      damageType1: 'ult',
+      name: 'potential_ult_final_dmg_',
+    },
+  },
+  potential_basic_hu_wei_dazeInc_: {
+    sheet: 'JuFufu',
+    name: 'potential_basic_hu_wei_dazeInc_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'dazeInc_',
+      sheet: 'JuFufu',
+      name: 'potential_basic_hu_wei_dazeInc_',
+    },
+  },
+  potential_dash_hu_wei_dazeInc_: {
+    sheet: 'JuFufu',
+    name: 'potential_dash_hu_wei_dazeInc_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'dazeInc_',
+      sheet: 'JuFufu',
+      name: 'potential_dash_hu_wei_dazeInc_',
     },
   },
 } as const

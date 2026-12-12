@@ -349,7 +349,7 @@ export function TagFieldDisplay({
   field,
   component = ListItem,
   emphasize,
-  showZero = process.env['NODE_ENV'] === 'development',
+  showZero = field.showZero ?? process.env['NODE_ENV'] === 'development',
   calcRead: calcReadOverride,
   valueAdjust,
   rowSx,
