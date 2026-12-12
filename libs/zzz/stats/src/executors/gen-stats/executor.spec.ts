@@ -8,7 +8,7 @@ describe('GenStats Executor', () => {
   it('ships only the skill parameters used by the calculator', () => {
     const { Anby } = getCharactersData()
     expect(Anby).not.toHaveProperty('calcedParams')
-    expect(Anby.skillParams.basic.BasicAttackTurboVolt[0]).toEqual({
+    expect(Anby.skillParams.basic['BasicAttackTurboVolt'][0]).toEqual({
       DamagePercentage: 0.312,
       DamagePercentageGrowth: 0.029,
       StunRatio: 0.156,
