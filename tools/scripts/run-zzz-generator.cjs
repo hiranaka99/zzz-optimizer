@@ -53,13 +53,37 @@ childProcess.spawn = (command, args, options) => {
 process.on('exit', () => writeFileSync('counts.json', JSON.stringify(counts)))
 
 const outputPath = 'libs/zzz/formula/src/meta'
-const executor =
-  generator === 'stats'
-    ? require(join(repo, 'libs/zzz/stats/src/executors/gen-stats/executor.ts'))
-    : require(
-        join(workspace, 'libs/zzz/formula/src/executors/gen-desc/executor.ts')
-      )
-executor.default({ outputPath }).then(
+if (generator === 'hakushin') {
+  const responses = {
+    'character.json': { 1011: { en: 'Anby', zh: '安比' } },
+    'en/character/1011.json': { level_exp: [{ hp_max: 42 }] },
+    'equipment.json': { 31000: { en: { name: 'Woodpecker Electro' } } },
+    'en/equipment/31000.json': { name: 'Woodpecker Electro' },
+    'weapon.json': {},
+    'bangboo.json': {},
+    'monster.json': {},
+    'en/noun.json': { 1: { name: 'Windbloom' } },
+  }
+  globalThis.fetch = async (url) => {
+    const key = new URL(url).pathname.split('/').slice(3).join('/')
+    if (!Object.hasOwn(responses, key))
+      throw new Error(`Unexpected URL: ${url}`)
+    return Response.json(responses[key])
+  }
+}
+const executors = {
+  assets: 'assets/src/executors/gen-assets',
+  hakushin: 'dm/src/executors/gen-hakushin',
+  stats: 'stats/src/executors/gen-stats',
+  formula: 'formula/src/executors/gen-desc',
+  locale: 'dm-localization/src/executors/gen-locale',
+  'assets-data': 'assets-data/src/executors/gen-assets-data',
+}
+const root = generator === 'formula' ? workspace : repo
+const executor = require(
+  join(root, 'libs/zzz', executors[generator], 'executor.ts')
+)
+executor.default({ outputPath, fetchAssets: 'local' }).then(
   ({ success }) => {
     if (!success) throw new Error('Generation failed')
   },
