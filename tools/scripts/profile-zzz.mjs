@@ -568,7 +568,7 @@ async function measureSearch(browser) {
         })
         .click()
     }
-    await button('Disc Filter Config').click()
+    await button('Disc filters').click()
     const edit = await button(/Use equipped Discs/i).evaluate(async (btn) => {
       const frame = () => new Promise(requestAnimationFrame)
       await frame()

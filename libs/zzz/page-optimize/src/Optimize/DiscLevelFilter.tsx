@@ -7,6 +7,7 @@ import {
 import { DiscLevelSlider } from '@genshin-optimizer/zzz/ui'
 import { CardContent, Divider, Typography } from '@mui/material'
 import { memo, useContext } from 'react'
+import { useTranslation } from 'react-i18next'
 
 export const DiscLevelFilter = memo(function DiscLevelFilter({
   disabled = false,
@@ -14,14 +15,13 @@ export const DiscLevelFilter = memo(function DiscLevelFilter({
   disabled?: boolean
 }) {
   const { database } = useDatabaseContext()
+  const { t } = useTranslation('page_optimize')
   const { optConfigId, optConfig } = useContext(OptConfigContext)
   return (
     <CardThemed bgt="light">
       <CardContent sx={{ display: 'flex', gap: 1 }}>
         <Typography sx={{ fontWeight: 'bold' }}>
-          Disc Level Filter
-          {/* TODO: Translate */}
-          {/* {t('levelFilter')} */}
+          {t('discLevelRange')}
         </Typography>
       </CardContent>
       <Divider />
