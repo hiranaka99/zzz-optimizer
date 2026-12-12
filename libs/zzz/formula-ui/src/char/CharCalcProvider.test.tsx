@@ -1,13 +1,31 @@
 import { SandboxStorage } from '@genshin-optimizer/common/database'
 import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
-import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
-import { DatabaseContext, useTeam } from '@genshin-optimizer/zzz/db-ui'
+import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import {
+  CharacterContext,
+  DatabaseContext,
+  useTeam,
+} from '@genshin-optimizer/zzz/db-ui'
 import { enemy, own } from '@genshin-optimizer/zzz/formula'
-import { act, renderHook } from '@testing-library/react'
-import type { ReactNode } from 'react'
-import { expect, it } from 'vitest'
+import { theme } from '@genshin-optimizer/zzz/theme'
+import {
+  CompactDiscCard,
+  CompactWengineCard,
+  statHighlightScope,
+} from '@genshin-optimizer/zzz/ui'
+import { ThemeProvider } from '@mui/material'
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  waitFor,
+} from '@testing-library/react'
+import { Profiler, type ReactNode } from 'react'
+import { expect, it, vi } from 'vitest'
 import { useCharCatalogRows, useZzzCalcContext } from '../hooks'
 import { CharCalcProvider } from './CharCalcProvider'
+import { CharStatsDisplay } from './CharStatsDisplay'
 
 function setup() {
   const database = new ZzzDatabase(1, new SandboxStorage())
@@ -38,8 +56,60 @@ function setup() {
       </DatabaseContext.Provider>
     )
   }
-  return { database, wrapper }
+  return { database, wrapper, character }
 }
+
+it('highlights matching stats across gear and the stat list without a React commit', async () => {
+  const { database, wrapper, character } = setup()
+  const wengineId = database.wengines.new(initialWengine('DemaraBatteryMarkII'))
+  const id = database.discs.new({
+    slotKey: '2',
+    setKey: 'AstralVoice',
+    rarity: 'S',
+    level: 15,
+    mainStatKey: 'atk',
+    substats: [{ key: 'atk_', upgrades: 2 }],
+    location: '',
+    lock: false,
+    trash: false,
+  })
+  const onRender = vi.fn()
+  const { container } = render(
+    <ThemeProvider theme={theme}>
+      <CharacterContext.Provider value={character}>
+        <Profiler id="stats" onRender={onRender}>
+          <div {...statHighlightScope}>
+            <CompactDiscCard slotKey="2" disc={database.discs.get(id)!} />
+            <CompactWengineCard wengineId={wengineId} />
+            <CharStatsDisplay />
+          </div>
+        </Profiler>
+      </CharacterContext.Provider>
+    </ThemeProvider>,
+    { wrapper }
+  )
+  await waitFor(() =>
+    expect(
+      container.querySelectorAll('[data-stat="atk"]').length
+    ).toBeGreaterThanOrEqual(3)
+  )
+  const attack = container.querySelectorAll('[data-stat="atk"]')
+  const percent = container.querySelector('[data-stat="atk_"]')!
+  const hp = container.querySelector('[data-stat="hp"]')!
+  const highlight = (el: Element) =>
+    getComputedStyle(el).getPropertyValue('--stat-highlight')
+  onRender.mockClear()
+  fireEvent.mouseOver(percent)
+  for (const row of Array.from(attack)) expect(highlight(row)).toBeTruthy()
+  expect(highlight(hp)).toBe('')
+  fireEvent.mouseOut(percent)
+  expect(highlight(attack[0])).toBe('')
+  fireEvent.mouseOver(attack[2])
+  expect(highlight(percent)).toBeTruthy()
+  fireEvent.mouseOut(attack[2])
+  expect(highlight(percent)).toBe('')
+  expect(onRender).not.toHaveBeenCalled()
+})
 
 it('shares live catalog rows across consumers only for the same calculator and agent', () => {
   const { wrapper } = setup()

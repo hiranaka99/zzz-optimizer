@@ -8,13 +8,12 @@ import { useCharacterContext } from '@genshin-optimizer/zzz/db-ui'
 import type { FormulaRef, Tag as ZzzTag } from '@genshin-optimizer/zzz/formula'
 import { listingJoinId, sameFormula } from '@genshin-optimizer/zzz/formula'
 import {
-  getHighlightRGBA,
-  isHighlight,
-  StatHighlightContext,
+  statHighlightSx,
+  statOverlaySx,
   ZCard,
 } from '@genshin-optimizer/zzz/ui'
 import { ListItem } from '@mui/material'
-import { memo, useCallback, useContext, useMemo } from 'react'
+import { memo, useCallback, useMemo } from 'react'
 import type { CatalogJoinedRow } from '../catalogListing'
 import { dimReadForDisplay } from '../catalogListing'
 import { TagTitle } from '../components/TagTitle'
@@ -104,21 +103,17 @@ const CatalogFieldRow = memo(function CatalogFieldRow({
     [readByJoinId]
   )
 
-  const { statHighlight, setStatHighlight } = useContext(StatHighlightContext)
   const sampleTag = displayed[0]?.tag
   const tagQStatKey = sampleTag ? statKeyFromListingTag(sampleTag) : ''
-  const isHL = tagQStatKey ? isHighlight(statHighlight, tagQStatKey) : false
   const isOpt = sameFormula(optRef, entry)
-
-  const onMouseEnter = useCallback(() => {
-    if (tagQStatKey) setStatHighlight(tagQStatKey)
-  }, [tagQStatKey, setStatHighlight])
-  const onMouseLeave = useCallback(() => {
-    setStatHighlight('')
-  }, [setStatHighlight])
+  const fieldRefs = useMemo(
+    () => displayed.map(({ dim, tag }) => ({ label: dimLabel(dim), ref: tag })),
+    [displayed]
+  )
 
   const rowSx = useMemo(
     () => ({
+      ...(tagQStatKey ? statHighlightSx(tagQStatKey) : {}),
       ...(isOpt ? optTargetRowSx : {}),
       position: 'relative' as const,
       '::after': {
@@ -128,12 +123,10 @@ const CatalogFieldRow = memo(function CatalogFieldRow({
         left: 0,
         width: '100%',
         height: '100%',
-        backgroundColor: getHighlightRGBA(isHL),
-        transition: 'background-color 0.3s ease-in-out',
-        pointerEvents: 'none' as const,
+        ...statOverlaySx,
       },
     }),
-    [isHL, isOpt]
+    [tagQStatKey, isOpt]
   )
 
   if (!displayed.length) return null
@@ -148,8 +141,7 @@ const CatalogFieldRow = memo(function CatalogFieldRow({
         calcRead={read}
         showZero
         component={ListItem}
-        onMouseEnter={onMouseEnter}
-        onMouseLeave={onMouseLeave}
+        data-stat={tagQStatKey || undefined}
         rowSx={rowSx}
       />
     )
@@ -157,19 +149,12 @@ const CatalogFieldRow = memo(function CatalogFieldRow({
 
   return (
     <MultiTagFieldDisplay
-      field={{
-        title,
-        fieldRefs: displayed.map(({ dim, tag }) => ({
-          label: dimLabel(dim),
-          ref: tag,
-        })),
-      }}
+      field={{ title, fieldRefs }}
       getRead={getRead}
       showZero
       component={ListItem}
       rowSx={rowSx}
-      onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
+      data-stat={tagQStatKey || undefined}
     />
   )
 })
