@@ -1,5 +1,6 @@
 import { cmpEq, cmpGE, max, prod, sum } from '@genshin-optimizer/pando/engine'
 import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import { gnawed } from '../char/janeConditionals'
 import {
   allBoolConditionals,
   allNumConditionals,
@@ -11,7 +12,6 @@ import type { DisorderAttribute } from './anomaly'
 
 export const { anomTimePassed } = allNumConditionals('anomaly', true, 0, 30)
 const { vortexWindsweptFirst } = allBoolConditionals('anomaly')
-const { gnawed } = allBoolConditionals('Jane')
 
 // A single Vortex has the same clock from either member's target list.
 const { vortexElapsed, windsweptFirst, vortexExtension } = allStatics('anomaly')
