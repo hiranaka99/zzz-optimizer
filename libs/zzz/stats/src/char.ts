@@ -43,6 +43,6 @@ export type SkillParam = {
   AttributeInfliction: number
 }
 
-export function getCharStat(ck: CharacterKey) {
+export function getCharStat<K extends CharacterKey>(ck: K) {
   return allStats.char[ck]
 }

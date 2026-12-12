@@ -35,9 +35,21 @@ const qualifyingTeammates = sum(
   team.common.count.withSpecialty('stun')
 )
 
-const { aerialPatrolSpear, skyKnight, contamination, overflow } =
-  allBoolConditionals(key)
+const {
+  aerialPatrolSpear,
+  skyKnight,
+  contamination,
+  overflow,
+  tempered,
+  successfulBlock,
+} = allBoolConditionals(key)
 
+const tempered_dmg_ = ownBuff.combat.common_dmg_.add(
+  tempered.ifOn(percent(dm.tempered.dmg_))
+)
+const successfulBlock_dazeInc_ = ownBuff.combat.dazeInc_.add(
+  successfulBlock.ifOn(percent(dm.successfulBlock.dazeInc_))
+)
 const m1_overflow_addlMult_ = ownBuff.combat.addlMult_.add(
   cmpGE(char.mindscape, 1, overflow.ifOn(percent(dm.m1.overflow_addlMult_)))
 )
@@ -107,10 +119,28 @@ const sheet = register(
     spear('chain', 'ChainAttackEncroachingIce', 'chain'),
     spear('chain', 'UltimateFrozenHeavens', 'ult'),
     ...stages.map(({ stage, bonus }) =>
-      spear('basic', stage, 'basic', 0, m1_overflow_addlMult_, bonus)
+      spear(
+        'basic',
+        stage,
+        'basic',
+        0,
+        tempered_dmg_,
+        successfulBlock_dazeInc_,
+        m1_overflow_addlMult_,
+        bonus
+      )
     )
   ),
 
+  // Only list the bonuses here. The selected stage applies each once.
+  registerBuff('tempered_dmg_', tempered_dmg_, undefined, undefined, false),
+  registerBuff(
+    'successfulBlock_dazeInc_',
+    successfulBlock_dazeInc_,
+    undefined,
+    undefined,
+    false
+  ),
   registerBuff(
     'core_stunned_mult_',
     ownBuff.dmg.stunned_mult_.add(

@@ -102,6 +102,32 @@ const sheet = createBaseSheet(key, {
       ],
     },
   ],
+  perSkillAbility: {
+    basic: {
+      BasicAttackConvergingSpear: [
+        {
+          type: 'conditional',
+          conditional: {
+            label: ch('successfulBlock'),
+            metadata: cond.successfulBlock,
+            fields: [buffField('successfulBlock_dazeInc_')],
+          },
+        },
+      ],
+    },
+    chain: {
+      ChainAttackEncroachingIce: [
+        {
+          type: 'conditional',
+          conditional: {
+            label: ch('tempered'),
+            metadata: cond.tempered,
+            fields: [buffField('tempered_dmg_')],
+          },
+        },
+      ],
+    },
+  },
 })
 
 export default sheet
