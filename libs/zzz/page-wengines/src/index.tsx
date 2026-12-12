@@ -3,16 +3,11 @@ import {
   useDataManagerValues,
 } from '@genshin-optimizer/common/database-ui'
 import { ImgIcon, SortByButton } from '@genshin-optimizer/common/ui'
-import {
-  filterFunction,
-  objKeyMap,
-  sortFunction,
-} from '@genshin-optimizer/common/util'
+import { filterFunction, sortFunction } from '@genshin-optimizer/common/util'
 import { specialtyDefIcon } from '@genshin-optimizer/zzz/assets/common'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import {
   allSpecialtyKeys,
-  allWengineKeys,
   allWengineRarityKeys,
 } from '@genshin-optimizer/zzz/consts'
 import type { WengineSortKey } from '@genshin-optimizer/zzz/db'
@@ -31,6 +26,7 @@ import { InventoryGrid } from '@genshin-optimizer/zzz/ui/inventory-grid'
 import { LocationOptionsProvider } from '@genshin-optimizer/zzz/ui/location'
 import { WengineToggle } from '@genshin-optimizer/zzz/ui/toggles'
 import {
+  useWengineNames,
   WENGINE_ROW_CARD_HEIGHT_PX,
   WengineRowCard,
   wengineFilterConfigs,
@@ -71,23 +67,27 @@ const WengineEditor = lazy(() =>
 )
 const sortKeys = Object.keys(wengineSortMap)
 export default function PageWengine() {
-  const { t } = useTranslation([
+  const { t, i18n } = useTranslation([
     'page_wengine',
     'disc',
     'ui',
-    'wengineNames_gen',
     'common',
     'charNames_gen',
   ])
+  const names = useWengineNames()
+  const collator = useMemo(
+    () => new Intl.Collator(i18n.language),
+    [i18n.language]
+  )
   const labels = useMemo(
     () => ({
-      names: objKeyMap(allWengineKeys, (key) => t(`wengineNames_gen:${key}`)),
+      names,
       location: t('disc:filterLocation.location'),
       locked: t('ui:locked'),
       unlocked: t('ui:unlocked'),
       edit: t('edit'),
     }),
-    [t]
+    [names, t]
   )
   const { database } = useDatabaseContext()
   // Keep the filter state after closing, but defer the first import until needed.
@@ -138,19 +138,25 @@ export default function PageWengine() {
               showEquipped,
               locations,
             },
-            wengineFilterConfigs()
+            wengineFilterConfigs(names)
           )
         )
         .sort(
-          sortFunction(
-            wengineSortMap[sortType as WengineSortKey] ?? [],
-            ascending,
-            wengineSortConfigs()
-          )
+          sortType === 'name'
+            ? (a, b) =>
+                (ascending ? 1 : -1) *
+                collator.compare(names[a.key], names[b.key])
+            : sortFunction(
+                wengineSortMap[sortType] ?? [],
+                ascending,
+                wengineSortConfigs(names)
+              )
         )
         .map((key) => key.id),
     [
       allWegines,
+      names,
+      collator,
       specialty,
       rarity,
       deferredSearchTerm,
