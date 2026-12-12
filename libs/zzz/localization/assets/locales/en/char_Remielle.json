@@ -16,8 +16,17 @@
   "storedVoidflares_default": "<strong>Stored Voidflares</strong>: {{count}} (default)",
   "specialLuminizeNote": "<strong>Special Voidflares</strong> hold Remielle's own Anomaly, so their <strong>Luminize</strong> is calculated from her ATK, Anomaly Proficiency, level, PEN and Refringe Coefficient, not from the Voidflare base. DMG% does not raise it: it takes a fixed DMG bonus of 2.5% per level instead. Pick the Special Voidflare Luminize of the skill that uses them. <strong>Stored Voidflares</strong> counts them too; a store with both kinds is not modelled.",
   "m6SpecialVoidflares": "The <strong>Special Voidflares</strong> come from the 4th hit of her Basic Attack",
-  "phaseFlow": "Remielle is in <strong>Phase Flow</strong>",
-  "prismatic": "The enemy has <strong>Prismatic</strong>",
+  "radiantTurnNote": "Entering <strong>Phase Flow</strong> starts or refreshes <strong>Radiant Turn</strong> for 60s. After Phase Flow ends, select Radiant Turn only for the remaining time. The squad keeps its DMG bonus. Remielle's Daze bonus and Mindscape 1's teammate bonus end with Phase Flow.",
+  "phaseFlow": {
+    "inactive": "Phase Flow and Radiant Turn inactive",
+    "active": "Phase Flow active",
+    "radiantTurn": "Radiant Turn only (60s from last entry)"
+  },
+  "prismatic": {
+    "inactive": "Prismatic buffs inactive",
+    "active": "Prismatic active",
+    "lingering": "Prismatic removed (within 8s)"
+  },
   "ability_atk": "Squad ATK (Invitation to Bloom)",
   "m1_anomaly_dmg_": "Other squad members' Attribute Anomaly DMG",
   "m2_anomaly_defIgn_": "Anomaly agents' DEF ignore on Anomaly DMG"

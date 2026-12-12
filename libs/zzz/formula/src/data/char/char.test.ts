@@ -2207,6 +2207,11 @@ describe('Kafka', () => {
 
 describe('Remielle', () => {
   const dm = mappedStats.char.Remielle
+  // ZZZ 3.4, #172 [B], Invitation to Bloom and Fall Into the Noise.
+  const prismaticWindows = [
+    ['while Prismatic is active', 1],
+    ['for 8s after Prismatic ends', 2],
+  ] as const
   type RemielleFormula = keyof (typeof formulas)['Remielle'] & string
 
   describe('hand-typed multipliers from the skill text', () => {
@@ -2817,8 +2822,8 @@ describe('Remielle', () => {
         expect(featheredFate[name] / plain[name], name).toBeCloseTo(1.15)
     })
 
-    it("M2's DEF ignore applies against a Prismatic enemy", () => {
-      const [off, on] = [0, 1].map((prismatic) =>
+    it.each(prismaticWindows)("M2's DEF ignore applies %s", (_, window) => {
+      const [off, on] = [0, window].map((prismatic) =>
         specialDmg({
           mindscape: 2,
           conds: { [cond.prismatic.name]: prismatic },
@@ -2868,7 +2873,6 @@ describe('Remielle', () => {
 
   describe('squad buffs', () => {
     const phaseFlowOn = { [conditionals.Remielle.phaseFlow.name]: 1 }
-    const prismaticOn = { [conditionals.Remielle.prismatic.name]: 1 }
     // Yanagi and Jane are Anomaly; Anby is Stun, Ellen is Attack
     const withMates = (
       remielle: Omit<SquadMember, 'key'>,
@@ -2889,7 +2893,38 @@ describe('Remielle', () => {
           expect(on.final(key, 'common_dmg_'), key).toBeCloseTo(0.24)
       })
 
-      it('gives no DMG outside Phase Flow', () => {
+      // ZZZ 3.4, #172 [B], Radiant Turn, Invitation to Bloom and Naive Oath.
+      it('keeps only Radiant Turn for 60s from the latest Phase Flow entry', () => {
+        const cast = (phaseFlow: number, mindscape = 1) =>
+          withMates(
+            { mindscape, skills: { special: 16 }, conds: { phaseFlow } },
+            ['Yanagi', 'Anby']
+          )
+        const active = cast(1)
+        const lingering = cast(2)
+        const expired = cast(0)
+        for (const key of ['Remielle', 'Yanagi', 'Anby'] as const) {
+          expect(lingering.final(key, 'common_dmg_'), key).toBeCloseTo(0.24)
+          expect(expired.final(key, 'common_dmg_'), key).toBe(0)
+        }
+        expect(active.final('Remielle', 'dazeInc_')).toBeGreaterThan(
+          lingering.final('Remielle', 'dazeInc_')
+        )
+        expect(lingering.final('Remielle', 'dazeInc_')).toEqual(
+          expired.final('Remielle', 'dazeInc_')
+        )
+        const m0 = cast(2, 0)
+        for (const key of ['Yanagi', 'Anby'] as const) {
+          expect(active.formula(key, 'anomalyDmgInst')).toBeGreaterThan(
+            lingering.formula(key, 'anomalyDmgInst')
+          )
+          expect(lingering.formula(key, 'anomalyDmgInst')).toEqual(
+            m0.formula(key, 'anomalyDmgInst')
+          )
+        }
+      })
+
+      it('gives no DMG before the first Phase Flow entry', () => {
         const off = withMates({ skills: { special: 16 } }, ['Anby', 'Ellen'])
         for (const key of ['Remielle', 'Anby', 'Ellen'] as const)
           expect(off.final(key, 'common_dmg_'), key).toEqual(0)
@@ -2965,37 +3000,46 @@ describe('Remielle', () => {
         }
       )
 
-      it('raises every squad member’s Anomaly Buildup Rate by 15% against a Prismatic enemy', () => {
-        for (const [, mates] of tiers) {
-          const on = squad([{ key: 'Remielle', conds: prismaticOn }, ...mates])
-          const off = squad([{ key: 'Remielle' }, ...mates])
-          for (const { key } of [{ key: 'Remielle' as const }, ...mates])
-            expect(
-              on.final(key, 'anomBuildup_') - off.final(key, 'anomBuildup_'),
-              key
-            ).toBeCloseTo(0.15)
+      it.each(prismaticWindows)(
+        'raises the squad’s Anomaly Buildup Rate by 15% %s',
+        (_, prismatic) => {
+          for (const [, mates] of tiers) {
+            const on = squad([
+              { key: 'Remielle', conds: { prismatic } },
+              ...mates,
+            ])
+            const off = squad([{ key: 'Remielle' }, ...mates])
+            for (const { key } of [{ key: 'Remielle' as const }, ...mates])
+              expect(
+                on.final(key, 'anomBuildup_') - off.final(key, 'anomBuildup_'),
+                key
+              ).toBeCloseTo(0.15)
+          }
         }
-      })
+      )
 
-      it('gives nothing without another Anomaly or Covenant of Dayat squad member', () => {
-        const mates = [{ key: 'Anby' }, { key: 'Ellen' }] as const
-        const withRemielle = squad([
-          { key: 'Remielle', conds: { ...phaseFlowOn, ...prismaticOn } },
-          ...mates,
-        ])
-        const alone = squad([{ key: 'Remielle' }])
-        const without = squad(mates)
-        for (const { key } of mates)
+      it.each(prismaticWindows)(
+        'gives nothing without another Anomaly or Covenant of Dayat squad member %s',
+        (_, prismatic) => {
+          const mates = [{ key: 'Anby' }, { key: 'Ellen' }] as const
+          const withRemielle = squad([
+            { key: 'Remielle', conds: { ...phaseFlowOn, prismatic } },
+            ...mates,
+          ])
+          const alone = squad([{ key: 'Remielle' }])
+          const without = squad(mates)
+          for (const { key } of mates)
+            for (const stat of ['atk', 'dazeInc_', 'anomBuildup_'] as const)
+              expect(withRemielle.final(key, stat), `${key} ${stat}`).toEqual(
+                without.final(key, stat)
+              )
+          // Alone she misses the condition too
           for (const stat of ['atk', 'dazeInc_', 'anomBuildup_'] as const)
-            expect(withRemielle.final(key, stat), `${key} ${stat}`).toEqual(
-              without.final(key, stat)
+            expect(withRemielle.final('Remielle', stat), stat).toEqual(
+              alone.final('Remielle', stat)
             )
-        // Alone she misses the condition too
-        for (const stat of ['atk', 'dazeInc_', 'anomBuildup_'] as const)
-          expect(withRemielle.final('Remielle', stat), stat).toEqual(
-            alone.final('Remielle', stat)
-          )
-      })
+        }
+      )
     })
   })
 
@@ -3080,8 +3124,8 @@ describe('Remielle', () => {
       })
     })
 
-    describe('M2: Anomaly agents ignore DEF against a Prismatic enemy', () => {
-      const prismaticOn = { [conditionals.Remielle.prismatic.name]: 1 }
+    describe.each(prismaticWindows)('M2 DEF ignore %s', (_, prismatic) => {
+      const prismaticOn = { prismatic }
       // Like Jane's M2: the anomaly damage type only
       const defIgn15 = [
         ...ownBuff.combat.defIgn_.addWithDmgType('anomaly', 0.15),
@@ -3121,12 +3165,11 @@ describe('Remielle', () => {
             ).toEqual(m1.formula(key, name as 'standardDmgInst'))
       })
 
-      it('changes nothing below Mindscape 2 or without Prismatic', () => {
-        const buff = m1.calc
-          .withTag({ src: 'Remielle', dst: 'Yanagi' })
-          .compute(read(Remielle.buffs.m2_anomaly_defIgn_.tag, undefined)).val
-        expect(buff).toEqual(0)
+      it('changes nothing below Mindscape 2 or once the buff expires', () => {
         const [m2Off, m1Off] = [withMates(2, {}), withMates(1, {})]
+        expect(m1.formula('Yanagi', 'anomalyDmgInst')).toEqual(
+          m1Off.formula('Yanagi', 'anomalyDmgInst')
+        )
         expect(m2Off.formula('Yanagi', 'anomalyDmgInst')).toEqual(
           m1Off.formula('Yanagi', 'anomalyDmgInst')
         )

@@ -1,4 +1,5 @@
 import { SandboxStorage } from '@genshin-optimizer/common/database'
+import { valueString } from '@genshin-optimizer/common/util'
 import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
 import {
   ConditionalValuesContext,
@@ -12,28 +13,47 @@ import {
   initialCharacterData,
   ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
-import { DatabaseContext, useTeam } from '@genshin-optimizer/zzz/db-ui'
-import { isMember, isSheet } from '@genshin-optimizer/zzz/formula'
+import {
+  CharacterContext,
+  DatabaseContext,
+  useTeam,
+} from '@genshin-optimizer/zzz/db-ui'
+import {
+  type FormulaRef,
+  isMember,
+  isSheet,
+} from '@genshin-optimizer/zzz/formula'
 import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import anbyGenerated from '../../../dm-localization/assets/locales/en/char_Anby_gen.json'
 import claretGenerated from '../../../dm-localization/assets/locales/en/char_Claret_gen.json'
+import remielleGenerated from '../../../dm-localization/assets/locales/en/char_Remielle_gen.json'
 import sigridGenerated from '../../../dm-localization/assets/locales/en/char_Sigrid_gen.json'
 import sunbringerGenerated from '../../../dm-localization/assets/locales/en/char_Sunbringer_gen.json'
 import anby from '../../../localization/assets/locales/en/char_Anby.json'
 import claret from '../../../localization/assets/locales/en/char_Claret.json'
+import remielle from '../../../localization/assets/locales/en/char_Remielle.json'
 import sigrid from '../../../localization/assets/locales/en/char_Sigrid.json'
 import sunbringer from '../../../localization/assets/locales/en/char_Sunbringer.json'
 import sheetLabels from '../../../localization/assets/locales/en/sheet.json'
+import { useEquippedOptTargetValue } from '../hooks'
+import { OptTargetSelectedLabel } from '../optTargetDisplay'
 import { loadTeamSheets } from '../teamSheets'
 import { CharCalcProvider } from './CharCalcProvider'
 import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
 
 const agents = [
   ['Claret', claret, claretGenerated],
+  ['Remielle', remielle, remielleGenerated],
   ['Anby', anby, anbyGenerated],
   ['Sigrid', sigrid, sigridGenerated],
   ['Sunbringer', sunbringer, sunbringerGenerated],
@@ -65,13 +85,25 @@ afterAll(() => {
   vi.unstubAllEnvs()
 })
 
+function EquippedTarget({ target }: { target: FormulaRef }) {
+  const value = useEquippedOptTargetValue()
+  return (
+    <div>
+      <OptTargetSelectedLabel formulaRef={target} />
+      <output aria-label="Equipped target">{value}</output>
+    </div>
+  )
+}
+
 function renderSheet(
   key: CharacterKey,
   initialMindscape: number,
-  saved: string[] = []
+  saved: string[] = [],
+  target?: FormulaRef
 ) {
   const database = new ZzzDatabase(1, new SandboxStorage())
   database.teams.getOrCreate(key)
+  if (target) database.teams.setFrame0(key, { ref: target })
   for (const condKey of saved)
     database.teams.setFrameConditional(key, 0, key, condKey, key, null, 1)
 
@@ -130,6 +162,11 @@ function renderSheet(
             >
               <SetConditionalContext.Provider value={setConditional}>
                 <CharMechanicsGroupedDisplay charKey={agent} />
+                {target && (
+                  <CharacterContext.Provider value={character}>
+                    <EquippedTarget target={target} />
+                  </CharacterContext.Provider>
+                )}
               </SetConditionalContext.Provider>
             </ConditionalValuesContext.Provider>
           </SrcDstDisplayContext.Provider>
@@ -159,6 +196,57 @@ function renderSheet(
 function toggle(name: string) {
   fireEvent.click(screen.getByRole('button', { name }))
 }
+
+// ZZZ 3.4, #172 [B]. A solo Remielle has M2 but no Invitation to Bloom.
+it('shares Remielle’s buff windows across her sheet and Optimize', async () => {
+  renderSheet('Remielle', 2, [], {
+    sheet: 'Remielle',
+    name: 'assist_specialLuminize_dmg',
+    dim: 'derivedDmg',
+  })
+  const buttons = (name: string) => screen.getAllByRole('button', { name })
+  async function choose(
+    from: string,
+    index: number,
+    to: string,
+    count: number
+  ) {
+    fireEvent.click(buttons(from)[index])
+    fireEvent.click(screen.getByRole('menuitem', { name: to }))
+    expect(buttons(to)).toHaveLength(count)
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+  }
+  const phase = 'Phase Flow active'
+  const radiant = 'Radiant Turn only (60s from last entry)'
+  await choose('Phase Flow and Radiant Turn inactive', 0, phase, 3)
+  expectField(remielle.m1_anomaly_dmg_, '10%')
+  await choose(phase, 2, radiant, 3)
+  expectField(remielle.m1_anomaly_dmg_, '0%')
+
+  const checkTarget = () => {
+    const label = remielle.assist_specialLuminize_dmg
+    const output = screen.getByLabelText('Equipped target')
+    expect(within(output.parentElement!).getByText(label)).toBeTruthy()
+    const damage = Number(output.textContent)
+    expect(damage).toBeGreaterThan(0)
+    expect(
+      within(
+        screen.getByText(label, { selector: 'li *' }).closest('li')!
+      ).getByText(valueString(damage))
+    ).toBeTruthy()
+    return damage
+  }
+  const expired = checkTarget()
+  await choose('Prismatic buffs inactive', 0, 'Prismatic active', 2)
+  const active = checkTarget()
+  expect(active).toBeGreaterThan(expired)
+  const lingering = 'Prismatic removed (within 8s)'
+  await choose('Prismatic active', 1, lingering, 2)
+  expectField(remielle.m2_anomaly_defIgn_, '15%')
+  expect(checkTarget()).toBe(active)
+  await choose(lingering, 0, 'Prismatic buffs inactive', 2)
+  expect(checkTarget()).toBe(expired)
+}, 20_000)
 
 function expectField(label: string, ...values: string[]) {
   const rows = screen.getAllByText(label)
