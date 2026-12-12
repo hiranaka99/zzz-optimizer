@@ -1,7 +1,6 @@
 import { useDataManagerBase } from '@genshin-optimizer/common/database-ui'
 import { CardThemed } from '@genshin-optimizer/common/ui'
 import { valueString } from '@genshin-optimizer/common/util'
-import type { GeneratedBuild } from '@genshin-optimizer/zzz/db'
 import { getTeamFrame0 } from '@genshin-optimizer/zzz/db'
 import {
   OptConfigContext,
@@ -13,17 +12,9 @@ import {
   optTargetShortValueLabel,
   useEquippedOptTargetValue,
 } from '@genshin-optimizer/zzz/formula-ui'
-import CheckroomIcon from '@mui/icons-material/Checkroom'
 import ExpandLessIcon from '@mui/icons-material/ExpandLess'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
-import {
-  Box,
-  Button,
-  CardContent,
-  IconButton,
-  Stack,
-  Typography,
-} from '@mui/material'
+import { Box, CardContent, IconButton, Stack, Typography } from '@mui/material'
 import {
   memo,
   Suspense,
@@ -35,6 +26,7 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BuildSummary, type BuildSummaryProps } from './BuildSummary'
+import { EquipBuild } from './EquipBuild'
 import { GeneratedBuildDetails } from './GeneratedBuildDetails'
 
 function useGeneratedBuildList(listId: string) {
@@ -100,35 +92,6 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
 })
 export default GeneratedBuildsDisplay
 
-function EquipBtn({
-  build: { discIds, wengineId },
-}: {
-  build: GeneratedBuild
-}) {
-  const { t } = useTranslation('build')
-
-  const { database } = useDatabaseContext()
-  const { key: characterKey } = useCharacterContext() ?? {}
-  const onEquip = useCallback(() => {
-    if (!characterKey) return
-    Object.entries(discIds).forEach(
-      ([_slotKey, discId]) =>
-        discId && database.discs.set(discId, { location: characterKey })
-    )
-    wengineId && database.wengines.set(wengineId, { location: characterKey })
-  }, [characterKey, discIds, wengineId, database.wengines, database.discs])
-  return (
-    <Button
-      color="info"
-      size="small"
-      startIcon={<CheckroomIcon />}
-      onClick={onEquip}
-    >
-      {t('buildDisplay.equipToCrr')}
-    </Button>
-  )
-}
-
 function GeneratedBuildDisplay(props: BuildSummaryProps) {
   const { build, index } = props
   const { t } = useTranslation('page_optimize')
@@ -176,7 +139,7 @@ function GeneratedBuildDisplay(props: BuildSummaryProps) {
               </IconButton>
               <BuildSummary {...props} />
             </Box>
-            <EquipBtn build={build} />
+            <EquipBuild build={build} index={index} />
           </Box>
           {expanded && (
             <Box
