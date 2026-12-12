@@ -382,7 +382,9 @@ it('keeps previous builds and search settings after an execution failure until R
   ])
   expect(screen.getByRole('button', { name: '1 Worker' })).toBeTruthy()
   expect(screen.getByRole('button', { name: '3 Builds' })).toBeTruthy()
-  expect(screen.getByRole('button', { name: /TurboVolt/ })).toBeTruthy()
+  expect(
+    screen.getByRole('button', { name: /^Target .*Turbo Volt.*1st-Hit/ })
+  ).toBeTruthy()
   expect(database.optConfigs.get(configId)?.setFilter4).toEqual(['AstralVoice'])
 
   click(/^retry$/i)

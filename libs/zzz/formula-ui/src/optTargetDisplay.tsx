@@ -147,9 +147,24 @@ function AbilityOptTargetLabel({
             }}
           >
             {' · '}
-            {secondary}
+            {skillName}
           </Typography>
         </Typography>
+        {(hitLabel || damageType2Label) && (
+          <Typography
+            component="span"
+            variant="body2"
+            sx={{
+              flexShrink: 0,
+              maxWidth: '65%',
+              whiteSpace: 'normal',
+              overflowWrap: 'anywhere',
+              color: 'text.primary',
+            }}
+          >
+            {[hitLabel, damageType2Label].filter(Boolean).join(' · ')}
+          </Typography>
+        )}
       </Box>
     )
   }
@@ -166,15 +181,19 @@ function AbilityOptTargetLabel({
     >
       <ImgIcon src={commonDefIcon(`${skill}Flat`)} size={iconSize} />
       <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-        <Typography component="span" variant="body2" noWrap>
+        <Typography
+          component="span"
+          variant="body2"
+          sx={{ overflowWrap: 'anywhere' }}
+        >
           {abilityName}
         </Typography>
         <Typography
           component="span"
           variant="caption"
-          noWrap
           sx={{
             color: 'text.secondary',
+            overflowWrap: 'anywhere',
           }}
         >
           {secondary}
