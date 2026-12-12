@@ -252,6 +252,7 @@ function CharInformation({
         sx={{
           display: 'flex',
           flexDirection: 'column',
+          minWidth: 0,
         }}
       >
         <Box

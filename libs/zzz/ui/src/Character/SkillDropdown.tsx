@@ -34,9 +34,8 @@ export function SkillDropdown({ skillKey }: { skillKey: SkillKey }) {
       fullWidth
       title={t(skillKey, { level: level })}
       color={'primary'}
-      startIcon={
-        <ImgIcon src={commonDefIcon(skillKey)} size={1.75} sideMargin />
-      }
+      sx={{ minHeight: 44 }}
+      startIcon={<ImgIcon src={commonDefIcon(skillKey)} size={1.75} />}
     >
       {range(1, skillByLevel(charLevel)).map((i) => (
         <MenuItem
