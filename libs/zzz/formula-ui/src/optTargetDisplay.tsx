@@ -3,7 +3,7 @@ import { shouldShowDevComponents } from '@genshin-optimizer/common/util'
 import type { Read } from '@genshin-optimizer/game-opt/engine'
 import { useSetDebugTarget } from '@genshin-optimizer/game-opt/formula-ui'
 import { commonDefIcon } from '@genshin-optimizer/zzz/assets'
-import { isSkillKey } from '@genshin-optimizer/zzz/consts'
+import { elementalData, isSkillKey } from '@genshin-optimizer/zzz/consts'
 import type { FormulaRef, Tag } from '@genshin-optimizer/zzz/formula'
 import {
   isGenericDmgInstName,
@@ -19,6 +19,7 @@ import { abilityLabelParts } from './char/abilityFormulaLabels'
 import type { TalentSheetElementKey } from './char/consts'
 import { damageTypeKeysMap, getVariant } from './char/util'
 import { TagTitle } from './components/TagTitle'
+import { useFluxAttribute } from './hooks/useFluxAttribute'
 import {
   OptCollapsibleSectionHeader,
   skillSectionFlatIconKey,
@@ -85,6 +86,7 @@ function AbilityOptTargetLabel({
 }) {
   // A saved target can render before its character sheet loads the ability names.
   useTranslation(`char_${tag.sheet}_gen`)
+  const flux = useFluxAttribute(tag)
   const parts = abilityLabelParts(tag)
   if (!parts) {
     console.error(
@@ -94,9 +96,14 @@ function AbilityOptTargetLabel({
     return null
   }
 
-  const variant = getVariant(tag)
+  const variant = flux ?? getVariant(tag)
   const { skill, name: abilityName } = parts
-  const skillName = st(`skills.${skill}`)
+  const skillName = (
+    <>
+      {flux && `${elementalData[flux]} · `}
+      {st(`skills.${skill}`)}
+    </>
+  )
   const hitLabel = parts.hitLabel ?? null
   const damageType2Label =
     tag.damageType2 && tag.damageType2 in damageTypeKeysMap

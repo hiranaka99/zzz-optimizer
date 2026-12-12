@@ -8,6 +8,7 @@ import {
   useTeam,
 } from '@genshin-optimizer/zzz/db-ui'
 import { enemy, own } from '@genshin-optimizer/zzz/formula'
+import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import {
   CompactDiscCard,
@@ -24,15 +25,18 @@ import {
 } from '@testing-library/react'
 import { Profiler, type ReactNode, Suspense } from 'react'
 import { expect, it, vi } from 'vitest'
+import remielle from '../../../dm-localization/assets/locales/en/char_Remielle_gen.json'
 import {
   useCharCatalogRows,
   useEquippedOptTargetValue,
   useResolvedOptTarget,
   useZzzCalcContext,
 } from '../hooks'
+import { OptTargetSelectedLabel } from '../optTargetDisplay'
 import { loadTeamSheets } from '../teamSheets'
 import { CharCalcProvider } from './CharCalcProvider'
 import { CharStatsDisplay } from './CharStatsDisplay'
+import { incompleteCharSheets } from './incompleteSheets'
 
 function setup(
   key: CharacterKey = 'Anby',
@@ -74,6 +78,113 @@ function setup(
   }
   return { database, wrapper, character }
 }
+
+// 3.4 stats/Data/Characters/{Jane,Anby}.json; test bonuses and RES are synthetic.
+it.each([
+  ['BasicAttackLeap_0', '1st-Hit'],
+  ['SpecialAttackSliverOfLight_0', 'Sliver of Light'],
+  ['standardDmgInst', 'Damage'],
+] as const)(
+  'shows matching %s scores after reordering and reloading Remielle',
+  async (name, label) => {
+    const key = 'Remielle'
+    await loadTeamSheets([key, 'Jane', 'Anby'], [])
+    i18n.addResourceBundle('en', 'char_Remielle_gen', remielle)
+    const storage = new SandboxStorage()
+    const { database, wrapper } = setup(key, storage)
+    const { teams, chars } = database
+    chars.getOrCreate('Jane')
+    chars.getOrCreate('Anby')
+    teams.setTeammate(key, 'Jane', 0)
+    teams.setTeammate(key, 'Anby', 1)
+    teams.setFrame0(key, {
+      ref: { sheet: key, name, dim: 'standardDmg' },
+      bonusStats: [
+        {
+          tag: { qt: 'combat', q: 'dmg_', attribute: 'physical' },
+          value: 25,
+          disabled: false,
+        },
+        {
+          tag: { qt: 'combat', q: 'dmg_', attribute: 'electric' },
+          value: 50,
+          disabled: false,
+        },
+      ],
+      enemyStats: [
+        { tag: { q: 'res_', attribute: 'physical' }, value: 40 },
+        { tag: { q: 'res_', attribute: 'electric' }, value: 20 },
+      ],
+    })
+
+    function Comparison() {
+      const { ref } = useResolvedOptTarget()
+      const value = useEquippedOptTargetValue()
+      return (
+        <ThemeProvider theme={theme}>
+          <header>
+            {ref && <OptTargetSelectedLabel formulaRef={ref} inline />}
+          </header>
+          <output>{value}</output>
+          <CharStatsDisplay />
+        </ThemeProvider>
+      )
+    }
+    let view = render(<Comparison />, { wrapper })
+    function score(attribute: string) {
+      const selected = view.container.querySelector('header')!.textContent
+      expect(selected).toContain(attribute)
+      const value = Number(view.container.querySelector('output')!.textContent)
+      expect(value).toBeGreaterThan(0)
+      const row = Array.from(view.container.querySelectorAll('li')).find(
+        ({ textContent }) =>
+          textContent?.includes(label) && textContent.includes(attribute)
+      )
+      expect(row?.textContent, label).toContain(value.toFixed(2))
+      return value
+    }
+    await view.findByRole('banner')
+    const initial = score('Physical')
+    await act(async () => {
+      teams.set(key, {
+        teammates: ([key, 'Anby', 'Jane'] as const).map((characterKey) => ({
+          characterKey,
+        })),
+      })
+    })
+    const reordered = score('Electric')
+    expect(reordered / initial).toBeCloseTo(1.6)
+    view.unmount()
+    const reopened = setup(key, storage)
+    view = render(<Comparison />, { wrapper: reopened.wrapper })
+    await view.findByRole('banner')
+    expect(score('Electric')).toEqual(reordered)
+  },
+  20000
+)
+
+it('explains why a solo Remielle keeps her target but cannot optimize direct damage', async () => {
+  const key = 'Remielle'
+  await loadTeamSheets([key], [])
+  const { database, wrapper } = setup(key)
+  const ref = {
+    sheet: key,
+    name: 'standardDmgInst',
+    dim: 'standardDmg',
+  } as const
+  database.teams.setFrame0(key, { ref })
+  const { result } = renderHook(
+    () => ({
+      ...useResolvedOptTarget(),
+      value: useEquippedOptTargetValue(),
+    }),
+    { wrapper }
+  )
+  expect(result.current.ref).toEqual(ref)
+  expect(result.current.tag).toBeUndefined()
+  expect(result.current.value).toBeUndefined()
+  expect(incompleteCharSheets.Remielle?.note).toMatch(/solo.*unverified/i)
+})
 
 // 3.4 stats/Data/Characters/{Billy,Ben}.json and Wengine/{CannonRotor,BigCylinder}.json.
 it.each([

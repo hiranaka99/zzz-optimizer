@@ -40,6 +40,10 @@ export const incompleteCharSheets: Partial<
   NangongYu: { note: kitNotModelled, issues: [55] },
   Norma: { note: kitNotModelled, issues: [57] },
   Promeia: { note: kitNotModelled, issues: [53] },
+  Remielle: {
+    note: 'Attribute Flux uses the next agent’s base attribute for direct damage, wrapping from last to first. Solo behavior is unverified. Add a teammate to enable direct damage targets.',
+    issues: [176],
+  },
   Seed: {
     note: 'Vanguard is not modelled correctly: the pick is wrong when Seed has the highest initial ATK, Seed herself can get the Vanguard buffs, and Besiege DMG% is not applied separately to Seed and the Vanguard.',
     issues: [],

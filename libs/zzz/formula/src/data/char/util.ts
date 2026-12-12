@@ -55,6 +55,7 @@ import {
   percent,
   type TagMapNodeEntries,
 } from '../util'
+import { remielleDirectDmg } from './remielleFlux'
 
 type AbilityScalingType = SkillKey
 type MappedStats = Record<AbilityScalingType, Record<string, SkillParam[]>>
@@ -175,7 +176,9 @@ export function dmgDazeAndAnom(
       ? customSheerDmg(name, dmgTag, dmg, arg)
       : stat === 'def'
         ? customSharpDmg(name, dmgTag, dmg, arg)
-        : customDmg(name, dmgTag, dmg, arg),
+        : dmgTag.attribute === 'lumiflux'
+          ? remielleDirectDmg(name, dmgTag, dmg)
+          : customDmg(name, dmgTag, dmg, arg),
     customDaze(name, dmgTag, daze, arg),
     customAnomalyBuildup(name, dmgTag, anom, arg),
     // Apply buffs one time, since all of these custom instances will share a name
@@ -459,7 +462,8 @@ function genericDamage({ specialty, attribute }: CharacterDatum) {
       { attribute, damageType1: 'sheer' },
       prod(multiplier, own.final.sheerForce)
     )
-  return customDmg(
+  const damage = attribute === 'lumiflux' ? remielleDirectDmg : customDmg
+  return damage(
     'standardDmgInst',
     { attribute },
     prod(multiplier, own.final.atk)
