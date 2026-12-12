@@ -306,13 +306,31 @@ for (const values of [...Object.values(ownTag), ...Object.values(enemyTag)])
   for (const q of Object.keys(values)) reader.register('q', q)
 
 /**
- * Queries that name a hit's DMG Multiplier and its Base and Growth. They tag
- * the hit's own constants inline (see `hitDmgMult`) and are never added to or
- * read, so they are registered without a reader.
+ * Inline names for a hit's DMG Multiplier and related factors. These queries
+ * are never added to or read, so they are registered without a reader.
  */
 export const hitDmgMultQs = {
   mult: 'hit_dmg_mult_',
   base: 'hit_dmg_mult_base_',
   growth: 'hit_dmg_mult_growth_',
+  perSecond: 'hit_dmg_per_second_',
+  remainingTime: 'hit_remaining_time',
+  cap: 'hit_dmg_mult_cap_',
+  perImpact: 'hit_dmg_per_impact_',
+  impactThreshold: 'hit_impact_threshold',
+  m1Bonus: 'hit_dmg_mult_m1_bonus_',
+  chargeCount: 'hit_charge_count',
 } as const
 for (const q of Object.values(hitDmgMultQs)) reader.register('q', q)
+
+/** The share of a hit's scaling stat used to calculate Base DMG. */
+export function hitDmgMult(value: number | NumNode): NumNode {
+  return tag(value, { qt: 'dmg', q: hitDmgMultQs.mult })
+}
+
+export function hitDmgPart(
+  part: Exclude<keyof typeof hitDmgMultQs, 'mult'>,
+  value: number | NumNode
+): NumNode {
+  return tag(value, { qt: 'dmg', q: hitDmgMultQs[part] })
+}

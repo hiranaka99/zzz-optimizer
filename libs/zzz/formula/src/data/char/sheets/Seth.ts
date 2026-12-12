@@ -12,6 +12,7 @@ import {
   customDmg,
   customShield,
   enemyDebuff,
+  hitDmgMult,
   own,
   ownBuff,
   percent,
@@ -173,7 +174,7 @@ const sheet = register(
   ...customDmg(
     'm6_dmg',
     { damageType1: 'elemental' },
-    cmpGE(char.mindscape, 6, prod(own.final.atk, percent(dm.m6.dmg))),
+    cmpGE(char.mindscape, 6, prod(own.final.atk, hitDmgMult(dm.m6.dmg))),
     undefined,
     m6_crit_,
     m6_crit_dmg_

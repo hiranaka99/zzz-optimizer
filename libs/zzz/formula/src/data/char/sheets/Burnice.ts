@@ -14,6 +14,8 @@ import {
   allNumConditionals,
   customAnomalyBuildup,
   customDmg,
+  hitDmgMult,
+  hitDmgPart,
   own,
   ownBuff,
   percent,
@@ -169,9 +171,11 @@ const sheet = register(
     { ...baseTag, skillType1: 'assistSkill' },
     prod(
       own.final.atk,
-      sum(
-        percent(subscript(char.core, dm.core.afterburn_dmg)),
-        cmpGE(char.mindscape, 1, percent(dm.m1.afterburn_dmg))
+      hitDmgMult(
+        sum(
+          hitDmgPart('base', subscript(char.core, dm.core.afterburn_dmg)),
+          cmpGE(char.mindscape, 1, hitDmgPart('m1Bonus', dm.m1.afterburn_dmg))
+        )
       )
     ),
     undefined,
@@ -197,7 +201,7 @@ const sheet = register(
     cmpGE(
       char.mindscape,
       6,
-      prod(own.final.atk, percent(dm.m6.special_afterburn_dmg))
+      prod(own.final.atk, hitDmgMult(dm.m6.special_afterburn_dmg))
     ),
     undefined,
     m6_fire_resIgn_

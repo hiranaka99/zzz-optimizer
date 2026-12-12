@@ -13,6 +13,7 @@ import {
   customDaze,
   customDmg,
   enemyDebuff,
+  hitDmgMult,
   own,
   ownBuff,
   percent,
@@ -116,7 +117,7 @@ const sheet = register(
   ...customDmg(
     'm4_disconnect_dmg',
     { ...baseTag },
-    cmpGE(char.mindscape, 4, prod(own.final.atk, percent(dm.m4.dmg)))
+    cmpGE(char.mindscape, 4, prod(own.final.atk, hitDmgMult(dm.m4.dmg)))
   ),
   ...customDaze(
     'm4_disconnect_daze',
@@ -129,7 +130,7 @@ const sheet = register(
     cmpGE(
       char.mindscape,
       6,
-      prod(own.final.atk, percent(dm.m6.round_electric_dmg))
+      prod(own.final.atk, hitDmgMult(dm.m6.round_electric_dmg))
     ),
     undefined,
     m6_armor_break_rounds_dmg_

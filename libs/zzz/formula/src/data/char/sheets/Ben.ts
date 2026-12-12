@@ -5,6 +5,7 @@ import {
   allBoolConditionals,
   customDmg,
   customShield,
+  hitDmgMult,
   own,
   ownBuff,
   percent,
@@ -119,7 +120,7 @@ const sheet = register(
   ...customDmg(
     'm2_dmg',
     { damageType1: 'elemental' },
-    cmpGE(char.mindscape, 2, prod(own.final.def, percent(dm.m2.dmg)))
+    cmpGE(char.mindscape, 2, prod(own.final.def, hitDmgMult(dm.m2.dmg)))
   ),
 
   // Buffs

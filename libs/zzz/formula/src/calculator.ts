@@ -4,11 +4,28 @@ import { createFilterDebug } from '@genshin-optimizer/game-opt/formula'
 import { DebugCalculator } from '@genshin-optimizer/pando/engine'
 import { allDiscSetKeys, allWengineKeys } from '@genshin-optimizer/zzz/consts'
 import type { Read, Tag } from './data/util'
-import { enemyTag, ownTag, tagStr } from './data/util'
+import { enemyTag, hitDmgMultQs, ownTag, tagStr } from './data/util'
 
 export type CalcMeta = CalcMetaBase<Tag, never>
 
 export class Calculator extends Base<Tag, never> {
+  protected override keepsZeroTerm(total: number, term: CalcMeta): boolean {
+    // Frost Vortex has a zero Base, and at expiry the entire hit is zero.
+    if (term.tag?.q === hitDmgMultQs.base) return true
+    // The Impact bonus and the time term still explain how the hit scales
+    // below the threshold and after expiry.
+    if (
+      term.ops.some(
+        ({ meta: { tag } }) =>
+          tag?.q === hitDmgMultQs.cap ||
+          tag?.q === hitDmgMultQs.remainingTime ||
+          (tag?.q === 'anomalyDmgBase' && tag.damageType1 === 'vortex')
+      )
+    )
+      return true
+    return super.keepsZeroTerm(total, term)
+  }
+
   override toDebug(): DebugCalculator {
     return new DebugCalculator(
       this,

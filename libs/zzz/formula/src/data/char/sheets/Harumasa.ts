@@ -6,6 +6,7 @@ import {
   allBoolConditionals,
   allNumConditionals,
   customDmg,
+  hitDmgMult,
   own,
   ownBuff,
   percent,
@@ -148,7 +149,7 @@ const sheet = register(
   ...customDmg(
     'm6_dmg',
     { ...baseTag, damageType1: 'elemental' },
-    prod(own.final.atk, percent(dm.m6.dmg))
+    prod(own.final.atk, hitDmgMult(dm.m6.dmg))
   ),
 
   // Buffs

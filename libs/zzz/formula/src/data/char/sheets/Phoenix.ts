@@ -11,6 +11,7 @@ import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
 import {
   allBoolConditionals,
   customDmg,
+  hitDmgMult,
   own,
   ownBuff,
   percent,
@@ -99,7 +100,9 @@ const sheet = register(
   customDmg(
     'core_dmg',
     { ...baseTag, damageType1: 'exSpecial' },
-    sear.ifOn(prod(own.final.atk, percent(subscript(char.core, dm.core.dmg))))
+    sear.ifOn(
+      prod(own.final.atk, hitDmgMult(subscript(char.core, dm.core.dmg)))
+    )
   ),
   registerBuff(
     'ability_anom_crit_dmg_',

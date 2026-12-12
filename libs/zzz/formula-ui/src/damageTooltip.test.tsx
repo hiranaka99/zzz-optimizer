@@ -1,6 +1,6 @@
 import type { FormulaText } from '@genshin-optimizer/game-opt/sheet-ui'
 import { constant, read, sum, tag } from '@genshin-optimizer/pando/engine'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import type { CharacterKey, WengineKey } from '@genshin-optimizer/zzz/consts'
 import type { TagMapNodeEntries } from '@genshin-optimizer/zzz/formula'
 import {
   charTagMapNodeEntries,
@@ -23,12 +23,27 @@ import { formulaText } from './formulaText'
 
 beforeAll(async () => {
   await loadFormulaSheets(
-    ['Anby', 'Yixuan', 'Miyabi', 'Sunbringer'],
-    ['SteamOven']
+    [
+      'Anby',
+      'Yixuan',
+      'Miyabi',
+      'Sunbringer',
+      'Burnice',
+      'Corin',
+      'Lighter',
+      'Velina',
+      'Alice',
+      'Kafka',
+      'Ben',
+    ],
+    ['SteamOven', 'BigCylinder']
   )
 })
 
 type Setup = {
+  mindscape?: number
+  /** Look up the hit on the equipped W-Engine’s sheet. */
+  sheet?: WengineKey
   /** Extra entries for the character, e.g. buffs or a W-Engine */
   member?: TagMapNodeEntries
   /** Extra entries for the team or the enemy */
@@ -43,7 +58,7 @@ type Setup = {
 // Stunned, does not resist, and takes no more or less DMG than usual
 function calc(
   key: CharacterKey,
-  { member = [], team = [], conds = {}, skillLevel = 12 }: Setup
+  { member = [], team = [], conds = {}, mindscape = 0, skillLevel = 12 }: Setup
 ) {
   const data: TagMapNodeEntries = [
     ...teamData([key]),
@@ -53,7 +68,7 @@ function calc(
         key,
         level: 60,
         promotion: 5,
-        mindscape: 0,
+        mindscape,
         potential: 0,
         basic: skillLevel,
         dodge: skillLevel,
@@ -85,7 +100,7 @@ function text(node: ReactNode) {
 /** The tooltip of a hit, as the tooltip shows it: a headline, then one row per factor. */
 function tooltip(key: CharacterKey, name: string, setup: Setup = {}) {
   const [hit, dim] = name.split(':')
-  const dims = formulaCatalog[key]?.[hit]?.dims
+  const dims = formulaCatalog[setup.sheet ?? key]?.[hit]?.dims
   const tag = dims?.[dim ?? Object.keys(dims)[0]]
   if (!tag) throw new Error(`no hit ${key} ${name}`)
   const result = calc(key, setup).compute(read(tag, undefined))
@@ -356,5 +371,268 @@ describe('names in formulas', () => {
     const almostOne = sum(constant(1 + 1e-7), own.final.resIgn_)
     const fText = formulaText(calc('Anby', {}).compute(almostOne) as never)
     expect(text(fText.formula)).toBe('1.000 + RES Ignore 0%')
+  })
+})
+
+// Expected damage was captured before the multiplier labels were added (#104).
+describe('hand-built damage bases', () => {
+  it.each([
+    [
+      'Yixuan',
+      'm1_dmg',
+      { mindscape: 1 },
+      'Sheer Force 1099.2 × DMG Multiplier 50%',
+      630.3674857750001,
+    ],
+    [
+      'Miyabi',
+      'core_frostburnBreak_dmg',
+      {},
+      'Final ATK 880.70 × DMG Multiplier 1500%',
+      6154.15387967945,
+    ],
+    [
+      'Ben',
+      'm2_dmg',
+      { mindscape: 2 },
+      'Final DEF 724.04 × DMG Multiplier 300%',
+      1011.8877495163135,
+    ],
+    [
+      'Alice',
+      'm6_dmg',
+      { mindscape: 6 },
+      'Anomaly Proficiency 118 × DMG Multiplier 3300%',
+      2920.1656554092733,
+    ],
+    [
+      'Anby',
+      'standardDmgInst',
+      {},
+      'DMG Multiplier 150% × Final ATK 658.96',
+      460.46836386662847,
+    ],
+    [
+      'Yixuan',
+      'sheerDmgInst',
+      {},
+      'DMG Multiplier 150% × Sheer Force 1099.2',
+      1808.665558575,
+    ],
+  ] as const)(
+    'names the inline multiplier for %s %s',
+    (key, name, setup, formula, expected) => {
+      const { rows, value } = tooltip(key, name, setup)
+      expect(rowNamed(rows, 'Base DMG')).toContain(` := ${formula}`)
+      expect(rows.some((row) => row.startsWith('DMG Multiplier '))).toBe(false)
+      expect(value).toBeCloseTo(expected, 9)
+    }
+  )
+
+  it.each([
+    [1, '600%', 4146.271754115626],
+    [5, '960%', 6634.034806585003],
+  ] as const)(
+    'uses the equipped Big Cylinder phase %i',
+    (phase, multiplier, expected) => {
+      const { rows, value } = tooltip('Ben', 'damage', {
+        sheet: 'BigCylinder',
+        member: wengineTagMapNodeEntries({
+          key: 'BigCylinder',
+          level: 60,
+          modification: 5,
+          phase,
+        }),
+      })
+      expect(rowNamed(rows, 'Base DMG')).toContain(
+        ` := Final DEF 1013.6 × DMG Multiplier ${multiplier}`
+      )
+      expect(rows.some((row) => row.startsWith('DMG Multiplier '))).toBe(false)
+      expect(value).toBeCloseTo(expected, 9)
+    }
+  )
+
+  it.each([
+    [
+      'anomalyDmgInst',
+      ownBuff.combat.anomEffect_.add(0.25),
+      '(1 + Anomaly Effect Strength 25%)',
+      1682.0480449491279,
+    ],
+    [
+      'abloomDmgInst',
+      ownBuff.combat.anom_mv_mult_.electric.add(0.75),
+      'Anomaly Damage Multiplier 0.750',
+      1009.2288269694768,
+    ],
+  ] as const)(
+    'keeps the modifier of %s separate',
+    (name, modifier, factor, expected) => {
+      const { rows, value } = tooltip('Anby', name, {
+        member: [...anbyBuild, modifier],
+      })
+      expect(rowNamed(rows, 'Base DMG')).toContain(
+        ` := DMG Multiplier 125% × Final ATK 1253.8 × ${factor}`
+      )
+      expect(value).toBeCloseTo(expected, 9)
+    }
+  )
+
+  it('shows Corin’s per-charge multiplier separately from Charge Count', () => {
+    const { rows, value } = tooltip('Corin', 'm6_dmg', {
+      mindscape: 6,
+      conds: { charge: 3 },
+    })
+    expect(rowNamed(rows, 'Base DMG')).toBe(
+      'Base DMG 72.64 := Final ATK 807.14 × DMG Multiplier 3% × Charge Count 3'
+    )
+    expect(value).toBeCloseTo(34.31645702752925, 9)
+  })
+
+  it.each([
+    [0, '350% := Base 350%', 1576.7982599986262],
+    [1, '450% := Base 350% + Mindscape 1 Bonus 100%', 2027.3120485696625],
+  ] as const)(
+    'breaks down Burnice’s Afterburn at M%i',
+    (mindscape, formula, expected) => {
+      const { rows, value } = tooltip('Burnice', 'core_afterburn_dmg', {
+        mindscape,
+      })
+      expect(rowNamed(rows, 'DMG Multiplier')).toBe(`DMG Multiplier ${formula}`)
+      expect(value).toBeCloseTo(expected, 9)
+    }
+  )
+
+  it.each([
+    [0, 137, '250%', 929.3320307169433],
+    [50, 187, '335%', 1245.304921160704],
+    [200, 337, '750%', 2787.99609215083],
+  ] as const)(
+    'shows Lighter’s M6 threshold and cap with %i extra Impact',
+    (extra, impact, multiplier, expected) => {
+      const { rows, value } = tooltip('Lighter', 'm6_blazing_impact_dmg', {
+        mindscape: 6,
+        member: [ownBuff.combat.impact.add(extra)],
+      })
+      expect(rowNamed(rows, 'DMG Multiplier')).toBe(
+        `DMG Multiplier ${multiplier} := Base 250% + min(Cap 500%, max(0, (Impact ${impact} − Impact Threshold 170) × DMG per Impact 5%))`
+      )
+      expect(value).toBeCloseTo(expected, 9)
+    }
+  )
+})
+
+describe('Disorder and Vortex', () => {
+  it('shows Wind Disorder’s 100% without a time term', () => {
+    const { rows, value } = tooltip('Velina', 'disorderDmgInst_wind')
+    expect(rowNamed(rows, 'Base DMG')).toBe(
+      'Base DMG 872.57 := DMG Multiplier 100% × Final ATK 872.57'
+    )
+    expect(rows.some((row) => row.includes('Remaining Time'))).toBe(false)
+    expect(value).toBeCloseTo(1308.7111590154555, 9)
+  })
+
+  it.each([
+    [
+      'Anby',
+      'disorderDmgInst_electric',
+      0,
+      '1700% := Base 450% + Remaining Time 10s × DMG per Second 125%',
+      9469.924985666858,
+    ],
+    [
+      'Anby',
+      'disorderDmgInst_electric',
+      10,
+      '450% := Base 450% + Remaining Time 0s × DMG per Second 125%',
+      2506.7448491471096,
+    ],
+    [
+      'Anby',
+      'disorderDmgInst_electric',
+      12,
+      '450% := Base 450% + Remaining Time 0s × DMG per Second 125%',
+      2506.7448491471096,
+    ],
+    [
+      'Anby',
+      'vortexDmgInst_electric',
+      3,
+      '4025% := Base 650% + DMG per Second 125% × Remaining Time 27s',
+      22421.44003959359,
+    ],
+    [
+      'Anby',
+      'vortexDmgInst_electric',
+      30,
+      '650% := Base 650% + DMG per Second 125% × Remaining Time 0s',
+      3620.8536709902696,
+    ],
+    [
+      'Anby',
+      'vortexDmgInst_electric',
+      31,
+      '650% := Base 650% + DMG per Second 125% × Remaining Time 0s',
+      3620.8536709902696,
+    ],
+    [
+      'Miyabi',
+      'vortexDmgInst_frost',
+      12,
+      '1350% := Base 0% + DMG per Second 75% × Remaining Time 18s',
+      25721.361190777334,
+    ],
+    [
+      'Miyabi',
+      'vortexDmgInst_frost',
+      30,
+      '0% := Base 0% + DMG per Second 75% × Remaining Time 0s',
+      0,
+    ],
+    [
+      'Alice',
+      'disorderDmgInst_physical',
+      3,
+      '628.5% := Base 450% + Additional Disorder Multiplier 126% + Remaining Time 7s × DMG per Second 7.5%',
+      5937.0473389094905,
+    ],
+    [
+      'Miyabi',
+      'disorderDmgInst_frost',
+      12,
+      '1200% := Base 600% + Remaining Time 8s × DMG per Second 75%',
+      22863.43216957985,
+    ],
+    [
+      'Burnice',
+      'disorderDmgInst_fire',
+      9,
+      '550% := Base 450% + Remaining Time 1s × DMG per Second 100%',
+      5180.123701339439,
+    ],
+  ] as const)(
+    'shows the multiplier for %s %s after %is',
+    (key, name, time, formula, expected) => {
+      const { rows, value } = tooltip(key, name, {
+        team: [
+          conditionalEntries('anomaly', key, null)('anomTimePassed', time),
+        ],
+      })
+      expect(rowNamed(rows, 'DMG Multiplier')).toBe(`DMG Multiplier ${formula}`)
+      expect(value).toBeCloseTo(expected, 9)
+    }
+  )
+
+  it('keeps Kafka’s share outside the original Disorder multiplier', () => {
+    const { rows, value } = tooltip('Kafka', 'core_lightningSurge_dmg', {
+      team: [conditionalEntries('anomaly', 'Kafka', null)('anomTimePassed', 4)],
+    })
+    expect(rowNamed(rows, 'Base DMG')).toBe(
+      'Base DMG 314.13 := 0.030 × DMG Multiplier 1200% × Final ATK 872.57'
+    )
+    expect(rowNamed(rows, 'DMG Multiplier')).toBe(
+      'DMG Multiplier 1200% := Base 450% + Remaining Time 6s × DMG per Second 125%'
+    )
+    expect(value).toBeCloseTo(4751.935460530372, 9)
   })
 })
