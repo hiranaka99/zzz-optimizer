@@ -3,7 +3,7 @@ import {
   allDiscSlotKeys,
   discSlotToMainStatKeys,
 } from '@genshin-optimizer/zzz/consts'
-import { initialWengine } from '@genshin-optimizer/zzz/db'
+import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
@@ -58,15 +58,93 @@ async function openBuild(transfer = false) {
         substats: [],
       })
     : ''
-  await renderOptimize(database)
+  const { unmount } = await renderOptimize(database)
   fireEvent.click(screen.getByRole('button', { name: /^optimize$/i }))
   await screen.findByText(/Build 1:/, {}, { timeout: 10000 })
-  return { database, discIds, wengineId, oldEngine, oldDisc }
+  return { database, discIds, wengineId, oldEngine, oldDisc, unmount }
 }
 
 function equip() {
   fireEvent.click(screen.getByRole('button', { name: 'Equip build 1' }))
 }
+
+it('reviews a previous inventory build after a disc ID change and reload before equipping it', async () => {
+  const { database, discIds, wengineId, unmount } = await openBuild()
+  unmount()
+  const [original] = database.generatedBuildList.values
+  const remapped = 'zzz_disc_99'
+  const { format, version, dbVersion, source } = database.exportZOOD()
+  database.importZOOD(
+    {
+      format,
+      version,
+      dbVersion,
+      source,
+      discs: database.discs.values.map((disc) =>
+        disc.id === discIds[1] ? { ...disc, id: remapped } : disc
+      ),
+    },
+    false,
+    false
+  )
+  const reopened = new ZzzDatabase(1, database.storage)
+  await renderOptimize(reopened)
+  expect(reopened.generatedBuildList.values[0]).toMatchObject({
+    target: original.target,
+    targetLabel: original.targetLabel,
+    buildDate: original.buildDate,
+    builds: [{ discIds: { 1: remapped } }],
+  })
+  expect(screen.getByRole('group', { name: 'Build 1' }).textContent).toMatch(
+    /Previous.*DMG.*Turbo Volt.*1st-Hit/
+  )
+  const before = reopened.exportZOOD()
+  const review = () =>
+    fireEvent.click(screen.getByRole('button', { name: 'Review build 1' }))
+  review()
+  const dialog = screen.getByRole('dialog')
+  expect(dialog.textContent).toMatch(/previous result/i)
+  expect(dialog.textContent).toMatch(/Slot 1.*Astral Voice/)
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(reopened.exportZOOD()).toEqual(before)
+  review()
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm equip' }))
+  expect(await screen.findByText(/Equipped build 1 on Anby/)).toBeTruthy()
+  expect(screen.getByText('Equipped')).toBeTruthy()
+  expect(screen.getByText('Previous result')).toBeTruthy()
+  expect(reopened.chars.get('Anby')).toMatchObject({
+    equippedDiscs: { ...discIds, 1: remapped },
+    equippedWengine: wengineId,
+  })
+}, 30000)
+
+it('shows previous transfers, blocks a missing piece on confirm and returns to search controls', async () => {
+  const { database, discIds, oldEngine } = await openBuild(true)
+  act(() => {
+    database.teams.setFrame0('Anby', {
+      ref: { sheet: 'stat', name: 'pen', dim: 'final' },
+    })
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Review build 1' }))
+  const dialog = screen.getByRole('dialog')
+  expect(dialog.textContent).toMatch(/Previous result.*Turbo Volt.*DMG/)
+  expect(dialog.textContent).toMatch(/Billy.*Slot 1.*Astral Voice.*Swing Jazz/)
+  expect(dialog.textContent).toMatch(/Jane.*Demara Battery Mark II.*Steam Oven/)
+  act(() => {
+    database.discs.remove(discIds[6])
+  })
+  const before = database.exportZOOD()
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm equip' }))
+  expect((await screen.findByRole('alert')).textContent).toMatch(/missing/i)
+  expect(database.exportZOOD()).toEqual(before)
+  expect(database.wengines.getStorage(oldEngine).location).toBe('Anby')
+  expect(database.discs.getStorage(discIds[1]).location).toBe('Billy')
+  fireEvent.click(screen.getByRole('button', { name: 'Back to search' }))
+  expect(document.activeElement).toBe(
+    screen.getByRole('region', { name: 'Search controls' })
+  )
+}, 30000)
 
 it('equips inventory gear directly and tracks the equipped build when the baseline changes', async () => {
   const { database, discIds, wengineId } = await openBuild()
@@ -94,7 +172,7 @@ it('equips inventory gear directly and tracks the equipped build when the baseli
     database.discs.set(discIds[1], { location: '' })
   })
   expect(screen.queryByText('Equipped')).toBeNull()
-  expect(screen.getByRole('button', { name: 'Equip build 1' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Review build 1' })).toBeTruthy()
 }, 30000)
 
 it('previews transfers and empty slots, cancels without changes and confirms every swap together', async () => {

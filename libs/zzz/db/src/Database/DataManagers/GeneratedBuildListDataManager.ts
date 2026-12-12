@@ -1,6 +1,7 @@
 import { zodTypedRecord } from '@genshin-optimizer/common/database'
 import { objKeyMap } from '@genshin-optimizer/common/util'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
+import { validateFormulaRef } from '@genshin-optimizer/zzz/formula/validation'
 import { z } from 'zod'
 import type { DiscIds, ZzzDatabase } from '../..'
 import { DataManager } from '../DataManager'
@@ -23,6 +24,13 @@ export type GeneratedBuild = z.infer<typeof generatedBuildSchema>
 const generatedBuildListSchema = z.object({
   builds: z.array(generatedBuildSchema).catch([]),
   buildDate: z.number().int().catch(0),
+  // The dimension belongs to the original formula, even if the player
+  // switches to a different metric on the same hit.
+  target: z
+    .unknown()
+    .transform((raw) => validateFormulaRef(raw))
+    .optional(),
+  targetLabel: z.string().trim().min(1).optional().catch(undefined),
 })
 
 export type GeneratedBuildList = z.infer<typeof generatedBuildListSchema>
@@ -40,7 +48,7 @@ export class GeneratedBuildListDataManager extends DataManager<
     const result = generatedBuildListSchema.safeParse(obj)
     if (!result.success) return undefined
 
-    const { builds: rawBuilds, buildDate } = result.data
+    const { builds: rawBuilds, buildDate, target, targetLabel } = result.data
 
     // Validate builds with database lookups
     const builds: GeneratedBuild[] = rawBuilds.map((build) => {
@@ -64,6 +72,8 @@ export class GeneratedBuildListDataManager extends DataManager<
     return {
       builds,
       buildDate,
+      target,
+      targetLabel: target ? targetLabel : undefined,
     }
   }
   new(data: GeneratedBuildList) {

@@ -177,6 +177,30 @@ it('distinguishes equipment in collapsed builds tied at displayed precision', as
   })
   expect(screen.getByText(/previous search/i)).toBeTruthy()
   expect(screen.queryByText(/vs equipped/)).toBeNull()
+  const [saved] = database.generatedBuildList.values
+  expect(saved).toMatchObject({
+    target: {
+      sheet: 'Anby',
+      name: 'BasicAttackTurboVolt_0',
+      dim: 'standardDmg',
+    },
+    targetLabel: expect.stringMatching(/Turbo Volt.*1st-Hit/),
+  })
+  for (const row of [first, second]) {
+    expect(row.textContent).toMatch(/Previous.*DMG 12345/)
+    expect(row.textContent).toContain('Turbo Volt')
+    expect(row.textContent).toContain(
+      new Date(saved.buildDate).toLocaleString()
+    )
+  }
+  act(() => {
+    database.teams.setFrame0('Anby', {
+      ref: { sheet: 'stat', name: 'pen', dim: 'final' },
+    })
+  })
+  expect(first.textContent).toMatch(/Previous.*DMG 12345/)
+  expect(first.textContent).toContain('Turbo Volt')
+  expect(first.textContent).not.toMatch(/PEN|vs equipped/)
 }, 30000)
 
 it('keeps the collapsed build score without a percentage when equipped PEN is zero', async () => {

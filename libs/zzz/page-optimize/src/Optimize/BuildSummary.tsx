@@ -14,6 +14,7 @@ export type BuildSummaryProps = {
   build: GeneratedBuild
   index: number
   score: string
+  previous?: { target: string; metric: string; time: string }
   comparison?: { baseValue?: number; valueLabel: string; tied: boolean }
 }
 
@@ -21,6 +22,7 @@ export function BuildSummary({
   build,
   index,
   score,
+  previous,
   comparison,
 }: BuildSummaryProps) {
   const { t } = useTranslation('page_optimize')
@@ -40,10 +42,20 @@ export function BuildSummary({
           fontVariantNumeric: 'tabular-nums',
         }}
       >
+        {previous && (
+          <Typography variant="body2" sx={{ fontWeight: 'bold' }}>
+            {t('previousBuild')}
+          </Typography>
+        )}
         <Typography>
-          {title}: {comparison && `${comparison.valueLabel} `}
+          {title}: {comparison?.valueLabel ?? previous?.metric}{' '}
           <strong>{score}</strong>
         </Typography>
+        {previous && (
+          <Typography variant="body2" color="text.secondary">
+            {previous.target} · {previous.time}
+          </Typography>
+        )}
         {comparison && (
           <EquippedComparison value={build.value} base={comparison.baseValue} />
         )}

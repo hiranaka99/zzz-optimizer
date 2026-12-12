@@ -56,6 +56,18 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
     [ref]
   )
   const builds = generatedBuildList?.builds ?? []
+  const { target, targetLabel, buildDate } = generatedBuildList ?? {}
+  const previous = current
+    ? undefined
+    : {
+        target: targetLabel ?? t('unknownTarget'),
+        metric: target
+          ? optTargetShortValueLabel(target.dim, target.name)
+          : t('unknownMetric'),
+        time: buildDate
+          ? new Date(buildDate).toLocaleString()
+          : t('unknownTime'),
+      }
   const scores = builds.map(({ value }) => valueString(value))
   // An integer and a rounded decimal can display the same value with different trailing zeros.
   const rounded = scores.map(Number)
@@ -74,6 +86,7 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
           build={build}
           index={i}
           score={scores[i]}
+          previous={previous}
           comparison={
             current
               ? {
@@ -139,7 +152,7 @@ function GeneratedBuildDisplay(props: BuildSummaryProps) {
               </IconButton>
               <BuildSummary {...props} />
             </Box>
-            <EquipBuild build={build} index={index} />
+            <EquipBuild build={build} index={index} previous={props.previous} />
           </Box>
           {expanded && (
             <Box

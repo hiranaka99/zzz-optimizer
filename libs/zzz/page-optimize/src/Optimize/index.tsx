@@ -28,6 +28,7 @@ import {
 import { getCharStat } from '@genshin-optimizer/zzz/stats'
 import {
   BuildsSelector,
+  COMMAND_BAR_BOTTOM,
   defaultWorkerCount,
   WorkerSelector,
 } from '@genshin-optimizer/zzz/ui'
@@ -45,6 +46,7 @@ import {
 import {
   type ReactNode,
   type Ref,
+  type RefObject,
   useCallback,
   useContext,
   useEffect,
@@ -55,15 +57,19 @@ import {
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
+import { searchControlsId } from '../optimizeSections'
 import { DiscFilter } from './DiscFilter'
 import GeneratedBuildsDisplay from './GeneratedBuildsDisplay'
 import { StatFilterCard } from './StatFilterCard'
 import { useFilterValue } from './useFilterValue'
 import { WengineFilter } from './WengineFilter'
 
-type OptimizeProps = { buildsHeading: ReactNode }
+type OptimizeProps = {
+  buildsHeading: ReactNode
+  targetRef: RefObject<HTMLButtonElement | null>
+}
 
-export function Optimize({ buildsHeading }: OptimizeProps) {
+export function Optimize(props: OptimizeProps) {
   const { key: characterKey } = useCharacterContext()!
   const team = useTeam(characterKey)!
   const { database } = useDatabaseContext()
@@ -85,7 +91,7 @@ export function Optimize({ buildsHeading }: OptimizeProps) {
   if (!optConfigId) return null
   return (
     <OptConfigProvider optConfigId={optConfigId}>
-      <OptimizeWrapper buildsHeading={buildsHeading} />
+      <OptimizeWrapper {...props} />
     </OptConfigProvider>
   )
 }
@@ -94,7 +100,7 @@ type SearchRun = { solver?: Solver<string> }
 type RunStatus = 'idle' | 'running' | 'searchStartFailed' | 'searchFailed'
 type ReportProgress = (progress: Progress | undefined) => void
 
-function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
+function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
   const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()
   const calc = useZzzCalcContext()
@@ -169,6 +175,11 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
 
   const onOptimize = useCallback(async () => {
     if (!calc || !target || missingInput) return
+    // Rich sheet titles can depend on the squad. Snapshot the translated
+    // name and hit before yielding, while they still describe this run.
+    const targetLabel = targetRef.current
+      ?.querySelector('[data-target-label]')
+      ?.textContent.trim()
     cancelRun()
     // Take ownership before yielding for paint, while there is no solver yet.
     const run: SearchRun = {}
@@ -227,11 +238,15 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
         value,
       })),
       buildDate: Date.now(),
+      target: ref,
+      targetLabel,
     })
     setCompletion({ search, empty: !results.length })
   }, [
     calc,
     target,
+    ref,
+    targetRef,
     missingInput,
     cancelRun,
     characterKey,
@@ -257,7 +272,13 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
   const current = completion?.search === search
   return (
     <>
-      <CardThemed>
+      <CardThemed
+        id={searchControlsId}
+        tabIndex={-1}
+        role="region"
+        aria-label={t('searchControls')}
+        sx={{ scrollMarginTop: `calc(${COMMAND_BAR_BOTTOM} + 8px)` }}
+      >
         <CardContent>
           <Stack spacing={1}>
             <Box

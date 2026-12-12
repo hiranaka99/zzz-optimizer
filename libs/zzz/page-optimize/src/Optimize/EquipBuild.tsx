@@ -22,13 +22,17 @@ import {
 } from '@mui/material'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { searchControlsId } from '../optimizeSections'
+import type { BuildSummaryProps } from './BuildSummary'
 
 export function EquipBuild({
   build,
   index,
+  previous,
 }: {
   build: GeneratedBuild
   index: number
+  previous: BuildSummaryProps['previous']
 }) {
   const { t } = useTranslation(['page_optimize', 'charNames_gen'])
   const { database } = useDatabaseContext()
@@ -51,22 +55,43 @@ export function EquipBuild({
   }
   function equip() {
     if (!plan || equipped) return
-    if (plan.slots.some(({ incoming }) => incoming.location)) setPreview(plan)
+    if (previous || plan.slots.some(({ incoming }) => incoming.location))
+      setPreview(plan)
     else confirm(plan)
   }
   return (
     <>
-      <Button
-        color="info"
-        size="small"
-        variant={equipped ? 'outlined' : 'contained'}
-        startIcon={equipped ? <CheckIcon /> : <CheckroomIcon />}
-        aria-disabled={equipped || !plan}
-        aria-label={t(equipped ? 'equippedBuild' : 'equipBuild', { number })}
-        onClick={equip}
-      >
-        {t(equipped ? 'equipped' : 'eq')}
-      </Button>
+      {!plan ? (
+        <Button
+          variant="outlined"
+          onClick={() => {
+            const controls = document.getElementById(searchControlsId)
+            controls?.focus({ preventScroll: true })
+            controls?.scrollIntoView?.({ block: 'start' })
+          }}
+        >
+          {t('backToSearch')}
+        </Button>
+      ) : (
+        <Button
+          color="info"
+          size="small"
+          variant={equipped ? 'outlined' : 'contained'}
+          startIcon={equipped ? <CheckIcon /> : <CheckroomIcon />}
+          aria-disabled={equipped}
+          aria-label={t(
+            equipped
+              ? 'equippedBuild'
+              : previous
+                ? 'reviewBuild'
+                : 'equipBuild',
+            { number }
+          )}
+          onClick={equip}
+        >
+          {t(equipped ? 'equipped' : previous ? 'review' : 'eq')}
+        </Button>
+      )}
       {equipped && typeof result === 'object' && (
         <Typography role="status" sx={{ flexBasis: '100%' }}>
           {t('equipSuccess', { number, agent })}
@@ -89,6 +114,11 @@ export function EquipBuild({
             {t('equipTitle', { number, agent })}
           </DialogTitle>
           <DialogContent dividers>
+            {previous && (
+              <Typography sx={{ mb: 2, overflowWrap: 'anywhere' }}>
+                {t('reviewPrevious', previous)}
+              </Typography>
+            )}
             <TransferPreview plan={preview} />
           </DialogContent>
           <DialogActions>
