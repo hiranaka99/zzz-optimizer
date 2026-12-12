@@ -30,6 +30,14 @@ const engine = {
   modification: 5,
 } as const
 
+it('shares a pending sheet between readers and returns synchronously once warm', async () => {
+  const first = loadFormulaSheets(['Nicole'], [])
+  expect(first).toBeInstanceOf(Promise)
+  expect(loadFormulaSheets(['Nicole'], [])).toBe(first)
+  await first
+  expect(loadFormulaSheets(['Nicole'], [])).toBeUndefined()
+})
+
 it('loads teammate W-Engine buffs once and leaves existing calculators intact', async () => {
   await loadFormulaSheets(members, [])
   const entries = [

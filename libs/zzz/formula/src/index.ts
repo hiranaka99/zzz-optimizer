@@ -25,7 +25,7 @@ export * from './formulaRef'
 export * from './hit'
 export * from './meta'
 export { formulaCatalog } from './meta/formulaCatalog'
-export { sheetLoader } from './sheetLoader'
+export { sheetLoader, teamSheetLoader } from './sheetLoader'
 export * from './util'
 
 // Tagged views share the same nodes. Keep their original dynamic inputs so a

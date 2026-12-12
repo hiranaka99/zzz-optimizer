@@ -4,7 +4,7 @@ import {
   type CharacterKey,
   type WengineKey,
 } from '@genshin-optimizer/zzz/consts'
-import { sheetLoader } from '../sheetLoader'
+import { sheetLoader, teamSheetLoader } from '../sheetLoader'
 import common from './common'
 import { compileData } from './compile'
 import disc from './disc'
@@ -23,16 +23,10 @@ const engines = sheetLoader<WengineKey, TagMapNodeEntries>(
   invalidate
 )
 
-export function loadFormulaSheets(
-  chars: readonly CharacterKey[],
-  wengines: readonly WengineKey[]
-) {
-  const pending = [
-    ...chars.map(characters.request),
-    ...wengines.map(engines.request),
-  ].filter(Boolean)
-  return pending.length ? Promise.all(pending) : undefined
-}
+export const loadFormulaSheets = teamSheetLoader(
+  characters.request,
+  engines.request
+)
 
 // Always follow generator order, regardless of network completion order.
 // Published keys and values belong together and remain immutable for live calculators.

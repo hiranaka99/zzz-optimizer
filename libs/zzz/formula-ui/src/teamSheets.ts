@@ -1,6 +1,10 @@
 import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey, WengineKey } from '@genshin-optimizer/zzz/consts'
-import { loadFormulaSheets, sheetLoader } from '@genshin-optimizer/zzz/formula'
+import {
+  loadFormulaSheets,
+  sheetLoader,
+  teamSheetLoader,
+} from '@genshin-optimizer/zzz/formula'
 import type { CharUISheet } from './char/consts'
 
 export let sheetRevision = 0
@@ -18,17 +22,11 @@ const engines = sheetLoader<WengineKey, UISheetElement>(
 export const charSheets = chars.sheets
 export const wengineUiSheets = engines.sheets
 
-export function loadTeamSheets(
-  characterKeys: readonly CharacterKey[],
-  wengineKeys: readonly WengineKey[]
-) {
-  const pending = [
-    loadFormulaSheets(characterKeys, wengineKeys),
-    ...characterKeys.map(chars.request),
-    ...wengineKeys.map(engines.request),
-  ].filter(Boolean)
-  return pending.length ? Promise.all(pending) : undefined
-}
+export const loadTeamSheets = teamSheetLoader(
+  chars.request,
+  engines.request,
+  loadFormulaSheets
+)
 
 /** Suspend before exposing a calculator or documents for a partially loaded team. */
 export function readTeamSheets(
