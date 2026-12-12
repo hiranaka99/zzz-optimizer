@@ -7,6 +7,8 @@
   "removeWengine": "Are you sure you want to remove {{value}}?",
   "addWengine": "Add New Wengine",
   "addWengineShort": "Add W-Engine",
+  "selectWengine": "Select a W-Engine",
+  "noCatalogMatches": "No W-Engines match your search and filters.",
   "inventory": {
     "clearSearch": "Clear search",
     "wengines_one": "W-Engine",

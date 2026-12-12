@@ -1,4 +1,3 @@
-import { useDataEntryBase } from '@genshin-optimizer/common/database-ui'
 import {
   CardThemed,
   ImgIcon,
@@ -11,18 +10,22 @@ import {
   specialtyDefIcon,
 } from '@genshin-optimizer/zzz/assets/common'
 import { wengineAsset } from '@genshin-optimizer/zzz/assets/wengines'
-import type { SpecialtyKey, WengineKey } from '@genshin-optimizer/zzz/consts'
+import type {
+  SpecialtyKey,
+  WengineKey,
+  WengineRarityKey,
+} from '@genshin-optimizer/zzz/consts'
 import {
   allRaritykeys,
   allSpecialtyKeys,
   allWengineKeys,
   allWengineRarityKeys,
 } from '@genshin-optimizer/zzz/consts'
-import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import { getWengineStat } from '@genshin-optimizer/zzz/stats'
 import CloseIcon from '@mui/icons-material/Close'
 import {
   Box,
+  Button,
   CardActionArea,
   CardContent,
   Divider,
@@ -32,7 +35,7 @@ import {
   Typography,
 } from '@mui/material'
 import type { ChangeEvent } from 'react'
-import { useDeferredValue, useMemo, useState } from 'react'
+import { useDeferredValue, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { WengineTooltip } from '../GameTooltip'
 import { WengineRarityToggle, WengineToggle } from '../toggles'
@@ -58,7 +61,17 @@ function useSelectionFilters(
     setWenginefilter([wengineTypeFilter])
 
   const [searchTerm, setSearchTerm] = useState('')
-  return { wengineFilter, setWenginefilter, searchTerm, setSearchTerm }
+  const [rarity, setRarity] = useState<WengineRarityKey[]>([
+    ...allWengineRarityKeys,
+  ])
+  return {
+    wengineFilter,
+    setWenginefilter,
+    searchTerm,
+    setSearchTerm,
+    rarity,
+    setRarity,
+  }
 }
 
 export function WengineSelectionModal(props: WengineSelectionModalProps) {
@@ -77,15 +90,15 @@ function WengineSelectionModalBody({
   setWenginefilter,
   searchTerm,
   setSearchTerm,
+  rarity,
+  setRarity,
 }: WengineSelectionModalProps & ReturnType<typeof useSelectionFilters>) {
-  const { t } = useTranslation(['page_wengine'])
+  const { t } = useTranslation(['page_wengine', 'ui'])
+  const searchInput = useRef<HTMLInputElement>(null)
   const names = useWengineNames()
-  const { database } = useDatabaseContext()
-  const displayWengine = useDataEntryBase(database.displayWengine)
 
   const deferredSearchTerm = useDeferredValue(searchTerm)
 
-  const { rarity } = displayWengine
   const wengineIdList = useMemo(
     () =>
       allWengineKeys
@@ -132,7 +145,16 @@ function WengineSelectionModalBody({
   )
 
   return (
-    <ModalWrapper open={show} onClose={onHide}>
+    <ModalWrapper
+      open={show}
+      onClose={onHide}
+      containerProps={{
+        role: 'dialog',
+        'aria-modal': true,
+        'aria-label': t('selectWengine'),
+        sx: { p: 1, justifyContent: 'flex-start' },
+      }}
+    >
       <CardThemed>
         <CardContent sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
           <WengineToggle
@@ -143,13 +165,14 @@ function WengineSelectionModalBody({
           />
           <WengineRarityToggle
             sx={{ height: '100%' }}
-            onChange={(rarity) => database.displayWengine.set({ rarity })}
+            onChange={setRarity}
             value={rarity}
             totals={wengineRarityTotals}
             size="small"
           />
           <TextField
             autoFocus
+            inputRef={searchInput}
             size="small"
             value={searchTerm}
             onChange={(e: ChangeEvent<HTMLTextAreaElement>) =>
@@ -163,12 +186,33 @@ function WengineSelectionModalBody({
               },
             }}
           />
-          <IconButton onClick={onHide} sx={{ ml: 'auto' }}>
+          <IconButton
+            aria-label={t('ui:close')}
+            onClick={onHide}
+            sx={{ ml: 'auto' }}
+          >
             <CloseIcon />
           </IconButton>
         </CardContent>
         <Divider />
         <CardContent>
+          {!wengineIdList.length && (
+            <Box sx={{ textAlign: 'center', py: 6 }}>
+              <Typography role="status" variant="h6" gutterBottom>
+                {t('noCatalogMatches')}
+              </Typography>
+              <Button
+                onClick={() => {
+                  setSearchTerm('')
+                  setWenginefilter([...allSpecialtyKeys])
+                  setRarity([...allWengineRarityKeys])
+                  searchInput.current?.focus()
+                }}
+              >
+                {t('ui:clearAll')}
+              </Button>
+            </Box>
+          )}
           <Grid container spacing={1}>
             {wengineIdList.map((wengineKey) => {
               const wengineStat = getWengineStat(wengineKey)

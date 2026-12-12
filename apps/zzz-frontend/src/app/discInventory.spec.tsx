@@ -316,6 +316,110 @@ it('keeps focus and adjacent controls mounted across a long scroll and updates l
   expect(onEdit).toHaveBeenCalledWith('spare')
 })
 
+describe('Browsing Add W-Engine', () => {
+  function renderInventory() {
+    const storage = new SandboxStorage()
+    const db = new ZzzDatabase(1, storage)
+    db.wengines.new({
+      ...initialWengine('LunarPleniluna'),
+      location: 'Nicole',
+      level: 2,
+      modification: 0,
+    })
+    db.wengines.new(initialWengine('LunarDecrescent'))
+    db.wengines.new(initialWengine('TheVault'))
+    db.displayWengine.set({ rarity: ['B'], ascending: true })
+    render(page(db, <PageWengine />))
+    const query = screen.getByRole<HTMLInputElement>('textbox')
+    fireEvent.change(query, { target: { value: 'Lunar' } })
+    const add = screen.getByRole('button', { name: 'Add W-Engine' })
+    async function openPicker() {
+      await act(async () => add.focus())
+      fireEvent.click(add)
+      return within(
+        await screen.findByRole('dialog', { name: 'Select a W-Engine' })
+      )
+    }
+    return { storage, db, query, add, openPicker }
+  }
+
+  async function closePicker() {
+    const picker = within(screen.getByRole('dialog'))
+    await act(async () => {
+      fireEvent.click(picker.getByRole('button', { name: 'Close' }))
+    })
+  }
+
+  it('focuses catalog search on open and returns to Add on Close', async () => {
+    const { add, openPicker } = renderInventory()
+    const picker = await openPicker()
+    expect(document.activeElement).toBe(picker.getByRole('textbox'))
+    await closePicker()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(add)
+  })
+
+  it('keeps catalog rarity independent across Escape and reopening', async () => {
+    const { storage, db, query, add, openPicker } = renderInventory()
+    const owned = db.wengines.values
+    const filters = db.displayWengine.get()
+    const checkInventory = () => {
+      expect(query.value).toBe('Lunar')
+      expect(screen.getByText('Rarity B')).toBeTruthy()
+      expect(screen.getByText(countText('2 of 3'))).toBeTruthy()
+      expect(
+        within(screen.getByRole('list'))
+          .getAllByText(/\[Lunar\]/)
+          .map((name) => name.textContent)
+      ).toEqual(['[Lunar] Pleniluna', '[Lunar] Decrescent'])
+      const saved = new ZzzDatabase(1, storage)
+      expect(saved.displayWengine.get()).toEqual(filters)
+      expect(saved.wengines.values).toEqual(owned)
+    }
+    checkInventory()
+    const picker = await openPicker()
+    expect(picker.getByText('The Vault')).toBeTruthy()
+    fireEvent.click(picker.getByRole('button', { name: /^A\s*\d/ }))
+    expect(picker.queryByText('[Lunar] Pleniluna')).toBeNull()
+    fireEvent.change(picker.getByRole('textbox'), {
+      target: { value: 'Vault' },
+    })
+    await act(async () => {
+      fireEvent.keyDown(picker.getByRole('textbox'), { key: 'Escape' })
+    })
+    expect(document.activeElement).toBe(add)
+    checkInventory()
+
+    const reopened = await openPicker()
+    expect(reopened.getByText('The Vault')).toBeTruthy()
+    await closePicker()
+    checkInventory()
+  })
+
+  it('clears only catalog restrictions after a miss and keeps search usable', async () => {
+    const { query, openPicker } = renderInventory()
+    const picker = await openPicker()
+    const search = picker.getByRole<HTMLInputElement>('textbox')
+    const specialties = within(picker.getAllByRole('group')[0])
+    fireEvent.click(specialties.getAllByRole('button')[0])
+    expect(picker.queryByText('[Reverb] Mark I')).toBeNull()
+    fireEvent.click(picker.getByRole('button', { name: /^B\s*\d/ }))
+    expect(picker.getByText('[Lunar] Pleniluna')).toBeTruthy()
+    fireEvent.change(search, { target: { value: 'no such engine' } })
+    expect(picker.getByRole('status').textContent).toMatch(/No W-Engines match/)
+    const clear = picker.getByRole('button', { name: 'Clear all' })
+    act(() => clear.focus())
+    fireEvent.click(clear)
+    expect(search.value).toBe('')
+    expect(document.activeElement).toBe(search)
+    expect(picker.getByText('[Reverb] Mark I')).toBeTruthy()
+    expect(picker.getByText('The Vault')).toBeTruthy()
+    await closePicker()
+    expect(query.value).toBe('Lunar')
+    expect(screen.getByText('Rarity B')).toBeTruthy()
+  })
+})
+
 it('reaches and edits the final W-Engine without mounting the whole inventory', () => {
   const db = new ZzzDatabase(1, createTestDBStorage())
   for (let i = 1; i <= 100; i++)
