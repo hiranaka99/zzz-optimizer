@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { cmpGE, read } from '@genshin-optimizer/pando/engine'
 import { Solver } from './index.js'
 import { Worker as SolverWorker } from './worker.js'
@@ -51,6 +52,66 @@ test('a worker evaluates the best bound first even within a batch', async () => 
   expect(worker.resetProgress().builds).toEqual([{ ids: [3, 4], value: 10 }])
   solver.terminate('cancel')
   await expect(solver.results).rejects.toBe('cancel')
+})
+
+test('a raised cutoff rejects lower groups on arrival and preserves ties', () => {
+  const worker = new SolverWorker({
+    nodes: [read({ q: 'score' }, 'sum')],
+    minimum: [0],
+    candidates: [
+      [
+        { id: 1, score: 9 },
+        { id: 2, score: 10 },
+      ],
+    ],
+    topN: 1,
+  })
+  worker.setOptThreshold(10)
+  worker.add([
+    { ids: [[1]], count: 1, upperBound: 9 },
+    { ids: [[2]], count: 1, upperBound: 10 },
+  ])
+  expect(worker.resetProgress()).toMatchObject({ remaining: 1, skipped: 1 })
+  worker.compute()
+  expect(worker.resetProgress()).toMatchObject({
+    remaining: 0,
+    computed: 1,
+    builds: [{ ids: [2], value: 10 }],
+  })
+})
+
+test('a recipient can reject a donated partition using the original group bound', () => {
+  const candidates = Array.from({ length: 6 }, () =>
+    Array.from({ length: 10 }, (_, id) => ({ id, score: id }))
+  )
+  const makeWorker = () =>
+    new SolverWorker({
+      nodes: [read({ q: 'score' }, 'sum')],
+      minimum: [0],
+      candidates,
+      topN: 1,
+    })
+  const donor = makeWorker()
+  donor.add([
+    {
+      ids: candidates.map((slot) => slot.map((c) => c.id)),
+      count: 1_000_000,
+      upperBound: 54,
+    },
+  ])
+  const recipient = makeWorker()
+  recipient.setOptThreshold(55)
+  recipient.add(donor.steal(500_000))
+  expect(recipient.resetProgress()).toMatchObject({
+    remaining: 0,
+    skipped: 500_000,
+  })
+  donor.setOptThreshold(55)
+  donor.compute()
+  expect(donor.resetProgress()).toMatchObject({
+    remaining: 0,
+    skipped: 500_000,
+  })
 })
 
 test('partitions with the same bonus share a graph without freezing their individual stats', async () => {

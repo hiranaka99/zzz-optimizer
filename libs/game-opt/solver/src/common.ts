@@ -13,6 +13,7 @@ export type CandidateGroup<ID> = readonly (readonly ID[])[]
 export interface Work {
   /** Shared within a dispatch batch. Stolen work can use the global graph. */
   nodes?: NumTagFree[]
+  upperBound?: number
   ids: CandidateGroup<Candidate['id']>
   count: number // # of possible builds
 }

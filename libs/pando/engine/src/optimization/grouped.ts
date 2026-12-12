@@ -59,7 +59,7 @@ export function prepareGroupedGraph<ID>(
         total += range.min
       }
       active.set(key, total)
-      signature += ',' + total
+      signature += `,${total}`
     }
     const cached = cache.get(signature)
     if (cached) return cached
