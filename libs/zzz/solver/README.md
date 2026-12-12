@@ -1,8 +1,11 @@
 # zzz-solver
 
 The ZZZ solver supplies the legal Drive Disc groups to the shared Game-opt solver.
-Each grouped search prunes candidates inside its workers, where all replacements
-are eligible for the same slots. Unrestricted searches also prune globally.
+Grouped searches fold branches over the union of eligible items, share formula
+graphs across allocations with the same set bonuses, and dispatch groups in
+descending order of their score bounds. Only workers prune dominated candidates
+within a group, where all replacements are eligible for the same slots.
+Unrestricted searches also prune dominated candidates globally.
 
 ## Checking the 4+2 regression (#107)
 

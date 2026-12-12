@@ -4,7 +4,7 @@ import {
   type Progress,
   Solver,
 } from '@genshin-optimizer/game-opt/solver'
-import { prod, read } from '@genshin-optimizer/pando/engine'
+import { cmpGE, prod, read, sum } from '@genshin-optimizer/pando/engine'
 import {
   allDiscSlotKeys,
   type DiscSetKey,
@@ -293,7 +293,7 @@ test('4+2 allocations keep all eligible choices in W-Engine and slot order', asy
       : []),
   ])
   discsBySlot['4'].push({ ...disc('4', 'AstralVoice'), id: 'alternate' })
-  const cfg = createOptimizeConfig({
+  const args: CreateSolverConfigArgs = {
     characterKey: 'Anby',
     calc: zzzCalculatorWithValues([]),
     frames: [
@@ -302,16 +302,21 @@ test('4+2 allocations keep all eligible choices in W-Engine and slot order', asy
         multiplier: 1,
       },
     ],
-    allowRainbow: false,
-    setFilter2: [],
-    setFilter4: [],
+    setFilter2: ['BloodwingNocturne'],
+    setFilter4: ['AstralVoice'],
     statFilters: [],
     wengines: [engine, { ...engine, id: 'another' }],
     discsBySlot,
     numWorkers: 2,
     numOfBuilds: 10,
     setProgress: () => {},
-  })
+  }
+  const cfg = createOptimizeConfig({ ...args, allowRainbow: false })
+  expect(cfg?.minimum).toEqual([Number.NEGATIVE_INFINITY])
+  expect(cfg?.nodes).toHaveLength(1)
+  const unrestricted = createOptimizeConfig({ ...args, allowRainbow: true })
+  expect(unrestricted?.minimum).toEqual([Number.NEGATIVE_INFINITY, 2, 4])
+  expect(unrestricted?.nodes).toHaveLength(3)
   expect(cfg?.filter).toEqual([
     [
       ['engine', 'another'],
@@ -371,14 +376,20 @@ test.each([1, 5, 10])(
     ])
     const engines = [engine, { ...engine, id: 'other' }]
     const items = [engines, ...allDiscSlotKeys.map((slot) => slots[slot])].map(
-      (slot) => slot.map(({ id }) => ({ id, score: next(), stat: next() }))
+      (slot) =>
+        slot.map(({ id }) => ({
+          id,
+          score: next(),
+          stat: next(),
+          AstralVoice: Number(id.startsWith('AstralVoice-')),
+        }))
     )
     const all = items.reduce<typeof items>(
       (acc, slot) =>
         acc.flatMap((build) => slot.map((item) => [...build, item])),
       [[]]
     )
-    for (const numWorkers of [1, 3]) {
+    for (const numWorkers of [1, 8]) {
       for (const mode of ['any', 'grouped', 'explicit', 'impossible']) {
         const explicit = mode === 'explicit'
         const lower = mode === 'impossible' ? 100 : 17
@@ -403,12 +414,22 @@ test.each([1, 5, 10])(
           })
           .map((b) => ({
             ids: b.map((i) => i.id),
-            value: b.reduce((n, i) => n + i.score, 0),
+            value:
+              b.reduce((n, i) => n + i.score, 0) +
+              (mode === 'grouped' &&
+              b.filter((i) => i.id.startsWith('AstralVoice-')).length === 4
+                ? 5
+                : 0),
           }))
           .sort((a, b) => b.value - a.value)
         const stat = read({ q: 'stat' }, 'sum')
+        const score = read({ q: 'score' }, 'sum')
+        const target =
+          mode === 'grouped'
+            ? sum(score, cmpGE(read({ q: 'AstralVoice' }, 'sum'), 4, 5, 0))
+            : score
         const solver = new Solver({
-          nodes: [read({ q: 'score' }, 'sum'), stat, prod(-1, stat)],
+          nodes: [target, stat, prod(-1, stat)],
           // Pando’s numeric index signature also covers the string ID.
           candidates: items as unknown as Candidate<string>[][],
           minimum: [Number.NEGATIVE_INFINITY, lower, -upper],
@@ -418,6 +439,7 @@ test.each([1, 5, 10])(
           ...(mode === 'any'
             ? {}
             : {
+                groupReadKeys: ['AstralVoice'],
                 filter: rainbowFilter({
                   discsBySlot: slots,
                   wengines: engines,

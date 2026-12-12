@@ -1,7 +1,8 @@
 import type { Candidate, NumTagFree } from '@genshin-optimizer/pando/engine'
 import { prune } from '@genshin-optimizer/pando/engine'
 import type { BuildResult, CandidateGroup, Progress, Work } from './common.js'
-import { buildCount, splitThreshold } from './common.js'
+import { buildCount, minKeep, splitThreshold } from './common.js'
+import { prepareGroups } from './grouped.js'
 import type { Command, ErrMsg, Response } from './workerHandle.js'
 
 const reportInterval = 50 // (minimum) progress report interval for solver, in ms
@@ -15,9 +16,15 @@ export interface SolverConfig<ID> {
   setProgress: (_: Progress) => void
   /** One list of eligible IDs per slot in each group. Omit for unrestricted work. */
   filter?: CandidateGroup<ID>[]
+  /** Reads to specialize when their sum is fixed within a group. */
+  groupReadKeys?: readonly string[]
 }
 
-type WorkerInfo<ID> = { builds: BuildResult<ID>[] }
+type WorkerInfo<ID> = {
+  builds: BuildResult<ID>[]
+  remaining: number
+  stealPending: boolean
+}
 type IdleWorkers = { ty: 'idle'; workers: Set<Worker>; works?: never }
 type ExcessWorks = { ty: 'work'; workers?: never; works: Work[] }
 
@@ -47,28 +54,16 @@ export class Solver<ID extends string | number> {
     if (!Number.isSafeInteger(numWorkers) || numWorkers < 1)
       throw new RangeError('Worker count must be a positive integer')
 
-    // A globally stronger candidate may be illegal in a particular group.
-    // Workers already prune each work item after restricting it to its IDs.
-    const { nodes, minimum, candidates } = cfg.filter
-      ? cfg
-      : prune(cfg.nodes, cfg.candidates, 'q', cfg.minimum, topN)
-    const groups = cfg.filter ?? [
-      candidates.map((slot) => slot.map((c) => c.id)),
-    ]
-    const works: Work[] = []
+    const { nodes, minimum, candidates, works, total } = cfg.filter
+      ? prepareGroups(cfg, cfg.filter)
+      : prepareUnrestricted(cfg)
     let parallelism = 0
-    for (const ids of groups) {
-      if (ids.length !== candidates.length) continue
-      const count = buildCount(ids)
-      if (!count) continue
-      works.push({ ids, count })
+    for (const { count } of works) {
       progress.remaining += count
       // Large groups can be split and shared with idle workers.
       parallelism += Math.ceil(count / splitThreshold)
     }
-    progress.total = cfg.filter
-      ? progress.remaining
-      : buildCount(cfg.candidates)
+    progress.total = total
     progress.skipped = progress.total - progress.remaining
 
     if (progress.remaining > Number.MAX_SAFE_INTEGER)
@@ -105,7 +100,7 @@ export class Solver<ID extends string | number> {
             type: 'module',
           }
         )
-        this.info.set(worker, { builds: [] })
+        this.info.set(worker, { builds: [], remaining: 0, stealPending: false })
         worker.onerror = (event) =>
           this.terminate(
             event.error ?? new Error(event.message || 'Worker failed')
@@ -152,12 +147,20 @@ export class Solver<ID extends string | number> {
   }
 
   idle(worker: Worker) {
-    const { state, progress, info } = this
+    const { state } = this
     if (state.ty === 'idle') state.workers.add(worker)
-    else if (this.give(state.works, worker)) {
-      const maxKeep = progress.remaining / (info.size + 0.5) // half a portion at `Solver`
-      info.forEach((_, w) => postMsg(w, { ty: 'work?', maxKeep }))
-    } else this.state = { ty: 'idle', workers: new Set([worker]) }
+    else if (!this.give(state.works, worker))
+      this.state = { ty: 'idle', workers: new Set([worker]) }
+  }
+
+  private requestWork() {
+    if (this.state.ty !== 'idle' || !this.progress.remaining) return
+    const maxKeep = Math.max(minKeep, this.progress.remaining / this.info.size)
+    for (const [worker, info] of this.info) {
+      if (info.stealPending || info.remaining <= maxKeep) continue
+      info.stealPending = true
+      postMsg(worker, { ty: 'work?', maxKeep })
+    }
   }
 
   /** returns whether some works are given (`false` implies empty `works`) */
@@ -167,6 +170,7 @@ export class Solver<ID extends string | number> {
     let giveLen = works.findIndex((w) => (quota -= w.count) < 0) + 1
     if (giveLen > 1) giveLen -= 1
     const giving = works.splice(0, giveLen || works.length)
+    this.info.get(worker)!.remaining = giving.reduce((n, w) => n + w.count, 0)
     postMsg(worker, { ty: 'add', works: giving })
     return true
   }
@@ -181,34 +185,63 @@ export class Solver<ID extends string | number> {
         progress.failed += msg.failed
         progress.skipped += msg.skipped
         info.builds = msg.builds as BuildResult<ID>[]
+        info.remaining = msg.remaining
 
-        if (msg.idle) this.idle(worker)
+        // A stronger cutoff should reach the next assignment even when the
+        // UI progress callback is throttled.
+        const bestBuilds = [...this.info.values()].flatMap((i) => i.builds)
+        bestBuilds.sort((a, b) => b.value - a.value)
+        const threshold =
+          bestBuilds[this.topN - 1]?.value ?? Number.NEGATIVE_INFINITY
+        if (threshold > this.optThreshold) {
+          this.optThreshold = threshold
+          this.info.forEach((_, w) => postMsg(w, { ty: 'config', threshold }))
+        }
+
+        if (msg.idle && progress.remaining) this.idle(worker)
+        this.requestWork()
 
         const now = Date.now()
-        if (this.nextReport <= now || !msg.remaining) {
+        if (this.nextReport <= now || !progress.remaining) {
           this.nextReport = now + reportInterval
           this.report()
-
-          const bestBuilds = [...this.info.values()].flatMap((i) => i.builds)
-          bestBuilds.sort((a, b) => b.value - a.value)
-          const threshold =
-            bestBuilds[this.topN]?.value ?? Number.NEGATIVE_INFINITY
-          if (threshold > this.optThreshold) {
-            this.optThreshold = threshold
-            this.info.forEach((_, w) => postMsg(w, { ty: 'config', threshold }))
-          }
-
-          if (!this.progress.remaining)
-            this.finalize(bestBuilds.slice(0, this.topN))
+        }
+        if (!progress.remaining) this.finalize(bestBuilds.slice(0, this.topN))
+        break
+      }
+      case 'add': {
+        const info = this.info.get(worker)!
+        info.stealPending = false
+        if (msg.works.length) {
+          for (const work of msg.works) info.remaining -= work.count
+          this.distribute(msg.works)
+          this.requestWork()
         }
         break
       }
-      case 'add':
-        this.distribute(msg.works)
-        break
       case 'err':
         this.terminate(`${msg.msg} (Worker Error)`)
     }
+  }
+}
+
+function prepareUnrestricted<ID>(cfg: SolverConfig<ID>) {
+  const { nodes, minimum, candidates } = prune(
+    cfg.nodes,
+    cfg.candidates,
+    'q',
+    cfg.minimum,
+    cfg.topN
+  )
+  const ids = candidates.map((slot) => slot.map((c) => c.id))
+  const count = buildCount(ids)
+  const works = count ? [{ ids, count }] : []
+  return {
+    nodes,
+    minimum,
+    candidates,
+    works,
+    total: buildCount(cfg.candidates),
   }
 }
 
