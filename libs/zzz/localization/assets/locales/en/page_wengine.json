@@ -32,6 +32,13 @@
     "noMatches": "No W-Engines match your search or filters"
   },
   "cantDeleteLock": "Cannot delete wengine because it is locked",
+  "move": {
+    "occupied": "{{name}}, Level {{level}}, Phase {{phase}} will move to {{owner}}.",
+    "summary": "{{name}} moved to {{owner}}.",
+    "undo": "Undo",
+    "undone": "Equipment restored.",
+    "stale": "Equipment changed again. Undo would overwrite a newer assignment."
+  },
   "editor": {
     "cancel": "Cancel",
     "close": "Close W-Engine editor",

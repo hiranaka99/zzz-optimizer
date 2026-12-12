@@ -337,6 +337,7 @@ function WengineEditorBody({
                 }}
               >
                 <LocationAutocomplete
+                  wengineId={onSave ? id : undefined}
                   aria-label={t('editor.owner')}
                   locKey={location}
                   setLocKey={(location) => wengineDispatch({ location })}

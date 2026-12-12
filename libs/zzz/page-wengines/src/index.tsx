@@ -57,6 +57,7 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import WengineFilter, { useWengineFilterTotals } from './WengineFilter'
+import { useWengineMove } from './useWengineMove'
 
 const WengineSelectionModal = lazy(() =>
   import('./modals.js').then(({ WengineSelectionModal }) => ({
@@ -102,6 +103,7 @@ export default function PageWengine() {
     [names, t]
   )
   const { database } = useDatabaseContext()
+  const { moveWengine, saveWengine, moveNotice } = useWengineMove()
   // Keep the filter state after closing, but defer the first import until needed.
   const [newWengineModalShow, setNewWengineModalShow] = useState<boolean>()
   const displayWengine = useDataEntryBase(database.displayWengine)
@@ -294,9 +296,7 @@ export default function PageWengine() {
             key={initial.id}
             initial={initial}
             onSave={(draft) => {
-              if (draft.id) database.wengines.set(draft.id, draft)
-              else database.wengines.new(draft)
-              closeEditor()
+              if (saveWengine(draft)) closeEditor()
             }}
             onClose={closeEditor}
           />
@@ -372,6 +372,7 @@ export default function PageWengine() {
           {t('addWengineShort')}
         </Button>
       </CommandBar>
+      {!initial && !newWengineModalShow && moveNotice}
       {wengineIds.length ? (
         <LocationOptionsProvider>
           <InventoryGrid
@@ -382,6 +383,7 @@ export default function PageWengine() {
                 wengineId={id}
                 labels={labels}
                 onEdit={editWengine}
+                onMove={moveWengine}
               />
             )}
           />
