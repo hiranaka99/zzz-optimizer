@@ -5,7 +5,7 @@ import { trans } from '../../util'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Sigrid'
-const [, ch] = trans('char', key)
+const [chg, ch] = trans('char', key)
 const cond = Sigrid.conditionals
 const buff = Sigrid.buffs
 const { core, m2 } = mappedStats.char[key]
@@ -76,6 +76,14 @@ const sheet = createBaseSheet(key, {
         metadata: cond.overflow,
         fields: [{ ...buffField('m1_overflow_addlMult_'), showZero: true }],
       },
+    },
+  ],
+  m2: [
+    // The opening line of Sky Knight lists the Unbridled Spear hits.
+    { type: 'text', text: chg('core.desc.0.0') },
+    {
+      type: 'fields',
+      fields: [buffField('m2_pen_')],
     },
   ],
   m4: [

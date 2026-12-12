@@ -5,16 +5,18 @@ import {
   subscript,
   sum,
 } from '@genshin-optimizer/pando/engine'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import type { CharacterKey, SkillKey } from '@genshin-optimizer/zzz/consts'
 import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
 import { isStunned } from '../../common/enemy'
 import {
   allBoolConditionals,
+  type DamageType,
   own,
   ownBuff,
   percent,
   register,
   registerBuff,
+  type TagMapNodeEntries,
   team,
 } from '../../util'
 import {
@@ -54,6 +56,31 @@ const stages = (
   ),
 }))
 
+// 3.4 HakushinData c89ce79, character/1591.json:1605,1631. M2 applies to
+// Unbridled Spear attacks and all three Converging Spear stages.
+const m2_pen_ = ownBuff.combat.pen_.add(
+  cmpGE(char.mindscape, 2, percent(dm.m2.pen_))
+)
+function spear<S extends SkillKey>(
+  skill: S,
+  ability: keyof (typeof dm)[S],
+  damageType1: DamageType,
+  hit = 0,
+  ...extra: TagMapNodeEntries
+) {
+  return dmgDazeAndAnomOverride(
+    dm,
+    skill,
+    ability,
+    hit,
+    { ...getBaseTag(data_gen), damageType1 },
+    'atk',
+    undefined,
+    m2_pen_,
+    ...extra
+  )
+}
+
 const sheet = register(
   key,
   // Handles base stats, core stats and Mindscapes 3 + 5
@@ -63,18 +90,24 @@ const sheet = register(
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
+    // 3.4 HakushinData c89ce79, character/1591.json:687–689
+    dmgDazeAndAnomOverride(
+      dm,
+      'dodge',
+      'DashAttackWindchase',
+      0,
+      { attribute: 'physical', damageType1: 'dash' },
+      'atk'
+    ),
+    spear('basic', 'BasicAttackFrostTippedSpear', 'basic', 3),
+    spear('dodge', 'DodgeCounterCounterthrust', 'dodgeCounter'),
+    spear('special', 'EXSpecialAttackScatteredJade', 'exSpecial'),
+    spear('special', 'EXSpecialAttackShatteredJade', 'exSpecial'),
+    spear('assist', 'AssistFollowUpDevouringFrost', 'assistFollowUp'),
+    spear('chain', 'ChainAttackEncroachingIce', 'chain'),
+    spear('chain', 'UltimateFrozenHeavens', 'ult'),
     ...stages.map(({ stage, bonus }) =>
-      dmgDazeAndAnomOverride(
-        dm,
-        'basic',
-        stage,
-        0,
-        { ...getBaseTag(data_gen), damageType1: 'basic' },
-        'atk',
-        undefined,
-        m1_overflow_addlMult_,
-        bonus
-      )
+      spear('basic', stage, 'basic', 0, m1_overflow_addlMult_, bonus)
     )
   ),
 
@@ -124,6 +157,7 @@ const sheet = register(
     undefined,
     false
   ),
+  registerBuff('m2_pen_', m2_pen_, undefined, false, false),
   registerBuff(
     'm4_common_dmg_',
     ownBuff.combat.common_dmg_.add(

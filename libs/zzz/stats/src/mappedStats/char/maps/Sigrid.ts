@@ -70,6 +70,7 @@ const dm = {
     atk_: data_gen.mindscapeParams[0][2],
   },
   m2: {
+    pen_: data_gen.mindscapeParams[1][0],
     stanceExtension: data_gen.mindscapeParams[1][1],
   },
   m4: {

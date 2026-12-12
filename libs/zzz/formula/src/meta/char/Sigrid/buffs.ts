@@ -66,6 +66,17 @@ export const buffs = {
       name: 'm1_overflow_addlMult_',
     },
   },
+  m2_pen_: {
+    sheet: 'Sigrid',
+    name: 'm2_pen_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'pen_',
+      sheet: 'Sigrid',
+      name: 'm2_pen_',
+    },
+  },
   m4_common_dmg_: {
     sheet: 'Sigrid',
     name: 'm4_common_dmg_',
