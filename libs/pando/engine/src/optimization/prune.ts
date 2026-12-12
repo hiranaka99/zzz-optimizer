@@ -425,21 +425,30 @@ function computeCndRanges<ID>(cnds: Candidate<ID>[]): CndRanges[number] {
   // objects. If `c1.id < c2.id` may crash, we have to change the algorithm
   // or exclude `id` specifically. We don't care if the comparison result is
   // gibberish, though, so long as it succeeds.
-  const iter = (cnds as Candidate[]).values()
-  const first: Candidate | undefined = iter.next().value
-  if (!first) return {}
-  const result = Object.fromEntries(
-    Object.entries(first).map(([k, v]) => [k, { min: v, max: v }])
-  )
-  for (const c of iter) {
-    for (const [k, r] of Object.entries(result)) {
-      const v = c[k] ?? 0
-      if (r.min > v) r.min = v
-      if (r.max < v) r.max = v
+  const result: Record<string, Range> = Object.create(null)
+  const counts: Record<string, number> = Object.create(null)
+  for (const c of cnds as Candidate[]) {
+    for (const key in c) {
+      if (!Object.hasOwn(c, key)) continue
+      const value = c[key]
+      const range = result[key]
+      if (!range) {
+        result[key] = { min: value, max: value }
+        counts[key] = 1
+      } else {
+        counts[key]++
+        if (range.min > value) range.min = value
+        if (range.max < value) range.max = value
+      }
     }
-    for (const [k, v] of Object.entries(c))
-      if (!(k in result))
-        result[k] = { min: Math.min(0, v), max: Math.max(0, v) }
+  }
+  // Missing stats contribute zero. Account for gaps once per key, including
+  // stats that first appear on a later candidate.
+  for (const key in result) {
+    if (counts[key] === cnds.length) continue
+    const range = result[key]
+    if (range.min > 0) range.min = 0
+    if (range.max < 0) range.max = 0
   }
   return result
 }

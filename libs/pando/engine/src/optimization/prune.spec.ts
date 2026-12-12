@@ -181,6 +181,24 @@ describe('state', () => {
   ]
   const state = new State(nodes, [], candidates, 'q')
 
+  test('sparse slots include zero only for omitted stats, independent of order', () => {
+    const choices = [
+      { id: 1, c0: 2, c1: 5 },
+      { id: 2, c0: 3, c2: -4 },
+      { id: 3, c0: 1, c1: 7, c2: -2 },
+    ]
+    const state = new State(
+      [r0, r1, r2],
+      [],
+      [choices, choices.slice().reverse()],
+      'q'
+    )
+    for (const range of state.cndRanges) {
+      expect(range['c0']).toEqual({ min: 1, max: 3 })
+      expect(range['c1']).toEqual({ min: 0, max: 7 })
+      expect(range['c2']).toEqual({ min: -4, max: 0 })
+    }
+  })
   test('comp ranges', () => {
     const { cndRanges } = state
     expect(cndRanges.length).toEqual(candidates.length)
