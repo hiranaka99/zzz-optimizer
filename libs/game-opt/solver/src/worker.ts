@@ -1,10 +1,8 @@
 import type { NumTagFree } from '@genshin-optimizer/pando/engine'
-import { executionStr } from '@genshin-optimizer/pando/engine'
 import type { BuildResult, Candidate, Progress, Work } from './common.js'
 import { minKeep } from './common.js'
+import { type Evaluator, evaluate } from './evaluation.js'
 import { splitSubwork } from './split.js'
-
-const cleanThreshold = 3000 // clean results if there are more results than this
 
 export interface WorkerConfig {
   nodes: NumTagFree[]
@@ -113,16 +111,17 @@ export class Worker {
 
     const { progress, topN } = this
     const { nodes, minimum, candidates, count } = subwork
-    const f = compile(
+
+    const { failed, skipped, results } = evaluate(
       nodes,
       minimum,
+      candidates,
       topN,
-      'q',
-      candidates.length,
+      this.minimum[0],
       this.evaluators
     )
-    const { failed, results } = f(candidates, this.minimum[0])
-    progress.computed += count
+    progress.computed += count - skipped
+    progress.skipped += skipped
     progress.failed += failed
     progress.remaining -= count
     this.builds.push(...results)
@@ -145,52 +144,4 @@ export class Worker {
     progress.skipped = 0
     return out
   }
-}
-
-type Evaluator = (
-  candidates: Candidate[][],
-  m0: number
-) => { failed: number; results: BuildResult[] }
-
-function compile(
-  nodes: NumTagFree[],
-  minimum: number[],
-  topN: number,
-  dynTagCat: string,
-  slotCount: number,
-  cache: Map<string, Evaluator>
-): Evaluator {
-  const slotIds = [...new Array(slotCount)].map((_, i) => i)
-  const cnds = slotIds.map((i) => `cnds${i}`) // cnds0, cnds1, ..
-  const cs = slotIds.map((i) => `c${i}`) // c0, c1, ..
-
-  const { str, names } = executionStr(nodes, 'x', ({ tag }) => {
-    const vals = cs.map((c) => `(${c}['${tag[dynTagCat]}']??0)`)
-    return `+(${vals.join('+')}+0)`
-  })
-  const nodeNames = nodes.map((n) => names.get(n)!)
-  const constraints = minimum.map((m, i) => !!i && `${m}>${nodeNames[i]}`) // exclude opt threshold
-  const ids = cs.map((c) => `${c}['id']`)
-
-  const lenCheck = `if(${cleanThreshold}<out.length){
-  out.sort((a,b)=>b.value-a.value).splice(${topN})
-  m=out[${topN - 1}].value
-}`
-  const forEachO = slotIds.map((i) => `for(const ${cs[i]} of ${cnds[i]}){`)
-  const forEachC = slotIds.map((i) => (i === 1 ? `}${lenCheck}` : '}'))
-  const body = `'use strict';
-const[${cnds}]=candidates,out=[];let failed=0
-${forEachO.join('')}
-  const ${str}
-  if(${constraints.join('||')}){failed+=1;continue}
-  if(m>${names.get(nodes[0])})continue
-  out.push({ids:[${ids}],value:${names.get(nodes[0])}})
-${forEachC.join('')}
-return{failed,results:out}`
-  let evaluate = cache.get(body)
-  if (!evaluate) {
-    evaluate = new Function('candidates', 'm', body) as Evaluator
-    cache.set(body, evaluate)
-  }
-  return evaluate
 }
