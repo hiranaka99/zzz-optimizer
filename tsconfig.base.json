@@ -142,6 +142,9 @@
       "@genshin-optimizer/zzz/ui/character": [
         "./libs/zzz/ui/src/Character/index.tsx"
       ],
+      "@genshin-optimizer/zzz/ui/character-loading": [
+        "./libs/zzz/ui/src/Character/CharacterLoading.tsx"
+      ],
       "@genshin-optimizer/zzz/ui/command-bar": [
         "./libs/zzz/ui/src/Components/CommandBar.tsx"
       ],

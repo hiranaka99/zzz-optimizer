@@ -179,23 +179,24 @@ it('counts alternatives in each group using the search and the other two groups'
   })
   renderRoster(db)
   expect(screen.getByRole('status').textContent).toBe('1 of 5 agents')
-  const groups = screen
-    .getAllByRole('group')
-    .filter((group) => within(group).queryByRole('button', { pressed: true }))
-  expect(groups).toHaveLength(3)
-  for (const group of groups) {
-    const options = within(group)
-    expect(options.getByRole('button', { pressed: true }).textContent).toMatch(
-      /1$/
-    )
+  for (const [name, selected, alternative] of [
+    ['Specialty', 'Stun', 'Attack'],
+    ['Attribute', 'Electric', 'Physical'],
+    ['Rank', 'Rank A', 'Rank S'],
+  ]) {
+    const options = within(screen.getByRole('group', { name }))
     expect(
-      options
-        .getAllByRole('button', { pressed: false })
-        .filter((button) => !button.textContent?.endsWith('0'))
-        .map((button) => button.textContent)
-    ).toEqual([expect.stringMatching(/1$/)])
+      options.getByRole('button', { name: `${selected}, 1`, pressed: true })
+    ).toBeTruthy()
+    expect(
+      options.getByRole('button', { name: `${alternative}, 1`, pressed: false })
+    ).toBeTruthy()
+    expect(
+      options.getAllByRole('button', { name: /, [1-9]\d*$/ })
+    ).toHaveLength(2)
   }
   fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Anby' } })
-  for (const button of screen.getAllByRole('button', { pressed: false }))
-    expect(button.textContent).toMatch(/0$/)
+  expect(
+    screen.getAllByRole('button', { pressed: false, name: /, 0$/ })
+  ).toEqual(screen.getAllByRole('button', { pressed: false }))
 })

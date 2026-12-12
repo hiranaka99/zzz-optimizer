@@ -7,7 +7,7 @@ import {
 } from '@genshin-optimizer/zzz/db-ui'
 import type { Tag } from '@genshin-optimizer/zzz/formula'
 import { useMemo } from 'react'
-import { CharacterEditor } from './CharacterEditor'
+import { CharacterEditorContent } from './CharacterEditor'
 import { CharCalcProvider } from './CharCalcProvider'
 
 export function RosterEditor({
@@ -33,7 +33,7 @@ export function RosterEditor({
         wengineId={character.equippedWengine}
         discIds={character.equippedDiscs}
       >
-        <CharacterEditor characterKey={characterKey} onClose={onClose} />
+        <CharacterEditorContent characterKey={characterKey} onClose={onClose} />
       </CharCalcProvider>
     </TagContext.Provider>
   )
