@@ -37,7 +37,7 @@ const { boolConditional, contamination } = allBoolConditionals(key)
 const { listConditional } = allListConditionals(key, ['val1', 'val2'])
 const { numConditional } = allNumConditionals(key, true, 0, 2)
 
-// 3.4 HakushinData c89ce79, character/1591.json:1604,1631. M2 applies to
+// 3.4 HakushinData c89ce79, character/1591.json:1605,1631. M2 applies to
 // Unbridled Spear attacks and all three Converging Spear stages.
 const m2_pen_ = ownBuff.combat.pen_.add(
   cmpGE(char.mindscape, 2, percent(dm.m2.pen_))

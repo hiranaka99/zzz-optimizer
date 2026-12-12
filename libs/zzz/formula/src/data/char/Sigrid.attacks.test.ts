@@ -29,7 +29,7 @@ it('Windchase uses Physical bonuses and RES while Counterthrust uses Ice', () =>
   expect(iceRes.formula(key, counter)).toBeCloseTo(counterDmg * 0.8)
 })
 
-// 3.4 HakushinData c89ce79, character/1591.json:1604 (Unbridled Spear)
+// 3.4 HakushinData c89ce79, character/1591.json:1605 (Unbridled Spear)
 // and 1631 (M2). Each Converging Spear stage is a separate target.
 const spears = [
   'BasicAttackFrostTippedSpear_3',
