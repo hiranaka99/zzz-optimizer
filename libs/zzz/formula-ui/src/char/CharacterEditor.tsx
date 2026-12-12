@@ -18,13 +18,11 @@ import {
   SkillDropdown,
   statHighlightScope,
 } from '@genshin-optimizer/zzz/ui'
-import DeleteForeverIcon from '@mui/icons-material/DeleteForever'
-import { Box, Button, CardContent, Grid } from '@mui/material'
+import { Box, CardContent, Grid } from '@mui/material'
 import type { TypographyVariant as Variant } from '@mui/material/styles'
-import { useCallback, useMemo } from 'react'
-import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router-dom'
+import { useMemo } from 'react'
 import { CharStatsDisplay } from './CharStatsDisplay'
+import { DeleteCharacterButton } from './DeleteCharacterButton'
 
 export function CharacterEditor({
   characterKey,
@@ -78,17 +76,9 @@ const charCardConfig = {
 }
 
 export function Content(_props: { onClose?: () => void }) {
-  const { t } = useTranslation(['page_characters'])
-  const navigate = useNavigate()
   const { database } = useDatabaseContext()
   const character = useCharacterContext()!
   const { key: characterKey, equippedDiscs, equippedWengine } = character
-  const deleteCharacter = useCallback(async () => {
-    const name = t(`${characterKey}`)
-    if (!window.confirm(t('removeCharacter', { value: name }))) return
-    database.chars.remove(characterKey)
-    navigate('/characters')
-  }, [database, navigate, characterKey, t])
   const hasPotential = useMemo(() => {
     return getCharStat(characterKey).potentialParams.length > 0
   }, [characterKey])
@@ -107,14 +97,7 @@ export function Content(_props: { onClose?: () => void }) {
           gap: 1,
         }}
       >
-        <Button
-          color="error"
-          onClick={() => deleteCharacter()}
-          startIcon={<DeleteForeverIcon />}
-          sx={{ marginLeft: 'auto' }}
-        >
-          {t('characterEditor.delete')}
-        </Button>
+        <DeleteCharacterButton characterKey={characterKey} />
       </Box>
       <Box>
         <Grid container spacing={1} sx={{ justifyContent: 'center' }}>

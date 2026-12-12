@@ -53,7 +53,7 @@ import {
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useMatch, useNavigate } from 'react-router-dom'
+import { useLocation, useMatch, useNavigate } from 'react-router-dom'
 
 const RosterEditor = lazy(() =>
   import('@genshin-optimizer/zzz/formula-ui/roster-editor').then(
@@ -71,6 +71,7 @@ export default function PageCharacter() {
   const { t } = useTranslation('page_characters')
   const { database } = useDatabaseContext()
   const navigate = useNavigate()
+  const { state } = useLocation()
   const {
     params: { characterKey: characterKeyRaw },
   } = useMatch({ path: '/characters/:characterKey', end: false }) ?? {
@@ -96,13 +97,14 @@ export default function PageCharacter() {
   useEffect(() => {
     // The modal restores focus unless its opener left the roster.
     if (
-      wasEditing.current &&
-      !editorOpen &&
-      document.activeElement === document.body
+      state?.focusAddCharacter ||
+      (wasEditing.current &&
+        !editorOpen &&
+        document.activeElement === document.body)
     )
       addButton.current?.focus()
     wasEditing.current = editorOpen
-  }, [editorOpen])
+  }, [editorOpen, state])
 
   const editCharacter = useCallback(
     (characterKey: CharacterKey | null) => {
