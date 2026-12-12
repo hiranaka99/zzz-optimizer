@@ -1,6 +1,10 @@
 import { useDataEntryBase } from '@genshin-optimizer/common/database-ui'
 import { SolidToggleButtonGroup } from '@genshin-optimizer/common/ui'
-import { bulkCatTotal, handleMultiSelect } from '@genshin-optimizer/common/util'
+import {
+  bulkCatTotal,
+  handleMultiSelect,
+  objKeyMap,
+} from '@genshin-optimizer/common/util'
 import {
   allLocationKeys,
   allSpecialtyKeys,
@@ -31,10 +35,13 @@ export function useWengineFilterTotals(wengineIds: string[]) {
       lockedTotal: ['locked', 'unlocked'],
       equippedTotal: ['equipped', 'unequipped'],
       locationTotal: [...allLocationKeys, ''],
-      wengineTotals: [...allSpecialtyKeys],
       wengineRarityTotals: [...allWengineRarityKeys],
     } as const
-    return bulkCatTotal(catKeys, (ctMap) =>
+    const wengineTotals = objKeyMap(allSpecialtyKeys, () => ({
+      current: 0,
+      total: 0,
+    }))
+    const drawerTotals = bulkCatTotal(catKeys, (ctMap) =>
       database.wengines.entries.forEach(([id, wengine]) => {
         const location = wengine.location
         const lock = wengine.lock ? 'locked' : 'unlocked'
@@ -44,17 +51,18 @@ export function useWengineFilterTotals(wengineIds: string[]) {
         ctMap['lockedTotal'][lock].total++
         ctMap['equippedTotal'][equipped].total++
         ctMap['locationTotal'][location].total++
-        ctMap['wengineTotals'][specialty].total++
+        wengineTotals[specialty].total++
         if (rarity) ctMap['wengineRarityTotals'][rarity].total++
         if (idSet.has(id)) {
           ctMap['lockedTotal'][lock].current++
           ctMap['equippedTotal'][equipped].current++
           ctMap['locationTotal'][location].current++
-          ctMap['wengineTotals'][specialty].current++
+          wengineTotals[specialty].current++
           if (rarity) ctMap['wengineRarityTotals'][rarity].current++
         }
       })
     )
+    return { drawerTotals, wengineTotals }
   }, [database.wengines.entries, wengineIds])
 }
 
@@ -70,7 +78,7 @@ export default function WengineFilter({
 
   const { rarity, locked, showEquipped, showInventory, locations } = state
   const { lockedTotal, equippedTotal, locationTotal, wengineRarityTotals } =
-    totals
+    totals.drawerTotals
 
   return (
     <Stack spacing={2}>

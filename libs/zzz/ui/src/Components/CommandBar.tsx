@@ -363,6 +363,7 @@ export function FilterDrawerButton({
 export type ActiveFilterChip = {
   key: string
   label: ReactNode
+  removeLabel?: string
   onDelete: () => void
 }
 
@@ -388,11 +389,13 @@ export function ActiveFilterChips({
       <Typography variant="body2" sx={{ color: 'text.secondary', mr: 0.25 }}>
         {t('filtering')}
       </Typography>
-      {chips.map(({ key, label, onDelete }) => (
+      {chips.map(({ key, label, removeLabel, onDelete }) => (
         <Chip
           key={key}
           size="small"
           label={label}
+          aria-label={removeLabel}
+          onClick={removeLabel ? onDelete : undefined}
           onDelete={onDelete}
           sx={{ bgcolor: 'rgba(50, 69, 153, 0.45)' }}
         />
