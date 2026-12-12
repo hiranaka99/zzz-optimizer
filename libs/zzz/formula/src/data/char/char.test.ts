@@ -14,6 +14,7 @@ import {
   Robin,
   remielleStoredVoidflares,
   teamData,
+  toTag,
   withMember,
 } from '../..'
 import { Calculator } from '../../calculator'
@@ -39,6 +40,8 @@ setDebugMode(true)
 // This is generally unnecessary, but without it, some tags in `DebugCalculator` will be missing
 Object.assign(values, compileTagMapValues(keys, data))
 
+type CritMode = 'avg' | 'nonCrit' | 'crit' | 'doubleCrit'
+
 type SquadMember = {
   key: CharacterKey
   level?: number
@@ -63,7 +66,8 @@ type SquadMember = {
  */
 function squadCalculator(
   members: readonly SquadMember[],
-  extra: TagMapNodeEntries = []
+  extra: TagMapNodeEntries = [],
+  critMode: CritMode = 'avg'
 ) {
   const data: TagMapNodeEntries = [
     ...teamData(members.map(({ key }) => key)),
@@ -102,7 +106,7 @@ function squadCalculator(
         ),
       ]
     ),
-    own.common.critMode.add('avg'),
+    own.common.critMode.add(critMode),
     enemy.common.def.add(953),
     enemy.common.res_.fire.add(0.1),
     enemyDebuff.common.stun_.add(1.5),
@@ -260,6 +264,130 @@ describe('Gash Buildup Rate', () => {
     expect(listedStats('Anby')).toContain('atk')
     expect(listedStats('Anby')).not.toContain('gashBuildup_')
   })
+})
+
+describe.each([
+  ['Claret', 'BasicAttackBloodforgingFourForms_0:sharpDmg', 'electric'],
+  ['Sunbringer', 'BasicAttackThornbreak_0:sharpDmg', 'fire'],
+] as const)('%s Sharp DMG', (key, basic, attribute) => {
+  function calculator(stats: TagMapNodeEntries = [], mode: CritMode = 'avg') {
+    const conds =
+      key === 'Sunbringer'
+        ? {
+            [conditionals.Sunbringer.BasicAttackFlagbearerGatheringBlades_uses
+              .name]: 1,
+          }
+        : undefined
+    return squadCalculator([{ key, stats, conds }], [], mode).withTag({
+      src: key,
+      dst: key,
+    })
+  }
+
+  const generic = formulas[key].sharpDmgInst.tag
+  const hits = [generic, formulas[key][basic].tag]
+  if (key === 'Sunbringer') hits.push(formulas.Sunbringer.core_emberburst.tag)
+
+  const damage = read(generic, undefined)
+  it('uses 150% of final DEF for Base DMG, independent of ATK', () => {
+    const base = read({ ...generic, q: 'sharpDmgBase' }, undefined)
+    const plain = calculator()
+    const def = calculator([ownBuff.combat.def.add(500)])
+    const atk = calculator([ownBuff.combat.atk.add(500)])
+    const expected = plain.compute(own.final.def).val * 1.5
+    expect(plain.compute(base).val).toBeCloseTo(expected)
+    expect(def.compute(base).val).toBeCloseTo(expected + 750)
+    expect(atk.compute(base).val).toBeCloseTo(expected)
+    expect(atk.compute(damage).val).toBeCloseTo(plain.compute(damage).val)
+  })
+
+  it('multiplies attribute and Sharp bonuses and adds both sources of DEF Ignore', () => {
+    const calc = calculator([
+      ownBuff.combat.dmg_[attribute].add(0.3),
+      ownBuff.combat.sharp_dmg_.add(0.5),
+      ownBuff.combat.defIgn_.add(0.1),
+      ownBuff.combat.sharp_defIgn_.add(0.2),
+    ])
+    // At level 60, 30% DEF Ignore reduces the enemy's 953 DEF to 667.1.
+    const ratio = calc.compute(damage).val / calculator().compute(damage).val
+    expect(ratio).toBeCloseTo((1.3 * 1.5 * (794 + 953)) / (794 + 667.1))
+  })
+
+  it('applies Basic Attack bonuses only with the selection, keeping Sharp scaling', () => {
+    const calc = calculator([
+      ...ownBuff.combat.dmg_.addWithDmgType('basic', 0.4),
+      ownBuff.combat.sharp_dmg_.add(0.5),
+    ])
+    const selected = toTag({
+      sheet: key,
+      name: 'sharpDmgInst',
+      dim: 'sharpDmg',
+      damageType1: 'basic',
+    })!
+    const plain = calculator().compute(damage).val
+    expect(calc.compute(damage).val).toBeCloseTo(plain * 1.5)
+    expect(calc.compute(read(selected, undefined)).val).toBeCloseTo(
+      plain * 1.5 * 1.4
+    )
+  })
+
+  it('converts only initial CRIT DMG to CRIT Rate and never multiplies by CRIT DMG', () => {
+    const plain = calculator()
+    const initial = calculator([ownBuff.initial.crit_dmg_.add(0.2)])
+    const combat = calculator([ownBuff.combat.crit_dmg_.add(0.2)])
+    const fixed = calculator([
+      ownBuff.initial.crit_dmg_.add(0.2),
+      ownBuff.combat.crit_.add(-0.07),
+    ])
+    expect(
+      initial.compute(own.initial.crit_).val -
+        plain.compute(own.initial.crit_).val
+    ).toBeCloseTo(0.07)
+    expect(initial.compute(damage).val).toBeGreaterThan(
+      plain.compute(damage).val
+    )
+    expect(combat.compute(damage).val).toBeCloseTo(plain.compute(damage).val)
+    expect(fixed.compute(damage).val).toBeCloseTo(plain.compute(damage).val)
+  })
+
+  it('uses buffed Laceration DMG on both checks', () => {
+    const baseline = calculator([], 'nonCrit')
+    const calc = calculator([
+      ownBuff.combat.crit_.add(1.5 - baseline.compute(own.final.crit_).val),
+      ownBuff.combat.laceration_dmg_.add(0.5),
+    ])
+    // 200% Laceration and 150% CRIT Rate give a guaranteed ×3 and an average ×2.
+    expect(calc.compute(damage).val / baseline.compute(damage).val).toBeCloseTo(
+      6
+    )
+  })
+
+  it.each([
+    ['avg', 0, 1],
+    ['avg', 0.5, 1.75],
+    ['avg', 1, 2.5],
+    ['avg', 1.5, 4.375],
+    ['avg', 2, 6.25],
+    ['avg', 2.2, 6.25],
+    ['nonCrit', 1.5, 1],
+    ['crit', 1.5, 2.5],
+    ['doubleCrit', 1.5, 6.25],
+  ] as const)(
+    'uses %s at %s CRIT Rate for a ×%s Laceration multiplier',
+    (mode, rate, expected) => {
+      const baseline = calculator([], 'nonCrit')
+      const delta = rate - baseline.compute(own.final.crit_).val
+      const calc = calculator([ownBuff.combat.crit_.add(delta)], mode)
+      expect(calc.compute(own.final.crit_).val).toBeCloseTo(rate)
+      for (const tag of hits) {
+        const hit = read(tag, undefined)
+        expect(
+          calc.compute(hit).val / baseline.compute(hit).val,
+          tag.name ?? undefined
+        ).toBeCloseTo(expected)
+      }
+    }
+  )
 })
 
 describe('Sunbringer Emberburst', () => {

@@ -56,19 +56,29 @@ export const charBaseUiSheet: TagField[] = (
   }
 })
 
-// generated standard targets for sheets
+// Generic direct damage shares the same attribute and damage-type labels.
 charBaseUiSheet.push(
-  ...allAttributeKeys.map(
-    (attr): TagField => ({
-      fieldRef: {
-        et: 'own',
-        qt: 'formula',
-        q: 'standardDmg',
-        attribute: attr,
-        name: 'standardDmgInst',
-      },
-      title: <ColorText color={attr}>{elementalData[attr]} Damage</ColorText>,
-    })
+  ...(['standardDmg', 'sharpDmg'] as const).flatMap((q) =>
+    allAttributeKeys.flatMap((attribute) =>
+      [...specificDmgTypeKeys, undefined].map(
+        (damageType1): TagField => ({
+          fieldRef: {
+            et: 'own',
+            qt: 'formula',
+            q,
+            attribute,
+            name: `${q}Inst`,
+            ...(damageType1 && { damageType1 }),
+          },
+          title: (
+            <ColorText color={attribute}>
+              {elementalData[attribute]}{' '}
+              {damageType1 && `${damageTypeKeysMap[damageType1]} `}Damage
+            </ColorText>
+          ),
+        })
+      )
+    )
   ),
   ...allAttributeKeys.map(
     (attr): TagField => ({
@@ -81,26 +91,6 @@ charBaseUiSheet.push(
       },
       title: <ColorText color={attr}>{elementalData[attr]} Damage</ColorText>,
     })
-  ),
-  // elemental dmg with dmg types
-  ...allAttributeKeys.flatMap((attr) =>
-    specificDmgTypeKeys.map(
-      (dmgType): TagField => ({
-        fieldRef: {
-          et: 'own',
-          qt: 'formula',
-          q: 'standardDmg',
-          attribute: attr,
-          damageType1: dmgType,
-          name: 'standardDmgInst',
-        },
-        title: (
-          <ColorText color={attr}>
-            {elementalData[attr]} {damageTypeKeysMap[dmgType]} Damage
-          </ColorText>
-        ),
-      })
-    )
   ),
   ...allAttributeKeys.map(
     (attr): TagField => ({

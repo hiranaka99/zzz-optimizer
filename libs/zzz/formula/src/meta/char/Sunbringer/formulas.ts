@@ -1,15 +1,15 @@
 // WARNING: Generated file, do not modify
 export const formulas = {
-  standardDmgInst: {
+  sharpDmgInst: {
     sheet: 'Sunbringer',
-    name: 'standardDmgInst',
+    name: 'sharpDmgInst',
     tag: {
       et: 'own',
       qt: 'formula',
-      q: 'standardDmg',
+      q: 'sharpDmg',
       sheet: 'Sunbringer',
       attribute: 'fire',
-      name: 'standardDmgInst',
+      name: 'sharpDmgInst',
     },
   },
   anomalyDmgInst: {

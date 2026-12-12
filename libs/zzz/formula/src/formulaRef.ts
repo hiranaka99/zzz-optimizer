@@ -28,7 +28,11 @@ export function isFormulaSheet(
   return !!sheet && formulaSheetSet.has(sheet)
 }
 
-export const genericDmgInstNames = ['standardDmgInst', 'sheerDmgInst'] as const
+export const genericDmgInstNames = [
+  'standardDmgInst',
+  'sheerDmgInst',
+  'sharpDmgInst',
+] as const
 export type GenericDmgInstName = (typeof genericDmgInstNames)[number]
 
 export function isGenericDmgInstName(
@@ -239,6 +243,15 @@ export function validateFormulaRef(
 ): FormulaRef | undefined {
   const parsed = persistFormulaRef(raw)
   if (!parsed) return undefined
+  // These two Armorers originally saved their generic target as Standard DMG.
+  if (
+    (parsed.sheet === 'Claret' || parsed.sheet === 'Sunbringer') &&
+    parsed.name === 'standardDmgInst' &&
+    parsed.dim === 'standardDmg'
+  ) {
+    parsed.name = 'sharpDmgInst'
+    parsed.dim = 'sharpDmg'
+  }
   return resolveFormulaRef(
     parsed.sheet,
     parsed.name,

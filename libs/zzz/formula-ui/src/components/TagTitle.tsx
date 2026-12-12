@@ -21,6 +21,13 @@ function isTagTitleElement(node: ReactNode): boolean {
 /** Hand-written sheet / CharBase title; skip titles that are themselves TagTitle. */
 function authoredSheetTitle(tag: Tag): ReactNode | undefined {
   for (const field of tagFieldSubset(tag)) {
+    // Both the untyped and selected Sharp labels match the same lookup.
+    if (
+      tag.name === 'sharpDmgInst' &&
+      tag.damageType1 &&
+      !field.fieldRef['damageType1']
+    )
+      continue
     const title = field.title
     if (title == null || isTagTitleElement(title)) continue
     return title

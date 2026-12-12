@@ -412,6 +412,27 @@ const vortexMultipliers: Record<DisorderAttribute, number> = {
   wind: 0,
 }
 
+function genericDamage({ specialty, attribute }: CharacterDatum) {
+  const multiplier = hitDmgMult(1.5)
+  if (specialty === 'armorer')
+    return customSharpDmg(
+      'sharpDmgInst',
+      { attribute },
+      prod(multiplier, own.final.def)
+    )
+  if (specialty === 'rupture')
+    return customSheerDmg(
+      'sheerDmgInst',
+      { attribute, damageType1: 'sheer' },
+      prod(multiplier, own.final.sheerForce)
+    )
+  return customDmg(
+    'standardDmgInst',
+    { attribute },
+    prod(multiplier, own.final.atk)
+  )
+}
+
 /**
  * Creates, registers, and returns TagMapNodeEntries for a character's:
  * - Base stats
@@ -496,24 +517,7 @@ export function entriesForChar(data_gen: CharacterDatum): TagMapNodeEntries {
         cmpGE(char.mindscape, 5, 2 + 2, cmpGE(char.mindscape, 3, 2))
       )
     ),
-    // TODO: Remove this once we have character sheets for everyone
-    // Standard/Sheer DMG
-    ...(data_gen.specialty === 'rupture'
-      ? customSheerDmg(
-          'sheerDmgInst',
-          {
-            attribute: data_gen.attribute,
-            damageType1: 'sheer',
-          },
-          prod(hitDmgMult(1.5), own.final.sheerForce)
-        )
-      : customDmg(
-          'standardDmgInst',
-          {
-            attribute: data_gen.attribute,
-          },
-          prod(hitDmgMult(1.5), own.final.atk)
-        )),
+    ...genericDamage(data_gen),
     // Anomaly DMG
     ...(data_gen.attribute !== 'lumiflux'
       ? customAnomalyDmg(

@@ -136,7 +136,7 @@ const data: TagMapNodeEntries = [
         sum(
           percent(1),
           prod(
-            max(sum(own.final.crit_, percent(-1)), percent(0)),
+            min(max(sum(own.final.crit_, percent(-1)), percent(0)), percent(1)),
             own.final.laceration_dmg_
           )
         )

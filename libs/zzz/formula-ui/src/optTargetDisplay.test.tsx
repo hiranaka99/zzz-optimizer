@@ -5,6 +5,24 @@ import { TagTitle } from './components/TagTitle'
 import { OptTargetSelectedLabel } from './optTargetDisplay'
 
 describe('OptTargetSelectedLabel', () => {
+  it.each([
+    ['Claret', 'Electric'],
+    ['Sunbringer', 'Fire'],
+  ] as const)(
+    'labels the %s Sharp target with its attribute and selection',
+    (sheet, label) => {
+      const ref = { sheet, name: 'sharpDmgInst', dim: 'sharpDmg' }
+      const { container, rerender } = render(
+        <OptTargetSelectedLabel formulaRef={ref} />
+      )
+      expect(container.textContent).toBe(`${label} Damage`)
+      rerender(
+        <OptTargetSelectedLabel formulaRef={{ ...ref, damageType1: 'basic' }} />
+      )
+      expect(container.textContent).toBe(`${label} Basic Damage`)
+    }
+  )
+
   it('renders CharBase inst formulas from the Other opt-target section', () => {
     const formulaRef: FormulaRef = {
       sheet: 'Yixuan',
