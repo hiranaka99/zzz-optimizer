@@ -25,6 +25,7 @@ import {
   characterFilterConfigs,
   characterSortConfigs,
   characterSortMap,
+  useCharacterNames,
 } from '@genshin-optimizer/zzz/ui/character'
 import {
   CommandBar,
@@ -97,6 +98,7 @@ export default function PageCharacter() {
     [database.chars, navigate]
   )
   const charKeys = useDataManagerKeys(database.chars)
+  const { names, nameOrder } = useCharacterNames()
   const totalCharNum = charKeys.length
   const filteredCharKeys = useMemo(() => {
     const { attribute, specialtyType, rarity, sortType, ascending } =
@@ -105,18 +107,25 @@ export default function PageCharacter() {
       .filter(
         filterFunction(
           { attribute, specialtyType, rarity, name: deferredSearchTerm },
-          characterFilterConfigs(database)
+          characterFilterConfigs(database, names)
         )
       )
       .sort(
         sortFunction(
           characterSortMap[sortType] ?? [],
           ascending,
-          characterSortConfigs(database),
+          characterSortConfigs(database, nameOrder),
           ['new']
         )
       )
-  }, [displayCharacter, charKeys, deferredSearchTerm, database])
+  }, [
+    displayCharacter,
+    charKeys,
+    deferredSearchTerm,
+    database,
+    names,
+    nameOrder,
+  ])
 
   const { specialtyType, attribute, rarity, sortType, ascending } =
     displayCharacter
