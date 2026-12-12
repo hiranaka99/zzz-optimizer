@@ -53,7 +53,7 @@ export function BuildSummary({
           </Typography>
         )}
       </Box>
-      {comparison && <EquipmentSummary build={build} />}
+      {comparison && <EquipmentSummary build={build} tied={comparison.tied} />}
     </Box>
   )
 }
@@ -80,7 +80,13 @@ function EquippedComparison({ value, base }: { value: number; base?: number }) {
   )
 }
 
-function EquipmentSummary({ build }: { build: GeneratedBuild }) {
+function EquipmentSummary({
+  build,
+  tied,
+}: {
+  build: GeneratedBuild
+  tied: boolean
+}) {
   const { t } = useTranslation('page_optimize')
   const character = useCharacterContext()!
   const wengine = useWengine(build.wengineId)
@@ -88,9 +94,12 @@ function EquipmentSummary({ build }: { build: GeneratedBuild }) {
   const changedSlots = allDiscSlotKeys.filter(
     (slot) => build.discIds[slot] !== character.equippedDiscs[slot]
   )
-  const sets = new Map<DiscSetKey, number>()
+  const sets = new Map<DiscSetKey, string[]>()
   for (const disc of Object.values(discs)) {
-    if (disc) sets.set(disc.setKey, (sets.get(disc.setKey) ?? 0) + 1)
+    if (!disc) continue
+    const slots = sets.get(disc.setKey)
+    if (slots) slots.push(disc.slotKey)
+    else sets.set(disc.setKey, [disc.slotKey])
   }
   return (
     <Typography
@@ -107,9 +116,16 @@ function EquipmentSummary({ build }: { build: GeneratedBuild }) {
           : <WengineName wKey={wengine.key} />
         </span>
       )}
-      {[...sets].map(([key, count]) => (
+      {[...sets].map(([key, slots]) => (
         <span key={key}>
-          {count}× <DiscSetName setKey={key} />
+          {slots.length}× <DiscSetName setKey={key} />
+          {tied && (
+            <Box component="span" sx={{ color: 'text.secondary' }}>
+              {' '}
+              ({t('setSlots', { count: slots.length, slots: slots.join(', ') })}
+              )
+            </Box>
+          )}
         </span>
       ))}
       <span>
