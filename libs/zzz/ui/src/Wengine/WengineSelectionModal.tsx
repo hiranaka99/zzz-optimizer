@@ -4,7 +4,7 @@ import {
   ModalWrapper,
   usePrev,
 } from '@genshin-optimizer/common/ui'
-import { catTotal } from '@genshin-optimizer/common/util'
+import { catTotal, objKeyMap } from '@genshin-optimizer/common/util'
 import {
   rarityDefIcon,
   specialtyDefIcon,
@@ -115,19 +115,15 @@ function WengineSelectionModalBody({
   )
 
   const visible = useMemo(() => new Set(wengineIdList), [wengineIdList])
-  const wengineTotals = useMemo(
-    () =>
-      catTotal(allSpecialtyKeys, (ct) =>
-        allWengineKeys.forEach((wk) => {
-          const wtk = getWengineStat(wk).type
-          if (wk) {
-            ct[wtk].total++
-            if (visible.has(wk)) ct[wtk].current++
-          }
-        })
-      ),
-    [visible]
-  )
+  const wengineTotals = useMemo(() => {
+    const totals = objKeyMap(allSpecialtyKeys, () => ({ current: 0, total: 0 }))
+    for (const key of allWengineKeys) {
+      const count = totals[getWengineStat(key).type]
+      count.total++
+      if (visible.has(key)) count.current++
+    }
+    return totals
+  }, [visible])
 
   const wengineRarityTotals = useMemo(
     () =>
@@ -170,6 +166,7 @@ function WengineSelectionModalBody({
           }}
         >
           <WengineToggle
+            showAll
             value={wengineFilter}
             totals={wengineTotals}
             onChange={setWenginefilter}

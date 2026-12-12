@@ -2,9 +2,8 @@ import {
   useDataEntryBase,
   useDataManagerValues,
 } from '@genshin-optimizer/common/database-ui'
-import { ImgIcon, SortByButton } from '@genshin-optimizer/common/ui'
+import { SortByButton } from '@genshin-optimizer/common/ui'
 import { filterFunction, sortFunction } from '@genshin-optimizer/common/util'
-import { specialtyDefIcon } from '@genshin-optimizer/zzz/assets/common'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import {
   allSpecialtyKeys,
@@ -190,21 +189,22 @@ export default function PageWengine() {
     else editWengine('')
   }
 
+  const allSpecialtiesRef = useRef<HTMLButtonElement>(null)
   const chips = useMemo(() => {
     const chips: ActiveFilterChip[] = []
     const set = database.displayWengine.set.bind(database.displayWengine)
-    if (specialty.length !== allSpecialtyKeys.length)
+    if (specialty.length !== allSpecialtyKeys.length) {
+      const names = specialty.map((s) => t(`specialty.${s}`)).join(', ')
       chips.push({
         key: 'specialty',
-        label: (
-          <Box component="span" sx={{ display: 'inline-flex', gap: 0.5 }}>
-            {specialty.map((s) => (
-              <ImgIcon key={s} src={specialtyDefIcon(s)} size={1.25} />
-            ))}
-          </Box>
-        ),
-        onDelete: () => set({ specialty: [...allSpecialtyKeys] }),
+        label: names,
+        removeLabel: t('specialty.remove', { names }),
+        onDelete: () => {
+          set({ specialty: [...allSpecialtyKeys] })
+          allSpecialtiesRef.current?.focus()
+        },
       })
+    }
     if (rarity.length !== allWengineRarityKeys.length)
       chips.push({
         key: 'more:rarity',
@@ -343,6 +343,8 @@ export default function PageWengine() {
         </Box>
         {compact && addButton}
         <WengineToggle
+          showAll
+          allButtonRef={allSpecialtiesRef}
           onChange={(specialty) => database.displayWengine.set({ specialty })}
           value={specialty}
           totals={totals.wengineTotals}

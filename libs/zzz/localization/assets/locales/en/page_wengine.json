@@ -7,6 +7,20 @@
   "removeWengine": "Are you sure you want to remove {{value}}?",
   "addWengine": "Add New Wengine",
   "addWengineShort": "Add W-Engine",
+  "specialty": {
+    "label": "Specialty",
+    "all": "All",
+    "allLabel": "All specialties",
+    "count": "{{name}}, {{current}} of {{total}} shown",
+    "remove": "Remove specialty filter for {{names}}",
+    "attack": "Attack",
+    "stun": "Stun",
+    "anomaly": "Anomaly",
+    "support": "Support",
+    "defense": "Defense",
+    "rupture": "Rupture",
+    "armorer": "Armorer"
+  },
   "selectWengine": "Select a W-Engine",
   "noCatalogMatches": "No W-Engines match your search and filters.",
   "inventory": {
