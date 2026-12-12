@@ -115,7 +115,7 @@ function LocationInput({
       wrapOptionContent={(key, content) => {
         if (!key) return content
         const owner = database.chars.get(key)
-        let preview
+        let preview: string
         if (wengineId !== undefined) {
           const occupant = database.wengines.get(owner?.equippedWengine)
           if (!occupant || occupant.id === wengineId) return content

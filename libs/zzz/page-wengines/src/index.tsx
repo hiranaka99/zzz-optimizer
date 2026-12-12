@@ -59,8 +59,8 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAddedWengine } from './useAddedWengine'
-import WengineFilter, { useWengineFilterTotals } from './WengineFilter'
 import { useWengineMove } from './useWengineMove'
+import WengineFilter, { useWengineFilterTotals } from './WengineFilter'
 
 const WengineSelectionModal = lazy(() =>
   import('./modals.js').then(({ WengineSelectionModal }) => ({
