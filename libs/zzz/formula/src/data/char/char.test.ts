@@ -2785,13 +2785,12 @@ describe('Remielle', () => {
       for (const name of special) expect(dmg[name], name).toEqual(0)
     })
 
-    it('scales with the number of stored Voidflares', () => {
+    it('counts Special Voidflares independently of ordinary Voidflares', () => {
       const one =
         (cond.storedVoidflares.list as readonly string[]).indexOf('1') + 1
       const three = specialDmg()
-      const single = specialDmg({
-        conds: { [cond.storedVoidflares.name]: one },
-      })
+      expect(specialDmg({ conds: { storedVoidflares: one } })).toEqual(three)
+      const single = specialDmg({ conds: { storedSpecialVoidflares: one } })
       for (const name of special)
         expect(single[name], name).toBeCloseTo(three[name] / 3)
     })
@@ -2800,7 +2799,7 @@ describe('Remielle', () => {
       const plain = specialDmg()
       const boosted = specialDmg({
         stats: [ownBuff.combat.common_dmg_.add(1)],
-        conds: { [cond.phaseFlow.name]: 1 },
+        conds: { [cond.phaseFlow.name]: 2 }, // Radiant Turn alone
       })
       for (const name of special)
         expect(boosted[name], name).toEqual(plain[name])
@@ -2842,6 +2841,51 @@ describe('Remielle', () => {
         expect(m4[name] / m3[name], name).toBeCloseTo(1.12)
     })
 
+    // 3.4 char_Remielle_gen.json, Core F and M4. The second set is a
+    // separate cast (https://codecc2.github.io/Remielle-Cal-DMG/).
+    it('refills once to full after consuming the entry store before Phase Flow', () => {
+      const entry = specialDmg({ mindscape: 4 })
+      const refill = { m6SpecialVoidflares: 2, storedSpecialVoidflares: 4 }
+      expect(specialDmg({ mindscape: 4, conds: refill })).toEqual(entry)
+      for (const [mindscape, conds] of [
+        [3, { m6SpecialVoidflares: 2 }],
+        [4, { m6SpecialVoidflares: 3 }],
+        [4, { m6SpecialVoidflares: 2, phaseFlow: 1 }],
+        [4, { m6SpecialVoidflares: 2, phaseFlow: 2 }],
+      ] as const) {
+        const dmg = specialDmg({ mindscape, conds })
+        for (const name of special) expect(dmg[name], name).toEqual(0)
+      }
+    })
+
+    it('lists only available Special stores and clears them in Phase Flow', () => {
+      function listed(mindscape: number, source: number, phaseFlow = 0) {
+        const calc = squadCalculator([
+          {
+            key: 'Remielle',
+            mindscape,
+            conds: { m6SpecialVoidflares: source, phaseFlow },
+          },
+          { key: 'Yanagi' },
+          { key: 'Jane' },
+        ]).withTag({ src: 'Remielle', dst: 'Remielle' })
+        return calc
+          .listFormulas(own.listing.formulas)
+          .filter(({ tag }) => tag.name?.endsWith('_specialLuminize_dmg'))
+          .map(({ tag }) => tag.name)
+      }
+      for (const [mindscape, source] of [
+        [1, 0],
+        [4, 2],
+        [6, 1],
+      ]) {
+        expect(new Set(listed(mindscape, source))).toEqual(new Set(special))
+        expect(listed(mindscape - 1, source)).toEqual([])
+        expect(listed(mindscape, source, 1)).toEqual([])
+      }
+      expect(listed(6, 3)).toEqual([])
+    })
+
     it("M6 triggers Rainbow's End and Fleeting Grace twice", () => {
       const [m5, m6] = [5, 6].map((mindscape) => specialDmg({ mindscape }))
       expect(m6.basic_rainbowsEnd_specialLuminize_dmg).toBeCloseTo(
@@ -2853,6 +2897,7 @@ describe('Remielle', () => {
       expect(m6.assist_specialLuminize_dmg).toEqual(
         m5.assist_specialLuminize_dmg
       )
+      expect(m6.ult_specialLuminize_dmg).toEqual(m5.ult_specialLuminize_dmg)
     })
 
     it('M6 Special Voidflares from the 4th Basic Attack hit deal 25%', () => {
@@ -2862,11 +2907,10 @@ describe('Remielle', () => {
         specialDmg({ mindscape: 6, conds: on }),
         specialDmg({ mindscape: 5, conds: on }),
       ]
-      const m5 = specialDmg({ mindscape: 5 })
       for (const name of special) {
         expect(m6basic4[name] / m6[name], name).toBeCloseTo(0.25)
-        // No such Special Voidflares below M6
-        expect(m5basic4[name], name).toEqual(m5[name])
+        // A saved fourth-hit selection cannot silently become entry damage.
+        expect(m5basic4[name], name).toEqual(0)
       }
     })
   })
