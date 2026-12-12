@@ -1,4 +1,5 @@
 import { createTestDBStorage } from '@genshin-optimizer/common/database'
+import { objKeyMap } from '@genshin-optimizer/common/util'
 import {
   allDiscSlotKeys,
   discSlotToMainStatKeys,
@@ -257,6 +258,103 @@ async function openOptimize(
   await renderOptimize(database, true, testTheme)
   return { database, configId }
 }
+
+it('keeps focus and other builds usable while inspecting an unloaded W-Engine without equipping it', async () => {
+  const { database, configId } = await openOptimize()
+  const discIds = objKeyMap(
+    allDiscSlotKeys,
+    (slot) => database.discs.values.find((disc) => disc.slotKey === slot)!.id
+  )
+  act(() => {
+    const wengineId = database.wengines.new(initialWengine('SteamOven'))
+    database.optConfigs.newOrSetGeneratedBuildList(configId, {
+      buildDate: 1,
+      builds: [
+        { value: 42, discIds, wengineId },
+        { value: 41, discIds, wengineId: database.wengines.values[0].id },
+      ],
+    })
+  })
+  const assignments = () =>
+    [...database.discs.values, ...database.wengines.values].map(
+      ({ id, location }) => [id, location]
+    )
+  const before = assignments()
+  const first = screen.getByRole('button', {
+    name: 'Expand build 1',
+    expanded: false,
+  })
+  const second = screen.getByRole('button', { name: 'Expand build 2' })
+  act(() => first.focus())
+  fireEvent.click(first)
+  expect(
+    screen.getByRole('button', { name: 'Collapse build 1', expanded: true })
+  ).toBe(first)
+  expect(document.activeElement).toBe(first)
+  const details = screen.getByRole('region', { name: 'Build 1 details' })
+  expect(within(details).getByRole('status').textContent).toMatch(/loading/i)
+  expect(screen.getByRole('button', { name: 'Expand build 2' })).toBe(second)
+  fireEvent.click(second)
+  expect(
+    screen.getByRole('button', { name: 'Collapse build 2', expanded: true })
+  ).toBe(second)
+  fireEvent.click(second)
+  await within(details).findByRole('img', { name: 'Steam Oven' })
+  expect(within(details).queryByRole('status')).toBeNull()
+  expect(document.activeElement).toBe(first)
+  expect(assignments()).toEqual(before)
+  fireEvent.click(first)
+  expect(screen.queryByRole('region', { name: 'Build 1 details' })).toBeNull()
+  expect(
+    screen.getByRole('button', { name: 'Expand build 1', expanded: false })
+  ).toBe(first)
+  expect(document.activeElement).toBe(first)
+  expect(assignments()).toEqual(before)
+}, 30000)
+
+it('shows only changed stats alongside equipment before the full calculation sheet', async () => {
+  const { database, atkDisc } = setupRemielle()
+  database.teams.setTeammate('Remielle', null, 1)
+  const { equippedDiscs, equippedWengine } = database.chars.get('Remielle')!
+  database.optConfigs.newOrSetGeneratedBuildList(database.optConfigs.keys[0], {
+    buildDate: 1,
+    builds: [
+      {
+        value: 42,
+        discIds: { ...equippedDiscs, '1': atkDisc },
+        wengineId: equippedWengine,
+      },
+    ],
+  })
+  await renderOptimize(database)
+  fireEvent.click(screen.getByRole('button', { name: 'Expand build 1' }))
+  const details = within(
+    screen.getByRole('region', { name: 'Build 1 details' })
+  )
+  const changes = within(
+    await details.findByRole('list', { name: 'Changed stats vs equipped' })
+  )
+  expect(changes.getByText('Final ATK')).toBeTruthy()
+  expect(changes.getByText('Final DEF')).toBeTruthy()
+  expect(changes.queryByText('Final HP')).toBeNull()
+  expect(
+    details.getAllByRole('img', { name: 'Disc Piece Image' })
+  ).toHaveLength(allDiscSlotKeys.length)
+  expect(details.queryByText('Stats')).toBeNull()
+  const sheet = details.getByRole('button', {
+    name: 'Full calculation sheet',
+    expanded: false,
+  })
+  fireEvent.click(sheet)
+  expect(details.getByText('Stats')).toBeTruthy()
+  expect(details.getByText('Final HP')).toBeTruthy()
+  expect(
+    details.getByText('Luminize (Assist: Flower & Feather Dance)')
+  ).toBeTruthy()
+  fireEvent.click(sheet)
+  expect(details.queryByText('Stats')).toBeNull()
+  expect(changes.getByText('Final ATK')).toBeTruthy()
+}, 30000)
 
 it('marks the first visible Setup section in reading order as intersections change', async () => {
   const visibility = new Map<Element, (visible: boolean) => void>()
