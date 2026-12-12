@@ -31,6 +31,7 @@ export function SkillDropdown({ skillKey }: { skillKey: SkillKey }) {
   )
   const dropdown = (
     <DropdownButton
+      focusMenu
       fullWidth
       title={t(skillKey, { level: level })}
       color={'primary'}

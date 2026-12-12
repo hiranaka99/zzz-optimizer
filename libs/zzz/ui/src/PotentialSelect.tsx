@@ -14,6 +14,7 @@ export function PotentialSelect({
 
   return (
     <DropdownButton
+      focusMenu
       title={`${t('potential', { level: potential })}`}
       color="primary"
       fullWidth

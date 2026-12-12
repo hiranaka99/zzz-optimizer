@@ -26,6 +26,7 @@ export function CoreDropdown() {
   )
   const dropdown = (
     <DropdownButton
+      focusMenu
       fullWidth
       title={t('core', { level: core })}
       color={'primary'}
