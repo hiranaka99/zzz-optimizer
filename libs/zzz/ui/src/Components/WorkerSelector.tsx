@@ -37,6 +37,7 @@ export function WorkerSelector({
         <Select
           size="small"
           inputProps={{ 'aria-label': t('workers') }}
+          MenuProps={{ slotProps: { list: { 'aria-label': t('workers') } } }}
           value={numWorkers}
           onChange={(event) => setNumWorkers(Number(event.target.value))}
         >

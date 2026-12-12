@@ -16,6 +16,7 @@ export function BuildsSelector({
     <Select<OptConfig['maxBuildsToShow']>
       size="small"
       inputProps={{ 'aria-label': t('buildLimit') }}
+      MenuProps={{ slotProps: { list: { 'aria-label': t('buildLimit') } } }}
       title={t('buildDropdownDesc')}
       value={maxBuildsToShow}
       onChange={(event) =>
