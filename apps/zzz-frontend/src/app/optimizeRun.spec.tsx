@@ -49,7 +49,14 @@ async function openSearch(
     }
   }
   const view = await renderOptimize(database, openBuilds, testTheme)
-  return { database, configId, ...view }
+  const discIds = (set: 'AstralVoice' | 'BloodwingNocturne') =>
+    allDiscSlotKeys.map(
+      (slot) =>
+        database.discs.values.find(
+          (d) => d.slotKey === slot && d.setKey === set
+        )!.id
+    )
+  return { database, configId, discIds, ...view }
 }
 
 it.each([
@@ -102,6 +109,90 @@ async function afterPaint() {
     await vi.dynamicImportSettled()
   })
 }
+
+it('distinguishes equipment in collapsed builds tied at displayed precision', async () => {
+  const { database, configId, discIds } = await openSearch(1)
+  const engine = database.wengines.values[0].id
+  const astral = discIds('AstralVoice')
+  const bloodwing = discIds('BloodwingNocturne')
+  await act(async () => {
+    database.wengines.set(engine, { location: 'Anby' })
+    for (const id of astral) database.discs.set(id, { location: 'Anby' })
+    database.wengines.new(initialWengine('DemaraBatteryMarkII'))
+  })
+  await act(() => vi.dynamicImportSettled())
+  const otherEngine = database.wengines.values[1].id
+  const Worker = vi.fn(BrowserWorker)
+  vi.stubGlobal('Worker', Worker)
+  vi.useFakeTimers()
+  click(/^optimize$/i)
+  await afterPaint()
+  await act(async () => {
+    const worker = Worker.mock.instances[0]
+    worker.report(60)
+    worker.report(60, [
+      {
+        ids: [otherEngine, ...astral.slice(0, 4), ...bloodwing.slice(4)],
+        value: 12345.4,
+      },
+      {
+        ids: [engine, ...bloodwing.slice(0, 2), ...astral.slice(2)],
+        value: 12345.1,
+      },
+    ])
+  })
+  const first = screen.getByRole('group', { name: 'Build 1' })
+  expect(first.textContent).toContain('DMG 12345')
+  expect(first.textContent).toContain('Demara Battery Mark II')
+  expect(first.textContent).toContain('4× Astral Voice (slots 1, 2, 3, 4)')
+  expect(first.textContent).toContain('2× Bloodwing Nocturne')
+  expect(first.textContent).toContain('W-Engine changed')
+  expect(first.textContent).toContain('Changed slots: 5, 6')
+  const second = screen.getByRole('group', { name: 'Build 2' })
+  expect(second.textContent).toContain('4× Astral Voice (slots 3, 4, 5, 6)')
+  expect(second.textContent).toContain('Demara Battery Mark II')
+  expect(second.textContent).not.toContain('W-Engine changed')
+  expect(second.textContent).toContain('Changed slots: 1, 2')
+  expect(second.textContent).toContain('DMG 12345')
+  expect(first.textContent).toContain('Tied at displayed precision')
+  expect(second.textContent).toContain('Tied at displayed precision')
+  expect(first.textContent).toMatch(/\+[\d.]+% vs equipped/)
+  expect(second.textContent).toMatch(/\+[\d.]+% vs equipped/)
+
+  act(() => {
+    database.optConfigs.set(configId, { setFilter4: ['AstralVoice'] })
+  })
+  expect(screen.getByText(/previous search/i)).toBeTruthy()
+  expect(screen.queryByText(/vs equipped/)).toBeNull()
+}, 30000)
+
+it('keeps the collapsed build score without a percentage when equipped PEN is zero', async () => {
+  const { database, discIds } = await openSearch(1)
+  act(() => {
+    database.teams.setFrame0('Anby', {
+      ref: { sheet: 'stat', name: 'pen', dim: 'final' },
+    })
+  })
+  const Worker = vi.fn(BrowserWorker)
+  vi.stubGlobal('Worker', Worker)
+  vi.useFakeTimers()
+  click(/^optimize$/i)
+  await afterPaint()
+  const ids = [
+    database.wengines.values[0].id,
+    ...discIds('AstralVoice').slice(0, 4),
+    ...discIds('BloodwingNocturne').slice(4),
+  ]
+  await act(async () => {
+    const worker = Worker.mock.instances[0]
+    worker.report(30)
+    worker.report(30, [{ ids, value: 42 }])
+  })
+  const row = screen.getByRole('group', { name: 'Build 1' })
+  expect(row.textContent).toContain('PEN 42')
+  expect(row.textContent).toContain('vs equipped (0)')
+  expect(row.textContent).not.toMatch(/%|NaN|∞|Tied/)
+}, 30000)
 
 it('defers search controls until first visit and keeps a running search across Setup visits', async () => {
   await openSearch(1, false)
