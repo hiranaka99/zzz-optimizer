@@ -3,27 +3,29 @@ import { nameToKey } from '@genshin-optimizer/common/util'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import type { CharacterData } from '@genshin-optimizer/zzz/dm'
 import {
-  charactersDetailedJSONData,
   filterUnbuffedKits,
+  getCharactersDetailedJSONData,
 } from '@genshin-optimizer/zzz/dm'
 import { processText } from './util'
 
 export function dumpChars(fileDir: string) {
   const charNames = {} as Record<CharacterKey, string>
 
-  Object.entries(charactersDetailedJSONData).forEach(([charKey, charData]) => {
-    charNames[charKey] = charData.name
+  Object.entries(getCharactersDetailedJSONData()).forEach(
+    ([charKey, charData]) => {
+      charNames[charKey] = charData.name
 
-    dumpFile(`${fileDir}/char_${charKey}_gen.json`, {
-      name: charData.name,
-      fullName: charData.fullname,
-      ...getSkillStrings(charData.skills),
-      core: getCoreStrings(charData.cores),
-      ability: getAbilityStrings(charData.cores),
-      mindscapes: getMindscapeStrings(charData.mindscapes),
-      potential: getPotentialStrings(charData.potential),
-    })
-  })
+      dumpFile(`${fileDir}/char_${charKey}_gen.json`, {
+        name: charData.name,
+        fullName: charData.fullname,
+        ...getSkillStrings(charData.skills),
+        core: getCoreStrings(charData.cores),
+        ability: getAbilityStrings(charData.cores),
+        mindscapes: getMindscapeStrings(charData.mindscapes),
+        potential: getPotentialStrings(charData.potential),
+      })
+    }
+  )
   dumpFile(`${fileDir}/charNames_gen.json`, charNames)
 }
 
