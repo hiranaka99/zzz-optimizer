@@ -502,8 +502,8 @@ it('offers every Setup section in reading order on phones and moves focus to the
     'Equip'
   )
   fireEvent.click(menu.getByRole('menuitem', { name: 'Character Mechanics' }))
-  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
-  expect(document.activeElement).toBe(mechanics)
+  await waitFor(() => expect(mechanics.matches(':focus')).toBe(true))
+  expect(screen.queryByRole('menu')).toBeNull()
   expect(scroll).toHaveBeenCalledWith(
     expect.objectContaining({ block: 'start' })
   )

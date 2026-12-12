@@ -68,9 +68,7 @@ export function CharacterOptDisplay({ tab }: { tab: OptimizeTab }) {
   const { t } = useTranslation('page_optimize')
   return (
     <OptTargetTagRowSxProvider>
-      <Box component="h1" sx={visuallyHidden}>
-        {t(tab === 'setup' ? 'setup' : 'optTab')}
-      </Box>
+      <h1 style={visuallyHidden}>{t(tab === 'setup' ? 'setup' : 'optTab')}</h1>
       <VisitedPanel active={tab === 'setup'}>
         <CharacterSection />
       </VisitedPanel>
