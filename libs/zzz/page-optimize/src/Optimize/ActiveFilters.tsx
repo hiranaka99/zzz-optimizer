@@ -14,7 +14,7 @@ import {
 } from '@genshin-optimizer/zzz/db-ui'
 import { getCharStat } from '@genshin-optimizer/zzz/stats'
 import CloseIcon from '@mui/icons-material/Close'
-import { Box, Button, Typography } from '@mui/material'
+import { Box, Button, Typography, useMediaQuery, useTheme } from '@mui/material'
 import { type RefObject, useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -145,6 +145,8 @@ function RuleButtons({
   const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()
   const { optConfigId } = useContext(OptConfigContext)
+  const compact = useMediaQuery(useTheme().breakpoints.down('sm'))
+  const defaultRules = rules.filter((rule) => rule.isDefault)
   function group(items: Rule[], heading?: string) {
     if (!items.length) return null
     return (
@@ -158,7 +160,7 @@ function RuleButtons({
           gap: 0.75,
         }}
       >
-        {heading && (
+        {heading && !compact && (
           <Typography variant="caption">
             {t('restrictions.defaults')}
           </Typography>
@@ -192,9 +194,23 @@ function RuleButtons({
   return (
     <>
       {group(rules.filter((rule) => !rule.isDefault))}
-      {group(
-        rules.filter((rule) => rule.isDefault),
-        defaults
+      {compact && defaultRules.length > 0 ? (
+        <Box component="details">
+          <Box
+            component="summary"
+            sx={{
+              cursor: 'pointer',
+              typography: 'body2',
+              lineHeight: '44px',
+              color: 'text.secondary',
+            }}
+          >
+            {defaults} ({defaultRules.length})
+          </Box>
+          {group(defaultRules, defaults)}
+        </Box>
+      ) : (
+        group(defaultRules, defaults)
       )}
     </>
   )
