@@ -9,7 +9,10 @@ import {
 } from '@genshin-optimizer/zzz/formula'
 import { useZzzCalcContext } from '../../hooks/useZzzCalcContext'
 import { st, trans } from '../../util'
-import { OrdinaryLuminizeStatus } from '../OrdinaryLuminizeStatus'
+import {
+  OrdinaryLuminizeStatus,
+  ordinaryStore,
+} from '../OrdinaryLuminizeStatus'
 import { specialStoreDocument } from '../remielleSpecialVoidflares'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
@@ -38,7 +41,13 @@ function luminizeDocument(
   return {
     type: 'fields',
     requiresFormula: name,
-    fields: [{ title: ch(name), fieldRef: formula[name].tag, showZero: true }],
+    fields: [
+      {
+        title: <LuminizeTitle name={name} />,
+        fieldRef: formula[name].tag,
+        showZero: true,
+      },
+    ],
   }
 }
 
@@ -71,10 +80,18 @@ function specialAttribute(calc: Calculator) {
   return attribute === 'lumiflux' ? undefined : attribute
 }
 
-function SpecialTitle({ name }: { name: keyof typeof formula }) {
+function LuminizeTitle({
+  name,
+  special = false,
+}: {
+  name: keyof typeof formula
+  special?: boolean
+}) {
   // Saved targets can render without a squad calculator.
   const calc = useZzzCalcContext()
-  const attribute = calc && specialAttribute(calc)
+  const attribute =
+    calc &&
+    (special ? specialAttribute(calc) : ordinaryStore(calc).source?.attribute)
   return attribute ? (
     <>
       {st(`attributes.${attribute}`)} · {ch(name)}
@@ -104,7 +121,7 @@ const specialLuminizeDocuments: Document[] = [
         'basic_fleetingGrace_specialLuminize_dmg',
       ] as const
     ).map((name) => ({
-      title: <SpecialTitle name={name} />,
+      title: <LuminizeTitle name={name} special />,
       fieldRef: formula[name].tag,
       showZero: (calc) =>
         calc
