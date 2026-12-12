@@ -148,6 +148,150 @@ function testCalculator(
   return squadCalculator([{ key: characterKey, mindscape, conds, core }])
 }
 
+describe("Ju Fufu: Tiger's Roar", () => {
+  const agents = ['JuFufu', 'Anby'] as const
+  const roar = conditionals.JuFufu.tigers_roar.name
+
+  function tigerSquad({
+    core = 6,
+    potential = 0,
+    mindscape = 0,
+    initialAtk = 2800,
+    combatAtk = 0,
+    active = true,
+  } = {}) {
+    const juFufu = { key: 'JuFufu', core, potential, mindscape } as const
+    const baseAtk = squad([juFufu]).initial('JuFufu', 'atk')
+    // Keep average hit DMG independent of the squad CRIT DMG bonus.
+    const noCrit = ownBuff.combat.crit_.add(-1)
+    return squad([
+      {
+        ...juFufu,
+        conds: { [roar]: Number(active) },
+        stats: [
+          noCrit,
+          ownBuff.initial.atk.add(initialAtk - baseAtk),
+          ownBuff.combat.atk.add(combatAtk),
+        ],
+      },
+      { key: 'Anby', stats: [noCrit] },
+    ])
+  }
+
+  it.each([
+    // Core, flat Impact, CRIT DMG and Chain Attack DMG, Ultimate DMG
+    [0, 25, 0.1, 0.2],
+    [1, 29.2, 0.117, 0.233],
+    [2, 33.3, 0.133, 0.267],
+    [3, 37.5, 0.15, 0.3],
+    [4, 41.7, 0.167, 0.333],
+    [5, 45.8, 0.183, 0.367],
+    [6, 50, 0.2, 0.4],
+  ])(
+    'grants the Core %i bonuses at 2,800 initial ATK',
+    (core, impact, bonus, ult) => {
+      const off = tigerSquad({ core, active: false })
+      const on = tigerSquad({ core })
+      expect(on.initial('JuFufu', 'atk')).toBeCloseTo(2800)
+      expect(on.final('JuFufu', 'impact')).toBeCloseTo(
+        off.final('JuFufu', 'impact') + impact
+      )
+      expect(on.final('Anby', 'impact')).toEqual(off.final('Anby', 'impact'))
+      for (const key of agents)
+        expect(on.final(key, 'crit_dmg_'), key).toBeCloseTo(
+          off.final(key, 'crit_dmg_') + bonus,
+          5
+        )
+      for (const [key, chain, ultimate] of [
+        [
+          'JuFufu',
+          'ChainAttackTigerCauldronCollapse_0:standardDmg',
+          'UltimateTigerSevenFormsRagingTigerExplosion_0:standardDmg',
+        ],
+        [
+          'Anby',
+          'ChainAttackElectroEngine_0:standardDmg',
+          'UltimateOverdriveEngine_0:standardDmg',
+        ],
+      ] as const) {
+        expect(
+          on.formula(key, chain) / off.formula(key, chain),
+          key
+        ).toBeCloseTo(1 + bonus, 5)
+        expect(
+          on.formula(key, ultimate) / off.formula(key, ultimate),
+          key
+        ).toBeCloseTo(1 + ult, 5)
+      }
+    }
+  )
+
+  it.each([0, 1, 2, 3, 4, 5, 6])(
+    'scales squad CRIT DMG with initial ATK up to the cap at Potential Lv. %i',
+    (potential) => {
+      for (const [initialAtk, extra] of [
+        [2700, 0],
+        [2800, 0],
+        [2900, 0.05],
+        [2950, 0.075],
+        [3400, 0.3],
+        [3500, 0.3],
+      ]) {
+        const off = tigerSquad({ potential, initialAtk, active: false })
+        const on = tigerSquad({ potential, initialAtk })
+        for (const key of agents)
+          expect(
+            on.final(key, 'crit_dmg_'),
+            `${key} at ${initialAtk} ATK`
+          ).toBeCloseTo(off.final(key, 'crit_dmg_') + 0.2 + extra, 5)
+      }
+    }
+  )
+
+  it.each([0, 1, 2, 3, 4, 5, 6])(
+    'ignores combat ATK for squad CRIT DMG at Potential Lv. %i',
+    (potential) => {
+      const base = tigerSquad({ potential })
+      const buffed = tigerSquad({ potential, combatAtk: 600 })
+      expect(buffed.initial('JuFufu', 'atk')).toBeCloseTo(2800)
+      expect(buffed.final('JuFufu', 'atk')).toBeCloseTo(3400)
+      for (const key of agents)
+        expect(buffed.final(key, 'crit_dmg_'), key).toBeCloseTo(
+          base.final(key, 'crit_dmg_')
+        )
+    }
+  )
+
+  it.each([
+    // Mindscape, Tiger's Roar, Ju Fufu and Anby's CRIT DMG gains
+    [2, false, 0, 0],
+    [2, true, 0.22, 0.22],
+    [4, false, 0, 0],
+    [4, true, 0.35, 0],
+  ] as const)(
+    "applies M%i CRIT DMG with Tiger's Roar active = %s",
+    (mindscape, active, personal, teammate) => {
+      const before = tigerSquad({ mindscape: mindscape - 1, active })
+      const after = tigerSquad({ mindscape, active })
+      expect(after.final('JuFufu', 'crit_dmg_')).toBeCloseTo(
+        before.final('JuFufu', 'crit_dmg_') + personal
+      )
+      expect(after.final('Anby', 'crit_dmg_')).toBeCloseTo(
+        before.final('Anby', 'crit_dmg_') + teammate
+      )
+    }
+  )
+
+  it("keeps M6's Chain Attack bonus when Tiger's Roar is off", () => {
+    const m5 = tigerSquad({ mindscape: 5, active: false })
+    const m6 = tigerSquad({ mindscape: 6, active: false })
+    const chain = 'ChainAttackTigerCauldronCollapse_0:standardDmg'
+    expect(
+      m6.formula('JuFufu', chain) / m5.formula('JuFufu', chain)
+    ).toBeCloseTo(1.3)
+  })
+})
+
 describe('hitDmg', () => {
   const hit = customSharpDmg(
     'TestHit_0',
