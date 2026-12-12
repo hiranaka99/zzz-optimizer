@@ -12,6 +12,17 @@ const { stacksFromContamination, stacksFromSwordstorm } =
   mappedStats.char[key].m6
 
 const sheet = createBaseSheet(key, {
+  core: [
+    {
+      type: 'fields',
+      fields: [
+        {
+          title: ch('core_totalize_addlMult_'),
+          fieldRef: buff.core_totalize_addlMult_.tag,
+        },
+      ],
+    },
+  ],
   m6: [
     {
       type: 'conditional',

@@ -1,5 +1,6 @@
 {
   "incompleteSheet": "The Core Passive, Additional Ability and effects of Mindscapes 1 and 4 are not modelled yet.",
+  "core_totalize_addlMult_": "Totalize DMG Multiplier (Eternal Imprisonment’s heavy hit against a Stunned enemy)",
   "radiantEdgeStacks": "<strong>Radiant Edge</strong> stacks before the hit (+{{stacksFromContamination}} from Contamination, +{{stacksFromSwordstorm}} from Unbound Swordstorm)",
   "contamination": "Enemy is affected by <strong>Contamination</strong>",
   "windswept": "Enemy is <strong>Windswept</strong>",

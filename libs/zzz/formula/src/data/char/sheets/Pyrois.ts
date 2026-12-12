@@ -1,7 +1,8 @@
-import { cmpGE } from '@genshin-optimizer/pando/engine'
+import { cmpGE, subscript } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
 import { ifWindswept } from '../../common/anomaly'
+import { isStunned } from '../../common/enemy'
 import {
   allBoolConditionals,
   allNumConditionals,
@@ -24,6 +25,10 @@ const dm = mappedStats.char[key]
 const baseTag = getBaseTag(data_gen)
 
 const { char } = own
+
+const core_totalize_addlMult_ = ownBuff.combat.addlMult_.add(
+  isStunned.ifOn(percent(subscript(char.core, dm.core.totalize_addlMult_)))
+)
 
 const { contamination } = allBoolConditionals(key)
 // Stacks available just before the hit. Each eligible hit spends one stack.
@@ -84,10 +89,27 @@ const sheet = register(
       undefined,
       m6_radiantEdge_addlMult_,
       m6_contamination_addlMult_
+    ),
+    dmgDazeAndAnomOverride(
+      dm,
+      'chain',
+      'UltimateEternalImprisonment',
+      0,
+      { ...baseTag, damageType1: 'ult' },
+      'atk',
+      undefined,
+      core_totalize_addlMult_
     )
   ),
 
   // The overrides apply the buffs to their hits. Only list them here.
+  registerBuff(
+    'core_totalize_addlMult_',
+    core_totalize_addlMult_,
+    undefined,
+    undefined,
+    false
+  ),
   registerBuff(
     'm6_radiantEdge_addlMult_',
     m6_radiantEdge_addlMult_,
