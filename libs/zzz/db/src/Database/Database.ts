@@ -249,8 +249,6 @@ export class ZzzDatabase extends Database {
     }
   }
   override toExtraLocalDB() {
-    this.cancelBackup?.()
-    this.cancelBackup = undefined
     const key = `zzz_extraDatabase_${this.storage.getDBIndex()}`
     // Include only managed entries. The live store also holds other slots,
     // and team or build changes do not necessarily update dbMeta.lastEdit.
@@ -269,6 +267,9 @@ export class ZzzDatabase extends Database {
       // The live inventory can replace a missing or unreadable backup.
     }
     if (!unchanged) localStorage.setItem(key, compressToB64Gzip(snapshot))
+    // Keep a failed write pending so another swap cannot discard live edits.
+    this.cancelBackup?.()
+    this.cancelBackup = undefined
     saveSlotSummary(this)
   }
 }

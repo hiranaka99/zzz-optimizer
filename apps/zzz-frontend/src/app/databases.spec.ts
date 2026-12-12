@@ -137,6 +137,22 @@ it('defers the active backup until idle and flushes later edits on page hide', (
   app.unmount()
 })
 
+it('retries a failed backup before releasing live storage to another slot', () => {
+  populate(1)
+  const app = openApp()
+  const { database, databases } = app.result.current
+  const target = databases[2]
+  database.dbMeta.set({ name: 'Pending' })
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+    throw new DOMException('Storage full', 'QuotaExceededError')
+  })
+  expect(() => target.swapStorage(database)).toThrow('Storage full')
+  expect(localStorage.getItem('zzz_dbIndex')).toBe('1')
+  target.swapStorage(database)
+  expect(recover(1).dbMeta.get().name).toBe('Pending')
+  app.unmount()
+})
+
 it('keeps backing up metadata edits after a reset', () => {
   const app = openApp()
   const { database } = app.result.current
