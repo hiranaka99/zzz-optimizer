@@ -1,14 +1,9 @@
 import { ownBuff } from '../util'
+import { stages } from './Sigrid.fixtures'
 import { squad } from './testSquad'
 
 // 3.4, HakushinData c89ce79 character/1591.json, Converging Spear and
 // Encroaching Ice. Configured bonuses and hit coverage verified in #157.
-const stages = [
-  'BasicAttackConvergingSpear1stStage_0',
-  'BasicAttackConvergingSpear2ndStage_0',
-  'BasicAttackConvergingSpear3rdStage_0',
-] as const
-
 describe('Sigrid’s Converging Spear', () => {
   it.each([
     { tempered: 1, successfulBlock: 0, dmg: 1.2, daze: 1 },
@@ -25,7 +20,7 @@ describe('Sigrid’s Converging Spear', () => {
       ])
       for (const stage of stages) {
         const damage = `${stage}:standardDmg` as const
-        const stun = `${stage}:dazeBuildup` as const
+        const dazeTarget = `${stage}:dazeBuildup` as const
         const anomaly = `${stage}:anomBuildup` as const
         // Re-evaluating the saved cast must neither consume nor stack the effects.
         for (let i = 0; i < 2; i++) {
@@ -34,8 +29,9 @@ describe('Sigrid’s Converging Spear', () => {
             damage
           ).toBeCloseTo(dmg, 6)
           expect(
-            active.formula('Sigrid', stun) / base.formula('Sigrid', stun),
-            stun
+            active.formula('Sigrid', dazeTarget) /
+              base.formula('Sigrid', dazeTarget),
+            dazeTarget
           ).toBeCloseTo(daze, 6)
           expect(active.formula('Sigrid', anomaly), anomaly).toEqual(
             base.formula('Sigrid', anomaly)

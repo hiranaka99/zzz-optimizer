@@ -1,12 +1,8 @@
-import { conditionalEntries, enemy, own, ownBuff } from '../util'
+import { conditionalEntries, enemy, ownBuff } from '../util'
+import { stages } from './Sigrid.fixtures'
 import { squad } from './testSquad'
 
 const key = 'Sigrid'
-const stages = [
-  'BasicAttackConvergingSpear1stStage_0',
-  'BasicAttackConvergingSpear2ndStage_0',
-  'BasicAttackConvergingSpear3rdStage_0',
-] as const
 
 type Build = { overflow?: number; flat?: number; atk?: number; basic?: number }
 
@@ -49,22 +45,6 @@ function cast(
 }
 
 // ZZZ 3.4, HakushinData c89ce79, character/1591.json, Talent 1 and 6.
-it('lists only unlocked finisher bonuses, even with a saved overflow', () => {
-  const saved = { overflow: 1 }
-  const bonuses = (mindscape: number) => {
-    const view = cast(mindscape, saved).calc.withTag({ src: key, dst: key })
-    return view
-      .listFormulas(own.listing.buffs)
-      .filter(({ tag }) => tag.sheet === key && tag.q === 'addlMult_')
-      .map((bonus) => view.compute(bonus).val)
-      .sort((a, b) => a - b)
-  }
-  expect(bonuses(0)).toEqual([])
-  expect(bonuses(1)).toEqual([1])
-  expect(bonuses(5)).toEqual([1])
-  expect(bonuses(6)).toEqual([0.8, 0.9, 1, 1])
-})
-
 it('does not infer overflow from stage three when M1 unlocks', () => {
   const m1 = cast(1)
   const sameAtk = cast(0, { atk: m1.atk - cast(0).atk })

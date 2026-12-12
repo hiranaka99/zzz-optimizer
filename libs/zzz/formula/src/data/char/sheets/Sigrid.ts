@@ -17,6 +17,7 @@ import {
   register,
   registerBuff,
   type TagMapNodeEntries,
+  type TagMapNodeEntry,
   team,
 } from '../../util'
 import {
@@ -73,7 +74,7 @@ const stages = (
 const m2_pen_ = ownBuff.combat.pen_.add(
   cmpGE(char.mindscape, 2, percent(dm.m2.pen_))
 )
-function spear<S extends SkillKey>(
+function hitWithM2Pen<S extends SkillKey>(
   skill: S,
   ability: keyof (typeof dm)[S],
   damageType1: DamageType,
@@ -91,6 +92,12 @@ function spear<S extends SkillKey>(
     m2_pen_,
     ...extra
   )
+}
+
+// The hit overrides apply these bonuses. Only list them on the sheet here.
+function listHitBonus(name: string, bonus: TagMapNodeEntry, unlock?: number) {
+  const visible = unlock ? cmpGE(char.mindscape, unlock, 'infer', '') : 'infer'
+  return registerBuff(name, bonus, visible, false, false)
 }
 
 const sheet = register(
@@ -111,15 +118,15 @@ const sheet = register(
       { attribute: 'physical', damageType1: 'dash' },
       'atk'
     ),
-    spear('basic', 'BasicAttackFrostTippedSpear', 'basic', 3),
-    spear('dodge', 'DodgeCounterCounterthrust', 'dodgeCounter'),
-    spear('special', 'EXSpecialAttackScatteredJade', 'exSpecial'),
-    spear('special', 'EXSpecialAttackShatteredJade', 'exSpecial'),
-    spear('assist', 'AssistFollowUpDevouringFrost', 'assistFollowUp'),
-    spear('chain', 'ChainAttackEncroachingIce', 'chain'),
-    spear('chain', 'UltimateFrozenHeavens', 'ult'),
+    hitWithM2Pen('basic', 'BasicAttackFrostTippedSpear', 'basic', 3),
+    hitWithM2Pen('dodge', 'DodgeCounterCounterthrust', 'dodgeCounter'),
+    hitWithM2Pen('special', 'EXSpecialAttackScatteredJade', 'exSpecial'),
+    hitWithM2Pen('special', 'EXSpecialAttackShatteredJade', 'exSpecial'),
+    hitWithM2Pen('assist', 'AssistFollowUpDevouringFrost', 'assistFollowUp'),
+    hitWithM2Pen('chain', 'ChainAttackEncroachingIce', 'chain'),
+    hitWithM2Pen('chain', 'UltimateFrozenHeavens', 'ult'),
     ...stages.map(({ stage, bonus }) =>
-      spear(
+      hitWithM2Pen(
         'basic',
         stage,
         'basic',
@@ -132,15 +139,8 @@ const sheet = register(
     )
   ),
 
-  // Only list the bonuses here. The selected stage applies each once.
-  registerBuff('tempered_dmg_', tempered_dmg_, undefined, undefined, false),
-  registerBuff(
-    'successfulBlock_dazeInc_',
-    successfulBlock_dazeInc_,
-    undefined,
-    undefined,
-    false
-  ),
+  listHitBonus('tempered_dmg_', tempered_dmg_),
+  listHitBonus('successfulBlock_dazeInc_', successfulBlock_dazeInc_),
   registerBuff(
     'core_stunned_mult_',
     ownBuff.dmg.stunned_mult_.add(
@@ -180,28 +180,14 @@ const sheet = register(
     'm1_atk_',
     ownBuff.combat.atk_.add(cmpGE(char.mindscape, 1, percent(dm.m1.atk_)))
   ),
-  registerBuff(
-    'm1_overflow_addlMult_',
-    m1_overflow_addlMult_,
-    cmpGE(char.mindscape, 1, 'infer', ''),
-    undefined,
-    false
-  ),
-  registerBuff('m2_pen_', m2_pen_, undefined, false, false),
+  listHitBonus('m1_overflow_addlMult_', m1_overflow_addlMult_, 1),
+  listHitBonus('m2_pen_', m2_pen_),
   registerBuff(
     'm4_common_dmg_',
     ownBuff.combat.common_dmg_.add(
       cmpGE(char.mindscape, 4, skyKnight.ifOn(percent(dm.m4.common_dmg_)))
     )
   ),
-  ...stages.map(({ name, bonus }) =>
-    registerBuff(
-      name,
-      bonus,
-      cmpGE(char.mindscape, 6, 'infer', ''),
-      undefined,
-      false
-    )
-  )
+  ...stages.map(({ name, bonus }) => listHitBonus(name, bonus, 6))
 )
 export default sheet

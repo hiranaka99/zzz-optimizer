@@ -1,3 +1,4 @@
+import { stages } from './Sigrid.fixtures'
 import { squad } from './testSquad'
 
 // 3.4 HakushinData c89ce79, character/1591.json:1041 (Tempered),
@@ -22,17 +23,15 @@ it('adds Tempered to Contamination and M4 only on Converging Spear', () => {
     )
   const off = build(0)
   const on = build(1)
-  for (const [hit, multiplier] of [
-    ['BasicAttackConvergingSpear1stStage_0:standardDmg', 1.53],
-    ['BasicAttackConvergingSpear2ndStage_0:standardDmg', 1.53],
-    ['BasicAttackConvergingSpear3rdStage_0:standardDmg', 1.53],
-    ['ChainAttackEncroachingIce_0:standardDmg', 1.33],
-  ] as const) {
+  function expectDamageRatio(attack: string, multiplier: number) {
+    const hit = `${attack}:standardDmg`
     expect(on.formula(key, hit) / off.formula(key, hit), hit).toBeCloseTo(
       multiplier,
       6
     )
   }
+  for (const stage of stages) expectDamageRatio(stage, 1.53)
+  expectDamageRatio('ChainAttackEncroachingIce_0', 1.33)
   const teammateHit = 'BasicAttackTurboVolt_0:standardDmg'
   expect(on.formula('Anby', teammateHit)).toEqual(
     off.formula('Anby', teammateHit)
@@ -60,7 +59,7 @@ it.each([3, 5])(
     const manual = build(mindscape - 1, 2)
     const unlocked = build(mindscape, 0)
     for (const hit of [
-      'BasicAttackConvergingSpear1stStage_0',
+      stages[0],
       'DodgeCounterCounterthrust_0',
       'AssistFollowUpDevouringFrost_0',
       'EXSpecialAttackScatteredJade_0',

@@ -1,4 +1,5 @@
 import { enemy, ownBuff } from '../util'
+import { stages } from './Sigrid.fixtures'
 import { squad } from './testSquad'
 
 const key = 'Sigrid'
@@ -33,9 +34,7 @@ it('Windchase uses Physical bonuses and RES while Counterthrust uses Ice', () =>
 // and 1631 (M2). Each Converging Spear stage is a separate target.
 const spears = [
   'BasicAttackFrostTippedSpear_3',
-  'BasicAttackConvergingSpear1stStage_0',
-  'BasicAttackConvergingSpear2ndStage_0',
-  'BasicAttackConvergingSpear3rdStage_0',
+  ...stages,
   'DodgeCounterCounterthrust_0',
   'EXSpecialAttackScatteredJade_0',
   'EXSpecialAttackShatteredJade_0',
