@@ -52,6 +52,7 @@ const dm = {
     max_common_dmg_: data_gen.coreParams[3][0],
     anomMas: data_gen.coreParams[4][0],
     max_anomMas: data_gen.coreParams[5][0],
+    windbiteMult_: data_gen.coreParams[14], // AS_Velina_CatalyzeDamagePercentage
   },
   // Generated parameters follow description order. The configured overrides
   // set the runtime values (15611301, 15611101 and 15611102).
@@ -60,6 +61,7 @@ const dm = {
     windAnomaly_dmg_: data_gen.abilityParams[0], // AS_WindBuffDamageRatio
   },
   m1: {
+    vortex_resIgn_: data_gen.mindscapeParams[0][1], // AS_WindDamageResistIgnore
     // The third 20% is the Wind RES ignore, after Daze and Vortex RES ignore.
     windAnomaly_resIgn_: data_gen.mindscapeParams[0][2], // AS_WindDamageResistIgnore
   },

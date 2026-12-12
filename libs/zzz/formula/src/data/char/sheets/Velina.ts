@@ -1,21 +1,33 @@
-import { max, min, prod, sum } from '@genshin-optimizer/pando/engine'
+import {
+  cmpEq,
+  cmpGE,
+  max,
+  min,
+  prod,
+  subscript,
+  sum,
+} from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
+import { vortexSelection, windbiteMult_ } from '../../common/vortexAttribution'
 import {
+  allBoolConditionals,
   own,
   ownBuff,
   percent,
   register,
+  registerBuff,
   registerBuffFormula,
 } from '../../util'
 import { entriesForChar, registerAllDmgDazeAndAnom } from '../util'
 import { velinaM4 } from '../velinaM4'
 import { velinaM6 } from '../velinaM6'
-import { windsweptBuffs } from '../velinaTeaParty'
+import { teaPartyAnomalyBonus, windsweptBuffs } from '../velinaTeaParty'
 
 const key: CharacterKey = 'Velina'
 const data_gen = allStats.char[key]
 const dm = mappedStats.char[key]
+const { spendWindbite } = allBoolConditionals(key)
 
 // Breeze in Bloom uses fractional steps of initial Energy Regen.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Velina_UniqueSkill.json#L350-L405
@@ -35,6 +47,20 @@ const sheet = register(
   velinaM6,
 
   // Buffs
+  // Only the two-Windbite branch modifies this Vortex's DMG Multiplier.
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Velina_UniqueSkill.json#L763-L840
+  registerBuff(
+    'core_windbiteMult_',
+    windbiteMult_.add(
+      cmpEq(
+        vortexSelection.vortexOwner,
+        Number(data_gen.id),
+        spendWindbite.ifOn(
+          percent(subscript(own.char.core, dm.core.windbiteMult_))
+        )
+      )
+    )
+  ),
   registerBuffFormula(
     'core_common_dmg_',
     ownBuff.combat.common_dmg_.add(
@@ -50,6 +76,21 @@ const sheet = register(
       min(dm.core.max_anomMas, prod(steps, dm.core.anomMas))
     )
   ),
-  windsweptBuffs
+  windsweptBuffs,
+  // Catalysis and Wind both use Actor_BuffDamageRatio.
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Velina_MathSkill.json#L95-L115
+  registerBuff(
+    'ability_vortex_buff_',
+    ownBuff.combat.buff_.addWithDmgType('vortex', teaPartyAnomalyBonus)
+  ),
+  // Catalysis modifies Actor_AllDamageResist without a squad check.
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Velina_Talent_01.json#L26-L41
+  registerBuff(
+    'm1_vortex_resIgn_',
+    ownBuff.combat.resIgn_.addWithDmgType(
+      'vortex',
+      cmpGE(own.char.mindscape, 1, percent(dm.m1.vortex_resIgn_))
+    )
+  )
 )
 export default sheet

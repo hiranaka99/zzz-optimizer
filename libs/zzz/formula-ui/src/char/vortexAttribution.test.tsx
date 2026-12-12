@@ -2,6 +2,7 @@ import { valueString } from '@genshin-optimizer/common/util'
 import type { Calculator } from '@genshin-optimizer/game-opt/engine'
 import { CalcContext, TagContext } from '@genshin-optimizer/game-opt/formula-ui'
 import {
+  ConditionalValuesContext,
   SetConditionalContext,
   type SetConditionalFunc,
   SrcDstDisplayContext,
@@ -49,7 +50,7 @@ beforeAll(async () => {
 })
 afterAll(() => vi.unstubAllGlobals())
 
-function renderSheet(members: CharacterKey[]) {
+function renderSheet(members: CharacterKey[], mindscape = 0) {
   const values: Record<string, number> = {}
   function build() {
     return zzzCalculatorWithEntries([
@@ -60,7 +61,7 @@ function renderSheet(members: CharacterKey[]) {
           ...charTagMapNodeEntries({
             ...initialCharacterData(member),
             promotion: 5,
-            mindscape: 0,
+            mindscape: member === 'Velina' ? mindscape : 0,
           })
         )
       ),
@@ -81,6 +82,13 @@ function renderSheet(members: CharacterKey[]) {
     view.rerender(sheetView())
   }
   function sheetView() {
+    const selections = Object.entries(values).map(([condKey, condValue]) => ({
+      sheet: 'Velina',
+      src: 'Velina',
+      dst: null,
+      condKey,
+      condValue,
+    }))
     return (
       <ThemeProvider theme={theme}>
         <CalcContext.Provider value={calc as Calculator}>
@@ -89,7 +97,9 @@ function renderSheet(members: CharacterKey[]) {
               value={{ srcDisplay: { Velina: 'Velina' }, dstDisplay: {} }}
             >
               <SetConditionalContext.Provider value={setConditional}>
-                <CharMechanicsGroupedDisplay charKey="Velina" />
+                <ConditionalValuesContext.Provider value={selections}>
+                  <CharMechanicsGroupedDisplay charKey="Velina" />
+                </ConditionalValuesContext.Provider>
               </SetConditionalContext.Provider>
             </SrcDstDisplayContext.Provider>
           </TagContext.Provider>
@@ -98,13 +108,14 @@ function renderSheet(members: CharacterKey[]) {
     )
   }
   const view = render(sheetView())
-  function optimize(key: CharacterKey, name: string) {
+  function optimize(
+    key: CharacterKey,
+    name: string,
+    dim: 'anomalyDmg' | 'standardDmg' = 'anomalyDmg'
+  ) {
     const member = calc.withTag({ src: key, dst: key })
     const rows = joinCatalogRows(key, member.listFormulas(own.listing.formulas))
-    const read = listingReadForRef(
-      { sheet: key, name, dim: 'anomalyDmg' },
-      rows
-    )
+    const read = listingReadForRef({ sheet: key, name, dim }, rows)
     return read && member.compute(read).val
   }
   function choose(label: string, name: string) {
@@ -116,6 +127,60 @@ function renderSheet(members: CharacterKey[]) {
   }
   return { view, optimize, choose }
 }
+
+it('shows the Cyclone and separate Vortex modifiers for the same hit as Optimize', () => {
+  const { view, optimize, choose } = renderSheet(['Velina', 'Piper', 'Roxy'], 2)
+  const hit = 'vortexDmgInst_physical'
+  function field(label: string, value: string) {
+    expect(
+      within(view.getByText(label).closest('li')!).getByText(value)
+    ).toBeTruthy()
+  }
+  choose('Windswept owner', 'Roxy')
+  const roxy = optimize('Roxy', hit)!
+  expect(roxy).toBeGreaterThan(0)
+  choose('Windswept owner', 'Velina')
+  const ordinary = optimize('Velina', hit)!
+  field('Cyclone summoned by Vortex', 'Condensed Cyclone')
+  field('Vortex DMG Multiplier from Windbite', '0%')
+  field('Velina’s Vortex Anomaly DMG Bonus', '25%')
+  field('Velina’s Vortex All-Attribute DMG RES Ignore', '20%')
+  const toggle = () =>
+    fireEvent.click(
+      view.getByRole('button', { name: 'Velina spends 2 Windbite on Vortex' })
+    )
+  toggle()
+  const spent = optimize('Velina', hit)!
+  expect(spent / ordinary).toBeCloseTo(10.25 / 8.75, 8)
+  expect(optimize('Piper', hit)).toBe(spent)
+  field('Vortex DMG', valueString(spent))
+  field('Vortex DMG Multiplier from Windbite', '150%')
+  field('Cyclone summoned by Vortex', 'Sweeping Cyclone')
+  choose('Windswept owner', 'Roxy')
+  field('Vortex DMG Multiplier from Windbite', '0%')
+  expect(optimize('Roxy', hit)).toBe(roxy)
+  expect(optimize('Piper', hit)).toBe(roxy)
+  choose('Windswept owner', 'Velina')
+  toggle()
+  field('Vortex DMG', valueString(ordinary))
+})
+
+// 3.4 in-game Eye of the Storm description, char_Velina_gen.json lines 92–96.
+it('keeps Sweeping Cyclone available via Eye of the Storm without Windbite', () => {
+  const { view, optimize } = renderSheet(['Velina', 'Piper'])
+  const sweeping = () => optimize('Velina', 'SweepingCyclone_0', 'standardDmg')
+  const ordinary = sweeping()
+  expect(ordinary).toBeGreaterThan(0)
+  expect(
+    view.getByText(
+      'Eye of the Storm also summons Sweeping Cyclone without spending Windbite.'
+    )
+  ).toBeTruthy()
+  fireEvent.click(
+    view.getByRole('button', { name: 'Velina spends 2 Windbite on Vortex' })
+  )
+  expect(sweeping()).toBe(ordinary)
+})
 
 it('asks for an owner and shows the chosen reaction from Optimize', () => {
   const { view, optimize, choose } = renderSheet(['Velina', 'Piper', 'Roxy'])

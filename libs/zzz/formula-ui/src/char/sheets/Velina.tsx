@@ -28,9 +28,34 @@ const sheet = createBaseSheet(key, {
       },
     },
     vortexAttributionDocument,
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('spendWindbite'),
+        metadata: cond.spendWindbite,
+        fields: [buffField('core_windbiteMult_')],
+      },
+    },
+    { type: 'text', text: ch('eyeOfTheStormNote') },
   ],
-  ability: [{ type: 'fields', fields: [buffField('ability_windswept_buff_')] }],
-  m1: [{ type: 'fields', fields: [buffField('m1_windAnomaly_resIgn_')] }],
+  ability: [
+    {
+      type: 'fields',
+      fields: [
+        buffField('ability_windswept_buff_'),
+        buffField('ability_vortex_buff_'),
+      ],
+    },
+  ],
+  m1: [
+    {
+      type: 'fields',
+      fields: [
+        buffField('m1_windAnomaly_resIgn_'),
+        buffField('m1_vortex_resIgn_'),
+      ],
+    },
+  ],
   m4: [
     {
       type: 'conditional',

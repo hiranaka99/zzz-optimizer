@@ -46,6 +46,17 @@ export const buffs = {
       name: 'm6_windswept_buff_',
     },
   },
+  core_windbiteMult_: {
+    sheet: 'Velina',
+    name: 'core_windbiteMult_',
+    tag: {
+      et: 'display',
+      qt: 'misc',
+      q: 'windbiteMult_',
+      sheet: 'Velina',
+      name: 'core_windbiteMult_',
+    },
+  },
   core_common_dmg_: {
     sheet: 'Velina',
     name: 'core_common_dmg_',
@@ -92,6 +103,30 @@ export const buffs = {
       attribute: 'wind',
       damageType1: 'anomaly',
       name: 'm1_windAnomaly_resIgn_',
+    },
+  },
+  ability_vortex_buff_: {
+    sheet: 'Velina',
+    name: 'ability_vortex_buff_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'buff_',
+      sheet: 'Velina',
+      damageType1: 'vortex',
+      name: 'ability_vortex_buff_',
+    },
+  },
+  m1_vortex_resIgn_: {
+    sheet: 'Velina',
+    name: 'm1_vortex_resIgn_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'resIgn_',
+      sheet: 'Velina',
+      damageType1: 'vortex',
+      name: 'm1_vortex_resIgn_',
     },
   },
 } as const

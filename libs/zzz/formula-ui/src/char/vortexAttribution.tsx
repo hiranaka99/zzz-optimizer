@@ -3,6 +3,7 @@ import {
   type Document,
   SetConditionalContext,
 } from '@genshin-optimizer/game-opt/sheet-ui'
+import { read } from '@genshin-optimizer/pando/engine'
 import {
   isMember,
   member0,
@@ -20,7 +21,7 @@ import { trans } from '../util'
 
 const [, ch] = trans('char', 'Velina')
 type Choice = keyof typeof vortexSelection
-type Field = Choice | 'vortexAttribute' | 'vortexDamage'
+type Field = Choice | 'vortexAttribute' | 'vortexCyclone' | 'vortexDamage'
 
 function VortexField({ field }: { field: Field }) {
   const { t } = useTranslation('char_Velina')
@@ -45,6 +46,13 @@ function VortexField({ field }: { field: Field }) {
   )
   if (field === 'vortexAttribute')
     return contributor ? t(`vortexAttributes.${contributor.attribute}`) : '—'
+  if (field === 'vortexCyclone') {
+    if (owner?.key !== 'Velina' || !contributor) return '—'
+    const addition = read(Velina.buffs.core_windbiteMult_.tag, undefined)
+    return t(
+      calc.compute(addition).val ? 'sweepingCyclone' : 'condensedCyclone'
+    )
+  }
   if (field === 'vortexDamage') {
     if (!contributors.length) return t('vortexNoContributor')
     if (!owner) return t('vortexMissingOwner')
@@ -98,6 +106,7 @@ export const vortexAttributionDocument: Document = {
       'vortexOwner',
       'vortexContributor',
       'vortexAttribute',
+      'vortexCyclone',
       'vortexDamage',
     ] as const
   ).map((field) => ({

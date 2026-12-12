@@ -29,7 +29,11 @@ import {
   disorderBase,
   timedDisorderMult,
 } from '../common/anomaly'
-import { buildupAttribute, vortexListing } from '../common/vortexAttribution'
+import {
+  buildupAttribute,
+  vortexAddition,
+  vortexListing,
+} from '../common/vortexAttribution'
 import type { DamageType, DmgTag, FormulaArg, Stat } from '../util'
 import {
   customAnomalyBuildup,
@@ -473,7 +477,7 @@ export function entriesForChar(data_gen: CharacterDatum): TagMapNodeEntries {
           vortexMultipliers[attribute],
           // Vortex settles the Anomaly without triggering Disorder (3.4
           // tooltips_gen.json). Its multiplier excludes timed Disorder buffs.
-          constant(0),
+          vortexAddition,
           'vortex'
         ),
         own.final.atk

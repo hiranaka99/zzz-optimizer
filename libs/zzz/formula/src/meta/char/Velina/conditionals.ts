@@ -8,6 +8,7 @@ export const conditionals = {
     int_only: false,
     min: 0,
   },
+  spendWindbite: { sheet: 'Velina', name: 'spendWindbite', type: 'bool' },
   vortexContributor: {
     sheet: 'Velina',
     name: 'vortexContributor',
