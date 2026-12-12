@@ -10,7 +10,7 @@ import {
   useDiscFilterTotals,
 } from '@genshin-optimizer/zzz/ui'
 import type { IDisc } from '@genshin-optimizer/zzz/zood'
-import { ThemeProvider } from '@mui/material'
+import { getContrastRatio, ThemeProvider } from '@mui/material'
 import {
   act,
   fireEvent,
@@ -590,4 +590,80 @@ it('refreshes the drawer after editing a disc and switching databases with overl
   ).toBeTruthy()
   expect(reopened.getByRole('button', { name: 'A 0/1' })).toBeTruthy()
   expect(reopened.getByRole('button', { name: 'Unlocked 1/2' })).toBeTruthy()
+})
+
+describe('W-Engine controls on narrow screens', () => {
+  beforeAll(() => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === theme.breakpoints.down('sm').replace('@media ', ''),
+      addEventListener() {},
+      removeEventListener() {},
+    }))
+  })
+
+  it('keeps the sort direction named and operable as an icon beside filtered results', () => {
+    const db = new ZzzDatabase(1, createTestDBStorage())
+    db.wengines.set('first', initialWengine('LunarPleniluna'))
+    db.wengines.set('second', initialWengine('TheVault'))
+    render(page(db, <PageWengine />))
+
+    fireEvent.change(screen.getByRole('textbox'), {
+      target: { value: 'Lunar' },
+    })
+    expect(screen.getByText(wengineNames_gen.LunarPleniluna)).toBeTruthy()
+    expect(screen.queryByText(wengineNames_gen.TheVault)).toBeNull()
+    const direction = screen.getByRole('button', { name: 'Descending' })
+    expect(direction.textContent).toBe('')
+    fireEvent.click(direction)
+    expect(screen.getByRole('button', { name: 'Ascending' })).toBe(direction)
+  })
+
+  it('keeps filtered specialty totals accessible without displaying them', () => {
+    const db = new ZzzDatabase(1, createTestDBStorage())
+    db.wengines.set('first', initialWengine('LunarPleniluna'))
+    db.wengines.set('second', initialWengine('TheVault'))
+    render(page(db, <PageWengine />))
+
+    const search = screen.getByRole('textbox')
+    fireEvent.change(search, { target: { value: 'Lunar' } })
+    const excluded = screen.getByRole('button', { name: /0(\/| of )1/ })
+    expect(excluded.textContent).toBe('')
+    fireEvent.click(excluded)
+    fireEvent.change(search, { target: { value: '' } })
+    expect(screen.queryByText(wengineNames_gen.LunarPleniluna)).toBeNull()
+    expect(screen.getByText(wengineNames_gen.TheVault)).toBeTruthy()
+  })
+
+  it('lets the Add catalog scroll separately from search and dismissal', async () => {
+    const db = new ZzzDatabase(1, createTestDBStorage())
+    db.wengines.set('first', initialWengine('LunarPleniluna'))
+    render(page(db, <PageWengine />))
+    fireEvent.click(
+      screen.getByRole('button', { name: page_wengine.addWengineShort })
+    )
+    await screen.findByText(wengineNames_gen.TheVault)
+    const search = screen.getByRole('textbox')
+    const catalog = screen.getByRole('list')
+    expect(getComputedStyle(catalog).overflowY).toBe('auto')
+    expect(catalog.contains(search)).toBe(false)
+    fireEvent.change(search, { target: { value: 'Vault' } })
+    expect(
+      within(catalog).getByRole('button', { name: /The Vault/ })
+    ).toBeTruthy()
+    fireEvent.keyDown(search, { key: 'Escape' })
+    expect(screen.getByText(wengineNames_gen.LunarPleniluna)).toBeTruthy()
+  })
+
+  it('keeps the enabled More filters label readable on the sticky bar', () => {
+    const db = new ZzzDatabase(1, createTestDBStorage())
+    db.wengines.new(initialWengine('TheVault'))
+    render(page(db, <PageWengine />))
+    const filters = screen.getByRole('button', { name: ui.moreFilters })
+    // The lightest possible bar background, with white content behind its 96% tint.
+    expect(
+      getContrastRatio(getComputedStyle(filters).color, 'rgb(22, 25, 35)')
+    ).toBeGreaterThanOrEqual(4.5)
+    fireEvent.click(filters)
+    expect(screen.getByRole('button', { name: ui.close })).toBeTruthy()
+  })
 })

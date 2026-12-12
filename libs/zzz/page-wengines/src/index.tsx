@@ -38,7 +38,7 @@ import {
   wengineSortMap,
 } from '@genshin-optimizer/zzz/ui/wengine'
 import AddIcon from '@mui/icons-material/Add'
-import { Box, Button } from '@mui/material'
+import { Box, Button, useMediaQuery, useTheme } from '@mui/material'
 import {
   lazy,
   Suspense,
@@ -62,6 +62,7 @@ const WengineEditor = lazy(() =>
 )
 const sortKeys = Object.keys(wengineSortMap)
 export default function PageWengine() {
+  const compact = useMediaQuery(useTheme().breakpoints.down('sm'))
   const { t } = useTranslation([
     'page_wengine',
     'disc',
@@ -231,6 +232,15 @@ export default function PageWengine() {
     t,
   ])
   const drawerOnlyCount = chips.filter((c) => c.key.startsWith('more:')).length
+  const addButton = (
+    <Button
+      size="small"
+      onClick={() => setNewWengineModalShow(true)}
+      startIcon={<AddIcon />}
+    >
+      {t('addWengineShort')}
+    </Button>
+  )
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -260,11 +270,15 @@ export default function PageWengine() {
           />
         }
       >
-        <CommandBarSearch
-          value={searchTerm}
-          onChange={setSearchTerm}
-          label={t('wengineName')}
-        />
+        <Box sx={{ flex: compact ? '1 1 160px' : '0 1 200px', minWidth: 0 }}>
+          <CommandBarSearch
+            width={1}
+            value={searchTerm}
+            onChange={setSearchTerm}
+            label={t('wengineName')}
+          />
+        </Box>
+        {compact && addButton}
         <WengineToggle
           onChange={(specialty) => database.displayWengine.set({ specialty })}
           value={specialty}
@@ -273,15 +287,17 @@ export default function PageWengine() {
           sx={{ '& .MuiToggleButton-root': { py: 0.25, minWidth: 0 } }}
         />
         <FilterDrawerButton
+          buttonSx={{ color: 'common.white', borderColor: 'text.secondary' }}
           activeCount={drawerOnlyCount}
           title={t('wengineFilterTitle')}
           onReset={onReset}
         >
           <WengineFilter totals={totals} />
         </FilterDrawerButton>
-        <CommandBarSpacer />
+        {!compact && <CommandBarSpacer />}
         <CommandBarCount count={wengineIds.length} total={totalWengineNum} />
         <SortByButton
+          compact={compact}
           size="small"
           sortKeys={[...sortKeys]}
           value={sortType}
@@ -295,13 +311,7 @@ export default function PageWengine() {
             database.displayWengine.set({ ascending })
           }
         />
-        <Button
-          size="small"
-          onClick={() => setNewWengineModalShow(true)}
-          startIcon={<AddIcon />}
-        >
-          {t('addWengineShort')}
-        </Button>
+        {!compact && addButton}
       </CommandBar>
       <LocationOptionsProvider>
         <InventoryGrid
