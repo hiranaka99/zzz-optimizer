@@ -1,0 +1,8 @@
+{
+  "core_common_dmg_": "DMG Bonus from initial Energy Regen",
+  "core_anomMas": "Anomaly Mastery from initial Energy Regen",
+  "exSpecialAtk": "EX Special Attack started within the last {{duration}}s",
+  "windBuildupAtk": "ATK bonus was active during Velina’s Wind buildup",
+  "m4_atk_": "Current ATK bonus",
+  "m4_buildup_atk_": "ATK bonus at Wind buildup"
+}

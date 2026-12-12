@@ -1,25 +1,47 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { Velina } from '@genshin-optimizer/zzz/formula'
+import { mappedStats } from '@genshin-optimizer/zzz/stats'
 import { trans } from '../../util'
 import { createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Velina'
-// TODO: Cleanup
-// biome-ignore lint/suspicious/noTsIgnore: temp
-//@ts-ignore
-// biome-ignore lint/correctness/noUnusedVariables: temp
 const [, ch] = trans('char', key)
-// TODO: Cleanup
-// biome-ignore lint/suspicious/noTsIgnore: temp
-//@ts-ignore
-// biome-ignore lint/correctness/noUnusedVariables: temp
 const cond = Velina.conditionals
-// TODO: Cleanup
-// biome-ignore lint/suspicious/noTsIgnore: temp
-//@ts-ignore
-// biome-ignore lint/correctness/noUnusedVariables: temp
 const buff = Velina.buffs
 
-const sheet = createBaseSheet(key)
+function breezeField(name: keyof typeof buff) {
+  return { title: ch(name), fieldRef: buff[name].tag, showZero: true }
+}
+
+const sheet = createBaseSheet(key, {
+  core: [
+    {
+      type: 'fields',
+      fields: [breezeField('core_common_dmg_'), breezeField('core_anomMas')],
+    },
+  ],
+  m4: [
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('exSpecialAtk', {
+          duration: mappedStats.char[key].m4.duration,
+        }),
+        metadata: cond.exSpecialAtk,
+        fields: [{ title: ch('m4_atk_'), fieldRef: buff.m4_atk_.tag }],
+      },
+    },
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('windBuildupAtk'),
+        metadata: cond.windBuildupAtk,
+        fields: [
+          { title: ch('m4_buildup_atk_'), fieldRef: buff.m4_buildup_atk_.tag },
+        ],
+      },
+    },
+  ],
+})
 
 export default sheet
