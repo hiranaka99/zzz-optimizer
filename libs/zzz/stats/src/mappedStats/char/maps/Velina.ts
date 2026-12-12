@@ -26,6 +26,9 @@ const dm = {
       ],
     EXSpecialAttackWindShearEyeOfTheStorm:
       data_gen.skillParams['special']['EXSpecialAttackWindShearEyeOfTheStorm'],
+    // Wind [0] = 1561007, converted [1] = 1561020 (CNPRODWin3.4.0).
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AvatarSkillTemplateTb.json#L40392-L40421
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AvatarSkillTemplateTb.json#L40782-L40811
     SweepingCyclone: data_gen.skillParams['special']['SweepingCyclone'],
     CondensedCyclone: data_gen.skillParams['special']['CondensedCyclone'],
   },
@@ -52,6 +55,11 @@ const dm = {
     max_common_dmg_: data_gen.coreParams[3][0],
     anomMas: data_gen.coreParams[4][0],
     max_anomMas: data_gen.coreParams[5][0],
+    // AS_ResistDownValue is negative in the config, positive in the description.
+    wind_anomBuildupResRed_: data_gen.coreParams[15][0],
+    windResDuration: data_gen.coreParams[16][0],
+    tint_anomBuildupResRed_: data_gen.coreParams[17][0],
+    tintResDuration: data_gen.coreParams[18][0],
     condensedAbloom: data_gen.coreParams[20], // AS_Velina_SmallWind_AbloomDamageRatio
     sweepingAbloom: data_gen.coreParams[21], // AS_Velina_LargeWind_AbloomDamageRatio
   },
@@ -61,8 +69,12 @@ const dm = {
   ability: {
     windAnomaly_dmg_: data_gen.abilityParams[0], // AS_WindBuffDamageRatio
     ultimateAbloom: data_gen.abilityParams[1], // AS_SwitchInEx_AbloomDamageRatio
+    anomBuildupResRed_: data_gen.abilityParams[2], // AS_ResistDownValue_MathSkill
+    sweepingDaze_: data_gen.abilityParams[3], // AS_AddedBreakStunRatio
+    sweepingBuildup_: data_gen.abilityParams[4], // AS_AddedAccumulationRatio
   },
   m1: {
+    sweepingDaze_: data_gen.mindscapeParams[0][0], // AS_AddedBreakStunRatio
     // The third 20% is the Wind RES ignore, after Daze and Vortex RES ignore.
     windAnomaly_resIgn_: data_gen.mindscapeParams[0][2], // AS_WindDamageResistIgnore
   },

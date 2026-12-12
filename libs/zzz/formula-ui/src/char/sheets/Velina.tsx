@@ -1,4 +1,7 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import {
+  allAttributeAnomalyKeys,
+  type CharacterKey,
+} from '@genshin-optimizer/zzz/consts'
 import { anomalyMeta, Velina } from '@genshin-optimizer/zzz/formula'
 import { mappedStats } from '@genshin-optimizer/zzz/stats'
 import { trans } from '../../util'
@@ -10,12 +13,33 @@ const key: CharacterKey = 'Velina'
 const [, ch] = trans('char', key)
 const cond = Velina.conditionals
 const buff = Velina.buffs
+const core = mappedStats.char[key].core
 
 function buffField(name: keyof typeof buff) {
   return { title: ch(name), fieldRef: buff[name].tag, showZero: true }
 }
 
 const sheet = createBaseSheet(key, {
+  perSkillAbility: {
+    special: {
+      SweepingCyclone: [
+        {
+          type: 'conditional',
+          conditional: {
+            label: (_, value) => {
+              const tint = cond.chromaticTint.list[value - 1]
+              return tint
+                ? ch('chromaticTint', {
+                    attribute: `$t(sheet:attributes.${tint})`,
+                  })
+                : ch('noTint')
+            },
+            metadata: cond.chromaticTint,
+          },
+        },
+      ],
+    },
+  },
   core: [
     {
       type: 'fields',
@@ -30,8 +54,40 @@ const sheet = createBaseSheet(key, {
     },
     windAbloomDocument,
     vortexAttributionDocument,
+    ...allAttributeAnomalyKeys.map((attribute) => {
+      const label = `$t(sheet:attributes.${attribute})`
+      return {
+        type: 'conditional' as const,
+        conditional: {
+          label: ch('cycloneHit', {
+            attribute: label,
+            duration:
+              attribute === 'wind'
+                ? core.windResDuration
+                : core.tintResDuration,
+          }),
+          metadata: cond[`cyclone_${attribute}`],
+          fields: [
+            {
+              title: ch('cycloneRes', { attribute: label }),
+              fieldRef: buff[`core_${attribute}_anomBuildupRes_`].tag,
+              showZero: false,
+            },
+          ],
+        },
+      }
+    }),
   ],
-  ability: [{ type: 'fields', fields: [buffField('ability_windswept_buff_')] }],
+  ability: [
+    {
+      type: 'fields',
+      fields: [
+        buffField('ability_windswept_buff_'),
+        buffField('ability_sweeping_dazeInc_'),
+        buffField('ability_sweeping_anomBuildup_'),
+      ],
+    },
+  ],
   m1: [{ type: 'fields', fields: [buffField('m1_windAnomaly_resIgn_')] }],
   m4: [
     {

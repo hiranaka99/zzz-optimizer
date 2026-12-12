@@ -10,6 +10,8 @@ import {
 } from '../../util'
 import { entriesForChar, registerAllDmgDazeAndAnom } from '../util'
 import { velinaAbloom } from '../velinaAbloom'
+import { convertedHit, sweepingBuffs } from '../velinaCyclone'
+import { cycloneReductions } from '../velinaCycloneRes'
 import { velinaM4 } from '../velinaM4'
 import { velinaM6 } from '../velinaM6'
 import { windsweptBuffs } from '../velinaTeaParty'
@@ -31,8 +33,9 @@ const sheet = register(
   entriesForChar(data_gen),
 
   // Formulas
-  ...registerAllDmgDazeAndAnom(key, dm),
+  ...registerAllDmgDazeAndAnom(key, dm, convertedHit),
   velinaAbloom,
+  sweepingBuffs,
   velinaM4,
   velinaM6,
 
@@ -52,6 +55,7 @@ const sheet = register(
       min(dm.core.max_anomMas, prod(steps, dm.core.anomMas))
     )
   ),
-  windsweptBuffs
+  windsweptBuffs,
+  cycloneReductions
 )
 export default sheet
