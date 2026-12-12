@@ -5,5 +5,6 @@ export const conditionals = {
     name: 'aerialPatrolSpear',
     type: 'bool',
   },
+  contamination: { sheet: 'Sigrid', name: 'contamination', type: 'bool' },
   skyKnight: { sheet: 'Sigrid', name: 'skyKnight', type: 'bool' },
 } as const

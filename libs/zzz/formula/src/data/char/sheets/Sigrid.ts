@@ -1,4 +1,10 @@
-import { cmpGE, subscript } from '@genshin-optimizer/pando/engine'
+import {
+  cmpGE,
+  min,
+  prod,
+  subscript,
+  sum,
+} from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
 import { isStunned } from '../../common/enemy'
@@ -9,6 +15,7 @@ import {
   percent,
   register,
   registerBuff,
+  team,
 } from '../../util'
 import { entriesForChar, registerAllDmgDazeAndAnom } from '../util'
 
@@ -16,7 +23,12 @@ const key: CharacterKey = 'Sigrid'
 const data_gen = allStats.char[key]
 const dm = mappedStats.char[key]
 const { char } = own
-const { aerialPatrolSpear, skyKnight } = allBoolConditionals(key)
+const qualifyingTeammates = sum(
+  team.common.count.withSpecialty('support'),
+  team.common.count.withSpecialty('stun')
+)
+
+const { aerialPatrolSpear, skyKnight, contamination } = allBoolConditionals(key)
 
 const sheet = register(
   key,
@@ -37,6 +49,33 @@ const sheet = register(
     ownBuff.combat.crit_.add(
       skyKnight.ifOn(percent(subscript(char.core, dm.core.crit_)))
     )
+  ),
+  registerBuff(
+    'ability_atk',
+    ownBuff.combat.atk.add(
+      cmpGE(
+        qualifyingTeammates,
+        1,
+        min(
+          dm.additional.maxAtk,
+          sum(dm.additional.atk, prod(char.lvl, dm.additional.atkPerLevel))
+        )
+      )
+    )
+  ),
+  registerBuff(
+    'ability_contamination_common_dmg_',
+    ownBuff.combat.common_dmg_.add(
+      cmpGE(
+        qualifyingTeammates,
+        1,
+        contamination.ifOn(percent(dm.additional.contamination_common_dmg_))
+      )
+    )
+  ),
+  registerBuff(
+    'm1_atk_',
+    ownBuff.combat.atk_.add(cmpGE(char.mindscape, 1, percent(dm.m1.atk_)))
   ),
   registerBuff(
     'm4_common_dmg_',

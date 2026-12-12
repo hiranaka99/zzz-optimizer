@@ -10,6 +10,10 @@ const cond = Sigrid.conditionals
 const buff = Sigrid.buffs
 const { core, m2 } = mappedStats.char[key]
 
+function buffField(name: keyof typeof buff) {
+  return { title: ch(name), fieldRef: buff[name].tag }
+}
+
 const sheet = createBaseSheet(key, {
   core: [
     {
@@ -44,6 +48,26 @@ const sheet = createBaseSheet(key, {
         metadata: cond.skyKnight,
         fields: [{ ...fieldForBuff(buff.core_crit_), showZero: true }],
       },
+    },
+  ],
+  ability: [
+    {
+      type: 'fields',
+      fields: [buffField('ability_atk')],
+    },
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('contamination'),
+        metadata: cond.contamination,
+        fields: [buffField('ability_contamination_common_dmg_')],
+      },
+    },
+  ],
+  m1: [
+    {
+      type: 'fields',
+      fields: [buffField('m1_atk_')],
     },
   ],
   m4: [

@@ -2,5 +2,9 @@
   "timing": "An Unbridled Spear hit starts or refreshes Aerial Patrol Spear for {{stance}}s at stages 1/2/3 ({{extended}}s at M2+). Sky Knight lasts {{duration}}s. Each refresh adds {{extension}}s, up to {{maxDuration}}s, without stacking the bonus. The stance and timed bonus can expire separately.",
   "aerialPatrolSpear": "Aerial Patrol Spear active (Sigrid’s hits against Stunned enemies)",
   "skyKnight": "Sky Knight timed bonus active (CRIT Rate)",
-  "skyKnightM4": "Sky Knight timed bonuses active (CRIT Rate and M4 DMG)"
+  "skyKnightM4": "Sky Knight timed bonuses active (CRIT Rate and M4 DMG)",
+  "ability_atk": "Legion of the Skies ATK",
+  "contamination": "Enemy is affected by <strong>Contamination</strong>",
+  "ability_contamination_common_dmg_": "DMG Bonus against Contaminated enemies",
+  "m1_atk_": "Combat ATK"
 }
