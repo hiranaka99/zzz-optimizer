@@ -8,6 +8,7 @@ import {
   enemy,
   enemyDebuff,
   formulaCatalog,
+  isGenericDmgInstName,
   loadFormulaSheets,
   own,
   ownBuff,
@@ -19,6 +20,11 @@ import {
 import { render } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { beforeAll, describe, expect, it } from 'vitest'
+import {
+  groupJoinedRows,
+  joinCatalogRows,
+  refFromJoinedRow,
+} from './catalogListing'
 import { formulaText } from './formulaText'
 
 beforeAll(async () => {
@@ -27,6 +33,7 @@ beforeAll(async () => {
       'Anby',
       'Yixuan',
       'Miyabi',
+      'Claret',
       'Sunbringer',
       'Burnice',
       'Corin',
@@ -256,6 +263,33 @@ describe('damage tooltip of Sheer and Sharp hits', () => {
       'Sheer DMG Multiplier 1.000 := 1 + Sheer DMG 0%'
     )
   })
+
+  it.each([
+    ['Claret', 'Electric'],
+    ['Sunbringer', 'Fire'],
+  ] as const)(
+    'lists one %s generic target with a Sharp breakdown',
+    (key, attribute) => {
+      const listing = calc(key, {}).listFormulas(own.listing.formulas)
+      const { otherRows } = groupJoinedRows(joinCatalogRows(key, listing))
+      const direct = otherRows.filter(({ entry }) =>
+        isGenericDmgInstName(entry.name)
+      )
+      expect(direct.map(refFromJoinedRow)).toEqual([
+        { sheet: key, name: 'sharpDmgInst', dim: 'sharpDmg' },
+      ])
+      const { rows } = tooltip(key, 'sharpDmgInst')
+      expect(rowNamed(rows, 'Base DMG')).toContain(
+        'DMG Multiplier 150% × Final DEF'
+      )
+      expect(rowNamed(rows, 'DMG Bonus Multiplier')).toContain(
+        `${attribute} DMG Bonus`
+      )
+      expect(rowNamed(rows, 'Laceration Multiplier')).toContain(
+        'Laceration DMG 150%'
+      )
+    }
+  )
 
   it('names the factors of Sharp DMG', () => {
     const { headline, rows } = tooltip(

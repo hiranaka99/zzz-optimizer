@@ -421,10 +421,13 @@ describe('MonumentOfTheStar', () => {
   const charKey: CharacterKey = 'Sunbringer'
   const sunbringer = convert(ownTag, { et: 'own', src: charKey })
 
-  /** Sunbringer wearing `count` pieces of the set. 0 is the same agent without the set */
-  function wearing(count: number, extraData: TagMapNodeEntries = []) {
+  function wearing(
+    count: number,
+    extraData: TagMapNodeEntries = [],
+    wearer: CharacterKey = charKey
+  ) {
     const data = testCharacterData('MonumentOfTheStar', undefined, undefined, {
-      charKey,
+      charKey: wearer,
       count,
     })
     data.push(...extraData)
@@ -432,7 +435,7 @@ describe('MonumentOfTheStar', () => {
       keys,
       values,
       compileTagMapValues(keys, data)
-    ).withTag({ src: charKey, dst: charKey })
+    ).withTag({ src: wearer, dst: wearer })
   }
 
   /** How much `count` pieces of the set add to a stat of Sunbringer */
@@ -465,9 +468,8 @@ describe('MonumentOfTheStar', () => {
     const expected = (defIgn_: number) =>
       levelFactor / (enemyDef * (1 - defIgn_) + levelFactor)
 
-    type SunbringerFormula = keyof typeof formulas.Sunbringer
-    const fireSharpHit: SunbringerFormula =
-      'UltimateFaceTheRoadAheadTogether_0:sharpDmg'
+    const fireSharpHit =
+      formulas.Sunbringer['UltimateFaceTheRoadAheadTogether_0:sharpDmg']
 
     /**
      * The share of a hit's DMG that is left after the enemy's DEF:
@@ -475,23 +477,23 @@ describe('MonumentOfTheStar', () => {
      */
     function dmgShareAfterDef(
       count: number,
-      formula: SunbringerFormula,
+      formula: { tag: Tag },
       extraData: TagMapNodeEntries = []
     ) {
-      const dmg = (calc: Calculator) =>
-        calc.compute(read(formulas.Sunbringer[formula].tag as Tag, undefined))
-          .val
+      const dmg = (extra: TagMapNodeEntries) =>
+        wearing(count, extra, formula.tag.sheet as CharacterKey).compute(
+          read(formula.tag, undefined)
+        ).val
       // Cancels the DEF of the test enemy
       const noDef = enemy.common.def.add(-enemyDef)
-      return (
-        dmg(wearing(count, extraData)) /
-        dmg(wearing(count, [...extraData, noDef]))
-      )
+      return dmg(extraData) / dmg([...extraData, noDef])
     }
 
     it('ignores 20% of the enemy DEF on Fire Sharp DMG with 4 pieces', () => {
-      expect(dmgShareAfterDef(0, fireSharpHit)).toBeCloseTo(expected(0))
-      expect(dmgShareAfterDef(4, fireSharpHit)).toBeCloseTo(expected(0.2))
+      for (const hit of [fireSharpHit, formulas.Sunbringer.sharpDmgInst]) {
+        expect(dmgShareAfterDef(0, hit)).toBeCloseTo(expected(0))
+        expect(dmgShareAfterDef(4, hit)).toBeCloseTo(expected(0.2))
+      }
     })
 
     it("adds to Sunbringer's own DEF ignore", () => {
@@ -511,8 +513,12 @@ describe('MonumentOfTheStar', () => {
       )
     })
 
-    it('leaves Fire DMG that is not Sharp DMG unchanged', () => {
-      for (const formula of ['standardDmgInst', 'anomalyDmgInst'] as const) {
+    it('leaves the DEF multiplier of Electric Sharp, Fire Standard and Fire Anomaly DMG unchanged', () => {
+      for (const formula of [
+        formulas.Claret.sharpDmgInst,
+        formulas.Soldier11.standardDmgInst,
+        formulas.Sunbringer.anomalyDmgInst,
+      ]) {
         expect(dmgShareAfterDef(0, formula)).toBeCloseTo(expected(0))
         expect(dmgShareAfterDef(4, formula)).toBeCloseTo(expected(0))
       }
@@ -680,15 +686,18 @@ describe('BloodwingNocturne', () => {
     })
 
     it('raises the Sharp DMG hits of the teammate by 8%, and no other hit', () => {
-      const sharpHit = hit('UltimateFaceTheRoadAheadTogether_0:sharpDmg')
-      expect(
-        squad(members)('Sunbringer', sharpHit) /
-          squad(without)('Sunbringer', sharpHit)
-      ).toBeCloseTo(1.08)
-      for (const formula of ['standardDmgInst', 'anomalyDmgInst'] as const)
-        expect(squad(members)('Sunbringer', hit(formula)), formula).toBeCloseTo(
-          squad(without)('Sunbringer', hit(formula))
-        )
+      for (const sharpHit of [
+        hit('UltimateFaceTheRoadAheadTogether_0:sharpDmg'),
+        hit('sharpDmgInst'),
+      ])
+        expect(
+          squad(members)('Sunbringer', sharpHit) /
+            squad(without)('Sunbringer', sharpHit)
+        ).toBeCloseTo(1.08)
+      const anomaly = hit('anomalyDmgInst')
+      expect(squad(members)('Sunbringer', anomaly)).toBeCloseTo(
+        squad(without)('Sunbringer', anomaly)
+      )
     })
   })
 

@@ -189,6 +189,40 @@ describe('TeamDataManager', () => {
     expect(isGenericDmgInstName(result?.frames[0]?.ref?.name)).toBe(true)
   })
 
+  it.each(['Claret', 'Sunbringer'] as const)(
+    'restores and resaves %s generic targets as Sharp with their row settings',
+    (sheet) => {
+      const storage = createTestSandboxStorage()
+      const settings = { multiplier: 2.5, critMode: 'doubleCrit' } as const
+      const overlays = {
+        damageType1: 'basic',
+        damageType2: 'aftershock',
+      } as const
+      const legacy = { sheet, name: 'standardDmgInst', dim: 'standardDmg' }
+      const sharp = { sheet, name: 'sharpDmgInst', dim: 'sharpDmg' }
+      storage.set(`zzz_team_${sheet}`, {
+        teammates: [{ characterKey: sheet }],
+        frames: [
+          { ...settings, ref: { ...legacy, ...overlays } },
+          { ...settings, ref: legacy },
+        ],
+      })
+      const loaded = new ZzzDatabase(1, storage).teams
+      const expected = [
+        { ...settings, ref: { ...sharp, ...overlays } },
+        { ...settings, ref: sharp },
+      ]
+      expect(loaded.get(sheet)?.frames).toMatchObject(expected)
+      loaded.setFrame0(sheet, { ...expected[0], description: 'Sharp' })
+      expect(storage.get(`zzz_team_${sheet}`)).toMatchObject({
+        frames: expected,
+      })
+      expect(
+        new ZzzDatabase(1, storage).teams.get(sheet)?.frames
+      ).toMatchObject(expected)
+    }
+  )
+
   it('clears unknown named formulas', () => {
     const team = {
       teammates: [{ characterKey: 'Anby' as const }],

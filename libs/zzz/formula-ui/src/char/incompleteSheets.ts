@@ -16,8 +16,6 @@ export const incompleteSheetIssueUrl = (issue: number) =>
 
 const kitNotModelled =
   'Only base stats and skill hits are calculated. The Core Passive, Additional Ability and Mindscape effects are not modelled yet.'
-const armorerGenericTarget =
-  'The generic attribute DMG target is calculated from ATK and CRIT DMG, not from DEF and Laceration DMG. Use a skill hit as the optimization target.'
 const counterAssistMissing =
   'The Counter Assist added in 3.4 has no formulas yet.'
 
@@ -35,7 +33,6 @@ export const incompleteCharSheets: Partial<
   },
   Caesar: { note: counterAssistMissing, issues: [12] },
   Cissia: { note: kitNotModelled, issues: [58] },
-  Claret: { note: armorerGenericTarget, issues: [51] },
   Dialyn: {
     note: "The previous squad member's ATK or Sheer Force is a manual input, not read from the squad.",
     issues: [],
@@ -53,7 +50,6 @@ export const incompleteCharSheets: Partial<
     note: 'Only base stats, skill hits and the HP to Sheer Force conversion are calculated. The rest of the Core Passive, the Additional Ability and the Mindscape effects are not modelled yet.',
     issues: [61],
   },
-  Sunbringer: { note: armorerGenericTarget, issues: [51] },
   Sunna: { note: kitNotModelled, issues: [59] },
   Velina: { note: kitNotModelled, issues: [54] },
   ZhuYuan: {

@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { orderCatalogDimKeys } from './formulaCatalogBuild'
 import {
   type FormulaRef,
+  isGenericDmgInstName,
   listingJoinId,
   STAT_SHEET,
   sameFormula,
@@ -15,6 +16,33 @@ import { formulaCatalog } from './meta/formulaCatalog'
 const numberedHitName = /_?(?:aftershock)?\d+$/
 
 describe('FormulaRef catalog invariants', () => {
+  it.each([
+    ['Claret', 'electric'],
+    ['Sunbringer', 'fire'],
+  ] as const)(
+    'lists only Sharp as generic direct damage for %s',
+    (sheet, attribute) => {
+      const entries = formulaCatalog[sheet]!
+      expect(Object.keys(entries).filter(isGenericDmgInstName)).toEqual([
+        'sharpDmgInst',
+      ])
+      const ref = { sheet, name: 'sharpDmgInst', dim: 'sharpDmg' }
+      expect(toTag(ref)).toMatchObject({ q: 'sharpDmg', attribute })
+      expect(toTag(ref)?.damageType1).toBeFalsy()
+      expect(
+        toTag({ ...ref, damageType1: 'basic', damageType2: 'aftershock' })
+      ).toMatchObject({
+        q: 'sharpDmg',
+        attribute,
+        damageType1: 'basic',
+        damageType2: 'aftershock',
+      })
+      expect(
+        toTag({ sheet, name: 'anomalyDmgInst', dim: 'anomalyDmg' })
+      ).toMatchObject({ q: 'anomalyDmg', attribute })
+    }
+  )
+
   it('keeps dim keys in default-first order', () => {
     for (const sheetEntries of Object.values(formulaCatalog)) {
       for (const entry of Object.values(sheetEntries)) {
