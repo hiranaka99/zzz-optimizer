@@ -7,6 +7,7 @@ import { nxReadySignal } from '@nx/vite/plugins/nx-ready-signal.plugin'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, normalizePath } from 'vite'
 import { viteStaticCopy } from 'vite-plugin-static-copy'
+import { gameImages } from './gameImages.mjs'
 import pkg from './package.json' with { type: 'json' }
 
 function clientDefines(mode: string) {
@@ -58,6 +59,7 @@ export default defineConfig(({ mode }) => ({
 
   plugins: [
     react(),
+    gameImages(),
     viteStaticCopy({
       // static-copy v4 keeps each file's source path under `dest`. `stripBase: 4` drops
       // `libs/<game>/<lib>/assets` so locales land in `assets/locales`, where i18n loads them.

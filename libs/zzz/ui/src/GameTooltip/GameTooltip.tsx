@@ -153,6 +153,8 @@ export function GameTooltipHeader({
         {icon && (
           <Box
             component="img"
+            loading="lazy"
+            decoding="async"
             src={icon}
             alt=""
             sx={{ width: 32, height: 32, flexShrink: 0, objectFit: 'contain' }}

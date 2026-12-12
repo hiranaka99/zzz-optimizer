@@ -89,6 +89,8 @@ export function CompactWengineCard({
               >
                 <Box
                   component="img"
+                  loading="lazy"
+                  decoding="async"
                   alt="Wengine Image"
                   src={wengineAsset(wengine.key, 'icon')}
                   sx={(theme) => ({
@@ -186,8 +188,13 @@ export function CompactWengineCard({
               <Box sx={{ display: 'flex', alignItems: 'center' }}>
                 {range(1, 5).map((index: number) => (
                   <Box
-                    component={'img'}
+                    component="img"
+                    loading="lazy"
+                    decoding="async"
                     key={`phase-active-${index}`}
+                    alt=""
+                    width={20}
+                    height={21}
                     src={wenginePhaseIcon(
                       index <= wengine.phase ? 'singlePhase' : 'singleNonPhase'
                     )}

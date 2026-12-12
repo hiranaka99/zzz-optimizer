@@ -389,7 +389,10 @@ function SelectionCard({
           {characterKey ? (
             <Box
               component="img"
-              sx={{ height: '120px' }}
+              loading="lazy"
+              decoding="async"
+              alt=""
+              sx={{ height: 120, aspectRatio: '256 / 250' }}
               src={characterAsset(characterKey, 'select')}
             />
           ) : (

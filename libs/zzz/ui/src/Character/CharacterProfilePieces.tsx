@@ -157,9 +157,15 @@ function CoverArea({
       </Box>
       <Box
         src={characterAsset(characterKey, 'full')}
+        alt=""
         component="img"
+        loading="lazy"
+        decoding="async"
         sx={{
           width: '100%',
+          aspectRatio: '2 / 3',
+          objectFit: 'contain',
+          maxHeight: 600,
           height: 'auto',
         }}
       />
