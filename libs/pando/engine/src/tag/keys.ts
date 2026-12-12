@@ -15,8 +15,10 @@ export class TagMapKeys {
 
   /** Returns a corresponding `TagId` */
   get(tag: Tag): TagId {
-    const id = new Int32Array(this.tagLen).fill(0)
-    for (const [category, value] of Object.entries(tag)) {
+    const id = new Int32Array(this.tagLen)
+    for (const category in tag) {
+      if (!Object.hasOwn(tag, category)) continue
+      const value = tag[category]
       if (value === null || value === undefined) continue
       const entry = this.data[category]!
       const {
@@ -35,9 +37,11 @@ export class TagMapKeys {
 
   /** Returns a corresponding `TagId` and its bitmask (excluding `null`) */
   getMask(tag: Tag): { id: TagId; mask: TagId } {
-    const id = new Int32Array(this.tagLen).fill(0)
-    const maskArr = new Int32Array(this.tagLen).fill(0)
-    for (const [category, value] of Object.entries(tag)) {
+    const id = new Int32Array(this.tagLen)
+    const maskArr = new Int32Array(this.tagLen)
+    for (const category in tag) {
+      if (!Object.hasOwn(tag, category)) continue
+      const value = tag[category]
       if (value === null || value === undefined) continue
       const entry = this.data[category]!
       const {
@@ -60,7 +64,9 @@ export class TagMapKeys {
   combine(id: TagId, extra: Tag): { id: TagId; firstReplacedByte: number } {
     id = id.slice()
     let firstReplacedByte = this.tagLen
-    for (const [category, value] of Object.entries(extra)) {
+    for (const category in extra) {
+      if (!Object.hasOwn(extra, category)) continue
+      const value = extra[category]
       const entry = this.data[category]!
       const {
         // Make sure `category` existed during compilation. Otherwise, it

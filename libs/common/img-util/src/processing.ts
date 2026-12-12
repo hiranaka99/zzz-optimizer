@@ -60,37 +60,32 @@ export function histogramContAnalysis(
   hori = true,
   range = [0, 1]
 ): number[] {
-  const height = imageData.height
-  const width = imageData.width
-  const p = imageData.data
+  const { width, height, data } = imageData
   const max = hori ? width : height
-  const [leftRange, rightRange] = range
-  const left = max * leftRange
-  const right = max * rightRange
-
-  return Array.from({ length: max }, (_, i) => {
-    if (i < left || i > right) return 0
-    let longest = 0
-    let num = 0
-    for (let j = 0; j < (hori ? height : width); j++) {
-      const pixelIndex = hori
-        ? getPixelIndex(i, j, width)
-        : getPixelIndex(j, i, width)
-      const [r, g, b] = [p[pixelIndex], p[pixelIndex + 1], p[pixelIndex + 2]]
+  const first = Math.max(0, Math.ceil(max * range[0]))
+  const end = Math.min(max, Math.floor(max * range[1]) + 1)
+  const x0 = hori ? first : 0
+  const x1 = hori ? end : width
+  const y0 = hori ? 0 : first
+  const y1 = hori ? height : end
+  const longest = new Array<number>(max).fill(0)
+  // Keep the current run for each bin so both axes can scan in row order.
+  const runs = new Uint32Array(max)
+  for (let y = y0; y < y1; y++) {
+    let p = getPixelIndex(x0, y, width)
+    for (let x = x0; x < x1; x++, p += 4) {
+      const bin = hori ? x : y
       if (
-        within(r, color1.r, color2.r) &&
-        within(g, color1.g, color2.g) &&
-        within(b, color1.b, color2.b)
-      )
-        num++
-      else {
-        if (num > longest) longest = num
-        num = 0
-      }
+        within(data[p], color1.r, color2.r) &&
+        within(data[p + 1], color1.g, color2.g) &&
+        within(data[p + 2], color1.b, color2.b)
+      ) {
+        const run = ++runs[bin]
+        if (run > longest[bin]) longest[bin] = run
+      } else runs[bin] = 0
     }
-    if (num > longest) longest = num
-    return longest
-  })
+  }
+  return longest
 }
 
 export function getPixelIndex(x: number, y: number, width: number) {

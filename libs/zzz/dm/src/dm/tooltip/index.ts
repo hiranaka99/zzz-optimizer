@@ -1,4 +1,4 @@
-import { readHakushinJSON } from '../../util'
+import { cached, readHakushinJSON } from '../../util'
 
 export type TooltipRawData = {
   Name: string
@@ -11,15 +11,19 @@ export type TooltipData = {
   desc: string
 }
 
-export const tooltipJSONDataSrc = JSON.parse(
-  readHakushinJSON('noun.json')
-) as Record<string, TooltipRawData>
-const tooltipJSONData = {} as Record<string, TooltipData>
-Object.entries(tooltipJSONDataSrc).forEach(([key, tooltip]) => {
-  tooltipJSONData[key] = {
-    name: tooltip.Name,
-    desc: tooltip.Desc,
-  }
-})
+export const getTooltipJSONDataSrc = cached(
+  () =>
+    JSON.parse(readHakushinJSON('noun.json')) as Record<string, TooltipRawData>
+)
 
-export { tooltipJSONData }
+export const getTooltipJSONData = cached(() => {
+  const tooltipJSONData = {} as Record<string, TooltipData>
+  Object.entries(getTooltipJSONDataSrc()).forEach(([key, tooltip]) => {
+    tooltipJSONData[key] = {
+      name: tooltip.Name,
+      desc: tooltip.Desc,
+    }
+  })
+
+  return tooltipJSONData
+})

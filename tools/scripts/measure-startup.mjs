@@ -73,28 +73,35 @@ function report(label, files) {
   }
   console.log(label, { chunks: files.size, bytes, gzip })
 }
-report('Startup', startup)
+// Follow only the route entry, not every dynamic import in that directory.
+// In particular, Home does not request the parser until it has release notes.
 const routes = new Set()
-const home = new Set(startup)
-const roster = new Set(startup)
+const pages = new Map()
 for (const chunk of chunks.values()) {
-  if (chunk.isDynamicEntry) {
-    const source = normalizePath(chunk.facadeModuleId ?? chunk.fileName)
-      .split('/libs/')
-      .at(-1)
-    const files = staticImports([chunk.fileName]).difference(startup)
-    if (source.startsWith('zzz/page-')) {
-      for (const file of files) routes.add(file)
-    }
-    if (source.startsWith('zzz/page-home/'))
-      for (const file of files) home.add(file)
-    if (source.startsWith('zzz/page-characters/'))
-      for (const file of files) roster.add(file)
-    report(`After home: ${source} (${chunk.fileName})`, files)
-  }
+  if (!chunk.isDynamicEntry) continue
+  const source = normalizePath(chunk.facadeModuleId ?? chunk.fileName)
+  const page = source.match(/\/libs\/zzz\/page-([^/]+)\/src\/index\.tsx?$/)?.[1]
+  if (!page) continue
+  const files = staticImports([chunk.fileName])
+  pages.set(page, files)
+  for (const file of files) routes.add(file)
 }
+const home = startup.union(pages.get('home') ?? new Set())
+const roster = startup.union(pages.get('characters') ?? new Set())
+report('Startup', startup)
 report('Startup including Home before release notes', home)
+for (const [page, files] of pages)
+  if (page !== 'home') report(`After home: ${page}`, files.difference(home))
 if (process.argv.includes('--check')) {
+  for (const page of [
+    'home',
+    'characters',
+    'wengines',
+    'discs',
+    'settings',
+    'optimize',
+  ])
+    assert(pages.has(page), `Missing lazy route: ${page}`)
   for (const chunk of chunks.values())
     assert(
       !chunk.code.includes(marker),

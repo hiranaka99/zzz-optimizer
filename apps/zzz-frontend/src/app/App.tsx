@@ -3,7 +3,6 @@ import { isDev } from '@genshin-optimizer/common/util'
 import { setDebugMode } from '@genshin-optimizer/pando/engine'
 import { DatabaseProvider } from '@genshin-optimizer/zzz/db-ui'
 import '@genshin-optimizer/zzz/i18n' // import to load translations
-import PageHome from '@genshin-optimizer/zzz/page-home'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import {
   Box,
@@ -20,6 +19,12 @@ import '../styles.scss'
 import Footer from './Footer'
 import Header from './Header'
 
+const PageHome = lazy(
+  () =>
+    import('@genshin-optimizer/zzz/page-home') as unknown as Promise<{
+      default: ComponentType
+    }>
+)
 const PageDiscs = lazy(
   () =>
     import('@genshin-optimizer/zzz/page-discs') as unknown as Promise<{

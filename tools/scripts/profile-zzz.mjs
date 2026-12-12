@@ -1,14 +1,15 @@
 // Bundle for Node with esbuild. See docs/zzz-performance.md for the commands.
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import { resolve, sep } from 'node:path'
 import { SandboxStorage } from '@genshin-optimizer/common/database'
 import { compressToB64Gzip } from '@genshin-optimizer/common/util'
+import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import {
   maxedDevWengine,
   randomDevDisc,
-  ZzzDatabase,
-} from '@genshin-optimizer/zzz/db'
+} from '@genshin-optimizer/zzz/db/devData'
 import { chromium } from 'playwright-core'
 import { checkInventory, profileScroll } from './disc-inventory.mjs'
 
@@ -79,6 +80,7 @@ function fixture(count) {
       db.dbMeta.set({ name: `Seed ${index}`, optCharKey: 'Anby' })
       db.saveStorage()
       const entries = Object.fromEntries(db.storage.entries)
+      if (mode === 'backup') return entries
       if (index === 1) {
         Object.assign(raw, entries)
       }
@@ -262,6 +264,54 @@ async function checkWengines(page) {
   assert.equal(await picker.inputValue(), 'Anby')
   await card(count).getByRole('button', { name: 'Edit Wengine' }).click()
   await page.getByRole('dialog').waitFor()
+}
+
+async function checkBackup(browser) {
+  async function download(page) {
+    const pending = page.waitForEvent('download')
+    await page
+      .getByRole('button', { name: 'Download', exact: true })
+      .first()
+      .click()
+    const file = await pending
+    assert(file.url().startsWith('blob:'), 'Expected a Blob download')
+    return readFile(await file.path())
+  }
+  const source = await open(browser, '#/settings')
+  const bytes = await download(source)
+  await source.context().close()
+  assert(bytes.length >= 2_000_000, 'Use a larger test inventory')
+  const original = JSON.parse(bytes)
+  assert.equal(original.discs.length, count)
+  const target = await open(browser, '#/settings', {})
+  await target
+    .getByRole('button', { name: 'Upload', exact: true })
+    .first()
+    .click()
+  await target.locator('input[type=file]').setInputFiles({
+    name: 'backup.json',
+    mimeType: 'application/json',
+    buffer: bytes,
+  })
+  await ready(target, 'Merged Total')
+  assert(
+    await target
+      .locator('textarea')
+      .evaluateAll((fields) =>
+        fields.every((field) => field.value.length === 0)
+      ),
+    'File was copied into a textarea'
+  )
+  await target.getByRole('button', { name: 'Update Database' }).click()
+  await target.getByText('Database Upload').waitFor({ state: 'hidden' })
+  await target.reload()
+  const restored = JSON.parse(await download(target))
+  const byId = (a, b) => a.id.localeCompare(b.id)
+  assert.deepEqual(restored.discs.sort(byId), original.discs.sort(byId))
+  assert.deepEqual(restored.wengines, original.wengines)
+  assert.deepEqual(restored.teams, original.teams)
+  await target.context().close()
+  console.log('Restored', bytes.length, 'bytes with', count, 'discs')
 }
 
 async function ready(page, text) {
@@ -524,11 +574,13 @@ async function main() {
       'filters',
       'locales',
       'wengines',
+      'backup',
     ].includes(mode)
   )
   const browser = await chromium.launch()
   try {
     console.log({ browser: browser.version(), mode, count })
+    if (mode === 'backup') return await checkBackup(browser)
     if (mode === 'locales') {
       for (const locale of ['en-US', 'de-DE']) {
         await checkLocale(browser, locale)

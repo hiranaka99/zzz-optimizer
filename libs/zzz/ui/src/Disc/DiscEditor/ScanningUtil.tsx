@@ -60,23 +60,22 @@ function pageLines(blocks: Block[] | null) {
   )
 }
 
-// Share workers only across concurrent jobs in the same live queue.
+// The queue replaces its signal on clear and aborts it on editor unmount.
+// Keep workers available even when there are no outstanding screenshots.
 type Batch = {
   scheduler: Scheduler
-  workers: Promise<void>[]
+  workers: Set<Promise<void>>
   pending: number
-  close: () => void
 }
 const batches = new WeakMap<AbortSignal, Batch>()
 
 function startBatch(signal: AbortSignal, scheduler: Scheduler): Batch {
   const close = () => {
-    signal.removeEventListener('abort', close)
     batches.delete(signal)
     void scheduler.terminate()
   }
   signal.addEventListener('abort', close, { once: true })
-  const batch = { scheduler, workers: [], pending: 0, close }
+  const batch: Batch = { scheduler, workers: new Set(), pending: 0 }
   batches.set(signal, batch)
   return batch
 }
@@ -90,14 +89,15 @@ export async function linesFromImage(
   const batch = batches.get(signal) ?? startBatch(signal, createScheduler())
   batch.pending++
   try {
-    if (batch.workers.length < Math.min(batch.pending, 2)) {
-      batch.workers.push(
-        createOcrWorker().then((worker) => {
-          // Worker initialization itself cannot be cancelled.
-          if (batches.get(signal) !== batch) void worker.terminate()
-          else batch.scheduler.addWorker(worker)
-        })
-      )
+    if (batch.workers.size < Math.min(batch.pending, 2)) {
+      const ready = createOcrWorker().then((worker) => {
+        // Worker initialization itself cannot be cancelled.
+        if (signal.aborted) void worker.terminate()
+        else batch.scheduler.addWorker(worker)
+      })
+      batch.workers.add(ready)
+      // Allow the next scan to retry a failed worker download.
+      void ready.catch(() => batch.workers.delete(ready))
     }
     // Tesseract reads a canvas asynchronously before posting its job. A
     // cancelled scan can terminate the worker during that read. Finish the
@@ -130,6 +130,5 @@ export async function linesFromImage(
       .filter((line) => line.text.length > 0)
   } finally {
     batch.pending--
-    if (!batch.pending && !signal.aborted) batch.close()
   }
 }
