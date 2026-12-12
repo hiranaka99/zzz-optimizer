@@ -1,4 +1,4 @@
-import { tooltipJSONData } from '@genshin-optimizer/zzz/dm'
+import { getTooltipJSONData } from '@genshin-optimizer/zzz/dm'
 
 export function processText(text: string, inTooltip = false) {
   const processedText = text
@@ -11,8 +11,8 @@ export function processText(text: string, inTooltip = false) {
     )
     .replaceAll(/<Term:(.*?)>(?:.*?<\/Term>)?/g, (_match, capture: string) =>
       inTooltip
-        ? tooltipJSONData[capture]?.name
-        : `<tooltip ns=tooltips_gen baseKey18=${capture}>${tooltipJSONData[capture]?.name || capture}</tooltip>`
+        ? getTooltipJSONData()[capture]?.name
+        : `<tooltip ns=tooltips_gen baseKey18=${capture}>${getTooltipJSONData()[capture]?.name || capture}</tooltip>`
     )
 
   // Convert \n to real breaks

@@ -346,15 +346,18 @@ export function compileDiff(
  * Returns a JS code that represents computation of `n`. The value of each
  * node `n` is written to a variable with the name `names.get(n)`. Variables
  * prefixed with `prefix`, and read nodes are computed using `readStr`.
+ * With `emit`, send each declaration to the caller in dependency order
+ * (e.g. for loop-invariant hoisting) and return only the shared preamble.
  */
 export function executionStr(
   n: AnyTagFree[],
   prefix: string,
-  readStr: (_: BaseRead) => string
+  readStr: (_: BaseRead) => string,
+  emit?: (node: AnyTagFree, declaration: string) => void
 ): { str: string; names: Map<AnyTagFree, string> } {
-  let body = `${prefix}=undefined`
+  let str = `${prefix}=undefined`
   for (const [name, f] of Object.entries(customOps))
-    body += `,${prefix}_${name}=${f.calc.toString()}`
+    str += `,${prefix}_${name}=${f.calc.toString()}`
   const names = new Map<AnyTagFree, string>()
   traverse(n, (n, visit) => {
     const { op } = n
@@ -364,7 +367,7 @@ export function executionStr(
     const br = n.br.map((n) => names.get(n)!)
     const out = `${prefix}${names.size}`
     names.set(n, out)
-    body += `,${out}=`
+    let body = `${out}=`
 
     switch (op) {
       case 'const':
@@ -407,6 +410,8 @@ export function executionStr(
       default:
         assertUnreachable(op)
     }
+    if (emit) emit(n, body)
+    else str += `,${body}`
   })
-  return { str: body, names }
+  return { str, names }
 }

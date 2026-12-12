@@ -1,11 +1,11 @@
 import { dumpFile } from '@genshin-optimizer/common/pipeline'
 import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
-import { discsDetailedJSONData } from '@genshin-optimizer/zzz/dm'
+import { getDiscsDetailedJSONData } from '@genshin-optimizer/zzz/dm'
 import { processText } from './util'
 export function dumpDiscs(fileDir: string) {
   const discNames = {} as Record<DiscSetKey, string>
 
-  Object.entries(discsDetailedJSONData).forEach(([setKey, discData]) => {
+  Object.entries(getDiscsDetailedJSONData()).forEach(([setKey, discData]) => {
     discNames[setKey] = discData.name
 
     dumpFile(`${fileDir}/disc_${setKey}_gen.json`, {
