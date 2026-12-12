@@ -188,9 +188,9 @@ function renderSheet(
   const view = render(sheet(key, initialMindscape))
   return {
     onChange,
-    setTeammate(mate: CharacterKey | null) {
+    setTeammate(mate: CharacterKey | null, slot: 0 | 1 = 0) {
       if (mate) database.chars.getOrCreate(mate)
-      act(() => database.teams.setTeammate(key, mate, 0))
+      act(() => database.teams.setTeammate(key, mate, slot))
     },
     show(agent: CharacterKey, mindscape: number) {
       database.teams.getOrCreate(agent)
@@ -203,7 +203,7 @@ function toggle(name: string) {
   fireEvent.click(screen.getByRole('button', { name }))
 }
 
-function checkSpecial(label: string, attribute: string) {
+function checkLuminize(label: string, attribute: string) {
   const output = screen.getByLabelText('Equipped target')
   const title = `${attribute} · ${label}`
   expect(output.parentElement!.textContent).toContain(title)
@@ -214,6 +214,45 @@ function checkSpecial(label: string, attribute: string) {
   expect(within(row).getByText(valueString(damage))).toBeTruthy()
   return damage
 }
+
+// 3.4 stats/Data/Characters/{Jane,Yanagi}.json, #172 [A, B].
+it('uses one selected contributor for all ordinary Luminize skills and the saved target', async () => {
+  await loadTeamSheets(['Jane', 'Yanagi'], [])
+  const { setTeammate } = renderSheet('Remielle', 0, [], {
+    sheet: 'Remielle',
+    name: 'assist_luminize_dmg',
+    dim: 'derivedDmg',
+  })
+  setTeammate('Jane')
+  const label = remielle.assist_luminize_dmg
+  checkLuminize(label, 'Physical')
+  setTeammate('Yanagi', 1)
+  expect(screen.getByLabelText('Equipped target').textContent).toBe('')
+  expect(screen.getByText(/Multiple possible sources/)).toBeTruthy()
+  function choose(name: string, attribute: string) {
+    const select = screen.getByRole('combobox', {
+      name: 'Ordinary Voidflare source',
+    })
+    const option = within(select).getByRole<HTMLOptionElement>('option', {
+      name,
+    })
+    fireEvent.change(select, { target: { value: option.value } })
+    for (const title of [
+      label,
+      remielle.ult_luminize_dmg,
+      remielle.basic_rainbowsEnd_luminize_dmg,
+      remielle.basic_fleetingGrace_luminize_dmg,
+    ]) {
+      expect(
+        screen.getByText(title, { selector: 'li *' }).closest('li')!.textContent
+      ).toContain(`${attribute} · ${title}`)
+    }
+    return checkLuminize(label, attribute)
+  }
+  const physical = choose('Jane', 'Physical')
+  expect(choose('Yanagi', 'Electric')).not.toBe(physical)
+  expect(choose('Jane', 'Physical')).toBe(physical)
+}, 20000)
 
 // v3.4 stats/Data/Characters/{Anby,Sunbringer}.json and char_Remielle_gen.json M1.
 it.each([
@@ -236,14 +275,14 @@ it.each([
     setTeammate('Anby')
     unavailable()
     show('Remielle', 1)
-    checkSpecial(label, 'Electric')
+    checkLuminize(label, 'Electric')
     setTeammate(null)
     unavailable()
     expect(
       screen.getByText(/The solo damage attribute is unverified/)
     ).toBeTruthy()
     setTeammate('Sunbringer')
-    checkSpecial(label, 'Fire')
+    checkLuminize(label, 'Fire')
   }
 )
 
@@ -275,7 +314,7 @@ it('shares Remielle’s buff windows across her sheet and Optimize', async () =>
   expectField(remielle.m1_anomaly_dmg_, '0%')
 
   const checkTarget = () =>
-    checkSpecial(remielle.assist_specialLuminize_dmg, 'Electric')
+    checkLuminize(remielle.assist_specialLuminize_dmg, 'Electric')
   const expired = checkTarget()
   await choose('Prismatic buffs inactive', 0, 'Prismatic active', 2)
   const active = checkTarget()

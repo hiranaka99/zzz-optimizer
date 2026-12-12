@@ -9,7 +9,10 @@ import {
 } from '@genshin-optimizer/zzz/formula'
 import { useZzzCalcContext } from '../../hooks/useZzzCalcContext'
 import { st, trans } from '../../util'
-import { OrdinaryLuminizeStatus } from '../OrdinaryLuminizeStatus'
+import {
+  OrdinaryLuminizeStatus,
+  ordinaryStore,
+} from '../OrdinaryLuminizeStatus'
 import { specialStoreDocument } from '../remielleSpecialVoidflares'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
@@ -34,7 +37,7 @@ const prismatic = {
 // An empty store scores zero. An unavailable source has no live target.
 function luminizeField(
   name: keyof typeof formula,
-  title: TagField['title'] = ch(name)
+  title: TagField['title'] = <LuminizeTitle name={name} />
 ): TagField {
   return {
     title,
@@ -57,7 +60,7 @@ const luminizeInputDocuments: Document[] = [
     fields: [
       {
         title: ch('voidflareSource'),
-        fieldValue: <OrdinaryLuminizeStatus showLegacy />,
+        fieldValue: <OrdinaryLuminizeStatus onSheet />,
       },
     ],
   },
@@ -79,10 +82,18 @@ function specialAttribute(calc: Calculator) {
   return attribute === 'lumiflux' ? undefined : attribute
 }
 
-function SpecialTitle({ name }: { name: keyof typeof formula }) {
+function LuminizeTitle({
+  name,
+  special = false,
+}: {
+  name: keyof typeof formula
+  special?: boolean
+}) {
   // Saved targets can render without a squad calculator.
   const calc = useZzzCalcContext()
-  const attribute = calc && specialAttribute(calc)
+  const attribute =
+    calc &&
+    (special ? specialAttribute(calc) : ordinaryStore(calc).source?.attribute)
   return attribute ? (
     <>
       {st(`attributes.${attribute}`)} · {ch(name)}
@@ -111,7 +122,7 @@ const specialLuminizeDocuments: Document[] = [
         'basic_rainbowsEnd_specialLuminize_dmg',
         'basic_fleetingGrace_specialLuminize_dmg',
       ] as const
-    ).map((name) => luminizeField(name, <SpecialTitle name={name} />)),
+    ).map((name) => luminizeField(name, <LuminizeTitle name={name} special />)),
   },
 ]
 

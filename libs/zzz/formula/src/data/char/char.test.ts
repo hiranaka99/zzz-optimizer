@@ -2553,6 +2553,15 @@ describe('Remielle', () => {
       expect(hits).toHaveLength(4)
       for (const hit of hits) expect(hit).toBeGreaterThan(0)
       expect(targets([...mates].reverse(), jane)).toEqual(hits)
+      const buildup = [
+        ownBuff.combat.anomProf.add(100),
+        ownBuff.initial.atk.add(500),
+      ]
+      expect(
+        targets([mates[0], { key: 'Yanagi', stats: buildup }], jane)
+      ).toEqual(hits)
+      const boosted = targets([{ key: 'Jane', stats: buildup }, mates[1]], jane)
+      hits.forEach((hit, i) => expect(boosted[i]).toBeGreaterThan(hit))
       expect(targets(mates, Number(allStats.char.Yanagi.id))).toEqual([
         0, 0, 0, 0,
       ])

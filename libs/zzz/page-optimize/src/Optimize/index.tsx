@@ -13,6 +13,7 @@ import {
 } from '@genshin-optimizer/zzz/db-ui'
 import { calculatorForWengines } from '@genshin-optimizer/zzz/formula'
 import {
+  OrdinaryLuminizeStatus,
   useResolvedOptTarget,
   useZzzCalcContext,
 } from '@genshin-optimizer/zzz/formula-ui'
@@ -259,7 +260,15 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
             </Box>
 
             {missingInput && (
-              <Typography role="status">{missingInput}</Typography>
+              <Typography component="div" role="status">
+                {!target &&
+                ref?.sheet === 'Remielle' &&
+                ref.name.endsWith('_luminize_dmg') ? (
+                  <OrdinaryLuminizeStatus />
+                ) : (
+                  missingInput
+                )}
+              </Typography>
             )}
             {current && completion.empty && (
               <Typography role="status">{t('noBuilds')}</Typography>
