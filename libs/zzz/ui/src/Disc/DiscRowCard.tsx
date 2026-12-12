@@ -89,6 +89,8 @@ export const DiscRowCard = memo(function DiscRowCard({
         >
           <Box
             component="img"
+            loading="lazy"
+            decoding="async"
             alt=""
             src={discDefIcon(setKey)}
             sx={{ width: '100%', height: '100%', display: 'block' }}

@@ -79,14 +79,20 @@ export function CharacterCardEquipment({
     >
       <Box
         component="img"
+        loading="lazy"
+        decoding="async"
         src={characterAsset(characterKey, 'full')}
+        alt=""
         sx={{
           flexShrink: 1,
           position: 'absolute',
           zIndex: 0,
           left: '-83px',
           top: '15px',
-          maxWidth: '100%',
+          width: '100%',
+          maxHeight: 600,
+          aspectRatio: '2 / 3',
+          objectFit: 'contain',
         }}
       />
 
@@ -140,6 +146,8 @@ function Discs({ discs }: { discs: ICachedDisc[] }) {
               >
                 <Box
                   component="img"
+                  loading="lazy"
+                  decoding="async"
                   src={discDefIcon(discInfo.disc?.setKey)}
                   sx={{
                     width: '30px',

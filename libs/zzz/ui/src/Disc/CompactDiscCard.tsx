@@ -157,10 +157,12 @@ export function CompactDiscCard({
                     >
                       <Box
                         component="img"
+                        loading="lazy"
+                        decoding="async"
                         alt="Disc Piece Image"
                         src={discDefIcon(disc.setKey)}
                         style={{
-                          width: 'auto',
+                          width: '92px',
                           float: 'right',
                           height: '92px',
                         }}

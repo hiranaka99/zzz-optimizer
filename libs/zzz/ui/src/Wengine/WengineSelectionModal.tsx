@@ -182,8 +182,11 @@ export function WengineSelectionModal({
                       >
                         <Box
                           component="img"
+                          loading="lazy"
+                          decoding="async"
                           src={wengineAsset(wengineKey, 'icon')}
-                          sx={{ width: 100, height: 'auto' }}
+                          alt=""
+                          sx={{ width: 100, height: 100 }}
                           className={` grad-${wengineStat.rarity}star`}
                         />
                         <Box sx={{ flexGrow: 1, px: 1 }}>

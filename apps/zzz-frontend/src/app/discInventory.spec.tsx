@@ -101,6 +101,19 @@ function page(
   )
 }
 
+it('reserves space for disc and owner images while deferring loading and decoding', () => {
+  const { container } = render(page(inventory()))
+  const images = container.querySelectorAll('img')
+  expect(images.length).toBeGreaterThan(0)
+  for (const image of images) {
+    expect(image.getAttribute('loading')).toBe('lazy')
+    expect(image.getAttribute('decoding')).toBe('async')
+    const { width, height } = getComputedStyle(image)
+    expect(width).toMatch(/\d/)
+    expect(height).toMatch(/\d/)
+  }
+})
+
 it('relabels equipped and unequipped discs when the language changes with the inventory open', async () => {
   // The shipped agent catalog only has English names. Give this instance a
   // second catalog so a stale translation cannot pass via English fallback.

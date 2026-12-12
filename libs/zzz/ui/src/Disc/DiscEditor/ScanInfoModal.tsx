@@ -48,8 +48,12 @@ export function ScanInfoModal() {
                 <Box>
                   <Box
                     component="img"
+                    loading="lazy"
+                    decoding="async"
                     src={full}
+                    alt="Full game inventory screenshot"
                     sx={{
+                      aspectRatio: '1924 / 1081',
                       height: '300px',
                     }}
                   />
@@ -62,8 +66,12 @@ export function ScanInfoModal() {
                 <Box>
                   <Box
                     component="img"
+                    loading="lazy"
+                    decoding="async"
                     src={card}
+                    alt="Cropped Drive Disc details"
                     sx={{
+                      aspectRatio: '481 / 863',
                       height: '400px',
                     }}
                   />

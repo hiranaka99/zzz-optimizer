@@ -77,8 +77,15 @@ export default function TeamCard() {
                 <CardContent>
                   <Box
                     component="img"
+                    loading="lazy"
+                    decoding="async"
                     src={img}
-                    sx={{ width: '100%', height: 'auto', borderRadius: '50%' }}
+                    alt=""
+                    sx={{
+                      width: '100%',
+                      aspectRatio: '1',
+                      borderRadius: '50%',
+                    }}
                   />
                   <Box
                     sx={{

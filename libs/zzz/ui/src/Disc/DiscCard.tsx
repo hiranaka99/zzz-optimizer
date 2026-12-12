@@ -190,10 +190,12 @@ export function DiscCardObj({
                     >
                       <Box
                         component="img"
+                        loading="lazy"
+                        decoding="async"
                         alt="Disc Piece Image"
                         src={discDefIcon(setKey)}
                         sx={{
-                          width: 'auto',
+                          width: '150px',
                           float: 'right',
                           height: '150px',
                         }}

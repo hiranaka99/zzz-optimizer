@@ -167,10 +167,12 @@ export function WengineCardObj({
                   </Typography>
                   <Box
                     component="img"
+                    loading="lazy"
+                    decoding="async"
                     alt="Wengine Image"
                     src={wengineAsset(key, 'icon')}
                     sx={{
-                      width: 'auto',
+                      width: '150px',
                       height: '150px',
                     }}
                   />

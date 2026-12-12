@@ -2,6 +2,10 @@ import { createTestDBStorage } from '@genshin-optimizer/common/database'
 import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import { theme } from '@genshin-optimizer/zzz/theme'
+import {
+  CharacterSingleSelectionModal,
+  WengineSelectionModal,
+} from '@genshin-optimizer/zzz/ui'
 import { ThemeProvider } from '@mui/material'
 import { act, render, screen } from '@testing-library/react'
 import { createInstance } from 'i18next'
@@ -11,6 +15,44 @@ import App from './App'
 import Header from './Header'
 
 describe('App', () => {
+  it.each(['agent', 'W-Engine'])(
+    'reserves space and defers images in the %s picker',
+    async (picker) => {
+      const database = new ZzzDatabase(1, createTestDBStorage())
+      const i18n = createInstance()
+      await i18n.init({ lng: 'en', resources: { en: {} } })
+      const props = { show: true, onHide: () => {}, onSelect: () => {} }
+      const { baseElement } = render(
+        <I18nextProvider i18n={i18n}>
+          <ThemeProvider theme={theme}>
+            <DatabaseContext.Provider
+              value={{ database, databases: [database], setDatabase: () => {} }}
+            >
+              {picker === 'agent' ? (
+                <CharacterSingleSelectionModal
+                  {...props}
+                  characterFilter={(key) => key === 'Anby'}
+                />
+              ) : (
+                <WengineSelectionModal {...props} wengineTypeFilter="rupture" />
+              )}
+            </DatabaseContext.Provider>
+          </ThemeProvider>
+        </I18nextProvider>
+      )
+      const images = baseElement.querySelectorAll('img')
+      expect(images.length).toBeGreaterThan(0)
+      for (const image of images) {
+        expect(image.getAttribute('loading')).toBe('lazy')
+        expect(image.getAttribute('decoding')).toBe('async')
+        const { width, height, aspectRatio } = getComputedStyle(image)
+        expect(!!aspectRatio || (/\d/.test(width) && /\d/.test(height))).toBe(
+          true
+        )
+      }
+    }
+  )
+
   it('should render successfully', () => {
     const { baseElement } = render(<App />)
     expect(baseElement).toBeTruthy()
