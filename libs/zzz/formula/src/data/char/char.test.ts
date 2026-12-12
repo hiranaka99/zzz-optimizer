@@ -3977,6 +3977,68 @@ describe('Ju Fufu – Hu Wei', () => {
   const dashThrow = 'DashAttackTigerSevenFormsMountainKingsGameHuWei_0'
   const physical = 'DashAttackTigerSevenFormsMountainKingsGame_0'
   const momentum = 'DashAttackTigerSevenFormsMountainKingsGameMomentum_0'
+  // Potential Lv. and Hu Wei Daze relative to Lv. 1
+  const dazeFactors = [
+    [0, 1],
+    [1, 1],
+    [2, 1.16],
+    [3, 1.24],
+    [4, 1.32],
+    [5, 1.4],
+    [6, 1.5],
+  ] as const
+
+  describe.each([false, true])("Tiger's Roar active: %s", (active) => {
+    const atPotential = (potential: number) =>
+      squad([
+        {
+          key,
+          potential,
+          skills: { basic: 4, dodge: 8 },
+          conds: { [conditionals.JuFufu.tigers_roar.name]: Number(active) },
+        },
+        { key: 'Anby' },
+      ])
+    const baseline = atPotential(1)
+
+    it.each(dazeFactors)(
+      'at Potential Lv. %i, both Hu Wei hits deal %fx Daze',
+      (potential, factor) => {
+        const current = atPotential(potential)
+        expect(current.initial(key, 'atk')).toBeLessThanOrEqual(2800)
+        expect(current.final(key, 'impact')).toEqual(
+          baseline.final(key, 'impact')
+        )
+        for (const hit of [automatic, dashThrow]) {
+          const daze = `${hit}:dazeBuildup`
+          expect(
+            current.formula(key, daze) / baseline.formula(key, daze),
+            hit
+          ).toBeCloseTo(factor, 5)
+          for (const q of ['standardDmg', 'anomBuildup']) {
+            const name = `${hit}:${q}`
+            expect(current.formula(key, name), name).toEqual(
+              baseline.formula(key, name)
+            )
+          }
+        }
+        for (const hit of [
+          physical,
+          momentum,
+          'BasicAttackTigerSevenFormsFlamingClaw_0',
+        ]) {
+          const daze = `${hit}:dazeBuildup`
+          expect(current.formula(key, daze), hit).toEqual(
+            baseline.formula(key, daze)
+          )
+        }
+        const teammateHit = 'BasicAttackTurboVolt_0:dazeBuildup'
+        expect(current.formula('Anby', teammateHit)).toEqual(
+          baseline.formula('Anby', teammateHit)
+        )
+      }
+    )
+  })
 
   it.each([0, 1, 2, 6])(
     'lists separate DMG and Daze targets for both Hu Wei hits and both spins at Potential Lv. %i',
@@ -3993,18 +4055,18 @@ describe('Ju Fufu – Hu Wei', () => {
     }
   )
 
-  it.each([0, 1, 2, 6])(
+  it.each(dazeFactors)(
     'uses 92.4% ATK, 69.3% base Daze and zero Anomaly Buildup at skill Lv. 1, Potential Lv. %i',
-    (potential) => {
+    (potential, factor) => {
       const ju = squad([{ key, potential, skills: { basic: 1, dodge: 1 } }])
       // The reference Fire hit deals 150% ATK with the same CRIT and enemy factors.
       const damage = ju.formula(key, 'standardDmgInst') * (92.4 / 150)
       const baseDaze = ju.final(key, 'impact') * (69.3 / 100)
       for (const hit of [automatic, dashThrow]) {
         expect(ju.formula(key, `${hit}:standardDmg`), hit).toBeCloseTo(damage)
-        const daze = ju.formula(key, `${hit}:dazeBuildup`)
-        if (potential < 2) expect(daze, hit).toBeCloseTo(baseDaze)
-        else expect(daze, hit).toBeGreaterThanOrEqual(baseDaze)
+        expect(ju.formula(key, `${hit}:dazeBuildup`), hit).toBeCloseTo(
+          baseDaze * factor
+        )
         expect(ju.formula(key, `${hit}:anomBuildup`), hit).toEqual(0)
       }
     }

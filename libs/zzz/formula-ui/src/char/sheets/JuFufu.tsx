@@ -59,6 +59,21 @@ const sheet = createBaseSheet(key, {
         ],
       },
     },
+    {
+      type: 'fields',
+      fields: [
+        {
+          title: ch('potential_basic_hu_wei_dazeInc_'),
+          fieldRef: buff.potential_basic_hu_wei_dazeInc_.tag,
+          showZero: true,
+        },
+        {
+          title: ch('potential_dash_hu_wei_dazeInc_'),
+          fieldRef: buff.potential_dash_hu_wei_dazeInc_.tag,
+          showZero: true,
+        },
+      ],
+    },
   ],
   m1: [
     {

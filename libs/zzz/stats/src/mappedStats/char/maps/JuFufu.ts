@@ -101,6 +101,8 @@ const dm = {
   potential: {
     chain_final_dmg_: data_gen.potentialParams[0],
     ult_final_dmg_: data_gen.potentialParams[1],
+    basic_hu_wei_dazeInc_: data_gen.potentialParams[2],
+    dash_hu_wei_dazeInc_: data_gen.potentialParams[3],
   },
 } as const
 

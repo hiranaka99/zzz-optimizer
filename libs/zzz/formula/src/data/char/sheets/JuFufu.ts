@@ -35,6 +35,13 @@ const { char } = own
 
 const { tigers_roar, chain_hit } = allBoolConditionals(key)
 
+const potential_basic_hu_wei_dazeInc_ = ownBuff.combat.dazeInc_.add(
+  percent(subscript(char.potential, dm.potential.basic_hu_wei_dazeInc_))
+)
+const potential_dash_hu_wei_dazeInc_ = ownBuff.combat.dazeInc_.add(
+  percent(subscript(char.potential, dm.potential.dash_hu_wei_dazeInc_))
+)
+
 const sheet = register(
   key,
   // Handles base stats, core stats and Mindscapes 3 + 5
@@ -61,6 +68,16 @@ const sheet = register(
       { damageType1: 'basic' },
       'atk'
     ),
+    dmgDazeAndAnomOverride(
+      dm,
+      'basic',
+      'BasicAttackHuWei',
+      0,
+      { ...baseTag, damageType1: 'basic' },
+      'atk',
+      undefined,
+      potential_basic_hu_wei_dazeInc_
+    ),
     // Dash attack Tiger Seven Forms Tiger Charge is physical
     dmgDazeAndAnomOverride(
       dm,
@@ -78,6 +95,16 @@ const sheet = register(
       0,
       { damageType1: 'dash' },
       'atk'
+    ),
+    dmgDazeAndAnomOverride(
+      dm,
+      'dodge',
+      'DashAttackTigerSevenFormsMountainKingsGameHuWei',
+      0,
+      { ...baseTag, damageType1: 'dash' },
+      'atk',
+      undefined,
+      potential_dash_hu_wei_dazeInc_
     ),
     // Chain Attack Suppressing Tiger Cauldron is an aftershock
     dmgDazeAndAnomOverride(
@@ -198,6 +225,21 @@ const sheet = register(
         percent(subscript(char.potential, dm.potential.ult_final_dmg_))
       )
     )
+  ),
+  // List these bonuses on the sheet. Only the matching hits above apply them.
+  registerBuff(
+    'potential_basic_hu_wei_dazeInc_',
+    potential_basic_hu_wei_dazeInc_,
+    undefined,
+    undefined,
+    false
+  ),
+  registerBuff(
+    'potential_dash_hu_wei_dazeInc_',
+    potential_dash_hu_wei_dazeInc_,
+    undefined,
+    undefined,
+    false
   )
 )
 export default sheet

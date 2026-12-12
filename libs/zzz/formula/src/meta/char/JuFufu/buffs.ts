@@ -137,4 +137,26 @@ export const buffs = {
       name: 'potential_ult_final_dmg_',
     },
   },
+  potential_basic_hu_wei_dazeInc_: {
+    sheet: 'JuFufu',
+    name: 'potential_basic_hu_wei_dazeInc_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'dazeInc_',
+      sheet: 'JuFufu',
+      name: 'potential_basic_hu_wei_dazeInc_',
+    },
+  },
+  potential_dash_hu_wei_dazeInc_: {
+    sheet: 'JuFufu',
+    name: 'potential_dash_hu_wei_dazeInc_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'dazeInc_',
+      sheet: 'JuFufu',
+      name: 'potential_dash_hu_wei_dazeInc_',
+    },
+  },
 } as const
