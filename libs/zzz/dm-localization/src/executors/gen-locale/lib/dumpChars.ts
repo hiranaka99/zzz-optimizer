@@ -1,6 +1,9 @@
 import { dumpFile } from '@genshin-optimizer/common/pipeline'
 import { nameToKey } from '@genshin-optimizer/common/util'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import {
+  type CharacterKey,
+  juFufuHeaderOnlyAbilities,
+} from '@genshin-optimizer/zzz/consts'
 import type { CharacterData } from '@genshin-optimizer/zzz/dm'
 import {
   filterUnbuffedKits,
@@ -33,8 +36,7 @@ function getSkillStrings(data: CharacterData['skills']) {
   const skillExceptions = new Set([
     'StanceJougen',
     'StanceKagen',
-    'DashAttackTigerSevenFormsMountainKingsGameMomentum',
-    'DashAttackTigerSevenFormsMountainKingsGameHuWei',
+    ...juFufuHeaderOnlyAbilities,
     'BasicAttackFallingPetalsDownfallFirstForm',
     'BasicAttackFallingPetalsDownfallSecondForm',
     'ChasingThunder',

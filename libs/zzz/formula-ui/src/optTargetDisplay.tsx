@@ -13,6 +13,7 @@ import {
 import HelpIcon from '@mui/icons-material/Help'
 import { Box, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { isAbilityFormulaTag } from './abilityTag'
 import { abilityLabelParts } from './char/abilityFormulaLabels'
 import type { TalentSheetElementKey } from './char/consts'
@@ -82,6 +83,8 @@ function AbilityOptTargetLabel({
   /** Single-line layout for compact button titles. */
   inline?: boolean
 }) {
+  // A saved target can render before its character sheet loads the ability names.
+  useTranslation(`char_${tag.sheet}_gen`)
   const parts = abilityLabelParts(tag)
   if (!parts) {
     console.error(

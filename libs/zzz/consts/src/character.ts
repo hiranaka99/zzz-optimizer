@@ -136,3 +136,9 @@ export type SkillKey = (typeof allSkillKeys)[number]
 export function isSkillKey(tKey: string): tKey is SkillKey {
   return allSkillKeys.includes(tKey as SkillKey)
 }
+
+// These hits have their own names but share Mountain King's Game's description.
+export const juFufuHeaderOnlyAbilities = [
+  'DashAttackTigerSevenFormsMountainKingsGameMomentum',
+  'DashAttackTigerSevenFormsMountainKingsGameHuWei',
+] as const

@@ -2,6 +2,7 @@ import {
   cmpGE,
   max,
   min,
+  type NumNode,
   prod,
   subscript,
   sum,
@@ -54,11 +55,53 @@ const enemyStunned = max(
   )
 )
 
-const potential_basic_hu_wei_dazeInc_ = ownBuff.combat.dazeInc_.add(
-  percent(subscript(char.potential, dm.potential.basic_hu_wei_dazeInc_))
-)
-const potential_dash_hu_wei_dazeInc_ = ownBuff.combat.dazeInc_.add(
-  percent(subscript(char.potential, dm.potential.dash_hu_wei_dazeInc_))
+function cappedInitialAtkBonus(
+  threshold: number,
+  step: number,
+  perStep: number | NumNode,
+  cap: number | NumNode
+) {
+  return min(
+    cap,
+    prod(max(0, sum(own.initial.atk, -threshold)), perStep, 1 / step)
+  )
+}
+
+function huWeiHit<Skill extends 'basic' | 'dodge'>(
+  skill: Skill,
+  ability: keyof (typeof dm)[Skill]
+) {
+  const damageType1 = skill === 'basic' ? 'basic' : 'dash'
+  const bonus = `${damageType1}_hu_wei_dazeInc_` as const
+  const daze = ownBuff.combat.dazeInc_.add(
+    percent(subscript(char.potential, dm.potential[bonus]))
+  )
+  return {
+    override: dmgDazeAndAnomOverride(
+      dm,
+      skill,
+      ability,
+      0,
+      { ...baseTag, damageType1 },
+      'atk',
+      undefined,
+      daze
+    ),
+    // Only the hit applies Daze. Listing it must not grant a global bonus.
+    display: registerBuff(
+      `potential_${bonus}`,
+      daze,
+      undefined,
+      undefined,
+      false
+    ),
+  }
+}
+
+const basicHuWei = huWeiHit('basic', 'BasicAttackHuWei')
+const dashHuWei = huWeiHit(
+  'dodge',
+  'DashAttackTigerSevenFormsMountainKingsGameHuWei'
 )
 
 const sheet = register(
@@ -87,16 +130,7 @@ const sheet = register(
       { damageType1: 'basic' },
       'atk'
     ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackHuWei',
-      0,
-      { ...baseTag, damageType1: 'basic' },
-      'atk',
-      undefined,
-      potential_basic_hu_wei_dazeInc_
-    ),
+    basicHuWei.override,
     // Dash attack Tiger Seven Forms Tiger Charge is physical
     dmgDazeAndAnomOverride(
       dm,
@@ -115,16 +149,7 @@ const sheet = register(
       { damageType1: 'dash' },
       'atk'
     ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'dodge',
-      'DashAttackTigerSevenFormsMountainKingsGameHuWei',
-      0,
-      { ...baseTag, damageType1: 'dash' },
-      'atk',
-      undefined,
-      potential_dash_hu_wei_dazeInc_
-    ),
+    dashHuWei.override,
     // Chain Attack Suppressing Tiger Cauldron is an aftershock
     dmgDazeAndAnomOverride(
       dm,
@@ -149,12 +174,11 @@ const sheet = register(
       cmpGE(
         char.potential,
         1,
-        min(
-          dm.core.max_extra_impact,
-          prod(
-            max(0, sum(own.initial.atk, -dm.core.impact_atk_threshold)),
-            dm.core.impact_per_step / dm.core.impact_atk_step
-          )
+        cappedInitialAtkBonus(
+          dm.core.impact_atk_threshold,
+          dm.core.impact_atk_step,
+          dm.core.impact_per_step,
+          dm.core.max_extra_impact
         )
       )
     )
@@ -165,13 +189,11 @@ const sheet = register(
       tigers_roar.ifOn(
         sum(
           percent(subscript(char.core, dm.core.crit_dmg_)),
-          min(
-            percent(dm.core.max_crit_dmg_),
-            prod(
-              max(0, sum(own.initial.atk, -dm.core.atk_threshold)),
-              percent(dm.core.additional_crit_dmg_),
-              1 / dm.core.atk_step
-            )
+          cappedInitialAtkBonus(
+            dm.core.atk_threshold,
+            dm.core.atk_step,
+            percent(dm.core.additional_crit_dmg_),
+            percent(dm.core.max_crit_dmg_)
           )
         )
       )
@@ -255,20 +277,7 @@ const sheet = register(
       )
     )
   ),
-  // List these bonuses on the sheet. Only the matching hits above apply them.
-  registerBuff(
-    'potential_basic_hu_wei_dazeInc_',
-    potential_basic_hu_wei_dazeInc_,
-    undefined,
-    undefined,
-    false
-  ),
-  registerBuff(
-    'potential_dash_hu_wei_dazeInc_',
-    potential_dash_hu_wei_dazeInc_,
-    undefined,
-    undefined,
-    false
-  )
+  basicHuWei.display,
+  dashHuWei.display
 )
 export default sheet
