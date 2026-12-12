@@ -1,13 +1,13 @@
 import type { FormulaText } from '@genshin-optimizer/game-opt/sheet-ui'
 import { constant, read, sum, tag } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import type { Tag, TagMapNodeEntries } from '@genshin-optimizer/zzz/formula'
+import type { TagMapNodeEntries } from '@genshin-optimizer/zzz/formula'
 import {
   charTagMapNodeEntries,
   conditionalEntries,
   enemy,
   enemyDebuff,
-  formulas,
+  formulaCatalog,
   own,
   ownBuff,
   teamData,
@@ -76,9 +76,11 @@ function text(node: ReactNode) {
 
 /** The tooltip of a hit, as the tooltip shows it: a headline, then one row per factor. */
 function tooltip(key: CharacterKey, name: string, setup: Setup = {}) {
-  const formula = (formulas[key] as Record<string, { tag: Tag }>)[name]
-  if (!formula) throw new Error(`no hit ${key} ${name}`)
-  const result = calc(key, setup).compute(read(formula.tag, undefined))
+  const [hit, dim] = name.split(':')
+  const dims = formulaCatalog[key]?.[hit]?.dims
+  const tag = dims?.[dim ?? Object.keys(dims)[0]]
+  if (!tag) throw new Error(`no hit ${key} ${name}`)
+  const result = calc(key, setup).compute(read(tag, undefined))
   const fText: FormulaText = formulaText(result as never)
   return {
     value: result.val,

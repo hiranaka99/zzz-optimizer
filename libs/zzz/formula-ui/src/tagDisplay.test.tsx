@@ -1,6 +1,7 @@
 import {
+  Anby,
   formulaCatalog,
-  formulas,
+  Soldier0Anby,
   STAT_SHEET,
 } from '@genshin-optimizer/zzz/formula'
 import { render } from '@testing-library/react'
@@ -11,7 +12,7 @@ import { TagLabel } from './components/TagLabel'
 import { TagTitle } from './components/TagTitle'
 
 const m6RuntimeTag = () => ({
-  ...formulas.Soldier0Anby.m6_additional_dmg.tag,
+  ...Soldier0Anby.formulas.m6_additional_dmg.tag,
   src: 'Soldier0Anby',
   preset: 'preset0',
 })
@@ -26,7 +27,7 @@ describe('tagFieldSubset', () => {
 
 describe('TagTitle', () => {
   it('uses CharBase title for anomaly inst formulas', () => {
-    const tag = formulas.Anby.anomalyDmgInst.tag
+    const tag = Anby.formulas.anomalyDmgInst.tag
     expect(tagFieldSubset(tag)[0]?.title).toBeDefined()
     const { container } = render(<TagTitle tag={tag} />)
     expect(container.textContent).toContain('Anomaly')
@@ -53,7 +54,7 @@ describe('TagTitle', () => {
 
 describe('TagDisplay', () => {
   it('uses CharBase title for inst formula tags', () => {
-    const tag = formulas.Anby.anomalyDmgInst.tag
+    const tag = Anby.formulas.anomalyDmgInst.tag
     const { container } = render(<TagDisplay tag={tag} />)
     expect(container.textContent).toContain('Anomaly')
     expect(container.textContent).not.toBe('anomalyDmg')
