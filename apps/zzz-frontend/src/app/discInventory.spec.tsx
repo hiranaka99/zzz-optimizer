@@ -422,10 +422,41 @@ describe('Browsing Add W-Engine', () => {
   })
 })
 
-it('reaches and edits the final W-Engine without mounting the whole inventory', () => {
-  const db = new ZzzDatabase(1, createTestDBStorage())
-  for (let i = 1; i <= 100; i++)
-    db.wengines.set(`engine${i}`, initialWengine('LunarPleniluna'))
+it('reveals the full W-Engine name on focus, hover and tap without editing', async () => {
+  const db = new ZzzDatabase(1, new SandboxStorage())
+  db.wengines.new(initialWengine('MagneticStormBravo'))
+  db.wengines.new(initialWengine('MagneticStormCharlie'))
+  render(page(db, <PageWengine />))
+  const name = '[Magnetic Storm] Charlie'
+  const trigger = screen.getByRole('button', { name })
+  act(() => trigger.focus())
+  expect((await screen.findByRole('tooltip')).textContent).toBe(name)
+  fireEvent.keyDown(trigger, { key: 'Escape' })
+  expect(screen.queryByRole('tooltip')).toBeNull()
+  act(() => trigger.blur())
+  fireEvent.pointerEnter(trigger)
+  expect((await screen.findByRole('tooltip')).textContent).toBe(name)
+  fireEvent.pointerLeave(trigger)
+  await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull())
+  fireEvent.click(trigger, { detail: 1 })
+  expect(screen.getByRole('tooltip').textContent).toBe(name)
+  expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+it('reaches and edits the final W-Engine without mounting the whole inventory', async () => {
+  const storage = new SandboxStorage()
+  const db = new ZzzDatabase(1, storage)
+  for (let i = 1; i <= 98; i++)
+    db.wengines.new(initialWengine('MagneticStormBravo'))
+  const otherId = db.wengines.new({
+    ...initialWengine('MagneticStormCharlie'),
+    level: 59,
+  })
+  const lastId = db.wengines.new({
+    ...initialWengine('MagneticStormCharlie'),
+    level: 58,
+    phase: 2,
+  })
   render(page(db, <PageWengine />))
   const grid = screen.getByRole('list')
   const card = (position: number) =>
@@ -443,16 +474,22 @@ it('reaches and edits the final W-Engine without mounting the whole inventory', 
   fireEvent.scroll(window)
   expect(card(1)).toBeNull()
   const last = within(card(100)!)
+  expect(within(card(98)!).getByText('[Magnetic Storm] Bravo')).toBeTruthy()
+  expect(last.getByText('[Magnetic Storm] Charlie')).toBeTruthy()
+  expect(last.getByText('B')).toBeTruthy()
+  expect(last.getByRole('img', { name: 'Anomaly' })).toBeTruthy()
+  expect(last.getByText('Phase 2')).toBeTruthy()
+  expect(last.getByText('PEN Ratio')).toBeTruthy()
   const picker = () =>
     last.getByRole<HTMLInputElement>('combobox', {
-      name: 'Characters [Lunar] Pleniluna',
+      name: 'Characters [Magnetic Storm] Charlie',
     })
   expect(picker().readOnly).toBe(true)
   act(() => picker().focus())
   fireEvent.keyDown(picker(), { key: 'ArrowDown' })
   fireEvent.change(picker(), { target: { value: 'Nicole' } })
   fireEvent.keyDown(picker(), { key: 'Enter' })
-  expect(db.wengines.get('engine100')?.location).toBe('Nicole')
+  expect(db.wengines.get(lastId)?.location).toBe('Nicole')
   const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
   const singleColumnHeight = Number.parseFloat(grid.style.height)
   Object.defineProperty(grid, 'clientWidth', { value: 680 })
@@ -461,10 +498,22 @@ it('reaches and edits the final W-Engine without mounting the whole inventory', 
   expect(Number.parseFloat(grid.style.height)).toBeLessThan(singleColumnHeight)
   expect(document.activeElement).toBe(picker())
   expect(picker().value).toBe('Nicole')
-  fireEvent.click(last.getByRole('button', { name: 'Unlocked' }))
-  expect(db.wengines.get('engine100')?.lock).toBe(true)
-  fireEvent.click(last.getByRole('button', { name: 'Edit Wengine' }))
-  expect(db.displayWengine.get().editWengineId).toBe('engine100')
+  const copy = '[Magnetic Storm] Charlie, Level 58, Phase 2'
+  const lock = screen.getByRole('button', {
+    name: `Lock ${copy}`,
+    pressed: false,
+  })
+  fireEvent.click(lock)
+  expect(
+    screen.getByRole('button', { name: `Lock ${copy}`, pressed: true })
+  ).toBe(lock)
+  const saved = new ZzzDatabase(1, storage).wengines
+  expect(saved.get(lastId)).toMatchObject({ lock: true, location: 'Nicole' })
+  expect(saved.get(otherId)).toMatchObject({ lock: false, location: '' })
+  fireEvent.click(screen.getByRole('button', { name: `Edit ${copy}` }))
+  const editor = within(await screen.findByRole('dialog'))
+  expect(editor.getByText('[Magnetic Storm] Charlie')).toBeTruthy()
+  expect(editor.getByText('Phase 2')).toBeTruthy()
 })
 
 describe('W-Engine specialty filters', () => {

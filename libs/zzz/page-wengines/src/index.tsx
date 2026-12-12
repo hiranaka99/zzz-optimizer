@@ -3,7 +3,11 @@ import {
   useDataManagerValues,
 } from '@genshin-optimizer/common/database-ui'
 import { SortByButton } from '@genshin-optimizer/common/ui'
-import { filterFunction, sortFunction } from '@genshin-optimizer/common/util'
+import {
+  filterFunction,
+  objKeyMap,
+  sortFunction,
+} from '@genshin-optimizer/common/util'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import {
   allSpecialtyKeys,
@@ -85,9 +89,18 @@ export default function PageWengine() {
     () => ({
       names,
       location: t('disc:filterLocation.location'),
-      locked: t('ui:locked'),
-      unlocked: t('ui:unlocked'),
-      edit: t('edit'),
+      rank: t('disc:rank'),
+      specialties: objKeyMap(allSpecialtyKeys, (key) => t(`specialty.${key}`)),
+      level: (value: number) => t('card.level', { value }),
+      phase: (value: number) => t('ui:phase', { value }),
+      actions: (name: string, level: number, phase: number) => {
+        const copy = { name, level, phase }
+        return {
+          locked: t('card.unlock', copy),
+          unlocked: t('card.lock', copy),
+          edit: t('card.edit', copy),
+        }
+      },
     }),
     [names, t]
   )
