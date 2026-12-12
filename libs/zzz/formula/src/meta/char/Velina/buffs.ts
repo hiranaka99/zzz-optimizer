@@ -1,25 +1,25 @@
 // WARNING: Generated file, do not modify
 export const buffs = {
-  core_common_dmg_: {
+  m4_atk_: {
     sheet: 'Velina',
-    name: 'core_common_dmg_',
+    name: 'm4_atk_',
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'common_dmg_',
+      q: 'atk_',
       sheet: 'Velina',
-      name: 'core_common_dmg_',
+      name: 'm4_atk_',
     },
   },
-  core_anomMas: {
+  m4_buildup_atk_: {
     sheet: 'Velina',
-    name: 'core_anomMas',
+    name: 'm4_buildup_atk_',
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'anomMas',
+      q: 'atk_',
       sheet: 'Velina',
-      name: 'core_anomMas',
+      name: 'm4_buildup_atk_',
     },
   },
   m6_wind_anomBuildup_: {
@@ -44,6 +44,28 @@ export const buffs = {
       sheet: 'Velina',
       attribute: 'wind',
       name: 'm6_windswept_buff_',
+    },
+  },
+  core_common_dmg_: {
+    sheet: 'Velina',
+    name: 'core_common_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'common_dmg_',
+      sheet: 'Velina',
+      name: 'core_common_dmg_',
+    },
+  },
+  core_anomMas: {
+    sheet: 'Velina',
+    name: 'core_anomMas',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'anomMas',
+      sheet: 'Velina',
+      name: 'core_anomMas',
     },
   },
 } as const

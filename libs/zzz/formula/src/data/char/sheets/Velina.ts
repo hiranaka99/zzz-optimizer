@@ -9,6 +9,7 @@ import {
   registerBuffFormula,
 } from '../../util'
 import { entriesForChar, registerAllDmgDazeAndAnom } from '../util'
+import { velinaM4 } from '../velinaM4'
 import { velinaM6 } from '../velinaM6'
 
 const key: CharacterKey = 'Velina'
@@ -29,6 +30,8 @@ const sheet = register(
 
   // Formulas
   ...registerAllDmgDazeAndAnom(key, dm),
+  velinaM4,
+  velinaM6,
 
   // Buffs
   registerBuffFormula(
@@ -45,7 +48,6 @@ const sheet = register(
     ownBuff.combat.anomMas.add(
       min(dm.core.max_anomMas, prod(steps, dm.core.anomMas))
     )
-  ),
-  velinaM6
+  )
 )
 export default sheet
