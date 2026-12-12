@@ -215,3 +215,22 @@ it('does not turn a sixth saved choice into an ordinary Tint', () => {
   expect(unknown.saved('standardDmg')).toBe(0)
   expect(unknown.saved('anomBuildup')).toBe(0)
 })
+
+it('applies an independently active Fire reduction only to Fire buildup', () => {
+  const fire = conditionalEntries('Velina', 'Velina', null)('cyclone_fire', 1)
+  for (const mates of [[], ['Piper']] as CharacterKey[][]) {
+    const options = { mindscape: 2, mates, tint: 1 }
+    const baseline = squad(options)
+    const reduced = squad({ ...options, extras: [fire] })
+    const ice = squad({ ...options, tint: 2, extras: [fire] })
+    const base = baseline.hit(converted, 'anomBuildup')
+    expect(reduced.hit(converted, 'anomBuildup') / base).toBeCloseTo(
+      mates.length ? 1.14 : 1.07,
+      6
+    )
+    expect(ice.hit(converted, 'anomBuildup')).toBe(base)
+    expect(reduced.hit(wind, 'anomBuildup')).toBe(
+      baseline.hit(wind, 'anomBuildup')
+    )
+  }
+})

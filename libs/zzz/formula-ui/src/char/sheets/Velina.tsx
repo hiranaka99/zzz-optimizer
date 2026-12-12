@@ -1,13 +1,18 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import {
+  allAttributeAnomalyKeys,
+  type CharacterKey,
+} from '@genshin-optimizer/zzz/consts'
 import { anomalyMeta, Velina } from '@genshin-optimizer/zzz/formula'
 import { mappedStats } from '@genshin-optimizer/zzz/stats'
 import { trans } from '../../util'
 import { createBaseSheet } from '../sheetUtil'
+import { vortexAttributionDocument } from '../vortexAttribution'
 
 const key: CharacterKey = 'Velina'
 const [, ch] = trans('char', key)
 const cond = Velina.conditionals
 const buff = Velina.buffs
+const core = mappedStats.char[key].core
 
 function buffField(name: keyof typeof buff) {
   return { title: ch(name), fieldRef: buff[name].tag, showZero: true }
@@ -20,10 +25,14 @@ const sheet = createBaseSheet(key, {
         {
           type: 'conditional',
           conditional: {
-            label: (_, value) =>
-              ch(
-                `chromaticTint.${cond.chromaticTint.list[value - 1] ?? 'none'}`
-              ),
+            label: (_, value) => {
+              const tint = cond.chromaticTint.list[value - 1]
+              return tint
+                ? ch('chromaticTint', {
+                    attribute: `$t(sheet:attributes.${tint})`,
+                  })
+                : ch('noTint')
+            },
             metadata: cond.chromaticTint,
           },
         },
@@ -42,6 +51,30 @@ const sheet = createBaseSheet(key, {
         metadata: anomalyMeta.conditionals.windswept,
       },
     },
+    vortexAttributionDocument,
+    ...allAttributeAnomalyKeys.map((attribute) => {
+      const label = `$t(sheet:attributes.${attribute})`
+      return {
+        type: 'conditional' as const,
+        conditional: {
+          label: ch('cycloneHit', {
+            attribute: label,
+            duration:
+              attribute === 'wind'
+                ? core.windResDuration
+                : core.tintResDuration,
+          }),
+          metadata: cond[`cyclone_${attribute}`],
+          fields: [
+            {
+              title: ch('cycloneRes', { attribute: label }),
+              fieldRef: buff[`core_${attribute}_anomBuildupRes_`].tag,
+              showZero: false,
+            },
+          ],
+        },
+      }
+    }),
   ],
   ability: [
     {
@@ -72,6 +105,33 @@ const sheet = createBaseSheet(key, {
         metadata: cond.windBuildupAtk,
         fields: [
           { title: ch('m4_buildup_atk_'), fieldRef: buff.m4_buildup_atk_.tag },
+        ],
+      },
+    },
+  ],
+  m6: [
+    {
+      type: 'fields',
+      fields: [
+        {
+          title: ch('m6_wind_anomBuildup_'),
+          fieldRef: buff.m6_wind_anomBuildup_.tag,
+          showZero: true,
+        },
+      ],
+    },
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('previousWindsweptSeconds'),
+        metadata: cond.previousWindsweptSeconds,
+        fields: [
+          {
+            title: ch('m6_windswept_buff_'),
+            fieldRef: buff.m6_windswept_buff_.tag,
+            toFixed: 2,
+            showZero: true,
+          },
         ],
       },
     },

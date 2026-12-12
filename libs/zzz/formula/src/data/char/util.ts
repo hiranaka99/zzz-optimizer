@@ -29,6 +29,7 @@ import {
   disorderBase,
   timedDisorderMult,
 } from '../common/anomaly'
+import { buildupAttribute, vortexListing } from '../common/vortexAttribution'
 import type { DamageType, DmgTag, FormulaArg, Stat } from '../util'
 import {
   customAnomalyBuildup,
@@ -471,13 +472,7 @@ export function entriesForChar(data_gen: CharacterDatum): TagMapNodeEntries {
     },
     {} as Partial<Record<CoreStatKey, number[]>>
   )
-  // The anomaly this agent's Disorder and Vortex come from: Miyabi's is Frost
-  const disorderAttribute: DisorderAttribute | undefined =
-    data_gen.attribute === 'lumiflux'
-      ? undefined
-      : data_gen.id === '1091'
-        ? 'frost'
-        : data_gen.attribute
+  const disorderAttribute = buildupAttribute(data_gen)
 
   const vortex = (attribute: DisorderAttribute) =>
     customAnomalyDmg(
@@ -490,11 +485,14 @@ export function entriesForChar(data_gen: CharacterDatum): TagMapNodeEntries {
         timedDisorderMult(
           attribute,
           vortexMultipliers[attribute],
-          own.final.addl_disorder_,
+          // Vortex settles the Anomaly without triggering Disorder (3.4
+          // tooltips_gen.json). Its multiplier excludes timed Disorder buffs.
+          constant(0),
           'vortex'
         ),
         own.final.atk
-      )
+      ),
+      { cond: vortexListing }
     )
 
   return [

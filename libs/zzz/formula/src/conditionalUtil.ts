@@ -11,5 +11,8 @@ export function getConditional(sheet: Sheet, condKey: string) {
 
 /** One value per frame, shared by the main agent and teammate controls. */
 export function isSharedConditional(sheet: string, condKey: string) {
-  return sheet === 'anomaly' && condKey === 'windswept'
+  return (
+    sheet === 'anomaly' &&
+    (condKey === 'windswept' || condKey === 'vortexWindsweptFirst')
+  )
 }
