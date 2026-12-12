@@ -40,6 +40,10 @@ export const incompleteCharSheets: Partial<
   NangongYu: { note: kitNotModelled, issues: [55] },
   Norma: { note: kitNotModelled, issues: [57] },
   Promeia: { note: kitNotModelled, issues: [53] },
+  Remielle: {
+    note: 'Ordinary Luminize assumes one teammate of the same level supplies all buildup. Absolute hit damage still needs verification. Mixed ordinary and Special stores are unavailable.',
+    issues: [172, 173],
+  },
   Seed: {
     note: 'Vanguard is not modelled correctly: the pick is wrong when Seed has the highest initial ATK, Seed herself can get the Vanguard buffs, and Besiege DMG% is not applied separately to Seed and the Vanguard.',
     issues: [],
