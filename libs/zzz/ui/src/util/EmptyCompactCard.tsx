@@ -1,9 +1,10 @@
-import { ConditionalWrapper } from '@genshin-optimizer/common/ui'
-import { Box, CardActionArea, Typography } from '@mui/material'
-import type { ReactNode } from 'react'
-import { useCallback } from 'react'
+import AddIcon from '@mui/icons-material/Add'
+import { CardActionArea, Stack, Typography } from '@mui/material'
+import { useTranslation } from 'react-i18next'
 import { ZCard } from '../Components'
+
 export const COMPACT_CARD_HEIGHT_PX = 165
+
 export function EmptyCompactCard({
   placeholder,
   onClick,
@@ -11,47 +12,62 @@ export function EmptyCompactCard({
   placeholder: string
   onClick?: () => void
 }) {
-  const wrapperFunc = useCallback(
-    (children: ReactNode) => (
-      <CardActionArea sx={{ borderRadius: 0 }} onClick={onClick}>
-        {children}
-      </CardActionArea>
-    ),
-    [onClick]
-  )
-  const falseWrapperFunc = useCallback(
-    (children: ReactNode) => <Box>{children}</Box>,
-    []
-  )
-
-  return (
-    <ZCard bgt="dark">
-      <ConditionalWrapper
-        condition={!!onClick}
-        wrapper={wrapperFunc}
-        falseWrapper={falseWrapperFunc}
+  const { t } = useTranslation('ui')
+  const content = (
+    <Stack
+      component="span"
+      spacing={0.75}
+      sx={{
+        alignItems: 'center',
+        justifyContent: 'center',
+        height: '100%',
+        minHeight: 96,
+        p: 1.5,
+        textAlign: 'center',
+        overflowWrap: 'anywhere',
+      }}
+    >
+      <Typography
+        component="span"
+        color={onClick ? 'text.primary' : 'text.secondary'}
       >
-        <Box
+        {placeholder}
+      </Typography>
+      {onClick && (
+        <Typography
+          component="span"
+          variant="button"
           sx={{
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'center',
-            height: `${COMPACT_CARD_HEIGHT_PX}px`,
+            gap: 0.5,
+            fontWeight: 700,
           }}
         >
-          <Typography
-            variant="h5"
-            sx={(theme) => ({
-              textTransform: 'uppercase',
-              color: `${theme.palette.contentZzz.main}`,
-              fontWeight: '900',
-              textAlign: 'center',
-            })}
-          >
-            {placeholder}
-          </Typography>
-        </Box>
-      </ConditionalWrapper>
+          <AddIcon fontSize="small" />
+          {t('equip')}
+        </Typography>
+      )}
+    </Stack>
+  )
+  return (
+    <ZCard bgt="dark" sx={{ height: '100%' }}>
+      {onClick ? (
+        <CardActionArea
+          onClick={onClick}
+          aria-haspopup="dialog"
+          sx={{
+            height: '100%',
+            border: '1px dashed',
+            borderColor: 'text.secondary',
+            '&:focus-visible': { outline: '2px solid', outlineOffset: -3 },
+          }}
+        >
+          {content}
+        </CardActionArea>
+      ) : (
+        content
+      )}
     </ZCard>
   )
 }

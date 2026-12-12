@@ -17,6 +17,7 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import { Box, CardContent, IconButton, Stack, Typography } from '@mui/material'
 import {
   memo,
+  type ReactNode,
   Suspense,
   useCallback,
   useContext,
@@ -39,8 +40,10 @@ function useGeneratedBuildList(listId: string) {
  */
 const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
   current,
+  emptyState,
 }: {
   current: boolean
+  emptyState: ReactNode
 }) {
   const { t } = useTranslation('page_optimize')
   const { optConfig } = useContext(OptConfigContext)
@@ -56,6 +59,7 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
     [ref]
   )
   const builds = generatedBuildList?.builds ?? []
+  if (!builds.length) return emptyState
   const { target, targetLabel, buildDate } = generatedBuildList ?? {}
   const previous = current
     ? undefined
@@ -73,7 +77,7 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
   const rounded = scores.map(Number)
   return (
     <Stack spacing={1}>
-      {!current && !!builds.length && (
+      {!current && (
         <Typography color="text.secondary" role="status">
           {t('previousSearch')}
         </Typography>

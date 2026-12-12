@@ -70,7 +70,9 @@ export function OptSelector({ ref }: { ref?: Ref<HTMLButtonElement> }) {
               overflowWrap: 'anywhere',
             }}
           >
-            <strong>{t(tag ? 'target' : 'unavailableTarget')}</strong>
+            <Box component="strong" sx={{ flexShrink: 0 }}>
+              {t(tag ? 'target' : 'unavailableTarget')}
+            </Box>
             <Box data-target-label sx={{ display: 'contents' }}>
               <OptTargetSelectedLabel formulaRef={currentRef} inline />
             </Box>

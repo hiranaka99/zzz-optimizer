@@ -39,12 +39,26 @@ import {
   CharacterSingleSelectionModal,
   CommandBar,
 } from '@genshin-optimizer/zzz/ui'
-import { Box, Button, Tab, Tabs } from '@mui/material'
+import CheckIcon from '@mui/icons-material/Check'
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
+import {
+  Box,
+  Button,
+  Menu,
+  MenuItem,
+  Tab,
+  Tabs,
+  ThemeProvider,
+  Typography,
+  useMediaQuery,
+  useTheme,
+} from '@mui/material'
 import {
   Suspense,
   startTransition,
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -54,6 +68,7 @@ import { CharacterOptDisplay } from './CharacterOptDisplay'
 import { OptTargetRow } from './OptTargetRow'
 import type { OptimizeTab } from './optimizeSections'
 import { setupSectionId, setupSectionKeys } from './optimizeSections'
+import { activeColor, focusRing, optimizeTheme } from './optimizeTheme'
 
 function OptimizePageContent({
   character,
@@ -78,7 +93,8 @@ function OptimizePageContent({
             sx={{
               display: 'flex',
               alignItems: 'center',
-              gap: 2,
+              gap: { xs: 0.5, sm: 2 },
+              flexWrap: { xs: 'wrap', sm: 'nowrap' },
               minWidth: 0,
             }}
           >
@@ -91,11 +107,14 @@ function OptimizePageContent({
                 minHeight: 32,
                 flexShrink: 0,
                 '& .MuiTab-root': {
+                  ...focusRing,
+                  '&.Mui-selected': { color: activeColor },
                   minHeight: 32,
                   py: 0,
                   px: 1.5,
                   minWidth: 'auto',
                 },
+                '& .MuiTabs-indicator': { bgcolor: activeColor },
               }}
             >
               <Tab value="setup" label={t('setup')} />
@@ -129,6 +148,8 @@ function OptimizePageContent({
  */
 function SetupJumpRow({ keys }: { keys: string[] }) {
   const { t } = useTranslation('page_optimize')
+  const theme = useTheme()
+  const compact = useMediaQuery(theme.breakpoints.down('lg'))
   const [visible, setVisible] = useState<string[]>(keys.slice(0, 1))
   useEffect(() => {
     if (typeof IntersectionObserver === 'undefined') return
@@ -167,6 +188,7 @@ function SetupJumpRow({ keys }: { keys: string[] }) {
       observer.disconnect()
     }
   }, [keys])
+  if (compact) return <SetupSectionPicker keys={keys} visible={visible} />
   return (
     <Box
       component="nav"
@@ -188,12 +210,9 @@ function SetupJumpRow({ keys }: { keys: string[] }) {
             variant="text"
             color={active ? 'primary' : 'secondary'}
             aria-current={key === visible[0] ? 'location' : undefined}
-            onClick={() =>
-              document
-                .getElementById(setupSectionId(key))
-                ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-            }
+            onClick={() => jumpToSection(key)}
             sx={{
+              color: active ? activeColor : 'text.secondary',
               flexShrink: 0,
               whiteSpace: 'nowrap',
               py: 0.25,
@@ -205,6 +224,102 @@ function SetupJumpRow({ keys }: { keys: string[] }) {
           </Button>
         )
       })}
+    </Box>
+  )
+}
+
+function jumpToSection(key: string) {
+  const section = document.getElementById(setupSectionId(key))
+  section?.focus({ preventScroll: true })
+  section?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+function SetupSectionPicker({
+  keys,
+  visible,
+}: {
+  keys: string[]
+  visible: string[]
+}) {
+  const { t } = useTranslation('page_optimize')
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
+  const menuId = useId()
+  const destination = useRef<string | null>(null)
+  return (
+    <Box
+      component="nav"
+      aria-label={t('setup')}
+      sx={{ minWidth: 0, flex: '1 1 98px' }}
+    >
+      <Button
+        variant="outlined"
+        size="small"
+        aria-haspopup="menu"
+        aria-expanded={!!anchor}
+        aria-controls={anchor ? menuId : undefined}
+        onClick={(event) => setAnchor(event.currentTarget)}
+        endIcon={<ExpandMoreIcon />}
+        sx={{
+          width: '100%',
+          maxWidth: 216,
+          minHeight: 44,
+          color: 'text.primary',
+          borderColor: 'text.secondary',
+        }}
+      >
+        <Box component="span" sx={{ minWidth: 0, lineHeight: 1.25 }}>
+          {t('sections')}
+          {visible[0] && (
+            <Typography
+              component="span"
+              variant="caption"
+              noWrap
+              sx={{ display: 'block', textTransform: 'none' }}
+            >
+              {t(visible[0])}
+            </Typography>
+          )}
+        </Box>
+      </Button>
+      <Menu
+        anchorEl={anchor}
+        open={!!anchor}
+        onClose={() => setAnchor(null)}
+        slotProps={{
+          list: { id: menuId, 'aria-label': t('sections') },
+          transition: {
+            // Wait for the menu to restore focus and unlock scrolling.
+            onExited: () => {
+              if (destination.current) jumpToSection(destination.current)
+              destination.current = null
+            },
+          },
+        }}
+      >
+        {keys.map((key) => (
+          <MenuItem
+            key={key}
+            selected={key === visible[0]}
+            aria-current={key === visible[0] ? 'location' : undefined}
+            onClick={() => {
+              destination.current = key
+              setAnchor(null)
+            }}
+            sx={{
+              minHeight: 44,
+              whiteSpace: 'normal',
+              overflowWrap: 'anywhere',
+              gap: 1,
+            }}
+          >
+            <CheckIcon
+              fontSize="small"
+              sx={{ visibility: visible.includes(key) ? 'visible' : 'hidden' }}
+            />
+            {t(key)}
+          </MenuItem>
+        ))}
+      </Menu>
     </Box>
   )
 }
@@ -315,19 +430,21 @@ export default function PageOptimize() {
               <SrcDstDisplayContext.Provider value={srcDstDisplayContextValue}>
                 <ConditionalValuesContext.Provider value={conditionals}>
                   <SetConditionalContext.Provider value={setConditional}>
-                    {shouldShowDevComponents ? (
-                      <DebugReadProvider>
+                    <ThemeProvider theme={optimizeTheme}>
+                      {shouldShowDevComponents ? (
+                        <DebugReadProvider>
+                          <OptimizePageContent
+                            character={character}
+                            onSwitchCharacter={onShow}
+                          />
+                        </DebugReadProvider>
+                      ) : (
                         <OptimizePageContent
                           character={character}
                           onSwitchCharacter={onShow}
                         />
-                      </DebugReadProvider>
-                    ) : (
-                      <OptimizePageContent
-                        character={character}
-                        onSwitchCharacter={onShow}
-                      />
-                    )}
+                      )}
+                    </ThemeProvider>
                   </SetConditionalContext.Provider>
                 </ConditionalValuesContext.Provider>
               </SrcDstDisplayContext.Provider>

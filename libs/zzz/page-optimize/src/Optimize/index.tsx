@@ -60,6 +60,7 @@ import { useTranslation } from 'react-i18next'
 import { searchControlsId } from '../optimizeSections'
 import { DiscFilter } from './DiscFilter'
 import GeneratedBuildsDisplay from './GeneratedBuildsDisplay'
+import { NoMatchingBuilds, SearchRequirements } from './SearchRequirements'
 import { StatFilterCard } from './StatFilterCard'
 import { useFilterValue } from './useFilterValue'
 import { WengineFilter } from './WengineFilter'
@@ -110,6 +111,8 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
     ref?.sheet === 'Remielle' && ref.name.endsWith('_luminize_dmg')
   const [numWorkers, setNumWorkers] = useState(defaultWorkerCount)
   const reportProgress = useRef<ReportProgress>(null)
+  const discFilters = useRef<HTMLButtonElement>(null)
+  const wengineFilters = useRef<HTMLButtonElement>(null)
   const { optConfig, optConfigId } = useContext(OptConfigContext)
   const discs = useDataManagerValues(database.discs)
   const wengines = useDataManagerValues(database.wengines)
@@ -125,22 +128,15 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
     ...equipment
   } = filters
   const equipmentFilters = useFilterValue(equipment)
-  const {
-    discsBySlot,
-    missingSlot,
-    wengines: filteredWengines,
-  } = useMemo(
+  const { discsBySlot, wengines: filteredWengines } = useMemo(
     () => getEligibleEquipment(characterKey, equipmentFilters, discs, wengines),
     [characterKey, equipmentFilters, discs, wengines]
   )
+  const missingSlots = allDiscSlotKeys.filter(
+    (slot) => !discsBySlot[slot].length
+  )
   const missingInput =
-    !target || !calc
-      ? t(ref ? 'inactiveTarget' : 'missingTarget')
-      : !filteredWengines.length
-        ? t(optConfig.optWengine ? 'missingWengine' : 'equipWengine')
-        : missingSlot
-          ? t('missingDisc', { slot: missingSlot })
-          : undefined
+    !target || !calc || !filteredWengines.length || !!missingSlots.length
 
   const [runStatus, setRunStatus] = useState<RunStatus>('idle')
   const optimizing = runStatus === 'running'
@@ -290,24 +286,33 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
               }}
             >
               <StatFilterCard />
-              <WengineFilter wengines={filteredWengines} />
-              <DiscFilter discsBySlot={discsBySlot} />
+              <WengineFilter
+                wengines={filteredWengines}
+                opener={wengineFilters}
+              />
+              <DiscFilter discsBySlot={discsBySlot} opener={discFilters} />
             </Box>
 
             {target && ordinary && !!calc?.compute(remielleStoredCount).val && (
               <OrdinaryLuminizeEstimate />
             )}
             {missingInput && (
-              <Typography component="div" role="status">
-                {!target && ordinary ? (
-                  <OrdinaryLuminizeStatus />
-                ) : (
-                  missingInput
-                )}
-              </Typography>
-            )}
-            {current && completion.empty && (
-              <Typography role="status">{t('noBuilds')}</Typography>
+              <SearchRequirements
+                targetRef={targetRef}
+                targetMessage={
+                  !target && ordinary ? (
+                    <OrdinaryLuminizeStatus />
+                  ) : !target || !calc ? (
+                    t(ref ? 'inactiveTarget' : 'missingTarget')
+                  ) : null
+                }
+                missingWengine={!filteredWengines.length}
+                hasWengines={!!wengines.length}
+                missingSlots={missingSlots}
+                discs={discs}
+                discFilters={discFilters}
+                wengineFilters={wengineFilters}
+              />
             )}
             {failure && <Alert severity="error">{t(failure)}</Alert>}
             <ProgressIndicator
@@ -324,7 +329,7 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
                 setNumWorkers={setNumWorkers}
               />
               <Button
-                disabled={!optimizing && !!missingInput}
+                disabled={!optimizing && missingInput}
                 onClick={optimizing ? onCancel : onOptimize}
                 color={optimizing ? 'error' : 'primary'}
                 startIcon={optimizing ? <CloseIcon /> : <TrendingUpIcon />}
@@ -336,7 +341,23 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
         </CardContent>
       </CardThemed>
       {buildsHeading}
-      {(!ref || target) && <GeneratedBuildsDisplay current={current} />}
+      {(!ref || target) && (
+        <GeneratedBuildsDisplay
+          current={current}
+          emptyState={
+            current && completion.empty ? (
+              <NoMatchingBuilds discFilters={discFilters} />
+            ) : (
+              runStatus === 'idle' &&
+              !current && (
+                <Typography aria-live="polite">
+                  {t(missingInput ? 'beforeSearch' : 'readyToSearch')}
+                </Typography>
+              )
+            )
+          }
+        />
+      )}
     </>
   )
 }
