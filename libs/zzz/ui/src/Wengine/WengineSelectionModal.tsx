@@ -9,8 +9,8 @@ import { catTotal } from '@genshin-optimizer/common/util'
 import {
   rarityDefIcon,
   specialtyDefIcon,
-  wengineAsset,
-} from '@genshin-optimizer/zzz/assets'
+} from '@genshin-optimizer/zzz/assets/common'
+import { wengineAsset } from '@genshin-optimizer/zzz/assets/wengines'
 import type { SpecialtyKey, WengineKey } from '@genshin-optimizer/zzz/consts'
 import {
   allRaritykeys,

@@ -1,7 +1,7 @@
 import { useDataManagerValues } from '@genshin-optimizer/common/database-ui'
 import { CardThemed, ModalWrapper } from '@genshin-optimizer/common/ui'
 import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
-import { DiscCardObj } from '@genshin-optimizer/zzz/ui'
+import { DiscCardObj } from '@genshin-optimizer/zzz/ui/disc'
 import CloseIcon from '@mui/icons-material/Close'
 import DifferenceIcon from '@mui/icons-material/Difference'
 import {

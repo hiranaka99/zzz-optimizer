@@ -11,10 +11,8 @@ import {
 } from '@genshin-optimizer/zzz/consts'
 import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import { getWengineStat } from '@genshin-optimizer/zzz/stats'
-import {
-  LocationFilterMultiAutocomplete,
-  WengineRarityToggle,
-} from '@genshin-optimizer/zzz/ui'
+import { LocationFilterMultiAutocomplete } from '@genshin-optimizer/zzz/ui/character'
+import { WengineRarityToggle } from '@genshin-optimizer/zzz/ui/toggles'
 import BusinessCenterIcon from '@mui/icons-material/BusinessCenter'
 import LockIcon from '@mui/icons-material/Lock'
 import LockOpenIcon from '@mui/icons-material/LockOpen'

@@ -1,8 +1,6 @@
-import {
-  characterAsset,
-  commonDefImages,
-  discDefIcon,
-} from '@genshin-optimizer/zzz/assets'
+import { characterAsset } from '@genshin-optimizer/zzz/assets/characters'
+import { commonDefImages } from '@genshin-optimizer/zzz/assets/common'
+import { discDefIcon } from '@genshin-optimizer/zzz/assets/discs'
 import type { CharacterKey, DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import { allDiscSlotKeys, rarityColor } from '@genshin-optimizer/zzz/consts'
 import type { ICachedDisc } from '@genshin-optimizer/zzz/db'

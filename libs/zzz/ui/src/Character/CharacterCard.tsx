@@ -1,10 +1,10 @@
 import { ConditionalWrapper, ImgIcon } from '@genshin-optimizer/common/ui'
+import { characterAsset } from '@genshin-optimizer/zzz/assets/characters'
 import {
-  characterAsset,
   commonDefIcon,
   rarityDefIcon,
   specialtyDefIcon,
-} from '@genshin-optimizer/zzz/assets'
+} from '@genshin-optimizer/zzz/assets/common'
 import {
   allSkillKeys,
   type CharacterKey,

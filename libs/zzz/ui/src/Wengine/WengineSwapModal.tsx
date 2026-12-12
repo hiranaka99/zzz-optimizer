@@ -13,7 +13,7 @@ import {
   handleMultiSelect,
   sortFunction,
 } from '@genshin-optimizer/common/util'
-import { specialtyDefIcon } from '@genshin-optimizer/zzz/assets'
+import { specialtyDefIcon } from '@genshin-optimizer/zzz/assets/common'
 import type {
   Raritykey,
   SpecialtyKey,

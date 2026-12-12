@@ -11,12 +11,12 @@ import {
   filterFunction,
   sortFunction,
 } from '@genshin-optimizer/common/util'
+import { characterAsset } from '@genshin-optimizer/zzz/assets/characters'
 import {
-  characterAsset,
   factionDefIcon,
   rarityDefIcon,
   specialtyDefIcon,
-} from '@genshin-optimizer/zzz/assets'
+} from '@genshin-optimizer/zzz/assets/common'
 import type {
   AttributeKey,
   CharacterKey,
@@ -31,7 +31,7 @@ import {
 import { useCharacter, useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import { getCharStat } from '@genshin-optimizer/zzz/stats'
 import { ElementIcon } from '@genshin-optimizer/zzz/svgicons'
-import { Block } from '@mui/icons-material'
+import Block from '@mui/icons-material/Block'
 import CloseIcon from '@mui/icons-material/Close'
 import {
   Box,

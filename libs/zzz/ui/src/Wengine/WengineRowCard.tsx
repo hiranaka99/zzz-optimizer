@@ -4,11 +4,11 @@ import {
   statKeyToFixed,
   toPercent,
 } from '@genshin-optimizer/common/util'
+import { specialtyDefIcon } from '@genshin-optimizer/zzz/assets/common'
 import {
-  specialtyDefIcon,
   wengineAsset,
   wenginePhaseIcon,
-} from '@genshin-optimizer/zzz/assets'
+} from '@genshin-optimizer/zzz/assets/wengines'
 import type { LocationKey, StatKey } from '@genshin-optimizer/zzz/consts'
 import { rarityColor } from '@genshin-optimizer/zzz/consts'
 import { useDatabaseContext, useWengine } from '@genshin-optimizer/zzz/db-ui'
@@ -19,8 +19,8 @@ import LockOpenIcon from '@mui/icons-material/LockOpen'
 import { Box, IconButton, Skeleton, Typography } from '@mui/material'
 import { memo, Suspense, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StatDisplay } from '../Character'
 import { LocationAutocomplete } from '../Character/LocationAutocomplete'
+import { StatDisplay } from '../Character/StatDisplay'
 import { ZCard } from '../Components'
 import { WengineName } from './WengineTrans'
 

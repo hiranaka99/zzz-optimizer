@@ -4,7 +4,7 @@ import {
   statKeyToFixed,
   toPercent,
 } from '@genshin-optimizer/common/util'
-import { discDefIcon } from '@genshin-optimizer/zzz/assets'
+import { discDefIcon } from '@genshin-optimizer/zzz/assets/discs'
 import type { DiscRarityKey, LocationKey } from '@genshin-optimizer/zzz/consts'
 import {
   getDiscMainStatVal,
@@ -21,8 +21,8 @@ import LockOpenIcon from '@mui/icons-material/LockOpen'
 import { Box, IconButton, Skeleton, Typography } from '@mui/material'
 import { memo, Suspense, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StatDisplay } from '../Character'
 import { LocationAutocomplete } from '../Character/LocationAutocomplete'
+import { StatDisplay } from '../Character/StatDisplay'
 import { ZCard } from '../Components'
 import { DiscSet2p, DiscSet4p, DiscSetName } from './DiscTrans'
 

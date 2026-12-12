@@ -5,7 +5,10 @@ import {
   statKeyToFixed,
   toPercent,
 } from '@genshin-optimizer/common/util'
-import { wengineAsset, wenginePhaseIcon } from '@genshin-optimizer/zzz/assets'
+import {
+  wengineAsset,
+  wenginePhaseIcon,
+} from '@genshin-optimizer/zzz/assets/wengines'
 import { rarityColor } from '@genshin-optimizer/zzz/consts'
 import { useWengine } from '@genshin-optimizer/zzz/db-ui'
 import { getWengineStat, getWengineStats } from '@genshin-optimizer/zzz/stats'
