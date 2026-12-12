@@ -338,6 +338,107 @@ function trackCards(renderCard: () => void): typeof theme {
   }
 }
 
+it.each(['Disc filters', 'W-Engine filters'])(
+  'moves focus into %s and restores it on Close and Escape',
+  async (name) => {
+    await openOptimize({ optWengine: true })
+    const opener = screen.getByRole('button', { name })
+    await act(async () => opener.focus())
+    for (const dismiss of ['Close', 'Escape']) {
+      fireEvent.click(opener)
+      const dialog = screen.getByRole('dialog', { name })
+      expect(within(dialog).getByRole('heading', { name })).toBeTruthy()
+      const close = within(dialog).getByRole('button', { name: 'Close' })
+      expect(document.activeElement).toBe(close)
+      await act(async () => {
+        if (dismiss === 'Close') fireEvent.click(close)
+        else fireEvent.keyDown(close, { key: 'Escape' })
+      })
+      expect(screen.queryByRole('dialog', { name })).toBeNull()
+      expect(document.activeElement).toBe(opener)
+    }
+  },
+  30000
+)
+
+it('distinguishes main stats by slot and keeps disc choices after dismissal', async () => {
+  await openOptimize()
+  const opener = screen.getByRole('button', { name: 'Disc filters' })
+  expect(screen.getByText('Disc 6').textContent).toBe('Disc 6 0')
+  fireEvent.click(opener)
+  const choice = (name: string, pressed: boolean) =>
+    screen.getByRole('button', { name, pressed })
+  expect(choice('Slot 4 main stat HP%', true)).toBeTruthy()
+  fireEvent.click(choice('Slot 4 main stat ATK%', true))
+  expect(choice('Slot 4 main stat HP%', false)).toBeTruthy()
+  expect(choice('Slot 5 main stat HP%', true)).toBeTruthy()
+  fireEvent.click(choice('Use equipped discs', false))
+  fireEvent.click(choice('Allow rainbow builds', false))
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+  expect(screen.getByText('Disc 4').textContent).toBe('Disc 4 0')
+  expect(screen.getByText('Disc 6').textContent).toBe('Disc 6 1')
+  fireEvent.click(opener)
+  expect(choice('Use equipped discs', true)).toBeTruthy()
+  expect(choice('Allow rainbow builds', true)).toBeTruthy()
+  expect(choice('Slot 4 main stat HP%', false)).toBeTruthy()
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+  })
+}, 30000)
+
+it('enables W-Engine filters with optimization and preserves the selected options', async () => {
+  await openOptimize()
+  const optimize = screen.getByRole('button', {
+    name: 'Optimize W-Engine',
+    pressed: false,
+  })
+  const opener = screen.getByRole<HTMLButtonElement>('button', {
+    name: 'W-Engine filters',
+  })
+  expect(opener.disabled).toBe(true)
+  fireEvent.click(optimize)
+  expect(optimize.getAttribute('aria-pressed')).toBe('true')
+  expect(opener.disabled).toBe(false)
+  fireEvent.click(opener)
+  const equipped = await screen.findByRole(
+    'button',
+    { name: 'Use equipped W-Engines', pressed: false },
+    { timeout: 20000 }
+  )
+  for (const name of ['Minimum W-Engine level', 'Maximum W-Engine level']) {
+    expect(screen.getByRole('spinbutton', { name })).toBeTruthy()
+    expect(screen.getByRole('slider', { name })).toBeTruthy()
+  }
+  expect(
+    screen.getByRole('button', { name: /^Stun,/, pressed: true })
+  ).toBeTruthy()
+  fireEvent.click(equipped)
+  expect(equipped.getAttribute('aria-pressed')).toBe('true')
+  const attack = screen.getByRole('button', {
+    name: /^Attack,/,
+    pressed: false,
+  })
+  act(() => attack.focus())
+  fireEvent.click(attack)
+  expect(screen.getByRole('button', { name: /^Attack,/, pressed: true })).toBe(
+    document.activeElement
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+  fireEvent.click(optimize)
+  expect(opener.disabled).toBe(true)
+  fireEvent.click(optimize)
+  fireEvent.click(opener)
+  expect(
+    await screen.findByRole('button', {
+      name: 'Use equipped W-Engines',
+      pressed: true,
+    })
+  ).toBeTruthy()
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+  })
+}, 30000)
+
 it('keeps W-Engine cards stable when eligibility is unchanged and updates counts for newly eligible copies', async () => {
   const renderCard = vi.fn()
   const { database } = await openOptimize(
@@ -367,7 +468,7 @@ it('keeps disc cards stable for rainbow changes and applies the latest set selec
   const renderCard = vi.fn()
   await openOptimize({}, trackCards(renderCard))
   renderCard.mockClear()
-  fireEvent.click(screen.getByText('Disc Filter Config'))
+  fireEvent.click(screen.getByRole('button', { name: 'Disc filters' }))
   expect(renderCard).toHaveBeenCalled()
   renderCard.mockClear()
   fireEvent.click(screen.getByText('Allow rainbow builds'))

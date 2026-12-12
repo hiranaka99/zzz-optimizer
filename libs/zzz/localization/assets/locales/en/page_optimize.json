@@ -21,6 +21,11 @@
   "eq": "Equip",
   "charSheet": "Character Mechanics",
   "wengineCond": "W-Engine conditionals",
+  "discFilters": "Disc filters",
+  "discSlot": "Disc {{slot}}",
+  "discMainStat": "Slot {{slot}} main stat",
+  "discLevelRange": "Disc level range",
+  "useEquippedDiscs": "Use equipped discs",
   "optimizeWengine": "Optimize W-Engine",
   "useEquippedWengines": "Use equipped W-Engines",
   "wenginePreview": "Stats are shown at Level 60/60, Phase 1. The optimizer uses each W-Engine’s saved level and phase.",
@@ -38,5 +43,5 @@
   "worker_other": "{{count}} Workers",
   "removeTeammate": "Remove Teammate",
   "allowRainbow": "Allow rainbow builds",
-  "allowRainbowDesc": "When off, only efficient 4:2 layouts are considered, which greatly reduces search space and is recommended for large builds. Works with Disc Set Config filters below."
+  "allowRainbowDesc": "When off, only efficient 4:2 layouts are considered, which greatly reduces search space and is recommended for large builds. The filters under Disc sets still apply."
 }
