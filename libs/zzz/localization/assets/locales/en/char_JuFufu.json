@@ -1,3 +1,4 @@
 {
-  "coreCond": "In Tiger's Roar state"
+  "coreCond": "In Tiger's Roar state",
+  "tigersRoarHit": "A character in Tiger's Roar has hit this enemy during the current Stun"
 }

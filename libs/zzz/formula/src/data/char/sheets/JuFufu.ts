@@ -12,11 +12,15 @@ import {
   allBoolConditionals,
   customDmg,
   enemyDebuff,
+  member0,
+  member1,
+  member2,
   own,
   ownBuff,
   percent,
   register,
   registerBuff,
+  team,
   teamBuff,
 } from '../../util'
 import {
@@ -33,7 +37,21 @@ const baseTag = getBaseTag(data_gen)
 
 const { char } = own
 
-const { tigers_roar, chain_hit } = allBoolConditionals(key)
+const { tigers_roar, tigers_roar_hit, chain_hit } = allBoolConditionals(key)
+
+const attackOrRuptureCount = sum(
+  team.common.count.withSpecialty('attack'),
+  team.common.count.withSpecialty('rupture')
+)
+// The optimizer stores Stun on the agent being optimized. Check it here too,
+// since Veil Vulnerability reads the multiplier even outside Stun.
+const enemyStunned = max(
+  ...[member0, member1, member2].map(
+    (member) =>
+      member.withTag({ sheet: 'enemy', qt: 'cond', q: 'isStunned', dst: key })
+        .max
+  )
+)
 
 const sheet = register(
   key,
@@ -133,6 +151,16 @@ const sheet = register(
     'core_impact',
     ownBuff.combat.impact.add(
       tigers_roar.ifOn(percent(subscript(char.core, dm.core.impact)))
+    )
+  ),
+  registerBuff(
+    'ability_stun_',
+    enemyDebuff.common.stun_.add(
+      cmpGE(
+        min(char.potential, attackOrRuptureCount, enemyStunned),
+        1,
+        tigers_roar_hit.ifOn(percent(dm.ability.stun_))
+      )
     )
   ),
   registerBuff(

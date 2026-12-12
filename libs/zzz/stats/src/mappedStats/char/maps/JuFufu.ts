@@ -72,6 +72,7 @@ const dm = {
   ability: {
     max_decibels: data_gen.abilityParams[0],
     decibel_regen: data_gen.abilityParams[1],
+    stun_: data_gen.abilityParams[2],
   },
   m1: {
     crit_: data_gen.mindscapeParams[0][0],
