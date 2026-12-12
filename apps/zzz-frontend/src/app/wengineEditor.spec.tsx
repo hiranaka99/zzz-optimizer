@@ -1,36 +1,36 @@
-import { createTestSandboxStorage } from "@genshin-optimizer/common/database";
-import { initialWengine, ZzzDatabase } from "@genshin-optimizer/zzz/db";
-import { DatabaseContext } from "@genshin-optimizer/zzz/db-ui";
-import PageWengine from "@genshin-optimizer/zzz/page-wengines";
-import { theme } from "@genshin-optimizer/zzz/theme";
-import { ThemeProvider } from "@mui/material";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { createInstance } from "i18next";
-import { I18nextProvider } from "react-i18next";
-import common from "../../../../libs/common/localization/assets/locales/en/common.json";
-import charNames_gen from "../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json";
-import wengineNames_gen from "../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json";
-import disc from "../../../../libs/zzz/localization/assets/locales/en/disc.json";
-import page_wengine from "../../../../libs/zzz/localization/assets/locales/en/page_wengine.json";
-import ui from "../../../../libs/zzz/localization/assets/locales/en/ui.json";
+import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
+import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
+import PageWengine from '@genshin-optimizer/zzz/page-wengines'
+import { theme } from '@genshin-optimizer/zzz/theme'
+import { ThemeProvider } from '@mui/material'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { createInstance } from 'i18next'
+import { I18nextProvider } from 'react-i18next'
+import common from '../../../../libs/common/localization/assets/locales/en/common.json'
+import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
+import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
+import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
+import page_wengine from '../../../../libs/zzz/localization/assets/locales/en/page_wengine.json'
+import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
 
-const i18n = createInstance();
+const i18n = createInstance()
 beforeAll(async () => {
   await i18n.init({
-    lng: "en",
+    lng: 'en',
     resources: {
       en: { common, charNames_gen, disc, page_wengine, ui, wengineNames_gen },
     },
-  });
+  })
   vi.stubGlobal(
-    "ResizeObserver",
+    'ResizeObserver',
     class {
       observe() {}
       disconnect() {}
-    },
-  );
-});
-afterAll(() => vi.unstubAllGlobals());
+    }
+  )
+})
+afterAll(() => vi.unstubAllGlobals())
 
 function renderInventory(database: ZzzDatabase) {
   return render(
@@ -42,259 +42,253 @@ function renderInventory(database: ZzzDatabase) {
           <PageWengine />
         </DatabaseContext.Provider>
       </ThemeProvider>
-    </I18nextProvider>,
-  );
+    </I18nextProvider>
+  )
 }
 
 async function startAdd() {
-  const add = screen.getByRole("button", { name: "Add W-Engine" });
-  await act(async () => add.focus());
-  fireEvent.click(add);
+  const add = screen.getByRole('button', { name: 'Add W-Engine' })
+  await act(async () => add.focus())
+  fireEvent.click(add)
   const tile = await screen.findByText(
     wengineNames_gen.TheVault,
     {},
-    { timeout: 5000 },
-  );
-  fireEvent.click(tile);
-  return screen.findByRole("dialog");
+    { timeout: 5000 }
+  )
+  fireEvent.click(tile)
+  return screen.findByRole('dialog')
 }
 
-it("creates one copy only when Add W-Engine is confirmed", async () => {
-  const db = new ZzzDatabase(1, createTestSandboxStorage());
-  renderInventory(db);
-  const editor = await startAdd();
-  expect(db.wengines.values).toHaveLength(0);
-  fireEvent.click(
-    within(editor).getByRole("button", { name: "Lock W-Engine" }),
-  );
-  const owner = within(editor).getByRole("combobox", {
-    name: "W-Engine owner",
-  });
-  act(() => owner.focus());
-  fireEvent.change(owner, { target: { value: charNames_gen.Nicole } });
-  fireEvent.keyDown(owner, { key: "ArrowDown" });
-  fireEvent.keyDown(owner, { key: "Enter" });
-  expect(db.wengines.values).toHaveLength(0);
-  expect(db.chars.get("Nicole")?.equippedWengine).toBeFalsy();
+it('creates one copy only when Add W-Engine is confirmed', async () => {
+  const db = new ZzzDatabase(1, createTestSandboxStorage())
+  renderInventory(db)
+  const editor = await startAdd()
+  expect(db.wengines.values).toHaveLength(0)
+  fireEvent.click(within(editor).getByRole('button', { name: 'Lock W-Engine' }))
+  const owner = within(editor).getByRole('combobox', {
+    name: 'W-Engine owner',
+  })
+  act(() => owner.focus())
+  fireEvent.change(owner, { target: { value: charNames_gen.Nicole } })
+  fireEvent.keyDown(owner, { key: 'ArrowDown' })
+  fireEvent.keyDown(owner, { key: 'Enter' })
+  expect(db.wengines.values).toHaveLength(0)
+  expect(db.chars.get('Nicole')?.equippedWengine).toBeFalsy()
   await act(async () => {
     fireEvent.click(
-      within(editor).getByRole("button", { name: "Add W-Engine" }),
-    );
-  });
-  expect(screen.queryByRole("dialog")).toBeNull();
+      within(editor).getByRole('button', { name: 'Add W-Engine' })
+    )
+  })
+  expect(screen.queryByRole('dialog')).toBeNull()
   expect(db.wengines.values).toMatchObject([
-    { key: "TheVault", lock: true, location: "Nicole" },
-  ]);
-  expect(db.chars.get("Nicole")?.equippedWengine).toBe(
-    db.wengines.values[0].id,
-  );
-  expect(screen.getByText(wengineNames_gen.TheVault)).toBeTruthy();
-});
+    { key: 'TheVault', lock: true, location: 'Nicole' },
+  ])
+  expect(db.chars.get('Nicole')?.equippedWengine).toBe(db.wengines.values[0].id)
+  expect(screen.getByText(wengineNames_gen.TheVault)).toBeTruthy()
+})
 
 async function startEdit() {
-  const edit = screen.getByRole("button", { name: /^Edit The Vault,/ });
-  await act(async () => edit.focus());
-  fireEvent.click(edit);
+  const edit = screen.getByRole('button', { name: /^Edit The Vault,/ })
+  await act(async () => edit.focus())
+  fireEvent.click(edit)
   return screen.findByRole(
-    "dialog",
-    { name: "Edit W-Engine" },
-    { timeout: 5000 },
-  );
+    'dialog',
+    { name: 'Edit W-Engine' },
+    { timeout: 5000 }
+  )
 }
 
-it("saves edits to the same copy and reopens with the saved level, phase, lock and owner", async () => {
-  const storage = createTestSandboxStorage();
-  const db = new ZzzDatabase(1, storage);
-  const id = db.wengines.new(initialWengine("TheVault"));
-  const original = db.wengines.get(id);
-  const view = renderInventory(db);
-  const editor = within(await startEdit());
-  const level = editor.getByRole("spinbutton", { name: "Level" });
-  fireEvent.change(level, { target: { value: "12" } });
-  fireEvent.blur(level);
-  expect(db.wengines.get(id)).toEqual(original);
-  fireEvent.click(editor.getByRole("button", { name: "Phase 1" }));
-  fireEvent.click(await screen.findByRole("menuitem", { name: "Phase 2" }));
+it('saves edits to the same copy and reopens with the saved level, phase, lock and owner', async () => {
+  const storage = createTestSandboxStorage()
+  const db = new ZzzDatabase(1, storage)
+  const id = db.wengines.new(initialWengine('TheVault'))
+  const original = db.wengines.get(id)
+  const view = renderInventory(db)
+  const editor = within(await startEdit())
+  const level = editor.getByRole('spinbutton', { name: 'Level' })
+  fireEvent.change(level, { target: { value: '12' } })
+  fireEvent.blur(level)
+  expect(db.wengines.get(id)).toEqual(original)
+  fireEvent.click(editor.getByRole('button', { name: 'Phase 1' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Phase 2' }))
   fireEvent.click(
-    editor.getByRole("button", { name: "Lock W-Engine", pressed: false }),
-  );
-  fireEvent.mouseDown(editor.getByRole("combobox", { name: "W-Engine owner" }));
+    editor.getByRole('button', { name: 'Lock W-Engine', pressed: false })
+  )
+  fireEvent.mouseDown(editor.getByRole('combobox', { name: 'W-Engine owner' }))
   fireEvent.click(
-    await screen.findByRole("option", { name: charNames_gen.Nicole }),
-  );
-  expect(db.wengines.get(id)).toEqual(original);
-  expect(db.chars.get("Nicole")?.equippedWengine).toBeFalsy();
-  fireEvent.click(editor.getByRole("button", { name: "Save" }));
+    await screen.findByRole('option', { name: charNames_gen.Nicole })
+  )
+  expect(db.wengines.get(id)).toEqual(original)
+  expect(db.chars.get('Nicole')?.equippedWengine).toBeFalsy()
+  fireEvent.click(editor.getByRole('button', { name: 'Save' }))
   expect(db.wengines.values).toMatchObject([
-    { id, level: 12, phase: 2, lock: true, location: "Nicole" },
-  ]);
-  expect(db.chars.get("Nicole")?.equippedWengine).toBe(id);
-  view.unmount();
-  renderInventory(new ZzzDatabase(1, storage));
-  const reopened = within(await startEdit());
-  expect(reopened.getByDisplayValue("12")).toBeTruthy();
-  expect(reopened.getByRole("button", { name: "Phase 2" })).toBeTruthy();
+    { id, level: 12, phase: 2, lock: true, location: 'Nicole' },
+  ])
+  expect(db.chars.get('Nicole')?.equippedWengine).toBe(id)
+  view.unmount()
+  renderInventory(new ZzzDatabase(1, storage))
+  const reopened = within(await startEdit())
+  expect(reopened.getByDisplayValue('12')).toBeTruthy()
+  expect(reopened.getByRole('button', { name: 'Phase 2' })).toBeTruthy()
   expect(
-    reopened.getByRole("button", { name: "Lock W-Engine", pressed: true }),
-  ).toBeTruthy();
-  expect(reopened.getByDisplayValue(charNames_gen.Nicole)).toBeTruthy();
-});
+    reopened.getByRole('button', { name: 'Lock W-Engine', pressed: true })
+  ).toBeTruthy()
+  expect(reopened.getByDisplayValue(charNames_gen.Nicole)).toBeTruthy()
+})
 
 function watchDiscard() {
-  const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
   onTestFinished(() => {
-    confirm.mockRestore();
-  });
-  return confirm;
+    confirm.mockRestore()
+  })
+  return confirm
 }
 
-it("keeps a declined Add draft and closes it without a prompt once changes are reversed", async () => {
-  const db = new ZzzDatabase(1, createTestSandboxStorage());
-  renderInventory(db);
-  const confirm = watchDiscard();
-  const editor = await startAdd();
-  const lock = within(editor).getByRole("button", {
-    name: "Lock W-Engine",
+it('keeps a declined Add draft and closes it without a prompt once changes are reversed', async () => {
+  const db = new ZzzDatabase(1, createTestSandboxStorage())
+  renderInventory(db)
+  const confirm = watchDiscard()
+  const editor = await startAdd()
+  const lock = within(editor).getByRole('button', {
+    name: 'Lock W-Engine',
     pressed: false,
-  });
-  fireEvent.click(lock);
-  fireEvent.keyDown(lock, { key: "Escape" });
-  expect(confirm).toHaveBeenCalledOnce();
+  })
+  fireEvent.click(lock)
+  fireEvent.keyDown(lock, { key: 'Escape' })
+  expect(confirm).toHaveBeenCalledOnce()
   expect(
-    within(editor).getByRole("button", {
-      name: "Lock W-Engine",
+    within(editor).getByRole('button', {
+      name: 'Lock W-Engine',
       pressed: true,
-    }),
-  ).toBeTruthy();
-  fireEvent.click(lock);
+    })
+  ).toBeTruthy()
+  fireEvent.click(lock)
   await act(async () => {
-    fireEvent.click(within(editor).getByRole("button", { name: "Cancel" }));
-  });
-  expect(confirm).toHaveBeenCalledOnce();
-  expect(screen.queryByRole("dialog")).toBeNull();
-  expect(db.wengines.values).toHaveLength(0);
+    fireEvent.click(within(editor).getByRole('button', { name: 'Cancel' }))
+  })
+  expect(confirm).toHaveBeenCalledOnce()
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(db.wengines.values).toHaveLength(0)
   expect(document.activeElement).toBe(
-    screen.getByRole("button", { name: "Add W-Engine" }),
-  );
-});
+    screen.getByRole('button', { name: 'Add W-Engine' })
+  )
+})
 
-it("labels the editor and its controls and shows the secondary stat alongside its value", async () => {
-  const db = new ZzzDatabase(1, createTestSandboxStorage());
-  db.wengines.set("owned", initialWengine("TheVault"));
-  renderInventory(db);
-  const confirm = watchDiscard();
-  const editor = await startEdit();
-  expect(screen.getByRole("dialog", { name: "Edit W-Engine" })).toBe(editor);
+it('labels the editor and its controls and shows the secondary stat alongside its value', async () => {
+  const db = new ZzzDatabase(1, createTestSandboxStorage())
+  db.wengines.set('owned', initialWengine('TheVault'))
+  renderInventory(db)
+  const confirm = watchDiscard()
+  const editor = await startEdit()
+  expect(screen.getByRole('dialog', { name: 'Edit W-Engine' })).toBe(editor)
   expect(
-    within(editor).getByRole("button", { name: "Delete W-Engine" }),
-  ).toBeTruthy();
+    within(editor).getByRole('button', { name: 'Delete W-Engine' })
+  ).toBeTruthy()
   // The Vault's secondary stat is enerRegen_ in stats/Data/Wengine/TheVault.json.
-  expect(within(editor).getByText("Energy Regen")).toBeTruthy();
-  expect(within(editor).getByText(/^\d+(\.\d+)?%$/)).toBeTruthy();
+  expect(within(editor).getByText('Energy Regen')).toBeTruthy()
+  expect(within(editor).getByText(/^\d+(\.\d+)?%$/)).toBeTruthy()
   fireEvent.click(
-    within(editor).getByRole("button", { name: "Close W-Engine editor" }),
-  );
-  expect(confirm).not.toHaveBeenCalled();
-  expect(screen.queryByRole("dialog")).toBeNull();
+    within(editor).getByRole('button', { name: 'Close W-Engine editor' })
+  )
+  expect(confirm).not.toHaveBeenCalled()
+  expect(screen.queryByRole('dialog')).toBeNull()
   expect(document.activeElement).toBe(
-    screen.getByRole("button", { name: /^Edit The Vault,/ }),
-  );
-});
+    screen.getByRole('button', { name: /^Edit The Vault,/ })
+  )
+})
 
-it("confirms Escape before a typed level has lost focus", async () => {
-  const db = new ZzzDatabase(1, createTestSandboxStorage());
-  db.wengines.set("owned", initialWengine("TheVault"));
-  renderInventory(db);
-  const confirm = watchDiscard();
-  const editor = await startEdit();
-  const level = within(editor).getByRole<HTMLInputElement>("spinbutton", {
-    name: "Level",
-  });
-  act(() => level.focus());
-  fireEvent.change(level, { target: { value: "12" } });
-  fireEvent.keyDown(level, { key: "Escape" });
-  expect(confirm).toHaveBeenCalledWith(page_wengine.editor.discard);
-  expect(screen.getByRole("dialog")).toBe(editor);
-  expect(level.value).toBe("12");
-  confirm.mockReturnValue(true);
-  fireEvent.keyDown(level, { key: "Escape" });
-  expect(screen.queryByRole("dialog")).toBeNull();
-  expect(db.wengines.get("owned")?.level).toBe(
-    initialWengine("TheVault").level,
-  );
-});
+it('confirms Escape before a typed level has lost focus', async () => {
+  const db = new ZzzDatabase(1, createTestSandboxStorage())
+  db.wengines.set('owned', initialWengine('TheVault'))
+  renderInventory(db)
+  const confirm = watchDiscard()
+  const editor = await startEdit()
+  const level = within(editor).getByRole<HTMLInputElement>('spinbutton', {
+    name: 'Level',
+  })
+  act(() => level.focus())
+  fireEvent.change(level, { target: { value: '12' } })
+  fireEvent.keyDown(level, { key: 'Escape' })
+  expect(confirm).toHaveBeenCalledWith(page_wengine.editor.discard)
+  expect(screen.getByRole('dialog')).toBe(editor)
+  expect(level.value).toBe('12')
+  confirm.mockReturnValue(true)
+  fireEvent.keyDown(level, { key: 'Escape' })
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(db.wengines.get('owned')?.level).toBe(initialWengine('TheVault').level)
+})
 
-it("preserves the equipped copy through Cancel, Close and backdrop dismissal of an Add draft", async () => {
-  const db = new ZzzDatabase(1, createTestSandboxStorage());
-  db.wengines.set("equipped", {
-    ...initialWengine("LunarPleniluna"),
-    location: "Nicole",
-  });
-  renderInventory(db);
-  const confirm = watchDiscard();
-  const editor = await startAdd();
-  const owner = within(editor).getByRole<HTMLInputElement>("combobox", {
-    name: "W-Engine owner",
-  });
-  fireEvent.mouseDown(owner);
+it('preserves the equipped copy through Cancel, Close and backdrop dismissal of an Add draft', async () => {
+  const db = new ZzzDatabase(1, createTestSandboxStorage())
+  db.wengines.set('equipped', {
+    ...initialWengine('LunarPleniluna'),
+    location: 'Nicole',
+  })
+  renderInventory(db)
+  const confirm = watchDiscard()
+  const editor = await startAdd()
+  const owner = within(editor).getByRole<HTMLInputElement>('combobox', {
+    name: 'W-Engine owner',
+  })
+  fireEvent.mouseDown(owner)
   fireEvent.click(
-    await screen.findByRole("option", { name: charNames_gen.Nicole }),
-  );
-  for (const name of ["Cancel", "Close W-Engine editor"]) {
-    fireEvent.click(within(editor).getByRole("button", { name }));
-    expect(confirm).toHaveBeenCalledWith(page_wengine.editor.discard);
-    expect(screen.getByRole("dialog")).toBe(editor);
-    expect(owner.value).toBe(charNames_gen.Nicole);
-    expect(db.chars.get("Nicole")?.equippedWengine).toBe("equipped");
-    confirm.mockClear();
+    await screen.findByRole('option', { name: charNames_gen.Nicole })
+  )
+  for (const name of ['Cancel', 'Close W-Engine editor']) {
+    fireEvent.click(within(editor).getByRole('button', { name }))
+    expect(confirm).toHaveBeenCalledWith(page_wengine.editor.discard)
+    expect(screen.getByRole('dialog')).toBe(editor)
+    expect(owner.value).toBe(charNames_gen.Nicole)
+    expect(db.chars.get('Nicole')?.equippedWengine).toBe('equipped')
+    confirm.mockClear()
   }
-  confirm.mockReturnValue(true);
+  confirm.mockReturnValue(true)
   const backdrop = editor
     .closest('[role="presentation"]')!
-    .querySelector('[aria-hidden="true"]')!;
+    .querySelector('[aria-hidden="true"]')!
   await act(async () => {
-    fireEvent.click(backdrop);
-  });
-  expect(confirm).toHaveBeenCalledWith(page_wengine.editor.discard);
-  expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(backdrop)
+  })
+  expect(confirm).toHaveBeenCalledWith(page_wengine.editor.discard)
+  expect(screen.queryByRole('dialog')).toBeNull()
   expect(db.wengines.values).toMatchObject([
-    { id: "equipped", location: "Nicole" },
-  ]);
-  expect(db.chars.get("Nicole")?.equippedWengine).toBe("equipped");
-});
+    { id: 'equipped', location: 'Nicole' },
+  ])
+  expect(db.chars.get('Nicole')?.equippedWengine).toBe('equipped')
+})
 
-it("closes a pristine Add draft on Escape without saving or asking to discard", async () => {
-  const db = new ZzzDatabase(1, createTestSandboxStorage());
-  renderInventory(db);
-  const confirm = watchDiscard();
-  const editor = await startAdd();
-  expect(screen.getByRole("dialog", { name: "Add W-Engine" })).toBe(editor);
+it('closes a pristine Add draft on Escape without saving or asking to discard', async () => {
+  const db = new ZzzDatabase(1, createTestSandboxStorage())
+  renderInventory(db)
+  const confirm = watchDiscard()
+  const editor = await startAdd()
+  expect(screen.getByRole('dialog', { name: 'Add W-Engine' })).toBe(editor)
   expect(
-    within(editor).queryByRole("button", { name: "Delete W-Engine" }),
-  ).toBeNull();
+    within(editor).queryByRole('button', { name: 'Delete W-Engine' })
+  ).toBeNull()
   await act(async () => {
-    fireEvent.keyDown(editor, { key: "Escape" });
-  });
-  expect(confirm).not.toHaveBeenCalled();
-  expect(screen.queryByRole("dialog")).toBeNull();
-  expect(db.wengines.values).toHaveLength(0);
-});
+    fireEvent.keyDown(editor, { key: 'Escape' })
+  })
+  expect(confirm).not.toHaveBeenCalled()
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(db.wengines.values).toHaveLength(0)
+})
 
-it("treats a restored level as pristine even before the field loses focus", async () => {
-  const db = new ZzzDatabase(1, createTestSandboxStorage());
-  db.wengines.set("owned", initialWengine("TheVault"));
-  renderInventory(db);
-  const confirm = watchDiscard();
-  const editor = await startEdit();
-  const level = within(editor).getByRole<HTMLInputElement>("spinbutton", {
-    name: "Level",
-  });
-  const original = level.value;
-  act(() => level.focus());
-  fireEvent.change(level, { target: { value: "12" } });
-  fireEvent.keyDown(level, { key: "Enter" });
-  fireEvent.change(level, { target: { value: original } });
-  fireEvent.keyDown(level, { key: "Escape" });
-  expect(confirm).not.toHaveBeenCalled();
-  expect(screen.queryByRole("dialog")).toBeNull();
-});
+it('treats a restored level as pristine even before the field loses focus', async () => {
+  const db = new ZzzDatabase(1, createTestSandboxStorage())
+  db.wengines.set('owned', initialWengine('TheVault'))
+  renderInventory(db)
+  const confirm = watchDiscard()
+  const editor = await startEdit()
+  const level = within(editor).getByRole<HTMLInputElement>('spinbutton', {
+    name: 'Level',
+  })
+  const original = level.value
+  act(() => level.focus())
+  fireEvent.change(level, { target: { value: '12' } })
+  fireEvent.keyDown(level, { key: 'Enter' })
+  fireEvent.change(level, { target: { value: original } })
+  fireEvent.keyDown(level, { key: 'Escape' })
+  expect(confirm).not.toHaveBeenCalled()
+  expect(screen.queryByRole('dialog')).toBeNull()
+})
