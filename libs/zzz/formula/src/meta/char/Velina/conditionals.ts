@@ -15,4 +15,18 @@ export const conditionals = {
     min: 0,
     max: 2,
   },
+  vortexContributor: {
+    sheet: 'Velina',
+    name: 'vortexContributor',
+    type: 'num',
+    int_only: true,
+    min: 0,
+  },
+  vortexOwner: {
+    sheet: 'Velina',
+    name: 'vortexOwner',
+    type: 'num',
+    int_only: true,
+    min: 0,
+  },
 } as const
