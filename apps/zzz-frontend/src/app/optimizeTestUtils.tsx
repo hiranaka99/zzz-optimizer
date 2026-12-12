@@ -10,6 +10,7 @@ import {
   ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
 import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
+import { i18n as formulaI18n } from '@genshin-optimizer/zzz/i18n'
 import PageOptimize from '@genshin-optimizer/zzz/page-optimize'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
@@ -103,6 +104,8 @@ export async function renderOptimize(
       }
     )
   const i18n = createInstance()
+  // Ability hit parameters are looked up outside React by the formula labels.
+  formulaI18n.addResourceBundle('en', 'char_Anby_gen', char_Anby_gen)
   await i18n.init({
     lng: 'en',
     interpolation: { escapeValue: false },
@@ -148,5 +151,5 @@ export async function openBuildsTab(tab: HTMLElement) {
   await act(async () => {
     await vi.dynamicImportSettled()
   })
-  await screen.findByText('Disc Filter Config')
+  await screen.findByRole('button', { name: 'Disc filters' })
 }

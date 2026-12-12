@@ -9,7 +9,7 @@ import {
   Popper,
   Skeleton,
 } from '@mui/material'
-import { Suspense, useCallback, useState } from 'react'
+import { Suspense, useCallback, useId, useState } from 'react'
 
 export type DropdownButtonProps = Omit<ButtonProps, 'title'> & {
   title: React.ReactNode
@@ -19,9 +19,12 @@ export type DropdownButtonProps = Omit<ButtonProps, 'title'> & {
 export function DropdownButton({
   title,
   children,
-  id = 'dropdownbtn',
+  id,
   ...props
 }: DropdownButtonProps) {
+  const instanceId = useId()
+  const triggerId = id ?? instanceId
+  const menuId = `${instanceId}-menu`
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null)
   const open = Boolean(anchorEl)
   const handleClick = useCallback(
@@ -41,17 +44,17 @@ export function DropdownButton({
     >
       <Button
         {...props}
-        id={id}
-        aria-controls="basic-menu"
+        id={triggerId}
+        aria-controls={open ? menuId : undefined}
         aria-haspopup="true"
-        aria-expanded={open ? 'true' : undefined}
+        aria-expanded={open}
         onClick={handleClick}
         endIcon={<KeyboardArrowDownIcon />}
       >
         {title}
       </Button>
       <Popper
-        id="basic-menu"
+        role="presentation"
         anchorEl={anchorEl}
         open={open}
         placement="bottom-start"
@@ -86,7 +89,9 @@ export function DropdownButton({
                   {/* div needed for ClickAwayListener to function */}
                   {/* set Skeleton to be really high so the taller dropdowns can still be placed properly... */}
                   <Suspense fallback={<Skeleton width="100%" height="1000" />}>
-                    <MenuList aria-labelledby={id}>{children}</MenuList>
+                    <MenuList id={menuId} aria-labelledby={triggerId}>
+                      {children}
+                    </MenuList>
                   </Suspense>
                 </div>
               </ClickAwayListener>
