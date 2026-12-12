@@ -3,6 +3,7 @@ import { nameToKey } from '@genshin-optimizer/common/util'
 import {
   type CharacterKey,
   juFufuHeaderOnlyAbilities,
+  sigridHeaderOnlyAbilities,
 } from '@genshin-optimizer/zzz/consts'
 import type { CharacterData } from '@genshin-optimizer/zzz/dm'
 import {
@@ -42,9 +43,7 @@ function getSkillStrings(data: CharacterData['skills']) {
     'ChasingThunder',
     'SweepingCyclone',
     'CondensedCyclone',
-    'BasicAttackConvergingSpear1stStage',
-    'BasicAttackConvergingSpear2ndStage',
-    'BasicAttackConvergingSpear3rdStage',
+    ...sigridHeaderOnlyAbilities,
   ])
   return Object.fromEntries(
     Object.entries(data).map(([key, skill]) => [

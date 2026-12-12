@@ -1,4 +1,7 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import {
+  type CharacterKey,
+  sigridHeaderOnlyAbilities,
+} from '@genshin-optimizer/zzz/consts'
 import { own, Sigrid } from '@genshin-optimizer/zzz/formula'
 import { mappedStats } from '@genshin-optimizer/zzz/stats'
 import { trans } from '../../util'
@@ -15,6 +18,8 @@ function buffField(name: keyof typeof buff) {
 }
 
 const sheet = createBaseSheet(key, {
+  headerOnlyAbilities:
+    sigridHeaderOnlyAbilities satisfies readonly (keyof typeof mappedStats.char.Sigrid.basic)[],
   core: [
     {
       type: 'text',

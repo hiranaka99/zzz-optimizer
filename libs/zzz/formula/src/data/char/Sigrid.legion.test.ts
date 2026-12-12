@@ -58,12 +58,14 @@ describe('Sigrid’s Legion of the Skies', () => {
       [0, 2840],
       [1, 3340],
     ]) {
-      const result = squad([
-        { key, mindscape, stats: [initialAtk] },
-        { key: 'Nicole' },
-      ])
-      expect(result.initial(key, 'atk')).toBeCloseTo(2000)
-      expect(result.final(key, 'atk')).toBeCloseTo(expected)
+      for (const overflow of [0, 1]) {
+        const result = squad([
+          { key, mindscape, stats: [initialAtk], conds: { overflow } },
+          { key: 'Nicole' },
+        ])
+        expect(result.initial(key, 'atk')).toBeCloseTo(2000)
+        expect(result.final(key, 'atk')).toBeCloseTo(expected)
+      }
     }
     for (const mindscape of [1, 6]) {
       const solo = squad([

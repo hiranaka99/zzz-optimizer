@@ -142,3 +142,10 @@ export const juFufuHeaderOnlyAbilities = [
   'DashAttackTigerSevenFormsMountainKingsGameMomentum',
   'DashAttackTigerSevenFormsMountainKingsGameHuWei',
 ] as const
+
+// Converging Spear describes all three stages together (3.4, character/1591.json).
+export const sigridHeaderOnlyAbilities = [
+  'BasicAttackConvergingSpear1stStage',
+  'BasicAttackConvergingSpear2ndStage',
+  'BasicAttackConvergingSpear3rdStage',
+] as const
