@@ -8,7 +8,8 @@
       "executor": "@genshin-optimizer/zzz/stats:gen-stats",
       "outputs": [
         "{projectRoot}/Data/**/*",
-        "{projectRoot}/src/allStat_gen.json"
+        "{projectRoot}/src/allStat_gen.json",
+        "{projectRoot}/src/wengineStat_gen.json"
       ]
     }
   },
