@@ -16,26 +16,44 @@ import {
   percent,
   type TagMapNodeEntries,
 } from '../util'
+import { remielleStoredCount } from './remielleVoidflares'
 
-const { voidflareContributor } = allNumConditionals('Remielle', true, 0)
+const contributors = allNumConditionals('Remielle', true, 0)
+const { voidflareContributor } = contributors
 const { voidflareAnomalyDmg } = allNumConditionals('Remielle', false, 0)
-const {
-  inferredSource,
-  sourceId,
-  legacyVoidflareDamage,
-  ordinaryAvailable,
-  ordinaryHit,
-} = allStatics('Remielle')
+const statics = allStatics('Remielle')
+const { inferredSource, sourceId, legacyVoidflareDamage, ordinaryHit } = statics
 
-export { ordinaryAvailable, ordinaryHit }
+export { ordinaryHit }
 export const ordinarySourceId = sourceId.sum
 export const legacyVoidflareDmg = legacyVoidflareDamage.sum
+// 3.4 tooltip 1000033. Unconfigured slots inherit the whole-store choice.
+export const ordinarySlots = Array.from(
+  { length: mappedStats.char.Remielle.core.maxVoidflares },
+  (_, index) => {
+    const number = index + 1
+    const name = `voidflareContributor${number}`
+    const source = statics[`ordinarySource${number}`]
+    const available = statics[`ordinaryAvailable${number}`]
+    return { number, name, source, available }
+  }
+)
+export const ordinaryAvailable = cmpEq(
+  sum(...ordinarySlots.map(({ available }) => available.sum)),
+  remielleStoredCount,
+  1
+)
 // An explicit ID survives reordering and replacement. Never infer over it.
 export const ordinaryInputs = [
   sourceId.add(
     cmpEq(voidflareContributor, 0, inferredSource.sum, voidflareContributor)
   ),
   legacyVoidflareDamage.add(voidflareAnomalyDmg),
+  ...ordinarySlots.map(({ name, source }) =>
+    source.add(
+      cmpEq(contributors[name], 0, ordinarySourceId, contributors[name])
+    )
+  ),
 ]
 
 export function voidflareSources(members: readonly CharacterKey[]) {
@@ -60,8 +78,7 @@ export function ordinaryLuminizeTeamData(
     // As in Vortex, withhold sources missing a Core AP conversion.
     if (src === 'Aria') continue
     // Neither level factor has an independently verified owner.
-    const selected = prod(
-      cmpEq(ordinarySourceId, id, 1),
+    const supported = prod(
       cmpEq(own.char.lvl, own.char.lvl.withTag({ src }), 1),
       src === 'Promeia'
         ? cmpGT(
@@ -105,10 +122,17 @@ export function ordinaryLuminizeTeamData(
       own.dmg.dmg_taken_mult_.withTag({ attribute }),
       own.dmg.stunned_mult_
     )
-    entries.push(
-      ordinaryAvailable.add(selected),
-      ordinaryHit.add(cmpEq(selected, 1, hit))
-    )
+    for (const { number, source, available } of ordinarySlots) {
+      const selected = cmpGE(
+        remielleStoredCount,
+        number,
+        cmpEq(source.sum, id, supported)
+      )
+      entries.push(
+        available.add(selected),
+        ordinaryHit.add(cmpEq(selected, 1, hit))
+      )
+    }
   }
   return entries
 }

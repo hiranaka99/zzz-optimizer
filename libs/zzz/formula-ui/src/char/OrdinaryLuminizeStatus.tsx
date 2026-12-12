@@ -10,7 +10,7 @@ import {
   member0,
   member1,
   member2,
-  ordinarySourceId,
+  ordinarySlots,
   own,
   Remielle,
   remielleStoredCount,
@@ -19,7 +19,7 @@ import {
 import { Box, Select } from '@mui/material'
 import { useContext } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useCharCatalogRows, useZzzCalcContext } from '../hooks'
+import { useZzzCalcContext } from '../hooks'
 
 const { sheet, name } = Remielle.conditionals.voidflareContributor
 
@@ -30,9 +30,14 @@ export function ordinaryStore(calc: Calculator) {
     )
   )
   const options = voidflareSources([...members].filter(isMember))
-  const id = calc.compute(ordinarySourceId).val
-  const source = options.find((option) => option.id === id)
-  return { options, id, source }
+  const count = calc.compute(remielleStoredCount).val
+  const slots = ordinarySlots.slice(0, count).map((slot) => {
+    const id = calc.compute(slot.source.sum).val
+    const source = options.find((option) => option.id === id)
+    const available = !!calc.compute(slot.available.sum).val
+    return { name: slot.name, number: slot.number, id, source, available }
+  })
+  return { options, slots }
 }
 
 export function OrdinaryLuminizeStatus({
@@ -42,30 +47,29 @@ export function OrdinaryLuminizeStatus({
 }) {
   const { t } = useTranslation('char_Remielle')
   const calc = useZzzCalcContext()
-  const { rows } = useCharCatalogRows('Remielle', calc)
   const set = useContext(SetConditionalContext)
-  const selected =
-    useContext(ConditionalValuesContext).find(
-      (c) => c.sheet === sheet && c.src === sheet && c.condKey === name
+  const conditions = useContext(ConditionalValuesContext)
+  const selected = (key: string) =>
+    conditions.find(
+      (c) => c.sheet === sheet && c.src === sheet && c.condKey === key
     )?.condValue ?? 0
   if (!calc) return null
-  const { options, id, source } = ordinaryStore(calc)
+  const { options, slots } = ordinaryStore(calc)
   const agentName = (key: string) =>
     t(`charNames_gen:${key}`, { defaultValue: key })
-  const removed =
-    id && !source
-      ? voidflareSources(allCharacterKeys).find((option) => option.id === id)
-      : undefined
-  const missingName = removed ? agentName(removed.key) : String(id)
+  const missingName = (id: number) => {
+    const removed = voidflareSources(allCharacterKeys).find(
+      (option) => option.id === id
+    )
+    return removed ? agentName(removed.key) : String(id)
+  }
   const legacy = onSheet && calc.compute(legacyVoidflareDmg).val
-  const empty = calc.compute(remielleStoredCount).val === 0
-  const available = rows.some(
-    ({ entry }) => entry.name === 'assist_luminize_dmg'
-  )
-  const status = () => {
-    if (empty) return t('voidflareEmpty')
+  const individual = slots.some((slot) => selected(slot.name))
+  const slotLabel = (slot: (typeof slots)[number]) =>
+    t('voidflareSlot', { number: slot.number })
+  const status = ({ id, source, available }: (typeof slots)[number]) => {
     if (!source) {
-      if (id) return t('voidflareRemoved', { agent: missingName })
+      if (id) return t('voidflareRemoved', { agent: missingName(id) })
       return t(options.length ? 'voidflareAmbiguous' : 'voidflareMissing')
     }
     const label = t('voidflareSourceLabel', {
@@ -78,42 +82,76 @@ export function OrdinaryLuminizeStatus({
       calc.compute(own.char.lvl.withTag({ src: source.key })).val
     return `${label} · ${t(unequal ? 'voidflareLevel' : 'voidflareUnsupported')}`
   }
+  function picker(key: string, label: string) {
+    const value = selected(key)
+    return (
+      <Select
+        native
+        size="small"
+        inputProps={{ 'aria-label': label }}
+        value={value}
+        onChange={(event) =>
+          set(sheet, key, sheet, null, Number(event.target.value))
+        }
+      >
+        <option value={0}>
+          {t(key === name ? 'voidflareAuto' : 'voidflareDefault')}
+        </option>
+        {!!value && !options.some((option) => option.id === value) && (
+          <option value={value} disabled>
+            {missingName(value)}
+          </option>
+        )}
+        {options.map(({ key, id }) => (
+          <option key={key} value={id}>
+            {agentName(key)}
+          </option>
+        ))}
+      </Select>
+    )
+  }
   return (
-    <Box
-      component="span"
-      sx={{ color: available ? 'inherit' : 'warning.main' }}
-    >
-      {!onSheet && (
-        <Box component="span" sx={{ display: 'block', mb: 0.5 }}>
-          {t('voidflareSource')}
+    <Box component="span" sx={{ display: 'grid', gap: 0.5 }}>
+      {!onSheet && <span>{t('voidflareSource')}</span>}
+      {(!!options.length || !!selected(name)) &&
+        picker(name, t('voidflareSource'))}
+      {!slots.length && <span>{t('voidflareEmpty')}</span>}
+      {!!slots.length && !individual && (
+        <Box
+          component="span"
+          sx={{ color: slots[0].available ? 'inherit' : 'warning.main' }}
+        >
+          {!!slots[0].id &&
+            !slots[0].available &&
+            `${slots.map(slotLabel).join(', ')} · `}
+          {status(slots[0])}
         </Box>
       )}
-      {(!!options.length || !!selected) && (
-        <Select
-          native
-          size="small"
-          inputProps={{ 'aria-label': t('voidflareSource') }}
-          value={selected}
-          onChange={(event) =>
-            set(sheet, name, sheet, null, Number(event.target.value))
-          }
-        >
-          <option value={0}>{t('voidflareAuto')}</option>
-          {!!selected && !source && (
-            <option value={selected} disabled>
-              {missingName}
-            </option>
-          )}
-          {options.map(({ key, id }) => (
-            <option key={key} value={id}>
-              {agentName(key)}
-            </option>
-          ))}
-        </Select>
-      )}
-      <Box component="span" sx={{ display: 'block' }}>
-        {status()}
-      </Box>
+      {(options.length > 1 || individual) &&
+        slots.map((slot) => {
+          const label = slotLabel(slot)
+          return (
+            <Box
+              component="span"
+              key={slot.name}
+              sx={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 0.5,
+              }}
+            >
+              <Box
+                component="span"
+                sx={{ color: slot.available ? 'inherit' : 'warning.main' }}
+              >
+                {individual ? `${label} · ${status(slot)}` : label}
+              </Box>
+              {picker(slot.name, label)}
+            </Box>
+          )
+        })}
       {!!legacy && (
         <Box
           component="span"

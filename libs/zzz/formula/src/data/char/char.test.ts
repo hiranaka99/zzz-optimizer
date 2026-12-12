@@ -2525,6 +2525,86 @@ describe('Remielle', () => {
       ) as Record<(typeof luminize)[number][0], number>
     }
 
+    // 3.4 tooltips 1000033–34, char_Remielle_gen.json Core, M1 and M6.
+    // Calculated single-hit comparisons, not recorded in-game totals.
+    it.each([0, 1, 6])(
+      'sums the active Physical and Electric hits at M%s',
+      (mindscape) => {
+        const jane = Number(allStats.char.Jane.id)
+        const yanagi = Number(allStats.char.Yanagi.id)
+        const cast = (conds: Record<string, number>) =>
+          squad(
+            [
+              { key: 'Remielle', mindscape, conds },
+              { key: 'Jane' },
+              { key: 'Yanagi' },
+            ],
+            [
+              enemy.common.res_.physical.add(0.2),
+              enemy.common.res_.electric.add(1),
+            ]
+          )
+        const single = (voidflareContributor: number) =>
+          cast({ voidflareContributor, storedVoidflares: stored(1) })
+        const physical = single(jane)
+        const electric = single(yanagi)
+        const mixed = {
+          voidflareContributor: jane,
+          voidflareContributor2: yanagi,
+        }
+        const full = cast(mixed)
+        const two = cast({ ...mixed, storedVoidflares: stored(2) })
+        const one = cast({ ...mixed, storedVoidflares: stored(1) })
+        for (const [name] of luminize) {
+          const p = physical.formula('Remielle', name)
+          const e = electric.formula('Remielle', name)
+          expect(p).toBeGreaterThan(0)
+          if (mindscape) expect(e).toBeGreaterThan(0)
+          else expect(e).toBe(0)
+          expect(full.formula('Remielle', name)).toBeCloseTo(p + e + p)
+          expect(two.formula('Remielle', name)).toBeCloseTo(p + e)
+          expect(one.formula('Remielle', name)).toEqual(p)
+        }
+      }
+    )
+
+    it('withholds the entire cast only while an invalid slot is active', () => {
+      const jane = Number(allStats.char.Jane.id)
+      const cast = (source: SquadMember, count: number) => {
+        const conds = {
+          voidflareContributor1: jane,
+          voidflareContributor2: jane,
+          voidflareContributor3: Number(allStats.char[source.key].id),
+          storedVoidflares: stored(count),
+        }
+        return squad([
+          { key: 'Remielle', mindscape: 1, conds },
+          { key: 'Jane' },
+          source,
+        ])
+      }
+      for (const source of [
+        { key: 'Yanagi', level: 50 },
+        { key: 'Aria' },
+      ] as const) {
+        const full = cast(source, 3)
+        const two = cast(source, 2)
+        const view = full.calc.withTag({ src: 'Remielle', dst: 'Remielle' })
+        expect(
+          view
+            .listFormulas(own.listing.formulas)
+            .filter(({ tag }) => tag.name?.endsWith('_luminize_dmg'))
+        ).toEqual([])
+        for (const [name] of luminize) {
+          expect(full.formula('Remielle', name)).toBe(0)
+          expect(two.formula('Remielle', name)).toBeGreaterThan(0)
+        }
+        expect(
+          full.formula('Remielle', 'assist_specialLuminize_dmg')
+        ).toBeGreaterThan(0)
+      }
+    })
+
     it('binds a saved source to its ID and requires a supported, equal-level contributor', () => {
       const jane = Number(allStats.char.Jane.id)
       function targets(

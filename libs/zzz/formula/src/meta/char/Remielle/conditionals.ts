@@ -45,4 +45,25 @@ export const conditionals = {
     int_only: true,
     min: 0,
   },
+  voidflareContributor1: {
+    sheet: 'Remielle',
+    name: 'voidflareContributor1',
+    type: 'num',
+    int_only: true,
+    min: 0,
+  },
+  voidflareContributor2: {
+    sheet: 'Remielle',
+    name: 'voidflareContributor2',
+    type: 'num',
+    int_only: true,
+    min: 0,
+  },
+  voidflareContributor3: {
+    sheet: 'Remielle',
+    name: 'voidflareContributor3',
+    type: 'num',
+    int_only: true,
+    min: 0,
+  },
 } as const

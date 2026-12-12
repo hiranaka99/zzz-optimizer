@@ -215,6 +215,14 @@ function checkLuminize(label: string, attribute: string) {
   return damage
 }
 
+function chooseContributor(name: string, agent: string) {
+  const field = screen.getByRole('combobox', { name })
+  const option = within(field).getByRole<HTMLOptionElement>('option', {
+    name: agent,
+  })
+  fireEvent.change(field, { target: { value: option.value } })
+}
+
 // 3.4 stats/Data/Characters/{Jane,Yanagi}.json, #172 [A, B].
 it('uses one selected contributor for all ordinary Luminize skills and the saved target', async () => {
   await loadTeamSheets(['Jane', 'Yanagi'], [])
@@ -230,13 +238,7 @@ it('uses one selected contributor for all ordinary Luminize skills and the saved
   expect(screen.getByLabelText('Equipped target').textContent).toBe('')
   expect(screen.getByText(/Multiple possible sources/)).toBeTruthy()
   function choose(name: string, attribute: string) {
-    const select = screen.getByRole('combobox', {
-      name: 'Ordinary Voidflare source',
-    })
-    const option = within(select).getByRole<HTMLOptionElement>('option', {
-      name,
-    })
-    fireEvent.change(select, { target: { value: option.value } })
+    chooseContributor('Ordinary Voidflare source', name)
     for (const title of [
       label,
       remielle.ult_luminize_dmg,
@@ -252,6 +254,91 @@ it('uses one selected contributor for all ordinary Luminize skills and the saved
   const physical = choose('Jane', 'Physical')
   expect(choose('Yanagi', 'Electric')).not.toBe(physical)
   expect(choose('Jane', 'Physical')).toBe(physical)
+}, 20000)
+
+// 3.4 tooltips 1000033–34 and stats/Data/Characters/{Jane,Yanagi}.json.
+it('labels every active hit on all four ordinary totals and identifies a missing slot', async () => {
+  await loadTeamSheets(['Jane', 'Yanagi'], [])
+  const { setTeammate } = renderSheet('Remielle', 0, [], {
+    sheet: 'Remielle',
+    name: 'assist_luminize_dmg',
+    dim: 'derivedDmg',
+  })
+  setTeammate('Jane')
+  setTeammate('Yanagi', 1)
+  chooseContributor('Ordinary Voidflare source', 'Jane')
+  const label = remielle.assist_luminize_dmg
+  const repeated = checkLuminize(label, 'Physical')
+  chooseContributor('Voidflare 2', 'Yanagi')
+  const attributes = 'Physical + Electric + Physical'
+  expect(checkLuminize(label, attributes)).not.toBe(repeated)
+  for (const title of [
+    remielle.ult_luminize_dmg,
+    remielle.basic_rainbowsEnd_luminize_dmg,
+    remielle.basic_fleetingGrace_luminize_dmg,
+  ]) {
+    expect(
+      screen.getByText(title, { selector: 'li *' }).closest('li')!.textContent
+    ).toContain(`${attributes} · ${title}`)
+  }
+  setTeammate(null, 1)
+  expect(
+    screen.getByText(/Voidflare 2.*Yanagi.*no longer in the squad/)
+  ).toBeTruthy()
+  expect(screen.getByLabelText('Equipped target').textContent).toBe('')
+  expect(screen.queryByText(label, { selector: 'li *' })).toBeNull()
+  chooseContributor('Voidflare 2', 'Jane')
+  checkLuminize(label, 'Physical')
+  // Restore the squad before comparing Invitation to Bloom and Refringe.
+  setTeammate('Yanagi', 1)
+  expect(checkLuminize(label, 'Physical')).toBe(repeated)
+}, 20000)
+
+// 3.4 char_Remielle_gen.json, Core. Unset is a full store.
+it('distinguishes default, explicit counts and zero without losing inactive choices', async () => {
+  await loadTeamSheets(['Jane', 'Yanagi'], [])
+  const { setTeammate } = renderSheet('Remielle', 0, [], {
+    sheet: 'Remielle',
+    name: 'assist_luminize_dmg',
+    dim: 'derivedDmg',
+  })
+  setTeammate('Jane')
+  setTeammate('Yanagi', 1)
+  chooseContributor('Ordinary Voidflare source', 'Jane')
+  chooseContributor('Voidflare 3', 'Yanagi')
+  const score = () => screen.getByLabelText('Equipped target').textContent
+  const full = score()
+  expect(Number(full)).toBeGreaterThan(0)
+  async function count(index: number) {
+    fireEvent.click(screen.getByRole('button', { name: /Stored Voidflares/ }))
+    const choices = screen.getAllByRole('menuitem', {
+      name: /Stored Voidflares/,
+    })
+    expect(choices.map((item) => item.textContent)).toEqual(
+      ['3 (default)', '3', '2', '1', '0'].map((n) => `Stored Voidflares: ${n}`)
+    )
+    fireEvent.click(choices[index])
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+  }
+  await count(1)
+  expect(score()).toBe(full)
+  await count(2)
+  expect(screen.queryByRole('combobox', { name: 'Voidflare 3' })).toBeNull()
+  const two = checkLuminize(remielle.assist_luminize_dmg, 'Physical')
+  await count(3)
+  expect(Number(score())).toBeCloseTo(two / 2)
+  setTeammate(null)
+  expect(
+    screen.getByText(/Voidflare 1.*Jane.*no longer in the squad/)
+  ).toBeTruthy()
+  expect(score()).toBe('')
+  await count(4)
+  expect(score()).toBe('0')
+  expect(screen.getByText(/No stored Voidflares/)).toBeTruthy()
+  // Yanagi moved to the first teammate slot when Jane left.
+  setTeammate('Jane', 1)
+  await count(0)
+  expect(score()).toBe(full)
 }, 20000)
 
 // v3.4 stats/Data/Characters/{Anby,Sunbringer}.json and char_Remielle_gen.json M1.
