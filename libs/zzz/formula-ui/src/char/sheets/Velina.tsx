@@ -1,5 +1,5 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { Velina } from '@genshin-optimizer/zzz/formula'
+import { anomalyMeta, Velina } from '@genshin-optimizer/zzz/formula'
 import { mappedStats } from '@genshin-optimizer/zzz/stats'
 import { trans } from '../../util'
 import { createBaseSheet } from '../sheetUtil'
@@ -9,7 +9,7 @@ const [, ch] = trans('char', key)
 const cond = Velina.conditionals
 const buff = Velina.buffs
 
-function breezeField(name: keyof typeof buff) {
+function buffField(name: keyof typeof buff) {
   return { title: ch(name), fieldRef: buff[name].tag, showZero: true }
 }
 
@@ -17,9 +17,18 @@ const sheet = createBaseSheet(key, {
   core: [
     {
       type: 'fields',
-      fields: [breezeField('core_common_dmg_'), breezeField('core_anomMas')],
+      fields: [buffField('core_common_dmg_'), buffField('core_anomMas')],
+    },
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('windswept'),
+        metadata: anomalyMeta.conditionals.windswept,
+      },
     },
   ],
+  ability: [{ type: 'fields', fields: [buffField('ability_windswept_buff_')] }],
+  m1: [{ type: 'fields', fields: [buffField('m1_windAnomaly_resIgn_')] }],
   m4: [
     {
       type: 'conditional',
