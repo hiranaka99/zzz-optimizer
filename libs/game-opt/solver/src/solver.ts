@@ -1,7 +1,7 @@
 import type { Candidate, NumTagFree } from '@genshin-optimizer/pando/engine'
 import { prune } from '@genshin-optimizer/pando/engine'
 import type { BuildResult, CandidateGroup, Progress, Work } from './common.js'
-import { buildCount, splitThreshold } from './common.js'
+import { buildCount, minKeep, splitThreshold } from './common.js'
 import type { Command, ErrMsg, Response } from './workerHandle.js'
 
 const reportInterval = 50 // (minimum) progress report interval for solver, in ms
@@ -17,7 +17,11 @@ export interface SolverConfig<ID> {
   filter?: CandidateGroup<ID>[]
 }
 
-type WorkerInfo<ID> = { builds: BuildResult<ID>[] }
+type WorkerInfo<ID> = {
+  builds: BuildResult<ID>[]
+  remaining: number
+  stealPending: boolean
+}
 type IdleWorkers = { ty: 'idle'; workers: Set<Worker>; works?: never }
 type ExcessWorks = { ty: 'work'; workers?: never; works: Work[] }
 
@@ -105,7 +109,7 @@ export class Solver<ID extends string | number> {
             type: 'module',
           }
         )
-        this.info.set(worker, { builds: [] })
+        this.info.set(worker, { builds: [], remaining: 0, stealPending: false })
         worker.onerror = (event) =>
           this.terminate(
             event.error ?? new Error(event.message || 'Worker failed')
@@ -152,12 +156,20 @@ export class Solver<ID extends string | number> {
   }
 
   idle(worker: Worker) {
-    const { state, progress, info } = this
+    const { state } = this
     if (state.ty === 'idle') state.workers.add(worker)
-    else if (this.give(state.works, worker)) {
-      const maxKeep = progress.remaining / (info.size + 0.5) // half a portion at `Solver`
-      info.forEach((_, w) => postMsg(w, { ty: 'work?', maxKeep }))
-    } else this.state = { ty: 'idle', workers: new Set([worker]) }
+    else if (!this.give(state.works, worker))
+      this.state = { ty: 'idle', workers: new Set([worker]) }
+  }
+
+  private requestWork() {
+    if (this.state.ty !== 'idle' || !this.progress.remaining) return
+    const maxKeep = Math.max(minKeep, this.progress.remaining / this.info.size)
+    for (const [worker, info] of this.info) {
+      if (info.stealPending || info.remaining <= maxKeep) continue
+      info.stealPending = true
+      postMsg(worker, { ty: 'work?', maxKeep })
+    }
   }
 
   /** returns whether some works are given (`false` implies empty `works`) */
@@ -167,6 +179,7 @@ export class Solver<ID extends string | number> {
     let giveLen = works.findIndex((w) => (quota -= w.count) < 0) + 1
     if (giveLen > 1) giveLen -= 1
     const giving = works.splice(0, giveLen || works.length)
+    this.info.get(worker)!.remaining = giving.reduce((n, w) => n + w.count, 0)
     postMsg(worker, { ty: 'add', works: giving })
     return true
   }
@@ -181,31 +194,40 @@ export class Solver<ID extends string | number> {
         progress.failed += msg.failed
         progress.skipped += msg.skipped
         info.builds = msg.builds as BuildResult<ID>[]
+        info.remaining = msg.remaining
 
-        if (msg.idle) this.idle(worker)
+        // A stronger cutoff should reach the next assignment even when the
+        // UI progress callback is throttled.
+        const bestBuilds = [...this.info.values()].flatMap((i) => i.builds)
+        bestBuilds.sort((a, b) => b.value - a.value)
+        const threshold =
+          bestBuilds[this.topN - 1]?.value ?? Number.NEGATIVE_INFINITY
+        if (threshold > this.optThreshold) {
+          this.optThreshold = threshold
+          this.info.forEach((_, w) => postMsg(w, { ty: 'config', threshold }))
+        }
+
+        if (msg.idle && progress.remaining) this.idle(worker)
+        this.requestWork()
 
         const now = Date.now()
-        if (this.nextReport <= now || !msg.remaining) {
+        if (this.nextReport <= now || !progress.remaining) {
           this.nextReport = now + reportInterval
           this.report()
-
-          const bestBuilds = [...this.info.values()].flatMap((i) => i.builds)
-          bestBuilds.sort((a, b) => b.value - a.value)
-          const threshold =
-            bestBuilds[this.topN]?.value ?? Number.NEGATIVE_INFINITY
-          if (threshold > this.optThreshold) {
-            this.optThreshold = threshold
-            this.info.forEach((_, w) => postMsg(w, { ty: 'config', threshold }))
-          }
-
-          if (!this.progress.remaining)
-            this.finalize(bestBuilds.slice(0, this.topN))
+        }
+        if (!progress.remaining) this.finalize(bestBuilds.slice(0, this.topN))
+        break
+      }
+      case 'add': {
+        const info = this.info.get(worker)!
+        info.stealPending = false
+        if (msg.works.length) {
+          for (const work of msg.works) info.remaining -= work.count
+          this.distribute(msg.works)
+          this.requestWork()
         }
         break
       }
-      case 'add':
-        this.distribute(msg.works)
-        break
       case 'err':
         this.terminate(`${msg.msg} (Worker Error)`)
     }
