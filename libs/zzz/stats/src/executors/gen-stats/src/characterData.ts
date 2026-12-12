@@ -35,7 +35,6 @@ export function getCharactersData(): CharactersData {
       potential,
     }) => {
       const skillParams = extractSkillParams(skills)
-      const calcedParams = extractCalcedParams(skills)
       const coreParams = extractCoreParams(cores)
       const abilityParams = extractAbilityParams(cores)
       const mindscapeParams = extraMindscapeParams(mindscapes)
@@ -51,7 +50,6 @@ export function getCharactersData(): CharactersData {
         promotionStats,
         coreStats,
         skillParams,
-        calcedParams,
         coreParams,
         abilityParams,
         mindscapeParams,
@@ -87,10 +85,6 @@ function extractSkillParams(skills: CharacterData['skills']) {
                         DamagePercentageGrowth,
                         StunRatio,
                         StunRatioGrowth,
-                        SpRecovery,
-                        SpRecoveryGrowth,
-                        FeverRecovery,
-                        FeverRecoveryGrowth,
                         AttributeInfliction,
                       },
                     ]) => {
@@ -101,10 +95,6 @@ function extractSkillParams(skills: CharacterData['skills']) {
                           DamagePercentageGrowth,
                           StunRatio,
                           StunRatioGrowth,
-                          SpRecovery,
-                          SpRecoveryGrowth,
-                          FeverRecovery,
-                          FeverRecoveryGrowth,
                           AttributeInfliction,
                         }
                       }
@@ -121,47 +111,6 @@ function extractSkillParams(skills: CharacterData['skills']) {
   )
   verifyObjKeys(skillParams, allSkillKeys)
   return skillParams
-}
-
-const avatarSkillLevelIndexing = [
-  'basicLevel',
-  'specialLevel',
-  'dodgeLevel',
-  'chainLevel',
-  'PLEASE_CHECK_IF_CORRECT',
-  'PLEASE_CHECK_IF_CORRECT',
-  'assistLevel',
-]
-function extractCalcedParams(skills: CharacterData['skills']) {
-  const calcedParams = Object.fromEntries(
-    Object.entries(skills).map(([key, skill]) => {
-      return [
-        hakushinSkillMap[key],
-        Object.fromEntries(
-          skill.Description.map((desc) => {
-            return [
-              nameToKey(desc.Name),
-              (desc.Param ?? [])
-                .map((par) =>
-                  par.Desc.includes('{CAL:')
-                    ? {
-                        formula: par.Desc.replace(
-                          /AvatarSkillLevel\((\d)\)/g,
-                          (_match, index) =>
-                            avatarSkillLevelIndexing[Number.parseInt(index)]
-                        ),
-                      }
-                    : undefined
-                )
-                .filter(notEmpty),
-            ]
-          })
-        ),
-      ]
-    })
-  )
-  verifyObjKeys(calcedParams, allSkillKeys)
-  return calcedParams
 }
 
 function extractCoreParams(cores: CharacterData['cores']) {
