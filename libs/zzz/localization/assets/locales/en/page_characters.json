@@ -38,5 +38,11 @@
   "mindscapeTitle": "Mindscape",
   "mindscape": "M{{level}}",
   "characterName": "Character Name",
+  "filter": {
+    "attribute": "Attribute",
+    "rank": "Rank",
+    "rankName": "Rank {{rank}}",
+    "option": "{{name}}, {{tally}}"
+  },
   "potential": "Potential Lv. {{level}}"
 }
