@@ -923,7 +923,7 @@ it('allows alternative disc sets and clears choices independently', async () => 
 
   fireEvent.click(first)
   fireEvent.click(screen.getByRole('button', { name: 'Reset 2p' }))
-  expect(screen.getByText('2p · Any set')).toBeTruthy()
+  expect(document.activeElement).toBe(screen.getByText('2p · Any set'))
   expect(first.getAttribute('aria-pressed')).toBe('true')
   fireEvent.click(pair)
   fireEvent.click(screen.getByRole('button', { name: 'Reset 4p' }))

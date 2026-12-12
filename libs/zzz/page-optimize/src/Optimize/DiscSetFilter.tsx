@@ -33,6 +33,7 @@ import {
   useCallback,
   useContext,
   useMemo,
+  useRef,
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -58,6 +59,10 @@ export function DiscSetFilter({
   const { database } = useDatabaseContext()
   const { optConfigId, optConfig } = useContext(OptConfigContext)
   const { setFilter2, setFilter4 } = optConfig
+  const summaries = {
+    setFilter2: useRef<HTMLParagraphElement>(null),
+    setFilter4: useRef<HTMLParagraphElement>(null),
+  }
   const toggle = useCallback<ToggleSet>(
     (rule, key) => {
       database.optConfigs.set(optConfigId, (config) => ({
@@ -110,7 +115,12 @@ export function DiscSetFilter({
       <Typography variant="body2">{t('discSetHelp')}</Typography>
       {rules.map(({ key, pieces }) => (
         <Box key={key} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Typography role="status" sx={{ flex: 1, overflowWrap: 'anywhere' }}>
+          <Typography
+            ref={summaries[key]}
+            role="status"
+            tabIndex={-1}
+            sx={{ flex: 1, overflowWrap: 'anywhere' }}
+          >
             {t('discSetRule', {
               pieces,
               sets: optConfig[key].length
@@ -124,7 +134,11 @@ export function DiscSetFilter({
             startIcon={<RestartAltIcon />}
             disabled={!optConfig[key].length}
             sx={{ minHeight: 44 }}
-            onClick={() => database.optConfigs.set(optConfigId, { [key]: [] })}
+            onClick={() => {
+              // Reset disables itself. Keep keyboard navigation at this rule.
+              database.optConfigs.set(optConfigId, { [key]: [] })
+              summaries[key].current?.focus()
+            }}
           >
             {t('resetDiscSetRule', { pieces })}
           </Button>
