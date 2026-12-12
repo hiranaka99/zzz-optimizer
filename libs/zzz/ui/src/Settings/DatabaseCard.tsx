@@ -105,14 +105,19 @@ function DataCard({ index, summary }: { index: number; summary: SlotSummary }) {
       .replaceAll(':', '-')
     const JSONStr = JSON.stringify(databases[index].exportZOOD())
     const filename = `${name.trim().replaceAll(' ', '_')}_${dateStr}.json`
-    const contentType = 'application/json;charset=utf-8'
+    const blob = new Blob([JSONStr], { type: 'application/json;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.download = filename
-    a.href = `data:${contentType},${encodeURIComponent(JSONStr)}`
-    a.target = '_blank'
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
+    a.href = url
+    try {
+      document.body.appendChild(a)
+      a.click()
+    } finally {
+      a.remove()
+      // Let the browser start reading the download before releasing the URL.
+      window.setTimeout(() => URL.revokeObjectURL(url), 0)
+    }
   }
 
   const onSwap = () => {
