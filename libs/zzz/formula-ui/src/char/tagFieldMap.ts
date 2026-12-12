@@ -1,11 +1,16 @@
 import type { Tag } from '@genshin-optimizer/zzz/formula'
 import { stripCalcContextTag } from '@genshin-optimizer/zzz/formula'
+import { sheetRevision } from '../teamSheets'
 import { buildTagFieldMaps } from './buildTagFieldMaps'
 
 let tagFieldMaps: ReturnType<typeof buildTagFieldMaps> | undefined
 
+let revision = -1
 function ensureTagFieldMaps() {
-  if (!tagFieldMaps) tagFieldMaps = buildTagFieldMaps()
+  if (!tagFieldMaps || revision !== sheetRevision) {
+    tagFieldMaps = buildTagFieldMaps()
+    revision = sheetRevision
+  }
   return tagFieldMaps
 }
 

@@ -12,7 +12,7 @@ import {
   useDatabaseContext,
   useTeam,
 } from '@genshin-optimizer/zzz/db-ui'
-import { toTag } from '@genshin-optimizer/zzz/formula'
+import { calculatorForWengines, toTag } from '@genshin-optimizer/zzz/formula'
 import { useZzzCalcContext } from '@genshin-optimizer/zzz/formula-ui'
 import {
   createOptimizeConfig,
@@ -156,9 +156,13 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
         requestAnimationFrame(() => setTimeout(resolve, 0))
       })
       if (currentRun.current !== run) return
+      const searchCalc = await calculatorForWengines(calc, [
+        ...new Set(filteredWengines.map(({ key }) => key)),
+      ])
+      if (currentRun.current !== run) return
       const cfg = createOptimizeConfig({
         characterKey,
-        calc,
+        calc: searchCalc,
         frames: [{ tag: target, multiplier: 1 }],
         statFilters: optConfig.statFilters.filter((s) => !s.disabled),
         setFilter2: optConfig.setFilter2,

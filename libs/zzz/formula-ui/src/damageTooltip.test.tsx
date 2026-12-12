@@ -8,6 +8,7 @@ import {
   enemy,
   enemyDebuff,
   formulaCatalog,
+  loadFormulaSheets,
   own,
   ownBuff,
   teamData,
@@ -17,8 +18,15 @@ import {
 } from '@genshin-optimizer/zzz/formula'
 import { render } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { formulaText } from './formulaText'
+
+beforeAll(async () => {
+  await loadFormulaSheets(
+    ['Anby', 'Yixuan', 'Miyabi', 'Sunbringer'],
+    ['SteamOven']
+  )
+})
 
 type Setup = {
   /** Extra entries for the character, e.g. buffs or a W-Engine */

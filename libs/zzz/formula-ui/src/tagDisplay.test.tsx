@@ -6,19 +6,25 @@ import {
 } from '@genshin-optimizer/zzz/formula'
 import { render } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { tagFieldSubset } from './char/tagFieldMap'
+import { getCondMap, tagFieldSubset } from './char/tagFieldMap'
 import { TagDisplay } from './components/TagDisplay'
 import { TagLabel } from './components/TagLabel'
 import { TagTitle } from './components/TagTitle'
+import { loadTeamSheets } from './teamSheets'
 
 const m6RuntimeTag = () => ({
   ...Soldier0Anby.formulas.m6_additional_dmg.tag,
-  src: 'Soldier0Anby',
-  preset: 'preset0',
+  src: 'Soldier0Anby' as const,
+  preset: 'preset0' as const,
 })
 
 describe('tagFieldSubset', () => {
-  it('matches authored sheet fields when listing tags include calc context', () => {
+  it('adds authored fields and conditional labels as team and modal sheets open', async () => {
+    await loadTeamSheets(['Anby'], [])
+    expect(getCondMap().has('Anby:core_after3rdBasic')).toBe(true)
+    expect(getCondMap().has('IridescentStarsong:aftershock')).toBe(false)
+    await loadTeamSheets(['Soldier0Anby'], ['IridescentStarsong'])
+    expect(getCondMap().has('IridescentStarsong:aftershock')).toBe(true)
     const tag = m6RuntimeTag()
     expect(tagFieldSubset(tag)[0]?.fieldRef.name).toBe('m6_additional_dmg')
     expect(tagFieldSubset(tag)[0]?.title).toBeDefined()
