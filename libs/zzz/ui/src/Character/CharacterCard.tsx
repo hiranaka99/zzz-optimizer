@@ -140,6 +140,8 @@ export function CompactCharacterCard({
         <Box sx={{ display: 'flex', alignItems: 'center', pl: 1 }}>
           <Box
             component="img"
+            loading="lazy"
+            decoding="async"
             alt=""
             src={characterAsset(characterKey, 'circle')}
             sx={(theme) => ({
@@ -210,9 +212,13 @@ function CharImage({
       </Box>
       <Box
         src={`${CHARACTER_IMAGE_URL_BASE}${id}.png`}
+        alt=""
         component="img"
+        loading="lazy"
+        decoding="async"
         sx={{
           width: charCardConfig.charImgWidth,
+          aspectRatio: '684 / 356',
           height: 'auto',
           position: 'relative',
           zIndex: '2',

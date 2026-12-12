@@ -22,5 +22,7 @@ export function CharIconCircle({
 }) {
   const charAsset = characterAsset(characterKey, 'circle')
 
-  return <CharIconWrapper src={charAsset} />
+  return (
+    <CharIconWrapper loading="lazy" decoding="async" src={charAsset} alt="" />
+  )
 }

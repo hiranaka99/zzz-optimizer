@@ -127,10 +127,14 @@ export function WengineEditor({
                     <Box sx={{ position: 'relative', display: 'flex' }}>
                       <Box
                         component="img"
+                        loading="lazy"
+                        decoding="async"
                         src={img}
+                        alt=""
                         className={`grad-${wengineStat.rarity}star`}
                         sx={{
                           maxWidth: 256,
+                          aspectRatio: '1',
                           width: '100%',
                           height: 'auto',
                           borderRadius: 1,

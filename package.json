@@ -52,6 +52,7 @@
     "nx": "24.1.1",
     "prettier": "~3.10.2",
     "react-refresh": "^0.19.0",
+    "sharp": "0.35.6",
     "swc-loader": "0.2.7",
     "ts-node": "10.9.2",
     "typescript": "6.0.3",

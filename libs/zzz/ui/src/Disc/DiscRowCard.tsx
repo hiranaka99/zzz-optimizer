@@ -41,6 +41,7 @@ const Card = styled(ZCard, { shouldForwardProp: (key) => key !== 'rarity' })<{
     border: `3px solid ${theme.palette[rarityColor[rarity]].main}`,
     overflow: 'hidden',
   },
+  '& .art img': { width: '100%', height: '100%', display: 'block' },
   '& .level': {
     position: 'absolute',
     left: '50%',
@@ -124,8 +125,6 @@ export const DiscRowCard = memo(function DiscRowCard({
         <img
           alt=""
           src={discDefIcon(setKey)}
-          width="100%"
-          height="100%"
           loading="lazy"
           decoding="async"
         />

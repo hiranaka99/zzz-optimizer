@@ -175,6 +175,7 @@ export function MultiTagFieldDisplay({
   component = ListItem,
   showZero = process.env['NODE_ENV'] === 'development',
   rowSx,
+  'data-stat': stat,
   onMouseEnter,
   onMouseLeave,
   getRead,
@@ -184,6 +185,7 @@ export function MultiTagFieldDisplay({
   component?: ElementType
   showZero?: boolean
   rowSx?: SxProps<Theme>
+  'data-stat'?: string | undefined
   onMouseEnter?: () => void
   onMouseLeave?: () => void
   /** Resolve a listing `Read` instead of `read(fieldRef)`. */
@@ -239,6 +241,7 @@ export function MultiTagFieldDisplay({
 
   return (
     <Box
+      data-stat={stat}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
       component={component ?? 'div'}
@@ -349,6 +352,7 @@ export function TagFieldDisplay({
   calcRead: calcReadOverride,
   valueAdjust,
   rowSx,
+  'data-stat': stat,
   onMouseEnter,
   onMouseLeave,
 }: {
@@ -363,6 +367,7 @@ export function TagFieldDisplay({
   /** Adjust displayed value; formula tooltip still uses raw `calcRead`. */
   valueAdjust?: (value: number) => number
   rowSx?: SxProps<Theme>
+  'data-stat'?: string | undefined
   onMouseEnter?: () => void
   onMouseLeave?: () => void
 }) {
@@ -410,6 +415,7 @@ export function TagFieldDisplay({
 
   return (
     <Box
+      data-stat={stat}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
       component={component ?? 'div'}

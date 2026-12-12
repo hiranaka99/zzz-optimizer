@@ -22,7 +22,7 @@ import {
 import {
   COMMAND_BAR_BOTTOM,
   CompactCharacterCard,
-  StatHighlightContext,
+  statHighlightScope,
 } from '@genshin-optimizer/zzz/ui'
 import WarningAmberIcon from '@mui/icons-material/WarningAmber'
 import { Box, Stack, Typography, useMediaQuery, useTheme } from '@mui/material'
@@ -110,11 +110,6 @@ function CharacterSection() {
   const [editorKey, setCharacterKey] = useState<CharacterKey | undefined>(
     undefined
   )
-  const [statHighlight, setStatHighlight] = useState('')
-  const statHLContextObj = useMemo(
-    () => ({ statHighlight, setStatHighlight }),
-    [statHighlight, setStatHighlight]
-  )
   const onClick = useCallback(() => {
     character?.key && setCharacterKey(character.key)
   }, [character])
@@ -148,12 +143,13 @@ function CharacterSection() {
   const isNotXs = useMediaQuery(theme.breakpoints.up('sm'))
 
   return (
-    <StatHighlightContext.Provider value={statHLContextObj}>
+    <>
       <CharacterEditor
         characterKey={editorKey}
         onClose={() => setCharacterKey(undefined)}
       />
       <Box
+        {...statHighlightScope}
         sx={{
           display: 'grid',
           gap: 2,
@@ -207,7 +203,7 @@ function CharacterSection() {
           />
         </Box>
       )}
-    </StatHighlightContext.Provider>
+    </>
   )
 }
 

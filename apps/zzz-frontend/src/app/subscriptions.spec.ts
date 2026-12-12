@@ -1,0 +1,55 @@
+import { SandboxStorage } from '@genshin-optimizer/common/database'
+import {
+  useDataEntryBase,
+  useDataManagerSize,
+} from '@genshin-optimizer/common/database-ui'
+import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import { act, renderHook } from '@testing-library/react'
+import { expect, it, vi } from 'vitest'
+
+it('tracks hydrated inventory counts through edits and clears without listing keys', () => {
+  const storage = new SandboxStorage()
+  const engine = initialWengine('DemaraBatteryMarkII')
+  const id = new ZzzDatabase(1, storage).wengines.new(engine)
+  const { wengines } = new ZzzDatabase(1, storage)
+  const keys = vi.spyOn(wengines, 'keys', 'get')
+  const { result } = renderHook(() => ({ size: useDataManagerSize(wengines) }))
+  const initial = result.current
+  expect(initial.size).toBe(1)
+  act(() => {
+    wengines.set(id, { lock: true })
+  })
+  expect(result.current).toBe(initial)
+  act(() => {
+    wengines.set('zzz_wengine_2', engine)
+  })
+  expect(result.current.size).toBe(2)
+  act(() => {
+    wengines.remove(id)
+  })
+  expect(result.current.size).toBe(1)
+  act(() => wengines.clear())
+  expect(result.current.size).toBe(0)
+  expect(keys).not.toHaveBeenCalled()
+})
+
+it('keeps the selected Optimize agent stable across unrelated metadata edits', () => {
+  const db = new ZzzDatabase(1, new SandboxStorage())
+  const { result } = renderHook(() => ({
+    agent: useDataEntryBase(db.dbMeta, (meta) => meta.optCharKey),
+  }))
+  expect(result.current.agent).toBeUndefined()
+  act(() => {
+    db.dbMeta.set({ optCharKey: 'Anby' })
+  })
+  const selected = result.current
+  expect(selected.agent).toBe('Anby')
+  act(() => {
+    db.dbMeta.set({ lastEdit: 123, name: 'Updated' })
+  })
+  expect(result.current).toBe(selected)
+  act(() => {
+    db.dbMeta.set({ optCharKey: undefined })
+  })
+  expect(result.current.agent).toBeUndefined()
+})

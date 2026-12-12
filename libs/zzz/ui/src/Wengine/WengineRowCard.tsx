@@ -81,7 +81,7 @@ export const WengineRowCard = memo(function WengineRowCard({
           src={wengineAsset(key, 'icon')}
           loading="lazy"
           decoding="async"
-          sx={{ width: '100%', height: 'auto', display: 'block' }}
+          sx={{ width: '100%', aspectRatio: '1', display: 'block' }}
         />
         <Typography
           component="span"
@@ -120,9 +120,16 @@ export const WengineRowCard = memo(function WengineRowCard({
           </Typography>
           <Box
             component="img"
+            loading="lazy"
+            decoding="async"
             alt={`P${phase}`}
             src={wenginePhaseIcon(`p${phase}`)}
-            sx={{ height: 16, width: 'auto', flexShrink: 0 }}
+            sx={{
+              height: 16,
+              width: 44,
+              flexShrink: 0,
+              objectFit: 'contain',
+            }}
           />
         </Box>
         <StatRow

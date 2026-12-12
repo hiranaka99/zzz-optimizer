@@ -18,6 +18,8 @@ export function ScanDebugModal({ imgs }: { imgs: Record<string, string> }) {
                   <Typography>{key}</Typography>
                   <Box
                     component="img"
+                    loading="lazy"
+                    decoding="async"
                     src={url}
                     sx={{
                       maxWidth: '100%',
