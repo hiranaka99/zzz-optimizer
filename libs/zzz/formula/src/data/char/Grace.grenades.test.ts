@@ -1,4 +1,5 @@
 import { own, ownBuff } from '../util'
+import { expectEnhancedFlatDmg } from './testEnhancedAttacks'
 import { type SquadMember, squad } from './testSquad'
 
 // 3.4 HakushinData c89ce79, character/1181.json:717–974, 1594–1611
@@ -28,33 +29,49 @@ function grace({ stats = [], ...options }: Omit<SquadMember, 'key'> = {}) {
 function expectGrenade(
   build: ReturnType<typeof grace>,
   hit: string,
-  multiplier: number
+  multiplier: number | null
 ) {
   const listed = build.calc
     .withTag({ src: key, dst: key })
     .listFormulas(own.listing.formulas)
     .filter(({ tag }) => tag.name === hit)
   expect(listed.map(({ tag }) => tag.q).sort(), hit).toEqual(
-    multiplier ? ['anomBuildup', 'dazeBuildup', 'standardDmg'] : []
+    multiplier !== null ? ['anomBuildup', 'dazeBuildup', 'standardDmg'] : []
   )
   expect(build.formula(key, `${hit}:standardDmg`), hit).toBeCloseTo(
-    build.final(key, 'atk') * multiplier
+    build.final(key, 'atk') * (multiplier ?? 0)
   )
   expect(build.formula(key, `${hit}:dazeBuildup`), hit).toBe(0)
   expect(build.formula(key, `${hit}:anomBuildup`), hit).toBe(0)
 }
 
+// null means unavailable. A zero multiplier would still be listed.
+const level1 = { vortexMult: 0.875, pulseMult: 0.42 }
+const level12 = { vortexMult: 1.755, pulseMult: 0.849 }
 it.each([
-  // Potential, full Zap, Special level, Mindscape, Vortex and Pulse multipliers
-  [0, 1, 1, 0, 0, 0],
-  [1, 0, 1, 0, 0, 0.42],
-  [1, 1, 1, 0, 0.875, 0.42],
-  [6, 1, 12, 0, 1.755, 0.849],
-  [1, 1, 10, 3, 1.755, 0.849],
-  [1, 1, 8, 5, 1.755, 0.849],
+  {
+    potential: 0,
+    fullZap: 1,
+    special: 1,
+    mindscape: 0,
+    vortexMult: null,
+    pulseMult: null,
+  },
+  {
+    potential: 1,
+    fullZap: 0,
+    special: 1,
+    mindscape: 0,
+    vortexMult: null,
+    pulseMult: level1.pulseMult,
+  },
+  { potential: 1, fullZap: 1, special: 1, mindscape: 0, ...level1 },
+  { potential: 6, fullZap: 1, special: 12, mindscape: 0, ...level12 },
+  { potential: 1, fullZap: 1, special: 10, mindscape: 3, ...level12 },
+  { potential: 1, fullZap: 1, special: 8, mindscape: 5, ...level12 },
 ])(
-  'lists each available grenade once at Potential %i, full Zap %i, Special Lv. %i, M%i',
-  (potential, fullZap, special, mindscape, vortexMult, pulseMult) => {
+  'lists each available grenade once at Potential $potential, full Zap $fullZap, Special Lv. $special, M$mindscape',
+  ({ potential, fullZap, special, mindscape, vortexMult, pulseMult }) => {
     const build = grace({
       potential,
       mindscape,
@@ -66,13 +83,18 @@ it.each([
   }
 )
 
+it('applies flat DMG once only to available grenades', () => {
+  expectEnhancedFlatDmg(key, [pulse])
+  expectEnhancedFlatDmg(key, [vortex], { fullZap: 1 })
+})
+
 it('scales both grenades with ATK independently of Assist level', () => {
   const build = grace({
     skills: { special: 1, assist: 1 },
     stats: [ownBuff.combat.atk.add(500)],
   })
-  expectGrenade(build, vortex, 0.875)
-  expectGrenade(build, pulse, 0.42)
+  expectGrenade(build, vortex, level1.vortexMult)
+  expectGrenade(build, pulse, level1.pulseMult)
   const other = grace({
     skills: { special: 1, assist: 12 },
     stats: [ownBuff.combat.atk.add(500)],

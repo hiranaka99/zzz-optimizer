@@ -15,6 +15,7 @@ import {
 } from '../../util'
 import {
   dmgDazeAndAnomOverride,
+  enhancedAttackGate,
   entriesForChar,
   registerAllDmgDazeAndAnom,
 } from '../util'
@@ -28,7 +29,6 @@ const { char } = own
 const { fullZap, grenadeHit, chargeConsumed, zapConsumed, abloom } =
   allBoolConditionals(key)
 const { exSpecialHit } = allNumConditionals(key, true, 0, dm.ability.stacks)
-const enhancedKit = cmpGE(char.potential, 1, 'infer', '')
 
 const sheet = register(
   key,
@@ -83,7 +83,7 @@ const sheet = register(
       0,
       { attribute: 'electric', damageType1: 'exSpecial' },
       'atk',
-      { cond: cmpGE(fullZap.ifOn(1), 1, enhancedKit, '') }
+      ...enhancedAttackGate(fullZap)
     ),
     // 1181019 is the extra Pulse throw's direct hit (NormalSp in #78).
     // Abloom triggers separately on hit. See 1181.json:728–731, 945–974
@@ -95,7 +95,7 @@ const sheet = register(
       0,
       { attribute: 'electric', damageType1: 'special' },
       'atk',
-      { cond: enhancedKit }
+      ...enhancedAttackGate()
     )
   ),
 

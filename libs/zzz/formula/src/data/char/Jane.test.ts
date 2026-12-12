@@ -1,5 +1,8 @@
-import { formulas } from '../testFormulas'
 import { own, ownBuff } from '../util'
+import {
+  expectEnhancedFlatDmg,
+  expectExistingResultsUnchanged,
+} from './testEnhancedAttacks'
 import { type SquadMember, squad } from './testSquad'
 
 const key = 'Jane'
@@ -54,10 +57,7 @@ it.each([3, 5])(
 it('leaves existing Jane results unchanged when Onslaught unlocks', () => {
   const locked = jane({ potential: 0 })
   const unlocked = jane()
-  for (const name of Object.keys(formulas.Jane)) {
-    if (name.startsWith(`${onslaught}:`)) continue
-    expect(unlocked.formula(key, name), name).toEqual(locked.formula(key, name))
-  }
+  expectExistingResultsUnchanged(key, locked, unlocked, [onslaught])
 })
 
 it('applies each eligible DMG bonus once and keeps Clearout separate', () => {
@@ -87,13 +87,8 @@ it('applies each eligible DMG bonus once and keeps Clearout separate', () => {
   }
 })
 
-it('keeps unavailable Onslaught at zero even with flat DMG', () => {
-  const stats = [ownBuff.combat.flat_dmg.add(100)]
-  for (const result of [
-    jane({ potential: 0, stats }),
-    jane({ conds: {}, stats }),
-  ])
-    expect(result.formula(key, `${onslaught}:standardDmg`)).toEqual(0)
+it('applies flat DMG once only when Onslaught is unlocked and in Passion', () => {
+  expectEnhancedFlatDmg(key, [onslaught], { passion: 1 })
 })
 
 // ZZZ 3.4, HakushinData c89ce79, character/1261.json:1183-1186, 2110-2170.

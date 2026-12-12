@@ -13,6 +13,7 @@ import {
 } from '../../util'
 import {
   dmgDazeAndAnomOverride,
+  enhancedAttackGate,
   entriesForChar,
   registerAllDmgDazeAndAnom,
 } from '../util'
@@ -52,7 +53,7 @@ const sheet = register(
       0,
       { attribute: 'physical', damageType1: 'dodgeCounter' },
       'atk',
-      { cond: cmpGE(char.potential, 1, 'infer', '') }
+      ...enhancedAttackGate()
     )
   ),
 

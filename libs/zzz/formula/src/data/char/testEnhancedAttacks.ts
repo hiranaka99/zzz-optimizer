@@ -1,0 +1,43 @@
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import { expect } from 'vitest'
+import { formulas } from '../testFormulas'
+import { ownBuff } from '../util'
+import { squad } from './testSquad'
+
+export function expectExistingResultsUnchanged(
+  key: CharacterKey,
+  locked: ReturnType<typeof squad>,
+  unlocked: ReturnType<typeof squad>,
+  newHits: string[]
+) {
+  for (const name of Object.keys(formulas[key])) {
+    if (newHits.some((hit) => name.startsWith(`${hit}:`))) continue
+    expect(unlocked.formula(key, name), name).toEqual(locked.formula(key, name))
+  }
+}
+
+export function expectEnhancedFlatDmg(
+  key: CharacterKey,
+  hits: string[],
+  conds?: Record<string, number>
+) {
+  // Remove DEF and CRIT to measure the flat DMG contribution directly.
+  const stats = [ownBuff.combat.defIgn_.add(1)]
+  const buffed = [...stats, ownBuff.combat.flat_dmg.add(100)]
+  const locked = squad([{ key, conds, stats: buffed }], [], 'nonCrit')
+  const inactive =
+    conds && squad([{ key, potential: 1, stats: buffed }], [], 'nonCrit')
+  const active = { key, potential: 1, conds }
+  const base = squad([{ ...active, stats }], [], 'nonCrit')
+  const boosted = squad([{ ...active, stats: buffed }], [], 'nonCrit')
+  for (const hit of hits) {
+    const name = `${hit}:standardDmg`
+    expect.soft(locked.formula(key, name), `${hit} locked`).toBe(0)
+    if (inactive)
+      expect.soft(inactive.formula(key, name), `${hit} inactive`).toBe(0)
+    expect(
+      boosted.formula(key, name) - base.formula(key, name),
+      hit
+    ).toBeCloseTo(100)
+  }
+}

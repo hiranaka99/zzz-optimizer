@@ -24,6 +24,7 @@ import {
 } from '../../util'
 import {
   dmgDazeAndAnomOverride,
+  enhancedAttackGate,
   entriesForChar,
   getBaseTag,
   registerAllDmgDazeAndAnom,
@@ -43,8 +44,6 @@ const {
   assault_or_disorder_triggered,
 } = allBoolConditionals(key)
 
-const onslaughtActive = passion.ifOn(cmpGE(char.potential, 1, 1))
-
 const sheet = register(
   key,
   // Handles base stats, core stats and Mindscapes 3 + 5
@@ -63,9 +62,7 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'exSpecial', damageType2: 'dash' },
       'atk',
-      { cond: cmpGE(onslaughtActive, 1, 'infer', '') },
-      // Flat DMG is added after the conditional Base DMG.
-      ownBuff.formula.standardDmg.add(onslaughtActive)
+      ...enhancedAttackGate(passion)
     )
   ),
 

@@ -20,6 +20,7 @@ import {
 } from '../../util'
 import {
   dmgDazeAndAnomOverride,
+  enhancedAttackGate,
   entriesForChar,
   registerAllDmgDazeAndAnom,
 } from '../util'
@@ -29,7 +30,6 @@ const data_gen = allStats.char[key]
 const dm = mappedStats.char[key]
 
 const { char } = own
-const enhancedKit = { cond: cmpGE(char.potential, 1, 'infer', '') }
 
 const {
   minions_onField,
@@ -81,7 +81,7 @@ const sheet = register(
           damageType1: 'basic',
         },
         'atk',
-        enhancedKit
+        ...enhancedAttackGate()
       )
     ),
     dmgDazeAndAnomOverride(
@@ -91,7 +91,7 @@ const sheet = register(
       0,
       { attribute: 'electric', damageType1: 'basic' },
       'atk',
-      enhancedKit
+      ...enhancedAttackGate()
     ),
     // Dash attack is physical
     dmgDazeAndAnomOverride(

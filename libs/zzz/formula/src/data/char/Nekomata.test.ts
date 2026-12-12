@@ -1,5 +1,8 @@
-import { formulas } from '../testFormulas'
 import { enemyDebuff, own, ownBuff, type TagMapNodeEntries } from '../util'
+import {
+  expectEnhancedFlatDmg,
+  expectExistingResultsUnchanged,
+} from './testEnhancedAttacks'
 import { squad } from './testSquad'
 
 const key = 'Nekomata'
@@ -38,14 +41,15 @@ describe('Nekomata Dodge Counters', () => {
       expect(base.formula(key, `${fluffy}:${q}`), q).toEqual(0)
   })
 
+  it('applies flat DMG once only when Fluffy Piercing Claw is unlocked', () => {
+    expectEnhancedFlatDmg(key, [fluffy])
+  })
+
   it('preserves the saved Phantom Claws target and other results on unlock', () => {
     const base = squad([{ key }])
     const unlocked = squad([{ key, potential: 1 }])
     expect(base.formula(key, `${phantom}:standardDmg`)).toBeGreaterThan(0)
-    for (const name of Object.keys(formulas[key])) {
-      if (name.startsWith(`${fluffy}:`)) continue
-      expect(unlocked.formula(key, name), name).toEqual(base.formula(key, name))
-    }
+    expectExistingResultsUnchanged(key, base, unlocked, [fluffy])
   })
 
   // 1021019 at effective Dodge Lv. 1 and 11. M3 and M5 each add two

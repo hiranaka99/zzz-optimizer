@@ -1,5 +1,8 @@
-import { formulas } from '../testFormulas'
 import { own, ownBuff } from '../util'
+import {
+  expectEnhancedFlatDmg,
+  expectExistingResultsUnchanged,
+} from './testEnhancedAttacks'
 import { squad } from './testSquad'
 
 const key = 'Rina'
@@ -71,13 +74,14 @@ it.each([
   }
 )
 
+it('applies flat DMG once only when Cleanup is unlocked', () => {
+  expectEnhancedFlatDmg(key, cleanup)
+})
+
 it('keeps existing targets unchanged when Cleanup unlocks', () => {
   const base = squad([{ key }])
   const enhanced = squad([{ key, potential: 1 }])
-  for (const name of Object.keys(formulas.Rina)) {
-    if (name.includes('Cleanup')) continue
-    expect(enhanced.formula(key, name), name).toEqual(base.formula(key, name))
-  }
+  expectExistingResultsUnchanged(key, base, enhanced, cleanup)
 })
 
 // ZZZ Analytics 3.4 logs A–C in hiranaka99/zzz-optimizer#78, IDs 1211023–25 and 1211027.
