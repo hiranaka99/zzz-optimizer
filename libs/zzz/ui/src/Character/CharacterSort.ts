@@ -9,17 +9,17 @@ import {
   type SpecialtyKey,
 } from '@genshin-optimizer/zzz/consts'
 import type { ZzzDatabase } from '@genshin-optimizer/zzz/db'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { getCharStat } from '@genshin-optimizer/zzz/stats'
 export const characterSortKeys = ['new', 'level', 'rarity', 'name'] as const
 export type CharacterSortKey = (typeof characterSortKeys)[number]
 
 export function characterSortConfigs(
-  database: ZzzDatabase
+  database: ZzzDatabase,
+  nameOrder: Record<CharacterKey, number>
 ): SortConfigs<CharacterSortKey, CharacterKey> {
   return {
     new: (ck) => (database.chars.get(ck as CharacterKey) ? 0 : 1),
-    name: (ck) => i18n.t(ck).toString(),
+    name: (ck) => nameOrder[ck],
     level: (ck) => {
       const char = database.chars.get(ck as CharacterKey)
       return char ? char.level * (char.promotion + 1) : 0
@@ -41,16 +41,27 @@ export type CharacterFilterConfigs = FilterConfigs<
   CharacterFilterKey,
   CharacterKey
 >
+
+function normalizeName(value: string) {
+  return value.toLowerCase().replace(/[\s\p{P}]/gu, '')
+}
+
 export function characterFilterConfigs(
-  database: ZzzDatabase
+  database: ZzzDatabase,
+  names: Record<CharacterKey, string>
 ): CharacterFilterConfigs {
   return {
     attribute: (ck, filter) => filter.includes(getCharStat(ck).attribute),
     specialtyType: (ck, filter) => filter.includes(getCharStat(ck).specialty),
     rarity: (ck, filter) => filter.includes(getCharStat(ck).rarity),
-    name: (ck, filter) =>
-      filter === undefined ||
-      i18n.t(ck).toLowerCase().includes(filter.toLowerCase()),
+    name: (ck, filter = '') => {
+      const query = normalizeName(filter)
+      return (
+        !query ||
+        normalizeName(names[ck]).includes(query) ||
+        normalizeName(ck).includes(query)
+      )
+    },
     new: (ck, filter) =>
       filter === undefined ||
       filter === (database.chars.get(ck as CharacterKey) ? 'no' : 'yes'),
