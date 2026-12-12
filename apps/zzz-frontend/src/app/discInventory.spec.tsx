@@ -368,7 +368,7 @@ describe('Browsing Add W-Engine', () => {
     const checkInventory = () => {
       expect(query.value).toBe('Lunar')
       expect(screen.getByText('Rarity B')).toBeTruthy()
-      expect(screen.getByText(countText('2 of 3'))).toBeTruthy()
+      expect(screen.getByRole('status').textContent).toBe('2 of 3 W-Engines')
       expect(
         within(screen.getByRole('list'))
           .getAllByText(/\[Lunar\]/)
@@ -786,6 +786,144 @@ describe('W-Engine equipment filters', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(bar.getByDisplayValue('Inventory')).toBeTruthy()
     expect(bar.queryByDisplayValue('Zhu Yuan')).toBeNull()
+  })
+})
+
+describe('W-Engine inventory results and recovery', () => {
+  function populatedInventory(storage = new SandboxStorage()) {
+    const db = new ZzzDatabase(1, storage)
+    db.wengines.new(initialWengine('TheVault'))
+    db.wengines.new({ ...initialWengine('LunarPleniluna'), lock: true })
+    db.displayWengine.set({ sortType: 'name', ascending: true })
+    render(page(db, <PageWengine />))
+    return screen.getByRole<HTMLInputElement>('textbox')
+  }
+
+  function expectNameAscending() {
+    expect(screen.getByRole('button', { name: 'Name' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Ascending' })).toBeTruthy()
+  }
+
+  it('announces matching copies without taking search focus and recovers from a query miss', () => {
+    const search = populatedInventory()
+    const count = screen.getByRole('status')
+    act(() => search.focus())
+    fireEvent.change(search, { target: { value: 'vault' } })
+    expect(count.textContent).toBe('1 of 2 W-Engines')
+    expect(screen.getByRole('listitem').textContent).toContain(
+      wengineNames_gen.TheVault
+    )
+    fireEvent.change(search, { target: { value: 'missing' } })
+    expect(document.activeElement).toBe(search)
+    expect(count.textContent).toBe('0 of 2 W-Engines')
+    expect(screen.queryByRole('listitem')).toBeNull()
+    expect(screen.queryByText('No W-Engines yet')).toBeNull()
+    expect(
+      screen.getByRole('heading', {
+        name: 'No W-Engines match your search or filters',
+      })
+    ).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
+    expect(search.value).toBe('')
+    expect(count.textContent).toBe('2 W-Engines')
+    expect(screen.getAllByRole('listitem')).toHaveLength(2)
+    expectNameAscending()
+  })
+
+  async function filterLocked() {
+    fireEvent.click(screen.getByText('More filters'))
+    const drawer = within(await screen.findByRole('dialog'))
+    fireEvent.click(drawer.getByRole('button', { name: /^Locked / }))
+    return drawer
+  }
+
+  async function closeDrawer() {
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  }
+
+  it('announces drawer changes and resets filters without clearing the search or sort', async () => {
+    const search = populatedInventory()
+    fireEvent.change(search, { target: { value: 'vault' } })
+    const drawer = await filterLocked()
+    const count = within(
+      drawer.getByRole('heading', { name: /W-Engine filters/ })
+    ).getByRole('status')
+    expect(count.textContent).toBe('0 of 2 W-Engines')
+    fireEvent.click(drawer.getByRole('button', { name: 'Reset filters' }))
+    expect(count.textContent).toBe('1 of 2 W-Engines')
+    await closeDrawer()
+    expect(search.value).toBe('vault')
+    expect(screen.queryByText('Locked only')).toBeNull()
+    expect(screen.getByRole('listitem').textContent).toContain(
+      wengineNames_gen.TheVault
+    )
+    expectNameAscending()
+  })
+
+  it('clears only search and returns focus to the field with the locked filter still applied', async () => {
+    const search = populatedInventory()
+    await filterLocked()
+    await closeDrawer()
+    fireEvent.change(search, { target: { value: 'vault' } })
+    expect(screen.getByRole('status').textContent).toBe('0 of 2 W-Engines')
+    const clear = screen.getByRole('button', { name: 'Clear search' })
+    act(() => clear.focus())
+    fireEvent.click(clear)
+    expect(document.activeElement).toBe(search)
+    expect(search.value).toBe('')
+    expect(screen.getByText('Locked only')).toBeTruthy()
+    expect(screen.getByRole('status').textContent).toBe('1 of 2 W-Engines')
+    expect(screen.getByRole('listitem').textContent).toContain(
+      wengineNames_gen.LunarPleniluna
+    )
+    expectNameAscending()
+  })
+
+  it.each(['', 'lunar'])(
+    'clears a single filter and any query (%s) while preserving the saved copies and sort',
+    async (query) => {
+      const storage = new SandboxStorage()
+      const search = populatedInventory(storage)
+      await filterLocked()
+      await closeDrawer()
+      if (query) fireEvent.change(search, { target: { value: query } })
+      expect(screen.getByText('Locked only')).toBeTruthy()
+      expect(screen.getByRole('status').textContent).toBe('1 of 2 W-Engines')
+      const clear = screen.getByRole('button', { name: 'Clear all' })
+      act(() => clear.focus())
+      fireEvent.click(clear)
+      expect(document.activeElement).toBe(search)
+      expect(search.value).toBe('')
+      expect(screen.queryByText('Locked only')).toBeNull()
+      expect(screen.queryByText('Clear all')).toBeNull()
+      expect(screen.getAllByRole('listitem')).toHaveLength(2)
+      expectNameAscending()
+      const saved = new ZzzDatabase(1, storage)
+      expect(saved.wengines.values).toMatchObject([
+        { key: 'TheVault', lock: false },
+        { key: 'LunarPleniluna', lock: true },
+      ])
+      expect(saved.displayWengine.get()).toMatchObject({
+        sortType: 'name',
+        ascending: true,
+      })
+    }
+  )
+
+  it('points new players to Add W-Engine when there are no owned copies', () => {
+    const db = new ZzzDatabase(1, createTestDBStorage())
+    render(page(db, <PageWengine />))
+    expect(
+      screen.getByRole('heading', { name: 'No W-Engines yet' })
+    ).toBeTruthy()
+    expect(screen.getByText(/Select Add W-Engine/)).toBeTruthy()
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', { name: 'Add W-Engine' })
+        .disabled
+    ).toBe(false)
+    expect(screen.getByRole('status').textContent).toBe('0 W-Engines')
+    expect(screen.queryByText('Clear all')).toBeNull()
   })
 })
 
