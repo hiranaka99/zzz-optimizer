@@ -22,5 +22,20 @@
     "inventory": "Inventory"
   },
   "refinement": "Refinement <1>{{rank}}</1>",
-  "tcBuild": "TC Build"
+  "tcBuild": "TC Build",
+  "specialty": {
+    "attack": "Attack",
+    "stun": "Stun",
+    "anomaly": "Anomaly",
+    "support": "Support",
+    "defense": "Defense",
+    "rupture": "Rupture",
+    "armorer": "Armorer"
+  },
+  "card": {
+    "level": "Lv.{{value}}",
+    "edit": "Edit {{name}}, Level {{level}}, Phase {{phase}}",
+    "lock": "Lock {{name}}, Level {{level}}, Phase {{phase}}",
+    "unlock": "Unlock {{name}}, Level {{level}}, Phase {{phase}}"
+  }
 }

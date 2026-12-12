@@ -74,9 +74,18 @@ export default function PageWengine() {
     () => ({
       names: objKeyMap(allWengineKeys, (key) => t(`wengineNames_gen:${key}`)),
       location: t('disc:filterLocation.location'),
-      locked: t('ui:locked'),
-      unlocked: t('ui:unlocked'),
-      edit: t('edit'),
+      rank: t('disc:rank'),
+      specialties: objKeyMap(allSpecialtyKeys, (key) => t(`specialty.${key}`)),
+      level: (value: number) => t('card.level', { value }),
+      phase: (value: number) => t('ui:phase', { value }),
+      actions: (name: string, level: number, phase: number) => {
+        const copy = { name, level, phase }
+        return {
+          locked: t('card.unlock', copy),
+          unlocked: t('card.lock', copy),
+          edit: t('card.edit', copy),
+        }
+      },
     }),
     [t]
   )
