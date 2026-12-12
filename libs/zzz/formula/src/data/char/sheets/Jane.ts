@@ -22,7 +22,12 @@ import {
   team,
   teamBuff,
 } from '../../util'
-import { entriesForChar, getBaseTag, registerAllDmgDazeAndAnom } from '../util'
+import {
+  dmgDazeAndAnomOverride,
+  entriesForChar,
+  getBaseTag,
+  registerAllDmgDazeAndAnom,
+} from '../util'
 
 const key: CharacterKey = 'Jane'
 const data_gen = allStats.char[key]
@@ -38,13 +43,31 @@ const {
   assault_or_disorder_triggered,
 } = allBoolConditionals(key)
 
+const onslaughtActive = passion.ifOn(cmpGE(char.potential, 1, 1))
+
 const sheet = register(
   key,
   // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
 
   // Formulas
-  ...registerAllDmgDazeAndAnom(key, dm),
+  ...registerAllDmgDazeAndAnom(
+    key,
+    dm,
+    // ZZZ 3.4, HakushinData c89ce79, character/1261.json:1183-1186,
+    // 1305-1360, 2110-2120. Energy is managed by the player.
+    dmgDazeAndAnomOverride(
+      dm,
+      'special',
+      'EXSpecialAttackAerialSweepOnslaught',
+      0,
+      { ...baseTag, damageType1: 'exSpecial', damageType2: 'dash' },
+      'atk',
+      { cond: cmpGE(onslaughtActive, 1, 'infer', '') },
+      // Flat DMG is added after the conditional Base DMG.
+      ownBuff.formula.standardDmg.add(onslaughtActive)
+    )
+  ),
 
   ...customDmg(
     'm6_additional_dmg',
