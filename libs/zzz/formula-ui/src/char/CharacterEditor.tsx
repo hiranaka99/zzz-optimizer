@@ -140,6 +140,7 @@ export function Content({ onClose }: { onClose?: () => void }) {
           />
           <Box sx={{ px: 1 }}>
             <LevelSelect
+              focusMenu
               level={character.level}
               milestone={character.promotion}
               setBoth={({ level, milestone }) =>

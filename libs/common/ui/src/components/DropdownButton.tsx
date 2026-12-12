@@ -9,7 +9,7 @@ import {
   Popper,
   Skeleton,
 } from '@mui/material'
-import { Suspense, useCallback, useState } from 'react'
+import { Suspense, useCallback, useId, useState } from 'react'
 
 export type DropdownButtonProps = Omit<ButtonProps, 'title'> & {
   title: React.ReactNode
@@ -20,10 +20,12 @@ export type DropdownButtonProps = Omit<ButtonProps, 'title'> & {
 export function DropdownButton({
   title,
   children,
-  id = 'dropdownbtn',
+  id: suppliedId,
   focusMenu = false,
   ...props
 }: DropdownButtonProps) {
+  const generatedId = useId()
+  const id = suppliedId ?? (focusMenu ? generatedId : 'dropdownbtn')
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null)
   const open = Boolean(anchorEl)
   const handleClick = useCallback(

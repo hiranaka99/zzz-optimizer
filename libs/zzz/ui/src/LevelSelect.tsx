@@ -37,6 +37,7 @@ export function LevelSelect({
   useLow = false,
   disabled = false,
   warning = false,
+  focusMenu = false,
 }: {
   level: number
   milestone: MilestoneKey
@@ -45,6 +46,7 @@ export function LevelSelect({
   useLow?: boolean
   disabled?: boolean
   warning?: boolean
+  focusMenu?: boolean
 }) {
   const { t } = useTranslation('ui')
   const milestoneMaxLevels = useLow ? milestoneMaxLevelLow : milestoneMaxLevel
@@ -131,6 +133,7 @@ export function LevelSelect({
         />
       )}
       <DropdownButton
+        focusMenu={focusMenu}
         title={t('selectlevel')}
         sx={{ borderRadius: '4px', width: '100px', flexGrow: 1 }}
         disabled={disabled}

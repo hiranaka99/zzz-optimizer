@@ -90,6 +90,20 @@ it('saves skill changes locally before Done and retains them on reopening', asyn
   expect(screen.getByRole('button', { name: 'Basic Lv. 2' })).toBeTruthy()
 }, 70000)
 
+it('lets the keyboard enter a skill menu and dismiss just that menu', async () => {
+  const database = new ZzzDatabase(1, createTestSandboxStorage())
+  database.chars.getOrCreate('Soldier0Anby')
+  roster(database)
+  await openEditor()
+  const skill = screen.getByRole('button', { name: 'Basic Lv. 1' })
+  fireEvent.click(skill)
+  const menu = await screen.findByRole('menu')
+  expect(menu.contains(document.activeElement)).toBe(true)
+  fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+  expect(document.activeElement).toBe(skill)
+  expect(screen.getByRole('button', { name: 'Done' })).toBeTruthy()
+}, 70000)
+
 it('opens W-Engine selection from the labeled empty slot and equips the chosen item', async () => {
   const database = new ZzzDatabase(1, createTestSandboxStorage())
   database.chars.getOrCreate('Soldier0Anby')
