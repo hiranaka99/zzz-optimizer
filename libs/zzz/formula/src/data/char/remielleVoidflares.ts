@@ -1,4 +1,5 @@
 import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import { allListConditionals } from '../util'
 
 const { maxVoidflares } = mappedStats.char.Remielle.core
 
@@ -21,3 +22,20 @@ export function remielleStoredVoidflares(value: number): number {
     ? maxVoidflares
     : +remielleStoredVoidflareOptions[value - 1]
 }
+
+// The two stores have separate saved counts, both full when unset.
+const stores = allListConditionals('Remielle', remielleStoredVoidflareOptions)
+const counts = Object.fromEntries(
+  remielleStoredVoidflareOptions.map((o, i) => [
+    o,
+    remielleStoredVoidflares(i + 1),
+  ])
+)
+export const remielleStoredCount = stores['storedVoidflares'].map(
+  counts,
+  remielleStoredVoidflares(0)
+)
+export const storedSpecialVoidflares = stores['storedSpecialVoidflares'].map(
+  counts,
+  remielleStoredVoidflares(0)
+)

@@ -1,10 +1,20 @@
-import type { Document } from '@genshin-optimizer/game-opt/sheet-ui'
+import { ColorText } from '@genshin-optimizer/common/ui'
+import type { Document, TagField } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import {
+  own,
   Remielle,
   remielleStoredVoidflares,
 } from '@genshin-optimizer/zzz/formula'
+import { useTranslation } from 'react-i18next'
+import { fluxAttribute } from '../../hooks/useFluxAttribute'
+import { useZzzCalcContext } from '../../hooks/useZzzCalcContext'
 import { trans } from '../../util'
+import {
+  OrdinaryLuminizeStatus,
+  ordinaryStore,
+} from '../OrdinaryLuminizeStatus'
+import { specialStoreDocument } from '../remielleSpecialVoidflares'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Remielle'
@@ -13,23 +23,47 @@ const cond = Remielle.conditionals
 const buff = Remielle.buffs
 const formula = Remielle.formulas
 
-/** A document with one Luminize formula, titled from char_Remielle */
-function luminizeDocument(name: keyof typeof formula): Document {
+// Each occurrence edits the same saved selection, including on teammate cards.
+const phaseFlow = {
+  metadata: cond.phaseFlow,
+  label: (_: unknown, value: number) =>
+    ch(`phaseFlow.${cond.phaseFlow.list[value - 1] ?? 'inactive'}`),
+}
+const prismatic = {
+  metadata: cond.prismatic,
+  label: (_: unknown, value: number) =>
+    ch(`prismatic.${cond.prismatic.list[value - 1] ?? 'inactive'}`),
+}
+
+// An empty store scores zero. An unavailable source has no live target.
+function luminizeField(
+  name: keyof typeof formula,
+  title: TagField['title'] = <LuminizeTitle name={name} />
+): TagField {
   return {
-    type: 'fields',
-    fields: [{ title: ch(name), fieldRef: formula[name].tag }],
+    title,
+    fieldRef: formula[name].tag,
+    showZero: (calc) =>
+      calc
+        .listFormulas(own.listing.formulas)
+        .some(({ tag }) => tag.sheet === key && tag.name === name),
   }
 }
 
-/** Luminize replay: the explanation and its two inputs */
+function luminizeDocument(name: keyof typeof formula): Document {
+  return { type: 'fields', fields: [luminizeField(name)] }
+}
+
 const luminizeInputDocuments: Document[] = [
   { type: 'text', text: ch('luminizeNote') },
   {
-    type: 'conditional',
-    conditional: {
-      label: ch('voidflareAnomalyDmg'),
-      metadata: cond.voidflareAnomalyDmg,
-    },
+    type: 'fields',
+    fields: [
+      {
+        title: ch('voidflareSource'),
+        fieldValue: <OrdinaryLuminizeStatus onSheet />,
+      },
+    ],
   },
   {
     type: 'conditional',
@@ -44,9 +78,41 @@ const luminizeInputDocuments: Document[] = [
   },
 ]
 
+function LuminizeTitle({
+  name,
+  special = false,
+}: {
+  name: keyof typeof formula
+  special?: boolean
+}) {
+  // Saved targets can render without a squad calculator.
+  const calc = useZzzCalcContext()
+  const { t } = useTranslation('sheet')
+  if (!calc) return ch(name)
+  const attributes = special
+    ? [fluxAttribute(calc)]
+    : ordinaryStore(calc).slots.map((slot) =>
+        slot.available ? slot.source?.attribute : undefined
+      )
+  if (!attributes.length || attributes.includes(undefined)) return ch(name)
+  const hits =
+    new Set(attributes).size === 1 ? attributes.slice(0, 1) : attributes
+  return (
+    <ColorText color={hits.length === 1 ? hits[0] : undefined}>
+      {hits.map((attribute) => t(`attributes.${attribute}`)).join(' + ')} ·{' '}
+      {ch(name)}
+    </ColorText>
+  )
+}
+
 /** Special Voidflares: how they differ, and their Luminize for each skill */
 const specialLuminizeDocuments: Document[] = [
-  { type: 'text', text: ch('specialLuminizeNote') },
+  {
+    type: 'text',
+    text: (calc) =>
+      ch(fluxAttribute(calc) ? 'specialLuminizeNote' : 'specialLuminizeSolo'),
+  },
+  specialStoreDocument,
   {
     type: 'fields',
     fields: (
@@ -56,7 +122,7 @@ const specialLuminizeDocuments: Document[] = [
         'basic_rainbowsEnd_specialLuminize_dmg',
         'basic_fleetingGrace_specialLuminize_dmg',
       ] as const
-    ).map((name) => ({ title: ch(name), fieldRef: formula[name].tag })),
+    ).map((name) => luminizeField(name, <LuminizeTitle name={name} special />)),
   },
 ]
 
@@ -72,11 +138,11 @@ const sheet = createBaseSheet(key, {
     },
     special: {
       SpecialAttackOdeToDawnRadiantTurn: [
+        { type: 'text', text: ch('radiantTurnNote') },
         {
           type: 'conditional',
           conditional: {
-            label: ch('phaseFlow'),
-            metadata: cond.phaseFlow,
+            ...phaseFlow,
             fields: [fieldForBuff(buff.special_common_dmg_)],
           },
         },
@@ -100,6 +166,7 @@ const sheet = createBaseSheet(key, {
         },
       ],
     },
+    { type: 'text', text: ch('refringedNote') },
     {
       type: 'conditional',
       conditional: {
@@ -119,16 +186,14 @@ const sheet = createBaseSheet(key, {
     {
       type: 'conditional',
       conditional: {
-        label: ch('phaseFlow'),
-        metadata: cond.phaseFlow,
+        ...phaseFlow,
         fields: [fieldForBuff(buff.ability_dazeInc_)],
       },
     },
     {
       type: 'conditional',
       conditional: {
-        label: ch('prismatic'),
-        metadata: cond.prismatic,
+        ...prismatic,
         fields: [fieldForBuff(buff.ability_anomBuildup_)],
       },
     },
@@ -138,8 +203,7 @@ const sheet = createBaseSheet(key, {
     {
       type: 'conditional',
       conditional: {
-        label: ch('phaseFlow'),
-        metadata: cond.phaseFlow,
+        ...phaseFlow,
         fields: [
           // Not fieldForBuff: the stat label would drop "other squad members'"
           {
@@ -154,8 +218,7 @@ const sheet = createBaseSheet(key, {
     {
       type: 'conditional',
       conditional: {
-        label: ch('prismatic'),
-        metadata: cond.prismatic,
+        ...prismatic,
         fields: [
           // Not fieldForBuff: the stat label would drop "Anomaly agents'"
           {
@@ -163,15 +226,6 @@ const sheet = createBaseSheet(key, {
             fieldRef: buff.m2_anomaly_defIgn_.tag,
           },
         ],
-      },
-    },
-  ],
-  m6: [
-    {
-      type: 'conditional',
-      conditional: {
-        label: ch('m6SpecialVoidflares'),
-        metadata: cond.m6SpecialVoidflares,
       },
     },
   ],

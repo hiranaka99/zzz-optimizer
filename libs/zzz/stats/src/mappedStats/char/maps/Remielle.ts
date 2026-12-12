@@ -86,7 +86,7 @@ const dm = {
   },
   m2: {
     refringe_: data_gen.mindscapeParams[1][0],
-    /** Against Prismatic enemies */
+    /** While Prismatic is active and for the listed duration after removal */
     defIgn_: data_gen.mindscapeParams[1][1],
     duration: data_gen.mindscapeParams[1][2],
   },
@@ -148,7 +148,7 @@ const dm = {
     // <ct color=#2BAD00>{CAL:0+AvatarSkillLevel(1)*1.5,1,2}%</ct> for 60s."
     // calcedParams.special.SpecialAttackOdeToDawnRadiantTurn:
     // "{CAL:0+specialLevel*1.5,1,2}%"
-    /** Squad DMG in Phase Flow, by Special Attack level */
+    /** Squad DMG for 60s from the latest Phase Flow entry, by Special Attack level */
     common_dmg_: { base: 0, perLevel: 0.015 },
   },
 } as const

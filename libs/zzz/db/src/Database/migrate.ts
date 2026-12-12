@@ -13,8 +13,9 @@ import type {
   IZenlessObjectDescription,
   IZZZDatabase,
 } from '../Interfaces'
+import type { TeamConditional } from './DataManagers/TeamDataManager'
 
-export const currentDBVersion = 4
+export const currentDBVersion = 5
 
 export function migrateZOOD(
   zood: IZenlessObjectDescription & IZZZDatabase
@@ -123,6 +124,11 @@ export function migrateZOOD(
     for (const team of teams) {
       migrateTeamFramesToRef(team)
     }
+  })
+
+  migrateVersion(5, () => {
+    if (Array.isArray(zood['teams']))
+      for (const team of zood['teams']) splitRemielleStores(team)
   })
 
   zood.dbVersion = currentDBVersion
@@ -269,8 +275,35 @@ export function migrateStorage(storage: DBStorage) {
     }
   })
 
+  migrateVersion(5, () => {
+    for (const key of storage.keys) {
+      if (!key.startsWith('zzz_team_')) continue
+      const team = storage.get(key)
+      if (splitRemielleStores(team)) storage.set(key, team)
+    }
+  })
+
   if (storage.getString(storage.dbVersionKey) !== String(currentDBVersion))
     storage.setDBVersion(currentDBVersion)
+}
+
+/** Through v4 one count applied to both stores, including explicit zero. */
+function splitRemielleStores(
+  team: { frames?: { conditionals?: TeamConditional[] }[] } | undefined
+) {
+  if (!Array.isArray(team?.frames)) return false
+  let changed = false
+  for (const frame of team.frames) {
+    const rows = frame?.conditionals
+    if (!Array.isArray(rows)) continue
+    const stored = (name: string) =>
+      rows.find((row) => row?.sheet === 'Remielle' && row.condKey === name)
+    const count = stored('storedVoidflares')
+    if (!count || stored('storedSpecialVoidflares')) continue
+    rows.push({ ...count, condKey: 'storedSpecialVoidflares' })
+    changed = true
+  }
+  return changed
 }
 
 /** Structural only: v3 frames[].tag bag → frames[].ref. No catalog. */

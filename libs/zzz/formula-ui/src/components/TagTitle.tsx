@@ -1,6 +1,7 @@
 import { ColorText } from '@genshin-optimizer/common/ui'
 import { evalIfFunc } from '@genshin-optimizer/common/util'
 import type { Calculator as GameOptCalculator } from '@genshin-optimizer/game-opt/engine'
+import { elementalData } from '@genshin-optimizer/zzz/consts'
 import {
   Read,
   stripCalcContextTag,
@@ -11,6 +12,7 @@ import { isAbilityFormulaTag } from '../abilityTag'
 import { AbilityRowTitle } from '../char/abilityFormulaLabels'
 import { getCondMap, tagFieldSubset } from '../char/tagFieldMap'
 import { getVariant } from '../char/util'
+import { isLuminize, useFluxAttribute } from '../hooks/useFluxAttribute'
 import { useZzzCalcContext } from '../hooks/useZzzCalcContext'
 import { TagLabel } from './TagLabel'
 
@@ -77,10 +79,17 @@ export function TagTitle({
   showPercent?: boolean
   includeCond?: boolean
 }) {
+  const flux = useFluxAttribute(tag)
+  // The sheet title resolves and colors the stored hits. The catalog's
+  // Lumiflux tag is only their saved identity, even outside a squad.
+  if (isLuminize(tag)) return <TagTitleContent tag={tag} />
+  // Match CharBase's generic damage title without changing the saved read.
+  const generic = flux && tag.name === 'standardDmgInst'
   return (
-    <ColorText color={getVariant(tag)}>
+    <ColorText color={flux ?? getVariant(tag)}>
+      {flux && !generic && `${elementalData[flux]} · `}
       <TagTitleContent
-        tag={tag}
+        tag={generic ? { ...tag, et: 'own', attribute: flux } : tag}
         showPercent={showPercent}
         includeCond={includeCond}
       />

@@ -8,6 +8,7 @@ import {
   OptFormulaSections,
   OptTargetDebugHelp,
   OptTargetSelectedLabel,
+  OrdinaryLuminizeStatus,
   refFromJoinedRow,
   useCharCatalogRows,
   useOptCategoryCollapse,
@@ -63,6 +64,15 @@ export function OptSelector() {
         justifyContent: 'flex-start',
       }}
     >
+      {characterKey === 'Remielle' && (
+        <Box
+          sx={{ px: 2, py: 1, typography: 'body2' }}
+          onClick={(event) => event.stopPropagation()}
+          onKeyDown={(event) => event.stopPropagation()}
+        >
+          <OrdinaryLuminizeStatus />
+        </Box>
+      )}
       {characterKey && (
         <OptFormulaSections
           statRows={statRows}

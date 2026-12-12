@@ -25,6 +25,7 @@ import {
 } from '@genshin-optimizer/zzz/stats'
 import {
   anomalyDmgAttribute,
+  anomalyEffectMult,
   type DisorderAttribute,
   disorderBase,
   timedDisorderMult,
@@ -54,6 +55,7 @@ import {
   percent,
   type TagMapNodeEntries,
 } from '../util'
+import { remielleDirectDmg } from './remielleFlux'
 
 type AbilityScalingType = SkillKey
 type MappedStats = Record<AbilityScalingType, Record<string, SkillParam[]>>
@@ -174,7 +176,9 @@ export function dmgDazeAndAnom(
       ? customSheerDmg(name, dmgTag, dmg, arg)
       : stat === 'def'
         ? customSharpDmg(name, dmgTag, dmg, arg)
-        : customDmg(name, dmgTag, dmg, arg),
+        : dmgTag.attribute === 'lumiflux'
+          ? remielleDirectDmg(name, dmgTag, dmg)
+          : customDmg(name, dmgTag, dmg, arg),
     customDaze(name, dmgTag, daze, arg),
     customAnomalyBuildup(name, dmgTag, anom, arg),
     // Apply buffs one time, since all of these custom instances will share a name
@@ -458,7 +462,8 @@ function genericDamage({ specialty, attribute }: CharacterDatum) {
       { attribute, damageType1: 'sheer' },
       prod(multiplier, own.final.sheerForce)
     )
-  return customDmg(
+  const damage = attribute === 'lumiflux' ? remielleDirectDmg : customDmg
+  return damage(
     'standardDmgInst',
     { attribute },
     prod(multiplier, own.final.atk)
@@ -507,7 +512,8 @@ export function entriesForChar(data_gen: CharacterDatum): TagMapNodeEntries {
           hitDmgPart('windbite', vortexAddition),
           'vortex'
         ),
-        own.final.atk
+        own.final.atk,
+        anomalyEffectMult
       ),
       { cond: vortexListing }
     )
@@ -564,8 +570,7 @@ export function entriesForChar(data_gen: CharacterDatum): TagMapNodeEntries {
               percent(1),
               own.final.anom_mv_mult_
             ),
-            // Only Attribute Anomaly DMG, not Disorder, Vortex or Abloom
-            sum(percent(1), own.final.anomEffect_)
+            anomalyEffectMult
           )
         )
       : []),
@@ -606,7 +611,8 @@ export function entriesForChar(data_gen: CharacterDatum): TagMapNodeEntries {
               0,
               percent(1),
               own.final.anom_mv_mult_
-            )
+            ),
+            anomalyEffectMult
           ),
           { cond: cmpEq(own.final.anom_mv_mult_, 0, '', 'infer') }
         )

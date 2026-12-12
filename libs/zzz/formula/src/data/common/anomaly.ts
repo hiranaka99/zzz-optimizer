@@ -36,6 +36,13 @@ export const squadWindswept = memberWindswept.withTag({
 }).max
 export const ifWindswept = (bonus: NumNode) => cmpGE(squadWindswept, 1, bonus)
 
+// 3.4 tooltips_gen.json:87–93,136–137,385–399. Refringe stays with the
+// original Anomaly for Disorder, the active one for Abloom and the non-Wind
+// one settled by Vortex. Read it on the contributor before adding flat DMG
+// (e.g. Yanagi's separate AP term, char_Yanagi_gen.json:95,124).
+// https://zzz.gachabase.net/guides/1/covenant-of-dayat-remielle-dan-guide (Refringe)
+export const anomalyEffectMult = sum(percent(1), own.final.anomEffect_)
+
 /** An Attribute Anomaly, with Miyabi's Frost apart from Freeze */
 export type DisorderAttribute = AttributeAnomalyKey | 'frost'
 
@@ -107,7 +114,7 @@ export function disorderBase(attribute: DisorderAttribute): NumNode {
           hitDmgMult(sum(hitDmgPart('base', 1), additional))
         )
       : timedDisorderMult(attribute, isFrost ? 6 : 4.5, additional, 'disorder')
-  return prod(mult, own.final.atk)
+  return prod(mult, own.final.atk, anomalyEffectMult)
 }
 
 export default register(
