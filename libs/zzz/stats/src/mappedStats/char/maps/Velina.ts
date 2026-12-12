@@ -43,6 +43,15 @@ const dm = {
     AssistFollowUpNegotiationTechniques:
       data_gen.skillParams['assist']['AssistFollowUpNegotiationTechniques'],
   },
+  // CNPRODWin3.4.0 rev 21230404, M6 -> 15611104. The first three
+  // description parameters concern Windbite, ending with its cooldown.
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AvatarTalentTemplateTb.json#L6030-L6041
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L17579-L17584
+  m6: {
+    wind_anomBuildup_: data_gen.mindscapeParams[5][3],
+    windsweptPerSecond_: data_gen.mindscapeParams[5][4],
+    maxWindswept_: data_gen.mindscapeParams[5][5],
+  },
 } as const
 
 export default dm

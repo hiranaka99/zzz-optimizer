@@ -15,4 +15,11 @@ export const conditionals = {
     min: 0,
     max: 2,
   },
+  previousWindsweptSeconds: {
+    sheet: 'Velina',
+    name: 'previousWindsweptSeconds',
+    type: 'num',
+    int_only: false,
+    min: 0,
+  },
 } as const
