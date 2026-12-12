@@ -511,7 +511,9 @@ it('reaches and edits the final W-Engine without mounting the whole inventory', 
   expect(saved.get(lastId)).toMatchObject({ lock: true, location: 'Nicole' })
   expect(saved.get(otherId)).toMatchObject({ lock: false, location: '' })
   fireEvent.click(screen.getByRole('button', { name: `Edit ${copy}` }))
-  const editor = within(await screen.findByRole('dialog'))
+  const editor = within(
+    await screen.findByRole('dialog', { name: 'Edit W-Engine' })
+  )
   expect(editor.getByText('[Magnetic Storm] Charlie')).toBeTruthy()
   expect(editor.getByText('Phase 2')).toBeTruthy()
 })
@@ -1014,8 +1016,10 @@ describe('W-Engine inventory results and recovery', () => {
   })
 
   async function filterLocked() {
-    fireEvent.click(screen.getByText('More filters'))
-    const drawer = within(await screen.findByRole('dialog'))
+    fireEvent.click(screen.getByRole('button', { name: 'More filters' }))
+    const drawer = within(
+      await screen.findByRole('dialog', { name: 'W-Engine filters' })
+    )
     fireEvent.click(drawer.getByRole('button', { name: /^Locked / }))
     return drawer
   }
@@ -1051,7 +1055,7 @@ describe('W-Engine inventory results and recovery', () => {
     fireEvent.change(search, { target: { value: 'vault' } })
     expect(screen.getByRole('status').textContent).toBe('0 of 2 W-Engines')
     const clear = screen.getByRole('button', { name: 'Clear search' })
-    act(() => clear.focus())
+    await act(async () => clear.focus())
     fireEvent.click(clear)
     expect(document.activeElement).toBe(search)
     expect(search.value).toBe('')
@@ -1074,7 +1078,7 @@ describe('W-Engine inventory results and recovery', () => {
       expect(screen.getByText('Locked only')).toBeTruthy()
       expect(screen.getByRole('status').textContent).toBe('1 of 2 W-Engines')
       const clear = screen.getByRole('button', { name: 'Clear all' })
-      act(() => clear.focus())
+      await act(async () => clear.focus())
       fireEvent.click(clear)
       expect(document.activeElement).toBe(search)
       expect(search.value).toBe('')
