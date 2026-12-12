@@ -52,22 +52,32 @@ async function processMsg(msg: Command): Promise<Response | undefined> {
   }
 }
 
+const sliceMs = 16
 let running = false
 async function processAllWorks(): Promise<Response | undefined> {
   if (running) return // only one runner at a time
   running = true
-  let idle: boolean
-  do {
-    // Suspend here in case a new config/work stealing is sent over
-    //
-    // Make sure to use task-based suspensions. Microtask-based ones
-    // will simply continue this loop.
-    await new Promise((r) => setTimeout(r))
+  let channel: MessageChannel | undefined
+  try {
+    while (worker.hasWork()) {
+      const deadline = performance.now() + sliceMs
+      do {
+        worker.compute()
+      } while (worker.hasWork() && performance.now() < deadline)
+      if (!worker.hasWork()) break
+      postMessage({ ty: 'progress', idle: false, ...worker.resetProgress() })
 
-    idle = worker.subworks.length <= 1 // will `idle` after `process`, send msg first
-    postMessage({ ty: 'progress', idle, ...worker.resetProgress() })
-    worker.compute()
-  } while (worker.hasWork())
-  running = false
-  return { ty: 'progress', idle: !idle, ...worker.resetProgress() } // `idle` if not already
+      // Let config and steal messages run without the nested timer clamp.
+      const { port1, port2 } = (channel ??= new MessageChannel())
+      await new Promise<void>((resume) => {
+        port1.onmessage = () => resume()
+        port2.postMessage(null)
+      })
+    }
+    return { ty: 'progress', idle: true, ...worker.resetProgress() }
+  } finally {
+    channel?.port1.close()
+    channel?.port2.close()
+    running = false
+  }
 }

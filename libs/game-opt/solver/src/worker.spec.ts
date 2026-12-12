@@ -28,6 +28,91 @@ test('a late broadcast cannot lower a stronger local cutoff', () => {
   expect(worker.resetProgress().builds).toEqual([])
 })
 
+test('queued groups are pruned with the latest broadcast before evaluation', () => {
+  const worker = new Worker({
+    nodes: [read({ q: 'score' }, 'sum')],
+    minimum: [0],
+    candidates: [
+      [
+        { id: 1, score: 9 },
+        { id: 2, score: 8 },
+      ],
+    ],
+    topN: 2,
+  })
+  worker.add([{ ids: [[1, 2]], count: 2 }])
+  worker.setOptThreshold(9)
+  worker.compute()
+  expect(worker.resetProgress()).toMatchObject({
+    computed: 1,
+    skipped: 1,
+    remaining: 0,
+    builds: [{ ids: [1], value: 9 }],
+  })
+})
+
+test('a better score prunes weaker groups in the same slice before reporting', () => {
+  const worker = new Worker({
+    nodes: [read({ q: 'score' }, 'sum')],
+    minimum: [0],
+    candidates: [
+      [
+        { id: 1, score: 9 },
+        { id: 2, score: 8 },
+        { id: 3, score: 7 },
+      ],
+    ],
+    topN: 1,
+  })
+  for (const id of [1, 2, 3]) worker.add([{ ids: [[id]], count: 1 }])
+  while (worker.hasWork()) worker.compute()
+  expect(worker.resetProgress()).toMatchObject({
+    computed: 1,
+    skipped: 2,
+    remaining: 0,
+    builds: [{ ids: [1], value: 9 }],
+  })
+})
+
+test('a warmed evaluator handles fresh candidates without compiling again', () => {
+  const worker = new Worker({
+    nodes: [read({ q: 'score' }, 'sum')],
+    minimum: [0],
+    candidates: [
+      [
+        { id: 1, score: 9 },
+        { id: 2, score: 8 },
+        { id: 3, score: 8.5 },
+        { id: 4, score: 10 },
+      ],
+    ],
+    topN: 4,
+  })
+  worker.add([{ ids: [[1, 2]], count: 2 }])
+  worker.compute()
+  worker.setOptThreshold(8)
+  worker.add([{ ids: [[3, 4]], count: 2 }])
+  try {
+    vi.stubGlobal(
+      'Function',
+      new Proxy(Function, {
+        construct() {
+          throw new Error('Unexpected dynamic compilation after warmup')
+        },
+      })
+    )
+    worker.compute()
+  } finally {
+    vi.unstubAllGlobals()
+  }
+  expect(worker.resetProgress().builds).toEqual([
+    { ids: [4], value: 10 },
+    { ids: [1], value: 9 },
+    { ids: [3], value: 8.5 },
+    { ids: [2], value: 8 },
+  ])
+})
+
 test('Worker', () => {
   const readA = read({ q: 'a' }, 'sum')
   const readB = read({ q: 'b' }, 'sum')
