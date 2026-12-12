@@ -27,6 +27,8 @@ const dm = {
       data_gen.skillParams['special']['SpecialAttackAerialSweep'],
     EXSpecialAttackAerialSweepClearout:
       data_gen.skillParams['special']['EXSpecialAttackAerialSweepClearout'],
+    EXSpecialAttackAerialSweepOnslaught:
+      data_gen.skillParams['special']['EXSpecialAttackAerialSweepOnslaught'],
   },
   chain: {
     ChainAttackFlowersOfSin:
