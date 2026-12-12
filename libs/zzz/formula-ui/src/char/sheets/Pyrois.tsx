@@ -11,6 +11,10 @@ const buff = Pyrois.buffs
 const { stacksFromContamination, stacksFromSwordstorm } =
   mappedStats.char[key].m6
 
+function buffField(name: keyof typeof buff) {
+  return { title: ch(name), fieldRef: buff[name].tag }
+}
+
 const sheet = createBaseSheet(key, {
   core: [
     {
@@ -18,12 +22,7 @@ const sheet = createBaseSheet(key, {
       conditional: {
         label: ch('mirage'),
         metadata: cond.mirage,
-        fields: [
-          {
-            title: ch('core_mirage_ult_crit_dmg_'),
-            fieldRef: buff.core_mirage_ult_crit_dmg_.tag,
-          },
-        ],
+        fields: [buffField('core_mirage_ult_crit_dmg_')],
       },
     },
     {
@@ -32,14 +31,8 @@ const sheet = createBaseSheet(key, {
         label: ch('sunflare'),
         metadata: cond.sunflare,
         fields: [
-          {
-            title: ch('core_sunflare_enerRegen_'),
-            fieldRef: buff.core_sunflare_enerRegen_.tag,
-          },
-          {
-            title: ch('core_sunflare_common_dmg_'),
-            fieldRef: buff.core_sunflare_common_dmg_.tag,
-          },
+          buffField('core_sunflare_enerRegen_'),
+          buffField('core_sunflare_common_dmg_'),
         ],
       },
     },
@@ -53,32 +46,21 @@ const sheet = createBaseSheet(key, {
     {
       type: 'fields',
       fields: [
-        {
-          title: ch('core_contamination_addlMult_'),
-          fieldRef: buff.core_contamination_addlMult_.tag,
-        },
-        {
-          title: ch('core_totalize_addlMult_'),
-          fieldRef: buff.core_totalize_addlMult_.tag,
-        },
+        buffField('core_contamination_addlMult_'),
+        buffField('core_totalize_addlMult_'),
       ],
     },
   ],
   ability: [
     {
       type: 'fields',
-      fields: [
-        {
-          title: ch('ability_crit_dmg_'),
-          fieldRef: buff.ability_crit_dmg_.tag,
-        },
-      ],
+      fields: [buffField('ability_crit_dmg_')],
     },
   ],
   m1: [
     {
       type: 'fields',
-      fields: [{ title: ch('m1_crit_'), fieldRef: buff.m1_crit_.tag }],
+      fields: [buffField('m1_crit_')],
     },
   ],
   m4: [
@@ -93,7 +75,7 @@ const sheet = createBaseSheet(key, {
       conditional: {
         label: ch('sunsHaloShield'),
         metadata: cond.sunsHaloShield,
-        fields: [{ title: ch('m4_dazeInc_'), fieldRef: buff.m4_dazeInc_.tag }],
+        fields: [buffField('m4_dazeInc_')],
       },
     },
   ],
@@ -118,14 +100,8 @@ const sheet = createBaseSheet(key, {
     {
       type: 'fields',
       fields: [
-        {
-          title: ch('m6_radiantEdge_addlMult_'),
-          fieldRef: buff.m6_radiantEdge_addlMult_.tag,
-        },
-        {
-          title: ch('m6_contamination_addlMult_'),
-          fieldRef: buff.m6_contamination_addlMult_.tag,
-        },
+        buffField('m6_radiantEdge_addlMult_'),
+        buffField('m6_contamination_addlMult_'),
       ],
     },
   ],

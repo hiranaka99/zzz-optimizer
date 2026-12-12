@@ -1,85 +1,181 @@
-import { isTagField } from '@genshin-optimizer/game-opt/sheet-ui'
-import { anomalyMeta, Pyrois } from '@genshin-optimizer/zzz/formula'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { render } from '@testing-library/react'
-import { beforeAll, expect, it } from 'vitest'
-import english from '../../../localization/assets/locales/en/char_Pyrois.json'
-import { TagTitle } from '../components/TagTitle'
+import type { Calculator } from '@genshin-optimizer/game-opt/engine'
+import { CalcContext, TagContext } from '@genshin-optimizer/game-opt/formula-ui'
 import {
-  fieldsFromDocument,
-  kitDocumentsForMindscape,
-} from '../teammate/teamBuffDocuments'
+  ConditionalValuesContext,
+  SetConditionalContext,
+  type SetConditionalFunc,
+  SrcDstDisplayContext,
+} from '@genshin-optimizer/game-opt/sheet-ui'
+import { initialCharacterData } from '@genshin-optimizer/zzz/db'
+import {
+  charTagMapNodeEntries,
+  conditionalEntries,
+  enemy,
+  own,
+  teamData,
+  withMember,
+  zzzCalculatorWithEntries,
+} from '@genshin-optimizer/zzz/formula'
+import { i18n } from '@genshin-optimizer/zzz/i18n'
+import { theme } from '@genshin-optimizer/zzz/theme'
+import { ThemeProvider } from '@mui/material'
+import { fireEvent, render, within } from '@testing-library/react'
+import { afterAll, beforeAll, expect, it, vi } from 'vitest'
+import generated from '../../../dm-localization/assets/locales/en/char_Pyrois_gen.json'
+import english from '../../../localization/assets/locales/en/char_Pyrois.json'
+import sheetLabels from '../../../localization/assets/locales/en/sheet.json'
+import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
 import { incompleteCharSheets } from './incompleteSheets'
-import { charSheets } from './sheets'
 
 beforeAll(() => {
   i18n.addResourceBundle('en', 'char_Pyrois', english)
+  i18n.addResourceBundle('en', 'char_Pyrois_gen', generated)
+  i18n.addResourceBundle('en', 'sheet', sheetLabels)
+  // Include zero-value rows so a locked field cannot pass just because it has no effect.
+  vi.stubEnv('NODE_ENV', 'development')
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    }
+  )
 })
+
+afterAll(() => {
+  vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
+})
+
+function renderSheet(mindscape: number) {
+  const key = 'Pyrois'
+  const members = [key, 'Anby'] as const
+  // Keep the effects selected even below their unlock levels.
+  const active = [
+    'mirage',
+    'sunflare',
+    'contamination',
+    'sunsHaloShield',
+    'radiantEdgeStacks',
+  ].map((condKey) => ({
+    sheet: key,
+    src: key,
+    dst: null,
+    condKey,
+    condValue: 1,
+  }))
+  const calc = zzzCalculatorWithEntries([
+    ...teamData(members),
+    ...members.flatMap((member) =>
+      withMember(
+        member,
+        ...charTagMapNodeEntries({
+          ...initialCharacterData(member),
+          promotion: 5,
+          mindscape: member === key ? mindscape : 0,
+        })
+      )
+    ),
+    own.common.critMode.add('avg'),
+    enemy.common.def.add(953),
+    enemy.common.stun_.add(1.5),
+    enemy.common.unstun_.add(1),
+    conditionalEntries('enemy', key, null)('isStunned', 1),
+    ...active.map(({ condKey, condValue }) =>
+      conditionalEntries(key, key, null)(condKey, condValue)
+    ),
+  ])
+  const setConditional = vi.fn<SetConditionalFunc>()
+  const view = render(
+    <ThemeProvider theme={theme}>
+      <CalcContext.Provider value={calc as Calculator}>
+        <TagContext.Provider value={{ src: key, dst: key }}>
+          <SrcDstDisplayContext.Provider
+            value={{ srcDisplay: { Pyrois: key }, dstDisplay: {} }}
+          >
+            <ConditionalValuesContext.Provider value={active}>
+              <SetConditionalContext.Provider value={setConditional}>
+                <CharMechanicsGroupedDisplay charKey={key} />
+              </SetConditionalContext.Provider>
+            </ConditionalValuesContext.Provider>
+          </SrcDstDisplayContext.Provider>
+        </TagContext.Provider>
+      </CalcContext.Provider>
+    </ThemeProvider>
+  )
+  function expectField(label: string | RegExp, value: string, unlock = 0) {
+    if (mindscape < unlock) {
+      expect(view.queryByText(label)).toBeNull()
+      return
+    }
+    const row = view.getByText(label).closest('li')!
+    expect(within(row).queryByText(value), String(label)).toBeTruthy()
+  }
+  function expectControl(
+    name: string,
+    condKey: string,
+    unlock = 0,
+    sheet = 'Pyrois'
+  ) {
+    if (mindscape < unlock) {
+      expect(view.queryByRole('button', { name })).toBeNull()
+      return
+    }
+    fireEvent.click(view.getByRole('button', { name }))
+    expect(setConditional).toHaveBeenLastCalledWith(
+      sheet,
+      condKey,
+      key,
+      null,
+      sheet === 'anomaly' ? 1 : 0
+    )
+  }
+  return { view, expectField, expectControl }
+}
 
 it('no longer flags Pyrois’s kit as incomplete', () => {
   expect(incompleteCharSheets.Pyrois).toBeUndefined()
   expect(english).not.toHaveProperty('incompleteSheet')
 })
 
-function pyroisKit(mindscape: number) {
-  const docs = kitDocumentsForMindscape(charSheets.Pyrois, mindscape)
-  const controls = docs.flatMap((doc) =>
-    doc.type === 'conditional' ? [doc.conditional] : []
-  )
-  const fields = docs.flatMap(fieldsFromDocument).filter(isTagField)
-  return {
-    controls: (name: string) =>
-      controls.filter((c) => c.metadata.name === name),
-    field: (name: string) => fields.find((f) => f.fieldRef.name === name),
-  }
-}
-
-it('shows one localized Contamination control and the Core heavy hit bonus from M0', () => {
-  const kit = pyroisKit(0)
-  const contamination = kit.controls('contamination')
-  expect(contamination).toHaveLength(1)
-  expect(pyroisKit(6).controls('contamination')).toHaveLength(1)
-  const [{ metadata, label }] = contamination
-  expect(metadata).toEqual(Pyrois.conditionals.contamination)
-  const bonus = Pyrois.buffs.core_contamination_addlMult_.tag
-  expect(kit.field(bonus.name)?.fieldRef).toEqual(bonus)
-  const { container } = render(
-    <>
-      {typeof label !== 'function' && label}
-      <TagTitle tag={bonus} />
-    </>
-  )
-  expect(container.textContent).toContain('Enemy is affected by Contamination')
-  expect(container.textContent).toContain('Unbound Swordstorm heavy hit')
+it('shows Mirage, Sunflare, Totalize and Glorious Legion at M0', () => {
+  const { expectControl, expectField } = renderSheet(0)
+  expectControl('Mirage is active', 'mirage')
+  expectField('Ultimate CRIT DMG against Stunned enemies', '40%')
+  expectControl('Sunflare is active', 'sunflare')
+  expectField('Energy Generation Rate', '15%')
+  expectField('DMG Bonus', '40%')
+  expectField(/Totalize DMG Multiplier .*Eternal Imprisonment/, '2250%')
+  expectField('Glorious Legion CRIT DMG', '40%')
 })
 
-it('unlocks Radiant Edge, shared Windswept and both M6 bonuses only at M6', () => {
-  const locked = pyroisKit(5)
-  const unlocked = pyroisKit(6)
-  for (const [metadata, text] of [
-    [
-      Pyrois.conditionals.radiantEdgeStacks,
-      'Radiant Edge stacks before the hit (+1 from Contamination, +3 from Unbound Swordstorm)',
-    ],
-    [anomalyMeta.conditionals.windswept, 'Enemy is Windswept'],
-  ] as const) {
-    expect(locked.controls(metadata.name)).toHaveLength(0)
-    const controls = unlocked.controls(metadata.name)
-    expect(controls).toHaveLength(1)
-    const [control] = controls
-    expect(control.metadata).toEqual(metadata)
-    const { label } = control
+it.each([0, 1, 3, 4, 5, 6])(
+  'shows only unlocked controls and fields at M%i while keeping the descriptions',
+  (mindscape) => {
+    const { view, expectControl, expectField } = renderSheet(mindscape)
+    const text = view.container.textContent
+    expectControl('Enemy is affected by Contamination', 'contamination')
+    expectField('Unbound Swordstorm heavy hit bonus from Core Passive', '900%')
+
+    expect(text).toContain('Shadows of Twilight Past')
+    expectField('CRIT Rate', '8%', 1)
+
+    expect(text).toContain('Balefire Horizon')
+    expectControl('Sun’s Halo shield is active', 'sunsHaloShield', 4)
+    expectField('Sun’s Halo Perfect Block shield', '613.90', 4)
+    expectField('Daze increase while shielded', '10%', 4)
+
+    expect(text).toContain('Morning Star at Dawn')
+    expect(view.queryByRole('slider')?.getAttribute('aria-valuenow')).toBe(
+      mindscape === 6 ? '1' : undefined
+    )
     expect(
-      render(typeof label === 'function' ? null : label).container.textContent
-    ).toContain(text)
+      text.includes(
+        'Radiant Edge stacks before the hit (+1 from Contamination, +3 from Unbound Swordstorm)'
+      )
+    ).toBe(mindscape === 6)
+    expectControl('Enemy is Windswept', 'windswept', 6, 'anomaly')
+    expectField(/^Radiant Edge DMG Multiplier/, '510.0%', 6)
+    expectField(/heavy hit bonus \(Contamination or Windswept\)/, '1000%', 6)
   }
-  for (const [fieldRef, title] of [
-    [Pyrois.buffs.m6_contamination_addlMult_.tag, 'Contamination or Windswept'],
-    [Pyrois.buffs.m6_radiantEdge_addlMult_.tag, 'Radiant Edge DMG Multiplier'],
-  ] as const) {
-    expect(locked.field(fieldRef.name)).toBeUndefined()
-    const field = unlocked.field(fieldRef.name)
-    expect(field?.fieldRef).toEqual(fieldRef)
-    expect(render(field?.title).container.textContent).toContain(title)
-  }
-})
+)
