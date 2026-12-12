@@ -5,6 +5,29 @@ import { Worker } from './worker.js'
 
 type ID = any
 
+test('a late broadcast cannot lower a stronger local cutoff', () => {
+  const worker = new Worker({
+    nodes: [read({ q: 'score' }, 'sum')],
+    minimum: [0],
+    candidates: [
+      [
+        { id: 1, score: 9 },
+        { id: 2, score: 8 },
+      ],
+    ],
+    topN: 1,
+  })
+  worker.add([{ ids: [[1]], count: 1 }])
+  worker.compute()
+  worker.resetProgress()
+  worker.setOptThreshold(7)
+  expect(worker.minimum[0]).toBe(9)
+  worker.setOptThreshold(10)
+  worker.setOptThreshold(8)
+  expect(worker.minimum[0]).toBe(10)
+  expect(worker.resetProgress().builds).toEqual([])
+})
+
 test('Worker', () => {
   const readA = read({ q: 'a' }, 'sum')
   const readB = read({ q: 'b' }, 'sum')

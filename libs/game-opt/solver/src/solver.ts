@@ -182,25 +182,25 @@ export class Solver<ID extends string | number> {
         progress.skipped += msg.skipped
         info.builds = msg.builds as BuildResult<ID>[]
 
-        if (msg.idle) this.idle(worker)
+        // A stronger cutoff should reach the next assignment even when the
+        // UI progress callback is throttled.
+        const bestBuilds = [...this.info.values()].flatMap((i) => i.builds)
+        bestBuilds.sort((a, b) => b.value - a.value)
+        const threshold =
+          bestBuilds[this.topN - 1]?.value ?? Number.NEGATIVE_INFINITY
+        if (threshold > this.optThreshold) {
+          this.optThreshold = threshold
+          this.info.forEach((_, w) => postMsg(w, { ty: 'config', threshold }))
+        }
+
+        if (msg.idle && progress.remaining) this.idle(worker)
 
         const now = Date.now()
-        if (this.nextReport <= now || !msg.remaining) {
+        if (this.nextReport <= now || !progress.remaining) {
           this.nextReport = now + reportInterval
           this.report()
-
-          const bestBuilds = [...this.info.values()].flatMap((i) => i.builds)
-          bestBuilds.sort((a, b) => b.value - a.value)
-          const threshold =
-            bestBuilds[this.topN]?.value ?? Number.NEGATIVE_INFINITY
-          if (threshold > this.optThreshold) {
-            this.optThreshold = threshold
-            this.info.forEach((_, w) => postMsg(w, { ty: 'config', threshold }))
-          }
-
-          if (!this.progress.remaining)
-            this.finalize(bestBuilds.slice(0, this.topN))
         }
+        if (!progress.remaining) this.finalize(bestBuilds.slice(0, this.topN))
         break
       }
       case 'add':

@@ -97,6 +97,7 @@ export class Worker {
   }
 
   setOptThreshold(threshold: number): void {
+    if (!(threshold > this.minimum[0])) return
     this.minimum[0] = threshold
     this.builds = this.builds.filter((b) => b.value >= threshold)
   }
@@ -104,7 +105,8 @@ export class Worker {
   resetProgress(): { builds: BuildResult[] } & Progress {
     const { progress, topN, builds, minimum } = this
     builds.sort((a, b) => b.value - a.value).splice(topN)
-    if (builds.length === topN) minimum[0] = builds[topN - 1].value
+    if (builds.length === topN)
+      minimum[0] = Math.max(minimum[0], builds[topN - 1].value)
 
     const out = { builds: [...builds], ...progress }
     progress.computed = 0
