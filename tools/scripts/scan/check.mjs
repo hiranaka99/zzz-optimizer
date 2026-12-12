@@ -16,8 +16,24 @@ await runEditor(
     assert.equal(ocrWorkers().length, 1, 'Expected one warm OCR worker')
     const [warmWorker] = ocrWorkers()
     await button('Clear').click()
+    await page.evaluate(() => {
+      const read = CanvasRenderingContext2D.prototype.getImageData
+      window.readbacks = []
+      window.restoreRead = () => {
+        CanvasRenderingContext2D.prototype.getImageData = read
+      }
+      CanvasRenderingContext2D.prototype.getImageData = function (...args) {
+        window.readbacks.push(this.getContextAttributes().willReadFrequently)
+        return read.apply(this, args)
+      }
+    })
     await input.setInputFiles(full)
     await page.getByAltText('full-sc.png').waitFor()
+    assert.deepEqual(
+      await page.evaluate(() => window.readbacks),
+      [true],
+      'Only the initial panel should need a canvas readback'
+    )
     assert.equal(ocrWorkers()[0], warmWorker, 'Second upload restarted OCR')
     await input.setInputFiles(invalid)
     await Promise.all([
@@ -100,7 +116,12 @@ await runEditor(
     await open()
     await page.evaluate(() => {
       const draw = CanvasRenderingContext2D.prototype.drawImage
+      window.readbacks = []
       window.captureVideos = new Set()
+      window.restoreDraw = () => {
+        CanvasRenderingContext2D.prototype.drawImage = draw
+        window.captureVideos.clear()
+      }
       CanvasRenderingContext2D.prototype.drawImage = function (
         source,
         ...args
@@ -127,12 +148,17 @@ await runEditor(
       .waitFor()
     assert.equal(ocrWorkers()[0], captureWorker)
     assert.equal(await page.evaluate(() => window.captureVideos.size), 1)
+    assert.deepEqual(await page.evaluate(() => window.readbacks), [true, true])
     await Promise.all([captureWorker.waitForEvent('close'), close()])
     assert.equal(await page.evaluate(() => window.track.readyState), 'ended')
     assert.equal(
       await page.evaluate(() => [...window.captureVideos][0].srcObject),
       null
     )
+    await page.evaluate(() => {
+      window.restoreRead()
+      window.restoreDraw()
+    })
 
     // Model a browser unable to PNG-encode a video frame. Only the smaller
     // cropped card needs an encoder for its preview and Tesseract input.
