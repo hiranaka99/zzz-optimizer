@@ -67,6 +67,26 @@ export function useWengineMove() {
   )
 
   const move = typeof notice === 'object' ? notice : undefined
+  const undo =
+    move && move.database === database
+      ? {
+          id: move.moved.id,
+          owner: move.moved.location
+            ? t(`charNames_gen:${move.moved.location}`)
+            : t('common:inventory'),
+          dismiss: () => setNotice(undefined),
+          button: (
+            <Button
+              variant="text"
+              color="inherit"
+              sx={{ minHeight: 44, fontWeight: 700 }}
+              onClick={() => setNotice(undoMove(move) ? 'undone' : 'stale')}
+            >
+              {t('move.undo')}
+            </Button>
+          ),
+        }
+      : undefined
   const moveNotice = notice && (!move || move.database === database) && (
     <Snackbar
       open
@@ -91,22 +111,13 @@ export function useWengineMove() {
           <>
             {t('move.summary', {
               name: t(`wengineNames_gen:${notice.moved.key}`),
-              owner: notice.moved.location
-                ? t(`charNames_gen:${notice.moved.location}`)
-                : t('common:inventory'),
+              owner: undo?.owner,
             })}
-            <Button
-              variant="text"
-              color="inherit"
-              sx={{ minHeight: 44, fontWeight: 700 }}
-              onClick={() => setNotice(undoMove(notice) ? 'undone' : 'stale')}
-            >
-              {t('move.undo')}
-            </Button>
+            {undo?.button}
           </>
         )}
       </Alert>
     </Snackbar>
   )
-  return { moveWengine, saveWengine, moveNotice }
+  return { moveWengine, saveWengine, moveNotice, undo }
 }

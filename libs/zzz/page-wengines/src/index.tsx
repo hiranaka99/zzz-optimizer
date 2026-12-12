@@ -107,7 +107,8 @@ export default function PageWengine() {
     [names, t]
   )
   const { database } = useDatabaseContext()
-  const { moveWengine, saveWengine, moveNotice } = useWengineMove()
+  const movement = useWengineMove()
+  const { moveWengine, saveWengine, moveNotice } = movement
   // Keep the filter state after closing, but defer the first import until needed.
   const [newWengineModalShow, setNewWengineModalShow] = useState<boolean>()
   const displayWengine = useDataEntryBase(database.displayWengine)
@@ -127,7 +128,7 @@ export default function PageWengine() {
     names,
     searchTerm,
     () => setSearchTerm(''),
-    !!moveNotice
+    movement
   )
 
   const {
@@ -425,7 +426,7 @@ export default function PageWengine() {
         />
         {!compact && addButton}
       </CommandBar>
-      {!initial && !newWengineModalShow && moveNotice}
+      {!initial && !newWengineModalShow && addition.hasMoveNotice && moveNotice}
       {wengineIds.length ? (
         <LocationOptionsProvider>
           <InventoryGrid

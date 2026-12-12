@@ -686,6 +686,7 @@ it('undoes equipping a newly added copy but keeps it in inventory', async () => 
     ...initialWengine('LunarPleniluna'),
     location: 'Nicole',
   })
+  db.displayWengine.set({ showEquipped: false })
   renderInventory(db)
   const editor = within(await startAdd())
   fireEvent.mouseDown(editor.getByRole('combobox', { name: 'W-Engine owner' }))
@@ -697,6 +698,18 @@ it('undoes equipping a newly added copy but keeps it in inventory', async () => 
   const added = db.chars.get('Nicole')?.equippedWengine
   expect(db.wengines.get(added)?.key).toBe('TheVault')
   expect(db.wengines.get(equipped)?.location).toBe('')
+  const notice = screen
+    .getByText('Added The Vault.')
+    .closest<HTMLElement>('[aria-live="polite"]')!
+  expect(within(notice).getByRole('button', { name: 'Undo' })).toBeTruthy()
+  await act(async () =>
+    fireEvent.click(
+      within(notice).getByRole('button', { name: 'Show added W-Engine' })
+    )
+  )
+  expect(document.activeElement?.closest('li')?.textContent).toContain(
+    'The Vault'
+  )
   fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
   const saved = new ZzzDatabase(1, storage)
   expect(saved.wengines.get(added)).toMatchObject({

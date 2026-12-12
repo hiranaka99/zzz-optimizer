@@ -29,6 +29,7 @@
   "noCatalogMatches": "No W-Engines match your search and filters.",
   "inventory": {
     "added": "Added {{name}}.",
+    "assigned": "Assigned to {{owner}}.",
     "showAdded": "Show added W-Engine",
     "dismissAdded": "Dismiss addition",
     "clearSearch": "Clear search",
