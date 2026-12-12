@@ -135,9 +135,20 @@ export class ZzzDatabase extends Database {
     keepNotInImport: boolean,
     ignoreDups: boolean
   ) {
-    const storage = new SandboxStorage()
-    storage.copyFrom(this.storage)
-    const importedDatabase = new ZzzDatabase(this.dbIndex, storage)
+    const importedDatabase = new ZzzDatabase(this.dbIndex, new SandboxStorage())
+    importedDatabase.chars.copyFrom(this.chars)
+    importedDatabase.discs.copyFrom(this.discs)
+    importedDatabase.wengines.copyFrom(this.wengines)
+    importedDatabase.charMeta.copyFrom(this.charMeta)
+    importedDatabase.generatedBuildList.copyFrom(this.generatedBuildList)
+    importedDatabase.optConfigs.copyFrom(this.optConfigs)
+    importedDatabase.teams.copyFrom(this.teams)
+    // These few singleton entries still read their backing store on edits.
+    const entries = this.dataEntries
+    importedDatabase.dataEntries.forEach((entry, index) => {
+      entry.data = entries[index].data
+      entry.saveStorage()
+    })
     // Both migration and scanner ID removal mutate the import. Keep the
     // parsed file intact for the next option change.
     const importResult = importedDatabase.importZOOD(

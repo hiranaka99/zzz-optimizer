@@ -30,10 +30,8 @@ export class DBMetaEntry extends DataEntry<
   override validate(obj: unknown): IDBMeta | undefined {
     const result = dbMetaSchema.safeParse(obj)
     if (!result.success) return undefined
-    return {
-      ...result.data,
-      name: result.data.name ?? `Database ${this.database.dbIndex}`,
-    }
+    const { name, ...rest } = result.data
+    return { name: name ?? `Database ${this.database.dbIndex}`, ...rest }
   }
 
   private batch?: { edited?: boolean; patch?: Partial<IDBMeta> }

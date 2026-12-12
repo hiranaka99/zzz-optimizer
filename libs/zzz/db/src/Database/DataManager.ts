@@ -16,6 +16,9 @@ export class DataManager<
   StorageValue,
   ZzzDatabase
 > {
+  override clear() {
+    this.database.dbMeta.batchEdits(() => super.clear())
+  }
   hydrate(keys: readonly string[]) {
     for (const key of keys) {
       const id = this.toCacheKey(key)

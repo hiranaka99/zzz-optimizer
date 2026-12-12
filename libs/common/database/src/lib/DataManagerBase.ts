@@ -26,7 +26,17 @@ export class DataManagerBase<
   get size() {
     return this.count
   }
-  listeners: Partial<Record<CacheKey, DataManagerCallback<CacheKey>[]>> = {}
+  /** Seed an empty preview with its own map of immutable records. */
+  copyFrom(source: this) {
+    this.data = Object.assign(Object.create(null), source.data)
+    this.count = source.count
+    this.nextIndex = source.nextIndex
+    this.cachedKeys = source.cachedKeys
+    this.cachedValues = source.cachedValues
+    this.cachedEntries = undefined
+  }
+  listeners: Partial<Record<CacheKey, DataManagerCallback<CacheKey>[]>> =
+    Object.create(null)
   anyListeners: DataManagerCallback<CacheKey>[] = []
 
   toStorageKey(key: CacheKey): string {
@@ -98,15 +108,19 @@ export class DataManagerBase<
       | ((v: StorageValue) => Partial<StorageValue> | void | false),
     notify = true
   ): boolean {
-    const old = this.getStorage(key)
-    if (typeof valueOrFunc === 'function' && !old) {
-      this.trigger(key, 'invalid', valueOrFunc)
-      return false
-    }
-    const value =
-      typeof valueOrFunc === 'function'
-        ? (valueOrFunc(old) ?? old)
-        : valueOrFunc
+    // A preview can have a frozen record without a backing storage entry.
+    // Update callbacks are allowed to mutate nested objects in their input.
+    const cached = this.data[key]
+    let old = cached ? this.deCache(cached) : undefined
+    let value
+    if (typeof valueOrFunc === 'function') {
+      if (!old) {
+        this.trigger(key, 'invalid', valueOrFunc)
+        return false
+      }
+      old = structuredClone(old)
+      value = valueOrFunc(old) ?? old
+    } else value = valueOrFunc
     if (value === false) return false
     const validated = this.validate({ ...(old ?? {}), ...value }, key)
     if (!validated) {
@@ -133,7 +147,8 @@ export class DataManagerBase<
       this.count++
       this.cachedKeys = undefined
     }
-    this.data[key] = deepFreeze(cached)
+    // Team frame stat tags are six layers deep and shared by import previews.
+    this.data[key] = deepFreeze(cached, 6)
   }
   setCached(
     key: CacheKey,
