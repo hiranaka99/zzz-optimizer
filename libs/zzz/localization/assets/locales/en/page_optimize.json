@@ -23,6 +23,8 @@
   "previousSearch": "These builds are from a previous search. Optimize again to update them.",
   "buildNumber": "Build {{number}}",
   "displayedTie": "Tied at displayed precision",
+  "setSlots_one": "slot {{slots}}",
+  "setSlots_other": "slots {{slots}}",
   "vsEquipped": "vs equipped ({{score}})",
   "wengineChanged": "W-Engine changed",
   "wengine": "W-Engine",
