@@ -96,12 +96,21 @@ export function TargetPicker({
 
   return (
     <>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, py: 1 }}>
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: {
+            xs: 'minmax(0, 1fr)',
+            sm: 'minmax(0, 1fr) minmax(0, 1.3fr)',
+          },
+          gap: 1.5,
+          py: 1,
+        }}
+      >
         <Select
           native
           size="small"
           inputProps={{ 'aria-label': t('targetCategory') }}
-          sx={{ maxWidth: '44%' }}
           value={group?.category ?? ''}
           onChange={(event) => {
             setCategory(event.target.value)
