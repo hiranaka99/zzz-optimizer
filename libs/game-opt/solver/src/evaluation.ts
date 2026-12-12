@@ -12,7 +12,7 @@ type Input = {
   minima: number[]
   maxima: number[]
 }
-type Evaluation = (
+export type Evaluator = (
   input: Input,
   threshold: number
 ) => {
@@ -26,7 +26,8 @@ export function evaluate(
   minimum: number[],
   candidates: Candidate[][],
   topN: number,
-  threshold: number
+  threshold: number,
+  cache: Map<string, Evaluator>
 ) {
   const columns: Float64Array[] = []
   const minima: number[] = []
@@ -172,6 +173,10 @@ return{failed,skipped,results:Array.from({length:size},(_,i)=>{
   }
   return{value:scores[i],ids}
 })}`
-  const run = new Function('input', 'm', body) as Evaluation
+  let run = cache.get(body)
+  if (!run) {
+    run = new Function('input', 'm', body) as Evaluator
+    cache.set(body, run)
+  }
   return run({ candidates, columns, minima, maxima }, threshold)
 }

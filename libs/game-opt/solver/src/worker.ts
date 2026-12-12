@@ -1,7 +1,7 @@
 import type { NumTagFree } from '@genshin-optimizer/pando/engine'
 import type { BuildResult, Candidate, Progress, Work } from './common.js'
 import { splitThreshold } from './common.js'
-import { evaluate } from './evaluation.js'
+import { type Evaluator, evaluate } from './evaluation.js'
 import { splitSubwork } from './split.js'
 
 export interface WorkerConfig {
@@ -26,6 +26,7 @@ export class Worker {
 
   subworks: Subwork[] = []
   builds: BuildResult[] = []
+  private readonly evaluators = new Map<string, Evaluator>()
 
   progress: Progress = {
     computed: 0,
@@ -92,7 +93,8 @@ export class Worker {
       minimum,
       candidates,
       topN,
-      this.minimum[0]
+      this.minimum[0],
+      this.evaluators
     )
     progress.computed += count - skipped
     progress.skipped += skipped
