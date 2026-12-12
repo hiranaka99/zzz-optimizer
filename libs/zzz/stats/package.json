@@ -2,6 +2,7 @@
   "name": "@genshin-optimizer/zzz/stats",
   "version": "0.0.1",
   "type": "commonjs",
+  "sideEffects": false,
   "executors": "./executors.json",
   "generators": "./generators.json"
 }

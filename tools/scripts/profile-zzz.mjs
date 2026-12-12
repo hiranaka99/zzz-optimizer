@@ -324,12 +324,36 @@ async function checkWengines(page) {
     .getByRole('button', { name: 'Locked', exact: true })
     .waitFor()
   assert.equal(await picker.inputValue(), 'Anby')
-  await card(count).getByRole('button', { name: 'Edit Wengine' }).click()
+  const start = await card(count)
+    .getByRole('button', { name: 'Edit Wengine' })
+    .evaluate((button) => {
+      const now = performance.now()
+      button.click()
+      return now
+    })
   const editor = page.getByRole('dialog', { name: 'Edit Wengine' })
+  const visible = await page.waitForFunction(
+    () =>
+      document.querySelector('[role="dialog"]')?.getClientRects().length &&
+      performance.now()
+  )
   await editor.waitFor()
+  console.log(
+    'First editor visible (ms)',
+    Math.round((await visible.jsonValue()) - start)
+  )
   await page.keyboard.press('Escape')
   await editor.waitFor({ state: 'hidden' })
   await card(count).getByRole('button', { name: 'Edit Wengine' }).waitFor()
+  await page.setViewportSize({ width: 1500, height: 950 })
+  const add = page.getByRole('button', { name: 'Add W-Engine' })
+  const search = page.getByRole('presentation').getByRole('textbox')
+  await add.click()
+  await search.fill('Brimstone')
+  await page.keyboard.press('Escape')
+  await search.waitFor({ state: 'hidden' })
+  await add.click()
+  assert.equal(await search.inputValue(), 'Brimstone')
 }
 
 async function checkBackup(browser) {

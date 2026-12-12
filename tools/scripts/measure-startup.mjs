@@ -129,8 +129,8 @@ if (process.argv.includes('--check')) {
   )
   checkModules(
     roster,
-    /\/zzz\/formula\/src\/calculator\.ts$/,
-    'Eager roster calculator'
+    /\/zzz\/(formula\/src\/calculator\.ts$|stats\/src\/mappedStats\/)/,
+    'Eager roster calculator or skill mappings'
   )
   const formulaFiles = [...startup]
     .flatMap((file) => chunks.get(file).moduleIds)
