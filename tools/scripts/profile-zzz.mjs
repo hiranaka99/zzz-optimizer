@@ -561,9 +561,10 @@ async function measureSearch(browser) {
     await button(/^optimize$/i).waitFor()
     if (workers) {
       assert(Number.isInteger(Number(workers)) && Number(workers) > 0)
-      await button(/^\d+ Workers?$/i).click()
+      await button('Advanced settings').click()
+      await p.getByRole('combobox', { name: 'Workers' }).click()
       await p
-        .getByRole('menuitem', {
+        .getByRole('option', {
           name: new RegExp(`^${workers} Workers?$`, 'i'),
         })
         .click()

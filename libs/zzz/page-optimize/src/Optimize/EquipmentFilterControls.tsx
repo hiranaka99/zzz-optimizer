@@ -35,7 +35,8 @@ export function EquipmentFilterDialog({
     <>
       <Button
         ref={opener}
-        color="info"
+        variant="outlined"
+        color="inherit"
         fullWidth
         onClick={onOpen}
         aria-haspopup="dialog"
