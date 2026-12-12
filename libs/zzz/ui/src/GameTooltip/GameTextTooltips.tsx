@@ -3,7 +3,7 @@ import {
   mindscapeDefIcon,
 } from '@genshin-optimizer/zzz/assets/common'
 import type { CharacterKey, SkillKey } from '@genshin-optimizer/zzz/consts'
-import { Translate } from '@genshin-optimizer/zzz/i18n'
+import { Translate } from '@genshin-optimizer/zzz/i18n/translate'
 import { useTranslation } from 'react-i18next'
 import {
   GameTooltip,

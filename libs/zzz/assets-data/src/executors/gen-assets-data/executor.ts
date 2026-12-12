@@ -6,9 +6,9 @@ import type {
   WengineKey,
 } from '@genshin-optimizer/zzz/consts'
 import {
-  charactersDetailedJSONData,
-  discsDetailedJSONData,
-  wengineDetailedJSONData,
+  getCharactersDetailedJSONData,
+  getDiscsDetailedJSONData,
+  getWengineDetailedJSONData,
 } from '@genshin-optimizer/zzz/dm'
 import type { PromiseExecutor } from '@nx/devkit'
 import { workspaceRoot } from '@nx/devkit'
@@ -55,7 +55,7 @@ const runExecutor: PromiseExecutor<GenAssetsDataExecutorSchema> = async (
 ) => {
   console.log('Executor ran for GenAssetsData', options)
   const assetData: AssetData = {
-    discs: objMap(discsDetailedJSONData, ({ icon }) => {
+    discs: objMap(getDiscsDetailedJSONData(), ({ icon }) => {
       const strKey = icon.match(/Suit([^/]+)\.png/)?.[1]
       if (!strKey) throw Error(`Failed to parse disc icon name: ${icon}`)
       return {
@@ -66,7 +66,7 @@ const runExecutor: PromiseExecutor<GenAssetsDataExecutorSchema> = async (
       }
     }),
 
-    chars: objMap(charactersDetailedJSONData, ({ icon }) => {
+    chars: objMap(getCharactersDetailedJSONData(), ({ icon }) => {
       const strKey = icon.match(/\d+$/)?.[0]
       if (!strKey) throw Error(`Failed to parse character icon name: ${icon}`)
       const interknot =
@@ -80,7 +80,7 @@ const runExecutor: PromiseExecutor<GenAssetsDataExecutorSchema> = async (
         interknot: `IconInterKnotRole${interknot}.png`,
       }
     }),
-    wengines: objMap(wengineDetailedJSONData, ({ icon }) => {
+    wengines: objMap(getWengineDetailedJSONData(), ({ icon }) => {
       const strKey = icon.match(/([^/]+)\.png/)?.[1]
       if (!strKey) throw Error(`Failed to parse wengine icon name: ${icon}`)
       return {

@@ -8,6 +8,40 @@ await runEditor(
     page.on('worker', (worker) => {
       if (worker.url().startsWith('blob:')) workerURLs.add(worker.url())
     })
+    const ocrWorkers = () =>
+      page.workers().filter((worker) => worker.url().includes('/worker.min'))
+    await open()
+    await input.setInputFiles(card)
+    await page.getByAltText('card-sc.png').waitFor()
+    assert.equal(ocrWorkers().length, 1, 'Expected one warm OCR worker')
+    const [warmWorker] = ocrWorkers()
+    await button('Clear').click()
+    await page.evaluate(() => {
+      const read = CanvasRenderingContext2D.prototype.getImageData
+      window.readbacks = []
+      window.restoreRead = () => {
+        CanvasRenderingContext2D.prototype.getImageData = read
+      }
+      CanvasRenderingContext2D.prototype.getImageData = function (...args) {
+        window.readbacks.push(this.getContextAttributes().willReadFrequently)
+        return read.apply(this, args)
+      }
+    })
+    await input.setInputFiles(full)
+    await page.getByAltText('full-sc.png').waitFor()
+    assert.deepEqual(
+      await page.evaluate(() => window.readbacks),
+      [true],
+      'Only the initial panel should need a canvas readback'
+    )
+    assert.equal(ocrWorkers()[0], warmWorker, 'Second upload restarted OCR')
+    await input.setInputFiles(invalid)
+    await Promise.all([
+      warmWorker.waitForEvent('close'),
+      button('Clear file-queue').click(),
+    ])
+    await close()
+
     await open()
     // Cancel while the OCR copy is being encoded, before it can be posted.
     await page.evaluate(() => {
@@ -80,10 +114,28 @@ await runEditor(
     await close()
 
     await open()
+    await page.evaluate(() => {
+      const draw = CanvasRenderingContext2D.prototype.drawImage
+      window.readbacks = []
+      window.captureVideos = new Set()
+      window.restoreDraw = () => {
+        CanvasRenderingContext2D.prototype.drawImage = draw
+        window.captureVideos.clear()
+      }
+      CanvasRenderingContext2D.prototype.drawImage = function (
+        source,
+        ...args
+      ) {
+        if (source instanceof HTMLVideoElement) window.captureVideos.add(source)
+        return draw.call(this, source, ...args)
+      }
+    })
     await capture(invalid)
     await page
       .getByText('Could not detect main stat, substats or set effect.')
       .waitFor()
+    const [captureWorker] = ocrWorkers()
+    assert.ok(captureWorker)
     await page.evaluate(() => window.tick())
     await page
       .getByText('Resolve scan errors or clear to continue capture')
@@ -94,8 +146,19 @@ await runEditor(
     await page
       .getByText('Could not detect main stat, substats or set effect.')
       .waitFor()
-    await close()
+    assert.equal(ocrWorkers()[0], captureWorker)
+    assert.equal(await page.evaluate(() => window.captureVideos.size), 1)
+    assert.deepEqual(await page.evaluate(() => window.readbacks), [true, true])
+    await Promise.all([captureWorker.waitForEvent('close'), close()])
     assert.equal(await page.evaluate(() => window.track.readyState), 'ended')
+    assert.equal(
+      await page.evaluate(() => [...window.captureVideos][0].srcObject),
+      null
+    )
+    await page.evaluate(() => {
+      window.restoreRead()
+      window.restoreDraw()
+    })
 
     // Model a browser unable to PNG-encode a video frame. Only the smaller
     // cropped card needs an encoder for its preview and Tesseract input.
@@ -139,8 +202,10 @@ await runEditor(
     await page.evaluate(() => window.permission.resolve())
     await page.locator('img[alt^="screen-capture-"]').waitFor()
     assert.equal(await page.evaluate(() => window.previous.readyState), 'ended')
-    await close()
+    await input.setInputFiles(invalid)
+    await button('Clear file-queue').click()
     assert.equal(await page.evaluate(() => window.track.readyState), 'ended')
+    await close()
 
     await open()
     await page.evaluate(() => {

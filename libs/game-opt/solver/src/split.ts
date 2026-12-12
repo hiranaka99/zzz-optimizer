@@ -12,13 +12,13 @@ export function splitSubwork(
   let { nodes, minimum, candidates } = subwork
   const pruned = prune(nodes, candidates, 'q', minimum, topN)
   ;({ nodes, minimum, candidates } = pruned)
-  const { cndRanges, monotonicities } = pruned
   const count = buildCount(candidates)
   progress.skipped += subwork.count - count
   progress.remaining -= subwork.count - count
 
   if (!count) return []
   if (count <= splitThreshold) return { nodes, candidates, minimum, count }
+  const { cndRanges, monotonicities } = pruned
   return splitCandidates(candidates, cndRanges, monotonicities).map(
     (candidates) => {
       const count = buildCount(candidates)
@@ -52,27 +52,30 @@ function splitCandidates(
         .map((cnds) => withSlot(cnds, i, candidates))
     }
   }
-  return splitMonotone(candidates, monotonicities)
+  return splitMonotone(candidates, cndRanges, monotonicities)
 }
 
 function splitMonotone(
   candidates: Candidate[][],
+  cndRanges: Record<string, Range>[],
   monotonicities: Map<string, Monotonicity>
 ): Candidate[][][] {
-  // TODO: this weight favors values with large magnitudes
-  const weights = new Map<string, number>()
-  for (const [k, { inc, dec }] of monotonicities)
-    if (inc) weights.set(k, Math.random())
-    else if (dec) weights.set(k, -Math.random())
   const slot = candidates.reduce(
     (best, cnds, i, arr) => (arr[best].length < cnds.length ? i : best),
     0
   )
+  // Give each varying stat the same scale, irrespective of its units.
+  const weights: [string, number, number][] = []
+  for (const [key, { inc, dec }] of monotonicities) {
+    const range = cndRanges[slot][key]
+    if (!range || inc === dec || range.max === range.min) continue
+    const weight = ((inc ? 1 : -1) * Math.random()) / (range.max - range.min)
+    weights.push([key, range.min, weight])
+  }
   const vals = candidates[slot].map((c) => {
-    const val = Object.entries(c).reduce(
-      (s, [k, v]) => (typeof v === 'number' ? s + v * weights.get(k)! : s),
-      0
-    )
+    let val = 0
+    for (const [key, min, weight] of weights)
+      val += ((c[key] ?? 0) - min) * weight
     return [c, val] as const
   })
   vals.sort((a, b) => a[1] - b[1]) // larger vals at the back

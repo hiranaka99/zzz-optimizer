@@ -1,21 +1,34 @@
-import '@fontsource/inter/300.css'
-import '@fontsource/inter/400.css'
-import '@fontsource/inter/500.css'
-import '@fontsource/inter/700.css'
-import '@fontsource/inter/800.css'
-import '@fontsource/inter/900.css'
+import '@fontsource-variable/inter'
 import { isDev } from '@genshin-optimizer/common/util'
-import React from 'react'
+import React, { useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
-import ReactGA from 'react-ga4'
 import App from './app/App'
 
-ReactGA.initialize(process.env.NX_GA_TRACKINGID as any, {
-  testMode: isDev,
-})
+function Analytics() {
+  useEffect(() => {
+    const trackingId = process.env.NX_GA_TRACKINGID
+    if (!trackingId) return
+    const initialize = () => {
+      import('react-ga4')
+        .then(({ default: ReactGA }) =>
+          ReactGA.initialize(trackingId, { testMode: isDev })
+        )
+        .catch((error) => console.warn('Analytics unavailable', error))
+    }
+    if (typeof requestIdleCallback === 'function') {
+      const id = requestIdleCallback(initialize, { timeout: 2000 })
+      return () => cancelIdleCallback(id)
+    }
+    const id = setTimeout(initialize, 0)
+    return () => clearTimeout(id)
+  }, [])
+  return null
+}
+
 const root = createRoot(document.getElementById('root') as HTMLElement)
 root.render(
   <React.StrictMode>
     <App />
+    <Analytics />
   </React.StrictMode>
 )

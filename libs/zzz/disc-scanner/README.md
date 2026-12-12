@@ -3,10 +3,20 @@
 The Disc Editor reads the same panel from a video frame, an uploaded bitmap or
 an image element. Frames within 10% of 16:9 use the right third. Other frames
 use the whole image. The queue keeps up to three scans in progress, uses up to
-two OCR workers and presents results in selection order. A displayed preview
-owns its blob URL until it leaves the editor. The first scan loads the
-Tesseract worker from the built site. Its WASM core and English data still use
-Tesseract's normal download paths.
+two OCR workers and presents results in selection order. The editor keeps the
+workers warm between scans and reads each live frame from the same video
+element. Clearing the current disc preserves the session. Clearing the file
+queue or closing the editor stops capture and terminates the workers.
+A displayed preview owns its blob URL until it leaves the editor. The first
+scan loads the Tesseract worker from the built site. Its WASM core and English
+data still use Tesseract's normal download paths.
+
+The scanner reads the panel from the canvas once. It copies the selected
+columns into a packed buffer and trims full rows with typed-array views. It
+preserves the color preview and writes a separate inverted, thresholded OCR
+image in one pass. Both use PNG. An uncompressed 1-bit BMP trial matched the
+disc fields and boxes but changed the decoded OCR pixel hash for the app icon
+fixture because the binary palette lost transparency.
 
 ## Production checks
 
@@ -39,6 +49,8 @@ to the current script, for example
   confirmation, invalid capture pause and resume, automatic duplicate handling,
   late permission responses, track shutdown, preview URL revocation, worker
   shutdown and recovery from corrupt input with bitmap decoding disabled.
+  It verifies worker reuse across uploads and capture ticks, video reuse
+  across pause and resume, and a single canvas readback for the full screenshot.
   It also checks for script blob URLs that remain readable after workers exit.
   The run against `716168030` found 14. Loading the packaged worker directly
   left zero. The paired profile preserved the fields, warnings and preview
@@ -47,10 +59,13 @@ to the current script, for example
   1920 × 1080 copy trimmed to exactly 16:9, the cropped card (481 × 863) and
   the app icon as a non-disc image through upload and capture. It also
   uploads the full example without `createImageBitmap`.
-  It compares visible fields, warnings, SHA-256 of decoded preview pixels,
+  It compares visible fields, warnings, SHA-256 of decoded preview and OCR pixels,
   crop dimensions, every word and line rectangle and the rendered overlay
   bounds. The timed fixture is the full screenshot, with two warm-ups and
-  seven measured sessions per path. Each session opens and closes the editor.
+  seven measured sessions per path. Each timed session scans twice before
+  closing. `secondBeforeOCR` and `secondPreview` measure the repeat scan after
+  clearing the current disc. Peak memory is sampled during the first scan
+  and retained memory after closing the editor.
 
 ## Local production evidence for #118
 

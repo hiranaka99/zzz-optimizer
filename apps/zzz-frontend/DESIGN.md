@@ -256,7 +256,7 @@ White text on Teal Action and on Toggle Green measures about 3:1. That works for
 
 ## Typography
 
-**Body Font:** Inter (self-hosted through `@fontsource/inter`, weights 300 to 900), with `sans-serif` fallback.
+**Body Font:** Inter (self-hosted through `@fontsource-variable/inter`, variable weights 100 to 900), with `sans-serif` fallback.
 
 **Character:** a single neutral grotesque in many weights. Inter stays out of the way so numbers, game names and icons do the talking. Hierarchy comes from size and weight steps in MUI's default scale, not from a second typeface.
 

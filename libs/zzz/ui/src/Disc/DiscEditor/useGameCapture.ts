@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { captureFrameFromStream } from './captureFrame'
+import { createFrameReader } from './captureFrame'
 import { playCaptureShutterSound } from './scanSounds'
 
 export const CAPTURE_INTERVAL_MS = 5000
@@ -25,7 +25,7 @@ export function useGameCapture({
 
   const sessionRef = useRef<{
     controller: AbortController
-    stream?: MediaStream
+    readFrame?: ReturnType<typeof createFrameReader>
   } | null>(null)
   const cycleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -59,7 +59,7 @@ export function useGameCapture({
 
   const runCycleTick = useCallback(async () => {
     const session = sessionRef.current
-    if (!session?.stream) return
+    if (!session?.readFrame) return
     if (capturePhaseRef.current === 'paused') return
 
     if (queueBusy) {
@@ -76,7 +76,7 @@ export function useGameCapture({
 
     const { signal } = session.controller
     try {
-      const panel = await captureFrameFromStream(session.stream, signal)
+      const panel = await session.readFrame()
       if (panel && !signal.aborted) {
         playCaptureShutterSound()
         onCapture(panel)
@@ -92,7 +92,6 @@ export function useGameCapture({
   const stopCapture = useCallback(() => {
     clearCycleTimer()
     sessionRef.current?.controller.abort()
-    sessionRef.current?.stream?.getTracks().forEach((track) => track.stop())
     sessionRef.current = null
     setCapturePhase(null)
     setCaptureDeadlineAt(null)
@@ -120,7 +119,12 @@ export function useGameCapture({
         return
       }
 
-      sessionRef.current.stream = stream
+      signal.addEventListener(
+        'abort',
+        () => stream.getTracks().forEach((track) => track.stop()),
+        { once: true }
+      )
+      sessionRef.current.readFrame = createFrameReader(stream, signal)
       onShow()
       scheduleCycleTimer()
 
