@@ -557,6 +557,78 @@ describe('Pyrois Additional Ability and Mindscapes', () => {
   })
 })
 
+describe('Ju Fufu enhanced Core Impact', () => {
+  const key = 'JuFufu'
+  const baseAtk = squad([{ key }]).initial(key, 'atk')
+  const build = (atk: number, potential: number, roar = false, combatAtk = 0) =>
+    squad([
+      {
+        key,
+        potential,
+        conds: { tigers_roar: Number(roar) },
+        stats: [
+          ownBuff.initial.atk.add(atk - baseAtk),
+          ownBuff.combat.atk.add(combatAtk),
+        ],
+      },
+      { key: 'Anby' },
+    ])
+
+  it.each([
+    [2700, 0],
+    [2800, 0],
+    [2900, 3.4],
+    [2950, 5.1],
+    [3400, 20],
+    [4000, 20],
+  ])('at %i initial ATK, Potential Lv. 1 adds %f Impact', (atk, gain) => {
+    for (const roar of [false, true]) {
+      const base = build(atk, 0, roar)
+      const enhanced = build(atk, 1, roar)
+      expect(
+        enhanced.final(key, 'impact') - base.final(key, 'impact')
+      ).toBeCloseTo(gain)
+    }
+  })
+
+  it('ignores 600 combat ATK at the 2800 initial ATK threshold', () => {
+    for (const roar of [false, true]) {
+      const base = build(2800, 1, roar)
+      const boosted = build(2800, 1, roar, 600)
+      expect(boosted.initial(key, 'atk')).toBeCloseTo(2800)
+      expect(boosted.final(key, 'atk')).toBeCloseTo(3400)
+      expect(boosted.final(key, 'impact')).toBe(base.final(key, 'impact'))
+    }
+  })
+
+  it('adds personal Impact independently of Tiger’s Roar at Core 6', () => {
+    const base = build(3400, 0)
+    const impact = base.initial(key, 'impact')
+    expect(base.final(key, 'impact')).toBe(impact)
+    expect(build(3400, 0, true).final(key, 'impact')).toBeCloseTo(impact + 50)
+    for (const potential of [1, 2, 3, 4, 5, 6]) {
+      const off = build(3400, potential)
+      const on = build(3400, potential, true)
+      expect(off.final(key, 'impact')).toBeCloseTo(impact + 20)
+      expect(on.final(key, 'impact')).toBeCloseTo(impact + 70)
+      for (const enhanced of [off, on])
+        expect(enhanced.final('Anby', 'impact')).toBe(
+          base.final('Anby', 'impact')
+        )
+    }
+  })
+
+  it('increases Flaming Claw Daze in proportion to Impact', () => {
+    const hit = 'BasicAttackTigerSevenFormsFlamingClaw_0:dazeBuildup'
+    const base = build(3400, 0)
+    const enhanced = build(3400, 1)
+    const impact = base.final(key, 'impact')
+    expect(enhanced.formula(key, hit) / base.formula(key, hit)).toBeCloseTo(
+      (impact + 20) / impact
+    )
+  })
+})
+
 describe('Pyrois Core states', () => {
   const key = 'Pyrois'
   const stunned = conditionalEntries('enemy', key, null)('isStunned', 1)

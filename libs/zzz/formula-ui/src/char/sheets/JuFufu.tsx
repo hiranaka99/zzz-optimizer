@@ -12,6 +12,15 @@ const formula = JuFufu.formulas
 const sheet = createBaseSheet(key, {
   core: [
     {
+      type: 'fields',
+      fields: [
+        {
+          title: ch('enhancedImpact'),
+          fieldRef: buff.core_enhanced_impact.tag,
+        },
+      ],
+    },
+    {
       type: 'conditional',
       conditional: {
         label: ch('coreCond'),

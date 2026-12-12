@@ -57,7 +57,10 @@ const dm = {
       data_gen.skillParams['assist']['AssistFollowUpFeralBlazingMaw'],
   },
   core: {
-    // 3.4 enhanced kit prepends the initial ATK -> Impact sentence (coreParams[0..3])
+    impact_atk_threshold: data_gen.coreParams[0][0],
+    impact_atk_step: data_gen.coreParams[1][0],
+    impact_per_step: data_gen.coreParams[2][0],
+    max_extra_impact: data_gen.coreParams[3][0],
     might: data_gen.coreParams[4][0],
     crit_dmg_: data_gen.coreParams[5],
     atk_threshold: data_gen.coreParams[6][0],
