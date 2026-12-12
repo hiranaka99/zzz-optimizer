@@ -1,5 +1,5 @@
 import type { TriggerString } from '@genshin-optimizer/common/database'
-import { deepFreeze, objKeyMap } from '@genshin-optimizer/common/util'
+import { objKeyMap } from '@genshin-optimizer/common/util'
 import type { CharacterKey, DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
 import type { ICharacter } from '@genshin-optimizer/zzz/zood'
@@ -39,7 +39,7 @@ export class CharacterDataManager extends DataManager<
     return character
   }
   private updateEquipment(key: CharacterKey, character: ICachedCharacter) {
-    this.data[key] = deepFreeze(character)
+    this.cache(key, character)
     this.trigger(key, 'update', character)
   }
   // These overrides allow CharacterKey to be used as id.

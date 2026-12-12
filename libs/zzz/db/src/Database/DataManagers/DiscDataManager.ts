@@ -121,7 +121,7 @@ export class DiscDataManager extends DataManager<
     zood: IZenlessObjectDescription & IZZZDatabase,
     result: ImportResult
   ) {
-    result.discs.beforeMerge = this.values.length
+    result.discs.beforeMerge = this.size
 
     // Only valid rows can signal a full inventory or supply equipment.
     const discs = Array.isArray(zood.discs) ? zood.discs : []
@@ -133,7 +133,7 @@ export class DiscDataManager extends DataManager<
       else result.discs.invalid.push(row)
     }
     if (!valid.length) {
-      result.discs.notInImport = this.values.length
+      result.discs.notInImport = this.size
       return
     }
 
@@ -143,7 +143,7 @@ export class DiscDataManager extends DataManager<
     // A collision can move a copy before or after it is matched. Track
     // saved builds by original ID, independently of remaining candidates.
     const originals = new Map<string, string>()
-    if (this.database.generatedBuildList.keys.length)
+    if (this.database.generatedBuildList.size)
       for (const id of this.keys) originals.set(id, id)
     const changedIds = new Map<string, string | undefined>()
     function moveReference(from: string, to?: string) {
@@ -220,7 +220,7 @@ export class DiscDataManager extends DataManager<
       }
       if (matchedId && matchedId !== importId)
         moveReference(matchedId, importId)
-      this.set(importId, importDisc, !matchedId)
+      this.setValidated(importId, importDisc, matchedId ? 'update' : 'new')
     }
     if (result.keepNotInImport || result.ignoreDups)
       result.discs.notInImport = unmatched.size
@@ -229,8 +229,6 @@ export class DiscDataManager extends DataManager<
         this.remove(id)
         moveReference(id)
       }
-    // Silent replacements can change keys and order without a new/remove event.
-    this.cachedKeys = undefined
     // Incoming build lists are imported later and already use the file's IDs.
     if (changedIds.size)
       this.database.generatedBuildList.remapDiscIds(changedIds)

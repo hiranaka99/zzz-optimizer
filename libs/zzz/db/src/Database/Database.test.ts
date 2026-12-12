@@ -151,6 +151,66 @@ describe('cold hydration', () => {
   })
 })
 
+describe('bulk edits', () => {
+  it('counts sparse IDs through reload and allocates new keys without replacing existing copies', () => {
+    const storage = createTestSandboxStorage()
+    const db = new ZzzDatabase(1, storage)
+    db.discs.set('zzz_disc_2', disc)
+    db.discs.set('zzz_disc_3', upgraded)
+    const reloaded = new ZzzDatabase(1, storage)
+    expect(reloaded.discs.size).toBe(2)
+    expect(reloaded.discs.new(disc)).toBe('zzz_disc_4')
+    expect(reloaded.discs.new(disc)).toBe('zzz_disc_5')
+    reloaded.discs.set('zzz_disc_4', { lock: true })
+    expect(reloaded.discs.size).toBe(4)
+    reloaded.discs.remove('zzz_disc_4')
+    expect(reloaded.discs.size).toBe(3)
+    reloaded.clear()
+    expect(reloaded.discs.size).toBe(0)
+    expect(reloaded.discs.new(disc)).toBe('zzz_disc_0')
+  })
+
+  it('resets metadata once when clearing and keeps tracking subsequent edits', () => {
+    const storage = createTestSandboxStorage()
+    const db = new ZzzDatabase(3, storage)
+    db.dbMeta.set({ name: 'Test', optCharKey: 'Anby' })
+    db.discs.new(disc)
+    db.discs.new(upgraded)
+    const writes = vi.spyOn(storage, 'set')
+    db.clear()
+    expect(
+      writes.mock.calls.filter(([key]) => key === 'zzz_dbMeta')
+    ).toHaveLength(1)
+    expect(db.dbMeta.get().name).toBe('Database 3')
+    expect(db.dbMeta.get().optCharKey).toBeUndefined()
+    expect(db.dbMeta.get().lastEdit).toBeGreaterThan(0)
+    writes.mockClear()
+    db.displayDisc.set({ ascending: true })
+    expect(
+      writes.mock.calls.filter(([key]) => key === 'zzz_dbMeta')
+    ).toHaveLength(1)
+  })
+
+  it('announces new discs once and timestamps an import once, after all rows', () => {
+    const db = new ZzzDatabase(1, createTestSandboxStorage())
+    const events: string[] = []
+    db.discs.followAny((_, reason) => events.push(reason))
+    db.dbMeta.follow(() => events.push('meta'))
+    const result = db.importZOOD(
+      { ...testDatabaseJson, discs: [disc, upgraded] },
+      false,
+      false
+    )
+    expect(events).toEqual(['new', 'new', 'meta'])
+    expect(result.discs.new).toHaveLength(2)
+    expect(result.discs.update).toEqual([])
+    expect(db.dbMeta.get().lastEdit).toBeGreaterThan(0)
+    events.length = 0
+    db.discs.set(db.discs.keys[0], { lock: true })
+    expect(events.sort()).toEqual(['meta', 'update'])
+  })
+})
+
 describe('Drive Disc import previews', () => {
   it('preserves inventory, equipment and saved builds when every scanned disc is invalid', () => {
     const storage = createTestSandboxStorage()

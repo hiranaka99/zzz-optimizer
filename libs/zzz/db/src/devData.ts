@@ -12,7 +12,6 @@ import {
 } from '@genshin-optimizer/zzz/consts'
 import { getWengineStat } from '@genshin-optimizer/zzz/stats'
 import type { IDisc, IWengine } from '@genshin-optimizer/zzz/zood'
-import { validateDisc } from '@genshin-optimizer/zzz/zood'
 import type { ZzzDatabase } from './Database'
 
 const DEV_DISC_COUNT = 1000
@@ -101,19 +100,18 @@ export function addDevData(database: ZzzDatabase): {
   wenginesAdded: number
 } {
   let discsAdded = 0
-  for (let i = 0; i < DEV_DISC_COUNT; i++) {
-    const disc = validateDisc(randomDevDisc())
-    if (!disc) continue
-    database.discs.new(disc)
-    discsAdded++
-  }
-
   let wenginesAdded = 0
-  for (const key of sRankWengineKeys) {
-    const wengine = maxedDevWengine(key)
-    database.wengines.new(wengine)
-    wenginesAdded++
-  }
+  database.dbMeta.batchEdits(() => {
+    for (let i = 0; i < DEV_DISC_COUNT; i++) {
+      const id = database.discs.new(randomDevDisc())
+      if (database.discs.get(id)) discsAdded++
+    }
+
+    for (const key of sRankWengineKeys) {
+      database.wengines.new(maxedDevWengine(key))
+      wenginesAdded++
+    }
+  })
 
   database.toExtraLocalDB()
   return { discsAdded, wenginesAdded }

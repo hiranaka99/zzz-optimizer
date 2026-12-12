@@ -1,4 +1,7 @@
-import { createTestDBStorage } from '@genshin-optimizer/common/database'
+import {
+  createTestDBStorage,
+  createTestSandboxStorage,
+} from '@genshin-optimizer/common/database'
 import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
 import { isGenericDmgInstName, toTag } from '@genshin-optimizer/zzz/formula'
 import { ZzzDatabase } from '../Database'
@@ -62,6 +65,44 @@ describe('TeamDataManager', () => {
     }
     const result = teams['validate'](invalid, mainKey)
     expect(result?.frames[0]?.ref).toBeUndefined()
+  })
+
+  it('keeps valid config references and normalizes mixed frame data on reload', () => {
+    const storage = createTestSandboxStorage()
+    const config = new ZzzDatabase(1, storage).optConfigs.new()
+    const input = {
+      teammates: [
+        { characterKey: mainKey, optConfigId: config },
+        { characterKey: allCharacterKeys[1], optConfigId: 'constructor' },
+      ],
+      frames: [
+        {
+          multiplier: -1,
+          critMode: 'invalid',
+          enemyStats: [
+            { tag: { q: 'defRed_', attribute: 'invalid' }, value: 2 },
+          ],
+          bonusStats: [
+            { tag: { q: 'atk', qt: 'base', attribute: 'fire' }, value: 4 },
+            { tag: { q: 'invalid', qt: 'combat' }, value: 1 },
+          ],
+        },
+      ],
+    }
+    storage.set(`zzz_team_${mainKey}`, input)
+    const team = new ZzzDatabase(1, storage).teams.get(mainKey)
+    expect(team?.teammates.map((t) => t.optConfigId)).toEqual([
+      config,
+      undefined,
+    ])
+    expect(team?.frames[0]).toMatchObject({
+      multiplier: 1,
+      critMode: 'avg',
+      enemyStats: [{ tag: { q: 'defRed_' }, value: 2 }],
+      bonusStats: [
+        { tag: { q: 'atk', qt: 'base' }, value: 4, disabled: false },
+      ],
+    })
   })
 
   it('should reject more than 3 teammates', () => {

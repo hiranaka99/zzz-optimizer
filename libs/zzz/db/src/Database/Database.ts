@@ -84,24 +84,13 @@ export class ZzzDatabase extends Database {
     this.displayCharacter = new DisplayCharacterEntry(this)
     this.displayWengine = new DisplayWengineEntry(this)
 
-    this.discs.followAny(() => {
-      this.dbMeta.set({ lastEdit: Date.now() })
-    })
-    this.wengines.followAny(() => {
-      this.dbMeta.set({ lastEdit: Date.now() })
-    })
-    this.charMeta.followAny(() => {
-      this.dbMeta.set({ lastEdit: Date.now() })
-    })
-    this.displayDisc.follow(() => {
-      this.dbMeta.set({ lastEdit: Date.now() })
-    })
-    this.displayCharacter.follow(() => {
-      this.dbMeta.set({ lastEdit: Date.now() })
-    })
-    this.displayWengine.follow(() => {
-      this.dbMeta.set({ lastEdit: Date.now() })
-    })
+    const markEdited = () => this.dbMeta.markEdited()
+    this.discs.followAny(markEdited)
+    this.wengines.followAny(markEdited)
+    this.charMeta.followAny(markEdited)
+    this.displayDisc.follow(markEdited)
+    this.displayCharacter.follow(markEdited)
+    this.displayWengine.follow(markEdited)
   }
   get dataManagers() {
     // Characters precede gear, gear precedes builds, and configs precede teams.
@@ -125,8 +114,10 @@ export class ZzzDatabase extends Database {
   }
 
   clear() {
-    this.dataManagers.map((dm) => dm.clear())
-    this.dataEntries.map((de) => de.clear())
+    this.dbMeta.batchEdits(() => {
+      this.dataManagers.forEach((dm) => dm.clear())
+      this.dataEntries.forEach((de) => de.clear())
+    })
   }
   exportZOOD() {
     const zood: Partial<IZZZDatabase & IZenlessObjectDescription> = {
@@ -194,9 +185,14 @@ export class ZzzDatabase extends Database {
       ), */
     ]
 
-    this.dataManagers.map((dm) => dm.importZOOD(zood, result))
-    this.dataEntries.map((de) => de.importZOOD(zood, result))
-    unfollows.forEach((f) => f())
+    try {
+      this.dbMeta.batchEdits(() => {
+        this.dataManagers.forEach((dm) => dm.importZOOD(zood, result))
+        this.dataEntries.forEach((de) => de.importZOOD(zood, result))
+      })
+    } finally {
+      unfollows.forEach((f) => f())
+    }
 
     return result
   }

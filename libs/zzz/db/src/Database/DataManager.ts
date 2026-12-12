@@ -2,7 +2,6 @@ import {
   DataManagerBase,
   hydrateRecord,
 } from '@genshin-optimizer/common/database'
-import { deepFreeze } from '@genshin-optimizer/common/util'
 import type { IZenlessObjectDescription, IZZZDatabase, ZzzDatabase } from '..'
 import type { ImportResult } from './exim'
 export class DataManager<
@@ -24,7 +23,7 @@ export class DataManager<
         const valid = this.validate(value, id)
         const cached = valid && this.toCache(valid, id)
         if (!cached) return undefined
-        this.data[id] = deepFreeze(cached)
+        this.cache(id, cached)
         return this.deCache(cached)
       })
     }

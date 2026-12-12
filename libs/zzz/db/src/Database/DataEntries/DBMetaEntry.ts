@@ -1,28 +1,17 @@
-import type { Database } from '@genshin-optimizer/common/database'
-import {
-  allCharacterKeys,
-  type CharacterKey,
-} from '@genshin-optimizer/zzz/consts'
+import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
 import { z } from 'zod'
 import type { IZenlessObjectDescription, IZZZDatabase } from '../../Interfaces'
 import type { ZzzDatabase } from '../Database'
 import { DataEntry } from '../DataEntry'
 import type { ImportResult } from '../exim'
 
-// Schema with defaults - single source of truth
-// Uses .catch() to provide fallback values for invalid data
-const createDbMetaSchema = (defaultName: string) =>
-  z.object({
-    name: z.string().catch(defaultName),
-    lastEdit: z.number().catch(0),
-    optCharKey: z
-      .enum(allCharacterKeys as unknown as [CharacterKey, ...CharacterKey[]])
-      .optional()
-      .catch(undefined),
-  })
+const dbMetaSchema = z.object({
+  name: z.string().optional().catch(undefined),
+  lastEdit: z.number().catch(0),
+  optCharKey: z.enum(allCharacterKeys).optional().catch(undefined),
+})
 
-// Type derived from schema
-export type IDBMeta = z.infer<ReturnType<typeof createDbMetaSchema>>
+export type IDBMeta = z.infer<typeof dbMetaSchema> & { name: string }
 
 export class DBMetaEntry extends DataEntry<
   'dbMeta',
@@ -31,18 +20,44 @@ export class DBMetaEntry extends DataEntry<
   IDBMeta
 > {
   constructor(database: ZzzDatabase) {
-    const defaultName = (db: Database) => `Database ${db.storage.getDBIndex()}`
     super(
       database,
       'dbMeta',
-      (db) => createDbMetaSchema(defaultName(db)).parse({}),
+      (db) => ({ name: `Database ${db.dbIndex}`, lastEdit: 0 }),
       'dbMeta'
     )
   }
   override validate(obj: unknown): IDBMeta | undefined {
-    const defaultName = `Database ${this.database.storage.getDBIndex()}`
-    const result = createDbMetaSchema(defaultName).safeParse(obj)
-    return result.success ? result.data : undefined
+    const result = dbMetaSchema.safeParse(obj)
+    if (!result.success) return undefined
+    return {
+      ...result.data,
+      name: result.data.name ?? `Database ${this.database.dbIndex}`,
+    }
+  }
+
+  private batch?: { edited?: boolean; patch?: Partial<IDBMeta> }
+
+  batchEdits<T>(edit: () => T): T {
+    if (this.batch) return edit()
+    this.batch = {}
+    try {
+      return edit()
+    } finally {
+      const { edited, patch } = this.batch
+      this.batch = undefined
+      if (edited) this.set({ ...patch, lastEdit: Date.now() })
+      else if (patch) this.set(patch)
+    }
+  }
+  markEdited() {
+    if (this.batch) this.batch.edited = true
+    else this.set({ lastEdit: Date.now() })
+  }
+  override clear() {
+    if (this.batch)
+      this.batch.patch = { ...this.init(this.database), optCharKey: undefined }
+    else super.clear()
   }
   override importZOOD(
     zoodDb: IZZZDatabase & IZenlessObjectDescription,
@@ -52,7 +67,8 @@ export class DBMetaEntry extends DataEntry<
     if (data) {
       // Don't copy over lastEdit data
       const { lastEdit, ...rest } = data as IDBMeta
-      this.set(rest)
+      if (this.batch) this.batch.patch = rest
+      else this.set(rest)
     }
   }
 }

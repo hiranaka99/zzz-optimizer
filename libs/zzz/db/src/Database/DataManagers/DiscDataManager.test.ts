@@ -1,6 +1,12 @@
 import { createTestDBStorage } from '@genshin-optimizer/common/database'
 import { allDiscSetKeys } from '@genshin-optimizer/zzz/consts'
 import type { IDisc } from '@genshin-optimizer/zzz/zood'
+import {
+  applyDiscRules,
+  discSchema,
+  parseDisc,
+  validateDisc,
+} from '@genshin-optimizer/zzz/zood'
 import { ZzzDatabase } from '../Database'
 import { validateDiscBasedOnRarity } from './DiscDataManager'
 
@@ -30,6 +36,67 @@ describe('DiscDataManager', () => {
     lock: false,
     trash: false,
   }
+
+  it('matches the ZOOD schema and disc rules for malformed, fractional and out-of-range values', () => {
+    const rows: unknown[] = [
+      null,
+      undefined,
+      true,
+      'disc',
+      3,
+      [],
+      {},
+      disc,
+      { ...disc, id: 'ignored', location: 'Nicole', lock: true, trash: true },
+      { ...disc, level: 13, rarity: 'A', slotKey: '2' },
+      { ...disc, substats: [{ key: 'atk', upgrades: 2 }, null] },
+      { ...disc, substats: [{ key: 'atk', upgrades: 2 }, []] },
+      { ...disc, substats: [{ key: 'hp_', upgrades: 0 }] },
+      { ...disc, substats: [{ key: 'hp_', upgrades: 1 }] },
+    ]
+    for (const value of [
+      -1,
+      -0,
+      0,
+      1.5,
+      6,
+      6.1,
+      15,
+      16,
+      Infinity,
+      NaN,
+      null,
+      '1',
+      'constructor',
+      false,
+      {},
+      [],
+    ]) {
+      rows.push(
+        { ...disc, level: value, substats: [{ key: 'atk', upgrades: value }] },
+        {
+          setKey: value,
+          slotKey: value,
+          mainStatKey: value,
+          rarity: value,
+          location: value,
+          lock: value,
+          trash: value,
+          substats: value,
+        },
+        { ...disc, substats: [{ key: value, upgrades: 2 }, { key: 'pen' }] }
+      )
+    }
+    for (const row of rows) {
+      const parsed = discSchema.safeParse(row)
+      expect(parseDisc(row)).toStrictEqual(parsed.data)
+      for (const allowZero of [false, true]) {
+        expect(validateDisc(row, allowZero)).toStrictEqual(
+          parsed.success ? applyDiscRules(parsed.data, allowZero) : undefined
+        )
+      }
+    }
+  })
 
   it('reviews each copy with its later duplicates in match order, excluding upgrades', () => {
     discs.set('first', disc)

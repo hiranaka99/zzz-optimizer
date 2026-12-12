@@ -92,9 +92,7 @@ export class DataEntryBase<
   clear() {
     const data = this.toCache(this.init(this.database))
     if (!data) return
-    this.data = data
-    this.setCached(this.data)
-    this.listeners = []
+    this.setCached(data)
   }
   clearStorage() {
     this.database.storage.remove(this.toStorageKey())
