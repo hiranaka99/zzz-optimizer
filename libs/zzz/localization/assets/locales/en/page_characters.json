@@ -6,6 +6,7 @@
   "roster": {
     "empty": "Your roster is empty",
     "noMatches": "No agents match your search or filters",
+    "hiddenAddition": "Added {{name}}. Your search or filters hide this agent.",
     "agents_one": "agent",
     "agents_other": "agents"
   },

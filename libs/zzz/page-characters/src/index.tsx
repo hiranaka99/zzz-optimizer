@@ -41,6 +41,7 @@ import {
 } from '@genshin-optimizer/zzz/ui/toggles'
 import AddIcon from '@mui/icons-material/Add'
 import {
+  Alert,
   Box,
   Button,
   Skeleton,
@@ -106,10 +107,21 @@ export default function PageCharacter() {
     return characterKeyRaw as CharacterKey
   }, [characterKeyRaw, navigate])
   const [newCharacter, setnewCharacter] = useState(false)
+  // Only surface a creation once its editor has returned to the roster.
+  const pendingAddition = useRef<CharacterKey | null>(null)
+  const [lastAddition, setLastAddition] = useState<CharacterKey | null>(null)
   const closeEditor = () => navigate('/characters')
   const editorOpen = !!characterKey
+  useEffect(() => {
+    setLastAddition(null)
+  }, [database, displayCharacter, searchTerm, newCharacter])
   const wasEditing = useRef(false)
   useEffect(() => {
+    if (editorOpen) setLastAddition(null)
+    else if (wasEditing.current) {
+      setLastAddition(pendingAddition.current)
+      pendingAddition.current = null
+    }
     // The modal restores focus unless its opener left the roster.
     if (
       state?.focusAddCharacter ||
@@ -127,6 +139,7 @@ export default function PageCharacter() {
       const character = database.chars.get(characterKey)
       if (!character) {
         database.chars.getOrCreate(characterKey)
+        pendingAddition.current = characterKey
       }
       navigate(`/characters/${characterKey}`)
     },
@@ -181,6 +194,13 @@ export default function PageCharacter() {
   )
 
   const noMatches = totalCharNum > 0 && !filteredCharKeys.length
+  const hiddenAddition =
+    lastAddition &&
+    charKeys.includes(lastAddition) &&
+    !filteredCharKeys.includes(lastAddition)
+      ? lastAddition
+      : null
+
   function clearAll() {
     database.displayCharacter.set({
       specialtyType: [...allSpecialtyKeys],
@@ -190,6 +210,30 @@ export default function PageCharacter() {
     setSearchTerm('')
     searchInput.current?.focus()
   }
+  const clearAllButton = (
+    <Button onClick={clearAll} sx={{ minHeight: { xs: 44, md: 32 } }}>
+      {t('ui:clearAll')}
+    </Button>
+  )
+  const additionNotice = hiddenAddition && (
+    <Alert
+      severity="info"
+      aria-live="polite"
+      closeText={t('ui:close')}
+      onClose={() => {
+        setLastAddition(null)
+        addButtonRef.current?.focus()
+      }}
+      slotProps={{ closeButton: { sx: { width: 44, height: 44 } } }}
+    >
+      <Box
+        sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}
+      >
+        {t('roster.hiddenAddition', { name: names[hiddenAddition] })}
+        {clearAllButton}
+      </Box>
+    </Alert>
+  )
   const addButton = (
     <Button
       ref={addButtonRef}
@@ -234,19 +278,24 @@ export default function PageCharacter() {
       {totalCharNum > 0 && (
         <CommandBar
           chips={
-            !!chips.length && (
-              <Box
-                sx={{
-                  maxHeight: { xs: 'min(6rem, 18dvh)', sm: 'none' },
-                  overflowY: 'auto',
-                }}
-              >
-                <ActiveFilterChips
-                  chips={chips}
-                  onClearAll={noMatches ? undefined : clearAll}
-                />
-              </Box>
-            )
+            <>
+              {!!chips.length && (
+                <Box
+                  sx={{
+                    maxHeight: { xs: 'min(6rem, 18dvh)', sm: 'none' },
+                    overflowY: 'auto',
+                  }}
+                >
+                  <ActiveFilterChips
+                    chips={chips}
+                    onClearAll={
+                      noMatches || hiddenAddition ? undefined : clearAll
+                    }
+                  />
+                </Box>
+              )}
+              {additionNotice}
+            </>
           }
         >
           <Box
@@ -323,11 +372,7 @@ export default function PageCharacter() {
           <Typography variant="h5" component="h2">
             {noMatches ? t('roster.noMatches') : t('roster.empty')}
           </Typography>
-          {noMatches ? (
-            <Button onClick={clearAll}>{t('ui:clearAll')}</Button>
-          ) : (
-            addButton
-          )}
+          {noMatches ? !hiddenAddition && clearAllButton : addButton}
         </Stack>
       )}
       <Suspense fallback={<CharacterLoading />}>
