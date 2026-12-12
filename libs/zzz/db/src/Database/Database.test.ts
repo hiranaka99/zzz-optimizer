@@ -155,6 +155,25 @@ describe('cold hydration', () => {
 })
 
 describe('bulk edits', () => {
+  it('scans a reserved block only once per import when allocating sparse IDs', () => {
+    const db = new ZzzDatabase(1, createTestSandboxStorage())
+    const reserved = new Set(
+      Array.from({ length: 1000 }, (_, i) => `zzz_disc_${1000 + i}`)
+    )
+    let probes = 0
+    const has = reserved.has.bind(reserved)
+    reserved.has = (key) => {
+      probes++
+      return has(key)
+    }
+    for (let i = 0; i < 1000; i++) reserved.add(db.discs.generateKey(reserved))
+    expect(reserved.size).toBe(2000)
+    expect(has('zzz_disc_2999')).toBe(true)
+    expect(probes).toBeLessThanOrEqual(3000)
+    expect(db.discs.generateKey(new Set())).toBe('zzz_disc_0')
+    expect(db.discs.new(disc)).toBe('zzz_disc_0')
+  })
+
   it('timestamps a direct inventory clear once', () => {
     const db = new ZzzDatabase(1, createTestSandboxStorage())
     db.discs.new(disc)
