@@ -28,13 +28,7 @@ import {
   Typography,
 } from '@mui/material'
 import type { ElementType, ReactNode } from 'react'
-import {
-  isValidElement,
-  useCallback,
-  useContext,
-  useMemo,
-  useState,
-} from 'react'
+import { isValidElement, useContext, useId, useMemo, useState } from 'react'
 import {
   CompareCalcContext,
   FormulaTextCacheContext,
@@ -474,61 +468,91 @@ export function TagFieldDisplay({
     </Box>
   )
 }
+const helpStyle = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  color: 'inherit',
+  font: 'inherit',
+  padding: 0,
+  border: 0,
+  background: 'none',
+  cursor: 'help',
+} as const
+
+type FormulaResult = CalcResult<number, CalcMeta<Tag, string>>
+
 function FormulaHelpIcon({
   computed,
   fieldRead,
 }: {
-  computed: CalcResult<number, CalcMeta<Tag, string>>
+  computed: FormulaResult
   fieldRead: BaseRead
 }) {
   const setDebugTarget = useSetDebugTarget()
+  const [open, setOpen] = useState(false)
+  const id = useId()
+  if (!computed.meta.tag) return null
+  const icon = <HelpIcon fontSize="inherit" />
+  // Keep the focus target mounted while the tooltip and formula are lazy.
+  return (
+    <button
+      type="button"
+      style={helpStyle}
+      aria-label="Formula details"
+      aria-describedby={open ? id : undefined}
+      onFocus={() => setOpen(true)}
+      onBlur={() => setOpen(false)}
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+      onClick={() =>
+        setDebugTarget ? setDebugTarget(fieldRead) : setOpen(true)
+      }
+    >
+      {open ? (
+        <BootstrapTooltip
+          id={id}
+          open
+          onClose={() => setOpen(false)}
+          title={<FormulaDetails computed={computed} />}
+        >
+          {icon}
+        </BootstrapTooltip>
+      ) : (
+        icon
+      )}
+    </button>
+  )
+}
+
+function FormulaDetails({ computed }: { computed: FormulaResult }) {
   const FullTagDisplay = useContext(FullTagDisplayContext)
   const formulaText = useContext(FormulaTextContext)
   const formulaTextCache = useContext(FormulaTextCacheContext)
-  const [tooltipOpen, setTooltipOpen] = useState(false)
-  const onOpen = useCallback(() => setTooltipOpen(true), [])
-  const onClose = useCallback(() => setTooltipOpen(false), [])
-  const tag = computed.meta.tag
-  const name = tag?.['name'] || tag?.['q'] || ''
+  const tag = computed.meta.tag!
+  const name = tag['name'] || tag['q'] || ''
   const valDisplay = valueString(computed.val, getUnitStr(name))
   const fText = useMemo(
-    () =>
-      tooltipOpen ? formulaText(computed as any, formulaTextCache) : undefined,
-    [tooltipOpen, computed, formulaText, formulaTextCache]
+    () => formulaText(computed as any, formulaTextCache),
+    [computed, formulaText, formulaTextCache]
   )
-  if (!tag) return null
-  const onClick = setDebugTarget ? () => setDebugTarget(fieldRead) : undefined
   return (
-    <BootstrapTooltip
-      onOpen={onOpen}
-      onClose={onClose}
-      title={
-        tooltipOpen ? (
-          <Typography component="div">
-            <Box sx={{ display: 'flex', gap: 1 }}>
-              <FullTagDisplay tag={tag} />
-              <span>{valDisplay}</span>
-            </Box>
+    <Typography component="div">
+      <Box sx={{ display: 'flex', gap: 1 }}>
+        <FullTagDisplay tag={tag} />
+        <span>{valDisplay}</span>
+      </Box>
+      <Divider />
+      <Box>{fText.formula}</Box>
+      <Stack spacing={1} sx={{ pl: 1, pt: 1 }}>
+        {fText.deps.map((dep, i) => (
+          <Box key={i}>
+            <Box>{dep.name}</Box>
             <Divider />
-            <Box>{fText?.formula}</Box>
-
-            <Stack spacing={1} sx={{ pl: 1, pt: 1 }}>
-              {fText?.deps.map((dep, i) => (
-                <Box key={i}>
-                  <Box>{dep.name}</Box>
-                  <Divider />
-                  <Box> {dep.formula}</Box>
-                </Box>
-              ))}
-            </Stack>
-          </Typography>
-        ) : (
-          ''
-        )
-      }
-    >
-      <HelpIcon onClick={onClick} fontSize="inherit" sx={{ cursor: 'help' }} />
-    </BootstrapTooltip>
+            <Box> {dep.formula}</Box>
+          </Box>
+        ))}
+      </Stack>
+    </Typography>
   )
 }
 

@@ -24,6 +24,7 @@ import type { DebugReadTarget } from './context'
 import {
   CalcContext,
   DebugReadContext,
+  SetDebugTargetContext,
   TagContext,
   useDebugReadContextValue,
 } from './context'
@@ -140,7 +141,9 @@ export function DebugReadProvider({ children }: { children: ReactNode }) {
   return (
     <DebugReadContext.Provider value={value}>
       <DebugReadModal />
-      {children}
+      <SetDebugTargetContext.Provider value={value.setTarget}>
+        {children}
+      </SetDebugTargetContext.Provider>
     </DebugReadContext.Provider>
   )
 }
