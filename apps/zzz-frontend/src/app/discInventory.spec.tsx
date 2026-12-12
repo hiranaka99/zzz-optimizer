@@ -1,4 +1,7 @@
-import { createTestDBStorage } from '@genshin-optimizer/common/database'
+import {
+  createTestDBStorage,
+  SandboxStorage,
+} from '@genshin-optimizer/common/database'
 import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import PageDiscs from '@genshin-optimizer/zzz/page-discs'
@@ -356,6 +359,136 @@ it('reaches and edits the final W-Engine without mounting the whole inventory', 
   expect(db.wengines.get('engine100')?.lock).toBe(true)
   fireEvent.click(last.getByRole('button', { name: 'Edit Wengine' }))
   expect(db.displayWengine.get().editWengineId).toBe('engine100')
+})
+
+describe('W-Engine specialty filters', () => {
+  function inventoryWithSpecialties() {
+    const storage = new SandboxStorage()
+    const db = new ZzzDatabase(1, storage)
+    db.wengines.new(initialWengine('LunarPleniluna'))
+    db.wengines.new(initialWengine('TheVault'))
+    db.wengines.new(initialWengine('ReverbMarkI'))
+    render(page(new ZzzDatabase(1, storage), <PageWengine />))
+    return within(screen.getByRole('group', { name: 'Specialty' }))
+  }
+
+  it('identifies All and every selected specialty even with no owned copies', () => {
+    const db = new ZzzDatabase(1, createTestDBStorage())
+    render(page(db, <PageWengine />))
+
+    const filters = within(screen.getByRole('group', { name: 'Specialty' }))
+    expect(
+      filters.getByRole('button', { name: 'All specialties', pressed: true })
+        .textContent
+    ).toContain('All')
+    for (const specialty of [
+      'Attack',
+      'Stun',
+      'Anomaly',
+      'Support',
+      'Defense',
+      'Rupture',
+      'Armorer',
+    ])
+      expect(
+        filters.getByRole('button', {
+          name: `${specialty}, 0 of 0 shown`,
+          pressed: true,
+        })
+      ).toBeTruthy()
+  })
+
+  it('isolates a specialty from All and restores all copies on a second press', () => {
+    const filters = inventoryWithSpecialties()
+    const all = filters.getByRole('button', { name: 'All specialties' })
+    const attack = filters.getByRole('button', { name: 'Attack, 1 of 1 shown' })
+    act(() => all.focus())
+    fireEvent.keyDown(all, { key: 'ArrowRight' })
+    expect(document.activeElement).toBe(attack)
+    fireEvent.click(attack)
+    expect(all.getAttribute('aria-pressed')).toBe('false')
+    expect(
+      filters.getByRole('button', {
+        name: 'Support, 0 of 2 shown',
+        pressed: false,
+      })
+    ).toBeTruthy()
+    expect(screen.getByText(wengineNames_gen.LunarPleniluna)).toBeTruthy()
+    expect(screen.queryByText(wengineNames_gen.TheVault)).toBeNull()
+
+    fireEvent.click(attack)
+    expect(all.getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByText(wengineNames_gen.TheVault)).toBeTruthy()
+    expect(screen.getByText(wengineNames_gen.ReverbMarkI)).toBeTruthy()
+  })
+
+  it('names the selected specialties and returns focus to All after keyboard removal', () => {
+    const filters = inventoryWithSpecialties()
+    fireEvent.change(screen.getByRole('textbox'), {
+      target: { value: 'Vault' },
+    })
+    fireEvent.click(
+      filters.getByRole('button', { name: 'Support, 1 of 2 shown' })
+    )
+    fireEvent.click(
+      filters.getByRole('button', { name: 'Attack, 0 of 1 shown' })
+    )
+    const remove = screen.getByRole('button', {
+      name: 'Remove specialty filter for Support, Attack',
+    })
+    act(() => remove.focus())
+    fireEvent.keyDown(remove, { key: 'Delete' })
+    fireEvent.keyUp(remove, { key: 'Delete' })
+    expect(document.activeElement).toBe(
+      filters.getByRole('button', { name: 'All specialties', pressed: true })
+    )
+    expect(
+      screen.queryByRole('button', { name: /Remove specialty/ })
+    ).toBeNull()
+    expect(screen.getByText(wengineNames_gen.TheVault)).toBeTruthy()
+    expect(screen.queryByText(wengineNames_gen.ReverbMarkI)).toBeNull()
+  })
+
+  it('keeps catalog totals in Add when filtering and restoring specialties', async () => {
+    const storage = new SandboxStorage()
+    const db = new ZzzDatabase(1, storage)
+    render(page(db, <PageWengine />))
+    fireEvent.click(
+      screen.getByRole('button', { name: page_wengine.addWengineShort })
+    )
+    await screen.findByText(wengineNames_gen.TheVault, {}, { timeout: 5000 })
+    const filters = within(screen.getByRole('group', { name: 'Specialty' }))
+    const all = filters.getByRole('button', {
+      name: 'All specialties',
+      pressed: true,
+    })
+    const support = filters.getByRole('button', { name: /^Support,/ })
+    const total = support.getAttribute('aria-label')?.match(/\d+/)?.[0]
+    expect(Number(total)).toBeGreaterThan(1)
+    expect(support.getAttribute('aria-label')).toBe(
+      `Support, ${total} of ${total} shown`
+    )
+    fireEvent.change(screen.getByRole('textbox'), {
+      target: { value: 'Vault' },
+    })
+    expect(
+      filters.getByRole('button', {
+        name: `Support, 1 of ${total} shown`,
+        pressed: true,
+      })
+    ).toBeTruthy()
+    fireEvent.click(filters.getByRole('button', { name: /^Attack,/ }))
+    expect(
+      filters.getByRole('button', {
+        name: `Support, 0 of ${total} shown`,
+        pressed: false,
+      })
+    ).toBeTruthy()
+    expect(screen.queryByText(wengineNames_gen.TheVault)).toBeNull()
+    fireEvent.click(all)
+    expect(screen.getByText(wengineNames_gen.TheVault)).toBeTruthy()
+    expect(new ZzzDatabase(1, storage).wengines.entries).toHaveLength(0)
+  })
 })
 
 it('reuses the inventory totals when the matching discs have not changed', () => {
