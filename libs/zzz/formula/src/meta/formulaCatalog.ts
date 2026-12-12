@@ -7026,6 +7026,7 @@ export const formulaCatalog = expandCatalog({
       DefensiveAssistIronhideBehemoth_1: 70,
       DefensiveAssistIronhideBehemoth_2: 70,
       AssistFollowUpReturnToDaylight_0: 71,
+      m4_shield: 54,
     },
     Qingyi: {
       standardDmgInst: 34,

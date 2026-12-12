@@ -1,8 +1,5 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import type { ReactNode } from 'react'
-import { trans } from '../sheetTranslate'
-
-const [, pyrois] = trans('char', 'Pyrois')
 
 export type IncompleteCharSheet = {
   /** What is missing or unverified, shown with the warning on the optimize page */
@@ -50,7 +47,6 @@ export const incompleteCharSheets: Partial<
   NangongYu: { note: kitNotModelled, issues: [55] },
   Norma: { note: kitNotModelled, issues: [57] },
   Promeia: { note: kitNotModelled, issues: [53] },
-  Pyrois: { note: pyrois('incompleteSheet'), issues: [60] },
   Seed: {
     note: 'Vanguard is not modelled correctly: the pick is wrong when Seed has the highest initial ATK, Seed herself can get the Vanguard buffs, and Besiege DMG% is not applied separately to Seed and the Vanguard.',
     issues: [],

@@ -89,4 +89,15 @@ export const formulas = {
       name: 'dazeInst',
     },
   },
+  m4_shield: {
+    sheet: 'Pyrois',
+    name: 'm4_shield',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'shield',
+      sheet: 'Pyrois',
+      name: 'm4_shield',
+    },
+  },
 } as const

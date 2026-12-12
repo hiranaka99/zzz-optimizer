@@ -7,6 +7,7 @@ import {
 import { commonDefIcon } from '@genshin-optimizer/zzz/assets'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allSkillKeys } from '@genshin-optimizer/zzz/consts'
+import { own } from '@genshin-optimizer/zzz/formula'
 import { ZCard } from '@genshin-optimizer/zzz/ui'
 import { Box, Stack, Typography } from '@mui/material'
 import { type ReactNode, useMemo } from 'react'
@@ -20,6 +21,7 @@ import {
   talentSheetElementIcon,
   talentSheetElementLabel,
 } from '../optPanelSections'
+import { isKitSheetSectionUnlocked } from '../teammate/teamBuffDocuments'
 import { charSheets } from '../teamSheets'
 import { st } from '../util'
 import {
@@ -213,9 +215,22 @@ export function CharMechanicsGroupedDisplay({
       ]
     }),
   ]
-  const mindscapeDocs = allMindscapeSheetElementKeys.flatMap(
-    (sheetKey) => charSheets[charKey]![sheetKey]?.documents ?? []
-  )
+  const mindscape =
+    charKey === 'Pyrois'
+      ? (calc?.compute(own.char.mindscape).val ?? 0)
+      : undefined
+  const mindscapes = allMindscapeSheetElementKeys.map((sheetKey) => {
+    const documents = charSheets[charKey]![sheetKey]?.documents ?? []
+    const locked =
+      mindscape !== undefined && !isKitSheetSectionUnlocked(sheetKey, mindscape)
+    return {
+      sheetKey,
+      documents: locked
+        ? documents.filter((doc) => doc.type === 'text')
+        : documents,
+    }
+  })
+  const mindscapeDocs = mindscapes.flatMap(({ documents }) => documents)
   if (mindscapeDocs.length)
     cards.push({
       key: 'mindscapes',
@@ -223,18 +238,14 @@ export function CharMechanicsGroupedDisplay({
       node: (
         <CharMechanicsSectionCard key="mindscapes" title={st('mindscapes')}>
           <Stack spacing={1.5}>
-            {allMindscapeSheetElementKeys.flatMap((sheetKey) => {
-              const element = charSheets[charKey]![sheetKey]
-              if (!element?.documents.length) return []
-              return groupDocumentsBySection(element.documents).map(
-                (group, i) => (
-                  <TalentSheetDocuments
-                    key={`${sheetKey}_${i}`}
-                    documents={group}
-                  />
-                )
-              )
-            })}
+            {mindscapes.flatMap(({ sheetKey, documents }) =>
+              groupDocumentsBySection(documents).map((group, i) => (
+                <TalentSheetDocuments
+                  key={`${sheetKey}_${i}`}
+                  documents={group}
+                />
+              ))
+            )}
           </Stack>
         </CharMechanicsSectionCard>
       ),
