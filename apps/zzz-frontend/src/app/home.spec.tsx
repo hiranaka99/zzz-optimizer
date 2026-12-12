@@ -1,7 +1,7 @@
 import PageHome from '@genshin-optimizer/zzz/page-home'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import { createInstance } from 'i18next'
 import { StrictMode } from 'react'
 import { I18nextProvider } from 'react-i18next'
@@ -35,7 +35,10 @@ it('shares a pending release request and reuses the rendered notes on return', a
   first.unmount()
   const second = render(home)
   expect(fetchNotes).toHaveBeenCalledTimes(1)
-  respond(Response.json({ body: '~~Retired~~' }))
+  await act(async () => {
+    respond(Response.json({ body: '~~Retired~~' }))
+  })
+  await act(() => vi.dynamicImportSettled())
   expect((await screen.findByText('Retired')).tagName).toBe('DEL')
   second.unmount()
   render(home)
