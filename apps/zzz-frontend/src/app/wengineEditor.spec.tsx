@@ -360,7 +360,11 @@ it('keeps an earlier move and a hidden addition together until the player acts',
   fireEvent.click(feedback.getByRole('button', { name: 'Undo' }))
   expect(db.wengines.get(id)?.location).toBe('')
   expect(feedback.getByText(page_wengine.move.undone)).toBeTruthy()
-  fireEvent.click(feedback.getByRole('button', { name: 'Show added W-Engine' }))
+  await act(async () => {
+    fireEvent.click(
+      feedback.getByRole('button', { name: 'Show added W-Engine' })
+    )
+  })
   expect(document.activeElement?.textContent).toContain('The Vault')
 })
 

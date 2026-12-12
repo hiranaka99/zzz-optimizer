@@ -1387,7 +1387,10 @@ it('refreshes the drawer after editing a disc and switching databases with overl
 describe('W-Engine controls on narrow screens', () => {
   beforeAll(() => {
     vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: query === theme.breakpoints.down('sm').replace('@media ', ''),
+      matches: [
+        theme.breakpoints.down('sm'),
+        theme.breakpoints.down('xl'),
+      ].includes(`@media ${query}`),
       addEventListener() {},
       removeEventListener() {},
     }))
