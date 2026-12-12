@@ -7,12 +7,13 @@ import { matchesWengineName } from '@genshin-optimizer/zzz/ui/wengine'
 import { Alert, Button, Snackbar } from '@mui/material'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { useWengineMove } from './useWengineMove'
 
 export function useAddedWengine(
   names: Record<WengineKey, string>,
   query: string,
   clearQuery: () => void,
-  hasMoveNotice: boolean
+  movement: Pick<ReturnType<typeof useWengineMove>, 'moveNotice' | 'undo'>
 ) {
   const { t } = useTranslation('page_wengine')
   const { database } = useDatabaseContext()
@@ -34,8 +35,14 @@ export function useAddedWengine(
   const announce = (id: string, kind: 'added' | 'edited' = 'added') =>
     setNotice({ id, kind, status: 'hidden' })
   const edited = notice?.kind === 'edited'
+  const combined =
+    added && notice?.status !== 'reveal' && movement.undo?.id === added.id
+      ? movement.undo
+      : undefined
+  const hasMoveNotice = !!movement.moveNotice && !combined
   const dismiss = () => setNotice(undefined)
   const close = () => {
+    combined?.dismiss()
     dismiss()
     addButton.current?.focus({ preventScroll: true })
   }
@@ -77,7 +84,7 @@ export function useAddedWengine(
             horizontal: 'right',
           }}
           sx={hasMoveNotice ? { '&&': { top: COMMAND_BAR_BOTTOM } } : undefined}
-          autoHideDuration={hidden ? null : 4000}
+          autoHideDuration={hidden || combined ? null : 4000}
           onClose={(_, reason) => {
             if (reason === 'clickaway') return
             if (reason === 'escapeKeyDown') close()
@@ -97,9 +104,12 @@ export function useAddedWengine(
               color: 'text.primary',
             }}
           >
-            {t(edited ? 'inventory.edited' : 'inventory.added', {
-              name: names[added.key],
-            })}
+            <span>
+              {t(edited ? 'inventory.edited' : 'inventory.added', {
+                name: names[added.key],
+              })}
+            </span>{' '}
+            {combined && t('inventory.assigned', { owner: combined.owner })}
             {hidden && (
               <Button
                 size="small"
@@ -110,12 +120,20 @@ export function useAddedWengine(
                 {t(edited ? 'inventory.showEdited' : 'inventory.showAdded')}
               </Button>
             )}
+            {combined?.button}
           </Alert>
         </Snackbar>
       )}
     </div>
   )
-  return { addButton, announce, dismiss, notice: message, target }
+  return {
+    addButton,
+    announce,
+    dismiss,
+    notice: message,
+    target,
+    hasMoveNotice,
+  }
 }
 
 function include<T>(values: T[], value: T) {

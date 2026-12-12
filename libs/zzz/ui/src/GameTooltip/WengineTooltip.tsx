@@ -32,7 +32,7 @@ export function WengineTooltip({
   )
 }
 
-function WengineTooltipContent({
+export function WengineTooltipContent({
   wengineKey,
   phase,
 }: {

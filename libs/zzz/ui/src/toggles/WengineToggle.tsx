@@ -69,7 +69,10 @@ export function WengineToggle({
             width: '4em',
             px: 0.5,
             gap: 0.25,
-            '&&.Mui-selected': { color: 'common.black' },
+            '&&&.Mui-selected': {
+              color: 'common.black',
+              '&:hover': { color: 'common.white' },
+            },
           }}
           onClick={() => onChange([...allSpecialtyKeys])}
         >

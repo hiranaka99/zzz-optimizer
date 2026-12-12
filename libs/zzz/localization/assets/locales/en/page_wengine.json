@@ -25,9 +25,11 @@
     "armorer": "Armorer"
   },
   "selectWengine": "Select a W-Engine",
+  "catalogDescription": "Rank {{rank}}, {{specialty}}",
   "noCatalogMatches": "No W-Engines match your search and filters.",
   "inventory": {
     "added": "Added {{name}}.",
+    "assigned": "Assigned to {{owner}}.",
     "showAdded": "Show added W-Engine",
     "dismissAdded": "Dismiss addition",
     "edited": "Saved {{name}}.",
@@ -75,7 +77,8 @@
   "chooseOwners": "Choose agents to narrow the equipped results. This leaves unequipped W-Engines unchanged.",
   "restoreScope": "All W-Engines are hidden. Turn on either option above or choose an agent below.",
   "subheadings": {
-    "general": "General",
+    "rank": "Rank",
+    "agents": "Agents",
     "inventory": "Inventory"
   },
   "refinement": "Refinement <1>{{rank}}</1>",
