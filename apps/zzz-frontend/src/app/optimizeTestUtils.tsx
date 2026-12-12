@@ -22,6 +22,7 @@ import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
 import { vi } from 'vitest'
 import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
+import discNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/discNames_gen.json'
 import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
 import char_Remielle from '../../../../libs/zzz/localization/assets/locales/en/char_Remielle.json'
 import header from '../../../../libs/zzz/localization/assets/locales/en/header.json'
@@ -110,6 +111,7 @@ export async function renderOptimize(
         page_wengine,
         ui,
         page_optimize,
+        discNames_gen,
         wengineNames_gen,
         charNames_gen,
         char_Remielle,
