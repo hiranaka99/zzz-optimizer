@@ -13,9 +13,14 @@ const dm = {
   },
   dodge: {
     DodgeCantTouchMeow: data_gen.skillParams['dodge']['DodgeCantTouchMeow'],
+    // Movement only (3.4 HakushinData c89ce79, character/1021.json:627–630).
+    DodgeDisappearingTail:
+      data_gen.skillParams['dodge']['DodgeDisappearingTail'],
     DashAttackOverHere: data_gen.skillParams['dodge']['DashAttackOverHere'],
     DodgeCounterPhantomClaws:
       data_gen.skillParams['dodge']['DodgeCounterPhantomClaws'],
+    DodgeCounterFluffyPiercingClaw:
+      data_gen.skillParams['dodge']['DodgeCounterFluffyPiercingClaw'],
   },
   special: {
     SpecialAttackSurpriseAttack:

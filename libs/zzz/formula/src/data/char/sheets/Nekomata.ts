@@ -11,7 +11,11 @@ import {
   registerBuff,
   team,
 } from '../../util'
-import { entriesForChar, registerAllDmgDazeAndAnom } from '../util'
+import {
+  dmgDazeAndAnomOverride,
+  entriesForChar,
+  registerAllDmgDazeAndAnom,
+} from '../util'
 
 const key: CharacterKey = 'Nekomata'
 const data_gen = allStats.char[key]
@@ -36,7 +40,21 @@ const sheet = register(
   entriesForChar(data_gen),
 
   // Formulas
-  ...registerAllDmgDazeAndAnom(key, dm),
+  ...registerAllDmgDazeAndAnom(
+    key,
+    dm,
+    // Both inputs share 1021019 from Potential Lv. 1 (3.4 HakushinData
+    // c89ce79, character/1021.json:642–645, 763–818, 1723–1733).
+    dmgDazeAndAnomOverride(
+      dm,
+      'dodge',
+      'DodgeCounterFluffyPiercingClaw',
+      0,
+      { attribute: 'physical', damageType1: 'dodgeCounter' },
+      'atk',
+      { cond: cmpGE(char.potential, 1, 'infer', '') }
+    )
+  ),
 
   // Buffs
   registerBuff(

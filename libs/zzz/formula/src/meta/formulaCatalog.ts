@@ -6770,6 +6770,7 @@ export const formulaCatalog = expandCatalog({
       BasicAttackCrimsonBlade_0: 8,
       DashAttackOverHere_0: 9,
       DodgeCounterPhantomClaws_0: 10,
+      DodgeCounterFluffyPiercingClaw_0: 10,
       SpecialAttackSurpriseAttack_0: 11,
       EXSpecialAttackSuperSurpriseAttack_0: 12,
       ChainAttackClawSwipe_0: 13,
