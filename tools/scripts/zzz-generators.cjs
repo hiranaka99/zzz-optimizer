@@ -5,6 +5,7 @@ const fs = require('node:fs')
 const { tmpdir } = require('node:os')
 const { join } = require('node:path')
 
+const assetIcon = 'libs/zzz/assets/src/gen/discs/WoodpeckerElectro/circle.png'
 const patterns = {
   stats: [
     'libs/zzz/dm/src/dm/**/*.json',
@@ -12,6 +13,21 @@ const patterns = {
     'libs/zzz/stats/src/allStat_gen.json',
   ],
   formula: ['libs/zzz/formula/src/meta/**/*.ts'],
+  locale: ['libs/zzz/dm-localization/assets/locales/en/*_gen.json'],
+  'assets-data': ['libs/zzz/assets-data/src/AssetsData_gen.json'],
+  assets: ['libs/zzz/assets/src/gen/**/index.ts', assetIcon],
+  hakushin: ['libs/zzz/dm/HakushinData/**/*.json'],
+}
+
+const hakushinFiles = {
+  'character.json': '{ "1011": { "EN": "Anby", "CHS": "安比" } }\n',
+  'character/1011.json': '{ "LevelEXP": [{ "HpMax": 42 }] }\n',
+  'equipment.json': '{ "31000": { "EN": { "name": "Woodpecker Electro" } } }\n',
+  'equipment/31000.json': '{ "Name": "Woodpecker Electro" }\n',
+  'weapon.json': '{}\n',
+  'bangboo.json': '{}\n',
+  'monster.json': '{}\n',
+  'noun.json': '{ "1": { "Name": "Windbloom" } }\n',
 }
 
 function fixture(generator) {
@@ -23,20 +39,35 @@ function fixture(generator) {
     file('node_modules'),
     'junction'
   )
-  const source =
-    generator === 'stats' ? 'libs/zzz/dm/HakushinData' : 'libs/zzz/formula/src'
-  for (const path of ['biome.json', '.editorconfig', '.gitignore', source])
-    fs.cpSync(path, file(path), { recursive: true })
+  const inputs = ['biome.json', '.editorconfig', '.gitignore']
+  if (generator === 'formula') inputs.push('libs/zzz/formula/src')
+  if (['stats', 'locale', 'assets-data'].includes(generator))
+    inputs.push('libs/zzz/dm/HakushinData')
+  for (const path of inputs) fs.cpSync(path, file(path), { recursive: true })
+  if (generator === 'assets')
+    fs.cpSync(assetIcon, file('libs/zzz/dm/assets/suitwoodpeckerelectro.png'))
 
-  const files = fs.globSync(patterns[generator]).sort()
+  const expectedFiles = new Map(
+    generator === 'hakushin'
+      ? Object.entries(hakushinFiles).map(([name, text]) => [
+          join('libs/zzz/dm/HakushinData', name),
+          text,
+        ])
+      : fs
+          .globSync(patterns[generator])
+          .map((path) => [
+            path,
+            path.endsWith('.png')
+              ? fs.readFileSync(path)
+              : fs.readFileSync(path, 'utf8').replaceAll('\r\n', '\n'),
+          ])
+  )
+  const files = [...expectedFiles.keys()].sort()
   // The catalog is imported during generation. Seed the metadata tree with
   // canonical Git bytes even on a checkout using core.autocrlf.
   if (generator === 'formula')
     for (const path of files)
-      fs.writeFileSync(
-        file(path),
-        fs.readFileSync(path, 'utf8').replaceAll('\r\n', '\n')
-      )
+      fs.writeFileSync(file(path), expectedFiles.get(path))
   function run() {
     const start = performance.now()
     execFileSync(
@@ -56,7 +87,7 @@ function fixture(generator) {
     const hash = createHash('sha256')
     for (const path of files) {
       const actual = fs.readFileSync(file(path))
-      const expected = fs.readFileSync(path, 'utf8').replaceAll('\r\n', '\n')
+      const expected = expectedFiles.get(path)
       assert.ok(actual.equals(Buffer.from(expected)), path)
       hash.update(actual)
     }
