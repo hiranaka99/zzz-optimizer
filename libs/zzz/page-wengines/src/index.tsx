@@ -2,20 +2,18 @@ import {
   useDataEntryBase,
   useDataManagerValues,
 } from '@genshin-optimizer/common/database-ui'
+import { useBoolState } from '@genshin-optimizer/common/react-util'
+import { ImgIcon, SortByButton } from '@genshin-optimizer/common/ui'
 import {
-  useBoolState,
-  useMediaQueryUp,
-} from '@genshin-optimizer/common/react-util'
-import {
-  ImgIcon,
-  SortByButton,
-  useInfScroll,
-} from '@genshin-optimizer/common/ui'
-import { filterFunction, sortFunction } from '@genshin-optimizer/common/util'
+  filterFunction,
+  objKeyMap,
+  sortFunction,
+} from '@genshin-optimizer/common/util'
 import { specialtyDefIcon } from '@genshin-optimizer/zzz/assets'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import {
   allSpecialtyKeys,
+  allWengineKeys,
   allWengineRarityKeys,
 } from '@genshin-optimizer/zzz/consts'
 import type { WengineSortKey } from '@genshin-optimizer/zzz/db'
@@ -29,6 +27,8 @@ import {
   CommandBarSearch,
   CommandBarSpacer,
   FilterDrawerButton,
+  InventoryGrid,
+  LocationOptionsProvider,
   WENGINE_ROW_CARD_HEIGHT_PX,
   WengineEditor,
   WengineRowCard,
@@ -39,7 +39,7 @@ import {
   wengineSortMap,
 } from '@genshin-optimizer/zzz/ui'
 import AddIcon from '@mui/icons-material/Add'
-import { Box, Button, Skeleton } from '@mui/material'
+import { Box, Button } from '@mui/material'
 import {
   Suspense,
   useCallback,
@@ -50,11 +50,26 @@ import {
 import { useTranslation } from 'react-i18next'
 import WengineFilter, { useWengineFilterTotals } from './WengineFilter'
 
-const numToShowMap = { xs: 12, sm: 18, md: 36, lg: 36, xl: 48 }
-
 const sortKeys = Object.keys(wengineSortMap)
 export default function PageWengine() {
-  const { t } = useTranslation(['page_wengine', 'disc', 'ui'])
+  const { t } = useTranslation([
+    'page_wengine',
+    'disc',
+    'ui',
+    'wengineNames_gen',
+    'common',
+    'charNames_gen',
+  ])
+  const labels = useMemo(
+    () => ({
+      names: objKeyMap(allWengineKeys, (key) => t(`wengineNames_gen:${key}`)),
+      location: t('disc:filterLocation.location'),
+      locked: t('ui:locked'),
+      unlocked: t('ui:unlocked'),
+      edit: t('edit'),
+    }),
+    [t]
+  )
   const { database } = useDatabaseContext()
   const [newWengineModalShow, onNewWengineModalShow, onNewWengineModalHide] =
     useBoolState(false)
@@ -128,17 +143,6 @@ export default function PageWengine() {
     ]
   )
   const totals = useWengineFilterTotals(wengineIds)
-
-  const brPt = useMediaQueryUp()
-
-  const { numShow, setTriggerElement } = useInfScroll(
-    numToShowMap[brPt],
-    wengineIds.length
-  )
-  const wenginesIdsToShow = useMemo(
-    () => wengineIds.slice(0, numShow),
-    [wengineIds, numShow]
-  )
 
   const resetEditWengine = useCallback(
     () => database.displayWengine.set({ editWengineId: '' }),
@@ -285,33 +289,19 @@ export default function PageWengine() {
           {t('addWengineShort')}
         </Button>
       </CommandBar>
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
-          gap: 1,
-        }}
-      >
-        {wenginesIdsToShow.map((wengineId) => (
-          <WengineRowCard
-            key={wengineId}
-            wengineId={wengineId}
-            onEdit={editWegine}
-          />
-        ))}
-      </Box>
-      {wengineIds.length !== wenginesIdsToShow.length && (
-        <Skeleton
-          ref={(node) => {
-            if (!node) return
-            setTriggerElement(node)
-          }}
-          sx={{ borderRadius: 1 }}
-          variant="rectangular"
-          width="100%"
-          height={WENGINE_ROW_CARD_HEIGHT_PX}
+      <LocationOptionsProvider>
+        <InventoryGrid
+          ids={wengineIds}
+          cardHeight={WENGINE_ROW_CARD_HEIGHT_PX}
+          renderCard={(id) => (
+            <WengineRowCard
+              wengineId={id}
+              labels={labels}
+              onEdit={editWegine}
+            />
+          )}
         />
-      )}
+      </LocationOptionsProvider>
     </Box>
   )
 }

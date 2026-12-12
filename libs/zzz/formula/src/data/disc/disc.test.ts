@@ -15,12 +15,12 @@ import {
   charTagMapNodeEntries,
   conditionals,
   discTagMapNodeEntries,
-  formulas,
   teamData,
   withMember,
 } from '../..'
 import { Calculator } from '../../calculator'
 import { data, keys, values } from '..'
+import { formulas } from '../testFormulas'
 import type { Read } from '../util'
 import {
   conditionalEntries,

@@ -24,7 +24,8 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import {
   allDiscSetKeys,
   allDiscSlotKeys,
-  allWengineKeys,
+  isWengineKey,
+  type WengineKey,
 } from '@genshin-optimizer/zzz/consts'
 import type {
   DiscIds,
@@ -59,7 +60,9 @@ import type { ReactNode } from 'react'
 import { useMemo } from 'react'
 import { FullTagDisplay, TagDisplay } from '../components'
 import { formulaText } from '../formulaText'
+import { readTeamSheets } from '../teamSheets'
 
+const EMPTY_WENGINES: readonly WengineKey[] = []
 const EMPTY_ENTRIES: TagMapNodeEntries = []
 const EMPTY_DISC_IDS: DiscIds = objKeyMap(allDiscSlotKeys, () => undefined)
 
@@ -78,6 +81,18 @@ export function CharCalcProvider({
 }) {
   const member0 = useCharacterAndEquipment(character, wengineId, discIds)
   const fullTeammateEntries = useFullTeammateMemberEntries(team, character.key)
+
+  // Use the effective gear, including a generated build's override and both
+  // teammates' equipment. The same entries drive the calculation below.
+  const wengineKeys = useMemo(() => {
+    const keys: WengineKey[] = []
+    for (const entries of [member0, fullTeammateEntries]) {
+      for (const { tag } of entries)
+        if (tag.q === 'count' && isWengineKey(tag.sheet)) keys.push(tag.sheet)
+    }
+    return keys
+  }, [member0, fullTeammateEntries])
+  readTeamSheets(teamCharacterKeys(team), wengineKeys)
 
   const calc = useMemo(
     () =>
@@ -294,12 +309,15 @@ function memberAndEquipmentEntries(
 export function CharCalcMockCountProvider({
   character,
   conditionals,
+  wengineKeys = EMPTY_WENGINES,
   children,
 }: {
   character: ICachedCharacter
   conditionals: readonly TeamConditional[]
+  wengineKeys?: readonly WengineKey[]
   children: ReactNode
 }) {
+  readTeamSheets([character.key], wengineKeys)
   const calc = useMemo(
     () =>
       zzzCalculatorWithEntries([
@@ -319,7 +337,7 @@ export function CharCalcMockCountProvider({
           own.wengine.lvl.add(60),
           own.wengine.modification.add(5),
           own.wengine.phase.add(1),
-          ...allWengineKeys.map((key) => own.common.count.sheet(key).add(1))
+          ...wengineKeys.map((key) => own.common.count.sheet(key).add(1))
         ),
         // TODO: Get enemy values from db
         ownBuff.common.critMode.add('avg'),
@@ -334,7 +352,7 @@ export function CharCalcMockCountProvider({
           )
         ),
       ]),
-    [character, conditionals]
+    [character, conditionals, wengineKeys]
   )
 
   const formulaTextCache = useMemo(() => calc && new Map(), [calc])

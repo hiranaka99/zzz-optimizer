@@ -90,7 +90,254 @@ function savedBuild(id: string) {
   }
 }
 
+describe('cold hydration', () => {
+  it('repairs malformed and stale records once, preserving clean neighbors', () => {
+    const storage = createTestSandboxStorage()
+    const db = new ZzzDatabase(1, storage)
+    const clean = db.discs.new(disc)
+    storage.set('zzz_disc_changed', { ...disc, level: 99, location: 'Anby' })
+    storage.setString('zzz_disc_invalid', '{')
+    storage.set('zzz_dbMeta', { lastEdit: 123 })
+    storage.set('zzz_character_Anby', { key: 'Anby', equippedWengine: 'gone' })
+    const writes = vi.spyOn(storage, 'setString')
+    const repaired = new ZzzDatabase(1, storage)
+    expect(repaired.dbMeta.get()).toEqual({ name: 'Database 1', lastEdit: 123 })
+    expect(repaired.discs.keys).toEqual([clean, 'zzz_disc_changed'])
+    expect(repaired.chars.get('Anby')?.equippedDiscs['4']).toBe(
+      'zzz_disc_changed'
+    )
+    expect(storage.get('zzz_disc_changed').level).toBe(0)
+    expect(storage.getString('zzz_disc_invalid')).toBeUndefined()
+    expect(writes.mock.calls.map(([key]) => key)).toEqual([
+      'zzz_character_Anby',
+      'zzz_disc_changed',
+      'zzz_dbMeta',
+    ])
+    writes.mockClear()
+    expect(new ZzzDatabase(1, storage).exportZOOD()).toEqual(
+      repaired.exportZOOD()
+    )
+    expect(writes).not.toHaveBeenCalled()
+  })
+
+  it('restores frozen equipment in one pass without rewriting clean records', () => {
+    const storage = createTestSandboxStorage()
+    const db = new ZzzDatabase(2, storage)
+    const discId = db.discs.new({ ...disc, location: 'Anby' })
+    const wengineId = db.wengines.new({
+      key: 'TheRestrained',
+      level: 60,
+      phase: 5,
+      modification: 1,
+      location: 'Anby',
+      lock: false,
+    })
+    db.teams.getOrCreate('Anby')
+    const writes = vi.spyOn(storage, 'set')
+    const rawWrites = vi.spyOn(storage, 'setString')
+    const scans = vi.spyOn(storage, 'keys', 'get')
+    const reloaded = new ZzzDatabase(2, storage)
+    const anby = reloaded.chars.get('Anby')
+    expect(anby?.equippedDiscs['4']).toBe(discId)
+    expect(anby?.equippedWengine).toBe(wengineId)
+    expect(Object.isFrozen(anby?.equippedDiscs)).toBe(true)
+    expect(Object.isFrozen(reloaded.discs.get(discId)?.substats)).toBe(true)
+    expect(writes).not.toHaveBeenCalled()
+    expect(rawWrites).not.toHaveBeenCalled()
+    expect(scans).toHaveBeenCalledTimes(1)
+    expect(storage.get('zzz_character_Anby')).not.toHaveProperty(
+      'equippedDiscs'
+    )
+    expect(storage.get('zzz_character_Anby')).not.toHaveProperty(
+      'equippedWengine'
+    )
+  })
+})
+
+describe('bulk edits', () => {
+  it('timestamps a direct inventory clear once', () => {
+    const db = new ZzzDatabase(1, createTestSandboxStorage())
+    db.discs.new(disc)
+    db.discs.new(upgraded)
+    let edits = 0
+    db.dbMeta.follow(() => edits++)
+    db.discs.clear()
+    expect(edits).toBe(1)
+  })
+
+  it('counts sparse IDs through reload and allocates new keys without replacing existing copies', () => {
+    const storage = createTestSandboxStorage()
+    const db = new ZzzDatabase(1, storage)
+    db.discs.set('zzz_disc_2', disc)
+    db.discs.set('zzz_disc_3', upgraded)
+    const reloaded = new ZzzDatabase(1, storage)
+    expect(reloaded.discs.size).toBe(2)
+    expect(reloaded.discs.new(disc)).toBe('zzz_disc_4')
+    expect(reloaded.discs.new(disc)).toBe('zzz_disc_5')
+    reloaded.discs.set('zzz_disc_4', { lock: true })
+    expect(reloaded.discs.size).toBe(4)
+    reloaded.discs.remove('zzz_disc_4')
+    expect(reloaded.discs.size).toBe(3)
+    reloaded.clear()
+    expect(reloaded.discs.size).toBe(0)
+    expect(reloaded.discs.new(disc)).toBe('zzz_disc_0')
+  })
+
+  it('resets metadata once when clearing and keeps tracking subsequent edits', () => {
+    const storage = createTestSandboxStorage()
+    const db = new ZzzDatabase(3, storage)
+    db.dbMeta.set({ name: 'Test', optCharKey: 'Anby' })
+    db.discs.new(disc)
+    db.discs.new(upgraded)
+    const writes = vi.spyOn(storage, 'set')
+    db.clear()
+    expect(
+      writes.mock.calls.filter(([key]) => key === 'zzz_dbMeta')
+    ).toHaveLength(1)
+    expect(db.dbMeta.get().name).toBe('Database 3')
+    expect(db.dbMeta.get().optCharKey).toBeUndefined()
+    expect(db.dbMeta.get().lastEdit).toBeGreaterThan(0)
+    writes.mockClear()
+    db.displayDisc.set({ ascending: true })
+    expect(
+      writes.mock.calls.filter(([key]) => key === 'zzz_dbMeta')
+    ).toHaveLength(1)
+  })
+
+  it('announces new discs once and timestamps an import once, after all rows', () => {
+    const db = new ZzzDatabase(1, createTestSandboxStorage())
+    const events: string[] = []
+    db.discs.followAny((_, reason) => events.push(reason))
+    db.dbMeta.follow(() => events.push('meta'))
+    const result = db.importZOOD(
+      { ...testDatabaseJson, discs: [disc, upgraded] },
+      false,
+      false
+    )
+    expect(events).toEqual(['new', 'new', 'meta'])
+    expect(result.discs.new).toHaveLength(2)
+    expect(result.discs.update).toEqual([])
+    expect(db.dbMeta.get().lastEdit).toBeGreaterThan(0)
+    events.length = 0
+    db.discs.set(db.discs.keys[0], { lock: true })
+    expect(events.sort()).toEqual(['meta', 'update'])
+  })
+})
+
 describe('Drive Disc import previews', () => {
+  it('round-trips an unchanged match, upgrade, collision and invalid row under every import option', () => {
+    for (const keep of [false, true])
+      for (const ignore of [false, true]) {
+        const storage = createTestSandboxStorage()
+        const db = new ZzzDatabase(1, storage)
+        const spare = db.discs.new({ ...disc, setKey: 'SwingJazz' })
+        const equipped = db.discs.new({ ...disc, location: 'Anby' })
+        const lower = db.discs.new(disc)
+        const input = {
+          ...testDatabaseJson,
+          teams: [],
+          discs: [
+            { ...disc, location: 'Anby' as const, id: equipped },
+            { ...upgraded, id: lower },
+            { ...disc, setKey: 'WoodpeckerElectro' as const, id: spare },
+            { ...disc, substats: [{ key: 'hp_' as const, upgrades: 1 }] },
+          ],
+        }
+        const {
+          importedDatabase: preview,
+          importResult: { discs },
+        } = db.previewZOOD(input, keep, ignore)
+        expect(discs.unchanged).toHaveLength(ignore ? 0 : 1)
+        expect(discs.upgraded).toHaveLength(ignore ? 0 : 1)
+        expect(discs.invalid).toHaveLength(1)
+        expect(discs.new).toHaveLength(ignore ? 3 : 1)
+        expect(discs.remove).toHaveLength(keep || ignore ? 0 : 1)
+        expect(preview.discs.keys).toHaveLength(ignore ? 6 : keep ? 4 : 3)
+        expect(preview.discs.size).toBe(preview.discs.keys.length)
+        const expected = preview.exportZOOD()
+        preview.swapStorage(db)
+        const reloaded = new ZzzDatabase(1, storage)
+        expect(reloaded.exportZOOD()).toEqual(expected)
+        expect(reloaded.chars.get('Anby')?.equippedDiscs['4']).toBe(equipped)
+        expect(reloaded.discs.get(lower)?.level).toBe(3)
+      }
+  })
+
+  it('keeps identical copies in place without storage writes or equipment churn', () => {
+    const storage = createTestSandboxStorage()
+    const db = new ZzzDatabase(1, storage)
+    const id = db.discs.new({ ...disc, location: 'Anby' })
+    const before = db.discs.get(id)
+    const agent = db.chars.get('Anby')
+    const keys = db.discs.keys
+    const writes = vi.spyOn(storage, 'set')
+    const removals = vi.spyOn(storage, 'remove')
+    const input = { ...testDatabaseJson, discs: [disc], teams: [] }
+    for (const keep of [true, false]) {
+      const { importedDatabase, importResult } = db.previewZOOD(
+        input,
+        keep,
+        false
+      )
+      expect(importedDatabase.discs.get(id)).toBe(before)
+      expect(importResult.discs).toMatchObject({
+        new: [],
+        update: [],
+        unchanged: [disc],
+        upgraded: [],
+        remove: [],
+      })
+      expect(db.importZOOD(input, keep, false)).toEqual(importResult)
+      expect(db.discs.get(id)).toBe(before)
+      expect(db.discs.keys).toBe(keys)
+      expect(db.chars.get('Anby')).toBe(agent)
+    }
+    expect(writes).not.toHaveBeenCalled()
+    expect(removals).not.toHaveBeenCalled()
+  })
+
+  it('shares frozen records without reading storage and isolates subsequent edits', () => {
+    const storage = createTestSandboxStorage()
+    const active = new ZzzDatabase(2, storage)
+    const id = active.discs.new({ ...disc, location: 'Anby' })
+    active.dbMeta.set({ name: 'Main' })
+    active.teams.getOrCreate('Anby')
+    active.teams.setFrameBonusStat(
+      'Anby',
+      0,
+      { q: 'atk', qt: 'base' },
+      12,
+      false
+    )
+    storage.setString('zzz_extraDatabase_4', 'unrelated compressed backup')
+    const reads = vi.spyOn(storage, 'entries', 'get')
+    const readKey = vi.spyOn(storage, 'getString')
+    const { importedDatabase: preview } = active.previewZOOD(
+      { ...testDatabaseJson, teams: [], discs: [] },
+      true,
+      false
+    )
+    expect(reads).not.toHaveBeenCalled()
+    expect(readKey).not.toHaveBeenCalled()
+    expect(preview.storage.getString('zzz_extraDatabase_4')).toBeUndefined()
+    expect(preview.discs.get(id)).toBe(active.discs.get(id))
+    expect(preview.dbMeta.get()).toBe(active.dbMeta.get())
+    expect(preview.teams.get('Anby')).toBe(active.teams.get('Anby'))
+    const tag = preview.teams.get('Anby')!.frames[0].bonusStats[0].tag
+    expect(Object.isFrozen(tag)).toBe(true)
+    expect(preview.discs.size).toBe(1)
+    preview.discs.set(id, (value) => {
+      value.substats[0].upgrades = 2
+      value.location = 'Nicole'
+    })
+    expect(preview.discs.get(id)?.substats[0].upgrades).toBe(2)
+    expect(preview.chars.get('Nicole')?.equippedDiscs['4']).toBe(id)
+    expect(preview.dbMeta.get().name).toBe('Main')
+    expect(active.discs.get(id)?.substats[0].upgrades).toBe(1)
+    expect(active.chars.get('Anby')?.equippedDiscs['4']).toBe(id)
+    expect(active.chars.get('Nicole')).toBeUndefined()
+  })
+
   it('preserves inventory, equipment and saved builds when every scanned disc is invalid', () => {
     const storage = createTestSandboxStorage()
     const active = new ZzzDatabase(1, storage)
@@ -256,7 +503,10 @@ describe('Drive Disc import previews', () => {
     const moved = 'zzz_disc_2'
     function checkCopies(db: ZzzDatabase) {
       expect(db.discs.keys).toEqual([anby, moved])
-      expect(db.discs.get(anby)).toMatchObject({ ...other, location: 'Nicole' })
+      expect(db.discs.get(anby)).toMatchObject({
+        ...other,
+        location: 'Nicole',
+      })
       expect(db.discs.get(moved)).toMatchObject({
         ...upgraded,
         location: 'Anby',

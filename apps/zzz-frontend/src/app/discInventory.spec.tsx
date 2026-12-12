@@ -1,6 +1,8 @@
 import { createTestDBStorage } from '@genshin-optimizer/common/database'
-import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
+import PageDiscs from '@genshin-optimizer/zzz/page-discs'
+import PageWengine from '@genshin-optimizer/zzz/page-wengines'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import {
   DiscFilterDisplay,
@@ -22,7 +24,9 @@ import { createInstance } from 'i18next'
 import type { ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import discNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/discNames_gen.json'
+import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
 import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
+import page_wengine from '../../../../libs/zzz/localization/assets/locales/en/page_wengine.json'
 import statKey_gen from '../../../../libs/zzz/localization/assets/locales/en/statKey_gen.json'
 import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
 
@@ -30,7 +34,16 @@ const i18n = createInstance()
 beforeAll(async () => {
   await i18n.init({
     lng: 'en',
-    resources: { en: { disc, discNames_gen, statKey_gen, ui } },
+    resources: {
+      en: {
+        disc,
+        discNames_gen,
+        statKey_gen,
+        ui,
+        page_wengine,
+        wengineNames_gen,
+      },
+    },
   })
   vi.stubGlobal(
     'ResizeObserver',
@@ -128,6 +141,126 @@ it('relabels equipped and unequipped discs when the language changes with the in
     await translations.changeLanguage('ja')
   })
   expect(owners()).toEqual(['ニコ', '所持品', '所持品', 'アンビー'])
+})
+
+it('activates only the focused picker and equips a disc from the keyboard', () => {
+  const db = inventory()
+  render(page(db))
+  const pickers = () =>
+    screen.getAllByRole<HTMLInputElement>('combobox', {
+      name: 'Characters Slot 4',
+    })
+  expect(pickers().every((input) => input.readOnly)).toBe(true)
+  act(() => pickers()[1].focus())
+  const input = pickers()[1]
+  expect(document.activeElement).toBe(input)
+  expect(input.readOnly).toBe(false)
+  expect(input.selectionStart).toBe(0)
+  expect(input.selectionEnd).toBe(input.value.length)
+  expect(pickers()[0].readOnly).toBe(true)
+  fireEvent.keyDown(input, { key: 'ArrowDown' })
+  expect(input.getAttribute('aria-expanded')).toBe('true')
+  fireEvent.change(input, { target: { value: 'nicole' } })
+  fireEvent.keyDown(input, { key: 'Enter' })
+  expect(db.discs.get('spare')?.location).toBe('Nicole')
+  expect(document.activeElement).toBe(input)
+  act(() => input.blur())
+  expect(pickers()[1].readOnly).toBe(true)
+})
+
+it('opens an idle duplicate picker with one click and assigns the selected agent', async () => {
+  const db = inventory()
+  db.discs.set('copy', db.discs.get('spare')!)
+  render(page(db, <PageDiscs />))
+  fireEvent.click(screen.getByText('Duplicates'))
+  const pickers = () =>
+    screen.getAllByRole<HTMLInputElement>('combobox', {
+      name: 'Characters Slot 4',
+    })
+  expect(pickers()).toHaveLength(2)
+  expect(pickers().every((input) => input.readOnly)).toBe(true)
+  fireEvent.mouseDown(pickers()[0])
+  expect(document.activeElement).toBe(pickers()[0])
+  fireEvent.click(await screen.findByRole('option', { name: 'Billy' }))
+  expect(pickers().some((input) => input.value === 'Billy')).toBe(true)
+})
+
+it('keeps focus and adjacent controls mounted across a long scroll and updates lock and edit actions', () => {
+  const db = inventory()
+  for (let i = 0; i < 96; i++) db.discs.new(db.discs.get('spare')!)
+  const onEdit = vi.fn()
+  render(page(db, <DiscInventory onEdit={onEdit} />))
+  const grid = screen.getByRole('list')
+  const card = (position: number) =>
+    grid.querySelector<HTMLElement>(
+      `[aria-posinset="${position}"][aria-setsize="100"]`
+    )
+  expect(card(100)).toBeNull()
+  const spare = within(card(2)!)
+  act(() => spare.getByRole('combobox').focus())
+  const focused = document.activeElement
+  const pitch =
+    Number.parseFloat(grid.style.gridAutoRows) +
+    Number.parseFloat(grid.style.gap)
+  vi.spyOn(grid, 'getBoundingClientRect').mockReturnValue(
+    new DOMRect(0, -95 * pitch)
+  )
+  fireEvent.scroll(window)
+  expect(card(100)).toBeTruthy()
+  expect(card(4)).toBeNull()
+  expect(card(1)).toBeTruthy()
+  expect(card(3)).toBeTruthy()
+  expect(document.activeElement).toBe(focused)
+  fireEvent.click(spare.getByTitle('Unlocked'))
+  expect(db.discs.get('spare')?.lock).toBe(true)
+  expect(spare.getByRole('button', { name: 'Locked' }).title).toBe('Locked')
+  fireEvent.click(spare.getByTitle('Edit Disc'))
+  expect(onEdit).toHaveBeenCalledWith('spare')
+})
+
+it('reaches and edits the final W-Engine without mounting the whole inventory', () => {
+  const db = new ZzzDatabase(1, createTestDBStorage())
+  for (let i = 1; i <= 100; i++)
+    db.wengines.set(`engine${i}`, initialWengine('LunarPleniluna'))
+  render(page(db, <PageWengine />))
+  const grid = screen.getByRole('list')
+  const card = (position: number) =>
+    grid.querySelector<HTMLElement>(
+      `[aria-posinset="${position}"][aria-setsize="100"]`
+    )
+  expect(card(1)).toBeTruthy()
+  expect(card(100)).toBeNull()
+  const pitch =
+    Number.parseFloat(grid.style.gridAutoRows) +
+    Number.parseFloat(grid.style.gap)
+  vi.spyOn(grid, 'getBoundingClientRect').mockReturnValue(
+    new DOMRect(0, -95 * pitch)
+  )
+  fireEvent.scroll(window)
+  expect(card(1)).toBeNull()
+  const last = within(card(100)!)
+  const picker = () =>
+    last.getByRole<HTMLInputElement>('combobox', {
+      name: 'Characters [Lunar] Pleniluna',
+    })
+  expect(picker().readOnly).toBe(true)
+  act(() => picker().focus())
+  fireEvent.keyDown(picker(), { key: 'ArrowDown' })
+  fireEvent.change(picker(), { target: { value: 'Nicole' } })
+  fireEvent.keyDown(picker(), { key: 'Enter' })
+  expect(db.wengines.get('engine100')?.location).toBe('Nicole')
+  const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  const singleColumnHeight = Number.parseFloat(grid.style.height)
+  Object.defineProperty(grid, 'clientWidth', { value: 680 })
+  fireEvent.resize(window)
+  scroll.mockRestore()
+  expect(Number.parseFloat(grid.style.height)).toBeLessThan(singleColumnHeight)
+  expect(document.activeElement).toBe(picker())
+  expect(picker().value).toBe('Nicole')
+  fireEvent.click(last.getByRole('button', { name: 'Unlocked' }))
+  expect(db.wengines.get('engine100')?.lock).toBe(true)
+  fireEvent.click(last.getByRole('button', { name: 'Edit Wengine' }))
+  expect(db.displayWengine.get().editWengineId).toBe('engine100')
 })
 
 it('reuses the inventory totals when the matching discs have not changed', () => {

@@ -93,6 +93,8 @@ function click(name: RegExp) {
 async function afterPaint() {
   await act(async () => {
     await vi.advanceTimersByTimeAsync(32)
+    // A cold search also waits for eligible W-Engine formulas before dispatch.
+    await vi.dynamicImportSettled()
   })
 }
 

@@ -1,7 +1,11 @@
 import { useDataManagerValues } from '@genshin-optimizer/common/database-ui'
 import { CardThemed, ModalWrapper } from '@genshin-optimizer/common/ui'
 import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
-import { DiscCardObj } from '@genshin-optimizer/zzz/ui'
+import {
+  DiscCardObj,
+  LocationOptionsProvider,
+  useDiscInventoryLabels,
+} from '@genshin-optimizer/zzz/ui'
 import CloseIcon from '@mui/icons-material/Close'
 import DifferenceIcon from '@mui/icons-material/Difference'
 import {
@@ -51,7 +55,9 @@ export default function DupModal({
         />
         <Divider />
         <CardContent>
-          <DupContent setDiscToEdit={setDiscToEdit} />
+          <LocationOptionsProvider>
+            <DupContent setDiscToEdit={setDiscToEdit} />
+          </LocationOptionsProvider>
         </CardContent>
       </CardThemed>
     </ModalWrapper>
@@ -64,6 +70,7 @@ function DupContent({
 }) {
   const { t } = useTranslation('disc')
   const { database } = useDatabaseContext()
+  const labels = useDiscInventoryLabels()
   const discs = useDataManagerValues(database.discs)
   const dupList = useMemo(
     () => database.discs.findDuplicateGroups(discs),
@@ -77,6 +84,7 @@ function DupContent({
             {dups.map((dupDisc) => (
               <Box key={dupDisc.id} sx={{ minWidth: 300 }}>
                 <DiscCardObj
+                  labels={labels}
                   disc={dupDisc}
                   setLocation={(location) =>
                     database.discs.set(dupDisc.id, { location })

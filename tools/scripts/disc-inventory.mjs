@@ -131,7 +131,11 @@ export async function checkInventory(page, count) {
   await card(420).getByRole('button', { name: 'Edit Disc' }).focus()
   await page.keyboard.press('Tab')
   await focused(picker)
-  const text = await target.textContent()
+  // MUI's focused outlined input adds an aria-hidden zero-width space to
+  // the fieldset legend. Compare the same card text in both picker states.
+  const cardText = async (card) =>
+    (await card.textContent()).replaceAll('\u200b', '')
+  const text = await cardText(target)
   await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
   await card(count).waitFor()
   assert.equal(await picker.count(), 1, 'Scrolling removed the focused disc')
@@ -140,7 +144,7 @@ export async function checkInventory(page, count) {
   await focused(card(420).getByRole('button', { name: 'Edit Disc' }))
   await page.keyboard.press('Tab')
   await focused(picker)
-  assert.equal(await target.textContent(), text)
+  assert.equal(await cardText(target), text)
   assert.equal(
     await target.getByRole('combobox', { name: /Characters/ }).count(),
     1
@@ -174,7 +178,7 @@ export async function checkInventory(page, count) {
   await focused(edit)
   assert.equal(await page.evaluate(() => scrollY), before)
   assert.equal(await picker.inputValue(), 'Anby')
-  assert.equal(await target.textContent(), text)
+  assert.equal(await cardText(target), text)
 
   // Hide unequipped discs. Only the disc edited above should survive this
   // filter, regardless of how the browser orders storage keys on reload.
@@ -182,10 +186,10 @@ export async function checkInventory(page, count) {
   await page.getByRole('button', { name: /All Unequipped Discs/ }).click()
   await page.keyboard.press('Escape')
   const only = page.locator('[aria-posinset="1"][aria-setsize="1"]')
-  assert.equal(await only.textContent(), text)
+  assert.equal(await cardText(only), text)
   await page.goto(new URL('/?lng=de#/discs', page.url()).href)
   await only.getByRole('combobox').waitFor()
-  assert.equal(await only.textContent(), text)
+  assert.equal(await cardText(only), text)
   assert.equal(
     await only
       .getByRole('button', { name: 'Locked', exact: true })

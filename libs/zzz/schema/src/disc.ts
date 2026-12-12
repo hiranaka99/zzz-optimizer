@@ -81,9 +81,54 @@ export function applyDiscRules(
   return { ...data, level, mainStatKey, substats }
 }
 
+function enumParser<T extends string>(keys: readonly T[], fallback: T) {
+  const allowed = new Set<unknown>(keys)
+  return (value: unknown) => (allowed.has(value) ? (value as T) : fallback)
+}
+
+const setKey = enumParser(allDiscSetKeys, allDiscSetKeys[0])
+const slotKey = enumParser(allDiscSlotKeys, '1')
+const rarity = enumParser(allDiscRarityKeys, 'S')
+const mainStatKey = enumParser(allDiscMainStatKeys, allDiscMainStatKeys[0])
+const location = enumParser(allLocationKeys, '')
+const substatKey = enumParser(allDiscSubStatKeys, '')
+
+function bounded(value: unknown, max: number) {
+  return typeof value === 'number' && value >= 0 && value <= max ? value : 0
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function parseSubstatArray(input: unknown): ISubstat[] {
+  if (!Array.isArray(input)) return []
+  const stats: ISubstat[] = []
+  for (const row of input) {
+    // zodArray catches errors on the whole array, not each object.
+    if (!isRecord(row)) return []
+    stats.push({
+      key: substatKey(row['key']),
+      upgrades: bounded(row['upgrades'], 6),
+    })
+  }
+  return stats
+}
+
+/** Fast equivalent of discSchema for individual inventory records. */
 export function parseDisc(obj: unknown): IDisc | undefined {
-  const result = discSchema.safeParse(obj)
-  return result.success ? result.data : undefined
+  if (!isRecord(obj)) return undefined
+  return {
+    setKey: setKey(obj['setKey']),
+    slotKey: slotKey(obj['slotKey']),
+    level: bounded(obj['level'], 15),
+    rarity: rarity(obj['rarity']),
+    mainStatKey: mainStatKey(obj['mainStatKey']),
+    substats: parseSubstatArray(obj['substats']),
+    location: location(obj['location']),
+    lock: obj['lock'] === true,
+    trash: obj['trash'] === true,
+  }
 }
 
 export function validateDisc(

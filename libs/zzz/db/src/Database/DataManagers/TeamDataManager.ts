@@ -6,7 +6,6 @@ import {
   notEmpty,
   removeUndefinedFields,
   shallowCompareObj,
-  validateValue,
 } from '@genshin-optimizer/common/util'
 import { correctConditionalValue } from '@genshin-optimizer/game-opt/engine'
 import {
@@ -118,6 +117,13 @@ export const bonusStatDamageTypes: BonusStatDamageType[] = [
   'abloom',
   'vortex',
 ] as const
+
+const enemyStatsSet = new Set(enemyStatKeys)
+const attributes = new Set(allAttributeKeys)
+const bonusStatsSet = new Set(bonusStatKeys)
+const bonusStatQts = new Set(bonusStatQtKeys)
+const damageTypeStats = new Set<BonusStatKey>(bonusStatDmgTypeIncStats)
+const damageTypes = new Set(bonusStatDamageTypes)
 
 const conditionalSchema = z.object({
   sheet: z.string() as z.ZodType<Sheet>,
@@ -243,9 +249,7 @@ export class TeamDataManager extends DataManager<
     const teammates = this.validateTeammates(rawTeammates, key)
     if (!teammates) return undefined
 
-    const frames = rawFrames
-      .map((frame) => this.validateOptFrame(frame, key))
-      .filter(notEmpty)
+    const frames = rawFrames.map((frame) => this.validateOptFrame(frame, key))
 
     return {
       teammates,
@@ -271,8 +275,7 @@ export class TeamDataManager extends DataManager<
       seen.add(raw.characterKey)
 
       const optConfigId =
-        raw.optConfigId &&
-        this.database.optConfigs.keys.includes(raw.optConfigId)
+        raw.optConfigId && this.database.optConfigs.get(raw.optConfigId)
           ? raw.optConfigId
           : undefined
 
@@ -288,10 +291,7 @@ export class TeamDataManager extends DataManager<
   private validateOptFrame(
     raw: ParsedOptFrame,
     teamKey: CharacterKey
-  ): OptFrame | undefined {
-    const result = optFrameSchema.safeParse(raw)
-    if (!result.success) return undefined
-
+  ): OptFrame {
     const {
       ref: rawRef,
       multiplier,
@@ -300,7 +300,7 @@ export class TeamDataManager extends DataManager<
       conditionals: rawConditionals,
       enemyStats: rawEnemyStats,
       description,
-    } = result.data
+    } = raw
 
     const ref = validateFormulaRef(rawRef)
     const bonusStats = this.validateBonusStats(rawBonusStats)
@@ -321,14 +321,11 @@ export class TeamDataManager extends DataManager<
   private validateEnemyStats(rawEnemyStats: TeamEnemyStat[]): TeamEnemyStat[] {
     return rawEnemyStats
       .map(({ tag, value }) => {
-        const q = validateValue(tag.q, enemyStatKeys)
-        if (!q) return undefined
+        const { q } = tag
+        if (!enemyStatsSet.has(q)) return undefined
 
         let { attribute } = tag
-        if (attribute)
-          attribute = validateValue(attribute, allAttributeKeys) as
-            | AttributeKey
-            | undefined
+        if (attribute && !attributes.has(attribute)) attribute = undefined
 
         return {
           tag: removeUndefinedFields({
@@ -345,7 +342,7 @@ export class TeamDataManager extends DataManager<
     rawConditionals: TeamConditional[],
     teamKey: CharacterKey
   ): TeamConditional[] {
-    const hashList: string[] = []
+    const seen = new Set<string>()
     return rawConditionals
       .map(({ sheet, condKey, src, dst, condValue }) => {
         if (!condValue) return undefined
@@ -359,8 +356,8 @@ export class TeamDataManager extends DataManager<
           dst = null
         }
         const hash = `${sheet}:${condKey}:${src}:${dst}`
-        if (hashList.includes(hash)) return undefined
-        hashList.push(hash)
+        if (seen.has(hash)) return undefined
+        seen.add(hash)
 
         return {
           sheet,
@@ -376,9 +373,8 @@ export class TeamDataManager extends DataManager<
   private validateBonusStats(rawBonusStats: TeamBonusStat[]): TeamBonusStat[] {
     return rawBonusStats
       .map(({ tag, value, disabled }) => {
-        const q = validateValue(tag.q, bonusStatKeys)
-        const qt = validateValue(tag.qt, bonusStatQtKeys)
-        if (!q || !qt) return undefined
+        const { q, qt } = tag
+        if (!bonusStatsSet.has(q) || !bonusStatQts.has(qt)) return undefined
 
         let { attribute, damageType1, damageType2 } = tag
 
@@ -389,21 +385,13 @@ export class TeamDataManager extends DataManager<
           q !== 'sharp_dmg_'
         )
           attribute = undefined
-        if (attribute)
-          attribute = validateValue(attribute, allAttributeKeys) as
-            | AttributeKey
-            | undefined
+        if (attribute && !attributes.has(attribute)) attribute = undefined
 
         if (
-          !bonusStatDmgTypeIncStats.includes(
-            q as (typeof bonusStatDmgTypeIncStats)[number]
-          )
+          !damageTypeStats.has(q) ||
+          (damageType1 && !damageTypes.has(damageType1))
         )
           damageType1 = undefined
-        if (damageType1)
-          damageType1 = validateValue(damageType1, bonusStatDamageTypes) as
-            | BonusStatDamageType
-            | undefined
 
         if (q !== 'dmg_' && q !== 'crit_dmg_') damageType2 = undefined
         if (
@@ -436,7 +424,7 @@ export class TeamDataManager extends DataManager<
   }
 
   getOrCreate(key: CharacterKey): Team {
-    if (!this.keys.includes(key)) {
+    if (!this.get(key)) {
       this.set(key, initialTeam(key))
     }
     return this.get(key) as Team

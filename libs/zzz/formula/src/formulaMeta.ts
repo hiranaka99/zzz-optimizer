@@ -85,7 +85,7 @@ export function provisionalFormulaMetaKey(
 /** Assign bare or colon keys from ability-dim sibling counts per `tag.name`. */
 export function normalizeSheetFormulaKeys<
   T extends { name: string; tag?: Tag },
->(sheetFormulas: Record<string, T>): Record<string, T> {
+>(sheetFormulas: Record<string, T> | T[]): Record<string, T> {
   const abilityDimCount = new Map<string, number>()
   for (const entry of Object.values(sheetFormulas)) {
     const name = entry.tag?.name

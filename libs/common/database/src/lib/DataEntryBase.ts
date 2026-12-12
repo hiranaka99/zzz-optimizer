@@ -1,6 +1,7 @@
 import { deepFreeze } from '@genshin-optimizer/common/util'
 import type { TriggerString } from './common'
 import type { Database } from './Database'
+import { hydrateRecord } from './DBStorage'
 
 export class DataEntryBase<
   // Key used to reference this data entry
@@ -13,7 +14,7 @@ export class DataEntryBase<
 > {
   database: DatabaseType
   init: (database: DatabaseType) => StorageValue
-  data: CacheValue
+  data!: CacheValue
   key: Key
   dataKey: Datakey
   constructor(
@@ -26,10 +27,13 @@ export class DataEntryBase<
     this.key = key
     this.init = init
     this.dataKey = dataKey
-    const storageVal = this.getStorage()
-    if (storageVal) this.set(storageVal)
-    else this.set(init(this.database))
-    this.data = this.get() //initializer
+    hydrateRecord(database.storage, this.toStorageKey(), (value) => {
+      const validated = this.validate(value ?? init(database)) ?? init(database)
+      const cached = this.toCache(validated)
+      if (!cached) throw new Error(`Invalid default for ${key}`)
+      this.data = deepFreeze(cached)
+      return this.deCache(cached)
+    })
   }
 
   listeners: Callback<CacheValue>[] = []
@@ -90,7 +94,6 @@ export class DataEntryBase<
     if (!data) return
     this.data = data
     this.setCached(this.data)
-    this.listeners = []
   }
   clearStorage() {
     this.database.storage.remove(this.toStorageKey())

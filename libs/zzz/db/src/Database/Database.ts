@@ -45,8 +45,8 @@ export class ZzzDatabase extends Database {
     // Transfer non DataManager/DataEntry data from storage
     this.dbIndex = dbIndex
     this.dbVer = storage.getDBVersion()
-    this.storage.setDBVersion(this.dbVer)
-    this.storage.setDBIndex(this.dbIndex)
+    if (storage.getString(storage.dbIndexKey) !== String(dbIndex))
+      storage.setDBIndex(dbIndex)
 
     // Handle Datamanagers
     this.chars = new CharacterDataManager(this)
@@ -67,33 +67,33 @@ export class ZzzDatabase extends Database {
     this.teams = new TeamDataManager(this)
     this.charMeta = new CharMetaDataManager(this)
 
+    // Bucket once, then hydrate in dependency order, regardless of storage order.
+    const buckets = new Map<string, string[]>()
+    for (const manager of this.dataManagers)
+      buckets.set(manager.goKeySingle, [])
+    for (const key of storage.keys) {
+      const end = key.indexOf('_', this.keyPrefix.length + 1)
+      if (end !== -1) buckets.get(key.slice(0, end))?.push(key)
+    }
+    for (const manager of this.dataManagers)
+      manager.hydrate(buckets.get(manager.goKeySingle)!)
+
     // Handle DataEntries
     this.dbMeta = new DBMetaEntry(this)
     this.displayDisc = new DisplayDiscEntry(this)
     this.displayCharacter = new DisplayCharacterEntry(this)
     this.displayWengine = new DisplayWengineEntry(this)
 
-    this.discs.followAny(() => {
-      this.dbMeta.set({ lastEdit: Date.now() })
-    })
-    this.wengines.followAny(() => {
-      this.dbMeta.set({ lastEdit: Date.now() })
-    })
-    this.charMeta.followAny(() => {
-      this.dbMeta.set({ lastEdit: Date.now() })
-    })
-    this.displayDisc.follow(() => {
-      this.dbMeta.set({ lastEdit: Date.now() })
-    })
-    this.displayCharacter.follow(() => {
-      this.dbMeta.set({ lastEdit: Date.now() })
-    })
-    this.displayWengine.follow(() => {
-      this.dbMeta.set({ lastEdit: Date.now() })
-    })
+    const markEdited = () => this.dbMeta.markEdited()
+    this.discs.followAny(markEdited)
+    this.wengines.followAny(markEdited)
+    this.charMeta.followAny(markEdited)
+    this.displayDisc.follow(markEdited)
+    this.displayCharacter.follow(markEdited)
+    this.displayWengine.follow(markEdited)
   }
   get dataManagers() {
-    // IMPORTANT: it must be chars, wengines, discs in order, to respect import order
+    // Characters precede gear, gear precedes builds, and configs precede teams.
     return [
       this.chars,
       this.discs,
@@ -114,8 +114,10 @@ export class ZzzDatabase extends Database {
   }
 
   clear() {
-    this.dataManagers.map((dm) => dm.clear())
-    this.dataEntries.map((de) => de.clear())
+    this.dbMeta.batchEdits(() => {
+      this.dataManagers.forEach((dm) => dm.clear())
+      this.dataEntries.forEach((de) => de.clear())
+    })
   }
   exportZOOD() {
     const zood: Partial<IZZZDatabase & IZenlessObjectDescription> = {
@@ -133,9 +135,20 @@ export class ZzzDatabase extends Database {
     keepNotInImport: boolean,
     ignoreDups: boolean
   ) {
-    const storage = new SandboxStorage()
-    storage.copyFrom(this.storage)
-    const importedDatabase = new ZzzDatabase(this.dbIndex, storage)
+    const importedDatabase = new ZzzDatabase(this.dbIndex, new SandboxStorage())
+    importedDatabase.chars.copyFrom(this.chars)
+    importedDatabase.discs.copyFrom(this.discs)
+    importedDatabase.wengines.copyFrom(this.wengines)
+    importedDatabase.charMeta.copyFrom(this.charMeta)
+    importedDatabase.generatedBuildList.copyFrom(this.generatedBuildList)
+    importedDatabase.optConfigs.copyFrom(this.optConfigs)
+    importedDatabase.teams.copyFrom(this.teams)
+    // These few singleton entries still read their backing store on edits.
+    const entries = this.dataEntries
+    importedDatabase.dataEntries.forEach((entry, index) => {
+      entry.data = entries[index].data
+      entry.saveStorage()
+    })
     // Both migration and scanner ID removal mutate the import. Keep the
     // parsed file intact for the next option change.
     const importResult = importedDatabase.importZOOD(
@@ -183,9 +196,14 @@ export class ZzzDatabase extends Database {
       ), */
     ]
 
-    this.dataManagers.map((dm) => dm.importZOOD(zood, result))
-    this.dataEntries.map((de) => de.importZOOD(zood, result))
-    unfollows.forEach((f) => f())
+    try {
+      this.dbMeta.batchEdits(() => {
+        this.dataManagers.forEach((dm) => dm.importZOOD(zood, result))
+        this.dataEntries.forEach((de) => de.importZOOD(zood, result))
+      })
+    } finally {
+      unfollows.forEach((f) => f())
+    }
 
     return result
   }

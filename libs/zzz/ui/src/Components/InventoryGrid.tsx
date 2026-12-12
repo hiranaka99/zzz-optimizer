@@ -1,29 +1,36 @@
 import { range } from '@genshin-optimizer/common/util'
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  type ReactNode,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { flushSync } from 'react-dom'
-import { DISC_ROW_CARD_HEIGHT_PX, DiscRowCard } from './DiscRowCard'
 
 const gap = 8
 const minWidth = 300
-const pitch = DISC_ROW_CARD_HEIGHT_PX + gap
 const overscan = 3
 
 // Keep the full scroll range, but only mount cards near the viewport.
-export function DiscGrid({
-  discIds,
-  onEdit,
+export function InventoryGrid({
+  ids,
+  cardHeight,
+  renderCard,
 }: {
-  discIds: string[]
-  onEdit?: (id: string) => void
+  ids: readonly string[]
+  cardHeight: number
+  renderCard: (id: string) => ReactNode
 }) {
+  const pitch = cardHeight + gap
   const grid = useRef<HTMLUListElement>(null)
   const restoreY = useRef<number | null>(null)
   const [columns, setColumns] = useState(1)
   const [rows, setRows] = useState({ first: 0, end: 0 })
   const [focusedId, setFocusedId] = useState<string>()
   const focused = useMemo(
-    () => (focusedId ? discIds.indexOf(focusedId) : -1),
-    [discIds, focusedId]
+    () => (focusedId ? ids.indexOf(focusedId) : -1),
+    [ids, focusedId]
   )
 
   useLayoutEffect(() => {
@@ -34,13 +41,17 @@ export function DiscGrid({
       window.scrollTo(0, restoreY.current)
       restoreY.current = null
     }
-    const measure = () => {
+    let firstRow = -1
+    let endRow = -1
+    const measure = (sync = false) => {
       const { top } = node.getBoundingClientRect()
       const first = Math.max(0, Math.floor(-top / pitch) - overscan)
       const end = Math.ceil((window.innerHeight - top) / pitch) + overscan
-      setRows((old) =>
-        old.first === first && old.end === end ? old : { first, end }
-      )
+      if (first === firstRow && end === endRow) return
+      firstRow = first
+      endRow = end
+      if (sync) flushSync(() => setRows({ first, end }))
+      else setRows({ first, end })
     }
     const resize = () => {
       const next = Math.max(
@@ -69,29 +80,28 @@ export function DiscGrid({
     // Commit the new window before paint. During sustained fast scrolling,
     // queuing another window while the previous controls mount can starve
     // the list of a completed render.
-    const scroll = () => flushSync(measure)
-    window.addEventListener('scroll', scroll)
+    const scroll = () => measure(true)
+    window.addEventListener('scroll', scroll, { passive: true })
     window.addEventListener('resize', resize)
     return () => {
       observer.disconnect()
       window.removeEventListener('scroll', scroll)
       window.removeEventListener('resize', resize)
     }
-  }, [columns])
+  }, [columns, pitch])
 
   const first = rows.first * columns
-  const end = Math.min(rows.end * columns, discIds.length)
+  const end = Math.min(rows.end * columns, ids.length)
   const indices = range(first, end - 1)
   // Preserve the last focus target (including while the editor is open)
   // and its Tab / Shift+Tab neighbors if the user scrolls away.
   if (focused >= 0) {
     for (let i = focused - 1; i <= focused + 1; i++) {
-      if (i >= 0 && i < discIds.length && (i < first || i >= end))
-        indices.push(i)
+      if (i >= 0 && i < ids.length && (i < first || i >= end)) indices.push(i)
     }
     indices.sort((a, b) => a - b)
   }
-  const rowCount = Math.ceil(discIds.length / columns)
+  const rowCount = Math.ceil(ids.length / columns)
   return (
     <ul
       ref={grid}
@@ -102,25 +112,25 @@ export function DiscGrid({
         padding: 0,
         overflowAnchor: 'none',
         gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
-        gridAutoRows: DISC_ROW_CARD_HEIGHT_PX,
+        gridAutoRows: cardHeight,
         height: Math.max(0, rowCount * pitch - gap),
         gap,
       }}
     >
       {indices.map((index) => {
-        const id = discIds[index]
+        const id = ids[index]
         return (
           <li
             key={id}
             onFocus={() => setFocusedId(id)}
             aria-posinset={index + 1}
-            aria-setsize={discIds.length}
+            aria-setsize={ids.length}
             style={{
               gridRow: 1 + Math.floor(index / columns),
               gridColumn: 1 + (index % columns),
             }}
           >
-            <DiscRowCard key={id} discId={id} onEdit={onEdit} />
+            {renderCard(id)}
           </li>
         )
       })}

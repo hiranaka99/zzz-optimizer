@@ -29,8 +29,11 @@ describe('devData', () => {
 
   it('adds dev discs and S-rank wengines to a database', () => {
     const database = new ZzzDatabase(1, createTestDBStorage('zzz'))
+    let edits = 0
+    database.dbMeta.follow(() => edits++)
     const { discsAdded, wenginesAdded } = addDevData(database)
 
+    expect(edits).toBe(1)
     expect(discsAdded).toBe(1000)
     expect(wenginesAdded).toBeGreaterThan(0)
     expect(database.discs.values.length).toBe(1000)
