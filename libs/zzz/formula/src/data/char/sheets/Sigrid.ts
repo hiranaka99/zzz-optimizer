@@ -1,18 +1,21 @@
-import { cmpGE, min, prod, sum } from '@genshin-optimizer/pando/engine'
+import {
+  cmpGE,
+  min,
+  prod,
+  subscript,
+  sum,
+} from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
+import { isStunned } from '../../common/enemy'
 import {
   allBoolConditionals,
-  allListConditionals,
-  allNumConditionals,
-  enemyDebuff,
   own,
   ownBuff,
   percent,
   register,
   registerBuff,
   team,
-  teamBuff,
 } from '../../util'
 import {
   dmgDazeAndAnomOverride,
@@ -24,17 +27,14 @@ import {
 const key: CharacterKey = 'Sigrid'
 const data_gen = allStats.char[key]
 const dm = mappedStats.char[key]
-
 const { char } = own
 const qualifyingTeammates = sum(
   team.common.count.withSpecialty('support'),
   team.common.count.withSpecialty('stun')
 )
 
-// TODO: Add conditionals
-const { boolConditional, contamination, overflow } = allBoolConditionals(key)
-const { listConditional } = allListConditionals(key, ['val1', 'val2'])
-const { numConditional } = allNumConditionals(key, true, 0, 2)
+const { aerialPatrolSpear, skyKnight, contamination, overflow } =
+  allBoolConditionals(key)
 
 const m1_overflow_addlMult_ = ownBuff.combat.addlMult_.add(
   cmpGE(char.mindscape, 1, overflow.ifOn(percent(dm.m1.overflow_addlMult_)))
@@ -78,7 +78,18 @@ const sheet = register(
     )
   ),
 
-  // Buffs
+  registerBuff(
+    'core_stunned_mult_',
+    ownBuff.dmg.stunned_mult_.add(
+      aerialPatrolSpear.ifOn(isStunned.ifOn(percent(dm.core.stunned_mult_)))
+    )
+  ),
+  registerBuff(
+    'core_crit_',
+    ownBuff.combat.crit_.add(
+      skyKnight.ifOn(percent(subscript(char.core, dm.core.crit_)))
+    )
+  ),
   registerBuff(
     'ability_atk',
     ownBuff.combat.atk.add(
@@ -113,6 +124,12 @@ const sheet = register(
     undefined,
     false
   ),
+  registerBuff(
+    'm4_common_dmg_',
+    ownBuff.combat.common_dmg_.add(
+      cmpGE(char.mindscape, 4, skyKnight.ifOn(percent(dm.m4.common_dmg_)))
+    )
+  ),
   ...stages.map(({ name, bonus }) =>
     registerBuff(
       name,
@@ -121,17 +138,6 @@ const sheet = register(
       undefined,
       false
     )
-  ),
-  registerBuff(
-    'm6_dmg_',
-    ownBuff.combat.common_dmg_.add(
-      cmpGE(char.mindscape, 6, boolConditional.ifOn(1))
-    )
-  ),
-  registerBuff(
-    'team_dmg_',
-    teamBuff.combat.common_dmg_.add(listConditional.map({ val1: 1, val2: 2 }))
-  ),
-  registerBuff('enemy_defRed_', enemyDebuff.common.defRed_.add(numConditional))
+  )
 )
 export default sheet

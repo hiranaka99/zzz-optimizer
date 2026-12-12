@@ -1,5 +1,27 @@
 // WARNING: Generated file, do not modify
 export const buffs = {
+  core_stunned_mult_: {
+    sheet: 'Sigrid',
+    name: 'core_stunned_mult_',
+    tag: {
+      et: 'display',
+      qt: 'dmg',
+      q: 'stunned_mult_',
+      sheet: 'Sigrid',
+      name: 'core_stunned_mult_',
+    },
+  },
+  core_crit_: {
+    sheet: 'Sigrid',
+    name: 'core_crit_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'crit_',
+      sheet: 'Sigrid',
+      name: 'core_crit_',
+    },
+  },
   ability_atk: {
     sheet: 'Sigrid',
     name: 'ability_atk',
@@ -44,6 +66,17 @@ export const buffs = {
       name: 'm1_overflow_addlMult_',
     },
   },
+  m4_common_dmg_: {
+    sheet: 'Sigrid',
+    name: 'm4_common_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'common_dmg_',
+      sheet: 'Sigrid',
+      name: 'm4_common_dmg_',
+    },
+  },
   m6_stage1_addlMult_: {
     sheet: 'Sigrid',
     name: 'm6_stage1_addlMult_',
@@ -75,39 +108,6 @@ export const buffs = {
       q: 'addlMult_',
       sheet: 'Sigrid',
       name: 'm6_stage3_addlMult_',
-    },
-  },
-  m6_dmg_: {
-    sheet: 'Sigrid',
-    name: 'm6_dmg_',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'common_dmg_',
-      sheet: 'Sigrid',
-      name: 'm6_dmg_',
-    },
-  },
-  team_dmg_: {
-    sheet: 'Sigrid',
-    name: 'team_dmg_',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'common_dmg_',
-      sheet: 'Sigrid',
-      name: 'team_dmg_',
-    },
-  },
-  enemy_defRed_: {
-    sheet: 'Sigrid',
-    name: 'enemy_defRed_',
-    tag: {
-      et: 'display',
-      qt: 'common',
-      q: 'defRed_',
-      sheet: 'Sigrid',
-      name: 'enemy_defRed_',
     },
   },
 } as const

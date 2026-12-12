@@ -20,7 +20,12 @@ function cast(
         key,
         mindscape,
         skills: { basic },
-        conds: overflow === undefined ? {} : { overflow },
+        conds: {
+          aerialPatrolSpear: 1,
+          skyKnight: 1,
+          contamination: 1,
+          ...(overflow === undefined ? {} : { overflow }),
+        },
         stats: [
           ownBuff.combat.atk.add(atk),
           ownBuff.combat.flat_dmg.add(flat),
