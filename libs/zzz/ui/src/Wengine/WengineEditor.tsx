@@ -114,14 +114,19 @@ function WengineEditorBody({
   onSave?: () => void
   levelInput?: Ref<HTMLInputElement>
 }) {
-  const { t } = useTranslation(['page_wengine'])
+  const { t } = useTranslation(['page_wengine', 'wengineNames_gen'])
   const { database } = useDatabaseContext()
   const { key, level, phase, modification, lock, location, id } = wengine
   const wengineStat = getWengineStat(key)
   const wengineStats = getWengineStats(key, level, phase, modification)
   const deleteWengine = () => {
-    if (!window.confirm(t('removeWengine', { value: t(id) }))) return
-    database.wengines.remove(id)
+    const prompt = t('editor.confirmDelete', {
+      name: t(`wengineNames_gen:${saved.key}`),
+      level: saved.level,
+      phase: saved.phase,
+    })
+    if (!window.confirm(prompt)) return
+    database.wengines.remove(saved.id)
     database.displayWengine.set({ editWengineId: '' })
   }
 
