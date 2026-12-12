@@ -254,8 +254,8 @@ async function openOptimize(
     })
   }
   database.wengines.new(initialWengine('DemaraBatteryMarkII'))
-  await renderOptimize(database, true, testTheme)
-  return { database, configId }
+  const { unmount } = await renderOptimize(database, true, testTheme)
+  return { database, configId, unmount }
 }
 
 it('marks the first visible Setup section in reading order as intersections change', async () => {
@@ -363,26 +363,129 @@ it('keeps W-Engine cards stable when eligibility is unchanged and updates counts
   ).toContain('2')
 }, 30000)
 
-it('keeps disc cards stable for rainbow changes and applies the latest set selection', async () => {
+function openDiscFilters() {
+  fireEvent.click(screen.getByRole('button', { name: /disc filter/i }))
+}
+
+it('keeps disc cards stable for rainbow changes', async () => {
   const renderCard = vi.fn()
   await openOptimize({}, trackCards(renderCard))
   renderCard.mockClear()
-  fireEvent.click(screen.getByText('Disc Filter Config'))
+  openDiscFilters()
   expect(renderCard).toHaveBeenCalled()
   renderCard.mockClear()
   fireEvent.click(screen.getByText('Allow rainbow builds'))
   expect(renderCard).not.toHaveBeenCalled()
-  const [first, second] = screen.getAllByText('Allow 4p')
-  fireEvent.click(first)
+})
+
+it('starts with any disc set and restricts only the chosen rule', async () => {
+  await openOptimize()
+  openDiscFilters()
+  expect(screen.getByRole('heading', { name: 'Disc sets' })).toBeTruthy()
+  expect(screen.getByText('2p · Any set')).toBeTruthy()
+  expect(screen.getByText('4p · Any set')).toBeTruthy()
+  const first = screen.getByRole('button', { name: 'Allow 4p Astral Voice' })
+  const second = screen.getByRole('button', {
+    name: 'Allow 4p Bloodwing Nocturne',
+  })
+  expect(first.getAttribute('aria-pressed')).toBe('false')
   expect(second.getAttribute('aria-pressed')).toBe('false')
+  fireEvent.click(first)
+  expect(screen.getByText('4p · Astral Voice')).toBeTruthy()
+  expect(screen.getByText('2p · Any set')).toBeTruthy()
+  expect(first.getAttribute('aria-pressed')).toBe('true')
+  expect(second.getAttribute('aria-pressed')).toBe('false')
+})
+
+it('allows alternative disc sets and clears choices independently', async () => {
+  await openOptimize()
+  openDiscFilters()
+  const first = screen.getByRole('button', { name: 'Allow 4p Astral Voice' })
+  const second = screen.getByRole('button', {
+    name: 'Allow 4p Bloodwing Nocturne',
+  })
+  const pair = screen.getByRole('button', {
+    name: 'Allow 2p Bloodwing Nocturne',
+  })
+  fireEvent.click(pair)
+  fireEvent.click(first)
   fireEvent.click(second)
+  expect(
+    screen.getByText('4p · Astral Voice or Bloodwing Nocturne')
+  ).toBeTruthy()
   expect(first.getAttribute('aria-pressed')).toBe('true')
   expect(second.getAttribute('aria-pressed')).toBe('true')
   fireEvent.click(first)
-  expect(first.getAttribute('aria-pressed')).toBe('false')
-  fireEvent.click(screen.getByText('Reset 4p filter'))
+  expect(screen.getByText('4p · Bloodwing Nocturne')).toBeTruthy()
+  fireEvent.click(second)
+  expect(screen.getByText('4p · Any set')).toBeTruthy()
+  expect(pair.getAttribute('aria-pressed')).toBe('true')
+
+  fireEvent.click(first)
+  fireEvent.click(screen.getByRole('button', { name: 'Reset 2p' }))
+  expect(screen.getByText('2p · Any set')).toBeTruthy()
   expect(first.getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(pair)
+  fireEvent.click(screen.getByRole('button', { name: 'Reset 4p' }))
+  expect(screen.getByText('4p · Any set')).toBeTruthy()
+  expect(first.getAttribute('aria-pressed')).toBe('false')
+  expect(screen.getByText('2p · Bloodwing Nocturne')).toBeTruthy()
 })
+
+it('keeps a chosen disc set with no eligible discs visible in relevant sets', async () => {
+  await openOptimize()
+  openDiscFilters()
+  const name = 'Allow 2p Branch & Blade Song'
+  expect(screen.queryByRole('button', { name })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Show all sets' }))
+  fireEvent.click(screen.getByRole('button', { name, pressed: false }))
+  fireEvent.click(screen.getByRole('button', { name: 'Show relevant sets' }))
+  expect(screen.getByText('2p · Branch & Blade Song')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name, pressed: true }))
+  expect(screen.getByText('2p · Any set')).toBeTruthy()
+  expect(screen.queryByRole('button', { name })).toBeNull()
+}, 20000)
+
+it('reopens saved disc set rules and searches only the allowed combinations', async () => {
+  const { database, unmount } = await openOptimize({
+    optWengine: true,
+    useEquipped: true,
+  })
+  act(() => targetTurboVolt(database))
+  const search = () => {
+    fireEvent.keyDown(screen.getByRole('heading', { name: 'Disc sets' }), {
+      key: 'Escape',
+    })
+    fireEvent.click(screen.getByRole('button', { name: /^optimize$/i }))
+  }
+  openDiscFilters()
+  fireEvent.click(screen.getByRole('button', { name: 'Allow 4p Astral Voice' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Allow 2p Astral Voice' }))
+  unmount()
+
+  await renderOptimize(new ZzzDatabase(1, database.storage))
+  openDiscFilters()
+  expect(
+    screen.getByRole('button', { name: 'Allow 4p Astral Voice', pressed: true })
+  ).toBeTruthy()
+  expect(
+    screen.getByRole('button', { name: 'Allow 2p Astral Voice', pressed: true })
+  ).toBeTruthy()
+  search()
+  expect(
+    await screen.findByText(/no builds match/i, {}, { timeout: 10000 })
+  ).toBeTruthy()
+
+  // The only available layout has Astral Voice in slots 1–4 and Bloodwing in 5–6.
+  openDiscFilters()
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Allow 2p Bloodwing Nocturne' })
+  )
+  search()
+  expect(
+    await screen.findByText(/Build 1:/, {}, { timeout: 10000 })
+  ).toBeTruthy()
+}, 30000)
 
 it('explains each missing input and enables Optimize when the last slot is filled', async () => {
   const { database, configId } = await openOptimize()
