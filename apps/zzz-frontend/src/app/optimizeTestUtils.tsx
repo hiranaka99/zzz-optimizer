@@ -120,7 +120,7 @@ export async function renderOptimize(
       },
     },
   })
-  const view = render(
+  const page = (database: ZzzDatabase) => (
     <I18nextProvider i18n={i18n}>
       <MemoryRouter>
         <ThemeProvider theme={testTheme}>
@@ -133,9 +133,13 @@ export async function renderOptimize(
       </MemoryRouter>
     </I18nextProvider>
   )
+  const view = render(page(database))
   const builds = await screen.findByRole('tab', { name: 'Optimize & Builds' })
   if (openBuilds) await openBuildsTab(builds)
-  return view
+  return {
+    ...view,
+    switchDatabase: (next: ZzzDatabase) => view.rerender(page(next)),
+  }
 }
 
 export async function openBuildsTab(tab: HTMLElement) {

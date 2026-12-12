@@ -20,8 +20,9 @@ import {
   Stack,
   Typography,
 } from '@mui/material'
-import { useId, useState } from 'react'
+import { useContext, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { EquipContext } from './EquipSession'
 
 export function EquipBuild({
   build,
@@ -33,6 +34,7 @@ export function EquipBuild({
   const { t } = useTranslation(['page_optimize', 'charNames_gen'])
   const { database } = useDatabaseContext()
   const { key } = useCharacterContext()!
+  const { last, record } = useContext(EquipContext)!
   const [preview, setPreview] = useState<BuildEquipPlan>()
   const [lastAction, setLastAction] = useState<{
     build: GeneratedBuild
@@ -47,7 +49,9 @@ export function EquipBuild({
   const titleId = useId()
   function confirm(change: BuildEquipPlan) {
     setPreview(undefined)
-    setLastAction({ build, result: applyBuildEquip(database, change) })
+    const result = applyBuildEquip(database, change)
+    setLastAction({ build, result })
+    if (typeof result === 'object') record({ change: result, number })
   }
   function equip() {
     if (!plan || equipped) return
@@ -67,7 +71,7 @@ export function EquipBuild({
       >
         {t(equipped ? 'equipped' : 'eq')}
       </Button>
-      {equipped && typeof result === 'object' && (
+      {equipped && result && result === last?.change && (
         <Typography role="status" sx={{ flexBasis: '100%' }}>
           {t('equipSuccess', { number, agent })}
         </Typography>

@@ -50,6 +50,7 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CharacterOptDisplay } from './CharacterOptDisplay'
+import { EquipSession, UndoEquip } from './Optimize/EquipSession'
 import { OptTargetRow } from './OptTargetRow'
 import type { OptimizeTab } from './optimizeSections'
 import { setupSectionId, setupSectionKeys } from './optimizeSections'
@@ -115,6 +116,7 @@ function OptimizePageContent({
           {t(`charNames_gen:${characterKey}`)}
         </Button>
         <OptTargetRow />
+        <UndoEquip />
       </CommandBar>
       <CharacterOptDisplay key={characterKey} tab={tab} />
     </Box>
@@ -212,6 +214,14 @@ const teammateKeys = (team?: Team) =>
 const frameConditionals = (team?: Team) => team?.frames[0]?.conditionals ?? []
 
 export default function PageOptimize() {
+  return (
+    <EquipSession>
+      <OptimizeWorkspace />
+    </EquipSession>
+  )
+}
+
+function OptimizeWorkspace() {
   const { database } = useDatabaseContext()
   const optCharKey = useDataEntryBase(
     database.dbMeta,

@@ -3,7 +3,7 @@ import {
   allDiscSlotKeys,
   discSlotToMainStatKeys,
 } from '@genshin-optimizer/zzz/consts'
-import { initialWengine } from '@genshin-optimizer/zzz/db'
+import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
@@ -58,10 +58,10 @@ async function openBuild(transfer = false) {
         substats: [],
       })
     : ''
-  await renderOptimize(database)
+  const view = await renderOptimize(database)
   fireEvent.click(screen.getByRole('button', { name: /^optimize$/i }))
   await screen.findByText(/Build 1:/, {}, { timeout: 10000 })
-  return { database, discIds, wengineId, oldEngine, oldDisc }
+  return { database, discIds, wengineId, oldEngine, oldDisc, view }
 }
 
 function equip() {
@@ -131,6 +131,213 @@ it('previews transfers and empty slots, cancels without changes and confirms eve
   for (const id of Object.values(discIds))
     expect(database.discs.getStorage(id).location).toBe('Anby')
 }, 30000)
+
+it('undoes all swaps once from Setup and refreshes the build comparison', async () => {
+  const { database, discIds, wengineId, oldEngine, oldDisc } =
+    await openBuild(true)
+  equip()
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm equip' }))
+  const undo = { name: /undo.*build 1.*Anby/i }
+  expect(await screen.findByRole('button', undo)).toBeTruthy()
+  fireEvent.click(screen.getByRole('tab', { name: 'Setup' }))
+  fireEvent.click(await screen.findByRole('button', undo))
+  expect(
+    (await screen.findByText(/restored.*Anby/i)).getAttribute('role')
+  ).toBe('status')
+  expect(screen.queryByRole('button', undo)).toBeNull()
+  expect(database.chars.get('Anby')).toMatchObject({
+    equippedDiscs: { 1: oldDisc, 2: '', 3: '', 4: '', 5: '', 6: '' },
+    equippedWengine: oldEngine,
+  })
+  expect(database.chars.get('Billy')?.equippedDiscs).toMatchObject({
+    1: discIds[1],
+    6: discIds[6],
+  })
+  expect(database.chars.get('Jane')?.equippedWengine).toBe(wengineId)
+  expect(database.discs.getStorage(oldDisc).location).toBe('Anby')
+  expect(database.wengines.getStorage(oldEngine).location).toBe('Anby')
+  expect(database.wengines.getStorage(wengineId).location).toBe('Jane')
+  for (const [slot, id] of Object.entries(discIds))
+    expect(database.discs.getStorage(id).location).toBe(
+      slot === '1' || slot === '6' ? 'Billy' : ''
+    )
+  fireEvent.click(screen.getByRole('tab', { name: 'Optimize & Builds' }))
+  expect(
+    await screen.findByRole('button', { name: 'Equip build 1' })
+  ).toBeTruthy()
+  expect(screen.queryByRole('button', undo)).toBeNull()
+  expect(screen.queryByText(/Equipped build 1 on Anby/)).toBeNull()
+  expect(screen.queryByText(/vs equipped/i)).toBeNull()
+}, 30000)
+
+it('preserves later locks and unrelated assignments when undoing a transfer', async () => {
+  const { database, discIds, oldEngine } = await openBuild(true)
+  equip()
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm equip' }))
+  const undo = await screen.findByRole('button', { name: /undo.*build 1/i })
+  let extra = ''
+  act(() => {
+    database.wengines.set(oldEngine, { lock: true })
+    database.discs.set(discIds[1], { lock: true })
+    extra = database.discs.new({
+      ...database.discs.getStorage(discIds[2]),
+      location: 'Billy',
+    })
+  })
+  fireEvent.click(undo)
+  expect(database.discs.getStorage(discIds[1])).toMatchObject({
+    location: 'Billy',
+    lock: true,
+  })
+  expect(database.wengines.getStorage(oldEngine)).toMatchObject({
+    location: 'Anby',
+    lock: true,
+  })
+  expect(database.chars.get('Billy')?.equippedDiscs[2]).toBe(extra)
+  expect(database.discs.getStorage(extra).location).toBe('Billy')
+}, 30000)
+
+it('keeps Undo through a new search, cancellation and failure, then replaces it on success', async () => {
+  const { database, discIds, wengineId } = await openBuild()
+  equip()
+  let alternate = ''
+  act(() => {
+    alternate = database.discs.new({
+      ...database.discs.getStorage(discIds[1]),
+      substats: [
+        { key: 'atk_', upgrades: 1 },
+        { key: 'def_', upgrades: 3 },
+        { key: 'crit_', upgrades: 2 },
+        { key: 'crit_dmg_', upgrades: 2 },
+      ],
+      location: 'Billy',
+    })
+  })
+  await waitFor(() =>
+    expect(screen.getByText('Disc 1').textContent).toMatch(/Disc 1 2/)
+  )
+  fireEvent.click(screen.getByRole('button', { name: /^optimize$/i }))
+  await screen.findByText(/Build 2:/, {}, { timeout: 10000 })
+  const chooseAlternative = () =>
+    fireEvent.click(screen.getByRole('button', { name: /^equip build /i }))
+  const originalUndo = { name: /undo.*build 1.*Anby/i }
+  chooseAlternative()
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+  expect(await screen.findByRole('button', originalUndo)).toBeTruthy()
+  chooseAlternative()
+  const reject = vi
+    .spyOn(database.storage, 'set')
+    .mockImplementationOnce(() => {
+      throw new DOMException('Storage full', 'QuotaExceededError')
+    })
+  try {
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm equip' }))
+    expect((await screen.findByRole('alert')).textContent).toMatch(
+      /could not save/i
+    )
+  } finally {
+    reject.mockRestore()
+  }
+  expect(screen.getByRole('button', originalUndo)).toBeTruthy()
+  chooseAlternative()
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm equip' }))
+  const undo = await screen.findByRole('button', {
+    name: /undo.*build 2.*Anby/i,
+  })
+  expect(database.discs.getStorage(alternate).location).toBe('Anby')
+  expect(database.discs.getStorage(discIds[1]).location).toBe('Billy')
+  fireEvent.click(undo)
+  expect(database.discs.getStorage(alternate).location).toBe('Billy')
+  expect(database.chars.get('Anby')).toMatchObject({
+    equippedDiscs: discIds,
+    equippedWengine: wengineId,
+  })
+  expect(screen.queryByRole('button', { name: /undo/i })).toBeNull()
+  expect(screen.queryByText(/Equipped build .* on Anby/)).toBeNull()
+  expect(screen.queryByRole('alert')).toBeNull()
+}, 30000)
+
+it.each(['switch', 'reload'])(
+  'clears Undo on database %s',
+  async (action) => {
+    const { database, view, wengineId } = await openBuild()
+    equip()
+    const undo = { name: /undo.*build 1/i }
+    expect(await screen.findByRole('button', undo)).toBeTruthy()
+    if (action === 'switch') {
+      view.switchDatabase(setupAnby({}).database)
+      expect(screen.queryByRole('button', undo)).toBeNull()
+      view.switchDatabase(database)
+    } else {
+      view.unmount()
+      await renderOptimize(new ZzzDatabase(1, database.storage))
+    }
+    expect(await screen.findByText('Equipped')).toBeTruthy()
+    expect(screen.queryByRole('button', undo)).toBeNull()
+    expect(database.wengines.getStorage(wengineId).location).toBe('Anby')
+  },
+  30000
+)
+
+it('rolls back a rejected Undo and lets the player retry', async () => {
+  const { database, discIds, oldDisc, oldEngine } = await openBuild(true)
+  equip()
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm equip' }))
+  const undo = await screen.findByRole('button', { name: /undo.*build 1/i })
+  const save = database.storage.set.bind(database.storage)
+  const reject = vi
+    .spyOn(database.storage, 'set')
+    .mockImplementation((id, value) => {
+      if (id === oldEngine)
+        throw new DOMException('Storage full', 'QuotaExceededError')
+      save(id, value)
+    })
+  try {
+    fireEvent.click(undo)
+    expect((await screen.findByRole('alert')).textContent).toMatch(
+      /could not save/i
+    )
+    expect(database.discs.getStorage(oldDisc).location).toBe('Billy')
+    expect(database.discs.getStorage(discIds[6]).location).toBe('Anby')
+    expect(database.wengines.getStorage(oldEngine).location).toBe('Jane')
+    expect(database.chars.get('Anby')?.equippedDiscs).toEqual(discIds)
+  } finally {
+    reject.mockRestore()
+  }
+  fireEvent.click(screen.getByRole('button', { name: /undo.*build 1/i }))
+  expect(database.discs.getStorage(oldDisc).location).toBe('Anby')
+  expect(database.wengines.getStorage(oldEngine).location).toBe('Anby')
+  expect(screen.queryByRole('alert')).toBeNull()
+}, 30000)
+
+it.each(['filled slot', 'moved disc', 'deleted engine'] as const)(
+  'blocks the entire Undo after a later edit (%s)',
+  async (change) => {
+    const { database, discIds, oldDisc, oldEngine, wengineId } =
+      await openBuild(true)
+    equip()
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm equip' }))
+    const undo = await screen.findByRole('button', { name: /undo.*build 1/i })
+    act(() => {
+      if (change === 'filled slot')
+        database.discs.new({
+          ...database.discs.getStorage(discIds[6]),
+          location: 'Billy',
+        })
+      if (change === 'moved disc') database.discs.set(oldDisc, { location: '' })
+      if (change === 'deleted engine') database.wengines.remove(oldEngine)
+    })
+    const edited = database.exportZOOD()
+    fireEvent.click(undo)
+    expect(database.exportZOOD()).toEqual(edited)
+    expect(database.discs.getStorage(discIds[6]).location).toBe('Anby')
+    expect(database.wengines.getStorage(wengineId).location).toBe('Anby')
+    expect((await screen.findByRole('alert')).textContent).toMatch(
+      /undo.*changed.*missing/i
+    )
+  },
+  30000
+)
 
 it.each(['owner', 'empty slot', 'displaced item', 'missing item'] as const)(
   'stops the entire equip if a previously reviewed %s changes',
