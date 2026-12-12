@@ -12,7 +12,7 @@ import {
 } from '@genshin-optimizer/pando/engine'
 import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
 import { mappedStats } from '@genshin-optimizer/zzz/stats'
-import { ifWindswept } from '../common/anomaly'
+import { anomalyEffectMult, ifWindswept } from '../common/anomaly'
 import { anomalyDamage } from '../common/dmg'
 import {
   missingPromeiaConversion,
@@ -64,7 +64,11 @@ const multiplier = cmpGT(
 const supportedMultiplier = cmpEq(missingPromeiaConversion, 0, multiplier)
 // Keep the stored agent's ATK, AP, level, DMG bonuses and PEN together.
 // Velina resolves the hit with her own Anomaly modifiers, including Tea Party.
-const base = prod(hitDmgMult(tag(multiplier, { src: 'Velina' })), own.final.atk)
+const base = prod(
+  hitDmgMult(tag(multiplier, { src: 'Velina' })),
+  own.final.atk,
+  anomalyEffectMult
+)
 export const velinaAbloom = [
   // Both fields are display-only. Other attacks still use their own Abloom share.
   // Wind_System: https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/BuffTemplateTb.json#L40-L334

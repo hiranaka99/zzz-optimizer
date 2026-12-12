@@ -5,8 +5,18 @@ export const conditionals = {
     name: 'm6SpecialVoidflares',
     type: 'bool',
   },
-  phaseFlow: { sheet: 'Remielle', name: 'phaseFlow', type: 'bool' },
-  prismatic: { sheet: 'Remielle', name: 'prismatic', type: 'bool' },
+  phaseFlow: {
+    sheet: 'Remielle',
+    name: 'phaseFlow',
+    type: 'list',
+    list: ['active', 'radiantTurn'],
+  },
+  prismatic: {
+    sheet: 'Remielle',
+    name: 'prismatic',
+    type: 'list',
+    list: ['active', 'lingering'],
+  },
   refringed: { sheet: 'Remielle', name: 'refringed', type: 'bool' },
   storedVoidflares: {
     sheet: 'Remielle',

@@ -113,7 +113,9 @@ export function vortexChoices(members: readonly CharacterKey[]) {
 export function vortexTeamData(
   members: readonly CharacterKey[]
 ): TagMapNodeEntries {
-  if (!members.includes('Velina')) return []
+  // With Remielle, the Wind owner and the consumed Anomaly must also be
+  // identified when Velina isn't present. Lumiflux leaves room for one of each.
+  if (!members.includes('Velina') && !members.includes('Remielle')) return []
   const entries = [vortexSquad.add(1)]
   if (members.includes('Promeia'))
     entries.push(

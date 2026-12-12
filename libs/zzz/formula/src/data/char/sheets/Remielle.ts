@@ -45,11 +45,18 @@ const dm = mappedStats.char[key]
 
 const { char } = own
 
-// Phase Flow: Remielle is in Phase Flow. Prismatic: the enemy has Prismatic.
+// ZZZ 3.4, #172 [B], char_Remielle_gen.json at 829c5813b7b40ca4fd3cd41750aa52328a7a3c6e
+// (Radiant Turn desc.3, Invitation to Bloom desc.1–2 and Mindscapes 1–2).
+// Preserve the saved toggle values: unset = expired, 1 = active.
+const { phaseFlow } = allListConditionals(key, ['active', 'radiantTurn'])
+const inPhaseFlow = (node: NumNode) => cmpEq(phaseFlow.value, 1, node)
+const { prismatic } = allListConditionals(key, ['active', 'lingering'])
+// Both bonuses persist for 8s after removal, with independent eligibility.
+const duringPrismaticBuffs = (node: NumNode) => cmpGE(prismatic.value, 1, node)
+
 // m6SpecialVoidflares: the stored Special Voidflares come from the 4th hit of
 // her Basic Attack (M6), not from entering the battlefield (M1)
-const { phaseFlow, prismatic, refringed, m6SpecialVoidflares } =
-  allBoolConditionals(key)
+const { refringed, m6SpecialVoidflares } = allBoolConditionals(key)
 
 /** Anomaly agents in the squad, Remielle included */
 const anomalyAgents = team.common.count.withSpecialty('anomaly')
@@ -288,16 +295,18 @@ const sheet = register(
     false,
     false
   ),
-  // Raises the other members' Attribute Anomaly DMG by the Refringe Coefficient
+  // The enhancement belongs to the Anomaly, including reactions that use it.
   registerBuff(
     'core_refringed_anomEffect_',
     notOwnBuff.combat.anomEffect_.add(refringed.ifOn(refringeCoefficient))
   ),
-  // Radiant Turn: squad DMG while Remielle is in Phase Flow
+  // Radiant Turn: squad DMG for 60s from the latest Phase Flow entry
   registerBuff(
     'special_common_dmg_',
     teamBuff.combat.common_dmg_.add(
-      phaseFlow.ifOn(
+      cmpGE(
+        phaseFlow.value,
+        1,
         atSkillLevel(char.special, dm.radiantTurn.common_dmg_, percent)
       )
     )
@@ -318,14 +327,14 @@ const sheet = register(
   registerBuff(
     'ability_dazeInc_',
     ownBuff.combat.dazeInc_.add(
-      invitationToBloom(phaseFlow.ifOn(byAnomalyAgents(dm.ability.dazeInc_)))
+      invitationToBloom(inPhaseFlow(byAnomalyAgents(dm.ability.dazeInc_)))
     )
   ),
-  // Invitation to Bloom: squad Anomaly Buildup Rate against a Prismatic enemy
+  // Invitation to Bloom: squad Anomaly Buildup Rate
   registerBuff(
     'ability_anomBuildup_',
     teamBuff.combat.anomBuildup_.add(
-      invitationToBloom(prismatic.ifOn(percent(dm.ability.anomBuildup_)))
+      invitationToBloom(duringPrismaticBuffs(percent(dm.ability.anomBuildup_)))
     )
   ),
   // M1: the other members' Attribute Anomaly DMG in Phase Flow. Like Jane's M4
@@ -334,10 +343,10 @@ const sheet = register(
     'm1_anomaly_dmg_',
     notOwnBuff.combat.buff_.addWithDmgType(
       'anomaly',
-      cmpGE(char.mindscape, 1, phaseFlow.ifOn(percent(dm.m1.anomaly_dmg_)))
+      cmpGE(char.mindscape, 1, inPhaseFlow(percent(dm.m1.anomaly_dmg_)))
     )
   ),
-  // M2: Anomaly agents' Anomaly DMG ignores DEF against a Prismatic enemy.
+  // M2: Anomaly agents' Anomaly DMG ignores DEF during the Prismatic buff.
   // Remielle resolves DEF at hit time for both kinds of Voidflare.
   registerBuff(
     'm2_anomaly_defIgn_',
@@ -346,7 +355,7 @@ const sheet = register(
       cmpGE(
         char.mindscape,
         2,
-        prismatic.ifOn(
+        duringPrismaticBuffs(
           cmpEq(target.char.specialty, 'anomaly', percent(dm.m2.defIgn_))
         )
       )

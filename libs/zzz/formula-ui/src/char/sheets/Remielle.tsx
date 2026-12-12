@@ -14,6 +14,18 @@ const cond = Remielle.conditionals
 const buff = Remielle.buffs
 const formula = Remielle.formulas
 
+// Each occurrence edits the same saved selection, including on teammate cards.
+const phaseFlow = {
+  metadata: cond.phaseFlow,
+  label: (_: unknown, value: number) =>
+    ch(`phaseFlow.${cond.phaseFlow.list[value - 1] ?? 'inactive'}`),
+}
+const prismatic = {
+  metadata: cond.prismatic,
+  label: (_: unknown, value: number) =>
+    ch(`prismatic.${cond.prismatic.list[value - 1] ?? 'inactive'}`),
+}
+
 /** A document with one Luminize formula, titled from char_Remielle */
 function luminizeDocument(
   name: keyof typeof formula
@@ -77,11 +89,11 @@ const sheet = createBaseSheet(key, {
     },
     special: {
       SpecialAttackOdeToDawnRadiantTurn: [
+        { type: 'text', text: ch('radiantTurnNote') },
         {
           type: 'conditional',
           conditional: {
-            label: ch('phaseFlow'),
-            metadata: cond.phaseFlow,
+            ...phaseFlow,
             fields: [fieldForBuff(buff.special_common_dmg_)],
           },
         },
@@ -105,6 +117,7 @@ const sheet = createBaseSheet(key, {
         },
       ],
     },
+    { type: 'text', text: ch('refringedNote') },
     {
       type: 'conditional',
       conditional: {
@@ -124,16 +137,14 @@ const sheet = createBaseSheet(key, {
     {
       type: 'conditional',
       conditional: {
-        label: ch('phaseFlow'),
-        metadata: cond.phaseFlow,
+        ...phaseFlow,
         fields: [fieldForBuff(buff.ability_dazeInc_)],
       },
     },
     {
       type: 'conditional',
       conditional: {
-        label: ch('prismatic'),
-        metadata: cond.prismatic,
+        ...prismatic,
         fields: [fieldForBuff(buff.ability_anomBuildup_)],
       },
     },
@@ -143,8 +154,7 @@ const sheet = createBaseSheet(key, {
     {
       type: 'conditional',
       conditional: {
-        label: ch('phaseFlow'),
-        metadata: cond.phaseFlow,
+        ...phaseFlow,
         fields: [
           // Not fieldForBuff: the stat label would drop "other squad members'"
           {
@@ -159,8 +169,7 @@ const sheet = createBaseSheet(key, {
     {
       type: 'conditional',
       conditional: {
-        label: ch('prismatic'),
-        metadata: cond.prismatic,
+        ...prismatic,
         fields: [
           // Not fieldForBuff: the stat label would drop "Anomaly agents'"
           {
