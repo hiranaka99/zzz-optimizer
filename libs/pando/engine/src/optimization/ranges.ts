@@ -1,0 +1,201 @@
+import { type AnyTagFree, traverse } from '../node'
+import { assertUnreachable, customOps, type Range } from '../util'
+
+type SlotRanges = Record<string, Range>[]
+type ReadInput = {
+  index: number
+  key: string
+  min: number
+  max: number
+  suffix: Range[]
+}
+
+/** One topological order and pair of scratch buffers per range pass. */
+export class RangePlan {
+  readonly indices = new Map<AnyTagFree, number>()
+  readonly mins: Float64Array
+  readonly maxs: Float64Array
+  private readonly reads: ReadInput[] = []
+  private readonly steps: {
+    index: number
+    node: AnyTagFree
+    args: number[]
+    branch: number
+  }[] = []
+
+  constructor(nodes: AnyTagFree[], cat: string) {
+    const { indices } = this
+    traverse(nodes, (node, visit) => {
+      node.x.forEach(visit)
+      node.br.forEach(visit)
+      const index = indices.size
+      indices.set(node, index)
+      if (node.op === 'read') {
+        this.reads.push({
+          index,
+          key: node.tag[cat]!,
+          min: 0,
+          max: 0,
+          suffix: [],
+        })
+      } else if (node.op !== 'const') {
+        this.steps.push({
+          index,
+          node,
+          args: node.x.map((x) => indices.get(x)!),
+          branch: indices.get(node.br[0])!,
+        })
+      }
+    })
+    this.mins = new Float64Array(indices.size)
+    this.maxs = new Float64Array(indices.size)
+    for (const [node, i] of indices) {
+      if (node.op === 'const')
+        this.mins[i] = this.maxs[i] =
+          typeof node.ex === 'number' ? node.ex : Number.NaN
+    }
+  }
+
+  /** Sum the peers once per slot, retaining addition order for fractional ties. */
+  prepare(slots: SlotRanges, slot = slots.length) {
+    for (const input of this.reads) {
+      const { key, suffix } = input
+      input.min = input.max = suffix.length = 0
+      for (let i = 0; i < slots.length; i++) {
+        if (i === slot) continue
+        const range = slots[i][key]
+        if (!range) continue
+        if (i > slot && slots[slot][key]) suffix.push(range)
+        else {
+          input.min += range.min
+          input.max += range.max
+        }
+      }
+    }
+  }
+
+  evaluate(candidate?: Record<string, number>) {
+    const { mins, maxs } = this
+    for (const { index, key, min, max, suffix } of this.reads) {
+      const value = candidate?.[key] ?? 0
+      let lo = min + value,
+        hi = max + value
+      for (const range of suffix) {
+        lo += range.min
+        hi += range.max
+      }
+      mins[index] = lo
+      maxs[index] = hi
+    }
+
+    for (const { index, node, args, branch } of this.steps) {
+      let lo: number, hi: number
+      switch (node.op) {
+        case 'sum':
+          lo = hi = 0
+          for (const x of args) {
+            lo += mins[x]
+            hi += maxs[x]
+          }
+          break
+        case 'prod':
+          lo = hi = 1
+          for (const x of args) {
+            const a = lo * mins[x],
+              b = lo * maxs[x]
+            const c = hi * mins[x],
+              d = hi * maxs[x]
+            lo = Math.min(a, b, c, d)
+            hi = Math.max(a, b, c, d)
+          }
+          break
+        case 'min':
+        case 'max':
+          lo = hi =
+            node.op === 'min'
+              ? Number.POSITIVE_INFINITY
+              : Number.NEGATIVE_INFINITY
+          for (const x of args) {
+            lo = Math[node.op](lo, mins[x])
+            hi = Math[node.op](hi, maxs[x])
+          }
+          break
+        case 'thres':
+        case 'match':
+        case 'lookup': {
+          // A lookup without an explicit fallback has an undefined first arm.
+          const skip =
+            node.op === 'lookup' &&
+            Number.isNaN(mins[args[0]]) &&
+            Number.isNaN(maxs[args[0]])
+          lo = Number.POSITIVE_INFINITY
+          hi = Number.NEGATIVE_INFINITY
+          for (let i = skip ? 1 : 0; i < args.length; i++) {
+            lo = Math.min(lo, mins[args[i]])
+            hi = Math.max(hi, maxs[args[i]])
+          }
+          break
+        }
+        case 'sumfrac': {
+          const x = mins[args[0]],
+            y = maxs[args[0]]
+          const c = mins[args[1]],
+            d = maxs[args[1]]
+          if (x + c > 0 || y + d < 0) {
+            const a = x / (x + c),
+              b = x / (x + d)
+            const e = y / (y + c),
+              f = y / (y + d)
+            lo = Math.min(a, b, e, f)
+            hi = Math.max(a, b, e, f)
+          } else lo = hi = Number.NaN
+          break
+        }
+        case 'subscript': {
+          lo = Number.POSITIVE_INFINITY
+          hi = Number.NEGATIVE_INFINITY
+          if (typeof node.ex[0] === 'number') {
+            const start = Math.max(0, Math.ceil(mins[branch]))
+            const last = Math.min(maxs[branch], node.ex.length - 1)
+            for (let i = start; i <= last; i++) {
+              const value = node.ex[i] as number
+              lo = Math.min(lo, value)
+              hi = Math.max(hi, value)
+            }
+          }
+          if (lo > hi) lo = hi = Number.NaN
+          break
+        }
+        case 'custom': {
+          const range = customOps[node.ex].range(
+            args.map((x) => ({ min: mins[x], max: maxs[x] }))
+          )
+          lo = range.min
+          hi = range.max
+          break
+        }
+        case 'read':
+        case 'const':
+          continue // initialized separately
+        default:
+          assertUnreachable(node)
+      }
+      mins[index] = lo
+      maxs[index] = hi
+    }
+  }
+}
+
+export function computeNodeRanges(
+  nodes: AnyTagFree[],
+  cat: string,
+  slots: SlotRanges
+) {
+  const plan = new RangePlan(nodes, cat)
+  plan.prepare(slots)
+  plan.evaluate()
+  const result = new Map<AnyTagFree, Range>()
+  for (const [node, i] of plan.indices)
+    result.set(node, { min: plan.mins[i], max: plan.maxs[i] })
+  return result
+}

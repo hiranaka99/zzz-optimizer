@@ -13,7 +13,7 @@ import {
   sumfrac,
 } from './construction'
 import type { AnyTagFree, NumTagFree } from './transform'
-import { compile, compileDiff } from './transform'
+import { compile, compileDiff, mapBottomUp } from './transform'
 
 const unused = () => {
   throw new Error('unused')
@@ -49,6 +49,16 @@ describe('optimization', () => {
     cmpGE(2, 1, read0, read1), // Const branching
     cmpGE(read1, 1, 3, 3), // Futile branching
   ]
+
+  test('bottom-up transforms preserve shared subgraphs after replacing a leaf', () => {
+    const shared = sum(1, read0)
+    const [root, child] = mapBottomUp([prod(shared, shared), shared], (n) =>
+      n === read0 ? read1 : n
+    )
+    expect(root.x[0]).toBe(child)
+    expect(root.x[1]).toBe(child)
+    expect(compile([root], 'q', 1)([{ 1: 2 }])).toEqual([9])
+  })
 
   test('compile', () => {
     const compiled = compile(x, 'q', 2)
