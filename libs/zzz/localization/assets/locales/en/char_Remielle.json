@@ -14,8 +14,25 @@
   "voidflareAnomalyDmg": "Voidflare base: a teammate's Attribute Anomaly DMG before <strong>Refringe</strong>",
   "storedVoidflares": "<strong>Stored Voidflares</strong>: {{count}}",
   "storedVoidflares_default": "<strong>Stored Voidflares</strong>: {{count}} (default)",
-  "specialLuminizeNote": "<strong>Special Voidflares</strong> hold Remielle's own Anomaly, so their <strong>Luminize</strong> is calculated from her ATK, Anomaly Proficiency, level, PEN and Refringe Coefficient, not from the Voidflare base. DMG% does not raise it: it takes a fixed DMG bonus of 2.5% per level instead. Pick the Special Voidflare Luminize of the skill that uses them. <strong>Stored Voidflares</strong> counts them too; a store with both kinds is not modelled.",
-  "m6SpecialVoidflares": "The <strong>Special Voidflares</strong> come from the 4th hit of her Basic Attack",
+  "specialLuminizeNote": "<strong>Special Voidflares</strong> use Remielle’s own Anomaly. Their damage uses a fixed bonus of 2.5% per level in place of DMG%. Choose one store for one cast. Rainbow’s End and Fleeting Grace consume the store and trigger Luminize twice at M6. Flower & Feather Dance and Dazzling Curtain Call trigger it once and leave the store intact. Entering Phase Flow clears the store and cancels any unused refill. Ordinary and Special stores are calculated separately. Mixed stores and replacement rules are unverified.",
+  "specialSource": "Special Voidflare source",
+  "specialCount": "Stored Special Voidflares",
+  "specialDefault": "{{count}} (default)",
+  "specialFull": "Full refill ({{count}})",
+  "specialLocked": "This source requires M{{level}}. Choose another source.",
+  "specialCleared": "Phase Flow cleared the store and canceled the refill.",
+  "specialSources": {
+    "entry": "Battlefield entry",
+    "refill": "M4 refill",
+    "spent": "Refill spent",
+    "fourthHit": "M6 fourth hit"
+  },
+  "specialHelp": {
+    "entry": "Remielle gains 3 Special Voidflares on entry.",
+    "refill": "Choose this for the next cast after consuming the entire entry store before Phase Flow. Once you consume the refill, select Refill spent.",
+    "spent": "The refill has been used. No Special Voidflares remain.",
+    "fourthHit": "After the fourth Basic Attack hit lands, Remielle gains 3 Special Voidflares at 25% of entry damage."
+  },
   "radiantTurnNote": "Entering <strong>Phase Flow</strong> starts or refreshes <strong>Radiant Turn</strong> for 60s. After Phase Flow ends, select Radiant Turn only for the remaining time. The squad keeps its DMG bonus. Remielle's Daze bonus and Mindscape 1's teammate bonus end with Phase Flow.",
   "phaseFlow": {
     "inactive": "Phase Flow and Radiant Turn inactive",
