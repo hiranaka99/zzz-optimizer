@@ -2,6 +2,8 @@
   "addNew": "Add Character",
   "charLevel": "Lv. {{level}}",
   "characterCard": {
+    "edit": "Edit {{name}}",
+    "description": "Level {{level}} of {{cap}}. Mindscape {{mindscape}}. Basic Attack {{basic}}, Dodge {{dodge}}, Assist {{assist}}, Special Attack {{special}}, Chain Attack {{chain}}, Core Skill {{core}}.",
     "coreStat": "Core Stat",
     "notUnlocked": "Not Unlocked"
   },

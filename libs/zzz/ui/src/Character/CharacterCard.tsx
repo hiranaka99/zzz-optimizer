@@ -9,6 +9,7 @@ import {
   allSkillKeys,
   type CharacterKey,
   milestoneMaxLevel,
+  type SkillKey,
 } from '@genshin-optimizer/zzz/consts'
 import { useCharacter } from '@genshin-optimizer/zzz/db-ui'
 import type { CharacterDatum } from '@genshin-optimizer/zzz/stats'
@@ -18,11 +19,10 @@ import { Badge, CardActionArea, Typography } from '@mui/material'
 import type { TypographyVariant as Variant } from '@mui/material/styles'
 import { Box } from '@mui/system'
 import type { ReactNode } from 'react'
-import { memo, useCallback } from 'react'
+import { memo, useCallback, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ZCard } from '../Components'
 import { CoreTooltip, SkillTooltip } from '../GameTooltip'
-import { CharacterName } from './CharacterTrans'
 
 export type CharCardConfigProps = {
   cardWidth: string
@@ -43,6 +43,9 @@ export const CharacterCard = memo(function CharacterCard({
   onClick?: (characterKey: CharacterKey) => void
   charCardConfig?: CharCardConfigProps
 }) {
+  const { t } = useTranslation(['page_characters', 'charNames_gen'])
+  const name = t(`charNames_gen:${characterKey}`)
+  const descriptionId = useId()
   const characterStat = getCharStat(characterKey)
   const config: CharCardConfigProps = charCardConfig
     ? charCardConfig
@@ -62,13 +65,15 @@ export const CharacterCard = memo(function CharacterCard({
   const actionWrapperFunc = useCallback(
     (children: ReactNode) => (
       <CardActionArea
+        aria-label={t('characterCard.edit', { name })}
+        aria-describedby={descriptionId}
         onClick={onClickHandler}
         sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column' }}
       >
         {children}
       </CardActionArea>
     ),
-    [onClickHandler]
+    [descriptionId, name, onClickHandler, t]
   )
 
   return (
@@ -91,6 +96,8 @@ export const CharacterCard = memo(function CharacterCard({
             charCardConfig={config}
           />
           <CharInformation
+            descriptionId={onClick ? descriptionId : undefined}
+            name={name}
             characterKey={characterKey}
             characterStat={characterStat}
             charCardConfig={config}
@@ -122,6 +129,7 @@ export function CompactCharacterCard({
   characterKey: CharacterKey
   onClick?: (characterKey: CharacterKey) => void
 }) {
+  const { t } = useTranslation('charNames_gen')
   const characterStat = getCharStat(characterKey)
   const onClickHandler = useCallback(
     () => onClick?.(characterKey),
@@ -153,6 +161,7 @@ export function CompactCharacterCard({
             })}
           />
           <CharInformation
+            name={t(characterKey)}
             characterKey={characterKey}
             characterStat={characterStat}
             charCardConfig={compactCardConfig}
@@ -225,10 +234,14 @@ function CharImage({
   )
 }
 function CharInformation({
+  descriptionId,
+  name,
   characterKey,
   characterStat,
   charCardConfig,
 }: {
+  descriptionId?: string
+  name: string
   characterKey: CharacterKey
   characterStat: CharacterDatum
   charCardConfig: CharCardConfigProps
@@ -240,6 +253,7 @@ function CharInformation({
   return (
     <Box
       sx={{
+        minWidth: 0,
         width: '100%',
         height: '100%',
         padding: '8px',
@@ -248,8 +262,18 @@ function CharInformation({
         justifyContent: 'space-between',
       }}
     >
+      {descriptionId && character && (
+        <span id={descriptionId} hidden>
+          {t('characterCard.description', {
+            ...character,
+            cap: milestoneMaxLevel[promotion],
+          })}
+        </span>
+      )}
       <Box
         sx={{
+          minWidth: 0,
+          width: '100%',
           display: 'flex',
           flexDirection: 'column',
         }}
@@ -257,7 +281,11 @@ function CharInformation({
         <Box
           sx={{
             gap: 1,
-            display: 'flex',
+            display: 'grid',
+            gridTemplateColumns: charCardConfig.isEditing
+              ? 'auto minmax(0, max-content) auto auto'
+              : 'auto minmax(0, max-content) auto auto auto',
+            justifyContent: 'start',
             alignItems: 'center',
           }}
         >
@@ -266,6 +294,7 @@ function CharInformation({
             src={rarityDefIcon(rarity)}
           />
           <Typography
+            title={name}
             variant={charCardConfig.charNameVariant}
             sx={{
               fontWeight: '900',
@@ -275,7 +304,7 @@ function CharInformation({
               whiteSpace: 'nowrap',
             }}
           >
-            <CharacterName characterKey={characterKey} />
+            {name}
           </Typography>
           <ElementIcon
             ele={attribute}
@@ -305,7 +334,13 @@ function CharInformation({
         </Box>
         {!charCardConfig.isEditing ? (
           <Box
-            sx={{ mt: '12px', display: 'flex', gap: '14px', flexWrap: 'wrap' }}
+            sx={{
+              mt: 1,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 1,
+              flexWrap: 'wrap',
+            }}
           >
             <Box
               sx={(theme) => ({
@@ -324,8 +359,8 @@ function CharInformation({
                 {t('charLevel', { level })}
               </Typography>
               <Typography
-                color="primary"
                 sx={{
+                  color: 'neutral200.main',
                   fontWeight: '900',
                   paddingLeft: '4px',
                   pr: '10px',
@@ -336,9 +371,9 @@ function CharInformation({
             </Box>
             <Box
               sx={{
-                gap: 1.5,
+                gap: 0.75,
                 display: 'flex',
-                alignItems: 'center',
+                flexWrap: 'wrap',
               }}
             >
               {allSkillKeys.map((item) => (
@@ -349,16 +384,7 @@ function CharInformation({
                   level={character?.[item]}
                   sx={{ display: 'flex' }}
                 >
-                  <Badge
-                    anchorOrigin={{
-                      vertical: 'bottom',
-                      horizontal: 'left',
-                    }}
-                    badgeContent={`${character ? character[item] : 0}`}
-                    color="primary"
-                  >
-                    <ImgIcon size={1.9} src={commonDefIcon(item)} />
-                  </Badge>
+                  <SkillBadge skill={item} level={character?.[item] ?? 0} />
                 </SkillTooltip>
               ))}
               <CoreTooltip
@@ -366,16 +392,7 @@ function CharInformation({
                 core={character?.core ?? 0}
                 sx={{ display: 'flex' }}
               >
-                <Badge
-                  anchorOrigin={{
-                    vertical: 'bottom',
-                    horizontal: 'left',
-                  }}
-                  badgeContent={`${character ? character['core'] : 0}`}
-                  color="primary"
-                >
-                  <ImgIcon size={1.9} src={commonDefIcon('core')} />
-                </Badge>
+                <SkillBadge skill="core" level={character?.core ?? 0} />
               </CoreTooltip>
             </Box>
           </Box>
@@ -384,6 +401,27 @@ function CharInformation({
         )}
       </Box>
     </Box>
+  )
+}
+
+function SkillBadge({
+  skill,
+  level,
+}: {
+  skill: SkillKey | 'core'
+  level: number
+}) {
+  return (
+    <Badge
+      anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+      badgeContent={level}
+      showZero
+      color="primary"
+      sx={{ pl: 0.5, pb: 1.5 }}
+      slotProps={{ badge: { sx: { transform: 'none', px: 0.5 } } }}
+    >
+      <ImgIcon size={1.9} src={commonDefIcon(skill)} sx={{ my: 0 }} />
+    </Badge>
   )
 }
 
