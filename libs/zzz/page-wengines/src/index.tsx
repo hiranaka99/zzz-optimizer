@@ -34,13 +34,24 @@ import {
   wengineSortMap,
 } from '@genshin-optimizer/zzz/ui/wengine'
 import AddIcon from '@mui/icons-material/Add'
-import { Box, Button, useMediaQuery, useTheme } from '@mui/material'
+import ClearIcon from '@mui/icons-material/Clear'
+import {
+  Box,
+  Button,
+  IconButton,
+  InputAdornment,
+  Stack,
+  Typography,
+  useMediaQuery,
+  useTheme,
+} from '@mui/material'
 import {
   lazy,
   Suspense,
   useCallback,
   useDeferredValue,
   useMemo,
+  useRef,
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -86,6 +97,7 @@ export default function PageWengine() {
   const [newWengineModalShow, setNewWengineModalShow] = useState<boolean>()
   const displayWengine = useDataEntryBase(database.displayWengine)
   const [searchTerm, setSearchTerm] = useState('')
+  const searchInput = useRef<HTMLInputElement>(null)
   const deferredSearchTerm = useDeferredValue(searchTerm)
 
   const editWegine = useCallback(
@@ -165,10 +177,17 @@ export default function PageWengine() {
     () => database.displayWengine.set({ editWengineId: '' }),
     [database]
   )
-  const onReset = useCallback(() => {
+  const resetFilters = useCallback(() => {
     database.displayWengine.set({ action: 'reset' })
-    setSearchTerm('')
   }, [database])
+  const clearSearch = () => {
+    setSearchTerm('')
+    searchInput.current?.focus()
+  }
+  const clearAll = () => {
+    resetFilters()
+    clearSearch()
+  }
 
   const { editWengineId } = displayWengine
 
@@ -252,6 +271,14 @@ export default function PageWengine() {
       {t('addWengineShort')}
     </Button>
   )
+  const noMatches = totalWengineNum > 0 && wengineIds.length === 0
+  const count = (
+    <CommandBarCount
+      count={wengineIds.length}
+      total={totalWengineNum}
+      label={t('inventory.wengines', { count: totalWengineNum })}
+    />
+  )
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -275,10 +302,19 @@ export default function PageWengine() {
       </Suspense>
       <CommandBar
         chips={
-          <ActiveFilterChips
-            chips={chips}
-            onClearAll={chips.length > 1 ? onReset : undefined}
-          />
+          !!chips.length && (
+            <Box
+              sx={{
+                maxHeight: { xs: 'min(6rem, 18dvh)', sm: 'none' },
+                overflowY: 'auto',
+              }}
+            >
+              <ActiveFilterChips
+                chips={chips}
+                onClearAll={noMatches ? undefined : clearAll}
+              />
+            </Box>
+          )
         }
       >
         <Box sx={{ flex: compact ? '1 1 160px' : '0 1 200px', minWidth: 0 }}>
@@ -287,6 +323,21 @@ export default function PageWengine() {
             value={searchTerm}
             onChange={setSearchTerm}
             label={t('wengineName')}
+            inputRef={searchInput}
+            endAdornment={
+              searchTerm && (
+                <InputAdornment position="end">
+                  <IconButton
+                    size="small"
+                    edge="end"
+                    aria-label={t('inventory.clearSearch')}
+                    onClick={clearSearch}
+                  >
+                    <ClearIcon fontSize="small" />
+                  </IconButton>
+                </InputAdornment>
+              )
+            }
           />
         </Box>
         {compact && addButton}
@@ -301,12 +352,22 @@ export default function PageWengine() {
           buttonSx={{ color: 'common.white', borderColor: 'text.secondary' }}
           activeCount={drawerOnlyCount}
           title={t('wengineFilterTitle')}
-          onReset={onReset}
+          count={count}
+          onReset={resetFilters}
+          resetLabel={t('disc:resetFilters')}
         >
           <WengineFilter totals={totals} />
         </FilterDrawerButton>
         {!compact && <CommandBarSpacer />}
-        <CommandBarCount count={wengineIds.length} total={totalWengineNum} />
+        <Box
+          sx={{
+            display: { xs: 'block', sm: 'contents' },
+            flex: '1 1 0',
+            textAlign: 'center',
+          }}
+        >
+          {count}
+        </Box>
         <SortByButton
           compact={compact}
           size="small"
@@ -324,19 +385,37 @@ export default function PageWengine() {
         />
         {!compact && addButton}
       </CommandBar>
-      <LocationOptionsProvider>
-        <InventoryGrid
-          ids={wengineIds}
-          cardHeight={WENGINE_ROW_CARD_HEIGHT_PX}
-          renderCard={(id) => (
-            <WengineRowCard
-              wengineId={id}
-              labels={labels}
-              onEdit={editWegine}
-            />
+      {wengineIds.length ? (
+        <LocationOptionsProvider>
+          <InventoryGrid
+            ids={wengineIds}
+            cardHeight={WENGINE_ROW_CARD_HEIGHT_PX}
+            renderCard={(id) => (
+              <WengineRowCard
+                wengineId={id}
+                labels={labels}
+                onEdit={editWegine}
+              />
+            )}
+          />
+        </LocationOptionsProvider>
+      ) : (
+        <Stack
+          spacing={1.5}
+          sx={{ py: 6, px: 2, textAlign: 'center', alignItems: 'center' }}
+        >
+          <Typography variant="h5" component="h2">
+            {noMatches ? t('inventory.noMatches') : t('inventory.empty')}
+          </Typography>
+          {noMatches ? (
+            <Button onClick={clearAll}>{t('ui:clearAll')}</Button>
+          ) : (
+            <Typography color="text.secondary">
+              {t('inventory.getStarted')}
+            </Typography>
           )}
-        />
-      </LocationOptionsProvider>
+        </Stack>
+      )}
     </Box>
   )
 }
