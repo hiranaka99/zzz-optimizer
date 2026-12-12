@@ -40,7 +40,11 @@ type WengineStatsEditorCardProps = {
   onClose?: () => void
   extraButtons?: JSX.Element
 }
-export function WengineEditor({
+export function WengineEditor(props: WengineStatsEditorCardProps) {
+  return props.wengineId ? <WengineEditorBody {...props} /> : null
+}
+
+function WengineEditorBody({
   wengineId: propWengineId,
   footer = false,
   onClose,

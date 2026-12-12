@@ -61,19 +61,25 @@ const numToShowMap = { xs: 2 * 3, sm: 2 * 3, md: 3 * 3, lg: 4 * 3, xl: 4 * 3 }
 const rarityHandler = handleMultiSelect([...allRaritykeys])
 const wengineTypeHandler = handleMultiSelect([...allSpecialtyKeys])
 
-export function WengineSwapModal({
-  wengineId,
-  onChangeId,
-  wengineTypeKey,
-  show,
-  onClose,
-}: {
+type WengineSwapModalProps = {
   wengineId: string
   onChangeId: (id: string) => void
   wengineTypeKey: SpecialtyKey
   show: boolean
   onClose: () => void
-}) {
+}
+
+export function WengineSwapModal(props: WengineSwapModalProps) {
+  return props.show ? <WengineSwapModalBody {...props} /> : null
+}
+
+function WengineSwapModalBody({
+  wengineId,
+  onChangeId,
+  wengineTypeKey,
+  show,
+  onClose,
+}: WengineSwapModalProps) {
   const { t } = useTranslation(['page_characters', 'page_wengine'])
   const { database } = useDatabaseContext()
   const [newWengineModalShow, setnewWengineModalShow] = useState(false)

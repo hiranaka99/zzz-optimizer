@@ -36,19 +36,25 @@ import { DiscFilterDisplay } from './DiscFilterDisplay'
 
 const numToShowMap = { xs: 2 * 3, sm: 2 * 3, md: 3 * 3, lg: 4 * 3, xl: 4 * 3 }
 
-export function DiscSwapModal({
-  disc,
-  onChangeId,
-  slotKey,
-  show,
-  onClose,
-}: {
+type DiscSwapModalProps = {
   disc: ICachedDisc | undefined
   onChangeId: (id: string | null) => void
   slotKey: DiscSlotKey
   show: boolean
   onClose: () => void
-}) {
+}
+
+export function DiscSwapModal(props: DiscSwapModalProps) {
+  return props.show ? <DiscSwapModalBody {...props} /> : null
+}
+
+function DiscSwapModalBody({
+  disc,
+  onChangeId,
+  slotKey,
+  show,
+  onClose,
+}: DiscSwapModalProps) {
   const { t } = useTranslation(['page_characters', 'disc'])
   const { database } = useDatabaseContext()
   const discId = disc?.id

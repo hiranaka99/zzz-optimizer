@@ -47,7 +47,11 @@ type WengineSelectionModalProps = {
   phase?: number
 }
 
-export function WengineSelectionModal({
+export function WengineSelectionModal(props: WengineSelectionModalProps) {
+  return props.show ? <WengineSelectionModalBody {...props} /> : null
+}
+
+function WengineSelectionModalBody({
   show,
   onHide,
   onSelect,
@@ -90,6 +94,7 @@ export function WengineSelectionModal({
     [deferredSearchTerm, rarity, t, wengineFilter]
   )
 
+  const visible = useMemo(() => new Set(wengineIdList), [wengineIdList])
   const wengineTotals = useMemo(
     () =>
       catTotal(allSpecialtyKeys, (ct) =>
@@ -97,11 +102,11 @@ export function WengineSelectionModal({
           const wtk = getWengineStat(wk).type
           if (wk) {
             ct[wtk].total++
-            if (wengineIdList.includes(wk)) ct[wtk].current++
+            if (visible.has(wk)) ct[wtk].current++
           }
         })
       ),
-    [wengineIdList]
+    [visible]
   )
 
   const wengineRarityTotals = useMemo(
@@ -111,11 +116,11 @@ export function WengineSelectionModal({
           const wr = getWengineStat(wk).rarity
           if (wr) {
             ct[wr].total++
-            if (wengineIdList.includes(wk)) ct[wr].current++
+            if (visible.has(wk)) ct[wr].current++
           }
         })
       ),
-    [wengineIdList]
+    [visible]
   )
 
   return (
