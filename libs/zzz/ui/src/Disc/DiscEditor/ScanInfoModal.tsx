@@ -13,13 +13,15 @@ import {
   Typography,
 } from '@mui/material'
 import { Suspense } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import card from './card-sc.png'
 import full from './full-sc.png'
 export function ScanInfoModal() {
+  const { t } = useTranslation('disc', { keyPrefix: 'editor.scanInfo' })
   const [show, onOpen, onClose] = useBoolState()
   return (
     <>
-      <Button color="info" onClick={onOpen}>
+      <Button color="info" onClick={onOpen} aria-label={t('title')}>
         <InfoIcon />
       </Button>
       <ModalWrapper
@@ -28,7 +30,7 @@ export function ScanInfoModal() {
         containerProps={{ maxWidth: 'sm' }}
       >
         <CardThemed>
-          <CardHeader title="How to Scan using screenshots" />
+          <CardHeader title={t('title')} />
           <Divider />
           <CardContent>
             <Suspense
@@ -37,13 +39,9 @@ export function ScanInfoModal() {
               }
             >
               <Stack spacing={1}>
-                <Alert severity="info">
-                  The on-site scanner can only scan screenshots in ENGLISH.
-                </Alert>
+                <Alert severity="info">{t('language')}</Alert>
                 <Typography>
-                  Take a full screenshot of your game, in the inventory view.
-                  You can use <strong>Alt + Print Screen</strong> to take a
-                  picture of the current window.
+                  <Trans t={t} i18nKey="full" />
                 </Typography>
                 <Box>
                   <Box
@@ -51,7 +49,7 @@ export function ScanInfoModal() {
                     loading="lazy"
                     decoding="async"
                     src={full}
-                    alt="Full game inventory screenshot"
+                    alt={t('fullAlt')}
                     sx={{
                       aspectRatio: '1924 / 1081',
                       height: '300px',
@@ -59,9 +57,7 @@ export function ScanInfoModal() {
                   />
                 </Box>
                 <Typography>
-                  If the site is unable to detect from your screenshot, you can
-                  provide a cropped image. You can use the{' '}
-                  <strong>Windows Snippet tool (Windows + Shift + S)</strong>.
+                  <Trans t={t} i18nKey="crop" />
                 </Typography>
                 <Box>
                   <Box
@@ -69,7 +65,7 @@ export function ScanInfoModal() {
                     loading="lazy"
                     decoding="async"
                     src={card}
-                    alt="Cropped Drive Disc details"
+                    alt={t('cropAlt')}
                     sx={{
                       aspectRatio: '481 / 863',
                       height: '400px',

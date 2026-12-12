@@ -19,13 +19,16 @@ import { type ReactNode, StrictMode, useState } from 'react'
 import { I18nextProvider } from 'react-i18next'
 
 import { MemoryRouter } from 'react-router-dom'
+import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
 import page_characters from '../../../../libs/zzz/localization/assets/locales/en/page_characters.json'
 
 const i18n = createInstance()
 beforeAll(async () => {
   await i18n.init({
     lng: 'en',
-    resources: { en: { page_characters, charNames_gen: { Anby: 'Anby' } } },
+    resources: {
+      en: { disc, page_characters, charNames_gen: { Anby: 'Anby' } },
+    },
   })
 })
 
@@ -117,6 +120,13 @@ it('waits for a screenshot to open the editor and queues each pasted image once'
   expect(queue.textContent).toContain('file-queue: 2')
   fireEvent.paste(window, { clipboardData: { files } })
   expect(queue.textContent).toContain('file-queue: 3')
+  fireEvent.click(
+    screen.getByRole('button', { name: 'How to scan screenshots' })
+  )
+  expect(
+    await screen.findByAltText('Full game inventory screenshot')
+  ).toBeTruthy()
+  expect(screen.getByAltText('Cropped Drive Disc details')).toBeTruthy()
 })
 
 it('validates an existing disc immediately when its editor mounts', async () => {
@@ -151,7 +161,7 @@ it('validates an existing disc immediately when its editor mounts', async () => 
   )
   const save = await screen.findByRole<HTMLButtonElement>(
     'button',
-    { name: 'editor.btnSave' },
+    { name: 'Save Disc' },
     { timeout: 5000 }
   )
   expect(save.disabled).toBe(false)

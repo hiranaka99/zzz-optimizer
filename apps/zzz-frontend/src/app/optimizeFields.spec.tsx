@@ -23,7 +23,9 @@ import {
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
 import { fireEvent, render, screen } from '@testing-library/react'
+import { createInstance } from 'i18next'
 import { useContext } from 'react'
+import { I18nextProvider } from 'react-i18next'
 import { expect, it, vi } from 'vitest'
 
 const keys = compileTagMapKeys([{ category: 'q', values: new Set(['atk']) }])
@@ -38,6 +40,11 @@ const calc = new SheetCalculator(
 )
 
 it('shows formula details on focus or hover and dismisses them on blur or leave', async () => {
+  const i18n = createInstance()
+  await i18n.init({
+    lng: 'de',
+    resources: { de: { ui: { formulaDetails: 'Formeldetails' } } },
+  })
   const formula = vi.fn(() => ({
     name: 'Attack',
     formula: 'Base attack = 17',
@@ -49,15 +56,17 @@ it('shows formula details on focus or hover and dismisses them on blur or leave'
     <ThemeProvider theme={theme}>
       <CalcContext.Provider value={calc}>
         <FormulaTextContext.Provider value={formula}>
-          <TagFieldDisplay
-            field={{ title: 'Attack', fieldRef: { q: 'atk' } }}
-          />
+          <I18nextProvider i18n={i18n}>
+            <TagFieldDisplay
+              field={{ title: 'Attack', fieldRef: { q: 'atk' } }}
+            />
+          </I18nextProvider>
         </FormulaTextContext.Provider>
       </CalcContext.Provider>
     </ThemeProvider>
   )
   expect(formula).not.toHaveBeenCalled()
-  const help = screen.getByLabelText('Formula details')
+  const help = screen.getByLabelText('Formeldetails')
   fireEvent.focus(help)
   expect((await screen.findByRole('tooltip')).textContent).toContain(
     'Base attack = 17'
