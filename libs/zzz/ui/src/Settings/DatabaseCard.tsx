@@ -9,11 +9,8 @@ import {
   TextFieldLazy,
 } from '@genshin-optimizer/common/ui'
 import { range, shouldShowDevComponents } from '@genshin-optimizer/common/util'
-import {
-  addDevData,
-  getSlotSummary,
-  type SlotSummary,
-} from '@genshin-optimizer/zzz/db'
+import { getSlotSummary, type SlotSummary } from '@genshin-optimizer/zzz/db'
+import { addDevData } from '@genshin-optimizer/zzz/db/devData'
 import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import { Delete, Download, ImportExport, Upload } from '@mui/icons-material'
 import ContentPasteIcon from '@mui/icons-material/ContentPaste'

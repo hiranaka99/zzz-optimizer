@@ -5,6 +5,29 @@ import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 
 afterEach(() => vi.unstubAllGlobals())
 
+test('group preparation preserves the rounding of nested multipliers', async () => {
+  vi.stubGlobal('Worker', SolverWorker)
+  const score = prod(0.1, prod(0.2, prod(0.3, read({ q: 'stat' }, 'sum'))))
+  const solver = new Solver({
+    nodes: [score],
+    minimum: [Number.NEGATIVE_INFINITY],
+    candidates: [
+      [
+        { id: 1, stat: 1 },
+        { id: 2, stat: 0 },
+      ],
+    ],
+    filter: [[[1, 2]]],
+    topN: 2,
+    numWorkers: 1,
+    setProgress: () => {},
+  })
+  expect(await solver.results).toEqual([
+    { ids: [1], value: 0.006 },
+    { ids: [2], value: 0 },
+  ])
+})
+
 // One large group exercises work sharing across real worker threads. A small
 // fixture that fits in one subwork can silently use just one worker.
 test.each([1, 8])(

@@ -4,11 +4,8 @@ import {
   SandboxStorage,
 } from '@genshin-optimizer/common/database'
 import { allWengineKeys } from '@genshin-optimizer/zzz/consts'
-import {
-  getSlotSummary,
-  maxedDevWengine,
-  ZzzDatabase,
-} from '@genshin-optimizer/zzz/db'
+import { getSlotSummary, ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import { maxedDevWengine } from '@genshin-optimizer/zzz/db/devData'
 import {
   DatabaseProvider,
   useDatabaseContext,

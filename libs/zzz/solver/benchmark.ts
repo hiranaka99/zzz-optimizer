@@ -3,11 +3,11 @@ import { createHash } from 'node:crypto'
 import { objKeyMap } from '@genshin-optimizer/common/util'
 import { buildCount, Solver } from '@genshin-optimizer/game-opt/solver'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
+import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
 import {
-  type ICachedDisc,
   maxedDevWengine,
   randomDevDisc,
-} from '@genshin-optimizer/zzz/db'
+} from '@genshin-optimizer/zzz/db/devData'
 import { zzzCalculatorWithValues } from '@genshin-optimizer/zzz/formula'
 import { rainbowFilter } from './src/filters'
 import {
