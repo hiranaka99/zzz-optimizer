@@ -68,20 +68,18 @@ export function optimizeTheme(theme: Theme): Theme {
             },
           })),
           {
-            props: { variant: 'outlined', color: 'primary' },
-            style: {
-              '&:enabled': { color: accent, borderColor: 'currentColor' },
-            },
+            props: { variant: 'text', color: 'primary' },
+            style: { '&:enabled': { color: accent } },
           },
-          {
-            props: { variant: 'outlined', color: 'success' },
+          ...(['primary', 'info', 'success'] as const).map((color) => ({
+            props: { variant: 'outlined' as const, color },
             style: {
               '&:enabled': {
-                color: lighten(palette.success.main, 0.35),
+                color: lighten(palette[color].main, 0.4),
                 borderColor: 'currentColor',
               },
             },
-          },
+          })),
         ],
       },
     },
