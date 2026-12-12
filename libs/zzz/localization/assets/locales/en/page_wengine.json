@@ -7,6 +7,14 @@
   "removeWengine": "Are you sure you want to remove {{value}}?",
   "addWengine": "Add New Wengine",
   "addWengineShort": "Add W-Engine",
+  "inventory": {
+    "clearSearch": "Clear search",
+    "wengines_one": "W-Engine",
+    "wengines_other": "W-Engines",
+    "empty": "No W-Engines yet",
+    "getStarted": "Select Add W-Engine to add your first copy.",
+    "noMatches": "No W-Engines match your search or filters"
+  },
   "cantDeleteLock": "Cannot delete wengine because it is locked",
   "button": {
     "deleteWengines": "Delete Wengines",

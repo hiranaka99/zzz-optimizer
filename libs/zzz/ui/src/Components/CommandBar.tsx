@@ -16,7 +16,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material'
-import type { ReactNode } from 'react'
+import type { ReactNode, Ref } from 'react'
 import { useCallback, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
@@ -104,16 +104,21 @@ export function CommandBarSearch({
   value,
   onChange,
   label,
+  inputRef,
+  endAdornment,
   width = 200,
 }: {
   value: string
   onChange: (value: string) => void
   label: string
+  inputRef?: Ref<HTMLInputElement>
+  endAdornment?: ReactNode
   width?: number
 }) {
   return (
     <TextField
       size="small"
+      inputRef={inputRef}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={label}
@@ -121,6 +126,7 @@ export function CommandBarSearch({
       slotProps={{
         htmlInput: { 'aria-label': label },
         input: {
+          endAdornment,
           startAdornment: (
             <InputAdornment position="start">
               <SearchIcon fontSize="small" />
@@ -257,11 +263,13 @@ export function FilterDrawerButton({
   activeCount = 0,
   title,
   onReset,
+  resetLabel,
   children,
 }: {
   activeCount?: number
   title?: ReactNode
   onReset?: () => void
+  resetLabel?: string
   children: ReactNode
 }) {
   const { t } = useTranslation('ui')
@@ -331,7 +339,7 @@ export function FilterDrawerButton({
               startIcon={<ReplayIcon />}
               onClick={onReset}
             >
-              {t('reset')}
+              {resetLabel ?? t('reset')}
             </Button>
           )}
           <IconButton onClick={() => setOpen(false)} aria-label={t('close')}>
