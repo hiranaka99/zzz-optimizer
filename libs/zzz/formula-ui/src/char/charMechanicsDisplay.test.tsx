@@ -324,13 +324,21 @@ it('selects one Special Voidflare store for the cast and flags unavailable saved
     name: 'Stored Special Voidflares',
   })
   fireEvent.change(count, { target: { value: '4' } })
-  expect(score()).toBe(0)
+  expect(screen.getByLabelText('Equipped target').textContent).toBe('0')
+  const specialRow = () =>
+    screen
+      .queryByText(remielle.assist_specialLuminize_dmg, {
+        selector: 'li *',
+      })
+      ?.closest('li')
+  expect(specialRow()?.textContent).toContain(valueString(0))
   choose(refill)
   expect(screen.getByText('Full refill (3)')).toBeTruthy()
   expect(score()).toBe(full)
   choose(spent)
   expect(screen.getByText(/The refill has been used/)).toBeTruthy()
-  expect(score()).toBe(0)
+  expect(screen.getByLabelText('Equipped target').textContent).toBe('')
+  expect(specialRow()).toBeUndefined()
   choose(entry)
   fireEvent.change(
     screen.getByRole('combobox', { name: 'Stored Special Voidflares' }),

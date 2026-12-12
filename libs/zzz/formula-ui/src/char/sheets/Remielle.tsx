@@ -2,6 +2,7 @@ import type { Document } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { Calculator } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import {
+  own,
   Remielle,
   remielleFluxAttribute,
   remielleStoredVoidflares,
@@ -100,7 +101,10 @@ const specialLuminizeDocuments: Document[] = [
     ).map((name) => ({
       title: <SpecialTitle name={name} />,
       fieldRef: formula[name].tag,
-      showZero: false,
+      showZero: (calc) =>
+        calc
+          .listFormulas(own.listing.formulas)
+          .some(({ tag }) => tag.sheet === key && tag.name === name),
     })),
   },
 ]
