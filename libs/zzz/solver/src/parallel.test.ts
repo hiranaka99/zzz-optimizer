@@ -53,6 +53,37 @@ test.each([false, true])(
   }
 )
 
+test.each([1, 8])(
+  'equal peaks within a split group and unrestricted search keep the same top three with %i workers',
+  async (numWorkers) => {
+    vi.stubGlobal('Worker', SolverWorker)
+    const candidates = Array.from({ length: 6 }, () =>
+      Array.from({ length: 16 }, (_, id) => ({ id, stat: id }))
+    )
+    const group = candidates.map((slot) => slot.map(({ id }) => id).reverse())
+    const stat = read({ q: 'stat' }, 'sum')
+    for (const filter of [undefined, [group]]) {
+      const solver = new Solver({
+        nodes: [prod(stat, sum(84, prod(-1, stat)))],
+        minimum: [Number.NEGATIVE_INFINITY],
+        candidates,
+        filter,
+        topN: 3,
+        numWorkers,
+        setProgress: () => {},
+      })
+      // The score peaks at 42. The first possible fourth digit is 12
+      // because the last two slots can contribute at most 30.
+      expect(await solver.results).toEqual([
+        { ids: [0, 0, 0, 12, 15, 15], value: 1764 },
+        { ids: [0, 0, 0, 13, 14, 15], value: 1764 },
+        { ids: [0, 0, 0, 13, 15, 14], value: 1764 },
+      ])
+    }
+  },
+  30000
+)
+
 test('group preparation preserves the rounding of nested multipliers', async () => {
   vi.stubGlobal('Worker', SolverWorker)
   const score = prod(0.1, prod(0.2, prod(0.3, read({ q: 'stat' }, 'sum'))))
