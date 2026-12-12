@@ -1,63 +1,9 @@
 import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
 import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
-import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
-import PageCharacter from '@genshin-optimizer/zzz/page-characters'
-import { theme } from '@genshin-optimizer/zzz/theme'
-import { ThemeProvider } from '@mui/material'
-import { fireEvent, render, screen, within } from '@testing-library/react'
-import { createInstance } from 'i18next'
-import { I18nextProvider } from 'react-i18next'
-import { MemoryRouter } from 'react-router-dom'
-import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
-import discNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/discNames_gen.json'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
-import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
-import page_characters from '../../../../libs/zzz/localization/assets/locales/en/page_characters.json'
-import page_wengine from '../../../../libs/zzz/localization/assets/locales/en/page_wengine.json'
-import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
-
-const i18n = createInstance()
-beforeAll(async () => {
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    }
-  )
-  await i18n.init({
-    lng: 'en',
-    resources: {
-      en: {
-        charNames_gen,
-        disc,
-        discNames_gen,
-        page_characters,
-        page_wengine,
-        ui,
-        wengineNames_gen,
-      },
-    },
-  })
-})
-afterAll(() => vi.unstubAllGlobals())
-
-function roster(database: ZzzDatabase) {
-  return render(
-    <I18nextProvider i18n={i18n}>
-      <ThemeProvider theme={theme}>
-        <DatabaseContext.Provider
-          value={{ database, databases: [database], setDatabase: () => {} }}
-        >
-          <MemoryRouter initialEntries={['/characters']}>
-            <PageCharacter />
-          </MemoryRouter>
-        </DatabaseContext.Provider>
-      </ThemeProvider>
-    </I18nextProvider>
-  )
-}
+import { renderRoster } from './characterTestUtils'
 
 async function openEditor() {
   fireEvent.click(
@@ -74,7 +20,7 @@ it('saves skill changes locally before Done and retains them on reopening', asyn
   const storage = createTestSandboxStorage()
   const database = new ZzzDatabase(1, storage)
   database.chars.getOrCreate('Soldier0Anby')
-  const view = roster(database)
+  const view = renderRoster(database)
   await openEditor()
   expect(
     screen.getByText('Changes save automatically to this local database.')
@@ -85,21 +31,45 @@ it('saves skill changes locally before Done and retains them on reopening', asyn
   fireEvent.click(screen.getByRole('button', { name: 'Done' }))
   expect(screen.queryByRole('button', { name: 'Delete Character' })).toBeNull()
   view.unmount()
-  roster(new ZzzDatabase(1, storage))
+  renderRoster(new ZzzDatabase(1, storage))
   await openEditor()
   expect(screen.getByRole('button', { name: 'Basic Lv. 2' })).toBeTruthy()
+}, 70000)
+
+it('keeps Escape inside a skill menu with only the current level', async () => {
+  const database = new ZzzDatabase(1, createTestSandboxStorage())
+  database.chars.getOrCreate('Soldier0Anby')
+  // Only skill level 1 is available here (libs/zzz/consts/src/common.ts:338–339).
+  database.chars.set('Soldier0Anby', { level: 1, promotion: 0 })
+  renderRoster(database)
+  await openEditor()
+  const skill = screen.getByRole('button', { name: 'Basic Lv. 1' })
+  await act(async () => skill.focus())
+  fireEvent.click(skill)
+  const menu = await screen.findByRole('menu')
+  expect(menu.contains(document.activeElement)).toBe(true)
+  await act(async () => {
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+  })
+  expect(document.activeElement).toBe(skill)
+  expect(screen.getByRole('button', { name: 'Done' })).toBeTruthy()
 }, 70000)
 
 it('lets the keyboard enter a skill menu and dismiss just that menu', async () => {
   const database = new ZzzDatabase(1, createTestSandboxStorage())
   database.chars.getOrCreate('Soldier0Anby')
-  roster(database)
+  renderRoster(database)
   await openEditor()
   const skill = screen.getByRole('button', { name: 'Basic Lv. 1' })
   fireEvent.click(skill)
   const menu = await screen.findByRole('menu')
-  expect(menu.contains(document.activeElement)).toBe(true)
-  fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+  const options = within(menu).getAllByRole('menuitem')
+  expect(document.activeElement).toBe(options[1])
+  fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' })
+  expect(document.activeElement).toBe(options[2])
+  await act(async () => {
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+  })
   expect(document.activeElement).toBe(skill)
   expect(screen.getByRole('button', { name: 'Done' })).toBeTruthy()
 }, 70000)
@@ -108,7 +78,7 @@ it('opens W-Engine selection from the labeled empty slot and equips the chosen i
   const database = new ZzzDatabase(1, createTestSandboxStorage())
   database.chars.getOrCreate('Soldier0Anby')
   const id = database.wengines.new(initialWengine('LunarPleniluna'))
-  roster(database)
+  renderRoster(database)
   await openEditor()
   const choose = screen.getByRole('button', { name: 'Choose a W-Engine' })
   expect(choose.textContent).toContain('Choose a W-Engine')
@@ -138,7 +108,7 @@ it('names every empty Drive Disc slot and offers only discs for the chosen slot'
       trash: false,
     })
   }
-  roster(database)
+  renderRoster(database)
   await openEditor()
   for (const slot of allDiscSlotKeys) {
     const name = `Choose a Drive Disc for slot ${slot}`
@@ -170,7 +140,7 @@ it('names every empty Drive Disc slot and offers only discs for the chosen slot'
 it('groups all skill controls with their current levels for a long agent name', async () => {
   const database = new ZzzDatabase(1, createTestSandboxStorage())
   database.chars.getOrCreate('Soldier0Anby')
-  roster(database)
+  renderRoster(database)
   await openEditor()
   const skills = within(screen.getByRole('group', { name: 'Skills' }))
   for (const name of [

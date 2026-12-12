@@ -1,73 +1,18 @@
 import { createTestDBStorage } from '@genshin-optimizer/common/database'
 import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
-import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
-import PageCharacter from '@genshin-optimizer/zzz/page-characters'
-import { theme } from '@genshin-optimizer/zzz/theme'
-import { getContrastRatio, ThemeProvider } from '@mui/material'
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from '@testing-library/react'
-import { createInstance } from 'i18next'
-import { I18nextProvider } from 'react-i18next'
-import { MemoryRouter } from 'react-router-dom'
-import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
-import page_characters from '../../../../libs/zzz/localization/assets/locales/en/page_characters.json'
-import page_wengine from '../../../../libs/zzz/localization/assets/locales/en/page_wengine.json'
-import sheet from '../../../../libs/zzz/localization/assets/locales/en/sheet.json'
-import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
+import { getContrastRatio } from '@mui/material'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { renderRoster } from './characterTestUtils'
 
-const i18n = createInstance()
-beforeAll(async () => {
-  await i18n.init({
-    lng: 'en',
-    resources: {
-      en: { charNames_gen, page_characters, page_wengine, sheet, ui },
-    },
-  })
-})
-
-function renderRoster(width = 1440) {
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: query.includes('max-width')
-      ? width <= Number(query.match(/[\d.]+/)?.[0])
-      : width >= Number(query.match(/[\d.]+/)?.[0]),
-    addEventListener() {},
-    removeEventListener() {},
-  }))
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    }
-  )
-  onTestFinished(() => {
-    vi.unstubAllGlobals()
-  })
+function renderAnby(width = 1440) {
   const database = new ZzzDatabase(1, createTestDBStorage())
   database.chars.getOrCreate('Anby')
-  render(
-    <I18nextProvider i18n={i18n}>
-      <ThemeProvider theme={theme}>
-        <DatabaseContext.Provider
-          value={{ database, databases: [database], setDatabase: () => {} }}
-        >
-          <MemoryRouter initialEntries={['/characters']}>
-            <PageCharacter />
-          </MemoryRouter>
-        </DatabaseContext.Provider>
-      </ThemeProvider>
-    </I18nextProvider>
-  )
+  renderRoster(database, { width })
 }
 
 it('names roster filters and announces their counts and selected options', () => {
-  renderRoster()
+  // Anby's rank, attribute and specialty: libs/zzz/stats/Data/Characters/Anby.json:3–5.
+  renderAnby()
   const specialty = within(screen.getByRole('group', { name: 'Specialty' }))
   const attribute = within(screen.getByRole('group', { name: 'Attribute' }))
   const rank = within(screen.getByRole('group', { name: 'Rank' }))
@@ -86,7 +31,7 @@ it('names roster filters and announces their counts and selected options', () =>
 })
 
 it('keeps the count on a readable solid surface whether selected or not', () => {
-  renderRoster()
+  renderAnby()
   const specialty = within(screen.getByRole('group', { name: 'Specialty' }))
   const checkCount = (pressed: boolean) => {
     const option = specialty.getByRole('button', { name: 'Stun, 1', pressed })
@@ -106,7 +51,7 @@ it('keeps the count on a readable solid surface whether selected or not', () => 
 })
 
 it('keeps sort, Add and the full filter drawer operable on a narrow roster', async () => {
-  renderRoster(320)
+  renderAnby(320)
   expect(screen.getByRole('textbox', { name: 'Character Name' })).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Add Character' })).toBeTruthy()
   const sort = screen.getByRole('button', { name: 'Descending' })
@@ -120,20 +65,31 @@ it('keeps sort, Add and the full filter drawer operable on a narrow roster', asy
   expect(drawer.getByRole('button', { name: 'Rank A, 1' })).toBeTruthy()
   expect(drawer.getByRole('button', { name: 'Rank S, 0' })).toBeTruthy()
   fireEvent.click(drawer.getByRole('button', { name: 'Armorer, 0' }))
+  expect(drawer.getByRole('status').textContent).toBe('0 of 1 agent')
   expect(
     drawer.getByRole('button', { name: 'Stun, 1', pressed: false })
   ).toBeTruthy()
   fireEvent.keyDown(drawer.getByRole('button', { name: 'Close' }), {
     key: 'Escape',
   })
-  expect(await screen.findByRole('button', { name: 'More filters' })).toBe(more)
+  expect(await screen.findByRole('button', { name: 'More filters 1' })).toBe(
+    more
+  )
   expect(document.activeElement).toBe(more)
+  fireEvent.click(more)
+  fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
+  expect(screen.getByRole('status').textContent).toBe('1 agent')
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+  expect(await screen.findByRole('button', { name: 'More filters' })).toBe(more)
+  expect(screen.getByRole('button', { name: 'Ascending' })).toBe(sort)
 })
 
 it('keeps picker search and compact sorting available after filtering in the drawer', async () => {
-  renderRoster(360)
+  renderAnby(360)
   fireEvent.click(screen.getByRole('button', { name: 'Add Character' }))
   const search = await screen.findByRole('textbox', { name: 'Character Name' })
+  // libs/zzz/stats/Data/Characters/{Anby,Soldier0Anby}.json:3–5
+  fireEvent.change(search, { target: { value: 'Anby' } })
   const sort = screen.getByRole('button', { name: 'Descending' })
   expect(sort.textContent).toBe('')
   fireEvent.click(sort)
@@ -141,23 +97,30 @@ it('keeps picker search and compact sorting available after filtering in the dra
   fireEvent.click(screen.getByRole('button', { name: 'More filters' }))
   const drawer = within(screen.getByRole('dialog', { name: 'Filters' }))
   const specialty = within(drawer.getByRole('group', { name: 'Specialty' }))
+  const status = drawer.getByRole('status')
+  expect(status.textContent).toMatch(/^2 of \d+ catalog agents$/)
   const attribute = within(drawer.getByRole('group', { name: 'Attribute' }))
   expect(
     attribute.getByRole('button', { name: /^Electric, \d+/, pressed: true })
   ).toBeTruthy()
   fireEvent.click(specialty.getByRole('button', { name: /^Armorer, \d+/ }))
+  expect(status.textContent).toMatch(/^0 of \d+ catalog agents$/)
   expect(
     specialty.getByRole('button', { name: /^Stun, \d+/, pressed: false })
   ).toBeTruthy()
+  fireEvent.click(drawer.getByRole('button', { name: 'Reset' }))
+  expect(status.textContent).toMatch(/^2 of \d+ catalog agents$/)
   fireEvent.click(drawer.getByRole('button', { name: 'Close' }))
   expect(await screen.findByRole('textbox', { name: 'Character Name' })).toBe(
     search
   )
+  expect(search).toHaveProperty('value', 'Anby')
+  expect(screen.getByRole('button', { name: 'More filters' })).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Ascending' })).toBe(sort)
 })
 
 it('lets the keyboard leave the sort menu without closing the character picker', async () => {
-  renderRoster(390)
+  renderAnby(390)
   fireEvent.click(screen.getByRole('button', { name: 'Add Character' }))
   const sortBy = await screen.findByRole('button', { name: 'Level' })
   act(() => sortBy.focus())

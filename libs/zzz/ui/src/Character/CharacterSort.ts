@@ -1,4 +1,4 @@
-import type { FilterConfigs, SortConfigs } from '@genshin-optimizer/common/util'
+import type { SortConfigs } from '@genshin-optimizer/common/util'
 import {
   type AttributeKey,
   allAttributeKeys,
@@ -25,46 +25,6 @@ export function characterSortConfigs(
       return char ? char.level * (char.promotion + 1) : 0
     },
     rarity: (ck) => getCharStat(ck).rarity ?? 0,
-  }
-}
-
-export const characterFilterKeys = [
-  'attribute',
-  'specialtyType',
-  'rarity',
-  'name',
-  'new',
-] as const
-export type CharacterFilterKey = (typeof characterFilterKeys)[number]
-
-export type CharacterFilterConfigs = FilterConfigs<
-  CharacterFilterKey,
-  CharacterKey
->
-
-function normalizeName(value: string) {
-  return value.toLowerCase().replace(/[\s\p{P}]/gu, '')
-}
-
-export function characterFilterConfigs(
-  database: ZzzDatabase,
-  names: Record<CharacterKey, string>
-): CharacterFilterConfigs {
-  return {
-    attribute: (ck, filter) => filter.includes(getCharStat(ck).attribute),
-    specialtyType: (ck, filter) => filter.includes(getCharStat(ck).specialty),
-    rarity: (ck, filter) => filter.includes(getCharStat(ck).rarity),
-    name: (ck, filter = '') => {
-      const query = normalizeName(filter)
-      return (
-        !query ||
-        normalizeName(names[ck]).includes(query) ||
-        normalizeName(ck).includes(query)
-      )
-    },
-    new: (ck, filter) =>
-      filter === undefined ||
-      filter === (database.chars.get(ck as CharacterKey) ? 'no' : 'yes'),
   }
 }
 

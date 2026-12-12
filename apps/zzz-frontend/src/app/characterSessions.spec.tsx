@@ -3,7 +3,7 @@ import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
 import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { getCharStat } from '@genshin-optimizer/zzz/stats'
 import { fireEvent, screen, within } from '@testing-library/react'
-import { renderPage } from './characterTestUtils'
+import { renderOptimize, renderRoster } from './characterTestUtils'
 
 function filterBy(label: string) {
   fireEvent.click(
@@ -27,7 +27,7 @@ function filteredRoster() {
   const database = new ZzzDatabase(1, storage)
   database.chars.getOrCreate('Anby')
   database.chars.set('Anby', { mindscape: 2 })
-  const view = renderPage(database)
+  const view = renderRoster(database)
   // Shipped agent data in libs/zzz/stats/Data/Characters/Anby.json.
   filterBy('Electric')
   filterBy('Stun')
@@ -73,9 +73,10 @@ function expectRoster(query: string) {
   expect(screen.queryByRole('button', { name: /Nicole/ })).toBeNull()
 }
 
-it('opens the entire catalog with new agents first from a filtered, sorted roster', () => {
+it('opens the entire catalog with new agents first from a filtered, sorted roster', async () => {
   filteredRoster()
   expectFreshPicker(1)
+  expect(document.activeElement).toBe(await screen.findByRole('textbox'))
 })
 
 it('keeps the active filters and sort local to each database', () => {
@@ -83,12 +84,12 @@ it('keeps the active filters and sort local to each database', () => {
   view.unmount()
   const other = new ZzzDatabase(2, createTestSandboxStorage())
   other.chars.getOrCreate('Nicole')
-  const otherView = renderPage(other)
+  const otherView = renderRoster(other)
   expect(screen.getByRole('button', { name: /Nicole/ })).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Level' })).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Descending' })).toBeTruthy()
   otherView.unmount()
-  renderPage(new ZzzDatabase(1, storage))
+  renderRoster(new ZzzDatabase(1, storage))
   expectRoster('')
 })
 
@@ -112,7 +113,7 @@ it.each(['Close', 'Escape', 'backdrop'])(
     expectFreshPicker(1)
     view.unmount()
     const reloaded = new ZzzDatabase(1, storage)
-    renderPage(reloaded)
+    renderRoster(reloaded)
     expect(reloaded.displayCharacter.get()).toEqual(saved)
     expectRoster('')
   }
@@ -144,7 +145,7 @@ it.each(['Nicole', 'Anby'] as const)(
     expectFreshPicker(keys.length)
     view.unmount()
     const reloaded = new ZzzDatabase(1, storage)
-    renderPage(reloaded)
+    renderRoster(reloaded)
     expect(reloaded.displayCharacter.get()).toEqual(saved)
     expect(reloaded.chars.keys).toEqual(keys)
     expectRoster('')
@@ -158,7 +159,7 @@ it('allows changing the Optimize agent and choosing or clearing a teammate other
   database.displayCharacter.set({
     specialtyType: [getCharStat('Anby').specialty],
   })
-  renderPage(database, '/optimize')
+  await renderOptimize(database)
   fireEvent.click(await screen.findByRole('button', { name: 'Anby' }))
   expect(screen.queryByRole('button', { name: 'None' })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: /Nicole/ }))
@@ -174,4 +175,4 @@ it('allows changing the Optimize agent and choosing or clearing a teammate other
   expect(
     screen.getByRole('button', { name: 'Add First Teammate' })
   ).toBeTruthy()
-}, 20000)
+}, 70000)

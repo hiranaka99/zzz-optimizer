@@ -4,11 +4,9 @@ import {
 } from '@genshin-optimizer/common/database-ui'
 import { useMediaQueryUp } from '@genshin-optimizer/common/react-util'
 import { SortByButton, useInfScroll } from '@genshin-optimizer/common/ui'
-import { filterFunction, sortFunction } from '@genshin-optimizer/common/util'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import {
   allAttributeKeys,
-  allCharacterKeys,
   allCharacterRarityKeys,
   allSpecialtyKeys,
 } from '@genshin-optimizer/zzz/consts'
@@ -18,16 +16,14 @@ import {
   CharacterCard,
   CharacterEditorDialog,
   CharacterSingleSelectionModal,
-  characterFilterConfigs,
-  characterSortConfigs,
   characterSortMap,
-  filterCharacters,
   useCharacterFilterChips,
-  useCharacterNames,
+  useCharacterQuery,
 } from '@genshin-optimizer/zzz/ui/character'
 import { CharacterLoading } from '@genshin-optimizer/zzz/ui/character-loading'
 import {
   ActiveFilterChips,
+  ClearAllButton,
   CommandBar,
   CommandBarCount,
   CommandBarSearch,
@@ -54,7 +50,6 @@ import {
   lazy,
   Suspense,
   useCallback,
-  useDeferredValue,
   useEffect,
   useMemo,
   useRef,
@@ -81,16 +76,23 @@ export default function PageCharacter() {
   const navigate = useNavigate()
   const { state } = useLocation()
   const addButtonRef = useRef<HTMLButtonElement>(null)
-  const {
-    params: { characterKey: characterKeyRaw },
-  } = useMatch({ path: '/characters/:characterKey', end: false }) ?? {
-    params: {},
-  }
+  const requestedKey = useMatch('/characters/*')?.params['*']?.replace(
+    /\/+$/,
+    ''
+  )
+  const charKeys = useDataManagerKeys(database.chars)
+  const characterKey = charKeys.find((key) => key === requestedKey)
+  useEffect(() => {
+    if (requestedKey && !characterKey)
+      navigate('/characters', {
+        replace: true,
+        state: { focusAddCharacter: true },
+      })
+  }, [requestedKey, characterKey, navigate])
   const displayCharacter = useDataEntryBase(database.displayCharacter)
   const [searchTerm, setSearchTerm] = useState('')
-  const deferredSearchTerm = useDeferredValue(searchTerm)
   const searchInput = useRef<HTMLInputElement>(null)
-  const chips = useCharacterFilterChips(
+  const { chips, activeCount } = useCharacterFilterChips(
     displayCharacter,
     searchTerm,
     (changes) => database.displayCharacter.set(changes),
@@ -98,14 +100,6 @@ export default function PageCharacter() {
     searchInput
   )
 
-  const characterKey = useMemo(() => {
-    if (!characterKeyRaw) return null
-    if (!allCharacterKeys.includes(characterKeyRaw as CharacterKey)) {
-      navigate('/characters')
-      return null
-    }
-    return characterKeyRaw as CharacterKey
-  }, [characterKeyRaw, navigate])
   const [newCharacter, setnewCharacter] = useState(false)
   // Only surface a creation once its editor has returned to the roster.
   const pendingAddition = useRef<CharacterKey | null>(null)
@@ -145,44 +139,16 @@ export default function PageCharacter() {
     },
     [database.chars, navigate]
   )
-  const charKeys = useDataManagerKeys(database.chars)
-  const { names, nameOrder } = useCharacterNames()
   const totalCharNum = charKeys.length
   const { specialtyType, attribute, rarity, sortType, ascending } =
     displayCharacter
   const {
+    names,
     matches: filteredCharKeys,
     charSpecialtyTotals,
     attributeTotals,
     rarityTotals,
-  } = useMemo(() => {
-    const results = filterCharacters(
-      charKeys,
-      displayCharacter,
-      filterFunction(
-        { name: deferredSearchTerm },
-        characterFilterConfigs(database, names)
-      )
-    )
-    results.matches.sort(
-      sortFunction(
-        characterSortMap[sortType] ?? [],
-        ascending,
-        characterSortConfigs(database, nameOrder),
-        ['new']
-      )
-    )
-    return results
-  }, [
-    displayCharacter,
-    charKeys,
-    deferredSearchTerm,
-    database,
-    names,
-    nameOrder,
-    sortType,
-    ascending,
-  ])
+  } = useCharacterQuery(charKeys, displayCharacter, searchTerm)
   const brPt = useMediaQueryUp()
   const { numShow, setTriggerElement } = useInfScroll(
     numToShowMap[brPt],
@@ -193,6 +159,14 @@ export default function PageCharacter() {
     [filteredCharKeys, numShow]
   )
 
+  const resultCount = (
+    <CommandBarCount
+      count={filteredCharKeys.length}
+      total={totalCharNum}
+      label={t('roster.agents', { count: totalCharNum })}
+      compact={compact}
+    />
+  )
   const noMatches = totalCharNum > 0 && !filteredCharKeys.length
   const hiddenAddition =
     lastAddition &&
@@ -201,20 +175,19 @@ export default function PageCharacter() {
       ? lastAddition
       : null
 
-  function clearAll() {
+  function resetFilters() {
     database.displayCharacter.set({
       specialtyType: [...allSpecialtyKeys],
       attribute: [...allAttributeKeys],
       rarity: [...allCharacterRarityKeys],
     })
+  }
+  function clearAll() {
+    resetFilters()
     setSearchTerm('')
     searchInput.current?.focus()
   }
-  const clearAllButton = (
-    <Button onClick={clearAll} sx={{ minHeight: { xs: 44, md: 32 } }}>
-      {t('ui:clearAll')}
-    </Button>
-  )
+  const clearAllButton = <ClearAllButton onClick={clearAll} />
   const additionNotice = hiddenAddition && (
     <Alert
       severity="info"
@@ -242,7 +215,8 @@ export default function PageCharacter() {
         minHeight: { xs: 44, md: 32 },
         whiteSpace: 'nowrap',
         '@media (max-width: 359px)': {
-          '& .MuiButton-startIcon': { display: 'none' },
+          px: 0.5,
+          '& .MuiButton-startIcon': { ml: 0, mr: 0.25 },
         },
       }}
       onClick={() => setnewCharacter(true)}
@@ -314,7 +288,11 @@ export default function PageCharacter() {
             />
           </Box>
           {compact && addButton}
-          <CharacterFilters>
+          <CharacterFilters
+            count={resultCount}
+            activeCount={activeCount}
+            onReset={resetFilters}
+          >
             <CharSpecialtyToggle
               onChange={(specialtyType) =>
                 database.displayCharacter.set({ specialtyType })
@@ -338,12 +316,7 @@ export default function PageCharacter() {
           <Box
             sx={{ ml: 'auto', display: 'flex', alignItems: 'center', gap: 1 }}
           >
-            <CommandBarCount
-              count={filteredCharKeys.length}
-              total={totalCharNum}
-              label={t('roster.agents', { count: totalCharNum })}
-              compact={compact}
-            />
+            {resultCount}
             <SortByButton
               focusMenu
               compact={compactSort}

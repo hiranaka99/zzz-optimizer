@@ -1,54 +1,8 @@
 import { SandboxStorage } from '@genshin-optimizer/common/database'
 import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
-import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
-import PageCharacter from '@genshin-optimizer/zzz/page-characters'
-import { theme } from '@genshin-optimizer/zzz/theme'
-import { getContrastRatio, ThemeProvider } from '@mui/material'
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import { createInstance } from 'i18next'
-import { I18nextProvider } from 'react-i18next'
-import { MemoryRouter } from 'react-router-dom'
-import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
-import page_characters from '../../../../libs/zzz/localization/assets/locales/en/page_characters.json'
-import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
-
-const i18n = createInstance()
-beforeAll(async () => {
-  await i18n.init({
-    lng: 'en',
-    interpolation: { escapeValue: false },
-    resources: { en: { charNames_gen, page_characters, ui } },
-  })
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: query.includes('min-width'),
-    addEventListener() {},
-    removeEventListener() {},
-  }))
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    }
-  )
-})
-afterAll(() => vi.unstubAllGlobals())
-
-function renderRoster(database: ZzzDatabase) {
-  render(
-    <I18nextProvider i18n={i18n}>
-      <ThemeProvider theme={theme}>
-        <DatabaseContext.Provider
-          value={{ database, databases: [database], setDatabase: () => {} }}
-        >
-          <MemoryRouter initialEntries={['/characters']}>
-            <PageCharacter />
-          </MemoryRouter>
-        </DatabaseContext.Provider>
-      </ThemeProvider>
-    </I18nextProvider>
-  )
-}
+import { getContrastRatio } from '@mui/material'
+import { act, fireEvent, screen, within } from '@testing-library/react'
+import { renderRoster } from './characterTestUtils'
 
 it('keeps the full agent name available and names the whole card as an edit action', () => {
   const db = new ZzzDatabase(1, new SandboxStorage())
@@ -61,6 +15,7 @@ it('keeps the full agent name available and names the whole card as an edit acti
   )
 })
 
+// Level cap for the following card checks: libs/zzz/consts/src/common.ts:290.
 it('describes the visible level, Mindscape and each skill as the agent changes', () => {
   const db = new ZzzDatabase(1, new SandboxStorage())
   db.chars.getOrCreate('Soldier0Anby')

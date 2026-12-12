@@ -58,10 +58,17 @@ export function DeleteCharacterButton({
             {t('characterEditor.cancel')}
           </Button>
           <Button
+            size="small"
+            variant="contained"
             color="error"
+            startIcon={<DeleteForeverIcon />}
+            sx={{ minHeight: { xs: 44, md: 32 } }}
             onClick={() => {
               database.chars.remove(characterKey)
-              navigate('/characters', { state: { focusAddCharacter: true } })
+              navigate('/characters', {
+                replace: true,
+                state: { focusAddCharacter: true },
+              })
             }}
           >
             {t('characterEditor.confirmDelete')}

@@ -6,7 +6,7 @@ import {
   useTeam,
 } from '@genshin-optimizer/zzz/db-ui'
 import type { Tag } from '@genshin-optimizer/zzz/formula'
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { CharacterEditorContent } from './CharacterEditor'
 import { CharCalcProvider } from './CharCalcProvider'
 
@@ -19,7 +19,10 @@ export function RosterEditor({
 }) {
   const { database } = useDatabaseContext()
   const character = useCharacter(characterKey)
-  const team = useTeam(characterKey) ?? database.teams.getOrCreate(characterKey)
+  const team = useTeam(characterKey)
+  useEffect(() => {
+    if (character && !team) database.teams.getOrCreate(characterKey)
+  }, [character, team, database, characterKey])
   const tag = useMemo<Tag>(
     () => ({ src: characterKey, dst: characterKey, preset: 'preset0' }),
     [characterKey]

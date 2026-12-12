@@ -164,10 +164,9 @@ export function WeaponSwapCard({
       <Button
         fullWidth
         onClick={onOpen}
-        variant="outlined"
-        color="inherit"
+        color="info"
         startIcon={<ImgIcon src={specialtyDefIcon(wengineTypeKey)} />}
-        sx={{ minHeight: 56 }}
+        sx={{ minHeight: 56, color: 'common.black' }}
       >
         {t('tabEquip.chooseWengine')}
       </Button>
@@ -196,9 +195,8 @@ export function DiscSwapCard({
       <Button
         fullWidth
         onClick={onOpen}
-        variant="outlined"
-        color="inherit"
-        sx={{ minHeight: 56, height: '100%' }}
+        color="info"
+        sx={{ minHeight: 56, height: '100%', color: 'common.black' }}
       >
         {t('tabEquip.chooseDisc', { slotKey })}
       </Button>

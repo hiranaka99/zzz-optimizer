@@ -1,38 +1,8 @@
 import { SandboxStorage } from '@genshin-optimizer/common/database'
 import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
-import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
-import PageCharacter from '@genshin-optimizer/zzz/page-characters'
-import { theme } from '@genshin-optimizer/zzz/theme'
-import { ThemeProvider } from '@mui/material'
-import { fireEvent, render, screen } from '@testing-library/react'
-import { createInstance } from 'i18next'
-import { I18nextProvider } from 'react-i18next'
-import { MemoryRouter } from 'react-router-dom'
+import { act, fireEvent, screen } from '@testing-library/react'
 import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
-import page_characters from '../../../../libs/zzz/localization/assets/locales/en/page_characters.json'
-import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
-
-const i18n = createInstance()
-beforeAll(async () => {
-  await i18n.init({
-    lng: 'en',
-    defaultNS: 'ui',
-    resources: { en: { ui, page_characters, charNames_gen } },
-  })
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    }
-  )
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: query.includes('min-width'),
-    addEventListener() {},
-    removeEventListener() {},
-  }))
-})
-afterAll(() => vi.unstubAllGlobals())
+import { i18n, renderRoster } from './characterTestUtils'
 
 function openCharacters(
   view: 'Characters' | 'Add Character',
@@ -43,19 +13,7 @@ function openCharacters(
   database.chars.getOrCreate('Anby')
   database.chars.getOrCreate('Soldier0Anby')
   database.chars.getOrCreate('Soldier11')
-  render(
-    <I18nextProvider i18n={translations}>
-      <ThemeProvider theme={theme}>
-        <DatabaseContext.Provider
-          value={{ database, databases: [database], setDatabase: () => {} }}
-        >
-          <MemoryRouter initialEntries={['/characters']}>
-            <PageCharacter />
-          </MemoryRouter>
-        </DatabaseContext.Provider>
-      </ThemeProvider>
-    </I18nextProvider>
-  )
+  renderRoster(database, { translations })
   if (view === 'Add Character')
     fireEvent.click(screen.getByRole('button', { name: 'Add Character' }))
   const search = screen.getByRole('textbox', { name: 'Character Name' })
@@ -101,7 +59,7 @@ describe.each(['Characters', 'Add Character'] as const)('%s', (view) => {
     }
   })
 
-  it('sorts by the displayed names in both directions and keeps new agents first', () => {
+  it('sorts by the displayed names in both directions and keeps new agents first', async () => {
     const translations = i18n.cloneInstance({ forkResourceStore: true })
     translations.addResources('en', 'charNames_gen', {
       Anby: 'Agent Bravo',
@@ -117,7 +75,9 @@ describe.each(['Characters', 'Add Character'] as const)('%s', (view) => {
         .getAllByRole('button', { name: /Agent / })
         .map((card) => card.textContent?.match(/Agent [A-Z][a-z]+/)?.[0])
     fireEvent.click(screen.getByRole('button', { name: 'Level' }))
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Name' }))
+    await act(async () => {
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Name' }))
+    })
     expect(names()).toEqual([
       ...newAgents,
       'Agent Zulu',

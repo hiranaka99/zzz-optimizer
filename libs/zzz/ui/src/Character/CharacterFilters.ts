@@ -1,4 +1,8 @@
-import { handleMultiSelect, objKeyMap } from '@genshin-optimizer/common/util'
+import {
+  handleMultiSelect,
+  objKeyMap,
+  sortFunction,
+} from '@genshin-optimizer/common/util'
 import {
   type AttributeKey,
   allAttributeKeys,
@@ -8,10 +12,17 @@ import {
   type CharacterRarityKey,
   type SpecialtyKey,
 } from '@genshin-optimizer/zzz/consts'
+import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import { getCharStat } from '@genshin-optimizer/zzz/stats'
-import type { RefObject } from 'react'
+import { type RefObject, useDeferredValue, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ActiveFilterChip } from '../Components/CommandBar'
+import {
+  type CharacterSortKey,
+  characterSortConfigs,
+  characterSortMap,
+} from './CharacterSort'
+import { useCharacterNames } from './CharacterTrans'
 
 type CharacterFilters = {
   specialtyType: SpecialtyKey[]
@@ -19,8 +30,55 @@ type CharacterFilters = {
   rarity?: CharacterRarityKey[]
 }
 
+function normalizeName(value: string) {
+  return value.toLowerCase().replace(/[\s\p{P}]/gu, '')
+}
+
+export function useCharacterQuery(
+  candidates: readonly CharacterKey[],
+  preferences: CharacterFilters & {
+    sortType: CharacterSortKey
+    ascending: boolean
+  },
+  search: string,
+  newFirst = false
+) {
+  const { database } = useDatabaseContext()
+  const { names, nameOrder } = useCharacterNames()
+  const deferredSearch = useDeferredValue(search)
+  return useMemo(() => {
+    const query = normalizeName(deferredSearch)
+    const results = filterCharacters(
+      candidates,
+      preferences,
+      (key) =>
+        !query ||
+        normalizeName(names[key]).includes(query) ||
+        normalizeName(key).includes(query)
+    )
+    const sortKeys = characterSortMap[preferences.sortType] ?? []
+    results.matches.sort(
+      sortFunction(
+        newFirst ? ['new', ...sortKeys] : sortKeys,
+        preferences.ascending,
+        characterSortConfigs(database, nameOrder),
+        ['new']
+      )
+    )
+    return { ...results, names }
+  }, [
+    candidates,
+    preferences,
+    deferredSearch,
+    database,
+    names,
+    nameOrder,
+    newFirst,
+  ])
+}
+
 /** Each option counts candidates matching the search and all other groups. */
-export function filterCharacters(
+function filterCharacters(
   candidates: readonly CharacterKey[],
   { specialtyType, attribute, rarity }: CharacterFilters,
   matchesName: (key: CharacterKey) => boolean
@@ -85,8 +143,11 @@ export function useCharacterFilterChips(
       )
   if (rarity && rarity.length !== allCharacterRarityKeys.length)
     for (const key of rarity)
-      add(key, t('filters.rank', { rank: key }), () =>
+      add(key, t('filter.rankName', { rank: key }), () =>
         setFilters({ rarity: toggleRank(rarity, key) })
       )
-  return chips
+  return {
+    chips,
+    activeCount: chips.filter(({ key }) => key !== 'search').length,
+  }
 }

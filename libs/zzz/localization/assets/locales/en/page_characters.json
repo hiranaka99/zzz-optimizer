@@ -5,9 +5,6 @@
     "agents_one": "catalog agent",
     "agents_other": "catalog agents"
   },
-  "filters": {
-    "rank": "Rank {{rank}}"
-  },
   "roster": {
     "empty": "Your roster is empty",
     "noMatches": "No agents match your search or filters",

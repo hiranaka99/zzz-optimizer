@@ -4,7 +4,6 @@ import {
   SortByButton,
   SqBadge,
 } from '@genshin-optimizer/common/ui'
-import { filterFunction, sortFunction } from '@genshin-optimizer/common/util'
 import { characterAsset } from '@genshin-optimizer/zzz/assets/characters'
 import {
   factionDefIcon,
@@ -22,13 +21,12 @@ import {
   allSpecialtyKeys,
   milestoneMaxLevel,
 } from '@genshin-optimizer/zzz/consts'
-import { useCharacter, useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
+import { useCharacter } from '@genshin-optimizer/zzz/db-ui'
 import { getCharStat } from '@genshin-optimizer/zzz/stats'
 import { ElementIcon } from '@genshin-optimizer/zzz/svgicons'
 import Block from '@mui/icons-material/Block'
 import {
   Box,
-  Button,
   CardActionArea,
   CardContent,
   Divider,
@@ -41,7 +39,11 @@ import {
 } from '@mui/material'
 import { Suspense, useDeferredValue, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActiveFilterChips, CommandBarCount } from '../Components/CommandBar'
+import {
+  ActiveFilterChips,
+  ClearAllButton,
+  CommandBarCount,
+} from '../Components/CommandBar'
 import {
   CharacterFilters,
   CharSpecialtyToggle,
@@ -49,15 +51,9 @@ import {
   ElementToggle,
 } from '../toggles'
 import { CharacterDialog } from './CharacterDialog'
-import { filterCharacters, useCharacterFilterChips } from './CharacterFilters'
+import { useCharacterFilterChips, useCharacterQuery } from './CharacterFilters'
 import { CharacterLoading } from './CharacterLoading'
-import {
-  type CharacterSortKey,
-  characterFilterConfigs,
-  characterSortConfigs,
-  characterSortMap,
-} from './CharacterSort'
-import { useCharacterNames } from './CharacterTrans'
+import { type CharacterSortKey, characterSortMap } from './CharacterSort'
 
 type CharacterSingleSelectionModalProps = {
   title?: string
@@ -88,16 +84,13 @@ function CharacterSingleSelectionModalBody({
   showNone = false,
   characterFilter,
 }: CharacterSingleSelectionModalProps) {
-  const { database } = useDatabaseContext()
   const [searchTerm, setSearchTerm] = useState('')
   const [preferences, setPreferences] = useState<PickerPreferences>(() => ({
     ...allPickerFilters(),
     sortType: 'level',
     ascending: false,
   }))
-  const deferredSearchTerm = useDeferredValue(searchTerm)
   const deferredState = useDeferredValue(preferences)
-  const { names, nameOrder } = useCharacterNames()
   const eligible = useMemo(
     () =>
       characterFilter
@@ -105,40 +98,14 @@ function CharacterSingleSelectionModalBody({
         : allCharacterKeys,
     [characterFilter]
   )
-  const { matches, charSpecialtyTotals, attributeTotals } = useMemo(() => {
-    const { sortType, ascending } = deferredState
-    const sortByKeys = [
-      ...(newFirst ? ['new'] : []),
-      ...(characterSortMap[sortType] ?? []),
-    ] as CharacterSortKey[]
-    const results = filterCharacters(
-      eligible,
-      deferredState,
-      filterFunction(
-        { name: deferredSearchTerm },
-        characterFilterConfigs(database, names)
-      )
-    )
-    results.matches.sort(
-      sortFunction(
-        sortByKeys,
-        ascending,
-        characterSortConfigs(database, nameOrder),
-        ['new']
-      )
-    )
-    return results
-  }, [
-    deferredState,
-    newFirst,
-    deferredSearchTerm,
-    database,
+  const { matches, charSpecialtyTotals, attributeTotals } = useCharacterQuery(
     eligible,
-    names,
-    nameOrder,
-  ])
+    deferredState,
+    searchTerm,
+    newFirst
+  )
 
-  const { t } = useTranslation(['page_characters', 'ui'])
+  const { t } = useTranslation('page_characters')
   const theme = useTheme()
   const compact = useMediaQuery(theme.breakpoints.down('md'))
   const compactSort = useMediaQuery(theme.breakpoints.down('lg'))
@@ -147,16 +114,27 @@ function CharacterSingleSelectionModalBody({
   function updatePreferences(changes: Partial<PickerPreferences>) {
     setPreferences((prev) => ({ ...prev, ...changes }))
   }
-  const chips = useCharacterFilterChips(
+  const { chips, activeCount } = useCharacterFilterChips(
     preferences,
     searchTerm,
     updatePreferences,
     () => setSearchTerm(''),
     searchInput
   )
+  const resultCount = (
+    <CommandBarCount
+      count={matches.length}
+      total={eligible.length}
+      label={t('catalog.agents', { count: eligible.length })}
+      compact={compact}
+    />
+  )
   const noMatches = !matches.length && !!chips.length
-  function clearAll() {
+  function resetFilters() {
     updatePreferences(allPickerFilters())
+  }
+  function clearAll() {
+    resetFilters()
     setSearchTerm('')
     searchInput.current?.focus()
   }
@@ -190,7 +168,11 @@ function CharacterSingleSelectionModalBody({
               '& .MuiInputBase-root': { minHeight: { xs: 44, md: 40 } },
             }}
           />
-          <CharacterFilters>
+          <CharacterFilters
+            count={resultCount}
+            activeCount={activeCount}
+            onReset={resetFilters}
+          >
             <CharSpecialtyToggle
               onChange={(specialtyType) => updatePreferences({ specialtyType })}
               value={specialtyType}
@@ -202,12 +184,7 @@ function CharacterSingleSelectionModalBody({
               totals={attributeTotals}
             />
           </CharacterFilters>
-          <CommandBarCount
-            count={matches.length}
-            total={eligible.length}
-            label={t('catalog.agents', { count: eligible.length })}
-            compact={compact}
-          />
+          {resultCount}
           <SortByButton
             focusMenu
             size="small"
@@ -244,12 +221,10 @@ function CharacterSingleSelectionModalBody({
             <Typography component="h2" variant="h6">
               {t('roster.noMatches')}
             </Typography>
-            <Button onClick={clearAll} sx={{ minHeight: 44 }}>
-              {t('ui:clearAll')}
-            </Button>
+            <ClearAllButton onClick={clearAll} />
           </Stack>
         )}
-        <Grid container spacing={0.5} columns={{ xs: 1, sm: 2, lg: 3 }}>
+        <Grid container spacing={1} columns={{ xs: 1, sm: 2, lg: 3 }}>
           {showNone && (
             <Grid size={1}>
               <CharacterCard
@@ -293,7 +268,7 @@ function CharacterCard({
         flexGrow: 1,
         display: 'flex',
         flexDirection: 'column',
-        borderRadius: '16px 16px 16px 16px',
+        borderRadius: 1,
         border: `3px solid ${theme.palette.contentZzz.main}`,
       })}
     >
@@ -406,7 +381,6 @@ function SelectionCard({
                   fontWeight: '900',
                   lineHeight: 1.15,
                   overflowWrap: 'anywhere',
-                  textTransform: 'uppercase',
                   fontStyle: 'italic',
                 }}
               >

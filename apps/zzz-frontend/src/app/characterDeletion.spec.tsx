@@ -1,46 +1,7 @@
 import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
 import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
-import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
-import PageCharacter from '@genshin-optimizer/zzz/page-characters'
-import { theme } from '@genshin-optimizer/zzz/theme'
-import { ThemeProvider } from '@mui/material'
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from '@testing-library/react'
-import { createInstance } from 'i18next'
-import { I18nextProvider } from 'react-i18next'
-import { MemoryRouter } from 'react-router-dom'
-import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
-import discNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/discNames_gen.json'
-import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
-import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
-import page_characters from '../../../../libs/zzz/localization/assets/locales/en/page_characters.json'
-import page_wengine from '../../../../libs/zzz/localization/assets/locales/en/page_wengine.json'
-import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
-
-const i18n = createInstance()
-beforeAll(async () => {
-  await i18n.init({
-    lng: 'en',
-    interpolation: { escapeValue: false },
-    resources: {
-      en: {
-        charNames_gen,
-        discNames_gen,
-        wengineNames_gen,
-        disc,
-        page_characters,
-        page_wengine,
-        ui,
-      },
-    },
-  })
-})
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { renderRoster } from './characterTestUtils'
 
 function equip(database: ZzzDatabase, location: 'OrphieMagus' | 'Anby') {
   database.chars.getOrCreate(location)
@@ -66,42 +27,27 @@ function equip(database: ZzzDatabase, location: 'OrphieMagus' | 'Anby') {
   return { engineId, discId }
 }
 
+it.each(['Anby', 'missing-agent'])(
+  'returns to the roster without creating records for an unavailable link to %s',
+  async (key) => {
+    const storage = createTestSandboxStorage()
+    const database = new ZzzDatabase(1, storage)
+    const { router } = renderRoster(database, { route: `/characters/${key}` })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe('/characters')
+    )
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Add Character' })
+    )
+    const saved = new ZzzDatabase(1, storage)
+    expect(saved.chars.keys).toEqual([])
+    expect(saved.teams.keys).toEqual([])
+  }
+)
+
 async function openDeletion(database: ZzzDatabase) {
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    }
-  )
-  vi.stubGlobal(
-    'IntersectionObserver',
-    class {
-      constructor(
-        private callback: (entries: { isIntersecting: boolean }[]) => void
-      ) {}
-      observe() {
-        this.callback([{ isIntersecting: true }])
-      }
-      disconnect() {}
-    }
-  )
-  onTestFinished(() => {
-    vi.unstubAllGlobals()
-  })
-  render(
-    <I18nextProvider i18n={i18n}>
-      <ThemeProvider theme={theme}>
-        <DatabaseContext.Provider
-          value={{ database, databases: [database], setDatabase: () => {} }}
-        >
-          <MemoryRouter initialEntries={['/characters']}>
-            <PageCharacter />
-          </MemoryRouter>
-        </DatabaseContext.Provider>
-      </ThemeProvider>
-    </I18nextProvider>
-  )
+  const { router } = renderRoster(database)
   const card = screen.getByRole('button', { name: /Orphie & Magus/ })
   await act(async () => card.focus())
   fireEvent.click(card)
@@ -119,7 +65,7 @@ async function openDeletion(database: ZzzDatabase) {
     description:
       /from your roster.*W-Engine and Drive Discs will be unequipped and kept in your inventory/,
   })
-  return { trigger, dialog }
+  return { trigger, dialog, router }
 }
 
 it.each(['Cancel', 'Escape'])(
@@ -158,7 +104,7 @@ it('focuses Add Character after deleting the last agent and keeps their gear in 
   const { engineId, discId } = equip(database, 'OrphieMagus')
   const engine = database.wengines.get(engineId)
   const equippedDisc = database.discs.get(discId)
-  const { dialog } = await openDeletion(database)
+  const { dialog, router } = await openDeletion(database)
   fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
   const add = await screen.findByRole('button', { name: 'Add Character' })
   expect(screen.queryByRole('button', { name: /Orphie & Magus/ })).toBeNull()
@@ -167,6 +113,10 @@ it('focuses Add Character after deleting the last agent and keeps their gear in 
   expect(saved.wengines.get(engineId)).toEqual({ ...engine, location: '' })
   expect(saved.discs.get(discId)).toEqual({ ...equippedDisc, location: '' })
   expect(document.activeElement).toBe(add)
+  await act(async () => router.navigate(-1))
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(router.state.location.pathname).toBe('/characters')
+  expect(new ZzzDatabase(1, storage).chars.keys).toEqual([])
 }, 70000)
 
 it('updates the roster count and leaves another agent and their equipment unchanged', async () => {

@@ -97,6 +97,7 @@ export function DropdownButton({
                   <Suspense fallback={<Skeleton width="100%" height="1000" />}>
                     <MenuList
                       aria-labelledby={id}
+                      autoFocus={focusMenu}
                       autoFocusItem={focusMenu}
                       onKeyDown={(event) => {
                         if (

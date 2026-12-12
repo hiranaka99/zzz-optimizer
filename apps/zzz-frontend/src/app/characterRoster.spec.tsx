@@ -31,7 +31,7 @@ it('announces compact result counts with a subject while focus stays in search',
   const db = new ZzzDatabase(1, new SandboxStorage())
   db.chars.getOrCreate('Anby')
   db.chars.getOrCreate('Billy')
-  renderRoster(db, true)
+  renderRoster(db, { width: 320 })
   const count = screen.getByRole('status')
   expect(count.textContent).toBe('2 agents')
   const search = screen.getByRole('textbox', { name: 'Character Name' })

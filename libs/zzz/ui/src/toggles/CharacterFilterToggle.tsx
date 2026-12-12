@@ -28,15 +28,29 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FilterDrawerButton } from '../Components/CommandBar'
 
-export function CharacterFilters({ children }: { children: ReactNode }) {
+export function CharacterFilters({
+  count,
+  activeCount,
+  onReset,
+  children,
+}: {
+  count: ReactNode
+  activeCount: number
+  onReset: () => void
+  children: ReactNode
+}) {
   const narrow = useMediaQuery(useTheme().breakpoints.down('md'))
   if (!narrow) return <>{children}</>
   return (
     <FilterDrawerButton
+      count={count}
+      activeCount={activeCount}
+      onReset={onReset}
       buttonSx={{
         minHeight: 44,
-        color: 'common.white',
-        borderColor: 'text.secondary',
+        color: 'text.secondary',
+        px: { xs: 0.75, sm: 1 },
+        '& .MuiButton-startIcon': { ml: 0, mr: 0.5 },
       }}
     >
       <Stack spacing={2}>{children}</Stack>
@@ -73,6 +87,7 @@ function CharacterFilterToggle<Key extends string>({
   icon: (key: Key) => ReactNode
 }) {
   const { t } = useTranslation('page_characters')
+  const narrow = useMediaQuery(useTheme().breakpoints.down('md'))
   const toggle = handleMultiSelect([...keys])
   return (
     <Box>
@@ -93,15 +108,16 @@ function CharacterFilterToggle<Key extends string>({
             py: 0.25,
             gap: 0.5,
             '&:focus-visible': {
-              outline: '2px solid white',
+              outline: '2px solid currentColor',
               outlineOffset: -3,
             },
             '&.Mui-selected': { boxShadow: 'inset 0 -2px currentColor' },
           },
           [theme.breakpoints.down('md')]: {
             '& .MuiToggleButton-root.MuiToggleButtonGroup-grouped': {
-              borderRadius: '8px',
+              borderRadius: 1,
               m: 0,
+              '&.Mui-selected': { color: 'common.black' },
             },
           },
         })}
@@ -117,7 +133,7 @@ function CharacterFilterToggle<Key extends string>({
                 name: title,
                 tally: totals[key],
               })}
-              selectedColor="primary"
+              selectedColor={narrow ? 'success' : 'primary'}
               onClick={() => onChange(toggle(value, key))}
             >
               {icon(key)}
@@ -135,6 +151,8 @@ function CharacterFilterToggle<Key extends string>({
                 label={totals[key]}
                 size="small"
                 sx={{
+                  display: { xs: 'none', sm: 'inline-flex' },
+                  fontVariantNumeric: 'tabular-nums',
                   bgcolor: 'contentDark.main',
                   color: 'common.white',
                   '& .MuiChip-label': { px: 0.75 },

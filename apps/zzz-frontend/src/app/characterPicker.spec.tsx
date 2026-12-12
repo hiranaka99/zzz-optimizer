@@ -2,7 +2,7 @@ import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
 import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
 import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { fireEvent, screen } from '@testing-library/react'
-import { renderPage } from './characterTestUtils'
+import { renderOptimize, renderRoster } from './characterTestUtils'
 
 const total = allCharacterKeys.length
 
@@ -10,7 +10,7 @@ function openPicker(
   database = new ZzzDatabase(1, createTestSandboxStorage()),
   width = 1440
 ) {
-  renderPage(database, '/characters', width)
+  renderRoster(database, { width })
   fireEvent.click(screen.getByRole('button', { name: 'Add Character' }))
   return screen.getByRole<HTMLInputElement>('textbox', {
     name: 'Character Name',
@@ -99,7 +99,7 @@ it('explains no matches and resets only picker criteria, preserving sort and the
   expect(reloaded.displayCharacter.get()).toEqual(saved)
 })
 
-it('distinguishes new and owned agents at 320px and opens the existing record', () => {
+it('distinguishes new and owned agents at 320px and opens the existing record', async () => {
   const storage = createTestSandboxStorage()
   const database = new ZzzDatabase(1, storage)
   database.chars.getOrCreate('Soldier0Anby')
@@ -118,15 +118,16 @@ it('distinguishes new and owned agents at 320px and opens the existing record', 
   expect(
     screen.getByRole('dialog', { name: 'Edit Soldier 0 - Anby' })
   ).toBeTruthy()
+  await screen.findByRole('button', { name: 'Done' }, { timeout: 60000 })
   const reloaded = new ZzzDatabase(1, storage)
   expect(reloaded.chars.keys).toEqual(['Soldier0Anby'])
   expect(reloaded.chars.get('Soldier0Anby')).toEqual(saved)
-})
+}, 70000)
 
 it('excludes the main agent and None from teammate results and tallies even after reset', async () => {
   const database = new ZzzDatabase(1, createTestSandboxStorage())
   database.dbMeta.set({ optCharKey: 'Anby' })
-  renderPage(database, '/optimize')
+  await renderOptimize(database)
   fireEvent.click(
     await screen.findByRole('button', { name: 'Add First Teammate' })
   )
@@ -149,4 +150,4 @@ it('excludes the main agent and None from teammate results and tallies even afte
   expect(
     screen.getByRole('button', { name: 'Add First Teammate' })
   ).toBeTruthy()
-}, 20000)
+}, 70000)

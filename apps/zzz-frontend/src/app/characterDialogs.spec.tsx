@@ -1,28 +1,14 @@
 import { createTestDBStorage } from '@genshin-optimizer/common/database'
 import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
-import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
-import { theme } from '@genshin-optimizer/zzz/theme'
-import { ThemeProvider } from '@mui/material'
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import { type BackendModule, createInstance } from 'i18next'
-import { I18nextProvider } from 'react-i18next'
-import { MemoryRouter } from 'react-router-dom'
 import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
 import page_characters from '../../../../libs/zzz/localization/assets/locales/en/page_characters.json'
 import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
 import { CharactersRoute } from './CharactersRoute'
+import { renderRoster } from './characterTestUtils'
 
 async function renderCharacters(namesReady?: Promise<void>) {
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    }
-  )
-  onTestFinished(() => {
-    vi.unstubAllGlobals()
-  })
   const database = new ZzzDatabase(1, createTestDBStorage())
   const i18n = createInstance()
   if (namesReady) {
@@ -46,19 +32,7 @@ async function renderCharacters(namesReady?: Promise<void>) {
       en: { page_characters, ui, ...(namesReady ? {} : { charNames_gen }) },
     },
   })
-  render(
-    <I18nextProvider i18n={i18n}>
-      <ThemeProvider theme={theme}>
-        <DatabaseContext.Provider
-          value={{ database, databases: [database], setDatabase: () => {} }}
-        >
-          <MemoryRouter initialEntries={['/characters']}>
-            <CharactersRoute />
-          </MemoryRouter>
-        </DatabaseContext.Provider>
-      </ThemeProvider>
-    </I18nextProvider>
-  )
+  renderRoster(database, { translations: i18n, element: <CharactersRoute /> })
   if (!namesReady)
     await screen.findByRole(
       'button',
@@ -147,13 +121,11 @@ it('returns to Add if the original card is removed while editing', async () => {
   const card = screen.getByRole('button', { name: /Anby/ })
   await act(async () => card.focus())
   fireEvent.click(card)
-  const editor = screen.getByRole('dialog', { name: 'Edit Anby' })
-  act(() => {
+  expect(screen.getByRole('dialog', { name: 'Edit Anby' })).toBeTruthy()
+  await act(async () => {
     database.chars.remove('Anby')
   })
-  await act(async () => {
-    fireEvent.keyDown(editor, { key: 'Escape' })
-  })
+  expect(screen.queryByRole('dialog')).toBeNull()
   expect(document.activeElement).toBe(
     screen.getByRole('button', { name: 'Add Character' })
   )
