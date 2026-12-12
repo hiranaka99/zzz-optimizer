@@ -9,6 +9,7 @@ import {
   registerBuffFormula,
 } from '../../util'
 import { entriesForChar, registerAllDmgDazeAndAnom } from '../util'
+import { velinaM4 } from '../velinaM4'
 
 const key: CharacterKey = 'Velina'
 const data_gen = allStats.char[key]
@@ -28,6 +29,7 @@ const sheet = register(
 
   // Formulas
   ...registerAllDmgDazeAndAnom(key, dm),
+  velinaM4,
 
   // Buffs
   registerBuffFormula(
