@@ -4,11 +4,7 @@ import {
 } from '@genshin-optimizer/common/database-ui'
 import { useMediaQueryUp } from '@genshin-optimizer/common/react-util'
 import { SortByButton, useInfScroll } from '@genshin-optimizer/common/ui'
-import {
-  filterFunction,
-  objKeyMap,
-  sortFunction,
-} from '@genshin-optimizer/common/util'
+import { filterFunction, sortFunction } from '@genshin-optimizer/common/util'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import {
   allAttributeKeys,
@@ -17,7 +13,6 @@ import {
   allSpecialtyKeys,
 } from '@genshin-optimizer/zzz/consts'
 import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
-import { getCharStat } from '@genshin-optimizer/zzz/stats'
 import type { CharacterSortKey } from '@genshin-optimizer/zzz/ui/character'
 import {
   CharacterCard,
@@ -25,8 +20,11 @@ import {
   characterFilterConfigs,
   characterSortConfigs,
   characterSortMap,
+  filterCharacters,
+  useCharacterFilterChips,
 } from '@genshin-optimizer/zzz/ui/character'
 import {
+  ActiveFilterChips,
   CommandBar,
   CommandBarCount,
   CommandBarSearch,
@@ -38,13 +36,14 @@ import {
   ElementToggle,
 } from '@genshin-optimizer/zzz/ui/toggles'
 import AddIcon from '@mui/icons-material/Add'
-import { Box, Button, Skeleton } from '@mui/material'
+import { Box, Button, Skeleton, Stack, Typography } from '@mui/material'
 import {
   lazy,
   Suspense,
   useCallback,
   useDeferredValue,
   useMemo,
+  useRef,
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -63,7 +62,7 @@ const compactToggleSx = {
 }
 
 export default function PageCharacter() {
-  const { t } = useTranslation('page_characters')
+  const { t } = useTranslation(['page_characters', 'ui'])
   const { database } = useDatabaseContext()
   const navigate = useNavigate()
   const {
@@ -74,6 +73,14 @@ export default function PageCharacter() {
   const displayCharacter = useDataEntryBase(database.displayCharacter)
   const [searchTerm, setSearchTerm] = useState('')
   const deferredSearchTerm = useDeferredValue(searchTerm)
+  const searchInput = useRef<HTMLInputElement>(null)
+  const chips = useCharacterFilterChips(
+    displayCharacter,
+    searchTerm,
+    (changes) => database.displayCharacter.set(changes),
+    () => setSearchTerm(''),
+    searchInput
+  )
 
   const characterKey = useMemo(() => {
     if (!characterKeyRaw) return null
@@ -98,41 +105,39 @@ export default function PageCharacter() {
   )
   const charKeys = useDataManagerKeys(database.chars)
   const totalCharNum = charKeys.length
-  const filteredCharKeys = useMemo(() => {
-    const { attribute, specialtyType, rarity, sortType, ascending } =
-      displayCharacter
-    return charKeys
-      .filter(
-        filterFunction(
-          { attribute, specialtyType, rarity, name: deferredSearchTerm },
-          characterFilterConfigs(database)
-        )
-      )
-      .sort(
-        sortFunction(
-          characterSortMap[sortType] ?? [],
-          ascending,
-          characterSortConfigs(database),
-          ['new']
-        )
-      )
-  }, [displayCharacter, charKeys, deferredSearchTerm, database])
-
   const { specialtyType, attribute, rarity, sortType, ascending } =
     displayCharacter
-
-  const { charSpecialtyTotals, attributeTotals, rarityTotals } = useMemo(() => {
-    const charSpecialtyTotals = objKeyMap(allSpecialtyKeys, () => 0)
-    const attributeTotals = objKeyMap(allAttributeKeys, () => 0)
-    const rarityTotals = objKeyMap(allCharacterRarityKeys, () => 0)
-    for (const key of charKeys) {
-      const { specialty, attribute, rarity } = getCharStat(key)
-      charSpecialtyTotals[specialty]++
-      attributeTotals[attribute]++
-      rarityTotals[rarity]++
-    }
-    return { charSpecialtyTotals, attributeTotals, rarityTotals }
-  }, [charKeys])
+  const {
+    matches: filteredCharKeys,
+    charSpecialtyTotals,
+    attributeTotals,
+    rarityTotals,
+  } = useMemo(() => {
+    const results = filterCharacters(
+      charKeys,
+      displayCharacter,
+      filterFunction(
+        { name: deferredSearchTerm },
+        characterFilterConfigs(database)
+      )
+    )
+    results.matches.sort(
+      sortFunction(
+        characterSortMap[sortType] ?? [],
+        ascending,
+        characterSortConfigs(database),
+        ['new']
+      )
+    )
+    return results
+  }, [
+    displayCharacter,
+    charKeys,
+    deferredSearchTerm,
+    database,
+    sortType,
+    ascending,
+  ])
   const brPt = useMediaQueryUp()
   const { numShow, setTriggerElement } = useInfScroll(
     numToShowMap[brPt],
@@ -141,6 +146,26 @@ export default function PageCharacter() {
   const charKeysToShow = useMemo(
     () => filteredCharKeys.slice(0, numShow),
     [filteredCharKeys, numShow]
+  )
+
+  const noMatches = totalCharNum > 0 && !filteredCharKeys.length
+  function clearAll() {
+    database.displayCharacter.set({
+      specialtyType: [...allSpecialtyKeys],
+      attribute: [...allAttributeKeys],
+      rarity: [...allCharacterRarityKeys],
+    })
+    setSearchTerm('')
+    searchInput.current?.focus()
+  }
+  const addButton = (
+    <Button
+      size={totalCharNum ? 'small' : 'medium'}
+      onClick={() => setnewCharacter(true)}
+      startIcon={<AddIcon />}
+    >
+      {t('addNew')}
+    </Button>
   )
 
   return (
@@ -167,57 +192,93 @@ export default function PageCharacter() {
           newFirst={true}
         />
       </Suspense>
-      <CommandBar>
-        <CommandBarSearch
-          value={searchTerm}
-          onChange={setSearchTerm}
-          label={t('characterName')}
-        />
-        <CharSpecialtyToggle
-          onChange={(specialtyType) =>
-            database.displayCharacter.set({ specialtyType })
+      {totalCharNum > 0 && (
+        <CommandBar
+          chips={
+            !!chips.length && (
+              <Box
+                sx={{
+                  maxHeight: { xs: 'min(6rem, 18dvh)', sm: 'none' },
+                  overflowY: 'auto',
+                }}
+              >
+                <ActiveFilterChips
+                  chips={chips}
+                  onClearAll={noMatches ? undefined : clearAll}
+                />
+              </Box>
+            )
           }
-          value={specialtyType}
-          totals={charSpecialtyTotals}
-          size="small"
-          sx={compactToggleSx}
-        />
-        <ElementToggle
-          onChange={(attribute) => database.displayCharacter.set({ attribute })}
-          value={attribute}
-          totals={attributeTotals}
-          size="small"
-          sx={compactToggleSx}
-        />
-        <CharacterRarityToggle
-          onChange={(rarity) => database.displayCharacter.set({ rarity })}
-          value={rarity}
-          totals={rarityTotals}
-          size="small"
-          sx={compactToggleSx}
-        />
-        <CommandBarSpacer />
-        <CommandBarCount count={filteredCharKeys.length} total={totalCharNum} />
-        <SortByButton
-          size="small"
-          sortKeys={[...sortKeys] as CharacterSortKey[]}
-          value={sortType}
-          onChange={(sortType) => {
-            if (sortType !== 'new') database.displayCharacter.set({ sortType })
-          }}
-          ascending={ascending}
-          onChangeAsc={(ascending) =>
-            database.displayCharacter.set({ ascending })
-          }
-        />
-        <Button
-          size="small"
-          onClick={() => setnewCharacter(true)}
-          startIcon={<AddIcon />}
         >
-          {t('addNew')}
-        </Button>
-      </CommandBar>
+          <CommandBarSearch
+            inputRef={searchInput}
+            value={searchTerm}
+            onChange={setSearchTerm}
+            label={t('characterName')}
+          />
+          <CharSpecialtyToggle
+            onChange={(specialtyType) =>
+              database.displayCharacter.set({ specialtyType })
+            }
+            value={specialtyType}
+            totals={charSpecialtyTotals}
+            size="small"
+            sx={compactToggleSx}
+          />
+          <ElementToggle
+            onChange={(attribute) =>
+              database.displayCharacter.set({ attribute })
+            }
+            value={attribute}
+            totals={attributeTotals}
+            size="small"
+            sx={compactToggleSx}
+          />
+          <CharacterRarityToggle
+            onChange={(rarity) => database.displayCharacter.set({ rarity })}
+            value={rarity}
+            totals={rarityTotals}
+            size="small"
+            sx={compactToggleSx}
+          />
+          <CommandBarSpacer />
+          <CommandBarCount
+            count={filteredCharKeys.length}
+            total={totalCharNum}
+            label={t('roster.agents', { count: totalCharNum })}
+            compact={brPt === 'xs'}
+          />
+          <SortByButton
+            size="small"
+            sortKeys={[...sortKeys] as CharacterSortKey[]}
+            value={sortType}
+            onChange={(sortType) => {
+              if (sortType !== 'new')
+                database.displayCharacter.set({ sortType })
+            }}
+            ascending={ascending}
+            onChangeAsc={(ascending) =>
+              database.displayCharacter.set({ ascending })
+            }
+          />
+          {addButton}
+        </CommandBar>
+      )}
+      {!filteredCharKeys.length && (
+        <Stack
+          spacing={1.5}
+          sx={{ py: 6, px: 2, textAlign: 'center', alignItems: 'center' }}
+        >
+          <Typography variant="h5" component="h2">
+            {noMatches ? t('roster.noMatches') : t('roster.empty')}
+          </Typography>
+          {noMatches ? (
+            <Button onClick={clearAll}>{t('ui:clearAll')}</Button>
+          ) : (
+            addButton
+          )}
+        </Stack>
+      )}
       <Suspense
         fallback={
           <Skeleton
