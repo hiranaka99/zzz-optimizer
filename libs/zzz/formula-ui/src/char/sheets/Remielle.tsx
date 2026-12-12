@@ -1,4 +1,4 @@
-import type { Document } from '@genshin-optimizer/game-opt/sheet-ui'
+import type { Document, TagField } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { Calculator } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import {
@@ -34,21 +34,23 @@ const prismatic = {
     ch(`prismatic.${cond.prismatic.list[value - 1] ?? 'inactive'}`),
 }
 
-/** A document with one Luminize formula, titled from char_Remielle */
-function luminizeDocument(
-  name: keyof typeof formula
-): Document & { requiresFormula: string } {
+// An empty store scores zero. An unavailable source has no live target.
+function luminizeField(
+  name: keyof typeof formula,
+  title: TagField['title'] = <LuminizeTitle name={name} />
+): TagField {
   return {
-    type: 'fields',
-    requiresFormula: name,
-    fields: [
-      {
-        title: <LuminizeTitle name={name} />,
-        fieldRef: formula[name].tag,
-        showZero: true,
-      },
-    ],
+    title,
+    fieldRef: formula[name].tag,
+    showZero: (calc) =>
+      calc
+        .listFormulas(own.listing.formulas)
+        .some(({ tag }) => tag.sheet === key && tag.name === name),
   }
+}
+
+function luminizeDocument(name: keyof typeof formula): Document {
+  return { type: 'fields', fields: [luminizeField(name)] }
 }
 
 const luminizeInputDocuments: Document[] = [
@@ -120,14 +122,7 @@ const specialLuminizeDocuments: Document[] = [
         'basic_rainbowsEnd_specialLuminize_dmg',
         'basic_fleetingGrace_specialLuminize_dmg',
       ] as const
-    ).map((name) => ({
-      title: <LuminizeTitle name={name} special />,
-      fieldRef: formula[name].tag,
-      showZero: (calc) =>
-        calc
-          .listFormulas(own.listing.formulas)
-          .some(({ tag }) => tag.sheet === key && tag.name === name),
-    })),
+    ).map((name) => luminizeField(name, <LuminizeTitle name={name} special />)),
   },
 ]
 
