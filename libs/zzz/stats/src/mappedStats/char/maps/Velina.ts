@@ -53,12 +53,18 @@ const dm = {
     anomMas: data_gen.coreParams[4][0],
     max_anomMas: data_gen.coreParams[5][0],
     windbiteMult_: data_gen.coreParams[14], // AS_Velina_CatalyzeDamagePercentage
+    // AS_ResistDownValue is negative in the config, positive in the description.
+    wind_anomBuildupResRed_: data_gen.coreParams[15][0],
+    windResDuration: data_gen.coreParams[16][0],
+    tint_anomBuildupResRed_: data_gen.coreParams[17][0],
+    tintResDuration: data_gen.coreParams[18][0],
   },
   // Generated parameters follow description order. The configured overrides
   // set the runtime values (15611301, 15611101 and 15611102).
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L17522-L17748
   ability: {
     windAnomaly_dmg_: data_gen.abilityParams[0], // AS_WindBuffDamageRatio
+    anomBuildupResRed_: data_gen.abilityParams[2], // AS_ResistDownValue_MathSkill
   },
   m1: {
     vortex_resIgn_: data_gen.mindscapeParams[0][1], // AS_WindDamageResistIgnore

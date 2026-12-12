@@ -20,6 +20,7 @@ import {
   registerBuffFormula,
 } from '../../util'
 import { entriesForChar, registerAllDmgDazeAndAnom } from '../util'
+import { cycloneReductions } from '../velinaCycloneRes'
 import { velinaM4 } from '../velinaM4'
 import { velinaM6 } from '../velinaM6'
 import { teaPartyAnomalyBonus, windsweptBuffs } from '../velinaTeaParty'
@@ -91,6 +92,7 @@ const sheet = register(
       'vortex',
       cmpGE(own.char.mindscape, 1, percent(dm.m1.vortex_resIgn_))
     )
-  )
+  ),
+  cycloneReductions
 )
 export default sheet

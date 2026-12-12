@@ -1,4 +1,7 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import {
+  allAttributeAnomalyKeys,
+  type CharacterKey,
+} from '@genshin-optimizer/zzz/consts'
 import { anomalyMeta, Velina } from '@genshin-optimizer/zzz/formula'
 import { mappedStats } from '@genshin-optimizer/zzz/stats'
 import { trans } from '../../util'
@@ -9,6 +12,7 @@ const key: CharacterKey = 'Velina'
 const [, ch] = trans('char', key)
 const cond = Velina.conditionals
 const buff = Velina.buffs
+const core = mappedStats.char[key].core
 
 function buffField(name: keyof typeof buff) {
   return { title: ch(name), fieldRef: buff[name].tag, showZero: true }
@@ -37,6 +41,29 @@ const sheet = createBaseSheet(key, {
       },
     },
     { type: 'text', text: ch('eyeOfTheStormNote') },
+    ...allAttributeAnomalyKeys.map((attribute) => {
+      const label = `$t(sheet:attributes.${attribute})`
+      return {
+        type: 'conditional' as const,
+        conditional: {
+          label: ch('cycloneHit', {
+            attribute: label,
+            duration:
+              attribute === 'wind'
+                ? core.windResDuration
+                : core.tintResDuration,
+          }),
+          metadata: cond[`cyclone_${attribute}`],
+          fields: [
+            {
+              title: ch('cycloneRes', { attribute: label }),
+              fieldRef: buff[`core_${attribute}_anomBuildupRes_`].tag,
+              showZero: false,
+            },
+          ],
+        },
+      }
+    }),
   ],
   ability: [
     {
