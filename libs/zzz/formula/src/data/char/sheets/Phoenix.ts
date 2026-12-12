@@ -16,6 +16,7 @@ import {
   percent,
   register,
   registerBuff,
+  statScaledBaseDmg,
   team,
   teamBuff,
 } from '../../util'
@@ -99,7 +100,9 @@ const sheet = register(
   customDmg(
     'core_dmg',
     { ...baseTag, damageType1: 'exSpecial' },
-    sear.ifOn(prod(own.final.atk, percent(subscript(char.core, dm.core.dmg))))
+    sear.ifOn(
+      statScaledBaseDmg(own.final.atk, subscript(char.core, dm.core.dmg))
+    )
   ),
   registerBuff(
     'ability_anom_crit_dmg_',

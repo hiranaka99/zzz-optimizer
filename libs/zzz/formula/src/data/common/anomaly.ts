@@ -1,6 +1,6 @@
 import {
+  cmpEq,
   cmpGE,
-  constant,
   max,
   type NumNode,
   prod,
@@ -11,6 +11,8 @@ import {
   allBoolConditionals,
   allNumConditionals,
   allStatics,
+  hitDmgMult,
+  hitDmgPart,
   own,
   ownBuff,
   percent,
@@ -54,6 +56,28 @@ export const disorderTimeMultipliers: Record<DisorderAttribute, number> = {
   wind: 0, // Only for Polarity Disorder
 }
 
+/** Disorder and Vortex use the same rate but different durations. */
+export function timedDisorderMult(
+  attribute: DisorderAttribute,
+  base: number,
+  additional: NumNode,
+  type: 'disorder' | 'vortex'
+): NumNode {
+  const duration = type === 'vortex' ? 30 : attribute === 'frost' ? 20 : 10
+  const remaining = hitDmgPart(
+    'remainingTime',
+    max(0, sum(duration, prod(-1, anomTimePassed)))
+  )
+  const rate = hitDmgPart('perSecond', disorderTimeMultipliers[attribute])
+  return hitDmgMult(
+    sum(
+      hitDmgPart('base', base),
+      additional,
+      type === 'vortex' ? prod(rate, remaining) : prod(remaining, rate)
+    )
+  )
+}
+
 /**
  * The Disorder base of an anomaly of `attribute`: its Disorder multiplier,
  * plus that attribute's bonus Disorder multipliers, plus the part for the
@@ -64,28 +88,20 @@ export const disorderTimeMultipliers: Record<DisorderAttribute, number> = {
  */
 export function disorderBase(attribute: DisorderAttribute): NumNode {
   const isFrost = attribute === 'frost'
-  return prod(
-    sum(
-      percent(isFrost ? 6 : attribute === 'wind' ? 1 : 4.5),
-      own.final.addl_disorder_.with(
-        'attribute',
-        anomalyDmgAttribute(attribute)
-      ),
-      prod(
-        attribute === 'wind'
-          ? percent(1)
-          : max(
-              0,
-              sum(
-                constant(isFrost ? 20 : 10),
-                prod(constant(-1), anomTimePassed)
-              )
-            ),
-        percent(disorderTimeMultipliers[attribute])
-      )
-    ),
-    own.final.atk
+  const additional = own.final.addl_disorder_.with(
+    'attribute',
+    anomalyDmgAttribute(attribute)
   )
+  const mult =
+    attribute === 'wind'
+      ? cmpEq(
+          additional,
+          0,
+          hitDmgMult(1),
+          hitDmgMult(sum(hitDmgPart('base', 1), additional))
+        )
+      : timedDisorderMult(attribute, isFrost ? 6 : 4.5, additional, 'disorder')
+  return prod(mult, own.final.atk)
 }
 
 export default register(

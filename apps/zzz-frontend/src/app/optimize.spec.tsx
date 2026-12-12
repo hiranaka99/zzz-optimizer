@@ -7,7 +7,12 @@ import { theme } from '@genshin-optimizer/zzz/theme'
 import { act, fireEvent, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
-import { renderOptimize, setupAnby, targetTurboVolt } from './optimizeTestUtils'
+import {
+  openBuildsTab,
+  renderOptimize,
+  setupAnby,
+  targetTurboVolt,
+} from './optimizeTestUtils'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -78,8 +83,7 @@ it('marks the first visible Setup section in reading order as intersections chan
   expect(current()).toBe('Bonus Stats')
   act(() => visibility.get(bonuses)?.(false))
   expect(current()).toBe('Enemy Editor')
-  fireEvent.click(screen.getByRole('tab', { name: 'Optimize & Builds' }))
-  await screen.findByText('Disc Filter Config')
+  await openBuildsTab(screen.getByRole('tab', { name: 'Optimize & Builds' }))
   expect(visibility.size).toBe(0)
 })
 

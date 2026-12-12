@@ -7,6 +7,8 @@ import {
   allNumConditionals,
   customDmg,
   enemyDebuff,
+  hitDmgMult,
+  hitDmgPart,
   own,
   ownBuff,
   percent,
@@ -154,7 +156,15 @@ const sheet = register(
   ...customDmg(
     'm6_dmg',
     { damageType1: 'elemental' },
-    cmpGE(char.mindscape, 6, prod(own.final.atk, percent(dm.m6.dmg), charge))
+    cmpGE(
+      char.mindscape,
+      6,
+      prod(
+        own.final.atk,
+        hitDmgMult(dm.m6.dmg),
+        hitDmgPart('chargeCount', charge)
+      )
+    )
   ),
 
   // Buffs
