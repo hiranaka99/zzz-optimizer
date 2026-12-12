@@ -96,12 +96,12 @@ export default function PageWengine() {
   const labels = useMemo(
     () => ({
       names,
-      location: t('disc:filterLocation.location'),
       rank: t('disc:rank'),
       specialties: objKeyMap(allSpecialtyKeys, (key) => t(`specialty.${key}`)),
-      level: (value: number) => t('card.level', { value }),
+      level: (value: string) => t('card.level', { value }),
       phase: (value: number) => t('ui:phase', { value }),
       actions: (copy: WengineCopyLabel) => ({
+        owner: t('card.owner', copy),
         locked: t('card.unlock', copy),
         unlocked: t('card.lock', copy),
         edit: t('card.edit', copy),
@@ -110,13 +110,13 @@ export default function PageWengine() {
     [names, t]
   )
   const { database } = useDatabaseContext()
-  const movement = useWengineMove()
+  const searchInput = useRef<HTMLInputElement>(null)
+  const movement = useWengineMove(searchInput)
   const { moveWengine, saveWengine, moveNotice } = movement
   // Keep the filter state after closing, but defer the first import until needed.
   const [newWengineModalShow, setNewWengineModalShow] = useState<boolean>()
   const displayWengine = useDataEntryBase(database.displayWengine)
   const [searchTerm, setSearchTerm] = useState('')
-  const searchInput = useRef<HTMLInputElement>(null)
   const returnFocusId = useRef('')
   const deferredSearchTerm = useDeferredValue(searchTerm)
 
@@ -328,6 +328,11 @@ export default function PageWengine() {
           setNewWengineModalShow(true)
         }}
         startIcon={<AddIcon />}
+        sx={{
+          '@media (max-width: 339px)': {
+            '& .MuiButton-startIcon': { display: 'none' },
+          },
+        }}
       >
         {t('addWengine')}
       </Button>
@@ -343,6 +348,23 @@ export default function PageWengine() {
 
   return (
     <Box
+      onKeyDown={(event) => {
+        if (
+          movement.undo &&
+          !initial &&
+          !newWengineModalShow &&
+          !event.repeat &&
+          event.altKey &&
+          !event.ctrlKey &&
+          !event.metaKey &&
+          !event.shiftKey &&
+          event.code === 'KeyU' &&
+          !(event.target as HTMLElement).closest('[role="dialog"]')
+        ) {
+          event.preventDefault()
+          movement.undo.run()
+        }
+      }}
       sx={{
         display: 'flex',
         flexDirection: 'column',

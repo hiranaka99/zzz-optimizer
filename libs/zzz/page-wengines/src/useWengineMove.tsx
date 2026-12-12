@@ -1,8 +1,8 @@
 import type { LocationKey } from '@genshin-optimizer/zzz/consts'
 import type { ICachedWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
-import { Alert, Button, Snackbar } from '@mui/material'
-import { useCallback, useEffect, useState } from 'react'
+import { Alert, Box, Button, Snackbar } from '@mui/material'
+import { type RefObject, useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 type Move = {
@@ -10,6 +10,7 @@ type Move = {
   from: LocationKey
   moved: ICachedWengine
   displacedId: string
+  source: Element | null
 }
 
 function undoMove({ database, from, moved, displacedId }: Move) {
@@ -31,7 +32,9 @@ function undoMove({ database, from, moved, displacedId }: Move) {
     : wengines.set(moved.id, { location: from })
 }
 
-export function useWengineMove() {
+export function useWengineMove(
+  searchInput: RefObject<HTMLInputElement | null>
+) {
   const { database } = useDatabaseContext()
   const { t } = useTranslation([
     'page_wengine',
@@ -53,7 +56,13 @@ export function useWengineMove() {
       const moved = database.wengines.get(id)
       if (!moved) return
       if (from !== moved.location)
-        setNotice({ database, from, moved, displacedId })
+        setNotice({
+          database,
+          from,
+          moved,
+          displacedId,
+          source: document.activeElement?.closest('li[aria-posinset]') ?? null,
+        })
       return id
     },
     [database]
@@ -78,6 +87,20 @@ export function useWengineMove() {
         setNotice(undefined)
     })
   }, [move])
+  // A move result can also be displayed within a persistent addition notice.
+  useEffect(() => {
+    if (typeof notice !== 'string') return
+    const timeout = window.setTimeout(() => setNotice(undefined), 4000)
+    return () => window.clearTimeout(timeout)
+  }, [notice])
+  function restore(move: Move) {
+    setNotice(undoMove(move) ? 'undone' : 'stale')
+    const source =
+      move.source?.isConnected &&
+      move.source.querySelector<HTMLInputElement>('[role="combobox"]')
+    if (source) source.focus()
+    else searchInput.current?.focus({ preventScroll: true })
+  }
   const undo =
     move && move.database === database
       ? {
@@ -86,14 +109,27 @@ export function useWengineMove() {
             ? t(`charNames_gen:${move.moved.location}`)
             : t('common:inventory'),
           dismiss: () => setNotice(undefined),
-          button: (
+          run: () => restore(move),
+          button: (separate = false) => (
             <Button
               variant="text"
               color="inherit"
               sx={{ minHeight: 44, fontWeight: 700 }}
-              onClick={() => setNotice(undoMove(move) ? 'undone' : 'stale')}
+              aria-keyshortcuts="Alt+U"
+              onClick={() => restore(move)}
             >
-              {t('move.undo')}
+              {t(separate ? 'move.undoMove' : 'move.undo')}
+              <Box
+                component="kbd"
+                aria-hidden
+                sx={{
+                  display: { xs: 'none', sm: 'inline' },
+                  ml: 1,
+                  fontSize: 12,
+                }}
+              >
+                Alt+U
+              </Box>
             </Button>
           ),
         }
@@ -113,7 +149,7 @@ export function useWengineMove() {
     <Snackbar
       open
       anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      autoHideDuration={move ? null : 4000}
+      autoHideDuration={null}
       onClose={(_, reason) => {
         if (reason !== 'clickaway') setNotice(undefined)
       }}
@@ -128,7 +164,7 @@ export function useWengineMove() {
         }}
       >
         {summary}
-        {undo?.button}
+        {undo?.button()}
       </Alert>
     </Snackbar>
   )

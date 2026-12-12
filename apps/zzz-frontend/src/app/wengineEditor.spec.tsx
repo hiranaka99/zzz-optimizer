@@ -333,7 +333,16 @@ it('previews the equipped W-Engine returning to inventory and undoes the inline 
   expect(db.chars.get('Nicole')?.equippedWengine).toBe(spare)
   expect(db.wengines.get(equipped)?.location).toBe('')
   fireEvent.click(screen.getByRole('button', { name: /^Lock \[Lunar\]/ }))
-  fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+  expect(
+    screen
+      .getByRole('button', { name: 'Undo' })
+      .getAttribute('aria-keyshortcuts')
+  ).toBe('Alt+U')
+  fireEvent.keyDown(screen.getByRole('textbox'), {
+    altKey: true,
+    code: 'KeyU',
+    key: 'u',
+  })
   const saved = new ZzzDatabase(1, storage)
   expect(saved.chars.get('Nicole')?.equippedWengine).toBe(equipped)
   expect(saved.wengines.get(spare)?.location).toBe('')
@@ -357,7 +366,7 @@ it('keeps an earlier move and a hidden addition together until the player acts',
       .closest<HTMLElement>('[aria-live="polite"]')!
   )
   expect(feedback.getByText(/Pleniluna moved to Nicole/)).toBeTruthy()
-  fireEvent.click(feedback.getByRole('button', { name: 'Undo' }))
+  fireEvent.click(feedback.getByRole('button', { name: 'Undo move' }))
   expect(db.wengines.get(id)?.location).toBe('')
   expect(feedback.getByText(page_wengine.move.undone)).toBeTruthy()
   await act(async () => {
@@ -493,6 +502,7 @@ it('offers to reveal a renamed copy hidden by the current search', async () => {
     editor.getByRole('button', { name: wengineNames_gen.TheVault })
   )
   fireEvent.click(await screen.findByText(wengineNames_gen.WeepingCradle))
+  expect(editor.getByText(/replace The Vault with Weeping Cradle/)).toBeTruthy()
   fireEvent.click(editor.getByRole('button', { name: 'Save' }))
   expect(document.activeElement).toBe(search)
   expect(search.value).toBe('vault')
@@ -501,6 +511,28 @@ it('offers to reveal a renamed copy hidden by the current search', async () => {
   expect(search.value).toBe('')
   expect(document.activeElement).toBe(screen.getByRole('listitem'))
   expect(screen.getByText(wengineNames_gen.WeepingCradle)).toBeTruthy()
+})
+
+it('distinguishes copies at the same level with different caps before deleting', async () => {
+  const db = new ZzzDatabase(1, createTestSandboxStorage())
+  // Both caps at this level come from consts/src/common.ts milestoneLevels.
+  const copy = { ...initialWengine('TheVault'), level: 10 }
+  db.wengines.new({ ...copy, modification: 0 })
+  db.wengines.new({ ...copy, modification: 1 })
+  renderInventory(db)
+  const confirm = watchConfirm()
+  expect(screen.getByText('Lv.10/10')).toBeTruthy()
+  expect(screen.getByText('Lv.10/20')).toBeTruthy()
+  expect(
+    screen.getByRole('button', { name: /^Lock The Vault, Level 10\/20,/ })
+  ).toBeTruthy()
+  const editor = await startEdit(/^Edit The Vault, Level 10\/20,/)
+  fireEvent.click(
+    within(editor).getByRole('button', { name: 'Delete W-Engine' })
+  )
+  expect(confirm).toHaveBeenCalledWith(
+    expect.stringContaining('The Vault (Level 10/20, Phase 1)')
+  )
 })
 
 it('keeps the saved promotion when tabbing through an unchanged level', async () => {

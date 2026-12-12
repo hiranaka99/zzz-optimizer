@@ -37,6 +37,7 @@ import {
   WengineRefineDesc,
   WengineRefineName,
 } from './WengineTrans'
+import { wengineLevelLabel } from './wengineLevelLabel'
 
 type LiveEditorProps = {
   wengineId: string
@@ -133,7 +134,7 @@ function WengineEditorBody({
     if (!saved.id || protectedCopy) return
     const prompt = t('editor.confirmDelete', {
       name: t(`wengineNames_gen:${saved.key}`),
-      level: saved.level,
+      level: wengineLevelLabel(saved),
       phase: saved.phase,
     })
     if (!window.confirm(prompt)) return
@@ -265,6 +266,7 @@ function WengineEditorBody({
                     <Button
                       color="info"
                       onClick={onShowModal}
+                      title={t('editor.change')}
                       sx={{
                         '&&': { color: 'common.black' },
                         overflowWrap: 'anywhere',
@@ -381,6 +383,14 @@ function WengineEditorBody({
         </CardContent>
         {footer && (
           <CardContent sx={{ py: 1, flexShrink: 0 }}>
+            {onSave && id && saved.key !== key && (
+              <Typography variant="body2" sx={{ mb: 1 }}>
+                {t('editor.replace', {
+                  previous: t(`wengineNames_gen:${saved.key}`),
+                  next: t(`wengineNames_gen:${key}`),
+                })}
+              </Typography>
+            )}
             <Grid container spacing={1} sx={{ alignItems: 'center' }}>
               <Grid
                 sx={{

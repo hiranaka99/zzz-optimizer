@@ -101,7 +101,10 @@ export function LevelSelect({
       flexGrow: 1,
       ...(draft && {
         minWidth: 0,
-        '& .MuiFormHelperText-root.Mui-error, & .MuiInputLabel-root.Mui-error':
+        '& .MuiFilledInput-root:not(.Mui-error)::after': {
+          borderColor: 'text.primary',
+        },
+        '& .MuiFormHelperText-root.Mui-error, & .MuiInputLabel-root.Mui-error, & .MuiInputLabel-root.Mui-focused':
           {
             color: 'text.primary',
           },

@@ -545,7 +545,7 @@ it('reaches and edits the final W-Engine without mounting the whole inventory', 
   expect(last.getByText('PEN Ratio')).toBeTruthy()
   const picker = () =>
     last.getByRole<HTMLInputElement>('combobox', {
-      name: 'Characters [Magnetic Storm] Charlie',
+      name: 'Owner of [Magnetic Storm] Charlie, Level 58, Phase 2',
     })
   expect(picker().readOnly).toBe(true)
   act(() => picker().focus())

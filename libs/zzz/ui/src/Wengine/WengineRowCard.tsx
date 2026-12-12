@@ -15,7 +15,7 @@ import type {
   StatKey,
   WengineKey,
 } from '@genshin-optimizer/zzz/consts'
-import { rarityColor } from '@genshin-optimizer/zzz/consts'
+import { ambiguousLevel, rarityColor } from '@genshin-optimizer/zzz/consts'
 import { useDatabaseContext, useWengine } from '@genshin-optimizer/zzz/db-ui'
 import {
   getWengineStat,
@@ -29,11 +29,12 @@ import { InventoryActions } from '../Components/InventoryActions'
 import { ZCard } from '../Components/ZCard'
 import { DeferredGameTooltip } from '../GameTooltip/GameTooltip'
 import { WengineTooltipContent } from '../GameTooltip/WengineTooltip'
+import { wengineLevelLabel } from './wengineLevelLabel'
 
 // 80px art, 44px touch controls and the card's padding and rim.
 export const WENGINE_ROW_CARD_HEIGHT_PX = 148
 
-export type WengineCopyLabel = { name: string; level: number; phase: number }
+export type WengineCopyLabel = { name: string; level: string; phase: number }
 
 /**
  * Compact horizontal W-Engine card for the inventory grid.
@@ -49,10 +50,10 @@ export const WengineRowCard = memo(function WengineRowCard({
     names: Record<WengineKey, string>
     rank: string
     specialties: Record<SpecialtyKey, string>
-    level: (value: number) => string
+    level: (value: string) => string
     phase: (value: number) => string
-    location: string
     actions: (copy: WengineCopyLabel) => {
+      owner: string
       edit: string
       locked: string
       unlocked: string
@@ -66,6 +67,12 @@ export const WengineRowCard = memo(function WengineRowCard({
   const wengine = useWengine(wengineId)
   if (!wengine?.key) return null
   const { key, level, phase, modification, location, lock } = wengine
+  const displayLevel = wengineLevelLabel(wengine)
+  const actions = labels.actions({
+    name: labels.names[key],
+    level: displayLevel,
+    phase,
+  })
   const wengineStat = getWengineStat(key)
   const wengineStats = getWengineStats(key, level, phase, modification)
   const mainKey = wengineStat.base_statkey
@@ -126,8 +133,8 @@ export const WengineRowCard = memo(function WengineRowCard({
           component="span"
           sx={{
             position: 'absolute',
-            bottom: 2,
-            px: 1,
+            bottom: ambiguousLevel(level) ? 9 : 2,
+            px: 0.5,
             borderRadius: 999,
             bgcolor: 'rgba(0,0,0,0.85)',
             fontSize: 12,
@@ -135,7 +142,7 @@ export const WengineRowCard = memo(function WengineRowCard({
             lineHeight: '18px',
           }}
         >
-          {labels.level(level)}
+          {labels.level(displayLevel)}
         </Typography>
       </Box>
 
@@ -194,14 +201,14 @@ export const WengineRowCard = memo(function WengineRowCard({
       <InventoryActions
         wengineId={wengineId}
         location={location}
-        locationLabel={`${labels.location} ${labels.names[key]}`}
+        locationLabel={actions.owner}
         setLocation={(location) => onMove(wengineId, location)}
         lock={lock}
         onLockToggle={() =>
           database.wengines.set(wengineId, ({ lock }) => ({ lock: !lock }))
         }
         onEdit={onEdit && (() => onEdit(wengineId))}
-        labels={labels.actions({ name: labels.names[key], level, phase })}
+        labels={actions}
       />
     </ZCard>
   )

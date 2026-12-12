@@ -47,11 +47,14 @@
     "occupied": "{{name}}, Level {{level}}, Phase {{phase}} will move to {{owner}}.",
     "summary": "{{name}} moved to {{owner}}.",
     "undo": "Undo",
+    "undoMove": "Undo move",
     "undone": "Equipment restored.",
     "stale": "Equipment changed again. Undo would overwrite a newer assignment."
   },
   "editor": {
     "cancel": "Cancel",
+    "change": "Change W-Engine",
+    "replace": "Saving will replace {{previous}} with {{next}} in this copy.",
     "close": "Close W-Engine editor",
     "confirmDelete": "Delete {{name}} (Level {{level}}, Phase {{phase}})?\n\nThis cannot be undone.",
     "delete": "Delete W-Engine",
@@ -85,6 +88,7 @@
   "tcBuild": "TC Build",
   "card": {
     "level": "Lv.{{value}}",
+    "owner": "Owner of {{name}}, Level {{level}}, Phase {{phase}}",
     "edit": "Edit {{name}}, Level {{level}}, Phase {{phase}}",
     "lock": "Lock {{name}}, Level {{level}}, Phase {{phase}}",
     "unlock": "Unlock {{name}}, Level {{level}}, Phase {{phase}}"

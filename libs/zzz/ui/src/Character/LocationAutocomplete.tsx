@@ -15,6 +15,7 @@ import {
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
+import { wengineLevelLabel } from '../Wengine/wengineLevelLabel'
 import { CharIconCircle } from './CharIconCircleElement'
 
 type LocationOption = GeneralAutocompleteOption<CharacterKey | ''>
@@ -122,7 +123,7 @@ function LocationInput({
           const from = database.wengines.get(wengineId)?.location
           preview = t('page_wengine:move.occupied', {
             name: t(`wengineNames_gen:${occupant.key}`),
-            level: occupant.level,
+            level: wengineLevelLabel(occupant),
             phase: occupant.phase,
             owner: from ? t(`charNames_gen:${from}`) : t('common:inventory'),
           })

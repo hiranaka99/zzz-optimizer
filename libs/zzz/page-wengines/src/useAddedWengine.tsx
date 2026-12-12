@@ -119,7 +119,7 @@ export function useAddedWengine(
                     {t(edited ? 'inventory.showEdited' : 'inventory.showAdded')}
                   </Button>
                 )}
-                {movement.undo?.button}
+                {movement.undo?.button(!combined)}
               </div>
             )}
           </Alert>
