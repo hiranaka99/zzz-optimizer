@@ -43,6 +43,19 @@ const dm = {
     AssistFollowUpNegotiationTechniques:
       data_gen.skillParams['assist']['AssistFollowUpNegotiationTechniques'],
   },
+  // CNPRODWin3.4.0, rev 21230404. Generated parameters follow description
+  // order. The configured overrides set the runtime values.
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L17522-L17748
+  ability: {
+    windAnomaly_dmg_: data_gen.abilityParams[0], // AS_WindBuffDamageRatio
+  },
+  m1: {
+    // The third 20% is the Wind RES ignore, after Daze and Vortex RES ignore.
+    windAnomaly_resIgn_: data_gen.mindscapeParams[0][2], // AS_WindDamageResistIgnore
+  },
+  m2: {
+    windAnomaly_dmg_: data_gen.mindscapeParams[1][2], // AS_WindBuffDamageRatio_Add
+  },
 } as const
 
 export default dm

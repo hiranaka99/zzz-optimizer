@@ -1,25 +1,28 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { Velina } from '@genshin-optimizer/zzz/formula'
+import { anomalyMeta, Velina } from '@genshin-optimizer/zzz/formula'
 import { trans } from '../../util'
 import { createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Velina'
-// TODO: Cleanup
-// biome-ignore lint/suspicious/noTsIgnore: temp
-//@ts-ignore
-// biome-ignore lint/correctness/noUnusedVariables: temp
 const [, ch] = trans('char', key)
-// TODO: Cleanup
-// biome-ignore lint/suspicious/noTsIgnore: temp
-//@ts-ignore
-// biome-ignore lint/correctness/noUnusedVariables: temp
-const cond = Velina.conditionals
-// TODO: Cleanup
-// biome-ignore lint/suspicious/noTsIgnore: temp
-//@ts-ignore
-// biome-ignore lint/correctness/noUnusedVariables: temp
 const buff = Velina.buffs
 
-const sheet = createBaseSheet(key)
+function buffField(name: keyof typeof buff) {
+  return { title: ch(name), fieldRef: buff[name].tag }
+}
+
+const sheet = createBaseSheet(key, {
+  core: [
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('windswept'),
+        metadata: anomalyMeta.conditionals.windswept,
+      },
+    },
+  ],
+  ability: [{ type: 'fields', fields: [buffField('ability_windswept_buff_')] }],
+  m1: [{ type: 'fields', fields: [buffField('m1_windAnomaly_resIgn_')] }],
+})
 
 export default sheet

@@ -13,6 +13,7 @@ import {
   teamBuff,
 } from '../../util'
 import { entriesForChar, registerAllDmgDazeAndAnom } from '../util'
+import { windsweptBuffs } from '../velinaTeaParty'
 
 const key: CharacterKey = 'Velina'
 const data_gen = allStats.char[key]
@@ -34,6 +35,7 @@ const sheet = register(
   ...registerAllDmgDazeAndAnom(key, dm),
 
   // Buffs
+  windsweptBuffs,
   registerBuff(
     'm6_dmg_',
     ownBuff.combat.common_dmg_.add(
