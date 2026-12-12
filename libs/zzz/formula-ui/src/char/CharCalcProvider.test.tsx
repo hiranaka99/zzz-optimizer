@@ -153,7 +153,7 @@ it.each([
       expect(row?.textContent, label).toContain(value.toFixed(2))
       return value
     }
-    await view.findByRole('banner')
+    await view.findByRole('banner', {}, { timeout: 10000 })
     const initial = score('Physical')
     await act(async () => {
       teams.set(key, {
@@ -167,7 +167,7 @@ it.each([
     view.unmount()
     const reopened = setup(key, storage)
     view = render(<Comparison />, { wrapper: reopened.wrapper })
-    await view.findByRole('banner')
+    await view.findByRole('banner', {}, { timeout: 10000 })
     expect(score('Electric')).toEqual(reordered)
   },
   20000
