@@ -5,7 +5,6 @@ import type {
   Progress,
   SolverConfig,
 } from '@genshin-optimizer/game-opt/solver'
-import { buildCount } from '@genshin-optimizer/game-opt/solver'
 import type { NumTagFree } from '@genshin-optimizer/pando/engine'
 import {
   constant,
@@ -35,7 +34,10 @@ import {
   StatFilterTagToTag,
 } from '@genshin-optimizer/zzz/db'
 import { type Calculator, Read, type Tag } from '@genshin-optimizer/zzz/formula'
+import { missingDiscSlot } from './eligibility'
 import { rainbowFilter } from './filters'
+
+export { getEligibleEquipment } from './eligibility'
 
 const EPSILON = 1e-7
 
@@ -60,6 +62,14 @@ type DetachedSolverBase = {
   minimum: number[]
 }
 
+// A new calculator represents a new team, its equipment and conditionals.
+// Keep only the latest formula per calculator. Filter arrays are re-created
+// by database validation, even when saving a result leaves them unchanged.
+const lastFormula = new WeakMap<
+  Calculator,
+  { key: string; base: DetachedSolverBase }
+>()
+
 function buildDetachedSolverBase({
   characterKey,
   calc,
@@ -71,6 +81,16 @@ function buildDetachedSolverBase({
   CreateSolverConfigArgs,
   'wengines' | 'discsBySlot' | 'numWorkers' | 'numOfBuilds' | 'setProgress'
 >): DetachedSolverBase {
+  const key = JSON.stringify([
+    characterKey,
+    frames,
+    statFilters,
+    setFilter2,
+    setFilter4,
+  ])
+  const cached = lastFormula.get(calc)
+  if (cached?.key === key) return cached.base
+
   const discSetKeys = new Set(allDiscSetKeys)
   const wengineKeys = new Set(allWengineKeys)
   const undetachedNodes = [
@@ -147,7 +167,7 @@ function buildDetachedSolverBase({
     // other calcs (graph, etc)
   )
 
-  return {
+  const base = {
     nodes,
     minimum: [
       Number.NEGATIVE_INFINITY, // opt-target itself is also used as a min constraint
@@ -160,6 +180,8 @@ function buildDetachedSolverBase({
       4, // setFilter4
     ],
   }
+  lastFormula.set(calc, { key, base })
+  return base
 }
 
 function slotCandidates(
@@ -182,7 +204,8 @@ function solverConfigFromBase(
   }: Pick<CreateSolverConfigArgs, 'numWorkers' | 'numOfBuilds' | 'setProgress'>
 ): SolverConfig<string> {
   return {
-    ...base,
+    nodes: base.nodes,
+    minimum: [...base.minimum], // each run owns its optimization threshold
     candidates,
     numWorkers,
     topN: numOfBuilds,
@@ -209,13 +232,10 @@ export function createSolverConfig(
 export function createOptimizeConfig(
   args: CreateSolverConfigArgs & { allowRainbow: boolean }
 ): SolverConfig<string> | null {
-  const cfg = createSolverConfig(args)
-  if (!buildCount(cfg.candidates)) return null
-  if (!args.allowRainbow) {
-    cfg.filter = rainbowFilter(args)
-    if (!cfg.filter?.length) return null // no valid group
-  }
-  return cfg
+  if (!args.wengines.length || missingDiscSlot(args.discsBySlot)) return null
+  if (args.allowRainbow) return createSolverConfig(args)
+  const filter = rainbowFilter(args)
+  return filter.length ? { ...createSolverConfig(args), filter } : null
 }
 
 function discCandidate(disc: ICachedDisc): Candidate<string> {

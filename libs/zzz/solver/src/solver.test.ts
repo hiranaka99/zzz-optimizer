@@ -1,0 +1,445 @@
+import { objKeyMap } from '@genshin-optimizer/common/util'
+import {
+  type Candidate,
+  type Progress,
+  Solver,
+} from '@genshin-optimizer/game-opt/solver'
+import { prod, read } from '@genshin-optimizer/pando/engine'
+import {
+  allDiscSlotKeys,
+  type DiscSetKey,
+  type DiscSlotKey,
+  discSlotToMainStatKeys,
+} from '@genshin-optimizer/zzz/consts'
+import type { ICachedDisc, ICachedWengine } from '@genshin-optimizer/zzz/db'
+import { zzzCalculatorWithValues } from '@genshin-optimizer/zzz/formula'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { SolverWorker } from '../../../../tools/testing/SolverWorker'
+import { rainbowFilter } from './filters'
+import {
+  type CreateSolverConfigArgs,
+  createOptimizeConfig,
+  getEligibleEquipment,
+} from './index'
+
+beforeEach(() => {
+  vi.stubGlobal('Worker', SolverWorker)
+})
+afterEach(() => vi.unstubAllGlobals())
+
+function disc(slotKey: DiscSlotKey, setKey: DiscSetKey): ICachedDisc {
+  return {
+    id: `${setKey}-${slotKey}`,
+    setKey,
+    slotKey,
+    rarity: 'S',
+    mainStatKey: discSlotToMainStatKeys[slotKey][0],
+    substats: [],
+    level: 15,
+    location: '',
+    lock: false,
+    trash: false,
+  }
+}
+
+const engine: ICachedWengine = {
+  id: 'engine',
+  key: 'DemaraBatteryMarkII',
+  level: 60,
+  modification: 5,
+  phase: 1,
+  location: '',
+  lock: false,
+}
+
+const filters: Parameters<typeof getEligibleEquipment>[1] = {
+  levelLow: 12,
+  levelHigh: 15,
+  useEquipped: false,
+  slot4: ['hp_'],
+  slot5: ['hp_'],
+  slot6: ['hp_'],
+  optWengine: true,
+  wlevelLow: 50,
+  wlevelHigh: 59,
+  useEquippedWengine: false,
+  wEngineTypes: ['stun'],
+}
+
+test('a level filter that empties a slot prevents both grouped and rainbow searches', () => {
+  const equipment = getEligibleEquipment(
+    'Anby',
+    { ...filters, optWengine: false, levelHigh: 14 },
+    allDiscSlotKeys.map((slot) => ({
+      ...disc(slot, 'AstralVoice'),
+      level: slot === '3' ? 15 : 14,
+    })),
+    [{ ...engine, location: 'Anby' }]
+  )
+  expect(equipment.wengines).toHaveLength(1)
+  expect(equipment.missingSlot).toBe('3')
+  for (const allowRainbow of [true, false]) {
+    expect(
+      createOptimizeConfig({
+        ...equipment,
+        allowRainbow,
+        characterKey: 'Anby',
+        calc: zzzCalculatorWithValues([]),
+        frames: [
+          {
+            tag: { et: 'own', sheet: 'AstralVoice', qt: 'common', q: 'count' },
+            multiplier: 1,
+          },
+        ],
+        setFilter2: [],
+        setFilter4: [],
+        statFilters: [],
+        numWorkers: 1,
+        numOfBuilds: 1,
+        setProgress: () => {},
+      })
+    ).toBeNull()
+  }
+})
+
+test('only eligible equipment can appear in the ranked builds', async () => {
+  const discs = allDiscSlotKeys.map((slot) => disc(slot, 'AstralVoice'))
+  discs[0].location = 'Anby'
+  const equipment = getEligibleEquipment(
+    'Anby',
+    filters,
+    [
+      ...discs,
+      { ...disc('1', 'BloodwingNocturne'), location: 'Billy' },
+      { ...disc('2', 'BloodwingNocturne'), level: 11 },
+      { ...disc('4', 'BloodwingNocturne'), mainStatKey: 'atk_' },
+      { ...disc('5', 'BloodwingNocturne'), level: 12 },
+    ],
+    [
+      engine,
+      { ...engine, id: 'mine', level: 50, location: 'Anby' },
+      { ...engine, id: 'other', level: 55, location: 'Billy' },
+      { ...engine, id: 'low', level: 49 },
+      { ...engine, id: 'attack', level: 55, key: 'TheBrimstone' },
+    ]
+  )
+  const cfg = createOptimizeConfig({
+    characterKey: 'Anby',
+    calc: zzzCalculatorWithValues([]),
+    frames: [
+      {
+        tag: {
+          et: 'own',
+          sheet: 'BloodwingNocturne',
+          qt: 'common',
+          q: 'count',
+        },
+        multiplier: 1,
+      },
+    ],
+    allowRainbow: true,
+    setFilter2: [],
+    setFilter4: [],
+    statFilters: [],
+    ...equipment,
+    numWorkers: 1,
+    numOfBuilds: 10,
+    setProgress: () => {},
+  })
+  expect(await new Solver(cfg!).results).toEqual([
+    {
+      ids: [
+        'mine',
+        'AstralVoice-1',
+        'AstralVoice-2',
+        'AstralVoice-3',
+        'AstralVoice-4',
+        'BloodwingNocturne-5',
+        'AstralVoice-6',
+      ],
+      value: 1,
+    },
+    {
+      ids: [
+        'mine',
+        'AstralVoice-1',
+        'AstralVoice-2',
+        'AstralVoice-3',
+        'AstralVoice-4',
+        'AstralVoice-5',
+        'AstralVoice-6',
+      ],
+      value: 0,
+    },
+  ])
+})
+
+test('changing worker count reuses the formula, changing the target scores the new objective', async () => {
+  const args: CreateSolverConfigArgs & { allowRainbow: boolean } = {
+    characterKey: 'Anby',
+    calc: zzzCalculatorWithValues([]),
+    frames: [
+      {
+        tag: { et: 'own', sheet: 'AstralVoice', qt: 'common', q: 'count' },
+        multiplier: 1,
+      },
+    ],
+    allowRainbow: true,
+    setFilter2: [],
+    setFilter4: [],
+    statFilters: [],
+    wengines: [engine],
+    discsBySlot: objKeyMap(allDiscSlotKeys, (slot) => [
+      disc(slot, 'AstralVoice'),
+      disc(slot, 'BloodwingNocturne'),
+    ]),
+    numWorkers: 1,
+    numOfBuilds: 1,
+    setProgress: () => {},
+  }
+  const first = createOptimizeConfig(args)!
+  expect((await new Solver(first).results)[0].value).toBe(6)
+  // A run can raise its top-N threshold without changing the next search.
+  first.minimum[0] = 7
+  const repeat = createOptimizeConfig({
+    ...args,
+    frames: structuredClone(args.frames),
+    numWorkers: 2,
+  })!
+  expect(repeat.nodes).toBe(first.nodes)
+  expect(repeat.numWorkers).toBe(2)
+  expect((await new Solver(repeat).results)[0]?.value).toBe(6)
+  const changed = createOptimizeConfig({
+    ...args,
+    frames: [
+      {
+        tag: {
+          et: 'own',
+          sheet: 'BloodwingNocturne',
+          qt: 'common',
+          q: 'count',
+        },
+        multiplier: 2,
+      },
+    ],
+  })!
+  const [best] = await new Solver(changed).results
+  expect(best.value).toBe(12)
+  expect(best.ids[1]).toBe('BloodwingNocturne-1')
+})
+
+test('the only legal 4+2 build survives stronger individual discs in slots 5 and 6', async () => {
+  const discsBySlot = objKeyMap(allDiscSlotKeys, (slot) => [
+    disc(slot, 'AstralVoice'),
+    ...(slot === '5' || slot === '6' ? [disc(slot, 'BloodwingNocturne')] : []),
+  ])
+  let progress: Progress | undefined
+  const cfg = createOptimizeConfig({
+    characterKey: 'Anby',
+    calc: zzzCalculatorWithValues([]),
+    frames: [
+      {
+        tag: { et: 'own', sheet: 'AstralVoice', qt: 'common', q: 'count' },
+        multiplier: 10,
+      },
+      {
+        tag: {
+          et: 'own',
+          sheet: 'BloodwingNocturne',
+          qt: 'common',
+          q: 'count',
+        },
+        multiplier: 9,
+      },
+    ],
+    allowRainbow: false,
+    setFilter2: [],
+    setFilter4: [],
+    statFilters: [],
+    wengines: [engine],
+    discsBySlot,
+    numWorkers: 1,
+    numOfBuilds: 1,
+    setProgress: (p) => {
+      progress = p
+    },
+  })
+  expect(cfg).not.toBeNull()
+  const builds = await new Solver(cfg!).results
+  expect({ builds, progress }).toEqual({
+    builds: [
+      {
+        ids: [
+          'engine',
+          'AstralVoice-1',
+          'AstralVoice-2',
+          'AstralVoice-3',
+          'AstralVoice-4',
+          'BloodwingNocturne-5',
+          'BloodwingNocturne-6',
+        ],
+        value: 58,
+      },
+    ],
+    progress: { total: 1, remaining: 0, computed: 1, skipped: 0, failed: 0 },
+  })
+})
+
+test('4+2 allocations keep all eligible choices in W-Engine and slot order', async () => {
+  const discsBySlot = objKeyMap(allDiscSlotKeys, (slot) => [
+    ...(slot === '2' ? [] : [disc(slot, 'AstralVoice')]),
+    ...(['2', '4', '6'].includes(slot)
+      ? [disc(slot, 'BloodwingNocturne')]
+      : []),
+  ])
+  discsBySlot['4'].push({ ...disc('4', 'AstralVoice'), id: 'alternate' })
+  const cfg = createOptimizeConfig({
+    characterKey: 'Anby',
+    calc: zzzCalculatorWithValues([]),
+    frames: [
+      {
+        tag: { et: 'own', sheet: 'AstralVoice', qt: 'common', q: 'count' },
+        multiplier: 1,
+      },
+    ],
+    allowRainbow: false,
+    setFilter2: [],
+    setFilter4: [],
+    statFilters: [],
+    wengines: [engine, { ...engine, id: 'another' }],
+    discsBySlot,
+    numWorkers: 2,
+    numOfBuilds: 10,
+    setProgress: () => {},
+  })
+  expect(cfg?.filter).toEqual([
+    [
+      ['engine', 'another'],
+      ['AstralVoice-1'],
+      ['BloodwingNocturne-2'],
+      ['AstralVoice-3'],
+      ['AstralVoice-4', 'alternate'],
+      ['AstralVoice-5'],
+      ['BloodwingNocturne-6'],
+    ],
+    [
+      ['engine', 'another'],
+      ['AstralVoice-1'],
+      ['BloodwingNocturne-2'],
+      ['AstralVoice-3'],
+      ['BloodwingNocturne-4'],
+      ['AstralVoice-5'],
+      ['AstralVoice-6'],
+    ],
+  ])
+  const solver = new Solver(cfg!)
+  const builds = await solver.results
+  expect(new Set(builds.map((b) => b.ids.join())).size).toBe(6)
+  expect(solver.progress).toMatchObject({ total: 6, remaining: 0, computed: 6 })
+})
+
+test('empty allocations contribute neither builds nor progress', async () => {
+  const solver = new Solver({
+    nodes: [read({ q: 'score' }, 'sum')],
+    minimum: [Number.NEGATIVE_INFINITY],
+    candidates: [[{ id: 1, score: 2 }], [{ id: 2, score: 3 }]],
+    filter: [[], [[1], []], [[1], [2]]],
+    topN: 5,
+    numWorkers: 1,
+    setProgress: () => {},
+  })
+  expect(await solver.results).toEqual([{ ids: [1, 2], value: 5 }])
+  expect(solver.progress).toEqual({
+    total: 1,
+    remaining: 0,
+    computed: 1,
+    skipped: 0,
+    failed: 0,
+  })
+})
+
+test.each([1, 5, 10])(
+  'top %i agrees with exhaustive enumeration',
+  async (topN) => {
+    let seed = 42
+    const next = () =>
+      (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) % 7
+    const slots = objKeyMap(allDiscSlotKeys, (slot) => [
+      disc(slot, 'AstralVoice'),
+      disc(slot, 'BloodwingNocturne'),
+      ...(slot === '1' ? [disc(slot, 'ChaoticMetal')] : []),
+    ])
+    const engines = [engine, { ...engine, id: 'other' }]
+    const items = [engines, ...allDiscSlotKeys.map((slot) => slots[slot])].map(
+      (slot) => slot.map(({ id }) => ({ id, score: next(), stat: next() }))
+    )
+    const all = items.reduce<typeof items>(
+      (acc, slot) =>
+        acc.flatMap((build) => slot.map((item) => [...build, item])),
+      [[]]
+    )
+    for (const numWorkers of [1, 3]) {
+      for (const mode of ['any', 'grouped', 'explicit', 'impossible']) {
+        const explicit = mode === 'explicit'
+        const lower = mode === 'impossible' ? 100 : 17
+        const upper = 25
+        const legal = all.filter((build) => {
+          if (mode === 'any') return true
+          const sets = build.slice(1).map((item) => item.id.split('-')[0])
+          const four = sets.find(
+            (key) => sets.filter((k) => k === key).length === 4
+          )
+          return (
+            four &&
+            new Set(sets).size === 2 &&
+            (!explicit ||
+              (four === 'AstralVoice' && sets.includes('BloodwingNocturne')))
+          )
+        })
+        const expected = legal
+          .filter((b) => {
+            const total = b.reduce((n, i) => n + i.stat, 0)
+            return total >= lower && total <= upper
+          })
+          .map((b) => ({
+            ids: b.map((i) => i.id),
+            value: b.reduce((n, i) => n + i.score, 0),
+          }))
+          .sort((a, b) => b.value - a.value)
+        const stat = read({ q: 'stat' }, 'sum')
+        const solver = new Solver({
+          nodes: [read({ q: 'score' }, 'sum'), stat, prod(-1, stat)],
+          // Pando’s numeric index signature also covers the string ID.
+          candidates: items as unknown as Candidate<string>[][],
+          minimum: [Number.NEGATIVE_INFINITY, lower, -upper],
+          topN,
+          numWorkers,
+          setProgress: () => {},
+          ...(mode === 'any'
+            ? {}
+            : {
+                filter: rainbowFilter({
+                  discsBySlot: slots,
+                  wengines: engines,
+                  setFilter2: explicit ? ['BloodwingNocturne'] : [],
+                  setFilter4: explicit ? ['AstralVoice'] : [],
+                }),
+              }),
+        })
+        const results = await solver.results
+        expect(results.map((r) => r.value)).toEqual(
+          expected.slice(0, topN).map((r) => r.value)
+        )
+        expect(new Set(results.map((r) => r.ids.join())).size).toBe(
+          results.length
+        )
+        for (const result of results) expect(expected).toContainEqual(result)
+        const { remaining, computed, skipped, total } = solver.progress
+        expect(remaining).toBe(0)
+        expect(computed + skipped).toBe(total)
+        expect(total).toBe(legal.length)
+      }
+    }
+  },
+  20000
+)

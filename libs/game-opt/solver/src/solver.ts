@@ -1,7 +1,7 @@
 import type { Candidate, NumTagFree } from '@genshin-optimizer/pando/engine'
 import { prune } from '@genshin-optimizer/pando/engine'
-import type { BuildResult, Progress, Work } from './common.js'
-import { buildCount } from './common.js'
+import type { BuildResult, CandidateGroup, Progress, Work } from './common.js'
+import { buildCount, splitThreshold } from './common.js'
 import type { Command, ErrMsg, Response } from './workerHandle.js'
 
 const reportInterval = 50 // (minimum) progress report interval for solver, in ms
@@ -13,9 +13,8 @@ export interface SolverConfig<ID> {
   topN: number
   numWorkers: number
   setProgress: (_: Progress) => void
-  /** The list of ids in each group, default to [<all ids>].
-   * Only groups in this list will be tested.  */
-  filter?: Set<ID>[]
+  /** One list of eligible IDs per slot in each group. Omit for unrestricted work. */
+  filter?: CandidateGroup<ID>[]
 }
 
 type WorkerInfo<ID> = { builds: BuildResult<ID>[] }
@@ -40,33 +39,36 @@ export class Solver<ID extends string | number> {
   nextReport = Date.now()
   report: () => void
   finalize: (result: BuildResult<ID>[]) => void = () => {}
-  terminate: (reason: any) => void = () => {}
+  terminate: (reason: unknown) => void = () => {}
 
   constructor(cfg: SolverConfig<ID>) {
     const { progress } = this
     const { topN, numWorkers, setProgress } = cfg
-    const workers = [...Array(numWorkers)].map(
-      () =>
-        new Worker(new URL('./workerHandle.ts', import.meta.url), {
-          type: 'module',
-        })
-    )
+    if (!Number.isSafeInteger(numWorkers) || numWorkers < 1)
+      throw new RangeError('Worker count must be a positive integer')
 
-    cfg.filter ??= [new Set(cfg.candidates.flatMap((c) => c.map((c) => c.id)))]
-    const unprunedCounts = cfg.filter.map((allowed) =>
-      buildCount(cfg.candidates.map((c) => c.filter((c) => allowed.has(c.id))))
-    )
-
-    const pruned = prune(cfg.nodes, cfg.candidates, 'q', cfg.minimum, topN)
-    const { nodes, minimum, candidates } = pruned
-    const allIds = candidates.map((slot) => slot.map((c) => c.id))
-    const works = cfg.filter.map((allowed): Work => {
-      const ids = allIds.map((ids) => ids.filter((id) => allowed.has(id)))
-      return { ids, count: buildCount(ids) }
-    })
-
-    progress.total = unprunedCounts.reduce((c, w) => c + w, 0)
-    progress.remaining = works.reduce((c, w) => c + w.count, 0)
+    // A globally stronger candidate may be illegal in a particular group.
+    // Workers already prune each work item after restricting it to its IDs.
+    const { nodes, minimum, candidates } = cfg.filter
+      ? cfg
+      : prune(cfg.nodes, cfg.candidates, 'q', cfg.minimum, topN)
+    const groups = cfg.filter ?? [
+      candidates.map((slot) => slot.map((c) => c.id)),
+    ]
+    const works: Work[] = []
+    let parallelism = 0
+    for (const ids of groups) {
+      if (ids.length !== candidates.length) continue
+      const count = buildCount(ids)
+      if (!count) continue
+      works.push({ ids, count })
+      progress.remaining += count
+      // Large groups can be split and shared with idle workers.
+      parallelism += Math.ceil(count / splitThreshold)
+    }
+    progress.total = cfg.filter
+      ? progress.remaining
+      : buildCount(cfg.candidates)
     progress.skipped = progress.total - progress.remaining
 
     if (progress.remaining > Number.MAX_SAFE_INTEGER)
@@ -76,26 +78,64 @@ export class Solver<ID extends string | number> {
 
     this.topN = topN
     this.optThreshold = minimum[0]
-    this.info = new Map(workers.map((w) => [w, { builds: [] }]))
     this.state = { ty: 'work', works }
     this.report = () => setProgress({ ...progress })
     this.results = new Promise((res, rej) => {
-      this.finalize = (result) => (this.report(), res(result))
-      this.terminate = rej
-    })
-    const terminate = () => workers.forEach((w) => w.terminate())
-    this.results.then(terminate, terminate)
-
-    for (const worker of workers) {
-      worker.onmessage = ({ data }) => {
-        try {
-          this.onWorkerMsg(data, worker)
-        } catch (e) {
-          this.terminate(e)
-        }
+      this.finalize = (result) => {
+        this.releaseWorkers()
+        res(result)
       }
-      postMsg(worker, { ty: 'init', nodes, minimum, candidates, topN })
+      this.terminate = (reason) => {
+        this.releaseWorkers()
+        rej(reason)
+      }
+    })
+    if (!progress.remaining) {
+      this.report()
+      this.finalize([])
+      return
     }
+
+    const workerCount = Math.min(numWorkers, parallelism)
+    try {
+      for (let i = 0; i < workerCount; i++) {
+        const worker = new Worker(
+          new URL('./workerHandle.ts', import.meta.url),
+          {
+            type: 'module',
+          }
+        )
+        this.info.set(worker, { builds: [] })
+        worker.onerror = (event) =>
+          this.terminate(
+            event.error ?? new Error(event.message || 'Worker failed')
+          )
+        worker.onmessageerror = () =>
+          this.terminate(new Error('Could not decode worker message'))
+        worker.onmessage = ({ data }) => {
+          if (!this.info.has(worker)) return
+          try {
+            this.onWorkerMsg(data, worker)
+          } catch (e) {
+            this.terminate(e)
+          }
+        }
+        postMsg(worker, { ty: 'init', nodes, minimum, candidates, topN })
+      }
+    } catch (e) {
+      this.terminate(e)
+    }
+  }
+
+  private releaseWorkers() {
+    for (const worker of this.info.keys()) {
+      worker.onmessage = null
+      worker.onerror = null
+      worker.onmessageerror = null
+      worker.terminate()
+    }
+    this.info.clear()
+    this.state = { ty: 'work', works: [] }
   }
 
   distribute(works: Work[]) {

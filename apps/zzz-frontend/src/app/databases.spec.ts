@@ -1,0 +1,326 @@
+import {
+  DBLocalStorage,
+  loadJsonOrB64GzipFromStorage,
+  SandboxStorage,
+} from '@genshin-optimizer/common/database'
+import { allWengineKeys } from '@genshin-optimizer/zzz/consts'
+import { maxedDevWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import {
+  DatabaseProvider,
+  useDatabaseContext,
+} from '@genshin-optimizer/zzz/db-ui'
+import { act, renderHook } from '@testing-library/react'
+import { afterEach, expect, it, vi } from 'vitest'
+
+const slots = [1, 2, 3, 4] as const
+type Slot = (typeof slots)[number]
+
+function populate(active: Slot) {
+  for (const slot of slots) {
+    const storage =
+      slot === active ? new DBLocalStorage(localStorage) : new SandboxStorage()
+    const db = new ZzzDatabase(slot, storage)
+    db.dbMeta.set({ name: `Inventory ${slot}` })
+    db.wengines.new({ ...maxedDevWengine(allWengineKeys[0]), location: 'Anby' })
+    for (let i = 0; i < slot; i++)
+      db.discs.new({
+        setKey: 'FangedMetal',
+        rarity: 'S',
+        level: 0,
+        slotKey: '1',
+        mainStatKey: 'hp',
+        substats: [],
+        location: i === 0 ? 'Anby' : '',
+        lock: false,
+        trash: false,
+      })
+    db.toExtraLocalDB()
+  }
+}
+
+function summary(db: ZzzDatabase) {
+  return [
+    db.dbMeta.get().name,
+    db.chars.keys.length,
+    db.discs.keys.length,
+    db.wengines.keys.length,
+  ]
+}
+
+function openApp() {
+  return renderHook(useDatabaseContext, { wrapper: DatabaseProvider })
+}
+
+function recover(slot: Slot) {
+  const saved = loadJsonOrB64GzipFromStorage(`zzz_extraDatabase_${slot}`)
+  return new ZzzDatabase(slot, new SandboxStorage(saved))
+}
+
+function saveBuild(db: ZzzDatabase) {
+  const generatedBuildListId = db.generatedBuildList.new({
+    buildDate: 12345,
+    builds: [
+      {
+        value: 58,
+        wengineId: 'zzz_wengine_0',
+        discIds: {
+          '1': 'zzz_disc_0',
+          '2': undefined,
+          '3': undefined,
+          '4': undefined,
+          '5': undefined,
+          '6': undefined,
+        },
+      },
+    ],
+  })
+  const optConfigId = db.optConfigs.new({ generatedBuildListId })
+  db.teams.getOrCreate('Anby')
+  db.teams.set('Anby', { teammates: [{ characterKey: 'Anby', optConfigId }] })
+  db.teams.setFrame0('Anby', {
+    ref: { sheet: 'stat', name: 'atk', dim: 'final' },
+  })
+}
+
+function expectSavedBuild(db: ZzzDatabase) {
+  const team = db.teams.get('Anby')
+  expect(team?.frames[0].ref).toEqual({
+    sheet: 'stat',
+    name: 'atk',
+    dim: 'final',
+  })
+  const config = db.optConfigs.get(team?.teammates[0].optConfigId)
+  expect(
+    db.generatedBuildList.get(config?.generatedBuildListId)?.builds[0]
+  ).toMatchObject({
+    value: 58,
+    wengineId: 'zzz_wengine_0',
+    discIds: { '1': 'zzz_disc_0' },
+  })
+  expect(db.chars.get('Anby')).toMatchObject({
+    equippedWengine: 'zzz_wengine_0',
+    equippedDiscs: { '1': 'zzz_disc_0' },
+  })
+}
+
+function normalizedExport(db: ZzzDatabase) {
+  return JSON.parse(
+    JSON.stringify(db.exportZOOD(), (key, value) =>
+      key === 'lastEdit' || key === 'buildDate' ? undefined : value
+    )
+  )
+}
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  localStorage.clear()
+})
+
+it('refreshes the backup for team and build edits that leave the inventory counts unchanged', () => {
+  populate(2)
+  const app = openApp()
+  saveBuild(app.result.current.database)
+  const expected = normalizedExport(app.result.current.database)
+  app.unmount()
+
+  const reload = openApp()
+  expect(normalizedExport(reload.result.current.database)).toEqual(expected)
+  expectSavedBuild(reload.result.current.database)
+  reload.unmount()
+  const recovered = recover(2)
+  expectSavedBuild(recovered)
+  expect(normalizedExport(recovered)).toEqual(expected)
+})
+
+it('rebuilds an unreadable active backup from its live inventory', () => {
+  populate(2)
+  localStorage.setItem('zzz_extraDatabase_2', 'damaged backup')
+  const app = openApp()
+  expect(summary(app.result.current.database)).toEqual(['Inventory 2', 1, 2, 1])
+  app.unmount()
+  expect(summary(recover(2))).toEqual(['Inventory 2', 1, 2, 1])
+})
+
+it.each([1, 2] as const)(
+  'imports into slot %i, resets only that inventory and restores its exported backup',
+  (slot) => {
+    populate(1)
+    const index = slot - 1
+    const app = openApp()
+    const { databases, setDatabase } = app.result.current
+    const source = databases[3]
+    saveBuild(source)
+    source.toExtraLocalDB()
+    const expected = normalizedExport(source)
+    const target = databases[index]
+    const storage = new SandboxStorage()
+    storage.copyFrom(target.storage)
+    const preview = new ZzzDatabase(slot, storage)
+    preview.importZOOD(
+      JSON.parse(JSON.stringify(source.exportZOOD())),
+      false,
+      false
+    )
+    expect(summary(target)).toEqual([`Inventory ${slot}`, 1, slot, 1])
+    act(() => {
+      preview.swapStorage(target)
+      setDatabase(index, preview)
+      preview.toExtraLocalDB()
+    })
+    expect(summary(app.result.current.databases[index])).toEqual([
+      'Inventory 4',
+      1,
+      4,
+      1,
+    ])
+    app.unmount()
+
+    const reload = openApp()
+    const imported = reload.result.current.databases[index]
+    expect(normalizedExport(imported)).toEqual(expected)
+    expectSavedBuild(imported)
+    const backup = JSON.stringify(imported.exportZOOD())
+    imported.clear()
+    imported.toExtraLocalDB()
+    reload.unmount()
+
+    const afterReset = openApp()
+    const empty = afterReset.result.current.databases[index]
+    expect(summary(empty)).toEqual([`Database ${slot}`, 0, 0, 0])
+    expect(normalizedExport(afterReset.result.current.databases[3])).toEqual(
+      expected
+    )
+    empty.importZOOD(JSON.parse(backup), false, false)
+    empty.toExtraLocalDB()
+    afterReset.unmount()
+
+    const restored = openApp()
+    const recovered = restored.result.current.databases[index]
+    expect(normalizedExport(recovered)).toEqual(expected)
+    expectSavedBuild(recovered)
+    restored.unmount()
+  }
+)
+
+it('switches inventories without opening unrelated slots and retains edits on both sides', () => {
+  populate(1)
+  const reads = vi.spyOn(Storage.prototype, 'getItem')
+  const app = openApp()
+  const { database, databases, setDatabase } = app.result.current
+  const target = databases[3]
+  saveBuild(database)
+  const expected = normalizedExport(database)
+  target.dbMeta.set({ name: 'Fourth' })
+  target.toExtraLocalDB()
+  act(() => {
+    database.toExtraLocalDB()
+    target.swapStorage(database)
+    setDatabase(3, target)
+  })
+  expect(summary(app.result.current.database)).toEqual(['Fourth', 1, 4, 1])
+  app.unmount()
+  const next = openApp()
+  expect(summary(next.result.current.database)).toEqual(['Fourth', 1, 4, 1])
+  const original = next.result.current.databases[0]
+  expectSavedBuild(original)
+  expect(normalizedExport(original)).toEqual(expected)
+  next.unmount()
+  expect(reads).not.toHaveBeenCalledWith('zzz_extraDatabase_2')
+  expect(reads).not.toHaveBeenCalledWith('zzz_extraDatabase_3')
+})
+
+it('preserves all four saved snapshots on an unchanged visit, including Settings', () => {
+  populate(3)
+  const writes = vi.spyOn(Storage.prototype, 'setItem')
+  const app = openApp()
+  expect(app.result.current.databases.map(summary)).toHaveLength(4)
+  app.unmount()
+  expect(
+    writes.mock.calls
+      .map(([key]) => key)
+      .filter((key) => key.startsWith('zzz_extraDatabase_'))
+  ).toEqual([])
+})
+
+it('migrates a legacy inactive snapshot once, when Settings first reads it', () => {
+  populate(1)
+  const key = 'zzz_extraDatabase_4'
+  const original = loadJsonOrB64GzipFromStorage(key)
+  const legacy = JSON.stringify({
+    ...original,
+    zzz_db_ver: '3',
+    zzz_team_Anby: JSON.stringify({
+      teammates: [{ characterKey: 'Anby' }],
+      frames: [{ tag: { q: 'atk', qt: 'final' } }],
+    }),
+  })
+  localStorage.setItem(key, legacy)
+  const app = openApp()
+  expect(localStorage.getItem(key)).toBe(legacy)
+  const ref = { sheet: 'stat', name: 'atk', dim: 'final' }
+  expect(
+    app.result.current.databases[3].teams.get('Anby')?.frames[0].ref
+  ).toEqual(ref)
+  app.unmount()
+  const migrated = loadJsonOrB64GzipFromStorage(key)
+  expect(migrated.zzz_db_ver).toBe(original.zzz_db_ver)
+  expect(JSON.parse(migrated.zzz_team_Anby).frames[0].ref).toEqual(ref)
+
+  const writes = vi.spyOn(Storage.prototype, 'setItem')
+  const reads = vi.spyOn(Storage.prototype, 'getItem')
+  const next = openApp()
+  expect(
+    next.result.current.databases[3].teams.get('Anby')?.frames[0].ref
+  ).toEqual(ref)
+  expect(summary(next.result.current.databases[3])).toEqual([
+    'Inventory 4',
+    1,
+    4,
+    1,
+  ])
+  next.unmount()
+  expect(writes).not.toHaveBeenCalledWith(key, expect.anything())
+  expect(reads.mock.calls.filter(([name]) => name === key)).toHaveLength(1)
+})
+
+it('keeps the original version and backup if the live database is too new to migrate', () => {
+  populate(1)
+  const backup = localStorage.getItem('zzz_extraDatabase_1')
+  const storage = new DBLocalStorage(localStorage)
+  storage.setDBVersion(999)
+  expect(() => new ZzzDatabase(1, storage)).toThrow('not supported')
+  expect(storage.getDBVersion()).toBe(999)
+  expect(localStorage.getItem('zzz_extraDatabase_1')).toBe(backup)
+})
+
+it.each(slots)(
+  'opens slot %i twice without reading the other inventories until Settings',
+  (active) => {
+    populate(active)
+    const reads = vi.spyOn(Storage.prototype, 'getItem')
+    const home = openApp()
+    expect(summary(home.result.current.database)).toEqual([
+      `Inventory ${active}`,
+      1,
+      active,
+      1,
+    ])
+    home.unmount()
+
+    const reload = openApp()
+    expect(summary(reload.result.current.database)).toEqual([
+      `Inventory ${active}`,
+      1,
+      active,
+      1,
+    ])
+    for (const slot of slots)
+      if (slot !== active)
+        expect(reads).not.toHaveBeenCalledWith(`zzz_extraDatabase_${slot}`)
+
+    expect(reload.result.current.databases.map(summary)).toEqual(
+      slots.map((slot) => [`Inventory ${slot}`, 1, slot, 1])
+    )
+    reload.unmount()
+  }
+)

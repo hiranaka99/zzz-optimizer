@@ -1,6 +1,5 @@
 import { CardThemed } from '@genshin-optimizer/common/ui'
 import { shouldShowDevComponents } from '@genshin-optimizer/common/util'
-import type { OcrTextLine } from '@genshin-optimizer/zzz/disc-scanner'
 import PhotoCameraIcon from '@mui/icons-material/PhotoCamera'
 import ScreenShareIcon from '@mui/icons-material/ScreenShare'
 import StopIcon from '@mui/icons-material/Stop'
@@ -24,6 +23,7 @@ import { ScanImagePreview } from './ScanImagePreview'
 import { ScanInfoModal } from './ScanInfoModal'
 import type { CapturePhase } from './useGameCapture'
 import { CAPTURE_INTERVAL_MS } from './useGameCapture'
+import type { ScanPreview } from './useHandleScanningQueue'
 
 const InputInvis = styled('input')({
   display: 'none',
@@ -90,14 +90,7 @@ export type DiscScanPanelProps = {
   capturePhase: CapturePhase | null
   captureDeadlineAt: number | null
   onToggleCapture: () => void
-  preview?: {
-    fileName?: string
-    imageURL: string
-    imageWidth: number
-    imageHeight: number
-    ocrLines: OcrTextLine[]
-    debugImgs?: Record<string, string>
-  }
+  preview?: ScanPreview
   queueTotal: number
   processedNum: number
   scanningNum: number
@@ -185,19 +178,13 @@ export function DiscScanPanel({
               />
             ))}
 
-          {preview?.imageURL && (
+          {preview && (
             <Box
               sx={{
                 width: '100%',
               }}
             >
-              <ScanImagePreview
-                imageURL={preview.imageURL}
-                imageWidth={preview.imageWidth}
-                imageHeight={preview.imageHeight}
-                ocrLines={preview.ocrLines}
-                alt={preview.fileName || 'Screenshot to parse for disc values'}
-              />
+              <ScanImagePreview preview={preview} />
             </Box>
           )}
 

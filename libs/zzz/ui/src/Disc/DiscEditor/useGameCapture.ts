@@ -14,7 +14,7 @@ export function useGameCapture({
   onCycleTick,
 }: {
   onShow: () => void
-  onCapture: (file: File) => void
+  onCapture: (panel: ImageData) => void
   queueBusy: boolean
   onCycleTick: () => CycleTickResult
 }) {
@@ -23,8 +23,10 @@ export function useGameCapture({
     null
   )
 
-  const isCapturingRef = useRef(false)
-  const captureStreamRef = useRef<MediaStream | null>(null)
+  const sessionRef = useRef<{
+    controller: AbortController
+    stream?: MediaStream
+  } | null>(null)
   const cycleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const capturePhaseRef = useRef(capturePhase)
@@ -44,29 +46,6 @@ export function useGameCapture({
     }
   }, [])
 
-  const captureFrame = useCallback(
-    async (stream: MediaStream | null) => {
-      if (
-        !stream ||
-        !isCapturingRef.current ||
-        captureStreamRef.current !== stream
-      ) {
-        return
-      }
-      const isSessionActive = () =>
-        isCapturingRef.current && captureStreamRef.current === stream
-      try {
-        const file = await captureFrameFromStream(stream, isSessionActive)
-        if (!file || !isSessionActive()) return
-        playCaptureShutterSound()
-        onCapture(file)
-      } catch (error) {
-        console.error('Failed to capture screenshot:', error)
-      }
-    },
-    [onCapture]
-  )
-
   const scheduleCycleTimer = useCallback(() => {
     clearCycleTimer()
     setCapturePhase('countdown')
@@ -74,13 +53,13 @@ export function useGameCapture({
 
     cycleTimerRef.current = setTimeout(() => {
       cycleTimerRef.current = null
-      if (!isCapturingRef.current) return
       void runCycleTickRef.current()
     }, CAPTURE_INTERVAL_MS)
   }, [clearCycleTimer])
 
   const runCycleTick = useCallback(async () => {
-    if (!isCapturingRef.current) return
+    const session = sessionRef.current
+    if (!session?.stream) return
     if (capturePhaseRef.current === 'paused') return
 
     if (queueBusy) {
@@ -95,57 +74,65 @@ export function useGameCapture({
       return
     }
 
-    await captureFrame(captureStreamRef.current)
-    if (!isCapturingRef.current) return
-    scheduleCycleTimer()
-  }, [captureFrame, clearCycleTimer, queueBusy, scheduleCycleTimer])
+    const { signal } = session.controller
+    try {
+      const panel = await captureFrameFromStream(session.stream, signal)
+      if (panel && !signal.aborted) {
+        playCaptureShutterSound()
+        onCapture(panel)
+      }
+    } catch (error) {
+      if (!signal.aborted) console.error('Failed to capture screenshot:', error)
+    }
+    if (!signal.aborted) scheduleCycleTimer()
+  }, [onCapture, clearCycleTimer, queueBusy, scheduleCycleTimer])
 
   runCycleTickRef.current = runCycleTick
 
   const stopCapture = useCallback(() => {
-    isCapturingRef.current = false
     clearCycleTimer()
-
-    const stream = captureStreamRef.current
-    if (stream) {
-      stream.getTracks().forEach((track) => track.stop())
-    }
-    captureStreamRef.current = null
+    sessionRef.current?.controller.abort()
+    sessionRef.current?.stream?.getTracks().forEach((track) => track.stop())
+    sessionRef.current = null
     setCapturePhase(null)
     setCaptureDeadlineAt(null)
   }, [clearCycleTimer])
 
   const startCapture = useCallback(async () => {
+    stopCapture()
+    const controller = new AbortController()
+    const { signal } = controller
     try {
-      stopCapture()
-      isCapturingRef.current = true
-
       if (!navigator.mediaDevices?.getDisplayMedia) {
-        isCapturingRef.current = false
         alert(
           'Screen capture is not supported in this browser. Please use a modern browser like Chrome, Firefox, or Edge.'
         )
         return
       }
 
+      sessionRef.current = { controller }
       const stream = await navigator.mediaDevices.getDisplayMedia({
         video: true,
       })
 
-      if (!isCapturingRef.current) {
+      if (signal.aborted) {
         stream.getTracks().forEach((track) => track.stop())
         return
       }
 
-      captureStreamRef.current = stream
+      sessionRef.current.stream = stream
       onShow()
       scheduleCycleTimer()
 
       const videoTrack = stream.getVideoTracks()[0]
       if (videoTrack) {
-        videoTrack.addEventListener('ended', stopCapture, { once: true })
+        videoTrack.addEventListener('ended', stopCapture, {
+          once: true,
+          signal,
+        })
       }
     } catch (error) {
+      if (signal.aborted) return
       console.error('Failed to start screen capture:', error)
       stopCapture()
       if (error instanceof Error && error.name === 'NotAllowedError') {

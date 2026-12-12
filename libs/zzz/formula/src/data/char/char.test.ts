@@ -2425,9 +2425,10 @@ describe('Remielle', () => {
     it('scales with the number of stored Voidflares', () => {
       const one =
         (cond.storedVoidflares.list as readonly string[]).indexOf('1') + 1
-      const [three, single] = [{}, { [cond.storedVoidflares.name]: one }].map(
-        (conds) => specialDmg({ conds })
-      )
+      const three = specialDmg()
+      const single = specialDmg({
+        conds: { [cond.storedVoidflares.name]: one },
+      })
       for (const name of special)
         expect(single[name], name).toBeCloseTo(three[name] / 3)
     })

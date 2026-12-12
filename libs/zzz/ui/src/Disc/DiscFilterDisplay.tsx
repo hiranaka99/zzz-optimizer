@@ -1,13 +1,10 @@
+import { useDataManagerValues } from '@genshin-optimizer/common/database-ui'
 import {
   BootstrapTooltip,
   SolidToggleButtonGroup,
   theme,
 } from '@genshin-optimizer/common/ui'
-import {
-  bulkCatTotal,
-  handleMultiSelect,
-  objKeyMap,
-} from '@genshin-optimizer/common/util'
+import { bulkCatTotal, handleMultiSelect } from '@genshin-optimizer/common/util'
 import type { DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import {
   allDiscMainStatKeys,
@@ -33,7 +30,7 @@ import {
   ToggleButton,
 } from '@mui/material'
 import Stack from '@mui/system/Stack'
-import { Suspense, useMemo } from 'react'
+import { memo, Suspense, useMemo } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { LocationFilterMultiAutocomplete } from '../Character/LocationFilterMultiAutocomplete'
 import { DiscSlotToggle } from '../toggles'
@@ -68,7 +65,7 @@ export function useDiscFilterTotals({
   filteredIds,
   slotKeys,
   disableSlotFilter = false,
-  excludedIds = [],
+  excludedIds,
 }: {
   filteredIds: string[]
   slotKeys: DiscSlotKey[]
@@ -76,9 +73,12 @@ export function useDiscFilterTotals({
   excludedIds?: string[]
 }) {
   const { database } = useDatabaseContext()
-  const filteredIdMap = useMemo(
-    () => objKeyMap(filteredIds, (_) => true),
-    [filteredIds]
+  const allDiscs = useDataManagerValues(database.discs)
+  const swapSlot = disableSlotFilter ? slotKeys[0] : undefined
+  const filtered = useMemo(() => new Set(filteredIds), [filteredIds])
+  const exclusions = useMemo(
+    () => (excludedIds?.length ? new Set(excludedIds) : undefined),
+    [excludedIds]
   )
   return useMemo(() => {
     const catKeys = {
@@ -94,34 +94,33 @@ export function useDiscFilterTotals({
       excludedTotal: ['excluded', 'included'],
     } as const
     return bulkCatTotal(catKeys, (ctMap) =>
-      database.discs.entries.forEach(([id, disc]) => {
-        const { rarity, slotKey, location, setKey, mainStatKey, substats } =
+      allDiscs.forEach((disc) => {
+        // A swap counts only discs that fit the fixed slot.
+        if (disableSlotFilter && disc.slotKey !== swapSlot) return
+        const { id, rarity, slotKey, location, setKey, mainStatKey, substats } =
           disc
         const lock = disc.lock ? 'locked' : 'unlocked'
         const lns = disc.substats.length
         const equipped = location ? 'equipped' : 'unequipped'
-        const excluded = excludedIds.includes(id) ? 'excluded' : 'included'
-        // The slot filter is disabled during artifact swapping, in which case our artifact total displayed by
-        // the filter should reflect only the slot being swapped.
-        if (!disableSlotFilter || disc.slotKey === slotKeys[0]) {
-          ctMap['rarityTotal'][rarity].total++
-          ctMap['slotTotal'][slotKey].total++
-          ctMap['lockedTotal'][lock].total++
-          ctMap['linesTotal'][lns] && ctMap['linesTotal'][lns].total++
-          ctMap['equippedTotal'][equipped].total++
-          ctMap['setTotal'][setKey].total++
-          ctMap['mainStatTotal'][mainStatKey].total++
-          substats.forEach((sub) => {
-            const subKey = sub.key
-            if (!subKey) return
-            ctMap['subStatTotal'][subKey].total++
-            if (filteredIdMap[id]) ctMap['subStatTotal'][subKey].current++
-          })
-          if (location) ctMap['locationTotal'][location].total++
-          ctMap['excludedTotal'][excluded].total++
-        }
+        const excluded = exclusions?.has(id) ? 'excluded' : 'included'
+        const current = filtered.has(id)
+        ctMap['rarityTotal'][rarity].total++
+        ctMap['slotTotal'][slotKey].total++
+        ctMap['lockedTotal'][lock].total++
+        ctMap['linesTotal'][lns] && ctMap['linesTotal'][lns].total++
+        ctMap['equippedTotal'][equipped].total++
+        ctMap['setTotal'][setKey].total++
+        ctMap['mainStatTotal'][mainStatKey].total++
+        substats.forEach((sub) => {
+          const subKey = sub.key
+          if (!subKey) return
+          ctMap['subStatTotal'][subKey].total++
+          if (current) ctMap['subStatTotal'][subKey].current++
+        })
+        if (location) ctMap['locationTotal'][location].total++
+        ctMap['excludedTotal'][excluded].total++
 
-        if (filteredIdMap[id]) {
+        if (current) {
           ctMap['rarityTotal'][rarity].current++
           ctMap['slotTotal'][slotKey].current++
           ctMap['lockedTotal'][lock].current++
@@ -134,24 +133,35 @@ export function useDiscFilterTotals({
         }
       })
     )
-  }, [
-    database.discs.entries,
-    disableSlotFilter,
-    excludedIds,
-    slotKeys,
-    filteredIdMap,
-  ])
+  }, [allDiscs, disableSlotFilter, exclusions, swapSlot, filtered])
 }
 
 export function DiscFilterDisplay({
+  filteredIds,
+  excludedIds,
+  ...props
+}: DiscFilterDisplayProps) {
+  const totals = useDiscFilterTotals({
+    filteredIds,
+    slotKeys: props.filterOption.slotKeys,
+    disableSlotFilter: props.disableSlotFilter,
+    excludedIds,
+  })
+  return <DiscFilterControls {...props} totals={totals} />
+}
+
+// The inventory already has totals for its popovers. Opening its drawer
+// should only mount the controls, without counting every disc again.
+export const DiscFilterControls = memo(function DiscFilterControls({
   filterOption,
   filterOptionDispatch,
-  filteredIds,
   disableSlotFilter = false,
   enableExclusionFilter = false,
-  excludedIds = [],
   columns = 2,
-}: DiscFilterDisplayProps) {
+  totals,
+}: Omit<DiscFilterDisplayProps, 'filteredIds' | 'excludedIds'> & {
+  totals: ReturnType<typeof useDiscFilterTotals>
+}) {
   const { t } = useTranslation(['disc', 'ui'])
   const groupSize = { xs: 12, md: columns === 1 ? 12 : 6 }
 
@@ -182,12 +192,7 @@ export function DiscFilterDisplay({
     subStatTotal,
     locationTotal,
     excludedTotal,
-  } = useDiscFilterTotals({
-    filteredIds,
-    slotKeys: filterOption.slotKeys,
-    disableSlotFilter,
-    excludedIds,
-  })
+  } = totals
   return (
     <Box>
       <Grid container spacing={1}>
@@ -419,4 +424,4 @@ export function DiscFilterDisplay({
       </Grid>
     </Box>
   )
-}
+})

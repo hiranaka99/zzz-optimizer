@@ -1,6 +1,5 @@
 import { useDataManagerValues } from '@genshin-optimizer/common/database-ui'
 import { CardThemed, ModalWrapper } from '@genshin-optimizer/common/ui'
-import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
 import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import { DiscCardObj } from '@genshin-optimizer/zzz/ui'
 import CloseIcon from '@mui/icons-material/Close'
@@ -65,32 +64,15 @@ function DupContent({
 }) {
   const { t } = useTranslation('disc')
   const { database } = useDatabaseContext()
-  const discValuesDirty = useDataManagerValues(database.discs)
-  const dupList = useMemo(() => {
-    const dups = [] as ICachedDisc[][]
-    const discKeys = discValuesDirty && [...database.discs.keys]
-
-    while (discKeys.length !== 0) {
-      const discKey = discKeys.shift()
-      if (!discKey) continue
-      const disc = database.discs.get(discKey)
-      if (!disc) continue
-      const { duplicated } = database.discs.findDups(disc, discKeys)
-      if (!duplicated.length) continue
-      const dupKeys = duplicated
-
-      dups.push(
-        [disc, ...dupKeys].sort((a) =>
-          (database.discs.get(a.location)?.location ?? '') ? -1 : 1
-        )
-      )
-    }
-    return dups
-  }, [database.discs, discValuesDirty])
+  const discs = useDataManagerValues(database.discs)
+  const dupList = useMemo(
+    () => database.discs.findDuplicateGroups(discs),
+    [database.discs, discs]
+  )
   return (
     <Stack spacing={2}>
       {dupList.map((dups) => (
-        <CardThemed key={dups.join()} sx={{ overflowX: 'scroll' }}>
+        <CardThemed key={dups[0].id} sx={{ overflowX: 'scroll' }}>
           <CardContent sx={{ display: 'flex', gap: 1 }}>
             {dups.map((dupDisc) => (
               <Box key={dupDisc.id} sx={{ minWidth: 300 }}>

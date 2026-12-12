@@ -1,4 +1,4 @@
-import type { SolverConfig } from '@genshin-optimizer/game-opt/solver'
+import type { CandidateGroup } from '@genshin-optimizer/game-opt/solver'
 import type { DiscSetKey, DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import { allDiscSetKeys, allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
 import type { CreateSolverConfigArgs } from '.'
@@ -8,7 +8,10 @@ export function rainbowFilter({
   setFilter4,
   wengines,
   discsBySlot,
-}: CreateSolverConfigArgs): SolverConfig<string>['filter'] {
+}: Pick<
+  CreateSolverConfigArgs,
+  'discsBySlot' | 'wengines' | 'setFilter2' | 'setFilter4'
+>): CandidateGroup<string>[] {
   // empty = any set
   setFilter2 = setFilter2.length ? setFilter2 : [...allDiscSetKeys]
   setFilter4 = setFilter4.length ? setFilter4 : [...allDiscSetKeys]
@@ -25,7 +28,8 @@ export function rainbowFilter({
     })
   )
 
-  const result: Set<string>[] = []
+  const engineIds = wengines.map((e) => e.id)
+  const result: CandidateGroup<string>[] = []
 
   function assignSlots(
     index: number,
@@ -53,13 +57,12 @@ export function rainbowFilter({
     for (const set4 of set4Candidates)
       for (const set2 of set2Candidates)
         if (set4 !== set2)
-          result.push(
-            new Set([
-              ...wengines.map((e) => e.id),
-              ...group4.flatMap((s) => idBySlot[s].get(set4)!),
-              ...group2.flatMap((s) => idBySlot[s].get(set2)!),
-            ])
-          )
+          result.push([
+            engineIds,
+            ...allDiscSlotKeys.map(
+              (slot) => idBySlot[slot].get(group4.includes(slot) ? set4 : set2)!
+            ),
+          ])
   }
 
   assignSlots(0, [], [])

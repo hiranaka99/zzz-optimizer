@@ -1,21 +1,21 @@
-import type { OcrTextLine } from '@genshin-optimizer/zzz/disc-scanner'
 import { Box, Stack, Typography } from '@mui/material'
+import { useCallback } from 'react'
+import type { ScanPreview } from './useHandleScanningQueue'
 
-export function ScanImagePreview({
-  imageURL,
-  imageWidth,
-  imageHeight,
-  ocrLines,
-  alt,
-}: {
-  imageURL: string
-  imageWidth: number
-  imageHeight: number
-  ocrLines: OcrTextLine[]
-  alt?: string
-}) {
+export function ScanImagePreview({ preview }: { preview: ScanPreview }) {
+  const { image, imageWidth, imageHeight, ocrLines, fileName } = preview
   const strokeWidth = Math.max(1.5, imageWidth / 500)
   const wordStrokeWidth = Math.max(1, imageWidth / 700)
+  // Only the mounted preview owns a URL. Queued and discarded scans never need one.
+  const attachPreview = useCallback(
+    (element: HTMLImageElement | null) => {
+      if (!element) return
+      const url = URL.createObjectURL(image)
+      element.src = url
+      return () => URL.revokeObjectURL(url)
+    },
+    [image]
+  )
 
   return (
     <Stack
@@ -39,8 +39,8 @@ export function ScanImagePreview({
       >
         <Box
           component="img"
-          src={imageURL}
-          alt={alt}
+          ref={attachPreview}
+          alt={fileName || 'Screenshot to parse for disc values'}
           sx={{
             position: 'absolute',
             inset: 0,

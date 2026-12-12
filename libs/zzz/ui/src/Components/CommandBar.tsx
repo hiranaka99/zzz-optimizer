@@ -18,7 +18,7 @@ import {
 } from '@mui/material'
 import type { ReactNode } from 'react'
 import { useCallback, useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 
 /** Height of the app header, published by the header as a CSS variable. */
 export const HEADER_HEIGHT_VAR = 'var(--zo-header-h, 0px)'
@@ -144,6 +144,7 @@ export function CommandBarCount({
   const { t } = useTranslation('ui')
   return (
     <Typography
+      component="span"
       variant="body2"
       sx={{
         color: 'text.secondary',
@@ -151,7 +152,11 @@ export function CommandBarCount({
         whiteSpace: 'nowrap',
       }}
     >
-      {count === total ? total : t('countOf', { count, total })}
+      {count === total ? (
+        <strong>{count}</strong>
+      ) : (
+        <Trans t={t} i18nKey="countOf" count={count} values={{ total }} />
+      )}
     </Typography>
   )
 }

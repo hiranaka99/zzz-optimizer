@@ -1,6 +1,13 @@
 import type { DBStorage } from '@genshin-optimizer/common/database'
-import { Database, SandboxStorage } from '@genshin-optimizer/common/database'
-import { compressToB64Gzip } from '@genshin-optimizer/common/util'
+import {
+  Database,
+  loadJsonOrB64GzipFromStorage,
+  SandboxStorage,
+} from '@genshin-optimizer/common/database'
+import {
+  compressToB64Gzip,
+  shallowCompareObj,
+} from '@genshin-optimizer/common/util'
 import type { IZenlessObjectDescription, IZZZDatabase } from '../Interfaces'
 import { zzzSource } from '../Interfaces'
 import { DBMetaEntry, DisplayDiscEntry } from './DataEntries/'
@@ -121,6 +128,23 @@ export class ZzzDatabase extends Database {
     this.dataEntries.map((de) => de.exportZOOD(zood))
     return zood as IZZZDatabase & IZenlessObjectDescription
   }
+  previewZOOD(
+    parsed: IZZZDatabase,
+    keepNotInImport: boolean,
+    ignoreDups: boolean
+  ) {
+    const storage = new SandboxStorage()
+    storage.copyFrom(this.storage)
+    const importedDatabase = new ZzzDatabase(this.dbIndex, storage)
+    // Both migration and scanner ID removal mutate the import. Keep the
+    // parsed file intact for the next option change.
+    const importResult = importedDatabase.importZOOD(
+      structuredClone(parsed),
+      keepNotInImport,
+      ignoreDups
+    )
+    return { importedDatabase, importResult }
+  }
   importZOOD(
     zood: IZenlessObjectDescription & IZZZDatabase,
     keepNotInImport: boolean,
@@ -130,7 +154,7 @@ export class ZzzDatabase extends Database {
     const source = zood.source ?? 'Unknown'
     // Some Scanners might carry their own id field, which would conflict with GO dup resolution.
     if (source !== zzzSource) {
-      zood.discs?.forEach((a) => delete (a as unknown as { id?: string }).id)
+      zood.discs?.forEach((a) => delete (a as { id?: string })?.id)
     }
     const result: ImportResult = newImportResult(
       source,
@@ -188,14 +212,21 @@ export class ZzzDatabase extends Database {
   }
   override toExtraLocalDB() {
     const key = `zzz_extraDatabase_${this.storage.getDBIndex()}`
-    const other = new SandboxStorage(undefined, 'zzz')
-    const oldstorage = this.storage
-    this.storage = other
-    this.saveStorage()
-    this.storage = oldstorage
-    localStorage.setItem(
-      key,
-      compressToB64Gzip(Object.fromEntries(other.entries))
-    )
+    // Include only managed entries. The live store also holds other slots,
+    // and team or build changes do not necessarily update dbMeta.lastEdit.
+    const snapshot: Record<string, string> = {}
+    const liveStorage = this.storage
+    try {
+      this.storage = new SandboxStorage(snapshot, 'zzz')
+      this.saveStorage()
+    } finally {
+      this.storage = liveStorage
+    }
+    try {
+      if (shallowCompareObj(snapshot, loadJsonOrB64GzipFromStorage(key))) return
+    } catch {
+      // The live inventory can replace a missing or unreadable backup.
+    }
+    localStorage.setItem(key, compressToB64Gzip(snapshot))
   }
 }

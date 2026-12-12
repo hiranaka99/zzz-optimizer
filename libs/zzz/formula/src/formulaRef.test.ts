@@ -1,3 +1,7 @@
+import {
+  toTag,
+  validateFormulaRef,
+} from '@genshin-optimizer/zzz/formula/validation'
 import { describe, expect, it } from 'vitest'
 import { orderCatalogDimKeys } from './formulaCatalogBuild'
 import {
@@ -5,8 +9,6 @@ import {
   listingJoinId,
   STAT_SHEET,
   sameFormula,
-  toTag,
-  validateFormulaRef,
 } from './formulaRef'
 import { formulaCatalog } from './meta/formulaCatalog'
 
@@ -23,11 +25,14 @@ describe('FormulaRef catalog invariants', () => {
     }
   })
 
-  it('toTag dim lookup matches catalog dim tags with no overlays', () => {
+  it('restores every saved catalog target and resolves its listing tag', () => {
     for (const sheetEntries of Object.values(formulaCatalog)) {
       for (const entry of Object.values(sheetEntries)) {
         for (const dim of Object.keys(entry.dims)) {
-          const tag = toTag({ sheet: entry.sheet, name: entry.name, dim })
+          const target = { sheet: entry.sheet, name: entry.name, dim }
+          const restored = validateFormulaRef(target)
+          expect(restored).toEqual(target)
+          const tag = toTag(restored)
           expect(tag).toBeDefined()
           expect(listingJoinId(tag!)).toBe(listingJoinId(entry.dims[dim]!))
         }
@@ -123,6 +128,19 @@ describe('FormulaRef catalog invariants', () => {
     ).toBeUndefined()
     expect(validateFormulaRef(undefined)).toBeUndefined()
     expect(validateFormulaRef('Anby')).toBeUndefined()
+  })
+
+  it('rejects inherited properties as saved target names or dimensions', () => {
+    expect(
+      validateFormulaRef({
+        sheet: STAT_SHEET,
+        name: 'constructor',
+        dim: 'final',
+      })
+    ).toBeUndefined()
+    expect(
+      validateFormulaRef({ sheet: STAT_SHEET, name: 'atk', dim: 'toString' })
+    ).toBeUndefined()
   })
 
   it('sameFormula ignores dim', () => {

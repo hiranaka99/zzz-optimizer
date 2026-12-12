@@ -1,7 +1,92 @@
 # zzz-solver
 
-This library was generated with [Nx](https://nx.dev).
+The ZZZ solver supplies the legal Drive Disc groups to the shared Game-opt solver.
+Each grouped search prunes candidates inside its workers, where all replacements
+are eligible for the same slots. Unrestricted searches also prune globally.
 
-## Running unit tests
+## Checking the 4+2 regression (#107)
 
-Run `nx test zzz-solver` to execute the unit tests via [Jest](https://jestjs.io).
+Run from the repository root with dependencies installed.
+
+```sh
+node node_modules/vitest/vitest.mjs run --config libs/zzz/solver/vitest.config.mts
+node node_modules/vitest/vitest.mjs run --config libs/game-opt/solver/vitest.config.ts
+```
+
+The ZZZ test runs `createOptimizeConfig` and awaits `Solver.results`. Node worker
+threads run the bundled worker entry point with a Web Worker message adapter.
+The existing Game-opt test exercises the worker directly.
+
+On Node 26.15.0, the direct worker test passed at `ac705c483`. With rainbow
+disabled and no set preferences, the new top-one test gave Astral Voice 10
+points per disc, Bloodwing Nocturne 9 and the W-Engine zero. Only slots 5
+and 6 offered Bloodwing Nocturne.
+
+| Coordinator              | Result                                          | Total | Computed | Skipped | Remaining |
+| ------------------------ | ----------------------------------------------- | ----: | -------: | ------: | --------: |
+| Before (`ac705c483`)     | Empty                                           |     1 |        0 |       1 |         0 |
+| With group-local pruning | 58, Astral Voice 1–4 and Bloodwing Nocturne 5–6 |     1 |        1 |       0 |         0 |
+
+## Benchmarking grouped setup (#108)
+
+Run the solver tests above first. Copy `libs/zzz/solver/benchmark.ts` to the
+same path in a checkout of the corrected baseline (`6e9de215d`). Run these
+commands from each repository root with the same dependencies and Node version.
+
+```sh
+node_modules/.bin/esbuild libs/zzz/solver/benchmark.ts --bundle --platform=node --format=esm --outfile=tmp/solver-setup.mjs
+node tmp/solver-setup.mjs
+```
+
+The fixture resets the development disc generator to seed 42 for each size.
+It uses one W-Engine, top five, ATK + 100 × CRIT Rate (as a fraction), no
+set preferences and no stat limits. Compare the SHA-256 values before using
+the timings. Each digest covers every allocation's ordered lists of eligible
+IDs and its combination count before pruning. The fixture checks the summed
+counts against the coordinator's progress total.
+
+Each timing is the median of seven runs after two warm-ups. Preparation
+builds the slot and set index and enumerates 4+2 groups. The coordinator
+measurement covers synchronous `Solver` construction. The combined column
+uses the elapsed time for both phases in each run. Unrestricted setup covers
+the coordinator with global pruning and no groups.
+
+Formula detachment and candidate conversion happen before timing. A stub
+replaces the browser worker, excluding startup, message cloning and computation.
+Measure time to first progress and end-to-end search separately in the browser.
+
+### Local results
+
+Windows 11 Pro, Ryzen 7 9800X3D, Node 26.15.0, esbuild 0.28.2. Each cell
+shows baseline → indexed setup in milliseconds, with the candidate run first.
+
+| Discs | Group preparation |   Coordinator |      Combined |  Unrestricted |
+| ----: | ----------------: | ------------: | ------------: | ------------: |
+|   500 |      21.92 → 4.49 |  80.41 → 0.91 | 100.69 → 5.65 |   3.86 → 3.97 |
+| 1,000 |      37.52 → 4.03 | 240.23 → 1.52 | 280.05 → 8.70 |  9.81 → 12.28 |
+| 2,000 |     135.54 → 7.09 | 552.41 → 1.42 | 676.23 → 8.41 | 22.27 → 19.23 |
+
+All three digests matched. In order of increasing inventory size, the 9,535,
+14,415 and 14,880 groups represented 4,779,909, 294,498,873 and 18,911,707,035
+combinations. Each group holds seven references to shared ID lists. Callers
+must supply IDs from the corresponding candidate slots and treat the lists
+as read-only. This avoids rebuilding a flat set and rescanning the inventory.
+
+Other tasks saturated the CPU during measurement. Running the baseline first
+also reduced grouped setup at 1,000 and 2,000 discs (293.88 → 7.20 and
+593.48 → 5.83 ms). Unrestricted results were noisier. At 1,000 discs that
+pair took 10.55 → 21.80 ms. Repeating just the unrestricted loop in both
+orders gave 9.23 → 11.00 and 10.48 → 11.84 ms. Recheck on an idle machine
+before drawing conclusions about small differences in global pruning.
+
+A repeat after integrating the worker limit and cancellation changes gave the
+following medians with the corrected baseline first. The three SHA-256 digests
+still matched. Setup uses stub workers throughout this comparison. See
+[the production runs](../../../docs/zzz-performance.md) for click-to-progress
+times, manual worker selection and completion with real browser workers.
+
+| Discs | Group preparation |   Coordinator |      Combined |  Unrestricted |
+| ----: | ----------------: | ------------: | ------------: | ------------: |
+|   500 |      11.66 → 7.37 |  57.95 → 1.04 |  70.00 → 8.42 |   3.32 → 5.17 |
+| 1,000 |      31.07 → 5.06 | 226.31 → 1.47 | 261.83 → 6.46 | 11.99 → 11.22 |
+| 2,000 |      48.74 → 3.75 | 410.38 → 1.25 | 479.10 → 5.03 | 19.37 → 21.54 |

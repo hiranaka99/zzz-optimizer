@@ -1,4 +1,4 @@
-import type { OcrTextLine, Outstanding, Processed } from './processImg'
+import type { Outstanding, Processed, Recognize } from './processImg'
 import { processEntry } from './processImg'
 
 export type { OcrBox, OcrTextLine, OcrWordBox, Processed } from './processImg'
@@ -11,21 +11,17 @@ export type ScanningData = {
 const maxProcessingCount = 3,
   maxProcessedCount = 16
 
-type linesFromImageFunc = (
-  imageData: ImageData,
-  options?: object | undefined
-) => Promise<OcrTextLine[]>
-
 export class ScanningQueue {
   private debug: boolean
-  private linesFromImage: linesFromImageFunc
-  constructor(linesFromImage: linesFromImageFunc, debug = false) {
+  private linesFromImage: Recognize
+  private batch = new AbortController()
+  constructor(linesFromImage: Recognize, debug = false) {
     this.linesFromImage = linesFromImage
     this.debug = debug
   }
   private processed = [] as Processed[]
   private outstanding = [] as Outstanding[]
-  private scanning = [] as Promise<Processed>[]
+  private scanning: { result?: Processed }[] = []
   callback = (() => {}) as (data: ScanningData) => void
 
   addFiles(files: Outstanding[]) {
@@ -35,29 +31,34 @@ export class ScanningQueue {
   processQueue() {
     const numProcessing = Math.min(
       maxProcessedCount - this.processed.length - this.scanning.length,
-      maxProcessingCount - this.scanning.length,
+      maxProcessingCount - this.scanning.filter((job) => !job.result).length,
       this.outstanding.length
     )
-    numProcessing &&
-      this.outstanding.splice(0, numProcessing).map((p) => {
-        const prom = processEntry(p, this.linesFromImage, this.debug)
-        this.scanning.push(prom)
-        prom
-          .then((procesResult) => {
-            const index = this.scanning.indexOf(prom)
-            if (index === -1) return // probably because the queue has been cleared.
-            this.scanning.splice(index, 1)
-            this.processed.push(procesResult)
-            this.processQueue()
-          })
-          .catch(() => {
-            const index = this.scanning.indexOf(prom)
-            if (index === -1) return
-            this.scanning.splice(index, 1)
-            this.processQueue()
-          })
-      })
+    for (const entry of this.outstanding.splice(0, numProcessing)) {
+      const job = {}
+      this.scanning.push(job)
+      void this.scan(entry, job)
+    }
     this.callCB()
+  }
+  private async scan(entry: Outstanding, job: { result?: Processed }) {
+    const result = await processEntry(
+      entry,
+      this.linesFromImage,
+      this.batch.signal,
+      this.debug
+    ).catch(() => undefined)
+    const index = this.scanning.indexOf(job)
+    if (index === -1) return // cleared while processing
+    if (result) job.result = result
+    else this.scanning.splice(index, 1)
+
+    // OCR may finish out of order. Only publish the ready prefix.
+    while (this.scanning[0]?.result) {
+      this.processed.push(this.scanning[0].result)
+      this.scanning.shift()
+    }
+    this.processQueue()
   }
   private callCB() {
     this.callback({
@@ -67,11 +68,13 @@ export class ScanningQueue {
     })
   }
   shiftProcessed(): Processed | undefined {
-    const procesesd = this.processed.shift()
-    if (procesesd) this.processQueue()
-    return procesesd
+    const processed = this.processed.shift()
+    if (processed) this.processQueue()
+    return processed
   }
   clearQueue() {
+    this.batch.abort()
+    this.batch = new AbortController()
     this.processed = []
     this.outstanding = []
     this.scanning = []

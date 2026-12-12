@@ -5,9 +5,49 @@ import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
 import BusinessCenterIcon from '@mui/icons-material/BusinessCenter'
 import type { AutocompleteProps } from '@mui/material'
 import { Box, Skeleton } from '@mui/material'
-import { Suspense, useCallback, useMemo } from 'react'
+import {
+  createContext,
+  type ReactNode,
+  Suspense,
+  useContext,
+  useMemo,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { CharIconCircle } from './CharIconCircleElement'
+
+type LocationOption = GeneralAutocompleteOption<CharacterKey | ''>
+const LocationOptions = createContext<LocationOption[] | null>(null)
+
+function useLocationOptions() {
+  const shared = useContext(LocationOptions)
+  const { t } = useTranslation(['common', 'charNames_gen'])
+  return useMemo<LocationOption[]>(
+    () =>
+      shared ?? [
+        { key: '', label: t('inventory') },
+        ...allCharacterKeys.map((key) => ({
+          key,
+          label: t(`charNames_gen:${key}`),
+        })),
+      ],
+    [shared, t]
+  )
+}
+
+export function LocationOptionsProvider({ children }: { children: ReactNode }) {
+  const options = useLocationOptions()
+  return <LocationOptions value={options}>{children}</LocationOptions>
+}
+
+function toImg(key: CharacterKey | '') {
+  return key === '' ? (
+    <BusinessCenterIcon />
+  ) : (
+    <Box>
+      <CharIconCircle characterKey={key} />
+    </Box>
+  )
+}
 
 export function LocationAutocomplete({
   locKey,
@@ -25,51 +65,7 @@ export function LocationAutocomplete({
   >,
   'options' | 'valueKey' | 'onChange' | 'toImg' | 'renderInput'
 >) {
-  const { t } = useTranslation(['common', 'charNames_gen'])
-  // const { database } = useDatabaseContext()
-
-  const charInDb = useCallback((_: CharacterKey) => true, [])
-  // useCallback(
-  //   (characterKey: CharacterKey) => !!database.chars.get(characterKey),
-  //   [database.chars]
-  // )
-
-  const charIsFavorite = useCallback((_: CharacterKey) => false, [])
-  // useCallback(
-  //   (characterKey: CharacterKey) =>
-  //     database.charMeta.get(characterKey).favorite,
-  //   [database.charMeta]
-  // )
-
-  const options: GeneralAutocompleteOption<CharacterKey | ''>[] = useMemo(
-    () => [
-      {
-        key: '',
-        label: t('inventory'),
-      },
-      ...allCharacterKeys.map(
-        (key): GeneralAutocompleteOption<CharacterKey | ''> => ({
-          key,
-          label: t(`charNames_gen:${key}`),
-          favorite: charIsFavorite(key),
-          color: charInDb(key) ? undefined : 'secondary',
-        })
-      ),
-    ],
-    [charInDb, charIsFavorite, t]
-  )
-
-  const toImg = useCallback(
-    (key: typeof locKey) =>
-      key === '' ? (
-        <BusinessCenterIcon />
-      ) : (
-        <Box sx={{ opacity: charInDb(key) ? undefined : 0.7 }}>
-          <CharIconCircle characterKey={key} />
-        </Box>
-      ),
-    [charInDb]
-  )
+  const options = useLocationOptions()
 
   return (
     <Suspense fallback={<Skeleton variant="text" width={100} />}>

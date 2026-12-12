@@ -22,6 +22,7 @@ import type {
   FormulaRef,
   own,
   Sheet,
+  SpecificDmgTypeKey,
   Src,
 } from '@genshin-optimizer/zzz/formula'
 import {
@@ -29,10 +30,9 @@ import {
   getConditional,
   isMember,
   isSharedConditional,
-  type SpecificDmgTypeKey,
   toTag,
   validateFormulaRef,
-} from '@genshin-optimizer/zzz/formula'
+} from '@genshin-optimizer/zzz/formula/validation'
 import { z } from 'zod'
 import type { ZzzDatabase } from '../..'
 import { DataManager } from '../DataManager'

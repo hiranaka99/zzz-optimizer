@@ -1,4 +1,7 @@
-import { useDataManagerKeys } from '@genshin-optimizer/common/database-ui'
+import {
+  useDataEntryBase,
+  useDataManagerKeys,
+} from '@genshin-optimizer/common/database-ui'
 import { AnvilIcon } from '@genshin-optimizer/common/svgicons'
 import { Tally } from '@genshin-optimizer/common/ui'
 import { shouldShowDevComponents } from '@genshin-optimizer/common/util'
@@ -77,7 +80,7 @@ const settings: ITab = {
 
 function SettingsChip() {
   const { database } = useDatabaseContext()
-  const { name } = database?.dbMeta.get() ?? 'Database 0'
+  const { name } = useDataEntryBase(database.dbMeta)
   return <Chip label={name} />
 }
 

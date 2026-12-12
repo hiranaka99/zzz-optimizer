@@ -179,13 +179,11 @@ export function DiscEditor({
     scanningNum,
     queueTotal,
     queueBusy,
-    addFiles,
+    addCapture,
     uploadFiles,
     clearQueue,
     clearScannedData,
   } = useHandleScanningQueue(onShow, (scanned) => setDisc(scanned))
-
-  const onCapture = useCallback((file: File) => addFiles([file]), [addFiles])
 
   const isValid = !errors?.length
 
@@ -224,8 +222,10 @@ export function DiscEditor({
     [database.discs, clearEditor, pushSnackbar]
   )
 
+  // An unrecognized screenshot leaves an empty form with no validation errors.
+  const captureReady = isValid && (!scannedData || !!validatedDisc)
   const commitCaptureScan = useCallback((): CycleTickResult => {
-    if (!isValid) return 'pause'
+    if (!captureReady) return 'pause'
     if (validatedDisc) {
       const prevId = prev?.id
       if (prevId) {
@@ -239,7 +239,7 @@ export function DiscEditor({
       }
     }
     return 'proceed'
-  }, [addDisc, isValid, prev?.id, prevEditType, updateDisc, validatedDisc])
+  }, [addDisc, captureReady, prev?.id, prevEditType, updateDisc, validatedDisc])
 
   const {
     capturePhase,
@@ -250,16 +250,16 @@ export function DiscEditor({
     stopCapture: stopGameCapture,
   } = useGameCapture({
     onShow,
-    onCapture,
+    onCapture: addCapture,
     queueBusy,
     onCycleTick: commitCaptureScan,
   })
   useEffect(() => {
-    if (!isValid) return
+    if (!captureReady) return
     if (capturePhase === 'paused' && !queueBusy) {
       scheduleCycleTimer()
     }
-  }, [capturePhase, queueBusy, scheduleCycleTimer, isValid])
+  }, [capturePhase, queueBusy, scheduleCycleTimer, captureReady])
 
   const stopCapture = useCallback(() => {
     stopGameCapture()
@@ -284,15 +284,7 @@ export function DiscEditor({
   const canClearDisc = (): boolean =>
     window.confirm(t('editor.clearPrompt') as string)
 
-  const {
-    fileName,
-    imageURL,
-    imageWidth,
-    imageHeight,
-    ocrLines,
-    debugImgs,
-    texts,
-  } = scannedData ?? {}
+  const texts = scannedData?.texts
   const hasEditorContent = !!scannedData || Object.keys(disc).length > 0
 
   const onCloseModal = useCallback(
@@ -305,10 +297,11 @@ export function DiscEditor({
         return
       }
       stopCapture()
+      clearQueue()
       onClose()
       clearEditor()
     },
-    [t, disc, onClose, clearEditor, stopCapture]
+    [t, disc, onClose, clearEditor, clearQueue, stopCapture]
   )
 
   const onUpload = useCallback(
@@ -519,18 +512,7 @@ export function DiscEditor({
                       capturePhase={capturePhase}
                       captureDeadlineAt={captureDeadlineAt}
                       onToggleCapture={isCapturing ? stopCapture : startCapture}
-                      preview={
-                        imageURL
-                          ? {
-                              fileName,
-                              imageURL,
-                              imageWidth: imageWidth ?? 1,
-                              imageHeight: imageHeight ?? 1,
-                              ocrLines: ocrLines ?? [],
-                              debugImgs,
-                            }
-                          : undefined
-                      }
+                      preview={scannedData}
                       queueTotal={queueTotal}
                       processedNum={processedNum}
                       scanningNum={scanningNum}

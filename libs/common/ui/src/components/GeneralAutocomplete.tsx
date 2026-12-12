@@ -61,6 +61,7 @@ export type GeneralAutocompleteProps<T extends string> =
       | 'value'
     >
 export function GeneralAutocomplete<T extends string>({
+  'aria-label': ariaLabel,
   options,
   valueKey,
   label,
@@ -102,6 +103,7 @@ export function GeneralAutocomplete<T extends string>({
               },
               htmlInput: {
                 ...params.slotProps.htmlInput,
+                'aria-label': ariaLabel,
                 autoComplete: 'new-password', // disable autocomplete and autofill
                 style: { color },
               },

@@ -6,7 +6,7 @@ Pick a **model engine** first: an existing W-Engine with the same specialty and 
 
 ## Steps
 
-1. **Keys.** Add the key to `allWengineKeys` in `libs/zzz/consts/src/wengine.ts`. Add `'<id>': '<Key>'` to `libs/zzz/dm/src/dm/wengine/consts.ts`. The id and key are in `wengineIdMap.json` next to it, which `nx get-hakushin zzz-dm` generates.
+1. **Keys.** Add the key to `allWengineKeys` in `libs/zzz/consts/src/wengine.ts`. Add `'<id>': '<Key>'` to `libs/zzz/dm/src/dm/wengine/consts.ts`. The id and key are in `wengineIdMap.json` next to it. Run `nx run zzz-stats:gen-file` to refresh the map after updating HakushinData.
    _Done when_ both files have the key, in the same order as their neighbours.
 
 2. **Stats.** Run `nx run zzz-stats:gen-file`. It writes `libs/zzz/stats/src/allStat_gen.json` and `libs/zzz/stats/Data/Wengine/<Key>.json`.
@@ -20,9 +20,9 @@ Pick a **model engine** first: an existing W-Engine with the same specialty and 
    - Passives use `registerBuff('passive_<stat>', ...)`, conditionals use `registerBuff('cond_<stat>', ...)`.
    - Read every value as `subscript(phase, dm.<entry>)`. Numbers always come from the stat map, never typed by hand.
    - Gate every buff on the specialty with `cmpSpecialtyAndEquipped` and `showSpecialtyAndEquipped`.
-   _Done when_ every effect in the description has a buff.
+     _Done when_ every effect in the description has a buff.
 
-5. **Formula meta.** Run `nx run zzz-formula:gen-file`. It writes `libs/zzz/formula/src/meta/wengine/<Key>/`. On Windows it also rewrites hundreds of unchanged generated files to LF line endings. `git checkout --` the ones whose `git diff --quiet` is clean.
+5. **Formula meta.** Run `nx run zzz-formula:gen-file`. It writes `libs/zzz/formula/src/meta/wengine/<Key>/`. The first run after a CRLF checkout can normalize generated files to LF. Subsequent runs skip byte-identical files.
    _Done when_ `meta/wengine/<Key>/conditionals.ts` and `buffs.ts` list everything the sheet registers.
 
 6. **UI sheet.** Run `nx g @genshin-optimizer/zzz/formula-ui:gen-sheet wengine <Key>`. Then fill in `libs/zzz/formula-ui/src/wengine/sheets/<Key>.tsx`: phase text, a `fields` block for the passives, and one `conditional` block per conditional.
@@ -35,7 +35,7 @@ Pick a **model engine** first: an existing W-Engine with the same specialty and 
    - Run `nx run zzz-dm-localization:gen-file`, which writes the name and phase descriptions.
    - Add `icon.png` and `big.png` under `libs/zzz/assets/src/gen/wengines/<Key>/`. `nx run zzz-assets:gen-file` copies them from a local dump in `libs/zzz/dm/assets`. Without a dump, add them by hand with an `index.ts` like the model engine's, and register the folder in `wengines/index.ts`.
    - Run `nx run zzz-assets-data:gen-file`.
-   _Done when_ `wengineNames_gen.json` and `AssetsData_gen.json` include the key and `libs/zzz/assets/src/gen/wengines/index.ts` imports it.
+     _Done when_ `wengineNames_gen.json` and `AssetsData_gen.json` include the key and `libs/zzz/assets/src/gen/wengines/index.ts` imports it.
 
 9. **Test.** Add a case to `libs/zzz/formula/src/data/wengine/wengine.test.ts`. Equip the engine at phase 5 on the specialty's agent from `specialtyMap`. Turn each conditional on, and assert the `final` stats each buff changes, with values from the phase-5 text.
    _Done when_ `nx test zzz-formula` and `nx run zzz-formula:typecheck` pass.

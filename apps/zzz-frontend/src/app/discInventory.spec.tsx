@@ -1,0 +1,270 @@
+import { createTestDBStorage } from '@genshin-optimizer/common/database'
+import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
+import { theme } from '@genshin-optimizer/zzz/theme'
+import {
+  DiscFilterDisplay,
+  DiscInventory,
+  useDiscFilterTotals,
+} from '@genshin-optimizer/zzz/ui'
+import type { IDisc } from '@genshin-optimizer/zzz/zood'
+import { ThemeProvider } from '@mui/material'
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
+import { createInstance } from 'i18next'
+import type { ReactNode } from 'react'
+import { I18nextProvider } from 'react-i18next'
+import discNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/discNames_gen.json'
+import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
+import statKey_gen from '../../../../libs/zzz/localization/assets/locales/en/statKey_gen.json'
+import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
+
+const i18n = createInstance()
+beforeAll(async () => {
+  await i18n.init({
+    lng: 'en',
+    resources: { en: { disc, discNames_gen, statKey_gen, ui } },
+  })
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    }
+  )
+})
+afterAll(() => vi.unstubAllGlobals())
+
+function inventory() {
+  const db = new ZzzDatabase(1, createTestDBStorage())
+  const base: IDisc = {
+    setKey: 'AstralVoice',
+    rarity: 'S',
+    slotKey: '4',
+    mainStatKey: 'hp_',
+    level: 0,
+    substats: [
+      { key: 'atk_', upgrades: 1 },
+      { key: 'def_', upgrades: 1 },
+      { key: 'crit_', upgrades: 1 },
+    ],
+    location: '',
+    lock: false,
+    trash: false,
+  }
+  db.discs.set('equipped', {
+    ...base,
+    level: 3,
+    location: 'Nicole',
+    lock: true,
+    substats: [...base.substats, { key: 'pen', upgrades: 1 }],
+  })
+  db.discs.set('spare', base)
+  db.discs.set('otherSlot', {
+    ...base,
+    rarity: 'A',
+    slotKey: '6',
+    substats: base.substats.slice(0, 2),
+  })
+  db.discs.set('otherSet', {
+    ...base,
+    setKey: 'SwingJazz',
+    mainStatKey: 'anomProf',
+    location: 'Anby',
+    lock: true,
+  })
+  return db
+}
+
+function page(
+  database: ZzzDatabase,
+  children: ReactNode = <DiscInventory onEdit={() => {}} />,
+  translations = i18n
+) {
+  return (
+    <I18nextProvider i18n={translations}>
+      <ThemeProvider theme={theme}>
+        <DatabaseContext.Provider
+          value={{ database, databases: [database], setDatabase: () => {} }}
+        >
+          {children}
+        </DatabaseContext.Provider>
+      </ThemeProvider>
+    </I18nextProvider>
+  )
+}
+
+it('relabels equipped and unequipped discs when the language changes with the inventory open', async () => {
+  // The shipped agent catalog only has English names. Give this instance a
+  // second catalog so a stale translation cannot pass via English fallback.
+  const translations = i18n.cloneInstance({
+    forkResourceStore: true,
+    fallbackLng: 'en',
+  })
+  translations.addResources('en', 'common', { inventory: 'Inventory' })
+  translations.addResources('en', 'charNames_gen', {
+    Nicole: 'Nicole',
+    Anby: 'Anby',
+  })
+  translations.addResources('ja', 'common', { inventory: '所持品' })
+  translations.addResources('ja', 'charNames_gen', {
+    Nicole: 'ニコ',
+    Anby: 'アンビー',
+  })
+  render(page(inventory(), undefined, translations))
+  const owners = () =>
+    screen
+      .getAllByRole<HTMLInputElement>('combobox')
+      .map((input) => input.value)
+  expect(owners()).toEqual(['Nicole', 'Inventory', 'Inventory', 'Anby'])
+  await act(async () => {
+    await translations.changeLanguage('ja')
+  })
+  expect(owners()).toEqual(['ニコ', '所持品', '所持品', 'アンビー'])
+})
+
+it('reuses the inventory totals when the matching discs have not changed', () => {
+  const db = inventory()
+  const filteredIds = ['equipped']
+  const { result, rerender } = renderHook(
+    (excludedIds: string[] | undefined) =>
+      useDiscFilterTotals({ filteredIds, slotKeys: ['4'], excludedIds }),
+    {
+      initialProps: undefined as string[] | undefined,
+      wrapper: ({ children }) => page(db, children),
+    }
+  )
+  const totals = result.current
+  expect(totals.setTotal.AstralVoice).toBe('1/3')
+  rerender()
+  expect(result.current).toBe(totals)
+  rerender([])
+  expect(result.current).toBe(totals)
+})
+
+it('updates fixed-slot and exclusion counts when a matching disc is edited', () => {
+  const db = inventory()
+  render(
+    page(
+      db,
+      <DiscFilterDisplay
+        disableSlotFilter
+        enableExclusionFilter
+        excludedIds={['equipped', 'spare', 'otherSlot']}
+        filteredIds={['equipped']}
+        filterOption={{ ...db.displayDisc.get().filterOption, slotKeys: ['4'] }}
+        filterOptionDispatch={() => {}}
+      />
+    )
+  )
+  expect(
+    screen.getByRole('button', { name: '4 1/3' }).hasAttribute('disabled')
+  ).toBe(true)
+  expect(screen.getByRole('button', { name: /excluded 1\/2/i })).toBeTruthy()
+  expect(screen.getByRole('button', { name: /included 0\/1/i })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Locked 1/2' })).toBeTruthy()
+  act(() => {
+    db.discs.set('equipped', { lock: false })
+  })
+  expect(screen.getByRole('button', { name: 'Locked 0/1' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Unlocked 1/2' })).toBeTruthy()
+  act(() => {
+    db.discs.set('equipped', { slotKey: '6', location: '' })
+  })
+  expect(screen.getByRole('button', { name: '4 0/2' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: /excluded 0\/1/i })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Unlocked 0/1' })).toBeTruthy()
+})
+
+function countText(value: string) {
+  return (_: string, element: Element | null) => element?.textContent === value
+}
+
+it('shows the same matches in the inventory and drawer through empty results and reset', async () => {
+  const db = inventory()
+  db.displayDisc.set(({ filterOption }) => ({
+    filterOption: {
+      ...filterOption,
+      slotKeys: ['4'],
+      discSetKeys: ['AstralVoice'],
+      mainStatKeys: ['hp_'],
+      substats: ['crit_', 'atk_'],
+      levelLow: 3,
+      rarity: ['S'],
+      showInventory: false,
+      locked: ['locked'],
+    },
+  }))
+  const { container } = render(page(db))
+  const bar = within(container)
+  const count = bar.getByText(countText('1 of 4'))
+  expect(within(count).getByRole('strong').textContent).toBe('1')
+  expect(bar.getAllByLabelText('Edit Disc')).toHaveLength(1)
+  fireEvent.click(screen.getByText('More filters'))
+  const drawer = within(await screen.findByRole('dialog'))
+  expect(
+    drawer.getByRole('heading', { name: 'Disc Filter 1 of 4' })
+  ).toBeTruthy()
+  expect(drawer.getByRole('button', { name: 'Astral Voice 1/3' })).toBeTruthy()
+  expect(drawer.getByRole('button', { name: 'HP% 1/3' })).toBeTruthy()
+  expect(drawer.getByRole('button', { name: 'CRIT Rate% 1/3' })).toBeTruthy()
+  expect(drawer.getByRole('button', { name: 'ATK% 1/4' })).toBeTruthy()
+  expect(drawer.getByRole('button', { name: 'S 1/3' })).toBeTruthy()
+  expect(drawer.getByRole('button', { name: '4 1/3' })).toBeTruthy()
+  expect(drawer.getByRole('button', { name: 'Locked 1/2' })).toBeTruthy()
+  fireEvent.click(
+    drawer.getByRole('button', { name: 'All Equipped Discs 1/2' })
+  )
+  expect(await bar.findByText(countText('0 of 4'))).toBeTruthy()
+  expect(
+    drawer.getByRole('heading', { name: 'Disc Filter 0 of 4' })
+  ).toBeTruthy()
+  expect(bar.queryAllByLabelText('Edit Disc')).toHaveLength(0)
+  fireEvent.click(drawer.getByText('Reset'))
+  expect(await bar.findAllByLabelText('Edit Disc')).toHaveLength(4)
+  expect(drawer.getByRole('button', { name: 'S 3' })).toBeTruthy()
+})
+
+it('refreshes the drawer after editing a disc and switching databases with overlapping IDs', async () => {
+  const db = inventory()
+  const { container, rerender } = render(page(db))
+  const bar = within(container)
+  fireEvent.click(screen.getByText('More filters'))
+  const drawer = within(await screen.findByRole('dialog'))
+  fireEvent.click(drawer.getByRole('button', { name: 'Locked 2' }))
+  expect(await bar.findByText(countText('2 of 4'))).toBeTruthy()
+  fireEvent.click(drawer.getByLabelText('Close'))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  act(() => {
+    db.discs.set('equipped', { lock: false })
+  })
+  expect(await bar.findByText(countText('1 of 4'))).toBeTruthy()
+  fireEvent.click(screen.getByText('More filters'))
+  const reopened = within(await screen.findByRole('dialog'))
+  expect(
+    reopened.getByRole('heading', { name: 'Disc Filter 1 of 4' })
+  ).toBeTruthy()
+  expect(reopened.getByRole('button', { name: 'Unlocked 0/3' })).toBeTruthy()
+
+  const other = new ZzzDatabase(2, createTestDBStorage())
+  other.discs.set('equipped', db.discs.get('equipped')!)
+  other.discs.set('otherSlot', db.discs.get('otherSlot')!)
+  other.displayDisc.set(({ filterOption }) => ({
+    filterOption: { ...filterOption, slotKeys: ['4'] },
+  }))
+  rerender(page(other))
+  expect(await bar.findByText(countText('1 of 2'))).toBeTruthy()
+  expect(bar.getAllByLabelText('Edit Disc')).toHaveLength(1)
+  expect(
+    reopened.getByRole('heading', { name: 'Disc Filter 1 of 2' })
+  ).toBeTruthy()
+  expect(reopened.getByRole('button', { name: 'A 0/1' })).toBeTruthy()
+  expect(reopened.getByRole('button', { name: 'Unlocked 1/2' })).toBeTruthy()
+})
