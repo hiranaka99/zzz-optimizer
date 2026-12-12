@@ -10,6 +10,7 @@ import {
   allSpecialtyKeys,
   allWengineRarityKeys,
 } from '@genshin-optimizer/zzz/consts'
+import type { IDisplayWengine } from '@genshin-optimizer/zzz/db'
 import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import { getWengineStat } from '@genshin-optimizer/zzz/stats/wengine'
 import { LocationFilterMultiAutocomplete } from '@genshin-optimizer/zzz/ui/character'
@@ -25,6 +26,10 @@ import { Trans, useTranslation } from 'react-i18next'
 export const lockedValues = ['locked', 'unlocked'] as const
 
 const lockedHandler = handleMultiSelect([...lockedValues])
+
+export function ownerFilter(locations: IDisplayWengine['locations']) {
+  return { locations, showEquipped: locations.length === 0 }
+}
 
 /** Per-category totals for the W-Engine filters, as "shown/total" counts. */
 export function useWengineFilterTotals(wengineIds: string[]) {
@@ -165,10 +170,7 @@ export default function WengineFilter({
             totals={locationTotal}
             locations={showEquipped ? [] : locations}
             setLocations={(locations) =>
-              database.displayWengine.set({
-                locations,
-                showEquipped: locations.length === 0,
-              })
+              database.displayWengine.set(ownerFilter(locations))
             }
           />
         </Suspense>

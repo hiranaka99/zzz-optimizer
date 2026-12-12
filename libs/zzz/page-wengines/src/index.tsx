@@ -13,7 +13,7 @@ import {
   allSpecialtyKeys,
   allWengineRarityKeys,
 } from '@genshin-optimizer/zzz/consts'
-import type { WengineSortKey } from '@genshin-optimizer/zzz/db'
+import type { IDisplayWengine, WengineSortKey } from '@genshin-optimizer/zzz/db'
 import { initialWengine } from '@genshin-optimizer/zzz/db'
 import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import type { ActiveFilterChip } from '@genshin-optimizer/zzz/ui/command-bar'
@@ -31,6 +31,7 @@ import { WengineToggle } from '@genshin-optimizer/zzz/ui/toggles'
 import {
   useWengineNames,
   WENGINE_ROW_CARD_HEIGHT_PX,
+  type WengineCopyLabel,
   WengineRowCard,
   wengineFilterConfigs,
   wengineSortConfigs,
@@ -53,6 +54,7 @@ import {
   Suspense,
   useCallback,
   useDeferredValue,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -60,7 +62,10 @@ import {
 import { useTranslation } from 'react-i18next'
 import { useAddedWengine } from './useAddedWengine'
 import { useWengineMove } from './useWengineMove'
-import WengineFilter, { useWengineFilterTotals } from './WengineFilter'
+import WengineFilter, {
+  ownerFilter,
+  useWengineFilterTotals,
+} from './WengineFilter'
 
 const WengineSelectionModal = lazy(() =>
   import('./modals.js').then(({ WengineSelectionModal }) => ({
@@ -95,14 +100,11 @@ export default function PageWengine() {
       specialties: objKeyMap(allSpecialtyKeys, (key) => t(`specialty.${key}`)),
       level: (value: number) => t('card.level', { value }),
       phase: (value: number) => t('ui:phase', { value }),
-      actions: (name: string, level: number, phase: number) => {
-        const copy = { name, level, phase }
-        return {
-          locked: t('card.unlock', copy),
-          unlocked: t('card.lock', copy),
-          edit: t('card.edit', copy),
-        }
-      },
+      actions: (copy: WengineCopyLabel) => ({
+        locked: t('card.unlock', copy),
+        unlocked: t('card.lock', copy),
+        edit: t('card.edit', copy),
+      }),
     }),
     [names, t]
   )
@@ -113,10 +115,12 @@ export default function PageWengine() {
   const displayWengine = useDataEntryBase(database.displayWengine)
   const [searchTerm, setSearchTerm] = useState('')
   const searchInput = useRef<HTMLInputElement>(null)
+  const returnFocusId = useRef('')
   const deferredSearchTerm = useDeferredValue(searchTerm)
 
   const editWengine = useCallback(
     (id: string) => {
+      if (id) returnFocusId.current = id
       database.displayWengine.set({ editWengineId: id })
     },
     [database]
@@ -143,23 +147,35 @@ export default function PageWengine() {
 
   const allWegines = useDataManagerValues(database.wengines)
   const totalWengineNum = allWegines.length
+  const matchesFilters = useMemo(
+    () =>
+      filterFunction(
+        {
+          specialty,
+          rarity,
+          name: deferredSearchTerm,
+          locked,
+          showInventory,
+          showEquipped,
+          locations,
+        },
+        wengineFilterConfigs(names)
+      ),
+    [
+      names,
+      specialty,
+      rarity,
+      deferredSearchTerm,
+      locked,
+      showInventory,
+      showEquipped,
+      locations,
+    ]
+  )
   const wengineIds = useMemo(
     () =>
       allWegines
-        .filter(
-          filterFunction(
-            {
-              specialty,
-              rarity,
-              name: deferredSearchTerm,
-              locked,
-              showInventory,
-              showEquipped,
-              locations,
-            },
-            wengineFilterConfigs(names)
-          )
-        )
+        .filter(matchesFilters)
         .sort(
           sortType === 'name'
             ? (a, b) =>
@@ -172,20 +188,7 @@ export default function PageWengine() {
               )
         )
         .map((key) => key.id),
-    [
-      allWegines,
-      names,
-      collator,
-      specialty,
-      rarity,
-      deferredSearchTerm,
-      locked,
-      showInventory,
-      showEquipped,
-      locations,
-      sortType,
-      ascending,
-    ]
+    [allWegines, names, collator, matchesFilters, sortType, ascending]
   )
   const totals = useWengineFilterTotals(wengineIds)
 
@@ -202,6 +205,12 @@ export default function PageWengine() {
   }
 
   const { editWengineId } = displayWengine
+  useEffect(() => {
+    const id = returnFocusId.current
+    if (!id || editWengineId || wengineIds.includes(id)) return
+    returnFocusId.current = ''
+    if (document.activeElement === document.body) searchInput.current?.focus()
+  }, [editWengineId, wengineIds])
 
   const initial = newWengineKey
     ? initialWengine(newWengineKey)
@@ -227,46 +236,52 @@ export default function PageWengine() {
         },
       })
     }
-    if (rarity.length !== allWengineRarityKeys.length)
+    function drawerChip(
+      key: string,
+      label: string,
+      reset: Partial<IDisplayWengine>
+    ) {
       chips.push({
-        key: 'more:rarity',
-        label: t('disc:chips.rarity', { value: rarity.join(', ') }),
-        onDelete: () => set({ rarity: [...allWengineRarityKeys] }),
+        key: `more:${key}`,
+        label,
+        removeLabel: t('inventory.removeFilter', { label }),
+        onDelete: () => {
+          set(reset)
+          searchInput.current?.focus()
+        },
       })
+    }
+    if (rarity.length !== allWengineRarityKeys.length)
+      drawerChip(
+        'rarity',
+        t('disc:chips.rarity', { value: rarity.join(', ') }),
+        { rarity: [...allWengineRarityKeys] }
+      )
     if (locked.length === 1)
-      chips.push({
-        key: 'more:locked',
-        label: t(
+      drawerChip(
+        'locked',
+        t(
           locked[0] === 'locked'
             ? 'disc:chips.lockedOnly'
             : 'disc:chips.unlockedOnly'
         ),
-        onDelete: () => set({ locked: ['locked', 'unlocked'] }),
-      })
+        { locked: ['locked', 'unlocked'] }
+      )
     if (!showInventory)
-      chips.push({
-        key: 'more:inventory',
-        label: t('disc:chips.hideInventory'),
-        onDelete: () => set({ showInventory: true }),
+      drawerChip('inventory', t('disc:chips.hideInventory'), {
+        showInventory: true,
       })
     if (!showEquipped && !locations.length)
-      chips.push({
-        key: 'more:equipped',
-        label: t('disc:chips.hideEquipped'),
-        onDelete: () => set({ showEquipped: true, locations: [] }),
-      })
+      drawerChip('equipped', t('disc:chips.hideEquipped'), ownerFilter([]))
     if (!showEquipped)
       locations.forEach((lk) =>
-        chips.push({
-          key: `more:loc:${lk}`,
-          label: t('disc:inventory.owners', {
+        drawerChip(
+          `loc:${lk}`,
+          t('disc:inventory.owners', {
             owners: t(`charNames_gen:${lk}`),
           }),
-          onDelete: () => {
-            const remaining = locations.filter((l) => l !== lk)
-            set({ locations: remaining, showEquipped: remaining.length === 0 })
-          },
-        })
+          ownerFilter(locations.filter((l) => l !== lk))
+        )
       )
     return chips
   }, [
@@ -332,6 +347,7 @@ export default function PageWengine() {
               const id = saveWengine(draft)
               if (!id) return
               if (!draft.id) addition.announce(id)
+              else if (!matchesFilters(draft)) addition.announce(id, 'edited')
               closeEditor()
             }}
             onClose={closeEditor}
@@ -430,6 +446,9 @@ export default function PageWengine() {
         <LocationOptionsProvider>
           <InventoryGrid
             ids={wengineIds}
+            onCardFocus={(id) => {
+              returnFocusId.current = id
+            }}
             target={addition.target}
             cardHeight={WENGINE_ROW_CARD_HEIGHT_PX}
             renderCard={(id) => (

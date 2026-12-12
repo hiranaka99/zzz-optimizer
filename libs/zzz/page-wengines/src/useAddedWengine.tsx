@@ -5,7 +5,7 @@ import { getWengineStat } from '@genshin-optimizer/zzz/stats/wengine'
 import { COMMAND_BAR_BOTTOM } from '@genshin-optimizer/zzz/ui/command-bar'
 import { matchesWengineName } from '@genshin-optimizer/zzz/ui/wengine'
 import { Alert, Button, Snackbar } from '@mui/material'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 export function useAddedWengine(
@@ -19,23 +19,33 @@ export function useAddedWengine(
   const addButton = useRef<HTMLButtonElement>(null)
   const [notice, setNotice] = useState<{
     id: string
+    kind: 'added' | 'edited'
     status: 'hidden' | 'visible' | 'reveal'
   }>()
-  const added = database.wengines.get(notice?.id)
+  const noticeId = notice?.id
+  useEffect(() => {
+    if (!noticeId) return
+    return database.wengines.follow(noticeId, (_, reason) => {
+      if (reason === 'remove') setNotice(undefined)
+    })
+  }, [database, noticeId])
+  const added = database.wengines.get(noticeId)
   const hidden = notice?.status === 'hidden'
-  const announce = (id: string) => setNotice({ id, status: 'hidden' })
+  const announce = (id: string, kind: 'added' | 'edited' = 'added') =>
+    setNotice({ id, kind, status: 'hidden' })
+  const edited = notice?.kind === 'edited'
   const dismiss = () => setNotice(undefined)
   const close = () => {
     dismiss()
     addButton.current?.focus({ preventScroll: true })
   }
   const target =
-    added && notice?.status !== 'visible'
+    added && notice && notice.status !== 'visible'
       ? {
           id: added.id,
           reveal: !hidden,
           onVisible: () => {
-            if (hidden) setNotice({ id: added.id, status: 'visible' })
+            if (hidden) setNotice({ ...notice, status: 'visible' })
             else dismiss()
           },
         }
@@ -55,7 +65,7 @@ export function useAddedWengine(
           ? include(filters.locations, copy.location)
           : filters.locations,
     }))
-    setNotice({ id: copy.id, status: 'reveal' })
+    if (notice) setNotice({ ...notice, status: 'reveal' })
   }
   const message = (
     <div aria-live="polite" aria-atomic="true" style={{ position: 'fixed' }}>
@@ -77,7 +87,9 @@ export function useAddedWengine(
           <Alert
             role="presentation"
             severity="success"
-            closeText={t('inventory.dismissAdded')}
+            closeText={t(
+              edited ? 'inventory.dismissEdited' : 'inventory.dismissAdded'
+            )}
             onClose={close}
             sx={{
               alignItems: 'center',
@@ -85,7 +97,9 @@ export function useAddedWengine(
               color: 'text.primary',
             }}
           >
-            {t('inventory.added', { name: names[added.key] })}
+            {t(edited ? 'inventory.edited' : 'inventory.added', {
+              name: names[added.key],
+            })}
             {hidden && (
               <Button
                 size="small"
@@ -93,7 +107,7 @@ export function useAddedWengine(
                 sx={{ ml: 1, minHeight: 44 }}
                 onClick={() => show(added)}
               >
-                {t('inventory.showAdded')}
+                {t(edited ? 'inventory.showEdited' : 'inventory.showAdded')}
               </Button>
             )}
           </Alert>

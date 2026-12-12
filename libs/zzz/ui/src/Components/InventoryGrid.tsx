@@ -13,16 +13,22 @@ const gap = 8
 const minWidth = 300
 const overscan = 3
 
+function commandBarInset(item: Element) {
+  return Number.parseFloat(getComputedStyle(item).scrollMarginTop) || 0
+}
+
 // Keep the full scroll range, but only mount cards near the viewport.
 export function InventoryGrid({
   ids,
   cardHeight,
   renderCard,
+  onCardFocus,
   target,
 }: {
   ids: readonly string[]
   cardHeight: number
   renderCard: (id: string) => ReactNode
+  onCardFocus?: (id: string) => void
   target?: {
     id: string
     reveal: boolean
@@ -71,14 +77,24 @@ export function InventoryGrid({
         1,
         Math.floor((node.clientWidth + gap) / (minWidth + gap))
       )
-      if (next !== columns || previousHeight !== window.innerHeight) {
+      const active = node.querySelector(':scope > li:focus-within')
+      const inset = active ? commandBarInset(active) : 0
+      const index = Number(active?.getAttribute('aria-posinset')) - 1
+      const top = previousTop + Math.floor(index / columns) * pitch
+      // The command bar's ResizeObserver may publish its new height after
+      // the window resize, even when the column count has already settled.
+      if (
+        next !== columns ||
+        previousHeight !== window.innerHeight ||
+        (active && top < inset)
+      ) {
         // Check visibility before the resize. The toolbar may have wrapped
         // and pushed a previously visible card past the new viewport edge.
-        const active = node.querySelector(':scope > li:focus-within')
-        const index = Number(active?.getAttribute('aria-posinset')) - 1
-        const top = previousTop + Math.floor(index / columns) * pitch
         if (active && top >= 0 && top < previousHeight) {
-          const target = Math.min(top, window.innerHeight - pitch)
+          const target = Math.max(
+            inset,
+            Math.min(top, window.innerHeight - pitch)
+          )
           const y =
             window.scrollY +
             node.getBoundingClientRect().top +
@@ -123,8 +139,7 @@ export function InventoryGrid({
     } else {
       // Overscan mounts rows outside the visible part of the window.
       const { top, bottom } = item.getBoundingClientRect()
-      const inset =
-        Number.parseFloat(getComputedStyle(item).scrollMarginTop) || 0
+      const inset = commandBarInset(item)
       if (top < inset || bottom > window.innerHeight) return
     }
     target.onVisible()
@@ -163,12 +178,14 @@ export function InventoryGrid({
           <li
             key={id}
             ref={id === target?.id ? targetRow : undefined}
-            onFocus={() => setFocusedId(id)}
+            onFocus={() => {
+              setFocusedId(id)
+              onCardFocus?.(id)
+            }}
             aria-posinset={index + 1}
             aria-setsize={ids.length}
             style={{
-              scrollMarginTop:
-                id === target?.id ? COMMAND_BAR_BOTTOM : undefined,
+              scrollMarginTop: COMMAND_BAR_BOTTOM,
               gridRow: 1 + Math.floor(index / columns),
               gridColumn: 1 + (index % columns),
             }}

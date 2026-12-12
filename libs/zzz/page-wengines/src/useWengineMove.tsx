@@ -2,7 +2,7 @@ import type { LocationKey } from '@genshin-optimizer/zzz/consts'
 import type { ICachedWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import { Alert, Button, Snackbar } from '@mui/material'
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 type Move = {
@@ -67,6 +67,17 @@ export function useWengineMove() {
   )
 
   const move = typeof notice === 'object' ? notice : undefined
+  useEffect(() => {
+    if (!move) return
+    // IDs can be reused even before React renders the removal.
+    return move.database.wengines.followAny((id, reason) => {
+      if (
+        reason === 'remove' &&
+        (id === move.moved.id || id === move.displacedId)
+      )
+        setNotice(undefined)
+    })
+  }, [move])
   const moveNotice = notice && (!move || move.database === database) && (
     <Snackbar
       open

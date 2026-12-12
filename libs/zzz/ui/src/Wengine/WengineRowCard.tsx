@@ -32,6 +32,8 @@ import { DeferredGameTooltip } from '../GameTooltip/GameTooltip'
 // 80px art, 44px touch controls and the card's padding and rim.
 export const WENGINE_ROW_CARD_HEIGHT_PX = 148
 
+export type WengineCopyLabel = { name: string; level: number; phase: number }
+
 /**
  * Compact horizontal W-Engine card for the inventory grid.
  * Keeps the actions of the full card (equip, lock, edit) at about a third of its height.
@@ -49,11 +51,7 @@ export const WengineRowCard = memo(function WengineRowCard({
     level: (value: number) => string
     phase: (value: number) => string
     location: string
-    actions: (
-      name: string,
-      level: number,
-      phase: number
-    ) => {
+    actions: (copy: WengineCopyLabel) => {
       edit: string
       locked: string
       unlocked: string
@@ -202,7 +200,7 @@ export const WengineRowCard = memo(function WengineRowCard({
           database.wengines.set(wengineId, ({ lock }) => ({ lock: !lock }))
         }
         onEdit={onEdit && (() => onEdit(wengineId))}
-        labels={labels.actions(labels.names[key], level, phase)}
+        labels={labels.actions({ name: labels.names[key], level, phase })}
       />
     </ZCard>
   )

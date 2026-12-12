@@ -330,6 +330,7 @@ Chunky, filled and easy to hit.
 - **Filter pills:** `FilterPopoverButton` is a small outlined pill with a trailing chevron that opens a popover (Slate Card, 380px wide by default) holding one filter control. Idle, it is Steel Grey. With values selected it turns Cobalt, gets a 12% Cobalt wash, and shows a solid Cobalt count badge (18px tall, 11px bold).
 - **More filters:** `FilterDrawerButton` is the same pill with a tune icon. It opens a 480px right-hand drawer in Slate Card holding the page's full filter panel. The drawer has a sticky header with a Subtitle title, a red Reset and a close button.
 - **Active-filter chips:** a second line led by "Filtering" in Body Small secondary text, then one small removable chip per active filter in 45% Header Indigo, then a Clear all text button when more than one filter is on.
+- **W-Engine exceptions:** keep the More filters label white with a secondary-text outline in both states for at least 4.5:1 contrast against the sticky bar. The badge and wash indicate active drawer filters. Show Clear all even for one filter. When there are no matches, put the single Clear all action beside the empty results message.
 - **Count:** `CommandBarCount` shows the total, or "N of M" when filtered, in Body Small secondary text with tabular figures.
 - **Search:** `CommandBarSearch` is a small outlined field 32px tall and 200px wide, with a leading search icon.
 - **Optimize variant:** the bar holds the agent button (element-coloured, with the agent's portrait) and the target row. Its second line holds the Setup and Optimize & Builds tabs (32px tall) and, on Setup, a jump row of text buttons. A highlighted jump link (the section in view) is bold Cobalt on a 14% Cobalt wash.
@@ -340,7 +341,7 @@ Chunky, filled and easy to hit.
 - **Padding:** 16px `CardContent` (8px below `sm`). Headings carry a leading icon at the same optical size as the heading text.
 
 ### Row cards
-`DiscRowCard` (156px tall) and `WengineRowCard` (132px tall) are the compact inventory items. Each is about a third of the height of the full card and keeps its equip, lock and edit actions.
+`DiscRowCard` (156px tall) and `WengineRowCard` (148px tall) are the compact inventory items. Each is about a third of the height of the full card and keeps its equip, lock and edit actions. Preserve the 44px touch targets on coarse pointers when sizing the W-Engine row.
 - **Surface:** a sunken `ZCard` (`bgt="dark"`) with 8px padding, laid out as a two-column grid.
 - **Art:** an 80px circle ringed 3px in the rank colour. The level sits at the bottom in a small pill of 85% black, 12px bold.
 - **Text:** the set or engine name in bold, small caption metadata in secondary text, and the main stat in the rank colour. Substats sit in two columns of Body Small with stat icons and tabular values.

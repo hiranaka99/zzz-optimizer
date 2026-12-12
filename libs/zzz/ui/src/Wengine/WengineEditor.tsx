@@ -4,6 +4,7 @@ import { shallowCompareObj } from '@genshin-optimizer/common/util'
 import { FieldDisplayList } from '@genshin-optimizer/game-opt/sheet-ui'
 import { rarityDefIcon } from '@genshin-optimizer/zzz/assets/common'
 import { wengineAsset } from '@genshin-optimizer/zzz/assets/wengines'
+import { maxLevel } from '@genshin-optimizer/zzz/consts'
 import type { ICachedWengine } from '@genshin-optimizer/zzz/db'
 import { useDatabaseContext, useWengine } from '@genshin-optimizer/zzz/db-ui'
 import { Translate } from '@genshin-optimizer/zzz/i18n/translate'
@@ -23,11 +24,11 @@ import {
   IconButton,
   Typography,
 } from '@mui/material'
-import { type JSX, type Ref, useId, useRef, useState } from 'react'
+import { type JSX, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LocationAutocomplete } from '../Character/LocationAutocomplete'
 import { StatDisplay } from '../Character/StatDisplay'
-import { LevelSelect, levelSelection } from '../LevelSelect'
+import { type LevelDraft, LevelSelect, levelSelection } from '../LevelSelect'
 import { PhaseDropdown } from './PhaseDropdown'
 import { WengineSelectionModal } from './WengineSelectionModal'
 import { WengineSubstatDisplay } from './WengineSubstatDisplay'
@@ -71,27 +72,33 @@ function LiveEditor({ wengineId, ...props }: LiveEditorProps) {
 
 function DraftEditor({ initial, onSave, onClose }: DraftEditorProps) {
   const { t } = useTranslation('page_wengine')
-  const [draft, setDraft] = useState(initial)
-  const levelInput = useRef<HTMLInputElement>(null)
+  const [selected, setSelected] = useState(initial)
+  const [levelText, setLevelText] = useState(String(initial.level))
+  const level = Number(levelText)
+  const valid = Number.isInteger(level) && level >= 1 && level <= maxLevel
+  // Keep the explicit promotion at a shared boundary unless the level changes.
+  const draft =
+    valid && level !== selected.level
+      ? { ...selected, level, modification: levelSelection(level).milestone }
+      : selected
   const dismiss = () => {
-    // NumberInputLazy commits on blur or Enter. Escape can precede both.
-    const level = levelInput.current?.valueAsNumber ?? draft.level
-    const modification =
-      level === draft.level
-        ? draft.modification
-        : levelSelection(level).milestone
-    const dirty = !shallowCompareObj({ ...draft, level, modification }, initial)
+    const dirty = !valid || !shallowCompareObj(draft, initial)
     if (!dirty || window.confirm(t('editor.discard'))) onClose()
   }
   return (
     <WengineEditorBody
       footer
-      levelInput={levelInput}
+      levelDraft={{
+        value: levelText,
+        onChange: setLevelText,
+        error: valid ? undefined : t('editor.invalidLevel', { maxLevel }),
+      }}
       saved={initial}
       wengine={draft}
-      wengineDispatch={(changes) =>
-        setDraft((prev) => ({ ...prev, ...changes }))
-      }
+      wengineDispatch={(changes) => {
+        if (changes.level !== undefined) setLevelText(String(changes.level))
+        setSelected((prev) => ({ ...prev, ...changes }))
+      }}
       onSave={() => onSave(draft)}
       onClose={dismiss}
     />
@@ -106,13 +113,13 @@ function WengineEditorBody({
   footer,
   onClose,
   extraButtons,
-  levelInput,
+  levelDraft,
 }: Omit<LiveEditorProps, 'wengineId'> & {
   wengine: ICachedWengine
   saved: ICachedWengine
   wengineDispatch: (changes: Partial<ICachedWengine>) => void
   onSave?: () => void
-  levelInput?: Ref<HTMLInputElement>
+  levelDraft?: LevelDraft
 }) {
   const { t } = useTranslation(['page_wengine', 'wengineNames_gen'])
   const { database } = useDatabaseContext()
@@ -262,7 +269,7 @@ function WengineEditorBody({
                   }}
                 >
                   <LevelSelect
-                    inputRef={levelInput}
+                    draft={levelDraft}
                     level={level}
                     milestone={modification}
                     setBoth={({ level, milestone }) =>
@@ -371,7 +378,7 @@ function WengineEditorBody({
                   <Button color="inherit" variant="text" onClick={onClose}>
                     {t('editor.cancel')}
                   </Button>
-                  <Button onClick={onSave}>
+                  <Button onClick={onSave} disabled={!!levelDraft?.error}>
                     {id ? t('editor.save') : t('addWengine')}
                   </Button>
                 </Box>

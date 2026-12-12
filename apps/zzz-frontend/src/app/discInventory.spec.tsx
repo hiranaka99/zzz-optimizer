@@ -443,6 +443,46 @@ it('reveals the full W-Engine name on focus, hover and tap without editing', asy
   expect(screen.queryByRole('dialog')).toBeNull()
 })
 
+it('keeps a focused top row below a taller sticky bar on resize without following offscreen focus', () => {
+  const db = new ZzzDatabase(1, new SandboxStorage())
+  for (let i = 0; i < 80; i++) db.wengines.new(initialWengine('TheVault'))
+  render(page(db, <PageWengine />))
+  const grid = screen.getByRole('list')
+  const pitch =
+    Number.parseFloat(grid.style.gridAutoRows) +
+    Number.parseFloat(grid.style.gap)
+  let gridTop = 90 - 4 * pitch
+  vi.spyOn(grid, 'getBoundingClientRect').mockImplementation(
+    () => new DOMRect(0, gridTop)
+  )
+  fireEvent.scroll(window)
+  const row = screen.getAllByRole('listitem')[4]
+  const edit = within(row).getByRole('button', { name: /^Edit / })
+  act(() => edit.focus())
+  const scroll = vi.spyOn(window, 'scrollTo').mockImplementation((_, y) => {
+    gridTop -= y ?? 0
+  })
+  onTestFinished(() => {
+    scroll.mockRestore()
+  })
+  // jsdom cannot resolve the sticky header + command bar CSS calculation.
+  row.style.scrollMarginTop = '210px'
+  Object.defineProperty(grid, 'clientWidth', {
+    value: 680,
+    configurable: true,
+  })
+  fireEvent.resize(window)
+  expect(gridTop + 2 * pitch).toBeGreaterThanOrEqual(210)
+  expect(document.activeElement).toBe(edit)
+
+  gridTop = -20 * pitch
+  fireEvent.scroll(window)
+  Object.defineProperty(grid, 'clientWidth', { value: 360 })
+  fireEvent.resize(window)
+  expect(gridTop + 4 * pitch).toBeLessThan(0)
+  expect(document.activeElement).toBe(edit)
+})
+
 it('reaches and edits the final W-Engine without mounting the whole inventory', async () => {
   const storage = new SandboxStorage()
   const db = new ZzzDatabase(1, storage)
