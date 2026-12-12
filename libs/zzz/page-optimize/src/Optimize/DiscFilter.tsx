@@ -29,8 +29,9 @@ import {
   Typography,
 } from '@mui/material'
 import { Box } from '@mui/system'
-import { Suspense, useContext } from 'react'
+import { Suspense, useContext, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ActiveDiscFilters } from './ActiveFilters'
 import { DiscLevelFilter } from './DiscLevelFilter'
 import { DiscSetFilter } from './DiscSetFilter'
 
@@ -40,12 +41,18 @@ export function DiscFilter({
   discsBySlot: Record<DiscSlotKey, ICachedDisc[]>
 }) {
   const [show, onOpen, onClose] = useBoolState()
+  const opener = useRef<HTMLButtonElement>(null)
   return (
-    <CardThemed bgt="light">
+    <CardThemed bgt="light" sx={{ minWidth: 0, flexBasis: '24rem' }}>
       <CardContent>
         <Stack spacing={1}>
           <Box
-            sx={{ display: 'flex', gap: 2, justifyContent: 'space-between' }}
+            sx={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: 1,
+              justifyContent: 'space-between',
+            }}
           >
             {allDiscSlotKeys.map((key) => (
               <DiscTypo key={key} discsBySlot={discsBySlot} slotKey={key} />
@@ -57,9 +64,10 @@ export function DiscFilter({
             discsBySlot={discsBySlot}
           />
           {/* TODO: localization */}
-          <Button color="info" fullWidth onClick={onOpen}>
+          <Button ref={opener} color="info" fullWidth onClick={onOpen}>
             Disc Filter Config
           </Button>
+          <ActiveDiscFilters opener={opener} />
         </Stack>
       </CardContent>
     </CardThemed>
