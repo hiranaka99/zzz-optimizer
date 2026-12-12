@@ -1,0 +1,112 @@
+import type { LocationKey } from '@genshin-optimizer/zzz/consts'
+import type { ICachedWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
+import { Alert, Button, Snackbar } from '@mui/material'
+import { useCallback, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+
+type Move = {
+  database: ZzzDatabase
+  from: LocationKey
+  moved: ICachedWengine
+  displacedId: string
+}
+
+function undoMove({ database, from, moved, displacedId }: Move) {
+  // Compare assignments only. A later lock or level edit must survive Undo.
+  const { wengines, chars } = database
+  if (
+    wengines.get(moved.id)?.location !== moved.location ||
+    (displacedId && wengines.get(displacedId)?.location !== from) ||
+    (moved.location &&
+      chars.get(moved.location)?.equippedWengine !== moved.id) ||
+    (from && chars.get(from)?.equippedWengine !== displacedId)
+  )
+    return false
+
+  // From inventory, re-equip the old occupant to send the new one back.
+  // Otherwise the data manager handles the swap when restoring the source.
+  return displacedId && !from
+    ? wengines.set(displacedId, { location: moved.location })
+    : wengines.set(moved.id, { location: from })
+}
+
+export function useWengineMove() {
+  const { database } = useDatabaseContext()
+  const { t } = useTranslation([
+    'page_wengine',
+    'wengineNames_gen',
+    'charNames_gen',
+    'common',
+  ])
+  const [notice, setNotice] = useState<Move | 'undone' | 'stale'>()
+  const saveWengine = useCallback(
+    (draft: ICachedWengine) => {
+      const { location } = draft
+      const original = database.wengines.get(draft.id)
+      const from = original?.location ?? ''
+      const displacedId =
+        (location && database.chars.get(location)?.equippedWengine) ?? ''
+      if (draft.id && (!original || !database.wengines.set(draft.id, draft)))
+        return
+      const id = draft.id || database.wengines.new(draft)
+      const moved = database.wengines.get(id)
+      if (!moved) return
+      if (from !== moved.location)
+        setNotice({ database, from, moved, displacedId })
+      return id
+    },
+    [database]
+  )
+  const moveWengine = useCallback(
+    (id: string, location: LocationKey) => {
+      const original = database.wengines.get(id)
+      if (original) saveWengine({ ...original, location })
+    },
+    [database, saveWengine]
+  )
+
+  const move = typeof notice === 'object' ? notice : undefined
+  const moveNotice = notice && (!move || move.database === database) && (
+    <Snackbar
+      open
+      anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      autoHideDuration={move ? null : 4000}
+      onClose={(_, reason) => {
+        if (reason !== 'clickaway') setNotice(undefined)
+      }}
+    >
+      <Alert
+        severity={notice === 'stale' ? 'warning' : 'success'}
+        onClose={() => setNotice(undefined)}
+        sx={{
+          alignItems: 'center',
+          bgcolor: 'contentNormal.main',
+          color: 'text.primary',
+        }}
+      >
+        {typeof notice === 'string' ? (
+          t(`move.${notice}`)
+        ) : (
+          <>
+            {t('move.summary', {
+              name: t(`wengineNames_gen:${notice.moved.key}`),
+              owner: notice.moved.location
+                ? t(`charNames_gen:${notice.moved.location}`)
+                : t('common:inventory'),
+            })}
+            <Button
+              variant="text"
+              color="inherit"
+              sx={{ minHeight: 44, fontWeight: 700 }}
+              onClick={() => setNotice(undoMove(notice) ? 'undone' : 'stale')}
+            >
+              {t('move.undo')}
+            </Button>
+          </>
+        )}
+      </Alert>
+    </Snackbar>
+  )
+  return { moveWengine, saveWengine, moveNotice }
+}

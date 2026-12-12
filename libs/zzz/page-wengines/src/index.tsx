@@ -60,6 +60,7 @@ import {
 import { useTranslation } from 'react-i18next'
 import { useAddedWengine } from './useAddedWengine'
 import WengineFilter, { useWengineFilterTotals } from './WengineFilter'
+import { useWengineMove } from './useWengineMove'
 
 const WengineSelectionModal = lazy(() =>
   import('./modals.js').then(({ WengineSelectionModal }) => ({
@@ -106,6 +107,7 @@ export default function PageWengine() {
     [names, t]
   )
   const { database } = useDatabaseContext()
+  const { moveWengine, saveWengine, moveNotice } = useWengineMove()
   // Keep the filter state after closing, but defer the first import until needed.
   const [newWengineModalShow, setNewWengineModalShow] = useState<boolean>()
   const displayWengine = useDataEntryBase(database.displayWengine)
@@ -121,7 +123,12 @@ export default function PageWengine() {
   )
 
   const [newWengineKey, setNewWengineKey] = useState<WengineKey>()
-  const addition = useAddedWengine(names, searchTerm, () => setSearchTerm(''))
+  const addition = useAddedWengine(
+    names,
+    searchTerm,
+    () => setSearchTerm(''),
+    !!moveNotice
+  )
 
   const {
     sortType,
@@ -299,7 +306,14 @@ export default function PageWengine() {
   )
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+    <Box
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 1,
+        '& li:focus': { outline: '2px solid currentColor', outlineOffset: 2 },
+      }}
+    >
       <Suspense fallback={false}>
         {newWengineModalShow !== undefined && (
           <WengineSelectionModal
@@ -315,8 +329,9 @@ export default function PageWengine() {
             key={initial.id}
             initial={initial}
             onSave={(draft) => {
-              if (draft.id) database.wengines.set(draft.id, draft)
-              else addition.announce(database.wengines.new(draft))
+              const id = saveWengine(draft)
+              if (!id) return
+              if (!draft.id) addition.announce(id)
               closeEditor()
             }}
             onClose={closeEditor}
@@ -410,6 +425,7 @@ export default function PageWengine() {
         />
         {!compact && addButton}
       </CommandBar>
+      {!initial && !newWengineModalShow && moveNotice}
       {wengineIds.length ? (
         <LocationOptionsProvider>
           <InventoryGrid
@@ -421,6 +437,7 @@ export default function PageWengine() {
                 wengineId={id}
                 labels={labels}
                 onEdit={editWengine}
+                onMove={moveWengine}
               />
             )}
           />

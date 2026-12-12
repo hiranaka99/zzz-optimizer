@@ -11,7 +11,8 @@ import { useTranslation } from 'react-i18next'
 export function useAddedWengine(
   names: Record<WengineKey, string>,
   query: string,
-  clearQuery: () => void
+  clearQuery: () => void,
+  hasMoveNotice: boolean
 ) {
   const { t } = useTranslation('page_wengine')
   const { database } = useDatabaseContext()
@@ -62,12 +63,10 @@ export function useAddedWengine(
         <Snackbar
           open
           anchorOrigin={{
-            vertical: added.location ? 'top' : 'bottom',
+            vertical: hasMoveNotice ? 'top' : 'bottom',
             horizontal: 'right',
           }}
-          sx={
-            added.location ? { '&&': { top: COMMAND_BAR_BOTTOM } } : undefined
-          }
+          sx={hasMoveNotice ? { '&&': { top: COMMAND_BAR_BOTTOM } } : undefined}
           autoHideDuration={hidden ? null : 4000}
           onClose={(_, reason) => {
             if (reason === 'clickaway') return

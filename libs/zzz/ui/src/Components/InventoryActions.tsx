@@ -47,8 +47,9 @@ export function InventoryActions({
   onLockToggle,
   onEdit,
   labels,
-  ...discProps
+  ...equipment
 }: {
+  wengineId?: string
   discId?: string
   discSlotKey?: DiscSlotKey
   location: LocationKey
@@ -64,7 +65,7 @@ export function InventoryActions({
     <Actions>
       <div>
         <LocationAutocomplete
-          {...discProps}
+          {...equipment}
           aria-label={locationLabel}
           locKey={location}
           setLocKey={setLocation}
@@ -74,7 +75,7 @@ export function InventoryActions({
         type="button"
         onClick={onLockToggle}
         title={title}
-        aria-label={discProps.discSlotKey ? title : labels.unlocked}
+        aria-label={equipment.discSlotKey ? title : labels.unlocked}
         aria-pressed={lock}
       >
         {lock ? (

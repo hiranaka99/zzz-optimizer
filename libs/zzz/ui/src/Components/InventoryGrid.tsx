@@ -117,6 +117,7 @@ export function InventoryGrid({
     const item = targetRow.current
     if (!target || !item || restoreY.current !== null) return
     if (target.reveal) {
+      item.tabIndex = -1
       item.focus({ preventScroll: true })
       item.scrollIntoView?.({ block: 'center' })
     } else {
@@ -162,7 +163,6 @@ export function InventoryGrid({
           <li
             key={id}
             ref={id === target?.id ? targetRow : undefined}
-            tabIndex={id === anchorId ? -1 : undefined}
             onFocus={() => setFocusedId(id)}
             aria-posinset={index + 1}
             aria-setsize={ids.length}

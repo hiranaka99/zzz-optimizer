@@ -10,6 +10,7 @@ import {
   wenginePhaseIcon,
 } from '@genshin-optimizer/zzz/assets/wengines'
 import type {
+  LocationKey,
   SpecialtyKey,
   StatKey,
   WengineKey,
@@ -39,6 +40,7 @@ export const WengineRowCard = memo(function WengineRowCard({
   wengineId,
   labels,
   onEdit,
+  onMove,
 }: {
   labels: {
     names: Record<WengineKey, string>
@@ -59,6 +61,7 @@ export const WengineRowCard = memo(function WengineRowCard({
   }
   wengineId: string
   onEdit?: (id: string) => void
+  onMove: (id: string, location: LocationKey) => void
 }) {
   const { database } = useDatabaseContext()
   const wengine = useWengine(wengineId)
@@ -190,11 +193,10 @@ export const WengineRowCard = memo(function WengineRowCard({
         {subKey && <StatRow statKey={subKey} value={wengineStats[subKey]} />}
       </Box>
       <InventoryActions
+        wengineId={wengineId}
         location={location}
         locationLabel={`${labels.location} ${labels.names[key]}`}
-        setLocation={(location) =>
-          database.wengines.set(wengineId, { location })
-        }
+        setLocation={(location) => onMove(wengineId, location)}
         lock={lock}
         onLockToggle={() =>
           database.wengines.set(wengineId, ({ lock }) => ({ lock: !lock }))

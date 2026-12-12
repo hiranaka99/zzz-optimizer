@@ -238,6 +238,110 @@ it('creates one copy only when Add W-Engine is confirmed', async () => {
   ).toBeNull()
 })
 
+it('previews the equipped W-Engine returning to inventory and undoes the inline replacement', () => {
+  const storage = createTestSandboxStorage()
+  const db = new ZzzDatabase(1, storage)
+  const spare = db.wengines.new(initialWengine('TheVault'))
+  const equipped = db.wengines.new({
+    ...initialWengine('LunarPleniluna'),
+    location: 'Nicole',
+  })
+  db.displayWengine.set({ showEquipped: false })
+  renderInventory(db)
+  const picker = () => screen.getByRole('combobox', { name: /The Vault/ })
+  act(() => picker().focus())
+  fireEvent.change(picker(), { target: { value: charNames_gen.Nicole } })
+  expect(
+    screen.getByRole('option', {
+      name: /Nicole.*\[Lunar\] Pleniluna.*to Inventory/,
+    })
+  ).toBeTruthy()
+  expect(db.chars.get('Nicole')?.equippedWengine).toBe(equipped)
+  fireEvent.keyDown(picker(), { key: 'Enter' })
+  expect(db.chars.get('Nicole')?.equippedWengine).toBe(spare)
+  expect(db.wengines.get(equipped)?.location).toBe('')
+  fireEvent.click(screen.getByRole('button', { name: /^Lock \[Lunar\]/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+  const saved = new ZzzDatabase(1, storage)
+  expect(saved.chars.get('Nicole')?.equippedWengine).toBe(equipped)
+  expect(saved.wengines.get(spare)?.location).toBe('')
+  expect(saved.wengines.get(equipped)).toMatchObject({
+    location: 'Nicole',
+    lock: true,
+  })
+})
+
+it('keeps Undo available in the inventory after reopening and closing the editor', async () => {
+  const db = new ZzzDatabase(1, createTestSandboxStorage())
+  const id = db.wengines.new(initialWengine('TheVault'))
+  renderInventory(db)
+  fireEvent.mouseDown(screen.getByRole('combobox', { name: /The Vault/ }))
+  fireEvent.click(screen.getByRole('option', { name: charNames_gen.Nicole }))
+  expect(db.chars.get('Nicole')?.equippedWengine).toBe(id)
+  const editor = within(await startEdit())
+  expect(
+    screen.queryByRole('button', { name: 'Undo', hidden: true })
+  ).toBeNull()
+  fireEvent.click(editor.getByRole('button', { name: 'Lock W-Engine' }))
+  fireEvent.click(editor.getByRole('button', { name: 'Save' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+  expect(db.wengines.get(id)).toMatchObject({ location: '', lock: true })
+  expect(db.chars.get('Nicole')?.equippedWengine).toBe('')
+})
+
+it.each(['Anby', 'Nicole'] as const)(
+  'leaves a later assignment to %s untouched when Undo would overwrite it',
+  (owner) => {
+    const storage = createTestSandboxStorage()
+    const db = new ZzzDatabase(1, storage)
+    const moved = db.wengines.new({
+      ...initialWengine('TheVault'),
+      location: 'Anby',
+    })
+    const other = db.wengines.new(initialWengine('LunarPleniluna'))
+    renderInventory(db)
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: /The Vault/ }))
+    fireEvent.click(screen.getByRole('option', { name: charNames_gen.Nicole }))
+    expect(db.chars.get('Nicole')?.equippedWengine).toBe(moved)
+    expect(db.chars.get('Anby')?.equippedWengine).toBe('')
+    act(() => {
+      db.wengines.set(other, { location: owner })
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(screen.getByRole('alert').textContent).toMatch(
+      /Equipment changed again/
+    )
+    const saved = new ZzzDatabase(1, storage)
+    expect(saved.chars.get(owner)?.equippedWengine).toBe(other)
+    expect(saved.wengines.get(moved)?.location).toBe(
+      owner === 'Anby' ? 'Nicole' : ''
+    )
+  }
+)
+
+it('does not pull a displaced W-Engine back from its new owner', () => {
+  const storage = createTestSandboxStorage()
+  const db = new ZzzDatabase(1, storage)
+  const spare = db.wengines.new(initialWengine('TheVault'))
+  const equipped = db.wengines.new({
+    ...initialWengine('LunarPleniluna'),
+    location: 'Nicole',
+  })
+  renderInventory(db)
+  fireEvent.mouseDown(screen.getByRole('combobox', { name: /The Vault/ }))
+  fireEvent.click(screen.getByRole('option', { name: /Nicole.*to Inventory/ }))
+  act(() => {
+    db.wengines.set(equipped, { location: 'Anby' })
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+  expect(screen.getByRole('alert').textContent).toMatch(
+    /Equipment changed again/
+  )
+  const saved = new ZzzDatabase(1, storage)
+  expect(saved.chars.get('Anby')?.equippedWengine).toBe(equipped)
+  expect(saved.chars.get('Nicole')?.equippedWengine).toBe(spare)
+})
+
 async function startEdit(name: string | RegExp = /^Edit The Vault,/) {
   const edit = screen.getByRole('button', { name })
   await act(async () => edit.focus())
@@ -285,6 +389,45 @@ it('saves edits to the same copy and reopens with the saved level, phase, lock a
     reopened.getByRole('button', { name: 'Lock W-Engine', pressed: true })
   ).toBeTruthy()
   expect(reopened.getByDisplayValue(charNames_gen.Nicole)).toBeTruthy()
+})
+
+it('previews a swap and undoes both assignments after Save without losing the edited level', async () => {
+  const storage = createTestSandboxStorage()
+  const db = new ZzzDatabase(1, storage)
+  const source = db.wengines.new({
+    ...initialWengine('TheVault'),
+    location: 'Anby',
+  })
+  const target = db.wengines.new({
+    ...initialWengine('LunarPleniluna'),
+    location: 'Nicole',
+  })
+  renderInventory(db)
+  const editor = within(await startEdit())
+  const level = editor.getByRole('spinbutton', { name: 'Level' })
+  fireEvent.change(level, { target: { value: '12' } })
+  fireEvent.blur(level)
+  fireEvent.mouseDown(editor.getByRole('combobox', { name: 'W-Engine owner' }))
+  fireEvent.click(
+    screen.getByRole('option', {
+      name: /Nicole.*\[Lunar\] Pleniluna.*to Anby/,
+    })
+  )
+  expect(db.chars.get('Anby')?.equippedWengine).toBe(source)
+  expect(db.chars.get('Nicole')?.equippedWengine).toBe(target)
+  fireEvent.click(editor.getByRole('button', { name: 'Save' }))
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(db.chars.get('Anby')?.equippedWengine).toBe(target)
+  expect(db.chars.get('Nicole')?.equippedWengine).toBe(source)
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+  const saved = new ZzzDatabase(1, storage)
+  expect(saved.wengines.get(source)).toMatchObject({
+    location: 'Anby',
+    level: 12,
+  })
+  expect(saved.wengines.get(target)?.location).toBe('Nicole')
+  expect(saved.chars.get('Anby')?.equippedWengine).toBe(source)
+  expect(saved.chars.get('Nicole')?.equippedWengine).toBe(target)
 })
 
 function watchConfirm() {
@@ -506,7 +649,9 @@ it('preserves the equipped copy through Cancel, Close and backdrop dismissal of 
   })
   fireEvent.mouseDown(owner)
   fireEvent.click(
-    await screen.findByRole('option', { name: charNames_gen.Nicole })
+    await screen.findByRole('option', {
+      name: /Nicole.*\[Lunar\] Pleniluna.*to Inventory/,
+    })
   )
   for (const name of ['Cancel', 'Close W-Engine editor']) {
     fireEvent.click(within(editor).getByRole('button', { name }))
@@ -529,6 +674,33 @@ it('preserves the equipped copy through Cancel, Close and backdrop dismissal of 
     { id: 'equipped', location: 'Nicole' },
   ])
   expect(db.chars.get('Nicole')?.equippedWengine).toBe('equipped')
+})
+
+it('undoes equipping a newly added copy but keeps it in inventory', async () => {
+  const storage = createTestSandboxStorage()
+  const db = new ZzzDatabase(1, storage)
+  const equipped = db.wengines.new({
+    ...initialWengine('LunarPleniluna'),
+    location: 'Nicole',
+  })
+  renderInventory(db)
+  const editor = within(await startAdd())
+  fireEvent.mouseDown(editor.getByRole('combobox', { name: 'W-Engine owner' }))
+  fireEvent.click(screen.getByRole('option', { name: /Nicole.*to Inventory/ }))
+  await act(async () => {
+    fireEvent.click(editor.getByRole('button', { name: 'Add W-Engine' }))
+  })
+  expect(screen.queryByRole('dialog')).toBeNull()
+  const added = db.chars.get('Nicole')?.equippedWengine
+  expect(db.wengines.get(added)?.key).toBe('TheVault')
+  expect(db.wengines.get(equipped)?.location).toBe('')
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+  const saved = new ZzzDatabase(1, storage)
+  expect(saved.wengines.get(added)).toMatchObject({
+    key: 'TheVault',
+    location: '',
+  })
+  expect(saved.chars.get('Nicole')?.equippedWengine).toBe(equipped)
 })
 
 it('closes a pristine Add draft on Escape without saving or asking to discard', async () => {
