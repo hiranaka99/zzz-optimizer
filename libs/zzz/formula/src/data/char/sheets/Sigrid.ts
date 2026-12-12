@@ -37,6 +37,7 @@ const {
   aerialPatrolSpear,
   skyKnight,
   contamination,
+  overflow,
   tempered,
   successfulBlock,
 } = allBoolConditionals(key)
@@ -47,11 +48,23 @@ const tempered_dmg_ = ownBuff.combat.common_dmg_.add(
 const successfulBlock_dazeInc_ = ownBuff.combat.dazeInc_.add(
   successfulBlock.ifOn(percent(dm.successfulBlock.dazeInc_))
 )
-const stages = [
-  'BasicAttackConvergingSpear1stStage',
-  'BasicAttackConvergingSpear2ndStage',
-  'BasicAttackConvergingSpear3rdStage',
-] as const
+const m1_overflow_addlMult_ = ownBuff.combat.addlMult_.add(
+  cmpGE(char.mindscape, 1, overflow.ifOn(percent(dm.m1.overflow_addlMult_)))
+)
+// Each stage has one total. Both final-hit additions use that same Ice Basic hit.
+const stages = (
+  [
+    ['BasicAttackConvergingSpear1stStage', 'stage1_addlMult_'],
+    ['BasicAttackConvergingSpear2ndStage', 'stage2_addlMult_'],
+    ['BasicAttackConvergingSpear3rdStage', 'stage3_addlMult_'],
+  ] as const
+).map(([stage, coefficient]) => ({
+  stage,
+  name: `m6_${coefficient}`,
+  bonus: ownBuff.combat.addlMult_.add(
+    cmpGE(char.mindscape, 6, percent(dm.m6[coefficient]))
+  ),
+}))
 
 const sheet = register(
   key,
@@ -62,7 +75,7 @@ const sheet = register(
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
-    ...stages.map((stage) =>
+    ...stages.map(({ stage, bonus }) =>
       dmgDazeAndAnomOverride(
         dm,
         'basic',
@@ -72,12 +85,13 @@ const sheet = register(
         'atk',
         undefined,
         tempered_dmg_,
-        successfulBlock_dazeInc_
+        successfulBlock_dazeInc_,
+        m1_overflow_addlMult_,
+        bonus
       )
     )
   ),
 
-  // Buffs
   // Only list the bonuses here. The selected stage applies each once.
   registerBuff('tempered_dmg_', tempered_dmg_, undefined, undefined, false),
   registerBuff(
@@ -127,9 +141,25 @@ const sheet = register(
     ownBuff.combat.atk_.add(cmpGE(char.mindscape, 1, percent(dm.m1.atk_)))
   ),
   registerBuff(
+    'm1_overflow_addlMult_',
+    m1_overflow_addlMult_,
+    cmpGE(char.mindscape, 1, 'infer', ''),
+    undefined,
+    false
+  ),
+  registerBuff(
     'm4_common_dmg_',
     ownBuff.combat.common_dmg_.add(
       cmpGE(char.mindscape, 4, skyKnight.ifOn(percent(dm.m4.common_dmg_)))
+    )
+  ),
+  ...stages.map(({ name, bonus }) =>
+    registerBuff(
+      name,
+      bonus,
+      cmpGE(char.mindscape, 6, 'infer', ''),
+      undefined,
+      false
     )
   )
 )

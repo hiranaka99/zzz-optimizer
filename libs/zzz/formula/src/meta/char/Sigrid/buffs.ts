@@ -77,6 +77,17 @@ export const buffs = {
       name: 'm1_atk_',
     },
   },
+  m1_overflow_addlMult_: {
+    sheet: 'Sigrid',
+    name: 'm1_overflow_addlMult_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'addlMult_',
+      sheet: 'Sigrid',
+      name: 'm1_overflow_addlMult_',
+    },
+  },
   m4_common_dmg_: {
     sheet: 'Sigrid',
     name: 'm4_common_dmg_',
@@ -86,6 +97,39 @@ export const buffs = {
       q: 'common_dmg_',
       sheet: 'Sigrid',
       name: 'm4_common_dmg_',
+    },
+  },
+  m6_stage1_addlMult_: {
+    sheet: 'Sigrid',
+    name: 'm6_stage1_addlMult_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'addlMult_',
+      sheet: 'Sigrid',
+      name: 'm6_stage1_addlMult_',
+    },
+  },
+  m6_stage2_addlMult_: {
+    sheet: 'Sigrid',
+    name: 'm6_stage2_addlMult_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'addlMult_',
+      sheet: 'Sigrid',
+      name: 'm6_stage2_addlMult_',
+    },
+  },
+  m6_stage3_addlMult_: {
+    sheet: 'Sigrid',
+    name: 'm6_stage3_addlMult_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'addlMult_',
+      sheet: 'Sigrid',
+      name: 'm6_stage3_addlMult_',
     },
   },
 } as const

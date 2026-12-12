@@ -69,6 +69,14 @@ const sheet = createBaseSheet(key, {
       type: 'fields',
       fields: [buffField('m1_atk_')],
     },
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('overflow'),
+        metadata: cond.overflow,
+        fields: [{ ...buffField('m1_overflow_addlMult_'), showZero: true }],
+      },
+    },
   ],
   perSkillAbility: {
     basic: {
@@ -100,6 +108,16 @@ const sheet = createBaseSheet(key, {
     {
       type: 'fields',
       fields: [{ ...fieldForBuff(buff.m4_common_dmg_), showZero: true }],
+    },
+  ],
+  m6: [
+    {
+      type: 'fields',
+      fields: [
+        buffField('m6_stage1_addlMult_'),
+        buffField('m6_stage2_addlMult_'),
+        buffField('m6_stage3_addlMult_'),
+      ],
     },
   ],
 })

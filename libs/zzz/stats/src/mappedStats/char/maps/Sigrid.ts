@@ -68,6 +68,7 @@ const dm = {
     contamination_common_dmg_: data_gen.abilityParams[3],
   },
   m1: {
+    overflow_addlMult_: data_gen.mindscapeParams[0][1],
     atk_: data_gen.mindscapeParams[0][2],
   },
   m2: {
@@ -75,6 +76,11 @@ const dm = {
   },
   m4: {
     common_dmg_: data_gen.mindscapeParams[3][0],
+  },
+  m6: {
+    stage1_addlMult_: data_gen.mindscapeParams[5][0],
+    stage2_addlMult_: data_gen.mindscapeParams[5][1],
+    stage3_addlMult_: data_gen.mindscapeParams[5][2],
   },
 } as const
 
