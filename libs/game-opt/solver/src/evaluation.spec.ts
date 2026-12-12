@@ -1,13 +1,16 @@
 import {
   addCustomOperation,
+  computeCndRanges,
   custom,
   max,
   min,
+  prepareGroupedGraph,
   prod,
   read,
   sum,
   sumfrac,
 } from '@genshin-optimizer/pando/engine'
+import { compileBound } from './branchBounds.js'
 import { buildCount } from './common.js'
 import { Worker, type WorkerConfig } from './worker.js'
 
@@ -18,6 +21,41 @@ function search(config: WorkerConfig) {
   while (worker.hasWork()) worker.compute()
   return worker
 }
+
+const x = read({ q: 'x' })
+const y = read({ q: 'y' })
+test.each([
+  [sum(x, y), 9],
+  [min(x, y), 4],
+  [max(x, y), 5],
+  [prod(x, y), 20],
+  [sumfrac(x, y), 4 / 7],
+  [sumfrac(prod(-1, x), prod(-1, y)), 4 / 7],
+  [sumfrac(x, prod(-1, y)), Number.POSITIVE_INFINITY],
+  [prod(-1, sumfrac(x, y)), -1 / 6],
+] as const)(
+  'group and generated prefix bounds agree for %o',
+  (node, expected) => {
+    const slots = [
+      [
+        { id: 0, x: 1, y: 3 },
+        { id: 1, x: 4, y: 5 },
+      ],
+    ]
+    const ranges = slots.map(computeCndRanges)
+    const graph = prepareGroupedGraph([node], slots, 'q', [
+      Number.NEGATIVE_INFINITY,
+    ])
+    expect(graph.forGroup(ranges).upperBound(ranges)).toBe(expected)
+    const bound = compileBound(node, 'upper')!
+    const upper = new Function(bound.code + ';return upper')()
+    const args = bound.keys.flatMap((key) => [
+      ranges[0][key].min,
+      ranges[0][key].max,
+    ])
+    expect(upper(...args)).toBe(expected)
+  }
+)
 
 test('checks stat filters before scoring builds outside the objective domain', () => {
   addCustomOperation('positiveBonus', {

@@ -15,8 +15,11 @@ export function compileBound(root: NumTagFree, name: string) {
     return [`l${id}`, `h${id}`]
   }
 
-  function corners(a: Interval, b: Interval, op: '*' | '/'): Interval {
-    const values = a.flatMap((x) => b.map((y) => `${x}${op}${y}`))
+  function corners(a: Interval, b: Interval, op: 'prod' | 'sumfrac'): Interval {
+    // Keep x paired with the same x in the denominator, as in RangePlan.
+    const values = a.flatMap((x) =>
+      b.map((y) => (op === 'prod' ? `${x}*${y}` : `${x}/(${x}+${y})`))
+    )
     return bind(`Math.min(${values})`, `Math.max(${values})`)
   }
 
@@ -61,7 +64,7 @@ export function compileBound(root: NumTagFree, name: string) {
         declarations.push(
           `if(${denominator[0]}<=0 && ${denominator[1]}>=0)return Infinity;`
         )
-        result = corners(a, denominator, '/')
+        result = corners(a, b, 'sumfrac')
         break
       }
       case 'prod': {
@@ -69,7 +72,7 @@ export function compileBound(root: NumTagFree, name: string) {
         for (const arg of node.x) {
           const next = range(arg)
           if (!next) return
-          product = product ? corners(product, next, '*') : next
+          product = product ? corners(product, next, 'prod') : next
         }
         result = product ?? ['1', '1']
         break
