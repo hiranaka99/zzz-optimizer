@@ -1,8 +1,5 @@
 import { useDataEntryBase } from '@genshin-optimizer/common/database-ui'
-import {
-  BootstrapTooltip,
-  SolidToggleButtonGroup,
-} from '@genshin-optimizer/common/ui'
+import { SolidToggleButtonGroup } from '@genshin-optimizer/common/ui'
 import {
   bulkCatTotal,
   handleMultiSelect,
@@ -17,10 +14,10 @@ import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import { getWengineStat } from '@genshin-optimizer/zzz/stats/wengine'
 import { LocationFilterMultiAutocomplete } from '@genshin-optimizer/zzz/ui/character'
 import { WengineRarityToggle } from '@genshin-optimizer/zzz/ui/toggles'
-import BusinessCenterIcon from '@mui/icons-material/BusinessCenter'
+import CheckBoxIcon from '@mui/icons-material/CheckBox'
+import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank'
 import LockIcon from '@mui/icons-material/Lock'
 import LockOpenIcon from '@mui/icons-material/LockOpen'
-import PersonSearchIcon from '@mui/icons-material/PersonSearch'
 import { Button, Chip, Stack, ToggleButton, Typography } from '@mui/material'
 import { Suspense, useMemo } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
@@ -123,7 +120,10 @@ export default function WengineFilter({
           ))}
         </SolidToggleButtonGroup>
         <Button
-          startIcon={<BusinessCenterIcon />}
+          startIcon={
+            showInventory ? <CheckBoxIcon /> : <CheckBoxOutlineBlankIcon />
+          }
+          aria-pressed={showInventory}
           color={showInventory ? 'success' : 'secondary'}
           onClick={() =>
             database.displayWengine.set({
@@ -139,33 +139,37 @@ export default function WengineFilter({
           />
         </Button>
         <Button
-          startIcon={<PersonSearchIcon />}
+          startIcon={
+            showEquipped ? <CheckBoxIcon /> : <CheckBoxOutlineBlankIcon />
+          }
+          aria-pressed={showEquipped}
           color={showEquipped ? 'success' : 'secondary'}
           onClick={() =>
             database.displayWengine.set({
               showEquipped: !showEquipped,
+              locations: [],
             })
           }
         >
           {t('equippedWengine')}{' '}
           <Chip sx={{ ml: 1 }} label={equippedTotal['equipped']} size="small" />
         </Button>
+        <Typography variant="body2" color="text.secondary" role="status">
+          {!showInventory && !showEquipped && !locations.length
+            ? t('restoreScope')
+            : t('chooseOwners')}
+        </Typography>
         <Suspense fallback={null}>
-          <BootstrapTooltip
-            title={showEquipped ? t('locationsTooltip') : ''}
-            placement="top"
-          >
-            <span>
-              <LocationFilterMultiAutocomplete
-                totals={locationTotal}
-                locations={showEquipped ? [] : locations}
-                setLocations={(locations) =>
-                  database.displayWengine.set({ locations })
-                }
-                disabled={showEquipped}
-              />
-            </span>
-          </BootstrapTooltip>
+          <LocationFilterMultiAutocomplete
+            totals={locationTotal}
+            locations={showEquipped ? [] : locations}
+            setLocations={(locations) =>
+              database.displayWengine.set({
+                locations,
+                showEquipped: locations.length === 0,
+              })
+            }
+          />
         </Suspense>
       </Stack>
     </Stack>

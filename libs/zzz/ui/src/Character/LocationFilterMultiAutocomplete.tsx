@@ -63,7 +63,7 @@ export function LocationFilterMultiAutocomplete({
         .map(
           (v): GeneralAutocompleteOption<LocationKey> => ({
             key: v,
-            label: t(v),
+            label: t(`charNames_gen:${v}`),
             favorite: false,
             alternateNames: [v],
           })
