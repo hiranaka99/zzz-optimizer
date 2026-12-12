@@ -23,7 +23,10 @@ type Choice = keyof typeof vortexSelection
 type Field = Choice | 'vortexAttribute' | 'vortexDamage'
 
 function VortexField({ field }: { field: Field }) {
-  const { t } = useTranslation(['char_Velina', 'charNames_gen'])
+  const { t } = useTranslation('char_Velina')
+  // Optimize loads the shared name table before showing the Character Sheet.
+  const agentName = (key: string) =>
+    t(`charNames_gen:${key}`, { defaultValue: key })
   const calc = useZzzCalcContext()
   const setConditional = useContext(SetConditionalContext)
   const { rows } = useCharCatalogRows('Velina', calc)
@@ -47,7 +50,7 @@ function VortexField({ field }: { field: Field }) {
     if (!owner) return t('vortexMissingOwner')
     if (!contributor) return t('vortexMissingContributor')
     if (owner.key !== 'Velina')
-      return t('vortexOtherOwner', { owner: t(`charNames_gen:${owner.key}`) })
+      return t('vortexOtherOwner', { owner: agentName(owner.key) })
     const read = rows
       .find(
         ({ entry }) => entry.name === `vortexDmgInst_${contributor.attribute}`
@@ -58,7 +61,7 @@ function VortexField({ field }: { field: Field }) {
   const options = field === 'vortexOwner' ? owners : contributors
   const choice = field === 'vortexOwner' ? owner : contributor
   if (!options.length) return '—'
-  if (options.length === 1) return t(`charNames_gen:${options[0].key}`)
+  if (options.length === 1) return agentName(options[0].key)
   const { sheet, name } = Velina.conditionals[field]
   return (
     <Box
@@ -80,7 +83,7 @@ function VortexField({ field }: { field: Field }) {
       <option value={0}>{t('vortexChoose')}</option>
       {options.map(({ id, key }) => (
         <option key={key} value={id}>
-          {t(`charNames_gen:${key}`)}
+          {agentName(key)}
         </option>
       ))}
     </Box>

@@ -103,11 +103,12 @@ it('binds the consumed attribute to the chosen agent and rejects a replaced cont
 
 // 3.4 in-game phase 1 text, dm-localization/assets/locales/en/wengine_JoyauDore_gen.json.
 // One stack grants the equipper 7% Vortex DMG before the squad AP threshold.
+// With Anby alone, Tea Party cannot increase the baseline.
 it('resolves Joyau Dore on the selected owner only, on both target lists', async () => {
   for (const owner of ['Velina', 'Roxy'] as const) {
     const compare = (stacks: number) =>
       squad(
-        ['Velina', 'Piper', 'Roxy'],
+        owner === 'Velina' ? ['Velina', 'Anby'] : ['Velina', 'Anby', 'Roxy'],
         [
           ...withMember(
             'Velina',
@@ -129,9 +130,9 @@ it('resolves Joyau Dore on the selected owner only, on both target lists', async
     const base = await compare(0)
     const active = await compare(1)
     expect(
-      active(owner).vortexDmgInst_physical / base(owner).vortexDmgInst_physical
+      active(owner).vortexDmgInst_electric / base(owner).vortexDmgInst_electric
     ).toBeCloseTo(owner === 'Velina' ? 1.07 : 1, 8)
-    expect(active('Piper')).toEqual(active(owner))
+    expect(active('Anby')).toEqual(active(owner))
   }
 })
 
@@ -161,4 +162,26 @@ it('scales only with the selected Fire contributor’s buildup stats', async () 
   }
   expect(await damage([], { Soldier11: 55 })).toBeLessThan(base)
   expect(await damage([], { Velina: 55 })).toBe(base)
+})
+
+// CNPRODWin3.4.0 rev. 21230404, #141 timing examples. Five seconds of
+// Burn left gives 1,400%, a fresh Burn gives 1,900%.
+// https://www.hoyolab.com/article/45484490
+it('uses Soldier 11’s Burn from either target list in both application orders', async () => {
+  const compare = async (windFirst: boolean) => {
+    const targets = await squad(
+      ['Soldier11', 'Velina'],
+      [
+        conditionalEntries('anomaly', 'Velina', null)('anomTimePassed', 5),
+        conditionalEntries(
+          'anomaly',
+          'Soldier11',
+          null
+        )('vortexWindsweptFirst', +windFirst),
+      ]
+    )
+    expect(targets('Velina')).toEqual(targets('Soldier11'))
+    return targets('Velina').vortexDmgInst_fire
+  }
+  expect((await compare(true)) / (await compare(false))).toBeCloseTo(19 / 14, 8)
 })
