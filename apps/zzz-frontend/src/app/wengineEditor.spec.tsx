@@ -195,6 +195,78 @@ it('confirms the saved copy, keeps the draft on cancel and deletes only that cop
   ).toBeTruthy()
 })
 
+it.each([
+  {
+    lock: true,
+    location: '',
+    reason: 'The saved copy is locked. Unlock it and save before deleting.',
+  },
+  {
+    lock: false,
+    location: 'Nicole',
+    reason:
+      'The saved copy is equipped. Move it to Inventory and save before deleting.',
+  },
+  {
+    lock: true,
+    location: 'Nicole',
+    reason:
+      'The saved copy is locked and equipped. Unlock it, move it to Inventory and save before deleting.',
+  },
+] as const)(
+  'protects the saved copy until changes are saved (lock=$lock, owner=$location)',
+  async ({ lock, location, reason }) => {
+    const storage = createTestSandboxStorage()
+    const db = new ZzzDatabase(1, storage)
+    const id = db.wengines.new({
+      ...initialWengine('TheVault'),
+      lock,
+      location,
+    })
+    const view = renderInventory(db)
+    const editor = within(await startEdit())
+    const name = 'Delete W-Engine'
+    function expectProtected() {
+      expect(editor.getByText(reason)).toBeTruthy()
+      const remove = editor.getByRole<HTMLButtonElement>('button', {
+        name,
+        description: reason,
+      })
+      expect(remove.disabled).toBe(true)
+    }
+    expectProtected()
+    if (lock) {
+      fireEvent.click(
+        editor.getByRole('button', { name: 'Lock W-Engine', pressed: true })
+      )
+      expectProtected()
+    }
+    if (location) {
+      fireEvent.mouseDown(
+        editor.getByRole('combobox', { name: 'W-Engine owner' })
+      )
+      fireEvent.click(
+        await screen.findByRole('option', { name: common.inventory })
+      )
+      expectProtected()
+    }
+    expect(db.wengines.get(id)).toMatchObject({ lock, location })
+    fireEvent.click(editor.getByRole('button', { name: 'Save' }))
+    view.unmount()
+    const reopened = new ZzzDatabase(1, storage)
+    expect(reopened.wengines.get(id)).toMatchObject({
+      lock: false,
+      location: '',
+    })
+    renderInventory(reopened)
+    const saved = within(await startEdit())
+    expect(saved.queryByText(reason)).toBeNull()
+    expect(
+      saved.getByRole<HTMLButtonElement>('button', { name }).disabled
+    ).toBe(false)
+  }
+)
+
 it('keeps a declined Add draft and closes it without a prompt once changes are reversed', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage())
   renderInventory(db)

@@ -23,7 +23,7 @@ import {
   IconButton,
   Typography,
 } from '@mui/material'
-import { type JSX, type Ref, useRef, useState } from 'react'
+import { type JSX, type Ref, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LocationAutocomplete } from '../Character/LocationAutocomplete'
 import { StatDisplay } from '../Character/StatDisplay'
@@ -119,7 +119,11 @@ function WengineEditorBody({
   const { key, level, phase, modification, lock, location, id } = wengine
   const wengineStat = getWengineStat(key)
   const wengineStats = getWengineStats(key, level, phase, modification)
+  const deleteHintId = useId()
+  const protectedCopy = saved.lock || !!saved.location
+  const showDeleteHint = !!onSave && !!saved.id && protectedCopy
   const deleteWengine = () => {
+    if (!saved.id || protectedCopy) return
     const prompt = t('editor.confirmDelete', {
       name: t(`wengineNames_gen:${saved.key}`),
       level: saved.level,
@@ -351,10 +355,11 @@ function WengineEditorBody({
                 <Grid>
                   <Button
                     aria-label={t('editor.delete')}
+                    aria-describedby={showDeleteHint ? deleteHintId : undefined}
                     color="error"
                     size="small"
                     onClick={deleteWengine}
-                    disabled={!!saved.location || saved.lock}
+                    disabled={protectedCopy}
                   >
                     <DeleteForeverIcon />
                   </Button>
@@ -371,6 +376,15 @@ function WengineEditorBody({
                 </Box>
               )}
             </Grid>
+            {showDeleteHint && (
+              <Typography id={deleteHintId} variant="body2" sx={{ mt: 1 }}>
+                {saved.lock && saved.location
+                  ? t('editor.deleteLockedEquipped')
+                  : saved.lock
+                    ? t('editor.deleteLocked')
+                    : t('editor.deleteEquipped')}
+              </Typography>
+            )}
           </CardContent>
         )}
       </CardThemed>
