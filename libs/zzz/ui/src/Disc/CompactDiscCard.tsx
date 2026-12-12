@@ -25,6 +25,7 @@ import { Box, CardActionArea, Skeleton, Typography } from '@mui/material'
 import type { Theme } from '@mui/system'
 import type { ReactNode } from 'react'
 import { Suspense, useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ZCard } from '../Components'
 import { statHighlightSx, statOverlaySx } from '../context'
 import { DiscSetTooltip } from '../GameTooltip'
@@ -40,6 +41,7 @@ export function CompactDiscCard({
   onClick?: () => void
 }) {
   const location = disc?.location
+  const { t } = useTranslation('disc')
 
   const wrapperFunc = useCallback(
     (children: ReactNode) => (
@@ -197,6 +199,7 @@ export function CompactDiscCard({
                             fontSize: '1rem',
                           })}
                           variant="h6"
+                          component="span"
                         >
                           {disc.level}
                         </Typography>
@@ -213,6 +216,7 @@ export function CompactDiscCard({
                   <Typography
                     data-stat={disc.mainStatKey}
                     variant="subtitle1"
+                    component="span"
                     noWrap
                     sx={{
                       ...statHighlightSx(disc.mainStatKey),
@@ -277,7 +281,10 @@ export function CompactDiscCard({
       </Suspense>
     </ZCard>
   ) : (
-    <EmptyCompactCard placeholder={`Disc Slot ${slotKey}`} onClick={onClick} />
+    <EmptyCompactCard
+      placeholder={t('discSlot', { slotKey })}
+      onClick={onClick}
+    />
   )
 }
 
@@ -298,6 +305,7 @@ function SubstatDisplay({
     <Typography
       data-stat={key}
       variant="subtitle1"
+      component="div"
       sx={{
         ...statHighlightSx(key),
         display: 'flex',
