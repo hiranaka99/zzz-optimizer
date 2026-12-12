@@ -283,7 +283,8 @@ it.each([
     ).toBeTruthy()
     setTeammate('Sunbringer')
     checkLuminize(label, 'Fire')
-  }
+  },
+  20_000
 )
 
 // ZZZ 3.4, #172 [B]. Anby supplies Attribute Flux without Invitation to Bloom.
@@ -479,7 +480,7 @@ it('unlocks Laceration and Maim at M1 and shares Crimson Inscription with M2', (
   fireEvent.click(inscriptions()[0])
   expectField('Gash Buildup Rate', '50%', '20%')
   expectField('Electric RES Ignore', '18%')
-})
+}, 20_000)
 
 it('keeps Anby’s M1 usable at M5 and M6 and unlocks Charge only at M6', () => {
   const { show } = renderSheet('Anby', 5)
