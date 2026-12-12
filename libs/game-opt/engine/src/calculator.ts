@@ -118,7 +118,10 @@ export class Calculator<
         if (x.length > 1) {
           const empty = arithmetic[op]([])
           x = x.filter(
-            (x) => x.val !== empty || keepsIdentity(op, val as number, x.meta)
+            (x) =>
+              x.val !== empty ||
+              (op === 'prod' && isNamedMeta(x.meta)) ||
+              (op === 'sum' && this.keepsZeroTerm(val as number, x.meta))
           )
         }
         if (x.length === 1) return wrap(x[0])
@@ -144,6 +147,12 @@ export class Calculator<
         assertUnreachable(op)
     }
   }
+  /** Whether a zero term still helps explain a sum in a formula tooltip. */
+  protected keepsZeroTerm(total: number, term: CalcMeta<Tag_, COp>): boolean {
+    // Keep named terms that explain a multiplier of 1 (within rounding).
+    return Math.abs(total - 1) < 1e-6 && mentionsName(term)
+  }
+
   override markGathered(
     _tag: Tag_,
     entryTag: Tag_,
@@ -211,20 +220,6 @@ function mentionsName<Tag_ extends Tag, COp>(
   meta: CalcMeta<Tag_, COp>
 ): boolean {
   return isNamedMeta(meta) || meta.ops.some(({ meta }) => mentionsName(meta))
-}
-/**
- * Whether an operand equal to `op`'s identity stays in the formula: a named
- * factor of a product that equals 1, or a term that names why a sum is 1
- * (within rounding)
- */
-function keepsIdentity<Tag_ extends Tag, COp>(
-  op: 'sum' | 'prod' | 'min' | 'max' | 'sumfrac',
-  val: number,
-  meta: CalcMeta<Tag_, COp>
-): boolean {
-  if (op === 'prod') return isNamedMeta(meta)
-  if (op === 'sum') return Math.abs(val - 1) < 1e-6 && mentionsName(meta)
-  return false
 }
 function merge<T extends object>(o: T, n: any): T {
   if (o === n) return o

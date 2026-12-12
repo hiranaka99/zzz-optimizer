@@ -1,7 +1,13 @@
-import { prod, subscript } from '@genshin-optimizer/pando/engine'
+import { subscript } from '@genshin-optimizer/pando/engine'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import { mappedStats } from '@genshin-optimizer/zzz/stats'
-import { customDmg, own, ownBuff, registerBuff } from '../../util'
+import {
+  customDmg,
+  own,
+  ownBuff,
+  registerBuff,
+  statScaledBaseDmg,
+} from '../../util'
 import {
   cmpSpecialtyAndEquipped,
   entriesForWengine,
@@ -23,7 +29,7 @@ const sheet = registerWengine(
     { damageType1: 'elemental' },
     cmpSpecialtyAndEquipped(
       key,
-      prod(own.final.atk, subscript(phase, dm.dmg_scaling))
+      statScaledBaseDmg(own.final.atk, subscript(phase, dm.dmg_scaling))
     ),
     { cond: showSpecialtyAndEquipped(key) },
     ownBuff.combat.crit_.add(1)

@@ -1,11 +1,9 @@
 import { crawlObject, layeredAssignment } from '@genshin-optimizer/common/util'
-import { tag } from '@genshin-optimizer/game-opt/engine'
 import {
   cmpEq,
   cmpGE,
   cmpNE,
   constant,
-  max,
   type NumNode,
   prod,
   subscript,
@@ -27,10 +25,9 @@ import {
 } from '@genshin-optimizer/zzz/stats'
 import {
   anomalyDmgAttribute,
-  anomTimePassed,
   type DisorderAttribute,
   disorderBase,
-  disorderTimeMultipliers,
+  timedDisorderMult,
 } from '../common/anomaly'
 import type { DamageType, DmgTag, FormulaArg, Stat } from '../util'
 import {
@@ -43,7 +40,8 @@ import {
   customSheerDmg,
   customShield,
   damageTypes,
-  hitDmgMultQs,
+  hitDmgMult,
+  hitDmgPart,
   listingItem,
   own,
   ownBuff,
@@ -83,20 +81,16 @@ export function atSkillLevel(
  * A hit's DMG Multiplier, `Base + Growth × (<Skill> Level − 1)`, with each
  * part named so the damage tooltip can show where it comes from
  */
-function hitDmgMult(
+function skillDmgMult(
   base: NumNode,
   growth: NumNode,
   abilityScalingType: AbilityScalingType
 ): NumNode {
-  return tag(
+  return hitDmgMult(
     sum(
-      tag(base, { qt: 'dmg', q: hitDmgMultQs.base }),
-      prod(
-        tag(growth, { qt: 'dmg', q: hitDmgMultQs.growth }),
-        sum(own.char[abilityScalingType], -1)
-      )
-    ),
-    { qt: 'dmg', q: hitDmgMultQs.mult }
+      hitDmgPart('base', base),
+      prod(hitDmgPart('growth', growth), sum(own.char[abilityScalingType], -1))
+    )
   )
 }
 
@@ -122,7 +116,7 @@ export function dmgDazeAndAnom(
 ): TagMapNodeEntries[] {
   if (!dmgTag.attribute) dmgTag.attribute = 'physical'
   if (!dmgTag.skillType1) dmgTag.skillType1 = `${abilityScalingType}Skill`
-  const dmgMulti = hitDmgMult(
+  const dmgMulti = skillDmgMult(
     percent(skillParam.DamagePercentage),
     percent(skillParam.DamagePercentageGrowth),
     abilityScalingType
@@ -178,7 +172,7 @@ export function dmgDazeAndAnomMerge(
 ): TagMapNodeEntries[] {
   if (!dmgTag.attribute) dmgTag.attribute = 'physical'
   if (!dmgTag.skillType1) dmgTag.skillType1 = `${abilityScalingType}Skill`
-  const dmgMulti = hitDmgMult(
+  const dmgMulti = skillDmgMult(
     sum(...skillParam.map((sp) => percent(sp.DamagePercentage))),
     sum(...skillParam.map((sp) => percent(sp.DamagePercentageGrowth))),
     abilityScalingType
@@ -458,13 +452,11 @@ export function entriesForChar(data_gen: CharacterDatum): TagMapNodeEntries {
         damageType1: 'vortex',
       },
       prod(
-        sum(
-          percent(vortexMultipliers[attribute]),
+        timedDisorderMult(
+          attribute,
+          vortexMultipliers[attribute],
           own.final.addl_disorder_,
-          prod(
-            percent(disorderTimeMultipliers[attribute]),
-            max(0, sum(constant(30), prod(constant(-1), anomTimePassed)))
-          )
+          'vortex'
         ),
         own.final.atk
       )
@@ -513,14 +505,14 @@ export function entriesForChar(data_gen: CharacterDatum): TagMapNodeEntries {
             attribute: data_gen.attribute,
             damageType1: 'sheer',
           },
-          prod(percent(1.5), own.final.sheerForce)
+          prod(hitDmgMult(1.5), own.final.sheerForce)
         )
       : customDmg(
           'standardDmgInst',
           {
             attribute: data_gen.attribute,
           },
-          prod(percent(1.5), own.final.atk)
+          prod(hitDmgMult(1.5), own.final.atk)
         )),
     // Anomaly DMG
     ...(data_gen.attribute !== 'lumiflux'
@@ -531,7 +523,7 @@ export function entriesForChar(data_gen: CharacterDatum): TagMapNodeEntries {
             damageType1: 'anomaly',
           },
           prod(
-            percent(anomalyMultipliers[data_gen.attribute]),
+            hitDmgMult(anomalyMultipliers[data_gen.attribute]),
             own.final.atk,
             cmpEq(
               own.final.anom_mv_mult_,
@@ -574,7 +566,7 @@ export function entriesForChar(data_gen: CharacterDatum): TagMapNodeEntries {
             damageType2: 'abloom',
           },
           prod(
-            percent(anomalyMultipliers[data_gen.attribute]),
+            hitDmgMult(anomalyMultipliers[data_gen.attribute]),
             own.final.atk,
             cmpEq(
               own.final.anom_mv_mult_,

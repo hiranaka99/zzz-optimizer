@@ -11,6 +11,7 @@ import {
   percent,
   register,
   registerBuff,
+  statScaledBaseDmg,
   team,
 } from '../../util'
 import {
@@ -143,7 +144,7 @@ const sheet = register(
   ...customSheerDmg(
     'm6_dmg',
     { ...baseTag, damageType1: 'elemental' },
-    cmpGE(char.mindscape, 6, prod(own.final.sheerForce, percent(dm.m6.dmg)))
+    cmpGE(char.mindscape, 6, statScaledBaseDmg(own.final.sheerForce, dm.m6.dmg))
   ),
 
   // Buffs

@@ -18,6 +18,7 @@ import {
   percent,
   register,
   registerBuff,
+  statScaledBaseDmg,
   target,
   team,
   teamBuff,
@@ -168,7 +169,7 @@ const sheet = register(
   ...customDmg(
     'm6_dmg',
     { damageType1: 'elemental' },
-    prod(own.final.atk, percent(dm.m6.dmg))
+    statScaledBaseDmg(own.final.atk, dm.m6.dmg)
   ),
 
   // Buffs

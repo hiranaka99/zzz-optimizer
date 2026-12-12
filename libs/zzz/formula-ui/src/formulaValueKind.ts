@@ -5,9 +5,10 @@ import type { Tag } from '@genshin-optimizer/zzz/formula'
  * How the damage tooltip prints a value:
  * - `percent`: percentage stats (CRIT Rate, DMG Bonus, PEN Ratio, RES …)
  * - `multiplier`: glossary multipliers, as decimals with three places
+ * - `seconds`: remaining duration of an anomaly
  * - `flat`: everything else (ATK, Enemy DEF, PEN, levels …)
  */
-export type FormulaValueKind = 'percent' | 'multiplier' | 'flat'
+export type FormulaValueKind = 'percent' | 'multiplier' | 'flat' | 'seconds'
 
 /**
  * Keys that end in `_mult_` but name a stat, not a multiplier of the hit
@@ -34,6 +35,7 @@ export function isMultiplierQ(q: string): boolean {
 const formulaValueKindOverrides: Partial<Record<string, FormulaValueKind>> = {
   // A hit's DMG Multiplier reads as a percentage, like the game's skill table
   hit_dmg_mult_: 'percent',
+  hit_remaining_time: 'seconds',
   // Enemy Stun / Unstun DMG Multipliers
   stun_: 'multiplier',
   unstun_: 'multiplier',
@@ -55,6 +57,8 @@ export function formulaValueString(val: number, kind: FormulaValueKind) {
       return valueString(val, '%')
     case 'multiplier':
       return Number.isFinite(val) ? val.toFixed(3) : valueString(val)
+    case 'seconds':
+      return `${valueString(val)}s`
     case 'flat':
       return valueString(val)
   }

@@ -13,6 +13,8 @@ import {
   allNumConditionals,
   customDmg,
   enemyDebuff,
+  hitDmgMult,
+  hitDmgPart,
   notOwnBuff,
   own,
   ownBuff,
@@ -67,6 +69,25 @@ const ability_ice_fire_dmg_check = cmpGE(
 )
 const m1_finishing_move_dmg_ = ownBuff.combat.common_dmg_.add(
   cmpGE(char.mindscape, 1, percent(dm.m1.final_hit_dmg_))
+)
+
+const m6BlazingImpactMult = hitDmgMult(
+  sum(
+    hitDmgPart('base', dm.m6.dmg),
+    min(
+      hitDmgPart('cap', dm.m6.max_dmg_mult_inc_),
+      max(
+        0,
+        prod(
+          sum(
+            own.final.impact,
+            prod(-1, hitDmgPart('impactThreshold', dm.m6.impact_threshold))
+          ),
+          hitDmgPart('perImpact', dm.m6.dmg_mult_inc_)
+        )
+      )
+    )
+  )
 )
 
 const sheet = register(
@@ -130,26 +151,7 @@ const sheet = register(
   ...customDmg(
     'm6_blazing_impact_dmg',
     { ...baseTag, damageType1: 'elemental' },
-    cmpGE(
-      char.mindscape,
-      6,
-      prod(
-        own.final.atk,
-        sum(
-          percent(dm.m6.dmg),
-          min(
-            percent(dm.m6.max_dmg_mult_inc_),
-            max(
-              0,
-              prod(
-                sum(own.final.impact, -dm.m6.impact_threshold),
-                percent(dm.m6.dmg_mult_inc_)
-              )
-            )
-          )
-        )
-      )
-    )
+    cmpGE(char.mindscape, 6, prod(own.final.atk, m6BlazingImpactMult))
   ),
 
   // Buffs
