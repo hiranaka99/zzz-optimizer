@@ -14,7 +14,13 @@ import { i18n as formulaI18n } from '@genshin-optimizer/zzz/i18n'
 import PageOptimize from '@genshin-optimizer/zzz/page-optimize'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import {
+  act,
+  fireEvent,
+  render,
+  type RenderResult,
+  screen,
+} from '@testing-library/react'
 import { createInstance } from 'i18next'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
@@ -94,7 +100,7 @@ export async function renderOptimize(
   database: ZzzDatabase,
   openBuilds = true,
   testTheme = theme
-) {
+): Promise<RenderResult & { switchDatabase: (next: ZzzDatabase) => void }> {
   if (typeof ResizeObserver === 'undefined')
     vi.stubGlobal(
       'ResizeObserver',
