@@ -73,9 +73,12 @@ function DiscSwapModalBody({
   changes: Partial<DiscFilterOption>
   filterOptionDispatch: (changes: Partial<DiscFilterOption>) => void
 }) {
-  const { t } = useTranslation(['page_characters', 'disc'])
+  const { t } = useTranslation(['page_characters', 'disc', 'ui'])
   const { database } = useDatabaseContext()
   const discId = disc?.id
+  const title = t(discId ? 'tabEquip.swapDisc' : 'tabEquip.chooseDisc', {
+    slotKey,
+  })
 
   const filterOption = useMemo<DiscFilterOption>(
     () => ({ ...initialDiscFilterOption(), ...changes, slotKeys: [slotKey] }),
@@ -138,7 +141,12 @@ function DiscSwapModalBody({
     <ModalWrapper
       open={show}
       onClose={onClose}
-      containerProps={{ maxWidth: 'xl' }}
+      containerProps={{
+        maxWidth: 'xl',
+        role: 'dialog',
+        'aria-modal': true,
+        'aria-label': title,
+      }}
     >
       <CardThemed>
         <CardContent
@@ -148,8 +156,12 @@ function DiscSwapModalBody({
             alignItems: 'center',
           }}
         >
-          <Typography variant="h6">{t('tabEquip.swapDisc')}</Typography>
-          <IconButton onClick={onClose} sx={{ ml: 'auto' }}>
+          <Typography variant="h6">{title}</Typography>
+          <IconButton
+            aria-label={t('ui:close')}
+            onClick={onClose}
+            sx={{ ml: 'auto' }}
+          >
             <CloseIcon />
           </IconButton>
         </CardContent>
@@ -191,7 +203,11 @@ function DiscSwapModalBody({
                 <Skeleton variant="rectangular" width="100%" height={1000} />
               }
             >
-              <Grid container spacing={1} columns={{ xs: 2, md: 3, lg: 4 }}>
+              <Grid
+                container
+                spacing={1}
+                columns={{ xs: 1, sm: 2, md: 3, lg: 4 }}
+              >
                 {/* only show "unequip" when a disc is equipped */}
                 {discId && (
                   <Grid size={1}>

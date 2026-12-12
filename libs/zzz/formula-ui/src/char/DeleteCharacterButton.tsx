@@ -28,10 +28,11 @@ export function DeleteCharacterButton({
   return (
     <>
       <Button
+        variant="text"
         color="error"
         onClick={() => setOpen(true)}
-        startIcon={<DeleteForeverIcon />}
-        sx={{ marginLeft: 'auto' }}
+        startIcon={<DeleteForeverIcon sx={{ color: 'error.light' }} />}
+        sx={{ minHeight: 44, color: 'text.secondary' }}
       >
         {t('characterEditor.delete')}
       </Button>

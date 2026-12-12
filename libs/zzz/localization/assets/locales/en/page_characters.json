@@ -17,6 +17,9 @@
     "notUnlocked": "Not Unlocked"
   },
   "characterEditor": {
+    "done": "Done",
+    "localSave": "Changes save automatically to this local database.",
+    "skills": "Skills",
     "delete": "Delete Character",
     "deleteTitle": "Delete {{name}}?",
     "deleteDescription": "This removes the agent from your roster. Their W-Engine and Drive Discs will be unequipped and kept in your inventory.",
@@ -32,7 +35,9 @@
   "chain": "Chain Lv. {{level}}",
   "core": "Core Lv. {{level}}",
   "tabEquip": {
-    "swapDisc": "Swap Disc",
+    "chooseWengine": "Choose a W-Engine",
+    "chooseDisc": "Choose a Drive Disc for slot {{slotKey}}",
+    "swapDisc": "Swap Drive Disc in slot {{slotKey}}",
     "swapWengine": "Swap W-Engine"
   },
   "mindscapeTitle": "Mindscape",

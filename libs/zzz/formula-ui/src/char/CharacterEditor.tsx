@@ -18,9 +18,10 @@ import {
   SkillDropdown,
   statHighlightScope,
 } from '@genshin-optimizer/zzz/ui'
-import { Box, CardContent, Grid } from '@mui/material'
+import { Box, Button, CardContent, Typography } from '@mui/material'
 import type { TypographyVariant as Variant } from '@mui/material/styles'
 import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import { CharStatsDisplay } from './CharStatsDisplay'
 import { DeleteCharacterButton } from './DeleteCharacterButton'
 
@@ -66,16 +67,17 @@ export function CharacterEditorContent({
 }
 
 const charCardConfig = {
-  cardWidth: '500px',
-  charImgWidth: '75%',
+  cardWidth: '100%',
+  charImgWidth: '100%',
   iconsSize: 1.5,
   isEditing: true,
-  charNameWidth: '166px',
+  charNameWidth: '100%',
   charNameVariant: 'h6' as Variant,
   scrollingBgSize: '220px',
 }
 
-export function Content(_props: { onClose?: () => void }) {
+export function Content({ onClose }: { onClose?: () => void }) {
+  const { t } = useTranslation('page_characters')
   const { database } = useDatabaseContext()
   const character = useCharacterContext()!
   const { key: characterKey, equippedDiscs, equippedWengine } = character
@@ -94,119 +96,131 @@ export function Content(_props: { onClose?: () => void }) {
       <Box
         sx={{
           display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
           gap: 1,
         }}
       >
+        <Typography variant="body2" sx={{ flex: '1 1 16rem' }}>
+          {t('characterEditor.localSave')}
+        </Typography>
         <DeleteCharacterButton characterKey={characterKey} />
-      </Box>
-      <Box>
-        <Grid container spacing={1} sx={{ justifyContent: 'center' }}>
-          <Grid
-            size={{
-              xs: 6,
-              sm: 4,
-              md: 4,
-              lg: 4,
-              xl: 4,
-            }}
+        {onClose && (
+          <Button
+            onClick={onClose}
+            sx={{ minHeight: 44, ml: { xs: 'auto', sm: 1 }, px: 3 }}
           >
-            <CardThemed
-              sx={{
-                height: '100%',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 1,
-              }}
-            >
-              <CharacterCard
-                characterKey={characterKey}
-                charCardConfig={charCardConfig}
-              />
-              <Box sx={{ px: 1 }}>
-                <LevelSelect
-                  level={character.level}
-                  milestone={character.promotion}
-                  setBoth={({ level, milestone }) =>
-                    database.chars.set(characterKey, {
-                      level,
-                      promotion: milestone,
-                    })
-                  }
-                />
-              </Box>
-              <Box sx={{ px: 1 }}>
-                {hasPotential && (
-                  <PotentialSelect
-                    potential={character.potential}
-                    setPotential={(potential) =>
-                      database.chars.set(characterKey, {
-                        potential,
-                      })
-                    }
-                  />
-                )}
-              </Box>
-              <CharacterCompactMindscapeSelector
-                characterKey={characterKey}
-                mindscape={character.mindscape}
-                setMindscape={(mindscape) =>
+            {t('characterEditor.done')}
+          </Button>
+        )}
+      </Box>
+      <Box
+        sx={{
+          display: 'grid',
+          gap: 1,
+          gridTemplateColumns: {
+            xs: 'minmax(0, 1fr)',
+            md: 'minmax(0, 1fr) minmax(0, 2fr)',
+          },
+          gridTemplateRows: { md: 'auto 1fr' },
+          alignItems: 'start',
+        }}
+      >
+        <CardThemed
+          sx={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 1,
+            pb: 1,
+          }}
+        >
+          <CharacterCard
+            characterKey={characterKey}
+            charCardConfig={charCardConfig}
+          />
+          <Box sx={{ px: 1 }}>
+            <LevelSelect
+              level={character.level}
+              milestone={character.promotion}
+              setBoth={({ level, milestone }) =>
+                database.chars.set(characterKey, {
+                  level,
+                  promotion: milestone,
+                })
+              }
+            />
+          </Box>
+          <Box sx={{ px: 1 }}>
+            {hasPotential && (
+              <PotentialSelect
+                potential={character.potential}
+                setPotential={(potential) =>
                   database.chars.set(characterKey, {
-                    mindscape,
+                    potential,
                   })
                 }
               />
-              <CharStatsDisplay />
-            </CardThemed>
-          </Grid>
-          <Grid
-            sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}
-            size={{
-              xs: 6,
-              sm: 8,
-              md: 8,
-              lg: 8,
-              xl: 8,
+            )}
+          </Box>
+          <CharacterCompactMindscapeSelector
+            characterKey={characterKey}
+            mindscape={character.mindscape}
+            setMindscape={(mindscape) =>
+              database.chars.set(characterKey, {
+                mindscape,
+              })
+            }
+          />
+        </CardThemed>
+        <Box
+          sx={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 2,
+            gridColumn: { md: 2 },
+            gridRow: { md: '1 / span 2' },
+          }}
+        >
+          <Box
+            role="group"
+            aria-label={t('characterEditor.skills')}
+            sx={{
+              display: 'grid',
+              gap: 1,
+              gridTemplateColumns:
+                'repeat(auto-fit, minmax(min(100%, 13.5rem), 1fr))',
             }}
           >
-            <Box>
-              <Grid container columns={3} spacing={1}>
-                {allSkillKeys.map((sk) => (
-                  <Grid key={sk} size={1}>
-                    <SkillDropdown key={sk} skillKey={sk} />
-                  </Grid>
-                ))}
-                <Grid key={'core'} size={1}>
-                  <CoreDropdown />
-                </Grid>
-              </Grid>
-            </Box>
-            <Box>
-              <EquippedGrid
-                setWengine={(id) => {
-                  if (!id) {
-                    equippedWengine &&
-                      database.wengines.set(equippedWengine, { location: '' })
-                  } else {
-                    database.wengines.set(id, {
-                      location: characterKey,
-                    })
-                  }
-                }}
-                setDisc={(slotKey, id) => {
-                  if (!id)
-                    equippedDiscs[slotKey] &&
-                      database.discs.set(equippedDiscs[slotKey], {
-                        location: '',
-                      })
-                  else
-                    database.discs.set(id, {
-                      location: characterKey,
-                    })
-                }}
-              />
-            </Box>
-          </Grid>
-        </Grid>
+            {allSkillKeys.map((sk) => (
+              <SkillDropdown key={sk} skillKey={sk} />
+            ))}
+            <CoreDropdown />
+          </Box>
+          <EquippedGrid
+            setWengine={(id) => {
+              if (!id) {
+                equippedWengine &&
+                  database.wengines.set(equippedWengine, { location: '' })
+              } else {
+                database.wengines.set(id, {
+                  location: characterKey,
+                })
+              }
+            }}
+            setDisc={(slotKey, id) => {
+              if (!id)
+                equippedDiscs[slotKey] &&
+                  database.discs.set(equippedDiscs[slotKey], {
+                    location: '',
+                  })
+              else
+                database.discs.set(id, {
+                  location: characterKey,
+                })
+            }}
+          />
+        </Box>
+        <CharStatsDisplay />
       </Box>
     </Box>
   )
