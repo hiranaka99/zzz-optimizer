@@ -239,6 +239,7 @@ it('defers search controls until first visit and keeps a running search across S
   click(/^cancel$/i)
   await afterPaint()
   expect(screen.queryByRole('alert')).toBeNull()
+  expect(screen.queryByText(/no builds match/i)).toBeNull()
   expect(worker.terminate).toHaveBeenCalledOnce()
   expect(screen.queryByRole('progressbar')).toBeNull()
   expect(
@@ -465,6 +466,7 @@ it('can retry after worker initialization fails and shows completion when all bu
   )
   expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull()
   expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy()
+  expect(screen.queryByText(/ready to search|no builds match/i)).toBeNull()
   expect(database.generatedBuildList.values).toEqual([])
 
   act(() => {

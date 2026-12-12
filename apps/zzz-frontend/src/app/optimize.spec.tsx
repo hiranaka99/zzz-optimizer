@@ -11,6 +11,7 @@ import {
   ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
 import { theme } from '@genshin-optimizer/zzz/theme'
+import { getContrastRatio } from '@mui/material'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
@@ -550,6 +551,33 @@ it('shows only changed stats alongside equipment before the full calculation she
   expect(changes.getByText('Final ATK')).toBeTruthy()
 }, 30000)
 
+it('announces the Aftershock selection when toggling a damage target', async () => {
+  const { database } = setupAnby({})
+  database.teams.setFrame0('Anby', {
+    ref: { sheet: 'Anby', name: 'standardDmgInst', dim: 'standardDmg' },
+  })
+  await renderOptimize(database, false)
+  const aftershock = (pressed: boolean) =>
+    screen.getByRole('button', { name: 'Aftershock', pressed })
+  fireEvent.click(aftershock(false))
+  fireEvent.click(aftershock(true))
+  expect(aftershock(false)).toBeTruthy()
+})
+
+it('keeps the selected tab readable when switching from Setup to Builds', async () => {
+  const { database } = setupAnby({})
+  await renderOptimize(database, false)
+  // The lightest command bar backdrop, with white behind its 96% tint.
+  const selectedContrast = () =>
+    getContrastRatio(
+      getComputedStyle(screen.getByRole('tab', { selected: true })).color,
+      'rgb(22, 25, 35)'
+    )
+  expect(selectedContrast()).toBeGreaterThanOrEqual(4.5)
+  await openBuildsTab(screen.getByRole('tab', { name: 'Optimize & Builds' }))
+  expect(selectedContrast()).toBeGreaterThanOrEqual(4.5)
+})
+
 it('marks the first visible Setup section in reading order as intersections change', async () => {
   const visibility = new Map<Element, (visible: boolean) => void>()
   vi.stubGlobal(
@@ -868,6 +896,80 @@ it('allows alternative disc sets and clears choices independently', async () => 
   expect(screen.getByText('2p · Bloodwing Nocturne')).toBeTruthy()
 })
 
+it('lists every missing input for an empty inventory and opens the target picker', async () => {
+  const { database } = setupAnby({})
+  await renderOptimize(database)
+  const requirements = within(screen.getByRole('status'))
+  expect(requirements.getByText(/select an optimization target/i)).toBeTruthy()
+  expect(requirements.getByText(/no W-Engines in your inventory/i)).toBeTruthy()
+  expect(
+    requirements.getByText(
+      /no Drive Discs in your inventory for slots 1, 2, 3, 4, 5, 6/i
+    )
+  ).toBeTruthy()
+  expect(
+    requirements
+      .getByRole('link', { name: /W-Engine inventory/i })
+      .getAttribute('href')
+  ).toBe('/wengines')
+  expect(
+    requirements
+      .getByRole('link', { name: /Drive Disc inventory/i })
+      .getAttribute('href')
+  ).toBe('/discs')
+  expect(
+    screen.getByRole<HTMLButtonElement>('button', { name: 'Optimize' }).disabled
+  ).toBe(true)
+  fireEvent.click(requirements.getByRole('button', { name: 'Choose target' }))
+  expect(
+    await screen.findByRole('button', {
+      name: 'Select an optimization target',
+      expanded: true,
+    })
+  ).toBeTruthy()
+}, 20000)
+
+it('distinguishes missing gear from excluded gear and opens the relevant filters', async () => {
+  const { database } = await openOptimize({
+    optWengine: true,
+    wEngineTypes: ['attack'],
+  })
+  act(() => {
+    database.discs.remove(
+      database.discs.values.find((disc) => disc.slotKey === '2')!.id
+    )
+  })
+  const requirements = within(screen.getByRole('status'))
+  expect(
+    requirements.getByText(/no Drive Disc in your inventory for slot 2/i)
+  ).toBeTruthy()
+  expect(
+    requirements.getByText(/no eligible Drive Disc in slot 6/i)
+  ).toBeTruthy()
+  expect(requirements.getByText(/no eligible W-Engine/i)).toBeTruthy()
+  expect(
+    requirements.queryByRole('link', { name: /W-Engine inventory/i })
+  ).toBeNull()
+  fireEvent.click(
+    requirements.getByRole('button', { name: 'Adjust W-Engine filters' })
+  )
+  const dialog = within(
+    await screen.findByRole('dialog', { name: 'W-Engine filters' })
+  )
+  fireEvent.click(dialog.getByRole('button', { name: /close/i }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  fireEvent.click(
+    requirements.getByRole('button', { name: 'Adjust disc filters' })
+  )
+  fireEvent.click(
+    await screen.findByRole('button', { name: /use equipped discs/i })
+  )
+  expect(requirements.queryByText(/no eligible Drive Disc/i)).toBeNull()
+  expect(
+    requirements.getByText(/no Drive Disc in your inventory for slot 2/i)
+  ).toBeTruthy()
+}, 30000)
+
 it('keeps a chosen disc set with no eligible discs visible in relevant sets', async () => {
   await openOptimize()
   await openDiscFilters()
@@ -928,6 +1030,9 @@ it('explains each missing input and enables Optimize when the last slot is fille
   const start = () =>
     screen.getByRole<HTMLButtonElement>('button', { name: /^optimize$/i })
   expect(start().disabled).toBe(true)
+  expect(screen.getByRole('button', { name: 'Edit equipment' })).toBeTruthy()
+  expect(screen.getByText(/complete the requirements above/i)).toBeTruthy()
+  expect(screen.queryByText(/ready to search/i)).toBeNull()
   expect(screen.getByRole('status').textContent).toMatch(
     /select an optimization target/i
   )
@@ -941,6 +1046,8 @@ it('explains each missing input and enables Optimize when the last slot is fille
   })
   expect(start().disabled).toBe(false)
   expect(screen.queryByText(/no eligible Drive Disc/i)).toBeNull()
+  expect(screen.queryByText(/complete the requirements above/i)).toBeNull()
+  expect(screen.getByText(/ready to search/i)).toBeTruthy()
 })
 
 it('reports an empty set search only on Optimize and clears it when the filters change', async () => {
@@ -955,9 +1062,16 @@ it('reports an empty set search only on Optimize and clears it when the filters 
   })
   expect(start.disabled).toBe(false)
   expect(screen.queryByText(/no builds match/i)).toBeNull()
+  expect(screen.getByText(/ready to search/i)).toBeTruthy()
   fireEvent.click(start)
   expect(await screen.findByText(/no builds match/i)).toBeTruthy()
   expect(screen.getByText('0 builds found')).toBeTruthy()
+  expect(screen.queryByText(/ready to search/i)).toBeNull()
+  expect(screen.getByText(/allow more disc sets/i)).toBeTruthy()
+  expect(screen.queryByText(/widen or remove a stat limit/i)).toBeNull()
+  expect(
+    screen.getByRole('button', { name: 'Adjust disc filters' })
+  ).toBeTruthy()
   expect(start.disabled).toBe(false)
   act(() => {
     database.optConfigs.set(configId, { setFilter4: ['AstralVoice'] })
@@ -965,6 +1079,8 @@ it('reports an empty set search only on Optimize and clears it when the filters 
   expect(screen.queryByText(/no builds match/i)).toBeNull()
   expect(screen.queryByText('0 builds found')).toBeNull()
   expect(screen.queryByRole('button', { name: 'Search details' })).toBeNull()
+  expect(screen.queryByText(/allow more disc sets/i)).toBeNull()
+  expect(screen.getByText(/ready to search/i)).toBeTruthy()
   expect(start.disabled).toBe(false)
 })
 
@@ -1144,6 +1260,7 @@ it('keeps focus when committing a stat limit and distinguishes empty, current an
   ).toBeTruthy()
   expect(screen.getByText('0 builds found')).toBeTruthy()
   expect(screen.queryByRole('progressbar')).toBeNull()
+  expect(screen.getByText(/widen or remove a stat limit/i)).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Delete ATK limit' }))
   expect(screen.queryByRole('textbox', { name: 'Minimum ATK' })).toBeNull()
   start()
@@ -1159,6 +1276,11 @@ it('keeps focus when committing a stat limit and distinguishes empty, current an
     database.optConfigs.set(configId, { slot6: ['atk_'] })
   })
   expect(screen.getByText(/previous search/i)).toBeTruthy()
+  expect(
+    screen.queryByText(
+      /ready to search|complete the requirements above|no builds match/i
+    )
+  ).toBeNull()
   expect(screen.queryByText(/vs equipped/)).toBeNull()
   expect(screen.queryByRole('progressbar')).toBeNull()
 }, 30000)

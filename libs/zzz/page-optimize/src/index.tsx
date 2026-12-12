@@ -48,6 +48,7 @@ import {
   MenuItem,
   Tab,
   Tabs,
+  ThemeProvider,
   Typography,
   useMediaQuery,
   useTheme,
@@ -67,6 +68,7 @@ import { CharacterOptDisplay } from './CharacterOptDisplay'
 import { OptTargetRow } from './OptTargetRow'
 import type { OptimizeTab } from './optimizeSections'
 import { setupSectionId, setupSectionKeys } from './optimizeSections'
+import { activeColor, focusRing, optimizeTheme } from './optimizeTheme'
 
 function OptimizePageContent({
   character,
@@ -77,6 +79,7 @@ function OptimizePageContent({
 }) {
   const { t } = useTranslation(['page_optimize', 'charNames_gen'])
   const [tab, setTab] = useState<OptimizeTab>('setup')
+  const targetRef = useRef<HTMLButtonElement>(null)
   const characterKey = character.key
   const sectionKeys = useMemo(
     () => setupSectionKeys(characterKey),
@@ -104,11 +107,14 @@ function OptimizePageContent({
                 minHeight: 32,
                 flexShrink: 0,
                 '& .MuiTab-root': {
+                  ...focusRing,
+                  '&.Mui-selected': { color: activeColor },
                   minHeight: 32,
                   py: 0,
                   px: 1.5,
                   minWidth: 'auto',
                 },
+                '& .MuiTabs-indicator': { bgcolor: activeColor },
               }}
             >
               <Tab value="setup" label={t('setup')} />
@@ -129,9 +135,9 @@ function OptimizePageContent({
         >
           {t(`charNames_gen:${characterKey}`)}
         </Button>
-        <OptTargetRow />
+        <OptTargetRow targetRef={targetRef} />
       </CommandBar>
-      <CharacterOptDisplay key={characterKey} tab={tab} />
+      <CharacterOptDisplay key={characterKey} tab={tab} targetRef={targetRef} />
     </Box>
   )
 }
@@ -206,6 +212,7 @@ function SetupJumpRow({ keys }: { keys: string[] }) {
             aria-current={key === visible[0] ? 'location' : undefined}
             onClick={() => jumpToSection(key)}
             sx={{
+              color: active ? activeColor : 'text.secondary',
               flexShrink: 0,
               whiteSpace: 'nowrap',
               py: 0.25,
@@ -423,19 +430,21 @@ export default function PageOptimize() {
               <SrcDstDisplayContext.Provider value={srcDstDisplayContextValue}>
                 <ConditionalValuesContext.Provider value={conditionals}>
                   <SetConditionalContext.Provider value={setConditional}>
-                    {shouldShowDevComponents ? (
-                      <DebugReadProvider>
+                    <ThemeProvider theme={optimizeTheme}>
+                      {shouldShowDevComponents ? (
+                        <DebugReadProvider>
+                          <OptimizePageContent
+                            character={character}
+                            onSwitchCharacter={onShow}
+                          />
+                        </DebugReadProvider>
+                      ) : (
                         <OptimizePageContent
                           character={character}
                           onSwitchCharacter={onShow}
                         />
-                      </DebugReadProvider>
-                    ) : (
-                      <OptimizePageContent
-                        character={character}
-                        onSwitchCharacter={onShow}
-                      />
-                    )}
+                      )}
+                    </ThemeProvider>
                   </SetConditionalContext.Provider>
                 </ConditionalValuesContext.Provider>
               </SrcDstDisplayContext.Provider>
