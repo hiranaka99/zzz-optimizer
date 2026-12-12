@@ -46,6 +46,9 @@ const dm = {
       data_gen.skillParams['assist']['AssistFollowUpReturnToDaylight'],
   },
   core: {
+    mirage_ult_crit_dmg_: data_gen.coreParams[5],
+    sunflare_enerRegen_: data_gen.coreParams[8],
+    sunflare_common_dmg_: data_gen.coreParams[9],
     contamination_addlMult_: data_gen.coreParams[12],
     totalize_addlMult_: data_gen.coreParams[13],
   },

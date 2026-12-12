@@ -26,11 +26,7 @@ const baseTag = getBaseTag(data_gen)
 
 const { char } = own
 
-const core_totalize_addlMult_ = ownBuff.combat.addlMult_.add(
-  isStunned.ifOn(percent(subscript(char.core, dm.core.totalize_addlMult_)))
-)
-
-const { contamination } = allBoolConditionals(key)
+const { mirage, sunflare, contamination } = allBoolConditionals(key)
 // Stacks available just before the hit. Each eligible hit spends one stack.
 const { radiantEdgeStacks } = allNumConditionals(
   key,
@@ -61,6 +57,10 @@ const m6_contamination_addlMult_ = ownBuff.combat.addlMult_.add(
     6,
     ifContaminated(percent(dm.m6.contamination_addlMult_))
   )
+)
+
+const core_totalize_addlMult_ = ownBuff.combat.addlMult_.add(
+  isStunned.ifOn(percent(subscript(char.core, dm.core.totalize_addlMult_)))
 )
 
 const sheet = register(
@@ -104,6 +104,31 @@ const sheet = register(
       'atk',
       undefined,
       core_totalize_addlMult_
+    )
+  ),
+
+  // Core Passive
+  registerBuff(
+    'core_mirage_ult_crit_dmg_',
+    ownBuff.combat.crit_dmg_.addWithDmgType(
+      'ult',
+      mirage.ifOn(
+        isStunned.ifOn(
+          percent(subscript(char.core, dm.core.mirage_ult_crit_dmg_))
+        )
+      )
+    )
+  ),
+  registerBuff(
+    'core_sunflare_enerRegen_',
+    ownBuff.combat.enerRegen_.add(
+      sunflare.ifOn(percent(subscript(char.core, dm.core.sunflare_enerRegen_)))
+    )
+  ),
+  registerBuff(
+    'core_sunflare_common_dmg_',
+    ownBuff.combat.common_dmg_.add(
+      sunflare.ifOn(percent(subscript(char.core, dm.core.sunflare_common_dmg_)))
     )
   ),
 

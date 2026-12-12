@@ -16,6 +16,36 @@ const sheet = createBaseSheet(key, {
     {
       type: 'conditional',
       conditional: {
+        label: ch('mirage'),
+        metadata: cond.mirage,
+        fields: [
+          {
+            title: ch('core_mirage_ult_crit_dmg_'),
+            fieldRef: buff.core_mirage_ult_crit_dmg_.tag,
+          },
+        ],
+      },
+    },
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('sunflare'),
+        metadata: cond.sunflare,
+        fields: [
+          {
+            title: ch('core_sunflare_enerRegen_'),
+            fieldRef: buff.core_sunflare_enerRegen_.tag,
+          },
+          {
+            title: ch('core_sunflare_common_dmg_'),
+            fieldRef: buff.core_sunflare_common_dmg_.tag,
+          },
+        ],
+      },
+    },
+    {
+      type: 'conditional',
+      conditional: {
         label: ch('contamination'),
         metadata: cond.contamination,
       },
