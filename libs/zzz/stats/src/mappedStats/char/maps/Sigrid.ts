@@ -5,6 +5,8 @@ const key: CharacterKey = 'Sigrid'
 const data_gen = getCharStat(key)
 
 const dm = {
+  tempered: { dmg_: data_gen.skillBonuses.tempered },
+  successfulBlock: { dazeInc_: data_gen.skillBonuses.successfulBlock },
   basic: {
     BasicAttackFrostTippedSpear:
       data_gen.skillParams['basic']['BasicAttackFrostTippedSpear'],

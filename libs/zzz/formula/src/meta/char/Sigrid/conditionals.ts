@@ -16,4 +16,6 @@ export const conditionals = {
     min: 0,
     max: 2,
   },
+  successfulBlock: { sheet: 'Sigrid', name: 'successfulBlock', type: 'bool' },
+  tempered: { sheet: 'Sigrid', name: 'tempered', type: 'bool' },
 } as const

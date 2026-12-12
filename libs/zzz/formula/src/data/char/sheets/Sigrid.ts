@@ -14,7 +14,12 @@ import {
   team,
   teamBuff,
 } from '../../util'
-import { entriesForChar, registerAllDmgDazeAndAnom } from '../util'
+import {
+  dmgDazeAndAnomOverride,
+  entriesForChar,
+  getBaseTag,
+  registerAllDmgDazeAndAnom,
+} from '../util'
 
 const key: CharacterKey = 'Sigrid'
 const data_gen = allStats.char[key]
@@ -27,9 +32,22 @@ const qualifyingTeammates = sum(
 )
 
 // TODO: Add conditionals
-const { boolConditional, contamination } = allBoolConditionals(key)
+const { boolConditional, contamination, tempered, successfulBlock } =
+  allBoolConditionals(key)
 const { listConditional } = allListConditionals(key, ['val1', 'val2'])
 const { numConditional } = allNumConditionals(key, true, 0, 2)
+
+const tempered_dmg_ = ownBuff.combat.common_dmg_.add(
+  tempered.ifOn(percent(dm.tempered.dmg_))
+)
+const successfulBlock_dazeInc_ = ownBuff.combat.dazeInc_.add(
+  successfulBlock.ifOn(percent(dm.successfulBlock.dazeInc_))
+)
+const stages = [
+  'BasicAttackConvergingSpear1stStage',
+  'BasicAttackConvergingSpear2ndStage',
+  'BasicAttackConvergingSpear3rdStage',
+] as const
 
 const sheet = register(
   key,
@@ -37,9 +55,34 @@ const sheet = register(
   entriesForChar(data_gen),
 
   // Formulas
-  ...registerAllDmgDazeAndAnom(key, dm),
+  ...registerAllDmgDazeAndAnom(
+    key,
+    dm,
+    ...stages.map((stage) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        stage,
+        0,
+        { ...getBaseTag(data_gen), damageType1: 'basic' },
+        'atk',
+        undefined,
+        tempered_dmg_,
+        successfulBlock_dazeInc_
+      )
+    )
+  ),
 
   // Buffs
+  // Only list the bonuses here. The selected stage applies each once.
+  registerBuff('tempered_dmg_', tempered_dmg_, undefined, undefined, false),
+  registerBuff(
+    'successfulBlock_dazeInc_',
+    successfulBlock_dazeInc_,
+    undefined,
+    undefined,
+    false
+  ),
   registerBuff(
     'ability_atk',
     ownBuff.combat.atk.add(

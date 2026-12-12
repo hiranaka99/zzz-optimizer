@@ -2,5 +2,9 @@
   "ability_atk": "Legion of the Skies ATK",
   "contamination": "Enemy is affected by <strong>Contamination</strong>",
   "ability_contamination_common_dmg_": "DMG Bonus against Contaminated enemies",
-  "m1_atk_": "Combat ATK"
+  "m1_atk_": "Combat ATK",
+  "successfulBlock": "Next <strong>Converging Spear</strong> after a successful block",
+  "successfulBlock_dazeInc_": "Converging Spear Daze increase",
+  "tempered": "<strong>Tempered</strong> is active after Encroaching Ice",
+  "tempered_dmg_": "Converging Spear DMG Bonus"
 }

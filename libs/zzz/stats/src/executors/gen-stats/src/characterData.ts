@@ -16,10 +16,15 @@ import {
 import type { CharacterDatum } from '../../../char'
 import { extractParamsFromString } from './util'
 
-export type CharactersData = Record<CharacterKey, CharacterDatum>
+export type CharactersData = Record<CharacterKey, CharacterDatum> & {
+  Sigrid: CharacterDatum & {
+    skillBonuses: ReturnType<typeof extractSigridSkillBonuses>
+  }
+}
 export function getCharactersData(): CharactersData {
+  const characters = getCharactersDetailedJSONData()
   const data = objMap(
-    getCharactersDetailedJSONData(),
+    characters,
     ({
       id,
       rarity,
@@ -59,7 +64,54 @@ export function getCharactersData(): CharactersData {
   )
 
   delete data.Nicole.skillParams.dodge['DashAttackDoAsIPlease']
-  return data
+  return {
+    ...data,
+    Sigrid: {
+      ...data.Sigrid,
+      skillBonuses: extractSigridSkillBonuses(characters.Sigrid.skills),
+    },
+  }
+}
+
+// HakushinData c89ce79, character/1591.json. The hit tables omit these
+// bonuses. Check the English clauses against the 3.4 Sigrid_UniqueSkill
+// overrides (ZenlessData e394577, FileCfg/AbilityConfigTemplateTb.json, #157).
+function extractSigridSkillBonuses(skills: CharacterData['skills']) {
+  function bonus(
+    skill: 'Basic' | 'Chain',
+    name: string,
+    pattern: RegExp,
+    override: number
+  ) {
+    const descriptions = skills[skill].Description.filter(
+      (desc) => desc.Name === name && desc.Desc && filterUnbuffedKits(desc)
+    )
+    const text = descriptions[0]?.Desc?.replace(/<[^>]+>/g, '') ?? ''
+    const matches = [...text.matchAll(pattern)]
+    if (descriptions.length !== 1 || matches.length !== 1)
+      throw new Error(`Sigrid: missing or ambiguous bonus in ${name}`)
+    const value = Number(matches[0][1]) / 100
+    if (value !== override)
+      throw new Error(
+        `Sigrid: ${name} bonus ${value} disagrees with the 3.4 override ${override}`
+      )
+    return value
+  }
+
+  return {
+    tempered: bonus(
+      'Chain',
+      'Chain Attack: Encroaching Ice',
+      /Tempered effect, increasing the DMG dealt by subsequent Basic Attack: Converging Spear attacks by (\d+(?:\.\d+)?)%/g,
+      0.2 // AS_QTEDamageBoostPerStack
+    ),
+    successfulBlock: bonus(
+      'Basic',
+      'Basic Attack: Converging Spear',
+      /On a successful block, the attack's DMG is negated, the next Basic Attack: Converging Spear deals (\d+(?:\.\d+)?)% more Daze/g,
+      1 // AS_BranchExtraStunRatio
+    ),
+  }
 }
 
 function extractSkillParams(skills: CharacterData['skills']) {
