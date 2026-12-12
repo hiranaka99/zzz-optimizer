@@ -2,6 +2,7 @@ import type { Candidate, NumTagFree } from '@genshin-optimizer/pando/engine'
 import { prune } from '@genshin-optimizer/pando/engine'
 import type { BuildResult, CandidateGroup, Progress, Work } from './common.js'
 import { buildCount, splitThreshold } from './common.js'
+import { prepareGroups } from './grouped.js'
 import type { Command, ErrMsg, Response } from './workerHandle.js'
 
 const reportInterval = 50 // (minimum) progress report interval for solver, in ms
@@ -15,6 +16,8 @@ export interface SolverConfig<ID> {
   setProgress: (_: Progress) => void
   /** One list of eligible IDs per slot in each group. Omit for unrestricted work. */
   filter?: CandidateGroup<ID>[]
+  /** Reads to specialize when their sum is fixed within a group. */
+  groupReadKeys?: readonly string[]
 }
 
 type WorkerInfo<ID> = { builds: BuildResult<ID>[] }
@@ -47,28 +50,16 @@ export class Solver<ID extends string | number> {
     if (!Number.isSafeInteger(numWorkers) || numWorkers < 1)
       throw new RangeError('Worker count must be a positive integer')
 
-    // A globally stronger candidate may be illegal in a particular group.
-    // Workers already prune each work item after restricting it to its IDs.
-    const { nodes, minimum, candidates } = cfg.filter
-      ? cfg
-      : prune(cfg.nodes, cfg.candidates, 'q', cfg.minimum, topN)
-    const groups = cfg.filter ?? [
-      candidates.map((slot) => slot.map((c) => c.id)),
-    ]
-    const works: Work[] = []
+    const { nodes, minimum, candidates, works, total } = cfg.filter
+      ? prepareGroups(cfg, cfg.filter)
+      : prepareUnrestricted(cfg)
     let parallelism = 0
-    for (const ids of groups) {
-      if (ids.length !== candidates.length) continue
-      const count = buildCount(ids)
-      if (!count) continue
-      works.push({ ids, count })
+    for (const { count } of works) {
       progress.remaining += count
       // Large groups can be split and shared with idle workers.
       parallelism += Math.ceil(count / splitThreshold)
     }
-    progress.total = cfg.filter
-      ? progress.remaining
-      : buildCount(cfg.candidates)
+    progress.total = total
     progress.skipped = progress.total - progress.remaining
 
     if (progress.remaining > Number.MAX_SAFE_INTEGER)
@@ -209,6 +200,26 @@ export class Solver<ID extends string | number> {
       case 'err':
         this.terminate(`${msg.msg} (Worker Error)`)
     }
+  }
+}
+
+function prepareUnrestricted<ID>(cfg: SolverConfig<ID>) {
+  const { nodes, minimum, candidates } = prune(
+    cfg.nodes,
+    cfg.candidates,
+    'q',
+    cfg.minimum,
+    cfg.topN
+  )
+  const ids = candidates.map((slot) => slot.map((c) => c.id))
+  const count = buildCount(ids)
+  const works = count ? [{ ids, count }] : []
+  return {
+    nodes,
+    minimum,
+    candidates,
+    works,
+    total: buildCount(cfg.candidates),
   }
 }
 

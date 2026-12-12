@@ -293,7 +293,7 @@ test('4+2 allocations keep all eligible choices in W-Engine and slot order', asy
       : []),
   ])
   discsBySlot['4'].push({ ...disc('4', 'AstralVoice'), id: 'alternate' })
-  const cfg = createOptimizeConfig({
+  const args: CreateSolverConfigArgs = {
     characterKey: 'Anby',
     calc: zzzCalculatorWithValues([]),
     frames: [
@@ -302,16 +302,21 @@ test('4+2 allocations keep all eligible choices in W-Engine and slot order', asy
         multiplier: 1,
       },
     ],
-    allowRainbow: false,
-    setFilter2: [],
-    setFilter4: [],
+    setFilter2: ['BloodwingNocturne'],
+    setFilter4: ['AstralVoice'],
     statFilters: [],
     wengines: [engine, { ...engine, id: 'another' }],
     discsBySlot,
     numWorkers: 2,
     numOfBuilds: 10,
     setProgress: () => {},
-  })
+  }
+  const cfg = createOptimizeConfig({ ...args, allowRainbow: false })
+  expect(cfg?.minimum).toEqual([Number.NEGATIVE_INFINITY])
+  expect(cfg?.nodes).toHaveLength(1)
+  const unrestricted = createOptimizeConfig({ ...args, allowRainbow: true })
+  expect(unrestricted?.minimum).toEqual([Number.NEGATIVE_INFINITY, 2, 4])
+  expect(unrestricted?.nodes).toHaveLength(3)
   expect(cfg?.filter).toEqual([
     [
       ['engine', 'another'],

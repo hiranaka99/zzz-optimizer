@@ -49,15 +49,18 @@ export class Worker {
   add(works: Work[]): void {
     const { subworks, progress, candidates } = this
     works.forEach((w) => (progress.remaining += w.count))
+    // The coordinator dispatches best-first, but compute pops from the end.
     subworks.unshift(
-      ...works.map(({ ids, count }) => ({
-        nodes: this.nodes,
-        minimum: this.minimum,
-        candidates: ids.map((ids, slot) =>
-          ids.map((id) => candidates[slot].get(id)!)
-        ),
-        count,
-      }))
+      ...works
+        .map(({ ids, count, nodes = this.nodes }) => ({
+          nodes,
+          minimum: this.minimum,
+          candidates: ids.map((ids, slot) =>
+            ids.map((id) => candidates[slot].get(id)!)
+          ),
+          count,
+        }))
+        .reverse()
     )
     if (subworks.length === works.length) this.spreadSubworks()
   }
