@@ -1,3 +1,4 @@
+export * from './buildEquip'
 export * from './Database'
 export * from './DataEntries'
 export * from './DataManagers'
