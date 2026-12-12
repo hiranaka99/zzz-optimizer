@@ -14,6 +14,22 @@ function buffField(name: keyof typeof buff) {
 }
 
 const sheet = createBaseSheet(key, {
+  perSkillAbility: {
+    special: {
+      SweepingCyclone: [
+        {
+          type: 'conditional',
+          conditional: {
+            label: (_, value) =>
+              ch(
+                `chromaticTint.${cond.chromaticTint.list[value - 1] ?? 'none'}`
+              ),
+            metadata: cond.chromaticTint,
+          },
+        },
+      ],
+    },
+  },
   core: [
     {
       type: 'fields',
@@ -27,7 +43,16 @@ const sheet = createBaseSheet(key, {
       },
     },
   ],
-  ability: [{ type: 'fields', fields: [buffField('ability_windswept_buff_')] }],
+  ability: [
+    {
+      type: 'fields',
+      fields: [
+        buffField('ability_windswept_buff_'),
+        buffField('ability_sweeping_dazeInc_'),
+        buffField('ability_sweeping_anomBuildup_'),
+      ],
+    },
+  ],
   m1: [{ type: 'fields', fields: [buffField('m1_windAnomaly_resIgn_')] }],
   m4: [
     {
