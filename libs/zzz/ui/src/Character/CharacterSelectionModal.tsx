@@ -4,34 +4,30 @@ import {
   ModalWrapper,
   SortByButton,
   SqBadge,
-} from '@genshin-optimizer/common/ui'
-import {
-  catTotal,
-  filterFunction,
-  sortFunction,
-} from '@genshin-optimizer/common/util'
-import { characterAsset } from '@genshin-optimizer/zzz/assets/characters'
+} from "@genshin-optimizer/common/ui";
+import { filterFunction, sortFunction } from "@genshin-optimizer/common/util";
+import { characterAsset } from "@genshin-optimizer/zzz/assets/characters";
 import {
   factionDefIcon,
   rarityDefIcon,
   specialtyDefIcon,
-} from '@genshin-optimizer/zzz/assets/common'
+} from "@genshin-optimizer/zzz/assets/common";
 import type {
   AttributeKey,
   CharacterKey,
   SpecialtyKey,
-} from '@genshin-optimizer/zzz/consts'
+} from "@genshin-optimizer/zzz/consts";
 import {
   allAttributeKeys,
   allCharacterKeys,
   allSpecialtyKeys,
   milestoneMaxLevel,
-} from '@genshin-optimizer/zzz/consts'
-import { useCharacter, useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
-import { getCharStat } from '@genshin-optimizer/zzz/stats'
-import { ElementIcon } from '@genshin-optimizer/zzz/svgicons'
-import Block from '@mui/icons-material/Block'
-import CloseIcon from '@mui/icons-material/Close'
+} from "@genshin-optimizer/zzz/consts";
+import { useCharacter, useDatabaseContext } from "@genshin-optimizer/zzz/db-ui";
+import { getCharStat } from "@genshin-optimizer/zzz/stats";
+import { ElementIcon } from "@genshin-optimizer/zzz/svgicons";
+import Block from "@mui/icons-material/Block";
+import CloseIcon from "@mui/icons-material/Close";
 import {
   Box,
   CardActionArea,
@@ -44,38 +40,40 @@ import {
   Typography,
   useMediaQuery,
   useTheme,
-} from '@mui/material'
-import type React from 'react'
-import type { ChangeEvent } from 'react'
-import { Suspense, useDeferredValue, useMemo, useState } from 'react'
-import { useTranslation } from 'react-i18next'
+} from "@mui/material";
+import type React from "react";
+import type { ChangeEvent } from "react";
+import { Suspense, useDeferredValue, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { CommandBarCount } from "../Components/CommandBar";
 import {
   CharacterFilters,
   CharSpecialtyToggle,
   characterSortSx,
   ElementToggle,
-} from '../toggles'
+} from "../toggles";
+import { filterCharacters } from "./CharacterFilters";
 import {
   type CharacterSortKey,
   characterFilterConfigs,
   characterSortConfigs,
   characterSortMap,
-} from './CharacterSort'
-import { useCharacterNames } from './CharacterTrans'
+} from "./CharacterSort";
+import { useCharacterNames } from "./CharacterTrans";
 
 type CharacterSingleSelectionModalProps = {
-  show: boolean
-  onHide: () => void
-  onSelect: (cKey: CharacterKey | null) => void
-  newFirst?: boolean
-  showNone?: boolean
-  characterFilter?: (ck: CharacterKey) => boolean
-}
+  show: boolean;
+  onHide: () => void;
+  onSelect: (cKey: CharacterKey | null) => void;
+  newFirst?: boolean;
+  showNone?: boolean;
+  characterFilter?: (ck: CharacterKey) => boolean;
+};
 
 export function CharacterSingleSelectionModal(
-  props: CharacterSingleSelectionModalProps
+  props: CharacterSingleSelectionModalProps,
 ) {
-  return props.show ? <CharacterSingleSelectionModalBody {...props} /> : null
+  return props.show ? <CharacterSingleSelectionModalBody {...props} /> : null;
 }
 
 function CharacterSingleSelectionModalBody({
@@ -86,78 +84,86 @@ function CharacterSingleSelectionModalBody({
   showNone = false,
   characterFilter,
 }: CharacterSingleSelectionModalProps) {
-  const { database } = useDatabaseContext()
-  const [searchTerm, setSearchTerm] = useState('')
+  const { database } = useDatabaseContext();
+  const [searchTerm, setSearchTerm] = useState("");
   const [preferences, setPreferences] = useState<PickerPreferences>(() => ({
     specialtyType: [...allSpecialtyKeys],
     attribute: [...allAttributeKeys],
-    sortType: 'level',
+    sortType: "level",
     ascending: false,
-  }))
-  const deferredSearchTerm = useDeferredValue(searchTerm)
-  const deferredState = useDeferredValue(preferences)
-  const { names, nameOrder } = useCharacterNames()
-  const characterKeyList = useMemo(() => {
-    const { attribute, specialtyType, sortType, ascending } = deferredState
+  }));
+  const deferredSearchTerm = useDeferredValue(searchTerm);
+  const deferredState = useDeferredValue(preferences);
+  const { names, nameOrder } = useCharacterNames();
+  const eligible = useMemo(
+    () =>
+      characterFilter
+        ? allCharacterKeys.filter(characterFilter)
+        : allCharacterKeys,
+    [characterFilter],
+  );
+  const results = useMemo(() => {
+    const { sortType, ascending } = deferredState;
     const sortByKeys = [
-      ...(newFirst ? ['new'] : []),
+      ...(newFirst ? ["new"] : []),
       ...(characterSortMap[sortType] ?? []),
-    ] as CharacterSortKey[]
-    const filteredKeys = allCharacterKeys
-      .filter(
-        filterFunction(
-          { attribute, specialtyType, name: deferredSearchTerm },
-          characterFilterConfigs(database, names)
-        )
-      )
-      .filter((ck) => (characterFilter ? characterFilter(ck) : true))
-      .sort(
-        sortFunction(
-          sortByKeys,
-          ascending,
-          characterSortConfigs(database, nameOrder),
-          ['new']
-        )
-      )
-    return filteredKeys
+    ] as CharacterSortKey[];
+    const results = filterCharacters(
+      eligible,
+      deferredState,
+      filterFunction(
+        { name: deferredSearchTerm },
+        characterFilterConfigs(database, names),
+      ),
+    );
+    results.matches.sort(
+      sortFunction(
+        sortByKeys,
+        ascending,
+        characterSortConfigs(database, nameOrder),
+        ["new"],
+      ),
+    );
+    return results;
   }, [
     deferredState,
     newFirst,
     deferredSearchTerm,
     database,
-    characterFilter,
+    eligible,
     names,
     nameOrder,
-  ])
+  ]);
 
   const filterSearchSortProps = {
     ...preferences,
     searchTerm,
     onChangeSpecialtyFilter: (specialtyType: SpecialtyKey[]) => {
-      setPreferences((prev) => ({ ...prev, specialtyType }))
+      setPreferences((prev) => ({ ...prev, specialtyType }));
     },
     onChangeAttributeFilter: (attribute: AttributeKey[]) => {
-      setPreferences((prev) => ({ ...prev, attribute }))
+      setPreferences((prev) => ({ ...prev, attribute }));
     },
     onChangeSearch: (e: ChangeEvent<HTMLTextAreaElement>) => {
-      setSearchTerm(e.target.value)
+      setSearchTerm(e.target.value);
     },
     onChangeSort: (sortType: CharacterSortKey) => {
-      setPreferences((prev) => ({ ...prev, sortType }))
+      setPreferences((prev) => ({ ...prev, sortType }));
     },
     onChangeAsc: (ascending: boolean) => {
-      setPreferences((prev) => ({ ...prev, ascending }))
+      setPreferences((prev) => ({ ...prev, ascending }));
     },
-  }
+  };
 
   return (
     <CharacterSelectionModalBase
       show={show}
-      charactersToShow={characterKeyList}
+      results={results}
+      total={eligible.length}
       filterSearchSortProps={filterSearchSortProps}
       onClose={onHide}
     >
-      <CardContent sx={{ flex: '1', overflow: 'auto' }}>
+      <CardContent sx={{ flex: "1", overflow: "auto" }}>
         <Suspense
           fallback={
             <Skeleton variant="rectangular" width="100%" height={1000} />
@@ -169,19 +175,19 @@ function CharacterSingleSelectionModalBody({
                 <CharacterCard
                   characterKey={undefined}
                   onClick={() => {
-                    onHide()
-                    onSelect(null)
+                    onHide();
+                    onSelect(null);
                   }}
                 />
               </Grid>
             )}
-            {characterKeyList.map((characterKey) => (
+            {results.matches.map((characterKey) => (
               <Grid key={characterKey} size={1}>
                 <CharacterCard
                   characterKey={characterKey}
                   onClick={() => {
-                    onHide()
-                    onSelect(characterKey)
+                    onHide();
+                    onSelect(characterKey);
                   }}
                 />
               </Grid>
@@ -190,96 +196,74 @@ function CharacterSingleSelectionModalBody({
         </Suspense>
       </CardContent>
     </CharacterSelectionModalBase>
-  )
+  );
 }
 
 function CharacterCard({
   characterKey,
   onClick,
 }: {
-  characterKey: CharacterKey | undefined
-  onClick: () => void
+  characterKey: CharacterKey | undefined;
+  onClick: () => void;
 }) {
   return (
     <CardThemed
       bgt="light"
       sx={(theme) => ({
-        position: 'relative',
+        position: "relative",
         flexGrow: 1,
-        display: 'flex',
-        flexDirection: 'column',
-        borderRadius: '16px 16px 16px 16px',
+        display: "flex",
+        flexDirection: "column",
+        borderRadius: "16px 16px 16px 16px",
         border: `3px solid ${theme.palette.contentZzz.main}`,
       })}
     >
       <SelectionCard characterKey={characterKey} onClick={onClick} />
     </CardThemed>
-  )
+  );
 }
 
 type PickerPreferences = {
-  specialtyType: SpecialtyKey[]
-  attribute: AttributeKey[]
-  sortType: CharacterSortKey
-  ascending: boolean
-}
+  specialtyType: SpecialtyKey[];
+  attribute: AttributeKey[];
+  sortType: CharacterSortKey;
+  ascending: boolean;
+};
 
 type FilterSearchSortProps = PickerPreferences & {
-  searchTerm: string
-  onChangeSpecialtyFilter: (weaps: SpecialtyKey[]) => void
-  onChangeAttributeFilter: (elements: AttributeKey[]) => void
-  onChangeSearch: (e: ChangeEvent<HTMLTextAreaElement>) => void
-  onChangeSort: (sortType: CharacterSortKey) => void
-  onChangeAsc: (asc: boolean) => void
-}
+  searchTerm: string;
+  onChangeSpecialtyFilter: (weaps: SpecialtyKey[]) => void;
+  onChangeAttributeFilter: (elements: AttributeKey[]) => void;
+  onChangeSearch: (e: ChangeEvent<HTMLTextAreaElement>) => void;
+  onChangeSort: (sortType: CharacterSortKey) => void;
+  onChangeAsc: (asc: boolean) => void;
+};
 
 type CharacterSelectionModalBaseProps = {
-  show: boolean
-  charactersToShow: CharacterKey[]
-  filterSearchSortProps: FilterSearchSortProps
-  onClose: () => void
-  children: React.ReactNode
-}
-const sortKeys = Object.keys(characterSortMap)
+  show: boolean;
+  results: ReturnType<typeof filterCharacters>;
+  total: number;
+  filterSearchSortProps: FilterSearchSortProps;
+  onClose: () => void;
+  children: React.ReactNode;
+};
+const sortKeys = Object.keys(characterSortMap);
 
 function CharacterSelectionModalBase({
   show,
-  charactersToShow,
+  results: { matches, charSpecialtyTotals, attributeTotals },
+  total,
   filterSearchSortProps,
   onClose,
   children,
 }: CharacterSelectionModalBaseProps) {
-  const { t } = useTranslation('page_characters')
-  const compactSort = useMediaQuery(useTheme().breakpoints.down('lg'))
-  const { database } = useDatabaseContext()
-
-  const visible = useMemo(() => new Set(charactersToShow), [charactersToShow])
-  const charSpecialtyTotals = useMemo(
-    () =>
-      catTotal(allSpecialtyKeys, (sk) =>
-        database.chars.entries.forEach(([id, char]) => {
-          const specialty = getCharStat(char.key).specialty
-          sk[specialty].total++
-          if (visible.has(id)) sk[specialty].current++
-        })
-      ),
-    [visible, database.chars.entries]
-  )
-
-  const attributeTotals = useMemo(
-    () =>
-      catTotal(allAttributeKeys, (ct) =>
-        Object.entries(database.chars.data).forEach(([ck]) => {
-          const attribute = getCharStat(ck).attribute
-          ct[attribute].total++
-          if (visible.has(ck)) ct[attribute].current++
-        })
-      ),
-    [visible, database.chars.data]
-  )
+  const { t } = useTranslation("page_characters");
+  const theme = useTheme();
+  const compact = useMediaQuery(theme.breakpoints.down("md"));
+  const compactSort = useMediaQuery(theme.breakpoints.down("lg"));
 
   const { specialtyType, attribute, sortType, ascending } =
-    filterSearchSortProps
+    filterSearchSortProps;
 
   return (
     <ModalWrapper
@@ -287,31 +271,31 @@ function CharacterSelectionModalBase({
       onClose={onClose}
       containerProps={{
         sx: {
-          height: '100vh',
+          height: "100vh",
           p: { xs: 1 },
         },
       }}
     >
       <CardThemed
         sx={{
-          display: 'flex',
-          flexDirection: 'column',
-          height: '100%',
+          display: "flex",
+          flexDirection: "column",
+          height: "100%",
         }}
       >
         <CardContent
           sx={{
-            display: 'flex',
-            flexDirection: 'column',
+            display: "flex",
+            flexDirection: "column",
             gap: 1,
           }}
         >
           <Box
             sx={{
-              display: 'flex',
-              flexWrap: 'wrap',
+              display: "flex",
+              flexWrap: "wrap",
               gap: 1,
-              alignItems: 'center',
+              alignItems: "center",
             }}
           >
             <TextField
@@ -320,11 +304,11 @@ function CharacterSelectionModalBase({
               onChange={(e: ChangeEvent<HTMLTextAreaElement>) =>
                 filterSearchSortProps.onChangeSearch(e)
               }
-              label={t('characterName')}
+              label={t("characterName")}
               size="small"
               sx={{
-                flex: { xs: '1 1 100%', sm: '1 1 200px' },
-                '& .MuiInputBase-root': { minHeight: { xs: 44, md: 40 } },
+                flex: { xs: "1 1 100%", sm: "1 1 200px" },
+                "& .MuiInputBase-root": { minHeight: { xs: 44, md: 40 } },
               }}
             />
             <CharacterFilters>
@@ -339,6 +323,12 @@ function CharacterSelectionModalBase({
                 totals={attributeTotals}
               />
             </CharacterFilters>
+            <CommandBarCount
+              count={matches.length}
+              total={total}
+              label={t("catalog.agents", { count: total })}
+              compact={compact}
+            />
             <SortByButton
               focusMenu
               size="small"
@@ -355,8 +345,8 @@ function CharacterSelectionModalBase({
               }
             />
             <IconButton
-              aria-label={t('ui:close')}
-              sx={{ ml: 'auto' }}
+              aria-label={t("ui:close")}
+              sx={{ ml: "auto" }}
               onClick={onClose}
             >
               <CloseIcon />
@@ -367,48 +357,48 @@ function CharacterSelectionModalBase({
         {children}
       </CardThemed>
     </ModalWrapper>
-  )
+  );
 }
 
 function SelectionCard({
   characterKey,
   onClick,
 }: {
-  characterKey: CharacterKey | undefined
-  onClick: () => void
+  characterKey: CharacterKey | undefined;
+  onClick: () => void;
 }) {
-  const { t } = useTranslation(['page_characters', 'charNames_gen'])
-  const theme = useTheme()
-  const character = useCharacter(characterKey)
+  const { t } = useTranslation(["page_characters", "charNames_gen"]);
+  const theme = useTheme();
+  const character = useCharacter(characterKey);
   const { rarity, attribute, faction, specialty } = characterKey
     ? getCharStat(characterKey)
-    : {}
-  const { level = 1, promotion = 0, mindscape = 0 } = character ?? {}
+    : {};
+  const { level = 1, promotion = 0, mindscape = 0 } = character ?? {};
   const selectorBackgroundColor = attribute
-    ? attribute === 'electric'
+    ? attribute === "electric"
       ? theme.palette[attribute].light
       : theme.palette[attribute].main
-    : theme.palette.contentZzz.main
+    : theme.palette.contentZzz.main;
 
   return (
     <CardActionArea onClick={onClick}>
       <Box
         sx={{
-          position: 'relative',
-          width: '100%',
-          height: '120px',
-          display: 'flex',
-          paddingLeft: '3px',
+          position: "relative",
+          width: "100%",
+          height: "120px",
+          display: "flex",
+          paddingLeft: "3px",
           gap: 0.5,
-          alignItems: 'center',
-          '&::before': {
+          alignItems: "center",
+          "&::before": {
             content: '""',
-            display: 'block',
-            position: 'absolute',
+            display: "block",
+            position: "absolute",
             left: 0,
             top: 0,
-            width: '100%',
-            height: '100%',
+            width: "100%",
+            height: "100%",
             opacity: 0.7,
             background: selectorBackgroundColor,
           },
@@ -416,8 +406,8 @@ function SelectionCard({
       >
         <Box
           sx={{
-            display: 'flex',
-            flexDirection: 'column',
+            display: "flex",
+            flexDirection: "column",
             zIndex: 1,
             flexShrink: 1,
           }}
@@ -428,75 +418,75 @@ function SelectionCard({
               loading="lazy"
               decoding="async"
               alt=""
-              sx={{ height: 120, aspectRatio: '256 / 250' }}
-              src={characterAsset(characterKey, 'select')}
+              sx={{ height: 120, aspectRatio: "256 / 250" }}
+              src={characterAsset(characterKey, "select")}
             />
           ) : (
-            <Block sx={{ fontSize: '100px' }} />
+            <Block sx={{ fontSize: "100px" }} />
           )}
         </Box>
         <Box
           sx={{
-            display: 'flex',
-            flexDirection: 'column',
+            display: "flex",
+            flexDirection: "column",
             zIndex: 1,
-            justifyContent: 'space-evenly',
+            justifyContent: "space-evenly",
             background: theme.palette.contentNormal.main,
-            padding: '4px 12px',
-            width: '100%',
-            height: '100%',
+            padding: "4px 12px",
+            width: "100%",
+            height: "100%",
           }}
         >
           {characterKey ? (
             <>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+              <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
                 <Typography
                   variant="h6"
                   sx={{
-                    fontWeight: '900',
-                    textTransform: 'uppercase',
-                    fontStyle: 'italic',
+                    fontWeight: "900",
+                    textTransform: "uppercase",
+                    fontStyle: "italic",
                   }}
                 >
                   {t(`charNames_gen:${characterKey}`)}
                 </Typography>
               </Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+              <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
                 <ImgIcon
                   size={2}
-                  src={factionDefIcon(faction ?? 'BelebogHeavyIndustries')}
+                  src={factionDefIcon(faction ?? "BelebogHeavyIndustries")}
                 />
                 <ElementIcon
-                  ele={attribute ?? 'physical'}
-                  iconProps={{ sx: { fontSize: '1.5em' } }}
+                  ele={attribute ?? "physical"}
+                  iconProps={{ sx: { fontSize: "1.5em" } }}
                 />
                 <ImgIcon
                   size={1.5}
-                  src={specialtyDefIcon(specialty ?? 'anomaly')}
+                  src={specialtyDefIcon(specialty ?? "anomaly")}
                 />
               </Box>
 
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <ImgIcon size={1.5} src={rarityDefIcon(rarity ?? 'A')} />
+              <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                <ImgIcon size={1.5} src={rarityDefIcon(rarity ?? "A")} />
                 {!!character && (
                   <Box
-                    sx={{ textShadow: '0 0 5px gray', display: 'flex', gap: 1 }}
+                    sx={{ textShadow: "0 0 5px gray", display: "flex", gap: 1 }}
                   >
                     <Box>
                       <Typography
                         variant="body2"
                         component="span"
                         sx={{
-                          whiteSpace: 'nowrap',
+                          whiteSpace: "nowrap",
                         }}
                       >
-                        {t('charLevel', { level: level })}
+                        {t("charLevel", { level: level })}
                       </Typography>
                       <Typography
                         variant="body2"
                         component="span"
                         sx={{
-                          color: 'text.secondary',
+                          color: "text.secondary",
                         }}
                       >
                         /{milestoneMaxLevel[promotion]}
@@ -510,18 +500,18 @@ function SelectionCard({
 
                 {!character && (
                   <Typography component="span" variant="body2">
-                    <SqBadge color={'electric'}>
-                      {t('characterEditor.new')}
+                    <SqBadge color={"electric"}>
+                      {t("characterEditor.new")}
                     </SqBadge>
                   </Typography>
                 )}
               </Box>
             </>
           ) : (
-            <Typography variant="h6">{t('characterEditor.none')}</Typography>
+            <Typography variant="h6">{t("characterEditor.none")}</Typography>
           )}
         </Box>
       </Box>
     </CardActionArea>
-  )
+  );
 }
