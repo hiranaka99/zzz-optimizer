@@ -290,7 +290,7 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
         </CardContent>
       </CardThemed>
       {buildsHeading}
-      <GeneratedBuildsDisplay current={current} />
+      {(!ref || target) && <GeneratedBuildsDisplay current={current} />}
     </>
   )
 }

@@ -1,8 +1,13 @@
+import { createTestDBStorage } from '@genshin-optimizer/common/database'
 import {
   allDiscSlotKeys,
   discSlotToMainStatKeys,
 } from '@genshin-optimizer/zzz/consts'
-import { initialWengine, type OptConfig } from '@genshin-optimizer/zzz/db'
+import {
+  initialWengine,
+  type OptConfig,
+  ZzzDatabase,
+} from '@genshin-optimizer/zzz/db'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { act, fireEvent, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -15,6 +20,34 @@ import {
 } from './optimizeTestUtils'
 
 afterEach(() => vi.unstubAllGlobals())
+
+it('hides saved scores while a Luminize target is unavailable and restores the previous search when eligible', async () => {
+  const database = new ZzzDatabase(1, createTestDBStorage('zzz'))
+  const key = 'Remielle'
+  database.dbMeta.set({ optCharKey: key })
+  const character = database.chars.getOrCreate(key)
+  database.chars.getOrCreate('Jane')
+  database.teams.getOrCreate(key)
+  database.teams.setTeammate(key, 'Jane', 0)
+  const configId = database.optConfigs.new({})
+  database.teams.setTeammateOptConfigId(key, key, configId)
+  // v3.4 char_Remielle_gen.json, Naive Oath grants the entry store at M1.
+  database.teams.setFrame0(key, {
+    ref: { sheet: key, name: 'assist_specialLuminize_dmg', dim: 'derivedDmg' },
+  })
+  database.optConfigs.newOrSetGeneratedBuildList(configId, {
+    buildDate: 1,
+    builds: [{ value: 12345, discIds: character.equippedDiscs }],
+  })
+  await renderOptimize(database)
+  expect(await screen.findByText(/saved target is unavailable/i)).toBeTruthy()
+  expect(screen.queryByText(/Build 1:/)).toBeNull()
+  act(() => {
+    database.chars.set(key, { mindscape: 1 })
+  })
+  expect(await screen.findByText(/Build 1:/)).toBeTruthy()
+  expect(screen.getByText(/previous search/i)).toBeTruthy()
+}, 30000)
 
 async function openOptimize(
   filters: Partial<OptConfig> = {},
