@@ -21,6 +21,7 @@ const sheet = createBaseSheet(key, {
         {
           title: ch('enhancedImpact'),
           fieldRef: buff.core_enhanced_impact.tag,
+          showZero: true,
         },
       ],
     },
@@ -30,10 +31,10 @@ const sheet = createBaseSheet(key, {
         label: ch('coreCond'),
         metadata: cond.tigers_roar,
         fields: [
-          fieldForBuff(buff.core_crit_dmg_),
-          fieldForBuff(buff.core_chain_dmg_),
-          fieldForBuff(buff.core_ult_dmg_),
-          fieldForBuff(buff.core_impact),
+          { ...fieldForBuff(buff.core_crit_dmg_), showZero: true },
+          { ...fieldForBuff(buff.core_chain_dmg_), showZero: true },
+          { ...fieldForBuff(buff.core_ult_dmg_), showZero: true },
+          { ...fieldForBuff(buff.core_impact), showZero: true },
         ],
       },
     },
@@ -48,10 +49,12 @@ const sheet = createBaseSheet(key, {
           {
             title: ch('potential_chain_final_dmg_'),
             fieldRef: buff.potential_chain_final_dmg_.tag,
+            showZero: true,
           },
           {
             title: ch('potential_ult_final_dmg_'),
             fieldRef: buff.potential_ult_final_dmg_.tag,
+            showZero: true,
           },
         ],
       },
@@ -67,7 +70,7 @@ const sheet = createBaseSheet(key, {
       conditional: {
         label: st('uponLaunch.1', { val1: '$t(skills.chain)' }),
         metadata: cond.chain_hit,
-        fields: [fieldForBuff(buff.m1_stun_)],
+        fields: [{ ...fieldForBuff(buff.m1_stun_), showZero: true }],
       },
     },
   ],
@@ -77,7 +80,7 @@ const sheet = createBaseSheet(key, {
       conditional: {
         label: ch('coreCond'),
         metadata: cond.tigers_roar,
-        fields: [fieldForBuff(buff.m2_crit_dmg_)],
+        fields: [{ ...fieldForBuff(buff.m2_crit_dmg_), showZero: true }],
       },
     },
   ],
@@ -87,7 +90,7 @@ const sheet = createBaseSheet(key, {
       conditional: {
         label: ch('coreCond'),
         metadata: cond.tigers_roar,
-        fields: [fieldForBuff(buff.m4_crit_dmg_)],
+        fields: [{ ...fieldForBuff(buff.m4_crit_dmg_), showZero: true }],
       },
     },
   ],
