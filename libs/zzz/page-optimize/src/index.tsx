@@ -4,7 +4,6 @@ import { ImgIcon, useTitle } from '@genshin-optimizer/common/ui'
 import {
   objKeyMap,
   shouldShowDevComponents,
-  stableArr,
 } from '@genshin-optimizer/common/util'
 import {
   DebugReadProvider,
@@ -19,15 +18,13 @@ import {
 import { characterAsset } from '@genshin-optimizer/zzz/assets'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
-import type {
-  ICachedCharacter,
-  TeamConditional,
-} from '@genshin-optimizer/zzz/db'
+import type { ICachedCharacter, Team } from '@genshin-optimizer/zzz/db'
 import {
   CharacterContext,
   useCharacter,
   useDatabaseContext,
   useTeam,
+  useTeamSlice,
 } from '@genshin-optimizer/zzz/db-ui'
 import {
   getConditional,
@@ -213,9 +210,16 @@ function SetupJumpRow({ keys }: { keys: string[] }) {
   )
 }
 
+const teammateKeys = (team?: Team) =>
+  team?.teammates.map((t) => t.characterKey) ?? []
+const frameConditionals = (team?: Team) => team?.frames[0]?.conditionals ?? []
+
 export default function PageOptimize() {
   const { database } = useDatabaseContext()
-  const { optCharKey } = useDataEntryBase(database.dbMeta)
+  const optCharKey = useDataEntryBase(
+    database.dbMeta,
+    (meta) => meta.optCharKey
+  )
   const characterKey = optCharKey ?? allCharacterKeys[0]
   const [show, onShow, onHide] = useBoolState()
   const setCharacterKey = useCallback(
@@ -241,10 +245,8 @@ export default function PageOptimize() {
       return charName ? `Optimize - ${charName}` : 'Optimize'
     }, [characterKey, t])
   )
+  const charList = useTeamSlice(team, teammateKeys)
   const srcDstDisplayContextValue = useMemo(() => {
-    const charList =
-      team?.teammates.map((t) => t.characterKey) ?? stableArr<CharacterKey>()
-
     const charDisplay = objKeyMap(charList, (ck) => (
       <CharacterName characterKey={ck} />
     ))
@@ -255,7 +257,7 @@ export default function PageOptimize() {
       showSrcPicker: false,
       showDstPicker: false,
     }
-  }, [team])
+  }, [charList])
 
   const setConditional = useCallback<SetConditionalFunc>(
     (
@@ -291,10 +293,7 @@ export default function PageOptimize() {
     [characterKey]
   )
 
-  const conditionals = useMemo(
-    () => [...(team?.frames[0]?.conditionals ?? stableArr<TeamConditional>())],
-    [team?.frames]
-  )
+  const conditionals = useTeamSlice(team, frameConditionals)
 
   return (
     <Box>

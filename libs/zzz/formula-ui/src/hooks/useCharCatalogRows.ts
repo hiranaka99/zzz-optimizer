@@ -1,7 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import type { Calculator } from '@genshin-optimizer/zzz/formula'
 import { own } from '@genshin-optimizer/zzz/formula'
-import { useMemo } from 'react'
 import {
   type CatalogJoinedRow,
   groupJoinedRows,
@@ -24,23 +23,30 @@ const emptyGrouped = {
   }>,
 }
 
-/** Live catalog join for opt-panel lists and mechanics skill injection. */
+const catalogs = new WeakMap<
+  Calculator,
+  Map<CharacterKey, typeof emptyGrouped>
+>()
+
+/** Share each live listing across stats, target selectors and mechanics displays. */
 export function useCharCatalogRows(
   charKey: CharacterKey | undefined,
   calc: Calculator | null | undefined
 ) {
-  return useMemo(() => {
-    if (!charKey) return emptyGrouped
-
-    const reads = calc?.listFormulas(own.listing.formulas) ?? []
-    const rows = joinCatalogRows(charKey, reads)
-    const abilityFieldsBySkill = abilityFieldsBySkillFromRows(rows)
-    const grouped = groupJoinedRows(rows)
-
-    return {
-      rows,
-      abilityFieldsBySkill,
-      ...grouped,
-    }
-  }, [calc, charKey])
+  if (!charKey || !calc) return emptyGrouped
+  let byCharacter = catalogs.get(calc)
+  if (!byCharacter) {
+    byCharacter = new Map()
+    catalogs.set(calc, byCharacter)
+  }
+  const cached = byCharacter.get(charKey)
+  if (cached) return cached
+  const rows = joinCatalogRows(charKey, calc.listFormulas(own.listing.formulas))
+  const catalog = {
+    rows,
+    abilityFieldsBySkill: abilityFieldsBySkillFromRows(rows),
+    ...groupJoinedRows(rows),
+  }
+  byCharacter.set(charKey, catalog)
+  return catalog
 }

@@ -42,7 +42,6 @@ import {
   characterSortConfigs,
   characterSortMap,
   ElementToggle,
-  StatHighlightContext,
 } from '@genshin-optimizer/zzz/ui'
 import AddIcon from '@mui/icons-material/Add'
 import { Box, Button, Skeleton } from '@mui/material'
@@ -74,12 +73,6 @@ export default function PageCharacter() {
   const displayCharacter = useDataEntryBase(database.displayCharacter)
   const [searchTerm, setSearchTerm] = useState('')
   const deferredSearchTerm = useDeferredValue(searchTerm)
-
-  const [statHighlight, setStatHighlight] = useState('')
-  const statHLContextObj = useMemo(
-    () => ({ statHighlight, setStatHighlight }),
-    [statHighlight, setStatHighlight]
-  )
 
   const characterKey = useMemo(() => {
     if (!characterKeyRaw) return null
@@ -195,19 +188,17 @@ export default function PageCharacter() {
     >
       {characterKey && character && team && (
         <TagContext.Provider value={tag}>
-          <StatHighlightContext.Provider value={statHLContextObj}>
-            <CharCalcProvider
-              character={character}
-              team={team}
-              wengineId={character.equippedWengine}
-              discIds={character.equippedDiscs}
-            >
-              <CharacterEditor
-                characterKey={characterKey}
-                onClose={() => navigate('/characters')}
-              />
-            </CharCalcProvider>
-          </StatHighlightContext.Provider>
+          <CharCalcProvider
+            character={character}
+            team={team}
+            wengineId={character.equippedWengine}
+            discIds={character.equippedDiscs}
+          >
+            <CharacterEditor
+              characterKey={characterKey}
+              onClose={() => navigate('/characters')}
+            />
+          </CharCalcProvider>
         </TagContext.Provider>
       )}
       <Suspense fallback={false}>
