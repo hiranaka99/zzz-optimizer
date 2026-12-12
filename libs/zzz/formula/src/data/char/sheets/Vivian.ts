@@ -53,12 +53,9 @@ const enhancedKit = { cond: cmpGE(char.potential, 1, 'infer', '') }
 const potential_featherbloom_anomBuildup_ = ownBuff.combat.anomBuildup_.add(
   percent(subscript(char.potential, dm.potential.featherbloom_anomBuildup_))
 )
-// Potential Awakening: multiplier on her Core Passive Abloom ratio,
-// 100% + bonus. The bonus is modelled as scaling the ratio (not verified in
-// game). M2's Abloom bonus (`m2_anom_mv_mult_`) is left as it is, unscaled
-// by this: it is itself wrong (flat instead of x130%), and how the two
-// combine in game is to be decided when fixing it in #44
-const abloomRatioMult = percent(
+// M2 supplies the full multiplier, while Potential Awakening supplies a bonus.
+const m2AbloomMult = percent(cmpGE(char.mindscape, 2, dm.m2.abloom_bonus, 1))
+const potentialAbloomMult = percent(
   sum(1, subscript(char.potential, dm.potential.abloom_ratio_))
 )
 /** Her Core Passive Abloom multiplier for one attribute's ratio `dmg` */
@@ -69,7 +66,8 @@ const coreAbloom = (dmg: readonly number[]) =>
         percent(subscript(char.core, dmg)),
         percent(1 / dm.core.anomProf_step),
         own.final.anomProf,
-        abloomRatioMult
+        m2AbloomMult,
+        potentialAbloomMult
       )
     )
   )
@@ -254,13 +252,6 @@ const sheet = register(
     'm2_ether_anomBuildup_',
     ownBuff.combat.anomBuildup_.ether.add(
       cmpGE(char.mindscape, 2, dm.m2.ether_anomBuildup_)
-    )
-  ),
-  registerBuff(
-    'm2_anom_mv_mult_',
-    teamBuff.combat.anom_mv_mult_.addWithDmgType(
-      'abloom',
-      cmpGE(char.mindscape, 2, abloom.ifOn(dm.m2.abloom_bonus))
     )
   ),
   registerBuff(

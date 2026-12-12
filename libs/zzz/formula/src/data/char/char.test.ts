@@ -3022,73 +3022,169 @@ describe('Vivian', () => {
     })
   })
 
-  describe('Potential Awakening: Abloom DMG ratio', () => {
+  describe('Core Passive Abloom', () => {
     const abloomOn = { [conditionals.Vivian.abloom.name]: 1 }
-    // An Ether and an Electric teammate
-    const attributes = { ZhuYuan: 'ether', Yanagi: 'electric' } as const
-    type Mate = keyof typeof attributes
-    const mates = Object.keys(attributes) as Mate[]
-    const withMate = (mate: Mate, potential: number, mindscape = 0) =>
-      squad([
-        { key: 'Vivian', potential, mindscape, conds: abloomOn },
-        { key: mate },
-      ])
+    // Teammate, M1 ratio and M2 ratio at Core F and 428 combat AP
+    const ratios = [
+      ['ZhuYuan', 2.6322, 3.42186],
+      ['Yanagi', 1.3696, 1.78048],
+      ['Soldier11', 3.424, 4.4512],
+      ['Piper', 0.321, 0.4173],
+      ['Ellen', 0.46224, 0.600912],
+    ] as const
+    type Mate = (typeof ratios)[number][0]
+    const mates = ratios.map(([mate]) => mate)
+    const baseAP = squad([{ key: 'Vivian' }]).final('Vivian', 'anomProf')
+    type VivianBuild = Pick<SquadMember, 'mindscape' | 'potential' | 'core'> & {
+      ap?: number
+    }
+    const vivian = ({ ap = 428, ...levels }: VivianBuild): SquadMember => ({
+      key: 'Vivian',
+      ...levels,
+      conds: abloomOn,
+      stats: [ownBuff.combat.anomProf.add(ap - baseAP)],
+    })
+    const withMate = (mate: Mate, build: VivianBuild) =>
+      squad([vivian(build), { key: mate }])
     /** The Abloom multiplier on `mate`'s Abloom DMG */
     const abloomMultiplier = ({ calc }: ReturnType<typeof squad>, mate: Mate) =>
       calc
         .withTag({
           src: mate,
           dst: mate,
-          attribute: attributes[mate],
+          attribute: allStats.char[mate].attribute,
           damageType1: 'anomaly',
           damageType2: 'abloom',
         })
         .compute(own.final.anom_mv_mult_).val
 
+    const ratioFor = (mate: Mate, build: VivianBuild) =>
+      abloomMultiplier(withMate(mate, build), mate)
+
     it('raises the Abloom multiplier by 20% at Lv. 2 and 65% at Lv. 6', () => {
       for (const mate of mates) {
-        const lv0 = abloomMultiplier(withMate(mate, 0), mate)
+        const lv0 = ratioFor(mate, { potential: 0 })
         expect(lv0, mate).toBeGreaterThan(0)
-        expect(abloomMultiplier(withMate(mate, 2), mate), mate).toBeCloseTo(
-          1.2 * lv0
-        )
-        expect(abloomMultiplier(withMate(mate, 6), mate), mate).toBeCloseTo(
-          1.65 * lv0
-        )
+        expect(ratioFor(mate, { potential: 2 }), mate).toBeCloseTo(1.2 * lv0)
+        expect(ratioFor(mate, { potential: 6 }), mate).toBeCloseTo(1.65 * lv0)
       }
     })
 
     it('leaves the Abloom multiplier unchanged at Lv. 0 and 1', () => {
       for (const mate of mates)
-        expect(abloomMultiplier(withMate(mate, 1), mate), mate).toEqual(
-          abloomMultiplier(withMate(mate, 0), mate)
+        expect(ratioFor(mate, { potential: 1 }), mate).toEqual(
+          ratioFor(mate, { potential: 0 })
         )
     })
 
-    it("leaves M2's own contribution unchanged", () => {
-      for (const mate of mates) {
-        const m2Contribution = (potential: number) =>
-          abloomMultiplier(withMate(mate, potential, 2), mate) -
-          abloomMultiplier(withMate(mate, potential), mate)
-        expect(m2Contribution(0), mate).toBeGreaterThan(0)
-        expect(m2Contribution(6), mate).toBeCloseTo(m2Contribution(0))
+    it.each(ratios)(
+      'scales the ratio for %s at Core F and 428 AP',
+      (mate, m1, m2) => {
+        expect(ratioFor(mate, { mindscape: 1 })).toBeCloseTo(m1, 6)
+        expect(ratioFor(mate, { mindscape: 2 })).toBeCloseTo(m2, 6)
+      }
+    )
+
+    it.each([
+      // Potential level, M0–M1 factor, M2–M6 factor
+      [0, 1, 1.3],
+      [1, 1, 1.3],
+      [2, 1.2, 1.56],
+      [3, 1.31, 1.703],
+      [4, 1.42, 1.846],
+      [5, 1.53, 1.989],
+      [6, 1.65, 2.145],
+    ])(
+      'applies M2 once to ordinary Abloom at Potential Lv. %i',
+      (potential, before, after) => {
+        for (let mindscape = 0; mindscape <= 6; mindscape++) {
+          const ratio = ratioFor('Piper', { mindscape, potential })
+          expect(ratio / 0.321, `M${mindscape}`).toBeCloseTo(
+            mindscape < 2 ? before : after,
+            6
+          )
+        }
+      }
+    )
+
+    it("uses Vivian's Core level and combat AP, independently of Piper's AP", () => {
+      const physical = (member: SquadMember, piperBuff = 0) =>
+        abloomMultiplier(
+          squad([
+            member,
+            { key: 'Piper', stats: [ownBuff.combat.anomProf.add(piperBuff)] },
+          ]),
+          'Piper'
+        )
+      expect(physical(vivian({ ap: 400, mindscape: 1 }))).toBeCloseTo(0.3, 6)
+      expect(physical(vivian({ ap: 400, mindscape: 2 }))).toBeCloseTo(0.39, 6)
+      expect(
+        physical(vivian({ ap: 400, mindscape: 2, potential: 6 }))
+      ).toBeCloseTo(0.6435, 6)
+      // Core C gives 0.58% per 10 AP.
+      expect(physical(vivian({ ap: 400, mindscape: 2, core: 3 }))).toBeCloseTo(
+        0.3016,
+        6
+      )
+      expect(physical(vivian({ mindscape: 2 }))).toBeCloseTo(0.4173, 6)
+      expect(physical(vivian({ mindscape: 2 }), 100)).toBeCloseTo(0.4173, 6)
+    })
+
+    it('contributes nothing at zero AP or with Abloom off, even at M2 and Lv. 6', () => {
+      for (const member of [
+        vivian({ ap: 0, mindscape: 2, potential: 6 }),
+        { ...vivian({ mindscape: 2, potential: 6 }), conds: {} },
+      ])
+        expect(
+          abloomMultiplier(squad([member, { key: 'Piper' }]), 'Piper')
+        ).toBe(0)
+    })
+
+    it("leaves Grace's Abloom intact when Vivian's M2 Abloom is toggled", () => {
+      const withGrace = (enabled: boolean) =>
+        abloomMultiplier(
+          squad([
+            { ...vivian({ mindscape: 2 }), conds: enabled ? abloomOn : {} },
+            { key: 'Grace', conds: { [conditionals.Grace.abloom.name]: 1 } },
+            { key: 'Piper' },
+          ]),
+          'Piper'
+        )
+      const grace = withGrace(false)
+      expect(grace).toBeCloseTo(0.5, 6)
+      expect(withGrace(true) - grace).toBeCloseTo(0.4173, 6)
+    })
+
+    it("lists each scaled M2 ratio once in Piper's teammate buffs", () => {
+      const { calc } = withMate('Piper', { mindscape: 2 })
+      const view = calc.withTag({ src: 'Vivian', dst: 'Piper' })
+      const listed = listTeammateTeamBuffReads(view, 'Vivian', 2).filter(
+        ({ tag }) => tag.q === 'anom_mv_mult_'
+      )
+      expect(listed).toHaveLength(ratios.length)
+      for (const [mate, , m2] of ratios) {
+        const attribute = allStats.char[mate].attribute
+        const entry = listed.find(({ tag }) => tag.attribute === attribute)
+        expect(entry && view.compute(entry).val, attribute).toBeCloseTo(m2, 6)
       }
     })
 
-    it("raises a teammate's Abloom DMG, the target when optimising them", () => {
-      for (const mate of mates) {
-        const lv0 = withMate(mate, 0).formula(mate, 'abloomDmgInst')
-        expect(lv0, mate).toBeGreaterThan(0)
-        expect(
-          withMate(mate, 2).formula(mate, 'abloomDmgInst'),
-          mate
-        ).toBeCloseTo(1.2 * lv0)
-        expect(
-          withMate(mate, 6).formula(mate, 'abloomDmgInst'),
-          mate
-        ).toBeCloseTo(1.65 * lv0)
+    it.each([0, 2])(
+      "scales a teammate's Abloom DMG optimization target at M%i with zero Featherbloom stacks",
+      (mindscape) => {
+        for (const mate of mates) {
+          const damage = (potential: number) =>
+            withMate(mate, { mindscape, potential }).formula(
+              mate,
+              'abloomDmgInst'
+            )
+          const lv0 = damage(0)
+          expect(lv0, mate).toBeGreaterThan(0)
+          expect(damage(2) / lv0, mate).toBeCloseTo(1.2, 6)
+          expect(damage(6) / lv0, mate).toBeCloseTo(1.65, 6)
+        }
       }
-    })
+    )
   })
 
   describe('Potential Awakening: Featherbloom Anomaly Buildup Rate', () => {

@@ -64,10 +64,6 @@ export const incompleteCharSheets: Partial<
   Sunbringer: { note: armorerGenericTarget, issues: [51] },
   Sunna: { note: kitNotModelled, issues: [59] },
   Velina: { note: kitNotModelled, issues: [54] },
-  Vivian: {
-    note: 'Mindscape 2 adds a flat bonus to Abloom DMG instead of scaling it.',
-    issues: [44],
-  },
   ZhuYuan: {
     note: 'The Assist Follow-Up hit has no override yet (open TODO in her formula sheet), so hit-specific buffs may be missing from it.',
     issues: [],

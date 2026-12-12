@@ -91,10 +91,7 @@ const sheet = createBaseSheet(key, {
       conditional: {
         label: ch('coreAbloom'),
         metadata: cond.abloom,
-        fields: [
-          fieldForBuff(buff.m2_anom_mv_mult_),
-          fieldForBuff(buff.m2_resIgn_),
-        ],
+        fields: [fieldForBuff(buff.m2_resIgn_)],
       },
     },
   ],
