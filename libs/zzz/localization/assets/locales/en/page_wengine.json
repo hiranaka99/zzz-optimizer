@@ -1,5 +1,5 @@
 {
-  "wengineFilterTitle": "Wengine Filter",
+  "wengineFilterTitle": "W-Engine filters",
   "showingNum_one": "Showing <1>{{count}}</1> out of {{value}} Wengine",
   "showingNum_other": "Showing <1>{{count}}</1> out of {{value}} Wengines",
   "edit": "Edit Wengine",
@@ -7,6 +7,8 @@
   "removeWengine": "Are you sure you want to remove {{value}}?",
   "addWengine": "Add New Wengine",
   "addWengineShort": "Add W-Engine",
+  "selectWengine": "Select a W-Engine",
+  "noCatalogMatches": "No W-Engines match your search and filters.",
   "cantDeleteLock": "Cannot delete wengine because it is locked",
   "button": {
     "deleteWengines": "Delete Wengines",
@@ -14,9 +16,10 @@
     "unlockWengines": "Unlock Wengines"
   },
   "buttonHint": "Note: the red buttons above only apply to <1>filtered wengines</1>",
-  "equippedWengine": "All Equipped Wengines",
-  "wengineInInv": "All Unequipped Wengines",
-  "locationsTooltip": "Disable \"All Equipped Wengine\" to filter by specific characters",
+  "equippedWengine": "All equipped W-Engines",
+  "wengineInInv": "Unequipped W-Engines",
+  "chooseOwners": "Choose agents to narrow the equipped results. This leaves unequipped W-Engines unchanged.",
+  "restoreScope": "All W-Engines are hidden. Turn on either option above or choose an agent below.",
   "subheadings": {
     "general": "General",
     "inventory": "Inventory"
