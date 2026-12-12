@@ -26,6 +26,7 @@ import {
 } from '@genshin-optimizer/zzz/ui'
 import WarningAmberIcon from '@mui/icons-material/WarningAmber'
 import { Box, Stack, Typography, useMediaQuery, useTheme } from '@mui/material'
+import { visuallyHidden } from '@mui/utils'
 import type { ReactNode } from 'react'
 import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -64,8 +65,12 @@ function VisitedPanel({
 }
 
 export function CharacterOptDisplay({ tab }: { tab: OptimizeTab }) {
+  const { t } = useTranslation('page_optimize')
   return (
     <OptTargetTagRowSxProvider>
+      <Box component="h1" sx={visuallyHidden}>
+        {t(tab === 'setup' ? 'setup' : 'optTab')}
+      </Box>
       <VisitedPanel active={tab === 'setup'}>
         <CharacterSection />
       </VisitedPanel>
@@ -232,6 +237,7 @@ function SetupBoard({
     [content: ReactNode, titleAdornment?: ReactNode]
   >
 }) {
+  const { t } = useTranslation('page_optimize')
   const { ref, count: columnCount } = useSetupColumns(
     BOARD_MIN_COLUMN_PX,
     BOARD_GAP_PX,
@@ -246,6 +252,8 @@ function SetupBoard({
     return (
       <Box
         component="section"
+        aria-label={t(key)}
+        tabIndex={-1}
         key={key}
         id={setupSectionId(key)}
         sx={{ scrollMarginTop: STICKY_TOP, containerType: 'inline-size' }}

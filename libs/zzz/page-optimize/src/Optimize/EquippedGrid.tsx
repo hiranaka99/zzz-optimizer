@@ -1,19 +1,20 @@
-import { objKeyMap } from '@genshin-optimizer/common/util'
-import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
+import type { DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import {
-  CharacterContext,
+  useCharacterContext,
+  useDatabaseContext,
   useDiscs,
   useWengine,
 } from '@genshin-optimizer/zzz/db-ui'
+import { getCharStat } from '@genshin-optimizer/zzz/stats'
 import {
   CompactDiscCard,
   CompactWengineCard,
   DiscSetCardCompact,
+  DiscSwapModal,
+  WengineSwapModal,
 } from '@genshin-optimizer/zzz/ui'
 import { Box } from '@mui/material'
-import { useContext } from 'react'
-
-const emptyDiscs = objKeyMap(allDiscSlotKeys, () => undefined)
+import { Suspense, useState } from 'react'
 
 /**
  * The W-Engine, the set bonuses and the six discs as eight equal tiles. The
@@ -21,9 +22,12 @@ const emptyDiscs = objKeyMap(allDiscSlotKeys, () => undefined)
  * of eight) so the last row is always full.
  */
 export function EquippedGrid({ onClick }: { onClick?: () => void }) {
-  const character = useContext(CharacterContext)
-  const discs = useDiscs(character?.equippedDiscs ?? emptyDiscs)
-  const wengine = useWengine(character?.equippedWengine)
+  const { database } = useDatabaseContext()
+  const character = useCharacterContext()!
+  const discs = useDiscs(character.equippedDiscs)
+  const wengine = useWengine(character.equippedWengine)
+  const [slot, setSlot] = useState<DiscSlotKey | 'wengine'>()
+  const close = () => setSlot(undefined)
   return (
     <Box
       sx={{
@@ -41,16 +45,44 @@ export function EquippedGrid({ onClick }: { onClick?: () => void }) {
         },
       }}
     >
-      <CompactWengineCard wengineId={wengine?.id} onClick={onClick} />
+      <CompactWengineCard
+        wengineId={wengine?.id}
+        onClick={wengine ? onClick : () => setSlot('wengine')}
+      />
       <DiscSetCardCompact discs={discs} />
-      {Object.entries(discs ?? emptyDiscs).map(([slotKey, disc]) => (
+      {Object.entries(discs).map(([slotKey, disc]) => (
         <CompactDiscCard
           key={disc?.id || slotKey}
           disc={disc}
           slotKey={slotKey}
-          onClick={onClick}
+          onClick={disc ? onClick : () => setSlot(slotKey)}
         />
       ))}
+      <Suspense fallback={null}>
+        {slot === 'wengine' ? (
+          <WengineSwapModal
+            show
+            wengineId=""
+            wengineTypeKey={getCharStat(character.key).specialty}
+            onClose={close}
+            onChangeId={(id) => {
+              if (id) database.wengines.set(id, { location: character.key })
+            }}
+          />
+        ) : (
+          slot && (
+            <DiscSwapModal
+              show
+              slotKey={slot}
+              disc={undefined}
+              onClose={close}
+              onChangeId={(id) => {
+                if (id) database.discs.set(id, { location: character.key })
+              }}
+            />
+          )
+        )}
+      </Suspense>
     </Box>
   )
 }
