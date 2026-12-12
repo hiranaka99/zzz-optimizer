@@ -12,6 +12,24 @@ const { stacksFromContamination, stacksFromSwordstorm } =
   mappedStats.char[key].m6
 
 const sheet = createBaseSheet(key, {
+  core: [
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('contamination'),
+        metadata: cond.contamination,
+      },
+    },
+    {
+      type: 'fields',
+      fields: [
+        {
+          title: ch('core_contamination_addlMult_'),
+          fieldRef: buff.core_contamination_addlMult_.tag,
+        },
+      ],
+    },
+  ],
   m6: [
     {
       type: 'conditional',
@@ -21,13 +39,6 @@ const sheet = createBaseSheet(key, {
           stacksFromSwordstorm,
         }),
         metadata: cond.radiantEdgeStacks,
-      },
-    },
-    {
-      type: 'conditional',
-      conditional: {
-        label: ch('contamination'),
-        metadata: cond.contamination,
       },
     },
     {

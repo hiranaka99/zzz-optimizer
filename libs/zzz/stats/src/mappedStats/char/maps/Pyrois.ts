@@ -45,6 +45,9 @@ const dm = {
     AssistFollowUpReturnToDaylight:
       data_gen.skillParams['assist']['AssistFollowUpReturnToDaylight'],
   },
+  core: {
+    contamination_addlMult_: data_gen.coreParams[12],
+  },
   m6: {
     stacksFromContamination: data_gen.mindscapeParams[5][0],
     maxRadiantEdge: data_gen.mindscapeParams[5][1],
