@@ -1013,35 +1013,46 @@ describe('W-Engine controls on narrow screens', () => {
   })
 
   it('lets the Add catalog scroll separately from search and dismissal', async () => {
-    const db = new ZzzDatabase(1, createTestDBStorage())
-    db.wengines.set('first', initialWengine('LunarPleniluna'))
-    render(page(db, <PageWengine />))
+    const storage = new SandboxStorage()
+    const db = new ZzzDatabase(1, storage)
+    db.wengines.new(initialWengine('LunarPleniluna'))
+    const { unmount } = render(page(db, <PageWengine />))
     fireEvent.click(
       screen.getByRole('button', { name: page_wengine.addWengineShort })
     )
-    await screen.findByText(wengineNames_gen.TheVault)
-    const search = screen.getByRole('textbox')
-    const catalog = screen.getByRole('list')
+    const picker = within(
+      await screen.findByRole('dialog', { name: page_wengine.selectWengine })
+    )
+    const search = picker.getByRole('textbox')
+    const catalog = picker.getByRole('list')
     expect(getComputedStyle(catalog).overflowY).toBe('auto')
     expect(catalog.contains(search)).toBe(false)
+    expect(
+      catalog.contains(picker.getByRole('button', { name: ui.close }))
+    ).toBe(false)
     fireEvent.change(search, { target: { value: 'Vault' } })
     expect(
       within(catalog).getByRole('button', { name: /The Vault/ })
     ).toBeTruthy()
     fireEvent.keyDown(search, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    unmount()
+    render(page(new ZzzDatabase(1, storage), <PageWengine />))
     expect(screen.getByText(wengineNames_gen.LunarPleniluna)).toBeTruthy()
+    expect(screen.queryByText(wengineNames_gen.TheVault)).toBeNull()
   })
 
   it('keeps the enabled More filters label readable on the sticky bar', () => {
     const db = new ZzzDatabase(1, createTestDBStorage())
     db.wengines.new(initialWengine('TheVault'))
     render(page(db, <PageWengine />))
-    const filters = screen.getByRole('button', { name: ui.moreFilters })
+    const filters = screen.getByRole<HTMLButtonElement>('button', {
+      name: ui.moreFilters,
+    })
+    expect(filters.disabled).toBe(false)
     // The lightest possible bar background, with white content behind its 96% tint.
     expect(
       getContrastRatio(getComputedStyle(filters).color, 'rgb(22, 25, 35)')
     ).toBeGreaterThanOrEqual(4.5)
-    fireEvent.click(filters)
-    expect(screen.getByRole('button', { name: ui.close })).toBeTruthy()
   })
 })
