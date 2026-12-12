@@ -11,6 +11,7 @@ import {
 import { entriesForChar, registerAllDmgDazeAndAnom } from '../util'
 import { cycloneReductions } from '../velinaCycloneRes'
 import { velinaM4 } from '../velinaM4'
+import { velinaM6 } from '../velinaM6'
 import { windsweptBuffs } from '../velinaTeaParty'
 
 const key: CharacterKey = 'Velina'
@@ -32,6 +33,7 @@ const sheet = register(
   // Formulas
   ...registerAllDmgDazeAndAnom(key, dm),
   velinaM4,
+  velinaM6,
 
   // Buffs
   registerBuffFormula(

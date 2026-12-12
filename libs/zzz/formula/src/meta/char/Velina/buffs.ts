@@ -22,6 +22,30 @@ export const buffs = {
       name: 'm4_buildup_atk_',
     },
   },
+  m6_wind_anomBuildup_: {
+    sheet: 'Velina',
+    name: 'm6_wind_anomBuildup_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'anomBuildup_',
+      sheet: 'Velina',
+      attribute: 'wind',
+      name: 'm6_wind_anomBuildup_',
+    },
+  },
+  m6_windswept_buff_: {
+    sheet: 'Velina',
+    name: 'm6_windswept_buff_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'buff_',
+      sheet: 'Velina',
+      attribute: 'wind',
+      name: 'm6_windswept_buff_',
+    },
+  },
   core_common_dmg_: {
     sheet: 'Velina',
     name: 'core_common_dmg_',

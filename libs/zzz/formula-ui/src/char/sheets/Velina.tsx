@@ -6,6 +6,7 @@ import { anomalyMeta, Velina } from '@genshin-optimizer/zzz/formula'
 import { mappedStats } from '@genshin-optimizer/zzz/stats'
 import { trans } from '../../util'
 import { createBaseSheet } from '../sheetUtil'
+import { vortexAttributionDocument } from '../vortexAttribution'
 
 const key: CharacterKey = 'Velina'
 const [, ch] = trans('char', key)
@@ -30,6 +31,7 @@ const sheet = createBaseSheet(key, {
         metadata: anomalyMeta.conditionals.windswept,
       },
     },
+    vortexAttributionDocument,
     ...allAttributeAnomalyKeys.map((attribute) => {
       const label = `$t(sheet:attributes.${attribute})`
       return {
@@ -74,6 +76,33 @@ const sheet = createBaseSheet(key, {
         metadata: cond.windBuildupAtk,
         fields: [
           { title: ch('m4_buildup_atk_'), fieldRef: buff.m4_buildup_atk_.tag },
+        ],
+      },
+    },
+  ],
+  m6: [
+    {
+      type: 'fields',
+      fields: [
+        {
+          title: ch('m6_wind_anomBuildup_'),
+          fieldRef: buff.m6_wind_anomBuildup_.tag,
+          showZero: true,
+        },
+      ],
+    },
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('previousWindsweptSeconds'),
+        metadata: cond.previousWindsweptSeconds,
+        fields: [
+          {
+            title: ch('m6_windswept_buff_'),
+            fieldRef: buff.m6_windswept_buff_.tag,
+            toFixed: 2,
+            showZero: true,
+          },
         ],
       },
     },

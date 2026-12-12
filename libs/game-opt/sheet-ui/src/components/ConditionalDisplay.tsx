@@ -26,7 +26,7 @@ import {
   Typography,
 } from '@mui/material'
 import type { ReactNode } from 'react'
-import { memo, useCallback, useContext, useMemo, useState } from 'react'
+import { memo, useCallback, useContext, useId, useMemo, useState } from 'react'
 import {
   ConditionalValuesContext,
   SetConditionalContext,
@@ -305,6 +305,7 @@ function NumConditional({
   disabled,
 }: ConditionalProps) {
   const calc = useContext(CalcContext)
+  const inputId = useId()
   const { label, badge } = conditional
   const {
     sheet: sheetKey,
@@ -321,12 +322,17 @@ function NumConditional({
   if (typeof min === 'undefined' || typeof max === 'undefined')
     return (
       <NumberInputLazy
+        id={inputId}
         fullWidth
         float={!int_only}
         slotProps={{
-          htmlInput: { min, max },
+          htmlInput: { min, max, inputMode: int_only ? 'numeric' : 'decimal' },
           input: {
-            startAdornment: labelEle && <Box sx={{ mr: 1 }}>{labelEle}</Box>,
+            startAdornment: labelEle && (
+              <Box component="label" htmlFor={inputId} sx={{ mr: 1 }}>
+                {labelEle}
+              </Box>
+            ),
             endAdornment: <Badge>{evalIfFunc(badge, calc, value)}</Badge>,
           },
         }}
