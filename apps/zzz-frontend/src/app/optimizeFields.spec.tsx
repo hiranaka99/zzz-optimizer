@@ -82,7 +82,10 @@ it('opens the debug dialog without rendering setter-only field controls', () => 
   function OpenDebug() {
     const { setTarget } = useContext(DebugReadContext)
     return (
-      <button onClick={() => setTarget({ read: read({ q: 'atk' }), tag: {} })}>
+      <button
+        type="button"
+        onClick={() => setTarget({ read: read({ q: 'atk' }), tag: {} })}
+      >
         Inspect
       </button>
     )

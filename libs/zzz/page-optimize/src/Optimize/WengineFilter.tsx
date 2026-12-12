@@ -34,6 +34,7 @@ import {
 } from '@mui/material'
 import { Box } from '@mui/system'
 import { memo, Suspense, useContext, useMemo } from 'react'
+import { useFilterValue } from './useFilterValue'
 import { WengineLevelFilter } from './WengineLevelFilter'
 export function WengineFilter({
   wengines,
@@ -207,7 +208,7 @@ function WengineCondSelector({ wengines }: { wengines: ICachedWengine[] }) {
   const conditionals =
     team?.frames[0]?.conditionals ?? stableArr<TeamConditional>()
   const { optConfig } = useContext(OptConfigContext)
-  const { wEngineTypes } = optConfig
+  const wEngineTypes = useFilterValue(optConfig.wEngineTypes)
   const counts = useMemo(() => {
     const counts = objKeyMap(allWengineKeys, () => 0)
     for (const { key } of wengines) counts[key]++

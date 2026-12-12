@@ -130,8 +130,8 @@ function SetupJumpRow({ keys }: { keys: string[] }) {
       observer?.disconnect()
       const style = getComputedStyle(root)
       const barBottom =
-        parseFloat(style.getPropertyValue('--zo-header-h') || '0') +
-        parseFloat(style.getPropertyValue('--zo-commandbar-h') || '0')
+        Number.parseFloat(style.getPropertyValue('--zo-header-h') || '0') +
+        Number.parseFloat(style.getPropertyValue('--zo-commandbar-h') || '0')
       const onScreen = new Set<string>()
       observer = new IntersectionObserver(
         (entries) => {

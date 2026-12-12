@@ -34,7 +34,8 @@ export function useDebugReadContextValue(): DebugReadContextObj {
 
 /** Open the debug modal for a read. tag defaults to local `TagContext`. */
 export function useSetDebugTarget():
-  ((read: BaseRead, tag?: Tag) => void) | undefined {
+  | ((read: BaseRead, tag?: Tag) => void)
+  | undefined {
   const setTarget = useContext(SetDebugTargetContext)
   const contextTag = useContext(TagContext)
   const setDebugTarget = useCallback(

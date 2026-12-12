@@ -50,6 +50,7 @@ import { useTranslation } from 'react-i18next'
 import { DiscFilter } from './DiscFilter'
 import GeneratedBuildsDisplay from './GeneratedBuildsDisplay'
 import { StatFilterCard } from './StatFilterCard'
+import { useFilterValue } from './useFilterValue'
 import { WengineFilter } from './WengineFilter'
 
 type OptimizeProps = { buildsHeading: ReactNode }
@@ -107,13 +108,14 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
     statFilters: _limits,
     ...equipment
   } = filters
+  const equipmentFilters = useFilterValue(equipment)
   const {
     discsBySlot,
     missingSlot,
     wengines: filteredWengines,
   } = useMemo(
-    () => getEligibleEquipment(characterKey, equipment, discs, wengines),
-    [characterKey, JSON.stringify(equipment), discs, wengines]
+    () => getEligibleEquipment(characterKey, equipmentFilters, discs, wengines),
+    [characterKey, equipmentFilters, discs, wengines]
   )
   const target = useMemo(() => toTag(ref), [ref])
   const missingInput =

@@ -131,6 +131,7 @@ it('keeps W-Engine cards stable when eligibility is unchanged and updates counts
   )
   renderCard.mockClear()
   fireEvent.click(screen.getByText('Wengine Filter Config'))
+  await screen.findByText('Demara Battery Mark II', {}, { timeout: 10000 })
   expect(renderCard).toHaveBeenCalled()
   renderCard.mockClear()
   fireEvent.click(screen.getByText('Use equipped Wengine'))

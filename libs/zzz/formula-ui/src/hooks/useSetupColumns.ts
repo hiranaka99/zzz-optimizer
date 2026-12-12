@@ -11,7 +11,11 @@ function columns(width: number, minWidth: number, gap: number, max: number) {
   )
 }
 
-export function useSetupColumns(minWidth: number, gap: number, max = Infinity) {
+export function useSetupColumns(
+  minWidth: number,
+  gap: number,
+  max = Number.POSITIVE_INFINITY
+) {
   const ref = useRef<HTMLDivElement>(null)
   const [count, setCount] = useState(() =>
     typeof window === 'undefined'
