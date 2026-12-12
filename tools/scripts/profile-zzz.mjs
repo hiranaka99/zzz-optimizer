@@ -12,7 +12,7 @@ import {
 import { chromium } from 'playwright-core'
 import { checkInventory, profileScroll } from './disc-inventory.mjs'
 
-const [directory, mode = 'routes', size = '2000', runs = '9'] =
+const [directory, mode = 'routes', size = '2000', runs = '9', workers] =
   process.argv.slice(2)
 assert(directory, 'Pass a Vite production output directory')
 const dir = resolve(directory)
@@ -39,6 +39,12 @@ function fixture(count) {
   try {
     for (const index of [1, 2, 3, 4]) {
       const db = new ZzzDatabase(index, new SandboxStorage())
+      if (mode === 'wengines') {
+        for (let i = 0; i < count; i++)
+          db.wengines.new(maxedDevWengine('HellfireGears'))
+        db.saveStorage()
+        return Object.fromEntries(db.storage.entries)
+      }
       for (let i = 0; i < count + (index === 1 ? 0 : index); i++)
         db.discs.new(randomDevDisc())
       // Isolate inventory interactions from inactive database hydration.
@@ -85,10 +91,10 @@ function fixture(count) {
 }
 
 const root = 'http://localhost/'
-async function open(browser, url = '', data = seed) {
+async function createPage(browser, data, locale) {
   const context = await browser.newContext({
     viewport: { width: 1500, height: 950 },
-    locale: 'en-US',
+    locale,
     storageState: {
       cookies: [],
       origins: [
@@ -174,8 +180,88 @@ async function open(browser, url = '', data = seed) {
       true
     )
   })
-  await p.goto(root + url)
   return p
+}
+
+async function open(browser, url = '', data = seed) {
+  const page = await createPage(browser, data, 'en-US')
+  await page.goto(root + url)
+  return page
+}
+
+async function checkLocale(browser, locale) {
+  const p = await createPage(browser, seed, locale)
+  const missing = new Set()
+  const shellRequests = []
+  let releases = 0
+  p.on('response', (response) => {
+    const url = new URL(response.url())
+    if (url.origin !== new URL(root).origin) return
+    if (response.status() === 404) missing.add(url.pathname)
+    if (url.pathname.startsWith('/release/')) releases++
+    if (/\/(ui|header)\.json$/.test(url.pathname))
+      shellRequests.push(url.pathname)
+  })
+  try {
+    await p.goto(root)
+    await ready(p, 'Release fixture')
+    for (const [hash, text] of [
+      ['/characters', 'Add Character'],
+      ['/wengines', 'Add W-Engine'],
+      ['/discs', 'Add disc'],
+      ['/settings', 'Current Database'],
+      ['/optimize', 'Basic Attack: Turbo Volt'],
+      ['/', 'Release fixture'],
+    ]) {
+      await p.evaluate((route) => {
+        location.hash = route
+      }, hash)
+      await ready(p, text)
+    }
+    assert.deepEqual(
+      [...missing],
+      [],
+      `${locale} missing resources: ${[...missing]}`
+    )
+    assert.equal(releases, 1, `${locale} release requests`)
+    assert.deepEqual(shellRequests, [], 'Header and footer must work offline')
+  } finally {
+    await p.context().close()
+  }
+}
+
+async function checkWengines(page) {
+  assert(count >= 500, 'Use at least 500 W-Engines')
+  const card = (i) =>
+    page.locator(`[aria-setsize="${count}"][aria-posinset="${i}"]`)
+  await ready(page, 'Add W-Engine')
+  await page.keyboard.press('End')
+  await card(count).waitFor()
+  assert.equal(await card(1).count(), 0, 'First row should have unmounted')
+  const picker = card(count).getByRole('combobox')
+  await card(count - 1)
+    .getByRole('button', { name: 'Edit Wengine' })
+    .focus()
+  await page.keyboard.press('Tab')
+  await page.waitForFunction(
+    () => document.activeElement?.getAttribute('role') === 'combobox'
+  )
+  assert(await picker.evaluate((el) => el === document.activeElement))
+  await page.keyboard.press('ArrowDown')
+  await page.getByRole('option', { name: 'Inventory' }).waitFor()
+  await page.keyboard.type('Anby')
+  await page.keyboard.press('Enter')
+  assert.equal(await picker.inputValue(), 'Anby')
+  await card(count)
+    .getByRole('button', { name: 'Unlocked', exact: true })
+    .click()
+  await page.setViewportSize({ width: 390, height: 900 })
+  await card(count)
+    .getByRole('button', { name: 'Locked', exact: true })
+    .waitFor()
+  assert.equal(await picker.inputValue(), 'Anby')
+  await card(count).getByRole('button', { name: 'Edit Wengine' }).click()
+  await page.getByRole('dialog').waitFor()
 }
 
 async function ready(page, text) {
@@ -319,6 +405,15 @@ async function measureSearch(browser) {
     const button = (name) => p.getByRole('button', { name })
     await p.getByRole('tab', { name: /Optimize & Builds/i }).click()
     await button(/^optimize$/i).waitFor()
+    if (workers) {
+      assert(Number.isInteger(Number(workers)) && Number(workers) > 0)
+      await button(/^\d+ Workers?$/i).click()
+      await p
+        .getByRole('menuitem', {
+          name: new RegExp(`^${workers} Workers?$`, 'i'),
+        })
+        .click()
+    }
     await button('Disc Filter Config').click()
     const edit = await button(/Use equipped Discs/i).evaluate(async (btn) => {
       const frame = () => new Promise(requestAnimationFrame)
@@ -359,6 +454,7 @@ async function measureSearch(browser) {
       })
       const t = await p.evaluate(() => timings)
       assert(!t.error, t.error)
+      if (workers) assert.equal(t.workers, Number(workers))
       assert.equal(t.stopped, t.workers)
       assert.equal(t.result.length, 5)
       const scores = t.result.map((b) => b.value)
@@ -382,6 +478,11 @@ async function measureSearch(browser) {
           assert.deepEqual(Object.values(sets).sort(), [2, 4])
       }
       if (results.length) assert.deepEqual(results[0].scores, scores)
+      else
+        console.log(
+          'Ranked disc IDs',
+          JSON.stringify(t.result.map((build) => build.discIds))
+        )
       const out = {
         workers: t.workers,
         ready: t.ready - t.start,
@@ -414,13 +515,32 @@ async function measureRoutes(browser) {
 
 async function main() {
   assert(
-    ['routes', 'grouped', 'rainbow', 'inventory', 'scroll', 'filters'].includes(
-      mode
-    )
+    [
+      'routes',
+      'grouped',
+      'rainbow',
+      'inventory',
+      'scroll',
+      'filters',
+      'locales',
+      'wengines',
+    ].includes(mode)
   )
   const browser = await chromium.launch()
   try {
     console.log({ browser: browser.version(), mode, count })
+    if (mode === 'locales') {
+      for (const locale of ['en-US', 'de-DE']) {
+        await checkLocale(browser, locale)
+        console.log(locale, 'passed')
+      }
+      return
+    }
+    if (mode === 'wengines') {
+      await checkWengines(await open(browser, '#/wengines'))
+      console.log('W-Engine checks passed')
+      return
+    }
     if (mode === 'inventory') {
       await checkInventory(await open(browser, '#/discs'), count)
       console.log('Inventory checks passed')

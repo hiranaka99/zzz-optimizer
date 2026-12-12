@@ -4,6 +4,10 @@ import { build, normalizePath, version } from 'vite'
 
 // The app's Vite config resolves its static copy targets from this directory.
 process.chdir('apps/zzz-frontend')
+// A synthetic value catches wholesale environment substitution without
+// inspecting or printing any real build-host settings.
+const marker = 'zzz-unrelated-environment-value'
+process.env.ZZZ_BUILD_TEST = marker
 const { output } = await build({
   mode: 'production',
   logLevel: 'error',
@@ -71,6 +75,8 @@ function report(label, files) {
 }
 report('Startup', startup)
 const routes = new Set()
+const home = new Set(startup)
+const roster = new Set(startup)
 for (const chunk of chunks.values()) {
   if (chunk.isDynamicEntry) {
     const source = normalizePath(chunk.facadeModuleId ?? chunk.fileName)
@@ -80,10 +86,36 @@ for (const chunk of chunks.values()) {
     if (source.startsWith('zzz/page-')) {
       for (const file of files) routes.add(file)
     }
+    if (source.startsWith('zzz/page-home/'))
+      for (const file of files) home.add(file)
+    if (source.startsWith('zzz/page-characters/'))
+      for (const file of files) roster.add(file)
     report(`After home: ${source} (${chunk.fileName})`, files)
   }
 }
+report('Startup including Home before release notes', home)
 if (process.argv.includes('--check')) {
+  for (const chunk of chunks.values())
+    assert(
+      !chunk.code.includes(marker),
+      `Build environment leaked into ${chunk.fileName}`
+    )
+  function checkModules(files, pattern, message) {
+    for (const file of files)
+      for (const id of chunks.get(file).moduleIds)
+        assert(!pattern.test(normalizePath(id)), `${message}: ${id} in ${file}`)
+  }
+  checkModules(
+    home,
+    /\/node_modules\/(react-markdown|remark-gfm)\//,
+    'Eager release notes parser'
+  )
+  checkModules(home, /\/zzz\/stats\/src\/allStat_gen\.json/, 'Eager game stats')
+  checkModules(
+    roster,
+    /\/zzz\/formula\/src\/calculator\.ts$/,
+    'Eager roster calculator'
+  )
   const formulaFiles = [...startup]
     .flatMap((file) => chunks.get(file).moduleIds)
     .map(normalizePath)
