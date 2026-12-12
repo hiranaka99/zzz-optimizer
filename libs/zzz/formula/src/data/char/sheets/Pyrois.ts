@@ -1,7 +1,8 @@
-import { cmpGE } from '@genshin-optimizer/pando/engine'
+import { cmpGE, subscript } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
 import { ifWindswept } from '../../common/anomaly'
+import { isStunned } from '../../common/enemy'
 import {
   allBoolConditionals,
   allNumConditionals,
@@ -25,7 +26,7 @@ const baseTag = getBaseTag(data_gen)
 
 const { char } = own
 
-const { contamination } = allBoolConditionals(key)
+const { mirage, sunflare, contamination } = allBoolConditionals(key)
 // Stacks available just before the hit. Each eligible hit spends one stack.
 const { radiantEdgeStacks } = allNumConditionals(
   key,
@@ -84,6 +85,31 @@ const sheet = register(
       undefined,
       m6_radiantEdge_addlMult_,
       m6_contamination_addlMult_
+    )
+  ),
+
+  // Core Passive
+  registerBuff(
+    'core_mirage_ult_crit_dmg_',
+    ownBuff.combat.crit_dmg_.addWithDmgType(
+      'ult',
+      mirage.ifOn(
+        isStunned.ifOn(
+          percent(subscript(char.core, dm.core.mirage_ult_crit_dmg_))
+        )
+      )
+    )
+  ),
+  registerBuff(
+    'core_sunflare_enerRegen_',
+    ownBuff.combat.enerRegen_.add(
+      sunflare.ifOn(percent(subscript(char.core, dm.core.sunflare_enerRegen_)))
+    )
+  ),
+  registerBuff(
+    'core_sunflare_common_dmg_',
+    ownBuff.combat.common_dmg_.add(
+      sunflare.ifOn(percent(subscript(char.core, dm.core.sunflare_common_dmg_)))
     )
   ),
 

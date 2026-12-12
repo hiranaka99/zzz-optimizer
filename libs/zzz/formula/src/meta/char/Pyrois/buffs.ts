@@ -1,5 +1,39 @@
 // WARNING: Generated file, do not modify
 export const buffs = {
+  core_mirage_ult_crit_dmg_: {
+    sheet: 'Pyrois',
+    name: 'core_mirage_ult_crit_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'crit_dmg_',
+      sheet: 'Pyrois',
+      damageType1: 'ult',
+      name: 'core_mirage_ult_crit_dmg_',
+    },
+  },
+  core_sunflare_enerRegen_: {
+    sheet: 'Pyrois',
+    name: 'core_sunflare_enerRegen_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'enerRegen_',
+      sheet: 'Pyrois',
+      name: 'core_sunflare_enerRegen_',
+    },
+  },
+  core_sunflare_common_dmg_: {
+    sheet: 'Pyrois',
+    name: 'core_sunflare_common_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'common_dmg_',
+      sheet: 'Pyrois',
+      name: 'core_sunflare_common_dmg_',
+    },
+  },
   m6_radiantEdge_addlMult_: {
     sheet: 'Pyrois',
     name: 'm6_radiantEdge_addlMult_',

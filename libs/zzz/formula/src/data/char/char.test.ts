@@ -505,6 +505,71 @@ describe('squad', () => {
   })
 })
 
+describe('Pyrois Core states', () => {
+  const key = 'Pyrois'
+  const stunned = conditionalEntries('enemy', key, null)('isStunned', 1)
+  const ult = 'UltimateTotalAnnihilation_0:standardDmg'
+  const basic = 'BasicAttackEmberglow_0:standardDmg'
+
+  it('Mirage adds 40% CRIT DMG only to Ultimates against Stunned enemies', () => {
+    const mirage = { key, conds: { mirage: 1 } } as const
+    const active = squad([mirage], [stunned])
+    const inactive = squad([{ key }], [stunned])
+    const boosted = squad(
+      [{ key, stats: [ownBuff.combat.crit_dmg_.add(0.4)] }],
+      [stunned]
+    )
+    for (const hit of [
+      ult,
+      'UltimateTriumphantReturn_0:standardDmg',
+      'UltimateUnboundSwordstorm_0:standardDmg',
+      'UltimateEternalImprisonment_0:standardDmg',
+    ] as const)
+      expect(active.formula(key, hit), hit).toBeCloseTo(
+        boosted.formula(key, hit)
+      )
+    for (const hit of [
+      basic,
+      'ChainAttackCeremonialMarch_0:standardDmg',
+    ] as const)
+      expect(active.formula(key, hit), hit).toEqual(inactive.formula(key, hit))
+    expect(squad([mirage]).formula(key, ult)).toEqual(
+      squad([{ key }]).formula(key, ult)
+    )
+  })
+
+  it.each([
+    { core: 0, bonus: 0.2, isStunned: true },
+    { core: 3, bonus: 0.302, isStunned: false },
+    { core: 6, bonus: 0.4, isStunned: true },
+  ])(
+    'Sunflare grants Energy Generation Rate and DMG Bonus independently of Mirage at Core $core',
+    ({ core, bonus, isStunned }) => {
+      for (const mirage of [0, 1]) {
+        const state = (sunflare: number) =>
+          squad(
+            [{ key, core, conds: { mirage, sunflare } }],
+            isStunned ? [stunned] : []
+          )
+        const off = state(0)
+        const on = state(1)
+        expect(off.final(key, 'enerRegen')).toEqual(
+          off.initial(key, 'enerRegen')
+        )
+        expect(on.final(key, 'enerRegen')).toBeCloseTo(
+          off.initial(key, 'enerRegen') * 1.15
+        )
+        expect(off.final(key, 'common_dmg_')).toEqual(0)
+        expect(on.final(key, 'common_dmg_')).toBeCloseTo(bonus)
+        for (const hit of [basic, ult] as const)
+          expect(on.formula(key, hit), hit).toBeCloseTo(
+            off.formula(key, hit) * (1 + bonus)
+          )
+      }
+    }
+  )
+})
+
 describe('Pyrois M6', () => {
   const key = 'Pyrois'
   const basic = 'BasicAttackCelestialLight_3:standardDmg'

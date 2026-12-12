@@ -1,5 +1,10 @@
 {
   "incompleteSheet": "The Core Passive, Additional Ability and effects of Mindscapes 1 and 4 are not modelled yet.",
+  "mirage": "<strong>Mirage</strong> is active",
+  "sunflare": "<strong>Sunflare</strong> is active",
+  "core_mirage_ult_crit_dmg_": "Ultimate CRIT DMG against Stunned enemies",
+  "core_sunflare_enerRegen_": "Energy Generation Rate",
+  "core_sunflare_common_dmg_": "DMG Bonus",
   "radiantEdgeStacks": "<strong>Radiant Edge</strong> stacks before the hit (+{{stacksFromContamination}} from Contamination, +{{stacksFromSwordstorm}} from Unbound Swordstorm)",
   "contamination": "Enemy is affected by <strong>Contamination</strong>",
   "windswept": "Enemy is <strong>Windswept</strong>",
