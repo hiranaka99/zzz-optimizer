@@ -1,4 +1,5 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import { allStats } from '@genshin-optimizer/zzz/stats'
 import { beforeAll, expect, it } from 'vitest'
 import {
   charTagMapNodeEntries,
@@ -22,12 +23,14 @@ function squad({
   mindscape = 0,
   windswept = ['Velina'] as CharacterKey[],
   event = 0,
-  contributor = 0,
+  contributor = undefined as CharacterKey | undefined,
   stored = 0,
   live = 0,
+  seconds = 0,
   otherAbloom = false,
 } = {}) {
   const members: CharacterKey[] = ['Velina', ...mates]
+  const select = conditionalEntries('Velina', 'Velina', null)
   const calc = zzzCalculatorWithEntries([
     ...teamData(members),
     ...members.flatMap((key) =>
@@ -60,15 +63,17 @@ function squad({
     ...windswept.map((src) =>
       conditionalEntries('anomaly', src, null)('windswept', 1)
     ),
-    conditionalEntries('Velina', 'Velina', null)('windAbloom', event),
-    conditionalEntries(
-      'Velina',
-      'Velina',
-      null
-    )('windContributor', contributor),
-    conditionalEntries('Velina', 'Velina', null)('windBuildupAtk', stored),
-    conditionalEntries('Velina', 'Velina', null)('exSpecialAtk', live),
-    conditionalEntries('Vivian', 'Vivian', null)('abloom', 1),
+    select('windAbloom', event),
+    select(
+      'windContributor',
+      contributor ? Number(allStats.char[contributor].id) : 0
+    ),
+    select('windBuildupAtk', stored),
+    select('exSpecialAtk', live),
+    select('previousWindsweptSeconds', seconds),
+    ...(mates.includes('Vivian')
+      ? [conditionalEntries('Vivian', 'Vivian', null)('abloom', 1)]
+      : []),
   ])
   function damage(name: string, key: CharacterKey = 'Velina') {
     const view = calc.withTag({ src: key, dst: key })
@@ -121,6 +126,29 @@ it('requires Windswept and rechecks Tea Party for the saved Ultimate event', () 
   expect(active.damage(direct)).toBe(squad({ mates }).damage(direct))
 })
 
+// CNPRODWin3.4.0, #141. Published M2 Sweeping Cyclone capture:
+// https://upload-os-bbs.hoyolab.com/upload/2026/06/21/306023932/941f99f323c6ab8310121333b37a2b8c_6112397300395290676.png
+it('matches the captured Sweeping hit with one Tea Party and M1 RES bonus', () => {
+  const sweeping = (mindscape: number, ...mates: CharacterKey[]) =>
+    squad({ event: 2, mindscape, mates })
+  const solo = sweeping(0).abloom!
+  const eligible = sweeping(0, 'Piper').abloom!
+  expect(eligible / solo).toBeCloseTo(1.1, 8)
+  expect(sweeping(1, 'Piper').abloom! / eligible).toBeCloseTo(0.9 / 0.7, 8)
+  const m2 = sweeping(2, 'Piper')
+  expect(m2.abloom! / sweeping(2).abloom!).toBeCloseTo(1.25, 8)
+  expect(Math.round((4_180_194 * m2.abloom!) / m2.wind)).toBe(852_760)
+})
+
+it('excludes M6 reapplication from Velina’s own Abloom', () => {
+  const setup = { mindscape: 6, event: 2 }
+  const prior = squad(setup)
+  const reapplied = squad({ ...setup, seconds: 16 })
+  expect(reapplied.wind).toBeGreaterThan(prior.wind)
+  expect(prior.abloom).toBeGreaterThan(0)
+  expect(reapplied.abloom).toBe(prior.abloom)
+})
+
 it('keeps Tea Party off another attacker’s Abloom from Velina’s buildup', () => {
   const mates: CharacterKey[] = ['Vivian', 'Piper']
   const generic = 'abloomDmgInst'
@@ -143,9 +171,9 @@ it('resolves the selected Wind buildup independently of who set Windswept', () =
   const mates: CharacterKey[] = ['Roxy']
   const setup = { event: 2, mates, mindscape: 4 }
   expect(squad(setup).abloom).toBeUndefined()
-  expect(squad({ ...setup, contributor: 3 }).abloom).toBeUndefined()
-  const self = squad({ ...setup, contributor: 1 })
-  const roxy = squad({ ...setup, contributor: 2 })
+  expect(squad({ ...setup, contributor: 'Severian' }).abloom).toBeUndefined()
+  const self = squad({ ...setup, contributor: 'Velina' })
+  const roxy = squad({ ...setup, contributor: 'Roxy' })
   expect(self.abloom! / self.wind).toBeCloseTo(0.204, 8)
   expect(roxy.abloom! / roxy.damage('anomalyDmgInst', 'Roxy')!).toBeCloseTo(
     0.255,
@@ -153,24 +181,26 @@ it('resolves the selected Wind buildup independently of who set Windswept', () =
   )
   for (const windswept of [mates, ['Velina', 'Roxy'] as CharacterKey[]]) {
     expect(squad({ ...setup, windswept }).abloom).toBeUndefined()
-    expect(squad({ ...setup, windswept, contributor: 1 }).abloom).toBe(
+    expect(squad({ ...setup, windswept, contributor: 'Velina' }).abloom).toBe(
       self.abloom
     )
-    expect(squad({ ...setup, windswept, contributor: 2 }).abloom).toBe(
+    expect(squad({ ...setup, windswept, contributor: 'Roxy' }).abloom).toBe(
       roxy.abloom
     )
   }
-  expect(squad({ ...setup, contributor: 1, live: 1 }).abloom).toBe(self.abloom)
+  expect(squad({ ...setup, contributor: 'Velina', live: 1 }).abloom).toBe(
+    self.abloom
+  )
   expect(
-    squad({ ...setup, contributor: 1, stored: 1 }).abloom! / self.abloom!
+    squad({ ...setup, contributor: 'Velina', stored: 1 }).abloom! / self.abloom!
   ).toBeCloseTo(1.15, 8)
-  expect(squad({ ...setup, contributor: 2, stored: 1 }).abloom).toBe(
+  expect(squad({ ...setup, contributor: 'Roxy', stored: 1 }).abloom).toBe(
     roxy.abloom
   )
   const third = squad({
     ...setup,
     mates: ['Roxy', 'Severian'],
-    contributor: 3,
+    contributor: 'Severian',
   })
   expect(
     third.abloom! / third.damage('anomalyDmgInst', 'Severian')!

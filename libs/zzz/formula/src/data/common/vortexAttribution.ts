@@ -21,8 +21,19 @@ const {
 } = allStatics('Velina')
 
 // Persist game IDs rather than squad positions, which change on a swap.
-const { vortexOwner, vortexContributor } = allNumConditionals('Velina', true, 0)
+const { vortexOwner, vortexContributor, windContributor } = allNumConditionals(
+  'Velina',
+  true,
+  0
+)
 const velina = { src: 'Velina', dst: null } as const
+// An Abloom comparison can use a different Windswept from the Vortex comparison.
+export const windContributorId = cmpEq(
+  inferredOwner.sum,
+  0,
+  windContributor.withTag(velina),
+  inferredOwner.sum
+)
 export const vortexSelection = {
   vortexOwner: ownerId.sum,
   vortexContributor: contributorId.sum,

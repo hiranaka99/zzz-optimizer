@@ -57,12 +57,14 @@ function sharedDamageFactors(owner?: Member) {
     ownBuff.dmg.direct_dmg_mult_,
   ]
 }
-export const anomalyDamage = (owner?: Member) =>
+// A fixed Abloom event replaces the normal base without changing the
+// contributor's other Anomaly factors.
+export const anomalyDamage = (
+  owner?: Member,
+  base: NumNode = own.formula.anomalyDmgBase
+) =>
   prod(
-    sum(
-      prod(own.formula.anomalyDmgBase, own.dmg.anom_base_mult_),
-      own.final.anom_flat_dmg
-    ),
+    sum(prod(base, own.dmg.anom_base_mult_), own.final.anom_flat_dmg),
     own.dmg.anomaly_crit_mult_,
     ...sharedDamageFactors(owner),
     own.dmg.def_mult_,

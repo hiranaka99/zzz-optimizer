@@ -22,5 +22,18 @@ export const conditionals = {
     int_only: true,
     min: 0,
   },
+  windAbloom: {
+    sheet: 'Velina',
+    name: 'windAbloom',
+    type: 'list',
+    list: ['condensed', 'sweeping', 'ultimate'],
+  },
   windBuildupAtk: { sheet: 'Velina', name: 'windBuildupAtk', type: 'bool' },
+  windContributor: {
+    sheet: 'Velina',
+    name: 'windContributor',
+    type: 'num',
+    int_only: true,
+    min: 0,
+  },
 } as const

@@ -3,6 +3,7 @@ import { anomalyMeta, Velina } from '@genshin-optimizer/zzz/formula'
 import { mappedStats } from '@genshin-optimizer/zzz/stats'
 import { trans } from '../../util'
 import { createBaseSheet } from '../sheetUtil'
+import { windAbloomDocument } from '../velinaAbloom'
 import { vortexAttributionDocument } from '../vortexAttribution'
 
 const key: CharacterKey = 'Velina'
@@ -27,6 +28,7 @@ const sheet = createBaseSheet(key, {
         metadata: anomalyMeta.conditionals.windswept,
       },
     },
+    windAbloomDocument,
     vortexAttributionDocument,
   ],
   ability: [{ type: 'fields', fields: [buffField('ability_windswept_buff_')] }],

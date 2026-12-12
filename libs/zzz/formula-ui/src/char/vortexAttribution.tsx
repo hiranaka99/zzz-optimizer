@@ -11,6 +11,7 @@ import {
   Velina,
   vortexChoices,
   vortexSelection,
+  windContributorId,
 } from '@genshin-optimizer/zzz/formula'
 import { Box } from '@mui/material'
 import { useContext } from 'react'
@@ -19,10 +20,16 @@ import { useCharCatalogRows, useZzzCalcContext } from '../hooks'
 import { trans } from '../util'
 
 const [, ch] = trans('char', 'Velina')
-type Choice = keyof typeof vortexSelection
+type Choice = keyof typeof vortexSelection | 'windContributor'
 type Field = Choice | 'vortexAttribute' | 'vortexDamage'
 
-function VortexField({ field }: { field: Field }) {
+export function AttributionField({
+  field,
+  warn = false,
+}: {
+  field: Field
+  warn?: boolean
+}) {
   const { t } = useTranslation('char_Velina')
   // Optimize loads the shared name table before showing the Character Sheet.
   const agentName = (key: string) =>
@@ -58,35 +65,51 @@ function VortexField({ field }: { field: Field }) {
       ?.reads.get('anomalyDmg')
     return read ? valueString(calc.compute(read).val) : '—'
   }
-  const options = field === 'vortexOwner' ? owners : contributors
-  const choice = field === 'vortexOwner' ? owner : contributor
+  const options = field === 'vortexContributor' ? contributors : owners
+  const selected = calc.compute(
+    field === 'windContributor' ? windContributorId : vortexSelection[field]
+  ).val
+  const choice = options.find(({ id }) => id === selected)
   if (!options.length) return '—'
   if (options.length === 1) return agentName(options[0].key)
   const { sheet, name } = Velina.conditionals[field]
   return (
-    <Box
-      component="select"
-      aria-label={t(field)}
-      value={choice?.id ?? 0}
-      sx={{
-        font: 'inherit',
-        color: 'text.primary',
-        bgcolor: 'background.paper',
-        borderRadius: 1,
-        px: 1,
-        py: 0.5,
-      }}
-      onChange={(event) =>
-        setConditional(sheet, name, 'Velina', null, Number(event.target.value))
-      }
-    >
-      <option value={0}>{t('vortexChoose')}</option>
-      {options.map(({ id, key }) => (
-        <option key={key} value={id}>
-          {agentName(key)}
-        </option>
-      ))}
-    </Box>
+    <>
+      <Box
+        component="select"
+        aria-label={t(field)}
+        value={choice?.id ?? 0}
+        sx={{
+          font: 'inherit',
+          color: 'text.primary',
+          bgcolor: 'background.paper',
+          borderRadius: 1,
+          px: 1,
+          py: 0.5,
+        }}
+        onChange={(event) =>
+          setConditional(
+            sheet,
+            name,
+            'Velina',
+            null,
+            Number(event.target.value)
+          )
+        }
+      >
+        <option value={0}>{t('vortexChoose')}</option>
+        {options.map(({ id, key }) => (
+          <option key={key} value={id}>
+            {agentName(key)}
+          </option>
+        ))}
+      </Box>
+      {warn && !choice && (
+        <Box component="span" sx={{ display: 'block', color: 'warning.main' }}>
+          {t('windAbloomMissingContributor')}
+        </Box>
+      )}
+    </>
   )
 }
 
@@ -102,6 +125,6 @@ export const vortexAttributionDocument: Document = {
     ] as const
   ).map((field) => ({
     title: ch(field),
-    fieldValue: <VortexField field={field} />,
+    fieldValue: <AttributionField field={field} />,
   })),
 }

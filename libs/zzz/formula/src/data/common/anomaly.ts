@@ -29,7 +29,7 @@ const { frostbite, windswept } = allBoolConditionals('anomaly')
 // Windswept belongs to the enemy. Any squad member can set it, and older
 // frames can have it enabled on several members at once.
 const { windswept: memberWindswept } = allStatics('anomaly')
-const squadWindswept = memberWindswept.withTag({
+export const squadWindswept = memberWindswept.withTag({
   et: 'team',
   src: null,
   dst: null,

@@ -1,5 +1,29 @@
 // WARNING: Generated file, do not modify
 export const buffs = {
+  windAbloomMultiplier: {
+    sheet: 'Velina',
+    name: 'windAbloomMultiplier',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'anom_mv_mult_',
+      sheet: 'Velina',
+      attribute: 'wind',
+      name: 'windAbloomMultiplier',
+    },
+  },
+  windAbloomShare: {
+    sheet: 'Velina',
+    name: 'windAbloomShare',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'anom_mv_mult_',
+      sheet: 'Velina',
+      attribute: 'wind',
+      name: 'windAbloomShare',
+    },
+  },
   m4_atk_: {
     sheet: 'Velina',
     name: 'm4_atk_',
