@@ -1,3 +1,4 @@
+import { detach, read } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats } from '@genshin-optimizer/zzz/stats'
 import { beforeAll, expect, it } from 'vitest'
@@ -9,6 +10,7 @@ import {
   own,
   ownBuff,
   teamData,
+  toTag,
   withMember,
   zzzCalculatorWithEntries,
 } from '../..'
@@ -27,6 +29,7 @@ function squad({
   stored = 0,
   live = 0,
   seconds = 0,
+  tint = 0,
   otherAbloom = false,
 } = {}) {
   const members: CharacterKey[] = ['Velina', ...mates]
@@ -71,6 +74,7 @@ function squad({
     select('windBuildupAtk', stored),
     select('exSpecialAtk', live),
     select('previousWindsweptSeconds', seconds),
+    select('chromaticTint', tint),
     ...(mates.includes('Vivian')
       ? [conditionalEntries('Vivian', 'Vivian', null)('abloom', 1)]
       : []),
@@ -84,6 +88,19 @@ function squad({
   }
   return {
     damage,
+    optimized() {
+      const tag = toTag({
+        sheet: 'Velina',
+        name: 'windAbloomDmg',
+        dim: 'derivedDmg',
+      })!
+      const [hit] = detach(
+        [read({ ...tag, src: 'Velina', dst: 'Velina' })],
+        calc,
+        () => undefined
+      )
+      return calc.compute(hit).val
+    },
     abloom: damage('windAbloomDmg'),
     wind: damage('anomalyDmgInst')!,
   }
@@ -124,6 +141,19 @@ it('requires Windswept and rechecks Tea Party for the saved Ultimate event', () 
   const direct = 'UltimateHeedTheTempest_0'
   expect(active.damage(direct)).toBeGreaterThan(0)
   expect(active.damage(direct)).toBe(squad({ mates }).damage(direct))
+})
+
+it('keeps the saved Optimize hit independent of Tint and zero without a contributor', () => {
+  const setup = { event: 2, mates: ['Roxy'] as CharacterKey[] }
+  expect(squad(setup).optimized()).toBe(0)
+  for (const contributor of ['Velina', 'Roxy'] as const) {
+    const active = squad({ ...setup, contributor })
+    expect(active.optimized()).toBeCloseTo(active.abloom!, 8)
+    expect(squad({ ...setup, contributor, tint: 1 }).optimized()).toBeCloseTo(
+      active.abloom!,
+      8
+    )
+  }
 })
 
 // CNPRODWin3.4.0, #141. Published M2 Sweeping Cyclone capture:
