@@ -582,6 +582,65 @@ describe('Pyrois Unbound Swordstorm and Radiant Edge', () => {
   // Core F (900% ATK) and M6 (1,000% ATK) apply once each.
   const heavyHit = 19
 
+  it('stacks Mirage, Sunflare, Glorious Legion and Mindscapes once on each eligible hit', () => {
+    const pyrois = { key, mindscape: 6 } as const
+    const teammates = [{ key: 'Anby' }, { key: 'Nicole' }] as const
+    const stunned = conditionalEntries('enemy', key, null)('isStunned', 1)
+    const base = squad([pyrois, ...teammates])
+    const active = (radiantEdgeStacks: number) =>
+      squad(
+        [
+          {
+            ...pyrois,
+            conds: {
+              mirage: 1,
+              sunflare: 1,
+              sunsHaloShield: 1,
+              contamination: 1,
+              radiantEdgeStacks,
+            },
+          },
+          ...teammates,
+        ],
+        [stunned, windswept]
+      )
+    const noEdge = active(0)
+    const fullEdge = active(3)
+    expect(fullEdge.final(key, 'enerRegen')).toBeCloseTo(
+      base.initial(key, 'enerRegen') * 1.15
+    )
+
+    // Level 60 vs 953 DEF, Sunflare and Stun. M1 gives 27.4% total CRIT
+    // Rate, Glorious Legion gives 90% total CRIT DMG and Mirage adds 40%.
+    const damage = base.final(key, 'atk') * (794 / (794 + 953)) * 1.4 * 1.5
+    const ultimate = damage * (1 + 0.274 * 1.3)
+    // Level 15 Chain and Ultimate DMG Multipliers include M3 and M5.
+    expect(noEdge.formula(key, ult)).toBeCloseTo(ultimate * (22.123 + heavyHit))
+    expect(fullEdge.formula(key, ult)).toBeCloseTo(
+      ultimate * (22.123 + heavyHit + 5.1)
+    )
+    expect(
+      fullEdge.formula(key, 'UltimateEternalImprisonment_0:standardDmg')
+    ).toBeCloseTo(ultimate * (22.668 + 22.5))
+    expect(
+      fullEdge.formula(key, 'ChainAttackCeremonialMarch_0:standardDmg')
+    ).toBeCloseTo(damage * (1 + 0.274 * 0.9) * 24.065)
+
+    for (const skill of [
+      'UltimateUnboundSwordstorm',
+      'UltimateEternalImprisonment',
+    ] as const) {
+      const daze = `${skill}_0:dazeBuildup` as const
+      const anomaly = `${skill}_0:anomBuildup` as const
+      expect(fullEdge.formula(key, daze), daze).toBeCloseTo(
+        base.formula(key, daze) * 1.1
+      )
+      expect(fullEdge.formula(key, anomaly), anomaly).toEqual(
+        base.formula(key, anomaly)
+      )
+    }
+  })
+
   // Compare final hit DMG with the same amount of ATK added as flat DMG.
   function withExtraDamage(multiplier: number, mindscape = 6, core = 6) {
     const atk = squad([{ key, mindscape, core }]).final(key, 'atk')

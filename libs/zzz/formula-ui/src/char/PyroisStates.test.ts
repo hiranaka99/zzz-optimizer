@@ -7,15 +7,20 @@ import { charSheets } from '..'
 
 it('shows separate localized Mirage and Sunflare controls with their Core Passive effects', () => {
   i18n.addResourceBundle('en', 'char_Pyrois', labels)
-  const controls = charSheets.Pyrois.core!.documents
-    .filter((doc) => doc.type === 'conditional')
-    .map(({ conditional }) => conditional)
+  const controls = charSheets.Pyrois.core!.documents.filter(
+    (doc) => doc.type === 'conditional'
+  ).map(({ conditional }) => conditional)
   const { buffs } = Pyrois
   for (const [name, label, effects] of [
     [
       'mirage',
       'Mirage',
-      [['Ultimate CRIT DMG', buffs.core_mirage_ult_crit_dmg_]],
+      [
+        [
+          'Ultimate CRIT DMG against Stunned enemies',
+          buffs.core_mirage_ult_crit_dmg_,
+        ],
+      ],
     ],
     [
       'sunflare',
