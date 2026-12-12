@@ -316,6 +316,110 @@ it('keeps focus and adjacent controls mounted across a long scroll and updates l
   expect(onEdit).toHaveBeenCalledWith('spare')
 })
 
+describe('Browsing Add W-Engine', () => {
+  function renderInventory() {
+    const storage = new SandboxStorage()
+    const db = new ZzzDatabase(1, storage)
+    db.wengines.new({
+      ...initialWengine('LunarPleniluna'),
+      location: 'Nicole',
+      level: 2,
+      modification: 0,
+    })
+    db.wengines.new(initialWengine('LunarDecrescent'))
+    db.wengines.new(initialWengine('TheVault'))
+    db.displayWengine.set({ rarity: ['B'], ascending: true })
+    render(page(db, <PageWengine />))
+    const query = screen.getByRole<HTMLInputElement>('textbox')
+    fireEvent.change(query, { target: { value: 'Lunar' } })
+    const add = screen.getByRole('button', { name: 'Add W-Engine' })
+    async function openPicker() {
+      await act(async () => add.focus())
+      fireEvent.click(add)
+      return within(
+        await screen.findByRole('dialog', { name: 'Select a W-Engine' })
+      )
+    }
+    return { storage, db, query, add, openPicker }
+  }
+
+  async function closePicker() {
+    const picker = within(screen.getByRole('dialog'))
+    await act(async () => {
+      fireEvent.click(picker.getByRole('button', { name: 'Close' }))
+    })
+  }
+
+  it('focuses catalog search on open and returns to Add on Close', async () => {
+    const { add, openPicker } = renderInventory()
+    const picker = await openPicker()
+    expect(document.activeElement).toBe(picker.getByRole('textbox'))
+    await closePicker()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(add)
+  })
+
+  it('keeps catalog rarity independent across Escape and reopening', async () => {
+    const { storage, db, query, add, openPicker } = renderInventory()
+    const owned = db.wengines.values
+    const filters = db.displayWengine.get()
+    const checkInventory = () => {
+      expect(query.value).toBe('Lunar')
+      expect(screen.getByText('Rarity B')).toBeTruthy()
+      expect(screen.getByText(countText('2 of 3'))).toBeTruthy()
+      expect(
+        within(screen.getByRole('list'))
+          .getAllByText(/\[Lunar\]/)
+          .map((name) => name.textContent)
+      ).toEqual(['[Lunar] Pleniluna', '[Lunar] Decrescent'])
+      const saved = new ZzzDatabase(1, storage)
+      expect(saved.displayWengine.get()).toEqual(filters)
+      expect(saved.wengines.values).toEqual(owned)
+    }
+    checkInventory()
+    const picker = await openPicker()
+    expect(picker.getByText('The Vault')).toBeTruthy()
+    fireEvent.click(picker.getByRole('button', { name: /^A\s*\d/ }))
+    expect(picker.queryByText('[Lunar] Pleniluna')).toBeNull()
+    fireEvent.change(picker.getByRole('textbox'), {
+      target: { value: 'Vault' },
+    })
+    await act(async () => {
+      fireEvent.keyDown(picker.getByRole('textbox'), { key: 'Escape' })
+    })
+    expect(document.activeElement).toBe(add)
+    checkInventory()
+
+    const reopened = await openPicker()
+    expect(reopened.getByText('The Vault')).toBeTruthy()
+    await closePicker()
+    checkInventory()
+  })
+
+  it('clears only catalog restrictions after a miss and keeps search usable', async () => {
+    const { query, openPicker } = renderInventory()
+    const picker = await openPicker()
+    const search = picker.getByRole<HTMLInputElement>('textbox')
+    const specialties = within(picker.getByRole('group', { name: 'Specialty' }))
+    fireEvent.click(specialties.getByRole('button', { name: /^Attack,/ }))
+    expect(picker.queryByText('[Reverb] Mark I')).toBeNull()
+    fireEvent.click(picker.getByRole('button', { name: /^B\s*\d/ }))
+    expect(picker.getByText('[Lunar] Pleniluna')).toBeTruthy()
+    fireEvent.change(search, { target: { value: 'no such engine' } })
+    expect(picker.getByRole('status').textContent).toMatch(/No W-Engines match/)
+    const clear = picker.getByRole('button', { name: 'Clear all' })
+    act(() => clear.focus())
+    fireEvent.click(clear)
+    expect(search.value).toBe('')
+    expect(document.activeElement).toBe(search)
+    expect(picker.getByText('[Reverb] Mark I')).toBeTruthy()
+    expect(picker.getByText('The Vault')).toBeTruthy()
+    await closePicker()
+    expect(query.value).toBe('Lunar')
+    expect(screen.getByText('Rarity B')).toBeTruthy()
+  })
+})
+
 it('reaches and edits the final W-Engine without mounting the whole inventory', () => {
   const db = new ZzzDatabase(1, createTestDBStorage())
   for (let i = 1; i <= 100; i++)
@@ -488,6 +592,135 @@ describe('W-Engine specialty filters', () => {
     fireEvent.click(all)
     expect(screen.getByText(wengineNames_gen.TheVault)).toBeTruthy()
     expect(new ZzzDatabase(1, storage).wengines.entries).toHaveLength(0)
+  })
+})
+
+describe('W-Engine names', () => {
+  const catalog = new Set<string>(Object.values(wengineNames_gen))
+  const visibleNames = () =>
+    screen
+      .queryAllByText((text) => catalog.has(text))
+      .map((node) => node.textContent)
+
+  it('finds an owned W-Engine by its full or partial displayed name', () => {
+    const db = new ZzzDatabase(1, createTestDBStorage())
+    db.wengines.new(initialWengine('TheVault'))
+    render(page(db, <PageWengine />))
+    const search = screen.getByRole('textbox', {
+      name: page_wengine.wengineName,
+    })
+    for (const value of ['The Vault', 'Vault', '  tHE   vAUlt  ']) {
+      fireEvent.change(search, { target: { value } })
+      expect(visibleNames()).toEqual(['The Vault'])
+    }
+    fireEvent.change(search, { target: { value: 'unrelated' } })
+    expect(visibleNames()).toEqual([])
+  })
+
+  it('keeps saved copies distinct when searching for a punctuated name', () => {
+    const storage = new SandboxStorage()
+    const db = new ZzzDatabase(1, storage)
+    const copy = initialWengine('LunarPleniluna')
+    db.wengines.new(copy)
+    db.wengines.new({ ...copy, level: 2, modification: 0 })
+    db.wengines.new(initialWengine('ElectroLipGloss'))
+    render(page(new ZzzDatabase(1, storage), <PageWengine />))
+    const search = screen.getByRole('textbox', {
+      name: page_wengine.wengineName,
+    })
+    fireEvent.change(search, { target: { value: '[Lunar] Pleniluna' } })
+    expect(visibleNames()).toEqual(['[Lunar] Pleniluna', '[Lunar] Pleniluna'])
+    expect(screen.getByText('Lv.2')).toBeTruthy()
+    fireEvent.change(search, { target: { value: 'Electro-Lip Gloss' } })
+    expect(visibleNames()).toEqual(['Electro-Lip Gloss'])
+  })
+
+  it('searches the Add catalog by the same displayed names and punctuation', async () => {
+    const db = new ZzzDatabase(1, createTestDBStorage())
+    render(page(db, <PageWengine />))
+    fireEvent.click(screen.getByRole('button', { name: 'Add W-Engine' }))
+    await screen.findByText('The Vault')
+    const search = screen.getByRole('textbox', {
+      name: page_wengine.wengineName,
+    })
+    for (const [value, match] of [
+      ['The Vault', 'The Vault'],
+      ['Vault', 'The Vault'],
+      ['  tHE   vAUlt  ', 'The Vault'],
+      ['[Lunar] Pleniluna', '[Lunar] Pleniluna'],
+      ['Electro-Lip Gloss', 'Electro-Lip Gloss'],
+    ]) {
+      fireEvent.change(search, { target: { value } })
+      expect(visibleNames()).toEqual([match])
+    }
+    fireEvent.change(search, { target: { value: 'unrelated' } })
+    expect(visibleNames()).toEqual([])
+  })
+
+  it('orders displayed names in either direction and keeps Level numeric', () => {
+    const db = new ZzzDatabase(1, createTestDBStorage())
+    db.wengines.new({
+      ...initialWengine('TheVault'),
+      level: 2,
+      modification: 0,
+    })
+    db.wengines.new(initialWengine('Housekeeper'))
+    db.wengines.new({
+      ...initialWengine('LunarPleniluna'),
+      level: 10,
+      modification: 0,
+    })
+    render(page(db, <PageWengine />))
+    expect(visibleNames()).toEqual([
+      'Housekeeper',
+      '[Lunar] Pleniluna',
+      'The Vault',
+    ])
+    fireEvent.click(screen.getByRole('button', { name: 'Descending' }))
+    expect(visibleNames()).toEqual([
+      'The Vault',
+      '[Lunar] Pleniluna',
+      'Housekeeper',
+    ])
+    fireEvent.click(screen.getByRole('button', { name: 'Level' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Name' }))
+    expect(visibleNames()).toEqual([
+      '[Lunar] Pleniluna',
+      'Housekeeper',
+      'The Vault',
+    ])
+    fireEvent.click(screen.getByRole('button', { name: 'Ascending' }))
+    expect(visibleNames()).toEqual([
+      'The Vault',
+      'Housekeeper',
+      '[Lunar] Pleniluna',
+    ])
+  })
+
+  it('reorders names when the active locale changes', async () => {
+    const db = new ZzzDatabase(1, createTestDBStorage())
+    db.wengines.new(initialWengine('TheVault'))
+    db.wengines.new(initialWengine('Housekeeper'))
+    db.displayWengine.set({ sortType: 'name', ascending: true })
+    const translations = i18n.cloneInstance({
+      forkResourceStore: true,
+      fallbackLng: 'en',
+    })
+    // Synthetic labels isolate the difference between German and Turkish collation.
+    for (const language of ['de', 'tr'])
+      translations.addResources(language, 'wengineNames_gen', {
+        TheVault: 'Öa',
+        Housekeeper: 'Oz',
+      })
+    await translations.changeLanguage('de')
+    render(page(db, <PageWengine />, translations))
+    const names = () =>
+      screen.getAllByText(/^(Öa|Oz)$/).map((node) => node.textContent)
+    expect(names()).toEqual(['Öa', 'Oz'])
+    await act(async () => {
+      await translations.changeLanguage('tr')
+    })
+    expect(names()).toEqual(['Oz', 'Öa'])
   })
 })
 
