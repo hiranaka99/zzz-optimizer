@@ -12,13 +12,21 @@ import {
   milestoneMaxLevelLow,
 } from '@genshin-optimizer/zzz/consts'
 import { Box, Button, InputAdornment, MenuItem } from '@mui/material'
-import { useCallback } from 'react'
+import { type Ref, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
+
+export function levelSelection(value: number, useLow = false) {
+  const level = clamp(value, 1, useLow ? maxLevelLow : maxLevel)
+  const limits = useLow ? milestoneMaxLevelLow : milestoneMaxLevel
+  const milestone = limits.findIndex((limit) => level <= limit) as MilestoneKey
+  return { level, milestone }
+}
 
 export function LevelSelect({
   level,
   milestone,
   setBoth,
+  inputRef,
   useLow = false,
   disabled = false,
   warning = false,
@@ -26,22 +34,13 @@ export function LevelSelect({
   level: number
   milestone: MilestoneKey
   setBoth: (action: { level?: number; milestone?: MilestoneKey }) => void
+  inputRef?: Ref<HTMLInputElement>
   useLow?: boolean
   disabled?: boolean
   warning?: boolean
 }) {
   const { t } = useTranslation('ui')
   const milestoneMaxLevels = useLow ? milestoneMaxLevelLow : milestoneMaxLevel
-  const setLevel = useCallback(
-    (level = 1) => {
-      level = clamp(level, 1, useLow ? maxLevelLow : maxLevel)
-      const milestone = milestoneMaxLevels.findIndex(
-        (ascenML) => level <= ascenML
-      ) as MilestoneKey
-      setBoth({ level, milestone })
-    },
-    [setBoth, milestoneMaxLevels, useLow]
-  )
   const setAscension = useCallback(() => {
     const lowerAscension = milestoneMaxLevels.findIndex(
       (ascenML) => level !== 60 && level === ascenML
@@ -53,11 +52,12 @@ export function LevelSelect({
   return (
     <Box sx={{ display: 'flex', flexWrap: 'wrap', rowGap: '4px' }}>
       <NumberInputLazy
+        inputRef={inputRef}
         variant="filled"
         value={level}
         disabled={disabled}
         onChange={(e) => {
-          setLevel(e || 1)
+          setBoth(levelSelection(e || 1, useLow))
         }}
         type="number"
         slotProps={{
