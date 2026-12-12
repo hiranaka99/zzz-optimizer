@@ -18,9 +18,21 @@ Pop-Location
 node tmp/profile/run.cjs dist/apps/zzz-frontend routes 2000
 foreach ($size in 500,1000,2000) { node tmp/profile/run.cjs dist/apps/zzz-frontend grouped $size }
 node tmp/profile/run.cjs dist/apps/zzz-frontend rainbow 100
+node tmp/profile/run.cjs dist/apps/zzz-frontend grouped 500 1 1
+node tmp/profile/run.cjs dist/apps/zzz-frontend locales 20
+node tmp/profile/run.cjs dist/apps/zzz-frontend wengines 500
+node tmp/profile/run.cjs dist/apps/zzz-frontend backup 7000
 ```
 
-Use the same bundled script on the comparison build. Use `6e9de215d` for grouped search because the original baseline can skip legal results. Match ranked scores before comparing speed. The final optional argument selects the number of repetitions. The default is nine, discarding the first two and reporting the median of seven. Use one for a smoke test.
+Use the same bundled script on the comparison build. Use `6e9de215d` or later for grouped search because the original baseline can skip legal results. Match ranked scores and disc IDs before comparing speed. The argument after inventory size selects the number of repetitions. The default is nine, discarding the first two and reporting the median of seven. Use one for a smoke test. For a search, a further optional argument selects and verifies the worker count. Use a fixture large enough to keep that many workers busy.
+
+The following checks run once per invocation and use temporary browser contexts.
+
+- `locales` visits Home and every main route in English and German. It checks for missing local resources, HTTP requests for bundled navigation strings and duplicate release requests on returning Home.
+- `wengines` jumps to the final equipment card, assigns Anby with the keyboard, locks the W-Engine, resizes to a phone viewport and opens the editor.
+- `backup` downloads at least 2 MB of JSON, restores it in a fresh browser context, reloads and compares disc IDs, stats, W-Engines and teams. It checks that an uploaded file stays out of the paste field.
+
+Run `node tools/scripts/measure-startup.mjs --check` to test the production dependency graph and detect accidental inclusion of a synthetic build environment value. Compare the entry graph and the graph including Home separately so deferring the Home route cannot hide a larger landing page.
 
 - Route runs start a new context for each first visit. Home readiness includes patch notes and header counts. Direct navigation and the first Optimize visit check Anby's saved Turbo Volt target and frame. Discs includes the first drawer, duplicate dialog and editor opens. Times in milliseconds end at the next animation frame after the expected content appears. Blocking is the sum of long-task time above 50 ms.
 - The grouped run toggles equipped discs ten times and cancels one search before repeating the timed searches. These initial interaction costs are single measurements. Each search goes from the Optimize click to worker readiness, the first message with nonzero completed or skipped work, and saving the five ranked results. The script observes real browser workers, checks that they terminate, and verifies slots, set distribution, distinct builds and score order. This fixture uses the real agent formula. The separate setup benchmark uses a two-stat objective and stub workers.
