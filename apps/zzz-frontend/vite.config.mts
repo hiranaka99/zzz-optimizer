@@ -109,6 +109,29 @@ export default defineConfig(({ mode }) => ({
   },
 
   build: {
+    assetsInlineLimit: 0,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'vendor-react',
+              test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+            },
+            {
+              name: 'vendor-i18n',
+              test: /node_modules[\\/](react-i18next|i18next[^\\/]*)[\\/]/,
+            },
+            {
+              name: 'vendor-mui',
+              test: /node_modules[\\/](@mui|@emotion)[\\/]/,
+              // Keep widgets used only by lazy pages out of startup.
+              tags: ['$initial'],
+            },
+          ],
+        },
+      },
+    },
     sourcemap: true,
     outDir: '../../dist/apps/zzz-frontend',
     reportCompressedSize: true,

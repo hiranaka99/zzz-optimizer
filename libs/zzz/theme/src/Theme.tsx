@@ -95,7 +95,7 @@ export const theme = createTheme({
     button: {
       textTransform: 'none',
     },
-    fontFamily: '"Inter", sans-serif',
+    fontFamily: '"Inter Variable", sans-serif',
   },
   palette: {
     ...commonTheme.palette,
