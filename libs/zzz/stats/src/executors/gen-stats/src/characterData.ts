@@ -9,8 +9,8 @@ import {
 import { allSkillKeys, type CharacterKey } from '@genshin-optimizer/zzz/consts'
 import type { CharacterData } from '@genshin-optimizer/zzz/dm'
 import {
-  charactersDetailedJSONData,
   filterUnbuffedKits,
+  getCharactersDetailedJSONData,
   hakushinSkillMap,
 } from '@genshin-optimizer/zzz/dm'
 import type { CharacterDatum } from '../../../char'
@@ -19,7 +19,7 @@ import { extractParamsFromString } from './util'
 export type CharactersData = Record<CharacterKey, CharacterDatum>
 export function getCharactersData(): CharactersData {
   const data = objMap(
-    charactersDetailedJSONData,
+    getCharactersDetailedJSONData(),
     ({
       id,
       rarity,

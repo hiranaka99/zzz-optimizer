@@ -7,7 +7,7 @@ import {
   type CharacterRarityKey,
   type SpecialtyKey,
 } from '@genshin-optimizer/zzz/consts'
-import { readHakushinJSON } from '../../util'
+import { cached, readHakushinJSON } from '../../util'
 import type { HakushinSkillKey } from './consts'
 import {
   attributeMap,
@@ -194,116 +194,119 @@ export type CharacterData = {
   fullname: string
   name: string
 }
-export const charactersDetailedJSONData = Object.fromEntries(
-  Object.entries(characterIdMap)
-    .filter(([_, name]) => allCharacterKeys.includes(name as CharacterKey))
-    .map(([id, name]) => {
-      const raw = JSON.parse(
-        readHakushinJSON(`character/${id}.json`)
-      ) as CharacterRawData
-      // Not all agents have this info, or it is hidden for some reason
-      const fullname =
-        raw.PartnerInfo.FullName === undefined ||
-        raw.PartnerInfo.FullName === '...'
-          ? raw.Name
-          : raw.PartnerInfo.FullName
-      const data: CharacterData = {
-        id: id,
-        icon: raw.Icon,
-        rarity: characterRarityMap[raw.Rarity],
-        attribute: attributeMap[Object.keys(raw.ElementType)[0] as any],
-        specialty: specialtyMap[Object.keys(raw.WeaponType)[0] as any],
-        faction: factionMap[Object.keys(raw.Camp)[0] as any],
-        fullname,
-        name: raw.Name,
-        stats: {
-          atk_base: raw.Stats.Attack,
-          atk_growth: raw.Stats.AttackGrowth / PERCENT_SCALING,
-          def_base: raw.Stats.Defence,
-          def_growth: raw.Stats.DefenceGrowth / PERCENT_SCALING,
-          hp_base: raw.Stats.HpMax,
-          hp_growth: raw.Stats.HpGrowth / PERCENT_SCALING,
-          anomMas: raw.Stats.ElementAbnormalPower,
-          anomProf: raw.Stats.ElementMystery,
-          impact: raw.Stats.BreakStun,
-          enerRegen: raw.Stats.SpRecover / FLAT_SCALING,
-        },
-        promotionStats: Object.values(raw.Level).map(
-          ({ HpMax, Attack, Defence }) => ({
-            hp: HpMax,
-            atk: Attack,
-            def: Defence,
-          })
-        ),
-        coreStats: Object.values(raw.ExtraLevel).map(
-          ({ Extra }) =>
-            Object.fromEntries(
-              Object.values(Extra).map(({ Name, Value, Format }) => {
-                const statName = coreStatMap[Name]
-                const unit =
-                  Format.includes('%') && !isPercentStat(coreStatMap[Name])
-                    ? '_'
-                    : ''
-                const scaling =
-                  unit === '_' || isPercentStat(statName)
-                    ? PERCENT_SCALING
-                    : statName === 'enerRegen'
-                      ? FLAT_SCALING
-                      : 1
-                return [`${statName}${unit}`, Value / scaling]
+export const getCharactersDetailedJSONData = cached(
+  () =>
+    Object.fromEntries(
+      Object.entries(characterIdMap)
+        .filter(([_, name]) => allCharacterKeys.includes(name as CharacterKey))
+        .map(([id, name]) => {
+          const raw = JSON.parse(
+            readHakushinJSON(`character/${id}.json`)
+          ) as CharacterRawData
+          // Not all agents have this info, or it is hidden for some reason
+          const fullname =
+            raw.PartnerInfo.FullName === undefined ||
+            raw.PartnerInfo.FullName === '...'
+              ? raw.Name
+              : raw.PartnerInfo.FullName
+          const data: CharacterData = {
+            id: id,
+            icon: raw.Icon,
+            rarity: characterRarityMap[raw.Rarity],
+            attribute: attributeMap[Object.keys(raw.ElementType)[0] as any],
+            specialty: specialtyMap[Object.keys(raw.WeaponType)[0] as any],
+            faction: factionMap[Object.keys(raw.Camp)[0] as any],
+            fullname,
+            name: raw.Name,
+            stats: {
+              atk_base: raw.Stats.Attack,
+              atk_growth: raw.Stats.AttackGrowth / PERCENT_SCALING,
+              def_base: raw.Stats.Defence,
+              def_growth: raw.Stats.DefenceGrowth / PERCENT_SCALING,
+              hp_base: raw.Stats.HpMax,
+              hp_growth: raw.Stats.HpGrowth / PERCENT_SCALING,
+              anomMas: raw.Stats.ElementAbnormalPower,
+              anomProf: raw.Stats.ElementMystery,
+              impact: raw.Stats.BreakStun,
+              enerRegen: raw.Stats.SpRecover / FLAT_SCALING,
+            },
+            promotionStats: Object.values(raw.Level).map(
+              ({ HpMax, Attack, Defence }) => ({
+                hp: HpMax,
+                atk: Attack,
+                def: Defence,
               })
-            ) as Partial<
-              Record<(typeof coreStatMap)[keyof typeof coreStatMap], number>
-            >
-        ),
-        skills: objMap(raw.Skill, (skill) => ({
-          ...skill,
-          Description: skill.Description.map((desc) => {
-            if ('Param' in desc) {
-              return {
-                ...desc,
-                Param: desc?.Param?.map((param) => {
-                  if ('Param' in param) {
-                    return {
-                      ...param,
-                      Param: objMap(param.Param ?? {}, (param2) => ({
-                        ...param2,
-                        Main: param2.Main / FLAT_SCALING,
-                        Growth: param2.Growth / PERCENT_SCALING,
-                        DamagePercentage:
-                          param2.DamagePercentage / PERCENT_SCALING,
-                        DamagePercentageGrowth:
-                          param2.DamagePercentageGrowth / PERCENT_SCALING,
-                        StunRatio: param2.StunRatio / PERCENT_SCALING,
-                        StunRatioGrowth:
-                          param2.StunRatioGrowth / PERCENT_SCALING,
-                        SpRecovery: param2.SpRecovery / FLAT_SCALING,
-                        SpRecoveryGrowth:
-                          param2.SpRecoveryGrowth / PERCENT_SCALING,
-                        FeverRecovery: param2.FeverRecovery / FLAT_SCALING,
-                        FeverRecoveryGrowth:
-                          param2.FeverRecoveryGrowth / PERCENT_SCALING,
-                        AttributeInfliction:
-                          param2.AttributeInfliction / FLAT_SCALING,
-                        SpConsume: param2.SpConsume / FLAT_SCALING,
-                      })),
-                    }
+            ),
+            coreStats: Object.values(raw.ExtraLevel).map(
+              ({ Extra }) =>
+                Object.fromEntries(
+                  Object.values(Extra).map(({ Name, Value, Format }) => {
+                    const statName = coreStatMap[Name]
+                    const unit =
+                      Format.includes('%') && !isPercentStat(coreStatMap[Name])
+                        ? '_'
+                        : ''
+                    const scaling =
+                      unit === '_' || isPercentStat(statName)
+                        ? PERCENT_SCALING
+                        : statName === 'enerRegen'
+                          ? FLAT_SCALING
+                          : 1
+                    return [`${statName}${unit}`, Value / scaling]
+                  })
+                ) as Partial<
+                  Record<(typeof coreStatMap)[keyof typeof coreStatMap], number>
+                >
+            ),
+            skills: objMap(raw.Skill, (skill) => ({
+              ...skill,
+              Description: skill.Description.map((desc) => {
+                if ('Param' in desc) {
+                  return {
+                    ...desc,
+                    Param: desc?.Param?.map((param) => {
+                      if ('Param' in param) {
+                        return {
+                          ...param,
+                          Param: objMap(param.Param ?? {}, (param2) => ({
+                            ...param2,
+                            Main: param2.Main / FLAT_SCALING,
+                            Growth: param2.Growth / PERCENT_SCALING,
+                            DamagePercentage:
+                              param2.DamagePercentage / PERCENT_SCALING,
+                            DamagePercentageGrowth:
+                              param2.DamagePercentageGrowth / PERCENT_SCALING,
+                            StunRatio: param2.StunRatio / PERCENT_SCALING,
+                            StunRatioGrowth:
+                              param2.StunRatioGrowth / PERCENT_SCALING,
+                            SpRecovery: param2.SpRecovery / FLAT_SCALING,
+                            SpRecoveryGrowth:
+                              param2.SpRecoveryGrowth / PERCENT_SCALING,
+                            FeverRecovery: param2.FeverRecovery / FLAT_SCALING,
+                            FeverRecoveryGrowth:
+                              param2.FeverRecoveryGrowth / PERCENT_SCALING,
+                            AttributeInfliction:
+                              param2.AttributeInfliction / FLAT_SCALING,
+                            SpConsume: param2.SpConsume / FLAT_SCALING,
+                          })),
+                        }
+                      }
+                      return param
+                    }),
                   }
-                  return param
-                }),
-              }
-            }
-            return desc
-          }),
-        })),
-        skillList: raw.SkillList,
-        cores: raw.Passive,
-        mindscapes: raw.Talent,
-        potential: raw.PotentialDetail,
-      }
-      return [name, data] as const
-    })
-) as Record<CharacterKey, CharacterData>
+                }
+                return desc
+              }),
+            })),
+            skillList: raw.SkillList,
+            cores: raw.Passive,
+            mindscapes: raw.Talent,
+            potential: raw.PotentialDetail,
+          }
+          return [name, data] as const
+        })
+    ) as Record<CharacterKey, CharacterData>
+)
 
 export function filterUnbuffedKits({ Potential }: { Potential: number[] }) {
   return Potential.length === 0 || !Potential.includes(0)
