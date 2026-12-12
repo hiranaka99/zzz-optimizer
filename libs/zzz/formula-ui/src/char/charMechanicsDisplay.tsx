@@ -159,13 +159,19 @@ export function CharMechanicsGroupedDisplay({
   charKey: CharacterKey
 }) {
   const calc = useZzzCalcContext()
-  const { abilityFieldsBySkill } = useCharCatalogRows(charKey, calc)
+  const { abilityFieldsBySkill, rows } = useCharCatalogRows(charKey, calc)
 
   const skillSections = useMemo(
     () =>
       allSkillKeys
         .map((skill) => {
-          const staticDocs = charSheets[charKey]![skill]?.documents ?? []
+          const staticDocs = (
+            charSheets[charKey]![skill]?.documents ?? []
+          ).filter(
+            (doc) =>
+              !('requiresFormula' in doc) ||
+              rows.some(({ entry }) => entry.name === doc.requiresFormula)
+          )
           const documents = injectAllAbilityFieldsIntoSkillDocuments(
             staticDocs,
             skill,
@@ -174,7 +180,7 @@ export function CharMechanicsGroupedDisplay({
           return { skill, documents }
         })
         .filter(({ documents }) => documents.length > 0),
-    [abilityFieldsBySkill, charKey]
+    [abilityFieldsBySkill, charKey, rows]
   )
 
   const cards: MechanicsCard[] = [

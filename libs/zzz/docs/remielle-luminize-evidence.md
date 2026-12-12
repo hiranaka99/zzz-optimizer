@@ -15,6 +15,17 @@ describes resolving each stored attribute separately. A Physical hit still deals
 Luminize damage. [Jane’s Gnawed effect](../dm-localization/assets/locales/en/char_Jane_gen.json)
 specifies Assault.
 
+The [4399 mechanics write-up](https://a.4399.cn/gl/53681368_359313.html)
+assigns Anomaly DMG bonuses and DEF and RES ignore to Remielle in section
+“耀变结算公式”. Its additive Core AP calculation disagrees with the observed
+Assist ratio below and the Special entry captures. Use the multiplicative
+Core scaling for both. The 3.4 [Ode of Resurrected Wings text](../dm-localization/assets/locales/en/wengine_OdeOfResurrectedWings_gen.json)
+distinguishes the squad DMG bonus during buildup from the wearer’s Anomaly
+DMG bonus at impact. [Sear](../dm-localization/assets/locales/en/char_Phoenix_gen.json)
+applies to Anomaly DMG. [Grace’s Additional Ability](../dm-localization/assets/locales/en/char_Grace_gen.json)
+applies only to Shock. For equal-level sources both possible owners give
+the same level factors. Withhold unequal-level hits pending a controlled test.
+
 One [player report](https://www.reddit.com/r/ZZZ_Discussion/comments/1vbbooc/need_clarification_on_how_voidflares_actually/)
 gives Dialyn’s Assault as 42,780 and the following Assist Luminize as 26,598
 with 215 AP and level 11 Assist. The ratio agrees with replacing the

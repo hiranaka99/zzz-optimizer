@@ -9,6 +9,7 @@ import {
 } from '@genshin-optimizer/zzz/formula'
 import { useZzzCalcContext } from '../../hooks/useZzzCalcContext'
 import { st, trans } from '../../util'
+import { OrdinaryLuminizeStatus } from '../OrdinaryLuminizeStatus'
 import { specialStoreDocument } from '../remielleSpecialVoidflares'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
@@ -31,22 +32,26 @@ const prismatic = {
 }
 
 /** A document with one Luminize formula, titled from char_Remielle */
-function luminizeDocument(name: keyof typeof formula): Document {
+function luminizeDocument(
+  name: keyof typeof formula
+): Document & { requiresFormula: string } {
   return {
     type: 'fields',
-    fields: [{ title: ch(name), fieldRef: formula[name].tag }],
+    requiresFormula: name,
+    fields: [{ title: ch(name), fieldRef: formula[name].tag, showZero: true }],
   }
 }
 
-/** Luminize replay: the explanation and its two inputs */
 const luminizeInputDocuments: Document[] = [
   { type: 'text', text: ch('luminizeNote') },
   {
-    type: 'conditional',
-    conditional: {
-      label: ch('voidflareAnomalyDmg'),
-      metadata: cond.voidflareAnomalyDmg,
-    },
+    type: 'fields',
+    fields: [
+      {
+        title: ch('voidflareSource'),
+        fieldValue: <OrdinaryLuminizeStatus showLegacy />,
+      },
+    ],
   },
   {
     type: 'conditional',

@@ -7,14 +7,12 @@ import {
   prod,
   subscript,
   sum,
-  sumfrac,
 } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
 import {
   allBoolConditionals,
   allListConditionals,
-  allNumConditionals,
   customDerivedDmg,
   notOwnBuff,
   own,
@@ -26,14 +24,19 @@ import {
   team,
   teamBuff,
 } from '../../util'
+import {
+  ordinaryAvailable,
+  ordinaryHit,
+  ordinaryInputs,
+} from '../ordinaryLuminize'
 import { remielleFluxAttribute } from '../remielleFlux'
 import {
   remielleSpecialMindscape,
   remielleSpecialSources,
 } from '../remielleSpecialSources'
 import {
-  remielleStoredVoidflareOptions,
-  remielleStoredVoidflares,
+  storedSpecialVoidflares,
+  remielleStoredCount as storedVoidflares,
 } from '../remielleVoidflares'
 import {
   atSkillLevel,
@@ -81,49 +84,6 @@ const refringeCoefficient = sum(
   cmpGE(char.mindscape, 2, percent(dm.m2.refringe_))
 )
 
-// Luminize replays the stored Voidflares. The engine can't follow a
-// teammate's Anomaly into a Voidflare, so the user types in one teammate's
-// Attribute Anomaly DMG before Refringe, shared by every stored Voidflare.
-const { voidflareAnomalyDmg } = allNumConditionals(key, false, 0)
-
-// Stored Voidflares: unset stands for a full set, see `remielleStoredVoidflares`
-const stores = allListConditionals(key, remielleStoredVoidflareOptions)
-const counts = Object.fromEntries(
-  remielleStoredVoidflareOptions.map((o, i) => [
-    o,
-    remielleStoredVoidflares(i + 1),
-  ])
-)
-const storedVoidflares = stores['storedVoidflares'].map(
-  counts,
-  remielleStoredVoidflares(0)
-)
-const storedSpecialVoidflares = stores['storedSpecialVoidflares'].map(
-  counts,
-  remielleStoredVoidflares(0)
-)
-
-/**
- * M1: Luminize ignores more of the enemy's RES. The input already has the
- * enemy's RES in it, so this is the ratio of the RES multiplier with the extra
- * RES ignore to the one without: (m + h) / m = sumfrac(m + h, -h).
- *
- * An approximation: m is Remielle's own RES multiplier against Lumiflux (the
- * enemy's Lumiflux RES less her RES ignore), not the RES multiplier the
- * teammate's input was computed with (the Voidflare's original attribute and
- * the teammate's RES ignore). The two differ when the enemy's RES or the RES
- * ignore differ between them.
- */
-const m1_luminize_resRatio = cmpGE(
-  char.mindscape,
-  1,
-  sumfrac(
-    sum(own.dmg.res_mult_, percent(dm.m1.luminize_resIgn_)),
-    percent(-dm.m1.luminize_resIgn_)
-  ),
-  1
-)
-
 /**
  * Luminize multiplier of a skill. The Core rate × her Anomaly Proficiency and
  * M4's 12% each raise the skill's multiplier by that share, so they multiply:
@@ -156,15 +116,10 @@ function luminizeDmg(
   triggers: NumNode | number = 1
 ) {
   return prod(
-    voidflareAnomalyDmg,
+    ordinaryHit.sum,
     storedVoidflares,
-    // A Voidflare is a Refringed Anomaly, whatever the "Refringed" toggle says
     sum(percent(1), refringeCoefficient),
     luminizeMult(skillLevel, skillMult),
-    // Remielle's anomaly-type Buff multiplier, e.g. Feathered Fate 4pc. Her
-    // ATK, DMG%, PEN, CRIT and the enemy's DEF are already in the input.
-    own.dmg.buff_mult_,
-    m1_luminize_resRatio,
     triggers
   )
 }
@@ -270,10 +225,20 @@ function specialLuminizeDmg(
 }
 /** M6: Rainbow's End and Fleeting Grace trigger Luminize twice */
 const m6_basicTriggers = cmpGE(char.mindscape, 6, dm.m6.luminizeTriggers, 1)
-/** Keep Luminize distinct from attribute-specific Anomalies such as Assault. */
+// Preserve the saved catalog tag and keep Luminize distinct from Assault.
+// Ordinary hits resolve the stored attribute separately.
 const luminizeArg = {
   dmgTag: { attribute: 'lumiflux', damageType1: 'anomaly' },
 } as const
+const ordinaryLuminizeArg = {
+  ...luminizeArg,
+  cond: cmpEq(
+    storedVoidflares,
+    0,
+    'infer',
+    cmpEq(ordinaryAvailable.sum, 1, 'infer', '')
+  ),
+}
 const specialLuminizeArg = {
   ...luminizeArg,
   cond: cmpGE(specialAvailable, 1, 'infer', ''),
@@ -303,28 +268,29 @@ const sheet = register(
   key,
   // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
+  ...ordinaryInputs,
 
   // Formulas
   ...registerAllDmgDazeAndAnom(key, dm),
   ...customDerivedDmg(
     'assist_luminize_dmg',
     luminizeDmg(char.assist, dm.luminize.flowerFeatherDance),
-    luminizeArg
+    ordinaryLuminizeArg
   ),
   ...customDerivedDmg(
     'ult_luminize_dmg',
     luminizeDmg(char.chain, dm.luminize.dazzlingCurtainCall),
-    luminizeArg
+    ordinaryLuminizeArg
   ),
   ...customDerivedDmg(
     'basic_rainbowsEnd_luminize_dmg',
     luminizeDmg(char.basic, dm.luminize.rainbowsEnd, m6_basicTriggers),
-    luminizeArg
+    ordinaryLuminizeArg
   ),
   ...customDerivedDmg(
     'basic_fleetingGrace_luminize_dmg',
     luminizeDmg(char.basic, dm.luminize.fleetingGrace, m6_basicTriggers),
-    luminizeArg
+    ordinaryLuminizeArg
   ),
   ...customDerivedDmg(
     'assist_specialLuminize_dmg',
@@ -408,8 +374,7 @@ const sheet = register(
     )
   ),
   // M2: Anomaly agents' Anomaly DMG ignores DEF during the Prismatic buff.
-  // Luminize of a teammate's Voidflare replays a DMG that already had DEF
-  // applied, so it is unaffected; Special Voidflares' Luminize is
+  // Remielle resolves DEF at hit time for both kinds of Voidflare.
   registerBuff(
     'm2_anomaly_defIgn_',
     teamBuff.combat.defIgn_.addWithDmgType(

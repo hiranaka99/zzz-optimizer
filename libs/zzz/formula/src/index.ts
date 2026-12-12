@@ -16,6 +16,11 @@ import type { Tag } from './data/util'
 
 export { Calculator } from './calculator'
 export * from './conditionalUtil'
+export {
+  legacyVoidflareDmg,
+  ordinarySourceId,
+  voidflareSources,
+} from './data/char/ordinaryLuminize'
 export { remielleFluxAttribute } from './data/char/remielleFlux'
 export * from './data/char/remielleSpecialSources'
 export * from './data/char/remielleVoidflares'
