@@ -81,12 +81,14 @@ export function InventoryGrid({
       const inset = active ? commandBarInset(active) : 0
       const index = Number(active?.getAttribute('aria-posinset')) - 1
       const top = previousTop + Math.floor(index / columns) * pitch
+      const nextTop =
+        node.getBoundingClientRect().top + Math.floor(index / next) * pitch
       // The command bar's ResizeObserver may publish its new height after
       // the window resize, even when the column count has already settled.
       if (
         next !== columns ||
         previousHeight !== window.innerHeight ||
-        (active && top < inset)
+        (active && nextTop < inset)
       ) {
         // Check visibility before the resize. The toolbar may have wrapped
         // and pushed a previously visible card past the new viewport edge.
@@ -95,11 +97,7 @@ export function InventoryGrid({
             inset,
             Math.min(top, window.innerHeight - pitch)
           )
-          const y =
-            window.scrollY +
-            node.getBoundingClientRect().top +
-            Math.floor(index / next) * pitch -
-            target
+          const y = window.scrollY + nextTop - target
           if (next === columns) window.scrollTo(0, y)
           else restoreY.current = y
         } else if (next !== columns) {

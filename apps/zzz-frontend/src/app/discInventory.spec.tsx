@@ -492,6 +492,11 @@ it('keeps a focused top row below a taller sticky bar on resize without followin
   expect(gridTop + 2 * pitch).toBeGreaterThanOrEqual(210)
   expect(document.activeElement).toBe(edit)
 
+  // The compact toolbar can finish reflowing after the column count settles.
+  gridTop -= 40
+  fireEvent.resize(window)
+  expect(gridTop + 2 * pitch).toBeGreaterThanOrEqual(210)
+
   gridTop = -20 * pitch
   fireEvent.scroll(window)
   Object.defineProperty(grid, 'clientWidth', { value: 360 })
