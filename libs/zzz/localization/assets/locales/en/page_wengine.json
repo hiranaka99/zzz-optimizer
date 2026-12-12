@@ -18,6 +18,17 @@
     "noMatches": "No W-Engines match your search or filters"
   },
   "cantDeleteLock": "Cannot delete wengine because it is locked",
+  "editor": {
+    "cancel": "Cancel",
+    "close": "Close W-Engine editor",
+    "delete": "Delete W-Engine",
+    "discard": "Discard unsaved changes to this W-Engine?",
+    "edit": "Edit W-Engine",
+    "lock": "Lock W-Engine",
+    "mainStats": "Main stats",
+    "owner": "W-Engine owner",
+    "save": "Save"
+  },
   "button": {
     "deleteWengines": "Delete Wengines",
     "lockWengines": "Lock Wengines",

@@ -97,19 +97,14 @@ export default function PageWengine() {
   const searchInput = useRef<HTMLInputElement>(null)
   const deferredSearchTerm = useDeferredValue(searchTerm)
 
-  const editWegine = useCallback(
-    (key: string | undefined) => {
-      database.displayWengine.set({ editWengineId: key })
+  const editWengine = useCallback(
+    (id: string) => {
+      database.displayWengine.set({ editWengineId: id })
     },
     [database]
   )
 
-  const newWengine = useCallback(
-    (wengineKey: WengineKey) => {
-      editWegine(database.wengines.new(initialWengine(wengineKey)))
-    },
-    [database.wengines, editWegine]
-  )
+  const [newWengineKey, setNewWengineKey] = useState<WengineKey>()
 
   const {
     sortType,
@@ -170,10 +165,6 @@ export default function PageWengine() {
   )
   const totals = useWengineFilterTotals(wengineIds)
 
-  const resetEditWengine = useCallback(
-    () => database.displayWengine.set({ editWengineId: '' }),
-    [database]
-  )
   const resetFilters = useCallback(() => {
     database.displayWengine.set({ action: 'reset' })
   }, [database])
@@ -188,8 +179,13 @@ export default function PageWengine() {
 
   const { editWengineId } = displayWengine
 
-  // Validate wengineId to be an actual wengine
-  if (editWengineId && !database.wengines.get(editWengineId)) resetEditWengine()
+  const initial = newWengineKey
+    ? initialWengine(newWengineKey)
+    : database.wengines.get(editWengineId)
+  const closeEditor = () => {
+    if (newWengineKey) setNewWengineKey(undefined)
+    else editWengine('')
+  }
 
   const chips = useMemo(() => {
     const chips: ActiveFilterChip[] = []
@@ -275,16 +271,21 @@ export default function PageWengine() {
           <WengineSelectionModal
             show={newWengineModalShow}
             onHide={() => setNewWengineModalShow(false)}
-            onSelect={newWengine}
+            onSelect={setNewWengineKey}
           />
         )}
       </Suspense>
       <Suspense fallback={false}>
-        {editWengineId && (
+        {initial && (
           <WengineEditor
-            wengineId={editWengineId}
-            footer
-            onClose={resetEditWengine}
+            key={initial.id}
+            initial={initial}
+            onSave={(draft) => {
+              if (draft.id) database.wengines.set(draft.id, draft)
+              else database.wengines.new(draft)
+              closeEditor()
+            }}
+            onClose={closeEditor}
           />
         )}
       </Suspense>
@@ -365,7 +366,7 @@ export default function PageWengine() {
               <WengineRowCard
                 wengineId={id}
                 labels={labels}
-                onEdit={editWegine}
+                onEdit={editWengine}
               />
             )}
           />
