@@ -30,14 +30,21 @@ import { loadTeamSheets } from '../teamSheets'
 import { CharCalcProvider } from './CharCalcProvider'
 import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
 
+const agents = [
+  ['Claret', claret, claretGenerated],
+  ['Anby', anby, anbyGenerated],
+  ['Sunbringer', sunbringer, sunbringerGenerated],
+] as const
+
 beforeAll(async () => {
-  await loadTeamSheets(['Claret', 'Anby', 'Sunbringer'], [])
-  i18n.addResourceBundle('en', 'char_Anby', anby)
-  i18n.addResourceBundle('en', 'char_Anby_gen', anbyGenerated)
-  i18n.addResourceBundle('en', 'char_Claret', claret)
-  i18n.addResourceBundle('en', 'char_Claret_gen', claretGenerated)
-  i18n.addResourceBundle('en', 'char_Sunbringer', sunbringer)
-  i18n.addResourceBundle('en', 'char_Sunbringer_gen', sunbringerGenerated)
+  await loadTeamSheets(
+    agents.map(([agent]) => agent),
+    []
+  )
+  for (const [agent, labels, generated] of agents) {
+    i18n.addResourceBundle('en', `char_${agent}`, labels)
+    i18n.addResourceBundle('en', `char_${agent}_gen`, generated)
+  }
   i18n.addResourceBundle('en', 'sheet', sheetLabels)
   // Show zero values so formula thresholds cannot hide locked rows for us.
   vi.stubEnv('NODE_ENV', 'development')
@@ -57,7 +64,7 @@ afterAll(() => {
 
 function renderSheet(
   key: CharacterKey,
-  mindscape: number,
+  initialMindscape: number,
   saved: string[] = []
 ) {
   const database = new ZzzDatabase(1, new SandboxStorage())
@@ -66,7 +73,13 @@ function renderSheet(
     database.teams.setFrameConditional(key, 0, key, condKey, key, null, 1)
 
   const onChange = vi.fn<SetConditionalFunc>()
-  function Sheet({ agent, level }: { agent: CharacterKey; level: number }) {
+  function Sheet({
+    agent,
+    mindscape,
+  }: {
+    agent: CharacterKey
+    mindscape: number
+  }) {
     const setConditional: SetConditionalFunc = (
       sheet,
       condKey,
@@ -89,7 +102,7 @@ function renderSheet(
     const character: ICachedCharacter = {
       ...initialCharacterData(agent),
       promotion: 5,
-      mindscape: level,
+      mindscape,
     }
     const team = useTeam(agent)!
     return (
@@ -121,21 +134,21 @@ function renderSheet(
       </TagContext.Provider>
     )
   }
-  const sheet = (agent: CharacterKey, level: number) => (
+  const sheet = (agent: CharacterKey, mindscape: number) => (
     <ThemeProvider theme={theme}>
       <DatabaseContext.Provider
         value={{ database, databases: [database], setDatabase: () => {} }}
       >
-        <Sheet agent={agent} level={level} />
+        <Sheet agent={agent} mindscape={mindscape} />
       </DatabaseContext.Provider>
     </ThemeProvider>
   )
-  const view = render(sheet(key, mindscape))
+  const view = render(sheet(key, initialMindscape))
   return {
     onChange,
-    show(agent: CharacterKey, level: number) {
+    show(agent: CharacterKey, mindscape: number) {
       database.teams.getOrCreate(agent)
-      view.rerender(sheet(agent, level))
+      view.rerender(sheet(agent, mindscape))
     },
   }
 }
@@ -152,7 +165,29 @@ function expectField(label: string, ...values: string[]) {
   })
 }
 
+function expectReadableMindscape(
+  name: string,
+  description: RegExp,
+  flavor: RegExp
+) {
+  // Collapsed text stays mounted, so check the expand arrow as well.
+  const arrowCount = () =>
+    screen.queryAllByTestId('KeyboardArrowDownIcon').length
+  const collapsed = arrowCount()
+  fireEvent.click(screen.getByText(name))
+  expect(arrowCount()).toBe(collapsed - 1)
+  expect(screen.getByText(description)).toBeTruthy()
+  expect(screen.getByText(flavor)).toBeTruthy()
+  fireEvent.click(screen.getByText(name))
+  expect(arrowCount()).toBe(collapsed)
+}
+
 function expectClaretM0() {
+  expectReadableMindscape(
+    'Bloodstained Chronicle',
+    /Gash Buildup Rate increases by 20%/,
+    /The girl turns the pages/
+  )
   expect(
     screen.queryByRole('button', { name: claret.lacerationTriggered })
   ).toBeNull()
@@ -167,9 +202,6 @@ it('keeps all six Mindscapes readable at M0 with only Core Passive Crimson Inscr
   renderSheet('Claret', 0, ['crimsonInscription', 'lacerationTriggered'])
   for (const { name } of Object.values(claretGenerated.mindscapes))
     expect(screen.getByText(name)).toBeTruthy()
-  fireEvent.click(screen.getByText('Bloodstained Chronicle'))
-  expect(screen.getByText(/Gash Buildup Rate increases by 20%/)).toBeTruthy()
-  expect(screen.getByText(/The girl turns the pages/)).toBeTruthy()
 
   expectClaretM0()
   expectField('Gash Buildup Rate', '50%')
@@ -201,14 +233,19 @@ it('unlocks Laceration and Maim at M1 and shares Crimson Inscription with M2', (
 
 it('keeps Anby’s M1 usable at M5 and M6 and unlocks Charge only at M6', () => {
   const { show } = renderSheet('Anby', 5)
-  fireEvent.click(screen.getByText('Charging Field'))
-  expect(screen.getByText(/she gains 8 stacks of Charge/)).toBeTruthy()
+  const expectChargingField = () =>
+    expectReadableMindscape(
+      'Charging Field',
+      /she gains 8 stacks of Charge/,
+      /Coils of electricity flickered over her fingertips/
+    )
+  expectChargingField()
   expect(screen.queryByRole('button', { name: anby.m6Cond })).toBeNull()
   toggle(anby.m1Cond)
   expectField('Energy Regen', '12%')
 
   show('Anby', 6)
-  expect(screen.getByText(/she gains 8 stacks of Charge/)).toBeTruthy()
+  expectChargingField()
   toggle(anby.m6Cond)
   expectField('EX Special DMG Bonus', '45%')
   toggle(anby.m1Cond)
@@ -237,9 +274,8 @@ it('uses the new agent’s unlocks when switching from M6 Anby to M0 Claret', ()
   expect(screen.getByRole('button', { name: anby.m6Cond })).toBeTruthy()
   show('Claret', 0)
   expect(screen.queryByText('Charging Field')).toBeNull()
-  expect(screen.getByText('Bloodstained Chronicle')).toBeTruthy()
-  expect(screen.getByText(/Gash Buildup Rate increases by 20%/)).toBeTruthy()
   expect(screen.queryByRole('button', { name: anby.m6Cond })).toBeNull()
+  expectField('Gash Buildup Rate', '0%')
   expectClaretM0()
 })
 
