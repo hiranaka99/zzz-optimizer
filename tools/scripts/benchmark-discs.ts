@@ -34,7 +34,10 @@ function benchmarkImport(db: ZzzDatabase) {
     discs,
   })
   const parsed = JSON.parse(file)
+  // Settings prepares an upload once and reuses it across option changes.
+  const prepared = db.prepareZOODPreview?.(parsed)
   function preview(keepMissing: boolean) {
+    if (keepMissing && prepared) return prepared(true, false)
     if (typeof db.previewZOOD === 'function')
       return db.previewZOOD(
         keepMissing ? parsed : JSON.parse(file),
