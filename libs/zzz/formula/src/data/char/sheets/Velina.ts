@@ -9,6 +9,7 @@ import {
   registerBuffFormula,
 } from '../../util'
 import { entriesForChar, registerAllDmgDazeAndAnom } from '../util'
+import { cycloneReductions } from '../velinaCycloneRes'
 import { velinaM4 } from '../velinaM4'
 import { windsweptBuffs } from '../velinaTeaParty'
 
@@ -48,6 +49,7 @@ const sheet = register(
       min(dm.core.max_anomMas, prod(steps, dm.core.anomMas))
     )
   ),
-  windsweptBuffs
+  windsweptBuffs,
+  cycloneReductions
 )
 export default sheet

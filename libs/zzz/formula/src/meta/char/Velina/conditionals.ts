@@ -1,5 +1,11 @@
 // WARNING: Generated file, do not modify
 export const conditionals = {
+  cyclone_electric: { sheet: 'Velina', name: 'cyclone_electric', type: 'bool' },
+  cyclone_ether: { sheet: 'Velina', name: 'cyclone_ether', type: 'bool' },
+  cyclone_fire: { sheet: 'Velina', name: 'cyclone_fire', type: 'bool' },
+  cyclone_ice: { sheet: 'Velina', name: 'cyclone_ice', type: 'bool' },
+  cyclone_physical: { sheet: 'Velina', name: 'cyclone_physical', type: 'bool' },
+  cyclone_wind: { sheet: 'Velina', name: 'cyclone_wind', type: 'bool' },
   exSpecialAtk: { sheet: 'Velina', name: 'exSpecialAtk', type: 'bool' },
   windBuildupAtk: { sheet: 'Velina', name: 'windBuildupAtk', type: 'bool' },
 } as const
