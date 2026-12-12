@@ -23,7 +23,7 @@ import {
   IconButton,
   Typography,
 } from '@mui/material'
-import { type JSX, type Ref, useRef, useState } from 'react'
+import { type JSX, type Ref, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LocationAutocomplete } from '../Character/LocationAutocomplete'
 import { StatDisplay } from '../Character/StatDisplay'
@@ -114,14 +114,23 @@ function WengineEditorBody({
   onSave?: () => void
   levelInput?: Ref<HTMLInputElement>
 }) {
-  const { t } = useTranslation(['page_wengine'])
+  const { t } = useTranslation(['page_wengine', 'wengineNames_gen'])
   const { database } = useDatabaseContext()
   const { key, level, phase, modification, lock, location, id } = wengine
   const wengineStat = getWengineStat(key)
   const wengineStats = getWengineStats(key, level, phase, modification)
+  const deleteHintId = useId()
+  const protectedCopy = saved.lock || !!saved.location
+  const showDeleteHint = !!onSave && !!saved.id && protectedCopy
   const deleteWengine = () => {
-    if (!window.confirm(t('removeWengine', { value: t(id) }))) return
-    database.wengines.remove(id)
+    if (!saved.id || protectedCopy) return
+    const prompt = t('editor.confirmDelete', {
+      name: t(`wengineNames_gen:${saved.key}`),
+      level: saved.level,
+      phase: saved.phase,
+    })
+    if (!window.confirm(prompt)) return
+    database.wengines.remove(saved.id)
     database.displayWengine.set({ editWengineId: '' })
   }
 
@@ -346,10 +355,11 @@ function WengineEditorBody({
                 <Grid>
                   <Button
                     aria-label={t('editor.delete')}
+                    aria-describedby={showDeleteHint ? deleteHintId : undefined}
                     color="error"
                     size="small"
                     onClick={deleteWengine}
-                    disabled={!!saved.location || saved.lock}
+                    disabled={protectedCopy}
                   >
                     <DeleteForeverIcon />
                   </Button>
@@ -366,6 +376,15 @@ function WengineEditorBody({
                 </Box>
               )}
             </Grid>
+            {showDeleteHint && (
+              <Typography id={deleteHintId} variant="body2" sx={{ mt: 1 }}>
+                {saved.lock && saved.location
+                  ? t('editor.deleteLockedEquipped')
+                  : saved.lock
+                    ? t('editor.deleteLocked')
+                    : t('editor.deleteEquipped')}
+              </Typography>
+            )}
           </CardContent>
         )}
       </CardThemed>

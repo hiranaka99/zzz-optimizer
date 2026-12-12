@@ -87,8 +87,8 @@ it('creates one copy only when Add W-Engine is confirmed', async () => {
   expect(screen.getByText(wengineNames_gen.TheVault)).toBeTruthy()
 })
 
-async function startEdit() {
-  const edit = screen.getByRole('button', { name: /^Edit The Vault,/ })
+async function startEdit(name: string | RegExp = /^Edit The Vault,/) {
+  const edit = screen.getByRole('button', { name })
   await act(async () => edit.focus())
   fireEvent.click(edit)
   return screen.findByRole(
@@ -136,7 +136,7 @@ it('saves edits to the same copy and reopens with the saved level, phase, lock a
   expect(reopened.getByDisplayValue(charNames_gen.Nicole)).toBeTruthy()
 })
 
-function watchDiscard() {
+function watchConfirm() {
   const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
   onTestFinished(() => {
     confirm.mockRestore()
@@ -144,10 +144,133 @@ function watchDiscard() {
   return confirm
 }
 
+it('confirms the saved copy, keeps the draft on cancel and deletes only that copy on approval', async () => {
+  const storage = createTestSandboxStorage()
+  const db = new ZzzDatabase(1, storage)
+  const other = db.wengines.new(initialWengine('TheVault'))
+  const id = db.wengines.new({
+    ...initialWengine('TheVault'),
+    level: 12,
+    modification: 1,
+    phase: 2,
+  })
+  const original = db.wengines.values
+  const survivor = db.wengines.get(other)
+  const view = renderInventory(db)
+  const confirm = watchConfirm()
+  const editor = within(await startEdit('Edit The Vault, Level 12, Phase 2'))
+  fireEvent.click(
+    editor.getByRole('button', { name: wengineNames_gen.TheVault })
+  )
+  fireEvent.click(await screen.findByText(wengineNames_gen.WeepingCradle))
+  const level = editor.getByRole('spinbutton', { name: 'Level' })
+  fireEvent.change(level, { target: { value: '18' } })
+  fireEvent.blur(level)
+  fireEvent.click(editor.getByRole('button', { name: 'Phase 2' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Phase 3' }))
+
+  const remove = editor.getByRole('button', { name: 'Delete W-Engine' })
+  fireEvent.click(remove)
+  expect(confirm).toHaveBeenCalledWith(
+    'Delete The Vault (Level 12, Phase 2)?\n\nThis cannot be undone.'
+  )
+  expect(db.wengines.values).toEqual(original)
+  expect(
+    editor.getByRole('button', { name: wengineNames_gen.WeepingCradle })
+  ).toBeTruthy()
+  expect(editor.getByDisplayValue('18')).toBeTruthy()
+  expect(editor.getByRole('button', { name: 'Phase 3' })).toBeTruthy()
+
+  confirm.mockReturnValue(true)
+  fireEvent.click(remove)
+  expect(confirm).toHaveBeenCalledTimes(2)
+  expect(screen.queryByRole('dialog')).toBeNull()
+  view.unmount()
+  const reopened = new ZzzDatabase(1, storage)
+  expect(reopened.wengines.get(id)).toBeUndefined()
+  expect(reopened.wengines.values).toEqual([survivor])
+  renderInventory(reopened)
+  expect(
+    screen.getByRole('button', { name: 'Edit The Vault, Level 60, Phase 1' })
+  ).toBeTruthy()
+})
+
+it.each([
+  {
+    lock: true,
+    location: '',
+    reason: 'The saved copy is locked. Unlock it and save before deleting.',
+  },
+  {
+    lock: false,
+    location: 'Nicole',
+    reason:
+      'The saved copy is equipped. Move it to Inventory and save before deleting.',
+  },
+  {
+    lock: true,
+    location: 'Nicole',
+    reason:
+      'The saved copy is locked and equipped. Unlock it, move it to Inventory and save before deleting.',
+  },
+] as const)(
+  'protects the saved copy until changes are saved (lock=$lock, owner=$location)',
+  async ({ lock, location, reason }) => {
+    const storage = createTestSandboxStorage()
+    const db = new ZzzDatabase(1, storage)
+    const id = db.wengines.new({
+      ...initialWengine('TheVault'),
+      lock,
+      location,
+    })
+    const view = renderInventory(db)
+    const editor = within(await startEdit())
+    const name = 'Delete W-Engine'
+    function expectProtected() {
+      expect(editor.getByText(reason)).toBeTruthy()
+      const remove = editor.getByRole<HTMLButtonElement>('button', {
+        name,
+        description: reason,
+      })
+      expect(remove.disabled).toBe(true)
+    }
+    expectProtected()
+    if (lock) {
+      fireEvent.click(
+        editor.getByRole('button', { name: 'Lock W-Engine', pressed: true })
+      )
+      expectProtected()
+    }
+    if (location) {
+      fireEvent.mouseDown(
+        editor.getByRole('combobox', { name: 'W-Engine owner' })
+      )
+      fireEvent.click(
+        await screen.findByRole('option', { name: common.inventory })
+      )
+      expectProtected()
+    }
+    expect(db.wengines.get(id)).toMatchObject({ lock, location })
+    fireEvent.click(editor.getByRole('button', { name: 'Save' }))
+    view.unmount()
+    const reopened = new ZzzDatabase(1, storage)
+    expect(reopened.wengines.get(id)).toMatchObject({
+      lock: false,
+      location: '',
+    })
+    renderInventory(reopened)
+    const saved = within(await startEdit())
+    expect(saved.queryByText(reason)).toBeNull()
+    expect(
+      saved.getByRole<HTMLButtonElement>('button', { name }).disabled
+    ).toBe(false)
+  }
+)
+
 it('keeps a declined Add draft and closes it without a prompt once changes are reversed', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage())
   renderInventory(db)
-  const confirm = watchDiscard()
+  const confirm = watchConfirm()
   const editor = await startAdd()
   const lock = within(editor).getByRole('button', {
     name: 'Lock W-Engine',
@@ -178,7 +301,7 @@ it('labels the editor and its controls and shows the secondary stat alongside it
   const db = new ZzzDatabase(1, createTestSandboxStorage())
   db.wengines.set('owned', initialWengine('TheVault'))
   renderInventory(db)
-  const confirm = watchDiscard()
+  const confirm = watchConfirm()
   const editor = await startEdit()
   expect(screen.getByRole('dialog', { name: 'Edit W-Engine' })).toBe(editor)
   expect(
@@ -201,7 +324,7 @@ it('confirms Escape before a typed level has lost focus', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage())
   db.wengines.set('owned', initialWengine('TheVault'))
   renderInventory(db)
-  const confirm = watchDiscard()
+  const confirm = watchConfirm()
   const editor = await startEdit()
   const level = within(editor).getByRole<HTMLInputElement>('spinbutton', {
     name: 'Level',
@@ -225,7 +348,7 @@ it('preserves the equipped copy through Cancel, Close and backdrop dismissal of 
     location: 'Nicole',
   })
   renderInventory(db)
-  const confirm = watchDiscard()
+  const confirm = watchConfirm()
   const editor = await startAdd()
   const owner = within(editor).getByRole<HTMLInputElement>('combobox', {
     name: 'W-Engine owner',
@@ -260,7 +383,7 @@ it('preserves the equipped copy through Cancel, Close and backdrop dismissal of 
 it('closes a pristine Add draft on Escape without saving or asking to discard', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage())
   renderInventory(db)
-  const confirm = watchDiscard()
+  const confirm = watchConfirm()
   const editor = await startAdd()
   expect(screen.getByRole('dialog', { name: 'Add W-Engine' })).toBe(editor)
   expect(
@@ -278,7 +401,7 @@ it('treats a restored level as pristine even before the field loses focus', asyn
   const db = new ZzzDatabase(1, createTestSandboxStorage())
   db.wengines.set('owned', initialWengine('TheVault'))
   renderInventory(db)
-  const confirm = watchDiscard()
+  const confirm = watchConfirm()
   const editor = await startEdit()
   const level = within(editor).getByRole<HTMLInputElement>('spinbutton', {
     name: 'Level',
