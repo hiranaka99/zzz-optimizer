@@ -13,7 +13,7 @@ import {
   DatabaseContext,
   useTeam,
 } from '@genshin-optimizer/zzz/db-ui'
-import { enemy, own } from '@genshin-optimizer/zzz/formula'
+import { enemy, own, Remielle } from '@genshin-optimizer/zzz/formula'
 import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { allStats } from '@genshin-optimizer/zzz/stats'
 import { theme } from '@genshin-optimizer/zzz/theme'
@@ -548,4 +548,14 @@ it('keeps saved ordinary Luminize targets in sync with the sheet after a legacy 
   act(() => teams.setTeammate(key, null, 0))
   expect(result.current).toBeUndefined()
   expect(view.container.textContent).toContain('saved source is no longer')
+  const empty = Remielle.conditionals.storedVoidflares.list.indexOf('0') + 1
+  act(() =>
+    teams.setFrameConditional(key, 0, key, 'storedVoidflares', key, null, empty)
+  )
+  expect(result.current).toBe(0)
+  expect(view.container.textContent).toContain('No stored Voidflares')
+  for (const name of names)
+    expect(view.getByText(english[name]).closest('li')!.textContent).toContain(
+      '0'
+    )
 }, 20000)

@@ -6,8 +6,7 @@ import {
   member2,
   ordinarySourceId,
   own,
-  Remielle,
-  remielleStoredVoidflares,
+  remielleStoredCount,
   voidflareSources,
 } from '@genshin-optimizer/zzz/formula'
 import { Box } from '@mui/material'
@@ -32,20 +31,11 @@ export function OrdinaryLuminizeStatus({
   const id = calc.compute(ordinarySourceId).val
   const source = options.find((option) => option.id === id)
   const legacy = showLegacy && calc.compute(legacyVoidflareDmg).val
-  const empty =
-    remielleStoredVoidflares(
-      calc.compute(
-        own.withTag({
-          sheet: 'Remielle',
-          qt: 'cond',
-          q: Remielle.conditionals.storedVoidflares.name,
-        })
-      ).val
-    ) === 0
+  const empty = calc.compute(remielleStoredCount).val === 0
   const available = rows.some(
     ({ entry }) => entry.name === 'assist_luminize_dmg'
   )
-  function status() {
+  const status = () => {
     if (empty) return t('voidflareEmpty')
     if (!source) {
       if (id) return t('voidflareRemoved')
@@ -57,8 +47,8 @@ export function OrdinaryLuminizeStatus({
     })
     if (available) return label
     const unequal =
-      calc!.compute(own.char.lvl).val !==
-      calc!.compute(own.char.lvl.withTag({ src: source.key })).val
+      calc.compute(own.char.lvl).val !==
+      calc.compute(own.char.lvl.withTag({ src: source.key })).val
     return (
       label + ' · ' + t(unequal ? 'voidflareLevel' : 'voidflareUnsupported')
     )

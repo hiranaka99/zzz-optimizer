@@ -2460,20 +2460,27 @@ describe('Remielle', () => {
 
   describe('Luminize', () => {
     const cond = conditionals.Remielle
-    it('withholds ordinary targets when only legacy final damage is available', () => {
-      const { calc } = squad([
-        { key: 'Remielle', conds: { [cond.voidflareAnomalyDmg.name]: 10000 } },
-      ])
-      const sheet = calc.withTag({ src: 'Remielle', dst: 'Remielle' })
-      expect(
-        sheet
-          .listFormulas(own.listing.formulas)
-          .filter(({ tag }) => tag.name?.endsWith('_luminize_dmg'))
-      ).toEqual([])
-      expect(
-        sheet.compute(read(Remielle.formulas.assist_luminize_dmg.tag)).val
-      ).toBe(0)
-    })
+    it.each([0, 1])(
+      'withholds ordinary targets at M%i when only legacy final damage is available',
+      (mindscape) => {
+        const { calc } = squad([
+          {
+            key: 'Remielle',
+            mindscape,
+            conds: { [cond.voidflareAnomalyDmg.name]: 10000 },
+          },
+        ])
+        const sheet = calc.withTag({ src: 'Remielle', dst: 'Remielle' })
+        expect(
+          sheet
+            .listFormulas(own.listing.formulas)
+            .filter(({ tag }) => tag.name?.endsWith('_luminize_dmg'))
+        ).toEqual([])
+        expect(
+          sheet.compute(read(Remielle.formulas.assist_luminize_dmg.tag)).val
+        ).toBe(0)
+      }
+    )
     /** Skill multipliers at skill level 11, from the `{CAL:…}` text */
     const luminize = [
       ['assist_luminize_dmg', 3.1],
@@ -2553,6 +2560,17 @@ describe('Remielle', () => {
       expect(targets([{ key: 'Jane', level: 50 }])).toEqual([])
       expect(targets([{ key: 'Aria' }])).toEqual([])
       expect(targets([], jane, stored(0))).toEqual([0, 0, 0, 0])
+    })
+
+    // 3.4 char_Remielle_gen.json, M2 applies to the agent dealing Anomaly DMG.
+    it('uses Remielle’s Prismatic DEF ignore even for a non-Anomaly contributor', () => {
+      const hit = (prismatic: number) =>
+        squad([
+          { key: 'Remielle', mindscape: 2, conds: { prismatic } },
+          { key: 'Anby' },
+        ]).formula('Remielle', 'assist_luminize_dmg')
+      expect(hit(1)).toBeGreaterThan(hit(0))
+      expect(hit(2)).toEqual(hit(1))
     })
 
     // 3.4 char_Phoenix_gen.json:287-304. Core F, 30% rate and 40% DMG with her Additional Ability.

@@ -28,10 +28,7 @@ import {
   ordinaryHit,
   ordinaryInputs,
 } from '../ordinaryLuminize'
-import {
-  remielleStoredVoidflareOptions,
-  remielleStoredVoidflares,
-} from '../remielleVoidflares'
+import { remielleStoredCount as storedVoidflares } from '../remielleVoidflares'
 import {
   atSkillLevel,
   entriesForChar,
@@ -73,21 +70,6 @@ const refringeCoefficient = sum(
     percent(dm.core.refringe_anomalyAgents_bonus)
   ),
   cmpGE(char.mindscape, 2, percent(dm.m2.refringe_))
-)
-
-// Stored Voidflares: unset stands for a full set, see `remielleStoredVoidflares`
-const { storedVoidflares: storedVoidflaresCond } = allListConditionals(
-  key,
-  remielleStoredVoidflareOptions
-)
-const storedVoidflares = storedVoidflaresCond.map(
-  Object.fromEntries(
-    remielleStoredVoidflareOptions.map((o, i) => [
-      o,
-      remielleStoredVoidflares(i + 1),
-    ])
-  ),
-  remielleStoredVoidflares(0)
 )
 
 /**
