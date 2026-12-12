@@ -1,18 +1,9 @@
 // WARNING: Generated file, do not modify
 export const conditionals = {
-  boolConditional: { sheet: 'Sigrid', name: 'boolConditional', type: 'bool' },
-  listConditional: {
+  aerialPatrolSpear: {
     sheet: 'Sigrid',
-    name: 'listConditional',
-    type: 'list',
-    list: ['val1', 'val2'],
+    name: 'aerialPatrolSpear',
+    type: 'bool',
   },
-  numConditional: {
-    sheet: 'Sigrid',
-    name: 'numConditional',
-    type: 'num',
-    int_only: true,
-    min: 0,
-    max: 2,
-  },
+  skyKnight: { sheet: 'Sigrid', name: 'skyKnight', type: 'bool' },
 } as const

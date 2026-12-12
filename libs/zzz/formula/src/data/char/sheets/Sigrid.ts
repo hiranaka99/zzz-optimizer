@@ -1,29 +1,22 @@
-import { cmpGE } from '@genshin-optimizer/pando/engine'
+import { cmpGE, subscript } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
+import { isStunned } from '../../common/enemy'
 import {
   allBoolConditionals,
-  allListConditionals,
-  allNumConditionals,
-  enemyDebuff,
   own,
   ownBuff,
+  percent,
   register,
   registerBuff,
-  teamBuff,
 } from '../../util'
 import { entriesForChar, registerAllDmgDazeAndAnom } from '../util'
 
 const key: CharacterKey = 'Sigrid'
 const data_gen = allStats.char[key]
 const dm = mappedStats.char[key]
-
 const { char } = own
-
-// TODO: Add conditionals
-const { boolConditional } = allBoolConditionals(key)
-const { listConditional } = allListConditionals(key, ['val1', 'val2'])
-const { numConditional } = allNumConditionals(key, true, 0, 2)
+const { aerialPatrolSpear, skyKnight } = allBoolConditionals(key)
 
 const sheet = register(
   key,
@@ -33,17 +26,23 @@ const sheet = register(
   // Formulas
   ...registerAllDmgDazeAndAnom(key, dm),
 
-  // Buffs
   registerBuff(
-    'm6_dmg_',
-    ownBuff.combat.common_dmg_.add(
-      cmpGE(char.mindscape, 6, boolConditional.ifOn(1))
+    'core_stunned_mult_',
+    ownBuff.dmg.stunned_mult_.add(
+      aerialPatrolSpear.ifOn(isStunned.ifOn(percent(dm.core.stunned_mult_)))
     )
   ),
   registerBuff(
-    'team_dmg_',
-    teamBuff.combat.common_dmg_.add(listConditional.map({ val1: 1, val2: 2 }))
+    'core_crit_',
+    ownBuff.combat.crit_.add(
+      skyKnight.ifOn(percent(subscript(char.core, dm.core.crit_)))
+    )
   ),
-  registerBuff('enemy_defRed_', enemyDebuff.common.defRed_.add(numConditional))
+  registerBuff(
+    'm4_common_dmg_',
+    ownBuff.combat.common_dmg_.add(
+      cmpGE(char.mindscape, 4, skyKnight.ifOn(percent(dm.m4.common_dmg_)))
+    )
+  )
 )
 export default sheet

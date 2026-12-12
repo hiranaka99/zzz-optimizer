@@ -1,25 +1,57 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { Sigrid } from '@genshin-optimizer/zzz/formula'
+import { own, Sigrid } from '@genshin-optimizer/zzz/formula'
+import { mappedStats } from '@genshin-optimizer/zzz/stats'
 import { trans } from '../../util'
-import { createBaseSheet } from '../sheetUtil'
+import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Sigrid'
-// TODO: Cleanup
-// biome-ignore lint/suspicious/noTsIgnore: temp
-//@ts-ignore
-// biome-ignore lint/correctness/noUnusedVariables: temp
 const [, ch] = trans('char', key)
-// TODO: Cleanup
-// biome-ignore lint/suspicious/noTsIgnore: temp
-//@ts-ignore
-// biome-ignore lint/correctness/noUnusedVariables: temp
 const cond = Sigrid.conditionals
-// TODO: Cleanup
-// biome-ignore lint/suspicious/noTsIgnore: temp
-//@ts-ignore
-// biome-ignore lint/correctness/noUnusedVariables: temp
 const buff = Sigrid.buffs
+const { core, m2 } = mappedStats.char[key]
 
-const sheet = createBaseSheet(key)
+const sheet = createBaseSheet(key, {
+  core: [
+    {
+      type: 'text',
+      text: ch('timing', {
+        stance: core.stanceDurations.join('/'),
+        extended: core.stanceDurations
+          .map((s) => s + m2.stanceExtension)
+          .join('/'),
+        duration: core.duration,
+        extension: core.extension,
+        maxDuration: core.maxDuration,
+      }),
+    },
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('aerialPatrolSpear'),
+        metadata: cond.aerialPatrolSpear,
+        fields: [{ ...fieldForBuff(buff.core_stunned_mult_), showZero: true }],
+      },
+    },
+    {
+      type: 'conditional',
+      conditional: {
+        label: (calc) =>
+          ch(
+            calc.withTag({ src: key }).compute(own.char.mindscape).val >= 4
+              ? 'skyKnightM4'
+              : 'skyKnight'
+          ),
+        metadata: cond.skyKnight,
+        fields: [{ ...fieldForBuff(buff.core_crit_), showZero: true }],
+      },
+    },
+  ],
+  m4: [
+    {
+      type: 'fields',
+      fields: [{ ...fieldForBuff(buff.m4_common_dmg_), showZero: true }],
+    },
+  ],
+})
 
 export default sheet
