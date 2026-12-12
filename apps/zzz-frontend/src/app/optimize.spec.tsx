@@ -255,8 +255,8 @@ async function openOptimize(
     })
   }
   database.wengines.new(initialWengine('DemaraBatteryMarkII'))
-  const { unmount } = await renderOptimize(database, true, testTheme)
-  return { database, configId, unmount }
+  const view = await renderOptimize(database, true, testTheme)
+  return { database, configId, view }
 }
 
 it('keeps focus and other builds usable while inspecting an unloaded W-Engine without equipping it', async () => {
@@ -462,7 +462,7 @@ it('keeps W-Engine cards stable when eligibility is unchanged and updates counts
 }, 30000)
 
 function openDiscFilters() {
-  fireEvent.click(screen.getByRole('button', { name: /disc filter/i }))
+  fireEvent.click(screen.getByRole('button', { name: /^disc filter/i }))
 }
 
 it('keeps disc cards stable for rainbow changes', async () => {
@@ -619,7 +619,7 @@ it('keeps a chosen disc set with no eligible discs visible in relevant sets', as
 }, 20000)
 
 it('reopens saved disc set rules and searches only the allowed combinations', async () => {
-  const { database, unmount } = await openOptimize({
+  const { database, view } = await openOptimize({
     optWengine: true,
     useEquipped: true,
   })
@@ -633,7 +633,7 @@ it('reopens saved disc set rules and searches only the allowed combinations', as
   openDiscFilters()
   fireEvent.click(screen.getByRole('button', { name: 'Allow 4p Astral Voice' }))
   fireEvent.click(screen.getByRole('button', { name: 'Allow 2p Astral Voice' }))
-  unmount()
+  view.unmount()
 
   await renderOptimize(new ZzzDatabase(1, database.storage))
   openDiscFilters()
@@ -766,6 +766,104 @@ it('saves a DMG Bonus stat limit and toggles and removes it independently of ATK
     screen.getByRole('textbox', { name: 'Minimum ATK' })
   )
   expect(button('Enable ATK limit').getAttribute('aria-pressed')).toBe('true')
+}, 30000)
+
+it('removes only the requested set rule when all six slot counts stay the same', async () => {
+  const { database } = await openOptimize({
+    optWengine: true,
+    useEquipped: true,
+    setFilter2: ['BloodwingNocturne'],
+    setFilter4: ['ChaoticMetal'],
+  })
+  act(() => targetTurboVolt(database))
+  const slotCounts = () =>
+    allDiscSlotKeys.map((slot) => screen.getByText(`Disc ${slot}`).textContent)
+  const before = slotCounts()
+  const start = () =>
+    fireEvent.click(screen.getByRole('button', { name: /^optimize$/i }))
+  start()
+  expect(await screen.findByText(/no builds match/i)).toBeTruthy()
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Remove 4p set · Chaotic Metal' })
+  )
+  expect(screen.queryByText(/no builds match/i)).toBeNull()
+  expect(slotCounts()).toEqual(before)
+  expect(screen.queryByText('4p set · Chaotic Metal')).toBeNull()
+  expect(screen.getByText('2p set · Bloodwing Nocturne')).toBeTruthy()
+  start()
+  expect(
+    await screen.findByText(/Build 1:/, {}, { timeout: 10000 })
+  ).toBeTruthy()
+}, 30000)
+
+it('reopens saved disc filters with only the chosen restrictions cleared', async () => {
+  const { database, view } = await openOptimize({
+    levelLow: 10,
+    slot4: ['atk_'],
+    slot5: ['hp_'],
+    setFilter2: ['AstralVoice', 'BloodwingNocturne'],
+  })
+  expect(screen.getByText('2p set · 2 allowed')).toBeTruthy()
+  expect(screen.getByText('Disc levels · 10–15')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Remove Slot 4 · ATK%' }))
+  expect(screen.getByText('Disc 4').textContent).toContain('1')
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Remove Disc levels · 10–15' })
+  )
+  view.unmount()
+  await renderOptimize(new ZzzDatabase(1, database.storage))
+  expect(screen.queryByText(/Slot 4 ·/)).toBeNull()
+  expect(screen.queryByText(/Disc levels ·/)).toBeNull()
+  expect(screen.getByText('Slot 5 · HP%')).toBeTruthy()
+  openDiscFilters()
+  expect(
+    screen.getByRole<HTMLInputElement>('slider', { name: 'Minimum disc level' })
+      .value
+  ).toBe('0')
+  const reset = screen.getByRole('button', { name: /reset 2p/i })
+  fireEvent.click(reset)
+  fireEvent.keyDown(reset, { key: 'Escape' })
+  expect(screen.queryByText('2p set · 2 allowed')).toBeNull()
+  expect(screen.getByText('Slot 5 · HP%')).toBeTruthy()
+}, 30000)
+
+it('distinguishes defaults and removes active equipment rules independently', async () => {
+  const { database } = await openOptimize({
+    wlevelLow: 20,
+    wEngineTypes: ['attack'],
+  })
+  act(() => targetTurboVolt(database))
+  const defaults = screen.getByRole('group', { name: 'Disc defaults' })
+  expect(within(defaults).getByText('Disc levels · 15')).toBeTruthy()
+  expect(within(defaults).getByText('4p + 2p only')).toBeTruthy()
+  expect(screen.queryByText(/Specialty ·/)).toBeNull()
+  expect(screen.queryByText(/W-Engine levels ·/)).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Optimize W-Engine' }))
+  const remove = (name: string) =>
+    act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: `Remove ${name}` }))
+    })
+  const start = screen.getByRole<HTMLButtonElement>('button', {
+    name: /^optimize$/i,
+  })
+  expect(screen.getByText('W-Engine levels · 20–60')).toBeTruthy()
+  await remove('Specialty · Attack')
+  expect(screen.queryByText(/Specialty ·/)).toBeNull()
+  expect(start.disabled).toBe(true)
+  await remove('Other agents’ discs excluded')
+  expect(start.disabled).toBe(false)
+  await remove('4p + 2p only')
+  await remove('Other agents’ W-Engines excluded')
+  expect(screen.getByText('W-Engine levels · 20–60')).toBeTruthy()
+  await remove('W-Engine levels · 20–60')
+  expect(screen.queryByText(/W-Engine levels ·/)).toBeNull()
+  expect(screen.getByRole('button', { name: 'W-Engine filters' })).toBe(
+    document.activeElement
+  )
+  expect(screen.getByText('Disc levels · 15')).toBeTruthy()
+  await remove('Disc levels · 15')
+  expect(screen.queryByRole('group', { name: 'Disc defaults' })).toBeNull()
+  expect(screen.queryByRole('button', { name: /^Remove / })).toBeNull()
 }, 30000)
 
 it('keeps focus when committing a stat limit and distinguishes empty, current and previous results', async () => {

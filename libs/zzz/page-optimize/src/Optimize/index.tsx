@@ -34,6 +34,7 @@ import {
 import CloseIcon from '@mui/icons-material/Close'
 import TrendingUpIcon from '@mui/icons-material/TrendingUp'
 import {
+  Alert,
   Box,
   Button,
   CardContent,
@@ -95,6 +96,7 @@ export function Optimize(props: OptimizeProps) {
 }
 
 type SearchRun = { solver?: Solver<string> }
+type RunStatus = 'idle' | 'running' | 'searchStartFailed' | 'searchFailed'
 type ReportProgress = (progress: Progress | undefined) => void
 
 function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
@@ -134,7 +136,9 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
   const missingInput =
     !target || !calc || !filteredWengines.length || !!missingSlots.length
 
-  const [optimizing, setOptimizing] = useState(false)
+  const [runStatus, setRunStatus] = useState<RunStatus>('idle')
+  const optimizing = runStatus === 'running'
+  const failure = runStatus === 'idle' || optimizing ? undefined : runStatus
 
   const currentRun = useRef<SearchRun | null>(null)
   const cancelRun = useCallback(() => {
@@ -171,7 +175,8 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
     currentRun.current = run
     reportProgress.current?.(undefined)
     setCompletion(undefined)
-    setOptimizing(true)
+    setRunStatus('running')
+    let started = false
     let results: BuildResult<string>[] = []
     try {
       await new Promise<void>((resolve) => {
@@ -195,7 +200,9 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
         numWorkers,
         numOfBuilds: optConfig.maxBuildsToShow,
         setProgress: (progress) => {
-          if (currentRun.current === run) reportProgress.current?.(progress)
+          if (currentRun.current !== run) return
+          started = true
+          reportProgress.current?.(progress)
         },
       })
       if (cfg) {
@@ -204,13 +211,14 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
         if (currentRun.current !== run) return
       }
     } catch {
-      return
-    } finally {
       if (currentRun.current === run) {
         currentRun.current = null
-        setOptimizing(false)
+        setRunStatus(started ? 'searchFailed' : 'searchStartFailed')
       }
+      return
     }
+    currentRun.current = null
+    setRunStatus('idle')
     // Save results to optConfig
     database.optConfigs.newOrSetGeneratedBuildList(optConfigId, {
       builds: results.map(({ ids, value }) => ({
@@ -238,7 +246,7 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
 
   const onCancel = useCallback(() => {
     cancelRun()
-    setOptimizing(false)
+    setRunStatus('idle')
     reportProgress.current?.(undefined)
   }, [cancelRun])
 
@@ -263,9 +271,9 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
               <StatFilterCard />
               <WengineFilter
                 wengines={filteredWengines}
-                triggerRef={wengineFilters}
+                opener={wengineFilters}
               />
-              <DiscFilter discsBySlot={discsBySlot} triggerRef={discFilters} />
+              <DiscFilter discsBySlot={discsBySlot} opener={discFilters} />
             </Box>
 
             {target && ordinary && !!calc?.compute(remielleStoredCount).val && (
@@ -289,6 +297,7 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
                 wengineFilters={wengineFilters}
               />
             )}
+            {failure && <Alert severity="error">{t(failure)}</Alert>}
             <ProgressIndicator
               ref={reportProgress}
               visible={optimizing || current}
@@ -308,7 +317,7 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
                 color={optimizing ? 'error' : 'primary'}
                 startIcon={optimizing ? <CloseIcon /> : <TrendingUpIcon />}
               >
-                {optimizing ? t('cancel') : t('opt')}
+                {optimizing ? t('cancel') : failure ? t('retry') : t('opt')}
               </Button>
             </Box>
           </Stack>

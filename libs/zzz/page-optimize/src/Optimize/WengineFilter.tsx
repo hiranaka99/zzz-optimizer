@@ -33,17 +33,18 @@ import {
   Typography,
 } from '@mui/material'
 import { Box } from '@mui/system'
-import { memo, type Ref, Suspense, useContext, useMemo } from 'react'
+import { memo, type RefObject, Suspense, useContext, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ActiveWengineFilters } from './ActiveFilters'
 import { useFilterValue } from './useFilterValue'
 import { WengineLevelFilter } from './WengineLevelFilter'
 export function WengineFilter({
   wengines,
-  triggerRef,
+  opener,
   disabled,
 }: {
   wengines: ICachedWengine[]
-  triggerRef: Ref<HTMLButtonElement>
+  opener: RefObject<HTMLButtonElement | null>
   disabled?: boolean
 }) {
   const { database } = useDatabaseContext()
@@ -51,7 +52,7 @@ export function WengineFilter({
   const [show, onOpen, onClose] = useBoolState()
   const { t } = useTranslation(['page_optimize', 'page_wengine'])
   return (
-    <CardThemed bgt="light">
+    <CardThemed bgt="light" sx={{ minWidth: 0, flexBasis: '22rem' }}>
       <CardContent>
         <Stack spacing={1}>
           <Box
@@ -95,7 +96,7 @@ export function WengineFilter({
             wengines={wengines}
           />
           <Button
-            ref={triggerRef}
+            ref={opener}
             color="info"
             fullWidth
             onClick={onOpen}
@@ -103,6 +104,7 @@ export function WengineFilter({
           >
             {t('page_wengine:wengineFilterTitle')}
           </Button>
+          {optConfig.optWengine && <ActiveWengineFilters opener={opener} />}
         </Stack>
       </CardContent>
     </CardThemed>

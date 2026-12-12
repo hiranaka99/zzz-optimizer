@@ -22,6 +22,7 @@ import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/e
 import discNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/discNames_gen.json'
 import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
 import char_Remielle from '../../../../libs/zzz/localization/assets/locales/en/char_Remielle.json'
+import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
 import header from '../../../../libs/zzz/localization/assets/locales/en/header.json'
 import page_optimize from '../../../../libs/zzz/localization/assets/locales/en/page_optimize.json'
 import page_wengine from '../../../../libs/zzz/localization/assets/locales/en/page_wengine.json'
@@ -109,6 +110,7 @@ export async function renderOptimize(
         page_wengine,
         ui,
         page_optimize,
+        disc,
         discNames_gen,
         wengineNames_gen,
         charNames_gen,
