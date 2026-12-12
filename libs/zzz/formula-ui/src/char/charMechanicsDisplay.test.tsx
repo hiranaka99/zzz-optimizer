@@ -21,9 +21,11 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import anbyGenerated from '../../../dm-localization/assets/locales/en/char_Anby_gen.json'
 import claretGenerated from '../../../dm-localization/assets/locales/en/char_Claret_gen.json'
+import sigridGenerated from '../../../dm-localization/assets/locales/en/char_Sigrid_gen.json'
 import sunbringerGenerated from '../../../dm-localization/assets/locales/en/char_Sunbringer_gen.json'
 import anby from '../../../localization/assets/locales/en/char_Anby.json'
 import claret from '../../../localization/assets/locales/en/char_Claret.json'
+import sigrid from '../../../localization/assets/locales/en/char_Sigrid.json'
 import sunbringer from '../../../localization/assets/locales/en/char_Sunbringer.json'
 import sheetLabels from '../../../localization/assets/locales/en/sheet.json'
 import { loadTeamSheets } from '../teamSheets'
@@ -33,6 +35,7 @@ import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
 const agents = [
   ['Claret', claret, claretGenerated],
   ['Anby', anby, anbyGenerated],
+  ['Sigrid', sigrid, sigridGenerated],
   ['Sunbringer', sunbringer, sunbringerGenerated],
 ] as const
 
@@ -250,6 +253,43 @@ it('keeps Anby’s M1 usable at M5 and M6 and unlocks Charge only at M6', () => 
   expectField('EX Special DMG Bonus', '45%')
   toggle(anby.m1Cond)
   expectField('Energy Regen', '0%')
+})
+
+// 3.4 HakushinData c89ce79, character/1591.json, Talents 1 and 6.
+it('keeps Sigrid’s descriptions readable and unlocks overflow at M1 and stage bonuses at M6', () => {
+  const { show } = renderSheet('Sigrid', 0, ['overflow'])
+  const overflow = 'Next Converging Spear after overflow'
+  expectReadableMindscape(
+    'Long, Long Ago',
+    /When activations exceed the stored/,
+    /Lady Sunbringer lifted/
+  )
+  expect(screen.queryByRole('button', { name: overflow })).toBeNull()
+  expect(screen.queryByText(sigrid.m1_atk_)).toBeNull()
+  expect(screen.queryByText(sigrid.m1_overflow_addlMult_)).toBeNull()
+
+  show('Sigrid', 1)
+  expectField(sigrid.m1_atk_, '25%')
+  expectField(sigrid.m1_overflow_addlMult_, '100%')
+  toggle(overflow)
+  expectField(sigrid.m1_overflow_addlMult_, '0%')
+
+  show('Sigrid', 5)
+  expectReadableMindscape(
+    'Knight of the Skies',
+    /There is no more limit on the number of times/,
+    /Ancient legends tell/
+  )
+  expect(
+    screen.queryAllByText(/Converging Spear stage [123] final hit/)
+  ).toHaveLength(0)
+
+  show('Sigrid', 6)
+  expectField(sigrid.m6_stage1_addlMult_, '80%')
+  expectField(sigrid.m6_stage2_addlMult_, '90%')
+  expectField(sigrid.m6_stage3_addlMult_, '100%')
+  toggle(overflow)
+  expectField(sigrid.m1_overflow_addlMult_, '100%')
 })
 
 it('preserves Laceration when Claret drops to M0 and returns to M1', () => {

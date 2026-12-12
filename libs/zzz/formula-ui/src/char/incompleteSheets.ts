@@ -45,7 +45,6 @@ export const incompleteCharSheets: Partial<
     issues: [],
   },
   Seth: { note: counterAssistMissing, issues: [12] },
-  Sigrid: { note: kitNotModelled, issues: [56] },
   StarlightBilly: {
     note: 'Only base stats, skill hits and the HP to Sheer Force conversion are calculated. The rest of the Core Passive, the Additional Ability and the Mindscape effects are not modelled yet.',
     issues: [61],
