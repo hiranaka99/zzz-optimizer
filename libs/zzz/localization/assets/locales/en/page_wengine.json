@@ -4,7 +4,6 @@
   "showingNum_other": "Showing <1>{{count}}</1> out of {{value}} Wengines",
   "edit": "Edit Wengine",
   "wengineName": "Wengine Name",
-  "removeWengine": "Are you sure you want to remove {{value}}?",
   "addWengine": "Add New Wengine",
   "addWengineShort": "Add W-Engine",
   "specialty": {
@@ -34,11 +33,14 @@
     "getStarted": "Select Add W-Engine to add your first copy.",
     "noMatches": "No W-Engines match your search or filters"
   },
-  "cantDeleteLock": "Cannot delete wengine because it is locked",
   "editor": {
     "cancel": "Cancel",
     "close": "Close W-Engine editor",
+    "confirmDelete": "Delete {{name}} (Level {{level}}, Phase {{phase}})?\n\nThis cannot be undone.",
     "delete": "Delete W-Engine",
+    "deleteLocked": "The saved copy is locked. Unlock it and save before deleting.",
+    "deleteEquipped": "The saved copy is equipped. Move it to Inventory and save before deleting.",
+    "deleteLockedEquipped": "The saved copy is locked and equipped. Unlock it, move it to Inventory and save before deleting.",
     "discard": "Discard unsaved changes to this W-Engine?",
     "edit": "Edit W-Engine",
     "lock": "Lock W-Engine",

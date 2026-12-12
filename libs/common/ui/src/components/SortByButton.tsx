@@ -11,6 +11,7 @@ export function SortByButton<Key extends string>({
   onChange,
   ascending,
   onChangeAsc,
+  compact = false,
   ...props
 }: Omit<ButtonGroupProps, 'onChange'> & {
   sortKeys: Key[]
@@ -18,8 +19,12 @@ export function SortByButton<Key extends string>({
   onChange: (value: Key) => void
   ascending: boolean
   onChangeAsc: (value: boolean) => void
+  compact?: boolean
 }) {
   const { t } = useTranslation('ui')
+  const direction = ascending
+    ? t('ascending', 'Ascending')
+    : t('descending', 'Descending')
   return (
     <Box
       sx={{
@@ -28,9 +33,11 @@ export function SortByButton<Key extends string>({
         gap: 1,
       }}
     >
-      <Trans t={t} i18nKey="sortBy">
-        Sort by:{' '}
-      </Trans>
+      {!compact && (
+        <Trans t={t} i18nKey="sortBy">
+          Sort by:{' '}
+        </Trans>
+      )}
       <ButtonGroup {...props}>
         <DropdownButton
           title={
@@ -52,21 +59,16 @@ export function SortByButton<Key extends string>({
         </DropdownButton>
         <Button
           onClick={() => onChangeAsc(!ascending)}
+          aria-label={compact ? direction : undefined}
+          title={compact ? direction : undefined}
+          sx={compact ? { '& .MuiButton-startIcon': { m: 0 } } : undefined}
           startIcon={
             <SortIcon
               sx={{ transform: ascending ? 'scale(1, -1)' : 'scale(1)' }}
             />
           }
         >
-          {ascending ? (
-            <Trans t={t} i18nKey="ascending">
-              Ascending
-            </Trans>
-          ) : (
-            <Trans t={t} i18nKey="descending">
-              Descending
-            </Trans>
-          )}
+          {!compact && direction}
         </Button>
       </ButtonGroup>
     </Box>

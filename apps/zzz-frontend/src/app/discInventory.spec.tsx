@@ -13,7 +13,7 @@ import {
   useDiscFilterTotals,
 } from '@genshin-optimizer/zzz/ui'
 import type { IDisc } from '@genshin-optimizer/zzz/zood'
-import { ThemeProvider } from '@mui/material'
+import { getContrastRatio, ThemeProvider } from '@mui/material'
 import {
   act,
   fireEvent,
@@ -468,8 +468,9 @@ it('reaches and edits the final W-Engine without mounting the whole inventory', 
   const pitch =
     Number.parseFloat(grid.style.gridAutoRows) +
     Number.parseFloat(grid.style.gap)
-  vi.spyOn(grid, 'getBoundingClientRect').mockReturnValue(
-    new DOMRect(0, -95 * pitch)
+  let gridTop = -95 * pitch
+  vi.spyOn(grid, 'getBoundingClientRect').mockImplementation(
+    () => new DOMRect(0, gridTop)
   )
   fireEvent.scroll(window)
   expect(card(1)).toBeNull()
@@ -490,11 +491,21 @@ it('reaches and edits the final W-Engine without mounting the whole inventory', 
   fireEvent.change(picker(), { target: { value: 'Nicole' } })
   fireEvent.keyDown(picker(), { key: 'Enter' })
   expect(db.wengines.get(lastId)?.location).toBe('Nicole')
-  const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  const scroll = vi.spyOn(window, 'scrollTo').mockImplementation((_, y) => {
+    gridTop -= y ?? 0
+  })
   const singleColumnHeight = Number.parseFloat(grid.style.height)
   Object.defineProperty(grid, 'clientWidth', { value: 680 })
+  // A taller toolbar pushes the focused row below the viewport before reflow.
+  gridTop += 160
+  vi.spyOn(card(100)!, 'getBoundingClientRect').mockReturnValue(
+    new DOMRect(0, gridTop + 99 * pitch, 300, pitch - 8)
+  )
   fireEvent.resize(window)
   scroll.mockRestore()
+  const lastRowTop = gridTop + 49 * pitch
+  expect(lastRowTop).toBeGreaterThanOrEqual(0)
+  expect(lastRowTop + pitch).toBeLessThanOrEqual(window.innerHeight)
   expect(Number.parseFloat(grid.style.height)).toBeLessThan(singleColumnHeight)
   expect(document.activeElement).toBe(picker())
   expect(picker().value).toBe('Nicole')
@@ -511,7 +522,9 @@ it('reaches and edits the final W-Engine without mounting the whole inventory', 
   expect(saved.get(lastId)).toMatchObject({ lock: true, location: 'Nicole' })
   expect(saved.get(otherId)).toMatchObject({ lock: false, location: '' })
   fireEvent.click(screen.getByRole('button', { name: `Edit ${copy}` }))
-  const editor = within(await screen.findByRole('dialog'))
+  const editor = within(
+    await screen.findByRole('dialog', { name: 'Edit W-Engine' })
+  )
   expect(editor.getByText('[Magnetic Storm] Charlie')).toBeTruthy()
   expect(editor.getByText('Phase 2')).toBeTruthy()
 })
@@ -1014,8 +1027,10 @@ describe('W-Engine inventory results and recovery', () => {
   })
 
   async function filterLocked() {
-    fireEvent.click(screen.getByText('More filters'))
-    const drawer = within(await screen.findByRole('dialog'))
+    fireEvent.click(screen.getByRole('button', { name: 'More filters' }))
+    const drawer = within(
+      await screen.findByRole('dialog', { name: 'W-Engine filters' })
+    )
     fireEvent.click(drawer.getByRole('button', { name: /^Locked / }))
     return drawer
   }
@@ -1051,7 +1066,7 @@ describe('W-Engine inventory results and recovery', () => {
     fireEvent.change(search, { target: { value: 'vault' } })
     expect(screen.getByRole('status').textContent).toBe('0 of 2 W-Engines')
     const clear = screen.getByRole('button', { name: 'Clear search' })
-    act(() => clear.focus())
+    await act(async () => clear.focus())
     fireEvent.click(clear)
     expect(document.activeElement).toBe(search)
     expect(search.value).toBe('')
@@ -1074,7 +1089,7 @@ describe('W-Engine inventory results and recovery', () => {
       expect(screen.getByText('Locked only')).toBeTruthy()
       expect(screen.getByRole('status').textContent).toBe('1 of 2 W-Engines')
       const clear = screen.getByRole('button', { name: 'Clear all' })
-      act(() => clear.focus())
+      await act(async () => clear.focus())
       fireEvent.click(clear)
       expect(document.activeElement).toBe(search)
       expect(search.value).toBe('')
@@ -1289,4 +1304,100 @@ it('refreshes the drawer after editing a disc and switching databases with overl
   ).toBeTruthy()
   expect(reopened.getByRole('button', { name: 'A 0/1' })).toBeTruthy()
   expect(reopened.getByRole('button', { name: 'Unlocked 1/2' })).toBeTruthy()
+})
+
+describe('W-Engine controls on narrow screens', () => {
+  beforeAll(() => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === theme.breakpoints.down('sm').replace('@media ', ''),
+      addEventListener() {},
+      removeEventListener() {},
+    }))
+  })
+
+  it('keeps the sort direction named and operable as an icon beside filtered results', () => {
+    const db = new ZzzDatabase(1, createTestDBStorage())
+    db.wengines.set('first', initialWengine('LunarPleniluna'))
+    db.wengines.set('second', initialWengine('TheVault'))
+    render(page(db, <PageWengine />))
+
+    fireEvent.change(screen.getByRole('textbox'), {
+      target: { value: 'Lunar' },
+    })
+    expect(screen.getByText(wengineNames_gen.LunarPleniluna)).toBeTruthy()
+    expect(screen.queryByText(wengineNames_gen.TheVault)).toBeNull()
+    const direction = screen.getByRole('button', { name: 'Descending' })
+    expect(direction.textContent).toBe('')
+    fireEvent.click(direction)
+    expect(screen.getByRole('button', { name: 'Ascending' })).toBe(direction)
+  })
+
+  it('keeps filtered specialty totals accessible without displaying them', () => {
+    const db = new ZzzDatabase(1, createTestDBStorage())
+    db.wengines.set('first', initialWengine('LunarPleniluna'))
+    db.wengines.set('second', initialWengine('TheVault'))
+    render(page(db, <PageWengine />))
+
+    const search = screen.getByRole('textbox')
+    fireEvent.change(search, { target: { value: 'Lunar' } })
+    const excluded = screen.getByRole('button', {
+      name: 'Support, 0 of 1 shown',
+    })
+    expect(excluded.textContent).toBe('')
+    fireEvent.click(excluded)
+    fireEvent.change(search, { target: { value: '' } })
+    expect(screen.queryByText(wengineNames_gen.LunarPleniluna)).toBeNull()
+    expect(screen.getByText(wengineNames_gen.TheVault)).toBeTruthy()
+  })
+
+  it('lets the Add catalog scroll separately from search and dismissal', async () => {
+    const storage = new SandboxStorage()
+    const db = new ZzzDatabase(1, storage)
+    db.wengines.new(initialWengine('LunarPleniluna'))
+    const { unmount } = render(page(db, <PageWengine />))
+    fireEvent.click(
+      screen.getByRole('button', { name: page_wengine.addWengineShort })
+    )
+    const picker = within(
+      await screen.findByRole('dialog', { name: page_wengine.selectWengine })
+    )
+    const search = picker.getByRole('textbox')
+    const catalog = picker.getByRole('list')
+    expect(getComputedStyle(catalog).overflowY).toBe('auto')
+    expect(catalog.contains(search)).toBe(false)
+    expect(
+      catalog.contains(picker.getByRole('button', { name: ui.close }))
+    ).toBe(false)
+    fireEvent.change(search, { target: { value: 'Vault' } })
+    const lastSpecialty = picker.getByRole('button', {
+      name: /^Armorer, 0 of /,
+    })
+    expect(lastSpecialty.textContent).toBe('')
+    fireEvent.click(lastSpecialty)
+    expect(within(catalog).queryByText(wengineNames_gen.TheVault)).toBeNull()
+    fireEvent.click(lastSpecialty)
+    expect(
+      within(catalog).getByRole('button', { name: /The Vault/ })
+    ).toBeTruthy()
+    fireEvent.keyDown(search, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    unmount()
+    render(page(new ZzzDatabase(1, storage), <PageWengine />))
+    expect(screen.getByText(wengineNames_gen.LunarPleniluna)).toBeTruthy()
+    expect(screen.queryByText(wengineNames_gen.TheVault)).toBeNull()
+  })
+
+  it('keeps the enabled More filters label readable on the sticky bar', () => {
+    const db = new ZzzDatabase(1, createTestDBStorage())
+    db.wengines.new(initialWengine('TheVault'))
+    render(page(db, <PageWengine />))
+    const filters = screen.getByRole<HTMLButtonElement>('button', {
+      name: ui.moreFilters,
+    })
+    expect(filters.disabled).toBe(false)
+    // The lightest possible bar background, with white content behind its 96% tint.
+    expect(
+      getContrastRatio(getComputedStyle(filters).color, 'rgb(22, 25, 35)')
+    ).toBeGreaterThanOrEqual(4.5)
+  })
 })
