@@ -476,7 +476,9 @@ export function entriesForChar(data_gen: CharacterDatum): TagMapNodeEntries {
         timedDisorderMult(
           attribute,
           vortexMultipliers[attribute],
-          own.final.addl_disorder_,
+          // Vortex settles the Anomaly without triggering Disorder (3.4
+          // tooltips_gen.json). Its multiplier excludes timed Disorder buffs.
+          constant(0),
           'vortex'
         ),
         own.final.atk
