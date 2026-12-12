@@ -112,8 +112,36 @@ function normalizedExport(db: ZzzDatabase) {
 }
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.restoreAllMocks()
   localStorage.clear()
+})
+
+it('defers the active backup until idle and flushes later edits on page hide', () => {
+  populate(2)
+  vi.useFakeTimers()
+  const reads = vi.spyOn(Storage.prototype, 'getItem')
+  const app = openApp()
+  expect(reads).not.toHaveBeenCalledWith('zzz_extraDatabase_2')
+  const { database } = app.result.current
+  database.dbMeta.set({ name: 'Idle' })
+  vi.runOnlyPendingTimers()
+  expect(recover(2).dbMeta.get().name).toBe('Idle')
+  saveBuild(database)
+  window.dispatchEvent(new Event('pagehide'))
+  expectSavedBuild(recover(2))
+  app.unmount()
+})
+
+it('keeps backing up metadata edits after a reset', () => {
+  const app = openApp()
+  const { database } = app.result.current
+  database.clear()
+  database.toExtraLocalDB()
+  database.dbMeta.set({ name: 'New inventory' })
+  window.dispatchEvent(new Event('pagehide'))
+  expect(recover(1).dbMeta.get().name).toBe('New inventory')
+  app.unmount()
 })
 
 it('refreshes the backup for team and build edits that leave the inventory counts unchanged', () => {
@@ -130,6 +158,17 @@ it('refreshes the backup for team and build edits that leave the inventory count
   const recovered = recover(2)
   expectSavedBuild(recovered)
   expect(normalizedExport(recovered)).toEqual(expected)
+})
+
+it('decodes compressed backups without first parsing base64 as JSON', () => {
+  populate(1)
+  const key = 'zzz_extraDatabase_1'
+  const raw = localStorage.getItem(key)
+  const parse = vi.spyOn(JSON, 'parse')
+  const snapshot = loadJsonOrB64GzipFromStorage(key)
+  expect(parse.mock.calls.some(([input]) => input === raw)).toBe(false)
+  localStorage.setItem(key, '  ' + JSON.stringify(snapshot))
+  expect(loadJsonOrB64GzipFromStorage(key)).toEqual(snapshot)
 })
 
 it('rebuilds an unreadable active backup from its live inventory', () => {
@@ -213,8 +252,8 @@ it('switches inventories without opening unrelated slots and retains edits on bo
   target.dbMeta.set({ name: 'Fourth' })
   target.toExtraLocalDB()
   act(() => {
-    database.toExtraLocalDB()
     target.swapStorage(database)
+    expectSavedBuild(recover(1))
     setDatabase(3, target)
   })
   expect(summary(app.result.current.database)).toEqual(['Fourth', 1, 4, 1])

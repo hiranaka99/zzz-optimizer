@@ -96,7 +96,6 @@ function DataCard({ index }: { index: number }) {
 
   const onSwap = useCallback(() => {
     if (current) return
-    mainDB.toExtraLocalDB()
     database.swapStorage(mainDB)
     setDatabase(index, database)
   }, [index, setDatabase, mainDB, current, database])

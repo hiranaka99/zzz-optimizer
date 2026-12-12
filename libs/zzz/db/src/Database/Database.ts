@@ -200,6 +200,10 @@ export class ZzzDatabase extends Database {
     this.storage.setDBIndex(this.dbIndex)
   }
   swapStorage(other: ZzzDatabase) {
+    if (this.dbIndex !== other.dbIndex) {
+      this.flushBackup()
+      other.flushBackup()
+    }
     this.clearStorage()
     other.clearStorage()
 
@@ -210,7 +214,40 @@ export class ZzzDatabase extends Database {
     this.saveStorage()
     other.saveStorage()
   }
+  private cancelBackup?: () => void
+  flushBackup = () => {
+    if (this.cancelBackup) this.toExtraLocalDB()
+  }
+  watchBackup() {
+    const liveStorage = this.storage
+    const schedule = () => {
+      if (this.cancelBackup) return
+      if (window.requestIdleCallback) {
+        const id = window.requestIdleCallback(this.flushBackup, { timeout: 5000 })
+        this.cancelBackup = () => window.cancelIdleCallback(id)
+      } else {
+        const id = window.setTimeout(this.flushBackup, 1000)
+        this.cancelBackup = () => window.clearTimeout(id)
+      }
+    }
+    const unfollow = [
+      ...this.dataManagers.map((manager) => manager.followAny(schedule)),
+      ...this.dataEntries.map((entry) => entry.follow(schedule)),
+    ]
+    window.addEventListener('pagehide', this.flushBackup)
+    schedule()
+    return () => {
+      window.removeEventListener('pagehide', this.flushBackup)
+      unfollow.forEach((stop) => stop())
+      // Replaced imports relinquish live storage to the new database.
+      if (this.storage === liveStorage) this.flushBackup()
+      this.cancelBackup?.()
+      this.cancelBackup = undefined
+    }
+  }
   override toExtraLocalDB() {
+    this.cancelBackup?.()
+    this.cancelBackup = undefined
     const key = `zzz_extraDatabase_${this.storage.getDBIndex()}`
     // Include only managed entries. The live store also holds other slots,
     // and team or build changes do not necessarily update dbMeta.lastEdit.
