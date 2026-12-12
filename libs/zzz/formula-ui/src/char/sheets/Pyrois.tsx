@@ -12,6 +12,54 @@ const { stacksFromContamination, stacksFromSwordstorm } =
   mappedStats.char[key].m6
 
 const sheet = createBaseSheet(key, {
+  core: [
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('mirage'),
+        metadata: cond.mirage,
+        fields: [
+          {
+            title: ch('core_mirage_ult_crit_dmg_'),
+            fieldRef: buff.core_mirage_ult_crit_dmg_.tag,
+          },
+        ],
+      },
+    },
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('sunflare'),
+        metadata: cond.sunflare,
+        fields: [
+          {
+            title: ch('core_sunflare_enerRegen_'),
+            fieldRef: buff.core_sunflare_enerRegen_.tag,
+          },
+          {
+            title: ch('core_sunflare_common_dmg_'),
+            fieldRef: buff.core_sunflare_common_dmg_.tag,
+          },
+        ],
+      },
+    },
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('contamination'),
+        metadata: cond.contamination,
+      },
+    },
+    {
+      type: 'fields',
+      fields: [
+        {
+          title: ch('core_contamination_addlMult_'),
+          fieldRef: buff.core_contamination_addlMult_.tag,
+        },
+      ],
+    },
+  ],
   ability: [
     {
       type: 'fields',
@@ -54,13 +102,6 @@ const sheet = createBaseSheet(key, {
           stacksFromSwordstorm,
         }),
         metadata: cond.radiantEdgeStacks,
-      },
-    },
-    {
-      type: 'conditional',
-      conditional: {
-        label: ch('contamination'),
-        metadata: cond.contamination,
       },
     },
     {

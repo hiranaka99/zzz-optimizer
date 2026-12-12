@@ -1,5 +1,10 @@
 {
   "incompleteSheet": "The Core Passive, Additional Ability and effects of Mindscapes 1 and 4 are not modelled yet.",
+  "mirage": "<strong>Mirage</strong> is active",
+  "sunflare": "<strong>Sunflare</strong> is active",
+  "core_mirage_ult_crit_dmg_": "Ultimate CRIT DMG against Stunned enemies",
+  "core_sunflare_enerRegen_": "Energy Generation Rate",
+  "core_sunflare_common_dmg_": "DMG Bonus",
   "ability_crit_dmg_": "Glorious Legion CRIT DMG",
   "m1_crit_": "CRIT Rate",
   "m4_shield": "Sun’s Halo Perfect Block shield",
@@ -7,6 +12,7 @@
   "m4_dazeInc_": "Daze increase while shielded",
   "radiantEdgeStacks": "<strong>Radiant Edge</strong> stacks before the hit (+{{stacksFromContamination}} from Contamination, +{{stacksFromSwordstorm}} from Unbound Swordstorm)",
   "contamination": "Enemy is affected by <strong>Contamination</strong>",
+  "core_contamination_addlMult_": "Unbound Swordstorm heavy hit bonus from Core Passive",
   "windswept": "Enemy is <strong>Windswept</strong>",
   "m6_radiantEdge_addlMult_": "Radiant Edge DMG Multiplier (Celestial Light’s fourth hit or Unbound Swordstorm’s downward slash)",
   "m6_contamination_addlMult_": "Unbound Swordstorm heavy hit bonus (Contamination or Windswept)"

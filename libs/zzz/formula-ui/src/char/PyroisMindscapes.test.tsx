@@ -1,12 +1,9 @@
-import { isTagField } from '@genshin-optimizer/game-opt/sheet-ui'
 import { Pyrois } from '@genshin-optimizer/zzz/formula'
 import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { render } from '@testing-library/react'
 import { beforeAll, expect, it } from 'vitest'
 import labels from '../../../localization/assets/locales/en/char_Pyrois.json'
-// Initialize the tag registry before loading sheets that use TagTitle.
-import './tagFieldMap'
-import { charSheets } from './sheets'
+import { charSheets, isTagField } from '..'
 
 const sheet = charSheets.Pyrois
 

@@ -1,7 +1,14 @@
-import { cmpGE, prod, sum } from '@genshin-optimizer/pando/engine'
+import {
+  cmpGE,
+  type NumNode,
+  prod,
+  subscript,
+  sum,
+} from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
 import { ifWindswept } from '../../common/anomaly'
+import { isStunned } from '../../common/enemy'
 import {
   allBoolConditionals,
   allNumConditionals,
@@ -27,7 +34,8 @@ const baseTag = getBaseTag(data_gen)
 
 const { char } = own
 
-const { contamination, sunsHaloShield } = allBoolConditionals(key)
+const { mirage, sunflare, contamination, sunsHaloShield } =
+  allBoolConditionals(key)
 // Stacks available just before the hit. Each eligible hit spends one stack.
 const { radiantEdgeStacks } = allNumConditionals(
   key,
@@ -46,13 +54,17 @@ const m6_radiantEdge_addlMult_ = ownBuff.combat.addlMult_.add(
     )
   )
 )
-// Unbound Swordstorm forces Contamination if the enemy is Windswept.
-const heavyHitBonus = percent(dm.m6.contamination_addlMult_)
+// At M6, Unbound Swordstorm forces Contamination on a Windswept enemy.
+const ifContaminated = (bonus: NumNode) =>
+  contamination.ifOn(bonus, cmpGE(char.mindscape, 6, ifWindswept(bonus)))
+const core_contamination_addlMult_ = ownBuff.combat.addlMult_.add(
+  ifContaminated(percent(subscript(char.core, dm.core.contamination_addlMult_)))
+)
 const m6_contamination_addlMult_ = ownBuff.combat.addlMult_.add(
   cmpGE(
     char.mindscape,
     6,
-    contamination.ifOn(heavyHitBonus, ifWindswept(heavyHitBonus))
+    ifContaminated(percent(dm.m6.contamination_addlMult_))
   )
 )
 
@@ -85,6 +97,7 @@ const sheet = register(
       'atk',
       undefined,
       m6_radiantEdge_addlMult_,
+      core_contamination_addlMult_,
       m6_contamination_addlMult_
     )
   ),
@@ -94,7 +107,32 @@ const sheet = register(
     cmpGE(char.mindscape, 4, prod(own.final.hp, percent(dm.m4.shield_)))
   ),
 
-  // Buffs
+  // Core Passive
+  registerBuff(
+    'core_mirage_ult_crit_dmg_',
+    ownBuff.combat.crit_dmg_.addWithDmgType(
+      'ult',
+      mirage.ifOn(
+        isStunned.ifOn(
+          percent(subscript(char.core, dm.core.mirage_ult_crit_dmg_))
+        )
+      )
+    )
+  ),
+  registerBuff(
+    'core_sunflare_enerRegen_',
+    ownBuff.combat.enerRegen_.add(
+      sunflare.ifOn(percent(subscript(char.core, dm.core.sunflare_enerRegen_)))
+    )
+  ),
+  registerBuff(
+    'core_sunflare_common_dmg_',
+    ownBuff.combat.common_dmg_.add(
+      sunflare.ifOn(percent(subscript(char.core, dm.core.sunflare_common_dmg_)))
+    )
+  ),
+
+  // Additional Ability and Mindscapes
   registerBuff(
     'ability_crit_dmg_',
     ownBuff.combat.crit_dmg_.add(
@@ -122,6 +160,13 @@ const sheet = register(
   ),
 
   // The overrides apply the buffs to their hits. Only list them here.
+  registerBuff(
+    'core_contamination_addlMult_',
+    core_contamination_addlMult_,
+    undefined,
+    undefined,
+    false
+  ),
   registerBuff(
     'm6_radiantEdge_addlMult_',
     m6_radiantEdge_addlMult_,
