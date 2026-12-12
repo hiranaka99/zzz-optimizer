@@ -44,11 +44,13 @@ import {
   Suspense,
   useCallback,
   useDeferredValue,
+  useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useMatch, useNavigate } from 'react-router-dom'
+import { useLocation, useMatch, useNavigate } from 'react-router-dom'
 
 const RosterEditor = lazy(() =>
   import('@genshin-optimizer/zzz/formula-ui/roster-editor').then(
@@ -66,6 +68,11 @@ export default function PageCharacter() {
   const { t } = useTranslation('page_characters')
   const { database } = useDatabaseContext()
   const navigate = useNavigate()
+  const { state } = useLocation()
+  const addButton = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (state?.focusAddCharacter) addButton.current?.focus()
+  }, [state])
   const {
     params: { characterKey: characterKeyRaw },
   } = useMatch({ path: '/characters/:characterKey', end: false }) ?? {
@@ -211,6 +218,7 @@ export default function PageCharacter() {
           }
         />
         <Button
+          ref={addButton}
           size="small"
           onClick={() => setnewCharacter(true)}
           startIcon={<AddIcon />}
