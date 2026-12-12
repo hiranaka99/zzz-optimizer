@@ -4,7 +4,11 @@ import {
   SandboxStorage,
 } from '@genshin-optimizer/common/database'
 import { allWengineKeys } from '@genshin-optimizer/zzz/consts'
-import { maxedDevWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import {
+  getSlotSummary,
+  maxedDevWengine,
+  ZzzDatabase,
+} from '@genshin-optimizer/zzz/db'
 import {
   DatabaseProvider,
   useDatabaseContext,
@@ -167,7 +171,7 @@ it('decodes compressed backups without first parsing base64 as JSON', () => {
   const parse = vi.spyOn(JSON, 'parse')
   const snapshot = loadJsonOrB64GzipFromStorage(key)
   expect(parse.mock.calls.some(([input]) => input === raw)).toBe(false)
-  localStorage.setItem(key, '  ' + JSON.stringify(snapshot))
+  localStorage.setItem(key, `  ${JSON.stringify(snapshot)}`)
   expect(loadJsonOrB64GzipFromStorage(key)).toEqual(snapshot)
 })
 
@@ -266,6 +270,50 @@ it('switches inventories without opening unrelated slots and retains edits on bo
   next.unmount()
   expect(reads).not.toHaveBeenCalledWith('zzz_extraDatabase_2')
   expect(reads).not.toHaveBeenCalledWith('zzz_extraDatabase_3')
+})
+
+it('reads inactive names, edit times and counts without accessing their backups', () => {
+  populate(1)
+  const lastEdit = recover(3).dbMeta.get().lastEdit
+  const app = openApp()
+  const reads = vi.spyOn(Storage.prototype, 'getItem')
+  expect(getSlotSummary(app.result.current.databases, 2)).toEqual({
+    name: 'Inventory 3',
+    lastEdit,
+    numChar: 1,
+    numDiscs: 3,
+    numWengines: 1,
+  })
+  expect(reads).not.toHaveBeenCalledWith('zzz_extraDatabase_3')
+  app.unmount()
+})
+
+it('backfills missing or malformed summaries once, preserving legacy backups', () => {
+  populate(1)
+  localStorage.removeItem('zzz_extraDatabaseSummary_2')
+  localStorage.setItem('zzz_extraDatabaseSummary_3', '{')
+  localStorage.setItem('zzz_extraDatabaseSummary_4', '{"name":false}')
+  const writes = vi.spyOn(Storage.prototype, 'setItem')
+  for (let visit = 0; visit < 2; visit++) {
+    const app = openApp()
+    const reads = vi.spyOn(Storage.prototype, 'getItem')
+    for (const slot of [2, 3, 4]) {
+      expect(
+        getSlotSummary(app.result.current.databases, slot - 1)
+      ).toMatchObject({
+        name: `Inventory ${slot}`,
+        numDiscs: slot,
+      })
+      if (visit)
+        expect(reads).not.toHaveBeenCalledWith(`zzz_extraDatabase_${slot}`)
+      expect(writes).not.toHaveBeenCalledWith(
+        `zzz_extraDatabase_${slot}`,
+        expect.anything()
+      )
+    }
+    reads.mockRestore()
+    app.unmount()
+  }
 })
 
 it('preserves all four saved snapshots on an unchanged visit, including Settings', () => {

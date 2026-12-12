@@ -4,6 +4,7 @@ import {
 } from '@genshin-optimizer/common/database'
 import { allWengineKeys } from '@genshin-optimizer/zzz/consts'
 import {
+  getSlotSummary,
   maxedDevWengine,
   randomDevDisc,
   ZzzDatabase,
@@ -68,8 +69,17 @@ function sample() {
   )
   const mounted = performance.now()
   const { context, counts, ready } = result.current
-  const summaries = context.databases.map(summary)
+  const summaries = slots.map((slot) => {
+    if (slot === active) return counts
+    const { name, numChar, numDiscs, numWengines } = getSlotSummary(
+      context.databases,
+      slot - 1
+    )
+    return [name, numChar, numDiscs, numWengines]
+  })
   const complete = performance.now()
+  context.database.flushBackup()
+  const backedUp = performance.now()
   unmount()
 
   expect(counts).toEqual(['Inventory 3', 1, size, 1])
@@ -80,6 +90,7 @@ function sample() {
     counts: ready - start,
     startup: mounted - start,
     settings: complete - mounted,
+    backup: backedUp - complete,
   }
 }
 test('populated database startup and first Settings summaries', {
@@ -87,7 +98,7 @@ test('populated database startup and first Settings summaries', {
 }, () => {
   for (let i = 0; i < warmups; i++) sample()
   const measured = Array.from({ length: iterations }, sample)
-  for (const key of ['counts', 'startup', 'settings'] as const) {
+  for (const key of ['counts', 'startup', 'settings', 'backup'] as const) {
     const times = measured.map((sample) => sample[key]).sort((a, b) => a - b)
     console.log(
       `${key} median (ms): ${times[Math.floor(iterations / 2)].toFixed(2)}`

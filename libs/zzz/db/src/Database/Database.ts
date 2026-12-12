@@ -22,6 +22,7 @@ import { WengineDataManager } from './DataManagers/WengineDataManager'
 import type { ImportResult } from './exim'
 import { newImportResult } from './exim'
 import { currentDBVersion, migrateStorage, migrateZOOD } from './migrate'
+import { saveSlotSummary } from './slotSummary'
 export class ZzzDatabase extends Database {
   discs: DiscDataManager
   chars: CharacterDataManager
@@ -223,7 +224,9 @@ export class ZzzDatabase extends Database {
     const schedule = () => {
       if (this.cancelBackup) return
       if (window.requestIdleCallback) {
-        const id = window.requestIdleCallback(this.flushBackup, { timeout: 5000 })
+        const id = window.requestIdleCallback(this.flushBackup, {
+          timeout: 5000,
+        })
         this.cancelBackup = () => window.cancelIdleCallback(id)
       } else {
         const id = window.setTimeout(this.flushBackup, 1000)
@@ -259,11 +262,13 @@ export class ZzzDatabase extends Database {
     } finally {
       this.storage = liveStorage
     }
+    let unchanged = false
     try {
-      if (shallowCompareObj(snapshot, loadJsonOrB64GzipFromStorage(key))) return
+      unchanged = shallowCompareObj(snapshot, loadJsonOrB64GzipFromStorage(key))
     } catch {
       // The live inventory can replace a missing or unreadable backup.
     }
-    localStorage.setItem(key, compressToB64Gzip(snapshot))
+    if (!unchanged) localStorage.setItem(key, compressToB64Gzip(snapshot))
+    saveSlotSummary(this)
   }
 }

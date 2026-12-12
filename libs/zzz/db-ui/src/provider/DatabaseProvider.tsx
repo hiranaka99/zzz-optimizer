@@ -1,7 +1,7 @@
 import { useDatabases } from '@genshin-optimizer/common/database-ui'
 import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import type { ReactNode } from 'react'
-import { useEffect, useMemo } from 'react'
+import { useLayoutEffect, useMemo } from 'react'
 import { DatabaseContext, type DatabaseContextObj } from '../context'
 
 export function DatabaseProvider({ children }: { children: ReactNode }) {
@@ -13,7 +13,7 @@ export function DatabaseProvider({ children }: { children: ReactNode }) {
     'zzz'
   )
   const database = databases[dbIndex - 1]
-  useEffect(() => database.watchBackup(), [database])
+  useLayoutEffect(() => database.watchBackup(), [database])
   const dbContextObj: DatabaseContextObj = useMemo(
     () => ({ databases, database, setDatabase }),
     [databases, database, setDatabase]

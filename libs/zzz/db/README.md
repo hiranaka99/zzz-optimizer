@@ -30,11 +30,11 @@ The temporary index and input clone cost time and memory even for small files. T
 
 ## Database startup and first Settings visit
 
-Run the [provider benchmark](../../../apps/zzz-frontend/src/databases.bench.ts) from the repository root. For a comparison, copy just that fixture to the same path on the baseline revision and use the same dependencies and machine.
+Run the [provider benchmark](../../../apps/zzz-frontend/src/databases.bench.ts) from the repository root. Compare the fixture on each revision using the same dependencies and machine.
 
 ```sh
 cd apps/zzz-frontend
-../../node_modules/.bin/vitest bench --run databases.bench
+../../node_modules/.bin/vitest bench --run --maxWorkers=1 databases.bench
 ```
 
 The fixture populates four databases with 2,000 development discs each (seed 42), one agent and one W-Engine. Slot 3 is active. Each run mounts a fresh provider over the saved inventories and checks all four names and counts. Timings are medians of seven runs after two warm-ups.
@@ -49,4 +49,13 @@ Back-to-back runs on Windows 11, Ryzen 7 9800X3D, Node 26.15.0 and Vitest 5.1.2 
 | Synchronous startup      |               196.27 |                34.63 |
 | First Settings summaries |                 0.35 |                78.49 |
 
-Other tasks were running on the machine. An earlier comparison at `6e9de215d` measured 114.13 ms and 37.30 ms for startup, so repeat locally before drawing conclusions about the size of the gain. Settings now pays for reading and validating three inventories on first access. Later reads reuse those instances. Comparing the active backup still requires decoding it, but catches changes to teams and saved builds even when the last edit timestamp stays the same.
+On Windows with Node 26.15.0 and Vitest 5.1.2, the next comparison measured the same four inventories before and after storing slot summaries. Other worktrees were active, so repeat locally before drawing conclusions about the size of the gain.
+
+| Measurement (ms)         | Before (`043884558`) | Cached summaries |
+| ------------------------ | -------------------: | ---------------: |
+| Active counts ready      |                37.23 |            20.98 |
+| Synchronous startup      |                37.63 |            21.26 |
+| First Settings summaries |                67.07 |             0.02 |
+| Active backup comparison | Included in startup  |             6.37 |
+
+Settings reads the active counts directly and uses plain JSON for each inactive slot. A legacy inventory without a summary pays the validation cost once to populate the cache. Backup comparison runs at idle or when forced by Settings, page hide or a slot change. The benchmark times this step separately after reading the summaries. It still compares all managed entries to catch team and build edits that leave the last edit timestamp unchanged.
