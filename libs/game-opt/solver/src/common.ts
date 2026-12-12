@@ -4,6 +4,7 @@ import type {
 } from '@genshin-optimizer/pando/engine'
 
 export const splitThreshold = 2_000_000 // split if there are more possible builds than this
+export const minKeep = splitThreshold / 16 // permit smaller donations near the end of a search
 
 export type Candidate = BaseCnd<string | number>
 export type BuildResult<ID = Candidate['id']> = { value: number; ids: ID[] }
