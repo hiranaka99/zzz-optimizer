@@ -2,14 +2,12 @@ import { objKeyMap, objMap } from '@genshin-optimizer/common/util'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
 import type { DiscIds } from '@genshin-optimizer/zzz/db'
 import { useDiscs, useWengine } from '@genshin-optimizer/zzz/db-ui'
-import { Grid } from '@mui/material'
-import { Stack } from '@mui/system'
-import { useMemo } from 'react'
+import { Box } from '@mui/material'
 import { CompactDiscCard, DiscSetCardCompact } from '../Disc'
 import { CompactWengineCard } from '../Wengine'
 
 const emptyDiscs = objKeyMap(allDiscSlotKeys, () => undefined)
-const DEFAULT_COLUMNS = { xs: 1, sm: 1, md: 2, lg: 3, xl: 4 } as const
+const DEFAULT_COLUMNS = { xs: 1, sm: 2, md: 3, lg: 4 } as const
 export function EquipGrid({
   discIds = emptyDiscs,
   wengineId,
@@ -23,33 +21,29 @@ export function EquipGrid({
 }) {
   const discs = useDiscs(discIds)
   const wengine = useWengine(wengineId)
-  const discColumns = useMemo(
-    () => objMap(columns, (c) => Math.max(c - 1, 1)),
-    [columns]
-  )
+  const tracks = objMap(columns, (count) => `repeat(${count}, minmax(0, 1fr))`)
+  // Stack the set bonuses under the W-Engine when the discs fit beside them.
+  const setArea = objMap(columns, (count) => (count >= 3 ? '2 / 1' : 'auto'))
   return (
-    <Grid container spacing={1} columns={columns}>
-      <Grid key={wengine?.id} size={1}>
-        <Stack spacing={1}>
-          <CompactWengineCard wengineId={wengine?.id} onClick={onClick} />
-          <DiscSetCardCompact discs={discs} />
-        </Stack>
-      </Grid>
-
-      <Grid>
-        <Grid container spacing={1} columns={discColumns}>
-          {!!discs &&
-            Object.entries(discs).map(([slotKey, disc]) => (
-              <Grid key={disc?.id || slotKey} size={1}>
-                <CompactDiscCard
-                  disc={disc}
-                  slotKey={slotKey}
-                  onClick={onClick}
-                />
-              </Grid>
-            ))}
-        </Grid>
-      </Grid>
-    </Grid>
+    <Box
+      sx={{
+        display: 'grid',
+        gap: 1,
+        gridTemplateColumns: tracks,
+      }}
+    >
+      <CompactWengineCard wengineId={wengine?.id} onClick={onClick} />
+      <Box sx={{ gridArea: setArea }}>
+        <DiscSetCardCompact discs={discs} />
+      </Box>
+      {Object.entries(discs).map(([slotKey, disc]) => (
+        <CompactDiscCard
+          key={slotKey}
+          disc={disc}
+          slotKey={slotKey}
+          onClick={onClick}
+        />
+      ))}
+    </Box>
   )
 }
