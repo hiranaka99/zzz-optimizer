@@ -8,6 +8,12 @@
   "stacks": "Stacks",
   "cd": "Cooldown",
   "duration": "Duration",
+  "anomalyTiming": {
+    "elapsed": "Elapsed Anomaly time (s)",
+    "windsweptFirst": "Windswept was applied first",
+    "explanation": "Vortex uses the non-Wind Anomaly’s remaining time. If Windswept came first, Vortex uses the full duration instead. Elapsed time still applies to Disorder.",
+    "vortexDamage": "{{attribute}} Vortex Damage"
+  },
   "shield": "Shield",
   "heal": "Healing",
   "enterCombatOrSwitchIn": "Entering combat or switching in",

@@ -29,6 +29,11 @@ import {
   disorderBase,
   timedDisorderMult,
 } from '../common/anomaly'
+import {
+  buildupAttribute,
+  vortexAddition,
+  vortexListing,
+} from '../common/vortexAttribution'
 import type { DamageType, DmgTag, FormulaArg, Stat } from '../util'
 import {
   customAnomalyBuildup,
@@ -94,6 +99,33 @@ function skillDmgMult(
   )
 }
 
+/** Base values shared by fixed-attribute and converted skill hits. */
+export function skillHitBases(
+  skillParam: SkillParam,
+  stat: Stat,
+  abilityScalingType: AbilityScalingType
+) {
+  const dmgMulti = skillDmgMult(
+    percent(skillParam.DamagePercentage),
+    percent(skillParam.DamagePercentageGrowth),
+    abilityScalingType
+  )
+  const dmgBase = prod(
+    own.final[stat],
+    sum(dmgMulti, own.final.addlMult_),
+    cmpEq(own.dmg.mv_mult_, 0, percent(1), own.dmg.mv_mult_)
+  )
+  const dazeBase = sum(
+    percent(skillParam.StunRatio),
+    prod(
+      sum(own.char[abilityScalingType], -1),
+      percent(skillParam.StunRatioGrowth)
+    )
+  )
+  const anomBase = constant(skillParam.AttributeInfliction / 100)
+  return { dmgBase, dazeBase, anomBase }
+}
+
 /**
  * Creates an array of TagMapNodeEntries representing a levelable ability's damage instance, daze and anomaly buildup, and registers their formulas
  * @param skillParam SkillParams object corresponding to the specific ability
@@ -116,26 +148,13 @@ export function dmgDazeAndAnom(
 ): TagMapNodeEntries[] {
   if (!dmgTag.attribute) dmgTag.attribute = 'physical'
   if (!dmgTag.skillType1) dmgTag.skillType1 = `${abilityScalingType}Skill`
-  const dmgMulti = skillDmgMult(
-    percent(skillParam.DamagePercentage),
-    percent(skillParam.DamagePercentageGrowth),
+  const { dmgBase, dazeBase, anomBase } = skillHitBases(
+    skillParam,
+    stat,
     abilityScalingType
   )
-  const dmgBase = prod(
-    own.final[stat],
-    sum(dmgMulti, own.final.addlMult_),
-    cmpEq(own.dmg.mv_mult_, 0, percent(1), own.dmg.mv_mult_)
-  )
   const dmg = arg.cond ? cmpNE(arg.cond, '', dmgBase) : dmgBase
-  const dazeBase = sum(
-    percent(skillParam.StunRatio),
-    prod(
-      sum(own.char[abilityScalingType], -1),
-      percent(skillParam.StunRatioGrowth)
-    )
-  )
   const daze = arg.cond ? cmpNE(arg.cond, '', dazeBase) : dazeBase
-  const anomBase = constant(skillParam.AttributeInfliction / 100)
   const anom = arg.cond ? cmpNE(arg.cond, '', anomBase) : anomBase
   return [
     stat === 'sheerForce'
@@ -394,7 +413,7 @@ export function heal(
   return customHeal(name, base, arg, ...extra)
 }
 
-const anomalyMultipliers: Record<AttributeAnomalyKey, number> = {
+export const anomalyMultipliers: Record<AttributeAnomalyKey, number> = {
   fire: 0.5,
   electric: 1.25,
   ether: 0.625,
@@ -457,13 +476,7 @@ export function entriesForChar(data_gen: CharacterDatum): TagMapNodeEntries {
     },
     {} as Partial<Record<CoreStatKey, number[]>>
   )
-  // The anomaly this agent's Disorder and Vortex come from: Miyabi's is Frost
-  const disorderAttribute: DisorderAttribute | undefined =
-    data_gen.attribute === 'lumiflux'
-      ? undefined
-      : data_gen.id === '1091'
-        ? 'frost'
-        : data_gen.attribute
+  const disorderAttribute = buildupAttribute(data_gen)
 
   const vortex = (attribute: DisorderAttribute) =>
     customAnomalyDmg(
@@ -476,11 +489,14 @@ export function entriesForChar(data_gen: CharacterDatum): TagMapNodeEntries {
         timedDisorderMult(
           attribute,
           vortexMultipliers[attribute],
-          own.final.addl_disorder_,
+          // Vortex settles the Anomaly without triggering Disorder (3.4
+          // tooltips_gen.json). Its multiplier excludes timed Disorder buffs.
+          hitDmgPart('windbite', vortexAddition),
           'vortex'
         ),
         own.final.atk
-      )
+      ),
+      { cond: vortexListing }
     )
 
   return [

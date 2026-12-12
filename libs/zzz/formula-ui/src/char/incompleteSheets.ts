@@ -50,7 +50,6 @@ export const incompleteCharSheets: Partial<
     issues: [61],
   },
   Sunna: { note: kitNotModelled, issues: [59] },
-  Velina: { note: kitNotModelled, issues: [54] },
   ZhuYuan: {
     note: 'The Assist Follow-Up hit has no override yet (open TODO in her formula sheet), so hit-specific buffs may be missing from it.',
     issues: [],

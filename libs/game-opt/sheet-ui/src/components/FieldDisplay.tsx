@@ -46,10 +46,12 @@ export function CompareValueDisplay({
   calcValue,
   compareCalcValue,
   unit,
+  toFixed,
 }: {
   calcValue: number
   compareCalcValue: number | undefined
   unit: Unit
+  toFixed?: number
 }) {
   const pctChange =
     compareCalcValue !== undefined && compareCalcValue !== 0
@@ -59,12 +61,13 @@ export function CompareValueDisplay({
 
   return (
     <>
-      <span>{valueString(calcValue, unit)}</span>
+      <span>{valueString(calcValue, unit, toFixed)}</span>
       {showPct && (
         <BootstrapTooltip
           title={
             <Typography>
-              Compare to <strong>{valueString(compareCalcValue!, unit)}</strong>
+              Compare to{' '}
+              <strong>{valueString(compareCalcValue!, unit, toFixed)}</strong>
             </Typography>
           }
         >
@@ -161,7 +164,7 @@ export function TextFieldDisplay({
         {titleEle}
         {subtitleEle}
       </Typography>
-      <Typography>
+      <Typography component="div">
         {typeof fieldValue === 'number' && toFixed !== undefined
           ? fieldValue.toFixed?.(toFixed)
           : fieldValue}
@@ -411,6 +414,7 @@ export function TagFieldDisplay({
       calcValue={calcValue}
       compareCalcValue={compareValue}
       unit={unit}
+      toFixed={field.toFixed}
     />
   )
 

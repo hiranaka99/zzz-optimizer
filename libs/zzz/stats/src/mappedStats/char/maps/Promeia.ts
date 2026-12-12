@@ -5,6 +5,9 @@ const key: CharacterKey = 'Promeia'
 const data_gen = getCharStat(key)
 
 const dm = {
+  ability: {
+    frostbiteExtension: data_gen.abilityParams[2],
+  },
   basic: {
     BasicAttackSweepingEdge:
       data_gen.skillParams['basic']['BasicAttackSweepingEdge'],

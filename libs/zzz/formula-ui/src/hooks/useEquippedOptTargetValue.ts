@@ -1,7 +1,5 @@
 import { useCharacterContext } from '@genshin-optimizer/zzz/db-ui'
 import { useMemo } from 'react'
-import { listingReadForRef } from '../catalogListing'
-import { useCharCatalogRows } from './useCharCatalogRows'
 import { useResolvedOptTarget } from './useResolvedOptTarget'
 import { useZzzCalcContext } from './useZzzCalcContext'
 
@@ -9,12 +7,9 @@ import { useZzzCalcContext } from './useZzzCalcContext'
 export function useEquippedOptTargetValue(): number | undefined {
   const character = useCharacterContext()
   const calc = useZzzCalcContext()
-  const { ref } = useResolvedOptTarget()
-  const { rows } = useCharCatalogRows(character?.key, calc)
+  const { calcRead: read } = useResolvedOptTarget()
   return useMemo(() => {
-    if (!character || !calc || !ref) return undefined
-    const read = listingReadForRef(ref, rows)
-    if (!read) return undefined
+    if (!character || !calc || !read) return undefined
     return calc
       .withTag({
         src: character.key,
@@ -22,5 +17,5 @@ export function useEquippedOptTargetValue(): number | undefined {
         preset: 'preset0',
       })
       .compute(read).val
-  }, [character, calc, ref, rows])
+  }, [character, calc, read])
 }

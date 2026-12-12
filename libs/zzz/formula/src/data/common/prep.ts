@@ -2,6 +2,9 @@ import { prod, sum } from '@genshin-optimizer/pando/engine'
 import type { TagMapNodeEntries } from '../util'
 import { own, ownBuff, percent } from '../util'
 
+import { anomalyDamage } from './dmg'
+import { vortexInputs, withVortexAttribution } from './vortexAttribution'
+
 const data: TagMapNodeEntries = [
   // Formula calculations
   ownBuff.formula.standardDmg.add(
@@ -25,18 +28,8 @@ const data: TagMapNodeEntries = [
   ownBuff.formula.sharpDmg.add(own.dmg.sharp_def_mult_),
   ownBuff.formula.sharpDmg.add(own.dmg.sharp_mult_),
 
-  ownBuff.formula.anomalyDmg.add(
-    sum(
-      prod(own.formula.anomalyDmgBase, own.dmg.anom_base_mult_),
-      own.final.anom_flat_dmg
-    )
-  ),
-  ownBuff.formula.anomalyDmg.add(own.dmg.anomaly_crit_mult_),
-  // Reread to flatten the formula
-  ownBuff.formula.anomalyDmg.reread(own.dmg.shared),
-  ownBuff.formula.anomalyDmg.add(own.dmg.def_mult_),
-  ownBuff.formula.anomalyDmg.add(own.dmg.ap_mult_),
-  ownBuff.formula.anomalyDmg.add(own.dmg.anom_lvl_mult_),
+  ...vortexInputs,
+  ownBuff.formula.anomalyDmg.add(withVortexAttribution(anomalyDamage())),
 
   ownBuff.formula.shield.add(
     prod(own.formula.shieldBase, sum(percent(1), own.final.shield_))

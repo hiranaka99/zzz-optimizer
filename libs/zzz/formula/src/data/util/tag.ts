@@ -320,6 +320,7 @@ export const hitDmgMultQs = {
   perImpact: 'hit_dmg_per_impact_',
   impactThreshold: 'hit_impact_threshold',
   m1Bonus: 'hit_dmg_mult_m1_bonus_',
+  windbite: 'hit_dmg_mult_windbite_',
   chargeCount: 'hit_charge_count',
 } as const
 for (const q of Object.values(hitDmgMultQs)) reader.register('q', q)
