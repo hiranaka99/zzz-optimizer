@@ -27,6 +27,10 @@ const dm = {
       data_gen.skillParams['dodge'][
         'DashAttackTigerSevenFormsMountainKingsGameMomentum'
       ],
+    DashAttackTigerSevenFormsMountainKingsGameHuWei:
+      data_gen.skillParams['dodge'][
+        'DashAttackTigerSevenFormsMountainKingsGameHuWei'
+      ],
   },
   special: {
     SpecialAttackTigerSevenFormsMountainDescendingTiger:

@@ -3650,3 +3650,99 @@ describe('Disorder DMG', () => {
     }
   )
 })
+
+describe('Ju Fufu – Hu Wei', () => {
+  const key = 'JuFufu'
+  const automatic = 'BasicAttackHuWei_0'
+  const dashThrow = 'DashAttackTigerSevenFormsMountainKingsGameHuWei_0'
+  const physical = 'DashAttackTigerSevenFormsMountainKingsGame_0'
+  const momentum = 'DashAttackTigerSevenFormsMountainKingsGameMomentum_0'
+
+  it.each([0, 1, 2, 6])(
+    'lists separate DMG and Daze targets for both Hu Wei hits and both spins at Potential Lv. %i',
+    (potential) => {
+      const { calc } = squad([{ key, potential }])
+      const targets = calc
+        .withTag({ src: key, dst: key })
+        .listFormulas(own.listing.formulas)
+        .map(({ tag }) => `${tag.name}:${tag.q}`)
+      for (const hit of [automatic, dashThrow, physical, momentum]) {
+        expect(targets).toContain(`${hit}:standardDmg`)
+        expect(targets).toContain(`${hit}:dazeBuildup`)
+      }
+    }
+  )
+
+  it.each([0, 1, 2, 6])(
+    'uses 92.4% ATK, 69.3% base Daze and zero Anomaly Buildup at skill Lv. 1, Potential Lv. %i',
+    (potential) => {
+      const ju = squad([{ key, potential, skills: { basic: 1, dodge: 1 } }])
+      // The reference Fire hit deals 150% ATK with the same CRIT and enemy factors.
+      const damage = ju.formula(key, 'standardDmgInst') * (92.4 / 150)
+      const baseDaze = ju.final(key, 'impact') * (69.3 / 100)
+      for (const hit of [automatic, dashThrow]) {
+        expect(ju.formula(key, `${hit}:standardDmg`), hit).toBeCloseTo(damage)
+        const daze = ju.formula(key, `${hit}:dazeBuildup`)
+        if (potential < 2) expect(daze, hit).toBeCloseTo(baseDaze)
+        else expect(daze, hit).toBeGreaterThanOrEqual(baseDaze)
+        expect(ju.formula(key, `${hit}:anomBuildup`), hit).toEqual(0)
+      }
+    }
+  )
+
+  it.each([
+    ['basic', automatic, dashThrow],
+    ['dodge', dashThrow, automatic],
+  ] as const)(
+    'raising %s levels only its own Hu Wei hit',
+    (skill, raised, unchanged) => {
+      const base = squad([{ key }])
+      const leveled = squad([{ key, skills: { [skill]: 12 } }])
+      for (const q of ['standardDmg', 'dazeBuildup']) {
+        expect(leveled.formula(key, `${raised}:${q}`)).toBeGreaterThan(
+          base.formula(key, `${raised}:${q}`)
+        )
+        expect(leveled.formula(key, `${unchanged}:${q}`)).toEqual(
+          base.formula(key, `${unchanged}:${q}`)
+        )
+      }
+    }
+  )
+
+  it.each([3, 5])('M%i adds two levels to both Hu Wei hits', (mindscape) => {
+    const boosted = squad([{ key, mindscape, skills: { basic: 4, dodge: 8 } }])
+    const leveled = squad([
+      { key, mindscape: mindscape - 1, skills: { basic: 6, dodge: 10 } },
+    ])
+    for (const hit of [automatic, dashThrow])
+      for (const q of ['standardDmg', 'dazeBuildup']) {
+        const name = `${hit}:${q}`
+        expect(boosted.formula(key, name), name).toBeCloseTo(
+          leveled.formula(key, name)
+        )
+      }
+  })
+
+  it.each([
+    ['fire', [automatic, dashThrow, momentum]],
+    ['dash', [dashThrow, physical, momentum]],
+    ['basic', [automatic]],
+  ] as const)(
+    'applies %s DMG Bonus to the matching hits',
+    (bonus, affected) => {
+      const base = squad([{ key }])
+      const stats =
+        bonus === 'fire'
+          ? [ownBuff.combat.dmg_.fire.add(0.5)]
+          : ownBuff.combat.dmg_.addWithDmgType(bonus, 0.5)
+      const buffed = squad([{ key, stats }])
+      for (const hit of [automatic, dashThrow, physical, momentum]) {
+        const name = `${hit}:standardDmg`
+        const factor = affected.some((target) => target === hit) ? 1.5 : 1
+        expect(buffed.formula(key, name), hit).toBeCloseTo(
+          base.formula(key, name) * factor
+        )
+      }
+    }
+  )
+})
