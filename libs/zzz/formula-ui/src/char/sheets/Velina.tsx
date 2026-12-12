@@ -53,6 +53,33 @@ const sheet = createBaseSheet(key, {
       },
     },
   ],
+  m6: [
+    {
+      type: 'fields',
+      fields: [
+        {
+          title: ch('m6_wind_anomBuildup_'),
+          fieldRef: buff.m6_wind_anomBuildup_.tag,
+          showZero: true,
+        },
+      ],
+    },
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('previousWindsweptSeconds'),
+        metadata: cond.previousWindsweptSeconds,
+        fields: [
+          {
+            title: ch('m6_windswept_buff_'),
+            fieldRef: buff.m6_windswept_buff_.tag,
+            toFixed: 2,
+            showZero: true,
+          },
+        ],
+      },
+    },
+  ],
 })
 
 export default sheet
