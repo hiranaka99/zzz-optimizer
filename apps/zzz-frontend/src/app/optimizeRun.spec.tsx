@@ -3,6 +3,7 @@ import {
   discSlotToMainStatKeys,
 } from '@genshin-optimizer/zzz/consts'
 import { initialWengine } from '@genshin-optimizer/zzz/db'
+import { theme } from '@genshin-optimizer/zzz/theme'
 import { act, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { renderOptimize, setupAnby, targetTurboVolt } from './optimizeTestUtils'
@@ -13,7 +14,11 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-async function openSearch(cores: number | undefined) {
+async function openSearch(
+  cores: number | undefined,
+  openBuilds = true,
+  testTheme = theme
+) {
   vi.spyOn(navigator, 'hardwareConcurrency', 'get').mockReturnValue(cores!)
   const { database, configId } = setupAnby({ optWengine: true })
   targetTurboVolt(database)
@@ -38,7 +43,7 @@ async function openSearch(cores: number | undefined) {
       })
     }
   }
-  const view = await renderOptimize(database)
+  const view = await renderOptimize(database, openBuilds, testTheme)
   return { database, configId, ...view }
 }
 
@@ -90,6 +95,56 @@ async function afterPaint() {
     await vi.advanceTimersByTimeAsync(32)
   })
 }
+
+it('defers search controls until first visit and keeps a running search across Setup visits', async () => {
+  await openSearch(1, false)
+  expect(screen.queryByText('Optimize Wengine')).toBeNull()
+  const builds = screen.getByRole('tab', { name: 'Optimize & Builds' })
+  fireEvent.click(builds)
+  const Worker = vi.fn(BrowserWorker)
+  vi.stubGlobal('Worker', Worker)
+  vi.useFakeTimers()
+  click(/^optimize$/i)
+  await afterPaint()
+  const worker = Worker.mock.instances[0]
+  fireEvent.click(screen.getByRole('tab', { name: 'Setup' }))
+  act(() => worker.report(30))
+  expect(worker.terminate).not.toHaveBeenCalled()
+  fireEvent.click(builds)
+  expect(screen.getByRole('progressbar')).toBeTruthy()
+  click(/^cancel$/i)
+  expect(worker.terminate).toHaveBeenCalledOnce()
+  expect(screen.queryByRole('progressbar')).toBeNull()
+}, 30000)
+
+it('updates progress without rendering the Wengine filter again', async () => {
+  // Use the theme's render callback to observe the real filter control.
+  const renderFilter = vi.fn()
+  await openSearch(1, true, {
+    ...theme,
+    components: {
+      ...theme.components,
+      MuiButton: {
+        styleOverrides: {
+          root: ({ ownerState }) => {
+            if (ownerState.children === 'Optimize Wengine') renderFilter()
+            return {}
+          },
+        },
+      },
+    },
+  })
+  const Worker = vi.fn(BrowserWorker)
+  vi.stubGlobal('Worker', Worker)
+  vi.useFakeTimers()
+  click(/^optimize$/i)
+  await afterPaint()
+  expect(renderFilter).toHaveBeenCalled()
+  renderFilter.mockClear()
+  act(() => Worker.mock.instances[0].report(30))
+  expect(screen.getByRole('progressbar')).toBeTruthy()
+  expect(renderFilter).not.toHaveBeenCalled()
+})
 
 it('honors a manual selection when cancelling and restarting before the first paint', async () => {
   const { database, unmount } = await openSearch(4)

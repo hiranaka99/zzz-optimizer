@@ -45,19 +45,31 @@ import { TeammatesSection } from './Teammates'
 /** Space kept free under the sticky header and context bar. */
 const STICKY_TOP = `calc(${COMMAND_BAR_BOTTOM} + 8px)`
 
-/**
- * Both tabs stay mounted and the inactive one is hidden, so a running
- * optimization survives a tab switch.
- */
+/** Keep visited panels mounted so switching tabs never cancels a search. */
+function VisitedPanel({
+  active,
+  children,
+}: {
+  active: boolean
+  children: ReactNode
+}) {
+  const [visited, setVisited] = useState(active)
+  if (active && !visited) setVisited(true)
+  if (!active && !visited) return null
+  return <Box hidden={!active}>{children}</Box>
+}
+
 export function CharacterOptDisplay({ tab }: { tab: OptimizeTab }) {
   return (
     <OptTargetTagRowSxProvider>
-      <Box sx={{ display: tab === 'setup' ? 'block' : 'none' }}>
+      <VisitedPanel active={tab === 'setup'}>
         <CharacterSection />
-      </Box>
-      <Stack spacing={1} sx={{ display: tab === 'optimize' ? 'flex' : 'none' }}>
-        <Optimize buildsHeading={<SectionHeading title="builds" />} />
-      </Stack>
+      </VisitedPanel>
+      <VisitedPanel active={tab === 'optimize'}>
+        <Stack spacing={1}>
+          <Optimize buildsHeading={<SectionHeading title="builds" />} />
+        </Stack>
+      </VisitedPanel>
     </OptTargetTagRowSxProvider>
   )
 }

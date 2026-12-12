@@ -30,7 +30,11 @@ export function targetTurboVolt(database: ZzzDatabase) {
   })
 }
 
-export async function renderOptimize(database: ZzzDatabase) {
+export async function renderOptimize(
+  database: ZzzDatabase,
+  openBuilds = true,
+  testTheme = theme
+) {
   vi.stubGlobal(
     'ResizeObserver',
     class {
@@ -43,7 +47,7 @@ export async function renderOptimize(database: ZzzDatabase) {
   const view = render(
     <I18nextProvider i18n={i18n}>
       <MemoryRouter>
-        <ThemeProvider theme={theme}>
+        <ThemeProvider theme={testTheme}>
           <DatabaseContext.Provider
             value={{ database, databases: [database], setDatabase: () => {} }}
           >
@@ -53,6 +57,7 @@ export async function renderOptimize(database: ZzzDatabase) {
       </MemoryRouter>
     </I18nextProvider>
   )
-  fireEvent.click(await screen.findByRole('tab', { name: 'Optimize & Builds' }))
+  const builds = await screen.findByRole('tab', { name: 'Optimize & Builds' })
+  if (openBuilds) fireEvent.click(builds)
   return view
 }

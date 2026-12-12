@@ -36,9 +36,11 @@ import {
 } from '@mui/material'
 import {
   type ReactNode,
+  type Ref,
   useCallback,
   useContext,
   useEffect,
+  useImperativeHandle,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -80,6 +82,7 @@ export default function Optimize({ buildsHeading }: OptimizeProps) {
 }
 
 type SearchRun = { solver?: Solver<string> }
+type ReportProgress = (progress: Progress | undefined) => void
 
 function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
   const { t } = useTranslation('page_optimize')
@@ -89,7 +92,7 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
   const team = useTeam(characterKey)!
   const { ref } = getTeamFrame0(team)
   const [numWorkers, setNumWorkers] = useState(defaultWorkerCount)
-  const [progress, setProgress] = useState<Progress | undefined>(undefined)
+  const reportProgress = useRef<ReportProgress>(null)
   const { optConfig, optConfigId } = useContext(OptConfigContext)
   const discs = useDataManagerValues(database.discs)
   const wengines = useDataManagerValues(database.wengines)
@@ -147,7 +150,7 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
     // Take ownership before yielding for paint, while there is no solver yet.
     const run: SearchRun = {}
     currentRun.current = run
-    setProgress(undefined)
+    reportProgress.current?.(undefined)
     setCompletion(undefined)
     setOptimizing(true)
     let results: BuildResult<string>[] = []
@@ -169,7 +172,7 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
         numWorkers,
         numOfBuilds: optConfig.maxBuildsToShow,
         setProgress: (progress) => {
-          if (currentRun.current === run) setProgress(progress)
+          if (currentRun.current === run) reportProgress.current?.(progress)
         },
       })
       if (cfg) {
@@ -213,7 +216,7 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
   const onCancel = useCallback(() => {
     cancelRun()
     setOptimizing(false)
-    setProgress(undefined)
+    reportProgress.current?.(undefined)
   }, [cancelRun])
 
   useLayoutEffect(() => {
@@ -245,9 +248,10 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
             {current && completion.empty && (
               <Typography role="status">{t('noBuilds')}</Typography>
             )}
-            {progress && (optimizing || current) && (
-              <ProgressIndicator progress={progress} />
-            )}
+            <ProgressIndicator
+              ref={reportProgress}
+              visible={optimizing || current}
+            />
             <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
               <BuildsSelector
                 maxBuildsToShow={optConfig.maxBuildsToShow}
@@ -275,9 +279,18 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
   )
 }
 
-function ProgressIndicator(props: { progress: Progress }) {
+function ProgressIndicator({
+  ref,
+  visible,
+}: {
+  ref: Ref<ReportProgress>
+  visible: boolean
+}) {
+  const [progress, setProgress] = useState<Progress>()
+  useImperativeHandle(ref, () => setProgress, [])
   const { t } = useTranslation('page_optimize')
-  const { computed, remaining, skipped, total } = props.progress
+  if (!visible || !progress) return null
+  const { computed, remaining, skipped, total } = progress
   const unskipped = computed + remaining
 
   const remRatio = remaining
