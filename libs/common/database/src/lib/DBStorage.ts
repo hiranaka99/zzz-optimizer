@@ -6,6 +6,27 @@ export type DbIndexKey = (typeof dbIndexKeys)[number]
 
 export type StorageType = 'zzz'
 
+/** Read once and only repair storage if validation changed the serialized value. */
+export function hydrateRecord(
+  storage: DBStorage,
+  key: string,
+  hydrate: (input: unknown) => unknown
+) {
+  const raw = storage.getString(key)
+  let value: unknown
+  if (raw) {
+    try {
+      value = JSON.parse(raw)
+    } catch {
+      // Missing and malformed entries both need to be rebuilt or removed.
+    }
+  }
+  const canonical = JSON.stringify(hydrate(value))
+  if (canonical === raw) return
+  if (canonical === undefined) storage.remove(key)
+  else storage.setString(key, canonical)
+}
+
 export interface DBStorage {
   keys: string[]
   entries: [key: string, value: string][]

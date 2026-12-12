@@ -24,10 +24,12 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import generated from '../../../dm-localization/assets/locales/en/char_Pyrois_gen.json'
 import english from '../../../localization/assets/locales/en/char_Pyrois.json'
 import sheetLabels from '../../../localization/assets/locales/en/sheet.json'
+import { loadTeamSheets } from '../teamSheets'
 import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
 import { incompleteCharSheets } from './incompleteSheets'
 
-beforeAll(() => {
+beforeAll(async () => {
+  await loadTeamSheets(['Pyrois', 'Anby'], [])
   i18n.addResourceBundle('en', 'char_Pyrois', english)
   i18n.addResourceBundle('en', 'char_Pyrois_gen', generated)
   i18n.addResourceBundle('en', 'sheet', sheetLabels)

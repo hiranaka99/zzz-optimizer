@@ -1,6 +1,6 @@
 import { CardThemed } from '@genshin-optimizer/common/ui'
 import { objMap } from '@genshin-optimizer/common/util'
-import { SdStorage } from '@mui/icons-material'
+import SdStorage from '@mui/icons-material/SdStorage'
 import {
   Alert,
   Box,
@@ -8,6 +8,7 @@ import {
   CircularProgress,
   Divider,
   Table,
+  TableBody,
   TableCell,
   TableContainer,
   TableHead,
@@ -15,6 +16,7 @@ import {
   Typography,
   tableCellClasses,
 } from '@mui/material'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 const MAX_LOCAL_STORAGE_MB = 5
@@ -33,8 +35,10 @@ const COLORS = {
 const DISPLAY_PERCENT_THRESH = 1
 const WARNING_PERCENT_THRESH = 75
 const ERROR_PERCENT_THRESH = 90
-export function LocalStorageUsageCard() {
-  const { t } = useTranslation('common')
+function measureStorage() {
+  const encoder = new TextEncoder()
+  const byteLength = (text: string) =>
+    /[\u0080-\uFFFF]/.test(text) ? encoder.encode(text).byteLength : text.length
   let totalBytes = 0
   const bytesByCategory = {
     activeGo: 0,
@@ -49,12 +53,8 @@ export function LocalStorageUsageCard() {
     zoDb4: 0,
   }
 
-  for (let i = 0; i < localStorage.length; i++) {
-    const key = localStorage.key(i)
-    if (!key) continue
-    // Calculate bytes for both the key and the value
-    const value = localStorage.getItem(key)
-    const size = new Blob(value ? [key, value] : [key]).size
+  for (const key of Object.keys(localStorage)) {
+    const size = byteLength(key) + byteLength(localStorage.getItem(key) ?? '')
     totalBytes += size
     if (key.startsWith('zzz_extraDatabase')) {
       switch (key[key.length - 1]) {
@@ -100,6 +100,18 @@ export function LocalStorageUsageCard() {
 
   const totalMB = totalBytes / 1024 / 1024
   const percent = (totalMB / MAX_LOCAL_STORAGE_MB) * 100
+  return { MBByCategory, percentByCategory, totalMB, percent }
+}
+
+export function LocalStorageUsageCard() {
+  const { t } = useTranslation('common')
+  const [usage, setUsage] = useState<ReturnType<typeof measureStorage>>()
+  useEffect(() => {
+    const timer = window.setTimeout(() => setUsage(measureStorage()), 0)
+    return () => window.clearTimeout(timer)
+  }, [])
+  if (!usage) return <CircularProgress aria-label={t('storage.title')} />
+  const { MBByCategory, percentByCategory, totalMB, percent } = usage
   let currentPercent = percent
 
   return (
@@ -232,39 +244,42 @@ export function LocalStorageUsageCard() {
                   <TableCell>{t('storage.size')}</TableCell>
                 </TableRow>
               </TableHead>
-              {Object.entries(MBByCategory)
-                .sort((a, b) => b[1] - a[1])
-                .map(([key, megabytes]) => (
-                  <TableRow
-                    sx={{
-                      opacity:
-                        percentByCategory[key] > DISPLAY_PERCENT_THRESH
-                          ? undefined
-                          : 0.5,
-                    }}
-                  >
-                    <TableCell>
-                      <Box
-                        sx={{
-                          display: 'inline-block',
-                          width: '16px',
-                          height: '16px',
-                          mr: 2,
+              <TableBody>
+                {Object.entries(MBByCategory)
+                  .sort((a, b) => b[1] - a[1])
+                  .map(([key, megabytes]) => (
+                    <TableRow
+                      key={key}
+                      sx={{
+                        opacity:
+                          percentByCategory[key] > DISPLAY_PERCENT_THRESH
+                            ? undefined
+                            : 0.5,
+                      }}
+                    >
+                      <TableCell>
+                        <Box
+                          sx={{
+                            display: 'inline-block',
+                            width: '16px',
+                            height: '16px',
+                            mr: 2,
 
-                          backgroundColor:
-                            percentByCategory[key] > DISPLAY_PERCENT_THRESH
-                              ? COLORS[key]
-                              : undefined,
-                        }}
-                      />
-                      {t(`storage.${key}`)}
-                    </TableCell>
-                    <TableCell>
-                      {megabytes.toFixed(2)}MB (
-                      {percentByCategory[key].toFixed(2)}%)
-                    </TableCell>
-                  </TableRow>
-                ))}
+                            backgroundColor:
+                              percentByCategory[key] > DISPLAY_PERCENT_THRESH
+                                ? COLORS[key]
+                                : undefined,
+                          }}
+                        />
+                        {t(`storage.${key}`)}
+                      </TableCell>
+                      <TableCell>
+                        {megabytes.toFixed(2)}MB (
+                        {percentByCategory[key].toFixed(2)}%)
+                      </TableCell>
+                    </TableRow>
+                  ))}
+              </TableBody>
             </Table>
           </TableContainer>
         </Box>

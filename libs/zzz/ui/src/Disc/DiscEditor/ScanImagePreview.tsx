@@ -39,6 +39,8 @@ export function ScanImagePreview({ preview }: { preview: ScanPreview }) {
       >
         <Box
           component="img"
+          loading="lazy"
+          decoding="async"
           ref={attachPreview}
           alt={fileName || 'Screenshot to parse for disc values'}
           sx={{

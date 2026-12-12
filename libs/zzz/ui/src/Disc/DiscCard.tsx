@@ -9,7 +9,7 @@ import {
   statKeyToFixed,
   toPercent,
 } from '@genshin-optimizer/common/util'
-import { discDefIcon } from '@genshin-optimizer/zzz/assets'
+import { discDefIcon } from '@genshin-optimizer/zzz/assets/discs'
 import type { DiscRarityKey, LocationKey } from '@genshin-optimizer/zzz/consts'
 import {
   getDiscMainStatVal,
@@ -18,7 +18,7 @@ import {
 } from '@genshin-optimizer/zzz/consts'
 import { useDatabaseContext, useDisc } from '@genshin-optimizer/zzz/db-ui'
 import type { IDisc, ISubstat } from '@genshin-optimizer/zzz/zood'
-import { Edit } from '@mui/icons-material'
+import Edit from '@mui/icons-material/Edit'
 import {
   Box,
   Button,
@@ -32,12 +32,12 @@ import type { Theme } from '@mui/system'
 import type { JSX, ReactNode } from 'react'
 import { memo, Suspense, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StatDisplay } from '../Character'
 import { LocationAutocomplete } from '../Character/LocationAutocomplete'
 import { LocationName } from '../Character/LocationName'
+import { StatDisplay } from '../Character/StatDisplay'
 import { ZCard } from '../Components'
 import { DiscSetTooltip } from '../GameTooltip'
-import { DiscSetName } from './DiscTrans'
+import { type DiscInventoryLabels, DiscSetName } from './DiscTrans'
 
 export const DiscCard = memo(function DiscCard({
   discId,
@@ -73,6 +73,7 @@ export const DiscCard = memo(function DiscCard({
   )
 })
 export function DiscCardObj({
+  labels,
   disc,
   onClick,
   onEdit,
@@ -80,6 +81,7 @@ export function DiscCardObj({
   extraButtons,
 }: {
   disc: IDisc
+  labels?: DiscInventoryLabels
   onClick?: () => void
   onEdit?: () => void
   onDelete?: () => void
@@ -87,7 +89,6 @@ export function DiscCardObj({
   setLocation?: (lk: LocationKey) => void
   extraButtons?: JSX.Element
 }) {
-  const { t } = useTranslation('disc')
   const { slotKey, setKey, rarity, level, mainStatKey, substats, location } =
     disc
 
@@ -145,7 +146,7 @@ export function DiscCardObj({
           falseWrapper={falseWrapperFunc}
         >
           <CardContent>
-            <CardThemed bgt="light" sx={{ borderRadius: '11px' }}>
+            <CardThemed bgt="light" sx={{ borderRadius: '12px' }}>
               <CardContent
                 sx={{
                   display: 'flex',
@@ -163,7 +164,8 @@ export function DiscCardObj({
                       maxWidth: '100%',
                     }}
                   >
-                    [{slotKey}] <DiscSetName setKey={setKey} />
+                    [{slotKey}]{' '}
+                    {labels?.names[setKey] ?? <DiscSetName setKey={setKey} />}
                   </Typography>
                 </DiscSetTooltip>
                 <DiscSetTooltip setKey={setKey}>
@@ -190,10 +192,12 @@ export function DiscCardObj({
                     >
                       <Box
                         component="img"
+                        loading="lazy"
+                        decoding="async"
                         alt="Disc Piece Image"
                         src={discDefIcon(setKey)}
                         sx={{
-                          width: 'auto',
+                          width: '150px',
                           float: 'right',
                           height: '150px',
                         }}
@@ -278,7 +282,13 @@ export function DiscCardObj({
         >
           <Box sx={{ flexGrow: 1 }}>
             {setLocation ? (
-              <LocationAutocomplete locKey={location} setLocKey={setLocation} />
+              <LocationAutocomplete
+                aria-label={
+                  labels && `${labels.location} ${labels.slots[slotKey]}`
+                }
+                locKey={location}
+                setLocKey={setLocation}
+              />
             ) : (
               <LocationName location={location} />
             )}
@@ -292,17 +302,20 @@ export function DiscCardObj({
               '& .MuiButton-root': { minWidth: 0, height: '100%' },
             }}
           >
-            {!!onEdit && (
-              <BootstrapTooltip
-                title={<Typography>{t('edit')}</Typography>}
-                placement="top"
-                arrow
-              >
-                <Button color="info" size="small" onClick={onEdit}>
+            {onEdit &&
+              (labels ? (
+                <Button
+                  color="info"
+                  size="small"
+                  title={labels.edit}
+                  aria-label={labels.edit}
+                  onClick={onEdit}
+                >
                   <Edit />
                 </Button>
-              </BootstrapTooltip>
-            )}
+              ) : (
+                <EditDiscButton onEdit={onEdit} />
+              ))}
             {/* {!!onDelete && (
               <BootstrapTooltip
                 title={lock ? t('cantDeleteLock') : ''}
@@ -328,6 +341,21 @@ export function DiscCardObj({
     </Suspense>
   )
 }
+function EditDiscButton({ onEdit }: { onEdit: () => void }) {
+  const { t } = useTranslation('disc')
+  return (
+    <BootstrapTooltip
+      title={<Typography>{t('edit')}</Typography>}
+      placement="top"
+      arrow
+    >
+      <Button color="info" size="small" onClick={onEdit}>
+        <Edit />
+      </Button>
+    </BootstrapTooltip>
+  )
+}
+
 function SubstatDisplay({
   substat,
   rarity,

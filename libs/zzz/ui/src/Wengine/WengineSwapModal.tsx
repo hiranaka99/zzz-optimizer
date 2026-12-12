@@ -13,7 +13,7 @@ import {
   handleMultiSelect,
   sortFunction,
 } from '@genshin-optimizer/common/util'
-import { specialtyDefIcon } from '@genshin-optimizer/zzz/assets'
+import { specialtyDefIcon } from '@genshin-optimizer/zzz/assets/common'
 import type {
   Raritykey,
   SpecialtyKey,
@@ -61,19 +61,46 @@ const numToShowMap = { xs: 2 * 3, sm: 2 * 3, md: 3 * 3, lg: 4 * 3, xl: 4 * 3 }
 const rarityHandler = handleMultiSelect([...allRaritykeys])
 const wengineTypeHandler = handleMultiSelect([...allSpecialtyKeys])
 
-export function WengineSwapModal({
-  wengineId,
-  onChangeId,
-  wengineTypeKey,
-  show,
-  onClose,
-}: {
+type WengineSwapModalProps = {
   wengineId: string
   onChangeId: (id: string) => void
   wengineTypeKey: SpecialtyKey
   show: boolean
   onClose: () => void
-}) {
+}
+
+function useSwapFilters(wengineTypeKey: SpecialtyKey) {
+  const [rarity, setRarity] = useState<Raritykey[]>(['S', 'A', 'B'])
+  const [specialty, setWengineType] = useState<SpecialtyKey[]>([wengineTypeKey])
+  const [searchTerm, setSearchTerm] = useState('')
+  return {
+    rarity,
+    setRarity,
+    specialty,
+    setWengineType,
+    searchTerm,
+    setSearchTerm,
+  }
+}
+
+export function WengineSwapModal(props: WengineSwapModalProps) {
+  const filters = useSwapFilters(props.wengineTypeKey)
+  return props.show ? <WengineSwapModalBody {...props} {...filters} /> : null
+}
+
+function WengineSwapModalBody({
+  wengineId,
+  onChangeId,
+  wengineTypeKey,
+  show,
+  onClose,
+  rarity,
+  setRarity,
+  specialty,
+  setWengineType,
+  searchTerm,
+  setSearchTerm,
+}: WengineSwapModalProps & ReturnType<typeof useSwapFilters>) {
   const { t } = useTranslation(['page_characters', 'page_wengine'])
   const { database } = useDatabaseContext()
   const [newWengineModalShow, setnewWengineModalShow] = useState(false)
@@ -89,9 +116,6 @@ export function WengineSwapModal({
 
   const brPt = useMediaQueryUp()
 
-  const [rarity, setRarity] = useState<Raritykey[]>(['S', 'A', 'B'])
-  const [specialty, setWengineType] = useState<SpecialtyKey[]>([wengineTypeKey])
-  const [searchTerm, setSearchTerm] = useState('')
   const deferredSearchTerm = useDeferredValue(searchTerm)
 
   const allWengines = useDataManagerValues(database.wengines)

@@ -24,7 +24,6 @@ export function useDatabases<DB extends Database>(
           index,
           new DBLocalStorage(localStorage, storageType)
         )
-        db.toExtraLocalDB()
         return () => db
       }
 

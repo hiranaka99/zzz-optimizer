@@ -10,20 +10,24 @@ import { allSkillKeys } from '@genshin-optimizer/zzz/consts'
 import { own } from '@genshin-optimizer/zzz/formula'
 import { ZCard } from '@genshin-optimizer/zzz/ui'
 import { Box, Stack, Typography } from '@mui/material'
-import { type ReactNode, useLayoutEffect, useMemo, useState } from 'react'
-import { useCharCatalogRows, useZzzCalcContext } from '../hooks'
+import { type ReactNode, useMemo } from 'react'
+import {
+  useCharCatalogRows,
+  useSetupColumns,
+  useZzzCalcContext,
+} from '../hooks'
 import {
   skillSectionFlatIconKey,
   talentSheetElementIcon,
   talentSheetElementLabel,
 } from '../optPanelSections'
 import { isKitSheetSectionUnlocked } from '../teammate/teamBuffDocuments'
+import { charSheets } from '../teamSheets'
 import { st } from '../util'
 import {
   allMindscapeSheetElementKeys,
   allTalentSheetElementKey,
 } from './consts'
-import { charSheets } from './sheets'
 import { injectAllAbilityFieldsIntoSkillDocuments } from './skillDocuments'
 
 const nonSkillSheetKeys = allTalentSheetElementKey.filter(
@@ -161,7 +165,7 @@ export function CharMechanicsGroupedDisplay({
     () =>
       allSkillKeys
         .map((skill) => {
-          const staticDocs = charSheets[charKey][skill]?.documents ?? []
+          const staticDocs = charSheets[charKey]![skill]?.documents ?? []
           const documents = injectAllAbilityFieldsIntoSkillDocuments(
             staticDocs,
             skill,
@@ -192,7 +196,7 @@ export function CharMechanicsGroupedDisplay({
       ),
     })),
     ...nonSkillSheetKeys.flatMap((sheetKey) => {
-      const element = charSheets[charKey][sheetKey]
+      const element = charSheets[charKey]![sheetKey]
       if (!element?.documents.length) return []
       return [
         {
@@ -216,7 +220,7 @@ export function CharMechanicsGroupedDisplay({
       ? (calc?.compute(own.char.mindscape).val ?? 0)
       : undefined
   const mindscapes = allMindscapeSheetElementKeys.map((sheetKey) => {
-    const documents = charSheets[charKey][sheetKey]?.documents ?? []
+    const documents = charSheets[charKey]![sheetKey]?.documents ?? []
     const locked =
       mindscape !== undefined && !isKitSheetSectionUnlocked(sheetKey, mindscape)
     return {
@@ -277,25 +281,10 @@ function documentsWeight(documents: Document[]): number {
  * a description never moves a card to another column.
  */
 function MechanicsColumns({ cards }: { cards: MechanicsCard[] }) {
-  const [box, setBox] = useState<HTMLDivElement | null>(null)
-  const [count, setCount] = useState(1)
-  useLayoutEffect(() => {
-    if (!box) return
-    const measure = () =>
-      setCount(
-        Math.max(
-          1,
-          Math.floor(
-            (box.clientWidth + MECHANICS_GAP_PX) /
-              (MECHANICS_MIN_COLUMN_PX + MECHANICS_GAP_PX)
-          )
-        )
-      )
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(box)
-    return () => observer.disconnect()
-  }, [box])
+  const { ref, count } = useSetupColumns(
+    MECHANICS_MIN_COLUMN_PX,
+    MECHANICS_GAP_PX
+  )
   const columns = useMemo(() => {
     const groups = Math.min(count, cards.length) || 1
     const target = cards.reduce((sum, card) => sum + card.weight, 0) / groups
@@ -321,7 +310,7 @@ function MechanicsColumns({ cards }: { cards: MechanicsCard[] }) {
   }, [cards, count])
   return (
     <Box
-      ref={setBox}
+      ref={ref}
       sx={{
         display: 'grid',
         gap: `${MECHANICS_GAP_PX}px`,

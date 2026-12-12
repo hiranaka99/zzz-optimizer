@@ -1,6 +1,6 @@
 import type { GeneralAutocompleteOption } from '@genshin-optimizer/common/ui'
 import { GeneralAutocomplete, ImgIcon } from '@genshin-optimizer/common/ui'
-import { discDefIcon } from '@genshin-optimizer/zzz/assets'
+import { discDefIcon } from '@genshin-optimizer/zzz/assets/discs'
 import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
 import { allDiscSetKeys } from '@genshin-optimizer/zzz/consts'
 import type { AutocompleteProps } from '@mui/material'

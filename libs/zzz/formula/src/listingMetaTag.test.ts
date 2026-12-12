@@ -3,6 +3,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
 import {
   charTagMapNodeEntries,
+  loadFormulaSheets,
   teamData,
   withMember,
   zzzCalculatorWithEntries,
@@ -40,6 +41,9 @@ function withoutDst({ dst: _, ...tag }: Tag) {
 }
 
 describe('listed formulas and buffs', () => {
+  beforeAll(async () => {
+    await loadFormulaSheets(allCharacterKeys, [])
+  })
   // The UI titles a field and its tooltip from the computed value's tag, so a
   // value that collapses onto one operand must keep the tag it was listed with
   it.each(allCharacterKeys)('of %s compute with their listed tag', (key) => {

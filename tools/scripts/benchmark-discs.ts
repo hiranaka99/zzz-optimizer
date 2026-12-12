@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { SandboxStorage } from '@genshin-optimizer/common/database'
-import { randomDevDisc, ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import { randomDevDisc } from '@genshin-optimizer/zzz/db/devData'
 
 function measure(fn: () => void) {
   const ms = []
@@ -33,7 +34,10 @@ function benchmarkImport(db: ZzzDatabase) {
     discs,
   })
   const parsed = JSON.parse(file)
+  // Settings prepares an upload once and reuses it across option changes.
+  const prepared = db.prepareZOODPreview?.(parsed)
   function preview(keepMissing: boolean) {
+    if (keepMissing && prepared) return prepared(true, false)
     if (typeof db.previewZOOD === 'function')
       return db.previewZOOD(
         keepMissing ? parsed : JSON.parse(file),

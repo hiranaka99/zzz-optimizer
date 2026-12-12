@@ -52,7 +52,6 @@ export function ConditionalsDisplay({
   // Pickers default to shown; ZZZ opts out via context flags.
   const showSrcPicker = showSrcPickerOpt ?? true
   const showDstPicker = showDstPickerOpt ?? true
-  const setConditional = useContext(SetConditionalContext)
   const tag = useContext(TagContext)
   const {
     metadata: { sheet, name },
@@ -109,7 +108,6 @@ export function ConditionalsDisplay({
           src={src}
           dst={dst}
           value={condValue}
-          setValue={(v) => setConditional(sheet, name, src, dst, v)}
           bgt={bgt}
         />
       ))}
@@ -122,7 +120,6 @@ export function ConditionalsDisplay({
           dst={dst}
           setDst={targeted && showDstPicker ? setDst : undefined}
           value={0}
-          setValue={(v) => setConditional(sheet, name, effectiveSrc, dst, v)}
           disabled={hasExisting(effectiveSrc, dst)}
         />
       )}
@@ -137,7 +134,6 @@ const ConditionalDisplay = memo(function ConditionalDisplay({
   dst,
   setDst,
   value,
-  setValue,
   bgt = 'normal',
   disabled,
 }: {
@@ -147,11 +143,16 @@ const ConditionalDisplay = memo(function ConditionalDisplay({
   dst: string | null
   setDst?: (dst: string | null) => void
   value: number
-  setValue: (value: number) => void
   bgt?: CardBackgroundColor
   disabled?: boolean
 }) {
   const { header, fields, targeted } = conditional
+  const { sheet, name } = conditional.metadata
+  const setConditional = useContext(SetConditionalContext)
+  const setValue = useCallback(
+    (value: number) => setConditional(sheet, name, src, dst, value),
+    [setConditional, sheet, name, src, dst]
+  )
   const {
     srcDisplay,
     dstDisplay,

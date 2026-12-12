@@ -1,8 +1,6 @@
-import {
-  characterAsset,
-  commonDefImages,
-  discDefIcon,
-} from '@genshin-optimizer/zzz/assets'
+import { characterAsset } from '@genshin-optimizer/zzz/assets/characters'
+import { commonDefImages } from '@genshin-optimizer/zzz/assets/common'
+import { discDefIcon } from '@genshin-optimizer/zzz/assets/discs'
 import type { CharacterKey, DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import { allDiscSlotKeys, rarityColor } from '@genshin-optimizer/zzz/consts'
 import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
@@ -79,14 +77,20 @@ export function CharacterCardEquipment({
     >
       <Box
         component="img"
+        loading="lazy"
+        decoding="async"
         src={characterAsset(characterKey, 'full')}
+        alt=""
         sx={{
           flexShrink: 1,
           position: 'absolute',
           zIndex: 0,
           left: '-83px',
           top: '15px',
-          maxWidth: '100%',
+          width: '100%',
+          maxHeight: 600,
+          aspectRatio: '2 / 3',
+          objectFit: 'contain',
         }}
       />
 
@@ -140,6 +144,8 @@ function Discs({ discs }: { discs: ICachedDisc[] }) {
               >
                 <Box
                   component="img"
+                  loading="lazy"
+                  decoding="async"
                   src={discDefIcon(discInfo.disc?.setKey)}
                   sx={{
                     width: '30px',

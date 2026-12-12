@@ -22,6 +22,16 @@ import { WengineDataManager } from './DataManagers/WengineDataManager'
 import type { ImportResult } from './exim'
 import { newImportResult } from './exim'
 import { currentDBVersion, migrateStorage, migrateZOOD } from './migrate'
+import { saveSlotSummary } from './slotSummary'
+
+function prepareUpload(input: IZZZDatabase) {
+  const zood = migrateZOOD(input)
+  // Scanner IDs can conflict with native duplicate resolution.
+  if (zood.source !== zzzSource)
+    zood.discs?.forEach((a) => delete (a as { id?: string })?.id)
+  return zood
+}
+
 export class ZzzDatabase extends Database {
   discs: DiscDataManager
   chars: CharacterDataManager
@@ -45,8 +55,8 @@ export class ZzzDatabase extends Database {
     // Transfer non DataManager/DataEntry data from storage
     this.dbIndex = dbIndex
     this.dbVer = storage.getDBVersion()
-    this.storage.setDBVersion(this.dbVer)
-    this.storage.setDBIndex(this.dbIndex)
+    if (storage.getString(storage.dbIndexKey) !== String(dbIndex))
+      storage.setDBIndex(dbIndex)
 
     // Handle Datamanagers
     this.chars = new CharacterDataManager(this)
@@ -67,33 +77,33 @@ export class ZzzDatabase extends Database {
     this.teams = new TeamDataManager(this)
     this.charMeta = new CharMetaDataManager(this)
 
+    // Bucket once, then hydrate in dependency order, regardless of storage order.
+    const buckets = new Map<string, string[]>()
+    for (const manager of this.dataManagers)
+      buckets.set(manager.goKeySingle, [])
+    for (const key of storage.keys) {
+      const end = key.indexOf('_', this.keyPrefix.length + 1)
+      if (end !== -1) buckets.get(key.slice(0, end))?.push(key)
+    }
+    for (const manager of this.dataManagers)
+      manager.hydrate(buckets.get(manager.goKeySingle)!)
+
     // Handle DataEntries
     this.dbMeta = new DBMetaEntry(this)
     this.displayDisc = new DisplayDiscEntry(this)
     this.displayCharacter = new DisplayCharacterEntry(this)
     this.displayWengine = new DisplayWengineEntry(this)
 
-    this.discs.followAny(() => {
-      this.dbMeta.set({ lastEdit: Date.now() })
-    })
-    this.wengines.followAny(() => {
-      this.dbMeta.set({ lastEdit: Date.now() })
-    })
-    this.charMeta.followAny(() => {
-      this.dbMeta.set({ lastEdit: Date.now() })
-    })
-    this.displayDisc.follow(() => {
-      this.dbMeta.set({ lastEdit: Date.now() })
-    })
-    this.displayCharacter.follow(() => {
-      this.dbMeta.set({ lastEdit: Date.now() })
-    })
-    this.displayWengine.follow(() => {
-      this.dbMeta.set({ lastEdit: Date.now() })
-    })
+    const markEdited = () => this.dbMeta.markEdited()
+    this.discs.followAny(markEdited)
+    this.wengines.followAny(markEdited)
+    this.charMeta.followAny(markEdited)
+    this.displayDisc.follow(markEdited)
+    this.displayCharacter.follow(markEdited)
+    this.displayWengine.follow(markEdited)
   }
   get dataManagers() {
-    // IMPORTANT: it must be chars, wengines, discs in order, to respect import order
+    // Characters precede gear, gear precedes builds, and configs precede teams.
     return [
       this.chars,
       this.discs,
@@ -114,8 +124,10 @@ export class ZzzDatabase extends Database {
   }
 
   clear() {
-    this.dataManagers.map((dm) => dm.clear())
-    this.dataEntries.map((de) => de.clear())
+    this.dbMeta.batchEdits(() => {
+      this.dataManagers.forEach((dm) => dm.clear())
+      this.dataEntries.forEach((de) => de.clear())
+    })
   }
   exportZOOD() {
     const zood: Partial<IZZZDatabase & IZenlessObjectDescription> = {
@@ -133,29 +145,54 @@ export class ZzzDatabase extends Database {
     keepNotInImport: boolean,
     ignoreDups: boolean
   ) {
-    const storage = new SandboxStorage()
-    storage.copyFrom(this.storage)
-    const importedDatabase = new ZzzDatabase(this.dbIndex, storage)
-    // Both migration and scanner ID removal mutate the import. Keep the
-    // parsed file intact for the next option change.
-    const importResult = importedDatabase.importZOOD(
-      structuredClone(parsed),
-      keepNotInImport,
-      ignoreDups
-    )
-    return { importedDatabase, importResult }
+    return this.prepareZOODPreview(parsed)(keepNotInImport, ignoreDups)
+  }
+  /** One snapshot per upload. Option changes still match against the live inventory. */
+  prepareZOODPreview(parsed: IZZZDatabase) {
+    const { discs, ...rest } = prepareUpload(structuredClone(parsed))
+    const merge = this.discs.prepareImport(discs)
+    return (keepNotInImport: boolean, ignoreDups: boolean) => {
+      const importedDatabase = this.cloneForPreview()
+      const importResult = importedDatabase.applyImport(
+        structuredClone(rest),
+        keepNotInImport,
+        ignoreDups,
+        merge
+      )
+      return { importedDatabase, importResult }
+    }
+  }
+  private cloneForPreview() {
+    const importedDatabase = new ZzzDatabase(this.dbIndex, new SandboxStorage())
+    importedDatabase.chars.copyFrom(this.chars)
+    importedDatabase.discs.copyFrom(this.discs)
+    importedDatabase.wengines.copyFrom(this.wengines)
+    importedDatabase.charMeta.copyFrom(this.charMeta)
+    importedDatabase.generatedBuildList.copyFrom(this.generatedBuildList)
+    importedDatabase.optConfigs.copyFrom(this.optConfigs)
+    importedDatabase.teams.copyFrom(this.teams)
+    // These few singleton entries still read their backing store on edits.
+    const entries = this.dataEntries
+    importedDatabase.dataEntries.forEach((entry, index) => {
+      entry.data = entries[index].data
+      entry.saveStorage()
+    })
+    return importedDatabase
   }
   importZOOD(
     zood: IZenlessObjectDescription & IZZZDatabase,
     keepNotInImport: boolean,
     ignoreDups: boolean
   ): ImportResult {
-    zood = migrateZOOD(zood)
+    return this.applyImport(prepareUpload(zood), keepNotInImport, ignoreDups)
+  }
+  private applyImport(
+    zood: IZZZDatabase,
+    keepNotInImport: boolean,
+    ignoreDups: boolean,
+    merge?: ReturnType<DiscDataManager['prepareImport']>
+  ): ImportResult {
     const source = zood.source ?? 'Unknown'
-    // Some Scanners might carry their own id field, which would conflict with GO dup resolution.
-    if (source !== zzzSource) {
-      zood.discs?.forEach((a) => delete (a as { id?: string })?.id)
-    }
     const result: ImportResult = newImportResult(
       source,
       keepNotInImport,
@@ -183,9 +220,17 @@ export class ZzzDatabase extends Database {
       ), */
     ]
 
-    this.dataManagers.map((dm) => dm.importZOOD(zood, result))
-    this.dataEntries.map((de) => de.importZOOD(zood, result))
-    unfollows.forEach((f) => f())
+    try {
+      this.dbMeta.batchEdits(() => {
+        this.dataManagers.forEach((dm) => {
+          if (dm === this.discs && merge) merge(this.discs, result)
+          else dm.importZOOD(zood, result)
+        })
+        this.dataEntries.forEach((de) => de.importZOOD(zood, result))
+      })
+    } finally {
+      unfollows.forEach((f) => f())
+    }
 
     return result
   }
@@ -200,6 +245,10 @@ export class ZzzDatabase extends Database {
     this.storage.setDBIndex(this.dbIndex)
   }
   swapStorage(other: ZzzDatabase) {
+    if (this.dbIndex !== other.dbIndex) {
+      this.flushBackup()
+      other.flushBackup()
+    }
     this.clearStorage()
     other.clearStorage()
 
@@ -209,6 +258,39 @@ export class ZzzDatabase extends Database {
 
     this.saveStorage()
     other.saveStorage()
+  }
+  private cancelBackup?: () => void
+  flushBackup = () => {
+    if (this.cancelBackup) this.toExtraLocalDB()
+  }
+  watchBackup() {
+    const liveStorage = this.storage
+    const schedule = () => {
+      if (this.cancelBackup) return
+      if (window.requestIdleCallback) {
+        const id = window.requestIdleCallback(this.flushBackup, {
+          timeout: 5000,
+        })
+        this.cancelBackup = () => window.cancelIdleCallback(id)
+      } else {
+        const id = window.setTimeout(this.flushBackup, 1000)
+        this.cancelBackup = () => window.clearTimeout(id)
+      }
+    }
+    const unfollow = [
+      ...this.dataManagers.map((manager) => manager.followAny(schedule)),
+      ...this.dataEntries.map((entry) => entry.follow(schedule)),
+    ]
+    window.addEventListener('pagehide', this.flushBackup)
+    schedule()
+    return () => {
+      window.removeEventListener('pagehide', this.flushBackup)
+      unfollow.forEach((stop) => stop())
+      // Replaced imports relinquish live storage to the new database.
+      if (this.storage === liveStorage) this.flushBackup()
+      this.cancelBackup?.()
+      this.cancelBackup = undefined
+    }
   }
   override toExtraLocalDB() {
     const key = `zzz_extraDatabase_${this.storage.getDBIndex()}`
@@ -222,11 +304,16 @@ export class ZzzDatabase extends Database {
     } finally {
       this.storage = liveStorage
     }
+    let unchanged = false
     try {
-      if (shallowCompareObj(snapshot, loadJsonOrB64GzipFromStorage(key))) return
+      unchanged = shallowCompareObj(snapshot, loadJsonOrB64GzipFromStorage(key))
     } catch {
       // The live inventory can replace a missing or unreadable backup.
     }
-    localStorage.setItem(key, compressToB64Gzip(snapshot))
+    if (!unchanged) localStorage.setItem(key, compressToB64Gzip(snapshot))
+    // Keep a failed write pending so another swap cannot discard live edits.
+    this.cancelBackup?.()
+    this.cancelBackup = undefined
+    saveSlotSummary(this)
   }
 }

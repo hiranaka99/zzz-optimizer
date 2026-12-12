@@ -15,6 +15,7 @@ import {
   LevelSelect,
   PotentialSelect,
   SkillDropdown,
+  statHighlightScope,
 } from '@genshin-optimizer/zzz/ui'
 import CloseIcon from '@mui/icons-material/Close'
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever'
@@ -68,7 +69,10 @@ function CharacterEditorContent({
 
   return (
     <CardThemed>
-      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+      <CardContent
+        {...statHighlightScope}
+        sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}
+      >
         <Suspense
           fallback={
             <Skeleton variant="rectangular" width="100%" height={1000} />

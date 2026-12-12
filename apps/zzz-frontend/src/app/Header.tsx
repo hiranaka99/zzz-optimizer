@@ -1,16 +1,16 @@
 import {
   useDataEntryBase,
-  useDataManagerKeys,
+  useDataManagerSize,
 } from '@genshin-optimizer/common/database-ui'
 import { AnvilIcon } from '@genshin-optimizer/common/svgicons'
 import { Tally } from '@genshin-optimizer/common/ui'
 import { shouldShowDevComponents } from '@genshin-optimizer/common/util'
 import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
-import { Settings } from '@mui/icons-material'
 import CalculateIcon from '@mui/icons-material/Calculate'
 import DiscFullIcon from '@mui/icons-material/DiscFull'
 import MenuIcon from '@mui/icons-material/Menu'
 import PersonIcon from '@mui/icons-material/Person'
+import Settings from '@mui/icons-material/Settings'
 import {
   AppBar,
   Box,
@@ -80,23 +80,23 @@ const settings: ITab = {
 
 function SettingsChip() {
   const { database } = useDatabaseContext()
-  const { name } = useDataEntryBase(database.dbMeta)
+  const name = useDataEntryBase(database.dbMeta, (meta) => meta.name)
   return <Chip label={name} />
 }
 
 function DiscsTab() {
   const { database } = useDatabaseContext()
-  return <Tally>{useDataManagerKeys(database.discs).length}</Tally>
+  return <Tally>{useDataManagerSize(database.discs)}</Tally>
 }
 
 function WengineTab() {
   const { database } = useDatabaseContext()
-  return <Tally>{useDataManagerKeys(database.wengines).length}</Tally>
+  return <Tally>{useDataManagerSize(database.wengines)}</Tally>
 }
 
 function CharactersTab() {
   const { database } = useDatabaseContext()
-  return <Tally>{useDataManagerKeys(database.chars).length}</Tally>
+  return <Tally>{useDataManagerSize(database.chars)}</Tally>
 }
 
 /**

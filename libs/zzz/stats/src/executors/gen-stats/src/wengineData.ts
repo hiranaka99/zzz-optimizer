@@ -6,7 +6,7 @@ import type {
   WengineRarityKey,
   WengineSubStatKey,
 } from '@genshin-optimizer/zzz/consts'
-import { wengineDetailedJSONData } from '@genshin-optimizer/zzz/dm'
+import { getWengineDetailedJSONData } from '@genshin-optimizer/zzz/dm'
 import { extractParamsFromString } from './util'
 
 export type WengineDatum = {
@@ -25,7 +25,7 @@ type PhaseData = {
 export type WenginesData = Record<WengineKey, WengineDatum>
 export function getWenginesData(): WenginesData {
   return objMap(
-    wengineDetailedJSONData,
+    getWengineDetailedJSONData(),
     ({
       rarity,
       type,

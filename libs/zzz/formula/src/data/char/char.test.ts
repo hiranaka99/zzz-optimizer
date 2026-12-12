@@ -6,18 +6,19 @@ import {
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
 import {
-  buffs,
   charTagMapNodeEntries,
   conditionals,
   discTagMapNodeEntries,
-  formulas,
   listTeammateTeamBuffReads,
+  Remielle,
+  Robin,
   remielleStoredVoidflares,
   teamData,
   withMember,
 } from '../..'
 import { Calculator } from '../../calculator'
 import { data, keys, values } from '..'
+import { formulas } from '../testFormulas'
 import {
   conditionalEntries,
   customDerivedDmg,
@@ -1218,7 +1219,7 @@ describe('Robin', () => {
       ) =>
         squad(members)
           .calc.withTag({ src: key, dst: key })
-          .compute(read(buffs.Robin.ability_atk.tag, undefined)).val
+          .compute(read(Robin.buffs.ability_atk.tag, undefined)).val
       expect(abilityAtk([{ key: 'Robin' }], 'Robin')).toEqual(0)
       // The same read sees the buff once a Stun teammate joins
       expect(abilityAtk([{ key: 'Robin' }, { key: 'Anby' }], 'Anby')).toEqual(
@@ -2245,7 +2246,7 @@ describe('Remielle', () => {
       const base = members([]).final('Remielle', 'anomProf')
       return members([ownBuff.combat.anomProf.add(anomProf - base)])
         .calc.withTag({ src: 'Remielle', dst: 'Remielle' })
-        .compute(read(buffs.Remielle.core_refringeCoefficient.tag, undefined))
+        .compute(read(Remielle.buffs.core_refringeCoefficient.tag, undefined))
         .val
     }
 
@@ -2942,7 +2943,7 @@ describe('Remielle', () => {
         const m0 = withMates(0, phaseFlowOn)
         const buff = m0.calc
           .withTag({ src: 'Remielle', dst: 'Remielle' })
-          .compute(read(buffs.Remielle.m1_anomaly_dmg_.tag, undefined)).val
+          .compute(read(Remielle.buffs.m1_anomaly_dmg_.tag, undefined)).val
         expect(buff).toEqual(0)
         const [m1Off, m0Off] = [withMates(1, {}), withMates(0, {})]
         for (const mate of ['Yanagi', 'Anby'] as const)
@@ -2996,7 +2997,7 @@ describe('Remielle', () => {
       it('changes nothing below Mindscape 2 or without Prismatic', () => {
         const buff = m1.calc
           .withTag({ src: 'Remielle', dst: 'Yanagi' })
-          .compute(read(buffs.Remielle.m2_anomaly_defIgn_.tag, undefined)).val
+          .compute(read(Remielle.buffs.m2_anomaly_defIgn_.tag, undefined)).val
         expect(buff).toEqual(0)
         const [m2Off, m1Off] = [withMates(2, {}), withMates(1, {})]
         expect(m2Off.formula('Yanagi', 'anomalyDmgInst')).toEqual(

@@ -38,12 +38,13 @@ import {
   CommandBarSpacer,
   FilterDrawerButton,
   FilterPopoverButton,
+  InventoryGrid,
 } from '../Components'
 import { DiscFilterControls, useDiscFilterTotals } from './DiscFilterDisplay'
-import { DiscGrid } from './DiscGrid'
 import { DiscMainStatMultiAutocomplete } from './DiscMainStatMultiAutocomplete'
+import { DISC_ROW_CARD_HEIGHT_PX, DiscRowCard } from './DiscRowCard'
 import { DiscSetMultiAutocomplete } from './DiscSetMultiAutocomplete'
-import { DiscSetName } from './DiscTrans'
+import { DiscSetName, useDiscInventoryLabels } from './DiscTrans'
 import { SubstatMultiAutocomplete } from './SubstatMultiAutocomplete'
 
 const slotHandler = handleMultiSelect([...allDiscSlotKeys])
@@ -61,6 +62,7 @@ export function DiscInventory({
 }: DiscInventoryProps) {
   const { t } = useTranslation(['disc', 'ui'])
   const { database } = useDatabaseContext()
+  const labels = useDiscInventoryLabels()
   const discDisplayState = useDisplayDisc()
   const filterConfigs = useMemo(() => discFilterConfigs(), [])
   const deferredDiscDisplayState = useDeferredValue(discDisplayState)
@@ -214,7 +216,13 @@ export function DiscInventory({
         }
       >
         <LocationOptionsProvider>
-          <DiscGrid discIds={discIds} onEdit={onEdit} />
+          <InventoryGrid
+            ids={discIds}
+            cardHeight={DISC_ROW_CARD_HEIGHT_PX}
+            renderCard={(id) => (
+              <DiscRowCard discId={id} labels={labels} onEdit={onEdit} />
+            )}
+          />
         </LocationOptionsProvider>
       </Suspense>
     </>

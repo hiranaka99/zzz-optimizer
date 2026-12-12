@@ -9,6 +9,7 @@ import { createInstance } from 'i18next'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
 import { vi } from 'vitest'
+import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
 import page_optimize from '../../../../libs/zzz/localization/assets/locales/en/page_optimize.json'
 
 export function setupAnby(filters: Partial<OptConfig>) {
@@ -30,20 +31,28 @@ export function targetTurboVolt(database: ZzzDatabase) {
   })
 }
 
-export async function renderOptimize(database: ZzzDatabase) {
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    }
-  )
+export async function renderOptimize(
+  database: ZzzDatabase,
+  openBuilds = true,
+  testTheme = theme
+) {
+  if (typeof ResizeObserver === 'undefined')
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      }
+    )
   const i18n = createInstance()
-  await i18n.init({ lng: 'en', resources: { en: { page_optimize } } })
+  await i18n.init({
+    lng: 'en',
+    resources: { en: { page_optimize, wengineNames_gen } },
+  })
   const view = render(
     <I18nextProvider i18n={i18n}>
       <MemoryRouter>
-        <ThemeProvider theme={theme}>
+        <ThemeProvider theme={testTheme}>
           <DatabaseContext.Provider
             value={{ database, databases: [database], setDatabase: () => {} }}
           >
@@ -53,6 +62,10 @@ export async function renderOptimize(database: ZzzDatabase) {
       </MemoryRouter>
     </I18nextProvider>
   )
-  fireEvent.click(await screen.findByRole('tab', { name: 'Optimize & Builds' }))
+  const builds = await screen.findByRole('tab', { name: 'Optimize & Builds' })
+  if (openBuilds) {
+    fireEvent.click(builds)
+    await screen.findByText('Disc Filter Config')
+  }
   return view
 }

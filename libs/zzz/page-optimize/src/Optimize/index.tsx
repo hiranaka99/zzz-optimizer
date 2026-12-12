@@ -12,7 +12,7 @@ import {
   useDatabaseContext,
   useTeam,
 } from '@genshin-optimizer/zzz/db-ui'
-import { toTag } from '@genshin-optimizer/zzz/formula'
+import { calculatorForWengines, toTag } from '@genshin-optimizer/zzz/formula'
 import { useZzzCalcContext } from '@genshin-optimizer/zzz/formula-ui'
 import {
   createOptimizeConfig,
@@ -36,9 +36,11 @@ import {
 } from '@mui/material'
 import {
   type ReactNode,
+  type Ref,
   useCallback,
   useContext,
   useEffect,
+  useImperativeHandle,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -48,11 +50,12 @@ import { useTranslation } from 'react-i18next'
 import { DiscFilter } from './DiscFilter'
 import GeneratedBuildsDisplay from './GeneratedBuildsDisplay'
 import { StatFilterCard } from './StatFilterCard'
+import { useFilterValue } from './useFilterValue'
 import { WengineFilter } from './WengineFilter'
 
 type OptimizeProps = { buildsHeading: ReactNode }
 
-export default function Optimize({ buildsHeading }: OptimizeProps) {
+export function Optimize({ buildsHeading }: OptimizeProps) {
   const { key: characterKey } = useCharacterContext()!
   const team = useTeam(characterKey)!
   const { database } = useDatabaseContext()
@@ -80,6 +83,7 @@ export default function Optimize({ buildsHeading }: OptimizeProps) {
 }
 
 type SearchRun = { solver?: Solver<string> }
+type ReportProgress = (progress: Progress | undefined) => void
 
 function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
   const { t } = useTranslation('page_optimize')
@@ -89,17 +93,29 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
   const team = useTeam(characterKey)!
   const { ref } = getTeamFrame0(team)
   const [numWorkers, setNumWorkers] = useState(defaultWorkerCount)
-  const [progress, setProgress] = useState<Progress | undefined>(undefined)
+  const reportProgress = useRef<ReportProgress>(null)
   const { optConfig, optConfigId } = useContext(OptConfigContext)
   const discs = useDataManagerValues(database.discs)
   const wengines = useDataManagerValues(database.wengines)
+  // Validation clones arrays on every config edit. Set rules and stat limits
+  // don't change which pieces are available, or their counts in the modals.
+  const { generatedBuildListId: _listId, ...filters } = optConfig
+  const {
+    setFilter2: _twoPiece,
+    setFilter4: _fourPiece,
+    allowRainbow: _rainbow,
+    maxBuildsToShow: _maxBuilds,
+    statFilters: _limits,
+    ...equipment
+  } = filters
+  const equipmentFilters = useFilterValue(equipment)
   const {
     discsBySlot,
     missingSlot,
     wengines: filteredWengines,
   } = useMemo(
-    () => getEligibleEquipment(characterKey, optConfig, discs, wengines),
-    [characterKey, optConfig, discs, wengines]
+    () => getEligibleEquipment(characterKey, equipmentFilters, discs, wengines),
+    [characterKey, equipmentFilters, discs, wengines]
   )
   const target = useMemo(() => toTag(ref), [ref])
   const missingInput =
@@ -123,7 +139,6 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
 
   // Saving the first result assigns a list ID and revalidates the filters.
   // Only edits to search inputs should make the result out of date.
-  const { generatedBuildListId: _listId, ...filters } = optConfig
   const search = useMemo(
     () => Symbol(),
     [
@@ -147,7 +162,7 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
     // Take ownership before yielding for paint, while there is no solver yet.
     const run: SearchRun = {}
     currentRun.current = run
-    setProgress(undefined)
+    reportProgress.current?.(undefined)
     setCompletion(undefined)
     setOptimizing(true)
     let results: BuildResult<string>[] = []
@@ -156,9 +171,13 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
         requestAnimationFrame(() => setTimeout(resolve, 0))
       })
       if (currentRun.current !== run) return
+      const searchCalc = await calculatorForWengines(calc, [
+        ...new Set(filteredWengines.map(({ key }) => key)),
+      ])
+      if (currentRun.current !== run) return
       const cfg = createOptimizeConfig({
         characterKey,
-        calc,
+        calc: searchCalc,
         frames: [{ tag: target, multiplier: 1 }],
         statFilters: optConfig.statFilters.filter((s) => !s.disabled),
         setFilter2: optConfig.setFilter2,
@@ -169,7 +188,7 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
         numWorkers,
         numOfBuilds: optConfig.maxBuildsToShow,
         setProgress: (progress) => {
-          if (currentRun.current === run) setProgress(progress)
+          if (currentRun.current === run) reportProgress.current?.(progress)
         },
       })
       if (cfg) {
@@ -213,7 +232,7 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
   const onCancel = useCallback(() => {
     cancelRun()
     setOptimizing(false)
-    setProgress(undefined)
+    reportProgress.current?.(undefined)
   }, [cancelRun])
 
   useLayoutEffect(() => {
@@ -245,9 +264,10 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
             {current && completion.empty && (
               <Typography role="status">{t('noBuilds')}</Typography>
             )}
-            {progress && (optimizing || current) && (
-              <ProgressIndicator progress={progress} />
-            )}
+            <ProgressIndicator
+              ref={reportProgress}
+              visible={optimizing || current}
+            />
             <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
               <BuildsSelector
                 maxBuildsToShow={optConfig.maxBuildsToShow}
@@ -275,9 +295,18 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
   )
 }
 
-function ProgressIndicator(props: { progress: Progress }) {
+function ProgressIndicator({
+  ref,
+  visible,
+}: {
+  ref: Ref<ReportProgress>
+  visible: boolean
+}) {
+  const [progress, setProgress] = useState<Progress>()
+  useImperativeHandle(ref, () => setProgress, [])
   const { t } = useTranslation('page_optimize')
-  const { computed, remaining, skipped, total } = props.progress
+  if (!visible || !progress) return null
+  const { computed, remaining, skipped, total } = progress
   const unskipped = computed + remaining
 
   const remRatio = remaining

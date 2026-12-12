@@ -16,23 +16,23 @@ import {
   incompleteSheetLabel,
   OptTargetTagRowSxProvider,
   SunbringerEmberburstDisplay,
+  useSetupColumns,
   WengineSheetDisplay,
 } from '@genshin-optimizer/zzz/formula-ui'
 import {
   COMMAND_BAR_BOTTOM,
   CompactCharacterCard,
-  StatHighlightContext,
+  statHighlightScope,
 } from '@genshin-optimizer/zzz/ui'
 import WarningAmberIcon from '@mui/icons-material/WarningAmber'
 import { Box, Stack, Typography, useMediaQuery, useTheme } from '@mui/material'
 import type { ReactNode } from 'react'
-import { useCallback, useLayoutEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AnomalySection } from './Anomaly'
 import { BonusStatsSection } from './BonusStats'
 import { CharSheetSection } from './CharSheetsDisplay'
 import { EnemyStatsSection } from './EnemyStats'
-import Optimize from './Optimize'
 import { EquippedGrid } from './Optimize/EquippedGrid'
 import type { OptimizeTab } from './optimizeSections'
 import {
@@ -42,22 +42,40 @@ import {
 } from './optimizeSections'
 import { TeammatesSection } from './Teammates'
 
+const Optimize = lazy(() =>
+  import('./Optimize/index.js').then(({ Optimize }) => ({ default: Optimize }))
+)
+
 /** Space kept free under the sticky header and context bar. */
 const STICKY_TOP = `calc(${COMMAND_BAR_BOTTOM} + 8px)`
 
-/**
- * Both tabs stay mounted and the inactive one is hidden, so a running
- * optimization survives a tab switch.
- */
+/** Keep visited panels mounted so switching tabs never cancels a search. */
+function VisitedPanel({
+  active,
+  children,
+}: {
+  active: boolean
+  children: ReactNode
+}) {
+  const [visited, setVisited] = useState(active)
+  if (active && !visited) setVisited(true)
+  if (!active && !visited) return null
+  return <Box hidden={!active}>{children}</Box>
+}
+
 export function CharacterOptDisplay({ tab }: { tab: OptimizeTab }) {
   return (
     <OptTargetTagRowSxProvider>
-      <Box sx={{ display: tab === 'setup' ? 'block' : 'none' }}>
+      <VisitedPanel active={tab === 'setup'}>
         <CharacterSection />
-      </Box>
-      <Stack spacing={1} sx={{ display: tab === 'optimize' ? 'flex' : 'none' }}>
-        <Optimize buildsHeading={<SectionHeading title="builds" />} />
-      </Stack>
+      </VisitedPanel>
+      <Suspense fallback={null}>
+        <VisitedPanel active={tab === 'optimize'}>
+          <Stack spacing={1}>
+            <Optimize buildsHeading={<SectionHeading title="builds" />} />
+          </Stack>
+        </VisitedPanel>
+      </Suspense>
     </OptTargetTagRowSxProvider>
   )
 }
@@ -97,11 +115,6 @@ function CharacterSection() {
   const [editorKey, setCharacterKey] = useState<CharacterKey | undefined>(
     undefined
   )
-  const [statHighlight, setStatHighlight] = useState('')
-  const statHLContextObj = useMemo(
-    () => ({ statHighlight, setStatHighlight }),
-    [statHighlight, setStatHighlight]
-  )
   const onClick = useCallback(() => {
     character?.key && setCharacterKey(character.key)
   }, [character])
@@ -135,12 +148,13 @@ function CharacterSection() {
   const isNotXs = useMediaQuery(theme.breakpoints.up('sm'))
 
   return (
-    <StatHighlightContext.Provider value={statHLContextObj}>
+    <>
       <CharacterEditor
         characterKey={editorKey}
         onClose={() => setCharacterKey(undefined)}
       />
       <Box
+        {...statHighlightScope}
         sx={{
           display: 'grid',
           gap: 2,
@@ -194,7 +208,7 @@ function CharacterSection() {
           />
         </Box>
       )}
-    </StatHighlightContext.Provider>
+    </>
   )
 }
 
@@ -218,28 +232,11 @@ function SetupBoard({
     [content: ReactNode, titleAdornment?: ReactNode]
   >
 }) {
-  const [board, setBoard] = useState<HTMLDivElement | null>(null)
-  const [columnCount, setColumnCount] = useState(1)
-  useLayoutEffect(() => {
-    if (!board) return
-    const measure = () =>
-      setColumnCount(
-        Math.min(
-          BOARD_MAX_COLUMNS,
-          Math.max(
-            1,
-            Math.floor(
-              (board.clientWidth + BOARD_GAP_PX) /
-                (BOARD_MIN_COLUMN_PX + BOARD_GAP_PX)
-            )
-          )
-        )
-      )
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(board)
-    return () => observer.disconnect()
-  }, [board])
+  const { ref, count: columnCount } = useSetupColumns(
+    BOARD_MIN_COLUMN_PX,
+    BOARD_GAP_PX,
+    BOARD_MAX_COLUMNS
+  )
   const { columns, band } = useMemo(
     () => setupBoardLayout(keys, columnCount),
     [keys, columnCount]
@@ -260,7 +257,8 @@ function SetupBoard({
   }
   return (
     <Box
-      ref={setBoard}
+      id="opt-setup-board"
+      ref={ref}
       sx={{
         display: 'grid',
         gap: `${BOARD_GAP_PX}px`,

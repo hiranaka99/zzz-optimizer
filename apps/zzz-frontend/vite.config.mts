@@ -2,14 +2,37 @@
 // https://vitejs.dev/guide/troubleshooting.html#this-package-is-esm-only
 
 import { resolve } from 'node:path'
+import { nxReadySignal } from '@nx/vite/plugins/nx-ready-signal.plugin'
 /// <reference types='vitest' />
 import react from '@vitejs/plugin-react'
-import { defineConfig, normalizePath } from 'vite'
+import { defineConfig, loadEnv, normalizePath } from 'vite'
 import { viteStaticCopy } from 'vite-plugin-static-copy'
+import { gameImages } from './gameImages.mjs'
 import pkg from './package.json' with { type: 'json' }
-import { nxReadySignal } from '@nx/vite/plugins/nx-ready-signal.plugin'
 
-export default defineConfig(() => ({
+function clientDefines(mode: string) {
+  const env = loadEnv(mode, import.meta.dirname, 'NX_')
+  // Only these public settings may be embedded in the browser bundle.
+  const names = [
+    'NX_GA_TRACKINGID',
+    'NX_SHOW_DEV_COMPONENTS',
+    'NX_URL_DISCORD_GO',
+    'NX_URL_GITHUB_API_GO_RELEASES',
+    'NX_URL_GITHUB_FRZYC',
+    'NX_URL_GITHUB_GO',
+    'NX_URL_GITHUB_GO_CURRENT_VERSION',
+    'NX_URL_GITHUB_LANTUA',
+    'NX_URL_GITHUB_VAN',
+  ]
+  return Object.fromEntries(
+    names.map((name) => [
+      `process.env.${name}`,
+      JSON.stringify(env[name]) ?? 'undefined',
+    ])
+  )
+}
+
+export default defineConfig(({ mode }) => ({
   resolve: {
     tsconfigPaths: true,
   },
@@ -36,6 +59,7 @@ export default defineConfig(() => ({
 
   plugins: [
     react(),
+    gameImages(),
     viteStaticCopy({
       // static-copy v4 keeps each file's source path under `dest`. `stripBase: 4` drops
       // `libs/<game>/<lib>/assets` so locales land in `assets/locales`, where i18n loads them.
@@ -75,8 +99,9 @@ export default defineConfig(() => ({
   ],
 
   define: {
-    'process.env': process.env,
-    __VERSION__: `"${pkg.version}"`,
+    ...clientDefines(mode),
+    'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV ?? mode),
+    __VERSION__: JSON.stringify(pkg.version),
   },
 
   // Uncomment this if you are using workers.
@@ -86,6 +111,29 @@ export default defineConfig(() => ({
   },
 
   build: {
+    assetsInlineLimit: 0,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'vendor-react',
+              test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+            },
+            {
+              name: 'vendor-i18n',
+              test: /node_modules[\\/](react-i18next|i18next[^\\/]*)[\\/]/,
+            },
+            {
+              name: 'vendor-mui',
+              test: /node_modules[\\/](@mui|@emotion)[\\/]/,
+              // Keep widgets used only by lazy pages out of startup.
+              tags: ['$initial'],
+            },
+          ],
+        },
+      },
+    },
     sourcemap: true,
     outDir: '../../dist/apps/zzz-frontend',
     reportCompressedSize: true,

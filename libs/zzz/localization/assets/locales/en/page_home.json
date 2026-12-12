@@ -1,4 +1,8 @@
 {
+  "patchNotes": {
+    "loading": "Loading...",
+    "unavailable": "Patch notes unavailable."
+  },
   "quickLinksCard": {
     "title": "Quick Links",
     "buttons": {

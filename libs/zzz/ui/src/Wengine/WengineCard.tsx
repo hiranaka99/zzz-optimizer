@@ -4,18 +4,18 @@ import {
   ConditionalWrapper,
   ImgIcon,
 } from '@genshin-optimizer/common/ui'
-import type { WenginePhaseKey } from '@genshin-optimizer/zzz/assets'
+import { specialtyDefIcon } from '@genshin-optimizer/zzz/assets/common'
+import type { WenginePhaseKey } from '@genshin-optimizer/zzz/assets/wengines'
 import {
-  specialtyDefIcon,
   wengineAsset,
   wenginePhaseIcon,
-} from '@genshin-optimizer/zzz/assets'
+} from '@genshin-optimizer/zzz/assets/wengines'
 import type { PhaseKey } from '@genshin-optimizer/zzz/consts'
 import { type LocationKey, rarityColor } from '@genshin-optimizer/zzz/consts'
 import { useDatabaseContext, useWengine } from '@genshin-optimizer/zzz/db-ui'
 import { getWengineStat, getWengineStats } from '@genshin-optimizer/zzz/stats'
 import type { IWengine } from '@genshin-optimizer/zzz/zood'
-import { Edit } from '@mui/icons-material'
+import Edit from '@mui/icons-material/Edit'
 import {
   Box,
   Button,
@@ -28,9 +28,9 @@ import {
 import type { JSX, ReactNode } from 'react'
 import { memo, Suspense, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StatDisplay } from '../Character'
 import { LocationAutocomplete } from '../Character/LocationAutocomplete'
 import { LocationName } from '../Character/LocationName'
+import { StatDisplay } from '../Character/StatDisplay'
 import { ZCard } from '../Components'
 import { WengineTooltip } from '../GameTooltip'
 import { WengineSubstatDisplay } from './WengineSubstatDisplay'
@@ -128,7 +128,7 @@ export function WengineCardObj({
           falseWrapper={falseWrapperFunc}
         >
           <CardContent>
-            <CardThemed bgt="light" sx={{ borderRadius: '11px' }}>
+            <CardThemed bgt="light" sx={{ borderRadius: '12px' }}>
               <CardContent
                 sx={{
                   display: 'flex',
@@ -167,10 +167,12 @@ export function WengineCardObj({
                   </Typography>
                   <Box
                     component="img"
+                    loading="lazy"
+                    decoding="async"
                     alt="Wengine Image"
                     src={wengineAsset(key, 'icon')}
                     sx={{
-                      width: 'auto',
+                      width: '150px',
                       height: '150px',
                     }}
                   />

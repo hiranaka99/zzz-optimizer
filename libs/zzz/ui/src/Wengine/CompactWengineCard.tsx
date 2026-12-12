@@ -5,16 +5,19 @@ import {
   statKeyToFixed,
   toPercent,
 } from '@genshin-optimizer/common/util'
-import { wengineAsset, wenginePhaseIcon } from '@genshin-optimizer/zzz/assets'
+import {
+  wengineAsset,
+  wenginePhaseIcon,
+} from '@genshin-optimizer/zzz/assets/wengines'
 import { rarityColor } from '@genshin-optimizer/zzz/consts'
 import { useWengine } from '@genshin-optimizer/zzz/db-ui'
 import { getWengineStat, getWengineStats } from '@genshin-optimizer/zzz/stats'
 import { StatIcon } from '@genshin-optimizer/zzz/svgicons'
 import { Box, CardActionArea, Skeleton, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
-import { Suspense, useCallback, useContext } from 'react'
+import { Suspense, useCallback } from 'react'
 import { ZCard } from '../Components'
-import { getHighlightRGBA, isHighlight, StatHighlightContext } from '../context'
+import { statHighlightSx, statOverlaySx } from '../context'
 import { WengineTooltip } from '../GameTooltip'
 import { COMPACT_CARD_HEIGHT_PX, EmptyCompactCard } from '../util'
 
@@ -25,7 +28,6 @@ export function CompactWengineCard({
   wengineId: string | undefined
   onClick?: () => void
 }) {
-  const { statHighlight, setStatHighlight } = useContext(StatHighlightContext)
   const wrapperFunc = useCallback(
     (children: ReactNode) => (
       <CardActionArea sx={{ borderRadius: 0 }} onClick={() => onClick?.()}>
@@ -90,6 +92,8 @@ export function CompactWengineCard({
               >
                 <Box
                   component="img"
+                  loading="lazy"
+                  decoding="async"
                   alt="Wengine Image"
                   src={wengineAsset(wengine.key, 'icon')}
                   sx={(theme) => ({
@@ -114,9 +118,9 @@ export function CompactWengineCard({
                 }}
               >
                 <Typography
-                  onMouseEnter={() => setStatHighlight('atk')}
-                  onMouseLeave={() => setStatHighlight('')}
+                  data-stat={mainStatKey}
                   sx={{
+                    ...statHighlightSx(mainStatKey),
                     display: 'flex',
                     alignItems: 'center',
                     fontWeight: 'bold',
@@ -130,10 +134,7 @@ export function CompactWengineCard({
                       width: '110%',
                       height: '150%',
                       borderRadius: 0.5,
-                      backgroundColor: getHighlightRGBA(
-                        isHighlight(statHighlight, 'atk')
-                      ),
-                      transition: 'background-color 0.3s ease-in-out',
+                      ...statOverlaySx,
                     },
                   }}
                 >
@@ -141,7 +142,9 @@ export function CompactWengineCard({
                   <span>{wengineStats[mainStatKey].toFixed()}</span>
                 </Typography>
                 <Typography
+                  data-stat={substatKey}
                   sx={{
+                    ...statHighlightSx(substatKey),
                     display: 'flex',
                     alignItems: 'center',
                     fontWeight: 'bold',
@@ -154,10 +157,7 @@ export function CompactWengineCard({
                       width: '110%',
                       height: '150%',
                       borderRadius: 0.5,
-                      backgroundColor: getHighlightRGBA(
-                        isHighlight(statHighlight, substatKey)
-                      ),
-                      transition: 'background-color 0.3s ease-in-out',
+                      ...statOverlaySx,
                     },
                   }}
                 >
@@ -191,8 +191,13 @@ export function CompactWengineCard({
               <Box sx={{ display: 'flex', alignItems: 'center' }}>
                 {range(1, 5).map((index: number) => (
                   <Box
-                    component={'img'}
+                    component="img"
+                    loading="lazy"
+                    decoding="async"
                     key={`phase-active-${index}`}
+                    alt=""
+                    width={20}
+                    height={21}
                     src={wenginePhaseIcon(
                       index <= wengine.phase ? 'singlePhase' : 'singleNonPhase'
                     )}

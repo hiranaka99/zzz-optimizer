@@ -3,7 +3,6 @@ import { CardThemed, ModalWrapper, SqBadge } from '@genshin-optimizer/common/ui'
 import { handleMultiSelect } from '@genshin-optimizer/common/util'
 import type {
   DiscMainStatKey,
-  DiscSetKey,
   DiscSlotKey,
 } from '@genshin-optimizer/zzz/consts'
 import {
@@ -30,7 +29,7 @@ import {
   Typography,
 } from '@mui/material'
 import { Box } from '@mui/system'
-import { Suspense, useCallback, useContext } from 'react'
+import { Suspense, useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DiscLevelFilter } from './DiscLevelFilter'
 import { DiscSetFilter } from './DiscSetFilter'
@@ -160,7 +159,7 @@ function DiscFilterModal({
               >
                 {t('allowRainbowDesc')}
               </Typography>
-              <SetFilter discBySlot={discsBySlot} disabled={disabled} />
+              <DiscSetFilter discBySlot={discsBySlot} />
             </Stack>
           </Suspense>
         </CardContent>
@@ -230,40 +229,5 @@ function MainStatSelector({
         </Stack>
       </CardContent>
     </CardThemed>
-  )
-}
-
-function SetFilter({
-  discBySlot,
-  disabled,
-}: {
-  discBySlot: Record<DiscSlotKey, ICachedDisc[]>
-  disabled?: boolean
-}) {
-  const { database } = useDatabaseContext()
-  const { optConfigId, optConfig } = useContext(OptConfigContext)
-  const { setFilter2 = [], setFilter4 = [] } = optConfig
-
-  const setSetFilter2 = useCallback(
-    (setFilter2: DiscSetKey[]) => {
-      database.optConfigs.set(optConfigId, { setFilter2 })
-    },
-    [database, optConfigId]
-  )
-  const setSetFilter4 = useCallback(
-    (setFilter4: DiscSetKey[]) => {
-      database.optConfigs.set(optConfigId, { setFilter4 })
-    },
-    [database, optConfigId]
-  )
-  return (
-    <DiscSetFilter
-      discBySlot={discBySlot}
-      disabled={disabled}
-      setFilter2={setFilter2}
-      setFilter4={setFilter4}
-      setSetFilter2={setSetFilter2}
-      setSetFilter4={setSetFilter4}
-    />
   )
 }

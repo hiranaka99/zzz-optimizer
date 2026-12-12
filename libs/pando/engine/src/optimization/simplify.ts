@@ -67,6 +67,9 @@ export function combineConst<I extends OP>(n: AnyNode<I>[]): AnyNode<I>[] {
 }
 
 /** Reuse nodes if they share the same computation with another node */
+export function deduplicate<I extends OP>(n: NumNode<I>[]): NumNode<I>[]
+export function deduplicate<I extends OP>(n: StrNode<I>[]): StrNode<I>[]
+export function deduplicate<I extends OP>(n: AnyNode<I>[]): AnyNode<I>[]
 export function deduplicate<I extends OP>(n: AnyNode<I>[]): AnyNode<I>[] {
   type Key = string | number | undefined | string[] | number[]
   const nodeIds = new Map<AnyNode<I>, number>()
@@ -86,7 +89,7 @@ export function deduplicate<I extends OP>(n: AnyNode<I>[]): AnyNode<I>[] {
       case 'prod':
       case 'min':
       case 'max':
-        key = [op, ...xIds.sort()]
+        key = [op, ...xIds.sort((a, b) => a - b)]
         break
       case 'thres':
       case 'custom':
@@ -97,7 +100,7 @@ export function deduplicate<I extends OP>(n: AnyNode<I>[]): AnyNode<I>[] {
         key = [op, n.ex, ...xIds, ...brIds]
         break
       case 'match':
-        key = [op, n.ex, ...xIds, ...brIds.sort()]
+        key = [op, n.ex, ...xIds, ...brIds.sort((a, b) => a - b)]
         break
       default:
         assertUnreachable(op)

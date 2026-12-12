@@ -241,7 +241,7 @@ These come from the game and mean exactly one thing each. Use them for icons, ch
 ### Neutral
 - **Deep Ink Navy** (`deep-ink-navy`): page background and MUI `paper`.
 - **Night Bar** (`night-bar`): the app bar, the darkest surface. It anchors the top edge.
-- **Footer Ink** (`footer-ink`): the footer band. At 96% opacity with a 6px backdrop blur, it is also the sticky command bar, so content scrolling under the bar stays faintly visible.
+- **Footer Ink** (`footer-ink`): the footer band. The sticky command bar uses the same colour at 96% opacity. It skips backdrop filtering to keep scrolling smooth.
 - **Slate Card** (`slate-card`): the default card (`ZCard`, `CardThemed`), and the fill of filter popovers and the More filters drawer. Its rim is **Slate Card Rim** (`slate-card-rim`), the theme's `light` tone of the card colour.
 - **Sunken Slate** (`sunken-slate`): cards nested inside cards (`bgt="dark"`), such as roadmap milestones and sub-panels, and the disc and W-Engine row cards.
 - **Raised Slate** (`raised-slate`): tiles that sit on a card (`bgt="light"`), such as credit tiles, stat rows and editor groups. It is also the 1px divider under the command bar and under the filter drawer's header. **ZZZ Slate** (`zzz-slate`) is the nearly identical ZZZ-specific border and accent tone.
@@ -256,7 +256,7 @@ White text on Teal Action and on Toggle Green measures about 3:1. That works for
 
 ## Typography
 
-**Body Font:** Inter (self-hosted through `@fontsource/inter`, weights 300 to 900), with `sans-serif` fallback.
+**Body Font:** Inter (self-hosted through `@fontsource-variable/inter`, variable weights 100 to 900), with `sans-serif` fallback.
 
 **Character:** a single neutral grotesque in many weights. Inter stays out of the way so numbers, game names and icons do the talking. Hierarchy comes from size and weight steps in MUI's default scale, not from a second typeface.
 
@@ -288,7 +288,7 @@ White text on Teal Action and on Toggle Green measures about 3:1. That works for
 
 ## Elevation & Depth
 
-The system is flat. `MuiPaper` defaults to elevation 0, so cards and app bars cast no shadow. Depth comes from tonal steps: the page is the darkest navy, cards sit one step lighter, and tiles on cards one step lighter again. A thick rim of the card's own lighter tone marks each panel as an object. The sticky command bar also stays shadowless. It separates from scrolling content with near-opaque Footer Ink, a 6px blur and a 1px Raised Slate divider. The only shadows are MUI's stock contained-button shadows and those on floating layers: menus, popovers, the filter and mobile drawers, modals, and the game tooltip's deep drop shadow (`0 12px 32px rgba(0,0,0,0.55)`).
+The system is flat. `MuiPaper` defaults to elevation 0, so cards and app bars cast no shadow. Depth comes from tonal steps: the page is the darkest navy, cards sit one step lighter, and tiles on cards one step lighter again. A thick rim of the card's own lighter tone marks each panel as an object. The sticky command bar also stays shadowless. It separates from scrolling content with near-opaque Footer Ink and a 1px Raised Slate divider. The only shadows are MUI's stock contained-button shadows and those on floating layers: menus, popovers, the filter and mobile drawers, modals, and the game tooltip's deep drop shadow (`0 12px 32px rgba(0,0,0,0.55)`).
 
 ### Named Rules
 **The Rim, Not Shadow, Rule.** To set a panel apart, step its surface tone or give it the 4px rim. Don't add a box shadow to a resting card.
@@ -326,7 +326,7 @@ Chunky, filled and easy to hit.
 
 ### Command bar (signature)
 `CommandBar` (`libs/zzz/ui/src/Components/CommandBar.tsx`) is the sticky strip under the header on Discs, W-Engines, Characters and Optimize.
-- **Surface:** Footer Ink at 96% opacity, a 6px backdrop blur, a 1px Raised Slate bottom border and 8px vertical padding. It is not a card, so it has no rim and no radius.
+- **Surface** uses Footer Ink at 96% opacity, a 1px Raised Slate bottom border and 8px vertical padding. Keep the edges square and omit the card rim.
 - **Filter pills:** `FilterPopoverButton` is a small outlined pill with a trailing chevron that opens a popover (Slate Card, 380px wide by default) holding one filter control. Idle, it is Steel Grey. With values selected it turns Cobalt, gets a 12% Cobalt wash, and shows a solid Cobalt count badge (18px tall, 11px bold).
 - **More filters:** `FilterDrawerButton` is the same pill with a tune icon. It opens a 480px right-hand drawer in Slate Card holding the page's full filter panel. The drawer has a sticky header with a Subtitle title, a red Reset and a close button.
 - **Active-filter chips:** a second line led by "Filtering" in Body Small secondary text, then one small removable chip per active filter in 45% Header Indigo, then a Clear all text button when more than one filter is on.

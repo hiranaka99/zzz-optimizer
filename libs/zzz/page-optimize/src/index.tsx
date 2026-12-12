@@ -4,7 +4,6 @@ import { ImgIcon, useTitle } from '@genshin-optimizer/common/ui'
 import {
   objKeyMap,
   shouldShowDevComponents,
-  stableArr,
 } from '@genshin-optimizer/common/util'
 import {
   DebugReadProvider,
@@ -19,15 +18,13 @@ import {
 import { characterAsset } from '@genshin-optimizer/zzz/assets'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
-import type {
-  ICachedCharacter,
-  TeamConditional,
-} from '@genshin-optimizer/zzz/db'
+import type { ICachedCharacter, Team } from '@genshin-optimizer/zzz/db'
 import {
   CharacterContext,
   useCharacter,
   useDatabaseContext,
   useTeam,
+  useTeamSlice,
 } from '@genshin-optimizer/zzz/db-ui'
 import {
   getConditional,
@@ -43,7 +40,14 @@ import {
   CommandBar,
 } from '@genshin-optimizer/zzz/ui'
 import { Box, Button, Tab, Tabs } from '@mui/material'
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  Suspense,
+  startTransition,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { CharacterOptDisplay } from './CharacterOptDisplay'
 import { OptTargetRow } from './OptTargetRow'
@@ -78,7 +82,9 @@ function OptimizePageContent({
           >
             <Tabs
               value={tab}
-              onChange={(_e, v: OptimizeTab) => setTab(v)}
+              onChange={(_e, v: OptimizeTab) =>
+                startTransition(() => setTab(v))
+              }
               sx={{
                 minHeight: 32,
                 flexShrink: 0,
@@ -123,52 +129,40 @@ function SetupJumpRow({ keys }: { keys: string[] }) {
   const { t } = useTranslation('page_optimize')
   const [visible, setVisible] = useState<string[]>(keys.slice(0, 1))
   useEffect(() => {
-    let frame = 0
-    const update = () => {
-      frame = 0
+    if (typeof IntersectionObserver === 'undefined') return
+    const root = document.documentElement
+    let observer: IntersectionObserver
+    const observeSections = () => {
+      observer?.disconnect()
+      const style = getComputedStyle(root)
       const barBottom =
-        Number.parseFloat(
-          getComputedStyle(document.documentElement).getPropertyValue(
-            '--zo-header-h'
-          ) || '0'
-        ) +
-        Number.parseFloat(
-          getComputedStyle(document.documentElement).getPropertyValue(
-            '--zo-commandbar-h'
-          ) || '0'
-        )
-      const onScreen = keys.filter((key) => {
-        const rect = document
-          .getElementById(setupSectionId(key))
-          ?.getBoundingClientRect()
-        return (
-          !!rect &&
-          rect.bottom > barBottom + 24 &&
-          rect.top < window.innerHeight - 24
-        )
-      })
-      setVisible((prev) =>
-        prev.length === onScreen.length &&
-        prev.every((key, i) => key === onScreen[i])
-          ? prev
-          : onScreen
+        Number.parseFloat(style.getPropertyValue('--zo-header-h') || '0') +
+        Number.parseFloat(style.getPropertyValue('--zo-commandbar-h') || '0')
+      const onScreen = new Set<string>()
+      observer = new IntersectionObserver(
+        (entries) => {
+          for (const { target, isIntersecting } of entries) {
+            if (isIntersecting) onScreen.add(target.id)
+            else onScreen.delete(target.id)
+          }
+          setVisible(keys.filter((key) => onScreen.has(setupSectionId(key))))
+        },
+        { rootMargin: `-${barBottom + 24}px 0px -24px` }
       )
+      for (const key of keys) {
+        const section = document.getElementById(setupSectionId(key))
+        if (section) observer.observe(section)
+      }
     }
-    const onChange = () => {
-      if (!frame) frame = requestAnimationFrame(update)
-    }
-    update()
-    window.addEventListener('scroll', onChange, { passive: true })
-    window.addEventListener('resize', onChange)
-    // The board re-lays itself out (column count, expanding sections) without
-    // a scroll or window resize; the page height changes when it does.
-    const observer = new ResizeObserver(onChange)
-    observer.observe(document.body)
+    observeSections()
+    // Columns can remount sections, and sticky bar heights change on wrap.
+    const changes = new MutationObserver(observeSections)
+    const board = document.getElementById('opt-setup-board')
+    if (board) changes.observe(board, { childList: true })
+    changes.observe(root, { attributeFilter: ['style'] })
     return () => {
-      window.removeEventListener('scroll', onChange)
-      window.removeEventListener('resize', onChange)
+      changes.disconnect()
       observer.disconnect()
-      if (frame) cancelAnimationFrame(frame)
     }
   }, [keys])
   return (
@@ -213,9 +207,16 @@ function SetupJumpRow({ keys }: { keys: string[] }) {
   )
 }
 
+const teammateKeys = (team?: Team) =>
+  team?.teammates.map((t) => t.characterKey) ?? []
+const frameConditionals = (team?: Team) => team?.frames[0]?.conditionals ?? []
+
 export default function PageOptimize() {
   const { database } = useDatabaseContext()
-  const { optCharKey } = useDataEntryBase(database.dbMeta)
+  const optCharKey = useDataEntryBase(
+    database.dbMeta,
+    (meta) => meta.optCharKey
+  )
   const characterKey = optCharKey ?? allCharacterKeys[0]
   const [show, onShow, onHide] = useBoolState()
   const setCharacterKey = useCallback(
@@ -224,7 +225,7 @@ export default function PageOptimize() {
     [database.dbMeta]
   )
 
-  const { t } = useTranslation(['charNames_gen', 'page_character'])
+  const { t } = useTranslation('charNames_gen')
   // Load tooltip translations
   useTranslation('tooltips_gen')
   const character = useCharacter(characterKey)
@@ -241,10 +242,8 @@ export default function PageOptimize() {
       return charName ? `Optimize - ${charName}` : 'Optimize'
     }, [characterKey, t])
   )
+  const charList = useTeamSlice(team, teammateKeys)
   const srcDstDisplayContextValue = useMemo(() => {
-    const charList =
-      team?.teammates.map((t) => t.characterKey) ?? stableArr<CharacterKey>()
-
     const charDisplay = objKeyMap(charList, (ck) => (
       <CharacterName characterKey={ck} />
     ))
@@ -255,7 +254,7 @@ export default function PageOptimize() {
       showSrcPicker: false,
       showDstPicker: false,
     }
-  }, [team])
+  }, [charList])
 
   const setConditional = useCallback<SetConditionalFunc>(
     (
@@ -291,10 +290,7 @@ export default function PageOptimize() {
     [characterKey]
   )
 
-  const conditionals = useMemo(
-    () => [...(team?.frames[0]?.conditionals ?? stableArr<TeamConditional>())],
-    [team?.frames]
-  )
+  const conditionals = useTeamSlice(team, frameConditionals)
 
   return (
     <Box>

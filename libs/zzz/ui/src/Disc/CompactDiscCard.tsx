@@ -9,7 +9,8 @@ import {
   statKeyToFixed,
   toPercent,
 } from '@genshin-optimizer/common/util'
-import { characterAsset, discDefIcon } from '@genshin-optimizer/zzz/assets'
+import { characterAsset } from '@genshin-optimizer/zzz/assets/characters'
+import { discDefIcon } from '@genshin-optimizer/zzz/assets/discs'
 import type { DiscRarityKey, DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import {
   getDiscMainStatVal,
@@ -23,9 +24,9 @@ import BusinessCenterIcon from '@mui/icons-material/BusinessCenter'
 import { Box, CardActionArea, Skeleton, Typography } from '@mui/material'
 import type { Theme } from '@mui/system'
 import type { ReactNode } from 'react'
-import { Suspense, useCallback, useContext } from 'react'
+import { Suspense, useCallback } from 'react'
 import { ZCard } from '../Components'
-import { getHighlightRGBA, isHighlight, StatHighlightContext } from '../context'
+import { statHighlightSx, statOverlaySx } from '../context'
 import { DiscSetTooltip } from '../GameTooltip'
 import { COMPACT_CARD_HEIGHT_PX, EmptyCompactCard } from '../util'
 
@@ -38,10 +39,6 @@ export function CompactDiscCard({
   slotKey: DiscSlotKey
   onClick?: () => void
 }) {
-  const { statHighlight, setStatHighlight } = useContext(StatHighlightContext)
-  const isHL = disc?.mainStatKey
-    ? isHighlight(statHighlight, disc?.mainStatKey)
-    : false
   const location = disc?.location
 
   const wrapperFunc = useCallback(
@@ -157,10 +154,12 @@ export function CompactDiscCard({
                     >
                       <Box
                         component="img"
+                        loading="lazy"
+                        decoding="async"
                         alt="Disc Piece Image"
                         src={discDefIcon(disc.setKey)}
                         style={{
-                          width: 'auto',
+                          width: '92px',
                           float: 'right',
                           height: '92px',
                         }}
@@ -212,11 +211,11 @@ export function CompactDiscCard({
                   }}
                 >
                   <Typography
-                    onMouseEnter={() => setStatHighlight(disc.mainStatKey)}
-                    onMouseLeave={() => setStatHighlight('')}
+                    data-stat={disc.mainStatKey}
                     variant="subtitle1"
                     noWrap
                     sx={{
+                      ...statHighlightSx(disc.mainStatKey),
                       width: '100%',
                       display: 'flex',
                       alignItems: 'center',
@@ -232,9 +231,7 @@ export function CompactDiscCard({
                         width: '100%',
                         height: '100%',
                         borderRadius: 0.5,
-                        backgroundColor: getHighlightRGBA(isHL),
-                        transition: 'background-color 0.3s ease-in-out',
-                        pointerEvents: 'none',
+                        ...statOverlaySx,
                       },
                     }}
                   >
@@ -292,19 +289,17 @@ function SubstatDisplay({
   rarity: DiscRarityKey
 }) {
   const { key, upgrades } = substat
-  const { statHighlight, setStatHighlight } = useContext(StatHighlightContext)
   if (!upgrades || !key) return null
-  const isHL = isHighlight(statHighlight, key)
   const displayValue = toPercent(
     getDiscSubStatBaseVal(key, rarity) * upgrades,
     key
   ).toFixed(statKeyToFixed(key))
   return (
     <Typography
-      onMouseEnter={() => setStatHighlight(key)}
-      onMouseLeave={() => setStatHighlight('')}
+      data-stat={key}
       variant="subtitle1"
       sx={{
+        ...statHighlightSx(key),
         display: 'flex',
         alignItems: 'center',
         fontWeight: 'bold',
@@ -317,8 +312,7 @@ function SubstatDisplay({
           width: '105%',
           height: '130%',
           borderRadius: 0.5,
-          backgroundColor: getHighlightRGBA(isHL),
-          transition: 'background-color 0.3s ease-in-out',
+          ...statOverlaySx,
         },
       }}
     >

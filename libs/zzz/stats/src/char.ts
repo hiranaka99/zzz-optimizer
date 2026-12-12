@@ -30,7 +30,6 @@ export type CharacterDatum = {
   promotionStats: Array<{ hp: number; atk: number; def: number }>
   coreStats: Array<Partial<Record<BaseStatKey | 'hp_' | 'atk_', number>>>
   skillParams: Record<SkillKey, Record<string, SkillParam[]>>
-  calcedParams: Record<SkillKey, Record<string, CalcedParam[]>>
   coreParams: number[][]
   abilityParams: number[]
   mindscapeParams: number[][]
@@ -41,14 +40,7 @@ export type SkillParam = {
   DamagePercentageGrowth: number
   StunRatio: number
   StunRatioGrowth: number
-  SpRecovery: number
-  SpRecoveryGrowth: number
-  FeverRecovery: number
-  FeverRecoveryGrowth: number
   AttributeInfliction: number
-}
-export type CalcedParam = {
-  formula: string
 }
 
 export function getCharStat(ck: CharacterKey) {

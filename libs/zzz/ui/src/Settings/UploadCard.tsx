@@ -7,8 +7,10 @@ import type {
   ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
 import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
-import { CheckBox, CheckBoxOutlineBlank, FileOpen } from '@mui/icons-material'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
+import CheckBox from '@mui/icons-material/CheckBox'
+import CheckBoxOutlineBlank from '@mui/icons-material/CheckBoxOutlineBlank'
+import FileOpen from '@mui/icons-material/FileOpen'
 import TextSnippetIcon from '@mui/icons-material/TextSnippet'
 import UploadFileIcon from '@mui/icons-material/UploadFile'
 import {
@@ -21,10 +23,23 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material'
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
 const InvisInput = styled('input')({ display: 'none' })
+
+function parseUpload(data: string): IZZZDatabase | string {
+  if (!data) return ''
+  try {
+    const file: IZZZDatabase = JSON.parse(data)
+    if (!file || typeof file !== 'object') return 'uploadCard.error.jsonParse'
+    if (file.format !== 'ZOOD' && file.format !== 'ZOD')
+      return 'uploadCard.error.unknown'
+    return file
+  } catch {
+    return 'uploadCard.error.jsonParse'
+  }
+}
 
 export function UploadCard({
   index,
@@ -36,35 +51,34 @@ export function UploadCard({
   const { databases } = useDatabaseContext()
   const database = databases[index]
   const { t } = useTranslation('page_settings')
-  const [data, setData] = useState('')
+  const [paste, setPaste] = useState('')
+  const [parsed, setParsed] = useState<IZZZDatabase | string>('')
   const [filename, setFilename] = useState('')
   const pendingFile = useRef<FileReader | null>(null)
   const [keepNotInImport, setKeepNotInImport] = useState(false)
   const [ignoreDups, setIgnoreDups] = useState(false)
-  const parsed = useMemo(() => {
-    if (!data) return ''
+  useEffect(() => () => pendingFile.current?.abort(), [])
+  const prepared = useMemo(() => {
+    if (typeof parsed === 'string') return parsed
     try {
-      const file: IZZZDatabase = JSON.parse(data)
-      if (!file || typeof file !== 'object') return 'uploadCard.error.jsonParse'
-      if (file.format !== 'ZOOD' && file.format !== 'ZOD')
-        return 'uploadCard.error.unknown'
-      return file
+      return database.prepareZOODPreview(parsed)
     } catch {
-      return 'uploadCard.error.jsonParse'
+      return 'uploadCard.error.unknown'
     }
-  }, [data])
+  }, [parsed, database])
   const { preview, errorMsg } = useMemo(() => {
-    if (typeof parsed === 'string') return { errorMsg: parsed }
+    if (typeof prepared === 'string') return { errorMsg: prepared }
     try {
       return {
-        preview: database.previewZOOD(parsed, keepNotInImport, ignoreDups),
+        preview: prepared(keepNotInImport, ignoreDups),
       }
     } catch {
       return { errorMsg: 'uploadCard.error.unknown' }
     }
-  }, [parsed, database, keepNotInImport, ignoreDups])
+  }, [prepared, keepNotInImport, ignoreDups])
   const reset = () => {
-    setData('')
+    setParsed('')
+    setPaste('')
     setFilename('')
     onReplace()
   }
@@ -72,11 +86,19 @@ export function UploadCard({
     if (!file) return
     // A previous preview must not remain confirmable under the new filename.
     pendingFile.current?.abort()
-    setData('')
+    setParsed('')
+    setPaste('')
     setFilename(file.name)
     const reader = new FileReader()
     pendingFile.current = reader
-    reader.onload = () => setData(reader.result as string)
+    reader.onload = () => {
+      pendingFile.current = null
+      setParsed(parseUpload(reader.result as string))
+    }
+    reader.onerror = () => {
+      pendingFile.current = null
+      setParsed('uploadCard.error.unknown')
+    }
     reader.readAsText(file)
   }
 
@@ -152,7 +174,7 @@ export function UploadCard({
             <Box sx={{ flexGrow: 1, flexBasis: '10em' }}>
               <Button
                 fullWidth
-                disabled={!data}
+                disabled={!parsed}
                 color={ignoreDups ? 'primary' : 'success'}
                 onClick={() => setIgnoreDups(!ignoreDups)}
                 startIcon={ignoreDups ? <CheckBoxOutlineBlank /> : <CheckBox />}
@@ -175,7 +197,7 @@ export function UploadCard({
             <Box sx={{ flexGrow: 1, flexBasis: '10em' }}>
               <Button
                 fullWidth
-                disabled={!data}
+                disabled={!parsed}
                 color={keepNotInImport ? 'primary' : 'success'}
                 onClick={() => setKeepNotInImport(!keepNotInImport)}
                 startIcon={
@@ -199,11 +221,12 @@ export function UploadCard({
             mb: 2,
             resize: 'vertical',
           }}
-          value={data}
+          value={paste}
           onChange={(e) => {
             pendingFile.current?.abort()
             setFilename('')
-            setData(e.target.value)
+            setPaste(e.target.value)
+            setParsed(parseUpload(e.target.value))
           }}
         />
         {preview ? <ZOODUploadInfo {...preview} /> : errorMsg && t(errorMsg)}

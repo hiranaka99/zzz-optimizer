@@ -1,6 +1,6 @@
 import type { GeneralAutocompleteOption } from '@genshin-optimizer/common/ui'
 import { GeneralAutocomplete, ImgIcon } from '@genshin-optimizer/common/ui'
-import { wengineAsset } from '@genshin-optimizer/zzz/assets'
+import { wengineAsset } from '@genshin-optimizer/zzz/assets/wengines'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import { allWengineKeys } from '@genshin-optimizer/zzz/consts'
 import type { AutocompleteProps } from '@mui/material'

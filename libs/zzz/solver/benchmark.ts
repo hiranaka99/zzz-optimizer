@@ -3,14 +3,18 @@ import { createHash } from 'node:crypto'
 import { objKeyMap } from '@genshin-optimizer/common/util'
 import { buildCount, Solver } from '@genshin-optimizer/game-opt/solver'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
+import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
 import {
-  type ICachedDisc,
   maxedDevWengine,
   randomDevDisc,
-} from '@genshin-optimizer/zzz/db'
+} from '@genshin-optimizer/zzz/db/devData'
 import { zzzCalculatorWithValues } from '@genshin-optimizer/zzz/formula'
 import { rainbowFilter } from './src/filters'
-import { createSolverConfig } from './src/index'
+import {
+  type CreateSolverConfigArgs,
+  createOptimizeConfig,
+  createSolverConfig,
+} from './src/index'
 
 // Measure synchronous setup only. No worker startup, cloning or computation.
 globalThis.Worker = class {
@@ -46,7 +50,7 @@ function benchmark(size: number) {
     setFilter2: [],
     setFilter4: [],
   }
-  const cfg = createSolverConfig({
+  const args: CreateSolverConfigArgs = {
     ...choices,
     characterKey: 'Anby',
     calc: zzzCalculatorWithValues([]),
@@ -64,14 +68,16 @@ function benchmark(size: number) {
     numWorkers: 1,
     numOfBuilds: 5,
     setProgress: () => {},
-  })
+  }
+  const cfg = createSolverConfig(args)
+  const groupedConfig = createOptimizeConfig({ ...args, allowRainbow: false })!
 
   const grouped = []
   for (let run = -2; run < 7; run++) {
     const start = performance.now()
     const filter = rainbowFilter(choices)!
     const prepared = performance.now()
-    const solver = new Solver({ ...cfg, filter })
+    const solver = new Solver({ ...groupedConfig, filter })
     const end = performance.now()
     if (run >= 0)
       grouped.push({

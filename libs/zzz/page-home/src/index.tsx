@@ -10,19 +10,23 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material'
-import { useEffect, useState } from 'react'
+import { lazy, startTransition, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import ReactMarkdown from 'react-markdown'
-import remarkGfm from 'remark-gfm'
 import { IntroCard } from './IntroCard'
 import QuickLinksCard from './QuickLinksCard'
 import { Roadmap } from './Roadmap'
 import TeamCard from './TeamCard'
 
 declare const __VERSION__: string
+const ReleaseMarkdown = lazy(() =>
+  import('./ReleaseMarkdown.js').then(({ ReleaseMarkdown }) => ({
+    default: ReleaseMarkdown,
+  }))
+)
+
 export default function PageHome() {
   const theme = useTheme()
-  const lg = useMediaQuery(theme.breakpoints.up('lg'))
+  const lg = useMediaQuery(theme.breakpoints.up('lg'), { noSsr: true })
   if (lg)
     return (
       <Box sx={{ my: 1 }}>
@@ -75,21 +79,37 @@ export default function PageHome() {
     )
 }
 
+let notesRequest: Promise<string> | undefined
+
+async function fetchNotes(): Promise<string> {
+  const version = __VERSION__.replace(/^(\d+)\.(\d+)\.\d+$/, '$1.$2.0')
+  const response = await fetch(
+    process.env['NX_URL_GITHUB_API_GO_RELEASES'] + version
+  )
+  if (!response.ok) throw new Error(response.statusText)
+  const release = await response.json()
+  return release.body ?? ''
+}
+
 function PatchNotesCard() {
   const { t } = useTranslation('page_home')
-  const [{ isLoaded, text }, setState] = useState({ isLoaded: false, text: '' })
+  const [text, setText] = useState<string | null>()
   useEffect(() => {
-    const regex = /^(\d+)\.(\d+)\.(\d+)$/
-    const minorVersion = __VERSION__.replace(regex, `$1.$2.${0}`)
-    fetch(process.env['NX_URL_GITHUB_API_GO_RELEASES'] + minorVersion)
-      .then((res) => res.arrayBuffer())
-      .then((buffer) => {
-        const decoder = new TextDecoder('utf-8')
-        const data = decoder.decode(buffer)
-        const release = JSON.parse(data)
-        setState({ isLoaded: true, text: release.body })
-      })
-      .catch((err) => console.log(`Error: ${err.message}`))
+    let active = true
+    notesRequest ??= fetchNotes()
+    notesRequest.then(
+      (body) => {
+        // Keep the mounted loading message until the markdown chunk is ready.
+        if (active) startTransition(() => setText(body))
+      },
+      () => {
+        notesRequest = undefined // Retry on a subsequent visit.
+        if (active) setText(null)
+      }
+    )
+    return () => {
+      active = false
+    }
   }, [])
 
   return (
@@ -104,11 +124,9 @@ function PatchNotesCard() {
         sx={{ padding: '16px 16px 0 16px' }}
       />
       <CardContent>
-        {isLoaded ? (
-          <ReactMarkdown remarkPlugins={[remarkGfm]}>{text}</ReactMarkdown>
-        ) : (
-          'Loading...'
-        )}
+        {text === undefined && t('patchNotes.loading')}
+        {text === null && t('patchNotes.unavailable')}
+        {text && <ReleaseMarkdown text={text} />}
       </CardContent>
     </CardThemed>
   )

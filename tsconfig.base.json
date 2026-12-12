@@ -67,11 +67,22 @@
       ],
       "@genshin-optimizer/pando/engine": ["./libs/pando/engine/src/index.ts"],
       "@genshin-optimizer/zzz/assets": ["./libs/zzz/assets/src/index.ts"],
+      "@genshin-optimizer/zzz/assets/characters": [
+        "./libs/zzz/assets/src/characters.ts"
+      ],
+      "@genshin-optimizer/zzz/assets/common": [
+        "./libs/zzz/assets/src/commonAssets.ts"
+      ],
+      "@genshin-optimizer/zzz/assets/discs": ["./libs/zzz/assets/src/discs.ts"],
+      "@genshin-optimizer/zzz/assets/wengines": [
+        "./libs/zzz/assets/src/wengines.ts"
+      ],
       "@genshin-optimizer/zzz/assets-data": [
         "./libs/zzz/assets-data/src/index.ts"
       ],
       "@genshin-optimizer/zzz/consts": ["./libs/zzz/consts/src/index.ts"],
       "@genshin-optimizer/zzz/db": ["./libs/zzz/db/src/index.ts"],
+      "@genshin-optimizer/zzz/db/devData": ["./libs/zzz/db/src/devData.ts"],
       "@genshin-optimizer/zzz/db-ui": ["./libs/zzz/db-ui/src/index.ts"],
       "@genshin-optimizer/zzz/disc-scanner": [
         "./libs/zzz/disc-scanner/src/index.ts"
@@ -87,7 +98,13 @@
       "@genshin-optimizer/zzz/formula-ui": [
         "./libs/zzz/formula-ui/src/index.ts"
       ],
+      "@genshin-optimizer/zzz/formula-ui/roster-editor": [
+        "./libs/zzz/formula-ui/src/char/RosterEditor.tsx"
+      ],
       "@genshin-optimizer/zzz/i18n": ["./libs/zzz/i18n/src/index.ts"],
+      "@genshin-optimizer/zzz/i18n/translate": [
+        "./libs/zzz/i18n/src/Translate.tsx"
+      ],
       "@genshin-optimizer/zzz/i18n-node": ["./libs/zzz/i18n-node/src/index.ts"],
       "@genshin-optimizer/zzz/localization": [
         "./libs/zzz/localization/src/index.ts"
@@ -113,11 +130,39 @@
       "@genshin-optimizer/zzz/schema": ["./libs/zzz/schema/src/index.ts"],
       "@genshin-optimizer/zzz/solver": ["./libs/zzz/solver/src/index.ts"],
       "@genshin-optimizer/zzz/stats": ["./libs/zzz/stats/src/index.ts"],
+      "@genshin-optimizer/zzz/stats/wengine": [
+        "./libs/zzz/stats/src/wengine.ts"
+      ],
       "@genshin-optimizer/zzz/svgicons": ["./libs/zzz/svgicons/src/index.ts"],
       "@genshin-optimizer/zzz/theme": ["./libs/zzz/theme/src/index.ts"],
       "@genshin-optimizer/zzz/ui": ["./libs/zzz/ui/src/index.tsx"],
       "@genshin-optimizer/zzz/ui/card": [
         "./libs/zzz/ui/src/Components/ZCard.tsx"
+      ],
+      "@genshin-optimizer/zzz/ui/character": [
+        "./libs/zzz/ui/src/Character/index.tsx"
+      ],
+      "@genshin-optimizer/zzz/ui/command-bar": [
+        "./libs/zzz/ui/src/Components/CommandBar.tsx"
+      ],
+      "@genshin-optimizer/zzz/ui/disc": ["./libs/zzz/ui/src/Disc/index.tsx"],
+      "@genshin-optimizer/zzz/ui/disc-editor": [
+        "./libs/zzz/ui/src/Disc/DiscEditor/index.tsx"
+      ],
+      "@genshin-optimizer/zzz/ui/inventory-grid": [
+        "./libs/zzz/ui/src/Components/InventoryGrid.tsx"
+      ],
+      "@genshin-optimizer/zzz/ui/location": [
+        "./libs/zzz/ui/src/Character/LocationAutocomplete.tsx"
+      ],
+      "@genshin-optimizer/zzz/ui/settings": [
+        "./libs/zzz/ui/src/Settings/index.tsx"
+      ],
+      "@genshin-optimizer/zzz/ui/toggles": [
+        "./libs/zzz/ui/src/toggles/index.ts"
+      ],
+      "@genshin-optimizer/zzz/ui/wengine": [
+        "./libs/zzz/ui/src/Wengine/index.ts"
       ],
       "@genshin-optimizer/zzz/util": ["./libs/zzz/util/src/index.ts"],
       "@genshin-optimizer/zzz/zood": ["./libs/zzz/zood/src/index.ts"]

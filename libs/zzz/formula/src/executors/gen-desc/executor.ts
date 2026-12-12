@@ -5,6 +5,7 @@ import {
   extractFormulaMetadata,
 } from '@genshin-optimizer/game-opt/formula'
 import { workspaceRoot } from '@nx/devkit'
+import { compactCatalog } from '../../compactCatalog'
 import { data } from '../../data'
 import type { Tag } from '../../data/util'
 import type { CatalogListing } from '../../formulaCatalogBuild'
@@ -45,6 +46,8 @@ export default async function runExecutor(
       ) {
         const sheet = tag.sheet!
         const abilityName = value.tag['name']!
+        // Numbered hits are already indexed with all dimensions in the catalog.
+        if (/_(?:aftershock)?\d+$/.test(abilityName)) return undefined
         const q = value.tag['q']!
         const metaKey = provisionalFormulaMetaKey(abilityName, q)
         return {
@@ -155,9 +158,9 @@ export const ${name} = ${JSON.stringify(sheets[key] ?? {})} as const
   }
   files[path.join(root, 'formulaCatalog.ts')] = `
 // WARNING: Generated file, do not modify
-import type { FormulaCatalog } from '../formulaRef'
+import { expandCatalog } from '../compactCatalog'
 
-export const formulaCatalog = ${JSON.stringify(formulaCatalog)} as FormulaCatalog
+export const formulaCatalog = expandCatalog(${JSON.stringify(compactCatalog(formulaCatalog))})
 `
   await formatAndWriteFiles(files)
 

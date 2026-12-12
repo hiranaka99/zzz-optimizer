@@ -9,7 +9,7 @@ Pick a **model engine** first: an existing W-Engine with the same specialty and 
 1. **Keys.** Add the key to `allWengineKeys` in `libs/zzz/consts/src/wengine.ts`. Add `'<id>': '<Key>'` to `libs/zzz/dm/src/dm/wengine/consts.ts`. The id and key are in `wengineIdMap.json` next to it. Run `nx run zzz-stats:gen-file` to refresh the map after updating HakushinData.
    _Done when_ both files have the key, in the same order as their neighbours.
 
-2. **Stats.** Run `nx run zzz-stats:gen-file`. It writes `libs/zzz/stats/src/allStat_gen.json` and `libs/zzz/stats/Data/Wengine/<Key>.json`.
+2. **Stats.** Run `nx run zzz-stats:gen-file`. It writes `libs/zzz/stats/src/wengineStat_gen.json` and `libs/zzz/stats/Data/Wengine/<Key>.json`.
    _Done when_ `Data/Wengine/<Key>.json` exists with 5 phases of `params`.
 
 3. **Stat map.** Run `nx g @genshin-optimizer/zzz/stats:gen-map wengine <Key>`. Then name each entry in `libs/zzz/stats/src/mappedStats/wengine/maps/<Key>.ts`.

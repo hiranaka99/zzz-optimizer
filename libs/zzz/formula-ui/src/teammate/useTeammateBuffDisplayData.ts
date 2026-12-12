@@ -8,9 +8,8 @@ import {
   teamBuffListingKey,
 } from '@genshin-optimizer/zzz/formula'
 import { useCallback, useMemo } from 'react'
-import { charSheets } from '../char/sheets'
 import { useZzzCalcContext } from '../hooks'
-import { wengineUiSheets } from '../wengine/sheets'
+import { charSheets, wengineUiSheets } from '../teamSheets'
 import { type DiscDisplay, discDisplaysFromSets } from './discTeamBuffDisplays'
 import {
   buffListingKeysInDocuments,
@@ -66,7 +65,7 @@ export function useTeammateBuffDisplayData({
   const kitDocuments = useMemo(() => {
     // Skip locked mN tabs, then keep only teammate→main relevant rows.
     return filterTeamBuffDocuments(
-      kitDocumentsForMindscape(charSheets[teammateKey], mindscape)
+      kitDocumentsForMindscape(charSheets[teammateKey]!, mindscape)
     )
   }, [teammateKey, mindscape, filterTeamBuffDocuments])
   const wengineDocuments = useMemo(

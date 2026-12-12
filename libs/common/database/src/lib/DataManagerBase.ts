@@ -20,8 +20,25 @@ export class DataManagerBase<
     this.dataKey = goKey
   }
 
-  data: Partial<Record<CacheKey, CacheValue>> = {}
-  listeners: Partial<Record<CacheKey, DataManagerCallback<CacheKey>[]>> = {}
+  data: Partial<Record<CacheKey, CacheValue>> = Object.create(null)
+  private count = 0
+  private nextIndex = 0
+  // Each import reserves IDs in its own growing set, independently of storage.
+  private readonly reservedIndices = new WeakMap<Set<string>, number>()
+  get size() {
+    return this.count
+  }
+  /** Seed an empty preview with its own map of immutable records. */
+  copyFrom(source: this) {
+    this.data = Object.assign(Object.create(null), source.data)
+    this.count = source.count
+    this.nextIndex = source.nextIndex
+    this.cachedKeys = source.cachedKeys
+    this.cachedValues = source.cachedValues
+    this.cachedEntries = undefined
+  }
+  listeners: Partial<Record<CacheKey, DataManagerCallback<CacheKey>[]>> =
+    Object.create(null)
   anyListeners: DataManagerCallback<CacheKey>[] = []
 
   toStorageKey(key: CacheKey): string {
@@ -93,35 +110,56 @@ export class DataManagerBase<
       | ((v: StorageValue) => Partial<StorageValue> | void | false),
     notify = true
   ): boolean {
-    const old = this.getStorage(key)
-    if (typeof valueOrFunc === 'function' && !old) {
-      this.trigger(key, 'invalid', valueOrFunc)
-      return false
-    }
-    const value =
-      typeof valueOrFunc === 'function'
-        ? (valueOrFunc(old) ?? old)
-        : valueOrFunc
+    // A preview can have a frozen record without a backing storage entry.
+    // Update callbacks are allowed to mutate nested objects in their input.
+    const cached = this.data[key]
+    let old = cached ? this.deCache(cached) : undefined
+    let value
+    if (typeof valueOrFunc === 'function') {
+      if (!old) {
+        this.trigger(key, 'invalid', valueOrFunc)
+        return false
+      }
+      old = structuredClone(old)
+      value = valueOrFunc(old) ?? old
+    } else value = valueOrFunc
     if (value === false) return false
     const validated = this.validate({ ...(old ?? {}), ...value }, key)
     if (!validated) {
       this.trigger(key, 'invalid', value)
       return false
     }
+    return this.setValidated(key, validated, !old && notify ? 'new' : 'update')
+  }
+  protected setValidated(
+    key: CacheKey,
+    validated: StorageValue,
+    reason: 'new' | 'update'
+  ) {
     const cached = this.toCache(validated, key)
     if (!cached) {
-      this.trigger(key, 'invalid', value)
+      this.trigger(key, 'invalid', validated)
       return false
     }
-    this.setCached(key, cached)
-    if (!old && notify) this.trigger(key, 'new', cached)
+    this.setCached(key, cached, reason)
     return true
   }
-  setCached(key: CacheKey, cached: CacheValue) {
-    deepFreeze(cached)
-    this.data[key] = cached
+  protected cache(key: CacheKey, cached: CacheValue) {
+    if (!this.data[key]) {
+      this.count++
+      this.cachedKeys = undefined
+    }
+    // Team frame stat tags are six layers deep and shared by import previews.
+    this.data[key] = deepFreeze(cached, 6)
+  }
+  setCached(
+    key: CacheKey,
+    cached: CacheValue,
+    reason: 'new' | 'update' = 'update'
+  ) {
+    this.cache(key, cached)
     this.saveStorageEntry(key, cached)
-    this.trigger(key, 'update', cached)
+    this.trigger(key, reason, cached)
   }
   /** Trigger update event */
   trigger(key: CacheKey, reason: TriggerString, object?: any) {
@@ -141,6 +179,11 @@ export class DataManagerBase<
     const rem = this.data[key]
     if (!rem) return rem
     delete this.data[key]
+    this.count--
+    this.nextIndex = 0
+    this.cachedKeys = undefined
+    this.cachedEntries = undefined
+    this.cachedValues = undefined
     this.removeStorageEntry(key)
 
     if (notify) this.trigger(key, 'remove', rem)
@@ -172,13 +215,20 @@ export class DataManagerBase<
     if (this.dataKey.endsWith('s')) return this.dataKey.slice(0, -1)
     return this.dataKey
   }
-  generateKey(keys: Set<string> = new Set(this.keys)): string {
-    let ind = keys.size
-    let candidate = ''
-    do {
-      candidate = `${this.goKeySingle}_${ind++}`
-    } while (keys.has(candidate))
-    return candidate
+  generateKey(keys?: Set<string>): string {
+    let index = keys
+      ? Math.max(keys.size, this.reservedIndices.get(keys) ?? 0)
+      : Math.max(this.size, this.nextIndex)
+    const prefix = this.goKeySingle
+    while (true) {
+      const key = `${prefix}_${index}`
+      if (keys ? !keys.has(key) : !this.data[key as CacheKey]) {
+        if (keys) this.reservedIndices.set(keys, index)
+        else this.nextIndex = index
+        return key
+      }
+      index++
+    }
   }
 
   clear() {

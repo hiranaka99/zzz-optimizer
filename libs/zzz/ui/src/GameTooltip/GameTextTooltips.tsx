@@ -1,37 +1,17 @@
 import {
   commonDefIcon,
-  discDefIcon,
   mindscapeDefIcon,
-  wengineAsset,
-} from '@genshin-optimizer/zzz/assets'
-import type {
-  CharacterKey,
-  DiscSetKey,
-  SkillKey,
-  WengineKey,
-} from '@genshin-optimizer/zzz/consts'
-import { Translate } from '@genshin-optimizer/zzz/i18n'
-import type { SxProps, Theme, TooltipProps } from '@mui/material'
-import type { ReactNode } from 'react'
+} from '@genshin-optimizer/zzz/assets/common'
+import type { CharacterKey, SkillKey } from '@genshin-optimizer/zzz/consts'
+import { Translate } from '@genshin-optimizer/zzz/i18n/translate'
 import { useTranslation } from 'react-i18next'
-import { DiscSet2p, DiscSet4p, DiscSetName } from '../Disc/DiscTrans'
-import {
-  WengineName,
-  WengineRefineDesc,
-  WengineRefineName,
-} from '../Wengine/WengineTrans'
 import {
   GameTooltip,
   GameTooltipFlavor,
   GameTooltipHeader,
   GameTooltipSection,
+  type TooltipWrapperProps,
 } from './GameTooltip'
-
-type TooltipWrapperProps = {
-  children: ReactNode
-  placement?: TooltipProps['placement']
-  sx?: SxProps<Theme>
-}
 
 type MindscapeLevel = 1 | 2 | 3 | 4 | 5 | 6
 
@@ -187,98 +167,6 @@ function CoreTooltipContent({
       </GameTooltipSection>
       <GameTooltipSection heading={<Translate ns={ns} key18="ability.name" />}>
         <Translate ns={ns} key18="ability.desc" />
-      </GameTooltipSection>
-    </>
-  )
-}
-
-/** W-Engine effect at the given Phase, with the item's own description */
-export function WengineTooltip({
-  wengineKey,
-  phase,
-  ...wrapperProps
-}: TooltipWrapperProps & {
-  wengineKey: WengineKey
-  phase: number
-}) {
-  return (
-    <GameTooltip
-      {...wrapperProps}
-      title={<WengineTooltipContent wengineKey={wengineKey} phase={phase} />}
-    />
-  )
-}
-
-function WengineTooltipContent({
-  wengineKey,
-  phase,
-}: {
-  wengineKey: WengineKey
-  phase: number
-}) {
-  const { t } = useTranslation('ui')
-  return (
-    <>
-      <GameTooltipHeader
-        icon={wengineAsset(wengineKey, 'icon')}
-        title={<WengineName wKey={wengineKey} />}
-        meta={t('phase', { value: phase })}
-      />
-      <GameTooltipSection heading={<WengineRefineName wKey={wengineKey} />}>
-        <WengineRefineDesc wKey={wengineKey} phase={phase} />
-      </GameTooltipSection>
-      <GameTooltipFlavor>
-        <Translate ns={`wengine_${wengineKey}_gen`} key18="desc3" />
-      </GameTooltipFlavor>
-    </>
-  )
-}
-
-/**
- * 2-piece and 4-piece bonuses of a Disc set. With `pieces`, bonuses that
- * aren't active at that piece count are greyed out.
- */
-export function DiscSetTooltip({
-  setKey,
-  pieces,
-  ...wrapperProps
-}: TooltipWrapperProps & {
-  setKey: DiscSetKey
-  pieces?: number
-}) {
-  return (
-    <GameTooltip
-      {...wrapperProps}
-      title={<DiscSetTooltipContent setKey={setKey} pieces={pieces} />}
-    />
-  )
-}
-
-function DiscSetTooltipContent({
-  setKey,
-  pieces,
-}: {
-  setKey: DiscSetKey
-  pieces?: number
-}) {
-  const { t } = useTranslation('disc')
-  return (
-    <>
-      <GameTooltipHeader
-        icon={discDefIcon(setKey)}
-        title={<DiscSetName setKey={setKey} />}
-      />
-      <GameTooltipSection
-        heading={t('setEffectNum', { setNum: 2 })}
-        inactive={pieces !== undefined && pieces < 2}
-      >
-        <DiscSet2p setKey={setKey} />
-      </GameTooltipSection>
-      <GameTooltipSection
-        heading={t('setEffectNum', { setNum: 4 })}
-        inactive={pieces !== undefined && pieces < 4}
-      >
-        <DiscSet4p setKey={setKey} />
       </GameTooltipSection>
     </>
   )

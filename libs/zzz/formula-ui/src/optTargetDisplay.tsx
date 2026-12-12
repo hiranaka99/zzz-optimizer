@@ -5,7 +5,11 @@ import { useSetDebugTarget } from '@genshin-optimizer/game-opt/formula-ui'
 import { commonDefIcon } from '@genshin-optimizer/zzz/assets'
 import { isSkillKey } from '@genshin-optimizer/zzz/consts'
 import type { FormulaRef, Tag } from '@genshin-optimizer/zzz/formula'
-import { lookupFormulaRef } from '@genshin-optimizer/zzz/formula'
+import {
+  isGenericDmgInstName,
+  isMember,
+  lookupFormulaRef,
+} from '@genshin-optimizer/zzz/formula'
 import HelpIcon from '@mui/icons-material/Help'
 import { Box, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
@@ -20,6 +24,7 @@ import {
   talentSheetElementIcon,
   talentSheetElementLabel,
 } from './optPanelSections'
+import { readTeamSheets } from './teamSheets'
 import { st } from './util'
 
 export function OptTargetSelectedLabel({
@@ -35,6 +40,9 @@ export function OptTargetSelectedLabel({
   if (isAbilityFormulaTag(tag)) {
     return <AbilityOptTargetLabel tag={tag} inline={inline} />
   }
+  // A saved target can be displayed outside its team's calculator provider.
+  if (isMember(formulaRef.sheet) && !isGenericDmgInstName(formulaRef.name))
+    readTeamSheets([formulaRef.sheet], [])
   return <TagTitle tag={tag} />
 }
 

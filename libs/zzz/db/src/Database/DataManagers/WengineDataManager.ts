@@ -1,11 +1,9 @@
-import type { CharacterKey, WengineKey } from '@genshin-optimizer/zzz/consts'
+import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import type { IWengine } from '@genshin-optimizer/zzz/zood'
 import { parseWengine } from '@genshin-optimizer/zzz/zood'
-import type { ICachedCharacter } from '../../Interfaces'
 import type { ICachedWengine } from '../../Interfaces/IDbWengine'
 import type { ZzzDatabase } from '../Database'
 import { DataManager } from '../DataManager'
-import { initialCharacterData } from './CharacterDataManager'
 
 export class WengineDataManager extends DataManager<
   string,
@@ -27,17 +25,12 @@ export class WengineDataManager extends DataManager<
     const newWengine = { ...storageObj, id }
     const oldWengine = super.get(id)
     // During initialization of the database, if you import wengines with location without a corresponding character, the char will be generated here.
-    const getWithInit = (cKey: CharacterKey): ICachedCharacter => {
-      if (!this.database.chars.keys.includes(cKey))
-        this.database.chars.set(cKey, initialCharacterData(cKey))
-      return this.database.chars.get(cKey) as ICachedCharacter
-    }
     if (newWengine.location !== oldWengine?.location) {
       const prevChar = oldWengine?.location
-        ? getWithInit(oldWengine.location)
+        ? this.database.chars.getOrCreate(oldWengine.location)
         : undefined
       const newChar = newWengine.location
-        ? getWithInit(newWengine.location)
+        ? this.database.chars.getOrCreate(newWengine.location)
         : undefined
 
       // previously equipped wengine at new location

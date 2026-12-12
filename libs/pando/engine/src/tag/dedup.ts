@@ -17,7 +17,8 @@ export class DedupTags<V = never> {
   /** Object associated with `tag` */
   at(tag: Tag): Leaf<V> {
     const id = this.keys.get(tag)
-    const cur = id.reduce((cur, id) => cur.child(id), this.root)
+    let cur = this.root
+    for (const word of id) cur = cur.child(word)
     if (!cur.leaf) cur.leaf = new Leaf(tag, id, this.keys, cur)
     return cur.leaf
   }
@@ -51,9 +52,9 @@ class Leaf<V> {
   internal: Internal<V>
 
   constructor(tag: Tag, id: TagId, keys: TagMapKeys, internal: Internal<V>) {
-    this.tag = Object.fromEntries(
-      Object.entries(tag).filter(([_, v]) => v !== null && v !== undefined)
-    )
+    this.tag = {}
+    for (const key in tag)
+      if (Object.hasOwn(tag, key) && tag[key] != null) this.tag[key] = tag[key]
     this.id = id
     this.keys = keys
     this.internal = internal

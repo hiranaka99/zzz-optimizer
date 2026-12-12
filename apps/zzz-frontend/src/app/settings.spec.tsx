@@ -1,0 +1,164 @@
+import {
+  DBLocalStorage,
+  SandboxStorage,
+} from '@genshin-optimizer/common/database'
+import { LocalStorageUsageCard } from '@genshin-optimizer/common/react-util'
+import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import { DatabaseProvider } from '@genshin-optimizer/zzz/db-ui'
+import { theme } from '@genshin-optimizer/zzz/theme'
+import { DatabaseCard } from '@genshin-optimizer/zzz/ui'
+import { ThemeProvider } from '@mui/material'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { createInstance } from 'i18next'
+import { I18nextProvider } from 'react-i18next'
+import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import page_settings from '../../../../libs/zzz/localization/assets/locales/en/page_settings.json'
+
+const i18n = createInstance()
+beforeAll(async () => {
+  await i18n.init({ lng: 'en', resources: { en: { page_settings } } })
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+  localStorage.clear()
+})
+
+it('measures UTF-8 storage after render without allocating a Blob per entry', async () => {
+  localStorage.setItem('zzz_dbMeta', '🎵'.repeat(262144))
+  const blob = vi.fn(Blob)
+  vi.stubGlobal('Blob', blob)
+  const reads = vi.spyOn(Storage.prototype, 'getItem')
+  render(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={theme}>
+        <LocalStorageUsageCard />
+      </ThemeProvider>
+    </I18nextProvider>
+  )
+  expect(reads).not.toHaveBeenCalledWith('zzz_dbMeta')
+  expect(await screen.findByText('1.00MB')).toBeTruthy()
+  expect(blob).not.toHaveBeenCalled()
+})
+
+it('previews large file uploads without placing the file in the paste box', async () => {
+  settings()
+  fireEvent.click(screen.getAllByText('Upload')[0])
+  const file = new File(
+    [
+      JSON.stringify({
+        format: 'ZOD',
+        source: 'File preview',
+        padding: 'x'.repeat(2_100_000),
+      }),
+    ],
+    'large.json'
+  )
+  fireEvent.change(document.querySelector('input[type=file]')!, {
+    target: { files: [file] },
+  })
+  expect(await screen.findByText('File preview')).toBeTruthy()
+  const paste = screen.getByRole<HTMLTextAreaElement>('textbox')
+  expect(paste.value.length).toBe(0)
+  fireEvent.click(screen.getByText('Detect Updates/Dupes'))
+  expect(screen.getByText('File preview')).toBeTruthy()
+  fireEvent.change(paste, {
+    target: { value: '{"format":"ZOOD","source":"Pasted"}' },
+  })
+  expect(screen.getByText('Pasted')).toBeTruthy()
+  expect(screen.queryByText('large.json')).toBeNull()
+})
+
+it('downloads a multi-megabyte JSON Blob and restores every disc', {
+  timeout: 20000,
+}, async () => {
+  const source = new ZzzDatabase(2, new SandboxStorage())
+  source.dbMeta.set({ name: 'Music 🎵' })
+  // Long IDs exercise large files without needing thousands of records.
+  for (let i = 0; i < 512; i++) {
+    source.discs.set(`zzz_disc_${i}_${'d'.repeat(4096)}`, {
+      setKey: 'FangedMetal',
+      rarity: 'S',
+      level: 0,
+      slotKey: '1',
+      mainStatKey: 'hp',
+      substats: [],
+      location: '',
+      lock: false,
+      trash: false,
+    })
+  }
+  source.toExtraLocalDB()
+  settings()
+  const createObjectURL = vi.fn((_blob: Blob) => 'blob:backup')
+  const revokeObjectURL = vi.fn()
+  vi.stubGlobal(
+    'URL',
+    class extends URL {
+      static override createObjectURL = createObjectURL
+      static override revokeObjectURL = revokeObjectURL
+    }
+  )
+  const click = vi
+    .spyOn(HTMLAnchorElement.prototype, 'click')
+    .mockImplementation(() => {})
+  fireEvent.click(screen.getAllByText('Download')[1])
+  expect(createObjectURL).toHaveBeenCalledOnce()
+  const [blob] = createObjectURL.mock.calls[0]
+  expect(blob.size).toBeGreaterThan(2_000_000)
+  expect(blob.type).toContain('application/json')
+  expect(click.mock.contexts[0]).toMatchObject({
+    href: 'blob:backup',
+    download: expect.stringMatching(/^Music_🎵_.*\.json$/),
+    isConnected: false,
+  })
+  await waitFor(() =>
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:backup')
+  )
+  const reader = new FileReader()
+  const contents = new Promise<string>((resolve, reject) => {
+    reader.onload = () => resolve(reader.result as string)
+    reader.onerror = reject
+  })
+  reader.readAsText(blob)
+  const restored = new ZzzDatabase(1, new SandboxStorage())
+  restored.importZOOD(JSON.parse(await contents), false, false)
+  expect(restored.dbMeta.get().name).toBe('Music 🎵')
+  expect(restored.exportZOOD().discs).toEqual(source.exportZOOD().discs)
+})
+
+function settings() {
+  return render(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={theme}>
+        <DatabaseProvider>
+          <DatabaseCard />
+        </DatabaseProvider>
+      </ThemeProvider>
+    </I18nextProvider>
+  )
+}
+
+it('flushes the live backup on Settings access and opens only the inactive slot being renamed', () => {
+  const active = new ZzzDatabase(1, new DBLocalStorage(localStorage))
+  active.dbMeta.set({ name: 'Active' })
+  for (const slot of [2, 3, 4] as const) {
+    const db = new ZzzDatabase(slot, new SandboxStorage())
+    db.dbMeta.set({ name: `Saved ${slot}` })
+    db.toExtraLocalDB()
+  }
+  const reads = vi.spyOn(Storage.prototype, 'getItem')
+  const view = settings()
+  expect(localStorage.getItem('zzz_extraDatabase_1')).toBeTruthy()
+  const name = screen.getByDisplayValue('Saved 2')
+  expect(reads).not.toHaveBeenCalledWith('zzz_extraDatabase_2')
+  fireEvent.change(name, { target: { value: 'Renamed' } })
+  fireEvent.blur(name)
+  expect(reads).toHaveBeenCalledWith('zzz_extraDatabase_2')
+  expect(reads).not.toHaveBeenCalledWith('zzz_extraDatabase_3')
+  expect(reads).not.toHaveBeenCalledWith('zzz_extraDatabase_4')
+  view.unmount()
+  settings()
+  expect(screen.getByDisplayValue('Renamed')).toBeTruthy()
+})

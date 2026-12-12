@@ -4,6 +4,10 @@ import { build, normalizePath, version } from 'vite'
 
 // The app's Vite config resolves its static copy targets from this directory.
 process.chdir('apps/zzz-frontend')
+// A synthetic value catches wholesale environment substitution without
+// inspecting or printing any real build-host settings.
+const marker = 'zzz-unrelated-environment-value'
+process.env.ZZZ_BUILD_TEST = marker
 const { output } = await build({
   mode: 'production',
   logLevel: 'error',
@@ -69,21 +73,70 @@ function report(label, files) {
   }
   console.log(label, { chunks: files.size, bytes, gzip })
 }
-report('Startup', startup)
+// Follow only the route entry, not every dynamic import in that directory.
+// In particular, Home does not request the parser until it has release notes.
 const routes = new Set()
+const pages = new Map()
 for (const chunk of chunks.values()) {
-  if (chunk.isDynamicEntry) {
-    const source = normalizePath(chunk.facadeModuleId ?? chunk.fileName)
-      .split('/libs/')
-      .at(-1)
-    const files = staticImports([chunk.fileName]).difference(startup)
-    if (source.startsWith('zzz/page-')) {
-      for (const file of files) routes.add(file)
-    }
-    report(`After home: ${source} (${chunk.fileName})`, files)
-  }
+  if (!chunk.isDynamicEntry) continue
+  const source = normalizePath(chunk.facadeModuleId ?? chunk.fileName)
+  const page = source.match(/\/libs\/zzz\/page-([^/]+)\/src\/index\.tsx?$/)?.[1]
+  if (!page) continue
+  const files = staticImports([chunk.fileName])
+  pages.set(page, files)
+  for (const file of files) routes.add(file)
 }
+const home = startup.union(pages.get('home') ?? new Set())
+const roster = startup.union(pages.get('characters') ?? new Set())
+report('Startup', startup)
+report('Startup including Home before release notes', home)
+for (const [page, files] of pages)
+  if (page !== 'home') report(`After home: ${page}`, files.difference(home))
 if (process.argv.includes('--check')) {
+  for (const page of [
+    'home',
+    'characters',
+    'wengines',
+    'discs',
+    'settings',
+    'optimize',
+  ])
+    assert(pages.has(page), `Missing lazy route: ${page}`)
+  for (const chunk of chunks.values())
+    assert(
+      !chunk.code.includes(marker),
+      `Build environment leaked into ${chunk.fileName}`
+    )
+  function checkModules(files, pattern, message) {
+    for (const file of files)
+      for (const id of chunks.get(file).moduleIds)
+        assert(!pattern.test(normalizePath(id)), `${message}: ${id} in ${file}`)
+  }
+  checkModules(
+    home,
+    /\/node_modules\/(react-markdown|remark-gfm)\//,
+    'Eager release notes parser'
+  )
+  checkModules(
+    home.union(pages.get('settings')),
+    /\/zzz\/stats\/src\/\w+_gen\.json/,
+    'Game stats reached Home or Settings'
+  )
+  checkModules(
+    pages.get('wengines'),
+    /\/zzz\/stats\/src\/(allStat_gen\.json|mappedStats\/char\/)/,
+    'Agent stats reached the W-Engine inventory'
+  )
+  checkModules(
+    roster,
+    /\/zzz\/(formula\/src\/calculator\.ts$|stats\/src\/mappedStats\/)/,
+    'Eager roster calculator or skill mappings'
+  )
+  checkModules(
+    pages.get('optimize'),
+    /\/page-optimize\/src\/Optimize\/index\.tsx$/,
+    'Search controls reached Setup before the first tab visit'
+  )
   const formulaFiles = [...startup]
     .flatMap((file) => chunks.get(file).moduleIds)
     .map(normalizePath)

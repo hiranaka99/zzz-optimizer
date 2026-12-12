@@ -11,9 +11,10 @@ import {
 } from '../node'
 import type { Monotonicity, Range } from '../util'
 import { ArrayMap, assertUnreachable, customOps, isDebug } from '../util'
+import { computeNodeRanges, RangePlan } from './ranges'
 import { simplify } from './simplify'
 
-const { arithmetic, branching } = calculation
+const { branching } = calculation
 
 type OP = Exclude<TaggedOP, 'tag' | 'dtag' | 'vtag'>
 
@@ -48,6 +49,7 @@ type PruneResult<I extends OP, ID> = {
  * @param dynTagCat Tag category used by `compile` in the actual computation
  * @param minimum Minimum values for min constraint nodes.
  * @param topN The number of top builds to keep.
+ * @param ranks Original per-slot candidate order when equal scores must keep earlier builds.
  * @returns
  *    A new values for `nodes`, `candidates`, and `minimum`. The returned values are incompatible
  *    with the passed-in arguments (DO NOT mix them). Candidates may also change, so all related
@@ -59,15 +61,18 @@ export function prune<I extends OP, ID>(
   candidates: Candidate<ID>[][],
   dynTagCat: string,
   minimum: number[],
-  topN: number
+  topN: number,
+  ranks?: ReadonlyMap<ID, number>[]
 ): PruneResult<I, ID> {
   const state = new State(nodes, minimum, candidates, dynTagCat)
+  if (candidates.some((slot) => !slot.length)) return state.reject()
   while (state.progress) {
     state.progress = false
+    if (state.infeasible()) return state.reject()
     pruneBranches(state)
-    pruneRange(state, 1)
+    if (!pruneRange(state, 1)) return state
     reaffine(state)
-    pruneBottom(state, topN)
+    pruneBottom(state, topN, ranks)
   }
   state.nodes = simplify(state.nodes)
   return state
@@ -94,6 +99,17 @@ export class State<I extends OP, ID> implements PruneResult<I, ID> {
     this.minimum = minimum
     this.#candidates = candidates
     this.cat = cat
+  }
+
+  infeasible() {
+    const ranges = this.nodeRanges
+    return this.minimum.some((m, i) => ranges.get(this.nodes[i])!.max < m)
+  }
+
+  reject() {
+    this.candidates = this.candidates.map(() => [])
+    this.progress = false
+    return this
   }
 
   get nodes(): NumNode<I>[] {
@@ -184,17 +200,26 @@ export function pruneBranches<ID>(state: State<OP, ID>) {
  * - Remove top-level nodes whose `minimum` requirements are met by every build
  */
 export function pruneRange<ID>(state: State<OP, ID>, numReq: number) {
+  if (state.candidates.some((slot) => !slot.length) || state.infeasible()) {
+    state.reject()
+    return false
+  }
   const { nodeRanges, minimum: oldMin, cat } = state
   const candidates = [...state.candidates]
   const cndRanges = [...state.cndRanges]
 
   const nodes: NumNode<OP>[] = []
   const minimum: number[] = []
-  let hasNonTrivialConstraint = false
+  const active: NumNode<OP>[] = []
+  const limits: number[] = []
   state.nodes.forEach((n, i) => {
     if (i < oldMin.length) {
-      if (oldMin[i] > nodeRanges.get(n)!.min) hasNonTrivialConstraint = true
-      else if (i >= numReq) return
+      if (oldMin[i] <= nodeRanges.get(n)!.min) {
+        if (i >= numReq) return
+      } else {
+        active.push(n)
+        limits.push(oldMin[i])
+      }
       minimum.push(oldMin[i])
     }
     nodes.push(n)
@@ -204,35 +229,59 @@ export function pruneRange<ID>(state: State<OP, ID>, numReq: number) {
     state.minimum = minimum
   }
 
-  if (!hasNonTrivialConstraint) return
+  if (!active.length) return true
+  const plan = new RangePlan(active, cat)
+  const roots = active.map((n) => plan.indices.get(n)!)
 
   let progress = false
-  candidates.forEach((cnds, i) => {
-    const oldCndRange = cndRanges[i]
+  for (const [i, cnds] of candidates.entries()) {
+    plan.prepare(cndRanges, i)
     const newCnds = cnds.filter((c) => {
-      cndRanges[i] = computeCndRanges([c])
-      const ranges = computeNodeRanges(nodes, cat, cndRanges)
-      return minimum.every((m, i) => ranges.get(nodes[i])!.max >= m)
+      plan.evaluate(c)
+      for (let j = 0; j < roots.length; j++)
+        if (plan.maxs[roots[j]] < limits[j]) return false
+      return true
     })
+    if (!newCnds.length) {
+      state.reject()
+      return false
+    }
     if (newCnds.length !== cnds.length) {
       candidates[i] = newCnds
       cndRanges[i] = computeCndRanges(newCnds)
       progress = true
-    } else cndRanges[i] = oldCndRange
-  })
+    }
+  }
   if (progress) {
     state.candidates = candidates
     state.cndRanges = cndRanges
   }
+  return true
 }
 
 /** Remove candidates that are never in the `topN` builds */
-export function pruneBottom<ID>(state: State<OP, ID>, topN: number) {
+export function pruneBottom<ID>(
+  state: State<OP, ID>,
+  topN: number,
+  ranks?: ReadonlyMap<ID, number>[]
+) {
+  if (state.candidates.every((slot) => slot.length <= topN)) return
   const monotonicities = [...state.monotonicities]
-  type Val = { incomp: number[]; inc: Record<string, number>; c: Candidate<ID> }
-  const vals = state.candidates.map((comp) =>
-    comp.map((c) => {
-      const out: Val = { incomp: [], inc: {}, c }
+  type Val = {
+    incomp: number[]
+    inc: Record<string, number>
+    c: Candidate<ID>
+    rank: number
+  }
+  const candidates = state.candidates.map((comp, slot) => {
+    if (comp.length <= topN) return comp
+    const vals = comp.map((c) => {
+      const out: Val = {
+        incomp: [],
+        inc: {},
+        c,
+        rank: ranks?.[slot].get(c.id) ?? 0,
+      }
       for (const [cat, m] of monotonicities)
         if (m.inc)
           out.inc[cat] = c[cat] ?? 0 // increasing
@@ -241,16 +290,10 @@ export function pruneBottom<ID>(state: State<OP, ID>, topN: number) {
         else out.incomp.push(c[cat] ?? 0) // incomparable
       return out
     })
-  )
-  const sample = vals[0][0]
-  if (sample === undefined) return
-  const cats = Object.keys(sample.inc)
-  const revCats = [...cats].reverse()
-  const hasIncomp = !!sample.incomp.length
-
-  const candidates = vals.map((vals) => {
+    const cats = Object.keys(vals[0].inc)
+    const revCats = [...cats].reverse()
     const groups = new ArrayMap<number, Val[]>()
-    if (hasIncomp) {
+    if (vals[0].incomp.length) {
       vals.forEach((val) => {
         const ref = groups.ref(val.incomp)
         if (ref.value) ref.value.push(val)
@@ -258,25 +301,29 @@ export function pruneBottom<ID>(state: State<OP, ID>, topN: number) {
       })
     } else groups.ref([]).value = vals
 
-    return [...groups.values()].flatMap((vals) => {
-      vals.sort(({ inc: a }, { inc: b }) => {
-        const cat = revCats.find((cat) => a[cat] !== b[cat])
-        return cat === undefined ? 0 : b[cat] - a[cat] // assume non-NaN
+    return [...groups.values()]
+      .flatMap((vals) => {
+        vals.sort(({ inc: a, rank: i }, { inc: b, rank: j }) => {
+          const cat = revCats.find((cat) => a[cat] !== b[cat])
+          return cat === undefined ? i - j : b[cat] - a[cat] // assume non-NaN
+        })
+        return vals.filter(({ inc, rank }, i) => {
+          let betterCount = 0
+          for (let j = 0, extra = i - topN; j <= extra + betterCount; j++) {
+            // Monotonicity is weak. Even strictly better stats can tie on a cap.
+            if (vals[j].rank > rank) continue
+            const other = vals[j].inc
+            if (cats.every((cat) => other[cat] >= inc[cat]))
+              if (++betterCount >= topN) return false
+          }
+          return true
+        })
       })
-      return vals.filter(({ inc }, i) => {
-        let betterCount = 0
-        for (let j = 0, extra = i - topN; j <= extra + betterCount; j++) {
-          const other = vals[j].inc
-          if (cats.every((cat) => other[cat] >= inc[cat]))
-            if (++betterCount >= topN) return false
-        }
-        return true
-      })
-    })
+      .map((val) => val.c)
   })
 
   if (candidates.some((cnds, i) => cnds.length !== state.candidates[i].length))
-    state.candidates = candidates.map((cnds) => cnds.map((val) => val.c))
+    state.candidates = candidates
 }
 
 const offset = Symbol()
@@ -365,20 +412,21 @@ export function reaffine<ID>(state: State<OP, ID>) {
   }
 
   const weightNodes = new Map<Weight, NumNode<OP>>()
+  const columns = new Map<string, [string, number][]>()
   for (const [w, name] of readNames) {
     const node = read({ [cat]: name })
     weightNodes.set(w, w[offset] !== 0 ? sum(w[offset], node) : node)
+    // Different offsets can share the same candidate column.
+    if (!columns.has(name)) columns.set(name, Object.entries(w))
   }
   state.candidates = candidates.map((cnds) =>
     cnds.map((c) => {
       const result = { id: c['id'] } as Candidate<ID>
-      readNames.forEach((name, w) => {
-        if (name in result) return // same weight, different offsets
-        result[name] = Object.entries(w).reduce(
-          (acu, [k, v]) => acu + (c[k] ?? 0) * v,
-          0
-        )
-      })
+      for (const [name, terms] of columns) {
+        let value = 0
+        for (const [key, scale] of terms) value += (c[key] ?? 0) * scale
+        result[name] = value
+      }
       return result
     })
   )
@@ -389,132 +437,37 @@ export function reaffine<ID>(state: State<OP, ID>) {
 }
 
 /** Get range assuming any item in `cnds` can be selected */
-function computeCndRanges<ID>(cnds: Candidate<ID>[]): CndRanges[number] {
+export function computeCndRanges<ID>(cnds: Candidate<ID>[]): CndRanges[number] {
   // CAUTION:
   // This is the only place where `id` is treated as non-opaque (comparable)
   // objects. If `c1.id < c2.id` may crash, we have to change the algorithm
   // or exclude `id` specifically. We don't care if the comparison result is
   // gibberish, though, so long as it succeeds.
-  const iter = (cnds as Candidate[]).values()
-  const first: Candidate | undefined = iter.next().value
-  if (!first) return {}
-  const result = Object.fromEntries(
-    Object.entries(first).map(([k, v]) => [k, { min: v, max: v }])
-  )
-  for (const c of iter) {
-    for (const [k, r] of Object.entries(result)) {
-      const v = c[k] ?? 0
-      if (r.min > v) r.min = v
-      if (r.max < v) r.max = v
+  const result: Record<string, Range> = Object.create(null)
+  const counts: Record<string, number> = Object.create(null)
+  for (const c of cnds as Candidate[]) {
+    for (const key in c) {
+      if (!Object.hasOwn(c, key)) continue
+      const value = c[key]
+      const range = result[key]
+      if (!range) {
+        result[key] = { min: value, max: value }
+        counts[key] = 1
+      } else {
+        counts[key]++
+        if (range.min > value) range.min = value
+        if (range.max < value) range.max = value
+      }
     }
-    for (const [k, v] of Object.entries(c))
-      if (!(k in result))
-        result[k] = { min: Math.min(0, v), max: Math.max(0, v) }
   }
-  return result
-}
-
-/** Get possible ranges of each node */
-function computeNodeRanges(
-  nodes: NumNode<OP>[],
-  cat: string,
-  cndRanges: CndRanges
-): NodeRanges {
-  const result = new Map<AnyNode<OP>, Range>()
-  traverse(nodes, (n, visit) => {
-    n.x.forEach(visit)
-    n.br.forEach(visit)
-    const ranges = n.x.map((n) => result.get(n)!)
-    const mins = ranges.map((r) => r.min)
-    const maxs = ranges.map((r) => r.max)
-
-    function cornerRange(
-      op: keyof typeof arithmetic,
-      [x0, x1]: [Range, Range]
-    ): Range {
-      const calc = arithmetic[op]
-      const vals = [
-        calc([x0.min, x1.min]),
-        calc([x0.min, x1.max]),
-        calc([x0.max, x1.min]),
-        calc([x0.max, x1.max]),
-      ]
-      return { min: Math.min(...vals), max: Math.max(...vals) }
-    }
-
-    let r: Range
-    switch (n.op) {
-      case 'const':
-        if (typeof n.ex === 'number') r = { min: n.ex, max: n.ex }
-        else r = { min: Number.NaN, max: Number.NaN }
-        break
-      case 'sum':
-        r = {
-          min: mins.reduce((a, b) => a + b, 0),
-          max: maxs.reduce((a, b) => a + b, 0),
-        }
-        break
-      case 'prod':
-        r = { min: 1, max: 1 }
-        r = ranges.reduce((r, xr) => cornerRange(n.op, [r, xr]), r)
-        break
-      case 'min':
-      case 'max':
-        r = { min: Math[n.op](...mins), max: Math[n.op](...maxs) }
-        break
-      case 'match':
-      case 'thres':
-        r = { min: Math.min(...mins), max: Math.max(...maxs) }
-        break
-      case 'sumfrac':
-        if (mins[0] + mins[1] > 0 || maxs[0] + maxs[1] < 0)
-          r = cornerRange(n.op, ranges as [Range, Range])
-        // Degenerate if `x + c` touches zero
-        else r = { min: Number.NaN, max: Number.NaN }
-        break
-      case 'read': {
-        r = { min: 0, max: 0 }
-        for (const { [n.tag[cat]!]: range } of cndRanges)
-          if (range) {
-            r.min += range.min
-            r.max += range.max
-          }
-        break
-      }
-      case 'subscript': {
-        if (typeof n.ex[0] !== 'number')
-          r = { min: Number.NaN, max: Number.NaN }
-        else {
-          // Note: this assumes there is no NaN in the array
-          r = { min: Number.POSITIVE_INFINITY, max: Number.NEGATIVE_INFINITY }
-          let { min: start, max: last } = result.get(n.br[0])!
-          start = Math.max(0, Math.ceil(start))
-          last = Math.min(last, n.ex.length - 1)
-          for (let i = start; i <= last; i++) {
-            const v = n.ex[i] as number
-            if (r.min > v) r.min = v
-            if (r.max < v) r.max = v
-          }
-          if (r.min > r.max) r = { min: Number.NaN, max: Number.NaN }
-        }
-        break
-      }
-      case 'lookup':
-        // Note: this assumes that `default` branch is never reached if not presented
-        if (Number.isNaN(mins[0]) && Number.isNaN(maxs[0])) {
-          mins.splice(0, 1)
-          maxs.splice(0, 1)
-        }
-        r = { min: Math.min(...mins), max: Math.max(...maxs) }
-        break
-      case 'custom':
-        r = customOps[n.ex]!.range(ranges)
-        break
-      default:
-        assertUnreachable(n)
-    }
-    result.set(n, r)
-  })
+  // Missing stats contribute zero. Account for gaps once per key, including
+  // stats that first appear on a later candidate.
+  for (const key in result) {
+    if (counts[key] === cnds.length) continue
+    const range = result[key]
+    if (range.min > 0) range.min = 0
+    if (range.max < 0) range.max = 0
+  }
   return result
 }
 

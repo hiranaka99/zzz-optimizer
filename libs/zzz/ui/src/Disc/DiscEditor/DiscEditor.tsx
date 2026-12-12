@@ -5,7 +5,7 @@ import {
   statKeyToFixed,
   toPercent,
 } from '@genshin-optimizer/common/util'
-import type { DiscSetKey, DiscSlotKey } from '@genshin-optimizer/zzz/consts'
+import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
 import {
   allDiscSlotKeys,
   discMaxLevel,
@@ -40,7 +40,7 @@ import {
   useTheme,
 } from '@mui/material'
 import { Stack } from '@mui/system'
-import type { ChangeEvent, MouseEvent } from 'react'
+import type { ChangeEvent, MouseEvent, RefObject } from 'react'
 import { Suspense, useCallback, useEffect, useMemo, useReducer } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LocationAutocomplete } from '../../Character/LocationAutocomplete'
@@ -51,6 +51,7 @@ import { DiscSetAutocomplete } from '../DiscSetAutocomplete'
 import type { DiscEditorSnackbarKind } from './DiscEditorSnackbarContext'
 import { useDiscEditorSnackbar } from './DiscEditorSnackbarContext'
 import { DiscScanPanel } from './DiscScanPanel'
+import type { DiscEditorProps } from './index'
 import SubstatInput from './SubstatInput'
 import type { CycleTickResult } from './useGameCapture'
 import { useGameCapture } from './useGameCapture'
@@ -107,19 +108,20 @@ function reducer(
   }
 }
 function useDiscValidation(discFromProp: Partial<ICachedDisc>) {
-  const [{ disc, validatedDisc, errors }, setDisc] = useReducer(reducer, {
-    disc: discFromProp,
-    validatedDisc: undefined,
-    errors: [],
-  })
+  const [{ disc, validatedDisc, errors }, setDisc] = useReducer(
+    reducer,
+    discFromProp,
+    (initial) => reducer({ disc: {} }, initial)
+  )
   if (usePrev(discFromProp) !== discFromProp) setDisc(discFromProp)
 
   return { disc, validatedDisc, errors, setDisc }
 }
 
-export function DiscEditor({
+export function DiscEditorBody({
   disc: discFromProp,
-  show,
+  pending,
+  upload,
   allowUpload,
   onShow,
   onClose,
@@ -127,16 +129,9 @@ export function DiscEditor({
   allowEmpty = false,
   disableSet = false,
   cancelEdit,
-}: {
-  disc: Partial<ICachedDisc>
-  show: boolean
-  allowUpload?: boolean
-  onShow: () => void
-  onClose: () => void
-  allowEmpty?: boolean
-  disableSet?: boolean
-  fixedSlotKey?: DiscSlotKey
-  cancelEdit?: () => void
+}: DiscEditorProps & {
+  pending: RefObject<File[]>
+  upload: RefObject<((files: File[]) => void) | null>
 }) {
   const { t } = useTranslation('disc')
   const { database } = useDatabaseContext()
@@ -183,7 +178,7 @@ export function DiscEditor({
     uploadFiles,
     clearQueue,
     clearScannedData,
-  } = useHandleScanningQueue(onShow, (scanned) => setDisc(scanned))
+  } = useHandleScanningQueue((scanned) => setDisc(scanned))
 
   const isValid = !errors?.length
 
@@ -265,6 +260,11 @@ export function DiscEditor({
     stopGameCapture()
   }, [stopGameCapture])
 
+  const stopScanning = useCallback(() => {
+    stopCapture()
+    clearQueue()
+  }, [stopCapture, clearQueue])
+
   const startCapture = useCallback(async () => {
     await startGameCapture()
   }, [startGameCapture])
@@ -296,12 +296,11 @@ export function DiscEditor({
         e?.preventDefault()
         return
       }
-      stopCapture()
-      clearQueue()
+      stopScanning()
       onClose()
       clearEditor()
     },
-    [t, disc, onClose, clearEditor, clearQueue, stopCapture]
+    [t, disc, onClose, clearEditor, stopScanning]
   )
 
   const onUpload = useCallback(
@@ -314,28 +313,20 @@ export function DiscEditor({
   )
 
   useEffect(() => {
-    const pasteFunc = (e: Event) => {
-      // Don't handle paste if targetting the edit team modal
-      const target = e.target as HTMLElement
-      if (
-        target instanceof HTMLInputElement ||
-        target instanceof HTMLTextAreaElement
-      ) {
-        return
-      }
-
-      uploadFiles((e as ClipboardEvent).clipboardData?.files)
-    }
-
-    allowUpload && window.addEventListener('paste', pasteFunc)
+    upload.current = uploadFiles
+    // Wait for the queue's effects to settle, including Strict Mode's remount.
+    queueMicrotask(() => {
+      if (upload.current === uploadFiles && pending.current.length)
+        uploadFiles(pending.current.splice(0))
+    })
     return () => {
-      if (allowUpload) window.removeEventListener('paste', pasteFunc)
+      upload.current = null
     }
-  }, [uploadFiles, allowUpload])
+  }, [uploadFiles, pending, upload])
 
   return (
     <Suspense fallback={false}>
-      <ModalWrapper open={show} onClose={onCloseModal}>
+      <ModalWrapper open onClose={onCloseModal}>
         <Box>
           <CardThemed bgt="dark">
             <CardHeader
@@ -516,7 +507,7 @@ export function DiscEditor({
                       queueTotal={queueTotal}
                       processedNum={processedNum}
                       scanningNum={scanningNum}
-                      onClearQueue={clearQueue}
+                      onClearQueue={stopScanning}
                     />
                   )}
                 </Grid>
