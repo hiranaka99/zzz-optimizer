@@ -88,6 +88,9 @@
         "./libs/zzz/formula-ui/src/index.ts"
       ],
       "@genshin-optimizer/zzz/i18n": ["./libs/zzz/i18n/src/index.ts"],
+      "@genshin-optimizer/zzz/i18n/translate": [
+        "./libs/zzz/i18n/src/Translate.tsx"
+      ],
       "@genshin-optimizer/zzz/i18n-node": ["./libs/zzz/i18n-node/src/index.ts"],
       "@genshin-optimizer/zzz/localization": [
         "./libs/zzz/localization/src/index.ts"
