@@ -311,6 +311,8 @@ export default function PageWengine() {
         display: 'flex',
         flexDirection: 'column',
         gap: 1,
+        // Let the final row scroll clear of Undo when revealing an equipped copy.
+        paddingBottom: moveNotice ? `${WENGINE_ROW_CARD_HEIGHT_PX}px` : 0,
         '& li:focus': { outline: '2px solid currentColor', outlineOffset: 2 },
       }}
     >
