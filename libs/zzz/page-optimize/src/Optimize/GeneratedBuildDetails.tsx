@@ -19,7 +19,13 @@ import { Box, Button, Stack, Typography } from '@mui/material'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-export function GeneratedBuildDetails({ build }: { build: GeneratedBuild }) {
+export function GeneratedBuildDetails({
+  build,
+  number,
+}: {
+  build: GeneratedBuild
+  number: number
+}) {
   const { t } = useTranslation('page_optimize')
   const character = useCharacterContext()!
   const team = useTeam(character.key)!
@@ -36,6 +42,7 @@ export function GeneratedBuildDetails({ build }: { build: GeneratedBuild }) {
         <ChangedStats equipped={equipped} />
         <Button
           variant="outlined"
+          aria-label={t('buildCalculationSheet', { number })}
           aria-expanded={showSheet}
           endIcon={showSheet ? <ExpandLessIcon /> : <ExpandMoreIcon />}
           onClick={() => setShowSheet((shown) => !shown)}

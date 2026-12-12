@@ -12,14 +12,38 @@ import {
   Popper,
   Skeleton,
 } from '@mui/material'
-import { type Ref, Suspense, useId, useState } from 'react'
+import {
+  type Ref,
+  Suspense,
+  useId,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { TargetPicker } from './TargetPicker'
 
-export function OptSelector({ ref }: { ref?: Ref<HTMLButtonElement> }) {
+export type OptTargetHandle = {
+  focus(): void
+  click(): void
+  getLabel(): string | undefined
+}
+
+export function OptSelector({ ref }: { ref?: Ref<OptTargetHandle> }) {
   const { t } = useTranslation('page_optimize')
   const { ref: currentRef, tag, calcRead } = useResolvedOptTarget()
   const id = useId()
+  const button = useRef<HTMLButtonElement>(null)
+  const label = useRef<HTMLSpanElement>(null)
+  useImperativeHandle(
+    ref,
+    () => ({
+      focus: () => button.current?.focus(),
+      click: () => button.current?.click(),
+      getLabel: () => label.current?.textContent.trim(),
+    }),
+    []
+  )
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null)
   function dismiss() {
     setAnchor(null)
@@ -29,7 +53,7 @@ export function OptSelector({ ref }: { ref?: Ref<HTMLButtonElement> }) {
   return (
     <>
       <Button
-        ref={ref}
+        ref={button}
         id={id}
         aria-haspopup="dialog"
         aria-controls={anchor ? `${id}-picker` : undefined}
@@ -73,7 +97,7 @@ export function OptSelector({ ref }: { ref?: Ref<HTMLButtonElement> }) {
             <Box component="strong" sx={{ flexShrink: 0 }}>
               {t(tag ? 'target' : 'unavailableTarget')}
             </Box>
-            <Box data-target-label sx={{ display: 'contents' }}>
+            <Box component="span" ref={label} sx={{ display: 'contents' }}>
               <OptTargetSelectedLabel formulaRef={currentRef} inline />
             </Box>
             {tag && <OptTargetDebugHelp tag={tag} calcRead={calcRead} />}

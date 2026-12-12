@@ -96,6 +96,15 @@ export function targetTurboVolt(database: ZzzDatabase) {
   })
 }
 
+export function rejectStorageWrite(database: ZzzDatabase, key: string) {
+  const { storage } = database
+  const save = storage.set.bind(storage)
+  return vi.spyOn(storage, 'set').mockImplementation((id, value) => {
+    if (id === key) throw new DOMException('Storage full', 'QuotaExceededError')
+    save(id, value)
+  })
+}
+
 export async function renderOptimize(
   database: ZzzDatabase,
   openBuilds = true,

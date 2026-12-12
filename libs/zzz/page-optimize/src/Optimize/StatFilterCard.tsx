@@ -29,13 +29,13 @@ import {
   CheckBox,
   CheckBoxOutlineBlank,
   DeleteForever,
+  Tune,
 } from '@mui/icons-material'
 import {
   Box,
   Button,
   CardContent,
   Divider,
-  IconButton,
   InputAdornment,
   MenuItem,
   Typography,
@@ -60,7 +60,16 @@ export function StatFilterCard({ disabled = false }: { disabled?: boolean }) {
   return (
     <CardThemed bgt="light" sx={{ minWidth: 0, maxWidth: '100%' }}>
       <CardContent>
-        <Typography component="h2" sx={{ fontWeight: 'bold' }}>
+        <Typography
+          component="h2"
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1,
+            fontWeight: 'bold',
+          }}
+        >
+          <Tune fontSize="small" />
           {t('statLimits.title')}
         </Typography>
       </CardContent>
@@ -288,14 +297,17 @@ function StatFilterItem({
               },
             }}
           />
-          <IconButton
+          <Button
+            size="small"
+            variant="contained"
+            color="error"
             aria-label={t('statLimits.delete', { stat })}
             disabled={disabled}
             onClick={delTarget}
-            sx={{ width: 44, height: 44 }}
+            sx={{ minWidth: 44, height: 44, p: 0 }}
           >
             <DeleteForever />
-          </IconButton>
+          </Button>
         </Box>
       </CardContent>
     </CardThemed>

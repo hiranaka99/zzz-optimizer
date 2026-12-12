@@ -205,7 +205,7 @@ function RuleButtons({
               color: 'text.secondary',
             }}
           >
-            {defaults} ({defaultRules.length})
+            {defaults} (<strong>{defaultRules.length}</strong>)
           </Box>
           {group(defaultRules, defaults)}
         </Box>

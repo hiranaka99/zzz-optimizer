@@ -113,4 +113,14 @@ export class GeneratedBuildListDataManager extends DataManager<
       if (changed) this.set(id, { builds })
     }
   }
+  removeWengine(id: string) {
+    for (const [key, { builds }] of this.entries) {
+      if (!builds.some((build) => build.wengineId === id)) continue
+      this.set(key, {
+        builds: builds.map((build) =>
+          build.wengineId === id ? { ...build, wengineId: undefined } : build
+        ),
+      })
+    }
+  }
 }

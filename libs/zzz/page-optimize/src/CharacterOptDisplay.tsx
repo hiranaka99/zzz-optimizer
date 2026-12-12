@@ -35,6 +35,7 @@ import { BonusStatsSection } from './BonusStats'
 import { CharSheetSection } from './CharSheetsDisplay'
 import { EnemyStatsSection } from './EnemyStats'
 import { EquippedGrid } from './Optimize/EquippedGrid'
+import type { OptTargetHandle } from './OptTargetRow'
 import type { OptimizeTab } from './optimizeSections'
 import {
   setupBoardLayout,
@@ -69,7 +70,7 @@ export function CharacterOptDisplay({
   targetRef,
 }: {
   tab: OptimizeTab
-  targetRef: RefObject<HTMLButtonElement | null>
+  targetRef: RefObject<OptTargetHandle | null>
 }) {
   const { t } = useTranslation('page_optimize')
   return (

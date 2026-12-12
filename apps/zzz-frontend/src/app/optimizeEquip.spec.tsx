@@ -7,11 +7,16 @@ import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
-import { renderOptimize, setupAnby, targetTurboVolt } from './optimizeTestUtils'
+import {
+  rejectStorageWrite,
+  renderOptimize,
+  setupAnby,
+  targetTurboVolt,
+} from './optimizeTestUtils'
 
 afterEach(() => vi.unstubAllGlobals())
 
-async function openBuild(transfer = false) {
+function setupBuild(transfer = false) {
   vi.stubGlobal('Worker', SolverWorker)
   const { database } = setupAnby({
     optWengine: true,
@@ -58,10 +63,15 @@ async function openBuild(transfer = false) {
         substats: [],
       })
     : ''
-  const view = await renderOptimize(database)
+  return { database, discIds, wengineId, oldEngine, oldDisc }
+}
+
+async function openBuild(transfer = false) {
+  const setup = setupBuild(transfer)
+  const view = await renderOptimize(setup.database)
   fireEvent.click(screen.getByRole('button', { name: /^optimize$/i }))
   await screen.findByText(/Build 1:/, {}, { timeout: 10000 })
-  return { database, discIds, wengineId, oldEngine, oldDisc, view }
+  return { ...setup, view }
 }
 
 function equip() {
@@ -176,6 +186,33 @@ it('shows previous transfers, blocks a missing piece on confirm and returns to s
   expect(document.activeElement).toBe(
     screen.getByRole('region', { name: 'Search controls' })
   )
+}, 30000)
+
+it('confirms equip even when swapping out the W-Engine supplying the current hit', async () => {
+  const { database, discIds, wengineId } = setupBuild()
+  // Same live hit as CharCalcProvider.test.tsx, from the 3.4 Cannon Rotor sheet.
+  const key = 'Billy'
+  database.dbMeta.set({ optCharKey: key })
+  database.chars.getOrCreate(key)
+  database.teams.getOrCreate(key)
+  database.wengines.new({ ...initialWengine('CannonRotor'), location: key })
+  const configId = database.optConfigs.new()
+  database.teams.setTeammateOptConfigId(key, key, configId)
+  database.teams.setFrame0(key, {
+    ref: { sheet: 'CannonRotor', name: 'damage', dim: 'standardDmg' },
+  })
+  database.optConfigs.newOrSetGeneratedBuildList(configId, {
+    buildDate: 1,
+    builds: [{ discIds, wengineId, value: 42 }],
+  })
+  await renderOptimize(database)
+  fireEvent.click(await screen.findByRole('button', { name: 'Review build 1' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm equip' }))
+  expect(await screen.findByText(/saved target is unavailable/i)).toBeTruthy()
+  expect(screen.queryByRole('group', { name: 'Build 1' })).toBeNull()
+  expect(
+    screen.getByText(/Equipped build 1 on Billy/).getAttribute('role')
+  ).toBe('status')
 }, 30000)
 
 it('equips inventory gear directly and tracks the equipped build when the baseline changes', async () => {
@@ -396,14 +433,7 @@ it('rolls back a rejected Undo and lets the player retry', async () => {
   equip()
   fireEvent.click(screen.getByRole('button', { name: 'Confirm equip' }))
   const undo = await screen.findByRole('button', { name: /undo.*build 1/i })
-  const save = database.storage.set.bind(database.storage)
-  const reject = vi
-    .spyOn(database.storage, 'set')
-    .mockImplementation((id, value) => {
-      if (id === oldEngine)
-        throw new DOMException('Storage full', 'QuotaExceededError')
-      save(id, value)
-    })
+  const reject = rejectStorageWrite(database, oldEngine)
   try {
     fireEvent.click(undo)
     expect((await screen.findByRole('alert')).textContent).toMatch(
@@ -422,7 +452,13 @@ it('rolls back a rejected Undo and lets the player retry', async () => {
   expect(screen.queryByRole('alert')).toBeNull()
 }, 30000)
 
-it.each(['filled slot', 'moved disc', 'deleted engine'] as const)(
+it.each([
+  'filled slot',
+  'moved disc',
+  'deleted engine',
+  'replaced engine',
+  'replaced disc',
+] as const)(
   'blocks the entire Undo after a later edit (%s)',
   async (change) => {
     const { database, discIds, oldDisc, oldEngine, wengineId } =
@@ -438,6 +474,14 @@ it.each(['filled slot', 'moved disc', 'deleted engine'] as const)(
         })
       if (change === 'moved disc') database.discs.set(oldDisc, { location: '' })
       if (change === 'deleted engine') database.wengines.remove(oldEngine)
+      if (change === 'replaced engine') {
+        const engine = database.wengines.remove(oldEngine)!
+        expect(database.wengines.new(engine)).toBe(oldEngine)
+      }
+      if (change === 'replaced disc') {
+        const disc = database.discs.remove(oldDisc)!
+        expect(database.discs.new(disc)).toBe(oldDisc)
+      }
     })
     const edited = database.exportZOOD()
     fireEvent.click(undo)
@@ -482,13 +526,7 @@ it('preserves every saved assignment when storage rejects the W-Engine transfer'
     await openBuild(true)
   equip()
   const before = database.exportZOOD()
-  const { storage } = database
-  const save = storage.set.bind(storage)
-  const reject = vi.spyOn(storage, 'set').mockImplementation((id, value) => {
-    if (id === wengineId)
-      throw new DOMException('Storage full', 'QuotaExceededError')
-    save(id, value)
-  })
+  const reject = rejectStorageWrite(database, wengineId)
   try {
     fireEvent.click(screen.getByRole('button', { name: 'Confirm equip' }))
     expect((await screen.findByRole('alert')).textContent).toMatch(

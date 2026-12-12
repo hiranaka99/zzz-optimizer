@@ -4,14 +4,16 @@ import { AfterShockOverlayToggle } from './AfterShockOverlayToggle'
 import { AttributeOverlaySelector } from './AttributeOverlaySelector'
 import { CritModeSelector } from './CritModeSelector'
 import { DimensionSelector } from './DimensionSelector'
-import { OptSelector } from './OptSelector'
+import { OptSelector, type OptTargetHandle } from './OptSelector'
 import { SpecificDmgTypeSelector } from './SpecificDmgTypeSelector'
+
+export type { OptTargetHandle } from './OptSelector'
 
 /** Optimization target controls; lives in the page context bar. */
 export function OptTargetRow({
   targetRef,
 }: {
-  targetRef?: Ref<HTMLButtonElement>
+  targetRef?: Ref<OptTargetHandle>
 }) {
   return (
     <Box

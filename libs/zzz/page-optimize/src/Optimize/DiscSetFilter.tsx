@@ -18,8 +18,23 @@ import {
   DiscSheetDisplay,
 } from '@genshin-optimizer/zzz/formula-ui'
 import CheckIcon from '@mui/icons-material/Check'
-import { Box, Button, ButtonGroup, Stack, Typography } from '@mui/material'
-import { memo, useCallback, useContext, useMemo, useState } from 'react'
+import RestartAltIcon from '@mui/icons-material/RestartAlt'
+import {
+  Box,
+  Button,
+  ButtonGroup,
+  Skeleton,
+  Stack,
+  Typography,
+} from '@mui/material'
+import {
+  memo,
+  Suspense,
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 
 const rules = [
@@ -104,6 +119,9 @@ export function DiscSetFilter({
             })}
           </Typography>
           <Button
+            color="error"
+            size="small"
+            startIcon={<RestartAltIcon />}
             disabled={!optConfig[key].length}
             sx={{ minHeight: 44 }}
             onClick={() => database.optConfigs.set(optConfigId, { [key]: [] })}
@@ -113,7 +131,9 @@ export function DiscSetFilter({
         </Box>
       ))}
 
-      <Box>
+      <Suspense
+        fallback={<Skeleton variant="rounded" width="100%" height={240} />}
+      >
         {character && team && (
           <CharCalcMockCountProvider
             character={character}
@@ -141,7 +161,7 @@ export function DiscSetFilter({
             </Box>
           </CharCalcMockCountProvider>
         )}
-      </Box>
+      </Suspense>
     </Stack>
   )
 }
@@ -176,7 +196,7 @@ const AdvSetFilterDiscCard = memo(function AdvSetFilterDiscCard({
           return (
             <Button
               key={key}
-              sx={{ borderRadius: 0, minHeight: 44, px: 1 }}
+              sx={{ minHeight: 44, px: 1 }}
               aria-label={t('allowDiscSetNamed', { pieces, set })}
               aria-pressed={selected}
               startIcon={selected && <CheckIcon />}

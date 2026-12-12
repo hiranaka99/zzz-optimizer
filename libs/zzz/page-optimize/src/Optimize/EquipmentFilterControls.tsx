@@ -3,6 +3,7 @@ import { CardThemed, ModalWrapper } from '@genshin-optimizer/common/ui'
 import CheckBoxIcon from '@mui/icons-material/CheckBox'
 import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank'
 import CloseIcon from '@mui/icons-material/Close'
+import FilterAltIcon from '@mui/icons-material/FilterAlt'
 import {
   Button,
   type ButtonProps,
@@ -35,13 +36,14 @@ export function EquipmentFilterDialog({
     <>
       <Button
         ref={opener}
-        variant="outlined"
-        color="inherit"
+        variant="contained"
+        color="info"
+        size="small"
         fullWidth
         onClick={onOpen}
         aria-haspopup="dialog"
         disabled={disabled}
-        sx={{ '&:focus-visible': focusRing }}
+        sx={{ minHeight: { xs: 44, sm: 32 } }}
       >
         {title}
       </Button>
@@ -61,7 +63,12 @@ export function EquipmentFilterDialog({
           }}
         >
           <CardHeader
-            title={title}
+            title={
+              <>
+                <FilterAltIcon sx={{ verticalAlign: 'middle', mr: 1 }} />
+                {title}
+              </>
+            }
             slotProps={{ title: { component: 'h2' } }}
             action={
               <IconButton autoFocus onClick={onClose} aria-label={t('close')}>

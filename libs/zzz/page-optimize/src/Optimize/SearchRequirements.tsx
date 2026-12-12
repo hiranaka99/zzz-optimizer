@@ -16,7 +16,7 @@ import {
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 
-type TriggerRef = RefObject<HTMLButtonElement | null>
+type TriggerRef = RefObject<Pick<HTMLButtonElement, 'focus' | 'click'> | null>
 
 function Requirement({ children }: { children: ReactNode }) {
   return (

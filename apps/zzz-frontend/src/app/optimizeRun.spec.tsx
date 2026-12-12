@@ -9,6 +9,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import {
   openBuildsTab,
+  rejectStorageWrite,
   renderOptimize,
   setupAnby,
   targetTurboVolt,
@@ -408,12 +409,61 @@ it('drops progress and results for changed filters and saves only the next searc
   expect(screen.queryByText(/computed/i)).toBeNull()
   fireEvent.click(details)
   expect(details.getAttribute('aria-expanded')).toBe('true')
-  expect(screen.getByText('Computed: 15')).toBeTruthy()
-  expect(screen.getByText('Skipped: 0')).toBeTruthy()
+  expect(screen.getByText(/^Computed:/).textContent).toBe('Computed: 15')
+  expect(screen.getByText(/^Skipped:/).textContent).toBe('Skipped: 0')
   fireEvent.click(details)
-  expect(screen.queryByText('Computed: 15')).toBeNull()
+  expect(screen.queryByText(/^Computed:/)).toBeNull()
   expect(next.terminate).toHaveBeenCalledOnce()
 })
+
+it.each(['first list', 'first config link', 'existing list'])(
+  'can retry a failed save of the %s without losing the last successful search',
+  async (step) => {
+    const { database, configId, buildIds: ids } = await openSearch(1)
+    const Worker = vi.fn(BrowserWorker)
+    vi.stubGlobal('Worker', Worker)
+    vi.useFakeTimers()
+    async function run(value: number, action = /^optimize$/i) {
+      click(action)
+      await afterPaint()
+      const worker = Worker.mock.instances.at(-1)!
+      await act(async () => {
+        worker.report(30)
+        worker.report(30, [{ ids, value }])
+      })
+    }
+    if (step === 'existing list') await run(42)
+    const before = database.exportZOOD()
+    const stored = database.storage.entries
+    const reject = rejectStorageWrite(
+      database,
+      step === 'first config link'
+        ? configId
+        : (database.optConfigs.get(configId)?.generatedBuildListId ??
+            database.generatedBuildList.generateKey())
+    )
+    await run(99)
+    expect(screen.getByRole('alert').textContent).toMatch(/could not save/i)
+    expect(screen.queryByText(/builds? found/i)).toBeNull()
+    expect(database.exportZOOD()).toEqual(before)
+    expect(database.storage.entries).toEqual(stored)
+    if (step === 'existing list') {
+      expect(
+        screen.getByRole('group', { name: 'Build 1' }).textContent
+      ).toMatch(/Previous.*DMG 42/)
+    }
+    reject.mockRestore()
+    await run(56, /^retry$/i)
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByText('1 build found')).toBeTruthy()
+    expect(database.generatedBuildList.values).toMatchObject([
+      { builds: [{ value: 56 }] },
+    ])
+    expect(database.optConfigs.getStorage(configId).generatedBuildListId).toBe(
+      database.generatedBuildList.keys[0]
+    )
+  }
+)
 
 it('keeps previous builds and search settings after an execution failure until Retry succeeds', async () => {
   const { database, configId, buildIds: ids } = await openSearch(4)
@@ -518,6 +568,6 @@ it('can retry after worker initialization fails and shows completion when all bu
   expect(screen.getByText('0 builds found')).toBeTruthy()
   expect(screen.queryByRole('progressbar')).toBeNull()
   click(/^Search details$/)
-  expect(screen.getByText('Computed: 0')).toBeTruthy()
-  expect(screen.getByText('Skipped: 64')).toBeTruthy()
+  expect(screen.getByText(/^Computed:/).textContent).toBe('Computed: 0')
+  expect(screen.getByText(/^Skipped:/).textContent).toBe('Skipped: 64')
 })

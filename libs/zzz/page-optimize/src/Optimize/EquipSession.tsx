@@ -1,5 +1,6 @@
 import {
   type BuildEquipChange,
+  type GeneratedBuild,
   undoBuildEquip,
 } from '@genshin-optimizer/zzz/db'
 import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
@@ -10,6 +11,7 @@ import { useTranslation } from 'react-i18next'
 
 type LastEquip = {
   change: BuildEquipChange
+  build: GeneratedBuild
   number: number
 }
 

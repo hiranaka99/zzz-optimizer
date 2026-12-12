@@ -1,14 +1,18 @@
-import { createTestDBStorage } from '@genshin-optimizer/common/database'
+import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
 import { objKeyMap } from '@genshin-optimizer/common/util'
-import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
+import {
+  allDiscSlotKeys,
+  discSlotToMainStatKeys,
+} from '@genshin-optimizer/zzz/consts'
 import { ZzzDatabase } from '../Database'
+import { initialWengine } from './WengineDataManager'
 
 describe('GeneratedBuildListDataManager', () => {
   let database: ZzzDatabase
   let generatedBuildList: ZzzDatabase['generatedBuildList']
 
   beforeEach(() => {
-    const dbStorage = createTestDBStorage('zzz')
+    const dbStorage = createTestSandboxStorage()
     database = new ZzzDatabase(1, dbStorage)
     generatedBuildList = database.generatedBuildList
   })
@@ -20,7 +24,7 @@ describe('GeneratedBuildListDataManager', () => {
         rarity: 'S',
         level: 0,
         slotKey,
-        mainStatKey: slotKey === '4' ? 'atk_' : slotKey === '5' ? 'atk_' : 'hp',
+        mainStatKey: discSlotToMainStatKeys[slotKey][0],
         substats: [],
         location: '',
         lock: false,
@@ -28,6 +32,37 @@ describe('GeneratedBuildListDataManager', () => {
       })
     })
   }
+
+  it.each(['disc', 'W-Engine'])(
+    'keeps a deleted %s missing when an identical replacement reuses the ID before reload',
+    (removed) => {
+      const discIds = createValidDiscIds()
+      const disc = database.discs.getStorage(discIds[6])
+      const engine = initialWengine('SteamOven')
+      const wengineId = database.wengines.new(engine)
+      const id = generatedBuildList.new({
+        builds: [{ value: 100, wengineId, discIds }],
+        buildDate: 12345,
+      })
+      if (removed === 'disc') {
+        database.discs.remove(discIds[6])
+        expect(database.discs.new(disc)).toBe(discIds[6])
+      } else {
+        database.wengines.remove(wengineId)
+        expect(database.wengines.new(engine)).toBe(wengineId)
+      }
+      for (const db of [database, new ZzzDatabase(1, database.storage)]) {
+        const build = db.generatedBuildList.get(id)!.builds[0]
+        expect(build.value).toBe(100)
+        expect(build.discIds[6]).toBe(
+          removed === 'disc' ? undefined : discIds[6]
+        )
+        expect(build.wengineId).toBe(
+          removed === 'W-Engine' ? undefined : wengineId
+        )
+      }
+    }
+  )
 
   it('should remove invalid wengineId', () => {
     const discIds = createValidDiscIds()

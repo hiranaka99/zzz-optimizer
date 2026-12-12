@@ -62,9 +62,11 @@ import {
   useRef,
   useState,
 } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
+import type { OptTargetHandle } from '../OptTargetRow'
 import { searchControlsId } from '../optimizeSections'
 import { DiscFilter } from './DiscFilter'
+import { EquipConfirmation } from './EquipBuild'
 import GeneratedBuildsDisplay from './GeneratedBuildsDisplay'
 import { NoMatchingBuilds, SearchRequirements } from './SearchRequirements'
 import { StatFilterCard } from './StatFilterCard'
@@ -73,7 +75,7 @@ import { WengineFilter } from './WengineFilter'
 
 type OptimizeProps = {
   buildsHeading: ReactNode
-  targetRef: RefObject<HTMLButtonElement | null>
+  targetRef: RefObject<OptTargetHandle | null>
 }
 
 export function Optimize(props: OptimizeProps) {
@@ -105,7 +107,12 @@ export function Optimize(props: OptimizeProps) {
 
 type SearchRun = { solver?: Solver<string> }
 type SearchResult = { count: number; computed: number; skipped: number }
-type RunStatus = 'idle' | 'running' | 'searchStartFailed' | 'searchFailed'
+type RunStatus =
+  | 'idle'
+  | 'running'
+  | 'searchStartFailed'
+  | 'searchFailed'
+  | 'searchSaveFailed'
 type ReportProgress = (progress: Progress | undefined) => void
 
 function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
@@ -183,9 +190,7 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
     if (!calc || !target || missingInput) return
     // Rich sheet titles can depend on the squad. Snapshot the translated
     // name and hit before yielding, while they still describe this run.
-    const targetLabel = targetRef.current
-      ?.querySelector('[data-target-label]')
-      ?.textContent.trim()
+    const targetLabel = targetRef.current?.getLabel()
     cancelRun()
     // Take ownership before yielding for paint, while there is no solver yet.
     const run: SearchRun = {}
@@ -235,27 +240,40 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
       return
     }
     currentRun.current = null
-    setRunStatus('idle')
-    // Save results to optConfig
-    database.optConfigs.newOrSetGeneratedBuildList(optConfigId, {
-      builds: results.map(({ ids, value }) => ({
-        wengineId: ids[0],
-        discIds: objKeyMap(allDiscSlotKeys, (_slot, index) => ids[index + 1]),
-        value,
-      })),
-      buildDate: Date.now(),
-      target: ref,
-      targetLabel,
-    })
-    setCompletion({
-      search,
-      list: database.generatedBuildList.get(
-        database.optConfigs.get(optConfigId)?.generatedBuildListId
-      ),
-      count: results.length,
-      computed: run.solver?.progress.computed ?? 0,
-      skipped: run.solver?.progress.skipped ?? 0,
-    })
+    try {
+      const saved = database.optConfigs.newOrSetGeneratedBuildList(
+        optConfigId,
+        {
+          builds: results.map(({ ids, value }) => ({
+            wengineId: ids[0],
+            discIds: objKeyMap(
+              allDiscSlotKeys,
+              (_slot, index) => ids[index + 1]
+            ),
+            value,
+          })),
+          buildDate: Date.now(),
+          target: ref,
+          targetLabel,
+        }
+      )
+      if (!saved) {
+        setRunStatus('searchSaveFailed')
+        return
+      }
+      setCompletion({
+        search,
+        list: database.generatedBuildList.get(
+          database.optConfigs.get(optConfigId)?.generatedBuildListId
+        ),
+        count: results.length,
+        computed: run.solver?.progress.computed ?? 0,
+        skipped: run.solver?.progress.skipped ?? 0,
+      })
+      setRunStatus('idle')
+    } catch {
+      setRunStatus('searchSaveFailed')
+    }
   }, [
     calc,
     target,
@@ -357,6 +375,7 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
                 sx={{
                   minHeight: 48,
                   minWidth: 168,
+                  fontWeight: 'bold',
                   width: { xs: '100%', sm: 'auto' },
                 }}
                 disabled={!optimizing && missingInput}
@@ -372,6 +391,7 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
         </CardContent>
       </CardThemed>
       {buildsHeading}
+      <EquipConfirmation list={generatedBuildList} />
       {current && <SearchSummary {...completion} />}
       {(!ref || target) && (
         <GeneratedBuildsDisplay
@@ -420,10 +440,18 @@ function SearchSummary({ count, computed, skipped }: SearchResult) {
       {expanded && (
         <Box sx={{ fontVariantNumeric: 'tabular-nums' }}>
           <Typography variant="body2">
-            {t('computed', { total: computed.toLocaleString() })}
+            <Trans
+              t={t}
+              i18nKey="computed"
+              values={{ total: computed.toLocaleString() }}
+            />
           </Typography>
           <Typography variant="body2">
-            {t('skipped', { total: skipped.toLocaleString() })}
+            <Trans
+              t={t}
+              i18nKey="skipped"
+              values={{ total: skipped.toLocaleString() }}
+            />
           </Typography>
           <Typography variant="body2" color="text.secondary">
             {t('searchDetailsHelp')}
@@ -449,12 +477,18 @@ function ProgressIndicator({
   return (
     <Stack spacing={0.5} sx={{ fontVariantNumeric: 'tabular-nums' }}>
       <Typography variant="body2">
-        {progress
-          ? t('processed', {
+        {progress ? (
+          <Trans
+            t={t}
+            i18nKey="processed"
+            values={{
               processed: processed.toLocaleString(),
               total: progress.total.toLocaleString(),
-            })
-          : t('preparingSearch')}
+            }}
+          />
+        ) : (
+          t('preparingSearch')
+        )}
       </Typography>
       <LinearProgress
         aria-label={t(progress ? 'searchProgress' : 'preparingSearch')}

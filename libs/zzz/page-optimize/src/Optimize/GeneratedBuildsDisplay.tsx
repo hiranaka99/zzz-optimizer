@@ -1,11 +1,7 @@
 import { CardThemed } from '@genshin-optimizer/common/ui'
 import { valueString } from '@genshin-optimizer/common/util'
 import type { GeneratedBuildList } from '@genshin-optimizer/zzz/db'
-import {
-  dimLabel,
-  optTargetShortValueLabel,
-  useEquippedOptTargetValue,
-} from '@genshin-optimizer/zzz/formula-ui'
+import { useEquippedOptTargetValue } from '@genshin-optimizer/zzz/formula-ui'
 import ExpandLessIcon from '@mui/icons-material/ExpandLess'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import { Box, CardContent, IconButton, Stack, Typography } from '@mui/material'
@@ -38,14 +34,16 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
   const baseValue = useEquippedOptTargetValue()
   if (!generatedBuildList?.builds.length) return emptyState
   const { builds, target, targetLabel, buildDate } = generatedBuildList
-  const valueLabel = target
-    ? optTargetShortValueLabel(target.dim, target.name)
+  const metric = target
+    ? t([`metric.${target.dim}`, 'unknownMetric'])
     : t('unknownMetric')
+  const valueLabel =
+    target?.sheet === 'stat' && targetLabel ? targetLabel : metric
   const previous = current
     ? undefined
     : {
         target: targetLabel ?? t('unknownTarget'),
-        metric: target?.sheet === 'stat' ? dimLabel(target.dim) : valueLabel,
+        metric,
         stat: target?.sheet === 'stat',
         time: buildDate
           ? new Date(buildDate).toLocaleString()
@@ -61,11 +59,11 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
           {t('previousSearch')}
         </Typography>
       )}
+      {/* A rank belongs to its run. Invalidating a missing item must keep an
+          open review mounted so confirmation can report the conflict. */}
       {builds.map((build, i) => (
         <GeneratedBuildDisplay
-          key={`${i}-${build.wengineId}-${Object.values(build.discIds).join(
-            '-'
-          )}`}
+          key={`${buildDate}-${i}`}
           build={build}
           index={i}
           score={scores[i]}
@@ -150,7 +148,7 @@ function GeneratedBuildDisplay(props: BuildSummaryProps) {
                   </Typography>
                 }
               >
-                <GeneratedBuildDetails build={build} />
+                <GeneratedBuildDetails build={build} number={number} />
               </Suspense>
             </Box>
           )}

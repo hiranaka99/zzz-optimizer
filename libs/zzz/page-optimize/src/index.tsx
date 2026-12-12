@@ -66,7 +66,7 @@ import {
 import { useTranslation } from 'react-i18next'
 import { CharacterOptDisplay } from './CharacterOptDisplay'
 import { EquipSession, UndoEquip } from './Optimize/EquipSession'
-import { OptTargetRow } from './OptTargetRow'
+import { type OptTargetHandle, OptTargetRow } from './OptTargetRow'
 import type { OptimizeTab } from './optimizeSections'
 import { setupSectionId, setupSectionKeys } from './optimizeSections'
 import { activeColor, focusRing, optimizeTheme } from './optimizeTheme'
@@ -80,7 +80,7 @@ function OptimizePageContent({
 }) {
   const { t } = useTranslation(['page_optimize', 'charNames_gen'])
   const [tab, setTab] = useState<OptimizeTab>('setup')
-  const targetRef = useRef<HTMLButtonElement>(null)
+  const targetRef = useRef<OptTargetHandle>(null)
   const characterKey = character.key
   const sectionKeys = useMemo(
     () => setupSectionKeys(characterKey),

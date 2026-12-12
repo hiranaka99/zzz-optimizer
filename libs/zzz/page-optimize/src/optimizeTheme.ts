@@ -59,7 +59,7 @@ export function optimizeTheme(theme: Theme): Theme {
               },
             },
           })),
-          ...(['primary', 'secondary'] as const).map((color) => ({
+          ...(['primary', 'secondary', 'error'] as const).map((color) => ({
             props: { variant: 'contained' as const, color },
             style: {
               '&:enabled': {

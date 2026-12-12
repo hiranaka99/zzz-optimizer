@@ -9,7 +9,6 @@ import {
   OptTargetSelectedLabel,
   OrdinaryLuminizeStatus,
   refFromJoinedRow,
-  talentSheetElementLabel,
   useCharCatalogRows,
   useZzzCalcContext,
 } from '@genshin-optimizer/zzz/formula-ui'
@@ -94,6 +93,15 @@ export function TargetPicker({
     onSelect()
   }
 
+  function categoryLabel(category: string) {
+    if (category === 'stats') return t('targetStats')
+    if (category === 'other') return t('targetOther')
+    if (isSkillKey(category)) return t(`sheet:skills.${category}`)
+    if (category === 'core') return t('targetCore')
+    if (category === 'potential') return t('targetPotential')
+    return t('targetMindscape', { number: category.slice(1) })
+  }
+
   return (
     <>
       <Box
@@ -120,13 +128,7 @@ export function TargetPicker({
           <option value="">{t('allTargetCategories')}</option>
           {groups.map(({ category }) => (
             <option key={category} value={category}>
-              {category === 'stats'
-                ? t('targetStats')
-                : category === 'other'
-                  ? t('targetOther')
-                  : isSkillKey(category)
-                    ? t(`sheet:skills.${category}`)
-                    : talentSheetElementLabel(category)}
+              {categoryLabel(category)}
             </option>
           ))}
         </Select>

@@ -3,6 +3,7 @@ import {
   applyBuildEquip,
   type BuildEquipPlan,
   type GeneratedBuild,
+  type GeneratedBuildList,
   planBuildEquip,
 } from '@genshin-optimizer/zzz/db'
 import {
@@ -26,6 +27,29 @@ import { searchControlsId } from '../optimizeSections'
 import type { BuildSummaryProps } from './BuildSummary'
 import { EquipContext } from './EquipSession'
 
+// Changing W-Engines can make the selected target and its entire list disappear.
+export function EquipConfirmation({ list }: { list?: GeneratedBuildList }) {
+  const { t } = useTranslation(['page_optimize', 'charNames_gen'])
+  const { database } = useDatabaseContext()
+  const { key } = useCharacterContext()!
+  const { last } = useContext(EquipContext)!
+  if (
+    !last ||
+    key !== last.change.agent ||
+    last.build !== list?.builds[last.number - 1] ||
+    planBuildEquip(database, key, last.build)?.slots.length !== 0
+  )
+    return null
+  return (
+    <Typography role="status">
+      {t('equipSuccess', {
+        number: last.number,
+        agent: t(`charNames_gen:${key}`),
+      })}
+    </Typography>
+  )
+}
+
 export function EquipBuild({
   build,
   index,
@@ -38,7 +62,7 @@ export function EquipBuild({
   const { t } = useTranslation(['page_optimize', 'charNames_gen'])
   const { database } = useDatabaseContext()
   const { key } = useCharacterContext()!
-  const { last, record } = useContext(EquipContext)!
+  const { record } = useContext(EquipContext)!
   const [preview, setPreview] = useState<BuildEquipPlan>()
   const [lastAction, setLastAction] = useState<{
     build: GeneratedBuild
@@ -53,9 +77,10 @@ export function EquipBuild({
   const titleId = useId()
   function confirm(change: BuildEquipPlan) {
     setPreview(undefined)
-    const result = applyBuildEquip(database, change)
+    const result =
+      change.build === build ? applyBuildEquip(database, change) : 'conflict'
     setLastAction({ build, result })
-    if (typeof result === 'object') record({ change: result, number })
+    if (typeof result === 'object') record({ change: result, number, build })
   }
   function equip() {
     if (!plan || equipped) return
@@ -95,11 +120,6 @@ export function EquipBuild({
         >
           {t(equipped ? 'equipped' : previous ? 'review' : 'eq')}
         </Button>
-      )}
-      {equipped && result && result === last?.change && (
-        <Typography role="status" sx={{ flexBasis: '100%' }}>
-          {t('equipSuccess', { number, agent })}
-        </Typography>
       )}
       {!preview && (!plan || typeof result === 'string') && (
         <Typography role="alert" sx={{ flexBasis: '100%' }}>

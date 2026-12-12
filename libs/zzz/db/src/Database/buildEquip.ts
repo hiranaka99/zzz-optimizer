@@ -15,6 +15,10 @@ import type { GeneratedBuild } from './DataManagers'
 type Equipment = ICachedDisc | ICachedWengine
 type Slot = DiscSlotKey | 'wengine'
 
+function equipmentManager(db: ZzzDatabase, item: Equipment) {
+  return 'slotKey' in item ? db.discs : db.wengines
+}
+
 function occupant(character: ICachedCharacter | undefined, slot: Slot) {
   return slot === 'wengine'
     ? character?.equippedWengine
@@ -69,6 +73,7 @@ export type BuildEquipChange = {
   agent: CharacterKey
   before: BuildEquipPlan['slots']
   after: BuildEquipPlan['slots']
+  identities: ReadonlySet<symbol>
 }
 
 export function applyBuildEquip(
@@ -93,9 +98,14 @@ export function applyBuildEquip(
     destination: plan.agent,
   }))
   const after = commitSwaps(db, swaps, plan.items)
-  return typeof after === 'string'
-    ? after
-    : { agent: plan.agent, before: plan.slots, after }
+  if (typeof after === 'string') return after
+  const identities = new Set<symbol>()
+  for (const { incoming, displaced } of after) {
+    const manager = equipmentManager(db, incoming)
+    identities.add(manager.identity(incoming.id))
+    if (displaced) identities.add(manager.identity(displaced.id))
+  }
+  return { agent: plan.agent, before: plan.slots, after, identities }
 }
 
 type Swap = BuildEquipPlan['slots'][number] & {
@@ -103,7 +113,13 @@ type Swap = BuildEquipPlan['slots'][number] & {
 }
 
 // Keep current item data (e.g. locks) when only the assignment is reversed.
-function assignedItem(db: ZzzDatabase, recorded: Equipment) {
+function assignedItem(
+  db: ZzzDatabase,
+  recorded: Equipment,
+  identities: ReadonlySet<symbol>
+) {
+  if (!identities.has(equipmentManager(db, recorded).identity(recorded.id)))
+    return
   if ('slotKey' in recorded) {
     const disc = db.discs.get(recorded.id)
     if (
@@ -124,8 +140,9 @@ export function undoBuildEquip(db: ZzzDatabase, change: BuildEquipChange) {
   const swaps: Swap[] = []
   for (const [i, after] of change.after.entries()) {
     const originalOwner = change.before[i].incoming.location
-    const incoming = assignedItem(db, after.incoming)
-    const displaced = after.displaced && assignedItem(db, after.displaced)
+    const incoming = assignedItem(db, after.incoming, change.identities)
+    const displaced =
+      after.displaced && assignedItem(db, after.displaced, change.identities)
     if (!incoming || (after.displaced && !displaced)) return 'conflict'
     const slot = 'slotKey' in incoming ? incoming.slotKey : 'wengine'
     if (
@@ -165,7 +182,7 @@ function commitSwaps(
   staged.dbMeta.saveStorage()
   const valid = staged.dbMeta.batchEdits(() => {
     for (const { incoming, destination } of slots) {
-      const manager = 'slotKey' in incoming ? staged.discs : staged.wengines
+      const manager = equipmentManager(staged, incoming)
       if (!manager.set(incoming.id, { location: destination })) return false
     }
     return true
@@ -173,7 +190,7 @@ function commitSwaps(
   if (!valid) return 'failed'
 
   const after = slots.map(({ incoming, displaced }) => {
-    const manager = 'slotKey' in incoming ? staged.discs : staged.wengines
+    const manager = equipmentManager(staged, incoming)
     return {
       incoming: manager.get(incoming.id)!,
       displaced: manager.get(displaced?.id),
@@ -196,7 +213,7 @@ function commitSwaps(
   db.dbMeta.publishSavedEdit(staged.dbMeta.get(), () => {
     for (const owner of owners) db.chars.triggerCharacter(owner, 'update')
     for (const item of items) {
-      const manager = 'slotKey' in item ? db.discs : db.wengines
+      const manager = equipmentManager(db, item)
       manager.trigger(item.id, 'update', manager.get(item.id))
     }
   })
@@ -218,8 +235,7 @@ function saveEquipment(
     // Check backing storage too, in case another page saved newer equipment.
     for (const item of new Set([...checked, ...items])) {
       const raw = db.storage.getString(item.id)
-      const record =
-        'slotKey' in item ? db.discs.deCache(item) : db.wengines.deCache(item)
+      const record = equipmentManager(db, item).storedValue(item.id)
       if (raw !== JSON.stringify(record)) return 'conflict'
       saved.set(item.id, raw)
     }

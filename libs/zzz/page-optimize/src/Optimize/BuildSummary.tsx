@@ -132,7 +132,7 @@ function EquipmentSummary({
       )}
       {[...sets].map(([key, slots]) => (
         <span key={key}>
-          {slots.length}× <DiscSetName setKey={key} />
+          <strong>{slots.length}×</strong> <DiscSetName setKey={key} />
           {tied && (
             <Box component="span" sx={{ color: 'text.secondary' }}>
               {' '}

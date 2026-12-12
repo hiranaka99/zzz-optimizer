@@ -572,10 +572,11 @@ it('shows only changed stats alongside equipment before the full calculation she
   ).toHaveLength(allDiscSlotKeys.length)
   expect(details.queryByText('Stats')).toBeNull()
   const sheet = details.getByRole('button', {
-    name: 'Full calculation sheet',
+    name: 'Full calculation sheet for build 1',
     expanded: false,
   })
   fireEvent.click(sheet)
+  expect(sheet.getAttribute('aria-expanded')).toBe('true')
   expect(details.getByText('Stats')).toBeTruthy()
   expect(details.getByText('Final HP')).toBeTruthy()
   expect(
@@ -1010,8 +1011,15 @@ it('keeps a chosen disc set with no eligible discs visible in relevant sets', as
   await openDiscFilters()
   const name = 'Allow 2p Branch & Blade Song'
   expect(screen.queryByRole('button', { name })).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: 'Show all sets' }))
-  fireEvent.click(screen.getByRole('button', { name, pressed: false }))
+  const toggle = screen.getByRole('button', { name: 'Show all sets' })
+  act(() => toggle.focus())
+  fireEvent.click(toggle)
+  expect(screen.getByRole('button', { name: 'Show relevant sets' })).toBe(
+    toggle
+  )
+  const choice = await screen.findByRole('button', { name, pressed: false })
+  expect(document.activeElement).toBe(toggle)
+  fireEvent.click(choice)
   fireEvent.click(screen.getByRole('button', { name: 'Show relevant sets' }))
   expect(screen.getByText('2p · Branch & Blade Song')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name, pressed: true }))
