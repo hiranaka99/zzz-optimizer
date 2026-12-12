@@ -113,6 +113,9 @@
       "@genshin-optimizer/zzz/schema": ["./libs/zzz/schema/src/index.ts"],
       "@genshin-optimizer/zzz/solver": ["./libs/zzz/solver/src/index.ts"],
       "@genshin-optimizer/zzz/stats": ["./libs/zzz/stats/src/index.ts"],
+      "@genshin-optimizer/zzz/stats/wengine": [
+        "./libs/zzz/stats/src/wengine.ts"
+      ],
       "@genshin-optimizer/zzz/svgicons": ["./libs/zzz/svgicons/src/index.ts"],
       "@genshin-optimizer/zzz/theme": ["./libs/zzz/theme/src/index.ts"],
       "@genshin-optimizer/zzz/ui": ["./libs/zzz/ui/src/index.tsx"],
