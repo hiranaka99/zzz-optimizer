@@ -63,10 +63,25 @@ function sheet(mindscape: number, savedToggle = 0) {
   }
 }
 
+function expectDamage(
+  state: ReturnType<typeof sheet>,
+  view: ReturnType<typeof render>,
+  name: string,
+  title: string,
+  expected: number
+) {
+  expect(state.damage(name), name).toBeCloseTo(expected, 6)
+  const row = view.getAllByText(title).find((el) => el.closest('li'))!
+  expect(
+    within(row.closest('li')!).getByText(valueString(expected))
+  ).toBeTruthy()
+}
+
 // ZZZ 3.4 character/1501.json: Stats.Attack = 124, M3 and M5 give +4 levels.
 // Skill 1501008 = 320.9% + 4 × 29.2%, 1501016 = 1622.5% + 4 × 147.5%,
 // 1501022 = 41.3% + 4 × 3.8%. See #233 and Aria_CoAttackManager.json:329–401.
-// 20% test bonus plus 40% from Aria_Talent_04 at M6. No DEF, RES or CRIT.
+// 20% test bonus plus 40% from M6 override 15011404. No DEF, RES or CRIT.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L16154-L16161
 it('shows the same enhanced Perfect Pitch and Ultimate damage as Optimize at M5 and M6', () => {
   const locked = sheet(5)
   const view = render(locked.content)
@@ -84,12 +99,7 @@ it('shows the same enhanced Perfect Pitch and Ultimate damage as Optimize at M5 
         0.565,
       ],
     ] as const) {
-      const expected = 124 * multiplier * bonus
-      expect(state.damage(name), name).toBeCloseTo(expected, 6)
-      const row = view.getAllByText(title).find((el) => el.closest('li'))!
-      expect(
-        within(row.closest('li')!).getByText(valueString(expected))
-      ).toBeTruthy()
+      expectDamage(state, view, name, title, 124 * multiplier * bonus)
     }
   }
 })
@@ -111,12 +121,7 @@ it('ignores a saved placeholder and keeps ordinary hits, Chain Attack and Abloom
       ],
       ['ChainAttackDreamCollab_0', 'Chain Attack: Dream Collab', 11.13],
     ] as const) {
-      const expected = 124 * multiplier * 1.2
-      expect(state.damage(name), name).toBeCloseTo(expected, 6)
-      const row = view.getAllByText(title).find((el) => el.closest('li'))!
-      expect(
-        within(row.closest('li')!).getByText(valueString(expected))
-      ).toBeTruthy()
+      expectDamage(state, view, name, title, 124 * multiplier * 1.2)
     }
     const abloom = state.damage('abloomDmgInst', 'anomalyDmg')
     expect(abloom).toBeGreaterThan(0)

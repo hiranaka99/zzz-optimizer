@@ -11,10 +11,13 @@ import {
 } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { mappedStats } from '@genshin-optimizer/zzz/stats'
-import { anomalyEffectMult, anomalySources } from '../common/anomaly'
+import {
+  anomalyEffectMult,
+  anomalySources,
+  missingPromeiaConversion,
+} from '../common/anomaly'
 import { defMult } from '../common/dmg'
 import { isStunned } from '../common/enemy'
-import { missingPromeiaConversion } from '../common/vortexAttribution'
 import {
   allNumConditionals,
   allStatics,
@@ -97,15 +100,21 @@ export function ariaAbloomTeamData(
           prod(
             own.final.atk,
             own.dmg.ap_mult_,
-            own.dmg.dmg_mult_,
+            // Store Ice DMG, for example, without the equipper's Abloom
+            // bonus (3.4 wengine_FrostfallSickle_gen.json:15).
+            own.dmg.dmg_mult_.withTag({ damageType2: null }),
             anomalyEffectMult,
-            defMult(own.final.defIgn_.withTag({ src: 'Aria' }))
+            defMult(
+              own.final.defIgn_.withTag({ src: 'Aria', damageType2: null })
+            )
           ),
           { src }
         ),
         own.dmg.anom_lvl_mult_,
         own.dmg.anom_base_mult_,
-        own.dmg.anomaly_crit_mult_,
+        // Phoenix's generic Abloom CRIT and DEF bonuses belong to her
+        // triggers only. Keep Aria's hit name, Anomaly and attribute.
+        own.dmg.anomaly_crit_mult_.withTag({ damageType2: null }),
         own.dmg.buff_mult_,
         own.dmg.res_mult_,
         own.dmg.dmg_taken_mult_,

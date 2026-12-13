@@ -176,53 +176,7 @@ it.for(['Aria', 'Anby'] as const)(
     })
 
     function open() {
-      const {
-        wrapper,
-        database: { teams },
-      } = setup(key, storage)
-      function Comparison() {
-        const team = useTeam(key)!
-        const score = useEquippedOptTargetValue()
-        return (
-          <ThemeProvider theme={theme}>
-            <output>{score}</output>
-            <CharStatsDisplay />
-            <SrcDstDisplayContext.Provider
-              value={{ srcDisplay: { Aria: 'Aria' }, dstDisplay: {} }}
-            >
-              <SetConditionalContext.Provider
-                value={(sheet, name, src, dst, value) => {
-                  if (sheet === 'Aria' && src === 'Aria' && dst === null)
-                    teams.setFrameConditional(
-                      key,
-                      0,
-                      sheet,
-                      name,
-                      src,
-                      dst,
-                      value
-                    )
-                }}
-              >
-                <ConditionalValuesContext.Provider
-                  value={team.frames[0].conditionals}
-                >
-                  {key === 'Aria' ? (
-                    <CharMechanicsGroupedDisplay charKey="Aria" />
-                  ) : (
-                    <TagContext.Provider
-                      value={{ src: 'Aria', dst: key, preset: 'preset0' }}
-                    >
-                      <AriaTeamBuffs />
-                    </TagContext.Provider>
-                  )}
-                </ConditionalValuesContext.Provider>
-              </SetConditionalContext.Provider>
-            </SrcDstDisplayContext.Provider>
-          </ThemeProvider>
-        )
-      }
-      const view = render(<Comparison />, { wrapper })
+      const { view } = openAriaSheet(storage, key, <CharStatsDisplay />)
       return {
         toggle: () =>
           fireEvent.click(
@@ -676,14 +630,19 @@ it('preserves the calculator across target and config edits, and applies combat 
   expect(result.current === beforeStun).toBe(false)
 })
 
-function openAriaSheet(storage: SandboxStorage) {
-  const { wrapper, database } = setup('Aria', storage)
+function openAriaSheet(
+  storage: SandboxStorage,
+  main: 'Aria' | 'Anby' = 'Aria',
+  stats?: ReactNode
+) {
+  const { wrapper, database } = setup(main, storage)
   function Comparison() {
-    const team = useTeam('Aria')!
+    const team = useTeam(main)!
     const score = useEquippedOptTargetValue()
     return (
       <ThemeProvider theme={theme}>
         <output>{score}</output>
+        {stats}
         <SrcDstDisplayContext.Provider
           value={{ srcDisplay: { Aria: 'Aria' }, dstDisplay: {} }}
         >
@@ -691,7 +650,7 @@ function openAriaSheet(storage: SandboxStorage) {
             value={(sheet, name, src, dst, value) => {
               if (sheet === 'Aria' && src === 'Aria' && dst === null)
                 database.teams.setFrameConditional(
-                  'Aria',
+                  main,
                   0,
                   sheet,
                   name,
@@ -704,7 +663,15 @@ function openAriaSheet(storage: SandboxStorage) {
             <ConditionalValuesContext.Provider
               value={team.frames[0].conditionals}
             >
-              <CharMechanicsGroupedDisplay charKey="Aria" />
+              {main === 'Aria' ? (
+                <CharMechanicsGroupedDisplay charKey="Aria" />
+              ) : (
+                <TagContext.Provider
+                  value={{ src: 'Aria', dst: main, preset: 'preset0' }}
+                >
+                  <AriaTeamBuffs />
+                </TagContext.Provider>
+              )}
             </ConditionalValuesContext.Provider>
           </SetConditionalContext.Provider>
         </SrcDstDisplayContext.Provider>

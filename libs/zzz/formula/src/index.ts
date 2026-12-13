@@ -28,10 +28,10 @@ export * from './data/char/remielleVoidflares'
 export {
   anomalySources,
   anomalySources as voidflareSources,
+  missingPromeiaConversion,
   squadWindswept,
 } from './data/common/anomaly'
 export {
-  missingPromeiaConversion,
   vortexChoices,
   vortexSelection,
   windContributorId,

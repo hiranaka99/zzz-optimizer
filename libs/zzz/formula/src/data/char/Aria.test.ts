@@ -1,4 +1,5 @@
 import { allStats } from '@genshin-optimizer/zzz/stats'
+import { wengineTagMapNodeEntries } from '../..'
 import { conditionalEntries, enemy, own, ownBuff } from '../util'
 import { type CritMode, squad } from './testSquad'
 
@@ -156,6 +157,80 @@ it.each([
     )
   }
 )
+
+// 3.4 char_Phoenix_gen.json:25,172,370 restrict the extra CRIT DMG and
+// DEF ignore to Phoenix's own Ablooms. Sear (line 224) affects Anomaly DMG.
+it('keeps Sear but excludes Phoenix’s personal Abloom bonuses from Perfect Pitch', () => {
+  const hit = (mindscape: number, conds: Record<string, number>) =>
+    squad([
+      {
+        key: 'Aria',
+        mindscape: 1,
+        conds: { abloomContributor: Number(allStats.char.Aria.id) },
+      },
+      { key: 'Phoenix', mindscape, conds },
+    ]).formula('Aria', 'perfectPitchAbloomDmg')
+  const base = hit(0, {})
+  expect(hit(0, { sear: 1 })).toBeGreaterThan(base)
+  expect(hit(0, { basicAbloom: 1 })).toBe(base)
+  expect(hit(0, { ultAbloom: 1 })).toBe(base)
+  expect(hit(6, {})).toBe(base)
+})
+
+// 3.4 wengine_FrostfallSickle_gen.json:15. Each stack adds 20% Ice DMG.
+// The additional 35% at two stacks applies only to the equipper's Abloom.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Aria_UniqueSkill.json#L300-L369
+it('uses Miyabi’s Ice DMG for Frost but excludes her Frostfall Sickle Abloom bonus', () => {
+  const hit = (stacks: number) =>
+    squad(
+      [
+        {
+          key: 'Aria',
+          conds: { abloomContributor: Number(allStats.char.Miyabi.id) },
+        },
+        {
+          key: 'Miyabi',
+          stats: wengineTagMapNodeEntries({
+            key: 'FrostfallSickle',
+            level: 60,
+            phase: 1,
+            modification: 5,
+          }),
+        },
+      ],
+      [
+        conditionalEntries(
+          'FrostfallSickle',
+          'Miyabi',
+          null
+        )('specialUsed', stacks),
+      ]
+    ).formula('Aria', 'perfectPitchAbloomDmg')
+  const base = hit(0)
+  expect(hit(1) / base).toBeCloseTo(1.2, 6)
+  expect(hit(2) / base).toBeCloseTo(1.4, 6)
+})
+
+// 3.4 char_Jane_gen.json:225,247. Physical Perfect Pitch uses Strike, so
+// Gnawed gives 50% + 50% CRIT DMG and 15% DEF ignore at M2.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Aria_UniqueSkill.json#L229-L263
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/JsonBytes/NewAbility/AvatarAbility/JaneDoeAbility/JaneDoe_UniqueSkill.json#L392-L500
+it('retains Jane’s Strike CRIT DMG and DEF ignore for physical Perfect Pitch Abloom', () => {
+  const hit = (gnawed: number) =>
+    squad(
+      [
+        {
+          key: 'Aria',
+          conds: { abloomContributor: Number(allStats.char.Billy.id) },
+        },
+        { key: 'Billy' },
+        { key: 'Jane', mindscape: 2, conds: { gnawed } },
+      ],
+      [],
+      'crit'
+    ).formula('Aria', 'perfectPitchAbloomDmg')
+  expect(hit(1) / hit(0)).toBeCloseTo((2 * (794 + 953)) / (794 + 953 * 0.85), 6)
+})
 
 it('keeps Velina’s Wind Abloom and the direct hit independent of Aria’s selection', () => {
   const select = (abloomContributor: number) =>

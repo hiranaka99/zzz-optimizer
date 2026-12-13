@@ -1,6 +1,5 @@
 import {
   cmpEq,
-  cmpGT,
   type NumNode,
   prod,
   tag,
@@ -8,12 +7,8 @@ import {
 } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats, type CharacterDatum } from '@genshin-optimizer/zzz/stats'
-import {
-  allNumConditionals,
-  allStatics,
-  own,
-  type TagMapNodeEntries,
-} from '../util'
+import { allNumConditionals, allStatics, type TagMapNodeEntries } from '../util'
+import { missingPromeiaConversion } from './anomaly'
 import { anomalyDamage } from './dmg'
 
 const {
@@ -24,13 +19,7 @@ const {
   inferredContributor,
   ownerId,
   contributorId,
-  promeiaConversion,
 } = allStatics('Velina')
-
-// CNPRODWin3.4.0 stats/Data/Characters/Promeia.json coreParams[0] and
-// dm-localization/assets/locales/en/char_Promeia_gen.json:221–275.
-// The unimplemented conversion affects her own AP and the squad's Abloom.
-export const missingPromeiaConversion = promeiaConversion.sum
 
 // Persist game IDs rather than squad positions, which change on a swap.
 const { vortexOwner, vortexContributor, windContributor } = allNumConditionals(
@@ -115,22 +104,8 @@ export function vortexTeamData(
 ): TagMapNodeEntries {
   // With Remielle, the Wind owner and the consumed Anomaly must also be
   // identified when Velina isn't present. Lumiflux leaves room for one of each.
-  const vortex = members.includes('Velina') || members.includes('Remielle')
-  if (!vortex && !members.includes('Aria')) return []
-  const entries: TagMapNodeEntries = []
-  if (members.includes('Promeia'))
-    entries.push(
-      promeiaConversion.add(
-        cmpGT(
-          own.initial.anomMas.withTag({ src: 'Promeia', dst: 'Promeia' }),
-          allStats.char.Promeia.coreParams[0][0],
-          1
-        )
-      )
-    )
-  // Aria's Abloom also needs the conversion check without enabling Vortex.
-  if (!vortex) return entries
-  entries.push(vortexSquad.add(1))
+  if (!members.includes('Velina') && !members.includes('Remielle')) return []
+  const entries: TagMapNodeEntries = [vortexSquad.add(1)]
   const { owners, contributors } = vortexChoices(members)
   if (owners.length === 1) entries.push(inferredOwner.add(owners[0].id))
   if (contributors.length === 1)

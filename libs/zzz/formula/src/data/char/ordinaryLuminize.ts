@@ -1,9 +1,8 @@
 import { cmpEq, cmpGE, prod, sum, tag } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { mappedStats } from '@genshin-optimizer/zzz/stats'
-import { anomalySources } from '../common/anomaly'
+import { anomalySources, missingPromeiaConversion } from '../common/anomaly'
 import { defMult } from '../common/dmg'
-import { missingPromeiaConversion } from '../common/vortexAttribution'
 import {
   allNumConditionals,
   allStatics,

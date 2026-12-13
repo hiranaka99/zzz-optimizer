@@ -1,6 +1,7 @@
 import {
   cmpEq,
   cmpGE,
+  cmpGT,
   max,
   type NumNode,
   prod,
@@ -21,6 +22,7 @@ import {
   percent,
   register,
   registerBuff,
+  type TagMapNodeEntries,
   team,
   teamBuff,
 } from '../util'
@@ -51,6 +53,33 @@ export const ifWindswept = (bonus: NumNode) => cmpGE(squadWindswept, 1, bonus)
 // (e.g. Yanagi's separate AP term, char_Yanagi_gen.json:95,124).
 // https://zzz.gachabase.net/guides/1/covenant-of-dayat-remielle-dan-guide (Refringe)
 export const anomalyEffectMult = sum(percent(1), own.final.anomEffect_)
+
+// CNPRODWin3.4.0 stats/Data/Characters/Promeia.json coreParams[0] and
+// dm-localization/assets/locales/en/char_Promeia_gen.json:221–275.
+// The unimplemented conversion affects her own AP and the squad's Abloom.
+const { promeiaConversion } = allStatics('anomaly')
+export const missingPromeiaConversion = promeiaConversion.sum
+
+export function anomalyTeamData(
+  members: readonly CharacterKey[]
+): TagMapNodeEntries {
+  if (
+    !members.includes('Promeia') ||
+    !members.some(
+      (key) => key === 'Aria' || key === 'Velina' || key === 'Remielle'
+    )
+  )
+    return []
+  return [
+    promeiaConversion.add(
+      cmpGT(
+        own.initial.anomMas.withTag({ src: 'Promeia', dst: 'Promeia' }),
+        allStats.char.Promeia.coreParams[0][0],
+        1
+      )
+    ),
+  ]
+}
 
 // Use the damage attribute for stored Anomalies (including Miyabi's Ice).
 export function anomalySources(members: readonly CharacterKey[]) {
