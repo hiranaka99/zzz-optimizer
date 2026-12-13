@@ -2,8 +2,8 @@ import { type LiveSnapshot, validInventory } from '@genshin-optimizer/zzz/db'
 import {
   type CaptureStatus,
   decodeFrame,
+  isLiveImportOrigin,
   type LiveDelta,
-  origins,
 } from './wire'
 
 export type LiveImportState = {
@@ -69,7 +69,7 @@ export function connectLiveImport(
   origin: string,
   publish: (state: LiveImportState) => void
 ) {
-  if (!origins.safeParse(origin).success) {
+  if (!isLiveImportOrigin(origin)) {
     publish({ status: 'unsupported' })
     return () => {}
   }
