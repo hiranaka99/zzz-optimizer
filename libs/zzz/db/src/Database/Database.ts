@@ -21,6 +21,7 @@ import { TeamDataManager } from './DataManagers/TeamDataManager'
 import { WengineDataManager } from './DataManagers/WengineDataManager'
 import type { ImportResult } from './exim'
 import { newImportResult } from './exim'
+import { LiveImport } from './liveImport/reconciliation'
 import { currentDBVersion, migrateStorage, migrateZOOD } from './migrate'
 import { saveSlotSummary } from './slotSummary'
 
@@ -33,6 +34,7 @@ function prepareUpload(input: IZZZDatabase) {
 }
 
 export class ZzzDatabase extends Database {
+  readonly liveImport: LiveImport
   discs: DiscDataManager
   chars: CharacterDataManager
   teams: TeamDataManager
@@ -93,6 +95,7 @@ export class ZzzDatabase extends Database {
     this.displayDisc = new DisplayDiscEntry(this)
     this.displayCharacter = new DisplayCharacterEntry(this)
     this.displayWengine = new DisplayWengineEntry(this)
+    this.liveImport = new LiveImport(this, () => this.cloneForPreview())
 
     const markEdited = () => this.dbMeta.markEdited()
     this.discs.followAny(markEdited)
@@ -124,6 +127,7 @@ export class ZzzDatabase extends Database {
   }
 
   clear() {
+    this.liveImport.unlink()
     this.dbMeta.batchEdits(() => {
       this.dataManagers.forEach((dm) => dm.clear())
       this.dataEntries.forEach((de) => de.clear())
@@ -153,6 +157,7 @@ export class ZzzDatabase extends Database {
     const merge = this.discs.prepareImport(discs)
     return (keepNotInImport: boolean, ignoreDups: boolean) => {
       const importedDatabase = this.cloneForPreview()
+      importedDatabase.liveImport.copyFrom(this.liveImport)
       const importResult = importedDatabase.applyImport(
         structuredClone(rest),
         keepNotInImport,
@@ -235,10 +240,12 @@ export class ZzzDatabase extends Database {
     return result
   }
   clearStorage() {
+    this.liveImport.clearStorage()
     this.dataManagers.map((dm) => dm.clearStorage())
     this.dataEntries.map((de) => de.clearStorage())
   }
   saveStorage() {
+    this.liveImport.saveStorage()
     this.dataManagers.map((dm) => dm.saveStorage())
     this.dataEntries.map((de) => de.saveStorage())
     this.storage.setDBVersion(this.dbVer)

@@ -1,0 +1,636 @@
+import { SandboxStorage } from '@genshin-optimizer/common/database'
+import { objKeyMap } from '@genshin-optimizer/common/util'
+import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
+import { ZzzDatabase } from '../Database'
+
+// Synthetic inventory from ZZZ-Fetcher 0cc4715, contracts/live-import/v1
+// examples 01 and 04. Duplicate IDs below represent separate physical copies.
+const disc = {
+  id: 'disc:103',
+  setKey: 'SwingJazz',
+  slotKey: '6',
+  level: 0,
+  rarity: 'S',
+  mainStatKey: 'enerRegen_',
+  location: '',
+  substats: [
+    { key: 'atk_' as const, upgrades: 1 },
+    { key: 'crit_' as const, upgrades: 1 },
+    { key: 'hp_' as const, upgrades: 1 },
+  ],
+} as const
+const engine = {
+  id: 'wengine:56',
+  key: 'DemaraBatteryMarkII',
+  level: 50,
+  modification: 4,
+  phase: 2,
+  location: '',
+} as const
+const anby = {
+  id: 'Anby',
+  key: 'Anby',
+  specialty: 'stun',
+  level: 50,
+  promotion: 4,
+  mindscape: 6,
+  core: 4,
+  basic: 9,
+  special: 9,
+  dodge: 8,
+  chain: 9,
+  assist: 7,
+} as const
+const snapshot = {
+  protocolVersion: 1,
+  type: 'snapshot',
+  runId: 'run-1',
+  captureSession: 1,
+  seq: 1,
+  account: {
+    status: 'verified',
+    id: 'America:10000001',
+    region: 'America',
+    uid: 10000001,
+  },
+  agents: [anby],
+  discs: [disc, { ...disc, id: 'disc:104' }],
+  wengines: [engine, { ...engine, id: 'wengine:57' }],
+}
+function setup() {
+  const db = new ZzzDatabase(1, new SandboxStorage())
+  function copy(lock: boolean) {
+    const discId = db.discs.new({
+      ...disc,
+      substats: [...disc.substats],
+      lock,
+      trash: !lock,
+    })
+    const wengineId = db.wengines.new({ ...engine, lock })
+    return { discId, wengineId }
+  }
+  const first = copy(true)
+  const second = copy(false)
+  const list = db.generatedBuildList.new({
+    buildDate: 12345,
+    builds: [first, second].map(({ discId, wengineId }) => ({
+      value: 100,
+      wengineId,
+      discIds: objKeyMap(allDiscSlotKeys, (slot) =>
+        slot === '6' ? discId : undefined
+      ),
+    })),
+  })
+  const choices = {
+    'disc:103': second.discId,
+    'disc:104': first.discId,
+    'wengine:56': second.wengineId,
+    'wengine:57': first.wengineId,
+  }
+  return { db, first, second, choices, list }
+}
+
+it('requires explicit one-to-one choices for lookalikes and leaves cancellation isolated', () => {
+  const { db, first, second, choices } = setup()
+  const before = db.exportZOOD()
+  const preview = db.liveImport.preview(snapshot)
+  expect(preview).toMatchObject({
+    accountId: snapshot.account.id,
+    slot: 1,
+    ready: false,
+    discs: snapshot.discs.map(({ id }) => ({
+      id,
+      candidates: expect.arrayContaining([first.discId, second.discId]),
+    })),
+    wengines: snapshot.wengines.map(({ id }) => ({
+      id,
+      candidates: expect.arrayContaining([first.wengineId, second.wengineId]),
+    })),
+  })
+  expect(
+    db.liveImport.preview(snapshot, { ...choices, 'disc:104': second.discId })
+  ).toBe('invalid-choice')
+  expect(db.liveImport.preview(snapshot, choices)).toMatchObject({
+    ready: true,
+  })
+  db.liveImport.cancel()
+  expect(db.exportZOOD()).toEqual(before)
+  expect(new ZzzDatabase(1, db.storage).liveImport.accountId).toBeUndefined()
+})
+
+it('refuses incomplete or invalid inventories instead of repairing rows during review', () => {
+  const { db } = setup()
+  for (const change of [
+    { discs: undefined },
+    { wengines: null },
+    { agents: undefined },
+    { state: 'out_of_date' },
+    { captureSession: 0 },
+    { seq: 1.5 },
+    { account: { ...snapshot.account, status: 'unverifiable' } },
+    { account: { ...snapshot.account, uid: 42 } },
+    { discs: [disc, disc] },
+    { wengines: [engine, engine] },
+    { agents: [anby, anby] },
+    { discs: [{ ...disc, location: 'Nekomata' }] },
+    { discs: snapshot.discs.map((d) => ({ ...d, location: 'Anby' })) },
+    { wengines: snapshot.wengines.map((w) => ({ ...w, location: 'Anby' })) },
+    ...[
+      { id: 'disc:01' },
+      { lock: 0 },
+      { level: 2.5 },
+      { level: 15 },
+      { setKey: 'bad' },
+      { mainStatKey: 'hp' },
+      { substats: [...disc.substats, disc.substats[0]] },
+      { mainStatKey: 'atk_' },
+    ].map((patch) => ({ discs: [{ ...disc, ...patch }] })),
+    ...[{ modification: 0 }, { level: 61 }, { phase: 6 }, { key: 'bad' }].map(
+      (patch) => ({ wengines: [{ ...engine, ...patch }] })
+    ),
+    ...[
+      { id: 'Nekomata' },
+      { specialty: 'attack' },
+      { promotion: 0 },
+      { core: 6 },
+      { basic: 12 },
+      { potential: -1 },
+    ].map((patch) => ({ agents: [{ ...anby, ...patch }] })),
+  ])
+    expect(
+      db.liveImport.preview({ ...snapshot, ...change }),
+      JSON.stringify(change)
+    ).toBe('invalid')
+})
+
+const next = {
+  ...snapshot,
+  seq: 2,
+  agents: [
+    { ...anby, level: 60, promotion: 5, core: 6, basic: 11, special: 12 },
+  ],
+  discs: [
+    {
+      ...disc,
+      level: 15,
+      location: 'Anby',
+      substats: [
+        { key: 'atk_', upgrades: 2 },
+        { key: 'crit_', upgrades: 3 },
+        { key: 'hp_', upgrades: 1 },
+        { key: 'crit_dmg_', upgrades: 2 },
+      ],
+    },
+  ],
+  wengines: [
+    { ...engine, level: 60, modification: 5, phase: 3, location: 'Anby' },
+  ],
+}
+function approve(db: ZzzDatabase, choices = {}) {
+  const review = db.liveImport.preview(snapshot, choices)
+  if (typeof review === 'string') throw Error(review)
+  expect(db.liveImport.apply(snapshot, review)).toBe('applied')
+}
+
+it('follows approved IDs across reload, upgrades one copy, and leaves the other build missing', () => {
+  const { db, first, second, choices, list } = setup()
+  const plan = db.optConfigs.new({ generatedBuildListId: list })
+  db.chars.set('Anby', { ...anby, potential: 3 })
+  approve(db, choices)
+  expect(db.liveImport.accountId).toBe(snapshot.account.id)
+  const linked = new ZzzDatabase(1, db.storage)
+  expect(linked.liveImport.apply(next)).toBe('applied')
+  for (const current of [linked, new ZzzDatabase(1, db.storage)]) {
+    expect(current.discs.get(first.discId)).toBeUndefined()
+    expect(current.wengines.get(first.wengineId)).toBeUndefined()
+    expect(current.discs.get(second.discId)).toMatchObject({
+      lock: false,
+      trash: true,
+      level: 15,
+    })
+    expect(current.wengines.get(second.wengineId)).toMatchObject({
+      lock: false,
+      level: 60,
+      phase: 3,
+    })
+    expect(current.chars.get('Anby')).toMatchObject({
+      potential: 3,
+      level: 60,
+      promotion: 5,
+      core: 6,
+      special: 12,
+      equippedDiscs: { 6: second.discId },
+      equippedWengine: second.wengineId,
+    })
+    expect(current.optConfigs.get(plan)?.generatedBuildListId).toBe(list)
+    const builds = current.generatedBuildList.get(list)!.builds
+    expect(builds).toHaveLength(2)
+    expect(builds[0].discIds[6]).toBeUndefined()
+    expect(builds[0].wengineId).toBeUndefined()
+    expect(builds[1].discIds[6]).toBe(second.discId)
+    expect(builds[1].wengineId).toBe(second.wengineId)
+  }
+})
+
+it('binds confirmation to the reviewed snapshot, local inventory, slot and active review', () => {
+  const { db, choices, first } = setup()
+  const review = () => {
+    const result = db.liveImport.preview(snapshot, choices)
+    if (typeof result === 'string') throw Error(result)
+    return result
+  }
+  expect(db.liveImport.apply(snapshot)).toBe('review-required')
+  const cancelled = review()
+  db.liveImport.cancel()
+  expect(db.liveImport.apply(snapshot, cancelled)).toBe('review-required')
+  expect(
+    new ZzzDatabase(2, new SandboxStorage()).liveImport.apply(
+      snapshot,
+      review()
+    )
+  ).toBe('review-required')
+  expect(db.liveImport.apply({ ...next, seq: 1 }, review())).toBe('stale')
+  const pending = review()
+  db.discs.set(first.discId, { lock: false })
+  const before = db.exportZOOD()
+  expect(db.liveImport.apply(snapshot, pending)).toBe('stale')
+  expect(db.exportZOOD()).toEqual(before)
+  expect(db.liveImport.accountId).toBeUndefined()
+})
+
+it('rejects stale, repeated, incomplete and wrong-account updates, then accepts a clean empty section', () => {
+  const { db, choices } = setup()
+  approve(db, choices)
+  expect(db.liveImport.apply(next)).toBe('applied')
+  const current = new ZzzDatabase(1, db.storage)
+  const before = current.exportZOOD()
+  const empty = { ...snapshot, captureSession: 2, discs: [], wengines: [] }
+  expect(current.liveImport.apply(next)).toBe('duplicate')
+  expect(current.liveImport.apply(snapshot)).toBe('stale')
+  expect(
+    current.liveImport.apply({
+      ...empty,
+      account: { ...snapshot.account, id: 'Asia:10000001', region: 'Asia' },
+    })
+  ).toBe('mismatch')
+  expect(current.liveImport.apply({ ...empty, wengines: undefined })).toBe(
+    'invalid'
+  )
+  expect(
+    current.liveImport.apply({ ...empty, discs: [{ ...disc, substats: [] }] })
+  ).toBe('invalid')
+  expect(current.exportZOOD()).toEqual(before)
+  const local = current.wengines.new({ ...engine, lock: true })
+  expect(current.liveImport.apply(empty)).toBe('applied')
+  expect(current.liveImport.apply({ ...next, seq: 10 })).toBe('stale')
+  expect(current.discs.size).toBe(0)
+  expect(current.wengines.keys).toEqual([local])
+  expect(current.wengines.get(local)?.lock).toBe(true)
+})
+
+it('rolls back a storage failure without publishing a partial upgrade, removal or cursor', () => {
+  class LimitedStorage extends SandboxStorage {
+    remaining = Number.POSITIVE_INFINITY
+    override set(key: string, value: unknown) {
+      if (--this.remaining === 0) throw new Error('Storage full')
+      super.set(key, value)
+    }
+  }
+  const storage = new LimitedStorage()
+  const db = new ZzzDatabase(1, storage)
+  approve(db)
+  const before = db.exportZOOD()
+  const observed: number[] = []
+  db.discs.followAny(() => observed.push(db.wengines.size))
+  storage.remaining = 3
+  expect(db.liveImport.apply(next)).toBe('failed')
+  expect(observed).toEqual([])
+  expect(db.exportZOOD()).toEqual(before)
+  const reloaded = new ZzzDatabase(1, storage)
+  expect(reloaded.exportZOOD()).toEqual(before)
+  expect(db.liveImport.apply(next)).toBe('applied')
+  expect(observed).toEqual([1, 1])
+})
+
+it('does not overwrite a newer saved inventory from another database instance', () => {
+  const { db, choices, second } = setup()
+  approve(db, choices)
+  const other = new ZzzDatabase(1, db.storage)
+  other.discs.set(second.discId, { lock: true })
+  expect(db.liveImport.apply(next)).toBe('stale')
+  expect(new ZzzDatabase(1, db.storage).discs.get(second.discId)?.lock).toBe(
+    true
+  )
+  expect(other.liveImport.apply(next)).toBe('applied')
+  expect(db.liveImport.apply({ ...snapshot, seq: 3 })).toBe('stale')
+})
+
+it('swaps and unequips both gear types without moving unmatched local items to another Agent', () => {
+  const { db, first, second, choices } = setup()
+  const neko = {
+    id: 'Nekomata',
+    key: 'Nekomata',
+    specialty: 'attack',
+    level: 60,
+    promotion: 5,
+    mindscape: 3,
+    core: 6,
+    basic: 12,
+    special: 11,
+    dodge: 10,
+    chain: 12,
+    assist: 9,
+  }
+  const both = { ...snapshot, agents: [anby, neko] }
+  const equip = (seq: number, locations: string[]) => ({
+    ...both,
+    seq,
+    discs: snapshot.discs.map((d, i) => ({ ...d, location: locations[i] })),
+    wengines: snapshot.wengines.map((w, i) => ({
+      ...w,
+      location: locations[i],
+    })),
+  })
+  approve(db, choices)
+  expect(db.liveImport.apply(equip(2, ['Anby', 'Nekomata']))).toBe('applied')
+  expect(db.liveImport.apply(equip(3, ['Nekomata', 'Anby']))).toBe('applied')
+  expect(db.chars.get('Anby')).toMatchObject({
+    equippedDiscs: { 6: first.discId },
+    equippedWengine: first.wengineId,
+  })
+  expect(db.chars.get('Nekomata')).toMatchObject({
+    equippedDiscs: { 6: second.discId },
+    equippedWengine: second.wengineId,
+  })
+  const local = db.discs.new({
+    ...disc,
+    substats: [...disc.substats],
+    location: 'Nekomata',
+    lock: true,
+    trash: false,
+  })
+  expect(db.liveImport.apply(equip(4, ['', 'Nekomata']))).toBe('applied')
+  expect(db.discs.get(local)).toMatchObject({ location: '', lock: true })
+  expect(db.chars.get('Anby')).toMatchObject({
+    equippedDiscs: { 6: '' },
+    equippedWengine: '',
+  })
+  expect(db.chars.get('Nekomata')).toMatchObject({
+    equippedDiscs: { 6: first.discId },
+    equippedWengine: first.wengineId,
+  })
+  expect(db.liveImport.apply({ ...both, seq: 5 })).toBe('applied')
+  expect(new ZzzDatabase(1, db.storage).chars.get('Nekomata')).toMatchObject({
+    equippedDiscs: { 6: '' },
+    equippedWengine: '',
+  })
+})
+
+it('keeps links with their slots through swaps, omits them from files and unlinks without deleting plans', () => {
+  const { db, choices, list } = setup()
+  approve(db, choices)
+  expect(JSON.stringify(db.exportZOOD())).not.toContain(snapshot.account.id)
+  const slot = new ZzzDatabase(2, new SandboxStorage())
+  db.swapStorage(slot)
+  expect(new ZzzDatabase(2, slot.storage).liveImport.accountId).toBeUndefined()
+  const restored = new ZzzDatabase(1, db.storage)
+  expect(restored.liveImport.accountId).toBe(snapshot.account.id)
+  const before = restored.exportZOOD()
+  restored.liveImport.unlink()
+  expect(restored.exportZOOD()).toEqual(before)
+  const unlinked = new ZzzDatabase(1, db.storage)
+  expect(unlinked.liveImport.accountId).toBeUndefined()
+  expect(unlinked.liveImport.apply(next)).toBe('review-required')
+  expect(unlinked.generatedBuildList.get(list)).toBeDefined()
+  approve(unlinked, choices)
+  unlinked.clear()
+  expect(new ZzzDatabase(1, db.storage).liveImport.accountId).toBeUndefined()
+})
+
+it('never gives a replacement an old mapping when the player deletes and recreates an identical copy', () => {
+  const { db, choices, second } = setup()
+  approve(db, choices)
+  db.discs.remove(second.discId)
+  db.wengines.remove(second.wengineId)
+  const replacement = db.discs.new({
+    ...disc,
+    substats: [...disc.substats],
+    lock: true,
+    trash: false,
+  })
+  const other = db.wengines.new({ ...engine, lock: true })
+  expect(replacement).toBe(second.discId)
+  expect(other).toBe(second.wengineId)
+  const current = new ZzzDatabase(1, db.storage)
+  expect(current.liveImport.apply(next)).toBe('applied')
+  expect(current.discs.get(replacement)).toMatchObject({ lock: true, level: 0 })
+  expect(current.wengines.get(other)).toMatchObject({ lock: true, level: 50 })
+  expect(current.chars.get('Anby')!.equippedWengine).not.toBe(other)
+  expect(current.chars.get('Anby')!.equippedDiscs[6]).not.toBe(replacement)
+})
+
+it('keeps the approved slot link through manual file preview and installation without trusting account data in a file', () => {
+  const { db, choices, second } = setup()
+  approve(db, choices)
+  const file = { ...db.exportZOOD(), liveImport: { accountId: 'untrusted' } }
+  const { importedDatabase } = db.previewZOOD(file, true, false)
+  importedDatabase.swapStorage(db)
+  const current = new ZzzDatabase(1, importedDatabase.storage)
+  expect(current.liveImport.accountId).toBe(snapshot.account.id)
+  expect(current.liveImport.apply(next)).toBe('applied')
+  expect(current.discs.get(second.discId)?.level).toBe(15)
+  expect(current.wengines.get(second.wengineId)?.level).toBe(60)
+})
+
+it('exposes proposed Agent and gear changes and requires review for possible upgrades', () => {
+  const { db, first } = setup()
+  const review = db.liveImport.preview(next)
+  expect(review).toMatchObject({
+    ready: false,
+    agents: [{ key: 'Anby', action: 'add' }],
+  })
+  const single = new ZzzDatabase(1, new SandboxStorage())
+  single.chars.set('Anby', anby)
+  single.discs.set(first.discId, db.discs.get(first.discId)!)
+  single.wengines.set(first.wengineId, db.wengines.get(first.wengineId)!)
+  expect(single.liveImport.preview(next)).toMatchObject({
+    ready: false,
+    agents: [{ key: 'Anby', action: 'update' }],
+    discs: [{ id: disc.id, candidates: [first.discId] }],
+    wengines: [{ id: engine.id, candidates: [first.wengineId] }],
+  })
+  const separate = single.liveImport.preview(next, {
+    [disc.id]: null,
+    [engine.id]: null,
+  })
+  if (typeof separate === 'string') throw Error(separate)
+  expect(separate.ready).toBe(true)
+  expect(single.liveImport.apply(next, separate)).toBe('applied')
+  expect(single.discs.get(first.discId)).toMatchObject({ lock: true, level: 0 })
+  expect(single.wengines.get(first.wengineId)).toMatchObject({
+    lock: true,
+    level: 50,
+  })
+  expect(single.discs.size).toBe(2)
+  expect(single.wengines.size).toBe(2)
+})
+
+it('matches only complete copies and exposes competing remote copies even with a single local item', () => {
+  const db = new ZzzDatabase(1, new SandboxStorage())
+  const longer = db.discs.new({
+    ...disc,
+    substats: [...disc.substats, { key: 'crit_dmg_', upgrades: 1 }],
+    lock: true,
+    trash: false,
+  })
+  const exact = db.discs.new({
+    ...disc,
+    substats: [...disc.substats].reverse(),
+    lock: false,
+    trash: true,
+  })
+  const single = { ...snapshot, discs: [disc] }
+  expect(db.liveImport.preview(single)).toMatchObject({
+    ready: true,
+    discs: [{ candidates: [exact], localId: exact }],
+  })
+  expect(db.liveImport.preview(snapshot)).toMatchObject({
+    ready: false,
+    discs: [{ candidates: [exact] }, { candidates: [exact] }],
+  })
+  expect(db.liveImport.preview(single, { [disc.id]: longer })).toBe(
+    'invalid-choice'
+  )
+  expect(db.liveImport.preview(single, { 'disc:999': exact })).toBe(
+    'invalid-choice'
+  )
+})
+
+it('applies explicit known flags and additions without republishing unchanged inventory', () => {
+  const { db, first, second, choices } = setup()
+  approve(db, choices)
+  const stableDisc = db.discs.get(first.discId)
+  const stableEngine = db.wengines.get(first.wengineId)
+  const withFlags = {
+    ...snapshot,
+    seq: 2,
+    discs: [
+      { ...disc, lock: true, trash: false },
+      snapshot.discs[1],
+      { ...disc, id: 'disc:105' },
+    ],
+    wengines: [
+      { ...engine, lock: true },
+      snapshot.wengines[1],
+      { ...engine, id: 'wengine:59' },
+    ],
+    agents: [{ ...anby, potential: 3 }],
+  }
+  expect(db.liveImport.apply(withFlags)).toBe('applied')
+  expect(db.discs.get(second.discId)).toMatchObject({
+    lock: true,
+    trash: false,
+  })
+  expect(db.wengines.get(second.wengineId)?.lock).toBe(true)
+  expect(db.chars.get('Anby')?.potential).toBe(3)
+  expect(db.discs.values[2]).toMatchObject({ lock: false, trash: false })
+  expect(db.wengines.values[2].lock).toBe(false)
+  expect(db.discs.get(first.discId)).toBe(stableDisc)
+  expect(db.wengines.get(first.wengineId)).toBe(stableEngine)
+})
+
+it('refuses to repurpose a stable ID for different gear', () => {
+  const { db, choices } = setup()
+  approve(db, choices)
+  const before = db.exportZOOD()
+  expect(
+    db.liveImport.apply({
+      ...next,
+      discs: [{ ...disc, setKey: 'WoodpeckerElectro' }],
+    })
+  ).toBe('invalid')
+  expect(
+    db.liveImport.apply({
+      ...next,
+      wengines: [{ ...engine, key: 'LunarPleniluna' }],
+    })
+  ).toBe('invalid')
+  expect(db.exportZOOD()).toEqual(before)
+  expect(db.liveImport.apply(next)).toBe('applied')
+})
+
+it('does not remove a different W-Engine installed with the same local ID by a manual file', () => {
+  const { db, choices, first } = setup()
+  approve(db, choices)
+  const file = db.exportZOOD()
+  file.wengines = db.wengines.values.map((w) => ({
+    ...w,
+    key: 'LunarPleniluna',
+  }))
+  const { importedDatabase } = db.previewZOOD(file, true, false)
+  importedDatabase.swapStorage(db)
+  const current = new ZzzDatabase(1, importedDatabase.storage)
+  expect(current.liveImport.apply({ ...next, wengines: [] })).toBe('applied')
+  expect(current.wengines.get(first.wengineId)?.key).toBe('LunarPleniluna')
+})
+
+it('retires the old equipment identity when a later live addition reuses a removed local ID', () => {
+  const { db, choices, second } = setup()
+  approve(db, choices)
+  const oldDisc = db.discs.identity(second.discId)
+  const oldEngine = db.wengines.identity(second.wengineId)
+  expect(
+    db.liveImport.apply({
+      ...snapshot,
+      seq: 2,
+      discs: [snapshot.discs[1]],
+      wengines: [snapshot.wengines[1]],
+    })
+  ).toBe('applied')
+  expect(
+    db.liveImport.apply({
+      ...snapshot,
+      seq: 3,
+      discs: [snapshot.discs[1], { ...disc, id: 'disc:105' }],
+      wengines: [snapshot.wengines[1], { ...engine, id: 'wengine:59' }],
+    })
+  ).toBe('applied')
+  expect(db.discs.get(second.discId)).toBeDefined()
+  expect(db.wengines.get(second.wengineId)).toBeDefined()
+  expect(db.discs.identity(second.discId)).not.toBe(oldDisc)
+  expect(db.wengines.identity(second.wengineId)).not.toBe(oldEngine)
+})
+
+it('requires unlink before another account can review or map the same stable IDs', () => {
+  const { db, choices, first, second } = setup()
+  approve(db, choices)
+  const other = {
+    ...snapshot,
+    account: { ...snapshot.account, region: 'Asia', id: 'Asia:10000001' },
+  }
+  expect(db.liveImport.preview(other)).toBe('already-linked')
+  db.liveImport.unlink()
+  const review = db.liveImport.preview(other, {
+    'disc:103': null,
+    'disc:104': null,
+    'wengine:56': null,
+    'wengine:57': null,
+  })
+  if (typeof review === 'string') throw Error(review)
+  expect(db.liveImport.apply(other, review)).toBe('applied')
+  expect(
+    db.liveImport.apply({ ...other, seq: 2, discs: [], wengines: [] })
+  ).toBe('applied')
+  expect(db.discs.keys).toEqual([first.discId, second.discId])
+  expect(db.wengines.keys).toEqual([first.wengineId, second.wengineId])
+})
+
+it('does not repurpose missing linked positions after a partial slot restore', () => {
+  const { db, choices, first } = setup()
+  approve(db, choices)
+  db.storage.remove(first.discId)
+  const restored = new ZzzDatabase(1, db.storage)
+  const before = restored.exportZOOD()
+  expect(restored.liveImport.apply(next)).toBe('stale')
+  expect(restored.exportZOOD()).toEqual(before)
+})
