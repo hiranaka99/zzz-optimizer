@@ -23,6 +23,8 @@ export class WengineDataManager extends EquipmentDataManager<
   ): ICachedWengine | undefined {
     const newWengine = { ...storageObj, id }
     const oldWengine = super.get(id)
+    if (oldWengine && oldWengine.key !== newWengine.key)
+      this.database.liveImport.forget(id)
     // During initialization of the database, if you import wengines with location without a corresponding character, the char will be generated here.
     if (newWengine.location !== oldWengine?.location) {
       const prevChar = oldWengine?.location

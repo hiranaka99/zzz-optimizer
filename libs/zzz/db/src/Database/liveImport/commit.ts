@@ -1,0 +1,74 @@
+import type { ZzzDatabase } from '../Database'
+import type { DataManager } from '../DataManager'
+
+export const linkKey = 'zzz_liveImport'
+
+// As in buildEquip, publish only after saving all changed rows. A character
+// can have a cache-only equipment change even when its stored skills match.
+export function commitInventory(
+  db: ZzzDatabase,
+  staged: ZzzDatabase,
+  previous: unknown,
+  link: unknown,
+  publish: () => void
+) {
+  const notify: (() => void)[] = []
+  const writes = new Map<string, unknown>()
+  const expected = new Map<string, string | undefined>()
+  function collect<K extends string, D extends string, V extends S, S>(
+    current: DataManager<K, D, V, S>,
+    next: DataManager<K, D, V, S>
+  ) {
+    for (const id of new Set([...current.keys, ...next.keys])) {
+      const before = current.get(id)
+      const after = next.get(id)
+      if (before === after) continue
+      const key = current.toStorageKey(id)
+      expected.set(key, before && JSON.stringify(current.deCache(before)))
+      writes.set(key, after ? next.deCache(after) : undefined)
+      notify.push(() => {
+        current.trigger(
+          id,
+          !after ? 'remove' : before ? 'update' : 'new',
+          after ?? before
+        )
+        if (!after) delete current.listeners[id]
+      })
+    }
+  }
+  collect(db.chars, staged.chars)
+  collect(db.discs, staged.discs)
+  collect(db.wengines, staged.wengines)
+  collect(db.generatedBuildList, staged.generatedBuildList)
+  writes.set(db.dbMeta.toStorageKey(), staged.dbMeta.get())
+  writes.set(linkKey, link)
+  expected.set(db.dbMeta.toStorageKey(), JSON.stringify(db.dbMeta.get()))
+  expected.set(linkKey, JSON.stringify(previous))
+  const undo: (() => void)[] = []
+  const { storage } = db
+  try {
+    if (storage.getDBIndex() !== db.dbIndex) return 'stale'
+    for (const [key, raw] of expected)
+      if (storage.getString(key) !== raw) return 'stale'
+    for (const [key, value] of writes) {
+      const old = expected.get(key)
+      if (value === undefined) storage.remove(key)
+      else storage.set(key, value)
+      undo.push(() =>
+        old === undefined ? storage.remove(key) : storage.setString(key, old)
+      )
+    }
+  } catch {
+    for (const restore of undo.reverse()) restore()
+    return 'failed'
+  }
+  db.chars.copyFrom(staged.chars)
+  db.discs.copyFrom(staged.discs)
+  db.wengines.copyFrom(staged.wengines)
+  db.generatedBuildList.copyFrom(staged.generatedBuildList)
+  publish()
+  db.dbMeta.publishSavedEdit(staged.dbMeta.get(), () =>
+    notify.forEach((send) => send())
+  )
+  return 'applied'
+}

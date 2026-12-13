@@ -68,6 +68,11 @@ export class EquipmentDataManager<
   // Undo must survive edits such as locking an item, but never a deletion
   // followed by a new item with the same ID and attributes.
   private readonly identities = new Map<string, symbol>()
+  override copyFrom(source: this) {
+    super.copyFrom(source)
+    for (const id of this.identities.keys())
+      if (!this.get(id)) this.identities.delete(id)
+  }
   identity(id: string) {
     const current = this.identities.get(id)
     if (current) return current
@@ -76,6 +81,7 @@ export class EquipmentDataManager<
     return token
   }
   override remove(id: string, notify = true) {
+    this.database.liveImport.forget(id)
     this.identities.delete(id)
     return super.remove(id, notify)
   }

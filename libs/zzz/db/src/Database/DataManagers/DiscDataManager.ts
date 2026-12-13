@@ -44,6 +44,14 @@ export class DiscDataManager extends EquipmentDataManager<
 
     // Check relations and update equipment
     const oldDisc = super.get(id)
+    if (
+      oldDisc &&
+      (oldDisc.slotKey !== newDisc.slotKey ||
+        oldDisc.setKey !== newDisc.setKey ||
+        oldDisc.rarity !== newDisc.rarity ||
+        oldDisc.mainStatKey !== newDisc.mainStatKey)
+    )
+      this.database.liveImport.forget(id)
     if (newDisc.location !== oldDisc?.location) {
       const slotKey = newDisc.slotKey
       const prevChar = oldDisc?.location
