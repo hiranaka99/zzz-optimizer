@@ -3,6 +3,7 @@
     "title": "Live Import",
     "verified": "Verified account {{account}}",
     "linked": "Linked to {{account}}",
+    "lockedInventory": "Live Import manages this inventory. Turn off Live Import in Settings to edit equipment or upload a file. You can still plan and save builds.",
     "unlink": "Unlink",
     "slot": "Slot {{slot}} · {{name}}",
     "switchSlot": "Paused. Switch to slot {{slot}} to resume, or unlink that slot before linking another.",
@@ -45,6 +46,7 @@
   },
   "DatabaseCard": {
     "title": "Database",
+    "confirmDelete": "Are you sure you want to delete \"{{name}}\"?",
     "confirmDevData": "Add {{count}} S-rank discs (Lv.15) and all S-rank W-Engines (max level) to \"{{name}}\"?",
     "addedDevData": "Added {{discsAdded}} discs and {{wenginesAdded}} W-Engines.",
     "button": {

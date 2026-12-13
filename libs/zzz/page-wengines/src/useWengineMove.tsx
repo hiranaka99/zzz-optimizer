@@ -1,6 +1,9 @@
 import type { LocationKey } from '@genshin-optimizer/zzz/consts'
 import type { ICachedWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
-import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
+import {
+  useDatabaseContext,
+  useInventoryLocked,
+} from '@genshin-optimizer/zzz/db-ui'
 import { Alert, Box, Button, Snackbar } from '@mui/material'
 import { type RefObject, useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -36,6 +39,7 @@ export function useWengineMove(
   searchInput: RefObject<HTMLInputElement | null>
 ) {
   const { database } = useDatabaseContext()
+  const locked = useInventoryLocked()
   const { t } = useTranslation([
     'page_wengine',
     'wengineNames_gen',
@@ -43,6 +47,7 @@ export function useWengineMove(
     'common',
   ])
   const [notice, setNotice] = useState<Move | 'undone' | 'stale'>()
+  if (locked && notice) setNotice(undefined)
   const saveWengine = useCallback(
     (draft: ICachedWengine) => {
       const { location } = draft

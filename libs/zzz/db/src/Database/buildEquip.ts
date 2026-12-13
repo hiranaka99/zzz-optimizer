@@ -172,6 +172,7 @@ function commitSwaps(
   slots: Swap[],
   checked: Equipment[] = []
 ): BuildEquipChange['after'] | 'conflict' | 'failed' {
+  if (!db.canEditInventory()) return 'conflict'
   // Run the real swap logic against immutable records in isolation. Nothing
   // observes a half-equipped character, even if the last item cannot be saved.
   const staged = new ZzzDatabase(db.dbIndex, new SandboxStorage())

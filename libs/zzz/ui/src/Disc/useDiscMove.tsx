@@ -1,6 +1,9 @@
 import type { LocationKey } from '@genshin-optimizer/zzz/consts'
 import type { ICachedDisc, ZzzDatabase } from '@genshin-optimizer/zzz/db'
-import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
+import {
+  useDatabaseContext,
+  useInventoryLocked,
+} from '@genshin-optimizer/zzz/db-ui'
 import type { IDisc } from '@genshin-optimizer/zzz/zood'
 import { Alert, Button, Snackbar } from '@mui/material'
 import { useCallback, useState } from 'react'
@@ -34,6 +37,7 @@ function undoMove({ database, moved, displaced, from }: Move) {
 
 export function useDiscMove() {
   const { database } = useDatabaseContext()
+  const locked = useInventoryLocked()
   const { t } = useTranslation([
     'disc',
     'discNames_gen',
@@ -41,6 +45,7 @@ export function useDiscMove() {
     'common',
   ])
   const [notice, setNotice] = useState<Move | 'undone' | 'stale' | 'failed'>()
+  if (locked && notice) setNotice(undefined)
 
   // Only a save that actually changes equipment needs an Undo action.
   const saveDisc = useCallback(

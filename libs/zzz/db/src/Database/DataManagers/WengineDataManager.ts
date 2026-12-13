@@ -69,6 +69,7 @@ export class WengineDataManager extends EquipmentDataManager<
     return id
   }
   override remove(id: string, notify?: boolean): ICachedWengine | undefined {
+    if (!this.database.canEditInventory()) return
     if (this.get(id)) this.database.generatedBuildList.removeWengine(id)
     const wengine = super.remove(id, notify)
     if (wengine)

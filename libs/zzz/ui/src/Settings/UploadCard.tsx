@@ -387,16 +387,16 @@ function ZOUploadAction({
   importedDatabase?: ZzzDatabase
   reset: () => void
 }) {
-  const { databases, setDatabase } = useDatabaseContext()
+  const { databases, setDatabase, database: active } = useDatabaseContext()
   const database = databases[index]
   const { t } = useTranslation('page_settings')
   const replaceDB = useCallback(() => {
-    if (!importedDatabase) return
+    if (!importedDatabase || !active.canEditInventory(database)) return
     importedDatabase.swapStorage(database)
     setDatabase(index, importedDatabase)
     importedDatabase.toExtraLocalDB()
     reset()
-  }, [database, index, importedDatabase, reset, setDatabase])
+  }, [active, database, index, importedDatabase, reset, setDatabase])
 
   return (
     <>

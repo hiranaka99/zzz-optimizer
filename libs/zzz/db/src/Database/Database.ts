@@ -267,11 +267,27 @@ export class ZzzDatabase extends Database {
     other.saveStorage()
   }
   private cancelBackup?: () => void
-  flushBackup = () => {
-    if (this.cancelBackup) this.toExtraLocalDB()
+  // Storage events can arrive after a click, a socket frame or pagehide.
+  isCurrent = () => true
+  liveImportEnabled = () => false
+  canEditInventory(slot: ZzzDatabase = this) {
+    return (
+      this.isCurrent() &&
+      !(slot.liveImport.accountId && this.liveImportEnabled())
+    )
   }
-  watchBackup() {
+  flushBackup = () => {
+    if (
+      this.cancelBackup &&
+      this.isCurrent() &&
+      this.storage.getDBIndex() === this.dbIndex
+    )
+      this.toExtraLocalDB()
+  }
+  watchBackup(cache?: { current: () => boolean; publish: () => void }) {
     const liveStorage = this.storage
+    if (cache)
+      this.isCurrent = () => this.storage === liveStorage && cache.current()
     const schedule = () => {
       if (this.cancelBackup) return
       if (window.requestIdleCallback) {
@@ -284,9 +300,13 @@ export class ZzzDatabase extends Database {
         this.cancelBackup = () => window.clearTimeout(id)
       }
     }
+    const edited = () => {
+      cache?.publish()
+      schedule()
+    }
     const unfollow = [
-      ...this.dataManagers.map((manager) => manager.followAny(schedule)),
-      ...this.dataEntries.map((entry) => entry.follow(schedule)),
+      ...this.dataManagers.map((manager) => manager.followAny(edited)),
+      ...this.dataEntries.map((entry) => entry.follow(edited)),
     ]
     window.addEventListener('pagehide', this.flushBackup)
     schedule()
@@ -295,12 +315,13 @@ export class ZzzDatabase extends Database {
       unfollow.forEach((stop) => stop())
       // Replaced imports relinquish live storage to the new database.
       if (this.storage === liveStorage) this.flushBackup()
+      else this.isCurrent = () => true
       this.cancelBackup?.()
       this.cancelBackup = undefined
     }
   }
   override toExtraLocalDB() {
-    const key = `zzz_extraDatabase_${this.storage.getDBIndex()}`
+    const key = `zzz_extraDatabase_${this.dbIndex}`
     // Include only managed entries. The live store also holds other slots,
     // and team or build changes do not necessarily update dbMeta.lastEdit.
     const snapshot: Record<string, string> = {}
@@ -317,7 +338,10 @@ export class ZzzDatabase extends Database {
     } catch {
       // The live inventory can replace a missing or unreadable backup.
     }
-    if (!unchanged) localStorage.setItem(key, compressToB64Gzip(snapshot))
+    // Compression of a large inventory may outlast another tab's edit.
+    const compressed = unchanged ? undefined : compressToB64Gzip(snapshot)
+    if (!this.isCurrent()) return
+    if (compressed !== undefined) localStorage.setItem(key, compressed)
     // Keep a failed write pending so another swap cannot discard live edits.
     this.cancelBackup?.()
     this.cancelBackup = undefined

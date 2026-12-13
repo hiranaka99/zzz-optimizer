@@ -15,7 +15,10 @@ import {
 } from '@genshin-optimizer/zzz/consts'
 import type { IDisplayWengine, WengineSortKey } from '@genshin-optimizer/zzz/db'
 import { initialWengine } from '@genshin-optimizer/zzz/db'
-import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
+import {
+  useDatabaseContext,
+  useInventoryLocked,
+} from '@genshin-optimizer/zzz/db-ui'
 import type { ActiveFilterChip } from '@genshin-optimizer/zzz/ui/command-bar'
 import {
   ActiveFilterChips,
@@ -110,6 +113,7 @@ export default function PageWengine() {
     [names, t]
   )
   const { database } = useDatabaseContext()
+  const inventoryLocked = useInventoryLocked()
   const searchInput = useRef<HTMLInputElement>(null)
   const movement = useWengineMove(searchInput)
   const { moveWengine, saveWengine, moveNotice } = movement
@@ -229,6 +233,12 @@ export default function PageWengine() {
 
   const { editWengineId } = displayWengine
   useEffect(() => {
+    if (!inventoryLocked) return
+    setNewWengineKey(undefined)
+    setNewWengineModalShow(undefined)
+    if (editWengineId) editWengine('')
+  }, [inventoryLocked, editWengineId, editWengine])
+  useEffect(() => {
     const id = returnFocusId.current
     if (!id || editWengineId || wengineIds.includes(id)) return
     returnFocusId.current = ''
@@ -322,6 +332,7 @@ export default function PageWengine() {
     <>
       <Button
         ref={addition.addButton}
+        disabled={inventoryLocked}
         size="small"
         onClick={() => {
           addition.dismiss()
@@ -377,7 +388,7 @@ export default function PageWengine() {
       }}
     >
       <Suspense fallback={false}>
-        {newWengineModalShow !== undefined && (
+        {!inventoryLocked && newWengineModalShow !== undefined && (
           <WengineSelectionModal
             show={newWengineModalShow}
             onHide={() => setNewWengineModalShow(false)}
@@ -386,7 +397,7 @@ export default function PageWengine() {
         )}
       </Suspense>
       <Suspense fallback={false}>
-        {initial && (
+        {!inventoryLocked && initial && (
           <WengineEditor
             key={initial.id}
             initial={initial}

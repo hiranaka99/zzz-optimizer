@@ -121,6 +121,7 @@ export class DiscDataManager extends EquipmentDataManager<
   // Imports remap original IDs once, after all collisions have been resolved.
   private merging = false
   override remove(key: string, notify = true): ICachedDisc | undefined {
+    if (!this.database.canEditInventory()) return
     if (!this.merging && this.get(key))
       this.database.generatedBuildList.remapDiscIds(new Map([[key, undefined]]))
     const disc = super.remove(key, notify)

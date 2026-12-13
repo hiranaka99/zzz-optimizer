@@ -1,6 +1,9 @@
 import { useBoolState } from '@genshin-optimizer/common/react-util'
 import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
-import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
+import {
+  useDatabaseContext,
+  useInventoryLocked,
+} from '@genshin-optimizer/zzz/db-ui'
 import { DiscInventory } from '@genshin-optimizer/zzz/ui/disc'
 import {
   DiscEditor,
@@ -16,6 +19,8 @@ export default function PageDiscs() {
   const [show, onOpen, onClose] = useBoolState()
   const [showDup, onShowDup, onHideDup] = useBoolState(false)
   const { database } = useDatabaseContext()
+  const locked = useInventoryLocked()
+  if (locked && show) onClose()
   const onAddNew = useCallback(() => {
     setDisc({})
     onOpen()
@@ -42,15 +47,17 @@ export default function PageDiscs() {
         }}
       >
         <Suspense fallback={false}>
-          <DiscEditor
-            disc={disc}
-            allowEmpty
-            allowUpload
-            show={show}
-            onClose={onClose}
-            onShow={onOpen}
-            cancelEdit={() => setDisc({})}
-          />
+          {!locked && (
+            <DiscEditor
+              disc={disc}
+              allowEmpty
+              allowUpload
+              show={show}
+              onClose={onClose}
+              onShow={onOpen}
+              cancelEdit={() => setDisc({})}
+            />
+          )}
         </Suspense>
 
         <Suspense fallback={false}>

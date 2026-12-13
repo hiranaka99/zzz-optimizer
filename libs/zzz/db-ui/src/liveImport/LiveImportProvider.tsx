@@ -27,6 +27,24 @@ type LiveImportContextValue = ImportState & {
   ) => 'applied' | 'failed' | 'changed' | 'invalidMessage'
 }
 const LiveImportContext = createContext<LiveImportContextValue | null>(null)
+// Inventory rows only need to rerender when the lock changes, not for each
+// snapshot or connection status update.
+const InventoryAccess = createContext<'off' | 'unlinked' | 'linked'>('off')
+
+// At commit time read the preference directly. Another tab can have toggled
+// it before this document receives the corresponding storage event.
+function isLiveImportEnabled() {
+  return (
+    origins.safeParse(window.origin).success &&
+    localStorage.getItem(preference) === 'true'
+  )
+}
+
+export function useInventoryLocked(slot?: { accountId?: string | undefined }) {
+  const access = useContext(InventoryAccess)
+  return slot ? access !== 'off' && !!slot.accountId : access === 'linked'
+}
+
 export function useLiveImport() {
   const context = useContext(LiveImportContext)
   if (!context) throw new Error('Missing LiveImportProvider')
@@ -36,11 +54,12 @@ export function useLiveImport() {
 export function LiveImportProvider({ children }: { children: ReactNode }) {
   const supported = origins.safeParse(window.origin).success
   const { database, databases } = useDatabaseContext()
-  const [enabled, setEnabled] = useState(
-    () => supported && localStorage.getItem(preference) === 'true'
-  )
+  const [enabled, setEnabled] = useState(isLiveImportEnabled)
   const [state, setState] = useState<ImportState>({ status: 'connecting' })
   const latest = useRef<LiveImportState>(state)
+  useLayoutEffect(() => {
+    database.liveImportEnabled = isLiveImportEnabled
+  }, [database])
 
   useEffect(() => {
     if (!supported) return
@@ -49,11 +68,18 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
         setEnabled(localStorage.getItem(preference) === 'true')
     }
     window.addEventListener('storage', sync)
-    return () => window.removeEventListener('storage', sync)
+    const refresh = () => setEnabled(isLiveImportEnabled())
+    window.addEventListener('pageshow', refresh)
+    refresh()
+    return () => {
+      window.removeEventListener('storage', sync)
+      window.removeEventListener('pageshow', refresh)
+    }
   }, [supported])
   function isActive() {
     return (
       enabled &&
+      database.isCurrent() &&
       localStorage.getItem(preference) === 'true' &&
       database.dbIndex === Number(localStorage.getItem('zzz_dbIndex'))
     )
@@ -97,8 +123,9 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
       problem: result === 'failed' ? 'failed' : 'stale',
     })
   })
-  // A swap changes the destination without reconnecting to Fetcher.
-  useLayoutEffect(() => {
+  // Wait for the new slot's backup and cross-tab listeners before catching
+  // up. The tab that initiated a swap can itself be on standby.
+  useEffect(() => {
     if (enabled && latest.current.snapshot) receive(latest.current)
   }, [databases, enabled])
   useEffect(() => {
@@ -142,7 +169,17 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
       }
   return (
     <LiveImportContext.Provider value={value}>
-      {children}
+      <InventoryAccess
+        value={
+          !enabled
+            ? 'off'
+            : database.liveImport.accountId
+              ? 'linked'
+              : 'unlinked'
+        }
+      >
+        {children}
+      </InventoryAccess>
     </LiveImportContext.Provider>
   )
 }

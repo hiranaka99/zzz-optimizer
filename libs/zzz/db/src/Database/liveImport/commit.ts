@@ -47,7 +47,7 @@ export function commitInventory(
   const undo: (() => void)[] = []
   const { storage } = db
   try {
-    if (storage.getDBIndex() !== db.dbIndex) return 'stale'
+    if (!db.isCurrent() || storage.getDBIndex() !== db.dbIndex) return 'stale'
     for (const [key, raw] of expected)
       if (storage.getString(key) !== raw) return 'stale'
     for (const [key, value] of writes) {

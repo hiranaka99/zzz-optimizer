@@ -3,6 +3,7 @@ import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
 import {
   OptConfigContext,
   useCharacterContext,
+  useInventoryLocked,
 } from '@genshin-optimizer/zzz/db-ui'
 import { CharacterEditor } from '@genshin-optimizer/zzz/formula-ui'
 import { Box, Button, Stack, Typography } from '@mui/material'
@@ -98,6 +99,7 @@ export function SearchRequirements({
   const { optConfig } = useContext(OptConfigContext)
   const { key } = useCharacterContext()!
   const [editing, setEditing] = useState(false)
+  const locked = useInventoryLocked()
   const owned = useMemo(
     () => new Set(discs.map(({ slotKey }) => slotKey)),
     [discs]
@@ -141,6 +143,7 @@ export function SearchRequirements({
                   variant="outlined"
                   color="inherit"
                   onClick={() => setEditing(true)}
+                  disabled={locked}
                 >
                   {t('editEquipment')}
                 </Button>

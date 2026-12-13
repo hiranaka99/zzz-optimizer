@@ -9,7 +9,10 @@ import {
   type OptConfig,
   ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
-import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
+import {
+  DatabaseContext,
+  LiveImportProvider,
+} from '@genshin-optimizer/zzz/db-ui'
 import { i18n as formulaI18n } from '@genshin-optimizer/zzz/i18n'
 import PageOptimize from '@genshin-optimizer/zzz/page-optimize'
 import { theme } from '@genshin-optimizer/zzz/theme'
@@ -154,7 +157,9 @@ export async function renderOptimize(
           <DatabaseContext.Provider
             value={{ database, databases: [database], setDatabase: () => {} }}
           >
-            <PageOptimize />
+            <LiveImportProvider>
+              <PageOptimize />
+            </LiveImportProvider>
           </DatabaseContext.Provider>
         </ThemeProvider>
       </MemoryRouter>

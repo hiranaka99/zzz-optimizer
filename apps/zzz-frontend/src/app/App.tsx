@@ -4,10 +4,13 @@ import { setDebugMode } from '@genshin-optimizer/pando/engine'
 import {
   DatabaseProvider,
   LiveImportProvider,
+  useDatabaseContext,
+  useInventoryLocked,
 } from '@genshin-optimizer/zzz/db-ui'
 import '@genshin-optimizer/zzz/i18n' // import to load translations
 import { theme } from '@genshin-optimizer/zzz/theme'
 import {
+  Alert,
   Box,
   Container,
   CssBaseline,
@@ -17,7 +20,8 @@ import {
 } from '@mui/material'
 import type { ComponentType } from 'react'
 import { lazy, Suspense } from 'react'
-import { HashRouter, Route, Routes } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { HashRouter, Route, Routes, useLocation } from 'react-router-dom'
 import '../styles.scss'
 import { CharactersRoute } from './CharactersRoute'
 import Footer from './Footer'
@@ -76,7 +80,19 @@ export default function App() {
   )
 }
 
+function InventoryNotice() {
+  const { t } = useTranslation('page_settings')
+  return (
+    <Alert severity="info" sx={{ mb: 1 }}>
+      {t('liveImport.lockedInventory')}
+    </Alert>
+  )
+}
+
 function Content() {
+  const { database } = useDatabaseContext()
+  const locked = useInventoryLocked()
+  const { pathname } = useLocation()
   return (
     <Box
       sx={{
@@ -105,7 +121,10 @@ function Content() {
               />
             }
           >
-            <Routes>
+            {locked && pathname !== '/settings' && pathname !== '/' && (
+              <InventoryNotice />
+            )}
+            <Routes key={database.dbIndex}>
               <Route index element={<PageHome />} />
               <Route path="/discs" element={<PageDiscs />} />
               <Route path="/optimize" element={<PageOptimize />} />

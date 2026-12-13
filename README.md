@@ -47,7 +47,7 @@ Live Import is off by default. It works on [the development site](http://localho
 
 Only one tab can import across both sites. Close the active tab to hand over to another tab. The optimizer requests a fresh inventory on reconnect. If Fetcher reports **Out of date**, log in to the game again. Turn off Live Import to equip a planned build or use **Settings → Upload** for a JSON file.
 
-[Real gameplay verification](https://github.com/hiranaka99/ZZZ-Fetcher/issues/38) is still pending.
+See the [multi-tab browser test](docs/live-import.md) for a repeatable local check. [Real gameplay verification](https://github.com/hiranaka99/ZZZ-Fetcher/issues/38) is still pending.
 
 ## Understand this workspace
 

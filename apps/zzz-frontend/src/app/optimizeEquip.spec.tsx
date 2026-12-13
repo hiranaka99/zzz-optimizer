@@ -4,6 +4,7 @@ import {
   discSlotToMainStatKeys,
 } from '@genshin-optimizer/zzz/consts'
 import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import initial from '@genshin-optimizer/zzz/db/liveImport/examples/01-initial-connection.json'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
@@ -77,6 +78,66 @@ async function openBuild(transfer = false) {
 function equip() {
   fireEvent.click(screen.getByRole('button', { name: 'Equip build 1' }))
 }
+
+it('blocks a pending transfer when another tab enables Live Import but keeps search and saved results available', async () => {
+  vi.stubGlobal('origin', 'http://localhost:4200')
+  vi.stubGlobal(
+    'WebSocket',
+    class {
+      close() {}
+    }
+  )
+  const { database, oldEngine } = setupBuild(true)
+  const empty = {
+    ...initial.steps.at(-1)!.message,
+    agents: [],
+    discs: [],
+    wengines: [],
+  }
+  const review = database.liveImport.preview(empty)
+  if (typeof review === 'string') throw Error(review)
+  expect(database.liveImport.apply(empty, review)).toBe('applied')
+  const view = await renderOptimize(database)
+  const optimize = () =>
+    fireEvent.click(screen.getByRole('button', { name: /^optimize$/i }))
+  optimize()
+  await screen.findByText(/Build 1:/, {}, { timeout: 10000 })
+  equip()
+  const confirm = screen.getByRole('button', { name: 'Confirm equip' })
+  try {
+    localStorage.setItem('zzzLiveImportEnabled', 'true')
+    fireEvent.click(confirm)
+    expect(database.chars.get('Anby')?.equippedWengine).toBe(oldEngine)
+    act(() =>
+      window.dispatchEvent(
+        new StorageEvent('storage', { key: 'zzzLiveImportEnabled' })
+      )
+    )
+    expect(screen.queryByRole('dialog')).toBeNull()
+    const action = () =>
+      screen.getByRole<HTMLButtonElement>('button', { name: 'Equip build 1' })
+    expect(action().disabled).toBe(true)
+    const saved = database.generatedBuildList.values[0]
+    optimize()
+    await waitFor(() =>
+      expect(database.generatedBuildList.values[0]).not.toBe(saved)
+    )
+    expect(database.generatedBuildList.values[0].builds.length).toBeGreaterThan(
+      0
+    )
+    expect(action().disabled).toBe(true)
+    localStorage.removeItem('zzzLiveImportEnabled')
+    act(() =>
+      window.dispatchEvent(
+        new StorageEvent('storage', { key: 'zzzLiveImportEnabled' })
+      )
+    )
+    expect(action().disabled).toBe(false)
+  } finally {
+    localStorage.removeItem('zzzLiveImportEnabled')
+    view.unmount()
+  }
+}, 30000)
 
 it('reviews a previous inventory build after a disc ID change and reload before equipping it', async () => {
   const { database, discIds, wengineId, view } = await openBuild()

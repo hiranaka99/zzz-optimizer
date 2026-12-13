@@ -14,6 +14,7 @@ import {
   DatabaseProvider,
   LiveImportProvider,
   type LiveImportState,
+  useDatabaseContext,
 } from '@genshin-optimizer/zzz/db-ui'
 import PageSettings from '@genshin-optimizer/zzz/page-settings'
 import { theme } from '@genshin-optimizer/zzz/theme'
@@ -23,6 +24,7 @@ import {
   cleanup,
   fireEvent,
   render,
+  renderHook,
   screen,
   within,
 } from '@testing-library/react'
@@ -741,6 +743,76 @@ it('keeps the existing link and asks for compatible data instead of reassignment
   expect(screen.getByRole('status').textContent).toContain('invalid data')
   expect(activeDatabase().exportZOOD()).toEqual(before)
   expect(activeDatabase().liveImport.accountId).toBe('America:10000001')
+})
+
+it('protects linked inventory and progression before storage events, including queued saves and deletes, but accepts flags', () => {
+  const view = startImport()
+  click('Review inventory')
+  click('Link and import')
+  click('Live Import')
+  view.unmount()
+  const { result } = renderHook(useDatabaseContext, {
+    wrapper: ({ children }) => (
+      <DatabaseProvider>
+        <LiveImportProvider>{children}</LiveImportProvider>
+      </DatabaseProvider>
+    ),
+  })
+  const { database: db } = result.current
+  const disc = db.discs.values.find((d) => d.location)!
+  const engine = db.wengines.values.find((w) => w.location)!
+  const char = db.chars.get(disc.location)!
+  const before = db.exportZOOD()
+  localStorage.setItem('zzzLiveImportEnabled', 'true')
+  expect(db.discs.set(disc.id, { location: '' })).toBe(false)
+  expect(db.wengines.set(engine.id, { location: '' })).toBe(false)
+  expect(db.chars.set(char.key, { level: 1 })).toBe(false)
+  db.chars.remove(char.key)
+  db.discs.remove(disc.id)
+  db.wengines.remove(engine.id)
+  db.discs.new(disc)
+  db.wengines.new(engine)
+  expect(activeDatabase().exportZOOD()).toEqual(before)
+  expect(db.discs.set(disc.id, { trash: true })).toBe(true)
+  expect(db.wengines.set(engine.id, { lock: true })).toBe(true)
+  expect(activeDatabase().discs.get(disc.id)?.trash).toBe(true)
+  expect(activeDatabase().wengines.get(engine.id)?.lock).toBe(true)
+  localStorage.removeItem('zzzLiveImportEnabled')
+  expect(db.discs.set(disc.id, { location: '' })).toBe(true)
+  expect(activeDatabase().discs.get(disc.id)?.location).toBe('')
+})
+
+it('withdraws a pending manual import when another tab enables the linked slot and restores upload when off', () => {
+  startImport()
+  click('Review inventory')
+  click('Link and import')
+  click('Live Import')
+  const before = activeDatabase().exportZOOD()
+  fireEvent.click(screen.getAllByText('Upload')[0])
+  fireEvent.change(screen.getByRole('textbox'), {
+    target: {
+      value: JSON.stringify({ ...before, discs: before.discs?.slice(1) }),
+    },
+  })
+  const confirm = screen.getByText('Update Database')
+  expect(confirm.closest('button')?.disabled).toBe(false)
+  // Storage is shared before the browser delivers the storage event.
+  localStorage.setItem('zzzLiveImportEnabled', 'true')
+  fireEvent.click(confirm)
+  expect(activeDatabase().exportZOOD()).toEqual(before)
+  act(() =>
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: 'zzzLiveImportEnabled' })
+    )
+  )
+  expect(screen.queryByText('Update Database')).toBeNull()
+  const uploads = () => screen.getAllByText('Upload')
+  expect(uploads()[0].getAttribute('aria-disabled')).toBe('true')
+  expect(uploads()[1].getAttribute('aria-disabled')).not.toBe('true')
+  expect(screen.getByText(/turn off Live Import in Settings/i)).toBeTruthy()
+  click('Live Import')
+  fireEvent.click(uploads()[0])
+  expect(screen.getByText('Database Upload')).toBeTruthy()
 })
 
 it('ignores a queued update as soon as the player turns Live Import off', () => {
