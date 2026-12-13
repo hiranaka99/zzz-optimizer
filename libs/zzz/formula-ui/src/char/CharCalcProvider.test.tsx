@@ -106,6 +106,46 @@ function AriaTeamBuffs() {
   ))
 }
 
+// 3.4 char_Aria_gen.json:221–227. At 10s, Collaborative Stage adds 3s
+// to Nicole’s Corruption, taking Ether Disorder from 450% to 825%.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/BuffTemplateTb.json#L151-L187
+it('updates Nicole’s equipped Ether Disorder score and Aria’s teammate card together', async () => {
+  await loadTeamSheets(['Nicole', 'Aria'], [])
+  i18n.addResourceBundle('en', 'char_Aria', ariaLabels)
+  const { database, wrapper } = setup('Nicole')
+  const { teams, chars } = database
+  chars.getOrCreate('Aria')
+  teams.setFrame0('Nicole', {
+    ref: { sheet: 'Nicole', name: 'disorderDmgInst_ether', dim: 'anomalyDmg' },
+  })
+  teams.setFrameConditional(
+    'Nicole',
+    0,
+    'anomaly',
+    'anomTimePassed',
+    'Nicole',
+    null,
+    10
+  )
+  const { result } = renderHook(() => useEquippedOptTargetValue(), { wrapper })
+  const expired = result.current!
+  expect(expired).toBeGreaterThan(0)
+  act(() => teams.setTeammate('Nicole', 'Aria', 0))
+  expect(result.current).toBeCloseTo((expired * 825) / 450, 8)
+  const view = render(
+    <ThemeProvider theme={theme}>
+      <TagContext.Provider
+        value={{ src: 'Aria', dst: 'Nicole', preset: 'preset0' }}
+      >
+        <AriaTeamBuffs />
+      </TagContext.Provider>
+    </ThemeProvider>,
+    { wrapper }
+  )
+  expect(view.getByText('Collaborative Stage active')).toBeTruthy()
+  expect(view.getByText('3s')).toBeTruthy()
+})
+
 // ZZZ 3.4 char_Aria_gen.json:138. Delusion Reprise grants the whole squad
 // 50 ATK for 30s and replaces the previous instance when reactivated.
 it.for(['Aria', 'Anby'] as const)(
