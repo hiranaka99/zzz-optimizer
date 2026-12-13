@@ -214,7 +214,7 @@ function reconcile(
 }
 
 export class LiveImport {
-  private link?: Link
+  private link: Link | undefined
   constructor(
     private db: ZzzDatabase,
     private clone: () => ZzzDatabase
@@ -256,10 +256,12 @@ export class LiveImport {
     // Schedule a slot backup without changing the inventory's edit date.
     this.db.dbMeta.trigger('update', this.db.dbMeta.get())
   }
-  private pending?: {
-    review: LiveImportPreview
-    current: (input: Inventory) => boolean
-  }
+  private pending:
+    | {
+        review: LiveImportPreview
+        current: (input: Inventory) => boolean
+      }
+    | undefined
 
   /** Review the first complete snapshot. A new review supersedes the last one. */
   preview(input: unknown, choices: LiveImportChoices = {}) {
