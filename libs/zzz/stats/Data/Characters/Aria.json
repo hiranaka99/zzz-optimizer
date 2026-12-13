@@ -245,5 +245,6 @@
     [2],
     [1200, 180, 0.4, 1, 6, 3, 2]
   ],
-  "potentialParams": []
+  "potentialParams": [],
+  "etherVeil": { "atk": 50, "duration": 30 }
 }

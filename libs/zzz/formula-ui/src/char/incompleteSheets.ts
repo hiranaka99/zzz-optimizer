@@ -26,7 +26,10 @@ const counterAssistMissing =
 export const incompleteCharSheets: Partial<
   Record<CharacterKey, IncompleteCharSheet>
 > = {
-  Aria: { note: kitNotModelled, issues: [52] },
+  Aria: {
+    note: 'Toggle Ether Veil manually. Its duration is not tracked. Perfect Pitch Abloom, Fandom Power, Core Anomaly Proficiency, the Corruption extension for ordinary Disorder and Mindscape combat bonuses are still missing.',
+    issues: [52],
+  },
   AstraYao: {
     note: "The Mindscape 4 extra DMG on Attack agents' Quick Assists is unverified.",
     issues: [],
