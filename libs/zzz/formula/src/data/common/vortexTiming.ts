@@ -51,6 +51,9 @@ export const vortexTiming = [
       )
     )
   ),
+  // Only Aria provides this stat. Resolve it to zero on every other member
+  // before taking the squad maximum, including when her sheet is unloaded.
+  vortexExtension.ether.add(corruptionExtension.sum),
   // Promeia_MathSkill.json L201 targets group Frost (37 and 1037).
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/BuffGroupTemplateTb.json
   vortexExtension.ice.add(
@@ -73,7 +76,7 @@ export const vortexTiming = [
   ),
 ]
 const squad = { et: 'team', src: null, dst: null } as const
-export const squadCorruptionExtension = corruptionExtension.withTag(squad).max
+export const squadCorruptionExtension = vortexExtension.ether.withTag(squad).max
 
 // Pheony_Talent_02 (L19822) and Kafka_MathSkill (L20297) target Self.
 const phoenixBurn = cmpEq(
@@ -91,13 +94,10 @@ export function vortexRemaining(
   attribute: DisorderAttribute,
   baseDuration: number
 ) {
-  const extension =
-    attribute === 'ether'
-      ? squadCorruptionExtension
-      : vortexExtension.withTag({
-          ...squad,
-          attribute: attribute === 'frost' ? 'ice' : attribute,
-        }).max
+  const extension = vortexExtension.withTag({
+    ...squad,
+    attribute: attribute === 'frost' ? 'ice' : attribute,
+  }).max
   const duration = sum(
     baseDuration,
     extension,
