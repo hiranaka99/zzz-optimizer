@@ -27,7 +27,7 @@ export const incompleteCharSheets: Partial<
   Record<CharacterKey, IncompleteCharSheet>
 > = {
   Aria: {
-    note: 'Toggle Ether Veil manually. Its duration is not tracked. Perfect Pitch Abloom, Fandom Power, Core Anomaly Proficiency and Mindscape combat bonuses are still missing.',
+    note: 'Set Fandom Power and Ether Veil manually. Veil duration is not tracked. Perfect Pitch Abloom, Core Anomaly Proficiency and Mindscape combat bonuses beyond M1 buildup RES ignore are still missing.',
     issues: [52],
   },
   AstraYao: {

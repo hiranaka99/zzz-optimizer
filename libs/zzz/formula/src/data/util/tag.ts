@@ -213,7 +213,8 @@ export const ownTag = {
     shield: prep,
     anomMas_mult_: prep,
     anomBuildup_mult_: prep,
-    enemyAnomBuildupRes_mult_: prep,
+    // Include hit-specific RES ignore without changing the shared enemy RES.
+    enemyAnomBuildupRes_mult_: agg,
     anomBuildup: prep,
     daze_mult_: prep,
     enemyDazeRes_mult_: prep,

@@ -34,6 +34,24 @@ const sheet = createBaseSheet(key, {
     },
   ],
   perSkillAbility: {
+    basic: {
+      BasicAttackPerfectPitch: [
+        {
+          type: 'conditional',
+          conditional: {
+            label: (_, stacks) => ch('fandomPower', { stacks }),
+            metadata: cond.fandomPower,
+            fields: [
+              {
+                title: ch('fandomPower_anomBuildup_'),
+                fieldRef: buff.fandomPower_anomBuildup_.tag,
+                showZero: true,
+              },
+            ],
+          },
+        },
+      ],
+    },
     chain: {
       Ultimate100Energy: [
         {
@@ -47,6 +65,17 @@ const sheet = createBaseSheet(key, {
       ],
     },
   },
+  m1: [
+    {
+      type: 'fields',
+      fields: [
+        {
+          title: ch('m1_ether_anomBuildupResIgn_'),
+          fieldRef: buff.m1_ether_anomBuildupResIgn_.tag,
+        },
+      ],
+    },
+  ],
 })
 
 export default sheet

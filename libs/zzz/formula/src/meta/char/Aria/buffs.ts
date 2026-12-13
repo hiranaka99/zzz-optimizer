@@ -11,6 +11,30 @@ export const buffs = {
       name: 'ability_corruptionExtension',
     },
   },
+  m1_ether_anomBuildupResIgn_: {
+    sheet: 'Aria',
+    name: 'm1_ether_anomBuildupResIgn_',
+    tag: {
+      et: 'display',
+      qt: 'formula',
+      q: 'enemyAnomBuildupRes_mult_',
+      sheet: 'Aria',
+      attribute: 'ether',
+      name: 'm1_ether_anomBuildupResIgn_',
+    },
+  },
+  fandomPower_anomBuildup_: {
+    sheet: 'Aria',
+    name: 'fandomPower_anomBuildup_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'anomBuildup_',
+      sheet: 'Aria',
+      attribute: 'ether',
+      name: 'fandomPower_anomBuildup_',
+    },
+  },
   etherVeil_atk: {
     sheet: 'Aria',
     name: 'etherVeil_atk',
