@@ -158,36 +158,35 @@ function extractSkillParams(skills: CharacterData['skills'], agentId: string) {
             // Many skills show up twice, e.g. once for dmg, once for daze
             // But we have all the dmg, daze, anom info in the params
             const ids = new Map<string, number>()
-            const hits = (desc.Param ?? [])
-              .filter(filterUnbuffedKits)
-              .flatMap((par) =>
-                Object.entries(par.Param ?? {})
-                  .map(
-                    ([
-                      id,
-                      {
+            const rows = (desc.Param ?? []).filter(filterUnbuffedKits)
+            const hits = rows.flatMap((par) =>
+              Object.entries(par.Param ?? {})
+                .map(
+                  ([
+                    id,
+                    {
+                      DamagePercentage,
+                      DamagePercentageGrowth,
+                      StunRatio,
+                      StunRatioGrowth,
+                      AttributeInfliction,
+                    },
+                  ]) => {
+                    if (!ids.has(id)) {
+                      ids.set(id, ids.size)
+                      return {
                         DamagePercentage,
                         DamagePercentageGrowth,
                         StunRatio,
                         StunRatioGrowth,
                         AttributeInfliction,
-                      },
-                    ]) => {
-                      if (!ids.has(id)) {
-                        ids.set(id, ids.size)
-                        return {
-                          DamagePercentage,
-                          DamagePercentageGrowth,
-                          StunRatio,
-                          StunRatioGrowth,
-                          AttributeInfliction,
-                        }
                       }
-                      return undefined
                     }
-                  )
-                  .filter(notEmpty)
-              )
+                    return undefined
+                  }
+                )
+                .filter(notEmpty)
+            )
             const name = nameToKey(desc.Name)
             if (
               agentId === '1501' &&
@@ -197,22 +196,29 @@ function extractSkillParams(skills: CharacterData['skills'], agentId: string) {
               // ZZZ 3.4 character/1501.json:496–691. Keep saved targets 0–4.
               // 1501022 is shared but gains ExChargeAttack only with 1501008
               // (Aria_CoAttackManager.json:329–401), so it needs a second target.
-              const targets = [
-                '1501005',
-                '1501006',
-                '1501007',
-                '1501022',
-                '1501008',
-                '1501022',
-              ]
+              function hit(id: string) {
+                const index = ids.get(id)
+                if (index === undefined)
+                  throw new Error(`Aria: missing Perfect Pitch skill ${id}`)
+                return hits[index]
+              }
+              function coordinated(main: string) {
+                if (
+                  !rows.some(({ Param }) => Param?.[main] && Param['1501022'])
+                )
+                  throw new Error(
+                    `Aria: missing coordinated Perfect Pitch hit for ${main}`
+                  )
+                return [hit(main), hit('1501022')]
+              }
               return [
                 name,
-                targets.map((id) => {
-                  const index = ids.get(id)
-                  if (index === undefined)
-                    throw new Error(`Missing Perfect Pitch skill ${id}`)
-                  return hits[index]
-                }),
+                [
+                  hit('1501005'),
+                  hit('1501006'),
+                  ...coordinated('1501007'),
+                  ...coordinated('1501008'),
+                ],
               ]
             }
             return [name, hits]
