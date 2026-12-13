@@ -26,7 +26,10 @@ const counterAssistMissing =
 export const incompleteCharSheets: Partial<
   Record<CharacterKey, IncompleteCharSheet>
 > = {
-  Aria: { note: kitNotModelled, issues: [52] },
+  Aria: {
+    note: 'The M6 Ether DMG Bonus applies to enhanced Perfect Pitch and Ultimate. Coordinated rows show only the extra hit. The Core Passive, Additional Ability, other combat buffs and resource effects are not yet modelled.',
+    issues: [52],
+  },
   AstraYao: {
     note: "The Mindscape 4 extra DMG on Attack agents' Quick Assists is unverified.",
     issues: [],

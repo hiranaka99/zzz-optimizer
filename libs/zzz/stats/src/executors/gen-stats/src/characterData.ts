@@ -39,7 +39,7 @@ export function getCharactersData(): CharactersData {
       mindscapes,
       potential,
     }) => {
-      const skillParams = extractSkillParams(skills)
+      const skillParams = extractSkillParams(skills, id)
       const coreParams = extractCoreParams(cores)
       const abilityParams = extractAbilityParams(cores)
       const mindscapeParams = extraMindscapeParams(mindscapes)
@@ -114,7 +114,7 @@ function extractSigridSkillBonuses(skills: CharacterData['skills']) {
   }
 }
 
-function extractSkillParams(skills: CharacterData['skills']) {
+function extractSkillParams(skills: CharacterData['skills'], agentId: string) {
   const skillParams = Object.fromEntries(
     Object.entries(skills).map(([key, skill]) => {
       return [
@@ -124,10 +124,10 @@ function extractSkillParams(skills: CharacterData['skills']) {
             // Only record each skill once.
             // Many skills show up twice, e.g. once for dmg, once for daze
             // But we have all the dmg, daze, anom info in the params
-            const ids: Record<string, boolean> = {}
-            return [
-              nameToKey(desc.Name),
-              (desc.Param ?? []).filter(filterUnbuffedKits).flatMap((par) =>
+            const ids = new Map<string, number>()
+            const hits = (desc.Param ?? [])
+              .filter(filterUnbuffedKits)
+              .flatMap((par) =>
                 Object.entries(par.Param ?? {})
                   .map(
                     ([
@@ -140,8 +140,8 @@ function extractSkillParams(skills: CharacterData['skills']) {
                         AttributeInfliction,
                       },
                     ]) => {
-                      if (!ids[id]) {
-                        ids[id] = true
+                      if (!ids.has(id)) {
+                        ids.set(id, ids.size)
                         return {
                           DamagePercentage,
                           DamagePercentageGrowth,
@@ -154,8 +154,35 @@ function extractSkillParams(skills: CharacterData['skills']) {
                     }
                   )
                   .filter(notEmpty)
-              ),
-            ]
+              )
+            const name = nameToKey(desc.Name)
+            if (
+              agentId === '1501' &&
+              name === 'BasicAttackPerfectPitch' &&
+              desc.Param
+            ) {
+              // ZZZ 3.4 character/1501.json:496–691. Keep saved targets 0–4.
+              // 1501022 is shared but gains ExChargeAttack only with 1501008
+              // (Aria_CoAttackManager.json:329–401), so it needs a second target.
+              const targets = [
+                '1501005',
+                '1501006',
+                '1501007',
+                '1501022',
+                '1501008',
+                '1501022',
+              ]
+              return [
+                name,
+                targets.map((id) => {
+                  const index = ids.get(id)
+                  if (index === undefined)
+                    throw new Error(`Missing Perfect Pitch skill ${id}`)
+                  return hits[index]
+                }),
+              ]
+            }
+            return [name, hits]
           })
         ),
       ]

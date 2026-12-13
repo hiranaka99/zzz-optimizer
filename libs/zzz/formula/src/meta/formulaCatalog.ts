@@ -5953,6 +5953,7 @@ export const formulaCatalog = expandCatalog({
       BasicAttackPerfectPitch_2: 62,
       BasicAttackPerfectPitch_3: 62,
       BasicAttackPerfectPitch_4: 62,
+      BasicAttackPerfectPitch_5: 62,
       DashAttackSilkySmoothCombo_0: 63,
       DodgeCounterSlideShiftVariation_0: 64,
       SpecialAttackFullSugarElectronica_0: 65,

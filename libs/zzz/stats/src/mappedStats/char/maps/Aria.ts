@@ -5,6 +5,9 @@ const key: CharacterKey = 'Aria'
 const data_gen = getCharStat(key)
 
 const dm = {
+  // 3.4 char_Aria_gen.json:265 and ZenlessData e394577
+  // FileCfg/AbilityConfigTemplateTb.json:16154–16161, AS_AddedDamageRatio_Ether.
+  m6: { ether_dmg_: data_gen.mindscapeParams[5][2] },
   ability: {
     corruptionExtension: data_gen.abilityParams[2],
   },

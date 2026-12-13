@@ -1,14 +1,15 @@
 // WARNING: Generated file, do not modify
 export const buffs = {
-  m6_dmg_: {
+  m6_ether_dmg_: {
     sheet: 'Aria',
-    name: 'm6_dmg_',
+    name: 'm6_ether_dmg_',
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'common_dmg_',
+      q: 'dmg_',
       sheet: 'Aria',
-      name: 'm6_dmg_',
+      attribute: 'ether',
+      name: 'm6_ether_dmg_',
     },
   },
   team_dmg_: {
