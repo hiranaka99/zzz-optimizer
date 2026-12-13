@@ -8,7 +8,6 @@ export const buffs = {
       qt: 'combat',
       q: 'anom_mv_mult_',
       sheet: 'Aria',
-      attribute: 'ether',
       name: 'perfectPitchAbloomShare',
     },
   },

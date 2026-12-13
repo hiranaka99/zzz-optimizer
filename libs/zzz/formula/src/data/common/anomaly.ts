@@ -6,7 +6,11 @@ import {
   prod,
   sum,
 } from '@genshin-optimizer/pando/engine'
-import type { AttributeAnomalyKey } from '@genshin-optimizer/zzz/consts'
+import type {
+  AttributeAnomalyKey,
+  CharacterKey,
+} from '@genshin-optimizer/zzz/consts'
+import { allStats } from '@genshin-optimizer/zzz/stats'
 import {
   allBoolConditionals,
   allStatics,
@@ -47,6 +51,14 @@ export const ifWindswept = (bonus: NumNode) => cmpGE(squadWindswept, 1, bonus)
 // (e.g. Yanagi's separate AP term, char_Yanagi_gen.json:95,124).
 // https://zzz.gachabase.net/guides/1/covenant-of-dayat-remielle-dan-guide (Refringe)
 export const anomalyEffectMult = sum(percent(1), own.final.anomEffect_)
+
+// Use the damage attribute for stored Anomalies (including Miyabi's Ice).
+export function anomalySources(members: readonly CharacterKey[]) {
+  return members.flatMap((key) => {
+    const { id, attribute } = allStats.char[key]
+    return attribute === 'lumiflux' ? [] : [{ key, id: Number(id), attribute }]
+  })
+}
 
 /** An Attribute Anomaly, with Miyabi's Frost apart from Freeze */
 export type DisorderAttribute = AttributeAnomalyKey | 'frost'

@@ -1,5 +1,171 @@
-import { conditionalEntries, own, ownBuff } from '../util'
-import { squad } from './testSquad'
+import { allStats } from '@genshin-optimizer/zzz/stats'
+import { conditionalEntries, enemy, own, ownBuff } from '../util'
+import { type CritMode, squad } from './testSquad'
+
+// 3.4 char_Aria_gen.json:217, 151 initial Mastery. Each contributor's
+// stats/Data/Characters/<agent>.json:7–34 supplies Lv60 ATK and Core F AP.
+// The fixture gives Fire 10% RES. Give Ice 20% to check both Frost groups.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/BuffTemplateTb.json#L40-L334
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/BuffTemplateTb.json#L706-L722
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Aria_UniqueSkill.json#L300-L369
+it.each([
+  ['Nicole', 4.1525, 0.625, 93 + 59 * 5.3249 + 167 + 75, 93, 1],
+  ['Anby', 2.1593, 1.25, 95 + 59 * 5.423 + 169 + 75, 93, 1],
+  ['Soldier11', 5.3907, 0.5, 128 + 59 * 7.7554 + 228 + 75, 93, 0.9],
+  ['Billy', 0.3775, 7.13, 113 + 59 * 6.7335 + 202 + 75, 91, 1],
+  ['Lycaon', 0.5436, 5, 105 + 59 * 6.1287 + 187 + 75, 90, 0.8],
+  ['Miyabi', 0.5436, 5, 127 + 59 * 7.6728 + 226 + 75, 238, 0.8],
+  ['Velina', 0.2114, 12.5, 126 + 59 * 7.586 + 224 + 75, 165, 1],
+] as const)(
+  'uses the active Anomaly supplied by %s',
+  (key, share, multiplier, atk, ap, res) => {
+    const team = squad(
+      [
+        {
+          key: 'Aria',
+          conds: { abloomContributor: Number(allStats.char[key].id) },
+        },
+        { key },
+      ],
+      [enemy.common.res_.ice.add(0.2)]
+    )
+    const view = team.calc.withTag({ src: 'Aria', dst: 'Aria' })
+    const buff = view
+      .listFormulas(own.listing.buffs)
+      .find(({ tag }) => tag.name === 'perfectPitchAbloomShare')!
+    expect(view.compute(buff).val).toBeCloseTo(share, 8)
+    const original =
+      ((atk * multiplier * ap) / 100) * 2 * res * (794 / (794 + 953))
+    expect(team.formula('Aria', 'perfectPitchAbloomDmg')).toBeCloseTo(
+      original * share,
+      6
+    )
+  }
+)
+
+it('keeps Velina’s Wind Abloom and the direct hit independent of Aria’s selection', () => {
+  const select = (abloomContributor: number) =>
+    squad(
+      [
+        { key: 'Aria', conds: { abloomContributor } },
+        { key: 'Velina', conds: { windAbloom: 2 } },
+      ],
+      [conditionalEntries('anomaly', 'Velina', null)('windswept', 1)]
+    )
+  const self = select(Number(allStats.char.Aria.id))
+  const wind = select(Number(allStats.char.Velina.id))
+  expect(wind.formula('Aria', 'perfectPitchAbloomDmg')).not.toBe(
+    self.formula('Aria', 'perfectPitchAbloomDmg')
+  )
+  const other = wind.formula('Velina', 'windAbloomDmg')
+  expect(other).toBeGreaterThan(0)
+  expect(self.formula('Velina', 'windAbloomDmg')).toBe(other)
+  expect(wind.formula('Aria', 'BasicAttackPerfectPitch_2:standardDmg')).toBe(
+    self.formula('Aria', 'BasicAttackPerfectPitch_2:standardDmg')
+  )
+})
+
+// 3.4 char_Aria_gen.json:217, Anby.json:7–34 and tooltips_gen.json:87–93.
+// Electric_System = 125% ATK. The fixture injects distinct buildup and hit
+// modifiers to distinguish the two agents even with identical levels.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/BuffTemplateTb.json#L40-L334
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Aria_UniqueSkill.json#L155-L588
+it('uses Anby’s Shock buildup and Aria’s Mastery and hit modifiers', () => {
+  const hit = ({
+    mastery = 0,
+    atk = 0,
+    ap = 0,
+    refringed = 0,
+    mode = 'nonCrit' as CritMode,
+  } = {}) =>
+    squad(
+      [
+        {
+          key: 'Aria',
+          conds: { abloomContributor: Number(allStats.char.Anby.id) },
+          stats: [
+            ownBuff.initial.anomMas.add(mastery),
+            ownBuff.combat.defIgn_.add(0.1),
+            ownBuff.combat.resIgn_.electric.add(0.05),
+            ownBuff.combat.buff_.add(0.15),
+            ownBuff.combat.pen.add(50),
+            ownBuff.combat.anomEffect_.add(0.5),
+            ownBuff.combat.anom_crit_.add(0.5),
+            ownBuff.combat.anom_crit_dmg_.add(0.4),
+          ],
+        },
+        {
+          key: 'Anby',
+          stats: [
+            ownBuff.combat.atk.add(atk),
+            ownBuff.combat.anomProf.add(ap),
+            ownBuff.combat.pen_.add(0.2),
+            ownBuff.combat.pen.add(30),
+            ownBuff.combat.dmg_.electric.add(0.3),
+            ownBuff.combat.common_dmg_.add(0.1),
+            ownBuff.combat.defIgn_.add(0.4),
+            ownBuff.combat.anom_crit_.add(1),
+            ownBuff.combat.anom_crit_dmg_.add(1),
+          ],
+        },
+        { key: 'Remielle', conds: { refringed } },
+      ],
+      [enemy.common.res_.electric.add(0.25)],
+      mode
+    ).formula('Aria', 'perfectPitchAbloomDmg')
+  // Invitation to Bloom, char_Remielle_gen.json:277–278, Remielle.json:7–34.
+  const invitation = (124 + 59 * 6.8214 + 222 + 75) * 0.12
+  const atk = 95 + 59 * 5.423 + 169 + 75 + invitation
+  const def = 794 / (794 + 953 * 0.9 * 0.8 - 30)
+  const shock = atk * 1.25 * 0.93 * 2 * 1.4 * def * 0.8 * 1.15
+  expect(hit()).toBeCloseTo(shock * 2.1593, 6)
+  expect(hit({ mastery: 3 })).toBeCloseTo(shock * 2.2022, 6)
+  expect(hit({ atk: 100 })).toBeCloseTo((shock * 2.1593 * (atk + 100)) / atk, 6)
+  expect(hit({ ap: 7 })).toBeCloseTo((shock * 2.1593) / 0.93, 6)
+  expect(hit({ mode: 'avg' })).toBeCloseTo(shock * 2.1593 * 1.2, 6)
+  expect(hit({ mode: 'crit' })).toBeCloseTo(shock * 2.1593 * 1.4, 6)
+  // char_Remielle_gen.json:266–278. Two Anomaly agents as in the self case.
+  expect(hit({ refringed: 1 })).toBeCloseTo(shock * 2.1593 * 1.034, 6)
+})
+
+// OverrideAttackerBySelf does not establish both level terms. #52 requires
+// withholding unequal levels. 3.4 char_Promeia_gen.json:275 and Promeia.json:
+// 112 + 36 at F, and the unmodelled squad conversion starts above 150.
+it('withholds invalid saved scores without hiding Aria’s direct hit', () => {
+  const score = (abloomContributor: number, level = 60, mastery = 2) => {
+    const team = squad([
+      { key: 'Aria', conds: { abloomContributor } },
+      { key: 'Promeia', level, stats: [ownBuff.initial.anomMas.add(mastery)] },
+    ])
+    expect(
+      team.formula('Aria', 'BasicAttackPerfectPitch_2:standardDmg')
+    ).toBeGreaterThan(0)
+    const view = team.calc.withTag({ src: 'Aria', dst: 'Aria' })
+    const damage = team.formula('Aria', 'perfectPitchAbloomDmg')
+    if (abloomContributor === Number(allStats.char.Promeia.id)) {
+      // Aria's Ice share is still known even when final damage is not.
+      const share = view
+        .listFormulas(own.listing.buffs)
+        .find(({ tag }) => tag.name === 'perfectPitchAbloomShare')!
+      expect(view.compute(share).val).toBeCloseTo(0.5436, 8)
+    }
+    expect(
+      view
+        .listFormulas(own.listing.formulas)
+        .some(({ tag }) => tag.name === 'perfectPitchAbloomDmg')
+    ).toBe(damage > 0)
+    return damage
+  }
+  const mate = Number(allStats.char.Promeia.id)
+  const self = Number(allStats.char.Aria.id)
+  expect(score(mate)).toBeGreaterThan(0)
+  expect(score(mate, 59)).toBe(0)
+  expect(score(self, 59)).toBeGreaterThan(0)
+  expect(score(mate, 60, 3)).toBe(0)
+  expect(score(self, 60, 3)).toBe(0)
+  expect(score(0)).toBe(0)
+  expect(score(Number(allStats.char.Miyabi.id))).toBe(0)
+})
 
 // 3.4 tooltips_gen.json:87–93,136–137 and char_Remielle_gen.json:266–278.
 // Lumiflux leaves Aria as the sole source. Remielle's Core F gives 170 AP

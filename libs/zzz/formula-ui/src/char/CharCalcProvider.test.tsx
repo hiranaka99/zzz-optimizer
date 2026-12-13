@@ -692,7 +692,7 @@ it('reloads one Perfect Pitch Abloom in Optimize and shows its source, share and
   onTestFinished(() => {
     vi.unstubAllGlobals()
   })
-  await loadTeamSheets(['Aria', 'Anby'], [])
+  await loadTeamSheets(['Aria', 'Anby', 'Anton', 'Billy'], [])
   i18n.addResourceBundle('en', 'char_Aria', ariaLabels)
   i18n.addResourceBundle('en', 'char_Aria_gen', aria)
   i18n.addResourceBundle('en', 'sheet', sheetLabels)
@@ -716,7 +716,12 @@ it('reloads one Perfect Pitch Abloom in Optimize and shows its source, share and
       <SrcDstDisplayContext.Provider
         value={{ srcDisplay: { Aria: 'Aria' }, dstDisplay: {} }}
       >
-        <SetConditionalContext.Provider value={vi.fn()}>
+        <SetConditionalContext.Provider
+          value={(sheet, name, src, dst, value) => {
+            if (sheet === 'Aria' && src === 'Aria' && dst === null)
+              teams.setFrameConditional('Aria', 0, sheet, name, src, dst, value)
+          }}
+        >
           <ConditionalValuesContext.Provider value={[]}>
             <CharMechanicsGroupedDisplay charKey="Aria" />
           </ConditionalValuesContext.Provider>
@@ -727,8 +732,8 @@ it('reloads one Perfect Pitch Abloom in Optimize and shows its source, share and
   )
   const tick =
     (124 + 59 * 7.4992 + 222 + 75) * 0.625 * 2.06 * 2 * (794 / (794 + 953))
-  const check = (share: string, damage: number) => {
-    expect(view.container.textContent).toContain('Aria · Ether')
+  const check = (share: string, damage: number, source = 'Aria · Ether') => {
+    expect(view.container.textContent).toContain(source)
     expect(
       view.getByText('Share of original Anomaly DMG').closest('li')!.textContent
     ).toContain(share)
@@ -766,12 +771,77 @@ it('reloads one Perfect Pitch Abloom in Optimize and shows its source, share and
   })
   check('635.25%', tick * 6.3525 * 1.75)
   chars.getOrCreate('Anby')
+  chars.set('Anby', { promotion: 5, core: 6 })
   act(() => teams.setTeammate('Aria', 'Anby', 0))
   expect(view.container.textContent).toContain('Multiple possible sources')
   expect(view.queryByText('Perfect Pitch Abloom DMG')).toBeNull()
   expect(result.current).toBeUndefined()
-  act(() => teams.setTeammate('Aria', null, 0))
+  const choose = (value: string) =>
+    fireEvent.change(view.getByLabelText('Perfect Pitch Abloom source'), {
+      target: { value },
+    })
+  expect(view.container.textContent).toContain(
+    'One agent supplies all Anomaly Buildup'
+  )
+  choose(allStats.char.Aria.id)
   check('635.25%', tick * 6.3525 * 1.75)
+  choose(allStats.char.Anby.id)
+  // 3.4 Anby.json:7–34, Electric_System 125% (BuffTemplateTb.json:40–334).
+  // char_Aria_gen.json:217, 14.3% per ten points, 154 Mastery and Stun.
+  const shock =
+    (95 + 59 * 5.423 + 169 + 75) * 1.25 * 0.93 * 2 * (794 / (794 + 953))
+  const expected = shock * 3.3033 * 1.75
+  check('330.33%', expected, 'Anby · Electric')
+  act(() => chars.set('Anby', { level: 59 }))
+  expect(view.container.textContent).toContain('different levels')
+  expect(view.queryByText('Perfect Pitch Abloom DMG')).toBeNull()
+  expect(view.container.textContent).toContain('330.33%')
+  expect(result.current).toBeUndefined()
+  act(() => chars.set('Anby', { level: 60, core: 6 }))
+  check('330.33%', expected, 'Anby · Electric')
+  view.unmount()
+
+  const restored = setup('Aria', storage)
+  const db = restored.database
+  const saved = db.teams.get('Aria')!.frames[0]
+  expect(saved.ref).toEqual(ref)
+  expect(saved.conditionals).toContainEqual({
+    sheet: 'Aria',
+    src: 'Aria',
+    dst: null,
+    condKey: 'abloomContributor',
+    condValue: Number(allStats.char.Anby.id),
+  })
+  const score = renderHook(useEquippedOptTargetValue, {
+    wrapper: restored.wrapper,
+  })
+  expect(score.result.current).toBeCloseTo(expected, 6)
+  db.chars.getOrCreate('Billy')
+  db.chars.getOrCreate('Anton')
+  act(() => db.teams.setTeammate('Aria', 'Billy', 1))
+  act(() =>
+    db.teams.set('Aria', ({ teammates: [aria, anby, billy] }) => ({
+      teammates: [aria, billy, anby],
+    }))
+  )
+  expect(score.result.current).toBeCloseTo(expected, 6)
+  act(() => db.teams.setTeammate('Aria', 'Anton', 1))
+  expect(score.result.current).toBeUndefined()
+  act(() => db.teams.setTeammate('Aria', null, 1))
+  act(() => db.teams.setTeammate('Aria', null, 0))
+  expect(score.result.current).toBeUndefined()
+  act(() =>
+    db.teams.setFrameConditional(
+      'Aria',
+      0,
+      'Aria',
+      'abloomContributor',
+      'Aria',
+      null,
+      0
+    )
+  )
+  expect(score.result.current).toBeCloseTo(tick * 6.3525 * 1.75, 6)
 }, 20000)
 
 it('keeps saved ordinary Luminize targets in sync with the sheet after a legacy reload', async ({

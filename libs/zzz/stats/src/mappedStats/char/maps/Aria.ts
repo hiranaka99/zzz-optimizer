@@ -8,7 +8,14 @@ const dm = {
   fandomPower: data_gen.fandomPower,
   core: {
     anomProf: data_gen.coreParams[0],
-    etherAbloom: data_gen.coreParams[1],
+    abloom: {
+      ether: data_gen.coreParams[1],
+      electric: data_gen.coreParams[2],
+      fire: data_gen.coreParams[3],
+      physical: data_gen.coreParams[4],
+      ice: data_gen.coreParams[5],
+      wind: data_gen.coreParams[6],
+    },
     masteryDivisor: data_gen.coreParams[7],
     stunnedAbloomBonus: data_gen.coreParams[8],
   },

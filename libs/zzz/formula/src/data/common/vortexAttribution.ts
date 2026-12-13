@@ -115,8 +115,9 @@ export function vortexTeamData(
 ): TagMapNodeEntries {
   // With Remielle, the Wind owner and the consumed Anomaly must also be
   // identified when Velina isn't present. Lumiflux leaves room for one of each.
-  if (!members.includes('Velina') && !members.includes('Remielle')) return []
-  const entries = [vortexSquad.add(1)]
+  const vortex = members.includes('Velina') || members.includes('Remielle')
+  if (!vortex && !members.includes('Aria')) return []
+  const entries: TagMapNodeEntries = []
   if (members.includes('Promeia'))
     entries.push(
       promeiaConversion.add(
@@ -127,6 +128,9 @@ export function vortexTeamData(
         )
       )
     )
+  // Aria's Abloom also needs the conversion check without enabling Vortex.
+  if (!vortex) return entries
+  entries.push(vortexSquad.add(1))
   const { owners, contributors } = vortexChoices(members)
   if (owners.length === 1) entries.push(inferredOwner.add(owners[0].id))
   if (contributors.length === 1)
