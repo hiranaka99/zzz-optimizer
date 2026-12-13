@@ -245,5 +245,6 @@
     [2],
     [1200, 180, 0.4, 1, 6, 3, 2]
   ],
-  "potentialParams": []
+  "potentialParams": [],
+  "fandomPower": { "anomBuildup_": 0.1, "maxStacks": 2 }
 }

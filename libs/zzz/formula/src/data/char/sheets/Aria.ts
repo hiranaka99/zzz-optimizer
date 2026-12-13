@@ -1,4 +1,4 @@
-import { cmpGE } from '@genshin-optimizer/pando/engine'
+import { cmpGE, prod } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
 import {
@@ -8,6 +8,7 @@ import {
   enemyDebuff,
   own,
   ownBuff,
+  percent,
   register,
   registerBuff,
   teamBuff,
@@ -19,6 +20,21 @@ const data_gen = allStats.char[key]
 const dm = mappedStats.char[key]
 
 const { char } = own
+const { fandomPower } = allNumConditionals(
+  key,
+  true,
+  0,
+  dm.fandomPower.maxStacks
+)
+const pitchBonus = prod(fandomPower, percent(dm.fandomPower.anomBuildup_))
+// ZenlessData e394577 Aria_Talent_01 OnHitOther. The 3.4 override
+// reduces RES for this hit only, increasing its RES multiplier.
+const m1Ignore = cmpGE(
+  char.mindscape,
+  1,
+  percent(dm.m1.ether_anomBuildupResIgn_)
+)
+const buildupRes = ownBuff.formula.enemyAnomBuildupRes_mult_.ether
 
 // TODO: Add conditionals
 const { boolConditional } = allBoolConditionals(key)
@@ -34,6 +50,28 @@ const sheet = register(
   ...registerAllDmgDazeAndAnom(key, dm),
 
   // Buffs
+  ...(['basic', 'special', 'exSpecial'] as const).flatMap((type) =>
+    buildupRes.addWithDmgType(type, m1Ignore)
+  ),
+  registerBuff(
+    'm1_ether_anomBuildupResIgn_',
+    buildupRes.add(m1Ignore),
+    cmpGE(char.mindscape, 1, 'infer', ''),
+    false,
+    false
+  ),
+  ...dm.basic.BasicAttackPerfectPitch.map((_, index) =>
+    ownBuff.combat.anomBuildup_.ether
+      .name(`BasicAttackPerfectPitch_${index}`)
+      .add(pitchBonus)
+  ),
+  registerBuff(
+    'fandomPower_anomBuildup_',
+    ownBuff.combat.anomBuildup_.ether.add(pitchBonus),
+    'infer',
+    false,
+    false
+  ),
   registerBuff(
     'm6_dmg_',
     ownBuff.combat.common_dmg_.add(

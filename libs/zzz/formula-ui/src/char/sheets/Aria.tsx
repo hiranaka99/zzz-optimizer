@@ -4,22 +4,42 @@ import { trans } from '../../util'
 import { createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Aria'
-// TODO: Cleanup
-// biome-ignore lint/suspicious/noTsIgnore: temp
-//@ts-ignore
-// biome-ignore lint/correctness/noUnusedVariables: temp
 const [, ch] = trans('char', key)
-// TODO: Cleanup
-// biome-ignore lint/suspicious/noTsIgnore: temp
-//@ts-ignore
-// biome-ignore lint/correctness/noUnusedVariables: temp
 const cond = Aria.conditionals
-// TODO: Cleanup
-// biome-ignore lint/suspicious/noTsIgnore: temp
-//@ts-ignore
-// biome-ignore lint/correctness/noUnusedVariables: temp
 const buff = Aria.buffs
 
-const sheet = createBaseSheet(key)
+const sheet = createBaseSheet(key, {
+  perSkillAbility: {
+    basic: {
+      BasicAttackPerfectPitch: [
+        {
+          type: 'conditional',
+          conditional: {
+            label: (_, stacks) => ch('fandomPower', { stacks }),
+            metadata: cond.fandomPower,
+            fields: [
+              {
+                title: ch('fandomPower_anomBuildup_'),
+                fieldRef: buff.fandomPower_anomBuildup_.tag,
+                showZero: true,
+              },
+            ],
+          },
+        },
+      ],
+    },
+  },
+  m1: [
+    {
+      type: 'fields',
+      fields: [
+        {
+          title: ch('m1_ether_anomBuildupResIgn_'),
+          fieldRef: buff.m1_ether_anomBuildupResIgn_.tag,
+        },
+      ],
+    },
+  ],
+})
 
 export default sheet

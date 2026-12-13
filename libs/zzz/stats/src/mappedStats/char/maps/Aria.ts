@@ -5,6 +5,10 @@ const key: CharacterKey = 'Aria'
 const data_gen = getCharStat(key)
 
 const dm = {
+  fandomPower: data_gen.fandomPower,
+  m1: {
+    ether_anomBuildupResIgn_: data_gen.mindscapeParams[0][0],
+  },
   ability: {
     corruptionExtension: data_gen.abilityParams[2],
   },

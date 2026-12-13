@@ -17,12 +17,16 @@ import type { CharacterDatum } from '../../../char'
 import { extractParamsFromString } from './util'
 
 export type CharactersData = Record<CharacterKey, CharacterDatum> & {
+  Aria: CharacterDatum & {
+    fandomPower: ReturnType<typeof extractAriaFandomPower>
+  }
   Sigrid: CharacterDatum & {
     skillBonuses: ReturnType<typeof extractSigridSkillBonuses>
   }
 }
-export function getCharactersData(): CharactersData {
-  const characters = getCharactersDetailedJSONData()
+export function getCharactersData(
+  characters = getCharactersDetailedJSONData()
+): CharactersData {
   const data = objMap(
     characters,
     ({
@@ -66,11 +70,40 @@ export function getCharactersData(): CharactersData {
   delete data.Nicole.skillParams.dodge['DashAttackDoAsIPlease']
   return {
     ...data,
+    Aria: {
+      ...data.Aria,
+      fandomPower: extractAriaFandomPower(characters.Aria.skills),
+    },
     Sigrid: {
       ...data.Sigrid,
       skillBonuses: extractSigridSkillBonuses(characters.Sigrid.skills),
     },
   }
+}
+
+// ZZZ 3.4, HakushinData c89ce79 character/1501.json, Basic Attack: Perfect Pitch.
+function extractAriaFandomPower(skills: CharacterData['skills']) {
+  const pitch = skills.Basic.Description.filter(
+    (desc) =>
+      desc.Name === 'Basic Attack: Perfect Pitch' &&
+      desc.Desc &&
+      filterUnbuffedKits(desc)
+  )
+  const text = pitch[0]?.Desc?.replace(/<[^>]+>/g, '') ?? ''
+  const matches = [
+    ...text.matchAll(
+      /each absorbed Fandom Power instantly increasing charge level by 1 and granting 1 stack of a buff that increases the next Basic Attack: Perfect Pitch's Ether Anomaly Buildup by (\d+(?:\.\d+)?)%\. This buff can stack up to (\d+) times and is removed after the attack ends\./g
+    ),
+  ]
+  if (pitch.length !== 1 || matches.length !== 1)
+    throw new Error(
+      'Aria: missing or ambiguous Fandom Power values in Perfect Pitch'
+    )
+  const anomBuildup_ = Number(matches[0][1]) / 100
+  const maxStacks = Number(matches[0][2])
+  if (anomBuildup_ !== 0.1 || maxStacks !== 2)
+    throw new Error('Aria: Fandom Power values changed since ZZZ 3.4')
+  return { anomBuildup_, maxStacks }
 }
 
 // HakushinData c89ce79, character/1591.json. The hit tables omit these

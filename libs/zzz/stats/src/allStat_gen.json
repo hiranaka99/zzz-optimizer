@@ -18651,7 +18651,11 @@
           2
         ]
       ],
-      "potentialParams": []
+      "potentialParams": [],
+      "fandomPower": {
+        "anomBuildup_": 0.1,
+        "maxStacks": 2
+      }
     },
     "NangongYu": {
       "id": "1511",
