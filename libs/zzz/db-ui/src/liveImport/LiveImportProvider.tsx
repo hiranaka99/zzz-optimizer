@@ -79,9 +79,8 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
   function isActive() {
     return (
       enabled &&
-      database.isCurrent() &&
-      localStorage.getItem(preference) === 'true' &&
-      database.dbIndex === Number(localStorage.getItem('zzz_dbIndex'))
+      database.isActive() &&
+      localStorage.getItem(preference) === 'true'
     )
   }
   function linkedDatabase(accountId: string) {
@@ -113,7 +112,11 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
       })
     if (!database.liveImport.accountId) return setState(next)
     if (linked !== database) return setState({ status: 'paused', snapshot })
-    const result = database.liveImport.apply(snapshot)
+    const result = database.liveImport.apply(
+      snapshot,
+      undefined,
+      next.receivedAt
+    )
     if (result === 'invalid') return setState({ status: 'invalidMessage' })
     if (result === 'applied' || result === 'duplicate')
       return setState({ status: 'live', snapshot })

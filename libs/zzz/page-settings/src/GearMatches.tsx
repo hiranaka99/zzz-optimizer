@@ -9,14 +9,19 @@ import type {
 } from '@genshin-optimizer/zzz/db'
 import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import {
+  Button,
   Divider,
   FormControlLabel,
+  Pagination,
   Radio,
   RadioGroup,
   Stack,
   Typography,
 } from '@mui/material'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+
+const pageSize = 10
 
 export function GearMatches({
   snapshot,
@@ -30,6 +35,7 @@ export function GearMatches({
   onChange: (choices: LiveImportChoices) => void
 }) {
   const { database } = useDatabaseContext()
+  const [page, setPage] = useState(1)
   const { t } = useTranslation([
     'page_settings',
     'discNames_gen',
@@ -39,7 +45,8 @@ export function GearMatches({
   ])
   const used = new Set(Object.values(choices))
   const rows = [...review.discs, ...review.wengines].filter(
-    (row) => row.localId === undefined || Object.hasOwn(choices, row.id)
+    (row) =>
+      row.decision.kind === 'unresolved' || Object.hasOwn(choices, row.id)
   )
   if (!rows.length) return null
   const items = new Map(
@@ -84,48 +91,76 @@ export function GearMatches({
   return (
     <Stack spacing={1} divider={<Divider />}>
       <Typography>{t('liveImport.resolve')}</Typography>
-      {rows.map(({ id, candidates, localId }) => {
-        const item = items.get(id)!
-        const manager = 'setKey' in item ? database.discs : database.wengines
-        return (
-          <div key={id}>
-            <Typography id={id} sx={{ fontWeight: 'bold' }}>
-              {describe(item)}
-            </Typography>
-            <RadioGroup
-              aria-labelledby={id}
-              value={localId === null ? '' : (localId ?? false)}
-              onChange={(_, value) =>
-                onChange({ ...choices, [id]: value || null })
-              }
-            >
-              {candidates.map((candidate) => {
-                const local = manager.get(candidate)
-                return (
-                  local && (
-                    <FormControlLabel
-                      key={candidate}
-                      value={candidate}
-                      disabled={candidate !== localId && used.has(candidate)}
-                      control={<Radio size="small" />}
-                      label={
-                        <Typography variant="body2">
-                          {describe(local)}
-                        </Typography>
-                      }
-                    />
+      {!review.ready && rows.length > 1 && (
+        <Button
+          color="secondary"
+          sx={{ alignSelf: 'start' }}
+          onClick={() => {
+            const remaining = rows.filter(
+              (row) => row.decision.kind === 'unresolved'
+            )
+            onChange({
+              ...choices,
+              ...Object.fromEntries(remaining.map(({ id }) => [id, null])),
+            })
+          }}
+        >
+          {t('liveImport.separateRemaining')}
+        </Button>
+      )}
+      {rows.length > pageSize && (
+        <Pagination
+          count={Math.ceil(rows.length / pageSize)}
+          page={page}
+          onChange={(_, value) => setPage(value)}
+        />
+      )}
+      {rows
+        .slice((page - 1) * pageSize, page * pageSize)
+        .map(({ id, candidates, decision }) => {
+          const localId =
+            decision.kind === 'match' ? decision.localId : undefined
+          const item = items.get(id)!
+          const manager = 'setKey' in item ? database.discs : database.wengines
+          return (
+            <div key={id}>
+              <Typography id={id} sx={{ fontWeight: 'bold' }}>
+                {describe(item)}
+              </Typography>
+              <RadioGroup
+                aria-labelledby={id}
+                value={decision.kind === 'separate' ? '' : (localId ?? false)}
+                onChange={(_, value) =>
+                  onChange({ ...choices, [id]: value || null })
+                }
+              >
+                {candidates.map((candidate) => {
+                  const local = manager.get(candidate)
+                  return (
+                    local && (
+                      <FormControlLabel
+                        key={candidate}
+                        value={candidate}
+                        disabled={candidate !== localId && used.has(candidate)}
+                        control={<Radio size="small" />}
+                        label={
+                          <Typography variant="body2">
+                            {describe(local)}
+                          </Typography>
+                        }
+                      />
+                    )
                   )
-                )
-              })}
-              <FormControlLabel
-                value=""
-                control={<Radio size="small" />}
-                label={t('liveImport.separate')}
-              />
-            </RadioGroup>
-          </div>
-        )
-      })}
+                })}
+                <FormControlLabel
+                  value=""
+                  control={<Radio size="small" />}
+                  label={t('liveImport.separate')}
+                />
+              </RadioGroup>
+            </div>
+          )
+        })}
     </Stack>
   )
 }

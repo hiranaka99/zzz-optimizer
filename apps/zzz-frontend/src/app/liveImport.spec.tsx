@@ -435,6 +435,113 @@ function activeDatabase() {
   return new ZzzDatabase(storage.getDBIndex(), storage)
 }
 
+function settingsWithDatabase() {
+  vi.stubGlobal('origin', 'http://localhost:4200')
+  vi.stubGlobal('WebSocket', Fetcher)
+  const { result } = renderHook(useDatabaseContext, {
+    wrapper: ({ children }) => (
+      <I18nextProvider i18n={i18n}>
+        <ThemeProvider theme={theme}>
+          <DatabaseProvider>
+            <LiveImportProvider>
+              <PageSettings />
+              {children}
+            </LiveImportProvider>
+          </DatabaseProvider>
+        </ThemeProvider>
+      </I18nextProvider>
+    ),
+  })
+  click('Live Import')
+  return result.current.database
+}
+
+it('allows planning and saving on the linked slot and restores offline equipment edits before showing Live', () => {
+  const db = settingsWithDatabase()
+  act(() => Fetcher.sockets[0].emit(...login))
+  click('Review inventory')
+  click('Link and import')
+  const disc = db.discs.values.find((item) => item.location)!
+  act(() => {
+    const config = db.optConfigs.new({})
+    expect(
+      db.optConfigs.newOrSetGeneratedBuildList(config, {
+        buildDate: 12345,
+        builds: [
+          { value: 100, discIds: db.chars.get(disc.location)!.equippedDiscs },
+        ],
+      })
+    ).toBe(true)
+  })
+  click('Live Import')
+  act(() => {
+    db.discs.set(disc.id, { location: '', lock: true })
+  })
+  expect(db.discs.get(disc.id)?.location).toBe('')
+  click('Live Import')
+  expect(screen.getByRole('status').textContent).toContain('Connecting')
+  act(() => Fetcher.sockets[1].emit(...login))
+  expect(screen.getByRole('status').textContent).toContain('Live.')
+  const saved = activeDatabase()
+  expect(saved.discs.get(disc.id)).toMatchObject({
+    location: disc.location,
+    lock: true,
+  })
+  expect(
+    saved.generatedBuildList.values[0].builds[0].discIds[disc.slotKey]
+  ).toBe(disc.id)
+})
+
+it('applies known flags at approval and on new rows, never from an unrelated Agent delta', () => {
+  const db = settingsWithDatabase()
+  const source = login.at(-1) as LiveSnapshot
+  const disc = { ...source.discs[0], lock: true, trash: false }
+  const engine = { ...source.wengines[0], lock: true }
+  const initial = { ...source, discs: [disc], wengines: [engine] }
+  const delta = {
+    protocolVersion: 1,
+    type: 'delta',
+    runId: source.runId,
+    captureSession: source.captureSession,
+    account: source.account,
+  }
+  const agentChange = {
+    agents: { upsert: [{ ...source.agents[1], potential: 3 }] },
+  }
+  const socket = Fetcher.sockets[0]
+  act(() =>
+    socket.emit(...login.slice(0, -1), initial, {
+      ...delta,
+      ...agentChange,
+      baseSeq: 1,
+      seq: 2,
+    })
+  )
+  click('Review inventory')
+  click('Link and import')
+  expect(db.chars.get('Anby')?.potential).toBe(3)
+  expect(db.discs.values[0].lock).toBe(true)
+  expect(db.wengines.values[0].lock).toBe(true)
+  act(() => {
+    db.discs.set(db.discs.keys[0], { lock: false, trash: true })
+    db.wengines.set(db.wengines.keys[0], { lock: false })
+    socket.emit({ ...delta, ...agentChange, baseSeq: 2, seq: 3 })
+  })
+  expect(db.discs.values[0]).toMatchObject({ lock: false, trash: true })
+  expect(db.wengines.values[0].lock).toBe(false)
+  act(() =>
+    socket.emit({
+      ...delta,
+      baseSeq: 3,
+      seq: 4,
+      discs: { upsert: [disc] },
+      wengines: { upsert: [engine] },
+    })
+  )
+  expect(db.discs.values[0]).toMatchObject({ lock: true, trash: false })
+  expect(db.wengines.values[0].lock).toBe(true)
+})
+
 it('resumes only the approved login on reload and updates outside Settings', () => {
   const view = startImport()
   const status = () => screen.getByRole('status').textContent
@@ -502,14 +609,60 @@ function click(label: string) {
   fireEvent.click(screen.getByText(label))
 }
 
+it('previews equipment-only changes, including displaced gear and unequips, before approval', () => {
+  const db = activeDatabase()
+  const source = login.at(-1) as LiveSnapshot
+  for (const agent of source.agents) {
+    const local = db.chars.validate(agent)!
+    db.chars.set(local.key, local)
+  }
+  const disc = db.discs.new(
+    db.discs.validate({
+      ...source.discs[2],
+      location: 'Nekomata',
+      lock: false,
+      trash: false,
+    })!
+  )
+  const displaced = db.wengines.new(
+    db.wengines.validate({
+      ...source.wengines[0],
+      location: 'Anby',
+      lock: false,
+    })!
+  )
+  startImport()
+  click('Review inventory')
+  const changes = screen.getByRole('list', { name: 'Equipment changes' })
+  expect(
+    within(changes).getByText(/Nekomata · Disc slot 4/).textContent
+  ).toContain(`${disc}) → Empty`)
+  expect(within(changes).getByText(/Anby · Disc slot 4/).textContent).toContain(
+    `Empty → Shockstar Disco (${disc})`
+  )
+  expect(within(changes).getByText(/Anby · W-Engine/).textContent).toContain(
+    `${displaced}) → Demara Battery Mark II (wengine:56)`
+  )
+  expect(activeDatabase().discs.get(disc)?.location).toBe('Nekomata')
+  expect(activeDatabase().wengines.get(displaced)?.location).toBe('Anby')
+})
+
 it('reviews the verified account, active slot and changes before linking, with a reversible cancel', () => {
   startImport()
   click('Review inventory')
   expect(screen.getByText(/America:10000001/)).toBeTruthy()
   expect(screen.getByText(/Slot 1 · Database 1/)).toBeTruthy()
-  expect(screen.getByText(/Agents · 2 new/)).toBeTruthy()
-  expect(screen.getByText(/Drive Discs · 4 new/)).toBeTruthy()
-  expect(screen.getByText(/W-Engines · 4 new/)).toBeTruthy()
+  for (const [label, count] of [
+    ['Agents', '2'],
+    ['Drive Discs', '4'],
+    ['W-Engines', '4'],
+  ]) {
+    const line = screen.getByText(new RegExp(`^${label} ·`))
+    expect(line.textContent).toContain(`${count} new`)
+    expect(
+      [...line.querySelectorAll('strong')].map((node) => node.textContent)
+    ).toEqual([count, '0', '0'])
+  }
   click('Cancel')
   expect(screen.queryByText('Link and import')).toBeNull()
   expect(screen.queryByText('Unlink')).toBeNull()
@@ -696,6 +849,23 @@ it('distinguishes lookalikes by gear details, local ID and flags and requires on
     location: 'Anby',
   })
   expect(db.wengines.size).toBe(4)
+})
+
+it('can keep all remaining lookalikes separate after unlink without losing a manual choice', () => {
+  const view = startImport()
+  click('Review inventory')
+  click('Link and import')
+  click('Unlink')
+  view.unmount()
+  render(page())
+  act(() => Fetcher.sockets[1].emit(...login))
+  click('Review inventory')
+  const group = screen.getByRole('radiogroup', { name: /disc:102/ })
+  fireEvent.click(within(group).getByRole('radio', { name: /zzz_disc_2/ }))
+  click('Add remaining items as separate copies')
+  click('Link and import')
+  expect(activeDatabase().discs.size).toBe(7)
+  expect(activeDatabase().wengines.size).toBe(8)
 })
 
 it('withdraws approval for an unverifiable login and points to manual upload after turning off', () => {

@@ -10,6 +10,7 @@ export function commitInventory(
   staged: ZzzDatabase,
   previous: unknown,
   link: unknown,
+  replay: boolean,
   publish: () => void
 ) {
   const notify: (() => void)[] = []
@@ -47,9 +48,10 @@ export function commitInventory(
   const undo: (() => void)[] = []
   const { storage } = db
   try {
-    if (!db.isCurrent() || storage.getDBIndex() !== db.dbIndex) return 'stale'
+    if (!db.isActive()) return 'stale'
     for (const [key, raw] of expected)
       if (storage.getString(key) !== raw) return 'stale'
+    if (replay && !notify.length) return 'duplicate'
     for (const [key, value] of writes) {
       const old = expected.get(key)
       if (value === undefined) storage.remove(key)

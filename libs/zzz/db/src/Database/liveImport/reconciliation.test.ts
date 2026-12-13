@@ -288,6 +288,35 @@ it('rejects stale, repeated, incomplete and wrong-account updates, then accepts 
   expect(current.wengines.get(local)?.lock).toBe(true)
 })
 
+it('restores manual equipment edits from the same sequence without replaying flags or republishing an unchanged duplicate', () => {
+  const { db, choices, second } = setup()
+  approve(db, choices)
+  const known = {
+    ...next,
+    discs: [{ ...next.discs[0], lock: false }],
+    wengines: [{ ...next.wengines[0], lock: false }],
+  }
+  expect(db.liveImport.apply(known)).toBe('applied')
+  db.discs.set(second.discId, { lock: true, location: '' })
+  db.wengines.set(second.wengineId, { lock: true, location: '' })
+  const current = new ZzzDatabase(1, db.storage)
+  expect(current.liveImport.apply(known)).toBe('applied')
+  expect(current.discs.get(second.discId)).toMatchObject({
+    lock: true,
+    location: 'Anby',
+  })
+  expect(current.wengines.get(second.wengineId)).toMatchObject({
+    lock: true,
+    location: 'Anby',
+  })
+  const published = vi.fn()
+  current.dbMeta.follow(published)
+  const writes = vi.spyOn(current.storage, 'set')
+  expect(current.liveImport.apply(known)).toBe('duplicate')
+  expect(writes).not.toHaveBeenCalled()
+  expect(published).not.toHaveBeenCalled()
+})
+
 it('rolls back a storage failure without publishing a partial upgrade, removal or cursor', () => {
   class LimitedStorage extends SandboxStorage {
     remaining = Number.POSITIVE_INFINITY
@@ -487,12 +516,14 @@ it('matches only complete copies and exposes competing remote copies even with a
     ...disc,
     substats: [...disc.substats].reverse(),
     lock: false,
-    trash: true,
+    trash: false,
   })
   const single = { ...snapshot, discs: [disc] }
   expect(db.liveImport.preview(single)).toMatchObject({
     ready: true,
-    discs: [{ candidates: [exact], localId: exact }],
+    discs: [
+      { candidates: [exact], decision: { kind: 'match', localId: exact } },
+    ],
   })
   expect(db.liveImport.preview(snapshot)).toMatchObject({
     ready: false,
@@ -504,6 +535,21 @@ it('matches only complete copies and exposes competing remote copies even with a
   expect(db.liveImport.preview(single, { 'disc:999': exact })).toBe(
     'invalid-choice'
   )
+  db.discs.set(exact, { trash: true })
+  expect(db.liveImport.preview(single)).toMatchObject({ ready: false })
+  db.discs.set(exact, { trash: false })
+  db.generatedBuildList.new({
+    buildDate: 12345,
+    builds: [
+      {
+        value: 100,
+        discIds: objKeyMap(allDiscSlotKeys, (slot) =>
+          slot === '6' ? exact : undefined
+        ),
+      },
+    ],
+  })
+  expect(db.liveImport.preview(single)).toMatchObject({ ready: false })
 })
 
 it('applies explicit known flags and additions without republishing unchanged inventory', () => {
@@ -599,6 +645,51 @@ it('retires the old equipment identity when a later live addition reuses a remov
   expect(db.wengines.get(second.wengineId)).toBeDefined()
   expect(db.discs.identity(second.discId)).not.toBe(oldDisc)
   expect(db.wengines.identity(second.wengineId)).not.toBe(oldEngine)
+})
+
+it('requires a decision for every singleton after unlink and reload, even without a flag or build', () => {
+  const db = new ZzzDatabase(1, new SandboxStorage())
+  const single = { ...snapshot, discs: [disc], wengines: [engine] }
+  const initial = db.liveImport.preview(single)
+  if (typeof initial === 'string') throw Error(initial)
+  expect(db.liveImport.apply(single, initial)).toBe('applied')
+  const local = db.discs.keys[0]
+  db.discs.set(local, { lock: true })
+  const list = db.generatedBuildList.new({
+    buildDate: 12345,
+    builds: [
+      {
+        value: 100,
+        discIds: objKeyMap(allDiscSlotKeys, (slot) =>
+          slot === '6' ? local : undefined
+        ),
+      },
+    ],
+  })
+  db.liveImport.unlink()
+  const other = {
+    ...single,
+    account: { ...snapshot.account, region: 'Asia', id: 'Asia:10000001' },
+  }
+  const current = new ZzzDatabase(1, db.storage)
+  expect(current.liveImport.preview(other)).toMatchObject({
+    ready: false,
+    discs: [{ decision: { kind: 'unresolved' } }],
+    wengines: [{ decision: { kind: 'unresolved' } }],
+  })
+  const separate = current.liveImport.preview(other, {
+    [disc.id]: null,
+    [engine.id]: null,
+  })
+  if (typeof separate === 'string') throw Error(separate)
+  expect(current.liveImport.apply(other, separate)).toBe('applied')
+  const linked = new ZzzDatabase(1, db.storage)
+  expect(
+    linked.liveImport.apply({ ...other, seq: 2, discs: [], wengines: [] })
+  ).toBe('applied')
+  expect(linked.discs.get(local)?.lock).toBe(true)
+  expect(linked.generatedBuildList.get(list)?.builds[0].discIds[6]).toBe(local)
+  expect(linked.wengines.keys).toEqual(db.wengines.keys)
 })
 
 it('requires unlink before another account can review or map the same stable IDs', () => {

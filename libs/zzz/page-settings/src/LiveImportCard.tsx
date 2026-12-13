@@ -17,7 +17,7 @@ import {
   Typography,
 } from '@mui/material'
 import { useEffect, useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { GearMatches } from './GearMatches'
 
 export function LiveImportCard() {
@@ -126,25 +126,36 @@ function Review({
     )
   const { review } = pending
   function gearSummary(label: string, matches: LiveImportMatch[]) {
-    return t('liveImport.gear', {
-      label,
-      added: matches.filter((m) => m.localId === null).length,
-      matched: matches.filter((m) => m.localId).length,
-      pending: matches.filter((m) => m.localId === undefined).length,
-    })
+    return (
+      <Trans
+        t={t}
+        i18nKey="liveImport.gear"
+        values={{
+          label,
+          added: matches.filter((m) => m.decision.kind === 'separate').length,
+          matched: matches.filter((m) => m.decision.kind === 'match').length,
+          pending: matches.filter((m) => m.decision.kind === 'unresolved')
+            .length,
+        }}
+      />
+    )
   }
   return (
     <CardThemed bgt="dark">
       <CardContent>
         <Stack spacing={1} sx={{ fontVariantNumeric: 'tabular-nums' }}>
           <Typography>
-            {t('liveImport.agents', {
-              added: review.agents.filter((a) => a.action === 'add').length,
-              updated: review.agents.filter((a) => a.action === 'update')
-                .length,
-              unchanged: review.agents.filter((a) => a.action === 'unchanged')
-                .length,
-            })}
+            <Trans
+              t={t}
+              i18nKey="liveImport.agents"
+              values={{
+                added: review.agents.filter((a) => a.action === 'add').length,
+                updated: review.agents.filter((a) => a.action === 'update')
+                  .length,
+                unchanged: review.agents.filter((a) => a.action === 'unchanged')
+                  .length,
+              }}
+            />
           </Typography>
           <Typography>
             {gearSummary(t('liveImport.discs'), review.discs)}
@@ -161,8 +172,16 @@ function Review({
             choices={pending.choices}
             onChange={start}
           />
+          {review.ready ? (
+            <EquipmentChanges changes={review.equipment} />
+          ) : (
+            <Typography variant="body2">
+              {t('liveImport.pendingEquipment')}
+            </Typography>
+          )}
           <Stack direction="row" spacing={1}>
             <Button
+              color="info"
               disabled={!review.ready}
               onClick={() => {
                 const result = confirm(review)
@@ -181,5 +200,54 @@ function Review({
         </Stack>
       </CardContent>
     </CardThemed>
+  )
+}
+
+function EquipmentChanges({
+  changes,
+}: {
+  changes: LiveImportPreview['equipment']
+}) {
+  const { t } = useTranslation([
+    'page_settings',
+    'charNames_gen',
+    'discNames_gen',
+    'wengineNames_gen',
+  ])
+  if (!changes.length) return null
+  return (
+    <div>
+      <Typography variant="subtitle2">{t('liveImport.equipment')}</Typography>
+      <Stack
+        component="ul"
+        aria-label={t('liveImport.equipment')}
+        spacing={0.5}
+        sx={{ m: 0, pl: 3, maxHeight: '16rem', overflowY: 'auto' }}
+      >
+        {changes.map(({ agent, slot, before, after }) => {
+          function label(item: typeof before) {
+            if (!item) return t('liveImport.empty')
+            const name =
+              slot === 'wengine'
+                ? t(`wengineNames_gen:${item.key}`)
+                : t(`discNames_gen:${item.key}`)
+            return `${name} (${item.id})`
+          }
+          return (
+            <Typography component="li" variant="body2" key={`${agent}:${slot}`}>
+              {t('liveImport.move', {
+                agent: t(`charNames_gen:${agent}`),
+                position:
+                  slot === 'wengine'
+                    ? t('liveImport.wengine')
+                    : t('liveImport.discSlot', { slot }),
+                before: label(before),
+                after: label(after),
+              })}
+            </Typography>
+          )
+        })}
+      </Stack>
+    </div>
   )
 }

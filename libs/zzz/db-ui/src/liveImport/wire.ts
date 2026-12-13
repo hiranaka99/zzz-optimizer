@@ -1,16 +1,10 @@
 import {
-  allDiscMainStatKeys,
-  allDiscRarityKeys,
-  allDiscSlotKeys,
-  allDiscSubStatKeys,
-  allSpecialtyKeys,
-  coreByLevel,
-  discMaxLevel,
-  discSlotToMainStatKeys,
-  discSubstatRollData,
-  skillByLevel,
-} from '@genshin-optimizer/zzz/consts'
-import type { LiveSnapshot } from '@genshin-optimizer/zzz/db'
+  liveAgent as agent,
+  liveDisc as disc,
+  liveSnapshot as snapshot,
+  uniqueEquipment,
+  liveWengine as wengine,
+} from '@genshin-optimizer/zzz/db'
 import { z } from 'zod'
 
 // Strictly reject invalid data. The manual import schemas sanitize it instead.
@@ -20,20 +14,13 @@ export const origins = z.enum([
   'http://localhost:4300',
 ])
 const text = z.string().regex(/\S/)
-const key = z.string().regex(/^\S(.*\S)?$/)
-const location = z.union([z.literal(''), key])
-const seq = z.int().positive()
+const { seq, account: verified } = snapshot.shape
+const { id: discId } = disc.shape
+const { id: wengineId } = wengine.shape
+const { id: key } = agent.shape
 const version = { protocolVersion: z.literal(1) }
 const run = { ...version, runId: text }
 const capture = { ...run, captureSession: seq }
-const verified = z
-  .strictObject({
-    status: z.literal('verified'),
-    id: z.string().regex(/^[^:\s][^:]*:[1-9][0-9]*$/),
-    region: text,
-    uid: seq.max(4294967295),
-  })
-  .refine((a) => a.id === `${a.region}:${a.uid}`)
 const unverifiable = z.strictObject({
   status: z.literal('unverifiable'),
   reason: z.enum([
@@ -44,127 +31,7 @@ const unverifiable = z.strictObject({
   message: text,
 })
 
-const discId = z.string().regex(/^disc:[1-9][0-9]*$/)
-const wengineId = z.string().regex(/^wengine:[1-9][0-9]*$/)
-const lock = z.boolean().optional()
-const disc = z
-  .strictObject({
-    id: discId,
-    setKey: key,
-    slotKey: z.enum(allDiscSlotKeys),
-    level: z.int().nonnegative(),
-    rarity: z.enum(allDiscRarityKeys),
-    mainStatKey: z.enum(allDiscMainStatKeys),
-    location,
-    substats: z
-      .array(
-        z.strictObject({
-          key: z.enum(allDiscSubStatKeys),
-          upgrades: seq.max(6),
-        })
-      )
-      .min(1)
-      .max(4),
-    lock,
-    trash: z.boolean().optional(),
-  })
-  .refine(({ level, rarity, slotKey, mainStatKey, substats }) => {
-    const rolls = discSubstatRollData[rarity]
-    const low = rolls.low + Math.floor(level / 3)
-    const total = substats.reduce((sum, s) => sum + s.upgrades, 0)
-    return (
-      level <= discMaxLevel[rarity] &&
-      discSlotToMainStatKeys[slotKey].includes(mainStatKey) &&
-      substats.length >= Math.min(low, 4) &&
-      total >= low &&
-      total <= low + 1 &&
-      new Set(substats.map((s) => s.key)).size === substats.length &&
-      substats.every(
-        (s) =>
-          s.key !== mainStatKey &&
-          s.upgrades <= (substats.length < 4 ? 1 : rolls.numUpgrades + 1)
-      )
-    )
-  })
-
-const level = seq.max(60)
-const milestone = z.int().min(0).max(5)
-function matchesLevel(level: number, rank: number) {
-  return rank * 10 <= level && level <= rank * 10 + 10
-}
-const wengine = z
-  .strictObject({
-    id: wengineId,
-    key,
-    level,
-    modification: milestone,
-    phase: seq.max(5),
-    location,
-    lock,
-  })
-  .refine((w) => matchesLevel(w.level, w.modification))
-const skill = seq.max(12)
-const rank = z.int().min(0).max(6)
-const agent = z
-  .strictObject({
-    id: key,
-    key,
-    specialty: z.enum(allSpecialtyKeys),
-    level,
-    promotion: milestone,
-    mindscape: rank,
-    core: rank,
-    basic: skill,
-    special: skill,
-    dodge: skill,
-    chain: skill,
-    assist: skill,
-    potential: rank.optional(),
-  })
-  .refine(
-    (a) =>
-      a.id === a.key &&
-      matchesLevel(a.level, a.promotion) &&
-      a.core <= coreByLevel(a.level) &&
-      Math.max(a.basic, a.special, a.dodge, a.chain, a.assist) <=
-        skillByLevel(a.level)
-  )
-
-function unique(ids: string[]) {
-  return new Set(ids).size === ids.length
-}
-function uniqueEquipment({
-  discs,
-  wengines,
-}: Pick<LiveSnapshot, 'discs' | 'wengines'>) {
-  return (
-    unique(
-      discs.filter((d) => d.location).map((d) => `${d.location}:${d.slotKey}`)
-    ) && unique(wengines.filter((w) => w.location).map((w) => w.location))
-  )
-}
-export function validInventory(snapshot: LiveSnapshot) {
-  const agents = new Set(snapshot.agents.map((a) => a.key))
-  return (
-    agents.size === snapshot.agents.length &&
-    uniqueEquipment(snapshot) &&
-    [snapshot.discs, snapshot.wengines].every(
-      (items) =>
-        unique(items.map((item) => item.id)) &&
-        items.every((i) => !i.location || agents.has(i.location))
-    )
-  )
-}
 const inventory = { ...capture, seq, account: verified }
-const snapshot = z
-  .strictObject({
-    ...inventory,
-    type: z.literal('snapshot'),
-    discs: z.array(disc),
-    wengines: z.array(wengine),
-    agents: z.array(agent),
-  })
-  .refine(validInventory)
 
 function section<T extends z.ZodType<{ id: string }>>(
   item: T,
@@ -175,8 +42,10 @@ function section<T extends z.ZodType<{ id: string }>>(
       upsert: z.array(item).optional(),
       remove: z.array(id).optional(),
     })
-    .refine(({ upsert = [], remove = [] }) =>
-      unique([...upsert.map((i) => i.id), ...remove])
+    .refine(
+      ({ upsert = [], remove = [] }) =>
+        new Set([...upsert.map((i) => i.id), ...remove]).size ===
+        upsert.length + remove.length
     )
     .optional()
 }

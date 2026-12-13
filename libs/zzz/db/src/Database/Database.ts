@@ -127,7 +127,7 @@ export class ZzzDatabase extends Database {
   }
 
   clear() {
-    this.liveImport.unlink()
+    this.liveImport.reset()
     this.dbMeta.batchEdits(() => {
       this.dataManagers.forEach((dm) => dm.clear())
       this.dataEntries.forEach((de) => de.clear())
@@ -269,6 +269,16 @@ export class ZzzDatabase extends Database {
   private cancelBackup?: () => void
   // Storage events can arrive after a click, a socket frame or pagehide.
   isCurrent = () => true
+  // A swapped-out instance can still be edited as an inactive slot, but
+  // late solver callbacks must never save through it.
+  private active = true
+  isActive() {
+    return (
+      this.active &&
+      this.isCurrent() &&
+      this.storage.getString(this.storage.dbIndexKey) === String(this.dbIndex)
+    )
+  }
   liveImportEnabled = () => false
   canEditInventory(slot: ZzzDatabase = this) {
     return (
@@ -277,14 +287,10 @@ export class ZzzDatabase extends Database {
     )
   }
   flushBackup = () => {
-    if (
-      this.cancelBackup &&
-      this.isCurrent() &&
-      this.storage.getDBIndex() === this.dbIndex
-    )
-      this.toExtraLocalDB()
+    if (this.cancelBackup && this.isActive()) this.toExtraLocalDB()
   }
   watchBackup(cache?: { current: () => boolean; publish: () => void }) {
+    this.active = true
     const liveStorage = this.storage
     if (cache)
       this.isCurrent = () => this.storage === liveStorage && cache.current()
@@ -316,6 +322,7 @@ export class ZzzDatabase extends Database {
       // Replaced imports relinquish live storage to the new database.
       if (this.storage === liveStorage) this.flushBackup()
       else this.isCurrent = () => true
+      this.active = false
       this.cancelBackup?.()
       this.cancelBackup = undefined
     }
