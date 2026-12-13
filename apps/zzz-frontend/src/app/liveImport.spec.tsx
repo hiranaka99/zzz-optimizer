@@ -266,14 +266,70 @@ it.each([
   }
 )
 
+it.each(['null', 'http://localhost:4300/', 'chrome-extension://abc'])(
+  'never connects from %s',
+  (origin) => {
+    expect(connect(origin).state()).toEqual({ status: 'unsupported' })
+    expect(Fetcher.sockets).toHaveLength(0)
+  }
+)
+
+it('lets any hosted site opt in; ZZZ-Fetcher decides whether it may connect', () => {
+  vi.stubGlobal('origin', 'https://optimizer.example')
+  vi.stubGlobal('WebSocket', Fetcher)
+  render(page())
+  const toggle = screen.getByLabelText<HTMLInputElement>('Live Import')
+  expect(toggle.disabled).toBe(false)
+  fireEvent.click(toggle)
+  expect(Fetcher.sockets.map((socket) => socket.url)).toEqual([
+    'ws://127.0.0.1:23314/ws',
+  ])
+  act(() =>
+    Fetcher.sockets[0].emit(
+      login[0],
+      {
+        ...initial.steps[1].message,
+        activeOrigin: 'https://optimizer.example',
+      },
+      ...login.slice(2)
+    )
+  )
+  expect(screen.getByRole('status').textContent).toContain('Review required')
+})
+
 it.each([
-  'https://localhost:4200',
-  'http://127.0.0.1:4300',
-  'http://localhost:4300/',
-  'http://localhost:4201',
-])('never connects from %s', (origin) => {
-  expect(connect(origin).state()).toEqual({ status: 'unsupported' })
-  expect(Fetcher.sockets).toHaveLength(0)
+  [
+    'https://optimizer.example',
+    'Disconnected. Start Live Import in ZZZ-Fetcher, and add https://optimizer.example under More settings → Extra Zenless Optimizer sites. This site will retry automatically.',
+  ],
+  [
+    'http://localhost:4200',
+    'Disconnected. Start Live Import in ZZZ-Fetcher. This site will retry automatically.',
+  ],
+])(
+  'on %s, a refused or missing Fetcher explains what to set',
+  (origin, text) => {
+    vi.stubGlobal('origin', origin)
+    vi.stubGlobal('WebSocket', Fetcher)
+    render(page())
+    fireEvent.click(screen.getByLabelText('Live Import'))
+    // A refused handshake looks the same as no Fetcher: the socket closes.
+    act(() => Fetcher.sockets[0].onclose?.({ code: 1006 }))
+    expect(screen.getByRole('status').textContent).toBe(text)
+  }
+)
+
+it('waits on standby while a tab on another allowed site holds the lease', () => {
+  const { socket, state } = connect()
+  socket().emit(login[0], {
+    ...initial.steps[1].message,
+    role: 'standby',
+    activeOrigin: 'https://optimizer.example',
+  })
+  expect(state()).toEqual({
+    status: 'standby',
+    activeOrigin: 'https://optimizer.example',
+  })
 })
 
 it('retains the login requirement after reconnect until a new capture, even if the old one reports ready', () => {
@@ -367,6 +423,7 @@ it('recovers when the browser initially refuses to open a socket', () => {
 
 it.each([
   { activeOrigin: 'http://localhost:4300' },
+  { activeOrigin: 'http://localhost:4200/' },
   { activeClientId: 'someone-else' },
 ])('rejects a misdirected active lease %o', (override) => {
   const { socket, state } = connect()

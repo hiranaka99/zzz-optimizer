@@ -1,3 +1,9 @@
+# Live Import on a hosted site
+
+Live Import is offered on every http or https site. ZZZ-Fetcher decides which sites may connect: `http://localhost:4200` and `http://localhost:4300` always, and any other site once its exact address is added under **More settings → Extra Zenless Optimizer sites** in ZZZ-Fetcher. That setting is saved for future launches; `--allow-origin` adds a site for one launch. Until the site is added, ZZZ-Fetcher refuses the connection and Settings shows the address to add.
+
+Each site keeps its own browser storage, so databases and account links on a hosted site are separate from the local ones.
+
 # Testing Live Import across tabs
 
 Run these commands from the repository root with the workspace dependencies installed. Leave ports 4200, 4300 and 23314 free. The test serves a production build on both supported origins and starts a controlled loopback WebSocket server in place of ZZZ-Fetcher. It uses a fresh browser context and the [synthetic contract fixtures](../libs/zzz/db/src/lib/liveImport/examples/).

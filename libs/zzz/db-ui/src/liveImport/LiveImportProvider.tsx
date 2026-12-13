@@ -11,7 +11,7 @@ import {
 } from 'react'
 import { useDatabaseContext } from '../context'
 import { connectLiveImport, type LiveImportState } from './client'
-import { origins } from './wire'
+import { isLiveImportOrigin } from './wire'
 
 // localStorage is origin-scoped. Keep the opt-in outside slot data and backups.
 const preference = 'zzzLiveImportEnabled'
@@ -35,7 +35,7 @@ const InventoryAccess = createContext<'off' | 'unlinked' | 'linked'>('off')
 // it before this document receives the corresponding storage event.
 function isLiveImportEnabled() {
   return (
-    origins.safeParse(window.origin).success &&
+    isLiveImportOrigin(window.origin) &&
     localStorage.getItem(preference) === 'true'
   )
 }
@@ -52,7 +52,7 @@ export function useLiveImport() {
 }
 
 export function LiveImportProvider({ children }: { children: ReactNode }) {
-  const supported = origins.safeParse(window.origin).success
+  const supported = isLiveImportOrigin(window.origin)
   const { database, databases } = useDatabaseContext()
   const [enabled, setEnabled] = useState(isLiveImportEnabled)
   const [state, setState] = useState<ImportState>({ status: 'connecting' })

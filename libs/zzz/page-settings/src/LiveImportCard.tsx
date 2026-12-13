@@ -7,7 +7,11 @@ import type {
   LiveSnapshot,
   ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
-import { useDatabaseContext, useLiveImport } from '@genshin-optimizer/zzz/db-ui'
+import {
+  isLocalLiveImportOrigin,
+  useDatabaseContext,
+  useLiveImport,
+} from '@genshin-optimizer/zzz/db-ui'
 import {
   Button,
   CardContent,
@@ -51,7 +55,11 @@ export function LiveImportCard() {
             ? t('liveImport.switchSlot', { slot: linkedSlot })
             : status === 'standby' && activeOrigin
               ? t('liveImport.otherTab', { origin: activeOrigin })
-              : t(`liveImport.${problem ?? status}`)}
+              : status === 'disconnected' &&
+                  !isLocalLiveImportOrigin(window.origin)
+                ? // ZZZ-Fetcher refuses sites it was not told about.
+                  t('liveImport.disconnectedSite', { origin: window.origin })
+                : t(`liveImport.${problem ?? status}`)}
         </Typography>
         {snapshot && (
           <Stack spacing={1} sx={{ mt: 1, overflowWrap: 'anywhere' }}>
