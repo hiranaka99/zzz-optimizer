@@ -93,7 +93,22 @@ const sheet = createBaseSheet(key, {
           title: ch('m1_ether_anomBuildupResIgn_'),
           fieldRef: buff.m1_ether_anomBuildupResIgn_.tag,
         },
+        { title: ch('m1_abloomCrit_'), fieldRef: buff.m1_abloomCrit_.tag },
+        {
+          title: ch('m1_abloomCritDmg_'),
+          fieldRef: buff.m1_abloomCritDmg_.tag,
+        },
       ],
+    },
+  ],
+  m2: [
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('momentOfDelusion'),
+        metadata: cond.momentOfDelusion,
+        fields: [{ title: ch('m2_defIgn_'), fieldRef: buff.m2_defIgn_.tag }],
+      },
     },
   ],
   m6: [

@@ -23,8 +23,18 @@ const dm = {
   // FileCfg/AbilityConfigTemplateTb.json:16154–16161, AS_AddedDamageRatio_Ether.
   m6: { ether_dmg_: data_gen.mindscapeParams[5][2] },
   etherVeil: data_gen.etherVeil,
+  // 3.4 char_Aria_gen.json:232–240 and ZenlessData e394577
+  // FileCfg/AbilityConfigTemplateTb.json overrides 15011401 and 15011402.
   m1: {
     ether_anomBuildupResIgn_: data_gen.mindscapeParams[0][0],
+    abloomCrit_: data_gen.mindscapeParams[0][1],
+    abloomCritDmg_: data_gen.mindscapeParams[0][2],
+    masteryThreshold: data_gen.mindscapeParams[0][3],
+    critPerMastery_: data_gen.mindscapeParams[0][4],
+  },
+  m2: {
+    defIgn_: data_gen.mindscapeParams[1][0],
+    momentDefIgn_: data_gen.mindscapeParams[1][1],
   },
   ability: {
     corruptionExtension: data_gen.abilityParams[2],

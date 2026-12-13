@@ -2,6 +2,120 @@ import { allStats } from '@genshin-optimizer/zzz/stats'
 import { conditionalEntries, enemy, own, ownBuff } from '../util'
 import { type CritMode, squad } from './testSquad'
 
+// 3.4 char_Aria_gen.json:217,232–240 and Aria.json:7–34,80–86. At 151
+// Mastery, Aria takes 215.93% of Anby's Shock and averages 50.5% × 25%
+// extra damage. Anby.json:7–34 and ZenlessData e394577 BuffTemplateTb
+// Electric_System (125%). Synthetic PEN and DEF ignore distinguish owners.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Aria_Talent_02.json#L2-L97
+it('keeps M2 on Aria’s direct hits and Abloom while using the contributor’s PEN', () => {
+  const attack = (mindscape: number, momentOfDelusion: number) =>
+    squad([
+      {
+        key: 'Aria',
+        mindscape,
+        conds: {
+          momentOfDelusion,
+          abloomContributor: Number(allStats.char.Anby.id),
+        },
+        stats: [
+          ownBuff.combat.pen_.add(0.1),
+          ownBuff.combat.pen.add(50),
+          ...ownBuff.combat.anom_mv_mult_.addWithDmgType('abloom', 1),
+        ],
+      },
+      {
+        key: 'Anby',
+        stats: [
+          ownBuff.combat.pen_.add(0.2),
+          ownBuff.combat.pen.add(30),
+          ownBuff.combat.defIgn_.add(0.4),
+          ownBuff.combat.anom_crit_.add(1),
+          ownBuff.combat.anom_crit_dmg_.add(1),
+        ],
+      },
+    ]).formula
+  const base = attack(0, 0)
+  const shock = (95 + 59 * 5.423 + 169 + 75) * 1.25 * 0.93 * 2
+  for (const [rank, active, remaining] of [
+    [1, 1, 1],
+    [2, 0, 0.84],
+    [2, 1, 0.76],
+  ]) {
+    const hit = attack(rank, active)
+    const directRatio =
+      (794 + 953 * 0.9 - 50) / (794 + 953 * remaining * 0.9 - 50)
+    for (const name of [
+      'standardDmgInst',
+      'BasicAttackPerfectPitch_2:standardDmg',
+      'BasicAttackPerfectPitch_4:standardDmg',
+      'DashAttackSilkySmoothCombo_0:standardDmg',
+      'QuickAssistShatterFantasy_0:standardDmg',
+      'EXSpecialAttackFallIntoDelusion_0:standardDmg',
+      'Ultimate100Energy_0:standardDmg',
+    ]) {
+      expect(hit('Aria', name) / base('Aria', name), name).toBeCloseTo(
+        directRatio,
+        6
+      )
+    }
+    const def = 794 / (794 + 953 * remaining * 0.8 - 30)
+    expect(hit('Aria', 'perfectPitchAbloomDmg')).toBeCloseTo(
+      shock * 2.1593 * 1.12625 * def,
+      6
+    )
+    for (const [key, name] of [
+      ['Anby', 'standardDmgInst'],
+      ['Anby', 'anomalyDmgInst'],
+      ['Aria', 'anomalyDmgInst'],
+      ['Aria', 'disorderDmgInst_ether'],
+      ['Aria', 'vortexDmgInst_ether'],
+      ['Aria', 'abloomDmgInst'],
+    ] as const) {
+      expect(base(key, name), name).toBeGreaterThan(0)
+      expect(hit(key, name), name).toBe(base(key, name))
+    }
+  }
+})
+
+// 3.4 char_Aria_gen.json:217,232 and Aria.json:7–34. Core F supplies 151
+// initial Mastery. Synthetic offsets reach both sides of the M1 threshold.
+// Ether_System is 62.5% ATK (ZenlessData e394577 BuffTemplateTb.json:40–334).
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L16095-L16112
+it.each([
+  // Mindscape, initial Mastery, combat bonus, share, average, forced CRIT
+  [0, 151, 0, 4.1525, 1, 1],
+  [1, 99, 0, 2.7225, 1.0625, 1.25],
+  [1, 100, 0, 2.75, 1.0625, 1.25],
+  [1, 101, 0, 2.7775, 1.06375, 1.25],
+  [1, 151, 50, 4.1525, 1.12625, 1.25],
+  [1, 250, 0, 6.875, 1.25, 1.25],
+  [1, 260, 0, 7.15, 1.25, 1.25],
+])(
+  'scores M%i Perfect Pitch Abloom in all CRIT modes at %i initial and +%i combat Mastery',
+  (mindscape, mastery, combat, share, average, crit) => {
+    const hit = (mode: CritMode) =>
+      squad(
+        [
+          {
+            key: 'Aria',
+            mindscape,
+            stats: [
+              ownBuff.initial.anomMas.add(mastery - 151),
+              ownBuff.combat.anomMas.add(combat),
+            ],
+          },
+        ],
+        [],
+        mode
+      ).formula('Aria', 'perfectPitchAbloomDmg')
+    const atk = 124 + 59 * 7.4992 + 222 + 75
+    const base = atk * 0.625 * 2.06 * 2 * share * (794 / (794 + 953))
+    expect(hit('nonCrit')).toBeCloseTo(base, 6)
+    expect(hit('crit')).toBeCloseTo(base * crit, 6)
+    expect(hit('avg')).toBeCloseTo(base * average, 6)
+  }
+)
+
 // 3.4 char_Aria_gen.json:217, 151 initial Mastery. Each contributor's
 // stats/Data/Characters/<agent>.json:7–34 supplies Lv60 ATK and Core F AP.
 // The fixture gives Fire 10% RES. Give Ice 20% to check both Frost groups.

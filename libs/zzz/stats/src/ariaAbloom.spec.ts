@@ -1,6 +1,20 @@
 import { expect, it } from 'vitest'
 import { mappedStats } from './mappedStats'
 
+// 3.4 char_Aria_gen.json:232–240. Overrides 15011401/2 supersede the
+// defaults in Aria_Talent_01 and Aria_Talent_02. Ignore is a positive share.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L16095-L16131
+it('maps the Abloom CRIT profile and both Fantastical Beat DEF ignores', () => {
+  const { m1, m2 } = mappedStats.char.Aria
+  expect(m1).toMatchObject({
+    abloomCrit_: 0.25,
+    abloomCritDmg_: 0.25,
+    masteryThreshold: 100,
+    critPerMastery_: 0.005,
+  })
+  expect(m2).toEqual({ defIgn_: 0.16, momentDefIgn_: 0.08 })
+})
+
 // ZZZ 3.4 char_Aria_gen.json:192–216. Each per-point override
 // equals the displayed percentage divided by the displayed Mastery step.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L15926-L16048

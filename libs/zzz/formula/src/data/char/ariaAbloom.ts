@@ -1,6 +1,9 @@
 import {
   cmpEq,
+  cmpGE,
   cmpGT,
+  max,
+  min,
   prod,
   subscript,
   sum,
@@ -25,7 +28,26 @@ import {
 } from '../util'
 import { anomalyMultipliers } from './util'
 
-const { core } = mappedStats.char.Aria
+const { core, m1 } = mappedStats.char.Aria
+export const ariaAbloomHit = 'perfectPitchAbloomDmg'
+// 3.4 char_Aria_gen.json:232. Only Aria_TriggerBuffAttack receives
+// these stats. The normal Anomaly CRIT multiplier handles the selected mode.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Aria_Talent_01.json#L24-L63
+const m1Rate = cmpGE(
+  own.char.mindscape,
+  1,
+  min(
+    percent(1),
+    sum(
+      percent(m1.abloomCrit_),
+      prod(
+        max(sum(own.initial.anomMas, -m1.masteryThreshold), 0),
+        percent(m1.critPerMastery_)
+      )
+    )
+  )
+)
+const m1Damage = cmpGE(own.char.mindscape, 1, percent(m1.abloomCritDmg_))
 const { abloomContributor } = allNumConditionals('Aria', true, 0)
 const { inferredSource, sourceId, pitchShare, pitchAvailable, pitchDamage } =
   allStatics('Aria')
@@ -102,6 +124,16 @@ export function ariaAbloomTeamData(
 }
 
 export const ariaAbloom = [
+  ...registerBuff(
+    'm1_abloomCrit_',
+    ownBuff.combat.anom_crit_.name(ariaAbloomHit).add(m1Rate),
+    cmpGE(own.char.mindscape, 1, 'infer', '')
+  ),
+  ...registerBuff(
+    'm1_abloomCritDmg_',
+    ownBuff.combat.anom_crit_dmg_.name(ariaAbloomHit).add(m1Damage),
+    cmpGE(own.char.mindscape, 1, 'infer', '')
+  ),
   // Only an unconfigured frame may infer. Never replace a stale saved ID.
   sourceId.add(
     cmpEq(abloomContributor, 0, inferredSource.sum, abloomContributor)
@@ -115,7 +147,7 @@ export const ariaAbloom = [
   ),
   // Keep the #228 catalog tag. Each hit resolves the active attribute above.
   ...customDerivedDmg(
-    'perfectPitchAbloomDmg',
+    ariaAbloomHit,
     cmpEq(pitchAvailable.sum, 1, pitchDamage.sum),
     {
       cond: cmpEq(pitchAvailable.sum, 1, 'infer', ''),

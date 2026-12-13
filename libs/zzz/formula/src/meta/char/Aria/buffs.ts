@@ -1,5 +1,27 @@
 // WARNING: Generated file, do not modify
 export const buffs = {
+  m1_abloomCrit_: {
+    sheet: 'Aria',
+    name: 'm1_abloomCrit_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'anom_crit_',
+      sheet: 'Aria',
+      name: 'm1_abloomCrit_',
+    },
+  },
+  m1_abloomCritDmg_: {
+    sheet: 'Aria',
+    name: 'm1_abloomCritDmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'anom_crit_dmg_',
+      sheet: 'Aria',
+      name: 'm1_abloomCritDmg_',
+    },
+  },
   perfectPitchAbloomShare: {
     sheet: 'Aria',
     name: 'perfectPitchAbloomShare',
@@ -20,6 +42,17 @@ export const buffs = {
       q: 'corruptionExtension',
       sheet: 'Aria',
       name: 'ability_corruptionExtension',
+    },
+  },
+  m2_defIgn_: {
+    sheet: 'Aria',
+    name: 'm2_defIgn_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'defIgn_',
+      sheet: 'Aria',
+      name: 'm2_defIgn_',
     },
   },
   m1_ether_anomBuildupResIgn_: {

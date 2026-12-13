@@ -676,6 +676,158 @@ it('preserves the calculator across target and config edits, and applies combat 
   expect(result.current === beforeStun).toBe(false)
 })
 
+function openAriaSheet(storage: SandboxStorage) {
+  const { wrapper, database } = setup('Aria', storage)
+  function Comparison() {
+    const team = useTeam('Aria')!
+    const score = useEquippedOptTargetValue()
+    return (
+      <ThemeProvider theme={theme}>
+        <output>{score}</output>
+        <SrcDstDisplayContext.Provider
+          value={{ srcDisplay: { Aria: 'Aria' }, dstDisplay: {} }}
+        >
+          <SetConditionalContext.Provider
+            value={(sheet, name, src, dst, value) => {
+              if (sheet === 'Aria' && src === 'Aria' && dst === null)
+                database.teams.setFrameConditional(
+                  'Aria',
+                  0,
+                  sheet,
+                  name,
+                  src,
+                  dst,
+                  value
+                )
+            }}
+          >
+            <ConditionalValuesContext.Provider
+              value={team.frames[0].conditionals}
+            >
+              <CharMechanicsGroupedDisplay charKey="Aria" />
+            </ConditionalValuesContext.Provider>
+          </SetConditionalContext.Provider>
+        </SrcDstDisplayContext.Provider>
+      </ThemeProvider>
+    )
+  }
+  const view = render(<Comparison />, { wrapper })
+  return {
+    view,
+    database,
+    score() {
+      const value = view.getByRole('status').textContent
+      return value ? Number(value) : undefined
+    },
+  }
+}
+
+// 3.4 Aria.json and Anby.json:7–34, char_Aria_gen.json:138–141,217,232–240.
+// ZenlessData e3945772 AbilityConfigTemplateTb 15011401/2 and BuffTemplateTb
+// Ether_System / Electric_System. 151 Mastery gives 50.5% rate at 25% DMG.
+it('saves Moment independently of Veil and matches Abloom on the sheet and in Optimize', async ({
+  onTestFinished,
+}) => {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    }
+  )
+  onTestFinished(() => {
+    vi.unstubAllGlobals()
+  })
+  await loadTeamSheets(['Aria', 'Anby'], [])
+  i18n.addResourceBundle('en', 'char_Aria', ariaLabels)
+  i18n.addResourceBundle('en', 'char_Aria_gen', aria)
+  i18n.addResourceBundle('en', 'sheet', sheetLabels)
+  const storage = new SandboxStorage()
+  const { database } = setup('Aria', storage)
+  database.chars.set('Aria', { promotion: 5, core: 6, mindscape: 1 })
+  database.teams.setFrame0('Aria', {
+    ref: { sheet: 'Aria', name: 'perfectPitchAbloomDmg', dim: 'derivedDmg' },
+  })
+  const moment = /Moment of Delusion active/
+  const veil = /Ether Veil: Delusion Reprise active/
+  const locked = openAriaSheet(storage)
+  expect(locked.view.queryByRole('button', { name: moment })).toBeNull()
+  expect(
+    locked.view.getByText('Perfect Pitch Abloom CRIT Rate').closest('li')!
+      .textContent
+  ).toContain('50.5%')
+  expect(
+    locked.view.getByText('Perfect Pitch Abloom CRIT DMG').closest('li')!
+      .textContent
+  ).toContain('25%')
+  locked.view.unmount()
+  locked.database.chars.set('Aria', { mindscape: 2 })
+  let state = openAriaSheet(storage)
+  const toggle = (name: RegExp) =>
+    fireEvent.click(state.view.getByRole('button', { name }))
+  const check = (damage: number, ignore: string) => {
+    expect(
+      state.view
+        .getByText('Attack and Perfect Pitch Abloom DEF ignore')
+        .closest('li')!.textContent
+    ).toContain(ignore)
+    expect(
+      state.view.getByText('Perfect Pitch Abloom DMG').closest('li')!
+        .textContent
+    ).toContain(valueString(damage))
+    expect(state.score()).toBeCloseTo(damage, 6)
+  }
+  const normal = 794 / (794 + 953 * 0.84)
+  const active = 794 / (794 + 953 * 0.76)
+  const self = (124 + 59 * 7.4992 + 222 + 75) * 0.625 * 2.06 * 2 * 4.1525
+  check(self * normal * 1.12625, '16%')
+  toggle(moment)
+  check(self * active * 1.12625, '24%')
+  const { chars, teams } = state.database
+  chars.getOrCreate('Anby')
+  chars.set('Anby', { promotion: 5, core: 6 })
+  act(() => teams.setTeammate('Aria', 'Anby', 0))
+  fireEvent.change(state.view.getByLabelText('Perfect Pitch Abloom source'), {
+    target: { value: allStats.char.Anby.id },
+  })
+  const shock = (bonus: number) =>
+    (95 + 59 * 5.423 + 169 + 75 + bonus) * 1.25 * 0.93 * 2 * 2.1593
+  check(shock(0) * active * 1.12625, '24%')
+  toggle(veil)
+  check(shock(50) * active * 1.12625, '24%')
+  state.view.unmount()
+  state = openAriaSheet(storage)
+  check(shock(50) * active * 1.12625, '24%')
+  toggle(moment)
+  check(shock(50) * normal * 1.12625, '16%')
+  toggle(veil)
+  check(shock(0) * normal * 1.12625, '16%')
+  act(() => state.database.teams.setFrame0('Aria', { critMode: 'nonCrit' }))
+  check(shock(0) * normal, '16%')
+  act(() => state.database.teams.setFrame0('Aria', { critMode: 'crit' }))
+  check(shock(0) * normal * 1.25, '16%')
+  // Aria.json:80–86. The direct Lv. 1 third hit deals 275% of Aria's ATK.
+  act(() =>
+    state.database.teams.setFrame0('Aria', {
+      ref: {
+        sheet: 'Aria',
+        name: 'BasicAttackPerfectPitch_2',
+        dim: 'standardDmg',
+      },
+      critMode: 'nonCrit',
+    })
+  )
+  const direct = (124 + 59 * 7.4992 + 222 + 75) * 2.75
+  for (const def of [normal, active]) {
+    if (def === active) toggle(moment)
+    const row = state.view
+      .getAllByText('Charge Level Three Attack')
+      .find((el) => el.closest('li'))!
+    expect(row.closest('li')!.textContent).toContain(valueString(direct * def))
+    expect(state.score()).toBeCloseTo(direct * def, 6)
+  }
+}, 30000)
+
 // 3.4 Aria.json:7–34, char_Aria_gen.json:216 and ZenlessData e3945772
 // Aria_UniqueSkill.json:123–135,443–515. At Core F, 151 initial Mastery
 // contributes 415.25% of Ether_System (BuffTemplateTb.json, 62.5% ATK).
@@ -706,30 +858,11 @@ it('reloads one Perfect Pitch Abloom in Optimize and shows its source, share and
   } as const
   database.teams.setFrame0('Aria', { ref })
   const {
-    wrapper,
+    view,
+    score: equippedScore,
     database: { teams, chars },
-  } = setup('Aria', storage)
+  } = openAriaSheet(storage)
   expect(teams.get('Aria')!.frames[0].ref).toEqual(ref)
-  const { result } = renderHook(useEquippedOptTargetValue, { wrapper })
-  const view = render(
-    <ThemeProvider theme={theme}>
-      <SrcDstDisplayContext.Provider
-        value={{ srcDisplay: { Aria: 'Aria' }, dstDisplay: {} }}
-      >
-        <SetConditionalContext.Provider
-          value={(sheet, name, src, dst, value) => {
-            if (sheet === 'Aria' && src === 'Aria' && dst === null)
-              teams.setFrameConditional('Aria', 0, sheet, name, src, dst, value)
-          }}
-        >
-          <ConditionalValuesContext.Provider value={[]}>
-            <CharMechanicsGroupedDisplay charKey="Aria" />
-          </ConditionalValuesContext.Provider>
-        </SetConditionalContext.Provider>
-      </SrcDstDisplayContext.Provider>
-    </ThemeProvider>,
-    { wrapper }
-  )
   const tick =
     (124 + 59 * 7.4992 + 222 + 75) * 0.625 * 2.06 * 2 * (794 / (794 + 953))
   const check = (share: string, damage: number, source = 'Aria · Ether') => {
@@ -740,7 +873,7 @@ it('reloads one Perfect Pitch Abloom in Optimize and shows its source, share and
     expect(
       view.getByText('Perfect Pitch Abloom DMG').closest('li')!.textContent
     ).toContain(valueString(damage))
-    expect(result.current).toBeCloseTo(damage, 6)
+    expect(equippedScore()).toBeCloseTo(damage, 6)
   }
   check('415.25%', tick * 4.1525)
   act(() => {
@@ -775,7 +908,7 @@ it('reloads one Perfect Pitch Abloom in Optimize and shows its source, share and
   act(() => teams.setTeammate('Aria', 'Anby', 0))
   expect(view.container.textContent).toContain('Multiple possible sources')
   expect(view.queryByText('Perfect Pitch Abloom DMG')).toBeNull()
-  expect(result.current).toBeUndefined()
+  expect(equippedScore()).toBeUndefined()
   const choose = (value: string) =>
     fireEvent.change(view.getByLabelText('Perfect Pitch Abloom source'), {
       target: { value },
@@ -796,7 +929,7 @@ it('reloads one Perfect Pitch Abloom in Optimize and shows its source, share and
   expect(view.container.textContent).toContain('different levels')
   expect(view.queryByText('Perfect Pitch Abloom DMG')).toBeNull()
   expect(view.container.textContent).toContain('330.33%')
-  expect(result.current).toBeUndefined()
+  expect(equippedScore()).toBeUndefined()
   act(() => chars.set('Anby', { level: 60, core: 6 }))
   check('330.33%', expected, 'Anby · Electric')
   view.unmount()

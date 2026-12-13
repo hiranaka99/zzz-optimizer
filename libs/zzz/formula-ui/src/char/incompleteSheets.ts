@@ -27,7 +27,7 @@ export const incompleteCharSheets: Partial<
   Record<CharacterKey, IncompleteCharSheet>
 > = {
   Aria: {
-    note: 'Set Fandom Power and Ether Veil manually. Veil duration is not tracked. Coordinated rows show only the extra hit. Perfect Pitch Abloom assumes one same-level source. M1 Abloom CRIT and M2 DEF ignore are still missing.',
+    note: 'Set Fandom Power, Ether Veil and Moment of Delusion manually. Timers and resource recovery are not simulated. Perfect Pitch Abloom uses one Anomaly source at Aria’s level. Its damage is unavailable if the levels differ or Promeia’s squad Abloom bonus applies.',
     issues: [52],
   },
   AstraYao: {

@@ -10,10 +10,11 @@ import {
   percent,
   register,
   registerBuff,
+  skillTypes,
   team,
   teamBuff,
 } from '../../util'
-import { ariaAbloom } from '../ariaAbloom'
+import { ariaAbloom, ariaAbloomHit } from '../ariaAbloom'
 import {
   dmgDazeAndAnomOverride,
   entriesForChar,
@@ -26,7 +27,7 @@ const dm = mappedStats.char[key]
 
 const { count } = team.common
 const { char } = own
-const { etherVeil } = allBoolConditionals(key)
+const { etherVeil, momentOfDelusion } = allBoolConditionals(key)
 const { fandomPower } = allNumConditionals(
   key,
   true,
@@ -42,6 +43,18 @@ const m1Ignore = cmpGE(
   percent(dm.m1.ether_anomBuildupResIgn_)
 )
 const buildupRes = ownBuff.formula.enemyAnomBuildupRes_mult_.ether
+
+// 3.4 char_Aria_gen.json:138–141,239–240. OnHitOther covers direct
+// attacks. OnBuffDamageHitOther requires Aria_TriggerBuffAttack.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Aria_Talent_02.json#L2-L97
+const m2Ignore = cmpGE(
+  char.mindscape,
+  2,
+  sum(
+    percent(dm.m2.defIgn_),
+    momentOfDelusion.ifOn(percent(dm.m2.momentDefIgn_))
+  )
+)
 
 // 3.4 Aria_Talent_04 checks ExChargeAttack and AttackQTE + ExQTE.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Aria_Talent_04.json#L195-L225
@@ -114,6 +127,15 @@ const sheet = register(
   ),
 
   // Buffs
+  ...skillTypes.flatMap((type) =>
+    ownBuff.combat.defIgn_.addWithSkillType(type, m2Ignore)
+  ),
+  ownBuff.combat.defIgn_.name('standardDmgInst').add(m2Ignore),
+  registerBuff(
+    'm2_defIgn_',
+    ownBuff.combat.defIgn_.name(ariaAbloomHit).add(m2Ignore),
+    cmpGE(char.mindscape, 2, 'infer', '')
+  ),
   ...(['basic', 'special', 'exSpecial'] as const).flatMap((type) =>
     buildupRes.addWithDmgType(type, m1Ignore)
   ),
