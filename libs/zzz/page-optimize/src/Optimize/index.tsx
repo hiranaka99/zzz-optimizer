@@ -1,9 +1,13 @@
-import { useDataManagerValues } from '@genshin-optimizer/common/database-ui'
+import {
+  useDataManagerBase,
+  useDataManagerValues,
+} from '@genshin-optimizer/common/database-ui'
 import { CardThemed } from '@genshin-optimizer/common/ui'
 import { objKeyMap } from '@genshin-optimizer/common/util'
 import type { BuildResult, Progress } from '@genshin-optimizer/game-opt/solver'
 import { Solver } from '@genshin-optimizer/game-opt/solver'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
+import type { GeneratedBuildList } from '@genshin-optimizer/zzz/db'
 import {
   OptConfigContext,
   OptConfigProvider,
@@ -28,12 +32,16 @@ import {
 import { getCharStat } from '@genshin-optimizer/zzz/stats'
 import {
   BuildsSelector,
+  COMMAND_BAR_BOTTOM,
   defaultWorkerCount,
   WorkerSelector,
 } from '@genshin-optimizer/zzz/ui'
 import CloseIcon from '@mui/icons-material/Close'
+import ExpandLessIcon from '@mui/icons-material/ExpandLess'
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import TrendingUpIcon from '@mui/icons-material/TrendingUp'
 import {
+  Alert,
   Box,
   Button,
   CardContent,
@@ -44,6 +52,7 @@ import {
 import {
   type ReactNode,
   type Ref,
+  type RefObject,
   useCallback,
   useContext,
   useEffect,
@@ -53,16 +62,23 @@ import {
   useRef,
   useState,
 } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
+import type { OptTargetHandle } from '../OptTargetRow'
+import { searchControlsId } from '../optimizeSections'
 import { DiscFilter } from './DiscFilter'
+import { EquipConfirmation } from './EquipBuild'
 import GeneratedBuildsDisplay from './GeneratedBuildsDisplay'
+import { NoMatchingBuilds, SearchRequirements } from './SearchRequirements'
 import { StatFilterCard } from './StatFilterCard'
 import { useFilterValue } from './useFilterValue'
 import { WengineFilter } from './WengineFilter'
 
-type OptimizeProps = { buildsHeading: ReactNode }
+type OptimizeProps = {
+  buildsHeading: ReactNode
+  targetRef: RefObject<OptTargetHandle | null>
+}
 
-export function Optimize({ buildsHeading }: OptimizeProps) {
+export function Optimize(props: OptimizeProps) {
   const { key: characterKey } = useCharacterContext()!
   const team = useTeam(characterKey)!
   const { database } = useDatabaseContext()
@@ -84,15 +100,22 @@ export function Optimize({ buildsHeading }: OptimizeProps) {
   if (!optConfigId) return null
   return (
     <OptConfigProvider optConfigId={optConfigId}>
-      <OptimizeWrapper buildsHeading={buildsHeading} />
+      <OptimizeWrapper {...props} />
     </OptConfigProvider>
   )
 }
 
 type SearchRun = { solver?: Solver<string> }
+type SearchResult = { count: number; computed: number; skipped: number }
+type RunStatus =
+  | 'idle'
+  | 'running'
+  | 'searchStartFailed'
+  | 'searchFailed'
+  | 'searchSaveFailed'
 type ReportProgress = (progress: Progress | undefined) => void
 
-function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
+function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
   const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()
   const calc = useZzzCalcContext()
@@ -102,12 +125,18 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
     ref?.sheet === 'Remielle' && ref.name.endsWith('_luminize_dmg')
   const [numWorkers, setNumWorkers] = useState(defaultWorkerCount)
   const reportProgress = useRef<ReportProgress>(null)
+  const discFilters = useRef<HTMLButtonElement>(null)
+  const wengineFilters = useRef<HTMLButtonElement>(null)
   const { optConfig, optConfigId } = useContext(OptConfigContext)
   const discs = useDataManagerValues(database.discs)
   const wengines = useDataManagerValues(database.wengines)
   // Validation clones arrays on every config edit. Set rules and stat limits
   // don't change which pieces are available, or their counts in the modals.
-  const { generatedBuildListId: _listId, ...filters } = optConfig
+  const { generatedBuildListId, ...filters } = optConfig
+  const generatedBuildList = useDataManagerBase(
+    database.generatedBuildList,
+    generatedBuildListId ?? ''
+  )
   const {
     setFilter2: _twoPiece,
     setFilter4: _fourPiece,
@@ -117,24 +146,19 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
     ...equipment
   } = filters
   const equipmentFilters = useFilterValue(equipment)
-  const {
-    discsBySlot,
-    missingSlot,
-    wengines: filteredWengines,
-  } = useMemo(
+  const { discsBySlot, wengines: filteredWengines } = useMemo(
     () => getEligibleEquipment(characterKey, equipmentFilters, discs, wengines),
     [characterKey, equipmentFilters, discs, wengines]
   )
+  const missingSlots = allDiscSlotKeys.filter(
+    (slot) => !discsBySlot[slot].length
+  )
   const missingInput =
-    !target || !calc
-      ? t(ref ? 'inactiveTarget' : 'missingTarget')
-      : !filteredWengines.length
-        ? t(optConfig.optWengine ? 'missingWengine' : 'equipWengine')
-        : missingSlot
-          ? t('missingDisc', { slot: missingSlot })
-          : undefined
+    !target || !calc || !filteredWengines.length || !!missingSlots.length
 
-  const [optimizing, setOptimizing] = useState(false)
+  const [runStatus, setRunStatus] = useState<RunStatus>('idle')
+  const optimizing = runStatus === 'running'
+  const failure = runStatus === 'idle' || optimizing ? undefined : runStatus
 
   const currentRun = useRef<SearchRun | null>(null)
   const cancelRun = useCallback(() => {
@@ -158,20 +182,23 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
       JSON.stringify(filters),
     ]
   )
-  const [completion, setCompletion] = useState<{
-    search: symbol
-    empty: boolean
-  }>()
+  const [completion, setCompletion] = useState<
+    SearchResult & { search: symbol; list: GeneratedBuildList | undefined }
+  >()
 
   const onOptimize = useCallback(async () => {
     if (!calc || !target || missingInput) return
+    // Rich sheet titles can depend on the squad. Snapshot the translated
+    // name and hit before yielding, while they still describe this run.
+    const targetLabel = targetRef.current?.getLabel()
     cancelRun()
     // Take ownership before yielding for paint, while there is no solver yet.
     const run: SearchRun = {}
     currentRun.current = run
     reportProgress.current?.(undefined)
     setCompletion(undefined)
-    setOptimizing(true)
+    setRunStatus('running')
+    let started = false
     let results: BuildResult<string>[] = []
     try {
       await new Promise<void>((resolve) => {
@@ -195,7 +222,9 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
         numWorkers,
         numOfBuilds: optConfig.maxBuildsToShow,
         setProgress: (progress) => {
-          if (currentRun.current === run) reportProgress.current?.(progress)
+          if (currentRun.current !== run) return
+          started = true
+          reportProgress.current?.(progress)
         },
       })
       if (cfg) {
@@ -204,26 +233,52 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
         if (currentRun.current !== run) return
       }
     } catch {
-      return
-    } finally {
       if (currentRun.current === run) {
         currentRun.current = null
-        setOptimizing(false)
+        setRunStatus(started ? 'searchFailed' : 'searchStartFailed')
       }
+      return
     }
-    // Save results to optConfig
-    database.optConfigs.newOrSetGeneratedBuildList(optConfigId, {
-      builds: results.map(({ ids, value }) => ({
-        wengineId: ids[0],
-        discIds: objKeyMap(allDiscSlotKeys, (_slot, index) => ids[index + 1]),
-        value,
-      })),
-      buildDate: Date.now(),
-    })
-    setCompletion({ search, empty: !results.length })
+    currentRun.current = null
+    try {
+      const saved = database.optConfigs.newOrSetGeneratedBuildList(
+        optConfigId,
+        {
+          builds: results.map(({ ids, value }) => ({
+            wengineId: ids[0],
+            discIds: objKeyMap(
+              allDiscSlotKeys,
+              (_slot, index) => ids[index + 1]
+            ),
+            value,
+          })),
+          buildDate: Date.now(),
+          target: ref,
+          targetLabel,
+        }
+      )
+      if (!saved) {
+        setRunStatus('searchSaveFailed')
+        return
+      }
+      setCompletion({
+        search,
+        list: database.generatedBuildList.get(
+          database.optConfigs.get(optConfigId)?.generatedBuildListId
+        ),
+        count: results.length,
+        computed: run.solver?.progress.computed ?? 0,
+        skipped: run.solver?.progress.skipped ?? 0,
+      })
+      setRunStatus('idle')
+    } catch {
+      setRunStatus('searchSaveFailed')
+    }
   }, [
     calc,
     target,
+    ref,
+    targetRef,
     missingInput,
     cancelRun,
     characterKey,
@@ -231,14 +286,14 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
     filteredWengines,
     discsBySlot,
     numWorkers,
-    database.optConfigs,
+    database,
     optConfigId,
     search,
   ])
 
   const onCancel = useCallback(() => {
     cancelRun()
-    setOptimizing(false)
+    setRunStatus('idle')
     reportProgress.current?.(undefined)
   }, [cancelRun])
 
@@ -246,10 +301,18 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
     if (currentRun.current) onCancel()
   }, [search, numWorkers, database, onCancel])
 
-  const current = completion?.search === search
+  // An import can replace a list under the same ID without editing filters.
+  const current =
+    completion?.search === search && completion.list === generatedBuildList
   return (
     <>
-      <CardThemed>
+      <CardThemed
+        id={searchControlsId}
+        tabIndex={-1}
+        role="region"
+        aria-label={t('searchControls')}
+        sx={{ scrollMarginTop: `calc(${COMMAND_BAR_BOTTOM} + 8px)` }}
+      >
         <CardContent>
           <Stack spacing={1}>
             <Box
@@ -261,53 +324,141 @@ function OptimizeWrapper({ buildsHeading }: OptimizeProps) {
               }}
             >
               <StatFilterCard />
-              <WengineFilter wengines={filteredWengines} />
-              <DiscFilter discsBySlot={discsBySlot} />
+              <WengineFilter
+                wengines={filteredWengines}
+                opener={wengineFilters}
+              />
+              <DiscFilter discsBySlot={discsBySlot} opener={discFilters} />
             </Box>
 
             {target && ordinary && !!calc?.compute(remielleStoredCount).val && (
               <OrdinaryLuminizeEstimate />
             )}
             {missingInput && (
-              <Typography component="div" role="status">
-                {!target && ordinary ? (
-                  <OrdinaryLuminizeStatus />
-                ) : (
-                  missingInput
-                )}
-              </Typography>
-            )}
-            {current && completion.empty && (
-              <Typography role="status">{t('noBuilds')}</Typography>
-            )}
-            <ProgressIndicator
-              ref={reportProgress}
-              visible={optimizing || current}
-            />
-            <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
-              <BuildsSelector
-                maxBuildsToShow={optConfig.maxBuildsToShow}
-                optConfigId={optConfigId}
+              <SearchRequirements
+                targetRef={targetRef}
+                targetMessage={
+                  !target && ordinary ? (
+                    <OrdinaryLuminizeStatus />
+                  ) : !target || !calc ? (
+                    t(ref ? 'inactiveTarget' : 'missingTarget')
+                  ) : null
+                }
+                missingWengine={!filteredWengines.length}
+                hasWengines={!!wengines.length}
+                missingSlots={missingSlots}
+                discs={discs}
+                discFilters={discFilters}
+                wengineFilters={wengineFilters}
               />
+            )}
+            {failure && <Alert severity="error">{t(failure)}</Alert>}
+            <Box
+              sx={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                justifyContent: 'flex-end',
+                gap: 1,
+              }}
+            >
               <WorkerSelector
                 numWorkers={numWorkers}
                 setNumWorkers={setNumWorkers}
               />
+              <BuildsSelector
+                maxBuildsToShow={optConfig.maxBuildsToShow}
+                optConfigId={optConfigId}
+              />
               <Button
-                disabled={!optimizing && !!missingInput}
+                size="large"
+                sx={{
+                  minHeight: 48,
+                  minWidth: 168,
+                  fontWeight: 'bold',
+                  width: { xs: '100%', sm: 'auto' },
+                }}
+                disabled={!optimizing && missingInput}
                 onClick={optimizing ? onCancel : onOptimize}
                 color={optimizing ? 'error' : 'primary'}
                 startIcon={optimizing ? <CloseIcon /> : <TrendingUpIcon />}
               >
-                {optimizing ? t('cancel') : t('opt')}
+                {optimizing ? t('cancel') : failure ? t('retry') : t('opt')}
               </Button>
             </Box>
+            <ProgressIndicator ref={reportProgress} visible={optimizing} />
           </Stack>
         </CardContent>
       </CardThemed>
       {buildsHeading}
-      {(!ref || target) && <GeneratedBuildsDisplay current={current} />}
+      <EquipConfirmation list={generatedBuildList} />
+      {current && <SearchSummary {...completion} />}
+      {(!ref || target) && (
+        <GeneratedBuildsDisplay
+          current={current}
+          generatedBuildList={generatedBuildList}
+          emptyState={
+            current && !completion.count ? (
+              <NoMatchingBuilds discFilters={discFilters} />
+            ) : (
+              runStatus === 'idle' &&
+              !current && (
+                <Typography aria-live="polite">
+                  {t(missingInput ? 'beforeSearch' : 'readyToSearch')}
+                </Typography>
+              )
+            )
+          }
+        />
+      )}
     </>
+  )
+}
+
+function SearchSummary({ count, computed, skipped }: SearchResult) {
+  const { t } = useTranslation('page_optimize')
+  const [expanded, setExpanded] = useState(false)
+  return (
+    <Box>
+      <Box
+        sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}
+      >
+        <Typography role="status" sx={{ fontWeight: 'bold' }}>
+          {t('buildsFound', { count })}
+        </Typography>
+        <Button
+          variant="text"
+          color="inherit"
+          aria-expanded={expanded}
+          endIcon={expanded ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+          onClick={() => setExpanded(!expanded)}
+          sx={{ minHeight: 44 }}
+        >
+          {t('searchDetails')}
+        </Button>
+      </Box>
+      {expanded && (
+        <Box sx={{ fontVariantNumeric: 'tabular-nums' }}>
+          <Typography variant="body2">
+            <Trans
+              t={t}
+              i18nKey="computed"
+              values={{ total: computed.toLocaleString() }}
+            />
+          </Typography>
+          <Typography variant="body2">
+            <Trans
+              t={t}
+              i18nKey="skipped"
+              values={{ total: skipped.toLocaleString() }}
+            />
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            {t('searchDetailsHelp')}
+          </Typography>
+        </Box>
+      )}
+    </Box>
   )
 }
 
@@ -321,29 +472,30 @@ function ProgressIndicator({
   const [progress, setProgress] = useState<Progress>()
   useImperativeHandle(ref, () => setProgress, [])
   const { t } = useTranslation('page_optimize')
-  if (!visible || !progress) return null
-  const { computed, remaining, skipped, total } = progress
-  const unskipped = computed + remaining
-
-  const remRatio = remaining
-    ? (remaining / unskipped) * (Math.log1p(unskipped) / Math.log1p(total))
-    : 0
+  if (!visible) return null
+  const processed = progress ? progress.computed + progress.skipped : 0
   return (
-    <Box sx={{ fontVariantNumeric: 'tabular-nums' }}>
-      <Typography>
-        {t('computed')}: <strong>{computed.toLocaleString()}</strong> /{' '}
-        <strong>{unskipped.toLocaleString()}</strong>
+    <Stack spacing={0.5} sx={{ fontVariantNumeric: 'tabular-nums' }}>
+      <Typography variant="body2">
+        {progress ? (
+          <Trans
+            t={t}
+            i18nKey="processed"
+            values={{
+              processed: processed.toLocaleString(),
+              total: progress.total.toLocaleString(),
+            }}
+          />
+        ) : (
+          t('preparingSearch')
+        )}
       </Typography>
-      <Typography>
-        {t('computedAndSkipped')}:{' '}
-        <strong>{(computed + skipped).toLocaleString()}</strong> /{' '}
-        <strong>{total.toLocaleString()}</strong>
-      </Typography>
-      <LinearProgress // ideally, it should be | <computed> | <remaining> | <skipped> |
-        variant="determinate"
-        value={(1 - remRatio) * 100}
-        sx={{ height: 10, borderRadius: '4px' }}
+      <LinearProgress
+        aria-label={t(progress ? 'searchProgress' : 'preparingSearch')}
+        variant={progress?.total ? 'determinate' : 'indeterminate'}
+        value={progress?.total ? (processed / progress.total) * 100 : undefined}
+        sx={{ height: 8, borderRadius: '4px' }}
       />
-    </Box>
+    </Stack>
   )
 }

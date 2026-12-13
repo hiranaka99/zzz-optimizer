@@ -26,7 +26,8 @@ import {
 } from '@genshin-optimizer/zzz/ui'
 import WarningAmberIcon from '@mui/icons-material/WarningAmber'
 import { Box, Stack, Typography, useMediaQuery, useTheme } from '@mui/material'
-import type { ReactNode } from 'react'
+import { visuallyHidden } from '@mui/utils'
+import type { ReactNode, RefObject } from 'react'
 import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AnomalySection } from './Anomaly'
@@ -34,6 +35,7 @@ import { BonusStatsSection } from './BonusStats'
 import { CharSheetSection } from './CharSheetsDisplay'
 import { EnemyStatsSection } from './EnemyStats'
 import { EquippedGrid } from './Optimize/EquippedGrid'
+import type { OptTargetHandle } from './OptTargetRow'
 import type { OptimizeTab } from './optimizeSections'
 import {
   setupBoardLayout,
@@ -63,16 +65,27 @@ function VisitedPanel({
   return <Box hidden={!active}>{children}</Box>
 }
 
-export function CharacterOptDisplay({ tab }: { tab: OptimizeTab }) {
+export function CharacterOptDisplay({
+  tab,
+  targetRef,
+}: {
+  tab: OptimizeTab
+  targetRef: RefObject<OptTargetHandle | null>
+}) {
+  const { t } = useTranslation('page_optimize')
   return (
     <OptTargetTagRowSxProvider>
+      <h1 style={visuallyHidden}>{t(tab === 'setup' ? 'setup' : 'optTab')}</h1>
       <VisitedPanel active={tab === 'setup'}>
         <CharacterSection />
       </VisitedPanel>
       <Suspense fallback={null}>
         <VisitedPanel active={tab === 'optimize'}>
           <Stack spacing={1}>
-            <Optimize buildsHeading={<SectionHeading title="builds" />} />
+            <Optimize
+              buildsHeading={<SectionHeading title="builds" />}
+              targetRef={targetRef}
+            />
           </Stack>
         </VisitedPanel>
       </Suspense>
@@ -232,6 +245,7 @@ function SetupBoard({
     [content: ReactNode, titleAdornment?: ReactNode]
   >
 }) {
+  const { t } = useTranslation('page_optimize')
   const { ref, count: columnCount } = useSetupColumns(
     BOARD_MIN_COLUMN_PX,
     BOARD_GAP_PX,
@@ -246,6 +260,8 @@ function SetupBoard({
     return (
       <Box
         component="section"
+        aria-label={t(key)}
+        tabIndex={-1}
         key={key}
         id={setupSectionId(key)}
         sx={{ scrollMarginTop: STICKY_TOP, containerType: 'inline-size' }}

@@ -5,22 +5,26 @@ import { CalcContext, TagContext } from '@genshin-optimizer/game-opt/formula-ui'
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
 import type { SxProps, Theme, TypographyOwnProps } from '@mui/material'
 import { Box, Collapse, Typography } from '@mui/material'
-import { createContext, type ReactNode, useContext, useState } from 'react'
+import { type ReactNode, useContext, useState } from 'react'
 import type { Document, FieldsDocument, TextDocument } from '../types'
 import { ConditionalsDisplay } from './ConditionalDisplay'
 import { FieldsDisplay } from './FieldDisplay'
-import { HeaderDisplay } from './HeaderDisplay'
-
-const DocumentGroupContext = createContext(false)
-
-function useInDocumentGroup() {
-  return useContext(DocumentGroupContext)
-}
+import {
+  DocumentGroupContext,
+  type DocumentHeading,
+  HeaderDisplay,
+} from './HeaderDisplay'
 
 /** Enables grouped document layout inside a caller-provided card surface. */
-export function DocumentGroupProvider({ children }: { children: ReactNode }) {
+export function DocumentGroupProvider({
+  children,
+  heading = 'h6',
+}: {
+  children: ReactNode
+  heading?: DocumentHeading
+}) {
   return (
-    <DocumentGroupContext.Provider value={true}>
+    <DocumentGroupContext.Provider value={heading}>
       {children}
     </DocumentGroupContext.Provider>
   )
@@ -131,7 +135,7 @@ function TextSectionDisplay({
 }) {
   const calculator = useContext(CalcContext)
   const tag = useContext(TagContext)
-  const grouped = useInDocumentGroup()
+  const grouped = !!useContext(DocumentGroupContext)
   if (!calculator) return null
   const body = evalIfFunc(textDocument.text, calculator.withTag(tag))
   const hasBody = body !== null && body !== undefined && body !== false

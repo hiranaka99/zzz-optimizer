@@ -1,7 +1,4 @@
-import {
-  createTestDBStorage,
-  createTestSandboxStorage,
-} from '@genshin-optimizer/common/database'
+import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
 import {
   allDiscSlotKeys,
   type DiscSlotKey,
@@ -13,18 +10,29 @@ import {
   ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
 import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
+import { i18n as formulaI18n } from '@genshin-optimizer/zzz/i18n'
 import PageOptimize from '@genshin-optimizer/zzz/page-optimize'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import {
+  act,
+  fireEvent,
+  type RenderResult,
+  render,
+  screen,
+} from '@testing-library/react'
 import { createInstance } from 'i18next'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
 import { vi } from 'vitest'
+import char_Anby_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/char_Anby_gen.json'
 import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
+import discNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/discNames_gen.json'
 import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
 import char_Remielle from '../../../../libs/zzz/localization/assets/locales/en/char_Remielle.json'
+import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
 import header from '../../../../libs/zzz/localization/assets/locales/en/header.json'
+import page_characters from '../../../../libs/zzz/localization/assets/locales/en/page_characters.json'
 import page_optimize from '../../../../libs/zzz/localization/assets/locales/en/page_optimize.json'
 import page_wengine from '../../../../libs/zzz/localization/assets/locales/en/page_wengine.json'
 import sheet from '../../../../libs/zzz/localization/assets/locales/en/sheet.json'
@@ -70,7 +78,7 @@ export function setupRemielle() {
 }
 
 export function setupAnby(filters: Partial<OptConfig>) {
-  const database = new ZzzDatabase(1, createTestDBStorage('zzz'))
+  const database = new ZzzDatabase(1, createTestSandboxStorage())
   database.dbMeta.set({ optCharKey: 'Anby' })
   database.chars.getOrCreate('Anby')
   database.teams.getOrCreate('Anby')
@@ -88,11 +96,20 @@ export function targetTurboVolt(database: ZzzDatabase) {
   })
 }
 
+export function rejectStorageWrite(database: ZzzDatabase, key: string) {
+  const { storage } = database
+  const save = storage.set.bind(storage)
+  return vi.spyOn(storage, 'set').mockImplementation((id, value) => {
+    if (id === key) throw new DOMException('Storage full', 'QuotaExceededError')
+    save(id, value)
+  })
+}
+
 export async function renderOptimize(
   database: ZzzDatabase,
   openBuilds = true,
   testTheme = theme
-) {
+): Promise<RenderResult & { switchDatabase: (next: ZzzDatabase) => void }> {
   if (typeof ResizeObserver === 'undefined')
     vi.stubGlobal(
       'ResizeObserver',
@@ -102,23 +119,30 @@ export async function renderOptimize(
       }
     )
   const i18n = createInstance()
+  // Ability hit parameters are looked up outside React by the formula labels.
+  formulaI18n.addResourceBundle('en', 'char_Anby_gen', char_Anby_gen)
   await i18n.init({
     lng: 'en',
+    interpolation: { escapeValue: false },
     resources: {
       en: {
         header,
+        page_characters,
         page_wengine,
         ui,
         page_optimize,
+        disc,
+        discNames_gen,
         wengineNames_gen,
         charNames_gen,
+        char_Anby_gen,
         char_Remielle,
         wengine_OdeOfResurrectedWings,
         sheet,
       },
     },
   })
-  const view = render(
+  const page = (database: ZzzDatabase) => (
     <I18nextProvider i18n={i18n}>
       <MemoryRouter>
         <ThemeProvider theme={testTheme}>
@@ -131,9 +155,13 @@ export async function renderOptimize(
       </MemoryRouter>
     </I18nextProvider>
   )
+  const view = render(page(database))
   const builds = await screen.findByRole('tab', { name: 'Optimize & Builds' })
   if (openBuilds) await openBuildsTab(builds)
-  return view
+  return {
+    ...view,
+    switchDatabase: (next: ZzzDatabase) => view.rerender(page(next)),
+  }
 }
 
 export async function openBuildsTab(tab: HTMLElement) {
@@ -142,5 +170,5 @@ export async function openBuildsTab(tab: HTMLElement) {
   await act(async () => {
     await vi.dynamicImportSettled()
   })
-  await screen.findByText('Disc Filter Config')
+  await screen.findByRole('button', { name: 'Disc filters' })
 }

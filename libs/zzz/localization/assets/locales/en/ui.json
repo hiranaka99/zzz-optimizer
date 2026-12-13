@@ -10,6 +10,7 @@
   "filtering": "Filtering:",
   "countOf": "<strong>{{count}}</strong> of {{total}}",
   "close": "Close",
+  "equip": "Equip",
   "selectCharacter": "Select Character",
   "editCharacter": "Edit {{name}}",
   "loadingCharacterEditor": "Loading character editor…",

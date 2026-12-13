@@ -3,10 +3,9 @@ import type { IWengine } from '@genshin-optimizer/zzz/zood'
 import { parseWengine } from '@genshin-optimizer/zzz/zood'
 import type { ICachedWengine } from '../../Interfaces/IDbWengine'
 import type { ZzzDatabase } from '../Database'
-import { DataManager } from '../DataManager'
+import { EquipmentDataManager } from '../DataManager'
 
-export class WengineDataManager extends DataManager<
-  string,
+export class WengineDataManager extends EquipmentDataManager<
   'wengines',
   ICachedWengine,
   IWengine
@@ -68,6 +67,7 @@ export class WengineDataManager extends DataManager<
     return id
   }
   override remove(id: string, notify?: boolean): ICachedWengine | undefined {
+    if (this.get(id)) this.database.generatedBuildList.removeWengine(id)
     const wengine = super.remove(id, notify)
     if (wengine)
       wengine.location &&

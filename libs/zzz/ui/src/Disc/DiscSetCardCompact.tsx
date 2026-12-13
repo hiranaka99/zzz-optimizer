@@ -28,7 +28,7 @@ export function DiscSetCardCompact({
     >
       <Stack
         component="div"
-        sx={{ p: 0.5, height: `${COMPACT_CARD_HEIGHT_PX}px` }}
+        sx={{ p: 0.5, minHeight: `${COMPACT_CARD_HEIGHT_PX}px` }}
         spacing={0.5}
       >
         {Object.entries(sets).map(([key, count]) => (
@@ -36,7 +36,7 @@ export function DiscSetCardCompact({
             <CardThemed
               bgt="light"
               sx={(theme) => ({
-                height: `${
+                minHeight: `${
                   (COMPACT_CARD_HEIGHT_PX -
                     Number.parseFloat(theme.spacing(0.5 * 4))) /
                   3
@@ -51,11 +51,10 @@ export function DiscSetCardCompact({
               <ImgIcon size={2.4} src={discDefIcon(key)} />
               <Typography
                 key={key}
+                variant="body2"
                 sx={{
                   fontWeight: '900',
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
+                  overflowWrap: 'anywhere',
                   flexGrow: 1,
                 }}
               >

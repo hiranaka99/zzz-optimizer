@@ -3,13 +3,12 @@ import {
   useDatabaseContext,
 } from '@genshin-optimizer/zzz/db-ui'
 import { withDim } from '@genshin-optimizer/zzz/formula'
-import {
-  dimLabel,
-  useResolvedOptTarget,
-} from '@genshin-optimizer/zzz/formula-ui'
+import { useResolvedOptTarget } from '@genshin-optimizer/zzz/formula-ui'
 import { ToggleButton, ToggleButtonGroup } from '@mui/material'
+import { useTranslation } from 'react-i18next'
 
 export function DimensionSelector() {
+  const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()
   const character = useCharacterContext()!
   const { ref, dims } = useResolvedOptTarget()
@@ -30,7 +29,7 @@ export function DimensionSelector() {
     >
       {dims.map((dim) => (
         <ToggleButton key={dim} value={dim}>
-          {dimLabel(dim)}
+          {t([`metric.${dim}`, 'unknownMetric'])}
         </ToggleButton>
       ))}
     </ToggleButtonGroup>

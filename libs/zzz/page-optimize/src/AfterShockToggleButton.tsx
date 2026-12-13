@@ -10,6 +10,7 @@ export function AfterShockToggleButton({
 }) {
   return (
     <Button
+      aria-pressed={isAftershock}
       onClick={() => setAftershock(!isAftershock)}
       color={isAftershock ? 'success' : 'secondary'}
     >
