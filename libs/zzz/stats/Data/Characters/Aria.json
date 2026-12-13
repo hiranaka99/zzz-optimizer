@@ -246,5 +246,6 @@
     [1200, 180, 0.4, 1, 6, 3, 2]
   ],
   "potentialParams": [],
-  "fandomPower": { "anomBuildup_": 0.1, "maxStacks": 2 }
+  "fandomPower": { "anomBuildup_": 0.1, "maxStacks": 2 },
+  "etherVeil": { "atk": 50, "duration": 30 }
 }

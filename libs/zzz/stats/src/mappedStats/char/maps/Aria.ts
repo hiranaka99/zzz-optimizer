@@ -6,6 +6,7 @@ const data_gen = getCharStat(key)
 
 const dm = {
   fandomPower: data_gen.fandomPower,
+  etherVeil: data_gen.etherVeil,
   m1: {
     ether_anomBuildupResIgn_: data_gen.mindscapeParams[0][0],
   },

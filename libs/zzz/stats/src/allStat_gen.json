@@ -18655,6 +18655,10 @@
       "fandomPower": {
         "anomBuildup_": 0.1,
         "maxStacks": 2
+      },
+      "etherVeil": {
+        "atk": 50,
+        "duration": 30
       }
     },
     "NangongYu": {

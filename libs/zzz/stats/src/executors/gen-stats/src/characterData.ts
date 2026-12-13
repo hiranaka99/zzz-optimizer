@@ -19,6 +19,7 @@ import { extractParamsFromString } from './util'
 export type CharactersData = Record<CharacterKey, CharacterDatum> & {
   Aria: CharacterDatum & {
     fandomPower: ReturnType<typeof extractAriaFandomPower>
+    etherVeil: ReturnType<typeof extractAriaEtherVeil>
   }
   Sigrid: CharacterDatum & {
     skillBonuses: ReturnType<typeof extractSigridSkillBonuses>
@@ -73,6 +74,7 @@ export function getCharactersData(
     Aria: {
       ...data.Aria,
       fandomPower: extractAriaFandomPower(characters.Aria.skills),
+      etherVeil: extractAriaEtherVeil(characters.Aria.skills),
     },
     Sigrid: {
       ...data.Sigrid,
@@ -104,6 +106,31 @@ function extractAriaFandomPower(skills: CharacterData['skills']) {
   if (anomBuildup_ !== 0.1 || maxStacks !== 2)
     throw new Error('Aria: Fandom Power values changed since ZZZ 3.4')
   return { anomBuildup_, maxStacks }
+}
+
+// HakushinData character/1501.json:1334–1335. The hit tables omit the Veil.
+function extractAriaEtherVeil(skills: CharacterData['skills']) {
+  const ultimates = skills.Chain.Description.filter(
+    (desc) =>
+      desc.Name === 'Ultimate: 100% Energy' &&
+      desc.Desc &&
+      filterUnbuffedKits(desc)
+  )
+  const text = ultimates[0]?.Desc?.replace(/<[^>]+>/g, '') ?? ''
+  const matches = [
+    ...text.matchAll(
+      /While Ether Veil: Delusion Reprise is active, all squad members gain an additional (\d+) ATK for (\d+)s\. Re-activating Ether Veil: Delusion Reprise will first cancel any existing instance of Ether Veil: Delusion Reprise\./g
+    ),
+  ]
+  if (ultimates.length !== 1 || matches.length !== 1)
+    throw new Error('Aria: missing or ambiguous Ether Veil in Ultimate')
+  const atk = Number(matches[0][1])
+  const duration = Number(matches[0][2])
+  // ZZZ 3.4 ZenlessData e3945772, FileCfg/AbilityConfigTemplateTb.json
+  // 15011301: AS_BaseAttackDelta and AS_ThemeSpace_Duration.
+  if (atk !== 50 || duration !== 30)
+    throw new Error('Aria: Ether Veil disagrees with the 3.4 overrides')
+  return { atk, duration }
 }
 
 // HakushinData c89ce79, character/1591.json. The hit tables omit these
