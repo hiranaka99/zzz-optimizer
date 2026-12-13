@@ -1,4 +1,4 @@
 // WARNING: Generated file, do not modify
 export const conditionals = {
-  boolConditional: { sheet: 'Aria', name: 'boolConditional', type: 'bool' },
+  etherVeil: { sheet: 'Aria', name: 'etherVeil', type: 'bool' },
 } as const

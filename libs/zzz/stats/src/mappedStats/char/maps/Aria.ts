@@ -8,6 +8,7 @@ const dm = {
   core: {
     anomProf: data_gen.coreParams[0],
   },
+  etherVeil: data_gen.etherVeil,
   ability: {
     corruptionExtension: data_gen.abilityParams[2],
   },

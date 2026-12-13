@@ -3,6 +3,7 @@ import { valueString } from '@genshin-optimizer/common/util'
 import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
 import {
   ConditionalValuesContext,
+  DocumentDisplay,
   SetConditionalContext,
   SrcDstDisplayContext,
 } from '@genshin-optimizer/game-opt/sheet-ui'
@@ -32,7 +33,9 @@ import {
 } from '@testing-library/react'
 import { Profiler, type ReactNode, Suspense } from 'react'
 import { expect, it, vi } from 'vitest'
+import aria from '../../../dm-localization/assets/locales/en/char_Aria_gen.json'
 import remielle from '../../../dm-localization/assets/locales/en/char_Remielle_gen.json'
+import ariaLabels from '../../../localization/assets/locales/en/char_Aria.json'
 import english from '../../../localization/assets/locales/en/char_Remielle.json'
 import sheetLabels from '../../../localization/assets/locales/en/sheet.json'
 import {
@@ -42,6 +45,7 @@ import {
   useZzzCalcContext,
 } from '../hooks'
 import { OptTargetSelectedLabel } from '../optTargetDisplay'
+import { useTeammateBuffDisplayData } from '../teammate'
 import { loadTeamSheets } from '../teamSheets'
 import { CharCalcProvider } from './CharCalcProvider'
 import { CharStatsDisplay } from './CharStatsDisplay'
@@ -88,6 +92,129 @@ function setup(
   }
   return { database, wrapper, character }
 }
+
+function AriaTeamBuffs() {
+  const { kitDocuments } = useTeammateBuffDisplayData({
+    teammateKey: 'Aria',
+    mindscape: 0,
+    sets: {},
+    wengine: undefined,
+  })
+  return kitDocuments.map((document, index) => (
+    // biome-ignore lint/suspicious/noArrayIndexKey: fixed teammate sheet order
+    <DocumentDisplay key={index} document={document} />
+  ))
+}
+
+// ZZZ 3.4 char_Aria_gen.json:138. Delusion Reprise grants the whole squad
+// 50 ATK for 30s and replaces the previous instance when reactivated.
+it.for(['Aria', 'Anby'] as const)(
+  'keeps Ether Veil in sync with the saved Optimize ATK target for %s',
+  { timeout: 20000 },
+  async (key, { onTestFinished }) => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      }
+    )
+    onTestFinished(() => {
+      vi.unstubAllGlobals()
+    })
+    await loadTeamSheets(['Aria', 'Anby'], [])
+    i18n.addResourceBundle('en', 'char_Aria', ariaLabels)
+    i18n.addResourceBundle('en', 'char_Aria_gen', aria)
+    i18n.addResourceBundle('en', 'sheet', sheetLabels)
+    const storage = new SandboxStorage()
+    const mate = key === 'Aria' ? 'Anby' : 'Aria'
+    const { database } = setup(key, storage)
+    database.chars.getOrCreate(mate)
+    database.teams.setTeammate(key, mate, 0)
+    database.teams.setFrame0(key, {
+      ref: { sheet: 'stat', name: 'atk', dim: 'final' },
+    })
+
+    function open() {
+      const {
+        wrapper,
+        database: { teams },
+      } = setup(key, storage)
+      function Comparison() {
+        const team = useTeam(key)!
+        const score = useEquippedOptTargetValue()
+        return (
+          <ThemeProvider theme={theme}>
+            <output>{score}</output>
+            <CharStatsDisplay />
+            <SrcDstDisplayContext.Provider
+              value={{ srcDisplay: { Aria: 'Aria' }, dstDisplay: {} }}
+            >
+              <SetConditionalContext.Provider
+                value={(sheet, name, src, dst, value) => {
+                  if (sheet === 'Aria' && src === 'Aria' && dst === null)
+                    teams.setFrameConditional(
+                      key,
+                      0,
+                      sheet,
+                      name,
+                      src,
+                      dst,
+                      value
+                    )
+                }}
+              >
+                <ConditionalValuesContext.Provider
+                  value={team.frames[0].conditionals}
+                >
+                  {key === 'Aria' ? (
+                    <CharMechanicsGroupedDisplay charKey="Aria" />
+                  ) : (
+                    <TagContext.Provider
+                      value={{ src: 'Aria', dst: key, preset: 'preset0' }}
+                    >
+                      <AriaTeamBuffs />
+                    </TagContext.Provider>
+                  )}
+                </ConditionalValuesContext.Provider>
+              </SetConditionalContext.Provider>
+            </SrcDstDisplayContext.Provider>
+          </ThemeProvider>
+        )
+      }
+      const view = render(<Comparison />, { wrapper })
+      return {
+        toggle: () =>
+          fireEvent.click(
+            view.getByRole('button', {
+              name: /Ether Veil: Delusion Reprise.*50.*ATK.*30s/,
+            })
+          ),
+        score() {
+          const value = Number(view.getByRole('status').textContent)
+          expect(value).toBeGreaterThan(0)
+          expect(
+            view.container.querySelector('[data-stat="atk"]')?.textContent
+          ).toContain(valueString(value))
+          return value
+        },
+        unmount: view.unmount,
+      }
+    }
+
+    const before = open()
+    const baseline = before.score()
+    before.toggle()
+    expect(before.score()).toBeCloseTo(baseline + 50)
+    before.unmount()
+    const saved = open()
+    expect(saved.score()).toBeCloseTo(baseline + 50)
+    saved.toggle()
+    expect(saved.score()).toBe(baseline)
+    saved.toggle()
+    expect(saved.score()).toBeCloseTo(baseline + 50)
+  }
+)
 
 // 3.4 stats/Data/Characters/{Jane,Anby}.json; test bonuses and RES are synthetic.
 it.each([

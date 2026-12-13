@@ -46,6 +46,7 @@ import remielleGenerated from '../../../dm-localization/assets/locales/en/char_R
 import sigridGenerated from '../../../dm-localization/assets/locales/en/char_Sigrid_gen.json'
 import sunbringerGenerated from '../../../dm-localization/assets/locales/en/char_Sunbringer_gen.json'
 import anby from '../../../localization/assets/locales/en/char_Anby.json'
+import aria from '../../../localization/assets/locales/en/char_Aria.json'
 import claret from '../../../localization/assets/locales/en/char_Claret.json'
 import remielle from '../../../localization/assets/locales/en/char_Remielle.json'
 import sigrid from '../../../localization/assets/locales/en/char_Sigrid.json'
@@ -58,7 +59,7 @@ import { CharCalcProvider } from './CharCalcProvider'
 import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
 
 const agents = [
-  ['Aria', {}, ariaGenerated],
+  ['Aria', aria, ariaGenerated],
   ['Claret', claret, claretGenerated],
   ['Remielle', remielle, remielleGenerated],
   ['Anby', anby, anbyGenerated],

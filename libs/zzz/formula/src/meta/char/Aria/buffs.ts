@@ -11,15 +11,15 @@ export const buffs = {
       name: 'core_anomProf',
     },
   },
-  m6_dmg_: {
+  etherVeil_atk: {
     sheet: 'Aria',
-    name: 'm6_dmg_',
+    name: 'etherVeil_atk',
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'common_dmg_',
+      q: 'atk',
       sheet: 'Aria',
-      name: 'm6_dmg_',
+      name: 'etherVeil_atk',
     },
   },
 } as const

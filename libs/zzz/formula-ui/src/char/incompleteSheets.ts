@@ -27,7 +27,7 @@ export const incompleteCharSheets: Partial<
   Record<CharacterKey, IncompleteCharSheet>
 > = {
   Aria: {
-    note: 'Core Anomaly Proficiency is included. Perfect Pitch Abloom, Fandom Power, Ether Veil, Moment of Delusion and Mindscape effects beyond skill levels are incomplete. Collaborative Stage extends Corruption for Vortex only.',
+    note: 'Toggle Ether Veil manually. Its duration is not tracked. Perfect Pitch Abloom, Fandom Power, the Corruption extension for ordinary Disorder and Mindscape combat bonuses are still missing.',
     issues: [52],
   },
   AstraYao: {
