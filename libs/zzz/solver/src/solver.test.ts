@@ -14,6 +14,7 @@ import {
 import type { ICachedDisc, ICachedWengine } from '@genshin-optimizer/zzz/db'
 import { initialCharacterData } from '@genshin-optimizer/zzz/db'
 import {
+  Aria,
   charTagMapNodeEntries,
   conditionalEntries,
   discsToTagMapNodeEntries,
@@ -481,6 +482,78 @@ test.each([1, 5, 10])(
   },
   20000
 )
+
+// 3.4 char_Aria_gen.json:216 and stats/Data/Characters/Aria.json:7–34.
+// Slot 6 S-rank +15 Mastery adds 30% (consts/src/disc.ts:96–115,141–162).
+// Both builds have the same four substats, nine rolls and 4+2 set bonuses.
+test('Perfect Pitch Abloom ranks initial Mastery and matches both sheet scores', async () => {
+  const key = 'Aria'
+  const weapon = { ...engine, key: 'RainforestGourmet' } as const
+  await loadFormulaSheets([key], [weapon.key])
+  const discsBySlot = objKeyMap(allDiscSlotKeys, (slot): ICachedDisc[] => [
+    {
+      ...disc(slot, slot === '5' || slot === '6' ? 'SwingJazz' : 'AstralVoice'),
+      substats: [
+        { key: 'crit_', upgrades: 3 },
+        { key: 'crit_dmg_', upgrades: 2 },
+        { key: 'pen', upgrades: 2 },
+        { key: 'anomProf', upgrades: 2 },
+      ],
+    },
+  ])
+  const hp = discsBySlot['6'][0]
+  const mastery = { ...hp, id: 'mastery', mainStatKey: 'anomMas_' } as const
+  discsBySlot['6'].push(mastery)
+  const view = (sixth: ICachedDisc) =>
+    zzzCalculatorWithEntries([
+      ...teamData([key]),
+      ...withMember(
+        key,
+        ...charTagMapNodeEntries({
+          ...initialCharacterData(key),
+          promotion: 5,
+        }),
+        ...wengineTagMapNodeEntries(weapon),
+        ...discsToTagMapNodeEntries(
+          allDiscSlotKeys.map((slot) =>
+            slot === '6' ? sixth : discsBySlot[slot][0]
+          )
+        )
+      ),
+      ...withPreset('preset0', own.common.critMode.add('avg')),
+      enemy.common.def.add(953),
+      enemy.common.unstun_.add(1),
+    ])
+  const tag = Aria.formulas.perfectPitchAbloomDmg.tag
+  const low = view(hp)
+  const cfg = createOptimizeConfig({
+    characterKey: key,
+    calc: low,
+    frames: [{ tag, multiplier: 1 }],
+    allowRainbow: false,
+    setFilter2: [],
+    setFilter4: [],
+    statFilters: [],
+    wengines: [weapon],
+    discsBySlot,
+    numWorkers: 1,
+    numOfBuilds: 2,
+    setProgress: () => {},
+  })
+  const results = await new Solver(cfg!).results
+  expect(results.map((r) => r.ids[6])).toEqual([mastery.id, hp.id])
+  expect(results[0].value / results[1].value).toBeCloseTo(1.3, 5)
+  for (const [index, calc] of [view(mastery), low].entries()) {
+    const sheet = calc.withTag({ src: key, dst: key, preset: 'preset0' })
+    expect(sheet.compute(own.initial.anomMas).val).toBeCloseTo(
+      index === 0 ? 196.3 : 151
+    )
+    const target = sheet
+      .listFormulas(own.listing.formulas)
+      .find((r) => r.tag.name === tag.name)!
+    expect(results[index].value).toBeCloseTo(sheet.compute(target).val)
+  }
+})
 
 test('ordinary Luminize ranks initial ATK through Jane and matches both sheet scores', async () => {
   const members = ['Remielle', 'Jane', 'Yanagi'] as const

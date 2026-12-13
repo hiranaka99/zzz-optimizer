@@ -6,6 +6,7 @@ import {
 } from '@genshin-optimizer/zzz/db-ui'
 import { sameFormula } from '@genshin-optimizer/zzz/formula'
 import {
+  AriaAbloomStatus,
   OptTargetSelectedLabel,
   OrdinaryLuminizeStatus,
   refFromJoinedRow,
@@ -194,9 +195,9 @@ export function TargetPicker({
           {t('noMatchingTargets')}
         </Typography>
       )}
-      {key === 'Remielle' && (
+      {(key === 'Remielle' || key === 'Aria') && (
         <Box sx={{ py: 1, typography: 'body2' }}>
-          <OrdinaryLuminizeStatus />
+          {key === 'Aria' ? <AriaAbloomStatus /> : <OrdinaryLuminizeStatus />}
         </Box>
       )}
       <Box

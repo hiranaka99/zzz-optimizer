@@ -20,6 +20,7 @@ import {
   remielleStoredCount,
 } from '@genshin-optimizer/zzz/formula'
 import {
+  AriaAbloomStatus,
   OrdinaryLuminizeEstimate,
   OrdinaryLuminizeStatus,
   useResolvedOptTarget,
@@ -123,6 +124,8 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
   const { ref, tag: target } = useResolvedOptTarget()
   const ordinary =
     ref?.sheet === 'Remielle' && ref.name.endsWith('_luminize_dmg')
+  const perfectPitch =
+    ref?.sheet === 'Aria' && ref.name === 'perfectPitchAbloomDmg'
   const [numWorkers, setNumWorkers] = useState(defaultWorkerCount)
   const reportProgress = useRef<ReportProgress>(null)
   const discFilters = useRef<HTMLButtonElement>(null)
@@ -331,6 +334,7 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
               <DiscFilter discsBySlot={discsBySlot} opener={discFilters} />
             </Box>
 
+            {target && perfectPitch && <AriaAbloomStatus />}
             {target && ordinary && !!calc?.compute(remielleStoredCount).val && (
               <OrdinaryLuminizeEstimate />
             )}
@@ -340,6 +344,8 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
                 targetMessage={
                   !target && ordinary ? (
                     <OrdinaryLuminizeStatus />
+                  ) : !target && perfectPitch ? (
+                    <AriaAbloomStatus />
                   ) : !target || !calc ? (
                     t(ref ? 'inactiveTarget' : 'missingTarget')
                   ) : null

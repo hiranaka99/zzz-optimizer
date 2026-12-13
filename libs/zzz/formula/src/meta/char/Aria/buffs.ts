@@ -1,5 +1,17 @@
 // WARNING: Generated file, do not modify
 export const buffs = {
+  perfectPitchAbloomShare: {
+    sheet: 'Aria',
+    name: 'perfectPitchAbloomShare',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'anom_mv_mult_',
+      sheet: 'Aria',
+      attribute: 'ether',
+      name: 'perfectPitchAbloomShare',
+    },
+  },
   ability_corruptionExtension: {
     sheet: 'Aria',
     name: 'ability_corruptionExtension',

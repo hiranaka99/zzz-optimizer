@@ -13,6 +13,7 @@ import {
   team,
   teamBuff,
 } from '../../util'
+import { ariaAbloom } from '../ariaAbloom'
 import {
   dmgDazeAndAnomOverride,
   entriesForChar,
@@ -87,6 +88,8 @@ const sheet = register(
       m6_ether_dmg_
     )
   ),
+
+  ariaAbloom,
 
   // 3.4 char_Aria_gen.json:221–227. Aria counts once for her specialty
   // and once for her faction. Any further match enables one squad extension.

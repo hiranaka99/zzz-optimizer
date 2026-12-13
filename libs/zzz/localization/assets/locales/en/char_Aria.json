@@ -1,4 +1,8 @@
 {
+  "perfectPitchAbloomShare": "Share of original Anomaly DMG",
+  "perfectPitchAbloomDmg": "Perfect Pitch Abloom DMG",
+  "abloomInferred": "{{agent}} · {{attribute}} (inferred). Aria supplies all Corruption buildup. This counts one Abloom when the third hit of normal or enhanced Perfect Pitch lands a heavy attack.",
+  "abloomAmbiguous": "Multiple possible sources for Perfect Pitch Abloom. Only Aria’s own Corruption is supported, and the source cannot be selected yet.",
   "ability_corruptionExtension": "Corruption duration increase",
   "stageActive": "Collaborative Stage active",
   "stageInactive": "Collaborative Stage inactive",

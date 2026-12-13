@@ -1,4 +1,81 @@
+import { conditionalEntries, own, ownBuff } from '../util'
 import { squad } from './testSquad'
+
+// 3.4 tooltips_gen.json:87–93,136–137 and char_Remielle_gen.json:266–278.
+// Lumiflux leaves Aria as the sole source. Remielle's Core F gives 170 AP
+// (stats/Data/Characters/Remielle.json:7–34), hence 3.4% with two Anomaly agents.
+it('keeps Aria’s Corruption with Remielle and applies Refringe once', () => {
+  const hit = (refringed: number) =>
+    squad([{ key: 'Aria' }, { key: 'Remielle', conds: { refringed } }]).formula(
+      'Aria',
+      'perfectPitchAbloomDmg'
+    )
+  const plain = hit(0)
+  expect(plain).toBeGreaterThan(0)
+  expect(hit(1)).toBeCloseTo(plain * 1.034, 6)
+})
+
+it('withholds only Perfect Pitch Abloom when another agent can supply an Anomaly', () => {
+  const { calc } = squad([
+    { key: 'Aria' },
+    { key: 'Vivian', conds: { abloom: 1 } },
+  ])
+  for (const key of ['Aria', 'Vivian'] as const) {
+    const view = calc.withTag({ src: key, dst: key })
+    const targets = view.listFormulas(own.listing.formulas)
+    const names = targets.map(({ tag }) => tag.name)
+    expect(names).not.toContain('perfectPitchAbloomDmg')
+    expect(names).toContain('abloomDmgInst')
+    if (key === 'Aria') expect(names).toContain('BasicAttackPerfectPitch_2')
+  }
+})
+
+// 3.4 char_Aria_gen.json:192–216 and Aria.json:7–34,228–237.
+// Core 0: 115 Mastery × 1.38% per point. Core F: 151 (+3) × 2.75%.
+// Stun adds 50% to the share before the fixture's separate 150% Stun DMG.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Aria_UniqueSkill.json#L123-L135
+// Ether_System (Corruption) deals 62.5% per tick:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/BuffTemplateTb.json#L40-L334
+it.each([
+  [0, 0, 0, 0, 1.587, 1.61, 0],
+  [6, 0, 0, 0, 4.1525, 2.06, 75],
+  [6, 3, 0, 0, 4.235, 2.06, 75],
+  [6, 3, 25, 0, 4.235, 2.06, 75],
+  [6, 3, 25, 1, 6.3525, 2.06, 75],
+])(
+  'scores one Perfect Pitch Abloom at Core %i, +%i initial, +%i combat Mastery, Stun %i',
+  (core, initial, combat, stun, share, ap, coreAtk) => {
+    const { calc } = squad(
+      [
+        {
+          key: 'Aria',
+          core,
+          stats: [
+            ownBuff.initial.anomMas.add(initial),
+            ownBuff.combat.anomMas.add(combat),
+          ],
+        },
+      ],
+      [conditionalEntries('enemy', 'Aria', null)('isStunned', stun)]
+    )
+    const view = calc.withTag({ src: 'Aria', dst: 'Aria' })
+    const targets = view.listFormulas(own.listing.formulas)
+    const hits = targets.filter(
+      ({ tag }) => tag.name === 'perfectPitchAbloomDmg'
+    )
+    expect(hits).toHaveLength(1)
+    const buff = view
+      .listFormulas(own.listing.buffs)
+      .find(({ tag }) => tag.name === 'perfectPitchAbloomShare')!
+    expect(view.compute(buff).val).toBeCloseTo(share, 8)
+    const atk = 124 + 59 * 7.4992 + 222 + coreAtk
+    const corruption = atk * 0.625 * ap * 2 * (794 / (794 + 953))
+    expect(view.compute(hits[0]).val).toBeCloseTo(
+      corruption * share * (stun ? 1.5 : 1),
+      6
+    )
+  }
+)
 
 // ZZZ 3.4, stats/Data/Characters/Aria.json (stats, coreStats) and
 // dm-localization/assets/locales/en/char_Aria_gen.json:192–216.

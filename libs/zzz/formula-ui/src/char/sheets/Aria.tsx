@@ -4,6 +4,7 @@ import { Aria } from '@genshin-optimizer/zzz/formula'
 import { mappedStats } from '@genshin-optimizer/zzz/stats'
 import { useZzzCalcContext } from '../../hooks/useZzzCalcContext'
 import { trans } from '../../util'
+import { AriaAbloomStatus } from '../AriaAbloomStatus'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Aria'
@@ -52,6 +53,23 @@ const sheet = createBaseSheet(key, {
           },
         },
         { type: 'text', text: ch('coordinatedHit') },
+        { type: 'text', text: <AriaAbloomStatus /> },
+        {
+          type: 'fields',
+          fields: [
+            {
+              title: ch('perfectPitchAbloomShare'),
+              fieldRef: buff.perfectPitchAbloomShare.tag,
+              toFixed: 2,
+              showZero: false,
+            },
+            {
+              title: ch('perfectPitchAbloomDmg'),
+              fieldRef: Aria.formulas.perfectPitchAbloomDmg.tag,
+              showZero: false,
+            },
+          ],
+        },
       ],
     },
     chain: {

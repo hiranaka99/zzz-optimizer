@@ -676,6 +676,104 @@ it('preserves the calculator across target and config edits, and applies combat 
   expect(result.current === beforeStun).toBe(false)
 })
 
+// 3.4 Aria.json:7–34, char_Aria_gen.json:216 and ZenlessData e3945772
+// Aria_UniqueSkill.json:123–135,443–515. At Core F, 151 initial Mastery
+// contributes 415.25% of Ether_System (BuffTemplateTb.json, 62.5% ATK).
+it('reloads one Perfect Pitch Abloom in Optimize and shows its source, share and damage', async ({
+  onTestFinished,
+}) => {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    }
+  )
+  onTestFinished(() => {
+    vi.unstubAllGlobals()
+  })
+  await loadTeamSheets(['Aria', 'Anby'], [])
+  i18n.addResourceBundle('en', 'char_Aria', ariaLabels)
+  i18n.addResourceBundle('en', 'char_Aria_gen', aria)
+  i18n.addResourceBundle('en', 'sheet', sheetLabels)
+  const storage = new SandboxStorage()
+  const { database } = setup('Aria', storage)
+  database.chars.set('Aria', { promotion: 5, core: 6 })
+  const ref = {
+    sheet: 'Aria',
+    name: 'perfectPitchAbloomDmg',
+    dim: 'derivedDmg',
+  } as const
+  database.teams.setFrame0('Aria', { ref })
+  const {
+    wrapper,
+    database: { teams, chars },
+  } = setup('Aria', storage)
+  expect(teams.get('Aria')!.frames[0].ref).toEqual(ref)
+  const { result } = renderHook(useEquippedOptTargetValue, { wrapper })
+  const view = render(
+    <ThemeProvider theme={theme}>
+      <SrcDstDisplayContext.Provider
+        value={{ srcDisplay: { Aria: 'Aria' }, dstDisplay: {} }}
+      >
+        <SetConditionalContext.Provider value={vi.fn()}>
+          <ConditionalValuesContext.Provider value={[]}>
+            <CharMechanicsGroupedDisplay charKey="Aria" />
+          </ConditionalValuesContext.Provider>
+        </SetConditionalContext.Provider>
+      </SrcDstDisplayContext.Provider>
+    </ThemeProvider>,
+    { wrapper }
+  )
+  const tick =
+    (124 + 59 * 7.4992 + 222 + 75) * 0.625 * 2.06 * 2 * (794 / (794 + 953))
+  const check = (share: string, damage: number) => {
+    expect(view.container.textContent).toContain('Aria · Ether')
+    expect(
+      view.getByText('Share of original Anomaly DMG').closest('li')!.textContent
+    ).toContain(share)
+    expect(
+      view.getByText('Perfect Pitch Abloom DMG').closest('li')!.textContent
+    ).toContain(valueString(damage))
+    expect(result.current).toBeCloseTo(damage, 6)
+  }
+  check('415.25%', tick * 4.1525)
+  act(() => {
+    teams.setFrameBonusStat(
+      'Aria',
+      0,
+      { q: 'anomMas', qt: 'combat' },
+      20,
+      false
+    )
+  })
+  check('415.25%', tick * 4.1525)
+  // Three initial points add 8.25 percentage points. Use a distinct enemy
+  // multiplier so it cannot substitute for the Core's 50% Stun bonus.
+  act(() => {
+    teams.setFrameBonusStat(
+      'Aria',
+      0,
+      { q: 'anomMas', qt: 'initial' },
+      3,
+      false
+    )
+  })
+  check('423.50%', tick * 4.235)
+  act(() => {
+    teams.set('Aria', { enemyStunMultiplier: 175 })
+    teams.setFrameConditional('Aria', 0, 'enemy', 'isStunned', 'Aria', null, 1)
+  })
+  check('635.25%', tick * 6.3525 * 1.75)
+  chars.getOrCreate('Anby')
+  act(() => teams.setTeammate('Aria', 'Anby', 0))
+  expect(view.container.textContent).toContain('Multiple possible sources')
+  expect(view.queryByText('Perfect Pitch Abloom DMG')).toBeNull()
+  expect(result.current).toBeUndefined()
+  act(() => teams.setTeammate('Aria', null, 0))
+  check('635.25%', tick * 6.3525 * 1.75)
+}, 20000)
+
 it('keeps saved ordinary Luminize targets in sync with the sheet after a legacy reload', async ({
   onTestFinished,
 }) => {

@@ -121,6 +121,9 @@ it('ignores a saved placeholder and keeps ordinary hits, Chain Attack and Abloom
     const abloom = state.damage('abloomDmgInst', 'anomalyDmg')
     expect(abloom).toBeGreaterThan(0)
     expect(abloom).toBe(locked.damage('abloomDmgInst', 'anomalyDmg'))
+    const pitch = state.damage('perfectPitchAbloomDmg', 'derivedDmg')
+    expect(pitch).toBeGreaterThan(0)
+    expect(pitch).toBe(locked.damage('perfectPitchAbloomDmg', 'derivedDmg'))
   }
 })
 

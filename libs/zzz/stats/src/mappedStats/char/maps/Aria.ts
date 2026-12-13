@@ -8,6 +8,9 @@ const dm = {
   fandomPower: data_gen.fandomPower,
   core: {
     anomProf: data_gen.coreParams[0],
+    etherAbloom: data_gen.coreParams[1],
+    masteryDivisor: data_gen.coreParams[7],
+    stunnedAbloomBonus: data_gen.coreParams[8],
   },
   // 3.4 char_Aria_gen.json:265 and ZenlessData e394577
   // FileCfg/AbilityConfigTemplateTb.json:16154–16161, AS_AddedDamageRatio_Ether.
