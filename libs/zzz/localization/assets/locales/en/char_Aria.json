@@ -1,4 +1,7 @@
 {
+  "ability_corruptionExtension": "Corruption duration increase",
+  "stageActive": "Collaborative Stage active",
+  "stageInactive": "Collaborative Stage inactive",
   "fandomPower": "Fandom Power consumed for the next Perfect Pitch ({{stacks}})",
   "fandomPower_anomBuildup_": "Perfect Pitch Ether Anomaly Buildup Bonus",
   "m1_ether_anomBuildupResIgn_": "Ether Anomaly Buildup RES ignore on Basic, Special and EX Special Attacks",

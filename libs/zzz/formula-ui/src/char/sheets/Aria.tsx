@@ -1,6 +1,8 @@
+import { read } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { Aria } from '@genshin-optimizer/zzz/formula'
 import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import { useZzzCalcContext } from '../../hooks/useZzzCalcContext'
 import { trans } from '../../util'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
@@ -9,8 +11,29 @@ const [, ch] = trans('char', key)
 const cond = Aria.conditionals
 const buff = Aria.buffs
 
+const extension = read(buff.ability_corruptionExtension.tag, undefined)
+
+function CollaborativeStage() {
+  const calc = useZzzCalcContext()
+  return ch(calc?.compute(extension).val ? 'stageActive' : 'stageInactive')
+}
+
 const sheet = createBaseSheet(key, {
   core: [{ type: 'fields', fields: [fieldForBuff(buff.core_anomProf)] }],
+  ability: [
+    {
+      type: 'fields',
+      fields: [
+        {
+          title: ch('ability_corruptionExtension'),
+          subtitle: <CollaborativeStage />,
+          fieldRef: buff.ability_corruptionExtension.tag,
+          unit: 's',
+          showZero: true,
+        },
+      ],
+    },
+  ],
   perSkillAbility: {
     basic: {
       BasicAttackPerfectPitch: [

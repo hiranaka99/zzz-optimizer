@@ -1,5 +1,16 @@
 // WARNING: Generated file, do not modify
 export const buffs = {
+  ability_corruptionExtension: {
+    sheet: 'Aria',
+    name: 'ability_corruptionExtension',
+    tag: {
+      et: 'display',
+      qt: 'misc',
+      q: 'corruptionExtension',
+      sheet: 'Aria',
+      name: 'ability_corruptionExtension',
+    },
+  },
   m1_ether_anomBuildupResIgn_: {
     sheet: 'Aria',
     name: 'm1_ether_anomBuildupResIgn_',

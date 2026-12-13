@@ -15,6 +15,7 @@ const { vortexWindsweptFirst } = allBoolConditionals('anomaly')
 
 // A single Vortex has the same clock from either member's target list.
 const { vortexElapsed, windsweptFirst, vortexExtension } = allStatics('anomaly')
+export const { corruptionExtension } = allStatics('Aria')
 const { count } = team.common
 const anomalyOrSupport = sum(
   count.withSpecialty('anomaly'),
@@ -23,7 +24,7 @@ const anomalyOrSupport = sum(
 // CNPRODWin3.4.0, rev 21230404. Ability configuration overrides the defaults
 // in the ability scripts. Gates follow the generated English character sheets.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json
-// Burnice (L6408), Rina (L7947), Aria (L16060), Promeia (L17237) and
+// Burnice (L6408), Rina (L7947), Promeia (L17237) and
 // Jane (L9049) extend the matching Anomaly for any squad member.
 export const vortexTiming = [
   vortexElapsed.add(anomTimePassed),
@@ -50,21 +51,9 @@ export const vortexTiming = [
       )
     )
   ),
-  vortexExtension.ether.add(
-    cmpEq(
-      own.char.key,
-      'Aria',
-      cmpGE(
-        sum(
-          anomalyOrSupport,
-          count.withSpecialty('stun'),
-          count.withFaction('AngelsOfDelusion')
-        ),
-        3,
-        mappedStats.char.Aria.ability.corruptionExtension
-      )
-    )
-  ),
+  // Only Aria provides this stat. Resolve it to zero on every other member
+  // before taking the squad maximum, including when her sheet is unloaded.
+  vortexExtension.ether.add(corruptionExtension.sum),
   // Promeia_MathSkill.json L201 targets group Frost (37 and 1037).
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/BuffGroupTemplateTb.json
   vortexExtension.ice.add(
@@ -87,6 +76,7 @@ export const vortexTiming = [
   ),
 ]
 const squad = { et: 'team', src: null, dst: null } as const
+export const squadCorruptionExtension = vortexExtension.ether.withTag(squad).max
 
 // Pheony_Talent_02 (L19822) and Kafka_MathSkill (L20297) target Self.
 const phoenixBurn = cmpEq(
