@@ -27,7 +27,7 @@ export const incompleteCharSheets: Partial<
   Record<CharacterKey, IncompleteCharSheet>
 > = {
   Aria: {
-    note: 'Collaborative Stage extends squad Corruption for Ether Disorder and Vortex. Aria’s Core Passive, Mindscape effects and other combat bonuses are still missing.',
+    note: 'Toggle Ether Veil manually. Its duration is not tracked. Perfect Pitch Abloom, Fandom Power, Core Anomaly Proficiency and Mindscape combat bonuses are still missing.',
     issues: [52],
   },
   AstraYao: {

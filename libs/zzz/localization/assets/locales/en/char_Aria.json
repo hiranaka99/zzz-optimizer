@@ -1,5 +1,6 @@
 {
   "ability_corruptionExtension": "Corruption duration increase",
   "stageActive": "Collaborative Stage active",
-  "stageInactive": "Collaborative Stage inactive"
+  "stageInactive": "Collaborative Stage inactive",
+  "etherVeil": "Ether Veil: Delusion Reprise active (+{{atk}} squad ATK for {{duration}}s)"
 }

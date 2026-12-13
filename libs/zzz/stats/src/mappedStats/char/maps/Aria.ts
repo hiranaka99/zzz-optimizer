@@ -5,6 +5,7 @@ const key: CharacterKey = 'Aria'
 const data_gen = getCharStat(key)
 
 const dm = {
+  etherVeil: data_gen.etherVeil,
   ability: {
     corruptionExtension: data_gen.abilityParams[2],
   },
