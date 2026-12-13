@@ -23,6 +23,7 @@ import {
   Chip,
   Divider,
   Grid,
+  Stack,
   Typography,
 } from '@mui/material'
 import { useEffect } from 'react'
@@ -60,20 +61,24 @@ export function DatabaseCard() {
 function ActiveDataCard() {
   const { database } = useDatabaseContext()
   const { name, lastEdit } = useDataEntryBase(database.dbMeta)
+  const accountId = useDataEntryBase(
+    database.dbMeta,
+    () => database.liveImport.accountId
+  )
   const numChar = useDataManagerSize(database.chars)
   const numDiscs = useDataManagerSize(database.discs)
   const numWengines = useDataManagerSize(database.wengines)
   return (
     <DataCard
       index={database.dbIndex - 1}
-      summary={{ name, lastEdit, numChar, numDiscs, numWengines }}
+      summary={{ name, lastEdit, numChar, numDiscs, numWengines, accountId }}
     />
   )
 }
 
 function DataCard({ index, summary }: { index: number; summary: SlotSummary }) {
   const { databases, database: mainDB, setDatabase } = useDatabaseContext()
-  const { name, lastEdit, numChar, numDiscs, numWengines } = summary
+  const { name, lastEdit, numChar, numDiscs, numWengines, accountId } = summary
   const current = mainDB.dbIndex === index + 1
   const [uploadOpen, onOpen, onClose] = useBoolState()
   const { t } = useTranslation('page_settings')
@@ -87,11 +92,17 @@ function DataCard({ index, summary }: { index: number; summary: SlotSummary }) {
   const save = () => {
     const database = databases[index]
     database.toExtraLocalDB()
-    if (!current) setDatabase(index, database)
+    setDatabase(index, database)
   }
   const onDelete = () => {
     if (!window.confirm(`Are you sure you want to delete "${name}"?`)) return
     databases[index].clear()
+    save()
+  }
+  function unlink() {
+    const database = databases[index]
+    if (database.liveImport.accountId !== accountId) return
+    database.liveImport.unlink()
     save()
   }
 
@@ -182,6 +193,23 @@ function DataCard({ index, summary }: { index: number; summary: SlotSummary }) {
       </CardContent>
       <Divider />
       <CardContent>
+        {accountId && (
+          <Stack
+            direction="row"
+            spacing={1}
+            sx={{ alignItems: 'center', mb: 1 }}
+          >
+            <Typography
+              variant="body2"
+              sx={{ overflowWrap: 'anywhere', flexGrow: 1 }}
+            >
+              {t('liveImport.linked', { account: accountId })}
+            </Typography>
+            <Button size="small" color="secondary" onClick={unlink}>
+              {t('liveImport.unlink')}
+            </Button>
+          </Stack>
+        )}
         <Box
           sx={{
             display: 'flex',

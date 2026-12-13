@@ -1,4 +1,5 @@
-import type { LiveSnapshot } from '@genshin-optimizer/zzz/db'
+import { DBLocalStorage } from '@genshin-optimizer/common/database'
+import { type LiveSnapshot, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import initial from '@genshin-optimizer/zzz/db/liveImport/examples/01-initial-connection.json'
 import late from '@genshin-optimizer/zzz/db/liveImport/examples/02-late-connection.json'
 import swap from '@genshin-optimizer/zzz/db/liveImport/examples/03-equipment-swap-and-unequip.json'
@@ -17,10 +18,19 @@ import {
 import PageSettings from '@genshin-optimizer/zzz/page-settings'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react'
 import { createInstance } from 'i18next'
 import { I18nextProvider } from 'react-i18next'
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import discNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/discNames_gen.json'
+import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
 import page_settings from '../../../../libs/zzz/localization/assets/locales/en/page_settings.json'
 
 class Fetcher {
@@ -55,6 +65,9 @@ function connect(origin = 'http://localhost:4200') {
 }
 
 afterEach(() => {
+  // Unmounting flushes pending slot backups.
+  cleanup()
+  localStorage.clear()
   Fetcher.sockets = []
   vi.unstubAllGlobals()
   vi.useRealTimers()
@@ -365,21 +378,18 @@ it.each([
 
 const i18n = createInstance()
 beforeAll(async () => {
-  await i18n.init({ lng: 'en', resources: { en: { page_settings } } })
+  await i18n.init({
+    lng: 'en',
+    resources: { en: { page_settings, discNames_gen, wengineNames_gen } },
+  })
 })
-afterEach(() => localStorage.clear())
 
-function page(
-  settings = true,
-  getImportStatus?: (
-    snapshot: LiveSnapshot
-  ) => 'live' | 'reviewRequired' | 'paused'
-) {
+function page(settings = true) {
   return (
     <I18nextProvider i18n={i18n}>
       <ThemeProvider theme={theme}>
         <DatabaseProvider>
-          <LiveImportProvider getImportStatus={getImportStatus}>
+          <LiveImportProvider>
             {settings && <PageSettings />}
           </LiveImportProvider>
         </DatabaseProvider>
@@ -418,24 +428,32 @@ it('Settings opts in per site, stays connected across navigation, remembers relo
   expect(screen.getAllByText('Upload').length).toBeGreaterThan(0)
 })
 
-it('shows live only when the current snapshot is approved for the active database', () => {
-  vi.stubGlobal('origin', 'http://localhost:4200')
-  vi.stubGlobal('WebSocket', Fetcher)
-  const view = render(page())
-  fireEvent.click(screen.getByLabelText('Live Import'))
-  act(() => Fetcher.sockets[0].emit(...login))
+function activeDatabase() {
+  const storage = new DBLocalStorage(localStorage, 'zzz')
+  return new ZzzDatabase(storage.getDBIndex(), storage)
+}
+
+it('resumes only the approved login on reload and updates outside Settings', () => {
+  const view = startImport()
   const status = () => screen.getByRole('status').textContent
   expect(status()).toContain('Review required')
-  view.rerender(
-    page(true, (snapshot) =>
-      snapshot.account.id === 'America:10000001' ? 'live' : 'paused'
-    )
-  )
-  expect(status()).toContain('Live.')
-  act(() => Fetcher.sockets[0].emit(...changed))
-  expect(status()).toContain('Paused')
+  click('Review inventory')
+  click('Link and import')
+  view.unmount()
+  expect(activeDatabase().liveImport.accountId).toBe('America:10000001')
+  const reload = render(page(false))
+  const socket = Fetcher.sockets[1]
   act(() =>
-    Fetcher.sockets[0].emit({
+    socket.emit(...login, ...serverMessages(swap), ...serverMessages(upgrade))
+  )
+  expect(activeDatabase().chars.get('Anby')?.level).toBe(60)
+  reload.rerender(page())
+  expect(status()).toContain('Live.')
+  act(() => socket.emit(...changed))
+  expect(status()).toContain('Paused')
+  expect(activeDatabase().discs.size).toBe(4)
+  act(() =>
+    socket.emit({
       ...stale,
       captureSession: 2,
       account: change.steps[0].message.account,
@@ -443,7 +461,7 @@ it('shows live only when the current snapshot is approved for the active databas
   )
   expect(status()).toContain('Log in to ZZZ again')
   fireEvent.click(screen.getByLabelText('Live Import'))
-  expect(Fetcher.sockets[0].closed).toBe(1000)
+  expect(socket.closed).toBe(1000)
 })
 
 it('explains a standby lease even when no other site currently holds it', () => {
@@ -467,4 +485,285 @@ it('explains a standby lease even when no other site currently holds it', () => 
   expect(screen.getByRole('status').textContent).toContain(
     'Waiting for this tab'
   )
+})
+
+function startImport() {
+  vi.stubGlobal('origin', 'http://localhost:4200')
+  vi.stubGlobal('WebSocket', Fetcher)
+  const view = render(page())
+  fireEvent.click(screen.getByLabelText('Live Import'))
+  act(() => Fetcher.sockets[0].emit(...login))
+  return view
+}
+
+function click(label: string) {
+  fireEvent.click(screen.getByText(label))
+}
+
+it('reviews the verified account, active slot and changes before linking, with a reversible cancel', () => {
+  startImport()
+  click('Review inventory')
+  expect(screen.getByText(/America:10000001/)).toBeTruthy()
+  expect(screen.getByText(/Slot 1 · Database 1/)).toBeTruthy()
+  expect(screen.getByText(/Agents · 2 new/)).toBeTruthy()
+  expect(screen.getByText(/Drive Discs · 4 new/)).toBeTruthy()
+  expect(screen.getByText(/W-Engines · 4 new/)).toBeTruthy()
+  click('Cancel')
+  expect(screen.queryByText('Link and import')).toBeNull()
+  expect(screen.queryByText('Unlink')).toBeNull()
+  expect(screen.getAllByText('0')).toHaveLength(12)
+  click('Review inventory')
+  click('Link and import')
+  expect(screen.getByRole('status').textContent).toContain('Live.')
+  expect(screen.getAllByText('4')).toHaveLength(2)
+  expect(screen.getByText('2')).toBeTruthy()
+})
+
+it.each([
+  ['a new inventory', ...serverMessages(swap)],
+  ['a different login', ...changed],
+  ['a slot switch'],
+] as const)(
+  'withdraws an open review after %s before accepting another approval',
+  (reason, ...frames) => {
+    startImport()
+    click('Review inventory')
+    const button = screen.getByText('Link and import')
+    act(() => {
+      if (reason === 'a slot switch')
+        fireEvent.click(screen.getAllByText('Swap')[0])
+      else Fetcher.sockets[0].emit(...frames)
+      // The old button can still be on screen until React commits the change.
+      fireEvent.click(button)
+    })
+    expect(screen.queryByText('Link and import')).toBeNull()
+    expect(activeDatabase().liveImport.accountId).toBeUndefined()
+    expect(activeDatabase().chars.size).toBe(0)
+    expect(screen.getAllByText('0')).toHaveLength(12)
+    click('Review inventory')
+    click('Link and import')
+    const db = activeDatabase()
+    expect(db.dbIndex).toBe(reason === 'a slot switch' ? 2 : 1)
+    expect(db.liveImport.accountId).toBe(
+      reason === 'a different login' ? 'Europe:20000002' : 'America:10000001'
+    )
+  }
+)
+
+it('pauses on a different slot even across reload and catches up only when the linked slot is active again', () => {
+  const view = startImport()
+  click('Review inventory')
+  click('Link and import')
+  fireEvent.click(screen.getAllByText('Swap')[0])
+  expect(screen.getByRole('status').textContent).toContain('Switch to slot 1')
+  expect(screen.queryByText('Review inventory')).toBeNull()
+  view.unmount()
+  render(page())
+  act(() =>
+    Fetcher.sockets[1].emit(
+      ...login,
+      ...serverMessages(swap),
+      ...serverMessages(upgrade)
+    )
+  )
+  expect(screen.getByRole('status').textContent).toContain('Switch to slot 1')
+  expect(screen.queryByText('Review inventory')).toBeNull()
+  expect(activeDatabase().chars.size).toBe(0)
+  fireEvent.click(screen.getAllByText('Swap')[0])
+  expect(screen.getByRole('status').textContent).toContain('Live.')
+  expect(activeDatabase().chars.get('Anby')?.level).toBe(60)
+})
+
+it('requires explicit unlink to reassign a slot, keeping builds and disc identities even for reused Fetcher IDs', () => {
+  const view = startImport()
+  click('Review inventory')
+  click('Link and import')
+  view.unmount()
+  const original = activeDatabase()
+  const discIds = original.chars.get('Anby')!.equippedDiscs
+  const buildId = original.generatedBuildList.new({
+    buildDate: 12345,
+    builds: [{ value: 100, discIds }],
+  })
+  render(page())
+  const other = change.steps[2].message
+  // The new account can reuse a remote ID that belonged to a different disc.
+  act(() =>
+    Fetcher.sockets[1].emit(...login.slice(0, 2), ...changed.slice(0, 2), {
+      ...other,
+      discs: [{ ...other.discs![0], id: 'disc:100' }],
+    })
+  )
+  expect(screen.getByText(/Linked to America:10000001/)).toBeTruthy()
+  expect(screen.queryByText('Review inventory')).toBeNull()
+  click('Unlink')
+  expect(activeDatabase().liveImport.accountId).toBeUndefined()
+  expect(activeDatabase().exportZOOD()).toEqual(original.exportZOOD())
+  click('Review inventory')
+  click('Link and import')
+  const reassigned = activeDatabase()
+  expect(reassigned.liveImport.accountId).toBe('Europe:20000002')
+  expect(reassigned.discs.size).toBe(5)
+  expect(reassigned.generatedBuildList.get(buildId)).toEqual(
+    original.generatedBuildList.get(buildId)
+  )
+})
+
+it('can unlink an inactive slot, move the account and clear its new slot without silently relinking', () => {
+  const view = startImport()
+  click('Review inventory')
+  click('Link and import')
+  fireEvent.click(screen.getAllByText('Swap')[0])
+  click('Unlink')
+  click('Review inventory')
+  click('Link and import')
+  expect(activeDatabase().dbIndex).toBe(2)
+  expect(activeDatabase().liveImport.accountId).toBe('America:10000001')
+  vi.stubGlobal('confirm', () => true)
+  fireEvent.click(screen.getAllByText('Delete')[1])
+  expect(screen.queryByText('Unlink')).toBeNull()
+  expect(screen.getByRole('status').textContent).toContain('Review required')
+  view.unmount()
+  render(page())
+  act(() => Fetcher.sockets[1].emit(...login))
+  expect(activeDatabase().chars.size).toBe(0)
+  expect(screen.getByText('Review inventory')).toBeTruthy()
+  fireEvent.click(screen.getAllByText('Swap')[0])
+  expect(activeDatabase().discs.size).toBe(4)
+  expect(activeDatabase().liveImport.accountId).toBeUndefined()
+})
+
+it('distinguishes lookalikes by gear details, local ID and flags and requires one choice per copy', () => {
+  const local = activeDatabase()
+  const source = login.at(-1) as LiveSnapshot
+  const disc = local.discs.validate({
+    ...source.discs[0],
+    location: '',
+    lock: true,
+    trash: false,
+  })!
+  const locked = local.discs.new(disc)
+  const trash = local.discs.new({ ...disc, lock: false, trash: true })
+  const engine = local.wengines.new(
+    local.wengines.validate({
+      ...source.wengines[1],
+      location: '',
+      lock: true,
+    })!
+  )
+  startImport()
+  click('Review inventory')
+  const approve = () =>
+    screen.getByRole<HTMLButtonElement>('button', { name: 'Link and import' })
+  expect(approve().disabled).toBe(true)
+  function choices(name: RegExp) {
+    return within(screen.getByRole('radiogroup', { name }))
+  }
+  const first = choices(
+    /Woodpecker Electro.*slot 1.*Lv. 15.*Nekomata.*disc:100/i
+  )
+  expect(first.getByText(/Marked as trash/i).textContent).toContain(trash)
+  const pick = first.getByRole('radio', { name: /Locked/ })
+  expect(first.getByText(/Locked/).textContent).toContain(locked)
+  fireEvent.click(pick)
+  expect(
+    choices(/disc:101/).getByRole<HTMLInputElement>('radio', { name: /Locked/ })
+      .disabled
+  ).toBe(true)
+  fireEvent.click(
+    choices(/disc:101/).getByRole('radio', { name: /Marked as trash/ })
+  )
+  fireEvent.click(
+    choices(/Demara Battery Mark II.*phase 2.*wengine:56/i).getByRole('radio', {
+      name: /Locked/,
+    })
+  )
+  expect(approve().disabled).toBe(true)
+  fireEvent.click(
+    choices(/wengine:57/).getByRole('radio', { name: 'Add a separate copy' })
+  )
+  fireEvent.click(approve())
+  const db = activeDatabase()
+  expect(db.discs.get(locked)).toMatchObject({
+    lock: true,
+    location: 'Nekomata',
+  })
+  expect(db.discs.get(trash)).toMatchObject({ trash: true, location: '' })
+  expect(db.wengines.get(engine)).toMatchObject({
+    lock: true,
+    location: 'Anby',
+  })
+  expect(db.wengines.size).toBe(4)
+})
+
+it('withdraws approval for an unverifiable login and points to manual upload after turning off', () => {
+  startImport()
+  click('Review inventory')
+  act(() =>
+    Fetcher.sockets[0].emit(
+      {
+        ...change.steps[0].message,
+        state: 'unverifiable_account',
+        account: {
+          status: 'unverifiable',
+          reason: 'missing_account_uid',
+          message: 'Missing UID',
+        },
+      },
+      ...changed
+    )
+  )
+  expect(screen.queryByText('Link and import')).toBeNull()
+  expect(screen.getByRole('status').textContent).toContain('could not verify')
+  expect(screen.getByRole('status').textContent).toContain(
+    'turn off Live Import'
+  )
+  click('Live Import')
+  expect(screen.getByRole('status').textContent).toContain('upload a JSON file')
+  expect(screen.getAllByText('Upload')).toHaveLength(4)
+  expect(activeDatabase().liveImport.accountId).toBeUndefined()
+  expect(activeDatabase().discs.size).toBe(0)
+})
+
+it('keeps the existing link and asks for compatible data instead of reassignment if the catalog rejects an update', () => {
+  startImport()
+  click('Review inventory')
+  click('Link and import')
+  const before = activeDatabase().exportZOOD()
+  const original = login.at(-1) as LiveSnapshot
+  act(() =>
+    Fetcher.sockets[0].emit({
+      ...original,
+      seq: 2,
+      discs: [{ ...original.discs[0], setKey: 'UnknownSet' }],
+    })
+  )
+  expect(screen.getByRole('status').textContent).toContain('invalid data')
+  expect(activeDatabase().exportZOOD()).toEqual(before)
+  expect(activeDatabase().liveImport.accountId).toBe('America:10000001')
+})
+
+it('ignores a queued update as soon as the player turns Live Import off', () => {
+  startImport()
+  click('Review inventory')
+  click('Link and import')
+  const before = activeDatabase().exportZOOD()
+  act(() => {
+    fireEvent.click(screen.getByLabelText('Live Import'))
+    Fetcher.sockets[0].emit(...serverMessages(swap))
+  })
+  expect(activeDatabase().exportZOOD()).toEqual(before)
+  expect(activeDatabase().liveImport.accountId).toBe('America:10000001')
+})
+
+it('leaves other slots untouched when a player reviews and cancels in a named slot', () => {
+  const local = new ZzzDatabase(4, new DBLocalStorage(localStorage, 'zzz'))
+  local.dbMeta.set({ name: 'Second login' })
+  startImport()
+  click('Review inventory')
+  expect(screen.getByText(/Slot 4 · Second login/)).toBeTruthy()
+  click('Cancel')
+  expect(activeDatabase().exportZOOD()).toEqual(local.exportZOOD())
+  for (const slot of [1, 2, 3])
+    expect(localStorage.getItem(`zzz_extraDatabase_${slot}`)).toBeNull()
 })
