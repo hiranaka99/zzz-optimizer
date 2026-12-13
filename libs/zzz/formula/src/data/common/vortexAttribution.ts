@@ -133,11 +133,6 @@ export function vortexTeamData(
     entries.push(inferredContributor.add(contributors[0].id))
   for (const owner of owners) {
     for (const contributor of contributors) {
-      // 3.4 char_Aria_gen.json:192–216 and AS_ElementMysteryDeltaFinal:
-      // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L15927-L16048
-      // Her missing Core AP applies at every rank.
-      // Keep her in the choices so another contributor is never inferred instead.
-      if (contributor.key === 'Aria') continue
       const selected = prod(
         contributor.key === 'Promeia'
           ? cmpEq(missingPromeiaConversion, 0, 1)

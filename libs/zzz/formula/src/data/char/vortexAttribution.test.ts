@@ -81,17 +81,24 @@ it('keeps Refringed Burn on both Vortex lists with Roxy as the Wind owner', asyn
 
 const select = conditionalEntries('Velina', 'Velina', null)
 
-// 3.4 char_Aria_gen.json:192–216. Her missing Core AP applies at every rank.
-it('withholds Aria’s contribution without silently selecting another agent', async () => {
+// 3.4 stats/Data/Characters/Aria.json and char_Aria_gen.json:216–226.
+// #141 Ether Vortex: 650% + 125% × 13s, including Collaborative Stage once.
+// char_Velina_gen.json:245–246, Tea Party grants another 10% at M0.
+it('uses Aria’s Corruption when inferred or selected alongside Nicole', async () => {
   const solo = await squad(['Velina', 'Aria'])
-  expect(solo('Aria')).toEqual({})
-  expect(solo('Velina')).toEqual({})
+  const atk = 124 + 59 * 7.4992 + 222 + 75
+  const expected = atk * 2.06 * 2 * (794 / (794 + 953)) * 22.75 * 1.1
+  expect(solo('Aria').vortexDmgInst_ether).toBeCloseTo(expected, 6)
+  expect(solo('Velina')).toEqual(solo('Aria'))
   const members: CharacterKey[] = ['Velina', 'Aria', 'Nicole']
   const ambiguous = await squad(members)
   expect(ambiguous('Velina')).toEqual({})
   const choose = (key: CharacterKey) =>
     squad(members, [select('vortexContributor', Number(allStats.char[key].id))])
-  expect((await choose('Aria'))('Velina')).toEqual({})
+  const aria = await choose('Aria')
+  expect(aria('Velina')).toEqual(solo('Aria'))
+  expect(aria('Aria')).toEqual(solo('Aria'))
+  expect(aria('Nicole')).toEqual({})
   const supported = await choose('Nicole')
   expect(supported('Nicole').vortexDmgInst_ether).toBeGreaterThan(0)
   expect(supported('Velina')).toEqual(supported('Nicole'))

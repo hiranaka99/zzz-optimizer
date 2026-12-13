@@ -68,9 +68,6 @@ export function ordinaryLuminizeTeamData(
   const entries: TagMapNodeEntries = []
   if (sources.length === 1) entries.push(inferredSource.add(sources[0].id))
   for (const { key: src, attribute, id } of sources) {
-    // 3.4 char_Aria_gen.json:192-216 and char_Promeia_gen.json:221-275.
-    // As in Vortex, withhold sources missing a Core AP conversion.
-    if (src === 'Aria') continue
     // Neither level factor has an independently verified owner.
     const supported = prod(
       cmpEq(own.char.lvl, own.char.lvl.withTag({ src }), 1),

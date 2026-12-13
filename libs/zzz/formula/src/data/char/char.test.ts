@@ -2583,10 +2583,13 @@ describe('Remielle', () => {
           source,
         ])
       }
-      for (const source of [
+      const unsupported: SquadMember[] = [
         { key: 'Yanagi', level: 50 },
-        { key: 'Aria' },
-      ] as const) {
+        // 3.4 char_Promeia_gen.json:275 and stats/Data/Characters/Promeia.json.
+        // Core F has 148 Mastery. Three more activate the missing conversion.
+        { key: 'Promeia', stats: [ownBuff.initial.anomMas.add(3)] },
+      ]
+      for (const source of unsupported) {
         const full = cast(source, 3)
         const two = cast(source, 2)
         const view = full.calc.withTag({ src: 'Remielle', dst: 'Remielle' })
@@ -2647,7 +2650,20 @@ describe('Remielle', () => {
       ])
       expect(targets([{ key: 'Yanagi' }], jane)).toEqual([])
       expect(targets([{ key: 'Jane', level: 50 }])).toEqual([])
-      expect(targets([{ key: 'Aria' }])).toEqual([])
+      // 3.4 char_Aria_gen.json:192–196, stats/Data/Characters/Aria.json.
+      // Core A changes 161 AP to 168 with no ATK change.
+      const aria = Number(allStats.char.Aria.id)
+      const base = targets([{ key: 'Aria', core: 0 }])
+      expect(base).toHaveLength(4)
+      const upgraded = targets([{ key: 'Aria', core: 1 }])
+      base.forEach((hit, i) =>
+        expect(upgraded[i] / hit).toBeCloseTo(168 / 161, 8)
+      )
+      const ether: SquadMember[] = [{ key: 'Nicole' }, { key: 'Aria', core: 1 }]
+      expect(targets(ether)).toEqual([])
+      expect(targets(ether, aria)).toEqual(upgraded)
+      expect(targets([{ key: 'Nicole' }], aria)).toEqual([])
+      expect(targets([{ key: 'Aria', level: 50 }], aria)).toEqual([])
       // 3.4 stats/Data/Characters/Promeia.json (112 + 36 at F),
       // char_Promeia_gen.json:275. Conversion starts above 150 Mastery.
       const promeia = (extra: number) =>

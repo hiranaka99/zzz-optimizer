@@ -26,7 +26,10 @@ const counterAssistMissing =
 export const incompleteCharSheets: Partial<
   Record<CharacterKey, IncompleteCharSheet>
 > = {
-  Aria: { note: kitNotModelled, issues: [52] },
+  Aria: {
+    note: 'Core Anomaly Proficiency is included. Perfect Pitch Abloom, Fandom Power, Ether Veil, Moment of Delusion and Mindscape effects beyond skill levels are incomplete. Collaborative Stage extends Corruption for Vortex only.',
+    issues: [52],
+  },
   AstraYao: {
     note: "The Mindscape 4 extra DMG on Attack agents' Quick Assists is unverified.",
     issues: [],

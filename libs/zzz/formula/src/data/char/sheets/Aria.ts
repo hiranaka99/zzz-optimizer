@@ -1,16 +1,12 @@
-import { cmpGE } from '@genshin-optimizer/pando/engine'
+import { cmpGE, subscript } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
 import {
   allBoolConditionals,
-  allListConditionals,
-  allNumConditionals,
-  enemyDebuff,
   own,
   ownBuff,
   register,
   registerBuff,
-  teamBuff,
 } from '../../util'
 import { entriesForChar, registerAllDmgDazeAndAnom } from '../util'
 
@@ -20,10 +16,8 @@ const dm = mappedStats.char[key]
 
 const { char } = own
 
-// TODO: Add conditionals
+// TODO: Replace the M6 placeholder with enhanced Perfect Pitch and Ultimate.
 const { boolConditional } = allBoolConditionals(key)
-const { listConditional } = allListConditionals(key, ['val1', 'val2'])
-const { numConditional } = allNumConditionals(key, true, 0, 2)
 
 const sheet = register(
   key,
@@ -35,15 +29,14 @@ const sheet = register(
 
   // Buffs
   registerBuff(
+    'core_anomProf',
+    ownBuff.combat.anomProf.add(subscript(char.core, dm.core.anomProf))
+  ),
+  registerBuff(
     'm6_dmg_',
     ownBuff.combat.common_dmg_.add(
       cmpGE(char.mindscape, 6, boolConditional.ifOn(1))
     )
-  ),
-  registerBuff(
-    'team_dmg_',
-    teamBuff.combat.common_dmg_.add(listConditional.map({ val1: 1, val2: 2 }))
-  ),
-  registerBuff('enemy_defRed_', enemyDebuff.common.defRed_.add(numConditional))
+  )
 )
 export default sheet
