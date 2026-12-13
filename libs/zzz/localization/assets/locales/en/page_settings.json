@@ -1,4 +1,23 @@
 {
+  "liveImport": {
+    "title": "Live Import",
+    "off": "Connect to ZZZ-Fetcher on this PC to review your inventory. You can also upload a JSON file below.",
+    "unsupported": "Live Import is available only at http://localhost:4200 and http://localhost:4300.",
+    "connecting": "Connecting to ZZZ-Fetcher on this PC…",
+    "waitingForLogin": "Connected. Log in to ZZZ to capture your inventory.",
+    "waitingForInventory": "Waiting for inventory. Keep ZZZ and ZZZ-Fetcher open.",
+    "live": "Live. Updates are going to the linked database.",
+    "paused": "Paused. Check that the active database is linked to the account you’re playing.",
+    "reviewRequired": "Review required. Check the account and destination before importing. No changes have been applied.",
+    "standby": "Paused. Waiting for this tab to become active in ZZZ-Fetcher.",
+    "otherTab": "Paused. Another tab at {{origin}} is using Live Import. Close that tab to continue here.",
+    "unverifiable": "Paused. ZZZ-Fetcher could not verify the account. Log in to ZZZ again.",
+    "resyncing": "Paused. An update was missed. Waiting for a complete inventory from ZZZ-Fetcher.",
+    "disconnected": "Disconnected. Start Live Import in ZZZ-Fetcher. This site will retry automatically.",
+    "outOfDate": "Out of date. ZZZ-Fetcher missed game data. Log in to ZZZ again to capture a fresh inventory.",
+    "invalidMessage": "Paused. ZZZ-Fetcher sent invalid data. Check for updates, then turn Live Import off and on.",
+    "incompatible": "Paused. Update ZZZ-Fetcher and Zenless Optimizer to compatible versions, then turn Live Import off and on."
+  },
   "DatabaseCard": {
     "title": "Database",
     "confirmDevData": "Add {{count}} S-rank discs (Lv.15) and all S-rank W-Engines (max level) to \"{{name}}\"?",

@@ -2,6 +2,7 @@ import { LocalStorageUsageCard } from '@genshin-optimizer/common/react-util'
 import { CardThemed } from '@genshin-optimizer/common/ui'
 import { DatabaseCard } from '@genshin-optimizer/zzz/ui/settings'
 import { Box, CardContent } from '@mui/material'
+import { LiveImportCard } from './LiveImportCard'
 
 export default function PageSettings() {
   return (
@@ -14,6 +15,7 @@ export default function PageSettings() {
         >
           <LocalStorageUsageCard />
         </Box>
+        <LiveImportCard />
         <DatabaseCard />
       </CardContent>
     </CardThemed>

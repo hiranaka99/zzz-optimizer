@@ -1,7 +1,10 @@
 import { ScrollTop } from '@genshin-optimizer/common/ui'
 import { isDev } from '@genshin-optimizer/common/util'
 import { setDebugMode } from '@genshin-optimizer/pando/engine'
-import { DatabaseProvider } from '@genshin-optimizer/zzz/db-ui'
+import {
+  DatabaseProvider,
+  LiveImportProvider,
+} from '@genshin-optimizer/zzz/db-ui'
 import '@genshin-optimizer/zzz/i18n' // import to load translations
 import { theme } from '@genshin-optimizer/zzz/theme'
 import {
@@ -61,10 +64,12 @@ export default function App() {
       <ThemeProvider theme={theme}>
         <CssBaseline enableColorScheme />
         <DatabaseProvider>
-          <HashRouter basename="/">
-            <Content />
-            <ScrollTop />
-          </HashRouter>
+          <LiveImportProvider>
+            <HashRouter basename="/">
+              <Content />
+              <ScrollTop />
+            </HashRouter>
+          </LiveImportProvider>
         </DatabaseProvider>
       </ThemeProvider>
     </StyledEngineProvider>
