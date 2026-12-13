@@ -1,11 +1,11 @@
-import { deepFreeze } from '@genshin-optimizer/common/util'
+import { deepFreeze, unzipFromB64Gzip } from '@genshin-optimizer/common/util'
 import type { CharacterKey, DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import { type IDisc, skillKeys } from '@genshin-optimizer/zzz/zood'
 import { z } from 'zod'
 import type { ICachedDisc } from '../../Interfaces'
 import type { ZzzDatabase } from '../Database'
 import { discGroup } from '../DataManagers/DiscDataManager'
-import { commitInventory, linkKey } from './commit'
+import { backupKey, commitInventory, linkKey } from './commit'
 import { type Inventory, snapshotSchema } from './snapshot'
 
 export type LiveImportChoices = Readonly<Record<string, string | null>>
@@ -18,6 +18,7 @@ export type LiveImportMatch = {
     | { kind: 'match'; localId: string }
 }
 export type LiveImportPreview = {
+  mirror: boolean
   slot: ZzzDatabase['dbIndex']
   accountId: string
   ready: boolean
@@ -53,10 +54,72 @@ function progression(db: ZzzDatabase, agent: Inventory['agents'][number]) {
 function gearManager(db: ZzzDatabase, remote: string) {
   return remote.startsWith('disc:') ? db.discs : db.wengines
 }
+
+// Only needed when linking. After that, the game copy ID owns its local ID.
+// Reserve exact copies before matching upgrades, so a phase 5 engine doesn't
+// take the only phase 1 copy needed by a second, unchanged engine.
+function autoMatch(
+  db: ZzzDatabase,
+  snapshot: Inventory,
+  rows: LiveImportMatch[],
+  protectedIds: Set<string>
+) {
+  const items = new Map(
+    [...snapshot.discs, ...snapshot.wengines].map((item) => [item.id, item])
+  )
+  const ordered = [...rows].sort(
+    (a, b) =>
+      a.candidates.length - b.candidates.length ||
+      Number(!!items.get(b.id)!.location) -
+        Number(!!items.get(a.id)!.location) ||
+      a.id.localeCompare(b.id)
+  )
+  const used = new Set<string>()
+  for (const exact of [true, false]) {
+    for (const row of ordered) {
+      if (row.decision.kind !== 'unresolved') continue
+      const item = items.get(row.id)!
+      const manager = gearManager(db, row.id)
+      let best: ReturnType<typeof manager.get>
+      for (const id of row.candidates) {
+        if (used.has(id)) continue
+        const local = manager.get(id)!
+        const same =
+          local.level === item.level &&
+          (!('phase' in item) ||
+            ('phase' in local &&
+              local.phase === item.phase &&
+              local.modification === item.modification))
+        if (exact !== same) continue
+        // Prefer the same wearer and the closest previous upgrade. Among
+        // indistinguishable copies, retain IDs with flags or saved builds.
+        if (!best) {
+          best = local
+          continue
+        }
+        const preference =
+          Number(local.location === item.location) -
+            Number(best.location === item.location) ||
+          local.level - best.level ||
+          ('phase' in local && 'phase' in best
+            ? local.modification - best.modification || local.phase - best.phase
+            : 0) ||
+          Number(protectedIds.has(id)) - Number(protectedIds.has(best.id)) ||
+          best.id.localeCompare(id)
+        if (preference > 0) best = local
+      }
+      if (best) {
+        used.add(best.id)
+        row.decision = { kind: 'match', localId: best.id }
+      } else if (!exact) row.decision = { kind: 'separate' }
+    }
+  }
+}
+
 function matches(
   db: ZzzDatabase,
   snapshot: Inventory,
-  choices: LiveImportChoices,
+  choices: LiveImportChoices | 'auto' | 'mirror',
   reassignment: boolean
 ) {
   const exact = new Set<string>()
@@ -113,6 +176,10 @@ function matches(
   // Count both sides of the match. Two remote copies competing for a
   // single local item are just as ambiguous as two local candidates.
   const rows: LiveImportMatch[] = [...discs, ...wengines]
+  if (typeof choices === 'string') {
+    autoMatch(db, snapshot, rows, protectedIds)
+    return { discs, wengines, ready: true }
+  }
   const remoteIds = new Set(rows.map((row) => row.id))
   if (Object.keys(choices).some((id) => !remoteIds.has(id))) return
   const counts = new Map<string, number>()
@@ -158,6 +225,7 @@ const linkSchema = z.object({
     z.string().regex(/^(disc|wengine):[1-9]\d*$/),
     z.string().min(1)
   ),
+  mirror: z.literal(true).optional(),
 })
 type Link = z.infer<typeof linkSchema>
 
@@ -208,7 +276,8 @@ function equipmentChanges(
 function reconcile(
   db: ZzzDatabase,
   snapshot: Inventory,
-  prior: Record<string, string>
+  prior: Record<string, string>,
+  mirror: boolean
 ) {
   const ids: Record<string, string> = {}
   // A normal equipment edit swaps occupants. Detach moves first so that
@@ -261,9 +330,18 @@ function reconcile(
       continue
     if (!db.wengines.set(id, { ...engine, lock })) return
   }
-  for (const [remote, local] of Object.entries(prior)) {
-    if (ids[remote]) continue
-    gearManager(db, remote).remove(local)
+  if (mirror) {
+    // Allocate new IDs before removing old rows. A saved build must never
+    // inherit an unrelated replacement just because a local ID became free.
+    const retained = new Set(Object.values(ids))
+    for (const manager of [db.discs, db.wengines])
+      for (const id of [...manager.keys])
+        if (!retained.has(id)) manager.remove(id)
+  } else {
+    for (const [remote, local] of Object.entries(prior)) {
+      if (ids[remote]) continue
+      gearManager(db, remote).remove(local)
+    }
   }
   return ids
 }
@@ -284,6 +362,17 @@ export class LiveImport {
   }
   get accountId() {
     return this.link?.accountId
+  }
+  get hasBackup() {
+    return !!this.db.storage.getString(backupKey(this.db.dbIndex))
+  }
+  clearBackup(slot = this.db.dbIndex) {
+    this.db.storage.remove(backupKey(slot))
+  }
+  backupJSON() {
+    const raw = this.db.storage.get(backupKey(this.db.dbIndex))
+    if (typeof raw === 'string') return unzipFromB64Gzip(raw)
+    return undefined
   }
   copyFrom(source: LiveImport) {
     this.unlinked = source.unlinked
@@ -313,6 +402,7 @@ export class LiveImport {
   }
   reset() {
     this.clearStorage()
+    this.clearBackup()
     this.link = undefined
     this.unlinked = undefined
   }
@@ -333,7 +423,7 @@ export class LiveImport {
     | undefined
 
   /** Review the first complete snapshot. A new review supersedes the last one. */
-  preview(input: unknown, choices: LiveImportChoices = {}) {
+  preview(input: unknown, choices: LiveImportChoices | 'auto' | 'mirror' = {}) {
     this.cancel()
     if (this.link) return 'already-linked' as const
     const { data } = snapshotSchema.safeParse(input)
@@ -347,6 +437,7 @@ export class LiveImport {
       action: progression(db, agent),
     }))
     const review = deepFreeze({
+      mirror: choices === 'mirror',
       slot: dbIndex,
       accountId: data.account.id,
       agents,
@@ -428,8 +519,11 @@ export class LiveImport {
       if (!pending.current(data)) return 'stale'
       prior = matchedIds(review)
     }
+    const mirror = link?.mirror ?? review?.mirror ?? false
     const staged = this.clone()
-    const ids = staged.dbMeta.batchEdits(() => reconcile(staged, data, prior))
+    const ids = staged.dbMeta.batchEdits(() =>
+      reconcile(staged, data, prior, mirror)
+    )
     if (!ids) return 'invalid'
     if (replay && link && Object.keys(link.ids).some((id) => !ids[id]))
       return 'stale'
@@ -441,6 +535,7 @@ export class LiveImport {
       captureSession,
       seq,
       ids,
+      ...(mirror && { mirror: true as const }),
     }
     return commitInventory(
       db,
@@ -448,6 +543,7 @@ export class LiveImport {
       link ?? this.unlinked,
       next,
       replay,
+      !link && mirror,
       () => {
         this.unlinked = undefined
         this.link = next

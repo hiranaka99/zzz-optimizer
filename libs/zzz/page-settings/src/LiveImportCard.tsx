@@ -71,7 +71,7 @@ export function LiveImportCard() {
             </Typography>
             {status === 'reviewRequired' && (
               <Review
-                key={database.dbIndex}
+                key={`${database.dbIndex}:${snapshot.account.id}`}
                 snapshot={snapshot}
                 database={database}
               />
@@ -99,6 +99,7 @@ function Review({
     choices: LiveImportChoices
   }>()
   const [error, setError] = useState<'changed' | 'invalidMessage' | 'failed'>()
+  const [mirror, setMirror] = useState(true)
   const current =
     pending?.snapshot === snapshot && pending.database === database
   useEffect(() => () => database.liveImport.cancel(), [database, snapshot])
@@ -115,6 +116,24 @@ function Review({
     database.liveImport.cancel()
     setPending(undefined)
   }
+  function link(review: LiveImportPreview) {
+    const result = confirm(review)
+    if (result !== 'applied') {
+      cancel()
+      setError(result)
+    }
+  }
+  function sync() {
+    const plan = database.liveImport.preview(
+      snapshot,
+      mirror ? 'mirror' : 'auto'
+    )
+    if (typeof plan === 'string') {
+      setError(plan === 'invalid' ? 'invalidMessage' : 'changed')
+      return
+    }
+    link(plan)
+  }
   if (!current)
     return (
       <>
@@ -123,13 +142,37 @@ function Review({
             {t(`liveImport.${error ?? 'changed'}`)}
           </Typography>
         )}
-        <Button
-          color="info"
-          sx={{ alignSelf: 'start' }}
-          onClick={() => start()}
+        <Typography variant="body2">
+          {t('liveImport.automatic', {
+            localDiscs: database.discs.size,
+            localEngines: database.wengines.size,
+            discs: snapshot.discs.length,
+            engines: snapshot.wengines.length,
+          })}
+        </Typography>
+        <FormControlLabel
+          control={
+            <Switch
+              checked={mirror}
+              onChange={(event) => setMirror(event.target.checked)}
+            />
+          }
+          label={t('liveImport.mirror')}
+        />
+        <Typography
+          variant="body2"
+          color={mirror ? 'warning.main' : 'text.secondary'}
         >
-          {t('liveImport.review')}
-        </Button>
+          {t(mirror ? 'liveImport.mirrorHint' : 'liveImport.preserve')}
+        </Typography>
+        <Stack direction="row" spacing={1}>
+          <Button color="info" variant="contained" onClick={sync}>
+            {t(mirror ? 'liveImport.linkMirror' : 'liveImport.linkAuto')}
+          </Button>
+          <Button color="secondary" onClick={() => start()}>
+            {t('liveImport.review')}
+          </Button>
+        </Stack>
       </>
     )
   const { review } = pending
@@ -191,13 +234,7 @@ function Review({
             <Button
               color="info"
               disabled={!review.ready}
-              onClick={() => {
-                const result = confirm(review)
-                if (result !== 'applied') {
-                  cancel()
-                  setError(result)
-                }
-              }}
+              onClick={() => link(review)}
             >
               {t('liveImport.approve')}
             </Button>

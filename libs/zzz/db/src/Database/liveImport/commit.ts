@@ -1,7 +1,10 @@
+import { compressToB64Gzip } from '@genshin-optimizer/common/util'
 import type { ZzzDatabase } from '../Database'
 import type { DataManager } from '../DataManager'
 
 export const linkKey = 'zzz_liveImport'
+// Independent of the rotating active-slot backup, which follows live edits.
+export const backupKey = (slot: number) => `zzzLiveImportBackup_${slot}`
 
 // As in buildEquip, publish only after saving all changed rows. A character
 // can have a cache-only equipment change even when its stored skills match.
@@ -11,6 +14,7 @@ export function commitInventory(
   previous: unknown,
   link: unknown,
   replay: boolean,
+  backUpFirst: boolean,
   publish: () => void
 ) {
   const notify: (() => void)[] = []
@@ -48,18 +52,23 @@ export function commitInventory(
   const undo: (() => void)[] = []
   const { storage } = db
   try {
+    const backup = backUpFirst ? compressToB64Gzip(db.exportZOOD()) : undefined
     if (!db.isActive()) return 'stale'
     for (const [key, raw] of expected)
       if (storage.getString(key) !== raw) return 'stale'
     if (replay && !notify.length) return 'duplicate'
-    for (const [key, value] of writes) {
-      const old = expected.get(key)
+    function write(key: string, value: unknown, old: string | undefined) {
       if (value === undefined) storage.remove(key)
       else storage.set(key, value)
       undo.push(() =>
         old === undefined ? storage.remove(key) : storage.setString(key, old)
       )
     }
+    if (backup !== undefined) {
+      const key = backupKey(db.dbIndex)
+      write(key, backup, storage.getString(key))
+    }
+    for (const [key, value] of writes) write(key, value, expected.get(key))
   } catch {
     for (const restore of undo.reverse()) restore()
     return 'failed'
