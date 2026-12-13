@@ -3,7 +3,10 @@ import {
   type GeneratedBuild,
   undoBuildEquip,
 } from '@genshin-optimizer/zzz/db'
-import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
+import {
+  useDatabaseContext,
+  useInventoryLocked,
+} from '@genshin-optimizer/zzz/db-ui'
 import UndoIcon from '@mui/icons-material/Undo'
 import { Button, Typography } from '@mui/material'
 import { createContext, type ReactNode, useContext, useState } from 'react'
@@ -55,6 +58,7 @@ export function EquipSession({ children }: { children: ReactNode }) {
 export function UndoEquip() {
   const { t } = useTranslation(['page_optimize', 'charNames_gen'])
   const { last, undo, restored, error } = useContext(EquipContext)!
+  const locked = useInventoryLocked()
   if (restored)
     return (
       <Typography role="status" variant="body2">
@@ -69,6 +73,7 @@ export function UndoEquip() {
         variant="outlined"
         startIcon={<UndoIcon />}
         onClick={undo}
+        disabled={locked}
       >
         {t('undoEquip', {
           number: last.number,

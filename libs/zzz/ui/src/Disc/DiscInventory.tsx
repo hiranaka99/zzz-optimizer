@@ -13,6 +13,7 @@ import {
   useDatabaseContext,
   useDisplayDisc,
   useInventoryDiscs,
+  useInventoryLocked,
 } from '@genshin-optimizer/zzz/db-ui'
 import type { DiscFilterOption } from '@genshin-optimizer/zzz/util'
 import {
@@ -68,6 +69,7 @@ export function DiscInventory({
   const { t } = useTranslation(['disc', 'ui'])
   const { database } = useDatabaseContext()
   const labels = useDiscInventoryLabels()
+  const locked = useInventoryLocked()
   const { moveDisc, moveNotice } = useDiscMove()
   const discDisplayState = useDisplayDisc()
   const filterConfigs = useMemo(() => discFilterConfigs(), [])
@@ -273,7 +275,12 @@ export function DiscInventory({
           >
             {t('duplicates')}
           </Button>
-          <Button size="small" onClick={onAdd} startIcon={<AddIcon />}>
+          <Button
+            disabled={locked}
+            size="small"
+            onClick={onAdd}
+            startIcon={<AddIcon />}
+          >
             {t('addDisc')}
           </Button>
         </Stack>
@@ -307,7 +314,11 @@ export function DiscInventory({
                 {t('inventory.getStarted')}
               </Typography>
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-                <Button onClick={onAdd} startIcon={<AddIcon />}>
+                <Button
+                  disabled={locked}
+                  onClick={onAdd}
+                  startIcon={<AddIcon />}
+                >
                   {t('inventory.addOrScan')}
                 </Button>
                 <Button href="#/settings" variant="outlined" color="inherit">

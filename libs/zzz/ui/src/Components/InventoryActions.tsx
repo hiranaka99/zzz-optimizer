@@ -1,4 +1,5 @@
 import type { DiscSlotKey, LocationKey } from '@genshin-optimizer/zzz/consts'
+import { useInventoryLocked } from '@genshin-optimizer/zzz/db-ui'
 import EditIcon from '@mui/icons-material/Edit'
 import LockIcon from '@mui/icons-material/Lock'
 import LockOpenIcon from '@mui/icons-material/LockOpen'
@@ -36,6 +37,10 @@ const Actions = styled('div')(({ theme }) => ({
       '&:hover': { backgroundColor: theme.palette.info.dark },
     },
     '&:focus-visible': { outline: '2px solid currentColor' },
+    '&:disabled': {
+      opacity: theme.palette.action.disabledOpacity,
+      cursor: 'default',
+    },
   },
 }))
 
@@ -61,11 +66,13 @@ export function InventoryActions({
   labels: { locked: string; unlocked: string; edit: string }
 }) {
   const title = lock ? labels.locked : labels.unlocked
+  const locked = useInventoryLocked()
   return (
     <Actions>
       <div>
         <LocationAutocomplete
           {...equipment}
+          disabled={locked}
           aria-label={locationLabel}
           locKey={location}
           setLocKey={setLocation}
@@ -87,6 +94,7 @@ export function InventoryActions({
       {onEdit && (
         <button
           className="edit"
+          disabled={locked}
           type="button"
           onClick={onEdit}
           title={labels.edit}

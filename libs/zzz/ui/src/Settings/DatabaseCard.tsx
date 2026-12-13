@@ -10,7 +10,10 @@ import {
 } from '@genshin-optimizer/common/ui'
 import { range, shouldShowDevComponents } from '@genshin-optimizer/common/util'
 import { getSlotSummary, type SlotSummary } from '@genshin-optimizer/zzz/db'
-import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
+import {
+  useDatabaseContext,
+  useInventoryLocked,
+} from '@genshin-optimizer/zzz/db-ui'
 import ContentPasteIcon from '@mui/icons-material/ContentPaste'
 import Delete from '@mui/icons-material/Delete'
 import Download from '@mui/icons-material/Download'
@@ -23,6 +26,7 @@ import {
   Chip,
   Divider,
   Grid,
+  Stack,
   Typography,
 } from '@mui/material'
 import { useEffect } from 'react'
@@ -60,22 +64,30 @@ export function DatabaseCard() {
 function ActiveDataCard() {
   const { database } = useDatabaseContext()
   const { name, lastEdit } = useDataEntryBase(database.dbMeta)
+  const accountId = useDataEntryBase(
+    database.dbMeta,
+    () => database.liveImport.accountId
+  )
   const numChar = useDataManagerSize(database.chars)
   const numDiscs = useDataManagerSize(database.discs)
   const numWengines = useDataManagerSize(database.wengines)
   return (
     <DataCard
       index={database.dbIndex - 1}
-      summary={{ name, lastEdit, numChar, numDiscs, numWengines }}
+      summary={{ name, lastEdit, numChar, numDiscs, numWengines, accountId }}
     />
   )
 }
 
 function DataCard({ index, summary }: { index: number; summary: SlotSummary }) {
   const { databases, database: mainDB, setDatabase } = useDatabaseContext()
-  const { name, lastEdit, numChar, numDiscs, numWengines } = summary
+  const { name, lastEdit, numChar, numDiscs, numWengines, accountId } = summary
   const current = mainDB.dbIndex === index + 1
   const [uploadOpen, onOpen, onClose] = useBoolState()
+  const locked = useInventoryLocked(summary)
+  useEffect(() => {
+    if (locked) onClose()
+  }, [locked, onClose])
   const { t } = useTranslation('page_settings')
   const hasData = Boolean(numChar || numDiscs || numWengines)
   const copyToClipboard = () =>
@@ -87,11 +99,19 @@ function DataCard({ index, summary }: { index: number; summary: SlotSummary }) {
   const save = () => {
     const database = databases[index]
     database.toExtraLocalDB()
-    if (!current) setDatabase(index, database)
+    setDatabase(index, database)
   }
   const onDelete = () => {
-    if (!window.confirm(`Are you sure you want to delete "${name}"?`)) return
+    if (!window.confirm(t('DatabaseCard.confirmDelete', { name }))) return
+    if (!mainDB.isCurrent()) return
     databases[index].clear()
+    save()
+  }
+  function unlink() {
+    if (!mainDB.isCurrent()) return
+    const database = databases[index]
+    if (database.liveImport.accountId !== accountId) return
+    database.liveImport.unlink()
     save()
   }
 
@@ -120,7 +140,7 @@ function DataCard({ index, summary }: { index: number; summary: SlotSummary }) {
   }
 
   const onSwap = () => {
-    if (current) return
+    if (current || !mainDB.isCurrent()) return
     const database = databases[index]
     database.swapStorage(mainDB)
     setDatabase(index, database)
@@ -134,6 +154,7 @@ function DataCard({ index, summary }: { index: number; summary: SlotSummary }) {
       return
     const database = databases[index]
     const { addDevData } = await import('@genshin-optimizer/zzz/db/devData')
+    if (!mainDB.canEditInventory(database)) return
     const { discsAdded, wenginesAdded } = addDevData(database)
     if (!current) setDatabase(index, database)
     alert(t('DatabaseCard.addedDevData', { discsAdded, wenginesAdded }))
@@ -160,7 +181,7 @@ function DataCard({ index, summary }: { index: number; summary: SlotSummary }) {
           value={name}
           sx={{ borderRadius: 1, px: 1, flexGrow: 1 }}
           onChange={(nextName) => {
-            if (nextName === name) return
+            if (nextName === name || !mainDB.isCurrent()) return
             databases[index].dbMeta.set({ name: nextName })
             save()
           }}
@@ -182,6 +203,28 @@ function DataCard({ index, summary }: { index: number; summary: SlotSummary }) {
       </CardContent>
       <Divider />
       <CardContent>
+        {accountId && (
+          <Stack
+            direction="row"
+            spacing={1}
+            sx={{ alignItems: 'center', mb: 1 }}
+          >
+            <Typography
+              variant="body2"
+              sx={{ overflowWrap: 'anywhere', flexGrow: 1 }}
+            >
+              {t('liveImport.linked', { account: accountId })}
+            </Typography>
+            <Button size="small" color="secondary" onClick={unlink}>
+              {t('liveImport.unlink')}
+            </Button>
+          </Stack>
+        )}
+        {locked && (
+          <Typography variant="body2" sx={{ mb: 1 }}>
+            {t('liveImport.lockedInventory')}
+          </Typography>
+        )}
         <Box
           sx={{
             display: 'flex',
@@ -218,10 +261,13 @@ function DataCard({ index, summary }: { index: number; summary: SlotSummary }) {
                 </Button>
               </Grid>
               <Grid size={1}>
-                <ModalWrapper open={uploadOpen} onClose={onClose}>
-                  <UploadCard index={index} onReplace={onClose} />
-                </ModalWrapper>
+                {!locked && (
+                  <ModalWrapper open={uploadOpen} onClose={onClose}>
+                    <UploadCard index={index} onReplace={onClose} />
+                  </ModalWrapper>
+                )}
                 <Button
+                  disabled={locked}
                   fullWidth
                   component="span"
                   nativeButton={false}
@@ -255,7 +301,12 @@ function DataCard({ index, summary }: { index: number; summary: SlotSummary }) {
               </Grid>
               {shouldShowDevComponents && (
                 <Grid size={2}>
-                  <Button fullWidth color="warning" onClick={onAddDevData}>
+                  <Button
+                    disabled={locked}
+                    fullWidth
+                    color="warning"
+                    onClick={onAddDevData}
+                  >
                     Add Dev Data
                   </Button>
                 </Grid>

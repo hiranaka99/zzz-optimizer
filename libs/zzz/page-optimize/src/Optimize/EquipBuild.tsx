@@ -9,6 +9,7 @@ import {
 import {
   useCharacterContext,
   useDatabaseContext,
+  useInventoryLocked,
 } from '@genshin-optimizer/zzz/db-ui'
 import CheckIcon from '@mui/icons-material/Check'
 import CheckroomIcon from '@mui/icons-material/Checkroom'
@@ -63,7 +64,9 @@ export function EquipBuild({
   const { database } = useDatabaseContext()
   const { key } = useCharacterContext()!
   const { record } = useContext(EquipContext)!
+  const locked = useInventoryLocked()
   const [preview, setPreview] = useState<BuildEquipPlan>()
+  if (locked && preview) setPreview(undefined)
   const [lastAction, setLastAction] = useState<{
     build: GeneratedBuild
     result: ReturnType<typeof applyBuildEquip>
@@ -107,7 +110,8 @@ export function EquipBuild({
           size="small"
           variant={equipped ? 'outlined' : 'contained'}
           startIcon={equipped ? <CheckIcon /> : <CheckroomIcon />}
-          aria-disabled={equipped}
+          disabled={locked}
+          aria-disabled={equipped || locked}
           aria-label={t(
             equipped
               ? 'equippedBuild'
@@ -126,7 +130,7 @@ export function EquipBuild({
           {t(result === 'failed' ? 'equipFailed' : 'equipConflict')}
         </Typography>
       )}
-      {preview && (
+      {preview && !locked && (
         <Dialog
           open
           aria-labelledby={titleId}

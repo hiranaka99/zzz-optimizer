@@ -10,7 +10,10 @@ import {
   allCharacterRarityKeys,
   allSpecialtyKeys,
 } from '@genshin-optimizer/zzz/consts'
-import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
+import {
+  useDatabaseContext,
+  useInventoryLocked,
+} from '@genshin-optimizer/zzz/db-ui'
 import type { CharacterSortKey } from '@genshin-optimizer/zzz/ui/character'
 import {
   CharacterCard,
@@ -73,6 +76,7 @@ export default function PageCharacter() {
   const compact = useMediaQuery(theme.breakpoints.down('md'))
   const compactSort = useMediaQuery(theme.breakpoints.down('lg'))
   const { database } = useDatabaseContext()
+  const locked = useInventoryLocked()
   const navigate = useNavigate()
   const { state } = useLocation()
   const addButtonRef = useRef<HTMLButtonElement>(null)
@@ -132,12 +136,13 @@ export default function PageCharacter() {
       if (characterKey === null) return
       const character = database.chars.get(characterKey)
       if (!character) {
+        if (!database.canEditInventory()) return
         database.chars.getOrCreate(characterKey)
         pendingAddition.current = characterKey
       }
       navigate(`/characters/${characterKey}`)
     },
-    [database.chars, navigate]
+    [database, navigate]
   )
   const totalCharNum = charKeys.length
   const { specialtyType, attribute, rarity, sortType, ascending } =
@@ -210,6 +215,7 @@ export default function PageCharacter() {
   const addButton = (
     <Button
       ref={addButtonRef}
+      disabled={locked}
       size={totalCharNum ? 'small' : 'medium'}
       sx={{
         minHeight: { xs: 44, md: 32 },
@@ -244,7 +250,7 @@ export default function PageCharacter() {
       )}
       <CharacterSingleSelectionModal
         title={t('addNew')}
-        show={newCharacter}
+        show={newCharacter && !locked}
         onHide={() => setnewCharacter(false)}
         onSelect={editCharacter}
         newFirst={true}

@@ -1,6 +1,7 @@
 import type { ZzzDatabase } from './Database'
 
 export type SlotSummary = {
+  accountId?: string | undefined
   name: string
   lastEdit: number
   numChar: number
@@ -11,6 +12,7 @@ export type SlotSummary = {
 export function saveSlotSummary(db: ZzzDatabase) {
   const { name, lastEdit } = db.dbMeta.get()
   const summary: SlotSummary = {
+    accountId: db.liveImport.accountId,
     name,
     lastEdit,
     numChar: db.chars.size,
@@ -40,6 +42,8 @@ export function getSlotSummary(
       const summary: SlotSummary = JSON.parse(raw)
       if (
         typeof summary?.name === 'string' &&
+        (summary.accountId === undefined ||
+          typeof summary.accountId === 'string') &&
         Number.isFinite(summary.lastEdit) &&
         [summary.numChar, summary.numDiscs, summary.numWengines].every(
           (n) => Number.isSafeInteger(n) && n >= 0

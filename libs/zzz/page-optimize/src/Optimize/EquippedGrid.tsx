@@ -3,6 +3,7 @@ import {
   useCharacterContext,
   useDatabaseContext,
   useDiscs,
+  useInventoryLocked,
   useWengine,
 } from '@genshin-optimizer/zzz/db-ui'
 import { getCharStat } from '@genshin-optimizer/zzz/stats'
@@ -23,10 +24,12 @@ import { Suspense, useState } from 'react'
  */
 export function EquippedGrid({ onClick }: { onClick?: () => void }) {
   const { database } = useDatabaseContext()
+  const locked = useInventoryLocked()
   const character = useCharacterContext()!
   const discs = useDiscs(character.equippedDiscs)
   const wengine = useWengine(character.equippedWengine)
   const [slot, setSlot] = useState<DiscSlotKey | 'wengine'>()
+  if (locked && slot) setSlot(undefined)
   const close = () => setSlot(undefined)
   return (
     <Box
@@ -47,7 +50,9 @@ export function EquippedGrid({ onClick }: { onClick?: () => void }) {
     >
       <CompactWengineCard
         wengineId={wengine?.id}
-        onClick={wengine ? onClick : () => setSlot('wengine')}
+        onClick={
+          wengine ? onClick : locked ? undefined : () => setSlot('wengine')
+        }
       />
       <DiscSetCardCompact discs={discs} />
       {Object.entries(discs).map(([slotKey, disc]) => (
@@ -55,7 +60,7 @@ export function EquippedGrid({ onClick }: { onClick?: () => void }) {
           key={disc?.id || slotKey}
           disc={disc}
           slotKey={slotKey}
-          onClick={disc ? onClick : () => setSlot(slotKey)}
+          onClick={disc ? onClick : locked ? undefined : () => setSlot(slotKey)}
         />
       ))}
       <Suspense fallback={null}>

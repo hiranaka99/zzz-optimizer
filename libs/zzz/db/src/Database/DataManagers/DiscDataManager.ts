@@ -10,12 +10,21 @@ import type { ZzzDatabase } from '../Database'
 import { EquipmentDataManager } from '../DataManager'
 import type { ImportResult } from '../exim'
 
+export function discGroup({
+  setKey,
+  slotKey,
+  rarity,
+  mainStatKey,
+}: Pick<IDisc, 'setKey' | 'slotKey' | 'rarity' | 'mainStatKey'>) {
+  return [setKey, slotKey, rarity, mainStatKey].join(':')
+}
+
 // Keep IDs in inventory order and look up the current disc when matching.
 // Each scan owns its buckets, so consuming IDs never changes the inventory.
 function indexDiscCandidates(discs: readonly ICachedDisc[]) {
   const buckets = new Map<string, Set<string>>()
-  function candidatesFor({ setKey, rarity, slotKey, mainStatKey }: IDisc) {
-    const key = `${setKey}:${rarity}:${slotKey}:${mainStatKey}`
+  function candidatesFor(disc: IDisc) {
+    const key = discGroup(disc)
     let ids = buckets.get(key)
     if (!ids) {
       ids = new Set()
@@ -44,6 +53,8 @@ export class DiscDataManager extends EquipmentDataManager<
 
     // Check relations and update equipment
     const oldDisc = super.get(id)
+    if (oldDisc && discGroup(oldDisc) !== discGroup(newDisc))
+      this.database.liveImport.forget(id)
     if (newDisc.location !== oldDisc?.location) {
       const slotKey = newDisc.slotKey
       const prevChar = oldDisc?.location
@@ -113,6 +124,7 @@ export class DiscDataManager extends EquipmentDataManager<
   // Imports remap original IDs once, after all collisions have been resolved.
   private merging = false
   override remove(key: string, notify = true): ICachedDisc | undefined {
+    if (!this.database.canEditInventory()) return
     if (!this.merging && this.get(key))
       this.database.generatedBuildList.remapDiscIds(new Map([[key, undefined]]))
     const disc = super.remove(key, notify)
@@ -315,24 +327,15 @@ export class DiscDataManager extends EquipmentDataManager<
     editorDisc: IDisc,
     idList: Iterable<string> = this.keys
   ): { duplicated: ICachedDisc[]; upgraded: ICachedDisc[] } {
-    const {
-      setKey,
-      rarity,
-      level = 0,
-      slotKey,
-      mainStatKey,
-      substats = [],
-    } = editorDisc
+    const { level = 0, substats = [] } = editorDisc
+    const group = discGroup(editorDisc)
 
     const candidates: ICachedDisc[] = []
     for (const id of idList) {
       const candidate = this.get(id)
       if (
         candidate &&
-        setKey === candidate.setKey &&
-        rarity === candidate.rarity &&
-        slotKey === candidate.slotKey &&
-        mainStatKey === candidate.mainStatKey &&
+        discGroup(candidate) === group &&
         level >= candidate.level &&
         substats.every(
           (substat, i) =>

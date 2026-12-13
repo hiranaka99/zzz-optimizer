@@ -15,11 +15,9 @@ export function useDatabases<DB extends Database>(
   newTabKey: string,
   storageType?: StorageType
 ) {
-  const [slots, setSlots] = useState(() => {
-    localStorage.removeItem(newTabKey)
-    localStorage.setItem(newTabKey, 'debug')
+  function load(active: number) {
     return ([1, 2, 3, 4] as const).map((index) => {
-      if (index === dbIndex) {
+      if (index === active) {
         const db = new DatabaseClass(
           index,
           new DBLocalStorage(localStorage, storageType)
@@ -44,6 +42,11 @@ export function useDatabases<DB extends Database>(
         return db
       }
     })
+  }
+  const [slots, setSlots] = useState(() => {
+    localStorage.removeItem(newTabKey)
+    localStorage.setItem(newTabKey, 'debug')
+    return load(dbIndex)
   })
 
   // Keep the indexed Settings API, but copy loaders instead of reading every
@@ -60,5 +63,9 @@ export function useDatabases<DB extends Database>(
       current.map((get, i) => (i === index ? () => db : get))
     )
   }, [])
-  return [databases, setDatabase] as const
+  return [
+    databases,
+    setDatabase,
+    (active: number) => setSlots(load(active)),
+  ] as const
 }

@@ -65,9 +65,32 @@ export class EquipmentDataManager<
   CacheValue extends StorageValue,
   StorageValue,
 > extends DataManager<string, DataKey, CacheValue, StorageValue> {
+  // Check before toCache, which can move the previous occupant or change a
+  // live ID mapping. Only local flag changes may pass on a linked inventory.
+  protected override setValidated(
+    id: string,
+    value: StorageValue,
+    reason: 'new' | 'update'
+  ) {
+    if (!this.database.isCurrent()) return false
+    if (!this.database.canEditInventory()) {
+      const old = this.storedValue(id)
+      if (!old) return false
+      const inventory = (item: StorageValue) =>
+        JSON.stringify({ ...old, ...item, lock: undefined, trash: undefined })
+      if (inventory(old) !== inventory(value)) return false
+    }
+    return super.setValidated(id, value, reason)
+  }
+
   // Undo must survive edits such as locking an item, but never a deletion
   // followed by a new item with the same ID and attributes.
   private readonly identities = new Map<string, symbol>()
+  override copyFrom(source: this) {
+    super.copyFrom(source)
+    for (const id of this.identities.keys())
+      if (!this.get(id)) this.identities.delete(id)
+  }
   identity(id: string) {
     const current = this.identities.get(id)
     if (current) return current
@@ -76,6 +99,7 @@ export class EquipmentDataManager<
     return token
   }
   override remove(id: string, notify = true) {
+    this.database.liveImport.forget(id)
     this.identities.delete(id)
     return super.remove(id, notify)
   }

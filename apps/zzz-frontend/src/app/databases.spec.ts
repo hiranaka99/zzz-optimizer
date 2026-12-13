@@ -134,6 +134,85 @@ it('defers the active backup until idle and flushes later edits on page hide', (
   app.unmount()
 })
 
+it('keeps new work in a slot when an older tab closes before the storage notification', () => {
+  populate(1)
+  const standby = openApp()
+  const owner = openApp()
+  saveBuild(owner.result.current.database)
+  owner.unmount()
+  standby.unmount()
+  expectSavedBuild(recover(1))
+})
+
+it.each(['idle', 'pagehide'])(
+  'does not back up a previous tab’s stale inventory on %s after a slot switch',
+  (event) => {
+    populate(1)
+    vi.useFakeTimers()
+    const standby = openApp()
+    const owner = openApp()
+    const { database, databases, setDatabase } = owner.result.current
+    saveBuild(database)
+    act(() => {
+      databases[1].swapStorage(database)
+      setDatabase(1, databases[1])
+    })
+    owner.unmount()
+    if (event === 'idle') vi.runOnlyPendingTimers()
+    else window.dispatchEvent(new Event('pagehide'))
+    expectSavedBuild(recover(1))
+    expect(summary(recover(2))).toEqual(['Inventory 2', 1, 2, 1])
+    standby.unmount()
+  }
+)
+
+it('rejects late solver results before and after a tab refresh or slot swap', async () => {
+  populate(1)
+  const owner = openApp()
+  const { database, databases, setDatabase } = owner.result.current
+  const config = database.optConfigs.new({})
+  await Promise.resolve()
+  const standby = openApp()
+  const old = standby.result.current.database
+  const save = (db: ZzzDatabase) =>
+    db.optConfigs.newOrSetGeneratedBuildList(config, {
+      buildDate: 12345,
+      builds: [],
+    })
+  expect(save(database)).toBe(true)
+  expect(save(old)).toBe(false)
+  act(() => window.dispatchEvent(new Event('pageshow')))
+  expect(save(old)).toBe(false)
+  const refreshed = standby.result.current.database
+  act(() => {
+    databases[1].swapStorage(database)
+    setDatabase(1, databases[1])
+  })
+  expect(save(refreshed)).toBe(false)
+  expect(save(database)).toBe(false)
+  expect(
+    new ZzzDatabase(2, new DBLocalStorage(localStorage)).generatedBuildList.size
+  ).toBe(0)
+  standby.unmount()
+  owner.unmount()
+})
+
+it('does not treat a missing active slot during a storage reset as slot one for solver saves', () => {
+  const app = openApp()
+  const { database } = app.result.current
+  const config = database.optConfigs.new({})
+  localStorage.removeItem('zzz_dbIndex')
+  const before = { ...localStorage }
+  expect(
+    database.optConfigs.newOrSetGeneratedBuildList(config, {
+      buildDate: 12345,
+      builds: [],
+    })
+  ).toBe(false)
+  expect({ ...localStorage }).toEqual(before)
+  app.unmount()
+})
+
 it('retries a failed backup before releasing live storage to another slot', () => {
   populate(1)
   const app = openApp()

@@ -5,6 +5,7 @@ import {
   useCharacter,
   useCharacterContext,
   useDatabaseContext,
+  useInventoryLocked,
 } from '@genshin-optimizer/zzz/db-ui'
 import { getCharStat } from '@genshin-optimizer/zzz/stats'
 import {
@@ -52,6 +53,7 @@ export function CharacterEditorContent({
   onClose,
 }: CharacterDisplayCardProps) {
   const character = useCharacter(characterKey)
+  const locked = useInventoryLocked()
   if (!character) return null
 
   return (
@@ -60,7 +62,8 @@ export function CharacterEditorContent({
       sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}
     >
       <CharacterContext.Provider value={character}>
-        <Content onClose={onClose} />
+        {/* Reset open menus and portaled edit dialogs when the link changes. */}
+        <Content key={String(locked)} onClose={onClose} />
       </CharacterContext.Provider>
     </CardContent>
   )
@@ -77,7 +80,8 @@ const charCardConfig = {
 }
 
 export function Content({ onClose }: { onClose?: () => void }) {
-  const { t } = useTranslation('page_characters')
+  const { t } = useTranslation(['page_characters', 'page_settings'])
+  const locked = useInventoryLocked()
   const { database } = useDatabaseContext()
   const character = useCharacterContext()!
   const { key: characterKey, equippedDiscs, equippedWengine } = character
@@ -102,9 +106,11 @@ export function Content({ onClose }: { onClose?: () => void }) {
         }}
       >
         <Typography variant="body2" sx={{ flex: '1 1 16rem' }}>
-          {t('characterEditor.localSave')}
+          {locked
+            ? t('page_settings:liveImport.lockedInventory')
+            : t('characterEditor.localSave')}
         </Typography>
-        <DeleteCharacterButton characterKey={characterKey} />
+        <DeleteCharacterButton characterKey={characterKey} disabled={locked} />
         {onClose && (
           <Button
             onClick={onClose}
@@ -126,100 +132,109 @@ export function Content({ onClose }: { onClose?: () => void }) {
           alignItems: 'start',
         }}
       >
-        <CardThemed
+        <Box
+          component="fieldset"
+          disabled={locked}
           sx={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 1,
-            pb: 1,
+            display: 'contents',
+            '&:disabled button:disabled': { opacity: 0.5 },
           }}
         >
-          <CharacterCard
-            characterKey={characterKey}
-            charCardConfig={charCardConfig}
-          />
-          <Box sx={{ px: 1 }}>
-            <LevelSelect
-              focusMenu
-              level={character.level}
-              milestone={character.promotion}
-              setBoth={({ level, milestone }) =>
-                database.chars.set(characterKey, {
-                  level,
-                  promotion: milestone,
-                })
-              }
+          <CardThemed
+            sx={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 1,
+              pb: 1,
+            }}
+          >
+            <CharacterCard
+              characterKey={characterKey}
+              charCardConfig={charCardConfig}
             />
-          </Box>
-          <Box sx={{ px: 1 }}>
-            {hasPotential && (
-              <PotentialSelect
-                potential={character.potential}
-                setPotential={(potential) =>
+            <Box sx={{ px: 1 }}>
+              <LevelSelect
+                focusMenu
+                level={character.level}
+                milestone={character.promotion}
+                setBoth={({ level, milestone }) =>
                   database.chars.set(characterKey, {
-                    potential,
+                    level,
+                    promotion: milestone,
                   })
                 }
               />
-            )}
-          </Box>
-          <CharacterCompactMindscapeSelector
-            characterKey={characterKey}
-            mindscape={character.mindscape}
-            setMindscape={(mindscape) =>
-              database.chars.set(characterKey, {
-                mindscape,
-              })
-            }
-          />
-        </CardThemed>
-        <Box
-          sx={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 2,
-            gridColumn: { md: 2 },
-            gridRow: { md: '1 / span 2' },
-          }}
-        >
-          <Box
-            role="group"
-            aria-label={t('characterEditor.skills')}
-            sx={{
-              display: 'grid',
-              gap: 1,
-              gridTemplateColumns:
-                'repeat(auto-fit, minmax(min(100%, 13.5rem), 1fr))',
-            }}
-          >
-            {allSkillKeys.map((sk) => (
-              <SkillDropdown key={sk} skillKey={sk} />
-            ))}
-            <CoreDropdown />
-          </Box>
-          <EquippedGrid
-            setWengine={(id) => {
-              if (!id) {
-                equippedWengine &&
-                  database.wengines.set(equippedWengine, { location: '' })
-              } else {
-                database.wengines.set(id, {
-                  location: characterKey,
+            </Box>
+            <Box sx={{ px: 1 }}>
+              {hasPotential && (
+                <PotentialSelect
+                  potential={character.potential}
+                  setPotential={(potential) =>
+                    database.chars.set(characterKey, {
+                      potential,
+                    })
+                  }
+                />
+              )}
+            </Box>
+            <CharacterCompactMindscapeSelector
+              characterKey={characterKey}
+              mindscape={character.mindscape}
+              setMindscape={(mindscape) =>
+                database.chars.set(characterKey, {
+                  mindscape,
                 })
               }
+            />
+          </CardThemed>
+          <Box
+            sx={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 2,
+              gridColumn: { md: 2 },
+              gridRow: { md: '1 / span 2' },
             }}
-            setDisc={(slotKey, id) => {
-              if (!id)
-                equippedDiscs[slotKey] &&
-                  database.discs.set(equippedDiscs[slotKey], {
-                    location: '',
+          >
+            <Box
+              role="group"
+              aria-label={t('characterEditor.skills')}
+              sx={{
+                display: 'grid',
+                gap: 1,
+                gridTemplateColumns:
+                  'repeat(auto-fit, minmax(min(100%, 13.5rem), 1fr))',
+              }}
+            >
+              {allSkillKeys.map((sk) => (
+                <SkillDropdown key={sk} skillKey={sk} />
+              ))}
+              <CoreDropdown />
+            </Box>
+            <EquippedGrid
+              setWengine={(id) => {
+                if (!id) {
+                  equippedWengine &&
+                    database.wengines.set(equippedWengine, { location: '' })
+                } else {
+                  database.wengines.set(id, {
+                    location: characterKey,
                   })
-              else
-                database.discs.set(id, {
-                  location: characterKey,
-                })
-            }}
-          />
+                }
+              }}
+              setDisc={(slotKey, id) => {
+                if (!id)
+                  equippedDiscs[slotKey] &&
+                    database.discs.set(equippedDiscs[slotKey], {
+                      location: '',
+                    })
+                else
+                  database.discs.set(id, {
+                    location: characterKey,
+                  })
+              }}
+            />
+          </Box>
         </Box>
         <CharStatsDisplay />
       </Box>

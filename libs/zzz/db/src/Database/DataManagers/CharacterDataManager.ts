@@ -20,6 +20,19 @@ export class CharacterDataManager extends DataManager<
   override validate(obj: unknown) {
     return parseCharacter(obj)
   }
+  protected override setValidated(
+    key: CharacterKey,
+    value: ICharacter,
+    reason: 'new' | 'update'
+  ) {
+    // Planning may introduce a teammate who isn't in the captured roster.
+    if (
+      !this.database.isCurrent() ||
+      (this.get(key) && !this.database.canEditInventory())
+    )
+      return false
+    return super.setValidated(key, value, reason)
+  }
 
   override toCache(storageObj: ICharacter, id: CharacterKey): ICachedCharacter {
     const oldChar = this.get(id)
@@ -120,6 +133,7 @@ export class CharacterDataManager extends DataManager<
   }
 
   override remove(key: CharacterKey): ICachedCharacter | undefined {
+    if (!this.database.canEditInventory()) return
     const char = this.get(key)
     if (!char) return undefined
     for (const discKey of Object.values(char.equippedDiscs)) {

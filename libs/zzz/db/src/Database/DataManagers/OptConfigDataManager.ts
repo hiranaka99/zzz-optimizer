@@ -202,6 +202,7 @@ export class OptConfigDataManager extends DataManager<
     const linked = existing
       ? undefined
       : { ...optConfig, generatedBuildListId: id }
+    if (!this.database.isActive()) return false
     lists.saveStorageEntry(id, result)
     if (linked) {
       try {

@@ -21,6 +21,7 @@ import { TeamDataManager } from './DataManagers/TeamDataManager'
 import { WengineDataManager } from './DataManagers/WengineDataManager'
 import type { ImportResult } from './exim'
 import { newImportResult } from './exim'
+import { LiveImport } from './liveImport/reconciliation'
 import { currentDBVersion, migrateStorage, migrateZOOD } from './migrate'
 import { saveSlotSummary } from './slotSummary'
 
@@ -33,6 +34,7 @@ function prepareUpload(input: IZZZDatabase) {
 }
 
 export class ZzzDatabase extends Database {
+  readonly liveImport: LiveImport
   discs: DiscDataManager
   chars: CharacterDataManager
   teams: TeamDataManager
@@ -93,6 +95,7 @@ export class ZzzDatabase extends Database {
     this.displayDisc = new DisplayDiscEntry(this)
     this.displayCharacter = new DisplayCharacterEntry(this)
     this.displayWengine = new DisplayWengineEntry(this)
+    this.liveImport = new LiveImport(this, () => this.cloneForPreview())
 
     const markEdited = () => this.dbMeta.markEdited()
     this.discs.followAny(markEdited)
@@ -124,6 +127,7 @@ export class ZzzDatabase extends Database {
   }
 
   clear() {
+    this.liveImport.reset()
     this.dbMeta.batchEdits(() => {
       this.dataManagers.forEach((dm) => dm.clear())
       this.dataEntries.forEach((de) => de.clear())
@@ -153,6 +157,7 @@ export class ZzzDatabase extends Database {
     const merge = this.discs.prepareImport(discs)
     return (keepNotInImport: boolean, ignoreDups: boolean) => {
       const importedDatabase = this.cloneForPreview()
+      importedDatabase.liveImport.copyFrom(this.liveImport)
       const importResult = importedDatabase.applyImport(
         structuredClone(rest),
         keepNotInImport,
@@ -235,10 +240,12 @@ export class ZzzDatabase extends Database {
     return result
   }
   clearStorage() {
+    this.liveImport.clearStorage()
     this.dataManagers.map((dm) => dm.clearStorage())
     this.dataEntries.map((de) => de.clearStorage())
   }
   saveStorage() {
+    this.liveImport.saveStorage()
     this.dataManagers.map((dm) => dm.saveStorage())
     this.dataEntries.map((de) => de.saveStorage())
     this.storage.setDBVersion(this.dbVer)
@@ -260,11 +267,33 @@ export class ZzzDatabase extends Database {
     other.saveStorage()
   }
   private cancelBackup?: () => void
-  flushBackup = () => {
-    if (this.cancelBackup) this.toExtraLocalDB()
+  // Storage events can arrive after a click, a socket frame or pagehide.
+  isCurrent = () => true
+  // A swapped-out instance can still be edited as an inactive slot, but
+  // late solver callbacks must never save through it.
+  private active = true
+  isActive() {
+    return (
+      this.active &&
+      this.isCurrent() &&
+      this.storage.getString(this.storage.dbIndexKey) === String(this.dbIndex)
+    )
   }
-  watchBackup() {
+  liveImportEnabled = () => false
+  canEditInventory(slot: ZzzDatabase = this) {
+    return (
+      this.isCurrent() &&
+      !(slot.liveImport.accountId && this.liveImportEnabled())
+    )
+  }
+  flushBackup = () => {
+    if (this.cancelBackup && this.isActive()) this.toExtraLocalDB()
+  }
+  watchBackup(cache?: { current: () => boolean; publish: () => void }) {
+    this.active = true
     const liveStorage = this.storage
+    if (cache)
+      this.isCurrent = () => this.storage === liveStorage && cache.current()
     const schedule = () => {
       if (this.cancelBackup) return
       if (window.requestIdleCallback) {
@@ -277,9 +306,13 @@ export class ZzzDatabase extends Database {
         this.cancelBackup = () => window.clearTimeout(id)
       }
     }
+    const edited = () => {
+      cache?.publish()
+      schedule()
+    }
     const unfollow = [
-      ...this.dataManagers.map((manager) => manager.followAny(schedule)),
-      ...this.dataEntries.map((entry) => entry.follow(schedule)),
+      ...this.dataManagers.map((manager) => manager.followAny(edited)),
+      ...this.dataEntries.map((entry) => entry.follow(edited)),
     ]
     window.addEventListener('pagehide', this.flushBackup)
     schedule()
@@ -288,12 +321,14 @@ export class ZzzDatabase extends Database {
       unfollow.forEach((stop) => stop())
       // Replaced imports relinquish live storage to the new database.
       if (this.storage === liveStorage) this.flushBackup()
+      else this.isCurrent = () => true
+      this.active = false
       this.cancelBackup?.()
       this.cancelBackup = undefined
     }
   }
   override toExtraLocalDB() {
-    const key = `zzz_extraDatabase_${this.storage.getDBIndex()}`
+    const key = `zzz_extraDatabase_${this.dbIndex}`
     // Include only managed entries. The live store also holds other slots,
     // and team or build changes do not necessarily update dbMeta.lastEdit.
     const snapshot: Record<string, string> = {}
@@ -310,7 +345,10 @@ export class ZzzDatabase extends Database {
     } catch {
       // The live inventory can replace a missing or unreadable backup.
     }
-    if (!unchanged) localStorage.setItem(key, compressToB64Gzip(snapshot))
+    // Compression of a large inventory may outlast another tab's edit.
+    const compressed = unchanged ? undefined : compressToB64Gzip(snapshot)
+    if (!this.isCurrent()) return
+    if (compressed !== undefined) localStorage.setItem(key, compressed)
     // Keep a failed write pending so another swap cannot discard live edits.
     this.cancelBackup?.()
     this.cancelBackup = undefined

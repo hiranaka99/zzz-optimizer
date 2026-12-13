@@ -172,7 +172,8 @@ const IdleLocation = styled('div')(({ theme }) => ({
 
 function InventoryLocation(props: InputProps) {
   const [active, setActive] = useState<'keyboard' | 'pointer' | null>(null)
-  if (active) {
+  if (active && props.disabled) setActive(null)
+  if (active && !props.disabled) {
     return (
       <LocationInput
         {...props}
@@ -189,7 +190,7 @@ function InventoryLocation(props: InputProps) {
   return (
     <IdleLocation
       onMouseDown={(event) => {
-        if (event.button !== 0) return
+        if (event.button !== 0 || props.disabled) return
         event.preventDefault()
         setActive('pointer')
       }}
@@ -197,6 +198,7 @@ function InventoryLocation(props: InputProps) {
       {toImg(locKey)}
       <input
         role="combobox"
+        disabled={props.disabled}
         aria-label={props['aria-label']}
         aria-expanded={false}
         aria-autocomplete="list"

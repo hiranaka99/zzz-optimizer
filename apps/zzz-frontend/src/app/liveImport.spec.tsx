@@ -1,0 +1,1011 @@
+import { DBLocalStorage } from '@genshin-optimizer/common/database'
+import { type LiveSnapshot, ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import initial from '@genshin-optimizer/zzz/db/liveImport/examples/01-initial-connection.json'
+import late from '@genshin-optimizer/zzz/db/liveImport/examples/02-late-connection.json'
+import swap from '@genshin-optimizer/zzz/db/liveImport/examples/03-equipment-swap-and-unequip.json'
+import upgrade from '@genshin-optimizer/zzz/db/liveImport/examples/04-upgrade-and-progression.json'
+import removal from '@genshin-optimizer/zzz/db/liveImport/examples/05-confirmed-removal.json'
+import gap from '@genshin-optimizer/zzz/db/liveImport/examples/06-interrupted-capture-and-resync.json'
+import change from '@genshin-optimizer/zzz/db/liveImport/examples/07-new-login-and-account-switch.json'
+import tabs from '@genshin-optimizer/zzz/db/liveImport/examples/08-competing-tabs-and-handover.json'
+import invalid from '@genshin-optimizer/zzz/db/liveImport/examples/09-invalid-messages.json'
+import {
+  connectLiveImport,
+  DatabaseProvider,
+  LiveImportProvider,
+  type LiveImportState,
+  useDatabaseContext,
+} from '@genshin-optimizer/zzz/db-ui'
+import PageSettings from '@genshin-optimizer/zzz/page-settings'
+import { theme } from '@genshin-optimizer/zzz/theme'
+import { ThemeProvider } from '@mui/material'
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  within,
+} from '@testing-library/react'
+import { createInstance } from 'i18next'
+import { I18nextProvider } from 'react-i18next'
+import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import discNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/discNames_gen.json'
+import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
+import page_settings from '../../../../libs/zzz/localization/assets/locales/en/page_settings.json'
+
+class Fetcher {
+  static sockets: Fetcher[] = []
+  onmessage?: (event: { data: unknown }) => void
+  onclose?: (event: { code: number }) => void
+  closed?: number
+  sent: unknown[] = []
+  constructor(readonly url: string) {
+    Fetcher.sockets.push(this)
+  }
+  send(data: string) {
+    this.sent.push(JSON.parse(data))
+  }
+  close(code = 1000) {
+    this.closed = code
+  }
+  emit(...messages: unknown[]) {
+    for (const message of messages)
+      this.onmessage?.({ data: JSON.stringify(message) })
+  }
+}
+
+function connect(origin = 'http://localhost:4200') {
+  vi.stubGlobal('WebSocket', Fetcher)
+  let state: LiveImportState
+  const index = Fetcher.sockets.length
+  const stop = connectLiveImport(origin, (next) => {
+    state = next
+  })
+  return { state: () => state, stop, socket: () => Fetcher.sockets[index] }
+}
+
+afterEach(() => {
+  // Unmounting flushes pending slot backups.
+  cleanup()
+  localStorage.clear()
+  Fetcher.sockets = []
+  vi.unstubAllGlobals()
+  vi.useRealTimers()
+})
+
+function serverMessages(example: {
+  steps: { direction: string; message: unknown }[]
+}) {
+  return example.steps
+    .filter((step) => step.direction === 'server_to_client')
+    .map((step) => step.message)
+}
+const login = serverMessages(initial)
+
+it('waits for complete verified inventory before offering review', () => {
+  const { socket, state } = connect()
+  expect(socket().url).toBe('ws://127.0.0.1:23314/ws')
+  expect(state().status).toBe('connecting')
+  socket().emit(...login.slice(0, 3))
+  expect(state().status).toBe('waitingForLogin')
+  socket().emit(...login.slice(3, -1))
+  expect(state()).toEqual({ status: 'waitingForInventory' })
+  socket().emit(login.at(-1))
+  expect(state()).toEqual({ status: 'reviewRequired', snapshot: login.at(-1) })
+})
+
+it.each(invalid.cases.filter((c) => c.direction === 'server_to_client'))(
+  'rejects $name before delivery',
+  ({ message }) => {
+    const { socket, state } = connect()
+    socket().emit(...login.slice(0, -1), {
+      ...message,
+      runId: initial.steps[0].message.runId,
+    })
+    expect(state()).toEqual({ status: 'invalidMessage' })
+    expect(socket().closed).toBe(4001)
+  }
+)
+
+it('folds equipment swaps, upgrades and removals atomically by ID, ignoring duplicates', () => {
+  const { socket, state } = connect()
+  socket().emit(...login, ...serverMessages(swap))
+  expect(state().snapshot?.discs.map((d) => d.location)).toEqual([
+    'Anby',
+    'Nekomata',
+    '',
+    '',
+  ])
+  expect(state().snapshot?.wengines.map((w) => w.location)).toEqual([
+    '',
+    'Nekomata',
+    '',
+    '',
+  ])
+  socket().emit(...serverMessages(upgrade))
+  const upgraded = state().snapshot!
+  expect(upgraded.agents[1]).toMatchObject({ level: 60, promotion: 5 })
+  expect(upgraded.agents[1]).not.toHaveProperty('potential')
+  expect(upgraded.wengines[1]).toMatchObject({ level: 60, phase: 3 })
+  expect(upgraded.discs[3].level).toBe(15)
+  socket().emit(
+    ...serverMessages(swap),
+    ...serverMessages(upgrade),
+    login.at(-1)
+  )
+  expect(state().snapshot).toBe(upgraded)
+  socket().emit(...serverMessages(removal))
+  expect(state().snapshot?.discs.map((d) => d.id)).toEqual([
+    'disc:100',
+    'disc:101',
+  ])
+  expect(state().snapshot?.wengines.map((w) => w.id)).toEqual([
+    'wengine:55',
+    'wengine:56',
+    'wengine:57',
+  ])
+})
+
+const [missed, request, fresh, stale, , unavailable] = gap.steps.map(
+  (s) => s.message
+)
+
+it('requests one full resync after a gap, ignoring intervening deltas and old snapshots', () => {
+  const { socket, state } = connect()
+  socket().emit(...login, missed, missed, ...serverMessages(swap), login.at(-1))
+  expect(socket().sent).toEqual([request])
+  expect(state()).toEqual({ status: 'resyncing' })
+  socket().emit(fresh)
+  expect(state()).toEqual({ status: 'reviewRequired', snapshot: fresh })
+})
+
+const changed = serverMessages(change)
+
+it('keeps stale capture blocked until a new login and rejects delayed messages from the old session', () => {
+  const { socket, state } = connect()
+  socket().emit(...login, stale, unavailable, ...login.slice(-2), fresh)
+  expect(state()).toEqual({ status: 'outOfDate' })
+  socket().emit(...changed.slice(0, 2), fresh)
+  expect(state()).toEqual({ status: 'waitingForInventory' })
+  socket().emit(...changed.slice(2), stale, fresh, missed)
+  expect(state().snapshot).toMatchObject({
+    captureSession: 2,
+    seq: 2,
+    account: { id: 'Europe:20000002' },
+  })
+})
+
+it('discards standby inventory and requires a fresh snapshot after promotion across sites', () => {
+  const first = connect()
+  const second = connect('http://localhost:4300')
+  const messages = tabs.steps.map((s) => s.message)
+  first.socket().emit(...messages.slice(0, 4))
+  expect(first.state().snapshot?.seq).toBe(1)
+  second
+    .socket()
+    .emit(...messages.slice(4, 7), messages[9], messages[3], messages[7])
+  expect(second.state()).toEqual({
+    status: 'standby',
+    activeOrigin: 'http://localhost:4200',
+  })
+  expect(second.socket().sent).toEqual([])
+  first.socket().emit(messages[7], messages[11], messages[14])
+  expect(first.state()).toEqual({
+    status: 'standby',
+    activeOrigin: 'http://localhost:4300',
+  })
+  second.socket().emit(messages[12])
+  expect(second.state()).toEqual({ status: 'waitingForInventory' })
+  second.socket().emit(...messages.slice(13))
+  expect(second.state().snapshot?.seq).toBe(3)
+})
+
+it('requires a ready status and the announced account, run and sequence for a late connection', () => {
+  const { socket, state } = connect('http://localhost:4300')
+  const [hello, lease, ready, snapshot, delta] = late.steps.map(
+    (s) => s.message
+  )
+  socket().emit(hello, lease, snapshot)
+  expect(state().snapshot).toBeUndefined()
+  socket().emit(ready, { ...snapshot, seq: 2 })
+  expect(state().snapshot).toBeUndefined()
+  socket().emit(snapshot, delta)
+  expect(state().snapshot?.seq).toBe(4)
+  socket().emit({
+    ...delta,
+    baseSeq: 4,
+    seq: 5,
+    account: change.steps[0].message.account,
+  })
+  expect(state()).toEqual({ status: 'invalidMessage' })
+  const other = connect('http://localhost:4300')
+  other.socket().emit(hello, lease, ready, { ...snapshot, runId: 'other' })
+  expect(other.state()).toEqual({ status: 'invalidMessage' })
+})
+
+it('retries through startup and reconnects without reviving an obsolete login or old socket', () => {
+  vi.useFakeTimers()
+  const { socket, state, stop } = connect()
+  socket().onclose?.({ code: 1006 })
+  expect(state()).toEqual({ status: 'disconnected' })
+  vi.advanceTimersToNextTimer()
+  const next = Fetcher.sockets[1]
+  next.emit(...login, ...changed.slice(0, 3))
+  expect(state().snapshot?.seq).toBe(1)
+  next.onclose?.({ code: 1001 })
+  expect(state().snapshot).toBeUndefined()
+  vi.advanceTimersToNextTimer()
+  const reconnected = Fetcher.sockets[2]
+  reconnected.emit(...login)
+  next.emit(changed[2])
+  expect(state().snapshot).toBeUndefined()
+  reconnected.emit(...changed)
+  expect(state().snapshot?.seq).toBe(2)
+  stop()
+  expect(reconnected.closed).toBe(1000)
+  reconnected.onclose?.({ code: 1000 })
+  vi.runAllTimers()
+  expect(Fetcher.sockets.length).toBe(3)
+})
+
+it.each([
+  ['{', 'invalidMessage', 4001],
+  [new Blob(), 'invalidMessage', 1003],
+  ['{"protocolVersion":2,"type":"pong"}', 'incompatible', 4000],
+  ['{"protocolVersion":1,"type":"pong","extra":true}', 'invalidMessage', 4001],
+] as const)(
+  'rejects invalid frames and ignores subsequent data (%s)',
+  (data, status, code) => {
+    const { socket, state } = connect()
+    socket().onmessage?.({ data })
+    socket().emit(...login)
+    expect(state()).toEqual({ status })
+    expect(socket().closed).toBe(code)
+  }
+)
+
+it.each([
+  'https://localhost:4200',
+  'http://127.0.0.1:4300',
+  'http://localhost:4300/',
+  'http://localhost:4201',
+])('never connects from %s', (origin) => {
+  expect(connect(origin).state()).toEqual({ status: 'unsupported' })
+  expect(Fetcher.sockets).toHaveLength(0)
+})
+
+it('retains the login requirement after reconnect until a new capture, even if the old one reports ready', () => {
+  vi.useFakeTimers()
+  const { socket, state } = connect()
+  socket().emit(...login, stale)
+  socket().onclose?.({ code: 1006 })
+  vi.advanceTimersToNextTimer()
+  const reconnected = Fetcher.sockets[1]
+  reconnected.emit(...login)
+  expect(state()).toEqual({ status: 'outOfDate' })
+  reconnected.emit(
+    {
+      ...change.steps[0].message,
+      state: 'unverifiable_account',
+      account: {
+        status: 'unverifiable',
+        reason: 'missing_account_uid',
+        message: 'Missing UID',
+      },
+    },
+    ...changed
+  )
+  expect(state()).toEqual({ status: 'unverifiable' })
+})
+
+it('withdraws active data on Fetcher errors and explains incompatible versions', () => {
+  const { socket, state } = connect()
+  socket().emit(...login, unavailable)
+  expect(state()).toEqual({ status: 'outOfDate' })
+  socket().emit({
+    ...unavailable,
+    code: 'incompatible_version',
+    fatal: true,
+    closeCode: 4000,
+  })
+  expect(state()).toEqual({ status: 'incompatible' })
+  const other = connect()
+  other.socket().onclose?.({ code: 4000 })
+  expect(other.state()).toEqual({ status: 'incompatible' })
+})
+
+it('keeps the gap sequence floor through reconnect, but accepts a new run at sequence one', () => {
+  vi.useFakeTimers()
+  const { socket, state } = connect()
+  socket().emit(...login, missed)
+  socket().onclose?.({ code: 1006 })
+  vi.advanceTimersToNextTimer()
+  const reconnected = Fetcher.sockets[1]
+  reconnected.emit(...login)
+  expect(state().snapshot).toBeUndefined()
+  reconnected.emit(fresh)
+  expect(state().snapshot?.seq).toBe(3)
+  reconnected.onclose?.({ code: 1001 })
+  vi.advanceTimersToNextTimer()
+  Fetcher.sockets[2].emit(...serverMessages(tabs).slice(0, 4))
+  expect(state().snapshot?.seq).toBe(1)
+})
+
+it('rejects a changed identity within the same login, including during initial capture', () => {
+  const { socket, state } = connect()
+  socket().emit(
+    ...login.slice(0, -2),
+    { ...change.steps[1].message, captureSession: 1 },
+    { ...change.steps[2].message, captureSession: 1 }
+  )
+  expect(state()).toEqual({ status: 'invalidMessage' })
+})
+
+it('recovers when the browser initially refuses to open a socket', () => {
+  vi.useFakeTimers()
+  vi.stubGlobal(
+    'WebSocket',
+    class {
+      constructor() {
+        throw new Error('Unavailable')
+      }
+    }
+  )
+  const states: LiveImportState[] = []
+  const stop = connectLiveImport('http://localhost:4200', (state) =>
+    states.push(state)
+  )
+  expect(states.at(-1)).toEqual({ status: 'disconnected' })
+  vi.stubGlobal('WebSocket', Fetcher)
+  vi.advanceTimersToNextTimer()
+  Fetcher.sockets[0].emit(...login)
+  expect(states.at(-1)?.status).toBe('reviewRequired')
+  stop()
+})
+
+it.each([
+  { activeOrigin: 'http://localhost:4300' },
+  { activeClientId: 'someone-else' },
+])('rejects a misdirected active lease %o', (override) => {
+  const { socket, state } = connect()
+  socket().emit(
+    login[0],
+    { ...initial.steps[1].message, ...override },
+    ...login.slice(2)
+  )
+  expect(state()).toEqual({ status: 'invalidMessage' })
+})
+
+const i18n = createInstance()
+beforeAll(async () => {
+  await i18n.init({
+    lng: 'en',
+    resources: { en: { page_settings, discNames_gen, wengineNames_gen } },
+  })
+})
+
+function page(settings = true) {
+  return (
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={theme}>
+        <DatabaseProvider>
+          <LiveImportProvider>
+            {settings && <PageSettings />}
+          </LiveImportProvider>
+        </DatabaseProvider>
+      </ThemeProvider>
+    </I18nextProvider>
+  )
+}
+
+it('Settings opts in per site, stays connected across navigation, remembers reload and cancels retries when off', () => {
+  vi.stubGlobal('origin', 'http://localhost:4200')
+  vi.stubGlobal('WebSocket', Fetcher)
+  const view = render(page())
+  const toggle = () => screen.getByLabelText<HTMLInputElement>('Live Import')
+  expect(toggle().checked).toBe(false)
+  expect(Fetcher.sockets).toHaveLength(0)
+  fireEvent.click(toggle())
+  expect(screen.getByRole('status').textContent).toContain('Connecting')
+  view.rerender(page(false))
+  act(() => Fetcher.sockets[0].emit(...login))
+  view.rerender(page())
+  expect(screen.getByRole('status').textContent).toContain('Review required')
+  expect(Fetcher.sockets).toHaveLength(1)
+  view.unmount()
+  expect(Fetcher.sockets[0].closed).toBe(1000)
+  const reload = render(page())
+  expect(toggle().checked).toBe(true)
+  vi.useFakeTimers()
+  act(() => Fetcher.sockets[1].onclose?.({ code: 1006 }))
+  expect(screen.getByRole('status').textContent).toContain('Disconnected')
+  fireEvent.click(toggle())
+  act(() => vi.advanceTimersByTime(60000))
+  expect(Fetcher.sockets).toHaveLength(2)
+  reload.unmount()
+  render(page())
+  expect(toggle().checked).toBe(false)
+  expect(screen.getAllByText('Upload').length).toBeGreaterThan(0)
+})
+
+function activeDatabase() {
+  const storage = new DBLocalStorage(localStorage, 'zzz')
+  return new ZzzDatabase(storage.getDBIndex(), storage)
+}
+
+function settingsWithDatabase() {
+  vi.stubGlobal('origin', 'http://localhost:4200')
+  vi.stubGlobal('WebSocket', Fetcher)
+  const { result } = renderHook(useDatabaseContext, {
+    wrapper: ({ children }) => (
+      <I18nextProvider i18n={i18n}>
+        <ThemeProvider theme={theme}>
+          <DatabaseProvider>
+            <LiveImportProvider>
+              <PageSettings />
+              {children}
+            </LiveImportProvider>
+          </DatabaseProvider>
+        </ThemeProvider>
+      </I18nextProvider>
+    ),
+  })
+  click('Live Import')
+  return result.current.database
+}
+
+it('allows planning and saving on the linked slot and restores offline equipment edits before showing Live', () => {
+  const db = settingsWithDatabase()
+  act(() => Fetcher.sockets[0].emit(...login))
+  click('Review inventory')
+  click('Link and import')
+  const disc = db.discs.values.find((item) => item.location)!
+  act(() => {
+    const config = db.optConfigs.new({})
+    expect(
+      db.optConfigs.newOrSetGeneratedBuildList(config, {
+        buildDate: 12345,
+        builds: [
+          { value: 100, discIds: db.chars.get(disc.location)!.equippedDiscs },
+        ],
+      })
+    ).toBe(true)
+  })
+  click('Live Import')
+  act(() => {
+    db.discs.set(disc.id, { location: '', lock: true })
+  })
+  expect(db.discs.get(disc.id)?.location).toBe('')
+  click('Live Import')
+  expect(screen.getByRole('status').textContent).toContain('Connecting')
+  act(() => Fetcher.sockets[1].emit(...login))
+  expect(screen.getByRole('status').textContent).toContain('Live.')
+  const saved = activeDatabase()
+  expect(saved.discs.get(disc.id)).toMatchObject({
+    location: disc.location,
+    lock: true,
+  })
+  expect(
+    saved.generatedBuildList.values[0].builds[0].discIds[disc.slotKey]
+  ).toBe(disc.id)
+})
+
+it('applies known flags at approval and on new rows, never from an unrelated Agent delta', () => {
+  const db = settingsWithDatabase()
+  const source = login.at(-1) as LiveSnapshot
+  const disc = { ...source.discs[0], lock: true, trash: false }
+  const engine = { ...source.wengines[0], lock: true }
+  const initial = { ...source, discs: [disc], wengines: [engine] }
+  const delta = {
+    protocolVersion: 1,
+    type: 'delta',
+    runId: source.runId,
+    captureSession: source.captureSession,
+    account: source.account,
+  }
+  const agentChange = {
+    agents: { upsert: [{ ...source.agents[1], potential: 3 }] },
+  }
+  const socket = Fetcher.sockets[0]
+  act(() =>
+    socket.emit(...login.slice(0, -1), initial, {
+      ...delta,
+      ...agentChange,
+      baseSeq: 1,
+      seq: 2,
+    })
+  )
+  click('Review inventory')
+  click('Link and import')
+  expect(db.chars.get('Anby')?.potential).toBe(3)
+  expect(db.discs.values[0].lock).toBe(true)
+  expect(db.wengines.values[0].lock).toBe(true)
+  act(() => {
+    db.discs.set(db.discs.keys[0], { lock: false, trash: true })
+    db.wengines.set(db.wengines.keys[0], { lock: false })
+    socket.emit({ ...delta, ...agentChange, baseSeq: 2, seq: 3 })
+  })
+  expect(db.discs.values[0]).toMatchObject({ lock: false, trash: true })
+  expect(db.wengines.values[0].lock).toBe(false)
+  act(() =>
+    socket.emit({
+      ...delta,
+      baseSeq: 3,
+      seq: 4,
+      discs: { upsert: [disc] },
+      wengines: { upsert: [engine] },
+    })
+  )
+  expect(db.discs.values[0]).toMatchObject({ lock: true, trash: false })
+  expect(db.wengines.values[0].lock).toBe(true)
+})
+
+it('resumes only the approved login on reload and updates outside Settings', () => {
+  const view = startImport()
+  const status = () => screen.getByRole('status').textContent
+  expect(status()).toContain('Review required')
+  click('Review inventory')
+  click('Link and import')
+  view.unmount()
+  expect(activeDatabase().liveImport.accountId).toBe('America:10000001')
+  const reload = render(page(false))
+  const socket = Fetcher.sockets[1]
+  act(() =>
+    socket.emit(...login, ...serverMessages(swap), ...serverMessages(upgrade))
+  )
+  expect(activeDatabase().chars.get('Anby')?.level).toBe(60)
+  reload.rerender(page())
+  expect(status()).toContain('Live.')
+  act(() => socket.emit(...changed))
+  expect(status()).toContain('Paused')
+  expect(activeDatabase().discs.size).toBe(4)
+  act(() =>
+    socket.emit({
+      ...stale,
+      captureSession: 2,
+      account: change.steps[0].message.account,
+    })
+  )
+  expect(status()).toContain('Log in to ZZZ again')
+  fireEvent.click(screen.getByLabelText('Live Import'))
+  expect(socket.closed).toBe(1000)
+})
+
+it('explains a standby lease even when no other site currently holds it', () => {
+  vi.stubGlobal('origin', 'http://localhost:4300')
+  vi.stubGlobal('WebSocket', Fetcher)
+  render(page())
+  fireEvent.click(screen.getByLabelText('Live Import'))
+  const hello = tabs.steps[4].message
+  act(() => Fetcher.sockets[0].emit(hello, tabs.steps[5].message))
+  expect(screen.getByRole('status').textContent).toContain(
+    'http://localhost:4200'
+  )
+  act(() =>
+    Fetcher.sockets[0].emit({
+      type: 'lease',
+      role: 'standby',
+      runId: hello.runId,
+      protocolVersion: 1,
+    })
+  )
+  expect(screen.getByRole('status').textContent).toContain(
+    'Waiting for this tab'
+  )
+})
+
+function startImport() {
+  vi.stubGlobal('origin', 'http://localhost:4200')
+  vi.stubGlobal('WebSocket', Fetcher)
+  const view = render(page())
+  fireEvent.click(screen.getByLabelText('Live Import'))
+  act(() => Fetcher.sockets[0].emit(...login))
+  return view
+}
+
+function click(label: string) {
+  fireEvent.click(screen.getByText(label))
+}
+
+it('previews equipment-only changes, including displaced gear and unequips, before approval', () => {
+  const db = activeDatabase()
+  const source = login.at(-1) as LiveSnapshot
+  for (const agent of source.agents) {
+    const local = db.chars.validate(agent)!
+    db.chars.set(local.key, local)
+  }
+  const disc = db.discs.new(
+    db.discs.validate({
+      ...source.discs[2],
+      location: 'Nekomata',
+      lock: false,
+      trash: false,
+    })!
+  )
+  const displaced = db.wengines.new(
+    db.wengines.validate({
+      ...source.wengines[0],
+      location: 'Anby',
+      lock: false,
+    })!
+  )
+  startImport()
+  click('Review inventory')
+  const changes = screen.getByRole('list', { name: 'Equipment changes' })
+  expect(
+    within(changes).getByText(/Nekomata · Disc slot 4/).textContent
+  ).toContain(`${disc}) → Empty`)
+  expect(within(changes).getByText(/Anby · Disc slot 4/).textContent).toContain(
+    `Empty → Shockstar Disco (${disc})`
+  )
+  expect(within(changes).getByText(/Anby · W-Engine/).textContent).toContain(
+    `${displaced}) → Demara Battery Mark II (wengine:56)`
+  )
+  expect(activeDatabase().discs.get(disc)?.location).toBe('Nekomata')
+  expect(activeDatabase().wengines.get(displaced)?.location).toBe('Anby')
+})
+
+it('reviews the verified account, active slot and changes before linking, with a reversible cancel', () => {
+  startImport()
+  click('Review inventory')
+  expect(screen.getByText(/America:10000001/)).toBeTruthy()
+  expect(screen.getByText(/Slot 1 · Database 1/)).toBeTruthy()
+  for (const [label, count] of [
+    ['Agents', '2'],
+    ['Drive Discs', '4'],
+    ['W-Engines', '4'],
+  ]) {
+    const line = screen.getByText(new RegExp(`^${label} ·`))
+    expect(line.textContent).toContain(`${count} new`)
+    expect(
+      [...line.querySelectorAll('strong')].map((node) => node.textContent)
+    ).toEqual([count, '0', '0'])
+  }
+  click('Cancel')
+  expect(screen.queryByText('Link and import')).toBeNull()
+  expect(screen.queryByText('Unlink')).toBeNull()
+  expect(screen.getAllByText('0')).toHaveLength(12)
+  click('Review inventory')
+  click('Link and import')
+  expect(screen.getByRole('status').textContent).toContain('Live.')
+  expect(screen.getAllByText('4')).toHaveLength(2)
+  expect(screen.getByText('2')).toBeTruthy()
+})
+
+it.each([
+  ['a new inventory', ...serverMessages(swap)],
+  ['a different login', ...changed],
+  ['a slot switch'],
+] as const)(
+  'withdraws an open review after %s before accepting another approval',
+  (reason, ...frames) => {
+    startImport()
+    click('Review inventory')
+    const button = screen.getByText('Link and import')
+    act(() => {
+      if (reason === 'a slot switch')
+        fireEvent.click(screen.getAllByText('Swap')[0])
+      else Fetcher.sockets[0].emit(...frames)
+      // The old button can still be on screen until React commits the change.
+      fireEvent.click(button)
+    })
+    expect(screen.queryByText('Link and import')).toBeNull()
+    expect(activeDatabase().liveImport.accountId).toBeUndefined()
+    expect(activeDatabase().chars.size).toBe(0)
+    expect(screen.getAllByText('0')).toHaveLength(12)
+    click('Review inventory')
+    click('Link and import')
+    const db = activeDatabase()
+    expect(db.dbIndex).toBe(reason === 'a slot switch' ? 2 : 1)
+    expect(db.liveImport.accountId).toBe(
+      reason === 'a different login' ? 'Europe:20000002' : 'America:10000001'
+    )
+  }
+)
+
+it('pauses on a different slot even across reload and catches up only when the linked slot is active again', () => {
+  const view = startImport()
+  click('Review inventory')
+  click('Link and import')
+  fireEvent.click(screen.getAllByText('Swap')[0])
+  expect(screen.getByRole('status').textContent).toContain('Switch to slot 1')
+  expect(screen.queryByText('Review inventory')).toBeNull()
+  view.unmount()
+  render(page())
+  act(() =>
+    Fetcher.sockets[1].emit(
+      ...login,
+      ...serverMessages(swap),
+      ...serverMessages(upgrade)
+    )
+  )
+  expect(screen.getByRole('status').textContent).toContain('Switch to slot 1')
+  expect(screen.queryByText('Review inventory')).toBeNull()
+  expect(activeDatabase().chars.size).toBe(0)
+  fireEvent.click(screen.getAllByText('Swap')[0])
+  expect(screen.getByRole('status').textContent).toContain('Live.')
+  expect(activeDatabase().chars.get('Anby')?.level).toBe(60)
+})
+
+it('requires explicit unlink to reassign a slot, keeping builds and disc identities even for reused Fetcher IDs', () => {
+  const view = startImport()
+  click('Review inventory')
+  click('Link and import')
+  view.unmount()
+  const original = activeDatabase()
+  const discIds = original.chars.get('Anby')!.equippedDiscs
+  const buildId = original.generatedBuildList.new({
+    buildDate: 12345,
+    builds: [{ value: 100, discIds }],
+  })
+  render(page())
+  const other = change.steps[2].message
+  // The new account can reuse a remote ID that belonged to a different disc.
+  act(() =>
+    Fetcher.sockets[1].emit(...login.slice(0, 2), ...changed.slice(0, 2), {
+      ...other,
+      discs: [{ ...other.discs![0], id: 'disc:100' }],
+    })
+  )
+  expect(screen.getByText(/Linked to America:10000001/)).toBeTruthy()
+  expect(screen.queryByText('Review inventory')).toBeNull()
+  click('Unlink')
+  expect(activeDatabase().liveImport.accountId).toBeUndefined()
+  expect(activeDatabase().exportZOOD()).toEqual(original.exportZOOD())
+  click('Review inventory')
+  click('Link and import')
+  const reassigned = activeDatabase()
+  expect(reassigned.liveImport.accountId).toBe('Europe:20000002')
+  expect(reassigned.discs.size).toBe(5)
+  expect(reassigned.generatedBuildList.get(buildId)).toEqual(
+    original.generatedBuildList.get(buildId)
+  )
+})
+
+it('can unlink an inactive slot, move the account and clear its new slot without silently relinking', () => {
+  const view = startImport()
+  click('Review inventory')
+  click('Link and import')
+  fireEvent.click(screen.getAllByText('Swap')[0])
+  click('Unlink')
+  click('Review inventory')
+  click('Link and import')
+  expect(activeDatabase().dbIndex).toBe(2)
+  expect(activeDatabase().liveImport.accountId).toBe('America:10000001')
+  vi.stubGlobal('confirm', () => true)
+  fireEvent.click(screen.getAllByText('Delete')[1])
+  expect(screen.queryByText('Unlink')).toBeNull()
+  expect(screen.getByRole('status').textContent).toContain('Review required')
+  view.unmount()
+  render(page())
+  act(() => Fetcher.sockets[1].emit(...login))
+  expect(activeDatabase().chars.size).toBe(0)
+  expect(screen.getByText('Review inventory')).toBeTruthy()
+  fireEvent.click(screen.getAllByText('Swap')[0])
+  expect(activeDatabase().discs.size).toBe(4)
+  expect(activeDatabase().liveImport.accountId).toBeUndefined()
+})
+
+it('distinguishes lookalikes by gear details, local ID and flags and requires one choice per copy', () => {
+  const local = activeDatabase()
+  const source = login.at(-1) as LiveSnapshot
+  const disc = local.discs.validate({
+    ...source.discs[0],
+    location: '',
+    lock: true,
+    trash: false,
+  })!
+  const locked = local.discs.new(disc)
+  const trash = local.discs.new({ ...disc, lock: false, trash: true })
+  const engine = local.wengines.new(
+    local.wengines.validate({
+      ...source.wengines[1],
+      location: '',
+      lock: true,
+    })!
+  )
+  startImport()
+  click('Review inventory')
+  const approve = () =>
+    screen.getByRole<HTMLButtonElement>('button', { name: 'Link and import' })
+  expect(approve().disabled).toBe(true)
+  function choices(name: RegExp) {
+    return within(screen.getByRole('radiogroup', { name }))
+  }
+  const first = choices(
+    /Woodpecker Electro.*slot 1.*Lv. 15.*Nekomata.*disc:100/i
+  )
+  expect(first.getByText(/Marked as trash/i).textContent).toContain(trash)
+  const pick = first.getByRole('radio', { name: /Locked/ })
+  expect(first.getByText(/Locked/).textContent).toContain(locked)
+  fireEvent.click(pick)
+  expect(
+    choices(/disc:101/).getByRole<HTMLInputElement>('radio', { name: /Locked/ })
+      .disabled
+  ).toBe(true)
+  fireEvent.click(
+    choices(/disc:101/).getByRole('radio', { name: /Marked as trash/ })
+  )
+  fireEvent.click(
+    choices(/Demara Battery Mark II.*phase 2.*wengine:56/i).getByRole('radio', {
+      name: /Locked/,
+    })
+  )
+  expect(approve().disabled).toBe(true)
+  fireEvent.click(
+    choices(/wengine:57/).getByRole('radio', { name: 'Add a separate copy' })
+  )
+  fireEvent.click(approve())
+  const db = activeDatabase()
+  expect(db.discs.get(locked)).toMatchObject({
+    lock: true,
+    location: 'Nekomata',
+  })
+  expect(db.discs.get(trash)).toMatchObject({ trash: true, location: '' })
+  expect(db.wengines.get(engine)).toMatchObject({
+    lock: true,
+    location: 'Anby',
+  })
+  expect(db.wengines.size).toBe(4)
+})
+
+it('can keep all remaining lookalikes separate after unlink without losing a manual choice', () => {
+  const view = startImport()
+  click('Review inventory')
+  click('Link and import')
+  click('Unlink')
+  view.unmount()
+  render(page())
+  act(() => Fetcher.sockets[1].emit(...login))
+  click('Review inventory')
+  const group = screen.getByRole('radiogroup', { name: /disc:102/ })
+  fireEvent.click(within(group).getByRole('radio', { name: /zzz_disc_2/ }))
+  click('Add remaining items as separate copies')
+  click('Link and import')
+  expect(activeDatabase().discs.size).toBe(7)
+  expect(activeDatabase().wengines.size).toBe(8)
+})
+
+it('withdraws approval for an unverifiable login and points to manual upload after turning off', () => {
+  startImport()
+  click('Review inventory')
+  act(() =>
+    Fetcher.sockets[0].emit(
+      {
+        ...change.steps[0].message,
+        state: 'unverifiable_account',
+        account: {
+          status: 'unverifiable',
+          reason: 'missing_account_uid',
+          message: 'Missing UID',
+        },
+      },
+      ...changed
+    )
+  )
+  expect(screen.queryByText('Link and import')).toBeNull()
+  expect(screen.getByRole('status').textContent).toContain('could not verify')
+  expect(screen.getByRole('status').textContent).toContain(
+    'turn off Live Import'
+  )
+  click('Live Import')
+  expect(screen.getByRole('status').textContent).toContain('upload a JSON file')
+  expect(screen.getAllByText('Upload')).toHaveLength(4)
+  expect(activeDatabase().liveImport.accountId).toBeUndefined()
+  expect(activeDatabase().discs.size).toBe(0)
+})
+
+it('keeps the existing link and asks for compatible data instead of reassignment if the catalog rejects an update', () => {
+  startImport()
+  click('Review inventory')
+  click('Link and import')
+  const before = activeDatabase().exportZOOD()
+  const original = login.at(-1) as LiveSnapshot
+  act(() =>
+    Fetcher.sockets[0].emit({
+      ...original,
+      seq: 2,
+      discs: [{ ...original.discs[0], setKey: 'UnknownSet' }],
+    })
+  )
+  expect(screen.getByRole('status').textContent).toContain('invalid data')
+  expect(activeDatabase().exportZOOD()).toEqual(before)
+  expect(activeDatabase().liveImport.accountId).toBe('America:10000001')
+})
+
+it('protects linked inventory and progression before storage events, including queued saves and deletes, but accepts flags', () => {
+  const view = startImport()
+  click('Review inventory')
+  click('Link and import')
+  click('Live Import')
+  view.unmount()
+  const { result } = renderHook(useDatabaseContext, {
+    wrapper: ({ children }) => (
+      <DatabaseProvider>
+        <LiveImportProvider>{children}</LiveImportProvider>
+      </DatabaseProvider>
+    ),
+  })
+  const { database: db } = result.current
+  const disc = db.discs.values.find((d) => d.location)!
+  const engine = db.wengines.values.find((w) => w.location)!
+  const char = db.chars.get(disc.location)!
+  const before = db.exportZOOD()
+  localStorage.setItem('zzzLiveImportEnabled', 'true')
+  expect(db.discs.set(disc.id, { location: '' })).toBe(false)
+  expect(db.wengines.set(engine.id, { location: '' })).toBe(false)
+  expect(db.chars.set(char.key, { level: 1 })).toBe(false)
+  db.chars.remove(char.key)
+  db.discs.remove(disc.id)
+  db.wengines.remove(engine.id)
+  db.discs.new(disc)
+  db.wengines.new(engine)
+  expect(activeDatabase().exportZOOD()).toEqual(before)
+  expect(db.discs.set(disc.id, { trash: true })).toBe(true)
+  expect(db.wengines.set(engine.id, { lock: true })).toBe(true)
+  expect(activeDatabase().discs.get(disc.id)?.trash).toBe(true)
+  expect(activeDatabase().wengines.get(engine.id)?.lock).toBe(true)
+  localStorage.removeItem('zzzLiveImportEnabled')
+  expect(db.discs.set(disc.id, { location: '' })).toBe(true)
+  expect(activeDatabase().discs.get(disc.id)?.location).toBe('')
+})
+
+it('withdraws a pending manual import when another tab enables the linked slot and restores upload when off', () => {
+  startImport()
+  click('Review inventory')
+  click('Link and import')
+  click('Live Import')
+  const before = activeDatabase().exportZOOD()
+  fireEvent.click(screen.getAllByText('Upload')[0])
+  fireEvent.change(screen.getByRole('textbox'), {
+    target: {
+      value: JSON.stringify({ ...before, discs: before.discs?.slice(1) }),
+    },
+  })
+  const confirm = screen.getByText('Update Database')
+  expect(confirm.closest('button')?.disabled).toBe(false)
+  // Storage is shared before the browser delivers the storage event.
+  localStorage.setItem('zzzLiveImportEnabled', 'true')
+  fireEvent.click(confirm)
+  expect(activeDatabase().exportZOOD()).toEqual(before)
+  act(() =>
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: 'zzzLiveImportEnabled' })
+    )
+  )
+  expect(screen.queryByText('Update Database')).toBeNull()
+  const uploads = () => screen.getAllByText('Upload')
+  expect(uploads()[0].getAttribute('aria-disabled')).toBe('true')
+  expect(uploads()[1].getAttribute('aria-disabled')).not.toBe('true')
+  expect(screen.getByText(/turn off Live Import in Settings/i)).toBeTruthy()
+  click('Live Import')
+  fireEvent.click(uploads()[0])
+  expect(screen.getByText('Database Upload')).toBeTruthy()
+})
+
+it('ignores a queued update as soon as the player turns Live Import off', () => {
+  startImport()
+  click('Review inventory')
+  click('Link and import')
+  const before = activeDatabase().exportZOOD()
+  act(() => {
+    fireEvent.click(screen.getByLabelText('Live Import'))
+    Fetcher.sockets[0].emit(...serverMessages(swap))
+  })
+  expect(activeDatabase().exportZOOD()).toEqual(before)
+  expect(activeDatabase().liveImport.accountId).toBe('America:10000001')
+})
+
+it('leaves other slots untouched when a player reviews and cancels in a named slot', () => {
+  const local = new ZzzDatabase(4, new DBLocalStorage(localStorage, 'zzz'))
+  local.dbMeta.set({ name: 'Second login' })
+  startImport()
+  click('Review inventory')
+  expect(screen.getByText(/Slot 4 · Second login/)).toBeTruthy()
+  click('Cancel')
+  expect(activeDatabase().exportZOOD()).toEqual(local.exportZOOD())
+  for (const slot of [1, 2, 3])
+    expect(localStorage.getItem(`zzz_extraDatabase_${slot}`)).toBeNull()
+})

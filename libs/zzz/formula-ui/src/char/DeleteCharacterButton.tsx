@@ -15,8 +15,10 @@ import { useNavigate } from 'react-router-dom'
 
 export function DeleteCharacterButton({
   characterKey,
+  disabled,
 }: {
   characterKey: CharacterKey
+  disabled?: boolean
 }) {
   const { t } = useTranslation(['page_characters', 'charNames_gen'])
   const { database } = useDatabaseContext()
@@ -28,6 +30,7 @@ export function DeleteCharacterButton({
   return (
     <>
       <Button
+        disabled={disabled}
         variant="text"
         color="error"
         onClick={() => setOpen(true)}
