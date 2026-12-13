@@ -18658,7 +18658,11 @@
           2
         ]
       ],
-      "potentialParams": []
+      "potentialParams": [],
+      "etherVeil": {
+        "atk": 50,
+        "duration": 30
+      }
     },
     "NangongYu": {
       "id": "1511",

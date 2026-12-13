@@ -1,4 +1,5 @@
 {
+  "etherVeil": "Ether Veil: Delusion Reprise active (+{{atk}} squad ATK for {{duration}}s)",
   "m6_ether_dmg_": "Enhanced Perfect Pitch and Ultimate Ether DMG Bonus",
   "coordinatedHit": "Coordinated rows show only the extra hit. Add it to the matching main hit for total damage. At M6, both hits of enhanced Perfect Pitch gain the Ether DMG Bonus."
 }

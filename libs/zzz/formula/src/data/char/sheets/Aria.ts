@@ -2,9 +2,7 @@ import { cmpGE } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
 import {
-  allListConditionals,
-  allNumConditionals,
-  enemyDebuff,
+  allBoolConditionals,
   own,
   ownBuff,
   percent,
@@ -23,6 +21,7 @@ const data_gen = allStats.char[key]
 const dm = mappedStats.char[key]
 
 const { char } = own
+const { etherVeil } = allBoolConditionals(key)
 
 // 3.4 Aria_Talent_04 checks ExChargeAttack and AttackQTE + ExQTE.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Aria_Talent_04.json#L195-L225
@@ -34,10 +33,6 @@ const { char } = own
 const m6_ether_dmg_ = ownBuff.combat.dmg_.ether.add(
   cmpGE(char.mindscape, 6, percent(dm.m6.ether_dmg_))
 )
-
-// TODO: Add conditionals
-const { listConditional } = allListConditionals(key, ['val1', 'val2'])
-const { numConditional } = allNumConditionals(key, true, 0, 2)
 
 const sheet = register(
   key,
@@ -74,7 +69,6 @@ const sheet = register(
     )
   ),
 
-  // Buffs
   registerBuff(
     'm6_ether_dmg_',
     m6_ether_dmg_,
@@ -82,10 +76,10 @@ const sheet = register(
     false,
     false // Listed here and applied only by the hit overrides.
   ),
+  // Delusion Reprise replaces itself and can outlast Moment of Delusion.
   registerBuff(
-    'team_dmg_',
-    teamBuff.combat.common_dmg_.add(listConditional.map({ val1: 1, val2: 2 }))
-  ),
-  registerBuff('enemy_defRed_', enemyDebuff.common.defRed_.add(numConditional))
+    'etherVeil_atk',
+    teamBuff.combat.atk.add(etherVeil.ifOn(dm.etherVeil.atk))
+  )
 )
 export default sheet

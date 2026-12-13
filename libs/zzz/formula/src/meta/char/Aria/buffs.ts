@@ -12,26 +12,15 @@ export const buffs = {
       name: 'm6_ether_dmg_',
     },
   },
-  team_dmg_: {
+  etherVeil_atk: {
     sheet: 'Aria',
-    name: 'team_dmg_',
+    name: 'etherVeil_atk',
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'common_dmg_',
+      q: 'atk',
       sheet: 'Aria',
-      name: 'team_dmg_',
-    },
-  },
-  enemy_defRed_: {
-    sheet: 'Aria',
-    name: 'enemy_defRed_',
-    tag: {
-      et: 'display',
-      qt: 'common',
-      q: 'defRed_',
-      sheet: 'Aria',
-      name: 'enemy_defRed_',
+      name: 'etherVeil_atk',
     },
   },
 } as const

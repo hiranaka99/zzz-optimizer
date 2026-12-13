@@ -27,7 +27,7 @@ export const incompleteCharSheets: Partial<
   Record<CharacterKey, IncompleteCharSheet>
 > = {
   Aria: {
-    note: 'The M6 Ether DMG Bonus applies to enhanced Perfect Pitch and Ultimate. Coordinated rows show only the extra hit. The Core Passive, Additional Ability, other combat buffs and resource effects are not yet modelled.',
+    note: 'Toggle Ether Veil manually. Its duration is not tracked. Coordinated rows show only the extra hit. Perfect Pitch Abloom, Fandom Power, Core Anomaly Proficiency, the Corruption extension for ordinary Disorder and M1 and M2 bonuses are still missing.',
     issues: [52],
   },
   AstraYao: {
