@@ -4,6 +4,18 @@ Live Import is offered on every http or https site. ZZZ-Fetcher decides which si
 
 Each site keeps its own browser storage, so databases and account links on a hosted site are separate from the local ones.
 
+## Link once and mirror game gear
+
+After logging in, check the verified game account and destination slot in **Settings → Live Import**. Choose **Back up, link and mirror** to match Drive Discs and W-Engines automatically. The optimizer saves the current database in this browser before it changes the slot. If the backup fails, the import stops.
+
+Matching reserves unchanged copies first, then looks for compatible upgrades. Identical copies can be indistinguishable on the first import. The optimizer prefers the same wearer and keeps saved build references and local flags where possible. After linking, it tracks each game copy by its ID. While Live Import is enabled and the linked slot is active, each update mirrors the gear in Fetcher's validated inventory. Extra gear disappears and affected builds keep empty positions. A change that Fetcher misses can take until the next complete login to appear.
+
+To keep unmatched local gear, turn off **Mirror game gear** before choosing **Link and sync**. **Review inventory** still lets you choose individual matches manually.
+
+## Restore the pre-sync backup
+
+On the active database card, choose **Download pre-sync backup**. Use **Upload** on an empty slot to restore that file without changing the linked inventory. The file includes the original gear, flags and builds. It excludes the account link. Each slot keeps one pre-sync backup. Download it before clearing the slot, clearing site data or linking again with mirroring.
+
 # Testing Live Import across tabs
 
 Run these commands from the repository root with the workspace dependencies installed. Leave ports 4200, 4300 and 23314 free. The test serves a production build on both supported origins and starts a controlled loopback WebSocket server in place of ZZZ-Fetcher. It uses a fresh browser context and the [synthetic contract fixtures](../libs/zzz/db/src/lib/liveImport/examples/).

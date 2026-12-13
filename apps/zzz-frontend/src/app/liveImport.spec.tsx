@@ -845,6 +845,64 @@ it('can unlink an inactive slot, move the account and clear its new slot without
   expect(activeDatabase().liveImport.accountId).toBeUndefined()
 })
 
+it('can link automatically while keeping local-only gear', () => {
+  const local = activeDatabase()
+  const source = login.at(-1) as LiveSnapshot
+  for (const wengine of source.wengines)
+    local.wengines.new(local.wengines.validate({ ...wengine, lock: true })!)
+  local.wengines.new(
+    local.wengines.validate({
+      ...source.wengines[1],
+      location: '',
+      lock: true,
+    })!
+  )
+  startImport()
+  click('Mirror game gear')
+  click('Link and sync')
+  expect(screen.getByRole('status').textContent).toContain('Live.')
+  expect(activeDatabase().wengines.size).toBe(source.wengines.length + 1)
+  expect(activeDatabase().liveImport.hasBackup).toBe(false)
+  act(() =>
+    Fetcher.sockets[0].emit(...serverMessages(swap), ...serverMessages(upgrade))
+  )
+  expect(screen.getByRole('status').textContent).toContain('Live.')
+  expect(screen.queryByText('Review inventory')).toBeNull()
+})
+
+it('offers a pre-sync backup when mirroring a slot with extra gear', () => {
+  const local = activeDatabase()
+  const source = login.at(-1) as LiveSnapshot
+  for (let i = 0; i < 8; i++)
+    local.wengines.new(
+      local.wengines.validate({
+        ...source.wengines[1],
+        location: '',
+        lock: false,
+      })!
+    )
+  startImport()
+  click('Back up, link and mirror')
+  expect(activeDatabase().wengines.size).toBe(source.wengines.length)
+  expect(screen.getByText('Download pre-sync backup')).toBeTruthy()
+  act(() =>
+    Fetcher.sockets[0].emit(...serverMessages(swap), ...serverMessages(upgrade))
+  )
+  expect(activeDatabase().wengines.values).toContainEqual(
+    expect.objectContaining({
+      key: 'DemaraBatteryMarkII',
+      phase: 3,
+      level: 60,
+      location: 'Nekomata',
+    })
+  )
+  expect(screen.getByRole('status').textContent).toContain('Live.')
+  expect(screen.queryByText('Review inventory')).toBeNull()
+  expect(
+    JSON.parse(activeDatabase().liveImport.backupJSON()!).wengines
+  ).toHaveLength(8)
+})
+
 it('distinguishes lookalikes by gear details, local ID and flags and requires one choice per copy', () => {
   const local = activeDatabase()
   const source = login.at(-1) as LiveSnapshot

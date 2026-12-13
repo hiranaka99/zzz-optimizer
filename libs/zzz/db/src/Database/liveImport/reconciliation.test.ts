@@ -90,6 +90,145 @@ function setup() {
   return { db, first, second, choices, list }
 }
 
+it('matches upgrades and identical copies automatically, then tracks the linked IDs across logins', () => {
+  const { db, first, second } = setup()
+  const original = db.exportZOOD()
+  const input = {
+    ...snapshot,
+    wengines: [{ ...engine, phase: 5 }, snapshot.wengines[1]],
+  }
+  const review = db.liveImport.preview(input, 'auto')
+  if (typeof review === 'string') throw Error(review)
+  expect(review.ready).toBe(true)
+  expect(db.exportZOOD()).toEqual(original)
+  expect(db.liveImport.apply(input, review)).toBe('applied')
+  expect(db.wengines.size).toBe(2)
+  expect(db.discs.size).toBe(2)
+  const upgraded = db.wengines.values.find((item) => item.phase === 5)!
+  expect([first.wengineId, second.wengineId]).toContain(upgraded.id)
+  const restored = new ZzzDatabase(1, db.storage)
+  expect(
+    restored.liveImport.apply({
+      ...input,
+      runId: 'run-2',
+      wengines: [{ ...input.wengines[0], location: 'Anby' }],
+    })
+  ).toBe('applied')
+  expect(restored.wengines.size).toBe(1)
+  expect(restored.wengines.get(upgraded.id)).toMatchObject({
+    phase: 5,
+    location: 'Anby',
+  })
+})
+
+it('matches Housekeeper to its closest phase and reserves the two unchanged copies', () => {
+  const db = new ZzzDatabase(1, new SandboxStorage())
+  const housekeeper = {
+    ...engine,
+    key: 'Housekeeper',
+    level: 1,
+    modification: 0,
+  } as const
+  for (let i = 0; i < 5; i++)
+    db.wengines.new({ ...housekeeper, phase: 1, lock: false })
+  const original = db.wengines.new({ ...housekeeper, lock: true })
+  const inventory = {
+    ...snapshot,
+    wengines: [5, 1, 1].map((phase, i) => ({
+      ...housekeeper,
+      id: `wengine:${i + 1}`,
+      phase,
+    })),
+  }
+  const review = db.liveImport.preview(inventory, 'mirror')
+  if (typeof review === 'string') throw Error(review)
+  expect(db.liveImport.apply(inventory, review)).toBe('applied')
+  expect(db.wengines.values.map((w) => w.phase).sort()).toEqual([1, 1, 5])
+  expect(db.wengines.get(original)).toMatchObject({ phase: 5, lock: true })
+  expect(JSON.parse(db.liveImport.backupJSON()!).wengines).toHaveLength(6)
+})
+
+it('mirrors 1823 engines to 172 and can restore the original gear and builds in an empty slot', () => {
+  const { db, list, first, second } = setup()
+  for (let i = 2; i < 1823; i++) db.wengines.new({ ...engine, lock: false })
+  const inventory = {
+    ...snapshot,
+    wengines: Array.from({ length: 172 }, (_, i) => ({
+      ...engine,
+      id: `wengine:${i + 1}`,
+      phase: i === 0 ? 5 : 2,
+    })),
+  }
+  const review = db.liveImport.preview(inventory, 'mirror')
+  if (typeof review === 'string') throw Error(review)
+  expect(db.liveImport.apply(inventory, review)).toBe('applied')
+  expect(db.wengines.size).toBe(172)
+  expect(db.wengines.values.filter((item) => item.phase === 5)).toHaveLength(1)
+  const backup = JSON.parse(db.liveImport.backupJSON()!)
+  const empty = new ZzzDatabase(2, new SandboxStorage())
+  const { importedDatabase } = empty.previewZOOD(backup, false, false)
+  expect(importedDatabase.wengines.size).toBe(1823)
+  expect(importedDatabase.discs.size).toBe(2)
+  expect(
+    importedDatabase.generatedBuildList
+      .get(list)
+      ?.builds.map((b) => [b.wengineId, b.discIds['6']])
+  ).toEqual([
+    [first.wengineId, first.discId],
+    [second.wengineId, second.discId],
+  ])
+  expect(importedDatabase.liveImport.accountId).toBeUndefined()
+})
+
+it('mirrors only the linked slot and keeps a restorable copy of the pre-link inventory', () => {
+  const { db, list } = setup()
+  const before = db.exportZOOD()
+  const review = db.liveImport.preview(next, 'mirror')
+  if (typeof review === 'string') throw Error(review)
+  expect(db.liveImport.hasBackup).toBe(false)
+  expect(db.liveImport.apply(next, review)).toBe('applied')
+  expect(db.wengines.size).toBe(1)
+  expect(db.discs.size).toBe(1)
+  expect(db.generatedBuildList.get(list)?.builds).toHaveLength(2)
+  const restored = new ZzzDatabase(1, db.storage)
+  expect(JSON.parse(restored.liveImport.backupJSON()!)).toEqual(
+    JSON.parse(JSON.stringify(before))
+  )
+  restored.wengines.new({ ...engine, lock: false })
+  expect(restored.liveImport.apply({ ...next, seq: 3 })).toBe('applied')
+  expect(restored.wengines.size).toBe(1)
+  expect(restored.liveImport.backupJSON()).toBe(JSON.stringify(before))
+})
+
+it('rolls back the backup and inventory if the final link write fails', () => {
+  const { db } = setup()
+  const before = db.exportZOOD()
+  const review = db.liveImport.preview(next, 'mirror')
+  if (typeof review === 'string') throw Error(review)
+  const write = db.storage.set.bind(db.storage)
+  vi.spyOn(db.storage, 'set').mockImplementation((key, value) => {
+    if (key === 'zzz_liveImport') throw Error('full')
+    write(key, value)
+  })
+  expect(db.liveImport.apply(next, review)).toBe('failed')
+  expect(db.liveImport.hasBackup).toBe(false)
+  expect(new ZzzDatabase(1, db.storage).exportZOOD()).toEqual(before)
+})
+
+it('does not mirror if the first backup cannot be saved', () => {
+  const { db } = setup()
+  const before = db.exportZOOD()
+  const review = db.liveImport.preview(next, 'mirror')
+  if (typeof review === 'string') throw Error(review)
+  vi.spyOn(db.storage, 'set').mockImplementationOnce(() => {
+    throw Error('full')
+  })
+  expect(db.liveImport.apply(next, review)).toBe('failed')
+  expect(db.exportZOOD()).toEqual(before)
+  expect(db.liveImport.accountId).toBeUndefined()
+  expect(db.liveImport.hasBackup).toBe(false)
+})
+
 it('requires explicit one-to-one choices for lookalikes and leaves cancellation isolated', () => {
   const { db, first, second, choices } = setup()
   const before = db.exportZOOD()
@@ -452,7 +591,10 @@ it('never gives a replacement an old mapping when the player deletes and recreat
   expect(other).toBe(second.wengineId)
   const current = new ZzzDatabase(1, db.storage)
   expect(current.liveImport.apply(next)).toBe('applied')
-  expect(current.discs.get(replacement)).toMatchObject({ lock: true, level: 0 })
+  expect(current.discs.get(replacement)).toMatchObject({
+    lock: true,
+    level: 0,
+  })
   expect(current.wengines.get(other)).toMatchObject({ lock: true, level: 50 })
   expect(current.chars.get('Anby')!.equippedWengine).not.toBe(other)
   expect(current.chars.get('Anby')!.equippedDiscs[6]).not.toBe(replacement)
@@ -495,7 +637,10 @@ it('exposes proposed Agent and gear changes and requires review for possible upg
   if (typeof separate === 'string') throw Error(separate)
   expect(separate.ready).toBe(true)
   expect(single.liveImport.apply(next, separate)).toBe('applied')
-  expect(single.discs.get(first.discId)).toMatchObject({ lock: true, level: 0 })
+  expect(single.discs.get(first.discId)).toMatchObject({
+    lock: true,
+    level: 0,
+  })
   expect(single.wengines.get(first.wengineId)).toMatchObject({
     lock: true,
     level: 50,

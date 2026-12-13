@@ -105,6 +105,8 @@ function DataCard({ index, summary }: { index: number; summary: SlotSummary }) {
     if (!window.confirm(t('DatabaseCard.confirmDelete', { name }))) return
     if (!mainDB.isCurrent()) return
     databases[index].clear()
+    // Inactive databases use sandbox storage. Pre-sync copies stay on the origin.
+    if (!current) mainDB.liveImport.clearBackup(databases[index].dbIndex)
     save()
   }
   function unlink() {
@@ -115,16 +117,21 @@ function DataCard({ index, summary }: { index: number; summary: SlotSummary }) {
     save()
   }
 
-  const download = () => {
+  const download = (backup = false) => {
     const date = new Date()
     const dateStr = date
       .toISOString()
       .split('.')[0]
       .replace('T', '_')
       .replaceAll(':', '-')
-    const JSONStr = JSON.stringify(databases[index].exportZOOD())
-    const filename = `${name.trim().replaceAll(' ', '_')}_${dateStr}.json`
-    const blob = new Blob([JSONStr], { type: 'application/json;charset=utf-8' })
+    const JSONStr = backup
+      ? mainDB.liveImport.backupJSON()
+      : JSON.stringify(databases[index].exportZOOD())
+    if (!JSONStr) return
+    const filename = `${name.trim().replaceAll(' ', '_')}_${backup ? 'before-sync_' : ''}${dateStr}.json`
+    const blob = new Blob([JSONStr], {
+      type: 'application/json;charset=utf-8',
+    })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.download = filename
@@ -282,7 +289,7 @@ function DataCard({ index, summary }: { index: number; summary: SlotSummary }) {
                 <Button
                   fullWidth
                   disabled={!hasData}
-                  onClick={download}
+                  onClick={() => download()}
                   startIcon={<Download />}
                 >
                   {t('DatabaseCard.button.download')}
@@ -299,6 +306,17 @@ function DataCard({ index, summary }: { index: number; summary: SlotSummary }) {
                   {t('DatabaseCard.button.delete')}
                 </Button>
               </Grid>
+              {current && mainDB.liveImport.hasBackup && (
+                <Grid size={2}>
+                  <Button
+                    fullWidth
+                    onClick={() => download(true)}
+                    startIcon={<Download />}
+                  >
+                    {t('liveImport.downloadBackup')}
+                  </Button>
+                </Grid>
+              )}
               {shouldShowDevComponents && (
                 <Grid size={2}>
                   <Button
