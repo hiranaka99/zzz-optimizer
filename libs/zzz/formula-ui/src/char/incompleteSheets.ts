@@ -27,7 +27,7 @@ export const incompleteCharSheets: Partial<
   Record<CharacterKey, IncompleteCharSheet>
 > = {
   Aria: {
-    note: 'Set Fandom Power and Ether Veil manually. Veil duration is not tracked. Perfect Pitch Abloom, the Corruption extension for ordinary Disorder and Mindscape combat bonuses beyond M1 buildup RES ignore are still missing.',
+    note: 'Set Fandom Power and Ether Veil manually. Veil duration is not tracked. Coordinated rows show only the extra hit. Perfect Pitch Abloom, the Corruption extension for ordinary Disorder, M1 Abloom CRIT and M2 DEF ignore are still missing.',
     issues: [52],
   },
   AstraYao: {

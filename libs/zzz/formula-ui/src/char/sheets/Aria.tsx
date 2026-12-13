@@ -28,6 +28,7 @@ const sheet = createBaseSheet(key, {
             ],
           },
         },
+        { type: 'text', text: ch('coordinatedHit') },
       ],
     },
     chain: {
@@ -51,6 +52,14 @@ const sheet = createBaseSheet(key, {
           title: ch('m1_ether_anomBuildupResIgn_'),
           fieldRef: buff.m1_ether_anomBuildupResIgn_.tag,
         },
+      ],
+    },
+  ],
+  m6: [
+    {
+      type: 'fields',
+      fields: [
+        { title: ch('m6_ether_dmg_'), fieldRef: buff.m6_ether_dmg_.tag },
       ],
     },
   ],

@@ -32,7 +32,9 @@ it('adds Fandom Power only to the next Perfect Pitch, including enhanced hits', 
   ]) {
     const hit = attacks(0, count)
     expect(hit('Nicole', teammateHit)).toBe(off('Nicole', teammateHit))
-    for (const [index, base] of [1.32, 1.5066, 1.3, 0.195, 1.7166].entries()) {
+    // Both coordinated hits use skill 1501022 (1501.json:599–618,670–689).
+    const bases = [1.32, 1.5066, 1.3, 0.195, 1.7166, 0.195]
+    for (const [index, base] of bases.entries()) {
       const pitch = `BasicAttackPerfectPitch_${index}`
       expect(hit(key, `${pitch}:anomBuildup`)).toBeCloseTo(
         base * 1.15 * bonus * 0.7,
@@ -66,6 +68,7 @@ it('applies M1 Ether buildup RES ignore only to Aria’s Basic, Special and EX S
       'BasicAttackSweetMelody_0',
       'BasicAttackPerfectPitch_2',
       'BasicAttackPerfectPitch_4',
+      'BasicAttackPerfectPitch_5',
       'SpecialAttackFullSugarElectronica_0',
       'EXSpecialAttackFallIntoDelusion_0',
     ]) {
