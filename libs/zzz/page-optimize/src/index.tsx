@@ -344,7 +344,9 @@ function OptimizeWorkspace() {
     database.dbMeta,
     (meta) => meta.optCharKey
   )
-  const characterKey = optCharKey ?? allCharacterKeys[0]
+  // Opening Optimize should not add an unowned agent to an imported roster.
+  const characterKey =
+    optCharKey ?? database.chars.keys[0] ?? allCharacterKeys[0]
   const [show, onShow, onHide] = useBoolState()
   const setCharacterKey = useCallback(
     (ck: CharacterKey | null) =>
