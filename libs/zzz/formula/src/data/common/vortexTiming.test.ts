@@ -8,6 +8,8 @@ import {
   formulaCatalog,
   loadFormulaSheets,
   own,
+  ownBuff,
+  type TagMapNodeEntries,
   teamData,
   withMember,
   zzzCalculatorWithEntries,
@@ -30,6 +32,7 @@ beforeAll(async () => {
       'Phoenix',
       'Alice',
       'Aria',
+      'Sunna',
       'Promeia',
       'Jane',
     ],
@@ -54,7 +57,34 @@ function squad(
 ) {
   const members: CharacterKey[] = [key, 'Roxy']
   if (teammate) members.push(teammate)
-  const calc = zzzCalculatorWithEntries([
+  const calc = timingCalculator(
+    members,
+    elapsed,
+    [
+      ...(gnawed
+        ? [conditionalEntries('Jane', 'Jane', null)('gnawed', 1)]
+        : []),
+      conditionalEntries(
+        'anomaly',
+        'Roxy',
+        null
+      )('vortexWindsweptFirst', +windsweptFirst),
+    ],
+    mindscape
+  )
+  return (name: string) =>
+    calc.compute(read(formulaCatalog[key]![name].dims.anomalyDmg!, undefined))
+      .val
+}
+
+function timingCalculator(
+  members: CharacterKey[],
+  elapsed: number,
+  extra: TagMapNodeEntries = [],
+  mindscape = 0
+) {
+  const key = members[0]
+  return zzzCalculatorWithEntries([
     ...teamData(members),
     ...members.flatMap((member) =>
       withMember(
@@ -75,18 +105,10 @@ function squad(
       )
     ),
     own.common.critMode.add('nonCrit'),
-    ...(gnawed ? [conditionalEntries('Jane', 'Jane', null)('gnawed', 1)] : []),
-    conditionalEntries(
-      'anomaly',
-      'Roxy',
-      null
-    )('vortexWindsweptFirst', +windsweptFirst),
+    ...extra,
     enemyDebuff.common.unstun_.add(1),
     conditionalEntries('anomaly', key, null)('anomTimePassed', elapsed),
   ]).withTag({ src: key, dst: key })
-  return (name: string) =>
-    calc.compute(read(formulaCatalog[key]![name].dims.anomalyDmg!, undefined))
-      .val
 }
 
 // ZZZ 3.4, #141 multiplier table. At level 1 with neutral factors and no DEF,
@@ -112,6 +134,71 @@ it('uses fresh Burn when Windswept came first without resetting Disorder', () =>
     burnFirst('disorderDmgInst_fire')
   )
 })
+
+// 3.4 char_Aria_gen.json:221–227 and stats/Data/Characters/Aria.json
+// abilityParams[2]. Ether_System (BuffTemplateTb) gives Disorder 450% plus
+// 62.5% per half second and Vortex 650% plus the same rate.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/BuffTemplateTb.json#L151-L187
+it('extends Nicole’s Corruption once while only Vortex uses application order', () => {
+  const active = squad('Nicole', 10, { teammate: 'Aria', windsweptFirst: true })
+  expect(active('disorderDmgInst_ether')).toBeCloseTo(93 * 0.93 * 8.25, 8)
+  expect(active('vortexDmgInst_ether')).toBeCloseTo(93 * 0.93 * 22.75, 8)
+})
+
+it('keeps Disorder on Nicole’s own elapsed time when Vortex has a later clock', () => {
+  const calc = timingCalculator(['Nicole', 'Roxy', 'Aria'], 9, [
+    conditionalEntries('anomaly', 'Roxy', null)('anomTimePassed', 12),
+  ])
+  const damage = (name: string) =>
+    calc.compute(read(formulaCatalog.Nicole![name].dims.anomalyDmg!, undefined))
+      .val
+  expect(damage('disorderDmgInst_ether')).toBeCloseTo(93 * 0.93 * 9.5, 8)
+  expect(damage('vortexDmgInst_ether')).toBeCloseTo(93 * 0.93 * 7.75, 8)
+})
+
+// 3.4 stats/Data/Characters/{Aria,Anby,Nicole,Piper,Soldier11}.json.
+// Hold Aria’s AP fixed at her solo value so this timing test is independent
+// of the Core rank bonus covered in #227.
+it('requires a qualifying teammate and grants Aria only one extension', () => {
+  const solo = timingCalculator(['Aria'], 10)
+  const factor = (124 * solo.compute(own.final.anomProf).val) / 100
+  const damage = (mates: CharacterKey[], extra: TagMapNodeEntries = []) => {
+    const calc = timingCalculator(['Aria', ...mates], 10, extra)
+    const hit = calc
+      .listFormulas(own.listing.formulas)
+      .find(({ tag }) => tag.name === 'disorderDmgInst_ether')!
+    return calc.compute(hit).val
+  }
+  expect(damage([])).toBeCloseTo(factor * 4.5, 8)
+  expect(damage(['Soldier11'])).toBeCloseTo(factor * 4.5, 8)
+  expect(damage(['Anby'])).toBeCloseTo(factor * 8.25, 8)
+  expect(damage(['Nicole'])).toBeCloseTo(factor * 8.25, 8)
+  expect(damage(['Piper'])).toBeCloseTo(factor * 8.25, 8)
+  expect(damage(['Nicole', 'Anby'])).toBeCloseTo(factor * 8.25, 8)
+  // stats/Data/Characters/{Sunna,NangongYu}.json: both faction matches
+  // also qualify by specialty in 3.4. Check overlap and isolate the faction.
+  expect(damage(['Sunna'])).toBeCloseTo(factor * 8.25, 8)
+  const faction = ownBuff.common.count.withFaction('AngelsOfDelusion')
+  expect(
+    damage(['Soldier11'], withMember('Soldier11', faction.add(1)))
+  ).toBeCloseTo(factor * 8.25, 8)
+})
+
+it.each([
+  ['Soldier11', 'fire', 10],
+  ['Anby', 'electric', 10],
+  ['Piper', 'physical', 10],
+  ['Soukaku', 'ice', 10],
+  ['Miyabi', 'frost', 20],
+] as const)(
+  'leaves %s’s %s Disorder unchanged at expiry',
+  (key, attr, time) => {
+    const hit = `disorderDmgInst_${attr}`
+    expect(squad(key, time, { teammate: 'Aria' })(hit)).toBe(
+      squad(key, time)(hit)
+    )
+  }
+)
 
 it.each([
   ['Burnice', 'Piper', 'fire', 124 * 1.2, 22, 10],

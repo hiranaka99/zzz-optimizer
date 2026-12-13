@@ -1,5 +1,16 @@
 // WARNING: Generated file, do not modify
 export const buffs = {
+  ability_corruptionExtension: {
+    sheet: 'Aria',
+    name: 'ability_corruptionExtension',
+    tag: {
+      et: 'display',
+      qt: 'misc',
+      q: 'corruptionExtension',
+      sheet: 'Aria',
+      name: 'ability_corruptionExtension',
+    },
+  },
   m6_dmg_: {
     sheet: 'Aria',
     name: 'm6_dmg_',

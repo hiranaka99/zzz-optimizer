@@ -26,7 +26,10 @@ const counterAssistMissing =
 export const incompleteCharSheets: Partial<
   Record<CharacterKey, IncompleteCharSheet>
 > = {
-  Aria: { note: kitNotModelled, issues: [52] },
+  Aria: {
+    note: 'Collaborative Stage extends squad Corruption for Ether Disorder and Vortex. Aria’s Core Passive, Mindscape effects and other combat bonuses are still missing.',
+    issues: [52],
+  },
   AstraYao: {
     note: "The Mindscape 4 extra DMG on Attack agents' Quick Assists is unverified.",
     issues: [],

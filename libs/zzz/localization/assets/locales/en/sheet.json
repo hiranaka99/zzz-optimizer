@@ -11,7 +11,7 @@
   "anomalyTiming": {
     "elapsed": "Elapsed Anomaly time (s)",
     "windsweptFirst": "Windswept was applied first",
-    "explanation": "Vortex uses the non-Wind Anomaly’s remaining time. If Windswept came first, Vortex uses the full duration instead. Elapsed time still applies to Disorder.",
+    "explanation": "Disorder uses the original Anomaly’s remaining time, including any Corruption extension from Collaborative Stage. Vortex uses the non-Wind Anomaly’s remaining time, or its full duration if Windswept came first.",
     "vortexDamage": "{{attribute}} Vortex Damage"
   },
   "shield": "Shield",

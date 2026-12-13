@@ -20,7 +20,12 @@ import {
   team,
   teamBuff,
 } from '../util'
-import { anomTimePassed, vortexRemaining, vortexTiming } from './vortexTiming'
+import {
+  anomTimePassed,
+  squadCorruptionExtension,
+  vortexRemaining,
+  vortexTiming,
+} from './vortexTiming'
 
 export { anomTimePassed }
 
@@ -79,7 +84,14 @@ export function timedDisorderMult(
     'remainingTime',
     type === 'vortex'
       ? vortexRemaining(attribute, duration)
-      : max(0, sum(duration, prod(-1, anomTimePassed)))
+      : max(
+          0,
+          sum(
+            duration,
+            attribute === 'ether' ? squadCorruptionExtension : 0,
+            prod(-1, anomTimePassed)
+          )
+        )
   )
   const rate = hitDmgPart('perSecond', disorderTimeMultipliers[attribute])
   return hitDmgMult(

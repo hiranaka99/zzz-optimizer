@@ -1,25 +1,36 @@
+import { read } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { Aria } from '@genshin-optimizer/zzz/formula'
+import { useZzzCalcContext } from '../../hooks/useZzzCalcContext'
 import { trans } from '../../util'
 import { createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Aria'
-// TODO: Cleanup
-// biome-ignore lint/suspicious/noTsIgnore: temp
-//@ts-ignore
-// biome-ignore lint/correctness/noUnusedVariables: temp
 const [, ch] = trans('char', key)
-// TODO: Cleanup
-// biome-ignore lint/suspicious/noTsIgnore: temp
-//@ts-ignore
-// biome-ignore lint/correctness/noUnusedVariables: temp
-const cond = Aria.conditionals
-// TODO: Cleanup
-// biome-ignore lint/suspicious/noTsIgnore: temp
-//@ts-ignore
-// biome-ignore lint/correctness/noUnusedVariables: temp
 const buff = Aria.buffs
 
-const sheet = createBaseSheet(key)
+const extension = read(buff.ability_corruptionExtension.tag, undefined)
+
+function CollaborativeStage() {
+  const calc = useZzzCalcContext()
+  return ch(calc?.compute(extension).val ? 'stageActive' : 'stageInactive')
+}
+
+const sheet = createBaseSheet(key, {
+  ability: [
+    {
+      type: 'fields',
+      fields: [
+        {
+          title: ch('ability_corruptionExtension'),
+          subtitle: <CollaborativeStage />,
+          fieldRef: buff.ability_corruptionExtension.tag,
+          unit: 's',
+          showZero: true,
+        },
+      ],
+    },
+  ],
+})
 
 export default sheet
