@@ -3,6 +3,7 @@ import { valueString } from '@genshin-optimizer/common/util'
 import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
 import {
   ConditionalValuesContext,
+  DocumentDisplay,
   SetConditionalContext,
   SrcDstDisplayContext,
 } from '@genshin-optimizer/game-opt/sheet-ui'
@@ -32,7 +33,9 @@ import {
 } from '@testing-library/react'
 import { Profiler, type ReactNode, Suspense } from 'react'
 import { expect, it, vi } from 'vitest'
+import aria from '../../../dm-localization/assets/locales/en/char_Aria_gen.json'
 import remielle from '../../../dm-localization/assets/locales/en/char_Remielle_gen.json'
+import ariaLabels from '../../../localization/assets/locales/en/char_Aria.json'
 import english from '../../../localization/assets/locales/en/char_Remielle.json'
 import sheetLabels from '../../../localization/assets/locales/en/sheet.json'
 import {
@@ -42,6 +45,7 @@ import {
   useZzzCalcContext,
 } from '../hooks'
 import { OptTargetSelectedLabel } from '../optTargetDisplay'
+import { useTeammateBuffDisplayData } from '../teammate'
 import { loadTeamSheets } from '../teamSheets'
 import { CharCalcProvider } from './CharCalcProvider'
 import { CharStatsDisplay } from './CharStatsDisplay'
@@ -88,6 +92,123 @@ function setup(
   }
   return { database, wrapper, character }
 }
+
+function AriaTeamBuffs() {
+  const { kitDocuments } = useTeammateBuffDisplayData({
+    teammateKey: 'Aria',
+    mindscape: 0,
+    sets: {},
+    wengine: undefined,
+  })
+  return kitDocuments.map((document, index) => (
+    // biome-ignore lint/suspicious/noArrayIndexKey: fixed teammate sheet order
+    <DocumentDisplay key={index} document={document} />
+  ))
+}
+
+// 3.4 char_Aria_gen.json:221–227. At 10s, Collaborative Stage adds 3s
+// to Nicole’s Corruption, taking Ether Disorder from 450% to 825%.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/BuffTemplateTb.json#L151-L187
+it('updates Nicole’s equipped Ether Disorder score and Aria’s teammate card together', async () => {
+  await loadTeamSheets(['Nicole', 'Aria'], [])
+  i18n.addResourceBundle('en', 'char_Aria', ariaLabels)
+  const { database, wrapper } = setup('Nicole')
+  const { teams, chars } = database
+  chars.getOrCreate('Aria')
+  teams.setFrame0('Nicole', {
+    ref: { sheet: 'Nicole', name: 'disorderDmgInst_ether', dim: 'anomalyDmg' },
+  })
+  teams.setFrameConditional(
+    'Nicole',
+    0,
+    'anomaly',
+    'anomTimePassed',
+    'Nicole',
+    null,
+    10
+  )
+  const { result } = renderHook(() => useEquippedOptTargetValue(), { wrapper })
+  const expired = result.current!
+  expect(expired).toBeGreaterThan(0)
+  act(() => teams.setTeammate('Nicole', 'Aria', 0))
+  expect(result.current).toBeCloseTo((expired * 825) / 450, 8)
+  const view = render(
+    <ThemeProvider theme={theme}>
+      <TagContext.Provider
+        value={{ src: 'Aria', dst: 'Nicole', preset: 'preset0' }}
+      >
+        <AriaTeamBuffs />
+      </TagContext.Provider>
+    </ThemeProvider>,
+    { wrapper }
+  )
+  expect(view.getByText('Collaborative Stage active')).toBeTruthy()
+  expect(view.getByText('3s')).toBeTruthy()
+})
+
+// ZZZ 3.4 char_Aria_gen.json:138. Delusion Reprise grants the whole squad
+// 50 ATK for 30s and replaces the previous instance when reactivated.
+it.for(['Aria', 'Anby'] as const)(
+  'keeps Ether Veil in sync with the saved Optimize ATK target for %s',
+  { timeout: 20000 },
+  async (key, { onTestFinished }) => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      }
+    )
+    onTestFinished(() => {
+      vi.unstubAllGlobals()
+    })
+    await loadTeamSheets(['Aria', 'Anby'], [])
+    i18n.addResourceBundle('en', 'char_Aria', ariaLabels)
+    i18n.addResourceBundle('en', 'char_Aria_gen', aria)
+    i18n.addResourceBundle('en', 'sheet', sheetLabels)
+    const storage = new SandboxStorage()
+    const mate = key === 'Aria' ? 'Anby' : 'Aria'
+    const { database } = setup(key, storage)
+    database.chars.getOrCreate(mate)
+    database.teams.setTeammate(key, mate, 0)
+    database.teams.setFrame0(key, {
+      ref: { sheet: 'stat', name: 'atk', dim: 'final' },
+    })
+
+    function open() {
+      const { view } = openAriaSheet(storage, key, <CharStatsDisplay />)
+      return {
+        toggle: () =>
+          fireEvent.click(
+            view.getByRole('button', {
+              name: /Ether Veil: Delusion Reprise.*50.*ATK.*30s/,
+            })
+          ),
+        score() {
+          const value = Number(view.getByRole('status').textContent)
+          expect(value).toBeGreaterThan(0)
+          expect(
+            view.container.querySelector('[data-stat="atk"]')?.textContent
+          ).toContain(valueString(value))
+          return value
+        },
+        unmount: view.unmount,
+      }
+    }
+
+    const before = open()
+    const baseline = before.score()
+    before.toggle()
+    expect(before.score()).toBeCloseTo(baseline + 50)
+    before.unmount()
+    const saved = open()
+    expect(saved.score()).toBeCloseTo(baseline + 50)
+    saved.toggle()
+    expect(saved.score()).toBe(baseline)
+    saved.toggle()
+    expect(saved.score()).toBeCloseTo(baseline + 50)
+  }
+)
 
 // 3.4 stats/Data/Characters/{Jane,Anby}.json; test bonuses and RES are synthetic.
 it.each([
@@ -508,6 +629,320 @@ it('preserves the calculator across target and config edits, and applies combat 
   })
   expect(result.current === beforeStun).toBe(false)
 })
+
+function openAriaSheet(
+  storage: SandboxStorage,
+  main: 'Aria' | 'Anby' = 'Aria',
+  stats?: ReactNode
+) {
+  const { wrapper, database } = setup(main, storage)
+  function Comparison() {
+    const team = useTeam(main)!
+    const score = useEquippedOptTargetValue()
+    return (
+      <ThemeProvider theme={theme}>
+        <output>{score}</output>
+        {stats}
+        <SrcDstDisplayContext.Provider
+          value={{ srcDisplay: { Aria: 'Aria' }, dstDisplay: {} }}
+        >
+          <SetConditionalContext.Provider
+            value={(sheet, name, src, dst, value) => {
+              if (sheet === 'Aria' && src === 'Aria' && dst === null)
+                database.teams.setFrameConditional(
+                  main,
+                  0,
+                  sheet,
+                  name,
+                  src,
+                  dst,
+                  value
+                )
+            }}
+          >
+            <ConditionalValuesContext.Provider
+              value={team.frames[0].conditionals}
+            >
+              {main === 'Aria' ? (
+                <CharMechanicsGroupedDisplay charKey="Aria" />
+              ) : (
+                <TagContext.Provider
+                  value={{ src: 'Aria', dst: main, preset: 'preset0' }}
+                >
+                  <AriaTeamBuffs />
+                </TagContext.Provider>
+              )}
+            </ConditionalValuesContext.Provider>
+          </SetConditionalContext.Provider>
+        </SrcDstDisplayContext.Provider>
+      </ThemeProvider>
+    )
+  }
+  const view = render(<Comparison />, { wrapper })
+  return {
+    view,
+    database,
+    score() {
+      const value = view.getByRole('status').textContent
+      return value ? Number(value) : undefined
+    },
+  }
+}
+
+// 3.4 Aria.json and Anby.json:7–34, char_Aria_gen.json:138–141,217,232–240.
+// ZenlessData e3945772 AbilityConfigTemplateTb 15011401/2 and BuffTemplateTb
+// Ether_System / Electric_System. 151 Mastery gives 50.5% rate at 25% DMG.
+it('saves Moment independently of Veil and matches Abloom on the sheet and in Optimize', async ({
+  onTestFinished,
+}) => {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    }
+  )
+  onTestFinished(() => {
+    vi.unstubAllGlobals()
+  })
+  await loadTeamSheets(['Aria', 'Anby'], [])
+  i18n.addResourceBundle('en', 'char_Aria', ariaLabels)
+  i18n.addResourceBundle('en', 'char_Aria_gen', aria)
+  i18n.addResourceBundle('en', 'sheet', sheetLabels)
+  const storage = new SandboxStorage()
+  const { database } = setup('Aria', storage)
+  database.chars.set('Aria', { promotion: 5, core: 6, mindscape: 1 })
+  database.teams.setFrame0('Aria', {
+    ref: { sheet: 'Aria', name: 'perfectPitchAbloomDmg', dim: 'derivedDmg' },
+  })
+  const moment = /Moment of Delusion active/
+  const veil = /Ether Veil: Delusion Reprise active/
+  const locked = openAriaSheet(storage)
+  expect(locked.view.queryByRole('button', { name: moment })).toBeNull()
+  expect(
+    locked.view.getByText('Perfect Pitch Abloom CRIT Rate').closest('li')!
+      .textContent
+  ).toContain('50.5%')
+  expect(
+    locked.view.getByText('Perfect Pitch Abloom CRIT DMG').closest('li')!
+      .textContent
+  ).toContain('25%')
+  locked.view.unmount()
+  locked.database.chars.set('Aria', { mindscape: 2 })
+  let state = openAriaSheet(storage)
+  const toggle = (name: RegExp) =>
+    fireEvent.click(state.view.getByRole('button', { name }))
+  const check = (damage: number, ignore: string) => {
+    expect(
+      state.view
+        .getByText('Attack and Perfect Pitch Abloom DEF ignore')
+        .closest('li')!.textContent
+    ).toContain(ignore)
+    expect(
+      state.view.getByText('Perfect Pitch Abloom DMG').closest('li')!
+        .textContent
+    ).toContain(valueString(damage))
+    expect(state.score()).toBeCloseTo(damage, 6)
+  }
+  const normal = 794 / (794 + 953 * 0.84)
+  const active = 794 / (794 + 953 * 0.76)
+  const self = (124 + 59 * 7.4992 + 222 + 75) * 0.625 * 2.06 * 2 * 4.1525
+  check(self * normal * 1.12625, '16%')
+  toggle(moment)
+  check(self * active * 1.12625, '24%')
+  const { chars, teams } = state.database
+  chars.getOrCreate('Anby')
+  chars.set('Anby', { promotion: 5, core: 6 })
+  act(() => teams.setTeammate('Aria', 'Anby', 0))
+  fireEvent.change(state.view.getByLabelText('Perfect Pitch Abloom source'), {
+    target: { value: allStats.char.Anby.id },
+  })
+  const shock = (bonus: number) =>
+    (95 + 59 * 5.423 + 169 + 75 + bonus) * 1.25 * 0.93 * 2 * 2.1593
+  check(shock(0) * active * 1.12625, '24%')
+  toggle(veil)
+  check(shock(50) * active * 1.12625, '24%')
+  state.view.unmount()
+  state = openAriaSheet(storage)
+  check(shock(50) * active * 1.12625, '24%')
+  toggle(moment)
+  check(shock(50) * normal * 1.12625, '16%')
+  toggle(veil)
+  check(shock(0) * normal * 1.12625, '16%')
+  act(() => state.database.teams.setFrame0('Aria', { critMode: 'nonCrit' }))
+  check(shock(0) * normal, '16%')
+  act(() => state.database.teams.setFrame0('Aria', { critMode: 'crit' }))
+  check(shock(0) * normal * 1.25, '16%')
+  // Aria.json:80–86. The direct Lv. 1 third hit deals 275% of Aria's ATK.
+  act(() =>
+    state.database.teams.setFrame0('Aria', {
+      ref: {
+        sheet: 'Aria',
+        name: 'BasicAttackPerfectPitch_2',
+        dim: 'standardDmg',
+      },
+      critMode: 'nonCrit',
+    })
+  )
+  const direct = (124 + 59 * 7.4992 + 222 + 75) * 2.75
+  for (const def of [normal, active]) {
+    if (def === active) toggle(moment)
+    const row = state.view
+      .getAllByText('Charge Level Three Attack')
+      .find((el) => el.closest('li'))!
+    expect(row.closest('li')!.textContent).toContain(valueString(direct * def))
+    expect(state.score()).toBeCloseTo(direct * def, 6)
+  }
+}, 30000)
+
+// 3.4 Aria.json:7–34, char_Aria_gen.json:216 and ZenlessData e3945772
+// Aria_UniqueSkill.json:123–135,443–515. At Core F, 151 initial Mastery
+// contributes 415.25% of Ether_System (BuffTemplateTb.json, 62.5% ATK).
+it('reloads one Perfect Pitch Abloom in Optimize and shows its source, share and damage', async ({
+  onTestFinished,
+}) => {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    }
+  )
+  onTestFinished(() => {
+    vi.unstubAllGlobals()
+  })
+  await loadTeamSheets(['Aria', 'Anby', 'Anton', 'Billy'], [])
+  i18n.addResourceBundle('en', 'char_Aria', ariaLabels)
+  i18n.addResourceBundle('en', 'char_Aria_gen', aria)
+  i18n.addResourceBundle('en', 'sheet', sheetLabels)
+  const storage = new SandboxStorage()
+  const { database } = setup('Aria', storage)
+  database.chars.set('Aria', { promotion: 5, core: 6 })
+  const ref = {
+    sheet: 'Aria',
+    name: 'perfectPitchAbloomDmg',
+    dim: 'derivedDmg',
+  } as const
+  database.teams.setFrame0('Aria', { ref })
+  const {
+    view,
+    score: equippedScore,
+    database: { teams, chars },
+  } = openAriaSheet(storage)
+  expect(teams.get('Aria')!.frames[0].ref).toEqual(ref)
+  const tick =
+    (124 + 59 * 7.4992 + 222 + 75) * 0.625 * 2.06 * 2 * (794 / (794 + 953))
+  const check = (share: string, damage: number, source = 'Aria · Ether') => {
+    expect(view.container.textContent).toContain(source)
+    expect(
+      view.getByText('Share of original Anomaly DMG').closest('li')!.textContent
+    ).toContain(share)
+    expect(
+      view.getByText('Perfect Pitch Abloom DMG').closest('li')!.textContent
+    ).toContain(valueString(damage))
+    expect(equippedScore()).toBeCloseTo(damage, 6)
+  }
+  check('415.25%', tick * 4.1525)
+  act(() => {
+    teams.setFrameBonusStat(
+      'Aria',
+      0,
+      { q: 'anomMas', qt: 'combat' },
+      20,
+      false
+    )
+  })
+  check('415.25%', tick * 4.1525)
+  // Three initial points add 8.25 percentage points. Use a distinct enemy
+  // multiplier so it cannot substitute for the Core's 50% Stun bonus.
+  act(() => {
+    teams.setFrameBonusStat(
+      'Aria',
+      0,
+      { q: 'anomMas', qt: 'initial' },
+      3,
+      false
+    )
+  })
+  check('423.50%', tick * 4.235)
+  act(() => {
+    teams.set('Aria', { enemyStunMultiplier: 175 })
+    teams.setFrameConditional('Aria', 0, 'enemy', 'isStunned', 'Aria', null, 1)
+  })
+  check('635.25%', tick * 6.3525 * 1.75)
+  chars.getOrCreate('Anby')
+  chars.set('Anby', { promotion: 5, core: 6 })
+  act(() => teams.setTeammate('Aria', 'Anby', 0))
+  expect(view.container.textContent).toContain('Multiple possible sources')
+  expect(view.queryByText('Perfect Pitch Abloom DMG')).toBeNull()
+  expect(equippedScore()).toBeUndefined()
+  const choose = (value: string) =>
+    fireEvent.change(view.getByLabelText('Perfect Pitch Abloom source'), {
+      target: { value },
+    })
+  expect(view.container.textContent).toContain(
+    'One agent supplies all Anomaly Buildup'
+  )
+  choose(allStats.char.Aria.id)
+  check('635.25%', tick * 6.3525 * 1.75)
+  choose(allStats.char.Anby.id)
+  // 3.4 Anby.json:7–34, Electric_System 125% (BuffTemplateTb.json:40–334).
+  // char_Aria_gen.json:217, 14.3% per ten points, 154 Mastery and Stun.
+  const shock =
+    (95 + 59 * 5.423 + 169 + 75) * 1.25 * 0.93 * 2 * (794 / (794 + 953))
+  const expected = shock * 3.3033 * 1.75
+  check('330.33%', expected, 'Anby · Electric')
+  act(() => chars.set('Anby', { level: 59 }))
+  expect(view.container.textContent).toContain('different levels')
+  expect(view.queryByText('Perfect Pitch Abloom DMG')).toBeNull()
+  expect(view.container.textContent).toContain('330.33%')
+  expect(equippedScore()).toBeUndefined()
+  act(() => chars.set('Anby', { level: 60, core: 6 }))
+  check('330.33%', expected, 'Anby · Electric')
+  view.unmount()
+
+  const restored = setup('Aria', storage)
+  const db = restored.database
+  const saved = db.teams.get('Aria')!.frames[0]
+  expect(saved.ref).toEqual(ref)
+  expect(saved.conditionals).toContainEqual({
+    sheet: 'Aria',
+    src: 'Aria',
+    dst: null,
+    condKey: 'abloomContributor',
+    condValue: Number(allStats.char.Anby.id),
+  })
+  const score = renderHook(useEquippedOptTargetValue, {
+    wrapper: restored.wrapper,
+  })
+  expect(score.result.current).toBeCloseTo(expected, 6)
+  db.chars.getOrCreate('Billy')
+  db.chars.getOrCreate('Anton')
+  act(() => db.teams.setTeammate('Aria', 'Billy', 1))
+  act(() =>
+    db.teams.set('Aria', ({ teammates: [aria, anby, billy] }) => ({
+      teammates: [aria, billy, anby],
+    }))
+  )
+  expect(score.result.current).toBeCloseTo(expected, 6)
+  act(() => db.teams.setTeammate('Aria', 'Anton', 1))
+  expect(score.result.current).toBeUndefined()
+  act(() => db.teams.setTeammate('Aria', null, 1))
+  act(() => db.teams.setTeammate('Aria', null, 0))
+  expect(score.result.current).toBeUndefined()
+  act(() =>
+    db.teams.setFrameConditional(
+      'Aria',
+      0,
+      'Aria',
+      'abloomContributor',
+      'Aria',
+      null,
+      0
+    )
+  )
+  expect(score.result.current).toBeCloseTo(tick * 6.3525 * 1.75, 6)
+}, 20000)
 
 it('keeps saved ordinary Luminize targets in sync with the sheet after a legacy reload', async ({
   onTestFinished,

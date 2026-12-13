@@ -1,18 +1,20 @@
 // WARNING: Generated file, do not modify
 export const conditionals = {
-  boolConditional: { sheet: 'Aria', name: 'boolConditional', type: 'bool' },
-  listConditional: {
+  abloomContributor: {
     sheet: 'Aria',
-    name: 'listConditional',
-    type: 'list',
-    list: ['val1', 'val2'],
+    name: 'abloomContributor',
+    type: 'num',
+    int_only: true,
+    min: 0,
   },
-  numConditional: {
+  etherVeil: { sheet: 'Aria', name: 'etherVeil', type: 'bool' },
+  fandomPower: {
     sheet: 'Aria',
-    name: 'numConditional',
+    name: 'fandomPower',
     type: 'num',
     int_only: true,
     min: 0,
     max: 2,
   },
+  momentOfDelusion: { sheet: 'Aria', name: 'momentOfDelusion', type: 'bool' },
 } as const

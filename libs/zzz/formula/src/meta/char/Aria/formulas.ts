@@ -89,4 +89,18 @@ export const formulas = {
       name: 'dazeInst',
     },
   },
+  perfectPitchAbloomDmg: {
+    sheet: 'Aria',
+    name: 'perfectPitchAbloomDmg',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'derivedDmg',
+      sheet: 'Aria',
+      attribute: 'ether',
+      damageType1: 'anomaly',
+      damageType2: 'abloom',
+      name: 'perfectPitchAbloomDmg',
+    },
+  },
 } as const

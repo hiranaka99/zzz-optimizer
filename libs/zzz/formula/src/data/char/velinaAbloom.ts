@@ -12,13 +12,13 @@ import {
 } from '@genshin-optimizer/pando/engine'
 import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
 import { mappedStats } from '@genshin-optimizer/zzz/stats'
-import { anomalyEffectMult, ifWindswept } from '../common/anomaly'
-import { anomalyDamage } from '../common/dmg'
 import {
+  anomalyEffectMult,
+  ifWindswept,
   missingPromeiaConversion,
-  vortexChoices,
-  windContributorId,
-} from '../common/vortexAttribution'
+} from '../common/anomaly'
+import { anomalyDamage } from '../common/dmg'
+import { vortexChoices, windContributorId } from '../common/vortexAttribution'
 import {
   allListConditionals,
   customDerivedDmg,

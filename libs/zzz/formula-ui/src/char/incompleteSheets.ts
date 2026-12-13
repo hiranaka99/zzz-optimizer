@@ -26,7 +26,10 @@ const counterAssistMissing =
 export const incompleteCharSheets: Partial<
   Record<CharacterKey, IncompleteCharSheet>
 > = {
-  Aria: { note: kitNotModelled, issues: [52] },
+  Aria: {
+    note: 'Set Fandom Power, Ether Veil and Moment of Delusion manually. Timers and resource recovery are not simulated. Perfect Pitch Abloom uses one Anomaly source at Aria’s level. Its damage is unavailable if the levels differ or Promeia’s squad Abloom bonus applies.',
+    issues: [52],
+  },
   AstraYao: {
     note: "The Mindscape 4 extra DMG on Attack agents' Quick Assists is unverified.",
     issues: [],

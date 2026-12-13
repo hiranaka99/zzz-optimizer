@@ -16,18 +16,22 @@ import type { Tag } from './data/util'
 
 export { Calculator } from './calculator'
 export * from './conditionalUtil'
+export { ariaAbloomSelection } from './data/char/ariaAbloom'
 export {
   legacyVoidflareDmg,
   ordinarySlots,
   ordinarySourceId,
-  voidflareSources,
 } from './data/char/ordinaryLuminize'
 export { remielleFluxAttribute } from './data/char/remielleFlux'
 export * from './data/char/remielleSpecialSources'
 export * from './data/char/remielleVoidflares'
-export { squadWindswept } from './data/common/anomaly'
 export {
+  anomalySources,
+  anomalySources as voidflareSources,
   missingPromeiaConversion,
+  squadWindswept,
+} from './data/common/anomaly'
+export {
   vortexChoices,
   vortexSelection,
   windContributorId,

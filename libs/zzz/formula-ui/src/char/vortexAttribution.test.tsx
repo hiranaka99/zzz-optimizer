@@ -55,6 +55,7 @@ function renderSheet(members: CharacterKey[], mindscape = 0, mastery = 0) {
   const source = (name: string) =>
     sheetFor(name) === 'anomaly' ? main : 'Velina'
   const values: Record<string, number> = {}
+  let ariaCore = 6
   const sheetFor = (name: string) =>
     ['anomTimePassed', 'vortexWindsweptFirst', 'windswept'].includes(name)
       ? 'anomaly'
@@ -68,6 +69,7 @@ function renderSheet(members: CharacterKey[], mindscape = 0, mastery = 0) {
           ...charTagMapNodeEntries({
             ...initialCharacterData(member),
             promotion: 5,
+            core: member === 'Aria' ? ariaCore : 6,
             mindscape: member === 'Velina' ? mindscape : 0,
           }),
           ...(member === 'Promeia'
@@ -90,7 +92,8 @@ function renderSheet(members: CharacterKey[], mindscape = 0, mastery = 0) {
     values[name] = value
     refresh(members)
   }
-  function refresh(next: CharacterKey[]) {
+  function refresh(next: CharacterKey[], core = ariaCore) {
+    ariaCore = core
     members = next
     calc = build()
     view.rerender(sheetView())
@@ -201,13 +204,38 @@ it('configures Vortex from Piper’s teammate card with one shared clock and bot
   expect(optimize('Piper', hit)).toBe(spent)
 })
 
+// 3.4 stats/Data/Characters/Aria.json, char_Aria_gen.json:192–226,
+// char_Velina_gen.json:245–246 and #141 Ether Vortex (13s remaining).
+it('shows Aria’s Core upgrades on both Optimize listings and Velina’s sheet', () => {
+  const members: CharacterKey[] = ['Velina', 'Aria']
+  const { view, refresh, choose, optimize } = renderSheet(members)
+  const hit = 'vortexDmgInst_ether'
+  function check(atk: number, ap: number) {
+    const expected = atk * (ap / 100) * 2 * (794 / (794 + 953)) * 22.75 * 1.1
+    expect(optimize('Velina', hit)).toBeCloseTo(expected, 6)
+    expect(optimize('Aria', hit)).toBeCloseTo(expected, 6)
+    expect(view.getByText(valueString(expected))).toBeTruthy()
+  }
+  const atk = 124 + 59 * 7.4992 + 222
+  check(atk + 75, 206)
+  refresh(members, 0)
+  check(atk, 161)
+  refresh([...members, 'Piper'])
+  expect(optimize('Velina', hit)).toBeUndefined()
+  choose('Anomaly contributor', 'Aria')
+  check(atk, 161)
+  refresh(['Velina', 'Soldier11', 'Piper'])
+  expect(optimize('Velina', hit)).toBeUndefined()
+  expect(view.getByText(/Choose one contributor/)).toBeTruthy()
+})
+
 it('explains unavailable Core bonuses while preserving a supported contributor', () => {
   const { view, refresh, choose, optimize } = renderSheet(
-    ['Velina', 'Aria'],
+    ['Velina', 'Promeia'],
     0,
     100
   )
-  expect(view.getByText(/Aria’s Core Anomaly Proficiency/)).toBeTruthy()
+  expect(view.getByText(/Promeia’s Core Anomaly Proficiency/)).toBeTruthy()
   refresh(['Velina', 'Promeia', 'Piper'])
   choose('Anomaly contributor', 'Promeia')
   expect(view.getByText(/Promeia’s Core Anomaly Proficiency/)).toBeTruthy()

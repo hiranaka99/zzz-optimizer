@@ -1,8 +1,8 @@
 import { cmpEq, cmpGE, prod, sum, tag } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
+import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import { anomalySources, missingPromeiaConversion } from '../common/anomaly'
 import { defMult } from '../common/dmg'
-import { missingPromeiaConversion } from '../common/vortexAttribution'
 import {
   allNumConditionals,
   allStatics,
@@ -50,13 +50,6 @@ export const ordinaryInputs = [
   ),
 ]
 
-export function voidflareSources(members: readonly CharacterKey[]) {
-  return members.flatMap((key) => {
-    const { id, attribute } = allStats.char[key]
-    return attribute === 'lumiflux' ? [] : [{ key, id: Number(id), attribute }]
-  })
-}
-
 // 3.4 tooltips_gen.json 1000023, 1000031, 1000033-34. Only the buildup
 // stats are stored. The skill replaces the original Anomaly multiplier.
 // https://zzz.gachabase.net/guides/1/covenant-of-dayat-remielle-dan-guide#luminize
@@ -64,13 +57,10 @@ export function ordinaryLuminizeTeamData(
   members: readonly CharacterKey[]
 ): TagMapNodeEntries {
   if (!members.includes('Remielle')) return []
-  const sources = voidflareSources(members)
+  const sources = anomalySources(members)
   const entries: TagMapNodeEntries = []
   if (sources.length === 1) entries.push(inferredSource.add(sources[0].id))
   for (const { key: src, attribute, id } of sources) {
-    // 3.4 char_Aria_gen.json:192-216 and char_Promeia_gen.json:221-275.
-    // As in Vortex, withhold sources missing a Core AP conversion.
-    if (src === 'Aria') continue
     // Neither level factor has an independently verified owner.
     const supported = prod(
       cmpEq(own.char.lvl, own.char.lvl.withTag({ src }), 1),

@@ -62,7 +62,6 @@ export function AttributionField({
     if (!contributors.length) return t('vortexNoContributor')
     if (!owner) return t('vortexMissingOwner')
     if (!contributor) return t('vortexMissingContributor')
-    if (contributor.key === 'Aria') return t('vortexAriaUnavailable')
     if (
       contributor.key === 'Promeia' &&
       calc.compute(missingPromeiaConversion).val

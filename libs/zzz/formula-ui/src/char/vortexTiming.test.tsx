@@ -2,15 +2,20 @@ import type { Calculator } from '@genshin-optimizer/game-opt/engine'
 import { CalcContext, TagContext } from '@genshin-optimizer/game-opt/formula-ui'
 import {
   ConditionalValuesContext,
+  DocumentDisplay,
   SetConditionalContext,
   SrcDstDisplayContext,
 } from '@genshin-optimizer/game-opt/sheet-ui'
+import { read } from '@genshin-optimizer/pando/engine'
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { initialCharacterData } from '@genshin-optimizer/zzz/db'
 import {
   charTagMapNodeEntries,
   conditionalEntries,
   enemyDebuff,
+  formulaCatalog,
   own,
+  type TagMapNodeEntries,
   teamData,
   withMember,
   zzzCalculatorWithEntries,
@@ -21,31 +26,28 @@ import { ThemeProvider } from '@mui/material'
 import { fireEvent, render } from '@testing-library/react'
 import { useState } from 'react'
 import { beforeAll, expect, it } from 'vitest'
+import ariaGenerated from '../../../dm-localization/assets/locales/en/char_Aria_gen.json'
+import ariaEnglish from '../../../localization/assets/locales/en/char_Aria.json'
 import english from '../../../localization/assets/locales/en/sheet.json'
 import { joinCatalogRows } from '../catalogListing'
 import { TagTitle } from '../components/TagTitle'
 import { formulaText } from '../formulaText'
-import { loadTeamSheets } from '../teamSheets'
+import { charSheets, loadTeamSheets } from '../teamSheets'
 import { AnomalyTiming } from './AnomalyTiming'
 
-const members = ['Soldier11', 'Roxy'] as const
-const key = members[0]
-
 beforeAll(async () => {
-  await loadTeamSheets([...members], [])
+  await loadTeamSheets(['Soldier11', 'Roxy', 'Aria', 'Nicole'], [])
+  i18n.addResourceBundle('en', 'char_Aria_gen', ariaGenerated)
+  i18n.addResourceBundle('en', 'char_Aria', ariaEnglish)
   i18n.addResourceBundle('en', 'sheet', english)
 })
 
-function Sheet() {
-  const [values, setValues] = useState<Record<string, number>>({})
-  const active = Object.entries(values).map(([condKey, condValue]) => ({
-    sheet: 'anomaly' as const,
-    src: key,
-    dst: null,
-    condKey,
-    condValue,
-  }))
-  const calc = zzzCalculatorWithEntries([
+function calculator(
+  members: CharacterKey[],
+  conditions: TagMapNodeEntries = []
+) {
+  const key = members[0]
+  return zzzCalculatorWithEntries([
     ...teamData(members),
     ...members.flatMap((member) =>
       withMember(
@@ -60,12 +62,34 @@ function Sheet() {
     ),
     own.common.critMode.add('nonCrit'),
     enemyDebuff.common.unstun_.add(1),
-    ...active.map(({ sheet, src, dst, condKey, condValue }) =>
-      conditionalEntries(sheet, src, dst)(condKey, condValue)
-    ),
+    ...conditions,
   ]).withTag({ src: key, dst: key })
+}
+
+function Sheet({
+  members = ['Soldier11', 'Roxy'],
+  name = 'vortexDmgInst_fire',
+}: {
+  members?: CharacterKey[]
+  name?: string
+}) {
+  const key = members[0]
+  const [values, setValues] = useState<Record<string, number>>({})
+  const active = Object.entries(values).map(([condKey, condValue]) => ({
+    sheet: 'anomaly' as const,
+    src: key,
+    dst: null,
+    condKey,
+    condValue,
+  }))
+  const calc = calculator(
+    members,
+    active.map(({ sheet, src, dst, condKey, condValue }) =>
+      conditionalEntries(sheet, src, dst)(condKey, condValue)
+    )
+  )
   const target = joinCatalogRows(key, calc.listFormulas(own.listing.formulas))
-    .find((row) => row.entry.name === 'vortexDmgInst_fire')!
+    .find((row) => row.entry.name === name)!
     .reads.get('anomalyDmg')!
   const result = calc.compute(target)
   const tooltip = formulaText(result as never)
@@ -74,7 +98,7 @@ function Sheet() {
       <CalcContext.Provider value={calc as Calculator}>
         <TagContext.Provider value={{ src: key, dst: key }}>
           <SrcDstDisplayContext.Provider
-            value={{ srcDisplay: { Soldier11: key }, dstDisplay: {} }}
+            value={{ srcDisplay: { [key]: key }, dstDisplay: {} }}
           >
             <ConditionalValuesContext.Provider value={active}>
               <SetConditionalContext.Provider
@@ -84,6 +108,11 @@ function Sheet() {
                 }}
               >
                 <AnomalyTiming />
+                {key === 'Aria' &&
+                  charSheets.Aria!.core!.documents.map((document, i) => (
+                    // biome-ignore lint/suspicious/noArrayIndexKey: The Core documents have a fixed order.
+                    <DocumentDisplay key={i} document={document} />
+                  ))}
                 <TagTitle tag={target.tag} />
                 <output>{result.val}</output>
                 {tooltip.deps.map((row, i) => (
@@ -99,6 +128,84 @@ function Sheet() {
     </ThemeProvider>
   )
 }
+
+// 3.4 char_Aria_gen.json:221–227 and Aria.json abilityParams[2].
+it('shows Collaborative Stage changing with the squad on Aria’s sheet', () => {
+  const name = 'disorderDmgInst_ether'
+  const view = render(<Sheet members={['Aria']} name={name} />)
+  expect(view.container.textContent).toContain('Collaborative Stage inactive')
+  expect(view.getByText('0s')).toBeTruthy()
+  view.rerender(<Sheet members={['Aria', 'Nicole']} name={name} />)
+  expect(view.container.textContent).toContain('Collaborative Stage active')
+  expect(view.getByText('Corruption duration increase')).toBeTruthy()
+  expect(view.getByText('3s')).toBeTruthy()
+})
+
+// 3.4 tooltips_gen.json:392–393 (original Anomaly), char_Aria_gen.json:221–227
+// (+3s), #141 (10s), and Ether_System (450% + 62.5% per half second).
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/BuffTemplateTb.json#L151-L187
+// Level 1, no DEF or RES. ATK and base AP from stats/Data/Characters/{Aria,Nicole}.json.
+// Aria’s 116 AP plus 45 AP at Core 0 (char_Aria_gen.json:192) gives 161 AP.
+it.each(['Aria', 'Nicole'] as const)(
+  'matches %s’s Ether Disorder tooltip, calculator and Optimize through both expiries',
+  (source) => {
+    const name = 'disorderDmgInst_ether'
+    const direct = read(
+      formulaCatalog[source]![name].dims.anomalyDmg!,
+      undefined
+    )
+    const factor = source === 'Nicole' ? 93 * 0.93 : 124 * 1.61
+    const view = render(<Sheet members={[source]} name={name} />)
+    expect(view.getByText('Ether Disorder Damage')).toBeTruthy()
+    function check(members: CharacterKey[], times: [number, number, number][]) {
+      view.rerender(<Sheet members={members} name={name} />)
+      for (const [elapsed, remaining, percent] of times) {
+        const slider = view.getByRole('slider', {
+          name: 'Elapsed Anomaly time (s)',
+        })
+        fireEvent.change(slider, { target: { value: String(elapsed) } })
+        expect(view.container.textContent).toContain(
+          `Remaining Time ${remaining}s`
+        )
+        expect(view.container.textContent).toContain(
+          `DMG Multiplier ${percent}%`
+        )
+        const calc = calculator(members, [
+          conditionalEntries(
+            'anomaly',
+            source,
+            null
+          )('anomTimePassed', elapsed),
+        ])
+        const damage = calc.compute(direct).val
+        expect(damage).toBeCloseTo((factor * percent) / 100, 8)
+        expect(Number(view.getByRole('status').textContent)).toBeCloseTo(
+          damage,
+          8
+        )
+      }
+    }
+    check(
+      [source],
+      [
+        [9, 1, 575],
+        [10, 0, 450],
+        [11, 0, 450],
+      ]
+    )
+    check(
+      [source, source === 'Aria' ? 'Nicole' : 'Aria'],
+      [
+        [9, 4, 950],
+        [10, 3, 825],
+        [11, 2, 700],
+        [12, 1, 575],
+        [13, 0, 450],
+        [14, 0, 450],
+      ]
+    )
+  }
+)
 
 it('compares both application orders with the Fire Vortex Optimize target and tooltip', () => {
   const view = render(<Sheet />)

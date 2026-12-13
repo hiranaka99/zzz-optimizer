@@ -13,7 +13,9 @@ import {
 } from '@genshin-optimizer/zzz/consts'
 import type { IDisc } from '@genshin-optimizer/zzz/zood'
 import type { Calculator } from './calculator'
+import { ariaAbloomTeamData } from './data/char/ariaAbloom'
 import { ordinaryLuminizeTeamData } from './data/char/ordinaryLuminize'
+import { anomalyTeamData } from './data/common/anomaly'
 import { vortexTeamData } from './data/common/vortexAttribution'
 import type { Member, Tag, TagMapNodeEntries } from './data/util'
 import {
@@ -166,7 +168,9 @@ export function teamData(members: readonly Member[]): TagMapNodeEntries {
     .sheet('agg')
     .withAll('et', [])
   return [
+    ...anomalyTeamData(members),
     ...vortexTeamData(members),
+    ...ariaAbloomTeamData(members),
     ...ordinaryLuminizeTeamData(members),
     // memberx and prev/nextMember
     members.flatMap((dst, i) => {

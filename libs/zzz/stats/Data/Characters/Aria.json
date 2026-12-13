@@ -99,6 +99,13 @@
           "StunRatio": 1.1,
           "StunRatioGrowth": 0.05,
           "AttributeInfliction": 171.66
+        },
+        {
+          "DamagePercentage": 0.413,
+          "DamagePercentageGrowth": 0.038,
+          "StunRatio": 0.165,
+          "StunRatioGrowth": 0.008,
+          "AttributeInfliction": 19.5
         }
       ]
     },
@@ -245,5 +252,7 @@
     [2],
     [1200, 180, 0.4, 1, 6, 3, 2]
   ],
-  "potentialParams": []
+  "potentialParams": [],
+  "fandomPower": { "anomBuildup_": 0.1, "maxStacks": 2 },
+  "etherVeil": { "atk": 50, "duration": 30 }
 }

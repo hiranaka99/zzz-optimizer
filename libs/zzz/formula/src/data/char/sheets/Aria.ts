@@ -1,29 +1,71 @@
-import { cmpGE } from '@genshin-optimizer/pando/engine'
+import { cmpGE, prod, subscript, sum } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
+import { corruptionExtension } from '../../common/vortexTiming'
 import {
   allBoolConditionals,
-  allListConditionals,
   allNumConditionals,
-  enemyDebuff,
   own,
   ownBuff,
+  percent,
   register,
   registerBuff,
+  skillTypes,
+  team,
   teamBuff,
 } from '../../util'
-import { entriesForChar, registerAllDmgDazeAndAnom } from '../util'
+import { ariaAbloom, ariaAbloomHit } from '../ariaAbloom'
+import {
+  dmgDazeAndAnomOverride,
+  entriesForChar,
+  registerAllDmgDazeAndAnom,
+} from '../util'
 
 const key: CharacterKey = 'Aria'
 const data_gen = allStats.char[key]
 const dm = mappedStats.char[key]
 
+const { count } = team.common
 const { char } = own
+const { etherVeil, momentOfDelusion } = allBoolConditionals(key)
+const { fandomPower } = allNumConditionals(
+  key,
+  true,
+  0,
+  dm.fandomPower.maxStacks
+)
+const pitchBonus = prod(fandomPower, percent(dm.fandomPower.anomBuildup_))
+// ZenlessData e394577 Aria_Talent_01 OnHitOther. The 3.4 override
+// reduces RES for this hit only, increasing its RES multiplier.
+const m1Ignore = cmpGE(
+  char.mindscape,
+  1,
+  percent(dm.m1.ether_anomBuildupResIgn_)
+)
+const buildupRes = ownBuff.formula.enemyAnomBuildupRes_mult_.ether
 
-// TODO: Add conditionals
-const { boolConditional } = allBoolConditionals(key)
-const { listConditional } = allListConditionals(key, ['val1', 'val2'])
-const { numConditional } = allNumConditionals(key, true, 0, 2)
+// 3.4 char_Aria_gen.json:138–141,239–240. OnHitOther covers direct
+// attacks. OnBuffDamageHitOther requires Aria_TriggerBuffAttack.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Aria_Talent_02.json#L2-L97
+const m2Ignore = cmpGE(
+  char.mindscape,
+  2,
+  sum(
+    percent(dm.m2.defIgn_),
+    momentOfDelusion.ifOn(percent(dm.m2.momentDefIgn_))
+  )
+)
+
+// 3.4 Aria_Talent_04 checks ExChargeAttack and AttackQTE + ExQTE.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Aria_Talent_04.json#L195-L225
+// AvatarSkillDesTemplateTb.json:46406–46446,46796–46862 identifies the hits.
+// TextMap_ENTemplateTb.json:68808–68810,68850,68860,68890 confirms the
+// enhanced attack and identifies ExQTE as Ultimate, QTE as Chain Attack.
+// Only the Robot attack adds ExChargeAttack to the shared coordinated hit.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Aria_CoAttackManager.json#L329-L401
+const m6_ether_dmg_ = ownBuff.combat.dmg_.ether.add(
+  cmpGE(char.mindscape, 6, percent(dm.m6.ether_dmg_))
+)
 
 const sheet = register(
   key,
@@ -31,19 +73,106 @@ const sheet = register(
   entriesForChar(data_gen),
 
   // Formulas
-  ...registerAllDmgDazeAndAnom(key, dm),
-
-  // Buffs
-  registerBuff(
-    'm6_dmg_',
-    ownBuff.combat.common_dmg_.add(
-      cmpGE(char.mindscape, 6, boolConditional.ifOn(1))
+  ...registerAllDmgDazeAndAnom(
+    key,
+    dm,
+    // Generated targets 4 and 5 are 1501008 and its 1501022 component.
+    ...[4, 5].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackPerfectPitch',
+        hit,
+        { attribute: 'ether', damageType1: 'basic' },
+        'atk',
+        {},
+        m6_ether_dmg_
+      )
+    ),
+    // ExQTE 1501016, distinct from Chain Attack 1501015.
+    dmgDazeAndAnomOverride(
+      dm,
+      'chain',
+      'Ultimate100Energy',
+      0,
+      { attribute: 'ether', damageType1: 'ult' },
+      'atk',
+      {},
+      m6_ether_dmg_
     )
   ),
+
+  ariaAbloom,
+
+  // 3.4 char_Aria_gen.json:221–227. Aria counts once for her specialty
+  // and once for her faction. Any further match enables one squad extension.
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Aria_MathSkill.json#L53-L92
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L16059-L16064
   registerBuff(
-    'team_dmg_',
-    teamBuff.combat.common_dmg_.add(listConditional.map({ val1: 1, val2: 2 }))
+    'ability_corruptionExtension',
+    corruptionExtension.add(
+      cmpGE(
+        sum(
+          count.withSpecialty('stun'),
+          count.withSpecialty('support'),
+          count.withSpecialty('anomaly'),
+          count.withFaction(data_gen.faction)
+        ),
+        3,
+        dm.ability.corruptionExtension
+      )
+    ),
+    'infer',
+    true
   ),
-  registerBuff('enemy_defRed_', enemyDebuff.common.defRed_.add(numConditional))
+
+  // Buffs
+  ...skillTypes.flatMap((type) =>
+    ownBuff.combat.defIgn_.addWithSkillType(type, m2Ignore)
+  ),
+  ownBuff.combat.defIgn_.name('standardDmgInst').add(m2Ignore),
+  registerBuff(
+    'm2_defIgn_',
+    ownBuff.combat.defIgn_.name(ariaAbloomHit).add(m2Ignore),
+    cmpGE(char.mindscape, 2, 'infer', '')
+  ),
+  ...(['basic', 'special', 'exSpecial'] as const).flatMap((type) =>
+    buildupRes.addWithDmgType(type, m1Ignore)
+  ),
+  registerBuff(
+    'm1_ether_anomBuildupResIgn_',
+    buildupRes.add(m1Ignore),
+    cmpGE(char.mindscape, 1, 'infer', ''),
+    false,
+    false
+  ),
+  ...dm.basic.BasicAttackPerfectPitch.map((_, index) =>
+    ownBuff.combat.anomBuildup_.ether
+      .name(`BasicAttackPerfectPitch_${index}`)
+      .add(pitchBonus)
+  ),
+  registerBuff(
+    'fandomPower_anomBuildup_',
+    ownBuff.combat.anomBuildup_.ether.add(pitchBonus),
+    'infer',
+    false,
+    false
+  ),
+  registerBuff(
+    'core_anomProf',
+    ownBuff.combat.anomProf.add(subscript(own.char.core, dm.core.anomProf))
+  ),
+  registerBuff(
+    'm6_ether_dmg_',
+    m6_ether_dmg_,
+    cmpGE(char.mindscape, 6, 'infer', ''),
+    false,
+    false // Listed here and applied only by the hit overrides.
+  ),
+  // Delusion Reprise replaces itself and can outlast Moment of Delusion.
+  registerBuff(
+    'etherVeil_atk',
+    teamBuff.combat.atk.add(etherVeil.ifOn(dm.etherVeil.atk))
+  )
 )
 export default sheet
