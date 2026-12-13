@@ -10,6 +10,7 @@ const cond = Aria.conditionals
 const buff = Aria.buffs
 
 const sheet = createBaseSheet(key, {
+  core: [{ type: 'fields', fields: [fieldForBuff(buff.core_anomProf)] }],
   perSkillAbility: {
     basic: {
       BasicAttackPerfectPitch: [

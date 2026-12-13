@@ -24,6 +24,17 @@ export const buffs = {
       name: 'fandomPower_anomBuildup_',
     },
   },
+  core_anomProf: {
+    sheet: 'Aria',
+    name: 'core_anomProf',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'anomProf',
+      sheet: 'Aria',
+      name: 'core_anomProf',
+    },
+  },
   etherVeil_atk: {
     sheet: 'Aria',
     name: 'etherVeil_atk',

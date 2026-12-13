@@ -40,11 +40,13 @@ import {
 } from '@testing-library/react'
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import anbyGenerated from '../../../dm-localization/assets/locales/en/char_Anby_gen.json'
+import ariaGenerated from '../../../dm-localization/assets/locales/en/char_Aria_gen.json'
 import claretGenerated from '../../../dm-localization/assets/locales/en/char_Claret_gen.json'
 import remielleGenerated from '../../../dm-localization/assets/locales/en/char_Remielle_gen.json'
 import sigridGenerated from '../../../dm-localization/assets/locales/en/char_Sigrid_gen.json'
 import sunbringerGenerated from '../../../dm-localization/assets/locales/en/char_Sunbringer_gen.json'
 import anby from '../../../localization/assets/locales/en/char_Anby.json'
+import aria from '../../../localization/assets/locales/en/char_Aria.json'
 import claret from '../../../localization/assets/locales/en/char_Claret.json'
 import remielle from '../../../localization/assets/locales/en/char_Remielle.json'
 import sigrid from '../../../localization/assets/locales/en/char_Sigrid.json'
@@ -57,6 +59,7 @@ import { CharCalcProvider } from './CharCalcProvider'
 import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
 
 const agents = [
+  ['Aria', aria, ariaGenerated],
   ['Claret', claret, claretGenerated],
   ['Remielle', remielle, remielleGenerated],
   ['Anby', anby, anbyGenerated],
@@ -116,9 +119,11 @@ function renderSheet(
   function Sheet({
     agent,
     mindscape,
+    core,
   }: {
     agent: CharacterKey
     mindscape: number
+    core: number
   }) {
     const setConditional: SetConditionalFunc = (
       sheet,
@@ -143,6 +148,7 @@ function renderSheet(
       ...initialCharacterData(agent),
       promotion: 5,
       mindscape,
+      core,
     }
     const team = useTeam(agent)!
     return (
@@ -179,12 +185,12 @@ function renderSheet(
       </TagContext.Provider>
     )
   }
-  const sheet = (agent: CharacterKey, mindscape: number) => (
+  const sheet = (agent: CharacterKey, mindscape: number, core = 6) => (
     <ThemeProvider theme={theme}>
       <DatabaseContext.Provider
         value={{ database, databases: [database], setDatabase: () => {} }}
       >
-        <Sheet agent={agent} mindscape={mindscape} />
+        <Sheet agent={agent} mindscape={mindscape} core={core} />
       </DatabaseContext.Provider>
     </ThemeProvider>
   )
@@ -195,12 +201,25 @@ function renderSheet(
       if (mate) database.chars.getOrCreate(mate)
       act(() => database.teams.setTeammate(key, mate, slot))
     },
-    show(agent: CharacterKey, mindscape: number) {
+    setTeammateCore(mate: CharacterKey, core: number) {
+      act(() => {
+        database.chars.set(mate, { promotion: 5, core })
+      })
+    },
+    show(agent: CharacterKey, mindscape: number, core = 6) {
       database.teams.getOrCreate(agent)
-      view.rerender(sheet(agent, mindscape))
+      view.rerender(sheet(agent, mindscape, core))
     },
   }
 }
+
+// 3.4 char_Aria_gen.json:192–216. The field shows the bonus alone.
+it('shows Aria’s Core Anomaly Proficiency once at the selected rank', () => {
+  const { show } = renderSheet('Aria', 0, ['listConditional', 'numConditional'])
+  expectField('Anomaly Proficiency', '90')
+  show('Aria', 0, 0)
+  expectField('Anomaly Proficiency', '45')
+})
 
 function toggle(name: string) {
   fireEvent.click(screen.getByRole('button', { name }))
@@ -237,6 +256,36 @@ function chooseContributor(name: string, agent: string) {
   })
   fireEvent.change(field, { target: { value: option.value } })
 }
+
+// ZZZ 3.4 stats/Data/Characters/{Aria,Remielle}.json and char_Aria_gen.json:192–216.
+// char_Remielle_gen.json:210,266–278: Lv.1 Assist, Core F, two Anomaly agents.
+// #172 ordinary estimate with three Voidflares and the default 953 DEF.
+it('updates ordinary Luminize on the sheet and saved Optimize target with Aria’s Core', async () => {
+  await loadTeamSheets(['Nicole'], [])
+  const { setTeammate, setTeammateCore } = renderSheet('Remielle', 0, [], {
+    sheet: 'Remielle',
+    name: 'assist_luminize_dmg',
+    dim: 'derivedDmg',
+  })
+  setTeammate('Aria')
+  const atk = 124 + 59 * 7.4992 + 222
+  const squadAtk = (124 + 59 * 6.8214 + 222 + 75) * 0.12
+  // Remielle's 170 AP gives 3.4% Refringe and a 34% Luminize increase.
+  const mult = 3 * 2.1 * 1.034 * 1.34 * 2 * (794 / (794 + 953))
+  const score = () => checkLuminize(remielle.assist_luminize_dmg, 'Ether')
+  setTeammateCore('Aria', 0)
+  expect(score()).toBeCloseTo((atk + squadAtk) * 1.61 * mult, 6)
+  setTeammateCore('Aria', 6)
+  const full = (atk + 75 + squadAtk) * 2.06 * mult
+  expect(score()).toBeCloseTo(full, 6)
+  setTeammate('Nicole', 1)
+  expect(screen.getByText(/Multiple possible sources/)).toBeTruthy()
+  chooseContributor('Ordinary Voidflare source', 'Aria')
+  expect(score()).toBeCloseTo(full, 6)
+  setTeammate(null)
+  expect(screen.getByText(/Aria.*no longer in the squad/)).toBeTruthy()
+  expect(screen.getByLabelText('Equipped target').textContent).toBe('')
+}, 20000)
 
 // 3.4 stats/Data/Characters/{Jane,Yanagi}.json, #172 [A, B].
 it('uses one selected contributor for all ordinary Luminize skills and the saved target', async () => {

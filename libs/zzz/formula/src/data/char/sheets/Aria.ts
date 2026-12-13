@@ -1,4 +1,4 @@
-import { cmpGE, prod } from '@genshin-optimizer/pando/engine'
+import { cmpGE, prod, subscript } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
 import {
@@ -65,6 +65,10 @@ const sheet = register(
     'infer',
     false,
     false
+  ),
+  registerBuff(
+    'core_anomProf',
+    ownBuff.combat.anomProf.add(subscript(own.char.core, dm.core.anomProf))
   ),
   // Delusion Reprise replaces itself and can outlast Moment of Delusion.
   registerBuff(
