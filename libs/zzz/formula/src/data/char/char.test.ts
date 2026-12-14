@@ -1070,6 +1070,22 @@ describe('Robin', () => {
           base.formula('Robin', name)
         )
     })
+
+    // The game multiplies each shield she grants by her Shield bonus, then
+    // caps the total at 12% of her initial Max HP with no bonus applied.
+    it('raises each shield with her Shield bonus, but not the maximum', () => {
+      const base = squad([{ key: 'Robin' }])
+      const bonus = squad([
+        { key: 'Robin', stats: [ownBuff.combat.shield_.add(0.15)] },
+      ])
+      for (const name of shieldNames) {
+        const expected =
+          name === 'core_maxShield'
+            ? base.formula('Robin', name)
+            : 1.15 * base.formula('Robin', name)
+        expect(bonus.formula('Robin', name), name).toBeCloseTo(expected)
+      }
+    })
   })
 
   describe('Seismic Chorus HP bonus', () => {
