@@ -17,13 +17,13 @@ import {
   register,
   registerBuff,
   type TagMapNodeEntries,
-  type TagMapNodeEntry,
   team,
 } from '../../util'
 import {
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
+  listHitBonus,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -92,12 +92,6 @@ function hitWithM2Pen<S extends SkillKey>(
     m2_pen_,
     ...extra
   )
-}
-
-// The hit overrides apply these bonuses. Only list them on the sheet here.
-function listHitBonus(name: string, bonus: TagMapNodeEntry, unlock?: number) {
-  const visible = unlock ? cmpGE(char.mindscape, unlock, 'infer', '') : 'infer'
-  return registerBuff(name, bonus, visible, false, false)
 }
 
 const sheet = register(

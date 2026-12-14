@@ -2,7 +2,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { anomalyMeta, Pyrois } from '@genshin-optimizer/zzz/formula'
 import { mappedStats } from '@genshin-optimizer/zzz/stats'
 import { trans } from '../../util'
-import { createBaseSheet } from '../sheetUtil'
+import { buffFieldFor, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Pyrois'
 const [, ch] = trans('char', key)
@@ -11,9 +11,7 @@ const buff = Pyrois.buffs
 const { stacksFromContamination, stacksFromSwordstorm } =
   mappedStats.char[key].m6
 
-function buffField(name: keyof typeof buff) {
-  return { title: ch(name), fieldRef: buff[name].tag }
-}
+const buffField = buffFieldFor(key, buff)
 
 const sheet = createBaseSheet(key, {
   core: [

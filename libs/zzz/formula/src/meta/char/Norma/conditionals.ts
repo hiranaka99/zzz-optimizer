@@ -1,18 +1,13 @@
 // WARNING: Generated file, do not modify
 export const conditionals = {
-  boolConditional: { sheet: 'Norma', name: 'boolConditional', type: 'bool' },
-  listConditional: {
+  enNahBarrage: { sheet: 'Norma', name: 'enNahBarrage', type: 'bool' },
+  techDivide: {
     sheet: 'Norma',
-    name: 'listConditional',
-    type: 'list',
-    list: ['val1', 'val2'],
-  },
-  numConditional: {
-    sheet: 'Norma',
-    name: 'numConditional',
+    name: 'techDivide',
     type: 'num',
     int_only: true,
     min: 0,
-    max: 2,
+    max: 10,
   },
+  warheadHit: { sheet: 'Norma', name: 'warheadHit', type: 'bool' },
 } as const
