@@ -74,7 +74,7 @@ describe('hitDmg', () => {
 describe('Gash Buildup Rate', () => {
   /**
    * Final Gash Buildup Rate, read with no damage type (`allDmgTypes`: only
-   * the buffs that apply to every hit) and for Assist Follow-Ups.
+   * the buffs that apply to every hit).
    */
   function gashBuildup(
     key: CharacterKey,
@@ -88,27 +88,40 @@ describe('Gash Buildup Rate', () => {
       src: key,
       dst: key,
     })
-    const { gashBuildup_ } = own.final
-    return {
-      allDmgTypes: calc.compute(gashBuildup_).val,
-      assistFollowUp: calc.compute(gashBuildup_.assistFollowUp[0]).val,
-    }
+    return { allDmgTypes: calc.compute(own.final.gashBuildup_).val }
   }
 
-  it("is 15% for Sunbringer's Assist Follow-Ups from her Core Passive", () => {
-    const { allDmgTypes, assistFollowUp } = gashBuildup('Sunbringer', {
-      mindscape: 0,
-    })
-    expect(allDmgTypes).toEqual(0)
-    expect(assistFollowUp).toBeCloseTo(0.15)
-  })
+  describe('Sunbringer', () => {
+    /** Final Gash Buildup Rate of one of Sunbringer's Assist Follow-Up hits */
+    function assistFollowUpGash(mindscape: number, hit: string) {
+      return testCalculator('Sunbringer', mindscape)
+        .withTag({ src: 'Sunbringer', dst: 'Sunbringer', name: hit })
+        .compute(own.final.gashBuildup_.assistFollowUp[0]).val
+    }
+    const eldredaAndLindverne = [
+      'AssistFollowUpUnfalteringZeal_0',
+      'AssistFollowUpUnwaveringDevotion_0',
+    ]
+    const dracaene = 'AssistFollowUpLighthouseInTheSky_0'
 
-  it('gains 10% at Sunbringer M1, for every damage type', () => {
-    const { allDmgTypes, assistFollowUp } = gashBuildup('Sunbringer', {
-      mindscape: 1,
+    it("is 15% for Eldreda's and Lindverne's Assist Follow-Ups from her Core Passive", () => {
+      expect(gashBuildup('Sunbringer', { mindscape: 0 }).allDmgTypes).toEqual(0)
+      for (const hit of eldredaAndLindverne)
+        expect(assistFollowUpGash(0, hit)).toBeCloseTo(0.15)
     })
-    expect(allDmgTypes).toBeCloseTo(0.1)
-    expect(assistFollowUp).toBeCloseTo(0.25)
+
+    it("does not apply the Core Passive to Dracaene's Assist Follow-Up", () => {
+      expect(assistFollowUpGash(0, dracaene)).toEqual(0)
+      expect(assistFollowUpGash(1, dracaene)).toBeCloseTo(0.1)
+    })
+
+    it('gains 10% at M1, for every damage type', () => {
+      expect(
+        gashBuildup('Sunbringer', { mindscape: 1 }).allDmgTypes
+      ).toBeCloseTo(0.1)
+      for (const hit of eldredaAndLindverne)
+        expect(assistFollowUpGash(1, hit)).toBeCloseTo(0.25)
+    })
   })
 
   describe('Claret', () => {
@@ -1069,6 +1082,22 @@ describe('Robin', () => {
         expect(combatHp.formula('Robin', name), name).toEqual(
           base.formula('Robin', name)
         )
+    })
+
+    // The game multiplies each shield she grants by her Shield bonus, then
+    // caps the total at 12% of her initial Max HP with no bonus applied.
+    it('raises each shield with her Shield bonus, but not the maximum', () => {
+      const base = squad([{ key: 'Robin' }])
+      const bonus = squad([
+        { key: 'Robin', stats: [ownBuff.combat.shield_.add(0.15)] },
+      ])
+      for (const name of shieldNames) {
+        const expected =
+          name === 'core_maxShield'
+            ? base.formula('Robin', name)
+            : 1.15 * base.formula('Robin', name)
+        expect(bonus.formula('Robin', name), name).toBeCloseTo(expected)
+      }
     })
   })
 

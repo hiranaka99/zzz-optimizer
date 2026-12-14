@@ -5,7 +5,7 @@ import {
 import { own, Sigrid } from '@genshin-optimizer/zzz/formula'
 import { mappedStats } from '@genshin-optimizer/zzz/stats'
 import { trans } from '../../util'
-import { createBaseSheet, fieldForBuff } from '../sheetUtil'
+import { buffFieldFor, createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Sigrid'
 const [chg, ch] = trans('char', key)
@@ -13,9 +13,7 @@ const cond = Sigrid.conditionals
 const buff = Sigrid.buffs
 const { core, m2 } = mappedStats.char[key]
 
-function buffField(name: keyof typeof buff) {
-  return { title: ch(name), fieldRef: buff[name].tag }
-}
+const buffField = buffFieldFor(key, buff)
 
 const sheet = createBaseSheet(key, {
   headerOnlyAbilities:

@@ -1,0 +1,15 @@
+{
+  "core_crit_dmg_": "CRIT DMG from initial CRIT Rate",
+  "core_dazeInc_": "EX Special Attack, Special Attack and Ultimate Daze from initial CRIT Rate",
+  "core_atk": "ATK from Sheer Force",
+  "techDivide": "<strong>Tech Divide</strong> stacks on the enemy",
+  "ability_stun_": "Tech Divide Stun DMG Multiplier",
+  "enNahBarrage": "<strong>En-Nah Barrage</strong> is active",
+  "ability_atk": "En-Nah Barrage ATK",
+  "ability_common_dmg_": "En-Nah Barrage squad DMG Bonus",
+  "warheadHit": "An <strong>Armor-Piercing Warhead</strong> or <strong>High-Explosive Warhead</strong> hit the enemy",
+  "m1_resRed_": "Enemy All-Attribute DMG RES reduction",
+  "m6_ap_dazeInc_": "Armor-Piercing Warhead Daze increase",
+  "m6_he_dmg_": "High-Explosive Warhead DMG Bonus",
+  "m6_dmg": "Missile DMG (Fire, Ultimate DMG)"
+}

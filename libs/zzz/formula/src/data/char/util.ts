@@ -53,7 +53,9 @@ import {
   own,
   ownBuff,
   percent,
+  registerBuff,
   type TagMapNodeEntries,
+  type TagMapNodeEntry,
 } from '../util'
 import { remielleDirectDmg } from './remielleFlux'
 
@@ -65,6 +67,22 @@ type SkillOverides = Partial<
     Partial<Record<string, Record<number, TagMapNodeEntries[]>>>
   >
 >
+
+/**
+ * Lists a bonus that hit overrides already apply, so the sheet shows it
+ * without applying it a second time.
+ * @param unlock Mindscape that shows the bonus, if any
+ */
+export function listHitBonus(
+  name: string,
+  bonus: TagMapNodeEntry,
+  unlock?: number
+) {
+  const visible = unlock
+    ? cmpGE(own.char.mindscape, unlock, 'infer', '')
+    : 'infer'
+  return registerBuff(name, bonus, visible, false, false)
+}
 
 export function getBaseTag(data_gen: CharacterDatum): DmgTag {
   return { attribute: data_gen.attribute }

@@ -50,6 +50,11 @@ const core_assistFollowUp_dmg_ = ownBuff.combat.dmg_.addWithDmgType(
   'assistFollowUp',
   percent(dm.core.assistFollowUp_dmg_)
 )
+const core_assistFollowUp_gashBuildup_ =
+  ownBuff.combat.gashBuildup_.addWithDmgType(
+    'assistFollowUp',
+    percent(dm.core.assistFollowUp_gashBuildup_)
+  )
 
 const hits = registerAllDmgDazeAndAnom(
   key,
@@ -79,7 +84,8 @@ const hits = registerAllDmgDazeAndAnom(
     { ...baseTag, damageType1: 'assistFollowUp', skillType1: 'assistSkill' },
     'def',
     undefined,
-    ...core_assistFollowUp_dmg_
+    ...core_assistFollowUp_dmg_,
+    ...core_assistFollowUp_gashBuildup_
   ),
   dmgDazeAndAnomOverride(
     dm,
@@ -89,7 +95,8 @@ const hits = registerAllDmgDazeAndAnom(
     { ...baseTag, damageType1: 'assistFollowUp', skillType1: 'assistSkill' },
     'def',
     undefined,
-    ...core_assistFollowUp_dmg_
+    ...core_assistFollowUp_dmg_,
+    ...core_assistFollowUp_gashBuildup_
   )
 )
 
@@ -269,10 +276,10 @@ const sheet = register(
   ),
   registerBuff(
     'core_assistFollowUp_gashBuildup_',
-    ownBuff.combat.gashBuildup_.addWithDmgType(
-      'assistFollowUp',
-      percent(dm.core.assistFollowUp_gashBuildup_)
-    )
+    core_assistFollowUp_gashBuildup_,
+    undefined,
+    false,
+    false
   ),
   registerBuff(
     'core_assistFollowUp_dmg_',
