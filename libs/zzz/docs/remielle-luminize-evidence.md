@@ -64,3 +64,92 @@ at M3 and the M4 multiplier (`379,925 × 1.7 ÷ 1.6 × 1.12 ≈ 452,111`).
 These captures support the entry calculation. They do not establish the
 attribute of an ordinary hit, the rules for mixed stores or the source of
 level scaling for a teammate’s Voidflare.
+
+## 3.4 game data
+
+The ZenlessData dump at build `CNPRODWin3.4.0_R21230404`
+(commit [`e3945772`](https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4)) confirms the mechanics below. The
+[data import](../dm/src/executors/gen-hakushin/hakushin.ts) is pinned to the
+same build. Ability files hold placeholder values. The numbers come from
+[Remielle’s runtime ability config rows](https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L18072-L18318),
+which match HakushinData and the [skill map](../stats/src/mappedStats/char/maps/Remielle.ts).
+The dump does not carry the tags that give each hit its damage type.
+
+- **One shared store of three.** Remielle’s Core Passive sets the maximum of
+  a single Voidflare store (`MaxLumenBullet`) from the mapped Core value of 3:
+  [UniqueSkill L736–748](https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_UniqueSkill.json#L736-L748).
+  Special Voidflares go into the same store: the entry grant, the M4 refill
+  and the M6 4th hit all add three with `AddDiyLumenElementBulletAction`
+  ([Talent_01 L239–250](https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_Talent_01.json#L239-L250),
+  [Talent_04 L94–115](https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_Talent_04.json#L94-L115)).
+  The [Voidflare tooltip](../dm-localization/assets/locales/en/tooltips_gen.json)
+  (1000033) keeps the three most recent.
+- **What a Voidflare stores.** The Special Voidflare record has ATK
+  (`Attack`), AP (`ElementMystery`), flat PEN (`PenDelta`), PEN Ratio,
+  DMG Bonus (`AddedDamageRatio`) and a level (`AttackerLevel`):
+  [Talent_01 L239–248](https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_Talent_01.json#L239-L248).
+  It reads Remielle’s in-combat ATK, AP, PEN and PEN Ratio, and DMG Bonus is
+  0.025 × her level:
+  [Talent_01 L199–237](https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_Talent_01.json#L199-L237).
+  The Special grants set `AttackerLevel` to 0. Whose level then scales the
+  hit is open, see [#262](https://github.com/hiranaka99/zzz-optimizer/issues/262).
+- **Remielle is the attacker when Luminize hits.** Her Core Passive triggers
+  the Luminize hits, tagged `RemielleLumenAbnormalAttack`, with the skill’s
+  Luminize multiplier in place of the Anomaly’s:
+  [UniqueSkill L218–249](https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_UniqueSkill.json#L218-L249).
+  Her M1 RES ignore modifies those hits from her own `OnBuffDamageHitOther`
+  hook, which fires on hits she deals:
+  [Talent_01 L149–164](https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_Talent_01.json#L149-L164).
+- **Luminize multiplier.** Skill multiplier × (1 + Core rate × in-combat AP)
+  × the M4 coefficient (`TalentBonusCoeff`, 1.12 from M4, otherwise 1):
+  [UniqueSkill L417–470](https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_UniqueSkill.json#L417-L470).
+  The skill multiplier is base + per-level × skill level:
+  [UniqueSkill L763–794](https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_UniqueSkill.json#L763-L794).
+  The Refringe Coefficient in the same block adds up its parts: base,
+  Core rate × in-combat AP, the Additional Ability’s squad bonus and M2.
+- **M4 refill.** The refill fires when the store’s count drops to 0, so only
+  once the whole store, both kinds, is empty:
+  [Talent_01 L420–438](https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_Talent_01.json#L420-L438).
+  The refill window opens only at M4, after the entry grant:
+  [Talent_01 L393–404](https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_Talent_01.json#L393-L404).
+- **M6 per-Voidflare ratio.** The 4th-hit Special Voidflares carry their own
+  damage ratio (`LumenElementBulletDamageRatio`, 0.25 at runtime):
+  [Talent_04 L94–104](https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_Talent_04.json#L94-L104),
+  [row 15811104](https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L18129-L18147).
+  M6 also adds a second Luminize trigger to Rainbow’s End and Fleeting Grace:
+  [UniqueSkill L231–249](https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_UniqueSkill.json#L231-L249).
+- **M6 and Invitation to Bloom.** M6 replaces Invitation to Bloom’s 1- and
+  2-agent values:
+  [Talent_04 L132–185](https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_Talent_04.json#L132-L185).
+  In 3.4 the replacements equal the originals (ATK 6% and 12%, Daze 6% and
+  12%, Refringe 0 and 0), so M6 changes nothing:
+  [row 15811104](https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L18129-L18147),
+  [row 15811301](https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L18281-L18299). Re-check after data bumps.
+- **Invitation to Bloom reads initial ATK.** The squad ATK bonus is
+  `min(property(Attack) × ratio, cap)`, not `Atk_Battle`:
+  [MathSkill L215–234](https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_MathSkill.json#L215-L234).
+- **M1 and M2 apply to Anomaly DMG only.** M1’s teammate bonus and M2’s DEF
+  ignore both match the attack pattern `AbnormalDamage`
+  ([Talent_01 L439–456](https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_Talent_01.json#L439-L456),
+  [Talent_02 L72–101](https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_Talent_02.json#L72-L101)).
+  Disorder and Abloom have their own patterns, for example
+  [`Disorder`](https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/AbyssS2ThirdLoop_Anomaly_Card_A02.json#L15-L29) and
+  [`Abloom`](https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Burnice_CardS3_Base_01_Zenkov.json#L50-L53).
+
+Runtime rows: M1 and the M4 refill
+([15811101](https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L18072-L18090)), M2 ([15811102](https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L18091-L18109)),
+M4 ([15811103](https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L18110-L18128)), M6 ([15811104](https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L18129-L18147)),
+Core Passive by Core level ([15811201–15811207](https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L18148-L18280)),
+Additional Ability ([15811301](https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L18281-L18299)) and Phase Flow with
+Radiant Turn ([15811401](https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L18300-L18318)).
+
+### Still open
+
+- Which attribute ordinary Luminize resolves against:
+  [#260](https://github.com/hiranaka99/zzz-optimizer/issues/260).
+- Feathered Fate and Ode’s wearer bonus on Wind-sourced and Special Voidflare
+  Luminize: [#261](https://github.com/hiranaka99/zzz-optimizer/issues/261).
+- Whose level scales ordinary Luminize, and its absolute damage:
+  [#262](https://github.com/hiranaka99/zzz-optimizer/issues/262).
+- Solo Attribute Flux:
+  [#263](https://github.com/hiranaka99/zzz-optimizer/issues/263).
