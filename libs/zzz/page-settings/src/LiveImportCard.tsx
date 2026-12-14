@@ -12,10 +12,12 @@ import {
   useDatabaseContext,
   useLiveImport,
 } from '@genshin-optimizer/zzz/db-ui'
+import OpenInNewIcon from '@mui/icons-material/OpenInNew'
 import {
   Button,
   CardContent,
   FormControlLabel,
+  Link,
   Stack,
   Switch,
   Typography,
@@ -23,6 +25,8 @@ import {
 import { useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { GearMatches } from './GearMatches'
+
+const FETCHER_REPO_URL = 'https://github.com/hiranaka99/ZZZ-Fetcher'
 
 export function LiveImportCard() {
   const { t } = useTranslation('page_settings')
@@ -61,6 +65,17 @@ export function LiveImportCard() {
                   t('liveImport.disconnectedSite', { origin: window.origin })
                 : t(`liveImport.${problem ?? status}`)}
         </Typography>
+        {/* Outside the status line so it stays put and is not re-announced. */}
+        <Link
+          href={FETCHER_REPO_URL}
+          target="_blank"
+          rel="noreferrer"
+          variant="body2"
+          sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}
+        >
+          {t('liveImport.getFetcher')}
+          <OpenInNewIcon fontSize="inherit" />
+        </Link>
         {snapshot && (
           <Stack spacing={1} sx={{ mt: 1, overflowWrap: 'anywhere' }}>
             <Typography variant="subtitle1">
