@@ -243,7 +243,7 @@ These come from the game and mean exactly one thing each. Use them for icons, ch
 - **Night Bar** (`night-bar`): the app bar, the darkest surface. It anchors the top edge.
 - **Footer Ink** (`footer-ink`): the footer band. The sticky command bar uses the same colour at 96% opacity. It skips backdrop filtering to keep scrolling smooth.
 - **Slate Card** (`slate-card`): the default card (`ZCard`, `CardThemed`), and the fill of filter popovers and the More filters drawer. Its rim is **Slate Card Rim** (`slate-card-rim`), the theme's `light` tone of the card colour.
-- **Sunken Slate** (`sunken-slate`): cards nested inside cards (`bgt="dark"`), such as roadmap milestones and sub-panels, and the disc and W-Engine row cards.
+- **Sunken Slate** (`sunken-slate`): cards nested inside cards (`bgt="dark"`), such as sub-panels, and the disc and W-Engine row cards.
 - **Raised Slate** (`raised-slate`): tiles that sit on a card (`bgt="light"`), such as credit tiles, stat rows and editor groups. It is also the 1px divider under the command bar and under the filter drawer's header. **ZZZ Slate** (`zzz-slate`) is the nearly identical ZZZ-specific border and accent tone.
 - **Text:** primary text at 90% white (`text-primary`), secondary text and counts at 70% white (`text-secondary`), muted footer and caption text (`text-muted`), and the active header tab (`text-bright`).
 
@@ -262,7 +262,7 @@ White text on Teal Action and on Toggle Green measures about 3:1. That works for
 
 ### Hierarchy
 - **Headline** (400, 2.125rem, 1.235; MUI `h4`): page-level titles such as the app name on Home. At most one per page.
-- **Title** (400, 1.5rem, 1.334; MUI `h5`): card headings like "Quick Links" and "Roadmap", usually with a leading icon.
+- **Title** (400, 1.5rem, 1.334; MUI `h5`): card headings like "Quick Links" and "Patch Notes", usually with a leading icon.
 - **Subtitle** (500, 1.25rem, 1.6; MUI `h6`): panel and section headings such as the filter drawer's title and agent names on cards. The mobile app bar's wordmark uses it. The desktop wordmark is a lighter 1.125rem at weight 400, so it sits in the 44px bar.
 - **Body** (400, 1rem, 1.5; MUI `body1`): default text, list items and descriptions.
 - **Body Small** (400, 0.875rem, 1.43; MUI `body2`): dense stat rows, secondary descriptions, the command bar's count and the "Filtering" lead-in.

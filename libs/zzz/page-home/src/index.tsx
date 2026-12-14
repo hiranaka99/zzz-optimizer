@@ -14,7 +14,6 @@ import { lazy, startTransition, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IntroCard } from './IntroCard'
 import QuickLinksCard from './QuickLinksCard'
-import { Roadmap } from './Roadmap'
 import TeamCard from './TeamCard'
 
 declare const __VERSION__: string
@@ -40,7 +39,6 @@ export default function PageHome() {
             }}
           >
             <IntroCard />
-            <Roadmap />
             <ZCard>
               <PatchNotesCard />
             </ZCard>
@@ -73,7 +71,6 @@ export default function PageHome() {
         <IntroCard />
         <QuickLinksCard />
         <TeamCard />
-        <Roadmap />
         <PatchNotesCard />
       </Box>
     )

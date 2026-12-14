@@ -54,7 +54,7 @@ Keeping the UI visually close to upstream was offered as a priority and was not 
 ## Evidence on Hand
 
 - Real game data and art: `libs/zzz/stats`, `libs/zzz/assets`, `libs/zzz/dm/HakushinData`.
-- Inherited home page copy and roadmap (`libs/zzz/page-home`). It is upstream's and was written for upstream's audience.
+- Inherited home page copy (`libs/zzz/page-home`). It is upstream's and was written for upstream's audience.
 - There are no testimonials, usage numbers or user research. Future work must not invent any.
 
 ## Product Principles
