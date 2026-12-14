@@ -15,6 +15,9 @@ import page_wengine from '../../../../libs/zzz/localization/assets/locales/en/pa
 import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
 
 const i18n = createInstance()
+// Whichever test runs first loads the W-Engine page and picker cold, which
+// took just over 5s on a shared CI worker; later tests take about 1.5s.
+vi.setConfig({ testTimeout: 20_000 })
 beforeAll(async () => {
   await i18n.init({
     lng: 'en',
@@ -30,7 +33,10 @@ beforeAll(async () => {
     }
   )
 })
-afterAll(() => vi.unstubAllGlobals())
+afterAll(() => {
+  vi.unstubAllGlobals()
+  vi.resetConfig()
+})
 
 function renderInventory(database: ZzzDatabase) {
   return render(
