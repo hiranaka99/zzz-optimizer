@@ -200,12 +200,14 @@ export function nonStackingTeamDataEntries(
 /**
  * One non-stack token for a WR group that writes several dest stats.
  * Callers `add(prod(out, destRate))` so every dest comes from the same winner.
+ * Pass a distinct `channel` to pick a second, independent winner on the same sheet.
  */
 export function stackToken<Tag_ extends Tag>(
   sheet: Sheet<Tag_>,
-  value: number | NumNode
+  value: number | NumNode,
+  channel = 'token'
 ): { entries: TagMapNodeEntries<Tag_>; out: Read<Tag_> } {
-  const q = `${uniqueId(`${sheet}\0token`)}`
+  const q = `${uniqueId(`${sheet}\0${channel}`)}`
   const out = reader.withTag(stackReadTag(sheet, 'stackOut', q)) as Read<Tag_>
   return {
     entries: [
