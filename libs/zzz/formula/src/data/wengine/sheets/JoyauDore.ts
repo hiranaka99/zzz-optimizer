@@ -74,7 +74,12 @@ const sheet = registerWengine(
   ),
   registerBuff(
     'cond_anomProf',
-    teamBuff.combat.anomProf.add(
+    // "Only one instance of this effect can exist in the same squad"
+    // (HakushinData weapon/14156.json). The team modifier goes to TeamAvatars
+    // with `ModifierStacking: "Replace"`, ZenlessData 3.4:
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Weapon_Ability_14156_1.json#L14-L35
+    teamBuff.combat.anomProf.addOnce(
+      key,
       cmpSpecialtyAndEquipped(
         key,
         cmpEq(
