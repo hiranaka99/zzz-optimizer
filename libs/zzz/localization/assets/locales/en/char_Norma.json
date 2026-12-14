@@ -1,1 +1,5 @@
-{}
+{
+  "core_crit_dmg_": "CRIT DMG from initial CRIT Rate",
+  "core_dazeInc_": "EX Special Attack, Special Attack and Ultimate Daze from initial CRIT Rate",
+  "core_atk": "ATK from Sheer Force"
+}
