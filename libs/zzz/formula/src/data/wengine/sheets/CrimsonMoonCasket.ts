@@ -1,13 +1,21 @@
-import { subscript } from '@genshin-optimizer/pando/engine'
+import { stackToken } from '@genshin-optimizer/game-opt/engine'
+import {
+  cmpEq,
+  cmpNE,
+  prod,
+  subscript,
+  sum,
+} from '@genshin-optimizer/pando/engine'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import { mappedStats } from '@genshin-optimizer/zzz/stats'
 import {
   allBoolConditionals,
+  notOwnBuff,
   own,
   ownBuff,
   percent,
   registerBuff,
-  teamBuff,
+  type Tag,
 } from '../../util'
 import {
   cmpSpecialtyAndEquipped,
@@ -21,6 +29,31 @@ const dm = mappedStats.wengine[key]
 const { phase } = own.wengine
 
 const { windExSpecialUsed } = allBoolConditionals(key)
+
+/*
+ * Squad DMG: "DMG dealt by all other squad members increases by 20% … Only one
+ * instance of the DMG increase effect can exist in the same squad."
+ * (HakushinData `weapon/14162.json`, 3.4.) The check modifier goes to
+ * `TeamAvatars` and adds the buff only `ByNot ByIsModifierCaster`, with
+ * `Replace` stacking:
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Weapon_Ability_14162_1.json#L28-L104
+ *
+ * So each member gets at most one instance, never from their own copy. Model it
+ * with two once-per-squad winners: the first triggered wearer buffs every other
+ * member, and a second triggered wearer, if any, buffs the first.
+ */
+const squadDmg = cmpSpecialtyAndEquipped(
+  key,
+  windExSpecialUsed.ifOn(percent(subscript(phase, dm.dmg_)))
+)
+const first = stackToken<Tag>(key, squadDmg, 'squadDmgFirst')
+const second = stackToken<Tag>(
+  key,
+  // Only wearers that did not win the first channel compete for the second
+  cmpEq(first.out, 0, squadDmg),
+  'squadDmgSecond'
+)
+const targetIsFirst = cmpNE(first.out.with('et', 'target'), 0, 1)
 
 const sheet = registerWengine(
   key,
@@ -54,13 +87,12 @@ const sheet = registerWengine(
     ),
     showSpecialtyAndEquipped(key)
   ),
+  first.entries,
+  second.entries,
   registerBuff(
     'cond_common_dmg_',
-    teamBuff.combat.common_dmg_.add(
-      cmpSpecialtyAndEquipped(
-        key,
-        windExSpecialUsed.ifOn(percent(subscript(phase, dm.dmg_)))
-      )
+    notOwnBuff.combat.common_dmg_.add(
+      sum(first.out, prod(second.out, targetIsFirst))
     ),
     showSpecialtyAndEquipped(key),
     true
