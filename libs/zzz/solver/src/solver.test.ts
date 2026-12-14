@@ -15,6 +15,7 @@ import type { ICachedDisc, ICachedWengine } from '@genshin-optimizer/zzz/db'
 import { initialCharacterData } from '@genshin-optimizer/zzz/db'
 import {
   Aria,
+  Billy,
   charTagMapNodeEntries,
   conditionalEntries,
   discsToTagMapNodeEntries,
@@ -24,6 +25,7 @@ import {
   own,
   Remielle,
   teamData,
+  Velina,
   wengineTagMapNodeEntries,
   withMember,
   withPreset,
@@ -762,4 +764,77 @@ test('Norma’s missiles rank ATK with squad Sheer Force ATK and match both shee
       .find((r) => r.tag.name === tag.name)!
     expect(results[index].value).toBeCloseTo(sheet.compute(target).val)
   }
+})
+
+// Windswept and Roxy's Additional Ability raise direct Wind DMG only (#295):
+// HakushinData noun.json 3000011 and character/1621.json.
+test('Windswept’s direct DMG bonuses score only direct Wind hits, as on the sheet', async () => {
+  const members = ['Velina', 'Roxy', 'Billy'] as const
+  await loadFormulaSheets(members, [engine.key])
+  const discsBySlot = objKeyMap(allDiscSlotKeys, (slot) => [
+    disc(slot, slot === '5' || slot === '6' ? 'SwingJazz' : 'AstralVoice'),
+  ])
+  const view = (key: (typeof members)[number], windswept: boolean) =>
+    zzzCalculatorWithEntries([
+      ...teamData(members),
+      ...members.flatMap((member) =>
+        withMember(
+          member,
+          ...charTagMapNodeEntries({
+            ...initialCharacterData(member),
+            level: 60,
+            promotion: 5,
+          })
+        )
+      ),
+      ...withMember(
+        key,
+        ...wengineTagMapNodeEntries(engine),
+        ...discsToTagMapNodeEntries(
+          allDiscSlotKeys.map((slot) => discsBySlot[slot][0])
+        )
+      ),
+      ...withPreset(
+        'preset0',
+        ...(windswept
+          ? [conditionalEntries('anomaly', 'Velina', null)('windswept', 1)]
+          : []),
+        own.common.critMode.add('avg')
+      ),
+      enemy.common.def.add(953),
+      enemy.common.unstun_.add(1),
+    ])
+  const score = async (key: 'Velina' | 'Billy', windswept: boolean) => {
+    const tag = { Velina, Billy }[key].formulas.standardDmgInst.tag
+    const calc = view(key, windswept)
+    const cfg = createOptimizeConfig({
+      characterKey: key,
+      calc,
+      frames: [{ tag, multiplier: 1 }],
+      allowRainbow: false,
+      setFilter2: [],
+      setFilter4: [],
+      statFilters: [],
+      wengines: [engine],
+      discsBySlot,
+      numWorkers: 1,
+      numOfBuilds: 1,
+      setProgress: () => {},
+    })
+    const [result] = await new Solver(cfg!).results
+    const sheet = calc.withTag({ src: key, dst: key, preset: 'preset0' })
+    const target = sheet
+      .listFormulas(own.listing.formulas)
+      .find((r) => r.tag.name === tag.name)!
+    expect(result.value).toBeGreaterThan(0)
+    expect(result.value).toBeCloseTo(sheet.compute(target).val)
+    return result.value
+  }
+  // 10% Windswept + 8% Roxy, both on Velina's Wind hit only
+  expect(
+    (await score('Velina', true)) / (await score('Velina', false))
+  ).toBeCloseTo(1.18, 8)
+  expect(
+    (await score('Billy', true)) / (await score('Billy', false))
+  ).toBeCloseTo(1, 8)
 })

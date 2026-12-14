@@ -6,6 +6,7 @@ import {
   type NumNode,
   prod,
   sum,
+  tagVal,
 } from '@genshin-optimizer/pando/engine'
 import type {
   AttributeAnomalyKey,
@@ -47,6 +48,21 @@ export const squadWindswept = memberWindswept.withTag({
 }).max
 export const ifWindswept = (bonus: NumNode) => cmpGE(squadWindswept, 1, bonus)
 
+/**
+ * `bonus` on a hit that Windswept boosts, else 0: Windswept is on and the hit
+ * deals Wind DMG. "While in the Windswept state, the direct Wind DMG they
+ * receive is increased" (HakushinData noun.json 3000011, TextMap
+ * LevelDescText304). Use it only on direct DMG bonuses.
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/TextMap/TextMap_ENTemplateTb.json#L159854
+ *
+ * It reads the hit's `attribute:` tag, so a read without one (a listing or
+ * the stats panel) gets 0. Show the bonus with a display-only `registerBuff`
+ * that uses `ifWindswept` instead.
+ */
+export function ifWindsweptBoosted(bonus: NumNode): NumNode {
+  return ifWindswept(cmpEq(tagVal('attribute'), 'wind', bonus))
+}
+
 // 3.4 tooltips_gen.json:87–93,136–137,385–399. Refringe stays with the
 // original Anomaly for Disorder, the active one for Abloom and the non-Wind
 // one settled by Vortex. Read it on the contributor before adding flat DMG
@@ -59,6 +75,9 @@ export const anomalyEffectMult = sum(percent(1), own.final.anomEffect_)
 // The unimplemented conversion affects her own AP and the squad's Abloom.
 const { promeiaConversion } = allStatics('anomaly')
 export const missingPromeiaConversion = promeiaConversion.sum
+
+// Placeholder for the Tempest Coefficient, which #283 tracks.
+const windsweptDirectDmg = percent(0.1)
 
 export function anomalyTeamData(
   members: readonly CharacterKey[]
@@ -180,10 +199,18 @@ export default register(
       cmpGE(team.common.count.ice, 1, frostbite.ifOn(percent(0.1)))
     )
   ),
+  // The value stays 10% until #283 settles the Tempest Coefficient.
+  ownBuff.combat.direct_dmg_.add(
+    cmpGE(team.common.count.wind, 1, ifWindsweptBoosted(windsweptDirectDmg))
+  ),
+  // Display only, so the buff keeps its name and tag for saved targets.
   registerBuff(
     'windswept_direct_dmg_',
     ownBuff.combat.direct_dmg_.add(
-      cmpGE(team.common.count.wind, 1, ifWindswept(percent(0.1)))
-    )
+      cmpGE(team.common.count.wind, 1, ifWindswept(windsweptDirectDmg))
+    ),
+    undefined,
+    undefined,
+    false
   )
 )

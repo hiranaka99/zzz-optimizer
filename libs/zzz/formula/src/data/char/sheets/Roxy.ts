@@ -12,7 +12,7 @@ import {
 } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
-import { ifWindswept } from '../../common/anomaly'
+import { ifWindswept, ifWindsweptBoosted } from '../../common/anomaly'
 import {
   allBoolConditionals,
   enemyDebuff,
@@ -201,13 +201,24 @@ const sheet = register(
     undefined,
     true
   ),
+  // "the direct Wind DMG they take and the direct DMG they take of the
+  // attribute that triggered Contamination are increased by 8%"
+  // (HakushinData character/1621.json; the Contamination half is #296).
+  // It writes the enemy property
+  // Actor_WindDirectDamageTakeRatio:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Pryce_MathSkill.json#L517-L523
+  teamBuff.combat.direct_dmg_.add(
+    abilityCheck(ifWindsweptBoosted(percent(dm.ability.direct_dmg_)))
+  ),
+  // Display only: the entry above applies the bonus per hit.
   registerBuff(
     'ability_direct_dmg_',
     teamBuff.combat.direct_dmg_.add(
       abilityCheck(ifWindswept(percent(dm.ability.direct_dmg_)))
     ),
     undefined,
-    true
+    true,
+    false
   ),
   registerBuff(
     'ability_anomBuildup_',

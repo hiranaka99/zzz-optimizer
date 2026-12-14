@@ -845,21 +845,24 @@ describe('Pyrois Unbound Swordstorm and Radiant Edge', () => {
     }
   })
 
+  // Both bonuses raise direct Wind DMG only (#295), so Pyrois's Ether
+  // Ultimate gets neither and Roxy's Wind hit gets each once.
   it('shares Windswept between Pyrois and Roxy and applies each bonus once', () => {
     const members = [{ key, mindscape: 6 }, { key: 'Roxy' }] as const
     const roxy = conditionalEntries('anomaly', 'Roxy', null)('windswept', 1)
+    const roxyHit = 'standardDmgInst'
     const direct = 0.1 + mappedStats.char.Roxy.ability.direct_dmg_
     const contaminated = squad(members, [
       conditionalEntries(key, key, null)('contamination', 1),
     ])
-    expect(contaminated.final(key, 'direct_dmg_')).toBe(0)
     for (const entries of [[roxy], [windswept], [windswept, roxy]]) {
       const active = squad(members, entries)
       expect(active.formula(key, ult)).toBeCloseTo(
-        contaminated.formula(key, ult) * (1 + direct)
+        contaminated.formula(key, ult)
       )
-      expect(active.final(key, 'direct_dmg_')).toBeCloseTo(direct)
-      expect(active.final('Roxy', 'direct_dmg_')).toBeCloseTo(direct)
+      expect(active.formula('Roxy', roxyHit)).toBeCloseTo(
+        contaminated.formula('Roxy', roxyHit) * (1 + direct)
+      )
     }
   })
 

@@ -1,7 +1,9 @@
+import { read } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats } from '@genshin-optimizer/zzz/stats'
 import { expect, it } from 'vitest'
-import { conditionalEntries, ownBuff } from '../util'
+import { anomalyMeta } from '../../meta'
+import { conditionalEntries, own, ownBuff } from '../util'
 import { listedTargetValue } from './listedTargetValue'
 import { type SquadMember, squadCalculator } from './testSquad'
 
@@ -49,6 +51,54 @@ it('keeps Windswept’s direct DMG bonus off Burn, Assault, Disorder and Windswe
   const direct =
     on('Velina', 'standardDmgInst') / off('Velina', 'standardDmgInst')
   expect(direct).toBeCloseTo(1.1, 8)
+})
+
+it('gives Windswept’s direct DMG bonus to direct Wind hits only', () => {
+  const on = windSquad()
+  const off = windSquad({ on: false })
+  const ratio = (key: CharacterKey) =>
+    on(key, 'standardDmgInst') / off(key, 'standardDmgInst')
+  expect(ratio('Velina')).toBeCloseTo(1.1, 8)
+  expect(ratio('Piper')).toBeCloseTo(1, 8) // Physical
+  expect(ratio('Burnice')).toBeCloseTo(1, 8) // Fire
+})
+
+// Roxy's Additional Ability raises direct Wind DMG under Windswept by 8%
+// (HakushinData character/1621.json). Billy (Attack) unlocks it.
+it('gives Roxy’s Additional Ability bonus to the same direct Wind hits only', () => {
+  const roxySquad = (on: boolean) => {
+    const calc = squadCalculator(
+      [{ key: 'Velina' }, { key: 'Roxy' }, { key: 'Billy' }],
+      on ? [windswept] : []
+    )
+    return (key: CharacterKey) =>
+      listedTargetValue(calc, key, 'standardDmgInst')
+  }
+  const on = roxySquad(true)
+  const off = roxySquad(false)
+  expect(on('Velina') / off('Velina')).toBeCloseTo(1.18, 8)
+  expect(on('Roxy') / off('Roxy')).toBeCloseTo(1.18, 8)
+  expect(on('Billy') / off('Billy')).toBeCloseTo(1, 8) // Physical
+})
+
+// The Anomaly section and saved targets read each bonus by its display tag.
+it('still shows both bonuses by their tags while Windswept is on', () => {
+  const bonuses = (on: boolean) => {
+    const view = squadCalculator(
+      [{ key: 'Velina' }, { key: 'Roxy' }, { key: 'Billy' }],
+      on ? [windswept] : []
+    ).withTag({ src: 'Billy', dst: 'Billy' })
+    const [roxy, ...rest] = view
+      .listFormulas(own.listing.buffs)
+      .filter(({ tag }) => tag.name === 'ability_direct_dmg_')
+    expect(rest).toEqual([])
+    return [
+      view.compute(read(anomalyMeta.buffs.windswept_direct_dmg_.tag)).val,
+      view.compute(roxy).val,
+    ]
+  }
+  expect(bonuses(true)).toEqual([0.1, 0.08])
+  expect(bonuses(false)).toEqual([0, 0])
 })
 
 // Vortex and Wind Abloom need Windswept, so compare an added direct DMG bonus.
