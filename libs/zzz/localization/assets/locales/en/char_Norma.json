@@ -3,5 +3,9 @@
   "ability_stun_": "Tech Divide Stun DMG Multiplier",
   "enNahBarrage": "En-Nah Barrage is active",
   "ability_atk": "En-Nah Barrage ATK",
-  "ability_common_dmg_": "En-Nah Barrage squad DMG Bonus"
+  "ability_common_dmg_": "En-Nah Barrage squad DMG Bonus",
+  "warheadHit": "An <strong>Armor-Piercing Warhead</strong> or <strong>High-Explosive Warhead</strong> hit the enemy",
+  "m6_ap_dazeInc_": "Armor-Piercing Warhead Daze increase",
+  "m6_he_dmg_": "High-Explosive Warhead DMG Bonus",
+  "m6_dmg": "Missile DMG (Fire, Ultimate DMG)"
 }

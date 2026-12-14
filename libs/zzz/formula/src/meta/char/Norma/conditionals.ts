@@ -9,4 +9,5 @@ export const conditionals = {
     min: 0,
     max: 10,
   },
+  warheadHit: { sheet: 'Norma', name: 'warheadHit', type: 'bool' },
 } as const
