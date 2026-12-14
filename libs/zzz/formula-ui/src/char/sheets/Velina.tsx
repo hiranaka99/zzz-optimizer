@@ -6,6 +6,10 @@ import { anomalyMeta, Velina } from '@genshin-optimizer/zzz/formula'
 import { mappedStats } from '@genshin-optimizer/zzz/stats'
 import { sharedTargetDocument } from '../../teammate/teamBuffDocuments'
 import { trans } from '../../util'
+import {
+  contaminatedAttributeDocument,
+  windsweptDirectDmgField,
+} from '../anomalyDocuments'
 import { createBaseSheet } from '../sheetUtil'
 import { windAbloomDocument } from '../velinaAbloom'
 import { vortexAttributionDocument } from '../vortexAttribution'
@@ -54,8 +58,10 @@ const sheet = createBaseSheet(key, {
       conditional: {
         label: ch('windswept'),
         metadata: anomalyMeta.conditionals.windswept,
+        fields: [windsweptDirectDmgField],
       },
     },
+    contaminatedAttributeDocument,
     { type: 'text', text: ch('contributionNote') },
     windAbloomDocument,
     sharedTargetDocument(vortexAttributionDocument),

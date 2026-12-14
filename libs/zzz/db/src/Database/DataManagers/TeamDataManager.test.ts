@@ -51,6 +51,47 @@ describe('TeamDataManager', () => {
     expect(rows()).toEqual([])
   })
 
+  it('saves one squad-wide Contaminated attribute and loads older teams as None', () => {
+    const storage = createTestSandboxStorage()
+    const windswept = {
+      sheet: 'anomaly',
+      condKey: 'windswept',
+      src: 'Velina',
+      dst: null,
+      condValue: 1,
+    } as const
+    storage.set('zzz_team_Velina', {
+      teammates: [{ characterKey: 'Velina' }, { characterKey: 'Piper' }],
+      frames: [{ conditionals: [windswept] }],
+    })
+    const reload = () => new ZzzDatabase(1, storage).teams
+    // An older team has no Contaminated row, which reads as None.
+    expect(reload().get('Velina')?.frames[0].conditionals).toEqual([windswept])
+
+    const teams = reload()
+    // Piper sets Physical (4th option): one row for the whole squad.
+    teams.setFrameConditional(
+      'Velina',
+      0,
+      'anomaly',
+      'contaminatedAttribute',
+      'Piper',
+      'Velina',
+      4
+    )
+    const contaminated = {
+      sheet: 'anomaly',
+      condKey: 'contaminatedAttribute',
+      src: 'Velina',
+      dst: null,
+      condValue: 4,
+    }
+    expect(reload().get('Velina')?.frames[0].conditionals).toEqual([
+      windswept,
+      contaminated,
+    ])
+  })
+
   it('reloads Remielle’s legacy toggles and saves both lingering windows without losing targets', () => {
     const storage = createTestSandboxStorage()
     const ref = {

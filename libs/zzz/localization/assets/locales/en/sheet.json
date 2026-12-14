@@ -14,6 +14,11 @@
     "explanation": "Disorder uses the original Anomaly’s remaining time, including any Corruption extension from Collaborative Stage. Vortex uses the non-Wind Anomaly’s remaining time, or its full duration if Windswept came first.",
     "vortexDamage": "{{attribute}} Vortex Damage"
   },
+  "contaminatedAttribute": {
+    "label": "Contaminated attribute: {{attribute}}",
+    "none": "None"
+  },
+  "windsweptDirectDmg": "Direct Wind and Contaminated attribute DMG Bonus",
   "shield": "Shield",
   "heal": "Healing",
   "enterCombatOrSwitchIn": "Entering combat or switching in",

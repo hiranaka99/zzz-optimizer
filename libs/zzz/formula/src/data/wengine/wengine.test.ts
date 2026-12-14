@@ -26,6 +26,7 @@ import {
   enemyDebuff,
   own,
   ownTag,
+  type Tag,
   type TagMapNodeEntries,
 } from '../util'
 
@@ -202,6 +203,99 @@ describe('Disc sheets test', () => {
     const char = convert(ownTag, { et: 'own', src: characterKey })
 
     expect(calc.compute(char.combat.atk_).val).toBeCloseTo(0.12)
+  })
+
+  describe('CrimsonMoonCasket', () => {
+    /**
+     * Anby and Lycaon (both Stun) with Billy; `wearers` hold Crimson Moon
+     * Casket at phase 5 and have triggered it when `triggered` is 1
+     */
+    function squadMemberStats(
+      wearers: readonly CharacterKey[],
+      triggered: 0 | 1
+    ) {
+      const members: CharacterKey[] = ['Anby', 'Lycaon', 'Billy']
+      const data: TagMapNodeEntries = [
+        ...teamData(members),
+        ...members.flatMap((characterKey) =>
+          withMember(
+            characterKey,
+            ...charTagMapNodeEntries({
+              level: 60,
+              promotion: 5,
+              key: characterKey,
+              mindscape: 0,
+              potential: 0,
+              basic: 0,
+              dodge: 0,
+              special: 0,
+              assist: 0,
+              chain: 0,
+              core: 0,
+            }),
+            ...(wearers.includes(characterKey)
+              ? wengineTagMapNodeEntries({
+                  key: 'CrimsonMoonCasket',
+                  level: 60,
+                  modification: 5,
+                  phase: 5,
+                })
+              : [])
+          )
+        ),
+        ...wearers.map((characterKey) =>
+          cond(
+            characterKey,
+            'CrimsonMoonCasket',
+            conditionals.CrimsonMoonCasket.windExSpecialUsed.name,
+            triggered
+          )
+        ),
+      ]
+      const calc = new Calculator(keys, values, compileTagMapValues(keys, data))
+      return (characterKey: CharacterKey) => {
+        const member = calc.withTag({ src: characterKey, dst: characterKey })
+        const { final } = convert(ownTag, { et: 'own', src: characterKey })
+        return {
+          common_dmg_: member.compute(final.common_dmg_).val,
+          crit_: member.compute(final.crit_).val,
+          wind_resIgn_: member.compute(final.resIgn_.wind).val,
+          dazeInc_: member.compute(final.dazeInc_).val,
+        }
+      }
+    }
+
+    // Phase 5 values: HakushinData `weapon/14162.json` (3.4, c89ce79)
+    it('gives the other squad members +32% DMG, not the wearer', () => {
+      const on = squadMemberStats(['Anby'], 1)
+      expect(on('Anby').common_dmg_).toBeCloseTo(0)
+      expect(on('Lycaon').common_dmg_).toBeCloseTo(0.32)
+      expect(on('Billy').common_dmg_).toBeCloseTo(0.32)
+    })
+
+    it('gives every member +32% DMG once when two members wear it', () => {
+      const on = squadMemberStats(['Anby', 'Lycaon'], 1)
+      for (const member of ['Anby', 'Lycaon', 'Billy'] as const)
+        expect(on(member).common_dmg_).toBeCloseTo(0.32)
+    })
+
+    it('gives no squad DMG before the trigger', () => {
+      const off = squadMemberStats(['Anby', 'Lycaon'], 0)
+      for (const member of ['Anby', 'Lycaon', 'Billy'] as const)
+        expect(off(member).common_dmg_).toBeCloseTo(0)
+    })
+
+    it("keeps the wearer's CRIT Rate, Wind RES ignore and Daze bonuses", () => {
+      const off = squadMemberStats([], 0)('Anby')
+      const passive = squadMemberStats(['Anby'], 0)('Anby')
+      const on = squadMemberStats(['Anby'], 1)('Anby')
+      expect(passive.crit_ - off.crit_).toBeCloseTo(0.32)
+      expect(passive.wind_resIgn_ - off.wind_resIgn_).toBeCloseTo(0.24)
+      expect(passive.dazeInc_ - off.dazeInc_).toBeCloseTo(0)
+      expect(on.crit_ - off.crit_).toBeCloseTo(0.32)
+      expect(on.wind_resIgn_ - off.wind_resIgn_).toBeCloseTo(0.24)
+      expect(on.dazeInc_ - off.dazeInc_).toBeCloseTo(0.256)
+    })
   })
 
   it('DeepSeaVisitor', () => {
@@ -711,6 +805,111 @@ describe('Disc sheets test', () => {
         ).toBeCloseTo(0.24)
         expect(on(member).common_dmg_).toBeCloseTo(0.272)
       }
+    })
+  })
+
+  // Phase-5 text, dm-localization/assets/locales/en/wengine_JoyauDore_gen.json:
+  // +110 AP; Vortex and Windswept DMG +11% per stack, up to 2; at 2 stacks all
+  // squad members gain 96 AP, one instance per squad.
+  describe('JoyauDore', () => {
+    /** `members` with Joyau Dore on each of `equippers`, each at `stacks` */
+    function squadStats(
+      members: readonly CharacterKey[],
+      equippers: readonly CharacterKey[],
+      stacks: number
+    ) {
+      const data: TagMapNodeEntries = [
+        ...teamData(members),
+        ...members.flatMap((characterKey) =>
+          withMember(
+            characterKey,
+            ...charTagMapNodeEntries({
+              level: 60,
+              promotion: 5,
+              key: characterKey,
+              mindscape: 0,
+              potential: 0,
+              basic: 0,
+              dodge: 0,
+              special: 0,
+              assist: 0,
+              chain: 0,
+              core: 0,
+            }),
+            ...(equippers.includes(characterKey)
+              ? wengineTagMapNodeEntries({
+                  key: 'JoyauDore',
+                  level: 60,
+                  modification: 5,
+                  phase: 5,
+                })
+              : [])
+          )
+        ),
+        ...equippers.map((characterKey) =>
+          cond(
+            characterKey,
+            'JoyauDore',
+            conditionals.JoyauDore.windExSpecialUsed.name,
+            stacks
+          )
+        ),
+      ]
+      const calc = new Calculator(keys, values, compileTagMapValues(keys, data))
+      return (characterKey: CharacterKey) => {
+        const member = calc.withTag({ src: characterKey, dst: characterKey })
+        const { final } = convert(ownTag, { et: 'own', src: characterKey })
+        const bonus = (tag: Tag) => member.compute(final.buff_.withTag(tag)).val
+        return {
+          anomProf: member.compute(final.anomProf).val,
+          vortex: bonus({ attribute: 'fire', damageType1: 'vortex' }),
+          windswept: bonus({ attribute: 'wind', damageType1: 'anomaly' }),
+          windAbloom: bonus({
+            attribute: 'wind',
+            damageType1: 'anomaly',
+            damageType2: 'abloom',
+          }),
+          windDisorder: bonus({ attribute: 'wind', damageType1: 'disorder' }),
+        }
+      }
+    }
+
+    const members: CharacterKey[] = ['Velina', 'Anby']
+    const unequipped = squadStats(members, [], 0)
+
+    it.each([
+      [0, 0, 0],
+      [1, 0.11, 0],
+      [2, 0.22, 96],
+    ])(
+      'at %i stacks, adds %f Vortex, Windswept and Wind Abloom DMG and %i squad Anomaly Proficiency',
+      (stacks, bonus, teamAnomProf) => {
+        const stats = squadStats(members, ['Velina'], stacks)
+        const velina = stats('Velina')
+        const base = unequipped('Velina')
+        expect(velina.vortex - base.vortex).toBeCloseTo(bonus)
+        expect(velina.windswept - base.windswept).toBeCloseTo(bonus)
+        expect(velina.windAbloom - base.windAbloom).toBeCloseTo(bonus)
+        expect(velina.windDisorder).toBeCloseTo(base.windDisorder)
+        expect(velina.anomProf - base.anomProf).toBeCloseTo(110 + teamAnomProf)
+        expect(
+          stats('Anby').anomProf - unequipped('Anby').anomProf
+        ).toBeCloseTo(teamAnomProf)
+      }
+    )
+
+    // Only a Wind Anomaly agent can trigger the squad bonus, and Velina is the
+    // only one in 3.4. So this can't show that two triggered wearers give it
+    // once; it shows that Piper's copy adds only its own passive.
+    it('adds no squad Anomaly Proficiency for a second, non-triggering wearer', () => {
+      const squad: CharacterKey[] = ['Velina', 'Piper', 'Anby']
+      const none = squadStats(squad, [], 0)
+      const both = squadStats(squad, ['Velina', 'Piper'], 2)
+      for (const member of ['Velina', 'Piper'] as const)
+        expect(both(member).anomProf - none(member).anomProf).toBeCloseTo(
+          110 + 96
+        )
+      expect(both('Anby').anomProf - none('Anby').anomProf).toBeCloseTo(96)
     })
   })
 

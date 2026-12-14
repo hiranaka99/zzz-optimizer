@@ -5,7 +5,10 @@ import {
   max,
   type NumNode,
   prod,
+  type StrNode,
+  subscript,
   sum,
+  tagVal,
 } from '@genshin-optimizer/pando/engine'
 import type {
   AttributeAnomalyKey,
@@ -14,15 +17,18 @@ import type {
 import { allStats } from '@genshin-optimizer/zzz/stats'
 import {
   allBoolConditionals,
+  allListConditionals,
   allStatics,
   hitDmgMult,
   hitDmgPart,
   own,
   ownBuff,
   percent,
+  type Read,
   register,
   registerBuff,
   type TagMapNodeEntries,
+  target,
   team,
   teamBuff,
 } from '../util'
@@ -47,6 +53,85 @@ export const squadWindswept = memberWindswept.withTag({
 }).max
 export const ifWindswept = (bonus: NumNode) => cmpGE(squadWindswept, 1, bonus)
 
+/**
+ * The attribute whose first hit on the Windswept enemy triggered
+ * Contamination. Unset is None. HakushinData noun.json 3000010 and TextMap
+ * LevelDescText304 both list exactly these five attributes:
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/TextMap/TextMap_ENTemplateTb.json#L159854
+ * Neither lists Wind or Lumiflux. That Lumiflux can't Contaminate is inferred
+ * from the lists; no source says so.
+ */
+export const contaminatedAttributes = [
+  'fire',
+  'ice',
+  'electric',
+  'physical',
+  'ether',
+] as const
+const { contaminatedAttribute } = allListConditionals('anomaly', [
+  ...contaminatedAttributes,
+])
+// Like Windswept, Contamination belongs to the enemy and is read squad-wide.
+const { contaminatedAttribute: memberContaminated } = allStatics('anomaly')
+const squadContaminated = subscript(
+  memberContaminated.withTag({ et: 'team', src: null, dst: null }).max,
+  ['none', ...contaminatedAttributes]
+)
+
+/**
+ * `bonus` on a hit that Windswept boosts, else 0: Windswept is on and the hit
+ * deals Wind DMG or DMG of the Contaminated attribute. "While in the Windswept
+ * state, the direct Wind DMG they receive is increased" (HakushinData
+ * noun.json 3000011, TextMap LevelDescText304), and with Contamination "the
+ * direct Wind DMG and direct DMG of the Attribute that triggered
+ * Contamination received by the enemy are both increased" (noun.json
+ * 3000010). Frost hits deal Ice DMG. Use it only on direct DMG bonuses.
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/TextMap/TextMap_ENTemplateTb.json#L159854
+ *
+ * It reads the hit's `attribute:` tag, so a read without one (a listing or
+ * the stats panel) gets 0. Register a named bonus with
+ * `registerWindsweptBoostedBuff`, which also shows it.
+ */
+export function ifWindsweptBoosted(bonus: NumNode): NumNode {
+  return ifWindsweptBoosts(tagVal('attribute'), bonus)
+}
+
+/** `bonus` if Windswept boosts direct hits of `attribute`, else 0 */
+function ifWindsweptBoosts(attribute: StrNode, bonus: NumNode): NumNode {
+  return ifWindswept(
+    cmpEq(attribute, 'wind', bonus, cmpEq(attribute, squadContaminated, bonus))
+  )
+}
+
+/**
+ * A named direct DMG bonus that Windswept boosts (`ifWindsweptBoosted`),
+ * applied per hit. A per-hit value can't be listed, so a display-only copy
+ * keeps the name and tag for listings and saved targets. It shows the bonus
+ * to members whose own attribute is Wind or the Contaminated one, the members
+ * whose direct hits get it.
+ * @param buff The stat that takes the bonus, e.g. `ownBuff.combat.direct_dmg_`
+ * @param isTeamBuff Whether `buff` is a team buff; the display copy then reads the
+ * recipient's attribute
+ */
+export function registerWindsweptBoostedBuff(
+  name: string,
+  buff: Read,
+  bonus: NumNode,
+  isTeamBuff = false
+): TagMapNodeEntries {
+  const recipient = (isTeamBuff ? target : own).char.attribute
+  return [
+    buff.add(ifWindsweptBoosted(bonus)),
+    ...registerBuff(
+      name,
+      buff.add(ifWindsweptBoosts(recipient, bonus)),
+      undefined,
+      isTeamBuff,
+      false
+    ),
+  ]
+}
+
 // 3.4 tooltips_gen.json:87–93,136–137,385–399. Refringe stays with the
 // original Anomaly for Disorder, the active one for Abloom and the non-Wind
 // one settled by Vortex. Read it on the contributor before adding flat DMG
@@ -59,6 +144,9 @@ export const anomalyEffectMult = sum(percent(1), own.final.anomEffect_)
 // The unimplemented conversion affects her own AP and the squad's Abloom.
 const { promeiaConversion } = allStatics('anomaly')
 export const missingPromeiaConversion = promeiaConversion.sum
+
+// Placeholder for the Tempest Coefficient, which #283 tracks.
+const windsweptDirectDmg = percent(0.1)
 
 export function anomalyTeamData(
   members: readonly CharacterKey[]
@@ -174,16 +262,16 @@ export default register(
   'anomaly',
   vortexTiming,
   memberWindswept.add(windswept.ifOn(1)),
+  memberContaminated.add(contaminatedAttribute.value),
   registerBuff(
     'frostbite_crit_dmg_',
     teamBuff.combat.crit_dmg_.add(
       cmpGE(team.common.count.ice, 1, frostbite.ifOn(percent(0.1)))
     )
   ),
-  registerBuff(
+  registerWindsweptBoostedBuff(
     'windswept_direct_dmg_',
-    ownBuff.combat.direct_dmg_.add(
-      cmpGE(team.common.count.wind, 1, ifWindswept(percent(0.1)))
-    )
+    ownBuff.combat.direct_dmg_,
+    cmpGE(team.common.count.wind, 1, windsweptDirectDmg)
   )
 )

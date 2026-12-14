@@ -2,6 +2,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { anomalyMeta, Pyrois } from '@genshin-optimizer/zzz/formula'
 import { mappedStats } from '@genshin-optimizer/zzz/stats'
 import { trans } from '../../util'
+import { contaminatedAttributeDocument } from '../anomalyDocuments'
 import { buffFieldFor, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Pyrois'
@@ -95,6 +96,7 @@ const sheet = createBaseSheet(key, {
         metadata: anomalyMeta.conditionals.windswept,
       },
     },
+    contaminatedAttributeDocument,
     {
       type: 'fields',
       fields: [
