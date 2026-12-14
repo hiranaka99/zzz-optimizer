@@ -34,7 +34,7 @@ Keeping the UI visually close to upstream was offered as a priority and was not 
 - Optimize gathers the agent, W-Engine and disc set sheets, teammates, enemy stats, bonus stats, Anomaly settings, damage type and the optimization target, then runs the solver.
 - Discs come in through the screenshot scanner (`libs/zzz/disc-scanner`) or ZOOD import (`libs/zzz/zood`). The database lives in the player's browser.
 - Game content is generated from the Hakush.in API (`libs/zzz/dm`, `libs/zzz/stats`). Images come from Enka and nanoka.cc.
-- Releases ship through GitHub Actions (`build-zo-release.yml`, PRs labelled `zo-release`) as a static build.
+- Each published GitHub release deploys its static build to GitHub Pages (`deploy-site.yml`). `RELEASING.md` describes the process.
 
 ## Capabilities and Constraints
 
@@ -47,7 +47,7 @@ Keeping the UI visually close to upstream was offered as a priority and was not 
 
 ## Brand Commitments
 
-- The name is **Zenless Optimizer**, abbreviated **ZO** (page title, og:site_name, release tags `*+zo`).
+- The name is **Zenless Optimizer**, abbreviated **ZO** (page title, og:site_name). Release tags are `vX.Y.Z`; the inherited `*+zo` tags are upstream's.
 - No advertising, anywhere.
 - Zenless Zone Zero names, art and trademarks belong to HoYoverse. The app uses them as a fan tool and does not present itself as official.
 

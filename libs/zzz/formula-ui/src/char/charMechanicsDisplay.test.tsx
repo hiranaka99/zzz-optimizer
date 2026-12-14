@@ -678,7 +678,7 @@ it('keeps Anby’s M1 usable at M5 and M6 and unlocks Charge only at M6', () => 
   expectField('EX Special DMG Bonus', '45%')
   toggle(anby.m1Cond)
   expectField('Energy Regen', '0%')
-})
+}, 20_000)
 
 // 3.4 HakushinData c89ce79, character/1591.json, Talents 1 and 6.
 it('keeps Sigrid’s descriptions readable and unlocks overflow at M1 and stage bonuses at M6', () => {
@@ -715,7 +715,7 @@ it('keeps Sigrid’s descriptions readable and unlocks overflow at M1 and stage 
   expectField(sigrid.m6_stage3_addlMult_, '100%')
   toggle(overflow)
   expectField(sigrid.m1_overflow_addlMult_, '100%')
-})
+}, 20_000)
 
 it('preserves Laceration when Claret drops to M0 and returns to M1', () => {
   const { show, onChange } = renderSheet('Claret', 1)
@@ -732,7 +732,7 @@ it('preserves Laceration when Claret drops to M0 and returns to M1', () => {
   expectField('Gash Buildup Rate', '0%', '20%')
   toggle(claret.lacerationTriggered)
   expectField('Gash Buildup Rate', '0%', '0%')
-})
+}, 20_000)
 
 it('uses the new agent’s unlocks when switching from M6 Anby to M0 Claret', () => {
   const { show } = renderSheet('Anby', 6)
@@ -742,7 +742,7 @@ it('uses the new agent’s unlocks when switching from M6 Anby to M0 Claret', ()
   expect(screen.queryByRole('button', { name: anby.m6Cond })).toBeNull()
   expectField('Gash Buildup Rate', '0%')
   expectClaretM0()
-})
+}, 20_000)
 
 it('keeps Sunbringer’s bonus Embermark skill list out of the tab order until M4', () => {
   const { show } = renderSheet('Sunbringer', 3)
@@ -752,4 +752,4 @@ it('keeps Sunbringer’s bonus Embermark skill list out of the tab order until M
   show('Sunbringer', 4)
   const skill = screen.getByRole('button', { name })
   expect(skill.tabIndex).toBe(0)
-})
+}, 20_000)

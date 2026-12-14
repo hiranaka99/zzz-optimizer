@@ -2,6 +2,8 @@
 
 Zenless Optimizer is a helper website for the online action-rpg gacha game [Zenless Zone Zero](https://zenless.hoyoverse.com/). It helps you optimize Drive Discs for your agents, with a clean, structured UI and real-time results.
 
+Use it at **https://hiranaka99.github.io/zzz-optimizer/**. The site always runs the latest [release](https://github.com/hiranaka99/zzz-optimizer/releases).
+
 This repository is a ZZZ-only fork of [frzyc/genshin-optimizer](https://github.com/frzyc/genshin-optimizer). The Genshin Impact and Honkai: Star Rail optimizers from upstream have been removed.
 
 ## Code structure
@@ -49,6 +51,10 @@ Live Import is off by default. It works on [the development site](http://localho
 Only one tab can import across both sites. Close the active tab to hand over to another tab. The optimizer requests a fresh inventory on reconnect. If Fetcher reports **Out of date**, log in to the game again. Turn off Live Import to equip a planned build or use **Settings → Upload** for a JSON file.
 
 See the [multi-tab browser test](docs/live-import.md) for a repeatable local check. [Real gameplay verification](https://github.com/hiranaka99/ZZZ-Fetcher/issues/38) is still pending.
+
+## Releasing
+
+Publishing a GitHub release deploys it to the site. See [RELEASING.md](RELEASING.md).
 
 ## Understand this workspace
 

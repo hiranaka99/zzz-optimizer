@@ -53,13 +53,12 @@ The scanner compared uploads and simulated canvas capture using the same fixture
 
 ## Production browser runs
 
-These PowerShell commands create an isolated test installation under the ignored `tmp` directory. They use the normal Vite production build, synthetic analytics configuration, intercepted local files and fixture release notes. The route and search checks use a fresh profile with four populated databases, one equipped W-Engine, a saved target and a conditional. No user storage, network service or running development server is needed.
+These PowerShell commands create an isolated test installation under the ignored `tmp` directory. They use the normal Vite production build, intercepted local files and fixture release notes. The route and search checks use a fresh profile with four populated databases, one equipped W-Engine, a saved target and a conditional. No user storage, network service or running development server is needed.
 
 ```powershell
 npm install --prefix tmp/profile --no-audit --no-fund playwright-core@1.65.1
 node tmp/profile/node_modules/playwright-core/cli.js install chromium
 node_modules/.bin/esbuild.cmd tools/scripts/profile-zzz.mjs --tsconfig=tsconfig.base.json --bundle --platform=node --external:playwright-core --outfile=tmp/profile/run.cjs
-$env:NX_GA_TRACKINGID='G-LOCALTEST'
 $env:NX_URL_GITHUB_API_GO_RELEASES='http://localhost/release/'
 Push-Location apps/zzz-frontend
 node ../../node_modules/vite/bin/vite.js build

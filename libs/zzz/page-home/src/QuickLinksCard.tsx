@@ -1,4 +1,3 @@
-import { DiscordIcon } from '@genshin-optimizer/common/svgicons'
 import { ZCard } from '@genshin-optimizer/zzz/ui/card'
 import GitHub from '@mui/icons-material/GitHub'
 import InsertLink from '@mui/icons-material/InsertLink'
@@ -13,12 +12,7 @@ import { useTranslation } from 'react-i18next'
 
 const links = [
   {
-    title: () => 'Gacha Optimizer Discord',
-    icon: <DiscordIcon />,
-    url: process.env['NX_URL_DISCORD_GO'],
-  },
-  {
-    title: () => 'Github',
+    title: () => 'GitHub',
     icon: <GitHub />,
     url: process.env['NX_URL_GITHUB_GO'],
   },
