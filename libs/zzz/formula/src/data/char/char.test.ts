@@ -105,9 +105,7 @@ describe('Gash Buildup Rate', () => {
     const dracaene = 'AssistFollowUpLighthouseInTheSky_0'
 
     it("is 15% for Eldreda's and Lindverne's Assist Follow-Ups from her Core Passive", () => {
-      expect(gashBuildup('Sunbringer', { mindscape: 0 }).allDmgTypes).toEqual(
-        0
-      )
+      expect(gashBuildup('Sunbringer', { mindscape: 0 }).allDmgTypes).toEqual(0)
       for (const hit of eldredaAndLindverne)
         expect(assistFollowUpGash(0, hit)).toBeCloseTo(0.15)
     })
