@@ -4,12 +4,14 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import {
   own,
   Remielle,
+  remielleFullStoreSpecialCount,
   remielleStoredVoidflares,
 } from '@genshin-optimizer/zzz/formula'
 import { useTranslation } from 'react-i18next'
 import { fluxAttribute } from '../../hooks/useFluxAttribute'
 import { useZzzCalcContext } from '../../hooks/useZzzCalcContext'
 import { trans } from '../../util'
+import { fullStoreGroups } from '../fullStoreGroups'
 import {
   OrdinaryLuminizeStatus,
   ordinaryStore,
@@ -105,6 +107,33 @@ function LuminizeTitle({
   )
 }
 
+/** The full store's contents, Special Voidflares first as the oldest */
+function FullStoreTitle({ name }: { name: keyof typeof formula }) {
+  // Saved targets can render without a squad calculator.
+  const calc = useZzzCalcContext()
+  const { t } = useTranslation(['char_Remielle', 'sheet'])
+  if (!calc) return ch(name)
+  const special = calc.compute(remielleFullStoreSpecialCount).val
+  const flux = special ? fluxAttribute(calc) : undefined
+  const ordinary = ordinaryStore(calc).slots.map((slot) =>
+    slot.available ? slot.source?.attribute : undefined
+  )
+  const groups = fullStoreGroups(special, flux, ordinary)
+  if (!groups?.length) return ch(name)
+  const parts = groups.map(({ kind, attribute, count }) =>
+    t(kind === 'special' ? 'fullStoreSpecial' : 'fullStoreOrdinary', {
+      count,
+      attribute: t(`sheet:attributes.${attribute}`),
+    })
+  )
+  const attributes = new Set(groups.map(({ attribute }) => attribute))
+  return (
+    <ColorText color={attributes.size === 1 ? [...attributes][0] : undefined}>
+      {parts.join(' + ')} · {ch(name)}
+    </ColorText>
+  )
+}
+
 /** Special Voidflares: how they differ, and their Luminize for each skill */
 const specialLuminizeDocuments: Document[] = [
   {
@@ -123,6 +152,19 @@ const specialLuminizeDocuments: Document[] = [
         'basic_fleetingGrace_specialLuminize_dmg',
       ] as const
     ).map((name) => luminizeField(name, <LuminizeTitle name={name} special />)),
+  },
+  // Ordinary and Special Voidflares together, as one store holds them
+  { type: 'text', text: ch('fullStoreLuminizeNote') },
+  {
+    type: 'fields',
+    fields: (
+      [
+        'assist_fullStoreLuminize_dmg',
+        'ult_fullStoreLuminize_dmg',
+        'basic_rainbowsEnd_fullStoreLuminize_dmg',
+        'basic_fleetingGrace_fullStoreLuminize_dmg',
+      ] as const
+    ).map((name) => luminizeField(name, <FullStoreTitle name={name} />)),
   },
 ]
 

@@ -4,6 +4,7 @@ import {
 } from '@genshin-optimizer/common/database'
 import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
 import { isGenericDmgInstName, toTag } from '@genshin-optimizer/zzz/formula'
+import { allStats } from '@genshin-optimizer/zzz/stats'
 import { ZzzDatabase } from '../Database'
 
 describe('TeamDataManager', () => {
@@ -134,6 +135,67 @@ describe('TeamDataManager', () => {
     expect(reload().get('Remielle')?.frames[0]).toMatchObject({
       ref,
       conditionals: [selection('phaseFlow', 2), selection('prismatic', 2)],
+    })
+  })
+
+  describe('Remielle’s Luminize targets', () => {
+    const key = 'Remielle' as const
+    const row = (condKey: string, condValue: number) => ({
+      sheet: key,
+      src: key,
+      dst: null,
+      condKey,
+      condValue,
+    })
+    // Jane as the ordinary source, and 1 ordinary and 2 Special Voidflares
+    const conditionals = [
+      row('voidflareContributor', Number(allStats.char.Jane.id)),
+      row('storedVoidflares', 3),
+      row('storedSpecialVoidflares', 2),
+    ]
+    const frame = (name: string) => ({
+      ref: { sheet: key, name, dim: 'derivedDmg' },
+      conditionals,
+    })
+    const skills = ['assist', 'ult', 'basic_rainbowsEnd', 'basic_fleetingGrace']
+
+    function reload(
+      frames: ReturnType<typeof frame>[],
+      mates: readonly string[]
+    ) {
+      const storage = createTestSandboxStorage()
+      storage.set(`zzz_team_${key}`, {
+        teammates: [key, ...mates].map((characterKey) => ({ characterKey })),
+        frames,
+      })
+      return new ZzzDatabase(1, storage).teams.get(key)
+    }
+
+    it('keeps a saved full-store target through reload and squad reordering', () => {
+      for (const skill of skills) {
+        const saved = frame(`${skill}_fullStoreLuminize_dmg`)
+        expect(toTag(saved.ref), skill).toBeDefined()
+        for (const mates of [
+          ['Jane', 'Yanagi'],
+          ['Yanagi', 'Jane'],
+        ]) {
+          const team = reload([saved], mates)
+          expect(team?.frames[0], `${skill} ${mates}`).toMatchObject(saved)
+          expect(team?.teammates.map((t) => t.characterKey)).toEqual([
+            key,
+            ...mates,
+          ])
+        }
+      }
+    })
+
+    it('loads a team saved before full-store targets unchanged', () => {
+      const frames = skills.flatMap((skill) =>
+        ['luminize', 'specialLuminize'].map((kind) =>
+          frame(`${skill}_${kind}_dmg`)
+        )
+      )
+      expect(reload(frames, ['Jane', 'Yanagi'])?.frames).toMatchObject(frames)
     })
   })
 

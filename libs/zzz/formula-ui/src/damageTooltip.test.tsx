@@ -512,7 +512,7 @@ describe('Base DMG for hand-built hits', () => {
     ],
     [
       'abloomDmgInst',
-      ownBuff.combat.anom_mv_mult_.electric.add(0.75),
+      ownBuff.combat.anom_mv_mult_.electric.addWithDmgType('abloom', 0.75),
       'Anomaly Damage Multiplier 0.750',
       1009.2288269694768,
     ],
@@ -520,7 +520,7 @@ describe('Base DMG for hand-built hits', () => {
     'keeps the modifier of %s separate',
     (name, modifier, factor, expected) => {
       const { rows, value } = tooltip('Anby', name, {
-        member: [...anbyBuild, modifier],
+        member: [...anbyBuild, ...[modifier].flat()],
       })
       expect(rowNamed(rows, 'Base DMG')).toContain(
         ` := DMG Multiplier 125% × Final ATK 1253.8 × ${factor}`
