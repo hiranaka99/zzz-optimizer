@@ -5,6 +5,7 @@ import {
   max,
   type NumNode,
   prod,
+  subscript,
   sum,
   tagVal,
 } from '@genshin-optimizer/pando/engine'
@@ -15,6 +16,7 @@ import type {
 import { allStats } from '@genshin-optimizer/zzz/stats'
 import {
   allBoolConditionals,
+  allListConditionals,
   allStatics,
   hitDmgMult,
   hitDmgPart,
@@ -49,10 +51,36 @@ export const squadWindswept = memberWindswept.withTag({
 export const ifWindswept = (bonus: NumNode) => cmpGE(squadWindswept, 1, bonus)
 
 /**
+ * The attribute whose first hit on the Windswept enemy triggered
+ * Contamination (HakushinData noun.json 3000010, TextMap
+ * Wind_System_Debuff_Des). Unset is None. Wind and Lumiflux can't Contaminate.
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/TextMap/TextMap_ENTemplateTb.json#L437505
+ */
+export const contaminatedAttributes = [
+  'fire',
+  'ice',
+  'electric',
+  'physical',
+  'ether',
+] as const
+const { contaminatedAttribute } = allListConditionals('anomaly', [
+  ...contaminatedAttributes,
+])
+// Like Windswept, Contamination belongs to the enemy and is read squad-wide.
+const { contaminatedAttribute: memberContaminated } = allStatics('anomaly')
+const squadContaminated = subscript(
+  memberContaminated.withTag({ et: 'team', src: null, dst: null }).max,
+  ['none', ...contaminatedAttributes]
+)
+
+/**
  * `bonus` on a hit that Windswept boosts, else 0: Windswept is on and the hit
- * deals Wind DMG. "While in the Windswept state, the direct Wind DMG they
- * receive is increased" (HakushinData noun.json 3000011, TextMap
- * LevelDescText304). Use it only on direct DMG bonuses.
+ * deals Wind DMG or DMG of the Contaminated attribute. "While in the Windswept
+ * state, the direct Wind DMG they receive is increased" (HakushinData
+ * noun.json 3000011, TextMap LevelDescText304), and with Contamination "the
+ * direct Wind DMG and direct DMG of the Attribute that triggered
+ * Contamination received by the enemy are both increased" (noun.json
+ * 3000010). Frost hits deal Ice DMG. Use it only on direct DMG bonuses.
  * https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/TextMap/TextMap_ENTemplateTb.json#L159854
  *
  * It reads the hit's `attribute:` tag, so a read without one (a listing or
@@ -60,7 +88,10 @@ export const ifWindswept = (bonus: NumNode) => cmpGE(squadWindswept, 1, bonus)
  * that uses `ifWindswept` instead.
  */
 export function ifWindsweptBoosted(bonus: NumNode): NumNode {
-  return ifWindswept(cmpEq(tagVal('attribute'), 'wind', bonus))
+  const attribute = tagVal('attribute')
+  return ifWindswept(
+    cmpEq(attribute, 'wind', bonus, cmpEq(attribute, squadContaminated, bonus))
+  )
 }
 
 // 3.4 tooltips_gen.json:87–93,136–137,385–399. Refringe stays with the
@@ -193,6 +224,7 @@ export default register(
   'anomaly',
   vortexTiming,
   memberWindswept.add(windswept.ifOn(1)),
+  memberContaminated.add(contaminatedAttribute.value),
   registerBuff(
     'frostbite_crit_dmg_',
     teamBuff.combat.crit_dmg_.add(

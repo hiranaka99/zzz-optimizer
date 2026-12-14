@@ -3,7 +3,12 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats } from '@genshin-optimizer/zzz/stats'
 import { expect, it } from 'vitest'
 import { anomalyMeta } from '../../meta'
-import { conditionalEntries, own, ownBuff } from '../util'
+import {
+  conditionalEntries,
+  own,
+  ownBuff,
+  type TagMapNodeEntries,
+} from '../util'
 import { listedTargetValue } from './listedTargetValue'
 import { type SquadMember, squadCalculator } from './testSquad'
 
@@ -162,4 +167,78 @@ it('keeps a direct DMG bonus off Aria’s Abloom but on her direct hits', () => 
     1.5,
     8
   )
+})
+
+// Contamination extends Windswept's bonus to the direct hits of the attribute
+// that triggered it (HakushinData noun.json 3000010, TextMap
+// Wind_System_Debuff_Des). Unset is None. Options: Fire, Ice, Electric,
+// Physical, Ether.
+const contaminated = (attribute: string) =>
+  conditionalEntries(
+    'anomaly',
+    'Velina',
+    null
+  )(
+    'contaminatedAttribute',
+    ['fire', 'ice', 'electric', 'physical', 'ether'].indexOf(attribute) + 1
+  )
+
+it('extends Windswept’s bonus to direct hits of the Contaminated attribute', () => {
+  const physical = squadCalculator(
+    [{ key: 'Velina' }, { key: 'Piper' }, { key: 'Burnice' }],
+    [windswept, contaminated('physical')]
+  )
+  const off = windSquad({ on: false })
+  const ratio = (key: CharacterKey, name: string) =>
+    listedTargetValue(physical, key, name) / off(key, name)
+  expect(ratio('Piper', 'standardDmgInst')).toBeCloseTo(1.1, 8)
+  expect(ratio('Velina', 'standardDmgInst')).toBeCloseTo(1.1, 8)
+  expect(ratio('Burnice', 'standardDmgInst')).toBeCloseTo(1, 8) // Fire
+  expect(ratio('Piper', 'anomalyDmgInst')).toBeCloseTo(1, 8) // Assault
+  expect(ratio('Piper', 'disorderDmgInst_physical')).toBeCloseTo(1, 8)
+})
+
+it('ignores the Contaminated attribute while Windswept is off', () => {
+  const physical = squadCalculator(
+    [{ key: 'Velina' }, { key: 'Piper' }, { key: 'Burnice' }],
+    [contaminated('physical')]
+  )
+  const off = windSquad({ on: false })
+  for (const key of ['Velina', 'Piper', 'Burnice'] as const)
+    expect(
+      listedTargetValue(physical, key, 'standardDmgInst') /
+        off(key, 'standardDmgInst'),
+      key
+    ).toBeCloseTo(1, 8)
+})
+
+it('gives Roxy’s Additional Ability bonus to the Contaminated attribute too', () => {
+  const squad = (extra: TagMapNodeEntries) => {
+    const calc = squadCalculator(
+      [{ key: 'Velina' }, { key: 'Roxy' }, { key: 'Billy' }],
+      extra
+    )
+    return (key: CharacterKey) =>
+      listedTargetValue(calc, key, 'standardDmgInst')
+  }
+  const off = squad([contaminated('physical')])
+  const physical = squad([windswept, contaminated('physical')])
+  const ether = squad([windswept, contaminated('ether')])
+  expect(physical('Billy') / off('Billy')).toBeCloseTo(1.18, 8)
+  expect(physical('Roxy') / off('Roxy')).toBeCloseTo(1.18, 8)
+  expect(ether('Billy') / off('Billy')).toBeCloseTo(1, 8)
+})
+
+// Frost agents deal Ice DMG, so Ice Contamination covers their direct hits.
+it('covers a Frost agent’s direct Ice hits with Ice Contamination', () => {
+  const squad = (extra: TagMapNodeEntries) =>
+    listedTargetValue(
+      squadCalculator([{ key: 'Velina' }, { key: 'Miyabi' }], extra),
+      'Miyabi',
+      'standardDmgInst'
+    )
+  const off = squad([])
+  expect(squad([windswept]) / off).toBeCloseTo(1, 8)
+  expect(squad([windswept, contaminated('ice')]) / off).toBeCloseTo(1.1, 8)
+  expect(squad([windswept, contaminated('fire')]) / off).toBeCloseTo(1, 8)
 })

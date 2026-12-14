@@ -1,6 +1,7 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { anomalyMeta, Roxy } from '@genshin-optimizer/zzz/formula'
 import { st, trans } from '../../util'
+import { contaminatedAttributeDocument } from '../anomalyDocuments'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Roxy'
@@ -47,6 +48,7 @@ const sheet = createBaseSheet(key, {
         fields: [fieldForBuff(buff.ability_direct_dmg_)],
       },
     },
+    contaminatedAttributeDocument,
     {
       type: 'conditional',
       conditional: {

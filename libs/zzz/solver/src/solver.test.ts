@@ -774,7 +774,11 @@ test('Windswept’s direct DMG bonuses score only direct Wind hits, as on the sh
   const discsBySlot = objKeyMap(allDiscSlotKeys, (slot) => [
     disc(slot, slot === '5' || slot === '6' ? 'SwingJazz' : 'AstralVoice'),
   ])
-  const view = (key: (typeof members)[number], windswept: boolean) =>
+  const view = (
+    key: (typeof members)[number],
+    windswept: boolean,
+    contaminated: number
+  ) =>
     zzzCalculatorWithEntries([
       ...teamData(members),
       ...members.flatMap((member) =>
@@ -799,14 +803,27 @@ test('Windswept’s direct DMG bonuses score only direct Wind hits, as on the sh
         ...(windswept
           ? [conditionalEntries('anomaly', 'Velina', null)('windswept', 1)]
           : []),
+        ...(contaminated
+          ? [
+              conditionalEntries(
+                'anomaly',
+                'Velina',
+                null
+              )('contaminatedAttribute', contaminated),
+            ]
+          : []),
         own.common.critMode.add('avg')
       ),
       enemy.common.def.add(953),
       enemy.common.unstun_.add(1),
     ])
-  const score = async (key: 'Velina' | 'Billy', windswept: boolean) => {
+  const score = async (
+    key: 'Velina' | 'Billy',
+    windswept: boolean,
+    contaminated = 0
+  ) => {
     const tag = { Velina, Billy }[key].formulas.standardDmgInst.tag
-    const calc = view(key, windswept)
+    const calc = view(key, windswept, contaminated)
     const cfg = createOptimizeConfig({
       characterKey: key,
       calc,
@@ -837,4 +854,8 @@ test('Windswept’s direct DMG bonuses score only direct Wind hits, as on the sh
   expect(
     (await score('Billy', true)) / (await score('Billy', false))
   ).toBeCloseTo(1, 8)
+  // Physical Contamination (4th option) extends both to Billy's hit (#296)
+  expect(
+    (await score('Billy', true, 4)) / (await score('Billy', false, 4))
+  ).toBeCloseTo(1.18, 8)
 })

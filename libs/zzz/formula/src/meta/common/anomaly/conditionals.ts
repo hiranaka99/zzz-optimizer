@@ -8,6 +8,12 @@ export const conditionals = {
     min: 0,
     max: 30,
   },
+  contaminatedAttribute: {
+    sheet: 'anomaly',
+    name: 'contaminatedAttribute',
+    type: 'list',
+    list: ['fire', 'ice', 'electric', 'physical', 'ether'],
+  },
   frostbite: { sheet: 'anomaly', name: 'frostbite', type: 'bool' },
   vortexWindsweptFirst: {
     sheet: 'anomaly',

@@ -13,6 +13,8 @@ export function getConditional(sheet: Sheet, condKey: string) {
 export function isSharedConditional(sheet: string, condKey: string) {
   return (
     sheet === 'anomaly' &&
-    (condKey === 'windswept' || condKey === 'vortexWindsweptFirst')
+    (condKey === 'windswept' ||
+      condKey === 'vortexWindsweptFirst' ||
+      condKey === 'contaminatedAttribute')
   )
 }
