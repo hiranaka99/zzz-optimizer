@@ -466,6 +466,15 @@ const vortexMultipliers: Record<DisorderAttribute, number> = {
   wind: 0,
 }
 
+// Only shares tagged as Abloom. Untagged shares (Alice's Core, Anton's
+// Additional Ability, Burnice's M6) are extra hits of the anomaly itself.
+// An Abloom hit also matches every untagged share, so remove what a hit
+// without the Abloom tag reads.
+const abloomShare = sum(
+  own.final.anom_mv_mult_,
+  prod(-1, own.final.anom_mv_mult_.withTag({ damageType2: null }))
+)
+
 function genericDamage({ specialty, attribute }: CharacterDatum) {
   const multiplier = hitDmgMult(1.5)
   if (specialty === 'armorer')
@@ -624,15 +633,10 @@ export function entriesForChar(data_gen: CharacterDatum): TagMapNodeEntries {
           prod(
             hitDmgMult(anomalyMultipliers[data_gen.attribute]),
             own.final.atk,
-            cmpEq(
-              own.final.anom_mv_mult_,
-              0,
-              percent(1),
-              own.final.anom_mv_mult_
-            ),
+            abloomShare,
             anomalyEffectMult
           ),
-          { cond: cmpEq(own.final.anom_mv_mult_, 0, '', 'infer') }
+          { cond: cmpEq(abloomShare, 0, '', 'infer') }
         )
       : []),
     ...customAnomalyBuildup(
