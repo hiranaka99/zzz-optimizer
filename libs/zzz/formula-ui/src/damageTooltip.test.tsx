@@ -59,32 +59,42 @@ type Setup = {
   conds?: Record<string, number>
   /** The level of every skill but the Core Skill, 12 by default */
   skillLevel?: number
+  /** Teammates, at Mindscape 0 and the same levels */
+  squad?: CharacterKey[]
 }
 
 // A Lv60 character, skills 12, against a Lv60 enemy with 953 DEF that is not
 // Stunned, does not resist, and takes no more or less DMG than usual
 function calc(
   key: CharacterKey,
-  { member = [], team = [], conds = {}, mindscape = 0, skillLevel = 12 }: Setup
+  {
+    member = [],
+    team = [],
+    conds = {},
+    mindscape = 0,
+    skillLevel = 12,
+    squad = [],
+  }: Setup
 ) {
-  const data: TagMapNodeEntries = [
-    ...teamData([key]),
-    ...withMember(
+  const character = (key: CharacterKey, mindscape: number) =>
+    charTagMapNodeEntries({
       key,
-      ...charTagMapNodeEntries({
-        key,
-        level: 60,
-        promotion: 5,
-        mindscape,
-        potential: 0,
-        basic: skillLevel,
-        dodge: skillLevel,
-        special: skillLevel,
-        assist: skillLevel,
-        chain: skillLevel,
-        core: 6,
-      }),
-      ...member
+      level: 60,
+      promotion: 5,
+      mindscape,
+      potential: 0,
+      basic: skillLevel,
+      dodge: skillLevel,
+      special: skillLevel,
+      assist: skillLevel,
+      chain: skillLevel,
+      core: 6,
+    })
+  const data: TagMapNodeEntries = [
+    ...teamData([key, ...squad]),
+    ...withMember(key, ...character(key, mindscape), ...member),
+    ...squad.flatMap((teammate) =>
+      withMember(teammate, ...character(teammate, 0))
     ),
     ...Object.entries(conds).map(([name, value]) =>
       conditionalEntries(key, key, null)(name, value)
@@ -559,6 +569,32 @@ describe('Base DMG for hand-built hits', () => {
         `DMG Multiplier ${multiplier} := Base 250% + min(Cap 500%, max(0, (Impact ${impact} − Impact Threshold 170) × DMG per Impact 5%))`
       )
       expect(value).toBeCloseTo(expected, 9)
+    }
+  )
+})
+
+// Windswept raises direct Wind DMG (HakushinData noun.json 3000011), so the
+// Direct DMG Multiplier of a direct hit shows it only when the hit deals Wind DMG.
+describe('Direct DMG Multiplier under Windswept', () => {
+  const windswept = conditionalEntries(
+    'anomaly',
+    'Velina',
+    null
+  )('windswept', 1)
+
+  it.each([
+    ['Velina', 'Anby', '1.100', '10%'], // Wind
+    ['Anby', 'Velina', '1.000', '0%'], // Electric
+  ] as const)(
+    'shows %s’s direct hit, next to %s, at %s',
+    (key, teammate, multiplier, bonus) => {
+      const { rows } = tooltip(key, 'standardDmgInst', {
+        squad: [teammate],
+        team: [windswept],
+      })
+      expect(rowNamed(rows, 'Direct DMG Multiplier')).toBe(
+        `Direct DMG Multiplier ${multiplier} := 1 + Direct DMG Bonus ${bonus}`
+      )
     }
   )
 })

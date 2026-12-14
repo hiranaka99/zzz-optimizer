@@ -898,9 +898,10 @@ describe('Disc sheets test', () => {
       }
     )
 
-    // Velina is the only Wind Anomaly agent in 3.4, so Piper's copy adds
-    // only its own passive.
-    it('gives each member the squad Anomaly Proficiency once with two wearers', () => {
+    // Only a Wind Anomaly agent can trigger the squad bonus, and Velina is the
+    // only one in 3.4. So this can't show that two triggered wearers give it
+    // once; it shows that Piper's copy adds only its own passive.
+    it('adds no squad Anomaly Proficiency for a second, non-triggering wearer', () => {
       const squad: CharacterKey[] = ['Velina', 'Piper', 'Anby']
       const none = squadStats(squad, [], 0)
       const both = squadStats(squad, ['Velina', 'Piper'], 2)

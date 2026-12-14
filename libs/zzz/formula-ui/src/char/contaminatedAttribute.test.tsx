@@ -2,6 +2,7 @@ import type { SetConditionalFunc } from '@genshin-optimizer/game-opt/sheet-ui'
 import { DocumentDisplay } from '@genshin-optimizer/game-opt/sheet-ui'
 import { initialCharacterData } from '@genshin-optimizer/zzz/db'
 import {
+  anomalyMeta,
   charTagMapNodeEntries,
   conditionalEntries,
   enemy,
@@ -12,6 +13,7 @@ import {
 } from '@genshin-optimizer/zzz/formula'
 import { fireEvent, render, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
+import { TagDisplay } from '../components'
 import { anomalyDocuments } from './anomalyDocuments'
 import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
 import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
@@ -118,3 +120,24 @@ it.each(members)(
     ).toBeTruthy()
   }
 )
+
+// Buff listings, the Anomaly section and the Optimize target picker title each
+// bonus by its tag.
+it('labels Windswept’s and Roxy’s bonuses as direct Wind and Contaminated DMG', () => {
+  const roxy = calc(true)
+    .withTag({ src: 'Velina', dst: 'Velina' })
+    .listFormulas(own.listing.buffs)
+    .find(({ tag }) => tag.name === 'ability_direct_dmg_')
+  expect(roxy).toBeDefined()
+  for (const tag of [anomalyMeta.buffs.windswept_direct_dmg_.tag, roxy!.tag]) {
+    const view = render(
+      <VelinaSheet calc={calc(true)}>
+        <TagDisplay tag={tag} />
+      </VelinaSheet>
+    )
+    expect(view.container.textContent, String(tag.name)).toBe(
+      'Direct Wind and Contaminated attribute DMG Bonus'
+    )
+    view.unmount()
+  }
+})

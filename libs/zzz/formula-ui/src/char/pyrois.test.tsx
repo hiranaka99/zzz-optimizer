@@ -177,6 +177,14 @@ it.each([0, 1, 3, 4, 5, 6])(
       )
     ).toBe(mindscape === 6)
     expectControl('Enemy is Windswept', 'windswept', 6, 'anomaly')
+    // The shared Contaminated attribute choice sits next to Windswept.
+    expect(
+      !!view.queryByRole('button', { name: 'Contaminated attribute: None' })
+    ).toBe(mindscape === 6)
+    if (mindscape === 6)
+      expect(text!.indexOf('Enemy is Windswept')).toBeLessThan(
+        text!.indexOf('Contaminated attribute: None')
+      )
     expectField(/^Radiant Edge DMG Multiplier/, '510.0%', 6)
     expectField(/heavy hit bonus \(Contamination or Windswept\)/, '1000%', 6)
   }

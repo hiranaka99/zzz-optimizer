@@ -87,12 +87,13 @@ it('gives Roxy’s Additional Ability bonus to the same direct Wind hits only', 
 })
 
 // The Anomaly section and saved targets read each bonus by its display tag.
-it('still shows both bonuses by their tags while Windswept is on', () => {
-  const bonuses = (on: boolean) => {
+// It shows each bonus to the members whose direct hits get it.
+it('shows both bonuses by their tags to the members they boost', () => {
+  const bonuses = (member: CharacterKey, extra: TagMapNodeEntries) => {
     const view = squadCalculator(
       [{ key: 'Velina' }, { key: 'Roxy' }, { key: 'Billy' }],
-      on ? [windswept] : []
-    ).withTag({ src: 'Billy', dst: 'Billy' })
+      extra
+    ).withTag({ src: member, dst: member })
     const [roxy, ...rest] = view
       .listFormulas(own.listing.buffs)
       .filter(({ tag }) => tag.name === 'ability_direct_dmg_')
@@ -102,8 +103,17 @@ it('still shows both bonuses by their tags while Windswept is on', () => {
       view.compute(roxy).val,
     ]
   }
-  expect(bonuses(true)).toEqual([0.1, 0.08])
-  expect(bonuses(false)).toEqual([0, 0])
+  for (const member of ['Velina', 'Roxy'] as const) {
+    expect(bonuses(member, [windswept]), member).toEqual([0.1, 0.08])
+    expect(bonuses(member, []), member).toEqual([0, 0])
+  }
+  // Billy is Physical
+  expect(bonuses('Billy', [windswept])).toEqual([0, 0])
+  expect(bonuses('Billy', [windswept, contaminated('physical')])).toEqual([
+    0.1, 0.08,
+  ])
+  expect(bonuses('Billy', [windswept, contaminated('ether')])).toEqual([0, 0])
+  expect(bonuses('Billy', [contaminated('physical')])).toEqual([0, 0])
 })
 
 // Vortex and Wind Abloom need Windswept, so compare an added direct DMG bonus.

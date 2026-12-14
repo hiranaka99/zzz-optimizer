@@ -46,14 +46,14 @@ const squadDmg = cmpSpecialtyAndEquipped(
   key,
   windExSpecialUsed.ifOn(percent(subscript(phase, dm.dmg_)))
 )
-const first = stackToken<Tag>(key, squadDmg, 'squadDmgFirst')
-const second = stackToken<Tag>(
+const firstWearer = stackToken<Tag>(key, squadDmg, 'squadDmgFirst')
+const secondWearer = stackToken<Tag>(
   key,
   // Only wearers that did not win the first channel compete for the second
-  cmpEq(first.out, 0, squadDmg),
+  cmpEq(firstWearer.out, 0, squadDmg),
   'squadDmgSecond'
 )
-const targetIsFirst = cmpNE(first.out.with('et', 'target'), 0, 1)
+const targetIsFirstWearer = cmpNE(firstWearer.out.with('et', 'target'), 0, 1)
 
 const sheet = registerWengine(
   key,
@@ -87,12 +87,12 @@ const sheet = registerWengine(
     ),
     showSpecialtyAndEquipped(key)
   ),
-  first.entries,
-  second.entries,
+  firstWearer.entries,
+  secondWearer.entries,
   registerBuff(
     'cond_common_dmg_',
     notOwnBuff.combat.common_dmg_.add(
-      sum(first.out, prod(second.out, targetIsFirst))
+      sum(firstWearer.out, prod(secondWearer.out, targetIsFirstWearer))
     ),
     showSpecialtyAndEquipped(key),
     true

@@ -9,6 +9,7 @@ import type { Tag } from '@genshin-optimizer/zzz/formula'
 import { createTagMap } from '@genshin-optimizer/zzz/formula'
 import { discUiSheets } from '../disc/sheets'
 import { charSheets, wengineUiSheets } from '../teamSheets'
+import { windsweptBoostedLabels } from './windsweptBoostedLabels'
 import { charBaseUiSheet } from './CharBase'
 
 export function buildTagFieldMaps() {
@@ -58,6 +59,9 @@ export function buildTagFieldMaps() {
       })
     )
   )
+  windsweptBoostedLabels.forEach((field) => {
+    tagValue.push({ tag: field.fieldRef, value: field })
+  })
   charBaseUiSheet.forEach((field) => {
     tagValue.push({ tag: field.fieldRef, value: field })
   })

@@ -5,6 +5,7 @@ import {
   max,
   type NumNode,
   prod,
+  type StrNode,
   subscript,
   sum,
   tagVal,
@@ -23,9 +24,11 @@ import {
   own,
   ownBuff,
   percent,
+  type Read,
   register,
   registerBuff,
   type TagMapNodeEntries,
+  target,
   team,
   teamBuff,
 } from '../util'
@@ -52,9 +55,11 @@ export const ifWindswept = (bonus: NumNode) => cmpGE(squadWindswept, 1, bonus)
 
 /**
  * The attribute whose first hit on the Windswept enemy triggered
- * Contamination (HakushinData noun.json 3000010, TextMap
- * Wind_System_Debuff_Des). Unset is None. Wind and Lumiflux can't Contaminate.
- * https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/TextMap/TextMap_ENTemplateTb.json#L437505
+ * Contamination. Unset is None. HakushinData noun.json 3000010 and TextMap
+ * LevelDescText304 both list exactly these five attributes:
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/TextMap/TextMap_ENTemplateTb.json#L159854
+ * Neither lists Wind or Lumiflux. That Lumiflux can't Contaminate is inferred
+ * from the lists; no source says so.
  */
 export const contaminatedAttributes = [
   'fire',
@@ -84,14 +89,47 @@ const squadContaminated = subscript(
  * https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/TextMap/TextMap_ENTemplateTb.json#L159854
  *
  * It reads the hit's `attribute:` tag, so a read without one (a listing or
- * the stats panel) gets 0. Show the bonus with a display-only `registerBuff`
- * that uses `ifWindswept` instead.
+ * the stats panel) gets 0. Register a named bonus with
+ * `registerWindsweptBoostedBuff`, which also shows it.
  */
 export function ifWindsweptBoosted(bonus: NumNode): NumNode {
-  const attribute = tagVal('attribute')
+  return ifWindsweptBoosts(tagVal('attribute'), bonus)
+}
+
+/** `bonus` if Windswept boosts direct hits of `attribute`, else 0 */
+function ifWindsweptBoosts(attribute: StrNode, bonus: NumNode): NumNode {
   return ifWindswept(
     cmpEq(attribute, 'wind', bonus, cmpEq(attribute, squadContaminated, bonus))
   )
+}
+
+/**
+ * A named direct DMG bonus that Windswept boosts (`ifWindsweptBoosted`),
+ * applied per hit. A per-hit value can't be listed, so a display-only copy
+ * keeps the name and tag for listings and saved targets. It shows the bonus
+ * to members whose own attribute is Wind or the Contaminated one, the members
+ * whose direct hits get it.
+ * @param buff The stat that takes the bonus, e.g. `ownBuff.combat.direct_dmg_`
+ * @param isTeamBuff Whether `buff` is a team buff; the display copy then reads the
+ * recipient's attribute
+ */
+export function registerWindsweptBoostedBuff(
+  name: string,
+  buff: Read,
+  bonus: NumNode,
+  isTeamBuff = false
+): TagMapNodeEntries {
+  const recipient = (isTeamBuff ? target : own).char.attribute
+  return [
+    buff.add(ifWindsweptBoosted(bonus)),
+    ...registerBuff(
+      name,
+      buff.add(ifWindsweptBoosts(recipient, bonus)),
+      undefined,
+      isTeamBuff,
+      false
+    ),
+  ]
 }
 
 // 3.4 tooltips_gen.json:87–93,136–137,385–399. Refringe stays with the
@@ -231,18 +269,9 @@ export default register(
       cmpGE(team.common.count.ice, 1, frostbite.ifOn(percent(0.1)))
     )
   ),
-  // The value stays 10% until #283 settles the Tempest Coefficient.
-  ownBuff.combat.direct_dmg_.add(
-    cmpGE(team.common.count.wind, 1, ifWindsweptBoosted(windsweptDirectDmg))
-  ),
-  // Display only, so the buff keeps its name and tag for saved targets.
-  registerBuff(
+  registerWindsweptBoostedBuff(
     'windswept_direct_dmg_',
-    ownBuff.combat.direct_dmg_.add(
-      cmpGE(team.common.count.wind, 1, ifWindswept(windsweptDirectDmg))
-    ),
-    undefined,
-    undefined,
-    false
+    ownBuff.combat.direct_dmg_,
+    cmpGE(team.common.count.wind, 1, windsweptDirectDmg)
   )
 )

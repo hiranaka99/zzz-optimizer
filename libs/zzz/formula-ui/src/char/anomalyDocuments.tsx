@@ -3,21 +3,20 @@ import type {
   Document,
   TagField,
 } from '@genshin-optimizer/game-opt/sheet-ui'
-import { anomalyMeta } from '@genshin-optimizer/zzz/formula'
+import { anomalyMeta, type Tag } from '@genshin-optimizer/zzz/formula'
 import { TagDisplay } from '../components'
-import { st } from '../sheetTranslate'
+import { st } from '../util'
 
 const { contaminatedAttribute } = anomalyMeta.conditionals
 
-/**
- * Windswept's direct DMG bonus. It reaches direct Wind hits and, once
- * Contamination triggers, direct hits of that attribute (HakushinData
- * noun.json 3000010 and 3000011).
- */
-export const windsweptDirectDmgField: TagField = {
-  title: st('windsweptDirectDmg'),
-  fieldRef: anomalyMeta.buffs.windswept_direct_dmg_.tag,
+function tagDisplayField(tag: Tag): TagField {
+  return { title: <TagDisplay tag={tag} />, fieldRef: tag }
 }
+
+/** Windswept's direct DMG bonus, as the Windswept toggles show it */
+export const windsweptDirectDmgField = tagDisplayField(
+  anomalyMeta.buffs.windswept_direct_dmg_.tag
+)
 
 /**
  * The shared Contaminated attribute choice, shown next to the Windswept
@@ -45,12 +44,7 @@ export const anomalyDocuments: Document[] = [
     conditional: {
       label: 'Frostbite',
       metadata: anomalyMeta.conditionals.frostbite,
-      fields: [
-        {
-          title: <TagDisplay tag={anomalyMeta.buffs.frostbite_crit_dmg_.tag} />,
-          fieldRef: anomalyMeta.buffs.frostbite_crit_dmg_.tag,
-        },
-      ],
+      fields: [tagDisplayField(anomalyMeta.buffs.frostbite_crit_dmg_.tag)],
     },
   },
   {
