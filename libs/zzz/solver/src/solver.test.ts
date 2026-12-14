@@ -686,3 +686,99 @@ test('ordinary Luminize ranks initial ATK through Jane and matches both sheet sc
     expect(results[index].value).toBeCloseTo(sheet.compute(target).val)
   }
 })
+
+// #264: 1 ordinary Voidflare after entry leaves 2 Special and 1 ordinary.
+test('full-store Luminize scores a mixed store as the sheet does', async () => {
+  const members = ['Remielle', 'Jane', 'Yanagi'] as const
+  const weapon = { ...engine, key: 'OdeOfResurrectedWings' } as const
+  await loadFormulaSheets(members, [weapon.key])
+  const discsBySlot = objKeyMap(allDiscSlotKeys, (slot) => [
+    disc(slot, slot === '5' || slot === '6' ? 'SwingJazz' : 'AstralVoice'),
+  ])
+  const option = (key: 'atk' | 'def'): ICachedDisc => ({
+    ...disc('1', 'AstralVoice'),
+    level: 0,
+    id: key,
+    substats: [
+      { key, upgrades: 1 },
+      { key: 'crit_', upgrades: 1 },
+      { key: 'crit_dmg_', upgrades: 1 },
+    ],
+  })
+  discsBySlot['1'] = [option('def'), option('atk')]
+  const cond = Remielle.conditionals
+  const set = conditionalEntries('Remielle', 'Remielle', null)
+  const view = (first: ICachedDisc) =>
+    zzzCalculatorWithEntries([
+      ...teamData(members),
+      ...members.flatMap((key) =>
+        withMember(
+          key,
+          ...charTagMapNodeEntries({
+            ...initialCharacterData(key),
+            level: 60,
+            promotion: 5,
+            core: 6,
+            mindscape: key === 'Remielle' ? 1 : 0,
+          })
+        )
+      ),
+      ...withMember(
+        'Remielle',
+        ...wengineTagMapNodeEntries(weapon),
+        ...discsToTagMapNodeEntries(
+          allDiscSlotKeys.map((slot) =>
+            slot === '1' ? first : discsBySlot[slot][0]
+          )
+        )
+      ),
+      ...withPreset(
+        'preset0',
+        set('voidflareContributor', Number(allStats.char.Jane.id)),
+        set(
+          cond.storedVoidflares.name,
+          cond.storedVoidflares.list.indexOf('1') + 1
+        ),
+        own.common.critMode.add('avg')
+      ),
+      enemy.common.def.add(953),
+      enemy.common.unstun_.add(1),
+    ])
+  const { formulas } = Remielle
+  const tag = formulas.basic_rainbowsEnd_fullStoreLuminize_dmg.tag
+  const [low, high] = discsBySlot['1'].map(view)
+  const cfg = createOptimizeConfig({
+    characterKey: 'Remielle',
+    calc: low,
+    frames: [{ tag, multiplier: 1 }],
+    allowRainbow: false,
+    setFilter2: [],
+    setFilter4: [],
+    statFilters: [],
+    wengines: [weapon],
+    discsBySlot,
+    numWorkers: 1,
+    numOfBuilds: 2,
+    setProgress: () => {},
+  })
+  const results = await new Solver(cfg!).results
+  expect(results.map((r) => r.ids[1])).toEqual(['atk', 'def'])
+  for (const [index, calc] of [high, low].entries()) {
+    const sheet = calc.withTag({
+      src: 'Remielle',
+      dst: 'Remielle',
+      preset: 'preset0',
+    })
+    const listed = (name: string) =>
+      sheet.listFormulas(own.listing.formulas).find((r) => r.tag.name === name)
+    const target = listed(tag.name)!
+    const value = sheet.compute(target).val
+    // Both kinds count: more than the ordinary Voidflare alone
+    const ordinary = sheet.compute(
+      listed(formulas.basic_rainbowsEnd_luminize_dmg.name)!
+    ).val
+    expect(ordinary).toBeGreaterThan(0)
+    expect(value).toBeGreaterThan(ordinary)
+    expect(results[index].value).toBeCloseTo(value)
+  }
+})

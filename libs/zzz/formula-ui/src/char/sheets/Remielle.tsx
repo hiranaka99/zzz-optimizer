@@ -124,6 +124,18 @@ const specialLuminizeDocuments: Document[] = [
       ] as const
     ).map((name) => luminizeField(name, <LuminizeTitle name={name} special />)),
   },
+  // Ordinary and Special Voidflares together, as one store holds them
+  {
+    type: 'fields',
+    fields: (
+      [
+        'assist_fullStoreLuminize_dmg',
+        'ult_fullStoreLuminize_dmg',
+        'basic_rainbowsEnd_fullStoreLuminize_dmg',
+        'basic_fleetingGrace_fullStoreLuminize_dmg',
+      ] as const
+    ).map((name) => luminizeField(name, ch(name))),
+  },
 ]
 
 const sheet = createBaseSheet(key, {

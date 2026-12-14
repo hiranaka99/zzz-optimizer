@@ -443,6 +443,46 @@ it.each([
   20_000
 )
 
+// #264: one store holds both kinds. Anby supplies the ordinary Voidflares and
+// Attribute Flux.
+it.each([
+  'assist_fullStoreLuminize_dmg',
+  'ult_fullStoreLuminize_dmg',
+  'basic_rainbowsEnd_fullStoreLuminize_dmg',
+  'basic_fleetingGrace_fullStoreLuminize_dmg',
+] as const)(
+  'shows saved %s on the sheet and in Optimize while every kind it holds is available',
+  async (name) => {
+    const ref = { sheet: 'Remielle', name, dim: 'derivedDmg' } as const
+    const saved = validateFormulaRef(JSON.parse(JSON.stringify(ref)))
+    expect(saved).toEqual(ref)
+    const { setTeammate } = renderSheet('Remielle', 1, [], saved)
+    const label = remielle[name]
+    const equipped = () => screen.getByLabelText('Equipped target').textContent
+    const row = () =>
+      screen.queryByText(label, { selector: 'li *' })?.closest('li')
+    setTeammate('Anby')
+    const full = Number(equipped())
+    expect(full).toBeGreaterThan(0)
+    expect(row()?.textContent).toContain(valueString(full))
+    // 1 ordinary Voidflare leaves 2 Special ones
+    fireEvent.click(screen.getByRole('button', { name: /Stored Voidflares/ }))
+    fireEvent.click(
+      screen.getByRole('menuitem', { name: 'Stored Voidflares: 1' })
+    )
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+    const mixed = Number(equipped())
+    expect(mixed).toBeGreaterThan(0)
+    expect(mixed).not.toBe(full)
+    expect(row()?.textContent).toContain(valueString(mixed))
+    // Solo, neither kind can be calculated
+    setTeammate(null)
+    expect(equipped()).toBe('')
+    expect(row()).toBeUndefined()
+  },
+  20_000
+)
+
 // ZZZ 3.4, #172 [B]. Anby supplies Attribute Flux without Invitation to Bloom.
 it('shares Remielle’s buff windows across her sheet and Optimize', async () => {
   const { setTeammate } = renderSheet('Remielle', 2, [], {

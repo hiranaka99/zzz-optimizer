@@ -3367,6 +3367,285 @@ describe('Remielle', () => {
     })
   })
 
+  // #264: one store of up to 3 Voidflares keeps the most recent, so ordinary
+  // Voidflares push out the older Special ones.
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_UniqueSkill.json#L736-L748
+  describe('full-store Luminize', () => {
+    const cond = conditionals.Remielle
+    /** Each skill's full-store target with its ordinary-only and Special-only targets */
+    const skills = [
+      [
+        'assist_fullStoreLuminize_dmg',
+        'assist_luminize_dmg',
+        'assist_specialLuminize_dmg',
+      ],
+      [
+        'ult_fullStoreLuminize_dmg',
+        'ult_luminize_dmg',
+        'ult_specialLuminize_dmg',
+      ],
+      [
+        'basic_rainbowsEnd_fullStoreLuminize_dmg',
+        'basic_rainbowsEnd_luminize_dmg',
+        'basic_rainbowsEnd_specialLuminize_dmg',
+      ],
+      [
+        'basic_fleetingGrace_fullStoreLuminize_dmg',
+        'basic_fleetingGrace_luminize_dmg',
+        'basic_fleetingGrace_specialLuminize_dmg',
+      ],
+    ] as const satisfies readonly (readonly [
+      RemielleFormula,
+      RemielleFormula,
+      RemielleFormula,
+    ])[]
+    const jane = Number(allStats.char.Jane.id)
+    /** Conditional value for `n` stored Voidflares of either kind */
+    const stored = (n: number) =>
+      (cond.storedVoidflares.list as readonly string[]).indexOf(`${n}`) + 1
+    const sources = { entry: 0, fourthHit: 1, refill: 2, spent: 3 } as const
+
+    /**
+     * Remielle with Jane as the ordinary source and next squad member
+     * (Physical Special Voidflares), and Yanagi as a second possible source
+     */
+    function cast({
+      mindscape = 1,
+      ordinary,
+      special,
+      source = 'entry',
+      conds = {},
+    }: {
+      mindscape?: number
+      /** Saved ordinary count, unset when omitted */
+      ordinary?: number
+      /** Saved Special count, unset when omitted */
+      special?: number
+      source?: keyof typeof sources
+      conds?: Record<string, number>
+    } = {}) {
+      const s = squad(
+        [
+          {
+            key: 'Remielle',
+            mindscape,
+            conds: {
+              voidflareContributor: jane,
+              m6SpecialVoidflares: sources[source],
+              ...(ordinary === undefined
+                ? {}
+                : { storedVoidflares: stored(ordinary) }),
+              ...(special === undefined
+                ? {}
+                : { storedSpecialVoidflares: stored(special) }),
+              ...conds,
+            },
+          },
+          { key: 'Jane' },
+          { key: 'Yanagi' },
+        ],
+        [
+          enemy.common.res_.physical.add(0.2),
+          enemy.common.res_.electric.add(0.1),
+        ]
+      )
+      const listing = s.calc
+        .withTag({ src: 'Remielle', dst: 'Remielle' })
+        .listFormulas(own.listing.formulas)
+      return {
+        dmg: (name: RemielleFormula) => s.formula('Remielle', name),
+        listed: (name: RemielleFormula) =>
+          listing.some(({ tag }) => tag.name === name),
+      }
+    }
+    /** Ordinary-only hits of `n` ordinary Voidflares */
+    const ordinaryOnly = (n: number, args: Parameters<typeof cast>[0] = {}) =>
+      cast({ ...args, ordinary: n })
+    /** Special-only hits of `n` Special Voidflares */
+    const specialOnly = (n: number, args: Parameters<typeof cast>[0] = {}) =>
+      cast({ ...args, special: n })
+
+    it.each([
+      ['3 ordinary', undefined, 3, 0],
+      ['2 Special + 1 ordinary', 1, 1, 2],
+      ['1 Special + 2 ordinary', 2, 2, 1],
+      ['3 Special', 0, 0, 3],
+    ] as const)(
+      'adds up both kinds in a store of %s',
+      (_, savedOrdinary, ordinary, special) => {
+        const store = cast({ ordinary: savedOrdinary })
+        const o = ordinaryOnly(ordinary)
+        const sp = specialOnly(special)
+        for (const [full, ord, spec] of skills) {
+          if (ordinary) expect(o.dmg(ord), ord).toBeGreaterThan(0)
+          if (special) expect(sp.dmg(spec), spec).toBeGreaterThan(0)
+          expect(store.listed(full), full).toBe(true)
+          expect(store.dmg(full), full).toBeCloseTo(
+            (ordinary ? o.dmg(ord) : 0) + (special ? sp.dmg(spec) : 0),
+            6
+          )
+        }
+      }
+    )
+
+    it('deals zero from an empty store and still lists it', () => {
+      const empty = cast({ ordinary: 0, special: 0 })
+      for (const [full] of skills) {
+        expect(empty.listed(full), full).toBe(true)
+        expect(empty.dmg(full), full).toBe(0)
+      }
+    })
+
+    it('pushes out Special Voidflares first when the saved counts exceed 3', () => {
+      for (const [ordinary, special, keptSpecial] of [
+        [2, 3, 1],
+        [1, 3, 2],
+        [3, 2, 0],
+        [2, 2, 1],
+      ]) {
+        const store = cast({ ordinary, special })
+        const o = ordinaryOnly(ordinary)
+        const sp = specialOnly(keptSpecial)
+        for (const [full, ord, spec] of skills)
+          expect(store.dmg(full), `${ordinary}+${special} ${full}`).toBeCloseTo(
+            o.dmg(ord) + (keptSpecial ? sp.dmg(spec) : 0),
+            6
+          )
+      }
+    })
+
+    it('holds 3 ordinary Voidflares while both counts are unset', () => {
+      const untouched = cast()
+      const ordinary = ordinaryOnly(3)
+      for (const [full, ord] of skills) {
+        expect(untouched.dmg(full), full).toBeGreaterThan(0)
+        expect(untouched.dmg(full), full).toBeCloseTo(ordinary.dmg(ord), 6)
+      }
+    })
+
+    // M6 per-Voidflare ratio:
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_Talent_04.json#L94-L104
+    it('M6 doubles both kinds and keeps the 25% share of 4th-hit Special Voidflares', () => {
+      const [m5, m6] = [5, 6].map((mindscape) =>
+        cast({ mindscape, ordinary: 1 })
+      )
+      for (const [full] of skills.slice(2))
+        expect(m6.dmg(full) / m5.dmg(full), full).toBeCloseTo(2, 6)
+      for (const [full] of skills.slice(0, 2))
+        expect(m6.dmg(full), full).toEqual(m5.dmg(full))
+      const fourthHit = { mindscape: 6, source: 'fourthHit' } as const
+      const store = cast({ ...fourthHit, ordinary: 1 })
+      const entryStore = cast({ mindscape: 6, ordinary: 1 })
+      const o = ordinaryOnly(1, { mindscape: 6 })
+      const sp = specialOnly(2, fourthHit)
+      const entry = specialOnly(2, { mindscape: 6 })
+      for (const [full, ord, spec] of skills) {
+        expect(sp.dmg(spec) / entry.dmg(spec), spec).toBeCloseTo(0.25, 6)
+        expect(store.dmg(full), full).toBeCloseTo(o.dmg(ord) + sp.dmg(spec), 6)
+        expect(store.dmg(full), full).toBeLessThan(entryStore.dmg(full))
+      }
+    })
+
+    // Refill on an empty store:
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_Talent_01.json#L425-L435
+    it('mixes a refill store like the entry store', () => {
+      for (const special of [undefined, 0, 1]) {
+        const refill = cast({
+          mindscape: 4,
+          ordinary: 1,
+          special,
+          source: 'refill',
+        })
+        const entry = cast({ mindscape: 4, ordinary: 1 })
+        for (const [full] of skills) {
+          expect(refill.listed(full), full).toBe(true)
+          expect(refill.dmg(full), `${special} ${full}`).toBeCloseTo(
+            entry.dmg(full),
+            6
+          )
+        }
+      }
+      const spent = cast({ mindscape: 4, ordinary: 1, source: 'spent' })
+      const ordinary = ordinaryOnly(1, { mindscape: 4 })
+      for (const [full, ord] of skills)
+        expect(spent.dmg(full), full).toBeCloseTo(ordinary.dmg(ord), 6)
+    })
+
+    it('clears the full store in Phase Flow where it clears the Special one', () => {
+      for (const [mindscape, source, phaseFlow, cleared] of [
+        [1, 'entry', 1, true],
+        [1, 'entry', 2, true],
+        [4, 'refill', 1, true],
+        [6, 'fourthHit', 1, true],
+        [6, 'fourthHit', 2, false],
+      ] as const) {
+        const args = { mindscape, source, conds: { phaseFlow } }
+        const store = cast({ ...args, ordinary: 1 })
+        const special = specialOnly(2, args)
+        for (const [full, , spec] of skills) {
+          const label = `M${mindscape} ${source} ${phaseFlow} ${full}`
+          expect(special.listed(spec), label).toBe(!cleared)
+          expect(store.listed(full), label).toBe(!cleared)
+          if (cleared) expect(store.dmg(full), label).toBe(0)
+          else expect(store.dmg(full), label).toBeGreaterThan(0)
+        }
+        // No Special Voidflare is left for Phase Flow to clear
+        const ordinary = cast({ ...args, ordinary: 3 })
+        const plain = ordinaryOnly(3, args)
+        for (const [full, ord] of skills) {
+          expect(ordinary.listed(full), full).toBe(true)
+          expect(ordinary.dmg(full), full).toBeCloseTo(plain.dmg(ord), 6)
+        }
+      }
+    })
+
+    it('withholds the full store for a missing contributor only while it holds ordinary Voidflares', () => {
+      // Jane and Yanagi can both build an Anomaly, so nothing is inferred
+      const conds = { voidflareContributor: 0 }
+      const mixed = cast({ ordinary: 1, conds })
+      const special = cast({ ordinary: 0, conds })
+      const sp = specialOnly(3)
+      for (const [full, ord, spec] of skills) {
+        expect(mixed.listed(ord), ord).toBe(false)
+        expect(mixed.listed(full), full).toBe(false)
+        expect(mixed.dmg(full), full).toBe(0)
+        expect(special.listed(full), full).toBe(true)
+        expect(special.dmg(full), full).toBeCloseTo(sp.dmg(spec), 6)
+      }
+    })
+
+    it('equals the ordinary target below M1', () => {
+      for (const ordinary of [undefined, 0, 1, 2]) {
+        const store = cast({ mindscape: 0, ordinary })
+        for (const [full, ord] of skills) {
+          expect(store.listed(full), full).toBe(store.listed(ord))
+          expect(store.dmg(full), `${ordinary} ${full}`).toEqual(store.dmg(ord))
+        }
+      }
+    })
+
+    it('stays finite for every saved count and source', () => {
+      const values = Array.from(
+        { length: cond.storedVoidflares.list.length + 1 },
+        (_, i) => i
+      )
+      for (const source of Object.keys(sources) as (keyof typeof sources)[])
+        for (const storedVoidflares of values)
+          for (const storedSpecialVoidflares of values) {
+            const store = cast({
+              mindscape: 6,
+              source,
+              conds: { storedVoidflares, storedSpecialVoidflares },
+            })
+            for (const [full] of skills) {
+              const dmg = store.dmg(full)
+              expect(Number.isFinite(dmg), `${source} ${full}`).toBe(true)
+              expect(dmg).toBeGreaterThanOrEqual(0)
+            }
+          }
+    })
+  })
+
   describe('squad buffs', () => {
     const phaseFlowOn = { [conditionals.Remielle.phaseFlow.name]: 1 }
     // Yanagi and Jane are Anomaly; Anby is Stun, Ellen is Attack

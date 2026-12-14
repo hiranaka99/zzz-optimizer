@@ -34,7 +34,10 @@ import {
   remielleSpecialMindscape,
   remielleSpecialSources,
 } from '../remielleSpecialSources'
-import { storedSpecialVoidflares } from '../remielleVoidflares'
+import {
+  remielleStoredCount,
+  storedSpecialVoidflares,
+} from '../remielleVoidflares'
 import {
   atSkillLevel,
   entriesForChar,
@@ -177,33 +180,69 @@ const specialAvailable = cmpGE(
     fromSource('refill', beforePhaseFlow)
   )
 )
-const specialStore = sum(
-  fromSource('entry', storedSpecialVoidflares),
-  fromSource(
-    'fourthHit',
-    prod(storedSpecialVoidflares, percent(dm.m6.specialVoidflare_share_))
-  ),
-  fromSource('refill', dm.core.maxVoidflares)
+/**
+ * Special Voidflare hits in a store holding `granted` Voidflares from entry or
+ * the 4th hit, or `refilled` from the M4 refill. 4th-hit ones deal M6's share.
+ */
+const specialHits = (granted: NumNode, refilled: NumNode | number) =>
+  sum(
+    fromSource('entry', granted),
+    fromSource(
+      'fourthHit',
+      prod(granted, percent(dm.m6.specialVoidflare_share_))
+    ),
+    fromSource('refill', refilled)
+  )
+/** A store holding only Special Voidflares */
+const specialStore = specialHits(storedSpecialVoidflares, dm.core.maxVoidflares)
+
+// One store of up to 3 Voidflares keeps the most recent. Every Special grant
+// fills it, so the ordinary ones that arrived later push out the oldest
+// Special ones, and one source covers all Special Voidflares left.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_UniqueSkill.json#L736-L748
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_Talent_01.json#L425-L435
+/** Slots the ordinary Voidflares leave for Special ones */
+const specialRoom = sum(dm.core.maxVoidflares, prod(-1, remielleStoredCount))
+/** Special Voidflares left in the full store. None below M1 or once spent. */
+const fullStoreSpecialCount = cmpGE(
+  char.mindscape,
+  remielleSpecialMindscape.entry,
+  sum(
+    fromSource('entry', min(storedSpecialVoidflares, specialRoom)),
+    fromSource('fourthHit', min(storedSpecialVoidflares, specialRoom)),
+    fromSource('refill', specialRoom)
+  )
+)
+/** Special Voidflare hits in the full store */
+const fullStoreSpecial = specialHits(
+  min(storedSpecialVoidflares, specialRoom),
+  specialRoom
+)
+/** Each kind the full store holds can be calculated */
+const fullStoreAvailable = prod(
+  ordinaryAvailable,
+  cmpEq(fullStoreSpecialCount, 0, 1, specialAvailable)
 )
 
 /**
- * Luminize DMG of stored Special Voidflares, from Mindscape 1. The store
- * holds 3 Voidflares of either kind; mixed stores are not modelled
+ * Luminize DMG of stored Special Voidflares, from Mindscape 1
  * @param skillLevel Level of the skill that triggers it
  * @param skillMult Luminize multiplier of that skill
  * @param triggers How often the skill triggers Luminize
+ * @param store Special Voidflare hits, a store of Special Voidflares only by default
  */
 function specialLuminizeDmg(
   skillLevel: NumNode,
   skillMult: LevelScaling,
-  triggers: NumNode | number = 1
+  triggers: NumNode | number = 1,
+  store: NumNode = specialStore
 ) {
   return cmpGE(
     specialAvailable,
     1,
     prod(
       specialVoidflareStrength,
-      specialStore,
+      store,
       luminizeMult(skillLevel, skillMult),
       own.dmg.anomaly_crit_mult_,
       own.dmg.buff_mult_,
@@ -217,6 +256,27 @@ function specialLuminizeDmg(
       own.dmg.dmg_taken_mult_,
       own.dmg.stunned_mult_,
       triggers
+    )
+  )
+}
+/**
+ * Luminize DMG of the whole store, ordinary and Special Voidflares together,
+ * withheld unless every kind it holds can be calculated
+ * @param skillLevel Level of the skill that triggers it
+ * @param skillMult Luminize multiplier of that skill
+ * @param triggers How often the skill triggers Luminize
+ */
+function fullStoreLuminizeDmg(
+  skillLevel: NumNode,
+  skillMult: LevelScaling,
+  triggers: NumNode | number = 1
+) {
+  return cmpEq(
+    fullStoreAvailable,
+    1,
+    sum(
+      luminizeDmg(skillLevel, skillMult, triggers),
+      specialLuminizeDmg(skillLevel, skillMult, triggers, fullStoreSpecial)
     )
   )
 }
@@ -234,6 +294,10 @@ const ordinaryLuminizeArg = {
 const specialLuminizeArg = {
   ...luminizeArg,
   cond: cmpGE(specialAvailable, 1, 'infer', ''),
+}
+const fullStoreLuminizeArg = {
+  ...luminizeArg,
+  cond: cmpEq(fullStoreAvailable, 1, 'infer', ''),
 }
 
 /** `node` while another squad member is Anomaly or Covenant of Dayat, else 0 */
@@ -303,6 +367,30 @@ const sheet = register(
     'basic_fleetingGrace_specialLuminize_dmg',
     specialLuminizeDmg(char.basic, dm.luminize.fleetingGrace, m6_basicTriggers),
     specialLuminizeArg
+  ),
+  ...customDerivedDmg(
+    'assist_fullStoreLuminize_dmg',
+    fullStoreLuminizeDmg(char.assist, dm.luminize.flowerFeatherDance),
+    fullStoreLuminizeArg
+  ),
+  ...customDerivedDmg(
+    'ult_fullStoreLuminize_dmg',
+    fullStoreLuminizeDmg(char.chain, dm.luminize.dazzlingCurtainCall),
+    fullStoreLuminizeArg
+  ),
+  ...customDerivedDmg(
+    'basic_rainbowsEnd_fullStoreLuminize_dmg',
+    fullStoreLuminizeDmg(char.basic, dm.luminize.rainbowsEnd, m6_basicTriggers),
+    fullStoreLuminizeArg
+  ),
+  ...customDerivedDmg(
+    'basic_fleetingGrace_fullStoreLuminize_dmg',
+    fullStoreLuminizeDmg(
+      char.basic,
+      dm.luminize.fleetingGrace,
+      m6_basicTriggers
+    ),
+    fullStoreLuminizeArg
   ),
 
   // Buffs
