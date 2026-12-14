@@ -1,1 +1,7 @@
-{}
+{
+  "techDivide": "Tech Divide stacks on the enemy",
+  "ability_stun_": "Tech Divide Stun DMG Multiplier",
+  "enNahBarrage": "En-Nah Barrage is active",
+  "ability_atk": "En-Nah Barrage ATK",
+  "ability_common_dmg_": "En-Nah Barrage squad DMG Bonus"
+}
