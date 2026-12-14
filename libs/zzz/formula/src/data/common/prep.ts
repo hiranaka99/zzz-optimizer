@@ -13,18 +13,22 @@ const data: TagMapNodeEntries = [
   ownBuff.formula.standardDmg.add(own.dmg.crit_mult_),
   // Reread to flatten the formula
   ownBuff.formula.standardDmg.reread(ownBuff.dmg.shared),
+  // Only direct hits (standard, sheer, sharp) take the Direct DMG Multiplier
+  ownBuff.formula.standardDmg.add(own.dmg.direct_dmg_mult_),
   ownBuff.formula.standardDmg.add(own.dmg.def_mult_),
 
   ownBuff.formula.sheerDmg.add(own.formula.sheerDmgBase),
   ownBuff.formula.sheerDmg.add(own.dmg.crit_mult_),
   // Reread to flatten the formula
   ownBuff.formula.sheerDmg.reread(ownBuff.dmg.shared),
+  ownBuff.formula.sheerDmg.add(own.dmg.direct_dmg_mult_),
   ownBuff.formula.sheerDmg.add(own.dmg.sheer_mult_),
 
   ownBuff.formula.sharpDmg.add(own.formula.sharpDmgBase),
   ownBuff.formula.sharpDmg.add(own.dmg.laceration_mult_),
   // Reread to flatten the formula
   ownBuff.formula.sharpDmg.reread(ownBuff.dmg.shared),
+  ownBuff.formula.sharpDmg.add(own.dmg.direct_dmg_mult_),
   ownBuff.formula.sharpDmg.add(own.dmg.sharp_def_mult_),
   ownBuff.formula.sharpDmg.add(own.dmg.sharp_mult_),
 
