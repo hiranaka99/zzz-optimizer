@@ -31,7 +31,6 @@ is shared.
 npm install --prefix dist/scanner-tools --no-audit --no-fund --ignore-scripts playwright-core@1.65.1 '@tesseract.js-data/eng@1.0.0'
 node dist/scanner-tools/node_modules/playwright-core/cli.js install chromium
 $env:NODE_ENV='production'
-$env:NX_GA_TRACKINGID='G-TEST'
 Push-Location apps/zzz-frontend
 node ../../node_modules/vite/bin/vite.js build --outDir ../../dist/scan-candidate
 Pop-Location

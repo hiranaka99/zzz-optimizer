@@ -1,0 +1,73 @@
+name: Deploy site
+run-name: Deploy site ${{ github.event.release.tag_name || inputs.tag }}
+
+# Publishes the Zenless Optimizer build of a release to this repo's GitHub
+# Pages. RELEASING.md and docs/adr/0001-own-release-line-and-release-deploys.md
+# explain the process.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to deploy again, such as v1.0.0'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# Never cancel a running deployment; a newer release waits for it instead.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: refs/tags/${{ env.TAG }}
+      - name: Check that the tag matches the app version
+        run: |
+          version=$(jq -r .version apps/zzz-frontend/package.json)
+          if [ "v$version" != "$TAG" ]; then
+            echo "::error::Tag $TAG does not match apps/zzz-frontend/package.json version $version"
+            exit 1
+          fi
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'yarn'
+      - name: Yarn install
+        run: |
+          yarn install --immutable
+      - name: Build
+        run: |
+          yarn run nx run zzz-frontend:build:production
+        env:
+          NX_DAEMON: false
+          NX_URL_GITHUB_GO_CURRENT_VERSION: 'https://github.com/${{ github.repository }}/releases/tag/${{ env.TAG }}'
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist/apps/zzz-frontend
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

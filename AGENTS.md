@@ -6,6 +6,10 @@ Never assume character facts or numerical values. Verify each one against a reli
 
 Adding or wiring up a ZZZ W-Engine: follow `libs/zzz/docs/adding-a-wengine.md` (steps, generators, positional-param gotcha).
 
+## Releasing
+
+Releases and the public site follow `RELEASING.md`. Tags are `vX.Y.Z`; ignore the inherited upstream tags.
+
 ## Agent skills
 
 ### Issue tracker

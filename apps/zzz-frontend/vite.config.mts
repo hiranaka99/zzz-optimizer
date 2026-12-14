@@ -14,15 +14,10 @@ function clientDefines(mode: string) {
   const env = loadEnv(mode, import.meta.dirname, 'NX_')
   // Only these public settings may be embedded in the browser bundle.
   const names = [
-    'NX_GA_TRACKINGID',
     'NX_SHOW_DEV_COMPONENTS',
-    'NX_URL_DISCORD_GO',
     'NX_URL_GITHUB_API_GO_RELEASES',
-    'NX_URL_GITHUB_FRZYC',
     'NX_URL_GITHUB_GO',
     'NX_URL_GITHUB_GO_CURRENT_VERSION',
-    'NX_URL_GITHUB_LANTUA',
-    'NX_URL_GITHUB_VAN',
   ]
   return Object.fromEntries(
     names.map((name) => [

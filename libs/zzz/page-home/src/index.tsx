@@ -82,9 +82,9 @@ export default function PageHome() {
 let notesRequest: Promise<string> | undefined
 
 async function fetchNotes(): Promise<string> {
-  const version = __VERSION__.replace(/^(\d+)\.(\d+)\.\d+$/, '$1.$2.0')
+  // Release tags are `v` plus the app version, as RELEASING.md describes.
   const response = await fetch(
-    process.env['NX_URL_GITHUB_API_GO_RELEASES'] + version
+    `${process.env['NX_URL_GITHUB_API_GO_RELEASES']}v${__VERSION__}`
   )
   if (!response.ok) throw new Error(response.statusText)
   const release = await response.json()
