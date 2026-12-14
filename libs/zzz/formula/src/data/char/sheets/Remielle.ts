@@ -69,7 +69,9 @@ const anomalyAgents = team.common.count.withSpecialty('anomaly')
 
 /**
  * Share by which Remielle's Refringe raises an Anomaly's Anomaly Effect Strength.
- * Remielle counts herself among the Anomaly agents.
+ * Remielle counts herself among the Anomaly agents. CNPRODWin3.4.0 adds its
+ * parts: base + Core rate × in-combat AP + squad bonus + M2.
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_UniqueSkill.json#L417-L470
  */
 const refringeCoefficient = sum(
   prod(own.final.anomProf, percent(dm.core.refringe_per_anomProf)),
@@ -86,6 +88,9 @@ const refringeCoefficient = sum(
  * M4's 12% each raise the skill's multiplier by that share, so they multiply:
  * skill multiplier × (1 + Core rate × AP) × 1.12. Adding them instead misses
  * the recorded Special Voidflare hits, see `specialLuminizeDmg`.
+ * CNPRODWin3.4.0 computes it from her in-combat AP as
+ * `OFDR_Origin × (1 + OFDR_Coeff × ElementMystery_Battle) × TalentBonusCoeff`:
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_UniqueSkill.json#L417-L470
  */
 function luminizeMult(skillLevel: NumNode, skillMult: LevelScaling) {
   return prod(
@@ -330,7 +335,9 @@ const sheet = register(
       )
     )
   ),
-  // Invitation to Bloom: squad ATK from Remielle's initial ATK, no toggle
+  // Invitation to Bloom: squad ATK from Remielle's initial ATK, no toggle.
+  // CNPRODWin3.4.0 reads `property(Attack)`, not `Atk_Battle`:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_MathSkill.json#L215-L234
   registerBuff(
     'ability_atk',
     teamBuff.combat.atk.add(
@@ -357,7 +364,9 @@ const sheet = register(
     )
   ),
   // M1: the other members' Attribute Anomaly DMG in Phase Flow. Like Jane's M4
-  // and Feathered Fate, "Attribute Anomaly DMG" is the anomaly damage type only
+  // and Feathered Fate, "Attribute Anomaly DMG" is the anomaly damage type only.
+  // CNPRODWin3.4.0 matches `AbnormalDamage` hits, not `Disorder` or `Abloom`:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_Talent_01.json#L439-L456
   registerBuff(
     'm1_anomaly_dmg_',
     notOwnBuff.combat.buff_.addWithDmgType(
@@ -367,6 +376,8 @@ const sheet = register(
   ),
   // M2: Anomaly agents' Anomaly DMG ignores DEF during the Prismatic buff.
   // Remielle resolves DEF at hit time for both kinds of Voidflare.
+  // CNPRODWin3.4.0 matches `AbnormalDamage` hits, not `Disorder` or `Abloom`:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_Talent_02.json#L72-L101
   registerBuff(
     'm2_anomaly_defIgn_',
     teamBuff.combat.defIgn_.addWithDmgType(
