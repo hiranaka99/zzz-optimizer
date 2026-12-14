@@ -118,8 +118,8 @@ export function ariaAbloomTeamData(
         own.dmg.buff_mult_,
         own.dmg.res_mult_,
         own.dmg.dmg_taken_mult_,
-        own.dmg.stunned_mult_,
-        own.dmg.direct_dmg_mult_
+        own.dmg.stunned_mult_
+        // No Direct DMG Multiplier: Abloom isn't direct DMG (#293)
       ),
       { attribute }
     )

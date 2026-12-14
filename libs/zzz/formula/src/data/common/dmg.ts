@@ -45,6 +45,9 @@ export function defMult(defIgn_: NumNode = own.final.defIgn_) {
 
 // Vortex resolves the Wind owner's Anomaly DMG bonus and RES ignore against
 // the consumed attribute. The contributor supplies the DMG Bonus Multiplier.
+// The Direct DMG Multiplier is not shared: Anomaly, Disorder, Vortex and
+// Abloom damage aren't direct DMG (HakushinData noun.json 3000010–3000011,
+// TextMap Wind_System_Debuff_Des, #293). `prep.ts` adds it to direct hits.
 function sharedDamageFactors(owner?: Member) {
   const resolution = (factor: typeof own.dmg.buff_mult_) =>
     owner ? factor.withTag({ src: owner }) : factor
@@ -54,7 +57,6 @@ function sharedDamageFactors(owner?: Member) {
     resolution(ownBuff.dmg.res_mult_),
     ownBuff.dmg.dmg_taken_mult_,
     ownBuff.dmg.stunned_mult_,
-    ownBuff.dmg.direct_dmg_mult_,
   ]
 }
 // A fixed Abloom event replaces the normal base without changing the
@@ -186,7 +188,7 @@ const data: TagMapNodeEntries = [
       doubleCrit: sum(percent(1), own.final.anom_crit_dmg_), // fallback, should not be possible to pick this option
     })
   ),
-  // Direct DMG Multiplier
+  // Direct DMG Multiplier, of standard, sheer and sharp dmg only
   ownBuff.dmg.direct_dmg_mult_.add(sum(percent(1), own.final.direct_dmg_)),
 ]
 export default data

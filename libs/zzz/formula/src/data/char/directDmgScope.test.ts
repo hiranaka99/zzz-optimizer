@@ -1,0 +1,115 @@
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import { allStats } from '@genshin-optimizer/zzz/stats'
+import { expect, it } from 'vitest'
+import { conditionalEntries, ownBuff } from '../util'
+import { listedTargetValue } from './listedTargetValue'
+import { type SquadMember, squadCalculator } from './testSquad'
+
+// Windswept and Contamination raise *direct* DMG only: HakushinData
+// noun.json 3000010 and 3000011, TextMap Wind_System_Debuff_Des (#293).
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/TextMap/TextMap_ENTemplateTb.json#L159854
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/TextMap/TextMap_ENTemplateTb.json#L437505
+
+const windswept = conditionalEntries('anomaly', 'Velina', null)('windswept', 1)
+
+function windSquad({ on = true, direct = 0 } = {}) {
+  const bonus = direct ? [ownBuff.combat.direct_dmg_.add(direct)] : []
+  const members: SquadMember[] = [
+    {
+      key: 'Velina',
+      conds: {
+        // Sweeping Cyclone, a Wind Abloom that needs Windswept
+        windAbloom: 2,
+        vortexContributor: Number(allStats.char.Burnice.id),
+      },
+      stats: bonus,
+    },
+    { key: 'Piper', stats: bonus },
+    { key: 'Burnice', stats: bonus },
+  ]
+  const calc = squadCalculator(members, on ? [windswept] : [])
+  return (key: CharacterKey, name: string) => listedTargetValue(calc, key, name)
+}
+
+const anomalyHits = [
+  ['Burnice', 'anomalyDmgInst'], // Burn
+  ['Piper', 'anomalyDmgInst'], // Assault
+  ['Piper', 'disorderDmgInst_physical'],
+  ['Velina', 'anomalyDmgInst'], // Windswept
+] as const
+
+it('keeps Windswept’s direct DMG bonus off Burn, Assault, Disorder and Windswept', () => {
+  const on = windSquad()
+  const off = windSquad({ on: false })
+  for (const [key, name] of anomalyHits) {
+    expect(off(key, name), `${key} ${name}`).toBeGreaterThan(0)
+    expect(on(key, name) / off(key, name), `${key} ${name}`).toBeCloseTo(1, 8)
+  }
+  // Velina's direct Wind hit keeps the 10% bonus
+  const direct =
+    on('Velina', 'standardDmgInst') / off('Velina', 'standardDmgInst')
+  expect(direct).toBeCloseTo(1.1, 8)
+})
+
+// Vortex and Wind Abloom need Windswept, so compare an added direct DMG bonus.
+it('keeps direct DMG bonuses off Anomaly, Disorder, Vortex and Wind Abloom', () => {
+  const base = windSquad()
+  const boosted = windSquad({ direct: 0.5 })
+  for (const [key, name] of [
+    ...anomalyHits,
+    ['Velina', 'vortexDmgInst_fire'],
+    ['Burnice', 'vortexDmgInst_fire'],
+    ['Velina', 'windAbloomDmg'],
+  ] as const) {
+    expect(base(key, name), `${key} ${name}`).toBeGreaterThan(0)
+    expect(boosted(key, name), `${key} ${name}`).toBeCloseTo(base(key, name), 8)
+  }
+})
+
+it('keeps direct DMG bonuses on standard, sheer and sharp hits', () => {
+  const base = windSquad({ on: false })
+  const boosted = windSquad({ on: false, direct: 0.5 })
+  for (const key of ['Velina', 'Piper', 'Burnice'] as const)
+    expect(
+      boosted(key, 'standardDmgInst') / base(key, 'standardDmgInst'),
+      key
+    ).toBeCloseTo(1.5, 8)
+  const hit = (direct: number) => {
+    const calc = squadCalculator([
+      { key: 'Yixuan', stats: [ownBuff.combat.direct_dmg_.add(direct)] },
+      { key: 'Sunbringer', stats: [ownBuff.combat.direct_dmg_.add(direct)] },
+    ])
+    return (key: CharacterKey, name: string) =>
+      listedTargetValue(calc, key, name)
+  }
+  for (const [key, name] of [
+    ['Yixuan', 'sheerDmgInst'],
+    ['Sunbringer', 'sharpDmgInst'],
+  ] as const)
+    expect(hit(0.5)(key, name) / hit(0)(key, name), name).toBeCloseTo(1.5, 8)
+})
+
+it('keeps a direct DMG bonus off Aria’s Abloom but on her direct hits', () => {
+  const aria = (direct: number) => {
+    const calc = squadCalculator([
+      {
+        key: 'Aria',
+        conds: { abloomContributor: Number(allStats.char.Anby.id) },
+        stats: [ownBuff.combat.direct_dmg_.add(direct)],
+      },
+      { key: 'Anby' },
+    ])
+    return (name: string) => listedTargetValue(calc, 'Aria', name)
+  }
+  const base = aria(0)
+  const boosted = aria(0.5)
+  expect(base('perfectPitchAbloomDmg')).toBeGreaterThan(0)
+  expect(boosted('perfectPitchAbloomDmg')).toBeCloseTo(
+    base('perfectPitchAbloomDmg'),
+    8
+  )
+  expect(boosted('standardDmgInst') / base('standardDmgInst')).toBeCloseTo(
+    1.5,
+    8
+  )
+})
