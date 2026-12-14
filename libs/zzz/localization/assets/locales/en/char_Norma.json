@@ -1,1 +1,6 @@
-{}
+{
+  "warheadHit": "An <strong>Armor-Piercing Warhead</strong> or <strong>High-Explosive Warhead</strong> hit the enemy",
+  "m6_ap_dazeInc_": "Armor-Piercing Warhead Daze increase",
+  "m6_he_dmg_": "High-Explosive Warhead DMG Bonus",
+  "m6_dmg": "Missile DMG (Fire, Ultimate DMG)"
+}

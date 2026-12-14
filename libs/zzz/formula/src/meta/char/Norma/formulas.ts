@@ -89,4 +89,17 @@ export const formulas = {
       name: 'dazeInst',
     },
   },
+  m6_dmg: {
+    sheet: 'Norma',
+    name: 'm6_dmg',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'standardDmg',
+      sheet: 'Norma',
+      attribute: 'fire',
+      damageType1: 'ult',
+      name: 'm6_dmg',
+    },
+  },
 } as const
