@@ -77,7 +77,7 @@ const dm = {
     stacksPerHit: data_gen.abilityParams[0],
     /** Enemy Stun DMG Multiplier per Tech Divide stack */
     stun_: data_gen.abilityParams[1],
-    maxStacks: data_gen.abilityParams[2],
+    max_stacks: data_gen.abilityParams[2],
     /** Seconds between Tech Divide stacks */
     stackInterval: data_gen.abilityParams[3],
     /** Seconds added to the Stun duration */

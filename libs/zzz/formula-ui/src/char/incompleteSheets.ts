@@ -41,7 +41,10 @@ export const incompleteCharSheets: Partial<
     issues: [],
   },
   NangongYu: { note: kitNotModelled, issues: [55] },
-  Norma: { note: kitNotModelled, issues: [57] },
+  Norma: {
+    note: 'En-Nah Turret attacks keep their generated damage types: whether they count as Special or EX Special Attack DMG is unconfirmed. The Mindscape 6 missiles deal DMG only, since no source confirms they inflict Daze.',
+    issues: [254, 257],
+  },
   Promeia: { note: kitNotModelled, issues: [53] },
   Remielle: {
     note: 'Solo Attribute Flux is unverified. Add a teammate for direct damage and Special Voidflare Luminize. Each ordinary Voidflare assumes one teammate of Remielle’s level supplies its buildup. Absolute ordinary damage still needs verification. The calculator models ordinary and Special stores separately.',

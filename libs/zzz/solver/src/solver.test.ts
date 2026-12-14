@@ -20,6 +20,7 @@ import {
   discsToTagMapNodeEntries,
   enemy,
   loadFormulaSheets,
+  Norma,
   own,
   Remielle,
   teamData,
@@ -680,6 +681,82 @@ test('ordinary Luminize ranks initial ATK through Jane and matches both sheet sc
       preset: 'preset0',
     })
     expect(sheet.compute(own.initial.atk).val).toBeLessThan(4000)
+    const target = sheet
+      .listFormulas(own.listing.formulas)
+      .find((r) => r.tag.name === tag.name)!
+    expect(results[index].value).toBeCloseTo(sheet.compute(target).val)
+  }
+})
+
+// Norma's Core Passive turns in-combat Sheer Force into flat ATK
+// (Norma.ts core_atk). Lucia's Darkbreaker supplies the Sheer Force.
+test('Norma’s missiles rank ATK with squad Sheer Force ATK and match both sheet scores', async () => {
+  const key = 'Norma'
+  const members = [key, 'Lucia'] as const
+  await loadFormulaSheets(members, [engine.key])
+  const discsBySlot = objKeyMap(allDiscSlotKeys, (slot) => [
+    disc(slot, slot === '5' || slot === '6' ? 'SwingJazz' : 'AstralVoice'),
+  ])
+  const option = (stat: 'atk' | 'def'): ICachedDisc => ({
+    ...disc('1', 'AstralVoice'),
+    level: 0,
+    id: stat,
+    substats: [{ key: stat, upgrades: 1 }],
+  })
+  discsBySlot['1'] = [option('def'), option('atk')]
+  const view = (first: ICachedDisc) =>
+    zzzCalculatorWithEntries([
+      ...teamData(members),
+      ...members.flatMap((member) =>
+        withMember(
+          member,
+          ...charTagMapNodeEntries({
+            ...initialCharacterData(member),
+            level: 60,
+            promotion: 5,
+            mindscape: member === key ? 6 : 0,
+          })
+        )
+      ),
+      ...withMember(
+        key,
+        ...wengineTagMapNodeEntries(engine),
+        ...discsToTagMapNodeEntries(
+          allDiscSlotKeys.map((slot) =>
+            slot === '1' ? first : discsBySlot[slot][0]
+          )
+        )
+      ),
+      ...withPreset(
+        'preset0',
+        conditionalEntries('Lucia', 'Lucia', null)('darkbreaker', 1),
+        own.common.critMode.add('avg')
+      ),
+      enemy.common.def.add(953),
+      enemy.common.unstun_.add(1),
+    ])
+  const tag = Norma.formulas.m6_dmg.tag
+  const [low, high] = discsBySlot['1'].map(view)
+  const cfg = createOptimizeConfig({
+    characterKey: key,
+    calc: low,
+    frames: [{ tag, multiplier: 1 }],
+    allowRainbow: false,
+    setFilter2: [],
+    setFilter4: [],
+    statFilters: [],
+    wengines: [engine],
+    discsBySlot,
+    numWorkers: 1,
+    numOfBuilds: 2,
+    setProgress: () => {},
+  })
+  const results = await new Solver(cfg!).results
+  expect(results.map((r) => r.ids[1])).toEqual(['atk', 'def'])
+  expect(results[0].value).toBeGreaterThan(results[1].value)
+  for (const [index, calc] of [high, low].entries()) {
+    const sheet = calc.withTag({ src: key, dst: key, preset: 'preset0' })
+    expect(sheet.compute(own.final.sheerForce).val).toBeGreaterThan(0)
     const target = sheet
       .listFormulas(own.listing.formulas)
       .find((r) => r.tag.name === tag.name)!

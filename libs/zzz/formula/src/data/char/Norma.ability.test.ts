@@ -22,6 +22,10 @@ function build(
 const enemyStun = (s: ReturnType<typeof squad>) =>
   s.calc.compute(enemy.common.stun_).val
 
+// 3.4 char_Norma_gen.json:245–249 (Additional Ability) and :266 (M2);
+// stats/Data/Characters/Norma.json:259 (abilityParams: 3% Stun DMG Multiplier
+// per Tech Divide stack up to 10, ATK 44 + 14 per level up to 870, 20% squad
+// DMG) and :262 (M2: 6% per stack). From HakushinData c89ce79 character/1571.json.
 describe('Norma — Advantage in Numbers', () => {
   const on = { techDivide: 10, enNahBarrage: 1 }
 
@@ -63,6 +67,7 @@ describe('Norma — Advantage in Numbers', () => {
     [1, 1.8],
     [2, 2.1],
     [6, 2.1],
+    // 1.5 + 10 × 3%, or 1.5 + 10 × 6% from M2
   ])(
     '10 Tech Divide stacks at M%i raise the Stun DMG Multiplier to %d',
     (mindscape, multiplier) => {
@@ -80,6 +85,7 @@ describe('Norma — Advantage in Numbers', () => {
   it('scales Tech Divide with the stack count', () => {
     const off = build(['Ellen'], {})
     const set = build(['Ellen'], { techDivide: 4 })
+    // 4 × 3%
     expect(enemyStun(set)).toBeCloseTo(enemyStun(off) + 0.12)
   })
 
@@ -87,6 +93,7 @@ describe('Norma — Advantage in Numbers', () => {
     [60, 870],
     [40, 604],
     [1, 58],
+    // min(870, 44 + 14 × level)
   ])('En-Nah Barrage raises Norma ATK at Lv%i by %i', (level, atk) => {
     const off = build(['Ellen'], {}, { level, promotion: 0 })
     const set = build(['Ellen'], { enNahBarrage: 1 }, { level, promotion: 0 })

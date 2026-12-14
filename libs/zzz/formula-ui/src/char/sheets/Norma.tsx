@@ -2,7 +2,7 @@ import type { Document } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { Norma } from '@genshin-optimizer/zzz/formula'
 import { trans } from '../../util'
-import { createBaseSheet, fieldForBuff } from '../sheetUtil'
+import { buffFieldFor, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Norma'
 const [, ch] = trans('char', key)
@@ -10,9 +10,7 @@ const cond = Norma.conditionals
 const buff = Norma.buffs
 const formula = Norma.formulas
 
-function buffField(name: keyof typeof buff) {
-  return { title: ch(name), fieldRef: buff[name].tag }
-}
+const buffField = buffFieldFor(key, buff)
 
 // --- Additional Ability (and M2) ---
 const techDivide: Document = {
@@ -58,7 +56,7 @@ const sheet = createBaseSheet(key, {
       conditional: {
         label: ch('warheadHit'),
         metadata: cond.warheadHit,
-        fields: [fieldForBuff(buff.m1_resRed_)],
+        fields: [buffField('m1_resRed_')],
       },
     },
   ],

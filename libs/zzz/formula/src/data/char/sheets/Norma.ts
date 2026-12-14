@@ -28,40 +28,55 @@ import {
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
+  listHitBonus,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
 const key: CharacterKey = 'Norma'
 const data_gen = allStats.char[key]
 const dm = mappedStats.char[key]
+const { char } = own
 
 // Core Passive: Precise Guidance.
 // Reads out-of-combat CRIT Rate (`property(Crit)`, not `Crit_Battle`) and
 // converts it continuously, with no rounding to whole percents:
 // `min(cap, max(0, Crit − 0.5) × ratio)`.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Norma_UniqueSkill.json#L73-L81
-const critSteps = (threshold: number, step: number) =>
-  prod(max(0, sum(own.initial.crit_, -threshold)), 1 / step)
-const core_crit_dmg_ = min(
-  percent(subscript(own.char.core, dm.core.max_crit_dmg_)),
-  prod(
-    critSteps(dm.core.crit_threshold, dm.core.crit_step),
-    percent(subscript(own.char.core, dm.core.crit_dmg_))
+/** min(cap, steps of initial CRIT Rate over the threshold × per-step value), by Core level */
+const fromInitialCrit = (
+  threshold: number,
+  step: number,
+  perStep: readonly number[],
+  cap: readonly number[]
+) =>
+  min(
+    percent(subscript(char.core, cap)),
+    prod(
+      max(0, sum(own.initial.crit_, -threshold)),
+      1 / step,
+      percent(subscript(char.core, perStep))
+    )
   )
+const core_crit_dmg_ = fromInitialCrit(
+  dm.core.crit_threshold,
+  dm.core.crit_step,
+  dm.core.crit_dmg_,
+  dm.core.max_crit_dmg_
 )
-const core_dazeInc_ = min(
-  percent(subscript(own.char.core, dm.core.max_dazeInc_)),
-  prod(
-    critSteps(dm.core.daze_threshold, dm.core.daze_step),
-    percent(subscript(own.char.core, dm.core.dazeInc_))
-  )
+const core_dazeInc_ = fromInitialCrit(
+  dm.core.daze_threshold,
+  dm.core.daze_step,
+  dm.core.dazeInc_,
+  dm.core.max_dazeInc_
 )
 
-const { char } = own
+// Unconfirmed (#254): whether turret attacks count as Special or EX Special
+// Attack DMG. The generator's types are kept wherever this matters.
+// https://github.com/hiranaka99/zzz-optimizer/issues/254
 
 // --- Additional Ability: Advantage in Numbers (and M2) ---
 
-// 3.4 char_Norma_gen.json: "When another character in your squad is an
+// 3.4 char_Norma_gen.json:245: "When another character in your squad is an
 // Attack or Rupture character, or shares the same Faction". Norma counts
 // once for her Faction, so the check passes at 2 (Aria counts the same way).
 // Every effect is gated by ByMathSkillSuccess in the game data.
@@ -77,7 +92,7 @@ const ability_check = (value: NumNode | number) =>
     value
   )
 const { enNahBarrage } = allBoolConditionals(key)
-const { techDivide } = allNumConditionals(key, true, 0, dm.ability.maxStacks)
+const { techDivide } = allNumConditionals(key, true, 0, dm.ability.max_stacks)
 
 const ability = [
   // Each Tech Divide stack raises the enemy's Stun DMG Multiplier; M2 raises
@@ -102,6 +117,9 @@ const ability = [
   ),
   // min(Max, Base + Level × PerLevel), the same form as Sigrid and Robin.
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Norma_MathSkill.json#L39
+  // Despite the MathSkill key name `AS_TeamATKBonus`, the summon manager's
+  // SelfATKBuffModifier applies it to Norma only.
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Norma_SummonManager.json#L497-L503
   registerBuff(
     'ability_atk',
     ownBuff.combat.atk.add(
@@ -133,10 +151,10 @@ const { warheadHit } = allBoolConditionals(key)
 // High-Explosive, then the Extended per-second versions of those three;
 // Explosive Experiment is Additional Armor-Piercing, then High-Explosive.
 const m6_ap_dazeInc_ = ownBuff.combat.dazeInc_.add(
-  cmpGE(own.char.mindscape, 6, percent(dm.m6.ap_dazeInc_))
+  cmpGE(char.mindscape, 6, percent(dm.m6.ap_dazeInc_))
 )
 const m6_he_dmg_ = ownBuff.combat.common_dmg_.add(
-  cmpGE(own.char.mindscape, 6, percent(dm.m6.he_dmg_))
+  cmpGE(char.mindscape, 6, percent(dm.m6.he_dmg_))
 )
 type WarheadAbility =
   | 'EXSpecialAttackEnNahBarrage'
@@ -151,24 +169,12 @@ function warheadHits(
       'special',
       ability,
       hit,
-      // Unconfirmed (#254): whether turret attacks count as Special or EX
-      // Special Attack DMG. Keeps the generator's types.
-      // https://github.com/hiranaka99/zzz-optimizer/issues/254
+      // Explosive Experiment is a turret attack (#254, see above).
       { ...getBaseTag(data_gen), damageType1: 'exSpecial' },
       'atk',
       undefined,
       bonus
     )
-  )
-}
-// The warhead hit overrides apply these bonuses. Only list them on the sheet here.
-function listWarheadBonus(name: string, bonus: TagMapNodeEntry) {
-  return registerBuff(
-    name,
-    bonus,
-    cmpGE(own.char.mindscape, 6, 'infer', ''),
-    false,
-    false
   )
 }
 
@@ -205,9 +211,7 @@ const sheet = register(
   // Only the EX Special Attack, Special Attack and Ultimate anim tags get the
   // Daze bonus; Chain Attacks do not.
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Norma_UniqueSkill.json#L184-L217
-  // Unconfirmed (#254): whether turret attacks count as Special or EX Special
-  // Attack DMG. Both types get this bonus, so the generator's types are kept.
-  // https://github.com/hiranaka99/zzz-optimizer/issues/254
+  // Turret attacks (#254, see above) get it as either type.
   ...(['exSpecial', 'special', 'ult'] as const).flatMap((type) =>
     ownBuff.combat.dazeInc_.addWithDmgType(type, core_dazeInc_)
   ),
@@ -240,11 +244,12 @@ const sheet = register(
   registerBuff(
     'm1_resRed_',
     enemyDebuff.common.resRed_.add(
-      cmpGE(own.char.mindscape, 1, warheadHit.ifOn(percent(dm.m1.resRed_)))
+      cmpGE(char.mindscape, 1, warheadHit.ifOn(percent(dm.m1.resRed_)))
     )
   ),
-  listWarheadBonus('m6_ap_dazeInc_', m6_ap_dazeInc_),
-  listWarheadBonus('m6_he_dmg_', m6_he_dmg_),
+  // The warhead hit overrides apply these bonuses. Only list them here.
+  listHitBonus('m6_ap_dazeInc_', m6_ap_dazeInc_, 6),
+  listHitBonus('m6_he_dmg_', m6_he_dmg_, 6),
   // ZenlessData e3945772, Norma_Talent_04.json: missile DMG is a multiple of
   // in-combat ATK, considered Ultimate DMG.
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Norma_Talent_04.json#L60-L92
@@ -254,7 +259,7 @@ const sheet = register(
   ...customDmg(
     'm6_dmg',
     { ...getBaseTag(data_gen), damageType1: 'ult' },
-    cmpGE(own.char.mindscape, 6, statScaledBaseDmg(own.final.atk, dm.m6.dmg))
+    cmpGE(char.mindscape, 6, statScaledBaseDmg(own.final.atk, dm.m6.dmg))
   ),
 
   // Additional Ability

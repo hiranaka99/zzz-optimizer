@@ -56,13 +56,20 @@ function sheet(mindscape: number, conds: Record<string, number>) {
   )
 }
 
+// Matches a label whose in-game terms are wrapped in <strong>.
+const label = (text: string) => (_: string, el: Element | null) =>
+  el?.textContent === text &&
+  [...el.children].every((child) => child.textContent !== text)
+
 const fieldRows = (view: ReturnType<typeof render>, title: string) =>
   view.getAllByText(title).map((el) => el.closest('li')!.textContent)
 
 it('labels the Ability settings and shows their fields only when on', () => {
   const view = render(sheet(0, {}))
-  expect(view.getAllByText('Tech Divide stacks on the enemy').length).toBe(1)
-  expect(view.getByText('En-Nah Barrage is active')).toBeTruthy()
+  expect(
+    view.getAllByText(label('Tech Divide stacks on the enemy')).length
+  ).toBe(1)
+  expect(view.getByText(label('En-Nah Barrage is active'))).toBeTruthy()
   for (const title of [
     'Tech Divide Stun DMG Multiplier',
     'En-Nah Barrage ATK',
@@ -84,8 +91,17 @@ it('labels the Ability settings and shows their fields only when on', () => {
 
 it('repeats the Tech Divide setting under M2 with the doubled value', () => {
   const view = render(sheet(2, { techDivide: 10 }))
-  expect(view.getAllByText('Tech Divide stacks on the enemy').length).toBe(2)
+  expect(
+    view.getAllByText(label('Tech Divide stacks on the enemy')).length
+  ).toBe(2)
   const rows = fieldRows(view, 'Tech Divide Stun DMG Multiplier')
   expect(rows.length).toBe(2)
   for (const row of rows) expect(row).toContain('60%')
+})
+
+it('labels the M1 RES reduction after a warhead hit', () => {
+  const view = render(sheet(1, { warheadHit: 1 }))
+  expect(fieldRows(view, 'Enemy All-Attribute DMG RES reduction')).toEqual([
+    expect.stringContaining('15%'),
+  ])
 })
