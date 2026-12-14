@@ -8,7 +8,8 @@ export function isLuminize(tag: Tag) {
     tag.sheet === 'Remielle' &&
     tag.q === 'derivedDmg' &&
     (tag.name?.endsWith('_luminize_dmg') ||
-      tag.name?.endsWith('_specialLuminize_dmg'))
+      tag.name?.endsWith('_specialLuminize_dmg') ||
+      tag.name?.endsWith('_fullStoreLuminize_dmg'))
   )
 }
 

@@ -4,6 +4,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import {
   own,
   Remielle,
+  remielleFullStoreSpecialCount,
   remielleStoredVoidflares,
 } from '@genshin-optimizer/zzz/formula'
 import { useTranslation } from 'react-i18next'
@@ -105,6 +106,39 @@ function LuminizeTitle({
   )
 }
 
+/** The full store's contents, Special Voidflares first as the oldest */
+function FullStoreTitle({ name }: { name: keyof typeof formula }) {
+  // Saved targets can render without a squad calculator.
+  const calc = useZzzCalcContext()
+  const { t } = useTranslation(['char_Remielle', 'sheet'])
+  if (!calc) return ch(name)
+  const special = calc.compute(remielleFullStoreSpecialCount).val
+  const flux = special ? fluxAttribute(calc) : undefined
+  const ordinary = ordinaryStore(calc).slots.map((slot) =>
+    slot.available ? slot.source?.attribute : undefined
+  )
+  if ((special && !flux) || ordinary.includes(undefined)) return ch(name)
+  const counts = new Map<string, number>()
+  for (const attribute of ordinary)
+    counts.set(attribute!, (counts.get(attribute!) ?? 0) + 1)
+  const attribute = (key: string) => t(`sheet:attributes.${key}`)
+  const parts = [
+    ...(flux
+      ? [t('fullStoreSpecial', { count: special, attribute: attribute(flux) })]
+      : []),
+    ...Array.from(counts, ([key, count]) =>
+      t('fullStoreOrdinary', { count, attribute: attribute(key) })
+    ),
+  ]
+  if (!parts.length) return ch(name)
+  const attributes = new Set([...(flux ? [flux] : []), ...counts.keys()])
+  return (
+    <ColorText color={attributes.size === 1 ? [...attributes][0] : undefined}>
+      {parts.join(' + ')} · {ch(name)}
+    </ColorText>
+  )
+}
+
 /** Special Voidflares: how they differ, and their Luminize for each skill */
 const specialLuminizeDocuments: Document[] = [
   {
@@ -125,6 +159,7 @@ const specialLuminizeDocuments: Document[] = [
     ).map((name) => luminizeField(name, <LuminizeTitle name={name} special />)),
   },
   // Ordinary and Special Voidflares together, as one store holds them
+  { type: 'text', text: ch('fullStoreLuminizeNote') },
   {
     type: 'fields',
     fields: (
@@ -134,7 +169,7 @@ const specialLuminizeDocuments: Document[] = [
         'basic_rainbowsEnd_fullStoreLuminize_dmg',
         'basic_fleetingGrace_fullStoreLuminize_dmg',
       ] as const
-    ).map((name) => luminizeField(name, ch(name))),
+    ).map((name) => luminizeField(name, <FullStoreTitle name={name} />)),
   },
 ]
 

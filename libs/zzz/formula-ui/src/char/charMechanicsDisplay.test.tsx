@@ -483,6 +483,97 @@ it.each([
   20_000
 )
 
+// #266. 3.4 stats/Data/Characters/{Jane,Yanagi}.json: Jane, next in the
+// squad, supplies Attribute Flux and Yanagi the ordinary Voidflares.
+it('labels what the full store holds on the sheet and in Optimize', async () => {
+  await loadTeamSheets(['Jane', 'Yanagi'], [])
+  const { setTeammate } = renderSheet('Remielle', 1, [], {
+    sheet: 'Remielle',
+    name: 'assist_fullStoreLuminize_dmg',
+    dim: 'derivedDmg',
+  })
+  setTeammate('Jane')
+  setTeammate('Yanagi', 1)
+  chooseContributor('Ordinary Voidflare source', 'Yanagi')
+  const label = remielle.assist_fullStoreLuminize_dmg
+  function contents(store: string, attribute?: 'electric' | 'physical') {
+    const output = screen.getByLabelText('Equipped target')
+    expect(Number(output.textContent)).toBeGreaterThan(0)
+    const row = screen.getByText(label, { selector: 'li *' }).closest('li')!
+    for (const container of [row, output.parentElement!]) {
+      expect(container.textContent).toContain(`${store} · ${label}`)
+      const swatch = document.createElement('span')
+      if (attribute) swatch.style.color = theme.palette[attribute].main
+      expect(getComputedStyle(within(container).getByText(label)).color).toBe(
+        attribute ? swatch.style.color : getComputedStyle(container).color
+      )
+    }
+  }
+  async function count(name: string) {
+    fireEvent.click(screen.getByRole('button', { name: /Stored Voidflares/ }))
+    fireEvent.click(screen.getByRole('menuitem', { name }))
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+  }
+  // Both counts unset: a full ordinary store
+  contents('3 Electric', 'electric')
+  await count('Stored Voidflares: 1')
+  contents('2 Special Physical + 1 Electric')
+  await count('Stored Voidflares: 0')
+  contents('3 Special Physical', 'physical')
+  await count('Stored Voidflares: 2')
+  chooseContributor('Voidflare 2', 'Jane')
+  contents('1 Special Physical + 1 Electric + 1 Physical')
+}, 20_000)
+
+// #264, #266. 3.4 char_Remielle_gen.json:270,285: Phase Flow clears Special
+// Voidflares, so only a store without them stays available.
+it('shows no live full-store value while a kind it holds is unavailable', async () => {
+  const { setTeammate } = renderSheet('Remielle', 1, [], {
+    sheet: 'Remielle',
+    name: 'assist_fullStoreLuminize_dmg',
+    dim: 'derivedDmg',
+  })
+  setTeammate('Anby')
+  const label = remielle.assist_fullStoreLuminize_dmg
+  const equipped = () => screen.getByLabelText('Equipped target').textContent
+  const row = () =>
+    screen.queryByText(label, { selector: 'li *' })?.closest('li')
+  async function choose(from: string | RegExp, to: string, index = 0) {
+    fireEvent.click(screen.getAllByRole('button', { name: from })[index])
+    fireEvent.click(screen.getByRole('menuitem', { name: to }))
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+  }
+  await choose('Phase Flow and Radiant Turn inactive', 'Phase Flow active')
+  // A full ordinary store holds no Special Voidflares to clear
+  expect(Number(equipped())).toBeGreaterThan(0)
+  expect(row()?.textContent).toContain(`3 Electric · ${label}`)
+  await choose(/Stored Voidflares/, 'Stored Voidflares: 1')
+  expect(equipped()).toBe('')
+  expect(row()).toBeUndefined()
+  await choose(/Stored Voidflares/, 'Stored Voidflares: 0')
+  expect(equipped()).toBe('')
+  expect(row()).toBeUndefined()
+  // Optimize still names what the unavailable store holds
+  expect(
+    screen.getByLabelText('Equipped target').parentElement!.textContent
+  ).toContain(`3 Special Electric · ${label}`)
+  await choose('Phase Flow active', 'Phase Flow and Radiant Turn inactive')
+  expect(Number(equipped())).toBeGreaterThan(0)
+}, 20_000)
+
+// #266: each target names the kind of store it describes.
+it('explains the shared store beside the full-store and single-kind targets', () => {
+  const { setTeammate } = renderSheet('Remielle', 1)
+  setTeammate('Anby')
+  const note = (pattern: RegExp) => screen.getByText(pattern)
+  const fullStore = note(/push out the oldest Special/)
+  expect(fullStore.textContent).toMatch(/Stored Voidflares.*\b0\b/)
+  expect(note(/ordinary Voidflares only/)).toBeTruthy()
+  expect(note(/Special Voidflares only/)).toBeTruthy()
+  expect(screen.queryByText(/calculated separately/)).toBeNull()
+  expect(screen.queryByText(/Mixed stores.*unverified/)).toBeNull()
+})
+
 // ZZZ 3.4, #172 [B]. Anby supplies Attribute Flux without Invitation to Bloom.
 it('shares Remielle’s buff windows across her sheet and Optimize', async () => {
   const { setTeammate } = renderSheet('Remielle', 2, [], {

@@ -35,7 +35,10 @@ import {
   remielleSpecialSources,
 } from '../remielleSpecialSources'
 import {
-  remielleStoredCount,
+  fromSpecialSource,
+  remielleFullStoreSpecialCount,
+  remielleGrantedSpecial,
+  remielleSpecialRoom,
   storedSpecialVoidflares,
 } from '../remielleVoidflares'
 import {
@@ -170,19 +173,15 @@ const specialMindscape = cmpEq(
 // M4 refills the entire store for a subsequent cast. It never adds hits
 // to the entry cast. See https://codecc2.github.io/Remielle-Cal-DMG/
 // Radiant Turn alone also means Phase Flow has started since entry.
-const fromSource = (
-  kind: 'entry' | 'refill' | 'fourthHit',
-  value: NumNode | number
-) => cmpEq(specialSource.value, remielleSpecialSources.indexOf(kind), value)
 // 3.4 char_Remielle_gen.json:270,285. Phase Flow clears the entry store.
 const beforePhaseFlow = cmpEq(phaseFlow.value, 0, 1)
 const specialAvailable = cmpGE(
   specialMindscape,
   specialSource.map(remielleSpecialMindscape, remielleSpecialMindscape.entry),
   sum(
-    fromSource('entry', beforePhaseFlow),
-    fromSource('fourthHit', cmpEq(phaseFlow.value, 1, 0, 1)),
-    fromSource('refill', beforePhaseFlow)
+    fromSpecialSource('entry', beforePhaseFlow),
+    fromSpecialSource('fourthHit', cmpEq(phaseFlow.value, 1, 0, 1)),
+    fromSpecialSource('refill', beforePhaseFlow)
   )
 )
 /**
@@ -191,42 +190,25 @@ const specialAvailable = cmpGE(
  */
 const specialHits = (granted: NumNode, refilled: NumNode | number) =>
   sum(
-    fromSource('entry', granted),
-    fromSource(
+    fromSpecialSource('entry', granted),
+    fromSpecialSource(
       'fourthHit',
       prod(granted, percent(dm.m6.specialVoidflare_share_))
     ),
-    fromSource('refill', refilled)
+    fromSpecialSource('refill', refilled)
   )
 /** A store holding only Special Voidflares */
 const specialStore = specialHits(storedSpecialVoidflares, dm.core.maxVoidflares)
 
-// One store of up to 3 Voidflares keeps the most recent. Every Special grant
-// fills it, so the ordinary ones that arrived later push out the oldest
-// Special ones, and one source covers all Special Voidflares left.
-// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_UniqueSkill.json#L736-L748
-// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_Talent_01.json#L425-L435
-/** Slots the ordinary Voidflares leave for Special ones */
-const specialRoom = sum(dm.core.maxVoidflares, prod(-1, remielleStoredCount))
-/** Special Voidflares left in the full store. None below M1 or once spent. */
-const fullStoreSpecialCount = cmpGE(
-  char.mindscape,
-  remielleSpecialMindscape.entry,
-  sum(
-    fromSource('entry', min(storedSpecialVoidflares, specialRoom)),
-    fromSource('fourthHit', min(storedSpecialVoidflares, specialRoom)),
-    fromSource('refill', specialRoom)
-  )
-)
 /** Special Voidflare hits in the full store */
 const fullStoreSpecial = specialHits(
-  min(storedSpecialVoidflares, specialRoom),
-  specialRoom
+  remielleGrantedSpecial,
+  remielleSpecialRoom
 )
 /** Each kind the full store holds can be calculated */
 const fullStoreAvailable = prod(
   ordinaryAvailable,
-  cmpEq(fullStoreSpecialCount, 0, 1, specialAvailable)
+  cmpEq(remielleFullStoreSpecialCount, 0, 1, specialAvailable)
 )
 
 /**

@@ -19,7 +19,7 @@ import {
 import { Box, Select } from '@mui/material'
 import { useContext } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useZzzCalcContext } from '../hooks'
+import { useResolvedOptTarget, useZzzCalcContext } from '../hooks'
 
 const { sheet, name } = Remielle.conditionals.voidflareContributor
 
@@ -38,6 +38,28 @@ export function ordinaryStore(calc: Calculator) {
     return { name: slot.name, number: slot.number, id, source, available }
   })
   return { options, slots }
+}
+
+/**
+ * What Optimize explains about a Remielle Luminize target whose store can hold
+ * ordinary Voidflares: the estimate caveat while it is available with ordinary
+ * Voidflares stored, and the source status while they make it unavailable.
+ */
+export function useOrdinaryLuminizeNotice() {
+  const calc = useZzzCalcContext()
+  const { ref, tag } = useResolvedOptTarget()
+  const ordinaryOnly =
+    ref?.sheet === 'Remielle' && ref.name.endsWith('_luminize_dmg')
+  const fullStore =
+    ref?.sheet === 'Remielle' && ref.name.endsWith('_fullStoreLuminize_dmg')
+  if (!calc || !(ordinaryOnly || fullStore))
+    return { estimate: false, status: false }
+  if (tag)
+    return { estimate: !!calc.compute(remielleStoredCount).val, status: false }
+  // The full store can also be unavailable for its Special Voidflares alone
+  const status =
+    ordinaryOnly || ordinaryStore(calc).slots.some((slot) => !slot.available)
+  return { estimate: false, status }
 }
 
 export function OrdinaryLuminizeEstimate() {
