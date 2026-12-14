@@ -37,6 +37,18 @@ const ability: Document[] = [
 ]
 
 const sheet = createBaseSheet(key, {
+  // Core Passive
+  core: [
+    {
+      type: 'fields',
+      fields: [
+        buffField('core_crit_dmg_'),
+        buffField('core_dazeInc_'),
+        buffField('core_atk'),
+      ],
+    },
+  ],
+  // Additional Ability
   ability,
   m2: [techDivide],
   // Mindscapes 1 and 6
