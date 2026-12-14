@@ -6,6 +6,7 @@ import {
   prod,
   subscript,
   sum,
+  sumfrac,
 } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
@@ -136,6 +137,19 @@ const seismicChorusBuffs = [exSpecial_flat_dmg, m6_exSpecial_crit_]
 // Harmonic Shield: a share of Robin's initial Max HP
 const harmonicShield = (share: number) => prod(own.initial.hp, percent(share))
 
+// Maximum Harmonic Shield. The game raises each shield Robin grants by her
+// Shield bonus, but caps the total at a share of her initial Max HP with no
+// bonus applied (`Robin_BirdShield.json`: the cap is
+// `property(HpMax_Base)*specials(AS_ShieldRatio_Max)*(…)`, and only each gain
+// is multiplied by `1+actorProperty(Actor_CastHpShieldGetRatio)`, which is what
+// Iridescent Starsong's +15% sets in `Weapon_Ability_14166_1.json`). Every shield
+// formula multiplies its base by (1 + Shield bonus), so the base here is
+// divided by it: cap × (1 − s / (s + 1)) = cap / (1 + s).
+const harmonicShieldMax = prod(
+  harmonicShield(dm.core.maxShield_),
+  sum(1, prod(-1, sumfrac(own.final.shield_, 1)))
+)
+
 const sheet = register(
   key,
   // Handles base stats, core stats and Mindscapes 3 + 5
@@ -191,7 +205,7 @@ const sheet = register(
     'starglow_shield',
     harmonicShield(textValues.shieldShare.starglow)
   ),
-  ...customShield('core_maxShield', harmonicShield(dm.core.maxShield_)),
+  ...customShield('core_maxShield', harmonicShieldMax),
 
   // Buffs
   registerBuff('guardianAria_def', guardianAria_def),
