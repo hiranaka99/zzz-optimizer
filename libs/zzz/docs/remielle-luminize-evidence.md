@@ -142,6 +142,12 @@ M4 ([15811103](https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3
 Core Passive by Core level ([15811201–15811207](https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L18148-L18280)),
 Additional Ability ([15811301](https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L18281-L18299)) and Phase Flow with
 Radiant Turn ([15811401](https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L18300-L18318)).
+Feathered Fate’s 4-piece effect
+([50434100](https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L33671-L33689)) and Ode
+of Resurrected Wings by phase
+([81415801–81415805](https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L45337-L45431))
+match HakushinData, the [disc sheet](../formula/src/data/disc/sheets/FeatheredFate.ts)
+and the [W-Engine stats](../stats/src/wengineStat_gen.json).
 
 ### Still open
 

@@ -8,7 +8,7 @@ export * from './incompleteSheets'
 export {
   OrdinaryLuminizeEstimate,
   OrdinaryLuminizeStatus,
-  useOrdinaryLuminizeNotice,
+  useLuminizeTargetNotices,
 } from './OrdinaryLuminizeStatus'
 export * from './SunbringerEmberburstDisplay'
 export * from './sunbringerEmberburst'

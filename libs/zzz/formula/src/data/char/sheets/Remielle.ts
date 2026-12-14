@@ -30,15 +30,13 @@ import {
   ordinaryInputs,
 } from '../ordinaryLuminize'
 import { remielleFluxAttribute } from '../remielleFlux'
-import {
-  remielleSpecialMindscape,
-  remielleSpecialSources,
-} from '../remielleSpecialSources'
+import { remielleSpecialMindscape } from '../remielleSpecialSources'
 import {
   fromSpecialSource,
   remielleFullStoreSpecialCount,
   remielleGrantedSpecial,
   remielleSpecialRoom,
+  remielleSpecialSource,
   storedSpecialVoidflares,
 } from '../remielleVoidflares'
 import {
@@ -64,11 +62,6 @@ const { prismatic } = allListConditionals(key, ['active', 'lingering'])
 const duringPrismaticBuffs = (node: NumNode) => cmpGE(prismatic.value, 1, node)
 
 const { refringed } = allBoolConditionals(key)
-
-const { m6SpecialVoidflares: specialSource } = allListConditionals(
-  key,
-  remielleSpecialSources.slice(1)
-)
 
 /** Anomaly agents in the squad, Remielle included */
 const anomalyAgents = team.common.count.withSpecialty('anomaly')
@@ -177,7 +170,10 @@ const specialMindscape = cmpEq(
 const beforePhaseFlow = cmpEq(phaseFlow.value, 0, 1)
 const specialAvailable = cmpGE(
   specialMindscape,
-  specialSource.map(remielleSpecialMindscape, remielleSpecialMindscape.entry),
+  remielleSpecialSource.map(
+    remielleSpecialMindscape,
+    remielleSpecialMindscape.entry
+  ),
   sum(
     fromSpecialSource('entry', beforePhaseFlow),
     fromSpecialSource('fourthHit', cmpEq(phaseFlow.value, 1, 0, 1)),

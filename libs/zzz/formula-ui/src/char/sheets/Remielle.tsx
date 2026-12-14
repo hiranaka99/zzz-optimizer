@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next'
 import { fluxAttribute } from '../../hooks/useFluxAttribute'
 import { useZzzCalcContext } from '../../hooks/useZzzCalcContext'
 import { trans } from '../../util'
+import { fullStoreGroups } from '../fullStoreGroups'
 import {
   OrdinaryLuminizeStatus,
   ordinaryStore,
@@ -117,21 +118,15 @@ function FullStoreTitle({ name }: { name: keyof typeof formula }) {
   const ordinary = ordinaryStore(calc).slots.map((slot) =>
     slot.available ? slot.source?.attribute : undefined
   )
-  if ((special && !flux) || ordinary.includes(undefined)) return ch(name)
-  const counts = new Map<string, number>()
-  for (const attribute of ordinary)
-    counts.set(attribute!, (counts.get(attribute!) ?? 0) + 1)
-  const attribute = (key: string) => t(`sheet:attributes.${key}`)
-  const parts = [
-    ...(flux
-      ? [t('fullStoreSpecial', { count: special, attribute: attribute(flux) })]
-      : []),
-    ...Array.from(counts, ([key, count]) =>
-      t('fullStoreOrdinary', { count, attribute: attribute(key) })
-    ),
-  ]
-  if (!parts.length) return ch(name)
-  const attributes = new Set([...(flux ? [flux] : []), ...counts.keys()])
+  const groups = fullStoreGroups(special, flux, ordinary)
+  if (!groups?.length) return ch(name)
+  const parts = groups.map(({ kind, attribute, count }) =>
+    t(kind === 'special' ? 'fullStoreSpecial' : 'fullStoreOrdinary', {
+      count,
+      attribute: t(`sheet:attributes.${attribute}`),
+    })
+  )
+  const attributes = new Set(groups.map(({ attribute }) => attribute))
   return (
     <ColorText color={attributes.size === 1 ? [...attributes][0] : undefined}>
       {parts.join(' + ')} · {ch(name)}

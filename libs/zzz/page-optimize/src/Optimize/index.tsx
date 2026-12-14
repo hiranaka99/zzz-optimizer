@@ -20,7 +20,7 @@ import {
   AriaAbloomStatus,
   OrdinaryLuminizeEstimate,
   OrdinaryLuminizeStatus,
-  useOrdinaryLuminizeNotice,
+  useLuminizeTargetNotices,
   useResolvedOptTarget,
   useZzzCalcContext,
 } from '@genshin-optimizer/zzz/formula-ui'
@@ -120,7 +120,7 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
   const calc = useZzzCalcContext()
   const { key: characterKey } = useCharacterContext()!
   const { ref, tag: target } = useResolvedOptTarget()
-  const ordinary = useOrdinaryLuminizeNotice()
+  const luminizeNotices = useLuminizeTargetNotices()
   const perfectPitch =
     ref?.sheet === 'Aria' && ref.name === 'perfectPitchAbloomDmg'
   const [numWorkers, setNumWorkers] = useState(defaultWorkerCount)
@@ -332,12 +332,12 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
             </Box>
 
             {target && perfectPitch && <AriaAbloomStatus />}
-            {ordinary.estimate && <OrdinaryLuminizeEstimate />}
+            {luminizeNotices.showEstimate && <OrdinaryLuminizeEstimate />}
             {missingInput && (
               <SearchRequirements
                 targetRef={targetRef}
                 targetMessage={
-                  ordinary.status ? (
+                  luminizeNotices.showSourceStatus ? (
                     <OrdinaryLuminizeStatus />
                   ) : !target && perfectPitch ? (
                     <AriaAbloomStatus />

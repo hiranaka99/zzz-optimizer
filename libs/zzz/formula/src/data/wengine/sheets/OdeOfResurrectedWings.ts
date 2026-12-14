@@ -24,6 +24,8 @@ const { phase } = own.wengine
 const { refringeTriggered } = allBoolConditionals(key)
 // 3.4 wengine_OdeOfResurrectedWings_gen.json:16–20. Both effects last
 // 30s. The stored squad bonus can predate the current Refringe window.
+// CNPRODWin3.4.0 runtime rows 81415801–81415805 match the phase values:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L45337-L45431
 const { luminizeBuildup } = allListConditionals(key, ['inactive', 'active'])
 const squadBonus = percent(subscript(phase, dm.common_dmg_))
 const currentBonus = refringeTriggered.ifOn(squadBonus)

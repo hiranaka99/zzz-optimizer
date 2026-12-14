@@ -20,6 +20,7 @@ import { Box, Select } from '@mui/material'
 import { useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useResolvedOptTarget, useZzzCalcContext } from '../hooks'
+import { luminizeKind } from '../hooks/useFluxAttribute'
 
 const { sheet, name } = Remielle.conditionals.voidflareContributor
 
@@ -41,25 +42,28 @@ export function ordinaryStore(calc: Calculator) {
 }
 
 /**
- * What Optimize explains about a Remielle Luminize target whose store can hold
- * ordinary Voidflares: the estimate caveat while it is available with ordinary
- * Voidflares stored, and the source status while they make it unavailable.
+ * Which Voidflare notices Optimize shows for a Remielle Luminize target whose
+ * store can hold ordinary Voidflares, ordinary-only or full-store:
+ * `showEstimate`, the estimate caveat while the target is available with
+ * ordinary Voidflares stored, and `showSourceStatus`, the source status while
+ * they make it unavailable.
  */
-export function useOrdinaryLuminizeNotice() {
+export function useLuminizeTargetNotices() {
   const calc = useZzzCalcContext()
   const { ref, tag } = useResolvedOptTarget()
-  const ordinaryOnly =
-    ref?.sheet === 'Remielle' && ref.name.endsWith('_luminize_dmg')
-  const fullStore =
-    ref?.sheet === 'Remielle' && ref.name.endsWith('_fullStoreLuminize_dmg')
-  if (!calc || !(ordinaryOnly || fullStore))
-    return { estimate: false, status: false }
+  const kind = ref?.sheet === 'Remielle' ? luminizeKind(ref.name) : undefined
+  if (!calc || !(kind === 'ordinary' || kind === 'fullStore'))
+    return { showEstimate: false, showSourceStatus: false }
   if (tag)
-    return { estimate: !!calc.compute(remielleStoredCount).val, status: false }
+    return {
+      showEstimate: !!calc.compute(remielleStoredCount).val,
+      showSourceStatus: false,
+    }
   // The full store can also be unavailable for its Special Voidflares alone
-  const status =
-    ordinaryOnly || ordinaryStore(calc).slots.some((slot) => !slot.available)
-  return { estimate: false, status }
+  const showSourceStatus =
+    kind === 'ordinary' ||
+    ordinaryStore(calc).slots.some((slot) => !slot.available)
+  return { showEstimate: false, showSourceStatus }
 }
 
 export function OrdinaryLuminizeEstimate() {

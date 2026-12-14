@@ -52,21 +52,28 @@ export const storedSpecialVoidflares = stores['storedSpecialVoidflares'].map(
   remielleStoredVoidflares(0)
 )
 
-const { m6SpecialVoidflares: specialSource } = allListConditionals(
-  'Remielle',
-  remielleSpecialSources.slice(1)
-)
+/**
+ * Remielle's Special Voidflare source conditional. Unset selects the entry
+ * grant, so its options start at the fourth hit.
+ */
+export const { m6SpecialVoidflares: remielleSpecialSource } =
+  allListConditionals('Remielle', remielleSpecialSources.slice(1))
 /** `value` while the selected Special Voidflare source is `kind`, else 0 */
 export const fromSpecialSource = (
   kind: 'entry' | 'refill' | 'fourthHit',
   value: NumNode | number
-) => cmpEq(specialSource.value, remielleSpecialSources.indexOf(kind), value)
+) =>
+  cmpEq(
+    remielleSpecialSource.value,
+    remielleSpecialSources.indexOf(kind),
+    value
+  )
 
 // One store of up to 3 Voidflares keeps the most recent. Every Special grant
 // fills it, so the ordinary ones that arrived later push out the oldest
 // Special ones, and one source covers all Special Voidflares left.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_UniqueSkill.json#L736-L748
-// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_Talent_01.json#L425-L435
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_Talent_01.json#L420-L438
 /** Slots the ordinary Voidflares leave for Special ones */
 export const remielleSpecialRoom = sum(
   maxVoidflares,

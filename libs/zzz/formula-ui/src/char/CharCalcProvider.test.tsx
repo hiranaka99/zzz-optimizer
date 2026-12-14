@@ -51,7 +51,7 @@ import { CharCalcProvider } from './CharCalcProvider'
 import { CharStatsDisplay } from './CharStatsDisplay'
 import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
 import { incompleteCharSheets } from './incompleteSheets'
-import { useOrdinaryLuminizeNotice } from './OrdinaryLuminizeStatus'
+import { useLuminizeTargetNotices } from './OrdinaryLuminizeStatus'
 
 function setup(
   key: CharacterKey = 'Anby',
@@ -342,13 +342,17 @@ it.each([
       const { result, unmount } = renderHook(
         () => ({
           tag: useResolvedOptTarget().tag,
-          ...useOrdinaryLuminizeNotice(),
+          ...useLuminizeTargetNotices(),
         }),
         { wrapper }
       )
-      const { tag, estimate, status } = result.current
+      const { tag, showEstimate, showSourceStatus } = result.current
       unmount()
-      return { available: !!tag, estimate, status }
+      return {
+        available: !!tag,
+        estimate: showEstimate,
+        status: showSourceStatus,
+      }
     }
     // Solo, no ordinary source: both counts unset mean 3 ordinary Voidflares
     expect(notice()).toEqual({
