@@ -226,7 +226,7 @@ describe('damage tooltip of an Anomaly hit', () => {
       member: anbyBuild,
     })
     expect(headline).toBe(
-      'Base DMG 1567.2 × Anomaly Base DMG Multiplier 1.000 × Anomaly CRIT Multiplier 1.000 × DMG Bonus Multiplier 1.000 × Buff Multiplier 1.000 × RES Multiplier 1.000 × DMG Taken Multiplier 1.000 × Stun DMG Multiplier 1.000 × Direct DMG Multiplier 1.000 × DEF Multiplier 0.462 × AP Multiplier 0.930 × Anomaly Level Multiplier 2.000'
+      'Base DMG 1567.2 × Anomaly Base DMG Multiplier 1.000 × Anomaly CRIT Multiplier 1.000 × DMG Bonus Multiplier 1.000 × Buff Multiplier 1.000 × RES Multiplier 1.000 × DMG Taken Multiplier 1.000 × Stun DMG Multiplier 1.000 × DEF Multiplier 0.462 × AP Multiplier 0.930 × Anomaly Level Multiplier 2.000'
     )
     expect(rowNamed(rows, 'AP Multiplier')).toBe(
       'AP Multiplier 0.930 := Anomaly Proficiency 93 / 100'

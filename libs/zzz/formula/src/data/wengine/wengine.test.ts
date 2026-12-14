@@ -26,6 +26,7 @@ import {
   enemyDebuff,
   own,
   ownTag,
+  type Tag,
   type TagMapNodeEntries,
 } from '../util'
 
@@ -804,6 +805,110 @@ describe('Disc sheets test', () => {
         ).toBeCloseTo(0.24)
         expect(on(member).common_dmg_).toBeCloseTo(0.272)
       }
+    })
+  })
+
+  // Phase-5 text, dm-localization/assets/locales/en/wengine_JoyauDore_gen.json:
+  // +110 AP; Vortex and Windswept DMG +11% per stack, up to 2; at 2 stacks all
+  // squad members gain 96 AP, one instance per squad.
+  describe('JoyauDore', () => {
+    /** `members` with Joyau Dore on each of `equippers`, each at `stacks` */
+    function squadStats(
+      members: readonly CharacterKey[],
+      equippers: readonly CharacterKey[],
+      stacks: number
+    ) {
+      const data: TagMapNodeEntries = [
+        ...teamData(members),
+        ...members.flatMap((characterKey) =>
+          withMember(
+            characterKey,
+            ...charTagMapNodeEntries({
+              level: 60,
+              promotion: 5,
+              key: characterKey,
+              mindscape: 0,
+              potential: 0,
+              basic: 0,
+              dodge: 0,
+              special: 0,
+              assist: 0,
+              chain: 0,
+              core: 0,
+            }),
+            ...(equippers.includes(characterKey)
+              ? wengineTagMapNodeEntries({
+                  key: 'JoyauDore',
+                  level: 60,
+                  modification: 5,
+                  phase: 5,
+                })
+              : [])
+          )
+        ),
+        ...equippers.map((characterKey) =>
+          cond(
+            characterKey,
+            'JoyauDore',
+            conditionals.JoyauDore.windExSpecialUsed.name,
+            stacks
+          )
+        ),
+      ]
+      const calc = new Calculator(keys, values, compileTagMapValues(keys, data))
+      return (characterKey: CharacterKey) => {
+        const member = calc.withTag({ src: characterKey, dst: characterKey })
+        const { final } = convert(ownTag, { et: 'own', src: characterKey })
+        const bonus = (tag: Tag) => member.compute(final.buff_.withTag(tag)).val
+        return {
+          anomProf: member.compute(final.anomProf).val,
+          vortex: bonus({ attribute: 'fire', damageType1: 'vortex' }),
+          windswept: bonus({ attribute: 'wind', damageType1: 'anomaly' }),
+          windAbloom: bonus({
+            attribute: 'wind',
+            damageType1: 'anomaly',
+            damageType2: 'abloom',
+          }),
+          windDisorder: bonus({ attribute: 'wind', damageType1: 'disorder' }),
+        }
+      }
+    }
+
+    const members: CharacterKey[] = ['Velina', 'Anby']
+    const unequipped = squadStats(members, [], 0)
+
+    it.each([
+      [0, 0, 0],
+      [1, 0.11, 0],
+      [2, 0.22, 96],
+    ])(
+      'at %i stacks, adds %f Vortex, Windswept and Wind Abloom DMG and %i squad Anomaly Proficiency',
+      (stacks, bonus, teamAnomProf) => {
+        const stats = squadStats(members, ['Velina'], stacks)
+        const velina = stats('Velina')
+        const base = unequipped('Velina')
+        expect(velina.vortex - base.vortex).toBeCloseTo(bonus)
+        expect(velina.windswept - base.windswept).toBeCloseTo(bonus)
+        expect(velina.windAbloom - base.windAbloom).toBeCloseTo(bonus)
+        expect(velina.windDisorder).toBeCloseTo(base.windDisorder)
+        expect(velina.anomProf - base.anomProf).toBeCloseTo(110 + teamAnomProf)
+        expect(
+          stats('Anby').anomProf - unequipped('Anby').anomProf
+        ).toBeCloseTo(teamAnomProf)
+      }
+    )
+
+    // Velina is the only Wind Anomaly agent in 3.4, so Piper's copy adds
+    // only its own passive.
+    it('gives each member the squad Anomaly Proficiency once with two wearers', () => {
+      const squad: CharacterKey[] = ['Velina', 'Piper', 'Anby']
+      const none = squadStats(squad, [], 0)
+      const both = squadStats(squad, ['Velina', 'Piper'], 2)
+      for (const member of ['Velina', 'Piper'] as const)
+        expect(both(member).anomProf - none(member).anomProf).toBeCloseTo(
+          110 + 96
+        )
+      expect(both('Anby').anomProf - none('Anby').anomProf).toBeCloseTo(96)
     })
   })
 
