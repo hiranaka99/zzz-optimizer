@@ -297,6 +297,20 @@ it('lets any hosted site opt in; ZZZ-Fetcher decides whether it may connect', ()
   expect(screen.getByRole('status').textContent).toContain('Review required')
 })
 
+it('links to ZZZ-Fetcher whether Live Import is off or on', () => {
+  vi.stubGlobal('origin', 'https://optimizer.example')
+  vi.stubGlobal('WebSocket', Fetcher)
+  render(page())
+  const link = () => screen.getByRole('link', { name: 'Get ZZZ-Fetcher' })
+  expect(link().getAttribute('href')).toBe(
+    'https://github.com/hiranaka99/ZZZ-Fetcher'
+  )
+  fireEvent.click(screen.getByLabelText('Live Import'))
+  act(() => Fetcher.sockets[0].onclose?.({ code: 1006 }))
+  expect(link().getAttribute('target')).toBe('_blank')
+  expect(screen.getByRole('status').textContent).not.toContain('Get ZZZ')
+})
+
 it.each([
   [
     'https://optimizer.example',

@@ -40,6 +40,7 @@
     "wengines": "W-Engines",
     "gear": "{{label}} · <strong>{{added}}</strong> new, <strong>{{matched}}</strong> matched, <strong>{{pending}}</strong> to review",
     "preserve": "Equipment will follow the game. Unmatched gear stays in this database. Future updates apply automatically while this slot is active.",
+    "getFetcher": "Get ZZZ-Fetcher",
     "off": "Connect to ZZZ-Fetcher on this PC to review your inventory. You can also upload a JSON file below.",
     "unsupported": "Live Import is not available on this page. Open Zenless Optimizer from its web address.",
     "connecting": "Connecting to ZZZ-Fetcher on this PC…",
