@@ -15,14 +15,12 @@ import {
   useDatabaseContext,
   useTeam,
 } from '@genshin-optimizer/zzz/db-ui'
-import {
-  calculatorForWengines,
-  remielleStoredCount,
-} from '@genshin-optimizer/zzz/formula'
+import { calculatorForWengines } from '@genshin-optimizer/zzz/formula'
 import {
   AriaAbloomStatus,
   OrdinaryLuminizeEstimate,
   OrdinaryLuminizeStatus,
+  useLuminizeTargetNotices,
   useResolvedOptTarget,
   useZzzCalcContext,
 } from '@genshin-optimizer/zzz/formula-ui'
@@ -122,8 +120,7 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
   const calc = useZzzCalcContext()
   const { key: characterKey } = useCharacterContext()!
   const { ref, tag: target } = useResolvedOptTarget()
-  const ordinary =
-    ref?.sheet === 'Remielle' && ref.name.endsWith('_luminize_dmg')
+  const luminizeNotices = useLuminizeTargetNotices()
   const perfectPitch =
     ref?.sheet === 'Aria' && ref.name === 'perfectPitchAbloomDmg'
   const [numWorkers, setNumWorkers] = useState(defaultWorkerCount)
@@ -335,14 +332,12 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
             </Box>
 
             {target && perfectPitch && <AriaAbloomStatus />}
-            {target && ordinary && !!calc?.compute(remielleStoredCount).val && (
-              <OrdinaryLuminizeEstimate />
-            )}
+            {luminizeNotices.showEstimate && <OrdinaryLuminizeEstimate />}
             {missingInput && (
               <SearchRequirements
                 targetRef={targetRef}
                 targetMessage={
-                  !target && ordinary ? (
+                  luminizeNotices.showSourceStatus ? (
                     <OrdinaryLuminizeStatus />
                   ) : !target && perfectPitch ? (
                     <AriaAbloomStatus />

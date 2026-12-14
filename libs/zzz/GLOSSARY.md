@@ -38,10 +38,17 @@ _Avoid_: Refract, refraction
 The share by which a Lumiflux agent's Refringe raises an Anomaly's Anomaly Effect Strength.
 
 **Voidflare**:
-A charge Remielle stores when a teammate's Anomaly is Refringed, holding that Anomaly's Refringed Anomaly Effect Strength; she keeps the three most recent.
+A charge Remielle stores when a teammate's Anomaly is Refringed, holding that Anomaly's Refringed Anomaly Effect Strength. Voidflares and Special Voidflares share one store of three, which keeps the three most recent of either kind.
 
 **Special Voidflare**:
-A Voidflare granted by one of Remielle's Mindscapes rather than by a Refringe. It holds Remielle's own Anomaly, so its Luminize scales from her stats rather than a teammate's.
+A Voidflare granted by one of Remielle's Mindscapes rather than by a Refringe. It holds Remielle's own Anomaly, so its Luminize scales from her stats rather than a teammate's. Each grant adds three, filling the store it shares with ordinary Voidflares; later Voidflares push out the oldest.
+
+**Ordinary Voidflare**:
+A Voidflare stored when a teammate's Anomaly is Refringed, as opposed to a Special Voidflare granted by a Mindscape. Its Luminize scales from the stats that Anomaly stored.
+
+**Full-store Luminize**:
+Luminize of everything one store holds at once, Special and ordinary Voidflares together. It is calculated only when the Luminize of every kind it holds can be.
+_Avoid_: mixed Luminize
 
 **Luminize**:
 The Attribute Anomaly DMG Remielle deals after certain skills: one hit per stored Voidflare, at that skill's Luminize multiplier.

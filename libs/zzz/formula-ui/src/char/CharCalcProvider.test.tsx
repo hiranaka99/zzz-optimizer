@@ -51,6 +51,7 @@ import { CharCalcProvider } from './CharCalcProvider'
 import { CharStatsDisplay } from './CharStatsDisplay'
 import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
 import { incompleteCharSheets } from './incompleteSheets'
+import { useLuminizeTargetNotices } from './OrdinaryLuminizeStatus'
 
 function setup(
   key: CharacterKey = 'Anby',
@@ -315,6 +316,95 @@ it('explains why a solo Remielle keeps her target but cannot optimize direct dam
   expect(result.current.tag).toBeUndefined()
   expect(result.current.value).toBeUndefined()
   expect(incompleteCharSheets.Remielle?.note).toMatch(/solo.*unverified/i)
+})
+
+// #266. Optimize shows the ordinary Luminize estimate and source status for
+// every target whose store holds ordinary Voidflares. 3.4 char_Remielle_gen.json
+// :270,285: Phase Flow clears Special Voidflares only.
+it.each([
+  ['assist_luminize_dmg', 'ordinary'],
+  ['assist_fullStoreLuminize_dmg', 'full-store'],
+] as const)(
+  'explains %s (%s) on Optimize while its store holds ordinary Voidflares',
+  async (name, _kind) => {
+    const key = 'Remielle'
+    await loadTeamSheets([key, 'Anby'], [])
+    const storage = new SandboxStorage()
+    const { database } = setup(key, storage)
+    const { teams, chars } = database
+    chars.set(key, { promotion: 5, mindscape: 1 })
+    chars.getOrCreate('Anby')
+    teams.setFrame0(key, { ref: { sheet: key, name, dim: 'derivedDmg' } })
+    const store = (condKey: string, value: number) =>
+      teams.setFrameConditional(key, 0, key, condKey, key, null, value)
+    function notice() {
+      const { wrapper } = setup(key, storage)
+      const { result, unmount } = renderHook(
+        () => ({
+          tag: useResolvedOptTarget().tag,
+          ...useLuminizeTargetNotices(),
+        }),
+        { wrapper }
+      )
+      const { tag, showEstimate, showSourceStatus } = result.current
+      unmount()
+      return {
+        available: !!tag,
+        estimate: showEstimate,
+        status: showSourceStatus,
+      }
+    }
+    // Solo, no ordinary source: both counts unset mean 3 ordinary Voidflares
+    expect(notice()).toEqual({
+      available: false,
+      estimate: false,
+      status: true,
+    })
+    teams.setTeammate(key, 'Anby', 0)
+    expect(notice()).toEqual({ available: true, estimate: true, status: false })
+    // No ordinary Voidflares stored: nothing to estimate
+    store('storedVoidflares', 4)
+    expect(notice()).toEqual({
+      available: true,
+      estimate: false,
+      status: false,
+    })
+    if (name !== 'assist_fullStoreLuminize_dmg') return
+    // The Special Voidflares are unavailable, not the ordinary source
+    store('phaseFlow', 1)
+    expect(notice()).toEqual({
+      available: false,
+      estimate: false,
+      status: false,
+    })
+    store('storedVoidflares', 3)
+    expect(notice()).toEqual({
+      available: false,
+      estimate: false,
+      status: false,
+    })
+    teams.setTeammate(key, null, 0)
+    expect(notice()).toEqual({
+      available: false,
+      estimate: false,
+      status: true,
+    })
+  },
+  20_000
+)
+
+// #264, #266: one shared store is modelled. The evidence issues track the rest.
+it('warns about Remielle’s remaining limitations and links their evidence issues', () => {
+  const warning = incompleteCharSheets.Remielle!
+  expect(warning.issues).toEqual([260, 261, 262, 263])
+  const note = String(warning.note)
+  expect(note).not.toMatch(/separately/i)
+  for (const caveat of [
+    /solo Attribute Flux is unverified/i,
+    /teammate of Remielle’s level/i,
+    /ordinary damage still needs verification/i,
+  ])
+    expect(note).toMatch(caveat)
 })
 
 // 3.4 stats/Data/Characters/{Billy,Ben}.json and Wengine/{CannonRotor,BigCylinder}.json.

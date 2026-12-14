@@ -7201,6 +7201,10 @@ export const formulaCatalog = expandCatalog({
       ult_specialLuminize_dmg: 178,
       basic_rainbowsEnd_specialLuminize_dmg: 178,
       basic_fleetingGrace_specialLuminize_dmg: 178,
+      assist_fullStoreLuminize_dmg: 178,
+      ult_fullStoreLuminize_dmg: 178,
+      basic_rainbowsEnd_fullStoreLuminize_dmg: 178,
+      basic_fleetingGrace_fullStoreLuminize_dmg: 178,
     },
     Rina: {
       standardDmgInst: 34,

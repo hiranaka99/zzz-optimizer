@@ -30,11 +30,15 @@ import {
   ordinaryInputs,
 } from '../ordinaryLuminize'
 import { remielleFluxAttribute } from '../remielleFlux'
+import { remielleSpecialMindscape } from '../remielleSpecialSources'
 import {
-  remielleSpecialMindscape,
-  remielleSpecialSources,
-} from '../remielleSpecialSources'
-import { storedSpecialVoidflares } from '../remielleVoidflares'
+  fromSpecialSource,
+  remielleFullStoreSpecialCount,
+  remielleGrantedSpecial,
+  remielleSpecialRoom,
+  remielleSpecialSource,
+  storedSpecialVoidflares,
+} from '../remielleVoidflares'
 import {
   atSkillLevel,
   entriesForChar,
@@ -59,17 +63,14 @@ const duringPrismaticBuffs = (node: NumNode) => cmpGE(prismatic.value, 1, node)
 
 const { refringed } = allBoolConditionals(key)
 
-const { m6SpecialVoidflares: specialSource } = allListConditionals(
-  key,
-  remielleSpecialSources.slice(1)
-)
-
 /** Anomaly agents in the squad, Remielle included */
 const anomalyAgents = team.common.count.withSpecialty('anomaly')
 
 /**
  * Share by which Remielle's Refringe raises an Anomaly's Anomaly Effect Strength.
- * Remielle counts herself among the Anomaly agents.
+ * Remielle counts herself among the Anomaly agents. CNPRODWin3.4.0 adds its
+ * parts: base + Core rate × in-combat AP + squad bonus + M2.
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_UniqueSkill.json#L417-L470
  */
 const refringeCoefficient = sum(
   prod(own.final.anomProf, percent(dm.core.refringe_per_anomProf)),
@@ -86,6 +87,9 @@ const refringeCoefficient = sum(
  * M4's 12% each raise the skill's multiplier by that share, so they multiply:
  * skill multiplier × (1 + Core rate × AP) × 1.12. Adding them instead misses
  * the recorded Special Voidflare hits, see `specialLuminizeDmg`.
+ * CNPRODWin3.4.0 computes it from her in-combat AP as
+ * `OFDR_Origin × (1 + OFDR_Coeff × ElementMystery_Battle) × TalentBonusCoeff`:
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_UniqueSkill.json#L417-L470
  */
 function luminizeMult(skillLevel: NumNode, skillMult: LevelScaling) {
   return prod(
@@ -162,48 +166,66 @@ const specialMindscape = cmpEq(
 // M4 refills the entire store for a subsequent cast. It never adds hits
 // to the entry cast. See https://codecc2.github.io/Remielle-Cal-DMG/
 // Radiant Turn alone also means Phase Flow has started since entry.
-const fromSource = (
-  kind: 'entry' | 'refill' | 'fourthHit',
-  value: NumNode | number
-) => cmpEq(specialSource.value, remielleSpecialSources.indexOf(kind), value)
 // 3.4 char_Remielle_gen.json:270,285. Phase Flow clears the entry store.
 const beforePhaseFlow = cmpEq(phaseFlow.value, 0, 1)
 const specialAvailable = cmpGE(
   specialMindscape,
-  specialSource.map(remielleSpecialMindscape, remielleSpecialMindscape.entry),
+  remielleSpecialSource.map(
+    remielleSpecialMindscape,
+    remielleSpecialMindscape.entry
+  ),
   sum(
-    fromSource('entry', beforePhaseFlow),
-    fromSource('fourthHit', cmpEq(phaseFlow.value, 1, 0, 1)),
-    fromSource('refill', beforePhaseFlow)
+    fromSpecialSource('entry', beforePhaseFlow),
+    fromSpecialSource('fourthHit', cmpEq(phaseFlow.value, 1, 0, 1)),
+    fromSpecialSource('refill', beforePhaseFlow)
   )
 )
-const specialStore = sum(
-  fromSource('entry', storedSpecialVoidflares),
-  fromSource(
-    'fourthHit',
-    prod(storedSpecialVoidflares, percent(dm.m6.specialVoidflare_share_))
-  ),
-  fromSource('refill', dm.core.maxVoidflares)
+/**
+ * Special Voidflare hits in a store holding `granted` Voidflares from entry or
+ * the 4th hit, or `refilled` from the M4 refill. 4th-hit ones deal M6's share.
+ */
+const specialHits = (granted: NumNode, refilled: NumNode | number) =>
+  sum(
+    fromSpecialSource('entry', granted),
+    fromSpecialSource(
+      'fourthHit',
+      prod(granted, percent(dm.m6.specialVoidflare_share_))
+    ),
+    fromSpecialSource('refill', refilled)
+  )
+/** A store holding only Special Voidflares */
+const specialStore = specialHits(storedSpecialVoidflares, dm.core.maxVoidflares)
+
+/** Special Voidflare hits in the full store */
+const fullStoreSpecial = specialHits(
+  remielleGrantedSpecial,
+  remielleSpecialRoom
+)
+/** Each kind the full store holds can be calculated */
+const fullStoreAvailable = prod(
+  ordinaryAvailable,
+  cmpEq(remielleFullStoreSpecialCount, 0, 1, specialAvailable)
 )
 
 /**
- * Luminize DMG of stored Special Voidflares, from Mindscape 1. The store
- * holds 3 Voidflares of either kind; mixed stores are not modelled
+ * Luminize DMG of stored Special Voidflares, from Mindscape 1
  * @param skillLevel Level of the skill that triggers it
  * @param skillMult Luminize multiplier of that skill
  * @param triggers How often the skill triggers Luminize
+ * @param store Special Voidflare hits, a store of Special Voidflares only by default
  */
 function specialLuminizeDmg(
   skillLevel: NumNode,
   skillMult: LevelScaling,
-  triggers: NumNode | number = 1
+  triggers: NumNode | number = 1,
+  store: NumNode = specialStore
 ) {
   return cmpGE(
     specialAvailable,
     1,
     prod(
       specialVoidflareStrength,
-      specialStore,
+      store,
       luminizeMult(skillLevel, skillMult),
       own.dmg.anomaly_crit_mult_,
       own.dmg.buff_mult_,
@@ -217,6 +239,27 @@ function specialLuminizeDmg(
       own.dmg.dmg_taken_mult_,
       own.dmg.stunned_mult_,
       triggers
+    )
+  )
+}
+/**
+ * Luminize DMG of the whole store, ordinary and Special Voidflares together,
+ * withheld unless every kind it holds can be calculated
+ * @param skillLevel Level of the skill that triggers it
+ * @param skillMult Luminize multiplier of that skill
+ * @param triggers How often the skill triggers Luminize
+ */
+function fullStoreLuminizeDmg(
+  skillLevel: NumNode,
+  skillMult: LevelScaling,
+  triggers: NumNode | number = 1
+) {
+  return cmpEq(
+    fullStoreAvailable,
+    1,
+    sum(
+      luminizeDmg(skillLevel, skillMult, triggers),
+      specialLuminizeDmg(skillLevel, skillMult, triggers, fullStoreSpecial)
     )
   )
 }
@@ -234,6 +277,10 @@ const ordinaryLuminizeArg = {
 const specialLuminizeArg = {
   ...luminizeArg,
   cond: cmpGE(specialAvailable, 1, 'infer', ''),
+}
+const fullStoreLuminizeArg = {
+  ...luminizeArg,
+  cond: cmpEq(fullStoreAvailable, 1, 'infer', ''),
 }
 
 /** `node` while another squad member is Anomaly or Covenant of Dayat, else 0 */
@@ -304,6 +351,30 @@ const sheet = register(
     specialLuminizeDmg(char.basic, dm.luminize.fleetingGrace, m6_basicTriggers),
     specialLuminizeArg
   ),
+  ...customDerivedDmg(
+    'assist_fullStoreLuminize_dmg',
+    fullStoreLuminizeDmg(char.assist, dm.luminize.flowerFeatherDance),
+    fullStoreLuminizeArg
+  ),
+  ...customDerivedDmg(
+    'ult_fullStoreLuminize_dmg',
+    fullStoreLuminizeDmg(char.chain, dm.luminize.dazzlingCurtainCall),
+    fullStoreLuminizeArg
+  ),
+  ...customDerivedDmg(
+    'basic_rainbowsEnd_fullStoreLuminize_dmg',
+    fullStoreLuminizeDmg(char.basic, dm.luminize.rainbowsEnd, m6_basicTriggers),
+    fullStoreLuminizeArg
+  ),
+  ...customDerivedDmg(
+    'basic_fleetingGrace_fullStoreLuminize_dmg',
+    fullStoreLuminizeDmg(
+      char.basic,
+      dm.luminize.fleetingGrace,
+      m6_basicTriggers
+    ),
+    fullStoreLuminizeArg
+  ),
 
   // Buffs
   // Shown on her sheet only: Remielle has no Attribute Anomaly of her own
@@ -330,7 +401,9 @@ const sheet = register(
       )
     )
   ),
-  // Invitation to Bloom: squad ATK from Remielle's initial ATK, no toggle
+  // Invitation to Bloom: squad ATK from Remielle's initial ATK, no toggle.
+  // CNPRODWin3.4.0 reads `property(Attack)`, not `Atk_Battle`:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_MathSkill.json#L215-L234
   registerBuff(
     'ability_atk',
     teamBuff.combat.atk.add(
@@ -357,7 +430,9 @@ const sheet = register(
     )
   ),
   // M1: the other members' Attribute Anomaly DMG in Phase Flow. Like Jane's M4
-  // and Feathered Fate, "Attribute Anomaly DMG" is the anomaly damage type only
+  // and Feathered Fate, "Attribute Anomaly DMG" is the anomaly damage type only.
+  // CNPRODWin3.4.0 matches `AbnormalDamage` hits, not `Disorder` or `Abloom`:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_Talent_01.json#L439-L456
   registerBuff(
     'm1_anomaly_dmg_',
     notOwnBuff.combat.buff_.addWithDmgType(
@@ -367,6 +442,8 @@ const sheet = register(
   ),
   // M2: Anomaly agents' Anomaly DMG ignores DEF during the Prismatic buff.
   // Remielle resolves DEF at hit time for both kinds of Voidflare.
+  // CNPRODWin3.4.0 matches `AbnormalDamage` hits, not `Disorder` or `Abloom`:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_Talent_02.json#L72-L101
   registerBuff(
     'm2_anomaly_defIgn_',
     teamBuff.combat.defIgn_.addWithDmgType(

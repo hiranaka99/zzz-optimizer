@@ -19,7 +19,8 @@ import {
 import { Box, Select } from '@mui/material'
 import { useContext } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useZzzCalcContext } from '../hooks'
+import { useResolvedOptTarget, useZzzCalcContext } from '../hooks'
+import { luminizeKind } from '../hooks/useFluxAttribute'
 
 const { sheet, name } = Remielle.conditionals.voidflareContributor
 
@@ -38,6 +39,31 @@ export function ordinaryStore(calc: Calculator) {
     return { name: slot.name, number: slot.number, id, source, available }
   })
   return { options, slots }
+}
+
+/**
+ * Which Voidflare notices Optimize shows for a Remielle Luminize target whose
+ * store can hold ordinary Voidflares, ordinary-only or full-store:
+ * `showEstimate`, the estimate caveat while the target is available with
+ * ordinary Voidflares stored, and `showSourceStatus`, the source status while
+ * they make it unavailable.
+ */
+export function useLuminizeTargetNotices() {
+  const calc = useZzzCalcContext()
+  const { ref, tag } = useResolvedOptTarget()
+  const kind = ref?.sheet === 'Remielle' ? luminizeKind(ref.name) : undefined
+  if (!calc || !(kind === 'ordinary' || kind === 'fullStore'))
+    return { showEstimate: false, showSourceStatus: false }
+  if (tag)
+    return {
+      showEstimate: !!calc.compute(remielleStoredCount).val,
+      showSourceStatus: false,
+    }
+  // The full store can also be unavailable for its Special Voidflares alone
+  const showSourceStatus =
+    kind === 'ordinary' ||
+    ordinaryStore(calc).slots.some((slot) => !slot.available)
+  return { showEstimate: false, showSourceStatus }
 }
 
 export function OrdinaryLuminizeEstimate() {
