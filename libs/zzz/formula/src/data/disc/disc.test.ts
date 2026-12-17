@@ -162,20 +162,60 @@ describe('Disc sheets test', () => {
     // printDebug(calc, anby.final.crit_)
     expect(calc.compute(anby.final.crit_).val).toBeCloseTo(0.05 + 0.12) //.12 from cond
   })
-  it('ChaosJazz', () => {
-    const data = testCharacterData('ChaosJazz')
-    data.push(cond('ChaosJazz', conditionals.ChaosJazz.while_off_field.name, 1))
-    const calc = new Calculator(
-      keys,
-      values,
-      compileTagMapValues(keys, data)
-    ).withTag({ src: 'Anby', dst: 'Anby' })
-    const anby = convert(ownTag, { et: 'own', src: 'Anby' })
-    expect(calc.compute(anby.initial.anomProf).val).toBeCloseTo(93 + 30) // 2p passive
-    expect(calc.compute(anby.final.dmg_.fire).val).toBeCloseTo(0.15)
-    expect(calc.compute(anby.final.dmg_.electric).val).toBeCloseTo(0.15)
-    expect(calc.compute(anby.final.dmg_.special[0]).val).toBeCloseTo(0.2)
-    expect(calc.compute(anby.final.dmg_.assistSkill[0]).val).toBeCloseTo(0.2)
+  describe('ChaosJazz', () => {
+    function chaosJazz(count: number, offField: boolean) {
+      const data = testCharacterData('ChaosJazz', {}, [], { count })
+      data.push(
+        cond(
+          'ChaosJazz',
+          conditionals.ChaosJazz.while_off_field.name,
+          offField ? 1 : 0
+        )
+      )
+      const calc = new Calculator(
+        keys,
+        values,
+        compileTagMapValues(keys, data)
+      ).withTag({ src: 'Anby', dst: 'Anby' })
+      const anby = convert(ownTag, { et: 'own', src: 'Anby' })
+      const val = (read: Read) => calc.compute(read).val
+      return {
+        anomProf: val(anby.initial.anomProf),
+        fire: val(anby.final.dmg_.fire),
+        electric: val(anby.final.dmg_.electric),
+        special: val(anby.final.dmg_.special[0]),
+        exSpecial: val(anby.final.dmg_.exSpecial[0]),
+        assist: val(anby.final.dmg_.assistSkill[0]),
+      }
+    }
+    it('gives the off-field bonus to EX Special and Assist Attacks', () => {
+      const on = chaosJazz(4, true)
+      expect(on.anomProf).toBeCloseTo(93 + 30) // 2p passive
+      expect(on.fire).toBeCloseTo(0.15)
+      expect(on.electric).toBeCloseTo(0.15)
+      // Regular Special Attacks do not get the off-field bonus
+      expect(on.special).toBeCloseTo(0)
+      expect(on.exSpecial).toBeCloseTo(0.2)
+      expect(on.assist).toBeCloseTo(0.2)
+    })
+    it('gives no off-field bonus with the toggle off', () => {
+      const off = chaosJazz(4, false)
+      expect(off.anomProf).toBeCloseTo(93 + 30)
+      expect(off.fire).toBeCloseTo(0.15)
+      expect(off.electric).toBeCloseTo(0.15)
+      expect(off.special).toBeCloseTo(0)
+      expect(off.exSpecial).toBeCloseTo(0)
+      expect(off.assist).toBeCloseTo(0)
+    })
+    it('gives no 4p bonus with fewer than four pieces', () => {
+      const threePiece = chaosJazz(3, true)
+      expect(threePiece.anomProf).toBeCloseTo(93 + 30)
+      expect(threePiece.fire).toBeCloseTo(0)
+      expect(threePiece.electric).toBeCloseTo(0)
+      expect(threePiece.special).toBeCloseTo(0)
+      expect(threePiece.exSpecial).toBeCloseTo(0)
+      expect(threePiece.assist).toBeCloseTo(0)
+    })
   })
   it('ChaoticMetal', () => {
     const data = testCharacterData('ChaoticMetal')
