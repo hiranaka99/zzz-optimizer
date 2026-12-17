@@ -50,12 +50,6 @@ const sheet = register(
     teamBuff.combat.hp_.add(etherVeil.ifOn(percent(0.05)))
   ),
   registerBuff(
-    'core_hpSheerForce',
-    ownBuff.initial.sheerForce.add(
-      prod(own.final.hp, constant(dm.core.sheerForce))
-    )
-  ),
-  registerBuff(
     'core_common_dmg_',
     ownBuff.combat.common_dmg_.add(
       prod(missingHp, subscript(char.core, dm.core.common_dmg_), constant(0.02))
