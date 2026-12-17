@@ -25,10 +25,12 @@ const sheet = registerDisc(
     showCond4Set
   ),
   // Conditional buffs
+  // The off-field bonus applies to EX Special Attacks, not regular ones
+  // (HakushinData equipment/31800.json `Desc4`)
   registerBuff(
-    'set4_off_field_special_dmg_',
+    'set4_off_field_exSpecial_dmg_',
     own.combat.dmg_.addWithDmgType(
-      'special',
+      'exSpecial',
       cmpGE(discCount, 4, while_off_field.ifOn(percent(0.2)))
     ),
     showCond4Set
