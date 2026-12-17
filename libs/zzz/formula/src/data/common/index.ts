@@ -68,17 +68,29 @@ const data: TagMapNodeEntries = [
     .filter((s) => s !== 'sheerForce')
     .map((s) => ownBuff.final[s].add(sum(own.initial[s], own.combat[s]), true)),
 
-  // Do proper initial/combat/final sheer force calcs
-  // initial sheerForce = initial atk * 0.3
+  // Do proper initial/combat/final sheer force calcs. Every Rupture agent's
+  // Core Passive converts 30% of ATK and 10% of HP into Sheer Force.
+  // initial sheerForce = initial atk * 0.3 + initial hp * 0.1
   ownBuff.initial.sheerForce.add(
-    cmpEq(own.char.specialty, 'rupture', prod(own.initial.atk, percent(0.3)))
+    cmpEq(
+      own.char.specialty,
+      'rupture',
+      sum(
+        prod(own.initial.atk, percent(0.3)),
+        prod(own.initial.hp, percent(0.1))
+      )
+    )
   ),
   // combat sheerForce = (final atk - initial atk) * 0.3
+  //                   + (final hp - initial hp) * 0.1
   ownBuff.combat.sheerForce.add(
     cmpEq(
       own.char.specialty,
       'rupture',
-      prod(sum(own.final.atk, prod(-1, own.initial.atk)), percent(0.3))
+      sum(
+        prod(sum(own.final.atk, prod(-1, own.initial.atk)), percent(0.3)),
+        prod(sum(own.final.hp, prod(-1, own.initial.hp)), percent(0.1))
+      )
     )
   ),
   // final sheerForce = initial + combat

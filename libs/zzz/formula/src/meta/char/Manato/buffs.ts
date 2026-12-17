@@ -1,16 +1,5 @@
 // WARNING: Generated file, do not modify
 export const buffs = {
-  core_hpSheerForce: {
-    sheet: 'Manato',
-    name: 'core_hpSheerForce',
-    tag: {
-      et: 'display',
-      qt: 'initial',
-      q: 'sheerForce',
-      sheet: 'Manato',
-      name: 'core_hpSheerForce',
-    },
-  },
   core_basic_crit_dmg_: {
     sheet: 'Manato',
     name: 'core_basic_crit_dmg_',

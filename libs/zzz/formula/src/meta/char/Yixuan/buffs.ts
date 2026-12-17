@@ -1,16 +1,5 @@
 // WARNING: Generated file, do not modify
 export const buffs = {
-  core_hpSheerForce: {
-    sheet: 'Yixuan',
-    name: 'core_hpSheerForce',
-    tag: {
-      et: 'display',
-      qt: 'initial',
-      q: 'sheerForce',
-      sheet: 'Yixuan',
-      name: 'core_hpSheerForce',
-    },
-  },
   core_exSpecial_dmg_: {
     sheet: 'Yixuan',
     name: 'core_exSpecial_dmg_',

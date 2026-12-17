@@ -14,7 +14,6 @@ const sheet = createBaseSheet(key, {
     {
       type: 'fields',
       fields: [
-        fieldForBuff(buff.core_hpSheerForce),
         {
           title: ch('core_dmg_'),
           fieldRef: buff.core_dmg_.tag,

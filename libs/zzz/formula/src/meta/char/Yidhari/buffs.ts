@@ -11,17 +11,6 @@ export const buffs = {
       name: 'etherVeil_hp_',
     },
   },
-  core_hpSheerForce: {
-    sheet: 'Yidhari',
-    name: 'core_hpSheerForce',
-    tag: {
-      et: 'display',
-      qt: 'initial',
-      q: 'sheerForce',
-      sheet: 'Yidhari',
-      name: 'core_hpSheerForce',
-    },
-  },
   core_common_dmg_: {
     sheet: 'Yidhari',
     name: 'core_common_dmg_',

@@ -149,12 +149,6 @@ const sheet = register(
 
   // Buffs
   registerBuff(
-    'core_hpSheerForce',
-    ownBuff.initial.sheerForce.add(
-      prod(own.final.hp, dm.core.sheerForcePerStep)
-    )
-  ),
-  registerBuff(
     'core_sheerForce',
     ownBuff.combat.sheerForce.add(
       exSpecialFollowUpUsed.ifOn(subscript(char.core, dm.core.sheerForce))

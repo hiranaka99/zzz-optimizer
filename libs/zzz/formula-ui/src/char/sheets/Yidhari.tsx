@@ -26,10 +26,6 @@ const sheet = createBaseSheet(key, {
   },
   core: [
     {
-      type: 'fields',
-      fields: [fieldForBuff(buff.core_hpSheerForce)],
-    },
-    {
       type: 'conditional',
       conditional: {
         label: ch('coreCond'),

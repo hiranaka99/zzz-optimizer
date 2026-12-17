@@ -1,9 +1,4 @@
-import {
-  cmpGE,
-  constant,
-  prod,
-  subscript,
-} from '@genshin-optimizer/pando/engine'
+import { cmpGE, prod, subscript } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
 import {
@@ -177,12 +172,6 @@ const sheet = register(
   ),
 
   // Buffs
-  registerBuff(
-    'core_hpSheerForce',
-    ownBuff.initial.sheerForce.add(
-      prod(own.final.hp, constant(dm.core.sheerForce))
-    )
-  ),
   registerBuff(
     'core_basic_crit_dmg_',
     core_basic_crit_dmg_,

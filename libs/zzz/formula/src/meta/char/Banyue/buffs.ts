@@ -1,16 +1,5 @@
 // WARNING: Generated file, do not modify
 export const buffs = {
-  core_hpSheerForce: {
-    sheet: 'Banyue',
-    name: 'core_hpSheerForce',
-    tag: {
-      et: 'display',
-      qt: 'initial',
-      q: 'sheerForce',
-      sheet: 'Banyue',
-      name: 'core_hpSheerForce',
-    },
-  },
   core_sheerForce: {
     sheet: 'Banyue',
     name: 'core_sheerForce',

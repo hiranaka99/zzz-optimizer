@@ -127,12 +127,6 @@ const sheet = register(
 
   // Buffs
   registerBuff(
-    'core_hpSheerForce',
-    ownBuff.initial.sheerForce.add(
-      prod(own.final.hp, percent(dm.core.sheerForce))
-    )
-  ),
-  registerBuff(
     'core_exSpecial_dmg_',
     ownBuff.combat.dmg_.addWithDmgType(
       'exSpecial',
