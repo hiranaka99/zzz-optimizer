@@ -12,6 +12,7 @@ import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import {
   CharacterContext,
   DatabaseContext,
+  useCharacter,
   useTeam,
 } from '@genshin-optimizer/zzz/db-ui'
 import { enemy, own, Remielle } from '@genshin-optimizer/zzz/formula'
@@ -99,7 +100,7 @@ function setup(
 function TeamBuffs({ teammateKey }: { teammateKey: CharacterKey }) {
   const { kitDocuments } = useTeammateBuffDisplayData({
     teammateKey,
-    mindscape: 0,
+    mindscape: useCharacter(teammateKey)?.mindscape ?? 0,
     sets: {},
     wengine: undefined,
   })
@@ -299,10 +300,116 @@ it.for([
   }
 )
 
-it('lists Sunna’s remaining gaps after Angelic Chord-ination', () => {
+async function veilSquad() {
+  await loadTeamSheets(['Anby', 'Sunna', 'Aria'], [])
+  i18n.addResourceBundle('en', 'char_Sunna', sunnaLabels)
+  i18n.addResourceBundle('en', 'char_Sunna_gen', sunna)
+  i18n.addResourceBundle('en', 'char_Aria', ariaLabels)
+  i18n.addResourceBundle('en', 'char_Aria_gen', aria)
+  i18n.addResourceBundle('en', 'sheet', sheetLabels)
+  const storage = new SandboxStorage()
+  const { database } = setup('Anby', storage)
+  database.chars.getOrCreate('Aria')
+  database.chars.getOrCreate('Sunna')
+  database.teams.setTeammate('Anby', 'Sunna', 0)
+  database.teams.setTeammate('Anby', 'Aria', 1)
+  database.teams.setFrame0('Anby', {
+    ref: { sheet: 'stat', name: 'atk', dim: 'final' },
+  })
+  return { database, storage }
+}
+
+// ZZZ 3.4, HakushinData c89ce79 character/1491.json:706, 1501.json:1335.
+it('shows only one Delusion Reprise grant on the squad and saved ATK target', {
+  timeout: 20000,
+}, async ({ onTestFinished }) => {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    }
+  )
+  onTestFinished(() => {
+    vi.unstubAllGlobals()
+  })
+  const { storage } = await veilSquad()
+  const open = () =>
+    openSheet(storage, 'Sunna', 'Anby', <CharStatsDisplay />, 'Aria')
+  let state = open()
+  const baseline = state.score()!
+  expect(baseline).toBeGreaterThan(0)
+  const check = (grant: number) => {
+    expect(state.score()).toBeCloseTo(baseline + grant)
+    expect(
+      state.view.container.querySelector('[data-stat="atk"]')?.textContent
+    ).toContain(valueString(baseline + grant))
+    expect(state.view.queryAllByText('50')).toHaveLength(grant ? 1 : 0)
+  }
+  const reload = () => {
+    state.view.unmount()
+    state = open()
+  }
+  const toggle = (name: RegExp) =>
+    fireEvent.click(state.view.getByRole('button', { name }))
+  const technique = /Delusion Reprise.*50.*ATK.*40s/
+  const ultimate = /Delusion Reprise.*50.*ATK.*30s/
+  check(0)
+  toggle(technique)
+  check(50)
+  reload()
+  check(50)
+  toggle(ultimate)
+  check(50)
+  reload()
+  check(50)
+  toggle(ultimate)
+  check(50)
+  toggle(ultimate)
+  toggle(technique)
+  check(50)
+  reload()
+  check(50)
+  toggle(ultimate)
+  check(0)
+})
+
+// HakushinData c89ce79 character/1491.json:1679. Anby.json:8, level 1 ATK.
+it('shows Sunna’s M2 ATK from another Veil or Aria and ignores locked saved settings', async () => {
+  const { storage, database } = await veilSquad()
+  database.chars.set('Anby', { level: 1, promotion: 0, core: 0 })
+  database.chars.set('Sunna', { mindscape: 2 })
+  const open = () => openSheet(storage, 'Sunna', 'Anby')
+  const other = { name: /Sunna is inside another Ether Veil/ }
+  const active = open()
+  expect(active.score()).toBe(95)
+  fireEvent.click(active.view.getByRole('button', other))
+  expect(active.score()).toBeCloseTo(104.5)
+  expect(active.view.getByText('10%')).toBeTruthy()
+  active.view.unmount()
+  const saved = open()
+  expect(saved.score()).toBeCloseTo(104.5)
+  saved.view.unmount()
+  saved.database.chars.set('Sunna', { mindscape: 1 })
+  const locked = open()
+  expect(locked.view.queryByRole('button', other)).toBeNull()
+  expect(locked.score()).toBe(95)
+  locked.view.unmount()
+  locked.database.chars.set('Sunna', { mindscape: 2 })
+  const shared = openSheet(storage, 'Sunna', 'Anby', null, 'Aria')
+  fireEvent.click(shared.view.getByRole('button', other))
+  expect(shared.score()).toBe(95)
+  fireEvent.click(
+    shared.view.getByRole('button', { name: /Delusion Reprise.*30s/ })
+  )
+  expect(shared.score()).toBeCloseTo(154.5)
+  expect(shared.view.getByText('10%')).toBeTruthy()
+})
+
+it('lists Sunna’s remaining gaps after Delusion Reprise', () => {
   const note = incompleteCharSheets.Sunna?.note
   expect(note).toMatch(/Cat’s Gaze/)
-  expect(note).toMatch(/Delusion Reprise/)
+  expect(note).not.toMatch(/Delusion Reprise/)
   expect(note).not.toMatch(/only base stats/i)
 })
 
@@ -857,9 +964,12 @@ function openSheet(
   storage: SandboxStorage,
   source: CharacterKey,
   main: CharacterKey = source,
-  stats?: ReactNode
+  stats?: ReactNode,
+  ...others: CharacterKey[]
 ) {
   const { wrapper, database } = setup(main, storage)
+  const sources = [source, ...others]
+  const srcDisplay = Object.fromEntries(sources.map((key) => [key, key]))
   function Comparison() {
     const team = useTeam(main)!
     const score = useEquippedOptTargetValue()
@@ -868,17 +978,18 @@ function openSheet(
         <output>{score}</output>
         {stats}
         <SrcDstDisplayContext.Provider
-          value={{ srcDisplay: { [source]: source }, dstDisplay: {} }}
+          value={{ srcDisplay, dstDisplay: {}, showSrcPicker: false }}
         >
           <SetConditionalContext.Provider
             value={(sheet, name, src, dst, value) => {
-              if (sheet === source && src === source && dst === null)
+              const owner = sources.find((key) => sheet === key && src === key)
+              if (owner && dst === null)
                 database.teams.setFrameConditional(
                   main,
                   0,
-                  sheet,
+                  owner,
                   name,
-                  src,
+                  owner,
                   dst,
                   value
                 )
@@ -887,14 +998,17 @@ function openSheet(
             <ConditionalValuesContext.Provider
               value={team.frames[0].conditionals}
             >
-              {main === source ? (
-                <CharMechanicsGroupedDisplay charKey={source} />
-              ) : (
-                <TagContext.Provider
-                  value={{ src: source, dst: main, preset: 'preset0' }}
-                >
-                  <TeamBuffs teammateKey={source} />
-                </TagContext.Provider>
+              {sources.map((key) =>
+                main === key ? (
+                  <CharMechanicsGroupedDisplay key={key} charKey={key} />
+                ) : (
+                  <TagContext.Provider
+                    key={key}
+                    value={{ src: key, dst: main, preset: 'preset0' }}
+                  >
+                    <TeamBuffs teammateKey={key} />
+                  </TagContext.Provider>
+                )
               )}
             </ConditionalValuesContext.Provider>
           </SetConditionalContext.Provider>

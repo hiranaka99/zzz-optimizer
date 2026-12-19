@@ -5,6 +5,8 @@ const key: CharacterKey = 'Sunna'
 const data_gen = getCharStat(key)
 
 const dm = {
+  etherVeil: data_gen.etherVeil,
+  m2: { atk_: data_gen.mindscapeParams[1][0] },
   // ZZZ 3.4, HakushinData c89ce79 character/1491.json:1569–1653.
   // coreParams[2] is the initial ATK threshold, not the flat ATK cap.
   core: {

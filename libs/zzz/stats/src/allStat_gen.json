@@ -18260,7 +18260,11 @@
         ]
       ],
       "potentialParams": [],
-      "angelicChordinationDuration": 40
+      "angelicChordinationDuration": 40,
+      "etherVeil": {
+        "atk": 50,
+        "duration": 40
+      }
     },
     "Aria": {
       "id": "1501",

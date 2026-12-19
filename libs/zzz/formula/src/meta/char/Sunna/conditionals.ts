@@ -5,4 +5,6 @@ export const conditionals = {
     name: 'angelicChordination',
     type: 'bool',
   },
+  etherVeil: { sheet: 'Sunna', name: 'etherVeil', type: 'bool' },
+  otherEtherVeil: { sheet: 'Sunna', name: 'otherEtherVeil', type: 'bool' },
 } as const

@@ -1,4 +1,8 @@
 {
+  "etherVeil": "Ether Veil: Delusion Reprise active after Special Photography Technique (+{{atk}} squad ATK for {{duration}}s, shared with Aria)",
+  "etherVeil_atk": "Squad ATK from Delusion Reprise",
+  "otherEtherVeil": "Sunna is inside another Ether Veil",
+  "m2_atk_": "Squad ATK while Sunna is inside any Ether Veil",
   "angelicChordination": "Angelic Chord-ination active ({{duration}}s after Bubblegum Barrage)",
   "core_atk": "Squad ATK from Sunna’s initial ATK"
 }

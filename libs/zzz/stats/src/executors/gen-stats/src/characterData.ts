@@ -25,6 +25,7 @@ export type CharactersData = Record<CharacterKey, CharacterDatum> & {
   }
   Sunna: CharacterDatum & {
     angelicChordinationDuration: number
+    etherVeil: ReturnType<typeof extractSunnaEtherVeil>
   }
 }
 export function getCharactersData(
@@ -89,6 +90,7 @@ export function getCharactersData(
       angelicChordinationDuration: extractAngelicChordinationDuration(
         characters.Sunna.skills
       ),
+      etherVeil: extractSunnaEtherVeil(characters.Sunna.skills),
     },
   }
 }
@@ -114,8 +116,23 @@ function extractAngelicChordinationDuration(skills: CharacterData['skills']) {
   return Number(matches[0][1])
 }
 
-function ariaSkillValues(
-  skill: CharacterData['skills']['Basic' | 'Chain'],
+// ZZZ 3.4, HakushinData c89ce79 character/1491.json:705–706.
+function extractSunnaEtherVeil(skills: CharacterData['skills']) {
+  const [atk, duration] = skillValues(
+    'Sunna',
+    skills.Special,
+    'EX Special Attack: Special Photography Technique',
+    'Ether Veil',
+    /While Ether Veil: Delusion Reprise is active, all squad members gain an additional (\d+) ATK for (\d+)s\. Re-activating Ether Veil: Delusion Reprise will cancel the existing instance of Ether Veil: Delusion Reprise\./g
+  )
+  if (atk !== 50 || duration !== 40)
+    throw new Error('Sunna: Ether Veil values changed since ZZZ 3.4')
+  return { atk, duration }
+}
+
+function skillValues(
+  key: CharacterKey,
+  skill: CharacterData['skills']['Basic' | 'Chain' | 'Special'],
   name: string,
   effect: string,
   pattern: RegExp
@@ -126,13 +143,14 @@ function ariaSkillValues(
   const text = sources[0]?.Desc?.replace(/<[^>]+>/g, '') ?? ''
   const matches = [...text.matchAll(pattern)]
   if (sources.length !== 1 || matches.length !== 1)
-    throw new Error(`Aria: missing or ambiguous ${effect} in ${name}`)
+    throw new Error(`${key}: missing or ambiguous ${effect} in ${name}`)
   return [Number(matches[0][1]), Number(matches[0][2])] as const
 }
 
 // ZZZ 3.4, HakushinData c89ce79 character/1501.json, Basic Attack: Perfect Pitch.
 function extractAriaFandomPower(skills: CharacterData['skills']) {
-  const [percent, maxStacks] = ariaSkillValues(
+  const [percent, maxStacks] = skillValues(
+    'Aria',
     skills.Basic,
     'Basic Attack: Perfect Pitch',
     'Fandom Power',
@@ -146,7 +164,8 @@ function extractAriaFandomPower(skills: CharacterData['skills']) {
 
 // HakushinData character/1501.json:1334–1335. The hit tables omit the Veil.
 function extractAriaEtherVeil(skills: CharacterData['skills']) {
-  const [atk, duration] = ariaSkillValues(
+  const [atk, duration] = skillValues(
+    'Aria',
     skills.Chain,
     'Ultimate: 100% Energy',
     'Ether Veil',

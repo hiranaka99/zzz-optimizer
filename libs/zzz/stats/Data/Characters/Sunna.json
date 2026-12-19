@@ -221,5 +221,6 @@
     [8, 0.0003, 1.05, 0.4, 0.5]
   ],
   "potentialParams": [],
-  "angelicChordinationDuration": 40
+  "angelicChordinationDuration": 40,
+  "etherVeil": { "atk": 50, "duration": 40 }
 }
