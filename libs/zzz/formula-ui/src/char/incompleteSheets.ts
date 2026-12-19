@@ -60,7 +60,7 @@ export const incompleteCharSheets: Partial<
     issues: [61],
   },
   Sunna: {
-    note: 'Set Angelic Chord-ination and Ether Veils manually. Cat’s Gaze, the Additional Ability and Mindscapes 1, 4 and 6 are not modelled yet.',
+    note: 'Set Angelic Chord-ination, Ether Veils, Daydreamer’s Counterpoint, Cat’s Gaze stacks and the post-Ultimate bonus manually. Cat’s Gaze damage and Mindscape 6 are not modelled yet.',
     issues: [59],
   },
   ZhuYuan: {

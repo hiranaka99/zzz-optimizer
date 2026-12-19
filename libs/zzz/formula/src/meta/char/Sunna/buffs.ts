@@ -22,6 +22,28 @@ export const buffs = {
       name: 'etherVeil_atk',
     },
   },
+  ability_stun_: {
+    sheet: 'Sunna',
+    name: 'ability_stun_',
+    tag: {
+      et: 'display',
+      qt: 'common',
+      q: 'stun_',
+      sheet: 'Sunna',
+      name: 'ability_stun_',
+    },
+  },
+  m1_defRed_: {
+    sheet: 'Sunna',
+    name: 'm1_defRed_',
+    tag: {
+      et: 'display',
+      qt: 'common',
+      q: 'defRed_',
+      sheet: 'Sunna',
+      name: 'm1_defRed_',
+    },
+  },
   m2_atk_: {
     sheet: 'Sunna',
     name: 'm2_atk_',
@@ -31,6 +53,17 @@ export const buffs = {
       q: 'atk_',
       sheet: 'Sunna',
       name: 'm2_atk_',
+    },
+  },
+  m4_common_dmg_: {
+    sheet: 'Sunna',
+    name: 'm4_common_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'common_dmg_',
+      sheet: 'Sunna',
+      name: 'm4_common_dmg_',
     },
   },
 } as const

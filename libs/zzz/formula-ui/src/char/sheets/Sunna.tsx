@@ -7,6 +7,7 @@ import { buffFieldFor, createBaseSheet } from '../sheetUtil'
 const key: CharacterKey = 'Sunna'
 const [, ch] = trans('char', key)
 const buffField = buffFieldFor(key, Sunna.buffs)
+const dm = mappedStats.char[key]
 
 const sheet = createBaseSheet(key, {
   perSkillAbility: {
@@ -15,7 +16,7 @@ const sheet = createBaseSheet(key, {
         {
           type: 'conditional',
           conditional: {
-            label: ch('etherVeil', mappedStats.char[key].etherVeil),
+            label: ch('etherVeil', dm.etherVeil),
             metadata: Sunna.conditionals.etherVeil,
             fields: [buffField('etherVeil_atk')],
           },
@@ -28,10 +29,31 @@ const sheet = createBaseSheet(key, {
       type: 'conditional',
       conditional: {
         label: ch('angelicChordination', {
-          duration: mappedStats.char[key].core.duration,
+          duration: dm.core.duration,
         }),
         metadata: Sunna.conditionals.angelicChordination,
         fields: [buffField('core_atk')],
+      },
+    },
+  ],
+  ability: [
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('daydreamersCounterpoint', { duration: dm.ability.duration }),
+        metadata: Sunna.conditionals.daydreamersCounterpoint,
+        fields: [buffField('ability_stun_')],
+      },
+    },
+  ],
+  m1: [
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('catsGazeStacks', { duration: dm.m1.duration }),
+        badge: (_, stacks) => stacks || null,
+        metadata: Sunna.conditionals.catsGazeStacks,
+        fields: [buffField('m1_defRed_')],
       },
     },
   ],
@@ -42,6 +64,16 @@ const sheet = createBaseSheet(key, {
         label: ch('otherEtherVeil'),
         metadata: Sunna.conditionals.otherEtherVeil,
         fields: [buffField('m2_atk_')],
+      },
+    },
+  ],
+  m4: [
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('afterUltimate', { duration: dm.m4.duration }),
+        metadata: Sunna.conditionals.afterUltimate,
+        fields: [buffField('m4_common_dmg_')],
       },
     },
   ],

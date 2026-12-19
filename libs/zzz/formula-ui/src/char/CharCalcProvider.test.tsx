@@ -34,6 +34,7 @@ import {
 } from '@testing-library/react'
 import { Profiler, type ReactNode, Suspense } from 'react'
 import { expect, it, vi } from 'vitest'
+import anby from '../../../dm-localization/assets/locales/en/char_Anby_gen.json'
 import aria from '../../../dm-localization/assets/locales/en/char_Aria_gen.json'
 import remielle from '../../../dm-localization/assets/locales/en/char_Remielle_gen.json'
 import sunna from '../../../dm-localization/assets/locales/en/char_Sunna_gen.json'
@@ -412,6 +413,100 @@ it('lists Sunna’s remaining gaps after Delusion Reprise', () => {
   expect(note).not.toMatch(/Delusion Reprise/)
   expect(note).not.toMatch(/only base stats/i)
 })
+
+// ZZZ 3.4, Anby.json:7–41 and HakushinData c89ce79 character/1491.json:1654,1673,1691.
+// Lv. 1 Turbo Volt starts at 95 × 31.2%, with 50 Level Factor vs 50 DEF.
+it('keeps Sunna’s combat states and Anby’s displayed and saved hit in sync', async ({
+  onTestFinished,
+}) => {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    }
+  )
+  onTestFinished(() => {
+    vi.unstubAllGlobals()
+  })
+  await loadTeamSheets(['Anby', 'Sunna', 'Ellen'], [])
+  i18n.addResourceBundle('en', 'char_Anby_gen', anby)
+  i18n.addResourceBundle('en', 'char_Sunna_gen', sunna)
+  i18n.addResourceBundle('en', 'char_Sunna', sunnaLabels)
+  i18n.addResourceBundle('en', 'sheet', sheetLabels)
+  const storage = new SandboxStorage()
+  const { database } = setup('Anby', storage)
+  const { chars, teams } = database
+  chars.set('Anby', { level: 1, promotion: 0, core: 0, basic: 1, mindscape: 0 })
+  chars.getOrCreate('Sunna')
+  chars.getOrCreate('Ellen')
+  teams.setTeammate('Anby', 'Sunna', 0)
+  teams.setTeammate('Anby', 'Ellen', 1)
+  teams.set('Anby', { enemyDef: 50, enemyStunMultiplier: 150 })
+  teams.setFrame0('Anby', {
+    ref: { sheet: 'Anby', name: 'BasicAttackTurboVolt_0', dim: 'standardDmg' },
+    critMode: 'nonCrit',
+  })
+  teams.setFrameConditional('Anby', 0, 'enemy', 'isStunned', 'Anby', null, 1)
+
+  const counterpoint = /Daydreamer’s Counterpoint.*40s/
+  const stacks = /Cat’s Gaze stacks.*40s/
+  const ultimate = /after Sunna’s Ultimate.*60s/
+  const open = () => openSheet(storage, 'Sunna', 'Anby', <CharStatsDisplay />)
+  let state = open()
+  expect(state.view.queryByText(stacks)).toBeNull()
+  expect(state.view.queryByRole('button', { name: ultimate })).toBeNull()
+  act(() => state.database.chars.set('Sunna', { mindscape: 1 }))
+  expect(state.view.getByText(stacks)).toBeTruthy()
+  expect(state.view.queryByRole('button', { name: ultimate })).toBeNull()
+  act(() => state.database.chars.set('Sunna', { mindscape: 4 }))
+
+  const toggle = (name: RegExp) =>
+    fireEvent.click(state.view.getByRole('button', { name }))
+  const setStacks = (value: number) =>
+    fireEvent.change(state.view.getByRole('slider'), { target: { value } })
+  function check(damage: number) {
+    expect(state.score()).toBeCloseTo(damage, 6)
+    const rows = state.view
+      .getAllByText('1st-Hit')
+      .map((el) => el.closest('li')?.textContent)
+    expect(rows).toContainEqual(expect.stringContaining(valueString(damage)))
+  }
+  function reload(damage: number) {
+    check(damage)
+    state.view.unmount()
+    state = open()
+    check(damage)
+  }
+  check(22.23)
+  toggle(counterpoint)
+  reload(26.676)
+  act(() => state.database.teams.setTeammate('Anby', null, 1))
+  check(22.23)
+  act(() => state.database.teams.setTeammate('Anby', 'Ellen', 1))
+  check(26.676)
+  toggle(counterpoint)
+  setStacks(3)
+  reload(24.83798883)
+  setStacks(0)
+  toggle(ultimate)
+  reload(26.2314)
+  toggle(counterpoint)
+  setStacks(3)
+  reload(35.17059218)
+  for (const [label, value] of [
+    ['Stun DMG Multiplier increase', /30(\.0)?%/],
+    ['Enemy DEF reduction', /21(\.0)?%/],
+    ['Squad DMG Bonus', /18(\.0)?%/],
+  ] as const)
+    expect(state.view.getByText(label).closest('li')?.textContent).toMatch(
+      value
+    )
+  toggle(counterpoint)
+  setStacks(0)
+  toggle(ultimate)
+  reload(22.23)
+}, 30000)
 
 // ZZZ 3.4, HakushinData c89ce79 character/1491.json:292–293,1685,1697.
 // The first hit starts at 43.4% and gains 4 percentage points per level.
