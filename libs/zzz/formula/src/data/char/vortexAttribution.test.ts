@@ -62,6 +62,18 @@ it('lists the same Fire Vortex for the only Wind owner and Burn contributor', as
   expect(targets('Velina')).toEqual(targets('Burnice'))
 })
 
+it('keeps individual Vortex targets without summing ambiguous sources when Velina is absent', async () => {
+  const shared = await squad(['Roxy', 'Piper', 'Jane'])
+  expect(shared('Roxy')).toEqual({})
+  for (const key of ['Piper', 'Jane'] as const)
+    expect(shared(key).vortexDmgInst_physical).toBeGreaterThan(0)
+
+  const owners = await squad(['Roxy', 'Severian', 'Jane'])
+  expect(owners('Jane')).toEqual({})
+  for (const key of ['Roxy', 'Severian'] as const)
+    expect(owners(key).vortexDmgInst_physical).toBeGreaterThan(0)
+})
+
 // 3.4 tooltips_gen.json:396–399. Windswept settles the other Anomaly
 // regardless of which Wind agent owns the hit. Lumiflux cannot supply it.
 it('keeps Refringed Burn on both Vortex lists with Roxy as the Wind owner', async () => {

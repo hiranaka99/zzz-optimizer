@@ -204,10 +204,11 @@ const sheet = register(
   ),
   registerBuff(
     'ability_corruption_dmg_',
-    teamBuff.combat.buff_.ether.addWithDmgType(
-      'anomaly',
-      abilityCheck(percent(dm.ability.ether_anom_dmg_))
-    )
+    // The Ether group list excludes Catalysis, even when it settles Corruption.
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/JsonBytes/NewAbility/AvatarAbility/VivianAbility/Vivian_MathSkill.json#L34-L54
+    teamBuff.combat.buff_.ether
+      .withTag({ damageType1: 'anomaly' })
+      .add(abilityCheck(percent(dm.ability.ether_anom_dmg_)))
   ),
   registerBuff(
     'ability_corruption_disorder_dmg_',
