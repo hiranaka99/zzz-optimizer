@@ -58,6 +58,7 @@ import {
   type TagMapNodeEntry,
 } from '../util'
 import { remielleDirectDmg } from './remielleFlux'
+import { catsGaze } from './sunnaCatsGaze'
 
 type AbilityScalingType = SkillKey
 type MappedStats = Record<AbilityScalingType, Record<string, SkillParam[]>>
@@ -583,6 +584,7 @@ export function entriesForChar(data_gen: CharacterDatum): TagMapNodeEntries {
       )
     ),
     ...genericDamage(data_gen),
+    ...catsGaze(data_gen),
     // Anomaly DMG
     ...(data_gen.attribute !== 'lumiflux'
       ? customAnomalyDmg(

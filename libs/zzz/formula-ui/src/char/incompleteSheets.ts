@@ -60,7 +60,7 @@ export const incompleteCharSheets: Partial<
     issues: [61],
   },
   Sunna: {
-    note: 'Set Angelic Chord-ination, Ether Veils, Daydreamer’s Counterpoint, Cat’s Gaze stacks and the post-Ultimate bonus manually. Cat’s Gaze damage and Mindscape 6 are not modelled yet.',
+    note: 'Set Angelic Chord-ination, Ether Veils, Daydreamer’s Counterpoint, Cat’s Gaze stacks and the post-Ultimate bonus manually. Cat’s Gaze scores all three hits for Attack agents, including the Mindscape 2 upgrade. Skill-specific bonuses are excluded because the hit types are unverified. Anomaly triggers and Mindscape 6 are not modelled yet.',
     issues: [59],
   },
   ZhuYuan: {
