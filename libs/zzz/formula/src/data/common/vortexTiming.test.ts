@@ -9,6 +9,7 @@ import {
   loadFormulaSheets,
   own,
   ownBuff,
+  squadWindsweptDuration,
   type TagMapNodeEntries,
   teamData,
   withMember,
@@ -35,6 +36,8 @@ beforeAll(async () => {
       'Sunna',
       'Promeia',
       'Jane',
+      'Manato',
+      'Claret',
     ],
     []
   )
@@ -267,3 +270,28 @@ it.each([
       )
   }
 )
+
+// Wind rows 10006, 20006 and 30006 list 30000 ms, where Burn and Shock list
+// 10000 ms for their 10 s. Roxy's Additional Ability adds
+// AS_BuffAddDuration:20 to the Wind buff group for the squad once its
+// "another Attack, Rupture or Armorer" check passes.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/MonsterElementAbnormalTemplateTb.json#L148-L176
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Pryce_MathSkill.json#L245-L255
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L19402-L19415
+it.each([
+  [['Soldier11'], 30],
+  [['Soldier11', 'Manato', 'Claret'], 30],
+  [['Roxy'], 30],
+  [['Roxy', 'Anby', 'Nicole'], 30],
+  [['Roxy', 'Soldier11'], 50],
+  [['Anby', 'Roxy', 'Manato'], 50],
+  [['Nicole', 'Claret', 'Roxy'], 50],
+] as const)('gives %j a Windswept duration of %is', (members, seconds) => {
+  for (const member of members)
+    expect(
+      timingCalculator(
+        [member, ...members.filter((m) => m !== member)],
+        0
+      ).compute(squadWindsweptDuration).val
+    ).toBe(seconds)
+})

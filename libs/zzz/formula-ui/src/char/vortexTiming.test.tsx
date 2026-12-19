@@ -229,3 +229,15 @@ it('compares both application orders with the Fire Vortex Optimize target and to
   toggle()
   check('1400', '5', 1666.56)
 })
+
+// 3.4 MonsterElementAbnormalTemplateTb Wind rows (30000 ms) and Roxy's
+// Additional Ability (+20s with another Attack, Rupture or Armorer agent).
+it('shows Windswept lasting longer only while Roxy’s Additional Ability is active', () => {
+  const name = 'vortexDmgInst_ether'
+  const view = render(<Sheet members={['Nicole']} name={name} />)
+  expect(view.getByText('Windswept lasts 30s.')).toBeTruthy()
+  view.rerender(<Sheet members={['Nicole', 'Roxy']} name={name} />)
+  expect(view.getByText('Windswept lasts 30s.')).toBeTruthy()
+  view.rerender(<Sheet members={['Soldier11', 'Roxy']} />)
+  expect(view.getByText('Windswept lasts 50s.')).toBeTruthy()
+})

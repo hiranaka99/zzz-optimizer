@@ -14,7 +14,8 @@ export const { anomTimePassed } = allNumConditionals('anomaly', true, 0, 30)
 const { vortexWindsweptFirst } = allBoolConditionals('anomaly')
 
 // A single Vortex has the same clock from either member's target list.
-const { vortexElapsed, windsweptFirst, vortexExtension } = allStatics('anomaly')
+const { vortexElapsed, windsweptFirst, vortexExtension, windsweptExtension } =
+  allStatics('anomaly')
 export const { corruptionExtension } = allStatics('Aria')
 const { count } = team.common
 const anomalyOrSupport = sum(
@@ -74,8 +75,48 @@ export const vortexTiming = [
       gnawed.ifOn(mappedStats.char.Jane.core.flinch_extend_duration)
     )
   ),
+  // Pryce is Roxy's internal name. Her activation check (L245-L255) gates a
+  // squad modifier adding AS_BuffAddDuration (20, L19414 above) to buff
+  // group Wind (L501-L515). Roxy is a Stun agent, so any qualifying
+  // specialty is another squad member.
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Pryce_MathSkill.json#L245-L255
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Pryce_MathSkill.json#L501-L515
+  windsweptExtension.add(
+    cmpEq(
+      own.char.key,
+      'Roxy',
+      cmpGE(
+        sum(
+          count.withSpecialty('attack'),
+          count.withSpecialty('rupture'),
+          count.withSpecialty('armorer')
+        ),
+        1,
+        mappedStats.char.Roxy.ability.windsweptDuration
+      )
+    )
+  ),
 ]
 const squad = { et: 'team', src: null, dst: null } as const
+
+/**
+ * Windswept's duration (s) on the enemy. In CNPRODWin3.4.0 Wind is element
+ * 204 and buff 8 (Wind_System). Their rows 10006, 20006 and 30006 in
+ * MonsterElementAbnormalTemplateTb list 30000 in each trailing column, where
+ * Burn and Shock list 10000 for their 10 s.
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/MonsterElementAbnormalTemplateTb.json#L148-L176
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/MonsterElementAbnormalTemplateTb.json#L438-L466
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/MonsterElementAbnormalTemplateTb.json#L728-L756
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/MonsterElementAbnormalTemplateTb.json#L32-L89
+ *
+ * Vortex always consumes the other Anomaly, so this length never changes
+ * Vortex damage.
+ */
+const windsweptBaseDuration = 30
+export const squadWindsweptDuration = sum(
+  windsweptBaseDuration,
+  windsweptExtension.withTag(squad).max
+)
 export const squadCorruptionExtension = vortexExtension.ether.withTag(squad).max
 
 // Pheony_Talent_02 (L19822) and Kafka_MathSkill (L20297) target Self.
