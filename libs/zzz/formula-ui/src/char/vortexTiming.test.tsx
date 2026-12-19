@@ -228,6 +228,11 @@ it('compares both application orders with the Fire Vortex Optimize target and to
   check('1900', '10', 2261.76)
   toggle()
   check('1400', '5', 1666.56)
+  // 5.88 s of Burn left, as in #285 Run C.
+  const slider = view.getByRole('slider') as HTMLInputElement
+  fireEvent.change(slider, { target: { value: '4.12' } })
+  expect(slider.checkValidity()).toBe(true)
+  check('1450', '5.500', 1726.08)
 })
 
 // 3.4 MonsterElementAbnormalTemplateTb Wind rows (30000 ms) and Roxy's

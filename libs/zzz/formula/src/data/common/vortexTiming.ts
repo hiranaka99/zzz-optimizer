@@ -1,4 +1,11 @@
-import { cmpEq, cmpGE, max, prod, sum } from '@genshin-optimizer/pando/engine'
+import {
+  cmpEq,
+  cmpGE,
+  max,
+  type NumNode,
+  prod,
+  sum,
+} from '@genshin-optimizer/pando/engine'
 import { mappedStats } from '@genshin-optimizer/zzz/stats'
 import { gnawed } from '../char/janeConditionals'
 import {
@@ -10,7 +17,7 @@ import {
 } from '../util'
 import type { DisorderAttribute } from './anomaly'
 
-export const { anomTimePassed } = allNumConditionals('anomaly', true, 0, 30)
+export const { anomTimePassed } = allNumConditionals('anomaly', false, 0, 30)
 const { vortexWindsweptFirst } = allBoolConditionals('anomaly')
 
 // A single Vortex has the same clock from either member's target list.
@@ -151,10 +158,29 @@ export function vortexRemaining(
         : 0
   )
   const elapsed = vortexElapsed.withTag(squad).max
+  const remaining = max(0, sum(duration, prod(-1, elapsed)))
   return cmpGE(
     windsweptFirst.withTag(squad).max,
     1,
     duration,
-    max(0, sum(duration, prod(-1, elapsed)))
+    attribute === 'fire' ? burnTickSeconds(remaining, baseDuration) : remaining
   )
+}
+
+// ZZZ 3.4, Burn first. Run C distinguishes whole half-second ticks from
+// continuous time and whole seconds. Exact tick ordering is unmeasured.
+// https://github.com/hiranaka99/zzz-optimizer/issues/285#issuecomment-7867592577
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/BuffTemplateTb.json#L40-L75
+function burnTickSeconds(remaining: NumNode, baseDuration: number) {
+  const tick = 0.5
+  const longestBurn =
+    baseDuration +
+    mappedStats.char.Burnice.ability.duration_extension +
+    mappedStats.char.Phoenix.m2.burnDurationInc
+  // Pando has no floor operation. Select the largest whole-tick duration
+  // that fits, in seconds so the tooltip and per-second rate agree.
+  let seconds: NumNode | number = 0
+  for (let t = tick; t <= longestBurn; t += tick)
+    seconds = cmpGE(remaining, t, t, seconds)
+  return seconds
 }
