@@ -21,11 +21,6 @@ import { useTranslation } from 'react-i18next'
 
 const MAX_LOCAL_STORAGE_MB = 5
 const COLORS = {
-  activeGo: '#55aaff',
-  goDb1: '#5577ff',
-  goDb2: '#22ff55',
-  goDb3: '#ffaa55',
-  goDb4: '#ff6655',
   activeZo: '#ff2255',
   zoDb1: '#aa55ff',
   zoDb2: '#aaff55',
@@ -41,11 +36,6 @@ function measureStorage() {
     /[\u0080-\uFFFF]/.test(text) ? encoder.encode(text).byteLength : text.length
   let totalBytes = 0
   const bytesByCategory = {
-    activeGo: 0,
-    goDb1: 0,
-    goDb2: 0,
-    goDb3: 0,
-    goDb4: 0,
     activeZo: 0,
     zoDb1: 0,
     zoDb2: 0,
@@ -54,6 +44,7 @@ function measureStorage() {
   }
 
   for (const key of Object.keys(localStorage)) {
+    if (!key.startsWith('zzz_')) continue
     const size = byteLength(key) + byteLength(localStorage.getItem(key) ?? '')
     totalBytes += size
     if (key.startsWith('zzz_extraDatabase')) {
@@ -71,26 +62,8 @@ function measureStorage() {
           bytesByCategory.zoDb4 += size
           continue
       }
-    } else if (key.startsWith('zzz_')) {
-      bytesByCategory.activeZo += size
-    } else if (key.startsWith('extraDatabase')) {
-      switch (key[key.length - 1]) {
-        case '1':
-          bytesByCategory.goDb1 += size
-          continue
-        case '2':
-          bytesByCategory.goDb2 += size
-          continue
-        case '3':
-          bytesByCategory.goDb3 += size
-          continue
-        case '4':
-          bytesByCategory.goDb4 += size
-          continue
-      }
-    } else {
-      bytesByCategory.activeGo += size
     }
+    bytesByCategory.activeZo += size
   }
   const MBByCategory = objMap(bytesByCategory, (v) => v / 1024 / 1024)
   const percentByCategory = objMap(
