@@ -29,6 +29,11 @@ const anomalyOrSupport = sum(
   count.withSpecialty('anomaly'),
   count.withSpecialty('support')
 )
+const burnExtensions = {
+  Burnice: mappedStats.char.Burnice.ability.duration_extension,
+  Phoenix: mappedStats.char.Phoenix.m2.burnDurationInc,
+}
+
 // CNPRODWin3.4.0, rev 21230404. Ability configuration overrides the defaults
 // in the ability scripts. Gates follow the generated English character sheets.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json
@@ -44,7 +49,7 @@ export const vortexTiming = [
       cmpGE(
         sum(count.withSpecialty('anomaly'), count.withFaction('SonsOfCalydon')),
         3,
-        mappedStats.char.Burnice.ability.duration_extension
+        burnExtensions.Burnice
       )
     )
   ),
@@ -132,7 +137,7 @@ export const squadCorruptionExtension = vortexExtension.ether.withTag(squad).max
 const phoenixBurn = cmpEq(
   own.char.key,
   'Phoenix',
-  cmpGE(own.char.mindscape, 2, mappedStats.char.Phoenix.m2.burnDurationInc)
+  cmpGE(own.char.mindscape, 2, burnExtensions.Phoenix)
 )
 const kafkaShock = cmpEq(
   own.char.key,
@@ -173,10 +178,10 @@ export function vortexRemaining(
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/BuffTemplateTb.json#L40-L75
 function burnTickSeconds(remaining: NumNode, baseDuration: number) {
   const tick = 0.5
-  const longestBurn =
-    baseDuration +
-    mappedStats.char.Burnice.ability.duration_extension +
-    mappedStats.char.Phoenix.m2.burnDurationInc
+  const longestBurn = Object.values(burnExtensions).reduce(
+    (duration, extension) => duration + extension,
+    baseDuration
+  )
   // Pando has no floor operation. Select the largest whole-tick duration
   // that fits, in seconds so the tooltip and per-second rate agree.
   let seconds: NumNode | number = 0
