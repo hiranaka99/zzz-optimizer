@@ -41,6 +41,10 @@ import {
 
 export { anomTimePassed }
 
+// Named Anomalies such as Assault and Corruption exclude Vortex, which
+// accepts generic Anomaly DMG bonuses through its secondary damage type.
+export const primaryAnomaly = { damageType1: 'anomaly' } as const
+
 const { frostbite, windswept } = allBoolConditionals('anomaly')
 
 // Windswept belongs to the enemy. Any squad member can set it, and older
@@ -154,7 +158,10 @@ export function anomalyTeamData(
   if (
     !members.includes('Promeia') ||
     !members.some(
-      (key) => key === 'Aria' || key === 'Velina' || key === 'Remielle'
+      (key) =>
+        key === 'Aria' ||
+        key === 'Remielle' ||
+        allStats.char[key].attribute === 'wind'
     )
   )
     return []

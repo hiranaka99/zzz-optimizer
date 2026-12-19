@@ -2,6 +2,11 @@ import { discTagMapNodeEntries, wengineTagMapNodeEntries } from '../..'
 import { conditionalEntries } from '../util'
 import { squad } from './testSquad'
 
+function expectUnchangedVortex(before: number, after: number) {
+  expect(before).toBeGreaterThan(0)
+  expect(after).toBe(before)
+}
+
 // 3.4 HakushinData c89ce79: character/1261.json:2049–2053 (18%),
 // weapon/14156.json:96–99 (7%) and char_Velina_gen.json:245–246 (10%).
 // Catalysis cannot trigger M4, but an earlier Assault or Disorder can.
@@ -76,8 +81,7 @@ it('keeps Alice’s M2 Assault bonus off Physical Vortex', () => {
     8
   )
   const hit = 'vortexDmgInst_physical'
-  expect(off('Velina', hit)).toBeGreaterThan(0)
-  expect(on('Velina', hit)).toBe(off('Velina', hit))
+  expectUnchangedVortex(off('Velina', hit), on('Velina', hit))
 })
 
 // 3.4 char_Vivian_gen.json:285–293. Prophecy gives 16% to Anomaly DMG.
@@ -115,8 +119,7 @@ it('keeps Notes From the Chained on the Ice contributor', () => {
     on('Ellen', 'anomalyDmgInst') / off('Ellen', 'anomalyDmgInst')
   ).toBeCloseTo(1.16, 8)
   const hit = 'vortexDmgInst_ice'
-  expect(off('Velina', hit)).toBeGreaterThan(0)
-  expect(on('Velina', hit)).toBe(off('Velina', hit))
+  expectUnchangedVortex(off('Velina', hit), on('Velina', hit))
   expect(on('Ellen', hit)).toBe(off('Velina', hit))
 })
 
@@ -129,6 +132,5 @@ it('excludes a squad Disorder bonus even when it reaches the Wind owner', () => 
   const disorder = 'disorderDmgInst_electric'
   expect(on('Kafka', disorder) / off('Kafka', disorder)).toBeCloseTo(1.25, 8)
   const hit = 'vortexDmgInst_electric'
-  expect(off('Velina', hit)).toBeGreaterThan(0)
-  expect(on('Velina', hit)).toBe(off('Velina', hit))
+  expectUnchangedVortex(off('Velina', hit), on('Velina', hit))
 })

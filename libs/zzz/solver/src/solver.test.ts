@@ -487,6 +487,25 @@ test.each([1, 5, 10])(
   20000
 )
 
+function masteryDiscs(substats: ICachedDisc['substats'] = []) {
+  const discsBySlot = objKeyMap(allDiscSlotKeys, (slot): ICachedDisc[] => [
+    {
+      ...disc(slot, slot === '5' || slot === '6' ? 'SwingJazz' : 'AstralVoice'),
+      substats,
+    },
+  ])
+  const hp = discsBySlot['6'][0]
+  const mastery = { ...hp, id: 'mastery', mainStatKey: 'anomMas_' } as const
+  discsBySlot['6'].push(mastery)
+  const equipped = (sixth: ICachedDisc) =>
+    discsToTagMapNodeEntries(
+      allDiscSlotKeys.map((slot) =>
+        slot === '6' ? sixth : discsBySlot[slot][0]
+      )
+    )
+  return { discsBySlot, hp, mastery, equipped }
+}
+
 // 3.4 char_Aria_gen.json:216 and stats/Data/Characters/Aria.json:7–34.
 // Slot 6 S-rank +15 Mastery adds 30% (consts/src/disc.ts:96–115,141–162).
 // Both builds have the same four substats, nine rolls and 4+2 set bonuses.
@@ -502,23 +521,12 @@ test.each([
     const weapon = { ...engine, key: 'RainforestGourmet' } as const
     const members = source === key ? ([key] as const) : ([key, source] as const)
     await loadFormulaSheets(members, [weapon.key])
-    const discsBySlot = objKeyMap(allDiscSlotKeys, (slot): ICachedDisc[] => [
-      {
-        ...disc(
-          slot,
-          slot === '5' || slot === '6' ? 'SwingJazz' : 'AstralVoice'
-        ),
-        substats: [
-          { key: 'crit_', upgrades: 3 },
-          { key: 'crit_dmg_', upgrades: 2 },
-          { key: 'pen', upgrades: 2 },
-          { key: 'anomProf', upgrades: 2 },
-        ],
-      },
+    const { discsBySlot, hp, mastery, equipped } = masteryDiscs([
+      { key: 'crit_', upgrades: 3 },
+      { key: 'crit_dmg_', upgrades: 2 },
+      { key: 'pen', upgrades: 2 },
+      { key: 'anomProf', upgrades: 2 },
     ])
-    const hp = discsBySlot['6'][0]
-    const mastery = { ...hp, id: 'mastery', mainStatKey: 'anomMas_' } as const
-    discsBySlot['6'].push(mastery)
     const view = (sixth: ICachedDisc) =>
       zzzCalculatorWithEntries([
         ...teamData(members),
@@ -535,11 +543,7 @@ test.each([
         ...withMember(
           key,
           ...wengineTagMapNodeEntries(weapon),
-          ...discsToTagMapNodeEntries(
-            allDiscSlotKeys.map((slot) =>
-              slot === '6' ? sixth : discsBySlot[slot][0]
-            )
-          )
+          ...equipped(sixth)
         ),
         ...withPreset(
           'preset0',
@@ -871,12 +875,7 @@ test('Optimize scores Yuzuha’s Mastery once on both Vortex listings during Tan
   const members = ['Velina', 'Yuzuha'] as const
   const weapon = { ...engine, key: 'WeepingCradle' } as const
   await loadFormulaSheets(members, [weapon.key])
-  const discsBySlot = objKeyMap(allDiscSlotKeys, (slot) => [
-    disc(slot, slot === '5' || slot === '6' ? 'SwingJazz' : 'AstralVoice'),
-  ])
-  const hp = discsBySlot['6'][0]
-  const mastery = { ...hp, id: 'mastery', mainStatKey: 'anomMas_' } as const
-  discsBySlot['6'].push(mastery)
+  const { discsBySlot, hp, mastery, equipped } = masteryDiscs()
   const tag = Yuzuha.formulas.vortexDmgInst_physical.tag
   for (const wish of [0, 1]) {
     const view = (sixth: ICachedDisc) =>
@@ -895,11 +894,7 @@ test('Optimize scores Yuzuha’s Mastery once on both Vortex listings during Tan
         ...withMember(
           'Yuzuha',
           ...wengineTagMapNodeEntries(weapon),
-          ...discsToTagMapNodeEntries(
-            allDiscSlotKeys.map((slot) =>
-              slot === '6' ? sixth : discsBySlot[slot][0]
-            )
-          )
+          ...equipped(sixth)
         ),
         ...withPreset(
           'preset0',
