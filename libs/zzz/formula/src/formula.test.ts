@@ -4,7 +4,6 @@ import {
   read,
   setDebugMode,
 } from '@genshin-optimizer/pando/engine'
-import type { MilestoneKey, WengineKey } from '@genshin-optimizer/zzz/consts'
 import {
   allCharacterKeys,
   allDiscSetKeys,
@@ -99,15 +98,17 @@ describe('character test', () => {
 })
 
 describe('wengine test', () => {
+  // ZZZ 3.4 HakushinData weapon/13005.json and weapon/14156.json.
+  // In-game rounding: https://github.com/hiranaka99/zzz-optimizer/issues/289#issuecomment-7866370158
   it.each([
-    [0, 0, 40, 0.2],
-    [10, 0, 102.728, 0.2],
-    [10, 1, 138.416, 0.26],
-    [60, 5, 594.8, 0.5],
-  ])(
-    'Calculate wengine base stats for lvl %i, mod %i',
-    (lvl, modification, atk, substat) => {
-      const wengKey: WengineKey = 'SteamOven'
+    ['SteamOven', 0, 0, 40, 0.2],
+    ['SteamOven', 10, 0, 102, 0.2],
+    ['SteamOven', 10, 1, 138, 0.26],
+    ['SteamOven', 60, 5, 594, 0.5],
+    ['JoyauDore', 60, 5, 713, 0.6],
+  ] as const)(
+    'Calculate %s base stats for lvl %i, mod %i',
+    (key, level, modification, atk, substat) => {
       const data: TagMapNodeEntries = [
         ...withMember(
           'Anby',
@@ -124,12 +125,7 @@ describe('wengine test', () => {
             chain: 0,
             core: 0,
           }),
-          ...wengineTagMapNodeEntries({
-            key: wengKey,
-            level: lvl,
-            modification: modification as MilestoneKey,
-            phase: 1,
-          })
+          ...wengineTagMapNodeEntries({ key, level, modification, phase: 1 })
         ),
       ]
       const calc = new Calculator(keys, values, compileTagMapValues(keys, data))
@@ -139,7 +135,7 @@ describe('wengine test', () => {
         src: 'Anby',
         sheet: 'wengine',
       })
-      expect(calc.compute(wengine0.base.atk).val).toBeCloseTo(atk)
+      expect(calc.compute(wengine0.base.atk).val).toBe(atk)
       expect(calc.compute(wengine0.initial.enerRegen_).val).toBeCloseTo(substat)
     }
   )
@@ -175,6 +171,10 @@ describe('char+wengine test', () => {
     const anby = convert(ownTag, { et: 'own', src: 'Anby' })
     expect(calc.compute(anby.final.atk).val).toBeCloseTo(135)
   })
+  // Anby's 658.957 plus 475 from [Vortex] Revolver (3.4 HakushinData
+  // weapon.json, ID 12007). Only the W-Engine contribution is floored.
+  const baseAtk = 658.957 + 475
+  const finalAtk = (baseAtk * 1.2 + 25) * 1.08 + 100
   it('calculate base+initial+combat stats', () => {
     const data: TagMapNodeEntries = [
       ...withMember(
@@ -205,16 +205,16 @@ describe('char+wengine test', () => {
     ]
     const calc = new Calculator(keys, values, compileTagMapValues(keys, data))
     const anby = convert(ownTag, { et: 'own', src: 'Anby' })
-    expect(calc.compute(anby.base.atk).val).toBeCloseTo(1134.797)
-    expect(calc.compute(anby.final.atk).val).toBeCloseTo(1597.696912)
+    expect(calc.compute(anby.base.atk).val).toBeCloseTo(baseAtk)
+    expect(calc.compute(anby.final.atk).val).toBeCloseTo(finalAtk)
   })
   it.each([
-    [false, 'avg', 4464.062, 14880.20606],
-    [false, 'crit', 5261.586, 14880.20606],
-    [false, 'nonCrit', 2071.49, 14880.20606],
-    [true, 'avg', 6696.093, 22320.30908],
-    [true, 'crit', 7892.378, 22320.30908],
-    [true, 'nonCrit', 3107.236, 22320.30908],
+    [false, 'avg', 4461.02, 14870.067],
+    [false, 'crit', 5258.001, 14870.067],
+    [false, 'nonCrit', 2070.079, 14870.067],
+    [true, 'avg', 6691.53, 22305.1],
+    [true, 'crit', 7887, 22305.1],
+    [true, 'nonCrit', 3105.119, 22305.1],
   ])(
     'calculate standard+anomaly damage, stunned: %o, critMode: %s',
     (isStunned, critMode, expectedStandardDmg, expectedAnomalyDmg) => {
@@ -268,8 +268,8 @@ describe('char+wengine test', () => {
       ]
       const calc = new Calculator(keys, values, compileTagMapValues(keys, data))
       const anby = convert(ownTag, { et: 'own', src: 'Anby' })
-      expect(calc.compute(anby.base.atk).val).toBeCloseTo(1134.797)
-      expect(calc.compute(anby.final.atk).val).toBeCloseTo(1597.696912)
+      expect(calc.compute(anby.base.atk).val).toBeCloseTo(baseAtk)
+      expect(calc.compute(anby.final.atk).val).toBeCloseTo(finalAtk)
 
       expect(
         calc.withTag({ src: 'Anby', dst: 'Anby' }).compute(

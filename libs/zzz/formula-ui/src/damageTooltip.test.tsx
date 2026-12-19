@@ -136,6 +136,7 @@ function rowNamed(rows: string[], name: string) {
 }
 
 // Anby Lv60 with Steam Oven, plus PEN 27, Physical DMG 30% and CRIT Rate 16.8%
+// ATK = 658.957 + 594 (3.4 Anby.json and HakushinData weapon.json, ID 13005).
 const anbyBuild: TagMapNodeEntries = [
   ...wengineTagMapNodeEntries({
     key: 'SteamOven',
@@ -153,10 +154,10 @@ describe('damage tooltip of a Basic Attack hit', () => {
   it('shows every factor, including those equal to 1, each with its row', () => {
     const { headline, rows } = tooltip('Anby', basicHit, { member: anbyBuild })
     expect(headline).toBe(
-      'Base DMG 791.12 × CRIT Multiplier 1.109 × DMG Bonus Multiplier 1.300 × Buff Multiplier 1.000 × RES Multiplier 1.000 × DMG Taken Multiplier 1.000 × Stun DMG Multiplier 1.000 × Direct DMG Multiplier 1.000 × DEF Multiplier 0.462'
+      'Base DMG 790.62 × CRIT Multiplier 1.109 × DMG Bonus Multiplier 1.300 × Buff Multiplier 1.000 × RES Multiplier 1.000 × DMG Taken Multiplier 1.000 × Stun DMG Multiplier 1.000 × Direct DMG Multiplier 1.000 × DEF Multiplier 0.462'
     )
     expect(rows).toEqual([
-      'Base DMG 791.12 := Final ATK 1253.8 × DMG Multiplier 63.1%',
+      'Base DMG 790.62 := Final ATK 1253.0 × DMG Multiplier 63.1%',
       'DMG Multiplier 63.1% := Base 31.2% + Growth 2.9% × (Basic Attack Level 12 − 1)',
       'CRIT Multiplier 1.109 := 1 + CRIT Rate 21.8% × CRIT DMG 50%',
       'DMG Bonus Multiplier 1.300 := 1 + Physical Basic DMG Bonus 30%',
@@ -236,7 +237,7 @@ describe('damage tooltip of an Anomaly hit', () => {
       member: anbyBuild,
     })
     expect(headline).toBe(
-      'Base DMG 1567.2 × Anomaly Base DMG Multiplier 1.000 × Anomaly CRIT Multiplier 1.000 × DMG Bonus Multiplier 1.000 × Buff Multiplier 1.000 × RES Multiplier 1.000 × DMG Taken Multiplier 1.000 × Stun DMG Multiplier 1.000 × DEF Multiplier 0.462 × AP Multiplier 0.930 × Anomaly Level Multiplier 2.000'
+      'Base DMG 1566.2 × Anomaly Base DMG Multiplier 1.000 × Anomaly CRIT Multiplier 1.000 × DMG Bonus Multiplier 1.000 × Buff Multiplier 1.000 × RES Multiplier 1.000 × DMG Taken Multiplier 1.000 × Stun DMG Multiplier 1.000 × DEF Multiplier 0.462 × AP Multiplier 0.930 × Anomaly Level Multiplier 2.000'
     )
     expect(rowNamed(rows, 'AP Multiplier')).toBe(
       'AP Multiplier 0.930 := Anomaly Proficiency 93 / 100'
@@ -370,9 +371,9 @@ describe('Derived DMG tooltip', () => {
 })
 
 describe('damage values', () => {
-  // The values before the damage tooltip showed every multiplier (#93)
+  // Baseline from #93, updated for floored Steam Oven Base ATK (#289).
   it.each([
-    ['Anby', basicHit, { member: anbyBuild }, 526.5137095915329],
+    ['Anby', basicHit, { member: anbyBuild }, 526.1777505758121],
     [
       'Anby',
       basicHit,
@@ -385,9 +386,9 @@ describe('damage values', () => {
           enemyDebuff.common.dmgRed_.add(0.15),
         ],
       },
-      690.2594732744997,
+      689.8190310048896,
     ],
-    ['Anby', 'anomalyDmgInst', { member: anbyBuild }, 1345.6384359593023],
+    ['Anby', 'anomalyDmgInst', { member: anbyBuild }, 1344.7798080523257],
     ['Yixuan', 'BasicAttackCirrusStrike_0:sheerDmg', {}, 1109.314875926],
     ['Sunbringer', 'BasicAttackThornbreak_0:sharpDmg', {}, 591.3779099677644],
     [
@@ -508,13 +509,13 @@ describe('Base DMG for hand-built hits', () => {
       'anomalyDmgInst',
       ownBuff.combat.anomEffect_.add(0.25),
       '(1 + Anomaly Effect Strength 25%)',
-      1682.0480449491279,
+      1680.9747600654068,
     ],
     [
       'abloomDmgInst',
       ownBuff.combat.anom_mv_mult_.electric.addWithDmgType('abloom', 0.75),
       'Anomaly Damage Multiplier 0.750',
-      1009.2288269694768,
+      1008.5848560392443,
     ],
   ] as const)(
     'keeps the modifier of %s separate',
@@ -523,7 +524,7 @@ describe('Base DMG for hand-built hits', () => {
         member: [...anbyBuild, ...[modifier].flat()],
       })
       expect(rowNamed(rows, 'Base DMG')).toContain(
-        ` := DMG Multiplier 125% × Final ATK 1253.8 × ${factor}`
+        ` := DMG Multiplier 125% × Final ATK 1253.0 × ${factor}`
       )
       expect(value).toBeCloseTo(expected, 9)
     }
