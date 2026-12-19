@@ -97,23 +97,14 @@ export function getCharactersData(
 
 // ZZZ 3.4, HakushinData c89ce79 character/1491.json:700–701.
 function extractAngelicChordinationDuration(skills: CharacterData['skills']) {
-  const sources = skills.Special.Description.filter(
-    (desc) =>
-      desc.Name === 'EX Special Attack: Bubblegum Barrage' &&
-      desc.Desc &&
-      filterUnbuffedKits(desc)
+  const [duration] = skillValues(
+    'Sunna',
+    skills.Special,
+    'EX Special Attack: Bubblegum Barrage',
+    'Angelic Chord-ination duration',
+    /all Agents in the squad gain Angelic Chord-ination for (\d+)s\./g
   )
-  const text = sources[0]?.Desc?.replace(/<[^>]+>/g, '') ?? ''
-  const matches = [
-    ...text.matchAll(
-      /all Agents in the squad gain Angelic Chord-ination for (\d+)s\./g
-    ),
-  ]
-  if (sources.length !== 1 || matches.length !== 1)
-    throw new Error(
-      'Sunna: missing or ambiguous Angelic Chord-ination duration'
-    )
-  return Number(matches[0][1])
+  return duration
 }
 
 // ZZZ 3.4, HakushinData c89ce79 character/1491.json:705–706.
@@ -144,7 +135,7 @@ function skillValues(
   const matches = [...text.matchAll(pattern)]
   if (sources.length !== 1 || matches.length !== 1)
     throw new Error(`${key}: missing or ambiguous ${effect} in ${name}`)
-  return [Number(matches[0][1]), Number(matches[0][2])] as const
+  return matches[0].slice(1).map(Number)
 }
 
 // ZZZ 3.4, HakushinData c89ce79 character/1501.json, Basic Attack: Perfect Pitch.

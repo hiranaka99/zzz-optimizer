@@ -25,7 +25,11 @@ import {
   teamBuff,
 } from '../../util'
 import { focused, focusedGazeBonus } from '../sunnaCatsGaze'
-import { entriesForChar, registerAllDmgDazeAndAnom } from '../util'
+import {
+  enemyStunned,
+  entriesForChar,
+  registerAllDmgDazeAndAnom,
+} from '../util'
 
 const key: CharacterKey = 'Sunna'
 const data_gen = allStats.char[key]
@@ -76,7 +80,13 @@ const counterpoint = cmpGE(
     team.common.count.withFaction(data_gen.faction)
   ),
   2,
-  daydreamersCounterpoint.ifOn(percent(dm.ability.stun_))
+  // Apply the saved debuff only during Stun (#331). This manual model
+  // does not snapshot Veil Vulnerability on entry (HakushinData c89ce79,
+  // character/1431.json:2572).
+  // https://github.com/hiranaka99/zzz-optimizer/issues/59#issuecomment-7875687662
+  daydreamersCounterpoint.ifOn(
+    cmpGE(enemyStunned(key), 1, percent(dm.ability.stun_))
+  )
 )
 
 const sheet = register(

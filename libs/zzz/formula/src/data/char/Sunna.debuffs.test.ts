@@ -36,6 +36,34 @@ it.each([
   }
 )
 
+// #331 requires no extra damage outside Stun, even when the hit reads
+// the Stun DMG Multiplier through Veil Vulnerability.
+it.each([
+  [0, 1],
+  [1, 1.8 / 1.5],
+])(
+  'Counterpoint on a Veil Vulnerability hit with Stunned set to %i',
+  (stunned, ratio) => {
+    const trigger = 'YeShunguang'
+    const damage = (applied: number) =>
+      squad(
+        [
+          { key: trigger },
+          { key, conds: { daydreamersCounterpoint: applied } },
+        ],
+        [conditionalEntries('enemy', trigger, null)('isStunned', stunned)]
+      ).formula(
+        trigger,
+        'BasicAttackEnlightenedMindSplittingCurrents_0:standardDmg'
+      )
+    expect(damage(1) / damage(0)).toBeCloseTo(ratio, 6)
+  }
+)
+
+function withAnby(mindscape: number, conds?: Record<string, number>) {
+  return squad([{ key, mindscape, conds }, { key: 'Anby' }])
+}
+
 // HakushinData c89ce79 character/1491.json:1673. At Lv60, 794 Level
 // Factor against the fixture’s 953 DEF (common/dmg.ts and testSquad.ts).
 it.each([
@@ -49,10 +77,8 @@ it.each([
 ])(
   'at M%i with %i Cat’s Gaze stacks, reduces DEF for the squad',
   (mindscape, stacks, reduction) => {
-    const build = (conds?: Record<string, number>) =>
-      squad([{ key, mindscape, conds }, { key: 'Anby' }])
-    const off = build()
-    const on = build({ catsGazeStacks: stacks })
+    const off = withAnby(mindscape)
+    const on = withAnby(mindscape, { catsGazeStacks: stacks })
     expect(off.calc.compute(enemy.common.defRed_).val).toBe(0)
     expect(on.calc.compute(enemy.common.defRed_).val).toBeCloseTo(reduction)
     const ratio = (794 + 953) / (794 + 953 * (1 - reduction))
@@ -71,10 +97,8 @@ it.each([
 ])(
   'at M%i, grants the post-Ultimate DMG Bonus to Sunna and Anby',
   (mindscape, bonus) => {
-    const build = (conds?: Record<string, number>) =>
-      squad([{ key, mindscape, conds }, { key: 'Anby' }])
-    const off = build()
-    const on = build({ afterUltimate: 1 })
+    const off = withAnby(mindscape)
+    const on = withAnby(mindscape, { afterUltimate: 1 })
     for (const member of [key, 'Anby'] as const) {
       expect(
         on.final(member, 'common_dmg_') - off.final(member, 'common_dmg_')

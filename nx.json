@@ -117,7 +117,8 @@
         "libs/zzz/assets/tsconfig*.json",
         "libs/zzz/db/tsconfig*.json",
         "libs/zzz/formula/tsconfig*.json",
-        "libs/zzz/formula-ui/tsconfig*.json"
+        "libs/zzz/formula-ui/tsconfig*.json",
+        "libs/zzz/page-optimize/tsconfig*.json"
       ]
     },
     {

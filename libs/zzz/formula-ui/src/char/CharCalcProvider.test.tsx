@@ -33,7 +33,7 @@ import {
   waitFor,
 } from '@testing-library/react'
 import { Profiler, type ReactNode, Suspense } from 'react'
-import { expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import anby from '../../../dm-localization/assets/locales/en/char_Anby_gen.json'
 import aria from '../../../dm-localization/assets/locales/en/char_Aria_gen.json'
 import remielle from '../../../dm-localization/assets/locales/en/char_Remielle_gen.json'
@@ -57,6 +57,19 @@ import { CharStatsDisplay } from './CharStatsDisplay'
 import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
 import { incompleteCharSheets } from './incompleteSheets'
 import { useLuminizeTargetNotices } from './OrdinaryLuminizeStatus'
+
+beforeAll(() => {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    }
+  )
+})
+afterAll(() => {
+  vi.unstubAllGlobals()
+})
 
 function setup(
   key: CharacterKey = 'Anby',
@@ -212,43 +225,41 @@ it('keeps Fire and additive Disorder bonuses on Sunbringer’s Optimize target',
 // 50 ATK for 30s and replaces the previous instance when reactivated.
 // Sunna.json:7–34 and HakushinData c89ce79 character/1491.json:701,1569.
 // Lv. 1 with no equipment or Core upgrades grants 30% of 108 ATK.
-it.for([
-  ['Aria', 'Aria', 50],
-  ['Aria', 'Anby', 50],
-  ['Sunna', 'Sunna', 32.4],
-  ['Sunna', 'Anby', 32.4],
+const squadBuffs = {
+  Aria: {
+    labels: ariaLabels,
+    generated: aria,
+    grant: 50,
+    grantLabel: undefined,
+    control: /Ether Veil: Delusion Reprise.*50.*ATK.*30s/,
+  },
+  Sunna: {
+    labels: sunnaLabels,
+    generated: sunna,
+    grant: 32.4,
+    grantLabel: 'Squad ATK from Sunna’s initial ATK',
+    control: /Angelic Chord-ination.*40s/,
+  },
+}
+it.each([
+  ['Aria', 'Aria'],
+  ['Aria', 'Anby'],
+  ['Sunna', 'Sunna'],
+  ['Sunna', 'Anby'],
 ] as const)(
   'keeps %s’s squad buff in sync with the saved Optimize ATK target for %s',
   { timeout: 20000 },
-  async ([source, key, grant], { onTestFinished }) => {
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        observe() {}
-        disconnect() {}
-      }
-    )
-    onTestFinished(() => {
-      vi.unstubAllGlobals()
-    })
+  async (source, key) => {
+    const { labels, generated, grant, grantLabel, control } = squadBuffs[source]
     await loadTeamSheets([source, 'Anby'], [])
-    i18n.addResourceBundle(
-      'en',
-      `char_${source}`,
-      source === 'Aria' ? ariaLabels : sunnaLabels
-    )
-    i18n.addResourceBundle(
-      'en',
-      `char_${source}_gen`,
-      source === 'Aria' ? aria : sunna
-    )
+    i18n.addResourceBundle('en', `char_${source}`, labels)
+    i18n.addResourceBundle('en', `char_${source}_gen`, generated)
     i18n.addResourceBundle('en', 'sheet', sheetLabels)
     const storage = new SandboxStorage()
     const mate = key === source ? 'Anby' : source
     const { database } = setup(key, storage)
     database.chars.getOrCreate(mate)
-    if (source === 'Sunna')
-      database.chars.set(source, { level: 1, promotion: 0, core: 0 })
+    database.chars.set(source, { level: 1, promotion: 0, core: 0 })
     database.teams.setTeammate(key, mate, 0)
     database.teams.setFrame0(key, {
       ref: { sheet: 'stat', name: 'atk', dim: 'final' },
@@ -258,21 +269,13 @@ it.for([
       const { view } = openSheet(storage, source, key, <CharStatsDisplay />)
       return {
         checkGrant() {
-          if (source === 'Sunna')
+          if (grantLabel)
             expect(
-              view.getByText('Squad ATK from Sunna’s initial ATK').closest('li')
-                ?.textContent
+              view.getByText(grantLabel).closest('li')?.textContent
             ).toContain(valueString(grant))
         },
         toggle: () =>
-          fireEvent.click(
-            view.getByRole('button', {
-              name:
-                source === 'Aria'
-                  ? /Ether Veil: Delusion Reprise.*50.*ATK.*30s/
-                  : /Angelic Chord-ination.*40s/,
-            })
-          ),
+          fireEvent.click(view.getByRole('button', { name: control })),
         score() {
           const value = Number(view.getByRole('status').textContent)
           expect(value).toBeGreaterThan(0)
@@ -324,17 +327,7 @@ async function veilSquad() {
 // ZZZ 3.4, HakushinData c89ce79 character/1491.json:706, 1501.json:1335.
 it('shows only one Delusion Reprise grant on the squad and saved ATK target', {
   timeout: 20000,
-}, async ({ onTestFinished }) => {
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    }
-  )
-  onTestFinished(() => {
-    vi.unstubAllGlobals()
-  })
+}, async () => {
   const { storage } = await veilSquad()
   const open = () =>
     openSheet(storage, 'Sunna', 'Anby', <CharStatsDisplay />, 'Aria')
@@ -419,19 +412,7 @@ it('explains which Cat’s Gaze bonuses and trigger mechanics remain unmodelled'
 
 // ZZZ 3.4, Anby.json:7–41 and HakushinData c89ce79 character/1491.json:1654,1673,1691.
 // Lv. 1 Turbo Volt starts at 95 × 31.2%, with 50 Level Factor vs 50 DEF.
-it('keeps Sunna’s combat states and Anby’s displayed and saved hit in sync', async ({
-  onTestFinished,
-}) => {
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    }
-  )
-  onTestFinished(() => {
-    vi.unstubAllGlobals()
-  })
+it('keeps Sunna’s combat states and Anby’s displayed and saved hit in sync', async () => {
   await loadTeamSheets(['Anby', 'Sunna', 'Ellen'], [])
   i18n.addResourceBundle('en', 'char_Anby_gen', anby)
   i18n.addResourceBundle('en', 'char_Sunna_gen', sunna)
@@ -561,19 +542,7 @@ function useCatsGazeTarget(key: CharacterKey) {
 
 // 3.4 Sunna.json:7–34 and HakushinData c89ce79 character/1491.json:1569,1679,1703.
 // Lv1 Core 0, 108 initial ATK gives 3.24% extra CRIT DMG.
-it('suspends and restores Sunna’s saved Cat’s Gaze with Focused Creation!', async ({
-  onTestFinished,
-}) => {
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    }
-  )
-  onTestFinished(() => {
-    vi.unstubAllGlobals()
-  })
+it('suspends and restores Sunna’s saved Cat’s Gaze with Focused Creation!', async () => {
   const key = 'Sunna'
   await loadTeamSheets([key, 'Piper'], [])
   i18n.addResourceBundle('en', 'char_Sunna_gen', sunna)
@@ -1393,19 +1362,7 @@ function openSheet(
 // 3.4 Aria.json and Anby.json:7–34, char_Aria_gen.json:138–141,217,232–240.
 // ZenlessData e3945772 AbilityConfigTemplateTb 15011401/2 and BuffTemplateTb
 // Ether_System / Electric_System. 151 Mastery gives 50.5% rate at 25% DMG.
-it('saves Moment independently of Veil and matches Abloom on the sheet and in Optimize', async ({
-  onTestFinished,
-}) => {
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    }
-  )
-  onTestFinished(() => {
-    vi.unstubAllGlobals()
-  })
+it('saves Moment independently of Veil and matches Abloom on the sheet and in Optimize', async () => {
   await loadTeamSheets(['Aria', 'Anby'], [])
   i18n.addResourceBundle('en', 'char_Aria', ariaLabels)
   i18n.addResourceBundle('en', 'char_Aria_gen', aria)
@@ -1499,19 +1456,7 @@ it('saves Moment independently of Veil and matches Abloom on the sheet and in Op
 // 3.4 Aria.json:7–34, char_Aria_gen.json:216 and ZenlessData e3945772
 // Aria_UniqueSkill.json:123–135,443–515. At Core F, 151 initial Mastery
 // contributes 415.25% of Ether_System (BuffTemplateTb.json, 62.5% ATK).
-it('reloads one Perfect Pitch Abloom in Optimize and shows its source, share and damage', async ({
-  onTestFinished,
-}) => {
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    }
-  )
-  onTestFinished(() => {
-    vi.unstubAllGlobals()
-  })
+it('reloads one Perfect Pitch Abloom in Optimize and shows its source, share and damage', async () => {
   await loadTeamSheets(['Aria', 'Anby', 'Anton', 'Billy'], [])
   i18n.addResourceBundle('en', 'char_Aria', ariaLabels)
   i18n.addResourceBundle('en', 'char_Aria_gen', aria)
@@ -1645,19 +1590,7 @@ it('reloads one Perfect Pitch Abloom in Optimize and shows its source, share and
   expect(score.result.current).toBeCloseTo(tick * 6.3525 * 1.75, 6)
 }, 20000)
 
-it('keeps saved ordinary Luminize targets in sync with the sheet after a legacy reload', async ({
-  onTestFinished,
-}) => {
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    }
-  )
-  onTestFinished(() => {
-    vi.unstubAllGlobals()
-  })
+it('keeps saved ordinary Luminize targets in sync with the sheet after a legacy reload', async () => {
   await loadTeamSheets(['Remielle', 'Jane', 'Yanagi'], [])
   i18n.addResourceBundle('en', 'char_Remielle', english)
   i18n.addResourceBundle('en', 'char_Remielle_gen', remielle)

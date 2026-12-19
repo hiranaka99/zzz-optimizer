@@ -13,9 +13,6 @@ import {
   allBoolConditionals,
   customDmg,
   enemyDebuff,
-  member0,
-  member1,
-  member2,
   own,
   ownBuff,
   percent,
@@ -27,6 +24,7 @@ import {
 } from '../../util'
 import {
   dmgDazeAndAnomOverride,
+  enemyStunned,
   entriesForChar,
   getBaseTag,
   registerAllDmgDazeAndAnom,
@@ -44,15 +42,6 @@ const { tigers_roar, tigers_roar_hit, chain_hit } = allBoolConditionals(key)
 const attackOrRuptureCount = sum(
   team.common.count.withSpecialty('attack'),
   team.common.count.withSpecialty('rupture')
-)
-// The optimizer stores Stun on the agent being optimized. Check it here too,
-// since Veil Vulnerability reads the multiplier even outside Stun.
-const enemyStunned = max(
-  ...[member0, member1, member2].map(
-    (member) =>
-      member.withTag({ sheet: 'enemy', qt: 'cond', q: 'isStunned', dst: key })
-        .max
-  )
 )
 
 function cappedInitialAtkBonus(
@@ -223,7 +212,7 @@ const sheet = register(
     'ability_stun_',
     enemyDebuff.common.stun_.add(
       cmpGE(
-        min(char.potential, attackOrRuptureCount, enemyStunned),
+        min(char.potential, attackOrRuptureCount, enemyStunned(key)),
         1,
         tigers_roar_hit.ifOn(percent(dm.ability.stun_))
       )
