@@ -17,12 +17,14 @@ import {
   member1,
   member2,
   own,
+  ownBuff,
   percent,
   register,
   registerBuff,
   team,
   teamBuff,
 } from '../../util'
+import { focused, focusedGazeBonus } from '../sunnaCatsGaze'
 import { entriesForChar, registerAllDmgDazeAndAnom } from '../util'
 
 const key: CharacterKey = 'Sunna'
@@ -56,6 +58,13 @@ const inVeil = max(ariaVeil, etherVeil.ifOn(1), otherEtherVeil.ifOn(1))
 const coreAtk = min(
   subscript(own.char.core, dm.core.max_atk),
   prod(own.initial.atk, percent(subscript(own.char.core, dm.core.atk_)))
+)
+
+// Focused Creation! reads property(Attack) and forces CRIT on Sunna’s hits.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/Data/_unsorted/Summer_Talent_04.json#L66-L134
+const focusedCritDmg = min(
+  percent(dm.m6.max_crit_dmg_),
+  prod(own.initial.atk, percent(dm.m6.crit_dmg_per_atk_))
 )
 
 // Sunna counts once for her faction. A hit inside Delusion Reprise refreshes
@@ -114,6 +123,19 @@ const sheet = register(
         afterUltimate.ifOn(percent(dm.m4.common_dmg_))
       )
     )
+  ),
+  ownBuff.common.guaranteedCrit.add(focused),
+  registerBuff(
+    'm6_crit_dmg_',
+    ownBuff.combat.crit_dmg_.add(prod(focused, focusedCritDmg))
+  ),
+  // Display the squad bonus here. Only the named hits in catsGaze apply it.
+  registerBuff(
+    'm6_catsGazeDmg_',
+    teamBuff.combat.common_dmg_.add(focusedGazeBonus),
+    cmpGE(own.char.mindscape, 6, 'infer', ''),
+    true,
+    false
   )
 )
 export default sheet

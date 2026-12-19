@@ -20,5 +20,6 @@ export const conditionals = {
     type: 'bool',
   },
   etherVeil: { sheet: 'Sunna', name: 'etherVeil', type: 'bool' },
+  focusedCreation: { sheet: 'Sunna', name: 'focusedCreation', type: 'bool' },
   otherEtherVeil: { sheet: 'Sunna', name: 'otherEtherVeil', type: 'bool' },
 } as const

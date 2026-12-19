@@ -408,12 +408,13 @@ it('shows Sunna’s M2 ATK from another Veil or Aria and ignores locked saved se
   expect(shared.view.getByText('10%')).toBeTruthy()
 })
 
-it('lists Sunna’s remaining gaps after Delusion Reprise', () => {
+it('explains which Cat’s Gaze bonuses and trigger mechanics remain unmodelled', () => {
   const note = incompleteCharSheets.Sunna?.note
-  expect(note).toMatch(/Cat’s Gaze/)
-  expect(note).toMatch(/Attack and Anomaly/)
-  expect(note).not.toMatch(/Delusion Reprise/)
-  expect(note).not.toMatch(/only base stats/i)
+  expect(note).toMatch(/Focused Creation!/)
+  expect(note).toMatch(/skill-specific bonuses/i)
+  expect(note).toMatch(/unverified/)
+  expect(note).toMatch(/Claw Sharpener/)
+  expect(note).not.toMatch(/Mindscape 6 is not modelled|only base stats/i)
 })
 
 // ZZZ 3.4, Anby.json:7–41 and HakushinData c89ce79 character/1491.json:1654,1673,1691.
@@ -548,8 +549,113 @@ it('keeps Sunna’s saved Mischief Meteor Hammer hit through M3 and M5', async (
   }
 })
 
+function useCatsGazeTarget(key: CharacterKey) {
+  return {
+    ...useResolvedOptTarget(),
+    score: useEquippedOptTargetValue(),
+    options: useCharCatalogRows(key, useZzzCalcContext())
+      .rows.map(refFromJoinedRow)
+      .filter((ref) => ref?.name === 'catsGaze'),
+  }
+}
+
+// 3.4 Sunna.json:7–34 and HakushinData c89ce79 character/1491.json:1569,1679,1703.
+// Lv1 Core 0, 108 initial ATK gives 3.24% extra CRIT DMG.
+it('suspends and restores Sunna’s saved Cat’s Gaze with Focused Creation!', async ({
+  onTestFinished,
+}) => {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    }
+  )
+  onTestFinished(() => {
+    vi.unstubAllGlobals()
+  })
+  const key = 'Sunna'
+  await loadTeamSheets([key, 'Piper'], [])
+  i18n.addResourceBundle('en', 'char_Sunna_gen', sunna)
+  i18n.addResourceBundle('en', 'char_Sunna', sunnaLabels)
+  i18n.addResourceBundle('en', 'sheet', sheetLabels)
+  const storage = new SandboxStorage()
+  const { database } = setup(key, storage)
+  database.chars.set(key, { level: 1, promotion: 0, core: 0, mindscape: 6 })
+  database.chars.getOrCreate('Piper')
+  database.teams.setTeammate(key, 'Piper', 0)
+  database.teams.set(key, { enemyDef: 0 })
+  database.teams.setFrame0(key, { critMode: 'nonCrit' })
+  const ref = { sheet: key, name: 'catsGaze', dim: 'standardDmg' } as const
+  const control = { name: /Focused Creation!.*8s.*EX Special/ }
+  const expected = 108 * 3.5 * 1.5324 * 1.5
+  function open() {
+    const sheet = openSheet(storage, key, key, <CharStatsDisplay />)
+    const hook = renderHook(() => useCatsGazeTarget(key), {
+      wrapper: sheet.wrapper,
+    })
+    return {
+      ...sheet,
+      target: hook.result,
+      close() {
+        sheet.view.unmount()
+        hook.unmount()
+      },
+    }
+  }
+  let state = open()
+  function reload(mindscape?: number) {
+    state.close()
+    if (mindscape !== undefined) state.database.chars.set(key, { mindscape })
+    state = open()
+  }
+  const toggle = () => fireEvent.click(state.view.getByRole('button', control))
+  function check(active: boolean) {
+    const { current } = state.target
+    expect(current.ref).toEqual(ref)
+    expect(current.options).toEqual(active ? [ref] : [])
+    const row = state.view.queryByText('Cat’s Gaze')
+    if (active) {
+      expect(current.score).toBeCloseTo(expected)
+      expect(row?.closest('li')?.textContent).toContain(valueString(expected))
+    } else {
+      expect(current.tag).toBeUndefined()
+      expect(current.score).toBeUndefined()
+      expect(row).toBeNull()
+    }
+  }
+  expect(state.target.current.options).toEqual([])
+  toggle()
+  const choice = state.target.current.options[0]!
+  expect(choice).toEqual(ref)
+  const picker = render(<OptTargetSelectedLabel formulaRef={choice} />, {
+    wrapper: state.wrapper,
+  })
+  expect(picker.container.textContent).toContain('Cat’s Gaze')
+  picker.unmount()
+  act(() => state.database.teams.setFrame0(key, { ref: choice }))
+  check(true)
+  expect(
+    state.view.getByText('Sunna’s CRIT DMG from initial ATK').closest('li')
+      ?.textContent
+  ).toMatch(/3\.2\d?%/)
+  reload()
+  check(true)
+  toggle()
+  check(false)
+  reload()
+  check(false)
+  toggle()
+  check(true)
+  reload(5)
+  expect(state.view.queryByRole('button', control)).toBeNull()
+  check(false)
+  reload(6)
+  check(true)
+}, 30000)
+
 // 3.4 stats/Data/Characters/{Soldier11,Piper,Remielle,Sunna}.json:1–34 and HakushinData
-// c89ce79 character/1491.json:1569,1679. Lv1 Core 0, no gear, zero enemy DEF.
+// c89ce79 character/1491.json:1569,1679,1703. Lv1 Core 0, no gear, zero enemy DEF.
 it.each([
   ['Soldier11', 'Piper', 128, 3.5, 'fire'],
   ['Piper', 'Soldier11', 109, 5.4, 'physical'],
@@ -586,16 +692,9 @@ it.each([
 
     function open() {
       const { wrapper, database } = setup(key, storage)
-      const { result, unmount } = renderHook(
-        () => ({
-          ...useResolvedOptTarget(),
-          score: useEquippedOptTargetValue(),
-          options: useCharCatalogRows(key, useZzzCalcContext())
-            .rows.map(refFromJoinedRow)
-            .filter((ref) => ref?.name === 'catsGaze'),
-        }),
-        { wrapper }
-      )
+      const { result, unmount } = renderHook(() => useCatsGazeTarget(key), {
+        wrapper,
+      })
       return { result, unmount, teams: database.teams, wrapper }
     }
     const first = open()
@@ -615,6 +714,26 @@ it.each([
     expect(first.result.current.score).toBeCloseTo(expected)
     picker.unmount()
     first.unmount()
+
+    database.chars.set('Sunna', { mindscape: 6 })
+    const teammate = openSheet(storage, 'Sunna', key)
+    const toggleFocus = () =>
+      fireEvent.click(
+        teammate.view.getByRole('button', { name: /Focused Creation!/ })
+      )
+    toggleFocus()
+    expect(teammate.score()).toBeCloseTo(expected * 1.5)
+    expect(
+      teammate.view
+        .getByText('Squad DMG Bonus for Cat’s Gaze only')
+        .closest('li')?.textContent
+    ).toMatch(/50(\.0)?%/)
+    expect(
+      teammate.view.queryByText('Sunna’s CRIT DMG from initial ATK')
+    ).toBeNull()
+    toggleFocus()
+    expect(teammate.score()).toBeCloseTo(expected)
+    teammate.view.unmount()
 
     const { result, teams, wrapper } = open()
     const sheet = render(
@@ -1262,6 +1381,7 @@ function openSheet(
   const view = render(<Comparison />, { wrapper })
   return {
     view,
+    wrapper,
     database,
     score() {
       const value = view.getByRole('status').textContent

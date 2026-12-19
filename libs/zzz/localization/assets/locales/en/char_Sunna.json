@@ -11,5 +11,8 @@
   "catsGazeStacks": "Active Cat’s Gaze stacks ({{duration}}s each)",
   "m1_defRed_": "Enemy DEF reduction",
   "afterUltimate": "Squad DMG bonus after Sunna’s Ultimate ({{duration}}s)",
-  "m4_common_dmg_": "Squad DMG Bonus"
+  "m4_common_dmg_": "Squad DMG Bonus",
+  "focusedCreation": "Focused Creation! active ({{duration}}s after an EX Special Attack, Sunna’s attacks always CRIT)",
+  "m6_crit_dmg_": "Sunna’s CRIT DMG from initial ATK",
+  "m6_catsGazeDmg_": "Squad DMG Bonus for Cat’s Gaze only"
 }

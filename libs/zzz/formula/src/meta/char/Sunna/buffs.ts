@@ -66,4 +66,26 @@ export const buffs = {
       name: 'm4_common_dmg_',
     },
   },
+  m6_crit_dmg_: {
+    sheet: 'Sunna',
+    name: 'm6_crit_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'crit_dmg_',
+      sheet: 'Sunna',
+      name: 'm6_crit_dmg_',
+    },
+  },
+  m6_catsGazeDmg_: {
+    sheet: 'Sunna',
+    name: 'm6_catsGazeDmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'common_dmg_',
+      sheet: 'Sunna',
+      name: 'm6_catsGazeDmg_',
+    },
+  },
 } as const

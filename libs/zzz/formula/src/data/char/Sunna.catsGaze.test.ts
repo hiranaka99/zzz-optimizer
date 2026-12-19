@@ -216,6 +216,99 @@ it('resolves Remielle’s Cat’s Gaze against the next agent’s attribute, inc
   )
 })
 
+// HakushinData c89ce79 character/1491.json:1703. M5 and M6 both have
+// Basic Lv5 (Sunna.json:38–41, Lv1 + four growth steps = 59.4%).
+it.each([
+  [5, 1, 3499, 0],
+  [6, 0, 3499, 0],
+  [6, 1, 3499, 1.0497],
+  [6, 1, 3500, 1.05],
+  [6, 1, 3501, 1.05],
+])(
+  'at M%i with Focused Creation! %i and %i initial ATK, only initial ATK raises Sunna’s forced CRIT DMG',
+  (mindscape, focusedCreation, atk, bonus) => {
+    for (const combat of [0, 200]) {
+      const { final, formula } = squad(
+        [
+          {
+            key: 'Sunna',
+            ...levelOne,
+            mindscape,
+            conds: { focusedCreation },
+            stats: [
+              ownBuff.initial.atk.add(atk - 108),
+              ownBuff.combat.atk.add(combat),
+            ],
+          },
+        ],
+        [],
+        'nonCrit'
+      )
+      expect(final('Sunna', 'crit_dmg_')).toBeCloseTo(0.5 + bonus, 6)
+      expect(
+        formula('Sunna', 'BasicAttackMischiefMeteorHammer_0:standardDmg')
+      ).toBeCloseTo(
+        (atk + combat) * 0.594 * (bonus ? 1.5 + bonus : 1) * (50 / 1003)
+      )
+    }
+  }
+)
+
+// HakushinData c89ce79 character/1491.json:1653,1679,1691,1703. M4 already
+// grants 18% DMG. At 2,000 initial ATK Sunna gains 60% personal CRIT DMG.
+it.each(['avg', 'nonCrit'] as const)(
+  'adds Focused Creation! to all three Cat’s Gaze triggers only (%s)',
+  (mode) => {
+    const sunnaAtk = squad([{ key: 'Sunna' }]).initial('Sunna', 'atk')
+    const build = (mindscape: number, focusedCreation: number) =>
+      squad(
+        [
+          { key, ...levelOne },
+          {
+            key: 'Sunna',
+            mindscape,
+            conds: { afterUltimate: 1, focusedCreation },
+            stats: [
+              ownBuff.initial.atk.add(2000 - sunnaAtk),
+              ownBuff.combat.atk.add(100),
+            ],
+          },
+          { key: 'Piper', ...levelOne },
+        ],
+        [],
+        mode
+      )
+    const off = build(6, 0)
+    const locked = build(5, 1)
+    const active = build(6, 1)
+    const crit = mode === 'avg' ? 1.025 : 1
+    for (const { calc, formula } of [off, locked, active]) {
+      const dmg = calc === active.calc ? 1.68 : 1.18
+      expect(listedTargetValue(calc, key, 'catsGaze')).toBeCloseTo(
+        128 * 5 * crit * 0.9 * dmg * (50 / 1003)
+      )
+      expect(listedTargetValue(calc, 'Piper', 'catsGaze')).toBeCloseTo(
+        109 * 7.8 * 3 * dmg * (50 / 1003)
+      )
+      expect(formula(key, 'BasicAttackWarmupSparks_0:standardDmg')).toBeCloseTo(
+        128 * 0.344 * crit * 1.18 * (50 / 1003)
+      )
+      expect(
+        formula('Piper', 'BasicAttackLoadUpAndRollOut_0:standardDmg')
+      ).toBeCloseTo(109 * 0.59 * crit * 1.18 * (50 / 1003))
+    }
+    for (const { calc } of [off, locked]) {
+      const view = calc.withTag({ src: 'Sunna', dst: 'Sunna' })
+      expect(
+        view.listFormulas(own.listing.formulas).map(({ tag }) => tag.name)
+      ).not.toContain('catsGaze')
+    }
+    expect(listedTargetValue(active.calc, 'Sunna', 'catsGaze')).toBeCloseTo(
+      2100 * 5 * 2.1 * 1.68 * (794 / 1747)
+    )
+  }
+)
+
 it('does not offer Cat’s Gaze to Stun or Support agents', () => {
   const { calc } = squad([{ key: 'Anby' }, { key: 'Sunna' }])
   for (const member of ['Anby', 'Sunna'] as const) {

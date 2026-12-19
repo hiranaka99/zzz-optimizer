@@ -7692,6 +7692,7 @@ export const formulaCatalog = expandCatalog({
     },
     Sunna: {
       standardDmgInst: 0,
+      catsGaze: 1,
       anomalyDmgInst: 2,
       disorderDmgInst_physical: 3,
       vortexDmgInst_physical: 4,

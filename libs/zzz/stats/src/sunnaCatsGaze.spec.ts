@@ -24,3 +24,16 @@ it('maps the Anomaly multiplier, extra CRIT DMG and M2 addition separately', () 
   expect(core.catsGazeCritDmg_).toEqual(critDmg)
   expect(m2.catsGazeAnomaly).toBe(3)
 })
+
+// HakushinData c89ce79 character/1491.json:1703. Slot 3 is DMG reduction.
+it('maps Focused Creation! duration, personal CRIT DMG scaling and Cat’s Gaze bonus', () => {
+  expect(getCharactersData().Sunna.mindscapeParams[5]).toEqual([
+    8, 0.0003, 1.05, 0.4, 0.5,
+  ])
+  expect(mappedStats.char.Sunna.m6).toEqual({
+    duration: 8,
+    crit_dmg_per_atk_: 0.0003,
+    max_crit_dmg_: 1.05,
+    catsGazeDmg_: 0.5,
+  })
+})

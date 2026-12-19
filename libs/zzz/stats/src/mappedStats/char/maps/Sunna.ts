@@ -35,6 +35,13 @@ const dm = {
     common_dmg_: data_gen.mindscapeParams[3][0],
     duration: data_gen.mindscapeParams[3][1],
   },
+  // https://github.com/Genshin-Optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1491.json#L1703
+  m6: {
+    duration: data_gen.mindscapeParams[5][0],
+    crit_dmg_per_atk_: data_gen.mindscapeParams[5][1],
+    max_crit_dmg_: data_gen.mindscapeParams[5][2],
+    catsGazeDmg_: data_gen.mindscapeParams[5][4],
+  },
   basic: {
     BasicAttackMischiefMeteorHammer:
       data_gen.skillParams['basic']['BasicAttackMischiefMeteorHammer'],

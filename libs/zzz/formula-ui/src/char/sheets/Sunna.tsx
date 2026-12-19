@@ -77,6 +77,16 @@ const sheet = createBaseSheet(key, {
       },
     },
   ],
+  m6: [
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('focusedCreation', { duration: dm.m6.duration }),
+        metadata: Sunna.conditionals.focusedCreation,
+        fields: [buffField('m6_crit_dmg_'), buffField('m6_catsGazeDmg_')],
+      },
+    },
+  ],
 })
 
 export default sheet
