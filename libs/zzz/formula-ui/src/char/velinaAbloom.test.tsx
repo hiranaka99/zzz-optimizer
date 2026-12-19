@@ -131,7 +131,7 @@ it('requires a separate Wind contributor and warns about mixed buildup', () => {
   choose('Windswept owner', 'Roxy')
   expect(damage()).toBeUndefined()
   expect(
-    view.getByText('Choose one Wind contributor. Mixed buildup is unsupported.')
+    view.getByText('Choose one agent to supply all Wind buildup.')
   ).toBeTruthy()
   choose('Wind Abloom contributor', 'Roxy')
   const roxy = check('255%', '20.4%')
@@ -141,7 +141,7 @@ it('requires a separate Wind contributor and warns about mixed buildup', () => {
   refresh('Severian')
   expect(damage()).toBeUndefined()
   expect(
-    view.getByText('Choose one Wind contributor. Mixed buildup is unsupported.')
+    view.getByText('Choose one agent to supply all Wind buildup.')
   ).toBeTruthy()
   refresh('Roxy')
   expect(check('255%', '20.4%')).toBe(roxy)

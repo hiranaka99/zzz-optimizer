@@ -74,7 +74,7 @@ it('explains unavailable hits without flagging the whole kit as incomplete', () 
   ).toBeTruthy()
   expect(
     view.getByText(
-      'Vortex and Wind Abloom each use one contributor. Mixed buildup weights are unsupported.'
+      'Vortex and Wind Abloom each use buildup from one agent at a time.'
     )
   ).toBeTruthy()
   expect(incompleteCharSheets.Velina).toBeUndefined()

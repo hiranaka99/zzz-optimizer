@@ -24,7 +24,7 @@ afterAll(() => {
 
 const key = 'Velina'
 const now = 'EX Special Attack started within the last 40s'
-const stored = 'ATK bonus was active during Velina’s Wind buildup'
+const stored = 'Velina’s Wind buildup with M4 active (%)'
 
 function sheet(
   mindscape: number,
@@ -82,18 +82,27 @@ it('compares both M4 fields with Optimize and retains both choices while locked'
     fireEvent.click(view.getByRole('button', { name }))
     return show(4)
   }
-  function checkBonus(label: string, ratio: number) {
+  function setShare(percent: string) {
+    const input = view.getByLabelText(stored)
+    fireEvent.change(input, { target: { value: percent } })
+    fireEvent.blur(input)
+    return show(4)
+  }
+  function checkBonus(label: string, ratio: number, bonus = 15) {
     const row = view.getByText(label).closest('li')!
-    expect(ratio).toBeCloseTo(1.15, 6)
-    expect(within(row).getByText('15%')).toBeTruthy()
+    expect(ratio).toBeCloseTo(1 + bonus / 100, 6)
+    expect(within(row).getByText(`${bonus}%`)).toBeTruthy()
   }
 
   const live = toggle(now)
   checkBonus('Current ATK bonus', live.direct / off.direct)
   expect(live.wind).toBe(off.wind)
-  const both = toggle(stored)
-  checkBonus('ATK bonus at Wind buildup', both.wind / off.wind)
-  expect(both.direct).toBe(live.direct)
+  expect(view.getByLabelText(stored).getAttribute('inputmode')).toBe('decimal')
+  const full = setShare('100')
+  checkBonus('Weighted ATK bonus', full.wind / off.wind)
+  const partial = setShare('37.4')
+  checkBonus('Weighted ATK bonus', partial.wind / off.wind, 5.61)
+  expect(partial.direct).toBe(live.direct)
   for (const mindscape of [3, 2, 1, 0]) {
     show(mindscape)
     expect(view.container.textContent).toContain('Tea Party Tribunal')
@@ -101,16 +110,18 @@ it('compares both M4 fields with Optimize and retains both choices while locked'
       'her ATK increases by 15% for 40s'
     )
     expect(view.queryByRole('button', { name: now })).toBeNull()
-    expect(view.queryByRole('button', { name: stored })).toBeNull()
+    expect(view.queryByLabelText(stored)).toBeNull()
     expect(view.queryByText('Current ATK bonus')).toBeNull()
-    expect(view.queryByText('ATK bonus at Wind buildup')).toBeNull()
+    expect(view.queryByText('Weighted ATK bonus')).toBeNull()
   }
   for (const mindscape of [6, 5, 4]) {
     const restored = show(mindscape)
     checkBonus('Current ATK bonus', restored.direct / off.direct)
-    checkBonus('ATK bonus at Wind buildup', restored.wind / off.wind)
+    expect(view.getByDisplayValue('37.4')).toBeTruthy()
+    checkBonus('Weighted ATK bonus', restored.wind / off.wind, 5.61)
   }
   const expired = toggle(now)
   expect(expired.direct).toBe(off.direct)
-  expect(expired.wind).toBe(both.wind)
+  expect(expired.wind).toBe(partial.wind)
+  expect(setShare('0').wind).toBe(off.wind)
 })

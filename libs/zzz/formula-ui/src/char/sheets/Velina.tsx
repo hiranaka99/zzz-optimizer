@@ -1,9 +1,16 @@
+import { NumberInputLazy } from '@genshin-optimizer/common/ui'
+import {
+  ConditionalValuesContext,
+  SetConditionalContext,
+} from '@genshin-optimizer/game-opt/sheet-ui'
 import {
   allAttributeAnomalyKeys,
   type CharacterKey,
 } from '@genshin-optimizer/zzz/consts'
 import { anomalyMeta, Velina } from '@genshin-optimizer/zzz/formula'
 import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import { useContext } from 'react'
+import { useTranslation } from 'react-i18next'
 import { sharedTargetDocument } from '../../teammate/teamBuffDocuments'
 import { trans } from '../../util'
 import {
@@ -22,6 +29,40 @@ const core = mappedStats.char[key].core
 
 function buffField(name: keyof typeof buff) {
   return { title: ch(name), fieldRef: buff[name].tag, showZero: true }
+}
+
+// Keep the old 0/1 selections as endpoints while accepting precise percentages.
+function WindBuildupShare() {
+  const { t } = useTranslation('char_Velina')
+  const { sheet, name } = cond.windBuildupAtk
+  const setConditional = useContext(SetConditionalContext)
+  const share =
+    useContext(ConditionalValuesContext).find(
+      (c) =>
+        c.sheet === sheet &&
+        c.condKey === name &&
+        c.src === key &&
+        c.dst === null
+    )?.condValue ?? 0
+  return (
+    <NumberInputLazy
+      float
+      size="small"
+      sx={{ width: '12ch' }}
+      slotProps={{
+        htmlInput: {
+          min: 0,
+          max: 100,
+          inputMode: 'decimal',
+          'aria-label': t(name),
+        },
+      }}
+      value={Number((share * 100).toFixed(8))}
+      onChange={(percent) =>
+        setConditional(sheet, name, key, null, percent / 100)
+      }
+    />
+  )
 }
 
 const sheet = createBaseSheet(key, {
@@ -133,14 +174,11 @@ const sheet = createBaseSheet(key, {
       },
     },
     {
-      type: 'conditional',
-      conditional: {
-        label: ch('windBuildupAtk'),
-        metadata: cond.windBuildupAtk,
-        fields: [
-          { title: ch('m4_buildup_atk_'), fieldRef: buff.m4_buildup_atk_.tag },
-        ],
-      },
+      type: 'fields',
+      fields: [
+        { title: ch('windBuildupAtk'), fieldValue: <WindBuildupShare /> },
+        { ...buffField('m4_buildup_atk_'), toFixed: 2 },
+      ],
     },
   ],
   m6: [

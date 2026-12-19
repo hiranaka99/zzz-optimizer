@@ -37,6 +37,9 @@ setupVelinaSheet([
   'Promeia',
 ])
 
+const missingContributor =
+  'Choose one agent to supply all buildup for the consumed Anomaly.'
+
 function TeammateKit({ mindscape }: { mindscape: number }) {
   const { kitDocuments } = useTeammateBuffDisplayData({
     teammateKey: 'Velina',
@@ -185,9 +188,7 @@ it('configures Vortex from Piper’s teammate card with one shared clock and bot
   toggle()
   expect(optimize('Piper', hit)).toBe(roxy)
   refresh(['Piper', 'Velina', 'Soldier11'])
-  expect(
-    view.getByText('Choose one contributor. Mixed buildup is unsupported.')
-  ).toBeTruthy()
+  expect(view.getByText(missingContributor)).toBeTruthy()
   choose('Anomaly contributor', 'Piper')
   expect(optimize('Piper', hit)).toBe(ordinary)
   fireEvent.change(
@@ -226,7 +227,7 @@ it('shows Aria’s Core upgrades on both Optimize listings and Velina’s sheet'
   check(atk, 161)
   refresh(['Velina', 'Soldier11', 'Piper'])
   expect(optimize('Velina', hit)).toBeUndefined()
-  expect(view.getByText(/Choose one contributor/)).toBeTruthy()
+  expect(view.getByText(missingContributor)).toBeTruthy()
 })
 
 it('explains unavailable Core bonuses while preserving a supported contributor', () => {
@@ -272,9 +273,7 @@ it('retains the Vortex clock but withholds a replaced contributor on both listin
   expect(spent / ordinary).toBeCloseTo(15.5 / 14, 8)
   expect(view.getByText(valueString(spent))).toBeTruthy()
   refresh(['Velina', 'Ellen', 'Piper'])
-  expect(
-    view.getByText('Choose one contributor. Mixed buildup is unsupported.')
-  ).toBeTruthy()
+  expect(view.getByText(missingContributor)).toBeTruthy()
   expect(optimize('Velina', hit)).toBeUndefined()
   expect(optimize('Ellen', 'vortexDmgInst_ice')).toBeUndefined()
   refresh(members)
@@ -362,8 +361,7 @@ it('asks for an owner and shows the chosen reaction from Optimize', () => {
 
 it('explains unavailable Vortex for mixed buildup and distinguishes Ice and Frost', () => {
   const { view, optimize, choose } = renderSheet(['Velina', 'Miyabi', 'Ellen'])
-  const warning = 'Choose one contributor. Mixed buildup is unsupported.'
-  expect(view.getByText(warning)).toBeTruthy()
+  expect(view.getByText(missingContributor)).toBeTruthy()
   expect(optimize('Velina', 'vortexDmgInst_ice')).toBeUndefined()
   choose('Anomaly contributor', 'Miyabi')
   expect(view.getByText('Frost')).toBeTruthy()
@@ -376,7 +374,7 @@ it('explains unavailable Vortex for mixed buildup and distinguishes Ice and Fros
     view.getByText(valueString(optimize('Ellen', 'vortexDmgInst_ice')!))
   ).toBeTruthy()
   choose('Anomaly contributor', 'Choose an agent')
-  expect(view.getByText(warning)).toBeTruthy()
+  expect(view.getByText(missingContributor)).toBeTruthy()
   expect(optimize('Ellen', 'vortexDmgInst_ice')).toBeUndefined()
 })
 
