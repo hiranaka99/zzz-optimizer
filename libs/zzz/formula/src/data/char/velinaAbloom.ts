@@ -52,6 +52,10 @@ const multiplier = cmpGT(
       subscript(windAbloom.value, ['', ...events]),
       {
         condensed: subscript(own.char.core, dm.core.condensedAbloom),
+        // At natural expiry, untinted Sweeping Cyclone only triggers Abloom
+        // on Windswept. WindRegion _02 adds no direct hit after the last tick.
+        // https://github.com/hiranaka99/zzz-optimizer/issues/278#issuecomment-7871458808
+        // https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/Data/_unsorted/Velina_UniqueSkill.json#L654-L683
         sweeping: subscript(own.char.core, dm.core.sweepingAbloom),
         ultimate: ifTeaParty(percent(dm.ability.ultimateAbloom)),
       },
