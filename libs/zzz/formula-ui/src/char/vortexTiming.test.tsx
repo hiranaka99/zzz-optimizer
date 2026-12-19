@@ -23,7 +23,7 @@ import {
 import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
-import { fireEvent, render } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { beforeAll, expect, it } from 'vitest'
 import ariaGenerated from '../../../dm-localization/assets/locales/en/char_Aria_gen.json'
@@ -36,7 +36,10 @@ import { charSheets, loadTeamSheets } from '../teamSheets'
 import { AnomalyTiming } from './AnomalyTiming'
 
 beforeAll(async () => {
-  await loadTeamSheets(['Soldier11', 'Roxy', 'Aria', 'Nicole'], [])
+  await loadTeamSheets(
+    ['Soldier11', 'Sunbringer', 'Roxy', 'Aria', 'Nicole'],
+    []
+  )
   i18n.addResourceBundle('en', 'char_Aria_gen', ariaGenerated)
   i18n.addResourceBundle('en', 'char_Aria', ariaEnglish)
   i18n.addResourceBundle('en', 'sheet', english)
@@ -129,6 +132,14 @@ function Sheet({
   )
 }
 
+function setElapsed(seconds: number) {
+  const slider = screen.getByRole('slider', {
+    name: 'Elapsed Anomaly time (s)',
+  }) as HTMLInputElement
+  fireEvent.change(slider, { target: { value: String(seconds) } })
+  expect(slider.checkValidity()).toBe(true)
+}
+
 // 3.4 char_Aria_gen.json:221–227 and Aria.json abilityParams[2].
 it('shows Collaborative Stage changing with the squad on Aria’s sheet', () => {
   const name = 'disorderDmgInst_ether'
@@ -160,10 +171,7 @@ it.each(['Aria', 'Nicole'] as const)(
     function check(members: CharacterKey[], times: [number, number, number][]) {
       view.rerender(<Sheet members={members} name={name} />)
       for (const [elapsed, remaining, percent] of times) {
-        const slider = view.getByRole('slider', {
-          name: 'Elapsed Anomaly time (s)',
-        })
-        fireEvent.change(slider, { target: { value: String(elapsed) } })
+        setElapsed(elapsed)
         expect(view.container.textContent).toContain(
           `Remaining Time ${remaining}s`
         )
@@ -207,16 +215,38 @@ it.each(['Aria', 'Nicole'] as const)(
   }
 )
 
+// 3.4, #310. Level 1 ATK and AP from stats/Data/Characters/{Sunbringer,Soldier11}.json.
+// Soldier 11's Additional Ability (abilityParams[1]) grants 10% Fire DMG here.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/FileCfg/BuffTemplateTb.json#L41-L76
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/FileCfg/BuffTemplateTb.json#L596-L631
+it.each([
+  ['Sunbringer', 'Soldier11', 101 * 0.77, 450],
+  ['Soldier11', 'Sunbringer', 128 * 0.93 * 1.1, 950],
+] as const)(
+  'uses %s’s own Burn for Fire Disorder on a shared Fire squad',
+  (source, teammate, factor, atFiveSeconds) => {
+    const view = render(
+      <Sheet members={[source, teammate]} name="disorderDmgInst_fire" />
+    )
+    for (const [elapsed, percent] of [
+      [5, atFiveSeconds],
+      [10, 450],
+    ]) {
+      setElapsed(elapsed)
+      expect(view.container.textContent).toContain(`DMG Multiplier ${percent}%`)
+      if (source === 'Sunbringer')
+        expect(view.container.textContent).not.toContain('Remaining Time')
+      expect(Number(view.getByRole('status').textContent)).toBeCloseTo(
+        (factor * percent) / 100,
+        8
+      )
+    }
+  }
+)
+
 it('compares both application orders with the Fire Vortex Optimize target and tooltip', () => {
   const view = render(<Sheet />)
-  function setElapsed(value: string) {
-    const slider = view.getByRole('slider', {
-      name: 'Elapsed Anomaly time (s)',
-    }) as HTMLInputElement
-    fireEvent.change(slider, { target: { value } })
-    expect(slider.checkValidity()).toBe(true)
-  }
-  setElapsed('5')
+  setElapsed(5)
   expect(view.getByText('Fire Vortex Damage')).toBeTruthy()
   function check(multiplier: string, remaining: string, damage: number) {
     expect(view.container.textContent).toContain(
@@ -235,7 +265,7 @@ it('compares both application orders with the Fire Vortex Optimize target and to
   toggle()
   check('1400', '5', 1666.56)
   // 5.88 s of Burn left, as in #285 Run C.
-  setElapsed('4.12')
+  setElapsed(4.12)
   check('1450', '5.500', 1726.08)
 })
 
