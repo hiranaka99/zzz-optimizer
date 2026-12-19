@@ -32,6 +32,18 @@ const dm = {
     SweepingCyclone: data_gen.skillParams['special']['SweepingCyclone'],
     CondensedCyclone: data_gen.skillParams['special']['CondensedCyclone'],
   },
+  // Absent from HakushinData's skill descriptions. Row 1561022 is inferred
+  // from the Special 12 Wind Flux capture, which matches 39.3% on both hits
+  // (CRIT and non-CRIT). Other levels follow the 3.4 row's growth.
+  // https://github.com/hiranaka99/zzz-optimizer/issues/277#issuecomment-7871704014
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/FileCfg/AvatarSkillTemplateTb.json#L40841-L40870
+  lumifluxTint: {
+    DamagePercentage: 0.195,
+    DamagePercentageGrowth: 0.018,
+    StunRatio: 0,
+    StunRatioGrowth: 0,
+    AttributeInfliction: 0,
+  },
   chain: {
     ChainAttackThousandfoldSpiral:
       data_gen.skillParams['chain']['ChainAttackThousandfoldSpiral'],

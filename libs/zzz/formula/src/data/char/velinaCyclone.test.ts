@@ -16,7 +16,7 @@ import {
 } from '../..'
 
 beforeAll(async () => {
-  await loadFormulaSheets(['Velina', 'Anby', 'Piper', 'Roxy'], [])
+  await loadFormulaSheets(['Velina', 'Anby', 'Piper', 'Roxy', 'Remielle'], [])
 })
 
 const wind = 'SweepingCyclone_0'
@@ -26,10 +26,11 @@ function squad({
   tint = 0,
   mindscape = 0,
   special = 1,
+  critMode = 'nonCrit',
   mates = [] as CharacterKey[],
   extras = [] as TagMapNodeEntries,
 } = {}) {
-  const members: CharacterKey[] = ['Velina', ...mates]
+  const members: CharacterKey[] = [...mates, 'Velina']
   const calc = zzzCalculatorWithEntries([
     ...teamData(members),
     ...members.flatMap((key) =>
@@ -50,7 +51,7 @@ function squad({
         })
       )
     ),
-    own.common.critMode.add('nonCrit'),
+    own.common.critMode.add(critMode),
     enemy.common.unstun_.add(1),
     ...extras,
     conditionalEntries('Velina', 'Velina', null)('chromaticTint', tint),
@@ -83,6 +84,7 @@ function squad({
     return calc.compute(target).val
   }
   return {
+    calc,
     hit,
     saved,
     targets,
@@ -209,8 +211,58 @@ it('adds Tea Party buildup only to Sweeping hits without an enemy reduction', ()
   }
 })
 
-it('does not turn a sixth saved choice into an ordinary Tint', () => {
-  const unknown = squad({ tint: 6, mindscape: 2 })
+// 3.4, Remielle on Wind Attribute Flux against Lv. 10 Tyrfing.
+// https://github.com/hiranaka99/zzz-optimizer/issues/277#issuecomment-7871704014
+it.each([
+  ['nonCrit', 5445, 2347],
+  ['crit', 8951, 3858],
+] as const)(
+  'matches the captured Wind and Lumiflux hits on %s',
+  (critMode, windDmg, tintDmg) => {
+    const mates: CharacterKey[] = ['Remielle']
+    const { hit, saved, optimized } = squad({
+      tint: 6,
+      special: 12,
+      critMode,
+      mates,
+      extras: [
+        conditionalEntries('anomaly', 'Velina', null)('windswept', 1),
+        enemy.common.def.add(67.68),
+        ...withMember(
+          'Velina',
+          ownBuff.combat.atk.add(3430 - squad({ mates }).atk),
+          ownBuff.initial.enerRegen.add(2.88 - 1.2),
+          ownBuff.initial.pen.add(27),
+          ownBuff.initial.crit_dmg_.add(0.644 - 0.5),
+          ownBuff.initial.dmg_.wind.add(0.1),
+          ownBuff.combat.common_dmg_.add(0.18 + 0.3)
+        ),
+      ],
+    })
+    expect(Math.round(hit(wind))).toBe(windDmg)
+    expect(Math.round(hit(converted))).toBe(tintDmg)
+    expect(saved('standardDmg')).toBe(hit(converted))
+    expect(optimized()).toBeCloseTo(hit(converted), 6)
+  }
+)
+
+it('lists only Lumiflux damage even with Tea Party, M1 and M2 active', () => {
+  const { calc, hit, targets, saved, atk } = squad({
+    tint: 6,
+    mindscape: 2,
+    mates: ['Remielle'],
+  })
+  expect(hit(converted) / atk).toBeCloseTo(0.195, 6)
+  expect(targets.filter(({ tag }) => tag.name === converted)).toHaveLength(1)
+  expect(saved('dazeBuildup')).toBe(0)
+  expect(saved('anomBuildup')).toBe(0)
+  const tint = calc.withTag({ name: converted, attribute: 'lumiflux' })
+  expect(tint.compute(own.final.dazeInc_).val).toBe(0)
+  expect(tint.compute(own.final.anomBuildup_).val).toBe(0)
+})
+
+it('ignores unknown saved Tint choices', () => {
+  const unknown = squad({ tint: 7, mindscape: 2 })
   expect(unknown.targets.some(({ tag }) => tag.name === converted)).toBe(false)
   expect(unknown.saved('standardDmg')).toBe(0)
   expect(unknown.saved('anomBuildup')).toBe(0)
