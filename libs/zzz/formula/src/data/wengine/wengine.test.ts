@@ -874,41 +874,45 @@ describe('Disc sheets test', () => {
       }
     }
 
-    const members: CharacterKey[] = ['Velina', 'Anby']
-    const unequipped = squadStats(members, [], 0)
-
+    // Remielle's Attribute Flux follows the next slot, including last-to-first.
+    // Piper cannot use that conversion even in the same squad.
     it.each([
-      [0, 0, 0],
-      [1, 0.11, 0],
-      [2, 0.22, 96],
-    ])(
-      'at %i stacks, adds %f Vortex, Windswept and Wind Abloom DMG and %i squad Anomaly Proficiency',
-      (stacks, bonus, teamAnomProf) => {
-        const stats = squadStats(members, ['Velina'], stacks)
-        const velina = stats('Velina')
-        const base = unequipped('Velina')
-        expect(velina.vortex - base.vortex).toBeCloseTo(bonus)
-        expect(velina.windswept - base.windswept).toBeCloseTo(bonus)
-        expect(velina.windAbloom - base.windAbloom).toBeCloseTo(bonus)
-        expect(velina.windDisorder).toBeCloseTo(base.windDisorder)
-        expect(velina.anomProf - base.anomProf).toBeCloseTo(110 + teamAnomProf)
-        expect(
-          stats('Anby').anomProf - unequipped('Anby').anomProf
-        ).toBeCloseTo(teamAnomProf)
+      ['Velina', ['Velina', 'Anby'], 0, 0, 0],
+      ['Velina', ['Velina', 'Anby'], 1, 0.11, 0],
+      ['Velina', ['Velina', 'Anby'], 2, 0.22, 96],
+      ['Remielle', ['Remielle', 'Velina', 'Anby'], 1, 0.11, 0],
+      ['Remielle', ['Velina', 'Anby', 'Remielle'], 2, 0.22, 96],
+      ['Remielle', ['Remielle', 'Anby', 'Velina'], 2, 0, 0],
+      ['Remielle', ['Remielle'], 2, 0, 0],
+      ['Piper', ['Piper', 'Remielle', 'Velina'], 2, 0, 0],
+    ] as const)(
+      'uses %s’s EX Special damage attribute in %j at %i stacks',
+      (key, squad, stacks, bonus, teamAnomProf) => {
+        const none = squadStats(squad, [], 0)
+        const equipped = squadStats(squad, [key], stacks)
+        const base = none(key)
+        const wearer = equipped(key)
+        expect(wearer.vortex - base.vortex).toBeCloseTo(bonus)
+        expect(wearer.windswept - base.windswept).toBeCloseTo(bonus)
+        expect(wearer.windAbloom - base.windAbloom).toBeCloseTo(bonus)
+        expect(wearer.windDisorder).toBeCloseTo(base.windDisorder)
+        for (const member of squad)
+          expect(equipped(member).anomProf - none(member).anomProf).toBeCloseTo(
+            teamAnomProf + (member === key ? 110 : 0)
+          )
       }
     )
 
-    // Only a Wind Anomaly agent can trigger the squad bonus, and Velina is the
-    // only one in 3.4. So this can't show that two triggered wearers give it
-    // once; it shows that Piper's copy adds only its own passive.
-    it('adds no squad Anomaly Proficiency for a second, non-triggering wearer', () => {
-      const squad: CharacterKey[] = ['Velina', 'Piper', 'Anby']
+    it('grants squad Anomaly Proficiency once when both wearers trigger', () => {
+      const squad: CharacterKey[] = ['Remielle', 'Velina', 'Anby']
       const none = squadStats(squad, [], 0)
-      const both = squadStats(squad, ['Velina', 'Piper'], 2)
-      for (const member of ['Velina', 'Piper'] as const)
+      const both = squadStats(squad, ['Remielle', 'Velina'], 2)
+      for (const member of ['Remielle', 'Velina'] as const) {
+        expect(both(member).vortex - none(member).vortex).toBeCloseTo(0.22)
         expect(both(member).anomProf - none(member).anomProf).toBeCloseTo(
           110 + 96
         )
+      }
       expect(both('Anby').anomProf - none('Anby').anomProf).toBeCloseTo(96)
     })
   })
