@@ -1,49 +1,151 @@
-import { cmpGE } from '@genshin-optimizer/pando/engine'
+import {
+  cmpEq,
+  cmpGE,
+  max,
+  min,
+  prod,
+  subscript,
+  sum,
+} from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
 import {
   allBoolConditionals,
-  allListConditionals,
   allNumConditionals,
   enemyDebuff,
+  member0,
+  member1,
+  member2,
   own,
   ownBuff,
+  percent,
   register,
   registerBuff,
+  team,
   teamBuff,
 } from '../../util'
-import { entriesForChar, registerAllDmgDazeAndAnom } from '../util'
+import { focused, focusedGazeBonus } from '../sunnaCatsGaze'
+import {
+  enemyStunned,
+  entriesForChar,
+  registerAllDmgDazeAndAnom,
+} from '../util'
 
 const key: CharacterKey = 'Sunna'
 const data_gen = allStats.char[key]
 const dm = mappedStats.char[key]
+const {
+  angelicChordination,
+  etherVeil,
+  daydreamersCounterpoint,
+  otherEtherVeil,
+  afterUltimate,
+} = allBoolConditionals(key)
+const { catsGazeStacks } = allNumConditionals(key, true, 0, dm.m1.max_stacks)
 
-const { char } = own
+// Delusion Reprise replaces itself (HakushinData c89ce79, character/1491.json:706
+// and 1501.json:1335). Credit Aria if both are on. A team read excludes saved
+// conditionals for agents no longer in the squad.
+const ariaVeil = max(
+  ...[member0, member1, member2].map(
+    (member) =>
+      member.withTag({ sheet: 'Aria', qt: 'cond', q: 'etherVeil', dst: key })
+        .max
+  )
+)
+// M2 grants ATK in any Veil, independently of the Cat's Gaze upgrade.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/Data/_unsorted/Summer_Talent_02.json#L81-L172
+const inVeil = max(ariaVeil, etherVeil.ifOn(1), otherEtherVeil.ifOn(1))
 
-// TODO: Add conditionals
-const { boolConditional } = allBoolConditionals(key)
-const { listConditional } = allListConditionals(key, ['val1', 'val2'])
-const { numConditional } = allNumConditionals(key, true, 0, 2)
+// property(Attack) reads initial ATK. The grant remains fractional up to the cap.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/Data/_unsorted/Summer_UniqueSkill.json#L215-L224
+const coreAtk = min(
+  subscript(own.char.core, dm.core.max_atk),
+  prod(own.initial.atk, percent(subscript(own.char.core, dm.core.atk_)))
+)
+
+// Focused Creation! reads property(Attack) and forces CRIT on Sunna’s hits.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/Data/_unsorted/Summer_Talent_04.json#L66-L134
+const focusedCritDmg = min(
+  percent(dm.m6.max_crit_dmg_),
+  prod(own.initial.atk, percent(dm.m6.crit_dmg_per_atk_))
+)
+
+// Sunna counts once for her faction. A hit inside Delusion Reprise refreshes
+// the enemy debuff, which can outlast the Veil.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/Data/_unsorted/Summer_MathSkill.json#L209-L237
+const counterpoint = cmpGE(
+  sum(
+    team.common.count.withSpecialty('attack'),
+    team.common.count.withFaction(data_gen.faction)
+  ),
+  2,
+  // Apply the saved debuff only during Stun (#331). This manual model
+  // does not snapshot Veil Vulnerability on entry (HakushinData c89ce79,
+  // character/1431.json:2572).
+  // https://github.com/hiranaka99/zzz-optimizer/issues/59#issuecomment-7875687662
+  daydreamersCounterpoint.ifOn(
+    cmpGE(enemyStunned(key), 1, percent(dm.ability.stun_))
+  )
+)
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
-
-  // Formulas
   ...registerAllDmgDazeAndAnom(key, dm),
-
-  // Buffs
   registerBuff(
-    'm6_dmg_',
-    ownBuff.combat.common_dmg_.add(
-      cmpGE(char.mindscape, 6, boolConditional.ifOn(1))
+    'core_atk',
+    teamBuff.combat.atk.add(angelicChordination.ifOn(coreAtk))
+  ),
+  registerBuff(
+    'etherVeil_atk',
+    teamBuff.combat.atk.add(
+      etherVeil.ifOn(cmpEq(ariaVeil, 0, dm.etherVeil.atk))
+    )
+  ),
+  registerBuff('ability_stun_', enemyDebuff.common.stun_.add(counterpoint)),
+  registerBuff(
+    'm1_defRed_',
+    enemyDebuff.common.defRed_.add(
+      cmpGE(
+        own.char.mindscape,
+        1,
+        prod(
+          max(0, min(catsGazeStacks, dm.m1.max_stacks)),
+          percent(dm.m1.defRed_)
+        )
+      )
     )
   ),
   registerBuff(
-    'team_dmg_',
-    teamBuff.combat.common_dmg_.add(listConditional.map({ val1: 1, val2: 2 }))
+    'm2_atk_',
+    teamBuff.combat.atk_.add(
+      cmpGE(own.char.mindscape, 2, cmpGE(inVeil, 1, percent(dm.m2.atk_)))
+    ),
+    cmpGE(own.char.mindscape, 2, 'infer', '')
   ),
-  registerBuff('enemy_defRed_', enemyDebuff.common.defRed_.add(numConditional))
+  registerBuff(
+    'm4_common_dmg_',
+    teamBuff.combat.common_dmg_.add(
+      cmpGE(
+        own.char.mindscape,
+        4,
+        afterUltimate.ifOn(percent(dm.m4.common_dmg_))
+      )
+    )
+  ),
+  ownBuff.common.guaranteedCrit.add(focused),
+  registerBuff(
+    'm6_crit_dmg_',
+    ownBuff.combat.crit_dmg_.add(prod(focused, focusedCritDmg))
+  ),
+  // Display the squad bonus here. Only the named hits in catsGaze apply it.
+  registerBuff(
+    'm6_catsGazeDmg_',
+    teamBuff.combat.common_dmg_.add(focusedGazeBonus),
+    cmpGE(own.char.mindscape, 6, 'infer', ''),
+    true,
+    false
+  )
 )
 export default sheet

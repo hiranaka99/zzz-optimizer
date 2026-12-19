@@ -1,18 +1,25 @@
 // WARNING: Generated file, do not modify
 export const conditionals = {
-  boolConditional: { sheet: 'Sunna', name: 'boolConditional', type: 'bool' },
-  listConditional: {
+  afterUltimate: { sheet: 'Sunna', name: 'afterUltimate', type: 'bool' },
+  angelicChordination: {
     sheet: 'Sunna',
-    name: 'listConditional',
-    type: 'list',
-    list: ['val1', 'val2'],
+    name: 'angelicChordination',
+    type: 'bool',
   },
-  numConditional: {
+  catsGazeStacks: {
     sheet: 'Sunna',
-    name: 'numConditional',
+    name: 'catsGazeStacks',
     type: 'num',
     int_only: true,
     min: 0,
-    max: 2,
+    max: 3,
   },
+  daydreamersCounterpoint: {
+    sheet: 'Sunna',
+    name: 'daydreamersCounterpoint',
+    type: 'bool',
+  },
+  etherVeil: { sheet: 'Sunna', name: 'etherVeil', type: 'bool' },
+  focusedCreation: { sheet: 'Sunna', name: 'focusedCreation', type: 'bool' },
+  otherEtherVeil: { sheet: 'Sunna', name: 'otherEtherVeil', type: 'bool' },
 } as const

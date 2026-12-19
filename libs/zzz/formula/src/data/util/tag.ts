@@ -170,6 +170,7 @@ export const ownTag = {
   common: {
     count: isoSum,
     critMode: fixed,
+    guaranteedCrit: isoSum,
     cappedCrit_: iso,
     anom_cappedCrit_: iso,
   },

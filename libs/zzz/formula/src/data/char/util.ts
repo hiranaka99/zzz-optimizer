@@ -4,6 +4,7 @@ import {
   cmpGE,
   cmpNE,
   constant,
+  max,
   type NumNode,
   prod,
   subscript,
@@ -50,6 +51,9 @@ import {
   hitDmgMult,
   hitDmgPart,
   listingItem,
+  member0,
+  member1,
+  member2,
   own,
   ownBuff,
   percent,
@@ -58,6 +62,7 @@ import {
   type TagMapNodeEntry,
 } from '../util'
 import { remielleDirectDmg } from './remielleFlux'
+import { catsGaze } from './sunnaCatsGaze'
 
 type AbilityScalingType = SkillKey
 type MappedStats = Record<AbilityScalingType, Record<string, SkillParam[]>>
@@ -82,6 +87,18 @@ export function listHitBonus(
     ? cmpGE(own.char.mindscape, unlock, 'infer', '')
     : 'infer'
   return registerBuff(name, bonus, visible, false, false)
+}
+
+// The optimizer stores Stun on the agent being optimized, which may be
+// a teammate of the agent applying the debuff.
+export function enemyStunned(key: CharacterKey) {
+  return max(
+    ...[member0, member1, member2].map(
+      (member) =>
+        member.withTag({ sheet: 'enemy', qt: 'cond', q: 'isStunned', dst: key })
+          .max
+    )
+  )
 }
 
 export function getBaseTag(data_gen: CharacterDatum): DmgTag {
@@ -583,6 +600,7 @@ export function entriesForChar(data_gen: CharacterDatum): TagMapNodeEntries {
       )
     ),
     ...genericDamage(data_gen),
+    ...catsGaze(data_gen),
     // Anomaly DMG
     ...(data_gen.attribute !== 'lumiflux'
       ? customAnomalyDmg(

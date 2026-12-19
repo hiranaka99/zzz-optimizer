@@ -12,6 +12,18 @@ export const formulas = {
       name: 'standardDmgInst',
     },
   },
+  catsGaze: {
+    sheet: 'Burnice',
+    name: 'catsGaze',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'standardDmg',
+      sheet: 'Burnice',
+      attribute: 'fire',
+      name: 'catsGaze',
+    },
+  },
   anomalyDmgInst: {
     sheet: 'Burnice',
     name: 'anomalyDmgInst',

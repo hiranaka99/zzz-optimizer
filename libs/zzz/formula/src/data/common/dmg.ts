@@ -150,7 +150,7 @@ const data: TagMapNodeEntries = [
 
   // Standard dmg Crit Multiplier
   ownBuff.dmg.crit_mult_.add(
-    lookup(own.common.critMode, {
+    lookup(cmpGT(own.common.guaranteedCrit, 0, 'crit', own.common.critMode), {
       crit: sum(percent(1), own.final.crit_dmg_),
       nonCrit: percent(1),
       avg: sum(percent(1), prod(own.common.cappedCrit_, own.final.crit_dmg_)),
