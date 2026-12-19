@@ -55,7 +55,10 @@ function fixture(count) {
         return Object.fromEntries(db.storage.entries)
       }
       db.chars.getOrCreate('Anby')
-      db.wengines.new({ ...maxedDevWengine('HellfireGears'), location: 'Anby' })
+      db.wengines.new({
+        ...maxedDevWengine('HellfireGears'),
+        location: 'Anby',
+      })
       db.teams.getOrCreate('Anby')
       db.teams.setFrame0('Anby', {
         ref: {
@@ -455,8 +458,13 @@ async function measureFilters(browser) {
       ([key, value]) =>
         key.startsWith('zzz_disc_') && JSON.parse(value).slotKey === '1'
     ).length
-    const filtered = page.getByText(`${matches} of ${count}`, { exact: true })
-    await page.getByRole('button', { name: 'Slot 1', exact: true }).click()
+    const filtered = page.getByRole('status').filter({
+      hasText: new RegExp(`^${matches} of ${count} discs$`),
+    })
+    await page
+      .getByRole('group', { name: 'Slot', exact: true })
+      .getByRole('button', { name: 'Slot 1', exact: true })
+      .click()
     await filtered.waitFor()
 
     const results = []
@@ -499,7 +507,7 @@ async function measureRoute(browser, route) {
         text.includes(`Seed ${seed.zzz_dbIndex}`) &&
           text.includes(`Discs\n${count}\n`) &&
           text.includes('W-Engines\n1') &&
-          text.includes('Roadmap'),
+          text.includes('Quick Links'),
         text.slice(0, 150)
       )
       out.block = await p.evaluate(() =>
@@ -537,7 +545,7 @@ async function measureRoute(browser, route) {
       out.drawer = (await ready(p, 'Disc Filter')) - at
       await closePanel(p)
       at = await clickAt(p, 'Duplicates')
-      out.duplicates = (await ready(p, 'Show Duplicates')) - at
+      out.duplicates = (await ready(p, 'Duplicate discs')) - at
       await closePanel(p)
       at = await clickAt(p, 'Add disc')
       out.editor = (await ready(p, 'Upload Screenshot')) - at
