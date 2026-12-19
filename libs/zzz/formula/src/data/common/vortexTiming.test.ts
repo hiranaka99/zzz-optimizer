@@ -220,6 +220,80 @@ it.each([
   }
 )
 
+// #284 Run A (3.4, 120 fps): Burnice → Miyabi, the Burn refreshed about two
+// ticks before Frost triggered Disorder. DISORDER!! 267,001 against Burn
+// ticks of 8,091 is 16.49988×, which fits 4.5× + 13 s − 1 s at 1× per second.
+// Burnice's 10 s without the extension would give 13.5× at most.
+// https://github.com/hiranaka99/zzz-optimizer/issues/284#issuecomment-7867879196
+it('counts Burnice’s extension in ordinary Disorder, as the 3.4 capture shows', () => {
+  const calc = timingCalculator(['Burnice', 'Miyabi'], 1)
+  expect(
+    calc.compute(
+      read(
+        formulaCatalog.Burnice!.disorderDmgInst_fire.dims.anomalyDmg!,
+        undefined
+      )
+    ).val
+  ).toBeCloseTo(124 * 1.2 * 16.5, 8)
+})
+
+// Disorder counts the same extensions as Vortex (#284), on its own clock and
+// without Windswept-first order. Disorder is 4.5× (Frost 6×) plus the
+// per-second rate × time left. Extensions from stats/Data/Characters:
+// Burnice abilityParams[1] 3, Rina abilityParams[0] 3, Promeia
+// abilityParams[2] 3, Jane coreParams[1][0] 5, Phoenix mindscapeParams[1][0]
+// 2 and Kafka abilityParams[0] 3.
+it.each([
+  ['Burnice', 'Piper', 'fire', 124 * 1.2, 12, 5.5],
+  ['Burnice', 'Piper', 'fire', 124 * 1.2, 13, 4.5],
+  ['Burnice', undefined, 'fire', 124 * 1.2, 9, 5.5],
+  ['Rina', 'Corin', 'electric', 103 * 0.92, 12, 5.75],
+  ['Rina', undefined, 'electric', 103 * 0.92, 9, 5.75],
+  ['Soukaku', 'Promeia', 'ice', 96 * 0.96, 10, 4.725],
+  ['Miyabi', 'Promeia', 'frost', 127 * 1.48, 20, 8.25],
+] as const)(
+  'gives %s with %s a %s Disorder of the listed multiple',
+  (key, teammate, attr, factor, elapsed, multiple) => {
+    const hit = `disorderDmgInst_${attr}`
+    const options = { teammate }
+    expect(squad(key, elapsed, options)(hit)).toBeCloseTo(factor * multiple, 8)
+    expect(
+      squad(key, elapsed, { ...options, windsweptFirst: true })(hit)
+    ).toBeCloseTo(factor * multiple, 8)
+  }
+)
+
+// Kafka's Core Passive scales all her Disorder by the same 18%
+// (core_disorder_special_stun_mult_), so compare her Disorder with and
+// without the extension: 4.5× + 1.25 × 3 s against 4.5× at 10 s.
+it('extends Kafka’s Shock for Disorder only with a qualifying teammate', () => {
+  const shock = 'disorderDmgInst_electric'
+  expect(
+    squad('Kafka', 10, { teammate: 'Piper' })(shock) / squad('Kafka', 10)(shock)
+  ).toBeCloseTo(8.25 / 4.5, 8)
+})
+
+it('extends Disorder with Jane’s Gnawed and Phoenix’s M2 only when active', () => {
+  const physical = 'disorderDmgInst_physical'
+  expect(
+    squad('Piper', 10, { teammate: 'Jane', gnawed: true })(physical)
+  ).toBeCloseTo(109 * 1.18 * 4.875, 8)
+  expect(squad('Piper', 10, { teammate: 'Jane' })(physical)).toBeCloseTo(
+    109 * 1.18 * 4.5,
+    8
+  )
+
+  const fire = 'disorderDmgInst_fire'
+  expect(squad('Phoenix', 10, { mindscape: 2 })(fire)).toBeCloseTo(
+    126 * 1.61 * 6.5,
+    8
+  )
+  expect(squad('Phoenix', 10, { mindscape: 1 })(fire)).toBeCloseTo(
+    126 * 1.61 * 4.5,
+    8
+  )
+})
+
 it('includes the applicator’s own duration increase only when unlocked', () => {
   const burn = 'vortexDmgInst_fire'
   expect(squad('Phoenix', 10, { mindscape: 1 })(burn)).toBeCloseTo(
