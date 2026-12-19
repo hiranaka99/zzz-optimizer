@@ -1,0 +1,90 @@
+name: Update HakushinData
+
+on:
+  schedule:
+    - cron: '23 6 * * *'
+  workflow_dispatch:
+
+concurrency: update-hakushin
+
+jobs:
+  update:
+    if: github.repository == 'hiranaka99/zzz-optimizer' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            libs/zzz/dm
+            tools/scripts
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Check for a newer release
+        id: release
+        run: |
+          node --test tools/scripts/update-hakushin.test.mjs
+          git submodule update --init --remote --no-recommend-shallow -- libs/zzz/dm/HakushinData
+          node tools/scripts/update-hakushin.mjs
+      - name: Check for an existing update
+        if: steps.release.outputs.version
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: actions/hakushin-${{ steps.release.outputs.version }}
+        run: |
+          pr=$(gh pr list --base master --head "$BRANCH" --state all --limit 1 --json url --jq '.[0].url // empty')
+          if [[ -n "$pr" ]]; then
+            echo "Already proposed in $pr" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
+            # Resume after a successful push followed by a failed PR request.
+            remote=$(git ls-remote --heads origin "refs/heads/$BRANCH")
+            if [[ -z "$remote" ]]; then
+              echo "generate=true" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+      - name: Regenerate game data
+        if: steps.check.outputs.generate
+        env:
+          NX_DAEMON: 'false'
+        run: |
+          git sparse-checkout disable
+          yarn install --immutable
+          yarn nx run-many -t gen-file -p zzz-stats zzz-dm-localization zzz-assets-data zzz-formula --skip-nx-cache
+          git add -- libs/zzz/dm/HakushinData libs/zzz/dm/src/executors/gen-hakushin/hakushin.ts \
+            'libs/zzz/dm/src/dm/**/*.json' libs/zzz/stats/Data 'libs/zzz/stats/src/*_gen.json' \
+            'libs/zzz/dm-localization/assets/locales/en/*_gen.json' \
+            libs/zzz/assets-data/src/AssetsData_gen.json libs/zzz/formula/src/meta
+          git diff --cached --stat
+      - name: Propose the update
+        if: steps.check.outputs.branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ steps.check.outputs.branch }}
+          VERSION: ${{ steps.release.outputs.version }}
+          SHA: ${{ steps.release.outputs.sha }}
+          GENERATE: ${{ steps.check.outputs.generate }}
+        run: |
+          title="ZO: Update HakushinData to $VERSION"
+          if [[ "$GENERATE" == true ]]; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m "$title"
+            gh auth setup-git
+            git push origin "HEAD:refs/heads/$BRANCH"
+          else
+            git fetch --no-tags --depth=1 origin "refs/heads/$BRANCH"
+            test "$(git rev-parse FETCH_HEAD:libs/zzz/dm/HakushinData)" = "$SHA"
+          fi
+          gh pr create --base master --head "$BRANCH" --title "$title" --body "Updates the [HakushinData snapshot](https://github.com/genshin-optimizer/zzz-hakushin-data/commit/$SHA), importer and generated data for $VERSION.
+
+          Confirm the live game version, approve CI if prompted, and review changed skill parameters before merging. New agents and equipment may need separate implementation." >> "$GITHUB_STEP_SUMMARY"
