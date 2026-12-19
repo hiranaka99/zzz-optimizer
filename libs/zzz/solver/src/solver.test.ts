@@ -29,6 +29,7 @@ import {
   wengineTagMapNodeEntries,
   withMember,
   withPreset,
+  Yuzuha,
   zzzCalculatorWithEntries,
   zzzCalculatorWithValues,
 } from '@genshin-optimizer/zzz/formula'
@@ -486,6 +487,25 @@ test.each([1, 5, 10])(
   20000
 )
 
+function masteryDiscs(substats: ICachedDisc['substats'] = []) {
+  const discsBySlot = objKeyMap(allDiscSlotKeys, (slot): ICachedDisc[] => [
+    {
+      ...disc(slot, slot === '5' || slot === '6' ? 'SwingJazz' : 'AstralVoice'),
+      substats,
+    },
+  ])
+  const hp = discsBySlot['6'][0]
+  const mastery = { ...hp, id: 'mastery', mainStatKey: 'anomMas_' } as const
+  discsBySlot['6'].push(mastery)
+  const equipped = (sixth: ICachedDisc) =>
+    discsToTagMapNodeEntries(
+      allDiscSlotKeys.map((slot) =>
+        slot === '6' ? sixth : discsBySlot[slot][0]
+      )
+    )
+  return { discsBySlot, hp, mastery, equipped }
+}
+
 // 3.4 char_Aria_gen.json:216 and stats/Data/Characters/Aria.json:7–34.
 // Slot 6 S-rank +15 Mastery adds 30% (consts/src/disc.ts:96–115,141–162).
 // Both builds have the same four substats, nine rolls and 4+2 set bonuses.
@@ -501,23 +521,12 @@ test.each([
     const weapon = { ...engine, key: 'RainforestGourmet' } as const
     const members = source === key ? ([key] as const) : ([key, source] as const)
     await loadFormulaSheets(members, [weapon.key])
-    const discsBySlot = objKeyMap(allDiscSlotKeys, (slot): ICachedDisc[] => [
-      {
-        ...disc(
-          slot,
-          slot === '5' || slot === '6' ? 'SwingJazz' : 'AstralVoice'
-        ),
-        substats: [
-          { key: 'crit_', upgrades: 3 },
-          { key: 'crit_dmg_', upgrades: 2 },
-          { key: 'pen', upgrades: 2 },
-          { key: 'anomProf', upgrades: 2 },
-        ],
-      },
+    const { discsBySlot, hp, mastery, equipped } = masteryDiscs([
+      { key: 'crit_', upgrades: 3 },
+      { key: 'crit_dmg_', upgrades: 2 },
+      { key: 'pen', upgrades: 2 },
+      { key: 'anomProf', upgrades: 2 },
     ])
-    const hp = discsBySlot['6'][0]
-    const mastery = { ...hp, id: 'mastery', mainStatKey: 'anomMas_' } as const
-    discsBySlot['6'].push(mastery)
     const view = (sixth: ICachedDisc) =>
       zzzCalculatorWithEntries([
         ...teamData(members),
@@ -534,11 +543,7 @@ test.each([
         ...withMember(
           key,
           ...wengineTagMapNodeEntries(weapon),
-          ...discsToTagMapNodeEntries(
-            allDiscSlotKeys.map((slot) =>
-              slot === '6' ? sixth : discsBySlot[slot][0]
-            )
-          )
+          ...equipped(sixth)
         ),
         ...withPreset(
           'preset0',
@@ -859,6 +864,75 @@ test('full-store Luminize scores a mixed store as the sheet does', async () => {
     expect(ordinary).toBeGreaterThan(0)
     expect(value).toBeGreaterThan(ordinary)
     expect(results[index].value).toBeCloseTo(value)
+  }
+})
+
+// 3.4 stats/Data/Characters/Yuzuha.json:7–34 and consts/src/disc.ts:141–162.
+// Core A gives 100 Mastery, or 130 with the slot 6 disc. Tanuki Wish then
+// adds 6% Anomaly DMG (HakushinData c89ce79 character/1411.json:1732–1733).
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Yuzuha_MathSkill.json#L234-L255
+test('Optimize scores Yuzuha’s Mastery once on both Vortex listings during Tanuki Wish', async () => {
+  const members = ['Velina', 'Yuzuha'] as const
+  const weapon = { ...engine, key: 'WeepingCradle' } as const
+  await loadFormulaSheets(members, [weapon.key])
+  const { discsBySlot, hp, mastery, equipped } = masteryDiscs()
+  const tag = Yuzuha.formulas.vortexDmgInst_physical.tag
+  for (const wish of [0, 1]) {
+    const view = (sixth: ICachedDisc) =>
+      zzzCalculatorWithEntries([
+        ...teamData(members),
+        ...members.flatMap((key) =>
+          withMember(
+            key,
+            ...charTagMapNodeEntries({
+              ...initialCharacterData(key),
+              promotion: 5,
+              core: 1,
+            })
+          )
+        ),
+        ...withMember(
+          'Yuzuha',
+          ...wengineTagMapNodeEntries(weapon),
+          ...equipped(sixth)
+        ),
+        ...withPreset(
+          'preset0',
+          own.common.critMode.add('avg'),
+          conditionalEntries('Yuzuha', 'Yuzuha', null)('tanuki_wish', wish)
+        ),
+        enemy.common.def.add(953),
+        enemy.common.unstun_.add(1),
+      ])
+    const low = view(hp)
+    const cfg = createOptimizeConfig({
+      characterKey: 'Yuzuha',
+      calc: low,
+      frames: [{ tag, multiplier: 1 }],
+      allowRainbow: false,
+      setFilter2: [],
+      setFilter4: [],
+      statFilters: [],
+      wengines: [weapon],
+      discsBySlot,
+      numWorkers: 1,
+      numOfBuilds: 2,
+      setProgress: () => {},
+    })
+    const results = await new Solver(cfg!).results
+    expect(results).toHaveLength(2)
+    expect(results[0].value / results[1].value).toBeCloseTo(wish ? 1.06 : 1, 6)
+    if (wish) expect(results[0].ids[6]).toBe(mastery.id)
+    for (const result of results) {
+      const calc = result.ids[6] === mastery.id ? view(mastery) : low
+      for (const key of members) {
+        const sheet = calc.withTag({ src: key, dst: key, preset: 'preset0' })
+        const target = sheet
+          .listFormulas(own.listing.formulas)
+          .find((r) => r.tag.name === tag.name)!
+        expect(result.value).toBeCloseTo(sheet.compute(target).val)
+      }
+    }
   }
 })
 

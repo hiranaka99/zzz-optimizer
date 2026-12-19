@@ -3865,8 +3865,6 @@ describe('Remielle', () => {
       ])
 
     describe('M1: Attribute Anomaly DMG in Phase Flow', () => {
-      // Like Jane's M4: "Attribute Anomaly DMG" is the anomaly damage type, so
-      // Disorder and Vortex are not raised
       const plus10 = [...ownBuff.combat.buff_.addWithDmgType('anomaly', 0.1)]
 
       it("raises every other squad member's Attribute Anomaly DMG by 10%", () => {
@@ -3879,7 +3877,9 @@ describe('Remielle', () => {
             )
       })
 
-      it("leaves the other members' Disorder, Vortex and standard DMG unchanged", () => {
+      // 3.4 char_Remielle_gen.json:285 and char_Velina_gen.json:245–246.
+      // Phase Flow adds 10% to the 10% already granted by Tea Party.
+      it('raises Vortex through its Wind owner and leaves Disorder and standard DMG unchanged', () => {
         const [m1, m0] = [1, 0].map((mindscape) =>
           squad([
             { key: 'Remielle', mindscape, conds: phaseFlowOn },
@@ -3887,12 +3887,13 @@ describe('Remielle', () => {
             { key: 'Velina' },
           ])
         )
-        expect(m0.formula('Yanagi', 'vortexDmgInst_electric')).toBeGreaterThan(
-          0
-        )
+        const hit = 'vortexDmgInst_electric'
+        const base = m0.formula('Yanagi', hit)
+        expect(base).toBeGreaterThan(0)
+        expect(m1.formula('Yanagi', hit) / base).toBeCloseTo(1.2 / 1.1, 8)
+        expect(m1.formula('Velina', hit)).toBe(m1.formula('Yanagi', hit))
         for (const name of [
           'disorderDmgInst_electric',
-          'vortexDmgInst_electric',
           'standardDmgInst',
         ] as const)
           expect(m1.formula('Yanagi', name), name).toEqual(

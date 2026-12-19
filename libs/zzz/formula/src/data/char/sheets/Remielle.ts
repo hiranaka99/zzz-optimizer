@@ -429,9 +429,8 @@ const sheet = register(
       invitationToBloom(duringPrismaticBuffs(percent(dm.ability.anomBuildup_)))
     )
   ),
-  // M1: the other members' Attribute Anomaly DMG in Phase Flow. Like Jane's M4
-  // and Feathered Fate, "Attribute Anomaly DMG" is the anomaly damage type only.
-  // CNPRODWin3.4.0 matches `AbnormalDamage` hits, not `Disorder` or `Abloom`:
+  // M1: Phase Flow grants other members an AbnormalDamage bonus, including
+  // the Wind owner when resolving Vortex (#287).
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_Talent_01.json#L439-L456
   registerBuff(
     'm1_anomaly_dmg_',

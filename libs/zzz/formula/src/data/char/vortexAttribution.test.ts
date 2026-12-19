@@ -62,6 +62,42 @@ it('lists the same Fire Vortex for the only Wind owner and Burn contributor', as
   expect(targets('Velina')).toEqual(targets('Burnice'))
 })
 
+// 3.4 stats/Data/Characters/Promeia.json:14,33 and char_Promeia_gen.json:275.
+// Core F gives 148 Mastery. Her unmodeled AP conversion starts above 150.
+it('withholds Roxy’s Ice Vortex when Promeia’s buildup would need the Core conversion', async () => {
+  const targets = (extra: number) =>
+    squad(
+      ['Roxy', 'Promeia'],
+      withMember('Promeia', ownBuff.initial.anomMas.add(extra))
+    )
+  const at = await targets(2)
+  const over = await targets(3)
+  for (const key of ['Roxy', 'Promeia'] as const) {
+    expect(at(key).vortexDmgInst_ice).toBeGreaterThan(0)
+    expect(over(key).vortexDmgInst_ice).toBeUndefined()
+  }
+  // An unsupported contributor is still a possible source of Freeze.
+  const mixed = await squad(
+    ['Roxy', 'Promeia', 'Ellen'],
+    withMember('Promeia', ownBuff.initial.anomMas.add(3))
+  )
+  expect(mixed('Roxy')).toEqual({})
+  expect(mixed('Ellen').vortexDmgInst_ice).toBeGreaterThan(0)
+})
+
+// 3.4 stats/Data/Characters/{Roxy,Severian,Piper,Jane}.json:4.
+it('keeps individual Vortex targets without summing ambiguous sources when Velina is absent', async () => {
+  const shared = await squad(['Roxy', 'Piper', 'Jane'])
+  expect(shared('Roxy')).toEqual({})
+  for (const key of ['Piper', 'Jane'] as const)
+    expect(shared(key).vortexDmgInst_physical).toBeGreaterThan(0)
+
+  const owners = await squad(['Roxy', 'Severian', 'Jane'])
+  expect(owners('Jane')).toEqual({})
+  for (const key of ['Roxy', 'Severian'] as const)
+    expect(owners(key).vortexDmgInst_physical).toBeGreaterThan(0)
+})
+
 // 3.4 tooltips_gen.json:396–399. Windswept settles the other Anomaly
 // regardless of which Wind agent owns the hit. Lumiflux cannot supply it.
 it('keeps Refringed Burn on both Vortex lists with Roxy as the Wind owner', async () => {

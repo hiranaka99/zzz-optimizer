@@ -1,5 +1,6 @@
 import type { NumNode } from '@genshin-optimizer/pando/engine'
 import {
+  cmpEq,
   cmpGT,
   lookup,
   max,
@@ -8,6 +9,7 @@ import {
   subscript,
   sum,
   sumfrac,
+  tagVal,
 } from '@genshin-optimizer/pando/engine'
 import type { Member, TagMapNodeEntries } from '../util'
 import { enemy, own, ownBuff, percent } from '../util'
@@ -53,7 +55,21 @@ function sharedDamageFactors(owner?: Member) {
     owner ? factor.withTag({ src: owner }) : factor
   return [
     ownBuff.dmg.dmg_mult_,
-    resolution(ownBuff.dmg.buff_mult_),
+    // Vortex accepts the owner's active Anomaly DMG bonuses in the same
+    // multiplier as Catalysis. Keep the extra tag local to that read so it
+    // cannot affect buildup, DEF ignore or the conditions that trigger buffs.
+    // https://github.com/hiranaka99/zzz-optimizer/issues/287#issuecomment-7866601070
+    owner
+      ? cmpEq(
+          tagVal('damageType1'),
+          'vortex',
+          ownBuff.dmg.buff_mult_.withTag({
+            src: owner,
+            damageType2: 'anomaly',
+          }),
+          resolution(ownBuff.dmg.buff_mult_)
+        )
+      : ownBuff.dmg.buff_mult_,
     resolution(ownBuff.dmg.res_mult_),
     ownBuff.dmg.dmg_taken_mult_,
     ownBuff.dmg.stunned_mult_,

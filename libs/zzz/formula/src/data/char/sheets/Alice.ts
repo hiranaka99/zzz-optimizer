@@ -9,7 +9,7 @@ import {
 } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
-import { anomTimePassed } from '../../common/anomaly'
+import { anomTimePassed, primaryAnomaly } from '../../common/anomaly'
 import {
   allBoolConditionals,
   customDmg,
@@ -175,10 +175,11 @@ const sheet = register(
   ),
   registerBuff(
     'm2_physical_anomaly_buff_',
-    teamBuff.combat.buff_.physical.addWithDmgType(
-      'anomaly',
-      cmpGE(char.mindscape, 2, percent(dm.m2.physical_buff_))
-    )
+    // Strike only. Vortex reads Anomaly as a secondary type for generic bonuses.
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Alice_Talent_02.json#L202-L215
+    teamBuff.combat.buff_.physical
+      .withTag(primaryAnomaly)
+      .add(cmpGE(char.mindscape, 2, percent(dm.m2.physical_buff_)))
   ),
   registerBuff(
     'm2_physical_disorder_buff_',

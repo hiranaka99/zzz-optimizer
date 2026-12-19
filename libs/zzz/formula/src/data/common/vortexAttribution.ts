@@ -102,29 +102,45 @@ export function vortexChoices(members: readonly CharacterKey[]) {
 export function vortexTeamData(
   members: readonly CharacterKey[]
 ): TagMapNodeEntries {
-  // With Remielle, the Wind owner and the consumed Anomaly must also be
-  // identified when Velina isn't present. Lumiflux leaves room for one of each.
-  if (!members.includes('Velina') && !members.includes('Remielle')) return []
-  const entries: TagMapNodeEntries = [vortexSquad.add(1)]
   const { owners, contributors } = vortexChoices(members)
+  const hasVortexSelectors = members.includes('Velina')
+  // Keep standalone previews outside squads that can resolve a Vortex.
+  if (
+    !hasVortexSelectors &&
+    !members.includes('Remielle') &&
+    (!owners.length || !contributors.length)
+  )
+    return []
+  const entries: TagMapNodeEntries = [vortexSquad.add(1)]
   if (owners.length === 1) entries.push(inferredOwner.add(owners[0].id))
   if (contributors.length === 1)
     entries.push(inferredContributor.add(contributors[0].id))
   for (const owner of owners) {
     for (const contributor of contributors) {
+      // Without Velina's selectors, the listing and consumed attribute
+      // must identify the pair before checking whether we can score it.
+      const listings: CharacterKey[] = []
+      if (hasVortexSelectors || owners.length === 1)
+        listings.push(contributor.key)
+      if (
+        hasVortexSelectors ||
+        contributors.filter((c) => c.attribute === contributor.attribute)
+          .length === 1
+      )
+        listings.push(owner.key)
       const selected = prod(
         contributor.key === 'Promeia'
           ? cmpEq(missingPromeiaConversion, 0, 1)
           : 1,
-        cmpEq(ownerId.sum, owner.id, 1),
-        cmpEq(contributorId.sum, contributor.id, 1)
+        hasVortexSelectors ? cmpEq(ownerId.sum, owner.id, 1) : 1,
+        hasVortexSelectors ? cmpEq(contributorId.sum, contributor.id, 1) : 1
       )
       const result = cmpEq(
         selected,
         1,
         tag(anomalyDamage(owner.key), { src: contributor.key })
       )
-      for (const src of [owner.key, contributor.key]) {
+      for (const src of listings) {
         const target = { src, name: `vortexDmgInst_${contributor.attribute}` }
         entries.push(
           vortexAvailable.withTag(target).add(selected),
