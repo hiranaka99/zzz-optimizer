@@ -11,6 +11,11 @@ const dm = {
     atk_: data_gen.coreParams[0],
     max_atk: data_gen.coreParams[1],
     duration: data_gen.angelicChordinationDuration,
+    catsGazeAttack: data_gen.coreParams[4],
+  },
+  // HakushinData c89ce79 character/1491.json:1679.
+  m2: {
+    catsGazeAttack: data_gen.mindscapeParams[1][3],
   },
   basic: {
     BasicAttackMischiefMeteorHammer:

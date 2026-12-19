@@ -12,6 +12,18 @@ export const formulas = {
       name: 'standardDmgInst',
     },
   },
+  catsGaze: {
+    sheet: 'Evelyn',
+    name: 'catsGaze',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'standardDmg',
+      sheet: 'Evelyn',
+      attribute: 'fire',
+      name: 'catsGaze',
+    },
+  },
   anomalyDmgInst: {
     sheet: 'Evelyn',
     name: 'anomalyDmgInst',

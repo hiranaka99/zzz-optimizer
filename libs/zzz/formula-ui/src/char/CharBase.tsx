@@ -10,7 +10,7 @@ import { specificDmgTypeKeys } from '@genshin-optimizer/zzz/db'
 import type { Attribute, Tag } from '@genshin-optimizer/zzz/formula'
 import { own } from '@genshin-optimizer/zzz/formula'
 import { StatDisplay } from '@genshin-optimizer/zzz/ui'
-import { st } from '../sheetTranslate'
+import { st, trans } from '../sheetTranslate'
 import { damageTypeKeysMap } from './util'
 export const charBaseUiSheet: TagField[] = (
   [
@@ -57,8 +57,13 @@ export const charBaseUiSheet: TagField[] = (
   }
 })
 
-// Generic direct damage shares the same attribute and damage-type labels.
+const [, sunna] = trans('char', 'Sunna')
 charBaseUiSheet.push(
+  {
+    fieldRef: { et: 'own', qt: 'formula', q: 'standardDmg', name: 'catsGaze' },
+    title: sunna('catsGaze'),
+  },
+  // Generic direct damage shares the same attribute and damage-type labels.
   ...(['standardDmg', 'sharpDmg'] as const).flatMap((q) =>
     allAttributeKeys.flatMap((attribute) =>
       [...specificDmgTypeKeys, undefined].map(
