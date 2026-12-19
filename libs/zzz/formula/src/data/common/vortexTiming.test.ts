@@ -117,6 +117,9 @@ function timingCalculator(
 // ZZZ 3.4, #141 multiplier table. At level 1 with neutral factors and no DEF,
 // final DMG is the listed multiple of each contributor's ATK × AP / 100.
 // ATK and AP from libs/zzz/stats/Data/Characters/<key>.json.
+// Run D confirms Miyabi can trigger Vortex and supports 15× for fresh
+// Frost, distinct from Ice. It does not measure aged Frost.
+// https://github.com/hiranaka99/zzz-optimizer/issues/285#issuecomment-7867770969
 it.each([
   ['Soldier11', 'fire', 128 * 0.93 * 19],
   ['Anby', 'electric', 95 * 0.93 * 19],
@@ -128,13 +131,42 @@ it.each([
   expect(squad(key)(`vortexDmgInst_${attr}`)).toBeCloseTo(dmg, 8)
 })
 
+// ZZZ 3.4, Burnice.json (level 1 ATK and AP, 3 s extension). Use times
+// within the observed tick intervals, counting the application as tick 1.
+// https://github.com/hiranaka99/zzz-optimizer/issues/285#issuecomment-7867443041
+// https://github.com/hiranaka99/zzz-optimizer/issues/285#issuecomment-7867592577
+it.each([
+  [0, 22],
+  [5.88, 16], // B: 12 ticks fired
+  [6.75, 15], // A: 14 ticks fired
+  [7.12, 14.5], // C: 15 ticks fired, 5.88 s left
+  [12.75, 9],
+  [13, 9],
+])(
+  'settles complete Burn ticks for Fire Vortex after %s s',
+  (elapsed, mult) => {
+    const damage = squad('Burnice', elapsed, { teammate: 'Piper' })
+    expect(damage('vortexDmgInst_fire')).toBeCloseTo(124 * 1.2 * mult, 8)
+  }
+)
+
+// Preserve the existing continuous time model outside Fire Vortex.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/BuffTemplateTb.json#L40-L112
 it('uses fresh Burn when Windswept came first without resetting Disorder', () => {
-  const burnFirst = squad('Soldier11', 5)
-  const windFirst = squad('Soldier11', 5, { windsweptFirst: true })
-  expect(burnFirst('vortexDmgInst_fire')).toBeCloseTo(128 * 0.93 * 14, 8)
+  const burnFirst = squad('Soldier11', 5.25)
+  const windFirst = squad('Soldier11', 5.25, { windsweptFirst: true })
+  expect(burnFirst('vortexDmgInst_fire')).toBeCloseTo(128 * 0.93 * 13.5, 8)
   expect(windFirst('vortexDmgInst_fire')).toBeCloseTo(128 * 0.93 * 19, 8)
+  expect(burnFirst('disorderDmgInst_fire')).toBeCloseTo(128 * 0.93 * 9.25, 8)
   expect(windFirst('disorderDmgInst_fire')).toBe(
     burnFirst('disorderDmgInst_fire')
+  )
+})
+
+it('keeps fractional time for Electric Vortex', () => {
+  expect(squad('Anby', 5.25)('vortexDmgInst_electric')).toBeCloseTo(
+    95 * 0.93 * 12.4375,
+    8
   )
 })
 

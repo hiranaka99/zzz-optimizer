@@ -209,8 +209,14 @@ it.each(['Aria', 'Nicole'] as const)(
 
 it('compares both application orders with the Fire Vortex Optimize target and tooltip', () => {
   const view = render(<Sheet />)
-  const elapsed = view.getByRole('slider', { name: 'Elapsed Anomaly time (s)' })
-  fireEvent.change(elapsed, { target: { value: '5' } })
+  function setElapsed(value: string) {
+    const slider = view.getByRole('slider', {
+      name: 'Elapsed Anomaly time (s)',
+    }) as HTMLInputElement
+    fireEvent.change(slider, { target: { value } })
+    expect(slider.checkValidity()).toBe(true)
+  }
+  setElapsed('5')
   expect(view.getByText('Fire Vortex Damage')).toBeTruthy()
   function check(multiplier: string, remaining: string, damage: number) {
     expect(view.container.textContent).toContain(
@@ -228,6 +234,9 @@ it('compares both application orders with the Fire Vortex Optimize target and to
   check('1900', '10', 2261.76)
   toggle()
   check('1400', '5', 1666.56)
+  // 5.88 s of Burn left, as in #285 Run C.
+  setElapsed('4.12')
+  check('1450', '5.500', 1726.08)
 })
 
 // 3.4 MonsterElementAbnormalTemplateTb Wind rows (30000 ms) and Roxy's
