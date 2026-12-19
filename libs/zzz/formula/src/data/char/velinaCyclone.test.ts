@@ -14,6 +14,7 @@ import {
   withMember,
   zzzCalculatorWithEntries,
 } from '../..'
+import type { CritMode } from './testSquad'
 
 beforeAll(async () => {
   await loadFormulaSheets(['Velina', 'Anby', 'Piper', 'Roxy', 'Remielle'], [])
@@ -26,7 +27,7 @@ function squad({
   tint = 0,
   mindscape = 0,
   special = 1,
-  critMode = 'nonCrit',
+  critMode = 'nonCrit' as CritMode,
   mates = [] as CharacterKey[],
   extras = [] as TagMapNodeEntries,
 } = {}) {
