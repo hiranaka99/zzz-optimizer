@@ -278,8 +278,9 @@ it('multiplies Windswept’s bonus with the enemy’s generic DMG taken', () => 
 })
 
 // Only Velina's trigger is measured (#283). Roxy's and Severian's share the
-// same 10% provisionally. Piper is Physical, outside Roxy's +8% condition.
-it('gives the same 10% whichever Wind agent triggered Windswept', () => {
+// same 10% provisionally. Roxy's +8% stays off: it needs an Attack, Rupture
+// or Armorer squad member, and Piper is Anomaly.
+it('provisionally gives the same 10% whichever Wind agent triggered Windswept', () => {
   for (const trigger of ['Velina', 'Roxy', 'Severian'] as const) {
     const squad = (extra: TagMapNodeEntries) => {
       const calc = squadCalculator([{ key: trigger }, { key: 'Piper' }], extra)

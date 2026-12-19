@@ -153,8 +153,8 @@ export const missingPromeiaConversion = promeiaConversion.sum
 // and on Miyabi's direct Ice hits under Ice Contamination:
 // https://github.com/hiranaka99/zzz-optimizer/issues/283#issuecomment-7868348865
 // https://github.com/hiranaka99/zzz-optimizer/issues/283#issuecomment-7868145776
-// It multiplies the enemy's DMG-taken factor instead of adding to it, so it
-// sits in the Direct DMG Multiplier (`direct_dmg_mult_` in dmg.ts):
+// It multiplies the DMG Taken Multiplier instead of adding to it, so it sits
+// in the Direct DMG Multiplier (`direct_dmg_mult_` in dmg.ts):
 // https://github.com/hiranaka99/zzz-optimizer/issues/283#issuecomment-7868427157
 // Roxy's and Severian's triggers are unmeasured; their shared 10% is
 // provisional.
