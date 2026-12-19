@@ -65,6 +65,7 @@ function squad(mindscape: number, selections: Record<string, number> = {}) {
 }
 
 const ex = 'EXSpecialAttackWindShearPurifyingRise_0'
+const windTargets = ['anomalyDmgInst', 'abloomDmgInst', 'disorderDmgInst_wind']
 
 // #141, CNPRODWin3.4.0 ability 15611103: +15% ATK for 40s, refreshed on start.
 it('applies one M4 bonus to Velina on EX start through refresh, then expires', () => {
@@ -90,11 +91,7 @@ it('keeps the ATK at Wind buildup independent of the current EX window', () => {
   const prior = squad(4, { exSpecialAtk: 1 })
   const during = squad(4, { exSpecialAtk: 1, windBuildupAtk: 1 })
   const after = squad(4, { windBuildupAtk: 1 })
-  for (const target of [
-    'anomalyDmgInst',
-    'abloomDmgInst',
-    'disorderDmgInst_wind',
-  ]) {
+  for (const target of windTargets) {
     const base = off.damage(target)
     expect(base).toBeGreaterThan(0)
     expect(prior.damage(target), target).toBe(base)
@@ -103,6 +100,21 @@ it('keeps the ATK at Wind buildup independent of the current EX window', () => {
   }
   expect(after.damage(ex)).toBe(off.damage(ex))
   expect(during.damage(ex)).toBe(prior.damage(ex))
+})
+
+// Run B's buff covered 59.346133% of the gauge. With M4's 15% in
+// place of Hormone Punk, that would add 8.90192% of base ATK.
+// https://github.com/hiranaka99/zzz-optimizer/issues/280#issuecomment-7870898803
+it('weights M4 by the Wind buildup dealt during the bonus even after expiry', () => {
+  const off = squad(4)
+  const mixed = squad(4, { windBuildupAtk: 0.59346133 })
+  for (const target of windTargets) {
+    expect(mixed.damage(target) / off.damage(target), target).toBeCloseTo(
+      1.0890192,
+      8
+    )
+  }
+  expect(mixed.damage(ex)).toBe(off.damage(ex))
 })
 
 it('ignores retained selections below M4 and restores them on unlock', () => {

@@ -164,6 +164,19 @@ it('requires Windswept and rechecks Tea Party for the saved Ultimate event', () 
   expect(active.damage(direct)).toBe(squad({ mates }).damage(direct))
 })
 
+it('uses only the selected contributor’s M4 share for Condensed Cyclone in Optimize', () => {
+  const setup = { event: 1, mindscape: 4, mates: ['Roxy'] as CharacterKey[] }
+  for (const contributor of ['Velina', 'Roxy'] as const) {
+    const base = squad({ ...setup, contributor })
+    const mixed = squad({ ...setup, contributor, stored: 0.5 })
+    expect(mixed.optimized()).toBeCloseTo(mixed.abloom!, 8)
+    expect(mixed.optimized() / base.optimized()).toBeCloseTo(
+      contributor === 'Velina' ? 1.075 : 1,
+      8
+    )
+  }
+})
+
 it('keeps the saved Optimize hit independent of Tint and zero without a contributor', () => {
   const setup = { event: 2, mates: ['Roxy'] as CharacterKey[] }
   expect(squad(setup).optimized()).toBe(0)

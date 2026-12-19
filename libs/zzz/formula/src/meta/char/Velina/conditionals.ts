@@ -41,7 +41,14 @@ export const conditionals = {
     type: 'list',
     list: ['condensed', 'sweeping', 'ultimate'],
   },
-  windBuildupAtk: { sheet: 'Velina', name: 'windBuildupAtk', type: 'bool' },
+  windBuildupAtk: {
+    sheet: 'Velina',
+    name: 'windBuildupAtk',
+    type: 'num',
+    int_only: false,
+    min: 0,
+    max: 1,
+  },
   windContributor: {
     sheet: 'Velina',
     name: 'windContributor',
