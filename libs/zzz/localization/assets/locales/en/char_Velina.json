@@ -1,7 +1,7 @@
 {
   "noTint": "Chromatic Tint (None)",
   "chromaticTint": "Chromatic Tint ({{attribute}})",
-  "lumifluxNote": "Lumiflux interactions with Chromatic Tint are unverified and excluded.",
+  "lumifluxNote": "Lumiflux Tint was verified with Remielle on Wind Attribute Flux at Special level 12. It deals damage without Daze or Anomaly Buildup.",
   "contributionNote": "Vortex and Wind Abloom each use buildup from one agent at a time.",
   "core_common_dmg_": "DMG Bonus from initial Energy Regen",
   "core_anomMas": "Anomaly Mastery from initial Energy Regen",

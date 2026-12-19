@@ -84,11 +84,11 @@ it('distinguishes the Condensed Cyclone total from its parts on the sheet and in
   })
 })
 
-it('explains unavailable hits without flagging the whole kit as incomplete', () => {
+it('explains the verified Lumiflux setup and contributor limits', () => {
   const view = render(sheet(0, 0, vi.fn(), true).content)
   expect(
     view.getByText(
-      'Lumiflux interactions with Chromatic Tint are unverified and excluded.'
+      'Lumiflux Tint was verified with Remielle on Wind Attribute Flux at Special level 12. It deals damage without Daze or Anomaly Buildup.'
     )
   ).toBeTruthy()
   expect(
@@ -114,7 +114,7 @@ it('locks one localized Tint and shows the same two hits as Optimize', () => {
   expect(
     view.getAllByRole('menuitem').map((item) => item.textContent?.trim())
   ).toEqual(
-    ['None', 'Fire', 'Ice', 'Electric', 'Physical', 'Ether'].map(
+    ['None', 'Fire', 'Ice', 'Electric', 'Physical', 'Ether', 'Lumiflux'].map(
       (label) => `Chromatic Tint (${label})`
     )
   )
@@ -133,6 +133,16 @@ it('locks one localized Tint and shows the same two hits as Optimize', () => {
   expect(
     row(converted).getByText(m2.hit(1, 'anomBuildup').toFixed(3))
   ).toBeTruthy()
+  fireEvent.click(view.getByRole('button', { name: 'Chromatic Tint (Fire)' }))
+  fireEvent.click(
+    view.getByRole('menuitem', { name: 'Chromatic Tint (Lumiflux)' })
+  )
+  const lumiflux = sheet(2, tint, update)
+  view.rerender(lumiflux.content)
+  expect(row(wind).getByText(m2.hit(0).toFixed(2))).toBeTruthy()
+  expect(row(converted).getByText(lumiflux.hit(1).toFixed(2))).toBeTruthy()
+  expect(row(converted).queryByText('Anom')).toBeNull()
+  expect(row(converted).queryByText('Daze')).toBeNull()
 })
 
 it('shows only the active Sweeping Cyclone bonuses from the Optimize hits', () => {

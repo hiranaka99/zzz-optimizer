@@ -499,7 +499,7 @@ it('reopens the selected Special Voidflare cast without reviving a canceled refi
   expect(reopen()).toBeUndefined()
 })
 
-it('does not turn unsupported saved choices into Ether Tint or Ultimate Abloom', async () => {
+it('does not turn unsupported saved choices into Lumiflux Tint or Ultimate Abloom', async () => {
   await loadTeamSheets(['Velina', 'Piper'], [])
   const storage = new SandboxStorage()
   storage.set('zzz_team_Velina', {
@@ -508,7 +508,7 @@ it('does not turn unsupported saved choices into Ether Tint or Ultimate Abloom',
       {
         ref: { sheet: 'Velina', name: 'SweepingCyclone_1', dim: 'standardDmg' },
         conditionals: [
-          { sheet: 'Velina', condKey: 'chromaticTint', condValue: 6 },
+          { sheet: 'Velina', condKey: 'chromaticTint', condValue: 7 },
           { sheet: 'Velina', condKey: 'windAbloom', condValue: 4 },
           { sheet: 'anomaly', condKey: 'windswept', condValue: 1 },
         ].map((c) => ({ ...c, src: 'Velina', dst: null })),

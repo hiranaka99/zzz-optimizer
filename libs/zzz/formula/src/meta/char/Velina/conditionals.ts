@@ -4,7 +4,7 @@ export const conditionals = {
     sheet: 'Velina',
     name: 'chromaticTint',
     type: 'list',
-    list: ['fire', 'ice', 'electric', 'physical', 'ether'],
+    list: ['fire', 'ice', 'electric', 'physical', 'ether', 'lumiflux'],
   },
   cyclone_electric: { sheet: 'Velina', name: 'cyclone_electric', type: 'bool' },
   cyclone_ether: { sheet: 'Velina', name: 'cyclone_ether', type: 'bool' },
