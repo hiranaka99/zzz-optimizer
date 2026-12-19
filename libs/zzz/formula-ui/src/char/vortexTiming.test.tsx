@@ -36,7 +36,10 @@ import { charSheets, loadTeamSheets } from '../teamSheets'
 import { AnomalyTiming } from './AnomalyTiming'
 
 beforeAll(async () => {
-  await loadTeamSheets(['Soldier11', 'Roxy', 'Aria', 'Nicole'], [])
+  await loadTeamSheets(
+    ['Soldier11', 'Sunbringer', 'Roxy', 'Aria', 'Nicole'],
+    []
+  )
   i18n.addResourceBundle('en', 'char_Aria_gen', ariaGenerated)
   i18n.addResourceBundle('en', 'char_Aria', ariaEnglish)
   i18n.addResourceBundle('en', 'sheet', english)
@@ -204,6 +207,38 @@ it.each(['Aria', 'Nicole'] as const)(
         [14, 0, 450],
       ]
     )
+  }
+)
+
+// 3.4, #310. Level 1 ATK and AP from stats/Data/Characters/{Sunbringer,Soldier11}.json.
+// Soldier 11's Additional Ability (abilityParams[1]) grants 10% Fire DMG here.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/FileCfg/BuffTemplateTb.json#L41-L76
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/FileCfg/BuffTemplateTb.json#L596-L631
+it.each([
+  ['Sunbringer', 'Soldier11', 101 * 0.77, 450],
+  ['Soldier11', 'Sunbringer', 128 * 0.93 * 1.1, 950],
+] as const)(
+  'uses %s’s own Burn for Fire Disorder on a shared Fire squad',
+  (source, teammate, factor, atFiveSeconds) => {
+    const view = render(
+      <Sheet members={[source, teammate]} name="disorderDmgInst_fire" />
+    )
+    for (const [elapsed, percent] of [
+      [5, atFiveSeconds],
+      [10, 450],
+    ]) {
+      const slider = view.getByRole('slider', {
+        name: 'Elapsed Anomaly time (s)',
+      })
+      fireEvent.change(slider, { target: { value: String(elapsed) } })
+      expect(view.container.textContent).toContain(`DMG Multiplier ${percent}%`)
+      if (source === 'Sunbringer')
+        expect(view.container.textContent).not.toContain('Remaining Time')
+      expect(Number(view.getByRole('status').textContent)).toBeCloseTo(
+        (factor * percent) / 100,
+        8
+      )
+    }
   }
 )
 

@@ -147,6 +147,62 @@ it('updates Nicole’s equipped Ether Disorder score and Aria’s teammate card 
   expect(view.getByText('3s')).toBeTruthy()
 })
 
+// 3.4, #310. Genesis Flare's 450% plus Yanagi's Core 0 bonus of 125%
+// (char_Yanagi_gen.json:177). The 25% Fire DMG bonus is synthetic.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/FileCfg/BuffTemplateTb.json#L596-L631
+it('keeps Fire and additive Disorder bonuses on Sunbringer’s Optimize target', async () => {
+  const key = 'Sunbringer'
+  await loadTeamSheets([key, 'Yanagi'], [])
+  const { database, wrapper } = setup(key)
+  const { teams, chars } = database
+  chars.getOrCreate('Yanagi')
+  chars.set('Yanagi', { core: 0 })
+  teams.setTeammate(key, 'Yanagi', 0)
+  teams.setFrame0(key, {
+    ref: { sheet: key, name: 'disorderDmgInst_fire', dim: 'anomalyDmg' },
+  })
+  const setElapsed = (seconds: number) =>
+    teams.setFrameConditional(
+      key,
+      0,
+      'anomaly',
+      'anomTimePassed',
+      key,
+      null,
+      seconds
+    )
+  setElapsed(10)
+  const { result } = renderHook(() => useEquippedOptTargetValue(), { wrapper })
+  const base = result.current!
+  expect(base).toBeGreaterThan(0)
+  act(() => {
+    setElapsed(5)
+  })
+  expect(result.current).toBe(base)
+  act(() => {
+    teams.setFrameBonusStat(
+      key,
+      0,
+      { qt: 'combat', q: 'dmg_', attribute: 'fire' },
+      25,
+      false
+    )
+  })
+  expect(result.current).toBeCloseTo(base * 1.25, 8)
+  act(() => {
+    teams.setFrameConditional(
+      key,
+      0,
+      'Yanagi',
+      'exSpecial_used',
+      'Yanagi',
+      null,
+      1
+    )
+  })
+  expect(result.current).toBeCloseTo(base * 1.25 * (575 / 450), 8)
+})
+
 // ZZZ 3.4 char_Aria_gen.json:138. Delusion Reprise grants the whole squad
 // 50 ATK for 30s and replaces the previous instance when reactivated.
 it.for(['Aria', 'Anby'] as const)(
