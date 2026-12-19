@@ -411,6 +411,7 @@ it('shows Sunna’s M2 ATK from another Veil or Aria and ignores locked saved se
 it('lists Sunna’s remaining gaps after Delusion Reprise', () => {
   const note = incompleteCharSheets.Sunna?.note
   expect(note).toMatch(/Cat’s Gaze/)
+  expect(note).toMatch(/Attack and Anomaly/)
   expect(note).not.toMatch(/Delusion Reprise/)
   expect(note).not.toMatch(/only base stats/i)
 })
@@ -547,121 +548,151 @@ it('keeps Sunna’s saved Mischief Meteor Hammer hit through M3 and M5', async (
   }
 })
 
-// 3.4 stats/Data/Characters/{Soldier11,Sunna}.json:7–34 and HakushinData
+// 3.4 stats/Data/Characters/{Soldier11,Piper,Remielle,Sunna}.json:1–34 and HakushinData
 // c89ce79 character/1491.json:1569,1679. Lv1 Core 0, no gear, zero enemy DEF.
-it('keeps the Attack agent’s Cat’s Gaze selection through reload and squad changes', async () => {
-  const key = 'Soldier11'
-  await loadTeamSheets([key, 'Sunna', 'Anby'], [])
-  i18n.addResourceBundle('en', 'char_Sunna', sunnaLabels)
-  const storage = new SandboxStorage()
-  const { database } = setup(key, storage)
-  const levelOne = { level: 1, promotion: 0, core: 0 } as const
-  database.chars.set(key, levelOne)
-  database.chars.getOrCreate('Sunna')
-  database.chars.set('Sunna', { ...levelOne, mindscape: 2 })
-  database.chars.getOrCreate('Anby')
-  database.teams.set(key, { enemyDef: 0 })
-  database.teams.setTeammate(key, 'Sunna', 0)
-  database.teams.setTeammate(key, 'Anby', 1)
-  database.teams.setFrameConditional(
-    key,
-    0,
-    'Sunna',
-    'angelicChordination',
-    'Sunna',
-    null,
-    1
-  )
-
-  function open() {
-    const { wrapper, database } = setup(key, storage)
-    const { result, unmount } = renderHook(
-      () => ({
-        ...useResolvedOptTarget(),
-        score: useEquippedOptTargetValue(),
-        options: useCharCatalogRows(key, useZzzCalcContext())
-          .rows.map(refFromJoinedRow)
-          .filter((ref) => ref?.name === 'catsGaze'),
-      }),
-      { wrapper }
-    )
-    return { result, unmount, teams: database.teams, wrapper }
-  }
-  const first = open()
-  const ref = { sheet: key, name: 'catsGaze', dim: 'standardDmg' } as const
-  expect(first.result.current.options).toEqual([ref])
-  const choice = first.result.current.options[0]!
-  const picker = render(<OptTargetSelectedLabel formulaRef={choice} />, {
-    wrapper: first.wrapper,
-  })
-  expect(picker.container.textContent).toContain('Cat’s Gaze')
-  act(() => first.teams.setFrame0(key, { ref: choice }))
-  const expected = (128 + 32.4) * 3.5 * 1.025
-  expect(first.result.current.score).toBeCloseTo(expected)
-  picker.unmount()
-  first.unmount()
-
-  const { result, teams, wrapper } = open()
-  const sheet = render(
-    <ThemeProvider theme={theme}>
-      <CharStatsDisplay />
-    </ThemeProvider>,
-    { wrapper }
-  )
-  await sheet.findByText('Cat’s Gaze', {}, { timeout: 10000 })
-  function check(score: number) {
-    expect(result.current.ref).toEqual(ref)
-    expect(result.current.score).toBeCloseTo(score)
-    expect(sheet.getByText('Cat’s Gaze').closest('li')?.textContent).toContain(
-      valueString(score)
-    )
-  }
-  check(expected)
-  act(() =>
-    teams.set(key, {
-      teammates: ([key, 'Anby', 'Sunna'] as const).map((characterKey) => ({
-        characterKey,
-      })),
-    })
-  )
-  check(expected)
-  act(() => teams.setTeammate(key, null, 1))
-  expect(result.current.options).toEqual([])
-  expect(result.current.ref).toEqual(ref)
-  expect(result.current.tag).toBeUndefined()
-  expect(result.current.score).toBeUndefined()
-  expect(sheet.queryByText('Cat’s Gaze')).toBeNull()
-  act(() => teams.setTeammate(key, 'Sunna', 1))
-  check(expected)
-  // Change one combat stat at a time with the same 32.4 ATK grant.
-  act(() =>
-    teams.setFrameBonusStat(key, 0, { qt: 'combat', q: 'atk' }, 40, false)
-  )
-  const base = (128 + 32.4 + 40) * 3.5
-  check(base * 1.025)
-  act(() =>
-    teams.setFrameBonusStat(
+it.each([
+  ['Soldier11', 'Piper', 128, 3.5, 'fire'],
+  ['Piper', 'Soldier11', 109, 5.4, 'physical'],
+  ['Remielle', 'Soldier11', 124, 5.4, 'fire'],
+] as const)(
+  'keeps %s’s Cat’s Gaze selection through reload and squad changes',
+  async (key, other, atk, multiplier, attribute) => {
+    await loadTeamSheets([key, 'Sunna', other], [])
+    i18n.addResourceBundle('en', 'char_Sunna', sunnaLabels)
+    if (key === 'Remielle') {
+      i18n.addResourceBundle('en', 'char_Remielle_gen', remielle)
+      i18n.addResourceBundle('en', 'char_Remielle', english)
+    }
+    const storage = new SandboxStorage()
+    const { database } = setup(key, storage)
+    const levelOne = { level: 1, promotion: 0, core: 0 } as const
+    database.chars.set(key, levelOne)
+    database.chars.getOrCreate('Sunna')
+    database.chars.set('Sunna', { ...levelOne, mindscape: 2 })
+    database.chars.getOrCreate(other)
+    database.chars.set(other, levelOne)
+    database.teams.set(key, { enemyDef: 0 })
+    database.teams.setTeammate(key, 'Sunna', 0)
+    database.teams.setTeammate(key, other, 1)
+    database.teams.setFrameConditional(
       key,
       0,
-      { qt: 'combat', q: 'dmg_', attribute: 'fire' },
-      25,
-      false
+      'Sunna',
+      'angelicChordination',
+      'Sunna',
+      null,
+      1
     )
-  )
-  check(base * 1.25 * 1.025)
-  act(() =>
-    teams.setFrameBonusStat(key, 0, { qt: 'combat', q: 'crit_' }, 20, false)
-  )
-  check(base * 1.25 * 1.125)
-  act(() =>
-    teams.setFrameBonusStat(key, 0, { qt: 'combat', q: 'crit_dmg_' }, 50, false)
-  )
-  check(base * 1.25 * 1.25)
-  act(() => teams.setFrame0(key, { critMode: 'nonCrit' }))
-  check(base * 1.25)
-  act(() => teams.setFrame0(key, { critMode: 'crit' }))
-  check(base * 1.25 * 2)
-}, 20000)
+
+    function open() {
+      const { wrapper, database } = setup(key, storage)
+      const { result, unmount } = renderHook(
+        () => ({
+          ...useResolvedOptTarget(),
+          score: useEquippedOptTargetValue(),
+          options: useCharCatalogRows(key, useZzzCalcContext())
+            .rows.map(refFromJoinedRow)
+            .filter((ref) => ref?.name === 'catsGaze'),
+        }),
+        { wrapper }
+      )
+      return { result, unmount, teams: database.teams, wrapper }
+    }
+    const first = open()
+    const ref = { sheet: key, name: 'catsGaze', dim: 'standardDmg' } as const
+    expect(first.result.current.options).toEqual([ref])
+    const choice = first.result.current.options[0]!
+    const picker = render(<OptTargetSelectedLabel formulaRef={choice} />, {
+      wrapper: first.wrapper,
+    })
+    expect(picker.container.textContent).toContain('Cat’s Gaze')
+    if (key === 'Remielle')
+      expect(picker.container.textContent).toContain('Physical')
+    act(() => first.teams.setFrame0(key, { ref: choice }))
+    const attack = key === 'Soldier11'
+    const crit = attack ? 1.025 : 2.3
+    const expected = (atk + 32.4) * multiplier * crit
+    expect(first.result.current.score).toBeCloseTo(expected)
+    picker.unmount()
+    first.unmount()
+
+    const { result, teams, wrapper } = open()
+    const sheet = render(
+      <ThemeProvider theme={theme}>
+        <CharStatsDisplay />
+      </ThemeProvider>,
+      { wrapper }
+    )
+    await sheet.findByText(/Cat’s Gaze/, {}, { timeout: 10000 })
+    function check(score: number) {
+      expect(result.current.ref).toEqual(ref)
+      expect(result.current.score).toBeCloseTo(score)
+      expect(
+        sheet.getByText(/Cat’s Gaze/).closest('li')?.textContent
+      ).toContain(valueString(score))
+    }
+    check(expected)
+    await act(async () =>
+      teams.set(key, {
+        teammates: ([key, other, 'Sunna'] as const).map((characterKey) => ({
+          characterKey,
+        })),
+      })
+    )
+    check(expected)
+    if (key === 'Remielle')
+      expect(
+        sheet.getByText(/Cat’s Gaze/).closest('li')?.textContent
+      ).toContain('Fire')
+    await act(async () => {
+      teams.setTeammate(key, null, 1)
+    })
+    expect(result.current.options).toEqual([])
+    expect(result.current.ref).toEqual(ref)
+    expect(result.current.tag).toBeUndefined()
+    expect(result.current.score).toBeUndefined()
+    expect(sheet.queryByText(/Cat’s Gaze/)).toBeNull()
+    await act(async () => {
+      teams.setTeammate(key, 'Sunna', 1)
+    })
+    check(expected)
+    // Change one combat stat at a time with the same 32.4 ATK grant.
+    act(() =>
+      teams.setFrameBonusStat(key, 0, { qt: 'combat', q: 'atk' }, 40, false)
+    )
+    const base = (atk + 32.4 + 40) * multiplier
+    check(base * crit)
+    act(() =>
+      teams.setFrameBonusStat(
+        key,
+        0,
+        { qt: 'combat', q: 'dmg_', attribute },
+        25,
+        false
+      )
+    )
+    check(base * 1.25 * crit)
+    act(() =>
+      teams.setFrameBonusStat(key, 0, { qt: 'combat', q: 'crit_' }, 20, false)
+    )
+    check(base * 1.25 * (attack ? 1.125 : 2.3))
+    act(() =>
+      teams.setFrameBonusStat(
+        key,
+        0,
+        { qt: 'combat', q: 'crit_dmg_' },
+        50,
+        false
+      )
+    )
+    check(base * 1.25 * (attack ? 1.25 : 2.8))
+    act(() => teams.setFrame0(key, { critMode: 'nonCrit' }))
+    check(base * 1.25 * (attack ? 1 : 2.8))
+    act(() => teams.setFrame0(key, { critMode: 'crit' }))
+    check(base * 1.25 * (attack ? 2 : 2.8))
+  },
+  20000
+)
 
 // 3.4 stats/Data/Characters/{Jane,Anby}.json; test bonuses and RES are synthetic.
 it.each([

@@ -15,7 +15,7 @@ import type { IDisc } from '@genshin-optimizer/zzz/zood'
 import type { Calculator } from './calculator'
 import { ariaAbloomTeamData } from './data/char/ariaAbloom'
 import { ordinaryLuminizeTeamData } from './data/char/ordinaryLuminize'
-import { catsGazeTeamMultiplier } from './data/char/sunnaCatsGaze'
+import { catsGazeTeamData } from './data/char/sunnaCatsGaze'
 import { anomalyTeamData } from './data/common/anomaly'
 import { vortexTeamData } from './data/common/vortexAttribution'
 import type { Member, Tag, TagMapNodeEntries } from './data/util'
@@ -173,7 +173,7 @@ export function teamData(members: readonly Member[]): TagMapNodeEntries {
     ...vortexTeamData(members),
     ...ariaAbloomTeamData(members),
     ...ordinaryLuminizeTeamData(members),
-    ...(members.includes('Sunna') ? [catsGazeTeamMultiplier] : []),
+    ...(members.includes('Sunna') ? catsGazeTeamData : []),
     // memberx and prev/nextMember
     members.flatMap((dst, i) => {
       const arr = [

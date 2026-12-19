@@ -11,6 +11,17 @@ export const formulas = {
       name: 'standardDmgInst',
     },
   },
+  catsGaze: {
+    sheet: 'Remielle',
+    name: 'catsGaze',
+    tag: {
+      et: 'display',
+      qt: 'formula',
+      q: 'standardDmg',
+      sheet: 'Remielle',
+      name: 'catsGaze',
+    },
+  },
   anomalyBuildupInst: {
     sheet: 'Remielle',
     name: 'anomalyBuildupInst',

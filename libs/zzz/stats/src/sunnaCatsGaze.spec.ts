@@ -11,3 +11,16 @@ it('maps the full Attack Cat’s Gaze multiplier at each Core level and its M2 a
   expect(core.catsGazeAttack).toEqual(multipliers)
   expect(m2.catsGazeAttack).toBe(2)
 })
+
+it('maps the Anomaly multiplier, extra CRIT DMG and M2 addition separately', () => {
+  const { coreParams, mindscapeParams } = getCharactersData().Sunna
+  const { core, m2 } = mappedStats.char.Sunna
+  const multipliers = [2.4, 2.8, 3.2, 3.6, 4, 4.4, 4.8]
+  const critDmg = [0.8, 0.9, 1, 1.2, 1.3, 1.4, 1.5]
+  expect(coreParams[5]).toEqual(multipliers)
+  expect(coreParams[6]).toEqual(critDmg)
+  expect(mindscapeParams[1][4]).toBe(3)
+  expect(core.catsGazeAnomaly).toEqual(multipliers)
+  expect(core.catsGazeCritDmg_).toEqual(critDmg)
+  expect(m2.catsGazeAnomaly).toBe(3)
+})

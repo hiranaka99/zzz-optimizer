@@ -60,7 +60,8 @@ export const charBaseUiSheet: TagField[] = (
 const [, sunna] = trans('char', 'Sunna')
 charBaseUiSheet.push(
   {
-    fieldRef: { et: 'own', qt: 'formula', q: 'standardDmg', name: 'catsGaze' },
+    // Attribute Flux uses a display entry for the same target.
+    fieldRef: { qt: 'formula', q: 'standardDmg', name: 'catsGaze' },
     title: sunna('catsGaze'),
   },
   // Generic direct damage shares the same attribute and damage-type labels.

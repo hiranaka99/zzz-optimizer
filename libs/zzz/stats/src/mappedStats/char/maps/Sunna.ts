@@ -13,6 +13,8 @@ const dm = {
     max_atk: data_gen.coreParams[1],
     duration: data_gen.angelicChordinationDuration,
     catsGazeAttack: data_gen.coreParams[4],
+    catsGazeAnomaly: data_gen.coreParams[5],
+    catsGazeCritDmg_: data_gen.coreParams[6],
   },
   // HakushinData c89ce79 character/1491.json:1654,1673,1679,1691.
   ability: {
@@ -27,6 +29,7 @@ const dm = {
   m2: {
     atk_: data_gen.mindscapeParams[1][0],
     catsGazeAttack: data_gen.mindscapeParams[1][3],
+    catsGazeAnomaly: data_gen.mindscapeParams[1][4],
   },
   m4: {
     common_dmg_: data_gen.mindscapeParams[3][0],
