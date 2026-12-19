@@ -4,7 +4,7 @@ export const conditionals = {
     sheet: 'anomaly',
     name: 'anomTimePassed',
     type: 'num',
-    int_only: true,
+    int_only: false,
     min: 0,
     max: 30,
   },

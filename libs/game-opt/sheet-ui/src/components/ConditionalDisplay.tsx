@@ -357,6 +357,7 @@ function NumConditional({
       <CondSlider
         max={max}
         min={min}
+        step={int_only ? 1 : 0.01}
         value={value}
         // onChange={(_e, v) => setInnerValue(v as number)}
         onChangeCommitted={(_e, v) => setValue(v as number)}
