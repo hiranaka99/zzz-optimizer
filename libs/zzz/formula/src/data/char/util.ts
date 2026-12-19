@@ -612,7 +612,11 @@ export function entriesForChar(data_gen: CharacterDatum): TagMapNodeEntries {
             attribute: data_gen.attribute,
             damageType1: 'disorder',
           },
-          disorderBase(disorderAttribute)
+          disorderBase(
+            data_gen.id === allStats.char.Sunbringer.id
+              ? 'genesisFlare'
+              : disorderAttribute
+          )
         )
       : []),
     // Vortex DMG
