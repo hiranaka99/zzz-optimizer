@@ -35,8 +35,10 @@ import { Profiler, type ReactNode, Suspense } from 'react'
 import { expect, it, vi } from 'vitest'
 import aria from '../../../dm-localization/assets/locales/en/char_Aria_gen.json'
 import remielle from '../../../dm-localization/assets/locales/en/char_Remielle_gen.json'
+import sunna from '../../../dm-localization/assets/locales/en/char_Sunna_gen.json'
 import ariaLabels from '../../../localization/assets/locales/en/char_Aria.json'
 import english from '../../../localization/assets/locales/en/char_Remielle.json'
+import sunnaLabels from '../../../localization/assets/locales/en/char_Sunna.json'
 import sheetLabels from '../../../localization/assets/locales/en/sheet.json'
 import {
   useCharCatalogRows,
@@ -94,9 +96,9 @@ function setup(
   return { database, wrapper, character }
 }
 
-function AriaTeamBuffs() {
+function TeamBuffs({ teammateKey }: { teammateKey: CharacterKey }) {
   const { kitDocuments } = useTeammateBuffDisplayData({
-    teammateKey: 'Aria',
+    teammateKey,
     mindscape: 0,
     sets: {},
     wengine: undefined,
@@ -138,7 +140,7 @@ it('updates Nicole’s equipped Ether Disorder score and Aria’s teammate card 
       <TagContext.Provider
         value={{ src: 'Aria', dst: 'Nicole', preset: 'preset0' }}
       >
-        <AriaTeamBuffs />
+        <TeamBuffs teammateKey="Aria" />
       </TagContext.Provider>
     </ThemeProvider>,
     { wrapper }
@@ -205,10 +207,17 @@ it('keeps Fire and additive Disorder bonuses on Sunbringer’s Optimize target',
 
 // ZZZ 3.4 char_Aria_gen.json:138. Delusion Reprise grants the whole squad
 // 50 ATK for 30s and replaces the previous instance when reactivated.
-it.for(['Aria', 'Anby'] as const)(
-  'keeps Ether Veil in sync with the saved Optimize ATK target for %s',
+// Sunna.json:7–34 and HakushinData c89ce79 character/1491.json:701,1569.
+// Lv. 1 with no equipment or Core upgrades grants 30% of 108 ATK.
+it.for([
+  ['Aria', 'Aria', 50],
+  ['Aria', 'Anby', 50],
+  ['Sunna', 'Sunna', 32.4],
+  ['Sunna', 'Anby', 32.4],
+] as const)(
+  'keeps %s’s squad buff in sync with the saved Optimize ATK target for %s',
   { timeout: 20000 },
-  async (key, { onTestFinished }) => {
+  async ([source, key, grant], { onTestFinished }) => {
     vi.stubGlobal(
       'ResizeObserver',
       class {
@@ -219,26 +228,46 @@ it.for(['Aria', 'Anby'] as const)(
     onTestFinished(() => {
       vi.unstubAllGlobals()
     })
-    await loadTeamSheets(['Aria', 'Anby'], [])
-    i18n.addResourceBundle('en', 'char_Aria', ariaLabels)
-    i18n.addResourceBundle('en', 'char_Aria_gen', aria)
+    await loadTeamSheets([source, 'Anby'], [])
+    i18n.addResourceBundle(
+      'en',
+      `char_${source}`,
+      source === 'Aria' ? ariaLabels : sunnaLabels
+    )
+    i18n.addResourceBundle(
+      'en',
+      `char_${source}_gen`,
+      source === 'Aria' ? aria : sunna
+    )
     i18n.addResourceBundle('en', 'sheet', sheetLabels)
     const storage = new SandboxStorage()
-    const mate = key === 'Aria' ? 'Anby' : 'Aria'
+    const mate = key === source ? 'Anby' : source
     const { database } = setup(key, storage)
     database.chars.getOrCreate(mate)
+    if (source === 'Sunna')
+      database.chars.set(source, { level: 1, promotion: 0, core: 0 })
     database.teams.setTeammate(key, mate, 0)
     database.teams.setFrame0(key, {
       ref: { sheet: 'stat', name: 'atk', dim: 'final' },
     })
 
     function open() {
-      const { view } = openAriaSheet(storage, key, <CharStatsDisplay />)
+      const { view } = openSheet(storage, source, key, <CharStatsDisplay />)
       return {
+        checkGrant() {
+          if (source === 'Sunna')
+            expect(
+              view.getByText('Squad ATK from Sunna’s initial ATK').closest('li')
+                ?.textContent
+            ).toContain(valueString(grant))
+        },
         toggle: () =>
           fireEvent.click(
             view.getByRole('button', {
-              name: /Ether Veil: Delusion Reprise.*50.*ATK.*30s/,
+              name:
+                source === 'Aria'
+                  ? /Ether Veil: Delusion Reprise.*50.*ATK.*30s/
+                  : /Angelic Chord-ination.*40s/,
             })
           ),
         score() {
@@ -255,17 +284,65 @@ it.for(['Aria', 'Anby'] as const)(
 
     const before = open()
     const baseline = before.score()
+    if (key === 'Sunna') expect(baseline).toBe(108)
     before.toggle()
-    expect(before.score()).toBeCloseTo(baseline + 50)
+    expect(before.score()).toBeCloseTo(baseline + grant)
+    before.checkGrant()
     before.unmount()
     const saved = open()
-    expect(saved.score()).toBeCloseTo(baseline + 50)
+    expect(saved.score()).toBeCloseTo(baseline + grant)
+    saved.checkGrant()
     saved.toggle()
     expect(saved.score()).toBe(baseline)
     saved.toggle()
-    expect(saved.score()).toBeCloseTo(baseline + 50)
+    expect(saved.score()).toBeCloseTo(baseline + grant)
   }
 )
+
+it('lists Sunna’s remaining gaps after Angelic Chord-ination', () => {
+  const note = incompleteCharSheets.Sunna?.note
+  expect(note).toMatch(/Cat’s Gaze/)
+  expect(note).toMatch(/Delusion Reprise/)
+  expect(note).not.toMatch(/only base stats/i)
+})
+
+// ZZZ 3.4, HakushinData c89ce79 character/1491.json:292–293,1685,1697.
+// The first hit starts at 43.4% and gains 4 percentage points per level.
+it('keeps Sunna’s saved Mischief Meteor Hammer hit through M3 and M5', async () => {
+  const key = 'Sunna'
+  await loadTeamSheets([key], [])
+  const storage = new SandboxStorage()
+  const { database } = setup(key, storage)
+  database.teams.set(key, { enemyDef: 0 })
+  database.teams.setFrame0(key, {
+    ref: {
+      sheet: key,
+      name: 'BasicAttackMischiefMeteorHammer_0',
+      dim: 'standardDmg',
+    },
+    critMode: 'nonCrit',
+  })
+  for (const [mindscape, percent] of [
+    [2, 43.4],
+    [3, 51.4],
+    [4, 51.4],
+    [5, 59.4],
+  ] as const) {
+    database.chars.set(key, {
+      level: 1,
+      promotion: 0,
+      core: 0,
+      basic: 1,
+      mindscape,
+    })
+    const { wrapper } = setup(key, storage)
+    const { result, unmount } = renderHook(useEquippedOptTargetValue, {
+      wrapper,
+    })
+    expect(result.current).toBeCloseTo((108 * percent) / 100, 6)
+    unmount()
+  }
+})
 
 // 3.4 stats/Data/Characters/{Jane,Anby}.json; test bonuses and RES are synthetic.
 it.each([
@@ -776,9 +853,10 @@ it('preserves the calculator across target and config edits, and applies combat 
   expect(result.current === beforeStun).toBe(false)
 })
 
-function openAriaSheet(
+function openSheet(
   storage: SandboxStorage,
-  main: 'Aria' | 'Anby' = 'Aria',
+  source: CharacterKey,
+  main: CharacterKey = source,
   stats?: ReactNode
 ) {
   const { wrapper, database } = setup(main, storage)
@@ -790,11 +868,11 @@ function openAriaSheet(
         <output>{score}</output>
         {stats}
         <SrcDstDisplayContext.Provider
-          value={{ srcDisplay: { Aria: 'Aria' }, dstDisplay: {} }}
+          value={{ srcDisplay: { [source]: source }, dstDisplay: {} }}
         >
           <SetConditionalContext.Provider
             value={(sheet, name, src, dst, value) => {
-              if (sheet === 'Aria' && src === 'Aria' && dst === null)
+              if (sheet === source && src === source && dst === null)
                 database.teams.setFrameConditional(
                   main,
                   0,
@@ -809,13 +887,13 @@ function openAriaSheet(
             <ConditionalValuesContext.Provider
               value={team.frames[0].conditionals}
             >
-              {main === 'Aria' ? (
-                <CharMechanicsGroupedDisplay charKey="Aria" />
+              {main === source ? (
+                <CharMechanicsGroupedDisplay charKey={source} />
               ) : (
                 <TagContext.Provider
-                  value={{ src: 'Aria', dst: main, preset: 'preset0' }}
+                  value={{ src: source, dst: main, preset: 'preset0' }}
                 >
-                  <AriaTeamBuffs />
+                  <TeamBuffs teammateKey={source} />
                 </TagContext.Provider>
               )}
             </ConditionalValuesContext.Provider>
@@ -863,7 +941,7 @@ it('saves Moment independently of Veil and matches Abloom on the sheet and in Op
   })
   const moment = /Moment of Delusion active/
   const veil = /Ether Veil: Delusion Reprise active/
-  const locked = openAriaSheet(storage)
+  const locked = openSheet(storage, 'Aria')
   expect(locked.view.queryByRole('button', { name: moment })).toBeNull()
   expect(
     locked.view.getByText('Perfect Pitch Abloom CRIT Rate').closest('li')!
@@ -875,7 +953,7 @@ it('saves Moment independently of Veil and matches Abloom on the sheet and in Op
   ).toContain('25%')
   locked.view.unmount()
   locked.database.chars.set('Aria', { mindscape: 2 })
-  let state = openAriaSheet(storage)
+  let state = openSheet(storage, 'Aria')
   const toggle = (name: RegExp) =>
     fireEvent.click(state.view.getByRole('button', { name }))
   const check = (damage: number, ignore: string) => {
@@ -909,7 +987,7 @@ it('saves Moment independently of Veil and matches Abloom on the sheet and in Op
   toggle(veil)
   check(shock(50) * active * 1.12625, '24%')
   state.view.unmount()
-  state = openAriaSheet(storage)
+  state = openSheet(storage, 'Aria')
   check(shock(50) * active * 1.12625, '24%')
   toggle(moment)
   check(shock(50) * normal * 1.12625, '16%')
@@ -974,7 +1052,7 @@ it('reloads one Perfect Pitch Abloom in Optimize and shows its source, share and
     view,
     score: equippedScore,
     database: { teams, chars },
-  } = openAriaSheet(storage)
+  } = openSheet(storage, 'Aria')
   expect(teams.get('Aria')!.frames[0].ref).toEqual(ref)
   const tick =
     (124 + 59 * 7.4992 + 222 + 75) * 0.625 * 2.06 * 2 * (794 / (794 + 953))

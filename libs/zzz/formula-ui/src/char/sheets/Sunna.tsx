@@ -1,25 +1,26 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { Sunna } from '@genshin-optimizer/zzz/formula'
+import { mappedStats } from '@genshin-optimizer/zzz/stats'
 import { trans } from '../../util'
-import { createBaseSheet } from '../sheetUtil'
+import { buffFieldFor, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Sunna'
-// TODO: Cleanup
-// biome-ignore lint/suspicious/noTsIgnore: temp
-//@ts-ignore
-// biome-ignore lint/correctness/noUnusedVariables: temp
 const [, ch] = trans('char', key)
-// TODO: Cleanup
-// biome-ignore lint/suspicious/noTsIgnore: temp
-//@ts-ignore
-// biome-ignore lint/correctness/noUnusedVariables: temp
-const cond = Sunna.conditionals
-// TODO: Cleanup
-// biome-ignore lint/suspicious/noTsIgnore: temp
-//@ts-ignore
-// biome-ignore lint/correctness/noUnusedVariables: temp
-const buff = Sunna.buffs
+const buffField = buffFieldFor(key, Sunna.buffs)
 
-const sheet = createBaseSheet(key)
+const sheet = createBaseSheet(key, {
+  core: [
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('angelicChordination', {
+          duration: mappedStats.char[key].core.duration,
+        }),
+        metadata: Sunna.conditionals.angelicChordination,
+        fields: [buffField('core_atk')],
+      },
+    },
+  ],
+})
 
 export default sheet

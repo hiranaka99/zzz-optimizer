@@ -59,7 +59,10 @@ export const incompleteCharSheets: Partial<
     note: 'Only base stats, skill hits and the HP to Sheer Force conversion are calculated. The rest of the Core Passive, the Additional Ability and the Mindscape effects are not modelled yet.',
     issues: [61],
   },
-  Sunna: { note: kitNotModelled, issues: [59] },
+  Sunna: {
+    note: 'Set Angelic Chord-ination manually. Cat’s Gaze, Sunna’s Delusion Reprise, her Additional Ability and Mindscapes 1, 2, 4 and 6 are not modelled yet.',
+    issues: [59],
+  },
   ZhuYuan: {
     note: 'The Assist Follow-Up hit has no override yet (open TODO in her formula sheet), so hit-specific buffs may be missing from it.',
     issues: [],

@@ -23,6 +23,9 @@ export type CharactersData = Record<CharacterKey, CharacterDatum> & {
   Sigrid: CharacterDatum & {
     skillBonuses: ReturnType<typeof extractSigridSkillBonuses>
   }
+  Sunna: CharacterDatum & {
+    angelicChordinationDuration: number
+  }
 }
 export function getCharactersData(
   characters = getCharactersDetailedJSONData()
@@ -81,7 +84,34 @@ export function getCharactersData(
       ...data.Sigrid,
       skillBonuses: extractSigridSkillBonuses(characters.Sigrid.skills),
     },
+    Sunna: {
+      ...data.Sunna,
+      angelicChordinationDuration: extractAngelicChordinationDuration(
+        characters.Sunna.skills
+      ),
+    },
   }
+}
+
+// ZZZ 3.4, HakushinData c89ce79 character/1491.json:700–701.
+function extractAngelicChordinationDuration(skills: CharacterData['skills']) {
+  const sources = skills.Special.Description.filter(
+    (desc) =>
+      desc.Name === 'EX Special Attack: Bubblegum Barrage' &&
+      desc.Desc &&
+      filterUnbuffedKits(desc)
+  )
+  const text = sources[0]?.Desc?.replace(/<[^>]+>/g, '') ?? ''
+  const matches = [
+    ...text.matchAll(
+      /all Agents in the squad gain Angelic Chord-ination for (\d+)s\./g
+    ),
+  ]
+  if (sources.length !== 1 || matches.length !== 1)
+    throw new Error(
+      'Sunna: missing or ambiguous Angelic Chord-ination duration'
+    )
+  return Number(matches[0][1])
 }
 
 function ariaSkillValues(

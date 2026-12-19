@@ -1,13 +1,10 @@
-import { cmpGE } from '@genshin-optimizer/pando/engine'
+import { min, prod, subscript } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
 import {
   allBoolConditionals,
-  allListConditionals,
-  allNumConditionals,
-  enemyDebuff,
   own,
-  ownBuff,
+  percent,
   register,
   registerBuff,
   teamBuff,
@@ -17,33 +14,22 @@ import { entriesForChar, registerAllDmgDazeAndAnom } from '../util'
 const key: CharacterKey = 'Sunna'
 const data_gen = allStats.char[key]
 const dm = mappedStats.char[key]
+const { angelicChordination } = allBoolConditionals(key)
 
-const { char } = own
-
-// TODO: Add conditionals
-const { boolConditional } = allBoolConditionals(key)
-const { listConditional } = allListConditionals(key, ['val1', 'val2'])
-const { numConditional } = allNumConditionals(key, true, 0, 2)
+// property(Attack) reads initial ATK. The grant remains fractional up to the cap.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/Data/_unsorted/Summer_UniqueSkill.json#L215-L224
+const coreAtk = min(
+  subscript(own.char.core, dm.core.max_atk),
+  prod(own.initial.atk, percent(subscript(own.char.core, dm.core.atk_)))
+)
 
 const sheet = register(
   key,
-  // Handles base stats, core stats and Mindscapes 3 + 5
   entriesForChar(data_gen),
-
-  // Formulas
   ...registerAllDmgDazeAndAnom(key, dm),
-
-  // Buffs
   registerBuff(
-    'm6_dmg_',
-    ownBuff.combat.common_dmg_.add(
-      cmpGE(char.mindscape, 6, boolConditional.ifOn(1))
-    )
-  ),
-  registerBuff(
-    'team_dmg_',
-    teamBuff.combat.common_dmg_.add(listConditional.map({ val1: 1, val2: 2 }))
-  ),
-  registerBuff('enemy_defRed_', enemyDebuff.common.defRed_.add(numConditional))
+    'core_atk',
+    teamBuff.combat.atk.add(angelicChordination.ifOn(coreAtk))
+  )
 )
 export default sheet
