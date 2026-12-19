@@ -21,11 +21,15 @@ beforeAll(async () => {
 
 const wind = 'SweepingCyclone_0'
 const converted = 'SweepingCyclone_1'
+const total = 'CondensedCyclone_0'
+const tick = 'CondensedCyclone_1'
+const finisher = 'CondensedCyclone_2'
 
 function squad({
   tint = 0,
   mindscape = 0,
   special = 1,
+  critMode = 'nonCrit' as 'nonCrit' | 'crit',
   mates = [] as CharacterKey[],
   extras = [] as TagMapNodeEntries,
 } = {}) {
@@ -50,7 +54,7 @@ function squad({
         })
       )
     ),
-    own.common.critMode.add('nonCrit'),
+    own.common.critMode.add(critMode),
     enemy.common.unstun_.add(1),
     ...extras,
     conditionalEntries('Velina', 'Velina', null)('chromaticTint', tint),
@@ -73,8 +77,8 @@ function squad({
       .find(({ tag }) => tag.name === 'anomalyDmgInst')!
     return view.compute(target).val
   }
-  function optimized() {
-    const tag = toTag({ sheet: 'Velina', name: converted, dim: 'standardDmg' })!
+  function optimized(name = converted) {
+    const tag = toTag({ sheet: 'Velina', name, dim: 'standardDmg' })!
     const [target] = detach(
       [read({ ...tag, src: 'Velina', dst: 'Velina' })],
       calc,
@@ -91,6 +95,47 @@ function squad({
     atk: calc.compute(own.final.atk).val,
   }
 }
+
+// 3.4 row 1561021 and the observed four-tick finisher at Special 12.
+// https://github.com/hiranaka99/zzz-optimizer/issues/278#issuecomment-7871199967
+it('includes six Wind ticks and one finisher in the Condensed Cyclone total', () => {
+  const { hit, atk, targets } = squad({ special: 12 })
+  expect(hit(tick) / atk).toBeCloseTo(0.0655, 6)
+  expect(hit(finisher) / atk).toBeCloseTo(0.262, 6)
+  expect(hit(total) / atk).toBeCloseTo(0.655, 6)
+  expect(6 * hit(tick) + hit(finisher)).toBeCloseTo(hit(total), 6)
+  for (const name of [tick, finisher]) {
+    const hits = targets.filter(({ tag }) => tag.name === name)
+    expect(hits.map(({ tag }) => [tag.q, tag.attribute])).toEqual([
+      ['standardDmg', 'wind'],
+    ])
+  }
+})
+
+it('keeps the Condensed total and both direct hits selectable in Optimize independently of Abloom', () => {
+  const event = conditionalEntries('Velina', 'Velina', null)('windAbloom', 1)
+  const windState = conditionalEntries(
+    'anomaly',
+    'Velina',
+    null
+  )('windswept', 1)
+  const withoutWindswept = squad({ extras: [event] })
+  const withoutAbloomEvent = squad({ extras: [windState] })
+  const active = squad({ extras: [windState, event] })
+  const crit = squad({ extras: [windState, event], critMode: 'crit' })
+  for (const name of [total, tick, finisher]) {
+    expect(withoutWindswept.optimized(name)).toBeGreaterThan(0)
+    expect(active.optimized(name)).toBeCloseTo(withoutAbloomEvent.hit(name), 6)
+    expect(crit.optimized(name)).toBeGreaterThan(active.optimized(name))
+    expect(crit.optimized(name)).toBeCloseTo(crit.hit(name), 6)
+  }
+  expect(
+    withoutWindswept.targets.some(({ tag }) => tag.name === 'windAbloomDmg')
+  ).toBe(false)
+  const abloom = active.hit('windAbloomDmg', 'derivedDmg')
+  expect(abloom).toBeGreaterThan(0)
+  expect(crit.hit('windAbloomDmg', 'derivedDmg')).toBe(abloom)
+})
 
 // #141, CNPRODWin3.4.0, skill rows 1561007 and 1561020. No Windbite spend.
 it('keeps only the Wind tick before Chromatic Tint, including Eye of the Storm', () => {

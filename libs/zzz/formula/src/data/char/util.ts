@@ -358,7 +358,10 @@ export function registerAllDmgDazeAndAnom(
   )
 }
 
-function inferDamageType(key: CharacterKey, abilityName: string): DamageType {
+export function inferDamageType(
+  key: CharacterKey,
+  abilityName: string
+): DamageType {
   const damageType = damageTypes.find((dt) =>
     abilityName.toLowerCase().startsWith(dt.toLowerCase())
   )

@@ -8,6 +8,7 @@ import {
 import { mappedStats } from '@genshin-optimizer/zzz/stats'
 import {
   allListConditionals,
+  customDmg,
   listingItem,
   own,
   ownBuff,
@@ -15,7 +16,7 @@ import {
   reader,
   registerBuff,
 } from '../util'
-import { skillHitBases } from './util'
+import { inferDamageType, skillHitBases } from './util'
 import { ifTeaParty } from './velinaTeaParty'
 
 // One locked Contamination per Cyclone. Both summons use the same Wind ticks.
@@ -26,6 +27,40 @@ const tint = cmpGE(tints.length, chromaticTint.value, chromaticTint.value)
 const attribute = subscript(tint, ['', ...tints])
 const dm = mappedStats.char.Velina
 const name = 'SweepingCyclone_1'
+
+// SmallWind _01 hits up to six times. The _02 explosion deals four ticks'
+// worth of damage. Both are included in row 1561021 (CondensedCyclone_0).
+// Only the total has verified Daze and buildup.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/Data/_unsorted/Velina_SmallWind_Bullet.json#L48-L81
+// https://github.com/hiranaka99/zzz-optimizer/issues/278#issuecomment-7871199967
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1561.json#L1043-L1065
+function condensedHit(hit: string, share: number) {
+  const total = dm.special.CondensedCyclone[0]
+  const { dmgBase } = skillHitBases(
+    {
+      ...total,
+      DamagePercentage: total.DamagePercentage * share,
+      DamagePercentageGrowth: total.DamagePercentageGrowth * share,
+    },
+    'atk',
+    'special'
+  )
+  return customDmg(
+    hit,
+    {
+      attribute: 'wind',
+      // Follow the total's provisional classification pending #274.
+      damageType1: inferDamageType('Velina', 'CondensedCyclone'),
+      skillType1: 'specialSkill',
+    },
+    dmgBase
+  )
+}
+
+export const condensedHits = [
+  ...condensedHit('CondensedCyclone_1', 0.1),
+  ...condensedHit('CondensedCyclone_2', 0.4),
+]
 
 // Both OnHitOther filters include the Wind tick and the five ordinary Tints.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Velina_MathSkill.json#L117-L168
