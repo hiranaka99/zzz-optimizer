@@ -19,11 +19,21 @@ export function dumpChars(fileDir: string) {
   Object.entries(getCharactersDetailedJSONData()).forEach(
     ([charKey, charData]) => {
       charNames[charKey] = charData.name
+      const skills = getSkillStrings(charData.skills)
+      // Row 1561021 has one unnamed total. Label its damage breakdown for
+      // both the calculator and saved Optimize targets in formula index order.
+      // https://github.com/hiranaka99/zzz-optimizer/issues/278#issuecomment-7871199967
+      if (charKey === 'Velina')
+        skills['special']['CondensedCyclone'].params = [
+          'Total (6 ticks and finisher)',
+          'Single tick',
+          'Finisher',
+        ]
 
       dumpFile(`${fileDir}/char_${charKey}_gen.json`, {
         name: charData.name,
         fullName: charData.fullname,
-        ...getSkillStrings(charData.skills),
+        ...skills,
         core: getCoreStrings(charData.cores),
         ability: getAbilityStrings(charData.cores),
         mindscapes: getMindscapeStrings(charData.mindscapes),

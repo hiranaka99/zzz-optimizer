@@ -21,7 +21,7 @@ import {
 } from '../../util'
 import { entriesForChar, registerAllDmgDazeAndAnom } from '../util'
 import { velinaAbloom } from '../velinaAbloom'
-import { convertedHit, sweepingBuffs } from '../velinaCyclone'
+import { condensedHits, convertedHit, sweepingBuffs } from '../velinaCyclone'
 import { cycloneReductions } from '../velinaCycloneRes'
 import { velinaM4 } from '../velinaM4'
 import { velinaM6 } from '../velinaM6'
@@ -46,6 +46,7 @@ const sheet = register(
 
   // Formulas
   ...registerAllDmgDazeAndAnom(key, dm, convertedHit),
+  condensedHits,
   velinaAbloom,
   sweepingBuffs,
   velinaM4,

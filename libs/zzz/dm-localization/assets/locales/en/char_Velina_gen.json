@@ -112,7 +112,9 @@
       "name": "Condensed Cyclone",
       "desc": "",
       "params": [
-        " "
+        "Total (6 ticks and finisher)",
+        "Single tick",
+        "Finisher"
       ]
     }
   },

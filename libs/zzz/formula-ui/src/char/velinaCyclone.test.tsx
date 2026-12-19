@@ -11,6 +11,7 @@ import {
 } from '@genshin-optimizer/zzz/formula'
 import { fireEvent, render, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
+import { OptTargetSelectedLabel } from '../optTargetDisplay'
 import { incompleteCharSheets } from './incompleteSheets'
 import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
 
@@ -64,6 +65,24 @@ function sheet(
     content: <VelinaSheet calc={calc} values={values} update={update} />,
   }
 }
+
+it('distinguishes the Condensed Cyclone total from its parts on the sheet and in Optimize', () => {
+  const view = render(sheet(0, 0, vi.fn()).content)
+  const labels = ['Total (6 ticks and finisher)', 'Single tick', 'Finisher']
+  labels.forEach((label, index) => {
+    expect(view.getByText(label).closest('li')).toBeTruthy()
+    const saved = render(
+      <OptTargetSelectedLabel
+        formulaRef={{
+          sheet: key,
+          name: `CondensedCyclone_${index}`,
+          dim: 'standardDmg',
+        }}
+      />
+    )
+    expect(saved.container.textContent).toContain(label)
+  })
+})
 
 it('explains unavailable hits without flagging the whole kit as incomplete', () => {
   const view = render(sheet(0, 0, vi.fn(), true).content)
