@@ -12,11 +12,12 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createInstance } from 'i18next'
 import { I18nextProvider } from 'react-i18next'
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import common from '../../../../libs/common/localization/assets/locales/en/common.json'
 import page_settings from '../../../../libs/zzz/localization/assets/locales/en/page_settings.json'
 
 const i18n = createInstance()
 beforeAll(async () => {
-  await i18n.init({ lng: 'en', resources: { en: { page_settings } } })
+  await i18n.init({ lng: 'en', resources: { en: { common, page_settings } } })
 })
 
 afterEach(() => {
@@ -25,11 +26,7 @@ afterEach(() => {
   localStorage.clear()
 })
 
-it('measures UTF-8 storage after render without allocating a Blob per entry', async () => {
-  localStorage.setItem('zzz_dbMeta', '🎵'.repeat(262144))
-  const blob = vi.fn(Blob)
-  vi.stubGlobal('Blob', blob)
-  const reads = vi.spyOn(Storage.prototype, 'getItem')
+function renderStorageUsage() {
   render(
     <I18nextProvider i18n={i18n}>
       <ThemeProvider theme={theme}>
@@ -37,6 +34,28 @@ it('measures UTF-8 storage after render without allocating a Blob per entry', as
       </ThemeProvider>
     </I18nextProvider>
   )
+}
+
+it('reports only Zenless databases in the storage breakdown and total', async () => {
+  localStorage.setItem('zzz_dbMeta', 'x'.repeat(524288))
+  localStorage.setItem('zzz_extraDatabase_1', 'x'.repeat(262144))
+  localStorage.setItem('dbMeta', 'x'.repeat(524288))
+  localStorage.setItem('extraDatabase_1', 'x'.repeat(262144))
+  renderStorageUsage()
+
+  expect(await screen.findByText('Active ZO Database')).toBeTruthy()
+  expect(screen.getAllByText(/^ZO Database [1-4]$/)).toHaveLength(4)
+  expect(screen.queryByText(/GO Database|Genshin Optimizer/)).toBeNull()
+  expect(screen.getByText('0.75MB')).toBeTruthy()
+  expect(screen.getByText('15.00%')).toBeTruthy()
+})
+
+it('measures UTF-8 storage after render without allocating a Blob per entry', async () => {
+  localStorage.setItem('zzz_dbMeta', '🎵'.repeat(262144))
+  const blob = vi.fn(Blob)
+  vi.stubGlobal('Blob', blob)
+  const reads = vi.spyOn(Storage.prototype, 'getItem')
+  renderStorageUsage()
   expect(reads).not.toHaveBeenCalledWith('zzz_dbMeta')
   expect(await screen.findByText('1.00MB')).toBeTruthy()
   expect(blob).not.toHaveBeenCalled()
