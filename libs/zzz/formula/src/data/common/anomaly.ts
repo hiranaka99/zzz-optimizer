@@ -2,7 +2,6 @@ import {
   cmpEq,
   cmpGE,
   cmpGT,
-  max,
   type NumNode,
   prod,
   type StrNode,
@@ -34,7 +33,7 @@ import {
 } from '../util'
 import {
   anomTimePassed,
-  squadCorruptionExtension,
+  disorderRemaining,
   vortexRemaining,
   vortexTiming,
 } from './vortexTiming'
@@ -208,7 +207,10 @@ export const disorderTimeMultipliers: Record<DisorderAttribute, number> = {
 // ZZZ 3.4 (CNPRODWin3.4.0, rev 21230404), including Frost_FrostFire_System:
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/BuffTemplateTb.json
 // https://upload-os-bbs.hoyolab.com/upload/2026/06/16/306023932/bdb5237a85e11276d30e601dcc5f420f_2862057778100771986.png
-/** Both reactions use the consumed Anomaly's clock, never Windswept's. */
+/**
+ * Both reactions use the consumed Anomaly's clock, never Windswept's, and count
+ * the same duration extensions. Only Vortex reads Windswept-first order.
+ */
 export function timedDisorderMult(
   attribute: DisorderAttribute,
   base: number,
@@ -220,14 +222,7 @@ export function timedDisorderMult(
     'remainingTime',
     type === 'vortex'
       ? vortexRemaining(attribute, duration)
-      : max(
-          0,
-          sum(
-            duration,
-            attribute === 'ether' ? squadCorruptionExtension : 0,
-            prod(-1, anomTimePassed)
-          )
-        )
+      : disorderRemaining(attribute, duration)
   )
   const rate = hitDmgPart('perSecond', disorderTimeMultipliers[attribute])
   return hitDmgMult(

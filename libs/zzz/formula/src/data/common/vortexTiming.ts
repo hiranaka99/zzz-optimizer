@@ -131,7 +131,6 @@ export const squadWindsweptDuration = sum(
   windsweptBaseDuration,
   windsweptExtension.withTag(squad).max
 )
-export const squadCorruptionExtension = vortexExtension.ether.withTag(squad).max
 
 // Pheony_Talent_02 (L19822) and Kafka_MathSkill (L20297) target Self.
 const phoenixBurn = cmpEq(
@@ -145,15 +144,22 @@ const kafkaShock = cmpEq(
   cmpGE(anomalyOrSupport, 2, mappedStats.char.Kafka.ability.shockExtension)
 )
 
-export function vortexRemaining(
-  attribute: DisorderAttribute,
-  baseDuration: number
-) {
+/**
+ * The consumed Anomaly's full duration (s) with every applicable extension.
+ * Disorder and Vortex share it: #284 Run A measured ordinary Fire Disorder
+ * counting Burnice's +3 s, matching Fire Vortex in #285. Only Burn was
+ * measured. The other extensions change the Anomaly's duration the same way
+ * in their skill text and ability configs, so Disorder is assumed to count
+ * them too. Unconfirmed for Disorder: the Electric, Ice, Physical and Ether
+ * extensions and the self-only Phoenix M2.
+ * https://github.com/hiranaka99/zzz-optimizer/issues/284#issuecomment-7867987884
+ */
+function anomalyDuration(attribute: DisorderAttribute, baseDuration: number) {
   const extension = vortexExtension.withTag({
     ...squad,
     attribute: attribute === 'frost' ? 'ice' : attribute,
   }).max
-  const duration = sum(
+  return sum(
     baseDuration,
     extension,
     attribute === 'fire'
@@ -162,6 +168,24 @@ export function vortexRemaining(
         ? kafkaShock
         : 0
   )
+}
+
+/** Time left (s) on the Anomaly that Disorder consumes, by the reader's clock */
+export function disorderRemaining(
+  attribute: DisorderAttribute,
+  baseDuration: number
+) {
+  return max(
+    0,
+    sum(anomalyDuration(attribute, baseDuration), prod(-1, anomTimePassed))
+  )
+}
+
+export function vortexRemaining(
+  attribute: DisorderAttribute,
+  baseDuration: number
+) {
+  const duration = anomalyDuration(attribute, baseDuration)
   const elapsed = vortexElapsed.withTag(squad).max
   const remaining = max(0, sum(duration, prod(-1, elapsed)))
   return cmpGE(
