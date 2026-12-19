@@ -195,14 +195,11 @@ export function anomalySources(members: readonly CharacterKey[]) {
 /** An Attribute Anomaly, with Miyabi's Frost apart from Freeze */
 export type DisorderAttribute = AttributeAnomalyKey | 'frost'
 
-type ConsumedAnomaly = DisorderAttribute | 'genesisFlare'
-
-/** Frost deals Ice DMG and Genesis Flare deals Fire DMG. */
+/** The attribute of an anomaly's DMG: Frost deals Ice DMG */
 export function anomalyDmgAttribute(
-  anomaly: ConsumedAnomaly
+  attribute: DisorderAttribute
 ): AttributeAnomalyKey {
-  if (anomaly === 'genesisFlare') return 'fire'
-  return anomaly === 'frost' ? 'ice' : anomaly
+  return attribute === 'frost' ? 'ice' : attribute
 }
 
 /** Disorder multiplier gained per second of the anomaly left */
@@ -246,36 +243,42 @@ export function timedDisorderMult(
   )
 }
 
-/**
- * The Disorder base of the consumed anomaly: its Disorder multiplier,
- * plus that attribute's bonus Disorder multipliers, plus the part for the
- * anomaly's time left, × the reader's ATK.
- *
- * The standard Disorder formula is this base; a hit that deals a share of
- * "the original Disorder DMG" reads it too.
- */
-export function disorderBase(anomaly: ConsumedAnomaly): NumNode {
-  const additional = own.final.addl_disorder_.with(
-    'attribute',
-    anomalyDmgAttribute(anomaly)
+type ConsumedAnomaly = DisorderAttribute | 'genesisFlare'
+
+function untimedDisorderMult(base: number, additional: NumNode) {
+  return cmpEq(
+    additional,
+    0,
+    hitDmgMult(base),
+    hitDmgMult(sum(hitDmgPart('base', base), additional))
   )
+}
+
+function disorderMult(anomaly: ConsumedAnomaly) {
+  const bonus = (attribute: AttributeAnomalyKey) =>
+    own.final.addl_disorder_.with('attribute', attribute)
   // 3.4: Sunbringer's Genesis Flare (FireSunbringer, 1002/1012) shares
   // Burn's 450% Disorder base but gains nothing from remaining time.
   // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1601.json#L2-L14
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/Data/JsonBytes/NewAbility/AvatarAbility/Player_ElementAbnormalBuff.json#L321-L352
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/FileCfg/BuffTemplateTb.json#L596-L631
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/FileCfg/BuffTemplateTb.json#L744-L779
-  const base = anomaly === 'wind' ? 1 : anomaly === 'frost' ? 6 : 4.5
-  const mult =
-    anomaly === 'wind' || anomaly === 'genesisFlare'
-      ? cmpEq(
-          additional,
-          0,
-          hitDmgMult(base),
-          hitDmgMult(sum(hitDmgPart('base', base), additional))
-        )
-      : timedDisorderMult(anomaly, base, additional, 'disorder')
-  return prod(mult, own.final.atk, anomalyEffectMult)
+  if (anomaly === 'genesisFlare') return untimedDisorderMult(4.5, bonus('fire'))
+  if (anomaly === 'wind') return untimedDisorderMult(1, bonus('wind'))
+  return timedDisorderMult(
+    anomaly,
+    anomaly === 'frost' ? 6 : 4.5,
+    bonus(anomalyDmgAttribute(anomaly)),
+    'disorder'
+  )
+}
+
+/**
+ * Base DMG for Disorder and hits that deal a share of the original Disorder.
+ * The consumed anomaly determines the multiplier and which bonuses apply.
+ */
+export function disorderBase(anomaly: ConsumedAnomaly): NumNode {
+  return prod(disorderMult(anomaly), own.final.atk, anomalyEffectMult)
 }
 
 export default register(
