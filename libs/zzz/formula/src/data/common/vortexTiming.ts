@@ -75,12 +75,14 @@ export const vortexTiming = [
       gnawed.ifOn(mappedStats.char.Jane.core.flinch_extend_duration)
     )
   ),
-  // Pryce is Roxy's internal name. Her activation check (L245-L255) gates a
-  // squad modifier adding AS_BuffAddDuration (20, L19414 above) to buff
-  // group Wind (L501-L515). Roxy is a Stun agent, so any qualifying
-  // specialty is another squad member.
+  // Pryce is Roxy's internal name. Once her Additional Ability's check
+  // succeeds (ByMathSkillSuccess, L245-L255), a squad modifier adds
+  // AS_BuffAddDuration (20, AbilityConfig L19413) to buff group Wind
+  // (L501-L515). Roxy is a Stun agent, so any qualifying specialty is
+  // another squad member.
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Pryce_MathSkill.json#L245-L255
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Pryce_MathSkill.json#L501-L515
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L19413
   windsweptExtension.add(
     cmpEq(
       own.char.key,

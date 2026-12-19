@@ -231,7 +231,8 @@ it('compares both application orders with the Fire Vortex Optimize target and to
 })
 
 // 3.4 MonsterElementAbnormalTemplateTb Wind rows (30000 ms) and Roxy's
-// Additional Ability (+20s with another Attack, Rupture or Armorer agent).
+// Additional Ability (+20s with another Attack, Rupture or Armorer agent),
+// cited in formula/src/data/common/vortexTiming.ts. Soldier11's Vortex is Fire.
 it('shows Windswept lasting longer only while Roxy’s Additional Ability is active', () => {
   const name = 'vortexDmgInst_ether'
   const view = render(<Sheet members={['Nicole']} name={name} />)
