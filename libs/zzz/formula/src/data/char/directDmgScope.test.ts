@@ -5,6 +5,7 @@ import { expect, it } from 'vitest'
 import { anomalyMeta } from '../../meta'
 import {
   conditionalEntries,
+  enemyDebuff,
   own,
   ownBuff,
   type TagMapNodeEntries,
@@ -183,10 +184,10 @@ it('keeps a direct DMG bonus off Aria’s Abloom but on her direct hits', () => 
 // that triggered it (HakushinData noun.json 3000010, TextMap
 // Wind_System_Debuff_Des). Unset is None. Options: Fire, Ice, Electric,
 // Physical, Ether.
-const contaminated = (attribute: string) =>
+const contaminated = (attribute: string, src: CharacterKey = 'Velina') =>
   conditionalEntries(
     'anomaly',
-    'Velina',
+    src,
     null
   )(
     'contaminatedAttribute',
@@ -240,6 +241,9 @@ it('gives Roxy’s Additional Ability bonus to the Contaminated attribute too', 
 })
 
 // Frost agents deal Ice DMG, so Ice Contamination covers their direct hits.
+// 3.4 capture: Miyabi's direct EX hits measured ×1.10 under Velina's Ice
+// Contamination (#283).
+// https://github.com/hiranaka99/zzz-optimizer/issues/283#issuecomment-7868145776
 it('covers a Frost agent’s direct Ice hits with Ice Contamination', () => {
   const squad = (extra: TagMapNodeEntries) =>
     listedTargetValue(
@@ -251,4 +255,44 @@ it('covers a Frost agent’s direct Ice hits with Ice Contamination', () => {
   expect(squad([windswept]) / off).toBeCloseTo(1, 8)
   expect(squad([windswept, contaminated('ice')]) / off).toBeCloseTo(1.1, 8)
   expect(squad([windswept, contaminated('fire')]) / off).toBeCloseTo(1, 8)
+})
+
+// 3.4 captures (#283): Velina's direct Wind hits measured ×1.10 under
+// Windswept, and a generic +20% DMG taken (the Airspace Sentinel's parry
+// debuff) raised them ×1.20 more, so the two multiply.
+// https://github.com/hiranaka99/zzz-optimizer/issues/283#issuecomment-7868348865
+// https://github.com/hiranaka99/zzz-optimizer/issues/283#issuecomment-7868427157
+it('multiplies Windswept’s bonus with the enemy’s generic DMG taken', () => {
+  const dmgTaken = enemyDebuff.common.dmgInc_.add(0.2)
+  const hit = (extra: TagMapNodeEntries) =>
+    listedTargetValue(
+      squadCalculator([{ key: 'Velina' }, { key: 'Piper' }], extra),
+      'Velina',
+      'standardDmgInst'
+    )
+  const neither = hit([])
+  expect(neither).toBeGreaterThan(0)
+  expect(hit([windswept]) / neither).toBeCloseTo(1.1, 8)
+  expect(hit([dmgTaken]) / neither).toBeCloseTo(1.2, 8)
+  expect(hit([windswept, dmgTaken]) / neither).toBeCloseTo(1.32, 8)
+})
+
+// Only Velina's trigger is measured (#283). Roxy's and Severian's share the
+// same 10% provisionally. Roxy's +8% stays off: it needs an Attack, Rupture
+// or Armorer squad member, and Piper is Anomaly.
+it('provisionally gives the same 10% whichever Wind agent triggered Windswept', () => {
+  for (const trigger of ['Velina', 'Roxy', 'Severian'] as const) {
+    const squad = (extra: TagMapNodeEntries) => {
+      const calc = squadCalculator([{ key: trigger }, { key: 'Piper' }], extra)
+      return (key: CharacterKey) =>
+        listedTargetValue(calc, key, 'standardDmgInst')
+    }
+    const off = squad([contaminated('physical', trigger)])
+    const on = squad([
+      conditionalEntries('anomaly', trigger, null)('windswept', 1),
+      contaminated('physical', trigger),
+    ])
+    expect(on(trigger) / off(trigger), trigger).toBeCloseTo(1.1, 8)
+    expect(on('Piper') / off('Piper'), trigger).toBeCloseTo(1.1, 8)
+  }
 })

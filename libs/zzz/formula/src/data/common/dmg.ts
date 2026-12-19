@@ -204,7 +204,9 @@ const data: TagMapNodeEntries = [
       doubleCrit: sum(percent(1), own.final.anom_crit_dmg_), // fallback, should not be possible to pick this option
     })
   ),
-  // Direct DMG Multiplier, of standard, sheer and sharp dmg only
+  // Direct DMG Multiplier, of standard, sheer and sharp dmg only. Windswept's
+  // bonus belongs here, apart from the DMG Taken Multiplier (#283):
+  // https://github.com/hiranaka99/zzz-optimizer/issues/283#issuecomment-7868427157
   ownBuff.dmg.direct_dmg_mult_.add(sum(percent(1), own.final.direct_dmg_)),
 ]
 export default data
