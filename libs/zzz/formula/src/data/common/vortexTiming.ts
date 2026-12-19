@@ -135,8 +135,12 @@ const kafkaShock = cmpEq(
 /**
  * The consumed Anomaly's full duration (s) with every applicable extension.
  * Disorder and Vortex share it: #284 Run A measured ordinary Fire Disorder
- * counting Burnice's +3 s, matching Fire Vortex in #285.
- * https://github.com/hiranaka99/zzz-optimizer/issues/284#issuecomment-7867879196
+ * counting Burnice's +3 s, matching Fire Vortex in #285. Only Burn was
+ * measured. The other extensions change the Anomaly's duration the same way
+ * in their skill text and ability configs, so Disorder is assumed to count
+ * them too. Unconfirmed for Disorder: the Electric, Ice, Physical and Ether
+ * extensions and the self-only Phoenix M2.
+ * https://github.com/hiranaka99/zzz-optimizer/issues/284#issuecomment-7867987884
  */
 function anomalyDuration(attribute: DisorderAttribute, baseDuration: number) {
   const extension = vortexExtension.withTag({

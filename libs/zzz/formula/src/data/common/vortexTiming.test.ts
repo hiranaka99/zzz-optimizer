@@ -224,7 +224,7 @@ it.each([
 // ticks before Frost triggered Disorder. DISORDER!! 267,001 against Burn
 // ticks of 8,091 is 16.49988×, which fits 4.5× + 13 s − 1 s at 1× per second.
 // Burnice's 10 s without the extension would give 13.5× at most.
-// https://github.com/hiranaka99/zzz-optimizer/issues/284#issuecomment-7867879196
+// https://github.com/hiranaka99/zzz-optimizer/issues/284#issuecomment-7867987884
 it('counts Burnice’s extension in ordinary Disorder, as the 3.4 capture shows', () => {
   const calc = timingCalculator(['Burnice', 'Miyabi'], 1)
   expect(
@@ -238,22 +238,24 @@ it('counts Burnice’s extension in ordinary Disorder, as the 3.4 capture shows'
 })
 
 // Disorder counts the same extensions as Vortex (#284), on its own clock and
-// without Windswept-first order. Disorder is 4.5× (Frost 6×) plus the
-// per-second rate × time left. Extensions from stats/Data/Characters:
+// without Windswept-first order. Only Burnice's was measured (Run A above);
+// the rest follow the shared duration modifier and are unconfirmed.
+// Disorder is 4.5× (Frost 6×) plus the per-second rate × time left.
+// Extensions from stats/Data/Characters:
 // Burnice abilityParams[1] 3, Rina abilityParams[0] 3, Promeia
 // abilityParams[2] 3, Jane coreParams[1][0] 5, Phoenix mindscapeParams[1][0]
 // 2 and Kafka abilityParams[0] 3.
 it.each([
-  ['Burnice', 'Piper', 'fire', 124 * 1.2, 12, 5.5],
-  ['Burnice', 'Piper', 'fire', 124 * 1.2, 13, 4.5],
-  ['Burnice', undefined, 'fire', 124 * 1.2, 9, 5.5],
-  ['Rina', 'Corin', 'electric', 103 * 0.92, 12, 5.75],
-  ['Rina', undefined, 'electric', 103 * 0.92, 9, 5.75],
-  ['Soukaku', 'Promeia', 'ice', 96 * 0.96, 10, 4.725],
-  ['Miyabi', 'Promeia', 'frost', 127 * 1.48, 20, 8.25],
+  ['Burnice', 'fire', 'with Piper past 10 s', 'Piper', 124 * 1.2, 12, 5.5],
+  ['Burnice', 'fire', 'with Piper at expiry', 'Piper', 124 * 1.2, 13, 4.5],
+  ['Burnice', 'fire', 'without a qualifier', undefined, 124 * 1.2, 9, 5.5],
+  ['Rina', 'electric', 'with Corin past 10 s', 'Corin', 103 * 0.92, 12, 5.75],
+  ['Rina', 'electric', 'without a qualifier', undefined, 103 * 0.92, 9, 5.75],
+  ['Soukaku', 'ice', 'with Promeia', 'Promeia', 96 * 0.96, 10, 4.725],
+  ['Miyabi', 'frost', 'with Promeia', 'Promeia', 127 * 1.48, 20, 8.25],
 ] as const)(
-  'gives %s with %s a %s Disorder of the listed multiple',
-  (key, teammate, attr, factor, elapsed, multiple) => {
+  'gives %s’s %s Disorder %s the listed multiple',
+  (key, attr, _case, teammate, factor, elapsed, multiple) => {
     const hit = `disorderDmgInst_${attr}`
     const options = { teammate }
     expect(squad(key, elapsed, options)(hit)).toBeCloseTo(factor * multiple, 8)
@@ -263,7 +265,7 @@ it.each([
   }
 )
 
-// Kafka's Core Passive scales all her Disorder by the same 18%
+// Kafka's Core Passive scales all her Disorder by one factor
 // (core_disorder_special_stun_mult_), so compare her Disorder with and
 // without the extension: 4.5× + 1.25 × 3 s against 4.5× at 10 s.
 it('extends Kafka’s Shock for Disorder only with a qualifying teammate', () => {
