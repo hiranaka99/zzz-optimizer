@@ -1,12 +1,22 @@
-import { min, prod, subscript } from '@genshin-optimizer/pando/engine'
+import {
+  cmpGE,
+  max,
+  min,
+  prod,
+  subscript,
+  sum,
+} from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
 import {
   allBoolConditionals,
+  allNumConditionals,
+  enemyDebuff,
   own,
   percent,
   register,
   registerBuff,
+  team,
   teamBuff,
 } from '../../util'
 import { entriesForChar, registerAllDmgDazeAndAnom } from '../util'
@@ -14,13 +24,27 @@ import { entriesForChar, registerAllDmgDazeAndAnom } from '../util'
 const key: CharacterKey = 'Sunna'
 const data_gen = allStats.char[key]
 const dm = mappedStats.char[key]
-const { angelicChordination } = allBoolConditionals(key)
+const { angelicChordination, daydreamersCounterpoint, afterUltimate } =
+  allBoolConditionals(key)
+const { catsGazeStacks } = allNumConditionals(key, true, 0, dm.m1.max_stacks)
 
 // property(Attack) reads initial ATK. The grant remains fractional up to the cap.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/Data/_unsorted/Summer_UniqueSkill.json#L215-L224
 const coreAtk = min(
   subscript(own.char.core, dm.core.max_atk),
   prod(own.initial.atk, percent(subscript(own.char.core, dm.core.atk_)))
+)
+
+// Sunna counts once for her faction. A hit inside Delusion Reprise refreshes
+// the enemy debuff, which can outlast the Veil.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/Data/_unsorted/Summer_MathSkill.json#L209-L237
+const counterpoint = cmpGE(
+  sum(
+    team.common.count.withSpecialty('attack'),
+    team.common.count.withFaction(data_gen.faction)
+  ),
+  2,
+  daydreamersCounterpoint.ifOn(percent(dm.ability.stun_))
 )
 
 const sheet = register(
@@ -30,6 +54,30 @@ const sheet = register(
   registerBuff(
     'core_atk',
     teamBuff.combat.atk.add(angelicChordination.ifOn(coreAtk))
+  ),
+  registerBuff('ability_stun_', enemyDebuff.common.stun_.add(counterpoint)),
+  registerBuff(
+    'm1_defRed_',
+    enemyDebuff.common.defRed_.add(
+      cmpGE(
+        own.char.mindscape,
+        1,
+        prod(
+          max(0, min(catsGazeStacks, dm.m1.max_stacks)),
+          percent(dm.m1.defRed_)
+        )
+      )
+    )
+  ),
+  registerBuff(
+    'm4_common_dmg_',
+    teamBuff.combat.common_dmg_.add(
+      cmpGE(
+        own.char.mindscape,
+        4,
+        afterUltimate.ifOn(percent(dm.m4.common_dmg_))
+      )
+    )
   )
 )
 export default sheet

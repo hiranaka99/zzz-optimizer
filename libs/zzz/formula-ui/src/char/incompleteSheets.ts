@@ -60,7 +60,7 @@ export const incompleteCharSheets: Partial<
     issues: [61],
   },
   Sunna: {
-    note: 'Set Angelic Chord-ination manually. Cat’s Gaze, Sunna’s Delusion Reprise, her Additional Ability and Mindscapes 1, 2, 4 and 6 are not modelled yet.',
+    note: 'Set Angelic Chord-ination, Daydreamer’s Counterpoint, Cat’s Gaze stacks and the post-Ultimate bonus manually. Cat’s Gaze damage, Sunna’s Delusion Reprise and Mindscapes 2 and 6 are not modelled yet.',
     issues: [59],
   },
   ZhuYuan: {

@@ -12,6 +12,20 @@ const dm = {
     max_atk: data_gen.coreParams[1],
     duration: data_gen.angelicChordinationDuration,
   },
+  // HakushinData c89ce79 character/1491.json:1654,1673,1691.
+  ability: {
+    stun_: data_gen.abilityParams[0],
+    duration: data_gen.abilityParams[1],
+  },
+  m1: {
+    defRed_: data_gen.mindscapeParams[0][2],
+    duration: data_gen.mindscapeParams[0][3],
+    max_stacks: data_gen.mindscapeParams[0][4],
+  },
+  m4: {
+    common_dmg_: data_gen.mindscapeParams[3][0],
+    duration: data_gen.mindscapeParams[3][1],
+  },
   basic: {
     BasicAttackMischiefMeteorHammer:
       data_gen.skillParams['basic']['BasicAttackMischiefMeteorHammer'],
