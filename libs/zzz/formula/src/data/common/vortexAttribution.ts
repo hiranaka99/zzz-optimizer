@@ -95,10 +95,11 @@ export function vortexChoices(members: readonly CharacterKey[]) {
   return { owners, contributors }
 }
 
-// CNPRODWin3.4.0 rev. 21230404, #141 evidence for Vortex ownership:
-// https://www.hoyolab.com/article/45484490
-// https://wikiwiki.jp/zenless/ヴェリナ
 // Both listings resolve the same hit using the non-Wind buildup stats.
+// Paired 3.4 captures support using Burnice's AP for Fire Vortex after
+// adjusting for remaining Burn duration. The second AP value was inferred.
+// The comparison didn't isolate other stats or mixed buildup.
+// https://github.com/hiranaka99/zzz-optimizer/issues/286#issuecomment-7867285423
 export function vortexTeamData(
   members: readonly CharacterKey[]
 ): TagMapNodeEntries {
