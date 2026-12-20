@@ -1,18 +1,8 @@
-import type { Color } from '@genshin-optimizer/common/img-util'
-import {
-  darkerColor,
-  drawHistogram,
-  findHistogramRange,
-  histogramContAnalysis,
-  imageDataToCanvas,
-  lighterColor,
-} from '@genshin-optimizer/common/img-util'
-import { clamp, levenshteinDistance } from '@genshin-optimizer/common/util'
+import { levenshteinDistance } from '@genshin-optimizer/common/util'
 import type { DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import { discSlotToMainStatKeys } from '@genshin-optimizer/zzz/consts'
 import type { IDisc } from '@genshin-optimizer/zzz/zood'
 import type { ReactNode } from 'react'
-import { cardFillColor, greyBorderColor } from './consts'
 import { statMapEngMap } from './enStringMap'
 import {
   parseLvlRarity,
@@ -21,6 +11,8 @@ import {
   parseSetSlot,
   parseSubstats,
 } from './parse'
+import type { CaptureFrame } from './prepareImage'
+import type { Preprocessor } from './preprocessor'
 
 export type OcrBox = {
   x: number
@@ -50,25 +42,7 @@ export type Processed = {
 }
 export type Outstanding =
   | { f: File; fName: string }
-  | { panel: ImageData; fName: string }
-
-// since ZZZ discs have relatively high contrast, only invert and threshold is needed.
-export function zzzPreprocessImage(pixelData: ImageData) {
-  const { data, width, height } = pixelData
-  const binary = new Uint8ClampedArray(data.length)
-  // Match thresholdFilter(inverted, 0.5), including rounding at the cutoff.
-  const threshold = Math.floor(0.5 * 255)
-  for (let i = 0; i < data.length; i += 4) {
-    const gray =
-      0.2126 * (255 - data[i]) +
-      0.7152 * (255 - data[i + 1]) +
-      0.0722 * (255 - data[i + 2])
-    const value = Number(gray >= threshold) * 255
-    binary[i] = binary[i + 1] = binary[i + 2] = value
-    binary[i + 3] = data[i + 3]
-  }
-  return new ImageData(binary, width, height)
-}
+  | { panel: CaptureFrame; fName: string }
 
 /** Matches processEntry slices: setLvl, mainStat, substat, and optionally setEffect texts. */
 function ocrLinesForPreview(
@@ -90,17 +64,8 @@ function ocrLinesForPreview(
   })
 }
 
-export function encodeDiscPng(pixels: ImageData) {
-  return new Promise<Blob>((resolve, reject) => {
-    imageDataToCanvas(pixels).toBlob((blob) => {
-      if (blob) resolve(blob)
-      else reject(new Error('Could not encode disc image'))
-    })
-  })
-}
-
 export type Recognize = (
-  imageData: ImageData,
+  png: ArrayBuffer,
   signal: AbortSignal
 ) => Promise<OcrTextLine[]>
 
@@ -108,32 +73,21 @@ export async function processEntry(
   entry: Outstanding,
   linesFromImage: Recognize,
   signal: AbortSignal,
+  processor: Preprocessor,
   debug = false
 ): Promise<Processed> {
-  const debugImgs = debug ? ({} as Record<string, string>) : undefined
-  const panel = 'panel' in entry ? entry.panel : await readUpload(entry.f)
+  const { ocr, ...preview } = await processor.prepare(
+    'panel' in entry ? entry.panel : entry.f,
+    debug,
+    signal
+  )
   signal.throwIfAborted()
-  if (debugImgs) debugImgs['panel crop'] = imageDataToCanvas(panel).toDataURL()
-  const discCardImageData = cropInnerDiscCard(panel, debugImgs)
-
-  const bwHeader = zzzPreprocessImage(discCardImageData)
-
-  if (debugImgs) {
-    debugImgs['bwHeader'] = imageDataToCanvas(bwHeader).toDataURL()
-  }
-
-  const [preview, ocrLines] = await Promise.all([
-    encodeDiscPng(discCardImageData),
-    linesFromImage(bwHeader, signal),
-  ])
+  const ocrLines = await linesFromImage(ocr, signal)
   const retProcessed: Processed = {
     fileName: entry.fName,
-    image: preview,
-    imageWidth: discCardImageData.width,
-    imageHeight: discCardImageData.height,
+    ...preview,
     ocrLines: [],
     texts: [],
-    debugImgs,
   }
   const whiteTexts = ocrLines.map((line) => line.text)
   const mainStatTextIndex = whiteTexts.findIndex(
@@ -245,320 +199,4 @@ export async function processEntry(
     !setFromHeader
   )
   return retProcessed
-}
-function greyBorderHistogram(imageData: ImageData, horizontal: boolean) {
-  // Row scan: ignore top nav + bottom chrome. Column scan: ignore far-left disc list.
-  const range = horizontal ? [0.12, 0.98] : [0.07, 0.93]
-  return histogramContAnalysis(
-    imageData,
-    darkerColor(greyBorderColor, 20),
-    lighterColor(greyBorderColor, 20),
-    horizontal,
-    range
-  )
-}
-
-function drawCropMark(
-  canvas: HTMLCanvasElement,
-  pos: number,
-  color: Color,
-  horizontal: boolean,
-  thickness = 3
-) {
-  const ctx = canvas.getContext('2d')!
-  ctx.fillStyle = `rgba(${color.r},${color.g},${color.b},${
-    color.a ? color.a / 255 : 1
-  })`
-  const half = Math.floor(thickness / 2)
-  if (horizontal) {
-    ctx.fillRect(0, pos - half, canvas.width, thickness)
-  } else {
-    ctx.fillRect(pos - half, 0, thickness, canvas.height)
-  }
-  return canvas
-}
-
-function cardFillHistogram(imageData: ImageData, horizontal: boolean) {
-  return histogramContAnalysis(
-    imageData,
-    darkerColor(cardFillColor, 12),
-    lighterColor(cardFillColor, 18),
-    horizontal
-  )
-}
-
-/** Rows where the longest grey run spans most of the width (top/bottom card border). */
-function cardTopBottomBorderRowHistogram(imageData: ImageData) {
-  const { width, height } = imageData
-  const raw = greyBorderHistogram(imageData, false)
-  const minRun = Math.floor(width * 0.22)
-  const y0 = Math.floor(height * 0.07)
-  const y1 = Math.floor(height * 0.93)
-  return raw.map((v, i) => (i >= y0 && i <= y1 && v >= minRun ? v : 0))
-}
-
-/** Columns where the longest grey run spans most of the height (left/right card border). */
-function cardLeftRightBorderColumnHistogram(imageData: ImageData) {
-  const { width, height } = imageData
-  const raw = greyBorderHistogram(imageData, true)
-  const minRun = Math.floor(height * 0.22)
-  const x0 = Math.floor(width * 0.12)
-  const x1 = Math.floor(width * 0.98)
-  return raw.map((v, i) => (i >= x0 && i <= x1 && v >= minRun ? v : 0))
-}
-
-type BorderPeak = { index: number; score: number }
-
-/** Local maxima above threshold within [from, to). */
-function findHistogramPeaks(
-  histogram: number[],
-  from: number,
-  to: number,
-  minScore: number
-): BorderPeak[] {
-  const peaks: BorderPeak[] = []
-  const i0 = Math.max(1, from)
-  const i1 = Math.min(histogram.length - 1, to)
-  for (let i = i0; i < i1; i++) {
-    const v = histogram[i]
-    if (v < minScore) continue
-    if (v >= histogram[i - 1] && v >= histogram[i + 1]) {
-      peaks.push({ index: i, score: v })
-    }
-  }
-  return peaks
-}
-
-/**
- * Card borders are paired grey-line spikes (top/bottom or left/right) with similar
- * height. Among valid pairs, pick the tallest (highest min peak score).
- */
-function findBorderPeaks(
-  histogram: number[],
-  imageSpan: number,
-  startBand: [number, number],
-  endBand: [number, number],
-  minFraction = 0.12
-) {
-  const [a0, a1] = startBand
-  const [b0, b1] = endBand
-  const minSpan = Math.max(48, imageSpan * minFraction)
-  const max = Math.max(...histogram)
-  if (max <= 0) return null
-  const minScore = max * 0.35
-  /** Min ratio min(h1,h2)/max(h1,h2) for a border pair (even grey border). */
-  const minHeightSimilarity = 0.5
-
-  const startPeaks = findHistogramPeaks(histogram, a0, a1, minScore)
-  const endPeaks = findHistogramPeaks(histogram, b0, b1, minScore)
-  if (!startPeaks.length || !endPeaks.length) return null
-
-  let best: {
-    start: number
-    end: number
-    pairHeight: number
-    similarity: number
-  } | null = null
-  for (const s of startPeaks) {
-    for (const e of endPeaks) {
-      if (e.index - s.index < minSpan) continue
-      const hi = Math.max(s.score, e.score)
-      const lo = Math.min(s.score, e.score)
-      const similarity = lo / hi
-      if (similarity < minHeightSimilarity) continue
-      const pairHeight = lo
-      if (
-        !best ||
-        pairHeight > best.pairHeight ||
-        (pairHeight === best.pairHeight && similarity > best.similarity)
-      ) {
-        best = { start: s.index, end: e.index, pairHeight, similarity }
-      }
-    }
-  }
-
-  if (!best) return null
-  return [best.start, best.end] as const
-}
-
-function cropVerticalSlice(
-  imageData: ImageData,
-  histogram: number[],
-  inset: number
-) {
-  const { height } = imageData
-  const verticalSpan = findBorderPeaks(
-    histogram,
-    height,
-    [Math.floor(height * 0.07), Math.floor(height * 0.42)],
-    [Math.floor(height * 0.58), Math.floor(height * 0.93)]
-  )
-  if (!verticalSpan) return null
-  let [top, bottom] = verticalSpan
-  top = clamp(top + inset, 0, height - 1)
-  bottom = clamp(bottom - inset, top + 1, height)
-  // Full rows are contiguous. The remaining pipeline only reads this view.
-  const stride = imageData.width * 4
-  const cropped = new ImageData(
-    imageData.data.subarray(top * stride, bottom * stride),
-    imageData.width,
-    bottom - top
-  )
-  return { cropped, top, bottom }
-}
-
-function findCardSpan(
-  histogram: number[],
-  imageSpan: number,
-  minFraction = 0.12
-) {
-  const [a, b] = findHistogramRange(histogram, 0.3, 4)
-  const minSpan = Math.max(48, imageSpan * minFraction)
-  if (b - a >= minSpan) return [a, b] as const
-  return null
-}
-
-function cropInnerDiscCard(
-  imageData: ImageData,
-  debugImgs?: Record<string, string>
-) {
-  const { width, height } = imageData
-  const inset = 3
-
-  // Pass 1: horizontal bounds on the full panel, then slice
-  let left = 0
-  let right = width
-  const columns = cardLeftRightBorderColumnHistogram(imageData)
-  const horizontalGrey = findBorderPeaks(
-    columns,
-    width,
-    [Math.floor(width * 0.12), Math.floor(width * 0.52)],
-    [Math.floor(width * 0.48), Math.floor(width * 0.98)]
-  )
-  if (horizontalGrey) {
-    left = horizontalGrey[0]
-    right = horizontalGrey[1]
-  } else {
-    const horizontalFill = findCardSpan(
-      cardFillHistogram(imageData, true),
-      width,
-      0.2
-    )
-    if (horizontalFill) [left, right] = horizontalFill
-  }
-  left = clamp(left + inset, 0, width - 1)
-  right = clamp(right - inset, left + 1, width)
-
-  const horizontalSlice = new ImageData(right - left, height)
-  const stride = horizontalSlice.width * 4
-  for (let y = 0; y < height; y++) {
-    const start = (y * width + left) * 4
-    horizontalSlice.data.set(
-      imageData.data.subarray(start, start + stride),
-      y * stride
-    )
-  }
-
-  if (debugImgs) {
-    const horiCanvas = imageDataToCanvas(imageData)
-    drawHistogram(horiCanvas, columns, {
-      r: 255,
-      g: 0,
-      b: 0,
-      a: 100,
-    })
-    drawCropMark(horiCanvas, left, { r: 0, g: 255, b: 0, a: 220 }, false)
-    drawCropMark(horiCanvas, right, { r: 0, g: 128, b: 255, a: 220 }, false)
-    debugImgs['innerCard horizontal'] = horiCanvas.toDataURL()
-    debugImgs['innerCard horizontal sliced'] =
-      imageDataToCanvas(horizontalSlice).toDataURL()
-  }
-
-  // Pass 2+: vertical trim while a row-border run spans >80% of current width (max 2 passes)
-  let verticalWork = horizontalSlice
-  for (let pass = 0; pass < 2; pass++) {
-    const rows = cardTopBottomBorderRowHistogram(verticalWork)
-    if (Math.max(...rows) < verticalWork.width * 0.8) break
-    const verticalCrop = cropVerticalSlice(verticalWork, rows, inset)
-    if (!verticalCrop) break
-
-    if (debugImgs) {
-      const label = pass === 0 ? 'innerCard vertical' : 'innerCard vertical 2'
-      const slicedLabel =
-        pass === 0 ? 'innerCard vertical sliced' : 'innerCard vertical sliced 2'
-      const vertCanvas = imageDataToCanvas(verticalWork)
-      drawHistogram(vertCanvas, rows, { r: 255, g: 0, b: 0, a: 100 }, false)
-      drawCropMark(
-        vertCanvas,
-        verticalCrop.top,
-        { r: 0, g: 255, b: 0, a: 220 },
-        true
-      )
-      drawCropMark(
-        vertCanvas,
-        verticalCrop.bottom,
-        { r: 0, g: 128, b: 255, a: 220 },
-        true
-      )
-      debugImgs[label] = vertCanvas.toDataURL()
-      debugImgs[slicedLabel] = imageDataToCanvas(
-        verticalCrop.cropped
-      ).toDataURL()
-    }
-
-    verticalWork = verticalCrop.cropped
-  }
-
-  if (debugImgs) {
-    debugImgs['innerCard cropped'] = imageDataToCanvas(verticalWork).toDataURL()
-  }
-
-  return verticalWork
-}
-
-async function readUpload(file: File) {
-  const bitmap =
-    typeof createImageBitmap === 'function'
-      ? await createImageBitmap(file).catch(() => undefined)
-      : undefined
-  if (bitmap) {
-    try {
-      return readDiscPanel(bitmap, bitmap.width, bitmap.height)
-    } finally {
-      bitmap.close()
-    }
-  }
-
-  // Some browser decoders support more file formats through <img>.
-  const image = new Image()
-  const url = URL.createObjectURL(file)
-  try {
-    image.src = url
-    await image.decode()
-    return readDiscPanel(image, image.naturalWidth, image.naturalHeight)
-  } finally {
-    URL.revokeObjectURL(url)
-  }
-}
-
-export function readDiscPanel(
-  source: CanvasImageSource,
-  width: number,
-  height: number
-) {
-  // Keep the right third only for frames within 10% of 16:9.
-  const aspectRatio = width / height
-  const targetRatio = 16 / 9
-  const ratioTolerance = 0.1 // 10% tolerance
-  const isNear16to9 =
-    Math.abs(aspectRatio - targetRatio) <= targetRatio * ratioTolerance
-
-  const x = isNear16to9 ? Math.floor((width * 2) / 3) : 0
-  const panelWidth = isNear16to9 ? Math.floor(width / 3) : width
-  const canvas = document.createElement('canvas')
-  canvas.width = panelWidth
-  canvas.height = height
-  const context = canvas.getContext('2d', { willReadFrequently: true })!
-  context.drawImage(source, x, 0, panelWidth, height, 0, 0, panelWidth, height)
-  return context.getImageData(0, 0, panelWidth, height)
 }

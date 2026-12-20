@@ -1,9 +1,11 @@
-import { shouldShowDevComponents } from '@genshin-optimizer/common/util'
 import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
-import type { Processed } from '@genshin-optimizer/zzz/disc-scanner'
+import type {
+  CaptureFrame,
+  Processed,
+} from '@genshin-optimizer/zzz/disc-scanner'
 import { ScanningQueue } from '@genshin-optimizer/zzz/disc-scanner'
 import { useCallback, useEffect, useState } from 'react'
-import { linesFromImage } from './ScanningUtil'
+import { discardIdleOcr, linesFromImage } from './ScanningUtil'
 import { playScanErrorSound } from './scanSounds'
 
 export type ScanPreview = Omit<Processed, 'disc'>
@@ -11,9 +13,7 @@ export type ScanPreview = Omit<Processed, 'disc'>
 export function useHandleScanningQueue(
   setDiscFromScan: (disc: Partial<ICachedDisc>) => void
 ) {
-  const [queue] = useState(
-    () => new ScanningQueue(linesFromImage, shouldShowDevComponents)
-  )
+  const [queue] = useState(() => new ScanningQueue(linesFromImage))
 
   const [{ processedNum, outstandingNum, scanningNum }, setScanningData] =
     useState({ processedNum: 0, outstandingNum: 0, scanningNum: 0 })
@@ -23,7 +23,7 @@ export function useHandleScanningQueue(
   const queueBusy = !!(processedNum || outstandingNum || scanningNum)
 
   const addCapture = useCallback(
-    (panel: ImageData) => {
+    (panel: CaptureFrame) => {
       const timestamp = new Date().toISOString().replace(/[:.]/g, '-')
       queue.addFiles([{ panel, fName: `screen-capture-${timestamp}.png` }])
     },
@@ -39,6 +39,7 @@ export function useHandleScanningQueue(
   )
 
   const clearQueue = useCallback(() => {
+    discardIdleOcr()
     queue.clearQueue()
   }, [queue])
 
@@ -50,6 +51,7 @@ export function useHandleScanningQueue(
     queue.callback = setScanningData
     return () => {
       queue.callback = () => {}
+      if (queue.isScanning) discardIdleOcr()
       queue.clearQueue()
     }
   }, [queue])
@@ -74,6 +76,9 @@ export function useHandleScanningQueue(
     queueBusy,
     addCapture,
     uploadFiles,
+    setScanDebug: (enabled: boolean) => {
+      queue.debug = enabled
+    },
     clearQueue,
     clearScannedData,
   }

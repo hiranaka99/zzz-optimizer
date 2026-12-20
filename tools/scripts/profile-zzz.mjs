@@ -147,7 +147,10 @@ async function createPage(browser, data, locale) {
     process.exitCode = 1
   })
   await p.addInitScript(() => {
-    window.timings = { long: [], workers: 0, stopped: 0 }
+    window.resetTimings = () => {
+      window.timings = { long: [], workers: 0, created: 0, stopped: 0 }
+    }
+    window.resetTimings()
     new PerformanceObserver((l) =>
       timings.long.push(
         ...l
@@ -159,7 +162,7 @@ async function createPage(browser, data, locale) {
     window.Worker = class extends Worker {
       constructor(...args) {
         super(...args)
-        timings.workers++
+        timings.created++
 
         this.addEventListener('message', ({ data: m }) => {
           if (m.ty === 'progress') {
@@ -168,6 +171,11 @@ async function createPage(browser, data, locale) {
           }
           if (m.ty === 'err') timings.error = m.msg
         })
+      }
+      postMessage(message, ...args) {
+        // An idle worker receives another init without a constructor call.
+        if (message.ty === 'init') timings.workers++
+        super.postMessage(message, ...args)
       }
       terminate() {
         timings.stopped++
@@ -617,17 +625,16 @@ async function measureSearch(browser) {
       await go.click()
       await p.waitForFunction(() => timings.workers > 0)
       await button(/^cancel$/i).evaluate((b) => b.click())
-      await p.waitForFunction(() => timings.stopped === timings.workers)
+      await p.waitForFunction(() => timings.stopped === timings.created)
       edit.cancel = await p.evaluate(() => timings.terminated - timings.cancel)
       assert.equal(await p.evaluate(() => timings.saved), undefined)
     }
 
     const results = []
     let rankedIds
+    let warm = 0
     for (let i = 0; i < repeats; i++) {
-      await p.evaluate(() => {
-        window.timings = { long: [], workers: 0, stopped: 0 }
-      })
+      await p.evaluate(() => window.resetTimings())
       await go.click()
       await p.waitForFunction(() => timings.saved || timings.error, null, {
         timeout: 90000,
@@ -635,7 +642,9 @@ async function measureSearch(browser) {
       const t = await p.evaluate(() => timings)
       assert(!t.error, t.error)
       if (workers) assert.equal(t.workers, Number(workers))
-      assert.equal(t.stopped, t.workers)
+      assert.equal(t.workers, warm + t.created, 'Idle workers were not reused')
+      warm = t.workers - t.stopped
+      assert(warm >= 0)
       assert.equal(t.result.length, 5)
       const scores = t.result.map((b) => b.value)
       assert.deepEqual(
@@ -674,6 +683,7 @@ async function measureSearch(browser) {
       }
       const out = {
         workers: t.workers,
+        created: t.created,
         ready: t.ready - t.start,
         progress: t.progress - t.start,
         saved: t.saved - t.start,
