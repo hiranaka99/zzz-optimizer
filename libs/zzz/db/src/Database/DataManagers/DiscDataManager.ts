@@ -138,20 +138,24 @@ export class DiscDataManager extends EquipmentDataManager<
         continue
       }
       const id = this.toCacheKey(key)
-      const cached = this.toCache(parsed.disc, id)
+      const canonical = parsed.repaired ? JSON.stringify(parsed.disc) : raw
+      if (parsed.repaired) storage.setString(key, canonical)
+      const cached = Object.assign(parsed.disc, { id })
+      this.attach(cached)
       this.cache(id, cached)
-      if (parsed.repaired) storage.setString(key, JSON.stringify(parsed.disc))
-      else this.serialized.set(cached, raw)
+      this.serialized.set(cached, canonical)
     }
   }
   override validate(obj: unknown): IDisc | undefined {
     return validateDisc(obj)
   }
   override toCache(storageObj: IDisc, id: string): ICachedDisc {
-    // Generate cache fields
-    const newDisc = { ...storageObj, id } as ICachedDisc
-
-    // Check relations and update equipment
+    const newDisc = { ...storageObj, id }
+    this.attach(newDisc)
+    return newDisc
+  }
+  private attach(newDisc: ICachedDisc) {
+    const { id } = newDisc
     const oldDisc = super.get(id)
     if (oldDisc && discGroup(oldDisc) !== discGroup(newDisc))
       this.database.liveImport.forget(id)
@@ -184,8 +188,6 @@ export class DiscDataManager extends EquipmentDataManager<
         )
     } else if (oldDisc && newDisc.location && statsChanged(oldDisc, newDisc))
       this.database.chars.triggerCharacter(newDisc.location, 'update')
-
-    return newDisc
   }
   override deCache(disc: ICachedDisc): IDisc {
     const {

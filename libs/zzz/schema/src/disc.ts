@@ -177,14 +177,18 @@ function readDisc(obj: unknown, allowZeroSub: boolean, raw?: string) {
     match(main)
     match('","substats":[')
   }
-  const substats: ISubstat[] = []
   const rows = obj['substats']
+  // Only storage reads own the JSON.parse result. Compact those rows in
+  // place and retain each canonical substat. Imports must stay isolated.
+  const substats: ISubstat[] =
+    raw !== undefined && Array.isArray(rows) ? rows : []
+  let count = 0
   let conflict = false
   if (Array.isArray(rows)) {
     for (const row of rows) {
       // A malformed element resets the entire array, including conflicts.
       if (!isRecord(row)) {
-        substats.length = 0
+        count = 0
         conflict = false
         raw = undefined
         break
@@ -194,16 +198,18 @@ function readDisc(obj: unknown, allowZeroSub: boolean, raw?: string) {
       if (!key || (!allowZeroSub && !upgrades)) continue
       if (key === main) conflict = true
       if (raw !== undefined) {
-        match(substats.length ? ',{"key":"' : '{"key":"')
+        match(count ? ',{"key":"' : '{"key":"')
         match(key)
         match('","upgrades":')
         match(String(upgrades))
         match('}')
       }
-      substats.push({ key, upgrades })
+      substats[count++] =
+        raw === undefined ? { key, upgrades } : (row as ISubstat)
     }
   }
   if (conflict) return undefined
+  substats.length = count
   if (raw !== undefined) {
     match('],"location":"')
     match(owner)
@@ -213,6 +219,7 @@ function readDisc(obj: unknown, allowZeroSub: boolean, raw?: string) {
     match(String(trash))
     match('}')
   }
+  if (offset === raw?.length) return { disc: obj as IDisc, repaired: false }
   const disc: IDisc = {
     setKey: set,
     rarity: rank,
@@ -224,7 +231,7 @@ function readDisc(obj: unknown, allowZeroSub: boolean, raw?: string) {
     lock,
     trash,
   }
-  return { disc, repaired: offset !== raw?.length }
+  return { disc, repaired: true }
 }
 
 const discValidationBaseSchema = z.object({

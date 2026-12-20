@@ -183,8 +183,7 @@ export function deepFreeze<T>(obj: T, layers = 5): T {
   Object.freeze(obj)
   if (layers > 1)
     for (const key in obj)
-      if (Object.prototype.hasOwnProperty.call(obj, key))
-        deepFreeze(obj[key], layers - 1)
+      if (Object.hasOwn(obj, key)) deepFreeze(obj[key], layers - 1)
   return obj
 }
 

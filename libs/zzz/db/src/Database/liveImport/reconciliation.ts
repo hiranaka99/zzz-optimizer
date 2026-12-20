@@ -377,10 +377,16 @@ export class LiveImport {
     if (typeof raw === 'string') return unzipFromB64Gzip(raw)
     return undefined
   }
-  copyFrom(source: LiveImport) {
+  private setLink(link?: Link) {
+    this.link = link
     this.remoteIds = undefined
+    this.forgotten.clear()
+  }
+  copyFrom(source: LiveImport) {
     this.unlinked = source.unlinked
-    if (source.link?.slot === this.db.dbIndex) this.link = source.link
+    this.setLink(
+      source.link?.slot === this.db.dbIndex ? source.link : undefined
+    )
   }
   /** Local IDs are reusable immediately after a manual deletion. */
   forget(localId: string) {
@@ -390,12 +396,23 @@ export class LiveImport {
     )
     const remote = this.remoteIds.get(localId)
     if (!remote) return
+    this.forgotten.add(remote)
+    this.db.notifyStore(this.flushForgotten)
+  }
+  private readonly forgotten = new Set<string>()
+  private flushForgotten = () => {
+    if (!this.link || !this.remoteIds) return
     const ids = { ...this.link.ids }
-    delete ids[remote]
+    for (const remote of this.forgotten) delete ids[remote]
     const next = { ...this.link, ids }
-    this.db.storage.set(linkKey, next)
-    this.link = next
-    this.remoteIds.delete(localId)
+    try {
+      this.db.storage.set(linkKey, next)
+      for (const remote of this.forgotten)
+        this.remoteIds.delete(this.link.ids[remote])
+      this.link = next
+    } finally {
+      this.forgotten.clear()
+    }
   }
   // Slot backups and swaps include the link. ZOD exports never do.
   saveStorage() {
@@ -409,8 +426,7 @@ export class LiveImport {
   reset() {
     this.clearStorage()
     this.clearBackup()
-    this.link = undefined
-    this.remoteIds = undefined
+    this.setLink(undefined)
     this.unlinked = undefined
   }
   unlink() {
@@ -418,8 +434,7 @@ export class LiveImport {
     if (!this.link) return
     this.db.storage.set(linkKey, 'unlinked')
     this.unlinked = 'unlinked'
-    this.link = undefined
-    this.remoteIds = undefined
+    this.setLink(undefined)
     // Schedule a slot backup without changing the inventory's edit date.
     this.db.dbMeta.trigger('update', this.db.dbMeta.get())
   }
@@ -554,8 +569,7 @@ export class LiveImport {
       !link && mirror,
       () => {
         this.unlinked = undefined
-        this.link = next
-        this.remoteIds = undefined
+        this.setLink(next)
       }
     )
   }

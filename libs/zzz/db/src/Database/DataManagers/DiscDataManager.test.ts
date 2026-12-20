@@ -44,7 +44,7 @@ describe('DiscDataManager', () => {
     for (const changed of [
       JSON.stringify({ ...disc, trash: undefined }),
       JSON.stringify({ ...disc, id: 'legacy' }),
-      JSON.stringify({ lock: false, ...structuredClone(disc) }),
+      JSON.stringify(Object.assign({ lock: false }, disc)),
       raw.replace('{"key":"atk_","upgrades":1}', '{"upgrades":1,"key":"atk_"}'),
       raw.replace('"upgrades":1', '"upgrades":1,"extra":false'),
       raw.replace('"level":3', '"level":3.0'),

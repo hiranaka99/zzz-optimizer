@@ -1,6 +1,7 @@
 import {
   createTestDBStorage,
   createTestSandboxStorage,
+  SandboxStorage,
 } from '@genshin-optimizer/common/database'
 import { objKeyMap } from '@genshin-optimizer/common/util'
 import {
@@ -10,8 +11,8 @@ import {
 import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import {
   characterSchema,
-  wengineSchema,
   type IDisc,
+  wengineSchema,
 } from '@genshin-optimizer/zzz/zood'
 import { zzzSource } from '../Interfaces'
 import { applyBuildEquip, planBuildEquip } from './buildEquip'
@@ -133,8 +134,8 @@ describe('cold hydration', () => {
       60,
       61,
       999,
-      NaN,
-      Infinity,
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
       '2',
       null,
       [],
@@ -324,7 +325,7 @@ describe('bulk edits', () => {
         db.discs.values.filter((d) => d.location === 'Anby').map((d) => d.id)
       )
     )
-    const agents: string[] = []
+    const agents: (string | undefined)[] = []
     db.chars.followStore(() =>
       agents.push(db.chars.get('Anby')!.equippedWengine)
     )
@@ -478,6 +479,39 @@ describe('bulk edits', () => {
 })
 
 describe('Drive Disc import previews', () => {
+  it('replaces only changed records and preserves reordered copies across reload and backup', () => {
+    const storage = createTestSandboxStorage()
+    const active = new ZzzDatabase(1, storage)
+    const first = active.discs.new({ ...disc, location: 'Anby' })
+    const second = active.discs.new({ ...disc, setKey: 'SwingJazz' })
+    const removed = active.discs.new(upgraded)
+    const { importedDatabase: preview } = active.previewZOOD(
+      {
+        ...testDatabaseJson,
+        teams: [],
+        characters: [],
+        discs: [active.discs.get(second)!, active.discs.get(first)!],
+      },
+      false,
+      false
+    )
+    expect(preview.discs.keys).toEqual([second, first])
+    const expected = preview.exportZOOD()
+    const writes = vi.spyOn(storage, 'setString')
+    const removals = vi.spyOn(storage, 'remove')
+    expect(active.replaceWith(preview)).toBe(true)
+    expect(removals.mock.calls).toEqual([[removed]])
+    expect(writes.mock.calls.map(([key]) => key)).not.toContain(first)
+    expect(writes.mock.calls.map(([key]) => key)).not.toContain(second)
+    expect(new ZzzDatabase(1, storage).exportZOOD()).toEqual(expected)
+    expect(
+      new ZzzDatabase(
+        1,
+        new SandboxStorage(ZzzDatabase.loadBackup(1))
+      ).exportZOOD()
+    ).toEqual(expected)
+  })
+
   it('validates each uploaded row once across options and isolates subsequent input edits', () => {
     const db = new ZzzDatabase(1, createTestSandboxStorage())
     const row = structuredClone(disc)
@@ -534,7 +568,7 @@ describe('Drive Disc import previews', () => {
         expect(preview.discs.keys).toHaveLength(ignore ? 6 : keep ? 4 : 3)
         expect(preview.discs.size).toBe(preview.discs.keys.length)
         const expected = preview.exportZOOD()
-        preview.swapStorage(db)
+        db.replaceWith(preview)
         const reloaded = new ZzzDatabase(1, storage)
         expect(reloaded.exportZOOD()).toEqual(expected)
         expect(reloaded.chars.get('Anby')?.equippedDiscs['4']).toBe(equipped)
@@ -683,7 +717,7 @@ describe('Drive Disc import previews', () => {
       unchanged: [disc],
       remove: [{ id: spare }],
     })
-    importedDatabase.swapStorage(active)
+    active.replaceWith(importedDatabase)
     for (const db of [importedDatabase, new ZzzDatabase(1, storage)]) {
       expect(db.discs.keys).toEqual([equipped])
       expect(db.discs.get(equipped)?.location).toBe('Anby')
@@ -801,7 +835,7 @@ describe('Drive Disc import previews', () => {
     }
     checkCopies(importedDatabase)
     const expected = normalizeForComparison(importedDatabase.exportZOOD())
-    importedDatabase.swapStorage(active)
+    active.replaceWith(importedDatabase)
     const reloaded = new ZzzDatabase(1, storage)
     checkCopies(reloaded)
     expect(normalizeForComparison(reloaded.exportZOOD())).toEqual(expected)
