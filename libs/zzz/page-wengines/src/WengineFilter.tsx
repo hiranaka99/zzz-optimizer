@@ -10,7 +10,7 @@ import {
   allSpecialtyKeys,
   allWengineRarityKeys,
 } from '@genshin-optimizer/zzz/consts'
-import type { IDisplayWengine } from '@genshin-optimizer/zzz/db'
+import type { ICachedWengine, IDisplayWengine } from '@genshin-optimizer/zzz/db'
 import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import { getWengineStat } from '@genshin-optimizer/zzz/stats/wengine'
 import { LocationFilterMultiAutocomplete } from '@genshin-optimizer/zzz/ui/character'
@@ -38,8 +38,10 @@ export function ownerFilter(locations: IDisplayWengine['locations']) {
 }
 
 /** Per-category totals for the W-Engine filters, as "shown/total" counts. */
-export function useWengineFilterTotals(wengineIds: string[]) {
-  const { database } = useDatabaseContext()
+export function useWengineFilterTotals(
+  allWengines: readonly ICachedWengine[],
+  wengineIds: string[]
+) {
   return useMemo(() => {
     const idSet = new Set(wengineIds)
     const catKeys = {
@@ -53,7 +55,7 @@ export function useWengineFilterTotals(wengineIds: string[]) {
       total: 0,
     }))
     const drawerTotals = bulkCatTotal(catKeys, (ctMap) =>
-      database.wengines.entries.forEach(([id, wengine]) => {
+      allWengines.forEach((wengine) => {
         const location = wengine.location
         const lock = wengine.lock ? 'locked' : 'unlocked'
         const equipped = location ? 'equipped' : 'unequipped'
@@ -64,7 +66,7 @@ export function useWengineFilterTotals(wengineIds: string[]) {
         ctMap['locationTotal'][location].total++
         wengineTotals[specialty].total++
         if (rarity) ctMap['wengineRarityTotals'][rarity].total++
-        if (idSet.has(id)) {
+        if (idSet.has(wengine.id)) {
           ctMap['lockedTotal'][lock].current++
           ctMap['equippedTotal'][equipped].current++
           ctMap['locationTotal'][location].current++
@@ -74,7 +76,7 @@ export function useWengineFilterTotals(wengineIds: string[]) {
       })
     )
     return { drawerTotals, wengineTotals }
-  }, [database.wengines.entries, wengineIds])
+  }, [allWengines, wengineIds])
 }
 
 /** The W-Engine filters that live in the "More filters" drawer. */

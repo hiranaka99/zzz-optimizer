@@ -12,7 +12,7 @@ import {
   useCharacterContext,
   useDatabaseContext,
 } from '@genshin-optimizer/zzz/db-ui'
-import { getCharStat } from '@genshin-optimizer/zzz/stats'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import CloseIcon from '@mui/icons-material/Close'
 import { Box, Button, Typography, useMediaQuery, useTheme } from '@mui/material'
 import { type RefObject, useContext } from 'react'
@@ -117,7 +117,7 @@ export function ActiveWengineFilters({ opener }: Opener) {
       clear: { wEngineTypes: [...allSpecialtyKeys] },
       isDefault:
         wEngineTypes.length === 1 &&
-        wEngineTypes[0] === getCharStat(key).specialty,
+        wEngineTypes[0] === getCharacterMeta(key).specialty,
     })
   if (!useEquippedWengine)
     rules.push({

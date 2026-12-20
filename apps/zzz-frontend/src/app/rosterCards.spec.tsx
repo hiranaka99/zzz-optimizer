@@ -1,8 +1,26 @@
 import { SandboxStorage } from '@genshin-optimizer/common/database'
+import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
 import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { getContrastRatio } from '@mui/material'
 import { act, fireEvent, screen, within } from '@testing-library/react'
 import { renderRoster } from './characterTestUtils'
+
+it.each([
+  [390, 1],
+  [800, 2],
+  [1024, 2],
+  [1280, 3],
+])(
+  'renders multiple rows before scrolling at %ipx without mounting the whole roster',
+  (width, columns) => {
+    const db = new ZzzDatabase(1, new SandboxStorage())
+    for (const key of allCharacterKeys) db.chars.getOrCreate(key)
+    renderRoster(db, { width })
+    const cards = screen.getAllByRole('button', { name: /^Edit / })
+    expect(cards.length).toBeGreaterThanOrEqual(2 * columns)
+    expect(cards.length).toBeLessThan(allCharacterKeys.length)
+  }
+)
 
 it('keeps the full agent name available and names the whole card as an edit action', () => {
   const db = new ZzzDatabase(1, new SandboxStorage())

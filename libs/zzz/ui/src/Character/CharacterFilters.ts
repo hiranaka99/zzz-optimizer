@@ -6,6 +6,7 @@ import {
 import {
   type AttributeKey,
   allAttributeKeys,
+  allCharacterKeys,
   allCharacterRarityKeys,
   allSpecialtyKeys,
   type CharacterKey,
@@ -13,7 +14,7 @@ import {
   type SpecialtyKey,
 } from '@genshin-optimizer/zzz/consts'
 import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
-import { getCharStat } from '@genshin-optimizer/zzz/stats'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { type RefObject, useDeferredValue, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ActiveFilterChip } from '../Components/CommandBar'
@@ -33,6 +34,7 @@ type CharacterFilters = {
 function normalizeName(value: string) {
   return value.toLowerCase().replace(/[\s\p{P}]/gu, '')
 }
+const searchKeys = objKeyMap(allCharacterKeys, (key) => normalizeName(key))
 
 export function useCharacterQuery(
   candidates: readonly CharacterKey[],
@@ -45,6 +47,10 @@ export function useCharacterQuery(
 ) {
   const { database } = useDatabaseContext()
   const { names, nameOrder } = useCharacterNames()
+  const searchNames = useMemo(
+    () => objKeyMap(allCharacterKeys, (key) => normalizeName(names[key])),
+    [names]
+  )
   const deferredSearch = useDeferredValue(search)
   return useMemo(() => {
     const query = normalizeName(deferredSearch)
@@ -53,8 +59,8 @@ export function useCharacterQuery(
       preferences,
       (key) =>
         !query ||
-        normalizeName(names[key]).includes(query) ||
-        normalizeName(key).includes(query)
+        searchNames[key].includes(query) ||
+        searchKeys[key].includes(query)
     )
     const sortKeys = characterSortMap[preferences.sortType] ?? []
     results.matches.sort(
@@ -73,6 +79,7 @@ export function useCharacterQuery(
     database,
     names,
     nameOrder,
+    searchNames,
     newFirst,
   ])
 }
@@ -89,7 +96,7 @@ function filterCharacters(
   const rarityTotals = objKeyMap(allCharacterRarityKeys, () => 0)
   for (const key of candidates) {
     if (!matchesName(key)) continue
-    const stats = getCharStat(key)
+    const stats = getCharacterMeta(key)
     const specialtyMatches = specialtyType.includes(stats.specialty)
     const attributeMatches = attribute.includes(stats.attribute)
     const rankMatches = !rarity || rarity.includes(stats.rarity)

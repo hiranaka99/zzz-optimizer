@@ -34,7 +34,6 @@ import { WengineToggle } from '@genshin-optimizer/zzz/ui/toggles'
 import {
   useWengineNames,
   WENGINE_ROW_CARD_HEIGHT_PX,
-  type WengineCopyLabel,
   WengineRowCard,
   wengineFilterConfigs,
   wengineSortConfigs,
@@ -92,23 +91,19 @@ export default function PageWengine() {
     'charNames_gen',
   ])
   const names = useWengineNames()
-  const collator = useMemo(
-    () => new Intl.Collator(i18n.language),
-    [i18n.language]
-  )
+  const filterConfigs = useMemo(() => wengineFilterConfigs(names), [names])
   const labels = useMemo(
     () => ({
       names,
       rank: t('disc:rank'),
       specialties: objKeyMap(allSpecialtyKeys, (key) => t(`specialty.${key}`)),
-      level: (value: string) => t('card.level', { value }),
-      phase: (value: number) => t('ui:phase', { value }),
-      actions: (copy: WengineCopyLabel) => ({
-        owner: t('card.owner', copy),
-        locked: t('card.unlock', copy),
-        unlocked: t('card.lock', copy),
-        edit: t('card.edit', copy),
-      }),
+      // Resolve the templates once per locale, outside synchronous scrolling.
+      level: t('card.level', { skipInterpolation: true }),
+      phase: t('ui:phase', { skipInterpolation: true }),
+      owner: t('card.owner', { skipInterpolation: true }),
+      locked: t('card.unlock', { skipInterpolation: true }),
+      unlocked: t('card.lock', { skipInterpolation: true }),
+      edit: t('card.edit', { skipInterpolation: true }),
     }),
     [names, t]
   )
@@ -124,10 +119,18 @@ export default function PageWengine() {
   const returnFocusId = useRef('')
   const deferredSearchTerm = useDeferredValue(searchTerm)
 
+  const [selection, setSelection] = useState<{ id: string; identity: symbol }>()
+  // IDs can be reused after deletion or when a different slot takes over.
+  const editWengineId =
+    selection && database.wengines.identity(selection.id) === selection.identity
+      ? selection.id
+      : ''
   const editWengine = useCallback(
     (id: string) => {
       if (id) returnFocusId.current = id
-      database.displayWengine.set({ editWengineId: id })
+      setSelection(
+        id ? { id, identity: database.wengines.identity(id) } : undefined
+      )
     },
     [database]
   )
@@ -172,8 +175,8 @@ export default function PageWengine() {
     if (!revealing && window.scrollY) window.scrollTo(0, 0)
   }, [viewKey, revealing])
 
-  const allWegines = useDataManagerValues(database.wengines)
-  const totalWengineNum = allWegines.length
+  const allWengines = useDataManagerValues(database.wengines)
+  const totalWengineNum = allWengines.length
   const matchesFilters = useMemo(
     () =>
       filterFunction(
@@ -186,10 +189,10 @@ export default function PageWengine() {
           showEquipped,
           locations,
         },
-        wengineFilterConfigs(names)
+        filterConfigs
       ),
     [
-      names,
+      filterConfigs,
       specialty,
       rarity,
       deferredSearchTerm,
@@ -199,25 +202,22 @@ export default function PageWengine() {
       locations,
     ]
   )
+  const nameLocale = sortType === 'name' ? i18n.language : undefined
+  const sortConfigs = useMemo(
+    () => wengineSortConfigs(names, nameLocale),
+    [names, nameLocale]
+  )
   const wengineIds = useMemo(
     () =>
-      allWegines
+      allWengines
         .filter(matchesFilters)
         .sort(
-          sortType === 'name'
-            ? (a, b) =>
-                (ascending ? 1 : -1) *
-                collator.compare(names[a.key], names[b.key])
-            : sortFunction(
-                wengineSortMap[sortType] ?? [],
-                ascending,
-                wengineSortConfigs(names)
-              )
+          sortFunction(wengineSortMap[sortType] ?? [], ascending, sortConfigs)
         )
         .map((key) => key.id),
-    [allWegines, names, collator, matchesFilters, sortType, ascending]
+    [allWengines, sortConfigs, matchesFilters, sortType, ascending]
   )
-  const totals = useWengineFilterTotals(wengineIds)
+  const totals = useWengineFilterTotals(allWengines, wengineIds)
 
   const resetFilters = useCallback(() => {
     database.displayWengine.set({ action: 'reset' })
@@ -231,7 +231,6 @@ export default function PageWengine() {
     clearSearch()
   }
 
-  const { editWengineId } = displayWengine
   useEffect(() => {
     if (!inventoryLocked) return
     setNewWengineKey(undefined)

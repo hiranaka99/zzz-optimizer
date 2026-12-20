@@ -16,13 +16,17 @@ export function prepareGroupedGraph<ID>(
   groupReadKeys: readonly string[] = []
 ) {
   const global = new State(input, minimum, candidates, cat)
-  pruneBranches(global)
+  pruneBranches(global, true)
   // Keep the original grouping of sums and products until the worker folds
   // the affine terms. Flattening before that step changes rounding.
   const nodes = deduplicate(global.nodes)
 
   function prepare(graph: NumTagFree[]) {
-    const plan = new RangePlan(graph.slice(0, minimum.length), cat)
+    const plan = new RangePlan(
+      graph.slice(0, minimum.length),
+      cat,
+      global.tables
+    )
     const outputs = minimum.map((_, i) => plan.indices.get(graph[i])!)
     return {
       nodes: graph,
@@ -70,9 +74,15 @@ export function prepareGroupedGraph<ID>(
       const value = active.get(node.tag[cat]!)
       return value === undefined ? node : constant(value)
     })
-    const state = new State(specialized, minimum, candidates, cat)
+    const state = new State(
+      specialized,
+      minimum,
+      candidates,
+      cat,
+      global.tables
+    )
     state.cndRanges = global.cndRanges
-    pruneBranches(state)
+    pruneBranches(state, true)
     const graph = prepare(state.nodes)
     cache.set(signature, graph)
     return graph

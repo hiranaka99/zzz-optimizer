@@ -1,6 +1,7 @@
 import { range } from '@genshin-optimizer/common/util'
 import {
   type ReactNode,
+  useEffectEvent,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -48,83 +49,96 @@ export function InventoryGrid({
     [ids, anchorId]
   )
 
+  const viewport = useRef({ top: 0, height: 0 })
+  const measure = useEffectEvent((sync = false) => {
+    const { top } = grid.current!.getBoundingClientRect()
+    viewport.current.top = top
+    viewport.current.height = window.innerHeight
+    const first = Math.max(0, Math.floor(-top / pitch) - overscan)
+    const end = Math.ceil((window.innerHeight - top) / pitch) + overscan
+    if (first === rows.first && end === rows.end) return
+    if (sync) flushSync(() => setRows({ first, end }))
+    else setRows({ first, end })
+  })
+
   useLayoutEffect(() => {
-    const node = grid.current!
-    // Apply the anchor after the new grid height is in the document. Otherwise
-    // a narrower viewport can clamp the new position to the old scroll range.
+    // Restore only after the new grid height is committed, so the browser
+    // doesn't clamp the anchor to the old scroll range.
     if (restoreY.current !== null) {
       window.scrollTo(0, restoreY.current)
       restoreY.current = null
-    }
-    let firstRow = -1
-    let endRow = -1
-    let previousTop = node.getBoundingClientRect().top
-    let previousHeight = window.innerHeight
-    const measure = (sync = false) => {
-      const { top } = node.getBoundingClientRect()
-      previousTop = top
-      previousHeight = window.innerHeight
-      const first = Math.max(0, Math.floor(-top / pitch) - overscan)
-      const end = Math.ceil((window.innerHeight - top) / pitch) + overscan
-      if (first === firstRow && end === endRow) return
-      firstRow = first
-      endRow = end
-      if (sync) flushSync(() => setRows({ first, end }))
-      else setRows({ first, end })
-    }
-    const resize = () => {
-      const next = Math.max(
-        1,
-        Math.floor((node.clientWidth + gap) / (minWidth + gap))
-      )
-      const active = node.querySelector(':scope > li:focus-within')
-      const inset = active ? commandBarInset(active) : 0
-      const index = Number(active?.getAttribute('aria-posinset')) - 1
-      const top = previousTop + Math.floor(index / columns) * pitch
-      const nextTop =
-        node.getBoundingClientRect().top + Math.floor(index / next) * pitch
-      // The command bar's ResizeObserver may publish its new height after
-      // the window resize, even when the column count has already settled.
-      if (
-        next !== columns ||
-        previousHeight !== window.innerHeight ||
-        (active && nextTop < inset)
-      ) {
-        // Check visibility before the resize. The toolbar may have wrapped
-        // and pushed a previously visible card past the new viewport edge.
-        if (active && top >= 0 && top < previousHeight) {
-          const target = Math.max(
-            inset,
-            Math.min(top, window.innerHeight - pitch)
-          )
-          const y = window.scrollY + nextTop - target
-          if (next === columns) window.scrollTo(0, y)
-          else restoreY.current = y
-        } else if (next !== columns) {
-          // If the user scrolled away from focus, anchor the first visible row.
-          const row = Math.floor(window.scrollY / pitch)
-          restoreY.current =
-            window.scrollY + (Math.floor((row * columns) / next) - row) * pitch
-        }
-        setColumns(next)
-      }
       measure()
     }
+  }, [columns])
+
+  const resize = useEffectEvent(() => {
+    const node = grid.current!
+    const { top: previousTop, height: previousHeight } = viewport.current
+    const next = Math.max(
+      1,
+      Math.floor((node.clientWidth + gap) / (minWidth + gap))
+    )
+    const active = node.querySelector(':scope > li:focus-within')
+    const inset = active ? commandBarInset(active) : 0
+    const index = Number(active?.getAttribute('aria-posinset')) - 1
+    const top = previousTop + Math.floor(index / columns) * pitch
+    const nextTop =
+      node.getBoundingClientRect().top + Math.floor(index / next) * pitch
+    // The command bar's ResizeObserver may publish its new height after
+    // the window resize, even when the column count has already settled.
+    if (
+      next !== columns ||
+      previousHeight !== window.innerHeight ||
+      (active && nextTop < inset)
+    ) {
+      // Check visibility before the resize. The toolbar may have wrapped
+      // and pushed a previously visible card past the new viewport edge.
+      if (active && top >= 0 && top < previousHeight) {
+        const target = Math.max(
+          inset,
+          Math.min(top, window.innerHeight - pitch)
+        )
+        const y = window.scrollY + nextTop - target
+        if (next === columns) window.scrollTo(0, y)
+        else restoreY.current = y
+      } else if (next !== columns) {
+        // If the user scrolled away from focus, anchor the first visible row.
+        const row = Math.floor(window.scrollY / pitch)
+        restoreY.current =
+          window.scrollY + (Math.floor((row * columns) / next) - row) * pitch
+      }
+      setColumns(next)
+    }
+    measure()
+  })
+
+  useLayoutEffect(() => {
+    const node = grid.current!
     resize()
-    const observer = new ResizeObserver(resize)
+    // Both the viewport and grid width can change during the same frame.
+    let frame: number | undefined
+    const scheduleResize = () => {
+      if (frame !== undefined) return
+      frame = requestAnimationFrame(() => {
+        frame = undefined
+        resize()
+      })
+    }
+    const observer = new ResizeObserver(scheduleResize)
     observer.observe(node)
     // Commit the new window before paint. During sustained fast scrolling,
     // queuing another window while the previous controls mount can starve
     // the list of a completed render.
     const scroll = () => measure(true)
     window.addEventListener('scroll', scroll, { passive: true })
-    window.addEventListener('resize', resize)
+    window.addEventListener('resize', scheduleResize, { passive: true })
     return () => {
+      if (frame !== undefined) cancelAnimationFrame(frame)
       observer.disconnect()
       window.removeEventListener('scroll', scroll)
-      window.removeEventListener('resize', resize)
+      window.removeEventListener('resize', scheduleResize)
     }
-  }, [columns, pitch])
+  }, [pitch])
 
   // Wait for filtered results and the final column count before scrolling.
   useLayoutEffect(() => {

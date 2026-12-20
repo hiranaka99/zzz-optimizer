@@ -56,8 +56,9 @@ export function initialDiscFilterOption(): DiscFilterOption {
 export function discFilterConfigs({
   excludedIds = [],
 }: {
-  excludedIds?: string[]
+  excludedIds?: readonly string[]
 } = {}): FilterConfigs<keyof DiscFilterOption, IDisc & { id: string }> {
+  const excluded = new Set(excludedIds)
   return {
     locked: (disc, filter) => {
       if (!filter.includes('locked') && disc.lock) return false
@@ -95,14 +96,12 @@ export function discFilterConfigs({
           return false
       return true
     },
-    lines: (disc, filter) =>
-      [0, ...filter].includes(disc.substats.filter((s) => s.upgrades).length),
-    excluded: (disc, filter) => {
-      if (!filter.includes('excluded') && excludedIds.includes(disc.id))
-        return false
-      if (!filter.includes('included') && !excludedIds.includes(disc.id))
-        return false
-      return true
+    lines: (disc, filter) => {
+      let count = 0
+      for (const stat of disc.substats) if (stat.upgrades) count++
+      return count === 0 || filter.includes(count)
     },
+    excluded: (disc, filter) =>
+      filter.includes(excluded.has(disc.id) ? 'excluded' : 'included'),
   }
 }

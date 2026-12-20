@@ -13,7 +13,10 @@ import {
 import type { PhaseKey } from '@genshin-optimizer/zzz/consts'
 import { type LocationKey, rarityColor } from '@genshin-optimizer/zzz/consts'
 import { useDatabaseContext, useWengine } from '@genshin-optimizer/zzz/db-ui'
-import { getWengineStat, getWengineStats } from '@genshin-optimizer/zzz/stats'
+import {
+  getWengineStat,
+  getWengineStats,
+} from '@genshin-optimizer/zzz/stats/wengine'
 import type { IWengine } from '@genshin-optimizer/zzz/zood'
 import Edit from '@mui/icons-material/Edit'
 import {
@@ -50,7 +53,7 @@ export const WengineCard = memo(function WengineCard({
   key: string
   wengineId: string
   onEdit?: (id: string) => void
-  onClick?: () => void
+  onClick?: (id: string) => void
 }) {
   const { database } = useDatabaseContext()
   const wengine = useWengine(wengineId)
@@ -65,7 +68,7 @@ export const WengineCard = memo(function WengineCard({
       wengine={wengine}
       onEdit={onEditCB}
       setLocation={setLocation}
-      onClick={onClick}
+      onClick={onClick && (() => onClick(wengineId))}
     />
   )
 })

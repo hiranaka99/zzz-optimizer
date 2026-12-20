@@ -1,4 +1,4 @@
-/** Saved teams are restored before the calculator and editor are loaded. */
+/** Catalog-backed checks for use after structural database hydration. */
 export { getConditional, isSharedConditional } from './conditionalUtil'
 export { remielleSpecialSources } from './data/char/remielleSpecialSources'
 export { isMember } from './data/util/members'

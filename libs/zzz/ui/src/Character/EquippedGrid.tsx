@@ -11,7 +11,7 @@ import {
   useDiscs,
   useWengine,
 } from '@genshin-optimizer/zzz/db-ui'
-import { getCharStat } from '@genshin-optimizer/zzz/stats'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz'
 import { Box, Button, Grid, Stack, Tooltip } from '@mui/material'
 import { Suspense, useCallback, useContext, useState } from 'react'
@@ -53,7 +53,7 @@ export function EquippedGrid({
 
   const wengine = useWengine(character?.equippedWengine)
   const characterType = character
-    ? getCharStat(character.key).specialty
+    ? getCharacterMeta(character.key).specialty
     : allSpecialtyKeys[0]
   const discs = useDiscs(character?.equippedDiscs)
   const disc = useDisc(discIdToEdit)

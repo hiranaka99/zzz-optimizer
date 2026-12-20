@@ -1,4 +1,11 @@
-import type { AnyNode, BaseRead, CalcResult, PreRead, TagCache } from './node'
+import type {
+  AnyNode,
+  BaseRead,
+  CalcOperands,
+  CalcResult,
+  PreRead,
+  TagCache,
+} from './node'
 import { Calculator as BaseCalculator } from './node'
 import { arithmetic } from './node/formula'
 import type { Tag } from './tag'
@@ -102,12 +109,12 @@ export class DebugCalculator extends BaseCalculator<DebugMeta> {
   override computeMeta(
     n: AnyNode,
     val: number | string,
-    _x: (CalcResult<number | string, DebugMeta> | undefined)[],
+    _x: CalcOperands<DebugMeta>,
     _br: CalcResult<number | string, DebugMeta>[],
     tag: Tag | undefined
   ): DebugMeta {
     let comp: string, formula: string | undefined
-    const x = _x.filter((n) => n!).map((n) => n!.meta)
+    const x = Array.isArray(_x) ? _x.map((n) => n.meta) : [_x.meta]
     const br = _br.map((n) => n.meta)
     const args: DebugMeta[] = []
     const op = n.op === 'read' ? n.ex : n.op

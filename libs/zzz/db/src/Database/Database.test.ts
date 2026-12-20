@@ -2,9 +2,11 @@ import {
   createTestDBStorage,
   createTestSandboxStorage,
 } from '@genshin-optimizer/common/database'
+import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import type { IDisc } from '@genshin-optimizer/zzz/zood'
 import { zzzSource } from '../Interfaces'
 import { ZzzDatabase } from './Database'
+import { initialWengine } from './DataManagers/WengineDataManager'
 import { currentDBVersion } from './migrate'
 
 const testDatabaseJson = {
@@ -155,6 +157,40 @@ describe('cold hydration', () => {
 })
 
 describe('bulk edits', () => {
+  it('timestamps Agent deletion once after returning all equipment to inventory', () => {
+    const db = new ZzzDatabase(1, createTestSandboxStorage())
+    const discId = db.discs.new({ ...disc, location: 'Anby' })
+    const engine = db.wengines.new({
+      ...initialWengine('TheVault'),
+      location: 'Anby',
+    })
+    const edits: unknown[] = []
+    db.dbMeta.follow(() => {
+      edits.push([
+        db.chars.get('Anby'),
+        db.discs.get(discId)?.location,
+        db.wengines.get(engine)?.location,
+      ])
+    })
+    db.chars.remove('Anby')
+    expect(edits).toEqual([[undefined, '', '']])
+  })
+
+  it('timestamps each equipment swap once, after both copies move', () => {
+    const db = new ZzzDatabase(1, createTestSandboxStorage())
+    const first = db.discs.new({ ...disc, location: 'Anby' })
+    const second = db.discs.new({ ...disc, location: 'Nicole' })
+    const moves: string[][] = []
+    db.dbMeta.follow(() => {
+      moves.push([
+        db.discs.get(first)!.location,
+        db.discs.get(second)!.location,
+      ])
+    })
+    db.discs.set(first, { location: 'Nicole' })
+    expect(moves).toEqual([['Nicole', 'Anby']])
+  })
+
   it('scans a reserved block only once per import when allocating sparse IDs', () => {
     const db = new ZzzDatabase(1, createTestSandboxStorage())
     const reserved = new Set(
@@ -218,6 +254,8 @@ describe('bulk edits', () => {
     expect(db.dbMeta.get().lastEdit).toBeGreaterThan(0)
     writes.mockClear()
     db.displayDisc.set({ ascending: true })
+    expect(writes.mock.calls.map(([key]) => key)).toEqual(['zzz_display_disc'])
+    db.discs.new(disc)
     expect(
       writes.mock.calls.filter(([key]) => key === 'zzz_dbMeta')
     ).toHaveLength(1)
@@ -673,6 +711,50 @@ describe('Drive Disc import previews', () => {
 })
 
 describe('Database import/export round trip', () => {
+  it('keeps saved choices until catalog validation repairs teams and build targets', () => {
+    const storage = createTestSandboxStorage()
+    const ref = { sheet: 'Claret', name: 'standardDmgInst', dim: 'standardDmg' }
+    const stunned = {
+      sheet: 'enemy',
+      src: 'Claret',
+      dst: null,
+      condKey: 'isStunned',
+      condValue: 2,
+    }
+    storage.set('zzz_team_Claret', {
+      teammates: [{ characterKey: 'Claret' }],
+      frames: [
+        { ref, conditionals: [stunned, { ...stunned, src: 'unknown' }] },
+      ],
+    })
+    storage.set('zzz_generatedBuildList_run', {
+      builds: [],
+      buildDate: 1,
+      target: ref,
+      targetLabel: 'Saved',
+    })
+    const database = new ZzzDatabase(1, storage)
+    const frame = () => database.teams.get('Claret')!.frames[0]
+    expect(frame()).toMatchObject({ ref, conditionals: [stunned] })
+    database.enableFormulaValidation(validation)
+    const sharp = { sheet: 'Claret', name: 'sharpDmgInst', dim: 'sharpDmg' }
+    expect(frame()).toMatchObject({
+      ref: sharp,
+      conditionals: [{ ...stunned, condValue: 1 }],
+    })
+    expect(
+      database.generatedBuildList.get('zzz_generatedBuildList_run')
+    ).toMatchObject({
+      target: sharp,
+      targetLabel: 'Saved',
+    })
+    const reloaded = new ZzzDatabase(1, storage)
+    expect(reloaded.teams.get('Claret')?.frames[0]).toEqual(frame())
+    expect(
+      reloaded.generatedBuildList.get('zzz_generatedBuildList_run')?.target
+    ).toEqual(sharp)
+  })
+
   it.each(['storage', 'import'])(
     'splits legacy Remielle stores once on %s and keeps all four targets',
     (mode) => {
@@ -774,6 +856,7 @@ describe('Database import/export round trip', () => {
     const storage = createTestSandboxStorage()
     new ZzzDatabase(1, storage).importZOOD(database.exportZOOD(), false, false)
     const reloaded = new ZzzDatabase(1, storage)
+    reloaded.enableFormulaValidation(validation)
     const frames = reloaded.teams.get('Anby')?.frames
     expect(frames?.map(({ ref }) => ref)).toEqual([
       { ...hit, dim: 'standardDmg' },

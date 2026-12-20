@@ -1,4 +1,5 @@
-import { useDeferredValue, useEffect, useRef, useState } from 'react'
+import { useDeferredValue, useRef, useState } from 'react'
+import { useWindowMeasurement } from './useWindowMeasurement'
 
 /**
  * NOTE: the values of `width` & `height` starts at 0, since ref takes a rendering cycle to attach.
@@ -11,17 +12,10 @@ export function useRefSize(deferred = false) {
   const [height, setHeight] = useState(0)
   const deferredWidth = useDeferredValue(width)
   const deferredHeight = useDeferredValue(height)
-  useEffect(() => {
-    const handleResize = () => {
-      setWidth(ref.current?.clientWidth ?? 0)
-      setHeight(ref.current?.clientHeight ?? 0)
-    }
-    handleResize() // Check on mount and whenever the window resizes
-    window.addEventListener('resize', handleResize)
-    return () => {
-      window.removeEventListener('resize', handleResize)
-    }
-  }, []) // Safe to keep empty as we only want mount/unmount behavior
+  useWindowMeasurement('resize', () => {
+    setWidth(ref.current?.clientWidth ?? 0)
+    setHeight(ref.current?.clientHeight ?? 0)
+  })
   if (deferred) return { width: deferredWidth, height: deferredHeight, ref }
   return { width, height, ref }
 }

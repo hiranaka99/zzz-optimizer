@@ -1,12 +1,16 @@
 import {
   addCustomOperation,
+  cmpEq,
+  cmpGE,
   computeCndRanges,
   custom,
+  lookup,
   max,
   min,
   prepareGroupedGraph,
   prod,
   read,
+  subscript,
   sum,
   sumfrac,
 } from '@genshin-optimizer/pando/engine'
@@ -24,6 +28,71 @@ function search(config: WorkerConfig) {
 
 const x = read({ q: 'x' })
 const y = read({ q: 'y' })
+
+const total = sum(x, y)
+test.each([
+  [
+    'threshold',
+    cmpGE(total, 5, min(6, total), -1),
+    (n: number) => (n >= 5 ? Math.min(6, n) : -1),
+  ],
+  [
+    'subscript',
+    prod(-1, subscript(total, [2, 4, 3, 0, -6, -8, 1, -6])),
+    (n: number) => [-2, -4, -3, 0, 6, 8, -1, 6][n],
+  ],
+  [
+    'constant lookup',
+    lookup(
+      subscript(total, ['a', 'b', 'a', 'b', 'c', 'c', 'c', 'c']),
+      { a: -1, c: 7 },
+      -2
+    ),
+    (n: number) => [-1, -2, -1, -2, 7, 7, 7, 7][n],
+  ],
+  [
+    'lookup',
+    lookup(cmpGE(total, 6, 'high', 'low'), {
+      high: total,
+      low: sum(-1, total),
+    }),
+    (n: number) => (n >= 6 ? n : n - 1),
+  ],
+  [
+    'constant match',
+    cmpEq(max(4, total), 4, 0, 9),
+    (n: number) => (n > 4 ? 9 : 0),
+  ],
+  [
+    'match',
+    cmpEq(total, 5, -10, prod(-1, min(0, sum(2, prod(-1, total))))),
+    (n: number) => (n === 5 ? -10 : Math.max(0, n - 2)),
+  ],
+] as const)(
+  'prunes %s branches while keeping the earliest ties',
+  (_, target, score) => {
+    const outer = [4, 0, 3].map((x, id) => ({ id, x }))
+    const inner = [0, 1, 2, 3].map((y, id) => ({ id, y }))
+    const worker = search({
+      nodes: [target],
+      minimum: [Number.NEGATIVE_INFINITY],
+      candidates: [outer, inner],
+      topN: 3,
+    })
+    const expected = outer.flatMap((a) =>
+      inner.map((b) => {
+        return { ids: [a.id, b.id], value: score(a.x + b.y) }
+      })
+    )
+    const report = worker.resetProgress()
+    expect(report.builds).toEqual(
+      expected.sort((a, b) => b.value - a.value).slice(0, 3)
+    )
+    expect(report.skipped).toBeGreaterThan(0)
+    expect(report.computed + report.skipped).toBe(expected.length)
+  }
+)
+
 test.each([
   [sum(x, y), 9],
   [min(x, y), 4],
@@ -56,6 +125,116 @@ test.each([
     expect(upper(...args)).toBe(expected)
   }
 )
+
+test('preserves guarded scores and tie order for NaN and out-of-bounds indices', () => {
+  const index = subscript(total, [0, 1, 2, -1, Number.NaN, 4, 0, 1])
+  const worker = search({
+    nodes: [
+      cmpGE(index, 0, cmpGE(index, 3, -7, subscript(index, [2, 3, 5])), 11),
+    ],
+    minimum: [Number.NEGATIVE_INFINITY],
+    candidates: [
+      [4, 0].map((x, id) => ({ id, x })),
+      [0, 1, 2, 3].map((y, id) => ({ id, y })),
+    ],
+    topN: 3,
+  })
+  expect(worker.builds).toEqual([
+    { ids: [0, 0], value: 11 },
+    { ids: [1, 3], value: 11 },
+    { ids: [1, 2], value: 5 },
+  ])
+})
+
+test('preserves a late NaN index when the other indices select a single value', () => {
+  const worker = search({
+    nodes: [cmpGE(subscript(x, [3, 4]), 0, 1, 7)],
+    minimum: [Number.NEGATIVE_INFINITY],
+    candidates: [
+      [
+        { id: 0, x: 1 },
+        { id: 1, x: Number.NaN },
+      ],
+    ],
+    topN: 1,
+  })
+  expect(worker.builds).toEqual([{ ids: [1], value: 7 }])
+})
+
+test('keeps the fallback when a subscript condition can go out of bounds', () => {
+  const worker = search({
+    nodes: [cmpGE(subscript(total, [3, 4, 5]), 0, 1, 7)],
+    minimum: [Number.NEGATIVE_INFINITY],
+    candidates: [
+      [0, 1].map((x, id) => ({ id, x })),
+      [0, 1, 2, 3].map((y, id) => ({ id, y })),
+    ],
+    topN: 2,
+  })
+  expect(worker.builds).toEqual([
+    { ids: [0, 3], value: 7 },
+    { ids: [1, 2], value: 7 },
+  ])
+})
+
+test.each([
+  [-2, 0],
+  [2, 3],
+  [0.2, 0.8],
+  [Number.NaN, Number.NaN],
+])(
+  'does not cut off a subscript with an invalid index range [%s, %s]',
+  (lo, hi) => {
+    const bound = compileBound(prod(-1, subscript(x, [1, 2, 3])), 'upper')!
+    const upper = new Function(bound.code + ';return upper')()
+    expect(upper(lo, hi)).toBe(Number.POSITIVE_INFINITY)
+  }
+)
+
+test('a stat threshold prunes impossible prefixes of a positive product', () => {
+  const stat = prod(sum(1, total), read({ q: 'z' }))
+  const worker = search({
+    nodes: [stat, cmpGE(stat, 12, 1, 0)],
+    minimum: [Number.NEGATIVE_INFINITY, 1],
+    candidates: [
+      [3, 0].map((x, id) => ({ id, x })),
+      [3, 0].map((y, id) => ({ id, y })),
+      [1, 2, 3, 4].map((z, id) => ({ id, z })),
+    ],
+    topN: 16,
+  })
+  const report = worker.resetProgress()
+  expect(worker.builds.map((b) => b.value)).toEqual([
+    28, 21, 16, 16, 14, 12, 12,
+  ])
+  expect(report.skipped).toBeGreaterThan(0)
+  expect(report.computed + report.skipped).toBe(16)
+})
+
+test('scores a two-build suffix directly and still rejects failed constraints', () => {
+  const worker = search({
+    nodes: [prod(total, read({ q: 'bonus' })), cmpGE(total, 2, 1, 0)],
+    minimum: [Number.NEGATIVE_INFINITY, 1],
+    candidates: [
+      [{ id: 0, x: 4 }, { id: 1 }],
+      [{ id: 2 }],
+      [
+        { id: 3, y: 1, bonus: 2 },
+        { id: 4, y: 2, bonus: 1 },
+      ],
+    ],
+    topN: 2,
+  })
+  expect(worker.resetProgress()).toMatchObject({
+    skipped: 0,
+    computed: 4,
+    failed: 1,
+    builds: [
+      { ids: [0, 2, 3], value: 10 },
+      { ids: [0, 2, 4], value: 6 },
+    ],
+  })
+})
 
 test('checks stat filters before scoring builds outside the objective domain', () => {
   addCustomOperation('positiveBonus', {

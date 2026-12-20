@@ -1,6 +1,7 @@
 import type { Preset, Read } from '@genshin-optimizer/game-opt/engine'
 import { nonStackingTeamDataEntries } from '@genshin-optimizer/game-opt/engine'
 import {
+  allDiscSetKeys,
   type CharacterKey,
   type DiscMainStatKey,
   type DiscSetKey,
@@ -95,6 +96,14 @@ export function charTagMapNodeEntries(data: TempICharacter): TagMapNodeEntries {
   ]
 }
 
+/** Search and mock-count previews vary equipment without rebuilding the team. */
+export function candidateEquipmentEntries(): TagMapNodeEntries {
+  return [
+    reader.sheet('agg').reread(reader.sheet('wengine')),
+    reader.sheet('agg').reread(reader.sheet('disc')),
+  ]
+}
+
 export function wengineTagMapNodeEntries(
   wengInfo:
     | {
@@ -105,18 +114,13 @@ export function wengineTagMapNodeEntries(
       }
     | undefined
 ): TagMapNodeEntries {
+  if (!wengInfo) return []
   return [
-    // Opt-in for wengine buffs, instead of enabling it by default to reduce `read` traffic
-    reader.sheet('agg').reread(reader.sheet('wengine')),
-    // Mark wengine cones as used
-    ...(wengInfo
-      ? [
-          own.common.count.sheet(wengInfo.key).add(1),
-          own.wengine.lvl.add(wengInfo.level),
-          own.wengine.modification.add(wengInfo.modification),
-          own.wengine.phase.add(wengInfo.phase),
-        ]
-      : []),
+    reader.sheet('agg').reread(reader.sheet(wengInfo.key)),
+    own.common.count.sheet(wengInfo.key).add(1),
+    own.wengine.lvl.add(wengInfo.level),
+    own.wengine.modification.add(wengInfo.modification),
+    own.wengine.phase.add(wengInfo.phase),
   ]
 }
 
@@ -129,14 +133,14 @@ export function discTagMapNodeEntries(
     initial,
   } = convert(ownTag, { sheet: 'disc', et: 'own' })
   return [
-    // Opt-in for disc buffs, instead of enabling it by default to reduce `read` traffic
-    reader.sheet('agg').reread(reader.sheet('disc')),
+    // Keep catalog order independent of the order in which discs were equipped.
+    ...allDiscSetKeys
+      .filter((key) => (sets[key] ?? 0) >= 2)
+      .map((key) => reader.sheet('agg').reread(reader.sheet(key))),
 
     // Add `sheet:dyn` between the stat and the buff so that we can `detach` them easily
     // Used for disc main/sub stats, as those are fed into the builder at run-time, after nodes are optimized
-    reader
-      .withTag({ sheet: 'disc', qt: 'initial' })
-      .reread(reader.sheet('dyn')),
+    reader.withTag({ sheet: 'agg', qt: 'initial' }).reread(reader.sheet('dyn')),
     ...Object.entries(stats).map(([k, v]) =>
       getStatFromStatKey(initial, k).sheet('dyn').add(v)
     ),

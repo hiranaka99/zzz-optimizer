@@ -119,6 +119,35 @@ it('shows each saved copy once with its own owner, lock, edit action and named s
   expect(screen.queryByRole('dialog')).toBeNull()
 })
 
+it('windows a large duplicate group while keeping the final copy reachable', () => {
+  const db = new ZzzDatabase(1, createTestDBStorage())
+  for (let i = 0; i < 48; i++) db.discs.new(base)
+  const modal = openDuplicates(db)
+  expect(modal.getAllByRole('listitem').length).toBeLessThan(48)
+  expect(modal.getByRole('heading', { name: 'Copy 1' })).toBeTruthy()
+  const scroller = modal.getByRole('region', { name: 'Duplicate discs' })
+  fireEvent.scroll(scroller, { target: { scrollTop: 100000 } })
+  expect(modal.getByRole('heading', { name: 'Copy 48' })).toBeTruthy()
+  expect(modal.queryByRole('heading', { name: 'Copy 1' })).toBeNull()
+})
+
+it('keeps focus and tab neighbors mounted when scrolling to another duplicate group', () => {
+  const db = new ZzzDatabase(1, createTestDBStorage())
+  for (let i = 0; i < 30; i++) db.discs.new(base)
+  for (let i = 0; i < 30; i++) db.discs.new({ ...base, setKey: 'SwingJazz' })
+  const modal = openDuplicates(db)
+  const edit = modal.getAllByRole('button', { name: 'Edit Disc' })[1]
+  act(() => edit.focus())
+  const scroller = modal.getByRole('region', { name: 'Duplicate discs' })
+  fireEvent.scroll(scroller, { target: { scrollTop: 100000 } })
+  expect(document.activeElement).toBe(edit)
+  expect(modal.getByRole('heading', { name: 'Copy 1' })).toBeTruthy()
+  expect(modal.getByRole('heading', { name: 'Copy 3' })).toBeTruthy()
+  expect(
+    modal.getByRole('heading', { name: /Swing Jazz · Slot 4 · 30 copies/ })
+  ).toBeTruthy()
+})
+
 it('merges comparison rows linked by partial substats and keeps unrelated groups separate', () => {
   const db = new ZzzDatabase(1, createTestDBStorage())
   db.discs.set('first', base)

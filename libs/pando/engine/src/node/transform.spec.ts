@@ -1,7 +1,10 @@
+import { compileTagMapKeys, compileTagMapValues } from '../tag'
 import { addCustomOperation } from '../util'
+import { Calculator } from './calc'
 import {
   cmpEq,
   cmpGE,
+  constant,
   custom,
   lookup,
   max,
@@ -13,7 +16,7 @@ import {
   sumfrac,
 } from './construction'
 import type { AnyTagFree, NumTagFree } from './transform'
-import { compile, compileDiff, mapBottomUp } from './transform'
+import { compile, compileDiff, detach, mapBottomUp } from './transform'
 
 const unused = () => {
   throw new Error('unused')
@@ -58,6 +61,27 @@ describe('optimization', () => {
     expect(root.x[0]).toBe(child)
     expect(root.x[1]).toBe(child)
     expect(compile([root], 'q', 1)([{ 1: 2 }])).toEqual([9])
+  })
+
+  test('detach shares accumulated reads across target and filter roots by accumulator', () => {
+    const tag = { q: 'total' }
+    const keys = compileTagMapKeys([
+      { category: 'q', values: new Set(['total', '0']) },
+    ])
+    const calc = new Calculator(
+      keys,
+      compileTagMapValues<NumTagFree>(keys, [
+        { tag, value: read0 },
+        { tag, value: constant(3) },
+      ])
+    )
+    const roots = detach(
+      [prod(2, read(tag, 'sum')), read({ ...tag }, 'sum'), read(tag, 'prod')],
+      calc,
+      (tag) => (tag['q'] === '0' ? tag : undefined)
+    )
+    expect(compile(roots, 'q', 1)([{ 0: 4 }])).toEqual([14, 7, 12])
+    expect(roots[0].x[1]).toBe(roots[1])
   })
 
   test('compile', () => {

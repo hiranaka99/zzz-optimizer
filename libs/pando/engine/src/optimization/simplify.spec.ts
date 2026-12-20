@@ -1,5 +1,5 @@
-import { cmpEq, cmpGE, cmpNE, read, sum } from '../node'
-import { combineConst, deduplicate, flatten } from './simplify'
+import { cmpEq, cmpGE, cmpNE, compile, prod, read, sum } from '../node'
+import { combineConst, deduplicate, flatten, simplify } from './simplify'
 
 describe('optimization', () => {
   const read0 = read({ q: '0' })
@@ -26,6 +26,22 @@ describe('optimization', () => {
       cmpGE(2, 1, read0, read1),
       cmpGE(read1, 1, 3, 3),
     ])
+  })
+  test('removes single identities without changing other operands', () => {
+    const [add, multiply, mixed] = combineConst([
+      sum(0, read0),
+      prod(read1, 1),
+      sum(read1, 0, read0),
+    ])
+    expect(add).toBe(read0)
+    expect(multiply).toBe(read1)
+    expect(mixed).toEqual(sum(read1, read0))
+  })
+  test('repeated simplification preserves rounding across an identity multiplier', () => {
+    const score = sum(read0, prod(1, sum(read1, 1)))
+    const evaluate = compile(simplify(simplify([score])), 'q', 1)
+    // At this magnitude the inner +1 rounds away before the terms cancel.
+    expect(evaluate([{ 0: 1e16, 1: -1e16 }])).toEqual([0])
   })
   test('deduplicate', () => {
     const [s0, s1, m0, m1, t0, t0dup, t1, t2] = deduplicate([
