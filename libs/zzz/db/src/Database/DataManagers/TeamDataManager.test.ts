@@ -50,6 +50,10 @@ describe('TeamDataManager', () => {
     expect(rows()).toEqual([windswept])
     setWindswept('Pyrois', 0)
     expect(rows()).toEqual([])
+    const changes: unknown[] = []
+    teams.follow('Pyrois', () => changes.push(rows()))
+    setWindswept('Roxy', 0)
+    expect(changes).toEqual([])
   })
 
   it('saves one squad-wide Contaminated attribute and loads older teams as None', () => {

@@ -28,7 +28,14 @@ import {
   Typography,
 } from '@mui/material'
 import type { ElementType, ReactNode } from 'react'
-import { isValidElement, useContext, useId, useMemo, useState } from 'react'
+import {
+  isValidElement,
+  memo,
+  useContext,
+  useId,
+  useMemo,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   CompareCalcContext,
@@ -41,6 +48,53 @@ import {
 } from '../context'
 import type { Field, MultiTagField, TagField, TextField } from '../types'
 import { isMultiTagField } from '../types'
+
+const fieldRow = {
+  width: '100%',
+  display: 'flex',
+  justifyContent: 'space-between',
+  gap: 1,
+  py: 0.25,
+} as const
+const emphasizedRow = { ...fieldRow, boxShadow: '0px 0px 0px 2px red inset' }
+const multiRow = { ...fieldRow, alignItems: 'center' }
+const stackedRow = { ...fieldRow, alignItems: 'flex-start' }
+const fieldTitle = {
+  display: 'flex',
+  gap: 1,
+  alignItems: 'center',
+  marginRight: 'auto',
+}
+const valueGroup = {
+  display: 'flex',
+  gap: 0.5,
+  alignItems: 'center',
+  justifyContent: 'flex-end',
+}
+const fieldValue = { ...valueGroup, flexWrap: 'wrap' }
+const multiValues = { ...fieldValue, flexDirection: 'row', gap: 1 }
+const stackedValues = {
+  ...valueGroup,
+  flexDirection: 'column',
+  gap: 0.25,
+  alignItems: 'flex-end',
+  flexWrap: 'nowrap',
+}
+const labelStyle = { color: 'text.secondary' }
+const changeStyle = { ml: 0.5 }
+
+function rowStyles(
+  base: typeof fieldRow,
+  context?: SxProps<Theme>,
+  custom?: SxProps<Theme>
+): SxProps<Theme> {
+  if (!context && !custom) return base
+  return [
+    base,
+    ...(context ? (Array.isArray(context) ? context : [context]) : []),
+    ...(custom ? (Array.isArray(custom) ? custom : [custom]) : []),
+  ]
+}
 
 export function CompareValueDisplay({
   calcValue,
@@ -73,7 +127,7 @@ export function CompareValueDisplay({
         >
           <ColorText
             color={pctChange! > 0 ? 'success' : 'error'}
-            sx={{ ml: 0.5 }}
+            sx={changeStyle}
           >
             {pctChange! > 0 ? '+' : ''}
             {valueString(pctChange!, '%', 1)}
@@ -150,16 +204,7 @@ export function TextFieldDisplay({
   const titleEle = <span>{title}</span>
   const subtitleEle = subtitle && <span> {subtitle}</span>
   return (
-    <Box
-      component={component ?? 'div'}
-      sx={{
-        width: '100%',
-        display: 'flex',
-        justifyContent: 'space-between',
-        gap: 1,
-        py: 0.25,
-      }}
-    >
+    <Box component={component ?? 'div'} sx={fieldRow}>
       <Typography color={variant}>
         {titleEle}
         {subtitleEle}
@@ -232,16 +277,17 @@ export function MultiTagFieldDisplay({
     [fieldRefs, getRead, taggedCalc, taggedCompareCalc]
   )
 
+  const stackValues = fieldRefs.length > 1
+  const styles = useMemo(() => {
+    const context =
+      getTagRowSx && fieldRefs.map(({ ref }) => getTagRowSx(ref)).find(Boolean)
+    return rowStyles(stackValues ? stackedRow : multiRow, context, rowSx)
+  }, [getTagRowSx, fieldRefs, stackValues, rowSx])
+
   if (!calc) return null
 
   if (!showZero && computed.every(({ valueCalcRes }) => !valueCalcRes.val))
     return null
-
-  const contextRowSx = computed
-    .map(({ fieldRef }) => getTagRowSx?.(fieldRef))
-    .find(Boolean)
-
-  const stackValues = fieldRefs.length > 1
 
   return (
     <Box
@@ -249,34 +295,9 @@ export function MultiTagFieldDisplay({
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
       component={component ?? 'div'}
-      sx={[
-        {
-          width: '100%',
-        },
-        {
-          display: 'flex',
-          justifyContent: 'space-between',
-          gap: 1,
-          py: 0.25,
-          alignItems: stackValues ? 'flex-start' : 'center',
-        },
-        ...(contextRowSx
-          ? Array.isArray(contextRowSx)
-            ? contextRowSx
-            : [contextRowSx]
-          : []),
-        ...(rowSx ? (Array.isArray(rowSx) ? rowSx : [rowSx]) : []),
-      ]}
+      sx={styles}
     >
-      <Typography
-        component="div"
-        sx={{
-          display: 'flex',
-          gap: 1,
-          alignItems: 'center',
-          marginRight: 'auto',
-        }}
-      >
+      <Typography component="div" sx={fieldTitle}>
         {icon}
         {titleWithTagColor(
           title,
@@ -287,14 +308,7 @@ export function MultiTagFieldDisplay({
       </Typography>
       <Typography
         component="div"
-        sx={{
-          display: 'flex',
-          flexDirection: stackValues ? 'column' : 'row',
-          gap: stackValues ? 0.25 : 1,
-          alignItems: stackValues ? 'flex-end' : 'center',
-          justifyContent: 'flex-end',
-          flexWrap: stackValues ? 'nowrap' : 'wrap',
-        }}
+        sx={stackValues ? stackedValues : multiValues}
       >
         {computed.map(
           ({ label, fieldRef, fieldRead, valueCalcRes, compareCalcValue }) => {
@@ -312,21 +326,10 @@ export function MultiTagFieldDisplay({
             return (
               <Box
                 key={`${tag['sheet']}_${tag['name']}_${tag['q']}`}
-                sx={{
-                  display: 'flex',
-                  gap: 0.5,
-                  alignItems: 'center',
-                  justifyContent: 'flex-end',
-                }}
+                sx={valueGroup}
               >
                 {label && (
-                  <Typography
-                    component="span"
-                    variant="body2"
-                    sx={{
-                      color: 'text.secondary',
-                    }}
-                  >
+                  <Typography component="span" variant="body2" sx={labelStyle}>
                     {label}
                   </Typography>
                 )}
@@ -379,7 +382,15 @@ export function TagFieldDisplay({
   const contextTag = useContext(TagContext)
   const getTagRowSx = useContext(TagRowSxContext)
   const getTitleColor = useContext(TagTitleColorContext)
-  const contextRowSx = getTagRowSx?.(field.fieldRef)
+  const styles = useMemo(
+    () =>
+      rowStyles(
+        emphasize ? emphasizedRow : fieldRow,
+        getTagRowSx?.(field.fieldRef),
+        rowSx
+      ),
+    [emphasize, getTagRowSx, field.fieldRef, rowSx]
+  )
   const fieldRead = useMemo(
     () => calcReadOverride ?? read(field.fieldRef),
     [calcReadOverride, field.fieldRef]
@@ -430,48 +441,14 @@ export function TagFieldDisplay({
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
       component={component ?? 'div'}
-      sx={[
-        {
-          width: '100%',
-        },
-        {
-          display: 'flex',
-          justifyContent: 'space-between',
-          gap: 1,
-          // Red inset: sheet conditional emphasis. Green opt-target uses `TagRowSxContext`.
-          boxShadow: emphasize ? '0px 0px 0px 2px red inset' : undefined,
-          py: 0.25,
-        },
-        ...(contextRowSx
-          ? Array.isArray(contextRowSx)
-            ? contextRowSx
-            : [contextRowSx]
-          : []),
-        ...(rowSx ? (Array.isArray(rowSx) ? rowSx : [rowSx]) : []),
-      ]}
+      sx={styles}
     >
-      <Typography
-        component="div"
-        sx={{
-          display: 'flex',
-          gap: 1,
-          alignItems: 'center',
-          marginRight: 'auto',
-        }}
-      >
+      <Typography component="div" sx={fieldTitle}>
         {icon}
         {titleWithTagColor(title, valueCalcRes.meta.tag, getTitleColor)}
         {subtitle}
       </Typography>
-      <Typography
-        sx={{
-          display: 'flex',
-          gap: 0.5,
-          alignItems: 'center',
-          justifyContent: 'flex-end',
-          flexWrap: 'wrap',
-        }}
-      >
+      <Typography sx={fieldValue}>
         {multiDisplay}
         {fieldVal}
       </Typography>
@@ -492,7 +469,7 @@ const helpStyle = {
 
 type FormulaResult = CalcResult<number, CalcMeta<Tag, string>>
 
-function FormulaHelpIcon({
+const FormulaHelpIcon = memo(function FormulaHelpIcon({
   computed,
   fieldRead,
 }: {
@@ -534,7 +511,7 @@ function FormulaHelpIcon({
       )}
     </button>
   )
-}
+})
 
 function FormulaDetails({ computed }: { computed: FormulaResult }) {
   const FullTagDisplay = useContext(FullTagDisplayContext)

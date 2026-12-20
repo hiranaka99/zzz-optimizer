@@ -32,6 +32,7 @@ import {
   TeammateDiscSheetDisplay,
   TeammateWengineSheetDisplay,
   tagToTagField,
+  useSetFrameConditionals,
   useTeammateBuffDisplayData,
 } from '@genshin-optimizer/zzz/formula-ui'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
@@ -286,16 +287,19 @@ function TeammateConditionalProvider({
   // Src is fixed by TagContext (this teammate); clear main-dst leftovers and
   // store dst=null so ownBuff + notOwnBuff both see the toggle. Coalesce still
   // shows legacy All/main rows as checked.
-  const parentSetConditional = useContext(SetConditionalContext)
+  const setConditionals = useSetFrameConditionals(mainCharacterKey)
   const parentConditionals = useContext(ConditionalValuesContext)
   const parentSrcDstDisplay = useContext(SrcDstDisplayContext)
   const setConditional = useCallback<SetConditionalFunc>(
     (sheet, condKey, _src, _dst, condValue) => {
-      if (!isSharedConditional(sheet, condKey))
-        parentSetConditional?.(sheet, condKey, teammateKey, mainCharacterKey, 0)
-      parentSetConditional?.(sheet, condKey, teammateKey, null, condValue)
+      const row = { sheet, condKey, src: teammateKey, dst: null, condValue }
+      setConditionals(
+        isSharedConditional(sheet, condKey)
+          ? [row]
+          : [{ ...row, dst: mainCharacterKey, condValue: 0 }, row]
+      )
     },
-    [parentSetConditional, teammateKey, mainCharacterKey]
+    [setConditionals, teammateKey, mainCharacterKey]
   )
   const teammateConditionals = useMemo(
     () =>
@@ -415,7 +419,6 @@ function coalesceTeammateConditionals(
     }
   >()
   for (const conditional of conditionals) {
-    // Setter clears main with condValue 0 (kept in DB); don't let that beat dst=null.
     if (!conditional.condValue) continue
     const shared = isSharedConditional(conditional.sheet, conditional.condKey)
     if (conditional.src !== (shared ? mainCharacterKey : teammateKey)) continue

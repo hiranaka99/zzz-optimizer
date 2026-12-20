@@ -9,7 +9,13 @@ import {
 } from '@genshin-optimizer/zzz/db-ui'
 import UndoIcon from '@mui/icons-material/Undo'
 import { Button, Typography } from '@mui/material'
-import { createContext, type ReactNode, useContext, useState } from 'react'
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useMemo,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 
 type LastEquip = {
@@ -24,13 +30,11 @@ type EquipState = {
   restored?: BuildEquipChange['agent']
 }
 
-export const EquipContext = createContext<
-  | (EquipState & {
-      record: (equip: LastEquip) => void
-      undo: () => void
-    })
-  | null
->(null)
+export const EquipActionsContext = createContext<{
+  record: (equip: LastEquip) => void
+  undo: (last: LastEquip) => void
+} | null>(null)
+export const EquipContext = createContext<EquipState | null>(null)
 
 export function EquipSession({ children }: { children: ReactNode }) {
   const { database } = useDatabaseContext()
@@ -38,26 +42,30 @@ export function EquipSession({ children }: { children: ReactNode }) {
     EquipState & { database: typeof database }
   >({ database })
   if (session.database !== database) setSession({ database })
-  const { last, restored, error } = session
-  function record(equip: LastEquip) {
-    setSession({ database, last: equip })
-  }
-  function undo() {
-    if (!last) return
-    const error = undoBuildEquip(database, last.change)
-    if (error) setSession({ database, last, error })
-    else setSession({ database, restored: last.change.agent })
-  }
+  const actions = useMemo(
+    () => ({
+      record(last: LastEquip) {
+        setSession({ database, last })
+      },
+      undo(last: LastEquip) {
+        const error = undoBuildEquip(database, last.change)
+        if (error) setSession({ database, last, error })
+        else setSession({ database, restored: last.change.agent })
+      },
+    }),
+    [database]
+  )
   return (
-    <EquipContext.Provider value={{ last, record, undo, restored, error }}>
-      {children}
-    </EquipContext.Provider>
+    <EquipActionsContext.Provider value={actions}>
+      <EquipContext.Provider value={session}>{children}</EquipContext.Provider>
+    </EquipActionsContext.Provider>
   )
 }
 
 export function UndoEquip() {
   const { t } = useTranslation(['page_optimize', 'charNames_gen'])
-  const { last, undo, restored, error } = useContext(EquipContext)!
+  const { last, restored, error } = useContext(EquipContext)!
+  const { undo } = useContext(EquipActionsContext)!
   const locked = useInventoryLocked()
   if (restored)
     return (
@@ -72,7 +80,7 @@ export function UndoEquip() {
         size="small"
         variant="outlined"
         startIcon={<UndoIcon />}
-        onClick={undo}
+        onClick={() => undo(last)}
         disabled={locked}
       >
         {t('undoEquip', {

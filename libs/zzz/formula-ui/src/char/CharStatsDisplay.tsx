@@ -38,6 +38,17 @@ export function CharStatsDisplay() {
     calc
   )
 
+  const renderRow = useCallback(
+    (row: CatalogJoinedRow) => (
+      <CatalogFieldRow
+        key={`${row.entry.sheet}:${row.entry.name}`}
+        row={row}
+        optRef={sameFormula(optRef, row.entry) ? optRef : undefined}
+      />
+    ),
+    [optRef]
+  )
+
   return (
     <ZCard>
       <FieldDisplayList sx={{ m: 0 }} bgt="normal">
@@ -46,13 +57,7 @@ export function CharStatsDisplay() {
           otherRows={otherRows}
           categorySections={categorySections}
           collapse={collapse}
-          renderRow={(row) => (
-            <CatalogFieldRow
-              key={`${row.entry.sheet}:${row.entry.name}`}
-              row={row}
-              optRef={sameFormula(optRef, row.entry) ? optRef : undefined}
-            />
-          )}
+          renderRow={renderRow}
         />
       </FieldDisplayList>
     </ZCard>

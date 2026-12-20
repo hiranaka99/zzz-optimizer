@@ -20,6 +20,7 @@ import type { TalentSheetElementKey } from './char/consts'
 import { damageTypeKeysMap, getVariant } from './char/util'
 import { TagTitle } from './components/TagTitle'
 import { useFluxAttribute } from './hooks/useFluxAttribute'
+import type { useOptCategoryCollapse } from './hooks/useOptCategoryCollapse'
 import {
   OptCollapsibleSectionHeader,
   skillSectionFlatIconKey,
@@ -206,7 +207,9 @@ function AbilityOptTargetLabel({
 
 export function OptTargetCategorySectionHeader({
   category,
+  collapse,
 }: {
+  collapse: ReturnType<typeof useOptCategoryCollapse>
   category: TalentSheetElementKey
 }) {
   const headerContent = isSkillKey(category) ? (
@@ -216,7 +219,7 @@ export function OptTargetCategorySectionHeader({
   )
 
   return (
-    <OptCollapsibleSectionHeader sectionKey={category}>
+    <OptCollapsibleSectionHeader sectionKey={category} collapse={collapse}>
       {headerContent}
     </OptCollapsibleSectionHeader>
   )

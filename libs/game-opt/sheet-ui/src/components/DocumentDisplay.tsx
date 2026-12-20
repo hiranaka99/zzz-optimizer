@@ -173,11 +173,16 @@ function TextSectionDisplayCollapse({
   typoVariant?: TypographyOwnProps['variant']
 }) {
   const [expanded, setExpanded] = useState(false)
-  const [hover, setHover] = useState(false)
   return (
-    <Box sx={{ position: 'relative' }}>
+    <Box
+      sx={{
+        position: 'relative',
+        '&:hover > .sheet-chevron': { transform: 'translateY(-5px)' },
+      }}
+    >
       {!expanded && (
         <Box
+          className="sheet-chevron"
           sx={{
             pointerEvents: 'none',
             position: 'absolute',
@@ -189,15 +194,12 @@ function TextSectionDisplayCollapse({
             alignItems: 'flex-end',
             zIndex: '10',
             transition: 'transform 0.3s ease',
-            transform: hover ? 'translate(0,-5px)' : undefined,
           }}
         >
           <KeyboardArrowDownIcon />
         </Box>
       )}
       <Collapse
-        onMouseEnter={() => setHover(true)}
-        onMouseLeave={() => setHover(false)}
         collapsedSize={55}
         onClick={() => setExpanded((e) => !e)}
         in={expanded}

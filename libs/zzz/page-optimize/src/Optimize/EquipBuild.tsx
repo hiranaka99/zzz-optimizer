@@ -26,7 +26,7 @@ import { useContext, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { searchControlsId } from '../optimizeSections'
 import type { BuildSummaryProps } from './BuildSummary'
-import { EquipContext } from './EquipSession'
+import { EquipActionsContext, EquipContext } from './EquipSession'
 
 // Changing W-Engines can make the selected target and its entire list disappear.
 export function EquipConfirmation({ list }: { list?: GeneratedBuildList }) {
@@ -63,7 +63,7 @@ export function EquipBuild({
   const { t } = useTranslation(['page_optimize', 'charNames_gen'])
   const { database } = useDatabaseContext()
   const { key } = useCharacterContext()!
-  const { record } = useContext(EquipContext)!
+  const { record } = useContext(EquipActionsContext)!
   const locked = useInventoryLocked()
   const [preview, setPreview] = useState<BuildEquipPlan>()
   if (locked && preview) setPreview(undefined)
@@ -86,10 +86,13 @@ export function EquipBuild({
     if (typeof result === 'object') record({ change: result, number, build })
   }
   function equip() {
-    if (!plan || equipped) return
-    if (previous || plan.slots.some(({ incoming }) => incoming.location))
-      setPreview(plan)
-    else confirm(plan)
+    // Another Agent can take a saved piece without changing this list or
+    // the equipped calculator. Capture the review snapshot at click time.
+    const current = planBuildEquip(database, key, build)
+    if (!current?.slots.length) return
+    if (previous || current.slots.some(({ incoming }) => incoming.location))
+      setPreview(current)
+    else confirm(current)
   }
   return (
     <>
