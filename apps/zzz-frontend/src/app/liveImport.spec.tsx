@@ -43,6 +43,7 @@ import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 import discNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/discNames_gen.json'
 import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
 import page_settings from '../../../../libs/zzz/localization/assets/locales/en/page_settings.json'
+import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
 
 class Fetcher {
   static sockets: Fetcher[] = []
@@ -483,7 +484,7 @@ const i18n = createInstance()
 beforeAll(async () => {
   await i18n.init({
     lng: 'en',
-    resources: { en: { page_settings, discNames_gen, wengineNames_gen } },
+    resources: { en: { ui, page_settings, discNames_gen, wengineNames_gen } },
   })
 })
 

@@ -19,6 +19,7 @@ import {
   useDatabaseContext,
   useInventoryLocked,
 } from '@genshin-optimizer/zzz/db-ui'
+import '@genshin-optimizer/zzz/i18n/routes'
 import type { ActiveFilterChip } from '@genshin-optimizer/zzz/ui/command-bar'
 import {
   ActiveFilterChips,
@@ -89,6 +90,7 @@ export default function PageWengine() {
     'ui',
     'common',
     'charNames_gen',
+    'wengineNames_gen',
   ])
   const names = useWengineNames()
   const filterConfigs = useMemo(() => wengineFilterConfigs(names), [names])

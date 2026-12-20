@@ -7,8 +7,8 @@ import {
 } from '@genshin-optimizer/common/ui'
 import '@genshin-optimizer/zzz/theme' // import to validate typing for color variants
 import { commonDefIcon } from '@genshin-optimizer/zzz/assets/common'
-import { Divider, Typography } from '@mui/material'
-import type { ReactElement, ReactNode } from 'react'
+import { Divider, Skeleton, Typography } from '@mui/material'
+import { type ReactElement, type ReactNode, Suspense } from 'react'
 
 function LinkedTooltip({
   ns = '',
@@ -22,7 +22,7 @@ function LinkedTooltip({
   children?: ReactElement<any>
 }) {
   const tooltipContent = (
-    <>
+    <Suspense fallback={<Skeleton width={160} />}>
       <Typography variant="h5">
         <Translate ns={ns} key18={`${baseKey18}.name`} />
       </Typography>
@@ -30,11 +30,15 @@ function LinkedTooltip({
       <Typography variant="body1">
         <Translate ns={ns} key18={`${baseKey18}.desc`} />
       </Typography>
-    </>
+    </Suspense>
   )
   return (
-    <BootstrapTooltip title={tooltipContent}>
-      <ColorText sx={{ textDecoration: 'underline' }} color={color}>
+    <BootstrapTooltip describeChild title={tooltipContent}>
+      <ColorText
+        tabIndex={0}
+        sx={{ textDecoration: 'underline' }}
+        color={color}
+      >
         {children}
       </ColorText>
     </BootstrapTooltip>

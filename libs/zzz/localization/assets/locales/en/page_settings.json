@@ -3,7 +3,6 @@
     "title": "Live Import",
     "verified": "Verified account {{account}}",
     "linked": "Linked to {{account}}",
-    "lockedInventory": "Live Import manages this inventory. Turn off Live Import in Settings to edit equipment or upload a file. You can still plan and save builds.",
     "unlink": "Unlink",
     "slot": "Slot {{slot}} · {{name}}",
     "switchSlot": "Paused. Switch to slot {{slot}} to resume, or unlink that slot before linking another.",

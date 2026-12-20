@@ -4,6 +4,7 @@ import {
   useDatabaseContext,
   useInventoryLocked,
 } from '@genshin-optimizer/zzz/db-ui'
+import '@genshin-optimizer/zzz/i18n/routes'
 import { DiscInventory } from '@genshin-optimizer/zzz/ui/disc'
 import {
   DiscEditor,

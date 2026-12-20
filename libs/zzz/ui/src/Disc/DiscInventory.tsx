@@ -84,7 +84,13 @@ export function DiscInventory({
   onEdit,
   onShowDup,
 }: DiscInventoryProps) {
-  const { t } = useTranslation(['disc', 'ui'])
+  const { t } = useTranslation([
+    'disc',
+    'ui',
+    'discNames_gen',
+    'charNames_gen',
+    'common',
+  ])
   const { database } = useDatabaseContext()
   const labels = useDiscInventoryLabels()
   const locked = useInventoryLocked()

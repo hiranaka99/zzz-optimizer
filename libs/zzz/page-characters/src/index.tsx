@@ -14,6 +14,7 @@ import {
   useDatabaseContext,
   useInventoryLocked,
 } from '@genshin-optimizer/zzz/db-ui'
+import '@genshin-optimizer/zzz/i18n/routes'
 import type { CharacterSortKey } from '@genshin-optimizer/zzz/ui/character'
 import {
   CharacterCard,
@@ -76,7 +77,7 @@ const numToShowMap = { xs: 3, sm: 6, md: 6, lg: 9, xl: 12 }
 const sortKeys = Object.keys(characterSortMap)
 
 export default function PageCharacter() {
-  const { t } = useTranslation(['page_characters', 'ui'])
+  const { t } = useTranslation(['page_characters', 'ui', 'charNames_gen'])
   const theme = useTheme()
   const compact = useMediaQuery(theme.breakpoints.down('md'))
   const compactSort = useMediaQuery(theme.breakpoints.down('lg'))

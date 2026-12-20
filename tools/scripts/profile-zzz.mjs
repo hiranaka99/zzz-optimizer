@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { existsSync } from 'node:fs'
-import { readFile } from 'node:fs/promises'
+import { readdir, readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { resolve, sep } from 'node:path'
 import { gzipSync } from 'node:zlib'
@@ -320,18 +320,35 @@ async function measurePayload(browser) {
   console.table(rows)
 }
 
+async function checkLocaleAssets() {
+  const locales = resolve(dir, 'assets/locales')
+  const files = await readdir(locales, { recursive: true })
+  for (const file of files) {
+    if (!file.endsWith('.json')) continue
+    assert.match(
+      file.split(sep).join('/'),
+      /^(?:en\/(?:(?:char|disc|wengine)_.+|tooltips)_gen|(?:de|fr|ko|pt|th|vi)\/common)\.json$/,
+      `Unexpected unbundled locale: ${file}`
+    )
+  }
+  assert(existsSync(resolve(locales, 'en/tooltips_gen.json')))
+}
+
 async function checkLocale(browser, locale) {
   const p = await createPage(browser, seed, locale)
   const missing = new Set()
-  const shellRequests = []
+  const requests = []
+  p.on('request', (request) => {
+    const path = new URL(request.url()).pathname
+    if (path.startsWith('/assets/locales/'))
+      requests.push(path.slice('/assets/locales/'.length))
+  })
   let releases = 0
   p.on('response', (response) => {
     const url = new URL(response.url())
     if (url.origin !== new URL(root).origin) return
     if (response.status() === 404) missing.add(url.pathname)
     if (url.pathname.startsWith('/release/')) releases++
-    if (/\/(ui|header)\.json$/.test(url.pathname))
-      shellRequests.push(url.pathname)
   })
   try {
     await p.goto(root)
@@ -341,6 +358,13 @@ async function checkLocale(browser, locale) {
         location.hash = route
       }, hash)
       await ready(p, text)
+      if (hash === '/discs') {
+        const label = locale === 'de-DE' ? 'Inventar' : 'Inventory'
+        await p
+          .locator(`input[role="combobox"][value="${label}"]`)
+          .first()
+          .waitFor()
+      }
     }
     assert.deepEqual(
       [...missing],
@@ -348,7 +372,15 @@ async function checkLocale(browser, locale) {
       `${locale} missing resources: ${[...missing]}`
     )
     assert.equal(releases, 1, `${locale} release requests`)
-    assert.deepEqual(shellRequests, [], 'Header and footer must work offline')
+    assert.deepEqual(
+      requests.sort(),
+      [
+        ...(locale === 'de-DE' ? ['de/common.json'] : []),
+        'en/char_Anby_gen.json',
+        'en/wengine_HellfireGears_gen.json',
+      ],
+      `${locale} should fetch only active team text and available translations before hover: ${requests}`
+    )
   } finally {
     await p.context().close()
   }
@@ -918,6 +950,7 @@ async function main() {
     if (mode === 'workspace') return await checkWorkspace(browser)
     if (mode === 'backup') return await checkBackup(browser)
     if (mode === 'locales') {
+      await checkLocaleAssets()
       for (const locale of ['en-US', 'de-DE']) {
         await checkLocale(browser, locale)
         console.log(locale, 'passed')

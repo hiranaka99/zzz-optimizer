@@ -61,7 +61,7 @@ const charCardConfig = {
 }
 
 export function Content({ onClose }: { onClose?: () => void }) {
-  const { t } = useTranslation(['page_characters', 'page_settings'])
+  const { t } = useTranslation(['page_characters', 'ui'])
   const locked = useInventoryLocked()
   const { database } = useDatabaseContext()
   const character = useCharacterContext()!
@@ -88,7 +88,7 @@ export function Content({ onClose }: { onClose?: () => void }) {
       >
         <Typography variant="body2" sx={{ flex: '1 1 16rem' }}>
           {locked
-            ? t('page_settings:liveImport.lockedInventory')
+            ? t('ui:liveImport.lockedInventory')
             : t('characterEditor.localSave')}
         </Typography>
         <DeleteCharacterButton characterKey={characterKey} disabled={locked} />
