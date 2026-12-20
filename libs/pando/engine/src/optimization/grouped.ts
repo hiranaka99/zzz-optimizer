@@ -92,61 +92,72 @@ export function prepareGroupedGraph<ID>(
       },
     }
   }
-  const base = prepare(nodes)
-  const plans = new ArrayMap<NumTagFree, typeof base>()
-  plans.ref(nodes).value = base
-  const active = new Set<string>()
-  traverse(nodes, (node, visit) => {
-    if (node.op === 'read') {
-      const key = node.tag[cat]!
-      if (groupReadKeys.includes(key)) active.add(key)
-    }
-    node.br.forEach(visit)
-    node.x.forEach(visit)
-  })
-  const cache = new Map<string, typeof base>()
-  function forGroup(slots: SlotRanges) {
-    if (!active.size) return base
-    // Two rainbow slots can make a count variable while guaranteeing a
-    // four-piece bonus. Share graphs only when both endpoints agree.
-    let signature = ''
-    for (const key of active) {
-      let min = 0,
-        max = 0
-      let integer = true
-      for (const slot of slots) {
-        const range = slot[key]
-        if (!range) continue
-        min += range.min
-        max += range.max
-        if (!range.integer) integer = false
-      }
-      signature += `,${min}:${max}:${+integer}`
-    }
-    const cached = cache.get(signature)
-    if (cached) return cached
-    const state = new State(nodes, minimum, candidates, cat, global.tables)
-    // Keep ordinary stats wide enough for all groups sharing the bonuses.
-    state.cndRanges = global.cndRanges.map((ranges, i) => {
-      const local = { ...ranges }
-      for (const key of active) {
-        if (slots[i][key]) local[key] = slots[i][key]
-        else delete local[key]
-      }
-      return local
-    })
+  const plans = new ArrayMap<NumTagFree, ReturnType<typeof prepare>>()
+  function specialize(roots: NumTagFree[], ranges: SlotRanges) {
+    const state = new State(roots, minimum, candidates, cat, global.tables)
+    state.cndRanges = ranges
     pruneBranches(state)
-    const roots = simplify(state.nodes, intern)
-    const graph = (plans.ref(roots).value ??= prepare(roots))
-    cache.set(signature, graph)
-    return graph
+    const graph = simplify(state.nodes, intern)
+    return (plans.ref(graph).value ??= prepare(graph))
+  }
+  const base = prepare(nodes)
+  plans.ref(nodes).value = base
+
+  function partition(base: ReturnType<typeof prepare>, ranges: SlotRanges) {
+    const { nodes } = base
+    const active = new Set<string>()
+    traverse(nodes, (node, visit) => {
+      if (node.op === 'read') {
+        const key = node.tag[cat]!
+        if (groupReadKeys.includes(key)) active.add(key)
+      }
+      node.br.forEach(visit)
+      node.x.forEach(visit)
+    })
+    const cache = new Map<string, typeof base>()
+    function forGroup(slots: SlotRanges) {
+      if (!active.size) return base
+      // Two rainbow slots can make a count variable while guaranteeing a
+      // four-piece bonus. Share graphs only when both endpoints agree.
+      let signature = ''
+      for (const key of active) {
+        let min = 0,
+          max = 0
+        let integer = true
+        for (const slot of slots) {
+          const range = slot[key]
+          if (!range) continue
+          min += range.min
+          max += range.max
+          if (!range.integer) integer = false
+        }
+        signature += `,${min}:${max}:${+integer}`
+      }
+      const cached = cache.get(signature)
+      if (cached) return cached
+      // Keep ordinary stats wide enough for all groups sharing the bonuses.
+      const localRanges = ranges.map((slot, i) => {
+        const local = { ...slot }
+        for (const key of active) {
+          if (slots[i][key]) local[key] = slots[i][key]
+          else delete local[key]
+        }
+        return local
+      })
+      const graph = specialize(nodes, localRanges)
+      cache.set(signature, graph)
+      return graph
+    }
+    return { ranges, forGroup }
   }
   return {
     nodes,
     upperBound: base.upperBound,
     feasible,
-    ranges: global.cndRanges,
-    forGroup,
+    ...partition(base, global.cndRanges),
+    forPartition(ranges: SlotRanges) {
+      return partition(specialize(nodes, ranges), ranges)
+    },
     get pruneSlot() {
       return base.pruneSlot
     },

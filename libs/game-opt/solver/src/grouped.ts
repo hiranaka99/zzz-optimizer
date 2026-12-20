@@ -96,7 +96,11 @@ export function prepareGroups<ID extends string | number>(
         for (const id of bucket.ids) eligible.add(id)
   })
   const deferred: DeferredGroup<ID>[] = []
-  function expand(plan: typeof global, cutoff: number, first?: readonly ID[]) {
+  function expand(
+    plan: ReturnType<typeof global.forPartition>,
+    cutoff: number,
+    first?: readonly ID[]
+  ) {
     const works: (Work<ID> & { upperBound: number })[] = []
     for (const group of products) {
       if (group.some((bucket) => !bucket.ids.length)) continue
@@ -168,11 +172,13 @@ export function prepareGroups<ID extends string | number>(
     0
   )
   const available = new Set(candidates[0].map((c) => c.id))
+  const firstLists: ID[][] = []
   for (const list of cfg.firstSlotGroups) {
     if (!list.length || list.some((id) => !unassigned.delete(id)))
       throw new RangeError('First-slot groups must form a disjoint partition')
     const first = list.filter((id) => available.has(id))
     if (!first.length || !perChoice) continue
+    firstLists.push(first)
     const ranges = global.ranges.slice()
     ranges[0] = computeCndRanges(first.map((id) => slots[0].byId.get(id)!))
     const upperBound = global.upperBound(ranges)
@@ -181,15 +187,7 @@ export function prepareGroups<ID extends string | number>(
       count: perChoice * first.length,
       upperBound,
       expand(cutoff) {
-        const plan = prepareGroupedGraph(
-          nodes,
-          candidates,
-          'q',
-          minimum,
-          cfg.groupReadKeys,
-          ranges
-        )
-        return expand(plan, cutoff, first)
+        return expand(global.forPartition(ranges), cutoff, first)
       },
     })
   }
@@ -200,7 +198,7 @@ export function prepareGroups<ID extends string | number>(
   // configurations' lookup tables into every worker at initialization.
   // Register the shared lists before init without expanding any graphs.
   const deferredLists = slots.map(({ buckets }, i) =>
-    i === 0 ? cfg.firstSlotGroups! : Array.from(buckets.values(), (b) => b.ids)
+    i === 0 ? firstLists : Array.from(buckets.values(), (b) => b.ids)
   )
   return {
     nodes: [],

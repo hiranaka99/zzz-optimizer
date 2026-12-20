@@ -26,12 +26,13 @@ type NodeRanges = Map<AnyNode<OP>, Range>
 type Monotonicities = Map<string, Monotonicity>
 
 /** Within one search, slots are immutable and ranks and topN are fixed.
- * A hit can only skip a pass, never remove items from another group. */
+ * Reusing a smaller list requires matching the full dominance proof. */
 export type PruneCache<ID> = WeakMap<
   Candidate<ID>[],
   {
     ranges: Record<string, Range>
     monotonicities?: Monotonicities
+    reduced?: { signature: string; kept: Candidate<ID>[] }
     affine?: Map<string, Candidate<ID>[]>
   }
 >
@@ -317,6 +318,16 @@ type Axes = Map<AnyNode<OP>, Axis>
  * trade between two columns can never decide a tie or cross a filter. */
 function linearAxes<ID>(state: State<OP, ID>) {
   const axes: Axes = new Map()
+  // After reaffine most graphs only contain scalar offsets plus one read.
+  // Avoid allocating projections for them.
+  const reads = new Set<string>()
+  let canCombine = false
+  for (const node of state.nodeRanges.keys()) {
+    if (node.op === 'read') reads.add(node.tag[state.cat]!)
+    if (node.op === 'sum' && node.x.filter((x) => x.op !== 'const').length > 1)
+      canCombine = true
+  }
+  if (!canCombine) return axes
   const linear = new Map<
     AnyNode<OP>,
     {
@@ -341,22 +352,40 @@ function linearAxes<ID>(state: State<OP, ID>) {
         error: margin(scale, state.cndRanges.length),
       })
     } else if (node.op === 'prod') {
-      const variable = node.x.filter((x) => x.op !== 'const')
-      if (variable.length !== 1) continue
-      const input = linear.get(variable[0])
-      if (!input) continue
-      let factor = 1
-      for (const x of node.x) if (x.op === 'const') factor *= x.ex
+      // Only a single fixed multiplier per operation. Combining a chain
+      // of factors can hide intermediate underflow or overflow.
+      if (node.x.length !== 2) continue
+      const [a, b] = node.x
+      const [fixed, variable] = a.op === 'const' ? [a, b] : [b, a]
+      const input = linear.get(variable)
+      if (fixed.op !== 'const' || !input) continue
+      const factor = fixed.ex
       if (!(factor > 0) || !Number.isFinite(factor)) continue
+      const terms: Axis['terms'] = input.terms.map(([key, weight]) => [
+        key,
+        weight * factor,
+      ])
+      if (
+        terms.some(
+          ([, weight]) => weight < 2 ** -1022 || !Number.isFinite(weight)
+        )
+      )
+        continue
       const scale = input.scale * factor
       linear.set(node, {
-        terms: input.terms.map(([key, weight]) => [key, weight * factor]),
+        terms,
         scale,
         error: input.error * factor + margin(scale, node.x.length),
       })
     } else if (node.op === 'sum' && node.x.every((x) => linear.has(x))) {
       const parts = node.x.map((x) => linear.get(x)!)
-      const terms = parts.flatMap((part) => part.terms)
+      // Do not expand a shared subgraph once per path through the DAG.
+      const weights = new Map<string, number>()
+      for (const part of parts)
+        for (const [key, weight] of part.terms)
+          weights.set(key, (weights.get(key) ?? 0) + weight)
+      const terms = [...weights]
+      if (terms.some(([, weight]) => !Number.isFinite(weight))) continue
       const scale = parts.reduce((s, part) => s + part.scale, 0)
       const error = parts.reduce(
         (s, part) => s + part.error,
@@ -364,8 +393,8 @@ function linearAxes<ID>(state: State<OP, ID>) {
       )
       linear.set(node, { terms, scale, error })
       if (terms.length < 2 || !Number.isFinite(error)) continue
-      let key = '\u{F33D}' + axes.size
-      while (state.monotonicities.has(key)) key += '_'
+      let key = `\u{F33D}${axes.size}`
+      while (reads.has(key)) key += '_'
       axes.set(node, {
         key,
         terms,
@@ -598,8 +627,23 @@ export function pruneBottom<ID>(
     )
       return slot
     pruneSlot ??= dominance(state)
+    if (
+      previous?.reduced &&
+      previous.reduced.signature === pruneSlot.signature()
+    ) {
+      const { kept } = previous.reduced
+      ranges[i] = cache!.get(kept)!.ranges
+      return kept
+    }
     const kept = pruneSlot(slot, ranges[i], topN, ranks?.[i])
-    if (kept !== slot) ranges[i] = computeCndRanges(kept)
+    if (kept !== slot) {
+      if (cache) {
+        const entry = previous ?? { ranges: ranges[i] }
+        entry.reduced = { signature: pruneSlot.signature(), kept }
+        cache.set(slot, entry)
+      }
+      ranges[i] = computeCndRanges(kept)
+    }
     if (previous && kept === slot) previous.monotonicities = monotonicities
     else cache?.set(kept, { ranges: ranges[i], monotonicities })
     return kept
@@ -743,6 +787,10 @@ export function reaffine<ID>(
     }
     return projected
   })
+  if (cache)
+    state.cndRanges = state.candidates.map(
+      (slot) => cache.get(slot)?.ranges ?? computeCndRanges(slot)
+    )
   state.nodes = mapBottomUp(nodes, (n, o) => {
     const w = topWeights.get(o)
     return w ? weightNodes.get(w)! : n

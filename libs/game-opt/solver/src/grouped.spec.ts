@@ -20,7 +20,7 @@ function captureWorkerMessages() {
     'Worker',
     class {
       postMessage(message: Command) {
-        messages.push(message)
+        messages.push(structuredClone(message))
       }
       terminate() {}
     }
@@ -100,7 +100,10 @@ test('set-specific DEF and Anomaly Mastery bonuses only constrain replacements i
   const [browser] = solver.info.keys()
   solver.idle(browser)
   const batch = messages.find((m) => m.ty === 'add')!
-  expect(batch.works[0].ids[0].slice().sort()).toEqual([0, 1])
+  const worker = new SolverWorker(messages.find((m) => m.ty === 'init')!)
+  worker.add(batch.works, batch.graphs)
+  while (worker.hasWork()) worker.compute()
+  expect(worker.builds).toEqual([{ ids: [1, 1], value: 6 }])
   solver.terminate('cancel')
   await expect(solver.results).rejects.toBe('cancel')
 })
@@ -134,6 +137,62 @@ test('a stat filter removes infeasible discs before dispatch and preserves the o
   expect(messages.find((m) => m.ty === 'init')!.candidates[0]).toEqual([
     { id: 0, stat: 4, score: 3 },
   ])
+  solver.terminate('cancel')
+  await expect(solver.results).rejects.toBe('cancel')
+})
+
+test('equivalent deferred configurations reuse the dispatched graph', async () => {
+  const messages = captureWorkerMessages()
+  const solver = new Solver({
+    nodes: [cmpGE(read({ q: 'flag' }), 1, read({ q: 'score' }), 0)],
+    minimum: [0],
+    candidates: [
+      [{ id: 1, flag: 1 }, { id: 2, flag: 2 }, { id: 3 }],
+      [
+        { id: 4, score: 1 },
+        { id: 5, score: 2 },
+      ],
+    ],
+    firstSlotGroups: [[1], [2], [3]],
+    topN: 2,
+    numWorkers: 1,
+    setProgress: vi.fn(),
+  })
+  const [browser] = solver.info.keys()
+  solver.idle(browser)
+  solver.idle(browser)
+  const batches = messages.filter((m) => m.ty === 'add')
+  expect(batches[1].works[0].graphId).toBe(batches[0].works[0].graphId)
+  expect(batches[1].graphs).toBeUndefined()
+  solver.terminate('cancel')
+  await expect(solver.results).rejects.toBe('cancel')
+})
+
+test('a deferred configuration can dispatch a newly pruned disc list after worker startup', async () => {
+  const messages = captureWorkerMessages()
+  const solver = new Solver({
+    nodes: [read({ q: 'score' }), read({ q: 'stat' })],
+    minimum: [0, 1],
+    candidates: [
+      [{ id: 1, stat: 1 }, { id: 2 }],
+      [
+        { id: 3, score: 1 },
+        { id: 4, score: 9 },
+      ],
+    ],
+    firstSlotGroups: [[1, 2]],
+    topN: 1,
+    numWorkers: 1,
+    setProgress: vi.fn(),
+  })
+  const [browser] = solver.info.keys()
+  solver.idle(browser)
+  expect(solver.progress).toMatchObject({ total: 4, remaining: 1, skipped: 3 })
+  const worker = new SolverWorker(messages.find((m) => m.ty === 'init')!)
+  const batch = messages.find((m) => m.ty === 'add')!
+  worker.add(batch.works, batch.graphs)
+  while (worker.hasWork()) worker.compute()
+  expect(worker.builds).toEqual([{ ids: [0, 1], value: 9 }])
   solver.terminate('cancel')
   await expect(solver.results).rejects.toBe('cancel')
 })

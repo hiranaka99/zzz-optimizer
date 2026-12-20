@@ -305,6 +305,17 @@ describe('pruning', () => {
       items[1]
     )
   })
+  test('a projected gain lost to intermediate underflow cannot replace the best choice', () => {
+    const items = [
+      { id: 1, c0: 0.4 },
+      { id: 2, c1: 1e-16 },
+      { id: 3, c0: 1, c1: -1e-15 },
+    ]
+    // The first product rounds to zero before the large factor is applied.
+    const score = sum(prod(r0, Number.MIN_VALUE, 1e308), r1)
+    const graph = prepareGroupedGraph([score], [items], 'q', [0])
+    expect(graph.pruneSlot(items, graph.ranges[0], 1)).toContain(items[1])
+  })
   test('a later stat improvement can tie at one peer value while winning at another', () => {
     const items = [
       { id: 8, c0: 0 },
