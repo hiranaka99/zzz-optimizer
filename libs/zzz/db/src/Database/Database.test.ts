@@ -5,6 +5,7 @@ import {
 import type { IDisc } from '@genshin-optimizer/zzz/zood'
 import { zzzSource } from '../Interfaces'
 import { ZzzDatabase } from './Database'
+import { initialWengine } from './DataManagers/WengineDataManager'
 import { currentDBVersion } from './migrate'
 
 const testDatabaseJson = {
@@ -155,6 +156,40 @@ describe('cold hydration', () => {
 })
 
 describe('bulk edits', () => {
+  it('timestamps Agent deletion once after returning all equipment to inventory', () => {
+    const db = new ZzzDatabase(1, createTestSandboxStorage())
+    const discId = db.discs.new({ ...disc, location: 'Anby' })
+    const engine = db.wengines.new({
+      ...initialWengine('TheVault'),
+      location: 'Anby',
+    })
+    const edits: unknown[] = []
+    db.dbMeta.follow(() => {
+      edits.push([
+        db.chars.get('Anby'),
+        db.discs.get(discId)?.location,
+        db.wengines.get(engine)?.location,
+      ])
+    })
+    db.chars.remove('Anby')
+    expect(edits).toEqual([[undefined, '', '']])
+  })
+
+  it('timestamps each equipment swap once, after both copies move', () => {
+    const db = new ZzzDatabase(1, createTestSandboxStorage())
+    const first = db.discs.new({ ...disc, location: 'Anby' })
+    const second = db.discs.new({ ...disc, location: 'Nicole' })
+    const moves: string[][] = []
+    db.dbMeta.follow(() => {
+      moves.push([
+        db.discs.get(first)!.location,
+        db.discs.get(second)!.location,
+      ])
+    })
+    db.discs.set(first, { location: 'Nicole' })
+    expect(moves).toEqual([['Nicole', 'Anby']])
+  })
+
   it('scans a reserved block only once per import when allocating sparse IDs', () => {
     const db = new ZzzDatabase(1, createTestSandboxStorage())
     const reserved = new Set(
@@ -218,6 +253,8 @@ describe('bulk edits', () => {
     expect(db.dbMeta.get().lastEdit).toBeGreaterThan(0)
     writes.mockClear()
     db.displayDisc.set({ ascending: true })
+    expect(writes.mock.calls.map(([key]) => key)).toEqual(['zzz_display_disc'])
+    db.discs.new(disc)
     expect(
       writes.mock.calls.filter(([key]) => key === 'zzz_dbMeta')
     ).toHaveLength(1)

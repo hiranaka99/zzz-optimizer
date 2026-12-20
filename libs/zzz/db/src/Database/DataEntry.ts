@@ -9,6 +9,14 @@ export class DataEntry<
   CacheValue,
   StorageValue,
 > extends DataEntryBase<Key, ZOKey, CacheValue, StorageValue, ZzzDatabase> {
+  override set(
+    value:
+      | Partial<StorageValue>
+      | ((v: StorageValue) => Partial<StorageValue> | undefined)
+  ) {
+    // A cached patch must never write an older generation back to the live slot.
+    return this.database.isCurrent() && super.set(value)
+  }
   exportZOOD(zoodDb: Partial<IZZZDatabase & IZenlessObjectDescription>) {
     zoodDb[this.dataKey] = this.data
   }

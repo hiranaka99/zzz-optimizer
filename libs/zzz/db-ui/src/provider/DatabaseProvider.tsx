@@ -34,7 +34,7 @@ export function DatabaseProvider({ children }: { children: ReactNode }) {
   const [databases, replace, reload] = useDatabases(
     ZzzDatabase,
     index,
-    'zzz_newTabDetection',
+    ZzzDatabase.loadBackup,
     'zzz'
   )
   const database = databases[index - 1]

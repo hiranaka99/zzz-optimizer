@@ -124,10 +124,18 @@ export default function PageWengine() {
   const returnFocusId = useRef('')
   const deferredSearchTerm = useDeferredValue(searchTerm)
 
+  const [selection, setSelection] = useState<{ id: string; identity: symbol }>()
+  // IDs can be reused after deletion or when a different slot takes over.
+  const editWengineId =
+    selection && database.wengines.identity(selection.id) === selection.identity
+      ? selection.id
+      : ''
   const editWengine = useCallback(
     (id: string) => {
       if (id) returnFocusId.current = id
-      database.displayWengine.set({ editWengineId: id })
+      setSelection(
+        id ? { id, identity: database.wengines.identity(id) } : undefined
+      )
     },
     [database]
   )
@@ -231,7 +239,6 @@ export default function PageWengine() {
     clearSearch()
   }
 
-  const { editWengineId } = displayWengine
   useEffect(() => {
     if (!inventoryLocked) return
     setNewWengineKey(undefined)

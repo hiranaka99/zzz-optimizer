@@ -136,19 +136,21 @@ export class CharacterDataManager extends DataManager<
     if (!this.database.canEditInventory()) return
     const char = this.get(key)
     if (!char) return undefined
-    for (const discKey of Object.values(char.equippedDiscs)) {
-      const disc = this.database.discs.get(discKey)
-      if (discKey && disc && disc.location === key)
-        this.database.discs.setCached(discKey, { ...disc, location: '' })
-    }
-    const wengine = this.database.wengines.get(char.equippedWengine)
-    if (char.equippedWengine && wengine && wengine.location === key)
-      this.database.wengines.setCached(char.equippedWengine, {
-        ...wengine,
-        location: '',
-      })
+    return this.database.dbMeta.batchEdits(() => {
+      for (const discKey of Object.values(char.equippedDiscs)) {
+        const disc = this.database.discs.get(discKey)
+        if (discKey && disc && disc.location === key)
+          this.database.discs.setCached(discKey, { ...disc, location: '' })
+      }
+      const wengine = this.database.wengines.get(char.equippedWengine)
+      if (char.equippedWengine && wengine && wengine.location === key)
+        this.database.wengines.setCached(char.equippedWengine, {
+          ...wengine,
+          location: '',
+        })
 
-    return super.remove(key)
+      return super.remove(key)
+    })
   }
 
   /**

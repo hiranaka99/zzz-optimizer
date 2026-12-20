@@ -65,11 +65,13 @@ export class DataEntryBase<
       | Partial<StorageValue>
       | ((v: StorageValue) => Partial<StorageValue> | undefined)
   ): boolean {
-    const old = this.getStorage()
-    const value =
-      typeof valueOrFunc === 'function'
-        ? (valueOrFunc(old) ?? old)
-        : valueOrFunc
+    let old = this.deCache(this.data)
+    let value: Partial<StorageValue>
+    if (typeof valueOrFunc === 'function') {
+      // Callbacks may mutate nested values shared with the frozen cache.
+      old = structuredClone(old)
+      value = valueOrFunc(old) ?? old
+    } else value = valueOrFunc
     const validated = this.validate({ ...old, ...value })
     if (!validated) {
       this.trigger('invalid', value)

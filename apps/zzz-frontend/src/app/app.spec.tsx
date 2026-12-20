@@ -1,4 +1,7 @@
-import { createTestDBStorage } from '@genshin-optimizer/common/database'
+import {
+  createTestDBStorage,
+  DBLocalStorage,
+} from '@genshin-optimizer/common/database'
 import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import { theme } from '@genshin-optimizer/zzz/theme'
@@ -65,6 +68,32 @@ describe('App', () => {
       }
     }
   )
+
+  it('starts on an existing inventory without touching tab detection or running the backup codec', () => {
+    const db = new ZzzDatabase(1, new DBLocalStorage(localStorage))
+    db.dbMeta.set({ name: 'Existing inventory' })
+    db.toExtraLocalDB()
+    const writes = vi.spyOn(Storage.prototype, 'setItem')
+    const removals = vi.spyOn(Storage.prototype, 'removeItem')
+    const decode = vi.spyOn(window, 'atob')
+    const encode = vi.spyOn(window, 'btoa')
+    onTestFinished(() => {
+      vi.restoreAllMocks()
+      localStorage.clear()
+    })
+    const app = render(<App />)
+    expect(screen.getByRole('banner').textContent).toContain(
+      'Existing inventory'
+    )
+    app.unmount()
+    expect(writes).not.toHaveBeenCalledWith(
+      'zzz_newTabDetection',
+      expect.anything()
+    )
+    expect(removals).not.toHaveBeenCalledWith('zzz_newTabDetection')
+    expect(decode).not.toHaveBeenCalled()
+    expect(encode).not.toHaveBeenCalled()
+  })
 
   it('renders navigation and the footer before any translation response', () => {
     render(<App />)
