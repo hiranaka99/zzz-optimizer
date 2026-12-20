@@ -5,7 +5,7 @@ export class Database {
   constructor(storage: DBStorage) {
     this.storage = storage
   }
-  private pending?: Set<() => void>
+  private pending: Set<() => void> | undefined
   batchNotifications<T>(edit: () => T): T {
     if (this.pending) return edit()
     const pending = (this.pending = new Set<() => void>())
