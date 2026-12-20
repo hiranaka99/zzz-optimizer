@@ -853,13 +853,13 @@ it.each([
   }
 )
 
-it('keeps the previous account link when an inactive unlink fails to save', () => {
+it('keeps the previous account link when an inactive unlink fails to save', async () => {
   const saved = new ZzzDatabase(2, new SandboxStorage())
   const input = login.at(-1) as LiveSnapshot
   const review = saved.liveImport.preview(input, 'auto')
   if (typeof review === 'string') throw Error(review)
   expect(saved.liveImport.apply(input, review)).toBe('applied')
-  saved.toExtraLocalDB()
+  await saved.toExtraLocalDB()
   saved.liveImport.unlink()
   const write = Storage.prototype.setItem
   const writes = vi
@@ -868,14 +868,14 @@ it('keeps the previous account link when an inactive unlink fails to save', () =
       if (key === 'zzz_extraDatabase_2') throw Error('Storage full')
       write.call(this, key, value)
     })
-  expect(() => saved.toExtraLocalDB()).toThrow('Storage full')
+  await expect(saved.toExtraLocalDB()).rejects.toThrow('Storage full')
   writes.mockRestore()
   const { result } = renderHook(useDatabaseContext, {
     wrapper: DatabaseProvider,
   })
   const account = () => getSlotSummary(result.current.databases, 1).accountId
   expect(account()).toBe(input.account.id)
-  saved.toExtraLocalDB()
+  await saved.toExtraLocalDB()
   expect(account()).toBeUndefined()
 })
 
@@ -896,7 +896,7 @@ it('pauses before linking if a legacy slot cannot be checked', () => {
   expect(localStorage.getItem('zzz_extraDatabase_2')).toBe('damaged')
 })
 
-it('migrates a legacy link once and keeps Settings accurate even with a stale display cache', () => {
+it('migrates a legacy link once and keeps Settings accurate even with a stale display cache', async () => {
   vi.stubGlobal('origin', 'http://localhost:4200')
   vi.stubGlobal('WebSocket', Fetcher)
   localStorage.setItem('zzzLiveImportEnabled', 'true')
@@ -905,7 +905,7 @@ it('migrates a legacy link once and keeps Settings accurate even with a stale di
   const review = saved.liveImport.preview(input, 'auto')
   if (typeof review === 'string') throw Error(review)
   expect(saved.liveImport.apply(input, review)).toBe('applied')
-  saved.toExtraLocalDB()
+  await saved.toExtraLocalDB()
   localStorage.removeItem('zzz_slotAccount_2')
   const summary = JSON.parse(
     localStorage.getItem('zzz_extraDatabaseSummary_2')!
@@ -935,7 +935,7 @@ it('migrates a legacy link once and keeps Settings accurate even with a stale di
 
 it.each([false, true])(
   'locates the inactive account without reading any saved inventories (active linked %s)',
-  (linked) => {
+  async (linked) => {
     vi.stubGlobal('origin', 'http://localhost:4200')
     vi.stubGlobal('WebSocket', Fetcher)
     localStorage.setItem('zzzLiveImportEnabled', 'true')
@@ -957,7 +957,7 @@ it.each([false, true])(
         if (typeof review === 'string') throw Error(review)
         expect(db.liveImport.apply(inventory, review)).toBe('applied')
       }
-      db.toExtraLocalDB()
+      await db.toExtraLocalDB()
     }
     // The display cache may be stale or missing.
     localStorage.setItem(
@@ -1040,12 +1040,13 @@ it('requires explicit unlink to reassign a slot, keeping builds and disc identit
   )
 })
 
-it('can unlink an inactive slot, move the account and clear its new slot without silently relinking', () => {
+it('can unlink an inactive slot, move the account and clear its new slot without silently relinking', async () => {
   const view = startImport()
   click('Review inventory')
   click('Link and import')
   fireEvent.click(screen.getAllByText('Swap')[0])
   click('Unlink')
+  await screen.findByText('Review inventory')
   click('Review inventory')
   click('Link and import')
   expect(activeDatabase().dbIndex).toBe(2)
