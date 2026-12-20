@@ -56,7 +56,7 @@ import { useCharacterFilterChips, useCharacterQuery } from './CharacterFilters'
 import type { CharacterSingleSelectionModalProps } from './CharacterSelectionModal'
 import { type CharacterSortKey, characterSortMap } from './CharacterSort'
 
-export default function CharacterSingleSelectionModalBody({
+export function CharacterSingleSelectionModalBody({
   onHide,
   onSelect,
   newFirst = false,

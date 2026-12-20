@@ -3,8 +3,12 @@ import { lazy, Suspense } from 'react'
 import { CharacterDialog } from './CharacterDialog'
 import { CharacterLoading } from './CharacterLoading'
 
-const CharacterSingleSelectionModalBody = lazy(
-  () => import('./CharacterSelectionModalBody')
+const CharacterSingleSelectionModalBody = lazy(() =>
+  import('./CharacterSelectionModalBody.js').then(
+    ({ CharacterSingleSelectionModalBody }) => ({
+      default: CharacterSingleSelectionModalBody,
+    })
+  )
 )
 
 export type CharacterSingleSelectionModalProps = {

@@ -103,7 +103,9 @@ export function expandCatalog({
   tags,
   templates,
   sheets,
-}: CompactCatalog): FormulaCatalog {
+}: Omit<CompactCatalog, 'sheets'> & {
+  sheets: Partial<Record<FormulaSheet, Record<string, number>>>
+}): FormulaCatalog {
   const result: FormulaCatalog = {}
   for (const sheet of Object.keys(sheets) as FormulaSheet[]) {
     Object.defineProperty(result, sheet, {
@@ -148,11 +150,7 @@ export function expandCatalog({
             Object.assign(entry, parseAbilityHitFromName(abilityBaseName(name)))
           entries[name] = entry
         }
-        for (const [name, id] of Object.entries(sheets[sheet]!)) {
-          if (Array.isArray(id))
-            id.forEach((value, i) => add(name.slice(0, -1) + i, value))
-          else add(name, id)
-        }
+        for (const [name, id] of Object.entries(sheets[sheet]!)) add(name, id)
         Object.defineProperty(result, sheet, {
           value: entries,
           enumerable: true,

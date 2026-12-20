@@ -70,34 +70,29 @@ export function expandTargetIndex({
   rules,
   ruleIds,
 }: TargetIndex) {
-  const names: TargetIndex['sheets'] = {}
+  const names: Partial<Record<FormulaSheet, Record<string, number>>> = {}
   for (const sheet of Object.keys(sheets) as FormulaSheet[]) {
     Object.defineProperty(names, sheet, {
       enumerable: true,
       configurable: true,
       get() {
-        const index = Object.create(null) as Record<string, number | number[]>
-        for (const [key, id] of Object.entries(sheets[sheet]!))
-          index[prefixes[key.charCodeAt(0) - firstPrefix] + key.slice(1)] = id
+        const index = Object.create(null) as Record<string, number>
+        for (const [key, id] of Object.entries(sheets[sheet]!)) {
+          const name = prefixes[key.charCodeAt(0) - firstPrefix] + key.slice(1)
+          if (Array.isArray(id))
+            id.forEach((value, i) => {
+              index[name.slice(0, -1) + i] = value
+            })
+          else index[name] = id
+        }
         Object.defineProperty(names, sheet, { value: index, enumerable: true })
         return index
       },
     })
   }
   function lookup(sheet: FormulaSheet, name: string) {
-    const index = names[sheet]
-    if (!index) return undefined
-    let id = index[name]
-    // Consecutive numbered hits are stored under the first hit in a run.
-    // Preserve exact names for gaps, suffixes and non-canonical numbers.
-    if (id === undefined) {
-      const hit = /_([1-9]\d*)$/.exec(name)
-      if (!hit || hit.index + hit[0].length !== name.length) return undefined
-      const run = index[`${name.slice(0, hit.index)}_0`]
-      if (!Array.isArray(run) || Number(hit[1]) >= run.length) return undefined
-      id = run[Number(hit[1])]
-    }
-    return rules[ruleIds[Array.isArray(id) ? id[0] : id]]
+    const id = names[sheet]?.[name]
+    return id === undefined ? undefined : rules[ruleIds[id]]
   }
   return { sheets: names, lookup }
 }
