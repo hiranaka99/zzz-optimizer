@@ -1,4 +1,3 @@
-import { ImgIcon } from '@genshin-optimizer/common/ui'
 import {
   getUnitStr,
   statKeyToFixed,
@@ -14,6 +13,7 @@ import type {
   SpecialtyKey,
   StatKey,
   WengineKey,
+  WengineRarityKey,
 } from '@genshin-optimizer/zzz/consts'
 import { ambiguousLevel, rarityColor } from '@genshin-optimizer/zzz/consts'
 import { useDatabaseContext, useWengine } from '@genshin-optimizer/zzz/db-ui'
@@ -21,7 +21,7 @@ import {
   getWengineStat,
   getWengineStats,
 } from '@genshin-optimizer/zzz/stats/wengine'
-import { Box, Typography } from '@mui/material'
+import { styled } from '@mui/material'
 import { visuallyHidden } from '@mui/utils'
 import { memo } from 'react'
 import { StatDisplay } from '../Character/StatDisplay'
@@ -34,7 +34,87 @@ import { wengineLevelLabel } from './wengineLevelLabel'
 // 80px art, 44px touch controls and the card's padding and rim.
 export const WENGINE_ROW_CARD_HEIGHT_PX = 148
 
-export type WengineCopyLabel = { name: string; level: string; phase: number }
+const Card = styled(ZCard, { shouldForwardProp: (key) => key !== 'rarity' })<{
+  rarity: WengineRarityKey
+}>(({ theme, rarity }) => ({
+  height: WENGINE_ROW_CARD_HEIGHT_PX,
+  boxSizing: 'border-box',
+  padding: 8,
+  display: 'grid',
+  gridTemplateColumns: '80px minmax(0, 1fr)',
+  gridTemplateRows: '80px 1fr',
+  columnGap: 8,
+  '& .art': {
+    position: 'relative',
+    borderRadius: '50%',
+    backgroundColor: theme.palette.contentLight.main,
+    border: `3px solid ${theme.palette[rarityColor[rarity]].main}`,
+    overflow: 'hidden',
+    display: 'flex',
+    justifyContent: 'center',
+  },
+  '& .art img': { width: '100%', height: '100%', display: 'block' },
+  '& .level': {
+    position: 'absolute',
+    padding: '0 4px',
+    borderRadius: 999,
+    backgroundColor: 'rgba(0,0,0,0.85)',
+    fontSize: 12,
+    fontWeight: 700,
+    lineHeight: '18px',
+  },
+  '& .details': { display: 'flex', flexDirection: 'column', minWidth: 0 },
+  '& .name': {
+    ...theme.typography.subtitle2,
+    fontWeight: 'bold',
+    lineHeight: '20px',
+    color: 'inherit',
+    background: 'none',
+    border: 0,
+    padding: 0,
+    cursor: 'help',
+    textAlign: 'left',
+    // Ellipsize the start to preserve the distinguishing suffix.
+    direction: 'rtl',
+    whiteSpace: 'nowrap',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+  },
+  '& .meta, & .stat': {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 8,
+    height: 20,
+  },
+  '& .meta': {
+    ...theme.typography.caption,
+    color: theme.palette.text.secondary,
+  },
+  '& .meta strong': { fontSize: 14 },
+  '& .specialty': { width: '1.5em', height: '1.5em' },
+  '& .phase': { marginLeft: 'auto' },
+  '& .phaseIcon': {
+    height: 16,
+    width: 44,
+    flexShrink: 0,
+    objectFit: 'contain',
+  },
+  '& .stat': {
+    ...theme.typography.body2,
+    fontWeight: 500,
+    fontVariantNumeric: 'tabular-nums',
+  },
+  '& .stat > span:first-of-type': {
+    flexGrow: 1,
+    minWidth: 0,
+    overflow: 'hidden',
+    whiteSpace: 'nowrap',
+  },
+  '& .meta strong, & .stat.main': {
+    fontWeight: 'bold',
+    color: theme.palette[rarityColor[rarity]].main,
+  },
+}))
 
 /**
  * Compact horizontal W-Engine card for the inventory grid.
@@ -50,14 +130,12 @@ export const WengineRowCard = memo(function WengineRowCard({
     names: Record<WengineKey, string>
     rank: string
     specialties: Record<SpecialtyKey, string>
-    level: (value: string) => string
-    phase: (value: number) => string
-    actions: (copy: WengineCopyLabel) => {
-      owner: string
-      edit: string
-      locked: string
-      unlocked: string
-    }
+    level: string
+    phase: string
+    owner: string
+    locked: string
+    unlocked: string
+    edit: string
   }
   wengineId: string
   onEdit?: (id: string) => void
@@ -68,85 +146,32 @@ export const WengineRowCard = memo(function WengineRowCard({
   if (!wengine?.key) return null
   const { key, level, phase, modification, location, lock } = wengine
   const displayLevel = wengineLevelLabel(wengine)
-  const actions = labels.actions({
-    name: labels.names[key],
-    level: displayLevel,
-    phase,
-  })
+  const copyLabel = (template: string) =>
+    template
+      .replaceAll('{{level}}', displayLevel)
+      .replaceAll('{{phase}}', String(phase))
+      .replaceAll('{{name}}', () => labels.names[key])
   const wengineStat = getWengineStat(key)
   const wengineStats = getWengineStats(key, level, phase, modification)
   const mainKey = wengineStat.base_statkey
   const subKey = wengineStat.second_statkey
-  const color = rarityColor[wengineStat.rarity]
   return (
-    <ZCard
-      bgt="dark"
-      sx={{
-        height: WENGINE_ROW_CARD_HEIGHT_PX,
-        boxSizing: 'border-box',
-        p: 1,
-        display: 'grid',
-        gridTemplateColumns: '80px minmax(0, 1fr)',
-        gridTemplateRows: '80px 1fr',
-        columnGap: 1,
-        '& .name': {
-          typography: 'subtitle2',
-          fontWeight: 'bold',
-          lineHeight: '20px',
-          color: 'inherit',
-          background: 'none',
-          border: 0,
-          padding: 0,
-          cursor: 'help',
-          textAlign: 'left',
-          // Ellipsize the start, preserving the distinguishing suffix. The
-          // bdi keeps punctuation and brackets in the name's own direction.
-          direction: 'rtl',
-          whiteSpace: 'nowrap',
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-        },
-      }}
-    >
-      {/* Art with level */}
-      <Box
-        sx={(theme) => ({
-          position: 'relative',
-          borderRadius: '50%',
-          bgcolor: 'contentLight.main',
-          border: `3px solid ${theme.palette[color].main}`,
-          overflow: 'hidden',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-        })}
-      >
-        <Box
-          component="img"
+    <Card bgt="dark" rarity={wengineStat.rarity}>
+      <div className="art">
+        <img
           alt=""
           src={wengineAsset(key, 'icon')}
           loading="lazy"
           decoding="async"
-          sx={{ width: '100%', aspectRatio: '1', display: 'block' }}
         />
-        <Typography
-          component="span"
-          sx={{
-            position: 'absolute',
-            bottom: ambiguousLevel(level) ? 9 : 2,
-            px: 0.5,
-            borderRadius: 999,
-            bgcolor: 'rgba(0,0,0,0.85)',
-            fontSize: 12,
-            fontWeight: 700,
-            lineHeight: '18px',
-          }}
+        <span
+          className="level"
+          style={{ bottom: ambiguousLevel(level) ? 9 : 2 }}
         >
-          {labels.level(displayLevel)}
-        </Typography>
-      </Box>
-
-      <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+          {labels.level.replace('{{value}}', displayLevel)}
+        </span>
+      </div>
+      <div className="details">
         <DeferredGameTooltip
           className="name"
           title={<WengineTooltipContent wengineKey={key} phase={phase} />}
@@ -154,107 +179,68 @@ export const WengineRowCard = memo(function WengineRowCard({
         >
           <bdi>{labels.names[key]}</bdi>
         </DeferredGameTooltip>
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 1,
-            height: 20,
-            typography: 'caption',
-            color: 'text.secondary',
-          }}
-        >
-          <Box component="strong" sx={{ color: `${color}.main`, fontSize: 14 }}>
+        <div className="meta">
+          <strong>
             <span style={visuallyHidden}>{labels.rank} </span>
             {wengineStat.rarity}
-          </Box>
-          <ImgIcon
-            size={1.5}
+          </strong>
+          <img
+            className="specialty"
+            loading="lazy"
+            decoding="async"
             src={specialtyDefIcon(wengineStat.type)}
             alt={labels.specialties[wengineStat.type]}
           />
-          <Box component="span" sx={{ ml: 'auto' }}>
-            {labels.phase(phase)}
-          </Box>
-          <Box
-            component="img"
+          <span className="phase">
+            {labels.phase.replace('{{value}}', String(phase))}
+          </span>
+          <img
+            className="phaseIcon"
             loading="lazy"
             decoding="async"
             alt=""
             src={wenginePhaseIcon(`p${phase}`)}
-            sx={{
-              height: 16,
-              width: 44,
-              flexShrink: 0,
-              objectFit: 'contain',
-            }}
           />
-        </Box>
-        <StatRow
-          statKey={mainKey}
-          value={wengineStats[mainKey]}
-          color={`${color}.main`}
-          bold
-        />
+        </div>
+        <StatRow statKey={mainKey} value={wengineStats[mainKey]} main />
         {subKey && <StatRow statKey={subKey} value={wengineStats[subKey]} />}
-      </Box>
+      </div>
       <InventoryActions
         wengineId={wengineId}
         location={location}
-        locationLabel={actions.owner}
+        locationLabel={copyLabel(labels.owner)}
         setLocation={(location) => onMove(wengineId, location)}
         lock={lock}
         onLockToggle={() =>
           database.wengines.set(wengineId, ({ lock }) => ({ lock: !lock }))
         }
         onEdit={onEdit && (() => onEdit(wengineId))}
-        labels={actions}
+        labels={{
+          edit: copyLabel(labels.edit),
+          unlocked: copyLabel(labels.unlocked),
+          locked: copyLabel(labels.locked),
+        }}
       />
-    </ZCard>
+    </Card>
   )
 })
 
 function StatRow({
   statKey,
   value,
-  color,
-  bold,
+  main,
 }: {
   statKey: StatKey
   value: number
-  color?: string
-  bold?: boolean
+  main?: boolean
 }) {
   return (
-    <Typography
-      variant="body2"
-      component="div"
-      sx={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 1,
-        color,
-        fontWeight: bold ? 'bold' : 500,
-        fontVariantNumeric: 'tabular-nums',
-        height: 20,
-      }}
-    >
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          flexGrow: 1,
-          minWidth: 0,
-          overflow: 'hidden',
-          whiteSpace: 'nowrap',
-        }}
-      >
-        <StatDisplay statKey={statKey} />
-      </Box>
+    <div className={main ? 'stat main' : 'stat'}>
+      <StatDisplay statKey={statKey} />
       <span>
         {toPercent(value, statKey).toFixed(statKeyToFixed(statKey))}
         {getUnitStr(statKey)}
       </span>
-    </Typography>
+    </div>
   )
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 
 /**
  * Use the IntersectionObserver API to observe if an element is shown on screen.
@@ -7,19 +7,14 @@ import { useEffect, useRef, useState } from 'react'
  */
 export function useOnScreen(element?: HTMLElement) {
   const [isOnScreen, setIsOnScreen] = useState(false)
-  const observerRef = useRef<IntersectionObserver | null>(null)
-  if (!observerRef.current && typeof window !== 'undefined')
-    observerRef.current = new IntersectionObserver(([entry]) =>
-      setIsOnScreen(entry.isIntersecting)
-    )
   useEffect(() => {
     setIsOnScreen(false)
-    if (!observerRef.current) return
-    if (!element) return
-    observerRef.current.observe(element)
-    return () => {
-      observerRef.current?.disconnect()
-    }
+    if (!element || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(([entry]) =>
+      setIsOnScreen(entry.isIntersecting)
+    )
+    observer.observe(element)
+    return () => observer.disconnect()
   }, [element])
   return isOnScreen
 }

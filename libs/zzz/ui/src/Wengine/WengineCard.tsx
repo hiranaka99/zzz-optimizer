@@ -50,7 +50,7 @@ export const WengineCard = memo(function WengineCard({
   key: string
   wengineId: string
   onEdit?: (id: string) => void
-  onClick?: () => void
+  onClick?: (id: string) => void
 }) {
   const { database } = useDatabaseContext()
   const wengine = useWengine(wengineId)
@@ -65,7 +65,7 @@ export const WengineCard = memo(function WengineCard({
       wengine={wengine}
       onEdit={onEditCB}
       setLocation={setLocation}
-      onClick={onClick}
+      onClick={onClick && (() => onClick(wengineId))}
     />
   )
 })

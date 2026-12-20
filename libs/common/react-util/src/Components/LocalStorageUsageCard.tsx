@@ -30,10 +30,24 @@ const COLORS = {
 const DISPLAY_PERCENT_THRESH = 1
 const WARNING_PERCENT_THRESH = 75
 const ERROR_PERCENT_THRESH = 90
+// Count UTF-8 bytes without copying large backups. Unpaired surrogates
+// count as the three-byte replacement character, as in TextEncoder.
+function byteLength(text: string) {
+  let bytes = 0
+  for (let i = 0; i < text.length; i++) {
+    const point = text.codePointAt(i)!
+    if (point < 0x80) bytes++
+    else if (point < 0x800) bytes += 2
+    else if (point < 0x10000) bytes += 3
+    else {
+      bytes += 4
+      i++
+    }
+  }
+  return bytes
+}
+
 function measureStorage() {
-  const encoder = new TextEncoder()
-  const byteLength = (text: string) =>
-    /[\u0080-\uFFFF]/.test(text) ? encoder.encode(text).byteLength : text.length
   let totalBytes = 0
   const bytesByCategory = {
     activeZo: 0,

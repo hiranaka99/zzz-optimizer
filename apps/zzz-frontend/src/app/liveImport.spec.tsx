@@ -26,6 +26,7 @@ import {
   render,
   renderHook,
   screen,
+  waitFor,
   within,
 } from '@testing-library/react'
 import { createInstance } from 'i18next'
@@ -1081,7 +1082,7 @@ it('protects linked inventory and progression before storage events, including q
   expect(activeDatabase().discs.get(disc.id)?.location).toBe('')
 })
 
-it('withdraws a pending manual import when another tab enables the linked slot and restores upload when off', () => {
+it('withdraws a pending manual import when another tab enables the linked slot and restores upload when off', async () => {
   startImport()
   click('Review inventory')
   click('Link and import')
@@ -1094,7 +1095,7 @@ it('withdraws a pending manual import when another tab enables the linked slot a
     },
   })
   const confirm = screen.getByText('Update Database')
-  expect(confirm.closest('button')?.disabled).toBe(false)
+  await waitFor(() => expect(confirm.closest('button')?.disabled).toBe(false))
   // Storage is shared before the browser delivers the storage event.
   localStorage.setItem('zzzLiveImportEnabled', 'true')
   fireEvent.click(confirm)

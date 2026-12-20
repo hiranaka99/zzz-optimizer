@@ -19,6 +19,7 @@ import {
 } from 'react'
 
 const enterDelay = 350
+let lastDismissed = 0
 
 const StyledTooltip = styled(({ className, ...props }: TooltipProps) => (
   <Tooltip {...props} arrow classes={{ popper: className }} />
@@ -148,53 +149,82 @@ export function GameTooltip({
   placement = 'top',
   sx,
 }: TooltipWrapperProps & { title: ReactNode }) {
-  const [open, setOpen] = useState(false)
-  const anchorRef = useRef<HTMLDivElement>(null)
-  // After a click, stay closed until the pointer leaves: the hover delay that
-  // started before the click would otherwise reopen it over the menu/modal
+  const id = useId()
+  const [anchor, setAnchor] = useState<HTMLDivElement | null>(null)
+  const timer = useRef<number | undefined>(undefined)
   const suppressed = useRef(false)
-  const onOpen = useCallback((event: SyntheticEvent) => {
-    if (suppressed.current) return
-    // Portaled children (a dropdown's menu) bubble React events up to the
-    // anchor; only the anchor's own DOM should open the tooltip
-    if (anchorRef.current?.contains(event.target as Node)) setOpen(true)
-  }, [])
-  const onClose = useCallback(() => setOpen(false), [])
-  const onClick = useCallback(() => {
-    suppressed.current = true
-    setOpen(false)
-  }, [])
-  const onPointerLeave = useCallback(() => {
-    suppressed.current = false
-  }, [])
+  useEffect(() => () => window.clearTimeout(timer.current), [])
 
+  function show(event: SyntheticEvent<HTMLDivElement>, touch = false) {
+    const target = event.currentTarget
+    // Dropdown menus are portaled but still bubble events to this wrapper.
+    if (suppressed.current || !target.contains(event.target as Node)) return
+    window.clearTimeout(timer.current)
+    if (anchor) return
+    const delay = Date.now() - lastDismissed < 800 ? 150 : enterDelay
+    timer.current = window.setTimeout(
+      () => {
+        if (!target.closest('[aria-hidden="true"]')) setAnchor(target)
+      },
+      touch ? 700 + delay : delay
+    )
+  }
+  function dismiss() {
+    window.clearTimeout(timer.current)
+    if (anchor) lastDismissed = Date.now()
+    setAnchor(null)
+  }
   return (
-    <TooltipSurface
-      open={open}
-      onOpen={onOpen}
-      onClose={onClose}
-      enterDelay={enterDelay}
-      enterNextDelay={150}
-      placement={placement}
-      title={title}
+    <Box
+      sx={sx}
+      aria-labelledby={anchor ? id : undefined}
+      onPointerEnter={(event) => show(event, event.pointerType === 'touch')}
+      onPointerLeave={(event) => {
+        suppressed.current = false
+        window.clearTimeout(timer.current)
+        if (anchor)
+          timer.current = window.setTimeout(
+            dismiss,
+            event.pointerType === 'touch' ? 1500 : 150
+          )
+      }}
+      onFocus={(event) => {
+        if (event.target.matches(':focus-visible')) show(event)
+      }}
+      onBlur={dismiss}
+      onKeyDown={(event) => {
+        // A surrounding modal can swallow Escape before MUI's document listener.
+        if (event.key === 'Escape') dismiss()
+      }}
+      onClickCapture={() => {
+        suppressed.current = true
+        dismiss()
+      }}
     >
-      <Box
-        ref={anchorRef}
-        onClickCapture={onClick}
-        onPointerLeave={onPointerLeave}
-        sx={sx}
-      >
-        {children}
-      </Box>
-    </TooltipSurface>
+      {children}
+      {anchor && (
+        <TooltipSurface
+          id={id}
+          open
+          anchorEl={anchor}
+          placement={placement}
+          title={title}
+          onClose={dismiss}
+          onContentEnter={() => window.clearTimeout(timer.current)}
+        >
+          <span hidden />
+        </TooltipSurface>
+      )}
+    </Box>
   )
 }
 
 function TooltipSurface({
   title,
   anchorEl,
+  onContentEnter,
   ...props
-}: TooltipProps & { anchorEl?: HTMLElement }) {
+}: TooltipProps & { anchorEl?: HTMLElement; onContentEnter?: () => void }) {
   // The game text loads after the tooltip has been placed around its
   // skeleton; re-place it as it grows so it can still flip away from an edge
   const popper = useRef<{ update: () => unknown } | null>(null)
@@ -215,7 +245,11 @@ function TooltipSurface({
     <StyledTooltip
       {...props}
       slotProps={{
-        popper: { ...(anchorEl && { anchorEl }), popperRef: setPopper },
+        popper: {
+          ...(anchorEl && { anchorEl }),
+          popperRef: setPopper,
+          onPointerEnter: onContentEnter,
+        },
       }}
       title={
         <Box ref={contentRef} sx={scrollSx}>

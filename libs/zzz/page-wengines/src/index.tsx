@@ -34,7 +34,6 @@ import { WengineToggle } from '@genshin-optimizer/zzz/ui/toggles'
 import {
   useWengineNames,
   WENGINE_ROW_CARD_HEIGHT_PX,
-  type WengineCopyLabel,
   WengineRowCard,
   wengineFilterConfigs,
   wengineSortConfigs,
@@ -101,14 +100,13 @@ export default function PageWengine() {
       names,
       rank: t('disc:rank'),
       specialties: objKeyMap(allSpecialtyKeys, (key) => t(`specialty.${key}`)),
-      level: (value: string) => t('card.level', { value }),
-      phase: (value: number) => t('ui:phase', { value }),
-      actions: (copy: WengineCopyLabel) => ({
-        owner: t('card.owner', copy),
-        locked: t('card.unlock', copy),
-        unlocked: t('card.lock', copy),
-        edit: t('card.edit', copy),
-      }),
+      // Resolve the templates once per locale, outside synchronous scrolling.
+      level: t('card.level', { skipInterpolation: true }),
+      phase: t('ui:phase', { skipInterpolation: true }),
+      owner: t('card.owner', { skipInterpolation: true }),
+      locked: t('card.unlock', { skipInterpolation: true }),
+      unlocked: t('card.lock', { skipInterpolation: true }),
+      edit: t('card.edit', { skipInterpolation: true }),
     }),
     [names, t]
   )

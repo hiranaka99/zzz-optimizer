@@ -50,8 +50,10 @@ it('reports only Zenless databases in the storage breakdown and total', async ()
   expect(screen.getByText('15.00%')).toBeTruthy()
 })
 
-it('measures UTF-8 storage after render without allocating a Blob per entry', async () => {
-  localStorage.setItem('zzz_dbMeta', '🎵'.repeat(262144))
+it('measures UTF-8 storage after render without allocating blobs or encoded copies', async () => {
+  // 16 bytes, including replacement characters for two unmatched surrogates.
+  localStorage.setItem('zzz_dbMeta', 'aé猫🎵\udc00\ud800'.repeat(65536))
+  const encode = vi.spyOn(TextEncoder.prototype, 'encode')
   const blob = vi.fn(Blob)
   vi.stubGlobal('Blob', blob)
   const reads = vi.spyOn(Storage.prototype, 'getItem')
@@ -59,6 +61,7 @@ it('measures UTF-8 storage after render without allocating a Blob per entry', as
   expect(reads).not.toHaveBeenCalledWith('zzz_dbMeta')
   expect(await screen.findByText('1.00MB')).toBeTruthy()
   expect(blob).not.toHaveBeenCalled()
+  expect(encode.mock.calls.length).toBe(0)
 })
 
 it('previews large file uploads without placing the file in the paste box', async () => {
@@ -83,9 +86,23 @@ it('previews large file uploads without placing the file in the paste box', asyn
   fireEvent.click(screen.getByText('Detect Updates/Dupes'))
   expect(screen.getByText('File preview')).toBeTruthy()
   fireEvent.change(paste, {
-    target: { value: '{"format":"ZOOD","source":"Pasted"}' },
+    target: {
+      value: JSON.stringify({
+        format: 'ZOOD',
+        source: 'Pasted',
+        padding: 'x'.repeat(2_100_000),
+      }),
+    },
   })
-  expect(screen.getByText('Pasted')).toBeTruthy()
+  expect(screen.queryByText('File preview')).toBeNull()
+  expect(screen.queryByText('Pasted')).toBeNull()
+  const confirm = screen.getByText('Update Database').closest('button')!
+  expect(confirm.disabled).toBe(true)
+  fireEvent.change(paste, {
+    target: { value: '{"format":"ZOOD","source":"Edited"}' },
+  })
+  expect(await screen.findByText('Edited')).toBeTruthy()
+  expect(confirm.disabled).toBe(false)
   expect(screen.queryByText('large.json')).toBeNull()
 })
 

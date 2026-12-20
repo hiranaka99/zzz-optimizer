@@ -19,7 +19,10 @@ import { wengineLevelLabel } from '../Wengine/wengineLevelLabel'
 import { CharIconCircle } from './CharIconCircleElement'
 
 type LocationOption = GeneralAutocompleteOption<CharacterKey | ''>
-const LocationOptions = createContext<LocationOption[] | null>(null)
+const LocationOptions = createContext<{
+  options: LocationOption[]
+  labels: ReadonlyMap<CharacterKey | '', string>
+} | null>(null)
 
 function useLocationOptions() {
   const { t } = useTranslation(['common', 'charNames_gen'])
@@ -37,7 +40,14 @@ function useLocationOptions() {
 
 export function LocationOptionsProvider({ children }: { children: ReactNode }) {
   const options = useLocationOptions()
-  return <LocationOptions value={options}>{children}</LocationOptions>
+  const value = useMemo(
+    () => ({
+      options,
+      labels: new Map(options.map(({ key, label }) => [key, label])),
+    }),
+    [options]
+  )
+  return <LocationOptions value={value}>{children}</LocationOptions>
 }
 
 function toImg(key: CharacterKey | '') {
@@ -69,7 +79,7 @@ type LocationProps = {
 export function LocationAutocomplete(props: LocationProps) {
   const options = useContext(LocationOptions)
   return options ? (
-    <InventoryLocation {...props} options={options} />
+    <InventoryLocation {...props} {...options} />
   ) : (
     <StandaloneLocation {...props} />
   )
@@ -170,7 +180,12 @@ const IdleLocation = styled('div')(({ theme }) => ({
   },
 }))
 
-function InventoryLocation(props: InputProps) {
+function InventoryLocation({
+  labels,
+  ...props
+}: InputProps & {
+  labels: ReadonlyMap<CharacterKey | '', string>
+}) {
   const [active, setActive] = useState<'keyboard' | 'pointer' | null>(null)
   if (active && props.disabled) setActive(null)
   if (active && !props.disabled) {
@@ -186,7 +201,7 @@ function InventoryLocation(props: InputProps) {
       />
     )
   }
-  const { locKey, options } = props
+  const { locKey } = props
   return (
     <IdleLocation
       onMouseDown={(event) => {
@@ -203,7 +218,7 @@ function InventoryLocation(props: InputProps) {
         aria-expanded={false}
         aria-autocomplete="list"
         readOnly
-        value={options.find((option) => option.key === locKey)?.label ?? ''}
+        value={labels.get(locKey) ?? ''}
         onFocus={() => setActive('keyboard')}
       />
       <ArrowDropDownIcon />

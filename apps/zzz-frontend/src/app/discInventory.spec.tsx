@@ -460,7 +460,13 @@ it('reveals the full W-Engine name on focus, hover and tap without editing', asy
   expect(screen.queryByRole('dialog')).toBeNull()
 })
 
-it('keeps a focused top row below a taller sticky bar on resize without following offscreen focus', () => {
+async function nextFrame() {
+  await act(
+    () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+  )
+}
+
+it('keeps a focused top row below a taller sticky bar on resize without following offscreen focus', async () => {
   const db = new ZzzDatabase(1, new SandboxStorage())
   for (let i = 0; i < 80; i++) db.wengines.new(initialWengine('TheVault'))
   render(page(db, <PageWengine />))
@@ -489,18 +495,24 @@ it('keeps a focused top row below a taller sticky bar on resize without followin
     configurable: true,
   })
   fireEvent.resize(window)
+  fireEvent.resize(window)
+  expect(scroll).not.toHaveBeenCalled()
+  await nextFrame()
+  expect(scroll).toHaveBeenCalledOnce()
   expect(gridTop + 2 * pitch).toBeGreaterThanOrEqual(210)
   expect(document.activeElement).toBe(edit)
 
   // The compact toolbar can finish reflowing after the column count settles.
   gridTop -= 40
   fireEvent.resize(window)
+  await nextFrame()
   expect(gridTop + 2 * pitch).toBeGreaterThanOrEqual(210)
 
   gridTop = -20 * pitch
   fireEvent.scroll(window)
   Object.defineProperty(grid, 'clientWidth', { value: 360 })
   fireEvent.resize(window)
+  await nextFrame()
   expect(gridTop + 4 * pitch).toBeLessThan(0)
   expect(document.activeElement).toBe(edit)
 })
@@ -537,6 +549,12 @@ it('reaches and edits the final W-Engine without mounting the whole inventory', 
   fireEvent.scroll(window)
   expect(card(1)).toBeNull()
   const last = within(card(100)!)
+  for (const image of card(100)!.querySelectorAll('img')) {
+    expect(image.getAttribute('loading')).toBe('lazy')
+    expect(image.getAttribute('decoding')).toBe('async')
+    expect(getComputedStyle(image).height).toMatch(/\d/)
+    expect(getComputedStyle(image).width).toMatch(/\d/)
+  }
   expect(within(card(98)!).getByText('[Magnetic Storm] Bravo')).toBeTruthy()
   expect(last.getByText('[Magnetic Storm] Charlie')).toBeTruthy()
   expect(last.getByText('B')).toBeTruthy()
@@ -564,6 +582,7 @@ it('reaches and edits the final W-Engine without mounting the whole inventory', 
     new DOMRect(0, gridTop + 99 * pitch, 300, pitch - 8)
   )
   fireEvent.resize(window)
+  await nextFrame()
   scroll.mockRestore()
   const lastRowTop = gridTop + 49 * pitch
   expect(lastRowTop).toBeGreaterThanOrEqual(0)
@@ -631,7 +650,9 @@ describe('W-Engine specialty filters', () => {
   it('isolates a specialty from All and restores all copies on a second press', async () => {
     const filters = inventoryWithSpecialties()
     const all = filters.getByRole('button', { name: 'All specialties' })
-    const attack = filters.getByRole('button', { name: 'Attack, 1 of 1 shown' })
+    const attack = filters.getByRole('button', {
+      name: 'Attack, 1 of 1 shown',
+    })
     await act(async () => all.focus())
     await act(async () => {
       fireEvent.keyDown(all, { key: 'ArrowRight' })
@@ -989,7 +1010,9 @@ describe('W-Engine equipment filters', () => {
     expect(screen.queryByDisplayValue('Inventory')).toBeNull()
     const removeAgent = (name: RegExp) =>
       act(async () => {
-        fireEvent.keyUp(screen.getByRole('button', { name }), { key: 'Delete' })
+        fireEvent.keyUp(screen.getByRole('button', { name }), {
+          key: 'Delete',
+        })
       })
     await removeAgent(/Equipped by Soldier 11/)
     expect(container.textContent).toContain('1 of 3')
