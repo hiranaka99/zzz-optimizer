@@ -12,7 +12,7 @@ export function useDataManagerEntries<
   E extends Database,
 >(dataManager: DataManagerBase<A, B, C, D, E>) {
   return useSyncExternalStore(
-    useCallback((cb) => dataManager.followAny(() => cb()), [dataManager]),
+    useCallback((cb) => dataManager.followStore(cb), [dataManager]),
     () => dataManager.entries
   )
 }

@@ -452,9 +452,10 @@ it.each([1, 2] as const)(
     )
     expect(summary(target)).toEqual([`Inventory ${slot}`, 1, slot, 1])
     act(() => {
-      preview.swapStorage(target)
+      expect(target.replaceWith(preview, app.result.current.database)).toBe(
+        true
+      )
       setDatabase(index, preview)
-      preview.toExtraLocalDB()
     })
     expect(summary(app.result.current.databases[index])).toEqual([
       'Inventory 4',
@@ -490,6 +491,83 @@ it.each([1, 2] as const)(
     restored.unmount()
   }
 )
+
+it('rejects a replaced slot if the active generation changes during compression', () => {
+  populate(1)
+  const app = openApp()
+  const { database } = app.result.current
+  const { importedDatabase } = database.previewZOOD(
+    database.exportZOOD(),
+    false,
+    false
+  )
+  importedDatabase.dbMeta.set({ name: 'Stale' })
+  const before = localStorage.getItem('zzz_extraDatabase_1')
+  const encode = window.btoa.bind(window)
+  vi.spyOn(window, 'btoa').mockImplementationOnce((text) => {
+    localStorage.setItem('zzz_databaseRevision', 'other-tab')
+    return encode(text)
+  })
+  expect(database.replaceWith(importedDatabase)).toBe(false)
+  app.unmount()
+  expect(localStorage.getItem('zzz_extraDatabase_1')).toBe(before)
+  expect(
+    new ZzzDatabase(1, new DBLocalStorage(localStorage)).dbMeta.get().name
+  ).toBe('Inventory 1')
+})
+
+it('restores the original slot after a replacement backup fails', () => {
+  populate(3)
+  const app = openApp()
+  const { database } = app.result.current
+  const before = database.exportZOOD()
+  const { importedDatabase } = database.previewZOOD(
+    database.exportZOOD(),
+    false,
+    false
+  )
+  importedDatabase.dbMeta.set({ name: 'Not saved' })
+  importedDatabase.discs.clear()
+  const write = Storage.prototype.setItem
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
+    this: Storage,
+    key,
+    value
+  ) {
+    if (key === 'zzz_extraDatabase_3') throw Error('Storage full')
+    write.call(this, key, value)
+  })
+  expect(() => database.replaceWith(importedDatabase)).toThrow('Storage full')
+  expect(database.isActive()).toBe(true)
+  expect(
+    new ZzzDatabase(3, new DBLocalStorage(localStorage)).exportZOOD()
+  ).toEqual(before)
+  app.unmount()
+})
+
+it('swaps slots without rewriting shared equipment and retains both exports', () => {
+  populate(1)
+  const app = openApp()
+  const { database, databases, setDatabase } = app.result.current
+  const next = databases[2]
+  const before = database.exportZOOD()
+  const after = next.exportZOOD()
+  const writes = vi.spyOn(Storage.prototype, 'setItem')
+  const removals = vi.spyOn(Storage.prototype, 'removeItem')
+  act(() => {
+    next.swapStorage(database)
+    setDatabase(2, next)
+  })
+  app.unmount()
+  for (const key of ['zzz_disc_0', 'zzz_wengine_0', 'zzz_character_Anby']) {
+    expect(removals).not.toHaveBeenCalledWith(key)
+    expect(writes).not.toHaveBeenCalledWith(key, expect.anything())
+  }
+  expect(
+    new ZzzDatabase(3, new DBLocalStorage(localStorage)).exportZOOD()
+  ).toEqual(after)
+  expect(recover(1).exportZOOD()).toEqual(before)
+})
 
 it('switches inventories without opening unrelated slots and retains edits on both sides', () => {
   populate(1)

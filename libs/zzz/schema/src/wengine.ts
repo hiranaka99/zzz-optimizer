@@ -13,6 +13,7 @@ import {
   wengineMaxLevel,
 } from '@genshin-optimizer/zzz/consts'
 import { z } from 'zod'
+import { boundedNumber, isRecord } from './record'
 
 export const wengineBaseSchema = z.object({
   key: zodEnum(allWengineKeys),
@@ -36,7 +37,24 @@ export const wengineSchema = wengineBaseSchema.transform((data) => {
 
 export type IWengine = z.infer<typeof wengineSchema>
 
+const engineKeys = new Set<unknown>(allWengineKeys)
+const locations = new Set<unknown>(allLocationKeys)
+
 export function parseWengine(obj: unknown): IWengine | undefined {
-  const result = wengineSchema.safeParse(obj)
-  return result.success ? result.data : undefined
+  if (!isRecord(obj) || !engineKeys.has(obj['key'])) return undefined
+  const { sanitizedLevel: level, milestone: modification } =
+    validateLevelMilestone(
+      boundedNumber(obj['level'], 1, wengineMaxLevel),
+      boundedNumber(obj['modification'], 0, 5) as MilestoneKey
+    )
+  return {
+    key: obj['key'] as IWengine['key'],
+    level,
+    phase: boundedNumber(obj['phase'], 1, 5) as PhaseKey,
+    modification,
+    location: locations.has(obj['location'])
+      ? (obj['location'] as IWengine['location'])
+      : '',
+    lock: obj['lock'] === true,
+  }
 }

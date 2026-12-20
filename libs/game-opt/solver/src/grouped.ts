@@ -16,15 +16,15 @@ export type DeferredGroup<ID> = {
 
 export function prepareGroups<ID extends string | number>(
   cfg: SolverConfig<ID>,
-  groups: CandidateGroup<ID>[]
+  groups: CandidateGroup<ID>[],
+  preserveArithmetic: boolean
 ) {
   const { minimum } = cfg
-  const normalized = normalizeGroupedInputs(
-    cfg.nodes,
-    cfg.candidates,
-    'q',
-    minimum
-  )
+  // Ordinary set groups have always folded fixed bonuses before reaffining
+  // per slot. Only partitions of a common search need a shared affine basis.
+  const normalized = preserveArithmetic
+    ? normalizeGroupedInputs(cfg.nodes, cfg.candidates, 'q', minimum)
+    : cfg
   // Many partitions share the exact same ID list for a given slot and set.
   const slots = normalized.candidates.map((slot) => ({
     byId: new Map(slot.map((c) => [c.id, c])),

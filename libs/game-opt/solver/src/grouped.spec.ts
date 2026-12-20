@@ -2,6 +2,7 @@
 import {
   cmpGE,
   constant,
+  prod,
   read,
   subscript,
   sum,
@@ -129,6 +130,47 @@ test('rejects overlapping first-slot groups before dispatch can duplicate builds
         setProgress: vi.fn(),
       })
   ).toThrow(/partition/)
+})
+
+test('fixed set bonuses keep the original per-slot rounding of grouped scores', async () => {
+  const messages = captureWorkerMessages()
+  const solver = new Solver({
+    nodes: [
+      prod(
+        cmpGE(read({ q: 'set' }, 'sum'), 1, 0.1, 0),
+        read({ q: 'score' }, 'sum')
+      ),
+    ],
+    minimum: [0],
+    candidates: [
+      [{ id: 0, set: 1, score: 1 }, { id: 1, set: 1 }, { id: 2 }],
+      [
+        { id: 3, score: 5 },
+        { id: 4, score: 4 },
+      ],
+    ],
+    filter: [
+      [
+        [0, 1],
+        [3, 4],
+      ],
+      [[2], [3, 4]],
+    ],
+    groupReadKeys: ['set'],
+    topN: 6,
+    numWorkers: 1,
+    setProgress: vi.fn(),
+  })
+  const [browser] = solver.info.keys()
+  solver.idle(browser)
+  const worker = new SolverWorker(messages.find((m) => m.ty === 'init')!)
+  const batch = messages.find((m) => m.ty === 'add')!
+  worker.add(batch.works, batch.graphs)
+  while (worker.hasWork()) worker.compute()
+  // Applying the multiplier after adding the two slots rounds one ULP higher.
+  expect(worker.builds[0].value).toBe(1 * 0.1 + 5 * 0.1)
+  solver.terminate('cancel')
+  await expect(solver.results).rejects.toBe('cancel')
 })
 
 test('a worker evaluates the best bound first even within a batch', async () => {

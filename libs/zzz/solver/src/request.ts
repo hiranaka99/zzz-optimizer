@@ -40,6 +40,7 @@ export function configFromRequest(
   const cfg = candidateConfig(request, setProgress, filter)
   if (filter) {
     cfg.filter = filter
+    cfg.partitionedFilter = request.allowRainbow
     cfg.groupReadKeys = allDiscSetKeys
   }
   const groups = new Map<string, string[]>()

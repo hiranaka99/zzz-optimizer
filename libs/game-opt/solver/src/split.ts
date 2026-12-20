@@ -17,9 +17,8 @@ export function splitSubwork(
     minimum,
     topN,
     worker.order.ranks,
-    // Both setup paths have already chosen the scoring arithmetic. A split
-    // must not reassociate an expression after a factor becomes constant.
-    true,
+    // A child must keep the arithmetic used for its parent's bounds.
+    worker.preserveArithmetic || !!subwork.reuse,
     subwork.reuse
   )
   ;({ nodes, minimum, candidates } = pruned)

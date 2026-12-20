@@ -197,9 +197,7 @@ export const DiscRowCard = memo(function DiscRowCard({
         locationLabel={`${labels.location} ${slot}`}
         setLocation={(location) => onMove(discId, location)}
         lock={disc.lock}
-        onLockToggle={() =>
-          database.discs.set(discId, ({ lock }) => ({ lock: !lock }))
-        }
+        onLockToggle={() => database.discs.set(discId, { lock: !disc.lock })}
         onEdit={onEdit && (() => onEdit(discId))}
         labels={labels}
       />

@@ -16,6 +16,9 @@ export class DataManager<
   StorageValue,
   ZzzDatabase
 > {
+  get storageKeys() {
+    return this.keys.map((key) => this.toStorageKey(key))
+  }
   override clear() {
     this.database.dbMeta.batchEdits(() => super.clear())
   }
@@ -65,9 +68,14 @@ export class EquipmentDataManager<
   CacheValue extends StorageValue,
   StorageValue extends { location: string },
 > extends DataManager<string, DataKey, CacheValue, StorageValue> {
+  override clear() {
+    this.database.dbMeta.batchEdits(() =>
+      this.database.generatedBuildList.batchRemovals(() => super.clear())
+    )
+  }
   // Frozen gear is replaced on edit. Reuse its canonical JSON across full
   // snapshots and slot switches without retaining removed copies.
-  private readonly serialized = new WeakMap<CacheValue, string>()
+  protected serialized = new WeakMap<CacheValue, string>()
   override saveStorage() {
     const { storage } = this.database
     for (const id of this.keys) {
@@ -109,6 +117,7 @@ export class EquipmentDataManager<
   private readonly identities = new Map<string, symbol>()
   override copyFrom(source: this) {
     super.copyFrom(source)
+    this.serialized = source.serialized
     for (const id of this.identities.keys())
       if (!this.get(id)) this.identities.delete(id)
   }

@@ -21,14 +21,20 @@ export class DataEntryBase<
     database: DatabaseType,
     key: Key,
     init: (database: DatabaseType) => StorageValue,
-    dataKey: Datakey
+    dataKey: Datakey,
+    initial?: CacheValue
   ) {
     this.database = database
     this.key = key
     this.init = init
     this.dataKey = dataKey
+    if (initial !== undefined) {
+      this.data = initial
+      return
+    }
     hydrateRecord(database.storage, this.toStorageKey(), (value) => {
-      const validated = this.validate(value ?? init(database)) ?? init(database)
+      const validated =
+        (value != null ? this.validate(value) : undefined) ?? init(database)
       const cached = this.toCache(validated)
       if (!cached) throw new Error(`Invalid default for ${key}`)
       this.data = deepFreeze(cached)
@@ -36,7 +42,7 @@ export class DataEntryBase<
     })
   }
 
-  listeners: Callback<CacheValue>[] = []
+  private readonly listeners = new Set<Callback<CacheValue>>()
 
   /**
    * Going from cache key to storage key
@@ -108,9 +114,9 @@ export class DataEntryBase<
     this.listeners.forEach((cb) => cb(reason, object as CacheValue))
   }
   follow(callback: Callback<CacheValue>) {
-    this.listeners.push(callback)
+    this.listeners.add(callback)
     return () => {
-      this.listeners = this.listeners.filter((cb) => cb !== callback)
+      this.listeners.delete(callback)
     }
   }
 }

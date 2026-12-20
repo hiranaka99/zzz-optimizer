@@ -64,6 +64,53 @@ it('measures UTF-8 storage after render without allocating blobs or encoded copi
   expect(encode.mock.calls.length).toBe(0)
 })
 
+it('confirms an upload without rewriting unchanged equipment or repeating its backup', async () => {
+  const storage = new DBLocalStorage(localStorage)
+  const db = new ZzzDatabase(1, storage)
+  const id = db.discs.new({
+    setKey: 'FangedMetal',
+    rarity: 'S',
+    level: 0,
+    slotKey: '1',
+    mainStatKey: 'hp',
+    substats: [],
+    location: 'Anby',
+    lock: false,
+    trash: false,
+  })
+  const view = settings()
+  fireEvent.click(screen.getAllByText('Upload')[0])
+  fireEvent.change(screen.getByRole('textbox'), {
+    target: {
+      value: JSON.stringify({
+        ...db.exportZOOD(),
+        dbMeta: { name: 'Updated slot' },
+      }),
+    },
+  })
+  const button = screen.getByText('Update Database').closest('button')!
+  await waitFor(() => expect(button.disabled).toBe(false))
+  const writes = vi.spyOn(Storage.prototype, 'setItem')
+  const removals = vi.spyOn(Storage.prototype, 'removeItem')
+  const reads = vi.spyOn(Storage.prototype, 'getItem')
+  fireEvent.click(button)
+  window.dispatchEvent(new Event('pagehide'))
+  view.unmount()
+  expect(reads).not.toHaveBeenCalledWith('zzz_extraDatabase_1')
+  expect(removals).not.toHaveBeenCalledWith(id)
+  expect(writes).not.toHaveBeenCalledWith(id, expect.anything())
+  expect(
+    writes.mock.calls.filter(([key]) => key === 'zzz_extraDatabase_1')
+  ).toHaveLength(1)
+  const live = new ZzzDatabase(1, storage)
+  expect(live.dbMeta.get().name).toBe('Updated slot')
+  const backup = new ZzzDatabase(
+    1,
+    new SandboxStorage(ZzzDatabase.loadBackup(1))
+  )
+  expect(backup.exportZOOD()).toEqual(live.exportZOOD())
+})
+
 it('previews large file uploads without placing the file in the paste box', async () => {
   settings()
   fireEvent.click(screen.getAllByText('Upload')[0])

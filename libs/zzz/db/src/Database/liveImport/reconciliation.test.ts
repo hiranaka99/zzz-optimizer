@@ -470,6 +470,8 @@ it('rolls back a storage failure without publishing a partial upgrade, removal o
   const before = db.exportZOOD()
   const observed: number[] = []
   db.discs.followAny(() => observed.push(db.wengines.size))
+  const snapshots: number[] = []
+  db.discs.followStore(() => snapshots.push(db.discs.values.length))
   storage.remaining = 3
   expect(db.liveImport.apply(next)).toBe('failed')
   expect(observed).toEqual([])
@@ -478,6 +480,7 @@ it('rolls back a storage failure without publishing a partial upgrade, removal o
   expect(reloaded.exportZOOD()).toEqual(before)
   expect(db.liveImport.apply(next)).toBe('applied')
   expect(observed).toEqual([1, 1])
+  expect(snapshots).toEqual([db.discs.size])
 })
 
 it('does not overwrite a newer saved inventory from another database instance', () => {
@@ -575,6 +578,19 @@ it('keeps links with their slots through swaps, omits them from files and unlink
   expect(new ZzzDatabase(1, db.storage).liveImport.accountId).toBeUndefined()
 })
 
+it('retires all mappings for a cleared inventory in one link write', () => {
+  const { db, choices } = setup()
+  approve(db, choices)
+  const writes = vi.spyOn(db.storage, 'set')
+  db.discs.clear()
+  expect(
+    writes.mock.calls.filter(([key]) => key === 'zzz_liveImport')
+  ).toHaveLength(1)
+  const reloaded = new ZzzDatabase(1, db.storage)
+  expect(reloaded.liveImport.apply(next)).toBe('applied')
+  expect(reloaded.discs.size).toBe(1)
+})
+
 it('never gives a replacement an old mapping when the player deletes and recreates an identical copy', () => {
   const { db, choices, second } = setup()
   approve(db, choices)
@@ -605,7 +621,7 @@ it('keeps the approved slot link through manual file preview and installation wi
   approve(db, choices)
   const file = { ...db.exportZOOD(), liveImport: { accountId: 'untrusted' } }
   const { importedDatabase } = db.previewZOOD(file, true, false)
-  importedDatabase.swapStorage(db)
+  db.replaceWith(importedDatabase)
   const current = new ZzzDatabase(1, importedDatabase.storage)
   expect(current.liveImport.accountId).toBe(snapshot.account.id)
   expect(current.liveImport.apply(next)).toBe('applied')
@@ -759,7 +775,7 @@ it('does not remove a different W-Engine installed with the same local ID by a m
     key: 'LunarPleniluna',
   }))
   const { importedDatabase } = db.previewZOOD(file, true, false)
-  importedDatabase.swapStorage(db)
+  db.replaceWith(importedDatabase)
   const current = new ZzzDatabase(1, importedDatabase.storage)
   expect(current.liveImport.apply({ ...next, wengines: [] })).toBe('applied')
   expect(current.wengines.get(first.wengineId)?.key).toBe('LunarPleniluna')

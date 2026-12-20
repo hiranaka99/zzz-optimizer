@@ -149,7 +149,7 @@ function DataCard({ index, summary }: { index: number; summary: SlotSummary }) {
   const onSwap = () => {
     if (current || !mainDB.isCurrent()) return
     const database = databases[index]
-    database.swapStorage(mainDB)
+    if (!database.swapStorage(mainDB)) return
     setDatabase(index, database)
   }
 

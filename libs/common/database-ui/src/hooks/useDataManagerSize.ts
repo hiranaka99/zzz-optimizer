@@ -12,13 +12,7 @@ export function useDataManagerSize<
   E extends Database,
 >(manager: DataManagerBase<A, B, C, D, E>) {
   return useSyncExternalStore(
-    useCallback(
-      (notify) =>
-        manager.followAny((_key, reason) => {
-          if (reason === 'new' || reason === 'remove') notify()
-        }),
-      [manager]
-    ),
+    useCallback((cb) => manager.followStore(cb), [manager]),
     () => manager.size
   )
 }

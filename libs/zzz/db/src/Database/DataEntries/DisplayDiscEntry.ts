@@ -63,12 +63,13 @@ export class DisplayDiscEntry extends DataEntry<
   IDisplayDisc,
   IDisplayDisc
 > {
-  constructor(database: ZzzDatabase) {
+  constructor(database: ZzzDatabase, initial?: IDisplayDisc) {
     super(
       database,
       'display_disc',
       () => displayDiscSchema.parse({}),
-      'display_disc'
+      'display_disc',
+      initial
     )
   }
   override validate(obj: unknown): IDisplayDisc | undefined {

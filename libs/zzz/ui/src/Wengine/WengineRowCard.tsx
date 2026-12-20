@@ -211,9 +211,7 @@ export const WengineRowCard = memo(function WengineRowCard({
         locationLabel={copyLabel(labels.owner)}
         setLocation={(location) => onMove(wengineId, location)}
         lock={lock}
-        onLockToggle={() =>
-          database.wengines.set(wengineId, ({ lock }) => ({ lock: !lock }))
-        }
+        onLockToggle={() => database.wengines.set(wengineId, { lock: !lock })}
         onEdit={onEdit && (() => onEdit(wengineId))}
         labels={{
           edit: copyLabel(labels.edit),
