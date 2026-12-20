@@ -139,7 +139,7 @@ The following checks use temporary browser contexts.
 - `locales` visits Home and every main route in English and German. It checks for missing local resources, HTTP requests for bundled navigation strings and duplicate release requests on returning Home.
 - `payload` records successful JavaScript responses in a fresh context for each route. It reports Home including release notes, followed by the additional files requested through each route's ready marker, including dynamic imports. The byte counts use the local files, with gzip level 6 applied separately to each file. It also counts attempts to overwrite an identical stored Drive Disc.
 - `wengines` jumps to the final equipment card and checks Tab and Shift+Tab through the previous Edit button, the final name button and the owner field. It assigns Anby with the keyboard, checks the lock button’s pressed state before and after a phone resize, then opens the editor. It reopens the selection modal and verifies that the search survived.
-- `backup` downloads at least 2 MB of JSON, restores it in a fresh browser context, reloads and compares disc IDs, stats, W-Engines and teams. It checks that an uploaded file stays out of the paste field.
+- `backup` downloads at least 2 MB of JSON, restores it in a fresh browser context, reloads and compares disc IDs, stats, agents, W-Engines, teams and a saved build with all six disc references. It checks that an uploaded file stays out of the paste field.
 
 Run `node tools/scripts/measure-startup.mjs --check` to test the production dependency graph and detect accidental inclusion of a synthetic build environment value. Compare the entry graph and the graph including Home separately so deferring the Home route cannot hide a larger landing page.
 
