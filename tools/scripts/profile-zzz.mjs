@@ -6,6 +6,7 @@ import { resolve, sep } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { SandboxStorage } from '@genshin-optimizer/common/database'
 import { compressToB64Gzip } from '@genshin-optimizer/common/util'
+import { allSpecialtyKeys } from '@genshin-optimizer/zzz/consts'
 import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import {
   maxedDevWengine,
@@ -47,15 +48,27 @@ function fixture(count) {
         db.saveStorage()
         return Object.fromEntries(db.storage.entries)
       }
-      for (let i = 0; i < count + (index === 1 ? 0 : index); i++)
-        db.discs.new(randomDevDisc())
+      for (let i = 0; i < count + (index === 1 ? 0 : index); i++) {
+        const disc = randomDevDisc()
+        // Make four, five and six copies possible even in a small search.
+        if (mode === 'partitioned' && i % 3 === 0)
+          disc.setKey = 'BranchBladeSong'
+        db.discs.new(disc)
+      }
       // Isolate inventory interactions from inactive database hydration.
       if (mode === 'inventory' || mode === 'scroll' || mode === 'filters') {
         db.saveStorage()
         return Object.fromEntries(db.storage.entries)
       }
       db.chars.getOrCreate('Anby')
-      db.wengines.new({ ...maxedDevWengine('HellfireGears'), location: 'Anby' })
+      db.wengines.new({
+        ...maxedDevWengine('HellfireGears'),
+        location: 'Anby',
+      })
+      if (mode === 'partitioned') {
+        db.wengines.new(maxedDevWengine('HellfireGears'))
+        db.wengines.new(maxedDevWengine('DemaraBatteryMarkII'))
+      }
       db.teams.getOrCreate('Anby')
       db.teams.setFrame0('Anby', {
         ref: {
@@ -134,7 +147,10 @@ async function createPage(browser, data, locale) {
     process.exitCode = 1
   })
   await p.addInitScript(() => {
-    window.timings = { long: [], workers: 0, stopped: 0 }
+    window.resetTimings = () => {
+      window.timings = { long: [], workers: 0, created: 0, stopped: 0 }
+    }
+    window.resetTimings()
     new PerformanceObserver((l) =>
       timings.long.push(
         ...l
@@ -146,7 +162,7 @@ async function createPage(browser, data, locale) {
     window.Worker = class extends Worker {
       constructor(...args) {
         super(...args)
-        timings.workers++
+        timings.created++
 
         this.addEventListener('message', ({ data: m }) => {
           if (m.ty === 'progress') {
@@ -155,6 +171,11 @@ async function createPage(browser, data, locale) {
           }
           if (m.ty === 'err') timings.error = m.msg
         })
+      }
+      postMessage(message, ...args) {
+        // An idle worker receives another init without a constructor call.
+        if (message.ty === 'init') timings.workers++
+        super.postMessage(message, ...args)
       }
       terminate() {
         timings.stopped++
@@ -455,8 +476,13 @@ async function measureFilters(browser) {
       ([key, value]) =>
         key.startsWith('zzz_disc_') && JSON.parse(value).slotKey === '1'
     ).length
-    const filtered = page.getByText(`${matches} of ${count}`, { exact: true })
-    await page.getByRole('button', { name: 'Slot 1', exact: true }).click()
+    const filtered = page.getByRole('status').filter({
+      hasText: new RegExp(`^${matches} of ${count} discs$`),
+    })
+    await page
+      .getByRole('group', { name: 'Slot', exact: true })
+      .getByRole('button', { name: 'Slot 1', exact: true })
+      .click()
     await filtered.waitFor()
 
     const results = []
@@ -499,7 +525,7 @@ async function measureRoute(browser, route) {
         text.includes(`Seed ${seed.zzz_dbIndex}`) &&
           text.includes(`Discs\n${count}\n`) &&
           text.includes('W-Engines\n1') &&
-          text.includes('Roadmap'),
+          text.includes('Quick Links'),
         text.slice(0, 150)
       )
       out.block = await p.evaluate(() =>
@@ -537,7 +563,7 @@ async function measureRoute(browser, route) {
       out.drawer = (await ready(p, 'Disc Filter')) - at
       await closePanel(p)
       at = await clickAt(p, 'Duplicates')
-      out.duplicates = (await ready(p, 'Show Duplicates')) - at
+      out.duplicates = (await ready(p, 'Duplicate discs')) - at
       await closePanel(p)
       at = await clickAt(p, 'Add disc')
       out.editor = (await ready(p, 'Upload Screenshot')) - at
@@ -553,6 +579,12 @@ async function measureSearch(browser) {
 
   const cfg = JSON.parse(data.zzz_optConfig_0)
   if (mode === 'rainbow') cfg.allowRainbow = true
+  if (mode === 'partitioned') {
+    cfg.allowRainbow = true
+    cfg.setFilter4 = ['BranchBladeSong']
+    cfg.optWengine = true
+    cfg.wEngineTypes = allSpecialtyKeys
+  }
   data.zzz_optConfig_0 = JSON.stringify(cfg)
   const p = await open(browser, '#/optimize', data)
   try {
@@ -593,17 +625,16 @@ async function measureSearch(browser) {
       await go.click()
       await p.waitForFunction(() => timings.workers > 0)
       await button(/^cancel$/i).evaluate((b) => b.click())
-      await p.waitForFunction(() => timings.stopped === timings.workers)
+      await p.waitForFunction(() => timings.stopped === timings.created)
       edit.cancel = await p.evaluate(() => timings.terminated - timings.cancel)
       assert.equal(await p.evaluate(() => timings.saved), undefined)
     }
 
     const results = []
     let rankedIds
+    let warm = 0
     for (let i = 0; i < repeats; i++) {
-      await p.evaluate(() => {
-        window.timings = { long: [], workers: 0, stopped: 0 }
-      })
+      await p.evaluate(() => window.resetTimings())
       await go.click()
       await p.waitForFunction(() => timings.saved || timings.error, null, {
         timeout: 90000,
@@ -611,19 +642,25 @@ async function measureSearch(browser) {
       const t = await p.evaluate(() => timings)
       assert(!t.error, t.error)
       if (workers) assert.equal(t.workers, Number(workers))
-      assert.equal(t.stopped, t.workers)
+      assert.equal(t.workers, warm + t.created, 'Idle workers were not reused')
+      warm = t.workers - t.stopped
+      assert(warm >= 0)
       assert.equal(t.result.length, 5)
       const scores = t.result.map((b) => b.value)
       assert.deepEqual(
         scores,
         [...scores].sort((a, b) => b - a)
       )
-      assert.equal(
-        new Set(t.result.map((b) => JSON.stringify(b.discIds))).size,
-        5
+      const ids = t.result.map((build) =>
+        cfg.optWengine ? [build.wengineId, build.discIds] : build.discIds
       )
+      assert.equal(new Set(ids.map((id) => JSON.stringify(id))).size, 5)
       for (const build of t.result) {
-        assert.equal(build.wengineId, 'zzz_wengine_0')
+        if (cfg.optWengine)
+          assert(
+            data[build.wengineId] && build.wengineId.startsWith('zzz_wengine_')
+          )
+        else assert.equal(build.wengineId, 'zzz_wengine_0')
         const sets = {}
         for (const [slot, id] of Object.entries(build.discIds)) {
           const disc = JSON.parse(data[id])
@@ -632,17 +669,21 @@ async function measureSearch(browser) {
         }
         if (!cfg.allowRainbow)
           assert.deepEqual(Object.values(sets).sort(), [2, 4])
+        if (mode === 'partitioned') assert(sets.BranchBladeSong >= 4)
       }
-      const ids = t.result.map((build) => build.discIds)
       if (results.length) {
         assert.deepEqual(results[0].scores, scores)
         assert.deepEqual(rankedIds, ids)
       } else {
         rankedIds = ids
-        console.log('Ranked disc IDs', JSON.stringify(ids))
+        console.log(
+          cfg.optWengine ? 'Ranked equipment IDs' : 'Ranked disc IDs',
+          JSON.stringify(ids)
+        )
       }
       const out = {
         workers: t.workers,
+        created: t.created,
         ready: t.ready - t.start,
         progress: t.progress - t.start,
         saved: t.saved - t.start,
@@ -678,6 +719,7 @@ async function main() {
       'payload',
       'grouped',
       'rainbow',
+      'partitioned',
       'inventory',
       'scroll',
       'filters',
