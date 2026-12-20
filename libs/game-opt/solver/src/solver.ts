@@ -18,6 +18,8 @@ export interface SolverConfig<ID> {
   setProgress: (_: Progress) => void
   /** One list of eligible IDs per slot in each group. Omit for unrestricted work. */
   filter?: CandidateGroup<ID>[]
+  /** Filter partitions an unrestricted search, whose arithmetic must be shared. */
+  partitionedFilter?: boolean
   /** Disjoint partition of slot zero, which must be unrestricted in each filter group. */
   firstSlotGroups?: readonly (readonly ID[])[]
   /** Reads to specialize using their group ranges. */
@@ -70,6 +72,7 @@ export class Solver<ID extends string | number> {
     if (!Number.isSafeInteger(numWorkers) || numWorkers < 1)
       throw new RangeError('Worker count must be a positive integer')
 
+    const preserveArithmetic = !!(cfg.firstSlotGroups || cfg.partitionedFilter)
     const {
       nodes,
       minimum,
@@ -80,7 +83,8 @@ export class Solver<ID extends string | number> {
     } = cfg.filter || cfg.firstSlotGroups
       ? prepareGroups(
           cfg,
-          cfg.filter ?? [cfg.candidates.map((slot) => slot.map((c) => c.id))]
+          cfg.filter ?? [cfg.candidates.map((slot) => slot.map((c) => c.id))],
+          preserveArithmetic
         )
       : prepareUnrestricted(cfg, buildOrder(cfg.candidates))
     let parallelism = 0
@@ -169,7 +173,14 @@ export class Solver<ID extends string | number> {
             this.terminate(e)
           }
         }
-        postMsg(worker, { ty: 'init', nodes, minimum, candidates, topN })
+        postMsg(worker, {
+          ty: 'init',
+          nodes,
+          minimum,
+          candidates,
+          topN,
+          preserveArithmetic,
+        })
       }
     } catch (e) {
       this.terminate(e)
