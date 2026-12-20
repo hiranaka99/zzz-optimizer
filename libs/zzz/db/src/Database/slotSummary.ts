@@ -1,4 +1,5 @@
 import type { ZzzDatabase } from './Database'
+import { slotAccount } from './liveImport/link'
 
 export type SlotSummary = {
   accountId?: string | undefined
@@ -49,7 +50,10 @@ export function getSlotSummary(
           (n) => Number.isSafeInteger(n) && n >= 0
         )
       )
-        return summary
+        return {
+          ...summary,
+          accountId: slotAccount(index + 1, true) ?? undefined,
+        }
     } catch {
       // A damaged summary can be regenerated from its inventory.
     }

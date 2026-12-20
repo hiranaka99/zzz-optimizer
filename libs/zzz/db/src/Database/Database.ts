@@ -26,7 +26,7 @@ import { TeamDataManager } from './DataManagers/TeamDataManager'
 import { WengineDataManager } from './DataManagers/WengineDataManager'
 import type { ImportResult } from './exim'
 import { newImportResult } from './exim'
-import { linkKey } from './liveImport/commit'
+import { linkKey, withSlotAccount } from './liveImport/link'
 import { LiveImport } from './liveImport/reconciliation'
 import { currentDBVersion, migrateStorage, migrateZOOD } from './migrate'
 import { saveSlotSummary } from './slotSummary'
@@ -401,6 +401,8 @@ export class ZzzDatabase extends Database {
     for (const manager of this.dataManagers)
       for (const key of manager.storageKeys) if (!(key in snapshot)) write(key)
     if (!(linkKey in snapshot)) write(linkKey)
+    for (const key of this.liveImport.removalKeys)
+      if (!(key in snapshot)) write(key)
     for (const key in snapshot) write(key, snapshot[key])
 
     write(orderKey, next.recordOrder(storage))
@@ -474,8 +476,14 @@ export class ZzzDatabase extends Database {
     if (!this.isCurrent() || !other.isCurrent()) return false
     const undo: (() => void)[] = []
     try {
-      this.writeDiff(other, theirs, undo)
-      other.writeDiff(this, mine, undo)
+      const live =
+        this.storage instanceof DBLocalStorage ? this.storage : other.storage
+      withSlotAccount(live, this.dbIndex, this.liveImport.accountId, () =>
+        withSlotAccount(live, other.dbIndex, other.liveImport.accountId, () => {
+          this.writeDiff(other, theirs, undo)
+          other.writeDiff(this, mine, undo)
+        })
+      )
     } catch (error) {
       for (const restore of undo.reverse()) restore()
       throw error
@@ -601,7 +609,12 @@ export class ZzzDatabase extends Database {
     this.saveBackup(compressed)
   }
   private saveBackup(compressed: string) {
-    localStorage.setItem(backupKey(this.dbIndex), compressed)
+    withSlotAccount(
+      new DBLocalStorage(localStorage),
+      this.dbIndex,
+      this.liveImport.accountId,
+      () => localStorage.setItem(backupKey(this.dbIndex), compressed)
+    )
     if (displayKey(this.dbIndex) in localStorage)
       localStorage.removeItem(displayKey(this.dbIndex))
     if (this.pendingKey in localStorage)

@@ -1,4 +1,5 @@
-import type { LiveImportPreview } from '@genshin-optimizer/zzz/db'
+import { shallowCompareObj } from '@genshin-optimizer/common/util'
+import { type LiveImportPreview, slotAccount } from '@genshin-optimizer/zzz/db'
 import {
   createContext,
   type ReactNode,
@@ -6,6 +7,8 @@ import {
   useEffect,
   useEffectEvent,
   useLayoutEffect,
+  useMemo,
+  useReducer,
   useRef,
   useState,
 } from 'react'
@@ -16,6 +19,9 @@ import { isLiveImportOrigin } from './wire'
 // localStorage is origin-scoped. Keep the opt-in outside slot data and backups.
 const preference = 'zzzLiveImportEnabled'
 type ImportState = LiveImportState & {
+  // While live, only the verified account is displayed. The latest full
+  // inventory stays in the socket state for catch-up after a slot switch.
+  liveAccountId?: string
   linkedSlot?: number
   problem?: 'failed' | 'stale'
 }
@@ -55,7 +61,11 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
   const supported = isLiveImportOrigin(window.origin)
   const { database, databases } = useDatabaseContext()
   const [enabled, setEnabled] = useState(isLiveImportEnabled)
-  const [state, setState] = useState<ImportState>({ status: 'connecting' })
+  const [state, setState] = useReducer(
+    (previous: ImportState, next: ImportState) =>
+      shallowCompareObj(previous, next) ? previous : next,
+    { status: 'connecting' }
+  )
   const latest = useRef<LiveImportState>(state)
   useLayoutEffect(() => {
     database.liveImportEnabled = isLiveImportEnabled
@@ -76,42 +86,44 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
       window.removeEventListener('pageshow', refresh)
     }
   }, [supported])
-  function isActive() {
-    return (
-      enabled &&
-      database.isActive() &&
-      localStorage.getItem(preference) === 'true'
-    )
-  }
-  function linkedDatabase(accountId: string) {
-    if (database.liveImport.accountId === accountId) return database
-    // Reading a lazy slot initializes it and can create a backup. Only open
-    // existing slots, and check the actual link rather than the summary cache.
-    for (const index of databases.keys()) {
-      if (
-        index + 1 === database.dbIndex ||
-        !(`zzz_extraDatabase_${index + 1}` in localStorage)
+  const { isActive, linkedSlot } = useMemo(() => {
+    function isActive() {
+      return (
+        enabled &&
+        database.isActive() &&
+        localStorage.getItem(preference) === 'true'
       )
-        continue
-      const slot = databases[index]
-      if (slot.liveImport.accountId === accountId) return slot
     }
-    return undefined
-  }
+    function linkedSlot(accountId: string) {
+      if (database.liveImport.accountId === accountId) return database.dbIndex
+      for (const index of databases.keys()) {
+        const slot = index + 1
+        if (slot === database.dbIndex) continue
+        const linked = slotAccount(slot)
+        if (linked === null) return null
+        if (linked === accountId) return slot
+      }
+      return undefined
+    }
+    return { isActive, linkedSlot }
+  }, [enabled, database, databases])
   const receive = useEffectEvent((next: LiveImportState) => {
     latest.current = next
     const { snapshot } = next
     if (!snapshot) return setState(next)
     if (!isActive()) return setState({ status: 'paused', problem: 'stale' })
-    const linked = linkedDatabase(snapshot.account.id)
-    if (linked && linked !== database)
+    const linked = linkedSlot(snapshot.account.id)
+    if (linked === null)
+      return setState({ status: 'paused', problem: 'failed' })
+    if (linked && linked !== database.dbIndex)
       return setState({
         status: 'paused',
         snapshot,
-        linkedSlot: linked.dbIndex,
+        linkedSlot: linked,
       })
     if (!database.liveImport.accountId) return setState(next)
-    if (linked !== database) return setState({ status: 'paused', snapshot })
+    if (linked !== database.dbIndex)
+      return setState({ status: 'paused', snapshot })
     const result = database.liveImport.apply(
       snapshot,
       undefined,
@@ -119,7 +131,7 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
     )
     if (result === 'invalid') return setState({ status: 'invalidMessage' })
     if (result === 'applied' || result === 'duplicate')
-      return setState({ status: 'live', snapshot })
+      return setState({ status: 'live', liveAccountId: snapshot.account.id })
     setState({
       status: 'paused',
       snapshot,
@@ -129,47 +141,53 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
   // Wait for the new slot's backup and cross-tab listeners before catching
   // up. The tab that initiated a swap can itself be on standby.
   useEffect(() => {
-    if (enabled && latest.current.snapshot) receive(latest.current)
-  }, [databases, enabled])
+    if (!enabled || !database.isActive()) return
+    // Backfill pre-index slots once before the socket delivers any inventory.
+    for (const index of databases.keys())
+      if (index + 1 !== database.dbIndex) slotAccount(index + 1, true)
+    if (latest.current.snapshot) receive(latest.current)
+  }, [database, databases, enabled])
   useEffect(() => {
     if (enabled) return connectLiveImport(window.origin, receive)
     receive({ status: 'connecting' })
     return
   }, [enabled])
 
-  function toggle(next: boolean) {
-    if (!supported) return
-    if (next) localStorage.setItem(preference, 'true')
-    else localStorage.removeItem(preference)
-    setEnabled(next)
-  }
-  const confirm: LiveImportContextValue['confirm'] = (review) => {
-    const { snapshot } = state
-    // A socket event may have retired this review before React renders the
-    // new state. The database also checks the preview and local inventory.
-    if (
-      !snapshot ||
-      latest.current.snapshot !== snapshot ||
-      !isActive() ||
-      database.dbIndex !== review.slot ||
-      linkedDatabase(snapshot.account.id)
-    )
-      return 'changed'
-    const result = database.liveImport.apply(snapshot, review)
-    if (result === 'invalid') return 'invalidMessage'
-    if (result === 'failed') return 'failed'
-    if (result !== 'applied') return 'changed'
-    setState({ status: 'live', snapshot })
-    return 'applied'
-  }
-  const value: LiveImportContextValue = enabled
-    ? { ...state, enabled, setEnabled: toggle, confirm }
-    : {
-        status: supported ? 'off' : 'unsupported',
-        enabled,
-        setEnabled: toggle,
-        confirm,
-      }
+  const value = useMemo<LiveImportContextValue>(() => {
+    function toggle(next: boolean) {
+      if (!supported) return
+      if (next) localStorage.setItem(preference, 'true')
+      else localStorage.removeItem(preference)
+      setEnabled(next)
+    }
+    const confirm: LiveImportContextValue['confirm'] = (review) => {
+      const { snapshot } = state
+      // A socket event may have retired this review before React renders the
+      // new state. The database also checks the preview and local inventory.
+      if (
+        !snapshot ||
+        latest.current.snapshot !== snapshot ||
+        !isActive() ||
+        database.dbIndex !== review.slot ||
+        linkedSlot(snapshot.account.id) !== undefined
+      )
+        return 'changed'
+      const result = database.liveImport.apply(snapshot, review)
+      if (result === 'invalid') return 'invalidMessage'
+      if (result === 'failed') return 'failed'
+      if (result !== 'applied') return 'changed'
+      setState({ status: 'live', liveAccountId: snapshot.account.id })
+      return 'applied'
+    }
+    return enabled
+      ? { ...state, enabled, setEnabled: toggle, confirm }
+      : {
+          status: supported ? 'off' : 'unsupported',
+          enabled,
+          setEnabled: toggle,
+          confirm,
+        }
+  }, [enabled, supported, state, isActive, database, linkedSlot])
   return (
     <LiveImportContext.Provider value={value}>
       <InventoryAccess
