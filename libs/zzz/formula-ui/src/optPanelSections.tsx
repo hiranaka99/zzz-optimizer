@@ -4,9 +4,9 @@ import ExpandLessIcon from '@mui/icons-material/ExpandLess'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import { Box, IconButton, ListSubheader } from '@mui/material'
 import type { ReactNode } from 'react'
-import {
-  type OptFieldSectionKey,
-  type OptPanelSectionKey,
+import type {
+  OptFieldSectionKey,
+  OptPanelSectionKey,
   useOptCategoryCollapse,
 } from './hooks/useOptCategoryCollapse'
 
@@ -54,12 +54,13 @@ export function OptTalentSheetSectionHeader({
 
 export function OptCollapsibleSectionHeader({
   sectionKey,
+  collapse,
   children,
 }: {
+  collapse: ReturnType<typeof useOptCategoryCollapse>
   sectionKey: OptFieldSectionKey
   children: ReactNode
 }) {
-  const collapse = useOptCategoryCollapse()
   const collapsed = collapse?.isCollapsed(sectionKey) ?? false
 
   if (!collapse) {
@@ -119,13 +120,15 @@ export function OptCollapsibleSectionHeader({
 
 export function OptPanelSectionHeader({
   section,
+  collapse,
   children,
 }: {
+  collapse: ReturnType<typeof useOptCategoryCollapse>
   section: OptPanelSectionKey
   children: ReactNode
 }) {
   return (
-    <OptCollapsibleSectionHeader sectionKey={section}>
+    <OptCollapsibleSectionHeader sectionKey={section} collapse={collapse}>
       {children}
     </OptCollapsibleSectionHeader>
   )

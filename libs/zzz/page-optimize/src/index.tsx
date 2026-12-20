@@ -27,15 +27,11 @@ import {
   useTeamSlice,
 } from '@genshin-optimizer/zzz/db-ui'
 import { ValidatedTeams } from '@genshin-optimizer/zzz/db-ui/validated-teams'
-import {
-  getConditional,
-  isMember,
-  isSheet,
-  type Tag,
-} from '@genshin-optimizer/zzz/formula'
+import type { Tag } from '@genshin-optimizer/zzz/formula'
 import {
   CharCalcProvider,
   ResolvedOptTargetProvider,
+  useSetFrameConditionals,
 } from '@genshin-optimizer/zzz/formula-ui'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import {
@@ -186,32 +182,50 @@ function SetupJumpRow({ keys }: { keys: string[] }) {
   const { t } = useTranslation('page_optimize')
   const theme = useTheme()
   const compact = useMediaQuery(theme.breakpoints.down('lg'))
-  const [visible, setVisible] = useState<string[]>(keys.slice(0, 1))
+  const [visible, setVisible] = useState(() => keys.slice(0, 1))
   useEffect(() => {
     if (typeof IntersectionObserver === 'undefined') return
     const root = document.documentElement
-    let observer: IntersectionObserver
+    let observer: IntersectionObserver | undefined
+    let margin: string | undefined
+    let sections: (HTMLElement | null)[] = []
     const observeSections = () => {
-      observer?.disconnect()
       const style = getComputedStyle(root)
       const barBottom =
         Number.parseFloat(style.getPropertyValue('--zo-header-h') || '0') +
         Number.parseFloat(style.getPropertyValue('--zo-commandbar-h') || '0')
+      const rootMargin = `-${barBottom + 24}px 0px -24px`
+      const targets = keys.map((key) =>
+        document.getElementById(setupSectionId(key))
+      )
+      if (
+        rootMargin === margin &&
+        targets.every((target, i) => sections[i] === target)
+      )
+        return
+      observer?.disconnect()
+      margin = rootMargin
+      sections = targets
       const onScreen = new Set<string>()
-      observer = new IntersectionObserver(
+      const current = new IntersectionObserver(
         (entries) => {
+          if (current !== observer) return
           for (const { target, isIntersecting } of entries) {
             if (isIntersecting) onScreen.add(target.id)
             else onScreen.delete(target.id)
           }
-          setVisible(keys.filter((key) => onScreen.has(setupSectionId(key))))
+          const next = keys.filter((key) => onScreen.has(setupSectionId(key)))
+          setVisible((previous) =>
+            previous.length === next.length &&
+            previous.every((key, i) => key === next[i])
+              ? previous
+              : next
+          )
         },
-        { rootMargin: `-${barBottom + 24}px 0px -24px` }
+        { rootMargin }
       )
-      for (const key of keys) {
-        const section = document.getElementById(setupSectionId(key))
-        if (section) observer.observe(section)
-      }
+      observer = current
+      for (const section of sections) if (section) current.observe(section)
     }
     observeSections()
     // Columns can remount sections, and sticky bar heights change on wrap.
@@ -221,7 +235,8 @@ function SetupJumpRow({ keys }: { keys: string[] }) {
     changes.observe(root, { attributeFilter: ['style'] })
     return () => {
       changes.disconnect()
-      observer.disconnect()
+      observer?.disconnect()
+      observer = undefined
     }
   }, [keys])
   if (compact) return <SetupSectionPicker keys={keys} visible={visible} />
@@ -415,30 +430,11 @@ function OptimizeWorkspace() {
     }
   }, [charList])
 
+  const setConditionals = useSetFrameConditionals(characterKey)
   const setConditional = useCallback<SetConditionalFunc>(
-    (
-      sheet: string,
-      condKey: string,
-      src: string,
-      dst: string | null,
-      condValue: number
-    ) => {
-      if (!isSheet(sheet) || !isMember(src) || !(dst === null || isMember(dst)))
-        return
-      const cond = getConditional(sheet, condKey)
-      if (!cond) return
-
-      database.teams.setFrameConditional(
-        characterKey,
-        0,
-        sheet,
-        condKey,
-        src,
-        dst,
-        condValue
-      )
-    },
-    [characterKey, database.teams]
+    (sheet, condKey, src, dst, condValue) =>
+      setConditionals([{ sheet, condKey, src, dst, condValue }]),
+    [setConditionals]
   )
   const tag = useMemo<Tag>(
     () => ({

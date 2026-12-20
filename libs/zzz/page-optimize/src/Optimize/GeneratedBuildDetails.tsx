@@ -2,13 +2,11 @@ import { getUnitStr, valueString } from '@genshin-optimizer/common/util'
 import type { Calculator } from '@genshin-optimizer/game-opt/engine'
 import { CompareCalcContext } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { GeneratedBuild } from '@genshin-optimizer/zzz/db'
-import { useCharacterContext, useTeam } from '@genshin-optimizer/zzz/db-ui'
 import {
-  CharCalcProvider,
+  BuildCalcProvider,
   CharStatsDisplay,
   dimReadForDisplay,
   TagTitle,
-  useCharCatalogRows,
   useResolvedOptTarget,
   useZzzCalcContext,
 } from '@genshin-optimizer/zzz/formula-ui'
@@ -16,10 +14,10 @@ import { EquipGrid } from '@genshin-optimizer/zzz/ui'
 import ExpandLessIcon from '@mui/icons-material/ExpandLess'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import { Box, Button, Stack, Typography } from '@mui/material'
-import { useId, useState } from 'react'
+import { memo, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-export function GeneratedBuildDetails({
+export const GeneratedBuildDetails = memo(function GeneratedBuildDetails({
   build,
   number,
 }: {
@@ -27,17 +25,10 @@ export function GeneratedBuildDetails({
   number: number
 }) {
   const { t } = useTranslation('page_optimize')
-  const character = useCharacterContext()!
-  const team = useTeam(character.key)!
   const equipped = useZzzCalcContext()
   const [showSheet, setShowSheet] = useState(false)
   return (
-    <CharCalcProvider
-      character={character}
-      team={team}
-      discIds={build.discIds}
-      wengineId={build.wengineId}
-    >
+    <BuildCalcProvider discIds={build.discIds} wengineId={build.wengineId}>
       <Stack spacing={1} sx={{ overflowWrap: 'anywhere' }}>
         <ChangedStats equipped={equipped} />
         <Button
@@ -57,21 +48,20 @@ export function GeneratedBuildDetails({
         )}
         <EquipGrid discIds={build.discIds} wengineId={build.wengineId} />
       </Stack>
-    </CharCalcProvider>
+    </BuildCalcProvider>
   )
-}
+})
 
-function ChangedStats({
+const ChangedStats = memo(function ChangedStats({
   equipped,
 }: {
   equipped: ReturnType<typeof useZzzCalcContext>
 }) {
   const { t } = useTranslation('page_optimize')
   const titleId = useId()
-  const character = useCharacterContext()!
   const calc = useZzzCalcContext()
-  const { ref } = useResolvedOptTarget()
-  const { statRows } = useCharCatalogRows(character.key, calc)
+  // Only the full sheet needs build-specific skill and W-Engine listings.
+  const { ref, statRows } = useResolvedOptTarget()
   if (!equipped || !calc) return null
 
   const changes = statRows.flatMap((row) => {
@@ -123,4 +113,4 @@ function ChangedStats({
       </Box>
     </Box>
   )
-}
+})

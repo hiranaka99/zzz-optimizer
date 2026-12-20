@@ -62,6 +62,8 @@ function VisitedPanel({
   return <Box hidden={!active}>{children}</Box>
 }
 
+const buildsHeading = <SectionHeading title="builds" />
+
 export function CharacterOptDisplay({
   tab,
   sectionKeys,
@@ -85,7 +87,7 @@ export function CharacterOptDisplay({
           <Stack spacing={1}>
             <Optimize
               active={tab === 'optimize'}
-              buildsHeading={<SectionHeading title="builds" />}
+              buildsHeading={buildsHeading}
               targetRef={targetRef}
             />
           </Stack>
@@ -137,6 +139,7 @@ const CharacterSection = memo(function CharacterSection({
     setCharacterKey(characterKey)
   }, [characterKey])
 
+  const closeEditor = useCallback(() => setCharacterKey(undefined), [])
   const sectionContent = useMemo<
     Record<string, [content: ReactNode, titleAdornment?: ReactNode]>
   >(
@@ -167,10 +170,7 @@ const CharacterSection = memo(function CharacterSection({
 
   return (
     <>
-      <CharacterEditor
-        characterKey={editorKey}
-        onClose={() => setCharacterKey(undefined)}
-      />
+      <CharacterEditor characterKey={editorKey} onClose={closeEditor} />
       <Box
         {...statHighlightScope}
         sx={{

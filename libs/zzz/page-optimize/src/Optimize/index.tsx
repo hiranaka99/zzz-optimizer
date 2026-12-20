@@ -429,24 +429,22 @@ function OptimizeWrapper({ active, buildsHeading, targetRef }: OptimizeProps) {
         {buildsHeading}
         <EquipConfirmation list={generatedBuildList} />
         {current && <SearchSummary {...completion} />}
-        {(!ref || target) && (
-          <GeneratedBuildsDisplay
-            current={current}
-            generatedBuildList={generatedBuildList}
-            emptyState={
-              current && !completion.count ? (
-                <NoMatchingBuilds discFilters={discFilters} />
-              ) : (
-                runStatus === 'idle' &&
-                !current && (
-                  <Typography aria-live="polite">
-                    {t(missingInput ? 'beforeSearch' : 'readyToSearch')}
-                  </Typography>
-                )
-              )
-            }
-          />
-        )}
+        {(!ref || target) &&
+          (generatedBuildList?.builds.length ? (
+            <GeneratedBuildsDisplay
+              current={current}
+              generatedBuildList={generatedBuildList}
+            />
+          ) : current && !completion.count ? (
+            <NoMatchingBuilds discFilters={discFilters} />
+          ) : (
+            runStatus === 'idle' &&
+            !current && (
+              <Typography aria-live="polite">
+                {t(missingInput ? 'beforeSearch' : 'readyToSearch')}
+              </Typography>
+            )
+          ))}
       </TabContent>
     </>
   )

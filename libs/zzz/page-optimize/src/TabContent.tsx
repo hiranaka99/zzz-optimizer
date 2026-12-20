@@ -9,6 +9,7 @@ import {
 } from '@genshin-optimizer/zzz/db-ui'
 import {
   ResolvedOptTargetContext,
+  TeamEntriesContext,
   useResolvedOptTarget,
 } from '@genshin-optimizer/zzz/formula-ui'
 import { Activity, memo, type ReactNode, useContext } from 'react'
@@ -22,6 +23,7 @@ export function TabContent({
   active: boolean
   children: ReactNode
 }) {
+  const shared = useContext(TeamEntriesContext)
   const calc = useContext(CalcContext)
   const character = useContext(CharacterContext)
   const config = useContext(OptConfigContext)
@@ -31,19 +33,21 @@ export function TabContent({
   return (
     <Activity mode={active ? 'visible' : 'hidden'}>
       <VisibleContent active={active}>
-        <CalcContext.Provider value={calc}>
-          <FormulaTextCacheContext.Provider value={cache}>
-            <ConditionalValuesContext.Provider value={conditionals}>
-              <ResolvedOptTargetContext.Provider value={target}>
-                <OptConfigContext.Provider value={config}>
-                  <CharacterContext.Provider value={character}>
-                    {children}
-                  </CharacterContext.Provider>
-                </OptConfigContext.Provider>
-              </ResolvedOptTargetContext.Provider>
-            </ConditionalValuesContext.Provider>
-          </FormulaTextCacheContext.Provider>
-        </CalcContext.Provider>
+        <TeamEntriesContext.Provider value={shared}>
+          <CalcContext.Provider value={calc}>
+            <FormulaTextCacheContext.Provider value={cache}>
+              <ConditionalValuesContext.Provider value={conditionals}>
+                <ResolvedOptTargetContext.Provider value={target}>
+                  <OptConfigContext.Provider value={config}>
+                    <CharacterContext.Provider value={character}>
+                      {children}
+                    </CharacterContext.Provider>
+                  </OptConfigContext.Provider>
+                </ResolvedOptTargetContext.Provider>
+              </ConditionalValuesContext.Provider>
+            </FormulaTextCacheContext.Provider>
+          </CalcContext.Provider>
+        </TeamEntriesContext.Provider>
       </VisibleContent>
     </Activity>
   )

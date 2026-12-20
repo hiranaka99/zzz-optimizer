@@ -1,11 +1,11 @@
-import { Fragment, type ReactNode } from 'react'
+import { Fragment, memo, type ReactNode } from 'react'
 import type { CatalogJoinedRow } from './catalogListing'
 import type { TalentSheetElementKey } from './char/consts'
 import type { useOptCategoryCollapse } from './hooks/useOptCategoryCollapse'
 import { OptPanelSectionHeader } from './optPanelSections'
 import { OptTargetCategorySectionHeader } from './optTargetDisplay'
 
-export function OptFormulaSections({
+export const OptFormulaSections = memo(function OptFormulaSections({
   statRows,
   otherRows,
   categorySections,
@@ -23,23 +23,30 @@ export function OptFormulaSections({
 }) {
   return (
     <>
-      <OptPanelSectionHeader section="stats">Stats</OptPanelSectionHeader>
+      <OptPanelSectionHeader collapse={collapse} section="stats">
+        Stats
+      </OptPanelSectionHeader>
       {!(collapse?.isCollapsed('stats') ?? false) &&
         statRows.map((row) => renderRow(row))}
       {otherRows.length > 0 && (
         <>
-          <OptPanelSectionHeader section="other">Other</OptPanelSectionHeader>
+          <OptPanelSectionHeader collapse={collapse} section="other">
+            Other
+          </OptPanelSectionHeader>
           {!(collapse?.isCollapsed('other') ?? false) &&
             otherRows.map((row) => renderRow(row))}
         </>
       )}
       {categorySections.map(({ category, rows }) => (
         <Fragment key={category}>
-          <OptTargetCategorySectionHeader category={category} />
+          <OptTargetCategorySectionHeader
+            collapse={collapse}
+            category={category}
+          />
           {!(collapse?.isCollapsed(category) ?? false) &&
             rows.map((row) => renderRow(row))}
         </Fragment>
       ))}
     </>
   )
-}
+})

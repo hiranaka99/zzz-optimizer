@@ -477,41 +477,42 @@ export class TeamDataManager extends DataManager<
     dst: Dst,
     condValue: number
   ) {
-    if (isSharedConditional(sheet, condKey)) {
-      src = teamKey
-      dst = null
-    }
-    this.set(teamKey, (team) => {
-      const frames = [...team.frames]
-      const frame = frames[frameIndex]
-      if (!frame) return false
+    this.setFrameConditionals(teamKey, frameIndex, [
+      { sheet, condKey, src, dst, condValue },
+    ])
+  }
 
+  /** Validate and publish only the final frame, including legacy destination clears. */
+  setFrameConditionals(
+    teamKey: CharacterKey,
+    frameIndex: number,
+    updates: readonly TeamConditional[]
+  ) {
+    this.set(teamKey, (team) => {
+      const frame = team.frames[frameIndex]
+      if (!frame) return false
       const conditionals = [...frame.conditionals]
-      const condIndex = conditionals.findIndex(
-        (c) =>
-          c.condKey === condKey &&
-          c.sheet === sheet &&
-          c.src === src &&
-          c.dst === dst
-      )
-      if (condIndex === -1) {
-        conditionals.push({ sheet, src, dst, condKey, condValue })
-      } else {
-        const cond = conditionals[condIndex]
-        if (
-          cond.sheet === sheet &&
-          cond.src === src &&
-          cond.dst === dst &&
-          cond.condKey === condKey &&
-          cond.condValue === condValue
+      let changed = false
+      for (let { sheet, condKey, src, dst, condValue } of updates) {
+        if (isSharedConditional(sheet, condKey)) {
+          src = teamKey
+          dst = null
+        }
+        const index = conditionals.findIndex(
+          (c) =>
+            c.sheet === sheet &&
+            c.condKey === condKey &&
+            c.src === src &&
+            c.dst === dst
         )
-          return false
-        cond.sheet = sheet
-        cond.src = src
-        cond.dst = dst
-        cond.condKey = condKey
-        cond.condValue = condValue
+        if ((conditionals[index]?.condValue ?? 0) === condValue) continue
+        changed = true
+        const row = { sheet, src, dst, condKey, condValue }
+        if (index < 0) conditionals.push(row)
+        else conditionals[index] = row
       }
+      if (!changed) return false
+      const frames = [...team.frames]
       frames[frameIndex] = { ...frame, conditionals }
       return { frames }
     })

@@ -15,7 +15,7 @@ const frameTarget = (team: Team) => getTeamFrame0(team).ref
 /** Keep the saved identity, but only offer a search tag for a live dimension. */
 function useFrameTarget(team: Team) {
   const raw = useTeamSlice(team, frameTarget)
-  const { rows } = useCharCatalogRows(
+  const { rows, statRows } = useCharCatalogRows(
     getMainCharacterKey(team),
     useZzzCalcContext()
   )
@@ -25,13 +25,14 @@ function useFrameTarget(team: Team) {
       looked && rows.find(({ entry }) => sameFormula(entry, looked.ref))
     const live = row && dimReadForDisplay(row, looked.ref.dim, looked.ref)
     return {
+      statRows,
       ref: looked?.ref,
       tag: live?.tag,
       entry: looked?.entry,
       calcRead: live?.read,
       dims: row ? [...row.reads.keys()] : [],
     }
-  }, [raw, rows])
+  }, [raw, rows, statRows])
 }
 
 export const ResolvedOptTargetContext = createContext<ReturnType<

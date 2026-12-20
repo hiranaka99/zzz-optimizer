@@ -20,7 +20,7 @@ export function discGroup({
   return `${setKey}:${slotKey}:${rarity}:${mainStatKey}`
 }
 
-function statsChanged(old: IDisc, disc: IDisc) {
+export function discStatsChanged(old: IDisc, disc: IDisc) {
   return (
     discGroup(old) !== discGroup(disc) ||
     old.level !== disc.level ||
@@ -118,7 +118,7 @@ export class DiscDataManager extends EquipmentDataManager<
         this.editorCandidates = undefined
       else if (!old) this.editorCandidates(disc).add(id)
     }
-    if (this.copyIds && (!old || statsChanged(old, disc)))
+    if (this.copyIds && (!old || discStatsChanged(old, disc)))
       this.copyIds = undefined
     super.cache(id, disc)
   }
@@ -186,7 +186,11 @@ export class DiscDataManager extends EquipmentDataManager<
           slotKey,
           prevDisc?.id ?? ''
         )
-    } else if (oldDisc && newDisc.location && statsChanged(oldDisc, newDisc))
+    } else if (
+      oldDisc &&
+      newDisc.location &&
+      discStatsChanged(oldDisc, newDisc)
+    )
       this.database.chars.triggerCharacter(newDisc.location, 'update')
   }
   override deCache(disc: ICachedDisc): IDisc {

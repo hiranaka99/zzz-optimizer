@@ -165,7 +165,7 @@ export function StatFilterDisplay({
           setTargetisMax={(isMax) => setTargetisMax(i, isMax)}
           setDisabled={(disabled) => setTargetDisabled(i, disabled)}
           disabled={disabled}
-          key={JSON.stringify(statFilter.tag) + i}
+          key={`${statFilter.tag.q}:${statFilter.tag.qt}:${statFilter.tag.attribute}:${i}`}
         />
       ))}
       <InitialStatDropdown onSelect={newTarget} disabled={disabled} />

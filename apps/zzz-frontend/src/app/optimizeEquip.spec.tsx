@@ -5,6 +5,7 @@ import {
 } from '@genshin-optimizer/zzz/consts'
 import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import initial from '@genshin-optimizer/zzz/db/liveImport/examples/01-initial-connection.json'
+import { theme } from '@genshin-optimizer/zzz/theme'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
@@ -78,6 +79,43 @@ async function openBuild(transfer = false) {
 function equip() {
   fireEvent.click(screen.getByRole('button', { name: 'Equip build 1' }))
 }
+
+it('keeps saved build buttons idle during filter edits and reviews the current owner', async () => {
+  const { database, discIds, wengineId } = setupBuild()
+  const config = database.optConfigs.keys[0]
+  database.optConfigs.newOrSetGeneratedBuildList(config, {
+    buildDate: 1,
+    builds: [{ discIds, wengineId, value: 42 }],
+  })
+  const rendered = vi.fn()
+  await renderOptimize(database, true, {
+    ...theme,
+    components: {
+      ...theme.components,
+      MuiButton: {
+        styleOverrides: {
+          root: ({ ownerState }) => {
+            if (ownerState.children === 'Review') rendered()
+            return {}
+          },
+        },
+      },
+    },
+  })
+  expect(rendered).toHaveBeenCalled()
+  rendered.mockClear()
+  act(() => {
+    database.optConfigs.set(config, { optWengine: false })
+  })
+  expect(rendered).not.toHaveBeenCalled()
+  act(() => {
+    database.discs.set(discIds[1], { location: 'Billy' })
+  })
+  fireEvent.click(screen.getByRole('button', { name: /Review build 1/ }))
+  expect(
+    within(await screen.findByRole('dialog')).getByText('Billy')
+  ).toBeTruthy()
+}, 20000)
 
 it('blocks a pending transfer when another tab enables Live Import but keeps search and saved results available', async () => {
   vi.stubGlobal('origin', 'http://localhost:4200')

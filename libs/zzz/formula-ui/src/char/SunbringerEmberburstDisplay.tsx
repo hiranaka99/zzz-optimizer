@@ -33,6 +33,7 @@ import {
 import type { KeyboardEvent, ReactNode } from 'react'
 import { useCallback, useContext, useId, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSetFrameConditionals } from '../hooks/useSetFrameConditionals'
 import { skillSectionFlatIconKey } from '../optPanelSections'
 import { st, trans } from '../util'
 import type { EmbermarkUses } from './sunbringerEmberburst'
@@ -106,7 +107,7 @@ function useConditionalValue(
 export function SunbringerEmberburstDisplay() {
   const { mindscape } = useCharacterContext()!
   const conditionals = useContext(ConditionalValuesContext)
-  const setConditional = useContext(SetConditionalContext)
+  const setConditionals = useSetFrameConditionals(key)
   const { src } = useContext(TagContext)
 
   const filledInputs = useMemo(
@@ -122,10 +123,10 @@ export function SunbringerEmberburstDisplay() {
   )
   const reset = useCallback(
     () =>
-      filledInputs.forEach((input) =>
-        setConditional(input.sheet, input.condKey, input.src, input.dst, 0)
+      setConditionals(
+        filledInputs.map((input) => ({ ...input, condValue: 0 }))
       ),
-    [filledInputs, setConditional]
+    [filledInputs, setConditionals]
   )
 
   return (

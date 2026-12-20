@@ -94,7 +94,7 @@ export function EnemyStatsSection() {
       <DocumentDisplay document={enemyDoc} />
       {enemyStats.map(({ tag, value }, i) => (
         <EnemyStatDisplay
-          key={JSON.stringify(tag) + i}
+          key={`${tag.q}:${tag.attribute}:${i}`}
           tag={tag}
           value={value}
           setValue={(value) => setStat(tag, value, i)}
