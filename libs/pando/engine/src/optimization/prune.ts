@@ -11,7 +11,7 @@ import {
 } from '../node'
 import type { Monotonicity, Range } from '../util'
 import { ArrayMap, assertUnreachable, customOps, isDebug } from '../util'
-import { computeNodeRanges, RangePlan } from './ranges'
+import { computeNodeRanges, RangePlan, type TableScans } from './ranges'
 import { simplify } from './simplify'
 
 const { branching } = calculation
@@ -74,7 +74,7 @@ export function prune<I extends OP, ID>(
     reaffine(state)
     pruneBottom(state, topN, ranks)
   }
-  state.nodes = simplify(state.nodes)
+  state.simplify()
   return state
 }
 
@@ -93,7 +93,8 @@ export class State<I extends OP, ID> implements PruneResult<I, ID> {
     nodes: NumNode<I>[],
     minimum: number[],
     candidates: Candidate<ID>[][],
-    cat: string
+    cat: string,
+    readonly tables: TableScans = new Map()
   ) {
     this.#nodes = nodes
     this.minimum = minimum
@@ -121,6 +122,11 @@ export class State<I extends OP, ID> implements PruneResult<I, ID> {
     this.#nodes = nodes
     this.#nodeRanges = this.#monotonicities = undefined
   }
+  /** Equivalent roots keep the same read monotonicities for work splitting. */
+  simplify() {
+    this.#nodes = simplify(this.#nodes)
+    this.#nodeRanges = undefined
+  }
 
   get candidates(): Candidate<ID>[][] {
     return this.#candidates
@@ -142,7 +148,8 @@ export class State<I extends OP, ID> implements PruneResult<I, ID> {
     return (this.#nodeRanges ??= computeNodeRanges(
       this.nodes,
       this.cat,
-      this.cndRanges
+      this.cndRanges,
+      this.tables
     ))
   }
   get monotonicities(): Monotonicities {
@@ -155,11 +162,15 @@ export class State<I extends OP, ID> implements PruneResult<I, ID> {
 }
 
 /** Remove branches that are never chosen */
-export function pruneBranches<ID>(state: State<OP, ID>) {
+export function pruneBranches<ID>(state: State<OP, ID>, stripZeros = false) {
   const { nodes, nodeRanges } = state
   const result = mapBottomUp(nodes, (n, o) => {
     const r = nodeRanges.get(o)!
     if (r.min === r.max) return o.op === 'const' ? n : constant(r.min)
+    if (stripZeros && n.op === 'sum' && n.x.some(isZero)) {
+      const x = n.x.filter((term) => !isZero(term))
+      return x.length === 1 ? x[0] : { ...n, x }
+    }
     switch (o.op) {
       case 'thres': {
         const [value, threshold] = o.br.map((n) => nodeRanges.get(n)!)
@@ -193,6 +204,10 @@ export function pruneBranches<ID>(state: State<OP, ID>) {
     return n
   })
   state.nodes = result
+}
+
+function isZero(node: AnyNode<OP>) {
+  return node.op === 'const' && node.ex === 0
 }
 
 /**
@@ -230,11 +245,12 @@ export function pruneRange<ID>(state: State<OP, ID>, numReq: number) {
   }
 
   if (!active.length) return true
-  const plan = new RangePlan(active, cat)
+  const plan = new RangePlan(active, cat, state.tables)
   const roots = active.map((n) => plan.indices.get(n)!)
 
   let progress = false
   for (const [i, cnds] of candidates.entries()) {
+    if (cnds.length === 1) continue
     plan.prepare(cndRanges, i)
     const newCnds = cnds.filter((c) => {
       plan.evaluate(c)
@@ -438,16 +454,11 @@ export function reaffine<ID>(state: State<OP, ID>) {
 
 /** Get range assuming any item in `cnds` can be selected */
 export function computeCndRanges<ID>(cnds: Candidate<ID>[]): CndRanges[number] {
-  // CAUTION:
-  // This is the only place where `id` is treated as non-opaque (comparable)
-  // objects. If `c1.id < c2.id` may crash, we have to change the algorithm
-  // or exclude `id` specifically. We don't care if the comparison result is
-  // gibberish, though, so long as it succeeds.
   const result: Record<string, Range> = Object.create(null)
   const counts: Record<string, number> = Object.create(null)
   for (const c of cnds as Candidate[]) {
     for (const key in c) {
-      if (!Object.hasOwn(c, key)) continue
+      if (key === 'id' || !Object.hasOwn(c, key)) continue
       const value = c[key]
       const range = result[key]
       if (!range) {
@@ -501,9 +512,16 @@ function getMonotonicities(
   while (toVisit.length) {
     const { node, inc } = toVisit.pop()!
     switch (node.op) {
-      case 'read':
-        result.set(node.tag[cat]!, mon.get(node)!)
+      case 'read': {
+        // Distinct reads of one stat may only be deduplicated after pruning.
+        const key = node.tag[cat]!
+        const current = result.get(key)
+        if (current) {
+          if (inc) current.dec = false
+          else current.inc = false
+        } else result.set(key, mon.get(node)!)
         break
+      }
       case 'const':
         break
       case 'sum':

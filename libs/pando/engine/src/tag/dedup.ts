@@ -7,67 +7,64 @@ export type DedupTag<V = never> = Leaf<V>
  * are guaranteed to be the same reference.
  */
 export class DedupTags<V = never> {
-  root = new Internal<V>(undefined!)
-  keys: TagMapKeys
+  private readonly buckets = new Map<number, Leaf<V>>()
 
-  constructor(keys: TagMapKeys) {
-    this.keys = keys
-  }
+  constructor(readonly keys: TagMapKeys) {}
 
   /** Object associated with `tag` */
   at(tag: Tag): Leaf<V> {
-    const id = this.keys.get(tag)
-    let cur = this.root
-    for (const word of id) cur = cur.child(word)
-    if (!cur.leaf) cur.leaf = new Leaf(tag, id, this.keys, cur)
-    return cur.leaf
-  }
-}
-
-class Internal<V> {
-  parent: Internal<V>
-  children = new Map<number, Internal<V>>()
-  leaf?: Leaf<V>
-
-  constructor(parent: Internal<V>) {
-    this.parent = parent
+    return this.lookup(this.keys.get(tag), tag)
   }
 
-  child(id: number): Internal<V> {
-    let result = this.children.get(id)
-    if (result) return result
+  overrideTag(base: Leaf<V>, tag: Tag): Leaf<V> {
+    const { keys } = this
+    if (keys.combineIntoScratch(base.id, tag) === keys.tagLen) return base
+    return this.lookup(keys.scratch, tag, base)
+  }
 
-    result = new Internal(this)
-    this.children.set(id, result)
-    return result
+  private lookup(id: TagId, tag: Tag, base?: Leaf<V>): Leaf<V> {
+    // Hash the packed words without allocating a composite key. Always check
+    // the full ID, including on collisions, before reusing a cached result.
+    let hash = 0
+    for (let i = 0; i < id.length; i++) hash = Math.imul(hash ^ id[i], 16777619)
+    const head = this.buckets.get(hash)
+    for (let leaf = head; leaf; leaf = leaf.next) {
+      let i = 0
+      while (i < id.length && leaf.id[i] === id[i]) i++
+      if (i === id.length) return leaf
+    }
+    const leaf = new Leaf(
+      this,
+      base ? id.slice() : id,
+      base ? { ...base.tag, ...tag } : tag,
+      head
+    )
+    this.buckets.set(hash, leaf)
+    return leaf
   }
 }
 
 class Leaf<V> {
   tag: Tag
-  id: TagId
   val?: V
 
-  keys: TagMapKeys
-  internal: Internal<V>
+  get keys() {
+    return this.owner.keys
+  }
 
-  constructor(tag: Tag, id: TagId, keys: TagMapKeys, internal: Internal<V>) {
+  constructor(
+    private readonly owner: DedupTags<V>,
+    readonly id: TagId,
+    tag: Tag,
+    readonly next?: Leaf<V>
+  ) {
     this.tag = {}
     for (const key in tag)
       if (Object.hasOwn(tag, key) && tag[key] != null) this.tag[key] = tag[key]
-    this.id = id
-    this.keys = keys
-    this.internal = internal
   }
 
   /** Object associated with tag `{ ...this.tag, tag }` */
   with(tag: Tag): Leaf<V> {
-    const { keys } = this
-    const { id, firstReplacedByte: first } = keys.combine(this.id, tag)
-    let cur = this.internal
-    for (let i = first; i < keys.tagLen; i++) cur = cur.parent
-    for (let i = first; i < keys.tagLen; i++) cur = cur.child(id[i])
-    if (!cur.leaf) cur.leaf = new Leaf({ ...this.tag, ...tag }, id, keys, cur)
-    return cur.leaf
+    return this.owner.overrideTag(this, tag)
   }
 }

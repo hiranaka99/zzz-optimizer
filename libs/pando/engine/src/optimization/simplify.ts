@@ -4,6 +4,12 @@ import { ArrayMap, assertUnreachable } from '../util'
 
 type OP = Exclude<TaggedOP, 'tag' | 'dtag' | 'vtag'>
 const { arithmetic } = calculation
+const identity = {
+  sum: 0,
+  prod: 1,
+  min: Number.POSITIVE_INFINITY,
+  max: Number.NEGATIVE_INFINITY,
+}
 
 /** Simplify `n` */
 export function simplify<I extends OP>(n: NumNode<I>[]): NumNode<I>[]
@@ -51,13 +57,19 @@ export function combineConst<I extends OP>(n: AnyNode<I>[]): AnyNode<I>[] {
       case 'min':
       case 'max': {
         const constX = n.x.filter((x) => x.op === 'const') as Const<number>[]
-        if (constX.length > 1) {
+        if (constX.length) {
+          if (constX.length === 1 && constX[0].ex !== identity[op]) return n
           const varX = n.x.filter((x) => x.op !== 'const') as NumNode<I>[]
-          const constVal = arithmetic[op](constX.map((x) => x.ex))
+          const constVal =
+            constX.length === 1
+              ? constX[0].ex
+              : arithmetic[op](constX.map((x) => x.ex))
 
           // Vacuous const part; don't add the unnecessary const term
-          if (constVal === arithmetic[op]([]))
-            return { ...n, x: varX } as NumNode<I>
+          if (constVal === identity[op])
+            return varX.length === 1
+              ? varX[0]
+              : ({ ...n, x: varX } as NumNode<I>)
           return { ...n, x: [constant(constVal), ...varX] } as NumNode<I>
         }
       }

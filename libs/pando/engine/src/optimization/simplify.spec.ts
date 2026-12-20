@@ -1,4 +1,4 @@
-import { cmpEq, cmpGE, cmpNE, read, sum } from '../node'
+import { cmpEq, cmpGE, cmpNE, prod, read, sum } from '../node'
 import { combineConst, deduplicate, flatten } from './simplify'
 
 describe('optimization', () => {
@@ -26,6 +26,16 @@ describe('optimization', () => {
       cmpGE(2, 1, read0, read1),
       cmpGE(read1, 1, 3, 3),
     ])
+  })
+  test('removes single identities without changing other operands', () => {
+    const [add, multiply, mixed] = combineConst([
+      sum(0, read0),
+      prod(read1, 1),
+      sum(read1, 0, read0),
+    ])
+    expect(add).toBe(read0)
+    expect(multiply).toBe(read1)
+    expect(mixed).toEqual(sum(read1, read0))
   })
   test('deduplicate', () => {
     const [s0, s1, m0, m1, t0, t0dup, t1, t2] = deduplicate([
