@@ -1,5 +1,4 @@
 import {
-  type AnyTagFree,
   computeCndRanges,
   prune,
   RangePlan,
@@ -90,23 +89,26 @@ function splitCandidates(
   candidates: Candidate[][],
   ranges: ReturnType<typeof computeCndRanges>[]
 ) {
-  // Fix low-cardinality selectors first so pruning can discard whole arms.
-  // A continuous stat used in a threshold should not create hundreds of jobs.
-  const selectors: AnyTagFree[] = []
-  traverse(nodes, (node, visit) => {
-    selectors.push(...node.br)
-    node.x.forEach(visit)
-  })
+  // Only pre-split a discrete selector when fixing it resolves the branch.
+  // Reads buried in a stat formula, or set flags contributed by several
+  // rainbow slots, can remain variable even after fixing one slot.
   const keys = new Set<string>()
-  traverse(selectors, (node, visit) => {
-    if (node.op === 'read') keys.add(node.tag['q']!)
+  traverse(nodes, (node, visit) => {
+    if (node.br.length) {
+      const inputs = node.br.filter((x) => x.op !== 'const')
+      if (inputs.length === 1 && inputs[0].op === 'read')
+        keys.add(inputs[0].tag['q']!)
+    }
     node.x.forEach(visit)
     node.br.forEach(visit)
   })
   for (const key of keys) {
-    for (let slot = 0; slot < ranges.length; ++slot) {
-      const range = ranges[slot][key]
-      if (!range || range.min === range.max) continue
+    const varying = ranges.flatMap((slot, i) =>
+      slot[key] && slot[key].min !== slot[key].max ? [i] : []
+    )
+    if (varying.length === 1) {
+      const slot = varying[0]
+      if (!ranges[slot][key].integer) continue
       const groups = new Map<number, Candidate[]>()
       for (const c of candidates[slot]) {
         const value = c[key] ?? 0

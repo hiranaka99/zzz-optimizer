@@ -1,14 +1,16 @@
 import { type NumTagFree, traverse } from '../node'
 import type { Range } from '../util'
+import { ArrayMap } from '../util'
 import {
   type Candidate,
   dominance,
   pruneBranches,
+  pruneRange,
   reaffine,
   State,
 } from './prune'
 import { RangePlan } from './ranges'
-import { deduplicate } from './simplify'
+import { interner, simplify } from './simplify'
 
 type SlotRanges = Record<string, Range>[]
 
@@ -32,7 +34,7 @@ export function normalizeGroupedInputs<ID>(
 }
 
 /** Fold branches over the eligible union. Only compare replacements within
- * a single eligible list, using directions valid for the entire union. */
+ * a single eligible list, using directions valid for every use of its graph. */
 export function prepareGroupedGraph<ID>(
   input: NumTagFree[],
   candidates: Candidate<ID>[][],
@@ -43,9 +45,18 @@ export function prepareGroupedGraph<ID>(
 ) {
   const global = new State(input, minimum, candidates, cat)
   if (ranges) global.cndRanges = ranges
-  pruneBranches(global, true)
-  // Keep the common arithmetic order when fixed branches disappear.
-  const nodes = deduplicate(global.nodes)
+  pruneBranches(global)
+  const intern = interner<NumTagFree['op']>({ preserveOrder: true })
+  const nodes = simplify(global.nodes, intern)
+  // Filter once over the eligible union, before expanding any partitions.
+  // Retain the original ranges and roots for the workers' rounding order.
+  let feasible = candidates
+  if (!ranges && minimum.length > 1) {
+    const filter = new State(nodes, minimum, candidates, cat, global.tables)
+    filter.cndRanges = global.cndRanges
+    pruneRange(filter, 1)
+    feasible = filter.candidates
+  }
 
   function prepare(graph: NumTagFree[]) {
     const plan = new RangePlan(
@@ -54,8 +65,23 @@ export function prepareGroupedGraph<ID>(
       global.tables
     )
     const outputs = minimum.map((_, i) => plan.indices.get(graph[i])!)
+    let pruneSlot: ReturnType<typeof dominance<ID>> | undefined
     return {
       nodes: graph,
+      get pruneSlot() {
+        if (!pruneSlot) {
+          const state = new State(
+            graph,
+            minimum,
+            candidates,
+            cat,
+            global.tables
+          )
+          state.cndRanges = global.cndRanges
+          pruneSlot = dominance(state)
+        }
+        return pruneSlot
+      },
       upperBound(slots: SlotRanges) {
         plan.prepare(slots)
         plan.evaluate()
@@ -67,6 +93,8 @@ export function prepareGroupedGraph<ID>(
     }
   }
   const base = prepare(nodes)
+  const plans = new ArrayMap<NumTagFree, typeof base>()
+  plans.ref(nodes).value = base
   const active = new Set<string>()
   traverse(nodes, (node, visit) => {
     if (node.op === 'read') {
@@ -107,18 +135,20 @@ export function prepareGroupedGraph<ID>(
       }
       return local
     })
-    pruneBranches(state, true)
-    const graph = prepare(state.nodes)
+    pruneBranches(state)
+    const roots = simplify(state.nodes, intern)
+    const graph = (plans.ref(roots).value ??= prepare(roots))
     cache.set(signature, graph)
     return graph
   }
-  let pruneSlot: ReturnType<typeof dominance<ID>> | undefined
   return {
-    ...base,
+    nodes,
+    upperBound: base.upperBound,
+    feasible,
     ranges: global.cndRanges,
     forGroup,
     get pruneSlot() {
-      return (pruneSlot ??= dominance(global))
+      return base.pruneSlot
     },
   }
 }
