@@ -14,7 +14,7 @@ import {
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz'
 import { Box, Button, Grid, Stack, Tooltip } from '@mui/material'
-import { Suspense, useCallback, useContext, useState } from 'react'
+import { memo, Suspense, useCallback, useContext, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   DiscCardObj,
@@ -31,26 +31,20 @@ const columns = {
   lg: 3,
   xl: 3,
 } as const
-export function EquippedGrid({
-  setWengine,
-  setDisc,
-}: {
+type EquippedGridProps = {
   // set undefined to unequip
   setWengine: (id: string | undefined) => void
-  // set undefined to unequip
+  // set null to unequip
   setDisc: (slotKey: DiscSlotKey, id: string | null) => void
-}) {
-  const { database } = useDatabaseContext()
+}
+
+export function EquippedGrid({ setWengine, setDisc }: EquippedGridProps) {
   const character = useContext(CharacterContext)
   const [discIdToEdit, setDiscIdToEdit] = useState<string | undefined>()
   const [editWengineId, setEditorWengineId] = useState('')
   const onEditWengine = useCallback((id: string) => {
     setEditorWengineId(id)
   }, [])
-  const onEditDisc = useCallback((id: string) => {
-    setDiscIdToEdit(id)
-  }, [])
-
   const wengine = useWengine(character?.equippedWengine)
   const characterType = character
     ? getCharacterMeta(character.key).specialty
@@ -112,32 +106,15 @@ export function EquippedGrid({
           </Box>
           <Box>
             <Grid columns={columns} container spacing={1}>
-              {!!discs &&
-                Object.entries(discs).map(([slotKey, disc]) => (
-                  <Grid key={disc?.id || slotKey} size={1}>
-                    {disc?.id ? (
-                      <DiscCardObj
-                        disc={disc}
-                        extraButtons={
-                          <DiscSwapButtonButton
-                            disc={disc}
-                            slotKey={slotKey}
-                            onChangeId={(id) => setDisc(slotKey, id)}
-                          />
-                        }
-                        onEdit={() => onEditDisc(disc.id)}
-                        onLockToggle={() =>
-                          database.discs.set(disc.id, { lock: !disc.lock })
-                        }
-                      />
-                    ) : (
-                      <DiscSwapCard
-                        slotKey={slotKey}
-                        onChangeId={(id) => setDisc(slotKey, id)}
-                      />
-                    )}
-                  </Grid>
-                ))}
+              {Object.entries(discs).map(([slotKey, disc]) => (
+                <EquippedDiscSlot
+                  key={slotKey}
+                  slotKey={slotKey}
+                  disc={disc}
+                  setDisc={setDisc}
+                  onEdit={setDiscIdToEdit}
+                />
+              ))}
             </Grid>
           </Box>
         </Stack>
@@ -145,6 +122,44 @@ export function EquippedGrid({
     </DiscEditorSnackbarProvider>
   )
 }
+
+// Keep each card and its swap controls stable across unrelated character edits.
+const EquippedDiscSlot = memo(function EquippedDiscSlot({
+  slotKey,
+  disc,
+  setDisc,
+  onEdit,
+}: {
+  slotKey: DiscSlotKey
+  disc?: ICachedDisc
+  setDisc: EquippedGridProps['setDisc']
+  onEdit: (id: string) => void
+}) {
+  const { database } = useDatabaseContext()
+  function change(id: string | null) {
+    setDisc(slotKey, id)
+  }
+  return (
+    <Grid size={1}>
+      {disc?.id ? (
+        <DiscCardObj
+          disc={disc}
+          extraButtons={
+            <DiscSwapButtonButton
+              disc={disc}
+              slotKey={slotKey}
+              onChangeId={change}
+            />
+          }
+          onEdit={() => onEdit(disc.id)}
+          onLockToggle={() => database.discs.set(disc.id, { lock: !disc.lock })}
+        />
+      ) : (
+        <DiscSwapCard slotKey={slotKey} onChangeId={change} />
+      )}
+    </Grid>
+  )
+})
 
 export function WeaponSwapCard({
   wengineId,

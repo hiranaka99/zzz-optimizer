@@ -1,5 +1,9 @@
 import { CardThemed } from '@genshin-optimizer/common/ui'
-import { allSkillKeys, type CharacterKey } from '@genshin-optimizer/zzz/consts'
+import {
+  allSkillKeys,
+  type CharacterKey,
+  type DiscSlotKey,
+} from '@genshin-optimizer/zzz/consts'
 import {
   CharacterContext,
   useCharacter,
@@ -20,7 +24,7 @@ import {
 } from '@genshin-optimizer/zzz/ui'
 import { Box, Button, CardContent, Typography } from '@mui/material'
 import type { TypographyVariant as Variant } from '@mui/material/styles'
-import { useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CharStatsDisplay } from './CharStatsDisplay'
 import { DeleteCharacterButton } from './DeleteCharacterButton'
@@ -65,7 +69,24 @@ export function Content({ onClose }: { onClose?: () => void }) {
   const locked = useInventoryLocked()
   const { database } = useDatabaseContext()
   const character = useCharacterContext()!
-  const { key: characterKey, equippedDiscs, equippedWengine } = character
+  const { key: characterKey } = character
+  const setWengine = useCallback(
+    (id: string | undefined) => {
+      const target = id || database.chars.get(characterKey)?.equippedWengine
+      if (target)
+        database.wengines.set(target, { location: id ? characterKey : '' })
+    },
+    [characterKey, database]
+  )
+  const setDisc = useCallback(
+    (slotKey: DiscSlotKey, id: string | null) => {
+      const target =
+        id || database.chars.get(characterKey)?.equippedDiscs[slotKey]
+      if (target)
+        database.discs.set(target, { location: id ? characterKey : '' })
+    },
+    [characterKey, database]
+  )
   const hasPotential = useMemo(() => {
     return potentials[characterKey].length > 0
   }, [characterKey])
@@ -192,29 +213,7 @@ export function Content({ onClose }: { onClose?: () => void }) {
               ))}
               <CoreDropdown />
             </Box>
-            <EquippedGrid
-              setWengine={(id) => {
-                if (!id) {
-                  equippedWengine &&
-                    database.wengines.set(equippedWengine, { location: '' })
-                } else {
-                  database.wengines.set(id, {
-                    location: characterKey,
-                  })
-                }
-              }}
-              setDisc={(slotKey, id) => {
-                if (!id)
-                  equippedDiscs[slotKey] &&
-                    database.discs.set(equippedDiscs[slotKey], {
-                      location: '',
-                    })
-                else
-                  database.discs.set(id, {
-                    location: characterKey,
-                  })
-              }}
-            />
+            <EquippedGrid setWengine={setWengine} setDisc={setDisc} />
           </Box>
         </Box>
         <CharStatsDisplay />

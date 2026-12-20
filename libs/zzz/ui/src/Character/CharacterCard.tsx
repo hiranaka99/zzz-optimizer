@@ -16,7 +16,10 @@ import type { CharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { ElementIcon } from '@genshin-optimizer/zzz/svgicons/element'
 import { Badge, CardActionArea, Typography } from '@mui/material'
-import type { TypographyVariant as Variant } from '@mui/material/styles'
+import {
+  keyframes,
+  type TypographyVariant as Variant,
+} from '@mui/material/styles'
 import { Box } from '@mui/system'
 import type { ReactNode } from 'react'
 import { memo, useCallback, useId } from 'react'
@@ -34,10 +37,20 @@ export type CharCardConfigProps = {
   scrollingBgSize: string
 }
 
+const defaultCardConfig: CharCardConfigProps = {
+  cardWidth: '100%',
+  charImgWidth: '100%',
+  iconsSize: 1.7,
+  isEditing: false,
+  charNameWidth: '191px',
+  charNameVariant: 'h6',
+  scrollingBgSize: '200px',
+}
+
 export const CharacterCard = memo(function CharacterCard({
   characterKey,
   onClick,
-  charCardConfig,
+  charCardConfig: config = defaultCardConfig,
 }: {
   characterKey: CharacterKey
   onClick?: (characterKey: CharacterKey) => void
@@ -47,17 +60,6 @@ export const CharacterCard = memo(function CharacterCard({
   const name = t(`charNames_gen:${characterKey}`)
   const descriptionId = useId()
   const characterStat = getCharacterMeta(characterKey)
-  const config: CharCardConfigProps = charCardConfig
-    ? charCardConfig
-    : {
-        cardWidth: '100%',
-        charImgWidth: '100%',
-        iconsSize: 1.7,
-        isEditing: false,
-        charNameWidth: '191px',
-        charNameVariant: 'h6' as Variant,
-        scrollingBgSize: '200px',
-      }
   const onClickHandler = useCallback(
     () => characterKey && onClick?.(characterKey),
     [characterKey, onClick]
@@ -122,7 +124,7 @@ const compactCardConfig: CharCardConfigProps = {
  * Character card without the splash art: avatar plus the same icon row as
  * the full card (rarity, name, element, specialty, mindscape, level, skills).
  */
-export function CompactCharacterCard({
+export const CompactCharacterCard = memo(function CompactCharacterCard({
   characterKey,
   onClick,
 }: {
@@ -170,7 +172,7 @@ export function CompactCharacterCard({
       </ConditionalWrapper>
     </ZCard>
   )
-}
+})
 
 function CharImage({
   characterKey,
@@ -427,6 +429,11 @@ function SkillBadge({
   )
 }
 
+const marquee = keyframes({
+  from: { transform: 'translateX(-100%)' },
+  to: { transform: 'translateX(0)' },
+})
+
 function ScrollingBackgroundText({
   characterKey,
   charCardConfig,
@@ -435,16 +442,6 @@ function ScrollingBackgroundText({
   charCardConfig: CharCardConfigProps
 }) {
   const { t } = useTranslation('charNames_gen')
-  const scroll = {
-    animation: 'scroll 16s infinite linear',
-    animationPlayState: 'paused',
-    '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
-    '@keyframes scroll': {
-      '0%': { transform: 'translateX(-100%)' },
-      '100%': { transform: 'translateX(0)' },
-    },
-  } as React.CSSProperties
-
   return (
     <Box
       component="span"
@@ -462,7 +459,9 @@ function ScrollingBackgroundText({
         justifyContent: 'center',
         fontFamily: 'Impact',
         opacity: 0.1,
-        ...scroll,
+        animation: `${marquee} 16s infinite linear`,
+        animationPlayState: 'paused',
+        '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
       }}
     >
       {t(`${characterKey}`)}
