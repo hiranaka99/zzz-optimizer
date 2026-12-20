@@ -18,7 +18,7 @@ On the active database card, choose **Download pre-sync backup**. Use **Upload**
 
 # Testing Live Import across tabs
 
-Run these commands from the repository root with the workspace dependencies installed. Leave ports 4200, 4300 and 23314 free. The test serves a production build on both supported origins and starts a controlled loopback WebSocket server in place of ZZZ-Fetcher. It uses a fresh browser context and the [synthetic contract fixtures](../libs/zzz/db/src/lib/liveImport/examples/).
+Run these commands from the repository root with the workspace dependencies installed. Leave ports 4200 and 4300 free. The test serves a production build on both supported origins and redirects the test browser's ZZZ-Fetcher connection to a controlled loopback WebSocket server on a free port. It uses a fresh browser context and the [synthetic contract fixtures](../libs/zzz/db/src/lib/liveImport/examples/).
 
 ```powershell
 Push-Location apps/zzz-frontend

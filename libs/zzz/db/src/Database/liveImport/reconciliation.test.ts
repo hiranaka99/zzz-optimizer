@@ -390,6 +390,25 @@ it('upgrades an inline link without losing its mappings and stores a small curso
   expect(reloaded.discs.get(second.discId)?.level).toBe(15)
 })
 
+it('rejects malformed remote IDs in legacy links and split mapping records', () => {
+  const { db, choices } = setup()
+  approve(db, choices)
+  const header = db.storage.get('zzz_liveImport')
+  for (const ids of [
+    { 'disc:01': 'zzz_disc_0' },
+    { 'wengine:-2': 'zzz_wengine_1' },
+    { 'disc:100': '' },
+    { 'wengine:1': 42 },
+    { 'unknown:1': 'zzz_disc_0' },
+  ]) {
+    db.storage.set('zzz_liveImport', { ...header, ids })
+    expect(new ZzzDatabase(1, db.storage).liveImport.accountId).toBeUndefined()
+    db.storage.set('zzz_liveImport', header)
+    db.storage.set('zzz_liveImport_ids', ids)
+    expect(new ZzzDatabase(1, db.storage).liveImport.accountId).toBeUndefined()
+  }
+})
+
 const delta = {
   protocolVersion: 1,
   type: 'delta',
