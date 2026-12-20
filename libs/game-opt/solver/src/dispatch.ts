@@ -17,7 +17,7 @@ export function prepareDispatch<ID>(
     lists: new Map<readonly ID[], number[]>(),
   }))
   const graphIds = new Map<NumTagFree[], number>()
-  function queue(works: Work<ID>[], count = remaining) {
+  function makeQueue(works: Work<ID>[], count = remaining) {
     const queue: QueuedWork[] = []
     const share = Math.max(minKeep, count / workerCount)
     for (const work of works) {
@@ -51,7 +51,7 @@ export function prepareDispatch<ID>(
     }
     return queue
   }
-  return { candidates, graphs, queue }
+  return { candidates, graphs, makeQueue }
 }
 
 /** Split a Cartesian product without enumerating builds or copying other slots. */

@@ -70,7 +70,7 @@ export function prepareGroups<ID extends string | number>(
         count: buildCount(ids),
         upperBound,
       }
-      if (graph.nodes !== nodes) work.nodes = graph.nodes
+      if (first || graph.nodes !== nodes) work.nodes = graph.nodes
       works.push(work)
     }
     return works.sort((a, b) => b.upperBound - a.upperBound)
@@ -87,8 +87,14 @@ export function prepareGroups<ID extends string | number>(
 
   // Bound each configuration once over the eligible union. Defer the
   // (potentially thousands of) inner groups until a worker needs them.
+  const unassigned = new Set(slots[0].eligible)
+  for (const list of slots[0].ranges.keys())
+    if (list.length !== unassigned.size || new Set(list).size !== list.length)
+      throw new RangeError('Each filter group must admit the full first slot')
   const perChoice = total / candidates[0].length
   for (const first of cfg.firstSlotGroups) {
+    if (!first.length || first.some((id) => !unassigned.delete(id)))
+      throw new RangeError('First-slot groups must form a disjoint partition')
     const ranges = global.ranges.slice()
     ranges[0] = computeCndRanges(first.map((id) => slots[0].byId.get(id)!))
     const upperBound = global.upperBound(ranges)
@@ -110,6 +116,10 @@ export function prepareGroups<ID extends string | number>(
       },
     })
   }
+  if (unassigned.size)
+    throw new RangeError('First-slot partition is missing candidates')
   deferred.sort((a, b) => b.upperBound - a.upperBound)
-  return { nodes, minimum, candidates, works: [], deferred, total }
+  // Every deferred work item supplies its own graph. Avoid cloning all
+  // configurations' lookup tables into every worker at initialization.
+  return { nodes: [], minimum, candidates, works: [], deferred, total }
 }

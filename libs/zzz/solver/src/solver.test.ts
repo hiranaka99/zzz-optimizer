@@ -51,8 +51,8 @@ import { rainbowFilter } from './filters'
 import {
   type CreateSolverConfigArgs,
   createOptimizeConfig,
-  createSolverConfig,
   createOptimizeRequest,
+  createSolverConfig,
   getEligibleEquipment,
   OptimizeRunner,
 } from './index'
@@ -206,6 +206,30 @@ test.each([1, 4])(
           solver.progress.total
         )
       }
+    }
+    // Only one four-piece target also satisfies the pair filter. Exercise the
+    // coordinator with a live top-N cutoff and a two-sided stat filter.
+    args.setFilter4 = ['SwingJazz', 'HormonePunk']
+    args.setFilter2 = ['HormonePunk']
+    args.statFilters.push({
+      tag: { q: 'atk', qt: 'final' },
+      value: all[20].value,
+      isMax: true,
+    })
+    const reference = await new Solver(createSolverConfig(args)).results
+    expect(reference.length).toBeGreaterThan(5)
+    const runner = new OptimizeRunner()
+    try {
+      const request = createOptimizeRequest({
+        ...args,
+        allowRainbow: true,
+        numOfBuilds: 5,
+      })
+      expect(await runner.run(request, args.setProgress)).toEqual(
+        reference.slice(0, 5)
+      )
+    } finally {
+      runner.terminate()
     }
   }
 )

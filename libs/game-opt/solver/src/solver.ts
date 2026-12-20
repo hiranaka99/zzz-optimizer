@@ -131,17 +131,17 @@ export class Solver<ID extends string | number> {
 
     const workerCount = Math.min(numWorkers, parallelism)
     this.starting = workerCount
-    const { candidates, graphs, queue } = prepareDispatch(
+    const { candidates, graphs, makeQueue } = prepareDispatch(
       original,
       progress.remaining,
       workerCount
     )
     this.graphs = graphs
-    this.works = queue(works)
+    this.works = makeQueue(works)
     this.deferred = deferred.map(({ count, upperBound, expand }) => ({
       count,
       upperBound,
-      expand: (cutoff) => queue(expand(cutoff), count),
+      expand: (cutoff) => makeQueue(expand(cutoff), count),
     }))
     try {
       for (let i = 0; i < workerCount; i++) {

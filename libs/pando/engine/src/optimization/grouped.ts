@@ -38,8 +38,7 @@ export function prepareGroupedGraph<ID>(
   const global = new State(input, minimum, candidates, cat)
   if (ranges) global.cndRanges = ranges
   pruneBranches(global, true)
-  // Keep the original grouping of sums and products until the worker folds
-  // the affine terms. Flattening before that step changes rounding.
+  // Keep the common arithmetic order when fixed branches disappear.
   const nodes = deduplicate(global.nodes)
 
   function prepare(graph: NumTagFree[]) {

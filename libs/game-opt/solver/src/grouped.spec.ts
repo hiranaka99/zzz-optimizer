@@ -57,6 +57,9 @@ test('only the strongest first-slot configuration is dispatched before its cutof
   })
   const [browser] = solver.info.keys()
   solver.idle(browser)
+  // The coordinator owns the table-backed graph. Workers need just the
+  // specialized graphs of the configurations they actually evaluate.
+  expect(messages.find((m) => m.ty === 'init')!.nodes).toEqual([])
   const batch = messages.find((m) => m.ty === 'add')!
   expect(batch.works.map((w) => [w.ids, w.upperBound])).toEqual([
     [[[1, 3], [0]], 6],
@@ -78,6 +81,27 @@ test('only the strongest first-slot configuration is dispatched before its cutof
   )
   expect(solver.progress).toMatchObject({ total: 8, skipped: 4, remaining: 0 })
   expect(await solver.results).toEqual([{ ids: [7, 4], value: 6 }])
+})
+
+test('rejects overlapping first-slot groups before dispatch can duplicate builds', () => {
+  captureWorkerMessages()
+  expect(
+    () =>
+      new Solver({
+        nodes: [read({ q: 'score' }, 'sum')],
+        minimum: [0],
+        candidates: [
+          [
+            { id: 1, score: 2 },
+            { id: 2, score: 1 },
+          ],
+        ],
+        firstSlotGroups: [[1], [1, 2]],
+        topN: 2,
+        numWorkers: 1,
+        setProgress: vi.fn(),
+      })
+  ).toThrow(/partition/)
 })
 
 test('a worker evaluates the best bound first even within a batch', async () => {
