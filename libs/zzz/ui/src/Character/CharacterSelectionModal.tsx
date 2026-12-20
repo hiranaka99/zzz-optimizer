@@ -418,7 +418,7 @@ const SelectionCard = memo(function SelectionCard({
                   {character.mindscape}
                 </span>
               ) : (
-                <SqBadge color="electric">{t('characterEditor.new')}</SqBadge>
+                <SqBadge color="contentZzz">{t('characterEditor.new')}</SqBadge>
               )}
             </span>
           </>

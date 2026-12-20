@@ -341,9 +341,9 @@ Chunky, filled and easy to hit.
 - **Padding:** 16px `CardContent` (8px below `sm`). Headings carry a leading icon at the same optical size as the heading text.
 
 ### Row cards
-`DiscRowCard` (156px tall) and `WengineRowCard` (148px tall) are the compact inventory items. Each is about a third of the height of the full card and keeps its equip, lock and edit actions. Preserve the 44px touch targets on coarse pointers when sizing the W-Engine row.
-- **Surface:** a sunken `ZCard` (`bgt="dark"`) with 8px padding, laid out as a two-column grid.
-- **Art:** an 80px circle ringed 3px in the rank colour. The level sits at the bottom in a small pill of 85% black, 12px bold.
+`DiscRowCard` (176px tall) and `WengineRowCard` (148px tall) keep their equip, lock and edit actions. Preserve the 44px touch targets on coarse pointers when sizing the W-Engine row.
+- **Inventory exception** — Use plain HTML and SVG with shared grid styles so scrolling can mount rows cheaply. Match the sunken `ZCard` (`bgt="dark"`) fill, rim and radius with 8px padding and a two-column grid.
+- **Art** — Use a 56px circle for Drive Discs and an 80px circle for W-Engines. Both have a 3px ring in the rank colour. The level sits at the bottom in a small pill of 85% black, 12px bold.
 - **Text:** the set or engine name in bold, small caption metadata in secondary text, and the main stat in the rank colour. Substats sit in two columns of Body Small with stat icons and tabular values.
 
 ### Game tooltip

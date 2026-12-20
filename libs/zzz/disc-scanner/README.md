@@ -10,12 +10,14 @@ card at 520 pixels. The queue presents results in selection order.
 Opening the upload editor or starting capture warms one OCR worker. Parallel
 scans wait for it to populate IndexedDB before starting more workers, up to
 three in-flight scans and leaving one logical core free where possible.
-A drained scheduler stays warm for three minutes across editor reopens.
+A drained pool stays warm for three minutes across editor reopens.
 Clearing the file queue, closing during a scan or leaving the page terminates
 active workers and cancels pending scans. Stopping capture also releases
 workers unless there is still a file upload queue to process.
-Tesseract exposes a worker only after initialization. If a download finishes
-after cancellation, that worker terminates before receiving any image.
+The [OCR adapter](../ui/src/Disc/DiscEditor/ocrWorker.ts) owns the native
+worker from creation so cancellation also stops a pending download. It uses
+the serial job protocol of the packaged Tesseract.js 7 worker. Check that
+protocol when upgrading the dependency.
 A displayed preview owns its blob URL until it leaves the editor.
 
 The site serves the packaged Tesseract worker and LSTM WASM variants from
@@ -71,8 +73,8 @@ Only the baseline may use offline CDN fixtures. For a build from before #370,
 include `'@tesseract.js-data/eng@1.0.0'` in the npm install above. The paired
 check compares editor fields, warnings and crop dimensions across builds.
 
-- `check.mjs` holds a worker download open, clears the queue, starts a fresh
-  scan, closes during a batch and reopens the editor. It checks ordered
+- `check.mjs` holds worker downloads open and verifies termination on queue
+  clear, editor close and pagehide before releasing the downloads. It checks ordered
   confirmation, invalid capture pause and resume, automatic duplicate handling,
   late permission responses, track shutdown, preview URL revocation, worker
   shutdown and recovery from corrupt input with bitmap decoding disabled.

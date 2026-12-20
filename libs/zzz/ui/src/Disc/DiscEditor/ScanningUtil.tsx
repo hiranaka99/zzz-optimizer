@@ -1,5 +1,5 @@
 import type { OcrTextLine } from '@genshin-optimizer/zzz/disc-scanner'
-import type { Block, Line, Scheduler, Word } from 'tesseract.js'
+import type { Block, Line, Word } from 'tesseract.js'
 
 function contentWordsForLine(line: Line) {
   return line.words?.filter((w) => w.text.trim()) ?? []
@@ -57,68 +57,114 @@ function pageLines(blocks: Block[] | null) {
   )
 }
 
-// Active queues must never cancel each other's jobs. Only a drained scheduler
+// Active queues must never cancel each other's jobs. Only a drained pool
 // can be handed to the next queue, and only for a short idle period.
 const idleMs = 3 * 60_000
-type Batch = {
-  scheduler: Scheduler
-  workers: Set<Promise<void>>
-  pending: number
-  closed: boolean
-  close: () => void
-}
-const batches = new WeakMap<AbortSignal, Batch>()
-let idle: { batch: Batch; timer: ReturnType<typeof setTimeout> } | undefined
-
-export function discardIdleOcr() {
-  if (!idle) return
-  window.removeEventListener('pagehide', discardIdleOcr)
-  clearTimeout(idle.timer)
-  idle.batch.close()
-  idle = undefined
-}
-
 type OcrModule = typeof import('./ocrWorker.js')
+type OcrWorker = ReturnType<OcrModule['createOcrWorker']>
+type Batch = ReturnType<typeof createBatch>
+const batches = new WeakMap<AbortSignal, Batch>()
+let idle:
+  | { batch: Batch; timer: ReturnType<typeof setTimeout>; detach: () => void }
+  | undefined
 
-function takeBatch({ createScheduler, createOcrWorker }: OcrModule): Batch {
-  const batch: Batch = idle?.batch ?? {
-    scheduler: createScheduler(),
-    workers: new Set(),
+function createBatch({ createOcrWorker }: OcrModule) {
+  const controller = new AbortController()
+  const capacity = Math.max(1, (navigator.hardwareConcurrency || 2) - 1)
+  const available: OcrWorker[] = []
+  const waiting: {
+    resolve: (worker: OcrWorker) => void
+    reject: (error: unknown) => void
+  }[] = []
+  let workers = 0
+  let loading = 0
+  function release(worker: OcrWorker) {
+    const next = waiting.shift()
+    if (next) next.resolve(worker)
+    else available.push(worker)
+  }
+  async function start() {
+    workers++
+    loading++
+    try {
+      const worker = createOcrWorker(controller.signal)
+      await worker.ready
+      release(worker)
+      // Only the first worker hydrates the cold language cache. Start
+      // peers for remaining requests after that first worker is ready.
+      if (workers === 1) {
+        const peers = Math.min(capacity - 1, waiting.length)
+        for (let i = 0; i < peers; i++) void start()
+      }
+    } catch (error) {
+      workers--
+      if (!workers) for (const job of waiting.splice(0)) job.reject(error)
+    } finally {
+      loading--
+    }
+  }
+  void start()
+  return {
     pending: 0,
-    closed: false,
+    signal: controller.signal,
+    get loading() {
+      return loading
+    },
     close() {
-      batch.closed = true
-      void batch.scheduler.terminate()
+      controller.abort()
+      for (const job of waiting.splice(0)) job.reject(controller.signal.reason)
+    },
+    async recognize(png: ArrayBuffer) {
+      const worker =
+        available.pop() ??
+        (await new Promise<OcrWorker>((resolve, reject) => {
+          waiting.push({ resolve, reject })
+          if (!workers || (workers > loading && workers < capacity))
+            void start()
+        }))
+      try {
+        return await worker.recognize(png)
+      } finally {
+        release(worker)
+      }
     },
   }
-  clearTimeout(idle?.timer)
-  idle = undefined
+}
+
+function takeIdle() {
+  if (!idle) return
+  const { batch, timer, detach } = idle
+  clearTimeout(timer)
+  detach()
   window.removeEventListener('pagehide', discardIdleOcr)
-  if (!batch.workers.size) addWorker(batch, createOcrWorker)
+  idle = undefined
   return batch
 }
 
-function addWorker(batch: Batch, create: OcrModule['createOcrWorker']) {
-  const ready = create().then((worker) => {
-    // Tesseract only exposes a worker once initialization finishes.
-    if (batch.closed) void worker.terminate()
-    else batch.scheduler.addWorker(worker)
-  })
-  batch.workers.add(ready)
-  // Allow the next scan to retry a failed worker download.
-  void ready.catch(() => batch.workers.delete(ready))
+export function discardIdleOcr() {
+  takeIdle()?.close()
 }
 
-function keepWarm(batch: Batch) {
+function keepWarm(batch: Batch, signal: AbortSignal) {
   discardIdleOcr()
-  idle = { batch, timer: setTimeout(discardIdleOcr, idleMs) }
+  // Closing an idle editor can retain initialized workers, never a download.
+  const cancelWarmup = () => {
+    if (batch.loading) discardIdleOcr()
+  }
+  signal.addEventListener('abort', cancelWarmup, { once: true })
+  idle = {
+    batch,
+    timer: setTimeout(discardIdleOcr, idleMs),
+    detach: () => signal.removeEventListener('abort', cancelWarmup),
+  }
   window.addEventListener('pagehide', discardIdleOcr, { once: true })
 }
 
 export function prewarmOcr(signal: AbortSignal) {
   void import('./ocrWorker.js')
     .then((ocr) => {
-      if (!signal.aborted && !batches.has(signal)) keepWarm(takeBatch(ocr))
+      if (!signal.aborted && !batches.has(signal))
+        keepWarm(takeIdle() ?? createBatch(ocr), signal)
     })
     .catch(() => {
       // An actual scan can retry loading this optional chunk.
@@ -131,27 +177,15 @@ export async function linesFromImage(
 ): Promise<OcrTextLine[]> {
   const ocr = await import('./ocrWorker.js')
   signal.throwIfAborted()
-  const batch = batches.get(signal) ?? takeBatch(ocr)
+  const batch = batches.get(signal) ?? takeIdle() ?? createBatch(ocr)
   if (!batch.pending) {
     signal.addEventListener('abort', batch.close, { once: true })
     batches.set(signal, batch)
   }
   batch.pending++
   try {
-    // The first worker populates IndexedDB before any peers start.
-    await Promise.any(batch.workers)
-    signal.throwIfAborted()
-    const capacity = Math.max(1, (navigator.hardwareConcurrency || 2) - 1)
-    if (batch.workers.size < Math.min(batch.pending, capacity))
-      addWorker(batch, ocr.createOcrWorker)
-    const rec = await batch.scheduler.addJob(
-      'recognize',
-      // Tesseract accepts a byte array in the browser, typed as Node Buffer.
-      new Uint8Array(png) as Buffer,
-      {},
-      { text: false, blocks: true }
-    )
-    return pageLines(rec.data.blocks)
+    const rec = await batch.recognize(png)
+    return pageLines(rec.blocks)
       .map((line) => {
         const contentWords = contentWordsForLine(line)
         const { x, y, width, height } = lineBoxFromWords(line)
@@ -169,7 +203,7 @@ export async function linesFromImage(
     if (--batch.pending === 0) {
       signal.removeEventListener('abort', batch.close)
       batches.delete(signal)
-      if (!batch.closed) keepWarm(batch)
+      if (!batch.signal.aborted) keepWarm(batch, signal)
     }
   }
 }

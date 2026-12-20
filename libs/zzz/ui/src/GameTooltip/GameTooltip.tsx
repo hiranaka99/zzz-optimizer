@@ -14,6 +14,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react'
@@ -65,6 +66,34 @@ export type TooltipWrapperProps = {
   sx?: SxProps<Theme>
 }
 
+// One timer per tooltip surface. A virtualized grid can remove its trigger
+// without a pointerout, and a pending trigger may disappear before it opens.
+export function useTooltipAnchor<T extends HTMLElement>() {
+  const [anchor, setAnchor] = useState<T | null>(null)
+  const timer = useRef<number | undefined>(undefined)
+  const cancel = useCallback(() => window.clearTimeout(timer.current), [])
+  useEffect(() => cancel, [cancel])
+  useLayoutEffect(() => {
+    if (anchor && !anchor.isConnected) setAnchor(null)
+  })
+  function schedule(callback: () => void, delay: number) {
+    cancel()
+    timer.current = window.setTimeout(callback, delay)
+  }
+  function show(target: T, delay: number) {
+    if (anchor === target) return cancel()
+    schedule(() => {
+      if (target.isConnected && !target.closest('[aria-hidden="true"]'))
+        setAnchor(target)
+    }, delay)
+  }
+  function dismiss() {
+    cancel()
+    setAnchor(null)
+  }
+  return { anchor, setAnchor, show, dismiss, cancel, schedule }
+}
+
 /**
  * Hover tooltip for in-game text (Mindscapes, skills, W-Engines, Disc sets).
  * It waits a beat before opening so sweeping the pointer across a row of
@@ -83,15 +112,17 @@ export function GameTooltip({
     | { title: (target: HTMLElement) => ReactNode; targetSelector: string }
   )) {
   const id = useId()
-  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
-  const timer = useRef<number | undefined>(undefined)
+  const {
+    anchor,
+    show: scheduleOpen,
+    dismiss: close,
+    cancel,
+    schedule,
+  } = useTooltipAnchor<HTMLElement>()
   const suppressed = useRef<HTMLElement | null>(null)
   // Filtering can remove a trigger without sending a pointerout.
   const targets = targetSelector ? children : null
-  useEffect(() => {
-    if (anchor && !anchor.isConnected) setAnchor(null)
-    return () => window.clearTimeout(timer.current)
-  }, [targets, anchor])
+  useEffect(() => cancel, [targets, anchor, cancel])
 
   // A catalog can share this timer and surface across all of its buttons.
   function trigger(event: SyntheticEvent<HTMLDivElement>) {
@@ -103,21 +134,12 @@ export function GameTooltip({
   }
   function show(target: HTMLElement | null, touch = false) {
     if (!target || suppressed.current === target) return
-    window.clearTimeout(timer.current)
-    if (anchor === target) return
     const delay = Date.now() - lastDismissed < 800 ? 150 : enterDelay
-    timer.current = window.setTimeout(
-      () => {
-        if (target.isConnected && !target.closest('[aria-hidden="true"]'))
-          setAnchor(target)
-      },
-      touch ? 700 + delay : delay
-    )
+    scheduleOpen(target, touch ? 700 + delay : delay)
   }
   function dismiss() {
-    window.clearTimeout(timer.current)
     if (anchor) lastDismissed = Date.now()
-    setAnchor(null)
+    close()
   }
   return (
     <Box
@@ -141,12 +163,9 @@ export function GameTooltip({
         )
           return
         suppressed.current = null
-        window.clearTimeout(timer.current)
         if (anchor)
-          timer.current = window.setTimeout(
-            dismiss,
-            event.pointerType === 'touch' ? 1500 : 150
-          )
+          schedule(dismiss, event.pointerType === 'touch' ? 1500 : 150)
+        else cancel()
       }}
       onFocus={(event) => {
         if (event.target.matches(':focus-visible')) show(trigger(event))
@@ -170,7 +189,7 @@ export function GameTooltip({
           placement={placement}
           title={typeof title === 'function' ? title(anchor) : title}
           onClose={dismiss}
-          onContentEnter={() => window.clearTimeout(timer.current)}
+          onContentEnter={cancel}
         >
           <span hidden />
         </TooltipSurface>

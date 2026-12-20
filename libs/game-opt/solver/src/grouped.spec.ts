@@ -29,6 +29,14 @@ function captureWorkerMessages() {
   return messages
 }
 
+function computeBatch(messages: Command[]) {
+  const worker = new SolverWorker(messages.find((m) => m.ty === 'init')!)
+  const batch = messages.find((m) => m.ty === 'add')!
+  worker.add(batch.works, batch.graphs)
+  while (worker.hasWork()) worker.compute()
+  return worker
+}
+
 test('shared buckets shrink before dispatch, without losing a weaker choice required by another group', async () => {
   const messages = captureWorkerMessages()
   const slot = Array.from({ length: 500 }, (_, id) => ({ id, score: id }))
@@ -54,11 +62,8 @@ test('shared buckets shrink before dispatch, without losing a weaker choice requ
   const [browser] = solver.info.keys()
   solver.idle(browser)
   const init = messages.find((m) => m.ty === 'init')!
-  const batch = messages.find((m) => m.ty === 'add')!
+  const worker = computeBatch(messages)
   expect(init.candidates[0].map((c) => c['score'])).toEqual([0, 498, 499])
-  const worker = new SolverWorker(init)
-  worker.add(batch.works, batch.graphs)
-  while (worker.hasWork()) worker.compute()
   expect(worker.builds).toEqual([
     { ids: [0, 2], value: 1000 },
     { ids: [2, 0], value: 499 },
@@ -100,10 +105,7 @@ test('set-specific DEF and Anomaly Mastery bonuses only constrain replacements i
   expect(solver.progress).toMatchObject({ total: 9, remaining: 5, skipped: 4 })
   const [browser] = solver.info.keys()
   solver.idle(browser)
-  const batch = messages.find((m) => m.ty === 'add')!
-  const worker = new SolverWorker(messages.find((m) => m.ty === 'init')!)
-  worker.add(batch.works, batch.graphs)
-  while (worker.hasWork()) worker.compute()
+  const worker = computeBatch(messages)
   expect(worker.builds).toEqual([{ ids: [1, 1], value: 6 }])
   solver.terminate('cancel')
   await expect(solver.results).rejects.toBe('cancel')
@@ -189,10 +191,7 @@ test('a deferred configuration can dispatch a newly pruned disc list after worke
   const [browser] = solver.info.keys()
   solver.idle(browser)
   expect(solver.progress).toMatchObject({ total: 4, remaining: 1, skipped: 3 })
-  const worker = new SolverWorker(messages.find((m) => m.ty === 'init')!)
-  const batch = messages.find((m) => m.ty === 'add')!
-  worker.add(batch.works, batch.graphs)
-  while (worker.hasWork()) worker.compute()
+  const worker = computeBatch(messages)
   expect(worker.builds).toEqual([{ ids: [0, 1], value: 9 }])
   solver.terminate('cancel')
   await expect(solver.results).rejects.toBe('cancel')
@@ -314,10 +313,7 @@ test.each([1, 6])(
     })
     const [browser] = solver.info.keys()
     solver.idle(browser)
-    const worker = new SolverWorker(messages.find((m) => m.ty === 'init')!)
-    const batch = messages.find((m) => m.ty === 'add')!
-    worker.add(batch.works, batch.graphs)
-    while (worker.hasWork()) worker.compute()
+    const worker = computeBatch(messages)
     // Applying the multiplier after adding the two slots rounds one ULP higher.
     expect(worker.builds[0].value).toBe(1 * 0.1 + 5 * 0.1)
     solver.terminate('cancel')
@@ -468,9 +464,7 @@ test('partitions with the same bonus share a graph without freezing their indivi
   expect(second.graphId).toBe(first.graphId)
   expect(batch.graphs).toEqual(new Map([[first.graphId, [score]]]))
   expect(first).not.toHaveProperty('nodes')
-  const worker = new SolverWorker(messages.find((m) => m.ty === 'init')!)
-  worker.add(batch.works, batch.graphs)
-  while (worker.hasWork()) worker.compute()
+  const worker = computeBatch(messages)
   expect(worker.resetProgress().builds).toEqual([
     { ids: [0, 1], value: 11 },
     { ids: [0, 0], value: 3 },
@@ -650,11 +644,7 @@ test('competing stats in one bucket cannot both supply their maximum to a produc
   expect(solver.progress).toMatchObject({ total: 4, skipped: 2, remaining: 2 })
   const [browser] = solver.info.keys()
   solver.idle(browser)
-  const init = messages.find((m) => m.ty === 'init')!
-  const batch = messages.find((m) => m.ty === 'add')!
-  const worker = new SolverWorker(init)
-  worker.add(batch.works, batch.graphs)
-  while (worker.hasWork()) worker.compute()
+  const worker = computeBatch(messages)
   expect(worker.builds.map((b) => b.value)).toEqual([8, 8])
   solver.terminate('cancel')
   await expect(solver.results).rejects.toBe('cancel')
@@ -751,10 +741,7 @@ test('a product cutoff includes the last bit from per-slot affine rounding', asy
   expect(solver.progress.remaining).toBeGreaterThan(0)
   const [browser] = solver.info.keys()
   solver.idle(browser)
-  const worker = new SolverWorker(messages.find((m) => m.ty === 'init')!)
-  const batch = messages.find((m) => m.ty === 'add')!
-  worker.add(batch.works, batch.graphs)
-  while (worker.hasWork()) worker.compute()
+  const worker = computeBatch(messages)
   expect(worker.builds[0].value).toBe(cutoff)
   solver.terminate('cancel')
   await expect(solver.results).rejects.toBe('cancel')

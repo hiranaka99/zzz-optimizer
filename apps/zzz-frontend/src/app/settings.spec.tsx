@@ -8,7 +8,7 @@ import { DatabaseProvider } from '@genshin-optimizer/zzz/db-ui'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { DatabaseCard } from '@genshin-optimizer/zzz/ui/settings'
 import { ThemeProvider } from '@mui/material'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createInstance } from 'i18next'
 import { I18nextProvider } from 'react-i18next'
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
@@ -230,6 +230,109 @@ function settings() {
     </I18nextProvider>
   )
 }
+
+it('persists an inactive rename even when another tab edits the active slot during compression', async () => {
+  const saved = new ZzzDatabase(2, new SandboxStorage())
+  saved.dbMeta.set({ name: 'Before' })
+  await saved.toExtraLocalDB()
+  const view = settings()
+  const name = screen.getByDisplayValue('Before')
+  fireEvent.change(name, { target: { value: 'After' } })
+  fireEvent.blur(name)
+  new ZzzDatabase(1, new DBLocalStorage(localStorage)).dbMeta.set({
+    name: 'Elsewhere',
+  })
+  const key = 'zzz_databaseRevision'
+  localStorage.setItem(key, 'other')
+  act(() => {
+    window.dispatchEvent(new StorageEvent('storage', { key }))
+  })
+  await waitFor(() =>
+    expect(localStorage.getItem('zzz_extraDatabaseSummary_2')).toContain(
+      'After'
+    )
+  )
+  expect(screen.getByDisplayValue('Elsewhere')).toBeTruthy()
+  expect(screen.getByDisplayValue('After')).toBeTruthy()
+  expect(localStorage.getItem(key)).not.toBe('other')
+  view.unmount()
+  settings()
+  expect(screen.getByDisplayValue('After')).toBeTruthy()
+})
+
+it('rejects a conflicting inactive rename and shows the winning edit', async () => {
+  const saved = new ZzzDatabase(2, new SandboxStorage())
+  saved.dbMeta.set({ name: 'Before' })
+  await saved.toExtraLocalDB()
+  const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
+  settings()
+  const name = screen.getByDisplayValue('Before')
+  fireEvent.change(name, { target: { value: 'Obsolete' } })
+  fireEvent.blur(name)
+  saved.dbMeta.set({ name: 'Winner' })
+  const key = 'zzz_extraDatabase_2'
+  localStorage.setItem(
+    key,
+    JSON.stringify({
+      ...ZzzDatabase.loadBackup(2),
+      zzz_dbMeta: JSON.stringify(saved.dbMeta.get()),
+    })
+  )
+  localStorage.removeItem('zzz_extraDatabaseSummary_2')
+  localStorage.setItem('zzz_databaseRevision', 'other')
+  await waitFor(() => expect(alert).toHaveBeenCalledOnce())
+  expect(screen.getByDisplayValue('Winner')).toBeTruthy()
+  expect(ZzzDatabase.loadBackup(2).zzz_dbMeta).toContain('Winner')
+})
+
+it('keeps the pre-sync copy and restores a failed inactive deletion before a retry', async () => {
+  const saved = new ZzzDatabase(2, new SandboxStorage())
+  saved.chars.getOrCreate('Anby')
+  saved.dbMeta.set({ name: 'Keep' })
+  await saved.toExtraLocalDB()
+  const backup = 'zzzLiveImportBackup_2'
+  localStorage.setItem(backup, 'original')
+  vi.spyOn(window, 'confirm').mockReturnValue(true)
+  const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
+  settings()
+  const write = Storage.prototype.setItem
+  const writes = vi
+    .spyOn(Storage.prototype, 'setItem')
+    .mockImplementation(function (this: Storage, key, value) {
+      if (key === 'zzz_extraDatabase_2') throw Error('Storage full')
+      write.call(this, key, value)
+    })
+  fireEvent.click(screen.getAllByText('Delete')[1])
+  await waitFor(() => expect(alert).toHaveBeenCalledOnce())
+  expect(localStorage.getItem(backup)).toBe('original')
+  expect(screen.getByDisplayValue('Keep')).toBeTruthy()
+  writes.mockRestore()
+  const revision = localStorage.getItem('zzz_databaseRevision')
+  fireEvent.click(screen.getAllByText('Delete')[1])
+  act(() => {
+    window.dispatchEvent(new Event('pagehide'))
+  })
+  expect(localStorage.getItem(backup)).toBeNull()
+  expect(localStorage.getItem('zzz_databaseRevision')).not.toBe(revision)
+  await screen.findByDisplayValue('Database 2')
+  expect(alert).toHaveBeenCalledOnce()
+})
+
+it('treats Enter followed by blur as one successful inactive rename', async () => {
+  const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
+  settings()
+  const name = screen.getByDisplayValue('Database 2')
+  fireEvent.change(name, { target: { value: 'New name' } })
+  fireEvent.keyDown(name, { key: 'Enter' })
+  fireEvent.blur(name)
+  await waitFor(() =>
+    expect(localStorage.getItem('zzz_extraDatabaseSummary_2')).toContain(
+      'New name'
+    )
+  )
+  expect(alert).not.toHaveBeenCalled()
+  expect(screen.getByDisplayValue('New name')).toBeTruthy()
+})
 
 it('retains a pending inactive rename while switching between two other slots', async () => {
   const saved = new ZzzDatabase(2, new SandboxStorage())

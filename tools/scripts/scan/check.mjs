@@ -211,12 +211,47 @@ await runEditor(
       await gate.promise
       await route.fallback()
     })
-    const loading = page.waitForRequest(workerScript)
-    await open()
-    await loading
-    await input.setInputFiles(full)
-    await button('Clear file-queue').click()
+    // A worker with its script request held open is not in page.workers()
+    // yet. Observe the actual native handle before releasing the download.
+    await page.evaluate(() => {
+      const NativeWorker = window.Worker
+      window.coldWorkers = new Set()
+      window.Worker = class extends NativeWorker {
+        constructor(url, options) {
+          super(url, options)
+          if (String(url).includes('/worker.min')) window.coldWorkers.add(this)
+        }
+        terminate() {
+          window.coldWorkers.delete(this)
+          super.terminate()
+        }
+      }
+      window.restoreWorker = () => {
+        window.Worker = NativeWorker
+      }
+    })
+    for (const action of ['clear', 'close', 'pagehide']) {
+      const loading = page.waitForRequest(workerScript)
+      await open()
+      await loading
+      assert.equal(await page.evaluate(() => window.coldWorkers.size), 1)
+      if (action === 'clear') {
+        await input.setInputFiles(full)
+        await button('Clear file-queue').click()
+      } else if (action === 'close') await close()
+      else
+        await page.evaluate(() => window.dispatchEvent(new Event('pagehide')))
+      assert.equal(
+        await page.evaluate(() => window.coldWorkers.size),
+        0,
+        action
+      )
+      if (action !== 'close') await close()
+    }
+    await page.evaluate(() => window.restoreWorker())
     await page.unroute(workerScript)
+    gate.resolve()
+    await open()
     await input.setInputFiles(invalid)
     await page.getByAltText('apple-touch-icon.png').waitFor()
     const [active] = ocrWorkers()
@@ -226,7 +261,6 @@ await runEditor(
       active.waitForEvent('close', { timeout: 5000 }),
       close(),
     ])
-    gate.resolve()
     await open()
     assert.equal(await page.getByText('Clear file-queue').count(), 0)
     await input.setInputFiles(card)

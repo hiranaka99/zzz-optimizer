@@ -30,7 +30,12 @@ import { TeamDataManager } from './DataManagers/TeamDataManager'
 import { WengineDataManager } from './DataManagers/WengineDataManager'
 import type { ImportResult } from './exim'
 import { newImportResult } from './exim'
-import { idsKey, linkKey, withSlotAccount } from './liveImport/link'
+import {
+  idsKey,
+  linkKey,
+  backupKey as preSyncKey,
+  withSlotAccount,
+} from './liveImport/link'
 import { LiveImport } from './liveImport/storage'
 import { currentDBVersion, migrateStorage, migrateZOOD } from './migrate'
 import { saveSlotSummary } from './slotSummary'
@@ -573,7 +578,7 @@ export class ZzzDatabase extends Database {
     | 'unchecked'
     | 'dirty'
     | 'clean'
-    | { current: () => boolean } = 'unwatched'
+    | { current: () => boolean; committed: () => void } = 'unwatched'
   static loadBackup(slot: number): Record<string, string> {
     const snapshot = loadJsonOrB64GzipFromStorage(backupKey(slot))
     const display = new DBLocalStorage(localStorage).get(displayKey(slot))
@@ -668,7 +673,7 @@ export class ZzzDatabase extends Database {
       )
         return
       try {
-        await this.toExtraLocalDB(() => this.isActive())
+        await this.toExtraLocalDB({ current: () => this.isActive() })
       } catch {
         // Live records remain durable. Retry on pagehide or a slot switch.
       }
@@ -693,19 +698,40 @@ export class ZzzDatabase extends Database {
       this.backupState = 'unwatched'
     }
   }
-  override async toExtraLocalDB(current?: () => boolean) {
+  override async toExtraLocalDB({
+    current,
+    clearPreSync = false,
+    onSaved,
+  }: {
+    current?: () => boolean
+    clearPreSync?: boolean
+    onSaved?: () => void
+  } = {}) {
     if (!this.isCurrent()) return false
     const storage = this.storage
     const revision = localStorage.getItem('zzz_databaseRevision')
-    // An edit, swap, or pagehide supersedes this exact operation, even
-    // if another background save has since started for the same slot.
+    // An inactive edit owns only this slot. A live revision in another
+    // inventory may replace the provider while compression is in flight.
+    const inactive = storage instanceof SandboxStorage
+    const original = inactive && localStorage.getItem(backupKey(this.dbIndex))
+    const display = inactive && localStorage.getItem(displayKey(this.dbIndex))
+    let saved = false
     const pending = {
+      committed: () => {
+        saved = true
+        if (clearPreSync) localStorage.removeItem(preSyncKey(this.dbIndex))
+        onSaved?.()
+      },
       current: () =>
         this.storage === storage &&
-        this.isCurrent() &&
-        (current
-          ? current()
-          : revision === localStorage.getItem('zzz_databaseRevision')),
+        (inactive
+          ? localStorage.getItem('zzz_dbIndex') !== String(this.dbIndex) &&
+            original === localStorage.getItem(backupKey(this.dbIndex)) &&
+            display === localStorage.getItem(displayKey(this.dbIndex))
+          : this.isCurrent() &&
+            (current
+              ? current()
+              : revision === localStorage.getItem('zzz_databaseRevision'))),
     }
     this.backupState = pending
     // Inactive slots have no live records and no provider pagehide listener.
@@ -714,7 +740,8 @@ export class ZzzDatabase extends Database {
       window.addEventListener('pagehide', release)
     try {
       const compressed = await gzipTextAsync(serializeSnapshot(this.snapshot()))
-      if (this.backupState !== pending || !pending.current()) return false
+      // pagehide or a slot swap may already have flushed this same edit.
+      if (this.backupState !== pending || !pending.current()) return saved
       this.saveBackup(compressed)
       return true
     } finally {
@@ -734,8 +761,10 @@ export class ZzzDatabase extends Database {
       localStorage.removeItem(displayKey(this.dbIndex))
     if (this.pendingKey in localStorage)
       localStorage.removeItem(this.pendingKey)
+    const pending = this.backupState
     // Keep a failed write pending so another swap cannot discard live edits.
     this.backupState = 'clean'
     saveSlotSummary(this)
+    if (typeof pending === 'object') pending.committed()
   }
 }

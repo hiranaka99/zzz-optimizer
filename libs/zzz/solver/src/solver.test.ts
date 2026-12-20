@@ -31,9 +31,11 @@ import {
   charTagMapNodeEntries,
   conditionalEntries,
   discsToTagMapNodeEntries,
+  discTagMapNodeEntries,
   enemy,
   loadFormulaSheets,
   own,
+  ownBuff,
   teamData,
   wengineTagMapNodeEntries,
   withMember,
@@ -101,6 +103,78 @@ const engine: ICachedWengine = {
   location: '',
   lock: false,
 }
+
+test('Rupture Sheer Force keeps exact ties and filter boundaries across workers', async () => {
+  const key = 'Yixuan'
+  // Synthetic initial stats isolate binary64 rounding in the common formula.
+  const view = (atk: number, hp: number) =>
+    zzzCalculatorWithEntries([
+      ...teamData([key]),
+      ...withMember(
+        key,
+        ownBuff.char.specialty.add('rupture'),
+        ownBuff.combat.atk_.add(0.1),
+        ...discTagMapNodeEntries({ atk, hp }, {})
+      ),
+    ]).withTag({ src: key, dst: key })
+  const candidates = [
+    { id: 2, atk: 1000, hp: 16700 },
+    { id: 1, atk: 1320, hp: 15644 },
+  ]
+  const sheets = candidates.map(({ atk, hp }) => view(atk, hp))
+  // ee1a45bed converted the difference of two already-rounded ATK values.
+  // Conversion rates for the shared Rupture formula:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/FileCfg/AvatarSkillLevelTemplateTb.json#L47997-L48019
+  const previous = sheets.map(
+    (sheet) =>
+      sheet.compute(own.initial.sheerForce).val +
+      (sheet.compute(own.final.atk).val - sheet.compute(own.initial.atk).val) *
+        0.3
+  )
+  expect(previous).toEqual([2000, 2000.0000000000002])
+  expect(
+    sheets.map((sheet) => sheet.compute(own.final.sheerForce).val)
+  ).toEqual([2000, 2000])
+
+  const { nodes, minimum, numOfBuilds } = createOptimizeRequest({
+    characterKey: key,
+    calc: view(0, 0),
+    frames: [{ tag: own.final.sheerForce.tag, multiplier: 1 }],
+    statFilters: [false, true].map((isMax) => ({
+      tag: { q: 'sheerForce', qt: 'final' },
+      value: 2000,
+      isMax,
+    })),
+    allowRainbow: true,
+    setFilter2: [],
+    setFilter4: [],
+    discsBySlot: objKeyMap(allDiscSlotKeys, () => []),
+    wengines: [],
+    numWorkers: 1,
+    numOfBuilds: 4,
+  })
+  for (const numWorkers of [1, 8]) {
+    const solver = new Solver({
+      nodes,
+      minimum: [...minimum],
+      numWorkers,
+      topN: numOfBuilds,
+      setProgress: () => {},
+      candidates: [
+        [
+          { id: 3, atk: 1000, hp: 16701 },
+          ...candidates,
+          { id: 0, atk: 1000, hp: 16699 },
+        ],
+      ],
+    })
+    expect(await solver.results).toEqual([
+      { ids: [2], value: 2000 },
+      { ids: [1], value: 2000 },
+    ])
+    expect(solver.progress.total).toBe(4)
+  }
+})
 
 test('Yixuan’s Sheer DMG prunes dominated discs and keeps ranked ties across workers', async () => {
   const key = 'Yixuan'

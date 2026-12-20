@@ -569,17 +569,17 @@ export class Reconciliation {
     })
     if (!ids) return 'invalid'
     const next = { ...link, seq: changes.seq }
-    return commitInventory(
+    return commitInventory({
       db,
       staged,
-      link,
-      [],
-      next,
-      false,
-      false,
-      () => publish(next, patch),
-      patch
-    )
+      previous: link,
+      removals: [],
+      link: next,
+      replay: false,
+      backUpFirst: false,
+      publish: () => publish(next, patch),
+      incremental: patch,
+    })
   }
   /**
    * Confirm with the latest ready preview and the current snapshot.
@@ -647,15 +647,15 @@ export class Reconciliation {
       patches: [],
       ...(mirror && { mirror: true as const }),
     }
-    return commitInventory(
+    return commitInventory({
       db,
       staged,
-      link ?? unlinked,
+      previous: link ?? unlinked,
       removals,
-      next,
+      link: next,
       replay,
-      !link && mirror,
-      () => publish(next)
-    )
+      backUpFirst: !link && mirror,
+      publish: () => publish(next),
+    })
   }
 }

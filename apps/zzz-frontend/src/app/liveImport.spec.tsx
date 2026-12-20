@@ -601,6 +601,74 @@ it('updates linked equipment without broadcasting an unchanged Live status', () 
   expect(result.current).toBe(live)
 })
 
+it('keeps a hidden lease holder syncing after a standby tab edits a lock', () => {
+  const owner = settingsWithDatabase()
+  act(() => Fetcher.sockets[0].emit(...login))
+  click('Review inventory')
+  click('Link and import')
+  const standby = renderHook(useDatabaseContext, { wrapper: DatabaseProvider })
+  const visibility = vi
+    .spyOn(document, 'visibilityState', 'get')
+    .mockReturnValue('hidden')
+  try {
+    const disc = owner.discs.values.at(-1)!
+    act(() => {
+      standby.result.current.database.discs.set(disc.id, { lock: !disc.lock })
+      window.dispatchEvent(
+        new StorageEvent('storage', { key: 'zzz_databaseRevision' })
+      )
+    })
+    act(() =>
+      Fetcher.sockets[0].emit(
+        ...serverMessages(swap),
+        ...serverMessages(upgrade)
+      )
+    )
+    const saved = activeDatabase()
+    expect(saved.chars.get('Anby')?.level).toBe(60)
+    expect(saved.discs.get(disc.id)?.lock).toBe(!disc.lock)
+    expect(screen.getByRole('status').textContent).toContain('Live.')
+  } finally {
+    visibility.mockRestore()
+  }
+})
+
+it('replays a delta received by a hidden owner while standby temporarily uses another slot', async () => {
+  settingsWithDatabase()
+  act(() => Fetcher.sockets[0].emit(...login))
+  click('Review inventory')
+  click('Link and import')
+  const standby = renderHook(useDatabaseContext, { wrapper: DatabaseProvider })
+  const visibility = vi
+    .spyOn(document, 'visibilityState', 'get')
+    .mockReturnValue('hidden')
+  const switchTo = async (index: number) => {
+    const { database, databases, setDatabase } = standby.result.current
+    await act(async () => {
+      expect(databases[index].swapStorage(database)).toBe(true)
+      setDatabase(index, databases[index])
+      window.dispatchEvent(
+        new StorageEvent('storage', { key: 'zzz_databaseRevision' })
+      )
+    })
+  }
+  try {
+    await switchTo(1)
+    act(() =>
+      Fetcher.sockets[0].emit(
+        ...serverMessages(swap),
+        ...serverMessages(upgrade)
+      )
+    )
+    expect(activeDatabase().chars.size).toBe(0)
+    await switchTo(0)
+    expect(activeDatabase().chars.get('Anby')?.level).toBe(60)
+    expect(screen.getByRole('status').textContent).toContain('Live.')
+  } finally {
+    visibility.mockRestore()
+  }
+})
+
 it('keeps the Live Import context stable through repeated statuses and parent renders', () => {
   vi.stubGlobal('origin', 'http://localhost:4200')
   vi.stubGlobal('WebSocket', Fetcher)

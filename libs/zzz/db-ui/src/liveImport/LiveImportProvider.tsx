@@ -70,7 +70,7 @@ export function useLiveImport() {
 
 export function LiveImportProvider({ children }: { children: ReactNode }) {
   const supported = isLiveImportOrigin(window.origin)
-  const { database, databases } = useDatabaseContext()
+  const { database, databases, setBackgroundSync } = useDatabaseContext()
   const [enabled, setEnabled] = useState(isLiveImportEnabled)
   const [ready, setReady] = useState(!!client)
   const [state, setState] = useReducer(
@@ -79,6 +79,18 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
     { status: 'connecting' }
   )
   const latest = useRef<() => LiveImportState>(() => state)
+  // Only the lease holder gets inventory frames. Keep following revisions
+  // while it has a snapshot, including while waiting for a slot swap back.
+  const following =
+    enabled &&
+    (state.status === 'live' ||
+      state.status === 'paused' ||
+      state.status === 'reviewRequired')
+  useLayoutEffect(() => {
+    if (!following) return
+    setBackgroundSync?.(true)
+    return () => setBackgroundSync?.(false)
+  }, [following, setBackgroundSync])
   // A restored cursor alone cannot vouch for a rejected or missing snapshot
   // on this connection. Only advance a database that accepted its base.
   const synced = useRef<typeof database | undefined>(undefined)

@@ -10,6 +10,10 @@ The local comparisons use the same seed and production driver on Windows with No
 
 At `540a56cae`, all 11 search runs matched the original top five scores and ranked equipment IDs. The grouped setup benchmark also matched every allocation hash and combination total, including 18,911,707,035 combinations across 14,880 groups at 2,000 discs.
 
+The [Sheer Force regression test](../libs/zzz/solver/src/solver.test.ts) documents a binary64 rounding difference outside those benchmarks. With a synthetic 10% combat ATK bonus, initial (ATK, HP) pairs (1000, 16700) and (1320, 15644) scored 2000 and 2000.0000000000002 at `ee1a45bed`. The old subtraction included rounding from the final ATK calculation. Computing combat gains directly preserves positive monotonicity and gives 2000 for both. With minimum and maximum filters set to 2000, one and eight workers return the same two IDs in input order. The old ranking can therefore change at the last bit.
+
+Converting final ATK and HP directly also changes rounding. Across all 2,003,001 integer pairs with ATK from 1000 to 2000 and HP from 15000 to 17000 at that same bonus, it differed from the old result 520,981 times. Computing the gains directly differed 253,924 times and keeps the separate initial and combat contributions.
+
 The table gives median milliseconds from clicking Optimize until the results were saved. Each search reused its workers after two warm-ups. The grouped rows use three measured runs each and the rainbow rows use five.
 
 | Search | Workers | Baseline | Updated |

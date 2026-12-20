@@ -15,17 +15,27 @@ import {
 
 // As in buildEquip, publish only after saving all changed rows. A character
 // can have a cache-only equipment change even when its stored skills match.
-export function commitInventory(
-  db: ZzzDatabase,
-  staged: ZzzDatabase,
-  previous: Link | 'unlinked' | undefined,
-  removals: readonly string[][],
-  link: Link,
-  replay: boolean,
-  backUpFirst: boolean,
-  publish: () => void,
+export function commitInventory({
+  db,
+  staged,
+  previous,
+  removals,
+  link,
+  replay,
+  backUpFirst,
+  publish,
+  incremental,
+}: {
+  db: ZzzDatabase
+  staged: ZzzDatabase
+  previous: Link | 'unlinked' | undefined
+  removals: readonly string[][]
+  link: Link
+  replay: boolean
+  backUpFirst: boolean
+  publish: () => void
   incremental?: IdPatch
-) {
+}) {
   const install: (() => void)[] = []
   const notify: (() => void)[] = []
   const records = new Map<string, string>()
