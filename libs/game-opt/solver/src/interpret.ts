@@ -29,7 +29,7 @@ export function interpret(
   const constraints = filters.map(id)
   const objective = id(nodes[0])
 
-  const seen = new Uint8Array(steps.length)
+  const seen = new Uint32Array(steps.length)
   let iteration = 0
   function valueAt(i: number): number | string {
     if (seen[i] !== iteration) {
