@@ -14,7 +14,7 @@ import {
   type SpecialtyKey,
 } from '@genshin-optimizer/zzz/consts'
 import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
-import { getCharStat } from '@genshin-optimizer/zzz/stats'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { type RefObject, useDeferredValue, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ActiveFilterChip } from '../Components/CommandBar'
@@ -96,7 +96,7 @@ function filterCharacters(
   const rarityTotals = objKeyMap(allCharacterRarityKeys, () => 0)
   for (const key of candidates) {
     if (!matchesName(key)) continue
-    const stats = getCharStat(key)
+    const stats = getCharacterMeta(key)
     const specialtyMatches = specialtyType.includes(stats.specialty)
     const attributeMatches = attribute.includes(stats.attribute)
     const rankMatches = !rarity || rarity.includes(stats.rarity)

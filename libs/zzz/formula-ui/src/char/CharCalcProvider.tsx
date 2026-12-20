@@ -42,14 +42,13 @@ import {
 } from '@genshin-optimizer/zzz/db-ui'
 import type { TagMapNodeEntries } from '@genshin-optimizer/zzz/formula'
 import {
+  candidateEquipmentEntries,
   charTagMapNodeEntries,
   conditionalEntries,
   discsToTagMapNodeEntries,
-  discTagMapNodeEntries,
   enemy,
   own,
   ownBuff,
-  reader,
   teamData,
   wengineTagMapNodeEntries,
   withMember,
@@ -347,13 +346,9 @@ export function CharCalcMockCountProvider({
         ...withMember(
           character.key,
           ...charTagMapNodeEntries(character),
-          ...discTagMapNodeEntries(
-            {},
-            objKeyMap(allDiscSetKeys, () => 4)
-          ),
+          ...candidateEquipmentEntries(),
+          ...allDiscSetKeys.map((key) => own.common.count.sheet(key).add(4)),
           // mock wengine
-          // Opt-in for wengine buffs, instead of enabling it by default to reduce `read` traffic
-          reader.sheet('agg').reread(reader.sheet('wengine')),
           own.wengine.lvl.add(60),
           own.wengine.modification.add(5),
           own.wengine.phase.add(1),

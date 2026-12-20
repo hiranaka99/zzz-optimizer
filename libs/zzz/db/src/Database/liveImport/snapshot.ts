@@ -4,7 +4,7 @@ import {
   allLocationKeys,
   allWengineKeys,
 } from '@genshin-optimizer/zzz/consts'
-import { getCharStat } from '@genshin-optimizer/zzz/stats'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { z } from 'zod'
 import {
   liveAgent,
@@ -18,7 +18,7 @@ import {
 const location = z.enum(allLocationKeys)
 const agent = liveAgent
   .safeExtend({ key: z.enum(allCharacterKeys) })
-  .refine((a) => getCharStat(a.key)?.specialty === a.specialty)
+  .refine((a) => getCharacterMeta(a.key)?.specialty === a.specialty)
 const disc = liveDisc.safeExtend({ location, setKey: z.enum(allDiscSetKeys) })
 const wengine = liveWengine.safeExtend({
   location,

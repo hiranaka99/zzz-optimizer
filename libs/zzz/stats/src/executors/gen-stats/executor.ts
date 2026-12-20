@@ -2,6 +2,7 @@ import {
   formatAndWriteFiles,
   writeFileIfChanged,
 } from '@genshin-optimizer/common/pipeline'
+import { objMap } from '@genshin-optimizer/common/util'
 import {
   getCharacterIndexFiles,
   getDiscIndexFiles,
@@ -44,6 +45,20 @@ export default async function runExecutor(_options: GenStatsExecutorSchema) {
       files[`${path}/${folder}/${key}.json`] = JSON.stringify(data)
   }
   await formatAndWriteFiles(files)
+  const characterMeta = objMap(
+    allStat.char,
+    ({ id, rarity, attribute, specialty, faction }) => ({
+      id,
+      rarity,
+      attribute,
+      specialty,
+      faction,
+    })
+  )
+  writeFileIfChanged(
+    `${proj_path}/src/characterMeta_gen.json`,
+    JSON.stringify(characterMeta, undefined, 2)
+  )
   writeFileIfChanged(
     `${proj_path}/src/allStat_gen.json`,
     JSON.stringify({ disc: allStat.disc, char: allStat.char }, undefined, 2)

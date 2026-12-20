@@ -6,7 +6,7 @@ import {
   useInventoryLocked,
   useWengine,
 } from '@genshin-optimizer/zzz/db-ui'
-import { getCharStat } from '@genshin-optimizer/zzz/stats'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import {
   CompactDiscCard,
   CompactWengineCard,
@@ -68,7 +68,7 @@ export function EquippedGrid({ onClick }: { onClick?: () => void }) {
           <WengineSwapModal
             show
             wengineId=""
-            wengineTypeKey={getCharStat(character.key).specialty}
+            wengineTypeKey={getCharacterMeta(character.key).specialty}
             onClose={close}
             onChangeId={(id) => {
               if (id) database.wengines.set(id, { location: character.key })

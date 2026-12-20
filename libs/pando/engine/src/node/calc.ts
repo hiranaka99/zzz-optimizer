@@ -13,16 +13,45 @@ import {
   isDebug,
   tagString,
 } from '../util'
-import { arithmetic, branching } from './formula'
+import type { arithmetic } from './formula'
 import type { AnyNode, BaseRead, NumNode, ReRead, StrNode } from './type'
 
 export type TagCache<M> = DedupTag<PreRead<M>>
 export type PreRead<M> = Partial<
   Record<NonNullable<BaseRead['ex']>, CalcResult<number | string, M>>
 > & { pre: CalcResult<number | string, M>[] }
-const getV = <V, M>(n: CalcResult<V, M>[]) => extract(n, 'val')
-
 export type CalcResult<V, M> = { val: V; meta: M }
+type Result<M> = CalcResult<number | string, M>
+export type CalcOperands<M> = Result<M> | Result<M>[]
+const empty = Object.freeze([]) as never[]
+
+// Accumulate the results needed by computeMeta directly, preserving reduction
+// order, empty identities, NaN and signed zero.
+function accumulate<M>(op: keyof typeof arithmetic, results: Result<M>[]) {
+  if (op === 'unique') return results[0]?.val
+  const x = results as CalcResult<number, M>[]
+  let value: number
+  switch (op) {
+    case 'sum':
+      value = 0
+      for (const arg of x) value += arg.val
+      return value
+    case 'prod':
+      value = 1
+      for (const arg of x) value *= arg.val
+      return value
+    case 'min':
+      value = Number.POSITIVE_INFINITY
+      for (const arg of x) value = Math.min(value, arg.val)
+      return value
+    case 'max':
+      value = Number.NEGATIVE_INFINITY
+      for (const arg of x) value = Math.max(value, arg.val)
+      return value
+    case 'sumfrac':
+      return x[0]!.val / (x[0]!.val + x[1]!.val)
+  }
+}
 type Catalog = RawTagMapValues<AnyNode | ReRead>
 const catalogs = new WeakMap<Catalog, TagMapSubsetValues<AnyNode | ReRead>>()
 
@@ -97,73 +126,88 @@ export class Calculator<M = any> {
     return (cache.val = { pre })
   }
 
+  private result(
+    n: AnyNode,
+    val: number | string,
+    x: CalcOperands<M> = empty,
+    br: Result<M>[] = empty,
+    tag?: Tag
+  ): Result<M> {
+    const result = { val, meta: this.computeMeta(n, val, x, br, tag) }
+    return isDebug('calc') ? Object.freeze(result) : result
+  }
+
+  private operands(nodes: AnyNode[], cache: TagCache<M>) {
+    const args: Result<M>[] = []
+    for (const node of nodes) args.push(this._compute(node, cache))
+    return args
+  }
+
   _compute(n: StrNode, cache: TagCache<M>): CalcResult<string, M>
   _compute(n: NumNode, cache: TagCache<M>): CalcResult<number, M>
   _compute(n: AnyNode, cache: TagCache<M>): CalcResult<number | string, M>
   _compute(n: AnyNode, cache: TagCache<M>): CalcResult<number | string, M> {
-    const finalize = (
-      val: number | string,
-      x: (CalcResult<number | string, M> | undefined)[],
-      br: CalcResult<number | string, M>[],
-      tag?: Tag
-    ) => Object.freeze({ val, meta: this.computeMeta(n, val, x, br, tag) })
-
     const { op } = n
     switch (op) {
       case 'const':
-        return finalize(n.ex, [], [])
+        return this.result(n, n.ex)
       case 'sum':
       case 'prod':
       case 'min':
       case 'max':
       case 'sumfrac': {
-        const x = n.x.map((n) => this._compute(n, cache))
-        return finalize(arithmetic[op](getV(x)), x, [])
+        const x = this.operands(n.x, cache)
+        return this.result(n, accumulate(op, x)!, x)
       }
       case 'thres':
       case 'match':
       case 'lookup': {
-        const br = n.br.map((br) => this._compute(br, cache)),
-          branchID = branching[op](getV(br), n.ex)
-        const x = [...Array(n.x.length)]
-        const result = (x[branchID] = this._compute(n.x[branchID]!, cache))
-        return finalize(result.val, x, br)
+        const br = this.operands(n.br, cache)
+        const first = br[0]!.val
+        const branchID =
+          op === 'lookup'
+            ? (n.ex[first] ?? 0)
+            : op === 'match'
+              ? Number(first !== br[1]!.val)
+              : Number(!(first >= br[1]!.val))
+        const result = this._compute(n.x[branchID]!, cache)
+        return this.result(n, result.val, result, br)
       }
       case 'subscript': {
         const index = this._compute(n.br[0]!, cache)
-        return finalize(n.ex[index.val]!, [], [index])
+        return this.result(n, n.ex[index.val]!, empty, [index])
       }
       case 'vtag':
-        return finalize(cache.tag[n.ex] ?? '', [], [])
+        return this.result(n, cache.tag[n.ex] ?? '')
       case 'tag': {
         const newCache = cache.with(n.tag)
         const result = this._compute(n.x[0]!, newCache)
-        return finalize(result.val, [result], [], newCache.tag)
+        return this.result(n, result.val, result, empty, newCache.tag)
       }
       case 'dtag': {
-        const tags = n.br.map((br) => this._compute(br, cache))
-        const newCache = cache.with(
-          Object.fromEntries(tags.map((tag, i) => [n.ex[i], tag.val]))
-        )
+        const tags = this.operands(n.br, cache)
+        const override: Tag = {}
+        for (let i = 0; i < tags.length; i++)
+          override[n.ex[i]!] = tags[i]!.val as string
+        const newCache = cache.with(override)
         const result = this._compute(n.x[0]!, newCache)
-        return finalize(result.val, [result], tags, newCache.tag)
+        return this.result(n, result.val, result, tags, newCache.tag)
       }
       case 'read': {
         const newCache = cache.with(n.tag)
         const computed = this._gather(newCache)
         const { pre } = computed
         const ex = n.ex ?? this.defaultAccu(newCache.tag) ?? 'unique'
-        if (ex !== n.ex) n = { ...n, ex }
-
         if (computed[ex]) return computed[ex]
+        if (ex !== n.ex) n = { ...n, ex }
         if (isDebug('calc') && ex === 'unique' && pre.length !== 1)
           throw new Error(`Ill-form read for ${tagString(newCache.tag)}`)
-        const val = arithmetic[ex](getV(pre) as number[])
-        return (computed[ex] = finalize(val, pre, [], newCache.tag))
+        const val = accumulate(ex, pre)!
+        return (computed[ex] = this.result(n, val, pre, empty, newCache.tag))
       }
       case 'custom': {
-        const x = n.x.map((n) => this._compute(n, cache))
-        return finalize(customOps[n.ex].calc(getV(x)), x, [])
+        const x = this.operands(n.x, cache)
+        return this.result(n, customOps[n.ex].calc(extract(x, 'val')), x)
       }
       default:
         assertUnreachable(op)
@@ -184,7 +228,7 @@ export class Calculator<M = any> {
   computeMeta(
     _n: AnyNode,
     _value: number | string,
-    _x: (CalcResult<number | string, M> | undefined)[],
+    _x: CalcOperands<M>,
     _br: CalcResult<number | string, M>[],
     _tag: Tag | undefined
   ): M {
