@@ -35,6 +35,7 @@ export function prepareDispatch<ID>(
         count: work.count,
         upperBound: work.upperBound,
       }
+      if (work.originalRanges) item.originalRanges = work.originalRanges
       if (work.nodes) {
         let id = graphIds.get(work.nodes)
         if (id === undefined) {

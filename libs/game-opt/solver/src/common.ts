@@ -1,6 +1,7 @@
 import type {
   Candidate as BaseCnd,
   NumTagFree,
+  Range,
 } from '@genshin-optimizer/pando/engine'
 
 export const splitThreshold = 2_000_000 // split if there are more possible builds than this
@@ -22,8 +23,8 @@ export function buildOrder<ID>(candidates: { id: ID }[][]) {
     }
     return 0
   }
-  // The packed evaluator keeps the first N ties. Splitting, pruning and
-  // group filters may all have changed the traversal order.
+  // Restore canonical ranks before encoding them in the packed evaluator.
+  // Splitting, pruning and group filters can all change the slot order.
   function restore<T extends { id: ID }>(slots: T[][]) {
     return slots.map((slot, i) => {
       const rank = ranks[i]
@@ -40,6 +41,8 @@ export type CandidateGroup<ID> = readonly (readonly ID[])[]
 export interface Work<ID = Candidate['id']> {
   /** Optional graph shared by groups with the same specialization. */
   nodes?: NumTagFree[]
+  /** Shared per-bucket ranges before dominance, for choosing affine columns. */
+  originalRanges?: Record<string, Range>[] | undefined
   upperBound?: number | undefined
   ids: CandidateGroup<ID>
   count: number // # of possible builds

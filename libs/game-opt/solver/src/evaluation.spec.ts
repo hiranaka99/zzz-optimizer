@@ -33,6 +33,46 @@ const y = read({ q: 'y' })
 
 const total = sum(x, y)
 
+test('a late high-variance slot warms the cutoff before expanding low-variance choices', () => {
+  const slots = [
+    Array.from({ length: 10 }, (_, id) => ({ id, x: id / 100 })),
+    Array.from({ length: 10 }, (_, id) => ({ id, x: id / 100 })),
+    [0, 10, 20, 30, 40, 50, 60, 70, 80, 90].map((x, id) => ({ id, x })),
+  ]
+  const { results, skipped } = evaluate([x], [0], slots, 3, 0, new Map())
+  expect(results).toEqual([
+    { ids: [9, 9, 9], value: 90.18 },
+    { ids: [8, 9, 9], value: 90.17 },
+    { ids: [9, 8, 9], value: 90.17 },
+  ])
+  expect(skipped).toBeGreaterThanOrEqual(900)
+})
+
+test('a reversed traversal keeps the one-ulp winner at an inclusive cutoff', () => {
+  const slots = [
+    [0, 0.1, 0.1, 0.1],
+    [0, -1, 0.2, 0.2],
+    [0.3, -100, 0.3, -90],
+  ].map((values) => values.map((x, id) => ({ id, x })))
+  // 0.3 + 0.2 + 0.1 rounds down. Both bounds and leaves must add the
+  // high-variance slot last, even though its loop is outermost.
+  const cutoff = 0.6000000000000001
+  const { results, skipped } = evaluate(
+    [x],
+    [cutoff],
+    slots,
+    3,
+    cutoff,
+    new Map()
+  )
+  expect(results).toEqual([
+    { ids: [1, 2, 0], value: cutoff },
+    { ids: [1, 2, 2], value: cutoff },
+    { ids: [1, 3, 0], value: cutoff },
+  ])
+  expect(skipped).toBeGreaterThan(0)
+})
+
 test('tiny groups and compiled groups match exhaustive scoring and input-order ties', () => {
   const tier = subscript(x, ['normal', 'rare', 'rare', 'normal', 'bonus'])
   const score = prod(

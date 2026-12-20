@@ -2,11 +2,13 @@ import {
   type AnyTagFree,
   executionStr,
   type NumTagFree,
+  type Range,
   traverse,
 } from '@genshin-optimizer/pando/engine'
 import { compileBound } from './branchBounds.js'
 import { buildCount, type Candidate } from './common.js'
 import { interpret } from './interpret.js'
+import { priorities } from './priority.js'
 
 const cacheLimit = 64
 const tinyGroupLimit = 50
@@ -23,12 +25,13 @@ export function evaluate(
   candidates: Candidate[][],
   topN: number,
   threshold: number,
-  cache: Map<string, Evaluator>
+  cache: Map<string, Evaluator>,
+  ranges?: Record<string, Range>[]
 ) {
   if (buildCount(candidates) <= tinyGroupLimit)
     return interpret(nodes, minimum, candidates, topN, threshold)
 
-  const prepared = prepare(nodes, minimum, candidates, topN)
+  const prepared = prepare(nodes, minimum, candidates, topN, ranges)
   const { key, input } = prepared
   let run = cache.get(key)
   if (run)
@@ -45,16 +48,36 @@ function prepare(
   nodes: NumTagFree[],
   minimum: number[],
   candidates: Candidate[][],
-  topN: number
+  topN: number,
+  ranges?: Record<string, Range>[]
 ) {
   const columns: Float64Array[] = []
   const minima: number[] = []
   const maxima: number[] = []
   const last = candidates.length - 1
+  const { slots: order, choices } = priorities(
+    nodes,
+    minimum,
+    candidates,
+    ranges
+  )
+  // Resolve fixed contributions before entering the variable loops.
+  order.sort(
+    (a, b) =>
+      Number(candidates[b].length === 1) - Number(candidates[a].length === 1)
+  )
+  const depthOf: number[] = []
+  order.forEach((slot, depth) => (depthOf[slot] = depth))
   const suffix: number[] = []
+  const ranks: Uint32Array[] = []
+  // Each subwork fits in a Uint32. Encode the original rank tuple as a
+  // mixed-radix index, independent of both loop and candidate order.
+  let stride = 1
   for (let i = last, count = 1; i >= 0; --i) {
     suffix[i] = count
-    count *= candidates[i].length
+    count *= candidates[order[i]].length
+    ranks[i] = Uint32Array.from(choices[i], (rank) => rank * stride)
+    stride *= candidates[i].length
   }
   const reads = new Map<
     string,
@@ -73,7 +96,7 @@ function prepare(
       let min = Number.POSITIVE_INFINITY
       let max = Number.NEGATIVE_INFINITY
       for (let j = 0; j < slot.length; ++j) {
-        const value = slot[j][key] ?? 0
+        const value = slot[choices[i][j]][key] ?? 0
         min = Math.min(min, value)
         max = Math.max(max, value)
         if (value === 0) continue
@@ -88,7 +111,7 @@ function prepare(
       minima.push(min)
       maxima.push(max)
       slots[i] = id
-      depth = i
+      depth = Math.max(depth, depthOf[i])
     })
     if (hasBounds) shape += lower >= 0 ? '+' : '-'
     const read = { depth, slots, shape, lower }
@@ -96,8 +119,8 @@ function prepare(
     return read
   }
 
-  const checkBounds = candidates.map(
-    (slot, i) => slot.length > 1 && suffix[i] > 2
+  const checkBounds = order.map(
+    (slot, i) => candidates[slot].length > 1 && suffix[i] > 2
   )
   const hasBounds = checkBounds.some(Boolean)
   const filters = nodes.slice(1, minimum.length)
@@ -112,7 +135,7 @@ function prepare(
   // A postorder encoding keeps shared edges (including distinct equal
   // constants) and the exact output order. Include all value-dependent
   // decisions made by compileBound, but never embed the actual inputs.
-  const shape: unknown[] = [checkBounds]
+  const shape: unknown[] = [checkBounds, order]
   traverse(roots, (node, visit) => {
     node.x.forEach(visit)
     node.br.forEach(visit)
@@ -167,6 +190,7 @@ function prepare(
   const key = JSON.stringify(shape)
   const input = {
     candidates,
+    ranks,
     columns,
     minima,
     maxima,
@@ -179,6 +203,8 @@ function prepare(
   return {
     key,
     input,
+    order,
+    depthOf,
     nodes,
     roots,
     filters,
@@ -192,6 +218,8 @@ function prepare(
 
 function compileEvaluator({
   input: { candidates, columns, minima, maxima, tables, minimum },
+  order,
+  depthOf,
   nodes,
   roots,
   filters,
@@ -208,10 +236,12 @@ function compileEvaluator({
     const cached = packed.get(key)
     if (cached) return cached
     let sum = '0'
+    let depth = 0
     reads.get(key)!.slots.forEach((id, i) => {
+      depth = Math.max(depth, depthOf[i])
       const prefix = `const p${id}=${sum}+c${id}[i${i}];`
-      if (i === last && !pending.size) objective += prefix
-      else prefixes[i] += prefix
+      if (depth === last && !pending.size) objective += prefix
+      else prefixes[depth] += prefix
       sum = `p${id}`
     })
     packed.set(key, sum)
@@ -265,11 +295,15 @@ function compileEvaluator({
   )
   function extreme(key: string, depth: number, extrema: 'minima' | 'maxima') {
     let value = '0'
+    let resolved = true
     // Preserve the scoring loop's left-to-right additions, even at a cutoff
     // separated from a real build by only one floating-point step.
     reads.get(key)!.slots.forEach((column, i) => {
-      if (i <= depth) value = `p${column}`
-      else value += `+${extrema}[${column}]`
+      if (depthOf[i] > depth) {
+        resolved = false
+        value += `+${extrema}[${column}]`
+      } else if (resolved) value = `p${column}`
+      else value += `+c${column}[i${i}]`
     })
     return value
   }
@@ -280,7 +314,7 @@ function compileEvaluator({
       return names.get(node)
     if (depth >= resolved || !checkBounds[depth]) return
     function varies(key: string) {
-      const id = reads.get(key)!.slots[depth]
+      const id = reads.get(key)!.slots[order[depth]]
       return id !== undefined && minima[id] !== maxima[id]
     }
     if (node.op === 'read') {
@@ -296,7 +330,8 @@ function compileEvaluator({
     return `bound${j}(${args})`
   }
   const loops = prefixes.map((prefix, i) => {
-    let body = `for(let i${i}=0;i${i}<candidates[${i}].length;++i${i}){${prefix}${declarations[i]}`
+    const slot = order[i]
+    let body = `for(let i${slot}=0;i${slot}<candidates[${slot}].length;++i${slot}){${prefix}${declarations[i]}`
     if (i === last) return body
     const checks: string[] = []
     filters.forEach((_, j) => {
@@ -306,28 +341,29 @@ function compileEvaluator({
     const upper = upperBound(0, i)
     if (upper) checks.push(`m>-Infinity && m>${upper}`)
     if (checks.length)
-      body += `if(${checks.join('||')}){index+=suffix[${i}];skipped+=suffix[${i}];continue;}`
+      body += `if(${checks.join('||')}){skipped+=suffix[${i}];continue;}`
     return body
   })
   // A subwork has at most splitThreshold combinations. Keep one flat index
   // per winner and recover the original (possibly string) IDs only at the end.
   const body = `'use strict';
-const {candidates,columns,minima,maxima,tables,suffix,constants,minimum,topN}=input
+const {candidates,ranks,columns,minima,maxima,tables,suffix,constants,minimum,topN}=input
 const [${tables.map((_, i) => `t${i}`)}]=tables
 ${preamble}
 ${bounds.map((b) => b?.code).join('\n')}
 const ${str}
 const [${columns.map((_, i) => `c${i}`)}]=columns
 const scores=new Float64Array(topN),indices=new Uint32Array(topN)
-let failed=0,skipped=0,size=0,index=-1
+let failed=0,skipped=0,size=0
 ${loops.join('')}
-  ++index
   if(${constraints.join('||') || 'false'}){failed+=1;continue}
   ${objective}
   const value=${names.get(nodes[0])}
-  if(value<m || (size===topN && value===m))continue
+  if(value<m)continue
+  const index=${candidates.map((_, i) => `ranks[${i}][i${i}]`).join('+')}
+  if(size===topN && value===m && index>=indices[topN-1])continue
   let i=Math.min(size,topN-1)
-  while(i>0 && scores[i-1]<value){
+  while(i>0 && (scores[i-1]<value || (scores[i-1]===value && indices[i-1]>index))){
     scores[i]=scores[i-1]
     indices[i]=indices[i-1]
     --i

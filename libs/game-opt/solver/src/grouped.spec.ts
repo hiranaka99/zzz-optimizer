@@ -27,6 +27,44 @@ function captureWorkerMessages() {
   return messages
 }
 
+test('shared buckets shrink before dispatch, without losing a weaker choice required by another group', async () => {
+  const messages = captureWorkerMessages()
+  const slot = Array.from({ length: 500 }, (_, id) => ({ id, score: id }))
+  const shared = slot.map((c) => c.id).reverse()
+  const solver = new Solver({
+    nodes: [read({ q: 'score' })],
+    minimum: [0],
+    candidates: [slot, [{ id: 1 }, { id: 2 }, { id: 3, score: 1000 }]],
+    filter: [
+      [shared, [1]],
+      [shared, [2]],
+      [[0], [3]],
+    ],
+    topN: 2,
+    numWorkers: 1,
+    setProgress: vi.fn(),
+  })
+  expect(solver.progress).toMatchObject({
+    remaining: 5,
+    total: 1001,
+    skipped: 996,
+  })
+  const [browser] = solver.info.keys()
+  solver.idle(browser)
+  const init = messages.find((m) => m.ty === 'init')!
+  const batch = messages.find((m) => m.ty === 'add')!
+  expect(init.candidates[0].map((c) => c['score'])).toEqual([0, 498, 499])
+  const worker = new SolverWorker(init)
+  worker.add(batch.works, batch.graphs)
+  while (worker.hasWork()) worker.compute()
+  expect(worker.builds).toEqual([
+    { ids: [0, 2], value: 1000 },
+    { ids: [2, 0], value: 499 },
+  ])
+  solver.terminate('cancel')
+  await expect(solver.results).rejects.toBe('cancel')
+})
+
 test('only the strongest first-slot configuration is dispatched before its cutoff rules out the rest', async () => {
   const messages = captureWorkerMessages()
   const level = read({ q: 'level' }, 'sum')
@@ -105,46 +143,49 @@ test('rejects overlapping first-slot groups before dispatch can duplicate builds
   ).toThrow(/partition/)
 })
 
-test('fixed set bonuses keep the original per-slot rounding of grouped scores', async () => {
-  const messages = captureWorkerMessages()
-  const solver = new Solver({
-    nodes: [
-      prod(
-        cmpGE(read({ q: 'set' }, 'sum'), 1, 0.1, 0),
-        read({ q: 'score' }, 'sum')
-      ),
-    ],
-    minimum: [0],
-    candidates: [
-      [{ id: 0, set: 1, score: 1 }, { id: 1, set: 1 }, { id: 2 }],
-      [
-        { id: 3, score: 5 },
-        { id: 4, score: 4 },
+test.each([1, 6])(
+  'fixed set bonuses keep the original per-slot rounding of grouped scores for top %i',
+  async (topN) => {
+    const messages = captureWorkerMessages()
+    const solver = new Solver({
+      nodes: [
+        prod(
+          cmpGE(read({ q: 'set' }, 'sum'), 1, 0.1, 0),
+          read({ q: 'score' }, 'sum')
+        ),
       ],
-    ],
-    filter: [
-      [
-        [0, 1],
-        [3, 4],
+      minimum: [0],
+      candidates: [
+        [{ id: 0, set: 1, score: 1 }, { id: 1, set: 1 }, { id: 2 }],
+        [
+          { id: 3, score: 5 },
+          { id: 4, score: 4 },
+        ],
       ],
-      [[2], [3, 4]],
-    ],
-    groupReadKeys: ['set'],
-    topN: 6,
-    numWorkers: 1,
-    setProgress: vi.fn(),
-  })
-  const [browser] = solver.info.keys()
-  solver.idle(browser)
-  const worker = new SolverWorker(messages.find((m) => m.ty === 'init')!)
-  const batch = messages.find((m) => m.ty === 'add')!
-  worker.add(batch.works, batch.graphs)
-  while (worker.hasWork()) worker.compute()
-  // Applying the multiplier after adding the two slots rounds one ULP higher.
-  expect(worker.builds[0].value).toBe(1 * 0.1 + 5 * 0.1)
-  solver.terminate('cancel')
-  await expect(solver.results).rejects.toBe('cancel')
-})
+      filter: [
+        [
+          [0, 1],
+          [3, 4],
+        ],
+        [[2], [3, 4]],
+      ],
+      groupReadKeys: ['set'],
+      topN,
+      numWorkers: 1,
+      setProgress: vi.fn(),
+    })
+    const [browser] = solver.info.keys()
+    solver.idle(browser)
+    const worker = new SolverWorker(messages.find((m) => m.ty === 'init')!)
+    const batch = messages.find((m) => m.ty === 'add')!
+    worker.add(batch.works, batch.graphs)
+    while (worker.hasWork()) worker.compute()
+    // Applying the multiplier after adding the two slots rounds one ULP higher.
+    expect(worker.builds[0].value).toBe(1 * 0.1 + 5 * 0.1)
+    solver.terminate('cancel')
+    await expect(solver.results).rejects.toBe('cancel')
+  }
+)
 
 test('a worker evaluates the best bound first even within a batch', async () => {
   const messages = captureWorkerMessages()
