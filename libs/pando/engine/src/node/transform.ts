@@ -348,12 +348,14 @@ export function compileDiff(
  * prefixed with `prefix`, and read nodes are computed using `readStr`.
  * With `emit`, send each declaration to the caller in dependency order
  * (e.g. for loop-invariant hoisting) and return only the shared preamble.
+ * A caller generating loops can provide shared references for static tables.
  */
 export function executionStr(
   n: AnyTagFree[],
   prefix: string,
   readStr: (_: BaseRead) => string,
-  emit?: (node: AnyTagFree, declaration: string) => void
+  emit?: (node: AnyTagFree, declaration: string) => void,
+  table?: (values: (string | number)[] | Record<string, number>) => string
 ): { str: string; names: Map<AnyTagFree, string> } {
   let str = `${prefix}=undefined`
   for (const [name, f] of Object.entries(customOps))
@@ -397,16 +399,20 @@ export function executionStr(
         break
       }
       case 'subscript':
-        // `JSON.stringify` on `number[] | string[]`
-        body += `${JSON.stringify(n.ex)}[${br[0]}]`
+        body += `${table ? table(n.ex) : JSON.stringify(n.ex)}[${br[0]}]`
         break
       case 'custom':
         body += `${prefix}_${n.ex}([${x}])`
         break
-      case 'lookup':
-        // `JSON.stringify` on `Record<string, number>`
-        body += `([${x}])[(${JSON.stringify(n.ex)})[${br[0]}]??0]`
+      case 'lookup': {
+        const keys = table ? table(n.ex) : JSON.stringify(n.ex)
+        const values =
+          table && n.x.every((arg) => arg.op === 'const')
+            ? table(n.x.map((arg) => arg.ex))
+            : `[${x}]`
+        body += `${values}[(${keys})[${br[0]}]??0]`
         break
+      }
       default:
         assertUnreachable(op)
     }
