@@ -64,7 +64,9 @@ export async function checkInventory(page, count) {
   const down = await walk(page, count, pitch, false)
   const up = await walk(page, count, pitch, true)
   assert.deepEqual(up, down)
-  const slot = page.getByRole('button', { name: 'Slot 1', exact: true })
+  const slot = page
+    .getByRole('group', { name: 'Slot', exact: true })
+    .getByRole('button', { name: 'Slot 1', exact: true })
   const expected = [...down.values()].filter((text) => text.includes('Slot 1'))
   await slot.click()
   await page.locator(`[aria-setsize="${expected.length}"]`).first().waitFor()
