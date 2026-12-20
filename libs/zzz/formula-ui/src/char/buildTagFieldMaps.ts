@@ -55,7 +55,7 @@ export function buildTagFieldMaps() {
         if (doc.type === 'conditional') {
           if (doc.conditional.metadata === anomalyMeta.conditionals.windswept)
             for (const field of doc.conditional.fields ?? [])
-              if (isTagField(field) && field.fieldRef.sheet === 'Roxy')
+              if (isTagField(field) && field.fieldRef['sheet'] === 'Roxy')
                 addFieldToTagMap(windsweptBoostedLabel(field.fieldRef))
           addCond(
             `${doc.conditional.metadata.sheet}:${doc.conditional.metadata.name}`,

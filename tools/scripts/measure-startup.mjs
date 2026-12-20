@@ -128,9 +128,11 @@ if (process.argv.includes('--check')) {
   )
   checkModules(
     savedRoster.union(pages.get('optimize')),
-    /\/zzz\/formula\/src\/meta\/(char|wengine)\//,
-    'Sheet metadata reached team validation or Optimize'
+    /\/zzz\/(formula\/src\/meta\/(char|wengine)|stats\/src\/mappedStats\/(char|wengine)\/maps)\//,
+    'Sheet metadata or stat maps reached team validation or Optimize'
   )
+  // Follow each lazy entry through shared chunks. Team formulas can use
+  // shared parameters in char/team, but only the owner may load a full map.
   const sheets = new Set()
   for (const chunk of chunks.values()) {
     if (!chunk.isDynamicEntry) continue
