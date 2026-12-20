@@ -5,6 +5,55 @@ import { Worker } from './worker.js'
 
 type ID = any
 
+test('a large batch never reads IDs of groups overtaken by the cutoff', () => {
+  const worker = new Worker({
+    nodes: [read({ q: 'score' }, 'sum')],
+    minimum: [0],
+    candidates: [[{ id: 1, score: 9 }]],
+    topN: 1,
+  })
+  const weaker = {
+    count: 1,
+    upperBound: 8,
+    get ids(): number[][] {
+      throw new Error('resolved a dead group')
+    },
+  }
+  const works = Array(150_000).fill(weaker)
+  works[0] = { ids: [[1]], count: 1, upperBound: 9 }
+  worker.add(works)
+  while (worker.hasWork()) worker.compute()
+  expect(worker.resetProgress()).toMatchObject({
+    computed: 1,
+    skipped: 149_999,
+    remaining: 0,
+    builds: [{ ids: [1], value: 9 }],
+  })
+})
+
+test('only changed rankings accompany progress, including a better tie', () => {
+  const worker = new Worker({
+    nodes: [read({ q: 'score' }, 'sum')],
+    minimum: [0],
+    candidates: [
+      [
+        { id: 1, score: 9 },
+        { id: 2, score: 9 },
+        { id: 3, score: 9 },
+      ],
+    ],
+    topN: 1,
+  })
+  worker.add([2, 3, 1].map((id) => ({ ids: [[id]], count: 1 })))
+  worker.compute()
+  expect(worker.resetProgress().builds).toEqual([{ ids: [2], value: 9 }])
+  worker.compute()
+  expect(worker.resetProgress()).not.toHaveProperty('builds')
+  worker.compute()
+  expect(worker.resetProgress().builds).toEqual([{ ids: [1], value: 9 }])
+  expect(worker.resetProgress()).not.toHaveProperty('builds')
+})
+
 test('a late broadcast cannot lower a stronger local cutoff', () => {
   const worker = new Worker({
     nodes: [read({ q: 'score' }, 'sum')],
@@ -113,6 +162,88 @@ test('a warmed evaluator handles fresh candidates without compiling again', () =
   ])
 })
 
+test('one steal shares a specialized group with three peers using only its graph ID', () => {
+  const candidates = Array.from({ length: 6 }, () =>
+    Array.from({ length: 10 }, (_, id) => ({ id, score: id }))
+  )
+  const makeWorker = () =>
+    new Worker({
+      nodes: [read({ q: 'unused' }, 'sum')],
+      minimum: [0],
+      candidates,
+      topN: 1,
+    })
+  const donor = makeWorker()
+  const ids = candidates.map((slot) => slot.map((c) => c.id))
+  const graphs = new Map([[0, [read({ q: 'score' }, 'sum')]]])
+  donor.add([{ ids, count: 1_000_000, graphId: 0, upperBound: 54 }], graphs)
+  const chunks = donor.steal(250_000)
+  expect(chunks).toHaveLength(3)
+  const workers = [donor]
+  for (const work of chunks) {
+    expect(work).toMatchObject({ graphId: 0, upperBound: 54, count: 250_000 })
+    expect(work).not.toHaveProperty('nodes')
+    const recipient = makeWorker()
+    recipient.add([work], graphs)
+    workers.push(recipient)
+  }
+  const scores = workers.map((worker) => {
+    while (worker.hasWork()) worker.compute()
+    const report = worker.resetProgress()
+    expect(total(report)).toBe(250_000)
+    return report.builds![0].value
+  })
+  expect(scores.sort()).toEqual([44, 49, 49, 54])
+})
+
+test('a dead tail cannot block a donation or force candidate resolution', () => {
+  const candidates = Array.from({ length: 6 }, () =>
+    Array.from({ length: 10 }, (_, id) => ({ id, score: id }))
+  )
+  const donor = new Worker({
+    nodes: [read({ q: 'score' }, 'sum')],
+    minimum: [0],
+    candidates,
+    topN: 1,
+  })
+  const ids = candidates.map((slot) => slot.map((c) => c.id))
+  donor.add([
+    { ids, count: 1_000_000, upperBound: 54 },
+    {
+      get ids(): number[][] {
+        throw new Error('resolved a dead group')
+      },
+      count: 1,
+      upperBound: 4,
+    },
+  ])
+  donor.setOptThreshold(5)
+  expect(donor.steal(500_000)).toMatchObject([
+    { count: 500_000, upperBound: 54 },
+  ])
+  expect(donor.resetProgress()).toMatchObject({
+    remaining: 500_000,
+    skipped: 1,
+  })
+})
+
+test('a donor can give a smaller share than half a group', () => {
+  const candidates = Array.from({ length: 6 }, () =>
+    Array.from({ length: 10 }, (_, id) => ({ id, score: id }))
+  )
+  const donor = new Worker({
+    nodes: [read({ q: 'score' }, 'sum')],
+    minimum: [0],
+    candidates,
+    topN: 1,
+  })
+  const ids = candidates.map((slot) => slot.map((c) => c.id))
+  donor.add([{ ids, count: 1_000_000 }])
+  const chunks = donor.steal(800_000)
+  expect(chunks.reduce((count, chunk) => count + chunk.count, 0)).toBe(200_000)
+  expect(donor.progress.remaining).toBe(800_000)
+})
+
 test('one large remaining group can be shared without losing or repeating builds', () => {
   const candidates = Array.from({ length: 6 }, () =>
     Array.from({ length: 10 }, (_, id) => ({ id, score: id }))
@@ -137,7 +268,7 @@ test('one large remaining group can be shared without losing or repeating builds
     return worker.resetProgress()
   })
   expect(reports.map(total)).toEqual([500_000, 500_000])
-  expect(reports.map((r) => r.builds[0].value).sort()).toEqual([49, 54])
+  expect(reports.map((r) => r.builds![0].value).sort()).toEqual([49, 54])
 })
 
 test('Worker', () => {
@@ -173,7 +304,7 @@ test('Worker', () => {
     rem = report.remaining
   }
 
-  const { builds } = worker.resetProgress()
+  const { builds } = worker
   expect(totalProgress).toEqual(buildCount(ids))
   expect(builds.length).toEqual(1)
   expect(builds[0].ids).toHaveLength(7)

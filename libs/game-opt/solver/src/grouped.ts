@@ -41,7 +41,7 @@ export function prepareGroups<ID extends string | number>(
     minimum,
     cfg.groupReadKeys
   )
-  const works: (Work & { upperBound: number })[] = []
+  const works: (Work<ID> & { upperBound: number })[] = []
   let total = 0
   for (const ids of valid) {
     const count = buildCount(ids)
@@ -50,7 +50,11 @@ export function prepareGroups<ID extends string | number>(
     const graph = forGroup(slotRanges)
     const upperBound = graph.upperBound(slotRanges)
     if (upperBound === undefined) continue
-    const work: Work & { upperBound: number } = { ids, count, upperBound }
+    const work: Work<ID> & { upperBound: number } = {
+      ids,
+      count,
+      upperBound,
+    }
     if (graph.nodes !== nodes) work.nodes = graph.nodes
     works.push(work)
   }
