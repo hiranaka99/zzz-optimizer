@@ -93,17 +93,31 @@ export function calculatorForCandidates(calc: Calculator, src: CharacterKey) {
   if (team.search?.compiled !== compiled || team.search.src !== src) {
     // Replace only this member's equipment rereads. Keep their dynamic disc
     // stats, counts and conditionals, and leave the other members fixed.
-    const extras = team.extras.filter(({ tag, value }) => {
-      if (tag['src'] !== src || tag['sheet'] !== 'agg' || value.op !== 'reread')
-        return true
-      const sheet = value.tag['sheet']
-      return (
-        sheet !== 'wengine' &&
-        sheet !== 'disc' &&
-        !isWengineKey(sheet) &&
-        !isDiscSetKey(sheet)
-      )
-    })
+    const extras: typeof team.extras = []
+    for (const entry of team.extras) {
+      const { tag, value } = entry
+      if (
+        tag['src'] === src &&
+        tag['sheet'] === 'agg' &&
+        value.op === 'reread'
+      ) {
+        const sheet = value.tag['sheet']
+        if (
+          sheet === 'wengine' ||
+          sheet === 'disc' ||
+          isWengineKey(sheet) ||
+          isDiscSetKey(sheet)
+        )
+          continue
+        // Search reads the full disc sheet. Feed its dynamic stats through
+        // that sheet to keep the original summation order before set bonuses.
+        if (sheet === 'dyn') {
+          extras.push({ tag: { ...tag, sheet: 'disc' }, value })
+          continue
+        }
+      }
+      extras.push(entry)
+    }
     extras.push(...withMember(src, ...candidateEquipmentEntries()))
     team.search = { src, compiled, calc: zzzCalculatorWithEntries(extras) }
     teams.set(team.search.calc.nodes, team)
