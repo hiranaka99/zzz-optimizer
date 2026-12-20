@@ -52,7 +52,6 @@ function condensedHit(hit: string, share: number) {
     hit,
     {
       attribute: 'wind',
-      // Follow the total's provisional classification pending #274.
       damageType1: inferDamageType('Velina', 'CondensedCyclone'),
       skillType1: 'specialSkill',
     },
@@ -102,6 +101,12 @@ const dmgBase = cmpEq(attribute, 'lumiflux', lumiflux.dmgBase, ordinary.dmgBase)
 
 // Keep one saved target per dimension. Resolve the whole hit under its Tint
 // so attribute bonuses and enemy modifiers both use the same attribute.
+// Tints share the Wind tick's Special classification. Four-piece Chaos Jazz's
+// EX Special bonus reached neither the Ice nor the Lumiflux Tint. Fire,
+// Electric, Physical and Ether, and Windbite-created Sweeping Cyclones, are
+// unmeasured and assumed to match through the shared saved target.
+// https://github.com/hiranaka99/zzz-optimizer/issues/274#issuecomment-7890421022
+// https://github.com/hiranaka99/zzz-optimizer/issues/274#issuecomment-7890504877
 function tinted(
   q: 'standardDmg' | 'dazeBuildup' | 'anomBuildup',
   active: NumNode
@@ -110,7 +115,7 @@ function tinted(
     et: 'display',
     qt: 'formula',
     q,
-    damageType1: 'exSpecial',
+    damageType1: inferDamageType('Velina', 'SweepingCyclone'),
     skillType1: 'specialSkill',
   })
   return [

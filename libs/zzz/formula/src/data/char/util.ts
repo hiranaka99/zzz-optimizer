@@ -403,10 +403,15 @@ export function inferDamageType(
     if (key === 'Yanagi' && abilityName === 'StanceKagen') return 'basic'
     if (key === 'Yidhari' && abilityName === 'FrostsCrushingWeight')
       return 'basic'
-    if (key === 'Velina' && abilityName === 'SweepingCyclone')
-      return 'exSpecial'
-    if (key === 'Velina' && abilityName === 'CondensedCyclone')
-      return 'exSpecial'
+    // Four-piece Chaos Jazz's EX Special bonus raised Eye of the Storm's
+    // direct hit but not either Cyclone's hits, so neither is EX. The regular
+    // Special label follows Prydwen's and Mobalytics' Specials sections; the
+    // per-hit tags are not in the game data.
+    // https://github.com/hiranaka99/zzz-optimizer/issues/274#issuecomment-7890421022
+    // https://www.prydwen.gg/zenless/characters/velina
+    // https://mobalytics.gg/zzz/builds/velina-build-guide
+    if (key === 'Velina' && abilityName === 'SweepingCyclone') return 'special'
+    if (key === 'Velina' && abilityName === 'CondensedCyclone') return 'special'
     throw new Error(
       `Failed to infer damage type for key:${key} abilityName:${abilityName}. Please add an overide in zzz/formula/src/data/char/util.ts::inferDamageType`
     )
