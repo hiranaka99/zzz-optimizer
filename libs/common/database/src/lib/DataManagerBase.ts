@@ -159,13 +159,13 @@ export class DataManagerBase<
     this.setCached(key, cached, reason)
     return true
   }
-  protected cache(key: CacheKey, cached: CacheValue) {
+  protected cache(key: CacheKey, cached: CacheValue, layers = 6) {
     if (!this.data[key]) {
       this.count++
       this.cachedKeys = undefined
     }
     // Team frame stat tags are six layers deep and shared by import previews.
-    this.data[key] = deepFreeze(cached, 6)
+    this.data[key] = deepFreeze(cached, layers)
   }
   setCached(
     key: CacheKey,

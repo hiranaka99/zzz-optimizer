@@ -1,6 +1,6 @@
 import { deepFreeze } from '@genshin-optimizer/common/util'
 import type { IDisc } from '@genshin-optimizer/zzz/zood'
-import { validateDisc } from '@genshin-optimizer/zzz/zood'
+import { parseStoredDisc, validateDisc } from '@genshin-optimizer/zzz/zood'
 import type {
   ICachedDisc,
   IZenlessObjectDescription,
@@ -127,10 +127,27 @@ export class DiscDataManager extends EquipmentDataManager<
     this.copyIds = undefined
     this.editorCandidates = undefined
   }
+  override hydrate(keys: readonly string[]) {
+    const { storage } = this.database
+    for (const key of keys) {
+      const raw = storage.getString(key)
+      if (raw === undefined) continue
+      const parsed = parseStoredDisc(raw)
+      if (!parsed) {
+        storage.remove(key)
+        continue
+      }
+      const id = this.toCacheKey(key)
+      const cached = this.toCache(parsed.disc, id)
+      this.cache(id, cached)
+      if (parsed.repaired) storage.setString(key, JSON.stringify(parsed.disc))
+      else this.serialized.set(cached, raw)
+    }
+  }
   override validate(obj: unknown): IDisc | undefined {
     return validateDisc(obj)
   }
-  override toCache(storageObj: IDisc, id: string): ICachedDisc | undefined {
+  override toCache(storageObj: IDisc, id: string): ICachedDisc {
     // Generate cache fields
     const newDisc = { ...storageObj, id } as ICachedDisc
 
@@ -208,8 +225,7 @@ export class DiscDataManager extends EquipmentDataManager<
   override remove(key: string, notify = true): ICachedDisc | undefined {
     if (!this.database.canEditInventory()) return
     const old = this.get(key)
-    if (!this.merging && old)
-      this.database.generatedBuildList.remapDiscIds(new Map([[key, undefined]]))
+    if (!this.merging && old) this.database.generatedBuildList.removeDisc(key)
     if (old) this.editorCandidates?.(old).delete(key)
     this.copyIds = undefined
     const disc = super.remove(key, notify)

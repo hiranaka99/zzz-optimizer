@@ -330,24 +330,27 @@ function reconcile(
       continue
     if (!db.wengines.set(id, { ...engine, lock })) return
   }
-  if (mirror) {
-    // Allocate new IDs before removing old rows. A saved build must never
-    // inherit an unrelated replacement just because a local ID became free.
-    const retained = new Set(Object.values(ids))
-    for (const manager of [db.discs, db.wengines])
-      for (const id of [...manager.keys])
-        if (!retained.has(id)) manager.remove(id)
-  } else {
-    for (const [remote, local] of Object.entries(prior)) {
-      if (ids[remote]) continue
-      gearManager(db, remote).remove(local)
+  db.generatedBuildList.batchRemovals(() => {
+    if (mirror) {
+      // Allocate new IDs before removing old rows. A saved build must never
+      // inherit an unrelated replacement just because a local ID became free.
+      const retained = new Set(Object.values(ids))
+      for (const manager of [db.discs, db.wengines])
+        for (const id of [...manager.keys])
+          if (!retained.has(id)) manager.remove(id)
+    } else {
+      for (const [remote, local] of Object.entries(prior)) {
+        if (ids[remote]) continue
+        gearManager(db, remote).remove(local)
+      }
     }
-  }
+  })
   return ids
 }
 
 export class LiveImport {
   private link: Link | undefined
+  private remoteIds?: Map<string, string>
   // Keep only the fact that this slot has held another inventory. No
   // account or item IDs survive unlinking, including in slot backups.
   private unlinked: 'unlinked' | undefined
@@ -375,21 +378,24 @@ export class LiveImport {
     return undefined
   }
   copyFrom(source: LiveImport) {
+    this.remoteIds = undefined
     this.unlinked = source.unlinked
     if (source.link?.slot === this.db.dbIndex) this.link = source.link
   }
   /** Local IDs are reusable immediately after a manual deletion. */
   forget(localId: string) {
     if (!this.link) return
-    const mapping = Object.entries(this.link.ids).find(
-      ([, id]) => id === localId
+    this.remoteIds ??= new Map(
+      Object.entries(this.link.ids).map(([remote, local]) => [local, remote])
     )
-    if (!mapping) return
+    const remote = this.remoteIds.get(localId)
+    if (!remote) return
     const ids = { ...this.link.ids }
-    delete ids[mapping[0]]
+    delete ids[remote]
     const next = { ...this.link, ids }
     this.db.storage.set(linkKey, next)
     this.link = next
+    this.remoteIds.delete(localId)
   }
   // Slot backups and swaps include the link. ZOD exports never do.
   saveStorage() {
@@ -404,6 +410,7 @@ export class LiveImport {
     this.clearStorage()
     this.clearBackup()
     this.link = undefined
+    this.remoteIds = undefined
     this.unlinked = undefined
   }
   unlink() {
@@ -412,6 +419,7 @@ export class LiveImport {
     this.db.storage.set(linkKey, 'unlinked')
     this.unlinked = 'unlinked'
     this.link = undefined
+    this.remoteIds = undefined
     // Schedule a slot backup without changing the inventory's edit date.
     this.db.dbMeta.trigger('update', this.db.dbMeta.get())
   }
@@ -547,6 +555,7 @@ export class LiveImport {
       () => {
         this.unlinked = undefined
         this.link = next
+        this.remoteIds = undefined
       }
     )
   }

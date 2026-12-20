@@ -178,9 +178,13 @@ export const getObjectKeysRecursive = (obj: unknown): string[] =>
       : []
 
 export function deepFreeze<T>(obj: T, layers = 5): T {
-  if (layers === 0) return obj
-  if (obj && typeof obj === 'object')
-    Object.values(Object.freeze(obj)).forEach((o) => deepFreeze(o, layers - 1))
+  if (!layers || !obj || typeof obj !== 'object' || Object.isFrozen(obj))
+    return obj
+  Object.freeze(obj)
+  if (layers > 1)
+    for (const key in obj)
+      if (Object.prototype.hasOwnProperty.call(obj, key))
+        deepFreeze(obj[key], layers - 1)
   return obj
 }
 

@@ -21,12 +21,13 @@ export class DBMetaEntry extends DataEntry<
   IDBMeta,
   IDBMeta
 > {
-  constructor(database: ZzzDatabase) {
+  constructor(database: ZzzDatabase, initial?: IDBMeta) {
     super(
       database,
       'dbMeta',
       (db) => ({ name: `Database ${db.dbIndex}`, lastEdit: 0 }),
-      'dbMeta'
+      'dbMeta',
+      initial
     )
   }
   override validate(obj: unknown): IDBMeta | undefined {

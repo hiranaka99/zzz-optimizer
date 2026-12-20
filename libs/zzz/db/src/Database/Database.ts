@@ -72,10 +72,16 @@ export class ZzzDatabase extends Database {
   constructor(
     dbIndex: 1 | 2 | 3 | 4,
     storage: DBStorage,
-    private validation?: FormulaValidation
+    private validation?: FormulaValidation,
+    seed?: ZzzDatabase
   ) {
     super(storage)
-    migrateStorage(storage)
+    const empty =
+      storage instanceof SandboxStorage &&
+      !storage.getDBVersion() &&
+      !storage.keys.length
+    if (empty) storage.setDBVersion(currentDBVersion)
+    else migrateStorage(storage)
     // Transfer non DataManager/DataEntry data from storage
     this.dbIndex = dbIndex
     this.dbVer = storage.getDBVersion()
@@ -102,21 +108,31 @@ export class ZzzDatabase extends Database {
     this.charMeta = new CharMetaDataManager(this)
 
     // Bucket once, then hydrate in dependency order, regardless of storage order.
-    const buckets = new Map<string, string[]>()
-    for (const manager of this.dataManagers)
-      buckets.set(manager.goKeySingle, [])
-    for (const key of storage.keys) {
-      const end = key.indexOf('_', this.keyPrefix.length + 1)
-      if (end !== -1) buckets.get(key.slice(0, end))?.push(key)
+    if (!empty) {
+      const buckets = new Map<string, string[]>()
+      for (const manager of this.dataManagers)
+        buckets.set(manager.goKeySingle, [])
+      for (const key of storage.keys) {
+        const end = key.indexOf('_', this.keyPrefix.length + 1)
+        if (end !== -1) buckets.get(key.slice(0, end))?.push(key)
+      }
+      this.chars.attachEquipment(() => {
+        for (const manager of this.dataManagers)
+          manager.hydrate(buckets.get(manager.goKeySingle)!)
+      })
     }
-    for (const manager of this.dataManagers)
-      manager.hydrate(buckets.get(manager.goKeySingle)!)
 
     // Handle DataEntries
-    this.dbMeta = new DBMetaEntry(this)
-    this.displayDisc = new DisplayDiscEntry(this)
-    this.displayCharacter = new DisplayCharacterEntry(this)
-    this.displayWengine = new DisplayWengineEntry(this)
+    this.dbMeta = new DBMetaEntry(this, seed?.dbMeta.get())
+    this.displayDisc = new DisplayDiscEntry(this, seed?.displayDisc.get())
+    this.displayCharacter = new DisplayCharacterEntry(
+      this,
+      seed?.displayCharacter.get()
+    )
+    this.displayWengine = new DisplayWengineEntry(
+      this,
+      seed?.displayWengine.get()
+    )
     this.liveImport = new LiveImport(this, () => this.cloneForPreview())
 
     const markEdited = (_key: string, reason: TriggerString) => {
@@ -193,7 +209,7 @@ export class ZzzDatabase extends Database {
   clear() {
     this.liveImport.reset()
     this.dbMeta.batchEdits(() => {
-      this.dataManagers.forEach((dm) => dm.clear())
+      for (const dm of [...this.dataManagers].reverse()) dm.clear()
       this.dataEntries.forEach((de) => de.clear())
     })
   }
@@ -231,23 +247,24 @@ export class ZzzDatabase extends Database {
       return { importedDatabase, importResult }
     }
   }
-  private cloneForPreview() {
+  cloneForEquipment() {
     const importedDatabase = new ZzzDatabase(
       this.dbIndex,
       new SandboxStorage(),
-      this.validation
+      this.validation,
+      this
     )
     importedDatabase.chars.copyFrom(this.chars)
     importedDatabase.discs.copyFrom(this.discs)
     importedDatabase.wengines.copyFrom(this.wengines)
+    return importedDatabase
+  }
+  private cloneForPreview() {
+    const importedDatabase = this.cloneForEquipment()
     importedDatabase.charMeta.copyFrom(this.charMeta)
     importedDatabase.generatedBuildList.copyFrom(this.generatedBuildList)
     importedDatabase.optConfigs.copyFrom(this.optConfigs)
     importedDatabase.teams.copyFrom(this.teams)
-    const entries = this.dataEntries
-    importedDatabase.dataEntries.forEach((entry, index) => {
-      entry.data = entries[index].data
-    })
     return importedDatabase
   }
   importZOOD(

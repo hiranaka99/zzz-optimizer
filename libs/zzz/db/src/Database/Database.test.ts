@@ -8,7 +8,11 @@ import {
   discSlotToMainStatKeys,
 } from '@genshin-optimizer/zzz/consts'
 import * as validation from '@genshin-optimizer/zzz/formula/validation'
-import type { IDisc } from '@genshin-optimizer/zzz/zood'
+import {
+  characterSchema,
+  wengineSchema,
+  type IDisc,
+} from '@genshin-optimizer/zzz/zood'
 import { zzzSource } from '../Interfaces'
 import { applyBuildEquip, planBuildEquip } from './buildEquip'
 import { ZzzDatabase } from './Database'
@@ -99,6 +103,92 @@ function savedBuild(id: string) {
 }
 
 describe('cold hydration', () => {
+  it('matches schema values and key order for legacy, malformed and clamped Agents and W-Engines', () => {
+    const db = new ZzzDatabase(1, createTestSandboxStorage())
+    const character = db.chars.getOrCreate('Anby')
+    const engine = initialWengine('TheRestrained')
+    const rows: unknown[] = [
+      null,
+      [],
+      false,
+      1,
+      'bad',
+      {},
+      { key: 'unknown' },
+      { key: character.key, ascension: 3, skill: {} },
+      { key: engine.key },
+      character,
+      engine,
+    ]
+    for (const value of [
+      -1,
+      0,
+      0.5,
+      1,
+      5,
+      6,
+      12,
+      30,
+      50,
+      60,
+      61,
+      999,
+      NaN,
+      Infinity,
+      '2',
+      null,
+      [],
+      {},
+      true,
+    ]) {
+      const fields = {
+        level: value,
+        core: value,
+        promotion: value,
+        mindscape: value,
+        potential: value,
+        dodge: value,
+        basic: value,
+        assist: value,
+        special: value,
+        chain: value,
+        location: value,
+        phase: value,
+        modification: value,
+        lock: value,
+      }
+      rows.push(
+        { ...character, ...fields },
+        { ...engine, ...fields },
+        { ...character, basic: value, core: value },
+        { ...engine, phase: value, location: 'Anby' }
+      )
+    }
+    for (const row of rows) {
+      expect(db.chars.validate(row)).toStrictEqual(
+        characterSchema.safeParse(row).data
+      )
+      expect(db.wengines.validate(row)).toStrictEqual(
+        wengineSchema.safeParse(row).data
+      )
+      expect(JSON.stringify(db.chars.validate(row))).toBe(
+        JSON.stringify(characterSchema.safeParse(row).data)
+      )
+      expect(JSON.stringify(db.wengines.validate(row))).toBe(
+        JSON.stringify(wengineSchema.safeParse(row).data)
+      )
+    }
+  })
+
+  it('initializes an empty sandbox directly at the current version', () => {
+    const storage = createTestSandboxStorage()
+    const versions = vi.spyOn(storage, 'setDBVersion')
+    const db = new ZzzDatabase(2, storage)
+    expect(db.dbVer).toBe(currentDBVersion)
+    expect(versions.mock.calls).toEqual([[currentDBVersion]])
+    expect(new ZzzDatabase(2, storage).exportZOOD()).toEqual(db.exportZOOD())
+  })
+
   it('repairs malformed and stale records once, preserving clean neighbors', () => {
     const storage = createTestSandboxStorage()
     const db = new ZzzDatabase(1, storage)
@@ -166,6 +256,51 @@ describe('cold hydration', () => {
 })
 
 describe('bulk edits', () => {
+  it('detaches removed equipment in one saved list update per inventory clear', () => {
+    const db = new ZzzDatabase(1, createTestSandboxStorage())
+    const builds = [disc, upgraded].map((d) => ({
+      ...savedBuild(db.discs.new(d)),
+      wengineId: db.wengines.new(initialWengine('TheRestrained')),
+    }))
+    const id = db.generatedBuildList.new({ builds, buildDate: 1 })
+    const snapshots: unknown[] = []
+    db.generatedBuildList.follow(id, () =>
+      snapshots.push(
+        db.generatedBuildList
+          .get(id)
+          ?.builds.map((b) => [b.discIds['4'], b.wengineId])
+      )
+    )
+    db.discs.clear()
+    db.wengines.clear()
+    expect(snapshots).toEqual([
+      [
+        [undefined, builds[0].wengineId],
+        [undefined, builds[1].wengineId],
+      ],
+      [
+        [undefined, undefined],
+        [undefined, undefined],
+      ],
+    ])
+  })
+
+  it('clears saved builds before gear without writing intermediate lists', () => {
+    const db = new ZzzDatabase(1, createTestSandboxStorage())
+    const builds = [disc, upgraded].map((d) =>
+      savedBuild(db.discs.new({ ...d, location: 'Anby' }))
+    )
+    db.generatedBuildList.new({ builds, buildDate: 1 })
+    const events: string[] = []
+    db.generatedBuildList.followAny((_, reason) => events.push(reason))
+    db.discs.followStore(() => events.push('discs'))
+    db.clear()
+    expect(events).toEqual(['remove', 'discs'])
+    expect(db.chars.size).toBe(0)
+    expect(db.discs.size).toBe(0)
+    expect(db.generatedBuildList.size).toBe(0)
+  })
+
   it('publishes the six-disc swap once and only retriggers the Agent for combat changes', () => {
     const db = new ZzzDatabase(1, createTestSandboxStorage())
     const discIds = objKeyMap(allDiscSlotKeys, (slotKey) => {
