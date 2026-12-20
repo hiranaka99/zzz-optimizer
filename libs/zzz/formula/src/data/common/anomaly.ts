@@ -13,7 +13,8 @@ import type {
   AttributeAnomalyKey,
   CharacterKey,
 } from '@genshin-optimizer/zzz/consts'
-import { allStats } from '@genshin-optimizer/zzz/stats'
+import promeia from '@genshin-optimizer/zzz/stats/char/team/Promeia'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import {
   allBoolConditionals,
   allListConditionals,
@@ -169,7 +170,7 @@ export function anomalyTeamData(
       (key) =>
         key === 'Aria' ||
         key === 'Remielle' ||
-        allStats.char[key].attribute === 'wind'
+        getCharacterMeta(key).attribute === 'wind'
     )
   )
     return []
@@ -177,7 +178,7 @@ export function anomalyTeamData(
     promeiaConversion.add(
       cmpGT(
         own.initial.anomMas.withTag({ src: 'Promeia', dst: 'Promeia' }),
-        allStats.char.Promeia.coreParams[0][0],
+        promeia.conversionThreshold,
         1
       )
     ),
@@ -187,7 +188,7 @@ export function anomalyTeamData(
 // Use the damage attribute for stored Anomalies (including Miyabi's Ice).
 export function anomalySources(members: readonly CharacterKey[]) {
   return members.flatMap((key) => {
-    const { id, attribute } = allStats.char[key]
+    const { id, attribute } = getCharacterMeta(key)
     return attribute === 'lumiflux' ? [] : [{ key, id: Number(id), attribute }]
   })
 }

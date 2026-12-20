@@ -1,7 +1,6 @@
 import { cmpGE } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { allStats } from '@genshin-optimizer/zzz/stats'
-import dm from '@genshin-optimizer/zzz/stats/char/Cissia'
+import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Cissia'
 import {
   allBoolConditionals,
   allListConditionals,
@@ -16,7 +15,6 @@ import {
 import { entriesForChar, registerAllDmgDazeAndAnom } from '../util'
 
 const key: CharacterKey = 'Cissia'
-const data_gen = allStats.char[key]
 
 const { char } = own
 

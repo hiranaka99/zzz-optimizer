@@ -51,6 +51,7 @@ export class Solver<ID extends string | number> {
     expand: (cutoff: number) => QueuedWork[]
   }[] = []
   private next = 0
+  private nextDeferred = 0
   private starting = 0
   progress: Progress = {
     computed: 0,
@@ -200,7 +201,7 @@ export class Solver<ID extends string | number> {
 
   private pruneQueue() {
     while (
-      this.deferred.length &&
+      this.nextDeferred < this.deferred.length &&
       this.deferred.at(-1)!.upperBound < this.optThreshold
     ) {
       const { count } = this.deferred.pop()!
@@ -236,8 +237,11 @@ export class Solver<ID extends string | number> {
   }
 
   idle(worker: Worker) {
-    while (this.next === this.works.length && this.deferred.length) {
-      const group = this.deferred.shift()!
+    while (
+      this.next === this.works.length &&
+      this.nextDeferred < this.deferred.length
+    ) {
+      const group = this.deferred[this.nextDeferred++]
       this.works = group.expand(this.optThreshold)
       this.next = 0
       const skipped =

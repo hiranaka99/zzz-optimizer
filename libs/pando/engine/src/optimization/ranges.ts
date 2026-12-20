@@ -1,4 +1,4 @@
-import { type AnyTagFree, traverse } from '../node'
+import { type AnyTagFree, type BaseRead, traverse } from '../node'
 import { assertUnreachable, customOps, type Range } from '../util'
 
 type SlotRanges = Record<string, Range>[]
@@ -18,6 +18,43 @@ type Step = {
   branch: number
   threshold: number
   scan: TableScan | undefined
+  integerIndex?: boolean
+  validIndex?: boolean
+  completeTable?: Step
+}
+
+/** Endpoint tests alone cannot exclude fractional indices inside a range. */
+export function integerIndex(
+  node: AnyTagFree,
+  read: (node: BaseRead) => boolean
+): boolean {
+  switch (node.op) {
+    case 'const':
+      return Number.isInteger(node.ex)
+    case 'read':
+      return read(node)
+    case 'sum':
+    case 'prod':
+    case 'min':
+    case 'max':
+    case 'thres':
+    case 'match':
+    case 'lookup':
+      return node.x.every((arg) => integerIndex(arg, read))
+    default:
+      return false
+  }
+}
+
+/** Only omit a lookup's default when the selector cannot miss. */
+export function coversLookup(node: AnyTagFree) {
+  if (node.op !== 'lookup') return false
+  const keys = node.ex
+  function covered(key: AnyTagFree): boolean {
+    if (key.op === 'const') return Object.hasOwn(keys, key.ex)
+    return (key.op === 'thres' || key.op === 'match') && key.x.every(covered)
+  }
+  return covered(node.br[0])
 }
 
 /** One topological order and pair of scratch buffers per range pass. */
@@ -27,13 +64,14 @@ export class RangePlan {
   readonly maxs: Float64Array
   private readonly reads: ReadInput[] = []
   private readonly steps: Step[] = []
+  private readonly subscripts = new Map<number, Step>()
   private readonly varying: Uint8Array
   private readonly varyingReads: ReadInput[] = []
   private readonly varyingSteps: Step[] = []
 
   constructor(
     nodes: AnyTagFree[],
-    cat: string,
+    private readonly cat: string,
     tables: TableScans = new Map()
   ) {
     const { indices } = this
@@ -59,14 +97,26 @@ export class RangePlan {
             tables.set(node.ex, scan)
           }
         }
-        this.steps.push({
+        const branch = indices.get(node.br[0])!
+        const step: Step = {
           index,
           node,
-          args: node.x.map((x) => indices.get(x)!),
-          branch: indices.get(node.br[0])!,
+          args: (node.op === 'lookup' && coversLookup(node)
+            ? node.x.slice(1)
+            : node.x
+          ).map((x) => indices.get(x)!),
+          branch,
           threshold: indices.get(node.br[1])!,
           scan,
-        })
+        }
+        if (scan) this.subscripts.set(index, step)
+        if (
+          node.op === 'lookup' &&
+          node.br[0].op === 'subscript' &&
+          node.br[0].ex.every((key) => Object.hasOwn(node.ex, key))
+        )
+          step.completeTable = this.subscripts.get(branch)!
+        this.steps.push(step)
       }
     })
     this.mins = new Float64Array(indices.size)
@@ -83,6 +133,17 @@ export class RangePlan {
   prepare(slots: SlotRanges, slot = slots.length) {
     const { mins, maxs, varying, varyingReads, varyingSteps } = this
     varyingReads.length = varyingSteps.length = 0
+    for (const step of this.subscripts.values()) {
+      step.integerIndex = integerIndex(step.node.br[0], (read) => {
+        const key = read.tag[this.cat]!
+        for (const slot of slots) {
+          const r = slot[key]
+          if (r && !r.integer && !(r.min === r.max && Number.isInteger(r.min)))
+            return false
+        }
+        return true
+      })
+    }
     for (const input of this.reads) {
       const { key, suffix, index } = input
       const local = slots[slot]?.[key]
@@ -114,7 +175,8 @@ export class RangePlan {
     }
     for (const step of this.steps) {
       const { index, node, args, branch } = step
-      let changes = node.op === 'subscript' ? varying[branch] : 0
+      let changes =
+        node.op === 'subscript' || step.completeTable ? varying[branch] : 0
       if (node.op === 'thres')
         changes |= varying[branch] | varying[step.threshold]
       for (const x of args) changes |= varying[x]
@@ -199,14 +261,10 @@ export class RangePlan {
       }
       case 'match':
       case 'lookup': {
-        // A lookup without an explicit fallback has an undefined first arm.
-        const skip =
-          node.op === 'lookup' &&
-          Number.isNaN(mins[args[0]]) &&
-          Number.isNaN(maxs[args[0]])
         lo = Number.POSITIVE_INFINITY
         hi = Number.NEGATIVE_INFINITY
-        for (let i = skip ? 1 : 0; i < args.length; i++) {
+        const first = step.completeTable?.validIndex ? 1 : 0
+        for (let i = first; i < args.length; i++) {
           lo = Math.min(lo, mins[args[i]])
           hi = Math.max(hi, maxs[args[i]])
         }
@@ -230,14 +288,13 @@ export class RangePlan {
       case 'subscript': {
         // Clipping an invalid index could reuse a valid scan and fold a
         // comparison to the wrong arm (undefined >= threshold is false).
-        const min = mins[branch]
-        const max = maxs[branch]
-        const start = Math.ceil(min)
-        const last = Math.floor(max)
-        if (
-          !(min >= 0 && max < node.ex.length && start <= last) ||
-          typeof node.ex[0] !== 'number'
-        ) {
+        const start = mins[branch]
+        const last = maxs[branch]
+        step.validIndex =
+          start >= 0 &&
+          last < node.ex.length &&
+          (step.integerIndex || (start === last && Number.isInteger(start)))
+        if (!step.validIndex || typeof node.ex[0] !== 'number') {
           lo = hi = Number.NaN
           break
         }

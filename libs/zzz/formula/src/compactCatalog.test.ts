@@ -5,7 +5,7 @@ import { formulaCatalog } from './meta/formulaCatalog'
 it('preserves every listing and dimension in a compact catalog', () => {
   const packed = compactCatalog(formulaCatalog)
   expect(JSON.stringify(packed).length).toBeLessThan(
-    JSON.stringify(formulaCatalog).length / 4
+    JSON.stringify(formulaCatalog).length / 14
   )
   expect(expandCatalog(JSON.parse(JSON.stringify(packed)))).toEqual(
     formulaCatalog

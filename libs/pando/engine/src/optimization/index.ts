@@ -5,5 +5,5 @@ export {
   type PruneCache,
   prune,
 } from './prune'
-export { RangePlan } from './ranges'
+export { coversLookup, integerIndex, RangePlan } from './ranges'
 export { simplify } from './simplify'

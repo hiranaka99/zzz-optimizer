@@ -23,21 +23,30 @@ import {
 } from '@genshin-optimizer/zzz/consts'
 import { useCharacter } from '@genshin-optimizer/zzz/db-ui'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
-import { ElementIcon } from '@genshin-optimizer/zzz/svgicons'
+import { ElementIcon } from '@genshin-optimizer/zzz/svgicons/element'
 import Block from '@mui/icons-material/Block'
 import {
   Box,
   CardActionArea,
   CardContent,
   Divider,
+  FormControl,
   Grid,
+  InputLabel,
+  OutlinedInput,
   Stack,
-  TextField,
   Typography,
   useMediaQuery,
   useTheme,
 } from '@mui/material'
-import { Suspense, useDeferredValue, useMemo, useRef, useState } from 'react'
+import {
+  Suspense,
+  useDeferredValue,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   ActiveFilterChips,
@@ -84,6 +93,7 @@ function CharacterSingleSelectionModalBody({
   showNone = false,
   characterFilter,
 }: CharacterSingleSelectionModalProps) {
+  const searchId = useId()
   const [searchTerm, setSearchTerm] = useState('')
   const [preferences, setPreferences] = useState<PickerPreferences>(() => ({
     ...allPickerFilters(),
@@ -156,18 +166,21 @@ function CharacterSingleSelectionModalBody({
             alignItems: 'center',
           }}
         >
-          <TextField
-            autoFocus
-            inputRef={searchInput}
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            label={t('characterName')}
+          <FormControl
             size="small"
-            sx={{
-              flex: { xs: '1 1 100%', sm: '1 1 200px' },
-              '& .MuiInputBase-root': { minHeight: { xs: 44, md: 40 } },
-            }}
-          />
+            sx={{ flex: { xs: '1 1 100%', sm: '1 1 200px' } }}
+          >
+            <InputLabel htmlFor={searchId}>{t('characterName')}</InputLabel>
+            <OutlinedInput
+              id={searchId}
+              autoFocus
+              inputRef={searchInput}
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              label={t('characterName')}
+              sx={{ minHeight: { xs: 44, md: 40 } }}
+            />
+          </FormControl>
           <CharacterFilters
             count={resultCount}
             activeCount={activeCount}

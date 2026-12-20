@@ -8,8 +8,7 @@ import {
   sum,
 } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { allStats } from '@genshin-optimizer/zzz/stats'
-import dm from '@genshin-optimizer/zzz/stats/char/Kafka'
+import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Kafka'
 import { disorderBase } from '../../common/anomaly'
 import {
   allBoolConditionals,
@@ -32,7 +31,6 @@ import {
 } from '../util'
 
 const key: CharacterKey = 'Kafka'
-const data_gen = allStats.char[key]
 const baseTag = getBaseTag(data_gen)
 
 /**

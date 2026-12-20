@@ -5,7 +5,12 @@
  * the function result non-monotonically.
  */
 export type Monotonicity = { inc: boolean; dec: boolean }
-export type Range = { min: number; max: number }
+export type Range = {
+  min: number
+  max: number
+  /** All candidates contribute integers, including those between the endpoints. */
+  integer?: boolean
+}
 
 export type CustomInfo = {
   /** Given a range of each argument, returns the range of the result */

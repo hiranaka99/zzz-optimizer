@@ -369,7 +369,8 @@ export function executionStr(
     values: (string | number)[] | Record<string, number>,
     owner: AnyTagFree
   ) => string,
-  constant?: (node: Extract<AnyTagFree, { op: 'const' }>) => string
+  constant?: (node: Extract<AnyTagFree, { op: 'const' }>) => string,
+  deferred?: (node: AnyTagFree) => 'inline' | 'shared' | undefined
 ): { str: string; names: Map<AnyTagFree, string> } {
   let str = `${prefix}=undefined`
   for (const [name, f] of Object.entries(customOps))
@@ -383,7 +384,7 @@ export function executionStr(
     const br = n.br.map((n) => names.get(n)!)
     const out = `${prefix}${names.size}`
     names.set(n, out)
-    let body = `${out}=`
+    let body = ''
 
     switch (op) {
       case 'const':
@@ -423,6 +424,15 @@ export function executionStr(
         break
       case 'lookup': {
         const keys = table ? table(n.ex, n) : JSON.stringify(n.ex)
+        if (deferred && n.x.some(deferred)) {
+          // Array literals evaluate every element. Select first and evaluate
+          // only that expression, including the default on a missing key.
+          body += `(k=>${x
+            .slice(1)
+            .map((arm, i) => `k===${i + 1}?${arm}:`)
+            .join('')}${x[0]})((${keys})[${br[0]}])`
+          break
+        }
         const values =
           table && n.x.every((arg) => arg.op === 'const')
             ? table(
@@ -436,8 +446,19 @@ export function executionStr(
       default:
         assertUnreachable(op)
     }
-    if (emit) emit(n, body)
-    else str += `,${body}`
+    const mode = deferred?.(n)
+    if (mode === 'inline') {
+      names.set(n, `(${body})`)
+      emit?.(n, '')
+      return
+    }
+    if (mode === 'shared') {
+      names.set(n, `${out}()`)
+      body = `(()=>{let ready=false,value;return ()=>ready?value:(ready=true,value=${body})})()`
+    }
+    const declaration = `${out}=${body}`
+    if (emit) emit(n, declaration)
+    else str += `,${declaration}`
   })
   return { str, names }
 }

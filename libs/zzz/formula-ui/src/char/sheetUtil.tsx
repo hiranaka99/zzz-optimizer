@@ -10,7 +10,7 @@ import type { CharacterKey, SkillKey } from '@genshin-optimizer/zzz/consts'
 import { allSkillKeys } from '@genshin-optimizer/zzz/consts'
 import type { Tag } from '@genshin-optimizer/zzz/formula'
 import { own } from '@genshin-optimizer/zzz/formula'
-import { getCharStat } from '@genshin-optimizer/zzz/stats'
+import { potentialParams as potentials } from '@genshin-optimizer/zzz/stats'
 import { tagToTagField, trans } from '../util'
 import type { CharUISheet } from './consts'
 import { skillAbilityTextDocument } from './sheetDocuments'
@@ -38,7 +38,7 @@ export function createBaseSheet(
   dm: Record<SkillKey, object>,
   addlDocuments: AddlDocuments = {}
 ): CharUISheet {
-  const { potentialParams } = getCharStat(key)
+  const potentialParams = potentials[key]
 
   return {
     ...createSkillsSheets(key, dm, addlDocuments),

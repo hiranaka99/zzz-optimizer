@@ -42,6 +42,20 @@ const displayEntries = [
   'zzz_display_wengine',
 ]
 
+// A failed restore must not prevent unrelated records from being restored.
+function rollback(undo: (() => void)[]) {
+  const errors: unknown[] = []
+  while (undo.length) {
+    try {
+      undo.pop()!()
+    } catch (error) {
+      errors.push(error)
+    }
+  }
+  if (errors.length)
+    throw new AggregateError(errors, 'Database rollback failed')
+}
+
 function prepareUpload(input: IZZZDatabase) {
   const zood = migrateZOOD(input)
   // Scanner IDs can conflict with native duplicate resolution.
@@ -437,12 +451,12 @@ export class ZzzDatabase extends Database {
     try {
       this.writeDiff(next, snapshot, undo)
       if (!active.isCurrent() || !this.isCurrent()) {
-        for (const restore of undo.reverse()) restore()
+        rollback(undo)
         return false
       }
       next.saveBackup(compressed)
     } catch (error) {
-      for (const restore of undo.reverse()) restore()
+      rollback(undo)
       throw error
     }
     this.liveImport.cancel()
@@ -485,7 +499,7 @@ export class ZzzDatabase extends Database {
         })
       )
     } catch (error) {
-      for (const restore of undo.reverse()) restore()
+      rollback(undo)
       throw error
     }
     this.liveImport.cancel()

@@ -1,9 +1,8 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { getCharStat } from '../../../char'
+import stats from '../../../../Data/Characters/Sunna.json'
+import type { AllStats } from '../../../allStats'
 import team from '../team/Sunna'
 
-const key: CharacterKey = 'Sunna'
-const data_gen = getCharStat(key)
+export const data_gen = stats as unknown as AllStats['char']['Sunna']
 
 const dm = {
   etherVeil: data_gen.etherVeil,

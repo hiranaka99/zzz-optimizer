@@ -7,8 +7,7 @@ import {
   sum,
 } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { allStats } from '@genshin-optimizer/zzz/stats'
-import dm from '@genshin-optimizer/zzz/stats/char/Yidhari'
+import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Yidhari'
 import {
   allBoolConditionals,
   allNumConditionals,
@@ -24,7 +23,6 @@ import {
 import { entriesForChar, registerAllDmgDazeAndAnom } from '../util'
 
 const key: CharacterKey = 'Yidhari'
-const data_gen = allStats.char[key]
 
 const { char } = own
 

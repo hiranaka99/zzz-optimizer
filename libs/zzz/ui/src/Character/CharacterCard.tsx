@@ -14,7 +14,7 @@ import {
 import { useCharacter } from '@genshin-optimizer/zzz/db-ui'
 import type { CharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
-import { ElementIcon } from '@genshin-optimizer/zzz/svgicons'
+import { ElementIcon } from '@genshin-optimizer/zzz/svgicons/element'
 import { Badge, CardActionArea, Typography } from '@mui/material'
 import type { TypographyVariant as Variant } from '@mui/material/styles'
 import { Box } from '@mui/system'

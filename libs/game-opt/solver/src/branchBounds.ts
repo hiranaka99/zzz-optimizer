@@ -1,4 +1,8 @@
-import type { AnyTagFree, NumTagFree } from '@genshin-optimizer/pando/engine'
+import {
+  type AnyTagFree,
+  coversLookup,
+  type NumTagFree,
+} from '@genshin-optimizer/pando/engine'
 
 type Side = 'lo' | 'hi'
 type Interval = { nonNegative: boolean; get(side: Side): string }
@@ -7,6 +11,7 @@ type Options = {
   constant?: (node: Extract<AnyTagFree, { op: 'const' }>) => string
   lookup?: (node: NumTagFree) => number[]
   minimum?: (key: string) => number
+  integer?: (node: AnyTagFree) => boolean
 }
 
 const extreme = { lo: 'Math.min', hi: 'Math.max' }
@@ -16,7 +21,13 @@ const extreme = { lo: 'Math.min', hi: 'Math.max' }
 export function compileBound(
   root: NumTagFree,
   name: string,
-  { table, minimum, lookup, constant = (node) => String(node.ex) }: Options = {}
+  {
+    table,
+    minimum,
+    lookup,
+    integer,
+    constant = (node) => String(node.ex),
+  }: Options = {}
 ) {
   const preamble: string[] = []
   const keys: string[] = []
@@ -71,6 +82,11 @@ export function compileBound(
       hi = index.get('hi')
     const id = declarations.length
     const ref = table?.(node) ?? `${name}Table${id}`
+    const selector = node.op === 'lookup' ? node.br[0] : node
+    const fixed =
+      selector.op === 'subscript' && integer?.(selector)
+        ? ''
+        : ` && ${lo}===${hi} && Number.isInteger(${lo})`
     if (!table) preamble.push(`const ${ref}=[${values}];`)
     // Reserve a single scan even when a signed parent needs both extrema.
     // A fixed W-Engine index only needs the first access.
@@ -82,8 +98,8 @@ export function compileBound(
         if (!sides.includes(side)) {
           sides.push(side)
           declarations[id] = `
-            const start${id}=Math.ceil(${lo});
-            if(!(${lo}>=0 && ${hi}<${ref}.length && start${id}<=${hi}))return Infinity;
+            const start${id}=${lo};
+            if(!(${lo}>=0 && ${hi}<${ref}.length${fixed}))return Infinity;
             ${sides.map((s) => `let ${s}${id}=${ref}[start${id}];`).join('')}
             for(let i=start${id}+1;i<=${hi};++i){
               const v=${ref}[i];
@@ -173,13 +189,7 @@ export function compileBound(
         // an explicit fallback stores a NaN placeholder at index zero.
         const arms: Interval[] = []
         for (const [i, arg] of node.x.entries()) {
-          if (
-            node.op === 'lookup' &&
-            !i &&
-            arg.op === 'const' &&
-            Number.isNaN(arg.ex)
-          )
-            continue
+          if (!i && node.op === 'lookup' && coversLookup(node)) continue
           const arm = range(arg)
           if (!arm) return
           arms.push(arm)
@@ -221,7 +231,12 @@ export function compileBound(
           const b = range(node.br[1])
           if (a && b) {
             result = bind(nonNegative, (side) => {
-              if (yes.op !== 'const' || no.op !== 'const') {
+              if (
+                yes.op !== 'const' ||
+                no.op !== 'const' ||
+                Number.isNaN(yes.ex) ||
+                Number.isNaN(no.ex)
+              ) {
                 const ge = arms[0].get(side),
                   lt = arms[1].get(side)
                 return `${a.get('lo')}>=${b.get('hi')}?${ge}:${a.get('hi')}<${b.get('lo')}?${lt}:${extreme[side]}(${ge},${lt})`

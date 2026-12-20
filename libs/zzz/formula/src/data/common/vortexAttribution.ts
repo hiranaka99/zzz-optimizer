@@ -6,7 +6,8 @@ import {
   tagVal,
 } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { allStats, type CharacterDatum } from '@genshin-optimizer/zzz/stats'
+import type { CharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { allNumConditionals, allStatics, type TagMapNodeEntries } from '../util'
 import { missingPromeiaConversion } from './anomaly'
 import { anomalyDamage } from './dmg'
@@ -73,17 +74,18 @@ export function withVortexAttribution(damage: NumNode) {
 }
 
 // Miyabi builds Frost, which deals Ice DMG and has a separate Vortex target.
-export function buildupAttribute({ id, attribute }: CharacterDatum) {
+export function buildupAttribute({ id, attribute }: CharacterMeta) {
   if (attribute === 'lumiflux') return undefined
-  return id === allStats.char.Miyabi.id ? 'frost' : attribute
+  return id === getCharacterMeta('Miyabi').id ? 'frost' : attribute
 }
 
 export function vortexChoices(members: readonly CharacterKey[]) {
   const owners = [],
     contributors = []
   for (const key of members) {
-    const { id } = allStats.char[key]
-    const attribute = buildupAttribute(allStats.char[key])
+    const meta = getCharacterMeta(key)
+    const { id } = meta
+    const attribute = buildupAttribute(meta)
     if (attribute === 'wind') owners.push({ key, id: Number(id) })
     else if (attribute)
       contributors.push({

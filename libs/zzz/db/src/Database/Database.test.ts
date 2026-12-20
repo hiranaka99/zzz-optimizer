@@ -484,6 +484,24 @@ describe('bulk edits', () => {
 })
 
 describe('Drive Disc import previews', () => {
+  it('restores the remaining inventory if one rollback write fails', () => {
+    const storage = createTestSandboxStorage()
+    const active = new ZzzDatabase(1, storage)
+    const first = active.discs.new(disc)
+    const second = active.discs.new(upgraded)
+    const before = storage.getString(first)
+    const preview = new ZzzDatabase(1, createTestSandboxStorage())
+    const write = storage.setString.bind(storage)
+    vi.spyOn(storage, 'setString').mockImplementation((key, value) => {
+      if (key === second) throw new Error('restore failed')
+      if (key !== first && !storage.getString(second))
+        throw new Error('write failed')
+      write(key, value)
+    })
+    expect(() => active.replaceWith(preview)).toThrow()
+    expect(storage.getString(first)).toBe(before)
+  })
+
   it('replaces only changed records and preserves reordered copies across reload and backup', () => {
     const storage = createTestSandboxStorage()
     const active = new ZzzDatabase(1, storage)
