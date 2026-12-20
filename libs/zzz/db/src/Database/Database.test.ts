@@ -510,6 +510,13 @@ describe('Drive Disc import previews', () => {
         new SandboxStorage(ZzzDatabase.loadBackup(1))
       ).exportZOOD()
     ).toEqual(expected)
+
+    // A replacement using the freed ID belongs at the end of the inventory.
+    preview.discs.remove(second)
+    preview.discs.set(second, upgraded)
+    expect(new ZzzDatabase(1, storage).exportZOOD()).toEqual(
+      preview.exportZOOD()
+    )
   })
 
   it('validates each uploaded row once across options and isolates subsequent input edits', () => {

@@ -151,6 +151,19 @@ export class ZzzDatabase extends Database {
     this.discs.followAny(markEdited)
     this.wengines.followAny(markEdited)
     this.charMeta.followAny(markEdited)
+    // An ID removed from an ordered import can be reused by an unrelated row.
+    const pruneOrder = () => {
+      if (!this.isCurrent()) return
+      const previous = this.storage.getString(orderKey)
+      if (!previous) return
+      const order = this.recordOrder(this.storage)
+      if (order === undefined) this.storage.remove(orderKey)
+      else if (order !== previous) this.storage.setString(orderKey, order)
+    }
+    for (const manager of this.dataManagers)
+      manager.followAny((_, reason) => {
+        if (reason === 'remove') this.notifyStore(pruneOrder)
+      })
   }
   validateFormulaRef(raw: unknown) {
     return this.validation
