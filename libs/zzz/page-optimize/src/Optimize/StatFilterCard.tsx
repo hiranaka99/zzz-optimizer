@@ -40,10 +40,14 @@ import {
   MenuItem,
   Typography,
 } from '@mui/material'
-import { useCallback, useContext, useId } from 'react'
+import { memo, useCallback, useContext, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 
-export function StatFilterCard({ disabled = false }: { disabled?: boolean }) {
+export const StatFilterCard = memo(function StatFilterCard({
+  disabled = false,
+}: {
+  disabled?: boolean
+}) {
   const { t } = useTranslation('page_optimize')
   const {
     optConfigId,
@@ -83,7 +87,7 @@ export function StatFilterCard({ disabled = false }: { disabled?: boolean }) {
       </CardContent>
     </CardThemed>
   )
-}
+})
 
 export function StatFilterDisplay({
   statFilters,

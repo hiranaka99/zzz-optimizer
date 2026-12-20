@@ -44,6 +44,7 @@ import sunnaLabels from '../../../localization/assets/locales/en/char_Sunna.json
 import sheetLabels from '../../../localization/assets/locales/en/sheet.json'
 import { refFromJoinedRow } from '../catalogListing'
 import {
+  ResolvedOptTargetProvider,
   useCharCatalogRows,
   useEquippedOptTargetValue,
   useResolvedOptTarget,
@@ -91,7 +92,9 @@ function setup(
         discIds={build?.discIds ?? character.equippedDiscs}
       >
         <CharacterContext.Provider value={character}>
-          {children}
+          <ResolvedOptTargetProvider team={team}>
+            {children}
+          </ResolvedOptTargetProvider>
         </CharacterContext.Provider>
       </CharCalcProvider>
     )
@@ -528,6 +531,35 @@ it('keeps Sunna’s saved Mischief Meteor Hammer hit through M3 and M5', async (
     expect(result.current).toBeCloseTo((108 * percent) / 100, 6)
     unmount()
   }
+})
+
+it('shares a stable resolved target across controls and unrelated team edits', async () => {
+  await loadTeamSheets(['Anby'], [])
+  const { database, wrapper } = setup()
+  database.teams.setFrame0('Anby', {
+    ref: { sheet: 'stat', name: 'pen', dim: 'final' },
+  })
+  const { result } = renderHook(
+    () => [useResolvedOptTarget(), useResolvedOptTarget()],
+    { wrapper }
+  )
+  const [target, other] = result.current
+  expect(target.tag?.q).toBe('pen')
+  expect(other).toBe(target)
+  act(() => {
+    database.teams.setTeammateOptConfigId(
+      'Anby',
+      'Anby',
+      database.optConfigs.new({})
+    )
+  })
+  expect(result.current[0]).toBe(target)
+  act(() => {
+    database.teams.setFrame0('Anby', {
+      ref: { sheet: 'stat', name: 'atk', dim: 'final' },
+    })
+  })
+  expect(result.current[1].tag?.q).toBe('atk')
 })
 
 function useCatsGazeTarget(key: CharacterKey) {

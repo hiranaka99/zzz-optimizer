@@ -43,7 +43,14 @@ import {
 } from '@genshin-optimizer/zzz/ui'
 import { Box, Button, Grid, Stack } from '@mui/material'
 import type { ReactNode } from 'react'
-import { Suspense, useCallback, useContext, useMemo, useState } from 'react'
+import {
+  memo,
+  Suspense,
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
+} from 'react'
 
 const EXTRA_TEAMMATE_SLOTS = [1, 2] as const
 
@@ -93,14 +100,14 @@ export function TeammatesSection() {
           slot={slot}
           teammateKey={team.teammates[slot]?.characterKey}
           mainCharacterKey={mainCharacterKey}
-          onPick={() => setPickingSlot(slot)}
+          onPick={setPickingSlot}
         />
       ))}
     </Box>
   )
 }
 
-function TeammateSlotColumn({
+const TeammateSlotColumn = memo(function TeammateSlotColumn({
   slot,
   teammateKey,
   mainCharacterKey,
@@ -109,7 +116,7 @@ function TeammateSlotColumn({
   slot: 1 | 2
   teammateKey: CharacterKey | undefined
   mainCharacterKey: CharacterKey
-  onPick: () => void
+  onPick: (slot: 1 | 2) => void
 }) {
   return (
     <Stack
@@ -121,7 +128,7 @@ function TeammateSlotColumn({
       <Button
         fullWidth
         color={(teammateKey && getCharStat(teammateKey).attribute) || undefined}
-        onClick={onPick}
+        onClick={() => onPick(slot)}
       >
         {(teammateKey && <CharacterName characterKey={teammateKey} />) ||
           `Add ${slot === 1 ? 'First' : 'Second'} Teammate`}
@@ -137,7 +144,7 @@ function TeammateSlotColumn({
       )}
     </Stack>
   )
-}
+})
 
 function TeammateProfileCard({ teammateKey }: { teammateKey: CharacterKey }) {
   const profileIcons = teammateProfileIcons(teammateKey)

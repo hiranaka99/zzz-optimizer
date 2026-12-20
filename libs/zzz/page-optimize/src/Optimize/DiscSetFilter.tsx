@@ -1,17 +1,14 @@
 import { SqBadge } from '@genshin-optimizer/common/ui'
-import {
-  objKeyMap,
-  stableArr,
-  toggleInArr,
-} from '@genshin-optimizer/common/util'
+import { objKeyMap, toggleInArr } from '@genshin-optimizer/common/util'
 import type { DiscSetKey, DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import { allDiscSetKeys, allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
-import type { ICachedDisc, TeamConditional } from '@genshin-optimizer/zzz/db'
+import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
 import {
   OptConfigContext,
   useCharacterContext,
   useDatabaseContext,
   useTeam,
+  useTeamSlice,
 } from '@genshin-optimizer/zzz/db-ui'
 import {
   CharCalcMockCountProvider,
@@ -37,6 +34,7 @@ import {
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
+import { filterConditionals } from './EquipmentFilterControls'
 
 const rules = [
   { key: 'setFilter2', pieces: 2 },
@@ -73,8 +71,7 @@ export function DiscSetFilter({
   )
   const character = useCharacterContext()
   const team = useTeam(character?.key)
-  const conditionals =
-    team?.frames[0]?.conditionals ?? stableArr<TeamConditional>()
+  const conditionals = useTeamSlice(team, filterConditionals)
   const discSetBySlot = useMemo(() => {
     const discSetBySlot: Record<
       DiscSetKey,

@@ -9,6 +9,7 @@ import {
 } from '@genshin-optimizer/zzz/db-ui'
 import {
   CharCalcProvider,
+  ResolvedOptTargetProvider,
   useEquippedOptTargetValue,
 } from '@genshin-optimizer/zzz/formula-ui'
 import { i18n } from '@genshin-optimizer/zzz/i18n'
@@ -43,8 +44,10 @@ function Team() {
       team={team}
       discIds={character.equippedDiscs}
     >
-      <OptSelector />
-      <Score />
+      <ResolvedOptTargetProvider team={team}>
+        <OptSelector />
+        <Score />
+      </ResolvedOptTargetProvider>
     </CharCalcProvider>
   )
 }

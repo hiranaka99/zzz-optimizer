@@ -64,6 +64,7 @@ import {
 import { Trans, useTranslation } from 'react-i18next'
 import type { OptTargetHandle } from '../OptTargetRow'
 import { searchControlsId } from '../optimizeSections'
+import { TabContent } from '../TabContent'
 import { DiscFilter } from './DiscFilter'
 import { EquipConfirmation } from './EquipBuild'
 import GeneratedBuildsDisplay from './GeneratedBuildsDisplay'
@@ -73,6 +74,7 @@ import { useFilterValue } from './useFilterValue'
 import { WengineFilter } from './WengineFilter'
 
 type OptimizeProps = {
+  active: boolean
   buildsHeading: ReactNode
   targetRef: RefObject<OptTargetHandle | null>
 }
@@ -114,7 +116,7 @@ type RunStatus =
   | 'searchSaveFailed'
 type ReportProgress = (progress: Progress | undefined) => void
 
-function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
+function OptimizeWrapper({ active, buildsHeading, targetRef }: OptimizeProps) {
   const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()
   const calc = useZzzCalcContext()
@@ -315,103 +317,108 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
       >
         <CardContent>
           <Stack spacing={1}>
-            <Box
-              sx={{
-                display: 'flex',
-                gap: 1,
-                flexWrap: 'wrap',
-                '& .MuiPaper-root': { flexGrow: 1 },
-              }}
-            >
-              <StatFilterCard />
-              <WengineFilter
-                wengines={filteredWengines}
-                opener={wengineFilters}
-              />
-              <DiscFilter discsBySlot={discsBySlot} opener={discFilters} />
-            </Box>
-
-            {target && perfectPitch && <AriaAbloomStatus />}
-            {luminizeNotices.showEstimate && <OrdinaryLuminizeEstimate />}
-            {missingInput && (
-              <SearchRequirements
-                targetRef={targetRef}
-                targetMessage={
-                  luminizeNotices.showSourceStatus ? (
-                    <OrdinaryLuminizeStatus />
-                  ) : !target && perfectPitch ? (
-                    <AriaAbloomStatus />
-                  ) : !target || !calc ? (
-                    t(ref ? 'inactiveTarget' : 'missingTarget')
-                  ) : null
-                }
-                missingWengine={!filteredWengines.length}
-                hasWengines={!!wengines.length}
-                missingSlots={missingSlots}
-                discs={discs}
-                discFilters={discFilters}
-                wengineFilters={wengineFilters}
-              />
-            )}
-            {failure && <Alert severity="error">{t(failure)}</Alert>}
-            <Box
-              sx={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                alignItems: 'center',
-                justifyContent: 'flex-end',
-                gap: 1,
-              }}
-            >
-              <WorkerSelector
-                numWorkers={numWorkers}
-                setNumWorkers={setNumWorkers}
-              />
-              <BuildsSelector
-                maxBuildsToShow={optConfig.maxBuildsToShow}
-                optConfigId={optConfigId}
-              />
-              <Button
-                size="large"
+            <TabContent active={active}>
+              <Box
                 sx={{
-                  minHeight: 48,
-                  minWidth: 168,
-                  fontWeight: 'bold',
-                  width: { xs: '100%', sm: 'auto' },
+                  display: 'flex',
+                  gap: 1,
+                  flexWrap: 'wrap',
+                  '& .MuiPaper-root': { flexGrow: 1 },
                 }}
-                disabled={!optimizing && missingInput}
-                onClick={optimizing ? onCancel : onOptimize}
-                color={optimizing ? 'error' : 'primary'}
-                startIcon={optimizing ? <CloseIcon /> : <TrendingUpIcon />}
               >
-                {optimizing ? t('cancel') : failure ? t('retry') : t('opt')}
-              </Button>
-            </Box>
+                <StatFilterCard />
+                <WengineFilter
+                  wengines={filteredWengines}
+                  opener={wengineFilters}
+                />
+                <DiscFilter discsBySlot={discsBySlot} opener={discFilters} />
+              </Box>
+
+              {target && perfectPitch && <AriaAbloomStatus />}
+              {luminizeNotices.showEstimate && <OrdinaryLuminizeEstimate />}
+              {missingInput && (
+                <SearchRequirements
+                  targetRef={targetRef}
+                  targetMessage={
+                    luminizeNotices.showSourceStatus ? (
+                      <OrdinaryLuminizeStatus />
+                    ) : !target && perfectPitch ? (
+                      <AriaAbloomStatus />
+                    ) : !target || !calc ? (
+                      t(ref ? 'inactiveTarget' : 'missingTarget')
+                    ) : null
+                  }
+                  missingWengine={!filteredWengines.length}
+                  hasWengines={!!wengines.length}
+                  missingSlots={missingSlots}
+                  discs={discs}
+                  discFilters={discFilters}
+                  wengineFilters={wengineFilters}
+                />
+              )}
+              {failure && <Alert severity="error">{t(failure)}</Alert>}
+              <Box
+                sx={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  justifyContent: 'flex-end',
+                  gap: 1,
+                }}
+              >
+                <WorkerSelector
+                  numWorkers={numWorkers}
+                  setNumWorkers={setNumWorkers}
+                />
+                <BuildsSelector
+                  maxBuildsToShow={optConfig.maxBuildsToShow}
+                  optConfigId={optConfigId}
+                />
+                <Button
+                  size="large"
+                  sx={{
+                    minHeight: 48,
+                    minWidth: 168,
+                    fontWeight: 'bold',
+                    width: { xs: '100%', sm: 'auto' },
+                  }}
+                  disabled={!optimizing && missingInput}
+                  onClick={optimizing ? onCancel : onOptimize}
+                  color={optimizing ? 'error' : 'primary'}
+                  startIcon={optimizing ? <CloseIcon /> : <TrendingUpIcon />}
+                >
+                  {optimizing ? t('cancel') : failure ? t('retry') : t('opt')}
+                </Button>
+              </Box>
+            </TabContent>
+            {/* Keep the progress receiver connected while the controls sleep. */}
             <ProgressIndicator ref={reportProgress} visible={optimizing} />
           </Stack>
         </CardContent>
       </CardThemed>
-      {buildsHeading}
-      <EquipConfirmation list={generatedBuildList} />
-      {current && <SearchSummary {...completion} />}
-      {(!ref || target) && (
-        <GeneratedBuildsDisplay
-          current={current}
-          generatedBuildList={generatedBuildList}
-          emptyState={
-            current && !completion.count ? (
-              <NoMatchingBuilds discFilters={discFilters} />
-            ) : (
-              runStatus === 'idle' &&
-              !current && (
-                <Typography aria-live="polite">
-                  {t(missingInput ? 'beforeSearch' : 'readyToSearch')}
-                </Typography>
+      <TabContent active={active}>
+        {buildsHeading}
+        <EquipConfirmation list={generatedBuildList} />
+        {current && <SearchSummary {...completion} />}
+        {(!ref || target) && (
+          <GeneratedBuildsDisplay
+            current={current}
+            generatedBuildList={generatedBuildList}
+            emptyState={
+              current && !completion.count ? (
+                <NoMatchingBuilds discFilters={discFilters} />
+              ) : (
+                runStatus === 'idle' &&
+                !current && (
+                  <Typography aria-live="polite">
+                    {t(missingInput ? 'beforeSearch' : 'readyToSearch')}
+                  </Typography>
+                )
               )
-            )
-          }
-        />
-      )}
+            }
+          />
+        )}
+      </TabContent>
     </>
   )
 }

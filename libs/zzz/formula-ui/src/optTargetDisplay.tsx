@@ -12,7 +12,7 @@ import {
 } from '@genshin-optimizer/zzz/formula'
 import HelpIcon from '@mui/icons-material/Help'
 import { Box, Typography } from '@mui/material'
-import type { ReactNode } from 'react'
+import { memo, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { isAbilityFormulaTag } from './abilityTag'
 import { abilityLabelParts } from './char/abilityFormulaLabels'
@@ -29,7 +29,7 @@ import {
 import { readTeamSheets } from './teamSheets'
 import { st } from './util'
 
-export function OptTargetSelectedLabel({
+export const OptTargetSelectedLabel = memo(function OptTargetSelectedLabel({
   formulaRef,
   inline = false,
 }: {
@@ -46,7 +46,7 @@ export function OptTargetSelectedLabel({
   if (isMember(formulaRef.sheet) && !isGenericDmgInstName(formulaRef.name))
     readTeamSheets([formulaRef.sheet], [])
   return <TagTitle tag={tag} />
-}
+})
 
 function AbilityOptTargetSecondaryLine({
   skillName,

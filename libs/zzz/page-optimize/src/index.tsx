@@ -18,7 +18,7 @@ import {
 import { characterAsset } from '@genshin-optimizer/zzz/assets'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
-import type { ICachedCharacter, Team } from '@genshin-optimizer/zzz/db'
+import type { Team } from '@genshin-optimizer/zzz/db'
 import {
   CharacterContext,
   useCharacter,
@@ -32,7 +32,10 @@ import {
   isSheet,
   type Tag,
 } from '@genshin-optimizer/zzz/formula'
-import { CharCalcProvider } from '@genshin-optimizer/zzz/formula-ui'
+import {
+  CharCalcProvider,
+  ResolvedOptTargetProvider,
+} from '@genshin-optimizer/zzz/formula-ui'
 import { getCharStat } from '@genshin-optimizer/zzz/stats'
 import {
   CharacterName,
@@ -54,6 +57,7 @@ import {
   useTheme,
 } from '@mui/material'
 import {
+  memo,
   Suspense,
   startTransition,
   useCallback,
@@ -71,17 +75,51 @@ import type { OptimizeTab } from './optimizeSections'
 import { setupSectionId, setupSectionKeys } from './optimizeSections'
 import { activeColor, focusRing, optimizeTheme } from './optimizeTheme'
 
-function OptimizePageContent({
-  character,
-  onSwitchCharacter,
+const SwitchCharacter = memo(function SwitchCharacter({
+  characterKey,
 }: {
-  character: ICachedCharacter
-  onSwitchCharacter: () => void
+  characterKey: CharacterKey
 }) {
-  const { t } = useTranslation(['page_optimize', 'charNames_gen'])
+  const { t } = useTranslation('charNames_gen')
+  const { database } = useDatabaseContext()
+  const [show, onShow, onHide] = useBoolState()
+  const setCharacterKey = useCallback(
+    (ck: CharacterKey | null) =>
+      database.dbMeta.set({ optCharKey: ck ?? undefined }),
+    [database.dbMeta]
+  )
+  return (
+    <>
+      <Button
+        size="small"
+        color={getCharStat(characterKey).attribute}
+        onClick={onShow}
+        startIcon={
+          <ImgIcon size={1.75} src={characterAsset(characterKey, 'circle')} />
+        }
+        sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}
+      >
+        {t(characterKey)}
+      </Button>
+      <Suspense fallback={false}>
+        <CharacterSingleSelectionModal
+          show={show}
+          onHide={onHide}
+          onSelect={setCharacterKey}
+        />
+      </Suspense>
+    </>
+  )
+})
+
+const OptimizePageContent = memo(function OptimizePageContent({
+  characterKey,
+}: {
+  characterKey: CharacterKey
+}) {
+  const { t } = useTranslation('page_optimize')
   const [tab, setTab] = useState<OptimizeTab>('setup')
   const targetRef = useRef<OptTargetHandle>(null)
-  const characterKey = character.key
   const sectionKeys = useMemo(
     () => setupSectionKeys(characterKey),
     [characterKey]
@@ -125,24 +163,19 @@ function OptimizePageContent({
           </Box>
         }
       >
-        <Button
-          size="small"
-          color={getCharStat(characterKey).attribute}
-          onClick={onSwitchCharacter}
-          startIcon={
-            <ImgIcon size={1.75} src={characterAsset(characterKey, 'circle')} />
-          }
-          sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}
-        >
-          {t(`charNames_gen:${characterKey}`)}
-        </Button>
+        <SwitchCharacter characterKey={characterKey} />
         <OptTargetRow targetRef={targetRef} />
         <UndoEquip />
       </CommandBar>
-      <CharacterOptDisplay key={characterKey} tab={tab} targetRef={targetRef} />
+      <CharacterOptDisplay
+        key={characterKey}
+        tab={tab}
+        sectionKeys={sectionKeys}
+        targetRef={targetRef}
+      />
     </Box>
   )
-}
+})
 
 /**
  * Links to each Setup section, highlighting every section currently on
@@ -347,12 +380,6 @@ function OptimizeWorkspace() {
   // Opening Optimize should not add an unowned agent to an imported roster.
   const characterKey =
     optCharKey ?? database.chars.keys[0] ?? allCharacterKeys[0]
-  const [show, onShow, onHide] = useBoolState()
-  const setCharacterKey = useCallback(
-    (ck: CharacterKey | null) =>
-      database.dbMeta.set({ optCharKey: ck === null ? undefined : ck }),
-    [database.dbMeta]
-  )
 
   const { t } = useTranslation('charNames_gen')
   // Load tooltip translations
@@ -423,13 +450,6 @@ function OptimizeWorkspace() {
 
   return (
     <Box>
-      <Suspense fallback={false}>
-        <CharacterSingleSelectionModal
-          show={show}
-          onHide={onHide}
-          onSelect={setCharacterKey}
-        />
-      </Suspense>
       {character && team && (
         <CharacterContext.Provider value={character}>
           <TagContext.Provider value={tag}>
@@ -439,27 +459,25 @@ function OptimizeWorkspace() {
               wengineId={character.equippedWengine}
               discIds={character.equippedDiscs}
             >
-              <SrcDstDisplayContext.Provider value={srcDstDisplayContextValue}>
-                <ConditionalValuesContext.Provider value={conditionals}>
-                  <SetConditionalContext.Provider value={setConditional}>
-                    <ThemeProvider theme={optimizeTheme}>
-                      {shouldShowDevComponents ? (
-                        <DebugReadProvider>
-                          <OptimizePageContent
-                            character={character}
-                            onSwitchCharacter={onShow}
-                          />
-                        </DebugReadProvider>
-                      ) : (
-                        <OptimizePageContent
-                          character={character}
-                          onSwitchCharacter={onShow}
-                        />
-                      )}
-                    </ThemeProvider>
-                  </SetConditionalContext.Provider>
-                </ConditionalValuesContext.Provider>
-              </SrcDstDisplayContext.Provider>
+              <ResolvedOptTargetProvider team={team}>
+                <SrcDstDisplayContext.Provider
+                  value={srcDstDisplayContextValue}
+                >
+                  <ConditionalValuesContext.Provider value={conditionals}>
+                    <SetConditionalContext.Provider value={setConditional}>
+                      <ThemeProvider theme={optimizeTheme}>
+                        {shouldShowDevComponents ? (
+                          <DebugReadProvider>
+                            <OptimizePageContent characterKey={characterKey} />
+                          </DebugReadProvider>
+                        ) : (
+                          <OptimizePageContent characterKey={characterKey} />
+                        )}
+                      </ThemeProvider>
+                    </SetConditionalContext.Provider>
+                  </ConditionalValuesContext.Provider>
+                </SrcDstDisplayContext.Provider>
+              </ResolvedOptTargetProvider>
             </CharCalcProvider>
           </TagContext.Provider>
         </CharacterContext.Provider>

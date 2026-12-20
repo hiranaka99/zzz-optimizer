@@ -23,7 +23,15 @@ import {
   TextField,
   Typography,
 } from '@mui/material'
-import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  memo,
+  useCallback,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 
 export function TargetPicker({
@@ -71,17 +79,23 @@ export function TargetPicker({
       )
     )
   }, [options, i18n.language])
-  const terms = query.toLocaleLowerCase().trim().split(/\s+/)
-  const matches = options
-    .map((_, index) => index)
-    .filter((index) =>
-      terms.every((term) => !term || labels[index]?.includes(term))
-    )
-  const selected = options.findIndex((ref) => sameFormula(currentRef, ref))
+  const { matches, visible } = useMemo(() => {
+    const terms = query.toLocaleLowerCase().trim().split(/\s+/)
+    const matches = options
+      .map((_, index) => index)
+      .filter((index) =>
+        terms.every((term) => !term || labels[index]?.includes(term))
+      )
+    return { matches, visible: new Set(matches) }
+  }, [labels, options, query])
+  const selected = useMemo(
+    () => options.findIndex((ref) => sameFormula(currentRef, ref)),
+    [currentRef, options]
+  )
   const active =
-    cursor !== undefined && matches.includes(cursor)
+    cursor !== undefined && visible.has(cursor)
       ? cursor
-      : matches.includes(selected)
+      : visible.has(selected)
         ? selected
         : matches[0]
 
@@ -89,10 +103,13 @@ export function TargetPicker({
     list.current?.children[active]?.scrollIntoView?.({ block: 'nearest' })
   }, [active, query, group])
 
-  function choose(ref: FormulaRef) {
-    database.teams.setFrame0(key, { ref })
-    onSelect()
-  }
+  const choose = useCallback(
+    (ref: FormulaRef) => {
+      database.teams.setFrame0(key, { ref })
+      onSelect()
+    },
+    [database.teams, key, onSelect]
+  )
 
   function categoryLabel(category: string) {
     if (category === 'stats') return t('targetStats')
@@ -208,27 +225,56 @@ export function TargetPicker({
         sx={{ maxHeight: '40dvh', overflowY: 'auto' }}
       >
         {options.map((ref, index) => (
-          <ListItemButton
+          <TargetOption
             key={`${ref.sheet}:${ref.name}`}
             id={`${id}-${index}`}
-            role="option"
-            tabIndex={-1}
-            aria-selected={selected === index}
-            selected={active === index}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => choose(ref)}
-            sx={{
-              display: matches.includes(index) ? 'flex' : 'none',
-              whiteSpace: 'normal',
-              minHeight: 44,
-              outline: active === index ? '2px solid currentColor' : undefined,
-              outlineOffset: -2,
-            }}
-          >
-            <OptTargetSelectedLabel formulaRef={ref} />
-          </ListItemButton>
+            formulaRef={ref}
+            visible={visible.has(index)}
+            selected={selected === index}
+            active={active === index}
+            choose={choose}
+          />
         ))}
       </Box>
     </>
   )
 }
+
+const optionSx = {
+  whiteSpace: 'normal',
+  minHeight: 44,
+  '&[hidden]': { display: 'none' },
+  '&.Mui-selected': { outline: '2px solid currentColor', outlineOffset: -2 },
+} as const
+
+const TargetOption = memo(function TargetOption({
+  id,
+  formulaRef,
+  visible,
+  selected,
+  active,
+  choose,
+}: {
+  id: string
+  formulaRef: FormulaRef
+  visible: boolean
+  selected: boolean
+  active: boolean
+  choose: (ref: FormulaRef) => void
+}) {
+  return (
+    <ListItemButton
+      id={id}
+      role="option"
+      tabIndex={-1}
+      hidden={!visible}
+      aria-selected={selected}
+      selected={active}
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={() => choose(formulaRef)}
+      sx={optionSx}
+    >
+      <OptTargetSelectedLabel formulaRef={formulaRef} />
+    </ListItemButton>
+  )
+})

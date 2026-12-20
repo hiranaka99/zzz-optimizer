@@ -52,7 +52,7 @@ import remielle from '../../../localization/assets/locales/en/char_Remielle.json
 import sigrid from '../../../localization/assets/locales/en/char_Sigrid.json'
 import sunbringer from '../../../localization/assets/locales/en/char_Sunbringer.json'
 import sheetLabels from '../../../localization/assets/locales/en/sheet.json'
-import { useEquippedOptTargetValue } from '../hooks'
+import { ResolvedOptTargetProvider, useEquippedOptTargetValue } from '../hooks'
 import { OptTargetSelectedLabel } from '../optTargetDisplay'
 import { loadTeamSheets } from '../teamSheets'
 import { CharCalcProvider } from './CharCalcProvider'
@@ -175,7 +175,9 @@ function renderSheet(
                 <CharMechanicsGroupedDisplay charKey={agent} />
                 {target && (
                   <CharacterContext.Provider value={character}>
-                    <EquippedTarget target={target} />
+                    <ResolvedOptTargetProvider team={team}>
+                      <EquippedTarget target={target} />
+                    </ResolvedOptTargetProvider>
                   </CharacterContext.Provider>
                 )}
               </SetConditionalContext.Provider>
