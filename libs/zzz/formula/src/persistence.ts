@@ -62,9 +62,9 @@ export type FormulaRef = {
 }
 
 export type OverlayInput = {
-  damageType1?: string
-  damageType2?: string
-  attribute?: string
+  damageType1?: string | undefined
+  damageType2?: string | undefined
+  attribute?: string | undefined
 }
 
 export type CatalogOverlays = {

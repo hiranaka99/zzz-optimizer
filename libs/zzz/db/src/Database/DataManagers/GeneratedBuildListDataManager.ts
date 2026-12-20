@@ -38,7 +38,7 @@ const generatedBuildListSchema = z.object({
 export type GeneratedBuildList = Omit<
   z.infer<typeof generatedBuildListSchema>,
   'target'
-> & { target?: FormulaRef }
+> & { target?: FormulaRef | undefined }
 
 export class GeneratedBuildListDataManager extends DataManager<
   string,
@@ -99,7 +99,7 @@ export class GeneratedBuildListDataManager extends DataManager<
       if (list) this.setValidated(id, list, this.get(id) ? 'update' : 'new')
     }
   }
-  private removals?: { discs: Set<string>; wengines: Set<string> }
+  private removals: { discs: Set<string>; wengines: Set<string> } | undefined
   batchRemovals(remove: () => void) {
     if (!this.size || this.removals) return remove()
     const removals = { discs: new Set<string>(), wengines: new Set<string>() }

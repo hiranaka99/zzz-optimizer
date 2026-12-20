@@ -29,7 +29,7 @@ type CondInfo<Member extends string, Sheet extends string> = MemRec<
 /// `op`s that appear in `Meta['op']`, inserted by the Calculator.computeMeta
 type MetaOp = 'sum' | 'prod' | 'min' | 'max' | 'sumfrac' | 'const'
 export interface CalcMeta<Tag_ extends Tag, COp> {
-  tag?: Tag_
+  tag?: Tag_ | undefined
   op: MetaOp | COp
   ops: CalcResult<number, CalcMeta<Tag_, COp>>[]
   usedCats: number
