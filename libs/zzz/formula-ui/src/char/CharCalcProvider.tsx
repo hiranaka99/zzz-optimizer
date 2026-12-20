@@ -141,12 +141,14 @@ function useTeamEntries(character: ICachedCharacter, team: Team) {
     ]
   )
   const teammates = useFullTeammateMemberEntries(team, key)
+  const members = useTeamSlice(team, teamCharacterKeys)
+  const topology = useMemo(() => teamData(members), [members])
   const inputs = useTeamSlice(team, calculatorInputs)
   return useMemo(
     () => ({
       key,
-      members: inputs.members,
-      before: [...teamData(inputs.members), ...base],
+      members,
+      before: [...topology, ...base],
       after: [
         ...teammates,
         ...enemyStatEntries(inputs),
@@ -158,7 +160,7 @@ function useTeamEntries(character: ICachedCharacter, team: Team) {
         tag.q === 'count' && isWengineKey(tag.sheet) ? [tag.sheet] : []
       ),
     }),
-    [key, base, teammates, inputs]
+    [key, members, topology, base, teammates, inputs]
   )
 }
 
@@ -210,7 +212,6 @@ export function BuildCalcProvider({
 function calculatorInputs(team: Team) {
   const frames = team.frames.length ? team.frames : [getTeamFrame0(team)]
   return {
-    members: teamCharacterKeys(team),
     enemyLvl: team.enemyLvl,
     enemyDef: team.enemyDef,
     enemyStunMultiplier: team.enemyStunMultiplier,
