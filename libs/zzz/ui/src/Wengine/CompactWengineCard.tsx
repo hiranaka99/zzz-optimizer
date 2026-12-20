@@ -11,7 +11,10 @@ import {
 } from '@genshin-optimizer/zzz/assets/wengines'
 import { rarityColor } from '@genshin-optimizer/zzz/consts'
 import { useWengine } from '@genshin-optimizer/zzz/db-ui'
-import { getWengineStat, getWengineStats } from '@genshin-optimizer/zzz/stats'
+import {
+  getWengineStat,
+  getWengineStats,
+} from '@genshin-optimizer/zzz/stats/wengine'
 import { StatIcon } from '@genshin-optimizer/zzz/svgicons'
 import { Box, CardActionArea, Skeleton, Typography } from '@mui/material'
 import type { ReactNode } from 'react'

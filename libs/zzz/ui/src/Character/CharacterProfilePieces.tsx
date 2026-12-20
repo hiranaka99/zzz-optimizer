@@ -10,7 +10,7 @@ import {
   type MilestoneKey,
 } from '@genshin-optimizer/zzz/consts'
 import type { ICachedCharacter } from '@genshin-optimizer/zzz/db'
-import { getCharStat } from '@genshin-optimizer/zzz/stats'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { ElementIcon } from '@genshin-optimizer/zzz/svgicons'
 import { Box, Chip, FormControlLabel, Typography } from '@mui/material'
 import { useTranslation } from 'react-i18next'
@@ -119,7 +119,7 @@ function CoverArea({
   level: number
   promotion: MilestoneKey
 }) {
-  const { rarity } = getCharStat(characterKey)
+  const { rarity } = getCharacterMeta(characterKey)
 
   return (
     <Box sx={{ display: 'flex', position: 'relative' }}>
@@ -174,7 +174,7 @@ function CoverArea({
 }
 
 function CharChip({ characterKey }: { characterKey: CharacterKey }) {
-  const { attribute, specialty } = getCharStat(characterKey)
+  const { attribute, specialty } = getCharacterMeta(characterKey)
   return (
     <Chip
       color={attribute}

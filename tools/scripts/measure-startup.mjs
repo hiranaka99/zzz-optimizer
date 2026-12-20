@@ -72,14 +72,18 @@ function report(label, files) {
     gzip += sizes.get(name).gzip
   }
   console.log(label, { chunks: files.size, bytes, gzip })
+  return { bytes, gzip }
 }
 // Follow only the route entry, not every dynamic import in that directory.
 // In particular, Home does not request the parser until it has release notes.
 const routes = new Set()
 const pages = new Map()
+const validation = new Set()
 for (const chunk of chunks.values()) {
   if (!chunk.isDynamicEntry) continue
   const source = normalizePath(chunk.facadeModuleId ?? chunk.fileName)
+  if (source.endsWith('/zzz/db-ui/src/ValidatedTeams.tsx'))
+    validation.add(chunk.fileName)
   const page = source.match(/\/libs\/zzz\/page-([^/]+)\/src\/index\.tsx?$/)?.[1]
   if (!page) continue
   const files = staticImports([chunk.fileName])
@@ -88,11 +92,15 @@ for (const chunk of chunks.values()) {
 }
 const home = startup.union(pages.get('home') ?? new Set())
 const roster = startup.union(pages.get('characters') ?? new Set())
-report('Startup', startup)
+const savedRoster = roster.union(staticImports(validation))
+const entrySize = report('Startup', startup)
 report('Startup including Home before release notes', home)
+report('Startup including Characters', roster)
+report('Startup including Characters with saved targets', savedRoster)
 for (const [page, files] of pages)
   if (page !== 'home') report(`After home: ${page}`, files.difference(home))
 if (process.argv.includes('--check')) {
+  assert(validation.size, 'Missing deferred validation for saved teams')
   for (const page of [
     'home',
     'characters',
@@ -118,9 +126,14 @@ if (process.argv.includes('--check')) {
     'Eager release notes parser'
   )
   checkModules(
-    home.union(pages.get('settings')),
-    /\/zzz\/stats\/src\/\w+_gen\.json/,
-    'Game stats reached Home or Settings'
+    home.union(pages.get('settings')).union(savedRoster),
+    /\/zzz\/stats\/src\/(allStat|wengineStat)_gen\.json/,
+    'Combat stats reached Home, Settings or Characters'
+  )
+  checkModules(
+    home.union(savedRoster),
+    /\/libs\/(pando\/engine|game-opt\/engine(?!\/src\/util\.ts$))\//,
+    'Formula engine reached Home or Characters'
   )
   checkModules(
     pages.get('wengines'),
@@ -128,7 +141,7 @@ if (process.argv.includes('--check')) {
     'Agent stats reached the W-Engine inventory'
   )
   checkModules(
-    roster,
+    savedRoster,
     /\/zzz\/(formula\/src\/calculator\.ts$|stats\/src\/mappedStats\/)/,
     'Eager roster calculator or skill mappings'
   )
@@ -145,12 +158,14 @@ if (process.argv.includes('--check')) {
     !formulaFiles.some((id) => /\/(buffs|formulas|calculator)\.ts$/.test(id)),
     'Formula listings, buffs or calculator reached startup'
   )
-  for (const index of ['formulaCatalog', 'conditionals']) {
-    assert(
-      formulaFiles.some((id) => id.endsWith(`/meta/${index}.ts`)),
-      `Missing ${index} for saved teams at startup`
-    )
-  }
+  checkModules(
+    home.union(roster),
+    /\/zzz\/formula\/src\/meta\/(formulaCatalog|(?:.*\/)?conditionals)\.ts$/,
+    'Saved formula catalog loaded before validation'
+  )
+  // Keep the static entry below the post-#124 baseline (KiB).
+  assert(entrySize.bytes < 951.7 * 1024, 'Startup raw byte budget exceeded')
+  assert(entrySize.gzip < 278.1 * 1024, 'Startup gzip byte budget exceeded')
   const featuresIn = (files) =>
     new Set([...files].flatMap((file) => modulesByFile.get(file)))
   assert.deepEqual(

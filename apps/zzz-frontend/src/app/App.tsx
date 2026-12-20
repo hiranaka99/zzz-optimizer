@@ -1,6 +1,4 @@
 import { ScrollTop } from '@genshin-optimizer/common/ui'
-import { isDev } from '@genshin-optimizer/common/util'
-import { setDebugMode } from '@genshin-optimizer/pando/engine'
 import {
   DatabaseProvider,
   LiveImportProvider,
@@ -58,8 +56,10 @@ const PageSettings = lazy(
     }>
 )
 
-// Enable debug mode for Pando calcs
-setDebugMode(isDev)
+if (process.env.NODE_ENV === 'development')
+  void import('@genshin-optimizer/pando/engine').then(({ setDebugMode }) =>
+    setDebugMode(true)
+  )
 
 export default function App() {
   return (

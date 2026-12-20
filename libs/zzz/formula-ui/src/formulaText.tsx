@@ -291,7 +291,7 @@ function labelTag(data: CalcResult<number, Output>, usedTag: Tag): Tag {
 
 /** The part of `data`'s tag that names it, if it is a named node. */
 function nameTag(data: CalcResult<number, Output>): Tag | undefined {
-  const { tag, usedCats } = data.meta
+  const { tag, usedCats, categoryBits } = data.meta
   if (!isNamedMeta(data.meta)) return undefined
-  return objFilter(tag!, (_, k) => usedCats.has(k as keyof Tag)) as Tag
+  return objFilter(tag!, (_, k) => !!(usedCats & categoryBits[k]!)) as Tag
 }

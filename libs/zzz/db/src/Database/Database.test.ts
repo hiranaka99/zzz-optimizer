@@ -7,6 +7,7 @@ import {
   allDiscSlotKeys,
   discSlotToMainStatKeys,
 } from '@genshin-optimizer/zzz/consts'
+import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import type { IDisc } from '@genshin-optimizer/zzz/zood'
 import { zzzSource } from '../Interfaces'
 import { applyBuildEquip, planBuildEquip } from './buildEquip'
@@ -771,6 +772,50 @@ describe('Drive Disc import previews', () => {
 })
 
 describe('Database import/export round trip', () => {
+  it('keeps saved choices until catalog validation repairs teams and build targets', () => {
+    const storage = createTestSandboxStorage()
+    const ref = { sheet: 'Claret', name: 'standardDmgInst', dim: 'standardDmg' }
+    const stunned = {
+      sheet: 'enemy',
+      src: 'Claret',
+      dst: null,
+      condKey: 'isStunned',
+      condValue: 2,
+    }
+    storage.set('zzz_team_Claret', {
+      teammates: [{ characterKey: 'Claret' }],
+      frames: [
+        { ref, conditionals: [stunned, { ...stunned, src: 'unknown' }] },
+      ],
+    })
+    storage.set('zzz_generatedBuildList_run', {
+      builds: [],
+      buildDate: 1,
+      target: ref,
+      targetLabel: 'Saved',
+    })
+    const database = new ZzzDatabase(1, storage)
+    const frame = () => database.teams.get('Claret')!.frames[0]
+    expect(frame()).toMatchObject({ ref, conditionals: [stunned] })
+    database.enableFormulaValidation(validation)
+    const sharp = { sheet: 'Claret', name: 'sharpDmgInst', dim: 'sharpDmg' }
+    expect(frame()).toMatchObject({
+      ref: sharp,
+      conditionals: [{ ...stunned, condValue: 1 }],
+    })
+    expect(
+      database.generatedBuildList.get('zzz_generatedBuildList_run')
+    ).toMatchObject({
+      target: sharp,
+      targetLabel: 'Saved',
+    })
+    const reloaded = new ZzzDatabase(1, storage)
+    expect(reloaded.teams.get('Claret')?.frames[0]).toEqual(frame())
+    expect(
+      reloaded.generatedBuildList.get('zzz_generatedBuildList_run')?.target
+    ).toEqual(sharp)
+  })
+
   it.each(['storage', 'import'])(
     'splits legacy Remielle stores once on %s and keeps all four targets',
     (mode) => {
@@ -872,6 +917,7 @@ describe('Database import/export round trip', () => {
     const storage = createTestSandboxStorage()
     new ZzzDatabase(1, storage).importZOOD(database.exportZOOD(), false, false)
     const reloaded = new ZzzDatabase(1, storage)
+    reloaded.enableFormulaValidation(validation)
     const frames = reloaded.teams.get('Anby')?.frames
     expect(frames?.map(({ ref }) => ref)).toEqual([
       { ...hit, dim: 'standardDmg' },

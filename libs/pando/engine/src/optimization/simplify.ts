@@ -60,6 +60,16 @@ export function combineConst<I extends OP>(n: AnyNode<I>[]): AnyNode<I>[] {
         if (constX.length) {
           if (constX.length === 1 && constX[0].ex !== identity[op]) return n
           const varX = n.x.filter((x) => x.op !== 'const') as NumNode<I>[]
+          // A later prune pass flattens adjacent sums or products. Keep the
+          // grouping in a + 1 * (b + c) and a * (0 + b * c) so it cannot
+          // reassociate floating-point terms and change the score.
+          if (
+            varX.length === 1 &&
+            ((op === 'prod' && varX[0].op === 'sum') ||
+              (op === 'sum' && varX[0].op === 'prod')) &&
+            constX.length === 1
+          )
+            return n
           const constVal =
             constX.length === 1
               ? constX[0].ex

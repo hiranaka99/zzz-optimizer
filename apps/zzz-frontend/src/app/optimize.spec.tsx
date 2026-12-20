@@ -369,6 +369,8 @@ it('keeps saved scores but rejects invalid historical targets and run times on r
   })
   const reopened = new ZzzDatabase(1, database.storage)
   await renderOptimize(reopened)
+  expect(reopened.generatedBuildList.get(id)?.target).toBeUndefined()
+  expect(reopened.generatedBuildList.get(id)?.targetLabel).toBeUndefined()
   const row = screen.getByRole('group', { name: 'Build 1' })
   expect(row.textContent).toMatch(
     /Unknown metric 42.*Unknown target.*Unknown run time/

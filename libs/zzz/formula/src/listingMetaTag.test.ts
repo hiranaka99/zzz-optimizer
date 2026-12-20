@@ -1,4 +1,4 @@
-import { read } from '@genshin-optimizer/pando/engine'
+import { constant, prod, read, sum, tag } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
 import {
@@ -43,6 +43,29 @@ function withoutDst({ dst: _, ...tag }: Tag) {
 describe('listed formulas and buffs', () => {
   beforeAll(async () => {
     await loadFormulaSheets(allCharacterKeys, [])
+  })
+  it('reuses a listing across equivalent views without crossing presets or teams', () => {
+    const c = calc('Anby')
+    const formulas = c.listFormulas(own.listing.formulas)
+    expect(formulas.length).toBeGreaterThan(0)
+    expect(c.withTag({ dst: 'Ben' }).listFormulas(own.listing.formulas)).toBe(
+      formulas
+    )
+    expect(
+      c.withTag({ preset: 'preset1' }).listFormulas(own.listing.formulas)
+    ).not.toBe(formulas)
+    expect(calc('Anby').listFormulas(own.listing.formulas)).not.toBe(formulas)
+  })
+  it('keeps a nested named zero in a multiplier and shares empty conditionals', () => {
+    const c = calc('Anby')
+    const named = tag(constant(0), { qt: 'initial', q: 'atk' })
+    const zero = prod(2, named)
+    const multiplier = c.compute(sum(1, zero, prod(0, 3)))
+    expect(multiplier.val).toBe(1)
+    expect(multiplier.meta.ops.map(({ val }) => val)).toEqual([1, 0])
+    expect(multiplier.meta.mentionsName).toBe(true)
+    expect(c.compute(sum(2, zero)).meta.mentionsName).toBe(false)
+    expect(multiplier.meta.conds).toBe(c.compute(constant(0)).meta.conds)
   })
   // The UI titles a field and its tooltip from the computed value's tag, so a
   // value that collapses onto one operand must keep the tag it was listed with

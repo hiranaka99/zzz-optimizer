@@ -12,8 +12,8 @@ import {
   type SkillKey,
 } from '@genshin-optimizer/zzz/consts'
 import { useCharacter } from '@genshin-optimizer/zzz/db-ui'
-import type { CharacterDatum } from '@genshin-optimizer/zzz/stats'
-import { getCharStat } from '@genshin-optimizer/zzz/stats'
+import type { CharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { ElementIcon } from '@genshin-optimizer/zzz/svgicons'
 import { Badge, CardActionArea, Typography } from '@mui/material'
 import type { TypographyVariant as Variant } from '@mui/material/styles'
@@ -46,7 +46,7 @@ export const CharacterCard = memo(function CharacterCard({
   const { t } = useTranslation(['page_characters', 'charNames_gen'])
   const name = t(`charNames_gen:${characterKey}`)
   const descriptionId = useId()
-  const characterStat = getCharStat(characterKey)
+  const characterStat = getCharacterMeta(characterKey)
   const config: CharCardConfigProps = charCardConfig
     ? charCardConfig
     : {
@@ -130,7 +130,7 @@ export function CompactCharacterCard({
   onClick?: (characterKey: CharacterKey) => void
 }) {
   const { t } = useTranslation('charNames_gen')
-  const characterStat = getCharStat(characterKey)
+  const characterStat = getCharacterMeta(characterKey)
   const onClickHandler = useCallback(
     () => onClick?.(characterKey),
     [characterKey, onClick]
@@ -178,7 +178,7 @@ function CharImage({
   charCardConfig,
 }: {
   characterKey: CharacterKey
-  characterStat: CharacterDatum
+  characterStat: CharacterMeta
   charCardConfig: CharCardConfigProps
 }) {
   const { attribute, id } = characterStat
@@ -243,7 +243,7 @@ function CharInformation({
   descriptionId?: string
   name: string
   characterKey: CharacterKey
-  characterStat: CharacterDatum
+  characterStat: CharacterMeta
   charCardConfig: CharCardConfigProps
 }) {
   const { t } = useTranslation('page_characters')
