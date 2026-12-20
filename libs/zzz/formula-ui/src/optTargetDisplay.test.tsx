@@ -1,6 +1,7 @@
 import { type FormulaRef, toTag } from '@genshin-optimizer/zzz/formula'
 import { render, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import remielleLabels from '../../localization/assets/locales/en/char_Remielle.json'
 import { TagTitle } from './components/TagTitle'
 import { OptTargetSelectedLabel } from './optTargetDisplay'
 
@@ -72,7 +73,7 @@ describe('opt target labels from formula tags', () => {
     'ult_luminize_dmg',
     'basic_rainbowsEnd_luminize_dmg',
     'basic_fleetingGrace_luminize_dmg',
-  ])("titles Remielle's %s from her sheet's label", async (name) => {
+  ] as const)("titles Remielle's %s from her sheet's label", async (name) => {
     const formulaRef: FormulaRef = {
       sheet: 'Remielle',
       name,
@@ -81,9 +82,8 @@ describe('opt target labels from formula tags', () => {
     const { container } = render(
       <OptTargetSelectedLabel formulaRef={formulaRef} />
     )
-    // Translations are not loaded in tests: the label shows as its key
     await waitFor(() => {
-      expect(container.textContent).toBe(`char_Remielle:${name}`)
+      expect(container.textContent).toBe(remielleLabels[name])
     })
   })
 })
