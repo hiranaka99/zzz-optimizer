@@ -17,12 +17,12 @@ export function drawline(
   return canvas
 }
 
-export function drawHistogram(
-  canvas: HTMLCanvasElement,
-  histogram: number[],
+export function drawHistogram<T extends HTMLCanvasElement | OffscreenCanvas>(
+  canvas: T,
+  histogram: number[] | Uint32Array,
   color: Color,
   xaxis = true
-): HTMLCanvasElement {
+): T {
   const ctx = canvas.getContext('2d')
   if (!ctx) return canvas
   ctx.fillStyle = `rgba(${color.r},${color.g},${color.b},${

@@ -3,13 +3,22 @@
 The Disc Editor reads the same panel from a video frame, an uploaded bitmap or
 an image element. Frames within 10% of 16:9 use the right third. Other frames
 use the whole image. The queue keeps up to three scans in progress, uses up to
-two OCR workers and presents results in selection order. The editor keeps the
-workers warm between scans and reads each live frame from the same video
-element. Clearing the current disc preserves the session. Clearing the file
-queue or closing the editor stops capture and terminates the workers.
+two OCR workers and presents results in selection order. The editor reads each live
+frame from the same video element. A drained OCR scheduler stays warm for
+30 seconds, including across editor close and reopen. Clearing the file queue
+or closing during a scan terminates active workers and cancels pending scans.
+Tesseract exposes a worker only after initialization. If a download finishes
+after cancellation, that worker terminates before receiving any image.
 A displayed preview owns its blob URL until it leaves the editor. The first
 scan loads the Tesseract worker from the built site. Its WASM core and English
 data still use Tesseract's normal download paths.
+
+The bundled preprocessing worker accepts uploaded files and captured video
+frames. It reuses scratch canvases for panel reads and PNG snapshots, and
+releases them on clear, editor close or ten seconds of inactivity. If worker
+startup, decoding or offscreen rendering fails, the same pipeline runs on
+the page. In development builds, enable **Capture debug images** before a
+scan to collect intermediate images for the debug modal.
 
 The scanner reads the panel from the canvas once. It copies the selected
 columns into a packed buffer and trims full rows with typed-array views. It
@@ -38,6 +47,9 @@ node tools/scripts/scan/check.mjs dist/scan-candidate
 node tools/scripts/scan/profile.mjs dist/scan-candidate
 ```
 
+To verify the debug toggle, build with `$env:NX_SHOW_DEV_COMPONENTS='true'`
+and add `--debug` to the check command.
+
 For a paired run, build the comparison revision with the same commands and a
 separate output directory. Pass the older build first and the candidate second
 to the current script, for example
@@ -48,17 +60,16 @@ to the current script, for example
   confirmation, invalid capture pause and resume, automatic duplicate handling,
   late permission responses, track shutdown, preview URL revocation, worker
   shutdown and recovery from corrupt input with bitmap decoding disabled.
-  It verifies worker reuse across uploads and capture ticks, video reuse
-  across pause and resume, and a single canvas readback for the full screenshot.
-  It also checks for script blob URLs that remain readable after workers exit.
-  The run against `716168030` found 14. Loading the packaged worker directly
-  left zero. The paired profile preserved the fields, warnings and preview
-  pixels across the entire corpus.
+  It verifies worker reuse across editor reopens and capture ticks, idle
+  expiry, active recognition cancellation, video reuse, lazy sound creation,
+  zero main-thread pixel reads on the worker path and ordered fallback after
+  worker startup failure. Both scripts reject any blob worker URL.
 - `profile.mjs` runs the editor's example full screenshot (1924 × 1081), a
   1920 × 1080 copy trimmed to exactly 16:9, the cropped card (481 × 863) and
   the app icon as a non-disc image through upload and capture. It also
-  uploads the full example without `createImageBitmap`.
-  It compares visible fields, warnings, SHA-256 of decoded preview and OCR pixels,
+  compares fallback upload and capture for the full screenshot and transparent
+  icon with `OffscreenCanvas`, `VideoFrame` and `createImageBitmap` disabled.
+  It compares visible fields, OCR text, warnings, SHA-256 of decoded preview and OCR pixels,
   crop dimensions, every word and line rectangle and the rendered overlay
   bounds. The timed fixture is the full screenshot, with two warm-ups and
   seven measured sessions per path. Each timed session scans twice before
