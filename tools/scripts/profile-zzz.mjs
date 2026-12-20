@@ -700,6 +700,13 @@ async function checkWorkspace(browser) {
 
     // The roster editor resolves the same saved target outside Optimize.
     await page.goto(`${root}#/characters`)
+    await button('Add Character').click()
+    const roster = page.getByRole('dialog', { name: 'Add Character' })
+    const search = roster.getByRole('textbox', { name: 'Character Name' })
+    await search.fill('Nicole')
+    await roster.getByRole('button', { name: /Nicole/ }).waitFor()
+    await search.press('Escape')
+    await roster.waitFor({ state: 'hidden' })
     await page.getByRole('button', { name: /Anby/ }).click()
     await page.getByRole('button', { name: 'Delete Character' }).waitFor()
     await page.getByRole('button', { name: 'Done', exact: true }).click()

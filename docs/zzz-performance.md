@@ -22,17 +22,19 @@ Every ranked score and equipment ID matched exactly. Separate one-worker runs al
 
 ### Startup and storage
 
-The production graph check at `760afc130` measured 805,009 bytes of statically reachable JavaScript, or 257,480 gzipped, down from 1,313,502 and 343,091. The check also walked all 342 lazy formula and UI sheet entry points.
+The production graph check at `632fa0e8c` measured 806,541 bytes of statically reachable JavaScript, or 258,455 gzipped, down from 1,313,502 and 343,091. The check also walked all 342 lazy formula and UI sheet entry points.
 
 The browser measured these cumulative JavaScript bytes from a cold start through the first visit to each page with a saved target. Home includes release notes. The separate `payload` rows below in the #124 results use route deltas.
 
 | Destination | Baseline raw | Updated raw | Baseline gzip | Updated gzip |
 | --- | ---: | ---: | ---: | ---: |
-| Home | 1,499,591 | 991,271 | 401,557 | 316,084 |
-| Home then Characters | 1,694,769 | 1,344,836 | 462,727 | 401,242 |
-| Home then Optimize | 2,289,398 | 2,144,470 | 635,056 | 600,537 |
+| Home | 1,499,591 | 993,188 | 401,557 | 317,444 |
+| Home then Characters | 1,694,769 | 1,165,659 | 462,727 | 378,576 |
+| Home then Optimize | 2,289,398 | 1,633,121 | 635,056 | 511,563 |
 
-Moving saved-target validation and combat tables out of startup increases the additional load on navigation. Characters requested 353,565 more bytes after Home, up from 195,178. Optimize requested 1,153,199, up from 789,807. Clean startup rewrote zero unchanged discs. The backup check restored 8,500 discs from a 2,341,269-byte export.
+After Home, Characters requested 172,471 additional bytes, down from 195,178. Its compressed size was nearly unchanged at 61,132 versus 61,170 bytes. Optimize requested 639,933 bytes, down from 789,807, or 194,119 versus 233,499 gzipped. The saved-target index lets Characters check names and allowed dimensions before loading calculator tags.
+
+Some code moved to other routes. After Home, W-Engines requested 31,507 more raw bytes, Discs 6,081 more and Settings 1,821 more. Cumulative loads including Home fell on all three. Clean startup rewrote zero unchanged discs. The backup check restored 8,500 discs from a 2,341,269-byte export.
 
 At `d17a9821d`, the populated database benchmark ran in baseline, updated, updated, baseline order with four saved inventories of 2,000 discs each. Each number below is a median of seven mounts after two warm-ups.
 
@@ -133,7 +135,7 @@ For search runs the profiler serves the compiled nested worker script on a tempo
 The following checks use temporary browser contexts.
 
 - `partitioned` combines a four-piece Branch & Blade Song filter, rainbow off-pieces and three W-Engines including two identical copies. Compare the ranked W-Engine IDs, disc IDs and scores across worker counts and revisions. Two copies can tie with exactly the same six discs.
-- `workspace` navigates the target picker with the keyboard and dismisses it without changing the saved target. It checks that an owned W-Engine and one with an active conditional load on opening the filter, while a third sheet waits for Show all. It starts a search, switches to Setup and verifies the saved results on returning to Optimize. It opens the first build’s stat changes and full calculation sheet, equips the build, then uses Undo from Setup and checks that the original stat changes return. Finally, it opens the same saved target in the roster editor.
+- `workspace` navigates the target picker with the keyboard and dismisses it without changing the saved target. It checks that an owned W-Engine and one with an active conditional load on opening the filter, while a third sheet waits for Show all. It starts a search, switches to Setup and verifies the saved results on returning to Optimize. It opens the first build’s stat changes and full calculation sheet, equips the build, then uses Undo from Setup and checks that the original stat changes return. Finally, it searches the Add Character dialog, dismisses it with Escape and opens the same saved target in the roster editor.
 - `locales` visits Home and every main route in English and German. It checks for missing local resources, HTTP requests for bundled navigation strings and duplicate release requests on returning Home.
 - `payload` records successful JavaScript responses in a fresh context for each route. It reports Home including release notes, followed by the additional files requested through each route's ready marker, including dynamic imports. The byte counts use the local files, with gzip level 6 applied separately to each file. It also counts attempts to overwrite an identical stored Drive Disc.
 - `wengines` jumps to the final equipment card and checks Tab and Shift+Tab through the previous Edit button, the final name button and the owner field. It assigns Anby with the keyboard, checks the lock button’s pressed state before and after a phone resize, then opens the editor. It reopens the selection modal and verifies that the search survived.
