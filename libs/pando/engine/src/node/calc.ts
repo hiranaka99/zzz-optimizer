@@ -75,7 +75,7 @@ export class Calculator<M = any> {
     catalog: Catalog | TagMapSubsetValues<AnyNode | ReRead> = {},
     ...extras: Catalog[]
   ) {
-    const keys = new TagMapKeys(rawKeys)
+    const keys = TagMapKeys.forSnapshot(rawKeys)
     const base =
       catalog instanceof TagMapSubsetValues
         ? catalog
@@ -103,7 +103,7 @@ export class Calculator<M = any> {
     tag: Tag
   ): CalcResult<V, M>[]
   gather(tag: Tag): CalcResult<number | string, M>[] {
-    return this._gather(this.cache.with(tag)).pre
+    return this._gather(this.gatherCache(this.cache.with(tag))).pre
   }
 
   compute(n: NumNode): CalcResult<number, M>
@@ -113,12 +113,18 @@ export class Calculator<M = any> {
     return this._compute(n, this.cache)
   }
 
+  /** Specializations may remove qualifiers that cannot affect a read. */
+  protected gatherCache(cache: TagCache<M>): TagCache<M> {
+    return cache
+  }
+
   _gather(cache: TagCache<M>): PreRead<M> {
     if (cache.val) return cache.val
     const pre: PreRead<M>['pre'] = []
     for (const { tag, value: n } of this.nodes.entries(cache.id)) {
       if (n.op === 'reread') {
-        for (const result of this._gather(cache.with(n.tag)).pre)
+        for (const result of this._gather(this.gatherCache(cache.with(n.tag)))
+          .pre)
           pre.push(result)
       } else
         pre.push(this.markGathered(cache.tag, tag, n, this._compute(n, cache)))
@@ -194,7 +200,7 @@ export class Calculator<M = any> {
         return this.result(n, result.val, result, tags, newCache.tag)
       }
       case 'read': {
-        const newCache = cache.with(n.tag)
+        const newCache = this.gatherCache(cache.with(n.tag))
         const computed = this._gather(newCache)
         const { pre } = computed
         const ex = n.ex ?? this.defaultAccu(newCache.tag) ?? 'unique'

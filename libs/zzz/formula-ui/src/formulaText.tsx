@@ -31,13 +31,28 @@ export type DamageFormulaText = FormulaText & {
   factorRows: FormulaText[]
 }
 
+type TextCache = Map<CalcResult<number, Output>, FormulaText>
+// The same stat can appear on its own and inside a hit, with different labels.
+const hitCaches = new WeakMap<TextCache, TextCache>()
+
 /**
  * @param cache shared by the tooltips of one calculator. Only `formulaText`
  * fills it, so its entries are `DamageFormulaText`s.
  */
 export function formulaText(
   data: CalcResult<number, Output>,
-  cache: Map<CalcResult<number, Output>, FormulaText> = new Map()
+  cache: TextCache = new Map()
+): DamageFormulaText {
+  if (!data.meta.tag?.name) return format(data, cache, false)
+  let hits = hitCaches.get(cache)
+  if (!hits) hitCaches.set(cache, (hits = new Map()))
+  return format(data, hits, true)
+}
+
+function format(
+  data: CalcResult<number, Output>,
+  cache: TextCache,
+  inHit: boolean
 ): DamageFormulaText {
   const old = cache.get(data) as DamageFormulaText | undefined
   if (old) return old
@@ -55,7 +70,7 @@ export function formulaText(
     prec: number
   ): ReactNode[] {
     return ops.map((op, i) => {
-      const text = formulaText(op, cache)
+      const text = format(op, cache, inHit)
       if (text.name) {
         deps.add(text)
         if (isFactorRow(op)) {
@@ -157,7 +172,7 @@ export function formulaText(
   if (usedTag) {
     name = (
       <span>
-        <FormulaName tag={labelTag(data, usedTag)} /> {displayVal}
+        <FormulaName tag={labelTag(data, usedTag, inHit)} /> {displayVal}
       </span>
     )
     sheet = undefined
@@ -256,11 +271,8 @@ function negatedTerm(
 }
 
 /**
- * Inside a hit, every read carries the hit's name, damage and skill types and
- * attribute (enemy reads drop the name but keep the damage type). The tooltip
- * header shows those as chips, so the names below it drop them: "CRIT
- * Multiplier", not "Basic CRIT Multiplier". This also keeps nested reads from
- * being labelled as the hit itself.
+ * The header already shows the hit qualifiers. Shared stat reads can drop
+ * the hit name, so carry the display context down from the formula root.
  */
 const hitQualifiers: ReadonlySet<keyof Tag> = new Set<keyof Tag>([
   'name',
@@ -271,9 +283,14 @@ const hitQualifiers: ReadonlySet<keyof Tag> = new Set<keyof Tag>([
   'skillType2',
 ])
 
-function labelTag(data: CalcResult<number, Output>, usedTag: Tag): Tag {
+function labelTag(
+  data: CalcResult<number, Output>,
+  usedTag: Tag,
+  inHit: boolean
+): Tag {
   const { tag } = data.meta
-  if (!tag?.name && !tag?.damageType1) return usedTag
+  if (!tag || (!tag.name && !tag.damageType1 && !(inHit && tag.et === 'own')))
+    return usedTag
   const label = objFilter(
     usedTag,
     (_, k) => !hitQualifiers.has(k as keyof Tag)

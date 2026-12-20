@@ -77,7 +77,27 @@ export class Read extends BaseRead<Tag> {
         'Tried to add to `dmg_` without optional modifier, use `common_dmg_` instead'
       )
     }
-    return super.add(value)
+    // When an own read is also used to supply a value, its hit resets
+    // must not be reported as qualifiers on the supplied stat.
+    const entry = super.add(value)
+    if (
+      this.tag.et === 'own' &&
+      this.tag.name === null &&
+      this.tag.qt !== 'cond'
+    ) {
+      const tag = { ...this.tag }
+      for (const key of [
+        'name',
+        'attribute',
+        'damageType1',
+        'damageType2',
+        'skillType1',
+        'skillType2',
+      ] as const)
+        if (tag[key] === null) delete tag[key]
+      entry.tag = tag
+    }
+    return entry
   }
 
   addWithDmgType(

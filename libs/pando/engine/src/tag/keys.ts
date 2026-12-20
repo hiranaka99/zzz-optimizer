@@ -3,11 +3,22 @@ import type { RawTagMapKeys } from './compilation'
 import type { Tag } from './type'
 
 export type TagId = Int32Array
+
+const snapshots = new WeakMap<RawTagMapKeys, TagMapKeys>()
 /** Mapping from `Tag` to a faster internal representation `TagId`. */
 export class TagMapKeys {
   data: RawTagMapKeys['data']
   tagLen: RawTagMapKeys['tagLen']
   readonly scratch: TagId
+  private readonly overrides = new WeakMap<Tag, Int32Array>()
+
+  /** Published snapshots are immutable. Scratch is only used synchronously. */
+  static forSnapshot(compiled: RawTagMapKeys) {
+    if (compiled instanceof TagMapKeys) return compiled
+    let keys = snapshots.get(compiled)
+    if (!keys) snapshots.set(compiled, (keys = new TagMapKeys(compiled)))
+    return keys
+  }
 
   constructor(compiled: RawTagMapKeys) {
     this.data = compiled.data
@@ -73,6 +84,24 @@ export class TagMapKeys {
 
   /** Scratch is valid until the next combination, and only if a word changed. */
   combineIntoScratch(id: TagId, extra: Tag): number {
+    // Static readers own frozen tags. Dynamic overrides and public mutable
+    // tags must still be read on each call.
+    if (!isDebug('tag_db')) {
+      const packed = this.overrides.get(extra)
+      if (packed) return this.applyOverride(id, packed)
+      if (Object.isFrozen(extra)) {
+        const packed = new Int32Array(2 * this.tagLen)
+        for (const category in extra) {
+          if (!Object.hasOwn(extra, category)) continue
+          const { offset, mask, ids } = this.data[category]!
+          const value = extra[category]
+          packed[offset] |= mask
+          if (value != null) packed[offset + this.tagLen] |= ids[value] ?? 0
+        }
+        this.overrides.set(extra, packed)
+        return this.applyOverride(id, packed)
+      }
+    }
     let firstReplacedByte = this.tagLen
     for (const category in extra) {
       if (!Object.hasOwn(extra, category)) continue
@@ -94,5 +123,15 @@ export class TagMapKeys {
       this.scratch[offset] = (this.scratch[offset] & ~mask) | replacement
     }
     return firstReplacedByte
+  }
+  private applyOverride(id: TagId, packed: Int32Array) {
+    // First half clears the overridden categories, second half sets their IDs.
+    let first = this.tagLen
+    for (let i = 0; i < this.tagLen; i++) {
+      const word = (id[i]! & ~packed[i]!) | packed[i + this.tagLen]!
+      this.scratch[i] = word
+      if (word !== id[i] && first === this.tagLen) first = i
+    }
+    return first
   }
 }

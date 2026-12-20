@@ -5,7 +5,7 @@ import type {
 } from '@genshin-optimizer/zzz/disc-scanner'
 import { ScanningQueue } from '@genshin-optimizer/zzz/disc-scanner'
 import { useCallback, useEffect, useState } from 'react'
-import { discardIdleOcr, linesFromImage } from './ScanningUtil'
+import { discardIdleOcr, linesFromImage, prewarmOcr } from './ScanningUtil'
 import { playScanErrorSound } from './scanSounds'
 
 export type ScanPreview = Omit<Processed, 'disc'>
@@ -41,7 +41,10 @@ export function useHandleScanningQueue(
   const clearQueue = useCallback(() => {
     discardIdleOcr()
     queue.clearQueue()
+    setScannedData(undefined)
   }, [queue])
+
+  const warmOcr = useCallback(() => prewarmOcr(queue.signal), [queue])
 
   const clearScannedData = useCallback(() => {
     setScannedData(undefined)
@@ -74,7 +77,9 @@ export function useHandleScanningQueue(
     scanningNum,
     queueTotal,
     queueBusy,
+    hasUploads: queue.hasUploads,
     addCapture,
+    warmOcr,
     uploadFiles,
     setScanDebug: (enabled: boolean) => {
       queue.debug = enabled
