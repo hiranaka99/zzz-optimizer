@@ -67,6 +67,8 @@ node tmp/profile/run.cjs dist/apps/zzz-frontend routes 2000
 node tmp/profile/run.cjs dist/apps/zzz-frontend payload 2000
 foreach ($size in 500,1000,2000) { node tmp/profile/run.cjs dist/apps/zzz-frontend grouped $size }
 node tmp/profile/run.cjs dist/apps/zzz-frontend rainbow 100
+node tmp/profile/run.cjs dist/apps/zzz-frontend partitioned 85 1 1
+node tmp/profile/run.cjs dist/apps/zzz-frontend partitioned 85 1
 node tmp/profile/run.cjs dist/apps/zzz-frontend grouped 500 1 1
 node tmp/profile/run.cjs dist/apps/zzz-frontend locales 20
 node tmp/profile/run.cjs dist/apps/zzz-frontend wengines 500
@@ -77,6 +79,7 @@ Use the same bundled script on the comparison build. Use `6e9de215d` or later fo
 
 The following checks run once per invocation and use temporary browser contexts.
 
+- `partitioned` combines a four-piece Branch & Blade Song filter, rainbow off-pieces and three W-Engines including two identical copies. Compare the ranked W-Engine IDs, disc IDs and scores across worker counts and revisions. Two copies can tie with exactly the same six discs.
 - `locales` visits Home and every main route in English and German. It checks for missing local resources, HTTP requests for bundled navigation strings and duplicate release requests on returning Home.
 - `payload` records successful JavaScript responses in a fresh context for each route. It reports Home including release notes, followed by the additional files requested through each route's ready marker, including dynamic imports. The byte counts use the local files, with gzip level 6 applied separately to each file. It also counts attempts to overwrite an identical stored Drive Disc.
 - `wengines` jumps to the final equipment card and checks Tab and Shift+Tab through the previous Edit button, the final name button and the owner field. It assigns Anby with the keyboard, checks the lock button’s pressed state before and after a phone resize, then opens the editor. It reopens the selection modal and verifies that the search survived.
@@ -85,7 +88,7 @@ The following checks run once per invocation and use temporary browser contexts.
 Run `node tools/scripts/measure-startup.mjs --check` to test the production dependency graph and detect accidental inclusion of a synthetic build environment value. Compare the entry graph and the graph including Home separately so deferring the Home route cannot hide a larger landing page.
 
 - Route runs start a new context for each first visit. Home readiness includes patch notes and header counts. Direct navigation and the first Optimize visit check Anby's saved Turbo Volt target and frame. Discs includes the first drawer, duplicate dialog and editor opens. Times in milliseconds end at the next animation frame after the expected content appears. Blocking is the sum of long-task time above 50 ms.
-- The grouped run toggles equipped discs ten times and cancels one search before repeating the timed searches. These initial interaction costs are single measurements. Each search goes from the Optimize click to worker readiness, the first message with nonzero completed or skipped work, and saving the five ranked results. The script observes real browser workers, checks that they terminate, and verifies slots, set distribution, distinct builds and score order. This fixture uses the real agent formula. The separate setup benchmark uses a two-stat objective and stub workers.
+- The grouped run toggles equipped discs ten times and cancels one search before repeating the timed searches. These initial interaction costs are single measurements. Each search goes from the Optimize click to worker readiness, the first message with nonzero completed or skipped work, and saving the five ranked results. The script checks termination on cancellation, reuse of idle workers on repeat searches, slots, set distribution, distinct builds and score order. `workers` counts workers initialized for the search and `created` counts new workers. This fixture uses the real agent formula. The separate setup benchmark uses a two-stat objective and stub workers.
 - For Settings, upload a scanner export of the same inventory, toggle both options through all four combinations, then cancel. Confirm a fresh preview, reload, swap to a second database and back, and compare the export. In an isolated test profile also download a backup, delete the fixture, restore the download and reload. Check character equipment, team frames and disc IDs throughout.
 
 These measurements describe one machine. CPU contention, browser caching and the selected number of workers all affect them. Keep timing thresholds out of correctness tests.
