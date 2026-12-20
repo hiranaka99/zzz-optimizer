@@ -14,7 +14,7 @@ import {
 } from 'react'
 import { useDatabaseContext } from '../context'
 import { connectLiveImport, type LiveImportState } from './client'
-import { isLiveImportOrigin } from './wire'
+import { isLiveImportOrigin, type LiveDelta } from './wire'
 
 // localStorage is origin-scoped. Keep the opt-in outside slot data and backups.
 const preference = 'zzzLiveImportEnabled'
@@ -66,7 +66,10 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
       shallowCompareObj(previous, next) ? previous : next,
     { status: 'connecting' }
   )
-  const latest = useRef<LiveImportState>(state)
+  const latest = useRef<() => LiveImportState>(() => state)
+  // A restored cursor alone cannot vouch for a rejected or missing snapshot
+  // on this connection. Only advance a database that accepted its base.
+  const synced = useRef<typeof database | undefined>(undefined)
   useLayoutEffect(() => {
     database.liveImportEnabled = isLiveImportEnabled
   }, [database])
@@ -107,8 +110,25 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
     }
     return { isActive, linkedSlot }
   }, [enabled, database, databases])
+  const receiveDelta = useEffectEvent(
+    (changes: LiveDelta, current: () => LiveImportState) => {
+      if (synced.current !== database || !isActive()) return false
+      const result = database.liveImport.applyDelta(changes)
+      if (result === 'snapshot-required') return false
+      latest.current = current
+      if (result === 'applied' || result === 'duplicate')
+        setState({ status: 'live', liveAccountId: changes.account.id })
+      else {
+        synced.current = undefined
+        if (result === 'invalid') setState({ status: 'invalidMessage' })
+        else setState({ ...current(), status: 'paused', problem: result })
+      }
+      return true
+    }
+  )
   const receive = useEffectEvent((next: LiveImportState) => {
-    latest.current = next
+    synced.current = undefined
+    latest.current = () => next
     const { snapshot } = next
     if (!snapshot) return setState(next)
     if (!isActive()) return setState({ status: 'paused', problem: 'stale' })
@@ -130,8 +150,10 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
       next.receivedAt
     )
     if (result === 'invalid') return setState({ status: 'invalidMessage' })
-    if (result === 'applied' || result === 'duplicate')
+    if (result === 'applied' || result === 'duplicate') {
+      synced.current = database
       return setState({ status: 'live', liveAccountId: snapshot.account.id })
+    }
     setState({
       status: 'paused',
       snapshot,
@@ -145,10 +167,11 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
     // Backfill pre-index slots once before the socket delivers any inventory.
     for (const index of databases.keys())
       if (index + 1 !== database.dbIndex) slotAccount(index + 1, true)
-    if (latest.current.snapshot) receive(latest.current)
+    const current = latest.current()
+    if (current.snapshot) receive(current)
   }, [database, databases, enabled])
   useEffect(() => {
-    if (enabled) return connectLiveImport(window.origin, receive)
+    if (enabled) return connectLiveImport(window.origin, receive, receiveDelta)
     receive({ status: 'connecting' })
     return
   }, [enabled])
@@ -166,7 +189,7 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
       // new state. The database also checks the preview and local inventory.
       if (
         !snapshot ||
-        latest.current.snapshot !== snapshot ||
+        latest.current().snapshot !== snapshot ||
         !isActive() ||
         database.dbIndex !== review.slot ||
         linkedSlot(snapshot.account.id) !== undefined
@@ -176,6 +199,7 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
       if (result === 'invalid') return 'invalidMessage'
       if (result === 'failed') return 'failed'
       if (result !== 'applied') return 'changed'
+      synced.current = database
       setState({ status: 'live', liveAccountId: snapshot.account.id })
       return 'applied'
     }

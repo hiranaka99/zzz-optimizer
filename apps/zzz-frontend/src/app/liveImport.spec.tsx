@@ -126,6 +126,65 @@ it.each(invalid.cases.filter((c) => c.direction === 'server_to_client'))(
   }
 )
 
+it('rejects unknown fields, duplicate substats and malformed IDs in both snapshots and deltas', () => {
+  const original = login.at(-1) as LiveSnapshot
+  const disc = original.discs[0]
+  const engine = original.wengines[0]
+  const agent = original.agents[0]
+  for (const [section, row] of [
+    ['discs', { ...disc, unknown: true }],
+    ['discs', { ...disc, id: 'disc:0100' }],
+    [
+      'discs',
+      {
+        ...disc,
+        substats: [
+          disc.substats[0],
+          disc.substats[0],
+          ...disc.substats.slice(2),
+        ],
+      },
+    ],
+    [
+      'discs',
+      {
+        ...disc,
+        substats: [
+          { ...disc.substats[0], extra: 1 },
+          ...disc.substats.slice(1),
+        ],
+      },
+    ],
+    ['wengines', { ...engine, id: 'wengine:-1' }],
+    ['wengines', { ...engine, extra: 1 }],
+    ['agents', { ...agent, unknown: false }],
+    ['agents', { ...agent, potential: 0.1 }],
+  ] as const) {
+    const { protocolVersion, runId, captureSession, account } = original
+    for (const frame of [
+      { ...original, [section]: [row, ...original[section].slice(1)] },
+      {
+        protocolVersion,
+        runId,
+        captureSession,
+        account,
+        type: 'delta',
+        baseSeq: 1,
+        seq: 2,
+        [section]: { upsert: [row] },
+      },
+    ]) {
+      const { socket, state } = connect()
+      socket().emit(
+        ...login.slice(0, frame.type === 'snapshot' ? -1 : undefined),
+        frame
+      )
+      expect(state().status, JSON.stringify(frame)).toBe('invalidMessage')
+      expect(socket().closed).toBe(4001)
+    }
+  }
+})
+
 it('publishes immutable snapshots and reuses untouched rows across deltas', () => {
   const { socket, state } = connect()
   socket().emit(...login)
@@ -520,9 +579,21 @@ it('updates linked equipment without broadcasting an unchanged Live status', () 
   act(() => Fetcher.sockets[0].emit(...login))
   const live = result.current
   expect(live.status).toBe('live')
-  act(() =>
-    Fetcher.sockets[0].emit(...serverMessages(swap), ...serverMessages(upgrade))
-  )
+  const writes = vi.spyOn(Storage.prototype, 'setItem')
+  try {
+    act(() =>
+      Fetcher.sockets[0].emit(
+        ...serverMessages(swap),
+        ...serverMessages(upgrade)
+      )
+    )
+    expect(writes).not.toHaveBeenCalledWith(
+      'zzz_liveImport_ids',
+      expect.anything()
+    )
+  } finally {
+    writes.mockRestore()
+  }
   expect(activeDatabase().chars.get('Anby')?.level).toBe(60)
   expect(result.current).toBe(live)
 })
@@ -1229,6 +1300,40 @@ it('withdraws approval for an unverifiable login and points to manual upload aft
   expect(screen.getAllByText('Upload')).toHaveLength(4)
   expect(activeDatabase().liveImport.accountId).toBeUndefined()
   expect(activeDatabase().discs.size).toBe(0)
+})
+
+it('does not resume deltas on top of a rejected snapshot with the same saved cursor', () => {
+  const view = startImport()
+  click('Review inventory')
+  click('Link and import')
+  view.unmount()
+  const original = login.at(-1) as LiveSnapshot
+  const before = activeDatabase().exportZOOD()
+  render(page())
+  act(() =>
+    Fetcher.sockets[1].emit(
+      ...login.slice(0, -1),
+      {
+        ...original,
+        discs: [
+          { ...original.discs[0], setKey: 'UnknownSet' },
+          ...original.discs.slice(1),
+        ],
+      },
+      {
+        protocolVersion: 1,
+        type: 'delta',
+        runId: original.runId,
+        captureSession: original.captureSession,
+        account: original.account,
+        baseSeq: 1,
+        seq: 2,
+        wengines: { remove: ['wengine:57'] },
+      }
+    )
+  )
+  expect(screen.getByRole('status').textContent).toContain('invalid data')
+  expect(activeDatabase().exportZOOD()).toEqual(before)
 })
 
 it('rejects unknown catalog rows in deltas without closing a valid Fetcher session', () => {

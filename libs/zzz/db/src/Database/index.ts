@@ -9,5 +9,9 @@ export type {
   LiveImportMatch,
   LiveImportPreview,
 } from './liveImport/reconciliation'
-export { validatedDelta, validatedSnapshot } from './liveImport/snapshot'
+export {
+  trackInventory,
+  validatedDelta,
+  validatedSnapshot,
+} from './liveImport/snapshot'
 export { getSlotSummary, type SlotSummary } from './slotSummary'

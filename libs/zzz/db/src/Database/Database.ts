@@ -28,7 +28,7 @@ import { TeamDataManager } from './DataManagers/TeamDataManager'
 import { WengineDataManager } from './DataManagers/WengineDataManager'
 import type { ImportResult } from './exim'
 import { newImportResult } from './exim'
-import { linkKey, withSlotAccount } from './liveImport/link'
+import { idsKey, linkKey, withSlotAccount } from './liveImport/link'
 import { LiveImport } from './liveImport/reconciliation'
 import { currentDBVersion, migrateStorage, migrateZOOD } from './migrate'
 import { saveSlotSummary } from './slotSummary'
@@ -159,7 +159,19 @@ export class ZzzDatabase extends Database {
       this,
       seed?.displayWengine.get()
     )
-    this.liveImport = new LiveImport(this, () => this.cloneForPreview())
+    this.liveImport = new LiveImport(this, (incremental) => {
+      if (!incremental) return this.cloneForPreview()
+      const staged = new ZzzDatabase(
+        this.dbIndex,
+        new SandboxStorage(),
+        this.validation,
+        this
+      )
+      staged.chars.stageFrom(this.chars)
+      staged.discs.stageFrom(this.discs)
+      staged.wengines.stageFrom(this.wengines)
+      return staged
+    })
 
     const markEdited = (_key: string, reason: TriggerString) => {
       if (reason !== 'invalid') this.dbMeta.markEdited()
@@ -417,6 +429,7 @@ export class ZzzDatabase extends Database {
     for (const manager of this.dataManagers)
       for (const key of manager.storageKeys) if (!(key in snapshot)) write(key)
     if (!(linkKey in snapshot)) write(linkKey)
+    if (!(idsKey in snapshot)) write(idsKey)
     for (const key of this.liveImport.removalKeys)
       if (!(key in snapshot)) write(key)
     for (const key in snapshot) write(key, snapshot[key])

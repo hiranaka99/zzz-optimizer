@@ -19,6 +19,12 @@ export class DataManager<
   get storageKeys() {
     return this.keys.map((key) => this.toStorageKey(key))
   }
+  /** Install all saved rows before notifying any observers of the transaction. */
+  installSaved(id: CacheKey, value: CacheValue | undefined) {
+    if (value) this.cache(id, value)
+    else this.uncache(id)
+    this.cachedEntries = this.cachedValues = undefined
+  }
   override clear() {
     this.database.dbMeta.batchEdits(() => super.clear())
   }
@@ -130,8 +136,11 @@ export class EquipmentDataManager<
   }
   override remove(id: string, notify = true) {
     this.database.liveImport.forget(id)
-    this.identities.delete(id)
     return super.remove(id, notify)
+  }
+  protected override uncache(id: string) {
+    this.identities.delete(id)
+    return super.uncache(id)
   }
   storedValue(id: string) {
     const item = this.get(id)

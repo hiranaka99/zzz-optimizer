@@ -240,6 +240,17 @@ async function run() {
       new Set((await download(second)).discs),
       new Set(current.discs)
     )
+    queue[0].send({
+      ...delta,
+      baseSeq: latest.seq,
+      seq: latest.seq + 1,
+      discs: { upsert: [{ ...latest.discs[0], unexpected: true }] },
+    })
+    await status(second, /invalid data/)
+    assert.deepEqual(
+      new Set((await download(second)).discs),
+      new Set(current.discs)
+    )
     await toggle(second)
     await uploads.first().click()
     await second

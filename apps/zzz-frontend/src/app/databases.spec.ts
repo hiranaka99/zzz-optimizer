@@ -169,6 +169,37 @@ function hideTab() {
   document.dispatchEvent(new Event('visibilitychange'))
 }
 
+it('defers background revisions and loads the latest inventory once on return', async () => {
+  await populate(1)
+  const app = openApp()
+  const before = app.result.current.database
+  const visibility = vi
+    .spyOn(document, 'visibilityState', 'get')
+    .mockReturnValue('hidden')
+  const other = new ZzzDatabase(1, new DBLocalStorage(localStorage))
+  const key = 'zzz_databaseRevision'
+  for (const name of ['First', 'Latest']) {
+    other.dbMeta.set({ name })
+    localStorage.setItem(key, name)
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key }))
+    })
+    expect(app.result.current.database === before).toBe(true)
+    expect(before.isCurrent()).toBe(false)
+  }
+  visibility.mockReturnValue('visible')
+  act(() => {
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  const current = app.result.current.database
+  expect(current.dbMeta.get().name).toBe('Latest')
+  act(() => {
+    window.dispatchEvent(new StorageEvent('storage', { key }))
+  })
+  expect(app.result.current.database).toBe(current)
+  app.unmount()
+})
+
 it('backs up asynchronously when hidden and flushes later edits on pagehide', async () => {
   await populate(2)
   const reads = vi.spyOn(Storage.prototype, 'getItem')
