@@ -1,17 +1,19 @@
-import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
-import { z } from 'zod'
+import {
+  allCharacterKeys,
+  type CharacterKey,
+} from '@genshin-optimizer/zzz/consts'
 import type { IZenlessObjectDescription, IZZZDatabase } from '../../Interfaces'
 import type { ZzzDatabase } from '../Database'
 import { DataEntry } from '../DataEntry'
 import type { ImportResult } from '../exim'
 
-const dbMetaSchema = z.object({
-  name: z.string().optional().catch(undefined),
-  lastEdit: z.number().catch(0),
-  optCharKey: z.enum(allCharacterKeys).optional().catch(undefined),
-})
+const characterKeys = new Set<string>(allCharacterKeys)
 
-export type IDBMeta = z.infer<typeof dbMetaSchema> & { name: string }
+export type IDBMeta = {
+  name: string
+  lastEdit: number
+  optCharKey?: CharacterKey | undefined
+}
 
 export class DBMetaEntry extends DataEntry<
   'dbMeta',
@@ -28,10 +30,20 @@ export class DBMetaEntry extends DataEntry<
     )
   }
   override validate(obj: unknown): IDBMeta | undefined {
-    const result = dbMetaSchema.safeParse(obj)
-    if (!result.success) return undefined
-    const { name, ...rest } = result.data
-    return { name: name ?? `Database ${this.database.dbIndex}`, ...rest }
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return undefined
+    const { name, lastEdit, optCharKey } = obj as Partial<IDBMeta>
+    const meta: IDBMeta = {
+      name:
+        typeof name === 'string' ? name : `Database ${this.database.dbIndex}`,
+      lastEdit:
+        typeof lastEdit === 'number' && Number.isFinite(lastEdit)
+          ? lastEdit
+          : 0,
+    }
+    if ('optCharKey' in obj)
+      meta.optCharKey =
+        optCharKey && characterKeys.has(optCharKey) ? optCharKey : undefined
+    return meta
   }
 
   private batch?: { edited?: boolean; patch?: Partial<IDBMeta> }

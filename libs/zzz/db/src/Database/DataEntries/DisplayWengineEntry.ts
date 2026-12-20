@@ -2,7 +2,6 @@ import {
   zodBoolean,
   zodEnumWithDefault,
   zodFilteredArray,
-  zodString,
 } from '@genshin-optimizer/common/database'
 import {
   allLocationKeys,
@@ -17,7 +16,6 @@ export const wengineSortKeys = ['level', 'rarity', 'name'] as const
 export type WengineSortKey = (typeof wengineSortKeys)[number]
 
 const displayWengineSchema = z.object({
-  editWengineId: zodString(''),
   sortType: zodEnumWithDefault(wengineSortKeys, 'level'),
   ascending: zodBoolean(),
   rarity: zodFilteredArray(allWengineRarityKeys),

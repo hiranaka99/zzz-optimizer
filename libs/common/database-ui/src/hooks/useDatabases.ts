@@ -2,7 +2,6 @@ import {
   type Database,
   DBLocalStorage,
   type DBStorage,
-  loadJsonOrB64GzipFromStorage,
   SandboxStorage,
   type StorageType,
 } from '@genshin-optimizer/common/database'
@@ -12,7 +11,7 @@ import { useCallback, useMemo, useState } from 'react'
 export function useDatabases<DB extends Database>(
   DatabaseClass: new (dbIndex: 1 | 2 | 3 | 4, dbStorage: DBStorage) => DB,
   dbIndex: number,
-  newTabKey: string,
+  loadBackup: (index: number) => Record<string, string>,
   storageType?: StorageType
 ) {
   function load(active: number) {
@@ -25,11 +24,10 @@ export function useDatabases<DB extends Database>(
         return () => db
       }
 
-      const dbName = `${storageType ? `${storageType}_` : ''}extraDatabase_${index}`
       let cached: DB | undefined
       return () => {
         if (cached) return cached
-        const snapshot = loadJsonOrB64GzipFromStorage(dbName)
+        const snapshot = loadBackup(index)
         // Hydration migrates and validates in place. Compare against the
         // original string entries only after construction succeeds.
         const entries = { ...snapshot }
@@ -43,11 +41,7 @@ export function useDatabases<DB extends Database>(
       }
     })
   }
-  const [slots, setSlots] = useState(() => {
-    localStorage.removeItem(newTabKey)
-    localStorage.setItem(newTabKey, 'debug')
-    return load(dbIndex)
-  })
+  const [slots, setSlots] = useState(() => load(dbIndex))
 
   // Keep the indexed Settings API, but copy loaders instead of reading every
   // inventory when switching or replacing a single slot.

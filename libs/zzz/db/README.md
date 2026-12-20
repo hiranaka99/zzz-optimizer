@@ -62,4 +62,8 @@ On Windows with Node 26.15.0 and Vitest 5.1.2, the next comparison measured the 
 | First Settings summaries |                67.07 |             0.02 |
 | Active backup comparison |  Included in startup |             6.37 |
 
-Settings reads the active counts directly and uses plain JSON for each inactive slot. A legacy inventory without a summary pays the validation cost once to populate the cache. Backup comparison runs at idle or when forced by Settings, page hide or a slot change. The benchmark times this step separately after reading the summaries. It still compares all managed entries to catch team and build edits that leave the last edit timestamp unchanged.
+Settings reads the active counts directly and uses plain JSON for each inactive slot. A legacy inventory without a summary pays the validation cost once to populate the cache. The benchmark times a forced flush separately after reading the summaries.
+
+An existing active backup stays clean until a manager or database metadata edit. This includes team and build edits that leave the inventory timestamp unchanged. The first edit marks the slot as pending so another tab can flush it before a switch. After one second without edits the app requests idle time to save the snapshot. Settings, page hide, unmount and a slot change flush pending work synchronously. A clean flush checks the stored format once without decoding the inventory.
+
+Display preferences persist in the active store independently. A slot switch saves those preferences separately so a reload can restore them even when the inventory backup predates a filter change. The next inventory backup includes the preferences and removes the separate copy.

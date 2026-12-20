@@ -495,6 +495,20 @@ async function startEdit(name: string | RegExp = /^Edit The Vault,/) {
   )
 }
 
+it('keeps the same inventory filters while opening and closing an editor', async () => {
+  const storage = createTestSandboxStorage()
+  const db = new ZzzDatabase(1, storage)
+  db.wengines.new(initialWengine('TheVault'))
+  renderInventory(db)
+  const filters = db.displayWengine.get()
+  const editor = within(await startEdit())
+  expect(db.displayWengine.get()).toBe(filters)
+  expect(storage.get('zzz_display_wengine')).not.toHaveProperty('editWengineId')
+  fireEvent.click(editor.getByRole('button', { name: 'Cancel' }))
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(db.displayWengine.get()).toBe(filters)
+})
+
 it('offers to reveal a renamed copy hidden by the current search', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage())
   db.wengines.new(initialWengine('TheVault'))

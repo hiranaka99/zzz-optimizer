@@ -113,9 +113,59 @@ function normalizedExport(db: ZzzDatabase) {
 }
 
 afterEach(() => {
+  vi.unstubAllGlobals()
   vi.useRealTimers()
   vi.restoreAllMocks()
   localStorage.clear()
+})
+
+it('opens and closes a backed-up slot without running the backup codec or writing a tab marker', () => {
+  populate(2)
+  vi.useFakeTimers()
+  const decode = vi.spyOn(window, 'atob')
+  const encode = vi.spyOn(window, 'btoa')
+  const writes = vi.spyOn(Storage.prototype, 'setItem')
+  const removals = vi.spyOn(Storage.prototype, 'removeItem')
+  const app = openApp()
+  vi.runAllTimers()
+  window.dispatchEvent(new Event('pagehide'))
+  app.unmount()
+  expect(decode).not.toHaveBeenCalled()
+  expect(encode).not.toHaveBeenCalled()
+  expect(writes).not.toHaveBeenCalledWith(
+    'zzz_newTabDetection',
+    expect.anything()
+  )
+  expect(removals).not.toHaveBeenCalledWith('zzz_newTabDetection')
+})
+
+it('waits for a quiet second before idle backup and never decodes the previous snapshot', () => {
+  populate(1)
+  vi.useFakeTimers()
+  vi.stubGlobal('requestIdleCallback', (callback: () => void) =>
+    window.setTimeout(callback, 50)
+  )
+  vi.stubGlobal('cancelIdleCallback', window.clearTimeout)
+  const app = openApp()
+  const { database } = app.result.current
+  const decode = vi.spyOn(window, 'atob')
+  const writes = vi.spyOn(Storage.prototype, 'setItem')
+  const backups = () =>
+    writes.mock.calls.filter(([key]) => key === 'zzz_extraDatabase_1').length
+  database.dbMeta.set({ name: 'First' })
+  vi.advanceTimersByTime(900)
+  database.dbMeta.set({ name: 'Second' })
+  vi.advanceTimersByTime(1000)
+  expect(backups()).toBe(0)
+  // An edit between idle scheduling and execution also restarts the delay.
+  saveBuild(database)
+  vi.advanceTimersByTime(1000)
+  expect(backups()).toBe(0)
+  vi.advanceTimersByTime(50)
+  app.unmount()
+  expect(backups()).toBe(1)
+  expect(decode).not.toHaveBeenCalled()
+  expectSavedBuild(recover(1))
 })
 
 it('defers the active backup until idle and flushes later edits on page hide', () => {
@@ -132,6 +182,110 @@ it('defers the active backup until idle and flushes later edits on page hide', (
   window.dispatchEvent(new Event('pagehide'))
   expectSavedBuild(recover(2))
   app.unmount()
+})
+
+it('reuses unchanged gear JSON while backing up new edits to the same slot', () => {
+  populate(2)
+  const app = openApp()
+  const { database } = app.result.current
+  const [first, second] = database.discs.keys
+  database.discs.set(first, { lock: true })
+  database.flushBackup()
+  const stringify = vi.spyOn(JSON, 'stringify')
+  database.discs.set(second, { trash: true })
+  database.flushBackup()
+  const serialized = stringify.mock.calls.map(([value]) => value)
+  stringify.mockRestore()
+  expect(serialized).not.toContainEqual(
+    expect.objectContaining({ slotKey: '1', lock: true })
+  )
+  const restored = recover(2)
+  expect(restored.discs.get(first)?.lock).toBe(true)
+  expect(restored.discs.get(second)?.trash).toBe(true)
+  app.unmount()
+})
+
+it('preserves pending edits when another tab opens and switches slots before idle', () => {
+  populate(1)
+  const first = openApp()
+  saveBuild(first.result.current.database)
+  const second = openApp()
+  const { database, databases, setDatabase } = second.result.current
+  act(() => {
+    databases[1].swapStorage(database)
+    setDatabase(1, databases[1])
+  })
+  first.unmount()
+  second.unmount()
+  expectSavedBuild(recover(1))
+})
+
+it('keeps a clean slot clean when an equipment patch is rejected', () => {
+  populate(1)
+  const app = openApp()
+  const { database } = app.result.current
+  const before = database.dbMeta.get()
+  const encode = vi.spyOn(window, 'btoa')
+  expect(database.wengines.set('missing', () => ({ lock: true }))).toBe(false)
+  app.unmount()
+  expect(database.dbMeta.get()).toBe(before)
+  expect(encode).not.toHaveBeenCalled()
+})
+
+it('persists display preferences without editing the inventory or scheduling a backup', () => {
+  populate(1)
+  vi.useFakeTimers()
+  const app = openApp()
+  const { database } = app.result.current
+  const meta = database.dbMeta.get()
+  const encode = vi.spyOn(window, 'btoa')
+  database.displayDisc.set((state) => {
+    state.filterOption.showEquipped = false
+  })
+  database.displayWengine.set({ showInventory: false })
+  database.displayCharacter.set({ ascending: true })
+  vi.runAllTimers()
+  app.unmount()
+  expect(database.dbMeta.get()).toBe(meta)
+  expect(encode).not.toHaveBeenCalled()
+  const reload = openApp()
+  const saved = reload.result.current.database
+  expect(saved.displayDisc.get().filterOption.showEquipped).toBe(false)
+  expect(saved.displayWengine.get().showInventory).toBe(false)
+  expect(saved.displayCharacter.get().ascending).toBe(true)
+  reload.unmount()
+})
+
+it('retains per-slot filters through a swap and reload without recompressing inventory', () => {
+  populate(1)
+  const app = openApp()
+  const { database, databases, setDatabase } = app.result.current
+  const encode = vi.spyOn(window, 'btoa')
+  database.displayWengine.set({ showInventory: false })
+  act(() => {
+    databases[1].swapStorage(database)
+    setDatabase(1, databases[1])
+  })
+  app.unmount()
+  const reload = openApp()
+  const { databases: saved } = reload.result.current
+  expect(saved[1].displayWengine.get().showInventory).toBe(true)
+  expect(saved[0].displayWengine.get().showInventory).toBe(false)
+  reload.unmount()
+  expect(encode).not.toHaveBeenCalled()
+})
+
+it('does not overwrite a newer slot name with a cached metadata patch from a stale tab', () => {
+  populate(1)
+  const first = openApp()
+  const second = openApp()
+  second.result.current.database.dbMeta.set({ name: 'Renamed' })
+  first.result.current.database.dbMeta.set({ optCharKey: 'Anby' })
+  first.unmount()
+  second.unmount()
+  const reload = openApp()
+  expect(reload.result.current.database.dbMeta.get().name).toBe('Renamed')
+  reload.unmount()
 })
 
 it('keeps new work in a slot when an older tab closes before the storage notification', () => {
