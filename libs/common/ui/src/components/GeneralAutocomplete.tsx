@@ -31,6 +31,18 @@ export type GeneralAutocompleteOption<T extends string> = {
   favorite?: boolean
   alternateNames?: string[]
 }
+function filterByName<T extends string>(
+  options: GeneralAutocompleteOption<T>[],
+  { inputValue }: { inputValue: string }
+) {
+  const query = inputValue.toLowerCase()
+  return options.filter(
+    (opt) =>
+      opt.label.toLowerCase().includes(query) ||
+      opt.alternateNames?.some((name) => name.toLowerCase().includes(query))
+  )
+}
+
 type GeneralAutocompletePropsBase<T extends string> = {
   label?: string
   toImg: (v: T) => JSX.Element | undefined
@@ -143,15 +155,7 @@ export function GeneralAutocomplete<T extends string>({
           </ListItem>
         )
       }}
-      filterOptions={(options, { inputValue }) =>
-        options.filter(
-          (opt) =>
-            opt.label.toLowerCase().includes(inputValue.toLowerCase()) ||
-            opt.alternateNames?.some((name) =>
-              name.toLowerCase().includes(inputValue.toLowerCase())
-            )
-        )
-      }
+      filterOptions={filterByName}
       {...acProps}
     />
   )
@@ -265,15 +269,7 @@ export function GeneralAutocompleteMulti<T extends string>({
           />
         ))
       }
-      filterOptions={(options, { inputValue }) =>
-        options.filter(
-          (opt) =>
-            opt.label.toLowerCase().includes(inputValue.toLowerCase()) ||
-            opt.alternateNames?.some((name) =>
-              name.toLowerCase().includes(inputValue.toLowerCase())
-            )
-        )
-      }
+      filterOptions={filterByName}
       {...acProps}
     />
   )

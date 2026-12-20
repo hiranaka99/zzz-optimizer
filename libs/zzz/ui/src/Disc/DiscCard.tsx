@@ -16,6 +16,7 @@ import {
   getDiscSubStatBaseVal,
   rarityColor,
 } from '@genshin-optimizer/zzz/consts'
+import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
 import { useDatabaseContext, useDisc } from '@genshin-optimizer/zzz/db-ui'
 import type { IDisc, ISubstat } from '@genshin-optimizer/zzz/zood'
 import Edit from '@mui/icons-material/Edit'
@@ -72,7 +73,7 @@ export const DiscCard = memo(function DiscCard({
     />
   )
 })
-export function DiscCardObj({
+export const DiscCardObj = memo(function DiscCardObj({
   labels,
   disc,
   onClick,
@@ -80,23 +81,26 @@ export function DiscCardObj({
   setLocation,
   extraButtons,
 }: {
-  disc: IDisc
   labels?: DiscInventoryLabels
-  onClick?: () => void
   onEdit?: () => void
   onDelete?: () => void
   onLockToggle?: () => void
   setLocation?: (lk: LocationKey) => void
   extraButtons?: JSX.Element
-}) {
+} & (
+  | { disc: IDisc; onClick?: undefined }
+  | { disc: ICachedDisc; onClick: (id: string) => void }
+)) {
   const { slotKey, setKey, rarity, level, mainStatKey, substats, location } =
     disc
 
   const wrapperFunc = useCallback(
     (children: ReactNode) => (
-      <CardActionArea onClick={onClick}>{children}</CardActionArea>
+      <CardActionArea onClick={() => onClick?.(disc.id)}>
+        {children}
+      </CardActionArea>
     ),
-    [onClick]
+    [onClick, disc]
   )
   const falseWrapperFunc = useCallback(
     (children: ReactNode) => (
@@ -340,7 +344,7 @@ export function DiscCardObj({
       </ZCard>
     </Suspense>
   )
-}
+})
 function EditDiscButton({ onEdit }: { onEdit: () => void }) {
   const { t } = useTranslation('disc')
   return (

@@ -394,9 +394,7 @@ function WengineSwapModalBody({
                         key={id}
                         wengineId={id}
                         onClick={
-                          wengineId === id
-                            ? undefined
-                            : () => setSwapWengineId(id)
+                          wengineId === id ? undefined : setSwapWengineId
                         }
                       />
                     </Grid>

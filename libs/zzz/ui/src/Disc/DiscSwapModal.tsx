@@ -8,7 +8,6 @@ import {
 } from '@genshin-optimizer/common/ui'
 import { filterFunction } from '@genshin-optimizer/common/util'
 import type { DiscSlotKey } from '@genshin-optimizer/zzz/consts'
-import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
 import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
 import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import type { DiscFilterOption } from '@genshin-optimizer/zzz/util'
@@ -16,7 +15,6 @@ import {
   discFilterConfigs,
   initialDiscFilterOption,
 } from '@genshin-optimizer/zzz/util'
-import type { IDisc } from '@genshin-optimizer/zzz/zood'
 import CloseIcon from '@mui/icons-material/Close'
 import RemoveCircleIcon from '@mui/icons-material/RemoveCircle'
 import {
@@ -90,9 +88,14 @@ function DiscSwapModalBody({
   const filterConfigs = useMemo(() => discFilterConfigs(), [])
 
   const allDiscs = useDataManagerValues(database.discs)
-  const totalDiscNum = allDiscs.filter(
-    (s) => s.slotKey === filterOption.slotKeys[0]
-  ).length
+  const totalDiscNum = useMemo(
+    () =>
+      allDiscs.reduce(
+        (count, disc) => count + Number(disc.slotKey === slotKey),
+        0
+      ),
+    [allDiscs, slotKey]
+  )
   const discsIds = useMemo(() => {
     const filterFunc = filterFunction(filterOption, filterConfigs)
     let discsIds = allDiscs.filter(filterFunc).map((disc) => disc.id)
@@ -126,12 +129,8 @@ function DiscSwapModalBody({
     namespace: 'disc',
   }
   const setSwapDiscId = useCallback(
-    (swapDiscId: string | DiscSlotKey) => {
-      if (allDiscSlotKeys.includes(swapDiscId as DiscSlotKey)) {
-        onChangeId(null)
-      } else if (swapDiscId) {
-        onChangeId(swapDiscId)
-      }
+    (swapDiscId: string | null) => {
+      onChangeId(swapDiscId)
       onClose()
     },
     [onChangeId, onClose]
@@ -226,7 +225,7 @@ function DiscSwapModalBody({
                           justifyContent: 'center',
                           alignItems: 'center',
                         }}
-                        onClick={() => setSwapDiscId(slotKey)}
+                        onClick={() => setSwapDiscId(null)}
                       >
                         <Box
                           sx={{
@@ -259,10 +258,8 @@ function DiscSwapModalBody({
                     size={1}
                   >
                     <DiscCardObj
-                      disc={database.discs.get(id) as IDisc}
-                      onClick={
-                        discId === id ? undefined : () => setSwapDiscId(id)
-                      }
+                      disc={database.discs.get(id)!}
+                      onClick={discId === id ? undefined : setSwapDiscId}
                     />
                   </Grid>
                 ))}
