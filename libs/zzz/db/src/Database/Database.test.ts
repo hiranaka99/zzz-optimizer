@@ -243,7 +243,12 @@ describe('cold hydration', () => {
     expect(anby?.equippedDiscs['4']).toBe(discId)
     expect(anby?.equippedWengine).toBe(wengineId)
     expect(Object.isFrozen(anby?.equippedDiscs)).toBe(true)
-    expect(Object.isFrozen(reloaded.discs.get(discId)?.substats)).toBe(true)
+    const restored = reloaded.discs.get(discId)!
+    expect(Object.isFrozen(restored)).toBe(true)
+    expect(Object.isFrozen(restored.substats)).toBe(true)
+    expect(restored.substats).toHaveLength(disc.substats.length)
+    for (const stat of restored.substats)
+      expect(Object.isFrozen(stat)).toBe(true)
     expect(writes).not.toHaveBeenCalled()
     expect(rawWrites).not.toHaveBeenCalled()
     expect(scans).toHaveBeenCalledTimes(1)

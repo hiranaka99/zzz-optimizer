@@ -141,7 +141,12 @@ export class DiscDataManager extends EquipmentDataManager<
       const canonical = parsed.repaired ? JSON.stringify(parsed.disc) : raw
       if (parsed.repaired) storage.setString(key, canonical)
       const cached = Object.assign(parsed.disc, { id })
-      this.attach(cached)
+      if (cached.location) this.attach(cached)
+      // The parser owns these rows and substats are the only nested data.
+      // Freeze them directly to avoid walking every scalar during startup.
+      for (const stat of cached.substats) Object.freeze(stat)
+      Object.freeze(cached.substats)
+      Object.freeze(cached)
       this.cache(id, cached)
       this.serialized.set(cached, canonical)
     }
