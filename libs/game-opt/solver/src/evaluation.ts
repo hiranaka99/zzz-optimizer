@@ -2,26 +2,20 @@ import {
   type AnyTagFree,
   executionStr,
   type NumTagFree,
+  traverse,
 } from '@genshin-optimizer/pando/engine'
 import { compileBound } from './branchBounds.js'
-import type { BuildResult, Candidate } from './common.js'
+import { buildCount, type Candidate } from './common.js'
+import { interpret } from './interpret.js'
 
-type Input = {
-  candidates: Candidate[][]
-  tables: object[]
-  suffix: number[]
-  columns: Float64Array[]
-  minima: number[]
-  maxima: number[]
-}
+const cacheLimit = 64
+const tinyGroupLimit = 50
+
+type Prepared = ReturnType<typeof prepare>
 export type Evaluator = (
-  input: Input,
+  input: Prepared['input'],
   threshold: number
-) => {
-  failed: number
-  skipped: number
-  results: BuildResult[]
-}
+) => ReturnType<typeof interpret>
 
 export function evaluate(
   nodes: NumTagFree[],
@@ -31,19 +25,31 @@ export function evaluate(
   threshold: number,
   cache: Map<string, Evaluator>
 ) {
-  const columns: Float64Array[] = []
-  const tables = new Map<object, string>()
-  function table(values: object) {
-    let ref = tables.get(values)
-    if (!ref) {
-      ref = `tables[${tables.size}]`
-      tables.set(values, ref)
-    }
-    return ref
+  if (buildCount(candidates) <= tinyGroupLimit)
+    return interpret(nodes, minimum, candidates, topN, threshold)
+
+  const prepared = prepare(nodes, minimum, candidates, topN)
+  const { key, input } = prepared
+  let run = cache.get(key)
+  if (run)
+    cache.delete(key) // Reinsert at the most recently used end.
+  else {
+    run = compileEvaluator(prepared)
+    if (cache.size >= cacheLimit) cache.delete(cache.keys().next().value!)
   }
+  cache.set(key, run)
+  return run(input, threshold)
+}
+
+function prepare(
+  nodes: NumTagFree[],
+  minimum: number[],
+  candidates: Candidate[][],
+  topN: number
+) {
+  const columns: Float64Array[] = []
   const minima: number[] = []
   const maxima: number[] = []
-  const prefixes = candidates.map(() => '')
   const last = candidates.length - 1
   const suffix: number[] = []
   for (let i = last, count = 1; i >= 0; --i) {
@@ -52,12 +58,14 @@ export function evaluate(
   }
   const reads = new Map<
     string,
-    { sum: string; depth: number; slots: number[] }
+    { depth: number; slots: number[]; shape: string; lower: number }
   >()
   function pack(key: string) {
     const cached = reads.get(key)
-    if (cached) return cached.sum
-    let sum = '0'
+    if (cached) return cached
+    // The column layout and sharing matter to the loops, the stat name doesn't.
+    let shape = `${reads.size}:`
+    let lower = 0
     let depth = 0
     const slots: number[] = []
     candidates.forEach((slot, i) => {
@@ -72,62 +80,187 @@ export function evaluate(
         column ??= new Float64Array(slot.length)
         column[j] = value
       }
+      shape += !column ? '0' : min === max ? '1' : '2'
       if (!column) return
+      lower += min
       const id = columns.length
       columns.push(column)
       minima.push(min)
       maxima.push(max)
       slots[i] = id
+      depth = i
+    })
+    if (hasBounds) shape += lower >= 0 ? '+' : '-'
+    const read = { depth, slots, shape, lower }
+    reads.set(key, read)
+    return read
+  }
+
+  const checkBounds = candidates.map(
+    (slot, i) => slot.length > 1 && suffix[i] > 2
+  )
+  const hasBounds = checkBounds.some(Boolean)
+  const filters = nodes.slice(1, minimum.length)
+  const roots = [...filters, nodes[0]]
+  const ids = new Map<AnyTagFree, number>()
+  const id = (node: AnyTagFree) => ids.get(node)!
+  const constants: number[] = []
+  const tables: (object | string)[] = []
+  const bindings = new Map<AnyTagFree, number>()
+  const arms = new Map<AnyTagFree, number>()
+  const indexed = new Map<AnyTagFree, number>()
+  // A postorder encoding keeps shared edges (including distinct equal
+  // constants) and the exact output order. Include all value-dependent
+  // decisions made by compileBound, but never embed the actual inputs.
+  const shape: unknown[] = [checkBounds]
+  traverse(roots, (node, visit) => {
+    node.x.forEach(visit)
+    node.br.forEach(visit)
+    ids.set(node, ids.size)
+    let detail: unknown
+    switch (node.op) {
+      case 'read':
+        detail = pack(node.tag['q']!).shape
+        break
+      case 'const':
+        if (typeof node.ex === 'number') {
+          bindings.set(node, constants.push(node.ex) - 1)
+          if (hasBounds)
+            detail = Number.isNaN(node.ex) ? 'nan' : node.ex >= 0 ? '+' : '-'
+        } else {
+          bindings.set(node, tables.push(node.ex) - 1)
+          detail = 'string'
+        }
+        break
+      case 'subscript':
+        bindings.set(node, tables.push(node.ex) - 1)
+        if (hasBounds)
+          detail = node.ex.every((v) => typeof v === 'number' && v >= 0)
+        break
+      case 'lookup': {
+        bindings.set(node, tables.push(node.ex) - 1)
+        if (!node.x.every((arg) => arg.op === 'const')) break
+        const values = node.x.map((arg) => arg.ex)
+        arms.set(node, tables.push(values) - 1)
+        const selector = node.br[0]
+        if (hasBounds && selector.op === 'subscript') {
+          const mapped = selector.ex.map(
+            (key) => values[node.ex[key] ?? 0] ?? Number.NaN
+          )
+          indexed.set(node, tables.push(mapped) - 1)
+          detail = mapped.every((v) => typeof v === 'number' && v >= 0)
+        }
+        break
+      }
+      case 'thres': {
+        const [yes, no] = node.x
+        if (hasBounds && yes.op === 'const' && no.op === 'const')
+          detail = [yes.ex >= no.ex, yes.ex < no.ex]
+        break
+      }
+      case 'custom':
+        detail = node.ex
+    }
+    shape.push([node.op, node.x.map(id), node.br.map(id), detail])
+  })
+  shape.push(roots.map(id))
+  const key = JSON.stringify(shape)
+  const input = {
+    candidates,
+    columns,
+    minima,
+    maxima,
+    tables,
+    suffix,
+    topN,
+    constants: new Float64Array(constants),
+    minimum: new Float64Array(minimum),
+  }
+  return {
+    key,
+    input,
+    nodes,
+    roots,
+    filters,
+    reads,
+    bindings,
+    arms,
+    indexed,
+    checkBounds,
+  }
+}
+
+function compileEvaluator({
+  input: { candidates, columns, minima, maxima, tables, minimum },
+  nodes,
+  roots,
+  filters,
+  reads,
+  bindings,
+  arms,
+  indexed,
+  checkBounds,
+}: Prepared): Evaluator {
+  const last = candidates.length - 1
+  const prefixes = candidates.map(() => '')
+  const packed = new Map<string, string>()
+  function prefixFor(key: string) {
+    const cached = packed.get(key)
+    if (cached) return cached
+    let sum = '0'
+    reads.get(key)!.slots.forEach((id, i) => {
       const prefix = `const p${id}=${sum}+c${id}[i${i}];`
       if (i === last && !pending.size) objective += prefix
       else prefixes[i] += prefix
       sum = `p${id}`
-      depth = i
     })
-    reads.set(key, { sum, depth, slots })
+    packed.set(key, sum)
     return sum
   }
-
   // Visit constraints first so shared subexpressions are available on both
   // paths. Stash each declaration at its last contributing slot.
-  const filters = nodes.slice(1, minimum.length)
   const pending = new Set<AnyTagFree>(filters)
   const depths = new Map<AnyTagFree, number>()
   const declarations = candidates.map(() => '')
+  let preamble = ''
   let objective = ''
   const { str, names } = executionStr(
-    [...filters, nodes[0]],
+    roots,
     'x',
-    ({ tag }) => pack(tag['q']!),
+    ({ tag }) => prefixFor(tag['q']!),
     (node, declaration) => {
       let depth = node.op === 'read' ? reads.get(node.tag['q']!)!.depth : 0
       for (const arg of node.x) depth = Math.max(depth, depths.get(arg)!)
       for (const arg of node.br) depth = Math.max(depth, depths.get(arg)!)
       if (node.op === 'custom' && filters.length) depth = last
       depths.set(node, depth)
-      if (!pending.size && depth === last) objective += `const ${declaration};`
+      if (node.op === 'const') preamble += `const ${declaration};`
+      else if (!pending.size && depth === last)
+        objective += `const ${declaration};`
       else declarations[depth] += `const ${declaration};`
       pending.delete(node)
     },
-    table
+    (values, node) =>
+      `t${values === node.ex ? bindings.get(node) : arms.get(node)}`,
+    (node) =>
+      typeof node.ex === 'number'
+        ? `constants[${bindings.get(node)}]`
+        : `t${bindings.get(node)}`
   )
   // Once a filter is exact, check it just once at that depth.
   const constraints = filters.flatMap((n, i) =>
-    depths.get(n) === last ? [`${minimum[i + 1]}>${names.get(n)}`] : []
-  )
-  // A singleton cannot narrow the range. For one or two remaining builds,
-  // just score them instead of calling an interval function first.
-  const checkBounds = candidates.map(
-    (slot, i) => slot.length > 1 && suffix[i] > 2
+    depths.get(n) === last ? [`minimum[${i + 1}]>${names.get(n)}`] : []
   )
   const bounds = nodes.slice(0, minimum.length).map((node, i) =>
     node.op === 'read' ||
     !checkBounds.some((check, depth) => check && depth < depths.get(node)!)
       ? undefined
       : compileBound(node, `bound${i}`, {
-          table,
-          minimum: (key) =>
-            reads.get(key)!.slots.reduce((sum, id) => sum + minima[id], 0),
+          constant: (node) => names.get(node)!,
+          table: (node) =>
+            `t${node.op === 'lookup' ? indexed.get(node) : bindings.get(node)}`,
+          lookup: (node) => tables[indexed.get(node)!] as number[],
+          minimum: (key) => reads.get(key)!.lower,
         })
   )
   function extreme(key: string, depth: number, extrema: 'minima' | 'maxima') {
@@ -168,7 +301,7 @@ export function evaluate(
     const checks: string[] = []
     filters.forEach((_, j) => {
       const upper = upperBound(j + 1, i)
-      if (upper) checks.push(`${minimum[j + 1]}>${upper}`)
+      if (upper) checks.push(`minimum[${j + 1}]>${upper}`)
     })
     const upper = upperBound(0, i)
     if (upper) checks.push(`m>-Infinity && m>${upper}`)
@@ -179,19 +312,21 @@ export function evaluate(
   // A subwork has at most splitThreshold combinations. Keep one flat index
   // per winner and recover the original (possibly string) IDs only at the end.
   const body = `'use strict';
-const {candidates,columns,minima,maxima,tables,suffix}=input
+const {candidates,columns,minima,maxima,tables,suffix,constants,minimum,topN}=input
+const [${tables.map((_, i) => `t${i}`)}]=tables
+${preamble}
 ${bounds.map((b) => b?.code).join('\n')}
 const ${str}
 const [${columns.map((_, i) => `c${i}`)}]=columns
-const scores=new Float64Array(${topN}),indices=new Uint32Array(${topN})
+const scores=new Float64Array(topN),indices=new Uint32Array(topN)
 let failed=0,skipped=0,size=0,index=-1
 ${loops.join('')}
   ++index
   if(${constraints.join('||') || 'false'}){failed+=1;continue}
   ${objective}
   const value=${names.get(nodes[0])}
-  if(value<m || (size===${topN} && value===m))continue
-  let i=Math.min(size,${topN - 1})
+  if(value<m || (size===topN && value===m))continue
+  let i=Math.min(size,topN-1)
   while(i>0 && scores[i-1]<value){
     scores[i]=scores[i-1]
     indices[i]=indices[i-1]
@@ -199,8 +334,8 @@ ${loops.join('')}
   }
   scores[i]=value
   indices[i]=index
-  if(size<${topN})++size
-  if(size===${topN})m=scores[size-1]
+  if(size<topN)++size
+  if(size===topN)m=scores[size-1]
 ${'}'.repeat(candidates.length)}
 return{failed,skipped,results:Array.from({length:size},(_,i)=>{
   let index=indices[i]
@@ -212,13 +347,5 @@ return{failed,skipped,results:Array.from({length:size},(_,i)=>{
   }
   return{value:scores[i],ids}
 })}`
-  let run = cache.get(body)
-  if (!run) {
-    run = new Function('input', 'm', body) as Evaluator
-    cache.set(body, run)
-  }
-  return run(
-    { candidates, columns, minima, maxima, tables: [...tables.keys()], suffix },
-    threshold
-  )
+  return new Function('input', 'm', body) as Evaluator
 }
