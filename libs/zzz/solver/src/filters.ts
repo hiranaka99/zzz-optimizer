@@ -76,8 +76,8 @@ export function rainbowFilter({
             if (pair !== key)
               result.push([
                 engineIds,
-                ...slots.map(({ bySet }, i) =>
-                  bySet.get(i === a || i === b ? pair : key)!
+                ...slots.map(
+                  ({ bySet }, i) => bySet.get(i === a || i === b ? pair : key)!
                 ),
               ])
         }
