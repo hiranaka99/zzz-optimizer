@@ -49,7 +49,7 @@ test('a worker evaluates the best bound first even within a batch', async () => 
   const worker = new SolverWorker(init)
   worker.add(batch.works)
   worker.compute()
-  expect(worker.resetProgress().builds).toEqual([{ ids: [3, 4], value: 10 }])
+  expect(worker.resetProgress().builds).toEqual([{ ids: [2, 0], value: 10 }])
   solver.terminate('cancel')
   await expect(solver.results).rejects.toBe('cancel')
 })
@@ -146,14 +146,16 @@ test('partitions with the same bonus share a graph without freezing their indivi
   solver.idle(browser)
   const batch = messages.find((m) => m.ty === 'add')!
   const [first, second] = batch.works
-  expect(first.nodes).toEqual([score])
-  expect(second.nodes).toBe(first.nodes)
+  expect(Number.isInteger(first.graphId)).toBe(true)
+  expect(second.graphId).toBe(first.graphId)
+  expect(batch.graphs).toEqual(new Map([[first.graphId, [score]]]))
+  expect(first).not.toHaveProperty('nodes')
   const worker = new SolverWorker(messages.find((m) => m.ty === 'init')!)
-  worker.add(batch.works)
+  worker.add(batch.works, batch.graphs)
   while (worker.hasWork()) worker.compute()
   expect(worker.resetProgress().builds).toEqual([
-    { ids: [1, 4], value: 11 },
-    { ids: [2, 3], value: 8 },
+    { ids: [0, 1], value: 11 },
+    { ids: [1, 0], value: 8 },
   ])
   solver.terminate('cancel')
   await expect(solver.results).rejects.toBe('cancel')
@@ -188,8 +190,8 @@ test('workers receive only eligible choices and branches, including weaker choic
     ty: 'init',
     nodes: [score],
     candidates: [
-      [{ id: 1 }, { id: 2 }],
-      [{ id: 4 }, { id: 5 }],
+      [{ id: 0 }, { id: 1 }],
+      [{ id: 0 }, { id: 1 }],
     ],
   })
   solver.terminate('cancel')

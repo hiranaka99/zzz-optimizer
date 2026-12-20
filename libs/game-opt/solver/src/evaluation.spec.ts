@@ -113,7 +113,7 @@ test('skips impossible prefixes while keeping the epsilon-inclusive stat limits'
   expect(report.builds).toEqual(expected.sort((a, b) => b.value - a.value))
   expect(report.skipped).toBeGreaterThan(0)
   expect(report.computed + report.skipped).toBe(81)
-  expect(report.failed + report.builds.length).toBe(report.computed)
+  expect(report.failed + report.builds!.length).toBe(report.computed)
   expect(report.remaining).toBe(0)
 })
 
