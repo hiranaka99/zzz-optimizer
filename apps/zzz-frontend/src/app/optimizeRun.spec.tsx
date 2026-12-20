@@ -16,6 +16,8 @@ import {
 } from './optimizeTestUtils'
 
 afterEach(() => {
+  // Expire pooled workers before restoring the next test's Worker transport.
+  if (vi.isFakeTimers()) vi.runOnlyPendingTimers()
   vi.useRealTimers()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
@@ -58,11 +60,9 @@ async function openSearch(
           (d) => d.slotKey === slot && d.setKey === set
         )!.id
     )
-  const buildIds = [
-    database.wengines.values[0].id,
-    ...discIds('AstralVoice').slice(0, 4),
-    ...discIds('BloodwingNocturne').slice(4),
-  ]
+  // Worker responses use slot-local indices in the fixture's input order.
+  // First W-Engine, Astral Voice in slots 1–4, Bloodwing Nocturne in 5–6.
+  const buildIds = [0, 0, 0, 0, 0, 1, 1]
   return { database, configId, discIds, buildIds, ...view }
 }
 
@@ -101,13 +101,13 @@ class BrowserWorker {
     )
   }
 
-  report(total: number, builds: { ids: string[]; value: number }[] = []) {
+  report(total: number, builds: { ids: number[]; value: number }[] = []) {
     const computed = builds.length ? total : 0
     this.onmessage?.(
       new MessageEvent('message', {
         data: {
           ty: 'progress',
-          idle: !computed,
+          idle: true,
           builds,
           total,
           computed,
@@ -136,14 +136,12 @@ it('distinguishes equipment in collapsed builds tied at displayed precision', as
   const { database, configId, discIds } = await openSearch(1)
   const engine = database.wengines.values[0].id
   const astral = discIds('AstralVoice')
-  const bloodwing = discIds('BloodwingNocturne')
   await act(async () => {
     database.wengines.set(engine, { location: 'Anby' })
     for (const id of astral) database.discs.set(id, { location: 'Anby' })
     database.wengines.new(initialWengine('DemaraBatteryMarkII'))
   })
   await act(() => vi.dynamicImportSettled())
-  const otherEngine = database.wengines.values[1].id
   const Worker = vi.fn(BrowserWorker)
   vi.stubGlobal('Worker', Worker)
   vi.useFakeTimers()
@@ -154,11 +152,11 @@ it('distinguishes equipment in collapsed builds tied at displayed precision', as
     worker.report(60)
     worker.report(60, [
       {
-        ids: [otherEngine, ...astral.slice(0, 4), ...bloodwing.slice(4)],
+        ids: [1, 0, 0, 0, 0, 1, 1],
         value: 12345.4,
       },
       {
-        ids: [engine, ...bloodwing.slice(0, 2), ...astral.slice(2)],
+        ids: [0, 1, 1, 0, 0, 0, 0],
         value: 12345.1,
       },
     ])
@@ -213,7 +211,7 @@ it('distinguishes equipment in collapsed builds tied at displayed precision', as
 }, 30000)
 
 it('keeps the collapsed build score without a percentage when equipped PEN is zero', async () => {
-  const { database, discIds } = await openSearch(1)
+  const { database, buildIds: ids } = await openSearch(1)
   act(() => {
     database.teams.setFrame0('Anby', {
       ref: { sheet: 'stat', name: 'pen', dim: 'final' },
@@ -224,11 +222,6 @@ it('keeps the collapsed build score without a percentage when equipped PEN is ze
   vi.useFakeTimers()
   click(/^optimize$/i)
   await afterPaint()
-  const ids = [
-    database.wengines.values[0].id,
-    ...discIds('AstralVoice').slice(0, 4),
-    ...discIds('BloodwingNocturne').slice(4),
-  ]
   await act(async () => {
     const worker = Worker.mock.instances[0]
     worker.report(30)
@@ -332,6 +325,7 @@ it('limits the saved builds to the requested count', async () => {
   expect(limit.textContent).toBe('Up to 5 builds')
   fireEvent.mouseDown(limit)
   fireEvent.click(screen.getByRole('option', { name: 'Up to 2 builds' }))
+  vi.useFakeTimers({ shouldAdvanceTime: true })
   click(/^optimize$/i)
   await screen.findByText('2 builds found', {}, { timeout: 10000 })
   expect(database.generatedBuildList.values[0].builds).toHaveLength(2)
@@ -413,6 +407,10 @@ it('drops progress and results for changed filters and saves only the next searc
   expect(screen.getByText(/^Skipped:/).textContent).toBe('Skipped: 0')
   fireEvent.click(details)
   expect(screen.queryByText(/^Computed:/)).toBeNull()
+  expect(next.terminate).not.toHaveBeenCalled()
+  act(() => {
+    vi.runOnlyPendingTimers()
+  })
   expect(next.terminate).toHaveBeenCalledOnce()
 })
 
@@ -487,7 +485,7 @@ it('keeps previous builds and search settings after an execution failure until R
 
   click(/^optimize$/i)
   await afterPaint()
-  const worker = Worker.mock.instances[1]
+  const worker = Worker.mock.instances.at(-1)!
   act(() => worker.report(15))
   expect(screen.getByRole('progressbar')).toBeTruthy()
   await act(async () => worker.fail())
@@ -516,7 +514,7 @@ it('keeps previous builds and search settings after an execution failure until R
   expect(screen.queryByRole('alert')).toBeNull()
   expect(screen.getByText(/previous search/i)).toBeTruthy()
   await act(async () =>
-    Worker.mock.instances[2].report(15, [{ ids, value: 56 }])
+    Worker.mock.instances.at(-1)!.report(15, [{ ids, value: 56 }])
   )
   expect(screen.queryByText(/previous search/i)).toBeNull()
   expect(database.generatedBuildList.values).toMatchObject([
