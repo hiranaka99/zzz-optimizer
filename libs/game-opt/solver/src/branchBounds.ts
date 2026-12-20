@@ -1,9 +1,11 @@
-import type { NumTagFree } from '@genshin-optimizer/pando/engine'
+import type { AnyTagFree, NumTagFree } from '@genshin-optimizer/pando/engine'
 
 type Side = 'lo' | 'hi'
 type Interval = { nonNegative: boolean; get(side: Side): string }
 type Options = {
-  table?: (values: number[]) => string
+  table?: (node: NumTagFree) => string
+  constant?: (node: Extract<AnyTagFree, { op: 'const' }>) => string
+  lookup?: (node: NumTagFree) => number[]
   minimum?: (key: string) => number
 }
 
@@ -14,7 +16,7 @@ const extreme = { lo: 'Math.min', hi: 'Math.max' }
 export function compileBound(
   root: NumTagFree,
   name: string,
-  { table, minimum }: Options = {}
+  { table, minimum, lookup, constant = (node) => String(node.ex) }: Options = {}
 ) {
   const preamble: string[] = []
   const keys: string[] = []
@@ -60,11 +62,15 @@ export function compileBound(
     return corners(a, b, 'prod')
   }
 
-  function subscript(index: Interval, values: number[]): Interval {
+  function subscript(
+    index: Interval,
+    node: NumTagFree,
+    values: number[]
+  ): Interval {
     const lo = index.get('lo'),
       hi = index.get('hi')
     const id = declarations.length
-    const ref = table?.(values) ?? `${name}Table${id}`
+    const ref = table?.(node) ?? `${name}Table${id}`
     if (!table) preamble.push(`const ${ref}=[${values}];`)
     // Reserve a single scan even when a signed parent needs both extrema.
     // A fixed W-Engine index only needs the first access.
@@ -96,7 +102,7 @@ export function compileBound(
     let result: Interval
     switch (node.op) {
       case 'const':
-        result = { nonNegative: node.ex >= 0, get: () => String(node.ex) }
+        result = { nonNegative: node.ex >= 0, get: () => constant(node) }
         break
       case 'read': {
         const key = node.tag['q']!
@@ -151,12 +157,14 @@ export function compileBound(
             selector.op === 'subscript' &&
             values.every((arg) => arg.op === 'const')
           ) {
-            const ex = selector.ex.map(
-              (key) => values[node.ex[key] ?? 0]?.ex ?? Number.NaN
-            )
+            const ex =
+              lookup?.(node) ??
+              selector.ex.map(
+                (key) => values[node.ex[key] ?? 0]?.ex ?? Number.NaN
+              )
             const index = range(selector.br[0])
             if (index) {
-              result = subscript(index, ex)
+              result = subscript(index, node, ex)
               break
             }
           }
@@ -195,7 +203,7 @@ export function compileBound(
             if (value) {
               const lo = value.get('lo'),
                 hi = value.get('hi'),
-                target = literal.ex
+                target = constant(literal)
               result = bind(nonNegative, (side) => {
                 const eq = arms[0].get(side),
                   ne = arms[1].get(side)
@@ -221,8 +229,8 @@ export function compileBound(
               // A fixed bonus only needs the more favorable arm's reachability.
               const preferYes = side === 'hi' ? yes.ex >= no.ex : yes.ex < no.ex
               return preferYes
-                ? `${a.get('hi')}<${b.get('lo')}?${no.ex}:${yes.ex}`
-                : `${a.get('lo')}>=${b.get('hi')}?${yes.ex}:${no.ex}`
+                ? `${a.get('hi')}<${b.get('lo')}?${constant(no)}:${constant(yes)}`
+                : `${a.get('lo')}>=${b.get('hi')}?${constant(yes)}:${constant(no)}`
             })
             break
           }
@@ -236,7 +244,7 @@ export function compileBound(
       case 'subscript': {
         const index = range(node.br[0])
         if (!index) return
-        result = subscript(index, node.ex)
+        result = subscript(index, node, node.ex)
         break
       }
       case 'sumfrac': {

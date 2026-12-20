@@ -7,6 +7,17 @@ descending order of their score bounds. Only workers prune dominated candidates
 within a group, where all replacements are eligible for the same slots.
 Unrestricted searches also prune dominated candidates globally.
 
+When several W-Engine configurations are eligible, the coordinator bounds
+each configuration over all eligible discs. It expands configurations in
+descending bound order as workers request work, skipping those strictly below
+the current cutoff. Identical copies share a slot list. The original slot
+order determines ties even when those copies are separated in the inventory.
+
+With rainbow enabled and a four-piece filter, each build belongs to the
+assignment of its first four matching slots. Only slots after the fourth
+match can contribute a fifth or sixth piece. A required two-piece set must
+fill both off-slots unless the four-piece set itself satisfies that filter.
+
 ## Checking the 4+2 regression (#107)
 
 Run from the repository root with dependencies installed.

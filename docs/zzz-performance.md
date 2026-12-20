@@ -77,7 +77,9 @@ node tmp/profile/run.cjs dist/apps/zzz-frontend backup 8500
 
 Use the same bundled script on the comparison build. Use `6e9de215d` or later for grouped search because the original baseline can skip legal results. Match ranked scores and disc IDs before comparing speed. The argument after inventory size selects the number of repetitions. The default is nine, discarding the first two and reporting the median of seven. Use one for a smoke test. For a search, a further optional argument selects and verifies the worker count. Use a fixture large enough to keep that many workers busy.
 
-The following checks run once per invocation and use temporary browser contexts.
+For search runs the profiler serves the compiled nested worker script on a temporary loopback port. Chromium can bypass Playwright interception for that request. `workers` records the requested solver count and `created` counts page-level workers, including the coordinator. `dispatch` measures time from clicking Optimize to sending the first request. Grouped runs also cancel at the first opportunity and again after dispatch, checking for orphaned page workers and unwanted saves.
+
+The following checks use temporary browser contexts.
 
 - `partitioned` combines a four-piece Branch & Blade Song filter, rainbow off-pieces and three W-Engines including two identical copies. Compare the ranked W-Engine IDs, disc IDs and scores across worker counts and revisions. Two copies can tie with exactly the same six discs.
 - `locales` visits Home and every main route in English and German. It checks for missing local resources, HTTP requests for bundled navigation strings and duplicate release requests on returning Home.
