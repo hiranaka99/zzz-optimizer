@@ -29,6 +29,27 @@ At `d284c0df8`, the 4,000-disc scanner import benchmark measured 11.68 ms for a 
 
 At `23f96a003`, a synthetic Live Import test repeated the unequipped disc from example 01 with distinct remote IDs. Toggling the last disc's lock wrote three values in sandbox storage, totaling 389 UTF-8 bytes for the disc, database metadata and session header. This held at 500, 2,000 and 8,500 discs. The 235,900-byte ID map at 8,500 discs stayed unchanged and the reloaded inventory matched.
 
+### Startup and route loading
+
+At `d9372f9ad`, the static entry graph shrank from 15 chunks to eight. JavaScript fell from 806,316 to 777,750 bytes, or from 258,335 to 247,548 gzipped. The startup check excluded the Live Import client, reconciliation, wire decoder and gzip codec. It checked 342 lazy sheets and seven W-Engine formula groups. Persisted records still use Zod at startup.
+
+Each row counts cumulative JavaScript bytes from a fresh browser context through Home and one destination. The fixture has a saved optimization target. Home includes release notes. The profiler measures English strings bundled into JavaScript here and checks HTTP locale requests separately.
+
+| Destination | Baseline raw | Updated raw | Baseline gzip | Updated gzip |
+| --- | ---: | ---: | ---: | ---: |
+| Home | 992,629 | 964,678 | 316,966 | 306,634 |
+| Home then Characters | 1,174,440 | 1,156,836 | 379,650 | 376,693 |
+| Home then W-Engines | 1,281,439 | 1,260,482 | 407,604 | 404,368 |
+| Home then Discs | 1,268,317 | 1,232,414 | 409,184 | 401,328 |
+| Home then Settings | 1,110,311 | 1,101,950 | 356,701 | 356,389 |
+| Home then Optimize | 1,644,939 | 1,663,765 | 514,994 | 522,576 |
+
+With Home cached, only Discs needed fewer additional raw JavaScript bytes. Optimize also grew overall. English and German navigation completed without missing resources, and Optimize deferred the tooltip dictionary until interaction.
+
+### Scanner
+
+In the same build the scanner profiler measured first preview at 91.5 ms for uploads and 87.0 ms for simulated captures, down from 213.6 and 199.9 ms. The fixtures checked decoded values, warnings and overlay geometry, including the 1440p, 4K, ultrawide and header fallback cases. Preview encoding and OCR cropping changed pixel hashes and some box counts. The capture test uses a canvas stream.
+
 ## Issue #328 results
 
 The production comparisons used `33c3e2072` as the baseline on Windows with Node 26.15.1 and Chromium 159.0.8154.6. Both builds used the same seeded driver and local fixtures. Other validation ran on the same machine, so treat timings as local measurements.
