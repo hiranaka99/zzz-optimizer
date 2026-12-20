@@ -2,6 +2,42 @@
 
 Run the grouped setup benchmark in [the solver guide](../libs/zzz/solver/README.md) and the [database benchmark](../libs/zzz/db/README.md) from the repository root. See [the home page guide](../libs/zzz/page-home/README.md) for a startup graph check. Use the same Node version, hardware and build settings on both revisions.
 
+## Issue #328 results
+
+The production comparisons used `33c3e2072` as the baseline on Windows with Node 26.15.1 and Chromium 159.0.8154.6. Both builds used the same seeded driver and local fixtures. Other validation ran on the same machine, so treat timings as local measurements.
+
+### Search
+
+At `02425ead4`, the browser ran each search five times with eight workers and discarded the first two runs. Times are medians in milliseconds from clicking Optimize until the top five were saved. The repeated searches include reuse of the coordinator and solver workers.
+
+| Search | Baseline | Updated |
+| --- | ---: | ---: |
+| 4+2, 500 discs | 183 | 112 |
+| 4+2, 1,000 discs | 783 | 292 |
+| 4+2, 2,000 discs | 4,812 | 923 |
+| Unrestricted rainbow, 100 discs | 173 | 43 |
+| Four-piece filter, rainbow off-pieces, three W-Engines, 145 discs | 873 | 47 |
+
+Every ranked score and equipment ID matched exactly. Separate one-worker runs also matched at all three 4+2 sizes and with 85 and 145 discs in the multi-W-Engine search. The 2,000-disc run dispatched its first worker request in 14 ms, down from 99 ms. First progress moved from 150 to 104 ms. At 500 discs, first progress took 111 ms, up from 105 ms. Cancelling as soon as the button appeared and again on a fresh run after dispatch left no saved builds or active page workers.
+
+### Startup and storage
+
+The production graph check at `760afc130` measured 805,009 bytes of statically reachable JavaScript, or 257,480 gzipped, down from 1,313,502 and 343,091. The check also walked all 342 lazy formula and UI sheet entry points.
+
+The browser measured these cumulative JavaScript bytes from a cold start through the first visit to each page with a saved target. Home includes release notes. The separate `payload` rows below in the #124 results use route deltas.
+
+| Destination | Baseline raw | Updated raw | Baseline gzip | Updated gzip |
+| --- | ---: | ---: | ---: | ---: |
+| Home | 1,499,591 | 991,271 | 401,557 | 316,084 |
+| Home then Characters | 1,694,769 | 1,344,836 | 462,727 | 401,242 |
+| Home then Optimize | 2,289,398 | 2,144,470 | 635,056 | 600,537 |
+
+Moving saved-target validation and combat tables out of startup increases the additional load on navigation. Characters requested 353,565 more bytes after Home, up from 195,178. Optimize requested 1,153,199, up from 789,807. Clean startup rewrote zero unchanged discs. The backup check restored 8,500 discs from a 2,341,269-byte export.
+
+### Scanner
+
+The [scanner profiler](../libs/zzz/disc-scanner/README.md) at `47d8793c7` matched all four baseline pixel hashes and OCR box counts. Time to first preview changed from 425.7 to 271.7 ms on upload and from 441.1 to 270.4 ms on simulated capture. Neither worker path encoded PNGs on the main thread. The capture fixture uses a canvas stream, so these numbers exclude live desktop sharing.
+
 ## Issue #124 results
 
 The comparison used `9ef031ecd` and `126859d09` on Windows with a Ryzen 7 9800X3D, Node 26.15.0, Vite 8.4.1 and Chromium 159.0.8154.6. Both production builds used the same seed-42 driver and local fixtures. Times below are medians of seven runs after two warm-ups. Some local validation ran concurrently, so small differences can reflect machine load.
@@ -69,6 +105,7 @@ foreach ($size in 500,1000,2000) { node tmp/profile/run.cjs dist/apps/zzz-fronte
 node tmp/profile/run.cjs dist/apps/zzz-frontend rainbow 100
 node tmp/profile/run.cjs dist/apps/zzz-frontend partitioned 85 1 1
 node tmp/profile/run.cjs dist/apps/zzz-frontend partitioned 85 1
+node tmp/profile/run.cjs dist/apps/zzz-frontend partitioned 145 5 8
 node tmp/profile/run.cjs dist/apps/zzz-frontend grouped 500 1 1
 node tmp/profile/run.cjs dist/apps/zzz-frontend locales 20
 node tmp/profile/run.cjs dist/apps/zzz-frontend wengines 500
