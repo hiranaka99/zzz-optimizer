@@ -13,140 +13,49 @@ import type {
   SpecialtyKey,
   StatKey,
   WengineKey,
-  WengineRarityKey,
 } from '@genshin-optimizer/zzz/consts'
 import { ambiguousLevel, rarityColor } from '@genshin-optimizer/zzz/consts'
+import type { ICachedWengine } from '@genshin-optimizer/zzz/db'
 import { useDatabaseContext, useWengine } from '@genshin-optimizer/zzz/db-ui'
 import {
   getWengineStat,
   getWengineStats,
 } from '@genshin-optimizer/zzz/stats/wengine'
-import { styled } from '@mui/material'
 import { visuallyHidden } from '@mui/utils'
 import { memo } from 'react'
 import { StatDisplay } from '../Character/StatDisplay'
 import { InventoryActions } from '../Components/InventoryActions'
-import { ZCard } from '../Components/ZCard'
-import { DeferredGameTooltip } from '../GameTooltip/GameTooltip'
 import { WengineTooltipContent } from '../GameTooltip/WengineTooltip'
 import { wengineLevelLabel } from './wengineLevelLabel'
 
-// 80px art, 44px touch controls and the card's padding and rim.
-export const WENGINE_ROW_CARD_HEIGHT_PX = 148
+export { WENGINE_ROW_CARD_HEIGHT_PX } from '../Components/InventoryStyles'
 
-const Card = styled(ZCard, { shouldForwardProp: (key) => key !== 'rarity' })<{
-  rarity: WengineRarityKey
-}>(({ theme, rarity }) => ({
-  height: WENGINE_ROW_CARD_HEIGHT_PX,
-  boxSizing: 'border-box',
-  padding: 8,
-  display: 'grid',
-  gridTemplateColumns: '80px minmax(0, 1fr)',
-  gridTemplateRows: '80px 1fr',
-  columnGap: 8,
-  '& .art': {
-    position: 'relative',
-    borderRadius: '50%',
-    backgroundColor: theme.palette.contentLight.main,
-    border: `3px solid ${theme.palette[rarityColor[rarity]].main}`,
-    overflow: 'hidden',
-    display: 'flex',
-    justifyContent: 'center',
-  },
-  '& .art img': { width: '100%', height: '100%', display: 'block' },
-  '& .level': {
-    position: 'absolute',
-    padding: '0 4px',
-    borderRadius: 999,
-    backgroundColor: 'rgba(0,0,0,0.85)',
-    fontSize: 12,
-    fontWeight: 700,
-    lineHeight: '18px',
-  },
-  '& .details': { display: 'flex', flexDirection: 'column', minWidth: 0 },
-  '& .name': {
-    ...theme.typography.subtitle2,
-    fontWeight: 'bold',
-    lineHeight: '20px',
-    color: 'inherit',
-    background: 'none',
-    border: 0,
-    padding: 0,
-    cursor: 'help',
-    textAlign: 'left',
-    // Ellipsize the start to preserve the distinguishing suffix.
-    direction: 'rtl',
-    whiteSpace: 'nowrap',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-  },
-  '& .meta, & .stat': {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 8,
-    height: 20,
-  },
-  '& .meta': {
-    ...theme.typography.caption,
-    color: theme.palette.text.secondary,
-  },
-  '& .meta strong': { fontSize: 14 },
-  '& .specialty': { width: '1.5em', height: '1.5em' },
-  '& .phase': { marginLeft: 'auto' },
-  '& .phaseIcon': {
-    height: 16,
-    width: 44,
-    flexShrink: 0,
-    objectFit: 'contain',
-  },
-  '& .stat': {
-    ...theme.typography.body2,
-    fontWeight: 500,
-    fontVariantNumeric: 'tabular-nums',
-  },
-  '& .stat > span:first-of-type': {
-    flexGrow: 1,
-    minWidth: 0,
-    overflow: 'hidden',
-    whiteSpace: 'nowrap',
-  },
-  '& .meta strong, & .stat.main': {
-    fontWeight: 'bold',
-    color: theme.palette[rarityColor[rarity]].main,
-  },
-}))
+type WengineLabels = {
+  names: Record<WengineKey, string>
+  rank: string
+  specialties: Record<SpecialtyKey, string>
+  level: string
+  phase: string
+  owner: string
+  locked: string
+  unlocked: string
+  edit: string
+}
 
-/**
- * Compact horizontal W-Engine card for the inventory grid.
- * Keeps the actions of the full card (equip, lock, edit) at about a third of its height.
- */
-export const WengineRowCard = memo(function WengineRowCard({
-  wengineId,
-  imagePriority,
-  labels,
-  onEdit,
-  onMove,
-}: {
-  labels: {
-    names: Record<WengineKey, string>
-    rank: string
-    specialties: Record<SpecialtyKey, string>
-    level: string
-    phase: string
-    owner: string
-    locked: string
-    unlocked: string
-    edit: string
-  }
-  wengineId: string
-  imagePriority?: 'high' | 'auto'
-  onEdit?: (id: string) => void
-  onMove: (id: string, location: LocationKey) => void
-}) {
-  const { database } = useDatabaseContext()
-  const wengine = useWengine(wengineId)
-  if (!wengine?.key) return null
-  const { key, level, phase, modification, location, lock } = wengine
+// Row unmounts should not invalidate the formatted copy. Database snapshots
+// are immutable, and a locale change replaces the shared label templates.
+const details = new WeakMap<ICachedWengine, ReturnType<typeof formatRow>>()
+
+function rowDetails(wengine: ICachedWengine, labels: WengineLabels) {
+  const cached = details.get(wengine)
+  if (cached?.labels === labels) return cached
+  const row = formatRow(wengine, labels)
+  details.set(wengine, row)
+  return row
+}
+
+function formatRow(wengine: ICachedWengine, labels: WengineLabels) {
+  const { key, level, phase, modification } = wengine
   const displayLevel = wengineLevelLabel(wengine)
   const copyLabel = (template: string) =>
     template
@@ -157,8 +66,59 @@ export const WengineRowCard = memo(function WengineRowCard({
   const wengineStats = getWengineStats(key, level, phase, modification)
   const mainKey = wengineStat.base_statkey
   const subKey = wengineStat.second_statkey
+  return {
+    labels,
+    wengineStat,
+    wengineStats,
+    mainKey,
+    subKey,
+    levelLabel: labels.level.replace('{{value}}', displayLevel),
+    phaseLabel: labels.phase.replace('{{value}}', String(phase)),
+    owner: copyLabel(labels.owner),
+    actions: {
+      edit: copyLabel(labels.edit),
+      unlocked: copyLabel(labels.unlocked),
+      locked: copyLabel(labels.locked),
+    },
+  }
+}
+
+/**
+ * Compact horizontal W-Engine card for the inventory grid.
+ * Keeps the actions of the full card (equip, lock, edit) at about a third of its height.
+ */
+export const WengineRowCard = memo(function WengineRowCard({
+  wengine,
+  imagePriority,
+  locked,
+  labels,
+  onEdit,
+  onMove,
+}: {
+  labels: WengineLabels
+  wengine: ICachedWengine
+  locked: boolean
+  imagePriority?: 'high' | 'auto'
+  onEdit?: (id: string) => void
+  onMove: (id: string, location: LocationKey) => void
+}) {
+  const { database } = useDatabaseContext()
+  const wengineId = wengine.id
+  const { key, level, phase, location, lock } = wengine
+  const {
+    wengineStat,
+    wengineStats,
+    mainKey,
+    subKey,
+    levelLabel,
+    phaseLabel,
+    owner,
+    actions,
+  } = rowDetails(wengine, labels)
   return (
-    <Card bgt="dark" rarity={wengineStat.rarity}>
+    <div
+      className={`inventory-card wengine-row ${rarityColor[wengineStat.rarity]}`}
+    >
       <div className="art">
         <img
           alt=""
@@ -171,17 +131,18 @@ export const WengineRowCard = memo(function WengineRowCard({
           className="level"
           style={{ bottom: ambiguousLevel(level) ? 9 : 2 }}
         >
-          {labels.level.replace('{{value}}', displayLevel)}
+          {levelLabel}
         </span>
       </div>
       <div className="details">
-        <DeferredGameTooltip
+        <button
+          type="button"
           className="name"
-          title={<WengineTooltipContent wengineKey={key} phase={phase} />}
-          openOnClick
+          data-inventory-tooltip={wengineId}
+          data-open-on-click
         >
           <bdi>{labels.names[key]}</bdi>
-        </DeferredGameTooltip>
+        </button>
         <div className="meta">
           <strong>
             <span style={visuallyHidden}>{labels.rank} </span>
@@ -194,9 +155,7 @@ export const WengineRowCard = memo(function WengineRowCard({
             src={specialtyDefIcon(wengineStat.type)}
             alt={labels.specialties[wengineStat.type]}
           />
-          <span className="phase">
-            {labels.phase.replace('{{value}}', String(phase))}
-          </span>
+          <span className="phase">{phaseLabel}</span>
           <img
             className="phaseIcon"
             loading="lazy"
@@ -209,20 +168,17 @@ export const WengineRowCard = memo(function WengineRowCard({
         {subKey && <StatRow statKey={subKey} value={wengineStats[subKey]} />}
       </div>
       <InventoryActions
+        inventoryLocked={locked}
         wengineId={wengineId}
         location={location}
-        locationLabel={copyLabel(labels.owner)}
+        locationLabel={owner}
         setLocation={(location) => onMove(wengineId, location)}
         lock={lock}
         onLockToggle={() => database.wengines.set(wengineId, { lock: !lock })}
         onEdit={onEdit && (() => onEdit(wengineId))}
-        labels={{
-          edit: copyLabel(labels.edit),
-          unlocked: copyLabel(labels.unlocked),
-          locked: copyLabel(labels.locked),
-        }}
+        labels={actions}
       />
-    </Card>
+    </div>
   )
 })
 
@@ -244,4 +200,11 @@ function StatRow({
       </span>
     </div>
   )
+}
+
+export function WengineRowTooltip({ id }: { id: string }) {
+  const item = useWengine(id)
+  return item ? (
+    <WengineTooltipContent wengineKey={item.key} phase={item.phase} />
+  ) : null
 }

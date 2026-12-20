@@ -146,6 +146,23 @@ it('delays set details, shows localized bonuses and dismisses on click or Escape
   await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull())
 })
 
+it('hands set details from keyboard focus to a hovered disc without leaving two descriptions open', async () => {
+  render(page(inventory()))
+  const first = screen.getAllByRole('button', { name: /Astral Voice/ })[0]
+  const next = screen.getByRole('button', { name: /Swing Jazz/ })
+  act(() => first.focus())
+  await screen.findByRole('tooltip')
+  fireEvent.pointerEnter(next)
+  await waitFor(() => expect(next.hasAttribute('aria-describedby')).toBe(true))
+  expect(first.hasAttribute('aria-describedby')).toBe(false)
+  expect(screen.getByRole('tooltip').id).toBe(
+    next.getAttribute('aria-describedby')
+  )
+  fireEvent.keyDown(first, { key: 'Escape' })
+  expect(screen.queryByRole('tooltip')).toBeNull()
+  expect(document.activeElement).toBe(first)
+})
+
 it('prioritizes the first disc while reserving space for disc and owner images', () => {
   const { container } = render(page(inventory()))
   const images = container.querySelectorAll('img')
@@ -294,6 +311,7 @@ it('keeps focus and adjacent controls mounted across a long scroll and updates l
       `[aria-posinset="${position}"][aria-setsize="100"]`
     )
   expect(card(100)).toBeNull()
+  expect(getComputedStyle(card(2)!).contain).toBe('layout style')
   const spare = within(card(2)!)
   const swatch = document.createElement('span')
   swatch.style.backgroundColor = theme.palette.info.main

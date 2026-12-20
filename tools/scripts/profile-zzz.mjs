@@ -64,10 +64,18 @@ function fixture(count) {
         return Object.fromEntries(db.storage.entries)
       }
       db.chars.getOrCreate('Anby')
-      db.wengines.new({
+      const wengineId = db.wengines.new({
         ...maxedDevWengine('HellfireGears'),
         location: 'Anby',
       })
+      if (mode === 'backup') {
+        const discIds = {}
+        for (const [id, disc] of db.discs.entries) discIds[disc.slotKey] ??= id
+        db.generatedBuildList.new({
+          buildDate: 12345,
+          builds: [{ value: 100, wengineId, discIds }],
+        })
+      }
       if (mode === 'partitioned') {
         db.wengines.new(maxedDevWengine('HellfireGears'))
         db.wengines.new(maxedDevWengine('DemaraBatteryMarkII'))
@@ -494,6 +502,11 @@ async function checkBackup(browser) {
   assert(bytes.length >= 2_000_000, 'Use a larger test inventory')
   const original = JSON.parse(bytes)
   assert.equal(original.discs.length, count)
+  assert.equal(original.characters.length, 1)
+  const [list] = original.generatedBuildList
+  assert.equal(list?.builds.length, 1, 'Expected one saved build')
+  assert.equal(list.builds[0].wengineId, original.wengines[0].id)
+  assert.equal(Object.keys(list.builds[0].discIds).length, 6)
   const target = await open(browser, '#/settings', {})
   await target
     .getByRole('button', { name: 'Upload', exact: true })
@@ -520,6 +533,8 @@ async function checkBackup(browser) {
   const byId = (a, b) => a.id.localeCompare(b.id)
   assert.deepEqual(restored.discs.sort(byId), original.discs.sort(byId))
   assert.deepEqual(restored.wengines, original.wengines)
+  assert.deepEqual(restored.characters, original.characters)
+  assert.deepEqual(restored.generatedBuildList, original.generatedBuildList)
   assert.deepEqual(restored.teams, original.teams)
   await target.context().close()
   console.log('Restored', bytes.length, 'bytes with', count, 'discs')

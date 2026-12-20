@@ -36,7 +36,6 @@ import { UploadCard } from './UploadCard'
 export function DatabaseCard() {
   const { t } = useTranslation('page_settings')
   const { database, databases } = useDatabaseContext()
-  useEffect(() => database.flushBackup(), [database])
 
   return (
     <CardThemed bgt="light">
@@ -96,9 +95,19 @@ function DataCard({ index, summary }: { index: number; summary: SlotSummary }) {
       .then(() => alert('Copied database to clipboard.'))
       .catch(console.error)
 
-  const save = () => {
+  const save = async () => {
     const database = databases[index]
-    database.toExtraLocalDB()
+    // Active edits are already durable in the live store.
+    try {
+      if (
+        !current &&
+        !(await database.toExtraLocalDB(() => mainDB.isCurrent()))
+      )
+        return
+    } catch {
+      alert(t('liveImport.failed'))
+      return
+    }
     setDatabase(index, database)
   }
   const onDelete = () => {
@@ -163,7 +172,7 @@ function DataCard({ index, summary }: { index: number; summary: SlotSummary }) {
     const { addDevData } = await import('@genshin-optimizer/zzz/db/devData')
     if (!mainDB.canEditInventory(database)) return
     const { discsAdded, wenginesAdded } = addDevData(database)
-    if (!current) setDatabase(index, database)
+    if (!current) await save()
     alert(t('DatabaseCard.addedDevData', { discsAdded, wenginesAdded }))
   }
 

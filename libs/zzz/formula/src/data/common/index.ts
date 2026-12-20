@@ -81,15 +81,22 @@ const data: TagMapNodeEntries = [
       )
     )
   ),
-  // combat sheerForce = (final atk - initial atk) * 0.3
-  //                   + (final hp - initial hp) * 0.1
+  // Use the gains directly. Subtracting initial from final loses their
+  // correlation in solver intervals and makes increasing stats look harmful.
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/Data/_unsorted/YiXuan_UniqueSkill.json#L11-L18
   ownBuff.combat.sheerForce.add(
     cmpEq(
       own.char.specialty,
       'rupture',
       sum(
-        prod(sum(own.final.atk, prod(-1, own.initial.atk)), percent(0.3)),
-        prod(sum(own.final.hp, prod(-1, own.initial.hp)), percent(0.1))
+        prod(
+          sum(prod(own.initial.atk, own.combat.atk_), own.combat.atk),
+          percent(0.3)
+        ),
+        prod(
+          sum(prod(own.initial.hp, own.combat.hp_), own.combat.hp),
+          percent(0.1)
+        )
       )
     )
   ),
