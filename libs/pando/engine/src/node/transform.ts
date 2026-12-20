@@ -364,7 +364,7 @@ export function executionStr(
   n: AnyTagFree[],
   prefix: string,
   readStr: (_: BaseRead) => string,
-  emit?: (node: AnyTagFree, declaration: string) => void,
+  emit?: (node: AnyTagFree, declaration: string, mutable: boolean) => void,
   table?: (
     values: (string | number)[] | Record<string, number>,
     owner: AnyTagFree
@@ -385,6 +385,7 @@ export function executionStr(
     const out = `${prefix}${names.size}`
     names.set(n, out)
     let body = ''
+    const locals: string[] = []
 
     switch (op) {
       case 'const':
@@ -427,10 +428,12 @@ export function executionStr(
         if (deferred && n.x.some(deferred)) {
           // Array literals evaluate every element. Select first and evaluate
           // only that expression, including the default on a missing key.
-          body += `(k=>${x
+          const key = `${out}Key`
+          locals.push(key)
+          body += `(${key}=(${keys})[${br[0]}],${x
             .slice(1)
-            .map((arm, i) => `k===${i + 1}?${arm}:`)
-            .join('')}${x[0]})((${keys})[${br[0]}])`
+            .map((arm, i) => `${key}===${i + 1}?${arm}:`)
+            .join('')}${x[0]})`
           break
         }
         const values =
@@ -447,18 +450,17 @@ export function executionStr(
         assertUnreachable(op)
     }
     const mode = deferred?.(n)
-    if (mode === 'inline') {
-      names.set(n, `(${body})`)
-      emit?.(n, '')
-      return
-    }
     if (mode === 'shared') {
-      names.set(n, `${out}()`)
-      body = `(()=>{let ready=false,value;return ()=>ready?value:(ready=true,value=${body})})()`
-    }
-    const declaration = `${out}=${body}`
-    if (emit) emit(n, declaration)
-    else str += `,${declaration}`
+      // Neither undefined nor NaN can serve as an unevaluated sentinel.
+      const ready = `${out}Ready`
+      locals.push(`${ready}=false`, out)
+      names.set(n, `(${ready}?${out}:(${ready}=true,${out}=${body}))`)
+    } else if (mode === 'inline') names.set(n, `(${body})`)
+    const mutable = locals.length > 0
+    if (!mode) locals.push(`${out}=${body}`)
+    const declaration = locals.join(',')
+    if (emit) emit(n, declaration, mutable)
+    else if (declaration) str += (mutable ? ';let ' : ',') + declaration
   })
   return { str, names }
 }
