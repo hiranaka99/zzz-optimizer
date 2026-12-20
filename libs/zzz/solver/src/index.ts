@@ -1,11 +1,6 @@
 import { toDecimal } from '@genshin-optimizer/common/util'
 import type { Preset } from '@genshin-optimizer/game-opt/engine'
-import type {
-  Candidate,
-  CandidateGroup,
-  Progress,
-  SolverConfig,
-} from '@genshin-optimizer/game-opt/solver'
+import type { Progress, SolverConfig } from '@genshin-optimizer/game-opt/solver'
 import type { NumTagFree } from '@genshin-optimizer/pando/engine'
 import {
   constant,
@@ -14,20 +9,13 @@ import {
   prod,
   read,
   sum,
-  traverse,
 } from '@genshin-optimizer/pando/engine'
 import type {
   CharacterKey,
   DiscSetKey,
   DiscSlotKey,
 } from '@genshin-optimizer/zzz/consts'
-import {
-  allDiscSetKeys,
-  allDiscSlotKeys,
-  allWengineKeys,
-  getDiscMainStatVal,
-  getDiscSubStatBaseVal,
-} from '@genshin-optimizer/zzz/consts'
+import { allDiscSetKeys, allWengineKeys } from '@genshin-optimizer/zzz/consts'
 import type { StatFilter } from '@genshin-optimizer/zzz/db'
 import {
   type ICachedDisc,
@@ -41,9 +29,14 @@ import {
   type Tag,
 } from '@genshin-optimizer/zzz/formula'
 import { missingDiscSlot } from './eligibility'
-import { rainbowFilter } from './filters'
+import {
+  candidateConfig,
+  configFromRequest,
+  type OptimizeRequest,
+} from './request'
 
 export { getEligibleEquipment } from './eligibility'
+export { OptimizeRunner } from './runner.mjs'
 
 const EPSILON = 1e-7
 
@@ -66,7 +59,6 @@ export type CreateSolverConfigArgs = {
 type DetachedSolverBase = {
   nodes: NumTagFree[]
   minimum: number[]
-  reads: Set<string>
 }
 
 // A new calculator represents a new team, its equipment and conditionals.
@@ -179,15 +171,8 @@ function buildDetachedSolverBase(
       // other calcs (graph, etc)
     )
 
-  const reads = new Set<string>()
-  traverse(nodes, (node, visit) => {
-    if (node.op === 'read') reads.add(node.tag['q']!)
-    node.br.forEach(visit)
-    node.x.forEach(visit)
-  })
   const base = {
     nodes,
-    reads,
     minimum: [
       Number.NEGATIVE_INFINITY, // opt-target itself is also used as a min constraint
       // Invert max constraints for pruning
@@ -202,112 +187,45 @@ function buildDetachedSolverBase(
   return base
 }
 
-function slotCandidates(
-  { wengines, discsBySlot }: CreateSolverConfigArgs,
-  reads: Set<string>,
-  filter?: CandidateGroup<string>[]
-): Candidate<string>[][] {
-  return [
-    wengines.map((engine) => wengineCandidate(engine, reads)),
-    ...allDiscSlotKeys.map((slot, i) => {
-      let discs = discsBySlot[slot]
-      if (filter) {
-        const eligible = new Set<string>()
-        // The same slot list can participate in thousands of allocations.
-        for (const list of new Set(filter.map((group) => group[i + 1])))
-          for (const id of list) eligible.add(id)
-        discs = discs.filter(({ id }) => eligible.has(id))
-      }
-      return discs.map((disc) => discCandidate(disc, reads))
-    }),
-  ]
-}
-
-function solverConfigFromBase(
-  base: DetachedSolverBase,
-  candidates: Candidate<string>[][],
-  {
+// Detach while the calculator is available. The worker needs only plain data,
+// and can generate the (much larger) set of groups locally.
+export function createOptimizeRequest(
+  args: Omit<CreateSolverConfigArgs, 'setProgress'> & { allowRainbow: boolean }
+): OptimizeRequest {
+  const {
+    wengines,
+    discsBySlot,
+    setFilter2,
+    setFilter4,
+    allowRainbow,
     numWorkers,
     numOfBuilds,
-    setProgress,
-  }: Pick<CreateSolverConfigArgs, 'numWorkers' | 'numOfBuilds' | 'setProgress'>
-): SolverConfig<string> {
+  } = args
   return {
-    nodes: base.nodes,
-    minimum: [...base.minimum], // each run owns its optimization threshold
-    candidates,
+    ty: 'init',
+    ...buildDetachedSolverBase(args, !allowRainbow),
+    wengines,
+    discsBySlot,
+    setFilter2,
+    setFilter4,
+    allowRainbow,
     numWorkers,
-    topN: numOfBuilds,
-    setProgress,
+    numOfBuilds,
   }
 }
 
 export function createSolverConfig(
   args: CreateSolverConfigArgs
 ): SolverConfig<string> {
-  const base = buildDetachedSolverBase(args, false)
-  return solverConfigFromBase(base, slotCandidates(args, base.reads), {
-    numWorkers: args.numWorkers,
-    numOfBuilds: args.numOfBuilds,
-    setProgress: args.setProgress,
-  })
+  return candidateConfig(
+    createOptimizeRequest({ ...args, allowRainbow: true }),
+    args.setProgress
+  )
 }
 
-// Orchestrator layer for rainbow / 4:2 batching
 export function createOptimizeConfig(
   args: CreateSolverConfigArgs & { allowRainbow: boolean }
 ): SolverConfig<string> | null {
   if (!args.wengines.length || missingDiscSlot(args.discsBySlot)) return null
-  const filter =
-    args.allowRainbow && !args.setFilter4.length
-      ? undefined
-      : rainbowFilter(args)
-  if (filter && !filter.length) return null
-  const base = buildDetachedSolverBase(args, !args.allowRainbow)
-  const cfg = solverConfigFromBase(
-    base,
-    slotCandidates(args, base.reads, filter),
-    args
-  )
-  if (filter) {
-    cfg.filter = filter
-    cfg.groupReadKeys = allDiscSetKeys
-  }
-  const groups = new Map<string, string[]>()
-  for (const { id, key, level, modification, phase } of args.wengines) {
-    const signature = `${key}:${level}:${modification}:${phase}`
-    const copies = groups.get(signature)
-    if (copies) copies.push(id)
-    else groups.set(signature, [id])
-  }
-  if (groups.size > 1) cfg.firstSlotGroups = [...groups.values()]
-  return cfg
-}
-
-function discCandidate(
-  disc: ICachedDisc,
-  reads: Set<string>
-): Candidate<string> {
-  const { id, mainStatKey, level, rarity, setKey, substats } = disc
-  const candidate = { id } as Candidate<string>
-  if (reads.has(mainStatKey))
-    candidate[mainStatKey] = getDiscMainStatVal(rarity, mainStatKey, level)
-  for (const { key, upgrades } of substats)
-    if (key && upgrades && reads.has(key))
-      candidate[key] = getDiscSubStatBaseVal(key, rarity) * upgrades
-  if (reads.has(setKey)) candidate[setKey] = 1
-  return candidate
-}
-
-function wengineCandidate(
-  wengine: ICachedWengine,
-  reads: Set<string>
-): Candidate<string> {
-  const { id, key, level: lvl, modification, phase } = wengine
-  const candidate = { id } as Candidate<string>
-  if (reads.has('lvl')) candidate['lvl'] = lvl
-  if (reads.has('modification')) candidate['modification'] = modification
-  if (reads.has('phase')) candidate['phase'] = phase
-  if (reads.has(key)) candidate[key] = 1
-  return candidate
+  return configFromRequest(createOptimizeRequest(args), args.setProgress)
 }
