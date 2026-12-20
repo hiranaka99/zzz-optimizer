@@ -276,6 +276,7 @@ async function checkRouteLoading(browser) {
     await home.goto(root, { waitUntil: 'domcontentloaded' })
     await markdown
     await ready(home, 'Release fixture')
+    const homeUrl = home.url()
     for (const [hash, action] of [
       ['/discs', 'hover'],
       ['/settings', 'focus'],
@@ -284,7 +285,7 @@ async function checkRouteLoading(browser) {
       const request = home.waitForRequest((r) => r.resourceType() === 'script')
       await tab[action]()
       await request
-      assert.equal(new URL(home.url()).hash, '')
+      assert.equal(home.url(), homeUrl)
     }
   } finally {
     await home.context().close()
@@ -688,7 +689,8 @@ async function checkWorkspace(browser) {
   const formulaGroups = new Set()
   page.on('request', (request) => {
     const group = /\/wengine-([a-z]+)-[^/]+\.js$/.exec(request.url())
-    if (group) formulaGroups.add(group[1])
+    if (group && allSpecialtyKeys.includes(group[1]))
+      formulaGroups.add(group[1])
     const sheet =
       /\/(HellfireGears|SteamOven|DemaraBatteryMarkII)-[^/]+\.js$/.exec(
         request.url()
