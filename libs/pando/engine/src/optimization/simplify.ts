@@ -88,11 +88,19 @@ export function combineConst<I extends OP>(n: AnyNode<I>[]): AnyNode<I>[] {
   })
 }
 
-/** Reuse nodes if they share the same computation with another node */
-export function deduplicate<I extends OP>(n: NumNode<I>[]): NumNode<I>[]
+/** Keep operand order when sharing graphs before solver arithmetic is fixed.
+ * Permutations of a sum or product may round differently. */
+type DedupOptions = { preserveOrder?: boolean }
+export function deduplicate<I extends OP>(
+  n: NumNode<I>[],
+  options?: DedupOptions
+): NumNode<I>[]
 export function deduplicate<I extends OP>(n: StrNode<I>[]): StrNode<I>[]
 export function deduplicate<I extends OP>(n: AnyNode<I>[]): AnyNode<I>[]
-export function deduplicate<I extends OP>(n: AnyNode<I>[]): AnyNode<I>[] {
+export function deduplicate<I extends OP>(
+  n: AnyNode<I>[],
+  options?: DedupOptions
+): AnyNode<I>[] {
   type Key = string | number | undefined | string[] | number[]
   const nodeIds = new Map<AnyNode<I>, number>()
   const nodeByKey = new ArrayMap<Key, AnyNode<I>>()
@@ -111,7 +119,8 @@ export function deduplicate<I extends OP>(n: AnyNode<I>[]): AnyNode<I>[] {
       case 'prod':
       case 'min':
       case 'max':
-        key = [op, ...xIds.sort((a, b) => a - b)]
+        if (!options?.preserveOrder) xIds.sort((a, b) => a - b)
+        key = [op, ...xIds]
         break
       case 'thres':
       case 'custom':

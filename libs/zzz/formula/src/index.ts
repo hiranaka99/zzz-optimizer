@@ -18,7 +18,11 @@ import { Calculator } from './calculator'
 import { compiledSheets, loadFormulaSheets } from './data/runtime'
 
 import type { Tag } from './data/util'
-import { candidateEquipmentEntries, withMember } from './util'
+import {
+  type CandidateWengines,
+  candidateEquipmentEntries,
+  withMember,
+} from './util'
 
 export { Calculator } from './calculator'
 export * from './conditionalUtil'
@@ -85,17 +89,31 @@ export async function calculatorForWengines(
     : zzzCalculatorWithEntries(team.extras).withTag(calc.cache.tag)
 }
 
-/** Use the already loaded candidate sheets, including on synchronous searches. */
-export function calculatorForCandidates(calc: Calculator, src: CharacterKey) {
+/** Use the already loaded candidate sheets, including on synchronous searches.
+ * The unscoped view is shared by previews and identifies the catalog snapshot.
+ * On a detached-formula cache miss, bind only the candidate equipment. */
+export function calculatorForCandidates(
+  calc: Calculator,
+  src: CharacterKey,
+  scope?: CandidateWengines
+) {
   const team = teams.get(calc.nodes)
   if (!team) return calc
   const compiled = compiledSheets()
-  if (team.search?.compiled !== compiled || team.search.src !== src) {
-    // Replace only this member's equipment rereads. Keep their dynamic disc
-    // stats, counts and conditionals, and leave the other members fixed.
+  if (scope || team.search?.compiled !== compiled || team.search.src !== src) {
+    // Replace only this member's equipment. The equipped engine can be
+    // absent from the candidates. Keep conditionals and teammates intact.
     const extras: typeof team.extras = []
     for (const entry of team.extras) {
       const { tag, value } = entry
+      if (
+        scope &&
+        tag['src'] === src &&
+        tag['et'] === 'own' &&
+        (tag['qt'] === 'wengine' ||
+          (tag['q'] === 'count' && isWengineKey(tag['sheet'])))
+      )
+        continue
       if (
         tag['src'] === src &&
         tag['sheet'] === 'agg' &&
@@ -118,8 +136,10 @@ export function calculatorForCandidates(calc: Calculator, src: CharacterKey) {
       }
       extras.push(entry)
     }
-    extras.push(...withMember(src, ...candidateEquipmentEntries()))
-    team.search = { src, compiled, calc: zzzCalculatorWithEntries(extras) }
+    extras.push(...withMember(src, ...candidateEquipmentEntries(scope)))
+    const search = zzzCalculatorWithEntries(extras)
+    if (scope) return search.withTag(calc.cache.tag)
+    team.search = { src, compiled, calc: search }
     teams.set(team.search.calc.nodes, team)
   }
   return team.search.calc.withTag(calc.cache.tag)

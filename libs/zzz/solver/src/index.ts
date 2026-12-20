@@ -4,6 +4,7 @@ import type { Progress, SolverConfig } from '@genshin-optimizer/game-opt/solver'
 import type { NumTagFree } from '@genshin-optimizer/pando/engine'
 import {
   constant,
+  deduplicate,
   detach,
   max,
   prod,
@@ -75,17 +76,34 @@ function buildDetachedSolverBase(
     calc: teamCalc,
     frames,
     statFilters,
+    wengines,
     setFilter2,
     setFilter4,
   }: Omit<
     CreateSolverConfigArgs,
-    'wengines' | 'discsBySlot' | 'numWorkers' | 'numOfBuilds' | 'setProgress'
+    'discsBySlot' | 'numWorkers' | 'numOfBuilds' | 'setProgress'
   >,
   grouped: boolean
 ): DetachedSolverBase {
   const calc = calculatorForCandidates(teamCalc, characterKey)
+  const wengineKeys = new Set(wengines.map(({ key }) => key))
+  const keys = allWengineKeys.filter((key) => wengineKeys.has(key))
+  const first = wengines[0]
+  const fixed =
+    first &&
+    wengines.every(
+      (w) =>
+        w.key === first.key &&
+        w.level === first.level &&
+        w.modification === first.modification &&
+        w.phase === first.phase
+    )
+      ? first
+      : undefined
   const key = JSON.stringify([
     characterKey,
+    keys,
+    fixed && [fixed.key, fixed.level, fixed.modification, fixed.phase],
     frames,
     statFilters,
     grouped ? null : [setFilter2, setFilter4],
@@ -94,7 +112,6 @@ function buildDetachedSolverBase(
   if (cached?.key === key) return cached.base
 
   const discSetKeys = new Set(allDiscSetKeys)
-  const wengineKeys = new Set(allWengineKeys)
   const undetachedNodes = [
     // optimization target
     sum(
@@ -129,7 +146,8 @@ function buildDetachedSolverBase(
 
   // converts game-specific calc into a more general representation usable by solver.
   // This will be reused across any number of builds
-  const nodes = detach(undetachedNodes, calc, (tag: Tag) => {
+  const search = calculatorForCandidates(calc, characterKey, { keys, fixed })
+  const nodes = detach(undetachedNodes, search, (tag: Tag) => {
     // Removes disc and wengine nodes from the opt character, while retaining data from the rest of the team.
     if (tag['src'] !== characterKey) return undefined // Wrong member
     if (tag['et'] !== 'own') return undefined // Not applied (only) to self
@@ -144,6 +162,7 @@ function buildDetachedSolverBase(
     if (tag['q'] === 'count' && discSetKeys.has(tag['sheet'] as any))
       return { q: tag['sheet']! }
 
+    if (fixed) return undefined
     // wengine bonus
     if (
       tag['qt'] === 'wengine' &&
@@ -172,7 +191,7 @@ function buildDetachedSolverBase(
     )
 
   const base = {
-    nodes,
+    nodes: deduplicate(nodes, { preserveOrder: true }),
     minimum: [
       Number.NEGATIVE_INFINITY, // opt-target itself is also used as a min constraint
       // Invert max constraints for pruning
