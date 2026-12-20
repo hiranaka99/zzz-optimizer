@@ -1,7 +1,4 @@
-import {
-  encodeDiscPng,
-  type OcrTextLine,
-} from '@genshin-optimizer/zzz/disc-scanner'
+import type { OcrTextLine } from '@genshin-optimizer/zzz/disc-scanner'
 import type { Block, Line, Scheduler, Word } from 'tesseract.js'
 
 function contentWordsForLine(line: Line) {
@@ -60,52 +57,67 @@ function pageLines(blocks: Block[] | null) {
   )
 }
 
-// The queue replaces its signal on clear and aborts it on editor unmount.
-// Keep workers available even when there are no outstanding screenshots.
+// Active queues must never cancel each other's jobs. Only a drained scheduler
+// can be handed to the next queue, and only for a short idle period.
+const idleMs = 30_000
 type Batch = {
   scheduler: Scheduler
   workers: Set<Promise<void>>
   pending: number
+  closed: boolean
+  close: () => void
 }
 const batches = new WeakMap<AbortSignal, Batch>()
+let idle: { batch: Batch; timer: ReturnType<typeof setTimeout> } | undefined
 
-function startBatch(signal: AbortSignal, scheduler: Scheduler): Batch {
-  const close = () => {
-    batches.delete(signal)
-    void scheduler.terminate()
+export function discardIdleOcr() {
+  if (!idle) return
+  clearTimeout(idle.timer)
+  idle.batch.close()
+  idle = undefined
+}
+
+function startBatch(
+  signal: AbortSignal,
+  createScheduler: () => Scheduler
+): Batch {
+  const batch: Batch = idle?.batch ?? {
+    scheduler: createScheduler(),
+    workers: new Set(),
+    pending: 0,
+    closed: false,
+    close() {
+      batch.closed = true
+      void batch.scheduler.terminate()
+    },
   }
-  signal.addEventListener('abort', close, { once: true })
-  const batch: Batch = { scheduler, workers: new Set(), pending: 0 }
+  clearTimeout(idle?.timer)
+  idle = undefined
+  signal.addEventListener('abort', batch.close, { once: true })
   batches.set(signal, batch)
   return batch
 }
 
 export async function linesFromImage(
-  imageData: ImageData,
+  png: ArrayBuffer,
   signal: AbortSignal
 ): Promise<OcrTextLine[]> {
   const { createScheduler, createOcrWorker } = await import('./ocrWorker.js')
   signal.throwIfAborted()
-  const batch = batches.get(signal) ?? startBatch(signal, createScheduler())
+  const batch = batches.get(signal) ?? startBatch(signal, createScheduler)
   batch.pending++
   try {
     if (batch.workers.size < Math.min(batch.pending, 2)) {
       const ready = createOcrWorker().then((worker) => {
         // Worker initialization itself cannot be cancelled.
-        if (signal.aborted) void worker.terminate()
+        if (batch.closed) void worker.terminate()
         else batch.scheduler.addWorker(worker)
       })
       batch.workers.add(ready)
       // Allow the next scan to retry a failed worker download.
       void ready.catch(() => batch.workers.delete(ready))
     }
-    // Tesseract reads a canvas asynchronously before posting its job. A
-    // cancelled scan can terminate the worker during that read. Finish the
-    // read here so cancellation can still prevent the dispatch.
-    const [, png] = await Promise.all([
-      Promise.any(batch.workers),
-      encodeDiscPng(imageData).then((blob) => blob.arrayBuffer()),
-    ])
+    await Promise.any(batch.workers)
     signal.throwIfAborted()
     const rec = await batch.scheduler.addJob(
       'recognize',
@@ -129,6 +141,13 @@ export async function linesFromImage(
       })
       .filter((line) => line.text.length > 0)
   } finally {
-    batch.pending--
+    if (--batch.pending === 0) {
+      signal.removeEventListener('abort', batch.close)
+      batches.delete(signal)
+      if (!batch.closed) {
+        discardIdleOcr()
+        idle = { batch, timer: setTimeout(discardIdleOcr, idleMs) }
+      }
+    }
   }
 }

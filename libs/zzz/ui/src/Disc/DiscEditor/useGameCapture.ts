@@ -1,3 +1,4 @@
+import type { CaptureFrame } from '@genshin-optimizer/zzz/disc-scanner'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createFrameReader } from './captureFrame'
 import { playCaptureShutterSound } from './scanSounds'
@@ -14,7 +15,7 @@ export function useGameCapture({
   onCycleTick,
 }: {
   onShow: () => void
-  onCapture: (panel: ImageData) => void
+  onCapture: (panel: CaptureFrame) => void
   queueBusy: boolean
   onCycleTick: () => CycleTickResult
 }) {
@@ -80,7 +81,7 @@ export function useGameCapture({
       if (panel && !signal.aborted) {
         playCaptureShutterSound()
         onCapture(panel)
-      }
+      } else if (panel && 'close' in panel) panel.close()
     } catch (error) {
       if (!signal.aborted) console.error('Failed to capture screenshot:', error)
     }

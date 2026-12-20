@@ -1,6 +1,4 @@
-import { within } from '@genshin-optimizer/common/util'
 import type { Color } from './color'
-import { colorWithin } from './color'
 
 export function bandPass(
   pixelData: ImageData,
@@ -16,7 +14,14 @@ export function bandPass(
     const r = d[i],
       g = d[i + 1],
       b = d[i + 2]
-    if (colorWithin({ r, g, b }, color1, color2)) {
+    if (
+      r >= color1.r &&
+      r <= color2.r &&
+      g >= color1.g &&
+      g <= color2.g &&
+      b >= color1.b &&
+      b <= color2.b
+    ) {
       if (bw) d[i] = d[i + 1] = d[i + 2] = 0
       else if (invert) {
         d[i] = 255 - r
@@ -35,21 +40,27 @@ export function histogramAnalysis(
   color1: Color,
   color2: Color,
   hori = true
-): number[] {
-  const height = imageData.height
-  const width = imageData.width
-  const p = imageData.data
-  return Array.from({ length: hori ? width : height }, (_, i) => {
-    let num = 0
-    for (let j = 0; j < (hori ? height : width); j++) {
-      const pixelIndex = hori
-        ? getPixelIndex(i, j, width)
-        : getPixelIndex(j, i, width)
-      const [r, g, b] = [p[pixelIndex], p[pixelIndex + 1], p[pixelIndex + 2]]
-      if (colorWithin({ r, g, b }, color1, color2)) num++
+) {
+  const { width, height, data } = imageData
+  const bins = new Uint32Array(hori ? width : height)
+  let p = 0
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++, p += 4) {
+      const r = data[p],
+        g = data[p + 1],
+        b = data[p + 2]
+      if (
+        r >= color1.r &&
+        r <= color2.r &&
+        g >= color1.g &&
+        g <= color2.g &&
+        b >= color1.b &&
+        b <= color2.b
+      )
+        bins[hori ? x : y]++
     }
-    return num
-  })
+  }
+  return bins
 }
 
 // find the longest "line" in an axis.
@@ -59,7 +70,7 @@ export function histogramContAnalysis(
   color2: Color,
   hori = true,
   range = [0, 1]
-): number[] {
+) {
   const { width, height, data } = imageData
   const max = hori ? width : height
   const first = Math.max(0, Math.ceil(max * range[0]))
@@ -68,7 +79,7 @@ export function histogramContAnalysis(
   const x1 = hori ? end : width
   const y0 = hori ? 0 : first
   const y1 = hori ? height : end
-  const longest = new Array<number>(max).fill(0)
+  const longest = new Uint32Array(max)
   // Keep the current run for each bin so both axes can scan in row order.
   const runs = new Uint32Array(max)
   for (let y = y0; y < y1; y++) {
@@ -76,9 +87,12 @@ export function histogramContAnalysis(
     for (let x = x0; x < x1; x++, p += 4) {
       const bin = hori ? x : y
       if (
-        within(data[p], color1.r, color2.r) &&
-        within(data[p + 1], color1.g, color2.g) &&
-        within(data[p + 2], color1.b, color2.b)
+        data[p] >= color1.r &&
+        data[p] <= color2.r &&
+        data[p + 1] >= color1.g &&
+        data[p + 1] <= color2.g &&
+        data[p + 2] >= color1.b &&
+        data[p + 2] <= color2.b
       ) {
         const run = ++runs[bin]
         if (run > longest[bin]) longest[bin] = run
@@ -94,7 +108,7 @@ export function getPixelIndex(x: number, y: number, width: number) {
 
 // find the left most and right most peak of the histogram
 export function findHistogramRange(
-  histogram: number[],
+  histogram: number[] | Uint32Array,
   threshold = 0.7,
   window = 3
 ) {
@@ -311,10 +325,10 @@ function getARGB(data: Uint8ClampedArray, i: number) {
   )
 }
 
-function setPixels(pixels: Uint8ClampedArray, data: Int32Array) {
-  let offset = 0
-  for (let i = 0, al = pixels.length; i < al; i++) {
-    offset = i * 4
+export function setPixels(pixels: Uint8ClampedArray, data: Int32Array) {
+  const count = Math.min(data.length, Math.floor(pixels.length / 4))
+  for (let i = 0; i < count; i++) {
+    const offset = i * 4
     pixels[offset + 0] = (data[i] & 0x00ff0000) >>> 16
     pixels[offset + 1] = (data[i] & 0x0000ff00) >>> 8
     pixels[offset + 2] = data[i] & 0x000000ff
