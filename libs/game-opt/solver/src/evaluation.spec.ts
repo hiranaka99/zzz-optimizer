@@ -2,6 +2,7 @@ import {
   addCustomOperation,
   cmpEq,
   cmpGE,
+  compile,
   computeCndRanges,
   custom,
   lookup,
@@ -16,6 +17,7 @@ import {
 } from '@genshin-optimizer/pando/engine'
 import { compileBound } from './branchBounds.js'
 import { buildCount } from './common.js'
+import { type Evaluator, evaluate } from './evaluation.js'
 import { Worker, type WorkerConfig } from './worker.js'
 
 function search(config: WorkerConfig) {
@@ -30,6 +32,226 @@ const x = read({ q: 'x' })
 const y = read({ q: 'y' })
 
 const total = sum(x, y)
+
+test('tiny groups and compiled groups match exhaustive scoring and input-order ties', () => {
+  const tier = subscript(x, ['normal', 'rare', 'rare', 'normal', 'bonus'])
+  const score = prod(
+    sumfrac(sum(0.1, x), 3),
+    lookup(tier, { rare: cmpEq(y, 3, 5, 2), bonus: 2 }, 1),
+    cmpEq(tier, 'normal', -1, cmpGE(total, 5, 1, 0))
+  )
+  const nodes = [score, total, prod(-1, y)]
+  const minimum = [Number.NEGATIVE_INFINITY, 4, -7]
+  const reference = compile(nodes, 'q', 2)
+  const outer = [4, 1, 0, 3, 2].map((x, id) => ({ id, x }))
+  const inner = Array.from({ length: 10 }, (_, y) => ({ id: y, y }))
+  const expected = outer
+    .flatMap((a) =>
+      inner.flatMap((b) => {
+        const [value, stat, limit] = reference([a, b])
+        return stat >= 4 && limit >= -7 && value >= 0
+          ? [{ ids: [a.id, b.id], value }]
+          : []
+      })
+    )
+    .sort((a, b) => b.value - a.value)
+
+  const cache = new Map<string, Evaluator>()
+  for (const topN of [1, 3, 8, 50]) {
+    const { results } = evaluate(nodes, minimum, [outer, inner], topN, 0, cache)
+    expect(results).toEqual(expected.slice(0, topN))
+  }
+  expect(cache.size).toBe(0)
+  const larger = [
+    ...inner,
+    ...inner.map(({ id, y }) => ({ id: id + 10, y: y + 10 })),
+  ]
+  for (const topN of [1, 3, 8, 50]) {
+    const { results } = evaluate(
+      nodes,
+      minimum,
+      [outer, larger],
+      topN,
+      0,
+      cache
+    )
+    expect(results).toEqual(expected.slice(0, topN))
+  }
+  expect(cache.size).toBe(1)
+})
+
+test('out-of-range numeric reads keep the same NaN score in both evaluators', () => {
+  const score = subscript(x, [7])
+  const cache = new Map<string, Evaluator>()
+  for (const count of [1, 60]) {
+    const slot = Array.from({ length: count }, (_, id) => ({ id, x: 2 }))
+    const { results } = evaluate(
+      [score],
+      [Number.NEGATIVE_INFINITY],
+      [slot],
+      count,
+      Number.NEGATIVE_INFINITY,
+      cache
+    )
+    expect(results[0]).toEqual({ ids: [0], value: Number.NaN })
+  }
+})
+
+test('64 set pairs share one evaluator across folded stats and filter cutoffs', () => {
+  const cache = new Map<string, Evaluator>()
+  const four = Array.from({ length: 8 }, (_, id) => ({
+    id,
+    bonus: (id + 1) / 10,
+  }))
+  const two = Array.from({ length: 8 }, (_, id) => ({ id, flat: id + 1 }))
+  const outer = [0, 1, 2, 3].map((x, id) => ({ id, x }))
+  const inner = Array.from({ length: 20 }, (_, y) => ({ id: y, y }))
+  const graph = prepareGroupedGraph(
+    [sum(total, read({ q: 'bonus' }), read({ q: 'flat' })), prod(-1, total)],
+    [four, two, outer, inner],
+    'q',
+    [Number.NEGATIVE_INFINITY, -19],
+    ['bonus', 'flat']
+  )
+  for (const a of four)
+    for (const b of two) {
+      const candidates = [[a], [b], outer, inner]
+      const { nodes } = graph.forGroup(candidates.map(computeCndRanges))
+      const cap = 5 + a.id + b.id
+      const { results } = evaluate(
+        nodes,
+        [Number.NEGATIVE_INFINITY, -cap],
+        candidates,
+        2,
+        Number.NEGATIVE_INFINITY,
+        cache
+      )
+      expect(results).toEqual([
+        { ids: [a.id, b.id, 0, cap], value: cap + a.bonus + b.flat },
+        { ids: [a.id, b.id, 1, cap - 1], value: cap + a.bonus + b.flat },
+      ])
+    }
+  expect(cache.size).toBe(1)
+})
+
+test('rebinds equal constants, read columns and static lookup tables independently on reuse', () => {
+  const cache = new Map<string, Evaluator>()
+  for (const [key, a, b, label] of [
+    ['x', 2, 2, 'left'],
+    ['z', 3, 7, "right's"],
+  ] as const) {
+    const stat = read({ q: key })
+    const score = sum(
+      prod(stat, a),
+      lookup(subscript(y, [label, 'other']), { [label]: b, other: 1 }),
+      cmpEq(sum(stat, y), a, b, 0)
+    )
+    const outer = [1, 0, 3].map((n, id) => ({ id, [key]: n }))
+    const inner = Array.from({ length: 20 }, (_, id) => ({ id, y: id % 2 }))
+    const { results } = evaluate(
+      [score],
+      [Number.NEGATIVE_INFINITY],
+      [outer, inner],
+      2,
+      0,
+      cache
+    )
+    expect(results).toEqual([
+      { ids: [2, 0], value: key === 'x' ? 8 : 23 },
+      { ids: [2, 2], value: key === 'x' ? 8 : 23 },
+    ])
+  }
+  expect(cache.size).toBe(1)
+})
+
+test('with no prefix bounds even signed bonuses and reversed thresholds share one evaluator', () => {
+  const cache = new Map<string, Evaluator>()
+  const candidates = [Array.from({ length: 60 }, (_, x) => ({ id: x, x }))]
+  for (const [yes, no, best] of [
+    [2, -1, 5],
+    [-2, 1, 0],
+    [1, 2, 0],
+  ] as const) {
+    const { results } = evaluate(
+      [cmpGE(x, 5, yes, no)],
+      [Number.NEGATIVE_INFINITY],
+      candidates,
+      1,
+      Number.NEGATIVE_INFINITY,
+      cache
+    )
+    expect(results).toEqual([{ ids: [best], value: Math.max(yes, no) }])
+  }
+  expect(cache.size).toBe(1)
+})
+
+test('warm bounds keep late winners when signs, table entries or preferred arms change', () => {
+  const cache = new Map<string, Evaluator>()
+  for (const signed of [false, true]) {
+    const outer = [5, 0, 3].map((x, id) => ({
+      id,
+      x,
+      factor: signed ? -x : x,
+    }))
+    const inner = Array.from({ length: 20 }, (_, id) => ({ id, y: id % 10 }))
+    const factor = signed ? -2 : 2
+    const table = signed ? [-3, -1] : [1, 3]
+    const index = cmpGE(x, 3, 0, 1)
+    const selector = subscript(index, signed ? ['b', 'c'] : ['a', 'a'])
+    for (const target of [
+      prod(read({ q: 'factor' }), y),
+      prod(factor, total),
+      cmpGE(total, 5, signed ? 1 : 10, signed ? 10 : 1),
+      prod(subscript(index, table), sum(y, 1)),
+      prod(lookup(selector, { a: 1, b: -3, c: -1 }), sum(y, 1)),
+    ]) {
+      const score = compile([target], 'q', 2)
+      const expected = outer
+        .flatMap((a) =>
+          inner.map((b) => ({
+            ids: [a.id, b.id],
+            value: score([a, b])[0],
+          }))
+        )
+        .sort((a, b) => b.value - a.value)
+        .slice(0, 4)
+      const { results } = evaluate(
+        [target],
+        [Number.NEGATIVE_INFINITY],
+        [outer, inner],
+        4,
+        expected[3].value,
+        cache
+      )
+      expect(results).toEqual(expected)
+    }
+  }
+})
+
+test('a worker retains the recently reused evaluator when the cache fills', () => {
+  const cache = new Map<string, Evaluator>()
+  const candidates = [Array.from({ length: 80 }, (_, id) => ({ id, x: id }))]
+  function run(terms: number) {
+    const node = sum(x, ...Array<number>(terms).fill(1))
+    const { results } = evaluate(
+      [node],
+      [Number.NEGATIVE_INFINITY],
+      candidates,
+      1,
+      Number.NEGATIVE_INFINITY,
+      cache
+    )
+    expect(results).toEqual([{ ids: [79], value: 79 + terms }])
+  }
+  for (let i = 0; i < 64; ++i) run(i)
+  const [first, second] = cache.values()
+  run(0)
+  run(64)
+  expect(cache.size).toBe(64)
+  expect([...cache.values()]).toContain(first)
+  expect([...cache.values()]).not.toContain(second)
+})
+
 test.each([
   [
     'threshold',
@@ -72,7 +294,8 @@ test.each([
   'prunes %s branches while keeping the earliest ties',
   (_, target, score) => {
     const outer = [4, 0, 3].map((x, id) => ({ id, x }))
-    const inner = [0, 1, 2, 3].map((y, id) => ({ id, y }))
+    // Keep the product above the interpreter cutoff to exercise prefix bounds.
+    const inner = Array.from({ length: 20 }, (_, id) => ({ id, y: id % 4 }))
     const worker = search({
       nodes: [target],
       minimum: [Number.NEGATIVE_INFINITY],
@@ -199,7 +422,7 @@ test('a stat threshold prunes impossible prefixes of a positive product', () => 
     candidates: [
       [3, 0].map((x, id) => ({ id, x })),
       [3, 0].map((y, id) => ({ id, y })),
-      [1, 2, 3, 4].map((z, id) => ({ id, z })),
+      [1, 2, 3, 4, ...Array<number>(12).fill(0)].map((z, id) => ({ id, z })),
     ],
     topN: 16,
   })
@@ -208,7 +431,7 @@ test('a stat threshold prunes impossible prefixes of a positive product', () => 
     28, 21, 16, 16, 14, 12, 12,
   ])
   expect(report.skipped).toBeGreaterThan(0)
-  expect(report.computed + report.skipped).toBe(16)
+  expect(report.computed + report.skipped).toBe(64)
 })
 
 test('scores a two-build suffix directly and still rejects failed constraints', () => {
@@ -324,7 +547,7 @@ test('bounds both signs of a product against the live cutoff without losing late
     nodes: [prod(read({ q: 'a' }), read({ q: 'b' }))],
     minimum: [Number.NEGATIVE_INFINITY],
     candidates: [
-      [-9, 0, 10].map((a, id) => ({ id, a })),
+      [-9, 0, 10, -1, 1, 2, 3].map((a, id) => ({ id, a })),
       [-4, 0, 5].map((b, id) => ({ id, b })),
       [-1, 0, 1].map((a, id) => ({ id, a, b: a })),
     ],
@@ -336,7 +559,7 @@ test('bounds both signs of a product against the live cutoff without losing late
     { ids: [0, 0, 0], value: 50 },
   ])
   expect(report.skipped).toBeGreaterThan(0)
-  expect(report.computed + report.skipped).toBe(27)
+  expect(report.computed + report.skipped).toBe(63)
 })
 
 test('scores sparse read keys in slot order with double precision', () => {
@@ -364,7 +587,7 @@ test('scores sparse read keys in slot order with double precision', () => {
 })
 
 test('prunes capped damage with a decreasing defence multiplier and matches brute force', () => {
-  const attack = [100, 0, 150].map((atk, id) => ({ id, atk }))
+  const attack = [100, 0, 150, 10, 20, 30, 40].map((atk, id) => ({ id, atk }))
   const defence = [12, -2, 20].map((def, id) => ({ id, def }))
   const critical = [0.8, 1, 1.1].map((crit, id) => ({ id, crit, def: id }))
   const worker = search({
@@ -395,5 +618,5 @@ test('prunes capped damage with a decreasing defence multiplier and matches brut
     expected.sort((a, b) => b.value - a.value).slice(0, 3)
   )
   expect(report.skipped).toBeGreaterThan(0)
-  expect(report.computed + report.skipped).toBe(27)
+  expect(report.computed + report.skipped).toBe(expected.length)
 })
