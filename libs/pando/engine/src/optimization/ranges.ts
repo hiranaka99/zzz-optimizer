@@ -16,7 +16,7 @@ type Step = {
   node: AnyTagFree
   args: number[]
   branch: number
-  scan?: TableScan
+  scan: TableScan | undefined
 }
 
 /** One topological order and pair of scratch buffers per range pass. */
