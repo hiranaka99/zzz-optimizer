@@ -151,19 +151,22 @@ if (process.argv.includes('--check')) {
         assert(!pattern.test(normalizePath(id)), `${message}: ${id} in ${file}`)
   }
   checkModules(
-    startup,
+    home,
     /\/zzz\/(?:db-ui\/src\/liveImport\/(?:client|wire)|db\/src\/(?:Database\/liveImport\/(?:reconciliation|snapshot|commit)|lib\/liveImport\/schema))\.ts$/,
     'Live Import reached startup before opt-in'
   )
-  checkModules(startup, /\/node_modules\/fflate\//, 'Eager backup codec')
+  checkModules(home, /\/node_modules\/fflate\//, 'Eager backup codec')
+  // Shared and manually grouped chunks may have no single facade. Check
+  // the actual import targets and the source modules bundled into each.
+  const dynamic = new Set(
+    [...chunks.values()].flatMap((chunk) => chunk.dynamicImports)
+  )
   function deferred(path) {
-    const chunk = [...chunks.values()].find(
-      (file) =>
-        file.isDynamicEntry &&
-        normalizePath(file.facadeModuleId ?? '').endsWith(path)
+    const chunk = [...dynamic].find((file) =>
+      chunks.get(file).moduleIds.some((id) => normalizePath(id).endsWith(path))
     )
     assert(chunk, `Missing lazy entry: ${path}`)
-    return staticImports([chunk.fileName])
+    return staticImports([chunk])
   }
   deferred('/db-ui/src/liveImport/client.ts')
   deferred('/db/src/Database/liveImport/reconciliation.ts')
@@ -212,11 +215,6 @@ if (process.argv.includes('--check')) {
     savedRoster.union(pages.get('optimize')),
     /\/zzz\/(formula\/src\/meta\/(char|wengine)|stats\/src\/mappedStats\/(char|wengine)\/maps)\//,
     'Sheet metadata or stat maps reached team validation or Optimize'
-  )
-  // Rolldown's manual chunks have no single facade. Check actual dynamic
-  // import targets so a per-engine wrapper cannot hide an extra round trip.
-  const dynamic = new Set(
-    [...chunks.values()].flatMap((chunk) => chunk.dynamicImports)
   )
   const groups = new Map()
   const sheets = new Set()
