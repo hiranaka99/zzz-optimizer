@@ -8,6 +8,7 @@ import {
   compressToB64Gzip,
   shallowCompareObj,
 } from '@genshin-optimizer/common/util'
+import { parseFormulaRef } from '@genshin-optimizer/zzz/formula/persistence'
 import type { IZenlessObjectDescription, IZZZDatabase } from '../Interfaces'
 import { zzzSource } from '../Interfaces'
 import { DBMetaEntry, DisplayDiscEntry } from './DataEntries/'
@@ -33,6 +34,11 @@ function prepareUpload(input: IZZZDatabase) {
   return zood
 }
 
+type FormulaValidation = Pick<
+  typeof import('@genshin-optimizer/zzz/formula/validation'),
+  'getConditional' | 'validateFormulaRef'
+>
+
 export class ZzzDatabase extends Database {
   readonly liveImport: LiveImport
   discs: DiscDataManager
@@ -51,7 +57,11 @@ export class ZzzDatabase extends Database {
 
   keyPrefix = 'zzz'
 
-  constructor(dbIndex: 1 | 2 | 3 | 4, storage: DBStorage) {
+  constructor(
+    dbIndex: 1 | 2 | 3 | 4,
+    storage: DBStorage,
+    private validation?: FormulaValidation
+  ) {
     super(storage)
     migrateStorage(storage)
     // Transfer non DataManager/DataEntry data from storage
@@ -104,6 +114,49 @@ export class ZzzDatabase extends Database {
     this.displayDisc.follow(markEdited)
     this.displayCharacter.follow(markEdited)
     this.displayWengine.follow(markEdited)
+  }
+  validateFormulaRef(raw: unknown) {
+    return this.validation
+      ? this.validation.validateFormulaRef(raw)
+      : parseFormulaRef(raw)
+  }
+  get conditionalLookup() {
+    return this.validation?.getConditional
+  }
+  get needsFormulaValidation() {
+    return (
+      !this.validation &&
+      (this.teams.values.some((team) =>
+        team.frames.some(({ ref, conditionals }) => ref || conditionals.length)
+      ) ||
+        this.generatedBuildList.values.some((list) => list.target))
+    )
+  }
+  /** Recheck this slot once, before a calculator can consume any saved rows. */
+  enableFormulaValidation(validation: FormulaValidation) {
+    if (this.validation) return true
+    if (!this.isCurrent()) return false
+    this.validation = validation
+    for (const [key, team] of this.teams.entries) {
+      if (
+        !team.frames.some(({ ref, conditionals }) => ref || conditionals.length)
+      )
+        continue
+      const valid = this.teams.validate(team, key)
+      if (valid && JSON.stringify(team.frames) !== JSON.stringify(valid.frames))
+        this.teams.setCached(key, { ...team, frames: valid.frames })
+    }
+    for (const [id, list] of this.generatedBuildList.entries) {
+      if (!list.target) continue
+      const target = validation.validateFormulaRef(list.target)
+      if (!target || !shallowCompareObj(list.target, target))
+        this.generatedBuildList.setCached(id, {
+          ...list,
+          target,
+          targetLabel: target ? list.targetLabel : undefined,
+        })
+    }
+    return true
   }
   get dataManagers() {
     // Characters precede gear, gear precedes builds, and configs precede teams.
@@ -168,7 +221,11 @@ export class ZzzDatabase extends Database {
     }
   }
   private cloneForPreview() {
-    const importedDatabase = new ZzzDatabase(this.dbIndex, new SandboxStorage())
+    const importedDatabase = new ZzzDatabase(
+      this.dbIndex,
+      new SandboxStorage(),
+      this.validation
+    )
     importedDatabase.chars.copyFrom(this.chars)
     importedDatabase.discs.copyFrom(this.discs)
     importedDatabase.wengines.copyFrom(this.wengines)

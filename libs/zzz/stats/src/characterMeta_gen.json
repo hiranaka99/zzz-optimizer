@@ -1,0 +1,457 @@
+{
+  "Anby": {
+    "id": "1011",
+    "rarity": "A",
+    "attribute": "electric",
+    "specialty": "stun",
+    "faction": "CunningHares"
+  },
+  "Nekomata": {
+    "id": "1021",
+    "rarity": "S",
+    "attribute": "physical",
+    "specialty": "attack",
+    "faction": "CunningHares"
+  },
+  "Nicole": {
+    "id": "1031",
+    "rarity": "A",
+    "attribute": "ether",
+    "specialty": "support",
+    "faction": "CunningHares"
+  },
+  "Soldier11": {
+    "id": "1041",
+    "rarity": "S",
+    "attribute": "fire",
+    "specialty": "attack",
+    "faction": "NewEriduDefenseForce"
+  },
+  "Yidhari": {
+    "id": "1051",
+    "rarity": "S",
+    "attribute": "ice",
+    "specialty": "rupture",
+    "faction": "SpookShack"
+  },
+  "Corin": {
+    "id": "1061",
+    "rarity": "A",
+    "attribute": "physical",
+    "specialty": "attack",
+    "faction": "VictoriaHousekeepingCo"
+  },
+  "Caesar": {
+    "id": "1071",
+    "rarity": "S",
+    "attribute": "physical",
+    "specialty": "defense",
+    "faction": "SonsOfCalydon"
+  },
+  "Billy": {
+    "id": "1081",
+    "rarity": "A",
+    "attribute": "physical",
+    "specialty": "attack",
+    "faction": "CunningHares"
+  },
+  "Miyabi": {
+    "id": "1091",
+    "rarity": "S",
+    "attribute": "ice",
+    "specialty": "anomaly",
+    "faction": "HollowSpecialOoperationsSection6"
+  },
+  "Koleda": {
+    "id": "1101",
+    "rarity": "S",
+    "attribute": "fire",
+    "specialty": "stun",
+    "faction": "BelebogHeavyIndustries"
+  },
+  "Anton": {
+    "id": "1111",
+    "rarity": "A",
+    "attribute": "electric",
+    "specialty": "attack",
+    "faction": "BelebogHeavyIndustries"
+  },
+  "Ben": {
+    "id": "1121",
+    "rarity": "A",
+    "attribute": "fire",
+    "specialty": "defense",
+    "faction": "BelebogHeavyIndustries"
+  },
+  "Soukaku": {
+    "id": "1131",
+    "rarity": "A",
+    "attribute": "ice",
+    "specialty": "support",
+    "faction": "HollowSpecialOoperationsSection6"
+  },
+  "Lycaon": {
+    "id": "1141",
+    "rarity": "S",
+    "attribute": "ice",
+    "specialty": "stun",
+    "faction": "VictoriaHousekeepingCo"
+  },
+  "Lucy": {
+    "id": "1151",
+    "rarity": "A",
+    "attribute": "fire",
+    "specialty": "support",
+    "faction": "SonsOfCalydon"
+  },
+  "Lighter": {
+    "id": "1161",
+    "rarity": "S",
+    "attribute": "fire",
+    "specialty": "stun",
+    "faction": "SonsOfCalydon"
+  },
+  "Burnice": {
+    "id": "1171",
+    "rarity": "S",
+    "attribute": "fire",
+    "specialty": "anomaly",
+    "faction": "SonsOfCalydon"
+  },
+  "Grace": {
+    "id": "1181",
+    "rarity": "S",
+    "attribute": "electric",
+    "specialty": "anomaly",
+    "faction": "BelebogHeavyIndustries"
+  },
+  "Ellen": {
+    "id": "1191",
+    "rarity": "S",
+    "attribute": "ice",
+    "specialty": "attack",
+    "faction": "VictoriaHousekeepingCo"
+  },
+  "Harumasa": {
+    "id": "1201",
+    "rarity": "S",
+    "attribute": "electric",
+    "specialty": "attack",
+    "faction": "HollowSpecialOoperationsSection6"
+  },
+  "Rina": {
+    "id": "1211",
+    "rarity": "S",
+    "attribute": "electric",
+    "specialty": "support",
+    "faction": "VictoriaHousekeepingCo"
+  },
+  "Yanagi": {
+    "id": "1221",
+    "rarity": "S",
+    "attribute": "electric",
+    "specialty": "anomaly",
+    "faction": "HollowSpecialOoperationsSection6"
+  },
+  "ZhuYuan": {
+    "id": "1241",
+    "rarity": "S",
+    "attribute": "ether",
+    "specialty": "attack",
+    "faction": "CriminalInvestigationSpecialResponseTeam"
+  },
+  "Qingyi": {
+    "id": "1251",
+    "rarity": "S",
+    "attribute": "electric",
+    "specialty": "stun",
+    "faction": "CriminalInvestigationSpecialResponseTeam"
+  },
+  "Jane": {
+    "id": "1261",
+    "rarity": "S",
+    "attribute": "physical",
+    "specialty": "anomaly",
+    "faction": "CriminalInvestigationSpecialResponseTeam"
+  },
+  "Seth": {
+    "id": "1271",
+    "rarity": "A",
+    "attribute": "electric",
+    "specialty": "defense",
+    "faction": "CriminalInvestigationSpecialResponseTeam"
+  },
+  "Piper": {
+    "id": "1281",
+    "rarity": "A",
+    "attribute": "physical",
+    "specialty": "anomaly",
+    "faction": "SonsOfCalydon"
+  },
+  "Hugo": {
+    "id": "1291",
+    "rarity": "S",
+    "attribute": "ice",
+    "specialty": "attack",
+    "faction": "Mockingbird"
+  },
+  "OrphieMagus": {
+    "id": "1301",
+    "rarity": "S",
+    "attribute": "fire",
+    "specialty": "attack",
+    "faction": "NewEriduDefenseForce"
+  },
+  "AstraYao": {
+    "id": "1311",
+    "rarity": "S",
+    "attribute": "ether",
+    "specialty": "support",
+    "faction": "StarsOfLyra"
+  },
+  "Evelyn": {
+    "id": "1321",
+    "rarity": "S",
+    "attribute": "fire",
+    "specialty": "attack",
+    "faction": "StarsOfLyra"
+  },
+  "Vivian": {
+    "id": "1331",
+    "rarity": "S",
+    "attribute": "ether",
+    "specialty": "anomaly",
+    "faction": "Mockingbird"
+  },
+  "Zhao": {
+    "id": "1341",
+    "rarity": "S",
+    "attribute": "ice",
+    "specialty": "defense",
+    "faction": "KrampusComplianceAuthority"
+  },
+  "Pulchra": {
+    "id": "1351",
+    "rarity": "A",
+    "attribute": "physical",
+    "specialty": "stun",
+    "faction": "SonsOfCalydon"
+  },
+  "Trigger": {
+    "id": "1361",
+    "rarity": "S",
+    "attribute": "electric",
+    "specialty": "stun",
+    "faction": "NewEriduDefenseForce"
+  },
+  "Yixuan": {
+    "id": "1371",
+    "rarity": "S",
+    "attribute": "ether",
+    "specialty": "rupture",
+    "faction": "YunkuiSummit"
+  },
+  "Soldier0Anby": {
+    "id": "1381",
+    "rarity": "S",
+    "attribute": "electric",
+    "specialty": "attack",
+    "faction": "NewEriduDefenseForce"
+  },
+  "JuFufu": {
+    "id": "1391",
+    "rarity": "S",
+    "attribute": "fire",
+    "specialty": "stun",
+    "faction": "YunkuiSummit"
+  },
+  "Alice": {
+    "id": "1401",
+    "rarity": "S",
+    "attribute": "physical",
+    "specialty": "anomaly",
+    "faction": "SpookShack"
+  },
+  "Yuzuha": {
+    "id": "1411",
+    "rarity": "S",
+    "attribute": "physical",
+    "specialty": "support",
+    "faction": "SpookShack"
+  },
+  "PanYinhu": {
+    "id": "1421",
+    "rarity": "A",
+    "attribute": "physical",
+    "specialty": "defense",
+    "faction": "YunkuiSummit"
+  },
+  "YeShunguang": {
+    "id": "1431",
+    "rarity": "S",
+    "attribute": "physical",
+    "specialty": "attack",
+    "faction": "YunkuiSummit"
+  },
+  "Manato": {
+    "id": "1441",
+    "rarity": "A",
+    "attribute": "fire",
+    "specialty": "rupture",
+    "faction": "SpookShack"
+  },
+  "Lucia": {
+    "id": "1451",
+    "rarity": "S",
+    "attribute": "ether",
+    "specialty": "support",
+    "faction": "SpookShack"
+  },
+  "Seed": {
+    "id": "1461",
+    "rarity": "S",
+    "attribute": "electric",
+    "specialty": "attack",
+    "faction": "NewEriduDefenseForce"
+  },
+  "Banyue": {
+    "id": "1471",
+    "rarity": "S",
+    "attribute": "fire",
+    "specialty": "rupture",
+    "faction": "KrampusComplianceAuthority"
+  },
+  "Dialyn": {
+    "id": "1481",
+    "rarity": "S",
+    "attribute": "physical",
+    "specialty": "stun",
+    "faction": "KrampusComplianceAuthority"
+  },
+  "Sunna": {
+    "id": "1491",
+    "rarity": "S",
+    "attribute": "physical",
+    "specialty": "support",
+    "faction": "AngelsOfDelusion"
+  },
+  "Aria": {
+    "id": "1501",
+    "rarity": "S",
+    "attribute": "ether",
+    "specialty": "anomaly",
+    "faction": "AngelsOfDelusion"
+  },
+  "NangongYu": {
+    "id": "1511",
+    "rarity": "S",
+    "attribute": "ether",
+    "specialty": "stun",
+    "faction": "AngelsOfDelusion"
+  },
+  "Cissia": {
+    "id": "1521",
+    "rarity": "S",
+    "attribute": "electric",
+    "specialty": "attack",
+    "faction": "CriminalInvestigationSpecialResponseTeam"
+  },
+  "StarlightBilly": {
+    "id": "1531",
+    "rarity": "S",
+    "attribute": "physical",
+    "specialty": "rupture",
+    "faction": "CunningHares"
+  },
+  "Promeia": {
+    "id": "1541",
+    "rarity": "S",
+    "attribute": "ice",
+    "specialty": "anomaly",
+    "faction": "KrampusComplianceAuthority"
+  },
+  "Pyrois": {
+    "id": "1551",
+    "rarity": "S",
+    "attribute": "ether",
+    "specialty": "attack",
+    "faction": "Phaethon"
+  },
+  "Velina": {
+    "id": "1561",
+    "rarity": "S",
+    "attribute": "wind",
+    "specialty": "anomaly",
+    "faction": "RoscaeliferExternalStrategyDepartment"
+  },
+  "Norma": {
+    "id": "1571",
+    "rarity": "S",
+    "attribute": "fire",
+    "specialty": "stun",
+    "faction": "RoscaeliferExternalStrategyDepartment"
+  },
+  "Remielle": {
+    "id": "1581",
+    "rarity": "S",
+    "attribute": "lumiflux",
+    "specialty": "anomaly",
+    "faction": "CovenantOfDayat"
+  },
+  "Sigrid": {
+    "id": "1591",
+    "rarity": "S",
+    "attribute": "ice",
+    "specialty": "attack",
+    "faction": "RoscaeliferExternalStrategyDepartment"
+  },
+  "Sunbringer": {
+    "id": "1601",
+    "rarity": "S",
+    "attribute": "fire",
+    "specialty": "armorer",
+    "faction": "RoscaeliferExternalStrategyDepartment"
+  },
+  "Claret": {
+    "id": "1611",
+    "rarity": "S",
+    "attribute": "electric",
+    "specialty": "armorer",
+    "faction": "RoscaeliferExternalStrategyDepartment"
+  },
+  "Roxy": {
+    "id": "1621",
+    "rarity": "S",
+    "attribute": "wind",
+    "specialty": "stun",
+    "faction": "RoscaeliferExternalStrategyDepartment"
+  },
+  "Severian": {
+    "id": "1631",
+    "rarity": "S",
+    "attribute": "wind",
+    "specialty": "attack",
+    "faction": "CriminalInvestigationSpecialResponseTeam"
+  },
+  "Phoenix": {
+    "id": "1641",
+    "rarity": "S",
+    "attribute": "fire",
+    "specialty": "anomaly",
+    "faction": "KrampusComplianceAuthority"
+  },
+  "Kafka": {
+    "id": "1651",
+    "rarity": "S",
+    "attribute": "electric",
+    "specialty": "anomaly",
+    "faction": "UnknownRealm"
+  },
+  "Robin": {
+    "id": "1661",
+    "rarity": "S",
+    "attribute": "ether",
+    "specialty": "defense",
+    "faction": "UnknownRealm"
+  }
+}

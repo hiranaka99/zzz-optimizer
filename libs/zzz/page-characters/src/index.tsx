@@ -66,6 +66,11 @@ const RosterEditor = lazy(() =>
     ({ RosterEditor }) => ({ default: RosterEditor })
   )
 )
+const ValidatedTeams = lazy(() =>
+  import('@genshin-optimizer/zzz/db-ui/validated-teams').then(
+    ({ ValidatedTeams }) => ({ default: ValidatedTeams })
+  )
+)
 
 const numToShowMap = { xs: 1, sm: 2, md: 2, lg: 3, xl: 12 }
 const sortKeys = Object.keys(characterSortMap)
@@ -240,14 +245,20 @@ export default function PageCharacter() {
         gap: 1,
       }}
     >
-      {characterKey && (
+      {characterKey ? (
         <CharacterEditorDialog
           characterKey={characterKey}
           onClose={closeEditor}
         >
-          <RosterEditor characterKey={characterKey} onClose={closeEditor} />
+          <ValidatedTeams>
+            <RosterEditor characterKey={characterKey} onClose={closeEditor} />
+          </ValidatedTeams>
         </CharacterEditorDialog>
-      )}
+      ) : database.needsFormulaValidation ? (
+        <Suspense fallback={null}>
+          <ValidatedTeams />
+        </Suspense>
+      ) : null}
       <CharacterSingleSelectionModal
         title={t('addNew')}
         show={newCharacter && !locked}

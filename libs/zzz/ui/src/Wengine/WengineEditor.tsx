@@ -8,7 +8,10 @@ import { maxLevel } from '@genshin-optimizer/zzz/consts'
 import type { ICachedWengine } from '@genshin-optimizer/zzz/db'
 import { useDatabaseContext, useWengine } from '@genshin-optimizer/zzz/db-ui'
 import { Translate } from '@genshin-optimizer/zzz/i18n/translate'
-import { getWengineStat, getWengineStats } from '@genshin-optimizer/zzz/stats'
+import {
+  getWengineStat,
+  getWengineStats,
+} from '@genshin-optimizer/zzz/stats/wengine'
 import CloseIcon from '@mui/icons-material/Close'
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever'
 import Lock from '@mui/icons-material/Lock'

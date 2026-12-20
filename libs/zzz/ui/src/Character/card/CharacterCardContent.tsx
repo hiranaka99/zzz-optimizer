@@ -6,7 +6,7 @@ import {
 } from '@genshin-optimizer/zzz/assets/common'
 import { allSkillKeys, type CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { useCharacter } from '@genshin-optimizer/zzz/db-ui'
-import { getCharStat } from '@genshin-optimizer/zzz/stats'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { ElementIcon } from '@genshin-optimizer/zzz/svgicons'
 import { Box, Typography } from '@mui/material'
 import { useTranslation } from 'react-i18next'
@@ -19,7 +19,7 @@ export function CharacterCardContent({
 }) {
   const { t } = useTranslation('page_characters')
   const character = useCharacter(characterKey)!
-  const { rarity, specialty, attribute } = getCharStat(characterKey)
+  const { rarity, specialty, attribute } = getCharacterMeta(characterKey)
   const { level, core } = character
   return (
     <>

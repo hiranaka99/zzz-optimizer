@@ -9,7 +9,7 @@ import type {
   ICachedWengine,
   OptConfig,
 } from '@genshin-optimizer/zzz/db'
-import { getWengineStat } from '@genshin-optimizer/zzz/stats'
+import { getWengineStat } from '@genshin-optimizer/zzz/stats/wengine'
 
 type EquipmentFilters = Pick<
   OptConfig,
