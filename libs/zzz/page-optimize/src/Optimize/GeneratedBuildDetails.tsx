@@ -10,7 +10,7 @@ import {
   useResolvedOptTarget,
   useZzzCalcContext,
 } from '@genshin-optimizer/zzz/formula-ui'
-import { EquipGrid } from '@genshin-optimizer/zzz/ui'
+import { EquipGrid } from '@genshin-optimizer/zzz/ui/character'
 import ExpandLessIcon from '@mui/icons-material/ExpandLess'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import { Box, Button, Stack, Typography } from '@mui/material'

@@ -36,7 +36,7 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 
-export default function DupModal({
+export function DupModal({
   setDiscToEdit,
   show,
   onHide,

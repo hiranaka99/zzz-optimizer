@@ -4,6 +4,10 @@ import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
 import { ZzzDatabase } from '../Database'
 import { validatedDelta, validatedSnapshot } from '../index'
 
+import { loadLiveImport } from './storage'
+
+beforeAll(loadLiveImport)
+
 // Synthetic inventory from ZZZ-Fetcher 0cc4715, contracts/live-import/v1
 // examples 01 and 04. Duplicate IDs below represent separate physical copies.
 const disc = {

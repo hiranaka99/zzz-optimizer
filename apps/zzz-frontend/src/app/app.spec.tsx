@@ -7,10 +7,8 @@ import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { Translate } from '@genshin-optimizer/zzz/i18n/translate'
 import { theme } from '@genshin-optimizer/zzz/theme'
-import {
-  CharacterSingleSelectionModal,
-  WengineSelectionModal,
-} from '@genshin-optimizer/zzz/ui'
+import { CharacterSingleSelectionModal } from '@genshin-optimizer/zzz/ui/character'
+import { WengineSelectionModal } from '@genshin-optimizer/zzz/ui/wengine'
 import { ThemeProvider } from '@mui/material'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import { createInstance } from 'i18next'
@@ -79,6 +77,28 @@ describe('App', () => {
     expect(height).toBeGreaterThan(window.innerHeight / 2)
     expect(height).toBeLessThan(window.innerHeight)
     app.unmount()
+  })
+
+  it('connects once on a cold opt-in even when the first shell unmounts during loading', async () => {
+    localStorage.setItem('zzzLiveImportEnabled', 'true')
+    onTestFinished(() => localStorage.clear())
+    vi.stubGlobal('origin', 'http://localhost:4200')
+    const connections: string[] = []
+    vi.stubGlobal(
+      'WebSocket',
+      class {
+        constructor(url: string) {
+          connections.push(url)
+        }
+        close() {}
+      }
+    )
+    render(<App />).unmount()
+    const active = render(<App />)
+    await waitFor(() =>
+      expect(connections).toEqual(['ws://127.0.0.1:23314/ws'])
+    )
+    active.unmount()
   })
 
   it('starts on an existing inventory without touching tab detection or running the backup codec', async () => {

@@ -4,11 +4,11 @@ import {
   DocumentContent,
   DocumentGroupProvider,
 } from '@genshin-optimizer/game-opt/sheet-ui'
-import { commonDefIcon } from '@genshin-optimizer/zzz/assets'
+import { commonDefIcon } from '@genshin-optimizer/zzz/assets/common'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allSkillKeys } from '@genshin-optimizer/zzz/consts'
 import { own } from '@genshin-optimizer/zzz/formula'
-import { ZCard } from '@genshin-optimizer/zzz/ui'
+import { ZCard } from '@genshin-optimizer/zzz/ui/card'
 import { Box, Stack, Typography } from '@mui/material'
 import { type ReactNode, useMemo } from 'react'
 import {

@@ -3,11 +3,16 @@ import {
   allDiscSlotKeys,
   discSlotToMainStatKeys,
 } from '@genshin-optimizer/zzz/consts'
-import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import {
+  initialWengine,
+  loadLiveImport,
+  ZzzDatabase,
+} from '@genshin-optimizer/zzz/db'
 import initial from '@genshin-optimizer/zzz/db/liveImport/examples/01-initial-connection.json'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import {
   rejectStorageWrite,
@@ -15,6 +20,8 @@ import {
   setupAnby,
   targetTurboVolt,
 } from './optimizeTestUtils'
+
+beforeAll(loadLiveImport)
 
 afterEach(() => vi.unstubAllGlobals())
 

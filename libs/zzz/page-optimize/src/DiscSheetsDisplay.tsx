@@ -4,7 +4,7 @@ import { isDiscSetKey } from '@genshin-optimizer/zzz/consts'
 import type { TeamConditional } from '@genshin-optimizer/zzz/db'
 import { useCharacterContext, useTeam } from '@genshin-optimizer/zzz/db-ui'
 import { DiscSheetDisplay } from '@genshin-optimizer/zzz/formula-ui'
-import { DiscSetAutocomplete } from '@genshin-optimizer/zzz/ui'
+import { DiscSetAutocomplete } from '@genshin-optimizer/zzz/ui/disc'
 import { Box, Grid, Stack } from '@mui/material'
 import { useMemo, useState } from 'react'
 

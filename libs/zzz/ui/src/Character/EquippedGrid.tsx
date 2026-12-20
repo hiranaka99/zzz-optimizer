@@ -1,4 +1,3 @@
-import { useBoolState } from '@genshin-optimizer/common/react-util'
 import { ImgIcon } from '@genshin-optimizer/common/ui'
 import { specialtyDefIcon } from '@genshin-optimizer/zzz/assets/common'
 import type { DiscSlotKey, SpecialtyKey } from '@genshin-optimizer/zzz/consts'
@@ -14,15 +13,28 @@ import {
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz'
 import { Box, Button, Grid, Stack, Tooltip } from '@mui/material'
-import { memo, Suspense, useCallback, useContext, useState } from 'react'
+import { lazy, memo, Suspense, useCallback, useContext, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  DiscCardObj,
-  DiscEditor,
-  DiscEditorSnackbarProvider,
-  DiscSwapModal,
-} from '../Disc'
-import { WengineCardObj, WengineEditor, WengineSwapModal } from '../Wengine'
+import { DiscCardObj, DiscEditor, DiscEditorSnackbarProvider } from '../Disc'
+import { WengineCardObj } from '../Wengine'
+import { WengineEditor } from '../Wengine/lazy'
+
+const DiscSwapModal = lazy(() =>
+  import('../Disc/DiscSwapModal.js').then(({ DiscSwapModal }) => ({
+    default: DiscSwapModal,
+  }))
+)
+const WengineSwapModal = lazy(() =>
+  import('../Wengine/WengineSwapModal.js').then(({ WengineSwapModal }) => ({
+    default: WengineSwapModal,
+  }))
+)
+
+// Keep filters after the first visit without loading a dialog per empty slot.
+function useSwapDialog() {
+  const [show, setShow] = useState<boolean>()
+  return [show, () => setShow(true), () => setShow(false)] as const
+}
 
 const columns = {
   xs: 1,
@@ -170,7 +182,7 @@ export function WeaponSwapCard({
   wengineTypeKey: SpecialtyKey
   onChangeId: (id: string) => void
 }) {
-  const [show, onOpen, onClose] = useBoolState()
+  const [show, onOpen, onClose] = useSwapDialog()
   const { t } = useTranslation('page_characters')
   return (
     <>
@@ -183,13 +195,17 @@ export function WeaponSwapCard({
       >
         {t('tabEquip.chooseWengine')}
       </Button>
-      <WengineSwapModal
-        wengineId={wengineId}
-        wengineTypeKey={wengineTypeKey}
-        show={show}
-        onClose={onClose}
-        onChangeId={onChangeId}
-      />
+      <Suspense fallback={null}>
+        {show !== undefined && (
+          <WengineSwapModal
+            wengineId={wengineId}
+            wengineTypeKey={wengineTypeKey}
+            show={show}
+            onClose={onClose}
+            onChangeId={onChangeId}
+          />
+        )}
+      </Suspense>
     </>
   )
 }
@@ -201,7 +217,7 @@ export function DiscSwapCard({
   slotKey: DiscSlotKey
   onChangeId: (id: string | null) => void
 }) {
-  const [show, onOpen, onClose] = useBoolState()
+  const [show, onOpen, onClose] = useSwapDialog()
   const { t } = useTranslation('page_characters')
   return (
     <>
@@ -213,13 +229,17 @@ export function DiscSwapCard({
       >
         {t('tabEquip.chooseDisc', { slotKey })}
       </Button>
-      <DiscSwapModal
-        disc={undefined}
-        slotKey={slotKey}
-        show={show}
-        onClose={onClose}
-        onChangeId={onChangeId}
-      />
+      <Suspense fallback={null}>
+        {show !== undefined && (
+          <DiscSwapModal
+            disc={undefined}
+            slotKey={slotKey}
+            show={show}
+            onClose={onClose}
+            onChangeId={onChangeId}
+          />
+        )}
+      </Suspense>
     </>
   )
 }
@@ -233,7 +253,7 @@ function DiscSwapButtonButton({
   onChangeId: (id: string | null) => void
 }) {
   const { t } = useTranslation('page_characters')
-  const [show, onOpen, onClose] = useBoolState()
+  const [show, onOpen, onClose] = useSwapDialog()
   return (
     <>
       <Tooltip
@@ -245,13 +265,17 @@ function DiscSwapButtonButton({
           <SwapHorizIcon />
         </Button>
       </Tooltip>
-      <DiscSwapModal
-        disc={disc}
-        slotKey={slotKey}
-        show={show}
-        onClose={onClose}
-        onChangeId={onChangeId}
-      />
+      <Suspense fallback={null}>
+        {show !== undefined && (
+          <DiscSwapModal
+            disc={disc}
+            slotKey={slotKey}
+            show={show}
+            onClose={onClose}
+            onChangeId={onChangeId}
+          />
+        )}
+      </Suspense>
     </>
   )
 }
@@ -267,7 +291,7 @@ function WengineSwapButton({
 }) {
   const { t } = useTranslation('page_characters')
 
-  const [show, onOpen, onClose] = useBoolState()
+  const [show, onOpen, onClose] = useSwapDialog()
   return (
     <>
       <Tooltip title={t('tabEquip.swapWengine')} placement="top" arrow>
@@ -275,13 +299,17 @@ function WengineSwapButton({
           <SwapHorizIcon />
         </Button>
       </Tooltip>
-      <WengineSwapModal
-        wengineId={wengineId}
-        wengineTypeKey={wengineTypeKey}
-        onChangeId={onChangeId}
-        show={show}
-        onClose={onClose}
-      />
+      <Suspense fallback={null}>
+        {show !== undefined && (
+          <WengineSwapModal
+            wengineId={wengineId}
+            wengineTypeKey={wengineTypeKey}
+            onChangeId={onChangeId}
+            show={show}
+            onClose={onClose}
+          />
+        )}
+      </Suspense>
     </>
   )
 }
@@ -296,19 +324,23 @@ function LargeWeaponSwapButton({
   onChangeId: (id: string) => void
 }) {
   const { t } = useTranslation('page_characters')
-  const [show, onOpen, onClose] = useBoolState()
+  const [show, onOpen, onClose] = useSwapDialog()
   return (
     <>
       <Button color="info" onClick={onOpen} startIcon={<SwapHorizIcon />}>
         {t('tabEquip.swapWengine')}
       </Button>
-      <WengineSwapModal
-        wengineId={wengineId}
-        wengineTypeKey={wengineTypeKey}
-        onChangeId={onChangeId}
-        show={show}
-        onClose={onClose}
-      />
+      <Suspense fallback={null}>
+        {show !== undefined && (
+          <WengineSwapModal
+            wengineId={wengineId}
+            wengineTypeKey={wengineTypeKey}
+            onChangeId={onChangeId}
+            show={show}
+            onClose={onClose}
+          />
+        )}
+      </Suspense>
     </>
   )
 }

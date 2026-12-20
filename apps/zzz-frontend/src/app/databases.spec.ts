@@ -123,6 +123,15 @@ afterEach(() => {
   localStorage.clear()
 })
 
+it('can immediately recover a first edit on pagehide before any async backup', () => {
+  const app = openApp()
+  const { database } = app.result.current
+  database.dbMeta.set({ name: 'Cold edit' })
+  window.dispatchEvent(new Event('pagehide'))
+  expect(recover(1).dbMeta.get().name).toBe('Cold edit')
+  app.unmount()
+})
+
 it('opens and closes a backed-up slot without running the backup codec or writing a tab marker', async () => {
   await populate(2)
   vi.useFakeTimers()

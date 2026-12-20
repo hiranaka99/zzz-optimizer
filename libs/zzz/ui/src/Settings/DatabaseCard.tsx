@@ -29,9 +29,12 @@ import {
   Stack,
   Typography,
 } from '@mui/material'
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
-import { UploadCard } from './UploadCard'
+
+const UploadCard = lazy(() =>
+  import('./UploadCard.js').then(({ UploadCard }) => ({ default: UploadCard }))
+)
 
 export function DatabaseCard() {
   const { t } = useTranslation('page_settings')
@@ -277,10 +280,12 @@ function DataCard({ index, summary }: { index: number; summary: SlotSummary }) {
                 </Button>
               </Grid>
               <Grid size={1}>
-                {!locked && (
-                  <ModalWrapper open={uploadOpen} onClose={onClose}>
-                    <UploadCard index={index} onReplace={onClose} />
-                  </ModalWrapper>
+                {!locked && uploadOpen && (
+                  <Suspense fallback={null}>
+                    <ModalWrapper open onClose={onClose}>
+                      <UploadCard index={index} onReplace={onClose} />
+                    </ModalWrapper>
+                  </Suspense>
                 )}
                 <Button
                   disabled={locked}

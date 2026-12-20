@@ -49,9 +49,8 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LocationOptionsProvider } from '../Character/LocationAutocomplete'
+import { WengineEditor, WengineSelectionModal } from './lazy'
 import { WengineCard } from './WengineCard'
-import { WengineEditor } from './WengineEditor'
-import { WengineSelectionModal } from './WengineSelectionModal'
 import { useWengineNames } from './WengineTrans'
 import {
   wengineFilterConfigs,
@@ -106,7 +105,7 @@ function WengineSwapModalBody({
   const { t } = useTranslation(['page_characters', 'page_wengine'])
   const title = t('page_characters:tabEquip.swapWengine')
   const { database } = useDatabaseContext()
-  const [newWengineModalShow, setnewWengineModalShow] = useState(false)
+  const [newWengineModalShow, setnewWengineModalShow] = useState<boolean>()
 
   const [editWengineId, setEditWengineId] = useState('')
   const newWengine = useCallback(
@@ -186,20 +185,24 @@ function WengineSwapModalBody({
   return (
     <>
       <Suspense fallback={false}>
-        <WengineSelectionModal
-          show={newWengineModalShow}
-          onHide={() => setnewWengineModalShow(false)}
-          onSelect={newWengine}
-          wengineTypeFilter={wengineTypeKey}
-        />
+        {newWengineModalShow !== undefined && (
+          <WengineSelectionModal
+            show={newWengineModalShow}
+            onHide={() => setnewWengineModalShow(false)}
+            onSelect={newWengine}
+            wengineTypeFilter={wengineTypeKey}
+          />
+        )}
       </Suspense>
       {/* Editor/character detail display */}
       <Suspense fallback={false}>
-        <WengineEditor
-          wengineId={editWengineId}
-          footer
-          onClose={resetEditWengine}
-        />
+        {editWengineId && (
+          <WengineEditor
+            wengineId={editWengineId}
+            footer
+            onClose={resetEditWengine}
+          />
+        )}
       </Suspense>
       <ModalWrapper
         open={show}

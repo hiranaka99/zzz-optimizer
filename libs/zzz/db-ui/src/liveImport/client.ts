@@ -1,11 +1,6 @@
 import { type LiveSnapshot, trackInventory } from '@genshin-optimizer/zzz/db'
-import {
-  type CaptureStatus,
-  decodeFrame,
-  isLiveImportOrigin,
-  type LiveDelta,
-} from './wire'
-
+import { isLiveImportOrigin } from './origin'
+import { type CaptureStatus, decodeFrame, type LiveDelta } from './wire'
 export type LiveImportState = {
   status:
     | 'off'

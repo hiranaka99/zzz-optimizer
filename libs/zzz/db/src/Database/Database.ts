@@ -10,8 +10,9 @@ import {
   serializeSnapshot,
 } from '@genshin-optimizer/common/database'
 import {
-  gzipText,
+  encodeBackupSync,
   gzipTextAsync,
+  loadBackupCodec,
   shallowCompareObj,
 } from '@genshin-optimizer/common/util'
 import { parseFormulaRef } from '@genshin-optimizer/zzz/formula/persistence'
@@ -29,7 +30,7 @@ import { WengineDataManager } from './DataManagers/WengineDataManager'
 import type { ImportResult } from './exim'
 import { newImportResult } from './exim'
 import { idsKey, linkKey, withSlotAccount } from './liveImport/link'
-import { LiveImport } from './liveImport/reconciliation'
+import { LiveImport } from './liveImport/storage'
 import { currentDBVersion, migrateStorage, migrateZOOD } from './migrate'
 import { saveSlotSummary } from './slotSummary'
 
@@ -617,23 +618,26 @@ export class ZzzDatabase extends Database {
     // and legacy JSON without inflating a clean inventory.
     if (this.backupState === 'unchecked') {
       const raw = localStorage.getItem(backupKey(this.dbIndex))
-      if (raw && (raw.startsWith('H4sI') || /^\s*\{/.test(raw))) {
+      if (
+        raw &&
+        (raw.startsWith('H4sI') || raw.startsWith('[') || /^\s*\{/.test(raw))
+      ) {
         this.backupState = 'clean'
         return
       }
       this.backupState = 'dirty'
     }
-    const compressed = gzipText(
-      serializeSnapshot(snapshot ?? this.snapshot()),
-      1
+    const encoded = encodeBackupSync(
+      serializeSnapshot(snapshot ?? this.snapshot())
     )
-    if (current()) this.saveBackup(compressed)
+    if (current()) this.saveBackup(encoded)
   }
   watchBackup(cache?: { current: () => boolean; publish: () => void }) {
     this.active = true
     const liveStorage = this.storage
     if (cache)
       this.isCurrent = () => this.storage === liveStorage && cache.current()
+    let firstEdit = true
     const edited = (reason: TriggerString) => {
       if (reason === 'invalid') return
       cache?.publish()
@@ -641,6 +645,12 @@ export class ZzzDatabase extends Database {
       // before we leave the page. Mark the first edit of a burst.
       if (this.backupState !== 'dirty' && this.isCurrent())
         localStorage.setItem(this.pendingKey, '1')
+      if (firstEdit) {
+        firstEdit = false
+        // Warm the synchronous flush path, even on a new, already dirty slot.
+        // A failed or unfinished request can still save the compact snapshot.
+        void loadBackupCodec().catch(() => {})
+      }
       this.backupState = 'dirty'
     }
     const unfollow = [
@@ -712,12 +722,12 @@ export class ZzzDatabase extends Database {
       if (this.backupState === pending) this.backupState = 'dirty'
     }
   }
-  private saveBackup(compressed: string) {
+  private saveBackup(encoded: string) {
     withSlotAccount(
       new DBLocalStorage(localStorage),
       this.dbIndex,
       this.liveImport.accountId,
-      () => localStorage.setItem(backupKey(this.dbIndex), compressed)
+      () => localStorage.setItem(backupKey(this.dbIndex), encoded)
     )
     if (displayKey(this.dbIndex) in localStorage)
       localStorage.removeItem(displayKey(this.dbIndex))

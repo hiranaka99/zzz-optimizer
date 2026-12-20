@@ -1,20 +1,11 @@
-import { deepFreeze, unzipFromB64Gzip } from '@genshin-optimizer/common/util'
+import { deepFreeze } from '@genshin-optimizer/common/util'
 import type { CharacterKey, DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import { type IDisc, skillKeys } from '@genshin-optimizer/zzz/zood'
 import type { ICachedDisc } from '../../Interfaces'
 import type { ZzzDatabase } from '../Database'
 import { discGroup } from '../DataManagers/DiscDataManager'
-import { backupKey, commitInventory, removalKey } from './commit'
-import {
-  header,
-  type IdPatch,
-  idsKey,
-  type Link,
-  linkKey,
-  patchKey,
-  readLink,
-  withSlotAccount,
-} from './link'
+import { commitInventory } from './commit'
+import type { IdPatch, Link } from './link'
 import {
   deltaRows,
   type Inventory,
@@ -424,147 +415,19 @@ function sameData(a: unknown, b: unknown): boolean {
   )
 }
 
-export class LiveImport {
-  private link: Link | undefined
-  private readonly remoteIds = new Map<string, string>()
-  private readonly localIds = new Map<string, string>()
-  // A local edit appends only the removed remote IDs. Keep the last committed
-  // link intact for optimistic storage checks until the next live sync.
-  private removals: string[][] = []
-  // Keep only the fact that this slot has held another inventory. No
-  // account or item IDs survive unlinking, including in slot backups.
-  private unlinked: 'unlinked' | undefined
+export class Reconciliation {
   constructor(
     private db: ZzzDatabase,
-    private clone: (incremental?: boolean) => ZzzDatabase
-  ) {
-    if (db.storage.getString(linkKey) === '"unlinked"')
-      this.unlinked = 'unlinked'
-    const link = readLink(db.storage)
-    if (link?.slot === db.dbIndex) {
-      const removals: string[][] = []
-      for (;;) {
-        const ids = db.storage.get(removalKey(removals.length))
-        if (!Array.isArray(ids) || !ids.every((id) => typeof id === 'string'))
-          break
-        removals.push(ids)
-      }
-      this.setLink(link, removals)
+    private clone: (incremental?: boolean) => ZzzDatabase,
+    private current: () => {
+      link: Link | undefined
+      unlinked: 'unlinked' | undefined
+      removals: string[][]
+      remoteIds: ReadonlyMap<string, string>
+      localIds: ReadonlyMap<string, string>
+      publish: (next: Link, patch?: IdPatch) => void
     }
-  }
-  get accountId() {
-    return this.link?.accountId
-  }
-  get hasBackup() {
-    return !!this.db.storage.getString(backupKey(this.db.dbIndex))
-  }
-  clearBackup(slot = this.db.dbIndex) {
-    this.db.storage.remove(backupKey(slot))
-  }
-  backupJSON() {
-    const raw = this.db.storage.get(backupKey(this.db.dbIndex))
-    if (typeof raw === 'string') return unzipFromB64Gzip(raw)
-    return undefined
-  }
-  private setLink(link?: Link, removals: string[][] = []) {
-    this.link = link
-    this.removals = removals
-    this.remoteIds.clear()
-    this.localIds.clear()
-    this.forgotten.clear()
-    if (!link) return
-    this.updateIds(link.ids)
-    for (const patch of link.patches) this.updateIds(patch)
-    for (const ids of removals) for (const id of ids) this.removeId(id)
-  }
-  private removeId(remote: string) {
-    const local = this.localIds.get(remote)
-    if (local) this.remoteIds.delete(local)
-    this.localIds.delete(remote)
-  }
-  private updateIds(patch: IdPatch) {
-    for (const remote in patch) {
-      const local = patch[remote]
-      if (!local) this.removeId(remote)
-      else {
-        this.localIds.set(remote, local)
-        this.remoteIds.set(local, remote)
-      }
-    }
-  }
-  get removalKeys() {
-    return [
-      ...this.removals.map((_, i) => removalKey(i)),
-      ...(this.link?.patches.map((_, i) => patchKey(i)) ?? []),
-    ]
-  }
-  copyFrom(source: LiveImport) {
-    this.unlinked = source.unlinked
-    this.setLink(
-      source.link?.slot === this.db.dbIndex
-        ? { ...source.link, patches: source.link.patches.slice() }
-        : undefined,
-      source.link?.slot === this.db.dbIndex ? source.removals.slice() : []
-    )
-  }
-  /** Local IDs are reusable immediately after a manual deletion. */
-  forget(localId: string) {
-    if (!this.link) return
-    const remote = this.remoteIds.get(localId)
-    if (!remote) return
-    this.forgotten.add(remote)
-    this.db.notifyStore(this.flushForgotten)
-  }
-  private readonly forgotten = new Set<string>()
-  private flushForgotten = () => {
-    if (!this.link) return
-    const ids = [...this.forgotten]
-    try {
-      this.db.storage.set(removalKey(this.removals.length), ids)
-      this.removals.push(ids)
-      for (const remote of ids) this.removeId(remote)
-    } finally {
-      this.forgotten.clear()
-    }
-  }
-  // Slot backups and swaps include the link. ZOD exports never do.
-  saveStorage() {
-    if (this.link) {
-      this.db.storage.set(linkKey, header(this.link))
-      if (!this.link.legacy) this.db.storage.set(idsKey, this.link.ids)
-      this.link.patches.forEach((patch, i) =>
-        this.db.storage.set(patchKey(i), patch)
-      )
-      this.removals.forEach((ids, i) => this.db.storage.set(removalKey(i), ids))
-    } else if (this.unlinked) this.db.storage.set(linkKey, this.unlinked)
-  }
-  clearStorage() {
-    this.cancel()
-    const { storage, dbIndex } = this.db
-    withSlotAccount(storage, dbIndex, undefined, () => storage.remove(linkKey))
-    storage.remove(idsKey)
-    for (const key of this.removalKeys) this.db.storage.remove(key)
-  }
-  reset() {
-    this.clearStorage()
-    this.clearBackup()
-    this.setLink(undefined)
-    this.unlinked = undefined
-  }
-  unlink() {
-    this.cancel()
-    if (!this.link) return
-    const { storage, dbIndex } = this.db
-    withSlotAccount(storage, dbIndex, undefined, () =>
-      storage.set(linkKey, 'unlinked')
-    )
-    storage.remove(idsKey)
-    for (const key of this.removalKeys) this.db.storage.remove(key)
-    this.unlinked = 'unlinked'
-    this.setLink(undefined)
-    // Schedule a slot backup without changing the inventory's edit date.
-    this.db.dbMeta.trigger('update', this.db.dbMeta.get())
-  }
+  ) {}
   private pending:
     | {
         review: LiveImportPreview
@@ -577,14 +440,15 @@ export class LiveImport {
   preview(input: unknown, choices: LiveImportChoices | 'auto' | 'mirror' = {}) {
     const previous = this.pending
     this.cancel()
-    if (this.link) return 'already-linked' as const
+    const { link, unlinked } = this.current()
+    if (link) return 'already-linked' as const
     const data = inventory(input)
     if (!data) return 'invalid' as const
     const cached = previous?.current(input, data) ? previous : undefined
     const automatic = typeof choices === 'string'
     const resolve =
       (!automatic && cached?.resolve) ||
-      prepareMatches(this.db, data, !!this.unlinked, automatic)
+      prepareMatches(this.db, data, !!unlinked, automatic)
     const plan = resolve(automatic ? {} : choices)
     if (!plan) return 'invalid-choice' as const
     const { db } = this
@@ -628,11 +492,12 @@ export class LiveImport {
   /** Apply only the next frame of a linked capture. Otherwise the socket
    * must supply its complete inventory for review or catch-up. */
   applyDelta(changes: LiveDelta) {
-    const { link, db } = this
+    const { db } = this
+    const { link, removals, remoteIds, localIds, publish } = this.current()
     if (
       !link ||
       link.legacy ||
-      this.removals.length ||
+      removals.length ||
       link.slot !== db.dbIndex ||
       link.accountId !== changes.account.id ||
       link.runId !== changes.runId ||
@@ -658,21 +523,21 @@ export class LiveImport {
         for (const id of Object.values(old.equippedDiscs))
           if (
             id &&
-            !this.remoteIds.has(id) &&
+            !remoteIds.has(id) &&
             !staged.discs.set(id, { location: '' })
           )
             return
         const engine = old.equippedWengine
         if (
           engine &&
-          !this.remoteIds.has(engine) &&
+          !remoteIds.has(engine) &&
           !staged.wengines.set(engine, { location: '' })
         )
           return
       }
       for (const item of [...rows.discs, ...rows.wengines]) {
         const manager = gearManager(staged, item.id)
-        const id = this.localIds.get(item.id)
+        const id = localIds.get(item.id)
         if (!id) continue
         prior[item.id] = id
         const old = manager.get(id)
@@ -693,7 +558,7 @@ export class LiveImport {
         lists.cachedEntries = db.generatedBuildList.entries
         lists.batchRemovals(() => {
           for (const remote of removed) {
-            const local = this.localIds.get(remote)
+            const local = localIds.get(remote)
             if (!local) continue
             gearManager(staged, remote).remove(local)
             patch[remote] = null
@@ -712,10 +577,7 @@ export class LiveImport {
       next,
       false,
       false,
-      () => {
-        this.link = next
-        this.updateIds(patch)
-      },
+      () => publish(next, patch),
       patch
     )
   }
@@ -733,12 +595,13 @@ export class LiveImport {
     this.cancel()
     const data = inventory(input)
     if (!data) return 'invalid'
-    const { db, link } = this
+    const { db } = this
+    const { link, removals, unlinked, localIds, publish } = this.current()
     let replay = false
     let consumed: (id: string) => boolean = () => false
     let prior: Record<string, string>
     if (link) {
-      prior = Object.fromEntries(this.localIds)
+      prior = Object.fromEntries(localIds)
       if (review) return 'stale'
       if (link.accountId !== data.account.id || link.slot !== db.dbIndex)
         return 'mismatch'
@@ -787,15 +650,12 @@ export class LiveImport {
     return commitInventory(
       db,
       staged,
-      link ?? this.unlinked,
-      this.removals,
+      link ?? unlinked,
+      removals,
       next,
       replay,
       !link && mirror,
-      () => {
-        this.unlinked = undefined
-        this.setLink(next)
-      }
+      () => publish(next)
     )
   }
 }

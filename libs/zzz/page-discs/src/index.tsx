@@ -12,8 +12,11 @@ import {
 } from '@genshin-optimizer/zzz/ui/disc-editor'
 import { Box } from '@mui/material'
 
-import { Suspense, useCallback, useState } from 'react'
-import DupModal from './DupModal'
+import { lazy, Suspense, useCallback, useState } from 'react'
+
+const DupModal = lazy(() =>
+  import('./DupModal.js').then(({ DupModal }) => ({ default: DupModal }))
+)
 
 export default function PageDiscs() {
   const [disc, setDisc] = useState<Partial<ICachedDisc>>({})
@@ -62,7 +65,9 @@ export default function PageDiscs() {
         </Suspense>
 
         <Suspense fallback={false}>
-          <DupModal show={showDup} onHide={onHideDup} setDiscToEdit={onEdit} />
+          {showDup && (
+            <DupModal show onHide={onHideDup} setDiscToEdit={onEdit} />
+          )}
         </Suspense>
         <DiscInventory onAdd={onAddNew} onEdit={onEdit} onShowDup={onShowDup} />
       </Box>

@@ -11,7 +11,7 @@ import {
 } from '@genshin-optimizer/zzz/consts'
 import type { ICachedCharacter } from '@genshin-optimizer/zzz/db'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
-import { ElementIcon } from '@genshin-optimizer/zzz/svgicons'
+import { ElementIcon } from '@genshin-optimizer/zzz/svgicons/element'
 import { Box, Chip, FormControlLabel, Typography } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 import { MindscapesSwitch, ZCard } from '../Components'

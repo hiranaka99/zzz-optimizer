@@ -5,12 +5,15 @@ import type {
   Document,
   UISheetElement,
 } from '@genshin-optimizer/game-opt/sheet-ui'
-import { commonDefIcon, mindscapeDefIcon } from '@genshin-optimizer/zzz/assets'
+import {
+  commonDefIcon,
+  mindscapeDefIcon,
+} from '@genshin-optimizer/zzz/assets/common'
 import type { CharacterKey, SkillKey } from '@genshin-optimizer/zzz/consts'
 import { allSkillKeys } from '@genshin-optimizer/zzz/consts'
 import type { Tag } from '@genshin-optimizer/zzz/formula'
 import { own } from '@genshin-optimizer/zzz/formula'
-import { potentialParams as potentials } from '@genshin-optimizer/zzz/stats'
+import { potential as potentials } from '@genshin-optimizer/zzz/stats/shared'
 import { tagToTagField, trans } from '../util'
 import type { CharUISheet } from './consts'
 import { skillAbilityTextDocument } from './sheetDocuments'

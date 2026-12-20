@@ -23,11 +23,9 @@ import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { allStats } from '@genshin-optimizer/zzz/stats'
 import { theme } from '@genshin-optimizer/zzz/theme'
-import {
-  CompactDiscCard,
-  CompactWengineCard,
-  statHighlightScope,
-} from '@genshin-optimizer/zzz/ui'
+import { CompactDiscCard } from '@genshin-optimizer/zzz/ui/disc'
+import { statHighlightScope } from '@genshin-optimizer/zzz/ui/highlight'
+import { CompactWengineCard } from '@genshin-optimizer/zzz/ui/wengine'
 import { ThemeProvider } from '@mui/material'
 import {
   act,

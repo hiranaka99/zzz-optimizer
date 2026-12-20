@@ -12,11 +12,11 @@ import {
   type SrcDstDisplayContextObj,
   TagFieldDisplay,
 } from '@genshin-optimizer/game-opt/sheet-ui'
+import { characterInterknot } from '@genshin-optimizer/zzz/assets/characters'
 import {
-  characterInterknot,
   factionDefIcon,
   specialtyDefIcon,
-} from '@genshin-optimizer/zzz/assets'
+} from '@genshin-optimizer/zzz/assets/common'
 import type { CharacterKey, DiscSetKey } from '@genshin-optimizer/zzz/consts'
 import {
   useCharacter,
@@ -36,12 +36,12 @@ import {
   useTeammateBuffDisplayData,
 } from '@genshin-optimizer/zzz/formula-ui'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
-import { ElementIcon } from '@genshin-optimizer/zzz/svgicons'
+import { ElementIcon } from '@genshin-optimizer/zzz/svgicons/element'
+import { ZCard } from '@genshin-optimizer/zzz/ui/card'
 import {
   CharacterName,
   CharacterSingleSelectionModal,
-  ZCard,
-} from '@genshin-optimizer/zzz/ui'
+} from '@genshin-optimizer/zzz/ui/character'
 import { Box, Button, Grid, Stack } from '@mui/material'
 import type { ReactNode } from 'react'
 import {

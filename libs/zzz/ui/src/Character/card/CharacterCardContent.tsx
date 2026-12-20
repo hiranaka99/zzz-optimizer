@@ -7,7 +7,7 @@ import {
 import { allSkillKeys, type CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { useCharacter } from '@genshin-optimizer/zzz/db-ui'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
-import { ElementIcon } from '@genshin-optimizer/zzz/svgicons'
+import { ElementIcon } from '@genshin-optimizer/zzz/svgicons/element'
 import { Box, Typography } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 import { CharacterName } from '../CharacterTrans'

@@ -159,6 +159,14 @@ export default defineConfig(({ mode }) => ({
               includeDependenciesRecursively: false,
             },
             {
+              // Deferred features reuse small parts of the shell. Keep those
+              // shared modules together instead of emitting a request per helper.
+              name: 'shell',
+              test: /[\\/]libs[\\/]/,
+              tags: ['$initial'],
+              includeDependenciesRecursively: false,
+            },
+            {
               name: 'vendor-react',
               test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
             },

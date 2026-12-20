@@ -24,7 +24,7 @@ import {
   useDatabaseContext,
 } from '@genshin-optimizer/zzz/db-ui'
 import { getTagLabel } from '@genshin-optimizer/zzz/formula-ui'
-import { AttributeName, StatDisplay } from '@genshin-optimizer/zzz/ui'
+import { AttributeName, StatDisplay } from '@genshin-optimizer/zzz/ui/character'
 import {
   CheckBox,
   CheckBoxOutlineBlank,

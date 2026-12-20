@@ -3,15 +3,17 @@ import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import PageCharacter from '@genshin-optimizer/zzz/page-characters'
 import { theme } from '@genshin-optimizer/zzz/theme'
+import { CharacterSingleSelectionModal } from '@genshin-optimizer/zzz/ui/character'
 import {
-  CharacterSingleSelectionModal,
   DiscEditor,
   DiscEditorSnackbarProvider,
-  DiscSwapModal,
+} from '@genshin-optimizer/zzz/ui/disc-editor'
+import { DiscSwapModal } from '@genshin-optimizer/zzz/ui/disc-swap'
+import {
   WengineEditor,
   WengineSelectionModal,
-  WengineSwapModal,
-} from '@genshin-optimizer/zzz/ui'
+} from '@genshin-optimizer/zzz/ui/wengine'
+import { WengineSwapModal } from '@genshin-optimizer/zzz/ui/wengine-swap'
 import { ThemeProvider } from '@mui/material'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { createInstance } from 'i18next'

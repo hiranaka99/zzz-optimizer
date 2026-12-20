@@ -14,4 +14,5 @@ export {
   validatedDelta,
   validatedSnapshot,
 } from './liveImport/snapshot'
+export { loadLiveImport } from './liveImport/storage'
 export { getSlotSummary, type SlotSummary } from './slotSummary'

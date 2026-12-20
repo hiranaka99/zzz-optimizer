@@ -2,7 +2,7 @@ import { ImgIcon } from '@genshin-optimizer/common/ui'
 import { shouldShowDevComponents } from '@genshin-optimizer/common/util'
 import type { Read } from '@genshin-optimizer/game-opt/engine'
 import { useSetDebugTarget } from '@genshin-optimizer/game-opt/formula-ui'
-import { commonDefIcon } from '@genshin-optimizer/zzz/assets'
+import { commonDefIcon } from '@genshin-optimizer/zzz/assets/common'
 import {
   type CharacterKey,
   elementalData,

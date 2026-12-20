@@ -1,5 +1,5 @@
 import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
-import { wengineAsset } from '@genshin-optimizer/zzz/assets'
+import { wengineAsset } from '@genshin-optimizer/zzz/assets/wengines'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import * as TheVault from '@genshin-optimizer/zzz/formula/meta/wengine/TheVault'
 import dm from '@genshin-optimizer/zzz/stats/wengine/TheVault'

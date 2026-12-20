@@ -4,7 +4,7 @@ import { isWengineKey } from '@genshin-optimizer/zzz/consts'
 import type { TeamConditional } from '@genshin-optimizer/zzz/db'
 import { useCharacterContext, useTeam } from '@genshin-optimizer/zzz/db-ui'
 import { WengineSheetDisplay } from '@genshin-optimizer/zzz/formula-ui'
-import { WengineAutocomplete } from '@genshin-optimizer/zzz/ui'
+import { WengineAutocomplete } from '@genshin-optimizer/zzz/ui/wengine'
 import { Box, Grid, Stack } from '@mui/material'
 import { useMemo, useState } from 'react'
 

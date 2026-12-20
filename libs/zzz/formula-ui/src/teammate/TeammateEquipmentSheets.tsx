@@ -4,10 +4,13 @@ import type {
   UISheetElement,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import { DocumentDisplay } from '@genshin-optimizer/game-opt/sheet-ui'
-import { discDefIcon, wengineAsset } from '@genshin-optimizer/zzz/assets'
+import { discDefIcon } from '@genshin-optimizer/zzz/assets/discs'
+import { wengineAsset } from '@genshin-optimizer/zzz/assets/wengines'
 import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
 import type { ICachedWengine } from '@genshin-optimizer/zzz/db'
-import { DiscSetName, WengineName, ZCard } from '@genshin-optimizer/zzz/ui'
+import { ZCard } from '@genshin-optimizer/zzz/ui/card'
+import { DiscSetName } from '@genshin-optimizer/zzz/ui/disc'
+import { WengineName } from '@genshin-optimizer/zzz/ui/wengine'
 import type { TypographyProps } from '@mui/material'
 import {
   Box,

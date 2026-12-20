@@ -1,5 +1,9 @@
 import { shallowCompareObj } from '@genshin-optimizer/common/util'
-import { type LiveImportPreview, slotAccount } from '@genshin-optimizer/zzz/db'
+import {
+  type LiveImportPreview,
+  loadLiveImport,
+  slotAccount,
+} from '@genshin-optimizer/zzz/db'
 import {
   createContext,
   type ReactNode,
@@ -13,8 +17,15 @@ import {
   useState,
 } from 'react'
 import { useDatabaseContext } from '../context'
-import { connectLiveImport, type LiveImportState } from './client'
-import { isLiveImportOrigin, type LiveDelta } from './wire'
+import type { LiveImportState } from './client'
+import { isLiveImportOrigin } from './origin'
+import type { LiveDelta } from './wire'
+
+let client: typeof import('./client.js') | undefined
+export async function loadLiveImportClient() {
+  const [module] = await Promise.all([import('./client.js'), loadLiveImport()])
+  client = module
+}
 
 // localStorage is origin-scoped. Keep the opt-in outside slot data and backups.
 const preference = 'zzzLiveImportEnabled'
@@ -61,6 +72,7 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
   const supported = isLiveImportOrigin(window.origin)
   const { database, databases } = useDatabaseContext()
   const [enabled, setEnabled] = useState(isLiveImportEnabled)
+  const [ready, setReady] = useState(!!client)
   const [state, setState] = useReducer(
     (previous: ImportState, next: ImportState) =>
       shallowCompareObj(previous, next) ? previous : next,
@@ -163,18 +175,33 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
   // Wait for the new slot's backup and cross-tab listeners before catching
   // up. The tab that initiated a swap can itself be on standby.
   useEffect(() => {
-    if (!enabled || !database.isActive()) return
+    if (!enabled || !ready || !database.isActive()) return
     // Backfill pre-index slots once before the socket delivers any inventory.
     for (const index of databases.keys())
       if (index + 1 !== database.dbIndex) slotAccount(index + 1, true)
     const current = latest.current()
     if (current.snapshot) receive(current)
-  }, [database, databases, enabled])
+  }, [database, databases, enabled, ready])
   useEffect(() => {
-    if (enabled) return connectLiveImport(window.origin, receive, receiveDelta)
-    receive({ status: 'connecting' })
-    return
-  }, [enabled])
+    if (!enabled) {
+      receive({ status: 'connecting' })
+      return
+    }
+    if (ready && client)
+      return client.connectLiveImport(window.origin, receive, receiveDelta)
+    let cancelled = false
+    loadLiveImportClient().then(
+      () => {
+        if (!cancelled) setReady(true)
+      },
+      () => {
+        if (!cancelled) receive({ status: 'disconnected' })
+      }
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [enabled, ready])
 
   const value = useMemo<LiveImportContextValue>(() => {
     function toggle(next: boolean) {

@@ -41,6 +41,10 @@ import {
   wengineSortConfigs,
   wengineSortMap,
 } from '@genshin-optimizer/zzz/ui/wengine'
+import {
+  WengineEditor,
+  WengineSelectionModal,
+} from '@genshin-optimizer/zzz/ui/wengine-modals'
 import AddIcon from '@mui/icons-material/Add'
 import ClearIcon from '@mui/icons-material/Clear'
 import {
@@ -54,7 +58,6 @@ import {
   useTheme,
 } from '@mui/material'
 import {
-  lazy,
   Suspense,
   useCallback,
   useDeferredValue,
@@ -68,16 +71,6 @@ import { useAddedWengine } from './useAddedWengine'
 import { useWengineMove } from './useWengineMove'
 import WengineFilter, { ownerFilter } from './WengineFilter'
 
-const WengineSelectionModal = lazy(() =>
-  import('./modals.js').then(({ WengineSelectionModal }) => ({
-    default: WengineSelectionModal,
-  }))
-)
-const WengineEditor = lazy(() =>
-  import('./modals.js').then(({ WengineEditor }) => ({
-    default: WengineEditor,
-  }))
-)
 const sortKeys = Object.keys(wengineSortMap)
 export default function PageWengine() {
   const compact = useMediaQuery(useTheme().breakpoints.down('sm'))

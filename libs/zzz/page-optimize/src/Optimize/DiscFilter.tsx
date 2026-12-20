@@ -13,7 +13,7 @@ import {
   OptConfigContext,
   useDatabaseContext,
 } from '@genshin-optimizer/zzz/db-ui'
-import { StatDisplay } from '@genshin-optimizer/zzz/ui'
+import { StatDisplay } from '@genshin-optimizer/zzz/ui/character'
 import { CardContent, Stack, Typography } from '@mui/material'
 import { Box } from '@mui/system'
 import { visuallyHidden } from '@mui/utils'

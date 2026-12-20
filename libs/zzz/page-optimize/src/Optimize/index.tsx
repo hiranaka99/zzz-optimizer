@@ -29,12 +29,12 @@ import {
   OptimizeRunner,
 } from '@genshin-optimizer/zzz/solver'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
+import { COMMAND_BAR_BOTTOM } from '@genshin-optimizer/zzz/ui/command-bar'
 import {
   BuildsSelector,
-  COMMAND_BAR_BOTTOM,
   defaultWorkerCount,
   WorkerSelector,
-} from '@genshin-optimizer/zzz/ui'
+} from '@genshin-optimizer/zzz/ui/components'
 import CloseIcon from '@mui/icons-material/Close'
 import ExpandLessIcon from '@mui/icons-material/ExpandLess'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'

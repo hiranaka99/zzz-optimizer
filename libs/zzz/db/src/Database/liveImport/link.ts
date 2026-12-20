@@ -8,6 +8,10 @@ import {
 export const linkKey = 'zzz_liveImport'
 export const idsKey = 'zzz_liveImport_ids'
 export const patchKey = (index: number) => `${idsKey}_${index}`
+export const removalKey = (index: number) => `${linkKey}_removed_${index}`
+// Independent of the rotating active-slot backup, which follows live edits.
+export const backupKey = (slot: number) => `zzzLiveImportBackup_${slot}`
+
 export type IdPatch = Record<string, string | null>
 const accountKey = (slot: number) => `zzz_slotAccount_${slot}`
 

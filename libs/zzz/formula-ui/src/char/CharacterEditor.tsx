@@ -11,17 +11,17 @@ import {
   useDatabaseContext,
   useInventoryLocked,
 } from '@genshin-optimizer/zzz/db-ui'
-import { potentialParams as potentials } from '@genshin-optimizer/zzz/stats'
+import { potential as potentials } from '@genshin-optimizer/zzz/stats/shared'
 import {
   CharacterCard,
   CharacterCompactMindscapeSelector,
   CoreDropdown,
   EquippedGrid,
-  LevelSelect,
-  PotentialSelect,
   SkillDropdown,
-  statHighlightScope,
-} from '@genshin-optimizer/zzz/ui'
+} from '@genshin-optimizer/zzz/ui/character'
+import { statHighlightScope } from '@genshin-optimizer/zzz/ui/highlight'
+import { LevelSelect } from '@genshin-optimizer/zzz/ui/level'
+import { PotentialSelect } from '@genshin-optimizer/zzz/ui/potential'
 import { Box, Button, CardContent, Typography } from '@mui/material'
 import type { TypographyVariant as Variant } from '@mui/material/styles'
 import { useCallback, useMemo } from 'react'

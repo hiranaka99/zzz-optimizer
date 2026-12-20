@@ -15,7 +15,7 @@ import {
   SetConditionalContext,
   SrcDstDisplayContext,
 } from '@genshin-optimizer/game-opt/sheet-ui'
-import { characterCircles } from '@genshin-optimizer/zzz/assets'
+import { characterCircles } from '@genshin-optimizer/zzz/assets/characters'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
 import type { Team } from '@genshin-optimizer/zzz/db'
@@ -39,8 +39,8 @@ import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import {
   CharacterName,
   CharacterSingleSelectionModal,
-  CommandBar,
-} from '@genshin-optimizer/zzz/ui'
+} from '@genshin-optimizer/zzz/ui/character'
+import { CommandBar } from '@genshin-optimizer/zzz/ui/command-bar'
 import CheckIcon from '@mui/icons-material/Check'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import {

@@ -1,6 +1,6 @@
 import { getUnitStr } from '@genshin-optimizer/common/util'
 import { type StatKey, statKeyTextMap } from '@genshin-optimizer/zzz/consts'
-import { getStatIcon } from '@genshin-optimizer/zzz/svgicons'
+import { getStatIcon } from '@genshin-optimizer/zzz/svgicons/stat'
 
 export function StatDisplay({
   statKey,

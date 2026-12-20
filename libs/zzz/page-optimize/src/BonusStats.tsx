@@ -28,7 +28,7 @@ import {
 } from '@genshin-optimizer/zzz/db-ui'
 import type { Attribute, Tag } from '@genshin-optimizer/zzz/formula'
 import { qtMap, TagDisplay } from '@genshin-optimizer/zzz/formula-ui'
-import { AttributeName, StatDisplay } from '@genshin-optimizer/zzz/ui'
+import { AttributeName, StatDisplay } from '@genshin-optimizer/zzz/ui/character'
 import {
   CheckBox,
   CheckBoxOutlineBlank,

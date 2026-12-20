@@ -4,7 +4,7 @@ import {
   toPercent,
 } from '@genshin-optimizer/common/util'
 import type { WengineSubStatKey } from '@genshin-optimizer/zzz/consts'
-import { StatIcon } from '@genshin-optimizer/zzz/svgicons'
+import { StatIcon } from '@genshin-optimizer/zzz/svgicons/stat'
 import { Typography } from '@mui/material'
 import { Box } from '@mui/system'
 import { StatDisplay } from '../Character/StatDisplay'

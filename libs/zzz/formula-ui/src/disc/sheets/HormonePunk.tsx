@@ -1,9 +1,9 @@
 import type { UISheet } from '@genshin-optimizer/game-opt/sheet-ui'
-import { discDefIcon } from '@genshin-optimizer/zzz/assets'
+import { discDefIcon } from '@genshin-optimizer/zzz/assets/discs'
 import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
 import * as HormonePunk from '@genshin-optimizer/zzz/formula/meta/disc/HormonePunk'
 import { tagToTagField, trans } from '../../util'
-import { Set2Display, Set4Display } from '../components'
+import { Set2Display, Set4Display } from '../components/SetDisplay'
 
 const key: DiscSetKey = 'HormonePunk'
 const [chg, ch] = trans('disc', key)

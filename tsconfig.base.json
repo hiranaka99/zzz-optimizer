@@ -149,6 +149,12 @@
       "@genshin-optimizer/zzz/schema": ["./libs/zzz/schema/src/index.ts"],
       "@genshin-optimizer/zzz/solver": ["./libs/zzz/solver/src/index.ts"],
       "@genshin-optimizer/zzz/stats": ["./libs/zzz/stats/src/index.ts"],
+      "@genshin-optimizer/zzz/stats/shared": [
+        "./libs/zzz/stats/src/sharedParams_gen.json"
+      ],
+      "@genshin-optimizer/zzz/stats/character": [
+        "./libs/zzz/stats/src/char.ts"
+      ],
       "@genshin-optimizer/zzz/stats/character-meta": [
         "./libs/zzz/stats/src/characterMeta.ts"
       ],
@@ -165,9 +171,27 @@
         "./libs/zzz/stats/src/mappedStats/wengine/maps/*.ts"
       ],
       "@genshin-optimizer/zzz/svgicons": ["./libs/zzz/svgicons/src/index.ts"],
-      "@genshin-optimizer/zzz/svgicons/element": ["./libs/zzz/svgicons/src/components/ElementIcon.tsx"],
+      "@genshin-optimizer/zzz/svgicons/stat": [
+        "./libs/zzz/svgicons/src/components/StatIcon.tsx"
+      ],
+      "@genshin-optimizer/zzz/svgicons/slot": [
+        "./libs/zzz/svgicons/src/components/SlotIcon.tsx"
+      ],
+      "@genshin-optimizer/zzz/svgicons/element": [
+        "./libs/zzz/svgicons/src/components/ElementIcon.tsx"
+      ],
       "@genshin-optimizer/zzz/theme": ["./libs/zzz/theme/src/index.ts"],
       "@genshin-optimizer/zzz/ui": ["./libs/zzz/ui/src/index.tsx"],
+      "@genshin-optimizer/zzz/ui/potential": [
+        "./libs/zzz/ui/src/PotentialSelect.tsx"
+      ],
+      "@genshin-optimizer/zzz/ui/level": ["./libs/zzz/ui/src/LevelSelect.tsx"],
+      "@genshin-optimizer/zzz/ui/highlight": [
+        "./libs/zzz/ui/src/context/StatHighlight.ts"
+      ],
+      "@genshin-optimizer/zzz/ui/components": [
+        "./libs/zzz/ui/src/Components/index.ts"
+      ],
       "@genshin-optimizer/zzz/ui/card": [
         "./libs/zzz/ui/src/Components/ZCard.tsx"
       ],
@@ -184,8 +208,15 @@
       "@genshin-optimizer/zzz/ui/disc-editor": [
         "./libs/zzz/ui/src/Disc/DiscEditor/index.tsx"
       ],
-      "@genshin-optimizer/zzz/ui/disc-swap": ["./libs/zzz/ui/src/Disc/DiscSwapModal.tsx"],
-      "@genshin-optimizer/zzz/ui/wengine-swap": ["./libs/zzz/ui/src/Wengine/WengineSwapModal.tsx"],
+      "@genshin-optimizer/zzz/ui/disc-swap": [
+        "./libs/zzz/ui/src/Disc/DiscSwapModal.tsx"
+      ],
+      "@genshin-optimizer/zzz/ui/wengine-modals": [
+        "./libs/zzz/ui/src/Wengine/lazy.ts"
+      ],
+      "@genshin-optimizer/zzz/ui/wengine-swap": [
+        "./libs/zzz/ui/src/Wengine/WengineSwapModal.tsx"
+      ],
       "@genshin-optimizer/zzz/ui/inventory-grid": [
         "./libs/zzz/ui/src/Components/InventoryGrid.tsx"
       ],

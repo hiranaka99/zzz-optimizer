@@ -6,7 +6,7 @@ import { LocalStorageUsageCard } from '@genshin-optimizer/common/react-util'
 import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { DatabaseProvider } from '@genshin-optimizer/zzz/db-ui'
 import { theme } from '@genshin-optimizer/zzz/theme'
-import { DatabaseCard } from '@genshin-optimizer/zzz/ui'
+import { DatabaseCard } from '@genshin-optimizer/zzz/ui/settings'
 import { ThemeProvider } from '@mui/material'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createInstance } from 'i18next'
@@ -80,7 +80,7 @@ it('confirms an upload without rewriting unchanged equipment or repeating its ba
   })
   const view = settings()
   fireEvent.click(screen.getAllByText('Upload')[0])
-  fireEvent.change(screen.getByRole('textbox'), {
+  fireEvent.change(await screen.findByRole('textbox'), {
     target: {
       value: JSON.stringify({
         ...db.exportZOOD(),
@@ -121,6 +121,7 @@ it('confirms an upload without rewriting unchanged equipment or repeating its ba
 it('previews large file uploads without placing the file in the paste box', async () => {
   settings()
   fireEvent.click(screen.getAllByText('Upload')[0])
+  await screen.findByRole('textbox')
   const file = new File(
     [
       JSON.stringify({

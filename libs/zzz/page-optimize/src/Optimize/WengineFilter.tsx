@@ -16,7 +16,7 @@ import {
   WengineSheetDisplay,
 } from '@genshin-optimizer/zzz/formula-ui'
 import { getWengineStat } from '@genshin-optimizer/zzz/stats/wengine'
-import { WengineToggle } from '@genshin-optimizer/zzz/ui'
+import { WengineToggle } from '@genshin-optimizer/zzz/ui/toggles'
 import type { IWengine } from '@genshin-optimizer/zzz/zood'
 import {
   Button,

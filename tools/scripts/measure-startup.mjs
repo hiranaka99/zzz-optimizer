@@ -151,6 +151,44 @@ if (process.argv.includes('--check')) {
         assert(!pattern.test(normalizePath(id)), `${message}: ${id} in ${file}`)
   }
   checkModules(
+    startup,
+    /\/zzz\/(?:db-ui\/src\/liveImport\/(?:client|wire)|db\/src\/(?:Database\/liveImport\/(?:reconciliation|snapshot|commit)|lib\/liveImport\/schema))\.ts$/,
+    'Live Import reached startup before opt-in'
+  )
+  checkModules(startup, /\/node_modules\/fflate\//, 'Eager backup codec')
+  function deferred(path) {
+    const chunk = [...chunks.values()].find(
+      (file) =>
+        file.isDynamicEntry &&
+        normalizePath(file.facadeModuleId ?? '').endsWith(path)
+    )
+    assert(chunk, `Missing lazy entry: ${path}`)
+    return staticImports([chunk.fileName])
+  }
+  deferred('/db-ui/src/liveImport/client.ts')
+  deferred('/db/src/Database/liveImport/reconciliation.ts')
+  deferred('/common/util/src/lib/gzip.ts')
+  const editor = deferred('/formula-ui/src/char/RosterEditor.tsx')
+  checkModules(
+    editor,
+    /\/zzz\/(?:formula-ui\/src\/disc\/sheets|formula\/src\/meta\/disc)\//,
+    'Drive Disc documents reached the roster editor'
+  )
+  checkModules(
+    routes.union(editor),
+    /\/(DiscSwapModal|WengineSwapModal|WengineEditor|WengineSelectionModal|DupModal|UploadCard)\.tsx$/,
+    'Unopened modal reached a route or roster editor'
+  )
+  for (const [first, second] of [
+    ['WengineEditor', 'WengineSelectionModal'],
+    ['WengineSelectionModal', 'WengineEditor'],
+  ])
+    checkModules(
+      deferred(`/ui/src/Wengine/${first}.tsx`),
+      new RegExp(`/${second}\\.tsx$`),
+      `${first} eagerly loads ${second}`
+    )
+  checkModules(
     chunks.keys(),
     /\/zzz\/stats\/src\/mappedStats\/(?:char\/|wengine\/)?index\.ts$/,
     'Bundled the full stat map registry'
@@ -319,9 +357,9 @@ if (process.argv.includes('--check')) {
     /\/zzz\/formula\/src\/meta\/(formulaCatalog|targetIndex|conditionalCatalog|(?:.*\/)?conditionals)\.ts$/,
     'Saved formula catalog loaded before validation'
   )
-  // Exact post-#124 byte counts from docs/zzz-performance.md.
-  assert(entrySize.bytes < 951_679, 'Startup raw byte budget exceeded')
-  assert(entrySize.gzip < 278_111, 'Startup gzip byte budget exceeded')
+  // Keep the entry below the post-#354 baseline even as routes grow.
+  assert(entrySize.bytes < 780_000, 'Startup raw byte budget exceeded')
+  assert(entrySize.gzip < 250_000, 'Startup gzip byte budget exceeded')
   const featuresIn = (files) =>
     new Set([...files].flatMap((file) => modulesByFile.get(file)))
   assert.deepEqual(

@@ -1,4 +1,3 @@
-import { useBoolState } from '@genshin-optimizer/common/react-util'
 import { CardThemed, ImgIcon, ModalWrapper } from '@genshin-optimizer/common/ui'
 import { shallowCompareObj } from '@genshin-optimizer/common/util'
 import { FieldDisplayList } from '@genshin-optimizer/game-opt/sheet-ui'
@@ -27,13 +26,13 @@ import {
   IconButton,
   Typography,
 } from '@mui/material'
-import { type JSX, useId, useState } from 'react'
+import { type JSX, Suspense, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LocationAutocomplete } from '../Character/LocationAutocomplete'
 import { StatDisplay } from '../Character/StatDisplay'
 import { type LevelDraft, LevelSelect, levelSelection } from '../LevelSelect'
+import { WengineSelectionModal } from './lazy'
 import { PhaseDropdown } from './PhaseDropdown'
-import { WengineSelectionModal } from './WengineSelectionModal'
 import { WengineSubstatDisplay } from './WengineSubstatDisplay'
 import {
   WengineName,
@@ -144,7 +143,7 @@ function WengineEditorBody({
     database.wengines.remove(saved.id)
   }
 
-  const [showModal, onShowModal, onHideModal] = useBoolState()
+  const [showModal, setShowModal] = useState<boolean>()
   const img = wengineAsset(key, 'icon')
   return (
     <ModalWrapper
@@ -169,14 +168,18 @@ function WengineEditorBody({
             : undefined
         }
       >
-        <WengineSelectionModal
-          show={showModal}
-          onHide={onHideModal}
-          onSelect={(k) => wengineDispatch({ key: k })}
-          // can only swap to a weapon of the same type
-          wengineTypeFilter={wengineStat.type}
-          phase={phase}
-        />
+        <Suspense fallback={null}>
+          {showModal !== undefined && (
+            <WengineSelectionModal
+              show={showModal}
+              onHide={() => setShowModal(false)}
+              onSelect={(k) => wengineDispatch({ key: k })}
+              // can only swap to a weapon of the same type
+              wengineTypeFilter={wengineStat.type}
+              phase={phase}
+            />
+          )}
+        </Suspense>
         <CardContent sx={onSave ? { overflowY: 'auto' } : undefined}>
           {wengineStat && (
             <Grid container spacing={1.5}>
@@ -267,7 +270,7 @@ function WengineEditorBody({
                   >
                     <Button
                       color="info"
-                      onClick={onShowModal}
+                      onClick={() => setShowModal(true)}
                       title={t('editor.change')}
                       sx={{
                         '&&': { color: 'common.black' },

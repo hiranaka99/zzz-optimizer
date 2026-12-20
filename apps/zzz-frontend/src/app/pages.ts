@@ -1,3 +1,4 @@
+import { loadBackupCodec } from '@genshin-optimizer/common/util'
 import { type ComponentType, lazy } from 'react'
 
 // React.lazy and speculative navigation share the browser's module cache.
@@ -6,7 +7,13 @@ const imports = {
   '/characters': () => import('@genshin-optimizer/zzz/page-characters'),
   '/discs': () => import('@genshin-optimizer/zzz/page-discs'),
   '/optimize': () => import('@genshin-optimizer/zzz/page-optimize'),
-  '/settings': () => import('@genshin-optimizer/zzz/page-settings'),
+  '/settings': async () => {
+    const [page] = await Promise.all([
+      import('@genshin-optimizer/zzz/page-settings'),
+      loadBackupCodec(),
+    ])
+    return page
+  },
   '/wengines': () => import('@genshin-optimizer/zzz/page-wengines'),
 }
 

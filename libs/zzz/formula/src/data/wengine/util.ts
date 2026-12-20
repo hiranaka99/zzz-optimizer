@@ -15,7 +15,7 @@ import {
 import {
   getWengineBaseStat,
   getWengineStat,
-} from '@genshin-optimizer/zzz/stats'
+} from '@genshin-optimizer/zzz/stats/wengine'
 import type { Tag, TagMapNodeEntries, TagMapNodeEntry } from '../util'
 import { own, ownBuff } from '../util'
 

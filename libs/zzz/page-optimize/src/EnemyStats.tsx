@@ -22,7 +22,7 @@ import {
 import type { Attribute, Tag } from '@genshin-optimizer/zzz/formula'
 import * as enemyMeta from '@genshin-optimizer/zzz/formula/meta/common/enemy'
 import { TagDisplay } from '@genshin-optimizer/zzz/formula-ui'
-import { AttributeName } from '@genshin-optimizer/zzz/ui'
+import { AttributeName } from '@genshin-optimizer/zzz/ui/character'
 import { DeleteForever } from '@mui/icons-material'
 import {
   Box,

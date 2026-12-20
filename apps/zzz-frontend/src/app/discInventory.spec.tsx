@@ -8,12 +8,14 @@ import PageDiscs from '@genshin-optimizer/zzz/page-discs'
 import PageWengine from '@genshin-optimizer/zzz/page-wengines'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import {
-  DiscEditor,
-  DiscEditorSnackbarProvider,
   DiscFilterDisplay,
   DiscInventory,
   useDiscFilterTotals,
-} from '@genshin-optimizer/zzz/ui'
+} from '@genshin-optimizer/zzz/ui/disc'
+import {
+  DiscEditor,
+  DiscEditorSnackbarProvider,
+} from '@genshin-optimizer/zzz/ui/disc-editor'
 import type { IDisc } from '@genshin-optimizer/zzz/zood'
 import { getContrastRatio, ThemeProvider } from '@mui/material'
 import {
@@ -332,6 +334,7 @@ it('opens an idle duplicate picker with one click and assigns the selected agent
   db.discs.set('copy', db.discs.get('spare')!)
   render(page(db, <PageDiscs />))
   fireEvent.click(screen.getByText('Duplicates'))
+  await screen.findByRole('dialog')
   const pickers = () =>
     screen.getAllByRole<HTMLInputElement>('combobox', {
       name: 'Characters Slot 4',

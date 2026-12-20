@@ -33,7 +33,26 @@ const loadSheets = teamSheetLoader(
   loadFormulaSheets
 )
 
+// Only full team views render Drive Disc conditions. Load their documents
+// alongside the rest of the team and invalidate any roster-only label map.
+const discs = sheetLoader(
+  async () => ({
+    default: (await import('./disc/sheets/index.js')).discUiSheets,
+  }),
+  onLoad
+)
+export const loadedDiscs = discs.sheets
+
 export function loadTeamSheets(
+  characterKeys: readonly CharacterKey[],
+  wengineKeys: readonly WengineKey[]
+) {
+  const members = loadMembers(characterKeys, wengineKeys)
+  const documents = discs.request('disc')
+  return documents ? Promise.all([members, documents]) : members
+}
+
+function loadMembers(
   characterKeys: readonly CharacterKey[],
   wengineKeys: readonly WengineKey[]
 ) {
@@ -63,7 +82,7 @@ export function readRosterSheets(
   characterKeys: readonly CharacterKey[],
   wengineKeys: readonly WengineKey[]
 ) {
-  const main = loadTeamSheets(characterKeys.slice(0, 1), [])
+  const main = loadMembers(characterKeys.slice(0, 1), [])
   const rest = loadFormulaSheets(characterKeys.slice(1), wengineKeys)
   if (main || rest) throw Promise.all([main, rest])
 }

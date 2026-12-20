@@ -2,18 +2,16 @@ import { compressToB64Gzip } from '@genshin-optimizer/common/util'
 import type { ZzzDatabase } from '../Database'
 import type { DataManager } from '../DataManager'
 import {
+  backupKey,
   header,
   type IdPatch,
   idsKey,
   type Link,
   linkKey,
   patchKey,
+  removalKey,
   withSlotAccount,
 } from './link'
-
-export const removalKey = (index: number) => `${linkKey}_removed_${index}`
-// Independent of the rotating active-slot backup, which follows live edits.
-export const backupKey = (slot: number) => `zzzLiveImportBackup_${slot}`
 
 // As in buildEquip, publish only after saving all changed rows. A character
 // can have a cache-only equipment change even when its stored skills match.

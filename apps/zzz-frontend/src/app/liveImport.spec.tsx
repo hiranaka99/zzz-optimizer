@@ -21,6 +21,7 @@ import {
   DatabaseProvider,
   LiveImportProvider,
   type LiveImportState,
+  loadLiveImportClient,
   useDatabaseContext,
   useLiveImport,
 } from '@genshin-optimizer/zzz/db-ui'
@@ -541,6 +542,7 @@ it.each([
 
 const i18n = createInstance()
 beforeAll(async () => {
+  await loadLiveImportClient()
   await i18n.init({
     lng: 'en',
     resources: { en: { ui, page_settings, discNames_gen, wengineNames_gen } },
@@ -1429,7 +1431,7 @@ it('withdraws a pending manual import when another tab enables the linked slot a
   click('Live Import')
   const before = activeDatabase().exportZOOD()
   fireEvent.click(screen.getAllByText('Upload')[0])
-  fireEvent.change(screen.getByRole('textbox'), {
+  fireEvent.change(await screen.findByRole('textbox'), {
     target: {
       value: JSON.stringify({ ...before, discs: before.discs?.slice(1) }),
     },

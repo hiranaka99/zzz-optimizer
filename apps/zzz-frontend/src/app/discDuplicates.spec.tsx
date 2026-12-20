@@ -53,7 +53,7 @@ const base: IDisc = {
   trash: false,
 }
 
-function openDuplicates(database: ZzzDatabase) {
+async function openDuplicates(database: ZzzDatabase) {
   render(
     <I18nextProvider i18n={i18n}>
       <ThemeProvider theme={theme}>
@@ -66,10 +66,10 @@ function openDuplicates(database: ZzzDatabase) {
     </I18nextProvider>
   )
   fireEvent.click(screen.getByRole('button', { name: 'Duplicates' }))
-  return within(screen.getByRole('dialog', { name: 'Duplicate discs' }))
+  return within(await screen.findByRole('dialog', { name: 'Duplicate discs' }))
 }
 
-it('shows each saved copy once with its own owner, lock, edit action and named stats', () => {
+it('shows each saved copy once with its own owner, lock, edit action and named stats', async () => {
   const db = new ZzzDatabase(1, createTestDBStorage())
   db.discs.set('first', base)
   db.discs.set('equipped', { ...base, location: 'Nicole', lock: true })
@@ -83,7 +83,7 @@ it('shows each saved copy once with its own owner, lock, edit action and named s
     level: 3,
     substats: [...base.substats, { key: 'pen', upgrades: 1 }],
   })
-  const modal = openDuplicates(db)
+  const modal = await openDuplicates(db)
   expect(
     modal.getByRole('heading', { name: /Astral Voice · Slot 4 · 3 copies/ })
   ).toBeTruthy()
@@ -119,10 +119,10 @@ it('shows each saved copy once with its own owner, lock, edit action and named s
   expect(screen.queryByRole('dialog')).toBeNull()
 })
 
-it('windows a large duplicate group while keeping the final copy reachable', () => {
+it('windows a large duplicate group while keeping the final copy reachable', async () => {
   const db = new ZzzDatabase(1, createTestDBStorage())
   for (let i = 0; i < 48; i++) db.discs.new(base)
-  const modal = openDuplicates(db)
+  const modal = await openDuplicates(db)
   expect(modal.getAllByRole('listitem').length).toBeLessThan(48)
   expect(modal.getByRole('heading', { name: 'Copy 1' })).toBeTruthy()
   const scroller = modal.getByRole('region', { name: 'Duplicate discs' })
@@ -131,11 +131,11 @@ it('windows a large duplicate group while keeping the final copy reachable', () 
   expect(modal.queryByRole('heading', { name: 'Copy 1' })).toBeNull()
 })
 
-it('keeps focus and tab neighbors mounted when scrolling to another duplicate group', () => {
+it('keeps focus and tab neighbors mounted when scrolling to another duplicate group', async () => {
   const db = new ZzzDatabase(1, createTestDBStorage())
   for (let i = 0; i < 30; i++) db.discs.new(base)
   for (let i = 0; i < 30; i++) db.discs.new({ ...base, setKey: 'SwingJazz' })
-  const modal = openDuplicates(db)
+  const modal = await openDuplicates(db)
   const edit = modal.getAllByRole('button', { name: 'Edit Disc' })[1]
   act(() => edit.focus())
   const scroller = modal.getByRole('region', { name: 'Duplicate discs' })
@@ -148,14 +148,14 @@ it('keeps focus and tab neighbors mounted when scrolling to another duplicate gr
   ).toBeTruthy()
 })
 
-it('merges comparison rows linked by partial substats and keeps unrelated groups separate', () => {
+it('merges comparison rows linked by partial substats and keeps unrelated groups separate', async () => {
   const db = new ZzzDatabase(1, createTestDBStorage())
   db.discs.set('first', base)
   db.discs.set('partial', { ...base, substats: base.substats.slice(0, 2) })
   db.discs.set('last', base)
   db.discs.set('other', { ...base, setKey: 'SwingJazz' })
   db.discs.set('otherCopy', { ...base, setKey: 'SwingJazz' })
-  const modal = openDuplicates(db)
+  const modal = await openDuplicates(db)
   expect(modal.getAllByRole('list')).toHaveLength(2)
   expect(
     modal.getByRole('heading', { name: /Astral Voice · Slot 4 · 3 copies/ })

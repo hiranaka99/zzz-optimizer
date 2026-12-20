@@ -6,7 +6,8 @@ import {
   type useDiscs,
   type useWengine,
 } from '@genshin-optimizer/zzz/db-ui'
-import { DiscSetName, WengineName } from '@genshin-optimizer/zzz/ui'
+import { DiscSetName } from '@genshin-optimizer/zzz/ui/disc'
+import { WengineName } from '@genshin-optimizer/zzz/ui/wengine'
 import { Box, Typography } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 

@@ -8,11 +8,11 @@ import {
 import { useCharacterContext } from '@genshin-optimizer/zzz/db-ui'
 import type { FormulaRef, Tag as ZzzTag } from '@genshin-optimizer/zzz/formula'
 import { listingJoinId, sameFormula } from '@genshin-optimizer/zzz/formula'
+import { ZCard } from '@genshin-optimizer/zzz/ui/card'
 import {
   statHighlightSx,
   statOverlaySx,
-  ZCard,
-} from '@genshin-optimizer/zzz/ui'
+} from '@genshin-optimizer/zzz/ui/highlight'
 import { ListItem } from '@mui/material'
 import { memo, useCallback, useMemo } from 'react'
 import type { CatalogJoinedRow } from '../catalogListing'

@@ -6,12 +6,14 @@ import {
 } from '@genshin-optimizer/common/util'
 import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
 import { DocumentDisplay } from '@genshin-optimizer/game-opt/sheet-ui'
-import { wengineAsset } from '@genshin-optimizer/zzz/assets'
+import { wengineAsset } from '@genshin-optimizer/zzz/assets/wengines'
 import {
   getWengineStat,
   getWengineStats,
 } from '@genshin-optimizer/zzz/stats/wengine'
-import { StatDisplay, WengineName, ZCard } from '@genshin-optimizer/zzz/ui'
+import { ZCard } from '@genshin-optimizer/zzz/ui/card'
+import { StatDisplay } from '@genshin-optimizer/zzz/ui/character'
+import { WengineName } from '@genshin-optimizer/zzz/ui/wengine'
 import type { IWengine } from '@genshin-optimizer/zzz/zood'
 import { Box, CardContent, CardHeader, Stack, Typography } from '@mui/material'
 import { readTeamSheets, wengineUiSheets } from '../../teamSheets'

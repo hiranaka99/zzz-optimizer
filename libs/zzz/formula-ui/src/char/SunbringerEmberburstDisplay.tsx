@@ -11,7 +11,10 @@ import {
   SetConditionalContext,
   TagFieldDisplay,
 } from '@genshin-optimizer/game-opt/sheet-ui'
-import { commonDefIcon, mindscapeDefIcon } from '@genshin-optimizer/zzz/assets'
+import {
+  commonDefIcon,
+  mindscapeDefIcon,
+} from '@genshin-optimizer/zzz/assets/common'
 import type { CharacterKey, SkillKey } from '@genshin-optimizer/zzz/consts'
 import { allSkillKeys } from '@genshin-optimizer/zzz/consts'
 import { useCharacterContext } from '@genshin-optimizer/zzz/db-ui'
