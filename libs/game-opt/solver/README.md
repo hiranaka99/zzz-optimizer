@@ -16,10 +16,14 @@ Dominance may override input order only when an unconditional objective
 gain survives rounding. Filter-only improvements, caps and zero multipliers
 can tie. The coordinator retains the original ranges when narrowing a group
 could change how fixed multipliers are applied to each slot.
+When several stats enter a fixed linear combination, dominance can compare
+their combined contribution without changing the columns used for scoring.
+Near a rounded tie, both candidates survive a trade between those stats.
 
 Workers receive shared graphs on demand and can return work to idle peers.
 Initialization sends a table of distinct candidate lists per slot. Batches
-reference these lists by index, with split and donated subsets sent inline.
+reference these lists by index. New subsets from deferred pruning, splitting
+and donations travel inline.
 Workers report a higher cutoff at the end of the current 16 ms slice.
 The coordinator throttles UI progress separately.
 Progress counts include skipped combinations. A successful search releases

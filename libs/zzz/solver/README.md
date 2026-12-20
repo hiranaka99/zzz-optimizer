@@ -3,8 +3,10 @@
 The ZZZ solver supplies the legal Drive Disc groups to the shared Game-opt solver.
 Grouped searches fold branches over the union of eligible items, share formula
 graphs across allocations with the same set bonuses, and dispatch groups in
-descending order of their score bounds. Before dispatch, each shared slot
-list is dominance-pruned once using the union's stat directions. Replacements
+descending order of their score bounds. The coordinator first checks stat
+filters over the eligible union. Each specialized graph determines which
+stats affect dominance. Shared slot lists reuse pruning decisions when the
+stat directions, linear projections and rounding margins agree. Replacements
 must belong to the same list. A weaker disc can still be required in another
 allocation. Workers can prune further after specializing a group. Unrestricted
 searches prune dominated candidates globally.

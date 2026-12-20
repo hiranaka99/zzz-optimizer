@@ -41,6 +41,41 @@ test('a maximum filter on the objective does not cancel the high-variance slot',
   expect(chunks.map((chunk) => chunk.upperBound)).toEqual([85, 1024])
 })
 
+test.each([
+  ['crit_', 0.5, 0.01],
+  ['crit_', 0.8, 0.01],
+  ['def', 1000, 10],
+  ['set', 2, 1],
+] as const)(
+  'a shared %s threshold at %s leaves the high-variance slot first',
+  (key, gate, roll) => {
+    const candidates = Array.from({ length: 6 }, (_, slot) =>
+      Array.from({ length: 14 }, (_, id) => ({
+        id,
+        score: slot === 4 ? id * 100 : id,
+        [key]:
+          key === 'set'
+            ? id % 2
+            : slot === 4
+              ? id * roll * 10
+              : (id % 7) * roll,
+      }))
+    )
+    const work = {
+      nodes: [sum(read({ q: 'score' }), cmpGE(read({ q: key }), gate, 5, 0))],
+      minimum: [0],
+      candidates,
+      count: buildCount(candidates),
+    }
+    const chunks = splitSubwork(work, new Worker({ ...work, topN: 14 }))
+    if (!Array.isArray(chunks)) throw new Error('expected multiple chunks')
+    expect(chunks.map((chunk) => chunk.candidates[4].length)).toEqual([
+      4, 4, 4, 2,
+    ])
+    expect(chunks.reduce((sum, chunk) => sum + chunk.count, 0)).toBe(work.count)
+  }
+)
+
 test('categorical gates split before continuous stats and an omitted flag means zero', () => {
   const candidates = Array.from({ length: 6 }, (_, slot) =>
     Array.from({ length: 12 }, (_, id) => ({
@@ -89,6 +124,47 @@ test('a child reuses untouched ranges and dominance when both stats stay increas
   const leaf = splitSubwork(chunks[0], worker)
   expect(leaf).toMatchObject({ count: work.count / 4 })
   expect(reads).toBe(0)
+})
+
+test('shared buckets reuse affine columns without mixing different fixed multipliers', () => {
+  let reads = 0
+  const shared = [1, 2, 3].map((id) => ({
+    id,
+    get x() {
+      ++reads
+      return id
+    },
+    y: 4 - id,
+  }))
+  const bonuses = [2, 2, 0.5].map((scale, id) => ({ id, scale }))
+  const nodes = [
+    sum(prod(read({ q: 'x' }), read({ q: 'scale' })), read({ q: 'y' })),
+  ]
+  const minimum = [0]
+  const worker = new Worker({
+    nodes,
+    minimum,
+    candidates: [shared, bonuses],
+    topN: 1,
+  })
+  function group(i: number) {
+    const leaf = splitSubwork(
+      {
+        nodes,
+        minimum,
+        count: shared.length,
+        candidates: [shared, [bonuses[i]]],
+      },
+      worker
+    )
+    if (Array.isArray(leaf)) throw new Error('expected a leaf')
+    return leaf.candidates[0].map((c) => c.id)
+  }
+  expect(group(0)).toEqual([3])
+  reads = 0
+  expect(group(1)).toEqual([3])
+  expect(reads).toBe(0)
+  expect(group(2)).toEqual([1])
 })
 
 test('shared buckets reuse comparisons until a different bonus changes stat directions', () => {
