@@ -8,6 +8,7 @@ import {
 import type { Tag } from '@genshin-optimizer/zzz/formula'
 import { useEffect, useMemo } from 'react'
 import { ResolvedOptTargetProvider } from '../hooks/useResolvedOptTarget'
+import { readRosterSheets } from '../teamSheets'
 import { CharacterEditorContent } from './CharacterEditor'
 import { CharCalcProvider } from './CharCalcProvider'
 
@@ -34,6 +35,7 @@ export function RosterEditor({
       <CharCalcProvider
         character={character}
         team={team}
+        readSheets={readRosterSheets}
         wengineId={character.equippedWengine}
         discIds={character.equippedDiscs}
       >

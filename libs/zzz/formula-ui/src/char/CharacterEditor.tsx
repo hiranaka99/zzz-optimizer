@@ -131,6 +131,7 @@ export function Content({ onClose }: { onClose?: () => void }) {
           >
             <CharacterCard
               characterKey={characterKey}
+              imagePriority="high"
               charCardConfig={charCardConfig}
             />
             <Box sx={{ px: 1 }}>

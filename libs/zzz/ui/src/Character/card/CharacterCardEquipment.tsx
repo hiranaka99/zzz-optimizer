@@ -1,4 +1,4 @@
-import { characterAsset } from '@genshin-optimizer/zzz/assets/characters'
+import { characterPortraits } from '@genshin-optimizer/zzz/assets/characters'
 import { commonDefImages } from '@genshin-optimizer/zzz/assets/common'
 import { discDefIcon } from '@genshin-optimizer/zzz/assets/discs'
 import type { CharacterKey, DiscSlotKey } from '@genshin-optimizer/zzz/consts'
@@ -79,7 +79,7 @@ export function CharacterCardEquipment({
         component="img"
         loading="lazy"
         decoding="async"
-        src={characterAsset(characterKey, 'full')}
+        src={characterPortraits[characterKey]}
         alt=""
         sx={{
           flexShrink: 1,

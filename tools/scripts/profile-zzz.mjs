@@ -14,6 +14,7 @@ import {
   maxedDevWengine,
   randomDevDisc,
 } from '@genshin-optimizer/zzz/db/devData'
+import { getWengineStat } from '@genshin-optimizer/zzz/stats/wengine'
 import { chromium } from 'playwright-core'
 import { checkInventory, profileScroll } from './disc-inventory.mjs'
 
@@ -262,9 +263,62 @@ const destinations = [
   ['/optimize', 'Basic Attack: Turbo Volt'],
 ]
 
+// Hold the first response until its independent sibling is requested. No
+// timing threshold or warm module cache can mask a sequential waterfall.
+async function checkRouteLoading(browser) {
+  const home = await createPage(browser, seed, 'en-US')
+  try {
+    const markdown = home.waitForRequest(/\/ReleaseMarkdown-[^/]+\.js$/)
+    await home.route('**/release/**', async (route) => {
+      await markdown
+      await route.fallback()
+    })
+    await home.goto(root, { waitUntil: 'domcontentloaded' })
+    await markdown
+    await ready(home, 'Release fixture')
+    const homeUrl = home.url()
+    for (const [hash, action] of [
+      ['/discs', 'hover'],
+      ['/settings', 'focus'],
+    ]) {
+      const tab = home.locator(`[role="tab"][href$="#${hash}"]`)
+      const request = home.waitForRequest((r) => r.resourceType() === 'script')
+      await tab[action]()
+      await request
+      assert.equal(home.url(), homeUrl)
+    }
+  } finally {
+    await home.context().close()
+  }
+  const editor = await createPage(browser, seed, 'en-US')
+  try {
+    const roster = editor.waitForRequest(/\/RosterEditor-[^/]+\.js$/)
+    await editor.route('**/ValidatedTeams-*.js', async (route) => {
+      await roster
+      await route.fallback()
+    })
+    const requests = new Set()
+    editor.on('request', (request) =>
+      requests.add(new URL(request.url()).pathname)
+    )
+    await editor.goto(`${root}#/characters/Anby`, {
+      waitUntil: 'domcontentloaded',
+    })
+    await roster
+    await editor.getByRole('button', { name: 'Delete Character' }).waitFor()
+    assert(
+      ![...requests].some((path) => /\/HellfireGears-[^/]+\.js$/.test(path)),
+      'Roster editor loaded W-Engine UI'
+    )
+  } finally {
+    await editor.context().close()
+  }
+}
+
 // Include dynamic imports that a static manifest walk can't see. Open each
 // destination in a new context so earlier routes don't warm its dependencies.
 async function measurePayload(browser) {
+  await checkRouteLoading(browser)
   const rows = {}
   for (const [hash, marker] of destinations) {
     const page = await createPage(browser, seed, 'en-US')
@@ -632,7 +686,11 @@ async function checkWorkspace(browser) {
   })
   const page = await createPage(browser, data, 'en-US')
   const loaded = new Set()
+  const formulaGroups = new Set()
   page.on('request', (request) => {
+    const group = /\/wengine-([a-z]+)-[^/]+\.js$/.exec(request.url())
+    if (group && allSpecialtyKeys.includes(group[1]))
+      formulaGroups.add(group[1])
     const sheet =
       /\/(HellfireGears|SteamOven|DemaraBatteryMarkII)-[^/]+\.js$/.exec(
         request.url()
@@ -664,10 +722,18 @@ async function checkWorkspace(browser) {
     await dialog.getByText('Hellfire Gears', { exact: true }).waitFor()
     await dialog.getByText('Steam Oven', { exact: true }).waitFor()
     assert.deepEqual(loaded, new Set(['HellfireGears', 'SteamOven']))
+    assert.deepEqual(
+      formulaGroups,
+      new Set([
+        getWengineStat('HellfireGears').type,
+        getWengineStat('SteamOven').type,
+      ])
+    )
     await dialog.getByRole('button', { name: 'Show all W-Engines' }).click()
     const extra = dialog.getByText('Demara Battery Mark II', { exact: true })
     await extra.waitFor()
     assert(loaded.has('DemaraBatteryMarkII'))
+    assert.deepEqual(formulaGroups, new Set(allSpecialtyKeys))
     await dialog
       .getByRole('button', { name: 'Show relevant W-Engines' })
       .click()

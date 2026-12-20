@@ -61,16 +61,24 @@ import {
 import { useTranslation } from 'react-i18next'
 import { useLocation, useMatch, useNavigate } from 'react-router-dom'
 
-const RosterEditor = lazy(() =>
-  import('@genshin-optimizer/zzz/formula-ui/roster-editor').then(
-    ({ RosterEditor }) => ({ default: RosterEditor })
-  )
-)
+const loadValidation = () =>
+  import('@genshin-optimizer/zzz/db-ui/validated-teams')
 const ValidatedTeams = lazy(() =>
-  import('@genshin-optimizer/zzz/db-ui/validated-teams').then(
-    ({ ValidatedTeams }) => ({ default: ValidatedTeams })
-  )
+  loadValidation().then(({ ValidatedTeams }) => ({ default: ValidatedTeams }))
 )
+const RosterEditor = lazy(async () => {
+  const [{ ValidatedTeams }, { RosterEditor }] = await Promise.all([
+    loadValidation(),
+    import('@genshin-optimizer/zzz/formula-ui/roster-editor'),
+  ])
+  return {
+    default: (props: React.ComponentProps<typeof RosterEditor>) => (
+      <ValidatedTeams>
+        <RosterEditor {...props} />
+      </ValidatedTeams>
+    ),
+  }
+})
 
 const numToShowMap = { xs: 3, sm: 6, md: 6, lg: 9, xl: 12 }
 const sortKeys = Object.keys(characterSortMap)
@@ -250,9 +258,7 @@ export default function PageCharacter() {
           characterKey={characterKey}
           onClose={closeEditor}
         >
-          <ValidatedTeams>
-            <RosterEditor characterKey={characterKey} onClose={closeEditor} />
-          </ValidatedTeams>
+          <RosterEditor characterKey={characterKey} onClose={closeEditor} />
         </CharacterEditorDialog>
       ) : database.needsFormulaValidation ? (
         <Suspense fallback={null}>
@@ -377,10 +383,17 @@ export default function PageCharacter() {
             },
           }}
         >
-          {charKeysToShow.map((charKey) => (
+          {charKeysToShow.map((charKey, index) => (
             <CharacterCard
               key={charKey}
               characterKey={charKey}
+              imagePriority={
+                index === 0
+                  ? 'high'
+                  : index < (numToShowMap[brPt] * 2) / 3
+                    ? 'auto'
+                    : undefined
+              }
               onClick={editCharacter}
             />
           ))}

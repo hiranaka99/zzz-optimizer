@@ -1,6 +1,6 @@
 import type { GeneralAutocompleteOption } from '@genshin-optimizer/common/ui'
 import { GeneralAutocomplete } from '@genshin-optimizer/common/ui'
-import { characterAsset } from '@genshin-optimizer/zzz/assets/characters'
+import { characterCircles } from '@genshin-optimizer/zzz/assets/characters'
 import type { CharacterKey, DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
 import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
@@ -246,7 +246,7 @@ function InventoryLocation({
       {locKey ? (
         <img
           alt=""
-          src={characterAsset(locKey, 'circle')}
+          src={characterCircles[locKey]}
           loading="lazy"
           decoding="async"
         />

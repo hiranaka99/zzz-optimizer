@@ -15,7 +15,7 @@ import {
   SetConditionalContext,
   SrcDstDisplayContext,
 } from '@genshin-optimizer/game-opt/sheet-ui'
-import { characterAsset } from '@genshin-optimizer/zzz/assets'
+import { characterCircles } from '@genshin-optimizer/zzz/assets'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
 import type { Team } from '@genshin-optimizer/zzz/db'
@@ -91,9 +91,7 @@ const SwitchCharacter = memo(function SwitchCharacter({
         size="small"
         color={getCharacterMeta(characterKey).attribute}
         onClick={onShow}
-        startIcon={
-          <ImgIcon size={1.75} src={characterAsset(characterKey, 'circle')} />
-        }
+        startIcon={<ImgIcon size={1.75} src={characterCircles[characterKey]} />}
         sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}
       >
         {t(characterKey)}

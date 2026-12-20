@@ -1,5 +1,5 @@
 import { ConditionalWrapper, ImgIcon } from '@genshin-optimizer/common/ui'
-import { characterAsset } from '@genshin-optimizer/zzz/assets/characters'
+import { characterCircles } from '@genshin-optimizer/zzz/assets/characters'
 import {
   commonDefIcon,
   rarityDefIcon,
@@ -36,12 +36,14 @@ export type CharCardConfigProps = {
 
 export const CharacterCard = memo(function CharacterCard({
   characterKey,
+  imagePriority,
   onClick,
   charCardConfig,
 }: {
   characterKey: CharacterKey
   onClick?: (characterKey: CharacterKey) => void
   charCardConfig?: CharCardConfigProps
+  imagePriority?: 'high' | 'auto'
 }) {
   const { t } = useTranslation(['page_characters', 'charNames_gen'])
   const name = t(`charNames_gen:${characterKey}`)
@@ -92,6 +94,7 @@ export const CharacterCard = memo(function CharacterCard({
         >
           <CharImage
             characterKey={characterKey}
+            imagePriority={imagePriority}
             characterStat={characterStat}
             charCardConfig={config}
           />
@@ -147,10 +150,11 @@ export function CompactCharacterCard({
         <Box sx={{ display: 'flex', alignItems: 'center', pl: 1 }}>
           <Box
             component="img"
-            loading="lazy"
+            loading="eager"
+            fetchPriority="high"
             decoding="async"
             alt=""
-            src={characterAsset(characterKey, 'circle')}
+            src={characterCircles[characterKey]}
             sx={(theme) => ({
               width: 64,
               height: 64,
@@ -174,11 +178,13 @@ export function CompactCharacterCard({
 
 function CharImage({
   characterKey,
+  imagePriority,
   characterStat,
   charCardConfig,
 }: {
   characterKey: CharacterKey
   characterStat: CharacterMeta
+  imagePriority?: 'high' | 'auto'
   charCardConfig: CharCardConfigProps
 }) {
   const { attribute, id } = characterStat
@@ -220,7 +226,8 @@ function CharImage({
         src={`${CHARACTER_IMAGE_URL_BASE}${id}.png`}
         alt=""
         component="img"
-        loading="lazy"
+        loading={imagePriority ? 'eager' : 'lazy'}
+        fetchPriority={imagePriority}
         decoding="async"
         sx={{
           width: charCardConfig.charImgWidth,

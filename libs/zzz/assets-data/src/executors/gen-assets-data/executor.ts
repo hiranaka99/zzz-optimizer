@@ -29,7 +29,6 @@ export type AssetData = {
     {
       full: string
       circle: string
-      trap: string
       select: string
       interknot: string
     }
@@ -75,7 +74,6 @@ const runExecutor: PromiseExecutor<GenAssetsDataExecutorSchema> = async (
       return {
         full: `IconRole${strKey}.png`,
         circle: `IconRoleCircle${strKey}.png`,
-        trap: `IconRoleGeneral${strKey}.png`,
         select: `IconRoleSelect${strKey}.png`,
         interknot: `IconInterKnotRole${interknot}.png`,
       }

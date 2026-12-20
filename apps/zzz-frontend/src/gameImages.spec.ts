@@ -12,7 +12,7 @@ async function buildImages(entry: string) {
       write: false,
       rolldownOptions: {
         input: resolve(__dirname, '../../../libs/zzz/assets/src', entry),
-        preserveEntrySignatures: 'strict',
+        preserveEntrySignatures: 'allow-extension',
       },
     },
   })
@@ -21,12 +21,20 @@ async function buildImages(entry: string) {
 }
 
 it('ships the agent picker artwork as external, transparent WebP at twice its display height', async () => {
-  const output = await buildImages('gen/chars/Anby/index.ts')
+  const output = await buildImages('gen/chars/select/index.ts')
   expect(output.some((file) => file.fileName.endsWith('.png'))).toBe(false)
-  const portrait = output.find((file) =>
-    /\/select-.*\.webp$/.test(file.fileName)
+  const images = output.filter((file) => file.fileName.endsWith('.webp'))
+  expect(images.every((file) => /\/select-.*\.webp$/.test(file.fileName))).toBe(
+    true
+  )
+  const portrait = images.find(
+    (file) =>
+      file.type === 'asset' &&
+      file.originalFileNames.some((name) => name.endsWith('/Anby/select.png'))
   )
   if (portrait?.type !== 'asset') throw new Error('Missing selection portrait')
+  // This portrait was 19 KiB at quality 90. Keep the 2x asset under 16 KiB.
+  expect(portrait.source.length).toBeLessThan(16 * 1024)
   expect(await sharp(portrait.source).metadata()).toMatchObject({
     format: 'webp',
     width: 246,
@@ -39,6 +47,25 @@ it('ships the agent picker artwork as external, transparent WebP at twice its di
         file.type === 'chunk' && file.code.includes(basename(portrait.fileName))
     )
   ).toBe(true)
+})
+
+it('ships only 2x thumbnails for 80px W-Engine row artwork', async () => {
+  const output = await buildImages('wengineThumbnails.mts')
+  const thumbnails = output.filter((file) => file.fileName.endsWith('.webp'))
+  expect(thumbnails.length).toBeGreaterThan(0)
+  for (const thumbnail of thumbnails) {
+    if (thumbnail.type !== 'asset') throw new Error('Missing thumbnail')
+    const original = thumbnail.originalFileNames[0].split('?')[0]
+    const { height } = await sharp(
+      resolve(__dirname, '..', original)
+    ).metadata()
+    // Older icons can be smaller than 2x and must not be upscaled.
+    expect(await sharp(thumbnail.source).metadata()).toMatchObject({
+      format: 'webp',
+      height: Math.min(160, height),
+      width: Math.min(160, height),
+    })
+  }
 })
 
 it('keeps build machine paths out of the image manifest', async () => {

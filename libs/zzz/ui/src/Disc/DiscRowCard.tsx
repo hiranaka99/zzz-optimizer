@@ -25,6 +25,7 @@ export { DISC_ROW_CARD_HEIGHT_PX } from '../Components/InventoryStyles'
 
 export const DiscRowCard = memo(function DiscRowCard({
   disc,
+  imagePriority,
   locked,
   onEdit,
   onMove,
@@ -32,6 +33,7 @@ export const DiscRowCard = memo(function DiscRowCard({
 }: {
   disc: ICachedDisc
   locked: boolean
+  imagePriority?: 'high' | 'auto'
   onEdit?: ((id: string) => void) | undefined
   onMove: (discId: string, location: LocationKey) => void
   labels: DiscInventoryLabels
@@ -44,7 +46,13 @@ export const DiscRowCard = memo(function DiscRowCard({
   return (
     <div className={`inventory-card disc-row ${rarityColor[rarity]}`}>
       <div className="art">
-        <img alt="" src={discDefIcon(setKey)} loading="lazy" decoding="async" />
+        <img
+          alt=""
+          src={discDefIcon(setKey)}
+          loading={imagePriority ? 'eager' : 'lazy'}
+          fetchPriority={imagePriority}
+          decoding="async"
+        />
         <span className="level">
           <span style={visuallyHidden}>{labels.level} </span>
           {level}

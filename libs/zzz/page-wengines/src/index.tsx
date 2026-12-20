@@ -537,8 +537,9 @@ export default function PageWengine() {
           }}
           target={addition.target}
           cardHeight={WENGINE_ROW_CARD_HEIGHT_PX}
-          renderCard={(wengine) => (
+          renderCard={(wengine, imagePriority) => (
             <WengineRowCard
+              imagePriority={imagePriority}
               wengine={wengine}
               locked={inventoryLocked}
               labels={labels}

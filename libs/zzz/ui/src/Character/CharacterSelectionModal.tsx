@@ -4,7 +4,7 @@ import {
   SortByButton,
   SqBadge,
 } from '@genshin-optimizer/common/ui'
-import { characterAsset } from '@genshin-optimizer/zzz/assets/characters'
+import { characterSelections } from '@genshin-optimizer/zzz/assets/characters'
 import {
   factionDefIcon,
   rarityDefIcon,
@@ -366,7 +366,7 @@ function SelectionCard({
               decoding="async"
               alt=""
               sx={{ width: '100%', aspectRatio: '256 / 250' }}
-              src={characterAsset(characterKey, 'select')}
+              src={characterSelections[characterKey]}
             />
           ) : (
             <Block sx={{ fontSize: '100px', maxWidth: '100%' }} />
