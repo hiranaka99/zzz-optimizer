@@ -1,6 +1,17 @@
 import { compileTagMapKeys, compileTagMapValues } from '../tag'
-import { Calculator } from './calc'
-import { constant, read } from './construction'
+import { type CalcResult, Calculator } from './calc'
+import {
+  cmpGE,
+  constant,
+  lookup,
+  max,
+  min,
+  prod,
+  read,
+  sum,
+  sumfrac,
+} from './construction'
+import type { AnyNode } from './type'
 
 const keys = compileTagMapKeys([
   { category: 'cat1', values: new Set([...Array(4)].map((_, i) => `val${i}`)) },
@@ -9,6 +20,37 @@ const keys = compileTagMapKeys([
 ])
 
 describe('Calculator', () => {
+  it('passes only the selected branch to metadata and keeps arithmetic identities', () => {
+    type Operand = CalcResult<number | string, unknown[]>
+    class Trace extends Calculator<unknown[]> {
+      override computeMeta(
+        _n: AnyNode,
+        _val: number | string,
+        x: Operand | Operand[],
+        br: Operand[]
+      ) {
+        return [
+          Array.isArray(x) ? x.map((v) => v?.val) : x.val,
+          ...br.map((v) => v.val),
+        ]
+      }
+    }
+    const calc = new Trace(keys)
+    const choice = lookup('b', {
+      a: read({ missing: 'tag' }),
+      b: sum(2, prod(3, 4)),
+    })
+    expect(calc.compute(choice)).toEqual({ val: 14, meta: [14, 'b'] })
+    expect(calc.compute(cmpGE(2, 3, 9, sumfrac(3, 1))).meta).toEqual([
+      0.75, 2, 3,
+    ])
+    expect(calc.compute(min()).val).toBe(Number.POSITIVE_INFINITY)
+    expect(calc.compute(max()).val).toBe(Number.NEGATIVE_INFINITY)
+    expect(calc.compute(min(0, -0)).val).toBe(-0)
+    expect(calc.compute(max(1, Number.NaN)).val).toBeNaN()
+    expect(calc.compute(sum()).val).toBe(0)
+    expect(calc.compute(prod()).val).toBe(1)
+  })
   it('shares a compiled catalog while isolating team entries and results', () => {
     const tag = { cat1: 'val1' }
     const catalog = compileTagMapValues(keys, [{ tag, value: constant(5) }])

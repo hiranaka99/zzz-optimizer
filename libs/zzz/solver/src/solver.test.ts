@@ -73,6 +73,54 @@ const engine: ICachedWengine = {
   lock: false,
 }
 
+test('scores candidate equipment from an empty build like the equipped sheet', async () => {
+  const key = 'Anby'
+  const wengines: ICachedWengine[] = [
+    engine,
+    { ...engine, id: 'oven', key: 'SteamOven', level: 1, modification: 0 },
+  ]
+  await loadFormulaSheets(
+    [key],
+    wengines.map((w) => w.key)
+  )
+  const discs = allDiscSlotKeys.map((slot) =>
+    disc(slot, slot === '5' || slot === '6' ? 'HormonePunk' : 'SwingJazz')
+  )
+  const view = (weapon?: ICachedWengine) =>
+    zzzCalculatorWithEntries([
+      ...teamData([key]),
+      ...withMember(
+        key,
+        ...charTagMapNodeEntries(initialCharacterData(key)),
+        ...wengineTagMapNodeEntries(weapon),
+        ...discsToTagMapNodeEntries(weapon ? discs : [])
+      ),
+    ])
+  const cfg = createOptimizeConfig({
+    characterKey: key,
+    calc: view(),
+    frames: [{ tag: own.final.atk.tag, multiplier: 1 }],
+    allowRainbow: true,
+    setFilter2: [],
+    setFilter4: [],
+    statFilters: [],
+    wengines,
+    discsBySlot: objKeyMap(allDiscSlotKeys, (slot) =>
+      discs.filter((d) => d.slotKey === slot)
+    ),
+    numWorkers: 1,
+    numOfBuilds: 2,
+    setProgress: () => {},
+  })
+  const results = await new Solver(cfg!).results
+  for (const weapon of wengines) {
+    const sheet = view(weapon).withTag({ src: key, dst: key })
+    expect(results.find((r) => r.ids[0] === weapon.id)?.value).toBeCloseTo(
+      sheet.compute(own.final.atk).val
+    )
+  }
+})
+
 const filters: Parameters<typeof getEligibleEquipment>[1] = {
   levelLow: 12,
   levelHigh: 15,

@@ -33,7 +33,12 @@ import {
   type ICachedWengine,
   StatFilterTagToTag,
 } from '@genshin-optimizer/zzz/db'
-import { type Calculator, Read, type Tag } from '@genshin-optimizer/zzz/formula'
+import {
+  type Calculator,
+  calculatorForCandidates,
+  Read,
+  type Tag,
+} from '@genshin-optimizer/zzz/formula'
 import { missingDiscSlot } from './eligibility'
 import { rainbowFilter } from './filters'
 
@@ -73,7 +78,7 @@ const lastFormula = new WeakMap<
 function buildDetachedSolverBase(
   {
     characterKey,
-    calc,
+    calc: teamCalc,
     frames,
     statFilters,
     setFilter2,
@@ -84,6 +89,7 @@ function buildDetachedSolverBase(
   >,
   grouped: boolean
 ): DetachedSolverBase {
+  const calc = calculatorForCandidates(teamCalc, characterKey)
   const key = JSON.stringify([
     characterKey,
     frames,
