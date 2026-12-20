@@ -40,7 +40,9 @@ import { rainbowFilter } from './filters'
 import {
   type CreateSolverConfigArgs,
   createOptimizeConfig,
+  createOptimizeRequest,
   getEligibleEquipment,
+  OptimizeRunner,
 } from './index'
 
 beforeEach(() => {
@@ -362,6 +364,29 @@ test('4+2 allocations keep all eligible choices in W-Engine and slot order', asy
   const builds = await solver.results
   expect(new Set(builds.map((b) => b.ids.join())).size).toBe(6)
   expect(solver.progress).toMatchObject({ total: 6, remaining: 0, computed: 6 })
+
+  // Both set modes admit the same six builds here. Reuse the coordinator
+  // across modes and worker counts, including both identical engine copies.
+  const runner = new OptimizeRunner()
+  try {
+    for (const allowRainbow of [false, true]) {
+      let progress: Progress | undefined
+      const request = createOptimizeRequest({
+        ...args,
+        allowRainbow,
+        numWorkers: allowRainbow ? 1 : 2,
+      })
+      const results = await runner.run(request, (update) => {
+        progress = update
+      })
+      expect(results).toEqual(builds)
+      const reference = allowRainbow ? new Solver(unrestricted!) : solver
+      await reference.results
+      expect(progress).toEqual(reference.progress)
+    }
+  } finally {
+    runner.terminate()
+  }
 })
 
 test('empty allocations contribute neither builds nor progress', async () => {
