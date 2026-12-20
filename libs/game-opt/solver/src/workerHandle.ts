@@ -1,4 +1,6 @@
-import type { BuildResult, Progress, Work } from './common.js'
+import type { NumTagFree } from '@genshin-optimizer/pando/engine'
+import type { BuildResult, Progress } from './common.js'
+import type { QueuedWork } from './dispatch.js'
 import { Worker, type WorkerConfig } from './worker.js'
 
 declare function postMessage(res: Response): void
@@ -11,13 +13,17 @@ export type InitMsg = { ty: 'init' } & WorkerConfig
 /** update opt target threshold */
 export type ConfigMsg = { ty: 'config'; threshold: number }
 /** submitting works */
-export type AddWorkMsg = { ty: 'add'; works: Work[] }
+export type AddWorkMsg = {
+  ty: 'add'
+  works: QueuedWork[]
+  graphs?: Map<number, NumTagFree[]>
+}
 /** Ask for work above a target share. An empty add also acknowledges the request. */
 export type ReqWorkMsg = { ty: 'work?'; maxKeep: number }
 /** progress report */
 export type ProgressMsg = {
   ty: 'progress'
-  builds: BuildResult[]
+  builds?: BuildResult[]
   idle: boolean
 } & Progress
 /** error message */
@@ -36,7 +42,7 @@ let worker: Worker
 async function processMsg(msg: Command): Promise<Response | undefined> {
   switch (msg.ty) {
     case 'init':
-      if (worker) throw new Error('already initialized')
+      if (running) throw new Error('worker is busy')
       worker = new Worker(msg)
       return { ty: 'progress', idle: true, ...worker.resetProgress() } // ready
     case 'config':
@@ -45,17 +51,19 @@ async function processMsg(msg: Command): Promise<Response | undefined> {
     case 'work?':
       return { ty: 'add', works: worker.steal(msg.maxKeep) }
     case 'add':
-      worker.add(msg.works)
+      worker.add(msg.works, msg.graphs)
       return processAllWorks()
   }
 }
 
 const sliceMs = 16
+const progressMs = 100
 let running = false
 async function processAllWorks(): Promise<Response | undefined> {
   if (running) return // only one runner at a time
   running = true
   let channel: MessageChannel | undefined
+  let nextReport = 0
   try {
     while (worker.hasWork()) {
       const deadline = performance.now() + sliceMs
@@ -63,7 +71,11 @@ async function processAllWorks(): Promise<Response | undefined> {
         worker.compute()
       } while (worker.hasWork() && performance.now() < deadline)
       if (!worker.hasWork()) break
-      postMessage({ ty: 'progress', idle: false, ...worker.resetProgress() })
+      const now = performance.now()
+      if (now >= nextReport) {
+        postMessage({ ty: 'progress', idle: false, ...worker.resetProgress() })
+        nextReport = now + progressMs
+      }
 
       // Let config and steal messages run without the nested timer clamp.
       const { port1, port2 } = (channel ??= new MessageChannel())
