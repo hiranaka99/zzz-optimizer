@@ -67,6 +67,16 @@ const multiplier = cmpGT(
 const supportedMultiplier = cmpEq(missingPromeiaConversion, 0, multiplier)
 // Keep the stored agent's ATK, AP, level, DMG bonuses and PEN together.
 // Velina resolves the hit with her own Anomaly modifiers, including Tea Party.
+// 3.4 captures (#272) confirm this. In Run B, Roxy alone built and triggered
+// Windswept, and Velina's Sweeping Abloom matched Roxy's ATK, AP and PEN Ratio
+// with Velina's Tea Party and Joyau Dore bonuses, not Velina's stats. Both runs
+// shows the hit reuses the Windswept's damage base: Roxy's AP at buildup, before
+// Joyau Dore's squad AP at two stacks. Not modelled: this sheet reads the
+// contributor's current AP, so that squad AP raises both hits. Unmeasured:
+// mixed contributor weights, unequal levels, and Condensed or Ultimate
+// triggers on another agent's Windswept.
+// https://github.com/hiranaka99/zzz-optimizer/issues/272#issuecomment-7891257035
+// https://github.com/hiranaka99/zzz-optimizer/issues/272#issuecomment-7891334213
 const base = prod(
   hitDmgMult(tag(multiplier, { src: 'Velina' })),
   own.final.atk,

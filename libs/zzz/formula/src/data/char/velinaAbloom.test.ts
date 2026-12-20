@@ -11,6 +11,7 @@ import {
   ownBuff,
   teamData,
   toTag,
+  wengineTagMapNodeEntries,
   withMember,
   zzzCalculatorWithEntries,
 } from '../..'
@@ -18,7 +19,7 @@ import {
 beforeAll(async () => {
   await loadFormulaSheets(
     ['Velina', 'Piper', 'Vivian', 'Roxy', 'Severian', 'Promeia'],
-    []
+    ['JoyauDore']
   )
 })
 
@@ -35,6 +36,7 @@ function squad({
   tint = 0,
   otherAbloom = false,
   mastery = 0,
+  joyauDoreStacks = undefined as number | undefined,
 } = {}) {
   const members: CharacterKey[] = ['Velina', ...mates]
   const select = conditionalEntries('Velina', 'Velina', null)
@@ -57,6 +59,14 @@ function squad({
           mindscape: key === 'Velina' ? mindscape : 0,
         }),
         ...(key === 'Promeia' ? [ownBuff.initial.anomMas.add(mastery)] : []),
+        ...(joyauDoreStacks !== undefined && key === 'Velina'
+          ? wengineTagMapNodeEntries({
+              key: 'JoyauDore',
+              level: 60,
+              modification: 5,
+              phase: 1,
+            })
+          : []),
         // Isolate a second attacker's Wind Abloom. Vivian's own five listed
         // attributes don't include Wind, so supply a fixed share for this control.
         ...(otherAbloom && key === 'Velina'
@@ -80,6 +90,11 @@ function squad({
     select('exSpecialAtk', live),
     select('previousWindsweptSeconds', seconds),
     select('chromaticTint', tint),
+    conditionalEntries(
+      'JoyauDore',
+      'Velina',
+      null
+    )('windExSpecialUsed', joyauDoreStacks ?? 0),
     ...(mates.includes('Vivian')
       ? [conditionalEntries('Vivian', 'Vivian', null)('abloom', 1)]
       : []),
@@ -273,4 +288,25 @@ it('resolves the selected Wind buildup independently of who set Windswept', () =
   expect(
     third.abloom! / third.damage('anomalyDmgInst', 'Severian')!
   ).toBeCloseTo(0.255, 8)
+})
+
+// #272 Run B, CNPRODWin3.4.0_R21395382: Roxy alone built and triggered a
+// 33,325 Windswept. Velina's Sweeping Cyclone then dealt 8,430 Abloom with
+// Tea Party (+10%) and two W1 Joyau Dore stacks (+7% each), but without her
+// own DMG bonuses. The capture fixes the ratio, not either absolute hit.
+// https://github.com/hiranaka99/zzz-optimizer/issues/272#issuecomment-7891334213
+it('applies only Velina’s Abloom modifiers to Roxy’s captured Windswept', () => {
+  const run = squad({
+    mates: ['Roxy'],
+    windswept: ['Roxy'],
+    event: 2,
+    contributor: 'Roxy',
+    joyauDoreStacks: 2,
+  })
+  const windswept = run.damage('anomalyDmgInst', 'Roxy')!
+  expect(run.abloom! / windswept).toBeCloseTo(
+    (2.55 / 12.5) * (1 + 0.1 + 2 * 0.07),
+    8
+  )
+  expect(Math.round((33_325 * run.abloom!) / windswept)).toBe(8_430)
 })
