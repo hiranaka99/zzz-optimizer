@@ -1,9 +1,7 @@
 import {
-  liveAgent as agent,
-  liveDisc as disc,
   liveSnapshot as snapshot,
-  uniqueEquipment,
-  liveWengine as wengine,
+  validatedDelta,
+  validatedSnapshot,
 } from '@genshin-optimizer/zzz/db'
 import { z } from 'zod'
 
@@ -31,9 +29,6 @@ export function isLocalLiveImportOrigin(origin: string) {
 }
 const text = z.string().regex(/\S/)
 const { seq, account: verified } = snapshot.shape
-const { id: discId } = disc.shape
-const { id: wengineId } = wengine.shape
-const { id: key } = agent.shape
 const version = { protocolVersion: z.literal(1) }
 const run = { ...version, runId: text }
 const capture = { ...run, captureSession: seq }
@@ -46,46 +41,6 @@ const unverifiable = z.strictObject({
   ]),
   message: text,
 })
-
-const inventory = { ...capture, seq, account: verified }
-
-function section<T extends z.ZodType<{ id: string }>>(
-  item: T,
-  id: z.ZodString
-) {
-  return z
-    .strictObject({
-      upsert: z.array(item).optional(),
-      remove: z.array(id).optional(),
-    })
-    .refine(
-      ({ upsert = [], remove = [] }) =>
-        new Set([...upsert.map((i) => i.id), ...remove]).size ===
-        upsert.length + remove.length
-    )
-    .optional()
-}
-const delta = z
-  .strictObject({
-    ...inventory,
-    type: z.literal('delta'),
-    baseSeq: seq,
-    discs: section(disc, discId),
-    wengines: section(wengine, wengineId),
-    agents: section(agent, key),
-  })
-  .refine(
-    (d) =>
-      d.seq === d.baseSeq + 1 &&
-      [d.discs, d.wengines, d.agents].some(
-        (s) => s?.upsert?.length || s?.remove?.length
-      ) &&
-      uniqueEquipment({
-        discs: d.discs?.upsert ?? [],
-        wengines: d.wengines?.upsert ?? [],
-      })
-  )
-export type LiveDelta = z.infer<typeof delta>
 
 const status = {
   ...capture,
@@ -154,8 +109,8 @@ const serverMessage = z.discriminatedUnion('type', [
       requiresNewLogin: z.literal(true),
     }),
   ]),
-  snapshot,
-  delta,
+  validatedSnapshot,
+  validatedDelta,
   z.strictObject({ ...version, type: z.literal('pong'), id: text.optional() }),
   z
     .strictObject({
@@ -175,6 +130,7 @@ const serverMessage = z.discriminatedUnion('type', [
     .refine((e) => e.fatal || e.closeCode === undefined),
 ])
 type ServerMessage = z.infer<typeof serverMessage>
+export type LiveDelta = Extract<ServerMessage, { type: 'delta' }>
 export type CaptureStatus = Extract<ServerMessage, { type: 'status' }>
 
 // Use the protocol's close codes for failed frames.

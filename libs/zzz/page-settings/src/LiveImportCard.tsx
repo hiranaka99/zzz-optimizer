@@ -22,7 +22,7 @@ import {
   Switch,
   Typography,
 } from '@mui/material'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { GearMatches } from './GearMatches'
 
@@ -37,8 +37,10 @@ export function LiveImportCard() {
     activeOrigin,
     snapshot,
     linkedSlot,
+    liveAccountId,
     problem,
   } = useLiveImport()
+  const accountId = snapshot?.account.id ?? liveAccountId
   const { database } = useDatabaseContext()
   const { name } = useDataEntryBase(database.dbMeta)
   return (
@@ -76,15 +78,15 @@ export function LiveImportCard() {
           {t('liveImport.getFetcher')}
           <OpenInNewIcon fontSize="inherit" />
         </Link>
-        {snapshot && (
+        {accountId && (
           <Stack spacing={1} sx={{ mt: 1, overflowWrap: 'anywhere' }}>
             <Typography variant="subtitle1">
-              {t('liveImport.verified', { account: snapshot.account.id })}{' '}
+              {t('liveImport.verified', { account: accountId })}{' '}
               {status !== 'paused' && (
                 <>→ {t('liveImport.slot', { slot: database.dbIndex, name })}</>
               )}
             </Typography>
-            {status === 'reviewRequired' && (
+            {status === 'reviewRequired' && snapshot && (
               <Review
                 key={`${database.dbIndex}:${snapshot.account.id}`}
                 snapshot={snapshot}
@@ -191,44 +193,16 @@ function Review({
       </>
     )
   const { review } = pending
-  function gearSummary(label: string, matches: LiveImportMatch[]) {
-    return (
-      <Trans
-        t={t}
-        i18nKey="liveImport.gear"
-        values={{
-          label,
-          added: matches.filter((m) => m.decision.kind === 'separate').length,
-          matched: matches.filter((m) => m.decision.kind === 'match').length,
-          pending: matches.filter((m) => m.decision.kind === 'unresolved')
-            .length,
-        }}
-      />
-    )
-  }
   return (
     <CardThemed bgt="dark">
       <CardContent>
         <Stack spacing={1} sx={{ fontVariantNumeric: 'tabular-nums' }}>
-          <Typography>
-            <Trans
-              t={t}
-              i18nKey="liveImport.agents"
-              values={{
-                added: review.agents.filter((a) => a.action === 'add').length,
-                updated: review.agents.filter((a) => a.action === 'update')
-                  .length,
-                unchanged: review.agents.filter((a) => a.action === 'unchanged')
-                  .length,
-              }}
-            />
-          </Typography>
-          <Typography>
-            {gearSummary(t('liveImport.discs'), review.discs)}
-          </Typography>
-          <Typography>
-            {gearSummary(t('liveImport.wengines'), review.wengines)}
-          </Typography>
+          <AgentSummary agents={review.agents} />
+          <GearSummary label={t('liveImport.discs')} matches={review.discs} />
+          <GearSummary
+            label={t('liveImport.wengines')}
+            matches={review.wengines}
+          />
           <Typography variant="body2" color="text.secondary">
             {t('liveImport.preserve')}
           </Typography>
@@ -260,6 +234,49 @@ function Review({
         </Stack>
       </CardContent>
     </CardThemed>
+  )
+}
+
+function AgentSummary({ agents }: { agents: LiveImportPreview['agents'] }) {
+  const { t } = useTranslation('page_settings')
+  const values = useMemo(() => {
+    const counts = { add: 0, update: 0, unchanged: 0 }
+    for (const { action } of agents) counts[action]++
+    return {
+      added: counts.add,
+      updated: counts.update,
+      unchanged: counts.unchanged,
+    }
+  }, [agents])
+  return (
+    <Typography>
+      <Trans t={t} i18nKey="liveImport.agents" values={values} />
+    </Typography>
+  )
+}
+
+function GearSummary({
+  label,
+  matches,
+}: {
+  label: string
+  matches: LiveImportMatch[]
+}) {
+  const { t } = useTranslation('page_settings')
+  const values = useMemo(() => {
+    const counts = { separate: 0, match: 0, unresolved: 0 }
+    for (const { decision } of matches) counts[decision.kind]++
+    return {
+      label,
+      added: counts.separate,
+      matched: counts.match,
+      pending: counts.unresolved,
+    }
+  }, [matches, label])
+  return (
+    <Typography>
+      <Trans t={t} i18nKey="liveImport.gear" values={values} />
+    </Typography>
   )
 }
 

@@ -3,9 +3,11 @@ export * from './Database'
 export * from './DataEntries'
 export * from './DataManagers'
 export type { ImportResult, ImportResultCounter } from './exim'
+export { slotAccount } from './liveImport/link'
 export type {
   LiveImportChoices,
   LiveImportMatch,
   LiveImportPreview,
 } from './liveImport/reconciliation'
+export { validatedDelta, validatedSnapshot } from './liveImport/snapshot'
 export { getSlotSummary, type SlotSummary } from './slotSummary'

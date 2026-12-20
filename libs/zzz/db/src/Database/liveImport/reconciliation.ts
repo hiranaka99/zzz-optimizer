@@ -1,12 +1,12 @@
 import { deepFreeze, unzipFromB64Gzip } from '@genshin-optimizer/common/util'
 import type { CharacterKey, DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import { type IDisc, skillKeys } from '@genshin-optimizer/zzz/zood'
-import { z } from 'zod'
 import type { ICachedDisc } from '../../Interfaces'
 import type { ZzzDatabase } from '../Database'
 import { discGroup } from '../DataManagers/DiscDataManager'
-import { backupKey, commitInventory, linkKey } from './commit'
-import { type Inventory, snapshotSchema } from './snapshot'
+import { backupKey, commitInventory, removalKey } from './commit'
+import { type Link, linkKey, linkSchema, withSlotAccount } from './link'
+import { type Inventory, inventory } from './snapshot'
 
 export type LiveImportChoices = Readonly<Record<string, string | null>>
 export type LiveImportMatch = {
@@ -26,6 +26,8 @@ export type LiveImportPreview = {
   equipment: EquipmentChange[]
   discs: LiveImportMatch[]
   wengines: LiveImportMatch[]
+  /** All initially ambiguous rows stay visible as choices are revised. */
+  conflicts: Pick<LiveImportMatch, 'id' | 'candidates'>[]
 }
 type EquipmentChange = {
   agent: CharacterKey
@@ -116,11 +118,18 @@ function autoMatch(
   }
 }
 
-function matches(
+function initial(item: Pick<IDisc, 'substats' | 'level'>) {
+  return (
+    item.substats.reduce((n, s) => n + s.upgrades, 0) -
+    Math.floor(item.level / 3)
+  )
+}
+
+function prepareMatches(
   db: ZzzDatabase,
   snapshot: Inventory,
-  choices: LiveImportChoices | 'auto' | 'mirror',
-  reassignment: boolean
+  reassignment: boolean,
+  automatic: boolean
 ) {
   const exact = new Set<string>()
   const protectedIds = new Set<string>()
@@ -129,12 +138,16 @@ function matches(
       if (wengineId) protectedIds.add(wengineId)
       for (const id of Object.values(discIds)) if (id) protectedIds.add(id)
     }
-  for (const engine of db.wengines.values)
+  const engines = new Map<string, string[]>()
+  for (const engine of db.wengines.values) {
     if (engine.lock) protectedIds.add(engine.id)
+    if (!engines.has(engine.key)) engines.set(engine.key, [])
+    engines.get(engine.key)!.push(engine.id)
+  }
   const groups = new Map<string, ICachedDisc[]>()
   for (const local of db.discs.values) {
     if (local.lock || local.trash) protectedIds.add(local.id)
-    const key = discGroup(local)
+    const key = `${discGroup(local)}:${initial(local)}`
     if (!groups.has(key)) groups.set(key, [])
     groups.get(key)!.push(local)
   }
@@ -142,7 +155,8 @@ function matches(
     // Stat order can differ between a file and Fetcher. A shorter prefix
     // must not match, and each additional roll must be accounted for.
     const candidates: string[] = []
-    for (const local of groups.get(discGroup(disc)) ?? []) {
+    const key = `${discGroup(disc)}:${initial(disc)}`
+    for (const local of groups.get(key) ?? []) {
       if (
         local.level > disc.level ||
         !local.substats.every((old) =>
@@ -152,20 +166,19 @@ function matches(
         )
       )
         continue
-      const initial = (item: Pick<IDisc, 'substats' | 'level'>) =>
-        item.substats.reduce((n, s) => n + s.upgrades, 0) -
-        Math.floor(item.level / 3)
-      if (initial(disc) !== initial(local)) continue
       candidates.push(local.id)
       if (local.level === disc.level) exact.add(disc.id)
     }
     return { id: disc.id, candidates, decision: { kind: 'unresolved' } }
   })
   const wengines = snapshot.wengines.map((engine): LiveImportMatch => {
-    const { duplicated, upgraded } = db.wengines.findDups({
-      ...engine,
-      lock: false,
-    })
+    const { duplicated, upgraded } = db.wengines.findDups(
+      {
+        ...engine,
+        lock: false,
+      },
+      engines.get(engine.key) ?? []
+    )
     if (duplicated.length) exact.add(engine.id)
     return {
       id: engine.id,
@@ -176,58 +189,73 @@ function matches(
   // Count both sides of the match. Two remote copies competing for a
   // single local item are just as ambiguous as two local candidates.
   const rows: LiveImportMatch[] = [...discs, ...wengines]
-  if (typeof choices === 'string') {
+  if (automatic) {
     autoMatch(db, snapshot, rows, protectedIds)
-    return { discs, wengines, ready: true }
+    return () => ({ discs, wengines, conflicts: [], ready: true })
   }
-  const remoteIds = new Set(rows.map((row) => row.id))
-  if (Object.keys(choices).some((id) => !remoteIds.has(id))) return
   const counts = new Map<string, number>()
   for (const { candidates } of rows)
     for (const id of candidates) counts.set(id, (counts.get(id) ?? 0) + 1)
-  const used = new Set<string>()
-  for (const row of rows) {
-    const { id, candidates } = row
-    if (Object.hasOwn(choices, id)) {
-      const choice = choices[id]
+  const conflicts: LiveImportPreview['conflicts'] = []
+  const indices = new Map<string, number>()
+  for (const items of [discs, wengines]) {
+    items.forEach((row, i) => {
+      const { id, candidates } = row
+      indices.set(id, i)
+      if (!candidates.length) row.decision = { kind: 'separate' }
+      else if (
+        !reassignment &&
+        exact.has(id) &&
+        candidates.length === 1 &&
+        !protectedIds.has(candidates[0]) &&
+        counts.get(candidates[0]) === 1
+      )
+        row.decision = { kind: 'match', localId: candidates[0] }
+      else conflicts.push(row)
+    })
+    deepFreeze(items)
+  }
+  Object.freeze(conflicts)
+  return (choices: LiveImportChoices) => {
+    const used = new Set<string>()
+    let remaining = conflicts.length
+    let selectedDiscs = discs
+    let selectedEngines = wengines
+    for (const [id, choice] of Object.entries(choices)) {
+      const i = indices.get(id)
+      if (i === undefined) return
+      const isDisc = id.startsWith('disc:')
+      const row = (isDisc ? discs : wengines)[i]
       if (choice !== null) {
-        if (used.has(choice) || !candidates.includes(choice)) return
+        if (used.has(choice) || !row.candidates.includes(choice)) return
         used.add(choice)
       }
-      row.decision =
-        choice === null
-          ? { kind: 'separate' }
-          : { kind: 'match', localId: choice }
-    } else if (!candidates.length) row.decision = { kind: 'separate' }
-    else if (
-      !reassignment &&
-      exact.has(id) &&
-      candidates.length === 1 &&
-      !protectedIds.has(candidates[0]) &&
-      counts.get(candidates[0]) === 1
-    )
-      row.decision = { kind: 'match', localId: candidates[0] }
-  }
-  return {
-    discs,
-    wengines,
-    ready: rows.every((row) => row.decision.kind !== 'unresolved'),
+      if (row.decision.kind === 'unresolved') remaining--
+      const selected: LiveImportMatch = {
+        ...row,
+        decision:
+          choice === null
+            ? { kind: 'separate' }
+            : { kind: 'match', localId: choice },
+      }
+      if (isDisc) {
+        if (selectedDiscs === discs) selectedDiscs = discs.slice()
+        selectedDiscs[i] = deepFreeze(selected)
+      } else {
+        if (selectedEngines === wengines) selectedEngines = wengines.slice()
+        selectedEngines[i] = deepFreeze(selected)
+      }
+    }
+    Object.freeze(selectedDiscs)
+    Object.freeze(selectedEngines)
+    return {
+      discs: selectedDiscs,
+      wengines: selectedEngines,
+      conflicts,
+      ready: !remaining,
+    }
   }
 }
-
-const linkSchema = z.object({
-  slot: z.literal([1, 2, 3, 4]),
-  accountId: z.string().min(1),
-  runId: z.string().min(1),
-  captureSession: z.int().positive(),
-  seq: z.int().positive(),
-  ids: z.record(
-    z.string().regex(/^(disc|wengine):[1-9]\d*$/),
-    z.string().min(1)
-  ),
-  mirror: z.literal(true).optional(),
-})
-type Link = z.infer<typeof linkSchema>
 
 function matchedIds(plan: Pick<LiveImportPreview, 'discs' | 'wengines'>) {
   const ids: Record<string, string> = {}
@@ -277,7 +305,8 @@ function reconcile(
   db: ZzzDatabase,
   snapshot: Inventory,
   prior: Record<string, string>,
-  mirror: boolean
+  mirror: boolean,
+  consumed: (id: string) => boolean
 ) {
   const ids: Record<string, string> = {}
   // A normal equipment edit swaps occupants. Detach moves first so that
@@ -286,7 +315,11 @@ function reconcile(
     const manager = slot === 'wengine' ? db.wengines : db.discs
     if (before && !manager.set(before.id, { location: '' })) return
   }
-  for (const agent of snapshot.agents) {
+  for (const row of snapshot.agents) {
+    const agent =
+      row.potential !== undefined && consumed(row.id)
+        ? { ...row, potential: undefined }
+        : row
     if (progression(db, agent) === 'unchanged') continue
     const potential = agent.potential ?? db.chars.get(agent.key)?.potential ?? 0
     if (!db.chars.set(agent.key, { ...agent, potential })) return
@@ -295,8 +328,9 @@ function reconcile(
     const id = prior[disc.id] ?? db.discs.generateKey()
     const old = db.discs.get(id)
     ids[disc.id] = id
-    const lock = disc.lock ?? old?.lock ?? false
-    const trash = disc.trash ?? old?.trash ?? false
+    const fresh = !consumed(disc.id)
+    const lock = (fresh ? disc.lock : undefined) ?? old?.lock ?? false
+    const trash = (fresh ? disc.trash : undefined) ?? old?.trash ?? false
     if (old && discGroup(old) !== discGroup(disc)) return
     if (
       old &&
@@ -317,7 +351,8 @@ function reconcile(
     const id = prior[engine.id] ?? db.wengines.generateKey()
     ids[engine.id] = id
     const old = db.wengines.get(id)
-    const lock = engine.lock ?? old?.lock ?? false
+    const lock =
+      (consumed(engine.id) ? undefined : engine.lock) ?? old?.lock ?? false
     if (old && old.key !== engine.key) return
     if (
       old &&
@@ -348,9 +383,24 @@ function reconcile(
   return ids
 }
 
+// The client supplies immutable snapshots, so this is a reference comparison.
+// For mutable callers, compare the two parsed values to catch in-place edits.
+function sameData(a: unknown, b: unknown): boolean {
+  if (a === b) return true
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false
+  const keys = Object.keys(a)
+  return (
+    keys.length === Object.keys(b).length &&
+    keys.every((key) => sameData(Reflect.get(a, key), Reflect.get(b, key)))
+  )
+}
+
 export class LiveImport {
   private link: Link | undefined
-  private remoteIds?: Map<string, string>
+  private readonly remoteIds = new Map<string, string>()
+  // A local edit appends only the removed remote IDs. Keep the last committed
+  // link intact for optimistic storage checks until the next live sync.
+  private removals: string[][] = []
   // Keep only the fact that this slot has held another inventory. No
   // account or item IDs survive unlinking, including in slot backups.
   private unlinked: 'unlinked' | undefined
@@ -361,7 +411,16 @@ export class LiveImport {
     const stored = db.storage.get(linkKey)
     if (stored === 'unlinked') this.unlinked = stored
     const link = linkSchema.safeParse(stored).data
-    if (link?.slot === db.dbIndex) this.link = link
+    if (link?.slot === db.dbIndex) {
+      const removals: string[][] = []
+      for (;;) {
+        const ids = db.storage.get(removalKey(removals.length))
+        if (!Array.isArray(ids) || !ids.every((id) => typeof id === 'string'))
+          break
+        removals.push(ids)
+      }
+      this.setLink(link, removals)
+    }
   }
   get accountId() {
     return this.link?.accountId
@@ -377,23 +436,30 @@ export class LiveImport {
     if (typeof raw === 'string') return unzipFromB64Gzip(raw)
     return undefined
   }
-  private setLink(link?: Link) {
+  private setLink(link?: Link, removals: string[][] = []) {
     this.link = link
-    this.remoteIds = undefined
+    this.removals = removals
+    this.remoteIds.clear()
     this.forgotten.clear()
+    if (!link) return
+    for (const [remote, local] of Object.entries(link.ids))
+      this.remoteIds.set(local, remote)
+    for (const ids of removals)
+      for (const id of ids) this.remoteIds.delete(link.ids[id])
+  }
+  get removalKeys() {
+    return this.removals.map((_, i) => removalKey(i))
   }
   copyFrom(source: LiveImport) {
     this.unlinked = source.unlinked
     this.setLink(
-      source.link?.slot === this.db.dbIndex ? source.link : undefined
+      source.link?.slot === this.db.dbIndex ? source.link : undefined,
+      source.link?.slot === this.db.dbIndex ? source.removals.slice() : []
     )
   }
   /** Local IDs are reusable immediately after a manual deletion. */
   forget(localId: string) {
     if (!this.link) return
-    this.remoteIds ??= new Map(
-      Object.entries(this.link.ids).map(([remote, local]) => [local, remote])
-    )
     const remote = this.remoteIds.get(localId)
     if (!remote) return
     this.forgotten.add(remote)
@@ -401,27 +467,28 @@ export class LiveImport {
   }
   private readonly forgotten = new Set<string>()
   private flushForgotten = () => {
-    if (!this.link || !this.remoteIds) return
-    const ids = { ...this.link.ids }
-    for (const remote of this.forgotten) delete ids[remote]
-    const next = { ...this.link, ids }
+    if (!this.link) return
+    const ids = [...this.forgotten]
     try {
-      this.db.storage.set(linkKey, next)
-      for (const remote of this.forgotten)
-        this.remoteIds.delete(this.link.ids[remote])
-      this.link = next
+      this.db.storage.set(removalKey(this.removals.length), ids)
+      this.removals.push(ids)
+      for (const remote of ids) this.remoteIds.delete(this.link.ids[remote])
     } finally {
       this.forgotten.clear()
     }
   }
   // Slot backups and swaps include the link. ZOD exports never do.
   saveStorage() {
-    if (this.link) this.db.storage.set(linkKey, this.link)
-    else if (this.unlinked) this.db.storage.set(linkKey, this.unlinked)
+    if (this.link) {
+      this.db.storage.set(linkKey, this.link)
+      this.removals.forEach((ids, i) => this.db.storage.set(removalKey(i), ids))
+    } else if (this.unlinked) this.db.storage.set(linkKey, this.unlinked)
   }
   clearStorage() {
     this.cancel()
-    this.db.storage.remove(linkKey)
+    const { storage, dbIndex } = this.db
+    withSlotAccount(storage, dbIndex, undefined, () => storage.remove(linkKey))
+    for (const key of this.removalKeys) this.db.storage.remove(key)
   }
   reset() {
     this.clearStorage()
@@ -432,7 +499,11 @@ export class LiveImport {
   unlink() {
     this.cancel()
     if (!this.link) return
-    this.db.storage.set(linkKey, 'unlinked')
+    const { storage, dbIndex } = this.db
+    withSlotAccount(storage, dbIndex, undefined, () =>
+      storage.set(linkKey, 'unlinked')
+    )
+    for (const key of this.removalKeys) this.db.storage.remove(key)
     this.unlinked = 'unlinked'
     this.setLink(undefined)
     // Schedule a slot backup without changing the inventory's edit date.
@@ -441,24 +512,33 @@ export class LiveImport {
   private pending:
     | {
         review: LiveImportPreview
-        current: (input: Inventory) => boolean
+        resolve: ReturnType<typeof prepareMatches> | undefined
+        current: (source: unknown, next: Inventory) => boolean
       }
     | undefined
 
   /** Review the first complete snapshot. A new review supersedes the last one. */
   preview(input: unknown, choices: LiveImportChoices | 'auto' | 'mirror' = {}) {
+    const previous = this.pending
     this.cancel()
     if (this.link) return 'already-linked' as const
-    const { data } = snapshotSchema.safeParse(input)
+    const data = inventory(input)
     if (!data) return 'invalid' as const
-    const plan = matches(this.db, data, choices, !!this.unlinked)
+    const cached = previous?.current(input, data) ? previous : undefined
+    const automatic = typeof choices === 'string'
+    const resolve =
+      (!automatic && cached?.resolve) ||
+      prepareMatches(this.db, data, !!this.unlinked, automatic)
+    const plan = resolve(automatic ? {} : choices)
     if (!plan) return 'invalid-choice' as const
     const { db } = this
     const { storage, dbIndex } = db
-    const agents: LiveImportPreview['agents'] = data.agents.map((agent) => ({
-      key: agent.key,
-      action: progression(db, agent),
-    }))
+    const agents: LiveImportPreview['agents'] =
+      cached?.review.agents ??
+      data.agents.map((agent) => ({
+        key: agent.key,
+        action: progression(db, agent),
+      }))
     const review = deepFreeze({
       mirror: choices === 'mirror',
       slot: dbIndex,
@@ -473,14 +553,16 @@ export class LiveImport {
     const builds = db.generatedBuildList.values
     this.pending = {
       review,
-      current: (input) =>
+      resolve: automatic ? undefined : resolve,
+      current: (source, next) =>
+        source === input &&
         db.storage === storage &&
         db.dbIndex === dbIndex &&
         chars === db.chars.values &&
         discs === db.discs.values &&
         engines === db.wengines.values &&
         builds === db.generatedBuildList.values &&
-        JSON.stringify(data) === JSON.stringify(input),
+        sameData(data, next),
     }
     return review
   }
@@ -499,13 +581,18 @@ export class LiveImport {
   ) {
     const pending = this.pending
     this.cancel()
-    const { data } = snapshotSchema.safeParse(input)
+    const data = inventory(input)
     if (!data) return 'invalid'
     const { db, link } = this
     let replay = false
+    let consumed: (id: string) => boolean = () => false
     let prior: Record<string, string>
     if (link) {
       prior = link.ids
+      if (this.removals.length) {
+        prior = { ...prior }
+        for (const ids of this.removals) for (const id of ids) delete prior[id]
+      }
       if (review) return 'stale'
       if (link.accountId !== data.account.id || link.slot !== db.dbIndex)
         return 'mismatch'
@@ -516,39 +603,29 @@ export class LiveImport {
           replay = data.seq === link.seq
           // A fresh snapshot can repair local equipment after time offline.
           // Already consumed optional fields must not overwrite local edits.
-          const consumed = (id: string) =>
-            (receivedAt?.get(id) ?? data.seq) <= link.seq
-          for (const disc of data.discs) {
-            if (!consumed(disc.id)) continue
-            delete disc.lock
-            delete disc.trash
-          }
-          for (const engine of data.wengines)
-            if (consumed(engine.id)) delete engine.lock
-          for (const agent of data.agents)
-            if (consumed(agent.id)) delete agent.potential
+          consumed = (id) => (receivedAt?.get(id) ?? data.seq) <= link.seq
         }
       }
       // A damaged or partial restore can leave dangling or overlapping IDs.
       // Never let an addition take one of those positions before a removal.
       const mapped = new Set<string>()
-      for (const [remote, local] of Object.entries(link.ids)) {
+      for (const [remote, local] of Object.entries(prior)) {
         if (mapped.has(local) || !gearManager(db, remote).get(local))
           return 'stale'
         mapped.add(local)
       }
     } else {
       if (!review?.ready || pending?.review !== review) return 'review-required'
-      if (!pending.current(data)) return 'stale'
+      if (!pending.current(input, data)) return 'stale'
       prior = matchedIds(review)
     }
     const mirror = link?.mirror ?? review?.mirror ?? false
     const staged = this.clone()
     const ids = staged.dbMeta.batchEdits(() =>
-      reconcile(staged, data, prior, mirror)
+      reconcile(staged, data, prior, mirror, consumed)
     )
     if (!ids) return 'invalid'
-    if (replay && link && Object.keys(link.ids).some((id) => !ids[id]))
+    if (replay && link && Object.keys(prior).some((id) => !ids[id]))
       return 'stale'
     const { runId, captureSession, seq } = data
     const next = {
@@ -564,6 +641,7 @@ export class LiveImport {
       db,
       staged,
       link ?? this.unlinked,
+      this.removals,
       next,
       replay,
       !link && mirror,
