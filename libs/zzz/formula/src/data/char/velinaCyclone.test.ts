@@ -173,7 +173,7 @@ it.each([
       tint,
       extras: [enemy.common.res_[attribute].add(0.3)],
     })
-    expect(base.hit(converted) / base.atk).toBeCloseTo(0.975, 6)
+    expect(base.hit(converted) / base.atk).toBeCloseTo(0.195, 6)
     expect(base.hit(converted, 'dazeBuildup')).toBe(0)
     expect(bonus.hit(converted) / base.hit(converted)).toBeCloseTo(1.2, 6)
     expect(resist.hit(converted) / base.hit(converted)).toBeCloseTo(0.7, 6)
@@ -182,6 +182,85 @@ it.each([
       expect(active.saved('standardDmg')).toBe(active.hit(converted))
       expect(active.optimized()).toBeCloseTo(active.hit(converted), 6)
     }
+  }
+)
+
+// Row 1561020 × 0.2, the game's single-hit description, at every level.
+// https://github.com/hiranaka99/zzz-optimizer/issues/271#issuecomment-7891444823
+it.each([
+  [1, 0.195],
+  [12, 0.3908],
+  [16, 0.462],
+])(
+  'scales the ordinary Tint hit at Special %i to %f ATK',
+  (special, multiplier) => {
+    for (const tint of [1, 2, 3, 4, 5]) {
+      const { hit, saved, optimized, atk } = squad({ tint, special })
+      expect(hit(converted) / atk).toBeCloseTo(multiplier, 9)
+      expect(saved('standardDmg')).toBe(hit(converted))
+      expect(optimized()).toBeCloseTo(hit(converted), 6)
+    }
+  }
+)
+
+// 3.4 Ice Tint at Special 12 against Lv. 10 Tyrfing (Ice RES −20%, DEF
+// below PEN), M0 Velina and Miyabi, panel ATK 1,646, two-piece Wuthering
+// Salon. Ice Contamination's ×1.10 is lost when Sweeping reapplies Windswept,
+// while the Wind tick keeps it. Displayed numbers round up.
+// https://github.com/hiranaka99/zzz-optimizer/issues/271#issuecomment-7891444823
+describe.each([
+  ['nonCrit', 'ice', 850, 1566],
+  ['crit', 'ice', 1315, 2424],
+  ['nonCrit', 'none', 772, 1566],
+] as const)(
+  'with the Ice Tint capture on %s and %s Contamination',
+  (critMode, contaminated, tintDmg, windDmg) => {
+    let capture: ReturnType<typeof squad>
+    beforeAll(() => {
+      const mates: CharacterKey[] = ['Miyabi']
+      capture = squad({
+        tint: 2,
+        special: 12,
+        critMode,
+        mates,
+        extras: [
+          conditionalEntries('anomaly', 'Velina', null)('windswept', 1),
+          ...(contaminated === 'ice'
+            ? [
+                conditionalEntries(
+                  'anomaly',
+                  'Velina',
+                  null
+                )('contaminatedAttribute', 2),
+              ]
+            : []),
+          enemy.common.def.add(67.68),
+          enemy.common.res_.ice.add(-0.2),
+          ...withMember(
+            'Velina',
+            ownBuff.combat.atk.add(1646 - squad({ mates }).atk),
+            ownBuff.initial.pen.add(72),
+            ownBuff.initial.crit_dmg_.add(0.548 - 0.5),
+            ownBuff.initial.dmg_.wind.add(0.1)
+          ),
+        ],
+      })
+    })
+
+    it('matches the displayed Ice and Wind hits without rounding the model', () => {
+      const { hit, saved, optimized, atk } = capture
+      expect(atk).toBe(1646)
+      const ice = 1646 * 0.3908 * 1.2 * (contaminated === 'ice' ? 1.1 : 1)
+      expect(hit(converted)).toBeCloseTo(
+        critMode === 'crit' ? ice * 1.548 : ice,
+        6
+      )
+      expect(Math.ceil(hit(converted))).toBe(tintDmg)
+      expect(Math.ceil(hit(wind))).toBe(windDmg)
+      expect(saved('standardDmg')).toBe(hit(converted))
+      expect(optimized()).toBeCloseTo(hit(converted), 6)
+      expect(hit(converted, 'dazeBuildup')).toBe(0)
+    })
   }
 )
 

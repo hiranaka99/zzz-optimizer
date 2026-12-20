@@ -31,6 +31,22 @@ const attribute = subscript(tint, ['', ...tints])
 const ordinaryTint = cmpNE(attribute, 'lumiflux', tint)
 const name = 'SweepingCyclone_1'
 
+/** The DMG base of `share` of a Special row's DMG Multiplier, growth included */
+function dmgShare(
+  row: Parameters<typeof skillHitBases>[0],
+  share: number
+): NumNode {
+  return skillHitBases(
+    {
+      ...row,
+      DamagePercentage: row.DamagePercentage * share,
+      DamagePercentageGrowth: row.DamagePercentageGrowth * share,
+    },
+    'atk',
+    'special'
+  ).dmgBase
+}
+
 // SmallWind _01 hits up to six times. The _02 explosion deals four ticks'
 // worth of damage. Both are included in row 1561021 (CondensedCyclone_0).
 // Only the total has verified Daze and buildup.
@@ -38,16 +54,6 @@ const name = 'SweepingCyclone_1'
 // https://github.com/hiranaka99/zzz-optimizer/issues/278#issuecomment-7871199967
 // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1561.json#L1043-L1065
 function condensedHit(hit: string, share: number) {
-  const total = dm.special.CondensedCyclone[0]
-  const { dmgBase } = skillHitBases(
-    {
-      ...total,
-      DamagePercentage: total.DamagePercentage * share,
-      DamagePercentageGrowth: total.DamagePercentageGrowth * share,
-    },
-    'atk',
-    'special'
-  )
   return customDmg(
     hit,
     {
@@ -55,7 +61,7 @@ function condensedHit(hit: string, share: number) {
       damageType1: inferDamageType('Velina', 'CondensedCyclone'),
       skillType1: 'specialSkill',
     },
-    dmgBase
+    dmgShare(dm.special.CondensedCyclone[0], share)
   )
 }
 
@@ -95,9 +101,28 @@ export const sweepingBuffs = [
   ownBuff.combat.anomBuildup_.name(name).add(cmpGT(ordinaryTint, 0, buildup)),
 ]
 
-const ordinary = skillHitBases(dm.special.SweepingCyclone[1], 'atk', 'special')
+// An ordinary Tint hit deals row 1561020 × 0.2, as the game's single-hit
+// description states: 39.08% at Special 12. The Ice Tint matched it from
+// Eye of the Storm and a Windbite summon, with and without Ice Contamination
+// and on CRIT. The raw 195.4% predicts five times the observed damage. Fire,
+// Electric, Physical and Ether are unmeasured and assumed to match.
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1561.json#L1014-L1030
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/FileCfg/AvatarSkillDesTemplateTb.json#L51912-L51924
+// https://github.com/hiranaka99/zzz-optimizer/issues/271#issuecomment-7891444823
+//
+// Buildup stays on the unscaled row (its Daze is 0): the M0 captures cannot
+// tell 112.5 from 22.5 raw buildup, so M2's value is provisional.
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1561.json#L1708-L1710
+const singleHitShare = 0.2
+const ordinaryRow = dm.special.SweepingCyclone[1]
+const ordinary = skillHitBases(ordinaryRow, 'atk', 'special')
 const lumiflux = skillHitBases(dm.lumifluxTint, 'atk', 'special')
-const dmgBase = cmpEq(attribute, 'lumiflux', lumiflux.dmgBase, ordinary.dmgBase)
+const dmgBase = cmpEq(
+  attribute,
+  'lumiflux',
+  lumiflux.dmgBase,
+  dmgShare(ordinaryRow, singleHitShare)
+)
 
 // Keep one saved target per dimension. Resolve the whole hit under its Tint
 // so attribute bonuses and enemy modifiers both use the same attribute.
