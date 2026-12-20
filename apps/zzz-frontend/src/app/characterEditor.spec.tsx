@@ -132,8 +132,18 @@ it('names every empty Drive Disc slot and offers only discs for the chosen slot'
     4: 'spare4',
     6: '',
   })
-  expect(
+  fireEvent.click(screen.getByRole('button', { name: 'Basic Lv. 1' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Basic Lv. 2' }))
+  fireEvent.click(
     screen.getByRole('button', { name: 'Swap Drive Disc in slot 4' })
+  )
+  const unequip = await screen.findByRole('button', { name: 'Unequip Disc' })
+  await act(async () => {
+    fireEvent.click(unequip)
+  })
+  expect(database.discs.get('spare4')?.location).toBe('')
+  expect(
+    screen.getByRole('button', { name: 'Choose a Drive Disc for slot 4' })
   ).toBeTruthy()
 }, 70000)
 

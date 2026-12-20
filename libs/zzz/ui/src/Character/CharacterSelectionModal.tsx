@@ -1,9 +1,4 @@
-import {
-  CardThemed,
-  ImgIcon,
-  SortByButton,
-  SqBadge,
-} from '@genshin-optimizer/common/ui'
+import { ImgIcon, SortByButton, SqBadge } from '@genshin-optimizer/common/ui'
 import { characterSelections } from '@genshin-optimizer/zzz/assets/characters'
 import {
   factionDefIcon,
@@ -27,11 +22,9 @@ import { ElementIcon } from '@genshin-optimizer/zzz/svgicons/element'
 import Block from '@mui/icons-material/Block'
 import {
   Box,
-  CardActionArea,
   CardContent,
   Divider,
   FormControl,
-  Grid,
   InputLabel,
   OutlinedInput,
   Stack,
@@ -40,7 +33,9 @@ import {
   useTheme,
 } from '@mui/material'
 import {
+  memo,
   Suspense,
+  useCallback,
   useDeferredValue,
   useId,
   useMemo,
@@ -93,6 +88,13 @@ function CharacterSingleSelectionModalBody({
   showNone = false,
   characterFilter,
 }: CharacterSingleSelectionModalProps) {
+  const choose = useCallback(
+    (key: CharacterKey | null) => {
+      onHide()
+      onSelect(key)
+    },
+    [onHide, onSelect]
+  )
   const searchId = useId()
   const [searchTerm, setSearchTerm] = useState('')
   const [preferences, setPreferences] = useState<PickerPreferences>(() => ({
@@ -237,58 +239,106 @@ function CharacterSingleSelectionModalBody({
             <ClearAllButton onClick={clearAll} />
           </Stack>
         )}
-        <Grid container spacing={1} columns={{ xs: 1, sm: 2, lg: 3 }}>
-          {showNone && (
-            <Grid size={1}>
-              <CharacterCard
-                characterKey={undefined}
-                onClick={() => {
-                  onHide()
-                  onSelect(null)
-                }}
-              />
-            </Grid>
-          )}
-          {matches.map((characterKey) => (
-            <Grid key={characterKey} size={1}>
-              <CharacterCard
-                characterKey={characterKey}
-                onClick={() => {
-                  onHide()
-                  onSelect(characterKey)
-                }}
-              />
-            </Grid>
-          ))}
-        </Grid>
+        <CharacterResults
+          matches={matches}
+          showNone={showNone}
+          choose={choose}
+        />
       </CardContent>
     </>
   )
 }
 
-function CharacterCard({
-  characterKey,
-  onClick,
+const CharacterResults = memo(function CharacterResults({
+  matches,
+  showNone,
+  choose,
 }: {
-  characterKey: CharacterKey | undefined
-  onClick: () => void
+  matches: CharacterKey[]
+  showNone: boolean
+  choose: (key: CharacterKey | null) => void
 }) {
   return (
-    <CardThemed
-      bgt="light"
-      sx={(theme) => ({
-        position: 'relative',
-        flexGrow: 1,
-        display: 'flex',
-        flexDirection: 'column',
-        borderRadius: 1,
-        border: `3px solid ${theme.palette.contentZzz.main}`,
-      })}
+    <Box
+      sx={{
+        display: 'grid',
+        gap: 1,
+        gridTemplateColumns: {
+          xs: 'minmax(0, 1fr)',
+          sm: 'repeat(2, minmax(0, 1fr))',
+          lg: 'repeat(3, minmax(0, 1fr))',
+        },
+        '& > button': {
+          position: 'relative',
+          minHeight: 126,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 0.5,
+          p: 0,
+          pl: '3px',
+          cursor: 'pointer',
+          textAlign: 'left',
+          color: 'inherit',
+          bgcolor: 'contentLight.main',
+          overflow: 'hidden',
+          borderRadius: 1,
+          border: 3,
+          borderColor: 'contentZzz.main',
+          '&:hover': { filter: 'brightness(1.12)' },
+          '&:focus-visible': {
+            outline: '2px solid currentColor',
+            outlineOffset: 2,
+          },
+          '&::before': {
+            content: '""',
+            position: 'absolute',
+            inset: 0,
+            opacity: 0.7,
+            background: 'var(--agent-color)',
+          },
+        },
+        '& .portrait': {
+          display: 'flex',
+          zIndex: 1,
+          flex: '0 0 min(35%, 123px)',
+          minWidth: 0,
+        },
+        '& .agent-info': {
+          display: 'flex',
+          flexDirection: 'column',
+          zIndex: 1,
+          justifyContent: 'space-evenly',
+          bgcolor: 'contentNormal.main',
+          py: 0.5,
+          px: 1,
+          flex: 1,
+          minWidth: 0,
+          alignSelf: 'stretch',
+          typography: 'body2',
+          '& > span': {
+            display: 'flex',
+            alignItems: 'center',
+            gap: 0.5,
+            flexWrap: 'wrap',
+          },
+          '& h6': {
+            typography: 'h6',
+            m: 0,
+            fontWeight: 900,
+            lineHeight: 1.15,
+            overflowWrap: 'anywhere',
+            fontStyle: 'italic',
+          },
+        },
+      }}
     >
-      <SelectionCard characterKey={characterKey} onClick={onClick} />
-    </CardThemed>
+      {showNone && <SelectionCard characterKey={undefined} choose={choose} />}
+      {matches.map((key) => (
+        <SelectionCard key={key} characterKey={key} choose={choose} />
+      ))}
+    </Box>
   )
-}
+})
 
 function allPickerFilters() {
   return {
@@ -306,179 +356,76 @@ type PickerPreferences = {
 
 const sortKeys = Object.keys(characterSortMap)
 
-function SelectionCard({
+const SelectionCard = memo(function SelectionCard({
   characterKey,
-  onClick,
+  choose,
 }: {
   characterKey: CharacterKey | undefined
-  onClick: () => void
+  choose: (key: CharacterKey | null) => void
 }) {
   const { t } = useTranslation(['page_characters', 'charNames_gen'])
   const theme = useTheme()
   const character = useCharacter(characterKey)
-  const { rarity, attribute, faction, specialty } = characterKey
-    ? getCharacterMeta(characterKey)
-    : {}
-  const { level = 1, promotion = 0, mindscape = 0 } = character ?? {}
-  const selectorBackgroundColor = attribute
-    ? attribute === 'electric'
-      ? theme.palette[attribute].light
-      : theme.palette[attribute].main
-    : theme.palette.contentZzz.main
+  const meta = characterKey && getCharacterMeta(characterKey)
+  const color = !meta
+    ? theme.palette.contentZzz.main
+    : meta.attribute === 'electric'
+      ? theme.palette.electric.light
+      : theme.palette[meta.attribute].main
 
   return (
-    <CardActionArea onClick={onClick}>
-      <Box
-        sx={{
-          position: 'relative',
-          width: '100%',
-          minHeight: 120,
-          display: 'flex',
-          paddingLeft: '3px',
-          gap: 0.5,
-          alignItems: 'center',
-          '&::before': {
-            content: '""',
-            display: 'block',
-            position: 'absolute',
-            left: 0,
-            top: 0,
-            width: '100%',
-            height: '100%',
-            opacity: 0.7,
-            background: selectorBackgroundColor,
-          },
-        }}
-      >
-        <Box
-          sx={{
-            display: 'flex',
-            flexDirection: 'column',
-            zIndex: 1,
-            flex: '0 0 min(35%, 123px)',
-            minWidth: 0,
-          }}
-        >
-          {characterKey ? (
-            <Box
-              component="img"
-              loading="lazy"
-              decoding="async"
-              alt=""
-              sx={{ width: '100%', aspectRatio: '256 / 250' }}
-              src={characterSelections[characterKey]}
-            />
-          ) : (
-            <Block sx={{ fontSize: '100px', maxWidth: '100%' }} />
-          )}
-        </Box>
-        <Box
-          sx={{
-            display: 'flex',
-            flexDirection: 'column',
-            zIndex: 1,
-            justifyContent: 'space-evenly',
-            background: theme.palette.contentNormal.main,
-            py: 0.5,
-            px: 1,
-            flex: 1,
-            minWidth: 0,
-            alignSelf: 'stretch',
-          }}
-        >
-          {characterKey ? (
-            <>
-              <Typography
-                variant="h6"
-                sx={{
-                  fontWeight: '900',
-                  lineHeight: 1.15,
-                  overflowWrap: 'anywhere',
-                  fontStyle: 'italic',
-                }}
-              >
-                {t(`charNames_gen:${characterKey}`)}
-              </Typography>
-              <Box
-                sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 0.5,
-                  flexWrap: 'wrap',
-                }}
-              >
-                <ImgIcon
-                  size={2}
-                  src={factionDefIcon(faction ?? 'BelebogHeavyIndustries')}
-                />
-                <ElementIcon
-                  ele={attribute ?? 'physical'}
-                  iconProps={{ sx: { fontSize: '1.5em' } }}
-                />
-                <ImgIcon
-                  size={1.5}
-                  src={specialtyDefIcon(specialty ?? 'anomaly')}
-                />
-                {character && (
-                  <Typography component="span" variant="body2">
-                    <SqBadge color="contentZzz">{t('catalog.owned')}</SqBadge>
-                  </Typography>
-                )}
-              </Box>
-
-              <Box
-                sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 1,
-                  flexWrap: 'wrap',
-                }}
-              >
-                <ImgIcon size={1.5} src={rarityDefIcon(rarity ?? 'A')} />
-                {!!character && (
-                  <Box
-                    sx={{ textShadow: '0 0 5px gray', display: 'flex', gap: 1 }}
-                  >
-                    <Box>
-                      <Typography
-                        variant="body2"
-                        component="span"
-                        sx={{
-                          whiteSpace: 'nowrap',
-                        }}
-                      >
-                        {t('charLevel', { level: level })}
-                      </Typography>
-                      <Typography
-                        variant="body2"
-                        component="span"
-                        sx={{
-                          color: 'text.primary',
-                        }}
-                      >
-                        /{milestoneMaxLevel[promotion]}
-                      </Typography>
-                    </Box>
-                    <Typography variant="body2" component="span">
-                      M{mindscape}
-                    </Typography>
-                  </Box>
-                )}
-
-                {!character && (
-                  <Typography component="span" variant="body2">
-                    <SqBadge color={'electric'}>
-                      {t('characterEditor.new')}
-                    </SqBadge>
-                  </Typography>
-                )}
-              </Box>
-            </>
-          ) : (
-            <Typography variant="h6">{t('characterEditor.none')}</Typography>
-          )}
-        </Box>
-      </Box>
-    </CardActionArea>
+    <button
+      type="button"
+      onClick={() => choose(characterKey ?? null)}
+      style={{ '--agent-color': color } as React.CSSProperties}
+    >
+      <span className="portrait">
+        {characterKey ? (
+          <img
+            loading="lazy"
+            decoding="async"
+            alt=""
+            style={{ width: '100%', aspectRatio: '256 / 250' }}
+            src={characterSelections[characterKey]}
+          />
+        ) : (
+          <Block sx={{ fontSize: '100px', maxWidth: '100%' }} />
+        )}
+      </span>
+      <span className="agent-info">
+        {characterKey && meta ? (
+          <>
+            <h6>{t(`charNames_gen:${characterKey}`)}</h6>
+            <span>
+              <ImgIcon size={2} src={factionDefIcon(meta.faction)} />
+              <ElementIcon
+                ele={meta.attribute}
+                iconProps={{ style: { fontSize: '1.5em' } }}
+              />
+              <ImgIcon size={1.5} src={specialtyDefIcon(meta.specialty)} />
+              {character && (
+                <SqBadge color="contentZzz">{t('catalog.owned')}</SqBadge>
+              )}
+            </span>
+            <span>
+              <ImgIcon size={1.5} src={rarityDefIcon(meta.rarity)} />
+              {character ? (
+                <span
+                  style={{ textShadow: '0 0 5px gray', whiteSpace: 'nowrap' }}
+                >
+                  {t('charLevel', { level: character.level })}/
+                  {milestoneMaxLevel[character.promotion]} M
+                  {character.mindscape}
+                </span>
+              ) : (
+                <SqBadge color="electric">{t('characterEditor.new')}</SqBadge>
+              )}
+            </span>
+          </>
+        ) : (
+          <h6>{t('characterEditor.none')}</h6>
+        )}
+      </span>
+    </button>
   )
-}
+})

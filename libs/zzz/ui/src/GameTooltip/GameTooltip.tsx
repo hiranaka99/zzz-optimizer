@@ -76,23 +76,40 @@ export function GameTooltip({
   children,
   placement = 'top',
   sx,
-}: TooltipWrapperProps & { title: ReactNode }) {
+  targetSelector,
+}: TooltipWrapperProps &
+  (
+    | { title: ReactNode; targetSelector?: undefined }
+    | { title: (target: HTMLElement) => ReactNode; targetSelector: string }
+  )) {
   const id = useId()
-  const [anchor, setAnchor] = useState<HTMLDivElement | null>(null)
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const timer = useRef<number | undefined>(undefined)
-  const suppressed = useRef(false)
-  useEffect(() => () => window.clearTimeout(timer.current), [])
+  const suppressed = useRef<HTMLElement | null>(null)
+  // Filtering can remove a trigger without sending a pointerout.
+  const targets = targetSelector ? children : null
+  useEffect(() => {
+    if (anchor && !anchor.isConnected) setAnchor(null)
+    return () => window.clearTimeout(timer.current)
+  }, [targets, anchor])
 
-  function show(event: SyntheticEvent<HTMLDivElement>, touch = false) {
-    const target = event.currentTarget
-    // Dropdown menus are portaled but still bubble events to this wrapper.
-    if (suppressed.current || !target.contains(event.target as Node)) return
+  // A catalog can share this timer and surface across all of its buttons.
+  function trigger(event: SyntheticEvent<HTMLDivElement>) {
+    const target = event.target as HTMLElement
+    if (!event.currentTarget.contains(target)) return null
+    return targetSelector
+      ? target.closest<HTMLElement>(targetSelector)
+      : event.currentTarget
+  }
+  function show(target: HTMLElement | null, touch = false) {
+    if (!target || suppressed.current === target) return
     window.clearTimeout(timer.current)
-    if (anchor) return
+    if (anchor === target) return
     const delay = Date.now() - lastDismissed < 800 ? 150 : enterDelay
     timer.current = window.setTimeout(
       () => {
-        if (!target.closest('[aria-hidden="true"]')) setAnchor(target)
+        if (target.isConnected && !target.closest('[aria-hidden="true"]'))
+          setAnchor(target)
       },
       touch ? 700 + delay : delay
     )
@@ -105,10 +122,25 @@ export function GameTooltip({
   return (
     <Box
       sx={sx}
-      aria-labelledby={anchor ? id : undefined}
-      onPointerEnter={(event) => show(event, event.pointerType === 'touch')}
-      onPointerLeave={(event) => {
-        suppressed.current = false
+      aria-labelledby={!targetSelector && anchor ? id : undefined}
+      onPointerOver={(event) => {
+        const target = trigger(event)
+        if (
+          event.relatedTarget instanceof Node &&
+          target?.contains(event.relatedTarget)
+        )
+          return
+        show(target, event.pointerType === 'touch')
+      }}
+      onPointerOut={(event) => {
+        const target = trigger(event)
+        if (
+          !target ||
+          (event.relatedTarget instanceof Node &&
+            target.contains(event.relatedTarget))
+        )
+          return
+        suppressed.current = null
         window.clearTimeout(timer.current)
         if (anchor)
           timer.current = window.setTimeout(
@@ -117,15 +149,15 @@ export function GameTooltip({
           )
       }}
       onFocus={(event) => {
-        if (event.target.matches(':focus-visible')) show(event)
+        if (event.target.matches(':focus-visible')) show(trigger(event))
       }}
       onBlur={dismiss}
       onKeyDown={(event) => {
         // A surrounding modal can swallow Escape before MUI's document listener.
         if (event.key === 'Escape') dismiss()
       }}
-      onClickCapture={() => {
-        suppressed.current = true
+      onClickCapture={(event) => {
+        suppressed.current = trigger(event)
         dismiss()
       }}
     >
@@ -136,7 +168,7 @@ export function GameTooltip({
           open
           anchorEl={anchor}
           placement={placement}
-          title={title}
+          title={typeof title === 'function' ? title(anchor) : title}
           onClose={dismiss}
           onContentEnter={() => window.clearTimeout(timer.current)}
         >
