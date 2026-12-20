@@ -16,6 +16,7 @@ import {
   useTeam,
 } from '@genshin-optimizer/zzz/db-ui'
 import { enemy, own, Remielle } from '@genshin-optimizer/zzz/formula'
+import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { allStats } from '@genshin-optimizer/zzz/stats'
 import { theme } from '@genshin-optimizer/zzz/theme'
@@ -76,7 +77,8 @@ function setup(
   storage = new SandboxStorage(),
   listId?: string
 ) {
-  const database = new ZzzDatabase(1, storage)
+  // This fixture mounts the calculator directly, bypassing ValidatedTeams.
+  const database = new ZzzDatabase(1, storage, validation)
   const character = database.chars.getOrCreate(key)
   const build = database.generatedBuildList.get(listId)?.builds[0]
   database.teams.getOrCreate(key)
