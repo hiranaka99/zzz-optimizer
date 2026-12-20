@@ -1,9 +1,6 @@
-import {
-  Anby,
-  formulaCatalog,
-  Soldier0Anby,
-  STAT_SHEET,
-} from '@genshin-optimizer/zzz/formula'
+import { formulaCatalog, STAT_SHEET } from '@genshin-optimizer/zzz/formula'
+import * as Anby from '@genshin-optimizer/zzz/formula/meta/char/Anby'
+import * as Soldier0Anby from '@genshin-optimizer/zzz/formula/meta/char/Soldier0Anby'
 import { render } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { getCondMap, tagFieldSubset } from './char/tagFieldMap'

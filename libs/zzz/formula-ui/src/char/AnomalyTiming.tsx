@@ -1,8 +1,6 @@
 import { ConditionalsDisplay } from '@genshin-optimizer/game-opt/sheet-ui'
-import {
-  anomalyMeta,
-  squadWindsweptDuration,
-} from '@genshin-optimizer/zzz/formula'
+import { squadWindsweptDuration } from '@genshin-optimizer/zzz/formula'
+import * as anomalyMeta from '@genshin-optimizer/zzz/formula/meta/common/anomaly'
 import { Stack, Typography } from '@mui/material'
 import { useZzzCalcContext } from '../hooks'
 import { st } from '../sheetTranslate'

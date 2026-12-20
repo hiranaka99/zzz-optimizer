@@ -2,7 +2,7 @@ import {
   formatAndWriteFiles,
   writeFileIfChanged,
 } from '@genshin-optimizer/common/pipeline'
-import { objMap } from '@genshin-optimizer/common/util'
+import { objMap, transposeArray } from '@genshin-optimizer/common/util'
 import {
   getCharacterIndexFiles,
   getDiscIndexFiles,
@@ -24,7 +24,20 @@ function getAllStats() {
   } as const
 }
 
-export type AllStats = ReturnType<typeof getAllStats>
+// Keep Data/Wengine in source order for auditing. Runtime maps look up a
+// parameter first, then index it by the one-based W-Engine phase.
+function runtimeWengines(data: ReturnType<typeof getWenginesData>) {
+  return objMap(data, ({ phase, ...stats }) => ({
+    ...stats,
+    phaseParams: transposeArray(phase.map(({ params }) => params)).map(
+      (row) => [-1, ...row]
+    ),
+  }))
+}
+
+export type AllStats = Omit<ReturnType<typeof getAllStats>, 'wengine'> & {
+  wengine: ReturnType<typeof runtimeWengines>
+}
 
 export default async function runExecutor(_options: GenStatsExecutorSchema) {
   console.log('Generating ZZZ stats')
@@ -65,7 +78,7 @@ export default async function runExecutor(_options: GenStatsExecutorSchema) {
   )
   writeFileIfChanged(
     `${proj_path}/src/wengineStat_gen.json`,
-    JSON.stringify({ wengine: allStat.wengine }, undefined, 2)
+    JSON.stringify({ wengine: runtimeWengines(allStat.wengine) }, undefined, 2)
   )
 
   return { success: true }

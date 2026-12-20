@@ -1,14 +1,13 @@
 import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
 import { wengineAsset } from '@genshin-optimizer/zzz/assets'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
-import { DrillRigRedAxis } from '@genshin-optimizer/zzz/formula'
-import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import * as DrillRigRedAxis from '@genshin-optimizer/zzz/formula/meta/wengine/DrillRigRedAxis'
+import dm from '@genshin-optimizer/zzz/stats/wengine/DrillRigRedAxis'
 import { tagToTagField, trans } from '../../util'
 import { PhaseWrapper } from '../components'
 
 const key: WengineKey = 'DrillRigRedAxis'
 const [chg, ch] = trans('wengine', key)
-const dm = mappedStats.wengine[key]
 const icon = wengineAsset(key, 'icon')
 const cond = DrillRigRedAxis.conditionals
 const buff = DrillRigRedAxis.buffs

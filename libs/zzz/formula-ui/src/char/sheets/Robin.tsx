@@ -1,6 +1,7 @@
 import type { Document } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { Robin } from '@genshin-optimizer/zzz/formula'
+import * as Robin from '@genshin-optimizer/zzz/formula/meta/char/Robin'
+import dm from '@genshin-optimizer/zzz/stats/char/Robin'
 import { trans } from '../../util'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
@@ -27,7 +28,7 @@ function shieldField(name: ShieldFormula) {
   } satisfies Document
 }
 
-const sheet = createBaseSheet(key, {
+const sheet = createBaseSheet(key, dm, {
   core: [
     {
       type: 'conditional',

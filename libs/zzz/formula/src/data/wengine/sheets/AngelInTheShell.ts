@@ -1,6 +1,6 @@
 import { cmpEq, subscript } from '@genshin-optimizer/pando/engine'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
-import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import dm from '@genshin-optimizer/zzz/stats/wengine/AngelInTheShell'
 import {
   allBoolConditionals,
   own,
@@ -16,7 +16,6 @@ import {
 } from '../util'
 
 const key: WengineKey = 'AngelInTheShell'
-const dm = mappedStats.wengine[key]
 const { phase } = own.wengine
 
 const { onFieldOrSpecialUsed, enemyAnomaly } = allBoolConditionals(key)

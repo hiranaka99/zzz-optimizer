@@ -8,11 +8,11 @@ import {
   member1,
   member2,
   missingPromeiaConversion,
-  Velina,
   vortexChoices,
   vortexSelection,
   windContributorId,
 } from '@genshin-optimizer/zzz/formula'
+import * as Velina from '@genshin-optimizer/zzz/formula/meta/char/Velina'
 import { Box } from '@mui/material'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'

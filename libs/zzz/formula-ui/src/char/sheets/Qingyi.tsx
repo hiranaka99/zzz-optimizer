@@ -1,6 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { Qingyi } from '@genshin-optimizer/zzz/formula'
-import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import * as Qingyi from '@genshin-optimizer/zzz/formula/meta/char/Qingyi'
+import dm from '@genshin-optimizer/zzz/stats/char/Qingyi'
 import { trans } from '../../util'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
@@ -9,9 +9,8 @@ const [, ch] = trans('char', key)
 const cond = Qingyi.conditionals
 const buff = Qingyi.buffs
 const formula = Qingyi.formulas
-const dm = mappedStats.char[key]
 
-const sheet = createBaseSheet(key, {
+const sheet = createBaseSheet(key, dm, {
   perSkillAbility: {
     basic: {
       BasicAttackEnchantedMoonlitBlossoms: [

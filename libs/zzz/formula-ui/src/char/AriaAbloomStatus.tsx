@@ -1,7 +1,6 @@
 import { SetConditionalContext } from '@genshin-optimizer/game-opt/sheet-ui'
 import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
 import {
-  Aria,
   anomalySources,
   ariaAbloomSelection,
   isMember,
@@ -11,13 +10,15 @@ import {
   missingPromeiaConversion,
   own,
 } from '@genshin-optimizer/zzz/formula'
+import type * as Aria from '@genshin-optimizer/zzz/formula/meta/char/Aria'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { Box, Select } from '@mui/material'
 import { useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useZzzCalcContext } from '../hooks/useZzzCalcContext'
 
-const { sheet, name } = Aria.conditionals.abloomContributor
+const sheet = 'Aria'
+const name = 'abloomContributor' satisfies keyof typeof Aria.conditionals
 
 export function AriaAbloomStatus() {
   const { t } = useTranslation('char_Aria')

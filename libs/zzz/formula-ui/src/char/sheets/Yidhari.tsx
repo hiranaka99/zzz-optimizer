@@ -1,5 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { Yidhari } from '@genshin-optimizer/zzz/formula'
+import * as Yidhari from '@genshin-optimizer/zzz/formula/meta/char/Yidhari'
+import dm from '@genshin-optimizer/zzz/stats/char/Yidhari'
 import { st, trans } from '../../util'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
@@ -9,7 +10,7 @@ const cond = Yidhari.conditionals
 const buff = Yidhari.buffs
 const formula = Yidhari.formulas
 
-const sheet = createBaseSheet(key, {
+const sheet = createBaseSheet(key, dm, {
   perSkillAbility: {
     chain: {
       EtherVeilWellspring: [

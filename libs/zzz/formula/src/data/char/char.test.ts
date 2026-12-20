@@ -2,15 +2,13 @@ import { detach, read } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
 import {
-  conditionals,
   discTagMapNodeEntries,
   listTeammateTeamBuffReads,
-  Remielle,
-  Robin,
   remielleStoredVoidflares,
   toTag,
   wengineTagMapNodeEntries,
 } from '../..'
+import { conditionals, Remielle, Robin } from '../../meta'
 import { formulas } from '../testFormulas'
 import {
   conditionalEntries,

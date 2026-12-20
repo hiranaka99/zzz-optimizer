@@ -1,6 +1,7 @@
 import type { Document } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { Norma } from '@genshin-optimizer/zzz/formula'
+import * as Norma from '@genshin-optimizer/zzz/formula/meta/char/Norma'
+import dm from '@genshin-optimizer/zzz/stats/char/Norma'
 import { trans } from '../../util'
 import { buffFieldFor, createBaseSheet } from '../sheetUtil'
 
@@ -34,7 +35,7 @@ const ability: Document[] = [
   },
 ]
 
-const sheet = createBaseSheet(key, {
+const sheet = createBaseSheet(key, dm, {
   // Core Passive
   core: [
     {

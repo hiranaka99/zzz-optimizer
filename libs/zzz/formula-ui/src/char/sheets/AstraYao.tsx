@@ -1,6 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { AstraYao } from '@genshin-optimizer/zzz/formula'
-import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import * as AstraYao from '@genshin-optimizer/zzz/formula/meta/char/AstraYao'
+import dm from '@genshin-optimizer/zzz/stats/char/AstraYao'
 import { trans } from '../../util'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
@@ -9,9 +9,8 @@ const [, ch] = trans('char', key)
 const cond = AstraYao.conditionals
 const buff = AstraYao.buffs
 const formula = AstraYao.formulas
-const dm = mappedStats.char[key]
 
-const sheet = createBaseSheet(key, {
+const sheet = createBaseSheet(key, dm, {
   perSkillAbility: {
     special: {
       IdyllicCadenza: [

@@ -1,5 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { Manato } from '@genshin-optimizer/zzz/formula'
+import * as Manato from '@genshin-optimizer/zzz/formula/meta/char/Manato'
+import dm from '@genshin-optimizer/zzz/stats/char/Manato'
 import { st, trans } from '../../util'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
@@ -8,7 +9,7 @@ const [, ch] = trans('char', key)
 const cond = Manato.conditionals
 const buff = Manato.buffs
 
-const sheet = createBaseSheet(key, {
+const sheet = createBaseSheet(key, dm, {
   core: [
     {
       type: 'conditional',

@@ -1,5 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { Seed } from '@genshin-optimizer/zzz/formula'
+import * as Seed from '@genshin-optimizer/zzz/formula/meta/char/Seed'
+import dm from '@genshin-optimizer/zzz/stats/char/Seed'
 import { st, trans } from '../../util'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
@@ -9,7 +10,7 @@ const cond = Seed.conditionals
 const buff = Seed.buffs
 const formula = Seed.formulas
 
-const sheet = createBaseSheet(key, {
+const sheet = createBaseSheet(key, dm, {
   core: [
     {
       type: 'conditional',

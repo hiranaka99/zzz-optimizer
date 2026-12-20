@@ -6,11 +6,8 @@ import {
   sum,
   tag,
 } from '@genshin-optimizer/pando/engine'
-import {
-  allStats,
-  type CharacterDatum,
-  mappedStats,
-} from '@genshin-optimizer/zzz/stats'
+import { allStats, type CharacterDatum } from '@genshin-optimizer/zzz/stats'
+import dm from '@genshin-optimizer/zzz/stats/char/team/Sunna'
 import {
   allBoolConditionals,
   allStatics,
@@ -22,7 +19,7 @@ import {
 } from '../util'
 import { remielleDirectDmg } from './remielleFlux'
 
-const { core, m2, m6 } = mappedStats.char.Sunna
+const { core, m2, m6 } = dm
 const sunna = { src: 'Sunna', dst: 'Sunna' } as const
 const { catsGazeAttack, catsGazeAnomaly, catsGazeCritDmg_, catsGazeDmg_ } =
   allStatics('Sunna')

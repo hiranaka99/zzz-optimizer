@@ -6,7 +6,7 @@ import {
   sum,
 } from '@genshin-optimizer/pando/engine'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
-import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import dm from '@genshin-optimizer/zzz/stats/wengine/SpectralGaze'
 import {
   allBoolConditionals,
   allNumConditionals,
@@ -23,7 +23,6 @@ import {
 } from '../util'
 
 const key: WengineKey = 'SpectralGaze'
-const dm = mappedStats.wengine[key]
 const { phase } = own.wengine
 
 const { hit_aftershock_electric } = allBoolConditionals(key)

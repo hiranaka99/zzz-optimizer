@@ -1,5 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { Sunbringer } from '@genshin-optimizer/zzz/formula'
+import * as Sunbringer from '@genshin-optimizer/zzz/formula/meta/char/Sunbringer'
+import dm from '@genshin-optimizer/zzz/stats/char/Sunbringer'
 import { trans } from '../../util'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 import {
@@ -14,7 +15,7 @@ const [, ch] = trans('char', key)
 const cond = Sunbringer.conditionals
 const buff = Sunbringer.buffs
 
-const sheet = createBaseSheet(key, {
+const sheet = createBaseSheet(key, dm, {
   perSkillAbility: sunbringerEmberburstUsesPerAbility,
   core: [
     {

@@ -1,5 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { Harumasa } from '@genshin-optimizer/zzz/formula'
+import * as Harumasa from '@genshin-optimizer/zzz/formula/meta/char/Harumasa'
+import dm from '@genshin-optimizer/zzz/stats/char/Harumasa'
 import { st, trans } from '../../util'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
@@ -9,7 +10,7 @@ const cond = Harumasa.conditionals
 const buff = Harumasa.buffs
 const formula = Harumasa.formulas
 
-const sheet = createBaseSheet(key, {
+const sheet = createBaseSheet(key, dm, {
   core: [
     {
       type: 'fields',

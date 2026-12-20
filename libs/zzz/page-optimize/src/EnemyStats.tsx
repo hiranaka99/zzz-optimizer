@@ -19,11 +19,8 @@ import {
   useDatabaseContext,
   useTeam,
 } from '@genshin-optimizer/zzz/db-ui'
-import {
-  type Attribute,
-  enemyMeta,
-  type Tag,
-} from '@genshin-optimizer/zzz/formula'
+import type { Attribute, Tag } from '@genshin-optimizer/zzz/formula'
+import * as enemyMeta from '@genshin-optimizer/zzz/formula/meta/common/enemy'
 import { TagDisplay } from '@genshin-optimizer/zzz/formula-ui'
 import { AttributeName } from '@genshin-optimizer/zzz/ui'
 import { DeleteForever } from '@mui/icons-material'

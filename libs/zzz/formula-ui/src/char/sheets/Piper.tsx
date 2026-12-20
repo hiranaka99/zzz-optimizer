@@ -1,5 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { Piper } from '@genshin-optimizer/zzz/formula'
+import * as Piper from '@genshin-optimizer/zzz/formula/meta/char/Piper'
+import dm from '@genshin-optimizer/zzz/stats/char/Piper'
 import { trans } from '../../util'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
@@ -8,7 +9,7 @@ const [, ch] = trans('char', key)
 const cond = Piper.conditionals
 const buff = Piper.buffs
 
-const sheet = createBaseSheet(key, {
+const sheet = createBaseSheet(key, dm, {
   core: [
     {
       type: 'conditional',

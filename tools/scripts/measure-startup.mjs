@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readdirSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { build, normalizePath, version } from 'vite'
 
@@ -121,6 +122,53 @@ if (process.argv.includes('--check')) {
         assert(!pattern.test(normalizePath(id)), `${message}: ${id} in ${file}`)
   }
   checkModules(
+    chunks.keys(),
+    /\/zzz\/stats\/src\/mappedStats\/(?:char\/|wengine\/)?index\.ts$/,
+    'Bundled the full stat map registry'
+  )
+  checkModules(
+    savedRoster.union(pages.get('optimize')),
+    /\/zzz\/(formula\/src\/meta\/(char|wengine)|stats\/src\/mappedStats\/(char|wengine)\/maps)\//,
+    'Sheet metadata or stat maps reached team validation or Optimize'
+  )
+  // Follow each lazy entry through shared chunks. Team formulas can use
+  // shared parameters in char/team, but only the owner may load a full map.
+  const sheets = new Set()
+  for (const chunk of chunks.values()) {
+    if (!chunk.isDynamicEntry) continue
+    const source = normalizePath(chunk.facadeModuleId ?? '')
+    const sheet = source.match(
+      /\/zzz\/(formula(?:-ui)?)\/src\/(?:data\/)?(char|wengine)\/sheets\/(\w+)\.tsx?$/
+    )
+    if (!sheet) continue
+    const [, library, kind, key] = sheet
+    sheets.add(`${library}/${kind}/${key}`)
+    for (const file of staticImports([chunk.fileName])) {
+      for (const id of chunks.get(file).moduleIds) {
+        const path = normalizePath(id)
+        const data =
+          path.match(/\/zzz\/formula\/src\/meta\/(char|wengine)\/(\w+)\//) ??
+          path.match(
+            /\/zzz\/stats\/src\/mappedStats\/(char|wengine)\/maps\/(\w+)\.ts$/
+          )
+        if (data)
+          assert(data[1] === kind && data[2] === key, `${source} loads ${id}`)
+      }
+    }
+  }
+  for (const kind of ['char', 'wengine']) {
+    for (const file of readdirSync(
+      `../../libs/zzz/formula/src/data/${kind}/sheets`
+    )) {
+      if (!file.endsWith('.ts')) continue
+      for (const library of ['formula', 'formula-ui']) {
+        const id = `${library}/${kind}/${file.slice(0, -3)}`
+        assert(sheets.has(id), `Missing lazy sheet: ${id}`)
+      }
+    }
+  }
+  console.log('Checked lazy formula and UI sheets', sheets.size)
+  checkModules(
     home,
     /\/node_modules\/(react-markdown|remark-gfm)\//,
     'Eager release notes parser'
@@ -160,7 +208,7 @@ if (process.argv.includes('--check')) {
   )
   checkModules(
     home.union(roster),
-    /\/zzz\/formula\/src\/meta\/(formulaCatalog|(?:.*\/)?conditionals)\.ts$/,
+    /\/zzz\/formula\/src\/meta\/(formulaCatalog|conditionalCatalog|(?:.*\/)?conditionals)\.ts$/,
     'Saved formula catalog loaded before validation'
   )
   // Exact post-#124 byte counts from docs/zzz-performance.md.

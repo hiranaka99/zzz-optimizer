@@ -6,8 +6,8 @@ import { read } from '@genshin-optimizer/pando/engine'
 import {
   missingPromeiaConversion,
   squadWindswept,
-  Velina,
 } from '@genshin-optimizer/zzz/formula'
+import * as Velina from '@genshin-optimizer/zzz/formula/meta/char/Velina'
 import { Stack } from '@mui/material'
 import { useContext } from 'react'
 import { useTranslation } from 'react-i18next'

@@ -8,7 +8,8 @@ import {
   sum,
 } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
+import { allStats } from '@genshin-optimizer/zzz/stats'
+import dm from '@genshin-optimizer/zzz/stats/char/Velina'
 import { vortexSelection, windbiteMult_ } from '../../common/vortexAttribution'
 import {
   allBoolConditionals,
@@ -29,7 +30,6 @@ import { teaPartyAnomalyBonus, windsweptBuffs } from '../velinaTeaParty'
 
 const key: CharacterKey = 'Velina'
 const data_gen = allStats.char[key]
-const dm = mappedStats.char[key]
 const { spendWindbite } = allBoolConditionals(key)
 
 // Breeze in Bloom uses fractional steps of initial Energy Regen.
