@@ -9,9 +9,9 @@ import {
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import {
   CompactDiscCard,
-  CompactWengineCard,
   DiscSetCardCompact,
-} from '@genshin-optimizer/zzz/ui'
+} from '@genshin-optimizer/zzz/ui/disc'
+import { CompactWengineCard } from '@genshin-optimizer/zzz/ui/wengine'
 import { Box } from '@mui/material'
 import { lazy, Suspense, useState } from 'react'
 

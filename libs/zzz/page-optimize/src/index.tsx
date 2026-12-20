@@ -15,7 +15,7 @@ import {
   SetConditionalContext,
   SrcDstDisplayContext,
 } from '@genshin-optimizer/game-opt/sheet-ui'
-import { characterAsset } from '@genshin-optimizer/zzz/assets'
+import { characterCircles } from '@genshin-optimizer/zzz/assets/characters'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
 import type { Team } from '@genshin-optimizer/zzz/db'
@@ -23,8 +23,8 @@ import {
   CharacterContext,
   useCharacter,
   useDatabaseContext,
+  useStableTeamSlice,
   useTeam,
-  useTeamSlice,
 } from '@genshin-optimizer/zzz/db-ui'
 import { ValidatedTeams } from '@genshin-optimizer/zzz/db-ui/validated-teams'
 import type { Tag } from '@genshin-optimizer/zzz/formula'
@@ -33,12 +33,14 @@ import {
   ResolvedOptTargetProvider,
   useSetFrameConditionals,
 } from '@genshin-optimizer/zzz/formula-ui'
+import { registerEnglish } from '@genshin-optimizer/zzz/i18n'
+import '@genshin-optimizer/zzz/i18n/routes'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import {
   CharacterName,
   CharacterSingleSelectionModal,
-  CommandBar,
-} from '@genshin-optimizer/zzz/ui'
+} from '@genshin-optimizer/zzz/ui/character'
+import { CommandBar } from '@genshin-optimizer/zzz/ui/command-bar'
 import CheckIcon from '@mui/icons-material/Check'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import {
@@ -65,12 +67,15 @@ import {
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
+import page_optimize from '../../localization/assets/locales/en/page_optimize.json'
 import { CharacterOptDisplay } from './CharacterOptDisplay'
 import { EquipSession, UndoEquip } from './Optimize/EquipSession'
 import { type OptTargetHandle, OptTargetRow } from './OptTargetRow'
 import type { OptimizeTab } from './optimizeSections'
 import { setupSectionId, setupSectionKeys } from './optimizeSections'
 import { activeColor, focusRing, optimizeTheme } from './optimizeTheme'
+
+registerEnglish({ page_optimize })
 
 const SwitchCharacter = memo(function SwitchCharacter({
   characterKey,
@@ -91,9 +96,7 @@ const SwitchCharacter = memo(function SwitchCharacter({
         size="small"
         color={getCharacterMeta(characterKey).attribute}
         onClick={onShow}
-        startIcon={
-          <ImgIcon size={1.75} src={characterAsset(characterKey, 'circle')} />
-        }
+        startIcon={<ImgIcon size={1.75} src={characterCircles[characterKey]} />}
         sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}
       >
         {t(characterKey)}
@@ -399,9 +402,7 @@ function OptimizeWorkspace() {
   const characterKey =
     optCharKey ?? database.chars.keys[0] ?? allCharacterKeys[0]
 
-  const { t } = useTranslation('charNames_gen')
-  // Load tooltip translations
-  useTranslation('tooltips_gen')
+  const { t } = useTranslation(['charNames_gen', 'page_optimize', 'sheet'])
   const character = useCharacter(characterKey)
   useEffect(() => {
     if (characterKey && !character) database.chars.getOrCreate(characterKey)
@@ -416,7 +417,7 @@ function OptimizeWorkspace() {
       return charName ? `Optimize - ${charName}` : 'Optimize'
     }, [characterKey, t])
   )
-  const charList = useTeamSlice(team, teammateKeys)
+  const charList = useStableTeamSlice(team, teammateKeys)
   const srcDstDisplayContextValue = useMemo(() => {
     const charDisplay = objKeyMap(charList, (ck) => (
       <CharacterName characterKey={ck} />
@@ -445,7 +446,7 @@ function OptimizeWorkspace() {
     [characterKey]
   )
 
-  const conditionals = useTeamSlice(team, frameConditionals)
+  const conditionals = useStableTeamSlice(team, frameConditionals)
 
   return (
     <Box>

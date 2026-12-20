@@ -5,28 +5,11 @@ import {
 } from '@genshin-optimizer/zzz/db'
 import { z } from 'zod'
 
+import { originPattern } from './origin'
+
 // Strictly reject invalid data. The manual import schemas sanitize it instead.
 // Source and synthetic fixtures: https://github.com/hiranaka99/ZZZ-Fetcher/tree/0cc4715/contracts/live-import/v1
-// An http(s) origin as browsers serialize it.
-const serializedOrigin = z
-  .string()
-  .regex(/^https?:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*(:\d{1,5})?$/)
-
-/**
- * Whether a page at `origin` can try Live Import. ZZZ-Fetcher decides which
- * sites may connect: the local sites always, others once the player adds them
- * under its Extra Zenless Optimizer sites setting.
- */
-export function isLiveImportOrigin(origin: string) {
-  return serializedOrigin.safeParse(origin).success
-}
-
-/** Sites ZZZ-Fetcher allows without any setting. */
-export function isLocalLiveImportOrigin(origin: string) {
-  return (
-    origin === 'http://localhost:4200' || origin === 'http://localhost:4300'
-  )
-}
+const serializedOrigin = z.string().regex(originPattern)
 const text = z.string().regex(/\S/)
 const { seq, account: verified } = snapshot.shape
 const version = { protocolVersion: z.literal(1) }

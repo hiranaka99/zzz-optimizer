@@ -15,7 +15,7 @@ import {
   getWengineStat,
   getWengineStats,
 } from '@genshin-optimizer/zzz/stats/wengine'
-import { StatIcon } from '@genshin-optimizer/zzz/svgicons'
+import { StatIcon } from '@genshin-optimizer/zzz/svgicons/stat'
 import { Box, CardActionArea, Skeleton, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
 import { Suspense, useCallback } from 'react'

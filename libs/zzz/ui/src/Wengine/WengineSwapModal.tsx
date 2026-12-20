@@ -48,9 +48,9 @@ import {
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
+import { LocationOptionsProvider } from '../Character/LocationAutocomplete'
+import { WengineEditor, WengineSelectionModal } from './lazy'
 import { WengineCard } from './WengineCard'
-import { WengineEditor } from './WengineEditor'
-import { WengineSelectionModal } from './WengineSelectionModal'
 import { useWengineNames } from './WengineTrans'
 import {
   wengineFilterConfigs,
@@ -105,7 +105,7 @@ function WengineSwapModalBody({
   const { t } = useTranslation(['page_characters', 'page_wengine'])
   const title = t('page_characters:tabEquip.swapWengine')
   const { database } = useDatabaseContext()
-  const [newWengineModalShow, setnewWengineModalShow] = useState(false)
+  const [newWengineModalShow, setnewWengineModalShow] = useState<boolean>()
 
   const [editWengineId, setEditWengineId] = useState('')
   const newWengine = useCallback(
@@ -185,20 +185,24 @@ function WengineSwapModalBody({
   return (
     <>
       <Suspense fallback={false}>
-        <WengineSelectionModal
-          show={newWengineModalShow}
-          onHide={() => setnewWengineModalShow(false)}
-          onSelect={newWengine}
-          wengineTypeFilter={wengineTypeKey}
-        />
+        {newWengineModalShow !== undefined && (
+          <WengineSelectionModal
+            show={newWengineModalShow}
+            onHide={() => setnewWengineModalShow(false)}
+            onSelect={newWengine}
+            wengineTypeFilter={wengineTypeKey}
+          />
+        )}
       </Suspense>
       {/* Editor/character detail display */}
       <Suspense fallback={false}>
-        <WengineEditor
-          wengineId={editWengineId}
-          footer
-          onClose={resetEditWengine}
-        />
+        {editWengineId && (
+          <WengineEditor
+            wengineId={editWengineId}
+            footer
+            onClose={resetEditWengine}
+          />
+        )}
       </Suspense>
       <ModalWrapper
         open={show}
@@ -320,17 +324,13 @@ function WengineSwapModalBody({
             >
               {t('page_wengine:addWengine')}
             </Button>
-            <Box
-              sx={{
-                mt: 1,
-              }}
+            <Suspense
+              fallback={
+                <Skeleton variant="rectangular" width="100%" height={1000} />
+              }
             >
-              <Suspense
-                fallback={
-                  <Skeleton variant="rectangular" width="100%" height={1000} />
-                }
-              >
-                <Grid container spacing={1}>
+              <LocationOptionsProvider>
+                <Grid container spacing={1} sx={{ mt: 1 }}>
                   {/* only show "unequip" when a wengine is equipped */}
                   {wengineId && (
                     <Grid
@@ -391,8 +391,8 @@ function WengineSwapModalBody({
                       }}
                     >
                       <WengineCard
-                        key={id}
                         wengineId={id}
+                        onEdit={setEditWengineId}
                         onClick={
                           wengineId === id ? undefined : setSwapWengineId
                         }
@@ -400,8 +400,8 @@ function WengineSwapModalBody({
                     </Grid>
                   ))}
                 </Grid>
-              </Suspense>
-            </Box>
+              </LocationOptionsProvider>
+            </Suspense>
             {wengineIds.length !== wengineIdsToShow.length && (
               <Skeleton
                 ref={(node) => {

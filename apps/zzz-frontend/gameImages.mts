@@ -34,20 +34,22 @@ export function gameImages(): Plugin {
     enforce: 'pre',
     load: {
       filter: {
-        id: /\/libs\/zzz\/(assets\/src|page-home\/src\/teamIcons|ui\/src\/Disc\/DiscEditor)\/.*\.png$/,
+        id: /\/libs\/zzz\/(assets\/src|page-home\/src\/teamIcons|ui\/src\/Disc\/DiscEditor)\/.*\.png(?:\?thumbnail)?$/,
       },
       async handler(id) {
         const { default: sharp } = await import('sharp')
-        const source = await sharp(id)
+        const [path, variant] = id.split('?')
+        const thumbnail = variant === 'thumbnail'
+        const source = await sharp(path)
           .resize({
-            height: Math.ceil(2 * displayHeight(id)),
+            height: Math.ceil(2 * (thumbnail ? 80 : displayHeight(path))),
             withoutEnlargement: true,
           })
-          .webp({ quality: 90 })
+          .webp({ quality: 82 })
           .toBuffer()
         const ref = this.emitFile({
           type: 'asset',
-          name: `${basename(id, '.png')}.webp`,
+          name: `${basename(path, '.png')}${thumbnail ? '-thumbnail' : ''}.webp`,
           originalFileName: normalizePath(relative(import.meta.dirname, id)),
           source,
         })

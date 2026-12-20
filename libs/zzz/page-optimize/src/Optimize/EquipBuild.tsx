@@ -52,12 +52,14 @@ export function EquipConfirmation({ list }: { list?: GeneratedBuildList }) {
 }
 
 export function EquipBuild({
+  plan,
   build,
   index,
   previous,
 }: {
   build: GeneratedBuild
   index: number
+  plan: BuildEquipPlan | undefined
   previous: BuildSummaryProps['previous']
 }) {
   const { t } = useTranslation(['page_optimize', 'charNames_gen'])
@@ -73,7 +75,6 @@ export function EquipBuild({
   }>()
   // A new search can return the same items at the same rank.
   const result = lastAction?.build === build ? lastAction.result : undefined
-  const plan = planBuildEquip(database, key, build)
   const equipped = plan?.slots.length === 0
   const number = index + 1
   const agent = t(`charNames_gen:${key}`)

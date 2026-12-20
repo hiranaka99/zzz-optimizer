@@ -10,11 +10,11 @@ import {
   useResolvedOptTarget,
   useZzzCalcContext,
 } from '@genshin-optimizer/zzz/formula-ui'
-import { EquipGrid } from '@genshin-optimizer/zzz/ui'
+import { EquipGrid } from '@genshin-optimizer/zzz/ui/character'
 import ExpandLessIcon from '@mui/icons-material/ExpandLess'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import { Box, Button, Stack, Typography } from '@mui/material'
-import { memo, useId, useState } from 'react'
+import { memo, startTransition, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 export const GeneratedBuildDetails = memo(function GeneratedBuildDetails({
@@ -36,7 +36,7 @@ export const GeneratedBuildDetails = memo(function GeneratedBuildDetails({
           aria-label={t('buildCalculationSheet', { number })}
           aria-expanded={showSheet}
           endIcon={showSheet ? <ExpandLessIcon /> : <ExpandMoreIcon />}
-          onClick={() => setShowSheet((shown) => !shown)}
+          onClick={() => startTransition(() => setShowSheet((shown) => !shown))}
           sx={{ alignSelf: 'flex-start', minHeight: 44 }}
         >
           {t('fullCalculationSheet')}

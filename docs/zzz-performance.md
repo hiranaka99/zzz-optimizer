@@ -2,6 +2,58 @@
 
 Run the grouped setup benchmark in [the solver guide](../libs/zzz/solver/README.md) and the [database benchmark](../libs/zzz/db/README.md) from the repository root. See [the home page guide](../libs/zzz/page-home/README.md) for a startup graph check. Use the same Node version, hardware and build settings on both revisions.
 
+## Issue #355 results
+
+The local comparisons use the same seed and production driver on Windows with Node 26.15.1 and Chromium 159.0.8154.6. The baseline is `ee1a45bed`. Timings depend on hardware and other work on the machine.
+
+### Search
+
+At `540a56cae`, all 11 search runs matched the original top five scores and ranked equipment IDs. The grouped setup benchmark also matched every allocation hash and combination total, including 18,911,707,035 combinations across 14,880 groups at 2,000 discs.
+
+The [Sheer Force regression test](../libs/zzz/solver/src/solver.test.ts) documents a binary64 rounding difference outside those benchmarks. With a synthetic 10% combat ATK bonus, initial (ATK, HP) pairs (1000, 16700) and (1320, 15644) scored 2000 and 2000.0000000000002 at `ee1a45bed`. The old subtraction included rounding from the final ATK calculation. Computing combat gains directly preserves positive monotonicity and gives 2000 for both. With minimum and maximum filters set to 2000, one and eight workers return the same two IDs in input order. The old ranking can therefore change at the last bit.
+
+Converting final ATK and HP directly also changes rounding. Across all 2,003,001 integer pairs with ATK from 1000 to 2000 and HP from 15000 to 17000 at that same bonus, it differed from the old result 520,981 times. Computing the gains directly differed 253,924 times and keeps the separate initial and combat contributions.
+
+The table gives median milliseconds from clicking Optimize until the results were saved. Each search reused its workers after two warm-ups. The grouped rows use three measured runs each and the rainbow rows use five.
+
+| Search | Workers | Baseline | Updated |
+| --- | ---: | ---: | ---: |
+| 4+2, 2,000 discs | 1 | 6,821 | 494 |
+| 4+2, 2,000 discs | 8 | 1,128 | 290 |
+| Unrestricted rainbow, 100 discs | 1 | 32 | 47 |
+| Four-piece with rainbow off-pieces, three W-Engines, 145 discs | 8 | 54 | 59 |
+
+Tighter bounds cost more up front. On the eight-worker 4+2 run, first progress took 164 ms, up from 105 ms. The two small rainbow searches also took longer overall. In a separate instrumented 2,000-disc run with one worker, the number of dynamic function compilations fell from 3,850 to 190.
+
+### Inventory and imports
+
+Two paired 2,000-disc scroll comparisons ran in baseline, updated, updated, baseline order. Main-thread task time on the first pass fell from 4,464 and 4,132 ms to 3,416 and 3,183 ms. The grid retains the focused card and its keyboard neighbors.
+
+At `d284c0df8`, the 4,000-disc scanner import benchmark measured 11.68 ms for a warm preview and 5.29 ms for a Keep missing toggle, down from 34.98 and 14.05 ms. The 8,500-disc cold preview took 41.76 ms. The duplicate and preview checks passed at each size.
+
+At `23f96a003`, a synthetic Live Import test repeated the unequipped disc from example 01 with distinct remote IDs. Toggling the last disc's lock wrote three values in sandbox storage, totaling 389 UTF-8 bytes for the disc, database metadata and session header. This held at 500, 2,000 and 8,500 discs. The 235,900-byte ID map at 8,500 discs stayed unchanged and the reloaded inventory matched.
+
+### Startup and route loading
+
+At `d9372f9ad`, the static entry graph shrank from 15 chunks to eight. JavaScript fell from 806,316 to 777,750 bytes, or from 258,335 to 247,548 gzipped. The startup check excluded the Live Import client, reconciliation, wire decoder and gzip codec. It checked 342 lazy sheets and seven W-Engine formula groups. Persisted records still use Zod at startup.
+
+Each row counts cumulative JavaScript bytes from a fresh browser context through Home and one destination. The fixture has a saved optimization target. Home includes release notes. The profiler measures English strings bundled into JavaScript here and checks HTTP locale requests separately.
+
+| Destination | Baseline raw | Updated raw | Baseline gzip | Updated gzip |
+| --- | ---: | ---: | ---: | ---: |
+| Home | 992,629 | 964,678 | 316,966 | 306,634 |
+| Home then Characters | 1,174,440 | 1,156,836 | 379,650 | 376,693 |
+| Home then W-Engines | 1,281,439 | 1,260,482 | 407,604 | 404,368 |
+| Home then Discs | 1,268,317 | 1,232,414 | 409,184 | 401,328 |
+| Home then Settings | 1,110,311 | 1,101,950 | 356,701 | 356,389 |
+| Home then Optimize | 1,644,939 | 1,663,765 | 514,994 | 522,576 |
+
+With Home cached, only Discs needed fewer additional raw JavaScript bytes. Optimize also grew overall. English and German navigation completed without missing resources, and Optimize deferred the tooltip dictionary until interaction.
+
+### Scanner
+
+In the same build the scanner profiler measured first preview at 91.5 ms for uploads and 87.0 ms for simulated captures, down from 213.6 and 199.9 ms. The fixtures checked decoded values, warnings and overlay geometry, including the 1440p, 4K, ultrawide and header fallback cases. Preview encoding and OCR cropping changed pixel hashes and some box counts. The capture test uses a canvas stream.
+
 ## Issue #328 results
 
 The production comparisons used `33c3e2072` as the baseline on Windows with Node 26.15.1 and Chromium 159.0.8154.6. Both builds used the same seeded driver and local fixtures. Other validation ran on the same machine, so treat timings as local measurements.
@@ -135,11 +187,11 @@ For search runs the profiler serves the compiled nested worker script on a tempo
 The following checks use temporary browser contexts.
 
 - `partitioned` combines a four-piece Branch & Blade Song filter, rainbow off-pieces and three W-Engines including two identical copies. Compare the ranked W-Engine IDs, disc IDs and scores across worker counts and revisions. Two copies can tie with exactly the same six discs.
-- `workspace` navigates the target picker with the keyboard and dismisses it without changing the saved target. It checks that an owned W-Engine and one with an active conditional load on opening the filter, while a third sheet waits for Show all. It starts a search, switches to Setup and verifies the saved results on returning to Optimize. It opens the first build’s stat changes and full calculation sheet, equips the build, then uses Undo from Setup and checks that the original stat changes return. Finally, it searches the Add Character dialog, dismisses it with Escape and opens the same saved target in the roster editor.
-- `locales` visits Home and every main route in English and German. It checks for missing local resources, HTTP requests for bundled navigation strings and duplicate release requests on returning Home.
-- `payload` records successful JavaScript responses in a fresh context for each route. It reports Home including release notes, followed by the additional files requested through each route's ready marker, including dynamic imports. The byte counts use the local files, with gzip level 6 applied separately to each file. It also counts attempts to overwrite an identical stored Drive Disc.
+- `workspace` navigates the target picker with the keyboard and dismisses it without changing the saved target. It checks that an owned W-Engine and one with an active conditional share a specialty formula chunk and load their individual UI sheets. Show all loads the remaining specialty groups and the third UI sheet. It starts a search, switches to Setup and verifies the saved results on returning to Optimize. It opens the first build’s stat changes and full calculation sheet, equips the build, then uses Undo from Setup and checks that the original stat changes return. Finally, it searches the Add Character dialog, dismisses it with Escape and opens the same saved target in the roster editor.
+- `locales` visits Home and every main route in English and German. It verifies the inventory label, checks for missing resources and duplicate release requests, and allows only the active team's generated text and German common strings over HTTP before hover. It also checks that the build omits bundled and unused locale files.
+- `payload` checks that Home requests the Markdown renderer while the release fetch is pending, that hover and keyboard focus prefetch routes, and that a direct roster link loads its editor alongside validation without fetching W-Engine UI. It then records successful JavaScript responses in a fresh context for each route. It reports Home including release notes, followed by the additional files requested through each route's ready marker, including dynamic imports. The byte counts use the local files, with gzip level 6 applied separately to each file. It also counts attempts to overwrite an identical stored Drive Disc.
 - `wengines` jumps to the final equipment card and checks Tab and Shift+Tab through the previous Edit button, the final name button and the owner field. It assigns Anby with the keyboard, checks the lock button’s pressed state before and after a phone resize, then opens the editor. It reopens the selection modal and verifies that the search survived.
-- `backup` downloads at least 2 MB of JSON, restores it in a fresh browser context, reloads and compares disc IDs, stats, W-Engines and teams. It checks that an uploaded file stays out of the paste field.
+- `backup` downloads at least 2 MB of JSON, restores it in a fresh browser context, reloads and compares disc IDs, stats, agents, W-Engines, teams and a saved build with all six disc references. It checks that an uploaded file stays out of the paste field.
 
 Run `node tools/scripts/measure-startup.mjs --check` to test the production dependency graph and detect accidental inclusion of a synthetic build environment value. Compare the entry graph and the graph including Home separately so deferring the Home route cannot hide a larger landing page.
 

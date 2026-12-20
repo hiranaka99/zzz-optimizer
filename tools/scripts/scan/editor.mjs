@@ -52,8 +52,8 @@ function installCapture() {
   }
 }
 
-// Serve the production output and Tesseract's normal CDN requests from disk.
-export async function runEditor(build, run) {
+// Only an explicitly paired older build can use the offline CDN fixtures.
+export async function runEditor(build, run, legacy = false) {
   assert(
     build && existsSync(join(build, 'index.html')),
     'Pass a production build directory'
@@ -77,7 +77,7 @@ export async function runEditor(build, run) {
         const path = join(build, pathname === '/' ? 'index.html' : pathname)
         return route.fulfill(existsSync(path) ? { path } : { status: 404 })
       }
-      if (hostname !== 'cdn.jsdelivr.net') return route.abort()
+      if (!legacy || hostname !== 'cdn.jsdelivr.net') return route.abort()
       const name = basename(pathname)
       const path =
         name === 'worker.min.js'
@@ -105,7 +105,7 @@ export async function runEditor(build, run) {
       await button('Close disc editor').click()
       await input.waitFor({ state: 'detached' })
     }
-    const capture = async (path) => {
+    const capture = async (path, tick = true) => {
       const url = `https://localhost/capture/${basename(path)}`
       await page.route(url, (route) => route.fulfill({ path }), { times: 1 })
       await page.evaluate((url) => {
@@ -113,7 +113,7 @@ export async function runEditor(build, run) {
       }, url)
       await button('Capture Screen').click()
       await page.getByText(/Next capture in/).waitFor()
-      await page.evaluate(() => window.tick())
+      if (tick) await page.evaluate(() => window.tick())
     }
     await run({ page, button, input, open, close, capture, browser })
     assert.deepEqual(blobWorkers, [], 'Unexpected blob worker URLs')

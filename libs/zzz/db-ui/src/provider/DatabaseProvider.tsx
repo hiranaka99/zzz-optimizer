@@ -1,7 +1,13 @@
 import { useDatabases } from '@genshin-optimizer/common/database-ui'
 import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import type { ReactNode } from 'react'
-import { useEffectEvent, useLayoutEffect, useMemo, useState } from 'react'
+import {
+  useCallback,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useState,
+} from 'react'
 import { DatabaseContext, type DatabaseContextObj } from '../context'
 
 const revisionKey = 'zzz_databaseRevision'
@@ -30,6 +36,7 @@ function generation() {
 
 export function DatabaseProvider({ children }: { children: ReactNode }) {
   const [cache, setCache] = useState(generation)
+  const [backgroundSync, setBackgroundSync] = useState(false)
   const [index, setIndex] = useState(activeSlot)
   const [databases, replace, reload] = useDatabases(
     ZzzDatabase,
@@ -38,12 +45,22 @@ export function DatabaseProvider({ children }: { children: ReactNode }) {
     'zzz'
   )
   const database = databases[index - 1]
+  const reloadDatabases = useCallback(
+    (next = generation()) => {
+      setCache(next)
+      const active = activeSlot()
+      setIndex(active)
+      reload(active)
+    },
+    [reload]
+  )
   const refresh = useEffectEvent(() => {
-    if (cache.current()) return
-    setCache(generation())
-    const active = activeSlot()
-    setIndex(active)
-    reload(active)
+    if (
+      (!backgroundSync && document.visibilityState === 'hidden') ||
+      cache.current()
+    )
+      return
+    reloadDatabases()
   })
   useLayoutEffect(() => {
     const sync = (event: StorageEvent) => {
@@ -51,24 +68,36 @@ export function DatabaseProvider({ children }: { children: ReactNode }) {
     }
     window.addEventListener('storage', sync)
     window.addEventListener('pageshow', refresh)
+    document.addEventListener('visibilitychange', refresh)
     refresh()
     return () => {
       window.removeEventListener('storage', sync)
       window.removeEventListener('pageshow', refresh)
+      document.removeEventListener('visibilitychange', refresh)
     }
-  }, [])
+  }, [backgroundSync])
   useLayoutEffect(() => database.watchBackup(cache), [database, cache])
   const dbContextObj: DatabaseContextObj = useMemo(
     () => ({
       databases,
       database,
+      setBackgroundSync,
+      reloadDatabases,
       setDatabase(index, db) {
+        // An inactive save may outlive this generation. Notify peers of
+        // the committed slot and load the latest live records as well.
+        if (!cache.current()) {
+          const next = generation()
+          next.publish()
+          reloadDatabases(next)
+          return
+        }
         setIndex(activeSlot())
         replace(index, db)
         cache.publish()
       },
     }),
-    [databases, database, replace, cache]
+    [databases, database, replace, reloadDatabases, cache]
   )
   return (
     <DatabaseContext.Provider value={dbContextObj}>

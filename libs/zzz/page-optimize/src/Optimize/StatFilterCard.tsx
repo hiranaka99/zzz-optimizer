@@ -24,7 +24,7 @@ import {
   useDatabaseContext,
 } from '@genshin-optimizer/zzz/db-ui'
 import { getTagLabel } from '@genshin-optimizer/zzz/formula-ui'
-import { AttributeName, StatDisplay } from '@genshin-optimizer/zzz/ui'
+import { AttributeName, StatDisplay } from '@genshin-optimizer/zzz/ui/character'
 import {
   CheckBox,
   CheckBoxOutlineBlank,
@@ -146,6 +146,8 @@ export function StatFilterDisplay({
     },
     [setStatFilters, statFilters]
   )
+  // Value type and attribute can change while the picker has focus.
+  const occurrences = new Map<string, number>()
   const newTarget = (q: StatFilterStatKey) => setTarget(newStatFilterTag(q))
 
   return (
@@ -156,18 +158,23 @@ export function StatFilterDisplay({
         gap: 1,
       }}
     >
-      {statFilters.map((statFilter, i) => (
-        <StatFilterItem
-          statFilter={statFilter}
-          delTarget={() => delTarget(i)}
-          setTarget={(tag) => setTarget(tag, i)}
-          setTargetValue={(val) => setTargetValue(i, val)}
-          setTargetisMax={(isMax) => setTargetisMax(i, isMax)}
-          setDisabled={(disabled) => setTargetDisabled(i, disabled)}
-          disabled={disabled}
-          key={`${statFilter.tag.q}:${statFilter.tag.qt}:${statFilter.tag.attribute}:${i}`}
-        />
-      ))}
+      {statFilters.map((statFilter, i) => {
+        const { q } = statFilter.tag
+        const occurrence = occurrences.get(q) ?? 0
+        occurrences.set(q, occurrence + 1)
+        return (
+          <StatFilterItem
+            statFilter={statFilter}
+            delTarget={() => delTarget(i)}
+            setTarget={(tag) => setTarget(tag, i)}
+            setTargetValue={(val) => setTargetValue(i, val)}
+            setTargetisMax={(isMax) => setTargetisMax(i, isMax)}
+            setDisabled={(disabled) => setTargetDisabled(i, disabled)}
+            disabled={disabled}
+            key={`${q}:${occurrence}`}
+          />
+        )
+      })}
       <InitialStatDropdown onSelect={newTarget} disabled={disabled} />
     </Box>
   )

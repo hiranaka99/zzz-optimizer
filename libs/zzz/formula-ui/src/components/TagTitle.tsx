@@ -43,7 +43,7 @@ function TagTitleContent({
   showPercent?: boolean
   includeCond?: boolean
 }) {
-  const calc = useZzzCalcContext()
+  const calc = useZzzCalcContext(includeCond && tag.qt === 'cond')
   const revision = sheetRevision
   const ability = isAbilityFormulaTag(tag)
   // Lazy sheet registration changes the authored title map.

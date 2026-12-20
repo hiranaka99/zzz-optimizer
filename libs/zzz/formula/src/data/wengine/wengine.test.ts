@@ -8,7 +8,7 @@ import type {
   SpecialtyKey,
   WengineKey,
 } from '@genshin-optimizer/zzz/consts'
-import { getWengineStat } from '@genshin-optimizer/zzz/stats'
+import { getWengineStat } from '@genshin-optimizer/zzz/stats/wengine'
 import {
   charTagMapNodeEntries,
   teamData,

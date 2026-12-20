@@ -9,7 +9,7 @@ import {
 } from '@genshin-optimizer/zzz/db-ui'
 import { withAttribute } from '@genshin-optimizer/zzz/formula'
 import { useResolvedOptTarget } from '@genshin-optimizer/zzz/formula-ui'
-import { AttributeName } from '@genshin-optimizer/zzz/ui'
+import { AttributeName } from '@genshin-optimizer/zzz/ui/character'
 import { MenuItem } from '@mui/material'
 
 export function AttributeOverlaySelector() {

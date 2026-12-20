@@ -1,6 +1,42 @@
 import assert from 'node:assert/strict'
 import { card, full, invalid, runEditor } from './editor.mjs'
 
+await runEditor(process.argv[2], async ({ page, open, input, button }) => {
+  const requests = []
+  page.on('request', (request) => {
+    if (/tesseract-core|eng\.traineddata|worker\.min/.test(request.url()))
+      requests.push(new URL(request.url()))
+  })
+  const warmup = page.waitForRequest('**/worker.min*.js', { timeout: 5000 })
+  await open()
+  await warmup
+  await input.setInputFiles([card, full, invalid])
+  await page.getByAltText('card-sc.png').waitFor()
+  assert.match(
+    await page
+      .getByAltText('card-sc.png')
+      .evaluate(async (img) => (await (await fetch(img.src)).blob()).type),
+    /^image\/(webp|jpeg)$/
+  )
+  await button('Clear').click()
+  await page.getByAltText('full-sc.png').waitFor()
+  await button('Clear').click()
+  await page.getByAltText('apple-touch-icon.png').waitFor()
+  assert.equal(
+    requests.filter(({ pathname }) => pathname.endsWith('eng.traineddata.gz'))
+      .length,
+    1,
+    'Cold batch must hydrate the language cache once'
+  )
+  assert.ok(
+    requests.some(({ pathname }) => pathname.includes('tesseract-core'))
+  )
+  assert.deepEqual(
+    [...new Set(requests.map(({ origin }) => origin))],
+    ['https://localhost']
+  )
+})
+
 await runEditor(
   process.argv[2],
   async ({ page, open, close, input, button, capture }) => {
@@ -67,6 +103,7 @@ await runEditor(
         .some((worker) => worker.url().includes('preprocess.worker'))
     )
     assert.equal(ocrWorkers()[0], warmWorker, 'Second upload restarted OCR')
+    const original = await page.getByAltText('full-sc.png').getAttribute('src')
     // Hold the recognition response at the browser boundary so cancellation
     // exercises active OCR even on a fast machine.
     const startRecognition = async () => {
@@ -97,6 +134,29 @@ await runEditor(
       warmWorker.waitForEvent('close', { timeout: 5000 }),
       button('Clear file-queue').click(),
     ])
+    await page.getByAltText('full-sc.png').waitFor({ state: 'detached' })
+    assert.equal(
+      await page.evaluate(
+        async (url) =>
+          fetch(url).then(
+            () => true,
+            () => false
+          ),
+        original
+      ),
+      false
+    )
+    // Discard the draft so the first capture tick doesn't save it.
+    await button('Clear').click()
+    const warming = page.waitForRequest('**/worker.min*.js')
+    await capture(card, false)
+    await warming
+    await page.evaluate(() => window.tick())
+    await page.locator('img[alt^="screen-capture-"]').waitFor()
+    await Promise.all([
+      ocrWorkers()[0].waitForEvent('close', { timeout: 5000 }),
+      button('Stop Capture').click(),
+    ])
     await close()
 
     await open()
@@ -105,8 +165,12 @@ await runEditor(
     await page.evaluate(() => {
       window.readbacks = []
     })
+    // Stopping a countdown must not discard a separate upload batch.
+    await capture(card, false)
     await input.setInputFiles([card, invalid])
     await page.getByAltText('card-sc.png').waitFor()
+    await button('Stop Capture').click()
+    assert.equal(await button('Clear file-queue').count(), 1)
     await button('Clear').click()
     await page.getByAltText('apple-touch-icon.png').waitFor()
     assert.deepEqual(await page.evaluate(() => window.readbacks), [true, true])
@@ -114,19 +178,25 @@ await runEditor(
     await close()
 
     await open()
-    // Force the fallback and cancel while the OCR PNG is being encoded.
+    // Hold the fallback's color preview. OCR must start before it resolves.
     await page.evaluate(() => {
       window.offscreen = window.OffscreenCanvas
       window.OffscreenCanvas = undefined
       const encode = HTMLCanvasElement.prototype.toBlob
-      let calls = 0
       HTMLCanvasElement.prototype.toBlob = function (callback, ...args) {
-        if (++calls !== 2) return encode.call(this, callback, ...args)
+        if (!/^image\/(webp|jpeg)$/.test(args[0]))
+          return encode.call(this, callback, ...args)
         HTMLCanvasElement.prototype.toBlob = encode
-        window.finishEncoding = () => encode.call(this, callback, ...args)
+        return encode.call(
+          this,
+          (blob) => {
+            window.finishEncoding = () => callback(blob)
+          },
+          ...args
+        )
       }
     })
-    await input.setInputFiles(card)
+    await startRecognition()
     await page.waitForFunction(() => window.finishEncoding)
     await button('Clear file-queue').click()
     await page.evaluate(() => {
@@ -134,7 +204,6 @@ await runEditor(
       window.finishEncoding()
     })
     await close()
-    await open()
 
     const gate = Promise.withResolvers()
     const workerScript = '**/worker.min*.js'
@@ -142,11 +211,47 @@ await runEditor(
       await gate.promise
       await route.fallback()
     })
-    const loading = page.waitForRequest(workerScript)
-    await input.setInputFiles(full)
-    await loading
-    await button('Clear file-queue').click()
+    // A worker with its script request held open is not in page.workers()
+    // yet. Observe the actual native handle before releasing the download.
+    await page.evaluate(() => {
+      const NativeWorker = window.Worker
+      window.coldWorkers = new Set()
+      window.Worker = class extends NativeWorker {
+        constructor(url, options) {
+          super(url, options)
+          if (String(url).includes('/worker.min')) window.coldWorkers.add(this)
+        }
+        terminate() {
+          window.coldWorkers.delete(this)
+          super.terminate()
+        }
+      }
+      window.restoreWorker = () => {
+        window.Worker = NativeWorker
+      }
+    })
+    for (const action of ['clear', 'close', 'pagehide']) {
+      const loading = page.waitForRequest(workerScript)
+      await open()
+      await loading
+      assert.equal(await page.evaluate(() => window.coldWorkers.size), 1)
+      if (action === 'clear') {
+        await input.setInputFiles(full)
+        await button('Clear file-queue').click()
+      } else if (action === 'close') await close()
+      else
+        await page.evaluate(() => window.dispatchEvent(new Event('pagehide')))
+      assert.equal(
+        await page.evaluate(() => window.coldWorkers.size),
+        0,
+        action
+      )
+      if (action !== 'close') await close()
+    }
+    await page.evaluate(() => window.restoreWorker())
     await page.unroute(workerScript)
+    gate.resolve()
+    await open()
     await input.setInputFiles(invalid)
     await page.getByAltText('apple-touch-icon.png').waitFor()
     const [active] = ocrWorkers()
@@ -156,7 +261,6 @@ await runEditor(
       active.waitForEvent('close', { timeout: 5000 }),
       close(),
     ])
-    gate.resolve()
     await open()
     assert.equal(await page.getByText('Clear file-queue').count(), 0)
     await input.setInputFiles(card)
@@ -314,14 +418,27 @@ await runEditor(
     assert.equal(await page.getByText('Clear file-queue').count(), 0)
     await close()
     assert.ok(ocrWorkers().length)
+    await page.clock.fastForward(119_000)
+    assert.ok(ocrWorkers().length, 'OCR expired before two minutes')
     await Promise.all([
       ...ocrWorkers().map((worker) =>
         worker.waitForEvent('close', { timeout: 5000 })
       ),
-      page.clock.fastForward(31_000),
+      page.clock.fastForward(181_000),
     ])
     assert.equal(await page.evaluate(() => window.sounds.length), 2)
     assert.equal(page.workers().length, 0)
+    await open()
+    await input.setInputFiles(full)
+    await page.getByAltText('full-sc.png').waitFor()
+    await Promise.all([
+      ...page
+        .workers()
+        .map((worker) => worker.waitForEvent('close', { timeout: 5000 })),
+      page.evaluate(() =>
+        window.dispatchEvent(new PageTransitionEvent('pagehide'))
+      ),
+    ])
     console.log(
       'Disc Editor queue, confirmation, capture and discard checks passed'
     )

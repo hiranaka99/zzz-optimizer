@@ -26,12 +26,14 @@ type NodeRanges = Map<AnyNode<OP>, Range>
 type Monotonicities = Map<string, Monotonicity>
 
 /** Within one search, slots are immutable and ranks and topN are fixed.
- * A hit can only skip a pass, never remove items from another group. */
+ * Reusing a smaller list requires matching the full dominance proof. */
 export type PruneCache<ID> = WeakMap<
   Candidate<ID>[],
   {
     ranges: Record<string, Range>
-    monotonicities: Monotonicities
+    monotonicities?: Monotonicities
+    reduced?: { signature: string; kept: Candidate<ID>[] }
+    affine?: Map<string, Candidate<ID>[]>
   }
 >
 
@@ -78,11 +80,23 @@ export function prune<I extends OP, ID>(
   preserveArithmetic = false,
   reuse?: {
     cache: PruneCache<ID>
+    keepKeys?: boolean
+    preserveSlots?: readonly number[] | undefined
     ranges?: CndRanges | undefined
     originalRanges?: CndRanges | undefined
   }
 ): PruneResult<I, ID> {
-  const state = new State(nodes, minimum, candidates, dynTagCat)
+  // The live cutoff must not turn a varying multiplier into a constant
+  // before affine columns have been chosen. That can change the last bit
+  // of a score, depending on which worker finished a previous group first.
+  const deferCutoff =
+    !preserveArithmetic && reuse && minimum[0] > Number.NEGATIVE_INFINITY
+  const state = new State(
+    nodes,
+    deferCutoff ? [Number.NEGATIVE_INFINITY, ...minimum.slice(1)] : minimum,
+    candidates,
+    dynTagCat
+  )
   const cache: PruneCache<ID> = reuse?.cache ?? new WeakMap()
   if (candidates.some((slot) => !slot.length)) return state.reject()
   if (reuse?.originalRanges && !preserveArithmetic) {
@@ -90,7 +104,7 @@ export function prune<I extends OP, ID>(
     // multipliers as the unpruned group before folding that read to a scalar.
     state.cndRanges = reuse.originalRanges
     pruneBranches(state)
-    reaffine(state)
+    reaffine(state, !!reuse.keepKeys, reuse.cache)
   }
   if (reuse && state.candidates === candidates)
     state.cndRanges =
@@ -103,10 +117,14 @@ export function prune<I extends OP, ID>(
     if (state.infeasible()) return state.reject()
     pruneBranches(state)
     if (!pruneRange(state, 1)) return state
-    if (!preserveArithmetic) reaffine(state)
-    pruneBottom(state, topN, ranks, cache)
+    if (!preserveArithmetic) reaffine(state, !!reuse?.keepKeys, reuse?.cache)
+    pruneBottom(state, topN, ranks, cache, reuse?.preserveSlots)
   }
   if (!preserveArithmetic) state.simplify()
+  if (deferCutoff) {
+    state.minimum[0] = minimum[0]
+    pruneRange(state, 1)
+  }
   return state
 }
 
@@ -195,15 +213,11 @@ export class State<I extends OP, ID> implements PruneResult<I, ID> {
 }
 
 /** Remove branches that are never chosen */
-export function pruneBranches<ID>(state: State<OP, ID>, stripZeros = false) {
+export function pruneBranches<ID>(state: State<OP, ID>) {
   const { nodes, nodeRanges } = state
   const result = mapBottomUp(nodes, (n, o) => {
     const r = nodeRanges.get(o)!
     if (r.min === r.max) return o.op === 'const' ? n : constant(r.min)
-    if (stripZeros && n.op === 'sum' && n.x.some(isZero)) {
-      const x = n.x.filter((term) => !isZero(term))
-      return x.length === 1 ? x[0] : { ...n, x }
-    }
     switch (o.op) {
       case 'thres': {
         const [value, threshold] = o.br.map((n) => nodeRanges.get(n)!)
@@ -239,10 +253,6 @@ export function pruneBranches<ID>(state: State<OP, ID>, stripZeros = false) {
     return n
   })
   state.nodes = result
-}
-
-function isZero(node: AnyNode<OP>) {
-  return node.op === 'const' && node.ex === 0
 }
 
 /**
@@ -310,12 +320,113 @@ export function pruneRange<ID>(state: State<OP, ID>, numReq: number) {
   return true
 }
 
+// One ulp per operand's rounded result, with slack for computing the
+// margin itself. Bound every intermediate magnitude, not just the output.
+function margin(magnitude: number, terms: number) {
+  return 8 * terms * (Number.EPSILON * magnitude + Number.MIN_VALUE)
+}
+
+type Axis = { key: string; terms: [string, number][]; slack: number }
+type Axes = Map<AnyNode<OP>, Axis>
+
+/** Project positive affine sums only for comparison. The magnitude estimate
+ * includes fixed offsets, peer slots and intermediate sums, so a rounded
+ * trade between two columns can never decide a tie or cross a filter. */
+function linearAxes<ID>(state: State<OP, ID>) {
+  const axes: Axes = new Map()
+  // After reaffine most graphs only contain scalar offsets plus one read.
+  // Avoid allocating projections for them.
+  const reads = new Set<string>()
+  let canCombine = false
+  for (const node of state.nodeRanges.keys()) {
+    if (node.op === 'read') reads.add(node.tag[state.cat]!)
+    if (node.op === 'sum' && node.x.filter((x) => x.op !== 'const').length > 1)
+      canCombine = true
+  }
+  if (!canCombine) return axes
+  const linear = new Map<
+    AnyNode<OP>,
+    {
+      terms: [string, number][]
+      scale: number
+      error: number
+    }
+  >()
+  for (const node of state.nodeRanges.keys()) {
+    if (node.op === 'const' && typeof node.ex === 'number') {
+      linear.set(node, { terms: [], scale: Math.abs(node.ex), error: 0 })
+    } else if (node.op === 'read') {
+      const key = node.tag[state.cat]!
+      let scale = 0
+      for (const slot of state.cndRanges) {
+        const r = slot[key]
+        if (r) scale += Math.max(Math.abs(r.min), Math.abs(r.max))
+      }
+      linear.set(node, {
+        terms: [[key, 1]],
+        scale,
+        error: margin(scale, state.cndRanges.length),
+      })
+    } else if (node.op === 'prod') {
+      // Only a single fixed multiplier per operation. Combining a chain
+      // of factors can hide intermediate underflow or overflow.
+      if (node.x.length !== 2) continue
+      const [a, b] = node.x
+      const [fixed, variable] = a.op === 'const' ? [a, b] : [b, a]
+      const input = linear.get(variable)
+      if (fixed.op !== 'const' || !input) continue
+      const factor = fixed.ex
+      if (!(factor > 0) || !Number.isFinite(factor)) continue
+      const terms: Axis['terms'] = input.terms.map(([key, weight]) => [
+        key,
+        weight * factor,
+      ])
+      if (
+        terms.some(
+          ([, weight]) => weight < 2 ** -1022 || !Number.isFinite(weight)
+        )
+      )
+        continue
+      const scale = input.scale * factor
+      linear.set(node, {
+        terms,
+        scale,
+        error: input.error * factor + margin(scale, node.x.length),
+      })
+    } else if (node.op === 'sum' && node.x.every((x) => linear.has(x))) {
+      const parts = node.x.map((x) => linear.get(x)!)
+      // Do not expand a shared subgraph once per path through the DAG.
+      const weights = new Map<string, number>()
+      for (const part of parts)
+        for (const [key, weight] of part.terms)
+          weights.set(key, (weights.get(key) ?? 0) + weight)
+      const terms = [...weights]
+      if (terms.some(([, weight]) => !Number.isFinite(weight))) continue
+      const scale = parts.reduce((s, part) => s + part.scale, 0)
+      const error = parts.reduce(
+        (s, part) => s + part.error,
+        margin(scale, node.x.length)
+      )
+      linear.set(node, { terms, scale, error })
+      if (terms.length < 2 || !Number.isFinite(error)) continue
+      let key = `\u{F33D}${axes.size}`
+      while (reads.has(key)) key += '_'
+      axes.set(node, {
+        key,
+        terms,
+        slack: error + margin(scale, terms.length),
+      })
+    }
+  }
+  return axes
+}
+
 /** A sufficient input gap for a *strict* score gain. Weak monotonicity alone
  * also covers caps, branch selectors, filters and rounded ties. Follow only
  * unconditional sums and nonnegative products from the objective. At each
  * operation allow for rounding both builds, including cancellation in a sum.
  * Unknown/overflowing margins conservatively keep the rank guard. */
-function strictGaps<ID>(state: State<OP, ID>) {
+function strictGaps<ID>(state: State<OP, ID>, axes: Axes) {
   const { nodes, nodeRanges, cndRanges } = state
   const required = new Map<AnyNode<OP>, number>([[nodes[0], 0]])
   const gaps = new Map<string, number>()
@@ -323,16 +434,14 @@ function strictGaps<ID>(state: State<OP, ID>) {
     if (gap < (required.get(node) ?? Number.POSITIVE_INFINITY))
       required.set(node, gap)
   }
-  // One ulp per operand's rounded result, with slack for computing the
-  // margin itself. Bound every intermediate magnitude, not just the output.
-  function margin(magnitude: number, terms: number) {
-    return 8 * terms * (Number.EPSILON * magnitude + Number.MIN_VALUE)
-  }
   // nodeRanges is in postorder. A shared node can use its best strict path.
   for (const node of [...nodeRanges.keys()].reverse()) {
     const gap = required.get(node)
     if (gap === undefined) continue
-    if (node.op === 'read') {
+    const axis = axes.get(node)
+    if (axis) {
+      gaps.set(axis.key, gap + axis.slack)
+    } else if (node.op === 'read') {
       const key = node.tag[state.cat]!
       let scale = 0
       for (const slot of cndRanges) {
@@ -383,10 +492,24 @@ function compareStats<ID>(a: Entry<ID>, b: Entry<ID>) {
   return a.rank - b.rank
 }
 
-function dominates<ID>(a: Entry<ID>, b: Entry<ID>, gaps: number[]) {
+function dominates<ID>(
+  a: Entry<ID>,
+  b: Entry<ID>,
+  gaps: number[],
+  projections: (Axis | undefined)[]
+) {
   let wins = a.rank <= b.rank
   for (let k = 0; k < gaps.length; ++k) {
     if (!(a.stats[k] >= b.stats[k])) return false
+    const axis = projections[k]
+    if (
+      axis &&
+      a.stats[k] - b.stats[k] <= axis.slack &&
+      axis.terms.some(
+        ([key]) => (a.candidate[key] ?? 0) !== (b.candidate[key] ?? 0)
+      )
+    )
+      return false
     if (!wins && a.stats[k] - b.stats[k] > gaps[k]) wins = true
   }
   return wins
@@ -395,9 +518,18 @@ function dominates<ID>(a: Entry<ID>, b: Entry<ID>, gaps: number[]) {
 /** Compare only mutually substitutable items, using the full search's
  * monotonicities and score margins (even for a single grouped bucket). */
 export function dominance<ID>(state: State<OP, ID>) {
-  const directions = state.monotonicities
-  const strict = strictGaps(state)
-  return function pruneSlot(
+  const axes = linearAxes(state)
+  const directions = axes.size
+    ? getMonotonicities(
+        state.nodes.slice(0, state.minimum.length),
+        state.cat,
+        state.nodeRanges,
+        axes
+      )
+    : state.monotonicities
+  const byKey = new Map([...axes.values()].map((axis) => [axis.key, axis]))
+  const strict = strictGaps(state, axes)
+  function pruneSlot(
     items: Candidate<ID>[],
     ranges: Record<string, Range>,
     topN: number,
@@ -408,11 +540,17 @@ export function dominance<ID>(state: State<OP, ID>) {
       signs: number[] = [],
       gaps: number[] = []
     const incomparable: string[] = []
+    const projections: (Axis | undefined)[] = []
     for (const [key, { inc, dec }] of directions) {
+      const axis = byKey.get(key)
       const r = ranges[key]
-      if (!r || r.min === r.max || (inc && dec)) continue
-      if (!inc && !dec) incomparable.push(key)
-      else {
+      if (inc && dec) continue
+      if (!axis && (!r || r.min === r.max)) continue
+      if (!inc && !dec) {
+        if (axis) incomparable.push(...axis.terms.map(([key]) => key))
+        else incomparable.push(key)
+      } else {
+        projections.push(axis)
         keys.push(key)
         signs.push(inc ? 1 : -1)
         gaps.push(
@@ -429,22 +567,51 @@ export function dominance<ID>(state: State<OP, ID>) {
       let group = groups.get(signature)
       if (!group) groups.set(signature, (group = []))
       const stats = []
-      for (let k = 0; k < keys.length; ++k)
-        stats.push((candidate[keys[k]] ?? 0) * signs[k])
+      for (let k = 0; k < keys.length; ++k) {
+        const axis = projections[k]
+        const value = axis
+          ? axis.terms.reduce(
+              (s, [key, factor]) => s + (candidate[key] ?? 0) * factor,
+              0
+            )
+          : (candidate[keys[k]] ?? 0)
+        stats.push(value * signs[k])
+      }
       group.push({ candidate, stats, rank: ranks?.get(candidate.id) ?? 0 })
     }
     const kept: Candidate<ID>[] = []
     for (const group of groups.values()) {
       group.sort(compareStats)
-      for (let i = 0; i < group.length; ++i) {
+      let survivors = 0
+      for (const item of group) {
         let needed = topN
-        for (let j = 0; needed && j <= i - needed; ++j)
-          if (dominates(group[j], group[i], gaps)) --needed
-        if (needed) kept.push(group[i].candidate)
+        for (let j = 0; needed && j <= survivors - needed; ++j)
+          if (dominates(group[j], item, gaps, projections)) --needed
+        if (needed) {
+          group[survivors++] = item
+          kept.push(item.candidate)
+        }
       }
     }
     return kept.length === items.length ? items : kept
   }
+  // Reuse a decision only when its proof also applies to the new graph.
+  // In particular a capped objective and an uncapped one may have the same
+  // directions but different strict gaps.
+  let signature: string | undefined
+  return Object.assign(pruneSlot, {
+    signature: () =>
+      (signature ??= JSON.stringify(
+        [...directions].map(([key, { inc, dec }]) => [
+          key,
+          inc,
+          dec,
+          strict.get(key),
+          byKey.get(key)?.terms,
+          byKey.get(key)?.slack,
+        ])
+      )),
+  })
 }
 
 function sameDirections(a: Monotonicities, b: Monotonicities) {
@@ -461,21 +628,41 @@ export function pruneBottom<ID>(
   state: State<OP, ID>,
   topN: number,
   ranks?: ReadonlyMap<ID, number>[],
-  cache?: PruneCache<ID>
+  cache?: PruneCache<ID>,
+  preserveSlots?: readonly number[]
 ) {
   if (state.candidates.every((slot) => slot.length <= topN)) return
   const { monotonicities } = state
   let pruneSlot: ReturnType<typeof dominance<ID>> | undefined
   const ranges = [...state.cndRanges]
   const candidates = state.candidates.map((slot, i) => {
-    if (slot.length <= topN) return slot
+    if (slot.length <= topN || preserveSlots?.includes(i)) return slot
     const previous = cache?.get(slot)
-    if (previous && sameDirections(previous.monotonicities, monotonicities))
+    if (
+      previous?.monotonicities &&
+      sameDirections(previous.monotonicities, monotonicities)
+    )
       return slot
     pruneSlot ??= dominance(state)
+    if (
+      previous?.reduced &&
+      previous.reduced.signature === pruneSlot.signature()
+    ) {
+      const { kept } = previous.reduced
+      ranges[i] = cache!.get(kept)!.ranges
+      return kept
+    }
     const kept = pruneSlot(slot, ranges[i], topN, ranks?.[i])
-    if (kept !== slot) ranges[i] = computeCndRanges(kept)
-    cache?.set(kept, { ranges: ranges[i], monotonicities })
+    if (kept !== slot) {
+      if (cache) {
+        const entry = previous ?? { ranges: ranges[i] }
+        entry.reduced = { signature: pruneSlot.signature(), kept }
+        cache.set(slot, entry)
+      }
+      ranges[i] = computeCndRanges(kept)
+    }
+    if (previous && kept === slot) previous.monotonicities = monotonicities
+    else cache?.set(kept, { ranges: ranges[i], monotonicities })
     return kept
   })
   if (candidates.some((slot, i) => slot !== state.candidates[i])) {
@@ -489,7 +676,11 @@ const offset = Symbol()
  * Replace `read`/`sum`/`prod` combinations with smaller `read` nodes. If changes are made,
  * `candidates` will be replaced with new values with all string keys replaced, maintaining only 'id'.
  */
-export function reaffine<ID>(state: State<OP, ID>, keepKeys = false) {
+export function reaffine<ID>(
+  state: State<OP, ID>,
+  keepKeys = false,
+  cache?: PruneCache<ID>
+) {
   const { nodes, cat, candidates } = state
   type Weight = Record<string | typeof offset, number>
   const weights = new Map<AnyNode<OP>, Weight>()
@@ -577,8 +768,27 @@ export function reaffine<ID>(state: State<OP, ID>, keepKeys = false) {
     // Different offsets can share the same candidate column.
     if (!columns.has(name)) columns.set(name, Object.entries(w))
   }
-  state.candidates = candidates.map((cnds) =>
-    cnds.map((c) => {
+  // A shared bucket can be projected differently for each bonus. Include
+  // output names, input term order and exact multipliers, excluding offsets
+  // (which live in the graph). Keep the projected slot identity for pruneBottom.
+  const key =
+    cache &&
+    JSON.stringify([...columns], (_, v) =>
+      typeof v === 'number' && !Number.isFinite(v) ? String(v) : v
+    )
+  state.candidates = candidates.map((cnds) => {
+    let projections: Map<string, Candidate<ID>[]> | undefined
+    if (cache && key && cnds.length > 1) {
+      let entry = cache.get(cnds)
+      if (!entry) {
+        entry = { ranges: computeCndRanges(cnds) }
+        cache.set(cnds, entry)
+      }
+      projections = entry.affine ??= new Map()
+      const cached = projections.get(key)
+      if (cached) return cached
+    }
+    const projected = cnds.map((c) => {
       const result = { id: c['id'] } as Candidate<ID>
       for (const [name, terms] of columns) {
         let value = 0
@@ -587,7 +797,17 @@ export function reaffine<ID>(state: State<OP, ID>, keepKeys = false) {
       }
       return result
     })
-  )
+    if (projections && key) {
+      if (projections.size >= 8)
+        projections.delete(projections.keys().next().value!)
+      projections.set(key, projected)
+    }
+    return projected
+  })
+  if (cache)
+    state.cndRanges = state.candidates.map(
+      (slot) => cache.get(slot)?.ranges ?? computeCndRanges(slot)
+    )
   state.nodes = mapBottomUp(nodes, (n, o) => {
     const w = topWeights.get(o)
     return w ? weightNodes.get(w)! : n
@@ -635,7 +855,8 @@ export function computeCndRanges<ID>(cnds: Candidate<ID>[]): CndRanges[number] {
 function getMonotonicities(
   nodes: NumNode<OP>[],
   cat: string,
-  nodeRanges: NodeRanges
+  nodeRanges: NodeRanges,
+  axes?: Axes
 ): Monotonicities {
   const mon = new Map<AnyNode<OP>, Monotonicity>()
   const toVisit: { node: AnyNode<OP>; inc: boolean }[] = []
@@ -658,6 +879,11 @@ function getMonotonicities(
   // Cannot use `traverse` because each node is visited twice, once for `inc` and once for `dec`
   while (toVisit.length) {
     const { node, inc } = toVisit.pop()!
+    const axis = axes?.get(node)
+    if (axis) {
+      result.set(axis.key, mon.get(node)!)
+      continue
+    }
     switch (node.op) {
       case 'read': {
         // Distinct reads of one stat may only be deduplicated after pruning.

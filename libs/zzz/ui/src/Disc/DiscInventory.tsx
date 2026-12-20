@@ -34,6 +34,7 @@ import {
   Typography,
 } from '@mui/material'
 import {
+  memo,
   type ReactNode,
   Suspense,
   useCallback,
@@ -41,7 +42,6 @@ import {
   useMemo,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { LocationOptionsProvider } from '../Character/LocationAutocomplete'
 import type { ActiveFilterChip } from '../Components'
 import {
   ActiveFilterChips,
@@ -52,7 +52,11 @@ import {
 } from '../Components'
 import { DiscFilterPanel, useDiscFilterTotals } from './DiscFilterDisplay'
 import { DiscMainStatMultiAutocomplete } from './DiscMainStatMultiAutocomplete'
-import { DISC_ROW_CARD_HEIGHT_PX, DiscRowCard } from './DiscRowCard'
+import {
+  DISC_ROW_CARD_HEIGHT_PX,
+  DiscRowCard,
+  DiscRowTooltip,
+} from './DiscRowCard'
 import { DiscSetMultiAutocomplete } from './DiscSetMultiAutocomplete'
 import { DiscSetName, useDiscInventoryLabels } from './DiscTrans'
 import { FilterPopoverButton } from './FilterPopoverButton'
@@ -79,12 +83,18 @@ export type DiscInventoryProps = {
   onShowDup?: () => void
 }
 
-export function DiscInventory({
+export const DiscInventory = memo(function DiscInventory({
   onAdd,
   onEdit,
   onShowDup,
 }: DiscInventoryProps) {
-  const { t } = useTranslation(['disc', 'ui'])
+  const { t } = useTranslation([
+    'disc',
+    'ui',
+    'discNames_gen',
+    'charNames_gen',
+    'common',
+  ])
   const { database } = useDatabaseContext()
   const labels = useDiscInventoryLabels()
   const locked = useInventoryLocked()
@@ -96,14 +106,12 @@ export function DiscInventory({
   const totalDiscsNum = allDiscs.length
   const { filterOption } = discDisplayState
   const { filterOption: deferredFilterOption } = deferredDiscDisplayState
-  const discIds = useMemo(
-    () =>
-      allDiscs
-        .filter(filterFunction(deferredFilterOption, filterConfigs))
-        .map((disc) => disc.id),
+  const discs = useMemo(
+    () => allDiscs.filter(filterFunction(deferredFilterOption, filterConfigs)),
     [allDiscs, deferredFilterOption, filterConfigs]
   )
 
+  const discIds = useMemo(() => discs.map((disc) => disc.id), [discs])
   const filterOptionDispatch = useCallback(
     (option: Partial<DiscFilterOption>) =>
       database.displayDisc.set({
@@ -364,31 +372,29 @@ export function DiscInventory({
       ) : (
         <Suspense
           fallback={
-            <Skeleton
-              variant="rectangular"
-              sx={{ width: '100%', height: '100%', minHeight: 5000 }}
-            />
+            <Skeleton variant="rectangular" width="100%" height="60vh" />
           }
         >
-          <LocationOptionsProvider>
-            <InventoryGrid
-              ids={discIds}
-              cardHeight={DISC_ROW_CARD_HEIGHT_PX}
-              renderCard={(id) => (
-                <DiscRowCard
-                  discId={id}
-                  labels={labels}
-                  onEdit={onEdit}
-                  onMove={moveDisc}
-                />
-              )}
-            />
-          </LocationOptionsProvider>
+          <InventoryGrid
+            tooltip={DiscRowTooltip}
+            items={discs}
+            cardHeight={DISC_ROW_CARD_HEIGHT_PX}
+            renderCard={(disc, imagePriority) => (
+              <DiscRowCard
+                imagePriority={imagePriority}
+                disc={disc}
+                locked={locked}
+                labels={labels}
+                onEdit={onEdit}
+                onMove={moveDisc}
+              />
+            )}
+          />
         </Suspense>
       )}
     </>
   )
-}
+})
 
 /**
  * One removable chip per active disc filter. Keys of filters that only the

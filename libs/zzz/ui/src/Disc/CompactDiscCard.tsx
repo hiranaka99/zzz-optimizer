@@ -9,7 +9,7 @@ import {
   statKeyToFixed,
   toPercent,
 } from '@genshin-optimizer/common/util'
-import { characterAsset } from '@genshin-optimizer/zzz/assets/characters'
+import { characterCircles } from '@genshin-optimizer/zzz/assets/characters'
 import { discDefIcon } from '@genshin-optimizer/zzz/assets/discs'
 import type { DiscRarityKey, DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import {
@@ -18,7 +18,8 @@ import {
   rarityColor,
 } from '@genshin-optimizer/zzz/consts'
 import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
-import { SlotIcon, StatIcon } from '@genshin-optimizer/zzz/svgicons'
+import { SlotIcon } from '@genshin-optimizer/zzz/svgicons/slot'
+import { StatIcon } from '@genshin-optimizer/zzz/svgicons/stat'
 import type { ISubstat } from '@genshin-optimizer/zzz/zood'
 import BusinessCenterIcon from '@mui/icons-material/BusinessCenter'
 import { Box, CardActionArea, Skeleton, Typography } from '@mui/material'
@@ -103,7 +104,7 @@ export function CompactDiscCard({
                 >
                   {location ? (
                     <ImgIcon
-                      src={characterAsset(location, 'circle')}
+                      src={characterCircles[location]}
                       sx={(theme: Theme) => ({
                         border: `4px solid ${
                           theme.palette[rarityColor[disc.rarity]].main

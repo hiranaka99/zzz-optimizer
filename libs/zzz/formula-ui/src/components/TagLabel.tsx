@@ -7,8 +7,8 @@ import type { StatKey } from '@genshin-optimizer/zzz/consts'
 import { statKeyTextMap } from '@genshin-optimizer/zzz/consts'
 import type { Tag } from '@genshin-optimizer/zzz/formula'
 import { isAbilityDim } from '@genshin-optimizer/zzz/formula'
-import { StatIcon } from '@genshin-optimizer/zzz/svgicons'
-import { StatDisplay } from '@genshin-optimizer/zzz/ui'
+import { StatIcon } from '@genshin-optimizer/zzz/svgicons/stat'
+import { StatDisplay } from '@genshin-optimizer/zzz/ui/character'
 import {
   getTagLabel,
   namedAbilityDimLabel,

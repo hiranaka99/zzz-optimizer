@@ -14,11 +14,12 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react'
 
-const enterDelay = 350
+export const enterDelay = 350
 let lastDismissed = 0
 
 const StyledTooltip = styled(({ className, ...props }: TooltipProps) => (
@@ -65,76 +66,32 @@ export type TooltipWrapperProps = {
   sx?: SxProps<Theme>
 }
 
-/** Keep the focus target stable and mount MUI only after hovering a row. */
-export function DeferredGameTooltip({
-  title,
-  children,
-  className,
-  openOnClick = false,
-}: {
-  title: ReactNode
-  children: ReactNode
-  className: string
-  openOnClick?: boolean
-}) {
-  const id = useId()
-  const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null)
+// One timer per tooltip surface. A virtualized grid can remove its trigger
+// without a pointerout, and a pending trigger may disappear before it opens.
+export function useTooltipAnchor<T extends HTMLElement>() {
+  const [anchor, setAnchor] = useState<T | null>(null)
   const timer = useRef<number | undefined>(undefined)
-  useEffect(() => () => window.clearTimeout(timer.current), [])
-  function show(event: SyntheticEvent<HTMLButtonElement>) {
-    const target = event.currentTarget
-    window.clearTimeout(timer.current)
-    if (!anchor)
-      timer.current = window.setTimeout(() => {
-        if (!target.closest('[aria-hidden="true"]')) setAnchor(target)
-      }, enterDelay)
+  const cancel = useCallback(() => window.clearTimeout(timer.current), [])
+  useEffect(() => cancel, [cancel])
+  useLayoutEffect(() => {
+    if (anchor && !anchor.isConnected) setAnchor(null)
+  })
+  function schedule(callback: () => void, delay: number) {
+    cancel()
+    timer.current = window.setTimeout(callback, delay)
+  }
+  function show(target: T, delay: number) {
+    if (anchor === target) return cancel()
+    schedule(() => {
+      if (target.isConnected && !target.closest('[aria-hidden="true"]'))
+        setAnchor(target)
+    }, delay)
   }
   function dismiss() {
-    window.clearTimeout(timer.current)
+    cancel()
     setAnchor(null)
   }
-  return (
-    <button
-      type="button"
-      className={className}
-      aria-describedby={anchor ? id : undefined}
-      onPointerEnter={(event) => {
-        if (openOnClick && event.pointerType === 'touch') return
-        show(event)
-      }}
-      onFocus={show}
-      onPointerLeave={(event) => {
-        if (openOnClick && event.pointerType === 'touch') return
-        window.clearTimeout(timer.current)
-        // Give the pointer time to cross the gap to the portaled content.
-        if (anchor) timer.current = window.setTimeout(dismiss, 150)
-      }}
-      onBlur={dismiss}
-      onClick={(event) => {
-        if (openOnClick) event.currentTarget.focus({ preventScroll: true })
-        dismiss()
-        if (!anchor && (openOnClick || event.detail === 0))
-          setAnchor(event.currentTarget)
-      }}
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') dismiss()
-      }}
-    >
-      {children}
-      {anchor && (
-        <TooltipSurface
-          title={title}
-          id={id}
-          open
-          placement="top"
-          onClose={dismiss}
-          anchorEl={anchor}
-        >
-          <span hidden />
-        </TooltipSurface>
-      )}
-    </button>
-  )
+  return { anchor, setAnchor, show, dismiss, cancel, schedule }
 }
 
 /**
@@ -148,56 +105,78 @@ export function GameTooltip({
   children,
   placement = 'top',
   sx,
-}: TooltipWrapperProps & { title: ReactNode }) {
+  targetSelector,
+}: TooltipWrapperProps &
+  (
+    | { title: ReactNode; targetSelector?: undefined }
+    | { title: (target: HTMLElement) => ReactNode; targetSelector: string }
+  )) {
   const id = useId()
-  const [anchor, setAnchor] = useState<HTMLDivElement | null>(null)
-  const timer = useRef<number | undefined>(undefined)
-  const suppressed = useRef(false)
-  useEffect(() => () => window.clearTimeout(timer.current), [])
+  const {
+    anchor,
+    show: scheduleOpen,
+    dismiss: close,
+    cancel,
+    schedule,
+  } = useTooltipAnchor<HTMLElement>()
+  const suppressed = useRef<HTMLElement | null>(null)
+  // Filtering can remove a trigger without sending a pointerout.
+  const targets = targetSelector ? children : null
+  useEffect(() => cancel, [targets, anchor, cancel])
 
-  function show(event: SyntheticEvent<HTMLDivElement>, touch = false) {
-    const target = event.currentTarget
-    // Dropdown menus are portaled but still bubble events to this wrapper.
-    if (suppressed.current || !target.contains(event.target as Node)) return
-    window.clearTimeout(timer.current)
-    if (anchor) return
+  // A catalog can share this timer and surface across all of its buttons.
+  function trigger(event: SyntheticEvent<HTMLDivElement>) {
+    const target = event.target as HTMLElement
+    if (!event.currentTarget.contains(target)) return null
+    return targetSelector
+      ? target.closest<HTMLElement>(targetSelector)
+      : event.currentTarget
+  }
+  function show(target: HTMLElement | null, touch = false) {
+    if (!target || suppressed.current === target) return
     const delay = Date.now() - lastDismissed < 800 ? 150 : enterDelay
-    timer.current = window.setTimeout(
-      () => {
-        if (!target.closest('[aria-hidden="true"]')) setAnchor(target)
-      },
-      touch ? 700 + delay : delay
-    )
+    scheduleOpen(target, touch ? 700 + delay : delay)
   }
   function dismiss() {
-    window.clearTimeout(timer.current)
     if (anchor) lastDismissed = Date.now()
-    setAnchor(null)
+    close()
   }
   return (
     <Box
       sx={sx}
-      aria-labelledby={anchor ? id : undefined}
-      onPointerEnter={(event) => show(event, event.pointerType === 'touch')}
-      onPointerLeave={(event) => {
-        suppressed.current = false
-        window.clearTimeout(timer.current)
+      aria-labelledby={!targetSelector && anchor ? id : undefined}
+      onPointerOver={(event) => {
+        const target = trigger(event)
+        if (
+          event.relatedTarget instanceof Node &&
+          target?.contains(event.relatedTarget)
+        )
+          return
+        show(target, event.pointerType === 'touch')
+      }}
+      onPointerOut={(event) => {
+        const target = trigger(event)
+        if (
+          !target ||
+          (event.relatedTarget instanceof Node &&
+            target.contains(event.relatedTarget))
+        )
+          return
+        suppressed.current = null
         if (anchor)
-          timer.current = window.setTimeout(
-            dismiss,
-            event.pointerType === 'touch' ? 1500 : 150
-          )
+          schedule(dismiss, event.pointerType === 'touch' ? 1500 : 150)
+        else cancel()
       }}
       onFocus={(event) => {
-        if (event.target.matches(':focus-visible')) show(event)
+        if (event.target.matches(':focus-visible')) show(trigger(event))
       }}
       onBlur={dismiss}
       onKeyDown={(event) => {
         // A surrounding modal can swallow Escape before MUI's document listener.
         if (event.key === 'Escape') dismiss()
       }}
-      onClickCapture={() => {
-        suppressed.current = true
+      onClickCapture={(event) => {
+        suppressed.current = trigger(event)
         dismiss()
       }}
     >
@@ -208,9 +187,9 @@ export function GameTooltip({
           open
           anchorEl={anchor}
           placement={placement}
-          title={title}
+          title={typeof title === 'function' ? title(anchor) : title}
           onClose={dismiss}
-          onContentEnter={() => window.clearTimeout(timer.current)}
+          onContentEnter={cancel}
         >
           <span hidden />
         </TooltipSurface>
@@ -219,7 +198,7 @@ export function GameTooltip({
   )
 }
 
-function TooltipSurface({
+export function TooltipSurface({
   title,
   anchorEl,
   onContentEnter,

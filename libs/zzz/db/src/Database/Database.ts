@@ -7,9 +7,12 @@ import {
   DBLocalStorage,
   loadJsonOrB64GzipFromStorage,
   SandboxStorage,
+  serializeSnapshot,
 } from '@genshin-optimizer/common/database'
 import {
-  compressToB64Gzip,
+  encodeBackupSync,
+  gzipTextAsync,
+  loadBackupCodec,
   shallowCompareObj,
 } from '@genshin-optimizer/common/util'
 import { parseFormulaRef } from '@genshin-optimizer/zzz/formula/persistence'
@@ -18,22 +21,32 @@ import { zzzSource } from '../Interfaces'
 import { DBMetaEntry, DisplayDiscEntry } from './DataEntries/'
 import { DisplayCharacterEntry } from './DataEntries/DisplayCharacterEntry'
 import { DisplayWengineEntry } from './DataEntries/DisplayWengineEntry'
-import { CharMetaDataManager, DiscDataManager } from './DataManagers/'
 import { CharacterDataManager } from './DataManagers/CharacterDataManager'
+import { CharMetaDataManager } from './DataManagers/CharMetaDataManager'
+import { DiscDataManager } from './DataManagers/DiscDataManager'
 import { GeneratedBuildListDataManager } from './DataManagers/GeneratedBuildListDataManager'
 import { OptConfigDataManager } from './DataManagers/OptConfigDataManager'
 import { TeamDataManager } from './DataManagers/TeamDataManager'
 import { WengineDataManager } from './DataManagers/WengineDataManager'
 import type { ImportResult } from './exim'
 import { newImportResult } from './exim'
-import { linkKey, withSlotAccount } from './liveImport/link'
-import { LiveImport } from './liveImport/reconciliation'
+import {
+  idsKey,
+  linkKey,
+  backupKey as preSyncKey,
+  withSlotAccount,
+} from './liveImport/link'
+import { LiveImport } from './liveImport/storage'
 import { currentDBVersion, migrateStorage, migrateZOOD } from './migrate'
 import { saveSlotSummary } from './slotSummary'
 
 // Storage keeps insertion order when an existing key is updated. Remember
 // reordered inventories separately so unchanged rows need no remove/reinsert.
 const orderKey = 'zzz_recordOrder'
+// Keep JSON tokens in insertion order so deletions only encode the removed ID.
+function encodeOrder(keys: Set<string>) {
+  return keys.size ? `[${Array.from(keys).join(',')}]` : undefined
+}
 const backupKey = (slot: number) => `zzz_extraDatabase_${slot}`
 const displayKey = (slot: number) => `zzz_slotDisplay_${slot}`
 const displayEntries = [
@@ -56,18 +69,23 @@ function rollback(undo: (() => void)[]) {
     throw new AggregateError(errors, 'Database rollback failed')
 }
 
-function prepareUpload(input: IZZZDatabase) {
-  const zood = migrateZOOD(input)
-  // Scanner IDs can conflict with native duplicate resolution.
-  if (zood.source !== zzzSource)
-    zood.discs?.forEach((a) => delete (a as { id?: string })?.id)
-  return zood
+function prepareUpload({ discs, ...metadata }: IZZZDatabase) {
+  // Disc validation already creates owned records, including their substats.
+  const upload: IZZZDatabase = structuredClone(metadata)
+  if (discs !== undefined) upload.discs = discs
+  return migrateZOOD(upload)
 }
 
 type FormulaValidation = Pick<
   typeof import('@genshin-optimizer/zzz/formula/validation'),
   'getConditional' | 'validateFormulaRef'
 >
+
+// Preview and transaction rows live in their managers until commit. Keep
+// version/index strings, but don't serialize transient edits or metadata.
+class StagingStorage extends SandboxStorage {
+  override set() {}
+}
 
 export class ZzzDatabase extends Database {
   readonly liveImport: LiveImport
@@ -86,6 +104,7 @@ export class ZzzDatabase extends Database {
   dbVer: number
 
   keyPrefix = 'zzz'
+  private orderedKeys = new Set<string>()
 
   constructor(
     dbIndex: 1 | 2 | 3 | 4,
@@ -134,7 +153,9 @@ export class ZzzDatabase extends Database {
       let keys = storage.keys
       if (Array.isArray(order)) {
         const remaining = new Set(keys)
-        keys = [...order.filter((key) => remaining.delete(key)), ...remaining]
+        const ordered = order.filter((key) => remaining.delete(key))
+        for (const key of ordered) this.orderedKeys.add(JSON.stringify(key))
+        keys = [...ordered, ...remaining]
       }
       for (const key of keys) {
         const end = key.indexOf('_', this.keyPrefix.length + 1)
@@ -157,7 +178,19 @@ export class ZzzDatabase extends Database {
       this,
       seed?.displayWengine.get()
     )
-    this.liveImport = new LiveImport(this, () => this.cloneForPreview())
+    this.liveImport = new LiveImport(this, (incremental) => {
+      if (!incremental) return this.cloneForPreview()
+      const staged = new ZzzDatabase(
+        this.dbIndex,
+        new StagingStorage(),
+        this.validation,
+        this
+      )
+      staged.chars.stageFrom(this.chars)
+      staged.discs.stageFrom(this.discs)
+      staged.wengines.stageFrom(this.wengines)
+      return staged
+    })
 
     const markEdited = (_key: string, reason: TriggerString) => {
       if (reason !== 'invalid') this.dbMeta.markEdited()
@@ -168,15 +201,18 @@ export class ZzzDatabase extends Database {
     // An ID removed from an ordered import can be reused by an unrelated row.
     const pruneOrder = () => {
       if (!this.isCurrent()) return
-      const previous = this.storage.getString(orderKey)
-      if (!previous) return
-      const order = this.recordOrder(this.storage)
+      const order = encodeOrder(this.orderedKeys)
       if (order === undefined) this.storage.remove(orderKey)
-      else if (order !== previous) this.storage.setString(orderKey, order)
+      else this.storage.setString(orderKey, order)
     }
     for (const manager of this.dataManagers)
-      manager.followAny((_, reason) => {
-        if (reason === 'remove') this.notifyStore(pruneOrder)
+      manager.followAny((id, reason) => {
+        if (
+          reason === 'remove' &&
+          this.orderedKeys.size &&
+          this.orderedKeys.delete(JSON.stringify(manager.toStorageKey(id)))
+        )
+          this.notifyStore(pruneOrder)
       })
   }
   validateFormulaRef(raw: unknown) {
@@ -245,6 +281,7 @@ export class ZzzDatabase extends Database {
 
   clear() {
     this.liveImport.reset()
+    this.orderedKeys.clear()
     if (this.storage.getString(orderKey)) this.storage.remove(orderKey)
     this.dbMeta.batchEdits(() => {
       for (const dm of [...this.dataManagers].reverse()) dm.clear()
@@ -271,8 +308,8 @@ export class ZzzDatabase extends Database {
   }
   /** One snapshot per upload. Option changes still match against the live inventory. */
   prepareZOODPreview(parsed: IZZZDatabase) {
-    const { discs, ...rest } = prepareUpload(structuredClone(parsed))
-    const merge = this.discs.prepareImport(discs)
+    const { discs, ...rest } = prepareUpload(parsed)
+    const merge = this.discs.prepareImport(discs, rest.source === zzzSource)
     return (keepNotInImport: boolean, ignoreDups: boolean) => {
       const importedDatabase = this.cloneForPreview()
       importedDatabase.liveImport.copyFrom(this.liveImport)
@@ -288,7 +325,7 @@ export class ZzzDatabase extends Database {
   cloneForEquipment() {
     const importedDatabase = new ZzzDatabase(
       this.dbIndex,
-      new SandboxStorage(),
+      new StagingStorage(),
       this.validation,
       this
     )
@@ -296,6 +333,9 @@ export class ZzzDatabase extends Database {
     importedDatabase.discs.copyFrom(this.discs)
     importedDatabase.wengines.copyFrom(this.wengines)
     return importedDatabase
+  }
+  get isStaging() {
+    return this.storage instanceof StagingStorage
   }
   private cloneForPreview() {
     const importedDatabase = this.cloneForEquipment()
@@ -362,6 +402,7 @@ export class ZzzDatabase extends Database {
   }
   clearStorage() {
     this.liveImport.clearStorage()
+    this.orderedKeys.clear()
     this.storage.remove(orderKey)
     this.dataManagers.map((dm) => dm.clearStorage())
     this.dataEntries.map((de) => de.clearStorage())
@@ -395,7 +436,8 @@ export class ZzzDatabase extends Database {
     // Reinserted keys can move to the end even when every value rolls back.
     undo.push(() => {
       if (!removed) return
-      const order = this.recordOrder(storage)
+      this.orderedKeys = this.recordOrder(storage)
+      const order = encodeOrder(this.orderedKeys)
       if (order) storage.setString(orderKey, order)
       else storage.remove(orderKey)
     })
@@ -415,15 +457,22 @@ export class ZzzDatabase extends Database {
     for (const manager of this.dataManagers)
       for (const key of manager.storageKeys) if (!(key in snapshot)) write(key)
     if (!(linkKey in snapshot)) write(linkKey)
+    if (!(idsKey in snapshot)) write(idsKey)
     for (const key of this.liveImport.removalKeys)
       if (!(key in snapshot)) write(key)
     for (const key in snapshot) write(key, snapshot[key])
 
-    write(orderKey, next.recordOrder(storage))
+    const order = next.recordOrder(storage)
+    write(orderKey, encodeOrder(order))
+    const previous = next.orderedKeys
+    undo.push(() => {
+      next.orderedKeys = previous
+    })
+    next.orderedKeys = order
   }
   private recordOrder(storage: DBStorage) {
     const positions = new Map(storage.keys.map((key, index) => [key, index]))
-    const reordered: string[] = []
+    const reordered = new Set<string>()
     for (const manager of this.dataManagers) {
       const keys = manager.storageKeys
       if (
@@ -431,22 +480,35 @@ export class ZzzDatabase extends Database {
           (key, i) => i > 0 && positions.get(key)! < positions.get(keys[i - 1])!
         )
       )
-        reordered.push(...keys)
+        for (const key of keys) reordered.add(JSON.stringify(key))
     }
-    return reordered.length ? JSON.stringify(reordered) : undefined
+    return reordered
   }
 
   /** Transfer this slot to an upload preview without saving the discarded DB. */
-  replaceWith(next: ZzzDatabase, active: ZzzDatabase = this) {
+  async replaceWith(
+    next: ZzzDatabase,
+    active: ZzzDatabase = this,
+    signal?: AbortSignal
+  ) {
     if (
       next === this ||
       next.dbIndex !== this.dbIndex ||
       !active.canEditInventory(this)
     )
       return false
+    const revision = localStorage.getItem('zzz_databaseRevision')
+    const storage = this.storage
     const snapshot = next.snapshot()
-    const compressed = compressToB64Gzip(snapshot)
-    if (!active.isCurrent() || !this.isCurrent()) return false
+    const compressed = await gzipTextAsync(serializeSnapshot(snapshot))
+    if (
+      signal?.aborted ||
+      storage !== this.storage ||
+      !active.canEditInventory(this) ||
+      !this.isCurrent() ||
+      revision !== localStorage.getItem('zzz_databaseRevision')
+    )
+      return false
     const undo: (() => void)[] = []
     try {
       this.writeDiff(next, snapshot, undo)
@@ -462,15 +524,21 @@ export class ZzzDatabase extends Database {
     this.liveImport.cancel()
     this.active = false
     next.storage = this.storage
+    this.orderedKeys.clear()
     this.storage = new SandboxStorage()
     return true
   }
 
   swapStorage(other: ZzzDatabase) {
     if (!this.isCurrent() || !other.isCurrent()) return false
+    const mine = this.snapshot()
+    const theirs = other.snapshot()
     if (this.dbIndex !== other.dbIndex) {
-      for (const db of [this, other]) {
-        db.flushBackup()
+      for (const [db, snapshot] of [
+        [this, mine],
+        [other, theirs],
+      ] as const) {
+        db.flushBeforeRelease(snapshot)
         // Display edits live in the active store and don't dirty backups.
         // Keep them separately when handing the live store to another slot.
         if (db.storage instanceof DBLocalStorage && db.isActive()) {
@@ -485,8 +553,6 @@ export class ZzzDatabase extends Database {
         }
       }
     }
-    const mine = this.snapshot()
-    const theirs = other.snapshot()
     if (!this.isCurrent() || !other.isCurrent()) return false
     const undo: (() => void)[] = []
     try {
@@ -509,9 +575,12 @@ export class ZzzDatabase extends Database {
     other.storage = thisStorage
     return true
   }
-  private cancelBackup?: () => void
-  private backupState: 'unwatched' | 'unchecked' | 'dirty' | 'clean' =
-    'unwatched'
+  private backupState:
+    | 'unwatched'
+    | 'unchecked'
+    | 'dirty'
+    | 'clean'
+    | { current: () => boolean; committed: () => void } = 'unwatched'
   static loadBackup(slot: number): Record<string, string> {
     const snapshot = loadJsonOrB64GzipFromStorage(backupKey(slot))
     const display = new DBLocalStorage(localStorage).get(displayKey(slot))
@@ -541,55 +610,56 @@ export class ZzzDatabase extends Database {
       !(slot.liveImport.accountId && this.liveImportEnabled())
     )
   }
-  flushBackup = () => {
+  flushBackup = () => this.flushBeforeRelease()
+  private flushBeforeRelease(snapshot?: Record<string, string>) {
+    const current =
+      typeof this.backupState === 'object'
+        ? this.backupState.current
+        : () => this.isActive()
     if (
       this.backupState === 'unwatched' ||
       this.backupState === 'clean' ||
-      !this.isActive()
+      !current()
     )
       return
     // Defer even reading the backup until a forced flush. Recognize gzip
     // and legacy JSON without inflating a clean inventory.
     if (this.backupState === 'unchecked') {
       const raw = localStorage.getItem(backupKey(this.dbIndex))
-      if (raw && (raw.startsWith('H4sI') || /^\s*\{/.test(raw))) {
+      if (
+        raw &&
+        (raw.startsWith('H4sI') || raw.startsWith('[') || /^\s*\{/.test(raw))
+      ) {
         this.backupState = 'clean'
         return
       }
       this.backupState = 'dirty'
     }
-    this.toExtraLocalDB()
+    const encoded = encodeBackupSync(
+      serializeSnapshot(snapshot ?? this.snapshot())
+    )
+    if (current()) this.saveBackup(encoded)
   }
   watchBackup(cache?: { current: () => boolean; publish: () => void }) {
     this.active = true
     const liveStorage = this.storage
     if (cache)
       this.isCurrent = () => this.storage === liveStorage && cache.current()
-    let scheduledAt: number | undefined
-    const schedule = () => {
-      // Synchronous batches can publish thousands of changes in one tick.
-      const now = Date.now()
-      if (this.cancelBackup && scheduledAt === now) return
-      scheduledAt = now
-      this.backupState = 'dirty'
-      this.cancelBackup?.()
-      const delay = window.setTimeout(() => {
-        if (!window.requestIdleCallback) return this.flushBackup()
-        const idle = window.requestIdleCallback(this.flushBackup, {
-          timeout: 5000,
-        })
-        this.cancelBackup = () => window.cancelIdleCallback(idle)
-      }, 1000)
-      this.cancelBackup = () => window.clearTimeout(delay)
-    }
+    let firstEdit = true
     const edited = (reason: TriggerString) => {
       if (reason === 'invalid') return
       cache?.publish()
       // Another tab can load the live records and swap out this slot
-      // before our debounce expires. Mark the first edit of a burst.
+      // before we leave the page. Mark the first edit of a burst.
       if (this.backupState !== 'dirty' && this.isCurrent())
         localStorage.setItem(this.pendingKey, '1')
-      schedule()
+      if (firstEdit) {
+        firstEdit = false
+        // Warm the synchronous flush path, even on a new, already dirty slot.
+        // A failed or unfinished request can still save the compact snapshot.
+        void loadBackupCodec().catch(() => {})
+      }
+      this.backupState = 'dirty'
     }
     const unfollow = [
       ...this.dataManagers.map((manager) =>
@@ -597,46 +667,106 @@ export class ZzzDatabase extends Database {
       ),
       this.dbMeta.follow(edited),
     ]
+    const onVisibilityChange = async () => {
+      if (
+        document.visibilityState !== 'hidden' ||
+        this.backupState !== 'dirty' ||
+        !this.isActive()
+      )
+        return
+      try {
+        await this.toExtraLocalDB({ current: () => this.isActive() })
+      } catch {
+        // Live records remain durable. Retry on pagehide or a slot switch.
+      }
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange)
     window.addEventListener('pagehide', this.flushBackup)
     if (
       !(backupKey(this.dbIndex) in localStorage) ||
       this.pendingKey in localStorage
     )
-      schedule()
+      this.backupState = 'dirty'
     else if (this.backupState !== 'clean') this.backupState = 'unchecked'
     return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange)
       window.removeEventListener('pagehide', this.flushBackup)
       unfollow.forEach((stop) => stop())
-      // Replaced imports relinquish live storage to the new database.
-      if (this.storage === liveStorage) this.flushBackup()
-      else this.isCurrent = () => true
+      // Other inactive slots may still be saving through this generation.
+      // They survive local swaps but must still reject edits from stale tabs.
+      if (this.storage !== liveStorage)
+        this.isCurrent = cache?.current ?? (() => true)
       this.active = false
-      this.cancelBackup?.()
-      this.cancelBackup = undefined
+      this.backupState = 'unwatched'
     }
   }
-  override toExtraLocalDB() {
-    if (!this.isCurrent()) return
-    // Compression of a large inventory may outlast another tab's edit.
-    const compressed = compressToB64Gzip(this.snapshot())
-    if (!this.isCurrent()) return
-    this.saveBackup(compressed)
+  override async toExtraLocalDB({
+    current,
+    clearPreSync = false,
+    onSaved,
+  }: {
+    current?: () => boolean
+    clearPreSync?: boolean
+    onSaved?: () => void
+  } = {}) {
+    if (!this.isCurrent()) return false
+    const storage = this.storage
+    const revision = localStorage.getItem('zzz_databaseRevision')
+    // An inactive edit owns only this slot. A live revision in another
+    // inventory may replace the provider while compression is in flight.
+    const inactive = storage instanceof SandboxStorage
+    const original = inactive && localStorage.getItem(backupKey(this.dbIndex))
+    const display = inactive && localStorage.getItem(displayKey(this.dbIndex))
+    let saved = false
+    const pending = {
+      committed: () => {
+        saved = true
+        if (clearPreSync) localStorage.removeItem(preSyncKey(this.dbIndex))
+        onSaved?.()
+      },
+      current: () =>
+        this.storage === storage &&
+        (inactive
+          ? localStorage.getItem('zzz_dbIndex') !== String(this.dbIndex) &&
+            original === localStorage.getItem(backupKey(this.dbIndex)) &&
+            display === localStorage.getItem(displayKey(this.dbIndex))
+          : this.isCurrent() &&
+            (current
+              ? current()
+              : revision === localStorage.getItem('zzz_databaseRevision'))),
+    }
+    this.backupState = pending
+    // Inactive slots have no live records and no provider pagehide listener.
+    const release = () => this.flushBackup()
+    if (storage instanceof SandboxStorage)
+      window.addEventListener('pagehide', release)
+    try {
+      const compressed = await gzipTextAsync(serializeSnapshot(this.snapshot()))
+      // pagehide or a slot swap may already have flushed this same edit.
+      if (this.backupState !== pending || !pending.current()) return saved
+      this.saveBackup(compressed)
+      return true
+    } finally {
+      if (storage instanceof SandboxStorage)
+        window.removeEventListener('pagehide', release)
+      if (this.backupState === pending) this.backupState = 'dirty'
+    }
   }
-  private saveBackup(compressed: string) {
+  private saveBackup(encoded: string) {
     withSlotAccount(
       new DBLocalStorage(localStorage),
       this.dbIndex,
       this.liveImport.accountId,
-      () => localStorage.setItem(backupKey(this.dbIndex), compressed)
+      () => localStorage.setItem(backupKey(this.dbIndex), encoded)
     )
     if (displayKey(this.dbIndex) in localStorage)
       localStorage.removeItem(displayKey(this.dbIndex))
     if (this.pendingKey in localStorage)
       localStorage.removeItem(this.pendingKey)
+    const pending = this.backupState
     // Keep a failed write pending so another swap cannot discard live edits.
     this.backupState = 'clean'
-    this.cancelBackup?.()
-    this.cancelBackup = undefined
     saveSlotSummary(this)
+    if (typeof pending === 'object') pending.committed()
   }
 }

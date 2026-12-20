@@ -4,6 +4,8 @@ import { createContext, useContext } from 'react'
 export type DatabaseContextObj = {
   databases: ZzzDatabase[]
   setDatabase: (index: number, db: ZzzDatabase) => void
+  setBackgroundSync?: (enabled: boolean) => void
+  reloadDatabases?: () => void
   database: ZzzDatabase
 }
 

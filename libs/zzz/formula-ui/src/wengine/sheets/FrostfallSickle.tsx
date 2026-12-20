@@ -1,5 +1,5 @@
 import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
-import { wengineAsset } from '@genshin-optimizer/zzz/assets'
+import { wengineAsset } from '@genshin-optimizer/zzz/assets/wengines'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import * as FrostfallSickle from '@genshin-optimizer/zzz/formula/meta/wengine/FrostfallSickle'
 import { tagToTagField, trans } from '../../util'

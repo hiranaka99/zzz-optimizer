@@ -484,7 +484,7 @@ describe('bulk edits', () => {
 })
 
 describe('Drive Disc import previews', () => {
-  it('restores the remaining inventory if one rollback write fails', () => {
+  it('restores the remaining inventory if one rollback write fails', async () => {
     const storage = createTestSandboxStorage()
     const active = new ZzzDatabase(1, storage)
     const first = active.discs.new(disc)
@@ -498,11 +498,13 @@ describe('Drive Disc import previews', () => {
         throw new Error('write failed')
       write(key, value)
     })
-    expect(() => active.replaceWith(preview)).toThrow()
+    await expect(active.replaceWith(preview)).rejects.toThrow(
+      'Database rollback failed'
+    )
     expect(storage.getString(first)).toBe(before)
   })
 
-  it('replaces only changed records and preserves reordered copies across reload and backup', () => {
+  it('replaces only changed records and preserves reordered copies across reload and backup', async () => {
     const storage = createTestSandboxStorage()
     const active = new ZzzDatabase(1, storage)
     const first = active.discs.new({ ...disc, location: 'Anby' })
@@ -522,7 +524,7 @@ describe('Drive Disc import previews', () => {
     const expected = preview.exportZOOD()
     const writes = vi.spyOn(storage, 'setString')
     const removals = vi.spyOn(storage, 'remove')
-    expect(active.replaceWith(preview)).toBe(true)
+    expect(await active.replaceWith(preview)).toBe(true)
     expect(removals.mock.calls).toEqual([[removed]])
     expect(writes.mock.calls.map(([key]) => key)).not.toContain(first)
     expect(writes.mock.calls.map(([key]) => key)).not.toContain(second)
@@ -540,6 +542,33 @@ describe('Drive Disc import previews', () => {
     expect(new ZzzDatabase(1, storage).exportZOOD()).toEqual(
       preview.exportZOOD()
     )
+  })
+
+  it('removes ordered discs without enumerating storage and appends reused IDs on reload', async () => {
+    const storage = createTestSandboxStorage()
+    const active = new ZzzDatabase(1, storage)
+    const [a, b, c, d] = Array.from({ length: 4 }, () => active.discs.new(disc))
+    const { importedDatabase } = active.previewZOOD(
+      {
+        ...testDatabaseJson,
+        teams: [],
+        discs: [d, a, c, b].map((id) => active.discs.get(id)!),
+      },
+      false,
+      false
+    )
+    expect(await active.replaceWith(importedDatabase)).toBe(true)
+    const scans = vi.spyOn(storage, 'keys', 'get')
+    importedDatabase.discs.remove(a)
+    importedDatabase.discs.set(a, upgraded)
+    expect(scans).not.toHaveBeenCalled()
+    const reloaded = new ZzzDatabase(1, storage)
+    expect(reloaded.discs.keys).toEqual([d, c, b, a])
+    scans.mockClear()
+    reloaded.discs.remove(c)
+    reloaded.discs.set(c, disc)
+    expect(scans).not.toHaveBeenCalled()
+    expect(new ZzzDatabase(1, storage).discs.keys).toEqual([d, b, a, c])
   })
 
   it('validates each uploaded row once across options and isolates subsequent input edits', () => {
@@ -568,7 +597,7 @@ describe('Drive Disc import previews', () => {
     expect(db.discs.size).toBe(0)
   })
 
-  it('round-trips an unchanged match, upgrade, collision and invalid row under every import option', () => {
+  it('round-trips an unchanged match, upgrade, collision and invalid row under every import option', async () => {
     for (const keep of [false, true])
       for (const ignore of [false, true]) {
         const storage = createTestSandboxStorage()
@@ -598,7 +627,7 @@ describe('Drive Disc import previews', () => {
         expect(preview.discs.keys).toHaveLength(ignore ? 6 : keep ? 4 : 3)
         expect(preview.discs.size).toBe(preview.discs.keys.length)
         const expected = preview.exportZOOD()
-        db.replaceWith(preview)
+        await db.replaceWith(preview)
         const reloaded = new ZzzDatabase(1, storage)
         expect(reloaded.exportZOOD()).toEqual(expected)
         expect(reloaded.chars.get('Anby')?.equippedDiscs['4']).toBe(equipped)
@@ -637,6 +666,26 @@ describe('Drive Disc import previews', () => {
     }
     expect(writes).not.toHaveBeenCalled()
     expect(removals).not.toHaveBeenCalled()
+  })
+
+  it('keeps new gear in memory until confirmation and persists subsequent sandbox edits', async () => {
+    const storage = new SandboxStorage()
+    const active = new ZzzDatabase(1, storage)
+    const engine = { ...initialWengine('TheRestrained'), id: 'zzz_wengine_0' }
+    const { importedDatabase: preview } = active.previewZOOD(
+      { ...testDatabaseJson, discs: [disc], wengines: [engine] },
+      false,
+      false
+    )
+    const [id] = preview.discs.keys
+    expect(preview.storage.getString(id)).toBeUndefined()
+    expect(preview.storage.getString(engine.id)).toBeUndefined()
+    expect(await active.replaceWith(preview)).toBe(true)
+    preview.discs.set(id, { lock: true })
+    preview.wengines.set(engine.id, { lock: true })
+    const reloaded = new ZzzDatabase(1, storage)
+    expect(reloaded.discs.get(id)).toEqual({ ...disc, id, lock: true })
+    expect(reloaded.wengines.get(engine.id)).toEqual({ ...engine, lock: true })
   })
 
   it('shares frozen records without reading storage and isolates subsequent edits', () => {
@@ -716,7 +765,7 @@ describe('Drive Disc import previews', () => {
     }
   })
 
-  it('ignores equipment on an invalid row when a valid scan omits locations', () => {
+  it('ignores equipment on an invalid row when a valid scan omits locations', async () => {
     const storage = createTestSandboxStorage()
     const active = new ZzzDatabase(1, storage)
     const equipped = active.discs.new({ ...disc, location: 'Anby' })
@@ -747,7 +796,7 @@ describe('Drive Disc import previews', () => {
       unchanged: [disc],
       remove: [{ id: spare }],
     })
-    active.replaceWith(importedDatabase)
+    await active.replaceWith(importedDatabase)
     for (const db of [importedDatabase, new ZzzDatabase(1, storage)]) {
       expect(db.discs.keys).toEqual([equipped])
       expect(db.discs.get(equipped)?.location).toBe('Anby')
@@ -756,6 +805,36 @@ describe('Drive Disc import previews', () => {
         savedBuild(equipped),
       ])
     }
+  })
+
+  it('imports a read-only legacy scanner file without taking ownership of its rows or IDs', () => {
+    const db = new ZzzDatabase(1, createTestSandboxStorage())
+    const input = JSON.parse(
+      JSON.stringify({
+        ...testDatabaseJson,
+        source: 'Scanner',
+        dbVersion: 1,
+        teams: [],
+        characters: [],
+        discs: [
+          { ...disc, id: 'foreign', location: 'QingYi' },
+          { ...disc, id: 'invalid', substats: [{ key: 'hp_', upgrades: 1 }] },
+        ],
+      })
+    )
+    const preview = db.prepareZOODPreview(input)
+    input.discs[1].substats[0].upgrades = 2
+    const invalid = preview(false, false).importResult.discs.invalid
+    expect(invalid).toEqual([
+      { ...disc, substats: [{ key: 'hp_', upgrades: 1 }] },
+    ])
+    Object.freeze(input.discs[0])
+    Object.freeze(input)
+    db.importZOOD(input, false, false)
+    expect(db.discs.values).toMatchObject([
+      { id: 'zzz_disc_0', location: 'Qingyi' },
+    ])
+    expect(input.discs[1].id).toBe('invalid')
   })
 
   it('previews every option from the same unmodified scanner file and leaves canceled changes isolated', () => {
@@ -811,7 +890,7 @@ describe('Drive Disc import previews', () => {
     }
   })
 
-  it('keeps equipped copies and saved builds through a collision, a later upgrade, confirmation and re-import', () => {
+  it('keeps equipped copies and saved builds through a collision, a later upgrade, confirmation and re-import', async () => {
     const storage = createTestSandboxStorage()
     const active = new ZzzDatabase(1, storage)
     const anby = active.discs.new({ ...disc, location: 'Anby' })
@@ -865,7 +944,7 @@ describe('Drive Disc import previews', () => {
     }
     checkCopies(importedDatabase)
     const expected = normalizeForComparison(importedDatabase.exportZOOD())
-    active.replaceWith(importedDatabase)
+    await active.replaceWith(importedDatabase)
     const reloaded = new ZzzDatabase(1, storage)
     checkCopies(reloaded)
     expect(normalizeForComparison(reloaded.exportZOOD())).toEqual(expected)
@@ -875,6 +954,26 @@ describe('Drive Disc import previews', () => {
     expect(
       normalizeForComparison(repeated.importedDatabase.exportZOOD())
     ).toEqual(expected)
+  })
+
+  it('matches shorter scanner prefixes in copy order and refreshes candidates between options', () => {
+    const active = new ZzzDatabase(1, new SandboxStorage())
+    const partial = { ...upgraded, substats: disc.substats }
+    const short = active.discs.new(partial)
+    const full = active.discs.new(upgraded)
+    const scan = active.prepareZOODPreview({
+      ...testDatabaseJson,
+      teams: [],
+      discs: [partial, upgraded],
+    })
+    const first = scan(false, false)
+    expect(first.importResult.discs.unchanged).toHaveLength(1)
+    expect(first.importedDatabase.discs.keys).toEqual([full, 'zzz_disc_2'])
+    active.discs.set(full, { location: 'Nicole' })
+    const second = scan(true, false)
+    expect(second.importResult.discs.unchanged).toHaveLength(2)
+    expect(second.importedDatabase.discs.keys).toEqual([short, full])
+    expect(second.importedDatabase.discs.get(full)?.location).toBe('Nicole')
   })
 
   it('counts invalid scanner rows without consuming a copy, then uses each identical copy once', () => {

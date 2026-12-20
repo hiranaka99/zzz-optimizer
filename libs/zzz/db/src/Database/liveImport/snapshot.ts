@@ -12,13 +12,15 @@ import {
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { z } from 'zod'
 import {
+  agentId,
+  discId,
   type LiveSnapshot,
   liveAgent,
   liveDisc,
   liveSnapshot,
   liveWengine,
   uniqueEquipment,
-  validInventory,
+  wengineId,
 } from '../../lib/liveImport/schema'
 
 // Fetcher can know catalog entries that this version cannot yet import.
@@ -55,13 +57,16 @@ function known({ agents: rows, discs, wengines }: Rows) {
   )
 }
 
-// Only immutable parser outputs can bypass wire validation. A valid wire
-// snapshot can still be incompatible with the local catalog until a later delta.
-const validated = new WeakMap<object, boolean>()
-export const validatedSnapshot = liveSnapshot.transform((snapshot) => {
+// The parser owns these rows. Keep the recursive mutation guard in development
+// without walking every scalar again on production socket frames.
+function publish(snapshot: LiveSnapshot) {
   validated.set(snapshot, known(snapshot))
-  return deepFreeze(snapshot)
-})
+  return process.env['NODE_ENV'] === 'production'
+    ? Object.freeze(snapshot)
+    : deepFreeze(snapshot)
+}
+const validated = new WeakMap<object, boolean>()
+export const validatedSnapshot = liveSnapshot.transform(publish)
 export function inventory(input: unknown) {
   const snapshot =
     input && typeof input === 'object' && validated.has(input)
@@ -74,9 +79,6 @@ export function inventory(input: unknown) {
 
 const { protocolVersion, runId, captureSession, seq, account } =
   liveSnapshot.shape
-const { id: discId } = liveDisc.shape
-const { id: wengineId } = liveWengine.shape
-const { id: key } = liveAgent.shape
 
 function section<T extends z.ZodType<{ id: string }>>(
   item: T,
@@ -105,7 +107,7 @@ const delta = z
     baseSeq: seq,
     discs: section(liveDisc, discId),
     wengines: section(liveWengine, wengineId),
-    agents: section(liveAgent, key),
+    agents: section(liveAgent, agentId),
   })
   .refine(
     (d) =>
@@ -118,68 +120,113 @@ const delta = z
         wengines: d.wengines?.upsert ?? [],
       })
   )
-type LiveDelta = z.infer<typeof delta>
-export const validatedDelta = delta.transform((changes) => ({
-  ...deepFreeze(changes, 6),
-  fold: (snapshot: LiveSnapshot, previous?: ReadonlyMap<string, number>) =>
-    applyDelta(snapshot, changes, previous),
-}))
+export type LiveDelta = z.infer<typeof delta>
+export function deltaRows(changes: LiveDelta) {
+  const rows = {
+    agents: changes.agents?.upsert ?? [],
+    discs: changes.discs?.upsert ?? [],
+    wengines: changes.wengines?.upsert ?? [],
+  }
+  return parsedDeltas.has(changes) && known(rows)
+    ? (rows as Pick<Inventory, keyof Rows>)
+    : undefined
+}
+const parsedDeltas = new WeakSet<LiveDelta>()
+export const validatedDelta = delta.transform((changes) => {
+  parsedDeltas.add(changes)
+  return deepFreeze(changes, 6)
+})
 
-// Keep full values for review and paused slots. The linked database uses
-// the sequence of each row to ignore optional fields it already consumed.
-function applyDelta(
-  snapshot: LiveSnapshot,
-  delta: LiveDelta,
-  previous?: ReadonlyMap<string, number>
-) {
-  if (
-    !validated.has(snapshot) ||
-    snapshot.seq !== delta.baseSeq ||
-    snapshot.runId !== delta.runId ||
-    snapshot.captureSession !== delta.captureSession ||
-    snapshot.account.id !== delta.account.id
-  )
-    return
-  const receivedAt = new Map(previous)
-  function fold<T extends { id: string }>(
-    items: T[],
-    changes?: { upsert?: T[] | undefined; remove?: string[] | undefined }
-  ) {
-    if (!previous)
-      for (const item of items) receivedAt.set(item.id, snapshot.seq)
-    if (!changes) return items
-    const byId = new Map(items.map((item) => [item.id, item]))
-    for (const id of changes.remove ?? []) {
-      byId.delete(id)
-      receivedAt.delete(id)
-    }
-    for (const item of changes.upsert ?? []) {
+// One index per socket capture. Keep Map insertion order for catch-up and
+// manual review, without rebuilding full arrays on the linked hot path.
+export function trackInventory(initial: LiveSnapshot) {
+  let seq = initial.seq
+  const receivedAt = new Map<string, number>()
+  const equipped = new Map<string, Set<string>>()
+  type Gear = Rows['discs'][number] | Rows['wengines'][number]
+  function equip(item: Gear) {
+    if (!item.location) return true
+    let slots = equipped.get(item.location)
+    if (!slots) equipped.set(item.location, (slots = new Set()))
+    const slot = 'slotKey' in item ? item.slotKey : 'wengine'
+    if (slots.has(slot)) return false
+    slots.add(slot)
+    return true
+  }
+  function index<T extends Rows[keyof Rows][number]>(items: T[]) {
+    const byId = new Map<string, T>()
+    for (const item of items) {
       byId.set(item.id, item)
-      receivedAt.set(item.id, delta.seq)
+      receivedAt.set(item.id, seq)
+      if ('location' in item) equip(item)
     }
-    const result = Array.from(byId.values())
-    Object.freeze(result)
-    return result
+    return byId
   }
-  const next = {
-    ...snapshot,
-    seq: delta.seq,
-    discs: fold(snapshot.discs, delta.discs),
-    wengines: fold(snapshot.wengines, delta.wengines),
-    agents: fold(snapshot.agents, delta.agents),
-  }
-  if (!validInventory(next)) return
-  validated.set(
-    next,
-    known(
-      validated.get(snapshot)
-        ? {
-            agents: delta.agents?.upsert ?? [],
-            discs: delta.discs?.upsert ?? [],
-            wengines: delta.wengines?.upsert ?? [],
-          }
-        : next
+  const agents = index(initial.agents)
+  const discs = index(initial.discs)
+  const wengines = index(initial.wengines)
+
+  // A failed validation retires the whole socket. Detach all moves before
+  // checking destinations so a swap in either order is one valid operation.
+  function advance(changes: LiveDelta) {
+    if (
+      !validated.has(initial) ||
+      !parsedDeltas.has(changes) ||
+      changes.baseSeq !== seq ||
+      changes.runId !== initial.runId ||
+      changes.captureSession !== initial.captureSession ||
+      changes.account.id !== initial.account.id
     )
-  )
-  return { snapshot: Object.freeze(next), receivedAt }
+      return false
+    seq = changes.seq
+    function update<T extends Rows[keyof Rows][number]>(
+      items: Map<string, T>,
+      section?: { upsert?: T[] | undefined; remove?: string[] | undefined }
+    ) {
+      function detach(id: string) {
+        const old = items.get(id)
+        if (old && 'location' in old && old.location)
+          equipped
+            .get(old.location)
+            ?.delete('slotKey' in old ? old.slotKey : 'wengine')
+      }
+      for (const id of section?.remove ?? []) {
+        detach(id)
+        items.delete(id)
+        receivedAt.delete(id)
+      }
+      for (const item of section?.upsert ?? []) {
+        detach(item.id)
+        items.set(item.id, item)
+        receivedAt.set(item.id, seq)
+      }
+    }
+    update(agents, changes.agents)
+    update(discs, changes.discs)
+    update(wengines, changes.wengines)
+    for (const id of changes.agents?.remove ?? [])
+      if (equipped.get(id)?.size) return false
+    for (const items of [changes.discs?.upsert, changes.wengines?.upsert])
+      for (const item of items ?? [])
+        if (item.location && (!agents.has(item.location) || !equip(item)))
+          return false
+    return true
+  }
+  function current() {
+    const snapshot = {
+      ...initial,
+      seq,
+      agents: Array.from(agents.values()),
+      discs: Array.from(discs.values()),
+      wengines: Array.from(wengines.values()),
+    }
+    return { snapshot: publish(snapshot), receivedAt: new Map(receivedAt) }
+  }
+  return {
+    advance,
+    current,
+    get seq() {
+      return seq
+    },
+  }
 }

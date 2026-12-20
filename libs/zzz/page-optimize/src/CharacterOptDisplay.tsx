@@ -19,11 +19,9 @@ import {
   useSetupColumns,
   WengineSheetDisplay,
 } from '@genshin-optimizer/zzz/formula-ui'
-import {
-  COMMAND_BAR_BOTTOM,
-  CompactCharacterCard,
-  statHighlightScope,
-} from '@genshin-optimizer/zzz/ui'
+import { CompactCharacterCard } from '@genshin-optimizer/zzz/ui/character'
+import { COMMAND_BAR_BOTTOM } from '@genshin-optimizer/zzz/ui/command-bar'
+import { statHighlightScope } from '@genshin-optimizer/zzz/ui/highlight'
 import WarningAmberIcon from '@mui/icons-material/WarningAmber'
 import { Box, Stack, Typography, useMediaQuery, useTheme } from '@mui/material'
 import { visuallyHidden } from '@mui/utils'

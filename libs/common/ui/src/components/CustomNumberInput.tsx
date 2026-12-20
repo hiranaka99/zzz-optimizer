@@ -74,15 +74,16 @@ export function CustomNumberInput({
     [float]
   )
   const onValidate = useCallback(() => {
+    if (display === value.toString()) return
     const change = (v: number) => {
       setDisplay(v.toString())
-      onChange(v)
+      if (v !== value) onChange(v)
     }
     const newNum = parseFunc(display) || 0
     if (min !== undefined && newNum < min) return change(min)
     if (max !== undefined && newNum > max) return change(max)
     return change(newNum)
-  }, [min, max, parseFunc, onChange, display])
+  }, [min, max, parseFunc, onChange, display, value])
 
   useEffect(() => setDisplay(value.toString()), [value, setDisplay]) // update value on value change
 

@@ -4,24 +4,95 @@ import {
   loadJsonOrB64GzipFromStorage,
   SandboxStorage,
 } from '@genshin-optimizer/common/database'
-import { z } from 'zod'
 
 export const linkKey = 'zzz_liveImport'
+export const idsKey = 'zzz_liveImport_ids'
+export const patchKey = (index: number) => `${idsKey}_${index}`
+export const removalKey = (index: number) => `${linkKey}_removed_${index}`
+// Independent of the rotating active-slot backup, which follows live edits.
+export const backupKey = (slot: number) => `zzzLiveImportBackup_${slot}`
+
+export type IdPatch = Record<string, string | null>
 const accountKey = (slot: number) => `zzz_slotAccount_${slot}`
 
-export const linkSchema = z.object({
-  slot: z.literal([1, 2, 3, 4]),
-  accountId: z.string().min(1),
-  runId: z.string().min(1),
-  captureSession: z.int().positive(),
-  seq: z.int().positive(),
-  ids: z.record(
-    z.string().regex(/^(disc|wengine):[1-9]\d*$/),
-    z.string().min(1)
-  ),
-  mirror: z.literal(true).optional(),
-})
-export type Link = z.infer<typeof linkSchema>
+export type Link = {
+  slot: 1 | 2 | 3 | 4
+  accountId: string
+  runId: string
+  captureSession: number
+  seq: number
+  mirror?: true
+  ids: Record<string, string>
+  patches: IdPatch[]
+  legacy?: true
+}
+
+export function header(
+  { ids, legacy, patches, mirror, ...cursor }: Link,
+  append = false
+) {
+  // Keep the original layout for optimistic checks and slot transfers until
+  // the next successful sync migrates both keys in the same transaction.
+  const count = patches.length + Number(append)
+  return {
+    ...cursor,
+    ...(legacy && { ids }),
+    ...(mirror && { mirror }),
+    ...(count && { count }),
+  }
+}
+
+function validIds(ids: IdPatch, patch = false) {
+  if (!ids || typeof ids !== 'object' || Array.isArray(ids)) return false
+  for (const id in ids) {
+    if (!/^(disc|wengine):[1-9]\d*$/.test(id)) return false
+    if (patch && ids[id] === null) continue
+    if (typeof ids[id] !== 'string' || !ids[id]) return false
+  }
+  return true
+}
+
+export function readLink(storage: DBStorage): Link | undefined {
+  const raw = storage.get(linkKey)
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return
+  const { slot, accountId, runId, captureSession, seq, mirror, count = 0 } = raw
+  if (
+    ![1, 2, 3, 4].includes(slot) ||
+    typeof accountId !== 'string' ||
+    !accountId ||
+    typeof runId !== 'string' ||
+    !runId ||
+    !Number.isSafeInteger(captureSession) ||
+    captureSession < 1 ||
+    !Number.isSafeInteger(seq) ||
+    seq < 1 ||
+    !Number.isSafeInteger(count) ||
+    count < 0 ||
+    count >= seq ||
+    (mirror !== undefined && mirror !== true)
+  )
+    return
+  const legacy = 'ids' in raw
+  const ids = legacy ? raw.ids : storage.get(idsKey)
+  if (!validIds(ids)) return
+  const patches: IdPatch[] = []
+  for (let i = 0; i < count; i++) {
+    const patch = storage.get(patchKey(i))
+    if (!validIds(patch, true)) return
+    patches.push(patch)
+  }
+  return {
+    slot,
+    accountId,
+    runId,
+    captureSession,
+    seq,
+    ids,
+    patches,
+    ...(mirror && { mirror }),
+    ...(legacy && { legacy: true as const }),
+  }
+}
 
 // Only a live store or a successful backup publishes account ownership.
 // Sandbox previews, including abandoned uploads, cannot change it.
@@ -67,8 +138,7 @@ export function slotAccount(
   const revision = localStorage.getItem('zzz_databaseRevision')
   try {
     const snapshot = loadJsonOrB64GzipFromStorage(backup)
-    const raw = new SandboxStorage(snapshot).get(linkKey)
-    const link = linkSchema.safeParse(raw).data
+    const link = readLink(new SandboxStorage(snapshot))
     const accountId = link?.slot === slot ? link.accountId : undefined
     if (
       revision !== localStorage.getItem('zzz_databaseRevision') ||

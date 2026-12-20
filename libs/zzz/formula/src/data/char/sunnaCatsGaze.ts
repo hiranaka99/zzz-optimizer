@@ -6,8 +6,8 @@ import {
   sum,
   tag,
 } from '@genshin-optimizer/pando/engine'
-import type { CharacterDatum } from '@genshin-optimizer/zzz/stats'
 import dm from '@genshin-optimizer/zzz/stats/char/team/Sunna'
+import type { CharacterDatum } from '@genshin-optimizer/zzz/stats/character'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import {
   allBoolConditionals,

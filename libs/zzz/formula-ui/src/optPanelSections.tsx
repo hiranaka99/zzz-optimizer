@@ -1,5 +1,8 @@
 import { ImgIcon } from '@genshin-optimizer/common/ui'
-import { commonDefIcon, mindscapeDefIcon } from '@genshin-optimizer/zzz/assets'
+import {
+  commonDefIcon,
+  mindscapeDefIcon,
+} from '@genshin-optimizer/zzz/assets/common'
 import ExpandLessIcon from '@mui/icons-material/ExpandLess'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import { Box, IconButton, ListSubheader } from '@mui/material'

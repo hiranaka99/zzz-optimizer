@@ -30,7 +30,7 @@ export type BuildEquipPlan = {
   agent: CharacterKey
   build: GeneratedBuild
   items: Equipment[]
-  slots: { incoming: Equipment; displaced?: Equipment }[]
+  slots: { incoming: Equipment; displaced?: Equipment | undefined }[]
 }
 
 export function planBuildEquip(
@@ -222,7 +222,6 @@ function saveEquipment(
   items: Equipment[]
 ) {
   const meta = db.dbMeta.toStorageKey()
-  const keys = [...items.map((item) => item.id), meta]
   const saved = new Map<string, string>()
   const written: string[] = []
   try {
@@ -230,17 +229,19 @@ function saveEquipment(
     // Check backing storage too, in case another page saved newer equipment.
     for (const item of new Set([...checked, ...items])) {
       const raw = db.storage.getString(item.id)
-      const record = equipmentManager(db, item).storedValue(item.id)
-      if (raw !== JSON.stringify(record)) return 'conflict'
+      const record = equipmentManager(db, item).serializedValue(item.id)
+      if (raw === undefined || raw !== record) return 'conflict'
       saved.set(item.id, raw)
     }
     const raw = db.storage.getString(meta)
     if (raw !== JSON.stringify(db.dbMeta.get())) return 'conflict'
     saved.set(meta, raw)
-    for (const key of keys) {
-      db.storage.set(key, staged.storage.get(key))
-      written.push(key)
+    for (const item of items) {
+      const value = equipmentManager(staged, item).serializedValue(item.id)!
+      db.storage.setString(item.id, value)
+      written.push(item.id)
     }
+    db.storage.set(meta, staged.dbMeta.get())
     return undefined
   } catch {
     // Restore in reverse write order so a quota failure can release space first.

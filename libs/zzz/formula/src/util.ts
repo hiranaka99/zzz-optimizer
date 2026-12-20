@@ -96,23 +96,33 @@ export function charTagMapNodeEntries(data: TempICharacter): TagMapNodeEntries {
   ]
 }
 
-/** Search and mock-count previews vary equipment without rebuilding the team. */
-export function candidateEquipmentEntries(): TagMapNodeEntries {
-  return [
-    reader.sheet('agg').reread(reader.sheet('wengine')),
-    reader.sheet('agg').reread(reader.sheet('disc')),
-  ]
+type WengineConfig = {
+  key: WengineKey
+  level: number
+  modification: MilestoneKey
+  phase: PhaseKey
+}
+
+export type CandidateWengines = {
+  keys: readonly WengineKey[]
+  fixed: WengineConfig | undefined
+}
+
+/** Previews use the whole catalog. Solver requests bind just the eligible
+ * sheets, in catalog order, and can supply the stats of a fixed candidate. */
+export function candidateEquipmentEntries(
+  scope?: CandidateWengines
+): TagMapNodeEntries {
+  const engines = !scope
+    ? [reader.sheet('agg').reread(reader.sheet('wengine'))]
+    : scope.fixed
+      ? wengineTagMapNodeEntries(scope.fixed)
+      : scope.keys.map((key) => reader.sheet('agg').reread(reader.sheet(key)))
+  return [...engines, reader.sheet('agg').reread(reader.sheet('disc'))]
 }
 
 export function wengineTagMapNodeEntries(
-  wengInfo:
-    | {
-        key: WengineKey
-        level: number
-        modification: MilestoneKey
-        phase: PhaseKey
-      }
-    | undefined
+  wengInfo: WengineConfig | undefined
 ): TagMapNodeEntries {
   if (!wengInfo) return []
   return [
@@ -201,13 +211,13 @@ export function teamData(members: readonly Member[]): TagMapNodeEntries {
         reader
           .withTag({ et: 'prevMember', dst })
           .reread(
-            reader.withTag({ et: 'own', dst: null, src: members.at(i - 1) })
+            reader.withTag({ et: 'own', dst: null, src: members.at(i - 1)! })
           ),
         reader.withTag({ et: 'nextMember', dst }).reread(
           reader.withTag({
             et: 'own',
             dst: null,
-            src: members.at((i + 1) % members.length),
+            src: members.at((i + 1) % members.length)!,
           })
         ),
       ]

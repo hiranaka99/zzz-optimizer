@@ -106,10 +106,24 @@ export function targetTurboVolt(database: ZzzDatabase) {
 export function rejectStorageWrite(database: ZzzDatabase, key: string) {
   const { storage } = database
   const save = storage.set.bind(storage)
-  return vi.spyOn(storage, 'set').mockImplementation((id, value) => {
+  const saveRaw = storage.setString.bind(storage)
+  const reject = (id: string) => {
     if (id === key) throw new DOMException('Storage full', 'QuotaExceededError')
+  }
+  const parsed = vi.spyOn(storage, 'set').mockImplementation((id, value) => {
+    reject(id)
     save(id, value)
   })
+  const raw = vi.spyOn(storage, 'setString').mockImplementation((id, value) => {
+    reject(id)
+    saveRaw(id, value)
+  })
+  return {
+    mockRestore() {
+      parsed.mockRestore()
+      raw.mockRestore()
+    },
+  }
 }
 
 export async function renderOptimize(
@@ -149,7 +163,7 @@ export async function renderOptimize(
         char_Remielle,
         char_Sunbringer,
         char_Sunna,
-        wengine_OdeOfResurrectedWings,
+        equipment: { wengine_OdeOfResurrectedWings },
         sheet,
       },
     },

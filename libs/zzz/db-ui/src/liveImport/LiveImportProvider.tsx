@@ -1,5 +1,9 @@
 import { shallowCompareObj } from '@genshin-optimizer/common/util'
-import { type LiveImportPreview, slotAccount } from '@genshin-optimizer/zzz/db'
+import {
+  type LiveImportPreview,
+  loadLiveImport,
+  slotAccount,
+} from '@genshin-optimizer/zzz/db'
 import {
   createContext,
   type ReactNode,
@@ -13,8 +17,15 @@ import {
   useState,
 } from 'react'
 import { useDatabaseContext } from '../context'
-import { connectLiveImport, type LiveImportState } from './client'
-import { isLiveImportOrigin } from './wire'
+import type { LiveImportState } from './client'
+import { isLiveImportOrigin } from './origin'
+import type { LiveDelta } from './wire'
+
+let client: typeof import('./client.js') | undefined
+export async function loadLiveImportClient() {
+  const [module] = await Promise.all([import('./client.js'), loadLiveImport()])
+  client = module
+}
 
 // localStorage is origin-scoped. Keep the opt-in outside slot data and backups.
 const preference = 'zzzLiveImportEnabled'
@@ -59,14 +70,30 @@ export function useLiveImport() {
 
 export function LiveImportProvider({ children }: { children: ReactNode }) {
   const supported = isLiveImportOrigin(window.origin)
-  const { database, databases } = useDatabaseContext()
+  const { database, databases, setBackgroundSync } = useDatabaseContext()
   const [enabled, setEnabled] = useState(isLiveImportEnabled)
+  const [ready, setReady] = useState(!!client)
   const [state, setState] = useReducer(
     (previous: ImportState, next: ImportState) =>
       shallowCompareObj(previous, next) ? previous : next,
     { status: 'connecting' }
   )
-  const latest = useRef<LiveImportState>(state)
+  const latest = useRef<() => LiveImportState>(() => state)
+  // Only the lease holder gets inventory frames. Keep following revisions
+  // while it has a snapshot, including while waiting for a slot swap back.
+  const following =
+    enabled &&
+    (state.status === 'live' ||
+      state.status === 'paused' ||
+      state.status === 'reviewRequired')
+  useLayoutEffect(() => {
+    if (!following) return
+    setBackgroundSync?.(true)
+    return () => setBackgroundSync?.(false)
+  }, [following, setBackgroundSync])
+  // A restored cursor alone cannot vouch for a rejected or missing snapshot
+  // on this connection. Only advance a database that accepted its base.
+  const synced = useRef<typeof database | undefined>(undefined)
   useLayoutEffect(() => {
     database.liveImportEnabled = isLiveImportEnabled
   }, [database])
@@ -107,8 +134,25 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
     }
     return { isActive, linkedSlot }
   }, [enabled, database, databases])
+  const receiveDelta = useEffectEvent(
+    (changes: LiveDelta, current: () => LiveImportState) => {
+      if (synced.current !== database || !isActive()) return false
+      const result = database.liveImport.applyDelta(changes)
+      if (result === 'snapshot-required') return false
+      latest.current = current
+      if (result === 'applied' || result === 'duplicate')
+        setState({ status: 'live', liveAccountId: changes.account.id })
+      else {
+        synced.current = undefined
+        if (result === 'invalid') setState({ status: 'invalidMessage' })
+        else setState({ ...current(), status: 'paused', problem: result })
+      }
+      return true
+    }
+  )
   const receive = useEffectEvent((next: LiveImportState) => {
-    latest.current = next
+    synced.current = undefined
+    latest.current = () => next
     const { snapshot } = next
     if (!snapshot) return setState(next)
     if (!isActive()) return setState({ status: 'paused', problem: 'stale' })
@@ -130,8 +174,10 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
       next.receivedAt
     )
     if (result === 'invalid') return setState({ status: 'invalidMessage' })
-    if (result === 'applied' || result === 'duplicate')
+    if (result === 'applied' || result === 'duplicate') {
+      synced.current = database
       return setState({ status: 'live', liveAccountId: snapshot.account.id })
+    }
     setState({
       status: 'paused',
       snapshot,
@@ -141,17 +187,33 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
   // Wait for the new slot's backup and cross-tab listeners before catching
   // up. The tab that initiated a swap can itself be on standby.
   useEffect(() => {
-    if (!enabled || !database.isActive()) return
+    if (!enabled || !ready || !database.isActive()) return
     // Backfill pre-index slots once before the socket delivers any inventory.
     for (const index of databases.keys())
       if (index + 1 !== database.dbIndex) slotAccount(index + 1, true)
-    if (latest.current.snapshot) receive(latest.current)
-  }, [database, databases, enabled])
+    const current = latest.current()
+    if (current.snapshot) receive(current)
+  }, [database, databases, enabled, ready])
   useEffect(() => {
-    if (enabled) return connectLiveImport(window.origin, receive)
-    receive({ status: 'connecting' })
-    return
-  }, [enabled])
+    if (!enabled) {
+      receive({ status: 'connecting' })
+      return
+    }
+    if (ready && client)
+      return client.connectLiveImport(window.origin, receive, receiveDelta)
+    let cancelled = false
+    loadLiveImportClient().then(
+      () => {
+        if (!cancelled) setReady(true)
+      },
+      () => {
+        if (!cancelled) receive({ status: 'disconnected' })
+      }
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [enabled, ready])
 
   const value = useMemo<LiveImportContextValue>(() => {
     function toggle(next: boolean) {
@@ -166,7 +228,7 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
       // new state. The database also checks the preview and local inventory.
       if (
         !snapshot ||
-        latest.current.snapshot !== snapshot ||
+        latest.current().snapshot !== snapshot ||
         !isActive() ||
         database.dbIndex !== review.slot ||
         linkedSlot(snapshot.account.id) !== undefined
@@ -176,6 +238,7 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
       if (result === 'invalid') return 'invalidMessage'
       if (result === 'failed') return 'failed'
       if (result !== 'applied') return 'changed'
+      synced.current = database
       setState({ status: 'live', liveAccountId: snapshot.account.id })
       return 'applied'
     }

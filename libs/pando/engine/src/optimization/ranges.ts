@@ -1,5 +1,6 @@
 import { type AnyTagFree, type BaseRead, traverse } from '../node'
 import { assertUnreachable, customOps, type Range } from '../util'
+import { type SetBudget, setSum } from './setBudget'
 
 type SlotRanges = Record<string, Range>[]
 type TableScan = Range & { start: number; last: number }
@@ -12,6 +13,7 @@ type ReadInput = {
   suffix: Range[]
 }
 type Step = {
+  budget?: ReturnType<typeof setSum>
   index: number
   node: AnyTagFree
   args: number[]
@@ -72,7 +74,8 @@ export class RangePlan {
   constructor(
     nodes: AnyTagFree[],
     private readonly cat: string,
-    tables: TableScans = new Map()
+    tables: TableScans = new Map(),
+    budget?: SetBudget
   ) {
     const { indices } = this
     traverse(nodes, (node, visit) => {
@@ -99,6 +102,7 @@ export class RangePlan {
         }
         const branch = indices.get(node.br[0])!
         const step: Step = {
+          budget: setSum(node, cat, budget),
           index,
           node,
           args: (node.op === 'lookup' && coversLookup(node)
@@ -218,6 +222,16 @@ export class RangePlan {
           lo += mins[x]
           hi += maxs[x]
         }
+        if (step.budget)
+          hi = Math.min(
+            hi,
+            step.budget(
+              args.map((x) => maxs[x]),
+              0,
+              (a, b) => a + b,
+              Math.max
+            )
+          )
         break
       case 'prod':
         lo = hi = 1

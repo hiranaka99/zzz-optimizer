@@ -38,7 +38,9 @@ export function fluxAttribute(calc: Calculator) {
 }
 
 export function useFluxAttribute(tag: Tag) {
-  const calc = useZzzCalcContext()
-  if (!calc || tag.sheet !== 'Remielle' || tag.q !== 'standardDmg') return
+  const calc = useZzzCalcContext(
+    tag.sheet === 'Remielle' && tag.q === 'standardDmg'
+  )
+  if (!calc) return
   return fluxAttribute(calc)
 }

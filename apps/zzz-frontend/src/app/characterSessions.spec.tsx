@@ -1,7 +1,7 @@
 import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
 import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
 import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
-import { getCharStat } from '@genshin-optimizer/zzz/stats'
+import { getCharStat } from '@genshin-optimizer/zzz/stats/character'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { renderOptimize, renderRoster } from './characterTestUtils'
 

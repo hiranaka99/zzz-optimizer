@@ -3,8 +3,10 @@
 The ZZZ solver supplies the legal Drive Disc groups to the shared Game-opt solver.
 Grouped searches fold branches over the union of eligible items, share formula
 graphs across allocations with the same set bonuses, and dispatch groups in
-descending order of their score bounds. Before dispatch, each shared slot
-list is dominance-pruned once using the union's stat directions. Replacements
+descending order of their score bounds. The coordinator first checks stat
+filters over the eligible union. Each specialized graph determines which
+stats affect dominance. Shared slot lists reuse pruning decisions when the
+stat directions, linear projections and rounding margins agree. Replacements
 must belong to the same list. A weaker disc can still be required in another
 allocation. Workers can prune further after specializing a group. Unrestricted
 searches prune dominated candidates globally.
@@ -19,6 +21,23 @@ With rainbow enabled and a four-piece filter, each build belongs to the
 assignment of its first four matching slots. Only slots after the fourth
 match can contribute a fifth or sixth piece. A required two-piece set must
 fill both off-slots unless the four-piece set itself satisfies that filter.
+Matching off-slots form ordinary 4+2 groups. Five and six matches have
+their own groups. All remaining builds share one 4+1+1 group per assignment.
+The evaluator checks that the two set IDs differ as soon as both are known.
+Progress excludes equal pairs even when a worker skips an entire prefix.
+
+For one-hot set columns across six slots, a sum can include at most three
+pair bonuses, or one four-piece bonus and two pairs including its own.
+The coordinator and compiled worker use this limit without reordering
+additions. For deferred W-Engines the coordinator also maximizes weighted
+stats and bonuses together over disjoint subsets of the six slots.
+
+For products of nonnegative factors, the coordinator uses AM-GM with
+midpoint anchors. It maximizes the resulting linear combination once per
+shared bucket and formula, so competing main stats must come from the same
+disc. A secant bounds positive fractions and a McCormick envelope bounds
+bilinear terms. Unsupported shapes retain interval bounds. Workers retain
+the original scoring graph and reject only bounds strictly below the cutoff.
 
 ## Checking the 4+2 regression (#107)
 

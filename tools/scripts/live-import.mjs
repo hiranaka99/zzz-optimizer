@@ -21,12 +21,12 @@ const fresh = {
 const dev = 'http://localhost:4200'
 const preview = 'http://localhost:4300'
 
-// Use Fetcher's actual endpoint. Hold back the snapshot on promotion so the
-// test can inspect the database between the lease and the first inventory.
+// Hold back the snapshot on promotion so the test can inspect the database
+// between the lease and the first inventory.
 function fetcher() {
   const server = new WebSocketServer({
     host: '127.0.0.1',
-    port: 23314,
+    port: 0,
     path: '/ws',
   })
   const queue = []
@@ -103,6 +103,20 @@ async function run() {
       )
     browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL })
     const context = await browser.newContext({ locale: 'en-US' })
+    // Keep an installed Fetcher running. Only redirect its exact endpoint in
+    // this isolated context, retaining real WebSockets and browser origins.
+    await context.addInitScript((port) => {
+      window.WebSocket = class extends WebSocket {
+        constructor(url, protocols) {
+          super(
+            url === 'ws://127.0.0.1:23314/ws'
+              ? `ws://127.0.0.1:${port}/ws`
+              : url,
+            protocols
+          )
+        }
+      }
+    }, server.address().port)
     const errors = []
     context.on('weberror', (error) => errors.push(error.error()))
     await context.route('https://**/*', (route) => route.abort())
@@ -236,6 +250,17 @@ async function run() {
     await status(second, /Waiting for inventory/)
     queue[0].send(latest)
     await status(second, /^Live\./)
+    assert.deepEqual(
+      new Set((await download(second)).discs),
+      new Set(current.discs)
+    )
+    queue[0].send({
+      ...delta,
+      baseSeq: latest.seq,
+      seq: latest.seq + 1,
+      discs: { upsert: [{ ...latest.discs[0], unexpected: true }] },
+    })
+    await status(second, /invalid data/)
     assert.deepEqual(
       new Set((await download(second)).discs),
       new Set(current.discs)

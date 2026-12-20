@@ -9,7 +9,7 @@ import {
 import { specificDmgTypeKeys } from '@genshin-optimizer/zzz/db'
 import type { Attribute, Tag } from '@genshin-optimizer/zzz/formula'
 import { own } from '@genshin-optimizer/zzz/formula'
-import { StatDisplay } from '@genshin-optimizer/zzz/ui'
+import { StatDisplay } from '@genshin-optimizer/zzz/ui/character'
 import { st, trans } from '../sheetTranslate'
 import { damageTypeKeysMap } from './util'
 export const charBaseUiSheet: TagField[] = (

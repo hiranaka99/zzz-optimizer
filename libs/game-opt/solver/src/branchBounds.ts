@@ -2,15 +2,60 @@ import {
   type AnyTagFree,
   coversLookup,
   type NumTagFree,
+  type SetBudget,
+  setSum,
 } from '@genshin-optimizer/pando/engine'
 
 type Side = 'lo' | 'hi'
-type Interval = { nonNegative: boolean; get(side: Side): string }
+type Signs = {
+  nonNegative: boolean
+  nonPositive: boolean
+  strictlyPositive: boolean
+}
+type Interval = Signs & { fixed?: boolean; get(side: Side): string }
+
+// Keep the code generator and its cache key on the same sign classification.
+export function signKey(min: number, max: number) {
+  if (min > 0) return '+'
+  if (min >= 0) return max <= 0 ? '0' : '0+'
+  return max <= 0 ? '-' : '?'
+}
+
+export function tableSign(values: (string | number)[]) {
+  let min = Number.POSITIVE_INFINITY,
+    max = Number.NEGATIVE_INFINITY
+  for (const value of values) {
+    if (typeof value !== 'number') return '?'
+    min = Math.min(min, value)
+    max = Math.max(max, value)
+  }
+  return signKey(min, max)
+}
+
+function signs(key: ReturnType<typeof signKey>): Signs {
+  return {
+    nonNegative: key === '+' || key === '0+' || key === '0',
+    nonPositive: key === '-' || key === '0',
+    strictlyPositive: key === '+',
+  }
+}
+
+function union(args: Interval[]): Signs {
+  return {
+    nonNegative: args.every((a) => a.nonNegative),
+    nonPositive: args.every((a) => a.nonPositive),
+    strictlyPositive: args.every((a) => a.strictlyPositive),
+  }
+}
+
+const opposite = { lo: 'hi', hi: 'lo' } as const
 type Options = {
+  setBudget?: SetBudget | undefined
   table?: (node: NumTagFree) => string
   constant?: (node: Extract<AnyTagFree, { op: 'const' }>) => string
   lookup?: (node: NumTagFree) => number[]
   minimum?: (key: string) => number
+  maximum?: (key: string) => number
   integer?: (node: AnyTagFree) => boolean
 }
 
@@ -23,7 +68,9 @@ export function compileBound(
   name: string,
   {
     table,
+    setBudget,
     minimum,
+    maximum,
     lookup,
     integer,
     constant = (node) => String(node.ex),
@@ -32,18 +79,16 @@ export function compileBound(
   const preamble: string[] = []
   const keys: string[] = []
   const lower = new Set<number>()
+  const higher = new Set<number>()
   const memo = new Map<NumTagFree, Interval>()
   const declarations: string[] = []
 
   // Only materialize an endpoint if a parent actually uses it. In particular
   // an increasing path from a read to the objective needs only upper bounds.
-  function bind(
-    nonNegative: boolean,
-    expression: (side: Side) => string
-  ): Interval {
+  function bind(sign: Signs, expression: (side: Side) => string): Interval {
     const refs: Partial<Record<Side, string>> = {}
     return {
-      nonNegative,
+      ...sign,
       get(side) {
         if (refs[side]) return refs[side]
         const value = expression(side)
@@ -61,16 +106,27 @@ export function compileBound(
         op === 'prod' ? `${x}*${y}` : `${x}/(${x}+${y})`
       )
     )
-    return bind(
-      a.nonNegative && b.nonNegative,
-      (side) => `${extreme[side]}(${values})`
-    )
+    return bind(signs('?'), (side) => `${extreme[side]}(${values})`)
   }
 
   function product(a: Interval, b: Interval): Interval {
-    if (a.nonNegative && b.nonNegative)
-      return bind(true, (side) => `${a.get(side)}*${b.get(side)}`)
-    return corners(a, b, 'prod')
+    if (
+      (!a.nonNegative && !a.nonPositive && !b.fixed) ||
+      (!b.nonNegative && !b.nonPositive && !a.fixed)
+    )
+      return corners(a, b, 'prod')
+    return bind(
+      {
+        nonNegative:
+          (a.nonNegative && b.nonNegative) || (a.nonPositive && b.nonPositive),
+        nonPositive:
+          (a.nonNegative && b.nonPositive) || (a.nonPositive && b.nonNegative),
+        // Positive factors can underflow to zero.
+        strictlyPositive: false,
+      },
+      (side) =>
+        `${a.get(b.nonPositive ? opposite[side] : side)}*${b.get(a.nonPositive ? opposite[side] : side)}`
+    )
   }
 
   function subscript(
@@ -93,7 +149,7 @@ export function compileBound(
     declarations.push('')
     const sides: Side[] = []
     return {
-      nonNegative: values.every((v) => v >= 0),
+      ...signs(tableSign(values)),
       get(side) {
         if (!sides.includes(side)) {
           sides.push(side)
@@ -118,15 +174,27 @@ export function compileBound(
     let result: Interval
     switch (node.op) {
       case 'const':
-        result = { nonNegative: node.ex >= 0, get: () => constant(node) }
+        result = {
+          ...signs(signKey(node.ex, node.ex)),
+          fixed: !Number.isNaN(node.ex),
+          get: () => constant(node),
+        }
         break
       case 'read': {
         const key = node.tag['q']!
         const id = keys.push(key) - 1
         result = {
-          nonNegative: !!minimum && minimum(key) >= 0,
+          ...signs(
+            signKey(
+              minimum?.(key) ?? Number.NEGATIVE_INFINITY,
+              maximum?.(key) ?? Number.POSITIVE_INFINITY
+            )
+          ),
           get(side) {
-            if (side === 'hi') return `b${id}`
+            if (side === 'hi') {
+              higher.add(id)
+              return `b${id}`
+            }
             lower.add(id)
             return `a${id}`
           },
@@ -146,15 +214,35 @@ export function compileBound(
         if (node.op === 'prod') {
           result = args.length
             ? args.reduce(product)
-            : { nonNegative: true, get: () => '1' }
+            : { ...signs('+'), get: () => '1' }
           break
         }
-        const nonNegative =
-          node.op === 'max'
-            ? args.some((a) => a.nonNegative)
-            : args.every((a) => a.nonNegative)
-        result = bind(nonNegative, (side) => {
+        const sign = union(args)
+        if (node.op === 'max') {
+          sign.nonNegative = args.some((a) => a.nonNegative)
+          sign.strictlyPositive = args.some((a) => a.strictlyPositive)
+        } else if (node.op === 'min') {
+          sign.nonPositive = args.some((a) => a.nonPositive)
+        } else {
+          sign.strictlyPositive =
+            sign.nonNegative && args.some((a) => a.strictlyPositive)
+        }
+        result = bind(sign, (side) => {
           const values = args.map((a) => a.get(side))
+          const cap = side === 'hi' && setSum(node, 'q', setBudget)
+          if (cap) {
+            const save = (expr: string) => {
+              const ref = `v${declarations.length}`
+              declarations.push(`const ${ref}=${expr};`)
+              return ref
+            }
+            return cap(
+              values,
+              '0',
+              (a, b) => save(`${a}+${b}`),
+              (a, b) => save(`Math.max(${a},${b})`)
+            )
+          }
           return node.op === 'sum'
             ? values.join('+') || '0'
             : `Math.${node.op}(${values})`
@@ -195,7 +283,7 @@ export function compileBound(
           arms.push(arm)
         }
         if (!arms.length) return
-        const nonNegative = arms.every((a) => a.nonNegative)
+        const sign = union(arms)
         if (node.op === 'match') {
           const [a, b] = node.br
           const [test, literal] = a.op === 'const' ? [b, a] : [a, b]
@@ -214,7 +302,7 @@ export function compileBound(
               const lo = value.get('lo'),
                 hi = value.get('hi'),
                 target = constant(literal)
-              result = bind(nonNegative, (side) => {
+              result = bind(sign, (side) => {
                 const eq = arms[0].get(side),
                   ne = arms[1].get(side)
                 return `${lo}===${target}&&${hi}===${target}?${eq}:${hi}<${target}||${lo}>${target}?${ne}:${extreme[side]}(${eq},${ne})`
@@ -230,7 +318,7 @@ export function compileBound(
           const a = range(node.br[0])
           const b = range(node.br[1])
           if (a && b) {
-            result = bind(nonNegative, (side) => {
+            result = bind(sign, (side) => {
               if (
                 yes.op !== 'const' ||
                 no.op !== 'const' ||
@@ -251,7 +339,7 @@ export function compileBound(
           }
         }
         result = bind(
-          nonNegative,
+          sign,
           (side) => `${extreme[side]}(${arms.map((a) => a.get(side))})`
         )
         break
@@ -266,6 +354,27 @@ export function compileBound(
         const a = range(node.x[0])
         const b = range(node.x[1])
         if (!a || !b) return
+        if (
+          a.nonNegative &&
+          b.nonNegative &&
+          (a.strictlyPositive || b.strictlyPositive)
+        ) {
+          result = bind(signs('0+'), (side) => {
+            const x = a.get(side)
+            const y = b.get(opposite[side])
+            const ratio = `${x}/(${x}+${y})`
+            if (a.fixed) return ratio
+            // x/(x+y) is monotone in y for fixed x. With varying x, rounding
+            // the addition and division can reverse neighboring quotients.
+            // Allow two rounding errors at each end of the unit interval,
+            // falling back to the full side if the denominator overflows.
+            const margin = 4 * Number.EPSILON
+            return side === 'hi'
+              ? `${x}+${y}===Infinity?1:Math.min(1,${ratio}+${margin})`
+              : `${a.get('hi')}+${y}===Infinity?0:Math.max(0,${ratio}-${margin})`
+          })
+          break
+        }
         // A pole within the interval invalidates corner bounds.
         declarations.push(
           `if(${a.get('lo')}+${b.get('lo')}<=0 && ${a.get('hi')}+${b.get('hi')}>=0)return Infinity;`
@@ -283,10 +392,13 @@ export function compileBound(
 
   const upper = range(root)?.get('hi')
   if (!upper) return
-  const args = keys.map((_, i) => `a${i},b${i}`)
+  const args: { key: string; side: Side; name: string }[] = []
+  keys.forEach((key, i) => {
+    if (lower.has(i)) args.push({ key, side: 'lo', name: `a${i}` })
+    if (higher.has(i)) args.push({ key, side: 'hi', name: `b${i}` })
+  })
   return {
-    keys,
-    lower,
-    code: `${preamble.join('')}function ${name}(${args}){${declarations.join('')}return ${upper}}`,
+    args,
+    code: `${preamble.join('')}function ${name}(${args.map((a) => a.name)}){${declarations.join('')}return ${upper}}`,
   }
 }

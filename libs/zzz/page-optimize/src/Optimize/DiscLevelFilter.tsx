@@ -4,7 +4,7 @@ import {
   OptConfigContext,
   useDatabaseContext,
 } from '@genshin-optimizer/zzz/db-ui'
-import { DiscLevelSlider } from '@genshin-optimizer/zzz/ui'
+import { DiscLevelSlider } from '@genshin-optimizer/zzz/ui/disc'
 import { CardContent, Divider, Typography } from '@mui/material'
 import { memo, useContext } from 'react'
 import { useTranslation } from 'react-i18next'

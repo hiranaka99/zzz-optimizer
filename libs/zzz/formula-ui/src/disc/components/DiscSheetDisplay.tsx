@@ -1,9 +1,10 @@
 import { ImgIcon } from '@genshin-optimizer/common/ui'
 import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
 import { DocumentDisplay } from '@genshin-optimizer/game-opt/sheet-ui'
-import { discDefIcon } from '@genshin-optimizer/zzz/assets'
+import { discDefIcon } from '@genshin-optimizer/zzz/assets/discs'
 import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
-import { DiscSetName, ZCard } from '@genshin-optimizer/zzz/ui'
+import { ZCard } from '@genshin-optimizer/zzz/ui/card'
+import { DiscSetName } from '@genshin-optimizer/zzz/ui/disc'
 import {
   Box,
   CardContent,
@@ -42,6 +43,7 @@ export function DiscSheetDisplay({
         {Object.entries(discSheet).map(([key, uiSheetElement]) => (
           <Box
             key={key}
+            data-set-pieces={key}
             sx={{
               opacity: (key === '2' ? fade2 : fade4) ? 0.5 : 1,
             }}

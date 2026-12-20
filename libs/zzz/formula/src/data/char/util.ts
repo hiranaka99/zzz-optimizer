@@ -19,7 +19,10 @@ import {
   allSkillKeys,
   type SkillKey,
 } from '@genshin-optimizer/zzz/consts'
-import type { CharacterDatum, SkillParam } from '@genshin-optimizer/zzz/stats'
+import type {
+  CharacterDatum,
+  SkillParam,
+} from '@genshin-optimizer/zzz/stats/character'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import {
   anomalyDmgAttribute,

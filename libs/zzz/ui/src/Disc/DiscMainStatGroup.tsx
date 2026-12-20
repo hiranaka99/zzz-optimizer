@@ -9,7 +9,7 @@ import {
   discSlotToMainStatKeys,
   statKeyTextMap,
 } from '@genshin-optimizer/zzz/consts'
-import { StatIcon } from '@genshin-optimizer/zzz/svgicons'
+import { StatIcon } from '@genshin-optimizer/zzz/svgicons/stat'
 import { Box, Button } from '@mui/material'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'

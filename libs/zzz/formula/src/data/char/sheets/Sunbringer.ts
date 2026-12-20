@@ -10,8 +10,8 @@ import {
 } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allSkillKeys } from '@genshin-optimizer/zzz/consts'
-import type { SkillParam } from '@genshin-optimizer/zzz/stats'
 import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Sunbringer'
+import type { SkillParam } from '@genshin-optimizer/zzz/stats/character'
 import {
   allBoolConditionals,
   allListConditionals,

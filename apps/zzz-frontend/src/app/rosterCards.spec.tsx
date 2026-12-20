@@ -19,6 +19,11 @@ it.each([
     const cards = screen.getAllByRole('button', { name: /^Edit / })
     expect(cards.length).toBeGreaterThanOrEqual(2 * columns)
     expect(cards.length).toBeLessThan(allCharacterKeys.length)
+    const portraits = cards.map((card) => card.querySelector('img')!)
+    expect(portraits[0].getAttribute('fetchpriority')).toBe('high')
+    for (const image of portraits.slice(0, columns))
+      expect(image.getAttribute('loading')).toBe('eager')
+    expect(portraits.at(-1)!.getAttribute('loading')).toBe('lazy')
   }
 )
 

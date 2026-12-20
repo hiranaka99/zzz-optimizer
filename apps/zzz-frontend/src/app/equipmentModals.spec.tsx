@@ -3,15 +3,17 @@ import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import PageCharacter from '@genshin-optimizer/zzz/page-characters'
 import { theme } from '@genshin-optimizer/zzz/theme'
+import { CharacterSingleSelectionModal } from '@genshin-optimizer/zzz/ui/character'
 import {
-  CharacterSingleSelectionModal,
   DiscEditor,
   DiscEditorSnackbarProvider,
-  DiscSwapModal,
+} from '@genshin-optimizer/zzz/ui/disc-editor'
+import { DiscSwapModal } from '@genshin-optimizer/zzz/ui/disc-swap'
+import {
   WengineEditor,
   WengineSelectionModal,
-  WengineSwapModal,
-} from '@genshin-optimizer/zzz/ui'
+} from '@genshin-optimizer/zzz/ui/wengine'
+import { WengineSwapModal } from '@genshin-optimizer/zzz/ui/wengine-swap'
 import { ThemeProvider } from '@mui/material'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { createInstance } from 'i18next'
@@ -125,6 +127,16 @@ it('keeps catalog focus and descriptions while delaying and dismissing game tool
   expect(screen.getByRole('tooltip').textContent).toContain(name)
   expect(document.activeElement).toBe(button)
   expect(button.getAttribute('aria-describedby')).toBe(description)
+  // Hovering another result should replace the keyboard preview without moving focus.
+  const other = screen
+    .getByText(wengineNames_gen.TheBrimstone)
+    .closest('button')!
+  fireEvent.pointerEnter(other)
+  tick()
+  expect(screen.getByRole('tooltip').textContent).toContain(
+    wengineNames_gen.TheBrimstone
+  )
+  expect(document.activeElement).toBe(button)
   fireEvent.keyDown(button, { key: 'Escape' })
   tick()
   expect(screen.queryByRole('tooltip')).toBeNull()
@@ -452,6 +464,16 @@ it('finds a swap candidate by display name and by the previous compact key', () 
   )
   const search = screen.getByRole('textbox', { name: 'W-Engine name' })
   expect(screen.getByText(wengineNames_gen.StarlightEngine)).toBeTruthy()
+  const owner = () =>
+    screen.getByRole<HTMLInputElement>('combobox', {
+      name: /^Owner of The Brimstone,/,
+    })
+  expect(owner().readOnly).toBe(true)
+  act(() => owner().focus())
+  expect(owner().readOnly).toBe(false)
+  expect(document.activeElement).toBe(owner())
+  act(() => search.focus())
+  expect(owner().readOnly).toBe(true)
   for (const value of ['The Brimstone', 'theBRIM', 'TheBrimstone']) {
     fireEvent.change(search, { target: { value } })
     expect(screen.getByText(wengineNames_gen.TheBrimstone)).toBeTruthy()

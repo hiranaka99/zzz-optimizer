@@ -8,26 +8,34 @@ import {
   cmpGE,
   compile,
   prod,
+  prune,
   read,
   sum,
   traverse,
 } from '@genshin-optimizer/pando/engine'
 import {
   allDiscSlotKeys,
+  allWengineKeys,
   type DiscSetKey,
   type DiscSlotKey,
   discSlotToMainStatKeys,
+  isWengineKey,
 } from '@genshin-optimizer/zzz/consts'
 import type { ICachedDisc, ICachedWengine } from '@genshin-optimizer/zzz/db'
 import { initialCharacterData } from '@genshin-optimizer/zzz/db'
-import { randomDevDisc } from '@genshin-optimizer/zzz/db/devData'
+import {
+  maxedDevWengine,
+  randomDevDisc,
+} from '@genshin-optimizer/zzz/db/devData'
 import {
   charTagMapNodeEntries,
   conditionalEntries,
   discsToTagMapNodeEntries,
+  discTagMapNodeEntries,
   enemy,
   loadFormulaSheets,
   own,
+  ownBuff,
   teamData,
   wengineTagMapNodeEntries,
   withMember,
@@ -35,12 +43,14 @@ import {
   zzzCalculatorWithEntries,
   zzzCalculatorWithValues,
 } from '@genshin-optimizer/zzz/formula'
+import * as Anby from '@genshin-optimizer/zzz/formula/meta/char/Anby'
 import * as Aria from '@genshin-optimizer/zzz/formula/meta/char/Aria'
 import * as Billy from '@genshin-optimizer/zzz/formula/meta/char/Billy'
 import * as Evelyn from '@genshin-optimizer/zzz/formula/meta/char/Evelyn'
 import * as Norma from '@genshin-optimizer/zzz/formula/meta/char/Norma'
 import * as Remielle from '@genshin-optimizer/zzz/formula/meta/char/Remielle'
 import * as Velina from '@genshin-optimizer/zzz/formula/meta/char/Velina'
+import * as Yixuan from '@genshin-optimizer/zzz/formula/meta/char/Yixuan'
 import * as Yuzuha from '@genshin-optimizer/zzz/formula/meta/char/Yuzuha'
 import * as BloodwingNocturne from '@genshin-optimizer/zzz/formula/meta/disc/BloodwingNocturne'
 import * as BranchBladeSong from '@genshin-optimizer/zzz/formula/meta/disc/BranchBladeSong'
@@ -58,7 +68,11 @@ import {
   getEligibleEquipment,
   OptimizeRunner,
 } from './index'
-import { configFromRequest } from './request'
+import {
+  candidateConfig,
+  configFromRequest,
+  type OptimizeRequest,
+} from './request'
 
 beforeEach(() => {
   vi.stubGlobal('Worker', SolverWorker)
@@ -89,6 +103,255 @@ const engine: ICachedWengine = {
   location: '',
   lock: false,
 }
+
+test('Rupture Sheer Force keeps exact ties and filter boundaries across workers', async () => {
+  const key = 'Yixuan'
+  // Synthetic initial stats isolate binary64 rounding in the common formula.
+  const view = (atk: number, hp: number) =>
+    zzzCalculatorWithEntries([
+      ...teamData([key]),
+      ...withMember(
+        key,
+        ownBuff.char.specialty.add('rupture'),
+        ownBuff.combat.atk_.add(0.1),
+        ...discTagMapNodeEntries({ atk, hp }, {})
+      ),
+    ]).withTag({ src: key, dst: key })
+  const candidates = [
+    { id: 2, atk: 1000, hp: 16700 },
+    { id: 1, atk: 1320, hp: 15644 },
+  ]
+  const sheets = candidates.map(({ atk, hp }) => view(atk, hp))
+  // ee1a45bed converted the difference of two already-rounded ATK values.
+  // Conversion rates for the shared Rupture formula:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/FileCfg/AvatarSkillLevelTemplateTb.json#L47997-L48019
+  const previous = sheets.map(
+    (sheet) =>
+      sheet.compute(own.initial.sheerForce).val +
+      (sheet.compute(own.final.atk).val - sheet.compute(own.initial.atk).val) *
+        0.3
+  )
+  expect(previous).toEqual([2000, 2000.0000000000002])
+  expect(
+    sheets.map((sheet) => sheet.compute(own.final.sheerForce).val)
+  ).toEqual([2000, 2000])
+
+  const { nodes, minimum, numOfBuilds } = createOptimizeRequest({
+    characterKey: key,
+    calc: view(0, 0),
+    frames: [{ tag: own.final.sheerForce.tag, multiplier: 1 }],
+    statFilters: [false, true].map((isMax) => ({
+      tag: { q: 'sheerForce', qt: 'final' },
+      value: 2000,
+      isMax,
+    })),
+    allowRainbow: true,
+    setFilter2: [],
+    setFilter4: [],
+    discsBySlot: objKeyMap(allDiscSlotKeys, () => []),
+    wengines: [],
+    numWorkers: 1,
+    numOfBuilds: 4,
+  })
+  for (const numWorkers of [1, 8]) {
+    const solver = new Solver({
+      nodes,
+      minimum: [...minimum],
+      numWorkers,
+      topN: numOfBuilds,
+      setProgress: () => {},
+      candidates: [
+        [
+          { id: 3, atk: 1000, hp: 16701 },
+          ...candidates,
+          { id: 0, atk: 1000, hp: 16699 },
+        ],
+      ],
+    })
+    expect(await solver.results).toEqual([
+      { ids: [2], value: 2000 },
+      { ids: [1], value: 2000 },
+    ])
+    expect(solver.progress.total).toBe(4)
+  }
+})
+
+test('Yixuan’s Sheer DMG prunes dominated discs and keeps ranked ties across workers', async () => {
+  const key = 'Yixuan'
+  await loadFormulaSheets([key], [engine.key])
+  const discsBySlot = objKeyMap(allDiscSlotKeys, (slot) =>
+    [15, 12, 9, 6, 3, 0].map((level, i): ICachedDisc => {
+      const item = disc(slot, slot <= '4' ? 'SwingJazz' : 'HormonePunk')
+      if (slot === '5') item.mainStatKey = 'ether_dmg_'
+      if (slot === '6') item.mainStatKey = 'atk_'
+      return {
+        ...item,
+        id: `${slot}-${level}`,
+        level,
+        substats: [
+          { key: slot === '3' ? 'crit_' : 'crit_dmg_', upgrades: 6 - i },
+        ],
+      }
+    })
+  )
+  const cfg = createOptimizeConfig({
+    characterKey: key,
+    calc: zzzCalculatorWithEntries([
+      ...teamData([key]),
+      ...withMember(
+        key,
+        ...charTagMapNodeEntries(initialCharacterData(key)),
+        ...wengineTagMapNodeEntries(engine),
+        ...discsToTagMapNodeEntries([])
+      ),
+      own.common.critMode.add('avg'),
+      enemy.common.unstun_.add(1),
+    ]),
+    frames: [{ tag: Yixuan.formulas.sheerDmgInst.tag, multiplier: 1 }],
+    allowRainbow: true,
+    setFilter2: [],
+    setFilter4: [],
+    statFilters: [],
+    wengines: [engine, { ...engine, id: 'copy' }],
+    discsBySlot,
+    numWorkers: 1,
+    numOfBuilds: 2,
+    setProgress: () => {},
+  })!
+  const { nodes, candidates, minimum, topN } = cfg
+  // Inspect the original stat directions before affine substitutions.
+  const ranks = candidates.map(
+    (slot) => new Map(slot.map(({ id }, i) => [id, i]))
+  )
+  const reduced = prune(nodes, candidates, 'q', minimum, topN, ranks, true)
+  for (const stat of [
+    'atk',
+    'atk_',
+    'hp',
+    'hp_',
+    'crit_',
+    'crit_dmg_',
+    'ether_dmg_',
+  ])
+    expect(reduced.monotonicities.get(stat), stat).toEqual({
+      inc: true,
+      dec: false,
+    })
+  for (const slot of reduced.candidates.slice(1)) expect(slot).toHaveLength(2)
+  const best = allDiscSlotKeys.map((slot) => `${slot}-15`)
+  const single = new Solver({ ...cfg, minimum: [...minimum] })
+  const expected = await single.results
+  expect(expected.map(({ ids }) => ids)).toEqual([
+    ['engine', ...best],
+    ['copy', ...best],
+  ])
+  expect(expected[0].value).toBeGreaterThan(0)
+  expect(expected[1].value).toBe(expected[0].value)
+  const parallel = new Solver({ ...cfg, minimum: [...minimum], numWorkers: 8 })
+  expect(await parallel.results).toEqual(expected)
+  for (const { progress } of [single, parallel]) {
+    expect(progress.total).toBe(2 * 6 ** 6)
+    expect(progress.skipped + progress.computed).toBe(progress.total)
+  }
+})
+
+test('only candidate W-Engines contribute tables and passives, folding fixed configurations', async () => {
+  const key = 'Anby'
+  await loadFormulaSheets([key], allWengineKeys)
+  const oven: ICachedWengine = {
+    ...engine,
+    key: 'SteamOven',
+    id: 'oven',
+    phase: 5,
+  }
+  const view = (weapon: ICachedWengine) =>
+    zzzCalculatorWithEntries([
+      ...teamData([key]),
+      ...withMember(
+        key,
+        ...charTagMapNodeEntries(initialCharacterData(key)),
+        ...wengineTagMapNodeEntries(weapon),
+        ...discsToTagMapNodeEntries([])
+      ),
+      conditionalEntries('SteamOven', key, null)('stacks', 4),
+    ]).withTag({ src: key, dst: key })
+  const calc = view(engine)
+  const config = (wengines: ICachedWengine[]) =>
+    createSolverConfig({
+      characterKey: key,
+      calc,
+      frames: [own.base.atk, own.combat.impact_].map(({ tag }) => ({
+        tag,
+        multiplier: 1,
+      })),
+      statFilters: [],
+      setFilter2: [],
+      setFilter4: [],
+      wengines,
+      discsBySlot: objKeyMap(allDiscSlotKeys, (slot) => [
+        disc(slot, 'SwingJazz'),
+      ]),
+      numWorkers: 1,
+      numOfBuilds: wengines.length,
+      setProgress: () => {},
+    })
+  const weak = {
+    ...oven,
+    id: 'weak',
+    phase: 1,
+    level: 1,
+    modification: 0,
+  } as const
+  const copy = { ...oven, id: 'copy' }
+  // Reuse the same team across changes in phase, level and the candidate pool.
+  for (const { wengines, dynamicKeys } of [
+    { wengines: [oven, copy], dynamicKeys: [] },
+    { wengines: [{ ...oven, phase: 1 as const }], dynamicKeys: [] },
+    { wengines: [weak], dynamicKeys: [] },
+    { wengines: [engine], dynamicKeys: [] },
+    { wengines: [weak, oven, copy], dynamicKeys: [oven.key] },
+    {
+      wengines: [engine, weak, oven, copy],
+      dynamicKeys: [engine.key, oven.key],
+    },
+  ]) {
+    const cfg = config(wengines)
+    const inputs = new Set<string>()
+    let tables = 0
+    traverse(cfg.nodes, (node, visit) => {
+      if (node.op === 'read') inputs.add(node.tag['q']!)
+      if (node.op === 'subscript') tables++
+      node.br.forEach(visit)
+      node.x.forEach(visit)
+    })
+    expect(new Set([...inputs].filter(isWengineKey))).toEqual(
+      new Set(dynamicKeys)
+    )
+    if (!dynamicKeys.length) {
+      expect(tables).toBe(0)
+      expect(cfg.candidates[0]).toEqual(wengines.map(({ id }) => ({ id })))
+    }
+    const expected = wengines
+      .map((weapon) => {
+        const sheet = view(weapon)
+        return {
+          ids: [
+            weapon.id,
+            ...allDiscSlotKeys.map((slot) => `SwingJazz-${slot}`),
+          ],
+          value:
+            sheet.compute(own.base.atk).val +
+            sheet.compute(own.combat.impact_).val,
+        }
+      })
+      .sort((a, b) => b.value - a.value)
+    for (const numWorkers of dynamicKeys.length ? [1, 8] : [1])
+      expect(
+        await new Solver({ ...cfg, minimum: [...cfg.minimum], numWorkers })
+          .results
+      ).toEqual(expected)
+  }
+})
 
 test('scores candidate equipment from an empty build like the equipped sheet', async () => {
   const key = 'Anby'
@@ -369,6 +632,55 @@ test('only eligible equipment can appear in the ranked builds', async () => {
   ])
 })
 
+test('coordinator requests preserve differently ordered sums across presets', () => {
+  const count = own.common.count.sheet('AstralVoice')
+  const target = own.common.count.sheet('custom')
+  const { nodes } = createOptimizeRequest({
+    characterKey: 'Anby',
+    calc: zzzCalculatorWithEntries([
+      ...withPreset('preset0', target.add(sum(1e16, -1e16, count))),
+      ...withPreset('preset1', target.add(sum(1e16, count, -1e16))),
+    ]),
+    frames: [target, target].map(({ tag }) => ({ tag, multiplier: 1 })),
+    statFilters: [],
+    setFilter2: [],
+    setFilter4: [],
+    allowRainbow: true,
+    wengines: [engine],
+    discsBySlot: objKeyMap(allDiscSlotKeys, (slot) => [
+      disc(slot, 'SwingJazz'),
+    ]),
+    numWorkers: 1,
+    numOfBuilds: 1,
+  })
+  // Only the second preset rounds the +1 away before cancellation.
+  expect(compile([nodes[0]], 'q', 1)([{ AstralVoice: 1 }])).toEqual([1])
+})
+
+test('coordinator requests share identical filter graphs and retain both thresholds', () => {
+  const { nodes, minimum } = structuredClone(
+    createOptimizeRequest({
+      characterKey: 'Anby',
+      calc: zzzCalculatorWithValues([]),
+      frames: [
+        { tag: own.common.count.sheet('AstralVoice').tag, multiplier: 1 },
+      ],
+      statFilters: [],
+      setFilter2: ['AstralVoice', 'SwingJazz'],
+      setFilter4: ['AstralVoice', 'SwingJazz'],
+      allowRainbow: true,
+      wengines: [engine],
+      discsBySlot: objKeyMap(allDiscSlotKeys, (slot) => [
+        disc(slot, 'SwingJazz'),
+      ]),
+      numWorkers: 1,
+      numOfBuilds: 1,
+    })
+  )
+  expect(minimum.slice(1)).toEqual([2, 4])
+  expect(nodes[1]).toBe(nodes[2])
+})
+
 test('changing worker count reuses the formula, changing the target scores the new objective', async () => {
   const args: CreateSolverConfigArgs & { allowRainbow: boolean } = {
     characterKey: 'Anby',
@@ -574,7 +886,7 @@ test('4+2 allocations keep all eligible choices in W-Engine and slot order', asy
   }
 })
 
-test.each([1, 4])(
+test.each([1, 8])(
   'rainbow assignments cover four, five and six matching discs exactly once with %i workers',
   async (numWorkers) => {
     const args: CreateSolverConfigArgs = {
@@ -603,10 +915,235 @@ test.each([1, 4])(
     // Choose two off-slots with two choices each, one off-slot, or none.
     expect(reference).toHaveLength(15 * 4 + 6 * 2 + 1)
     const cfg = createOptimizeConfig({ ...args, allowRainbow: true })!
-    expect(cfg.filter).toHaveLength(15)
+    // Per four-slot allocation there are two pairs and one 4+1+1 group,
+    // plus six assignments of five matches and one of six.
+    expect(cfg.filter).toHaveLength(15 * 3 + 6 + 1)
     const solver = new Solver(cfg)
     expect(await solver.results).toEqual(reference)
     expect(solver.progress.total).toBe(reference.length)
+  }
+)
+
+test.each([false, true])(
+  'rainbow with a four-piece requirement (%s) keeps every off-slot tie in input order',
+  async (partitioned) => {
+    const keys = ['AstralVoice', 'BloodwingNocturne', 'ChaoticMetal'] as const
+    const count = read({ q: keys[0] }, 'sum')
+    const pair = read({ q: keys[1] }, 'sum')
+    const other = read({ q: keys[2] }, 'sum')
+    const request: OptimizeRequest = {
+      ty: 'init',
+      discsBySlot: objKeyMap(allDiscSlotKeys, (slot) =>
+        Array.from({ length: slot < '5' ? 4 : 36 }, (_, i) => ({
+          ...disc(slot, keys[i % 3]),
+          id: `${slot}-${i}`,
+        }))
+      ),
+      wengines: [
+        engine,
+        { ...engine, id: 'weak', level: 1, modification: 0 },
+        { ...engine, id: 'copy' },
+      ],
+      setFilter2: [],
+      setFilter4: partitioned ? [keys[0]] : [],
+      allowRainbow: true,
+      // Both singles beat either pair. An unguarded Cartesian product would
+      // admit duplicate pairs scored as singles at the head of the ranking.
+      nodes: [
+        prod(
+          0.1,
+          sum(
+            read({ q: 'lvl' }),
+            cmpGE(count, 4, 0.2, 0),
+            cmpGE(pair, 2, -1, 0),
+            cmpGE(other, 2, -1, 0)
+          )
+        ),
+        count,
+      ],
+      minimum: [0, partitioned ? 4 : 0],
+      numOfBuilds: 300,
+      numWorkers: 1,
+    }
+    const reference = candidateConfig(request, () => {})
+    const expected = await new Solver(reference).results
+    const total = 3 * 4 ** 4 * 36 ** 2
+    // Among the first four, 4, 3 or 2 matches leave 0, 1 or 2 needed.
+    const legal = 3 * 2 ** 4 * (36 ** 2 + 4 * (36 ** 2 - 24 ** 2) + 6 * 12 ** 2)
+    for (const numWorkers of [1, 8]) {
+      const solver = new Solver(
+        configFromRequest({ ...request, numWorkers }, () => {})!
+      )
+      expect(solver.info.size).toBe(numWorkers)
+      expect(await solver.results).toEqual(expected)
+      const { remaining, computed, skipped } = solver.progress
+      expect(remaining).toBe(0)
+      expect(solver.progress.total).toBe(partitioned ? legal : total)
+      expect(computed + skipped).toBe(solver.progress.total)
+    }
+  }
+)
+
+// Use the same seed and dev-data distributions as benchmark.ts. Damage,
+// set effects and weapon tables come from the registered formula sheets.
+function seededDiscs(size: number) {
+  const slots = objKeyMap(allDiscSlotKeys, (): ICachedDisc[] => [])
+  let seed = 42
+  const random = vi
+    .spyOn(Math, 'random')
+    .mockImplementation(
+      () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 2 ** 32
+    )
+  try {
+    for (let i = 0; i < size; i++) {
+      const d = randomDevDisc()
+      slots[d.slotKey].push({ ...d, id: `d-${i}` })
+    }
+    return slots
+  } finally {
+    random.mockRestore()
+  }
+}
+
+async function damageConfig(
+  key: 'Anby' | 'Yixuan' | 'Aria',
+  discsBySlot: CreateSolverConfigArgs['discsBySlot'],
+  wengines: ICachedWengine[],
+  statFilters: CreateSolverConfigArgs['statFilters'] = []
+) {
+  await loadFormulaSheets(
+    [key],
+    wengines.map((w) => w.key)
+  )
+  const target = {
+    Anby: Anby.formulas.standardDmgInst,
+    Yixuan: Yixuan.formulas.sheerDmgInst,
+    Aria: Aria.formulas.perfectPitchAbloomDmg,
+  }[key]
+  return createOptimizeConfig({
+    characterKey: key,
+    calc: zzzCalculatorWithEntries([
+      ...teamData([key]),
+      ...withMember(
+        key,
+        ...charTagMapNodeEntries({
+          ...initialCharacterData(key),
+          level: 60,
+          promotion: 5,
+          core: 6,
+        }),
+        ...wengineTagMapNodeEntries(wengines[0]),
+        ...discsToTagMapNodeEntries([]),
+        own.common.critMode.add('avg')
+      ),
+      enemy.common.def.add(953),
+      enemy.common.unstun_.add(1),
+    ]),
+    frames: [{ tag: target.tag, multiplier: 1 }],
+    wengines,
+    discsBySlot,
+    allowRainbow: false,
+    setFilter2: [],
+    setFilter4: [],
+    statFilters,
+    numWorkers: 1,
+    numOfBuilds: 5,
+    setProgress: () => {},
+  })!
+}
+
+test('a level-one W-Engine is eliminated before expansion at the stronger copies’ cutoff', async () => {
+  const strong = { ...maxedDevWengine('HellfireGears'), id: 'strong' }
+  const weak = {
+    ...maxedDevWengine('VortexArrow'),
+    id: 'weak',
+    level: 1,
+    modification: 0,
+    phase: 1,
+  } as const
+  const cfg = await damageConfig('Anby', seededDiscs(500), [
+    strong,
+    weak,
+    { ...strong, id: 'copy' },
+  ])
+  const single = new Solver({ ...cfg, minimum: [...cfg.minimum] })
+  const expected = await single.results
+  expect(expected.slice(0, 2).map((b) => b.ids[0])).toEqual(['strong', 'copy'])
+  const parallel = new Solver({
+    ...cfg,
+    minimum: [...cfg.minimum],
+    numWorkers: 8,
+  })
+  expect(await parallel.results).toEqual(expected)
+  expect(parallel.progress.total).toBe(single.progress.total)
+  const limited = new Solver({ ...cfg, minimum: [expected.at(-1)!.value] })
+  // Two of the three weapons remain. The third is excluded before any
+  // worker asks to expand a configuration into 4+2 groups.
+  expect(limited.progress.remaining).toBe((limited.progress.total * 2) / 3)
+  expect(await limited.results).toEqual(expected)
+}, 20000)
+
+test.each([1000, 2000])(
+  '%i discs eliminate most 4+2 combinations before dispatch at the top-five cutoff',
+  async (size) => {
+    const cfg = await damageConfig('Anby', seededDiscs(size), [engine])
+    const single = new Solver({ ...cfg, minimum: [...cfg.minimum] })
+    const expected = await single.results
+    expect(expected).toHaveLength(5)
+    const limited = new Solver({
+      ...cfg,
+      minimum: [expected[4].value],
+      numWorkers: 8,
+    })
+    expect(limited.progress.remaining).toBeLessThan(single.progress.total / 4)
+    expect(await limited.results).toEqual(expected)
+    expect(limited.progress.computed + limited.progress.skipped).toBe(
+      single.progress.total
+    )
+  },
+  30000
+)
+
+test.each(['Anby', 'Yixuan', 'Aria'] as const)(
+  '%s 4+2 top five match the complete ranking at an exact filtered cutoff',
+  async (key) => {
+    const slots = seededDiscs(100)
+    const sets = [
+      'WoodpeckerElectro',
+      'BranchBladeSong',
+      'HormonePunk',
+    ] as const
+    for (const slot of allDiscSlotKeys) {
+      slots[slot] = slots[slot]
+        .slice(0, slot < '3' ? 3 : 6)
+        .map((d, i) => ({ ...d, setKey: sets[i % 3] }))
+    }
+    const cfg = await damageConfig(
+      key,
+      slots,
+      [engine],
+      [{ tag: { qt: 'initial', q: 'crit_' }, value: 20, isMax: false }]
+    )
+    // Keeping every legal build prevents a score cutoff from eliminating
+    // a group. Repeat with the fifth score as an inclusive threshold.
+    const all = new Solver({ ...cfg, minimum: [...cfg.minimum], topN: 2000 })
+    const ranking = await all.results
+    expect(all.progress.total).toBe(90 * 16)
+    expect(ranking.length).toBeGreaterThan(5)
+    expect(ranking.length).toBeLessThan(all.progress.total)
+    const best = ranking.slice(0, 5)
+    expect(best[4].value).toBeGreaterThan(0)
+    for (const numWorkers of [1, 8]) {
+      const solver = new Solver({
+        ...cfg,
+        numWorkers,
+        minimum: [best[4].value, ...cfg.minimum.slice(1)],
+      })
+      expect(await solver.results).toEqual(best)
+      expect(solver.progress.computed + solver.progress.skipped).toBe(
+        all.progress.total
+      )
+    }
   }
 )
 

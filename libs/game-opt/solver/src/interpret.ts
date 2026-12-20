@@ -4,7 +4,7 @@ import {
   type NumTagFree,
   traverse,
 } from '@genshin-optimizer/pando/engine'
-import type { BuildResult, Candidate } from './common.js'
+import type { BuildResult, Candidate, Different } from './common.js'
 
 /** Walk a small Cartesian product without generating code or packing columns. */
 export function interpret(
@@ -12,7 +12,8 @@ export function interpret(
   minimum: number[],
   candidates: Candidate[][],
   topN: number,
-  threshold: number
+  threshold: number,
+  different?: Different
 ) {
   const build: Candidate[] = []
   const values: (number | string)[] = []
@@ -29,7 +30,7 @@ export function interpret(
   const constraints = filters.map(id)
   const objective = id(nodes[0])
 
-  const seen = new Uint8Array(steps.length)
+  const seen = new Uint32Array(steps.length)
   let iteration = 0
   function valueAt(i: number): number | string {
     if (seen[i] !== iteration) {
@@ -100,6 +101,11 @@ export function interpret(
       return
     }
     // Visit constraints first, computing shared dependencies only once.
+    if (
+      different &&
+      build[different[0]]['$set'] === build[different[1]]['$set']
+    )
+      return
     ++iteration
     for (let j = 0; j < constraints.length; ++j) {
       if (minimum[j + 1] > (valueAt(constraints[j]) as number)) {

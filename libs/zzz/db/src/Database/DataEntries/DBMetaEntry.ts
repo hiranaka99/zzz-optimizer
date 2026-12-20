@@ -47,7 +47,7 @@ export class DBMetaEntry extends DataEntry<
     return meta
   }
 
-  private batch?: { edited?: boolean; patch?: Partial<IDBMeta> }
+  private batch: { edited?: boolean; patch?: Partial<IDBMeta> } | undefined
 
   batchEdits<T>(edit: () => T): T {
     if (this.batch) return edit()

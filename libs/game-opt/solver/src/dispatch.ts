@@ -3,34 +3,54 @@ import { minKeep, type Work } from './common.js'
 
 /** Graph IDs are local to a search. Omit for the global graph. */
 export type QueuedWork = Omit<Work, 'nodes'> & { graphId?: number | undefined }
+/** Split or stolen subsets can still travel inline. */
+export type DispatchWork = Omit<QueuedWork, 'ids'> & {
+  ids: readonly (number | QueuedWork['ids'][number])[]
+}
 
 export function prepareDispatch<ID>(
   original: Candidate<ID>[][],
   remaining: number,
-  workerCount: number
+  workerCount: number,
+  deferredLists?: readonly (readonly (readonly ID[])[])[]
 ) {
   const graphs: NumTagFree[][] = []
   // Each slot's input order doubles as its compact wire ID and tie rank.
   const candidates = original.map((slot) => slot.map((c, id) => ({ ...c, id })))
+  const slotLists = original.map((): number[][] => [])
+  const listIds = new Map<readonly (string | number)[], number>()
   const slots = original.map((slot) => ({
     index: new Map(slot.map(({ id }, i) => [id, i])),
     lists: new Map<readonly ID[], number[]>(),
+    byContents: new Map<string, number[]>(),
   }))
+  function register(ids: readonly ID[], i: number, beforeInit: boolean) {
+    const { index, lists, byContents } = slots[i]
+    const known = lists.get(ids)
+    if (known) return known
+    const dense = ids.map((id) => index.get(id)!)
+    const key = dense.join(',')
+    const shared = byContents.get(key)
+    if (!shared) {
+      // Deferred dominance can produce subsets after workers have cloned
+      // slotLists. Only those new subsets must travel inline.
+      if (beforeInit) listIds.set(dense, slotLists[i].push(dense) - 1)
+      byContents.set(key, dense)
+    }
+    lists.set(ids, shared ?? dense)
+    return shared ?? dense
+  }
+  deferredLists?.forEach((lists, i) => {
+    for (const ids of lists) register(ids, i, true)
+  })
   const graphIds = new Map<NumTagFree[], number>()
   function makeQueue(works: Work<ID>[], count = remaining) {
     const queue: QueuedWork[] = []
     const share = Math.max(minKeep, count / workerCount)
     for (const work of works) {
-      const ids = work.ids.map((ids, i) => {
-        const { index, lists } = slots[i]
-        let dense = lists.get(ids)
-        if (!dense) {
-          dense = ids.map((id) => index.get(id)!)
-          lists.set(ids, dense)
-        }
-        return dense
-      })
+      const ids = work.ids.map((list, i) => register(list, i, !deferredLists))
       const item: QueuedWork = {
+        different: work.different,
         ids,
         count: work.count,
         upperBound: work.upperBound,
@@ -50,14 +70,24 @@ export function prepareDispatch<ID>(
         queue
       )
     }
-    return queue
+    return queue.map((work) => ({
+      ...work,
+      ids: work.ids.map((ids) => listIds.get(ids) ?? ids),
+    }))
   }
-  return { candidates, graphs, makeQueue }
+  return { candidates, graphs, slotLists, makeQueue }
 }
 
 /** Split a Cartesian product without enumerating builds or copying other slots. */
 export function partition(work: QueuedWork, parts: number, out: QueuedWork[]) {
-  if (parts <= 1 || work.count <= 1) {
+  if (
+    parts <= 1 ||
+    work.count <= 1 ||
+    (work.different &&
+      work.ids.every(
+        (list, i) => list.length <= 1 || work.different!.includes(i)
+      ))
+  ) {
     out.push(work)
     return
   }
@@ -74,8 +104,13 @@ export function splitProduct(
   round = Math.round
 ) {
   const { ids } = work
+  // Splitting either guarded slot would change the legal count per
+  // choice. Leave those cuts to splitSubwork which has the set IDs.
   const slot = ids.reduce(
-    (best, choices, i) => (choices.length > ids[best].length ? i : best),
+    (best, choices, i) =>
+      !work.different?.includes(i) && choices.length > ids[best].length
+        ? i
+        : best,
     0
   )
   const choices = ids[slot]

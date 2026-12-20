@@ -3,10 +3,11 @@ import { allDiscSlotKeys, type DiscSetKey } from '@genshin-optimizer/zzz/consts'
 import type { GeneratedBuild } from '@genshin-optimizer/zzz/db'
 import {
   useCharacterContext,
-  useDiscs,
-  useWengine,
+  type useDiscs,
+  type useWengine,
 } from '@genshin-optimizer/zzz/db-ui'
-import { DiscSetName, WengineName } from '@genshin-optimizer/zzz/ui'
+import { DiscSetName } from '@genshin-optimizer/zzz/ui/disc'
+import { WengineName } from '@genshin-optimizer/zzz/ui/wengine'
 import { Box, Typography } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 
@@ -18,13 +19,20 @@ export type BuildSummaryProps = {
   comparison?: { baseValue?: number; valueLabel: string; tied: boolean }
 }
 
+type BuildEquipment = {
+  discs: ReturnType<typeof useDiscs>
+  wengine: ReturnType<typeof useWengine>
+}
+
 export function BuildSummary({
+  discs,
+  wengine,
   build,
   index,
   score,
   previous,
   comparison,
-}: BuildSummaryProps) {
+}: BuildSummaryProps & BuildEquipment) {
   const { t } = useTranslation('page_optimize')
   const title = t('buildNumber', { number: index + 1 })
   return (
@@ -67,7 +75,14 @@ export function BuildSummary({
           </Typography>
         )}
       </Box>
-      {comparison && <EquipmentSummary build={build} tied={comparison.tied} />}
+      {comparison && (
+        <EquipmentSummary
+          discs={discs}
+          wengine={wengine}
+          build={build}
+          tied={comparison.tied}
+        />
+      )}
     </Box>
   )
 }
@@ -95,16 +110,16 @@ function EquippedComparison({ value, base }: { value: number; base?: number }) {
 }
 
 function EquipmentSummary({
+  discs,
+  wengine,
   build,
   tied,
 }: {
   build: GeneratedBuild
   tied: boolean
-}) {
+} & BuildEquipment) {
   const { t } = useTranslation('page_optimize')
   const character = useCharacterContext()!
-  const wengine = useWengine(build.wengineId)
-  const discs = useDiscs(build.discIds)
   const changedSlots = allDiscSlotKeys.filter(
     (slot) => build.discIds[slot] !== character.equippedDiscs[slot]
   )

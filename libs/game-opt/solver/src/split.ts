@@ -1,11 +1,15 @@
 import {
-  type AnyTagFree,
   computeCndRanges,
   prune,
   RangePlan,
   traverse,
 } from '@genshin-optimizer/pando/engine'
-import { buildCount, type Candidate, splitThreshold } from './common.js'
+import {
+  buildCount,
+  type Candidate,
+  eligibleCount,
+  splitThreshold,
+} from './common.js'
 import { priorities } from './priority.js'
 import type { Subwork, Worker } from './worker.js'
 
@@ -15,6 +19,7 @@ export function splitSubwork(
   worker: Worker
 ): Subwork | Subwork[] {
   const { progress, topN } = worker
+  const { different } = subwork
   let { nodes, minimum, candidates } = subwork
   const pruned = prune(
     nodes,
@@ -27,18 +32,24 @@ export function splitSubwork(
     worker.preserveArithmetic || !!subwork.ranges,
     {
       cache: worker.pruneCache,
+      preserveSlots: different,
+      keepKeys: !!worker.setBudget,
       ranges: subwork.ranges,
       originalRanges: subwork.originalRanges,
     }
   )
   ;({ nodes, minimum, candidates } = pruned)
-  const count = buildCount(candidates)
+  const count = eligibleCount(candidates, different, (c) => c['$set'])
   progress.skipped += subwork.count - count
   progress.remaining -= subwork.count - count
 
   if (!count) return []
-  if (count <= splitThreshold)
+  if (
+    count <= splitThreshold &&
+    (!different || buildCount(candidates) <= splitThreshold)
+  )
     return {
+      different,
       nodes,
       candidates: worker.order.restore(candidates),
       ranges: pruned.cndRanges,
@@ -53,13 +64,14 @@ export function splitSubwork(
     candidates,
     cndRanges
   )
-  const plan = new RangePlan(roots, 'q')
+  const plan = new RangePlan(roots, 'q', undefined, worker.setBudget)
   const outputs = roots.map((n) => plan.indices.get(n)!)
   const children: Subwork[] = []
   for (const chunk of chunks) {
     const child = candidates.slice()
     child[slot] = chunk
-    const count = buildCount(child)
+    const count = eligibleCount(child, different, (c) => c['$set'])
+    if (!count) continue
     const ranges = cndRanges.slice()
     ranges[slot] = computeCndRanges(chunk)
     plan.prepare(ranges)
@@ -71,6 +83,7 @@ export function splitSubwork(
     const bound = plan.maxs[outputs[0]]
     const upperBound = Number.isNaN(bound) ? Number.POSITIVE_INFINITY : bound
     children.push({
+      different,
       nodes,
       candidates: child,
       minimum,
@@ -90,23 +103,26 @@ function splitCandidates(
   candidates: Candidate[][],
   ranges: ReturnType<typeof computeCndRanges>[]
 ) {
-  // Fix low-cardinality selectors first so pruning can discard whole arms.
-  // A continuous stat used in a threshold should not create hundreds of jobs.
-  const selectors: AnyTagFree[] = []
-  traverse(nodes, (node, visit) => {
-    selectors.push(...node.br)
-    node.x.forEach(visit)
-  })
+  // Only pre-split a discrete selector when fixing it resolves the branch.
+  // Reads buried in a stat formula, or set flags contributed by several
+  // rainbow slots, can remain variable even after fixing one slot.
   const keys = new Set<string>()
-  traverse(selectors, (node, visit) => {
-    if (node.op === 'read') keys.add(node.tag['q']!)
+  traverse(nodes, (node, visit) => {
+    if (node.br.length) {
+      const inputs = node.br.filter((x) => x.op !== 'const')
+      if (inputs.length === 1 && inputs[0].op === 'read')
+        keys.add(inputs[0].tag['q']!)
+    }
     node.x.forEach(visit)
     node.br.forEach(visit)
   })
   for (const key of keys) {
-    for (let slot = 0; slot < ranges.length; ++slot) {
-      const range = ranges[slot][key]
-      if (!range || range.min === range.max) continue
+    const varying = ranges.flatMap((slot, i) =>
+      slot[key] && slot[key].min !== slot[key].max ? [i] : []
+    )
+    if (varying.length === 1) {
+      const slot = varying[0]
+      if (!ranges[slot][key].integer) continue
       const groups = new Map<number, Candidate[]>()
       for (const c of candidates[slot]) {
         const value = c[key] ?? 0

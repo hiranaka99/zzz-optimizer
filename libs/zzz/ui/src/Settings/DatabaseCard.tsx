@@ -29,14 +29,16 @@ import {
   Stack,
   Typography,
 } from '@mui/material'
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
-import { UploadCard } from './UploadCard'
+
+const UploadCard = lazy(() =>
+  import('./UploadCard.js').then(({ UploadCard }) => ({ default: UploadCard }))
+)
 
 export function DatabaseCard() {
   const { t } = useTranslation('page_settings')
   const { database, databases } = useDatabaseContext()
-  useEffect(() => database.flushBackup(), [database])
 
   return (
     <CardThemed bgt="light">
@@ -80,7 +82,17 @@ function ActiveDataCard() {
 }
 
 function DataCard({ index, summary }: { index: number; summary: SlotSummary }) {
-  const { databases, database: mainDB, setDatabase } = useDatabaseContext()
+  const {
+    databases,
+    database: mainDB,
+    setDatabase,
+    reloadDatabases,
+  } = useDatabaseContext()
+  const [reset, setReset] = useState(0)
+  const pending = useRef<{
+    database: typeof mainDB
+    clearPreSync: boolean
+  } | null>(null)
   const { name, lastEdit, numChar, numDiscs, numWengines, accountId } = summary
   const current = mainDB.dbIndex === index + 1
   const [uploadOpen, onOpen, onClose] = useBoolState()
@@ -96,23 +108,48 @@ function DataCard({ index, summary }: { index: number; summary: SlotSummary }) {
       .then(() => alert('Copied database to clipboard.'))
       .catch(console.error)
 
-  const save = () => {
+  const failed = () => {
+    reloadDatabases?.()
+    setReset((value) => value + 1)
+    alert(t('liveImport.failed'))
+    return false
+  }
+  const save = async ({ clearPreSync = false } = {}) => {
     const database = databases[index]
-    database.toExtraLocalDB()
-    setDatabase(index, database)
+    const onSaved = () => setDatabase(index, database)
+    // Active edits are already durable in the live store.
+    if (current) {
+      onSaved()
+      return true
+    }
+    // Consecutive edits share a sandbox. Only the latest can commit or
+    // report failure, and it includes any deletion still being compressed.
+    const edit = {
+      database,
+      clearPreSync:
+        clearPreSync ||
+        (pending.current?.database === database &&
+          pending.current.clearPreSync),
+    }
+    pending.current = edit
+    const saved = await database
+      .toExtraLocalDB({ clearPreSync: edit.clearPreSync, onSaved })
+      .catch(() => false)
+    if (pending.current !== edit) return false
+    pending.current = null
+    return saved || failed()
   }
   const onDelete = () => {
     if (!window.confirm(t('DatabaseCard.confirmDelete', { name }))) return
-    if (!mainDB.isCurrent()) return
+    if (!mainDB.isCurrent()) return void failed()
     databases[index].clear()
     // Inactive databases use sandbox storage. Pre-sync copies stay on the origin.
-    if (!current) mainDB.liveImport.clearBackup(databases[index].dbIndex)
-    save()
+    save({ clearPreSync: true })
   }
   function unlink() {
-    if (!mainDB.isCurrent()) return
+    if (!mainDB.isCurrent()) return void failed()
     const database = databases[index]
-    if (database.liveImport.accountId !== accountId) return
+    if (database.liveImport.accountId !== accountId) return void failed()
     database.liveImport.unlink()
     save()
   }
@@ -163,7 +200,7 @@ function DataCard({ index, summary }: { index: number; summary: SlotSummary }) {
     const { addDevData } = await import('@genshin-optimizer/zzz/db/devData')
     if (!mainDB.canEditInventory(database)) return
     const { discsAdded, wenginesAdded } = addDevData(database)
-    if (!current) setDatabase(index, database)
+    if (!current && !(await save())) return
     alert(t('DatabaseCard.addedDevData', { discsAdded, wenginesAdded }))
   }
 
@@ -183,12 +220,15 @@ function DataCard({ index, summary }: { index: number; summary: SlotSummary }) {
         }}
       >
         <TextFieldLazy
+          key={reset}
           size="small"
           fullWidth
           value={name}
           sx={{ borderRadius: 1, px: 1, flexGrow: 1 }}
           onChange={(nextName) => {
-            if (nextName === name || !mainDB.isCurrent()) return
+            if (nextName === name) return
+            if (!mainDB.isCurrent()) return void failed()
+            if (databases[index].dbMeta.get().name === nextName) return
             databases[index].dbMeta.set({ name: nextName })
             save()
           }}
@@ -229,7 +269,7 @@ function DataCard({ index, summary }: { index: number; summary: SlotSummary }) {
         )}
         {locked && (
           <Typography variant="body2" sx={{ mb: 1 }}>
-            {t('liveImport.lockedInventory')}
+            {t('ui:liveImport.lockedInventory')}
           </Typography>
         )}
         <Box
@@ -268,10 +308,12 @@ function DataCard({ index, summary }: { index: number; summary: SlotSummary }) {
                 </Button>
               </Grid>
               <Grid size={1}>
-                {!locked && (
-                  <ModalWrapper open={uploadOpen} onClose={onClose}>
-                    <UploadCard index={index} onReplace={onClose} />
-                  </ModalWrapper>
+                {!locked && uploadOpen && (
+                  <Suspense fallback={null}>
+                    <ModalWrapper open onClose={onClose}>
+                      <UploadCard index={index} onReplace={onClose} />
+                    </ModalWrapper>
+                  </Suspense>
                 )}
                 <Button
                   disabled={locked}

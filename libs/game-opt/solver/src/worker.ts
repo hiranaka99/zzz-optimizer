@@ -2,14 +2,22 @@ import type {
   NumTagFree,
   PruneCache,
   Range,
+  SetBudget,
 } from '@genshin-optimizer/pando/engine'
 import type { BuildResult, Candidate, Progress } from './common.js'
 import { buildOrder, minKeep } from './common.js'
-import { partition, type QueuedWork, splitProduct } from './dispatch.js'
+import {
+  type DispatchWork,
+  partition,
+  type QueuedWork,
+  splitProduct,
+} from './dispatch.js'
 import { type Evaluator, evaluate } from './evaluation.js'
 import { splitSubwork } from './split.js'
 
 export interface WorkerConfig {
+  setBudget?: SetBudget | undefined
+  slotLists?: number[][][]
   preserveArithmetic?: boolean
   nodes: NumTagFree[]
   minimum: number[]
@@ -20,12 +28,13 @@ export interface WorkerConfig {
 type WorkMetadata = Omit<QueuedWork, 'ids'>
 
 function metadata({
+  different,
   graphId,
   originalRanges,
   upperBound,
   count,
 }: WorkMetadata): WorkMetadata {
-  return { graphId, originalRanges, upperBound, count }
+  return { graphId, originalRanges, upperBound, count, different }
 }
 
 export type Subwork = WorkMetadata & {
@@ -36,18 +45,20 @@ export type Subwork = WorkMetadata & {
 }
 
 export class Worker {
+  readonly setBudget: SetBudget | undefined
   readonly preserveArithmetic: boolean
   nodes: NumTagFree[]
   minimum: number[]
   candidates: Candidate[][]
   topN: number
 
-  private subworks: (QueuedWork | Subwork)[] = []
+  private subworks: (DispatchWork | Subwork)[] = []
   builds: BuildResult[] = []
   private buildsChanged = false
   readonly order
   readonly pruneCache: PruneCache<Candidate['id']> = new WeakMap()
   private readonly resolvedSlots
+  private readonly slotLists
   private readonly evaluators = new Map<string, Evaluator>()
   private readonly graphs = new Map<number, NumTagFree[]>()
 
@@ -60,6 +71,8 @@ export class Worker {
   }
 
   constructor(cfg: WorkerConfig) {
+    this.setBudget = cfg.setBudget
+    this.slotLists = cfg.slotLists
     this.preserveArithmetic = cfg.preserveArithmetic ?? false
     this.order = buildOrder(cfg.candidates)
     this.resolvedSlots = cfg.candidates.map(
@@ -71,9 +84,9 @@ export class Worker {
     this.topN = cfg.topN
   }
 
-  add(works: QueuedWork[], graphs?: Map<number, NumTagFree[]>): void {
+  add(works: DispatchWork[], graphs?: Map<number, NumTagFree[]>): void {
     if (graphs) for (const [id, nodes] of graphs) this.graphs.set(id, nodes)
-    const batch: (QueuedWork | Subwork)[] = []
+    const batch: (DispatchWork | Subwork)[] = []
     for (let i = works.length - 1; i >= 0; --i) {
       const work = works[i]
       if (work.upperBound !== undefined && work.upperBound < this.minimum[0]) {
@@ -86,7 +99,11 @@ export class Worker {
     this.subworks = this.subworks.length ? batch.concat(this.subworks) : batch
   }
 
-  private resolve(work: QueuedWork | Subwork): Subwork {
+  private slotIds(list: DispatchWork['ids'][number], slot: number) {
+    return typeof list === 'number' ? this.slotLists![slot][list] : list
+  }
+
+  private resolve(work: DispatchWork | Subwork): Subwork {
     if ('candidates' in work) return work
     return {
       ...metadata(work),
@@ -95,7 +112,8 @@ export class Worker {
           ? this.nodes
           : this.graphs.get(work.graphId)!,
       minimum: this.minimum,
-      candidates: work.ids.map((ids, slot) => {
+      candidates: work.ids.map((list, slot) => {
+        const ids = this.slotIds(list, slot)
         const cache = this.resolvedSlots[slot]
         let items = cache.get(ids)
         if (!items) {
@@ -109,7 +127,7 @@ export class Worker {
     }
   }
 
-  private skipDead(work: QueuedWork | Subwork) {
+  private skipDead(work: DispatchWork | Subwork) {
     if (work.upperBound === undefined || !(work.upperBound < this.minimum[0]))
       return false
     this.progress.skipped += work.count
@@ -132,7 +150,7 @@ export class Worker {
       }
       const work: QueuedWork =
         'ids' in next
-          ? next
+          ? { ...next, ids: next.ids.map((list, i) => this.slotIds(list, i)) }
           : {
               ids: next.candidates.map((slot) => slot.map((c) => c.id)),
               ...metadata(next),
@@ -194,7 +212,9 @@ export class Worker {
       topN,
       this.minimum[0],
       this.evaluators,
-      subwork.ranges
+      subwork.ranges,
+      this.setBudget,
+      subwork.different
     )
     progress.computed += count - skipped
     progress.skipped += skipped
