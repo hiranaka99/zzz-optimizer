@@ -1,7 +1,6 @@
-import { iconInlineProps } from '@genshin-optimizer/common/svgicons'
 import { getUnitStr } from '@genshin-optimizer/common/util'
 import { type StatKey, statKeyTextMap } from '@genshin-optimizer/zzz/consts'
-import { StatIcon } from '@genshin-optimizer/zzz/svgicons'
+import { getStatIcon } from '@genshin-optimizer/zzz/svgicons'
 
 export function StatDisplay({
   statKey,
@@ -23,10 +22,7 @@ export function StatDisplay({
   if (disableIcon) return text
   return (
     <span>
-      {!disableIcon && (
-        <StatIcon statKey={statKey} iconProps={iconInlineProps} />
-      )}{' '}
-      {text}
+      {getStatIcon(statKey)?.inline} {text}
     </span>
   )
 }
