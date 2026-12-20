@@ -1624,27 +1624,27 @@ export const formulaCatalog = expandCatalog({
             et: 'display',
             qt: 'formula',
             q: 'standardDmg',
-            damageType1: 'exSpecial',
+            damageType1: 'special',
             skillType1: 'specialSkill',
           },
           dazeBuildup: {
             et: 'display',
             qt: 'formula',
             q: 'dazeBuildup',
-            damageType1: 'exSpecial',
+            damageType1: 'special',
             skillType1: 'specialSkill',
           },
           anomBuildup: {
             et: 'display',
             qt: 'formula',
             q: 'anomBuildup',
-            damageType1: 'exSpecial',
+            damageType1: 'special',
             skillType1: 'specialSkill',
           },
         },
         skill: 'special',
       },
-      [2, 84, 'special'],
+      [2, 83, 'special'],
       {
         dims: {
           derivedDmg: {

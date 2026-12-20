@@ -1,6 +1,6 @@
 import { detach, read } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { beforeAll, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import {
   charTagMapNodeEntries,
   conditionalEntries,
@@ -18,7 +18,10 @@ import {
 import type { CritMode } from './testSquad'
 
 beforeAll(async () => {
-  await loadFormulaSheets(['Velina', 'Anby', 'Piper', 'Roxy', 'Remielle'], [])
+  await loadFormulaSheets(
+    ['Velina', 'Anby', 'Piper', 'Roxy', 'Remielle', 'Miyabi'],
+    []
+  )
 })
 
 const wind = 'SweepingCyclone_0'
@@ -388,3 +391,96 @@ it.each([
     expect(buffed.hit(wind) / expired.hit(wind)).toBeCloseTo(1.25, 9)
   }
 )
+
+// 3.4 paired captures: four-piece Chaos Jazz's off-field EX Special bonus
+// raised the direct Eye of the Storm hit but left Condensed ticks and
+// finisher, Sweeping Wind, Ice Tint, Lumiflux Tint and Miyabi's Frost Vortex
+// unchanged. Ice is the only ordinary Tint measured; the others share its
+// saved target.
+// https://github.com/hiranaka99/zzz-optimizer/issues/274#issuecomment-7890421022
+// https://github.com/hiranaka99/zzz-optimizer/issues/274#issuecomment-7890504877
+describe.each([
+  ['Ice', 2],
+  ['Lumiflux', 6],
+] as const)('with %s Tint and four-piece Chaos Jazz', (_, tint) => {
+  const discs = withMember(
+    'Velina',
+    ...discTagMapNodeEntries({}, { ChaosJazz: 4 })
+  )
+  const withChaosJazzOffField = (active: 0 | 1) =>
+    squad({
+      tint,
+      special: 12,
+      mates: ['Miyabi'],
+      extras: [
+        ...discs,
+        conditionalEntries('anomaly', 'Velina', null)('windswept', 1),
+        conditionalEntries(
+          'anomaly',
+          'Miyabi',
+          null
+        )('vortexWindsweptFirst', 1),
+        conditionalEntries('Velina', 'Velina', null)('windAbloom', 1),
+        conditionalEntries(
+          'ChaosJazz',
+          'Velina',
+          null
+        )('while_off_field', active),
+      ],
+    })
+  let off: ReturnType<typeof squad>
+  let on: ReturnType<typeof squad>
+  beforeAll(() => {
+    off = withChaosJazzOffField(0)
+    on = withChaosJazzOffField(1)
+  })
+  const eye = 'EXSpecialAttackWindShearEyeOfTheStorm_0'
+
+  it('applies the EX Special bonus to the direct Eye of the Storm hit', () => {
+    expect(on.hit(eye) / off.hit(eye)).toBeCloseTo(1.2, 6)
+    expect(on.optimized(eye)).toBeCloseTo(on.hit(eye), 6)
+  })
+
+  it.each([wind, converted, total, tick, finisher])(
+    'leaves %s unchanged in the calculator and Optimize',
+    (name) => {
+      expect(on.hit(name)).toBe(off.hit(name))
+      expect(on.optimized(name)).toBeCloseTo(off.hit(name), 6)
+    }
+  )
+
+  it.each([
+    ['windAbloomDmg', 'derivedDmg'],
+    ['vortexDmgInst_frost', 'anomalyDmg'],
+  ])('leaves %s separate from the Cyclone classification', (name, dim) => {
+    expect(off.hit(name, dim)).toBeGreaterThan(0)
+    expect(on.hit(name, dim)).toBe(off.hit(name, dim))
+  })
+})
+
+// The captures show only that the Cyclone hits are not EX. The regular
+// Special label follows Prydwen's and Mobalytics' Specials sections; this
+// guards that generic Special bonuses still reach every hit.
+// https://www.prydwen.gg/zenless/characters/velina
+// https://mobalytics.gg/zzz/builds/velina-build-guide
+describe.each([
+  ['Special damage type', ownBuff.combat.dmg_.addWithDmgType('special', 0.2)],
+  [
+    'Special skill type',
+    ownBuff.combat.dmg_.addWithSkillType('specialSkill', 0.2),
+  ],
+])('with a %s bonus', (_, bonus) => {
+  it.each([
+    [wind, 0],
+    [converted, 2],
+    [converted, 6],
+    [total, 0],
+    [tick, 0],
+    [finisher, 0],
+  ])('applies it to %s with Tint %i', (name, tint) => {
+    const base = squad({ tint })
+    const buffed = squad({ tint, extras: withMember('Velina', ...bonus) })
+    expect(buffed.hit(name) / base.hit(name)).toBeCloseTo(1.2, 6)
+    expect(buffed.optimized(name)).toBeCloseTo(buffed.hit(name), 6)
+  })
+})
