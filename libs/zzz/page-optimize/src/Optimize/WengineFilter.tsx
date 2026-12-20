@@ -8,8 +8,8 @@ import {
   OptConfigContext,
   useCharacterContext,
   useDatabaseContext,
+  useStableTeamSlice,
   useTeam,
-  useTeamSlice,
 } from '@genshin-optimizer/zzz/db-ui'
 import {
   CharCalcMockCountProvider,
@@ -177,7 +177,7 @@ function WengineCondSelector({ wengines }: { wengines: ICachedWengine[] }) {
   const { t } = useTranslation('page_optimize')
   const character = useCharacterContext()
   const team = useTeam(character?.key)
-  const conditionals = useTeamSlice(team, filterConditionals)
+  const conditionals = useStableTeamSlice(team, filterConditionals)
   const { database } = useDatabaseContext()
   const owned = useDataManagerValues(database.wengines)
   const [showAll, setShowAll] = useState(false)

@@ -6,7 +6,6 @@ import {
   SqBadge,
   usePrev,
 } from '@genshin-optimizer/common/ui'
-import { evalIfFunc } from '@genshin-optimizer/common/util'
 import type {
   IListConditionalData,
   INumConditionalData,
@@ -16,33 +15,63 @@ import ArrowRightAltIcon from '@mui/icons-material/ArrowRightAlt'
 import CheckBoxIcon from '@mui/icons-material/CheckBox'
 import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank'
 import type { SliderProps } from '@mui/material'
-import {
-  Box,
-  Button,
-  Divider,
-  MenuItem,
-  Slider,
-  Stack,
-  Typography,
-} from '@mui/material'
+import { Box, Button, MenuItem, Slider, Stack, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
-import { memo, useCallback, useContext, useId, useMemo, useState } from 'react'
+import {
+  memo,
+  use,
+  useCallback,
+  useContext,
+  useId,
+  useMemo,
+  useState,
+} from 'react'
 import {
   ConditionalValuesContext,
+  type CondValue,
   SetConditionalContext,
+  SheetStructureContext,
   SrcDstDisplayContext,
 } from '../context'
 import type { Conditional } from '../types'
 import { FieldsDisplay } from './FieldDisplay'
 import { HeaderDisplay } from './HeaderDisplay'
 
-export function ConditionalsDisplay({
-  conditional,
-  bgt,
-}: {
+type ConditionalsProps = {
   bgt?: CardBackgroundColor
   conditional: Conditional
-}) {
+}
+
+export function ConditionalsDisplay(props: ConditionalsProps) {
+  const { sheet, name } = props.conditional.metadata
+  const values = useContext(ConditionalValuesContext)
+  const selected = values.filter(
+    (row) => row.condValue && row.sheet === sheet && row.condKey === name
+  )
+  return <ConditionalRows {...props} filteredConditionals={selected} />
+}
+
+type RowProps = ConditionalsProps & { filteredConditionals: CondValue[] }
+
+// Validation recreates even unchanged records. Compare only the values and
+// source/target pairs selected by this control.
+function sameRows(a: RowProps, b: RowProps) {
+  return (
+    a.conditional === b.conditional &&
+    a.bgt === b.bgt &&
+    a.filteredConditionals.length === b.filteredConditionals.length &&
+    a.filteredConditionals.every(({ src, dst, condValue }, i) => {
+      const row = b.filteredConditionals[i]
+      return src === row.src && dst === row.dst && condValue === row.condValue
+    })
+  )
+}
+
+const ConditionalRows = memo(function ConditionalRows({
+  conditional,
+  bgt,
+  filteredConditionals,
+}: RowProps) {
   const {
     srcDisplay,
     dstDisplay,
@@ -53,21 +82,7 @@ export function ConditionalsDisplay({
   const showSrcPicker = showSrcPickerOpt ?? true
   const showDstPicker = showDstPickerOpt ?? true
   const tag = useContext(TagContext)
-  const {
-    metadata: { sheet, name },
-    targeted,
-  } = conditional
-  const conditionals = useContext(ConditionalValuesContext)
-  // Allowing showing an "empty" conditional UI for user to add new conditionals
-
-  const filteredConditionals = useMemo(
-    () =>
-      conditionals.filter(
-        ({ condValue, sheet: s, condKey }) =>
-          condValue && s === sheet && condKey === name
-      ),
-    [conditionals, sheet, name]
-  )
+  const { targeted } = conditional
 
   const hasExisting = useCallback(
     (src: string, dst: string | null) =>
@@ -99,33 +114,34 @@ export function ConditionalsDisplay({
   const showEmptyConditional = targeted
     ? canAddTargeted
     : !filteredConditionals.length
-  return (
-    <Stack spacing={1}>
-      {filteredConditionals.map(({ src, dst, condKey, condValue }) => (
-        <ConditionalDisplay
-          key={(src ?? 'all') + (dst ?? 'all') + condKey}
-          conditional={conditional}
-          src={src}
-          dst={dst}
-          value={condValue}
-          bgt={bgt}
-        />
-      ))}
-      {showEmptyConditional && (
-        <ConditionalDisplay
-          conditional={conditional}
-          bgt={bgt}
-          src={effectiveSrc}
-          setSrc={showSrcPicker ? setSrc : undefined}
-          dst={dst}
-          setDst={targeted && showDstPicker ? setDst : undefined}
-          value={0}
-          disabled={hasExisting(effectiveSrc, dst)}
-        />
-      )}
-    </Stack>
-  )
-}
+  // A non-targeted row changes between unset and set in place so its
+  // dropdown trigger keeps focus after a keyboard selection.
+  const rows = filteredConditionals.map(({ src, dst, condValue }) => (
+    <ConditionalDisplay
+      key={`${src}:${dst ?? 'all'}`}
+      conditional={conditional}
+      src={src}
+      dst={dst}
+      value={condValue}
+      bgt={bgt}
+    />
+  ))
+  if (showEmptyConditional)
+    rows.push(
+      <ConditionalDisplay
+        key={targeted ? 'new' : `${effectiveSrc}:all`}
+        conditional={conditional}
+        bgt={bgt}
+        src={effectiveSrc}
+        setSrc={showSrcPicker ? setSrc : undefined}
+        dst={dst}
+        setDst={targeted && showDstPicker ? setDst : undefined}
+        value={0}
+        disabled={hasExisting(effectiveSrc, dst)}
+      />
+    )
+  return <Stack spacing={1}>{rows}</Stack>
+}, sameRows)
 
 const ConditionalDisplay = memo(function ConditionalDisplay({
   conditional,
@@ -223,20 +239,30 @@ function Badge({ children }: { children: ReactNode }) {
   return <SqBadge sx={{ ml: 1 }}>{children}</SqBadge>
 }
 
+// Static labels are independent of live formula values. Only functions need
+// the calculator, including dynamically resolved labels and menu options.
+function useConditionalText({ label, badge }: Conditional) {
+  const dynamic = typeof label === 'function' || typeof badge === 'function'
+  const calc = dynamic ? (use(SheetStructureContext) ?? use(CalcContext)) : null
+  if (dynamic && !calc) return null
+  return (value: number) => ({
+    label: typeof label === 'function' ? label(calc!, value) : label,
+    badge: typeof badge === 'function' ? badge(calc!, value) : badge,
+  })
+}
+
 function BoolConditional({
   conditional,
   setValue,
   value,
   disabled,
 }: ConditionalProps) {
-  const calc = useContext(CalcContext)
-  const { label, badge } = conditional
+  const text = useConditionalText(conditional)
   const { sheet: sheetKey, name: condKey } = conditional.metadata
   if (!sheetKey || !condKey) throw new Error('metadata missing')
-  if (!calc) return null
+  if (!text) return null
 
-  const labelEle = evalIfFunc(label, calc, value)
-  const badgeEle = evalIfFunc(badge, calc, value)
+  const { label: labelEle, badge: badgeEle } = text(value)
   return (
     <Button
       fullWidth
@@ -258,43 +284,47 @@ function ListConditional({
   value,
   disabled,
 }: ConditionalProps) {
-  const calc = useContext(CalcContext)
-  const { label, badge } = conditional
+  const text = useConditionalText(conditional)
   const {
     sheet: sheetKey,
     name: condKey,
     list,
   } = conditional.metadata as IListConditionalData
   if (!sheetKey || !condKey) throw new Error('metadata missing')
-  if (!calc) return null
+  if (!text) return null
 
+  const { label, badge } = text(value)
   return (
     <DropdownButton
+      focusMenu
       fullWidth
       size="small"
       sx={{ borderRadius: 0 }}
       color={value ? 'success' : 'primary'}
       title={
         <>
-          {evalIfFunc(label, calc, value)}{' '}
-          <Badge>{evalIfFunc(badge, calc, value)}</Badge>
+          {label} <Badge>{badge}</Badge>
         </>
       }
       disabled={disabled}
     >
-      <Divider />
       {/* Keep the default distinct from an explicit "0" option. */}
-      {[undefined, ...list].map((val, ind) => (
-        <MenuItem
-          key={val === undefined ? 'default' : `option:${val}`}
-          onClick={() => setValue(ind)}
-          selected={value === ind}
-          disabled={value === ind}
-        >
-          {evalIfFunc(label, calc, ind)}
-          <Badge>{evalIfFunc(badge, calc, ind)}</Badge>
-        </MenuItem>
-      ))}
+      {() =>
+        [undefined, ...list].map((val, ind) => {
+          const option = text(ind)
+          return (
+            <MenuItem
+              key={val === undefined ? 'default' : `option:${val}`}
+              onClick={() => setValue(ind)}
+              selected={value === ind}
+              disabled={value === ind}
+            >
+              {option.label}
+              <Badge>{option.badge}</Badge>
+            </MenuItem>
+          )
+        })
+      }
     </DropdownButton>
   )
 }
@@ -305,9 +335,8 @@ function NumConditional({
   value,
   disabled,
 }: ConditionalProps) {
-  const calc = useContext(CalcContext)
+  const text = useConditionalText(conditional)
   const inputId = useId()
-  const { label, badge } = conditional
   const {
     sheet: sheetKey,
     name: condKey,
@@ -316,10 +345,9 @@ function NumConditional({
     max,
   } = conditional.metadata as INumConditionalData
   if (!sheetKey || !condKey) throw new Error('metadata missing')
-  if (!calc) return null
+  if (!text) return null
 
-  const labelEle = evalIfFunc(label, calc, value)
-  const badgeEle = evalIfFunc(badge, calc, value)
+  const { label: labelEle, badge: badgeEle } = text(value)
   if (typeof min === 'undefined' || typeof max === 'undefined')
     return (
       <NumberInputLazy
@@ -334,7 +362,7 @@ function NumConditional({
                 {labelEle}
               </Box>
             ),
-            endAdornment: <Badge>{evalIfFunc(badge, calc, value)}</Badge>,
+            endAdornment: <Badge>{badgeEle}</Badge>,
           },
         }}
         value={value}
@@ -344,7 +372,7 @@ function NumConditional({
     )
   return (
     <Box sx={{ px: 2 }}>
-      {(labelEle || badge) && (
+      {(labelEle || badgeEle) && (
         <Typography
           sx={{
             display: 'flex',

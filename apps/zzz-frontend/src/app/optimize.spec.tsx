@@ -1076,7 +1076,7 @@ async function openDiscFilters() {
   })
 }
 
-it('keeps disc cards stable for rainbow changes', async () => {
+it('keeps disc cards stable for rainbow and set rule changes', async () => {
   const renderCard = vi.fn()
   await openOptimize({}, trackCards(renderCard))
   renderCard.mockClear()
@@ -1084,6 +1084,11 @@ it('keeps disc cards stable for rainbow changes', async () => {
   expect(renderCard).toHaveBeenCalled()
   renderCard.mockClear()
   fireEvent.click(screen.getByText('Allow rainbow builds'))
+  expect(renderCard).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Allow 4p Astral Voice' }))
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Allow 2p Bloodwing Nocturne' })
+  )
   expect(renderCard).not.toHaveBeenCalled()
 })
 
@@ -1362,7 +1367,9 @@ it('saves a DMG Bonus stat limit and toggles and removes it independently of ATK
   fireEvent.change(atk, { target: { value: '1500' } })
   fireEvent.blur(atk)
   await select('Add stat limit', 'DMG Bonus%')
+  const attributePicker = button('DMG Bonus attribute: No attribute')
   await select('DMG Bonus attribute: No attribute', 'Electric', 'No attribute')
+  expect(button('DMG Bonus attribute: Electric')).toBe(attributePicker)
   await select('Electric DMG Bonus value type: Final', 'Combat', 'Final')
   fireEvent.click(button('Minimum Electric DMG Bonus'))
   const bonus = () =>

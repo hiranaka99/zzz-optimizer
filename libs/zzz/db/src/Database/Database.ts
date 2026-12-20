@@ -28,7 +28,7 @@ import { TeamDataManager } from './DataManagers/TeamDataManager'
 import { WengineDataManager } from './DataManagers/WengineDataManager'
 import type { ImportResult } from './exim'
 import { newImportResult } from './exim'
-import { linkKey, withSlotAccount } from './liveImport/link'
+import { idsKey, linkKey, withSlotAccount } from './liveImport/link'
 import { LiveImport } from './liveImport/reconciliation'
 import { currentDBVersion, migrateStorage, migrateZOOD } from './migrate'
 import { saveSlotSummary } from './slotSummary'
@@ -36,6 +36,10 @@ import { saveSlotSummary } from './slotSummary'
 // Storage keeps insertion order when an existing key is updated. Remember
 // reordered inventories separately so unchanged rows need no remove/reinsert.
 const orderKey = 'zzz_recordOrder'
+// Keep JSON tokens in insertion order so deletions only encode the removed ID.
+function encodeOrder(keys: Set<string>) {
+  return keys.size ? `[${Array.from(keys).join(',')}]` : undefined
+}
 const backupKey = (slot: number) => `zzz_extraDatabase_${slot}`
 const displayKey = (slot: number) => `zzz_slotDisplay_${slot}`
 const displayEntries = [
@@ -58,18 +62,21 @@ function rollback(undo: (() => void)[]) {
     throw new AggregateError(errors, 'Database rollback failed')
 }
 
-function prepareUpload(input: IZZZDatabase) {
-  const zood = migrateZOOD(input)
-  // Scanner IDs can conflict with native duplicate resolution.
-  if (zood.source !== zzzSource)
-    zood.discs?.forEach((a) => delete (a as { id?: string })?.id)
-  return zood
+function prepareUpload({ discs, ...metadata }: IZZZDatabase) {
+  // Disc validation already creates owned records, including their substats.
+  return migrateZOOD({ ...structuredClone(metadata), discs })
 }
 
 type FormulaValidation = Pick<
   typeof import('@genshin-optimizer/zzz/formula/validation'),
   'getConditional' | 'validateFormulaRef'
 >
+
+// Preview and transaction rows live in their managers until commit. Keep
+// version/index strings, but don't serialize transient edits or metadata.
+class StagingStorage extends SandboxStorage {
+  override set() {}
+}
 
 export class ZzzDatabase extends Database {
   readonly liveImport: LiveImport
@@ -88,6 +95,7 @@ export class ZzzDatabase extends Database {
   dbVer: number
 
   keyPrefix = 'zzz'
+  private orderedKeys = new Set<string>()
 
   constructor(
     dbIndex: 1 | 2 | 3 | 4,
@@ -136,7 +144,9 @@ export class ZzzDatabase extends Database {
       let keys = storage.keys
       if (Array.isArray(order)) {
         const remaining = new Set(keys)
-        keys = [...order.filter((key) => remaining.delete(key)), ...remaining]
+        const ordered = order.filter((key) => remaining.delete(key))
+        for (const key of ordered) this.orderedKeys.add(JSON.stringify(key))
+        keys = [...ordered, ...remaining]
       }
       for (const key of keys) {
         const end = key.indexOf('_', this.keyPrefix.length + 1)
@@ -159,7 +169,19 @@ export class ZzzDatabase extends Database {
       this,
       seed?.displayWengine.get()
     )
-    this.liveImport = new LiveImport(this, () => this.cloneForPreview())
+    this.liveImport = new LiveImport(this, (incremental) => {
+      if (!incremental) return this.cloneForPreview()
+      const staged = new ZzzDatabase(
+        this.dbIndex,
+        new StagingStorage(),
+        this.validation,
+        this
+      )
+      staged.chars.stageFrom(this.chars)
+      staged.discs.stageFrom(this.discs)
+      staged.wengines.stageFrom(this.wengines)
+      return staged
+    })
 
     const markEdited = (_key: string, reason: TriggerString) => {
       if (reason !== 'invalid') this.dbMeta.markEdited()
@@ -170,15 +192,18 @@ export class ZzzDatabase extends Database {
     // An ID removed from an ordered import can be reused by an unrelated row.
     const pruneOrder = () => {
       if (!this.isCurrent()) return
-      const previous = this.storage.getString(orderKey)
-      if (!previous) return
-      const order = this.recordOrder(this.storage)
+      const order = encodeOrder(this.orderedKeys)
       if (order === undefined) this.storage.remove(orderKey)
-      else if (order !== previous) this.storage.setString(orderKey, order)
+      else this.storage.setString(orderKey, order)
     }
     for (const manager of this.dataManagers)
-      manager.followAny((_, reason) => {
-        if (reason === 'remove') this.notifyStore(pruneOrder)
+      manager.followAny((id, reason) => {
+        if (
+          reason === 'remove' &&
+          this.orderedKeys.size &&
+          this.orderedKeys.delete(JSON.stringify(manager.toStorageKey(id)))
+        )
+          this.notifyStore(pruneOrder)
       })
   }
   validateFormulaRef(raw: unknown) {
@@ -247,6 +272,7 @@ export class ZzzDatabase extends Database {
 
   clear() {
     this.liveImport.reset()
+    this.orderedKeys.clear()
     if (this.storage.getString(orderKey)) this.storage.remove(orderKey)
     this.dbMeta.batchEdits(() => {
       for (const dm of [...this.dataManagers].reverse()) dm.clear()
@@ -273,8 +299,8 @@ export class ZzzDatabase extends Database {
   }
   /** One snapshot per upload. Option changes still match against the live inventory. */
   prepareZOODPreview(parsed: IZZZDatabase) {
-    const { discs, ...rest } = prepareUpload(structuredClone(parsed))
-    const merge = this.discs.prepareImport(discs)
+    const { discs, ...rest } = prepareUpload(parsed)
+    const merge = this.discs.prepareImport(discs, rest.source === zzzSource)
     return (keepNotInImport: boolean, ignoreDups: boolean) => {
       const importedDatabase = this.cloneForPreview()
       importedDatabase.liveImport.copyFrom(this.liveImport)
@@ -290,7 +316,7 @@ export class ZzzDatabase extends Database {
   cloneForEquipment() {
     const importedDatabase = new ZzzDatabase(
       this.dbIndex,
-      new SandboxStorage(),
+      new StagingStorage(),
       this.validation,
       this
     )
@@ -298,6 +324,9 @@ export class ZzzDatabase extends Database {
     importedDatabase.discs.copyFrom(this.discs)
     importedDatabase.wengines.copyFrom(this.wengines)
     return importedDatabase
+  }
+  get isStaging() {
+    return this.storage instanceof StagingStorage
   }
   private cloneForPreview() {
     const importedDatabase = this.cloneForEquipment()
@@ -364,6 +393,7 @@ export class ZzzDatabase extends Database {
   }
   clearStorage() {
     this.liveImport.clearStorage()
+    this.orderedKeys.clear()
     this.storage.remove(orderKey)
     this.dataManagers.map((dm) => dm.clearStorage())
     this.dataEntries.map((de) => de.clearStorage())
@@ -397,7 +427,8 @@ export class ZzzDatabase extends Database {
     // Reinserted keys can move to the end even when every value rolls back.
     undo.push(() => {
       if (!removed) return
-      const order = this.recordOrder(storage)
+      this.orderedKeys = this.recordOrder(storage)
+      const order = encodeOrder(this.orderedKeys)
       if (order) storage.setString(orderKey, order)
       else storage.remove(orderKey)
     })
@@ -417,15 +448,22 @@ export class ZzzDatabase extends Database {
     for (const manager of this.dataManagers)
       for (const key of manager.storageKeys) if (!(key in snapshot)) write(key)
     if (!(linkKey in snapshot)) write(linkKey)
+    if (!(idsKey in snapshot)) write(idsKey)
     for (const key of this.liveImport.removalKeys)
       if (!(key in snapshot)) write(key)
     for (const key in snapshot) write(key, snapshot[key])
 
-    write(orderKey, next.recordOrder(storage))
+    const order = next.recordOrder(storage)
+    write(orderKey, encodeOrder(order))
+    const previous = next.orderedKeys
+    undo.push(() => {
+      next.orderedKeys = previous
+    })
+    next.orderedKeys = order
   }
   private recordOrder(storage: DBStorage) {
     const positions = new Map(storage.keys.map((key, index) => [key, index]))
-    const reordered: string[] = []
+    const reordered = new Set<string>()
     for (const manager of this.dataManagers) {
       const keys = manager.storageKeys
       if (
@@ -433,9 +471,9 @@ export class ZzzDatabase extends Database {
           (key, i) => i > 0 && positions.get(key)! < positions.get(keys[i - 1])!
         )
       )
-        reordered.push(...keys)
+        for (const key of keys) reordered.add(JSON.stringify(key))
     }
-    return reordered.length ? JSON.stringify(reordered) : undefined
+    return reordered
   }
 
   /** Transfer this slot to an upload preview without saving the discarded DB. */
@@ -477,6 +515,7 @@ export class ZzzDatabase extends Database {
     this.liveImport.cancel()
     this.active = false
     next.storage = this.storage
+    this.orderedKeys.clear()
     this.storage = new SandboxStorage()
     return true
   }

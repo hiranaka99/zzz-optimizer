@@ -1,4 +1,4 @@
-import type { LiveSnapshot } from '@genshin-optimizer/zzz/db'
+import { type LiveSnapshot, trackInventory } from '@genshin-optimizer/zzz/db'
 import {
   type CaptureStatus,
   decodeFrame,
@@ -31,7 +31,8 @@ export type LiveImportState = {
 
 export function connectLiveImport(
   origin: string,
-  onChange: (state: LiveImportState) => void
+  onChange: (state: LiveImportState) => void,
+  onDelta?: (changes: LiveDelta, current: () => LiveImportState) => boolean
 ) {
   let last: LiveImportState | undefined
   function publish(next: LiveImportState) {
@@ -84,8 +85,7 @@ export function connectLiveImport(
     let clientId: string | undefined
     let ready = false
     let resyncing = false
-    let snapshot: LiveSnapshot | undefined
-    let receivedAt: Map<string, number> | undefined
+    let snapshot: ReturnType<typeof trackInventory> | undefined
 
     function invalid(code = 4001) {
       current = undefined
@@ -198,14 +198,17 @@ export function connectLiveImport(
       minimumSeq = message.seq
       if (message.type === 'snapshot') {
         resyncing = false
-        snapshot = message
-        receivedAt = undefined
+        snapshot = trackInventory(message)
+        publish({ status: 'reviewRequired', snapshot: message })
       } else if (resyncing) return
       else if (snapshot && message.baseSeq === snapshot.seq) {
-        const next = message.fold(snapshot, receivedAt)
-        if (!next) return invalid()
-        receivedAt = next.receivedAt
-        snapshot = next.snapshot
+        if (!snapshot.advance(message)) return invalid()
+        const { current } = snapshot
+        const latest = (): LiveImportState => ({
+          status: 'reviewRequired',
+          ...current(),
+        })
+        if (!onDelta?.(message, latest)) publish(latest())
       } else {
         resyncing = true
         socket.send(
@@ -221,11 +224,6 @@ export function connectLiveImport(
         publish({ status: 'resyncing' })
         return
       }
-      publish({
-        status: 'reviewRequired',
-        snapshot,
-        ...(receivedAt && { receivedAt }),
-      })
     }
   }
   connect()

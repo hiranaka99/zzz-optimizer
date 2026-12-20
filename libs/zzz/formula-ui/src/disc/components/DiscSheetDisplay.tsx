@@ -42,6 +42,7 @@ export function DiscSheetDisplay({
         {Object.entries(discSheet).map(([key, uiSheetElement]) => (
           <Box
             key={key}
+            data-set-pieces={key}
             sx={{
               opacity: (key === '2' ? fade2 : fade4) ? 0.5 : 1,
             }}

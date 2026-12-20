@@ -31,8 +31,11 @@ function useCommandBarHeightVar() {
   return useCallback((node: HTMLElement | null) => {
     if (!node) return
     const root = document.documentElement
-    const update = () =>
-      root.style.setProperty('--zo-commandbar-h', `${node.offsetHeight}px`)
+    const update = () => {
+      const height = `${node.offsetHeight}px`
+      if (root.style.getPropertyValue('--zo-commandbar-h') !== height)
+        root.style.setProperty('--zo-commandbar-h', height)
+    }
     update()
     const observer = new ResizeObserver(update)
     observer.observe(node)

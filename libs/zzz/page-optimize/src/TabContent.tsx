@@ -2,6 +2,7 @@ import { CalcContext } from '@genshin-optimizer/game-opt/formula-ui'
 import {
   ConditionalValuesContext,
   FormulaTextCacheContext,
+  SheetStructureContext,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import {
   CharacterContext,
@@ -24,6 +25,7 @@ export function TabContent({
   children: ReactNode
 }) {
   const shared = useContext(TeamEntriesContext)
+  const structure = useContext(SheetStructureContext)
   const calc = useContext(CalcContext)
   const character = useContext(CharacterContext)
   const config = useContext(OptConfigContext)
@@ -34,19 +36,21 @@ export function TabContent({
     <Activity mode={active ? 'visible' : 'hidden'}>
       <VisibleContent active={active}>
         <TeamEntriesContext.Provider value={shared}>
-          <CalcContext.Provider value={calc}>
-            <FormulaTextCacheContext.Provider value={cache}>
-              <ConditionalValuesContext.Provider value={conditionals}>
-                <ResolvedOptTargetContext.Provider value={target}>
-                  <OptConfigContext.Provider value={config}>
-                    <CharacterContext.Provider value={character}>
-                      {children}
-                    </CharacterContext.Provider>
-                  </OptConfigContext.Provider>
-                </ResolvedOptTargetContext.Provider>
-              </ConditionalValuesContext.Provider>
-            </FormulaTextCacheContext.Provider>
-          </CalcContext.Provider>
+          <SheetStructureContext.Provider value={structure}>
+            <CalcContext.Provider value={calc}>
+              <FormulaTextCacheContext.Provider value={cache}>
+                <ConditionalValuesContext.Provider value={conditionals}>
+                  <ResolvedOptTargetContext.Provider value={target}>
+                    <OptConfigContext.Provider value={config}>
+                      <CharacterContext.Provider value={character}>
+                        {children}
+                      </CharacterContext.Provider>
+                    </OptConfigContext.Provider>
+                  </ResolvedOptTargetContext.Provider>
+                </ConditionalValuesContext.Provider>
+              </FormulaTextCacheContext.Provider>
+            </CalcContext.Provider>
+          </SheetStructureContext.Provider>
         </TeamEntriesContext.Provider>
       </VisibleContent>
     </Activity>

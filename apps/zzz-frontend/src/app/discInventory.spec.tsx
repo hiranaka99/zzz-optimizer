@@ -8,6 +8,8 @@ import PageDiscs from '@genshin-optimizer/zzz/page-discs'
 import PageWengine from '@genshin-optimizer/zzz/page-wengines'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import {
+  DiscEditor,
+  DiscEditorSnackbarProvider,
   DiscFilterDisplay,
   DiscInventory,
   useDiscFilterTotals,
@@ -120,6 +122,48 @@ function page(
     </I18nextProvider>
   )
 }
+
+it('keeps focus in the Disc Editor when dismissing and selecting a substat', async () => {
+  const db = inventory()
+  const close = vi.fn()
+  render(
+    page(
+      db,
+      <DiscEditorSnackbarProvider>
+        <DiscEditor
+          disc={db.discs.get('spare')!}
+          show
+          onShow={vi.fn()}
+          onClose={close}
+        />
+      </DiscEditorSnackbarProvider>
+    )
+  )
+  const picker = await screen.findByRole(
+    'button',
+    { name: 'Substat 4' },
+    { timeout: 10000 }
+  )
+  expect(screen.queryByRole('menu')).toBeNull()
+  await act(async () => {
+    fireEvent.click(picker)
+  })
+  expect(screen.getAllByRole('menuitem')).toContain(document.activeElement)
+  await act(async () => {
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+  })
+  expect(document.activeElement).toBe(picker)
+  expect(screen.queryByRole('menu')).toBeNull()
+  await act(async () => {
+    fireEvent.click(picker)
+  })
+  await act(async () => {
+    fireEvent.click(screen.getByRole('menuitem', { name: 'PEN' }))
+  })
+  expect(picker.textContent).toContain('PEN')
+  expect(document.activeElement).toBe(picker)
+  expect(close).not.toHaveBeenCalled()
+}, 20000)
 
 it('delays set details, shows localized bonuses and dismisses on click or Escape', async () => {
   const translations = i18n.cloneInstance({ forkResourceStore: true })

@@ -42,6 +42,7 @@ import {
   FormulaTextCacheContext,
   FormulaTextContext,
   FullTagDisplayContext,
+  TagRowIdContext,
   TagRowSxContext,
   TagTitleColorContext,
   type TagTitleColorFunc,
@@ -244,6 +245,7 @@ export function MultiTagFieldDisplay({
   const calc = useContext(CalcContext)
   const compareCalc = useContext(CompareCalcContext)
   const contextTag = useContext(TagContext)
+  const getRowId = useContext(TagRowIdContext)
   const getTagRowSx = useContext(TagRowSxContext)
   const getTitleColor = useContext(TagTitleColorContext)
   const { icon, title, subtitle, fieldRefs } = field
@@ -277,6 +279,14 @@ export function MultiTagFieldDisplay({
     [fieldRefs, getRead, taggedCalc, taggedCompareCalc]
   )
 
+  const rowId = useMemo(() => {
+    if (!getRowId) return
+    for (const { ref } of fieldRefs) {
+      const id = getRowId(ref)
+      if (id) return id
+    }
+    return undefined
+  }, [getRowId, fieldRefs])
   const stackValues = fieldRefs.length > 1
   const styles = useMemo(() => {
     const context =
@@ -291,6 +301,7 @@ export function MultiTagFieldDisplay({
 
   return (
     <Box
+      data-tag-row={rowId}
       data-stat={stat}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
@@ -380,6 +391,7 @@ export function TagFieldDisplay({
 }) {
   const calc = useContext(CalcContext)
   const contextTag = useContext(TagContext)
+  const getRowId = useContext(TagRowIdContext)
   const getTagRowSx = useContext(TagRowSxContext)
   const getTitleColor = useContext(TagTitleColorContext)
   const styles = useMemo(
@@ -437,6 +449,7 @@ export function TagFieldDisplay({
 
   return (
     <Box
+      data-tag-row={getRowId?.(field.fieldRef)}
       data-stat={stat}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
