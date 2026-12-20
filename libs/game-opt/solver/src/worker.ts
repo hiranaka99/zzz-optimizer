@@ -6,6 +6,7 @@ import { type Evaluator, evaluate } from './evaluation.js'
 import { splitSubwork } from './split.js'
 
 export interface WorkerConfig {
+  preserveArithmetic?: boolean
   nodes: NumTagFree[]
   minimum: number[]
   candidates: Candidate[][]
@@ -19,6 +20,7 @@ export type Subwork = Omit<QueuedWork, 'ids'> & {
 }
 
 export class Worker {
+  readonly preserveArithmetic: boolean
   nodes: NumTagFree[]
   minimum: number[]
   candidates: Candidate[][]
@@ -40,6 +42,7 @@ export class Worker {
   }
 
   constructor(cfg: WorkerConfig) {
+    this.preserveArithmetic = cfg.preserveArithmetic ?? false
     this.order = buildOrder(cfg.candidates)
     this.nodes = cfg.nodes
     this.minimum = cfg.minimum
