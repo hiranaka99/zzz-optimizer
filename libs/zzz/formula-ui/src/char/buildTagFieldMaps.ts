@@ -78,8 +78,8 @@ export function buildTagFieldMaps() {
         )
     })
   })
-  if (loadedDiscs.disc)
-    Object.values(loadedDiscs.disc).forEach((sheets) =>
+  if (loadedDiscs['disc'])
+    Object.values(loadedDiscs['disc']).forEach((sheets) =>
       Object.values(sheets).forEach(({ documents }) => {
         documents.forEach((document) => {
           document.type === 'conditional' &&
