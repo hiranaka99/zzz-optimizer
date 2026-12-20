@@ -99,22 +99,61 @@ export class GeneratedBuildListDataManager extends DataManager<
       if (list) this.setValidated(id, list, this.get(id) ? 'update' : 'new')
     }
   }
+  private removals?: { discs: Set<string>; wengines: Set<string> }
+  batchRemovals(remove: () => void) {
+    if (!this.size || this.removals) return remove()
+    const removals = { discs: new Set<string>(), wengines: new Set<string>() }
+    this.removals = removals
+    try {
+      remove()
+    } finally {
+      this.removals = undefined
+      const { discs, wengines } = removals
+      // Validation clears all missing references in one pass per affected list.
+      if (discs.size || wengines.size)
+        for (const [key, { builds }] of this.entries)
+          if (
+            builds.some(
+              ({ discIds, wengineId }) =>
+                (wengineId && wengines.has(wengineId)) ||
+                allDiscSlotKeys.some((slot) => discs.has(discIds[slot] ?? ''))
+            )
+          )
+            this.set(key, { builds })
+    }
+  }
+  removeDisc(id: string) {
+    if (this.removals) this.removals.discs.add(id)
+    else if (this.size) this.remapDiscIds(new Map([[id, undefined]]))
+  }
   remapDiscIds(changes: ReadonlyMap<string, string | undefined>) {
+    if (!this.size || !changes.size) return
     for (const [id, list] of this.entries) {
-      let changed = false
+      if (
+        !list.builds.some(({ discIds }) =>
+          allDiscSlotKeys.some((slot) => {
+            const oldId = discIds[slot]
+            return oldId && changes.has(oldId)
+          })
+        )
+      )
+        continue
       const builds = list.builds.map((build) => {
         const discIds = objKeyMap(allDiscSlotKeys, (slot) => {
           const oldId = build.discIds[slot]
           if (!oldId || !changes.has(oldId)) return oldId
-          changed = true
           return changes.get(oldId)
         })
         return { ...build, discIds }
       })
-      if (changed) this.set(id, { builds })
+      this.set(id, { builds })
     }
   }
   removeWengine(id: string) {
+    if (this.removals) {
+      this.removals.wengines.add(id)
+      return
+    }
     for (const [key, { builds }] of this.entries) {
       if (!builds.some((build) => build.wengineId === id)) continue
       this.set(key, {

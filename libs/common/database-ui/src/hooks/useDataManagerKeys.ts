@@ -12,13 +12,7 @@ export function useDataManagerKeys<
   E extends Database,
 >(dataManager: DataManagerBase<A, B, C, D, E>) {
   return useSyncExternalStore(
-    useCallback(
-      (cb) =>
-        dataManager.followAny((_k, r) => {
-          if (['new', 'remove'].includes(r)) cb()
-        }),
-      [dataManager]
-    ),
+    useCallback((cb) => dataManager.followStore(cb), [dataManager]),
     () => dataManager.keys
   )
 }

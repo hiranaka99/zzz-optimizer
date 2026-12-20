@@ -21,12 +21,13 @@ export class DBMetaEntry extends DataEntry<
   IDBMeta,
   IDBMeta
 > {
-  constructor(database: ZzzDatabase) {
+  constructor(database: ZzzDatabase, initial?: IDBMeta) {
     super(
       database,
       'dbMeta',
       (db) => ({ name: `Database ${db.dbIndex}`, lastEdit: 0 }),
-      'dbMeta'
+      'dbMeta',
+      initial
     )
   }
   override validate(obj: unknown): IDBMeta | undefined {
@@ -50,15 +51,17 @@ export class DBMetaEntry extends DataEntry<
 
   batchEdits<T>(edit: () => T): T {
     if (this.batch) return edit()
-    this.batch = {}
-    try {
-      return edit()
-    } finally {
-      const { edited, patch } = this.batch
-      this.batch = undefined
-      if (edited) this.set({ ...patch, lastEdit: Date.now() })
-      else if (patch) this.set(patch)
-    }
+    return this.database.batchNotifications(() => {
+      this.batch = {}
+      try {
+        return edit()
+      } finally {
+        const { edited, patch } = this.batch
+        this.batch = undefined
+        if (edited) this.set({ ...patch, lastEdit: Date.now() })
+        else if (patch) this.set(patch)
+      }
+    })
   }
   markEdited() {
     if (this.batch) this.batch.edited = true
@@ -66,15 +69,17 @@ export class DBMetaEntry extends DataEntry<
   }
   /** The equipment transaction saved this timestamp alongside the gear. */
   publishSavedEdit(meta: IDBMeta, notify: () => void) {
-    const previous = this.batch
-    this.batch = {}
-    this.data = meta
-    try {
-      notify()
-      this.trigger('update', meta)
-    } finally {
-      this.batch = previous
-    }
+    this.database.batchNotifications(() => {
+      const previous = this.batch
+      this.batch = {}
+      this.data = meta
+      try {
+        notify()
+        this.trigger('update', meta)
+      } finally {
+        this.batch = previous
+      }
+    })
   }
   override clear() {
     if (this.batch)

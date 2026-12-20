@@ -30,13 +30,14 @@ export function zodFilteredArray<T>(
   validKeys: readonly T[],
   defaultValue?: readonly T[]
 ): z.ZodType<T[]> {
+  const allowed = new Set(validKeys)
   const def: T[] = defaultValue ? [...defaultValue] : [...validKeys]
   return z
     .array(z.any())
     .catch(def)
-    .transform((arr) =>
-      arr.filter((k) => validKeys.includes(k as T))
-    ) as z.ZodType<T[]>
+    .transform((arr) => arr.filter((k) => allowed.has(k as T))) as z.ZodType<
+    T[]
+  >
 }
 
 export function zodNumericLiteral<T extends readonly number[]>(values: T) {

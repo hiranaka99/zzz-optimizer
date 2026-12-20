@@ -1,4 +1,3 @@
-import { SandboxStorage } from '@genshin-optimizer/common/database'
 import {
   allDiscSlotKeys,
   type CharacterKey,
@@ -9,7 +8,7 @@ import type {
   ICachedDisc,
   ICachedWengine,
 } from '../Interfaces'
-import { ZzzDatabase } from './Database'
+import type { ZzzDatabase } from './Database'
 import type { GeneratedBuild } from './DataManagers'
 
 type Equipment = ICachedDisc | ICachedWengine
@@ -175,12 +174,7 @@ function commitSwaps(
   if (!db.canEditInventory()) return 'conflict'
   // Run the real swap logic against immutable records in isolation. Nothing
   // observes a half-equipped character, even if the last item cannot be saved.
-  const staged = new ZzzDatabase(db.dbIndex, new SandboxStorage())
-  staged.chars.copyFrom(db.chars)
-  staged.discs.copyFrom(db.discs)
-  staged.wengines.copyFrom(db.wengines)
-  staged.dbMeta.data = db.dbMeta.get()
-  staged.dbMeta.saveStorage()
+  const staged = db.cloneForEquipment()
   const valid = staged.dbMeta.batchEdits(() => {
     for (const { incoming, destination } of slots) {
       const manager = equipmentManager(staged, incoming)

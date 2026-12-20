@@ -36,12 +36,13 @@ export class DisplayCharacterEntry extends DataEntry<
   IDisplayCharacterEntry,
   IDisplayCharacterEntry
 > {
-  constructor(database: ZzzDatabase) {
+  constructor(database: ZzzDatabase, initial?: IDisplayCharacterEntry) {
     super(
       database,
       'display_character',
       () => displayCharacterSchema.parse({}),
-      'display_character'
+      'display_character',
+      initial
     )
   }
   override validate(obj: unknown): IDisplayCharacterEntry | undefined {

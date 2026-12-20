@@ -59,8 +59,8 @@ export const DiscCard = memo(function DiscCard({
     [database.discs, discId]
   )
   const onLockToggle = useCallback(
-    () => database.discs.set(discId, ({ lock }) => ({ lock: !lock })),
-    [database.discs, discId]
+    () => database.discs.set(discId, { lock: !disc?.lock }),
+    [database.discs, discId, disc?.lock]
   )
   if (!disc) return null
   return (

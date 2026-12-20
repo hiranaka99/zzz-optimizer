@@ -1,6 +1,6 @@
 import { deepFreeze } from '@genshin-optimizer/common/util'
 import type { IDisc } from '@genshin-optimizer/zzz/zood'
-import { validateDisc } from '@genshin-optimizer/zzz/zood'
+import { parseStoredDisc, validateDisc } from '@genshin-optimizer/zzz/zood'
 import type {
   ICachedDisc,
   IZenlessObjectDescription,
@@ -18,6 +18,19 @@ export function discGroup({
   mainStatKey,
 }: Pick<IDisc, 'setKey' | 'slotKey' | 'rarity' | 'mainStatKey'>) {
   return `${setKey}:${slotKey}:${rarity}:${mainStatKey}`
+}
+
+function statsChanged(old: IDisc, disc: IDisc) {
+  return (
+    discGroup(old) !== discGroup(disc) ||
+    old.level !== disc.level ||
+    old.substats.length !== disc.substats.length ||
+    old.substats.some(
+      (stat, i) =>
+        stat.key !== disc.substats[i].key ||
+        stat.upgrades !== disc.substats[i].upgrades
+    )
+  )
 }
 
 // Each exact signature starts one bucket. A shorter leading copy also
@@ -105,18 +118,7 @@ export class DiscDataManager extends EquipmentDataManager<
         this.editorCandidates = undefined
       else if (!old) this.editorCandidates(disc).add(id)
     }
-    if (
-      this.copyIds &&
-      (!old ||
-        discGroup(old) !== discGroup(disc) ||
-        old.level !== disc.level ||
-        old.substats.length !== disc.substats.length ||
-        old.substats.some(
-          (stat, i) =>
-            stat.key !== disc.substats[i].key ||
-            stat.upgrades !== disc.substats[i].upgrades
-        ))
-    )
+    if (this.copyIds && (!old || statsChanged(old, disc)))
       this.copyIds = undefined
     super.cache(id, disc)
   }
@@ -125,14 +127,35 @@ export class DiscDataManager extends EquipmentDataManager<
     this.copyIds = undefined
     this.editorCandidates = undefined
   }
+  override hydrate(keys: readonly string[]) {
+    const { storage } = this.database
+    for (const key of keys) {
+      const raw = storage.getString(key)
+      if (raw === undefined) continue
+      const parsed = parseStoredDisc(raw)
+      if (!parsed) {
+        storage.remove(key)
+        continue
+      }
+      const id = this.toCacheKey(key)
+      const canonical = parsed.repaired ? JSON.stringify(parsed.disc) : raw
+      if (parsed.repaired) storage.setString(key, canonical)
+      const cached = Object.assign(parsed.disc, { id })
+      this.attach(cached)
+      this.cache(id, cached)
+      this.serialized.set(cached, canonical)
+    }
+  }
   override validate(obj: unknown): IDisc | undefined {
     return validateDisc(obj)
   }
-  override toCache(storageObj: IDisc, id: string): ICachedDisc | undefined {
-    // Generate cache fields
-    const newDisc = { ...storageObj, id } as ICachedDisc
-
-    // Check relations and update equipment
+  override toCache(storageObj: IDisc, id: string): ICachedDisc {
+    const newDisc = { ...storageObj, id }
+    this.attach(newDisc)
+    return newDisc
+  }
+  private attach(newDisc: ICachedDisc) {
+    const { id } = newDisc
     const oldDisc = super.get(id)
     if (oldDisc && discGroup(oldDisc) !== discGroup(newDisc))
       this.database.liveImport.forget(id)
@@ -163,11 +186,8 @@ export class DiscDataManager extends EquipmentDataManager<
           slotKey,
           prevDisc?.id ?? ''
         )
-    } else
-      newDisc.location &&
-        this.database.chars.triggerCharacter(newDisc.location, 'update')
-
-    return newDisc
+    } else if (oldDisc && newDisc.location && statsChanged(oldDisc, newDisc))
+      this.database.chars.triggerCharacter(newDisc.location, 'update')
   }
   override deCache(disc: ICachedDisc): IDisc {
     const {
@@ -207,8 +227,7 @@ export class DiscDataManager extends EquipmentDataManager<
   override remove(key: string, notify = true): ICachedDisc | undefined {
     if (!this.database.canEditInventory()) return
     const old = this.get(key)
-    if (!this.merging && old)
-      this.database.generatedBuildList.remapDiscIds(new Map([[key, undefined]]))
+    if (!this.merging && old) this.database.generatedBuildList.removeDisc(key)
     if (old) this.editorCandidates?.(old).delete(key)
     this.copyIds = undefined
     const disc = super.remove(key, notify)
@@ -389,6 +408,7 @@ export class DiscDataManager extends EquipmentDataManager<
       this.copyIds = undefined
       this.editorCandidates = undefined
       this.cachedKeys = this.cachedValues = this.cachedEntries = undefined
+      this.notifyStore()
       return
     }
   }

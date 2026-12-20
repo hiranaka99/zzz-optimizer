@@ -5,6 +5,7 @@ import {
   applyDiscRules,
   discSchema,
   parseDisc,
+  parseStoredDisc,
   validateDisc,
 } from '@genshin-optimizer/zzz/zood'
 import { ZzzDatabase } from '../Database'
@@ -36,6 +37,22 @@ describe('DiscDataManager', () => {
     lock: false,
     trash: false,
   }
+
+  it('identifies canonical disc JSON and flags any change that breaks optimistic comparisons', () => {
+    const raw = JSON.stringify(disc)
+    expect(parseStoredDisc(raw)).toEqual({ disc, repaired: false })
+    for (const changed of [
+      JSON.stringify({ ...disc, trash: undefined }),
+      JSON.stringify({ ...disc, id: 'legacy' }),
+      JSON.stringify(Object.assign({ lock: false }, disc)),
+      raw.replace('{"key":"atk_","upgrades":1}', '{"upgrades":1,"key":"atk_"}'),
+      raw.replace('"upgrades":1', '"upgrades":1,"extra":false'),
+      raw.replace('"level":3', '"level":3.0'),
+      raw.replace('"lock":false', '"lock":true,"lock":false'),
+      ' ' + raw,
+    ])
+      expect(parseStoredDisc(changed)).toEqual({ disc, repaired: true })
+  })
 
   it('matches the ZOOD schema and disc rules for malformed, fractional and out-of-range values', () => {
     const rows: unknown[] = [
