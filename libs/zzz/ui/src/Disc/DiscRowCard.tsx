@@ -131,11 +131,13 @@ const Card = styled(ZCard, { shouldForwardProp: (key) => key !== 'rarity' })<{
 
 export const DiscRowCard = memo(function DiscRowCard({
   discId,
+  imagePriority,
   onEdit,
   onMove,
   labels,
 }: {
   discId: string
+  imagePriority?: 'high' | 'auto'
   onEdit?: ((id: string) => void) | undefined
   onMove: (discId: string, location: LocationKey) => void
   labels: DiscInventoryLabels
@@ -149,7 +151,13 @@ export const DiscRowCard = memo(function DiscRowCard({
   return (
     <Card bgt="dark" rarity={rarity}>
       <div className="art">
-        <img alt="" src={discDefIcon(setKey)} loading="lazy" decoding="async" />
+        <img
+          alt=""
+          src={discDefIcon(setKey)}
+          loading={imagePriority ? 'eager' : 'lazy'}
+          fetchPriority={imagePriority}
+          decoding="async"
+        />
         <span className="level">
           <span style={visuallyHidden}>{labels.level} </span>
           {level}

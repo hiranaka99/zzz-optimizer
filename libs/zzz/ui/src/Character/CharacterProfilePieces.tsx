@@ -1,5 +1,5 @@
 import { ImgIcon, SqBadge } from '@genshin-optimizer/common/ui'
-import { characterAsset } from '@genshin-optimizer/zzz/assets/characters'
+import { characterPortraits } from '@genshin-optimizer/zzz/assets/characters'
 import {
   rarityDefIcon,
   specialtyDefIcon,
@@ -156,7 +156,7 @@ function CoverArea({
         <LevelBadge level={level} promotion={promotion} />
       </Box>
       <Box
-        src={characterAsset(characterKey, 'full')}
+        src={characterPortraits[characterKey]}
         alt=""
         component="img"
         loading="lazy"

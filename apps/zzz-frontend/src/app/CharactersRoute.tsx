@@ -1,12 +1,8 @@
 import { CharacterLoading } from '@genshin-optimizer/zzz/ui/character-loading'
-import { type ComponentType, lazy, Suspense } from 'react'
+import { Suspense } from 'react'
+import { lazyPage } from './pages'
 
-const PageCharacters = lazy(
-  () =>
-    import('@genshin-optimizer/zzz/page-characters') as unknown as Promise<{
-      default: ComponentType
-    }>
-)
+const PageCharacters = lazyPage('/characters')
 
 export function CharactersRoute() {
   return (

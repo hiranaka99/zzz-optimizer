@@ -9,7 +9,7 @@ import {
   statKeyToFixed,
   toPercent,
 } from '@genshin-optimizer/common/util'
-import { characterAsset } from '@genshin-optimizer/zzz/assets/characters'
+import { characterCircles } from '@genshin-optimizer/zzz/assets/characters'
 import { discDefIcon } from '@genshin-optimizer/zzz/assets/discs'
 import type { DiscRarityKey, DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import {
@@ -103,7 +103,7 @@ export function CompactDiscCard({
                 >
                   {location ? (
                     <ImgIcon
-                      src={characterAsset(location, 'circle')}
+                      src={characterCircles[location]}
                       sx={(theme: Theme) => ({
                         border: `4px solid ${
                           theme.palette[rarityColor[disc.rarity]].main

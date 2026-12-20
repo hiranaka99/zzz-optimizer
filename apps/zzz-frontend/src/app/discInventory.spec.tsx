@@ -146,12 +146,13 @@ it('delays set details, shows localized bonuses and dismisses on click or Escape
   await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull())
 })
 
-it('reserves space for disc and owner images while deferring loading and decoding', () => {
+it('prioritizes the first disc while reserving space for disc and owner images', () => {
   const { container } = render(page(inventory()))
   const images = container.querySelectorAll('img')
-  expect(images.length).toBeGreaterThan(0)
+  const first = screen.getAllByRole('listitem')[0].querySelector('img')!
+  expect(first.getAttribute('loading')).toBe('eager')
+  expect(first.getAttribute('fetchpriority')).toBe('high')
   for (const image of images) {
-    expect(image.getAttribute('loading')).toBe('lazy')
     expect(image.getAttribute('decoding')).toBe('async')
     const { width, height } = getComputedStyle(image)
     expect(width).toMatch(/\d/)
@@ -538,6 +539,9 @@ it('reaches and edits the final W-Engine without mounting the whole inventory', 
       `[aria-posinset="${position}"][aria-setsize="100"]`
     )
   expect(card(1)).toBeTruthy()
+  const art = card(1)!.querySelector('img')!
+  expect(art.getAttribute('loading')).toBe('eager')
+  expect(art.getAttribute('fetchpriority')).toBe('high')
   expect(card(100)).toBeNull()
   const pitch =
     Number.parseFloat(grid.style.gridAutoRows) +

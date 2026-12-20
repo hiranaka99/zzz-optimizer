@@ -498,6 +498,14 @@ async function openOptimize(
   return { database, configId, view }
 }
 
+it('prioritizes the active Agent portrait on Setup', async () => {
+  const { database } = setupAnby({})
+  const { container } = await renderOptimize(database, false)
+  const portrait = container.querySelector('img[fetchpriority="high"]')
+  expect(portrait?.getAttribute('loading')).toBe('eager')
+  expect(portrait?.getAttribute('src')).toContain('/Anby/circle.png')
+})
+
 it('groups Setup sections and Character Mechanics under consecutive heading levels', async () => {
   const { database } = setupAnby({})
   await renderOptimize(database, false)

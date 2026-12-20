@@ -364,18 +364,16 @@ export function DiscInventory({
       ) : (
         <Suspense
           fallback={
-            <Skeleton
-              variant="rectangular"
-              sx={{ width: '100%', height: '100%', minHeight: 5000 }}
-            />
+            <Skeleton variant="rectangular" width="100%" height="60vh" />
           }
         >
           <LocationOptionsProvider>
             <InventoryGrid
               ids={discIds}
               cardHeight={DISC_ROW_CARD_HEIGHT_PX}
-              renderCard={(id) => (
+              renderCard={(id, imagePriority) => (
                 <DiscRowCard
+                  imagePriority={imagePriority}
                   discId={id}
                   labels={labels}
                   onEdit={onEdit}

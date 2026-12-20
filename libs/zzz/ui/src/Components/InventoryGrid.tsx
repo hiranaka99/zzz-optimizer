@@ -28,7 +28,7 @@ export function InventoryGrid({
 }: {
   ids: readonly string[]
   cardHeight: number
-  renderCard: (id: string) => ReactNode
+  renderCard: (id: string, imagePriority?: 'high' | 'auto') => ReactNode
   onCardFocus?: (id: string) => void
   target?: {
     id: string
@@ -202,7 +202,10 @@ export function InventoryGrid({
               gridColumn: 1 + (index % columns),
             }}
           >
-            {renderCard(id)}
+            {renderCard(
+              id,
+              index === 0 ? 'high' : index < 2 * columns ? 'auto' : undefined
+            )}
           </li>
         )
       })}

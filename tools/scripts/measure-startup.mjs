@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readdirSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { build, normalizePath, version } from 'vite'
 
@@ -76,7 +76,7 @@ function report(label, files) {
   return { bytes, gzip }
 }
 // Follow only the route entry, not every dynamic import in that directory.
-// In particular, Home does not request the parser until it has release notes.
+// Home starts the deferred parser in parallel with the release request.
 const routes = new Set()
 const pages = new Map()
 const validation = new Set()
@@ -101,6 +101,35 @@ report('Startup including Characters with saved targets', savedRoster)
 for (const [page, files] of pages)
   if (page !== 'home') report(`After home: ${page}`, files.difference(home))
 if (process.argv.includes('--check')) {
+  const html = output.find((file) => file.fileName === 'index.html').source
+  const font = output.find((file) =>
+    /\/inter-latin-wght-normal-[^/]+\.woff2$/.test(file.fileName)
+  )
+  assert(font, 'Missing Latin Inter variable font')
+  const links = html.match(/<link\b[^>]+>/g)
+  const preload = links.find((link) => link.includes(font.fileName))
+  assert(
+    preload &&
+      ['rel="preload"', 'as="font"', 'type="font/woff2"', 'crossorigin'].every(
+        (attr) => preload.includes(attr)
+      ),
+    'Missing Latin Inter preload'
+  )
+  for (const origin of [
+    'https://api.github.com',
+    'https://act-webstatic.hoyoverse.com',
+  ])
+    assert(
+      links.some(
+        (link) =>
+          link.includes('rel="preconnect"') && link.includes(`href="${origin}"`)
+      ),
+      `Missing preconnect to ${origin}`
+    )
+  assert(
+    !output.some((file) => /\/trap-/.test(file.fileName)),
+    'Unused trap artwork emitted'
+  )
   assert(validation.size, 'Missing deferred validation for saved teams')
   for (const page of [
     'home',
@@ -146,36 +175,85 @@ if (process.argv.includes('--check')) {
     /\/zzz\/(formula\/src\/meta\/(char|wengine)|stats\/src\/mappedStats\/(char|wengine)\/maps)\//,
     'Sheet metadata or stat maps reached team validation or Optimize'
   )
-  // Follow each lazy entry through shared chunks. Team formulas can use
-  // shared parameters in char/team, but only the owner may load a full map.
+  // Rolldown's manual chunks have no single facade. Check actual dynamic
+  // import targets so a per-engine wrapper cannot hide an extra round trip.
+  const dynamic = new Set(
+    [...chunks.values()].flatMap((chunk) => chunk.dynamicImports)
+  )
+  const groups = new Map()
   const sheets = new Set()
+  const stats = JSON.parse(
+    readFileSync('../../libs/zzz/stats/src/wengineStat_gen.json', 'utf8')
+  )
+  const specialty = (key) => stats.wengine[key].type
   for (const chunk of chunks.values()) {
-    if (!chunk.isDynamicEntry) continue
-    const source = normalizePath(chunk.facadeModuleId ?? '')
-    const sheet = source.match(
-      /\/zzz\/(formula(?:-ui)?)\/src\/(?:data\/)?(char|wengine)\/sheets\/(\w+)\.tsx?$/
-    )
-    if (!sheet) continue
-    const [, library, kind, key] = sheet
-    sheets.add(`${library}/${kind}/${key}`)
-    for (const file of staticImports([chunk.fileName])) {
-      for (const id of chunks.get(file).moduleIds) {
-        const path = normalizePath(id)
-        const agent = path.match(
-          /\/zzz\/stats\/Data\/Characters\/(\w+)\.json$/
-        )?.[1]
-        if (agent)
-          assert(kind === 'char' && agent === key, `${source} loads ${id}`)
-        const data =
-          path.match(/\/zzz\/formula\/src\/meta\/(char|wengine)\/(\w+)\//) ??
-          path.match(
-            /\/zzz\/stats\/src\/mappedStats\/(char|wengine)\/maps\/(\w+)\.ts$/
+    for (const moduleId of chunk.moduleIds) {
+      const source = normalizePath(moduleId)
+      const sheet = source.match(
+        /\/zzz\/(formula(?:-ui)?)\/src\/(?:data\/)?(char|wengine)\/sheets\/(\w+)\.tsx?$/
+      )
+      if (!sheet) continue
+      const [, library, kind, key] = sheet
+      assert(
+        dynamic.has(chunk.fileName),
+        `Missing dynamic import for ${source}`
+      )
+      sheets.add(`${library}/${kind}/${key}`)
+      if (library === 'formula' && kind === 'wengine') {
+        const type = specialty(key)
+        assert.equal(
+          groups.get(type) ?? chunk.fileName,
+          chunk.fileName,
+          `Split W-Engine group: ${type}`
+        )
+        groups.set(type, chunk.fileName)
+      } else {
+        assert.equal(
+          normalizePath(chunk.facadeModuleId ?? ''),
+          source,
+          `Shared UI or Agent sheet: ${source}`
+        )
+      }
+      for (const file of staticImports([chunk.fileName])) {
+        for (const id of chunks.get(file).moduleIds) {
+          const path = normalizePath(id)
+          const agent = path.match(
+            /\/zzz\/stats\/Data\/Characters\/(\w+)\.json$/
+          )?.[1]
+          if (agent)
+            assert(kind === 'char' && agent === key, `${source} loads ${id}`)
+          // UI metadata remains per entity. W-Engine stat maps are shared
+          // between a formula group and UI sheets for the same specialty.
+          const meta = path.match(
+            /\/zzz\/formula\/src\/meta\/(char|wengine)\/(\w+)\//
           )
-        if (data)
-          assert(data[1] === kind && data[2] === key, `${source} loads ${id}`)
+          if (meta)
+            assert(meta[1] === kind && meta[2] === key, `${source} loads ${id}`)
+          const data =
+            path.match(
+              /\/zzz\/stats\/src\/mappedStats\/(char|wengine)\/maps\/(\w+)\.ts$/
+            ) ??
+            path.match(
+              /\/zzz\/formula\/src\/data\/(char|wengine)\/sheets\/(\w+)\.ts$/
+            )
+          if (data)
+            assert(
+              data[1] === kind &&
+                (kind === 'char'
+                  ? data[2] === key
+                  : specialty(data[2]) === specialty(key)),
+              `${source} loads ${id}`
+            )
+        }
       }
     }
   }
+  assert.deepEqual(
+    new Set(groups.keys()),
+    new Set(Object.values(stats.wengine).map(({ type }) => type))
+  )
+  assert.equal(new Set(groups.values()).size, groups.size)
+  console.log('Checked W-Engine formula chunks', groups.size)
   for (const kind of ['char', 'wengine']) {
     for (const file of readdirSync(
       `../../libs/zzz/formula/src/data/${kind}/sheets`
@@ -207,6 +285,11 @@ if (process.argv.includes('--check')) {
     pages.get('wengines'),
     /\/zzz\/stats\/src\/(allStat_gen\.json|mappedStats\/char\/)/,
     'Agent stats reached the W-Engine inventory'
+  )
+  checkModules(
+    pages.get('wengines').union(pages.get('discs')),
+    /\/zzz\/assets\/src\/gen\/chars\/(full|select|interknot)\//,
+    'Unrelated Agent artwork reached inventory'
   )
   checkModules(
     savedRoster,

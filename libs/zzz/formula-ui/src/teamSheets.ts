@@ -36,3 +36,14 @@ export function readTeamSheets(
   const pending = loadTeamSheets(characterKeys, wengineKeys)
   if (pending) throw pending
 }
+
+/** The roster's stat rows use the main Agent's authored labels. The other
+ * members and equipment contribute formulas but have no documents here. */
+export function readRosterSheets(
+  characterKeys: readonly CharacterKey[],
+  wengineKeys: readonly WengineKey[]
+) {
+  const main = loadTeamSheets(characterKeys.slice(0, 1), [])
+  const rest = loadFormulaSheets(characterKeys.slice(1), wengineKeys)
+  if (main || rest) throw Promise.all([main, rest])
+}

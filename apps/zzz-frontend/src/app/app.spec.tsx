@@ -69,6 +69,15 @@ describe('App', () => {
     }
   )
 
+  it('reserves viewport space while the initial page loads', () => {
+    const app = render(<App />)
+    const placeholder = screen.getByRole('progressbar')
+    const height = Number.parseFloat(getComputedStyle(placeholder).height)
+    expect(height).toBeGreaterThan(window.innerHeight / 2)
+    expect(height).toBeLessThan(window.innerHeight)
+    app.unmount()
+  })
+
   it('starts on an existing inventory without touching tab detection or running the backup codec', () => {
     const db = new ZzzDatabase(1, new DBLocalStorage(localStorage))
     db.dbMeta.set({ name: 'Existing inventory' })

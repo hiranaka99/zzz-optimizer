@@ -525,8 +525,9 @@ export default function PageWengine() {
             }}
             target={addition.target}
             cardHeight={WENGINE_ROW_CARD_HEIGHT_PX}
-            renderCard={(id) => (
+            renderCard={(id, imagePriority) => (
               <WengineRowCard
+                imagePriority={imagePriority}
                 wengineId={id}
                 labels={labels}
                 onEdit={editWengine}

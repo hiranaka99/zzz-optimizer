@@ -5,8 +5,8 @@ import {
 } from '@genshin-optimizer/common/util'
 import { specialtyDefIcon } from '@genshin-optimizer/zzz/assets/common'
 import {
-  wengineAsset,
   wenginePhaseIcon,
+  wengineThumbnail,
 } from '@genshin-optimizer/zzz/assets/wengines'
 import type {
   LocationKey,
@@ -122,6 +122,7 @@ const Card = styled(ZCard, { shouldForwardProp: (key) => key !== 'rarity' })<{
  */
 export const WengineRowCard = memo(function WengineRowCard({
   wengineId,
+  imagePriority,
   labels,
   onEdit,
   onMove,
@@ -138,6 +139,7 @@ export const WengineRowCard = memo(function WengineRowCard({
     edit: string
   }
   wengineId: string
+  imagePriority?: 'high' | 'auto'
   onEdit?: (id: string) => void
   onMove: (id: string, location: LocationKey) => void
 }) {
@@ -160,8 +162,9 @@ export const WengineRowCard = memo(function WengineRowCard({
       <div className="art">
         <img
           alt=""
-          src={wengineAsset(key, 'icon')}
-          loading="lazy"
+          src={wengineThumbnail(key)}
+          loading={imagePriority ? 'eager' : 'lazy'}
+          fetchPriority={imagePriority}
           decoding="async"
         />
         <span
