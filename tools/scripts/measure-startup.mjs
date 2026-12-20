@@ -163,9 +163,9 @@ if (process.argv.includes('--check')) {
     /\/zzz\/formula\/src\/meta\/(formulaCatalog|(?:.*\/)?conditionals)\.ts$/,
     'Saved formula catalog loaded before validation'
   )
-  // Keep the static entry below the post-#124 baseline (KiB).
-  assert(entrySize.bytes < 951.7 * 1024, 'Startup raw byte budget exceeded')
-  assert(entrySize.gzip < 278.1 * 1024, 'Startup gzip byte budget exceeded')
+  // Exact post-#124 byte counts from docs/zzz-performance.md.
+  assert(entrySize.bytes < 951_679, 'Startup raw byte budget exceeded')
+  assert(entrySize.gzip < 278_111, 'Startup gzip byte budget exceeded')
   const featuresIn = (files) =>
     new Set([...files].flatMap((file) => modulesByFile.get(file)))
   assert.deepEqual(

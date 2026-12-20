@@ -1,12 +1,19 @@
 import { compileTagMapValues } from '@genshin-optimizer/pando/engine'
-import { allCharacterKeys, allWengineKeys } from '@genshin-optimizer/zzz/consts'
+import {
+  allCharacterKeys,
+  allWengineKeys,
+  isDiscSetKey,
+  isWengineKey,
+} from '@genshin-optimizer/zzz/consts'
 import {
   Calculator,
   calculatorForWengines,
   charTagMapNodeEntries,
   conditionalEntries,
+  discTagMapNodeEntries,
   loadFormulaSheets,
   own,
+  ownBuff,
   teamData,
   wengineTagMapNodeEntries,
   withMember,
@@ -129,3 +136,77 @@ it('matches a single catalog after interleaved reverse-order sheet loads', async
   }
   expect(lazy.cache.keys.data.sheet).toBe(before.cache.keys.data.sheet)
 }, 30000)
+
+it('gathers only equipped sheets for each member after loading search candidates', async () => {
+  const squad = ['Anby', ...members] as const
+  await loadFormulaSheets(squad, allWengineKeys)
+  const calc = zzzCalculatorWithEntries([
+    ...teamData(squad),
+    ...squad.flatMap((key) =>
+      withMember(key, ...charTagMapNodeEntries({ ...agent, key }))
+    ),
+    ...withMember(
+      'Anby',
+      ...wengineTagMapNodeEntries(undefined),
+      ...discTagMapNodeEntries(
+        { atk: 15 },
+        { SwingJazz: 1, BranchBladeSong: 2 }
+      )
+    ),
+    ...withMember(
+      'Ben',
+      ...wengineTagMapNodeEntries(engine),
+      ...discTagMapNodeEntries({}, { SwingJazz: 4 })
+    ),
+    ...withMember(
+      'Caesar',
+      ...wengineTagMapNodeEntries({ ...engine, key: 'SteamOven' }),
+      ...discTagMapNodeEntries({}, {})
+    ),
+  ])
+  // Gather includes even disabled entries, unlike the visible formula list.
+  const equipment = (src: (typeof squad)[number]) => {
+    const view = calc.withTag({ src, dst: src })
+    return new Set(
+      [own.base.atk, ownBuff.listing.buffs].flatMap(({ tag }) =>
+        view
+          .gather(tag)
+          .filter(({ meta }) => meta.tag?.src === src)
+          .map(({ meta }) => meta.tag?.sheet)
+          .filter((key) => isDiscSetKey(key) || isWengineKey(key))
+      )
+    )
+  }
+  expect(equipment('Anby')).toEqual(new Set(['BranchBladeSong']))
+  expect(equipment('Ben')).toEqual(new Set([engine.key, 'SwingJazz']))
+  expect(equipment('Caesar')).toEqual(new Set(['SteamOven']))
+  const view = calc.withTag({ src: 'Anby', dst: 'Anby' })
+  expect(view.compute(own.initial.atk).val).toBeCloseTo(
+    view.compute(own.base.atk).val + 15
+  )
+
+  const search = await calculatorForWengines(view, ['SteamOven', engine.key])
+  const engines = (c: typeof view) =>
+    c
+      .gather(own.base.atk.tag)
+      .map(({ meta }) => meta.tag?.sheet)
+      .filter(isWengineKey)
+  expect(engines(search)).toEqual(
+    expect.arrayContaining(['SteamOven', engine.key])
+  )
+  expect(engines(search.withTag({ src: 'Ben', dst: 'Ben' }))).toEqual([
+    engine.key,
+  ])
+  expect(engines(view)).toEqual([])
+  const untagged = await calculatorForWengines(calc, ['SteamOven', engine.key])
+  expect(engines(untagged.withTag(view.cache.tag))).toEqual(engines(search))
+  const sets = search
+    .gather(ownBuff.listing.buffs.tag)
+    .filter(({ meta }) => meta.tag?.src === 'Anby')
+    .map(({ meta }) => meta.tag?.sheet)
+    .filter(isDiscSetKey)
+  expect(sets).toContain('SwingJazz')
+  expect(sets.filter((key) => key === 'BranchBladeSong')).toHaveLength(
+    search.gather(ownBuff.listing.buffs.sheet('BranchBladeSong').tag).length
+  )
+})
