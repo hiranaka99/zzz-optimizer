@@ -18,6 +18,7 @@ import {
 import { STAT_SHEET } from '../../formulaRef'
 import { sheetKeys } from '../../generators/sheetKeys'
 import { stripCalcContextTag } from '../../hit'
+import { buildTargetIndex } from '../../targetIndex'
 import type { GenDescExecutorSchema } from './schema'
 
 export default async function runExecutor(
@@ -159,18 +160,36 @@ export const ${name} = ${JSON.stringify(sheets[key] ?? {})} as const
   }
   // Saved teams can refer to unloaded sheets. Keep validation independent of
   // the lazy UI chunks and avoid repeating the two keys on every entry.
+  const rules: unknown[] = []
+  const ids = new Map<string, number>()
   const conditionalCatalog = objMap(conditionals, (sheet) =>
-    objMap(sheet, ({ sheet: _sheet, name: _name, ...rule }) => rule)
+    objMap(sheet, ({ sheet: _sheet, name: _name, ...rule }) => {
+      const key = JSON.stringify(rule)
+      const id = ids.get(key)
+      if (id !== undefined) return id
+      ids.set(key, rules.length)
+      return rules.push(rule) - 1
+    })
   )
   files[path.join(root, 'conditionalCatalog.ts')] = `
 // WARNING: Generated file, do not modify
+export const conditionalRules = ${JSON.stringify(rules)} as const
 export const conditionalCatalog = ${JSON.stringify(conditionalCatalog)} as const
+`
+  const catalog = compactCatalog(formulaCatalog)
+  const { sheets: _sheets, ...details } = catalog
+  files[path.join(root, 'targetIndex.ts')] = `
+// WARNING: Generated file, do not modify
+import { expandTargetIndex } from '../targetIndex'
+
+export const targetIndex = expandTargetIndex(${JSON.stringify(buildTargetIndex(catalog))})
 `
   files[path.join(root, 'formulaCatalog.ts')] = `
 // WARNING: Generated file, do not modify
 import { expandCatalog } from '../compactCatalog'
+import { targetIndex } from './targetIndex'
 
-export const formulaCatalog = expandCatalog(${JSON.stringify(compactCatalog(formulaCatalog))})
+export const formulaCatalog = expandCatalog({ ...${JSON.stringify(details)}, sheets: targetIndex.sheets })
 `
   await formatAndWriteFiles(files)
 

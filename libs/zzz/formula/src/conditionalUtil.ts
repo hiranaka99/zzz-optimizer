@@ -1,11 +1,8 @@
-import type {
-  IBaseConditionalData,
-  IConditionalData,
-} from '@genshin-optimizer/game-opt/engine'
+import type { IConditionalData } from '@genshin-optimizer/game-opt/engine'
 import type { Sheet } from './data/util'
-import { conditionalCatalog } from './meta/conditionalCatalog'
+import { conditionalCatalog, conditionalRules } from './meta/conditionalCatalog'
 
-const bySheet: Partial<Record<Sheet, Record<string, IBaseConditionalData>>> =
+const bySheet: Partial<Record<Sheet, Record<string, number>>> =
   conditionalCatalog
 
 export function getConditional(
@@ -14,7 +11,7 @@ export function getConditional(
 ): IConditionalData | undefined {
   const rules = bySheet[sheet]
   if (!rules || !Object.hasOwn(rules, name)) return undefined
-  return { sheet, name, ...rules[name] }
+  return { sheet, name, ...conditionalRules[rules[name]] }
 }
 
 export { isSharedConditional } from './persistence'

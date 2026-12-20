@@ -8,7 +8,6 @@ import {
   type FormulaSheet,
   type OverlayInput,
   overlayFields,
-  parseFormulaRef,
   type SpecificDmgTypeKey,
 } from './persistence'
 
@@ -122,30 +121,7 @@ export function lookupFormulaRef(
   return resolveFormulaRef(ref.sheet, ref.name, ref.dim, ref, catalog)
 }
 
-/** Persist sanitizer. LocalStorage / Zod JSON is `unknown` until this returns. */
-export function validateFormulaRef(
-  raw: unknown,
-  catalog: FormulaCatalog = formulaCatalog
-): FormulaRef | undefined {
-  const parsed = parseFormulaRef(raw)
-  if (!parsed) return undefined
-  // These two Armorers originally saved their generic target as Standard DMG.
-  if (
-    (parsed.sheet === 'Claret' || parsed.sheet === 'Sunbringer') &&
-    parsed.name === 'standardDmgInst' &&
-    parsed.dim === 'standardDmg'
-  ) {
-    parsed.name = 'sharpDmgInst'
-    parsed.dim = 'sharpDmg'
-  }
-  return resolveFormulaRef(
-    parsed.sheet,
-    parsed.name,
-    parsed.dim,
-    parsed,
-    catalog
-  )?.ref
-}
+export { validateFormulaRef } from './savedTarget'
 
 export function toTag(
   ref: FormulaRef | undefined,

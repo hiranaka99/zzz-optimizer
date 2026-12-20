@@ -210,6 +210,11 @@ if (process.argv.includes('--check')) {
   )
   checkModules(
     savedRoster,
+    /\/zzz\/formula\/src\/meta\/formulaCatalog\.ts$/,
+    'Saved roster targets loaded calculator tags'
+  )
+  checkModules(
+    savedRoster,
     /\/zzz\/(formula\/src\/calculator\.ts$|stats\/src\/mappedStats\/)/,
     'Eager roster calculator or skill mappings'
   )
@@ -228,7 +233,7 @@ if (process.argv.includes('--check')) {
   )
   checkModules(
     home.union(roster),
-    /\/zzz\/formula\/src\/meta\/(formulaCatalog|conditionalCatalog|(?:.*\/)?conditionals)\.ts$/,
+    /\/zzz\/formula\/src\/meta\/(formulaCatalog|targetIndex|conditionalCatalog|(?:.*\/)?conditionals)\.ts$/,
     'Saved formula catalog loaded before validation'
   )
   // Exact post-#124 byte counts from docs/zzz-performance.md.

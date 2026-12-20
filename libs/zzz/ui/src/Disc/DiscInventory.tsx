@@ -48,7 +48,6 @@ import {
   CommandBar,
   CommandBarCount,
   FilterDrawerButton,
-  FilterPopoverButton,
   InventoryGrid,
 } from '../Components'
 import { DiscFilterPanel, useDiscFilterTotals } from './DiscFilterDisplay'
@@ -56,6 +55,7 @@ import { DiscMainStatMultiAutocomplete } from './DiscMainStatMultiAutocomplete'
 import { DISC_ROW_CARD_HEIGHT_PX, DiscRowCard } from './DiscRowCard'
 import { DiscSetMultiAutocomplete } from './DiscSetMultiAutocomplete'
 import { DiscSetName, useDiscInventoryLabels } from './DiscTrans'
+import { FilterPopoverButton } from './FilterPopoverButton'
 import { SubstatMultiAutocomplete } from './SubstatMultiAutocomplete'
 import { useDiscMove } from './useDiscMove'
 
