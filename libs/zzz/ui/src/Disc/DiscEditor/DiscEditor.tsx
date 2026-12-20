@@ -203,6 +203,7 @@ export function DiscEditorBody({
     queueBusy,
     addCapture,
     uploadFiles,
+    setScanDebug,
     clearQueue,
     clearScannedData,
   } = useHandleScanningQueue((scanned) => setDisc(scanned))
@@ -337,7 +338,7 @@ export function DiscEditorBody({
       : !dirty || window.confirm(t('editor.clearPrompt'))
   const onCloseModal = () => {
     if (!canClearDisc()) return
-    stopScanning()
+    stopCapture()
     onClose()
     clearEditor()
   }
@@ -694,6 +695,7 @@ export function DiscEditorBody({
                   <DiscScanPanel
                     uploadLabel={t('editor.uploadBtn')}
                     onUpload={onUpload}
+                    onDebugChange={setScanDebug}
                     capturePhase={capturePhase}
                     captureDeadlineAt={captureDeadlineAt}
                     onToggleCapture={isCapturing ? stopCapture : startCapture}

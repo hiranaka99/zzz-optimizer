@@ -62,6 +62,10 @@ export async function runEditor(build, run) {
   try {
     const page = await browser.newPage({ locale: 'en-US' })
     page.setDefaultTimeout(20000)
+    const blobWorkers = []
+    page.on('worker', (worker) => {
+      if (worker.url().startsWith('blob:')) blobWorkers.push(worker.url())
+    })
     page.on('pageerror', (error) => {
       console.error(error)
       process.exitCode = 1
@@ -98,10 +102,7 @@ export async function runEditor(build, run) {
       await input.waitFor({ state: 'attached' })
     }
     const close = async () => {
-      await page
-        .locator('.MuiModal-root .MuiCardHeader-action button')
-        .first()
-        .click()
+      await button('Close disc editor').click()
       await input.waitFor({ state: 'detached' })
     }
     const capture = async (path) => {
@@ -115,6 +116,7 @@ export async function runEditor(build, run) {
       await page.evaluate(() => window.tick())
     }
     await run({ page, button, input, open, close, capture, browser })
+    assert.deepEqual(blobWorkers, [], 'Unexpected blob worker URLs')
   } finally {
     await browser.close()
   }
