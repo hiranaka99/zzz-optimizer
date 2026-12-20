@@ -19,6 +19,12 @@ export class DataManager<
   get storageKeys() {
     return this.keys.map((key) => this.toStorageKey(key))
   }
+  serialize(item: CacheValue) {
+    return JSON.stringify(this.deCache(item))
+  }
+  override saveStorageEntry(key: CacheKey, cached: CacheValue) {
+    if (!this.database.isStaging) super.saveStorageEntry(key, cached)
+  }
   override clear() {
     this.database.dbMeta.batchEdits(() => super.clear())
   }
@@ -31,13 +37,18 @@ export class DataManager<
   hydrate(keys: readonly string[]) {
     for (const key of keys) {
       const id = this.toCacheKey(key)
-      hydrateRecord(this.database.storage, key, (value) => {
-        const valid = this.validate(value, id)
-        const cached = valid && this.toCache(valid, id)
-        if (!cached) return undefined
-        this.cache(id, cached)
-        return this.deCache(cached)
-      })
+      hydrateRecord(
+        this.database.storage,
+        key,
+        (value) => {
+          const valid = this.validate(value, id)
+          const cached = valid && this.toCache(valid, id)
+          if (!cached) return undefined
+          this.cache(id, cached)
+          return cached
+        },
+        (cached) => this.serialize(cached)
+      )
     }
   }
   exportZOOD(zood: Partial<IZenlessObjectDescription & IZZZDatabase>) {
@@ -76,17 +87,27 @@ export class EquipmentDataManager<
   // Frozen gear is replaced on edit. Reuse its canonical JSON across full
   // snapshots and slot switches without retaining removed copies.
   protected serialized = new WeakMap<CacheValue, string>()
-  override saveStorage() {
-    const { storage } = this.database
-    for (const id of this.keys) {
-      const item = this.get(id)!
-      let raw = this.serialized.get(item)
-      if (raw === undefined) {
-        raw = JSON.stringify(this.deCache(item))
-        this.serialized.set(item, raw)
-      }
-      storage.setString(this.toStorageKey(id), raw)
+  override serialize(item: CacheValue) {
+    let raw = this.serialized.get(item)
+    if (raw === undefined) {
+      raw = super.serialize(item)
+      this.serialized.set(item, raw)
     }
+    return raw
+  }
+  serializedValue(id: string) {
+    const item = this.get(id)
+    return item && this.serialize(item)
+  }
+  override saveStorageEntry(id: string, cached: CacheValue) {
+    if (!this.database.isStaging)
+      this.database.storage.setString(
+        this.toStorageKey(id),
+        this.serialize(cached)
+      )
+  }
+  override saveStorage() {
+    for (const id of this.keys) this.saveStorageEntry(id, this.get(id)!)
   }
 
   // Check before toCache, which can move the previous occupant or change a

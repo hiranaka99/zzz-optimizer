@@ -6,23 +6,25 @@ import type {
   IZenlessObjectDescription,
   IZZZDatabase,
 } from '../../Interfaces'
+import { zzzSource } from '../../Interfaces'
 import type { ZzzDatabase } from '../Database'
 import { EquipmentDataManager } from '../DataManager'
 import type { ImportResult } from '../exim'
+import {
+  type DiscBucket,
+  discGroup,
+  indexDiscCandidates,
+  matches,
+  sameGroup,
+  statMask,
+} from './discMatching'
 import { prioritizeLocation } from './prioritizeLocation'
 
-export function discGroup({
-  setKey,
-  slotKey,
-  rarity,
-  mainStatKey,
-}: Pick<IDisc, 'setKey' | 'slotKey' | 'rarity' | 'mainStatKey'>) {
-  return `${setKey}:${slotKey}:${rarity}:${mainStatKey}`
-}
+export { discGroup } from './discMatching'
 
 export function discStatsChanged(old: IDisc, disc: IDisc) {
   return (
-    discGroup(old) !== discGroup(disc) ||
+    !sameGroup(old, disc) ||
     old.level !== disc.level ||
     old.substats.length !== disc.substats.length ||
     old.substats.some(
@@ -80,23 +82,6 @@ function groupCopies(discs: readonly ICachedDisc[]) {
   return [...groups.values()]
 }
 
-// Keep IDs in inventory order and look up the current disc when matching.
-// Each scan owns its buckets, so consuming IDs never changes the inventory.
-function indexDiscCandidates(discs: readonly ICachedDisc[]) {
-  const buckets = new Map<string, Set<string>>()
-  function candidatesFor(disc: IDisc) {
-    const key = discGroup(disc)
-    let ids = buckets.get(key)
-    if (!ids) {
-      ids = new Set()
-      buckets.set(key, ids)
-    }
-    return ids
-  }
-  for (const disc of discs) candidatesFor(disc).add(disc.id)
-  return candidatesFor
-}
-
 export class DiscDataManager extends EquipmentDataManager<
   'discs',
   ICachedDisc,
@@ -106,26 +91,27 @@ export class DiscDataManager extends EquipmentDataManager<
     super(database, 'discs')
   }
   private copyIds: readonly (readonly string[])[] | undefined
-  private editorCandidates: ReturnType<typeof indexDiscCandidates> | undefined
+  // Previews share the index until an ID or stat changes. Locations and
+  // flags are always read from the current manager.
+  private candidates: { buckets?: Map<string, DiscBucket> } = {}
+  private get buckets() {
+    return (this.candidates.buckets ??= indexDiscCandidates(this.values))
+  }
   get duplicateCopyIds() {
     return (this.copyIds ??= groupCopies(this.values))
   }
   protected override cache(id: string, disc: ICachedDisc) {
     const old = this.get(id)
-    if (this.editorCandidates) {
-      // Rebuild lazily if a key moves into the middle of a bucket.
-      if (old ? discGroup(old) !== discGroup(disc) : /^\d+$/.test(id))
-        this.editorCandidates = undefined
-      else if (!old) this.editorCandidates(disc).add(id)
-    }
-    if (this.copyIds && (!old || discStatsChanged(old, disc)))
+    if (!old || discStatsChanged(old, disc)) {
+      this.candidates = {}
       this.copyIds = undefined
+    }
     super.cache(id, disc)
   }
   override copyFrom(source: this) {
     super.copyFrom(source)
     this.copyIds = undefined
-    this.editorCandidates = undefined
+    this.candidates = source.candidates
   }
   override hydrate(keys: readonly string[]) {
     const { storage } = this.database
@@ -162,7 +148,7 @@ export class DiscDataManager extends EquipmentDataManager<
   private attach(newDisc: ICachedDisc) {
     const { id } = newDisc
     const oldDisc = super.get(id)
-    if (oldDisc && discGroup(oldDisc) !== discGroup(newDisc))
+    if (oldDisc && !sameGroup(oldDisc, newDisc))
       this.database.liveImport.forget(id)
     if (newDisc.location !== oldDisc?.location) {
       const slotKey = newDisc.slotKey
@@ -237,7 +223,7 @@ export class DiscDataManager extends EquipmentDataManager<
     if (!this.database.canEditInventory()) return
     const old = this.get(key)
     if (!this.merging && old) this.database.generatedBuildList.removeDisc(key)
-    if (old) this.editorCandidates?.(old).delete(key)
+    if (old) this.candidates = {}
     this.copyIds = undefined
     const disc = super.remove(key, notify)
     if (disc)
@@ -249,18 +235,26 @@ export class DiscDataManager extends EquipmentDataManager<
     zood: IZenlessObjectDescription & IZZZDatabase,
     result: ImportResult
   ) {
-    this.prepareImport(zood.discs)(this, result)
+    this.prepareImport(zood.discs, zood.source === zzzSource)(this, result)
   }
-  prepareImport(rows: IDisc[] | undefined) {
+  prepareImport(rows: IDisc[] | undefined, native: boolean) {
     // Only valid rows can signal a full inventory or supply equipment.
     const discs = Array.isArray(rows) ? rows : []
     const valid: { disc: IDisc; id?: string }[] = []
     const invalid: IDisc[] = []
     for (const row of discs) {
       const disc = this.validate(row)
+      // Scanner IDs can conflict with native duplicate resolution.
       if (disc)
-        valid.push({ disc: deepFreeze(disc, 3), id: (row as ICachedDisc).id })
-      else invalid.push(row)
+        valid.push({
+          disc: deepFreeze(disc, 3),
+          id: native ? (row as ICachedDisc).id : undefined,
+        })
+      else {
+        const copy = structuredClone(row)
+        if (!native) delete (copy as { id?: string })?.id
+        invalid.push(copy)
+      }
     }
     return (target: DiscDataManager, result: ImportResult) => {
       result.discs.import = valid.length + invalid.length
@@ -300,9 +294,8 @@ export class DiscDataManager extends EquipmentDataManager<
       changedIds.set(original, to)
     }
 
-    const candidatesFor = result.ignoreDups
-      ? undefined
-      : indexDiscCandidates(this.values)
+    const buckets = result.ignoreDups ? undefined : new Map(this.buckets)
+    const tails = new Map<string[], number>()
     const hasEquipment = valid.some(({ disc }) => disc.location)
     const importOrder = new Set<string>()
     let reused = false
@@ -310,30 +303,14 @@ export class DiscDataManager extends EquipmentDataManager<
       let importDisc = disc
       let importId = id
       let matchedId: string | undefined
-      if (candidatesFor) {
-        const candidates = candidatesFor(disc)
-        // Native exports usually retain the ID, which wins over every other
-        // candidate even when there are many identical copies.
-        const exact =
-          id && candidates.has(id) ? this.findDups(disc, [id]) : undefined
-        const { duplicated, upgraded } =
-          exact && (exact.duplicated.length || exact.upgraded.length)
-            ? exact
-            : this.findDups(disc, candidates)
-        if (duplicated[0] || upgraded[0]) {
-          // Favor upgrades with the same location, else use 1st dupe
-          const [match, isUpgrade] =
-            hasEquipment &&
-            disc.location &&
-            upgraded[0]?.location === disc.location
-              ? [upgraded[0], true]
-              : duplicated[0]
-                ? [duplicated[0], false]
-                : [upgraded[0], true]
+      const bucket = buckets?.get(discGroup(disc))
+      if (bucket) {
+        const match = this.importMatch(disc, id, bucket, unmatched, tails)
+        if (match) {
+          const isUpgrade = match.level < disc.level
           isUpgrade
             ? result.discs.upgraded.push(disc)
             : result.discs.unchanged.push(disc)
-          candidates.delete(match.id)
           matchedId = match.id
           unmatched.delete(match.id)
 
@@ -375,9 +352,13 @@ export class DiscDataManager extends EquipmentDataManager<
             moveReference(importId, newId)
             if (unmatched.delete(importId)) {
               unmatched.add(newId)
-              const candidates = candidatesFor?.(displaced)
-              candidates?.delete(importId)
-              candidates?.add(newId)
+              // Moving a copy appends it to this group in the current
+              // import only. Other previews retain the original ordering.
+              if (buckets) {
+                const key = discGroup(displaced)
+                const group = buckets.get(key)!
+                buckets.set(key, group.withMovedCopy(this.get(newId)!))
+              }
             }
           }
         }
@@ -415,7 +396,7 @@ export class DiscDataManager extends EquipmentDataManager<
       for (const key of order) sorted[key] = this.data[key]
       this.data = sorted
       this.copyIds = undefined
-      this.editorCandidates = undefined
+      this.candidates = {}
       this.cachedKeys = this.cachedValues = this.cachedEntries = undefined
       this.notifyStore()
       return
@@ -445,70 +426,119 @@ export class DiscDataManager extends EquipmentDataManager<
     return groups
   }
 
+  private importMatch(
+    disc: IDisc,
+    id: string | undefined,
+    bucket: DiscBucket,
+    unmatched: Set<string>,
+    tails: Map<string[], number>
+  ) {
+    // Native IDs win, followed by the sole occupant at the requested
+    // location (even an upgrade there beats an unrelated duplicate).
+    const preferred = (key: string | undefined) => {
+      if (!key || !unmatched.has(key)) return
+      const mask = bucket.ids.get(key)?.mask
+      if (mask === undefined) return
+      const candidate = this.get(key)!
+      if (matches(disc, candidate, statMask(disc), mask)) return candidate
+      return undefined
+    }
+    const native = id && preferred(id)
+    if (native) return native
+    if (disc.location) {
+      const equipped = preferred(
+        this.database.chars.get(disc.location)?.equippedDiscs[disc.slotKey]
+      )
+      if (equipped) return equipped
+    }
+    const copies = bucket.copies(disc)
+    if (copies) {
+      if (copies.length) {
+        // Unassigned copies are consumed newest-first. Skip a consumed
+        // suffix just once even for a file with thousands of identical rows.
+        if (!disc.location && copies.length > 1) {
+          let i = tails.get(copies) ?? copies.length - 1
+          while (i >= 0 && !unmatched.has(copies[i])) i--
+          tails.set(copies, i)
+          for (; i >= 0; i--) {
+            if (!unmatched.has(copies[i])) continue
+            const candidate = this.get(copies[i])!
+            if (!candidate.location) return candidate
+          }
+        }
+        for (const key of copies) if (unmatched.has(key)) return this.get(key)
+      }
+      if (bucket.minLevel >= disc.level) return
+    }
+    const { duplicated, upgraded } = this.groupMatches(
+      disc,
+      bucket,
+      copies,
+      unmatched
+    )
+    return duplicated[0] ?? upgraded[0]
+  }
+
+  private groupMatches(
+    disc: IDisc,
+    bucket: DiscBucket,
+    copies: string[] | undefined,
+    unmatched?: Set<string>
+  ) {
+    const duplicated: ICachedDisc[] = []
+    const upgraded: ICachedDisc[] = []
+    const mask = statMask(disc)
+    if (copies) {
+      for (const id of copies)
+        if (!unmatched || unmatched.has(id)) duplicated.push(this.get(id)!)
+    }
+    if (!copies || bucket.minLevel < disc.level) {
+      for (const [id, { mask: other, disc: original }] of bucket.ids) {
+        if (copies && original.level >= disc.level) continue
+        if (!matches(disc, original, mask, other)) continue
+        if (unmatched && !unmatched.has(id)) continue
+        const candidate = this.get(id)!
+        if (candidate.level === disc.level) duplicated.push(candidate)
+        else upgraded.push(candidate)
+      }
+    }
+    return {
+      duplicated: prioritizeLocation(duplicated, disc.location),
+      upgraded: prioritizeLocation(upgraded, disc.location),
+    }
+  }
+
   findDups(
     editorDisc: IDisc,
     idList?: Iterable<string>
   ): { duplicated: ICachedDisc[]; upgraded: ICachedDisc[] } {
-    const { level = 0, substats = [] } = editorDisc
-    const group = idList && discGroup(editorDisc)
-    const ids =
-      idList ??
-      (this.editorCandidates ??= indexDiscCandidates(this.values))(editorDisc)
-
-    const candidates: ICachedDisc[] = []
-    for (const id of ids) {
+    // The editor can start matching before a level or substats are entered.
+    if (editorDisc.level === undefined || editorDisc.substats === undefined)
+      editorDisc = {
+        ...editorDisc,
+        level: editorDisc.level ?? 0,
+        substats: editorDisc.substats ?? [],
+      }
+    if (!idList) {
+      const bucket = this.buckets.get(discGroup(editorDisc))
+      return bucket
+        ? this.groupMatches(editorDisc, bucket, bucket.copies(editorDisc))
+        : { duplicated: [], upgraded: [] }
+    }
+    const duplicated: ICachedDisc[] = []
+    const upgraded: ICachedDisc[] = []
+    const mask = statMask(editorDisc)
+    for (const id of idList) {
       const candidate = this.get(id)
       if (
-        candidate &&
-        (!idList || discGroup(candidate) === group) &&
-        level >= candidate.level &&
-        substats.every(
-          (substat, i) =>
-            !candidate.substats[i]?.key || // Candidate doesn't have anything on this slot
-            (substat.key === candidate.substats[i]?.key && // Or editor simply has better substat
-              substat.upgrades >= candidate.substats[i]?.upgrades)
-        )
+        !candidate ||
+        !sameGroup(editorDisc, candidate) ||
+        !matches(editorDisc, candidate, mask, statMask(candidate))
       )
-        candidates.push(candidate)
+        continue
+      if (candidate.level === editorDisc.level) duplicated.push(candidate)
+      else upgraded.push(candidate)
     }
-
-    // Strictly upgraded disc
-    const upgraded = candidates.filter(
-      (candidate) =>
-        level > candidate.level &&
-        (Math.floor(level / 3) === Math.floor(candidate.level / 3) // Check for extra rolls
-          ? substats.every(
-              (
-                substat,
-                i // Has no extra roll
-              ) =>
-                substat.key === candidate.substats[i]?.key &&
-                substat.upgrades === candidate.substats[i]?.upgrades
-            )
-          : substats.some(
-              (
-                substat,
-                i // Has extra rolls
-              ) =>
-                candidate.substats[i]?.key
-                  ? substat.upgrades > candidate.substats[i]?.upgrades // Extra roll to existing substat
-                  : substat.key // Extra roll to new substat
-            ))
-    )
-    // Strictly duplicated disc
-    const duplicated = candidates.filter(
-      (candidate) =>
-        level === candidate.level &&
-        substats.every(
-          (substat, i) =>
-            substat.key === candidate.substats[i]?.key &&
-            candidate.substats.some(
-              (candidateSubstat) =>
-                substat.key === candidateSubstat.key && // Or same slot
-                substat.upgrades === candidateSubstat.upgrades
-            )
-        )
-    )
     return {
       duplicated: prioritizeLocation(duplicated, editorDisc.location),
       upgraded: prioritizeLocation(upgraded, editorDisc.location),

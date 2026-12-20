@@ -212,6 +212,34 @@ describe('DiscDataManager', () => {
     expect(discs.duplicateCopyIds).toEqual([])
   })
 
+  it('retains the roll match from a repeated key beyond a partial scanner row', () => {
+    discs.set('legacy', {
+      ...disc,
+      substats: [
+        { key: 'crit_', upgrades: 1 },
+        { key: 'def_', upgrades: 1 },
+        { key: 'crit_', upgrades: 2 },
+      ],
+    })
+    const partial: IDisc = {
+      ...disc,
+      substats: [{ key: 'crit_', upgrades: 2 }],
+    }
+    expect(discs.findDups(partial).duplicated).toEqual([discs.get('legacy')])
+  })
+
+  it('matches a partially filled editor row before level or substats are entered', () => {
+    discs.set('base', { ...disc, level: 0 })
+    discs.set('higher', disc)
+    const partial: Partial<IDisc> = { ...disc }
+    delete partial.level
+    delete partial.substats
+    expect(discs.findDups(partial as IDisc)).toEqual({
+      duplicated: [discs.get('base')],
+      upgraded: [],
+    })
+  })
+
   it('matches the current editor bucket after changes, ID moves and inventory replacement', () => {
     const matches = () => discs.findDups(disc).duplicated.map((copy) => copy.id)
     discs.set('first', { ...disc, setKey: 'SwingJazz' })

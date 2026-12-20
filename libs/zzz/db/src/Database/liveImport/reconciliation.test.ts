@@ -122,6 +122,18 @@ it('matches upgrades and identical copies automatically, then tracks the linked 
   })
 })
 
+it('breaks automatic match ties by ID independent of the system locale', () => {
+  const db = new ZzzDatabase(1, new SandboxStorage())
+  for (const id of ['zzz_wengine_a', 'zzz_wengine_Z'])
+    db.wengines.set(id, { ...engine, lock: false })
+  const review = db.liveImport.preview(snapshot, 'auto')
+  if (typeof review === 'string') throw Error(review)
+  expect(review.wengines.map((row) => row.decision)).toEqual([
+    { kind: 'match', localId: 'zzz_wengine_Z' },
+    { kind: 'match', localId: 'zzz_wengine_a' },
+  ])
+})
+
 it('matches Housekeeper to its closest phase and reserves the two unchanged copies', () => {
   const db = new ZzzDatabase(1, new SandboxStorage())
   const housekeeper = {
@@ -506,9 +518,9 @@ it('restores manual equipment edits from the same sequence without replaying fla
 it('rolls back a storage failure without publishing a partial upgrade, removal or cursor', () => {
   class LimitedStorage extends SandboxStorage {
     remaining = Number.POSITIVE_INFINITY
-    override set(key: string, value: unknown) {
+    override setString(key: string, value: string) {
       if (--this.remaining === 0) throw new Error('Storage full')
-      super.set(key, value)
+      super.setString(key, value)
     }
   }
   const storage = new LimitedStorage()
@@ -519,7 +531,7 @@ it('rolls back a storage failure without publishing a partial upgrade, removal o
   db.discs.followAny(() => observed.push(db.wengines.size))
   const snapshots: number[] = []
   db.discs.followStore(() => snapshots.push(db.discs.values.length))
-  storage.remaining = 3
+  storage.remaining = 2
   expect(db.liveImport.apply(next)).toBe('failed')
   expect(observed).toEqual([])
   expect(db.exportZOOD()).toEqual(before)

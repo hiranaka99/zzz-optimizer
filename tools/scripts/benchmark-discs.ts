@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { SandboxStorage } from '@genshin-optimizer/common/database'
 import { filterFunction } from '@genshin-optimizer/common/util'
+import { allDiscSetKeys } from '@genshin-optimizer/zzz/consts'
 import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { randomDevDisc } from '@genshin-optimizer/zzz/db/devData'
 import {
@@ -8,9 +9,10 @@ import {
   initialDiscFilterOption,
 } from '@genshin-optimizer/zzz/util'
 
-function measure(fn: () => void) {
+function measure(fn: () => void, setup?: () => void) {
   const ms = []
   for (let i = -2; i < 7; i++) {
+    setup?.()
     const start = performance.now()
     fn()
     if (i >= 0) ms.push(performance.now() - start)
@@ -63,20 +65,44 @@ function benchmarkImport(db: ZzzDatabase) {
     assert.equal(importResult.discs.unchanged.length, db.discs.keys.length)
     assert.deepEqual(importedDatabase.exportZOOD().discs, discs)
   }
+  // An editor query or a previous upload may already have built the
+  // inventory index. Also time the first upload after a fresh hydration.
+  let fresh: ZzzDatabase
   return {
+    coldInitialPreviewMs:
+      typeof db.previewZOOD === 'function'
+        ? measure(
+            () => fresh.previewZOOD(JSON.parse(file), false, false),
+            () => {
+              fresh = new ZzzDatabase(db.dbIndex, db.storage)
+            }
+          )
+        : undefined,
     initialPreviewMs: measure(() => preview(false)),
     keepMissingToggleMs: measure(() => preview(true)),
   }
 }
 
-for (const count of [500, 1000, 2000, 4000]) {
+for (const count of [500, 1000, 2000, 4000, 8500]) {
   const db = new ZzzDatabase(1, new SandboxStorage())
+  const dense = new ZzzDatabase(1, new SandboxStorage())
   const random = Math.random
   let seed = 42
   Math.random = () =>
     (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
   try {
     for (let i = 0; i < count; i++) db.discs.new(randomDevDisc())
+    // Keep 500 distinct signatures per Slot 1 bucket. This exercises the
+    // common scanner case without ambiguous IDs in the export comparison.
+    const seen = new Set<string>()
+    while (dense.discs.size < count) {
+      const disc = randomDevDisc('1')
+      disc.setKey = allDiscSetKeys[Math.floor(dense.discs.size / 500)]
+      const signature = JSON.stringify(disc)
+      if (seen.has(signature)) continue
+      seen.add(signature)
+      dense.discs.new(disc)
+    }
   } finally {
     Math.random = random
   }
@@ -118,5 +144,6 @@ for (const count of [500, 1000, 2000, 4000]) {
     editor100Ms,
     filterMs: measure(filter),
     ...benchmarkImport(db),
+    dense: benchmarkImport(dense),
   })
 }

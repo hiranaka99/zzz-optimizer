@@ -57,6 +57,10 @@ function gearManager(db: ZzzDatabase, remote: string) {
   return remote.startsWith('disc:') ? db.discs : db.wengines
 }
 
+function compareId(a: string, b: string) {
+  return a < b ? -1 : a > b ? 1 : 0
+}
+
 // Only needed when linking. After that, the game copy ID owns its local ID.
 // Reserve exact copies before matching upgrades, so a phase 5 engine doesn't
 // take the only phase 1 copy needed by a second, unchanged engine.
@@ -74,7 +78,7 @@ function autoMatch(
       a.candidates.length - b.candidates.length ||
       Number(!!items.get(b.id)!.location) -
         Number(!!items.get(a.id)!.location) ||
-      a.id.localeCompare(b.id)
+      compareId(a.id, b.id)
   )
   const used = new Set<string>()
   for (const exact of [true, false]) {
@@ -107,7 +111,7 @@ function autoMatch(
             ? local.modification - best.modification || local.phase - best.phase
             : 0) ||
           Number(protectedIds.has(id)) - Number(protectedIds.has(best.id)) ||
-          best.id.localeCompare(id)
+          compareId(best.id, id)
         if (preference > 0) best = local
       }
       if (best) {

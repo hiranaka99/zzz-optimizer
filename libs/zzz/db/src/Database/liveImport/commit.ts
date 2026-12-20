@@ -20,6 +20,7 @@ export function commitInventory(
   publish: () => void
 ) {
   const notify: (() => void)[] = []
+  const records = new Map<string, string | undefined>()
   const writes = new Map<string, unknown>()
   const expected = new Map<string, string | undefined>()
   function collect<K extends string, D extends string, V extends S, S>(
@@ -31,8 +32,8 @@ export function commitInventory(
       const after = next.get(id)
       if (before === after) continue
       const key = current.toStorageKey(id)
-      expected.set(key, before && JSON.stringify(current.deCache(before)))
-      writes.set(key, after ? next.deCache(after) : undefined)
+      expected.set(key, before && current.serialize(before))
+      records.set(key, after && next.serialize(after))
       notify.push(() => {
         current.trigger(
           id,
@@ -65,18 +66,26 @@ export function commitInventory(
     for (const [key, raw] of expected)
       if (storage.getString(key) !== raw) return 'stale'
     if (replay && !notify.length) return 'duplicate'
-    function write(key: string, value: unknown, old: string | undefined) {
-      if (value === undefined) storage.remove(key)
-      else storage.set(key, value)
+    function remember(key: string, old: string | undefined) {
       undo.push(() =>
         old === undefined ? storage.remove(key) : storage.setString(key, old)
       )
+    }
+    function write(key: string, value: unknown, old: string | undefined) {
+      if (value === undefined) storage.remove(key)
+      else storage.set(key, value)
+      remember(key, old)
     }
     if (backup !== undefined) {
       const key = backupKey(db.dbIndex)
       write(key, backup, storage.getString(key))
     }
     withSlotAccount(storage, db.dbIndex, link.accountId, () => {
+      for (const [key, raw] of records) {
+        if (raw === undefined) storage.remove(key)
+        else storage.setString(key, raw)
+        remember(key, expected.get(key))
+      }
       for (const [key, value] of writes) write(key, value, expected.get(key))
     })
   } catch {

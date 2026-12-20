@@ -54,11 +54,13 @@ export function migrateZOOD(
       }
 
       const discs = zood.discs
-      if (discs) {
-        discs
-          .filter((disc) => (disc?.location as string) === oldKey)
-          .forEach((disc) => (disc.location = newKey))
-      }
+      if (
+        Array.isArray(discs) &&
+        discs.some((disc) => disc?.location === oldKey)
+      )
+        zood.discs = discs.map((disc) =>
+          disc?.location === oldKey ? { ...disc, location: newKey } : disc
+        )
 
       const weng = zood['wengines'] as IWengine[]
       if (weng) {
