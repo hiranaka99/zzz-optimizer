@@ -674,7 +674,14 @@ async function checkWorkspace(browser) {
       .getByText(/Build 1:/)
       .first()
       .waitFor()
-    console.log('Picker, W-Engine previews and background search passed')
+    // The roster editor resolves the same saved target outside Optimize.
+    await page.goto(`${root}#/characters`)
+    await page.getByRole('button', { name: /Anby/ }).click()
+    await page.getByRole('button', { name: 'Delete Character' }).waitFor()
+    await page.getByRole('button', { name: 'Done', exact: true }).click()
+    console.log(
+      'Picker, W-Engine previews, background search and roster editor passed'
+    )
   } finally {
     await page.context().close()
   }

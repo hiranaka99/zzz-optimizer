@@ -1,5 +1,9 @@
-import { getTeamFrame0, type Team } from '@genshin-optimizer/zzz/db'
-import { useCharacterContext, useTeamSlice } from '@genshin-optimizer/zzz/db-ui'
+import {
+  getMainCharacterKey,
+  getTeamFrame0,
+  type Team,
+} from '@genshin-optimizer/zzz/db'
+import { useTeamSlice } from '@genshin-optimizer/zzz/db-ui'
 import { lookupFormulaRef, sameFormula } from '@genshin-optimizer/zzz/formula'
 import { createContext, type ReactNode, useContext, useMemo } from 'react'
 import { dimReadForDisplay } from '../catalogListing'
@@ -10,9 +14,11 @@ const frameTarget = (team: Team) => getTeamFrame0(team).ref
 
 /** Keep the saved identity, but only offer a search tag for a live dimension. */
 function useFrameTarget(team: Team) {
-  const character = useCharacterContext()
   const raw = useTeamSlice(team, frameTarget)
-  const { rows } = useCharCatalogRows(character?.key, useZzzCalcContext())
+  const { rows } = useCharCatalogRows(
+    getMainCharacterKey(team),
+    useZzzCalcContext()
+  )
   return useMemo(() => {
     const looked = lookupFormulaRef(raw)
     const row =
