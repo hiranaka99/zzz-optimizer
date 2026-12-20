@@ -84,8 +84,12 @@ test('only dense slot indices cross the worker boundary and original IDs break t
   const [worker] = Worker.mock.instances
   worker.report()
   expect(worker.commands).toMatchObject([
-    { ty: 'init', candidates: [[{ id: 0 }, { id: 1 }], [{ id: 0 }]] },
-    { ty: 'add', works: [{ ids: [[1, 0], [0]] }] },
+    {
+      ty: 'init',
+      candidates: [[{ id: 0 }, { id: 1 }], [{ id: 0 }]],
+      slotLists: [[[1, 0]], [[0]]],
+    },
+    { ty: 'add', works: [{ ids: [0, 0] }] },
   ])
   worker.report({
     computed: 2,

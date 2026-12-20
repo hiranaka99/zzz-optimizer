@@ -396,12 +396,31 @@ function ZOUploadAction({
   const { databases, setDatabase, database: active } = useDatabaseContext()
   const database = databases[index]
   const { t } = useTranslation('page_settings')
-  const replaceDB = useCallback(() => {
-    if (!importedDatabase || !database.replaceWith(importedDatabase, active))
-      return
-    setDatabase(index, importedDatabase)
-    reset()
-  }, [active, database, index, importedDatabase, reset, setDatabase])
+  const [saving, setSaving] = useState(false)
+  const pending = useRef<AbortController | null>(null)
+  useEffect(() => () => pending.current?.abort(), [importedDatabase])
+  const replaceDB = useCallback(async () => {
+    if (!importedDatabase) return
+    const controller = new AbortController()
+    pending.current = controller
+    setSaving(true)
+    try {
+      if (
+        !(await database.replaceWith(
+          importedDatabase,
+          active,
+          controller.signal
+        ))
+      )
+        return
+      setDatabase(index, importedDatabase)
+      reset()
+    } catch {
+      alert(t('liveImport.failed'))
+    } finally {
+      setSaving(false)
+    }
+  }, [active, database, index, importedDatabase, reset, setDatabase, t])
 
   return (
     <>
@@ -409,7 +428,7 @@ function ZOUploadAction({
       <CardContent sx={{ py: 1 }}>
         <Button
           color={importedDatabase ? 'success' : 'error'}
-          disabled={!importedDatabase}
+          disabled={!importedDatabase || saving}
           onClick={replaceDB}
           startIcon={<UploadFileIcon />}
         >

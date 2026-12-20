@@ -1,5 +1,6 @@
 import { range } from '@genshin-optimizer/common/util'
 import {
+  type ComponentType,
   type ReactNode,
   useEffectEvent,
   useLayoutEffect,
@@ -9,6 +10,9 @@ import {
 } from 'react'
 import { flushSync } from 'react-dom'
 import { COMMAND_BAR_BOTTOM } from './CommandBar'
+import { InventorySurface } from './InventorySurface'
+
+export { InventorySurface }
 
 const gap = 8
 const minWidth = 300
@@ -19,16 +23,18 @@ function commandBarInset(item: Element) {
 }
 
 // Keep the full scroll range, but only mount cards near the viewport.
-export function InventoryGrid({
-  ids,
+export function InventoryGrid<Item extends { id: string }>({
+  items,
   cardHeight,
   renderCard,
+  tooltip,
   onCardFocus,
   target,
 }: {
-  ids: readonly string[]
+  items: readonly Item[]
   cardHeight: number
-  renderCard: (id: string) => ReactNode
+  tooltip: ComponentType<{ id: string }>
+  renderCard: (item: Item) => ReactNode
   onCardFocus?: (id: string) => void
   target?: {
     id: string
@@ -45,8 +51,8 @@ export function InventoryGrid({
   const targetRow = useRef<HTMLLIElement>(null)
   const anchorId = target?.reveal ? target.id : focusedId
   const focused = useMemo(
-    () => (anchorId ? ids.indexOf(anchorId) : -1),
-    [ids, anchorId]
+    () => (anchorId ? items.findIndex((item) => item.id === anchorId) : -1),
+    [items, anchorId]
   )
 
   const viewport = useRef({ top: 0, height: 0 })
@@ -158,54 +164,57 @@ export function InventoryGrid({
   }, [columns, rows, target])
 
   const first = rows.first * columns
-  const end = Math.min(rows.end * columns, ids.length)
+  const end = Math.min(rows.end * columns, items.length)
   const indices = range(first, end - 1)
   // Preserve the last focus target (including while the editor is open)
   // and its Tab / Shift+Tab neighbors if the user scrolls away.
   if (focused >= 0) {
     for (let i = focused - 1; i <= focused + 1; i++) {
-      if (i >= 0 && i < ids.length && (i < first || i >= end)) indices.push(i)
+      if (i >= 0 && i < items.length && (i < first || i >= end)) indices.push(i)
     }
     indices.sort((a, b) => a - b)
   }
-  const rowCount = Math.ceil(ids.length / columns)
+  const rowCount = Math.ceil(items.length / columns)
   return (
-    <ul
-      ref={grid}
-      style={{
-        display: 'grid',
-        listStyle: 'none',
-        margin: 0,
-        padding: 0,
-        overflowAnchor: 'none',
-        gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
-        gridAutoRows: cardHeight,
-        height: Math.max(0, rowCount * pitch - gap),
-        gap,
-      }}
-    >
-      {indices.map((index) => {
-        const id = ids[index]
-        return (
-          <li
-            key={id}
-            ref={id === target?.id ? targetRow : undefined}
-            onFocus={() => {
-              setFocusedId(id)
-              onCardFocus?.(id)
-            }}
-            aria-posinset={index + 1}
-            aria-setsize={ids.length}
-            style={{
-              scrollMarginTop: COMMAND_BAR_BOTTOM,
-              gridRow: 1 + Math.floor(index / columns),
-              gridColumn: 1 + (index % columns),
-            }}
-          >
-            {renderCard(id)}
-          </li>
-        )
-      })}
-    </ul>
+    <InventorySurface tooltip={tooltip}>
+      <ul
+        ref={grid}
+        style={{
+          display: 'grid',
+          listStyle: 'none',
+          margin: 0,
+          padding: 0,
+          overflowAnchor: 'none',
+          gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
+          gridAutoRows: cardHeight,
+          height: Math.max(0, rowCount * pitch - gap),
+          gap,
+        }}
+      >
+        {indices.map((index) => {
+          const item = items[index]
+          const { id } = item
+          return (
+            <li
+              key={id}
+              ref={id === target?.id ? targetRow : undefined}
+              onFocus={() => {
+                setFocusedId(id)
+                onCardFocus?.(id)
+              }}
+              aria-posinset={index + 1}
+              aria-setsize={items.length}
+              style={{
+                scrollMarginTop: COMMAND_BAR_BOTTOM,
+                gridRow: 1 + Math.floor(index / columns),
+                gridColumn: 1 + (index % columns),
+              }}
+            >
+              {renderCard(item)}
+            </li>
+          )
+        })}
+      </ul>
+    </InventorySurface>
   )
 }

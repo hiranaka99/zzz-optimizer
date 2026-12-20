@@ -484,7 +484,7 @@ describe('bulk edits', () => {
 })
 
 describe('Drive Disc import previews', () => {
-  it('restores the remaining inventory if one rollback write fails', () => {
+  it('restores the remaining inventory if one rollback write fails', async () => {
     const storage = createTestSandboxStorage()
     const active = new ZzzDatabase(1, storage)
     const first = active.discs.new(disc)
@@ -498,11 +498,13 @@ describe('Drive Disc import previews', () => {
         throw new Error('write failed')
       write(key, value)
     })
-    expect(() => active.replaceWith(preview)).toThrow()
+    await expect(active.replaceWith(preview)).rejects.toThrow(
+      'Database rollback failed'
+    )
     expect(storage.getString(first)).toBe(before)
   })
 
-  it('replaces only changed records and preserves reordered copies across reload and backup', () => {
+  it('replaces only changed records and preserves reordered copies across reload and backup', async () => {
     const storage = createTestSandboxStorage()
     const active = new ZzzDatabase(1, storage)
     const first = active.discs.new({ ...disc, location: 'Anby' })
@@ -522,7 +524,7 @@ describe('Drive Disc import previews', () => {
     const expected = preview.exportZOOD()
     const writes = vi.spyOn(storage, 'setString')
     const removals = vi.spyOn(storage, 'remove')
-    expect(active.replaceWith(preview)).toBe(true)
+    expect(await active.replaceWith(preview)).toBe(true)
     expect(removals.mock.calls).toEqual([[removed]])
     expect(writes.mock.calls.map(([key]) => key)).not.toContain(first)
     expect(writes.mock.calls.map(([key]) => key)).not.toContain(second)
@@ -568,7 +570,7 @@ describe('Drive Disc import previews', () => {
     expect(db.discs.size).toBe(0)
   })
 
-  it('round-trips an unchanged match, upgrade, collision and invalid row under every import option', () => {
+  it('round-trips an unchanged match, upgrade, collision and invalid row under every import option', async () => {
     for (const keep of [false, true])
       for (const ignore of [false, true]) {
         const storage = createTestSandboxStorage()
@@ -598,7 +600,7 @@ describe('Drive Disc import previews', () => {
         expect(preview.discs.keys).toHaveLength(ignore ? 6 : keep ? 4 : 3)
         expect(preview.discs.size).toBe(preview.discs.keys.length)
         const expected = preview.exportZOOD()
-        db.replaceWith(preview)
+        await db.replaceWith(preview)
         const reloaded = new ZzzDatabase(1, storage)
         expect(reloaded.exportZOOD()).toEqual(expected)
         expect(reloaded.chars.get('Anby')?.equippedDiscs['4']).toBe(equipped)
@@ -716,7 +718,7 @@ describe('Drive Disc import previews', () => {
     }
   })
 
-  it('ignores equipment on an invalid row when a valid scan omits locations', () => {
+  it('ignores equipment on an invalid row when a valid scan omits locations', async () => {
     const storage = createTestSandboxStorage()
     const active = new ZzzDatabase(1, storage)
     const equipped = active.discs.new({ ...disc, location: 'Anby' })
@@ -747,7 +749,7 @@ describe('Drive Disc import previews', () => {
       unchanged: [disc],
       remove: [{ id: spare }],
     })
-    active.replaceWith(importedDatabase)
+    await active.replaceWith(importedDatabase)
     for (const db of [importedDatabase, new ZzzDatabase(1, storage)]) {
       expect(db.discs.keys).toEqual([equipped])
       expect(db.discs.get(equipped)?.location).toBe('Anby')
@@ -811,7 +813,7 @@ describe('Drive Disc import previews', () => {
     }
   })
 
-  it('keeps equipped copies and saved builds through a collision, a later upgrade, confirmation and re-import', () => {
+  it('keeps equipped copies and saved builds through a collision, a later upgrade, confirmation and re-import', async () => {
     const storage = createTestSandboxStorage()
     const active = new ZzzDatabase(1, storage)
     const anby = active.discs.new({ ...disc, location: 'Anby' })
@@ -865,7 +867,7 @@ describe('Drive Disc import previews', () => {
     }
     checkCopies(importedDatabase)
     const expected = normalizeForComparison(importedDatabase.exportZOOD())
-    active.replaceWith(importedDatabase)
+    await active.replaceWith(importedDatabase)
     const reloaded = new ZzzDatabase(1, storage)
     checkCopies(reloaded)
     expect(normalizeForComparison(reloaded.exportZOOD())).toEqual(expected)

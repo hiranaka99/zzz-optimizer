@@ -1,15 +1,15 @@
 import type { GeneralAutocompleteOption } from '@genshin-optimizer/common/ui'
 import { GeneralAutocomplete } from '@genshin-optimizer/common/ui'
+import { characterAsset } from '@genshin-optimizer/zzz/assets/characters'
 import type { CharacterKey, DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
 import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
-import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown'
 import BusinessCenterIcon from '@mui/icons-material/BusinessCenter'
 import type { AutocompleteProps, TextFieldProps } from '@mui/material'
 import { Box, styled, Typography } from '@mui/material'
 import {
+  type ComponentPropsWithoutRef,
   createContext,
-  type ReactNode,
   useContext,
   useMemo,
   useState,
@@ -38,7 +38,34 @@ function useLocationOptions() {
   )
 }
 
-export function LocationOptionsProvider({ children }: { children: ReactNode }) {
+const LocationRoot = styled('div')(({ theme }) => ({
+  display: 'contents',
+  '& .idle-location': {
+    display: 'flex',
+    alignItems: 'center',
+    height: 40,
+    padding: '0 6px 0 10px',
+    border: `1px solid ${theme.palette.divider}`,
+    borderRadius: theme.shape.borderRadius,
+    cursor: 'text',
+    '&:hover': { borderColor: theme.palette.text.primary },
+    '& input': {
+      background: 'none',
+      color: 'inherit',
+      border: 0,
+      minWidth: 0,
+      flex: 1,
+      font: 'inherit',
+      paddingLeft: 6,
+      textOverflow: 'ellipsis',
+    },
+    '& > img, & > svg': { width: '1.5em', height: '1.5em', flexShrink: 0 },
+  },
+}))
+
+export function LocationOptionsProvider(
+  props: ComponentPropsWithoutRef<'div'>
+) {
   const options = useLocationOptions()
   const value = useMemo(
     () => ({
@@ -47,7 +74,11 @@ export function LocationOptionsProvider({ children }: { children: ReactNode }) {
     }),
     [options]
   )
-  return <LocationOptions value={value}>{children}</LocationOptions>
+  return (
+    <LocationOptions value={value}>
+      <LocationRoot {...props} />
+    </LocationOptions>
+  )
 }
 
 function toImg(key: CharacterKey | '') {
@@ -159,26 +190,27 @@ function LocationInput({
   )
 }
 
-const IdleLocation = styled('div')(({ theme }) => ({
-  display: 'flex',
-  alignItems: 'center',
-  height: 40,
-  padding: '0 6px 0 10px',
-  border: `1px solid ${theme.palette.divider}`,
-  borderRadius: theme.shape.borderRadius,
-  cursor: 'text',
-  '&:hover': { borderColor: theme.palette.text.primary },
-  '& input': {
-    background: 'none',
-    color: 'inherit',
-    border: 0,
-    minWidth: 0,
-    flex: 1,
-    font: 'inherit',
-    paddingLeft: 6,
-    textOverflow: 'ellipsis',
-  },
-}))
+// Material Icons paths, shared across every idle row.
+const inventoryIcon = (
+  <svg
+    aria-hidden="true"
+    focusable="false"
+    fill="currentColor"
+    viewBox="0 0 24 24"
+  >
+    <path d="M10 16v-1H3.01L3 19c0 1.11.89 2 2 2h14c1.11 0 2-.89 2-2v-4h-7v1zm10-9h-4.01V5l-2-2h-4l-2 2v2H4c-1.1 0-2 .9-2 2v3c0 1.11.89 2 2 2h6v-2h4v2h6c1.1 0 2-.9 2-2V9c0-1.1-.9-2-2-2m-6 0h-4V5h4z" />
+  </svg>
+)
+const arrowIcon = (
+  <svg
+    aria-hidden="true"
+    focusable="false"
+    fill="currentColor"
+    viewBox="0 0 24 24"
+  >
+    <path d="m7 10 5 5 5-5z" />
+  </svg>
+)
 
 function InventoryLocation({
   labels,
@@ -203,14 +235,24 @@ function InventoryLocation({
   }
   const { locKey } = props
   return (
-    <IdleLocation
+    <label
+      className="idle-location"
       onMouseDown={(event) => {
         if (event.button !== 0 || props.disabled) return
         event.preventDefault()
         setActive('pointer')
       }}
     >
-      {toImg(locKey)}
+      {locKey ? (
+        <img
+          alt=""
+          src={characterAsset(locKey, 'circle')}
+          loading="lazy"
+          decoding="async"
+        />
+      ) : (
+        inventoryIcon
+      )}
       <input
         role="combobox"
         disabled={props.disabled}
@@ -221,7 +263,7 @@ function InventoryLocation({
         value={labels.get(locKey) ?? ''}
         onFocus={() => setActive('keyboard')}
       />
-      <ArrowDropDownIcon />
-    </IdleLocation>
+      {arrowIcon}
+    </label>
   )
 }

@@ -2,7 +2,7 @@ import type { Candidate, NumTagFree } from '@genshin-optimizer/pando/engine'
 import { prune } from '@genshin-optimizer/pando/engine'
 import type { BuildResult, CandidateGroup, Progress, Work } from './common.js'
 import { buildCount, buildOrder, minKeep } from './common.js'
-import { prepareDispatch, type QueuedWork } from './dispatch.js'
+import { prepareDispatch, type DispatchWork } from './dispatch.js'
 import { prepareGroups } from './grouped.js'
 import type { Command, Response } from './workerHandle.js'
 import { acquireWorker, releaseWorker } from './workerPool.js'
@@ -44,11 +44,11 @@ export class Solver<ID extends string | number> {
   info = new Map<Worker, WorkerInfo>()
   private readonly idleWorkers = new Set<Worker>()
   private readonly graphs: NumTagFree[][] = []
-  private works: QueuedWork[] = []
+  private works: DispatchWork[] = []
   private deferred: {
     count: number
     upperBound: number
-    expand: (cutoff: number) => QueuedWork[]
+    expand: (cutoff: number) => DispatchWork[]
   }[] = []
   private next = 0
   private nextDeferred = 0
@@ -80,6 +80,7 @@ export class Solver<ID extends string | number> {
       candidates: original,
       works,
       deferred,
+      deferredLists,
       total,
     } = cfg.filter || cfg.firstSlotGroups
       ? prepareGroups(
@@ -136,10 +137,11 @@ export class Solver<ID extends string | number> {
 
     const workerCount = Math.min(numWorkers, parallelism)
     this.starting = workerCount
-    const { candidates, graphs, makeQueue } = prepareDispatch(
+    const { candidates, graphs, slotLists, makeQueue } = prepareDispatch(
       original,
       progress.remaining,
-      workerCount
+      workerCount,
+      deferredLists
     )
     this.graphs = graphs
     this.works = makeQueue(works)
@@ -179,6 +181,7 @@ export class Solver<ID extends string | number> {
           nodes,
           minimum,
           candidates,
+          slotLists,
           topN,
           preserveArithmetic,
         })
@@ -220,7 +223,7 @@ export class Solver<ID extends string | number> {
     }
   }
 
-  private distribute(works: QueuedWork[]) {
+  private distribute(works: DispatchWork[]) {
     // Multiple donors can respond before an idle worker finishes its share.
     this.works = this.works.slice(this.next).concat(works)
     this.next = 0
@@ -259,7 +262,7 @@ export class Solver<ID extends string | number> {
     // Keep the entire first wave small even if a warm worker finishes
     // more than one assignment before a cold peer's first reply.
     const limit = this.starting ? (this.info.size > 1 ? 1 : 8) : 256
-    const giving: QueuedWork[] = []
+    const giving: DispatchWork[] = []
     let count = 0
     while (this.next < this.works.length && giving.length < limit) {
       const work = this.works[this.next]
@@ -381,6 +384,7 @@ function prepareUnrestricted<ID>(
     candidates,
     works,
     deferred: [],
+    deferredLists: undefined,
     total: buildCount(cfg.candidates),
   }
 }

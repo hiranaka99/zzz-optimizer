@@ -6,4 +6,4 @@ export {
   prune,
 } from './prune'
 export { coversLookup, integerIndex, RangePlan } from './ranges'
-export { simplify } from './simplify'
+export { deduplicate, simplify } from './simplify'

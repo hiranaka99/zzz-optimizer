@@ -14,6 +14,7 @@ import {
   subscript,
   sum,
   sumfrac,
+  tag,
 } from './construction'
 import type { AnyTagFree, NumTagFree } from './transform'
 import { compile, compileDiff, detach, mapBottomUp } from './transform'
@@ -81,6 +82,28 @@ describe('optimization', () => {
       (tag) => (tag['q'] === '0' ? tag : undefined)
     )
     expect(compile(roots, 'q', 1)([{ 0: 4 }])).toEqual([14, 7, 12])
+    expect(roots[0].x[1]).toBe(roots[1])
+  })
+
+  test('detach preserves shared arithmetic within each tag context', () => {
+    const calc = new Calculator(
+      compileTagMapKeys([
+        { category: 'q', values: new Set(['0']) },
+        { category: 'src', values: new Set(['a', 'b']) },
+      ])
+    )
+    const gain = prod(2, read0)
+    const roots = detach(
+      [
+        tag(sum(gain, gain), { src: 'a' }),
+        tag(gain, { src: 'a' }),
+        tag(gain, { src: 'b' }),
+      ],
+      calc,
+      (t) => ({ q: t['src']! })
+    )
+    expect(compile(roots, 'q', 1)([{ a: 3, b: 5 }])).toEqual([12, 6, 10])
+    expect(roots[0].x[0]).toBe(roots[1])
     expect(roots[0].x[1]).toBe(roots[1])
   })
 

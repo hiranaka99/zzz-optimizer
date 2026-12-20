@@ -9,7 +9,7 @@ export * from './icons/TwitchIcon'
 
 export const iconInlineProps: SvgIconProps = {
   fontSize: 'inherit',
-  sx: {
+  style: {
     verticalAlign: '-10%',
   },
 } as const
