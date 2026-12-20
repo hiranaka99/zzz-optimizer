@@ -37,11 +37,11 @@ export function buildOrder<ID>(candidates: { id: ID }[][]) {
 }
 /** Eligible IDs in candidate slot order. Groups may share slot lists. */
 export type CandidateGroup<ID> = readonly (readonly ID[])[]
-export interface Work {
-  /** Shared within a dispatch batch. Stolen work can use the global graph. */
+export interface Work<ID = Candidate['id']> {
+  /** Optional graph shared by groups with the same specialization. */
   nodes?: NumTagFree[]
-  upperBound?: number
-  ids: CandidateGroup<Candidate['id']>
+  upperBound?: number | undefined
+  ids: CandidateGroup<ID>
   count: number // # of possible builds
 }
 
