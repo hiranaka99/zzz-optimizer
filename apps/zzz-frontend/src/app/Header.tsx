@@ -31,6 +31,12 @@ import type { JSX, ReactElement, ReactNode } from 'react'
 import { Suspense, useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link as RouterLink, useMatch } from 'react-router-dom'
+import { prefetchRoute } from './pages'
+
+function prefetchEvents(path: string) {
+  const prefetch = () => prefetchRoute(path)
+  return { onPointerEnter: prefetch, onFocus: prefetch }
+}
 
 type ITab = {
   i18Key: string
@@ -107,8 +113,11 @@ function useHeaderHeightVar() {
   return useCallback((node: HTMLElement | null) => {
     if (!node) return
     const root = document.documentElement
-    const update = () =>
-      root.style.setProperty('--zo-header-h', `${node.offsetHeight}px`)
+    const update = () => {
+      const height = `${node.offsetHeight}px`
+      if (root.style.getPropertyValue('--zo-header-h') !== height)
+        root.style.setProperty('--zo-header-h', height)
+    }
     update()
     const observer = new ResizeObserver(update)
     observer.observe(node)
@@ -186,6 +195,7 @@ function DesktopHeader({
           component={RouterLink}
           nativeButton={false}
           to="/"
+          {...prefetchEvents('/')}
           label={
             <Box
               sx={{
@@ -221,6 +231,7 @@ function DesktopHeader({
               component={RouterLink}
               nativeButton={false}
               to={to}
+              {...prefetchEvents(to)}
               icon={tooltipIcon as ReactElement<any>}
               iconPosition="start"
               label={
@@ -315,6 +326,7 @@ function MobileHeader({
               component={RouterLink}
               nativeButton={false}
               to={'/'}
+              {...prefetchEvents('/')}
               onClick={handleDrawerToggle}
               label={
                 'Zenless Optimizer'
@@ -328,6 +340,7 @@ function MobileHeader({
                 component={RouterLink}
                 nativeButton={false}
                 to={to}
+                {...prefetchEvents(to)}
                 onClick={handleDrawerToggle}
                 icon={icon as ReactElement<any>}
                 iconPosition="start"
@@ -357,6 +370,7 @@ function MobileHeader({
             component={RouterLink}
             nativeButton={false}
             to="/"
+            {...prefetchEvents('/')}
           >
             <Typography variant="h6" noWrap component="div" sx={{ px: 1 }}>
               {t('pageTitle')}

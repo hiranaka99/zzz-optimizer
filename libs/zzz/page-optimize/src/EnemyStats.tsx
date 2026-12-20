@@ -17,7 +17,7 @@ import {
 import {
   useCharacterContext,
   useDatabaseContext,
-  useTeam,
+  useTeamSlice,
 } from '@genshin-optimizer/zzz/db-ui'
 import type { Attribute, Tag } from '@genshin-optimizer/zzz/formula'
 import * as enemyMeta from '@genshin-optimizer/zzz/formula/meta/common/enemy'
@@ -38,9 +38,15 @@ import { useCallback } from 'react'
 export function EnemyStatsSection() {
   const { database } = useDatabaseContext()
   const { key: characterKey } = useCharacterContext()!
-  const team = useTeam(characterKey)!
-  const { enemyLvl, enemyDef, enemyStunMultiplier } = team
-  const { enemyStats } = getTeamFrame0(team)
+  const { enemyLvl, enemyDef, enemyStunMultiplier, enemyStats } = useTeamSlice(
+    characterKey,
+    (team) => ({
+      enemyLvl: team.enemyLvl,
+      enemyDef: team.enemyDef,
+      enemyStunMultiplier: team.enemyStunMultiplier,
+      enemyStats: getTeamFrame0(team).enemyStats,
+    })
+  )!
   const frameIndex = 0
 
   const setStat = useCallback(

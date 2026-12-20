@@ -13,7 +13,7 @@ import {
   TagFieldDisplay,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import {
-  characterAsset,
+  characterInterknot,
   factionDefIcon,
   specialtyDefIcon,
 } from '@genshin-optimizer/zzz/assets'
@@ -24,7 +24,7 @@ import {
   useDatabaseContext,
   useDiscSets,
   useDiscs,
-  useTeam,
+  useTeamSlice,
   useWengine,
 } from '@genshin-optimizer/zzz/db-ui'
 import { isSharedConditional, type Tag } from '@genshin-optimizer/zzz/formula'
@@ -62,7 +62,9 @@ const EXTRA_TEAMMATE_SLOTS = [1, 2] as const
 export function TeammatesSection() {
   const { database } = useDatabaseContext()
   const { key: mainCharacterKey } = useCharacterContext()!
-  const team = useTeam(mainCharacterKey)!
+  const teammates = useTeamSlice(mainCharacterKey, (team) =>
+    team.teammates.map((mate) => mate.characterKey)
+  )!
   const [pickingSlot, setPickingSlot] = useState<1 | 2>()
   const setTeammate = useCallback(
     (teammateKey: CharacterKey | null, slot: 1 | 2) => {
@@ -99,7 +101,7 @@ export function TeammatesSection() {
         <TeammateSlotColumn
           key={slot}
           slot={slot}
-          teammateKey={team.teammates[slot]?.characterKey}
+          teammateKey={teammates[slot]}
           mainCharacterKey={mainCharacterKey}
           onPick={setPickingSlot}
         />
@@ -377,7 +379,7 @@ function TeammateIconCard({ children }: { children?: React.ReactNode }) {
 function teammateProfileIcons(charKey: CharacterKey) {
   const { specialty, faction } = getCharacterMeta(charKey) ?? {}
   return [
-    characterAsset(charKey, 'interknot'),
+    characterInterknot[charKey],
     specialtyDefIcon(specialty),
     factionDefIcon(faction),
   ]

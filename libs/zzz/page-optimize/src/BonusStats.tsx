@@ -24,7 +24,7 @@ import {
 import {
   useCharacterContext,
   useDatabaseContext,
-  useTeam,
+  useTeamSlice,
 } from '@genshin-optimizer/zzz/db-ui'
 import type { Attribute, Tag } from '@genshin-optimizer/zzz/formula'
 import { qtMap, TagDisplay } from '@genshin-optimizer/zzz/formula-ui'
@@ -51,8 +51,9 @@ export function BonusStatsSection() {
   const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()
   const { key: characterKey } = useCharacterContext()!
-  const team = useTeam(characterKey)!
-  const bonusStats = team.frames[0]?.bonusStats ?? stableArr<TeamBonusStat>()
+  const bonusStats =
+    useTeamSlice(characterKey, (team) => team.frames[0]?.bonusStats) ??
+    stableArr<TeamBonusStat>()
   const charMetaDesc = useDataManagerBase(
     database.charMeta,
     characterKey

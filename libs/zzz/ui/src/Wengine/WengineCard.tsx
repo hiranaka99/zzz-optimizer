@@ -50,7 +50,6 @@ export const WengineCard = memo(function WengineCard({
   onEdit,
   onClick,
 }: {
-  key: string
   wengineId: string
   onEdit?: (id: string) => void
   onClick?: (id: string) => void
@@ -58,6 +57,10 @@ export const WengineCard = memo(function WengineCard({
   const { database } = useDatabaseContext()
   const wengine = useWengine(wengineId)
   const onEditCB = useCallback(() => onEdit?.(wengineId), [wengineId, onEdit])
+  const onClickCB = useCallback(
+    () => onClick?.(wengineId),
+    [wengineId, onClick]
+  )
   const setLocation = useCallback(
     (location: LocationKey) => database.wengines.set(wengineId, { location }),
     [database.wengines, wengineId]
@@ -66,9 +69,9 @@ export const WengineCard = memo(function WengineCard({
   return (
     <WengineCardObj
       wengine={wengine}
-      onEdit={onEditCB}
+      onEdit={onEdit && onEditCB}
       setLocation={setLocation}
-      onClick={onClick && (() => onClick(wengineId))}
+      onClick={onClick && onClickCB}
     />
   )
 })
@@ -88,7 +91,7 @@ export function WengineCardObj({
   const { t } = useTranslation(['page_wengine', 'wengineNames_gen'])
   const wrapperFunc = useCallback(
     (children: ReactNode) => (
-      <CardActionArea onClick={() => onClick?.()}>{children}</CardActionArea>
+      <CardActionArea onClick={onClick}>{children}</CardActionArea>
     ),
     [onClick]
   )
@@ -257,7 +260,11 @@ export function WengineCardObj({
         >
           <Box sx={{ flexGrow: 1 }}>
             {setLocation ? (
-              <LocationAutocomplete locKey={location} setLocKey={setLocation} />
+              <LocationAutocomplete
+                aria-label={t('card.owner', { name, level, phase })}
+                locKey={location}
+                setLocKey={setLocation}
+              />
             ) : (
               <LocationName location={location} />
             )}
@@ -277,7 +284,7 @@ export function WengineCardObj({
                 placement="top"
                 arrow
               >
-                <Button color="info" size="small" onClick={() => onEdit()}>
+                <Button color="info" size="small" onClick={onEdit}>
                   <Edit />
                 </Button>
               </BootstrapTooltip>

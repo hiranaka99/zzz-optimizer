@@ -16,45 +16,20 @@ import {
   StyledEngineProvider,
   ThemeProvider,
 } from '@mui/material'
-import type { ComponentType } from 'react'
-import { lazy, Suspense } from 'react'
+import { Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 import { HashRouter, Route, Routes, useLocation } from 'react-router-dom'
 import '../styles.scss'
 import { CharactersRoute } from './CharactersRoute'
 import Footer from './Footer'
 import Header from './Header'
+import { lazyPage } from './pages'
 
-const PageHome = lazy(
-  () =>
-    import('@genshin-optimizer/zzz/page-home') as unknown as Promise<{
-      default: ComponentType
-    }>
-)
-const PageDiscs = lazy(
-  () =>
-    import('@genshin-optimizer/zzz/page-discs') as unknown as Promise<{
-      default: ComponentType<any>
-    }>
-)
-const PageOptimize = lazy(
-  () =>
-    import('@genshin-optimizer/zzz/page-optimize') as unknown as Promise<{
-      default: ComponentType<any>
-    }>
-)
-const PageWengines = lazy(
-  () =>
-    import('@genshin-optimizer/zzz/page-wengines') as unknown as Promise<{
-      default: ComponentType<any>
-    }>
-)
-const PageSettings = lazy(
-  () =>
-    import('@genshin-optimizer/zzz/page-settings') as unknown as Promise<{
-      default: ComponentType<any>
-    }>
-)
+const PageHome = lazyPage('/')
+const PageDiscs = lazyPage('/discs')
+const PageOptimize = lazyPage('/optimize')
+const PageWengines = lazyPage('/wengines')
+const PageSettings = lazyPage('/settings')
 
 if (process.env.NODE_ENV === 'development')
   void import('@genshin-optimizer/pando/engine').then(({ setDebugMode }) =>
@@ -81,7 +56,7 @@ export default function App() {
 }
 
 function InventoryNotice() {
-  const { t } = useTranslation('page_settings')
+  const { t } = useTranslation('ui')
   return (
     <Alert severity="info" sx={{ mb: 1 }}>
       {t('liveImport.lockedInventory')}
@@ -90,6 +65,7 @@ function InventoryNotice() {
 }
 
 function Content() {
+  const { t } = useTranslation('ui')
   const { database } = useDatabaseContext()
   const locked = useInventoryLocked()
   const { pathname } = useLocation()
@@ -116,8 +92,11 @@ function Content() {
           <Suspense
             fallback={
               <Skeleton
+                role="progressbar"
+                aria-label={t('pageTitle')}
                 variant="rectangular"
-                sx={{ width: '100%', height: '100%' }}
+                width="100%"
+                height="65vh"
               />
             }
           >

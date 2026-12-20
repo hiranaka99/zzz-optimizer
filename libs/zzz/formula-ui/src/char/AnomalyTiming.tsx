@@ -7,9 +7,6 @@ import { st } from '../sheetTranslate'
 
 export function AnomalyTiming() {
   const { anomTimePassed, vortexWindsweptFirst } = anomalyMeta.conditionals
-  const windsweptSeconds = useZzzCalcContext()?.compute(
-    squadWindsweptDuration
-  ).val
   return (
     <Stack spacing={1}>
       {/* biome-ignore lint/a11y/noLabelWithoutControl: ConditionalsDisplay renders the slider input inside this label. */}
@@ -32,16 +29,20 @@ export function AnomalyTiming() {
           label: st('anomalyTiming.windsweptFirst'),
         }}
       />
-      {windsweptSeconds !== undefined && (
-        <Typography variant="body2" sx={{ px: { xs: 2, sm: 0 } }}>
-          {st('anomalyTiming.windsweptDuration', {
-            seconds: windsweptSeconds,
-          })}
-        </Typography>
-      )}
+      <WindsweptDuration />
       <Typography variant="body2" sx={{ px: { xs: 2, sm: 0 } }}>
         {st('anomalyTiming.explanation')}
       </Typography>
     </Stack>
+  )
+}
+
+function WindsweptDuration() {
+  const seconds = useZzzCalcContext()?.compute(squadWindsweptDuration).val
+  if (seconds === undefined) return null
+  return (
+    <Typography variant="body2" sx={{ px: { xs: 2, sm: 0 } }}>
+      {st('anomalyTiming.windsweptDuration', { seconds })}
+    </Typography>
   )
 }

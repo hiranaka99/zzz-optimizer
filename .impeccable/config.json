@@ -8,6 +8,12 @@
         "value": "inter",
         "createdAt": "2026-12-11T22:32:45.912Z",
         "reason": "Agent: apps/zzz-frontend/DESIGN.md explicitly requires self-hosted Inter throughout the app. All four generated profiling stylesheets are byte-identical to the ac705c483 baseline."
+      },
+      {
+        "rule": "design-system-font",
+        "value": "inter variable",
+        "createdAt": "2026-12-20T09:43:20.445Z",
+        "reason": "Issue #362 specifies the existing Inter Variable family in libs/zzz/theme/src/Theme.tsx:98 for base CSS."
       }
     ]
   }

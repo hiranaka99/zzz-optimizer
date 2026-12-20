@@ -201,7 +201,9 @@ export function DiscEditorBody({
     scanningNum,
     queueTotal,
     queueBusy,
+    hasUploads,
     addCapture,
+    warmOcr,
     uploadFiles,
     setScanDebug,
     clearQueue,
@@ -292,7 +294,7 @@ export function DiscEditorBody({
     isCapturing,
     scheduleCycleTimer,
     startCapture: startGameCapture,
-    stopCapture: stopGameCapture,
+    stopCapture,
   } = useGameCapture({
     onShow,
     onCapture: addCapture,
@@ -306,18 +308,22 @@ export function DiscEditorBody({
     }
   }, [capturePhase, queueBusy, scheduleCycleTimer, captureReady])
 
-  const stopCapture = useCallback(() => {
-    stopGameCapture()
-  }, [stopGameCapture])
-
   const stopScanning = useCallback(() => {
     stopCapture()
     clearQueue()
   }, [stopCapture, clearQueue])
 
+  useEffect(() => {
+    if (!allowUpload) return
+    warmOcr()
+    window.addEventListener('pagehide', stopScanning)
+    return () => window.removeEventListener('pagehide', stopScanning)
+  }, [allowUpload, warmOcr, stopScanning])
+
   const startCapture = useCallback(async () => {
+    warmOcr()
     await startGameCapture()
-  }, [startGameCapture])
+  }, [startGameCapture, warmOcr])
 
   const setSubstat = useCallback(
     (index: number, substat?: ISubstat) => {
@@ -698,7 +704,13 @@ export function DiscEditorBody({
                     onDebugChange={setScanDebug}
                     capturePhase={capturePhase}
                     captureDeadlineAt={captureDeadlineAt}
-                    onToggleCapture={isCapturing ? stopCapture : startCapture}
+                    onToggleCapture={
+                      !isCapturing
+                        ? startCapture
+                        : hasUploads
+                          ? stopCapture
+                          : stopScanning
+                    }
                     {...(scannedData && { preview: scannedData })}
                     queueTotal={queueTotal}
                     processedNum={processedNum}

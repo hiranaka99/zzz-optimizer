@@ -12,7 +12,7 @@ import {
   OptConfigProvider,
   useCharacterContext,
   useDatabaseContext,
-  useTeam,
+  useTeamSlice,
 } from '@genshin-optimizer/zzz/db-ui'
 import { calculatorForWengines } from '@genshin-optimizer/zzz/formula'
 import {
@@ -81,10 +81,13 @@ type OptimizeProps = {
 
 export function Optimize(props: OptimizeProps) {
   const { key: characterKey } = useCharacterContext()!
-  const team = useTeam(characterKey)!
   const { database } = useDatabaseContext()
-  const mate = team.teammates.find((t) => t.characterKey === characterKey)
-  const optConfigId = mate?.optConfigId
+  const [runStatus, setRunStatus] = useState<RunStatus>('idle')
+  const optConfigId = useTeamSlice(
+    characterKey,
+    (team) =>
+      team.teammates.find((t) => t.characterKey === characterKey)?.optConfigId
+  )
 
   useEffect(() => {
     if (optConfigId) return
@@ -101,7 +104,15 @@ export function Optimize(props: OptimizeProps) {
   if (!optConfigId) return null
   return (
     <OptConfigProvider optConfigId={optConfigId}>
-      <OptimizeWrapper {...props} />
+      {/* Keep the worker, progress and input invalidation live during a search. */}
+      <TabContent active={props.active || runStatus === 'running'}>
+        <OptimizeWrapper
+          buildsHeading={props.buildsHeading}
+          targetRef={props.targetRef}
+          runStatus={runStatus}
+          setRunStatus={setRunStatus}
+        />
+      </TabContent>
     </OptConfigProvider>
   )
 }
@@ -147,7 +158,15 @@ function useDiscSearchKey(discs: readonly ICachedDisc[]) {
   return discs
 }
 
-function OptimizeWrapper({ active, buildsHeading, targetRef }: OptimizeProps) {
+function OptimizeWrapper({
+  buildsHeading,
+  targetRef,
+  runStatus,
+  setRunStatus,
+}: Omit<OptimizeProps, 'active'> & {
+  runStatus: RunStatus
+  setRunStatus: (status: RunStatus) => void
+}) {
   const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()
   const calc = useZzzCalcContext()
@@ -190,7 +209,6 @@ function OptimizeWrapper({ active, buildsHeading, targetRef }: OptimizeProps) {
   const missingInput =
     !target || !calc || !filteredWengines.length || !!missingSlots.length
 
-  const [runStatus, setRunStatus] = useState<RunStatus>('idle')
   const optimizing = runStatus === 'running'
   const failure = runStatus === 'idle' || optimizing ? undefined : runStatus
 
@@ -320,13 +338,14 @@ function OptimizeWrapper({ active, buildsHeading, targetRef }: OptimizeProps) {
     database,
     optConfigId,
     search,
+    setRunStatus,
   ])
 
   const onCancel = useCallback(() => {
     cancelRun()
     setRunStatus('idle')
     reportProgress.current?.(undefined)
-  }, [cancelRun])
+  }, [cancelRun, setRunStatus])
 
   useLayoutEffect(() => {
     if (currentRun.current) onCancel()
@@ -346,106 +365,101 @@ function OptimizeWrapper({ active, buildsHeading, targetRef }: OptimizeProps) {
       >
         <CardContent>
           <Stack spacing={1}>
-            <TabContent active={active}>
-              <Box
-                sx={{
-                  display: 'flex',
-                  gap: 1,
-                  flexWrap: 'wrap',
-                  '& .MuiPaper-root': { flexGrow: 1 },
-                }}
-              >
-                <StatFilterCard />
-                <WengineFilter
-                  wengines={filteredWengines}
-                  opener={wengineFilters}
-                />
-                <DiscFilter discsBySlot={discsBySlot} opener={discFilters} />
-              </Box>
+            <Box
+              sx={{
+                display: 'flex',
+                gap: 1,
+                flexWrap: 'wrap',
+                '& .MuiPaper-root': { flexGrow: 1 },
+              }}
+            >
+              <StatFilterCard />
+              <WengineFilter
+                wengines={filteredWengines}
+                opener={wengineFilters}
+              />
+              <DiscFilter discsBySlot={discsBySlot} opener={discFilters} />
+            </Box>
 
-              {target && perfectPitch && <AriaAbloomStatus />}
-              {luminizeNotices.showEstimate && <OrdinaryLuminizeEstimate />}
-              {missingInput && (
-                <SearchRequirements
-                  targetRef={targetRef}
-                  targetMessage={
-                    luminizeNotices.showSourceStatus ? (
-                      <OrdinaryLuminizeStatus />
-                    ) : !target && perfectPitch ? (
-                      <AriaAbloomStatus />
-                    ) : !target || !calc ? (
-                      t(ref ? 'inactiveTarget' : 'missingTarget')
-                    ) : null
-                  }
-                  missingWengine={!filteredWengines.length}
-                  hasWengines={!!wengines.length}
-                  missingSlots={missingSlots}
-                  discs={discs}
-                  discFilters={discFilters}
-                  wengineFilters={wengineFilters}
-                />
-              )}
-              {failure && <Alert severity="error">{t(failure)}</Alert>}
-              <Box
+            {target && perfectPitch && <AriaAbloomStatus />}
+            {luminizeNotices.showEstimate && <OrdinaryLuminizeEstimate />}
+            {missingInput && (
+              <SearchRequirements
+                targetRef={targetRef}
+                targetMessage={
+                  luminizeNotices.showSourceStatus ? (
+                    <OrdinaryLuminizeStatus />
+                  ) : !target && perfectPitch ? (
+                    <AriaAbloomStatus />
+                  ) : !target || !calc ? (
+                    t(ref ? 'inactiveTarget' : 'missingTarget')
+                  ) : null
+                }
+                missingWengine={!filteredWengines.length}
+                hasWengines={!!wengines.length}
+                missingSlots={missingSlots}
+                discs={discs}
+                discFilters={discFilters}
+                wengineFilters={wengineFilters}
+              />
+            )}
+            {failure && <Alert severity="error">{t(failure)}</Alert>}
+            <Box
+              sx={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                justifyContent: 'flex-end',
+                gap: 1,
+              }}
+            >
+              <WorkerSelector
+                numWorkers={numWorkers}
+                setNumWorkers={setNumWorkers}
+              />
+              <BuildsSelector
+                maxBuildsToShow={optConfig.maxBuildsToShow}
+                optConfigId={optConfigId}
+              />
+              <Button
+                size="large"
                 sx={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  alignItems: 'center',
-                  justifyContent: 'flex-end',
-                  gap: 1,
+                  minHeight: 48,
+                  minWidth: 168,
+                  fontWeight: 'bold',
+                  width: { xs: '100%', sm: 'auto' },
                 }}
+                disabled={!optimizing && missingInput}
+                onClick={optimizing ? onCancel : onOptimize}
+                color={optimizing ? 'error' : 'primary'}
+                startIcon={optimizing ? <CloseIcon /> : <TrendingUpIcon />}
               >
-                <WorkerSelector
-                  numWorkers={numWorkers}
-                  setNumWorkers={setNumWorkers}
-                />
-                <BuildsSelector
-                  maxBuildsToShow={optConfig.maxBuildsToShow}
-                  optConfigId={optConfigId}
-                />
-                <Button
-                  size="large"
-                  sx={{
-                    minHeight: 48,
-                    minWidth: 168,
-                    fontWeight: 'bold',
-                    width: { xs: '100%', sm: 'auto' },
-                  }}
-                  disabled={!optimizing && missingInput}
-                  onClick={optimizing ? onCancel : onOptimize}
-                  color={optimizing ? 'error' : 'primary'}
-                  startIcon={optimizing ? <CloseIcon /> : <TrendingUpIcon />}
-                >
-                  {optimizing ? t('cancel') : failure ? t('retry') : t('opt')}
-                </Button>
-              </Box>
-            </TabContent>
-            {/* Keep the progress receiver connected while the controls sleep. */}
+                {optimizing ? t('cancel') : failure ? t('retry') : t('opt')}
+              </Button>
+            </Box>
             <ProgressIndicator ref={reportProgress} visible={optimizing} />
           </Stack>
         </CardContent>
       </CardThemed>
-      <TabContent active={active}>
-        {buildsHeading}
-        <EquipConfirmation list={generatedBuildList} />
-        {current && <SearchSummary {...completion} />}
-        {(!ref || target) &&
-          (generatedBuildList?.builds.length ? (
-            <GeneratedBuildsDisplay
-              current={current}
-              generatedBuildList={generatedBuildList}
-            />
-          ) : current && !completion.count ? (
-            <NoMatchingBuilds discFilters={discFilters} />
-          ) : (
-            runStatus === 'idle' &&
-            !current && (
-              <Typography aria-live="polite">
-                {t(missingInput ? 'beforeSearch' : 'readyToSearch')}
-              </Typography>
-            )
-          ))}
-      </TabContent>
+      {buildsHeading}
+      <EquipConfirmation list={generatedBuildList} />
+      {current && <SearchSummary {...completion} />}
+      {(!ref || target) &&
+        (generatedBuildList?.builds.length ? (
+          <GeneratedBuildsDisplay
+            current={current}
+            generatedBuildList={generatedBuildList}
+          />
+        ) : current && !completion.count ? (
+          <NoMatchingBuilds discFilters={discFilters} />
+        ) : (
+          runStatus === 'idle' &&
+          !current && (
+            <Typography aria-live="polite">
+              {t(missingInput ? 'beforeSearch' : 'readyToSearch')}
+            </Typography>
+          )
+        ))}
     </>
   )
 }

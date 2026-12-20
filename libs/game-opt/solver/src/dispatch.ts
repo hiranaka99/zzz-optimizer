@@ -24,7 +24,7 @@ export function prepareDispatch<ID>(
     lists: new Map<readonly ID[], number[]>(),
     byContents: new Map<string, number[]>(),
   }))
-  function register(ids: readonly ID[], i: number) {
+  function register(ids: readonly ID[], i: number, beforeInit: boolean) {
     const { index, lists, byContents } = slots[i]
     const known = lists.get(ids)
     if (known) return known
@@ -32,21 +32,23 @@ export function prepareDispatch<ID>(
     const key = dense.join(',')
     const shared = byContents.get(key)
     if (!shared) {
-      listIds.set(dense, slotLists[i].push(dense) - 1)
+      // Deferred dominance can produce subsets after workers have cloned
+      // slotLists. Only those new subsets must travel inline.
+      if (beforeInit) listIds.set(dense, slotLists[i].push(dense) - 1)
       byContents.set(key, dense)
     }
     lists.set(ids, shared ?? dense)
     return shared ?? dense
   }
   deferredLists?.forEach((lists, i) => {
-    for (const ids of lists) register(ids, i)
+    for (const ids of lists) register(ids, i, true)
   })
   const graphIds = new Map<NumTagFree[], number>()
   function makeQueue(works: Work<ID>[], count = remaining) {
     const queue: QueuedWork[] = []
     const share = Math.max(minKeep, count / workerCount)
     for (const work of works) {
-      const ids = work.ids.map(register)
+      const ids = work.ids.map((list, i) => register(list, i, !deferredLists))
       const item: QueuedWork = {
         ids,
         count: work.count,

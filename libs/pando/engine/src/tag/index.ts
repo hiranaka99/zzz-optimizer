@@ -15,7 +15,7 @@ export class TagMapSubset<V> {
   values: TagMapSubsetValues<V>
 
   constructor(keys: RawTagMapKeys, values: RawTagMapValues<V>) {
-    this.keys = new TagMapKeys(keys)
+    this.keys = TagMapKeys.forSnapshot(keys)
     this.values = new TagMapSubsetValues(keys.tagLen, values)
   }
 

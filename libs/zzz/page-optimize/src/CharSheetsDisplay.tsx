@@ -1,3 +1,5 @@
+import { CalcContext } from '@genshin-optimizer/game-opt/formula-ui'
+import { FormulaTextCacheContext } from '@genshin-optimizer/game-opt/sheet-ui'
 import { useCharacterContext } from '@genshin-optimizer/zzz/db-ui'
 import type { IncompleteCharSheet } from '@genshin-optimizer/zzz/formula-ui'
 import {
@@ -7,18 +9,26 @@ import {
   incompleteSheetLabel,
 } from '@genshin-optimizer/zzz/formula-ui'
 import { Alert, AlertTitle, Link, Stack } from '@mui/material'
-import { Fragment } from 'react'
+import { Fragment, memo, useContext, useDeferredValue } from 'react'
 
 export function CharSheetSection() {
   const { key: characterKey } = useCharacterContext()!
+  const calc = useDeferredValue(useContext(CalcContext))
+  const cache = useDeferredValue(useContext(FormulaTextCacheContext))
   const incomplete = incompleteCharSheets[characterKey]
   return (
     <Stack spacing={1}>
       {incomplete && <IncompleteSheetAlert incomplete={incomplete} />}
-      <CharMechanicsGroupedDisplay charKey={characterKey} />
+      <CalcContext.Provider value={calc}>
+        <FormulaTextCacheContext.Provider value={cache}>
+          <DeferredMechanics charKey={characterKey} />
+        </FormulaTextCacheContext.Provider>
+      </CalcContext.Provider>
     </Stack>
   )
 }
+
+const DeferredMechanics = memo(CharMechanicsGroupedDisplay)
 
 // TODO: translation
 function IncompleteSheetAlert({

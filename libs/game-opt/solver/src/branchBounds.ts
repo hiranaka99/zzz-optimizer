@@ -20,8 +20,8 @@ export function signKey(min: number, max: number) {
 }
 
 export function tableSign(values: (string | number)[]) {
-  let min = Infinity,
-    max = -Infinity
+  let min = Number.POSITIVE_INFINITY,
+    max = Number.NEGATIVE_INFINITY
   for (const value of values) {
     if (typeof value !== 'number') return '?'
     min = Math.min(min, value)
@@ -181,7 +181,10 @@ export function compileBound(
         const id = keys.push(key) - 1
         result = {
           ...signs(
-            signKey(minimum?.(key) ?? -Infinity, maximum?.(key) ?? Infinity)
+            signKey(
+              minimum?.(key) ?? Number.NEGATIVE_INFINITY,
+              maximum?.(key) ?? Number.POSITIVE_INFINITY
+            )
           ),
           get(side) {
             if (side === 'hi') {

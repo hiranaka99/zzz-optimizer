@@ -286,6 +286,36 @@ describe('pruning', () => {
     expect(survivors(min(1, r0))).toEqual([7, 8])
     expect(survivors(r0, 2 ** 55)).toEqual([7, 8])
   })
+  test('group dominance trades flat for percentage only beyond the rounding margin', () => {
+    const items = [
+      { id: 0, c0: 9, c1: 0.01 },
+      { id: 1, c1: 0.125 },
+      { id: 2, c0: 12.5 + 2 ** -49 },
+    ]
+    const ranks = new Map(items.map(({ id }, i) => [id, i]))
+    const score = sum(prod(100, sum(1, r1)), r0)
+    const graph = prepareGroupedGraph([score], [items], 'q', [0])
+    // Both later choices round to 112.5. Preserve their input order and
+    // keep the original candidate columns for evaluation.
+    const kept = graph.pruneSlot(items, graph.ranges[0], 1, ranks)
+    expect(kept.map((c) => c.id).sort()).toEqual([1, 2])
+    expect(kept).toContain(items[1])
+    const filtered = prepareGroupedGraph([score, r1], [items], 'q', [0, 0.1])
+    expect(filtered.pruneSlot(items, graph.ranges[0], 1, ranks)).toContain(
+      items[1]
+    )
+  })
+  test('a projected gain lost to intermediate underflow cannot replace the best choice', () => {
+    const items = [
+      { id: 1, c0: 0.4 },
+      { id: 2, c1: 1e-16 },
+      { id: 3, c0: 1, c1: -1e-15 },
+    ]
+    // The first product rounds to zero before the large factor is applied.
+    const score = sum(prod(r0, Number.MIN_VALUE, 1e308), r1)
+    const graph = prepareGroupedGraph([score], [items], 'q', [0])
+    expect(graph.pruneSlot(items, graph.ranges[0], 1)).toContain(items[1])
+  })
   test('a later stat improvement can tie at one peer value while winning at another', () => {
     const items = [
       { id: 8, c0: 0 },

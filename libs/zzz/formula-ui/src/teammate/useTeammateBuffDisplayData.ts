@@ -1,13 +1,18 @@
 import type { Preset } from '@genshin-optimizer/game-opt/engine'
-import type { Document } from '@genshin-optimizer/game-opt/sheet-ui'
+import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
+import {
+  type Document,
+  SheetStructureContext,
+} from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey, DiscSetKey } from '@genshin-optimizer/zzz/consts'
 import type { useWengine } from '@genshin-optimizer/zzz/db-ui'
 import {
+  type Calculator,
   conditionalKeysFromReads,
   listTeammateTeamBuffReads,
   teamBuffListingKey,
 } from '@genshin-optimizer/zzz/formula'
-import { useCallback, useMemo } from 'react'
+import { useCallback, useContext, useMemo } from 'react'
 import { useZzzCalcContext } from '../hooks'
 import { charSheets, wengineUiSheets } from '../teamSheets'
 import { type DiscDisplay, discDisplaysFromSets } from './discTeamBuffDisplays'
@@ -27,8 +32,7 @@ type UseTeammateBuffDisplayDataArgs = {
   preset?: Preset
 }
 
-// Discovery depends on the live calculator. Document filtering depends only
-// on which keys were found, regardless of iteration order.
+// Document filtering depends on the discovered keys, regardless of order.
 function useStableKeys(keys: Set<string>) {
   const signature = useMemo(() => [...keys].sort().join('\0'), [keys])
   // biome-ignore lint/correctness/useExhaustiveDependencies: sheet and conditional identifiers cannot contain NUL.
@@ -42,7 +46,13 @@ export function useTeammateBuffDisplayData({
   wengine,
   preset = 'preset0',
 }: UseTeammateBuffDisplayDataArgs) {
-  const calc = useZzzCalcContext()
+  const discovery = useContext(SheetStructureContext) as Calculator | null
+  const fallback = useZzzCalcContext(!discovery)
+  const tag = useContext(TagContext)
+  const calc = useMemo(
+    () => discovery?.withTag(tag) ?? fallback,
+    [discovery, tag, fallback]
+  )
   const teamBuffReads = useMemo(
     // Team-buff UI discovery is driven by formula listings.
     () => listTeammateTeamBuffReads(calc, teammateKey, mindscape),
