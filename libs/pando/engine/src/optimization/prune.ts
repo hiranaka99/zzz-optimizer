@@ -25,6 +25,17 @@ type CndRanges = Record<string, Range>[]
 type NodeRanges = Map<AnyNode<OP>, Range>
 type Monotonicities = Map<string, Monotonicity>
 
+type DominancePass<ID> = {
+  candidates: Candidate<ID>[][]
+  monotonicities: Monotonicities
+}
+
+/** Local split children share immutable slots with their parent. */
+export type PruneReuse<ID> = {
+  cndRanges: CndRanges
+  parent: DominancePass<ID>
+}
+
 type PruneResult<I extends OP, ID> = {
   nodes: NumNode<I>[]
   minimum: number[]
@@ -51,6 +62,7 @@ type PruneResult<I extends OP, ID> = {
  * @param topN The number of top builds to keep.
  * @param ranks Original per-slot candidate order when equal scores must keep earlier builds.
  * @param preserveArithmetic Keep the arithmetic order already chosen for every partition.
+ * @param reuse Ranges for this child and the parent's dominance pass, with identical ranks and topN.
  * @returns
  *    A new values for `nodes`, `candidates`, and `minimum`. The returned values are incompatible
  *    with the passed-in arguments (DO NOT mix them). Candidates may also change, so all related
@@ -64,9 +76,12 @@ export function prune<I extends OP, ID>(
   minimum: number[],
   topN: number,
   ranks?: ReadonlyMap<ID, number>[],
-  preserveArithmetic = false
+  preserveArithmetic = false,
+  reuse?: PruneReuse<ID>
 ): PruneResult<I, ID> {
   const state = new State(nodes, minimum, candidates, dynTagCat)
+  if (reuse) state.cndRanges = reuse.cndRanges
+  let previous = reuse?.parent
   if (candidates.some((slot) => !slot.length)) return state.reject()
   while (state.progress) {
     state.progress = false
@@ -74,7 +89,7 @@ export function prune<I extends OP, ID>(
     pruneBranches(state)
     if (!pruneRange(state, 1)) return state
     if (!preserveArithmetic) reaffine(state)
-    pruneBottom(state, topN, ranks)
+    previous = pruneBottom(state, topN, ranks, previous)
   }
   if (!preserveArithmetic) state.simplify()
   return state
@@ -405,16 +420,31 @@ export function dominance<ID>(state: State<OP, ID>) {
   }
 }
 
+function sameDirections(a: Monotonicities, b: Monotonicities) {
+  if (a.size !== b.size) return false
+  for (const [key, m] of a) {
+    const other = b.get(key)
+    if (!other || m.inc !== other.inc || m.dec !== other.dec) return false
+  }
+  return true
+}
+
 /** Remove candidates that are never in the `topN` builds */
 export function pruneBottom<ID>(
   state: State<OP, ID>,
   topN: number,
-  ranks?: ReadonlyMap<ID, number>[]
+  ranks?: ReadonlyMap<ID, number>[],
+  previous?: DominancePass<ID>
 ) {
   if (state.candidates.every((slot) => slot.length <= topN)) return
-  const pruneSlot = dominance(state)
+  const { monotonicities } = state
+  const done = previous && sameDirections(previous.monotonicities, monotonicities)
+    ? previous.candidates : undefined
+  let pruneSlot: ReturnType<typeof dominance<ID>> | undefined
   const ranges = [...state.cndRanges]
   const candidates = state.candidates.map((slot, i) => {
+    if (slot.length <= topN || slot === done?.[i]) return slot
+    pruneSlot ??= dominance(state)
     const kept = pruneSlot(slot, ranges[i], topN, ranks?.[i])
     if (kept !== slot) ranges[i] = computeCndRanges(kept)
     return kept
@@ -423,6 +453,7 @@ export function pruneBottom<ID>(
     state.candidates = candidates
     state.cndRanges = ranges
   }
+  return { candidates, monotonicities }
 }
 
 const offset = Symbol()

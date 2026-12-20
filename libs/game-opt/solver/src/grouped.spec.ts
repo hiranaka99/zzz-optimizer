@@ -44,7 +44,7 @@ test('shared buckets shrink before dispatch, without losing a weaker choice requ
   solver.idle(browser)
   const init = messages.find((m) => m.ty === 'init')!
   const batch = messages.find((m) => m.ty === 'add')!
-  expect(init.candidates[0].map((c) => c.score)).toEqual([0, 498, 499])
+  expect(init.candidates[0].map((c) => c['score'])).toEqual([0, 498, 499])
   const worker = new SolverWorker(init)
   worker.add(batch.works, batch.graphs)
   while (worker.hasWork()) worker.compute()

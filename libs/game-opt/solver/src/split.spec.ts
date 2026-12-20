@@ -1,7 +1,73 @@
-import { prod, read } from '@genshin-optimizer/pando/engine'
+import { cmpGE, prod, read, sum } from '@genshin-optimizer/pando/engine'
 import { buildCount } from './common.js'
 import { splitSubwork } from './split.js'
 import { Worker } from './worker.js'
+
+test('high-variance splits have individual bounds, with the strongest child popped first', () => {
+  const candidates = Array.from({ length: 6 }, (_, slot) =>
+    Array.from({ length: slot === 5 ? 12 : 13 }, (_, id) => ({
+      id,
+      stat: slot === 5 ? id * 100 : id,
+    }))
+  )
+  const work = {
+    nodes: [read({ q: 'stat' })],
+    minimum: [0],
+    candidates,
+    count: buildCount(candidates),
+  }
+  const chunks = splitSubwork(work, new Worker({ ...work, topN: 13 }))
+  if (!Array.isArray(chunks)) throw new Error('expected multiple chunks')
+  expect(chunks.map((chunk) => chunk.upperBound)).toEqual([260, 560, 860, 1160])
+  expect(chunks.reduce((sum, chunk) => sum + chunk.count, 0)).toBe(work.count)
+})
+
+test('categorical gates split before continuous stats and an omitted flag means zero', () => {
+  const candidates = Array.from({ length: 6 }, (_, slot) =>
+    Array.from({ length: 12 }, (_, id) => ({
+      id,
+      stat: id * 100,
+      ...(slot === 5 && id % 2 ? { flag: 1 } : {}),
+    }))
+  )
+  const work = {
+    nodes: [sum(read({ q: 'stat' }), cmpGE(read({ q: 'flag' }), 1, 5, 0))],
+    minimum: [0],
+    candidates,
+    count: buildCount(candidates),
+  }
+  const chunks = splitSubwork(work, new Worker({ ...work, topN: 12 }))
+  if (!Array.isArray(chunks)) throw new Error('expected multiple chunks')
+  expect(chunks.map((chunk) => chunk.upperBound)).toEqual([6500, 6605])
+  expect(chunks.map((chunk) => chunk.count)).toEqual([work.count / 2, work.count / 2])
+})
+
+test('a child reuses untouched ranges and dominance when both stats stay increasing', () => {
+  let reads = 0
+  const candidates = Array.from({ length: 6 }, (_, slot) =>
+    Array.from({ length: 12 }, (_, id) => ({
+      id,
+      get x() {
+        if (slot === 0) ++reads
+        return id * (slot === 5 ? 1000 : 1)
+      },
+      y: 100 - id,
+    }))
+  )
+  const work = {
+    nodes: [prod(read({ q: 'x' }), read({ q: 'y' }))],
+    minimum: [0],
+    candidates,
+    count: buildCount(candidates),
+  }
+  const worker = new Worker({ ...work, topN: 1 })
+  const chunks = splitSubwork(work, worker)
+  if (!Array.isArray(chunks)) throw new Error('expected multiple chunks')
+  reads = 0
+  const leaf = splitSubwork(chunks[0], worker)
+  expect(leaf).toMatchObject({ count: work.count / 4 })
+  expect(reads).toBe(0)
+})
 
 test('unrestricted splitting balances flat and percentage ranges and ignores numeric metadata', () => {
   const candidates = Array.from({ length: 6 }, () =>

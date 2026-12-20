@@ -1,4 +1,4 @@
-import type { NumTagFree } from '@genshin-optimizer/pando/engine'
+import type { NumTagFree, PruneReuse } from '@genshin-optimizer/pando/engine'
 import type { BuildResult, Candidate, Progress } from './common.js'
 import { buildOrder, minKeep } from './common.js'
 import { partition, type QueuedWork, splitProduct } from './dispatch.js'
@@ -13,6 +13,7 @@ export interface WorkerConfig {
 }
 
 export type Subwork = Omit<QueuedWork, 'ids'> & {
+  reuse?: PruneReuse<Candidate['id']>
   nodes: NumTagFree[]
   minimum: number[]
   candidates: Candidate[][]
