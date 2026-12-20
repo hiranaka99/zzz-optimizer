@@ -10,6 +10,8 @@ import { Suspense, useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CharIconCircle } from './CharIconCircleElement'
 
+const collator = new Intl.Collator()
+
 const toImg = (key: LocationKey) =>
   key ? (
     <Box>
@@ -73,7 +75,7 @@ export function LocationFilterMultiAutocomplete({
         .sort((a, b) => {
           if (a.favorite && !b.favorite) return -1
           if (!a.favorite && b.favorite) return 1
-          return a.label.localeCompare(b.label)
+          return collator.compare(a.label, b.label)
         }),
     [database.chars, t]
   )

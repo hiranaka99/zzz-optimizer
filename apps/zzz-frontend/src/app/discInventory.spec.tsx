@@ -631,7 +631,9 @@ describe('W-Engine specialty filters', () => {
   it('isolates a specialty from All and restores all copies on a second press', async () => {
     const filters = inventoryWithSpecialties()
     const all = filters.getByRole('button', { name: 'All specialties' })
-    const attack = filters.getByRole('button', { name: 'Attack, 1 of 1 shown' })
+    const attack = filters.getByRole('button', {
+      name: 'Attack, 1 of 1 shown',
+    })
     await act(async () => all.focus())
     await act(async () => {
       fireEvent.keyDown(all, { key: 'ArrowRight' })
@@ -827,6 +829,27 @@ describe('W-Engine names', () => {
     ])
   })
 
+  it('keeps rarity and name tie breaks in both directions for equal levels', () => {
+    const db = new ZzzDatabase(1, createTestDBStorage())
+    // Rarities from libs/zzz/stats/src/wengineStat_gen.json.
+    db.wengines.new(initialWengine('LunarPleniluna'))
+    db.wengines.new(initialWengine('TheVault'))
+    db.wengines.new(initialWengine('Housekeeper'))
+    db.displayWengine.set({ sortType: 'rarity', ascending: false })
+    render(page(db, <PageWengine />))
+    expect(visibleNames()).toEqual([
+      'Housekeeper',
+      'The Vault',
+      '[Lunar] Pleniluna',
+    ])
+    fireEvent.click(screen.getByRole('button', { name: 'Descending' }))
+    expect(visibleNames()).toEqual([
+      '[Lunar] Pleniluna',
+      'The Vault',
+      'Housekeeper',
+    ])
+  })
+
   it('reorders names when the active locale changes', async () => {
     const db = new ZzzDatabase(1, createTestDBStorage())
     db.wengines.new(initialWengine('TheVault'))
@@ -854,12 +877,31 @@ describe('W-Engine names', () => {
   })
 })
 
+it('counts only the supplied inventory snapshot for filter badges', () => {
+  const db = inventory()
+  const { result } = renderHook(
+    () =>
+      useDiscFilterTotals({
+        allDiscs: [db.discs.get('equipped')!, db.discs.get('spare')!],
+        filteredIds: ['equipped'],
+        slotKeys: ['4'],
+      }),
+    { wrapper: ({ children }) => page(db, children) }
+  )
+  expect(result.current.setTotal.AstralVoice).toBe('1/2')
+})
+
 it('reuses the inventory totals when the matching discs have not changed', () => {
   const db = inventory()
   const filteredIds = ['equipped']
   const { result, rerender } = renderHook(
     (excludedIds: string[] | undefined) =>
-      useDiscFilterTotals({ filteredIds, slotKeys: ['4'], excludedIds }),
+      useDiscFilterTotals({
+        allDiscs: db.discs.values,
+        filteredIds,
+        slotKeys: ['4'],
+        excludedIds,
+      }),
     {
       initialProps: undefined as string[] | undefined,
       wrapper: ({ children }) => page(db, children),
@@ -989,7 +1031,9 @@ describe('W-Engine equipment filters', () => {
     expect(screen.queryByDisplayValue('Inventory')).toBeNull()
     const removeAgent = (name: RegExp) =>
       act(async () => {
-        fireEvent.keyUp(screen.getByRole('button', { name }), { key: 'Delete' })
+        fireEvent.keyUp(screen.getByRole('button', { name }), {
+          key: 'Delete',
+        })
       })
     await removeAgent(/Equipped by Soldier 11/)
     expect(container.textContent).toContain('1 of 3')
@@ -1345,6 +1389,28 @@ it('shows the same matches in the inventory and drawer through empty results and
   fireEvent.click(drawer.getByText('Reset'))
   expect(await bar.findAllByLabelText('Edit Disc')).toHaveLength(4)
   expect(drawer.getByRole('button', { name: 'S 3' })).toBeTruthy()
+})
+
+it('opens a set popover with current counts and refreshes it as locks change', async () => {
+  const db = inventory()
+  db.displayDisc.set(({ filterOption }) => ({
+    filterOption: { ...filterOption, locked: ['locked'] },
+  }))
+  render(page(db))
+  act(() => {
+    db.discs.set('spare', { lock: true })
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Set' }))
+  fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Disc Sets' }))
+  expect(
+    await screen.findByRole('option', { name: /Astral Voice 2\/3/ })
+  ).toBeTruthy()
+  act(() => {
+    db.discs.set('equipped', { lock: false })
+  })
+  expect(
+    await screen.findByRole('option', { name: /Astral Voice 1\/3/ })
+  ).toBeTruthy()
 })
 
 it('refreshes the drawer after editing a disc and switching databases with overlapping IDs', async () => {

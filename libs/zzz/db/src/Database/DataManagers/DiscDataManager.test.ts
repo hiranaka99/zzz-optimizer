@@ -133,6 +133,24 @@ describe('DiscDataManager', () => {
     ])
   })
 
+  it('reviews a supplied inventory snapshot with partial leaders and exact-length copies in order', () => {
+    discs.set('full', disc)
+    discs.set('partial', { ...disc, substats: disc.substats.slice(0, 3) })
+    discs.set('next', disc)
+    discs.set('final', disc)
+    const snapshot = discs.values
+    discs.remove('next')
+    expect(
+      discs
+        .findDuplicateGroups(snapshot)
+        .map((row) => row.map((copy) => copy.id))
+    ).toEqual([
+      ['full', 'final', 'next'],
+      ['partial', 'final', 'next'],
+      ['next', 'final'],
+    ])
+  })
+
   it('keeps duplicates and upgrades separate and prefers matching locations among eligible IDs', () => {
     const lower = { ...disc, level: 2, substats: disc.substats.slice(0, 3) }
     discs.set('stored', disc)
@@ -154,6 +172,38 @@ describe('DiscDataManager', () => {
     const { duplicated, upgraded } = discs.findDups(disc, eligible)
     expect(duplicated.map((d) => d.id)).toEqual(['stored', 'equipped'])
     expect(upgraded.map((d) => d.id)).toEqual(['lowerStored', 'lowerEquipped'])
+  })
+
+  it('keeps duplicate membership stable across flag and owner changes, including linked partial copies', () => {
+    discs.set('first', disc)
+    discs.set('partial', { ...disc, substats: disc.substats.slice(0, 3) })
+    discs.set('last', disc)
+    const groups = discs.duplicateCopyIds
+    expect(groups).toEqual([['first', 'partial', 'last']])
+    discs.set('last', { location: 'Nicole', lock: true })
+    discs.set('first', { trash: true })
+    expect(discs.duplicateCopyIds).toBe(groups)
+    discs.set('last', { substats: [...disc.substats].reverse() })
+    expect(discs.duplicateCopyIds).toEqual([])
+  })
+
+  it('matches the current editor bucket after changes, ID moves and inventory replacement', () => {
+    const matches = () => discs.findDups(disc).duplicated.map((copy) => copy.id)
+    discs.set('first', { ...disc, setKey: 'SwingJazz' })
+    discs.set('second', disc)
+    expect(matches()).toEqual(['second'])
+    discs.set('first', disc)
+    expect(matches()).toEqual(['second', 'first'])
+    discs.changeId('first', 'moved')
+    expect(matches()).toEqual(['moved', 'second'])
+    discs.remove('second')
+    discs.set('moved', { location: 'Nicole' })
+    expect(discs.findDups(disc).duplicated[0]).toMatchObject({
+      id: 'moved',
+      location: 'Nicole',
+    })
+    discs.copyFrom(new ZzzDatabase(1, createTestDBStorage()).discs)
+    expect(matches()).toEqual([])
   })
 
   it('reflects edits and equipment changes when duplicate review reopens', () => {

@@ -53,7 +53,6 @@ import { WengineEditor } from './WengineEditor'
 import { WengineSelectionModal } from './WengineSelectionModal'
 import { useWengineNames } from './WengineTrans'
 import {
-  matchesWengineName,
   wengineFilterConfigs,
   wengineSortConfigs,
   wengineSortMap,
@@ -122,22 +121,19 @@ function WengineSwapModalBody({
   const deferredSearchTerm = useDeferredValue(searchTerm)
   const names = useWengineNames()
 
+  // Swap accepts compact keys in addition to the displayed names.
+  const filters = useMemo(() => wengineFilterConfigs(names, true), [names])
+  const sortConfigs = useMemo(() => wengineSortConfigs(names), [names])
   const allWengines = useDataManagerValues(database.wengines)
   const wengineIds = useMemo(() => {
     const filterFunc = filterFunction(
       { specialty, rarity, name: deferredSearchTerm },
-      {
-        ...wengineFilterConfigs(names),
-        // Swap also accepts the compact keys searchable before display names.
-        name: ({ key }, query) =>
-          matchesWengineName(names[key], query) ||
-          matchesWengineName(key, query),
-      }
+      filters
     )
     const sortFunc = sortFunction(
       wengineSortMap['level'] ?? [],
       false,
-      wengineSortConfigs(names)
+      sortConfigs
     )
     let wengineIds = allWengines
       .filter(filterFunc)
@@ -153,7 +149,8 @@ function WengineSwapModalBody({
     specialty,
     rarity,
     deferredSearchTerm,
-    names,
+    filters,
+    sortConfigs,
     allWengines,
     wengineId,
     database.wengines,

@@ -38,10 +38,12 @@ export function filterFunction<Keys extends string, T>(
   filterOptions: Partial<Record<Keys, any>>,
   filterConfigs: FilterConfigs<Keys, T>
 ) {
-  return (obj: T) =>
-    Object.entries(filterOptions).every(
-      ([optionKey, optionVal]) =>
-        filterConfigs[optionKey as Keys] &&
-        filterConfigs[optionKey as Keys](obj, optionVal, filterOptions)
-    )
+  const filters = Object.entries(filterOptions).map(
+    ([key, value]) => [filterConfigs[key as Keys], value] as const
+  )
+  return (obj: T) => {
+    for (const [matches, value] of filters)
+      if (!matches?.(obj, value, filterOptions)) return false
+    return true
+  }
 }

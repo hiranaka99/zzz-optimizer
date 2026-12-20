@@ -11,12 +11,12 @@ import { useTranslation } from 'react-i18next'
 import { DiscSetTooltip } from '../GameTooltip'
 
 export function DiscSetMultiAutocomplete({
-  allowRarities = [...allDiscRarityKeys],
+  allowRarities = allDiscRarityKeys,
   discSetKeys,
   setDiscSetKeys,
   totals,
 }: {
-  allowRarities?: DiscRarityKey[]
+  allowRarities?: readonly DiscRarityKey[]
   discSetKeys: DiscSetKey[]
   setDiscSetKeys: (keys: DiscSetKey[]) => void
   totals: Record<DiscSetKey, string>

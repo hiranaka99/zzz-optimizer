@@ -32,7 +32,7 @@ import {
 import { Suspense, useCallback, useMemo, useReducer } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DiscCardObj } from './DiscCard'
-import { DiscFilterDisplay } from './DiscFilterDisplay'
+import { DiscFilterPanel } from './DiscFilterDisplay'
 
 const numToShowMap = { xs: 2 * 3, sm: 2 * 3, md: 3 * 3, lg: 4 * 3, xl: 4 * 3 }
 
@@ -174,7 +174,8 @@ function DiscSwapModalBody({
               <Skeleton variant="rectangular" width="100%" height={200} />
             }
           >
-            <DiscFilterDisplay
+            <DiscFilterPanel
+              allDiscs={allDiscs}
               filterOption={filterOption}
               filterOptionDispatch={filterOptionDispatch}
               filteredIds={discsIds}
