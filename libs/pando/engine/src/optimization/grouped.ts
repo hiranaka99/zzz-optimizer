@@ -85,13 +85,15 @@ export function prepareGroupedGraph<ID>(
     for (const key of active) {
       let min = 0,
         max = 0
+      let integer = true
       for (const slot of slots) {
         const range = slot[key]
         if (!range) continue
         min += range.min
         max += range.max
+        if (!range.integer) integer = false
       }
-      signature += `,${min}:${max}`
+      signature += `,${min}:${max}:${+integer}`
     }
     const cached = cache.get(signature)
     if (cached) return cached

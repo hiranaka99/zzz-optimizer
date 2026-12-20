@@ -1,8 +1,7 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { getCharStat } from '../../../char'
+import stats from '../../../../Data/Characters/Yixuan.json'
+import type { AllStats } from '../../../allStats'
 
-const key: CharacterKey = 'Yixuan'
-const data_gen = getCharStat(key)
+export const data_gen = stats as unknown as AllStats['char']['Yixuan']
 
 const dm = {
   basic: {

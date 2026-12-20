@@ -1,8 +1,7 @@
 import type { NumNode } from '@genshin-optimizer/pando/engine'
 import { cmpGE, prod, subscript, sum } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { allStats } from '@genshin-optimizer/zzz/stats'
-import dm from '@genshin-optimizer/zzz/stats/char/Soldier11'
+import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Soldier11'
 import { isStunned } from '../../common/enemy'
 import {
   allBoolConditionals,
@@ -22,7 +21,6 @@ import {
 } from '../util'
 
 const key: CharacterKey = 'Soldier11'
-const data_gen = allStats.char[key]
 const baseTag = getBaseTag(data_gen)
 
 const { char } = own

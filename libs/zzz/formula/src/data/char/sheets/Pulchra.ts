@@ -1,8 +1,7 @@
 import type { NumNode } from '@genshin-optimizer/pando/engine'
 import { cmpGE, cmpLT, subscript, sum } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { allStats } from '@genshin-optimizer/zzz/stats'
-import dm from '@genshin-optimizer/zzz/stats/char/Pulchra'
+import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Pulchra'
 import {
   allBoolConditionals,
   own,
@@ -20,7 +19,6 @@ import {
 } from '../util'
 
 const key: CharacterKey = 'Pulchra'
-const data_gen = allStats.char[key]
 
 const { char } = own
 

@@ -33,6 +33,53 @@ const y = read({ q: 'y' })
 
 const total = sum(x, y)
 
+test('a possible NaN arm cannot force a surrounding threshold', () => {
+  const score = cmpGE(cmpGE(x, 1, Number.NaN, 1), 0, 0, 100)
+  const bound = compileBound(score, 'upper')!
+  const upper = new Function(bound.code + ';return upper')()
+  expect(upper(0, 1)).toBe(100)
+})
+
+test('a fractional index between valid integers can win at a cutoff', () => {
+  const score = sum(
+    prod(5, x),
+    cmpGE(subscript(total, [1, 1, 1, 1]), 0, 0, 100)
+  )
+  const cache = new Map<string, Evaluator>()
+  for (const offset of [1, 0.5]) {
+    const slots = [
+      Array.from({ length: 8 }, (_, id) => ({ id, x: id % 2 ? 0 : 2 })),
+      Array.from({ length: 8 }, (_, id) => ({ id, y: [1, offset, 0][id % 3] })),
+    ]
+    const ranges = slots.map(computeCndRanges)
+    const graph = prepareGroupedGraph([score], slots, 'q', [50])
+    const { results, skipped } = evaluate([score], [50], slots, 1, 50, cache)
+    if (offset === 1) {
+      expect(graph.upperBound(ranges)).toBeUndefined()
+      expect(skipped).toBe(64)
+    } else {
+      expect.soft(graph.upperBound(ranges)).toBeGreaterThanOrEqual(110)
+      expect(results).toEqual([{ ids: [0, 1], value: 110 }])
+    }
+  }
+})
+
+test('a missing lookup key can win through a surrounding threshold', () => {
+  const key = cmpGE(total, 2, 'known', 'unknown')
+  const score = sum(prod(5, x), cmpGE(lookup(key, { known: 1 }), 0, 0, 100))
+  const slots = [
+    Array.from({ length: 8 }, (_, id) => ({ id, x: id % 2 ? 0 : 2 })),
+    Array.from({ length: 8 }, (_, id) => ({ id, y: id % 2 })),
+  ]
+  const minimum = [Number.NEGATIVE_INFINITY]
+  const ranges = slots.map(computeCndRanges)
+  const graph = prepareGroupedGraph([score], slots, 'q', minimum)
+  expect.soft(graph.upperBound(ranges)).toBeGreaterThanOrEqual(100)
+  expect(
+    evaluate([score], minimum, slots, 1, minimum[0], new Map()).results
+  ).toEqual([{ ids: [1, 0], value: 100 }])
+})
+
 test('a late high-variance slot warms the cutoff before expanding low-variance choices', () => {
   const slots = [
     Array.from({ length: 10 }, (_, id) => ({ id, x: id / 100 })),
@@ -498,6 +545,45 @@ test('scores a two-build suffix directly and still rejects failed constraints', 
     ],
   })
 })
+
+test.each([2, 51])(
+  'only scores the chosen threshold, match and lookup arms for %i builds',
+  (count) => {
+    addCustomOperation('guardedBonus' + count, {
+      range: ([r]) => r,
+      monotonicity: () => [{ inc: true, dec: false }],
+      calc: ([bonus]) => {
+        if (bonus === 0) throw new Error('positive bonus required')
+        return bonus
+      },
+    })
+    const bonus = custom('guardedBonus' + count, x)
+    const score = sum(
+      cmpGE(x, 1, bonus, 0),
+      cmpEq(x, 0, 0, prod(2, bonus)),
+      lookup(cmpGE(x, 1, 'high', 'low'), { high: sum(3, bonus) }, 0)
+    )
+    const slot = Array.from({ length: count }, (_, id) => ({
+      id,
+      x: id === 1 ? 1 : 0,
+    }))
+    const worker = search({
+      nodes: [score],
+      minimum: [0],
+      candidates: [slot],
+      topN: count,
+    })
+    expect(worker.builds.slice(0, 2)).toEqual([
+      { ids: [1], value: 7 },
+      { ids: [0], value: 0 },
+    ])
+    // Reusing a guarded dependency in the objective must not force it
+    // before the filter rejects the zero-bonus candidates.
+    expect(
+      evaluate([bonus, score], [0, 1], [slot], 1, 0, new Map()).results
+    ).toEqual([{ ids: [1], value: 1 }])
+  }
+)
 
 test('checks stat filters before scoring builds outside the objective domain', () => {
   addCustomOperation('positiveBonus', {

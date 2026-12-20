@@ -1,6 +1,8 @@
 import {
   type AnyTagFree,
+  coversLookup,
   executionStr,
+  integerIndex,
   type NumTagFree,
   type Range,
   traverse,
@@ -81,7 +83,13 @@ function prepare(
   }
   const reads = new Map<
     string,
-    { depth: number; slots: number[]; shape: string; lower: number }
+    {
+      depth: number
+      slots: number[]
+      shape: string
+      lower: number
+      integer: boolean
+    }
   >()
   function pack(key: string) {
     const cached = reads.get(key)
@@ -89,6 +97,7 @@ function prepare(
     // The column layout and sharing matter to the loops, the stat name doesn't.
     let shape = `${reads.size}:`
     let lower = 0
+    let integer = true
     let depth = 0
     const slots: number[] = []
     candidates.forEach((slot, i) => {
@@ -100,6 +109,7 @@ function prepare(
         min = Math.min(min, value)
         max = Math.max(max, value)
         if (value === 0) continue
+        if (!Number.isInteger(value)) integer = false
         column ??= new Float64Array(slot.length)
         column[j] = value
       }
@@ -114,7 +124,7 @@ function prepare(
       depth = Math.max(depth, depthOf[i])
     })
     if (hasBounds) shape += lower >= 0 ? '+' : '-'
-    const read = { depth, slots, shape, lower }
+    const read = { depth, slots, shape, lower, integer }
     reads.set(key, read)
     return read
   }
@@ -132,6 +142,7 @@ function prepare(
   const bindings = new Map<AnyTagFree, number>()
   const arms = new Map<AnyTagFree, number>()
   const indexed = new Map<AnyTagFree, number>()
+  const integral = new Set<AnyTagFree>()
   // A postorder encoding keeps shared edges (including distinct equal
   // constants) and the exact output order. Include all value-dependent
   // decisions made by compileBound, but never embed the actual inputs.
@@ -157,11 +168,18 @@ function prepare(
         break
       case 'subscript':
         bindings.set(node, tables.push(node.ex) - 1)
-        if (hasBounds)
-          detail = node.ex.every((v) => typeof v === 'number' && v >= 0)
+        if (hasBounds) {
+          if (integerIndex(node.br[0], (n) => pack(n.tag['q']!).integer))
+            integral.add(node)
+          detail = [
+            node.ex.every((v) => typeof v === 'number' && v >= 0),
+            integral.has(node),
+          ]
+        }
         break
       case 'lookup': {
         bindings.set(node, tables.push(node.ex) - 1)
+        if (hasBounds) detail = coversLookup(node)
         if (!node.x.every((arg) => arg.op === 'const')) break
         const values = node.x.map((arg) => arg.ex)
         arms.set(node, tables.push(values) - 1)
@@ -212,6 +230,7 @@ function prepare(
     bindings,
     arms,
     indexed,
+    integral,
     checkBounds,
   }
 }
@@ -227,6 +246,7 @@ function compileEvaluator({
   bindings,
   arms,
   indexed,
+  integral,
   checkBounds,
 }: Prepared): Evaluator {
   const last = candidates.length - 1
@@ -252,6 +272,35 @@ function compileEvaluator({
   const pending = new Set<AnyTagFree>(filters)
   const depths = new Map<AnyTagFree, number>()
   const declarations = candidates.map(() => '')
+  // Only dependencies reachable without crossing a branch are unconditional.
+  // Inline single-use guarded expressions. Memoize shared ones at their
+  // last contributing slot so a DAG cannot expand into exponential code.
+  const required = new Set<AnyTagFree>()
+  function requireUnconditional(outputs: NumTagFree[]) {
+    traverse(outputs, (node, visit) => {
+      required.add(node)
+      node.br.forEach(visit)
+      if (node.op !== 'thres' && node.op !== 'match' && node.op !== 'lookup')
+        node.x.forEach(visit)
+    })
+  }
+  // An objective may reuse a guarded filter arm. Keep it lazy until the
+  // filter has passed, even if the objective always needs it.
+  requireUnconditional(filters.length ? filters : roots)
+  const shared = new Set<AnyTagFree>()
+  const used = new Set<AnyTagFree>()
+  function use(node: AnyTagFree) {
+    if (used.has(node)) shared.add(node)
+    else used.add(node)
+  }
+  roots.forEach(use)
+  traverse(roots, (node, visit) => {
+    node.x.forEach(use)
+    node.br.forEach(use)
+    if (node.op === 'sumfrac') use(node.x[0])
+    node.x.forEach(visit)
+    node.br.forEach(visit)
+  })
   let preamble = ''
   let objective = ''
   const { str, names } = executionStr(
@@ -264,18 +313,26 @@ function compileEvaluator({
       for (const arg of node.br) depth = Math.max(depth, depths.get(arg)!)
       if (node.op === 'custom' && filters.length) depth = last
       depths.set(node, depth)
+      if (!declaration) return
       if (node.op === 'const') preamble += `const ${declaration};`
       else if (!pending.size && depth === last)
         objective += `const ${declaration};`
       else declarations[depth] += `const ${declaration};`
-      pending.delete(node)
+      if (pending.delete(node) && !pending.size)
+        requireUnconditional([nodes[0]])
     },
     (values, node) =>
       `t${values === node.ex ? bindings.get(node) : arms.get(node)}`,
     (node) =>
       typeof node.ex === 'number'
         ? `constants[${bindings.get(node)}]`
-        : `t${bindings.get(node)}`
+        : `t${bindings.get(node)}`,
+    (node) =>
+      required.has(node) || node.op === 'const' || node.op === 'read'
+        ? undefined
+        : shared.has(node)
+          ? 'shared'
+          : 'inline'
   )
   // Once a filter is exact, check it just once at that depth.
   const constraints = filters.flatMap((n, i) =>
@@ -291,6 +348,7 @@ function compileEvaluator({
             `t${node.op === 'lookup' ? indexed.get(node) : bindings.get(node)}`,
           lookup: (node) => tables[indexed.get(node)!] as number[],
           minimum: (key) => reads.get(key)!.lower,
+          integer: (node) => integral.has(node),
         })
   )
   function extreme(key: string, depth: number, extrema: 'minima' | 'maxima') {

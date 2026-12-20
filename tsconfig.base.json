@@ -164,6 +164,7 @@
         "./libs/zzz/stats/src/mappedStats/wengine/maps/*.ts"
       ],
       "@genshin-optimizer/zzz/svgicons": ["./libs/zzz/svgicons/src/index.ts"],
+      "@genshin-optimizer/zzz/svgicons/element": ["./libs/zzz/svgicons/src/components/ElementIcon.tsx"],
       "@genshin-optimizer/zzz/theme": ["./libs/zzz/theme/src/index.ts"],
       "@genshin-optimizer/zzz/ui": ["./libs/zzz/ui/src/index.tsx"],
       "@genshin-optimizer/zzz/ui/card": [
@@ -182,6 +183,8 @@
       "@genshin-optimizer/zzz/ui/disc-editor": [
         "./libs/zzz/ui/src/Disc/DiscEditor/index.tsx"
       ],
+      "@genshin-optimizer/zzz/ui/disc-swap": ["./libs/zzz/ui/src/Disc/DiscSwapModal.tsx"],
+      "@genshin-optimizer/zzz/ui/wengine-swap": ["./libs/zzz/ui/src/Wengine/WengineSwapModal.tsx"],
       "@genshin-optimizer/zzz/ui/inventory-grid": [
         "./libs/zzz/ui/src/Components/InventoryGrid.tsx"
       ],

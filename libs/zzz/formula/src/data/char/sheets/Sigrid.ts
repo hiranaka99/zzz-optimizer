@@ -6,8 +6,7 @@ import {
   sum,
 } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey, SkillKey } from '@genshin-optimizer/zzz/consts'
-import { allStats } from '@genshin-optimizer/zzz/stats'
-import dm from '@genshin-optimizer/zzz/stats/char/Sigrid'
+import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Sigrid'
 import { isStunned } from '../../common/enemy'
 import {
   allBoolConditionals,
@@ -29,7 +28,6 @@ import {
 } from '../util'
 
 const key: CharacterKey = 'Sigrid'
-const data_gen = allStats.char[key]
 const { char } = own
 const qualifyingTeammates = sum(
   team.common.count.withSpecialty('support'),

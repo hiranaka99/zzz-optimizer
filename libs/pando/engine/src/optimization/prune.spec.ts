@@ -23,6 +23,37 @@ const r1 = read({ q: 'c1' })
 const r2 = read({ q: 'c2' })
 const r4 = read({ q: 'c4' })
 
+test('a complete lookup only excludes its fallback for valid table indices', () => {
+  const score = lookup(subscript(r0, ['a', 'b']), { a: 2, b: 3 })
+  const plan = new RangePlan([score], 'q')
+  const index = plan.indices.get(score)!
+  plan.prepare([{ c0: { min: 0, max: 1, integer: true } }])
+  expect(plan.maxs[index]).toBe(3)
+  plan.prepare([{ c0: { min: 0, max: 1 } }], 0)
+  plan.evaluate({ c0: 0.5 })
+  expect(plan.maxs[index]).toBeNaN()
+  plan.evaluate({ c0: 1 })
+  expect(plan.maxs[index]).toBe(3)
+})
+
+test('min and max preserve a potentially missing lookup arm', () => {
+  const value = lookup(cmpGE(r0, 1, 'a', 'b'), { a: 2 })
+  const nodes = [min(value, 3), max(value, 1)]
+  const state = new State(
+    nodes,
+    [],
+    [
+      [
+        { id: 0, c0: 0 },
+        { id: 1, c0: 1 },
+      ],
+    ],
+    'q'
+  )
+  pruneBranches(state)
+  expect(state.nodes).toEqual(nodes)
+})
+
 addCustomOperation('sqrt', {
   range: ([r]) => {
     const candidates = [r.min * r.min, r.max * r.max]
@@ -78,7 +109,10 @@ test('a range plan reuses invariant table bounds and refreshes them when the slo
   const score = sum(subscript(r0, table), r1)
   const plan = new RangePlan([score], 'q')
   const index = plan.indices.get(score)!
-  const slots = [{ c0: { min: 0, max: 3 } }, { c1: { min: 1, max: 5 } }]
+  const slots = [
+    { c0: { min: 0, max: 3, integer: true } },
+    { c1: { min: 1, max: 5 } },
+  ]
   plan.prepare(slots, 1)
   for (const c1 of [1, 3, 5]) {
     plan.evaluate({ c1 })
@@ -133,7 +167,12 @@ describe('pruning', () => {
       ['c2']
     )
     for (const bonus of [4, 6]) {
-      const slots = [{ c1: { min: 1, max: 3 }, c2: { min: bonus, max: bonus } }]
+      const slots = [
+        {
+          c1: { min: 1, max: 3, integer: true },
+          c2: { min: bonus, max: bonus },
+        },
+      ]
       expect(graph.forGroup(slots).upperBound(slots)).toBe(8 + bonus)
     }
     expect(scans).toBe(1)
@@ -397,23 +436,23 @@ describe('state', () => {
       'q'
     )
     for (const range of state.cndRanges) {
-      expect(range['c0']).toEqual({ min: 1, max: 3 })
-      expect(range['c1']).toEqual({ min: 0, max: 7 })
-      expect(range['c2']).toEqual({ min: -4, max: 0 })
+      expect(range['c0']).toEqual({ min: 1, max: 3, integer: true })
+      expect(range['c1']).toEqual({ min: 0, max: 7, integer: true })
+      expect(range['c2']).toEqual({ min: -4, max: 0, integer: true })
     }
   })
   test('candidate ranges include stats and exclude opaque IDs', () => {
     const { cndRanges } = state
     expect(cndRanges.length).toEqual(candidates.length)
     expect(cndRanges[0]).toEqual({
-      c0: { min: 0, max: 3 },
-      c1: { min: 9, max: 10 },
-      c2: { min: 4, max: 4 },
+      c0: { min: 0, max: 3, integer: true },
+      c1: { min: 9, max: 10, integer: true },
+      c2: { min: 4, max: 4, integer: true },
     })
     expect(cndRanges[1]).toEqual({
-      c0: { min: 2, max: 4 },
-      c1: { min: 0, max: 1 },
-      c2: { min: 4, max: 4 },
+      c0: { min: 2, max: 4, integer: true },
+      c1: { min: 0, max: 1, integer: true },
+      c2: { min: 4, max: 4, integer: true },
     })
   })
   test('node ranges', () => {
@@ -429,7 +468,11 @@ describe('state', () => {
     expect(nodeRanges.get(nodes[5])).toEqual({ min: 2, max: 7 }) // r2 is always >= 3
     expect(nodeRanges.get(nodes[6])).toEqual({ min: 2 / 13, max: 7 / 16 }) // r0 / (r0 + r1)
     expect(nodeRanges.get(nodes[7])).toEqual({ min: 3, max: 22 }) // array[r0]
-    expect(nodeRanges.get(nodes[8])).toEqual({ min: 6, max: 11 }) // lookup
+    // c0 can exceed the string table's last index and miss the lookup.
+    expect(nodeRanges.get(nodes[8])).toEqual({
+      min: Number.NaN,
+      max: Number.NaN,
+    })
     expect(nodeRanges.get(nodes[9])).toEqual({ min: 0, max: 16 }) // (r0 - 3)^2
   })
   describe('monotonicity', () => {
@@ -624,11 +667,11 @@ describe('state', () => {
     describe('subscript', () => {
       for (const inc of [true, false])
         test(inc ? 'inc' : 'dec', () => {
-          const n0 = subscript(r0, [33, 44, 1, 2, 3])
+          const n0 = subscript(r0, [33, 44, 1, 2, 3, 4, 5, 6])
           const m0 = getMonotonicity(flip(n0, inc))
           expect(m0.get('c0')).toEqual({ inc, dec: !inc })
 
-          const n1 = subscript(r0, [33, 44, 4, 3, 2])
+          const n1 = subscript(r0, [33, 44, 4, 3, 2, 1, 0, -1])
           const m1 = getMonotonicity(flip(n1, inc))
           expect(m1.get('c0')).toEqual({ inc: !inc, dec: inc })
 

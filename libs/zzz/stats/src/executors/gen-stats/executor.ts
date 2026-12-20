@@ -3,6 +3,7 @@ import {
   writeFileIfChanged,
 } from '@genshin-optimizer/common/pipeline'
 import { objMap, transposeArray } from '@genshin-optimizer/common/util'
+import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
 import {
   getCharacterIndexFiles,
   getDiscIndexFiles,
@@ -58,16 +59,39 @@ export default async function runExecutor(_options: GenStatsExecutorSchema) {
       files[`${path}/${folder}/${key}.json`] = JSON.stringify(data)
   }
   await formatAndWriteFiles(files)
-  const characterMeta = objMap(
-    allStat.char,
-    ({ id, rarity, attribute, specialty, faction }) => ({
-      id,
-      rarity,
-      attribute,
-      specialty,
-      faction,
+  // Only these team formulas use parameters before the Agent's sheet loads.
+  const team = objMap(
+    {
+      Aria: allStat.char.Aria,
+      Burnice: allStat.char.Burnice,
+      Jane: allStat.char.Jane,
+      Kafka: allStat.char.Kafka,
+      Phoenix: allStat.char.Phoenix,
+      Promeia: allStat.char.Promeia,
+      Remielle: allStat.char.Remielle,
+      Rina: allStat.char.Rina,
+      Roxy: allStat.char.Roxy,
+      Sunna: allStat.char.Sunna,
+    },
+    ({ coreParams, abilityParams, mindscapeParams }) => ({
+      coreParams,
+      abilityParams,
+      mindscapeParams,
     })
   )
+  const potential = objMap(
+    allStat.char,
+    ({ potentialParams }) => potentialParams
+  )
+  writeFileIfChanged(
+    `${proj_path}/src/sharedParams_gen.json`,
+    JSON.stringify({ team, potential }, undefined, 2)
+  )
+  // Use the canonical key order already shipped with the roster.
+  const characterMeta = allCharacterKeys.map((key) => {
+    const { id, rarity, attribute, specialty, faction } = allStat.char[key]
+    return [id, rarity, attribute, specialty, faction]
+  })
   writeFileIfChanged(
     `${proj_path}/src/characterMeta_gen.json`,
     JSON.stringify(characterMeta, undefined, 2)

@@ -1,7 +1,6 @@
 import { cmpGE, prod, subscript, sum } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { allStats } from '@genshin-optimizer/zzz/stats'
-import dm from '@genshin-optimizer/zzz/stats/char/Nekomata'
+import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Nekomata'
 import {
   allBoolConditionals,
   allNumConditionals,
@@ -20,7 +19,6 @@ import {
 } from '../util'
 
 const key: CharacterKey = 'Nekomata'
-const data_gen = allStats.char[key]
 
 const { char } = own
 

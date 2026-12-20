@@ -12,8 +12,8 @@ import {
   Drawer,
   IconButton,
   InputAdornment,
+  OutlinedInput,
   Popover,
-  TextField,
   Typography,
 } from '@mui/material'
 import { visuallyHidden } from '@mui/utils'
@@ -117,24 +117,20 @@ export function CommandBarSearch({
   width?: number
 }) {
   return (
-    <TextField
+    <OutlinedInput
       size="small"
       inputRef={inputRef}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={label}
-      sx={{ width, '& .MuiInputBase-root': { height: 32 } }}
-      slotProps={{
-        htmlInput: { 'aria-label': label },
-        input: {
-          endAdornment,
-          startAdornment: (
-            <InputAdornment position="start">
-              <SearchIcon fontSize="small" />
-            </InputAdornment>
-          ),
-        },
-      }}
+      sx={{ width, height: 32 }}
+      slotProps={{ input: { 'aria-label': label } }}
+      endAdornment={endAdornment}
+      startAdornment={
+        <InputAdornment position="start">
+          <SearchIcon fontSize="small" />
+        </InputAdornment>
+      }
     />
   )
 }

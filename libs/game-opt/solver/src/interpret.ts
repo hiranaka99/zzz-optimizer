@@ -29,7 +29,17 @@ export function interpret(
   const constraints = filters.map(id)
   const objective = id(nodes[0])
 
-  function step(i: number) {
+  const seen = new Uint8Array(steps.length)
+  let iteration = 0
+  function valueAt(i: number): number | string {
+    if (seen[i] !== iteration) {
+      seen[i] = iteration
+      values[i] = step(i)
+    }
+    return values[i]
+  }
+
+  function step(i: number): number | string {
     const { node, args, branches } = steps[i]
     switch (node.op) {
       case 'const':
@@ -47,10 +57,10 @@ export function interpret(
         const op = node.op
         if (!args.length) return calculation.arithmetic[op]([])
         // Start with the first operand just like generated JS, including -0.
-        let value = values[args[0]] as number
+        let value = valueAt(args[0]) as number
         if (op === 'min' || op === 'max') value = Number(value)
         for (let j = 1; j < args.length; ++j) {
-          const next = values[args[j]] as number
+          const next = valueAt(args[j]) as number
           if (op === 'sum') value += next
           else if (op === 'prod') value *= next
           else if (op === 'min') value = Math.min(value, next)
@@ -59,22 +69,23 @@ export function interpret(
         return value
       }
       case 'sumfrac': {
-        const x = values[args[0]] as number
-        return x / (x + (values[args[1]] as number))
+        const x = valueAt(args[0]) as number
+        return x / (x + (valueAt(args[1]) as number))
       }
       case 'match':
-        return values[args[values[branches[0]] === values[branches[1]] ? 0 : 1]]
-      case 'thres':
-        return values[args[values[branches[0]] >= values[branches[1]] ? 0 : 1]]
-      case 'lookup':
-        return values[args[node.ex[values[branches[0]]] ?? 0]]
-      case 'subscript':
-        return node.ex[values[branches[0]] as number]
-      case 'custom':
-        return calculation.custom(
-          node.ex,
-          args.map((j) => values[j])
+        return valueAt(
+          args[valueAt(branches[0]) === valueAt(branches[1]) ? 0 : 1]
         )
+      case 'thres':
+        return valueAt(
+          args[valueAt(branches[0]) >= valueAt(branches[1]) ? 0 : 1]
+        )
+      case 'lookup':
+        return valueAt(args[node.ex[valueAt(branches[0])] ?? 0])
+      case 'subscript':
+        return node.ex[valueAt(branches[0]) as number]
+      case 'custom':
+        return calculation.custom(node.ex, args.map(valueAt))
     }
   }
 
@@ -89,19 +100,16 @@ export function interpret(
       return
     }
     // Visit constraints first, computing shared dependencies only once.
-    let i = 0
+    ++iteration
     for (let j = 0; j < constraints.length; ++j) {
-      const end = constraints[j]
-      for (; i <= end; ++i) values[i] = step(i)
-      if (minimum[j + 1] > (values[end] as number)) {
+      if (minimum[j + 1] > (valueAt(constraints[j]) as number)) {
         ++failed
         return
       }
     }
-    for (; i <= objective; ++i) values[i] = step(i)
     // Match storage in the compiled evaluator's Float64Array, including
     // an undefined subscript result becoming NaN.
-    const value = Number(values[objective])
+    const value = Number(valueAt(objective))
     if (value < threshold || (results.length === topN && value === threshold))
       return
     let rank = Math.min(results.length, topN - 1)

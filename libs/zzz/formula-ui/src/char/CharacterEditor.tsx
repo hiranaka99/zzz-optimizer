@@ -7,11 +7,10 @@ import {
   useDatabaseContext,
   useInventoryLocked,
 } from '@genshin-optimizer/zzz/db-ui'
-import { getCharStat } from '@genshin-optimizer/zzz/stats'
+import { potentialParams as potentials } from '@genshin-optimizer/zzz/stats'
 import {
   CharacterCard,
   CharacterCompactMindscapeSelector,
-  CharacterEditorDialog,
   CoreDropdown,
   EquippedGrid,
   LevelSelect,
@@ -25,24 +24,6 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CharStatsDisplay } from './CharStatsDisplay'
 import { DeleteCharacterButton } from './DeleteCharacterButton'
-
-export function CharacterEditor({
-  characterKey,
-  onClose,
-}: {
-  characterKey?: CharacterKey
-  onClose: () => void
-}) {
-  return characterKey ? (
-    <CharacterEditorDialog characterKey={characterKey} onClose={onClose}>
-      <CharacterEditorContent
-        key={characterKey}
-        characterKey={characterKey}
-        onClose={onClose}
-      />
-    </CharacterEditorDialog>
-  ) : null
-}
 
 type CharacterDisplayCardProps = {
   characterKey: CharacterKey
@@ -86,7 +67,7 @@ export function Content({ onClose }: { onClose?: () => void }) {
   const character = useCharacterContext()!
   const { key: characterKey, equippedDiscs, equippedWengine } = character
   const hasPotential = useMemo(() => {
-    return getCharStat(characterKey).potentialParams.length > 0
+    return potentials[characterKey].length > 0
   }, [characterKey])
 
   return (

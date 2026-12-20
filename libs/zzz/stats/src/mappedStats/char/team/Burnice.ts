@@ -1,7 +1,7 @@
-import { getCharStat } from '../../../char'
+import { team } from '../../../sharedParams_gen.json'
 
 // Team formulas need these parameters before any individual sheet loads.
-const data_gen = getCharStat('Burnice')
+const data_gen = team.Burnice
 
 export default {
   ability: {

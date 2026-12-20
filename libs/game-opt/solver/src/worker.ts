@@ -17,7 +17,18 @@ export interface WorkerConfig {
   topN: number
 }
 
-export type Subwork = Omit<QueuedWork, 'ids'> & {
+type WorkMetadata = Omit<QueuedWork, 'ids'>
+
+function metadata({
+  graphId,
+  originalRanges,
+  upperBound,
+  count,
+}: WorkMetadata): WorkMetadata {
+  return { graphId, originalRanges, upperBound, count }
+}
+
+export type Subwork = WorkMetadata & {
   ranges?: Record<string, Range>[]
   nodes: NumTagFree[]
   minimum: number[]
@@ -78,13 +89,11 @@ export class Worker {
   private resolve(work: QueuedWork | Subwork): Subwork {
     if ('candidates' in work) return work
     return {
-      graphId: work.graphId,
-      originalRanges: work.originalRanges,
+      ...metadata(work),
       nodes:
         work.graphId === undefined
           ? this.nodes
           : this.graphs.get(work.graphId)!,
-      upperBound: work.upperBound,
       minimum: this.minimum,
       candidates: work.ids.map((ids, slot) => {
         const cache = this.resolvedSlots[slot]
@@ -97,7 +106,6 @@ export class Worker {
         }
         return items
       }),
-      count: work.count,
     }
   }
 
@@ -127,10 +135,7 @@ export class Worker {
           ? next
           : {
               ids: next.candidates.map((slot) => slot.map((c) => c.id)),
-              graphId: next.graphId,
-              originalRanges: next.originalRanges,
-              upperBound: next.upperBound,
-              count: next.count,
+              ...metadata(next),
             }
       if (quota < keep && quota < work.count) {
         const [give, rest] = splitProduct(work, quota / work.count, Math.floor)

@@ -212,12 +212,14 @@ export function pruneBranches<ID>(state: State<OP, ID>, stripZeros = false) {
         break
       }
       case 'min': {
+        if (Number.isNaN(r.max)) break
         const x = n.x.filter((_, i) => nodeRanges.get(o.x[i])!.min <= r.max)
         if (x.length === 1) return x[0]
         if (x.length !== n.x.length) return min(...(x as any)) as NumNode<OP>
         break
       }
       case 'max': {
+        if (Number.isNaN(r.min)) break
         const x = n.x.filter((_, i) => nodeRanges.get(o.x[i])!.max >= r.min)
         if (x.length === 1) return x[0]
         if (x.length !== n.x.length) return max(...(x as any)) as NumNode<OP>
@@ -602,10 +604,15 @@ export function computeCndRanges<ID>(cnds: Candidate<ID>[]): CndRanges[number] {
       const value = c[key]
       const range = result[key]
       if (!range) {
-        result[key] = { min: value, max: value }
+        result[key] = {
+          min: value,
+          max: value,
+          integer: Number.isInteger(value),
+        }
         counts[key] = 1
       } else {
         counts[key]++
+        if (!Number.isInteger(value)) range.integer = false
         if (Number.isNaN(value)) range.min = range.max = value
         else {
           if (range.min > value) range.min = value
@@ -731,7 +738,10 @@ function getMonotonicities(
           br: [br],
           ex: arr,
         } = node
-        if (typeof arr[0] === 'number') {
+        if (
+          typeof arr[0] === 'number' &&
+          !Number.isNaN(nodeRanges.get(node)!.min)
+        ) {
           let { min: start, max: last } = nodeRanges.get(br)!
           start = Math.max(0, Math.ceil(start))
           last = Math.min(last, arr.length - 1)

@@ -37,11 +37,10 @@ export default async function genMap(
 // Generate char maps differently so we can have a definitely typed object
 async function generateCharMap(file_location: string, charKey: CharacterKey) {
   const file = `
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { getCharStat } from '../../../char'
+import stats from '../../../../Data/Characters/${charKey}.json'
+import type { AllStats } from '../../../allStats'
 
-const key: CharacterKey = '${charKey}'
-const data_gen = getCharStat(key)
+export const data_gen = stats as unknown as AllStats['char']['${charKey}']
 
 const dm =
   ${JSON.stringify(

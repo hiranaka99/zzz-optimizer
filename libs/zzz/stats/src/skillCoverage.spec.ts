@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from 'node:util'
-import type { SkillKey } from '@genshin-optimizer/zzz/consts'
+import { allCharacterKeys, type SkillKey } from '@genshin-optimizer/zzz/consts'
+import { getCharacterMeta } from './characterMeta'
 import { allStats, mappedStats, type SkillParam } from './index'
 
 type Groups = Partial<Record<SkillKey, Record<string, readonly unknown[]>>>
@@ -51,6 +52,19 @@ function coverageErrors(
   for (const id of pending.keys()) errors.push(`${id} missing source`)
   return errors
 }
+
+it('keeps every roster identity and filter field aligned with the combat tables', () => {
+  for (const key of allCharacterKeys) {
+    const { id, rarity, attribute, specialty, faction } = allStats.char[key]
+    expect(getCharacterMeta(key), key).toEqual({
+      id,
+      rarity,
+      attribute,
+      specialty,
+      faction,
+    })
+  }
+})
 
 it('accounts for every generated skill in the loaded stat maps', () => {
   const errors = coverageErrors(allStats.char, mappedStats.char, [

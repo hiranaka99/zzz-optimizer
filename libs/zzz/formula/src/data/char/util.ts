@@ -19,11 +19,8 @@ import {
   allSkillKeys,
   type SkillKey,
 } from '@genshin-optimizer/zzz/consts'
-import {
-  allStats,
-  type CharacterDatum,
-  type SkillParam,
-} from '@genshin-optimizer/zzz/stats'
+import type { CharacterDatum, SkillParam } from '@genshin-optimizer/zzz/stats'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import {
   anomalyDmgAttribute,
   anomalyEffectMult,
@@ -336,6 +333,7 @@ export function registerAllDmgDazeAndAnom(
   mappedStats: MappedStats,
   ...overrides: SkillOverides[]
 ): TagMapNodeEntries[] {
+  const { attribute, specialty } = getCharacterMeta(key)
   const flatOverrides = overrides.reduce((combined, current) => {
     crawlObject(
       current,
@@ -358,13 +356,13 @@ export function registerAllDmgDazeAndAnom(
                 param,
                 `${abilityName}_${index}`,
                 {
-                  attribute: allStats.char[key].attribute,
+                  attribute,
                   damageType1: inferDamageType(key, abilityName),
                   skillType1: `${sKey}Skill`,
                 },
-                allStats.char[key].specialty === 'rupture'
+                specialty === 'rupture'
                   ? 'sheerForce'
-                  : allStats.char[key].specialty === 'armorer'
+                  : specialty === 'armorer'
                     ? 'def'
                     : 'atk',
                 sKey
@@ -631,7 +629,7 @@ export function entriesForChar(data_gen: CharacterDatum): TagMapNodeEntries {
             damageType1: 'disorder',
           },
           disorderBase(
-            data_gen.id === allStats.char.Sunbringer.id
+            data_gen.id === getCharacterMeta('Sunbringer').id
               ? 'genesisFlare'
               : disorderAttribute
           )

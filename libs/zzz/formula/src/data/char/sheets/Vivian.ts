@@ -1,8 +1,7 @@
 import type { NumNode } from '@genshin-optimizer/pando/engine'
 import { cmpGE, prod, subscript, sum } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { allStats } from '@genshin-optimizer/zzz/stats'
-import dm from '@genshin-optimizer/zzz/stats/char/Vivian'
+import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Vivian'
 import { primaryAnomaly } from '../../common/anomaly'
 import {
   allBoolConditionals,
@@ -25,7 +24,6 @@ import {
 } from '../util'
 
 const key: CharacterKey = 'Vivian'
-const data_gen = allStats.char[key]
 const baseTag = getBaseTag(data_gen)
 
 const { char } = own

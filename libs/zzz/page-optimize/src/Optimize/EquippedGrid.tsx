@@ -11,11 +11,20 @@ import {
   CompactDiscCard,
   CompactWengineCard,
   DiscSetCardCompact,
-  DiscSwapModal,
-  WengineSwapModal,
 } from '@genshin-optimizer/zzz/ui'
 import { Box } from '@mui/material'
-import { Suspense, useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
+
+const DiscSwapModal = lazy(() =>
+  import('@genshin-optimizer/zzz/ui/disc-swap').then(({ DiscSwapModal }) => ({
+    default: DiscSwapModal,
+  }))
+)
+const WengineSwapModal = lazy(() =>
+  import('@genshin-optimizer/zzz/ui/wengine-swap').then(
+    ({ WengineSwapModal }) => ({ default: WengineSwapModal })
+  )
+)
 
 /**
  * The W-Engine, the set bonuses and the six discs as eight equal tiles. The

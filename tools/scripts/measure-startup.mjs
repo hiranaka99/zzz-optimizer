@@ -127,6 +127,21 @@ if (process.argv.includes('--check')) {
     'Bundled the full stat map registry'
   )
   checkModules(
+    roster,
+    /\/zzz\/svgicons\/src\/icons\/(Stats|Slots)\//,
+    'Unrelated equipment icons reached Characters'
+  )
+  checkModules(
+    pages.get('optimize'),
+    /\/zzz\/(?:formula-ui\/src\/char\/CharacterEditor|ui\/src\/(?:Wengine\/WengineEditor|Disc\/DiscSwapModal))\.tsx$/,
+    'An unopened equipment editor reached Optimize'
+  )
+  checkModules(
+    savedRoster.union(pages.get('optimize')),
+    /\/zzz\/stats\/(src\/allStat_gen|Data\/Characters\/[^/]+)\.json$/,
+    'Full Agent combat tables reached the roster or shared Optimize code'
+  )
+  checkModules(
     savedRoster.union(pages.get('optimize')),
     /\/zzz\/(formula\/src\/meta\/(char|wengine)|stats\/src\/mappedStats\/(char|wengine)\/maps)\//,
     'Sheet metadata or stat maps reached team validation or Optimize'
@@ -146,6 +161,11 @@ if (process.argv.includes('--check')) {
     for (const file of staticImports([chunk.fileName])) {
       for (const id of chunks.get(file).moduleIds) {
         const path = normalizePath(id)
+        const agent = path.match(
+          /\/zzz\/stats\/Data\/Characters\/(\w+)\.json$/
+        )?.[1]
+        if (agent)
+          assert(kind === 'char' && agent === key, `${source} loads ${id}`)
         const data =
           path.match(/\/zzz\/formula\/src\/meta\/(char|wengine)\/(\w+)\//) ??
           path.match(
