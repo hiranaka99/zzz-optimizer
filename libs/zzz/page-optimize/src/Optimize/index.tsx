@@ -28,7 +28,7 @@ import {
   createOptimizeConfig,
   getEligibleEquipment,
 } from '@genshin-optimizer/zzz/solver'
-import { getCharStat } from '@genshin-optimizer/zzz/stats'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import {
   BuildsSelector,
   COMMAND_BAR_BOTTOM,
@@ -89,7 +89,7 @@ export function Optimize(props: OptimizeProps) {
   useEffect(() => {
     if (optConfigId) return
     const newOptConfigId = database.optConfigs.new({
-      wEngineTypes: [getCharStat(characterKey).specialty],
+      wEngineTypes: [getCharacterMeta(characterKey).specialty],
     })
     database.teams.setTeammateOptConfigId(
       characterKey,

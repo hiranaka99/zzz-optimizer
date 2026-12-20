@@ -15,7 +15,7 @@ import {
   CharCalcMockCountProvider,
   WengineSheetDisplay,
 } from '@genshin-optimizer/zzz/formula-ui'
-import { getWengineStat } from '@genshin-optimizer/zzz/stats'
+import { getWengineStat } from '@genshin-optimizer/zzz/stats/wengine'
 import { WengineToggle } from '@genshin-optimizer/zzz/ui'
 import type { IWengine } from '@genshin-optimizer/zzz/zood'
 import {

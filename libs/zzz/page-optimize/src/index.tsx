@@ -26,6 +26,7 @@ import {
   useTeam,
   useTeamSlice,
 } from '@genshin-optimizer/zzz/db-ui'
+import { ValidatedTeams } from '@genshin-optimizer/zzz/db-ui/validated-teams'
 import {
   getConditional,
   isMember,
@@ -36,7 +37,7 @@ import {
   CharCalcProvider,
   ResolvedOptTargetProvider,
 } from '@genshin-optimizer/zzz/formula-ui'
-import { getCharStat } from '@genshin-optimizer/zzz/stats'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import {
   CharacterName,
   CharacterSingleSelectionModal,
@@ -92,7 +93,7 @@ const SwitchCharacter = memo(function SwitchCharacter({
     <>
       <Button
         size="small"
-        color={getCharStat(characterKey).attribute}
+        color={getCharacterMeta(characterKey).attribute}
         onClick={onShow}
         startIcon={
           <ImgIcon size={1.75} src={characterAsset(characterKey, 'circle')} />
@@ -365,9 +366,11 @@ const frameConditionals = (team?: Team) => team?.frames[0]?.conditionals ?? []
 
 export default function PageOptimize() {
   return (
-    <EquipSession>
-      <OptimizeWorkspace />
-    </EquipSession>
+    <ValidatedTeams>
+      <EquipSession>
+        <OptimizeWorkspace />
+      </EquipSession>
+    </ValidatedTeams>
   )
 }
 

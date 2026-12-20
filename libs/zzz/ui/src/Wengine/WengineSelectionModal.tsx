@@ -20,7 +20,7 @@ import {
   allWengineKeys,
   allWengineRarityKeys,
 } from '@genshin-optimizer/zzz/consts'
-import { getWengineStat } from '@genshin-optimizer/zzz/stats'
+import { getWengineStat } from '@genshin-optimizer/zzz/stats/wengine'
 import ClearIcon from '@mui/icons-material/Clear'
 import CloseIcon from '@mui/icons-material/Close'
 import {

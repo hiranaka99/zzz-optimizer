@@ -7,7 +7,10 @@ import {
 import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
 import { DocumentDisplay } from '@genshin-optimizer/game-opt/sheet-ui'
 import { wengineAsset } from '@genshin-optimizer/zzz/assets'
-import { getWengineStat, getWengineStats } from '@genshin-optimizer/zzz/stats'
+import {
+  getWengineStat,
+  getWengineStats,
+} from '@genshin-optimizer/zzz/stats/wengine'
 import { StatDisplay, WengineName, ZCard } from '@genshin-optimizer/zzz/ui'
 import type { IWengine } from '@genshin-optimizer/zzz/zood'
 import { Box, CardContent, CardHeader, Stack, Typography } from '@mui/material'
