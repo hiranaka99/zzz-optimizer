@@ -154,9 +154,15 @@ export class RangePlan {
         case 'subscript': {
           lo = Number.POSITIVE_INFINITY
           hi = Number.NEGATIVE_INFINITY
-          if (typeof node.ex[0] === 'number') {
-            const start = Math.max(0, Math.ceil(mins[branch]))
-            const last = Math.min(maxs[branch], node.ex.length - 1)
+          // Clipping an invalid index can fold a comparison to the wrong
+          // arm: undefined >= threshold is false even for a positive table.
+          if (
+            typeof node.ex[0] === 'number' &&
+            mins[branch] >= 0 &&
+            maxs[branch] < node.ex.length
+          ) {
+            const start = Math.ceil(mins[branch])
+            const last = maxs[branch]
             for (let i = start; i <= last; i++) {
               const value = node.ex[i] as number
               lo = Math.min(lo, value)
