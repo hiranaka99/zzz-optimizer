@@ -88,6 +88,16 @@ function fixture(count) {
         null,
         1
       )
+      if (mode === 'workspace')
+        db.teams.setFrameConditional(
+          'Anby',
+          0,
+          'SteamOven',
+          'stacks',
+          'Anby',
+          null,
+          1
+        )
       db.teams.setTeammateOptConfigId(
         'Anby',
         'Anby',
@@ -597,6 +607,79 @@ async function measureRoute(browser, route) {
   }
 }
 
+async function checkWorkspace(browser) {
+  const data = { ...seed }
+  const cfg = JSON.parse(data.zzz_optConfig_0)
+  data.zzz_optConfig_0 = JSON.stringify({
+    ...cfg,
+    optWengine: true,
+    wEngineTypes: allSpecialtyKeys,
+  })
+  const page = await createPage(browser, data, 'en-US')
+  const loaded = new Set()
+  page.on('request', (request) => {
+    const sheet =
+      /\/(HellfireGears|SteamOven|DemaraBatteryMarkII)-[^/]+\.js$/.exec(
+        request.url()
+      )
+    if (sheet) loaded.add(sheet[1])
+  })
+  try {
+    await page.goto(`${root}#/optimize`)
+    const builds = page.getByRole('tab', { name: /Optimize & Builds/i })
+    await builds.click()
+    const trigger = page.getByRole('button', { name: /^Target / })
+    const saved = await trigger.textContent()
+    await trigger.press('Enter')
+    const picker = page.getByRole('combobox', { name: 'Search targets' })
+    await picker.fill('turbo volt')
+    const hits = page.getByRole('listbox').getByRole('option')
+    await hits.nth(1).waitFor()
+    await picker.press('ArrowDown')
+    assert.equal(
+      await picker.getAttribute('aria-activedescendant'),
+      await hits.nth(1).getAttribute('id')
+    )
+    await picker.press('Escape')
+    await picker.waitFor({ state: 'hidden' })
+    assert.equal(await trigger.textContent(), saved)
+
+    await page.getByRole('button', { name: 'W-Engine filters' }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByText('Hellfire Gears', { exact: true }).waitFor()
+    await dialog.getByText('Steam Oven', { exact: true }).waitFor()
+    assert.deepEqual(loaded, new Set(['HellfireGears', 'SteamOven']))
+    await dialog.getByRole('button', { name: 'Show all W-Engines' }).click()
+    const extra = dialog.getByText('Demara Battery Mark II', { exact: true })
+    await extra.waitFor()
+    assert(loaded.has('DemaraBatteryMarkII'))
+    await dialog
+      .getByRole('button', { name: 'Show relevant W-Engines' })
+      .click()
+    await extra.waitFor({ state: 'hidden' })
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click()
+    await dialog.waitFor({ state: 'hidden' })
+
+    await page.getByRole('button', { name: /^optimize$/i }).click()
+    await page.waitForFunction(() => timings.requests > 0)
+    await page.getByRole('tab', { name: 'Setup' }).click()
+    await page.waitForFunction(() => timings.saved || timings.error, null, {
+      timeout: 90000,
+    })
+    const result = await page.evaluate(() => timings)
+    assert(!result.error, result.error)
+    assert.equal(result.result.length, 5)
+    await builds.click()
+    await page
+      .getByText(/Build 1:/)
+      .first()
+      .waitFor()
+    console.log('Picker, W-Engine previews and background search passed')
+  } finally {
+    await page.context().close()
+  }
+}
+
 async function measureSearch(browser) {
   const data = { ...seed }
 
@@ -760,6 +843,7 @@ async function main() {
       'grouped',
       'rainbow',
       'partitioned',
+      'workspace',
       'inventory',
       'scroll',
       'filters',
@@ -771,13 +855,14 @@ async function main() {
   const browser = await chromium.launch()
   const server = createServer(serveWorker)
   try {
-    if (['grouped', 'partitioned', 'rainbow'].includes(mode)) {
+    if (['grouped', 'partitioned', 'rainbow', 'workspace'].includes(mode)) {
       server.listen(0, '127.0.0.1')
       await once(server, 'listening')
       root = `http://127.0.0.1:${server.address().port}/`
     }
     console.log({ browser: browser.version(), mode, count })
     if (mode === 'payload') return await measurePayload(browser)
+    if (mode === 'workspace') return await checkWorkspace(browser)
     if (mode === 'backup') return await checkBackup(browser)
     if (mode === 'locales') {
       for (const locale of ['en-US', 'de-DE']) {
