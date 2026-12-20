@@ -715,12 +715,12 @@ it('never gives a replacement an old mapping when the player deletes and recreat
   expect(current.chars.get('Anby')!.equippedDiscs[6]).not.toBe(replacement)
 })
 
-it('keeps the approved slot link through manual file preview and installation without trusting account data in a file', () => {
+it('keeps the approved slot link through manual file preview and installation without trusting account data in a file', async () => {
   const { db, choices, second } = setup()
   approve(db, choices)
   const file = { ...db.exportZOOD(), liveImport: { accountId: 'untrusted' } }
   const { importedDatabase } = db.previewZOOD(file, true, false)
-  db.replaceWith(importedDatabase)
+  await db.replaceWith(importedDatabase)
   const current = new ZzzDatabase(1, importedDatabase.storage)
   expect(current.liveImport.accountId).toBe(snapshot.account.id)
   expect(current.liveImport.apply(next)).toBe('applied')
@@ -865,7 +865,7 @@ it('refuses to repurpose a stable ID for different gear', () => {
   expect(db.liveImport.apply(next)).toBe('applied')
 })
 
-it('does not remove a different W-Engine installed with the same local ID by a manual file', () => {
+it('does not remove a different W-Engine installed with the same local ID by a manual file', async () => {
   const { db, choices, first } = setup()
   approve(db, choices)
   const file = db.exportZOOD()
@@ -874,7 +874,7 @@ it('does not remove a different W-Engine installed with the same local ID by a m
     key: 'LunarPleniluna',
   }))
   const { importedDatabase } = db.previewZOOD(file, true, false)
-  db.replaceWith(importedDatabase)
+  await db.replaceWith(importedDatabase)
   const current = new ZzzDatabase(1, importedDatabase.storage)
   expect(current.liveImport.apply({ ...next, wengines: [] })).toBe('applied')
   expect(current.wengines.get(first.wengineId)?.key).toBe('LunarPleniluna')

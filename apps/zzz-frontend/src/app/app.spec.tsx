@@ -69,10 +69,10 @@ describe('App', () => {
     }
   )
 
-  it('starts on an existing inventory without touching tab detection or running the backup codec', () => {
+  it('starts on an existing inventory without touching tab detection or running the backup codec', async () => {
     const db = new ZzzDatabase(1, new DBLocalStorage(localStorage))
     db.dbMeta.set({ name: 'Existing inventory' })
-    db.toExtraLocalDB()
+    await db.toExtraLocalDB()
     const writes = vi.spyOn(Storage.prototype, 'setItem')
     const removals = vi.spyOn(Storage.prototype, 'removeItem')
     const decode = vi.spyOn(window, 'atob')

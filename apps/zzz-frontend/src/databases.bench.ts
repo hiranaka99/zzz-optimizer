@@ -21,7 +21,7 @@ const active = 3
 const warmups = 2
 const iterations = 7
 
-beforeAll(() => {
+beforeAll(async () => {
   localStorage.clear()
   let seed = 42
   const random = vi.spyOn(Math, 'random').mockImplementation(() => {
@@ -40,7 +40,7 @@ beforeAll(() => {
       db.wengines.new(maxedDevWengine(allWengineKeys[0]))
       for (let i = 0; i < size; i++)
         db.discs.set(`zzz_disc_${i}`, randomDevDisc())
-      db.toExtraLocalDB()
+      await db.toExtraLocalDB()
     }
   } finally {
     random.mockRestore()
@@ -79,6 +79,13 @@ function sample() {
   const complete = performance.now()
   context.database.flushBackup()
   const backedUp = performance.now()
+  const first = context.database.discs.keys[0]
+  context.database.discs.set(first, {
+    lock: !context.database.discs.get(first)!.lock,
+  })
+  const edited = performance.now()
+  window.dispatchEvent(new Event('pagehide'))
+  const flushed = performance.now()
   unmount()
 
   expect(counts).toEqual(['Inventory 3', 1, size, 1])
@@ -90,6 +97,7 @@ function sample() {
     startup: mounted - start,
     settings: complete - mounted,
     backup: backedUp - complete,
+    dirtyPagehide: flushed - edited,
   }
 }
 test('populated database startup and first Settings summaries', {
@@ -97,7 +105,13 @@ test('populated database startup and first Settings summaries', {
 }, () => {
   for (let i = 0; i < warmups; i++) sample()
   const measured = Array.from({ length: iterations }, sample)
-  for (const key of ['counts', 'startup', 'settings', 'backup'] as const) {
+  for (const key of [
+    'counts',
+    'startup',
+    'settings',
+    'backup',
+    'dirtyPagehide',
+  ] as const) {
     const times = measured.map((sample) => sample[key]).sort((a, b) => a - b)
     console.log(
       `${key} median (ms): ${times[Math.floor(iterations / 2)].toFixed(2)}`
