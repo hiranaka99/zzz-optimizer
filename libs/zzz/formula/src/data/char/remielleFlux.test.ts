@@ -5,13 +5,13 @@ import {
   conditionalEntries,
   discTagMapNodeEntries,
   enemy,
-  FeatheredFate,
   own,
   ownBuff,
   team,
   toTag,
   validateFormulaRef,
 } from '../..'
+import { FeatheredFate } from '../../meta'
 import { squad } from './testSquad'
 
 const key = 'Remielle'

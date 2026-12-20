@@ -10,11 +10,8 @@ import {
 } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allSkillKeys } from '@genshin-optimizer/zzz/consts'
-import {
-  allStats,
-  mappedStats,
-  type SkillParam,
-} from '@genshin-optimizer/zzz/stats'
+import type { SkillParam } from '@genshin-optimizer/zzz/stats'
+import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Sunbringer'
 import {
   allBoolConditionals,
   allListConditionals,
@@ -37,8 +34,6 @@ import {
 } from '../util'
 
 const key: CharacterKey = 'Sunbringer'
-const data_gen = allStats.char[key]
-const dm = mappedStats.char[key]
 const baseTag = getBaseTag(data_gen)
 
 const { char } = own

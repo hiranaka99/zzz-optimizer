@@ -50,18 +50,22 @@ export function detach(
   calc: Calculator,
   dynTag: (_: Tag) => Tag | undefined
 ): AnyTagFree[] {
-  type Cache = DedupTag<AnyTagFree[]>
-  function detachRead(cache: Cache, ex: BaseRead['ex']): AnyTagFree[] {
-    if (cache.val) return cache.val
+  type Accumulator = NonNullable<BaseRead['ex']>
+  type Detached = { terms: AnyTagFree[]; folded?: AnyTagFree }
+  type Reads = Partial<Record<Accumulator, Detached>>
+  type Cache = DedupTag<Reads>
+  function detachRead(cache: Cache, ex: Accumulator): Detached {
+    const reads = (cache.val ??= {})
+    if (reads[ex]) return reads[ex]
     const dyn = dynTag(cache.tag)
-    cache.val = dyn
+    const terms = dyn
       ? [read(dyn, ex)]
       : calc.nodes.subset(cache.id).flatMap((n) => {
           return n.op !== 'reread'
             ? map(n, cache)
-            : detachRead(cache.with(n.tag), ex)
+            : detachRead(cache.with(n.tag), ex).terms
         })
-    return cache.val
+    return (reads[ex] = { terms })
   }
   function fold(
     x: NumTagFree[],
@@ -83,9 +87,11 @@ export function detach(
       case 'read': {
         const newCache = cache.with(n.tag)
         const ex = n.ex ?? calc.defaultAccu(newCache.tag) ?? 'unique'
-        const x = detachRead(newCache, ex)
-        if (ex === 'unique') return x[0] ?? constant(undefined as any)
-        return fold(x as NumTagFree[], ex)
+        const result = detachRead(newCache, ex)
+        return (result.folded ??=
+          ex === 'unique'
+            ? (result.terms[0] ?? constant(undefined as any))
+            : fold(result.terms as NumTagFree[], ex))
       }
       case 'sum':
       case 'prod':
@@ -134,7 +140,8 @@ export function detach(
         assertUnreachable(op)
     }
   }
-  return n.map((n) => map(n, new DedupTags(calc.cache.keys).at({})))
+  const root = new DedupTags<Reads>(calc.cache.keys).at({})
+  return n.map((n) => map(n, root))
 }
 
 export function mapBottomUp<I extends OP, O extends OP>(
@@ -204,6 +211,7 @@ export function traverse<P extends TaggedOP>(
 }
 
 function dedupMapArray<I, O>(x: I[], map: (_: I) => O): O[] {
+  if (!x.length) return x as unknown as O[]
   const newX = x.map(map)
   return x.every((x, i) => (x as any) === newX[i]) ? (x as any) : newX
 }
@@ -348,12 +356,21 @@ export function compileDiff(
  * prefixed with `prefix`, and read nodes are computed using `readStr`.
  * With `emit`, send each declaration to the caller in dependency order
  * (e.g. for loop-invariant hoisting) and return only the shared preamble.
+ * A caller generating loops can provide shared references for static tables
+ * and constants. Pass the owning node so distinct inputs stay distinguishable
+ * even when their current values coincide.
  */
 export function executionStr(
   n: AnyTagFree[],
   prefix: string,
   readStr: (_: BaseRead) => string,
-  emit?: (node: AnyTagFree, declaration: string) => void
+  emit?: (node: AnyTagFree, declaration: string) => void,
+  table?: (
+    values: (string | number)[] | Record<string, number>,
+    owner: AnyTagFree
+  ) => string,
+  constant?: (node: Extract<AnyTagFree, { op: 'const' }>) => string,
+  deferred?: (node: AnyTagFree) => 'inline' | 'shared' | undefined
 ): { str: string; names: Map<AnyTagFree, string> } {
   let str = `${prefix}=undefined`
   for (const [name, f] of Object.entries(customOps))
@@ -367,12 +384,15 @@ export function executionStr(
     const br = n.br.map((n) => names.get(n)!)
     const out = `${prefix}${names.size}`
     names.set(n, out)
-    let body = `${out}=`
+    let body = ''
 
     switch (op) {
       case 'const':
-        // TODO: handle cases when `n.ex` contains escaped characters
-        body += typeof n.ex !== 'string' ? n.ex : `'${n.ex}'`
+        body += constant
+          ? constant(n)
+          : typeof n.ex === 'string'
+            ? JSON.stringify(n.ex)
+            : n.ex
         break
       case 'sum':
       case 'prod':
@@ -397,21 +417,48 @@ export function executionStr(
         break
       }
       case 'subscript':
-        // `JSON.stringify` on `number[] | string[]`
-        body += `${JSON.stringify(n.ex)}[${br[0]}]`
+        body += `${table ? table(n.ex, n) : JSON.stringify(n.ex)}[${br[0]}]`
         break
       case 'custom':
         body += `${prefix}_${n.ex}([${x}])`
         break
-      case 'lookup':
-        // `JSON.stringify` on `Record<string, number>`
-        body += `([${x}])[(${JSON.stringify(n.ex)})[${br[0]}]??0]`
+      case 'lookup': {
+        const keys = table ? table(n.ex, n) : JSON.stringify(n.ex)
+        if (deferred && n.x.some(deferred)) {
+          // Array literals evaluate every element. Select first and evaluate
+          // only that expression, including the default on a missing key.
+          body += `(k=>${x
+            .slice(1)
+            .map((arm, i) => `k===${i + 1}?${arm}:`)
+            .join('')}${x[0]})((${keys})[${br[0]}])`
+          break
+        }
+        const values =
+          table && n.x.every((arg) => arg.op === 'const')
+            ? table(
+                n.x.map((arg) => arg.ex),
+                n
+              )
+            : `[${x}]`
+        body += `${values}[(${keys})[${br[0]}]??0]`
         break
+      }
       default:
         assertUnreachable(op)
     }
-    if (emit) emit(n, body)
-    else str += `,${body}`
+    const mode = deferred?.(n)
+    if (mode === 'inline') {
+      names.set(n, `(${body})`)
+      emit?.(n, '')
+      return
+    }
+    if (mode === 'shared') {
+      names.set(n, `${out}()`)
+      body = `(()=>{let ready=false,value;return ()=>ready?value:(ready=true,value=${body})})()`
+    }
+    const declaration = `${out}=${body}`
+    if (emit) emit(n, declaration)
+    else str += `,${declaration}`
   })
   return { str, names }
 }

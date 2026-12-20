@@ -118,12 +118,16 @@ async function result(image) {
     crop: [width, height],
     pixels: await hash(image),
     ocrPixels,
+    lines: image.parentElement.nextElementSibling?.textContent,
     boxes: Array.from(svg?.querySelectorAll('rect') ?? [], (rect) =>
       ['x', 'y', 'width', 'height'].map((key) => rect.getAttribute(key))
     ),
-    inputs: Array.from(modal.querySelectorAll('input'), (el) => el.value),
+    inputs: Array.from(
+      modal.querySelectorAll('input:not([type=file])'),
+      (el) => el.value
+    ),
     fields: text.slice(
-      text.findIndex((line) => line.startsWith('Slot [')),
+      text.findIndex((line) => line.startsWith('Slot ')),
       text.findIndex((line) => line.startsWith('Upload Screenshot'))
     ),
     selected: Array.from(
@@ -165,6 +169,16 @@ async function profile(build) {
         }
         const reading = await page.evaluate(() => window.sample)
         assert.ok(reading.ocr > 0 && reading.preview > reading.ocr)
+        if (
+          page
+            .workers()
+            .some((worker) => worker.url().includes('preprocess.worker'))
+        )
+          assert.deepEqual(
+            reading.encodes,
+            [],
+            'Unexpected main-thread PNG encode'
+          )
         const preview = page.locator('.MuiModal-root img[alt$=".png"]')
         const observed = await preview.evaluate(result)
         const name = basename(path)
@@ -182,15 +196,15 @@ async function profile(build) {
               'Branch & Blade Song',
               '15',
               'Inventory',
-              '',
               '3',
               '2',
               '1',
               '3',
             ])
             assert.deepEqual(selected, [
-              'S',
               '1',
+              'S',
+              '15',
               'ATK%',
               'ATK',
               'PEN',
@@ -235,9 +249,14 @@ async function profile(build) {
         }
       }
       await page.evaluate(() => {
+        window.VideoFrame = undefined
+        window.OffscreenCanvas = undefined
         window.createImageBitmap = undefined
       })
-      await scan(full, 'fallback')
+      for (const path of [full, invalid]) {
+        await scan(path, 'fallback')
+        await scan(path, 'capture')
+      }
     }
   )
   for (const method of ['upload', 'capture']) {
@@ -261,7 +280,7 @@ async function profile(build) {
       summary,
       'maximum MiB',
       Math.max(...runs.map((run) => run.peak)).toFixed(2),
-      'encodes',
+      'main-thread encodes',
       runs[0].encodes
     )
   }

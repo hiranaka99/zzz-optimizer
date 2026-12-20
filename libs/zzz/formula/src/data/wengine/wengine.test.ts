@@ -11,12 +11,12 @@ import type {
 import { getWengineStat } from '@genshin-optimizer/zzz/stats'
 import {
   charTagMapNodeEntries,
-  conditionals,
   teamData,
   wengineTagMapNodeEntries,
   withMember,
 } from '../..'
 import { Calculator } from '../../calculator'
+import { conditionals } from '../../meta'
 import { data, keys, values } from '..'
 import type { Read } from '../util'
 import {

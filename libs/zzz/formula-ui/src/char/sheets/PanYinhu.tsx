@@ -1,6 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { PanYinhu } from '@genshin-optimizer/zzz/formula'
-import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import * as PanYinhu from '@genshin-optimizer/zzz/formula/meta/char/PanYinhu'
+import dm from '@genshin-optimizer/zzz/stats/char/PanYinhu'
 import { trans } from '../../util'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
@@ -9,9 +9,8 @@ const [, ch] = trans('char', key)
 const cond = PanYinhu.conditionals
 const buff = PanYinhu.buffs
 const formula = PanYinhu.formulas
-const dm = mappedStats.char[key]
 
-const sheet = createBaseSheet(key, {
+const sheet = createBaseSheet(key, dm, {
   perSkillAbility: {
     chain: {
       UltimateAFeastFitForAnEmperor: [

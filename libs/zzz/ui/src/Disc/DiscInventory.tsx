@@ -33,7 +33,13 @@ import {
   ToggleButtonGroup,
   Typography,
 } from '@mui/material'
-import { Suspense, useCallback, useDeferredValue, useMemo } from 'react'
+import {
+  type ReactNode,
+  Suspense,
+  useCallback,
+  useDeferredValue,
+  useMemo,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { LocationOptionsProvider } from '../Character/LocationAutocomplete'
 import type { ActiveFilterChip } from '../Components'
@@ -42,18 +48,30 @@ import {
   CommandBar,
   CommandBarCount,
   FilterDrawerButton,
-  FilterPopoverButton,
   InventoryGrid,
 } from '../Components'
-import { DiscFilterControls, useDiscFilterTotals } from './DiscFilterDisplay'
+import { DiscFilterPanel, useDiscFilterTotals } from './DiscFilterDisplay'
 import { DiscMainStatMultiAutocomplete } from './DiscMainStatMultiAutocomplete'
 import { DISC_ROW_CARD_HEIGHT_PX, DiscRowCard } from './DiscRowCard'
 import { DiscSetMultiAutocomplete } from './DiscSetMultiAutocomplete'
 import { DiscSetName, useDiscInventoryLabels } from './DiscTrans'
+import { FilterPopoverButton } from './FilterPopoverButton'
 import { SubstatMultiAutocomplete } from './SubstatMultiAutocomplete'
 import { useDiscMove } from './useDiscMove'
 
 const slotHandler = handleMultiSelect([...allDiscSlotKeys])
+
+// Popovers mount their children on open. Keep the counting hook inside
+// that boundary so a closed filter never scans the inventory.
+function FilterTotals({
+  children,
+  ...input
+}: Parameters<typeof useDiscFilterTotals>[0] & {
+  children: (totals: ReturnType<typeof useDiscFilterTotals>) => ReactNode
+}) {
+  const totals = useDiscFilterTotals(input)
+  return children(totals)
+}
 
 export type DiscInventoryProps = {
   onAdd?: () => void
@@ -97,11 +115,11 @@ export function DiscInventory({
     () => database.displayDisc.set({ action: 'reset' }),
     [database]
   )
-  const totals = useDiscFilterTotals({
+  const filterInput = {
+    allDiscs,
     filteredIds: discIds,
     slotKeys: deferredFilterOption.slotKeys,
-  })
-  const { setTotal, mainStatTotal, subStatTotal } = totals
+  }
 
   const chips = useActiveDiscFilterChips(filterOption, filterOptionDispatch)
   // Filters that live only in the drawer
@@ -199,37 +217,51 @@ export function DiscInventory({
             label={t('filterSet')}
             activeCount={discSetKeys.length}
           >
-            <DiscSetMultiAutocomplete
-              totals={setTotal}
-              discSetKeys={discSetKeys}
-              setDiscSetKeys={(discSetKeys) =>
-                filterOptionDispatch({ discSetKeys })
-              }
-            />
+            <FilterTotals {...filterInput}>
+              {({ setTotal }) => (
+                <DiscSetMultiAutocomplete
+                  totals={setTotal}
+                  discSetKeys={discSetKeys}
+                  setDiscSetKeys={(discSetKeys) =>
+                    filterOptionDispatch({ discSetKeys })
+                  }
+                />
+              )}
+            </FilterTotals>
           </FilterPopoverButton>
           <FilterPopoverButton
             label={t('mainStat')}
             activeCount={mainStatKeys.length}
           >
-            <DiscMainStatMultiAutocomplete
-              totals={mainStatTotal}
-              mainStatKeys={mainStatKeys}
-              setMainStatKeys={(mainStatKeys) =>
-                filterOptionDispatch({ mainStatKeys })
-              }
-            />
+            <FilterTotals {...filterInput}>
+              {({ mainStatTotal }) => (
+                <DiscMainStatMultiAutocomplete
+                  totals={mainStatTotal}
+                  mainStatKeys={mainStatKeys}
+                  setMainStatKeys={(mainStatKeys) =>
+                    filterOptionDispatch({ mainStatKeys })
+                  }
+                />
+              )}
+            </FilterTotals>
           </FilterPopoverButton>
           <FilterPopoverButton
             label={t('filterSubstats')}
             activeCount={substats.length}
           >
-            <SubstatMultiAutocomplete
-              fullWidth
-              totals={subStatTotal}
-              substatKeys={substats}
-              setSubstatKeys={(substats) => filterOptionDispatch({ substats })}
-              allSubstatKeys={[...allDiscSubStatKeys]}
-            />
+            <FilterTotals {...filterInput}>
+              {({ subStatTotal }) => (
+                <SubstatMultiAutocomplete
+                  fullWidth
+                  totals={subStatTotal}
+                  substatKeys={substats}
+                  setSubstatKeys={(substats) =>
+                    filterOptionDispatch({ substats })
+                  }
+                  allSubstatKeys={allDiscSubStatKeys}
+                />
+              )}
+            </FilterTotals>
           </FilterPopoverButton>
           <FilterDrawerButton
             activeCount={drawerOnlyCount}
@@ -245,11 +277,12 @@ export function DiscInventory({
                 <Skeleton variant="rectangular" width="100%" height={400} />
               }
             >
-              <DiscFilterControls
+              <DiscFilterPanel
+                allDiscs={allDiscs}
+                filteredIds={discIds}
                 columns={1}
                 filterOption={filterOption}
                 filterOptionDispatch={filterOptionDispatch}
-                totals={totals}
               />
             </Suspense>
           </FilterDrawerButton>

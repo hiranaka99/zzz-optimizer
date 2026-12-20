@@ -3,9 +3,22 @@
 The ZZZ solver supplies the legal Drive Disc groups to the shared Game-opt solver.
 Grouped searches fold branches over the union of eligible items, share formula
 graphs across allocations with the same set bonuses, and dispatch groups in
-descending order of their score bounds. Only workers prune dominated candidates
-within a group, where all replacements are eligible for the same slots.
-Unrestricted searches also prune dominated candidates globally.
+descending order of their score bounds. Before dispatch, each shared slot
+list is dominance-pruned once using the union's stat directions. Replacements
+must belong to the same list. A weaker disc can still be required in another
+allocation. Workers can prune further after specializing a group. Unrestricted
+searches prune dominated candidates globally.
+
+When several W-Engine configurations are eligible, the coordinator bounds
+each configuration over all eligible discs. It expands configurations in
+descending bound order as workers request work, skipping those strictly below
+the current cutoff. Identical copies share a slot list. The original slot
+order determines ties even when those copies are separated in the inventory.
+
+With rainbow enabled and a four-piece filter, each build belongs to the
+assignment of its first four matching slots. Only slots after the fourth
+match can contribute a fifth or sixth piece. A required two-piece set must
+fill both off-slots unless the four-piece set itself satisfies that filter.
 
 ## Checking the 4+2 regression (#107)
 

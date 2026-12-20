@@ -16,6 +16,9 @@ export class DataManager<
   StorageValue,
   ZzzDatabase
 > {
+  get storageKeys() {
+    return this.keys.map((key) => this.toStorageKey(key))
+  }
   override clear() {
     this.database.dbMeta.batchEdits(() => super.clear())
   }
@@ -63,8 +66,29 @@ export class DataManager<
 export class EquipmentDataManager<
   DataKey extends 'discs' | 'wengines',
   CacheValue extends StorageValue,
-  StorageValue,
+  StorageValue extends { location: string },
 > extends DataManager<string, DataKey, CacheValue, StorageValue> {
+  override clear() {
+    this.database.dbMeta.batchEdits(() =>
+      this.database.generatedBuildList.batchRemovals(() => super.clear())
+    )
+  }
+  // Frozen gear is replaced on edit. Reuse its canonical JSON across full
+  // snapshots and slot switches without retaining removed copies.
+  protected serialized = new WeakMap<CacheValue, string>()
+  override saveStorage() {
+    const { storage } = this.database
+    for (const id of this.keys) {
+      const item = this.get(id)!
+      let raw = this.serialized.get(item)
+      if (raw === undefined) {
+        raw = JSON.stringify(this.deCache(item))
+        this.serialized.set(item, raw)
+      }
+      storage.setString(this.toStorageKey(id), raw)
+    }
+  }
+
   // Check before toCache, which can move the previous occupant or change a
   // live ID mapping. Only local flag changes may pass on a linked inventory.
   protected override setValidated(
@@ -80,6 +104,11 @@ export class EquipmentDataManager<
         JSON.stringify({ ...old, ...item, lock: undefined, trash: undefined })
       if (inventory(old) !== inventory(value)) return false
     }
+    // Equipping can also move the previous occupant of the destination.
+    if (value.location && value.location !== this.get(id)?.location)
+      return this.database.dbMeta.batchEdits(() =>
+        super.setValidated(id, value, reason)
+      )
     return super.setValidated(id, value, reason)
   }
 
@@ -88,6 +117,7 @@ export class EquipmentDataManager<
   private readonly identities = new Map<string, symbol>()
   override copyFrom(source: this) {
     super.copyFrom(source)
+    this.serialized = source.serialized
     for (const id of this.identities.keys())
       if (!this.get(id)) this.identities.delete(id)
   }

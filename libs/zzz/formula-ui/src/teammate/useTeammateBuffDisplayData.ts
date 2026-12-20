@@ -27,6 +27,14 @@ type UseTeammateBuffDisplayDataArgs = {
   preset?: Preset
 }
 
+// Discovery depends on the live calculator. Document filtering depends only
+// on which keys were found, regardless of iteration order.
+function useStableKeys(keys: Set<string>) {
+  const signature = useMemo(() => [...keys].sort().join('\0'), [keys])
+  // biome-ignore lint/correctness/useExhaustiveDependencies: sheet and conditional identifiers cannot contain NUL.
+  return useMemo(() => keys, [signature])
+}
+
 export function useTeammateBuffDisplayData({
   teammateKey,
   mindscape,
@@ -40,17 +48,21 @@ export function useTeammateBuffDisplayData({
     () => listTeammateTeamBuffReads(calc, teammateKey, mindscape),
     [calc, teammateKey, mindscape]
   )
-  const usedConditionalKeys = useMemo(
-    // Keep conditionals that gate displayed buffs, even without a direct field row.
-    () =>
-      calc
-        ? conditionalKeysFromReads(calc, teamBuffReads, preset)
-        : new Set<string>(),
-    [calc, teamBuffReads, preset]
+  const usedConditionalKeys = useStableKeys(
+    useMemo(
+      // Keep conditionals that gate displayed buffs, even without a direct field row.
+      () =>
+        calc
+          ? conditionalKeysFromReads(calc, teamBuffReads, preset)
+          : new Set<string>(),
+      [calc, teamBuffReads, preset]
+    )
   )
-  const teamBuffListingKeys = useMemo(
-    () => listingKeysFromTags(teamBuffReads.map(({ tag }) => tag)),
-    [teamBuffReads]
+  const teamBuffListingKeys = useStableKeys(
+    useMemo(
+      () => listingKeysFromTags(teamBuffReads.map(({ tag }) => tag)),
+      [teamBuffReads]
+    )
   )
   const filterTeamBuffDocuments = useCallback(
     (documents: Document[]) =>
@@ -68,12 +80,13 @@ export function useTeammateBuffDisplayData({
       kitDocumentsForMindscape(charSheets[teammateKey]!, mindscape)
     )
   }, [teammateKey, mindscape, filterTeamBuffDocuments])
+  const wengineKey = wengine?.key
   const wengineDocuments = useMemo(
     () =>
-      wengine
-        ? filterTeamBuffDocuments(wengineUiSheets[wengine.key]?.documents ?? [])
+      wengineKey
+        ? filterTeamBuffDocuments(wengineUiSheets[wengineKey]?.documents ?? [])
         : [],
-    [wengine, filterTeamBuffDocuments]
+    [wengineKey, filterTeamBuffDocuments]
   )
   const discDisplays: DiscDisplay[] = useMemo(
     () => discDisplaysFromSets(sets, filterTeamBuffDocuments),

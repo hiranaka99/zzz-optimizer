@@ -1,4 +1,5 @@
 import { compileTagMapKeys } from './compilation'
+import { DedupTags } from './dedup'
 import { TagMapKeys } from './keys'
 
 function tagList(category: string, n: number) {
@@ -7,6 +8,18 @@ function tagList(category: string, n: number) {
 
 describe('TagMapKeys', () => {
   describe('compileTagMapKeys', () => {
+    it('reserves stable masks for growing categories and rejects overflow', () => {
+      const compile = (count: number) =>
+        new TagMapKeys(
+          compileTagMapKeys([
+            { ...tagList('q', count), bits: 4 },
+            tagList('fixed', 2),
+          ])
+        )
+      const tag = { q: 'val0', fixed: 'val1' }
+      expect(compile(1).getMask(tag)).toEqual(compile(15).getMask(tag))
+      expect(() => compile(16)).toThrow(/q/)
+    })
     it('can encode 32 bits in one word', () => {
       const keys = compileTagMapKeys(
         [...Array(8)].map((_, i) => tagList(`cat${i}`, 15))
@@ -63,6 +76,36 @@ describe('TagMapKeys', () => {
         tagList('cat2', 4),
       ]),
       keys = new TagMapKeys(compiled)
+    it('reuses unchanged IDs and keeps cached multi-word overrides stable', () => {
+      const keys = new TagMapKeys(
+        compileTagMapKeys([
+          tagList('a', 3),
+          undefined,
+          tagList('b', 3),
+          tagList('c', 3),
+        ])
+      )
+      const base = new DedupTags(keys).at({ a: 'val0', b: 'val1' })
+      const unchanged = { a: 'val0', c: null }
+      expect(keys.combine(base.id, unchanged).id).toBe(base.id)
+      expect(base.with(unchanged)).toBe(base)
+      const changed = base.with({ b: 'val2', c: 'val1' })
+      const id = changed.id
+      const buffer = keys.scratch.buffer
+      expect(id.buffer).not.toBe(buffer)
+      expect(
+        keys.combine(base.id, { a: 'val0', b: 'val2' }).firstReplacedByte
+      ).toBe(1)
+      for (let i = 0; i < 3; i++) {
+        base.with({ a: `val${i}`, b: null })
+        expect(base.with({ c: 'val1', b: 'val2' })).toBe(changed)
+        expect(keys.scratch.buffer).toBe(buffer)
+        expect(keys.scratch).toEqual(id)
+        expect(changed.id).toBe(id)
+        expect(changed.with({ b: 'val1', c: null })).toBe(base)
+      }
+      expect(id).toEqual(keys.get({ a: 'val0', b: 'val2', c: 'val1' }))
+    })
     it('can combine simple tags', () => {
       const id1 = keys.get({ cat1: 'val1', cat2: 'val2' })
       const id2 = keys.combine(id1, { cat1: 'val3' }).id

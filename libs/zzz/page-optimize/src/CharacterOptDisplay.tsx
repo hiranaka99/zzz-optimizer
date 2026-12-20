@@ -28,7 +28,7 @@ import WarningAmberIcon from '@mui/icons-material/WarningAmber'
 import { Box, Stack, Typography, useMediaQuery, useTheme } from '@mui/material'
 import { visuallyHidden } from '@mui/utils'
 import type { ReactNode, RefObject } from 'react'
-import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
+import { lazy, memo, Suspense, useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AnomalySection } from './Anomaly'
 import { BonusStatsSection } from './BonusStats'
@@ -37,11 +37,8 @@ import { EnemyStatsSection } from './EnemyStats'
 import { EquippedGrid } from './Optimize/EquippedGrid'
 import type { OptTargetHandle } from './OptTargetRow'
 import type { OptimizeTab } from './optimizeSections'
-import {
-  setupBoardLayout,
-  setupSectionId,
-  setupSectionKeys,
-} from './optimizeSections'
+import { setupBoardLayout, setupSectionId } from './optimizeSections'
+import { TabContent } from './TabContent'
 import { TeammatesSection } from './Teammates'
 
 const Optimize = lazy(() =>
@@ -65,11 +62,15 @@ function VisitedPanel({
   return <Box hidden={!active}>{children}</Box>
 }
 
+const buildsHeading = <SectionHeading title="builds" />
+
 export function CharacterOptDisplay({
   tab,
+  sectionKeys,
   targetRef,
 }: {
   tab: OptimizeTab
+  sectionKeys: string[]
   targetRef: RefObject<OptTargetHandle | null>
 }) {
   const { t } = useTranslation('page_optimize')
@@ -77,13 +78,16 @@ export function CharacterOptDisplay({
     <OptTargetTagRowSxProvider>
       <h1 style={visuallyHidden}>{t(tab === 'setup' ? 'setup' : 'optTab')}</h1>
       <VisitedPanel active={tab === 'setup'}>
-        <CharacterSection />
+        <TabContent active={tab === 'setup'}>
+          <CharacterSection keys={sectionKeys} />
+        </TabContent>
       </VisitedPanel>
       <Suspense fallback={null}>
         <VisitedPanel active={tab === 'optimize'}>
           <Stack spacing={1}>
             <Optimize
-              buildsHeading={<SectionHeading title="builds" />}
+              active={tab === 'optimize'}
+              buildsHeading={buildsHeading}
               targetRef={targetRef}
             />
           </Stack>
@@ -122,16 +126,20 @@ function SectionHeading({
   )
 }
 
-function CharacterSection() {
-  const character = useCharacterContext()!
-  const { key: characterKey } = character
+const CharacterSection = memo(function CharacterSection({
+  keys,
+}: {
+  keys: string[]
+}) {
+  const { key: characterKey } = useCharacterContext()!
   const [editorKey, setCharacterKey] = useState<CharacterKey | undefined>(
     undefined
   )
   const onClick = useCallback(() => {
-    character?.key && setCharacterKey(character.key)
-  }, [character])
+    setCharacterKey(characterKey)
+  }, [characterKey])
 
+  const closeEditor = useCallback(() => setCharacterKey(undefined), [])
   const sectionContent = useMemo<
     Record<string, [content: ReactNode, titleAdornment?: ReactNode]>
   >(
@@ -162,10 +170,7 @@ function CharacterSection() {
 
   return (
     <>
-      <CharacterEditor
-        characterKey={editorKey}
-        onClose={() => setCharacterKey(undefined)}
-      />
+      <CharacterEditor characterKey={editorKey} onClose={closeEditor} />
       <Box
         {...statHighlightScope}
         sx={{
@@ -208,10 +213,7 @@ function CharacterSection() {
             <CharStatsDisplay />
           </Box>
         </Stack>
-        <SetupBoard
-          keys={setupSectionKeys(characterKey)}
-          sectionContent={sectionContent}
-        />
+        <SetupBoard keys={keys} sectionContent={sectionContent} />
       </Box>
       {shouldShowDevComponents && (
         <Box sx={{ mt: 1 }}>
@@ -223,7 +225,7 @@ function CharacterSection() {
       )}
     </>
   )
-}
+})
 
 /** Narrowest a board column may get before the board drops a column. */
 const BOARD_MIN_COLUMN_PX = 560
@@ -235,7 +237,7 @@ const BOARD_GAP_PX = 16
  * The Setup sections laid out as side-by-side columns, as many as the
  * available width allows, so wide screens show most of Setup at once.
  */
-function SetupBoard({
+const SetupBoard = memo(function SetupBoard({
   keys,
   sectionContent,
 }: {
@@ -294,7 +296,7 @@ function SetupBoard({
       )}
     </Box>
   )
-}
+})
 
 function EquippedConditionals() {
   const { equippedDiscs, equippedWengine } = useCharacterContext()!

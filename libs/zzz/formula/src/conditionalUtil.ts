@@ -1,22 +1,17 @@
 import type { IConditionalData } from '@genshin-optimizer/game-opt/engine'
 import type { Sheet } from './data/util'
-import { conditionals } from './meta/conditionals'
+import { conditionalCatalog, conditionalRules } from './meta/conditionalCatalog'
 
-const bySheet: Partial<Record<Sheet, Record<string, IConditionalData>>> =
-  conditionals
+const bySheet: Partial<Record<Sheet, Record<string, number>>> =
+  conditionalCatalog
 
-export function getConditional(sheet: Sheet, condKey: string) {
-  return bySheet[sheet]?.[condKey]
+export function getConditional(
+  sheet: Sheet,
+  name: string
+): IConditionalData | undefined {
+  const rules = bySheet[sheet]
+  if (!rules || !Object.hasOwn(rules, name)) return undefined
+  return { sheet, name, ...conditionalRules[rules[name]] }
 }
 
-/** Anomaly conditionals that describe the enemy, so the squad shares them */
-const sharedAnomalyConditionals: ReadonlySet<string> = new Set([
-  'windswept',
-  'vortexWindsweptFirst',
-  'contaminatedAttribute',
-])
-
-/** One value per frame, shared by the main agent and teammate controls. */
-export function isSharedConditional(sheet: string, condKey: string) {
-  return sheet === 'anomaly' && sharedAnomalyConditionals.has(condKey)
-}
+export { isSharedConditional } from './persistence'

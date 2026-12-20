@@ -4,7 +4,14 @@ import {
   type Progress,
   Solver,
 } from '@genshin-optimizer/game-opt/solver'
-import { cmpGE, prod, read, sum } from '@genshin-optimizer/pando/engine'
+import {
+  cmpGE,
+  compile,
+  prod,
+  read,
+  sum,
+  traverse,
+} from '@genshin-optimizer/pando/engine'
 import {
   allDiscSlotKeys,
   type DiscSetKey,
@@ -13,26 +20,32 @@ import {
 } from '@genshin-optimizer/zzz/consts'
 import type { ICachedDisc, ICachedWengine } from '@genshin-optimizer/zzz/db'
 import { initialCharacterData } from '@genshin-optimizer/zzz/db'
+import { randomDevDisc } from '@genshin-optimizer/zzz/db/devData'
 import {
-  Aria,
-  Billy,
   charTagMapNodeEntries,
   conditionalEntries,
   discsToTagMapNodeEntries,
   enemy,
   loadFormulaSheets,
-  Norma,
   own,
-  Remielle,
   teamData,
-  Velina,
   wengineTagMapNodeEntries,
   withMember,
   withPreset,
-  Yuzuha,
   zzzCalculatorWithEntries,
   zzzCalculatorWithValues,
 } from '@genshin-optimizer/zzz/formula'
+import * as Aria from '@genshin-optimizer/zzz/formula/meta/char/Aria'
+import * as Billy from '@genshin-optimizer/zzz/formula/meta/char/Billy'
+import * as Evelyn from '@genshin-optimizer/zzz/formula/meta/char/Evelyn'
+import * as Norma from '@genshin-optimizer/zzz/formula/meta/char/Norma'
+import * as Remielle from '@genshin-optimizer/zzz/formula/meta/char/Remielle'
+import * as Velina from '@genshin-optimizer/zzz/formula/meta/char/Velina'
+import * as Yuzuha from '@genshin-optimizer/zzz/formula/meta/char/Yuzuha'
+import * as BloodwingNocturne from '@genshin-optimizer/zzz/formula/meta/disc/BloodwingNocturne'
+import * as BranchBladeSong from '@genshin-optimizer/zzz/formula/meta/disc/BranchBladeSong'
+import * as KingOfTheSummit from '@genshin-optimizer/zzz/formula/meta/disc/KingOfTheSummit'
+import * as ThornedRose from '@genshin-optimizer/zzz/formula/meta/disc/ThornedRose'
 import { allStats } from '@genshin-optimizer/zzz/stats'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
@@ -40,8 +53,12 @@ import { rainbowFilter } from './filters'
 import {
   type CreateSolverConfigArgs,
   createOptimizeConfig,
+  createOptimizeRequest,
+  createSolverConfig,
   getEligibleEquipment,
+  OptimizeRunner,
 } from './index'
+import { configFromRequest } from './request'
 
 beforeEach(() => {
   vi.stubGlobal('Worker', SolverWorker)
@@ -72,6 +89,163 @@ const engine: ICachedWengine = {
   location: '',
   lock: false,
 }
+
+test('scores candidate equipment from an empty build like the equipped sheet', async () => {
+  const key = 'Anby'
+  const wengines: ICachedWengine[] = [
+    engine,
+    { ...engine, id: 'oven', key: 'SteamOven', level: 1, modification: 0 },
+  ]
+  await loadFormulaSheets(
+    [key],
+    wengines.map((w) => w.key)
+  )
+  const discs = allDiscSlotKeys.map((slot) =>
+    disc(slot, slot === '5' || slot === '6' ? 'HormonePunk' : 'SwingJazz')
+  )
+  const view = (weapon?: ICachedWengine) =>
+    zzzCalculatorWithEntries([
+      ...teamData([key]),
+      ...withMember(
+        key,
+        ...charTagMapNodeEntries(initialCharacterData(key)),
+        ...wengineTagMapNodeEntries(weapon),
+        ...discsToTagMapNodeEntries(weapon ? discs : [])
+      ),
+    ])
+  const cfg = createOptimizeConfig({
+    characterKey: key,
+    calc: view(),
+    frames: [{ tag: own.final.atk.tag, multiplier: 1 }],
+    allowRainbow: true,
+    setFilter2: [],
+    setFilter4: [],
+    statFilters: [],
+    wengines,
+    discsBySlot: objKeyMap(allDiscSlotKeys, (slot) =>
+      discs.filter((d) => d.slotKey === slot)
+    ),
+    numWorkers: 1,
+    numOfBuilds: 2,
+    setProgress: () => {},
+  })
+  // The original disc reread contributes dynamic stats before set bonuses.
+  // Reversing those terms can change the last bit of a saved score.
+  const reads: string[] = []
+  traverse([cfg!.nodes[0]], (node, visit) => {
+    if (node.op === 'read') reads.push(node.tag['q']!)
+    node.x.forEach(visit)
+    node.br.forEach(visit)
+  })
+  expect(reads).toContain('atk_')
+  expect(reads.indexOf('atk_')).toBeLessThan(reads.indexOf('HormonePunk'))
+  const results = await new Solver(cfg!).results
+  for (const weapon of wengines) {
+    const sheet = view(weapon).withTag({ src: key, dst: key })
+    expect(results.find((r) => r.ids[0] === weapon.id)?.value).toBeCloseTo(
+      sheet.compute(own.final.atk).val
+    )
+  }
+})
+
+// Read the actual table-backed ATK through formula/src/data/wengine/util.ts.
+// The filter threshold comes from the unrestricted run on the same inventory.
+test.each([1, 4])(
+  'W-Engine configurations preserve exact ATK scores, filters and input-order ties with %i workers',
+  async (numWorkers) => {
+    const wengines: ICachedWengine[] = [
+      { ...engine, id: 'weak', level: 1, modification: 0 },
+      engine,
+      { ...engine, id: 'phase', phase: 2 },
+      { ...engine, id: 'level', level: 50 },
+      { ...engine, id: 'mod', level: 50, modification: 4 },
+      { ...engine, id: 'copy' },
+      { ...engine, id: 'oven', key: 'SteamOven' },
+    ]
+    await loadFormulaSheets(
+      ['Anby'],
+      wengines.map((w) => w.key)
+    )
+    const args: CreateSolverConfigArgs = {
+      characterKey: 'Anby',
+      calc: zzzCalculatorWithEntries([
+        ...teamData(['Anby']),
+        ...withMember(
+          'Anby',
+          ...charTagMapNodeEntries(initialCharacterData('Anby')),
+          ...wengineTagMapNodeEntries(undefined),
+          ...discsToTagMapNodeEntries([])
+        ),
+      ]),
+      frames: [{ tag: own.final.atk.tag, multiplier: 1 }],
+      setFilter2: [],
+      setFilter4: [],
+      statFilters: [],
+      wengines,
+      discsBySlot: objKeyMap(allDiscSlotKeys, (slot) => [
+        {
+          ...disc(slot, 'SwingJazz'),
+          substats: [{ key: 'atk_' as const, upgrades: Number(slot) }],
+        },
+        disc(slot, 'HormonePunk'),
+      ]),
+      numWorkers,
+      numOfBuilds: 500,
+      setProgress: () => {},
+    }
+    const all = await new Solver(createSolverConfig(args)).results
+    args.statFilters = [
+      { tag: { q: 'atk', qt: 'final' }, value: all[100].value, isMax: false },
+    ]
+    for (const grouped of [false, true]) {
+      args.setFilter4 = grouped ? ['SwingJazz'] : []
+      args.setFilter2 = grouped ? ['HormonePunk'] : []
+      const expected = await new Solver(createSolverConfig(args)).results
+      expect(expected.length).toBeGreaterThan(0)
+      expect(expected.some((b) => b.ids[0] === 'weak')).toBe(false)
+      for (const allowRainbow of grouped ? [true, false] : [true]) {
+        const cfg = createOptimizeConfig({ ...args, allowRainbow })!
+        expect(cfg.firstSlotGroups).toEqual([
+          ['weak'],
+          ['engine', 'copy'],
+          ['phase'],
+          ['level'],
+          ['mod'],
+          ['oven'],
+        ])
+        const solver = new Solver(cfg)
+        expect(await solver.results).toEqual(expected)
+        expect(solver.progress.computed + solver.progress.skipped).toBe(
+          solver.progress.total
+        )
+      }
+    }
+    // Only one four-piece target also satisfies the pair filter. Exercise the
+    // coordinator with a live top-N cutoff and a two-sided stat filter.
+    args.setFilter4 = ['SwingJazz', 'HormonePunk']
+    args.setFilter2 = ['HormonePunk']
+    args.statFilters.push({
+      tag: { q: 'atk', qt: 'final' },
+      value: all[20].value,
+      isMax: true,
+    })
+    const reference = await new Solver(createSolverConfig(args)).results
+    expect(reference.length).toBeGreaterThan(5)
+    const runner = new OptimizeRunner()
+    try {
+      const request = createOptimizeRequest({
+        ...args,
+        allowRainbow: true,
+        numOfBuilds: 5,
+      })
+      expect(await runner.run(request, args.setProgress)).toEqual(
+        reference.slice(0, 5)
+      )
+    } finally {
+      runner.terminate()
+    }
+  }
+)
 
 const filters: Parameters<typeof getEligibleEquipment>[1] = {
   levelLow: 12,
@@ -314,6 +488,7 @@ test('4+2 allocations keep all eligible choices in W-Engine and slot order', asy
       : []),
   ])
   discsBySlot['4'].push({ ...disc('4', 'AstralVoice'), id: 'alternate' })
+  discsBySlot['1'].push(disc('1', 'ChaoticMetal'))
   const args: CreateSolverConfigArgs = {
     characterKey: 'Anby',
     calc: zzzCalculatorWithValues([]),
@@ -335,6 +510,14 @@ test('4+2 allocations keep all eligible choices in W-Engine and slot order', asy
   const cfg = createOptimizeConfig({ ...args, allowRainbow: false })
   expect(cfg?.minimum).toEqual([Number.NEGATIVE_INFINITY])
   expect(cfg?.nodes).toHaveLength(1)
+  // Only the Astral Voice count is read. Chaotic Metal cannot occur
+  // in either legal allocation.
+  expect(cfg?.candidates[1]).toEqual([{ id: 'AstralVoice-1', AstralVoice: 1 }])
+  expect(cfg?.candidates[4]).toEqual([
+    { id: 'AstralVoice-4', AstralVoice: 1 },
+    { id: 'BloodwingNocturne-4' },
+    { id: 'alternate', AstralVoice: 1 },
+  ])
   const unrestricted = createOptimizeConfig({ ...args, allowRainbow: true })
   expect(unrestricted?.minimum).toEqual([Number.NEGATIVE_INFINITY, 2, 4])
   expect(unrestricted?.nodes).toHaveLength(3)
@@ -361,8 +544,71 @@ test('4+2 allocations keep all eligible choices in W-Engine and slot order', asy
   const solver = new Solver(cfg!)
   const builds = await solver.results
   expect(new Set(builds.map((b) => b.ids.join())).size).toBe(6)
-  expect(solver.progress).toMatchObject({ total: 6, remaining: 0, computed: 6 })
+  expect(solver.progress).toMatchObject({
+    total: 6,
+    remaining: 0,
+    computed: 6,
+  })
+
+  // Both set modes admit the same six builds here. Reuse the coordinator
+  // across modes and worker counts, including both identical engine copies.
+  const runner = new OptimizeRunner()
+  try {
+    for (const allowRainbow of [false, true]) {
+      let progress: Progress | undefined
+      const request = createOptimizeRequest({
+        ...args,
+        allowRainbow,
+        numWorkers: allowRainbow ? 1 : 2,
+      })
+      const results = await runner.run(request, (update) => {
+        progress = update
+      })
+      expect(results).toEqual(builds)
+      const reference = allowRainbow ? new Solver(unrestricted!) : solver
+      await reference.results
+      expect(progress).toEqual(reference.progress)
+    }
+  } finally {
+    runner.terminate()
+  }
 })
+
+test.each([1, 4])(
+  'rainbow assignments cover four, five and six matching discs exactly once with %i workers',
+  async (numWorkers) => {
+    const args: CreateSolverConfigArgs = {
+      characterKey: 'Anby',
+      calc: zzzCalculatorWithValues([]),
+      frames: [
+        {
+          tag: { et: 'own', sheet: 'AstralVoice', qt: 'common', q: 'count' },
+          multiplier: 1,
+        },
+      ],
+      setFilter2: [],
+      setFilter4: ['AstralVoice', 'AstralVoice'],
+      statFilters: [],
+      wengines: [engine],
+      discsBySlot: objKeyMap(allDiscSlotKeys, (slot) => [
+        disc(slot, 'BloodwingNocturne'),
+        disc(slot, 'AstralVoice'),
+        disc(slot, 'ChaoticMetal'),
+      ]),
+      numWorkers,
+      numOfBuilds: 200,
+      setProgress: () => {},
+    }
+    const reference = await new Solver(createSolverConfig(args)).results
+    // Choose two off-slots with two choices each, one off-slot, or none.
+    expect(reference).toHaveLength(15 * 4 + 6 * 2 + 1)
+    const cfg = createOptimizeConfig({ ...args, allowRainbow: true })!
+    expect(cfg.filter).toHaveLength(15)
+    const solver = new Solver(cfg)
+    expect(await solver.results).toEqual(reference)
+    expect(solver.progress.total).toBe(reference.length)
+  }
+)
 
 test('empty allocations contribute neither builds nor progress', async () => {
   const solver = new Solver({
@@ -383,6 +629,78 @@ test('empty allocations contribute neither builds nor progress', async () => {
     failed: 0,
   })
 })
+
+test.each([500, 2000])(
+  '%i discs keep exact top scores and input-order ties after grouped and unrestricted pruning',
+  async (size) => {
+    const discsBySlot = objKeyMap(allDiscSlotKeys, (): ICachedDisc[] => [])
+    let seed = 42
+    const random = vi
+      .spyOn(Math, 'random')
+      .mockImplementation(
+        () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 2 ** 32
+      )
+    try {
+      for (let i = 0; i < size; ++i) {
+        const slot = allDiscSlotKeys[i % allDiscSlotKeys.length]
+        discsBySlot[slot].push({
+          ...randomDevDisc(slot),
+          id: `disc-${size - i}`,
+          // All products are legal in both modes.
+          setKey: Number(slot) <= 4 ? 'AstralVoice' : 'BloodwingNocturne',
+        })
+      }
+    } finally {
+      random.mockRestore()
+    }
+
+    const topN = 8
+    const request = {
+      ty: 'init' as const,
+      discsBySlot,
+      wengines: [engine, { ...engine, id: 'copy' }],
+      setFilter2: [],
+      setFilter4: [],
+      nodes: [read({ q: 'atk' }, 'sum')],
+      minimum: [0],
+      numOfBuilds: topN,
+    }
+    // Independent additive reference. Every suffix is available to every
+    // prefix, so only the best eight prefixes can contribute a winning build.
+    const { candidates } = configFromRequest(
+      { ...request, allowRainbow: true, numWorkers: 1 },
+      () => {}
+    )!
+    let expected = [{ ids: [] as string[], value: 0 }]
+    for (const slot of candidates) {
+      expected = expected
+        .flatMap(({ ids, value }) =>
+          slot.map((item) => ({
+            ids: [...ids, item.id],
+            value: value + (item['atk'] ?? 0),
+          }))
+        )
+        .sort((a, b) => b.value - a.value)
+        .slice(0, topN)
+    }
+    for (const allowRainbow of [true, false]) {
+      for (const numWorkers of [1, 4]) {
+        const cfg = configFromRequest(
+          { ...request, allowRainbow, numWorkers },
+          () => {}
+        )!
+        const solver = new Solver(cfg)
+        const { remaining, total } = solver.progress
+        expect(remaining).toBe(2 * topN ** allDiscSlotKeys.length)
+        expect(remaining).toBeLessThan(total)
+        expect(solver.info.size).toBe(numWorkers)
+        expect(await solver.results).toEqual(expected)
+        expect(solver.progress.computed + solver.progress.skipped).toBe(total)
+      }
+    }
+  },
+  20000
+)
 
 test.each([1, 5, 10])(
   'top %i agrees with exhaustive enumeration',
@@ -485,6 +803,135 @@ test.each([1, 5, 10])(
     }
   },
   20000
+)
+
+// The registered buffs in formula/src/data/{disc,char}/sheets and W-Engine
+// tables in data/wengine/util.ts supply the thresholds and scores. Equipment
+// follows stats/Data/{Characters,Wengine} and consts/src/disc.ts.
+test.each([
+  ['BranchBladeSong', BranchBladeSong.buffs.set4_passive],
+  [
+    'KingOfTheSummit',
+    KingOfTheSummit.buffs.set4_team_launchExSpecialOrChain_crit_dmg_,
+  ],
+  [
+    'BloodwingNocturne',
+    BloodwingNocturne.buffs.set4_team_launchExSpecialOrChain_sharp_dmg_,
+  ],
+  ['ThornedRose', ThornedRose.buffs.set4_crit_],
+  ['Evelyn', Evelyn.buffs.ability_chainSkill_mv_mult],
+] as const)(
+  'prunes multi-engine rainbow builds across the %s threshold',
+  async (sheet, buff) => {
+    const key = sheet === 'Evelyn' ? 'Evelyn' : 'Anby'
+    const members =
+      key === 'Evelyn' ? ([key, 'Anby'] as const) : ([key] as const)
+    const set = sheet === 'Evelyn' ? 'SwingJazz' : sheet
+    const weapon: ICachedWengine =
+      key === 'Evelyn' ? { ...engine, key: 'TheBrimstone' } : engine
+    const wengines: ICachedWengine[] = [
+      weapon,
+      { ...weapon, id: 'copy' },
+      {
+        ...weapon,
+        id: 'other',
+        level: 59,
+        key: key === 'Evelyn' ? 'StarlightEngine' : 'SteamOven',
+      },
+    ]
+    await loadFormulaSheets(
+      members,
+      wengines.map((w) => w.key)
+    )
+    const discsBySlot = objKeyMap(allDiscSlotKeys, (slot): ICachedDisc[] => {
+      const strong = disc(
+        slot,
+        slot === '5' ? 'AstralVoice' : slot === '6' ? 'ChaoticMetal' : set
+      )
+      if (sheet === 'ThornedRose' && slot >= '4') strong.mainStatKey = 'def_'
+      else if (sheet === 'BranchBladeSong' && slot === '6')
+        strong.mainStatKey = 'anomMas_'
+      else if (slot === '4') strong.mainStatKey = 'crit_'
+      else strong.substats = [{ key: 'crit_', upgrades: 5 }]
+      const alternate = slot === '1' ? 'PufferElectro' : strong.setKey
+      return [strong, { ...disc(slot, alternate), id: `low-${slot}` }]
+    })
+    const calc = zzzCalculatorWithEntries([
+      ...teamData(members),
+      ...members.flatMap((member) =>
+        withMember(
+          member,
+          ...charTagMapNodeEntries({
+            ...initialCharacterData(member),
+            level: 60,
+            promotion: 5,
+            core: 6,
+          })
+        )
+      ),
+      ...withMember(
+        key,
+        ...wengineTagMapNodeEntries(weapon),
+        ...discsToTagMapNodeEntries(
+          allDiscSlotKeys.map((slot) => discsBySlot[slot][0])
+        )
+      ),
+      ...(sheet === 'KingOfTheSummit' || sheet === 'BloodwingNocturne'
+        ? withPreset(
+            'preset0',
+            conditionalEntries(sheet, key, null)('launchExSpecialOrChain', 1)
+          )
+        : []),
+    ])
+    const cfg = createOptimizeConfig({
+      characterKey: key,
+      calc,
+      frames: [
+        { tag: buff.tag, multiplier: 1 },
+        { tag: own.base.atk.tag, multiplier: 1 },
+      ],
+      allowRainbow: true,
+      setFilter2: [],
+      setFilter4: [],
+      statFilters: [],
+      wengines,
+      discsBySlot,
+      numWorkers: 1,
+      // Include tied builds from both copies of the first W-Engine.
+      numOfBuilds: 65,
+      setProgress: () => {},
+    })!
+    const score = compile([cfg.nodes[0]], 'q', cfg.candidates.length)
+    const all = cfg.candidates.reduce<typeof cfg.candidates>(
+      (builds, slot) =>
+        builds.flatMap((build) => slot.map((item) => [...build, item])),
+      [[]]
+    )
+    const expected = all.map((build) => ({
+      ids: build.map((c) => c.id),
+      value: score(build)[0],
+    }))
+    expect(
+      new Set(
+        expected
+          .filter((b) => b.ids[0] === weapon.id && b.ids[1] !== 'low-1')
+          .map((b) => b.value)
+      ).size
+    ).toBeGreaterThan(1)
+    expected.sort((a, b) => b.value - a.value)
+    for (const numWorkers of [1, 2]) {
+      const solver = new Solver({
+        ...cfg,
+        minimum: [...cfg.minimum],
+        numWorkers,
+      })
+      expect(await solver.results).toEqual(expected.slice(0, cfg.topN))
+      expect(solver.progress.skipped).toBeGreaterThan(0)
+      expect(solver.progress.computed + solver.progress.skipped).toBe(
+        all.length
+      )
+    }
+  }
 )
 
 function masteryDiscs(substats: ICachedDisc['substats'] = []) {

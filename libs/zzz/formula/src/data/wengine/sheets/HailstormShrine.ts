@@ -1,6 +1,6 @@
 import { prod, subscript } from '@genshin-optimizer/pando/engine'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
-import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import dm from '@genshin-optimizer/zzz/stats/wengine/HailstormShrine'
 import { allNumConditionals, own, ownBuff, registerBuff } from '../../util'
 import {
   cmpSpecialtyAndEquipped,
@@ -10,7 +10,6 @@ import {
 } from '../util'
 
 const key: WengineKey = 'HailstormShrine'
-const dm = mappedStats.wengine[key]
 const { phase } = own.wengine
 
 const { exSpecialOrAnomaly } = allNumConditionals(key, true, 0, dm.stacks)

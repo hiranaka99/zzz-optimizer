@@ -93,7 +93,7 @@ export function BonusStatsSection() {
     <Stack spacing={1}>
       {bonusStats.map(({ tag, value, disabled }, i) => (
         <BonusStatDisplay
-          key={JSON.stringify(tag) + i}
+          key={`${tag.q}:${tag.qt}:${tag.attribute}:${tag.damageType1}:${tag.damageType2}:${i}`}
           tag={tag}
           value={value}
           disabled={disabled}

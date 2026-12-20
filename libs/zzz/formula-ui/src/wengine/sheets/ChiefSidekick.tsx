@@ -1,7 +1,7 @@
 import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
 import { wengineAsset } from '@genshin-optimizer/zzz/assets'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
-import { ChiefSidekick } from '@genshin-optimizer/zzz/formula'
+import * as ChiefSidekick from '@genshin-optimizer/zzz/formula/meta/wengine/ChiefSidekick'
 import { fieldForBuff } from '../../char/sheetUtil'
 import { st, trans } from '../../util'
 import { PhaseWrapper } from '../components'

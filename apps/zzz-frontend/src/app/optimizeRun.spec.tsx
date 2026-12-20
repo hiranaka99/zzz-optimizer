@@ -90,7 +90,10 @@ it.each([
 
 class BrowserWorker {
   terminate = vi.fn()
-  postMessage() {}
+  numWorkers?: number
+  postMessage(request: { numWorkers: number }) {
+    this.numWorkers = request.numWorkers
+  }
   onmessage?: (event: MessageEvent) => void
 
   fail() {
@@ -107,16 +110,18 @@ class BrowserWorker {
       new MessageEvent('message', {
         data: {
           ty: 'progress',
-          idle: !computed,
-          builds,
           total,
           computed,
-          remaining: 0,
+          remaining: total - computed,
           skipped: 0,
           failed: 0,
         },
       })
     )
+    if (builds.length)
+      this.onmessage?.(
+        new MessageEvent('message', { data: { ty: 'result', builds } })
+      )
   }
 }
 
@@ -276,6 +281,57 @@ it('defers search controls until first visit and keeps a running search across S
   expect(screen.queryByText(/builds? found/i)).toBeNull()
 }, 30000)
 
+it('keeps searching through disc lock and trash edits but cancels on a stat change', async () => {
+  const { database, discIds } = await openSearch(1)
+  const [spare] = discIds('BloodwingNocturne')
+  const Worker = vi.fn(BrowserWorker)
+  vi.stubGlobal('Worker', Worker)
+  vi.useFakeTimers()
+  click(/^optimize$/i)
+  await afterPaint()
+  const worker = Worker.mock.instances[0]
+  act(() => worker.report(30))
+  for (const edit of [{ lock: true }, { lock: false, trash: true }]) {
+    act(() => {
+      database.discs.set(spare, edit)
+    })
+    expect(worker.terminate).not.toHaveBeenCalled()
+    expect(
+      screen.getByRole('progressbar', { name: 'Search progress' })
+    ).toBeTruthy()
+  }
+  act(() => {
+    database.discs.set(spare, { level: 12 })
+  })
+  expect(worker.terminate).toHaveBeenCalledOnce()
+  expect(screen.queryByRole('progressbar')).toBeNull()
+  expect(database.generatedBuildList.values).toEqual([])
+})
+
+it('keeps completed results current for disc flags but marks an equipment move stale', async () => {
+  const { database, discIds, buildIds: ids } = await openSearch(1)
+  const [spare] = discIds('BloodwingNocturne')
+  const Worker = vi.fn(BrowserWorker)
+  vi.stubGlobal('Worker', Worker)
+  vi.useFakeTimers()
+  click(/^optimize$/i)
+  await afterPaint()
+  await act(async () =>
+    Worker.mock.instances[0].report(30, [{ ids, value: 42 }])
+  )
+  for (const edit of [{ trash: true }, { lock: true, trash: false }]) {
+    act(() => {
+      database.discs.set(spare, edit)
+    })
+    expect(screen.getByText('1 build found')).toBeTruthy()
+    expect(screen.queryByText(/previous search/i)).toBeNull()
+  }
+  act(() => {
+    database.discs.set(spare, { location: 'Billy' })
+  })
+  expect(screen.getByText(/previous search/i)).toBeTruthy()
+})
+
 it('updates progress without rendering the W-Engine filter again', async () => {
   // Use the theme's render callback to observe the real filter control.
   const renderFilter = vi.fn()
@@ -305,6 +361,27 @@ it('updates progress without rendering the W-Engine filter again', async () => {
   expect(renderFilter).not.toHaveBeenCalled()
 })
 
+it('can cancel while the coordinator is preparing groups without saving a late result', async () => {
+  const { database, buildIds: ids } = await openSearch(4)
+  const Worker = vi.fn(BrowserWorker)
+  vi.stubGlobal('Worker', Worker)
+  vi.useFakeTimers()
+  click(/^optimize$/i)
+  await afterPaint()
+  expect(
+    screen.getByRole('progressbar', { name: 'Preparing search' })
+  ).toBeTruthy()
+  // Only the coordinator runs on the page. It hasn't started reporting yet.
+  expect(Worker.mock.instances).toHaveLength(1)
+  const coordinator = Worker.mock.instances[0]
+  click(/^cancel$/i)
+  expect(coordinator.terminate).toHaveBeenCalledOnce()
+  await act(async () => coordinator.report(30, [{ ids, value: 42 }]))
+  expect(screen.queryByRole('progressbar')).toBeNull()
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(database.generatedBuildList.values).toEqual([])
+})
+
 it('honors a manual selection when cancelling and restarting before the first paint', async () => {
   const { database, unmount } = await openSearch(4)
   const Worker = vi.fn(BrowserWorker)
@@ -318,7 +395,7 @@ it('honors a manual selection when cancelling and restarting before the first pa
   click(/^cancel$/i)
   click(/^optimize$/i)
   await afterPaint()
-  expect(Worker.mock.instances).toHaveLength(2)
+  expect(Worker.mock.instances.map((worker) => worker.numWorkers)).toEqual([2])
   unmount()
   for (const worker of Worker.mock.instances)
     expect(worker.terminate).toHaveBeenCalledOnce()
@@ -413,6 +490,8 @@ it('drops progress and results for changed filters and saves only the next searc
   expect(screen.getByText(/^Skipped:/).textContent).toBe('Skipped: 0')
   fireEvent.click(details)
   expect(screen.queryByText(/^Computed:/)).toBeNull()
+  expect(next.terminate).not.toHaveBeenCalled()
+  await act(() => vi.advanceTimersByTimeAsync(30_000))
   expect(next.terminate).toHaveBeenCalledOnce()
 })
 
@@ -487,7 +566,8 @@ it('keeps previous builds and search settings after an execution failure until R
 
   click(/^optimize$/i)
   await afterPaint()
-  const worker = Worker.mock.instances[1]
+  expect(Worker.mock.instances).toHaveLength(1)
+  const worker = Worker.mock.instances[0]
   act(() => worker.report(15))
   expect(screen.getByRole('progressbar')).toBeTruthy()
   await act(async () => worker.fail())
@@ -516,7 +596,7 @@ it('keeps previous builds and search settings after an execution failure until R
   expect(screen.queryByRole('alert')).toBeNull()
   expect(screen.getByText(/previous search/i)).toBeTruthy()
   await act(async () =>
-    Worker.mock.instances[2].report(15, [{ ids, value: 56 }])
+    Worker.mock.instances[1].report(15, [{ ids, value: 56 }])
   )
   expect(screen.queryByText(/previous search/i)).toBeNull()
   expect(database.generatedBuildList.values).toMatchObject([
@@ -559,11 +639,12 @@ it('can retry after worker initialization fails and shows completion when all bu
       ],
     })
   })
-  Worker.mockClear()
+  vi.stubGlobal('Worker', SolverWorker)
   click(/^retry$/i)
   await afterPaint()
+  vi.useRealTimers()
+  await screen.findByText('0 builds found', {}, { timeout: 10000 })
   expect(screen.queryByRole('alert')).toBeNull()
-  expect(Worker).not.toHaveBeenCalled()
   expect(database.generatedBuildList.values).toMatchObject([{ builds: [] }])
   expect(screen.getByText('0 builds found')).toBeTruthy()
   expect(screen.queryByRole('progressbar')).toBeNull()

@@ -1,5 +1,12 @@
-import { DBLocalStorage } from '@genshin-optimizer/common/database'
-import { type LiveSnapshot, ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import {
+  DBLocalStorage,
+  SandboxStorage,
+} from '@genshin-optimizer/common/database'
+import {
+  getSlotSummary,
+  type LiveSnapshot,
+  ZzzDatabase,
+} from '@genshin-optimizer/zzz/db'
 import initial from '@genshin-optimizer/zzz/db/liveImport/examples/01-initial-connection.json'
 import late from '@genshin-optimizer/zzz/db/liveImport/examples/02-late-connection.json'
 import swap from '@genshin-optimizer/zzz/db/liveImport/examples/03-equipment-swap-and-unequip.json'
@@ -15,6 +22,7 @@ import {
   LiveImportProvider,
   type LiveImportState,
   useDatabaseContext,
+  useLiveImport,
 } from '@genshin-optimizer/zzz/db-ui'
 import PageSettings from '@genshin-optimizer/zzz/page-settings'
 import { theme } from '@genshin-optimizer/zzz/theme'
@@ -26,6 +34,7 @@ import {
   render,
   renderHook,
   screen,
+  waitFor,
   within,
 } from '@testing-library/react'
 import { createInstance } from 'i18next'
@@ -84,6 +93,14 @@ function serverMessages(example: {
 }
 const login = serverMessages(initial)
 
+it('does not republish a repeated Fetcher status', () => {
+  const { socket, state } = connect()
+  socket().emit(...login.slice(0, 3))
+  const waiting = state()
+  socket().emit(login[2])
+  expect(state()).toBe(waiting)
+})
+
 it('waits for complete verified inventory before offering review', () => {
   const { socket, state } = connect()
   expect(socket().url).toBe('ws://127.0.0.1:23314/ws')
@@ -108,6 +125,19 @@ it.each(invalid.cases.filter((c) => c.direction === 'server_to_client'))(
     expect(socket().closed).toBe(4001)
   }
 )
+
+it('publishes immutable snapshots and reuses untouched rows across deltas', () => {
+  const { socket, state } = connect()
+  socket().emit(...login)
+  const initial = state().snapshot!
+  expect(Object.isFrozen(initial.discs[0].substats[0])).toBe(true)
+  socket().emit(...serverMessages(swap))
+  const folded = state().snapshot!
+  expect(folded.discs[3]).toBe(initial.discs[3])
+  expect(Object.isFrozen(folded.discs[0])).toBe(true)
+  expect(Object.isFrozen(folded.discs)).toBe(true)
+  expect(Object.isFrozen(folded)).toBe(true)
+})
 
 it('folds equipment swaps, upgrades and removals atomically by ID, ignoring duplicates', () => {
   const { socket, state } = connect()
@@ -471,6 +501,52 @@ function page(settings = true) {
   )
 }
 
+it('updates linked equipment without broadcasting an unchanged Live status', () => {
+  vi.stubGlobal('origin', 'http://localhost:4200')
+  vi.stubGlobal('WebSocket', Fetcher)
+  localStorage.setItem('zzzLiveImportEnabled', 'true')
+  const db = activeDatabase()
+  const input = login.at(-1) as LiveSnapshot
+  const review = db.liveImport.preview(input, 'auto')
+  if (typeof review === 'string') throw Error(review)
+  expect(db.liveImport.apply(input, review)).toBe('applied')
+  const { result } = renderHook(useLiveImport, {
+    wrapper: ({ children }) => (
+      <DatabaseProvider>
+        <LiveImportProvider>{children}</LiveImportProvider>
+      </DatabaseProvider>
+    ),
+  })
+  act(() => Fetcher.sockets[0].emit(...login))
+  const live = result.current
+  expect(live.status).toBe('live')
+  act(() =>
+    Fetcher.sockets[0].emit(...serverMessages(swap), ...serverMessages(upgrade))
+  )
+  expect(activeDatabase().chars.get('Anby')?.level).toBe(60)
+  expect(result.current).toBe(live)
+})
+
+it('keeps the Live Import context stable through repeated statuses and parent renders', () => {
+  vi.stubGlobal('origin', 'http://localhost:4200')
+  vi.stubGlobal('WebSocket', Fetcher)
+  localStorage.setItem('zzzLiveImportEnabled', 'true')
+  const { result, rerender } = renderHook(useLiveImport, {
+    wrapper: ({ children }) => (
+      <DatabaseProvider>
+        <LiveImportProvider>{children}</LiveImportProvider>
+      </DatabaseProvider>
+    ),
+  })
+  act(() => Fetcher.sockets[0].emit(...login.slice(0, 3)))
+  const waiting = result.current
+  expect(waiting.status).toBe('waitingForLogin')
+  act(() => Fetcher.sockets[0].emit(login[2]))
+  expect(result.current).toBe(waiting)
+  rerender()
+  expect(result.current).toBe(waiting)
+})
+
 it('Settings opts in per site, stays connected across navigation, remembers reload and cancels retries when off', () => {
   vi.stubGlobal('origin', 'http://localhost:4200')
   vi.stubGlobal('WebSocket', Fetcher)
@@ -776,6 +852,134 @@ it.each([
   }
 )
 
+it('keeps the previous account link when an inactive unlink fails to save', () => {
+  const saved = new ZzzDatabase(2, new SandboxStorage())
+  const input = login.at(-1) as LiveSnapshot
+  const review = saved.liveImport.preview(input, 'auto')
+  if (typeof review === 'string') throw Error(review)
+  expect(saved.liveImport.apply(input, review)).toBe('applied')
+  saved.toExtraLocalDB()
+  saved.liveImport.unlink()
+  const write = Storage.prototype.setItem
+  const writes = vi
+    .spyOn(Storage.prototype, 'setItem')
+    .mockImplementation(function (this: Storage, key, value) {
+      if (key === 'zzz_extraDatabase_2') throw Error('Storage full')
+      write.call(this, key, value)
+    })
+  expect(() => saved.toExtraLocalDB()).toThrow('Storage full')
+  writes.mockRestore()
+  const { result } = renderHook(useDatabaseContext, {
+    wrapper: DatabaseProvider,
+  })
+  const account = () => getSlotSummary(result.current.databases, 1).accountId
+  expect(account()).toBe(input.account.id)
+  saved.toExtraLocalDB()
+  expect(account()).toBeUndefined()
+})
+
+it('pauses before linking if a legacy slot cannot be checked', () => {
+  vi.stubGlobal('origin', 'http://localhost:4200')
+  vi.stubGlobal('WebSocket', Fetcher)
+  localStorage.setItem('zzzLiveImportEnabled', 'true')
+  localStorage.setItem('zzz_extraDatabase_2', 'damaged')
+  const { result } = renderHook(useLiveImport, {
+    wrapper: ({ children }) => (
+      <DatabaseProvider>
+        <LiveImportProvider>{children}</LiveImportProvider>
+      </DatabaseProvider>
+    ),
+  })
+  act(() => Fetcher.sockets[0].emit(...login))
+  expect(result.current).toMatchObject({ status: 'paused', problem: 'failed' })
+  expect(localStorage.getItem('zzz_extraDatabase_2')).toBe('damaged')
+})
+
+it('migrates a legacy link once and keeps Settings accurate even with a stale display cache', () => {
+  vi.stubGlobal('origin', 'http://localhost:4200')
+  vi.stubGlobal('WebSocket', Fetcher)
+  localStorage.setItem('zzzLiveImportEnabled', 'true')
+  const saved = new ZzzDatabase(2, new SandboxStorage())
+  const input = login.at(-1) as LiveSnapshot
+  const review = saved.liveImport.preview(input, 'auto')
+  if (typeof review === 'string') throw Error(review)
+  expect(saved.liveImport.apply(input, review)).toBe('applied')
+  saved.toExtraLocalDB()
+  localStorage.removeItem('zzz_slotAccount_2')
+  const summary = JSON.parse(
+    localStorage.getItem('zzz_extraDatabaseSummary_2')!
+  )
+  delete summary.accountId
+  localStorage.setItem('zzz_extraDatabaseSummary_2', JSON.stringify(summary))
+  const reads = vi.spyOn(Storage.prototype, 'getItem')
+  const { result } = renderHook(useDatabaseContext, {
+    wrapper: ({ children }) => (
+      <DatabaseProvider>
+        <LiveImportProvider>{children}</LiveImportProvider>
+      </DatabaseProvider>
+    ),
+  })
+  expect(
+    reads.mock.calls.filter(([key]) => key === 'zzz_extraDatabase_2')
+  ).toHaveLength(1)
+  act(() => Fetcher.sockets[0].emit(...login))
+  const account = () => getSlotSummary(result.current.databases, 1).accountId
+  expect(account()).toBe(input.account.id)
+  expect(account()).toBe(input.account.id)
+  expect(
+    reads.mock.calls.filter(([key]) => key === 'zzz_extraDatabase_2')
+  ).toHaveLength(1)
+  reads.mockRestore()
+})
+
+it.each([false, true])(
+  'locates the inactive account without reading any saved inventories (active linked %s)',
+  (linked) => {
+    vi.stubGlobal('origin', 'http://localhost:4200')
+    vi.stubGlobal('WebSocket', Fetcher)
+    localStorage.setItem('zzzLiveImportEnabled', 'true')
+    const input = login.at(-1) as LiveSnapshot
+    for (const slot of [1, 2, 3, 4] as const) {
+      const db =
+        slot === 1
+          ? activeDatabase()
+          : new ZzzDatabase(slot, new SandboxStorage())
+      if (slot === 4 || (slot === 1 && linked)) {
+        const inventory =
+          slot === 4
+            ? input
+            : {
+                ...input,
+                account: { ...input.account, id: 'America:1', uid: 1 },
+              }
+        const review = db.liveImport.preview(inventory, 'auto')
+        if (typeof review === 'string') throw Error(review)
+        expect(db.liveImport.apply(inventory, review)).toBe('applied')
+      }
+      db.toExtraLocalDB()
+    }
+    // The display cache may be stale or missing.
+    localStorage.setItem(
+      'zzz_extraDatabaseSummary_2',
+      localStorage.getItem('zzz_extraDatabaseSummary_4')!
+    )
+    localStorage.removeItem('zzz_extraDatabaseSummary_4')
+    const reads = vi.spyOn(Storage.prototype, 'getItem')
+    const { result } = renderHook(useLiveImport, {
+      wrapper: ({ children }) => (
+        <DatabaseProvider>
+          <LiveImportProvider>{children}</LiveImportProvider>
+        </DatabaseProvider>
+      ),
+    })
+    act(() => Fetcher.sockets[0].emit(...login, ...serverMessages(swap)))
+    expect(result.current).toMatchObject({ status: 'paused', linkedSlot: 4 })
+    for (const slot of [2, 3, 4])
+      expect(reads).not.toHaveBeenCalledWith(`zzz_extraDatabase_${slot}`)
+    reads.mockRestore()
+  }
+)
+
 it('pauses on a different slot even across reload and catches up only when the linked slot is active again', () => {
   const view = startImport()
   click('Review inventory')
@@ -1026,6 +1230,36 @@ it('withdraws approval for an unverifiable login and points to manual upload aft
   expect(activeDatabase().discs.size).toBe(0)
 })
 
+it('rejects unknown catalog rows in deltas without closing a valid Fetcher session', () => {
+  startImport()
+  click('Review inventory')
+  click('Link and import')
+  const original = login.at(-1) as LiveSnapshot
+  const delta = {
+    protocolVersion: 1,
+    type: 'delta',
+    runId: original.runId,
+    captureSession: original.captureSession,
+    account: original.account,
+    baseSeq: 1,
+    seq: 2,
+    discs: { upsert: [{ ...original.discs[0], setKey: 'UnknownSet' }] },
+  }
+  const before = activeDatabase().exportZOOD()
+  act(() => Fetcher.sockets[0].emit(delta))
+  expect(screen.getByRole('status').textContent).toContain('invalid data')
+  expect(activeDatabase().exportZOOD()).toEqual(before)
+  act(() =>
+    Fetcher.sockets[0].emit({
+      ...delta,
+      baseSeq: 2,
+      seq: 3,
+      discs: { upsert: [original.discs[0]] },
+    })
+  )
+  expect(screen.getByRole('status').textContent).toContain('Live.')
+})
+
 it('keeps the existing link and asks for compatible data instead of reassignment if the catalog rejects an update', () => {
   startImport()
   click('Review inventory')
@@ -1081,7 +1315,7 @@ it('protects linked inventory and progression before storage events, including q
   expect(activeDatabase().discs.get(disc.id)?.location).toBe('')
 })
 
-it('withdraws a pending manual import when another tab enables the linked slot and restores upload when off', () => {
+it('withdraws a pending manual import when another tab enables the linked slot and restores upload when off', async () => {
   startImport()
   click('Review inventory')
   click('Link and import')
@@ -1094,7 +1328,7 @@ it('withdraws a pending manual import when another tab enables the linked slot a
     },
   })
   const confirm = screen.getByText('Update Database')
-  expect(confirm.closest('button')?.disabled).toBe(false)
+  await waitFor(() => expect(confirm.closest('button')?.disabled).toBe(false))
   // Storage is shared before the browser delivers the storage event.
   localStorage.setItem('zzzLiveImportEnabled', 'true')
   fireEvent.click(confirm)

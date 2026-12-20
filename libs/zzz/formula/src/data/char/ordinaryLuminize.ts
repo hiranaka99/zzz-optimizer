@@ -1,6 +1,6 @@
 import { cmpEq, cmpGE, prod, sum, tag } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import dm from '@genshin-optimizer/zzz/stats/char/team/Remielle'
 import { anomalySources, missingPromeiaConversion } from '../common/anomaly'
 import { defMult } from '../common/dmg'
 import {
@@ -23,7 +23,7 @@ export const ordinarySourceId = sourceId.sum
 export const legacyVoidflareDmg = legacyVoidflareDamage.sum
 // 3.4 tooltip 1000033. Unconfigured slots inherit the whole-store choice.
 export const ordinarySlots = Array.from(
-  { length: mappedStats.char.Remielle.core.maxVoidflares },
+  { length: dm.core.maxVoidflares },
   (_, index) => {
     const number = index + 1
     const name = `voidflareContributor${number}`
@@ -90,11 +90,7 @@ export function ordinaryLuminizeTeamData(
       own.dmg.buff_mult_,
       sum(
         own.dmg.res_mult_.withTag({ attribute }),
-        cmpGE(
-          own.char.mindscape,
-          1,
-          percent(mappedStats.char.Remielle.m1.luminize_resIgn_)
-        )
+        cmpGE(own.char.mindscape, 1, percent(dm.m1.luminize_resIgn_))
       ),
       own.dmg.dmg_taken_mult_.withTag({ attribute }),
       own.dmg.stunned_mult_

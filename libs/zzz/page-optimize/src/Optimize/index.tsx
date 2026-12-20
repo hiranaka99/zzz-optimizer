@@ -5,9 +5,8 @@ import {
 import { CardThemed } from '@genshin-optimizer/common/ui'
 import { objKeyMap } from '@genshin-optimizer/common/util'
 import type { BuildResult, Progress } from '@genshin-optimizer/game-opt/solver'
-import { Solver } from '@genshin-optimizer/game-opt/solver'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
-import type { GeneratedBuildList } from '@genshin-optimizer/zzz/db'
+import type { GeneratedBuildList, ICachedDisc } from '@genshin-optimizer/zzz/db'
 import {
   OptConfigContext,
   OptConfigProvider,
@@ -25,10 +24,11 @@ import {
   useZzzCalcContext,
 } from '@genshin-optimizer/zzz/formula-ui'
 import {
-  createOptimizeConfig,
+  createOptimizeRequest,
   getEligibleEquipment,
+  OptimizeRunner,
 } from '@genshin-optimizer/zzz/solver'
-import { getCharStat } from '@genshin-optimizer/zzz/stats'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import {
   BuildsSelector,
   COMMAND_BAR_BOTTOM,
@@ -64,6 +64,7 @@ import {
 import { Trans, useTranslation } from 'react-i18next'
 import type { OptTargetHandle } from '../OptTargetRow'
 import { searchControlsId } from '../optimizeSections'
+import { TabContent } from '../TabContent'
 import { DiscFilter } from './DiscFilter'
 import { EquipConfirmation } from './EquipBuild'
 import GeneratedBuildsDisplay from './GeneratedBuildsDisplay'
@@ -73,6 +74,7 @@ import { useFilterValue } from './useFilterValue'
 import { WengineFilter } from './WengineFilter'
 
 type OptimizeProps = {
+  active: boolean
   buildsHeading: ReactNode
   targetRef: RefObject<OptTargetHandle | null>
 }
@@ -87,7 +89,7 @@ export function Optimize(props: OptimizeProps) {
   useEffect(() => {
     if (optConfigId) return
     const newOptConfigId = database.optConfigs.new({
-      wEngineTypes: [getCharStat(characterKey).specialty],
+      wEngineTypes: [getCharacterMeta(characterKey).specialty],
     })
     database.teams.setTeammateOptConfigId(
       characterKey,
@@ -104,7 +106,6 @@ export function Optimize(props: OptimizeProps) {
   )
 }
 
-type SearchRun = { solver?: Solver<string> }
 type SearchResult = { count: number; computed: number; skipped: number }
 type RunStatus =
   | 'idle'
@@ -114,7 +115,39 @@ type RunStatus =
   | 'searchSaveFailed'
 type ReportProgress = (progress: Progress | undefined) => void
 
-function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
+// Inventory order breaks ties. Compare only replaced records and leave
+// lock/trash out of the search key, while filters still see the live discs.
+function useDiscSearchKey(discs: readonly ICachedDisc[]) {
+  const [previous, setPrevious] = useState(discs)
+  if (previous === discs) return previous
+  if (
+    previous.length === discs.length &&
+    discs.every((disc, i) => {
+      const old = previous[i]
+      return (
+        disc === old ||
+        (disc.id === old.id &&
+          disc.location === old.location &&
+          disc.slotKey === old.slotKey &&
+          disc.setKey === old.setKey &&
+          disc.rarity === old.rarity &&
+          disc.level === old.level &&
+          disc.mainStatKey === old.mainStatKey &&
+          disc.substats.length === old.substats.length &&
+          disc.substats.every(
+            ({ key, upgrades }, j) =>
+              key === old.substats[j].key &&
+              upgrades === old.substats[j].upgrades
+          ))
+      )
+    })
+  )
+    return previous
+  setPrevious(discs)
+  return discs
+}
+
+function OptimizeWrapper({ active, buildsHeading, targetRef }: OptimizeProps) {
   const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()
   const calc = useZzzCalcContext()
@@ -129,6 +162,7 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
   const wengineFilters = useRef<HTMLButtonElement>(null)
   const { optConfig, optConfigId } = useContext(OptConfigContext)
   const discs = useDataManagerValues(database.discs)
+  const discSearchKey = useDiscSearchKey(discs)
   const wengines = useDataManagerValues(database.wengines)
   // Validation clones arrays on every config edit. Set rules and stat limits
   // don't change which pieces are available, or their counts in the modals.
@@ -160,12 +194,12 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
   const optimizing = runStatus === 'running'
   const failure = runStatus === 'idle' || optimizing ? undefined : runStatus
 
-  const currentRun = useRef<SearchRun | null>(null)
+  const [runner] = useState(() => new OptimizeRunner())
+  const currentRun = useRef<symbol | null>(null)
   const cancelRun = useCallback(() => {
-    const run = currentRun.current
     currentRun.current = null
-    run?.solver?.terminate('cancelled')
-  }, [])
+    runner.terminate()
+  }, [runner])
   useLayoutEffect(() => cancelRun, [cancelRun])
 
   // Saving the first result assigns a list ID and revalidates the filters.
@@ -177,7 +211,7 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
       target,
       characterKey,
       optConfigId,
-      discs,
+      discSearchKey,
       wengines,
       JSON.stringify(filters),
     ]
@@ -191,15 +225,15 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
     // Rich sheet titles can depend on the squad. Snapshot the translated
     // name and hit before yielding, while they still describe this run.
     const targetLabel = targetRef.current?.getLabel()
-    cancelRun()
+    if (currentRun.current) cancelRun()
     // Take ownership before yielding for paint, while there is no solver yet.
-    const run: SearchRun = {}
+    const run = Symbol()
     currentRun.current = run
     reportProgress.current?.(undefined)
     setCompletion(undefined)
     setRunStatus('running')
-    let started = false
-    let results: BuildResult<string>[] = []
+    let progress: Progress | undefined
+    let results: BuildResult<string>[]
     try {
       await new Promise<void>((resolve) => {
         requestAnimationFrame(() => setTimeout(resolve, 0))
@@ -209,7 +243,7 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
         ...new Set(filteredWengines.map(({ key }) => key)),
       ])
       if (currentRun.current !== run) return
-      const cfg = createOptimizeConfig({
+      const request = createOptimizeRequest({
         characterKey,
         calc: searchCalc,
         frames: [{ tag: target, multiplier: 1 }],
@@ -221,21 +255,17 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
         discsBySlot,
         numWorkers,
         numOfBuilds: optConfig.maxBuildsToShow,
-        setProgress: (progress) => {
-          if (currentRun.current !== run) return
-          started = true
-          reportProgress.current?.(progress)
-        },
       })
-      if (cfg) {
-        run.solver = new Solver(cfg)
-        results = await run.solver.results
+      results = await runner.run(request, (update) => {
         if (currentRun.current !== run) return
-      }
+        progress = update
+        reportProgress.current?.(update)
+      })
+      if (currentRun.current !== run) return
     } catch {
       if (currentRun.current === run) {
         currentRun.current = null
-        setRunStatus(started ? 'searchFailed' : 'searchStartFailed')
+        setRunStatus(progress ? 'searchFailed' : 'searchStartFailed')
       }
       return
     }
@@ -267,8 +297,8 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
           database.optConfigs.get(optConfigId)?.generatedBuildListId
         ),
         count: results.length,
-        computed: run.solver?.progress.computed ?? 0,
-        skipped: run.solver?.progress.skipped ?? 0,
+        computed: progress?.computed ?? 0,
+        skipped: progress?.skipped ?? 0,
       })
       setRunStatus('idle')
     } catch {
@@ -281,6 +311,7 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
     targetRef,
     missingInput,
     cancelRun,
+    runner,
     characterKey,
     optConfig,
     filteredWengines,
@@ -315,103 +346,106 @@ function OptimizeWrapper({ buildsHeading, targetRef }: OptimizeProps) {
       >
         <CardContent>
           <Stack spacing={1}>
-            <Box
-              sx={{
-                display: 'flex',
-                gap: 1,
-                flexWrap: 'wrap',
-                '& .MuiPaper-root': { flexGrow: 1 },
-              }}
-            >
-              <StatFilterCard />
-              <WengineFilter
-                wengines={filteredWengines}
-                opener={wengineFilters}
-              />
-              <DiscFilter discsBySlot={discsBySlot} opener={discFilters} />
-            </Box>
-
-            {target && perfectPitch && <AriaAbloomStatus />}
-            {luminizeNotices.showEstimate && <OrdinaryLuminizeEstimate />}
-            {missingInput && (
-              <SearchRequirements
-                targetRef={targetRef}
-                targetMessage={
-                  luminizeNotices.showSourceStatus ? (
-                    <OrdinaryLuminizeStatus />
-                  ) : !target && perfectPitch ? (
-                    <AriaAbloomStatus />
-                  ) : !target || !calc ? (
-                    t(ref ? 'inactiveTarget' : 'missingTarget')
-                  ) : null
-                }
-                missingWengine={!filteredWengines.length}
-                hasWengines={!!wengines.length}
-                missingSlots={missingSlots}
-                discs={discs}
-                discFilters={discFilters}
-                wengineFilters={wengineFilters}
-              />
-            )}
-            {failure && <Alert severity="error">{t(failure)}</Alert>}
-            <Box
-              sx={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                alignItems: 'center',
-                justifyContent: 'flex-end',
-                gap: 1,
-              }}
-            >
-              <WorkerSelector
-                numWorkers={numWorkers}
-                setNumWorkers={setNumWorkers}
-              />
-              <BuildsSelector
-                maxBuildsToShow={optConfig.maxBuildsToShow}
-                optConfigId={optConfigId}
-              />
-              <Button
-                size="large"
+            <TabContent active={active}>
+              <Box
                 sx={{
-                  minHeight: 48,
-                  minWidth: 168,
-                  fontWeight: 'bold',
-                  width: { xs: '100%', sm: 'auto' },
+                  display: 'flex',
+                  gap: 1,
+                  flexWrap: 'wrap',
+                  '& .MuiPaper-root': { flexGrow: 1 },
                 }}
-                disabled={!optimizing && missingInput}
-                onClick={optimizing ? onCancel : onOptimize}
-                color={optimizing ? 'error' : 'primary'}
-                startIcon={optimizing ? <CloseIcon /> : <TrendingUpIcon />}
               >
-                {optimizing ? t('cancel') : failure ? t('retry') : t('opt')}
-              </Button>
-            </Box>
+                <StatFilterCard />
+                <WengineFilter
+                  wengines={filteredWengines}
+                  opener={wengineFilters}
+                />
+                <DiscFilter discsBySlot={discsBySlot} opener={discFilters} />
+              </Box>
+
+              {target && perfectPitch && <AriaAbloomStatus />}
+              {luminizeNotices.showEstimate && <OrdinaryLuminizeEstimate />}
+              {missingInput && (
+                <SearchRequirements
+                  targetRef={targetRef}
+                  targetMessage={
+                    luminizeNotices.showSourceStatus ? (
+                      <OrdinaryLuminizeStatus />
+                    ) : !target && perfectPitch ? (
+                      <AriaAbloomStatus />
+                    ) : !target || !calc ? (
+                      t(ref ? 'inactiveTarget' : 'missingTarget')
+                    ) : null
+                  }
+                  missingWengine={!filteredWengines.length}
+                  hasWengines={!!wengines.length}
+                  missingSlots={missingSlots}
+                  discs={discs}
+                  discFilters={discFilters}
+                  wengineFilters={wengineFilters}
+                />
+              )}
+              {failure && <Alert severity="error">{t(failure)}</Alert>}
+              <Box
+                sx={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  justifyContent: 'flex-end',
+                  gap: 1,
+                }}
+              >
+                <WorkerSelector
+                  numWorkers={numWorkers}
+                  setNumWorkers={setNumWorkers}
+                />
+                <BuildsSelector
+                  maxBuildsToShow={optConfig.maxBuildsToShow}
+                  optConfigId={optConfigId}
+                />
+                <Button
+                  size="large"
+                  sx={{
+                    minHeight: 48,
+                    minWidth: 168,
+                    fontWeight: 'bold',
+                    width: { xs: '100%', sm: 'auto' },
+                  }}
+                  disabled={!optimizing && missingInput}
+                  onClick={optimizing ? onCancel : onOptimize}
+                  color={optimizing ? 'error' : 'primary'}
+                  startIcon={optimizing ? <CloseIcon /> : <TrendingUpIcon />}
+                >
+                  {optimizing ? t('cancel') : failure ? t('retry') : t('opt')}
+                </Button>
+              </Box>
+            </TabContent>
+            {/* Keep the progress receiver connected while the controls sleep. */}
             <ProgressIndicator ref={reportProgress} visible={optimizing} />
           </Stack>
         </CardContent>
       </CardThemed>
-      {buildsHeading}
-      <EquipConfirmation list={generatedBuildList} />
-      {current && <SearchSummary {...completion} />}
-      {(!ref || target) && (
-        <GeneratedBuildsDisplay
-          current={current}
-          generatedBuildList={generatedBuildList}
-          emptyState={
-            current && !completion.count ? (
-              <NoMatchingBuilds discFilters={discFilters} />
-            ) : (
-              runStatus === 'idle' &&
-              !current && (
-                <Typography aria-live="polite">
-                  {t(missingInput ? 'beforeSearch' : 'readyToSearch')}
-                </Typography>
-              )
+      <TabContent active={active}>
+        {buildsHeading}
+        <EquipConfirmation list={generatedBuildList} />
+        {current && <SearchSummary {...completion} />}
+        {(!ref || target) &&
+          (generatedBuildList?.builds.length ? (
+            <GeneratedBuildsDisplay
+              current={current}
+              generatedBuildList={generatedBuildList}
+            />
+          ) : current && !completion.count ? (
+            <NoMatchingBuilds discFilters={discFilters} />
+          ) : (
+            runStatus === 'idle' &&
+            !current && (
+              <Typography aria-live="polite">
+                {t(missingInput ? 'beforeSearch' : 'readyToSearch')}
+              </Typography>
             )
-          }
-        />
-      )}
+          ))}
+      </TabContent>
     </>
   )
 }

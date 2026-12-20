@@ -1,28 +1,58 @@
-import { constant, mapBottomUp, type NumTagFree, traverse } from '../node'
+import { type NumTagFree, traverse } from '../node'
 import type { Range } from '../util'
-import { type Candidate, pruneBranches, State } from './prune'
+import {
+  type Candidate,
+  dominance,
+  pruneBranches,
+  reaffine,
+  State,
+} from './prune'
 import { RangePlan } from './ranges'
 import { deduplicate } from './simplify'
 
 type SlotRanges = Record<string, Range>[]
 
-/** Fold branches over the eligible union. Dominance pruning must wait until
- * the worker knows which replacements are legal in its partition. */
+/** Choose affine columns and arithmetic order over the whole inventory.
+ * Reassociating a product after its multiplier becomes fixed in a partition
+ * can change a score by an ulp, breaking ties across partitions. */
+export function normalizeGroupedInputs<ID>(
+  nodes: NumTagFree[],
+  candidates: Candidate<ID>[][],
+  cat: string,
+  minimum: number[]
+) {
+  const state = new State(nodes, minimum, candidates, cat)
+  while (state.progress) {
+    state.progress = false
+    pruneBranches(state)
+    reaffine(state, true)
+  }
+  state.simplify()
+  return { nodes: state.nodes, candidates: state.candidates }
+}
+
+/** Fold branches over the eligible union. Only compare replacements within
+ * a single eligible list, using directions valid for the entire union. */
 export function prepareGroupedGraph<ID>(
   input: NumTagFree[],
   candidates: Candidate<ID>[][],
   cat: string,
   minimum: number[],
-  groupReadKeys: readonly string[] = []
+  groupReadKeys: readonly string[] = [],
+  ranges?: SlotRanges
 ) {
   const global = new State(input, minimum, candidates, cat)
-  pruneBranches(global)
-  // Keep the original grouping of sums and products until the worker folds
-  // the affine terms. Flattening before that step changes rounding.
+  if (ranges) global.cndRanges = ranges
+  pruneBranches(global, true)
+  // Keep the common arithmetic order when fixed branches disappear.
   const nodes = deduplicate(global.nodes)
 
   function prepare(graph: NumTagFree[]) {
-    const plan = new RangePlan(graph.slice(0, minimum.length), cat)
+    const plan = new RangePlan(
+      graph.slice(0, minimum.length),
+      cat,
+      global.tables
+    )
     const outputs = minimum.map((_, i) => plan.indices.get(graph[i])!)
     return {
       nodes: graph,
@@ -37,11 +67,11 @@ export function prepareGroupedGraph<ID>(
     }
   }
   const base = prepare(nodes)
-  const active = new Map<string, number>()
+  const active = new Set<string>()
   traverse(nodes, (node, visit) => {
     if (node.op === 'read') {
       const key = node.tag[cat]!
-      if (groupReadKeys.includes(key)) active.set(key, 0)
+      if (groupReadKeys.includes(key)) active.add(key)
     }
     node.br.forEach(visit)
     node.x.forEach(visit)
@@ -49,33 +79,46 @@ export function prepareGroupedGraph<ID>(
   const cache = new Map<string, typeof base>()
   function forGroup(slots: SlotRanges) {
     if (!active.size) return base
-    // Only the fixed read totals may vary from the global pass. Keep ranges
-    // for other stats wide enough for all partitions with the same bonuses.
+    // Two rainbow slots can make a count variable while guaranteeing a
+    // four-piece bonus. Share graphs only when both endpoints agree.
     let signature = ''
-    for (const key of active.keys()) {
-      let total = 0
+    for (const key of active) {
+      let min = 0,
+        max = 0
+      let integer = true
       for (const slot of slots) {
         const range = slot[key]
         if (!range) continue
-        if (range.min !== range.max) return base
-        total += range.min
+        min += range.min
+        max += range.max
+        if (!range.integer) integer = false
       }
-      active.set(key, total)
-      signature += `,${total}`
+      signature += `,${min}:${max}:${+integer}`
     }
     const cached = cache.get(signature)
     if (cached) return cached
-    const specialized = mapBottomUp(nodes, (node) => {
-      if (node.op !== 'read') return node
-      const value = active.get(node.tag[cat]!)
-      return value === undefined ? node : constant(value)
+    const state = new State(nodes, minimum, candidates, cat, global.tables)
+    // Keep ordinary stats wide enough for all groups sharing the bonuses.
+    state.cndRanges = global.cndRanges.map((ranges, i) => {
+      const local = { ...ranges }
+      for (const key of active) {
+        if (slots[i][key]) local[key] = slots[i][key]
+        else delete local[key]
+      }
+      return local
     })
-    const state = new State(specialized, minimum, candidates, cat)
-    state.cndRanges = global.cndRanges
-    pruneBranches(state)
+    pruneBranches(state, true)
     const graph = prepare(state.nodes)
     cache.set(signature, graph)
     return graph
   }
-  return { nodes, forGroup }
+  let pruneSlot: ReturnType<typeof dominance<ID>> | undefined
+  return {
+    ...base,
+    ranges: global.cndRanges,
+    forGroup,
+    get pruneSlot() {
+      return (pruneSlot ??= dominance(global))
+    },
+  }
 }

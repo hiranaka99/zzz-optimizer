@@ -1,4 +1,4 @@
-import { type LiveSnapshot, validInventory } from '@genshin-optimizer/zzz/db'
+import type { LiveSnapshot } from '@genshin-optimizer/zzz/db'
 import {
   type CaptureStatus,
   decodeFrame,
@@ -29,46 +29,22 @@ export type LiveImportState = {
   receivedAt?: ReadonlyMap<string, number>
 }
 
-// Keep full values for review and paused slots. The linked database uses
-// the sequence of each row to ignore optional fields it already consumed.
-function applyDelta(
-  snapshot: LiveSnapshot,
-  delta: LiveDelta,
-  previous?: ReadonlyMap<string, number>
-) {
-  const receivedAt = new Map(previous)
-  function fold<T extends { id: string }>(
-    items: T[],
-    changes?: { upsert?: T[] | undefined; remove?: string[] | undefined }
-  ) {
-    if (!previous)
-      for (const item of items) receivedAt.set(item.id, snapshot.seq)
-    if (!changes) return items
-    const byId = new Map(items.map((item) => [item.id, item]))
-    for (const id of changes.remove ?? []) {
-      byId.delete(id)
-      receivedAt.delete(id)
-    }
-    for (const item of changes.upsert ?? []) {
-      byId.set(item.id, item)
-      receivedAt.set(item.id, delta.seq)
-    }
-    return Array.from(byId.values())
-  }
-  const next = {
-    ...snapshot,
-    seq: delta.seq,
-    discs: fold(snapshot.discs, delta.discs),
-    wengines: fold(snapshot.wengines, delta.wengines),
-    agents: fold(snapshot.agents, delta.agents),
-  }
-  return { snapshot: next, receivedAt }
-}
-
 export function connectLiveImport(
   origin: string,
-  publish: (state: LiveImportState) => void
+  onChange: (state: LiveImportState) => void
 ) {
+  let last: LiveImportState | undefined
+  function publish(next: LiveImportState) {
+    if (
+      last?.status === next.status &&
+      last.activeOrigin === next.activeOrigin &&
+      last.snapshot === next.snapshot &&
+      last.receivedAt === next.receivedAt
+    )
+      return
+    last = next
+    onChange(next)
+  }
   if (!isLiveImportOrigin(origin)) {
     publish({ status: 'unsupported' })
     return () => {}
@@ -226,8 +202,8 @@ export function connectLiveImport(
         receivedAt = undefined
       } else if (resyncing) return
       else if (snapshot && message.baseSeq === snapshot.seq) {
-        const next = applyDelta(snapshot, message, receivedAt)
-        if (!validInventory(next.snapshot)) return invalid()
+        const next = message.fold(snapshot, receivedAt)
+        if (!next) return invalid()
         receivedAt = next.receivedAt
         snapshot = next.snapshot
       } else {

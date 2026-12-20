@@ -9,6 +9,7 @@
       "outputs": [
         "{projectRoot}/Data/**/*",
         "{projectRoot}/src/allStat_gen.json",
+        "{projectRoot}/src/characterMeta_gen.json",
         "{projectRoot}/src/wengineStat_gen.json"
       ]
     }

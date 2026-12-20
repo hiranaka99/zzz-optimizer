@@ -8,7 +8,7 @@ import {
   sum,
 } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
+import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Norma'
 import {
   allBoolConditionals,
   allNumConditionals,
@@ -33,8 +33,6 @@ import {
 } from '../util'
 
 const key: CharacterKey = 'Norma'
-const data_gen = allStats.char[key]
-const dm = mappedStats.char[key]
 const { char } = own
 
 // Core Passive: Precise Guidance.

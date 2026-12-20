@@ -1,5 +1,5 @@
 import type { TriggerString } from '@genshin-optimizer/common/database'
-import { objKeyMap } from '@genshin-optimizer/common/util'
+import { deepFreeze, objKeyMap } from '@genshin-optimizer/common/util'
 import type { CharacterKey, DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
 import type { ICharacter } from '@genshin-optimizer/zzz/zood'
@@ -16,6 +16,21 @@ export class CharacterDataManager extends DataManager<
 > {
   constructor(database: ZzzDatabase) {
     super(database, 'characters')
+  }
+  // During construction there are no observers. Keep each Agent mutable
+  // until all gear managers have resolved occupants, then freeze it once.
+  private attaching = false
+  attachEquipment(hydrate: () => void) {
+    this.attaching = true
+    try {
+      hydrate()
+    } finally {
+      this.attaching = false
+      for (const key of this.keys) deepFreeze(this.get(key))
+    }
+  }
+  protected override cache(key: CharacterKey, character: ICachedCharacter) {
+    super.cache(key, character, this.attaching ? 0 : 6)
   }
   override validate(obj: unknown) {
     return parseCharacter(obj)
@@ -136,19 +151,21 @@ export class CharacterDataManager extends DataManager<
     if (!this.database.canEditInventory()) return
     const char = this.get(key)
     if (!char) return undefined
-    for (const discKey of Object.values(char.equippedDiscs)) {
-      const disc = this.database.discs.get(discKey)
-      if (discKey && disc && disc.location === key)
-        this.database.discs.setCached(discKey, { ...disc, location: '' })
-    }
-    const wengine = this.database.wengines.get(char.equippedWengine)
-    if (char.equippedWengine && wengine && wengine.location === key)
-      this.database.wengines.setCached(char.equippedWengine, {
-        ...wengine,
-        location: '',
-      })
+    return this.database.dbMeta.batchEdits(() => {
+      for (const discKey of Object.values(char.equippedDiscs)) {
+        const disc = this.database.discs.get(discKey)
+        if (discKey && disc && disc.location === key)
+          this.database.discs.setCached(discKey, { ...disc, location: '' })
+      }
+      const wengine = this.database.wengines.get(char.equippedWengine)
+      if (char.equippedWengine && wengine && wengine.location === key)
+        this.database.wengines.setCached(char.equippedWengine, {
+          ...wengine,
+          location: '',
+        })
 
-    return super.remove(key)
+      return super.remove(key)
+    })
   }
 
   /**
@@ -162,7 +179,8 @@ export class CharacterDataManager extends DataManager<
   ) {
     const char = super.get(key)
     if (!char) return
-    this.updateEquipment(key, { ...char, equippedWengine })
+    if (this.attaching) char.equippedWengine = equippedWengine
+    else this.updateEquipment(key, { ...char, equippedWengine })
   }
 
   /**
@@ -173,6 +191,10 @@ export class CharacterDataManager extends DataManager<
   setEquippedDisc(key: CharacterKey, slotKey: DiscSlotKey, discId: string) {
     const char = super.get(key)
     if (!char) return
+    if (this.attaching) {
+      char.equippedDiscs[slotKey] = discId
+      return
+    }
     const equippedDiscs = { ...char.equippedDiscs, [slotKey]: discId }
     this.updateEquipment(key, { ...char, equippedDiscs })
   }

@@ -5,14 +5,7 @@ import { useEquippedOptTargetValue } from '@genshin-optimizer/zzz/formula-ui'
 import ExpandLessIcon from '@mui/icons-material/ExpandLess'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import { Box, CardContent, IconButton, Stack, Typography } from '@mui/material'
-import {
-  memo,
-  type ReactNode,
-  Suspense,
-  useCallback,
-  useId,
-  useState,
-} from 'react'
+import { memo, Suspense, useCallback, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BuildSummary, type BuildSummaryProps } from './BuildSummary'
 import { EquipBuild } from './EquipBuild'
@@ -24,15 +17,12 @@ import { GeneratedBuildDetails } from './GeneratedBuildDetails'
 const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
   current,
   generatedBuildList,
-  emptyState,
 }: {
   current: boolean
-  generatedBuildList?: GeneratedBuildList
-  emptyState: ReactNode
+  generatedBuildList: GeneratedBuildList
 }) {
   const { t } = useTranslation('page_optimize')
   const baseValue = useEquippedOptTargetValue()
-  if (!generatedBuildList?.builds.length) return emptyState
   const { builds, target, targetLabel, buildDate } = generatedBuildList
   const metric = target
     ? t([`metric.${target.dim}`, 'unknownMetric'])

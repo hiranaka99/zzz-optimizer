@@ -1,6 +1,6 @@
 import { sum } from '@genshin-optimizer/pando/engine'
 import { allAttributeAnomalyKeys } from '@genshin-optimizer/zzz/consts'
-import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import dm from '@genshin-optimizer/zzz/stats/char/Velina'
 import {
   allBoolConditionals,
   enemyDebuff,
@@ -9,7 +9,6 @@ import {
 } from '../util'
 import { ifTeaParty } from './velinaTeaParty'
 
-const dm = mappedStats.char.Velina
 const active = allBoolConditionals('Velina')
 const extra = ifTeaParty(percent(-dm.ability.anomBuildupResRed_))
 

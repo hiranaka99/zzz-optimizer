@@ -58,6 +58,11 @@ export function UploadCard({
   const [keepNotInImport, setKeepNotInImport] = useState(false)
   const [ignoreDups, setIgnoreDups] = useState(false)
   useEffect(() => () => pendingFile.current?.abort(), [])
+  useEffect(() => {
+    if (!paste) return
+    const timer = window.setTimeout(() => setParsed(parseUpload(paste)), 200)
+    return () => window.clearTimeout(timer)
+  }, [paste])
   const prepared = useMemo(() => {
     if (typeof parsed === 'string') return parsed
     try {
@@ -226,7 +231,8 @@ export function UploadCard({
             pendingFile.current?.abort()
             setFilename('')
             setPaste(e.target.value)
-            setParsed(parseUpload(e.target.value))
+            // Withdraw the previous preview immediately while typing.
+            setParsed('')
           }}
         />
         {preview ? <ZOODUploadInfo {...preview} /> : errorMsg && t(errorMsg)}
@@ -267,7 +273,7 @@ function ZOODUploadInfo({
             >
               <MergeResult
                 result={discs}
-                dbTotal={importedDatabase.discs.values.length}
+                dbTotal={importedDatabase.discs.size}
                 type="discs"
               />
             </Grid>
@@ -391,10 +397,9 @@ function ZOUploadAction({
   const database = databases[index]
   const { t } = useTranslation('page_settings')
   const replaceDB = useCallback(() => {
-    if (!importedDatabase || !active.canEditInventory(database)) return
-    importedDatabase.swapStorage(database)
+    if (!importedDatabase || !database.replaceWith(importedDatabase, active))
+      return
     setDatabase(index, importedDatabase)
-    importedDatabase.toExtraLocalDB()
     reset()
   }, [active, database, index, importedDatabase, reset, setDatabase])
 

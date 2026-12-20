@@ -1,14 +1,13 @@
 import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
 import { wengineAsset } from '@genshin-optimizer/zzz/assets'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
-import { OriginalTransmorpher } from '@genshin-optimizer/zzz/formula'
-import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import * as OriginalTransmorpher from '@genshin-optimizer/zzz/formula/meta/wengine/OriginalTransmorpher'
+import dm from '@genshin-optimizer/zzz/stats/wengine/OriginalTransmorpher'
 import { tagToTagField, trans } from '../../util'
 import { PhaseWrapper } from '../components'
 
 const key: WengineKey = 'OriginalTransmorpher'
 const [chg, ch] = trans('wengine', key)
-const dm = mappedStats.wengine[key]
 const icon = wengineAsset(key, 'icon')
 const cond = OriginalTransmorpher.conditionals
 const buff = OriginalTransmorpher.buffs

@@ -1,5 +1,12 @@
 // @vitest-environment node
-import { cmpGE, read } from '@genshin-optimizer/pando/engine'
+import {
+  cmpGE,
+  constant,
+  prod,
+  read,
+  subscript,
+  sum,
+} from '@genshin-optimizer/pando/engine'
 import { Solver } from './index.js'
 import { Worker as SolverWorker } from './worker.js'
 import type { Command } from './workerHandle.js'
@@ -19,6 +26,166 @@ function captureWorkerMessages() {
   )
   return messages
 }
+
+test('shared buckets shrink before dispatch, without losing a weaker choice required by another group', async () => {
+  const messages = captureWorkerMessages()
+  const slot = Array.from({ length: 500 }, (_, id) => ({ id, score: id }))
+  const shared = slot.map((c) => c.id).reverse()
+  const solver = new Solver({
+    nodes: [read({ q: 'score' })],
+    minimum: [0],
+    candidates: [slot, [{ id: 1 }, { id: 2 }, { id: 3, score: 1000 }]],
+    filter: [
+      [shared, [1]],
+      [shared, [2]],
+      [[0], [3]],
+    ],
+    topN: 2,
+    numWorkers: 1,
+    setProgress: vi.fn(),
+  })
+  expect(solver.progress).toMatchObject({
+    remaining: 5,
+    total: 1001,
+    skipped: 996,
+  })
+  const [browser] = solver.info.keys()
+  solver.idle(browser)
+  const init = messages.find((m) => m.ty === 'init')!
+  const batch = messages.find((m) => m.ty === 'add')!
+  expect(init.candidates[0].map((c) => c['score'])).toEqual([0, 498, 499])
+  const worker = new SolverWorker(init)
+  worker.add(batch.works, batch.graphs)
+  while (worker.hasWork()) worker.compute()
+  expect(worker.builds).toEqual([
+    { ids: [0, 2], value: 1000 },
+    { ids: [2, 0], value: 499 },
+  ])
+  solver.terminate('cancel')
+  await expect(solver.results).rejects.toBe('cancel')
+})
+
+test('only the strongest first-slot configuration is dispatched before its cutoff rules out the rest', async () => {
+  const messages = captureWorkerMessages()
+  const level = read({ q: 'level' }, 'sum')
+  const solver = new Solver({
+    nodes: [
+      sum(
+        cmpGE(read({ q: 'a' }, 'sum'), 1, subscript(level, [0, 3, 5]), 0),
+        cmpGE(read({ q: 'b' }, 'sum'), 1, subscript(level, [0, 6, 9]), 0)
+      ),
+    ],
+    minimum: [0],
+    candidates: [
+      [
+        { id: 8, a: 1, level: 2 },
+        { id: 7, b: 1, level: 1 },
+        { id: 6, a: 1, level: 1 },
+        { id: 5, b: 1, level: 1 },
+      ],
+      [{ id: 4 }, { id: 3 }],
+    ],
+    filter: [
+      [[8, 7, 6, 5], [4]],
+      [[8, 7, 6, 5], [3]],
+    ],
+    firstSlotGroups: [[8], [7, 5], [6]],
+    topN: 1,
+    numWorkers: 1,
+    setProgress: vi.fn(),
+  })
+  const [browser] = solver.info.keys()
+  solver.idle(browser)
+  // The coordinator owns the table-backed graph. Workers need just the
+  // specialized graphs of the configurations they actually evaluate.
+  expect(messages.find((m) => m.ty === 'init')!.nodes).toEqual([])
+  const batch = messages.find((m) => m.ty === 'add')!
+  expect(batch.works.map((w) => [w.ids, w.upperBound])).toEqual([
+    [[[1, 3], [0]], 6],
+    [[[1, 3], [1]], 6],
+  ])
+  expect(batch.graphs?.get(batch.works[0].graphId!)).toEqual([constant(6)])
+  solver.onWorkerMsg(
+    {
+      ty: 'progress',
+      computed: 4,
+      skipped: 0,
+      failed: 0,
+      remaining: 0,
+      total: 4,
+      idle: false,
+      builds: [{ ids: [1, 0], value: 6 }],
+    },
+    browser
+  )
+  expect(solver.progress).toMatchObject({ total: 8, skipped: 4, remaining: 0 })
+  expect(await solver.results).toEqual([{ ids: [7, 4], value: 6 }])
+})
+
+test('rejects overlapping first-slot groups before dispatch can duplicate builds', () => {
+  captureWorkerMessages()
+  expect(
+    () =>
+      new Solver({
+        nodes: [read({ q: 'score' }, 'sum')],
+        minimum: [0],
+        candidates: [
+          [
+            { id: 1, score: 2 },
+            { id: 2, score: 1 },
+          ],
+        ],
+        firstSlotGroups: [[1], [1, 2]],
+        topN: 2,
+        numWorkers: 1,
+        setProgress: vi.fn(),
+      })
+  ).toThrow(/partition/)
+})
+
+test.each([1, 6])(
+  'fixed set bonuses keep the original per-slot rounding of grouped scores for top %i',
+  async (topN) => {
+    const messages = captureWorkerMessages()
+    const solver = new Solver({
+      nodes: [
+        prod(
+          cmpGE(read({ q: 'set' }, 'sum'), 1, 0.1, 0),
+          read({ q: 'score' }, 'sum')
+        ),
+      ],
+      minimum: [0],
+      candidates: [
+        [{ id: 0, set: 1, score: 1 }, { id: 1, set: 1 }, { id: 2 }],
+        [
+          { id: 3, score: 5 },
+          { id: 4, score: 4 },
+        ],
+      ],
+      filter: [
+        [
+          [0, 1],
+          [3, 4],
+        ],
+        [[2], [3, 4]],
+      ],
+      groupReadKeys: ['set'],
+      topN,
+      numWorkers: 1,
+      setProgress: vi.fn(),
+    })
+    const [browser] = solver.info.keys()
+    solver.idle(browser)
+    const worker = new SolverWorker(messages.find((m) => m.ty === 'init')!)
+    const batch = messages.find((m) => m.ty === 'add')!
+    worker.add(batch.works, batch.graphs)
+    while (worker.hasWork()) worker.compute()
+    // Applying the multiplier after adding the two slots rounds one ULP higher.
+    expect(worker.builds[0].value).toBe(1 * 0.1 + 5 * 0.1)
+    solver.terminate('cancel')
+    await expect(solver.results).rejects.toBe('cancel')
+  }
+)
 
 test('a worker evaluates the best bound first even within a batch', async () => {
   const messages = captureWorkerMessages()
@@ -49,7 +216,7 @@ test('a worker evaluates the best bound first even within a batch', async () => 
   const worker = new SolverWorker(init)
   worker.add(batch.works)
   worker.compute()
-  expect(worker.resetProgress().builds).toEqual([{ ids: [3, 4], value: 10 }])
+  expect(worker.resetProgress().builds).toEqual([{ ids: [2, 0], value: 10 }])
   solver.terminate('cancel')
   await expect(solver.results).rejects.toBe('cancel')
 })
@@ -146,14 +313,16 @@ test('partitions with the same bonus share a graph without freezing their indivi
   solver.idle(browser)
   const batch = messages.find((m) => m.ty === 'add')!
   const [first, second] = batch.works
-  expect(first.nodes).toEqual([score])
-  expect(second.nodes).toBe(first.nodes)
+  expect(Number.isInteger(first.graphId)).toBe(true)
+  expect(second.graphId).toBe(first.graphId)
+  expect(batch.graphs).toEqual(new Map([[first.graphId, [score]]]))
+  expect(first).not.toHaveProperty('nodes')
   const worker = new SolverWorker(messages.find((m) => m.ty === 'init')!)
-  worker.add(batch.works)
+  worker.add(batch.works, batch.graphs)
   while (worker.hasWork()) worker.compute()
   expect(worker.resetProgress().builds).toEqual([
-    { ids: [1, 4], value: 11 },
-    { ids: [2, 3], value: 8 },
+    { ids: [0, 1], value: 11 },
+    { ids: [1, 0], value: 8 },
   ])
   solver.terminate('cancel')
   await expect(solver.results).rejects.toBe('cancel')
@@ -188,8 +357,8 @@ test('workers receive only eligible choices and branches, including weaker choic
     ty: 'init',
     nodes: [score],
     candidates: [
-      [{ id: 1 }, { id: 2 }],
-      [{ id: 4 }, { id: 5 }],
+      [{ id: 0 }, { id: 1 }],
+      [{ id: 0 }, { id: 1 }],
     ],
   })
   solver.terminate('cancel')

@@ -1,5 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { Anton } from '@genshin-optimizer/zzz/formula'
+import * as Anton from '@genshin-optimizer/zzz/formula/meta/char/Anton'
+import dm from '@genshin-optimizer/zzz/stats/char/Anton'
 import { st, trans } from '../../util'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
@@ -9,7 +10,7 @@ const cond = Anton.conditionals
 const buff = Anton.buffs
 const formula = Anton.formulas
 
-const sheet = createBaseSheet(key, {
+const sheet = createBaseSheet(key, dm, {
   core: [
     {
       type: 'fields',

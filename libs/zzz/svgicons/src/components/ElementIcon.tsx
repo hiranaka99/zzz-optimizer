@@ -9,7 +9,7 @@ import {
   LumifluxIcon,
   PhysicalIcon,
   WindIcon,
-} from '../icons'
+} from '../icons/Elements'
 
 export function ElementIcon({
   ele,

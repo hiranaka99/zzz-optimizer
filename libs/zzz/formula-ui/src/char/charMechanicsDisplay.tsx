@@ -177,75 +177,78 @@ export function CharMechanicsGroupedDisplay({
     [abilityFieldsBySkill, charKey]
   )
 
-  const cards: MechanicsCard[] = [
-    ...skillSections.map(({ skill, documents }) => ({
-      key: skill,
-      weight: documentsWeight(documents),
-      node: (
-        <CharMechanicsSectionCard
-          key={skill}
-          iconSrc={commonDefIcon(
-            skillSectionFlatIconKey(skill) as Parameters<
-              typeof commonDefIcon
-            >[0]
-          )}
-          title={st(`skills.${skill}`)}
-        >
-          <GroupedTalentSheetDocuments documents={documents} />
-        </CharMechanicsSectionCard>
-      ),
-    })),
-    ...nonSkillSheetKeys.flatMap((sheetKey) => {
-      const element = charSheets[charKey]![sheetKey]
-      if (!element?.documents.length) return []
-      return [
-        {
-          key: sheetKey,
-          weight: documentsWeight(element.documents),
-          node: (
-            <CharMechanicsSectionCard
-              key={sheetKey}
-              iconSrc={talentSheetElementIcon(sheetKey)}
-              title={talentSheetElementLabel(sheetKey)}
-            >
-              <GroupedTalentSheetDocuments documents={element.documents} />
-            </CharMechanicsSectionCard>
-          ),
-        },
-      ]
-    }),
-  ]
   const mindscape = calc?.compute(own.char.mindscape).val ?? 0
-  const mindscapes = allMindscapeSheetElementKeys.map((sheetKey) => {
-    const documents = charSheets[charKey]![sheetKey]?.documents ?? []
-    return {
-      sheetKey,
-      documents: isKitSheetSectionUnlocked(sheetKey, mindscape)
-        ? documents
-        : documents.filter((doc) => doc.type === 'text'),
-    }
-  })
-  const mindscapeDocs = mindscapes.flatMap(({ documents }) => documents)
-  if (mindscapeDocs.length)
-    cards.push({
-      key: 'mindscapes',
-      weight: documentsWeight(mindscapeDocs),
-      node: (
-        <CharMechanicsSectionCard key="mindscapes" title={st('mindscapes')}>
-          <Stack spacing={1.5}>
-            {mindscapes.flatMap(({ sheetKey, documents }) =>
-              groupDocumentsBySection(documents).map((group, i) => (
-                <TalentSheetDocuments
-                  key={`${sheetKey}_${i}`}
-                  documents={group}
-                />
-              ))
+  const cards = useMemo(() => {
+    const cards: MechanicsCard[] = [
+      ...skillSections.map(({ skill, documents }) => ({
+        key: skill,
+        weight: documentsWeight(documents),
+        node: (
+          <CharMechanicsSectionCard
+            key={skill}
+            iconSrc={commonDefIcon(
+              skillSectionFlatIconKey(skill) as Parameters<
+                typeof commonDefIcon
+              >[0]
             )}
-          </Stack>
-        </CharMechanicsSectionCard>
-      ),
+            title={st(`skills.${skill}`)}
+          >
+            <GroupedTalentSheetDocuments documents={documents} />
+          </CharMechanicsSectionCard>
+        ),
+      })),
+      ...nonSkillSheetKeys.flatMap((sheetKey) => {
+        const element = charSheets[charKey]![sheetKey]
+        if (!element?.documents.length) return []
+        return [
+          {
+            key: sheetKey,
+            weight: documentsWeight(element.documents),
+            node: (
+              <CharMechanicsSectionCard
+                key={sheetKey}
+                iconSrc={talentSheetElementIcon(sheetKey)}
+                title={talentSheetElementLabel(sheetKey)}
+              >
+                <GroupedTalentSheetDocuments documents={element.documents} />
+              </CharMechanicsSectionCard>
+            ),
+          },
+        ]
+      }),
+    ]
+    const mindscapes = allMindscapeSheetElementKeys.map((sheetKey) => {
+      const documents = charSheets[charKey]![sheetKey]?.documents ?? []
+      return {
+        sheetKey,
+        documents: isKitSheetSectionUnlocked(sheetKey, mindscape)
+          ? documents
+          : documents.filter((doc) => doc.type === 'text'),
+      }
     })
+    const mindscapeDocs = mindscapes.flatMap(({ documents }) => documents)
+    if (mindscapeDocs.length)
+      cards.push({
+        key: 'mindscapes',
+        weight: documentsWeight(mindscapeDocs),
+        node: (
+          <CharMechanicsSectionCard key="mindscapes" title={st('mindscapes')}>
+            <Stack spacing={1.5}>
+              {mindscapes.flatMap(({ sheetKey, documents }) =>
+                groupDocumentsBySection(documents).map((group, i) => (
+                  <TalentSheetDocuments
+                    key={`${sheetKey}_${i}`}
+                    documents={group}
+                  />
+                ))
+              )}
+            </Stack>
+          </CharMechanicsSectionCard>
+        ),
+      })
 
+    return cards
+  }, [skillSections, charKey, mindscape])
   return <MechanicsColumns cards={cards} />
 }
 

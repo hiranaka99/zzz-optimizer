@@ -2,7 +2,6 @@ import {
   zodBoolean,
   zodEnumWithDefault,
   zodFilteredArray,
-  zodString,
 } from '@genshin-optimizer/common/database'
 import {
   allLocationKeys,
@@ -17,7 +16,6 @@ export const wengineSortKeys = ['level', 'rarity', 'name'] as const
 export type WengineSortKey = (typeof wengineSortKeys)[number]
 
 const displayWengineSchema = z.object({
-  editWengineId: zodString(''),
   sortType: zodEnumWithDefault(wengineSortKeys, 'level'),
   ascending: zodBoolean(),
   rarity: zodFilteredArray(allWengineRarityKeys),
@@ -40,12 +38,13 @@ export class DisplayWengineEntry extends DataEntry<
   IDisplayWengine,
   IDisplayWengine
 > {
-  constructor(database: ZzzDatabase) {
+  constructor(database: ZzzDatabase, initial?: IDisplayWengine) {
     super(
       database,
       'display_wengine',
       () => displayWengineSchema.parse({}),
-      'display_wengine'
+      'display_wengine',
+      initial
     )
   }
   override validate(obj: unknown): IDisplayWengine | undefined {

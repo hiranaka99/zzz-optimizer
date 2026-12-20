@@ -7,7 +7,7 @@ import {
   removeUndefinedFields,
   shallowCompareObj,
 } from '@genshin-optimizer/common/util'
-import { correctConditionalValue } from '@genshin-optimizer/game-opt/engine'
+import { correctConditionalValue } from '@genshin-optimizer/game-opt/engine/conditional-value'
 import {
   type AttributeKey,
   allAttributeKeys,
@@ -26,13 +26,10 @@ import type {
 } from '@genshin-optimizer/zzz/formula'
 import {
   specificDmgTypeKeys as formulaSpecificDmgTypeKeys,
-  getConditional,
   isMember,
   isSharedConditional,
   remielleSpecialSources,
-  toTag,
-  validateFormulaRef,
-} from '@genshin-optimizer/zzz/formula/validation'
+} from '@genshin-optimizer/zzz/formula/persistence'
 import { z } from 'zod'
 import type { ZzzDatabase } from '../..'
 import { DataManager } from '../DataManager'
@@ -303,7 +300,7 @@ export class TeamDataManager extends DataManager<
       description,
     } = raw
 
-    const ref = validateFormulaRef(rawRef)
+    const ref = this.database.validateFormulaRef(rawRef)
     const bonusStats = this.validateBonusStats(rawBonusStats)
     const conditionals = this.validateConditionals(rawConditionals, teamKey)
     const enemyStats = this.validateEnemyStats(rawEnemyStats)
@@ -343,6 +340,14 @@ export class TeamDataManager extends DataManager<
     rawConditionals: TeamConditional[],
     teamKey: CharacterKey
   ): TeamConditional[] {
+    const getConditional = this.database.conditionalLookup
+    // Keep candidate rows in order. Only the catalog knows which list
+    // choices are valid, so deduplicating now could discard a later valid one.
+    if (!getConditional)
+      return rawConditionals.filter(
+        ({ condValue, src, dst }) =>
+          condValue && isMember(src) && (dst === null || isMember(dst))
+      )
     const seen = new Set<string>()
     const rows = rawConditionals
       .map(({ sheet, condKey, src, dst, condValue }) => {
@@ -472,41 +477,42 @@ export class TeamDataManager extends DataManager<
     dst: Dst,
     condValue: number
   ) {
-    if (isSharedConditional(sheet, condKey)) {
-      src = teamKey
-      dst = null
-    }
-    this.set(teamKey, (team) => {
-      const frames = [...team.frames]
-      const frame = frames[frameIndex]
-      if (!frame) return false
+    this.setFrameConditionals(teamKey, frameIndex, [
+      { sheet, condKey, src, dst, condValue },
+    ])
+  }
 
+  /** Validate and publish only the final frame, including legacy destination clears. */
+  setFrameConditionals(
+    teamKey: CharacterKey,
+    frameIndex: number,
+    updates: readonly TeamConditional[]
+  ) {
+    this.set(teamKey, (team) => {
+      const frame = team.frames[frameIndex]
+      if (!frame) return false
       const conditionals = [...frame.conditionals]
-      const condIndex = conditionals.findIndex(
-        (c) =>
-          c.condKey === condKey &&
-          c.sheet === sheet &&
-          c.src === src &&
-          c.dst === dst
-      )
-      if (condIndex === -1) {
-        conditionals.push({ sheet, src, dst, condKey, condValue })
-      } else {
-        const cond = conditionals[condIndex]
-        if (
-          cond.sheet === sheet &&
-          cond.src === src &&
-          cond.dst === dst &&
-          cond.condKey === condKey &&
-          cond.condValue === condValue
+      let changed = false
+      for (let { sheet, condKey, src, dst, condValue } of updates) {
+        if (isSharedConditional(sheet, condKey)) {
+          src = teamKey
+          dst = null
+        }
+        const index = conditionals.findIndex(
+          (c) =>
+            c.sheet === sheet &&
+            c.condKey === condKey &&
+            c.src === src &&
+            c.dst === dst
         )
-          return false
-        cond.sheet = sheet
-        cond.src = src
-        cond.dst = dst
-        cond.condKey = condKey
-        cond.condValue = condValue
+        if ((conditionals[index]?.condValue ?? 0) === condValue) continue
+        changed = true
+        const row = { sheet, src, dst, condKey, condValue }
+        if (index < 0) conditionals.push(row)
+        else conditionals[index] = row
       }
+      if (!changed) return false
+      const frames = [...team.frames]
       frames[frameIndex] = { ...frame, conditionals }
       return { frames }
     })
@@ -587,7 +593,9 @@ export class TeamDataManager extends DataManager<
       if (patch === false) return false
       let nextPatch = patch
       if ('ref' in patch) {
-        const sanitized = patch.ref ? validateFormulaRef(patch.ref) : undefined
+        const sanitized = patch.ref
+          ? this.database.validateFormulaRef(patch.ref)
+          : undefined
         if (patch.ref && !sanitized) {
           console.error('[zzz-db] setFrame0: rejected invalid opt target', {
             ref: patch.ref,
@@ -700,17 +708,6 @@ export function getTeamOptConfigId(
 
 export function teamCharacterKeys(team: Team): CharacterKey[] {
   return team.teammates.map((t) => t.characterKey)
-}
-
-export function teamToSolverFrames(team: Team) {
-  return team.frames
-    .map(({ ref, multiplier }) => {
-      if (!ref) return undefined
-      const tag = toTag(ref)
-      if (!tag) return undefined
-      return { tag, multiplier }
-    })
-    .filter(notEmpty)
 }
 
 export function newBonusStatTag(q: BonusStatKey): BonusStatTag {

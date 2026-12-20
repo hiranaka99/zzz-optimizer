@@ -1,5 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { Vivian } from '@genshin-optimizer/zzz/formula'
+import * as Vivian from '@genshin-optimizer/zzz/formula/meta/char/Vivian'
+import dm from '@genshin-optimizer/zzz/stats/char/Vivian'
 import { trans } from '../../util'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
@@ -9,7 +10,7 @@ const cond = Vivian.conditionals
 const buff = Vivian.buffs
 const formula = Vivian.formulas
 
-const sheet = createBaseSheet(key, {
+const sheet = createBaseSheet(key, dm, {
   core: [
     {
       type: 'conditional',

@@ -7,6 +7,7 @@ import {
 } from '@genshin-optimizer/zzz/db-ui'
 import type { Tag } from '@genshin-optimizer/zzz/formula'
 import { useEffect, useMemo } from 'react'
+import { ResolvedOptTargetProvider } from '../hooks/useResolvedOptTarget'
 import { CharacterEditorContent } from './CharacterEditor'
 import { CharCalcProvider } from './CharCalcProvider'
 
@@ -36,7 +37,12 @@ export function RosterEditor({
         wengineId={character.equippedWengine}
         discIds={character.equippedDiscs}
       >
-        <CharacterEditorContent characterKey={characterKey} onClose={onClose} />
+        <ResolvedOptTargetProvider team={team}>
+          <CharacterEditorContent
+            characterKey={characterKey}
+            onClose={onClose}
+          />
+        </ResolvedOptTargetProvider>
       </CharCalcProvider>
     </TagContext.Provider>
   )

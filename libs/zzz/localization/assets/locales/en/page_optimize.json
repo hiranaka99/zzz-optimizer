@@ -186,5 +186,7 @@
   "allowDiscSet": "Allow {{pieces}}p",
   "allowDiscSetNamed": "Allow {{pieces}}p {{set}}",
   "showAllSets": "Show all sets",
+  "showAllWengines": "Show all W-Engines",
+  "showRelevantWengines": "Show relevant W-Engines",
   "showRelevantSets": "Show relevant sets"
 }

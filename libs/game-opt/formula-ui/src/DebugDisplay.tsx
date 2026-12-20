@@ -4,7 +4,7 @@ import {
   ModalWrapper,
 } from '@genshin-optimizer/common/ui'
 import { prettify } from '@genshin-optimizer/common/util'
-import type { Read } from '@genshin-optimizer/game-opt/engine'
+import type { Calculator, Read } from '@genshin-optimizer/game-opt/engine'
 import CloseIcon from '@mui/icons-material/Close'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import {
@@ -38,7 +38,6 @@ export function DebugListingsDisplay({
 }) {
   const tag = useContext(TagContext)
   const calc = useContext(CalcContext)?.withTag(tag)
-  const debugCalc = calc?.toDebug()
 
   const [expanded, setExpanded] = useState<string | false>(false)
   const handleChange =
@@ -60,30 +59,16 @@ export function DebugListingsDisplay({
           <AccordionDetails>
             <Stack>
               {calc &&
-                debugCalc &&
                 expanded === 'formulas' &&
                 calc.listFormulas(formulasRead).map((read, index) => {
                   const computed = calc.compute(read)
-                  const debugMeta = debugCalc.compute(read).meta
                   const name = read.tag.name || read.tag.q
                   return (
                     <Box key={`${name}${index}`}>
                       <Typography>
                         {name}: {computed.val}
                       </Typography>
-                      <Accordion>
-                        <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                          debug for {name}
-                        </AccordionSummary>
-                        <AccordionDetails>
-                          conds:
-                          <CodeBlock text={prettify(computed.meta.conds)} />
-                          read:
-                          <CodeBlock text={prettify(read)} />
-                          formula:
-                          <CodeBlock text={prettify(debugMeta)} />
-                        </AccordionDetails>
-                      </Accordion>
+                      <DebugDetails calc={calc} read={read} />
                     </Box>
                   )
                 })}
@@ -101,30 +86,16 @@ export function DebugListingsDisplay({
           <AccordionDetails>
             <Stack>
               {calc &&
-                debugCalc &&
                 expanded === 'buffs' &&
                 calc.listFormulas(buffsRead).map((read, index) => {
                   const computed = calc.compute(read)
-                  const debugMeta = debugCalc.compute(read).meta
                   const name = read.tag.name || read.tag.q
                   return (
                     <Box key={`${name}${index}`}>
                       <Typography>
                         {name}: {computed.val}
                       </Typography>
-                      <Accordion>
-                        <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                          debug for {name}
-                        </AccordionSummary>
-                        <AccordionDetails>
-                          conds:
-                          <CodeBlock text={prettify(computed.meta.conds)} />
-                          read:
-                          <CodeBlock text={prettify(read)} />
-                          formula:
-                          <CodeBlock text={prettify(debugMeta)} />
-                        </AccordionDetails>
-                      </Accordion>
+                      <DebugDetails calc={calc} read={read} />
                     </Box>
                   )
                 })}
@@ -133,6 +104,28 @@ export function DebugListingsDisplay({
         </Accordion>
       </CardContent>
     </CardThemed>
+  )
+}
+
+function DebugDetails({ calc, read }: { calc: Calculator; read: Read }) {
+  const [expanded, setExpanded] = useState(false)
+  const name = read.tag.name || read.tag.q
+  return (
+    <Accordion expanded={expanded} onChange={(_, open) => setExpanded(open)}>
+      <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+        debug for {name}
+      </AccordionSummary>
+      {expanded && (
+        <AccordionDetails>
+          conds:
+          <CodeBlock text={prettify(calc.compute(read).meta.conds)} />
+          read:
+          <CodeBlock text={prettify(read)} />
+          formula:
+          <CodeBlock text={prettify(calc.toDebug().compute(read).meta)} />
+        </AccordionDetails>
+      )}
+    </Accordion>
   )
 }
 

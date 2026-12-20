@@ -33,7 +33,7 @@ export function teamSheetLoader(
 /** Share requests across concurrent renders. A warm read is synchronous. */
 export function sheetLoader<K extends string, S>(
   load: (key: K) => Promise<{ default: S }>,
-  onLoad: () => void
+  onLoad: (key: K, sheet: S) => void
 ) {
   const sheets: Partial<Record<K, S>> = {}
   const requests = new Map<K, Promise<void>>()
@@ -46,7 +46,7 @@ export function sheetLoader<K extends string, S>(
       pending = load(key).then(
         (module) => {
           sheets[key] = module.default
-          onLoad()
+          onLoad(key, module.default)
         },
         (error) => {
           errors.set(key, error)

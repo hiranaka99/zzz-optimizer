@@ -15,7 +15,9 @@ import {
   useCharacter,
   useTeam,
 } from '@genshin-optimizer/zzz/db-ui'
-import { enemy, own, Remielle } from '@genshin-optimizer/zzz/formula'
+import { enemy, own } from '@genshin-optimizer/zzz/formula'
+import * as Remielle from '@genshin-optimizer/zzz/formula/meta/char/Remielle'
+import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { allStats } from '@genshin-optimizer/zzz/stats'
 import { theme } from '@genshin-optimizer/zzz/theme'
@@ -44,6 +46,7 @@ import sunnaLabels from '../../../localization/assets/locales/en/char_Sunna.json
 import sheetLabels from '../../../localization/assets/locales/en/sheet.json'
 import { refFromJoinedRow } from '../catalogListing'
 import {
+  ResolvedOptTargetProvider,
   useCharCatalogRows,
   useEquippedOptTargetValue,
   useResolvedOptTarget,
@@ -52,7 +55,7 @@ import {
 import { OptTargetSelectedLabel } from '../optTargetDisplay'
 import { useTeammateBuffDisplayData } from '../teammate'
 import { loadTeamSheets } from '../teamSheets'
-import { CharCalcProvider } from './CharCalcProvider'
+import { BuildCalcProvider, CharCalcProvider } from './CharCalcProvider'
 import { CharStatsDisplay } from './CharStatsDisplay'
 import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
 import { incompleteCharSheets } from './incompleteSheets'
@@ -76,12 +79,14 @@ function setup(
   storage = new SandboxStorage(),
   listId?: string
 ) {
-  const database = new ZzzDatabase(1, storage)
+  // This fixture mounts the calculator directly, bypassing ValidatedTeams.
+  const database = new ZzzDatabase(1, storage, validation)
   const character = database.chars.getOrCreate(key)
   const build = database.generatedBuildList.get(listId)?.builds[0]
   database.teams.getOrCreate(key)
   const tag = { src: key, dst: key, preset: 'preset0' } as const
   function TeamProvider({ children }: { children: ReactNode }) {
+    const character = useCharacter(key)!
     const team = useTeam(key)!
     return (
       <CharCalcProvider
@@ -91,7 +96,9 @@ function setup(
         discIds={build?.discIds ?? character.equippedDiscs}
       >
         <CharacterContext.Provider value={character}>
-          {children}
+          <ResolvedOptTargetProvider team={team}>
+            {children}
+          </ResolvedOptTargetProvider>
         </CharacterContext.Provider>
       </CharCalcProvider>
     )
@@ -528,6 +535,35 @@ it('keeps Sunna’s saved Mischief Meteor Hammer hit through M3 and M5', async (
     expect(result.current).toBeCloseTo((108 * percent) / 100, 6)
     unmount()
   }
+})
+
+it('shares a stable resolved target across controls and unrelated team edits', async () => {
+  await loadTeamSheets(['Anby'], [])
+  const { database, wrapper } = setup()
+  database.teams.setFrame0('Anby', {
+    ref: { sheet: 'stat', name: 'pen', dim: 'final' },
+  })
+  const { result } = renderHook(
+    () => [useResolvedOptTarget(), useResolvedOptTarget()],
+    { wrapper }
+  )
+  const [target, other] = result.current
+  expect(target.tag?.q).toBe('pen')
+  expect(other).toBe(target)
+  act(() => {
+    database.teams.setTeammateOptConfigId(
+      'Anby',
+      'Anby',
+      database.optConfigs.new({})
+    )
+  })
+  expect(result.current[0]).toBe(target)
+  act(() => {
+    database.teams.setFrame0('Anby', {
+      ref: { sheet: 'stat', name: 'atk', dim: 'final' },
+    })
+  })
+  expect(result.current[1].tag?.q).toBe('atk')
 })
 
 function useCatsGazeTarget(key: CharacterKey) {
@@ -1176,6 +1212,28 @@ it('reopens Velina’s generated build and suspends the Ultimate target until el
   expect(result.current.value).toBe(active)
 })
 
+it('hovers a collapsed description without a React commit and still expands on click', async () => {
+  await loadTeamSheets(['Anby'], [])
+  const { wrapper } = setup()
+  const onRender = vi.fn()
+  const view = render(
+    <Profiler id="description" onRender={onRender}>
+      <DocumentDisplay
+        collapse
+        document={{ type: 'text', text: 'Skill description' }}
+      />
+    </Profiler>,
+    { wrapper }
+  )
+  const text = view.getByText('Skill description')
+  onRender.mockClear()
+  fireEvent.mouseOver(text)
+  fireEvent.mouseOut(text)
+  expect(onRender).not.toHaveBeenCalled()
+  fireEvent.click(text)
+  expect(onRender).toHaveBeenCalled()
+})
+
 it('highlights matching stats across gear and the stat list without a React commit', async () => {
   const { database, wrapper, character } = setup()
   await loadTeamSheets([character.key], [])
@@ -1255,6 +1313,139 @@ it('shares live catalog rows across consumers only for the same calculator and a
   )
   await waitFor(() => expect(second.result.current).toBeTruthy())
   expect(second.result.current === stats).toBe(false)
+})
+
+it('reuses teammate documents until the available buffs change', async () => {
+  await loadTeamSheets(['Anby', 'Sunna'], [])
+  const { database, wrapper: Equipped } = setup()
+  database.chars.getOrCreate('Sunna')
+  database.teams.setTeammate('Anby', 'Sunna', 0)
+  const { result } = renderHook(
+    () =>
+      useTeammateBuffDisplayData({
+        teammateKey: 'Sunna',
+        mindscape: useCharacter('Sunna')!.mindscape,
+        sets: {},
+        wengine: undefined,
+      }),
+    {
+      wrapper: ({ children }) => (
+        <Equipped>
+          <TagContext.Provider
+            value={{ src: 'Sunna', dst: 'Anby', preset: 'preset0' }}
+          >
+            {children}
+          </TagContext.Provider>
+        </Equipped>
+      ),
+    }
+  )
+  const original = result.current.kitDocuments
+  expect(original.length).toBeGreaterThan(0)
+  act(() => {
+    database.teams.set('Anby', { enemyDef: 712 })
+  })
+  expect(result.current.kitDocuments === original).toBe(true)
+  act(() => {
+    database.chars.set('Sunna', { mindscape: 6 })
+  })
+  expect(result.current.kitDocuments.length).toBeGreaterThan(original.length)
+})
+
+it('retains a preview when a shared disc moves but recalculates its stat edits', async () => {
+  await loadTeamSheets(['Anby'], [])
+  const { database, wrapper: Equipped, character } = setup()
+  const id = database.discs.new({
+    slotKey: '2',
+    setKey: 'AstralVoice',
+    rarity: 'S',
+    level: 15,
+    mainStatKey: 'atk',
+    substats: [{ key: 'atk_', upgrades: 2 }],
+    location: '',
+    lock: false,
+    trash: false,
+  })
+  const discIds = { ...character.equippedDiscs, '2': id }
+  const { result } = renderHook(useZzzCalcContext, {
+    wrapper: ({ children }) => (
+      <Equipped>
+        <BuildCalcProvider discIds={discIds}>{children}</BuildCalcProvider>
+      </Equipped>
+    ),
+  })
+  const preview = result.current!
+  const before = preview.compute(own.final.atk).val
+  act(() => {
+    database.discs.set(id, { location: 'Anby' })
+  })
+  expect(result.current === preview).toBe(true)
+  act(() => {
+    database.discs.set(id, { substats: [{ key: 'atk_', upgrades: 3 }] })
+  })
+  expect(result.current!.compute(own.final.atk).val).toBeGreaterThan(before)
+})
+
+it('keeps a preview calculator across unrelated equips and tracks its gear, Agent and team', async () => {
+  await loadTeamSheets(['Anby', 'Sunna'], ['DemaraBatteryMarkII'])
+  const { database, wrapper: Equipped, character } = setup()
+  const { teams, chars, wengines } = database
+  const wengineId = wengines.new(initialWengine('DemaraBatteryMarkII'))
+  const other = wengines.new(initialWengine('DemaraBatteryMarkII'))
+  chars.getOrCreate('Sunna')
+  teams.setTeammate('Anby', 'Sunna', 0)
+  const { result } = renderHook(useZzzCalcContext, {
+    wrapper: ({ children }) => (
+      <Equipped>
+        <BuildCalcProvider
+          discIds={character.equippedDiscs}
+          wengineId={wengineId}
+        >
+          {children}
+        </BuildCalcProvider>
+      </Equipped>
+    ),
+  })
+  const preview = result.current!
+  const attack = () => result.current!.compute(own.final.atk).val
+  const before = attack()
+  act(() => {
+    wengines.set(other, { location: 'Anby' })
+  })
+  expect(chars.get('Anby')?.equippedWengine).toBe(other)
+  expect(result.current === preview).toBe(true)
+  act(() => {
+    wengines.set(wengineId, { location: 'Anby' })
+  })
+  expect(result.current === preview).toBe(true)
+  act(() => {
+    wengines.set(wengineId, { level: 1, modification: 0 })
+  })
+  expect(attack()).not.toBe(before)
+  act(() => {
+    chars.set('Anby', { mindscape: 2 })
+  })
+  expect(result.current!.compute(own.char.mindscape).val).toBe(2)
+  act(() => {
+    chars.set('Sunna', { mindscape: 3 })
+  })
+  expect(
+    result.current!.compute(own.char.mindscape.withTag({ src: 'Sunna' })).val
+  ).toBe(3)
+  const teammateLevel = () =>
+    result.current!.compute(own.wengine.lvl.withTag({ src: 'Sunna' })).val
+  act(() => {
+    wengines.set(other, { location: 'Sunna' })
+  })
+  expect(teammateLevel()).toBe(wengines.get(other)!.level)
+  act(() => {
+    wengines.set(other, { level: 1, modification: 0 })
+  })
+  expect(teammateLevel()).toBe(1)
+  act(() => {
+    teams.set('Anby', { enemyDef: 712 })
+  })
+  expect(result.current!.compute(enemy.common.def).val).toBe(712)
 })
 
 it('preserves the calculator across target and config edits, and applies combat changes', async () => {

@@ -1,6 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { Rina } from '@genshin-optimizer/zzz/formula'
-import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import * as Rina from '@genshin-optimizer/zzz/formula/meta/char/Rina'
+import dm from '@genshin-optimizer/zzz/stats/char/Rina'
 import { st, trans } from '../../util'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
@@ -8,9 +8,8 @@ const key: CharacterKey = 'Rina'
 const [, ch] = trans('char', key)
 const cond = Rina.conditionals
 const buff = Rina.buffs
-const dm = mappedStats.char[key]
 
-const sheet = createBaseSheet(key, {
+const sheet = createBaseSheet(key, dm, {
   core: [
     {
       type: 'conditional',

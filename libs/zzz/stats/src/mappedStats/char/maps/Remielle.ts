@@ -1,8 +1,8 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { getCharStat } from '../../../char'
+import * as stats from '../../../../Data/Characters/Remielle.json'
+import type { AllStats } from '../../../allStats'
+import team from '../team/Remielle'
 
-const key: CharacterKey = 'Remielle'
-const data_gen = getCharStat(key)
+export const data_gen = stats as unknown as AllStats['char']['Remielle']
 
 const dm = {
   basic: {
@@ -47,7 +47,7 @@ const dm = {
     refringe_per_anomProf: data_gen.coreParams[0][0],
     refringe_anomalyAgents: data_gen.coreParams[1][0],
     refringe_anomalyAgents_bonus: data_gen.coreParams[2][0],
-    maxVoidflares: data_gen.coreParams[3][0],
+    ...team.core,
     /** By Core level */
     luminize_per_anomProf: data_gen.coreParams[4],
   },
@@ -78,7 +78,7 @@ const dm = {
   m1: {
     specialVoidflares: data_gen.mindscapeParams[0][0],
     investigationCooldown: data_gen.mindscapeParams[0][1],
-    luminize_resIgn_: data_gen.mindscapeParams[0][2],
+    ...team.m1,
     decibels: data_gen.mindscapeParams[0][3],
     decibelsCooldown: data_gen.mindscapeParams[0][4],
     /** Other squad members' Attribute Anomaly DMG in Phase Flow */

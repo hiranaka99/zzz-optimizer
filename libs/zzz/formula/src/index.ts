@@ -8,11 +8,17 @@ import {
   constant,
   TagMapSubset,
 } from '@genshin-optimizer/pando/engine'
-import type { WengineKey } from '@genshin-optimizer/zzz/consts'
+import {
+  type CharacterKey,
+  isDiscSetKey,
+  isWengineKey,
+  type WengineKey,
+} from '@genshin-optimizer/zzz/consts'
 import { Calculator } from './calculator'
 import { compiledSheets, loadFormulaSheets } from './data/runtime'
 
 import type { Tag } from './data/util'
+import { candidateEquipmentEntries, withMember } from './util'
 
 export { Calculator } from './calculator'
 export * from './conditionalUtil'
@@ -43,7 +49,6 @@ export * from './formulaCatalogBuild'
 export * from './formulaMeta'
 export * from './formulaRef'
 export * from './hit'
-export * from './meta'
 export { formulaCatalog } from './meta/formulaCatalog'
 export { sheetLoader, teamSheetLoader } from './sheetLoader'
 export * from './util'
@@ -54,8 +59,11 @@ const teams = new WeakMap<
   Calculator['nodes'],
   {
     extras: TagMapEntries<AnyNode | ReRead>
-    compiled: ReturnType<typeof compiledSheets>
-    latest: Calculator
+    search?: {
+      src: CharacterKey
+      compiled: ReturnType<typeof compiledSheets>
+      calc: Calculator
+    }
   }
 >()
 
@@ -66,11 +74,55 @@ export async function calculatorForWengines(
   const team = teams.get(calc.nodes)
   if (!team) throw new Error('Expected a ZZZ team calculator')
   await loadFormulaSheets([], keys)
-  if (team.compiled !== compiledSheets()) {
-    team.latest = zzzCalculatorWithEntries(team.extras)
-    team.compiled = compiledSheets()
+  // Untagged team calculators default to the first squad member.
+  let { src } = calc.cache.tag as Tag
+  if (!src) {
+    const first = team.extras.find(({ tag }) => tag['et'] === 'member0')?.value
+    if (first?.op === 'reread') src = (first.tag as Tag).src
   }
-  return team.latest.withTag(calc.cache.tag)
+  return src
+    ? calculatorForCandidates(calc, src)
+    : zzzCalculatorWithEntries(team.extras).withTag(calc.cache.tag)
+}
+
+/** Use the already loaded candidate sheets, including on synchronous searches. */
+export function calculatorForCandidates(calc: Calculator, src: CharacterKey) {
+  const team = teams.get(calc.nodes)
+  if (!team) return calc
+  const compiled = compiledSheets()
+  if (team.search?.compiled !== compiled || team.search.src !== src) {
+    // Replace only this member's equipment rereads. Keep their dynamic disc
+    // stats, counts and conditionals, and leave the other members fixed.
+    const extras: typeof team.extras = []
+    for (const entry of team.extras) {
+      const { tag, value } = entry
+      if (
+        tag['src'] === src &&
+        tag['sheet'] === 'agg' &&
+        value.op === 'reread'
+      ) {
+        const sheet = value.tag['sheet']
+        if (
+          sheet === 'wengine' ||
+          sheet === 'disc' ||
+          isWengineKey(sheet) ||
+          isDiscSetKey(sheet)
+        )
+          continue
+        // Search reads the full disc sheet. Feed its dynamic stats through
+        // that sheet to keep the original summation order before set bonuses.
+        if (sheet === 'dyn') {
+          extras.push({ tag: { ...tag, sheet: 'disc' }, value })
+          continue
+        }
+      }
+      extras.push(entry)
+    }
+    extras.push(...withMember(src, ...candidateEquipmentEntries()))
+    team.search = { src, compiled, calc: zzzCalculatorWithEntries(extras) }
+    teams.set(team.search.calc.nodes, team)
+  }
+  return team.search.calc.withTag(calc.cache.tag)
 }
 
 export function zzzCalculatorWithValues(extras: TagMapEntries<number>) {
@@ -85,7 +137,7 @@ export function zzzCalculatorWithEntries(
   const { keys, values } = compiled
   const extraEntries = compileTagMapValues(keys, extras)
   const calc = new Calculator(keys, values, extraEntries)
-  teams.set(calc.nodes, { extras, compiled, latest: calc })
+  teams.set(calc.nodes, { extras })
   return calc
 }
 

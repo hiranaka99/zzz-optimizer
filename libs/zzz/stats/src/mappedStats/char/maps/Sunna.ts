@@ -1,8 +1,8 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { getCharStat } from '../../../char'
+import * as stats from '../../../../Data/Characters/Sunna.json'
+import type { AllStats } from '../../../allStats'
+import team from '../team/Sunna'
 
-const key: CharacterKey = 'Sunna'
-const data_gen = getCharStat(key)
+export const data_gen = stats as unknown as AllStats['char']['Sunna']
 
 const dm = {
   etherVeil: data_gen.etherVeil,
@@ -12,9 +12,7 @@ const dm = {
     atk_: data_gen.coreParams[0],
     max_atk: data_gen.coreParams[1],
     duration: data_gen.angelicChordinationDuration,
-    catsGazeAttack: data_gen.coreParams[4],
-    catsGazeAnomaly: data_gen.coreParams[5],
-    catsGazeCritDmg_: data_gen.coreParams[6],
+    ...team.core,
   },
   // HakushinData c89ce79 character/1491.json:1654,1673,1679,1691.
   ability: {
@@ -28,8 +26,7 @@ const dm = {
   },
   m2: {
     atk_: data_gen.mindscapeParams[1][0],
-    catsGazeAttack: data_gen.mindscapeParams[1][3],
-    catsGazeAnomaly: data_gen.mindscapeParams[1][4],
+    ...team.m2,
   },
   m4: {
     common_dmg_: data_gen.mindscapeParams[3][0],
@@ -40,7 +37,7 @@ const dm = {
     duration: data_gen.mindscapeParams[5][0],
     crit_dmg_per_atk_: data_gen.mindscapeParams[5][1],
     max_crit_dmg_: data_gen.mindscapeParams[5][2],
-    catsGazeDmg_: data_gen.mindscapeParams[5][4],
+    ...team.m6,
   },
   basic: {
     BasicAttackMischiefMeteorHammer:

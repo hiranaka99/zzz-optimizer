@@ -1,32 +1,25 @@
-import {
-  type AttributeKey,
-  allAttributeKeys,
-  allCharacterKeys,
-  allWengineKeys,
-  type CharacterKey,
-  type SkillKey,
-  type WengineKey,
-} from '@genshin-optimizer/zzz/consts'
-import type { DamageType, Tag } from './data/util'
+import type { AttributeKey, SkillKey } from '@genshin-optimizer/zzz/consts'
+import type { Tag } from './data/util'
 import { stripCalcContextTag } from './hit'
 import { formulaCatalog } from './meta/formulaCatalog'
+import {
+  type CatalogOverlays,
+  type FormulaRef,
+  type FormulaSheet,
+  type OverlayInput,
+  overlayFields,
+  type SpecificDmgTypeKey,
+} from './persistence'
 
-/** Catalog/DB namespace for listing stats. Not a Pando sheet. */
-export const STAT_SHEET = 'stat'
-
-export type FormulaSheet = CharacterKey | WengineKey | typeof STAT_SHEET
-
-const formulaSheetSet = new Set<string>([
+export {
+  type CatalogOverlays,
+  type FormulaRef,
+  type FormulaSheet,
+  isFormulaSheet,
+  type SpecificDmgTypeKey,
   STAT_SHEET,
-  ...allCharacterKeys,
-  ...allWengineKeys,
-])
-
-export function isFormulaSheet(
-  sheet: string | null | undefined
-): sheet is FormulaSheet {
-  return !!sheet && formulaSheetSet.has(sheet)
-}
+  specificDmgTypeKeys,
+} from './persistence'
 
 export const genericDmgInstNames = [
   'standardDmgInst',
@@ -39,51 +32,6 @@ export function isGenericDmgInstName(
   name: string | null | undefined
 ): name is GenericDmgInstName {
   return !!name && (genericDmgInstNames as readonly string[]).includes(name)
-}
-
-export type SpecificDmgTypeKey = Exclude<
-  DamageType,
-  'anomaly' | 'disorder' | 'aftershock' | 'elemental' | 'vortex'
->
-
-export const specificDmgTypeKeys: SpecificDmgTypeKey[] = [
-  'basic',
-  'dash',
-  'dodgeCounter',
-  'special',
-  'exSpecial',
-  'chain',
-  'ult',
-  'quickAssist',
-  'defensiveAssist',
-  'evasiveAssist',
-  'assistFollowUp',
-  'counterAssist',
-]
-
-function isSpecificDmgTypeKey(key: string): key is SpecificDmgTypeKey {
-  return specificDmgTypeKeys.includes(key as SpecificDmgTypeKey)
-}
-
-export type FormulaRef = {
-  sheet: FormulaSheet
-  name: string
-  dim: string
-  damageType1?: SpecificDmgTypeKey
-  damageType2?: 'aftershock' | 'abloom'
-  attribute?: AttributeKey
-}
-
-type OverlayInput = {
-  damageType1?: string
-  damageType2?: string
-  attribute?: string
-}
-
-export type CatalogOverlays = {
-  damageType1?: boolean
-  damageType2?: boolean
-  attribute?: boolean
 }
 
 export type FormulaCatalogEntry = {
@@ -135,35 +83,6 @@ function catalogEntryForDim(
   return Object.hasOwn(entry.dims, dim) ? entry : undefined
 }
 
-function overlayFields(
-  ref: OverlayInput,
-  entry: FormulaCatalogEntry
-): Pick<FormulaRef, 'damageType1' | 'damageType2' | 'attribute'> {
-  const damageType1 =
-    entry.overlays?.damageType1 &&
-    ref.damageType1 &&
-    isSpecificDmgTypeKey(ref.damageType1)
-      ? ref.damageType1
-      : undefined
-  const damageType2 =
-    entry.overlays?.damageType2 &&
-    (ref.damageType2 === 'aftershock' || ref.damageType2 === 'abloom')
-      ? ref.damageType2
-      : undefined
-  const attribute =
-    entry.overlays?.attribute &&
-    ref.attribute &&
-    (allAttributeKeys as readonly string[]).includes(ref.attribute)
-      ? (ref.attribute as AttributeKey)
-      : undefined
-
-  return {
-    ...(damageType1 ? { damageType1 } : {}),
-    ...(damageType2 ? { damageType2 } : {}),
-    ...(attribute ? { attribute } : {}),
-  }
-}
-
 function tagFromResolved(ref: FormulaRef, entry: FormulaCatalogEntry): Tag {
   const base = entry.dims[ref.dim]!
   return stripCalcContextTag({
@@ -188,43 +107,9 @@ function resolveFormulaRef(
     sheet,
     name,
     dim,
-    ...overlayFields(overlays, entry),
+    ...overlayFields(overlays, entry.overlays),
   }
   return { ref, entry, tag: tagFromResolved(ref, entry) }
-}
-
-type PersistFormulaRef = {
-  sheet: FormulaSheet
-  name: string
-  dim: string
-} & OverlayInput
-
-function persistString(
-  o: Record<string, unknown>,
-  key: string
-): string | undefined {
-  const value = o[key]
-  return typeof value === 'string' ? value : undefined
-}
-
-function persistFormulaRef(raw: unknown): PersistFormulaRef | undefined {
-  if (!raw || typeof raw !== 'object') return undefined
-  const o = raw as Record<string, unknown>
-  const sheet = persistString(o, 'sheet')
-  const name = persistString(o, 'name')
-  const dim = persistString(o, 'dim')
-  if (!sheet || !name || !dim || !isFormulaSheet(sheet)) return undefined
-  const damageType1 = persistString(o, 'damageType1')
-  const damageType2 = persistString(o, 'damageType2')
-  const attribute = persistString(o, 'attribute')
-  return {
-    sheet,
-    name,
-    dim,
-    ...(damageType1 ? { damageType1 } : {}),
-    ...(damageType2 ? { damageType2 } : {}),
-    ...(attribute ? { attribute } : {}),
-  }
 }
 
 /** Catalog lookup for a trusted `FormulaRef`. */
@@ -236,30 +121,7 @@ export function lookupFormulaRef(
   return resolveFormulaRef(ref.sheet, ref.name, ref.dim, ref, catalog)
 }
 
-/** Persist sanitizer. LocalStorage / Zod JSON is `unknown` until this returns. */
-export function validateFormulaRef(
-  raw: unknown,
-  catalog: FormulaCatalog = formulaCatalog
-): FormulaRef | undefined {
-  const parsed = persistFormulaRef(raw)
-  if (!parsed) return undefined
-  // These two Armorers originally saved their generic target as Standard DMG.
-  if (
-    (parsed.sheet === 'Claret' || parsed.sheet === 'Sunbringer') &&
-    parsed.name === 'standardDmgInst' &&
-    parsed.dim === 'standardDmg'
-  ) {
-    parsed.name = 'sharpDmgInst'
-    parsed.dim = 'sharpDmg'
-  }
-  return resolveFormulaRef(
-    parsed.sheet,
-    parsed.name,
-    parsed.dim,
-    parsed,
-    catalog
-  )?.ref
-}
+export { validateFormulaRef } from './savedTarget'
 
 export function toTag(
   ref: FormulaRef | undefined,

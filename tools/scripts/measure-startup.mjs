@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readdirSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { build, normalizePath, version } from 'vite'
 
@@ -72,14 +73,18 @@ function report(label, files) {
     gzip += sizes.get(name).gzip
   }
   console.log(label, { chunks: files.size, bytes, gzip })
+  return { bytes, gzip }
 }
 // Follow only the route entry, not every dynamic import in that directory.
 // In particular, Home does not request the parser until it has release notes.
 const routes = new Set()
 const pages = new Map()
+const validation = new Set()
 for (const chunk of chunks.values()) {
   if (!chunk.isDynamicEntry) continue
   const source = normalizePath(chunk.facadeModuleId ?? chunk.fileName)
+  if (source.endsWith('/zzz/db-ui/src/ValidatedTeams.tsx'))
+    validation.add(chunk.fileName)
   const page = source.match(/\/libs\/zzz\/page-([^/]+)\/src\/index\.tsx?$/)?.[1]
   if (!page) continue
   const files = staticImports([chunk.fileName])
@@ -88,11 +93,15 @@ for (const chunk of chunks.values()) {
 }
 const home = startup.union(pages.get('home') ?? new Set())
 const roster = startup.union(pages.get('characters') ?? new Set())
-report('Startup', startup)
+const savedRoster = roster.union(staticImports(validation))
+const entrySize = report('Startup', startup)
 report('Startup including Home before release notes', home)
+report('Startup including Characters', roster)
+report('Startup including Characters with saved targets', savedRoster)
 for (const [page, files] of pages)
   if (page !== 'home') report(`After home: ${page}`, files.difference(home))
 if (process.argv.includes('--check')) {
+  assert(validation.size, 'Missing deferred validation for saved teams')
   for (const page of [
     'home',
     'characters',
@@ -113,14 +122,86 @@ if (process.argv.includes('--check')) {
         assert(!pattern.test(normalizePath(id)), `${message}: ${id} in ${file}`)
   }
   checkModules(
+    chunks.keys(),
+    /\/zzz\/stats\/src\/mappedStats\/(?:char\/|wengine\/)?index\.ts$/,
+    'Bundled the full stat map registry'
+  )
+  checkModules(
+    roster,
+    /\/zzz\/svgicons\/src\/icons\/(Stats|Slots)\//,
+    'Unrelated equipment icons reached Characters'
+  )
+  checkModules(
+    pages.get('optimize'),
+    /\/zzz\/(?:formula-ui\/src\/char\/CharacterEditor|ui\/src\/(?:Wengine\/WengineEditor|Disc\/DiscSwapModal))\.tsx$/,
+    'An unopened equipment editor reached Optimize'
+  )
+  checkModules(
+    savedRoster.union(pages.get('optimize')),
+    /\/zzz\/stats\/(src\/allStat_gen|Data\/Characters\/[^/]+)\.json$/,
+    'Full Agent combat tables reached the roster or shared Optimize code'
+  )
+  checkModules(
+    savedRoster.union(pages.get('optimize')),
+    /\/zzz\/(formula\/src\/meta\/(char|wengine)|stats\/src\/mappedStats\/(char|wengine)\/maps)\//,
+    'Sheet metadata or stat maps reached team validation or Optimize'
+  )
+  // Follow each lazy entry through shared chunks. Team formulas can use
+  // shared parameters in char/team, but only the owner may load a full map.
+  const sheets = new Set()
+  for (const chunk of chunks.values()) {
+    if (!chunk.isDynamicEntry) continue
+    const source = normalizePath(chunk.facadeModuleId ?? '')
+    const sheet = source.match(
+      /\/zzz\/(formula(?:-ui)?)\/src\/(?:data\/)?(char|wengine)\/sheets\/(\w+)\.tsx?$/
+    )
+    if (!sheet) continue
+    const [, library, kind, key] = sheet
+    sheets.add(`${library}/${kind}/${key}`)
+    for (const file of staticImports([chunk.fileName])) {
+      for (const id of chunks.get(file).moduleIds) {
+        const path = normalizePath(id)
+        const agent = path.match(
+          /\/zzz\/stats\/Data\/Characters\/(\w+)\.json$/
+        )?.[1]
+        if (agent)
+          assert(kind === 'char' && agent === key, `${source} loads ${id}`)
+        const data =
+          path.match(/\/zzz\/formula\/src\/meta\/(char|wengine)\/(\w+)\//) ??
+          path.match(
+            /\/zzz\/stats\/src\/mappedStats\/(char|wengine)\/maps\/(\w+)\.ts$/
+          )
+        if (data)
+          assert(data[1] === kind && data[2] === key, `${source} loads ${id}`)
+      }
+    }
+  }
+  for (const kind of ['char', 'wengine']) {
+    for (const file of readdirSync(
+      `../../libs/zzz/formula/src/data/${kind}/sheets`
+    )) {
+      if (!file.endsWith('.ts')) continue
+      for (const library of ['formula', 'formula-ui']) {
+        const id = `${library}/${kind}/${file.slice(0, -3)}`
+        assert(sheets.has(id), `Missing lazy sheet: ${id}`)
+      }
+    }
+  }
+  console.log('Checked lazy formula and UI sheets', sheets.size)
+  checkModules(
     home,
     /\/node_modules\/(react-markdown|remark-gfm)\//,
     'Eager release notes parser'
   )
   checkModules(
-    home.union(pages.get('settings')),
-    /\/zzz\/stats\/src\/\w+_gen\.json/,
-    'Game stats reached Home or Settings'
+    home.union(pages.get('settings')).union(savedRoster),
+    /\/zzz\/stats\/src\/(allStat|wengineStat)_gen\.json/,
+    'Combat stats reached Home, Settings or Characters'
+  )
+  checkModules(
+    home.union(savedRoster),
+    /\/libs\/(pando\/engine|game-opt\/engine(?!\/src\/util\.ts$))\//,
+    'Formula engine reached Home or Characters'
   )
   checkModules(
     pages.get('wengines'),
@@ -128,7 +209,12 @@ if (process.argv.includes('--check')) {
     'Agent stats reached the W-Engine inventory'
   )
   checkModules(
-    roster,
+    savedRoster,
+    /\/zzz\/formula\/src\/meta\/formulaCatalog\.ts$/,
+    'Saved roster targets loaded calculator tags'
+  )
+  checkModules(
+    savedRoster,
     /\/zzz\/(formula\/src\/calculator\.ts$|stats\/src\/mappedStats\/)/,
     'Eager roster calculator or skill mappings'
   )
@@ -145,12 +231,14 @@ if (process.argv.includes('--check')) {
     !formulaFiles.some((id) => /\/(buffs|formulas|calculator)\.ts$/.test(id)),
     'Formula listings, buffs or calculator reached startup'
   )
-  for (const index of ['formulaCatalog', 'conditionals']) {
-    assert(
-      formulaFiles.some((id) => id.endsWith(`/meta/${index}.ts`)),
-      `Missing ${index} for saved teams at startup`
-    )
-  }
+  checkModules(
+    home.union(roster),
+    /\/zzz\/formula\/src\/meta\/(formulaCatalog|targetIndex|conditionalCatalog|(?:.*\/)?conditionals)\.ts$/,
+    'Saved formula catalog loaded before validation'
+  )
+  // Exact post-#124 byte counts from docs/zzz-performance.md.
+  assert(entrySize.bytes < 951_679, 'Startup raw byte budget exceeded')
+  assert(entrySize.gzip < 278_111, 'Startup gzip byte budget exceeded')
   const featuresIn = (files) =>
     new Set([...files].flatMap((file) => modulesByFile.get(file)))
   assert.deepEqual(

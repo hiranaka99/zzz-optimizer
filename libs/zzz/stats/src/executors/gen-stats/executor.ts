@@ -2,6 +2,8 @@ import {
   formatAndWriteFiles,
   writeFileIfChanged,
 } from '@genshin-optimizer/common/pipeline'
+import { objMap, transposeArray } from '@genshin-optimizer/common/util'
+import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
 import {
   getCharacterIndexFiles,
   getDiscIndexFiles,
@@ -23,7 +25,20 @@ function getAllStats() {
   } as const
 }
 
-export type AllStats = ReturnType<typeof getAllStats>
+// Keep Data/Wengine in source order for auditing. Runtime maps look up a
+// parameter first, then index it by the one-based W-Engine phase.
+function runtimeWengines(data: ReturnType<typeof getWenginesData>) {
+  return objMap(data, ({ phase, ...stats }) => ({
+    ...stats,
+    phaseParams: transposeArray(phase.map(({ params }) => params)).map(
+      (row) => [-1, ...row]
+    ),
+  }))
+}
+
+export type AllStats = Omit<ReturnType<typeof getAllStats>, 'wengine'> & {
+  wengine: ReturnType<typeof runtimeWengines>
+}
 
 export default async function runExecutor(_options: GenStatsExecutorSchema) {
   console.log('Generating ZZZ stats')
@@ -44,13 +59,50 @@ export default async function runExecutor(_options: GenStatsExecutorSchema) {
       files[`${path}/${folder}/${key}.json`] = JSON.stringify(data)
   }
   await formatAndWriteFiles(files)
+  // Only these team formulas use parameters before the Agent's sheet loads.
+  const team = objMap(
+    {
+      Aria: allStat.char.Aria,
+      Burnice: allStat.char.Burnice,
+      Jane: allStat.char.Jane,
+      Kafka: allStat.char.Kafka,
+      Phoenix: allStat.char.Phoenix,
+      Promeia: allStat.char.Promeia,
+      Remielle: allStat.char.Remielle,
+      Rina: allStat.char.Rina,
+      Roxy: allStat.char.Roxy,
+      Sunna: allStat.char.Sunna,
+    },
+    ({ coreParams, abilityParams, mindscapeParams }) => ({
+      coreParams,
+      abilityParams,
+      mindscapeParams,
+    })
+  )
+  const potential = objMap(
+    allStat.char,
+    ({ potentialParams }) => potentialParams
+  )
+  writeFileIfChanged(
+    `${proj_path}/src/sharedParams_gen.json`,
+    JSON.stringify({ team, potential }, undefined, 2)
+  )
+  // Use the canonical key order already shipped with the roster.
+  const characterMeta = allCharacterKeys.map((key) => {
+    const { id, rarity, attribute, specialty, faction } = allStat.char[key]
+    return [id, rarity, attribute, specialty, faction]
+  })
+  writeFileIfChanged(
+    `${proj_path}/src/characterMeta_gen.json`,
+    JSON.stringify({ rows: characterMeta }, undefined, 2)
+  )
   writeFileIfChanged(
     `${proj_path}/src/allStat_gen.json`,
     JSON.stringify({ disc: allStat.disc, char: allStat.char }, undefined, 2)
   )
   writeFileIfChanged(
     `${proj_path}/src/wengineStat_gen.json`,
-    JSON.stringify({ wengine: allStat.wengine }, undefined, 2)
+    JSON.stringify({ wengine: runtimeWengines(allStat.wengine) }, undefined, 2)
   )
 
   return { success: true }

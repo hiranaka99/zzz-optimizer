@@ -1,8 +1,8 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { getCharStat } from '../../../char'
+import * as stats from '../../../../Data/Characters/Burnice.json'
+import type { AllStats } from '../../../allStats'
+import team from '../team/Burnice'
 
-const key: CharacterKey = 'Burnice'
-const data_gen = getCharStat(key)
+export const data_gen = stats as unknown as AllStats['char']['Burnice']
 
 const dm = {
   basic: {
@@ -64,7 +64,7 @@ const dm = {
   },
   ability: {
     fire_anomBuildup: data_gen.abilityParams[0],
-    duration_extension: data_gen.abilityParams[1],
+    ...team.ability,
   },
   potential: {
     initial_enerRegen: data_gen.potentialParams[0][2],

@@ -1,12 +1,14 @@
 import { ColorText } from '@genshin-optimizer/common/ui'
+import type { Calculator } from '@genshin-optimizer/game-opt/engine'
 import type { Document, TagField } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import {
   own,
-  Remielle,
   remielleFullStoreSpecialCount,
   remielleStoredVoidflares,
 } from '@genshin-optimizer/zzz/formula'
+import * as Remielle from '@genshin-optimizer/zzz/formula/meta/char/Remielle'
+import dm from '@genshin-optimizer/zzz/stats/char/Remielle'
 import { useTranslation } from 'react-i18next'
 import { fluxAttribute } from '../../hooks/useFluxAttribute'
 import { useZzzCalcContext } from '../../hooks/useZzzCalcContext'
@@ -37,6 +39,18 @@ const prismatic = {
     ch(`prismatic.${cond.prismatic.list[value - 1] ?? 'inactive'}`),
 }
 
+const liveNames = new WeakMap<Calculator, Set<string>>()
+function listedFormulas(calc: Calculator) {
+  let names = liveNames.get(calc)
+  if (!names) {
+    names = new Set<string>()
+    for (const { tag } of calc.listFormulas(own.listing.formulas))
+      if (tag.sheet === key && tag.name) names.add(tag.name)
+    liveNames.set(calc, names)
+  }
+  return names
+}
+
 // An empty store scores zero. An unavailable source has no live target.
 function luminizeField(
   name: keyof typeof formula,
@@ -45,10 +59,7 @@ function luminizeField(
   return {
     title,
     fieldRef: formula[name].tag,
-    showZero: (calc) =>
-      calc
-        .listFormulas(own.listing.formulas)
-        .some(({ tag }) => tag.sheet === key && tag.name === name),
+    showZero: (calc) => listedFormulas(calc).has(name),
   }
 }
 
@@ -168,7 +179,7 @@ const specialLuminizeDocuments: Document[] = [
   },
 ]
 
-const sheet = createBaseSheet(key, {
+const sheet = createBaseSheet(key, dm, {
   perSkillAbility: {
     basic: {
       BasicAttackRainbowsEnd: [

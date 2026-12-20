@@ -2,18 +2,15 @@ import { ColorText } from '@genshin-optimizer/common/ui'
 import { evalIfFunc } from '@genshin-optimizer/common/util'
 import type { Calculator as GameOptCalculator } from '@genshin-optimizer/game-opt/engine'
 import { elementalData } from '@genshin-optimizer/zzz/consts'
-import {
-  Read,
-  stripCalcContextTag,
-  type Tag,
-} from '@genshin-optimizer/zzz/formula'
-import { isValidElement, type ReactNode } from 'react'
+import { Read, type Tag } from '@genshin-optimizer/zzz/formula'
+import { isValidElement, type ReactNode, useMemo } from 'react'
 import { isAbilityFormulaTag } from '../abilityTag'
 import { AbilityRowTitle } from '../char/abilityFormulaLabels'
 import { getCondMap, tagFieldSubset } from '../char/tagFieldMap'
 import { getVariant } from '../char/util'
 import { isLuminize, useFluxAttribute } from '../hooks/useFluxAttribute'
 import { useZzzCalcContext } from '../hooks/useZzzCalcContext'
+import { sheetRevision } from '../teamSheets'
 import { TagLabel } from './TagLabel'
 
 function isTagTitleElement(node: ReactNode): boolean {
@@ -47,13 +44,14 @@ function TagTitleContent({
   includeCond?: boolean
 }) {
   const calc = useZzzCalcContext()
-  const listingTag = stripCalcContextTag(tag)
-
-  if (isAbilityFormulaTag(tag)) {
-    return <AbilityRowTitle tag={tag} />
-  }
-
-  const ownedTitle = authoredSheetTitle(listingTag)
+  const revision = sheetRevision
+  const ability = isAbilityFormulaTag(tag)
+  // Lazy sheet registration changes the authored title map.
+  const ownedTitle = useMemo(
+    () => (ability ? undefined : authoredSheetTitle(tag)),
+    [ability, tag, revision]
+  )
+  if (ability) return <AbilityRowTitle tag={tag} />
   if (ownedTitle) return ownedTitle
 
   if (includeCond && tag.qt === 'cond' && tag.q && tag.sheet && calc) {

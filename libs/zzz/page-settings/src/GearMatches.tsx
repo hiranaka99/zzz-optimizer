@@ -18,7 +18,7 @@ import {
   Stack,
   Typography,
 } from '@mui/material'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 const pageSize = 10
@@ -43,15 +43,16 @@ export function GearMatches({
     'charNames_gen',
     'statKey_gen',
   ])
-  const used = new Set(Object.values(choices))
-  const rows = [...review.discs, ...review.wengines].filter(
-    (row) =>
-      row.decision.kind === 'unresolved' || Object.hasOwn(choices, row.id)
+  const used = useMemo(() => new Set(Object.values(choices)), [choices])
+  const rows = review.conflicts
+  const items = useMemo(
+    () =>
+      new Map(
+        [...snapshot.discs, ...snapshot.wengines].map((item) => [item.id, item])
+      ),
+    [snapshot]
   )
   if (!rows.length) return null
-  const items = new Map(
-    [...snapshot.discs, ...snapshot.wengines].map((item) => [item.id, item])
-  )
   function stat(key: string) {
     return t(`statKey_gen:${key}`) + getUnitStr(key)
   }
@@ -97,7 +98,7 @@ export function GearMatches({
           sx={{ alignSelf: 'start' }}
           onClick={() => {
             const remaining = rows.filter(
-              (row) => row.decision.kind === 'unresolved'
+              ({ id }) => !Object.hasOwn(choices, id)
             )
             onChange({
               ...choices,
@@ -117,9 +118,8 @@ export function GearMatches({
       )}
       {rows
         .slice((page - 1) * pageSize, page * pageSize)
-        .map(({ id, candidates, decision }) => {
-          const localId =
-            decision.kind === 'match' ? decision.localId : undefined
+        .map(({ id, candidates }) => {
+          const localId = choices[id]
           const item = items.get(id)!
           const manager = 'setKey' in item ? database.discs : database.wengines
           return (
@@ -129,7 +129,7 @@ export function GearMatches({
               </Typography>
               <RadioGroup
                 aria-labelledby={id}
-                value={decision.kind === 'separate' ? '' : (localId ?? false)}
+                value={localId === null ? '' : (localId ?? false)}
                 onChange={(_, value) =>
                   onChange({ ...choices, [id]: value || null })
                 }

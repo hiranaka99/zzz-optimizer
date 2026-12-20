@@ -60,11 +60,32 @@ describe('FormulaRef catalog invariants', () => {
           const target = { sheet: entry.sheet, name: entry.name, dim }
           const restored = validateFormulaRef(target)
           expect(restored).toEqual(target)
+          const withOverlays = {
+            ...target,
+            damageType1: 'basic',
+            damageType2: 'aftershock',
+            attribute: 'fire',
+          }
+          expect(validateFormulaRef(withOverlays)).toEqual(
+            validateFormulaRef(withOverlays, formulaCatalog)
+          )
           const tag = toTag(restored)
           expect(tag).toBeDefined()
           expect(listingJoinId(tag!)).toBe(listingJoinId(entry.dims[dim]!))
         }
       }
+    }
+  })
+
+  it('rejects misspelled and out-of-range numbered hits', () => {
+    for (const suffix of ['00', '01', '-1', '1.0', '1\n', '99999999']) {
+      expect(
+        validateFormulaRef({
+          sheet: 'Anby',
+          name: `BasicAttackTurboVolt_${suffix}`,
+          dim: 'standardDmg',
+        })
+      ).toBeUndefined()
     }
   })
 

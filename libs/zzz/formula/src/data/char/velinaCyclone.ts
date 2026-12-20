@@ -8,7 +8,7 @@ import {
   subscript,
   sum,
 } from '@genshin-optimizer/pando/engine'
-import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import dm from '@genshin-optimizer/zzz/stats/char/Velina'
 import {
   allListConditionals,
   customDmg,
@@ -29,7 +29,6 @@ const { chromaticTint } = allListConditionals('Velina', tints)
 const tint = cmpGE(tints.length, chromaticTint.value, chromaticTint.value)
 const attribute = subscript(tint, ['', ...tints])
 const ordinaryTint = cmpNE(attribute, 'lumiflux', tint)
-const dm = mappedStats.char.Velina
 const name = 'SweepingCyclone_1'
 
 // SmallWind _01 hits up to six times. The _02 explosion deals four ticks'

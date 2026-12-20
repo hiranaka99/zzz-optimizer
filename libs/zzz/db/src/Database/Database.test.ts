@@ -1,10 +1,23 @@
 import {
   createTestDBStorage,
   createTestSandboxStorage,
+  SandboxStorage,
 } from '@genshin-optimizer/common/database'
-import type { IDisc } from '@genshin-optimizer/zzz/zood'
+import { objKeyMap } from '@genshin-optimizer/common/util'
+import {
+  allDiscSlotKeys,
+  discSlotToMainStatKeys,
+} from '@genshin-optimizer/zzz/consts'
+import * as validation from '@genshin-optimizer/zzz/formula/validation'
+import {
+  characterSchema,
+  type IDisc,
+  wengineSchema,
+} from '@genshin-optimizer/zzz/zood'
 import { zzzSource } from '../Interfaces'
+import { applyBuildEquip, planBuildEquip } from './buildEquip'
 import { ZzzDatabase } from './Database'
+import { initialWengine } from './DataManagers/WengineDataManager'
 import { currentDBVersion } from './migrate'
 
 const testDatabaseJson = {
@@ -91,6 +104,92 @@ function savedBuild(id: string) {
 }
 
 describe('cold hydration', () => {
+  it('matches schema values and key order for legacy, malformed and clamped Agents and W-Engines', () => {
+    const db = new ZzzDatabase(1, createTestSandboxStorage())
+    const character = db.chars.getOrCreate('Anby')
+    const engine = initialWengine('TheRestrained')
+    const rows: unknown[] = [
+      null,
+      [],
+      false,
+      1,
+      'bad',
+      {},
+      { key: 'unknown' },
+      { key: character.key, ascension: 3, skill: {} },
+      { key: engine.key },
+      character,
+      engine,
+    ]
+    for (const value of [
+      -1,
+      0,
+      0.5,
+      1,
+      5,
+      6,
+      12,
+      30,
+      50,
+      60,
+      61,
+      999,
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+      '2',
+      null,
+      [],
+      {},
+      true,
+    ]) {
+      const fields = {
+        level: value,
+        core: value,
+        promotion: value,
+        mindscape: value,
+        potential: value,
+        dodge: value,
+        basic: value,
+        assist: value,
+        special: value,
+        chain: value,
+        location: value,
+        phase: value,
+        modification: value,
+        lock: value,
+      }
+      rows.push(
+        { ...character, ...fields },
+        { ...engine, ...fields },
+        { ...character, basic: value, core: value },
+        { ...engine, phase: value, location: 'Anby' }
+      )
+    }
+    for (const row of rows) {
+      expect(db.chars.validate(row)).toStrictEqual(
+        characterSchema.safeParse(row).data
+      )
+      expect(db.wengines.validate(row)).toStrictEqual(
+        wengineSchema.safeParse(row).data
+      )
+      expect(JSON.stringify(db.chars.validate(row))).toBe(
+        JSON.stringify(characterSchema.safeParse(row).data)
+      )
+      expect(JSON.stringify(db.wengines.validate(row))).toBe(
+        JSON.stringify(wengineSchema.safeParse(row).data)
+      )
+    }
+  })
+
+  it('initializes an empty sandbox directly at the current version', () => {
+    const storage = createTestSandboxStorage()
+    const versions = vi.spyOn(storage, 'setDBVersion')
+    const db = new ZzzDatabase(2, storage)
+    expect(db.dbVer).toBe(currentDBVersion)
+    expect(versions.mock.calls).toEqual([[currentDBVersion]])
+    expect(new ZzzDatabase(2, storage).exportZOOD()).toEqual(db.exportZOOD())
+  })
+
   it('repairs malformed and stale records once, preserving clean neighbors', () => {
     const storage = createTestSandboxStorage()
     const db = new ZzzDatabase(1, storage)
@@ -101,7 +200,10 @@ describe('cold hydration', () => {
     storage.set('zzz_character_Anby', { key: 'Anby', equippedWengine: 'gone' })
     const writes = vi.spyOn(storage, 'setString')
     const repaired = new ZzzDatabase(1, storage)
-    expect(repaired.dbMeta.get()).toEqual({ name: 'Database 1', lastEdit: 123 })
+    expect(repaired.dbMeta.get()).toEqual({
+      name: 'Database 1',
+      lastEdit: 123,
+    })
     expect(repaired.discs.keys).toEqual([clean, 'zzz_disc_changed'])
     expect(repaired.chars.get('Anby')?.equippedDiscs['4']).toBe(
       'zzz_disc_changed'
@@ -141,7 +243,12 @@ describe('cold hydration', () => {
     expect(anby?.equippedDiscs['4']).toBe(discId)
     expect(anby?.equippedWengine).toBe(wengineId)
     expect(Object.isFrozen(anby?.equippedDiscs)).toBe(true)
-    expect(Object.isFrozen(reloaded.discs.get(discId)?.substats)).toBe(true)
+    const restored = reloaded.discs.get(discId)!
+    expect(Object.isFrozen(restored)).toBe(true)
+    expect(Object.isFrozen(restored.substats)).toBe(true)
+    expect(restored.substats).toHaveLength(disc.substats.length)
+    for (const stat of restored.substats)
+      expect(Object.isFrozen(stat)).toBe(true)
     expect(writes).not.toHaveBeenCalled()
     expect(rawWrites).not.toHaveBeenCalled()
     expect(scans).toHaveBeenCalledTimes(1)
@@ -155,6 +262,137 @@ describe('cold hydration', () => {
 })
 
 describe('bulk edits', () => {
+  it('detaches removed equipment in one saved list update per inventory clear', () => {
+    const db = new ZzzDatabase(1, createTestSandboxStorage())
+    const builds = [disc, upgraded].map((d) => ({
+      ...savedBuild(db.discs.new(d)),
+      wengineId: db.wengines.new(initialWengine('TheRestrained')),
+    }))
+    const id = db.generatedBuildList.new({ builds, buildDate: 1 })
+    const snapshots: unknown[] = []
+    db.generatedBuildList.follow(id, () =>
+      snapshots.push(
+        db.generatedBuildList
+          .get(id)
+          ?.builds.map((b) => [b.discIds['4'], b.wengineId])
+      )
+    )
+    db.discs.clear()
+    db.wengines.clear()
+    expect(snapshots).toEqual([
+      [
+        [undefined, builds[0].wengineId],
+        [undefined, builds[1].wengineId],
+      ],
+      [
+        [undefined, undefined],
+        [undefined, undefined],
+      ],
+    ])
+  })
+
+  it('clears saved builds before gear without writing intermediate lists', () => {
+    const db = new ZzzDatabase(1, createTestSandboxStorage())
+    const builds = [disc, upgraded].map((d) =>
+      savedBuild(db.discs.new({ ...d, location: 'Anby' }))
+    )
+    db.generatedBuildList.new({ builds, buildDate: 1 })
+    const events: string[] = []
+    db.generatedBuildList.followAny((_, reason) => events.push(reason))
+    db.discs.followStore(() => events.push('discs'))
+    db.clear()
+    expect(events).toEqual(['remove', 'discs'])
+    expect(db.chars.size).toBe(0)
+    expect(db.discs.size).toBe(0)
+    expect(db.generatedBuildList.size).toBe(0)
+  })
+
+  it('publishes the six-disc swap once and only retriggers the Agent for combat changes', () => {
+    const db = new ZzzDatabase(1, createTestSandboxStorage())
+    const discIds = objKeyMap(allDiscSlotKeys, (slotKey) => {
+      const row = {
+        ...disc,
+        slotKey,
+        mainStatKey: discSlotToMainStatKeys[slotKey][0],
+        substats: [],
+      }
+      db.discs.new({ ...row, location: 'Anby' })
+      return db.discs.new({ ...row, location: 'Nicole' })
+    })
+    const build = {
+      value: 100,
+      discIds,
+      wengineId: db.wengines.new(initialWengine('TheRestrained')),
+    }
+    const snapshots: string[][] = []
+    db.discs.followStore(() =>
+      snapshots.push(
+        db.discs.values.filter((d) => d.location === 'Anby').map((d) => d.id)
+      )
+    )
+    const agents: (string | undefined)[] = []
+    db.chars.followStore(() =>
+      agents.push(db.chars.get('Anby')!.equippedWengine)
+    )
+    const plan = planBuildEquip(db, 'Anby', build)!
+    expect(applyBuildEquip(db, plan)).toMatchObject({ agent: 'Anby' })
+    expect(snapshots).toEqual([Object.values(build.discIds)])
+    expect(db.chars.get('Anby')!.equippedDiscs).toEqual(build.discIds)
+    db.discs.set(build.discIds['4'], { lock: true, trash: true })
+    db.wengines.set(build.wengineId, { lock: true })
+    expect(agents).toEqual([build.wengineId])
+    db.discs.set(build.discIds['4'], { level: 1 })
+    expect(agents).toHaveLength(2)
+  })
+
+  it('publishes one complete disc snapshot per merge and clear while counting each imported row', () => {
+    const db = new ZzzDatabase(1, createTestSandboxStorage())
+    const snapshots: number[] = []
+    db.discs.followStore(() => snapshots.push(db.discs.values.length))
+    const result = db.importZOOD(
+      { ...testDatabaseJson, discs: [disc, upgraded], teams: [] },
+      false,
+      false
+    )
+    expect(result.discs.new).toHaveLength(2)
+    db.clear()
+    expect(snapshots).toEqual([2, 0])
+  })
+
+  it('timestamps Agent deletion once after returning all equipment to inventory', () => {
+    const db = new ZzzDatabase(1, createTestSandboxStorage())
+    const discId = db.discs.new({ ...disc, location: 'Anby' })
+    const engine = db.wengines.new({
+      ...initialWengine('TheVault'),
+      location: 'Anby',
+    })
+    const edits: unknown[] = []
+    db.dbMeta.follow(() => {
+      edits.push([
+        db.chars.get('Anby'),
+        db.discs.get(discId)?.location,
+        db.wengines.get(engine)?.location,
+      ])
+    })
+    db.chars.remove('Anby')
+    expect(edits).toEqual([[undefined, '', '']])
+  })
+
+  it('timestamps each equipment swap once, after both copies move', () => {
+    const db = new ZzzDatabase(1, createTestSandboxStorage())
+    const first = db.discs.new({ ...disc, location: 'Anby' })
+    const second = db.discs.new({ ...disc, location: 'Nicole' })
+    const moves: string[][] = []
+    db.dbMeta.follow(() => {
+      moves.push([
+        db.discs.get(first)!.location,
+        db.discs.get(second)!.location,
+      ])
+    })
+    db.discs.set(first, { location: 'Nicole' })
+    expect(moves).toEqual([['Nicole', 'Anby']])
+  })
+
   it('scans a reserved block only once per import when allocating sparse IDs', () => {
     const db = new ZzzDatabase(1, createTestSandboxStorage())
     const reserved = new Set(
@@ -218,6 +456,8 @@ describe('bulk edits', () => {
     expect(db.dbMeta.get().lastEdit).toBeGreaterThan(0)
     writes.mockClear()
     db.displayDisc.set({ ascending: true })
+    expect(writes.mock.calls.map(([key]) => key)).toEqual(['zzz_display_disc'])
+    db.discs.new(disc)
     expect(
       writes.mock.calls.filter(([key]) => key === 'zzz_dbMeta')
     ).toHaveLength(1)
@@ -244,6 +484,64 @@ describe('bulk edits', () => {
 })
 
 describe('Drive Disc import previews', () => {
+  it('restores the remaining inventory if one rollback write fails', () => {
+    const storage = createTestSandboxStorage()
+    const active = new ZzzDatabase(1, storage)
+    const first = active.discs.new(disc)
+    const second = active.discs.new(upgraded)
+    const before = storage.getString(first)
+    const preview = new ZzzDatabase(1, createTestSandboxStorage())
+    const write = storage.setString.bind(storage)
+    vi.spyOn(storage, 'setString').mockImplementation((key, value) => {
+      if (key === second) throw new Error('restore failed')
+      if (key !== first && !storage.getString(second))
+        throw new Error('write failed')
+      write(key, value)
+    })
+    expect(() => active.replaceWith(preview)).toThrow()
+    expect(storage.getString(first)).toBe(before)
+  })
+
+  it('replaces only changed records and preserves reordered copies across reload and backup', () => {
+    const storage = createTestSandboxStorage()
+    const active = new ZzzDatabase(1, storage)
+    const first = active.discs.new({ ...disc, location: 'Anby' })
+    const second = active.discs.new({ ...disc, setKey: 'SwingJazz' })
+    const removed = active.discs.new(upgraded)
+    const { importedDatabase: preview } = active.previewZOOD(
+      {
+        ...testDatabaseJson,
+        teams: [],
+        characters: [],
+        discs: [active.discs.get(second)!, active.discs.get(first)!],
+      },
+      false,
+      false
+    )
+    expect(preview.discs.keys).toEqual([second, first])
+    const expected = preview.exportZOOD()
+    const writes = vi.spyOn(storage, 'setString')
+    const removals = vi.spyOn(storage, 'remove')
+    expect(active.replaceWith(preview)).toBe(true)
+    expect(removals.mock.calls).toEqual([[removed]])
+    expect(writes.mock.calls.map(([key]) => key)).not.toContain(first)
+    expect(writes.mock.calls.map(([key]) => key)).not.toContain(second)
+    expect(new ZzzDatabase(1, storage).exportZOOD()).toEqual(expected)
+    expect(
+      new ZzzDatabase(
+        1,
+        new SandboxStorage(ZzzDatabase.loadBackup(1))
+      ).exportZOOD()
+    ).toEqual(expected)
+
+    // A replacement using the freed ID belongs at the end of the inventory.
+    preview.discs.remove(second)
+    preview.discs.set(second, upgraded)
+    expect(new ZzzDatabase(1, storage).exportZOOD()).toEqual(
+      preview.exportZOOD()
+    )
+  })
+
   it('validates each uploaded row once across options and isolates subsequent input edits', () => {
     const db = new ZzzDatabase(1, createTestSandboxStorage())
     const row = structuredClone(disc)
@@ -300,7 +598,7 @@ describe('Drive Disc import previews', () => {
         expect(preview.discs.keys).toHaveLength(ignore ? 6 : keep ? 4 : 3)
         expect(preview.discs.size).toBe(preview.discs.keys.length)
         const expected = preview.exportZOOD()
-        preview.swapStorage(db)
+        db.replaceWith(preview)
         const reloaded = new ZzzDatabase(1, storage)
         expect(reloaded.exportZOOD()).toEqual(expected)
         expect(reloaded.chars.get('Anby')?.equippedDiscs['4']).toBe(equipped)
@@ -449,7 +747,7 @@ describe('Drive Disc import previews', () => {
       unchanged: [disc],
       remove: [{ id: spare }],
     })
-    importedDatabase.swapStorage(active)
+    active.replaceWith(importedDatabase)
     for (const db of [importedDatabase, new ZzzDatabase(1, storage)]) {
       expect(db.discs.keys).toEqual([equipped])
       expect(db.discs.get(equipped)?.location).toBe('Anby')
@@ -567,7 +865,7 @@ describe('Drive Disc import previews', () => {
     }
     checkCopies(importedDatabase)
     const expected = normalizeForComparison(importedDatabase.exportZOOD())
-    importedDatabase.swapStorage(active)
+    active.replaceWith(importedDatabase)
     const reloaded = new ZzzDatabase(1, storage)
     checkCopies(reloaded)
     expect(normalizeForComparison(reloaded.exportZOOD())).toEqual(expected)
@@ -673,6 +971,50 @@ describe('Drive Disc import previews', () => {
 })
 
 describe('Database import/export round trip', () => {
+  it('keeps saved choices until catalog validation repairs teams and build targets', () => {
+    const storage = createTestSandboxStorage()
+    const ref = { sheet: 'Claret', name: 'standardDmgInst', dim: 'standardDmg' }
+    const stunned = {
+      sheet: 'enemy',
+      src: 'Claret',
+      dst: null,
+      condKey: 'isStunned',
+      condValue: 2,
+    }
+    storage.set('zzz_team_Claret', {
+      teammates: [{ characterKey: 'Claret' }],
+      frames: [
+        { ref, conditionals: [stunned, { ...stunned, src: 'unknown' }] },
+      ],
+    })
+    storage.set('zzz_generatedBuildList_run', {
+      builds: [],
+      buildDate: 1,
+      target: ref,
+      targetLabel: 'Saved',
+    })
+    const database = new ZzzDatabase(1, storage)
+    const frame = () => database.teams.get('Claret')!.frames[0]
+    expect(frame()).toMatchObject({ ref, conditionals: [stunned] })
+    database.enableFormulaValidation(validation)
+    const sharp = { sheet: 'Claret', name: 'sharpDmgInst', dim: 'sharpDmg' }
+    expect(frame()).toMatchObject({
+      ref: sharp,
+      conditionals: [{ ...stunned, condValue: 1 }],
+    })
+    expect(
+      database.generatedBuildList.get('zzz_generatedBuildList_run')
+    ).toMatchObject({
+      target: sharp,
+      targetLabel: 'Saved',
+    })
+    const reloaded = new ZzzDatabase(1, storage)
+    expect(reloaded.teams.get('Claret')?.frames[0]).toEqual(frame())
+    expect(
+      reloaded.generatedBuildList.get('zzz_generatedBuildList_run')?.target
+    ).toEqual(sharp)
+  })
+
   it.each(['storage', 'import'])(
     'splits legacy Remielle stores once on %s and keeps all four targets',
     (mode) => {
@@ -774,6 +1116,7 @@ describe('Database import/export round trip', () => {
     const storage = createTestSandboxStorage()
     new ZzzDatabase(1, storage).importZOOD(database.exportZOOD(), false, false)
     const reloaded = new ZzzDatabase(1, storage)
+    reloaded.enableFormulaValidation(validation)
     const frames = reloaded.teams.get('Anby')?.frames
     expect(frames?.map(({ ref }) => ref)).toEqual([
       { ...hit, dim: 'standardDmg' },

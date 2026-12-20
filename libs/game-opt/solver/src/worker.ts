@@ -1,34 +1,55 @@
-import type { NumTagFree } from '@genshin-optimizer/pando/engine'
-import type { BuildResult, Candidate, Progress, Work } from './common.js'
+import type {
+  NumTagFree,
+  PruneCache,
+  Range,
+} from '@genshin-optimizer/pando/engine'
+import type { BuildResult, Candidate, Progress } from './common.js'
 import { buildOrder, minKeep } from './common.js'
+import { partition, type QueuedWork, splitProduct } from './dispatch.js'
 import { type Evaluator, evaluate } from './evaluation.js'
 import { splitSubwork } from './split.js'
 
 export interface WorkerConfig {
+  preserveArithmetic?: boolean
   nodes: NumTagFree[]
   minimum: number[]
   candidates: Candidate[][]
   topN: number
 }
 
-export type Subwork = {
-  upperBound?: number
+type WorkMetadata = Omit<QueuedWork, 'ids'>
+
+function metadata({
+  graphId,
+  originalRanges,
+  upperBound,
+  count,
+}: WorkMetadata): WorkMetadata {
+  return { graphId, originalRanges, upperBound, count }
+}
+
+export type Subwork = WorkMetadata & {
+  ranges?: Record<string, Range>[]
   nodes: NumTagFree[]
   minimum: number[]
   candidates: Candidate[][]
-  count: number
 }
 
 export class Worker {
+  readonly preserveArithmetic: boolean
   nodes: NumTagFree[]
   minimum: number[]
-  candidates: Map<Candidate['id'], Candidate>[]
+  candidates: Candidate[][]
   topN: number
 
-  subworks: Subwork[] = []
+  private subworks: (QueuedWork | Subwork)[] = []
   builds: BuildResult[] = []
+  private buildsChanged = false
   readonly order
+  readonly pruneCache: PruneCache<Candidate['id']> = new WeakMap()
+  private readonly resolvedSlots
   private readonly evaluators = new Map<string, Evaluator>()
+  private readonly graphs = new Map<number, NumTagFree[]>()
 
   progress: Progress = {
     computed: 0,
@@ -39,78 +60,107 @@ export class Worker {
   }
 
   constructor(cfg: WorkerConfig) {
+    this.preserveArithmetic = cfg.preserveArithmetic ?? false
     this.order = buildOrder(cfg.candidates)
+    this.resolvedSlots = cfg.candidates.map(
+      () => new WeakMap<readonly Candidate['id'][], Candidate[]>()
+    )
     this.nodes = cfg.nodes
     this.minimum = cfg.minimum
-    this.candidates = cfg.candidates.map(
-      (cnds) => new Map(cnds.map((c) => [c.id, c]))
-    )
+    this.candidates = cfg.candidates
     this.topN = cfg.topN
   }
 
-  add(works: Work[]): void {
-    const { subworks, progress, candidates } = this
-    // The coordinator dispatches best-first, but compute pops from the end.
-    const batch: Subwork[] = []
-    for (let i = works.length - 1; i >= 0; i--) {
-      const {
-        ids,
-        count,
-        nodes = this.nodes,
-        upperBound = Number.POSITIVE_INFINITY,
-      } = works[i]
-      if (upperBound < this.minimum[0]) {
-        progress.skipped += count
+  add(works: QueuedWork[], graphs?: Map<number, NumTagFree[]>): void {
+    if (graphs) for (const [id, nodes] of graphs) this.graphs.set(id, nodes)
+    const batch: (QueuedWork | Subwork)[] = []
+    for (let i = works.length - 1; i >= 0; --i) {
+      const work = works[i]
+      if (work.upperBound !== undefined && work.upperBound < this.minimum[0]) {
+        this.progress.skipped += work.count
         continue
       }
-      progress.remaining += count
-      batch.push({
-        nodes,
-        upperBound,
-        minimum: this.minimum,
-        candidates: ids.map((ids, slot) =>
-          ids.map((id) => candidates[slot].get(id)!)
-        ),
-        count,
-      })
+      this.progress.remaining += work.count
+      batch.push(work)
     }
-    subworks.unshift(...batch)
+    this.subworks = this.subworks.length ? batch.concat(this.subworks) : batch
   }
 
-  steal(maxKeep: number): Work[] {
-    const { subworks, progress } = this
-    let quota = progress.remaining - Math.max(Math.floor(maxKeep), minKeep)
-    if (quota <= 0) return []
-    let whole = 0
-    while (subworks[whole].count <= quota) quota -= subworks[whole++].count
-    const stealing = subworks.splice(0, whole)
-
-    // Divide the next Cartesian product along its widest slot. This works
-    // even for a single group below the normal evaluation split threshold.
-    if (quota > 0) {
-      const next = subworks[0]
-      const slot = next.candidates.reduce(
-        (best, c, i, slots) => (c.length > slots[best].length ? i : best),
-        0
-      )
-      const choices = next.candidates[slot]
-      const perChoice = next.count / choices.length
-      const take = Math.floor(quota / perChoice)
-      if (take) {
-        const candidates = [...next.candidates]
-        candidates[slot] = choices.slice(0, take)
-        const count = take * perChoice
-        stealing.push({ ...next, candidates, count })
-        next.candidates[slot] = choices.slice(take)
-        next.count -= count
-      }
+  private resolve(work: QueuedWork | Subwork): Subwork {
+    if ('candidates' in work) return work
+    return {
+      ...metadata(work),
+      nodes:
+        work.graphId === undefined
+          ? this.nodes
+          : this.graphs.get(work.graphId)!,
+      minimum: this.minimum,
+      candidates: work.ids.map((ids, slot) => {
+        const cache = this.resolvedSlots[slot]
+        let items = cache.get(ids)
+        if (!items) {
+          items = ids.map(
+            (id) => this.candidates[slot][this.order.ranks[slot].get(id)!]
+          )
+          cache.set(ids, items)
+        }
+        return items
+      }),
     }
-    for (const work of stealing) progress.remaining -= work.count
-    return stealing.map(({ candidates, count, upperBound }) => ({
-      ids: candidates.map((cnds) => cnds.map((c) => c.id)),
-      count,
-      upperBound: upperBound ?? Number.POSITIVE_INFINITY,
-    }))
+  }
+
+  private skipDead(work: QueuedWork | Subwork) {
+    if (work.upperBound === undefined || !(work.upperBound < this.minimum[0]))
+      return false
+    this.progress.skipped += work.count
+    this.progress.remaining -= work.count
+    return true
+  }
+
+  steal(maxKeep: number): QueuedWork[] {
+    const keep = Math.max(maxKeep, minKeep)
+    let quota = this.progress.remaining - Math.floor(keep)
+    const donations: QueuedWork[] = []
+    let taken = 0
+    const retained: QueuedWork[] = []
+    while (quota > 0) {
+      const next = this.subworks[taken]
+      if (this.skipDead(next)) {
+        quota -= next.count
+        ++taken
+        continue
+      }
+      const work: QueuedWork =
+        'ids' in next
+          ? next
+          : {
+              ids: next.candidates.map((slot) => slot.map((c) => c.id)),
+              ...metadata(next),
+            }
+      if (quota < keep && quota < work.count) {
+        const [give, rest] = splitProduct(work, quota / work.count, Math.floor)
+        if (!give.count) break
+        retained.push(rest)
+        donations.push(give)
+        this.progress.remaining -= give.count
+      } else {
+        const chunks: QueuedWork[] = []
+        partition(work, Math.ceil(work.count / keep), chunks)
+        for (const chunk of chunks) {
+          if (chunk.count > quota) {
+            retained.push(chunk)
+            continue
+          }
+          donations.push(chunk)
+          this.progress.remaining -= chunk.count
+          quota -= chunk.count
+        }
+      }
+      ++taken
+      if (retained.length) break
+    }
+    if (taken) this.subworks = [...retained, ...this.subworks.slice(taken)]
+    return donations
   }
 
   hasWork(): boolean {
@@ -121,15 +171,16 @@ export class Worker {
     const next = this.subworks.pop()
     if (!next) return
     // The local or broadcast cutoff may have advanced since dispatch.
-    if (next.upperBound !== undefined && next.upperBound < this.minimum[0]) {
-      this.progress.skipped += next.count
-      this.progress.remaining -= next.count
-      return
-    }
-    next.minimum[0] = this.minimum[0]
-    const subwork = splitSubwork(next, this)
+    if (this.skipDead(next)) return
+    const resolved = this.resolve(next)
+    resolved.minimum[0] = this.minimum[0]
+    const subwork = splitSubwork(resolved, this)
     if (Array.isArray(subwork)) {
-      this.subworks.push(...subwork)
+      for (const part of subwork) {
+        part.graphId = next.graphId
+        part.upperBound ??= next.upperBound
+        this.subworks.push(part)
+      }
       return
     }
 
@@ -142,14 +193,20 @@ export class Worker {
       candidates,
       topN,
       this.minimum[0],
-      this.evaluators
+      this.evaluators,
+      subwork.ranges
     )
     progress.computed += count - skipped
     progress.skipped += skipped
     progress.failed += failed
     progress.remaining -= count
-    this.builds.push(...results)
-    this.builds.sort(this.order.compare).splice(topN)
+    if (!results.length) return
+    const ranked = this.builds.concat(results).sort(this.order.compare)
+    if (ranked.length > topN) ranked.length = topN
+    if (ranked.some((build, i) => build !== this.builds[i])) {
+      this.builds = ranked
+      this.buildsChanged = true
+    }
     if (this.builds.length === topN)
       this.minimum[0] = Math.max(this.minimum[0], this.builds[topN - 1].value)
   }
@@ -157,12 +214,17 @@ export class Worker {
   setOptThreshold(threshold: number): void {
     if (!(threshold > this.minimum[0])) return
     this.minimum[0] = threshold
-    this.builds = this.builds.filter((b) => b.value >= threshold)
+    if (this.builds.length && this.builds.at(-1)!.value < threshold) {
+      this.builds = this.builds.filter((b) => b.value >= threshold)
+      this.buildsChanged = true
+    }
   }
 
-  resetProgress(): { builds: BuildResult[] } & Progress {
+  resetProgress(): { builds?: BuildResult[] } & Progress {
     const { progress, builds } = this
-    const out = { builds: [...builds], ...progress }
+    const out: Progress & { builds?: BuildResult[] } = { ...progress }
+    if (this.buildsChanged) out.builds = builds
+    this.buildsChanged = false
     progress.computed = 0
     progress.failed = 0
     progress.skipped = 0

@@ -1,8 +1,9 @@
 import { compressToB64Gzip } from '@genshin-optimizer/common/util'
 import type { ZzzDatabase } from '../Database'
 import type { DataManager } from '../DataManager'
+import { type Link, linkKey, withSlotAccount } from './link'
 
-export const linkKey = 'zzz_liveImport'
+export const removalKey = (index: number) => `${linkKey}_removed_${index}`
 // Independent of the rotating active-slot backup, which follows live edits.
 export const backupKey = (slot: number) => `zzzLiveImportBackup_${slot}`
 
@@ -12,7 +13,8 @@ export function commitInventory(
   db: ZzzDatabase,
   staged: ZzzDatabase,
   previous: unknown,
-  link: unknown,
+  removals: readonly string[][],
+  link: Link,
   replay: boolean,
   backUpFirst: boolean,
   publish: () => void
@@ -49,6 +51,12 @@ export function commitInventory(
   writes.set(linkKey, link)
   expected.set(db.dbMeta.toStorageKey(), JSON.stringify(db.dbMeta.get()))
   expected.set(linkKey, JSON.stringify(previous))
+  // Fold pending local deletions into the new link in this same transaction.
+  removals.forEach((ids, i) => {
+    expected.set(removalKey(i), JSON.stringify(ids))
+    writes.set(removalKey(i), undefined)
+  })
+  expected.set(removalKey(removals.length), undefined)
   const undo: (() => void)[] = []
   const { storage } = db
   try {
@@ -68,7 +76,9 @@ export function commitInventory(
       const key = backupKey(db.dbIndex)
       write(key, backup, storage.getString(key))
     }
-    for (const [key, value] of writes) write(key, value, expected.get(key))
+    withSlotAccount(storage, db.dbIndex, link.accountId, () => {
+      for (const [key, value] of writes) write(key, value, expected.get(key))
+    })
   } catch {
     for (const restore of undo.reverse()) restore()
     return 'failed'

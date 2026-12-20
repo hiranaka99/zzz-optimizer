@@ -22,11 +22,129 @@ import {
 } from '@genshin-optimizer/pando/engine'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { createInstance } from 'i18next'
 import { useContext } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { expect, it, vi } from 'vitest'
+import {
+  openBuildsTab,
+  renderOptimize,
+  setupAnby,
+  targetTurboVolt,
+} from './optimizeTestUtils'
+
+it('moves the target ring from formula rows to a stat without repainting unrelated fields', async () => {
+  const { database } = setupAnby({})
+  targetTurboVolt(database)
+  const renderRow = vi.fn()
+  const view = await renderOptimize(database, false, trackFields(renderRow))
+  const rings = () =>
+    Array.from(view.container.querySelectorAll('li')).filter((row) =>
+      getComputedStyle(row).boxShadow.includes('0, 200, 0')
+    )
+  const hits = rings()
+  expect(hits).toHaveLength(2) // stat catalog and Character Mechanics
+  expect(hits.some((row) => row.textContent.includes('1st-Hit'))).toBe(true)
+  expect(renderRow.mock.calls.length).toBeGreaterThan(10)
+  renderRow.mockClear()
+  act(() => {
+    database.teams.setFrame0('Anby', {
+      ref: { sheet: 'stat', name: 'pen', dim: 'final' },
+    })
+  })
+  expect(rings().map((row) => row.dataset['stat'])).toEqual(['pen'])
+  expect(renderRow.mock.calls.length).toBeLessThanOrEqual(2)
+  act(() => {
+    database.teams.setFrame0('Anby', {
+      ref: { sheet: 'Anby', name: 'standardDmgInst', dim: 'standardDmg' },
+    })
+  })
+  const damage = rings()
+  expect(damage.length).toBeGreaterThan(0)
+  renderRow.mockClear()
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Aftershock', pressed: false })
+  )
+  expect(rings()).toEqual(damage)
+  expect(renderRow.mock.calls.length).toBeLessThanOrEqual(1)
+}, 20000)
+
+function trackFields(renderRow: () => void): typeof theme {
+  return {
+    ...theme,
+    components: {
+      ...theme.components,
+      MuiListItem: {
+        styleOverrides: {
+          root: () => {
+            renderRow()
+            return {}
+          },
+        },
+      },
+    },
+  }
+}
+
+it('keeps teammate slots stable when only the target changes', async () => {
+  const { database } = setupAnby({})
+  const renderSlot = vi.fn()
+  await renderOptimize(database, false, {
+    ...theme,
+    components: {
+      ...theme.components,
+      MuiButton: {
+        styleOverrides: {
+          root: ({ ownerState }) => {
+            if (ownerState.children === 'Add First Teammate') renderSlot()
+            return {}
+          },
+        },
+      },
+    },
+  })
+  expect(renderSlot).toHaveBeenCalled()
+  renderSlot.mockClear()
+  act(() => targetTurboVolt(database))
+  expect(renderSlot).not.toHaveBeenCalled()
+}, 20000)
+
+it('holds Setup fields and draft notes while conditionals change on Optimize', async () => {
+  const { database } = setupAnby({})
+  const renderRow = vi.fn()
+  targetTurboVolt(database)
+  await renderOptimize(database, false, trackFields(renderRow))
+  const hit = () =>
+    screen
+      .getAllByText(/1st-Hit/)
+      .map((text) => text.closest('li')?.textContent)
+  const initial = hit()
+  const notes = () =>
+    screen.getByPlaceholderText<HTMLTextAreaElement>(/Write some notes/)
+  fireEvent.change(notes(), { target: { value: 'draft' } })
+  await openBuildsTab(screen.getByRole('tab', { name: 'Optimize & Builds' }))
+  renderRow.mockClear()
+  act(() => {
+    database.teams.setFrameConditional(
+      'Anby',
+      0,
+      'enemy',
+      'isStunned',
+      'Anby',
+      null,
+      1
+    )
+  })
+  expect(renderRow).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('tab', { name: 'Setup' }))
+  expect(
+    screen.getByRole('tab', { name: 'Setup', selected: true })
+  ).toBeTruthy()
+  expect(notes().value).toBe('draft')
+  expect(hit()).not.toEqual(initial)
+  expect(renderRow).toHaveBeenCalled()
+}, 20000)
 
 const keys = compileTagMapKeys([{ category: 'q', values: new Set(['atk']) }])
 class SheetCalculator extends Calculator {

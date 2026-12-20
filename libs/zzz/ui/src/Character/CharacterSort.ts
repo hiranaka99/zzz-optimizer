@@ -9,9 +9,12 @@ import {
   type SpecialtyKey,
 } from '@genshin-optimizer/zzz/consts'
 import type { ZzzDatabase } from '@genshin-optimizer/zzz/db'
-import { getCharStat } from '@genshin-optimizer/zzz/stats'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 export const characterSortKeys = ['new', 'level', 'rarity', 'name'] as const
 export type CharacterSortKey = (typeof characterSortKeys)[number]
+
+// sortFunction subtracts numeric values in the opposite order to strings.
+const rarityRank = { A: 1, S: 0 }
 
 export function characterSortConfigs(
   database: ZzzDatabase,
@@ -24,7 +27,7 @@ export function characterSortConfigs(
       const char = database.chars.get(ck as CharacterKey)
       return char ? char.level * (char.promotion + 1) : 0
     },
-    rarity: (ck) => getCharStat(ck).rarity ?? 0,
+    rarity: (ck) => rarityRank[getCharacterMeta(ck).rarity],
   }
 }
 

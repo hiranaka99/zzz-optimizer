@@ -11,7 +11,7 @@ import {
   allAttributeAnomalyKeys,
   type CharacterKey,
 } from '@genshin-optimizer/zzz/consts'
-import { allStats, mappedStats } from '@genshin-optimizer/zzz/stats'
+import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Phoenix'
 import {
   allBoolConditionals,
   customDmg,
@@ -32,8 +32,6 @@ import {
 } from '../util'
 
 const key: CharacterKey = 'Phoenix'
-const data_gen = allStats.char[key]
-const dm = mappedStats.char[key]
 const baseTag = getBaseTag(data_gen)
 
 const { char } = own

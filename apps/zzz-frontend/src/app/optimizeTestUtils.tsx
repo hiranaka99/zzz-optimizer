@@ -35,6 +35,8 @@ import discNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/e
 import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
 import char_Aria from '../../../../libs/zzz/localization/assets/locales/en/char_Aria.json'
 import char_Remielle from '../../../../libs/zzz/localization/assets/locales/en/char_Remielle.json'
+import char_Sunbringer from '../../../../libs/zzz/localization/assets/locales/en/char_Sunbringer.json'
+import char_Sunna from '../../../../libs/zzz/localization/assets/locales/en/char_Sunna.json'
 import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
 import header from '../../../../libs/zzz/localization/assets/locales/en/header.json'
 import page_characters from '../../../../libs/zzz/localization/assets/locales/en/page_characters.json'
@@ -145,6 +147,8 @@ export async function renderOptimize(
         char_Aria_gen,
         char_Aria,
         char_Remielle,
+        char_Sunbringer,
+        char_Sunna,
         wengine_OdeOfResurrectedWings,
         sheet,
       },
@@ -166,7 +170,12 @@ export async function renderOptimize(
     </I18nextProvider>
   )
   const view = render(page(database))
-  const builds = await screen.findByRole('tab', { name: 'Optimize & Builds' })
+  // Cold team sheets can suspend the whole page beyond the default 1s wait.
+  const builds = await screen.findByRole(
+    'tab',
+    { name: 'Optimize & Builds' },
+    { timeout: 10000 }
+  )
   if (openBuilds) await openBuildsTab(builds)
   return {
     ...view,

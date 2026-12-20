@@ -5,10 +5,8 @@ import {
   sum,
   tagVal,
 } from '@genshin-optimizer/pando/engine'
-import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import dm from '@genshin-optimizer/zzz/stats/char/Velina'
 import { own, ownBuff, percent, registerBuff, team, teamBuff } from '../util'
-
-const dm = mappedStats.char.Velina
 
 // Velina contributes one count to each category. Any other match qualifies once.
 export const ifTeaParty = (bonus: NumNode) =>

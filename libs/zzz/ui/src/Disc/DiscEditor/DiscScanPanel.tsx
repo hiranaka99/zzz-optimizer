@@ -8,7 +8,9 @@ import {
   Box,
   Button,
   CardContent,
+  Checkbox,
   CircularProgress,
+  FormControlLabel,
   Grid,
   LinearProgress,
   Skeleton,
@@ -86,6 +88,7 @@ function CapturePausedAlert({
 
 export type DiscScanPanelProps = {
   uploadLabel: string
+  onDebugChange: (enabled: boolean) => void
   onUpload: (e: ChangeEvent<HTMLInputElement>) => void
   capturePhase: CapturePhase | null
   captureDeadlineAt: number | null
@@ -99,6 +102,7 @@ export type DiscScanPanelProps = {
 
 export function DiscScanPanel({
   uploadLabel,
+  onDebugChange,
   onUpload,
   capturePhase,
   captureDeadlineAt,
@@ -155,6 +159,18 @@ export function DiscScanPanel({
                 {isCapturing ? 'Stop Capture' : 'Capture Screen'}
               </Button>
             </Grid>
+            {shouldShowDevComponents && (
+              <Grid>
+                <FormControlLabel
+                  control={
+                    <Checkbox
+                      onChange={(_, checked) => onDebugChange(checked)}
+                    />
+                  }
+                  label="Capture debug images"
+                />
+              </Grid>
+            )}
             {shouldShowDevComponents && preview?.debugImgs && (
               <Grid>
                 <ScanDebugModal imgs={preview.debugImgs} />

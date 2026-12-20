@@ -17,7 +17,11 @@ On Windows with Node 26.15.0, the original scan at `6e9de215d` took 5.97, 17.39,
 
 The same command exports each inventory as scanner ZOOD and checks that both previews report every disc unchanged and preserve the exported discs, including IDs. `initialPreviewMs` includes parsing the file. `keepMissingToggleMs` switches on keeping missing discs while duplicate detection stays enabled. Both measurements include creating the preview database. They exclude reading the file, rendering and confirming the import.
 
-Previews copy the active database's maps and share frozen records. Settings clones and migrates an upload once and reuses the validated Drive Disc rows when options change. Each preview matches those rows against the current inventory, then replaces only changed records. Confirming the preview writes the full inventory to storage. The temporary sandbox alone does not contain a complete backup.
+Previews copy the active database's maps and share frozen records. Settings clones and migrates an upload once and reuses the validated Drive Disc rows when options change. Each preview matches those rows against the current inventory, then replaces only changed records. The temporary sandbox contains only edits. On confirmation, `replaceWith` takes one complete snapshot from the preview, writes changed keys, removes missing rows and saves the compressed backup. Slot swaps use the same diff in both directions. When unchanged records need a different order, `zzz_recordOrder` preserves their order across reloads without rewriting the records.
+
+Collection subscribers use `followStore` to read one final snapshot per manager after a batch. Per-item listeners such as import counters use `followAny` and still receive every change. Edit batches publish snapshots after the metadata update. Live Import and build equips wait for the storage transaction to succeed before publishing.
+
+The Drive Disc storage parser compares canonical JSON tokens while applying the disc rules. Its field order must agree with `DiscDataManager.deCache` because Live Import and build equips compare stored strings before committing. Clean records retain the original string for later backups. Hydration attaches gear to each Agent before freezing the completed record.
 
 With 2,000 discs, median initial preview time fell from 262.77 ms at `bef5a5de4` to 14.66 ms with frozen records. Toggling the option fell from 229.03 ms to 15.66 ms. At 4,000 discs the medians went from 440.05 ms to 30.80 ms and from 317.94 ms to 26.79 ms respectively. These paired runs used Windows and Node 26.15.0 with other work running. Use the same fixture on both revisions for local comparisons.
 
@@ -62,4 +66,8 @@ On Windows with Node 26.15.0 and Vitest 5.1.2, the next comparison measured the 
 | First Settings summaries |                67.07 |             0.02 |
 | Active backup comparison |  Included in startup |             6.37 |
 
-Settings reads the active counts directly and uses plain JSON for each inactive slot. A legacy inventory without a summary pays the validation cost once to populate the cache. Backup comparison runs at idle or when forced by Settings, page hide or a slot change. The benchmark times this step separately after reading the summaries. It still compares all managed entries to catch team and build edits that leave the last edit timestamp unchanged.
+Settings reads the active counts directly and uses plain JSON for each inactive slot. A legacy inventory without a summary pays the validation cost once to populate the cache. The benchmark times a forced flush separately after reading the summaries.
+
+An existing active backup stays clean until a manager or database metadata edit. This includes team and build edits that leave the inventory timestamp unchanged. The first edit marks the slot as pending so another tab can flush it before a switch. After one second without edits the app requests idle time to save the snapshot. Settings, page hide, unmount and a slot change flush pending work synchronously. A clean flush checks the stored format once without decoding the inventory.
+
+Display preferences persist in the active store independently. A slot switch saves those preferences separately so a reload can restore them even when the inventory backup predates a filter change. The next inventory backup includes the preferences and removes the separate copy.

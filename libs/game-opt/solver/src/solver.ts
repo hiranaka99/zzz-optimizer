@@ -1,9 +1,11 @@
 import type { Candidate, NumTagFree } from '@genshin-optimizer/pando/engine'
 import { prune } from '@genshin-optimizer/pando/engine'
 import type { BuildResult, CandidateGroup, Progress, Work } from './common.js'
-import { buildCount, buildOrder, minKeep, splitThreshold } from './common.js'
+import { buildCount, buildOrder, minKeep } from './common.js'
+import { prepareDispatch, type QueuedWork } from './dispatch.js'
 import { prepareGroups } from './grouped.js'
-import type { Command, ErrMsg, Response } from './workerHandle.js'
+import type { Command, Response } from './workerHandle.js'
+import { acquireWorker, releaseWorker } from './workerPool.js'
 
 const reportInterval = 50 // (minimum) progress report interval for solver, in ms
 
@@ -16,25 +18,41 @@ export interface SolverConfig<ID> {
   setProgress: (_: Progress) => void
   /** One list of eligible IDs per slot in each group. Omit for unrestricted work. */
   filter?: CandidateGroup<ID>[]
-  /** Reads to specialize when their sum is fixed within a group. */
+  /** Filter partitions an unrestricted search, whose arithmetic must be shared. */
+  partitionedFilter?: boolean
+  /** Disjoint partition of slot zero, which must be unrestricted in each filter group. */
+  firstSlotGroups?: readonly (readonly ID[])[]
+  /** Reads to specialize using their group ranges. */
   groupReadKeys?: readonly string[]
 }
 
-type WorkerInfo<ID> = {
-  builds: BuildResult<ID>[]
+type WorkerInfo = {
+  builds: BuildResult<number>[]
   remaining: number
+  threshold: number
+  graphs: Set<number>
+  started: boolean
+  idle: boolean
   stealPending: boolean
 }
-type IdleWorkers = { ty: 'idle'; workers: Set<Worker>; works?: never }
-type ExcessWorks = { ty: 'work'; workers?: never; works: Work[] }
 
 export class Solver<ID extends string | number> {
   topN: number
   optThreshold: number
-  private readonly order
+  private bestBuilds: BuildResult<number>[] = []
 
-  info = new Map<Worker, WorkerInfo<ID>>()
-  state: IdleWorkers | ExcessWorks
+  info = new Map<Worker, WorkerInfo>()
+  private readonly idleWorkers = new Set<Worker>()
+  private readonly graphs: NumTagFree[][] = []
+  private works: QueuedWork[] = []
+  private deferred: {
+    count: number
+    upperBound: number
+    expand: (cutoff: number) => QueuedWork[]
+  }[] = []
+  private next = 0
+  private nextDeferred = 0
+  private starting = 0
   progress: Progress = {
     computed: 0,
     failed: 0,
@@ -46,7 +64,7 @@ export class Solver<ID extends string | number> {
   results: Promise<BuildResult<ID>[]>
   nextReport = Date.now()
   report: () => void
-  finalize: (result: BuildResult<ID>[]) => void = () => {}
+  finalize: (result: BuildResult<number>[]) => void = () => {}
   terminate: (reason: unknown) => void = () => {}
 
   constructor(cfg: SolverConfig<ID>) {
@@ -55,16 +73,35 @@ export class Solver<ID extends string | number> {
     if (!Number.isSafeInteger(numWorkers) || numWorkers < 1)
       throw new RangeError('Worker count must be a positive integer')
 
-    this.order = buildOrder(cfg.candidates)
-    const { nodes, minimum, candidates, works, total } = cfg.filter
-      ? prepareGroups(cfg, cfg.filter)
-      : prepareUnrestricted(cfg, this.order)
+    const preserveArithmetic = !!(cfg.firstSlotGroups || cfg.partitionedFilter)
+    const {
+      nodes,
+      minimum,
+      candidates: original,
+      works,
+      deferred,
+      total,
+    } = cfg.filter || cfg.firstSlotGroups
+      ? prepareGroups(
+          cfg,
+          cfg.filter ?? [cfg.candidates.map((slot) => slot.map((c) => c.id))],
+          preserveArithmetic
+        )
+      : prepareUnrestricted(cfg, buildOrder(cfg.candidates))
     let parallelism = 0
     for (const { count } of works) {
       progress.remaining += count
       // Large groups can be split and shared with idle workers.
-      parallelism += Math.ceil(count / splitThreshold)
+      parallelism += Math.ceil(count / minKeep)
     }
+    // Keep small unrestricted searches on one worker even after partitioning.
+    // Otherwise all configurations can start before the first cutoff arrives.
+    for (const { count } of deferred) progress.remaining += count
+    if (deferred.length)
+      parallelism = Math.max(
+        cfg.filter?.length ?? 1,
+        Math.ceil(progress.remaining / minKeep)
+      )
     progress.total = total
     progress.skipped = progress.total - progress.remaining
 
@@ -75,15 +112,19 @@ export class Solver<ID extends string | number> {
 
     this.topN = topN
     this.optThreshold = minimum[0]
-    this.state = { ty: 'work', works }
     this.report = () => setProgress({ ...progress })
     this.results = new Promise((res, rej) => {
       this.finalize = (result) => {
-        this.releaseWorkers()
-        res(result)
+        this.releaseWorkers(true)
+        res(
+          result.map(({ ids, value }) => ({
+            ids: ids.map((id, i) => original[i][id].id),
+            value,
+          }))
+        )
       }
       this.terminate = (reason) => {
-        this.releaseWorkers()
+        this.releaseWorkers(false)
         rej(reason)
       }
     })
@@ -94,15 +135,31 @@ export class Solver<ID extends string | number> {
     }
 
     const workerCount = Math.min(numWorkers, parallelism)
+    this.starting = workerCount
+    const { candidates, graphs, makeQueue } = prepareDispatch(
+      original,
+      progress.remaining,
+      workerCount
+    )
+    this.graphs = graphs
+    this.works = makeQueue(works)
+    this.deferred = deferred.map(({ count, upperBound, expand }) => ({
+      count,
+      upperBound,
+      expand: (cutoff) => makeQueue(expand(cutoff), count),
+    }))
     try {
       for (let i = 0; i < workerCount; i++) {
-        const worker = new Worker(
-          new URL('./workerHandle.ts', import.meta.url),
-          {
-            type: 'module',
-          }
-        )
-        this.info.set(worker, { builds: [], remaining: 0, stealPending: false })
+        const worker = acquireWorker()
+        this.info.set(worker, {
+          builds: [],
+          remaining: 0,
+          threshold: this.optThreshold,
+          graphs: new Set(),
+          started: false,
+          idle: false,
+          stealPending: false,
+        })
         worker.onerror = (event) =>
           this.terminate(
             event.error ?? new Error(event.message || 'Worker failed')
@@ -117,46 +174,116 @@ export class Solver<ID extends string | number> {
             this.terminate(e)
           }
         }
-        postMsg(worker, { ty: 'init', nodes, minimum, candidates, topN })
+        postMsg(worker, {
+          ty: 'init',
+          nodes,
+          minimum,
+          candidates,
+          topN,
+          preserveArithmetic,
+        })
       }
     } catch (e) {
       this.terminate(e)
     }
   }
 
-  private releaseWorkers() {
-    for (const worker of this.info.keys()) {
-      worker.onmessage = null
-      worker.onerror = null
-      worker.onmessageerror = null
-      worker.terminate()
-    }
+  private releaseWorkers(success: boolean) {
+    // Never let an outstanding reply cross the boundary between searches.
+    for (const [worker, info] of this.info)
+      releaseWorker(worker, success && info.idle && !info.stealPending)
     this.info.clear()
-    this.state = { ty: 'work', works: [] }
+    this.works = []
+    this.deferred = []
+    this.graphs.length = 0
+    this.idleWorkers.clear()
   }
 
-  distribute(works: Work[]) {
-    const { state } = this
-    if (state.ty === 'work') {
-      state.works.push(...works)
-      return
+  private pruneQueue() {
+    while (
+      this.nextDeferred < this.deferred.length &&
+      this.deferred.at(-1)!.upperBound < this.optThreshold
+    ) {
+      const { count } = this.deferred.pop()!
+      this.progress.skipped += count
+      this.progress.remaining -= count
     }
+    // The head advances in O(1). The weakest bounds are at the tail.
+    while (
+      this.next < this.works.length &&
+      (this.works.at(-1)!.upperBound ?? Number.POSITIVE_INFINITY) <
+        this.optThreshold
+    ) {
+      const { count } = this.works.pop()!
+      this.progress.skipped += count
+      this.progress.remaining -= count
+    }
+  }
 
-    for (const worker of state.workers)
-      if (!this.give(works, worker)) return
-      else state.workers.delete(worker)
-    this.state = { ty: 'work', works }
+  private distribute(works: QueuedWork[]) {
+    // Multiple donors can respond before an idle worker finishes its share.
+    this.works = this.works.slice(this.next).concat(works)
+    this.next = 0
+    this.works.sort(
+      (a, b) =>
+        (b.upperBound ?? Number.POSITIVE_INFINITY) -
+        (a.upperBound ?? Number.POSITIVE_INFINITY)
+    )
+    this.pruneQueue()
+    for (const worker of this.idleWorkers) {
+      if (this.next === this.works.length) break
+      this.idle(worker)
+    }
   }
 
   idle(worker: Worker) {
-    const { state } = this
-    if (state.ty === 'idle') state.workers.add(worker)
-    else if (!this.give(state.works, worker))
-      this.state = { ty: 'idle', workers: new Set([worker]) }
+    while (
+      this.next === this.works.length &&
+      this.nextDeferred < this.deferred.length
+    ) {
+      const group = this.deferred[this.nextDeferred++]
+      this.works = group.expand(this.optThreshold)
+      this.next = 0
+      const skipped =
+        group.count - this.works.reduce((sum, w) => sum + w.count, 0)
+      this.progress.skipped += skipped
+      this.progress.remaining -= skipped
+    }
+    if (this.next === this.works.length) {
+      this.idleWorkers.add(worker)
+      return
+    }
+    this.idleWorkers.delete(worker)
+    const info = this.info.get(worker)!
+    const quota = this.progress.remaining / (this.info.size + 0.5)
+    // Keep the entire first wave small even if a warm worker finishes
+    // more than one assignment before a cold peer's first reply.
+    const limit = this.starting ? (this.info.size > 1 ? 1 : 8) : 256
+    const giving: QueuedWork[] = []
+    let count = 0
+    while (this.next < this.works.length && giving.length < limit) {
+      const work = this.works[this.next]
+      if (count && count + work.count > quota) break
+      giving.push(work)
+      count += work.count
+      this.next++
+    }
+    if (!info.started) this.starting--
+    info.started = true
+    info.idle = false
+    info.remaining = count
+    let graphs: Map<number, NumTagFree[]> | undefined
+    for (const { graphId } of giving) {
+      if (graphId === undefined || info.graphs.has(graphId)) continue
+      info.graphs.add(graphId)
+      graphs ??= new Map()
+      graphs.set(graphId, this.graphs[graphId])
+    }
+    postMsg(worker, { ty: 'add', works: giving, ...(graphs && { graphs }) })
   }
 
   private requestWork() {
-    if (this.state.ty !== 'idle' || !this.progress.remaining) return
+    if (!this.idleWorkers.size || !this.progress.remaining) return
     const maxKeep = Math.max(minKeep, this.progress.remaining / this.info.size)
     for (const [worker, info] of this.info) {
       if (info.stealPending || info.remaining <= maxKeep) continue
@@ -165,19 +292,7 @@ export class Solver<ID extends string | number> {
     }
   }
 
-  /** returns whether some works are given (`false` implies empty `works`) */
-  give(works: Work[], worker: Worker) {
-    if (!works.length) return false
-    let quota = this.progress.remaining / (this.info.size + 0.5)
-    let giveLen = works.findIndex((w) => (quota -= w.count) < 0) + 1
-    if (giveLen > 1) giveLen -= 1
-    const giving = works.splice(0, giveLen || works.length)
-    this.info.get(worker)!.remaining = giving.reduce((n, w) => n + w.count, 0)
-    postMsg(worker, { ty: 'add', works: giving })
-    return true
-  }
-
-  onWorkerMsg(msg: Response | ErrMsg, worker: Worker) {
+  onWorkerMsg(msg: Response, worker: Worker) {
     switch (msg.ty) {
       case 'progress': {
         const progress = this.progress
@@ -186,18 +301,26 @@ export class Solver<ID extends string | number> {
         progress.computed += msg.computed
         progress.failed += msg.failed
         progress.skipped += msg.skipped
-        info.builds = msg.builds as BuildResult<ID>[]
         info.remaining = msg.remaining
-
-        // A stronger cutoff should reach the next assignment even when the
-        // UI progress callback is throttled.
-        const bestBuilds = [...this.info.values()].flatMap((i) => i.builds)
-        bestBuilds.sort(this.order.compare)
-        const threshold =
-          bestBuilds[this.topN - 1]?.value ?? Number.NEGATIVE_INFINITY
-        if (threshold > this.optThreshold) {
-          this.optThreshold = threshold
-          this.info.forEach((_, w) => postMsg(w, { ty: 'config', threshold }))
+        info.idle = msg.idle
+        if (msg.builds) {
+          info.builds = msg.builds as BuildResult<number>[]
+          const local = info.builds[this.topN - 1]
+          if (local) info.threshold = Math.max(info.threshold, local.value)
+          this.bestBuilds = [...this.info.values()]
+            .flatMap((i) => i.builds)
+            .sort(compareDense)
+            .slice(0, this.topN)
+          const threshold = this.bestBuilds[this.topN - 1]?.value
+          if (threshold > this.optThreshold) {
+            this.optThreshold = threshold
+            this.pruneQueue()
+            for (const [w, peer] of this.info) {
+              if (peer.threshold >= threshold) continue
+              postMsg(w, { ty: 'config', threshold })
+              peer.threshold = threshold
+            }
+          }
         }
 
         if (msg.idle && progress.remaining) this.idle(worker)
@@ -208,7 +331,7 @@ export class Solver<ID extends string | number> {
           this.nextReport = now + reportInterval
           this.report()
         }
-        if (!progress.remaining) this.finalize(bestBuilds.slice(0, this.topN))
+        if (!progress.remaining) this.finalize(this.bestBuilds)
         break
       }
       case 'add': {
@@ -217,6 +340,10 @@ export class Solver<ID extends string | number> {
         if (msg.works.length) {
           for (const work of msg.works) info.remaining -= work.count
           this.distribute(msg.works)
+          if (!this.progress.remaining) {
+            this.report()
+            this.finalize(this.bestBuilds)
+          }
           this.requestWork()
         }
         break
@@ -225,6 +352,13 @@ export class Solver<ID extends string | number> {
         this.terminate(`${msg.msg} (Worker Error)`)
     }
   }
+}
+
+function compareDense(a: BuildResult<number>, b: BuildResult<number>) {
+  if (a.value !== b.value) return b.value - a.value
+  for (let i = 0; i < a.ids.length; ++i)
+    if (a.ids[i] !== b.ids[i]) return a.ids[i] - b.ids[i]
+  return 0
 }
 
 function prepareUnrestricted<ID>(
@@ -240,12 +374,13 @@ function prepareUnrestricted<ID>(
   const candidates = order.restore(pruned)
   const ids = candidates.map((slot) => slot.map((c) => c.id))
   const count = buildCount(ids)
-  const works = count ? [{ ids, count }] : []
+  const works: Work<ID>[] = count ? [{ ids, count }] : []
   return {
     nodes,
     minimum,
     candidates,
     works,
+    deferred: [],
     total: buildCount(cfg.candidates),
   }
 }

@@ -32,9 +32,10 @@ import {
   TeammateDiscSheetDisplay,
   TeammateWengineSheetDisplay,
   tagToTagField,
+  useSetFrameConditionals,
   useTeammateBuffDisplayData,
 } from '@genshin-optimizer/zzz/formula-ui'
-import { allStats, getCharStat } from '@genshin-optimizer/zzz/stats'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { ElementIcon } from '@genshin-optimizer/zzz/svgicons'
 import {
   CharacterName,
@@ -43,7 +44,14 @@ import {
 } from '@genshin-optimizer/zzz/ui'
 import { Box, Button, Grid, Stack } from '@mui/material'
 import type { ReactNode } from 'react'
-import { Suspense, useCallback, useContext, useMemo, useState } from 'react'
+import {
+  memo,
+  Suspense,
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
+} from 'react'
 
 const EXTRA_TEAMMATE_SLOTS = [1, 2] as const
 
@@ -93,14 +101,14 @@ export function TeammatesSection() {
           slot={slot}
           teammateKey={team.teammates[slot]?.characterKey}
           mainCharacterKey={mainCharacterKey}
-          onPick={() => setPickingSlot(slot)}
+          onPick={setPickingSlot}
         />
       ))}
     </Box>
   )
 }
 
-function TeammateSlotColumn({
+const TeammateSlotColumn = memo(function TeammateSlotColumn({
   slot,
   teammateKey,
   mainCharacterKey,
@@ -109,7 +117,7 @@ function TeammateSlotColumn({
   slot: 1 | 2
   teammateKey: CharacterKey | undefined
   mainCharacterKey: CharacterKey
-  onPick: () => void
+  onPick: (slot: 1 | 2) => void
 }) {
   return (
     <Stack
@@ -120,8 +128,10 @@ function TeammateSlotColumn({
     >
       <Button
         fullWidth
-        color={(teammateKey && getCharStat(teammateKey).attribute) || undefined}
-        onClick={onPick}
+        color={
+          (teammateKey && getCharacterMeta(teammateKey).attribute) || undefined
+        }
+        onClick={() => onPick(slot)}
       >
         {(teammateKey && <CharacterName characterKey={teammateKey} />) ||
           `Add ${slot === 1 ? 'First' : 'Second'} Teammate`}
@@ -137,7 +147,7 @@ function TeammateSlotColumn({
       )}
     </Stack>
   )
-}
+})
 
 function TeammateProfileCard({ teammateKey }: { teammateKey: CharacterKey }) {
   const profileIcons = teammateProfileIcons(teammateKey)
@@ -165,7 +175,7 @@ function TeammateProfileCard({ teammateKey }: { teammateKey: CharacterKey }) {
         <Grid size={1}>
           <TeammateIconCard>
             <ElementIcon
-              ele={getCharStat(teammateKey)?.attribute}
+              ele={getCharacterMeta(teammateKey)?.attribute}
               iconProps={{ sx: { width: '2.5em', height: '2.5em' } }}
             />
           </TeammateIconCard>
@@ -277,16 +287,19 @@ function TeammateConditionalProvider({
   // Src is fixed by TagContext (this teammate); clear main-dst leftovers and
   // store dst=null so ownBuff + notOwnBuff both see the toggle. Coalesce still
   // shows legacy All/main rows as checked.
-  const parentSetConditional = useContext(SetConditionalContext)
+  const setConditionals = useSetFrameConditionals(mainCharacterKey)
   const parentConditionals = useContext(ConditionalValuesContext)
   const parentSrcDstDisplay = useContext(SrcDstDisplayContext)
   const setConditional = useCallback<SetConditionalFunc>(
     (sheet, condKey, _src, _dst, condValue) => {
-      if (!isSharedConditional(sheet, condKey))
-        parentSetConditional?.(sheet, condKey, teammateKey, mainCharacterKey, 0)
-      parentSetConditional?.(sheet, condKey, teammateKey, null, condValue)
+      const row = { sheet, condKey, src: teammateKey, dst: null, condValue }
+      setConditionals(
+        isSharedConditional(sheet, condKey)
+          ? [row]
+          : [{ ...row, dst: mainCharacterKey, condValue: 0 }, row]
+      )
     },
-    [parentSetConditional, teammateKey, mainCharacterKey]
+    [setConditionals, teammateKey, mainCharacterKey]
   )
   const teammateConditionals = useMemo(
     () =>
@@ -362,7 +375,7 @@ function TeammateIconCard({ children }: { children?: React.ReactNode }) {
 }
 
 function teammateProfileIcons(charKey: CharacterKey) {
-  const { specialty, faction } = allStats.char[charKey] ?? {}
+  const { specialty, faction } = getCharacterMeta(charKey) ?? {}
   return [
     characterAsset(charKey, 'interknot'),
     specialtyDefIcon(specialty),
@@ -406,7 +419,6 @@ function coalesceTeammateConditionals(
     }
   >()
   for (const conditional of conditionals) {
-    // Setter clears main with condValue 0 (kept in DB); don't let that beat dst=null.
     if (!conditional.condValue) continue
     const shared = isSharedConditional(conditional.sheet, conditional.condKey)
     if (conditional.src !== (shared ? mainCharacterKey : teammateKey)) continue

@@ -1,7 +1,9 @@
+import { lazy } from 'react'
+
 export * from './AnomalyTiming'
-export * from './anomalyDocuments'
 export * from './AriaAbloomStatus'
-export * from './CharacterEditor'
+export * from './anomalyDocuments'
+export * from './CharacterEditorDialog'
 export * from './CharCalcProvider'
 export * from './CharStatsDisplay'
 export * from './charMechanicsDisplay'
@@ -11,7 +13,13 @@ export {
   OrdinaryLuminizeStatus,
   useLuminizeTargetNotices,
 } from './OrdinaryLuminizeStatus'
-export * from './SunbringerEmberburstDisplay'
-export * from './sunbringerEmberburst'
 export * from './tagFieldMap'
 export * from './util'
+
+export const SunbringerEmberburstDisplay = lazy(() =>
+  import('./SunbringerEmberburstDisplay.js').then(
+    ({ SunbringerEmberburstDisplay }) => ({
+      default: SunbringerEmberburstDisplay,
+    })
+  )
+)

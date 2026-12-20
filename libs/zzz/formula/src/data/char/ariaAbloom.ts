@@ -10,7 +10,7 @@ import {
   tag,
 } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import dm from '@genshin-optimizer/zzz/stats/char/team/Aria'
 import {
   anomalyEffectMult,
   anomalySources,
@@ -31,7 +31,7 @@ import {
 } from '../util'
 import { anomalyMultipliers } from './util'
 
-const { core, m1 } = mappedStats.char.Aria
+const { core, m1 } = dm
 export const ariaAbloomHit = 'perfectPitchAbloomDmg'
 // 3.4 char_Aria_gen.json:232. Only Aria_TriggerBuffAttack receives
 // these stats. The normal Anomaly CRIT multiplier handles the selected mode.

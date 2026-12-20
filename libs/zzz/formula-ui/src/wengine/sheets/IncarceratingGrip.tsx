@@ -1,7 +1,7 @@
 import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
 import { wengineAsset } from '@genshin-optimizer/zzz/assets'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
-import { IncarceratingGrip } from '@genshin-optimizer/zzz/formula'
+import * as IncarceratingGrip from '@genshin-optimizer/zzz/formula/meta/wengine/IncarceratingGrip'
 import { fieldForBuff } from '../../char/sheetUtil'
 import { trans } from '../../util'
 import { PhaseWrapper } from '../components'

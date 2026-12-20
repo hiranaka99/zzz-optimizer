@@ -1,7 +1,7 @@
 import { zodTypedRecord } from '@genshin-optimizer/common/database'
 import { objKeyMap } from '@genshin-optimizer/common/util'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
-import { validateFormulaRef } from '@genshin-optimizer/zzz/formula/validation'
+import type { FormulaRef } from '@genshin-optimizer/zzz/formula'
 import { z } from 'zod'
 import type { DiscIds, IZZZDatabase, ZzzDatabase } from '../..'
 import { DataManager } from '../DataManager'
@@ -31,14 +31,14 @@ const generatedBuildListSchema = z.object({
     .catch(0),
   // The dimension belongs to the original formula, even if the player
   // switches to a different metric on the same hit.
-  target: z
-    .unknown()
-    .transform((raw) => validateFormulaRef(raw))
-    .optional(),
+  target: z.unknown().optional(),
   targetLabel: z.string().trim().min(1).optional().catch(undefined),
 })
 
-export type GeneratedBuildList = z.infer<typeof generatedBuildListSchema>
+export type GeneratedBuildList = Omit<
+  z.infer<typeof generatedBuildListSchema>,
+  'target'
+> & { target?: FormulaRef | undefined }
 
 export class GeneratedBuildListDataManager extends DataManager<
   string,
@@ -53,7 +53,8 @@ export class GeneratedBuildListDataManager extends DataManager<
     const result = generatedBuildListSchema.safeParse(obj)
     if (!result.success) return undefined
 
-    const { builds: rawBuilds, buildDate, target, targetLabel } = result.data
+    const { builds: rawBuilds, buildDate, targetLabel } = result.data
+    const target = this.database.validateFormulaRef(result.data.target)
 
     // Validate builds with database lookups
     const builds: GeneratedBuild[] = rawBuilds.map((build) => {
@@ -98,22 +99,61 @@ export class GeneratedBuildListDataManager extends DataManager<
       if (list) this.setValidated(id, list, this.get(id) ? 'update' : 'new')
     }
   }
+  private removals: { discs: Set<string>; wengines: Set<string> } | undefined
+  batchRemovals(remove: () => void) {
+    if (!this.size || this.removals) return remove()
+    const removals = { discs: new Set<string>(), wengines: new Set<string>() }
+    this.removals = removals
+    try {
+      remove()
+    } finally {
+      this.removals = undefined
+      const { discs, wengines } = removals
+      // Validation clears all missing references in one pass per affected list.
+      if (discs.size || wengines.size)
+        for (const [key, { builds }] of this.entries)
+          if (
+            builds.some(
+              ({ discIds, wengineId }) =>
+                (wengineId && wengines.has(wengineId)) ||
+                allDiscSlotKeys.some((slot) => discs.has(discIds[slot] ?? ''))
+            )
+          )
+            this.set(key, { builds })
+    }
+  }
+  removeDisc(id: string) {
+    if (this.removals) this.removals.discs.add(id)
+    else if (this.size) this.remapDiscIds(new Map([[id, undefined]]))
+  }
   remapDiscIds(changes: ReadonlyMap<string, string | undefined>) {
+    if (!this.size || !changes.size) return
     for (const [id, list] of this.entries) {
-      let changed = false
+      if (
+        !list.builds.some(({ discIds }) =>
+          allDiscSlotKeys.some((slot) => {
+            const oldId = discIds[slot]
+            return oldId && changes.has(oldId)
+          })
+        )
+      )
+        continue
       const builds = list.builds.map((build) => {
         const discIds = objKeyMap(allDiscSlotKeys, (slot) => {
           const oldId = build.discIds[slot]
           if (!oldId || !changes.has(oldId)) return oldId
-          changed = true
           return changes.get(oldId)
         })
         return { ...build, discIds }
       })
-      if (changed) this.set(id, { builds })
+      this.set(id, { builds })
     }
   }
   removeWengine(id: string) {
+    if (this.removals) {
+      this.removals.wengines.add(id)
+      return
+    }
     for (const [key, { builds }] of this.entries) {
       if (!builds.some((build) => build.wengineId === id)) continue
       this.set(key, {

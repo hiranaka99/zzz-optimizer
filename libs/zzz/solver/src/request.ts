@@ -1,0 +1,126 @@
+import type {
+  Candidate,
+  CandidateGroup,
+  SolverConfig,
+} from '@genshin-optimizer/game-opt/solver'
+import { traverse } from '@genshin-optimizer/pando/engine'
+import {
+  allDiscSetKeys,
+  allDiscSlotKeys,
+  getDiscMainStatVal,
+  getDiscSubStatBaseVal,
+} from '@genshin-optimizer/zzz/consts'
+import type { ICachedDisc, ICachedWengine } from '@genshin-optimizer/zzz/db'
+import { rainbowFilter } from './filters'
+import type { CreateSolverConfigArgs } from './index'
+
+export type OptimizeRequest = Pick<
+  CreateSolverConfigArgs,
+  | 'wengines'
+  | 'discsBySlot'
+  | 'setFilter2'
+  | 'setFilter4'
+  | 'numWorkers'
+  | 'numOfBuilds'
+> &
+  Pick<SolverConfig<string>, 'nodes' | 'minimum'> & {
+    ty: 'init'
+    allowRainbow: boolean
+  }
+
+export function configFromRequest(
+  request: OptimizeRequest,
+  setProgress: CreateSolverConfigArgs['setProgress']
+): SolverConfig<string> | null {
+  const filter =
+    request.allowRainbow && !request.setFilter4.length
+      ? undefined
+      : rainbowFilter(request)
+  if (filter && !filter.length) return null
+  const cfg = candidateConfig(request, setProgress, filter)
+  if (filter) {
+    cfg.filter = filter
+    cfg.partitionedFilter = request.allowRainbow
+    cfg.groupReadKeys = allDiscSetKeys
+  }
+  const groups = new Map<string, string[]>()
+  for (const { id, key, level, modification, phase } of request.wengines) {
+    const signature = `${key}:${level}:${modification}:${phase}`
+    const copies = groups.get(signature)
+    if (copies) copies.push(id)
+    else groups.set(signature, [id])
+  }
+  if (groups.size > 1) cfg.firstSlotGroups = [...groups.values()]
+  return cfg
+}
+
+export function candidateConfig(
+  request: OptimizeRequest,
+  setProgress: CreateSolverConfigArgs['setProgress'],
+  filter?: CandidateGroup<string>[]
+): SolverConfig<string> {
+  const { nodes, minimum, numWorkers, numOfBuilds } = request
+  const reads = new Set<string>()
+  traverse(nodes, (node, visit) => {
+    if (node.op === 'read') reads.add(node.tag['q']!)
+    node.br.forEach(visit)
+    node.x.forEach(visit)
+  })
+  return {
+    nodes,
+    minimum: [...minimum],
+    candidates: slotCandidates(request, reads, filter),
+    numWorkers,
+    topN: numOfBuilds,
+    setProgress,
+  }
+}
+
+function slotCandidates(
+  { wengines, discsBySlot }: OptimizeRequest,
+  reads: Set<string>,
+  filter?: CandidateGroup<string>[]
+): Candidate<string>[][] {
+  return [
+    wengines.map((engine) => wengineCandidate(engine, reads)),
+    ...allDiscSlotKeys.map((slot, i) => {
+      let discs = discsBySlot[slot]
+      if (filter) {
+        const eligible = new Set<string>()
+        // The same slot list can participate in thousands of allocations.
+        for (const list of new Set(filter.map((group) => group[i + 1])))
+          for (const id of list) eligible.add(id)
+        discs = discs.filter(({ id }) => eligible.has(id))
+      }
+      return discs.map((disc) => discCandidate(disc, reads))
+    }),
+  ]
+}
+
+function discCandidate(
+  disc: ICachedDisc,
+  reads: Set<string>
+): Candidate<string> {
+  const { id, mainStatKey, level, rarity, setKey, substats } = disc
+  const candidate = { id } as Candidate<string>
+  if (reads.has(mainStatKey))
+    candidate[mainStatKey] = getDiscMainStatVal(rarity, mainStatKey, level)
+  for (const { key, upgrades } of substats)
+    if (key && upgrades && reads.has(key))
+      candidate[key] = getDiscSubStatBaseVal(key, rarity) * upgrades
+  if (reads.has(setKey)) candidate[setKey] = 1
+  return candidate
+}
+
+function wengineCandidate(
+  wengine: ICachedWengine,
+  reads: Set<string>
+): Candidate<string> {
+  const { id, key, level: lvl, modification, phase } = wengine
+  const candidate = { id } as Candidate<string>
+  if (reads.has('lvl')) candidate['lvl'] = lvl
+  if (reads.has('modification')) candidate['modification'] = modification
+  if (reads.has('phase')) candidate['phase'] = phase
+  if (reads.has(key)) candidate[key] = 1
+  return candidate
+}

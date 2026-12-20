@@ -1,5 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { NangongYu } from '@genshin-optimizer/zzz/formula'
+import * as NangongYu from '@genshin-optimizer/zzz/formula/meta/char/NangongYu'
+import dm from '@genshin-optimizer/zzz/stats/char/NangongYu'
 import { trans } from '../../util'
 import { createBaseSheet } from '../sheetUtil'
 
@@ -20,6 +21,6 @@ const cond = NangongYu.conditionals
 // biome-ignore lint/correctness/noUnusedVariables: temp
 const buff = NangongYu.buffs
 
-const sheet = createBaseSheet(key)
+const sheet = createBaseSheet(key, dm)
 
 export default sheet

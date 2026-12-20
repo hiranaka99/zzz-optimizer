@@ -1,8 +1,8 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { getCharStat } from '../../../char'
+import * as stats from '../../../../Data/Characters/Kafka.json'
+import type { AllStats } from '../../../allStats'
+import team from '../team/Kafka'
 
-const key: CharacterKey = 'Kafka'
-const data_gen = getCharStat(key)
+export const data_gen = stats as unknown as AllStats['char']['Kafka']
 
 const dm = {
   basic: {
@@ -52,7 +52,7 @@ const dm = {
     // coreParams[9-12] are junk scraped from the `{CAL:0.18+1,100,2}%` text
   },
   ability: {
-    shockExtension: data_gen.abilityParams[0],
+    ...team.ability,
     shockMaxDuration: data_gen.abilityParams[1],
     initial_enerRegen: data_gen.abilityParams[2],
     anomMas: data_gen.abilityParams[3],

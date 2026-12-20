@@ -6,16 +6,25 @@ import {
   useInventoryLocked,
   useWengine,
 } from '@genshin-optimizer/zzz/db-ui'
-import { getCharStat } from '@genshin-optimizer/zzz/stats'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import {
   CompactDiscCard,
   CompactWengineCard,
   DiscSetCardCompact,
-  DiscSwapModal,
-  WengineSwapModal,
 } from '@genshin-optimizer/zzz/ui'
 import { Box } from '@mui/material'
-import { Suspense, useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
+
+const DiscSwapModal = lazy(() =>
+  import('@genshin-optimizer/zzz/ui/disc-swap').then(({ DiscSwapModal }) => ({
+    default: DiscSwapModal,
+  }))
+)
+const WengineSwapModal = lazy(() =>
+  import('@genshin-optimizer/zzz/ui/wengine-swap').then(
+    ({ WengineSwapModal }) => ({ default: WengineSwapModal })
+  )
+)
 
 /**
  * The W-Engine, the set bonuses and the six discs as eight equal tiles. The
@@ -68,7 +77,7 @@ export function EquippedGrid({ onClick }: { onClick?: () => void }) {
           <WengineSwapModal
             show
             wengineId=""
-            wengineTypeKey={getCharStat(character.key).specialty}
+            wengineTypeKey={getCharacterMeta(character.key).specialty}
             onClose={close}
             onChangeId={(id) => {
               if (id) database.wengines.set(id, { location: character.key })

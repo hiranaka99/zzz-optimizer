@@ -1,6 +1,14 @@
 {
   "name": "@genshin-optimizer/zzz/formula",
   "version": "0.0.1",
+  "sideEffects": [
+    "./src/data/util/read.ts",
+    "./src/data/util/tag.ts",
+    "./src/data/char/**/*.ts",
+    "./src/data/common/**/*.ts",
+    "./src/data/disc/**/*.ts",
+    "./src/data/wengine/**/*.ts"
+  ],
   "executors": "./executors.json",
   "generators": "./generators.json",
   "type": "commonjs"

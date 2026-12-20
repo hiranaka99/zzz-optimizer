@@ -1,11 +1,14 @@
 // Bundle for Node with esbuild. See docs/zzz-performance.md for the commands.
 import assert from 'node:assert/strict'
+import { once } from 'node:events'
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
+import { createServer } from 'node:http'
 import { resolve, sep } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { SandboxStorage } from '@genshin-optimizer/common/database'
 import { compressToB64Gzip } from '@genshin-optimizer/common/util'
+import { allSpecialtyKeys } from '@genshin-optimizer/zzz/consts'
 import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import {
   maxedDevWengine,
@@ -47,15 +50,27 @@ function fixture(count) {
         db.saveStorage()
         return Object.fromEntries(db.storage.entries)
       }
-      for (let i = 0; i < count + (index === 1 ? 0 : index); i++)
-        db.discs.new(randomDevDisc())
+      for (let i = 0; i < count + (index === 1 ? 0 : index); i++) {
+        const disc = randomDevDisc()
+        // Make four, five and six copies possible even in a small search.
+        if (mode === 'partitioned' && i % 3 === 0)
+          disc.setKey = 'BranchBladeSong'
+        db.discs.new(disc)
+      }
       // Isolate inventory interactions from inactive database hydration.
       if (mode === 'inventory' || mode === 'scroll' || mode === 'filters') {
         db.saveStorage()
         return Object.fromEntries(db.storage.entries)
       }
       db.chars.getOrCreate('Anby')
-      db.wengines.new({ ...maxedDevWengine('HellfireGears'), location: 'Anby' })
+      db.wengines.new({
+        ...maxedDevWengine('HellfireGears'),
+        location: 'Anby',
+      })
+      if (mode === 'partitioned') {
+        db.wengines.new(maxedDevWengine('HellfireGears'))
+        db.wengines.new(maxedDevWengine('DemaraBatteryMarkII'))
+      }
       db.teams.getOrCreate('Anby')
       db.teams.setFrame0('Anby', {
         ref: {
@@ -73,6 +88,16 @@ function fixture(count) {
         null,
         1
       )
+      if (mode === 'workspace')
+        db.teams.setFrameConditional(
+          'Anby',
+          0,
+          'SteamOven',
+          'stacks',
+          'Anby',
+          null,
+          1
+        )
       db.teams.setTeammateOptConfigId(
         'Anby',
         'Anby',
@@ -93,7 +118,18 @@ function fixture(count) {
   return raw
 }
 
-const root = 'http://localhost/'
+let root = 'http://localhost/'
+
+// Chromium can fetch nested workers outside Playwright's context.route.
+// Only serve generated worker scripts here. Other requests use the fixtures.
+function serveWorker(req, res) {
+  if (!/^\/assets\/workerHandle-[\w-]+\.js$/.test(req.url))
+    return res.writeHead(404).end()
+  readFile(resolve(dir, req.url.slice(1))).then(
+    (js) => res.writeHead(200, { 'Content-Type': 'text/javascript' }).end(js),
+    () => res.writeHead(404).end()
+  )
+}
 async function createPage(browser, data, locale) {
   const context = await browser.newContext({
     viewport: { width: 1500, height: 950 },
@@ -134,7 +170,16 @@ async function createPage(browser, data, locale) {
     process.exitCode = 1
   })
   await p.addInitScript(() => {
-    window.timings = { long: [], workers: 0, stopped: 0 }
+    window.resetTimings = () => {
+      window.timings = {
+        long: [],
+        workers: 0,
+        requests: 0,
+        created: 0,
+        stopped: 0,
+      }
+    }
+    window.resetTimings()
     new PerformanceObserver((l) =>
       timings.long.push(
         ...l
@@ -146,7 +191,7 @@ async function createPage(browser, data, locale) {
     window.Worker = class extends Worker {
       constructor(...args) {
         super(...args)
-        timings.workers++
+        timings.created++
 
         this.addEventListener('message', ({ data: m }) => {
           if (m.ty === 'progress') {
@@ -155,6 +200,15 @@ async function createPage(browser, data, locale) {
           }
           if (m.ty === 'err') timings.error = m.msg
         })
+      }
+      postMessage(message, ...args) {
+        // Compare both the coordinator protocol and earlier direct workers.
+        if (message.ty === 'init') {
+          timings.dispatched ??= now()
+          timings.requests++
+          timings.workers += message.numWorkers ?? 1
+        }
+        super.postMessage(message, ...args)
       }
       terminate() {
         timings.stopped++
@@ -455,8 +509,13 @@ async function measureFilters(browser) {
       ([key, value]) =>
         key.startsWith('zzz_disc_') && JSON.parse(value).slotKey === '1'
     ).length
-    const filtered = page.getByText(`${matches} of ${count}`, { exact: true })
-    await page.getByRole('button', { name: 'Slot 1', exact: true }).click()
+    const filtered = page.getByRole('status').filter({
+      hasText: new RegExp(`^${matches} of ${count} discs$`),
+    })
+    await page
+      .getByRole('group', { name: 'Slot', exact: true })
+      .getByRole('button', { name: 'Slot 1', exact: true })
+      .click()
     await filtered.waitFor()
 
     const results = []
@@ -499,7 +558,7 @@ async function measureRoute(browser, route) {
         text.includes(`Seed ${seed.zzz_dbIndex}`) &&
           text.includes(`Discs\n${count}\n`) &&
           text.includes('W-Engines\n1') &&
-          text.includes('Roadmap'),
+          text.includes('Quick Links'),
         text.slice(0, 150)
       )
       out.block = await p.evaluate(() =>
@@ -537,7 +596,7 @@ async function measureRoute(browser, route) {
       out.drawer = (await ready(p, 'Disc Filter')) - at
       await closePanel(p)
       at = await clickAt(p, 'Duplicates')
-      out.duplicates = (await ready(p, 'Show Duplicates')) - at
+      out.duplicates = (await ready(p, 'Duplicate discs')) - at
       await closePanel(p)
       at = await clickAt(p, 'Add disc')
       out.editor = (await ready(p, 'Upload Screenshot')) - at
@@ -548,11 +607,128 @@ async function measureRoute(browser, route) {
   }
 }
 
+async function checkWorkspace(browser) {
+  const data = { ...seed }
+  const cfg = JSON.parse(data.zzz_optConfig_0)
+  data.zzz_optConfig_0 = JSON.stringify({
+    ...cfg,
+    optWengine: true,
+    wEngineTypes: allSpecialtyKeys,
+  })
+  const page = await createPage(browser, data, 'en-US')
+  const loaded = new Set()
+  page.on('request', (request) => {
+    const sheet =
+      /\/(HellfireGears|SteamOven|DemaraBatteryMarkII)-[^/]+\.js$/.exec(
+        request.url()
+      )
+    if (sheet) loaded.add(sheet[1])
+  })
+  try {
+    await page.goto(`${root}#/optimize`)
+    const builds = page.getByRole('tab', { name: /Optimize & Builds/i })
+    await builds.click()
+    const trigger = page.getByRole('button', { name: /^Target / })
+    const saved = await trigger.textContent()
+    await trigger.press('Enter')
+    const picker = page.getByRole('combobox', { name: 'Search targets' })
+    await picker.fill('turbo volt')
+    const hits = page.getByRole('listbox').getByRole('option')
+    await hits.nth(1).waitFor()
+    await picker.press('ArrowDown')
+    assert.equal(
+      await picker.getAttribute('aria-activedescendant'),
+      await hits.nth(1).getAttribute('id')
+    )
+    await picker.press('Escape')
+    await picker.waitFor({ state: 'hidden' })
+    assert.equal(await trigger.textContent(), saved)
+
+    await page.getByRole('button', { name: 'W-Engine filters' }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByText('Hellfire Gears', { exact: true }).waitFor()
+    await dialog.getByText('Steam Oven', { exact: true }).waitFor()
+    assert.deepEqual(loaded, new Set(['HellfireGears', 'SteamOven']))
+    await dialog.getByRole('button', { name: 'Show all W-Engines' }).click()
+    const extra = dialog.getByText('Demara Battery Mark II', { exact: true })
+    await extra.waitFor()
+    assert(loaded.has('DemaraBatteryMarkII'))
+    await dialog
+      .getByRole('button', { name: 'Show relevant W-Engines' })
+      .click()
+    await extra.waitFor({ state: 'hidden' })
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click()
+    await dialog.waitFor({ state: 'hidden' })
+
+    await page.getByRole('button', { name: /^optimize$/i }).click()
+    await page.waitForFunction(() => timings.requests > 0)
+    await page.getByRole('tab', { name: 'Setup' }).click()
+    await page.waitForFunction(() => timings.saved || timings.error, null, {
+      timeout: 90000,
+    })
+    const result = await page.evaluate(() => timings)
+    assert(!result.error, result.error)
+    assert.equal(result.result.length, 5)
+    await builds.click()
+    await page
+      .getByText(/Build 1:/)
+      .first()
+      .waitFor()
+    const button = (name) => page.getByRole('button', { name, exact: true })
+    await button('Expand build 1').click()
+    const details = page.getByRole('region', { name: 'Build 1 details' })
+    const changes = details.getByRole('list', {
+      name: 'Changed stats vs equipped',
+    })
+    const before = await changes.textContent()
+    assert(before)
+    const sheet = button('Full calculation sheet for build 1')
+    await sheet.click()
+    await details.getByText('1st-Hit', { exact: true }).first().waitFor()
+    await sheet.click()
+    await button('Equip build 1').click()
+    // All candidate discs in this fixture are unassigned, so no transfer review.
+    const undo = page.getByRole('button', { name: /undo.*build 1.*Anby/i })
+    await undo.waitFor()
+    await page.getByRole('tab', { name: 'Setup' }).click()
+    await undo.click()
+    await page.getByText(/restored.*Anby/i).waitFor()
+    await builds.click()
+    if (await button('Expand build 1').isVisible())
+      await button('Expand build 1').click()
+    assert.equal(await changes.textContent(), before)
+
+    // The roster editor resolves the same saved target outside Optimize.
+    await page.goto(`${root}#/characters`)
+    await button('Add Character').click()
+    const roster = page.getByRole('dialog', { name: 'Add Character' })
+    const search = roster.getByRole('textbox', { name: 'Character Name' })
+    await search.fill('Nicole')
+    await roster.getByRole('button', { name: /Nicole/ }).waitFor()
+    await search.press('Escape')
+    await roster.waitFor({ state: 'hidden' })
+    await page.getByRole('button', { name: /Anby/ }).click()
+    await page.getByRole('button', { name: 'Delete Character' }).waitFor()
+    await page.getByRole('button', { name: 'Done', exact: true }).click()
+    console.log(
+      'Picker, W-Engine previews, background search, build details, equip, undo and roster editor passed'
+    )
+  } finally {
+    await page.context().close()
+  }
+}
+
 async function measureSearch(browser) {
   const data = { ...seed }
 
   const cfg = JSON.parse(data.zzz_optConfig_0)
   if (mode === 'rainbow') cfg.allowRainbow = true
+  if (mode === 'partitioned') {
+    cfg.allowRainbow = true
+    cfg.setFilter4 = ['BranchBladeSong']
+    cfg.optWengine = true
+    cfg.wEngineTypes = allSpecialtyKeys
+  }
   data.zzz_optConfig_0 = JSON.stringify(cfg)
   const p = await open(browser, '#/optimize', data)
   try {
@@ -590,20 +766,35 @@ async function measureSearch(browser) {
     await p.keyboard.press('Escape')
     const go = button(/^optimize$/i)
     if (mode === 'grouped') {
-      await go.click()
-      await p.waitForFunction(() => timings.workers > 0)
+      // Cancel at the first opportunity, including the paint before dispatch.
+      await go.evaluate((b) => b.click())
       await button(/^cancel$/i).evaluate((b) => b.click())
-      await p.waitForFunction(() => timings.stopped === timings.workers)
+      await go.waitFor()
+      const early = await p.evaluate(async () => {
+        await new Promise((done) =>
+          requestAnimationFrame(() => requestAnimationFrame(done))
+        )
+        return timings
+      })
+      assert.equal(early.saved, undefined)
+      assert.equal(early.created, early.stopped)
+      edit.earlyCancel = early.cancel - early.start
+
+      // Also cover termination once the worker has received the request.
+      await p.evaluate(() => window.resetTimings())
+      await go.click()
+      await p.waitForFunction(() => timings.requests > 0)
+      await button(/^cancel$/i).evaluate((b) => b.click())
+      await p.waitForFunction(() => timings.stopped === timings.created)
       edit.cancel = await p.evaluate(() => timings.terminated - timings.cancel)
       assert.equal(await p.evaluate(() => timings.saved), undefined)
     }
 
     const results = []
     let rankedIds
+    let warm = 0
     for (let i = 0; i < repeats; i++) {
-      await p.evaluate(() => {
-        window.timings = { long: [], workers: 0, stopped: 0 }
-      })
+      await p.evaluate(() => window.resetTimings())
       await go.click()
       await p.waitForFunction(() => timings.saved || timings.error, null, {
         timeout: 90000,
@@ -611,19 +802,25 @@ async function measureSearch(browser) {
       const t = await p.evaluate(() => timings)
       assert(!t.error, t.error)
       if (workers) assert.equal(t.workers, Number(workers))
-      assert.equal(t.stopped, t.workers)
+      assert.equal(t.requests, warm + t.created, 'Idle workers were not reused')
+      warm = t.requests - t.stopped
+      assert(warm >= 0)
       assert.equal(t.result.length, 5)
       const scores = t.result.map((b) => b.value)
       assert.deepEqual(
         scores,
         [...scores].sort((a, b) => b - a)
       )
-      assert.equal(
-        new Set(t.result.map((b) => JSON.stringify(b.discIds))).size,
-        5
+      const ids = t.result.map((build) =>
+        cfg.optWengine ? [build.wengineId, build.discIds] : build.discIds
       )
+      assert.equal(new Set(ids.map((id) => JSON.stringify(id))).size, 5)
       for (const build of t.result) {
-        assert.equal(build.wengineId, 'zzz_wengine_0')
+        if (cfg.optWengine)
+          assert(
+            data[build.wengineId] && build.wengineId.startsWith('zzz_wengine_')
+          )
+        else assert.equal(build.wengineId, 'zzz_wengine_0')
         const sets = {}
         for (const [slot, id] of Object.entries(build.discIds)) {
           const disc = JSON.parse(data[id])
@@ -632,17 +829,22 @@ async function measureSearch(browser) {
         }
         if (!cfg.allowRainbow)
           assert.deepEqual(Object.values(sets).sort(), [2, 4])
+        if (mode === 'partitioned') assert(sets.BranchBladeSong >= 4)
       }
-      const ids = t.result.map((build) => build.discIds)
       if (results.length) {
         assert.deepEqual(results[0].scores, scores)
         assert.deepEqual(rankedIds, ids)
       } else {
         rankedIds = ids
-        console.log('Ranked disc IDs', JSON.stringify(ids))
+        console.log(
+          cfg.optWengine ? 'Ranked equipment IDs' : 'Ranked disc IDs',
+          JSON.stringify(ids)
+        )
       }
       const out = {
         workers: t.workers,
+        created: t.created,
+        dispatch: t.dispatched - t.start,
         ready: t.ready - t.start,
         progress: t.progress - t.start,
         saved: t.saved - t.start,
@@ -678,6 +880,8 @@ async function main() {
       'payload',
       'grouped',
       'rainbow',
+      'partitioned',
+      'workspace',
       'inventory',
       'scroll',
       'filters',
@@ -687,9 +891,16 @@ async function main() {
     ].includes(mode)
   )
   const browser = await chromium.launch()
+  const server = createServer(serveWorker)
   try {
+    if (['grouped', 'partitioned', 'rainbow', 'workspace'].includes(mode)) {
+      server.listen(0, '127.0.0.1')
+      await once(server, 'listening')
+      root = `http://127.0.0.1:${server.address().port}/`
+    }
     console.log({ browser: browser.version(), mode, count })
     if (mode === 'payload') return await measurePayload(browser)
+    if (mode === 'workspace') return await checkWorkspace(browser)
     if (mode === 'backup') return await checkBackup(browser)
     if (mode === 'locales') {
       for (const locale of ['en-US', 'de-DE']) {
@@ -735,6 +946,7 @@ async function main() {
     }
     console.table(medians)
   } finally {
+    server.close()
     await browser.close()
   }
 }

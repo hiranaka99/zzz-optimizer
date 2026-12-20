@@ -1,3 +1,9 @@
-export { prepareGroupedGraph } from './grouped'
-export { type Candidate, computeCndRanges, prune } from './prune'
+export { normalizeGroupedInputs, prepareGroupedGraph } from './grouped'
+export {
+  type Candidate,
+  computeCndRanges,
+  type PruneCache,
+  prune,
+} from './prune'
+export { coversLookup, integerIndex, RangePlan } from './ranges'
 export { simplify } from './simplify'

@@ -15,8 +15,8 @@ import { commonDefIcon, mindscapeDefIcon } from '@genshin-optimizer/zzz/assets'
 import type { CharacterKey, SkillKey } from '@genshin-optimizer/zzz/consts'
 import { allSkillKeys } from '@genshin-optimizer/zzz/consts'
 import { useCharacterContext } from '@genshin-optimizer/zzz/db-ui'
-import { Sunbringer } from '@genshin-optimizer/zzz/formula'
-import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import * as Sunbringer from '@genshin-optimizer/zzz/formula/meta/char/Sunbringer'
+import dm from '@genshin-optimizer/zzz/stats/char/Sunbringer'
 import AddIcon from '@mui/icons-material/Add'
 import RemoveIcon from '@mui/icons-material/Remove'
 import RestartAltIcon from '@mui/icons-material/RestartAlt'
@@ -33,6 +33,7 @@ import {
 import type { KeyboardEvent, ReactNode } from 'react'
 import { useCallback, useContext, useId, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSetFrameConditionals } from '../hooks/useSetFrameConditionals'
 import { skillSectionFlatIconKey } from '../optPanelSections'
 import { st, trans } from '../util'
 import type { EmbermarkUses } from './sunbringerEmberburst'
@@ -43,7 +44,6 @@ import {
 } from './sunbringerEmberburst'
 
 const key: CharacterKey = 'Sunbringer'
-const dm = mappedStats.char[key]
 const cond = Sunbringer.conditionals
 const [, ch] = trans('char', key)
 const ui = (strKey: string, values?: Record<string, string | number>) =>
@@ -107,7 +107,7 @@ function useConditionalValue(
 export function SunbringerEmberburstDisplay() {
   const { mindscape } = useCharacterContext()!
   const conditionals = useContext(ConditionalValuesContext)
-  const setConditional = useContext(SetConditionalContext)
+  const setConditionals = useSetFrameConditionals(key)
   const { src } = useContext(TagContext)
 
   const filledInputs = useMemo(
@@ -123,10 +123,10 @@ export function SunbringerEmberburstDisplay() {
   )
   const reset = useCallback(
     () =>
-      filledInputs.forEach((input) =>
-        setConditional(input.sheet, input.condKey, input.src, input.dst, 0)
+      setConditionals(
+        filledInputs.map((input) => ({ ...input, condValue: 0 }))
       ),
-    [filledInputs, setConditional]
+    [filledInputs, setConditionals]
   )
 
   return (

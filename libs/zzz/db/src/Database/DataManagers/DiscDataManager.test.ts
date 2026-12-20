@@ -5,6 +5,7 @@ import {
   applyDiscRules,
   discSchema,
   parseDisc,
+  parseStoredDisc,
   validateDisc,
 } from '@genshin-optimizer/zzz/zood'
 import { ZzzDatabase } from '../Database'
@@ -36,6 +37,22 @@ describe('DiscDataManager', () => {
     lock: false,
     trash: false,
   }
+
+  it('identifies canonical disc JSON and flags any change that breaks optimistic comparisons', () => {
+    const raw = JSON.stringify(disc)
+    expect(parseStoredDisc(raw)).toEqual({ disc, repaired: false })
+    for (const changed of [
+      JSON.stringify({ ...disc, trash: undefined }),
+      JSON.stringify({ ...disc, id: 'legacy' }),
+      JSON.stringify(Object.assign({ lock: false }, disc)),
+      raw.replace('{"key":"atk_","upgrades":1}', '{"upgrades":1,"key":"atk_"}'),
+      raw.replace('"upgrades":1', '"upgrades":1,"extra":false'),
+      raw.replace('"level":3', '"level":3.0'),
+      raw.replace('"lock":false', '"lock":true,"lock":false'),
+      ' ' + raw,
+    ])
+      expect(parseStoredDisc(changed)).toEqual({ disc, repaired: true })
+  })
 
   it('matches the ZOOD schema and disc rules for malformed, fractional and out-of-range values', () => {
     const rows: unknown[] = [
@@ -90,6 +107,14 @@ describe('DiscDataManager', () => {
     for (const row of rows) {
       const parsed = discSchema.safeParse(row)
       expect(parseDisc(row)).toStrictEqual(parsed.data)
+      const raw = JSON.stringify(row)
+      if (raw !== undefined) {
+        // Storage sees JSON's normalization of -0 and non-finite numbers.
+        const stored = discSchema.safeParse(JSON.parse(raw))
+        expect(parseStoredDisc(raw)?.disc).toStrictEqual(
+          stored.success ? applyDiscRules(stored.data) : undefined
+        )
+      }
       for (const allowZero of [false, true]) {
         expect(validateDisc(row, allowZero)).toStrictEqual(
           parsed.success ? applyDiscRules(parsed.data, allowZero) : undefined
@@ -133,6 +158,24 @@ describe('DiscDataManager', () => {
     ])
   })
 
+  it('reviews a supplied inventory snapshot with partial leaders and exact-length copies in order', () => {
+    discs.set('full', disc)
+    discs.set('partial', { ...disc, substats: disc.substats.slice(0, 3) })
+    discs.set('next', disc)
+    discs.set('final', disc)
+    const snapshot = discs.values
+    discs.remove('next')
+    expect(
+      discs
+        .findDuplicateGroups(snapshot)
+        .map((row) => row.map((copy) => copy.id))
+    ).toEqual([
+      ['full', 'final', 'next'],
+      ['partial', 'final', 'next'],
+      ['next', 'final'],
+    ])
+  })
+
   it('keeps duplicates and upgrades separate and prefers matching locations among eligible IDs', () => {
     const lower = { ...disc, level: 2, substats: disc.substats.slice(0, 3) }
     discs.set('stored', disc)
@@ -154,6 +197,38 @@ describe('DiscDataManager', () => {
     const { duplicated, upgraded } = discs.findDups(disc, eligible)
     expect(duplicated.map((d) => d.id)).toEqual(['stored', 'equipped'])
     expect(upgraded.map((d) => d.id)).toEqual(['lowerStored', 'lowerEquipped'])
+  })
+
+  it('keeps duplicate membership stable across flag and owner changes, including linked partial copies', () => {
+    discs.set('first', disc)
+    discs.set('partial', { ...disc, substats: disc.substats.slice(0, 3) })
+    discs.set('last', disc)
+    const groups = discs.duplicateCopyIds
+    expect(groups).toEqual([['first', 'partial', 'last']])
+    discs.set('last', { location: 'Nicole', lock: true })
+    discs.set('first', { trash: true })
+    expect(discs.duplicateCopyIds).toBe(groups)
+    discs.set('last', { substats: [...disc.substats].reverse() })
+    expect(discs.duplicateCopyIds).toEqual([])
+  })
+
+  it('matches the current editor bucket after changes, ID moves and inventory replacement', () => {
+    const matches = () => discs.findDups(disc).duplicated.map((copy) => copy.id)
+    discs.set('first', { ...disc, setKey: 'SwingJazz' })
+    discs.set('second', disc)
+    expect(matches()).toEqual(['second'])
+    discs.set('first', disc)
+    expect(matches()).toEqual(['second', 'first'])
+    discs.changeId('first', 'moved')
+    expect(matches()).toEqual(['moved', 'second'])
+    discs.remove('second')
+    discs.set('moved', { location: 'Nicole' })
+    expect(discs.findDups(disc).duplicated[0]).toMatchObject({
+      id: 'moved',
+      location: 'Nicole',
+    })
+    discs.copyFrom(new ZzzDatabase(1, createTestDBStorage()).discs)
+    expect(matches()).toEqual([])
   })
 
   it('reflects edits and equipment changes when duplicate review reopens', () => {

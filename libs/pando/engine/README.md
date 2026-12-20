@@ -119,9 +119,13 @@ Functions that are designed to be overriden by such subclasses include
 
 ```
 - computeMeta(n: AnyNode, value: number | string,
-    x: (CalcResult<number | string, M> | undefined)[],
+    x: CalcOperands<M>,
     br: CalcResult<number | string, M>[],
     tag: Tag | undefined): M
 ```
+
+For branches and tag overrides, `x` is the single selected result. Other
+operations receive an array of evaluated operands. Treat the results and
+operand arrays as immutable since they may be shared across reads.
 
 For custom operations, add the appropriate information using `addCustomOperation` once at the start of the program.

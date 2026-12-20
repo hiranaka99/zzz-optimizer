@@ -3,6 +3,24 @@ import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { act, fireEvent, screen, within } from '@testing-library/react'
 import { renderRoster } from './characterTestUtils'
 
+it('repairs saved targets when opening Characters without opening the editor', async () => {
+  const db = new ZzzDatabase(1, new SandboxStorage())
+  db.chars.getOrCreate('Claret')
+  db.teams.getOrCreate('Claret')
+  db.teams.setFrame0('Claret', {
+    ref: { sheet: 'Claret', name: 'standardDmgInst', dim: 'standardDmg' },
+  })
+  renderRoster(db)
+  await act(async () => {
+    await vi.dynamicImportSettled()
+  })
+  expect(db.teams.get('Claret')?.frames[0].ref).toEqual({
+    sheet: 'Claret',
+    name: 'sharpDmgInst',
+    dim: 'sharpDmg',
+  })
+}, 20000)
+
 it('offers only Add Character on first use and after the last agent is removed', () => {
   const db = new ZzzDatabase(1, new SandboxStorage())
   renderRoster(db)

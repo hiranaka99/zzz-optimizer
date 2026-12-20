@@ -1,8 +1,8 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { getCharStat } from '../../../char'
+import * as stats from '../../../../Data/Characters/Phoenix.json'
+import type { AllStats } from '../../../allStats'
+import team from '../team/Phoenix'
 
-const key: CharacterKey = 'Phoenix'
-const data_gen = getCharStat(key)
+export const data_gen = stats as unknown as AllStats['char']['Phoenix']
 
 const dm = {
   basic: {
@@ -69,7 +69,7 @@ const dm = {
     pyreEfficiency: data_gen.mindscapeParams[0][3],
   },
   m2: {
-    burnDurationInc: data_gen.mindscapeParams[1][0],
+    ...team.m2,
     common_dmg_: data_gen.mindscapeParams[1][1],
   },
   m4: {

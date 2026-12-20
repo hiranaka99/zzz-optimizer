@@ -2,6 +2,57 @@
 
 Run the grouped setup benchmark in [the solver guide](../libs/zzz/solver/README.md) and the [database benchmark](../libs/zzz/db/README.md) from the repository root. See [the home page guide](../libs/zzz/page-home/README.md) for a startup graph check. Use the same Node version, hardware and build settings on both revisions.
 
+## Issue #328 results
+
+The production comparisons used `33c3e2072` as the baseline on Windows with Node 26.15.1 and Chromium 159.0.8154.6. Both builds used the same seeded driver and local fixtures. Other validation ran on the same machine, so treat timings as local measurements.
+
+### Search
+
+At `6aff14331`, the browser ran each search five times with eight workers and discarded the first two runs. Times are medians in milliseconds from clicking Optimize until the top five were saved. The repeated searches include reuse of the coordinator and solver workers.
+
+| Search | Baseline | Updated |
+| --- | ---: | ---: |
+| 4+2, 500 discs | 183 | 121 |
+| 4+2, 1,000 discs | 783 | 309 |
+| 4+2, 2,000 discs | 4,812 | 1,130 |
+| Unrestricted rainbow, 100 discs | 173 | 46 |
+| Four-piece filter, rainbow off-pieces, three W-Engines, 145 discs | 873 | 50 |
+
+Every ranked score and equipment ID matched exactly. Separate one-worker runs also matched at all three 4+2 sizes and with 85 and 145 discs in the multi-W-Engine search. The 2,000-disc run dispatched its first worker request in 13 ms, down from 99 ms. First progress moved from 150 to 109 ms. At 500 discs, first progress took 121 ms, up from 105 ms. Cancelling as soon as the button appeared and again on a fresh run after dispatch left no saved builds or active page workers.
+
+### Startup and storage
+
+The production graph check at `6aff14331` measured 806,316 bytes of statically reachable JavaScript, or 258,335 gzipped, down from 1,313,502 and 343,091. The check also walked all 342 lazy formula and UI sheet entry points.
+
+The browser measured these cumulative JavaScript bytes from a cold start through the first visit to each page with a saved target. Home includes release notes. The separate `payload` rows below in the #124 results use route deltas.
+
+| Destination | Baseline raw | Updated raw | Baseline gzip | Updated gzip |
+| --- | ---: | ---: | ---: | ---: |
+| Home | 1,499,591 | 992,629 | 401,557 | 316,966 |
+| Home then Characters | 1,694,769 | 1,174,440 | 462,727 | 379,650 |
+| Home then Optimize | 2,289,398 | 1,644,939 | 635,056 | 514,994 |
+
+After Home, Characters requested 181,811 additional bytes, down from 195,178. Its compressed size grew by 1,514 bytes to 62,684. The character picker remains available immediately when opened. Optimize requested 652,310 bytes, down from 789,807, or 198,028 versus 233,499 gzipped. The saved-target index lets Characters check names and allowed dimensions before loading calculator tags.
+
+Some code moved to other routes. After Home, W-Engines requested 30,685 more raw bytes, Discs 5,492 more and Settings 1,408 more. Cumulative loads including Home fell on all three. Clean startup rewrote zero unchanged discs. The backup check restored 8,500 discs from a 2,341,269-byte export.
+
+At `d17a9821d`, the populated database benchmark ran in baseline, updated, updated, baseline order with four saved inventories of 2,000 discs each. Each number below is a median of seven mounts after two warm-ups.
+
+| Operation (ms) | Baseline runs | Updated runs |
+| --- | ---: | ---: |
+| Synchronous mount | 7.34, 7.20 | 7.28, 6.99 |
+| Flush an unchanged backup | 3.18, 4.06 | 0.01, <0.01 |
+
+Mount times were close. Skipping the backup comparison for clean data made the largest difference. This fixture measures a clean flush separately from mounting and does not time the compression of an edited inventory.
+
+### Inventory
+
+The 2,000-disc browser fixture at `f26e4668a` spent 3,216 ms on main-thread tasks during the first scroll and 3,045 ms during the repeat, down from 4,711 and 4,930 ms. The filter drawer opened in 33 ms and the disc editor in 40 ms, down from 41 and 55 ms. In a separate 500-W-Engine inventory, the first editor appeared in 8 ms, down from 14 ms. These are single runs. Use the commands below for repeated measurements.
+
+### Scanner
+
+The [scanner profiler](../libs/zzz/disc-scanner/README.md) at `47d8793c7` matched all four baseline pixel hashes and OCR box counts. Time to first preview changed from 425.7 to 271.7 ms on upload and from 441.1 to 270.4 ms on simulated capture. Neither worker path encoded PNGs on the main thread. The capture fixture uses a canvas stream, so these numbers exclude live desktop sharing.
+
 ## Issue #124 results
 
 The comparison used `9ef031ecd` and `126859d09` on Windows with a Ryzen 7 9800X3D, Node 26.15.0, Vite 8.4.1 and Chromium 159.0.8154.6. Both production builds used the same seed-42 driver and local fixtures. Times below are medians of seven runs after two warm-ups. Some local validation ran concurrently, so small differences can reflect machine load.
@@ -67,6 +118,10 @@ node tmp/profile/run.cjs dist/apps/zzz-frontend routes 2000
 node tmp/profile/run.cjs dist/apps/zzz-frontend payload 2000
 foreach ($size in 500,1000,2000) { node tmp/profile/run.cjs dist/apps/zzz-frontend grouped $size }
 node tmp/profile/run.cjs dist/apps/zzz-frontend rainbow 100
+node tmp/profile/run.cjs dist/apps/zzz-frontend partitioned 85 1 1
+node tmp/profile/run.cjs dist/apps/zzz-frontend partitioned 85 1
+node tmp/profile/run.cjs dist/apps/zzz-frontend partitioned 145 5 8
+node tmp/profile/run.cjs dist/apps/zzz-frontend workspace 2000
 node tmp/profile/run.cjs dist/apps/zzz-frontend grouped 500 1 1
 node tmp/profile/run.cjs dist/apps/zzz-frontend locales 20
 node tmp/profile/run.cjs dist/apps/zzz-frontend wengines 500
@@ -75,8 +130,12 @@ node tmp/profile/run.cjs dist/apps/zzz-frontend backup 8500
 
 Use the same bundled script on the comparison build. Use `6e9de215d` or later for grouped search because the original baseline can skip legal results. Match ranked scores and disc IDs before comparing speed. The argument after inventory size selects the number of repetitions. The default is nine, discarding the first two and reporting the median of seven. Use one for a smoke test. For a search, a further optional argument selects and verifies the worker count. Use a fixture large enough to keep that many workers busy.
 
-The following checks run once per invocation and use temporary browser contexts.
+For search runs the profiler serves the compiled nested worker script on a temporary loopback port. Chromium can bypass Playwright interception for that request. `workers` records the requested solver count and `created` counts page-level workers, including the coordinator. `dispatch` measures time from clicking Optimize to sending the first request. Grouped runs also cancel at the first opportunity and again after dispatch, checking for orphaned page workers and unwanted saves.
 
+The following checks use temporary browser contexts.
+
+- `partitioned` combines a four-piece Branch & Blade Song filter, rainbow off-pieces and three W-Engines including two identical copies. Compare the ranked W-Engine IDs, disc IDs and scores across worker counts and revisions. Two copies can tie with exactly the same six discs.
+- `workspace` navigates the target picker with the keyboard and dismisses it without changing the saved target. It checks that an owned W-Engine and one with an active conditional load on opening the filter, while a third sheet waits for Show all. It starts a search, switches to Setup and verifies the saved results on returning to Optimize. It opens the first build’s stat changes and full calculation sheet, equips the build, then uses Undo from Setup and checks that the original stat changes return. Finally, it searches the Add Character dialog, dismisses it with Escape and opens the same saved target in the roster editor.
 - `locales` visits Home and every main route in English and German. It checks for missing local resources, HTTP requests for bundled navigation strings and duplicate release requests on returning Home.
 - `payload` records successful JavaScript responses in a fresh context for each route. It reports Home including release notes, followed by the additional files requested through each route's ready marker, including dynamic imports. The byte counts use the local files, with gzip level 6 applied separately to each file. It also counts attempts to overwrite an identical stored Drive Disc.
 - `wengines` jumps to the final equipment card and checks Tab and Shift+Tab through the previous Edit button, the final name button and the owner field. It assigns Anby with the keyboard, checks the lock button’s pressed state before and after a phone resize, then opens the editor. It reopens the selection modal and verifies that the search survived.
@@ -85,7 +144,7 @@ The following checks run once per invocation and use temporary browser contexts.
 Run `node tools/scripts/measure-startup.mjs --check` to test the production dependency graph and detect accidental inclusion of a synthetic build environment value. Compare the entry graph and the graph including Home separately so deferring the Home route cannot hide a larger landing page.
 
 - Route runs start a new context for each first visit. Home readiness includes patch notes and header counts. Direct navigation and the first Optimize visit check Anby's saved Turbo Volt target and frame. Discs includes the first drawer, duplicate dialog and editor opens. Times in milliseconds end at the next animation frame after the expected content appears. Blocking is the sum of long-task time above 50 ms.
-- The grouped run toggles equipped discs ten times and cancels one search before repeating the timed searches. These initial interaction costs are single measurements. Each search goes from the Optimize click to worker readiness, the first message with nonzero completed or skipped work, and saving the five ranked results. The script observes real browser workers, checks that they terminate, and verifies slots, set distribution, distinct builds and score order. This fixture uses the real agent formula. The separate setup benchmark uses a two-stat objective and stub workers.
+- The grouped run toggles equipped discs ten times and cancels one search before repeating the timed searches. These initial interaction costs are single measurements. Each search goes from the Optimize click to worker readiness, the first message with nonzero completed or skipped work, and saving the five ranked results. The script checks termination on cancellation, reuse of idle workers on repeat searches, slots, set distribution, distinct builds and score order. `workers` counts workers initialized for the search and `created` counts new workers. This fixture uses the real agent formula. The separate setup benchmark uses a two-stat objective and stub workers.
 - For Settings, upload a scanner export of the same inventory, toggle both options through all four combinations, then cancel. Confirm a fresh preview, reload, swap to a second database and back, and compare the export. In an isolated test profile also download a backup, delete the fixture, restore the download and reload. Check character equipment, team frames and disc IDs throughout.
 
 These measurements describe one machine. CPU contention, browser caching and the selected number of workers all affect them. Keep timing thresholds out of correctness tests.

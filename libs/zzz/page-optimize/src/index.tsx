@@ -18,7 +18,7 @@ import {
 import { characterAsset } from '@genshin-optimizer/zzz/assets'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
-import type { ICachedCharacter, Team } from '@genshin-optimizer/zzz/db'
+import type { Team } from '@genshin-optimizer/zzz/db'
 import {
   CharacterContext,
   useCharacter,
@@ -26,14 +26,14 @@ import {
   useTeam,
   useTeamSlice,
 } from '@genshin-optimizer/zzz/db-ui'
+import { ValidatedTeams } from '@genshin-optimizer/zzz/db-ui/validated-teams'
+import type { Tag } from '@genshin-optimizer/zzz/formula'
 import {
-  getConditional,
-  isMember,
-  isSheet,
-  type Tag,
-} from '@genshin-optimizer/zzz/formula'
-import { CharCalcProvider } from '@genshin-optimizer/zzz/formula-ui'
-import { getCharStat } from '@genshin-optimizer/zzz/stats'
+  CharCalcProvider,
+  ResolvedOptTargetProvider,
+  useSetFrameConditionals,
+} from '@genshin-optimizer/zzz/formula-ui'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import {
   CharacterName,
   CharacterSingleSelectionModal,
@@ -54,6 +54,7 @@ import {
   useTheme,
 } from '@mui/material'
 import {
+  memo,
   Suspense,
   startTransition,
   useCallback,
@@ -71,17 +72,51 @@ import type { OptimizeTab } from './optimizeSections'
 import { setupSectionId, setupSectionKeys } from './optimizeSections'
 import { activeColor, focusRing, optimizeTheme } from './optimizeTheme'
 
-function OptimizePageContent({
-  character,
-  onSwitchCharacter,
+const SwitchCharacter = memo(function SwitchCharacter({
+  characterKey,
 }: {
-  character: ICachedCharacter
-  onSwitchCharacter: () => void
+  characterKey: CharacterKey
 }) {
-  const { t } = useTranslation(['page_optimize', 'charNames_gen'])
+  const { t } = useTranslation('charNames_gen')
+  const { database } = useDatabaseContext()
+  const [show, onShow, onHide] = useBoolState()
+  const setCharacterKey = useCallback(
+    (ck: CharacterKey | null) =>
+      database.dbMeta.set({ optCharKey: ck ?? undefined }),
+    [database.dbMeta]
+  )
+  return (
+    <>
+      <Button
+        size="small"
+        color={getCharacterMeta(characterKey).attribute}
+        onClick={onShow}
+        startIcon={
+          <ImgIcon size={1.75} src={characterAsset(characterKey, 'circle')} />
+        }
+        sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}
+      >
+        {t(characterKey)}
+      </Button>
+      <Suspense fallback={false}>
+        <CharacterSingleSelectionModal
+          show={show}
+          onHide={onHide}
+          onSelect={setCharacterKey}
+        />
+      </Suspense>
+    </>
+  )
+})
+
+const OptimizePageContent = memo(function OptimizePageContent({
+  characterKey,
+}: {
+  characterKey: CharacterKey
+}) {
+  const { t } = useTranslation('page_optimize')
   const [tab, setTab] = useState<OptimizeTab>('setup')
   const targetRef = useRef<OptTargetHandle>(null)
-  const characterKey = character.key
   const sectionKeys = useMemo(
     () => setupSectionKeys(characterKey),
     [characterKey]
@@ -125,24 +160,19 @@ function OptimizePageContent({
           </Box>
         }
       >
-        <Button
-          size="small"
-          color={getCharStat(characterKey).attribute}
-          onClick={onSwitchCharacter}
-          startIcon={
-            <ImgIcon size={1.75} src={characterAsset(characterKey, 'circle')} />
-          }
-          sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}
-        >
-          {t(`charNames_gen:${characterKey}`)}
-        </Button>
+        <SwitchCharacter characterKey={characterKey} />
         <OptTargetRow targetRef={targetRef} />
         <UndoEquip />
       </CommandBar>
-      <CharacterOptDisplay key={characterKey} tab={tab} targetRef={targetRef} />
+      <CharacterOptDisplay
+        key={characterKey}
+        tab={tab}
+        sectionKeys={sectionKeys}
+        targetRef={targetRef}
+      />
     </Box>
   )
-}
+})
 
 /**
  * Links to each Setup section, highlighting every section currently on
@@ -152,32 +182,50 @@ function SetupJumpRow({ keys }: { keys: string[] }) {
   const { t } = useTranslation('page_optimize')
   const theme = useTheme()
   const compact = useMediaQuery(theme.breakpoints.down('lg'))
-  const [visible, setVisible] = useState<string[]>(keys.slice(0, 1))
+  const [visible, setVisible] = useState(() => keys.slice(0, 1))
   useEffect(() => {
     if (typeof IntersectionObserver === 'undefined') return
     const root = document.documentElement
-    let observer: IntersectionObserver
+    let observer: IntersectionObserver | undefined
+    let margin: string | undefined
+    let sections: (HTMLElement | null)[] = []
     const observeSections = () => {
-      observer?.disconnect()
       const style = getComputedStyle(root)
       const barBottom =
         Number.parseFloat(style.getPropertyValue('--zo-header-h') || '0') +
         Number.parseFloat(style.getPropertyValue('--zo-commandbar-h') || '0')
+      const rootMargin = `-${barBottom + 24}px 0px -24px`
+      const targets = keys.map((key) =>
+        document.getElementById(setupSectionId(key))
+      )
+      if (
+        rootMargin === margin &&
+        targets.every((target, i) => sections[i] === target)
+      )
+        return
+      observer?.disconnect()
+      margin = rootMargin
+      sections = targets
       const onScreen = new Set<string>()
-      observer = new IntersectionObserver(
+      const current = new IntersectionObserver(
         (entries) => {
+          if (current !== observer) return
           for (const { target, isIntersecting } of entries) {
             if (isIntersecting) onScreen.add(target.id)
             else onScreen.delete(target.id)
           }
-          setVisible(keys.filter((key) => onScreen.has(setupSectionId(key))))
+          const next = keys.filter((key) => onScreen.has(setupSectionId(key)))
+          setVisible((previous) =>
+            previous.length === next.length &&
+            previous.every((key, i) => key === next[i])
+              ? previous
+              : next
+          )
         },
-        { rootMargin: `-${barBottom + 24}px 0px -24px` }
+        { rootMargin }
       )
-      for (const key of keys) {
-        const section = document.getElementById(setupSectionId(key))
-        if (section) observer.observe(section)
-      }
+      observer = current
+      for (const section of sections) if (section) current.observe(section)
     }
     observeSections()
     // Columns can remount sections, and sticky bar heights change on wrap.
@@ -187,7 +235,8 @@ function SetupJumpRow({ keys }: { keys: string[] }) {
     changes.observe(root, { attributeFilter: ['style'] })
     return () => {
       changes.disconnect()
-      observer.disconnect()
+      observer?.disconnect()
+      observer = undefined
     }
   }, [keys])
   if (compact) return <SetupSectionPicker keys={keys} visible={visible} />
@@ -332,9 +381,11 @@ const frameConditionals = (team?: Team) => team?.frames[0]?.conditionals ?? []
 
 export default function PageOptimize() {
   return (
-    <EquipSession>
-      <OptimizeWorkspace />
-    </EquipSession>
+    <ValidatedTeams>
+      <EquipSession>
+        <OptimizeWorkspace />
+      </EquipSession>
+    </ValidatedTeams>
   )
 }
 
@@ -347,12 +398,6 @@ function OptimizeWorkspace() {
   // Opening Optimize should not add an unowned agent to an imported roster.
   const characterKey =
     optCharKey ?? database.chars.keys[0] ?? allCharacterKeys[0]
-  const [show, onShow, onHide] = useBoolState()
-  const setCharacterKey = useCallback(
-    (ck: CharacterKey | null) =>
-      database.dbMeta.set({ optCharKey: ck === null ? undefined : ck }),
-    [database.dbMeta]
-  )
 
   const { t } = useTranslation('charNames_gen')
   // Load tooltip translations
@@ -385,30 +430,11 @@ function OptimizeWorkspace() {
     }
   }, [charList])
 
+  const setConditionals = useSetFrameConditionals(characterKey)
   const setConditional = useCallback<SetConditionalFunc>(
-    (
-      sheet: string,
-      condKey: string,
-      src: string,
-      dst: string | null,
-      condValue: number
-    ) => {
-      if (!isSheet(sheet) || !isMember(src) || !(dst === null || isMember(dst)))
-        return
-      const cond = getConditional(sheet, condKey)
-      if (!cond) return
-
-      database.teams.setFrameConditional(
-        characterKey,
-        0,
-        sheet,
-        condKey,
-        src,
-        dst,
-        condValue
-      )
-    },
-    [characterKey, database.teams]
+    (sheet, condKey, src, dst, condValue) =>
+      setConditionals([{ sheet, condKey, src, dst, condValue }]),
+    [setConditionals]
   )
   const tag = useMemo<Tag>(
     () => ({
@@ -423,13 +449,6 @@ function OptimizeWorkspace() {
 
   return (
     <Box>
-      <Suspense fallback={false}>
-        <CharacterSingleSelectionModal
-          show={show}
-          onHide={onHide}
-          onSelect={setCharacterKey}
-        />
-      </Suspense>
       {character && team && (
         <CharacterContext.Provider value={character}>
           <TagContext.Provider value={tag}>
@@ -439,27 +458,25 @@ function OptimizeWorkspace() {
               wengineId={character.equippedWengine}
               discIds={character.equippedDiscs}
             >
-              <SrcDstDisplayContext.Provider value={srcDstDisplayContextValue}>
-                <ConditionalValuesContext.Provider value={conditionals}>
-                  <SetConditionalContext.Provider value={setConditional}>
-                    <ThemeProvider theme={optimizeTheme}>
-                      {shouldShowDevComponents ? (
-                        <DebugReadProvider>
-                          <OptimizePageContent
-                            character={character}
-                            onSwitchCharacter={onShow}
-                          />
-                        </DebugReadProvider>
-                      ) : (
-                        <OptimizePageContent
-                          character={character}
-                          onSwitchCharacter={onShow}
-                        />
-                      )}
-                    </ThemeProvider>
-                  </SetConditionalContext.Provider>
-                </ConditionalValuesContext.Provider>
-              </SrcDstDisplayContext.Provider>
+              <ResolvedOptTargetProvider team={team}>
+                <SrcDstDisplayContext.Provider
+                  value={srcDstDisplayContextValue}
+                >
+                  <ConditionalValuesContext.Provider value={conditionals}>
+                    <SetConditionalContext.Provider value={setConditional}>
+                      <ThemeProvider theme={optimizeTheme}>
+                        {shouldShowDevComponents ? (
+                          <DebugReadProvider>
+                            <OptimizePageContent characterKey={characterKey} />
+                          </DebugReadProvider>
+                        ) : (
+                          <OptimizePageContent characterKey={characterKey} />
+                        )}
+                      </ThemeProvider>
+                    </SetConditionalContext.Provider>
+                  </ConditionalValuesContext.Provider>
+                </SrcDstDisplayContext.Provider>
+              </ResolvedOptTargetProvider>
             </CharCalcProvider>
           </TagContext.Provider>
         </CharacterContext.Provider>

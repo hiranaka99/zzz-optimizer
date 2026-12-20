@@ -1,7 +1,7 @@
 import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
 import { wengineAsset } from '@genshin-optimizer/zzz/assets'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
-import { BoisterousEchoes } from '@genshin-optimizer/zzz/formula'
+import * as BoisterousEchoes from '@genshin-optimizer/zzz/formula/meta/wengine/BoisterousEchoes'
 import { fieldForBuff } from '../../char/sheetUtil'
 import { trans } from '../../util'
 import { PhaseWrapper } from '../components'

@@ -2,7 +2,7 @@ import { read } from '@genshin-optimizer/pando/engine'
 import { Solver, type SolverConfig } from './index.js'
 import type { Command, ProgressMsg } from './workerHandle.js'
 
-function config(): SolverConfig<number> {
+function config() {
   return {
     nodes: [read({ q: 'score' }, 'sum')],
     minimum: [Number.NEGATIVE_INFINITY],
@@ -10,7 +10,7 @@ function config(): SolverConfig<number> {
     topN: 5,
     numWorkers: 8,
     setProgress: vi.fn(),
-  }
+  } satisfies SolverConfig<number>
 }
 
 function largeSearch(): SolverConfig<number> {
@@ -24,7 +24,12 @@ function largeSearch(): SolverConfig<number> {
   }
 }
 
+beforeEach(() => {
+  vi.useFakeTimers()
+})
 afterEach(() => {
+  vi.runOnlyPendingTimers()
+  vi.useRealTimers()
   vi.unstubAllGlobals()
 })
 
@@ -47,19 +52,79 @@ class BrowserWorker {
       remaining: 0,
       total: 0,
       idle: true,
-      builds: [],
       ...update,
     }
     this.onmessage?.(new MessageEvent('message', { data }))
   }
 
   complete() {
-    this.report({ computed: 1, total: 1, builds: [{ ids: [1, 2], value: 13 }] })
+    this.report({
+      computed: 1,
+      total: 1,
+      builds: [{ ids: [0, 0], value: 13 }],
+    })
   }
 }
 
+test('only dense slot indices cross the worker boundary and original IDs break ties in input order', async () => {
+  const Worker = vi.fn(BrowserWorker)
+  vi.stubGlobal('Worker', Worker)
+  const solver = new Solver({
+    ...config(),
+    candidates: [
+      [
+        { id: 'z', score: 9 },
+        { id: 'a', score: 9 },
+      ],
+      [{ id: 'z', score: 1 }],
+    ] as unknown as SolverConfig<string>['candidates'],
+    filter: [[['a', 'z'], ['z']]],
+    numWorkers: 1,
+  })
+  const [worker] = Worker.mock.instances
+  worker.report()
+  expect(worker.commands).toMatchObject([
+    { ty: 'init', candidates: [[{ id: 0 }, { id: 1 }], [{ id: 0 }]] },
+    { ty: 'add', works: [{ ids: [[1, 0], [0]] }] },
+  ])
+  worker.report({
+    computed: 2,
+    builds: [
+      { ids: [1, 0], value: 10 },
+      { ids: [0, 0], value: 10 },
+    ],
+  })
+  await expect(solver.results).resolves.toEqual([
+    { ids: ['z', 'z'], value: 10 },
+    { ids: ['a', 'z'], value: 10 },
+  ])
+})
+
+test('unchanged progress leaves ranked scores untouched and avoids redundant cutoffs', async () => {
+  const Worker = vi.fn(BrowserWorker)
+  vi.stubGlobal('Worker', Worker)
+  const solver = new Solver({ ...largeSearch(), numWorkers: 1, topN: 10 })
+  const [worker] = Worker.mock.instances
+  worker.report()
+  const score = vi.fn(() => 42)
+  const builds = Array.from({ length: 10 }, (_, i) => ({
+    ids: [i],
+    get value() {
+      return score()
+    },
+  }))
+  worker.report({ idle: false, builds, computed: 10, remaining: 100 })
+  expect(solver.optThreshold).toBe(42)
+  score.mockClear()
+  worker.report({ idle: false, computed: 1, remaining: 99 })
+  expect(score).not.toHaveBeenCalled()
+  expect(worker.commands.filter((c) => c.ty === 'config')).toEqual([])
+  solver.terminate('cancel')
+  await expect(solver.results).rejects.toBe('cancel')
+})
+
 test.each([1, 3])(
-  'broadcasts the Nth score as soon as %i worker(s) report enough builds',
+  'broadcasts the Nth score only to workers behind it with %i worker(s)',
   async (numWorkers) => {
     const Worker = vi.fn(BrowserWorker)
     vi.stubGlobal('Worker', Worker)
@@ -87,11 +152,84 @@ test.each([1, 3])(
       remaining: 99,
     })
     for (const worker of workers)
-      expect(worker.commands).toContainEqual({ ty: 'config', threshold: 40 })
+      expect(worker.commands.filter((c) => c.ty === 'config')).toEqual(
+        numWorkers === 1 ? [] : [{ ty: 'config', threshold: 40 }]
+      )
     solver.terminate('cancel')
     await expect(solver.results).rejects.toBe('cancel')
   }
 )
+
+test('all workers start at the best bounds and a rising cutoff immediately skips only weaker queued work', async () => {
+  const Worker = vi.fn(BrowserWorker)
+  vi.stubGlobal('Worker', Worker)
+  const slot = Array.from({ length: 100 }, (_, id) => ({
+    id,
+    score: Math.min(id, 95),
+  }))
+  const solver = new Solver({
+    ...config(),
+    candidates: [slot],
+    filter: slot.map(({ id }) => [[id]]),
+    numWorkers: 3,
+    topN: 1,
+  })
+  const workers = Worker.mock.instances
+  for (const w of workers) w.report()
+  for (const w of workers)
+    expect(w.commands.at(-1)).toMatchObject({
+      ty: 'add',
+      works: [{ upperBound: 95 }],
+    })
+  workers[0].report({ builds: [{ ids: [95], value: 95 }], computed: 1 })
+  expect(solver.progress).toMatchObject({
+    computed: 1,
+    remaining: 4,
+    skipped: 95,
+  })
+  for (const w of workers) w.report({ computed: 1 })
+  workers[1].report({ computed: 1 })
+  await expect(solver.results).resolves.toEqual([{ ids: [95], value: 95 }])
+})
+
+test('a fast worker cannot take a full batch while its peers are still starting', async () => {
+  const Worker = vi.fn(BrowserWorker)
+  vi.stubGlobal('Worker', Worker)
+  const slot = Array.from({ length: 100 }, (_, id) => ({ id, score: id }))
+  const solver = new Solver({
+    ...config(),
+    candidates: [slot],
+    filter: slot.map(({ id }) => [[id]]),
+    numWorkers: 3,
+  })
+  const [fast, second, third] = Worker.mock.instances
+  fast.report()
+  fast.report({ computed: 1 })
+  second.report()
+  third.report()
+  expect(third.commands.at(-1)).toMatchObject({ works: [{ upperBound: 96 }] })
+  solver.terminate('cancel')
+  await expect(solver.results).rejects.toBe('cancel')
+})
+
+test('one group below the evaluation split threshold starts on all available workers', async () => {
+  const Worker = vi.fn(BrowserWorker)
+  vi.stubGlobal('Worker', Worker)
+  const cfg = largeSearch()
+  const candidates = cfg.candidates.slice(0, 6)
+  const filter = [candidates.map((slot) => slot.map((c) => c.id))]
+  const solver = new Solver({ ...cfg, candidates, filter, numWorkers: 4 })
+  expect(Worker.mock.instances).toHaveLength(4)
+  for (const w of Worker.mock.instances) {
+    w.report()
+    expect(w.commands.at(-1)).toMatchObject({
+      ty: 'add',
+      works: [{ count: 250_000 }],
+    })
+  }
+  for (const w of Worker.mock.instances) w.report({ computed: 250_000 })
+  await expect(solver.results).resolves.toEqual([])
+})
 
 test('idle workers keep stealing after the central queue drains, with one request per donor in flight', async () => {
   const Worker = vi.fn(BrowserWorker)
@@ -103,27 +241,34 @@ test('idle workers keep stealing after the central queue drains, with one reques
   donor.report()
   second.report()
   third.report()
+  expect(requests()).toHaveLength(0)
+  second.report({ computed: 3_500_000 })
+  third.report({ computed: 3_500_000 })
   expect(requests()).toHaveLength(1)
 
-  const ids = cfg.candidates.map((slot) => slot.map((c) => c.id))
-  const share = (first: number) => ({
-    ids: [[first, first + 1], ...ids.slice(1)],
-    count: 2_000_000,
+  const ids = Array.from({ length: 7 }, () =>
+    Array.from({ length: 10 }, (_, id) => id)
+  )
+  const share = (first: number, second = ids[1]) => ({
+    ids: [[first], second, ...ids.slice(2)],
+    count: second.length * 100_000,
   })
   const donate = (...works: ReturnType<typeof share>[]) =>
     donor.onmessage?.(
       new MessageEvent('message', { data: { ty: 'add', works } })
     )
-  donate(share(0), share(2))
-  second.report({ computed: 2_000_000 })
-  third.report({ computed: 2_000_000 })
+  donate(share(0), share(1))
+  second.report({ computed: 1_000_000 })
+  third.report({ computed: 1_000_000 })
   expect(requests()).toHaveLength(2)
-  donate(share(4), share(6))
-  expect(second.commands.at(-1)).toEqual({ ty: 'add', works: [share(4)] })
-  expect(third.commands.at(-1)).toEqual({ ty: 'add', works: [share(6)] })
-  donor.report({ computed: 2_000_000 })
-  second.report({ computed: 2_000_000 })
-  third.report({ computed: 2_000_000 })
+  const a = share(2, [0, 1, 2])
+  const b = share(2, [3, 4, 5])
+  donate(a, b)
+  expect(second.commands.at(-1)).toEqual({ ty: 'add', works: [a] })
+  expect(third.commands.at(-1)).toEqual({ ty: 'add', works: [b] })
+  donor.report({ computed: 400_000 })
+  second.report({ computed: 300_000 })
+  third.report({ computed: 300_000 })
   await expect(solver.results).resolves.toEqual([])
   expect(solver.progress).toMatchObject({ remaining: 0, computed: 10_000_000 })
 })
@@ -196,11 +341,34 @@ test('a failure creating the second worker releases the first', async () => {
   expect(workers[0].terminate).toHaveBeenCalledOnce()
 })
 
+test('completed searches reuse idle workers until timeout, clearing the first idle deadline', async () => {
+  const Worker = vi.fn(BrowserWorker)
+  vi.stubGlobal('Worker', Worker)
+  const first = new Solver(config())
+  const [worker] = Worker.mock.instances
+  worker.report()
+  worker.complete()
+  await expect(first.results).resolves.toEqual([{ ids: [1, 2], value: 13 }])
+  const next = new Solver(config())
+  expect(Worker).toHaveBeenCalledTimes(1)
+  expect(worker.commands.at(-1)?.ty).toBe('init')
+  vi.runAllTimers()
+  expect(worker.terminate).not.toHaveBeenCalled()
+  worker.report()
+  worker.complete()
+  await expect(next.results).resolves.toEqual([{ ids: [1, 2], value: 13 }])
+  vi.runAllTimers()
+  expect(worker.terminate).toHaveBeenCalledOnce()
+})
+
 test('cancellation releases the selected pool immediately and only the restart can report results', async () => {
   const Worker = vi.fn(BrowserWorker)
   vi.stubGlobal('Worker', Worker)
   const cfg = largeSearch()
   const cancelled = new Solver(cfg)
+  for (const worker of Worker.mock.instances) worker.report()
+  Worker.mock.instances[0].report({ idle: false, computed: 1, remaining: 100 })
+  const reported = vi.mocked(cfg.setProgress).mock.calls.length
   cancelled.terminate('cancel')
   expect(Worker.mock.instances).toHaveLength(3)
   for (const worker of Worker.mock.instances) {
@@ -208,14 +376,14 @@ test('cancellation releases the selected pool immediately and only the restart c
     worker.complete()
   }
   await expect(cancelled.results).rejects.toBe('cancel')
-  expect(cfg.setProgress).not.toHaveBeenCalled()
+  expect(cfg.setProgress).toHaveBeenCalledTimes(reported)
 
   const next = config()
   const restarted = new Solver(next)
   const worker = Worker.mock.instances.at(-1)!
   worker.complete()
   await expect(restarted.results).resolves.toEqual([{ ids: [1, 2], value: 13 }])
-  expect(worker.terminate).toHaveBeenCalledOnce()
+  expect(worker.terminate).not.toHaveBeenCalled()
   expect(next.setProgress).toHaveBeenCalledTimes(1)
   worker.complete()
   expect(next.setProgress).toHaveBeenCalledTimes(1)

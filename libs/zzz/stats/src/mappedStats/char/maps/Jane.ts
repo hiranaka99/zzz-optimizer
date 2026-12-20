@@ -1,8 +1,8 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { getCharStat } from '../../../char'
+import * as stats from '../../../../Data/Characters/Jane.json'
+import type { AllStats } from '../../../allStats'
+import team from '../team/Jane'
 
-const key: CharacterKey = 'Jane'
-const data_gen = getCharStat(key)
+export const data_gen = stats as unknown as AllStats['char']['Jane']
 
 const dm = {
   basic: {
@@ -46,7 +46,7 @@ const dm = {
   },
   core: {
     gnawed_duration: data_gen.coreParams[0][0],
-    flinch_extend_duration: data_gen.coreParams[1][0],
+    ...team.core,
     assault_crit_: data_gen.coreParams[2],
     assault_crit_dmg_: data_gen.coreParams[3],
     assault_crit_step: data_gen.coreParams[4],

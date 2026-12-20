@@ -20,7 +20,7 @@ export function SubstatMultiAutocomplete<
   setSubstatKeys: (keys: SubstatKeyParam[]) => void
   totals: any
   fullWidth?: boolean
-  allSubstatKeys: SubstatKeyParam[]
+  allSubstatKeys: readonly SubstatKeyParam[]
 }) {
   const { t } = useTranslation('disc')
   const { t: tk } = useTranslation('statKey_gen')
