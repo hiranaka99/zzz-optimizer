@@ -170,7 +170,12 @@ export async function renderOptimize(
     </I18nextProvider>
   )
   const view = render(page(database))
-  const builds = await screen.findByRole('tab', { name: 'Optimize & Builds' })
+  // Cold team sheets can suspend the whole page beyond the default 1s wait.
+  const builds = await screen.findByRole(
+    'tab',
+    { name: 'Optimize & Builds' },
+    { timeout: 10000 }
+  )
   if (openBuilds) await openBuildsTab(builds)
   return {
     ...view,
