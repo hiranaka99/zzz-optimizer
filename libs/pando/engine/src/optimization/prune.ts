@@ -10,7 +10,7 @@ import {
   traverse,
 } from '../node'
 import type { Monotonicity, Range } from '../util'
-import { ArrayMap, assertUnreachable, customOps, isDebug } from '../util'
+import { assertUnreachable, customOps, isDebug } from '../util'
 import { computeNodeRanges, RangePlan, type TableScans } from './ranges'
 import { simplify } from './simplify'
 
@@ -275,6 +275,134 @@ export function pruneRange<ID>(state: State<OP, ID>, numReq: number) {
   return true
 }
 
+/** A sufficient input gap for a *strict* score gain. Weak monotonicity alone
+ * also covers caps, branch selectors, filters and rounded ties. Follow only
+ * unconditional sums and nonnegative products from the objective. At each
+ * operation allow for rounding both builds, including cancellation in a sum.
+ * Unknown/overflowing margins conservatively keep the rank guard. */
+function strictGaps<ID>(state: State<OP, ID>) {
+  const { nodes, nodeRanges, cndRanges } = state
+  const required = new Map<AnyNode<OP>, number>([[nodes[0], 0]])
+  const gaps = new Map<string, number>()
+  function requireGap(node: AnyNode<OP>, gap: number) {
+    if (gap < (required.get(node) ?? Infinity)) required.set(node, gap)
+  }
+  // One ulp per operand's rounded result, with slack for computing the
+  // margin itself. Bound every intermediate magnitude, not just the output.
+  function margin(magnitude: number, terms: number) {
+    return 8 * terms * (Number.EPSILON * magnitude + Number.MIN_VALUE)
+  }
+  // nodeRanges is in postorder. A shared node can use its best strict path.
+  for (const node of [...nodeRanges.keys()].reverse()) {
+    const gap = required.get(node)
+    if (gap === undefined) continue
+    if (node.op === 'read') {
+      const key = node.tag[state.cat]!
+      let scale = 0
+      for (const slot of cndRanges) {
+        const r = slot[key]
+        if (r) scale += Math.max(Math.abs(r.min), Math.abs(r.max))
+      }
+      const limit = gap + margin(scale, cndRanges.length)
+      if (limit < (gaps.get(key) ?? Infinity)) gaps.set(key, limit)
+    } else if (node.op === 'sum') {
+      let scale = 0
+      for (const x of node.x) {
+        const r = nodeRanges.get(x)!
+        scale += Math.max(Math.abs(r.min), Math.abs(r.max))
+      }
+      const limit = gap + margin(scale, node.x.length)
+      for (const x of node.x) requireGap(x, limit)
+    } else if (node.op === 'prod') {
+      const lower = [1], upper = [1]
+      for (const x of node.x) {
+        const r = nodeRanges.get(x)!
+        if (!(r.min >= 0)) break
+        lower.push(lower.at(-1)! * r.min)
+        upper.push(upper.at(-1)! * r.max)
+      }
+      if (lower.length !== node.x.length + 1) continue
+      let limit = gap
+      for (let i = node.x.length - 1; i >= 0; --i) {
+        // For p*x, a gain in x contributes at least min(p) times that
+        // gain. Likewise for p. A possibly zero multiplier proves nothing.
+        limit += margin(upper[i + 1], 1)
+        requireGap(node.x[i], limit / lower[i])
+        limit /= nodeRanges.get(node.x[i])!.min
+      }
+    }
+  }
+  return gaps
+}
+
+type Entry<ID> = { candidate: Candidate<ID>; stats: number[]; rank: number }
+
+function compareStats<ID>(a: Entry<ID>, b: Entry<ID>) {
+  for (let k = a.stats.length - 1; k >= 0; --k) {
+    const diff = b.stats[k] - a.stats[k]
+    if (diff) return diff
+  }
+  return a.rank - b.rank
+}
+
+function dominates<ID>(a: Entry<ID>, b: Entry<ID>, gaps: number[]) {
+  let wins = a.rank <= b.rank
+  for (let k = 0; k < gaps.length; ++k) {
+    if (!(a.stats[k] >= b.stats[k])) return false
+    if (!wins && a.stats[k] - b.stats[k] > gaps[k]) wins = true
+  }
+  return wins
+}
+
+/** Compare only mutually substitutable items, using the full search's
+ * monotonicities and score margins (even for a single grouped bucket). */
+export function dominance<ID>(state: State<OP, ID>) {
+  const directions = state.monotonicities
+  const strict = strictGaps(state)
+  return function pruneSlot(
+    items: Candidate<ID>[],
+    ranges: Record<string, Range>,
+    topN: number,
+    ranks?: ReadonlyMap<ID, number>
+  ) {
+    if (items.length <= topN) return items
+    const keys: string[] = [], signs: number[] = [], gaps: number[] = []
+    const incomparable: string[] = []
+    for (const [key, { inc, dec }] of directions) {
+      const r = ranges[key]
+      if (!r || r.min === r.max || (inc && dec)) continue
+      if (!inc && !dec) incomparable.push(key)
+      else {
+        keys.push(key)
+        signs.push(inc ? 1 : -1)
+        gaps.push(inc ? strict.get(key) ?? Infinity : Infinity)
+      }
+    }
+    const groups = new Map<string, Entry<ID>[]>()
+    for (const candidate of items) {
+      let signature = ''
+      for (const key of incomparable) signature += ',' + (candidate[key] ?? 0)
+      let group = groups.get(signature)
+      if (!group) groups.set(signature, (group = []))
+      const stats = []
+      for (let k = 0; k < keys.length; ++k)
+        stats.push((candidate[keys[k]] ?? 0) * signs[k])
+      group.push({ candidate, stats, rank: ranks?.get(candidate.id) ?? 0 })
+    }
+    const kept: Candidate<ID>[] = []
+    for (const group of groups.values()) {
+      group.sort(compareStats)
+      for (let i = 0; i < group.length; ++i) {
+        let needed = topN
+        for (let j = 0; needed && j <= i - needed; ++j)
+          if (dominates(group[j], group[i], gaps)) --needed
+        if (needed) kept.push(group[i].candidate)
+      }
+    }
+    return kept.length === items.length ? items : kept
+  }
+}
+
 /** Remove candidates that are never in the `topN` builds */
 export function pruneBottom<ID>(
   state: State<OP, ID>,
@@ -282,64 +410,17 @@ export function pruneBottom<ID>(
   ranks?: ReadonlyMap<ID, number>[]
 ) {
   if (state.candidates.every((slot) => slot.length <= topN)) return
-  const monotonicities = [...state.monotonicities]
-  type Val = {
-    incomp: number[]
-    inc: Record<string, number>
-    c: Candidate<ID>
-    rank: number
-  }
-  const candidates = state.candidates.map((comp, slot) => {
-    if (comp.length <= topN) return comp
-    const vals = comp.map((c) => {
-      const out: Val = {
-        incomp: [],
-        inc: {},
-        c,
-        rank: ranks?.[slot].get(c.id) ?? 0,
-      }
-      for (const [cat, m] of monotonicities)
-        if (m.inc)
-          out.inc[cat] = c[cat] ?? 0 // increasing
-        else if (m.dec)
-          out.inc[cat] = -(c[cat] ?? 0) // decreasing
-        else out.incomp.push(c[cat] ?? 0) // incomparable
-      return out
-    })
-    const cats = Object.keys(vals[0].inc)
-    const revCats = [...cats].reverse()
-    const groups = new ArrayMap<number, Val[]>()
-    if (vals[0].incomp.length) {
-      vals.forEach((val) => {
-        const ref = groups.ref(val.incomp)
-        if (ref.value) ref.value.push(val)
-        else ref.value = [val]
-      })
-    } else groups.ref([]).value = vals
-
-    return [...groups.values()]
-      .flatMap((vals) => {
-        vals.sort(({ inc: a, rank: i }, { inc: b, rank: j }) => {
-          const cat = revCats.find((cat) => a[cat] !== b[cat])
-          return cat === undefined ? i - j : b[cat] - a[cat] // assume non-NaN
-        })
-        return vals.filter(({ inc, rank }, i) => {
-          let betterCount = 0
-          for (let j = 0, extra = i - topN; j <= extra + betterCount; j++) {
-            // Monotonicity is weak. Even strictly better stats can tie on a cap.
-            if (vals[j].rank > rank) continue
-            const other = vals[j].inc
-            if (cats.every((cat) => other[cat] >= inc[cat]))
-              if (++betterCount >= topN) return false
-          }
-          return true
-        })
-      })
-      .map((val) => val.c)
+  const pruneSlot = dominance(state)
+  const ranges = [...state.cndRanges]
+  const candidates = state.candidates.map((slot, i) => {
+    const kept = pruneSlot(slot, ranges[i], topN, ranks?.[i])
+    if (kept !== slot) ranges[i] = computeCndRanges(kept)
+    return kept
   })
-
-  if (candidates.some((cnds, i) => cnds.length !== state.candidates[i].length))
+  if (candidates.some((slot, i) => slot !== state.candidates[i])) {
     state.candidates = candidates
+    state.cndRanges = ranges
+  }
 }
 
 const offset = Symbol()

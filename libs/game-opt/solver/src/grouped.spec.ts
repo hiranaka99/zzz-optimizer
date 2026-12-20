@@ -20,6 +20,33 @@ function captureWorkerMessages() {
   return messages
 }
 
+test('shared buckets shrink before dispatch, without losing a weaker choice required by another group', async () => {
+  const messages = captureWorkerMessages()
+  const slot = Array.from({ length: 500 }, (_, id) => ({ id, score: id }))
+  const shared = slot.map((c) => c.id).reverse()
+  const solver = new Solver({
+    nodes: [read({ q: 'score' })],
+    minimum: [0],
+    candidates: [slot, [{ id: 1 }, { id: 2 }, { id: 3, score: 1000 }]],
+    filter: [[shared, [1]], [shared, [2]], [[0], [3]]],
+    topN: 2,
+    numWorkers: 1,
+    setProgress: vi.fn(),
+  })
+  expect(solver.progress).toMatchObject({ remaining: 5, total: 1001, skipped: 996 })
+  const [browser] = solver.info.keys()
+  solver.idle(browser)
+  const init = messages.find((m) => m.ty === 'init')!
+  const batch = messages.find((m) => m.ty === 'add')!
+  expect(init.candidates[0].map((c) => c.score)).toEqual([0, 498, 499])
+  const worker = new SolverWorker(init)
+  worker.add(batch.works, batch.graphs)
+  while (worker.hasWork()) worker.compute()
+  expect(worker.builds).toEqual([{ ids: [0, 2], value: 1000 }, { ids: [2, 0], value: 499 }])
+  solver.terminate('cancel')
+  await expect(solver.results).rejects.toBe('cancel')
+})
+
 test('a worker evaluates the best bound first even within a batch', async () => {
   const messages = captureWorkerMessages()
   const solver = new Solver({

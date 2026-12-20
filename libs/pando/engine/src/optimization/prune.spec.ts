@@ -206,6 +206,27 @@ describe('pruning', () => {
     expect(result.candidates).toEqual([[], []])
     expect(slots[0]).toHaveLength(3)
   })
+  test('later uncapped gains dominate, but capped, filter-only and rounded ties keep input order', () => {
+    const slot = [
+      { id: 8, c0: 1, c1: 1 },
+      { id: 7, c0: 2, c1: 2 },
+      { id: 6, c0: 3, c1: 3 },
+    ]
+    const ranks = [new Map(slot.map(({ id }, i) => [id, i])), new Map([[0, 0]])]
+    function survivors(score: NumTagFree, peer = 0) {
+      return prune(
+        [score, r1],
+        [slot, [{ id: 0, c0: peer }]],
+        'q',
+        [0, 1],
+        2,
+        ranks
+      ).candidates[0].map((c) => c.id).sort()
+    }
+    expect(survivors(prod(r0, sum(1, min(1, r1))))).toEqual([6, 7])
+    expect(survivors(min(1, r0))).toEqual([7, 8])
+    expect(survivors(r0, 2 ** 55)).toEqual([7, 8])
+  })
   test('dominance pruning leaves slots with at most topN choices untouched', () => {
     const small = [
       { id: 4, c0: 1 },

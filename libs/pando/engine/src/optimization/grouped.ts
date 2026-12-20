@@ -1,13 +1,13 @@
 import { constant, mapBottomUp, type NumTagFree, traverse } from '../node'
 import type { Range } from '../util'
-import { type Candidate, pruneBranches, State } from './prune'
+import { type Candidate, dominance, pruneBranches, State } from './prune'
 import { RangePlan } from './ranges'
 import { deduplicate } from './simplify'
 
 type SlotRanges = Record<string, Range>[]
 
-/** Fold branches over the eligible union. Dominance pruning must wait until
- * the worker knows which replacements are legal in its partition. */
+/** Fold branches over the eligible union. Only compare replacements within
+ * a single eligible list, using directions valid for the entire union. */
 export function prepareGroupedGraph<ID>(
   input: NumTagFree[],
   candidates: Candidate<ID>[][],
@@ -87,5 +87,12 @@ export function prepareGroupedGraph<ID>(
     cache.set(signature, graph)
     return graph
   }
-  return { nodes, forGroup }
+  let pruneSlot: ReturnType<typeof dominance<ID>> | undefined
+  return {
+    nodes,
+    forGroup,
+    get pruneSlot() {
+      return (pruneSlot ??= dominance(global))
+    },
+  }
 }
