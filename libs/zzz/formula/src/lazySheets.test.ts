@@ -1,4 +1,7 @@
+import { compileTagMapValues } from '@genshin-optimizer/pando/engine'
+import { allCharacterKeys, allWengineKeys } from '@genshin-optimizer/zzz/consts'
 import {
+  Calculator,
   calculatorForWengines,
   charTagMapNodeEntries,
   conditionalEntries,
@@ -80,3 +83,49 @@ it('keeps the active team and its conditionals when scoring a new W-Engine candi
   const search = await calculatorForWengines(calc, ['SteamOven'])
   expect(search.compute(own.combat.impact_).val).toBeCloseTo(4 * 0.032)
 })
+
+it('matches a single catalog after interleaved reverse-order sheet loads', async () => {
+  const before = zzzCalculatorWithEntries([])
+  // Publish each batch separately so late sheets precede earlier loads on
+  // shared W-Engine tags, including across catalog compaction.
+  for (const key of allWengineKeys.slice(-10).reverse()) {
+    await loadFormulaSheets([], [key])
+    zzzCalculatorWithEntries([])
+  }
+  await loadFormulaSheets([...allCharacterKeys].reverse(), [])
+  zzzCalculatorWithEntries([])
+  await loadFormulaSheets([], allWengineKeys)
+  const entries = [
+    ...teamData(['Anby']),
+    ...withMember(
+      'Anby',
+      ...charTagMapNodeEntries({ ...agent, key: 'Anby' }),
+      ...wengineTagMapNodeEntries({ ...engine, key: 'SteamOven' })
+    ),
+    conditionalEntries('SteamOven', 'Anby', null)('stacks', 4),
+  ]
+  const lazy = zzzCalculatorWithEntries(entries)
+  const { keys, values, data } = await import('./data/index.js')
+  const eager = new Calculator(keys, values, compileTagMapValues(keys, entries))
+  const seen = new Set<string>()
+  for (const { tag } of data) {
+    const id = eager.cache.keys.get(tag)
+    const key = id.join(',')
+    if (seen.has(key)) continue
+    seen.add(key)
+    const actual = lazy.nodes.entries(lazy.cache.keys.get(tag))
+    const expected = eager.nodes.entries(id)
+    if (
+      actual.length !== expected.length ||
+      actual.some((entry, i) => entry !== expected[i])
+    )
+      throw new Error(`Different matching entries for ${JSON.stringify(tag)}`)
+  }
+  const member = { src: 'Anby', dst: 'Anby' }
+  for (const query of [own.final.atk, own.final.impact, own.combat.impact_]) {
+    expect(lazy.withTag(member).compute(query).val).toBe(
+      eager.withTag(member).compute(query).val
+    )
+  }
+  expect(lazy.cache.keys.data.sheet).toBe(before.cache.keys.data.sheet)
+}, 30000)

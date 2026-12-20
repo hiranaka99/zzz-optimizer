@@ -26,23 +26,31 @@ export type CalcResult<V, M> = { val: V; meta: M }
 type Catalog = RawTagMapValues<AnyNode | ReRead>
 const catalogs = new WeakMap<Catalog, TagMapSubsetValues<AnyNode | ReRead>>()
 
+function catalogIndex(tagLen: number, catalog: Catalog) {
+  let base = catalogs.get(catalog)
+  if (!base) {
+    base = new TagMapSubsetValues(tagLen, catalog)
+    catalogs.set(catalog, base)
+  }
+  return base
+}
+
 export class Calculator<M = any> {
   nodes: TagMapSubsetValues<AnyNode | ReRead>
   cache: DedupTag<PreRead<M>>
   calc: DedupTag<this>
 
-  /** Reuse the immutable first catalog. Recompile it when the loaded sheets change. */
+  /** Reuse an immutable catalog, including already indexed lazy sheets. */
   constructor(
     rawKeys: RawTagMapKeys,
-    catalog: Catalog = {},
+    catalog: Catalog | TagMapSubsetValues<AnyNode | ReRead> = {},
     ...extras: Catalog[]
   ) {
     const keys = new TagMapKeys(rawKeys)
-    let base = catalogs.get(catalog)
-    if (!base) {
-      base = new TagMapSubsetValues(keys.tagLen, catalog)
-      catalogs.set(catalog, base)
-    }
+    const base =
+      catalog instanceof TagMapSubsetValues
+        ? catalog
+        : catalogIndex(keys.tagLen, catalog)
     this.nodes = extras.length
       ? new TagMapSubsetValues(keys.tagLen, mergeTagMapValues(extras), base)
       : base

@@ -16,6 +16,31 @@ function tagList(category: string, n: number) {
 }
 
 describe('TagMapValues', () => {
+  it('ordered overlays keep duplicate entries in catalog order across many loads', () => {
+    const keys = new TagMapKeys(compileTagMapKeys([tagList('sheet', 20)]))
+    const first = new TagMapSubsetValues<number>(
+      keys.tagLen,
+      compileTagMapValues(keys, [{ tag: {}, value: 20 }])
+    )
+    let catalog = first
+    for (let i = 19; i >= 0; i--) {
+      catalog = new TagMapSubsetValues(
+        keys.tagLen,
+        compileTagMapValues(keys, [
+          { tag: {}, value: i },
+          { tag: { sheet: `val${i}` }, value: i },
+        ]),
+        catalog,
+        (a, b) => a.value - b.value
+      )
+    }
+    const all = Array.from({ length: 21 }, (_, i) => i)
+    for (let i = 0; i < 20; i++) {
+      const id = keys.get({ sheet: `val${i}` })
+      expect(catalog.subset(id)).toEqual([...all, i])
+      expect(first.subset(id)).toEqual([20])
+    }
+  })
   it('layers preserve merged order across masks, duplicate tags and multiple words', () => {
     const keys = new TagMapKeys(
       compileTagMapKeys([

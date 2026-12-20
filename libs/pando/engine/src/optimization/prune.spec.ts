@@ -14,7 +14,9 @@ import {
   sumfrac,
 } from '../node'
 import { addCustomOperation, type Monotonicity } from '../util'
+import { prepareGroupedGraph } from './grouped'
 import { prune, pruneBranches, pruneRange, reaffine, State } from './prune'
+import { RangePlan } from './ranges'
 
 const r0 = read({ q: 'c0' })
 const r1 = read({ q: 'c1' })
@@ -36,6 +38,66 @@ addCustomOperation('sqrt', {
   calc: ([x]) => (x as number) * (x as number),
 })
 
+test('a stat shared by every candidate in the slot is evaluated once per prepare', () => {
+  let calls = 0
+  addCustomOperation('fixedStat', {
+    range: ([x]) => {
+      calls++
+      return x
+    },
+    monotonicity: () => [{ inc: true, dec: false }],
+    calc: ([x]) => x,
+  })
+  const score = sum(custom('fixedStat', r0), r1)
+  const plan = new RangePlan([score], 'q')
+  const index = plan.indices.get(score)!
+  plan.prepare(
+    [
+      { c0: { min: 0.1, max: 0.1 } },
+      { c0: { min: 0.2, max: 0.2 }, c1: { min: 0, max: 1 } },
+      { c0: { min: 0.3, max: 0.3 } },
+    ],
+    1
+  )
+  plan.evaluate({ c0: 0.2 })
+  expect(plan.maxs[index]).toBe(0.6000000000000001)
+  plan.evaluate({ c0: 0.2, c1: 1 })
+  expect(plan.maxs[index]).toBe(1.6)
+  expect(calls).toBe(1)
+})
+
+test('a range plan reuses invariant table bounds and refreshes them when the slot changes', () => {
+  let scans = 0
+  const table = [4, 17, -2, 9]
+  Object.defineProperty(table, 1, {
+    get: () => {
+      scans++
+      return 17
+    },
+  })
+  const score = sum(subscript(r0, table), r1)
+  const plan = new RangePlan([score], 'q')
+  const index = plan.indices.get(score)!
+  const slots = [{ c0: { min: 0, max: 3 } }, { c1: { min: 1, max: 5 } }]
+  plan.prepare(slots, 1)
+  for (const c1 of [1, 3, 5]) {
+    plan.evaluate({ c1 })
+    expect([plan.mins[index], plan.maxs[index]]).toEqual([-2 + c1, 17 + c1])
+  }
+  plan.prepare(slots)
+  plan.evaluate()
+  expect([plan.mins[index], plan.maxs[index]]).toEqual([-1, 22])
+  expect(scans).toBe(1)
+  plan.prepare(slots, 0)
+  plan.evaluate({ c0: 3 })
+  expect([plan.mins[index], plan.maxs[index]]).toEqual([10, 14])
+  plan.evaluate({ c0: 2 })
+  expect([plan.mins[index], plan.maxs[index]]).toEqual([-1, 3])
+  plan.prepare([{ c0: { min: 0, max: 0 } }])
+  plan.evaluate()
+  expect([plan.mins[index], plan.maxs[index]]).toEqual([4, 4])
+})
+
 describe('pruning', () => {
   const candidates = [
     [
@@ -44,6 +106,37 @@ describe('pruning', () => {
       { id: 3, c0: 10, c1: 1, c2: 6 },
     ],
   ]
+  test('specialized groups share scans for an unchanged index range', () => {
+    let scans = 0
+    const table = [7, 2, 8, 3]
+    Object.defineProperty(table, 2, {
+      get: () => {
+        scans++
+        return 8
+      },
+    })
+    const graph = prepareGroupedGraph(
+      [sum(subscript(r1, table), r2)],
+      candidates,
+      'q',
+      [0],
+      ['c2']
+    )
+    for (const bonus of [4, 6]) {
+      const slots = [{ c1: { min: 1, max: 3 }, c2: { min: bonus, max: bonus } }]
+      expect(graph.forGroup(slots).upperBound(slots)).toBe(8 + bonus)
+    }
+    expect(scans).toBe(1)
+  })
+  test('group specialization drops zero bonuses without regrouping fractional sums', () => {
+    const target = sum(sum(r0, 0.1), cmpGE(r2, 5, 3, 0), 0.2, 0)
+    const graph = prepareGroupedGraph([target], candidates, 'q', [0], ['c2'])
+    const group = graph.forGroup([{ c2: { min: 4, max: 4 } }])
+    expect(group.nodes).toEqual([sum(sum(r0, 0.1), 0.2)])
+    expect(group.upperBound([{ c0: { min: 0, max: 0.3 } }])).toBe(
+      0.6000000000000001
+    )
+  })
   test('reaffine', () => {
     const nodes = [
       prod(7, sum(r0, prod(3, r1), 6), sum(r0, r1, 2)),
@@ -137,6 +230,34 @@ describe('pruning', () => {
     pruneRange(state, 1)
     expect(state.candidates).toEqual([[slots[0][0]], slots[1], slots[2]])
   })
+  test('splitting a simplified result reuses the final dominance analysis', () => {
+    let analyses = 0
+    addCustomOperation('increasing', {
+      range: ([x]) => x,
+      monotonicity: () => {
+        analyses++
+        return [{ inc: true, dec: false }]
+      },
+      calc: ([x]) => x,
+    })
+    const target = custom('increasing', r0)
+    const result = prune([sum(0, target)], candidates, 'q', [0], 1, [
+      new Map([
+        [1, 0],
+        [2, 1],
+        [3, 2],
+      ]),
+    ])
+    expect(result.nodes).toEqual([target])
+    expect(result.monotonicities.get('c0')).toEqual({ inc: true, dec: false })
+    expect(analyses).toBe(1)
+  })
+  test('opposite uses of separate reads for one stat cannot dominate each other', () => {
+    const target = sum(min(r0, 9), sumfrac(1, read({ q: 'c0' })))
+    const result = prune([target], candidates, 'q', [0], 1)
+    expect(result.monotonicities.get('c0')).toEqual({ inc: false, dec: false })
+    expect(result.candidates[0]).toEqual(candidates[0])
+  })
   test('pruneRanges', () => {
     const nodes = [sum(1, r2), r0, r1, prod(r1, r2)]
     const minimum = [Number.NEGATIVE_INFINITY, 5, 0]
@@ -199,20 +320,18 @@ describe('state', () => {
       expect(range['c2']).toEqual({ min: -4, max: 0 })
     }
   })
-  test('comp ranges', () => {
+  test('candidate ranges include stats and exclude opaque IDs', () => {
     const { cndRanges } = state
     expect(cndRanges.length).toEqual(candidates.length)
     expect(cndRanges[0]).toEqual({
       c0: { min: 0, max: 3 },
       c1: { min: 9, max: 10 },
       c2: { min: 4, max: 4 },
-      id: { min: 1, max: 2 },
     })
     expect(cndRanges[1]).toEqual({
       c0: { min: 2, max: 4 },
       c1: { min: 0, max: 1 },
       c2: { min: 4, max: 4 },
-      id: { min: 3, max: 4 },
     })
   })
   test('node ranges', () => {

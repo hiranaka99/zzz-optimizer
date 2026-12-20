@@ -1,4 +1,8 @@
-import { compileTagMapKeys, compileTagMapValues } from '../tag'
+import {
+  compileTagMapKeys,
+  compileTagMapValues,
+  TagMapSubsetValues,
+} from '../tag'
 import { Calculator } from './calc'
 import { constant, read } from './construction'
 
@@ -9,6 +13,17 @@ const keys = compileTagMapKeys([
 ])
 
 describe('Calculator', () => {
+  it('uses a published subset index directly and isolates team overrides', () => {
+    const tag = { cat1: 'val1' }
+    const compile = (n: number) =>
+      compileTagMapValues(keys, [{ tag, value: constant(n) }])
+    const index = new TagMapSubsetValues(keys.tagLen, compile(3))
+    const catalog = new Calculator(keys, index)
+    const team = new Calculator(keys, index, compile(4))
+    expect(team.compute(read(tag, 'sum')).val).toBe(7)
+    expect(catalog.nodes).toBe(index)
+    expect(catalog.compute(read(tag, 'sum')).val).toBe(3)
+  })
   it('shares a compiled catalog while isolating team entries and results', () => {
     const tag = { cat1: 'val1' }
     const catalog = compileTagMapValues(keys, [{ tag, value: constant(5) }])
