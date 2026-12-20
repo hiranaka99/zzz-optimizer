@@ -1,10 +1,6 @@
 import { toDecimal } from '@genshin-optimizer/common/util'
 import type { Preset } from '@genshin-optimizer/game-opt/engine'
-import type {
-  Candidate,
-  Progress,
-  SolverConfig,
-} from '@genshin-optimizer/game-opt/solver'
+import type { Progress, SolverConfig } from '@genshin-optimizer/game-opt/solver'
 import type { NumTagFree } from '@genshin-optimizer/pando/engine'
 import {
   constant,
@@ -18,15 +14,8 @@ import type {
   CharacterKey,
   DiscSetKey,
   DiscSlotKey,
-  DiscSubStatKey,
 } from '@genshin-optimizer/zzz/consts'
-import {
-  allDiscSetKeys,
-  allDiscSlotKeys,
-  allWengineKeys,
-  getDiscMainStatVal,
-  getDiscSubStatBaseVal,
-} from '@genshin-optimizer/zzz/consts'
+import { allDiscSetKeys, allWengineKeys } from '@genshin-optimizer/zzz/consts'
 import type { StatFilter } from '@genshin-optimizer/zzz/db'
 import {
   type ICachedDisc,
@@ -40,9 +29,10 @@ import {
   type Tag,
 } from '@genshin-optimizer/zzz/formula'
 import { missingDiscSlot } from './eligibility'
-import { rainbowFilter } from './filters'
+import { configFromRequest, type OptimizeRequest } from './request'
 
 export { getEligibleEquipment } from './eligibility'
+export { OptimizeRunner } from './runner.mjs'
 
 const EPSILON = 1e-7
 
@@ -193,97 +183,45 @@ function buildDetachedSolverBase(
   return base
 }
 
-function slotCandidates(
-  wengines: ICachedWengine[],
-  discsBySlot: Record<DiscSlotKey, ICachedDisc[]>
-): Candidate<string>[][] {
-  return [
-    wengines.map(wengineCandidate),
-    ...allDiscSlotKeys.map((slot) => discsBySlot[slot].map(discCandidate)),
-  ]
-}
-
-function solverConfigFromBase(
-  base: DetachedSolverBase,
-  candidates: Candidate<string>[][],
-  {
+// Detach while the calculator is available. The worker needs only plain data,
+// and can generate the (much larger) set of groups locally.
+export function createOptimizeRequest(
+  args: Omit<CreateSolverConfigArgs, 'setProgress'> & { allowRainbow: boolean }
+): OptimizeRequest {
+  const {
+    wengines,
+    discsBySlot,
+    setFilter2,
+    setFilter4,
+    allowRainbow,
     numWorkers,
     numOfBuilds,
-    setProgress,
-  }: Pick<CreateSolverConfigArgs, 'numWorkers' | 'numOfBuilds' | 'setProgress'>
-): SolverConfig<string> {
+  } = args
   return {
-    nodes: base.nodes,
-    minimum: [...base.minimum], // each run owns its optimization threshold
-    candidates,
+    ty: 'init',
+    ...buildDetachedSolverBase(args, !allowRainbow),
+    wengines,
+    discsBySlot,
+    setFilter2,
+    setFilter4,
+    allowRainbow,
     numWorkers,
-    topN: numOfBuilds,
-    setProgress,
+    numOfBuilds,
   }
 }
 
 export function createSolverConfig(
   args: CreateSolverConfigArgs
 ): SolverConfig<string> {
-  const base = buildDetachedSolverBase(args, false)
-  return solverConfigFromBase(
-    base,
-    slotCandidates(args.wengines, args.discsBySlot),
-    {
-      numWorkers: args.numWorkers,
-      numOfBuilds: args.numOfBuilds,
-      setProgress: args.setProgress,
-    }
-  )
+  return configFromRequest(
+    createOptimizeRequest({ ...args, allowRainbow: true }),
+    args.setProgress
+  )!
 }
 
-// Orchestrator layer for rainbow / 4:2 batching
 export function createOptimizeConfig(
   args: CreateSolverConfigArgs & { allowRainbow: boolean }
 ): SolverConfig<string> | null {
   if (!args.wengines.length || missingDiscSlot(args.discsBySlot)) return null
-  if (args.allowRainbow) return createSolverConfig(args)
-  const filter = rainbowFilter(args)
-  if (!filter.length) return null
-  const base = buildDetachedSolverBase(args, true)
-  return {
-    ...solverConfigFromBase(
-      base,
-      slotCandidates(args.wengines, args.discsBySlot),
-      args
-    ),
-    filter,
-    groupReadKeys: allDiscSetKeys,
-  }
-}
-
-function discCandidate(disc: ICachedDisc): Candidate<string> {
-  const { id, mainStatKey, level, rarity, setKey, substats } = disc
-  return {
-    id: id as any,
-    [mainStatKey]: getDiscMainStatVal(rarity, mainStatKey, level),
-    ...Object.fromEntries(
-      substats
-        .filter(
-          (sub): sub is typeof sub & { key: DiscSubStatKey } =>
-            !!sub.key && !!sub.upgrades
-        )
-        .map(({ key, upgrades }) => [
-          key,
-          getDiscSubStatBaseVal(key, rarity) * upgrades,
-        ])
-    ),
-    [setKey]: 1,
-  }
-}
-
-function wengineCandidate(wengine: ICachedWengine): Candidate<string> {
-  const { id, key, level: lvl, modification, phase } = wengine
-  return {
-    id: id as any,
-    lvl,
-    modification,
-    phase,
-    [key]: 1,
-  }
+  return configFromRequest(createOptimizeRequest(args), args.setProgress)
 }
