@@ -8,17 +8,17 @@ The production comparisons used `33c3e2072` as the baseline on Windows with Node
 
 ### Search
 
-At `02425ead4`, the browser ran each search five times with eight workers and discarded the first two runs. Times are medians in milliseconds from clicking Optimize until the top five were saved. The repeated searches include reuse of the coordinator and solver workers.
+At `6aff14331`, the browser ran each search five times with eight workers and discarded the first two runs. Times are medians in milliseconds from clicking Optimize until the top five were saved. The repeated searches include reuse of the coordinator and solver workers.
 
 | Search | Baseline | Updated |
 | --- | ---: | ---: |
-| 4+2, 500 discs | 183 | 112 |
-| 4+2, 1,000 discs | 783 | 292 |
-| 4+2, 2,000 discs | 4,812 | 923 |
-| Unrestricted rainbow, 100 discs | 173 | 43 |
-| Four-piece filter, rainbow off-pieces, three W-Engines, 145 discs | 873 | 47 |
+| 4+2, 500 discs | 183 | 121 |
+| 4+2, 1,000 discs | 783 | 309 |
+| 4+2, 2,000 discs | 4,812 | 1,130 |
+| Unrestricted rainbow, 100 discs | 173 | 46 |
+| Four-piece filter, rainbow off-pieces, three W-Engines, 145 discs | 873 | 50 |
 
-Every ranked score and equipment ID matched exactly. Separate one-worker runs also matched at all three 4+2 sizes and with 85 and 145 discs in the multi-W-Engine search. The 2,000-disc run dispatched its first worker request in 14 ms, down from 99 ms. First progress moved from 150 to 104 ms. At 500 discs, first progress took 111 ms, up from 105 ms. Cancelling as soon as the button appeared and again on a fresh run after dispatch left no saved builds or active page workers.
+Every ranked score and equipment ID matched exactly. Separate one-worker runs also matched at all three 4+2 sizes and with 85 and 145 discs in the multi-W-Engine search. The 2,000-disc run dispatched its first worker request in 13 ms, down from 99 ms. First progress moved from 150 to 109 ms. At 500 discs, first progress took 121 ms, up from 105 ms. Cancelling as soon as the button appeared and again on a fresh run after dispatch left no saved builds or active page workers.
 
 ### Startup and storage
 
