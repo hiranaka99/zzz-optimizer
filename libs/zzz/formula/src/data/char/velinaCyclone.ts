@@ -131,6 +131,14 @@ function tinted(
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/Data/_unsorted/Velina_WindRegion_Controller.json#L813-L820
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/Data/_unsorted/Velina_WindRegion.json#L165-L173
 // https://github.com/hiranaka99/zzz-optimizer/issues/281#issuecomment-7868501461
+//
+// Each tick reads Velina's live ATK, not a snapshot at creation: when her 25%
+// ATK bonus expired mid-summon, later ticks fell to 80%. A rotation spanning
+// a buff's expiry must evaluate early and late ticks separately. Only ATK loss
+// on a manual summon was measured. Windbite's summon shares its settings, so
+// it is assumed to match. Refresh timing for CRIT, Impact, Mastery, AP and
+// buffs gained after creation is unmeasured.
+// https://github.com/hiranaka99/zzz-optimizer/issues/275#issuecomment-7890088812
 export const convertedHit = {
   special: {
     SweepingCyclone: {

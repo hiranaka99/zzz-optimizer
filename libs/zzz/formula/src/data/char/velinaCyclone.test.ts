@@ -4,6 +4,7 @@ import { beforeAll, expect, it } from 'vitest'
 import {
   charTagMapNodeEntries,
   conditionalEntries,
+  discTagMapNodeEntries,
   enemy,
   loadFormulaSheets,
   own,
@@ -331,3 +332,59 @@ it('applies an independently active Fire reduction only to Fire buildup', () => 
     )
   }
 })
+
+// 3.4 manual Eye of the Storm on Lv. 10 Hati (DEF 101.52, Wind RES 0%), M0
+// Velina at Special 12 and Core F. Hormone Punk's 25% ATK expired mid-summon
+// and both Wind ticks fell to 80%, so they read live ATK, not a snapshot.
+// The model sits under 1 below each displayed tick. Whole-number ATK display
+// or in-game rounding could explain it; which one is unresolved. The 1.25x
+// ratio between the two states is exact. Yanagi was on the team but never
+// attacked, so the test omits that agent.
+// https://github.com/hiranaka99/zzz-optimizer/issues/275#issuecomment-7890088812
+it.each([
+  ['nonCrit', 2035, 1628],
+  ['crit', 3443, 2754],
+] as const)(
+  'scales %s Wind ticks with live ATK when Hormone Punk expires mid-Cyclone',
+  (critMode, early, late) => {
+    const sets = discTagMapNodeEntries(
+      {},
+      { HormonePunk: 4, WutheringSalon: 2 }
+    )
+    const baseline = squad({ extras: withMember('Velina', ...sets) })
+    const initialAtk = baseline.calc.compute(own.initial.atk).val
+    const withHormonePunk = (active: 0 | 1) =>
+      squad({
+        special: 12,
+        critMode,
+        extras: [
+          enemy.common.def.add(101.52),
+          conditionalEntries(
+            'HormonePunk',
+            'Velina',
+            null
+          )('entering_combat', active),
+          ...withMember(
+            'Velina',
+            ...sets,
+            ownBuff.initial.atk.add(1829 - initialAtk),
+            ownBuff.initial.enerRegen.add(1.92 - 1.2),
+            ownBuff.initial.pen.add(18),
+            ownBuff.initial.crit_dmg_.add(0.692 - 0.5)
+          ),
+        ],
+      })
+    const buffed = withHormonePunk(1)
+    const expired = withHormonePunk(0)
+    expect(buffed.atk).toBeCloseTo(2286.25, 6)
+    expect(expired.atk).toBe(1829)
+    for (const [state, displayed] of [
+      [buffed, early],
+      [expired, late],
+    ] as const) {
+      expect(Math.ceil(state.hit(wind))).toBe(displayed)
+      expect(state.optimized(wind)).toBeCloseTo(state.hit(wind), 6)
+    }
+    expect(buffed.hit(wind) / expired.hit(wind)).toBeCloseTo(1.25, 9)
+  }
+)
