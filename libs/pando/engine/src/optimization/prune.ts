@@ -455,8 +455,11 @@ export function computeCndRanges<ID>(cnds: Candidate<ID>[]): CndRanges[number] {
         counts[key] = 1
       } else {
         counts[key]++
-        if (range.min > value) range.min = value
-        if (range.max < value) range.max = value
+        if (Number.isNaN(value)) range.min = range.max = value
+        else {
+          if (range.min > value) range.min = value
+          if (range.max < value) range.max = value
+        }
       }
     }
   }
@@ -510,6 +513,20 @@ function getMonotonicities(
         break
       case 'thres': {
         node.x.forEach((n) => visit(n, inc))
+        // An invalid subscript in the comparison can select the fallback
+        // even for an otherwise monotone table. Preserve every input to it.
+        for (const test of node.br) {
+          const r = nodeRanges.get(test)!
+          if (r.min <= r.max) continue
+          traverse([test], (arg, descend) => {
+            if (arg.op === 'read') {
+              visit(arg, true)
+              visit(arg, false)
+            }
+            arg.x.forEach(descend)
+            arg.br.forEach(descend)
+          })
+        }
         const ge = nodeRanges.get(node.x[0])!
         const lt = nodeRanges.get(node.x[1])!
         // if `br` is not visited, both branches are constants and equal
