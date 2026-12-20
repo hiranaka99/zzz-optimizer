@@ -10,7 +10,7 @@ import type { CharacterKey, SkillKey } from '@genshin-optimizer/zzz/consts'
 import { allSkillKeys } from '@genshin-optimizer/zzz/consts'
 import type { Tag } from '@genshin-optimizer/zzz/formula'
 import { own } from '@genshin-optimizer/zzz/formula'
-import { getCharStat, mappedStats } from '@genshin-optimizer/zzz/stats'
+import { getCharStat } from '@genshin-optimizer/zzz/stats'
 import { tagToTagField, trans } from '../util'
 import type { CharUISheet } from './consts'
 import { skillAbilityTextDocument } from './sheetDocuments'
@@ -35,12 +35,13 @@ type AddlDocuments = {
 // Creates the base sheet for a character, including all skill dmg, daze and anom values
 export function createBaseSheet(
   key: CharacterKey,
+  dm: Record<SkillKey, object>,
   addlDocuments: AddlDocuments = {}
 ): CharUISheet {
   const { potentialParams } = getCharStat(key)
 
   return {
-    ...createSkillsSheets(key, addlDocuments),
+    ...createSkillsSheets(key, dm, addlDocuments),
     core: createCoreAndAbilitySheet(
       key,
       addlDocuments?.core,
@@ -82,9 +83,9 @@ export function buffFieldFor<Buffs extends Record<string, { tag: Tag }>>(
 
 function createSkillsSheets(
   charKey: CharacterKey,
+  dm: Record<SkillKey, object>,
   { perSkillAbility, headerOnlyAbilities }: AddlDocuments
 ) {
-  const dm = mappedStats.char[charKey]
   const [chg, _ch] = trans('char', charKey)
   return objKeyMap(
     allSkillKeys,

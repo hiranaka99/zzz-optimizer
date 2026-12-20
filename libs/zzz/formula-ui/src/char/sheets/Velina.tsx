@@ -7,8 +7,9 @@ import {
   allAttributeAnomalyKeys,
   type CharacterKey,
 } from '@genshin-optimizer/zzz/consts'
-import { anomalyMeta, Velina } from '@genshin-optimizer/zzz/formula'
-import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import * as Velina from '@genshin-optimizer/zzz/formula/meta/char/Velina'
+import * as anomalyMeta from '@genshin-optimizer/zzz/formula/meta/common/anomaly'
+import dm from '@genshin-optimizer/zzz/stats/char/Velina'
 import { useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 import { sharedTargetDocument } from '../../teammate/teamBuffDocuments'
@@ -25,7 +26,7 @@ const key: CharacterKey = 'Velina'
 const [, ch] = trans('char', key)
 const cond = Velina.conditionals
 const buff = Velina.buffs
-const core = mappedStats.char[key].core
+const core = dm.core
 
 function buffField(name: keyof typeof buff) {
   return { title: ch(name), fieldRef: buff[name].tag, showZero: true }
@@ -65,7 +66,7 @@ function WindBuildupShare() {
   )
 }
 
-const sheet = createBaseSheet(key, {
+const sheet = createBaseSheet(key, dm, {
   // The 3.4 char_Velina_gen special entries have names but empty descriptions.
   headerOnlyAbilities: ['SweepingCyclone', 'CondensedCyclone'],
   perSkillAbility: {
@@ -167,7 +168,7 @@ const sheet = createBaseSheet(key, {
       type: 'conditional',
       conditional: {
         label: ch('exSpecialAtk', {
-          duration: mappedStats.char[key].m4.duration,
+          duration: dm.m4.duration,
         }),
         metadata: cond.exSpecialAtk,
         fields: [{ title: ch('m4_atk_'), fieldRef: buff.m4_atk_.tag }],

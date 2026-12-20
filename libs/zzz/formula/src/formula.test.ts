@@ -14,11 +14,9 @@ import {
 import { allStats } from '@genshin-optimizer/zzz/stats'
 import {
   charTagMapNodeEntries,
-  conditionals,
   discTagMapNodeEntries,
   teamData,
   toTag,
-  Vivian,
   wengineTagMapNodeEntries,
   withMember,
 } from '.'
@@ -42,6 +40,7 @@ import {
   target,
   team,
 } from './data/util'
+import { conditionals, Vivian } from './meta'
 
 setDebugMode(true)
 // This is generally unnecessary, but without it, some tags in `DebugCalculator` will be missing

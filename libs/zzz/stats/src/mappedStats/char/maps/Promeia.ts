@@ -1,12 +1,13 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { getCharStat } from '../../../char'
+import team from '../team/Promeia'
 
 const key: CharacterKey = 'Promeia'
 const data_gen = getCharStat(key)
 
 const dm = {
   ability: {
-    frostbiteExtension: data_gen.abilityParams[2],
+    ...team.ability,
   },
   basic: {
     BasicAttackSweepingEdge:

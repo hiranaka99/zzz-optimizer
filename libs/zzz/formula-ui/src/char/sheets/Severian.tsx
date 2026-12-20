@@ -1,5 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { Severian } from '@genshin-optimizer/zzz/formula'
+import * as Severian from '@genshin-optimizer/zzz/formula/meta/char/Severian'
+import dm from '@genshin-optimizer/zzz/stats/char/Severian'
 import { trans } from '../../util'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
@@ -8,7 +9,7 @@ const [, ch] = trans('char', key)
 const cond = Severian.conditionals
 const buff = Severian.buffs
 
-const sheet = createBaseSheet(key, {
+const sheet = createBaseSheet(key, dm, {
   core: [
     {
       type: 'fields',

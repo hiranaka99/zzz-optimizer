@@ -1,7 +1,7 @@
 import type { UISheet } from '@genshin-optimizer/game-opt/sheet-ui'
 import { discDefIcon } from '@genshin-optimizer/zzz/assets'
 import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
-import { BloodwingNocturne } from '@genshin-optimizer/zzz/formula'
+import * as BloodwingNocturne from '@genshin-optimizer/zzz/formula/meta/disc/BloodwingNocturne'
 import { st, tagToTagField, trans } from '../../util'
 import { Set2Display, Set4Display } from '../components'
 

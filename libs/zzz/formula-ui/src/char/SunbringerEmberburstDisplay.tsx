@@ -15,8 +15,8 @@ import { commonDefIcon, mindscapeDefIcon } from '@genshin-optimizer/zzz/assets'
 import type { CharacterKey, SkillKey } from '@genshin-optimizer/zzz/consts'
 import { allSkillKeys } from '@genshin-optimizer/zzz/consts'
 import { useCharacterContext } from '@genshin-optimizer/zzz/db-ui'
-import { Sunbringer } from '@genshin-optimizer/zzz/formula'
-import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import * as Sunbringer from '@genshin-optimizer/zzz/formula/meta/char/Sunbringer'
+import dm from '@genshin-optimizer/zzz/stats/char/Sunbringer'
 import AddIcon from '@mui/icons-material/Add'
 import RemoveIcon from '@mui/icons-material/Remove'
 import RestartAltIcon from '@mui/icons-material/RestartAlt'
@@ -43,7 +43,6 @@ import {
 } from './sunbringerEmberburst'
 
 const key: CharacterKey = 'Sunbringer'
-const dm = mappedStats.char[key]
 const cond = Sunbringer.conditionals
 const [, ch] = trans('char', key)
 const ui = (strKey: string, values?: Record<string, string | number>) =>

@@ -1,5 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { Cissia } from '@genshin-optimizer/zzz/formula'
+import * as Cissia from '@genshin-optimizer/zzz/formula/meta/char/Cissia'
+import dm from '@genshin-optimizer/zzz/stats/char/Cissia'
 import { trans } from '../../util'
 import { createBaseSheet } from '../sheetUtil'
 
@@ -20,6 +21,6 @@ const cond = Cissia.conditionals
 // biome-ignore lint/correctness/noUnusedVariables: temp
 const buff = Cissia.buffs
 
-const sheet = createBaseSheet(key)
+const sheet = createBaseSheet(key, dm)
 
 export default sheet

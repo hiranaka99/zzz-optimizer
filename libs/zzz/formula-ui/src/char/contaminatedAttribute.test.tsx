@@ -2,7 +2,6 @@ import type { SetConditionalFunc } from '@genshin-optimizer/game-opt/sheet-ui'
 import { DocumentDisplay } from '@genshin-optimizer/game-opt/sheet-ui'
 import { initialCharacterData } from '@genshin-optimizer/zzz/db'
 import {
-  anomalyMeta,
   charTagMapNodeEntries,
   conditionalEntries,
   enemy,
@@ -11,6 +10,7 @@ import {
   withMember,
   zzzCalculatorWithEntries,
 } from '@genshin-optimizer/zzz/formula'
+import * as anomalyMeta from '@genshin-optimizer/zzz/formula/meta/common/anomaly'
 import { fireEvent, render, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { TagDisplay } from '../components'

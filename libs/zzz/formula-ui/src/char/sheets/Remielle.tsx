@@ -3,10 +3,11 @@ import type { Document, TagField } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import {
   own,
-  Remielle,
   remielleFullStoreSpecialCount,
   remielleStoredVoidflares,
 } from '@genshin-optimizer/zzz/formula'
+import * as Remielle from '@genshin-optimizer/zzz/formula/meta/char/Remielle'
+import dm from '@genshin-optimizer/zzz/stats/char/Remielle'
 import { useTranslation } from 'react-i18next'
 import { fluxAttribute } from '../../hooks/useFluxAttribute'
 import { useZzzCalcContext } from '../../hooks/useZzzCalcContext'
@@ -168,7 +169,7 @@ const specialLuminizeDocuments: Document[] = [
   },
 ]
 
-const sheet = createBaseSheet(key, {
+const sheet = createBaseSheet(key, dm, {
   perSkillAbility: {
     basic: {
       BasicAttackRainbowsEnd: [

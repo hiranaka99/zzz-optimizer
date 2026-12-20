@@ -1,4 +1,4 @@
-import { clamp, transposeArray } from '@genshin-optimizer/common/util'
+import { clamp } from '@genshin-optimizer/common/util'
 import { allWengineKeys, type WengineKey } from '@genshin-optimizer/zzz/consts'
 import type { AllStats } from './allStats'
 import { wengine } from './wengineStat_gen.json'
@@ -51,8 +51,5 @@ export function getWengineStats(
 }
 
 export function getWengineParams(wk: WengineKey) {
-  const { phase } = getWengineStat(wk)
-  return transposeArray(phase.map((singlePhase) => singlePhase.params)).map(
-    (params) => [-1, ...params]
-  )
+  return getWengineStat(wk).phaseParams
 }

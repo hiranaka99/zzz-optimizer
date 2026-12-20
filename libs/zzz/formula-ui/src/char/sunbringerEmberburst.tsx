@@ -3,13 +3,12 @@ import type { IConditionalData } from '@genshin-optimizer/game-opt/engine'
 import type { Document, TagField } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey, SkillKey } from '@genshin-optimizer/zzz/consts'
 import { allSkillKeys } from '@genshin-optimizer/zzz/consts'
-import { Sunbringer } from '@genshin-optimizer/zzz/formula'
-import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import * as Sunbringer from '@genshin-optimizer/zzz/formula/meta/char/Sunbringer'
+import dm from '@genshin-optimizer/zzz/stats/char/Sunbringer'
 import type { ReactNode } from 'react'
 import { trans } from '../util'
 
 const key: CharacterKey = 'Sunbringer'
-const dm = mappedStats.char[key]
 const [chg, ch] = trans('char', key)
 const cond = Sunbringer.conditionals
 

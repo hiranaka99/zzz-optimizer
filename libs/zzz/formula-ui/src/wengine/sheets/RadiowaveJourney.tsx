@@ -1,14 +1,13 @@
 import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
 import { wengineAsset } from '@genshin-optimizer/zzz/assets'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
-import { RadiowaveJourney } from '@genshin-optimizer/zzz/formula'
-import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import * as RadiowaveJourney from '@genshin-optimizer/zzz/formula/meta/wengine/RadiowaveJourney'
+import dm from '@genshin-optimizer/zzz/stats/wengine/RadiowaveJourney'
 import { st, tagToTagField, trans } from '../../util'
 import { PhaseWrapper } from '../components'
 
 const key: WengineKey = 'RadiowaveJourney'
 const [chg] = trans('wengine', key)
-const dm = mappedStats.wengine[key]
 const icon = wengineAsset(key, 'icon')
 const cond = RadiowaveJourney.conditionals
 const buff = RadiowaveJourney.buffs

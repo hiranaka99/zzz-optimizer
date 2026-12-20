@@ -11,7 +11,7 @@ import {
   tag,
 } from '@genshin-optimizer/pando/engine'
 import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
-import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import dm from '@genshin-optimizer/zzz/stats/char/Velina'
 import {
   anomalyEffectMult,
   ifWindswept,
@@ -31,7 +31,6 @@ import {
 import { anomalyMultipliers } from './util'
 import { ifTeaParty, teaPartyAnomalyBonus } from './velinaTeaParty'
 
-const dm = mappedStats.char.Velina
 const events = ['condensed', 'sweeping', 'ultimate']
 const { windAbloom } = allListConditionals('Velina', events)
 // Match the saved game ID to a Wind agent still in the squad.

@@ -1,5 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { Lucia } from '@genshin-optimizer/zzz/formula'
+import * as Lucia from '@genshin-optimizer/zzz/formula/meta/char/Lucia'
+import dm from '@genshin-optimizer/zzz/stats/char/Lucia'
 import { st, trans } from '../../util'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
@@ -9,7 +10,7 @@ const cond = Lucia.conditionals
 const buff = Lucia.buffs
 const formula = Lucia.formulas
 
-const sheet = createBaseSheet(key, {
+const sheet = createBaseSheet(key, dm, {
   perSkillAbility: {
     special: {
       EXSpecialAttackSymphonyOfTheReaperDaybreak: [

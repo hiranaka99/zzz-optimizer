@@ -1,7 +1,7 @@
 import { read } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { Aria } from '@genshin-optimizer/zzz/formula'
-import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import * as Aria from '@genshin-optimizer/zzz/formula/meta/char/Aria'
+import dm from '@genshin-optimizer/zzz/stats/char/Aria'
 import { useZzzCalcContext } from '../../hooks/useZzzCalcContext'
 import { trans } from '../../util'
 import { AriaAbloomStatus } from '../AriaAbloomStatus'
@@ -19,7 +19,7 @@ function CollaborativeStage() {
   return ch(calc?.compute(extension).val ? 'stageActive' : 'stageInactive')
 }
 
-const sheet = createBaseSheet(key, {
+const sheet = createBaseSheet(key, dm, {
   core: [{ type: 'fields', fields: [fieldForBuff(buff.core_anomProf)] }],
   ability: [
     {
@@ -77,7 +77,7 @@ const sheet = createBaseSheet(key, {
         {
           type: 'conditional',
           conditional: {
-            label: ch('etherVeil', mappedStats.char[key].etherVeil),
+            label: ch('etherVeil', dm.etherVeil),
             metadata: cond.etherVeil,
             fields: [fieldForBuff(buff.etherVeil_atk)],
           },

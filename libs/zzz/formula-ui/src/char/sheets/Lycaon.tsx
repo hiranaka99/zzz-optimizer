@@ -1,5 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { Lycaon } from '@genshin-optimizer/zzz/formula'
+import * as Lycaon from '@genshin-optimizer/zzz/formula/meta/char/Lycaon'
+import dm from '@genshin-optimizer/zzz/stats/char/Lycaon'
 import { st, trans } from '../../util'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
@@ -9,7 +10,7 @@ const cond = Lycaon.conditionals
 const buff = Lycaon.buffs
 const formula = Lycaon.formulas
 
-const sheet = createBaseSheet(key, {
+const sheet = createBaseSheet(key, dm, {
   core: [
     {
       type: 'fields',

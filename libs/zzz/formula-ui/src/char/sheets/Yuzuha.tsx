@@ -1,6 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { Yuzuha } from '@genshin-optimizer/zzz/formula'
-import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import * as Yuzuha from '@genshin-optimizer/zzz/formula/meta/char/Yuzuha'
+import dm from '@genshin-optimizer/zzz/stats/char/Yuzuha'
 import { st, trans } from '../../util'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
@@ -9,9 +9,8 @@ const [, ch] = trans('char', key)
 const cond = Yuzuha.conditionals
 const buff = Yuzuha.buffs
 const formula = Yuzuha.formulas
-const dm = mappedStats.char[key]
 
-const sheet = createBaseSheet(key, {
+const sheet = createBaseSheet(key, dm, {
   core: [
     {
       type: 'conditional',

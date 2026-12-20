@@ -3,7 +3,8 @@ import type {
   Document,
   TagField,
 } from '@genshin-optimizer/game-opt/sheet-ui'
-import { anomalyMeta, type Tag } from '@genshin-optimizer/zzz/formula'
+import type { Tag } from '@genshin-optimizer/zzz/formula'
+import * as anomalyMeta from '@genshin-optimizer/zzz/formula/meta/common/anomaly'
 import { TagDisplay } from '../components'
 import { st } from '../util'
 

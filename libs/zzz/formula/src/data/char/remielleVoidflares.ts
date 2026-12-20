@@ -6,14 +6,14 @@ import {
   prod,
   sum,
 } from '@genshin-optimizer/pando/engine'
-import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import dm from '@genshin-optimizer/zzz/stats/char/team/Remielle'
 import { allListConditionals, own } from '../util'
 import {
   remielleSpecialMindscape,
   remielleSpecialSources,
 } from './remielleSpecialSources'
 
-const { maxVoidflares } = mappedStats.char.Remielle.core
+const { maxVoidflares } = dm.core
 
 /**
  * Options of Remielle's `storedVoidflares` conditional: the number of stored

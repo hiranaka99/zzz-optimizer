@@ -1,5 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { Miyabi } from '@genshin-optimizer/zzz/formula'
+import * as Miyabi from '@genshin-optimizer/zzz/formula/meta/char/Miyabi'
+import dm from '@genshin-optimizer/zzz/stats/char/Miyabi'
 import { st, trans } from '../../util'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
@@ -9,7 +10,7 @@ const cond = Miyabi.conditionals
 const buff = Miyabi.buffs
 const formula = Miyabi.formulas
 
-const sheet = createBaseSheet(key, {
+const sheet = createBaseSheet(key, dm, {
   perSkillAbility: {
     chain: {
       UltimateLingeringSnow: [

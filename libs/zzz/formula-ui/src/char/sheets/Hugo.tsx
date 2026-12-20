@@ -1,5 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { Hugo } from '@genshin-optimizer/zzz/formula'
+import * as Hugo from '@genshin-optimizer/zzz/formula/meta/char/Hugo'
+import dm from '@genshin-optimizer/zzz/stats/char/Hugo'
 import { trans } from '../../util'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
@@ -8,7 +9,7 @@ const [, ch] = trans('char', key)
 const cond = Hugo.conditionals
 const buff = Hugo.buffs
 
-const sheet = createBaseSheet(key, {
+const sheet = createBaseSheet(key, dm, {
   core: [
     {
       type: 'conditional',

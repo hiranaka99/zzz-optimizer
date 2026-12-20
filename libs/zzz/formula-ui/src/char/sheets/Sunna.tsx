@@ -1,15 +1,14 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { Sunna } from '@genshin-optimizer/zzz/formula'
-import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import * as Sunna from '@genshin-optimizer/zzz/formula/meta/char/Sunna'
+import dm from '@genshin-optimizer/zzz/stats/char/Sunna'
 import { trans } from '../../util'
 import { buffFieldFor, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Sunna'
 const [, ch] = trans('char', key)
 const buffField = buffFieldFor(key, Sunna.buffs)
-const dm = mappedStats.char[key]
 
-const sheet = createBaseSheet(key, {
+const sheet = createBaseSheet(key, dm, {
   perSkillAbility: {
     special: {
       EXSpecialAttackSpecialPhotographyTechnique: [

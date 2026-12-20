@@ -104,6 +104,9 @@
         "./libs/zzz/dm-localization/src/index.ts"
       ],
       "@genshin-optimizer/zzz/formula": ["./libs/zzz/formula/src/index.ts"],
+      "@genshin-optimizer/zzz/formula/meta/*": [
+        "./libs/zzz/formula/src/meta/*/index.ts"
+      ],
       "@genshin-optimizer/zzz/formula/persistence": [
         "./libs/zzz/formula/src/persistence.ts"
       ],
@@ -148,8 +151,17 @@
       "@genshin-optimizer/zzz/stats/character-meta": [
         "./libs/zzz/stats/src/characterMeta.ts"
       ],
+      "@genshin-optimizer/zzz/stats/char/*": [
+        "./libs/zzz/stats/src/mappedStats/char/maps/*.ts"
+      ],
+      "@genshin-optimizer/zzz/stats/char/team/*": [
+        "./libs/zzz/stats/src/mappedStats/char/team/*.ts"
+      ],
       "@genshin-optimizer/zzz/stats/wengine": [
         "./libs/zzz/stats/src/wengine.ts"
+      ],
+      "@genshin-optimizer/zzz/stats/wengine/*": [
+        "./libs/zzz/stats/src/mappedStats/wengine/maps/*.ts"
       ],
       "@genshin-optimizer/zzz/svgicons": ["./libs/zzz/svgicons/src/index.ts"],
       "@genshin-optimizer/zzz/theme": ["./libs/zzz/theme/src/index.ts"],

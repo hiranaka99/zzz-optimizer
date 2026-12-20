@@ -1,6 +1,6 @@
 import { prod, subscript } from '@genshin-optimizer/pando/engine'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
-import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import dm from '@genshin-optimizer/zzz/stats/wengine/BlazingLaurel'
 import {
   allBoolConditionals,
   allNumConditionals,
@@ -17,7 +17,6 @@ import {
 } from '../util'
 
 const key: WengineKey = 'BlazingLaurel'
-const dm = mappedStats.wengine[key]
 const { phase } = own.wengine
 
 const { quickOrPerfectAssistUsed } = allBoolConditionals(key)

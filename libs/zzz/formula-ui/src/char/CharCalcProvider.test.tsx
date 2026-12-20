@@ -15,7 +15,8 @@ import {
   useCharacter,
   useTeam,
 } from '@genshin-optimizer/zzz/db-ui'
-import { enemy, own, Remielle } from '@genshin-optimizer/zzz/formula'
+import { enemy, own } from '@genshin-optimizer/zzz/formula'
+import * as Remielle from '@genshin-optimizer/zzz/formula/meta/char/Remielle'
 import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { allStats } from '@genshin-optimizer/zzz/stats'

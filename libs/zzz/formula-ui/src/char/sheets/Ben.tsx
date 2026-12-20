@@ -1,5 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { Ben } from '@genshin-optimizer/zzz/formula'
+import * as Ben from '@genshin-optimizer/zzz/formula/meta/char/Ben'
+import dm from '@genshin-optimizer/zzz/stats/char/Ben'
 import { st, trans } from '../../util'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
@@ -9,7 +10,7 @@ const cond = Ben.conditionals
 const buff = Ben.buffs
 const formula = Ben.formulas
 
-const sheet = createBaseSheet(key, {
+const sheet = createBaseSheet(key, dm, {
   perSkillAbility: {
     special: {
       SpecialAttackFiscalFist: [

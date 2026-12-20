@@ -1,5 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { Claret } from '@genshin-optimizer/zzz/formula'
+import * as Claret from '@genshin-optimizer/zzz/formula/meta/char/Claret'
+import dm from '@genshin-optimizer/zzz/stats/char/Claret'
 import { trans } from '../../util'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
@@ -8,7 +9,7 @@ const [, ch] = trans('char', key)
 const cond = Claret.conditionals
 const buff = Claret.buffs
 
-const sheet = createBaseSheet(key, {
+const sheet = createBaseSheet(key, dm, {
   core: [
     {
       type: 'fields',

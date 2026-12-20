@@ -1,5 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { getCharStat } from '../../../char'
+import team from '../team/Rina'
 
 const key: CharacterKey = 'Rina'
 const data_gen = getCharStat(key)
@@ -48,7 +49,7 @@ const dm = {
     max_pen_: data_gen.coreParams[2][0],
   },
   ability: {
-    shocked_duration: data_gen.abilityParams[0],
+    ...team.ability,
     electric_dmg_: data_gen.abilityParams[1],
   },
   m1: {
