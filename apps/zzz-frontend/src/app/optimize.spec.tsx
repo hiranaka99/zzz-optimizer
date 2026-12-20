@@ -61,7 +61,22 @@ it('opens the target picker from the keyboard and returns to the saved target on
 // Hit labels and order from char_Anby_gen.json, basic.BasicAttackTurboVolt.params.
 it('searches by ability and saves the exact hit chosen with the arrow keys', async () => {
   const { database } = setupAnby({})
-  await renderOptimize(database)
+  const rendered = new Set<string>()
+  await renderOptimize(database, true, {
+    ...theme,
+    components: {
+      ...theme.components,
+      MuiListItemButton: {
+        styleOverrides: {
+          root: ({ ownerState }) => {
+            if (ownerState.role === 'option' && ownerState.id)
+              rendered.add(ownerState.id)
+            return {}
+          },
+        },
+      },
+    },
+  })
   const trigger = screen.getByRole('button', {
     name: 'Select an optimization target',
   })
@@ -72,7 +87,10 @@ it('searches by ability and saves the exact hit chosen with the arrow keys', asy
   fireEvent.change(search, { target: { value: 'turbo volt' } })
   const hits = within(screen.getByRole('listbox')).getAllByRole('option')
   expect(hits).toHaveLength(4)
+  expect(rendered.has(hits[2].id)).toBe(true)
+  rendered.clear()
   fireEvent.keyDown(search, { key: 'ArrowDown' })
+  expect(rendered).toEqual(new Set([hits[0].id, hits[1].id]))
   fireEvent.keyDown(search, { key: 'ArrowDown' })
   fireEvent.keyDown(search, { key: 'ArrowUp' })
   expect(search.getAttribute('aria-activedescendant')).toBe(hits[1].id)
@@ -237,7 +255,11 @@ it('ranks both sheet scores for Jane selected in Optimize and hides them when sh
   expect(screen.getByRole('status').textContent).toMatch(
     /Jane.*different levels/
   )
-  expect(screen.queryByText(estimate)).toBeNull()
+  // The hidden Setup sheet holds its last visible values until reactivated.
+  expect(screen.queryByRole('note')).toBeNull()
+  fireEvent.click(screen.getByRole('tab', { name: 'Setup' }))
+  expect(screen.queryByRole('note')).toBeNull()
+  await openBuildsTab(screen.getByRole('tab', { name: 'Optimize & Builds' }))
   expect(screen.queryByText(/Build [12]:/)).toBeNull()
   act(() => {
     reopened.chars.set('Jane', { level: 60 })
@@ -602,6 +624,43 @@ it('announces the Aftershock selection when toggling a damage target', async () 
   expect(aftershock(false)).toBeTruthy()
 })
 
+it('keeps Optimize filters idle during character selection, target changes and hidden edits', async () => {
+  const { database, configId } = setupAnby({})
+  const filter = vi.fn()
+  await renderOptimize(database, true, {
+    ...theme,
+    components: {
+      ...theme.components,
+      MuiButton: {
+        styleOverrides: {
+          root: ({ ownerState }) => {
+            if (ownerState.children === 'Optimize W-Engine') filter()
+            return {}
+          },
+        },
+      },
+    },
+  })
+  expect(filter).toHaveBeenCalled()
+  filter.mockClear()
+  fireEvent.click(screen.getByRole('button', { name: 'Anby' }))
+  const dialog = within(await screen.findByRole('dialog'))
+  fireEvent.click(dialog.getByRole('button', { name: 'Close' }))
+  expect(filter).not.toHaveBeenCalled()
+  act(() => targetTurboVolt(database))
+  expect(filter).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('tab', { name: 'Setup' }))
+  filter.mockClear()
+  act(() => {
+    database.optConfigs.set(configId, { optWengine: true })
+  })
+  expect(filter).not.toHaveBeenCalled()
+  await openBuildsTab(screen.getByRole('tab', { name: 'Optimize & Builds' }))
+  expect(
+    screen.getByRole('button', { name: 'Optimize W-Engine', pressed: true })
+  ).toBeTruthy()
+}, 20000)
+
 it('keeps the selected tab readable when switching from Setup to Builds', async () => {
   const { database } = setupAnby({})
   await renderOptimize(database, false)
@@ -836,6 +895,34 @@ it('enables W-Engine filters with optimization and preserves the selected option
   await act(async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close' }))
   })
+}, 30000)
+
+it('shows owned and conditional-active W-Engines until all sheets are requested', async () => {
+  const { database } = setupAnby({ optWengine: true })
+  database.wengines.new(initialWengine('DemaraBatteryMarkII'))
+  // SteamOven.ts registers the stacks conditional even for a preview.
+  database.teams.setFrameConditional(
+    'Anby',
+    0,
+    'SteamOven',
+    'stacks',
+    'Anby',
+    null,
+    1
+  )
+  await renderOptimize(database)
+  fireEvent.click(screen.getByRole('button', { name: 'W-Engine filters' }))
+  const modal = within(await screen.findByRole('dialog'))
+  await modal.findByText('Demara Battery Mark II', {}, { timeout: 20000 })
+  expect(modal.getByText('Steam Oven')).toBeTruthy()
+  expect(modal.queryByText('Hellfire Gears')).toBeNull()
+  fireEvent.click(modal.getByRole('button', { name: 'Show all W-Engines' }))
+  await modal.findByText('Hellfire Gears', {}, { timeout: 20000 })
+  fireEvent.click(
+    modal.getByRole('button', { name: 'Show relevant W-Engines' })
+  )
+  expect(modal.queryByText('Hellfire Gears')).toBeNull()
+  expect(modal.getByText('Steam Oven')).toBeTruthy()
 }, 30000)
 
 it('keeps W-Engine cards stable when eligibility is unchanged and updates counts for newly eligible copies', async () => {

@@ -50,7 +50,7 @@ export function CharStatsDisplay() {
             <CatalogFieldRow
               key={`${row.entry.sheet}:${row.entry.name}`}
               row={row}
-              optRef={optRef}
+              optRef={sameFormula(optRef, row.entry) ? optRef : undefined}
             />
           )}
         />
@@ -105,7 +105,7 @@ const CatalogFieldRow = memo(function CatalogFieldRow({
 
   const sampleTag = displayed[0]?.tag
   const tagQStatKey = sampleTag ? statKeyFromListingTag(sampleTag) : ''
-  const isOpt = sameFormula(optRef, entry)
+  const isOpt = !!optRef
   const fieldRefs = useMemo(
     () => displayed.map(({ dim, tag }) => ({ label: dimLabel(dim), ref: tag })),
     [displayed]

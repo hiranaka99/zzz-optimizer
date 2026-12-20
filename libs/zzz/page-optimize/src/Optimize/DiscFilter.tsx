@@ -17,7 +17,7 @@ import { StatDisplay } from '@genshin-optimizer/zzz/ui'
 import { CardContent, Stack, Typography } from '@mui/material'
 import { Box } from '@mui/system'
 import { visuallyHidden } from '@mui/utils'
-import { type RefObject, useContext } from 'react'
+import { memo, type RefObject, useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActiveDiscFilters } from './ActiveFilters'
 import { DiscLevelFilter } from './DiscLevelFilter'
@@ -27,7 +27,7 @@ import {
   EquipmentFilterToggle,
 } from './EquipmentFilterControls'
 
-export function DiscFilter({
+export const DiscFilter = memo(function DiscFilter({
   discsBySlot,
   opener,
 }: {
@@ -86,7 +86,7 @@ export function DiscFilter({
       </CardContent>
     </CardThemed>
   )
-}
+})
 function DiscTypo({
   discsBySlot,
   slotKey,

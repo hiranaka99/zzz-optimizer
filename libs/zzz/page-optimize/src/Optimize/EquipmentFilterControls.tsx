@@ -1,5 +1,6 @@
 import { useBoolState } from '@genshin-optimizer/common/react-util'
 import { CardThemed, ModalWrapper } from '@genshin-optimizer/common/ui'
+import type { Team } from '@genshin-optimizer/zzz/db'
 import CheckBoxIcon from '@mui/icons-material/CheckBox'
 import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank'
 import CloseIcon from '@mui/icons-material/Close'
@@ -18,6 +19,9 @@ import { type ReactNode, type Ref, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 
 const focusRing = { outline: '2px solid white', outlineOffset: -3 }
+
+export const filterConditionals = (team?: Team) =>
+  team?.frames[0]?.conditionals ?? []
 
 export function EquipmentFilterDialog({
   opener,

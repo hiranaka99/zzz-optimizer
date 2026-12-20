@@ -1,5 +1,5 @@
 import { Box } from '@mui/material'
-import type { Ref } from 'react'
+import { memo, type Ref } from 'react'
 import { AfterShockOverlayToggle } from './AfterShockOverlayToggle'
 import { AttributeOverlaySelector } from './AttributeOverlaySelector'
 import { CritModeSelector } from './CritModeSelector'
@@ -10,7 +10,7 @@ import { SpecificDmgTypeSelector } from './SpecificDmgTypeSelector'
 export type { OptTargetHandle } from './OptSelector'
 
 /** Optimization target controls; lives in the page context bar. */
-export function OptTargetRow({
+export const OptTargetRow = memo(function OptTargetRow({
   targetRef,
 }: {
   targetRef?: Ref<OptTargetHandle>
@@ -34,4 +34,4 @@ export function OptTargetRow({
       <CritModeSelector />
     </Box>
   )
-}
+})

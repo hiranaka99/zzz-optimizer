@@ -1,14 +1,15 @@
 import { useDataManagerValues } from '@genshin-optimizer/common/database-ui'
 import { CardThemed, SqBadge } from '@genshin-optimizer/common/ui'
-import { objKeyMap, stableArr } from '@genshin-optimizer/common/util'
+import { objKeyMap } from '@genshin-optimizer/common/util'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import { allSpecialtyKeys, allWengineKeys } from '@genshin-optimizer/zzz/consts'
-import type { ICachedWengine, TeamConditional } from '@genshin-optimizer/zzz/db'
+import type { ICachedWengine } from '@genshin-optimizer/zzz/db'
 import {
   OptConfigContext,
   useCharacterContext,
   useDatabaseContext,
   useTeam,
+  useTeamSlice,
 } from '@genshin-optimizer/zzz/db-ui'
 import {
   CharCalcMockCountProvider,
@@ -17,18 +18,33 @@ import {
 import { getWengineStat } from '@genshin-optimizer/zzz/stats/wengine'
 import { WengineToggle } from '@genshin-optimizer/zzz/ui'
 import type { IWengine } from '@genshin-optimizer/zzz/zood'
-import { CardContent, Grid, Skeleton, Stack, Typography } from '@mui/material'
+import {
+  Button,
+  CardContent,
+  Grid,
+  Skeleton,
+  Stack,
+  Typography,
+} from '@mui/material'
 import { Box } from '@mui/system'
-import { memo, type RefObject, Suspense, useContext, useMemo } from 'react'
+import {
+  memo,
+  type RefObject,
+  Suspense,
+  useContext,
+  useMemo,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActiveWengineFilters } from './ActiveFilters'
 import {
   EquipmentFilterDialog,
   EquipmentFilterToggle,
+  filterConditionals,
 } from './EquipmentFilterControls'
 import { useFilterValue } from './useFilterValue'
 import { WengineLevelFilter } from './WengineLevelFilter'
-export function WengineFilter({
+export const WengineFilter = memo(function WengineFilter({
   wengines,
   opener,
   disabled,
@@ -99,7 +115,7 @@ export function WengineFilter({
       </CardContent>
     </CardThemed>
   )
-}
+})
 
 function SpecialtySelector() {
   const { database } = useDatabaseContext()
@@ -161,8 +177,10 @@ function WengineCondSelector({ wengines }: { wengines: ICachedWengine[] }) {
   const { t } = useTranslation('page_optimize')
   const character = useCharacterContext()
   const team = useTeam(character?.key)
-  const conditionals =
-    team?.frames[0]?.conditionals ?? stableArr<TeamConditional>()
+  const conditionals = useTeamSlice(team, filterConditionals)
+  const { database } = useDatabaseContext()
+  const owned = useDataManagerValues(database.wengines)
+  const [showAll, setShowAll] = useState(false)
   const { optConfig } = useContext(OptConfigContext)
   const wEngineTypes = useFilterValue(optConfig.wEngineTypes)
   const counts = useMemo(() => {
@@ -170,18 +188,31 @@ function WengineCondSelector({ wengines }: { wengines: ICachedWengine[] }) {
     for (const { key } of wengines) counts[key]++
     return counts
   }, [wengines])
-  const wengineKeys = useMemo(
-    () =>
-      wEngineTypes.length
-        ? allWengineKeys.filter((d) =>
-            wEngineTypes.includes(getWengineStat(d).type)
-          )
-        : allWengineKeys,
-    [wEngineTypes]
+  // Counts reflect eligibility, but keep owned sheets editable even at zero.
+  const wengineKeys = useFilterValue(
+    useMemo(() => {
+      const relevant = new Set<string>(owned.map(({ key }) => key))
+      for (const { sheet } of conditionals) relevant.add(sheet)
+      return allWengineKeys.filter(
+        (key) =>
+          (showAll || relevant.has(key)) &&
+          (!wEngineTypes.length ||
+            wEngineTypes.includes(getWengineStat(key).type))
+      )
+    }, [owned, conditionals, wEngineTypes, showAll])
   )
   return (
     <Box>
-      <Typography variant="h6">{t('wengineCond')}</Typography>
+      <Box
+        sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}
+      >
+        <Typography component="h3" variant="h6" sx={{ flexGrow: 1 }}>
+          {t('wengineCond')}
+        </Typography>
+        <Button sx={{ minHeight: 44 }} onClick={() => setShowAll((v) => !v)}>
+          {t(showAll ? 'showRelevantWengines' : 'showAllWengines')}
+        </Button>
+      </Box>
       <Typography>{t('wenginePreview')}</Typography>
       {character && (
         <CharCalcMockCountProvider
