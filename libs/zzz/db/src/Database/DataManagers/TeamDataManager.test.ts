@@ -4,6 +4,7 @@ import {
 } from '@genshin-optimizer/common/database'
 import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
 import { isGenericDmgInstName, toTag } from '@genshin-optimizer/zzz/formula'
+import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import { allStats } from '@genshin-optimizer/zzz/stats'
 import { ZzzDatabase } from '../Database'
 
@@ -14,7 +15,7 @@ describe('TeamDataManager', () => {
 
   beforeEach(() => {
     const dbStorage = createTestDBStorage('zzz')
-    database = new ZzzDatabase(1, dbStorage)
+    database = new ZzzDatabase(1, dbStorage, validation)
     teams = database.teams
   })
 
@@ -64,7 +65,7 @@ describe('TeamDataManager', () => {
       teammates: [{ characterKey: 'Velina' }, { characterKey: 'Piper' }],
       frames: [{ conditionals: [windswept] }],
     })
-    const reload = () => new ZzzDatabase(1, storage).teams
+    const reload = () => new ZzzDatabase(1, storage, validation).teams
     // An older team has no Contaminated row, which reads as None.
     expect(reload().get('Velina')?.frames[0].conditionals).toEqual([windswept])
 
@@ -106,7 +107,7 @@ describe('TeamDataManager', () => {
       condKey,
       condValue,
     })
-    const reload = () => new ZzzDatabase(1, storage).teams
+    const reload = () => new ZzzDatabase(1, storage, validation).teams
     for (const value of [0, 1]) {
       const conditionals = [
         selection('phaseFlow', value),
@@ -168,7 +169,7 @@ describe('TeamDataManager', () => {
         teammates: [key, ...mates].map((characterKey) => ({ characterKey })),
         frames,
       })
-      return new ZzzDatabase(1, storage).teams.get(key)
+      return new ZzzDatabase(1, storage, validation).teams.get(key)
     }
 
     it('keeps a saved full-store target through reload and squad reordering', () => {
@@ -356,7 +357,9 @@ describe('TeamDataManager', () => {
           { ...settings, ref: legacy },
         ],
       })
-      const loaded = new ZzzDatabase(1, storage).teams
+      const restored = new ZzzDatabase(1, storage)
+      restored.enableFormulaValidation(validation)
+      const loaded = restored.teams
       const expected = [
         { ...settings, ref: { ...sharp, ...overlays } },
         { ...settings, ref: sharp },
@@ -367,7 +370,7 @@ describe('TeamDataManager', () => {
         frames: expected,
       })
       expect(
-        new ZzzDatabase(1, storage).teams.get(sheet)?.frames
+        new ZzzDatabase(1, storage, validation).teams.get(sheet)?.frames
       ).toMatchObject(expected)
     }
   )

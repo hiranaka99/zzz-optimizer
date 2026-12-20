@@ -11,7 +11,7 @@ import {
   missingPromeiaConversion,
   own,
 } from '@genshin-optimizer/zzz/formula'
-import { allStats } from '@genshin-optimizer/zzz/stats'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { Box, Select } from '@mui/material'
 import { useContext } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -37,7 +37,9 @@ export function AriaAbloomStatus() {
     t(`charNames_gen:${key}`, { defaultValue: key })
   const removed =
     saved && !source
-      ? allCharacterKeys.find((key) => Number(allStats.char[key].id) === saved)
+      ? allCharacterKeys.find(
+          (key) => Number(getCharacterMeta(key).id) === saved
+        )
       : undefined
   const missingName = removed ? agentName(removed) : String(saved)
   const warnings = []

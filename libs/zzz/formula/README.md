@@ -14,7 +14,9 @@ Run `nx generate @genshin-optimizer/zzz/formula:gen-all-sheets` to generate all 
 
 ## Restoring saved teams
 
-Import runtime helpers from `@genshin-optimizer/zzz/formula/validation` when restoring saved teams. This keeps the target catalog and conditionals available before the user opens Optimize. The calculator, formula listings and buffs load with the screens that use them.
+Cold database hydration uses `@genshin-optimizer/zzz/formula/persistence` to check saved data without loading the formula catalog. Characters and Optimize mount `ValidatedTeams` to apply `@genshin-optimizer/zzz/formula/validation` to the current slot before calculators read it. This repairs team targets, conditionals and generated build targets once and enables catalog validation for subsequent edits. Outside React, pass the validation module to `database.enableFormulaValidation` or as the third constructor argument when the catalog is already available.
+
+Import `teamToSolverFrames` from `@genshin-optimizer/zzz/db/solver-frames` when converting validated frames to solver tags. This helper needs the full catalog.
 
 Run `node tools/scripts/measure-startup.mjs --check` from the repository root to verify the production graph. The script follows static imports and counts each JavaScript chunk once. To compare with an earlier revision, run the same script there without `--check`.
 

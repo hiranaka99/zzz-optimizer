@@ -6,7 +6,7 @@ import {
   useDatabaseContext,
   useTeam,
 } from '@genshin-optimizer/zzz/db-ui'
-import { getCharStat } from '@genshin-optimizer/zzz/stats'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { Box, MenuItem } from '@mui/material'
 
 // TODO: translation
@@ -30,7 +30,7 @@ export function CritModeSelector() {
     >
       {critModeKeys
         .filter((k) =>
-          getCharStat(character.key).specialty === 'armorer'
+          getCharacterMeta(character.key).specialty === 'armorer'
             ? true
             : k !== 'doubleCrit'
         )

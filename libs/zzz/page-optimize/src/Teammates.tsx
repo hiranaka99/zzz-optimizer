@@ -34,7 +34,7 @@ import {
   tagToTagField,
   useTeammateBuffDisplayData,
 } from '@genshin-optimizer/zzz/formula-ui'
-import { allStats, getCharStat } from '@genshin-optimizer/zzz/stats'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { ElementIcon } from '@genshin-optimizer/zzz/svgicons'
 import {
   CharacterName,
@@ -120,7 +120,9 @@ function TeammateSlotColumn({
     >
       <Button
         fullWidth
-        color={(teammateKey && getCharStat(teammateKey).attribute) || undefined}
+        color={
+          (teammateKey && getCharacterMeta(teammateKey).attribute) || undefined
+        }
         onClick={onPick}
       >
         {(teammateKey && <CharacterName characterKey={teammateKey} />) ||
@@ -165,7 +167,7 @@ function TeammateProfileCard({ teammateKey }: { teammateKey: CharacterKey }) {
         <Grid size={1}>
           <TeammateIconCard>
             <ElementIcon
-              ele={getCharStat(teammateKey)?.attribute}
+              ele={getCharacterMeta(teammateKey)?.attribute}
               iconProps={{ sx: { width: '2.5em', height: '2.5em' } }}
             />
           </TeammateIconCard>
@@ -362,7 +364,7 @@ function TeammateIconCard({ children }: { children?: React.ReactNode }) {
 }
 
 function teammateProfileIcons(charKey: CharacterKey) {
-  const { specialty, faction } = allStats.char[charKey] ?? {}
+  const { specialty, faction } = getCharacterMeta(charKey) ?? {}
   return [
     characterAsset(charKey, 'interknot'),
     specialtyDefIcon(specialty),

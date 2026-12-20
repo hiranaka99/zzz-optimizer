@@ -22,7 +22,7 @@ import {
   milestoneMaxLevel,
 } from '@genshin-optimizer/zzz/consts'
 import { useCharacter } from '@genshin-optimizer/zzz/db-ui'
-import { getCharStat } from '@genshin-optimizer/zzz/stats'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { ElementIcon } from '@genshin-optimizer/zzz/svgicons'
 import Block from '@mui/icons-material/Block'
 import {
@@ -304,7 +304,7 @@ function SelectionCard({
   const theme = useTheme()
   const character = useCharacter(characterKey)
   const { rarity, attribute, faction, specialty } = characterKey
-    ? getCharStat(characterKey)
+    ? getCharacterMeta(characterKey)
     : {}
   const { level = 1, promotion = 0, mindscape = 0 } = character ?? {}
   const selectorBackgroundColor = attribute

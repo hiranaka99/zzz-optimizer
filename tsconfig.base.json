@@ -53,6 +53,9 @@
       "@genshin-optimizer/game-opt/engine": [
         "./libs/game-opt/engine/src/index.ts"
       ],
+      "@genshin-optimizer/game-opt/engine/conditional-value": [
+        "./libs/game-opt/engine/src/util.ts"
+      ],
       "@genshin-optimizer/game-opt/formula": [
         "./libs/game-opt/formula/src/index.ts"
       ],
@@ -82,11 +85,17 @@
       ],
       "@genshin-optimizer/zzz/consts": ["./libs/zzz/consts/src/index.ts"],
       "@genshin-optimizer/zzz/db": ["./libs/zzz/db/src/index.ts"],
+      "@genshin-optimizer/zzz/db/solver-frames": [
+        "./libs/zzz/db/src/Database/teamToSolverFrames.ts"
+      ],
       "@genshin-optimizer/zzz/db/liveImport/examples/*": [
         "./libs/zzz/db/src/lib/liveImport/examples/*"
       ],
       "@genshin-optimizer/zzz/db/devData": ["./libs/zzz/db/src/devData.ts"],
       "@genshin-optimizer/zzz/db-ui": ["./libs/zzz/db-ui/src/index.ts"],
+      "@genshin-optimizer/zzz/db-ui/validated-teams": [
+        "./libs/zzz/db-ui/src/ValidatedTeams.tsx"
+      ],
       "@genshin-optimizer/zzz/disc-scanner": [
         "./libs/zzz/disc-scanner/src/index.ts"
       ],
@@ -95,6 +104,9 @@
         "./libs/zzz/dm-localization/src/index.ts"
       ],
       "@genshin-optimizer/zzz/formula": ["./libs/zzz/formula/src/index.ts"],
+      "@genshin-optimizer/zzz/formula/persistence": [
+        "./libs/zzz/formula/src/persistence.ts"
+      ],
       "@genshin-optimizer/zzz/formula/validation": [
         "./libs/zzz/formula/src/validation.ts"
       ],
@@ -133,6 +145,9 @@
       "@genshin-optimizer/zzz/schema": ["./libs/zzz/schema/src/index.ts"],
       "@genshin-optimizer/zzz/solver": ["./libs/zzz/solver/src/index.ts"],
       "@genshin-optimizer/zzz/stats": ["./libs/zzz/stats/src/index.ts"],
+      "@genshin-optimizer/zzz/stats/character-meta": [
+        "./libs/zzz/stats/src/characterMeta.ts"
+      ],
       "@genshin-optimizer/zzz/stats/wengine": [
         "./libs/zzz/stats/src/wengine.ts"
       ],
