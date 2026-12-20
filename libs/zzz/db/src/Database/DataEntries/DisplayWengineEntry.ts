@@ -38,12 +38,13 @@ export class DisplayWengineEntry extends DataEntry<
   IDisplayWengine,
   IDisplayWengine
 > {
-  constructor(database: ZzzDatabase) {
+  constructor(database: ZzzDatabase, initial?: IDisplayWengine) {
     super(
       database,
       'display_wengine',
       () => displayWengineSchema.parse({}),
-      'display_wengine'
+      'display_wengine',
+      initial
     )
   }
   override validate(obj: unknown): IDisplayWengine | undefined {

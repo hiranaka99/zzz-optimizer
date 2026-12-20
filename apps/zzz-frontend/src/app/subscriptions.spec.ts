@@ -1,11 +1,47 @@
 import { SandboxStorage } from '@genshin-optimizer/common/database'
 import {
   useDataEntryBase,
+  useDataManagerEntries,
+  useDataManagerKeys,
   useDataManagerSize,
+  useDataManagerValues,
 } from '@genshin-optimizer/common/database-ui'
 import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { act, renderHook } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
+
+it('observes complete collection snapshots after a bulk load and clear', () => {
+  const db = new ZzzDatabase(1, new SandboxStorage())
+  const { wengines } = db
+  const { result } = renderHook(() => ({
+    keys: useDataManagerKeys(wengines),
+    values: useDataManagerValues(wengines),
+    entries: useDataManagerEntries(wengines),
+  }))
+  const snapshots: number[] = []
+  wengines.followStore(() => snapshots.push(wengines.values.length))
+  const engine = initialWengine('DemaraBatteryMarkII')
+  act(() => {
+    db.importZOOD(
+      {
+        ...db.exportZOOD(),
+        wengines: [
+          { ...engine, id: 'zzz_wengine_1' },
+          { ...engine, id: 'zzz_wengine_2', lock: true },
+        ],
+      },
+      false,
+      false
+    )
+  })
+  const loaded = result.current
+  expect(loaded.keys).toEqual(['zzz_wengine_1', 'zzz_wengine_2'])
+  expect(loaded.values.map((v) => v.lock)).toEqual([false, true])
+  act(() => db.clear())
+  expect(result.current).toEqual({ keys: [], values: [], entries: [] })
+  expect(loaded.entries).toHaveLength(2)
+  expect(snapshots).toEqual([2, 0])
+})
 
 it('tracks hydrated inventory counts through edits and clears without listing keys', () => {
   const storage = new SandboxStorage()

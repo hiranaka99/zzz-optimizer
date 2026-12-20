@@ -21,6 +21,7 @@ import {
   statKeyTextMap,
 } from '@genshin-optimizer/zzz/consts'
 import { z } from 'zod'
+import { boundedNumber, isRecord } from './record'
 
 export const substatSchema = z.object({
   key: zodEnumWithDefault([...allDiscSubStatKeys, ''] as const, ''),
@@ -93,14 +94,6 @@ const mainStatKey = enumParser(allDiscMainStatKeys, allDiscMainStatKeys[0])
 const location = enumParser(allLocationKeys, '')
 const substatKey = enumParser(allDiscSubStatKeys, '')
 
-function bounded(value: unknown, max: number) {
-  return typeof value === 'number' && value >= 0 && value <= max ? value : 0
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
 function parseSubstatArray(input: unknown): ISubstat[] {
   if (!Array.isArray(input)) return []
   const stats: ISubstat[] = []
@@ -109,7 +102,7 @@ function parseSubstatArray(input: unknown): ISubstat[] {
     if (!isRecord(row)) return []
     stats.push({
       key: substatKey(row['key']),
-      upgrades: bounded(row['upgrades'], 6),
+      upgrades: boundedNumber(row['upgrades'], 0, 6),
     })
   }
   return stats
@@ -121,7 +114,7 @@ export function parseDisc(obj: unknown): IDisc | undefined {
   return {
     setKey: setKey(obj['setKey']),
     slotKey: slotKey(obj['slotKey']),
-    level: bounded(obj['level'], 15),
+    level: boundedNumber(obj['level'], 0, 15),
     rarity: rarity(obj['rarity']),
     mainStatKey: mainStatKey(obj['mainStatKey']),
     substats: parseSubstatArray(obj['substats']),
@@ -135,10 +128,110 @@ export function validateDisc(
   obj: unknown,
   allowZeroSub = false
 ): IDisc | undefined {
-  const data = parseDisc(obj)
-  if (!data) return undefined
+  return readDisc(obj, allowZeroSub)?.disc
+}
 
-  return applyDiscRules(data, allowZeroSub)
+/** Stored JSON must match byte for byte for optimistic equipment commits. */
+export function parseStoredDisc(raw: string) {
+  let obj: unknown
+  try {
+    obj = JSON.parse(raw)
+  } catch {
+    return undefined
+  }
+  return readDisc(obj, false, raw)
+}
+
+function readDisc(obj: unknown, allowZeroSub: boolean, raw?: string) {
+  if (!isRecord(obj)) return undefined
+  const set = setKey(obj['setKey'])
+  const slot = slotKey(obj['slotKey'])
+  const rank = rarity(obj['rarity'])
+  const level = boundedNumber(obj['level'], 0, discMaxLevel[rank])
+  const allowed = discSlotToMainStatKeys[slot]
+  const requested = mainStatKey(obj['mainStatKey'])
+  const main = allowed.includes(requested) ? requested : allowed[0]
+  const owner = location(obj['location'])
+  const lock = obj['lock'] === true
+  const trash = obj['trash'] === true
+
+  // All strings here are enum keys without JSON escapes. Compare tokens as
+  // we go, including key order, whitespace and numeric spelling, without
+  // constructing a second copy of the serialized disc.
+  let offset = 0
+  function match(token: string) {
+    if (raw === undefined) return
+    if (raw.startsWith(token, offset)) offset += token.length
+    else raw = undefined
+  }
+  if (raw !== undefined) {
+    match('{"setKey":"')
+    match(set)
+    match('","rarity":"')
+    match(rank)
+    match('","level":')
+    match(String(level))
+    match(',"slotKey":"')
+    match(slot)
+    match('","mainStatKey":"')
+    match(main)
+    match('","substats":[')
+  }
+  const rows = obj['substats']
+  // Only storage reads own the JSON.parse result. Compact those rows in
+  // place and retain each canonical substat. Imports must stay isolated.
+  const substats: ISubstat[] =
+    raw !== undefined && Array.isArray(rows) ? rows : []
+  let count = 0
+  let conflict = false
+  if (Array.isArray(rows)) {
+    for (const row of rows) {
+      // A malformed element resets the entire array, including conflicts.
+      if (!isRecord(row)) {
+        count = 0
+        conflict = false
+        raw = undefined
+        break
+      }
+      const key = substatKey(row['key'])
+      const upgrades = boundedNumber(row['upgrades'], 0, 6)
+      if (!key || (!allowZeroSub && !upgrades)) continue
+      if (key === main) conflict = true
+      if (raw !== undefined) {
+        match(count ? ',{"key":"' : '{"key":"')
+        match(key)
+        match('","upgrades":')
+        match(String(upgrades))
+        match('}')
+      }
+      substats[count++] =
+        raw === undefined ? { key, upgrades } : (row as ISubstat)
+    }
+  }
+  if (conflict) return undefined
+  substats.length = count
+  if (raw !== undefined) {
+    match('],"location":"')
+    match(owner)
+    match('","lock":')
+    match(String(lock))
+    match(',"trash":')
+    match(String(trash))
+    match('}')
+  }
+  if (offset === raw?.length) return { disc: obj as IDisc, repaired: false }
+  const disc: IDisc = {
+    setKey: set,
+    rarity: rank,
+    level,
+    slotKey: slot,
+    mainStatKey: main,
+    substats,
+    location: owner,
+    lock,
+    trash,
+  }
+  return { disc, repaired: true }
 }
 
 const discValidationBaseSchema = z.object({

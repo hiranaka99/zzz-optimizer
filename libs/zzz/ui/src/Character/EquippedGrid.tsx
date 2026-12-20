@@ -127,9 +127,7 @@ export function EquippedGrid({
                         }
                         onEdit={() => onEditDisc(disc.id)}
                         onLockToggle={() =>
-                          database.discs.set(disc.id, ({ lock }) => ({
-                            lock: !lock,
-                          }))
+                          database.discs.set(disc.id, { lock: !disc.lock })
                         }
                       />
                     ) : (
