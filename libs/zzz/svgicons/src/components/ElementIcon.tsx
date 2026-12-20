@@ -18,22 +18,27 @@ export function ElementIcon({
   ele: AttributeKey | 'frost'
   iconProps?: SvgIconProps
 }) {
+  const Icon = getElementIcon(ele)
+  return Icon ? <Icon {...iconProps} /> : null
+}
+
+export function getElementIcon(ele: AttributeKey | 'frost') {
   switch (ele) {
     case 'fire':
-      return <FireIcon {...iconProps} />
+      return FireIcon
     case 'ice':
-      return <IceIcon {...iconProps} />
+      return IceIcon
     case 'electric':
-      return <ElectricIcon {...iconProps} />
+      return ElectricIcon
     case 'frost':
-      return <FrostIcon {...iconProps} />
+      return FrostIcon
     case 'physical':
-      return <PhysicalIcon {...iconProps} />
+      return PhysicalIcon
     case 'ether':
-      return <EtherIcon {...iconProps} />
+      return EtherIcon
     case 'wind':
-      return <WindIcon {...iconProps} />
+      return WindIcon
     case 'lumiflux':
-      return <LumifluxIcon {...iconProps} />
+      return LumifluxIcon
   }
 }

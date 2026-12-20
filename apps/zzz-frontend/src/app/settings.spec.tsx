@@ -94,6 +94,13 @@ it('confirms an upload without rewriting unchanged equipment or repeating its ba
   const removals = vi.spyOn(Storage.prototype, 'removeItem')
   const reads = vi.spyOn(Storage.prototype, 'getItem')
   fireEvent.click(button)
+  expect(writes).not.toHaveBeenCalledWith(
+    'zzz_extraDatabase_1',
+    expect.anything()
+  )
+  await waitFor(() =>
+    expect(storage.get('zzz_dbMeta').name).toBe('Updated slot')
+  )
   window.dispatchEvent(new Event('pagehide'))
   view.unmount()
   expect(reads).not.toHaveBeenCalledWith('zzz_extraDatabase_1')
@@ -172,7 +179,7 @@ it('downloads a multi-megabyte JSON Blob and restores every disc', {
       trash: false,
     })
   }
-  source.toExtraLocalDB()
+  await source.toExtraLocalDB()
   settings()
   const createObjectURL = vi.fn((_blob: Blob) => 'blob:backup')
   const revokeObjectURL = vi.fn()
@@ -223,24 +230,51 @@ function settings() {
   )
 }
 
-it('flushes the live backup on Settings access and opens only the inactive slot being renamed', () => {
+it('retains a pending inactive rename while switching between two other slots', async () => {
+  const saved = new ZzzDatabase(2, new SandboxStorage())
+  saved.dbMeta.set({ name: 'Before' })
+  await saved.toExtraLocalDB()
+  const view = settings()
+  const name = screen.getByDisplayValue('Before')
+  fireEvent.change(name, { target: { value: 'After' } })
+  fireEvent.blur(name)
+  fireEvent.click(screen.getAllByText('Swap')[1])
+  await waitFor(() =>
+    expect(localStorage.getItem('zzz_extraDatabaseSummary_2')).toContain(
+      'After'
+    )
+  )
+  view.unmount()
+  settings()
+  expect(screen.getByDisplayValue('After')).toBeTruthy()
+})
+
+it('leaves the live backup pending on Settings access and opens only the inactive slot being renamed', async () => {
   const active = new ZzzDatabase(1, new DBLocalStorage(localStorage))
   active.dbMeta.set({ name: 'Active' })
   for (const slot of [2, 3, 4] as const) {
     const db = new ZzzDatabase(slot, new SandboxStorage())
     db.dbMeta.set({ name: `Saved ${slot}` })
-    db.toExtraLocalDB()
+    await db.toExtraLocalDB()
   }
   const reads = vi.spyOn(Storage.prototype, 'getItem')
   const view = settings()
-  expect(localStorage.getItem('zzz_extraDatabase_1')).toBeTruthy()
+  expect(screen.getByDisplayValue('Active')).toBeTruthy()
+  expect(localStorage.getItem('zzz_extraDatabase_1')).toBeNull()
   const name = screen.getByDisplayValue('Saved 2')
+  const encode = vi.spyOn(window, 'btoa')
   expect(reads).not.toHaveBeenCalledWith('zzz_extraDatabase_2')
   fireEvent.change(name, { target: { value: 'Renamed' } })
   fireEvent.blur(name)
+  expect(encode).not.toHaveBeenCalled()
   expect(reads).toHaveBeenCalledWith('zzz_extraDatabase_2')
   expect(reads).not.toHaveBeenCalledWith('zzz_extraDatabase_3')
   expect(reads).not.toHaveBeenCalledWith('zzz_extraDatabase_4')
+  await waitFor(() =>
+    expect(localStorage.getItem('zzz_extraDatabaseSummary_2')).toContain(
+      'Renamed'
+    )
+  )
   view.unmount()
   settings()
   expect(screen.getByDisplayValue('Renamed')).toBeTruthy()

@@ -18,16 +18,25 @@ can tie. The coordinator retains the original ranges when narrowing a group
 could change how fixed multipliers are applied to each slot.
 
 Workers receive shared graphs on demand and can return work to idle peers.
+Initialization sends a table of distinct candidate lists per slot. Batches
+reference these lists by index, with split and donated subsets sent inline.
+Workers report a higher cutoff at the end of the current 16 ms slice.
+The coordinator throttles UI progress separately.
 Progress counts include skipped combinations. A successful search releases
 workers to a pool with a 30-second idle timeout. A failure or explicit
 termination discards them. Each new job starts with fresh search state.
 
 ## Evaluator changes
 
-Groups of up to 50 combinations use the interpreter. Larger groups compile
-loops and retain up to 64 evaluators per worker in least-recently-used order.
-The loops visit promising candidates and high-variance slots first. Both
-prefix bounds and final scores still add stats in the original slot order.
+Groups of up to 320 combinations use the interpreter. Larger groups compile
+loops and retain up to 256 evaluators per worker in least-recently-used order.
+Groups below 65,536 combinations use the original traversal order to share
+compiled loops. Larger groups visit promising candidates and high-variance
+slots first. Prefix bounds and scores may add integer stats in loop order
+when the sum of absolute contributions stays within the safe integer range.
+Other reads retain left-to-right addition in the original slot order.
+Deeply shared conditional expressions fall back to the interpreter when
+inlining their guarded branches would expand beyond 4,096 operations.
 A mixed-radix index encodes the original candidate ranks for breaking ties.
 The key in `evaluation.ts` describes graph edges, column layout and any
 value-dependent decisions in the generated code. When changing a bound,

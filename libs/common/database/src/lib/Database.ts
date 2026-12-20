@@ -20,5 +20,7 @@ export class Database {
     if (this.pending) this.pending.add(publish)
     else publish()
   }
-  toExtraLocalDB() {}
+  async toExtraLocalDB() {
+    return false
+  }
 }

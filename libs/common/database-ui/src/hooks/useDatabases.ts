@@ -35,7 +35,9 @@ export function useDatabases<DB extends Database>(
           index,
           new SandboxStorage(entries, storageType)
         )
-        if (!shallowCompareObj(snapshot, entries)) db.toExtraLocalDB()
+        if (!shallowCompareObj(snapshot, entries))
+          // A failed migration save leaves the original backup for a retry.
+          void db.toExtraLocalDB().catch(console.error)
         cached = db
         return db
       }

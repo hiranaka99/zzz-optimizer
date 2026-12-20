@@ -8,6 +8,7 @@ import {
   lookup,
   max,
   min,
+  type NumTagFree,
   prepareGroupedGraph,
   prod,
   read,
@@ -33,6 +34,48 @@ const y = read({ q: 'y' })
 
 const total = sum(x, y)
 
+test('a tiny group reuses shared values for each build beyond 256 combinations', () => {
+  let visits = 0
+  addCustomOperation('countTiny', {
+    range: ([r]) => r,
+    monotonicity: () => [{ inc: true, dec: false }],
+    calc: ([value]) => {
+      visits++
+      return value
+    },
+  })
+  const shared = custom('countTiny', x)
+  const slot = Array.from({ length: 300 }, (_, id) => ({ id, x: id }))
+  const cache = new Map<string, Evaluator>()
+  const { results } = evaluate([sum(shared, shared)], [0], [slot], 1, 0, cache)
+  expect(results).toEqual([{ ids: [299], value: 598 }])
+  expect(visits).toBe(300)
+  expect(cache.size).toBe(0)
+})
+
+test('a positive fraction and a negated filter need only the favorable endpoints', () => {
+  const score = prod(sumfrac(100, max(0, x)), prod(-1, y))
+  const bound = compileBound(score, 'upper', {
+    minimum: () => 0,
+    maximum: () => 10,
+  })!
+  const upper = new Function(bound.code + ';return upper')()
+  expect(upper(10, 2)).toBe((100 / 110) * -2)
+  expect(upper.length).toBe(2)
+  expect(bound.code.match(/\//g)).toHaveLength(1)
+  expect(bound.code.match(/\*/g)).toHaveLength(2)
+})
+
+test('a varying positive fraction keeps the higher rounded score at the lower numerator', () => {
+  const bound = compileBound(sumfrac(x, 0.118), 'upper', {
+    minimum: () => 1,
+  })!
+  const upper = new Function(bound.code + ';return upper')()
+  // The numerator one ULP above 1 rounds its quotient down by one ULP.
+  expect(upper(1 + Number.EPSILON)).toBeGreaterThanOrEqual(0.8944543828264759)
+  expect(bound.code.match(/\//g)).toHaveLength(1)
+})
+
 test('a possible NaN arm cannot force a surrounding threshold', () => {
   const score = cmpGE(cmpGE(x, 1, Number.NaN, 1), 0, 0, 100)
   const bound = compileBound(score, 'upper')!
@@ -49,14 +92,17 @@ test('a fractional index between valid integers can win at a cutoff', () => {
   for (const offset of [1, 0.5]) {
     const slots = [
       Array.from({ length: 8 }, (_, id) => ({ id, x: id % 2 ? 0 : 2 })),
-      Array.from({ length: 8 }, (_, id) => ({ id, y: [1, offset, 0][id % 3] })),
+      Array.from({ length: 48 }, (_, id) => ({
+        id,
+        y: [1, offset, 0][id % 3],
+      })),
     ]
     const ranges = slots.map(computeCndRanges)
     const graph = prepareGroupedGraph([score], slots, 'q', [50])
     const { results, skipped } = evaluate([score], [50], slots, 1, 50, cache)
     if (offset === 1) {
       expect(graph.upperBound(ranges)).toBeUndefined()
-      expect(skipped).toBe(64)
+      expect(skipped).toBe(384)
     } else {
       expect.soft(graph.upperBound(ranges)).toBeGreaterThanOrEqual(110)
       expect(results).toEqual([{ ids: [0, 1], value: 110 }])
@@ -69,7 +115,7 @@ test('a missing lookup key can win through a surrounding threshold', () => {
   const score = sum(prod(5, x), cmpGE(lookup(key, { known: 1 }), 0, 0, 100))
   const slots = [
     Array.from({ length: 8 }, (_, id) => ({ id, x: id % 2 ? 0 : 2 })),
-    Array.from({ length: 8 }, (_, id) => ({ id, y: id % 2 })),
+    Array.from({ length: 48 }, (_, id) => ({ id, y: id % 2 })),
   ]
   const minimum = [Number.NEGATIVE_INFINITY]
   const ranges = slots.map(computeCndRanges)
@@ -82,7 +128,7 @@ test('a missing lookup key can win through a surrounding threshold', () => {
 
 test('a late high-variance slot warms the cutoff before expanding low-variance choices', () => {
   const slots = [
-    Array.from({ length: 10 }, (_, id) => ({ id, x: id / 100 })),
+    Array.from({ length: 700 }, (_, id) => ({ id, x: id < 10 ? id / 100 : 0 })),
     Array.from({ length: 10 }, (_, id) => ({ id, x: id / 100 })),
     [0, 10, 20, 30, 40, 50, 60, 70, 80, 90].map((x, id) => ({ id, x })),
   ]
@@ -92,14 +138,42 @@ test('a late high-variance slot warms the cutoff before expanding low-variance c
     { ids: [8, 9, 9], value: 90.17 },
     { ids: [9, 8, 9], value: 90.17 },
   ])
-  expect(skipped).toBeGreaterThanOrEqual(900)
+  expect(skipped).toBeGreaterThanOrEqual(63_000)
+})
+
+test('reversed six-slot loops load each column once and only reorder safe integer sums', () => {
+  const cache = new Map<string, Evaluator>()
+  for (const [terms, value] of [
+    [[1, 2, 3, 4, 5, 6], 21],
+    [[0.1, 0.2, 0.3, 1, 1, 1], 3.6],
+    [[2 ** 53, 1, -(2 ** 53), 1, 1, 1], 3],
+  ] as const) {
+    const slots = terms.map((term, i) =>
+      Array.from({ length: 8 }, (_, id) => ({
+        id,
+        x: term,
+        y: id * 2 ** i,
+      }))
+    )
+    const { results } = evaluate(
+      [y, x, prod(-1, x)],
+      [0, value, -value],
+      slots,
+      1,
+      0,
+      cache
+    )
+    expect(results).toEqual([{ ids: [7, 7, 7, 7, 7, 7], value: 441 }])
+    const source = [...cache.values()].at(-1)!.toString()
+    expect(source.match(/c\d+\[i\d+\]/g)).toHaveLength(12)
+  }
 })
 
 test('a reversed traversal keeps the one-ulp winner at an inclusive cutoff', () => {
   const slots = [
-    [0, 0.1, 0.1, 0.1],
-    [0, -1, 0.2, 0.2],
-    [0.3, -100, 0.3, -90],
+    [0, 0.1, 0.1, 0.1, ...Array<number>(40).fill(0)],
+    [0, -1, 0.2, 0.2, ...Array<number>(40).fill(-1)],
+    [0.3, -100, 0.3, -90, ...Array<number>(40).fill(-90)],
   ].map((values) => values.map((x, id) => ({ id, x })))
   // 0.3 + 0.2 + 0.1 rounds down. Both bounds and leaves must add the
   // high-variance slot last, even though its loop is outermost.
@@ -151,7 +225,7 @@ test('tiny groups and compiled groups match exhaustive scoring and input-order t
   expect(cache.size).toBe(0)
   const larger = [
     ...inner,
-    ...inner.map(({ id, y }) => ({ id: id + 10, y: y + 10 })),
+    ...Array.from({ length: 60 }, (_, i) => ({ id: i + 10, y: i + 10 })),
   ]
   for (const topN of [1, 3, 8, 50]) {
     const { results } = evaluate(
@@ -170,7 +244,7 @@ test('tiny groups and compiled groups match exhaustive scoring and input-order t
 test('out-of-range numeric reads keep the same NaN score in both evaluators', () => {
   const score = subscript(x, [7])
   const cache = new Map<string, Evaluator>()
-  for (const count of [1, 60]) {
+  for (const count of [1, 360]) {
     const slot = Array.from({ length: count }, (_, id) => ({ id, x: 2 }))
     const { results } = evaluate(
       [score],
@@ -192,7 +266,7 @@ test('64 set pairs share one evaluator across folded stats and filter cutoffs', 
   }))
   const two = Array.from({ length: 8 }, (_, id) => ({ id, flat: id + 1 }))
   const outer = [0, 1, 2, 3].map((x, id) => ({ id, x }))
-  const inner = Array.from({ length: 20 }, (_, y) => ({ id: y, y }))
+  const inner = Array.from({ length: 100 }, (_, y) => ({ id: y, y }))
   const graph = prepareGroupedGraph(
     [sum(total, read({ q: 'bonus' }), read({ q: 'flat' })), prod(-1, total)],
     [four, two, outer, inner],
@@ -234,7 +308,7 @@ test('rebinds equal constants, read columns and static lookup tables independent
       cmpEq(sum(stat, y), a, b, 0)
     )
     const outer = [1, 0, 3].map((n, id) => ({ id, [key]: n }))
-    const inner = Array.from({ length: 20 }, (_, id) => ({ id, y: id % 2 }))
+    const inner = Array.from({ length: 120 }, (_, id) => ({ id, y: id % 2 }))
     const { results } = evaluate(
       [score],
       [Number.NEGATIVE_INFINITY],
@@ -253,7 +327,7 @@ test('rebinds equal constants, read columns and static lookup tables independent
 
 test('with no prefix bounds even signed bonuses and reversed thresholds share one evaluator', () => {
   const cache = new Map<string, Evaluator>()
-  const candidates = [Array.from({ length: 60 }, (_, x) => ({ id: x, x }))]
+  const candidates = [Array.from({ length: 360 }, (_, x) => ({ id: x, x }))]
   for (const [yes, no, best] of [
     [2, -1, 5],
     [-2, 1, 0],
@@ -280,7 +354,7 @@ test('warm bounds keep late winners when signs, table entries or preferred arms 
       x,
       factor: signed ? -x : x,
     }))
-    const inner = Array.from({ length: 20 }, (_, id) => ({ id, y: id % 10 }))
+    const inner = Array.from({ length: 120 }, (_, id) => ({ id, y: id % 10 }))
     const factor = signed ? -2 : 2
     const table = signed ? [-3, -1] : [1, 3]
     const index = cmpGE(x, 3, 0, 1)
@@ -315,9 +389,35 @@ test('warm bounds keep late winners when signs, table entries or preferred arms 
   }
 })
 
+test('six-slot groups reuse one compilation across all priority orders and inner constants', () => {
+  const cache = new Map<string, Evaluator>()
+  const compiled = new Set<Evaluator>()
+  function run(order: number[], remaining: number[]) {
+    if (remaining.length) {
+      for (const n of remaining)
+        run(
+          [...order, n],
+          remaining.filter((v) => v !== n)
+        )
+      return
+    }
+    const slots = order.map((n) => [0, 1, n].map((x, id) => ({ id, x })))
+    for (const fixed of [false, true]) {
+      if (fixed) slots[5] = [0, 1, 2].map((id) => ({ id, x: order[5] }))
+      const { results } = evaluate([x], [0], slots, 1, 0, cache)
+      expect(results).toEqual([
+        { ids: [2, 2, 2, 2, 2, fixed ? 0 : 2], value: 27 },
+      ])
+      for (const run of cache.values()) compiled.add(run)
+    }
+  }
+  run([], [2, 3, 4, 5, 6, 7])
+  expect(compiled.size).toBe(1)
+})
+
 test('a worker retains the recently reused evaluator when the cache fills', () => {
   const cache = new Map<string, Evaluator>()
-  const candidates = [Array.from({ length: 80 }, (_, id) => ({ id, x: id }))]
+  const candidates = [Array.from({ length: 360 }, (_, id) => ({ id, x: id }))]
   function run(terms: number) {
     const node = sum(x, ...Array<number>(terms).fill(1))
     const { results } = evaluate(
@@ -328,13 +428,13 @@ test('a worker retains the recently reused evaluator when the cache fills', () =
       Number.NEGATIVE_INFINITY,
       cache
     )
-    expect(results).toEqual([{ ids: [79], value: 79 + terms }])
+    expect(results).toEqual([{ ids: [359], value: 359 + terms }])
   }
-  for (let i = 0; i < 64; ++i) run(i)
+  for (let i = 0; i < 256; ++i) run(i)
   const [first, second] = cache.values()
   run(0)
-  run(64)
-  expect(cache.size).toBe(64)
+  run(256)
+  expect(cache.size).toBe(256)
   expect([...cache.values()]).toContain(first)
   expect([...cache.values()]).not.toContain(second)
 })
@@ -382,7 +482,7 @@ test.each([
   (_, target, score) => {
     const outer = [4, 0, 3].map((x, id) => ({ id, x }))
     // Keep the product above the interpreter cutoff to exercise prefix bounds.
-    const inner = Array.from({ length: 20 }, (_, id) => ({ id, y: id % 4 }))
+    const inner = Array.from({ length: 120 }, (_, id) => ({ id, y: id % 4 }))
     const worker = search({
       nodes: [target],
       minimum: [Number.NEGATIVE_INFINITY],
@@ -428,10 +528,9 @@ test.each([
     expect(graph.forGroup(ranges).upperBound(ranges)).toBe(expected)
     const bound = compileBound(node, 'upper')!
     const upper = new Function(bound.code + ';return upper')()
-    const args = bound.keys.flatMap((key) => [
-      ranges[0][key].min,
-      ranges[0][key].max,
-    ])
+    const args = bound.args.map(({ key, side }) =>
+      side === 'lo' ? ranges[0][key].min : ranges[0][key].max
+    )
     expect(upper(...args)).toBe(expected)
   }
 )
@@ -509,7 +608,7 @@ test('a stat threshold prunes impossible prefixes of a positive product', () => 
     candidates: [
       [3, 0].map((x, id) => ({ id, x })),
       [3, 0].map((y, id) => ({ id, y })),
-      [1, 2, 3, 4, ...Array<number>(12).fill(0)].map((z, id) => ({ id, z })),
+      [1, 2, 3, 4, ...Array<number>(80).fill(0)].map((z, id) => ({ id, z })),
     ],
     topN: 16,
   })
@@ -518,7 +617,7 @@ test('a stat threshold prunes impossible prefixes of a positive product', () => 
     28, 21, 16, 16, 14, 12, 12,
   ])
   expect(report.skipped).toBeGreaterThan(0)
-  expect(report.computed + report.skipped).toBe(64)
+  expect(report.computed + report.skipped).toBe(336)
 })
 
 test('scores a two-build suffix directly and still rejects failed constraints', () => {
@@ -546,7 +645,55 @@ test('scores a two-build suffix directly and still rejects failed constraints', 
   })
 })
 
-test.each([2, 51])(
+test('compiled shared guards cache NaN and missing entries without creating per-build functions', () => {
+  const entry = subscript(x, [Number.NaN, 3])
+  const guarded = cmpGE(entry, 0, entry, 5)
+  const score = lookup(
+    cmpGE(x, 0, 'use', 'skip'),
+    {
+      use: sum(guarded, guarded),
+    },
+    0
+  )
+  const slot = Array.from({ length: 360 }, (_, id) => ({
+    id,
+    x: (id % 4) - 1,
+  }))
+  const cache = new Map<string, Evaluator>()
+  const { results } = evaluate([score], [0], [slot], 3, 0, cache)
+  expect(results).toEqual([
+    { ids: [1], value: 10 },
+    { ids: [3], value: 10 },
+    { ids: [5], value: 10 },
+  ])
+  const [run] = cache.values()
+  const source = run.toString()
+  expect(
+    source.slice(source.indexOf('for(let'), source.indexOf('return{failed'))
+  ).not.toContain('=>')
+})
+
+test('deeply shared guarded formulas avoid exponential source expansion', () => {
+  const cache = new Map<string, Evaluator>()
+  for (const factor of [2, 3]) {
+    let node: NumTagFree = prod(x, factor)
+    for (let i = 0; i < 13; ++i) node = sum(node, node)
+    const slot = Array.from({ length: 360 }, (_, id) => ({ id, x: id % 2 }))
+    const { results } = evaluate(
+      [cmpGE(x, 1, node, 0)],
+      [0],
+      [slot],
+      1,
+      0,
+      cache
+    )
+    expect(results).toEqual([{ ids: [1], value: factor * 8192 }])
+    for (const run of cache.values())
+      expect(run.toString().length).toBeLessThan(100_000)
+  }
+})
+
+test.each([2, 360])(
   'only scores the chosen threshold, match and lookup arms for %i builds',
   (count) => {
     addCustomOperation('guardedBonus' + count, {
@@ -617,13 +764,13 @@ test('checks stat filters before scoring builds outside the objective domain', (
 test('skips impossible prefixes while keeping the epsilon-inclusive stat limits', () => {
   const stat = read({ q: 'a' })
   const candidates = Array.from({ length: 4 }, () =>
-    [0, 0.1, 0.2].map((a, id) => ({ id, a }))
+    [0, 0.1, 0.2, 10, 20].map((a, id) => ({ id, a }))
   )
   const worker = search({
     nodes: [prod(stat, sum(0.7, prod(-1, stat))), stat, prod(-1, stat)],
     minimum: [Number.NEGATIVE_INFINITY, 0.3 - 1e-7, -0.3 - 1e-7],
     candidates,
-    topN: 81,
+    topN: 625,
   })
   const report = worker.resetProgress()
   const expected = []
@@ -631,7 +778,11 @@ test('skips impossible prefixes while keeping the epsilon-inclusive stat limits'
     for (const b of candidates[1])
       for (const c of candidates[2])
         for (const d of candidates[3]) {
-          if (a.id + b.id + c.id + d.id !== 3) continue
+          if (
+            Math.max(a.id, b.id, c.id, d.id) > 2 ||
+            a.id + b.id + c.id + d.id !== 3
+          )
+            continue
           const value = a.a + b.a + c.a + d.a
           expected.push({
             ids: [a.id, b.id, c.id, d.id],
@@ -640,7 +791,7 @@ test('skips impossible prefixes while keeping the epsilon-inclusive stat limits'
         }
   expect(report.builds).toEqual(expected.sort((a, b) => b.value - a.value))
   expect(report.skipped).toBeGreaterThan(0)
-  expect(report.computed + report.skipped).toBe(81)
+  expect(report.computed + report.skipped).toBe(625)
   expect(report.failed + report.builds!.length).toBe(report.computed)
   expect(report.remaining).toBe(0)
 })
@@ -673,7 +824,10 @@ test('bounds both signs of a product against the live cutoff without losing late
     nodes: [prod(read({ q: 'a' }), read({ q: 'b' }))],
     minimum: [Number.NEGATIVE_INFINITY],
     candidates: [
-      [-9, 0, 10, -1, 1, 2, 3].map((a, id) => ({ id, a })),
+      [-9, 0, 10, -1, 1, 2, 3, ...Array<number>(30).fill(0)].map((a, id) => ({
+        id,
+        a,
+      })),
       [-4, 0, 5].map((b, id) => ({ id, b })),
       [-1, 0, 1].map((a, id) => ({ id, a, b: a })),
     ],
@@ -685,7 +839,7 @@ test('bounds both signs of a product against the live cutoff without losing late
     { ids: [0, 0, 0], value: 50 },
   ])
   expect(report.skipped).toBeGreaterThan(0)
-  expect(report.computed + report.skipped).toBe(63)
+  expect(report.computed + report.skipped).toBe(333)
 })
 
 test('scores sparse read keys in slot order with double precision', () => {
@@ -713,7 +867,16 @@ test('scores sparse read keys in slot order with double precision', () => {
 })
 
 test('prunes capped damage with a decreasing defence multiplier and matches brute force', () => {
-  const attack = [100, 0, 150, 10, 20, 30, 40].map((atk, id) => ({ id, atk }))
+  const attack = [
+    100,
+    0,
+    150,
+    10,
+    20,
+    30,
+    40,
+    ...Array<number>(30).fill(0),
+  ].map((atk, id) => ({ id, atk }))
   const defence = [12, -2, 20].map((def, id) => ({ id, def }))
   const critical = [0.8, 1, 1.1].map((crit, id) => ({ id, crit, def: id }))
   const worker = search({

@@ -98,11 +98,16 @@ test('only the strongest first-slot configuration is dispatched before its cutof
   solver.idle(browser)
   // The coordinator owns the table-backed graph. Workers need just the
   // specialized graphs of the configurations they actually evaluate.
-  expect(messages.find((m) => m.ty === 'init')!.nodes).toEqual([])
+  const init = messages.find((m) => m.ty === 'init')!
+  expect(init.nodes).toEqual([])
+  expect(init.slotLists).toEqual([
+    [[0], [1, 3], [2]],
+    [[0], [1]],
+  ])
   const batch = messages.find((m) => m.ty === 'add')!
   expect(batch.works.map((w) => [w.ids, w.upperBound])).toEqual([
-    [[[1, 3], [0]], 6],
-    [[[1, 3], [1]], 6],
+    [[1, 0], 6],
+    [[1, 1], 6],
   ])
   expect(batch.graphs?.get(batch.works[0].graphId!)).toEqual([constant(6)])
   solver.onWorkerMsg(
@@ -213,10 +218,17 @@ test('a worker evaluates the best bound first even within a batch', async () => 
   solver.idle(browser)
   const init = messages.find((m) => m.ty === 'init')!
   const batch = messages.find((m) => m.ty === 'add')!
+  expect(init.slotLists?.[1]).toEqual([[0]])
+  expect(batch.works.map((w) => w.ids[1])).toEqual([0, 0])
   const worker = new SolverWorker(init)
   worker.add(batch.works)
   worker.compute()
   expect(worker.resetProgress().builds).toEqual([{ ids: [2, 0], value: 10 }])
+  solver.idle(browser)
+  expect(messages.at(-1)).toMatchObject({
+    ty: 'add',
+    works: [{ ids: [2, 0] }],
+  })
   solver.terminate('cancel')
   await expect(solver.results).rejects.toBe('cancel')
 })

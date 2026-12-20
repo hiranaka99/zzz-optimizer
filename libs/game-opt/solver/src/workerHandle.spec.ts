@@ -79,6 +79,27 @@ test('workers yield between slices more often than they post progress', async ()
   expect(replies.slice(3).every((m) => !('builds' in m))).toBe(true)
 })
 
+test('a newly filled top N is reported at the end of its slice', async () => {
+  const { send, replies } = await startWorker()
+  let time = 0
+  vi.spyOn(performance, 'now').mockImplementation(() => (time += 16))
+  await send({
+    ty: 'add',
+    works: [3, 2, 1, 3].map((id) => ({ ids: [[id]], count: 1 })),
+  })
+  expect(replies).toContainEqual(
+    expect.objectContaining({
+      idle: false,
+      remaining: 1,
+      builds: [
+        { ids: [1], value: 9 },
+        { ids: [2], value: 8 },
+        { ids: [3], value: 7 },
+      ],
+    })
+  )
+})
+
 test('a worker batches small groups and accepts a new cutoff between slices', async () => {
   const { send, replies } = await startWorker()
   // The first group takes a full slice. All remaining groups fit in the next.

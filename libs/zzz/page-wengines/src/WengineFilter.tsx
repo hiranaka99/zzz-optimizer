@@ -1,13 +1,8 @@
 import { useDataEntryBase } from '@genshin-optimizer/common/database-ui'
 import { SolidToggleButtonGroup } from '@genshin-optimizer/common/ui'
-import {
-  bulkCatTotal,
-  handleMultiSelect,
-  objKeyMap,
-} from '@genshin-optimizer/common/util'
+import { bulkCatTotal, handleMultiSelect } from '@genshin-optimizer/common/util'
 import {
   allLocationKeys,
-  allSpecialtyKeys,
   allWengineRarityKeys,
 } from '@genshin-optimizer/zzz/consts'
 import type { ICachedWengine, IDisplayWengine } from '@genshin-optimizer/zzz/db'
@@ -37,61 +32,51 @@ export function ownerFilter(locations: IDisplayWengine['locations']) {
   return { locations, showEquipped: locations.length === 0 }
 }
 
+type FilterProps = {
+  allWengines: readonly ICachedWengine[]
+  wengines: readonly ICachedWengine[]
+}
+
 /** Per-category totals for the W-Engine filters, as "shown/total" counts. */
-export function useWengineFilterTotals(
-  allWengines: readonly ICachedWengine[],
-  wengineIds: string[]
-) {
+function useDrawerTotals({ allWengines, wengines }: FilterProps) {
   return useMemo(() => {
-    const idSet = new Set(wengineIds)
+    const shown = new Set(wengines)
     const catKeys = {
       lockedTotal: ['locked', 'unlocked'],
       equippedTotal: ['equipped', 'unequipped'],
       locationTotal: [...allLocationKeys, ''],
       wengineRarityTotals: [...allWengineRarityKeys],
     } as const
-    const wengineTotals = objKeyMap(allSpecialtyKeys, () => ({
-      current: 0,
-      total: 0,
-    }))
-    const drawerTotals = bulkCatTotal(catKeys, (ctMap) =>
+    return bulkCatTotal(catKeys, (ctMap) =>
       allWengines.forEach((wengine) => {
         const location = wengine.location
         const lock = wengine.lock ? 'locked' : 'unlocked'
         const equipped = location ? 'equipped' : 'unequipped'
-        const specialty = getWengineStat(wengine.key).type
         const rarity = getWengineStat(wengine.key).rarity
         ctMap['lockedTotal'][lock].total++
         ctMap['equippedTotal'][equipped].total++
         ctMap['locationTotal'][location].total++
-        wengineTotals[specialty].total++
         if (rarity) ctMap['wengineRarityTotals'][rarity].total++
-        if (idSet.has(wengine.id)) {
+        if (shown.has(wengine)) {
           ctMap['lockedTotal'][lock].current++
           ctMap['equippedTotal'][equipped].current++
           ctMap['locationTotal'][location].current++
-          wengineTotals[specialty].current++
           if (rarity) ctMap['wengineRarityTotals'][rarity].current++
         }
       })
     )
-    return { drawerTotals, wengineTotals }
-  }, [allWengines, wengineIds])
+  }, [allWengines, wengines])
 }
 
 /** The W-Engine filters that live in the "More filters" drawer. */
-export default function WengineFilter({
-  totals,
-}: {
-  totals: ReturnType<typeof useWengineFilterTotals>
-}) {
+export default function WengineFilter(props: FilterProps) {
   const { t } = useTranslation(['page_wengine', 'ui'])
   const { database } = useDatabaseContext()
   const state = useDataEntryBase(database.displayWengine)
 
   const { rarity, locked, showEquipped, showInventory, locations } = state
   const { lockedTotal, equippedTotal, locationTotal, wengineRarityTotals } =
-    totals.drawerTotals
+    useDrawerTotals(props)
 
   return (
     <Stack spacing={2}>
