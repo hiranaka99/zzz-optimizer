@@ -4,7 +4,13 @@ import {
   type Progress,
   Solver,
 } from '@genshin-optimizer/game-opt/solver'
-import { cmpGE, prod, read, sum } from '@genshin-optimizer/pando/engine'
+import {
+  cmpGE,
+  compile,
+  prod,
+  read,
+  sum,
+} from '@genshin-optimizer/pando/engine'
 import {
   allDiscSlotKeys,
   type DiscSetKey,
@@ -16,14 +22,19 @@ import { initialCharacterData } from '@genshin-optimizer/zzz/db'
 import {
   Aria,
   Billy,
+  BloodwingNocturne,
+  BranchBladeSong,
   charTagMapNodeEntries,
   conditionalEntries,
   discsToTagMapNodeEntries,
+  Evelyn,
   enemy,
+  KingOfTheSummit,
   loadFormulaSheets,
   Norma,
   own,
   Remielle,
+  ThornedRose,
   teamData,
   Velina,
   wengineTagMapNodeEntries,
@@ -361,7 +372,11 @@ test('4+2 allocations keep all eligible choices in W-Engine and slot order', asy
   const solver = new Solver(cfg!)
   const builds = await solver.results
   expect(new Set(builds.map((b) => b.ids.join())).size).toBe(6)
-  expect(solver.progress).toMatchObject({ total: 6, remaining: 0, computed: 6 })
+  expect(solver.progress).toMatchObject({
+    total: 6,
+    remaining: 0,
+    computed: 6,
+  })
 })
 
 test('empty allocations contribute neither builds nor progress', async () => {
@@ -485,6 +500,135 @@ test.each([1, 5, 10])(
     }
   },
   20000
+)
+
+// The registered buffs in formula/src/data/{disc,char}/sheets and W-Engine
+// tables in data/wengine/util.ts supply the thresholds and scores. Equipment
+// follows stats/Data/{Characters,Wengine} and consts/src/disc.ts.
+test.each([
+  ['BranchBladeSong', BranchBladeSong.buffs.set4_passive],
+  [
+    'KingOfTheSummit',
+    KingOfTheSummit.buffs.set4_team_launchExSpecialOrChain_crit_dmg_,
+  ],
+  [
+    'BloodwingNocturne',
+    BloodwingNocturne.buffs.set4_team_launchExSpecialOrChain_sharp_dmg_,
+  ],
+  ['ThornedRose', ThornedRose.buffs.set4_crit_],
+  ['Evelyn', Evelyn.buffs.ability_chainSkill_mv_mult],
+] as const)(
+  'prunes multi-engine rainbow builds across the %s threshold',
+  async (sheet, buff) => {
+    const key = sheet === 'Evelyn' ? 'Evelyn' : 'Anby'
+    const members =
+      key === 'Evelyn' ? ([key, 'Anby'] as const) : ([key] as const)
+    const set = sheet === 'Evelyn' ? 'SwingJazz' : sheet
+    const weapon: ICachedWengine =
+      key === 'Evelyn' ? { ...engine, key: 'TheBrimstone' } : engine
+    const wengines: ICachedWengine[] = [
+      weapon,
+      { ...weapon, id: 'copy' },
+      {
+        ...weapon,
+        id: 'other',
+        level: 59,
+        key: key === 'Evelyn' ? 'StarlightEngine' : 'SteamOven',
+      },
+    ]
+    await loadFormulaSheets(
+      members,
+      wengines.map((w) => w.key)
+    )
+    const discsBySlot = objKeyMap(allDiscSlotKeys, (slot): ICachedDisc[] => {
+      const strong = disc(
+        slot,
+        slot === '5' ? 'AstralVoice' : slot === '6' ? 'ChaoticMetal' : set
+      )
+      if (sheet === 'ThornedRose' && slot >= '4') strong.mainStatKey = 'def_'
+      else if (sheet === 'BranchBladeSong' && slot === '6')
+        strong.mainStatKey = 'anomMas_'
+      else if (slot === '4') strong.mainStatKey = 'crit_'
+      else strong.substats = [{ key: 'crit_', upgrades: 5 }]
+      const alternate = slot === '1' ? 'PufferElectro' : strong.setKey
+      return [strong, { ...disc(slot, alternate), id: `low-${slot}` }]
+    })
+    const calc = zzzCalculatorWithEntries([
+      ...teamData(members),
+      ...members.flatMap((member) =>
+        withMember(
+          member,
+          ...charTagMapNodeEntries({
+            ...initialCharacterData(member),
+            level: 60,
+            promotion: 5,
+            core: 6,
+          })
+        )
+      ),
+      ...withMember(
+        key,
+        ...wengineTagMapNodeEntries(weapon),
+        ...discsToTagMapNodeEntries(
+          allDiscSlotKeys.map((slot) => discsBySlot[slot][0])
+        )
+      ),
+      ...(sheet === 'KingOfTheSummit' || sheet === 'BloodwingNocturne'
+        ? withPreset(
+            'preset0',
+            conditionalEntries(sheet, key, null)('launchExSpecialOrChain', 1)
+          )
+        : []),
+    ])
+    const cfg = createOptimizeConfig({
+      characterKey: key,
+      calc,
+      frames: [
+        { tag: buff.tag, multiplier: 1 },
+        { tag: own.base.atk.tag, multiplier: 1 },
+      ],
+      allowRainbow: true,
+      setFilter2: [],
+      setFilter4: [],
+      statFilters: [],
+      wengines,
+      discsBySlot,
+      numWorkers: 1,
+      // Include tied builds from both copies of the first W-Engine.
+      numOfBuilds: 65,
+      setProgress: () => {},
+    })!
+    const score = compile([cfg.nodes[0]], 'q', cfg.candidates.length)
+    const all = cfg.candidates.reduce<typeof cfg.candidates>(
+      (builds, slot) =>
+        builds.flatMap((build) => slot.map((item) => [...build, item])),
+      [[]]
+    )
+    const expected = all.map((build) => ({
+      ids: build.map((c) => c.id),
+      value: score(build)[0],
+    }))
+    expect(
+      new Set(
+        expected
+          .filter((b) => b.ids[0] === weapon.id && b.ids[1] !== 'low-1')
+          .map((b) => b.value)
+      ).size
+    ).toBeGreaterThan(1)
+    expected.sort((a, b) => b.value - a.value)
+    for (const numWorkers of [1, 2]) {
+      const solver = new Solver({
+        ...cfg,
+        minimum: [...cfg.minimum],
+        numWorkers,
+      })
+      expect(await solver.results).toEqual(expected.slice(0, cfg.topN))
+      expect(solver.progress.skipped).toBeGreaterThan(0)
+      expect(solver.progress.computed + solver.progress.skipped).toBe(
+        all.length
+      )
+    }
+  }
 )
 
 function masteryDiscs(substats: ICachedDisc['substats'] = []) {

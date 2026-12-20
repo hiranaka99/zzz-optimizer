@@ -10,7 +10,7 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material'
-import { lazy, startTransition, useEffect, useState } from 'react'
+import { lazy, memo, startTransition, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IntroCard } from './IntroCard'
 import QuickLinksCard from './QuickLinksCard'
@@ -23,7 +23,7 @@ const ReleaseMarkdown = lazy(() =>
   }))
 )
 
-export default function PageHome() {
+export default memo(function PageHome() {
   const theme = useTheme()
   const lg = useMediaQuery(theme.breakpoints.up('lg'), { noSsr: true })
   if (lg)
@@ -74,7 +74,7 @@ export default function PageHome() {
         <PatchNotesCard />
       </Box>
     )
-}
+})
 
 let notesRequest: Promise<string> | undefined
 

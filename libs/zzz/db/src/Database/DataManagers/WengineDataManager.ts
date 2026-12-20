@@ -4,6 +4,7 @@ import { parseWengine } from '@genshin-optimizer/zzz/zood'
 import type { ICachedWengine } from '../../Interfaces/IDbWengine'
 import type { ZzzDatabase } from '../Database'
 import { EquipmentDataManager } from '../DataManager'
+import { prioritizeLocation } from './prioritizeLocation'
 
 export class WengineDataManager extends EquipmentDataManager<
   'wengines',
@@ -96,24 +97,23 @@ export class WengineDataManager extends EquipmentDataManager<
     )
 
     // Strictly upgraded wengines
-    const upgraded = candidates
-      .filter(
-        (candidate) =>
-          level > candidate.level ||
-          modification > candidate.modification ||
-          phase > candidate.phase
-      )
-      .sort((candidates) => (candidates.location === wengine.location ? -1 : 1))
+    const upgraded = candidates.filter(
+      (candidate) =>
+        level > candidate.level ||
+        modification > candidate.modification ||
+        phase > candidate.phase
+    )
     // Strictly duplicated wengines
-    const duplicated = candidates
-      .filter(
-        (candidate) =>
-          level === candidate.level &&
-          modification === candidate.modification &&
-          phase === candidate.phase
-      )
-      .sort((candidates) => (candidates.location === wengine.location ? -1 : 1))
-    return { duplicated, upgraded }
+    const duplicated = candidates.filter(
+      (candidate) =>
+        level === candidate.level &&
+        modification === candidate.modification &&
+        phase === candidate.phase
+    )
+    return {
+      duplicated: prioritizeLocation(duplicated, wengine.location),
+      upgraded: prioritizeLocation(upgraded, wengine.location),
+    }
   }
 }
 

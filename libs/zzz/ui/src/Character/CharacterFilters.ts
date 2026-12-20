@@ -6,6 +6,7 @@ import {
 import {
   type AttributeKey,
   allAttributeKeys,
+  allCharacterKeys,
   allCharacterRarityKeys,
   allSpecialtyKeys,
   type CharacterKey,
@@ -33,6 +34,7 @@ type CharacterFilters = {
 function normalizeName(value: string) {
   return value.toLowerCase().replace(/[\s\p{P}]/gu, '')
 }
+const searchKeys = objKeyMap(allCharacterKeys, (key) => normalizeName(key))
 
 export function useCharacterQuery(
   candidates: readonly CharacterKey[],
@@ -45,6 +47,10 @@ export function useCharacterQuery(
 ) {
   const { database } = useDatabaseContext()
   const { names, nameOrder } = useCharacterNames()
+  const searchNames = useMemo(
+    () => objKeyMap(allCharacterKeys, (key) => normalizeName(names[key])),
+    [names]
+  )
   const deferredSearch = useDeferredValue(search)
   return useMemo(() => {
     const query = normalizeName(deferredSearch)
@@ -53,8 +59,8 @@ export function useCharacterQuery(
       preferences,
       (key) =>
         !query ||
-        normalizeName(names[key]).includes(query) ||
-        normalizeName(key).includes(query)
+        searchNames[key].includes(query) ||
+        searchKeys[key].includes(query)
     )
     const sortKeys = characterSortMap[preferences.sortType] ?? []
     results.matches.sort(
@@ -73,6 +79,7 @@ export function useCharacterQuery(
     database,
     names,
     nameOrder,
+    searchNames,
     newFirst,
   ])
 }

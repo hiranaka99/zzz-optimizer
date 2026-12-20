@@ -16,7 +16,6 @@ import type {
   WengineRarityKey,
 } from '@genshin-optimizer/zzz/consts'
 import {
-  allRaritykeys,
   allSpecialtyKeys,
   allWengineKeys,
   allWengineRarityKeys,
@@ -41,7 +40,9 @@ import { useTranslation } from 'react-i18next'
 import { WengineTooltip } from '../GameTooltip'
 import { WengineRarityToggle, WengineToggle } from '../toggles'
 import { useWengineNames } from './WengineTrans'
-import { matchesWengineName } from './wengineSortUtil'
+import { normalizedWengineNames, normalizeWengineName } from './wengineSortUtil'
+
+const rarityRank = objKeyMap(allWengineRarityKeys, (_, index) => index)
 
 type WengineSelectionModalProps = {
   show: boolean
@@ -103,27 +104,29 @@ function WengineSelectionModalBody({
   const names = useWengineNames()
   const catalogId = useId()
 
-  const deferredSearchTerm = useDeferredValue(searchTerm)
+  const query = normalizeWengineName(useDeferredValue(searchTerm))
+  const searchNames = useMemo(() => normalizedWengineNames(names), [names])
 
   const wengineIdList = useMemo(
     () =>
       allWengineKeys
         .filter((wKey) => wengineFilter.includes(getWengineStat(wKey).type))
-        .filter((wKey) => matchesWengineName(names[wKey], deferredSearchTerm))
+        .filter((wKey) => searchNames[wKey].includes(query))
         .filter((wKey) => rarity.includes(getWengineStat(wKey).rarity))
-        .sort((a, b) => {
-          const wengineSortRarityMap = allRaritykeys
-          return (
-            wengineSortRarityMap.indexOf(getWengineStat(a).rarity) -
-            wengineSortRarityMap.indexOf(getWengineStat(b).rarity)
-          )
-        }),
-    [deferredSearchTerm, rarity, names, wengineFilter]
+        .sort(
+          (a, b) =>
+            rarityRank[getWengineStat(a).rarity] -
+            rarityRank[getWengineStat(b).rarity]
+        ),
+    [query, rarity, searchNames, wengineFilter]
   )
 
   const visible = useMemo(() => new Set(wengineIdList), [wengineIdList])
   const wengineTotals = useMemo(() => {
-    const totals = objKeyMap(allSpecialtyKeys, () => ({ current: 0, total: 0 }))
+    const totals = objKeyMap(allSpecialtyKeys, () => ({
+      current: 0,
+      total: 0,
+    }))
     for (const key of allWengineKeys) {
       const count = totals[getWengineStat(key).type]
       count.total++

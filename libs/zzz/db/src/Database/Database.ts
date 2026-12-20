@@ -1,6 +1,10 @@
-import type { DBStorage } from '@genshin-optimizer/common/database'
+import type {
+  DBStorage,
+  TriggerString,
+} from '@genshin-optimizer/common/database'
 import {
   Database,
+  DBLocalStorage,
   loadJsonOrB64GzipFromStorage,
   SandboxStorage,
 } from '@genshin-optimizer/common/database'
@@ -25,6 +29,14 @@ import { newImportResult } from './exim'
 import { LiveImport } from './liveImport/reconciliation'
 import { currentDBVersion, migrateStorage, migrateZOOD } from './migrate'
 import { saveSlotSummary } from './slotSummary'
+
+const backupKey = (slot: number) => `zzz_extraDatabase_${slot}`
+const displayKey = (slot: number) => `zzz_slotDisplay_${slot}`
+const displayEntries = [
+  'zzz_display_character',
+  'zzz_display_disc',
+  'zzz_display_wengine',
+]
 
 function prepareUpload(input: IZZZDatabase) {
   const zood = migrateZOOD(input)
@@ -107,13 +119,12 @@ export class ZzzDatabase extends Database {
     this.displayWengine = new DisplayWengineEntry(this)
     this.liveImport = new LiveImport(this, () => this.cloneForPreview())
 
-    const markEdited = () => this.dbMeta.markEdited()
+    const markEdited = (_key: string, reason: TriggerString) => {
+      if (reason !== 'invalid') this.dbMeta.markEdited()
+    }
     this.discs.followAny(markEdited)
     this.wengines.followAny(markEdited)
     this.charMeta.followAny(markEdited)
-    this.displayDisc.follow(markEdited)
-    this.displayCharacter.follow(markEdited)
-    this.displayWengine.follow(markEdited)
   }
   validateFormulaRef(raw: unknown) {
     return this.validation
@@ -233,11 +244,9 @@ export class ZzzDatabase extends Database {
     importedDatabase.generatedBuildList.copyFrom(this.generatedBuildList)
     importedDatabase.optConfigs.copyFrom(this.optConfigs)
     importedDatabase.teams.copyFrom(this.teams)
-    // These few singleton entries still read their backing store on edits.
     const entries = this.dataEntries
     importedDatabase.dataEntries.forEach((entry, index) => {
       entry.data = entries[index].data
-      entry.saveStorage()
     })
     return importedDatabase
   }
@@ -310,8 +319,18 @@ export class ZzzDatabase extends Database {
   }
   swapStorage(other: ZzzDatabase) {
     if (this.dbIndex !== other.dbIndex) {
-      this.flushBackup()
-      other.flushBackup()
+      for (const db of [this, other]) {
+        db.flushBackup()
+        // Display edits live in the active store and don't dirty backups.
+        // Keep them separately when handing the live store to another slot.
+        if (db.storage instanceof DBLocalStorage && db.isActive())
+          db.storage.set(
+            displayKey(db.dbIndex),
+            Object.fromEntries(
+              displayEntries.map((key) => [key, db.storage.getString(key)])
+            )
+          )
+      }
     }
     this.clearStorage()
     other.clearStorage()
@@ -324,6 +343,17 @@ export class ZzzDatabase extends Database {
     other.saveStorage()
   }
   private cancelBackup?: () => void
+  private backupState: 'unchecked' | 'dirty' | 'clean' = 'clean'
+  static loadBackup(slot: number): Record<string, string> {
+    const snapshot = loadJsonOrB64GzipFromStorage(backupKey(slot))
+    const display = new DBLocalStorage(localStorage).get(displayKey(slot))
+    for (const key of displayEntries)
+      if (typeof display?.[key] === 'string') snapshot[key] = display[key]
+    return snapshot
+  }
+  private get pendingKey() {
+    return `zzz_backupPending_${this.dbIndex}`
+  }
   // Storage events can arrive after a click, a socket frame or pagehide.
   isCurrent = () => true
   // A swapped-out instance can still be edited as an inactive slot, but
@@ -344,35 +374,63 @@ export class ZzzDatabase extends Database {
     )
   }
   flushBackup = () => {
-    if (this.cancelBackup && this.isActive()) this.toExtraLocalDB()
+    if (this.backupState === 'clean' || !this.isActive()) return
+    // Defer even reading the backup until a forced flush. Recognize gzip
+    // and legacy JSON without inflating a clean inventory.
+    if (this.backupState === 'unchecked') {
+      const raw = localStorage.getItem(backupKey(this.dbIndex))
+      if (raw && (raw.startsWith('H4sI') || /^\s*\{/.test(raw))) {
+        this.backupState = 'clean'
+        return
+      }
+      this.backupState = 'dirty'
+    }
+    this.toExtraLocalDB()
   }
   watchBackup(cache?: { current: () => boolean; publish: () => void }) {
     this.active = true
     const liveStorage = this.storage
     if (cache)
       this.isCurrent = () => this.storage === liveStorage && cache.current()
+    let scheduledAt: number | undefined
     const schedule = () => {
-      if (this.cancelBackup) return
-      if (window.requestIdleCallback) {
-        const id = window.requestIdleCallback(this.flushBackup, {
+      // Synchronous batches can publish thousands of changes in one tick.
+      const now = Date.now()
+      if (this.cancelBackup && scheduledAt === now) return
+      scheduledAt = now
+      this.backupState = 'dirty'
+      this.cancelBackup?.()
+      const delay = window.setTimeout(() => {
+        if (!window.requestIdleCallback) return this.flushBackup()
+        const idle = window.requestIdleCallback(this.flushBackup, {
           timeout: 5000,
         })
-        this.cancelBackup = () => window.cancelIdleCallback(id)
-      } else {
-        const id = window.setTimeout(this.flushBackup, 1000)
-        this.cancelBackup = () => window.clearTimeout(id)
-      }
+        this.cancelBackup = () => window.cancelIdleCallback(idle)
+      }, 1000)
+      this.cancelBackup = () => window.clearTimeout(delay)
     }
-    const edited = () => {
+    const edited = (reason: TriggerString) => {
+      if (reason === 'invalid') return
       cache?.publish()
+      // Another tab can load the live records and swap out this slot
+      // before our debounce expires. Mark the first edit of a burst.
+      if (this.backupState !== 'dirty' && this.isCurrent())
+        localStorage.setItem(this.pendingKey, '1')
       schedule()
     }
     const unfollow = [
-      ...this.dataManagers.map((manager) => manager.followAny(edited)),
-      ...this.dataEntries.map((entry) => entry.follow(edited)),
+      ...this.dataManagers.map((manager) =>
+        manager.followAny((_, reason) => edited(reason))
+      ),
+      this.dbMeta.follow(edited),
     ]
     window.addEventListener('pagehide', this.flushBackup)
-    schedule()
+    if (
+      !(backupKey(this.dbIndex) in localStorage) ||
+      this.pendingKey in localStorage
+    )
+      schedule()
+    else this.backupState = 'unchecked'
     return () => {
       window.removeEventListener('pagehide', this.flushBackup)
       unfollow.forEach((stop) => stop())
@@ -385,7 +443,7 @@ export class ZzzDatabase extends Database {
     }
   }
   override toExtraLocalDB() {
-    const key = `zzz_extraDatabase_${this.dbIndex}`
+    if (!this.isCurrent()) return
     // Include only managed entries. The live store also holds other slots,
     // and team or build changes do not necessarily update dbMeta.lastEdit.
     const snapshot: Record<string, string> = {}
@@ -396,17 +454,16 @@ export class ZzzDatabase extends Database {
     } finally {
       this.storage = liveStorage
     }
-    let unchanged = false
-    try {
-      unchanged = shallowCompareObj(snapshot, loadJsonOrB64GzipFromStorage(key))
-    } catch {
-      // The live inventory can replace a missing or unreadable backup.
-    }
     // Compression of a large inventory may outlast another tab's edit.
-    const compressed = unchanged ? undefined : compressToB64Gzip(snapshot)
+    const compressed = compressToB64Gzip(snapshot)
     if (!this.isCurrent()) return
-    if (compressed !== undefined) localStorage.setItem(key, compressed)
+    localStorage.setItem(backupKey(this.dbIndex), compressed)
+    if (displayKey(this.dbIndex) in localStorage)
+      localStorage.removeItem(displayKey(this.dbIndex))
+    if (this.pendingKey in localStorage)
+      localStorage.removeItem(this.pendingKey)
     // Keep a failed write pending so another swap cannot discard live edits.
+    this.backupState = 'clean'
     this.cancelBackup?.()
     this.cancelBackup = undefined
     saveSlotSummary(this)

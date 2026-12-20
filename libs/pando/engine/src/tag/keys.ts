@@ -7,10 +7,12 @@ export type TagId = Int32Array
 export class TagMapKeys {
   data: RawTagMapKeys['data']
   tagLen: RawTagMapKeys['tagLen']
+  readonly scratch: TagId
 
   constructor(compiled: RawTagMapKeys) {
     this.data = compiled.data
     this.tagLen = compiled.tagLen
+    this.scratch = new Int32Array(this.tagLen)
   }
 
   /** Returns a corresponding `TagId` */
@@ -60,9 +62,17 @@ export class TagMapKeys {
     return { id, mask: maskArr }
   }
 
-  /** Create a new `TagId` where values in `id` are replaced with `extra` */
+  /** Return a stable ID, reusing the input for a no-op. */
   combine(id: TagId, extra: Tag): { id: TagId; firstReplacedByte: number } {
-    id = id.slice()
+    const firstReplacedByte = this.combineIntoScratch(id, extra)
+    return {
+      id: firstReplacedByte === this.tagLen ? id : this.scratch.slice(),
+      firstReplacedByte,
+    }
+  }
+
+  /** Scratch is valid until the next combination, and only if a word changed. */
+  combineIntoScratch(id: TagId, extra: Tag): number {
     let firstReplacedByte = this.tagLen
     for (const category in extra) {
       if (!Object.hasOwn(extra, category)) continue
@@ -75,14 +85,14 @@ export class TagMapKeys {
         ids: { [value!]: word },
         mask,
       } = entry
-      firstReplacedByte = Math.min(firstReplacedByte, offset)
-      id[offset] &= ~mask
-      if (value === null) continue
-      id[offset] |= word! // non-existent `value` is treated as zero
-
-      if (isDebug('tag_db') && word === undefined)
+      if (isDebug('tag_db') && value !== null && word === undefined)
         throw `NonExistent tag ${category}:${value} in combine(${JSON.stringify(extra)})`
+      const replacement = value === null ? 0 : (word ?? 0)
+      if ((id[offset] & mask) === replacement) continue
+      if (firstReplacedByte === this.tagLen) this.scratch.set(id)
+      firstReplacedByte = Math.min(firstReplacedByte, offset)
+      this.scratch[offset] = (this.scratch[offset] & ~mask) | replacement
     }
-    return { id, firstReplacedByte }
+    return firstReplacedByte
   }
 }

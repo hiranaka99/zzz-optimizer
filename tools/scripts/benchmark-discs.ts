@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict'
 import { SandboxStorage } from '@genshin-optimizer/common/database'
+import { filterFunction } from '@genshin-optimizer/common/util'
 import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { randomDevDisc } from '@genshin-optimizer/zzz/db/devData'
+import {
+  discFilterConfigs,
+  initialDiscFilterOption,
+} from '@genshin-optimizer/zzz/util'
 
 function measure(fn: () => void) {
   const ms = []
@@ -78,5 +83,40 @@ for (const count of [500, 1000, 2000, 4000]) {
   assert.equal(db.discs.keys.length, count)
   const review = () => db.discs.findDuplicateGroups?.() ?? reference(db)
   assert.deepEqual(review(), reference(db))
-  console.log({ count, duplicateMs: measure(review), ...benchmarkImport(db) })
+  const queries = db.discs.values.slice(0, 100)
+  for (const disc of queries)
+    assert.deepEqual(
+      db.discs.findDups(disc),
+      db.discs.findDups(disc, db.discs.keys)
+    )
+  const editor100Ms = measure(() => {
+    for (const disc of queries) db.discs.findDups(disc)
+  })
+  const excludedIds = db.discs.keys.filter((_, i) => i % 2 === 0)
+  const filters = discFilterConfigs({ excludedIds })
+  const filter = () =>
+    db.discs.values.filter(
+      filterFunction(
+        {
+          ...initialDiscFilterOption(),
+          excluded: ['included'],
+          lines: [3],
+        },
+        filters
+      )
+    )
+  assert.deepEqual(
+    filter(),
+    db.discs.values.filter((disc, i) => {
+      const lines = disc.substats.filter((stat) => stat.upgrades).length
+      return i % 2 !== 0 && (lines === 0 || lines === 3)
+    })
+  )
+  console.log({
+    count,
+    duplicateMs: measure(review),
+    editor100Ms,
+    filterMs: measure(filter),
+    ...benchmarkImport(db),
+  })
 }

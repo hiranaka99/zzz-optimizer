@@ -142,7 +142,6 @@ function WengineEditorBody({
     })
     if (!window.confirm(prompt)) return
     database.wengines.remove(saved.id)
-    database.displayWengine.set({ editWengineId: '' })
   }
 
   const [showModal, onShowModal, onHideModal] = useBoolState()

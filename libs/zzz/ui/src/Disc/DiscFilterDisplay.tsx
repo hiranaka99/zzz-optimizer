@@ -9,6 +9,7 @@ import {
   allDiscSubStatKeys,
   allLocationKeys,
 } from '@genshin-optimizer/zzz/consts'
+import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
 import { useInventoryDiscs } from '@genshin-optimizer/zzz/db-ui'
 import type { DiscFilterOption } from '@genshin-optimizer/zzz/util'
 import BusinessCenterIcon from '@mui/icons-material/BusinessCenter'
@@ -60,17 +61,18 @@ interface DiscFilterDisplayProps {
  * every filter control.
  */
 export function useDiscFilterTotals({
+  allDiscs,
   filteredIds,
   slotKeys,
   disableSlotFilter = false,
   excludedIds,
 }: {
+  allDiscs: readonly ICachedDisc[]
   filteredIds: string[]
   slotKeys: DiscSlotKey[]
   disableSlotFilter?: boolean | undefined
   excludedIds?: string[] | undefined
 }) {
-  const allDiscs = useInventoryDiscs()
   const swapSlot = disableSlotFilter ? slotKeys[0] : undefined
   const filtered = useMemo(() => new Set(filteredIds), [filteredIds])
   const exclusions = useMemo(
@@ -133,12 +135,18 @@ export function useDiscFilterTotals({
   }, [allDiscs, disableSlotFilter, exclusions, swapSlot, filtered])
 }
 
-export function DiscFilterDisplay({
+export function DiscFilterDisplay(props: DiscFilterDisplayProps) {
+  return <DiscFilterPanel {...props} allDiscs={useInventoryDiscs()} />
+}
+
+export function DiscFilterPanel({
+  allDiscs,
   filteredIds,
   excludedIds,
   ...props
-}: DiscFilterDisplayProps) {
+}: DiscFilterDisplayProps & { allDiscs: readonly ICachedDisc[] }) {
   const totals = useDiscFilterTotals({
+    allDiscs,
     filteredIds,
     slotKeys: props.filterOption.slotKeys,
     disableSlotFilter: props.disableSlotFilter,
@@ -147,8 +155,6 @@ export function DiscFilterDisplay({
   return <DiscFilterControls {...props} totals={totals} />
 }
 
-// The inventory already has totals for its popovers. Opening its drawer
-// should only mount the controls, without counting every disc again.
 export const DiscFilterControls = memo(function DiscFilterControls({
   filterOption,
   filterOptionDispatch,
@@ -329,7 +335,7 @@ export const DiscFilterControls = memo(function DiscFilterControls({
               totals={subStatTotal}
               substatKeys={substats}
               setSubstatKeys={(substats) => filterOptionDispatch({ substats })}
-              allSubstatKeys={[...allDiscSubStatKeys]}
+              allSubstatKeys={allDiscSubStatKeys}
             />
           </Stack>
         </Grid>

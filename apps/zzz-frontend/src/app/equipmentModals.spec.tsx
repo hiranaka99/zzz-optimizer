@@ -86,6 +86,60 @@ it('skips inventory reads and agent filtering while equipment modals are closed'
   expect(filter).not.toHaveBeenCalled()
 })
 
+it('keeps catalog focus and descriptions while delaying and dismissing game tooltips', () => {
+  vi.useFakeTimers()
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    }
+  )
+  onTestFinished(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+  const tick = () =>
+    act(() => {
+      vi.advanceTimersByTime(600)
+    })
+  const db = new ZzzDatabase(1, createTestDBStorage())
+  const select = vi.fn()
+  render(
+    page(db, <WengineSelectionModal show onHide={vi.fn()} onSelect={select} />)
+  )
+  const name = wengineNames_gen.TheVault
+  const button = screen.getByText(name).closest('button')!
+  const description = button.getAttribute('aria-describedby')
+  expect(description).toBeTruthy()
+  fireEvent.pointerEnter(button)
+  expect(screen.queryByRole('tooltip')).toBeNull()
+  tick()
+  expect(screen.getByRole('tooltip').textContent).toContain(name)
+  fireEvent.keyDown(document, { key: 'Escape' })
+  tick()
+  expect(screen.queryByRole('tooltip')).toBeNull()
+  fireEvent.pointerLeave(button)
+  act(() => button.focus())
+  tick()
+  expect(screen.getByRole('tooltip').textContent).toContain(name)
+  expect(document.activeElement).toBe(button)
+  expect(button.getAttribute('aria-describedby')).toBe(description)
+  fireEvent.keyDown(button, { key: 'Escape' })
+  tick()
+  expect(screen.queryByRole('tooltip')).toBeNull()
+  fireEvent.pointerEnter(button)
+  fireEvent.click(button)
+  fireEvent.pointerEnter(button)
+  tick()
+  expect(select).toHaveBeenCalledWith('TheVault')
+  expect(screen.queryByRole('tooltip')).toBeNull()
+  fireEvent.pointerLeave(button)
+  fireEvent.pointerEnter(button)
+  tick()
+  expect(screen.getByRole('tooltip').textContent).toContain(name)
+})
+
 it('waits for a screenshot to open the editor and queues each pasted image once', async () => {
   const db = new ZzzDatabase(1, createTestDBStorage())
   const comparisons = vi.spyOn(db.discs, 'findDups')
@@ -118,7 +172,9 @@ it('waits for a screenshot to open the editor and queues each pasted image once'
     )
   )
   const files = [new File(['image'], 'disc.png', { type: 'image/png' })]
-  fireEvent.paste(screen.getByLabelText('Search'), { clipboardData: { files } })
+  fireEvent.paste(screen.getByLabelText('Search'), {
+    clipboardData: { files },
+  })
   fireEvent.paste(window, { clipboardData: { files: [] } })
   expect(screen.queryByText('Disc Editor')).toBeNull()
   expect(comparisons).not.toHaveBeenCalled()
@@ -200,7 +256,9 @@ it('waits for set and slot choices before showing dependent disc controls', asyn
   )
   expect(screen.queryByLabelText('Level')).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Slot 5' }))
-  const level = screen.getByRole<HTMLInputElement>('textbox', { name: 'Level' })
+  const level = screen.getByRole<HTMLInputElement>('textbox', {
+    name: 'Level',
+  })
   fireEvent.click(screen.getByRole('button', { name: 'Set level to 3' }))
   expect(level.value).toBe('3')
   expect(
@@ -222,7 +280,10 @@ it('validates an existing disc immediately and closes an unchanged disc without 
 
 it('confirms discarding changes until the original values are restored', async () => {
   const { confirm, onClose } = await openDiscEditor('spare')
-  const lock = screen.getByRole('button', { name: 'Lock disc', pressed: false })
+  const lock = screen.getByRole('button', {
+    name: 'Lock disc',
+    pressed: false,
+  })
   fireEvent.click(lock)
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
   expect(confirm).toHaveBeenCalledWith(disc.editor.clearPrompt)
@@ -336,16 +397,53 @@ it('keeps idle agent cards still and shows updated mindscapes before opening the
   ).toBeTruthy()
 }, 70000)
 
+it('selects the exact disc ID even when it matches a slot number', async () => {
+  const db = new ZzzDatabase(1, createTestDBStorage())
+  db.discs.set('4', {
+    setKey: 'AstralVoice',
+    rarity: 'S',
+    slotKey: '4',
+    mainStatKey: 'hp_',
+    level: 0,
+    substats: [
+      { key: 'atk_', upgrades: 1 },
+      { key: 'def_', upgrades: 1 },
+      { key: 'crit_', upgrades: 1 },
+    ],
+    location: '',
+    lock: false,
+    trash: false,
+  })
+  const onChangeId = vi.fn()
+  const onClose = vi.fn()
+  render(
+    page(
+      db,
+      <DiscSwapModal
+        show
+        disc={undefined}
+        slotKey="4"
+        onChangeId={onChangeId}
+        onClose={onClose}
+      />
+    )
+  )
+  fireEvent.click(await screen.findByAltText('Disc Piece Image'))
+  expect(onChangeId).toHaveBeenCalledWith('4')
+  expect(onClose).toHaveBeenCalledOnce()
+})
+
 it('finds a swap candidate by display name and by the previous compact key', () => {
   const db = new ZzzDatabase(1, createTestDBStorage())
-  db.wengines.new(initialWengine('TheBrimstone'))
+  const selected = db.wengines.new(initialWengine('TheBrimstone'))
+  const onChangeId = vi.fn()
   db.wengines.new(initialWengine('StarlightEngine'))
   render(
     page(
       db,
       <WengineSwapModal
         show
-        onChangeId={vi.fn()}
+        onChangeId={onChangeId}
         onClose={vi.fn()}
         wengineId=""
         wengineTypeKey="attack"
@@ -359,6 +457,8 @@ it('finds a swap candidate by display name and by the previous compact key', () 
     expect(screen.getByText(wengineNames_gen.TheBrimstone)).toBeTruthy()
     expect(screen.queryByText(wengineNames_gen.StarlightEngine)).toBeNull()
   }
+  fireEvent.click(screen.getByText(wengineNames_gen.TheBrimstone))
+  expect(onChangeId).toHaveBeenCalledWith(selected)
 })
 
 it('retains the W-Engine swap search across closes and still permits unequipping', () => {

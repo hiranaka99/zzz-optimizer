@@ -72,7 +72,7 @@ const ValidatedTeams = lazy(() =>
   )
 )
 
-const numToShowMap = { xs: 1, sm: 2, md: 2, lg: 3, xl: 12 }
+const numToShowMap = { xs: 3, sm: 6, md: 6, lg: 9, xl: 12 }
 const sortKeys = Object.keys(characterSortMap)
 
 export default function PageCharacter() {
