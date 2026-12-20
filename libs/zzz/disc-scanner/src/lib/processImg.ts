@@ -44,26 +44,6 @@ export type Outstanding =
   | { f: File; fName: string }
   | { panel: CaptureFrame; fName: string }
 
-/** Matches processEntry slices: setLvl, mainStat, substat, and optionally setEffect texts. */
-function ocrLinesForPreview(
-  ocrLines: OcrTextLine[],
-  mainStatTextIndex: number,
-  substatTextIndex: number,
-  setEffectTextIndex: number,
-  setEffectLabelIndex: number,
-  includeSetEffectLines: boolean
-): OcrTextLine[] {
-  return ocrLines.filter((_, i) => {
-    if (i === mainStatTextIndex || i === substatTextIndex) return false
-    if (setEffectLabelIndex !== -1 && i === setEffectLabelIndex) return false
-    if (i < mainStatTextIndex) return true
-    if (i > mainStatTextIndex && i < substatTextIndex) return true
-    if (i > substatTextIndex && i < setEffectTextIndex) return true
-    if (includeSetEffectLines && i > setEffectTextIndex) return true
-    return false
-  })
-}
-
 export type Recognize = (
   png: ArrayBuffer,
   signal: AbortSignal
@@ -76,13 +56,23 @@ export async function processEntry(
   processor: Preprocessor,
   debug = false
 ): Promise<Processed> {
-  const { ocr, ...preview } = await processor.prepare(
-    'panel' in entry ? entry.panel : entry.f,
-    debug,
-    signal
-  )
-  signal.throwIfAborted()
-  const ocrLines = await linesFromImage(ocr, signal)
+  // Dispatch once, even if a failed worker retries preview encoding on the page.
+  let onInput!: (png: ArrayBuffer) => void
+  const input = new Promise<ArrayBuffer>((resolve) => {
+    onInput = resolve
+  })
+  const [{ effect, effectTop, ...preview }, ocrLines] = await Promise.all([
+    processor.prepare(
+      'panel' in entry ? entry.panel : entry.f,
+      debug,
+      signal,
+      onInput
+    ),
+    input.then((png) => {
+      signal.throwIfAborted()
+      return linesFromImage(png, signal)
+    }),
+  ])
   const retProcessed: Processed = {
     fileName: entry.fName,
     ...preview,
@@ -99,8 +89,8 @@ export async function processEntry(
   const setEffectLabelIndex = whiteTexts.findIndex(
     (t) => levenshteinDistance(t.toLowerCase(), 'set effect') < 2
   )
-  let setEffectTextIndex = setEffectLabelIndex
-  if (setEffectTextIndex === -1) setEffectTextIndex = whiteTexts.length - 1
+  const setEffectTextIndex =
+    setEffectLabelIndex === -1 ? whiteTexts.length : setEffectLabelIndex
 
   if (mainStatTextIndex === -1 || substatTextIndex === -1) {
     retProcessed.ocrLines = ocrLines
@@ -118,20 +108,13 @@ export async function processEntry(
     substatTextIndex + 1,
     setEffectTextIndex
   )
-  const setEffectTexts = whiteTexts.slice(setEffectTextIndex + 1)
-  if (
-    setLvlTexts.length === 0 ||
-    mainStatTexts.length === 0 ||
-    substatTexts.length === 0
-  ) {
-    retProcessed.ocrLines = ocrLinesForPreview(
-      ocrLines,
-      mainStatTextIndex,
-      substatTextIndex,
-      setEffectTextIndex,
-      setEffectLabelIndex,
-      true
-    )
+  retProcessed.ocrLines = ocrLines.filter(
+    (_, i) =>
+      i < setEffectTextIndex &&
+      i !== mainStatTextIndex &&
+      i !== substatTextIndex
+  )
+  if (!mainStatTexts.length || !substatTexts.length) {
     retProcessed.texts.push(
       'Could not detect main stat, substats or set effect.'
     )
@@ -140,9 +123,18 @@ export async function processEntry(
 
   // Join all text above the "Main Stat" text due to set text wrapping
   let { slotKey, setKey } = parseSetSlot([setLvlTexts.join('')])
-  const setFromHeader = !!setKey
   if (!setKey) {
-    if (setEffectTexts.length) setKey = parseSet(setEffectTexts)
+    signal.throwIfAborted()
+    const band = await linesFromImage(effect, signal)
+    const titles = band.filter(
+      (line) => levenshteinDistance(line.text.toLowerCase(), 'set effect') >= 2
+    )
+    if (titles.length) setKey = parseSet(titles.map((line) => line.text))
+    for (const line of titles) {
+      line.y += effectTop
+      for (const word of line.words) word.y += effectTop
+    }
+    retProcessed.ocrLines.push(...titles)
     if (!setKey) {
       setKey = 'AstralVoice'
       retProcessed.texts.push(
@@ -160,13 +152,13 @@ export async function processEntry(
   }
   let mainStatKey = parseMainStatKeys(mainStatTexts, slotKey)
   if (!mainStatKey) {
-    mainStatKey = discSlotToMainStatKeys[slotKey!][0]
+    mainStatKey = discSlotToMainStatKeys[slotKey ?? '1'][0]
     retProcessed.texts.push(
       `Could not detect main stat key, defaulting to ${statMapEngMap[mainStatKey]}`
     )
   } else if (!slotKey && mainStatKey) {
-    slotKey = Object.entries(discSlotToMainStatKeys).find(([_, v]) =>
-      v.includes(mainStatKey as any)
+    slotKey = Object.entries(discSlotToMainStatKeys).find(([, keys]) =>
+      keys.some((key) => key === mainStatKey)
     )?.[0] as DiscSlotKey
     if (slotKey)
       retProcessed.texts.push(
@@ -190,13 +182,5 @@ export async function processEntry(
     substats,
   }
   retProcessed.disc = disc
-  retProcessed.ocrLines = ocrLinesForPreview(
-    ocrLines,
-    mainStatTextIndex,
-    substatTextIndex,
-    setEffectTextIndex,
-    setEffectLabelIndex,
-    !setFromHeader
-  )
   return retProcessed
 }

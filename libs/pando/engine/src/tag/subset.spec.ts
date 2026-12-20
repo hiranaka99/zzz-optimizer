@@ -16,6 +16,51 @@ function tagList(category: string, n: number) {
 }
 
 describe('TagMapValues', () => {
+  it('inserts ordered sheets and team entries like a merged compiled map', () => {
+    const keys = new TagMapKeys(
+      compileTagMapKeys([
+        { ...tagList('sheet', 2), bits: 31 },
+        tagList('flag', 1),
+        undefined,
+        tagList('member', 2),
+      ])
+    )
+    const early = [
+      { tag: { flag: 'val0' }, value: 1 },
+      { tag: {}, value: 2 },
+      { tag: { sheet: 'val1', member: 'val0' }, value: 3 },
+    ]
+    const late = [
+      { tag: {}, value: 4 },
+      { tag: { sheet: 'val0' }, value: 5 },
+    ]
+    const team = [
+      { tag: {}, value: 6 },
+      { tag: { flag: 'val0' }, value: 7 },
+    ]
+    const first = TagMapSubsetValues.fromEntries(keys, late)
+    const catalog = TagMapSubsetValues.fromEntries(
+      keys,
+      early,
+      first,
+      (a, b) => a.value - b.value
+    )
+    const direct = TagMapSubsetValues.fromEntries(keys, team, catalog)
+    const merged = new TagMapSubsetValues(
+      keys.tagLen,
+      mergeTagMapValues(
+        [early, late, team].map((entries) => compileTagMapValues(keys, entries))
+      )
+    )
+    for (const sheet of [null, 'val0', 'val1'])
+      for (const member of [null, 'val0', 'val1']) {
+        const id = keys.get({ sheet, member, flag: 'val0' })
+        expect(direct.entries(id)).toEqual(merged.entries(id))
+        expect(direct.subset(id)).toEqual(merged.subset(id))
+      }
+    expect(first.subset(keys.get({}))).toEqual([4])
+    expect(catalog.subset(keys.get({}))).toEqual([2, 4])
+  })
   it('ordered overlays keep duplicate entries in catalog order across many loads', () => {
     const keys = new TagMapKeys(compileTagMapKeys([tagList('sheet', 20)]))
     const first = new TagMapSubsetValues<number>(

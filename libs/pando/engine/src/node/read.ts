@@ -24,11 +24,11 @@ export class TypedRead<T extends Tag> implements BaseRead {
 
   with<C extends keyof T & string & string>(cat: C, val: T[C]): this {
     this.register(cat, val)
-    return this.ctor({ ...this.tag, [cat]: val }, this.ex)
+    return this.ctor(Object.freeze({ ...this.tag, [cat]: val }), this.ex)
   }
   withTag(tag: T): this {
     for (const [c, v] of Object.entries(tag)) this.register(c, v as T[typeof c])
-    return this.ctor({ ...this.tag, ...tag }, this.ex)
+    return this.ctor(Object.freeze({ ...this.tag, ...tag }), this.ex)
   }
   withAll<C extends keyof T & string>(
     cat: C,

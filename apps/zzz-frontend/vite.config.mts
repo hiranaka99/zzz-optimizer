@@ -60,6 +60,16 @@ export default defineConfig(({ mode }) => ({
       // `libs/<game>/<lib>/assets` so locales land in `assets/locales`, where i18n loads them.
       targets: [
         {
+          // Tesseract selects the LSTM build matching the browser's SIMD support.
+          src: normalizePath(
+            resolve(
+              '../../node_modules/tesseract.js-core/tesseract-core*-lstm.wasm.js'
+            )
+          ),
+          dest: 'ocr',
+          rename: { stripBase: true },
+        },
+        {
           src: normalizePath(
             resolve('../../libs/common/localization/assets/locales')
           ),
