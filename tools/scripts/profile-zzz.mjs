@@ -1,7 +1,9 @@
 // Bundle for Node with esbuild. See docs/zzz-performance.md for the commands.
 import assert from 'node:assert/strict'
+import { once } from 'node:events'
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
+import { createServer } from 'node:http'
 import { resolve, sep } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { SandboxStorage } from '@genshin-optimizer/common/database'
@@ -106,7 +108,18 @@ function fixture(count) {
   return raw
 }
 
-const root = 'http://localhost/'
+let root = 'http://localhost/'
+
+// Chromium can fetch nested workers outside Playwright's context.route.
+// Only serve generated worker scripts here. Other requests use the fixtures.
+function serveWorker(req, res) {
+  if (!/^\/assets\/workerHandle-[\w-]+\.js$/.test(req.url))
+    return res.writeHead(404).end()
+  readFile(resolve(dir, req.url.slice(1))).then(
+    (js) => res.writeHead(200, { 'Content-Type': 'text/javascript' }).end(js),
+    () => res.writeHead(404).end()
+  )
+}
 async function createPage(browser, data, locale) {
   const context = await browser.newContext({
     viewport: { width: 1500, height: 950 },
@@ -148,7 +161,13 @@ async function createPage(browser, data, locale) {
   })
   await p.addInitScript(() => {
     window.resetTimings = () => {
-      window.timings = { long: [], workers: 0, created: 0, stopped: 0 }
+      window.timings = {
+        long: [],
+        workers: 0,
+        requests: 0,
+        created: 0,
+        stopped: 0,
+      }
     }
     window.resetTimings()
     new PerformanceObserver((l) =>
@@ -173,8 +192,12 @@ async function createPage(browser, data, locale) {
         })
       }
       postMessage(message, ...args) {
-        // An idle worker receives another init without a constructor call.
-        if (message.ty === 'init') timings.workers++
+        // Compare both the coordinator protocol and earlier direct workers.
+        if (message.ty === 'init') {
+          timings.dispatched ??= now()
+          timings.requests++
+          timings.workers += message.numWorkers ?? 1
+        }
         super.postMessage(message, ...args)
       }
       terminate() {
@@ -622,8 +645,24 @@ async function measureSearch(browser) {
     await p.keyboard.press('Escape')
     const go = button(/^optimize$/i)
     if (mode === 'grouped') {
+      // Cancel at the first opportunity, including the paint before dispatch.
+      await go.evaluate((b) => b.click())
+      await button(/^cancel$/i).evaluate((b) => b.click())
+      await go.waitFor()
+      const early = await p.evaluate(async () => {
+        await new Promise((done) =>
+          requestAnimationFrame(() => requestAnimationFrame(done))
+        )
+        return timings
+      })
+      assert.equal(early.saved, undefined)
+      assert.equal(early.created, early.stopped)
+      edit.earlyCancel = early.cancel - early.start
+
+      // Also cover termination once the worker has received the request.
+      await p.evaluate(() => window.resetTimings())
       await go.click()
-      await p.waitForFunction(() => timings.workers > 0)
+      await p.waitForFunction(() => timings.requests > 0)
       await button(/^cancel$/i).evaluate((b) => b.click())
       await p.waitForFunction(() => timings.stopped === timings.created)
       edit.cancel = await p.evaluate(() => timings.terminated - timings.cancel)
@@ -642,8 +681,8 @@ async function measureSearch(browser) {
       const t = await p.evaluate(() => timings)
       assert(!t.error, t.error)
       if (workers) assert.equal(t.workers, Number(workers))
-      assert.equal(t.workers, warm + t.created, 'Idle workers were not reused')
-      warm = t.workers - t.stopped
+      assert.equal(t.requests, warm + t.created, 'Idle workers were not reused')
+      warm = t.requests - t.stopped
       assert(warm >= 0)
       assert.equal(t.result.length, 5)
       const scores = t.result.map((b) => b.value)
@@ -684,6 +723,7 @@ async function measureSearch(browser) {
       const out = {
         workers: t.workers,
         created: t.created,
+        dispatch: t.dispatched - t.start,
         ready: t.ready - t.start,
         progress: t.progress - t.start,
         saved: t.saved - t.start,
@@ -729,7 +769,13 @@ async function main() {
     ].includes(mode)
   )
   const browser = await chromium.launch()
+  const server = createServer(serveWorker)
   try {
+    if (['grouped', 'partitioned', 'rainbow'].includes(mode)) {
+      server.listen(0, '127.0.0.1')
+      await once(server, 'listening')
+      root = `http://127.0.0.1:${server.address().port}/`
+    }
     console.log({ browser: browser.version(), mode, count })
     if (mode === 'payload') return await measurePayload(browser)
     if (mode === 'backup') return await checkBackup(browser)
@@ -777,6 +823,7 @@ async function main() {
     }
     console.table(medians)
   } finally {
+    server.close()
     await browser.close()
   }
 }
