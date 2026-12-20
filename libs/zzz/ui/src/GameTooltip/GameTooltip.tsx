@@ -18,7 +18,7 @@ import {
   useState,
 } from 'react'
 
-const enterDelay = 350
+export const enterDelay = 350
 let lastDismissed = 0
 
 const StyledTooltip = styled(({ className, ...props }: TooltipProps) => (
@@ -63,78 +63,6 @@ export type TooltipWrapperProps = {
   children: ReactNode
   placement?: TooltipProps['placement']
   sx?: SxProps<Theme>
-}
-
-/** Keep the focus target stable and mount MUI only after hovering a row. */
-export function DeferredGameTooltip({
-  title,
-  children,
-  className,
-  openOnClick = false,
-}: {
-  title: ReactNode
-  children: ReactNode
-  className: string
-  openOnClick?: boolean
-}) {
-  const id = useId()
-  const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null)
-  const timer = useRef<number | undefined>(undefined)
-  useEffect(() => () => window.clearTimeout(timer.current), [])
-  function show(event: SyntheticEvent<HTMLButtonElement>) {
-    const target = event.currentTarget
-    window.clearTimeout(timer.current)
-    if (!anchor)
-      timer.current = window.setTimeout(() => {
-        if (!target.closest('[aria-hidden="true"]')) setAnchor(target)
-      }, enterDelay)
-  }
-  function dismiss() {
-    window.clearTimeout(timer.current)
-    setAnchor(null)
-  }
-  return (
-    <button
-      type="button"
-      className={className}
-      aria-describedby={anchor ? id : undefined}
-      onPointerEnter={(event) => {
-        if (openOnClick && event.pointerType === 'touch') return
-        show(event)
-      }}
-      onFocus={show}
-      onPointerLeave={(event) => {
-        if (openOnClick && event.pointerType === 'touch') return
-        window.clearTimeout(timer.current)
-        // Give the pointer time to cross the gap to the portaled content.
-        if (anchor) timer.current = window.setTimeout(dismiss, 150)
-      }}
-      onBlur={dismiss}
-      onClick={(event) => {
-        if (openOnClick) event.currentTarget.focus({ preventScroll: true })
-        dismiss()
-        if (!anchor && (openOnClick || event.detail === 0))
-          setAnchor(event.currentTarget)
-      }}
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') dismiss()
-      }}
-    >
-      {children}
-      {anchor && (
-        <TooltipSurface
-          title={title}
-          id={id}
-          open
-          placement="top"
-          onClose={dismiss}
-          anchorEl={anchor}
-        >
-          <span hidden />
-        </TooltipSurface>
-      )}
-    </button>
-  )
 }
 
 /**
@@ -219,7 +147,7 @@ export function GameTooltip({
   )
 }
 
-function TooltipSurface({
+export function TooltipSurface({
   title,
   anchorEl,
   onContentEnter,
