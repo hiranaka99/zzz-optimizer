@@ -29,25 +29,16 @@ export function NumberInputLazy({
   }, [valueProp])
 
   const saveValue = () => {
+    if (value === valueProp?.toString()) return
     const normalizedValue = float ? value.replace(',', '.') : value
     let num = float
       ? Number.parseFloat(normalizedValue)
       : Number.parseInt(normalizedValue)
-    if (Number.isNaN(num)) {
-      num = 0
-      setValue(num.toString())
-    }
-    if (min !== undefined && num < min) {
-      onChange(min)
-      setValue(min.toString())
-      return
-    }
-    if (max !== undefined && num > max) {
-      onChange(max)
-      setValue(max.toString())
-      return
-    }
-    onChange(num)
+    if (Number.isNaN(num)) num = 0
+    if (min !== undefined && num < min) num = min
+    else if (max !== undefined && num > max) num = max
+    setValue(num.toString())
+    if (num !== valueProp) onChange(num)
   }
 
   const handleChange = (

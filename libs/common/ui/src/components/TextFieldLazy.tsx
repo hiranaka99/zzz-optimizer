@@ -18,7 +18,9 @@ export function TextFieldLazy<T extends string | undefined | null>({
 
   if (usePrev(valueProp) !== valueProp) setValue(valueProp)
 
-  const saveValue = () => onChange(value)
+  const saveValue = () => {
+    if (value !== valueProp) onChange(value)
+  }
 
   return (
     <TextField

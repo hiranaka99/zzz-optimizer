@@ -107,8 +107,11 @@ function useHeaderHeightVar() {
   return useCallback((node: HTMLElement | null) => {
     if (!node) return
     const root = document.documentElement
-    const update = () =>
-      root.style.setProperty('--zo-header-h', `${node.offsetHeight}px`)
+    const update = () => {
+      const height = `${node.offsetHeight}px`
+      if (root.style.getPropertyValue('--zo-header-h') !== height)
+        root.style.setProperty('--zo-header-h', height)
+    }
     update()
     const observer = new ResizeObserver(update)
     observer.observe(node)

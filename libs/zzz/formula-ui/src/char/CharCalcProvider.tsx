@@ -16,6 +16,7 @@ import {
   FormulaTextCacheContext,
   FormulaTextContext,
   FullTagDisplayContext,
+  SheetStructureContext,
   TagDisplayContext,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CalcResult } from '@genshin-optimizer/pando/engine'
@@ -41,7 +42,7 @@ import {
 import {
   useCharacter,
   useDiscs,
-  useTeamSlice,
+  useStableTeamSlice,
   useWengine,
 } from '@genshin-optimizer/zzz/db-ui'
 import type { TagMapNodeEntries } from '@genshin-optimizer/zzz/formula'
@@ -141,11 +142,13 @@ function useTeamEntries(character: ICachedCharacter, team: Team) {
     ]
   )
   const teammates = useFullTeammateMemberEntries(team, key)
-  const inputs = useTeamSlice(team, calculatorInputs)
+  const inputs = useStableTeamSlice(team, calculatorInputs)
   return useMemo(
     () => ({
       key,
       members: inputs.members,
+      base,
+      teammates,
       before: [...teamData(inputs.members), ...base],
       after: [
         ...teammates,
@@ -195,14 +198,23 @@ export function BuildCalcProvider({
       ]),
     [shared, wengineTagEntries, discTagEntries]
   )
+  // ZZZ conditional labels depend on their selected value or Mindscape.
+  // Buff discovery also needs the squad and gear, but never live field values.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: frame edits don't change this structure.
+  const structure = useMemo(
+    () => calc as Calculator,
+    [shared.base, shared.teammates, wengineTagEntries, discTagEntries]
+  )
   // New map per calc so formula tooltips do not reuse stale nodes after gear/opt changes.
   const formulaTextCache = useMemo(() => calc && new Map(), [calc])
 
   return (
     <ZzzSheetUiProviders formulaTextCache={formulaTextCache}>
-      <CalcContext.Provider value={calc as Calculator}>
-        {children}
-      </CalcContext.Provider>
+      <SheetStructureContext.Provider value={structure}>
+        <CalcContext.Provider value={calc as Calculator}>
+          {children}
+        </CalcContext.Provider>
+      </SheetStructureContext.Provider>
     </ZzzSheetUiProviders>
   )
 }
@@ -441,9 +453,11 @@ export function CharCalcMockCountProvider({
 
   return (
     <ZzzSheetUiProviders formulaTextCache={formulaTextCache}>
-      <CalcContext.Provider value={calc as Calculator}>
-        {children}
-      </CalcContext.Provider>
+      <SheetStructureContext.Provider value={null}>
+        <CalcContext.Provider value={calc as Calculator}>
+          {children}
+        </CalcContext.Provider>
+      </SheetStructureContext.Provider>
     </ZzzSheetUiProviders>
   )
 }

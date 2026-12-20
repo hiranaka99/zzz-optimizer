@@ -1,7 +1,7 @@
 import { useDataManagerBase } from '@genshin-optimizer/common/database-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import type { Team } from '@genshin-optimizer/zzz/db'
-import { useMemo } from 'react'
+import { useCallback, useMemo, useSyncExternalStore } from 'react'
 import { useDatabaseContext } from '../context'
 
 export function useTeam(
@@ -11,9 +11,42 @@ export function useTeam(
   return useDataManagerBase(database.teams, characterKey as CharacterKey)
 }
 
+/** Skip subscriber renders for unrelated edits, even when validation
+ * recreates the selected arrays. Cache per subscription and snapshot. */
+export function useTeamSlice<Value>(
+  key: CharacterKey,
+  select: (team: Team) => Value
+) {
+  const {
+    database: { teams },
+  } = useDatabaseContext()
+  const snapshot = useMemo(() => {
+    let previous: Team | undefined
+    let value: Value | undefined
+    let signature: string | undefined
+    return () => {
+      const team = teams.get(key)
+      if (previous !== team) {
+        const next = team && select(team)
+        const serialized = JSON.stringify(next)
+        if (serialized !== signature) {
+          value = next
+          signature = serialized
+        }
+        previous = team
+      }
+      return value
+    }
+  }, [teams, key, select])
+  return useSyncExternalStore(
+    useCallback((notify) => teams.follow(key, notify), [teams, key]),
+    snapshot
+  )
+}
+
 /** Validation recreates nested arrays on every team edit. Compare only the
  * selected persisted fields, keeping their references stable for providers. */
-export function useTeamSlice<T extends Team | undefined, Value>(
+export function useStableTeamSlice<T extends Team | undefined, Value>(
   team: T,
   select: (team: T) => Value
 ) {

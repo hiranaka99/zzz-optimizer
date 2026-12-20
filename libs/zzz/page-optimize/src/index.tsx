@@ -23,8 +23,8 @@ import {
   CharacterContext,
   useCharacter,
   useDatabaseContext,
+  useStableTeamSlice,
   useTeam,
-  useTeamSlice,
 } from '@genshin-optimizer/zzz/db-ui'
 import { ValidatedTeams } from '@genshin-optimizer/zzz/db-ui/validated-teams'
 import type { Tag } from '@genshin-optimizer/zzz/formula'
@@ -416,7 +416,7 @@ function OptimizeWorkspace() {
       return charName ? `Optimize - ${charName}` : 'Optimize'
     }, [characterKey, t])
   )
-  const charList = useTeamSlice(team, teammateKeys)
+  const charList = useStableTeamSlice(team, teammateKeys)
   const srcDstDisplayContextValue = useMemo(() => {
     const charDisplay = objKeyMap(charList, (ck) => (
       <CharacterName characterKey={ck} />
@@ -445,7 +445,7 @@ function OptimizeWorkspace() {
     [characterKey]
   )
 
-  const conditionals = useTeamSlice(team, frameConditionals)
+  const conditionals = useStableTeamSlice(team, frameConditionals)
 
   return (
     <Box>

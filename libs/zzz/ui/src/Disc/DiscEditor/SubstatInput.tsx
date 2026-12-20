@@ -65,6 +65,7 @@ export default function SubstatInput({
       }}
     >
       <DropdownButton
+        focusMenu
         id={labelId}
         title={
           key ? (
@@ -80,28 +81,30 @@ export default function SubstatInput({
           '@container (max-width: 430px)': { width: '100%', px: 1 },
         }}
       >
-        {key && (
-          <MenuItem onClick={() => setSubstat(index)}>
-            {t('editor.substat.noSubstat')}
-          </MenuItem>
-        )}
-        {allDiscSubStatKeys
-          .filter((key) => mainStatKey !== key)
-          .map((k) => (
-            <MenuItem
-              key={k}
-              selected={key === k}
-              disabled={key === k}
-              onClick={() => setSubstat(index, { key: k, upgrades: 1 })}
-            >
-              <ListItemIcon>
-                <StatIcon statKey={k} />
-              </ListItemIcon>
-              <ListItemText>
-                <StatDisplay statKey={k} showPercent disableIcon />
-              </ListItemText>
+        {() => [
+          key && (
+            <MenuItem key="clear" onClick={() => setSubstat(index)}>
+              {t('editor.substat.noSubstat')}
             </MenuItem>
-          ))}
+          ),
+          ...allDiscSubStatKeys
+            .filter((key) => mainStatKey !== key)
+            .map((k) => (
+              <MenuItem
+                key={k}
+                selected={key === k}
+                disabled={key === k}
+                onClick={() => setSubstat(index, { key: k, upgrades: 1 })}
+              >
+                <ListItemIcon>
+                  <StatIcon statKey={k} />
+                </ListItemIcon>
+                <ListItemText>
+                  <StatDisplay statKey={k} showPercent disableIcon />
+                </ListItemText>
+              </MenuItem>
+            )),
+        ]}
       </DropdownButton>
       <CardThemed
         bgt="light"
