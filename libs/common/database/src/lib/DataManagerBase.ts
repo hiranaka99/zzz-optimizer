@@ -28,6 +28,13 @@ export class DataManagerBase<
   get size() {
     return this.count
   }
+  /** Read through to a stable source while staging a synchronous patch.
+   * Only changed rows are enumerable. Keep allocation in sync with the source. */
+  stageFrom(source: this) {
+    this.data = Object.create(source.data)
+    this.count = source.count
+    this.nextIndex = source.nextIndex
+  }
   /** Seed an empty preview with its own map of immutable records. */
   copyFrom(source: this) {
     this.data = Object.assign(Object.create(null), source.data)
@@ -191,15 +198,22 @@ export class DataManagerBase<
     this.anyListeners.forEach((cb) => cb(key, reason, object))
     if (reason !== 'invalid') this.notifyStore()
   }
-  remove(key: CacheKey, notify = true) {
+  protected uncache(key: CacheKey) {
     const rem = this.data[key]
     if (!rem) return rem
-    delete this.data[key]
+    // A deletion on a staged manager must shadow the source row.
+    if (Object.getPrototypeOf(this.data)) this.data[key] = undefined
+    else delete this.data[key]
     this.count--
     this.nextIndex = 0
     this.cachedKeys = undefined
     this.cachedEntries = undefined
     this.cachedValues = undefined
+    return rem
+  }
+  remove(key: CacheKey, notify = true) {
+    const rem = this.uncache(key)
+    if (!rem) return rem
     this.removeStorageEntry(key)
 
     if (notify) this.trigger(key, 'remove', rem)

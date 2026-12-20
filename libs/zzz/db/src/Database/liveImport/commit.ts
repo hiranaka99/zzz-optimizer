@@ -1,7 +1,15 @@
 import { compressToB64Gzip } from '@genshin-optimizer/common/util'
 import type { ZzzDatabase } from '../Database'
 import type { DataManager } from '../DataManager'
-import { type Link, linkKey, withSlotAccount } from './link'
+import {
+  header,
+  type IdPatch,
+  idsKey,
+  type Link,
+  linkKey,
+  patchKey,
+  withSlotAccount,
+} from './link'
 
 export const removalKey = (index: number) => `${linkKey}_removed_${index}`
 // Independent of the rotating active-slot backup, which follows live edits.
@@ -12,28 +20,35 @@ export const backupKey = (slot: number) => `zzzLiveImportBackup_${slot}`
 export function commitInventory(
   db: ZzzDatabase,
   staged: ZzzDatabase,
-  previous: unknown,
+  previous: Link | 'unlinked' | undefined,
   removals: readonly string[][],
   link: Link,
   replay: boolean,
   backUpFirst: boolean,
-  publish: () => void
+  publish: () => void,
+  incremental?: IdPatch
 ) {
+  const install: (() => void)[] = []
   const notify: (() => void)[] = []
-  const records = new Map<string, string | undefined>()
+  const records = new Map<string, string>()
   const writes = new Map<string, unknown>()
   const expected = new Map<string, string | undefined>()
   function collect<K extends string, D extends string, V extends S, S>(
     current: DataManager<K, D, V, S>,
     next: DataManager<K, D, V, S>
   ) {
-    for (const id of new Set([...current.keys, ...next.keys])) {
+    const keys = incremental
+      ? next.keys
+      : new Set([...current.keys, ...next.keys])
+    for (const id of keys) {
       const before = current.get(id)
       const after = next.get(id)
       if (before === after) continue
       const key = current.toStorageKey(id)
       expected.set(key, before && current.serialize(before))
-      records.set(key, after && next.serialize(after))
+      if (after) records.set(key, current.serialize(after))
+      else writes.set(key, undefined)
+      install.push(() => current.installSaved(id, after))
       notify.push(() => {
         current.trigger(
           id,
@@ -49,15 +64,31 @@ export function commitInventory(
   collect(db.wengines, staged.wengines)
   collect(db.generatedBuildList, staged.generatedBuildList)
   writes.set(db.dbMeta.toStorageKey(), staged.dbMeta.get())
-  writes.set(linkKey, link)
   expected.set(db.dbMeta.toStorageKey(), JSON.stringify(db.dbMeta.get()))
-  expected.set(linkKey, JSON.stringify(previous))
+  const old = typeof previous === 'object' ? previous : undefined
+  expected.set(linkKey, JSON.stringify(old ? header(old) : previous))
+  // Only additions and removals need mapping writes. Fold the journal back
+  // into the base map at the next complete sync.
+  const append = !!incremental && !!Object.keys(incremental).length
+  if (!incremental) {
+    expected.set(idsKey, JSON.stringify(old?.legacy ? undefined : old?.ids))
+    writes.set(idsKey, link.ids)
+    old?.patches.forEach((patch, i) => {
+      expected.set(patchKey(i), JSON.stringify(patch))
+      writes.set(patchKey(i), undefined)
+    })
+  } else if (append) {
+    const key = patchKey(link.patches.length)
+    expected.set(key, undefined)
+    writes.set(key, incremental)
+  }
   // Fold pending local deletions into the new link in this same transaction.
   removals.forEach((ids, i) => {
     expected.set(removalKey(i), JSON.stringify(ids))
     writes.set(removalKey(i), undefined)
   })
   expected.set(removalKey(removals.length), undefined)
+  writes.set(linkKey, header(link, append))
   const undo: (() => void)[] = []
   const { storage } = db
   try {
@@ -82,20 +113,22 @@ export function commitInventory(
     }
     withSlotAccount(storage, db.dbIndex, link.accountId, () => {
       for (const [key, raw] of records) {
-        if (raw === undefined) storage.remove(key)
-        else storage.setString(key, raw)
+        storage.setString(key, raw)
         remember(key, expected.get(key))
       }
-      for (const [key, value] of writes) write(key, value, expected.get(key))
+      // Re-inserting deleted records during a quota rollback changes order.
+      // Finish the fallible writes before removing any records.
+      for (const [key, value] of writes)
+        if (value !== undefined) write(key, value, expected.get(key))
+      for (const [key, value] of writes)
+        if (value === undefined) write(key, value, expected.get(key))
     })
   } catch {
     for (const restore of undo.reverse()) restore()
     return 'failed'
   }
-  db.chars.copyFrom(staged.chars)
-  db.discs.copyFrom(staged.discs)
-  db.wengines.copyFrom(staged.wengines)
-  db.generatedBuildList.copyFrom(staged.generatedBuildList)
+  for (const save of install) save()
+  if (append) link.patches.push(incremental)
   publish()
   db.dbMeta.publishSavedEdit(staged.dbMeta.get(), () =>
     notify.forEach((send) => send())

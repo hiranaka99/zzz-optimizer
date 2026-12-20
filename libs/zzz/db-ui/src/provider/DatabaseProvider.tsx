@@ -39,7 +39,7 @@ export function DatabaseProvider({ children }: { children: ReactNode }) {
   )
   const database = databases[index - 1]
   const refresh = useEffectEvent(() => {
-    if (cache.current()) return
+    if (document.visibilityState === 'hidden' || cache.current()) return
     setCache(generation())
     const active = activeSlot()
     setIndex(active)
@@ -51,10 +51,12 @@ export function DatabaseProvider({ children }: { children: ReactNode }) {
     }
     window.addEventListener('storage', sync)
     window.addEventListener('pageshow', refresh)
+    document.addEventListener('visibilitychange', refresh)
     refresh()
     return () => {
       window.removeEventListener('storage', sync)
       window.removeEventListener('pageshow', refresh)
+      document.removeEventListener('visibilitychange', refresh)
     }
   }, [])
   useLayoutEffect(() => database.watchBackup(cache), [database, cache])

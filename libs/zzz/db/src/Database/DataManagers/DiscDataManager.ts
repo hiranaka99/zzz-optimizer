@@ -223,13 +223,17 @@ export class DiscDataManager extends EquipmentDataManager<
     if (!this.database.canEditInventory()) return
     const old = this.get(key)
     if (!this.merging && old) this.database.generatedBuildList.removeDisc(key)
-    if (old) this.candidates = {}
-    this.copyIds = undefined
     const disc = super.remove(key, notify)
     if (disc)
       disc.location &&
         this.database.chars.setEquippedDisc(disc.location, disc.slotKey, '')
     return disc
+  }
+  protected override uncache(key: string) {
+    const old = super.uncache(key)
+    if (old) this.candidates = {}
+    this.copyIds = undefined
+    return old
   }
   override importZOOD(
     zood: IZenlessObjectDescription & IZZZDatabase,
