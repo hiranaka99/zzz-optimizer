@@ -22,19 +22,19 @@ Every ranked score and equipment ID matched exactly. Separate one-worker runs al
 
 ### Startup and storage
 
-The production graph check at `632fa0e8c` measured 806,541 bytes of statically reachable JavaScript, or 258,455 gzipped, down from 1,313,502 and 343,091. The check also walked all 342 lazy formula and UI sheet entry points.
+The production graph check at `6aff14331` measured 806,316 bytes of statically reachable JavaScript, or 258,335 gzipped, down from 1,313,502 and 343,091. The check also walked all 342 lazy formula and UI sheet entry points.
 
 The browser measured these cumulative JavaScript bytes from a cold start through the first visit to each page with a saved target. Home includes release notes. The separate `payload` rows below in the #124 results use route deltas.
 
 | Destination | Baseline raw | Updated raw | Baseline gzip | Updated gzip |
 | --- | ---: | ---: | ---: | ---: |
-| Home | 1,499,591 | 993,188 | 401,557 | 317,444 |
-| Home then Characters | 1,694,769 | 1,165,659 | 462,727 | 378,576 |
-| Home then Optimize | 2,289,398 | 1,633,121 | 635,056 | 511,563 |
+| Home | 1,499,591 | 992,629 | 401,557 | 316,966 |
+| Home then Characters | 1,694,769 | 1,174,440 | 462,727 | 379,650 |
+| Home then Optimize | 2,289,398 | 1,644,939 | 635,056 | 514,994 |
 
-After Home, Characters requested 172,471 additional bytes, down from 195,178. Its compressed size was nearly unchanged at 61,132 versus 61,170 bytes. Optimize requested 639,933 bytes, down from 789,807, or 194,119 versus 233,499 gzipped. The saved-target index lets Characters check names and allowed dimensions before loading calculator tags.
+After Home, Characters requested 181,811 additional bytes, down from 195,178. Its compressed size grew by 1,514 bytes to 62,684. The character picker remains available immediately when opened. Optimize requested 652,310 bytes, down from 789,807, or 198,028 versus 233,499 gzipped. The saved-target index lets Characters check names and allowed dimensions before loading calculator tags.
 
-Some code moved to other routes. After Home, W-Engines requested 31,507 more raw bytes, Discs 6,081 more and Settings 1,821 more. Cumulative loads including Home fell on all three. Clean startup rewrote zero unchanged discs. The backup check restored 8,500 discs from a 2,341,269-byte export.
+Some code moved to other routes. After Home, W-Engines requested 30,685 more raw bytes, Discs 5,492 more and Settings 1,408 more. Cumulative loads including Home fell on all three. Clean startup rewrote zero unchanged discs. The backup check restored 8,500 discs from a 2,341,269-byte export.
 
 At `d17a9821d`, the populated database benchmark ran in baseline, updated, updated, baseline order with four saved inventories of 2,000 discs each. Each number below is a median of seven mounts after two warm-ups.
 
