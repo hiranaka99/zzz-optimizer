@@ -1,4 +1,4 @@
-import stats from '../../../../Data/Characters/Jane.json'
+import * as stats from '../../../../Data/Characters/Jane.json'
 import type { AllStats } from '../../../allStats'
 import team from '../team/Jane'
 

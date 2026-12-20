@@ -94,7 +94,7 @@ export default async function runExecutor(_options: GenStatsExecutorSchema) {
   })
   writeFileIfChanged(
     `${proj_path}/src/characterMeta_gen.json`,
-    JSON.stringify(characterMeta, undefined, 2)
+    JSON.stringify({ rows: characterMeta }, undefined, 2)
   )
   writeFileIfChanged(
     `${proj_path}/src/allStat_gen.json`,

@@ -37,7 +37,7 @@ export default async function genMap(
 // Generate char maps differently so we can have a definitely typed object
 async function generateCharMap(file_location: string, charKey: CharacterKey) {
   const file = `
-import stats from '../../../../Data/Characters/${charKey}.json'
+import * as stats from '../../../../Data/Characters/${charKey}.json'
 import type { AllStats } from '../../../allStats'
 
 export const data_gen = stats as unknown as AllStats['char']['${charKey}']

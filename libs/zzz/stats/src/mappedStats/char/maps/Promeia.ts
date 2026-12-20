@@ -1,4 +1,4 @@
-import stats from '../../../../Data/Characters/Promeia.json'
+import * as stats from '../../../../Data/Characters/Promeia.json'
 import type { AllStats } from '../../../allStats'
 import team from '../team/Promeia'
 

@@ -3,7 +3,7 @@ import {
   type CharacterKey,
 } from '@genshin-optimizer/zzz/consts'
 import type { CharacterDatum } from './char'
-import rows from './characterMeta_gen.json'
+import { rows } from './characterMeta_gen.json'
 
 export type CharacterMeta = Pick<
   CharacterDatum,

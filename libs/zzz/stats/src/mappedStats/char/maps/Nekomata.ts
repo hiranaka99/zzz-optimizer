@@ -1,4 +1,4 @@
-import stats from '../../../../Data/Characters/Nekomata.json'
+import * as stats from '../../../../Data/Characters/Nekomata.json'
 import type { AllStats } from '../../../allStats'
 
 export const data_gen = stats as unknown as AllStats['char']['Nekomata']
