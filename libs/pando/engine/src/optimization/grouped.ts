@@ -1,4 +1,4 @@
-import { constant, mapBottomUp, type NumTagFree, traverse } from '../node'
+import { type NumTagFree, traverse } from '../node'
 import type { Range } from '../util'
 import { type Candidate, pruneBranches, State } from './prune'
 import { RangePlan } from './ranges'
@@ -41,11 +41,11 @@ export function prepareGroupedGraph<ID>(
     }
   }
   const base = prepare(nodes)
-  const active = new Map<string, number>()
+  const active = new Set<string>()
   traverse(nodes, (node, visit) => {
     if (node.op === 'read') {
       const key = node.tag[cat]!
-      if (groupReadKeys.includes(key)) active.set(key, 0)
+      if (groupReadKeys.includes(key)) active.add(key)
     }
     node.br.forEach(visit)
     node.x.forEach(visit)
@@ -53,35 +53,32 @@ export function prepareGroupedGraph<ID>(
   const cache = new Map<string, typeof base>()
   function forGroup(slots: SlotRanges) {
     if (!active.size) return base
-    // Only the fixed read totals may vary from the global pass. Keep ranges
-    // for other stats wide enough for all partitions with the same bonuses.
+    // Two rainbow slots can make a count variable while guaranteeing a
+    // four-piece bonus. Share graphs only when both endpoints agree.
     let signature = ''
-    for (const key of active.keys()) {
-      let total = 0
+    for (const key of active) {
+      let min = 0,
+        max = 0
       for (const slot of slots) {
         const range = slot[key]
         if (!range) continue
-        if (range.min !== range.max) return base
-        total += range.min
+        min += range.min
+        max += range.max
       }
-      active.set(key, total)
-      signature += `,${total}`
+      signature += `,${min}:${max}`
     }
     const cached = cache.get(signature)
     if (cached) return cached
-    const specialized = mapBottomUp(nodes, (node) => {
-      if (node.op !== 'read') return node
-      const value = active.get(node.tag[cat]!)
-      return value === undefined ? node : constant(value)
+    const state = new State(nodes, minimum, candidates, cat, global.tables)
+    // Keep ordinary stats wide enough for all groups sharing the bonuses.
+    state.cndRanges = global.cndRanges.map((ranges, i) => {
+      const local = { ...ranges }
+      for (const key of active) {
+        if (slots[i][key]) local[key] = slots[i][key]
+        else delete local[key]
+      }
+      return local
     })
-    const state = new State(
-      specialized,
-      minimum,
-      candidates,
-      cat,
-      global.tables
-    )
-    state.cndRanges = global.cndRanges
     pruneBranches(state, true)
     const graph = prepare(state.nodes)
     cache.set(signature, graph)

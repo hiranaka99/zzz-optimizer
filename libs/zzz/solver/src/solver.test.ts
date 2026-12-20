@@ -51,6 +51,7 @@ import { rainbowFilter } from './filters'
 import {
   type CreateSolverConfigArgs,
   createOptimizeConfig,
+  createSolverConfig,
   getEligibleEquipment,
 } from './index'
 
@@ -325,6 +326,7 @@ test('4+2 allocations keep all eligible choices in W-Engine and slot order', asy
       : []),
   ])
   discsBySlot['4'].push({ ...disc('4', 'AstralVoice'), id: 'alternate' })
+  discsBySlot['1'].push(disc('1', 'ChaoticMetal'))
   const args: CreateSolverConfigArgs = {
     characterKey: 'Anby',
     calc: zzzCalculatorWithValues([]),
@@ -346,6 +348,14 @@ test('4+2 allocations keep all eligible choices in W-Engine and slot order', asy
   const cfg = createOptimizeConfig({ ...args, allowRainbow: false })
   expect(cfg?.minimum).toEqual([Number.NEGATIVE_INFINITY])
   expect(cfg?.nodes).toHaveLength(1)
+  // Only the Astral Voice count is read. Chaotic Metal cannot occur
+  // in either legal allocation.
+  expect(cfg?.candidates[1]).toEqual([{ id: 'AstralVoice-1', AstralVoice: 1 }])
+  expect(cfg?.candidates[4]).toEqual([
+    { id: 'AstralVoice-4', AstralVoice: 1 },
+    { id: 'BloodwingNocturne-4' },
+    { id: 'alternate', AstralVoice: 1 },
+  ])
   const unrestricted = createOptimizeConfig({ ...args, allowRainbow: true })
   expect(unrestricted?.minimum).toEqual([Number.NEGATIVE_INFINITY, 2, 4])
   expect(unrestricted?.nodes).toHaveLength(3)
@@ -378,6 +388,42 @@ test('4+2 allocations keep all eligible choices in W-Engine and slot order', asy
     computed: 6,
   })
 })
+
+test.each([1, 4])(
+  'rainbow assignments cover four, five and six matching discs exactly once with %i workers',
+  async (numWorkers) => {
+    const args: CreateSolverConfigArgs = {
+      characterKey: 'Anby',
+      calc: zzzCalculatorWithValues([]),
+      frames: [
+        {
+          tag: { et: 'own', sheet: 'AstralVoice', qt: 'common', q: 'count' },
+          multiplier: 1,
+        },
+      ],
+      setFilter2: [],
+      setFilter4: ['AstralVoice', 'AstralVoice'],
+      statFilters: [],
+      wengines: [engine],
+      discsBySlot: objKeyMap(allDiscSlotKeys, (slot) => [
+        disc(slot, 'BloodwingNocturne'),
+        disc(slot, 'AstralVoice'),
+        disc(slot, 'ChaoticMetal'),
+      ]),
+      numWorkers,
+      numOfBuilds: 200,
+      setProgress: () => {},
+    }
+    const reference = await new Solver(createSolverConfig(args)).results
+    // Choose two off-slots with two choices each, one off-slot, or none.
+    expect(reference).toHaveLength(15 * 4 + 6 * 2 + 1)
+    const cfg = createOptimizeConfig({ ...args, allowRainbow: true })!
+    expect(cfg.filter).toHaveLength(15)
+    const solver = new Solver(cfg)
+    expect(await solver.results).toEqual(reference)
+    expect(solver.progress.total).toBe(reference.length)
+  }
+)
 
 test('empty allocations contribute neither builds nor progress', async () => {
   const solver = new Solver({

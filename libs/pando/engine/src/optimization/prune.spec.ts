@@ -147,6 +147,24 @@ describe('pruning', () => {
       0.6000000000000001
     )
   })
+  test('variable set counts fold guaranteed and unreachable bonuses while retaining off-piece choices', () => {
+    const graph = prepareGroupedGraph(
+      [sum(cmpGE(r0, 4, 10, 0), cmpGE(r1, 4, 100, 0), cmpGE(r1, 2, 1, 0))],
+      [
+        [
+          { id: 1, c0: 6 },
+          { id: 2, c1: 6 },
+        ],
+      ],
+      'q',
+      [0],
+      ['c0', 'c1']
+    )
+    const slots = [{ c0: { min: 4, max: 6 }, c1: { min: 0, max: 2 } }]
+    const group = graph.forGroup(slots)
+    expect(group.upperBound(slots)).toBe(11)
+    expect(group.nodes).toEqual([sum(10, cmpGE(r1, 2, 1, 0))])
+  })
   test('reaffine', () => {
     const nodes = [
       prod(7, sum(r0, prod(3, r1), 6), sum(r0, r1, 2)),
