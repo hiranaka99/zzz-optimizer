@@ -12,10 +12,31 @@ const identity = {
 }
 
 /** Simplify `n` */
-export function simplify<I extends OP>(n: NumNode<I>[]): NumNode<I>[]
+export function simplify<I extends OP>(
+  n: NumNode<I>[],
+  intern?: ReturnType<typeof interner<I>>
+): NumNode<I>[]
 export function simplify<I extends OP>(n: StrNode<I>[]): StrNode<I>[]
 export function simplify<I extends OP>(n: AnyNode<I>[]): AnyNode<I>[]
-export function simplify<I extends OP>(n: AnyNode<I>[]): AnyNode<I>[] {
+export function simplify<I extends OP>(
+  n: AnyNode<I>[],
+  intern?: ReturnType<typeof interner<I>>
+): AnyNode<I>[] {
+  // Grouped bounds and leaves must agree to the last bit. Remove identities
+  // and share ordered subtrees without flattening or moving constants.
+  if (intern)
+    return mapBottomUp(n, (node) => {
+      if (node.op === 'sum' || node.op === 'prod') {
+        const unit = identity[node.op]
+        const x = node.x.filter(
+          (term) => term.op !== 'const' || term.ex !== unit
+        )
+        if (!x.length) return intern(constant(unit))
+        if (x.length === 1) return x[0]
+        if (x.length !== node.x.length) node = { ...node, x } as NumNode<I>
+      }
+      return intern(node)
+    })
   n = flatten(n)
   n = combineConst(n)
   n = deduplicate(n)
@@ -101,10 +122,15 @@ export function deduplicate<I extends OP>(
   n: AnyNode<I>[],
   options?: DedupOptions
 ): AnyNode<I>[] {
+  return mapBottomUp(n, interner<I>(options))
+}
+
+export function interner<I extends OP>(options?: DedupOptions) {
   type Key = string | number | undefined | string[] | number[]
   const nodeIds = new Map<AnyNode<I>, number>()
   const nodeByKey = new ArrayMap<Key, AnyNode<I>>()
-  return mapBottomUp(n, (n) => {
+  return (n: AnyNode<I>): AnyNode<I> => {
+    if (nodeIds.has(n)) return n
     const { op } = n
     const xIds = n.x.map((n) => nodeIds.get(n)!)
     const brIds = n.br.map((n) => nodeIds.get(n)!)
@@ -142,5 +168,5 @@ export function deduplicate<I extends OP>(
     ref.value = n
     nodeIds.set(n, nodeIds.size)
     return n
-  })
+  }
 }
