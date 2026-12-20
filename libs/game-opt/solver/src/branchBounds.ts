@@ -2,6 +2,8 @@ import {
   type AnyTagFree,
   coversLookup,
   type NumTagFree,
+  type SetBudget,
+  setSum,
 } from '@genshin-optimizer/pando/engine'
 
 type Side = 'lo' | 'hi'
@@ -48,6 +50,7 @@ function union(args: Interval[]): Signs {
 
 const opposite = { lo: 'hi', hi: 'lo' } as const
 type Options = {
+  setBudget?: SetBudget | undefined
   table?: (node: NumTagFree) => string
   constant?: (node: Extract<AnyTagFree, { op: 'const' }>) => string
   lookup?: (node: NumTagFree) => number[]
@@ -65,6 +68,7 @@ export function compileBound(
   name: string,
   {
     table,
+    setBudget,
     minimum,
     maximum,
     lookup,
@@ -225,6 +229,20 @@ export function compileBound(
         }
         result = bind(sign, (side) => {
           const values = args.map((a) => a.get(side))
+          const cap = side === 'hi' && setSum(node, 'q', setBudget)
+          if (cap) {
+            const save = (expr: string) => {
+              const ref = `v${declarations.length}`
+              declarations.push(`const ${ref}=${expr};`)
+              return ref
+            }
+            return cap(
+              values,
+              '0',
+              (a, b) => save(`${a}+${b}`),
+              (a, b) => save(`Math.max(${a},${b})`)
+            )
+          }
           return node.op === 'sum'
             ? values.join('+') || '0'
             : `Math.${node.op}(${values})`

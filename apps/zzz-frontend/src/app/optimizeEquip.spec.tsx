@@ -226,13 +226,18 @@ it('reviews a previous inventory build after a disc ID change and reload before 
   expect(reopened.exportZOOD()).toEqual(before)
   review()
   fireEvent.click(screen.getByRole('button', { name: 'Confirm equip' }))
-  expect(await screen.findByText(/Equipped build 1 on Anby/)).toBeTruthy()
-  expect(screen.getByText('Equipped')).toBeTruthy()
-  expect(screen.getByText('Previous result')).toBeTruthy()
   expect(reopened.chars.get('Anby')).toMatchObject({
     equippedDiscs: { ...discIds, 1: remapped },
     equippedWengine: wengineId,
   })
+  // The swap is synchronous. The newly equipped W-Engine can suspend the
+  // confirmation while its team sheet loads for the first time.
+  await act(async () => {
+    await vi.dynamicImportSettled()
+  })
+  expect(await screen.findByText(/Equipped build 1 on Anby/)).toBeTruthy()
+  expect(screen.getByText('Equipped')).toBeTruthy()
+  expect(screen.getByText('Previous result')).toBeTruthy()
 }, 30000)
 
 it('does not attach a newer search target to an imported legacy list with the same ID', async () => {

@@ -21,6 +21,23 @@ With rainbow enabled and a four-piece filter, each build belongs to the
 assignment of its first four matching slots. Only slots after the fourth
 match can contribute a fifth or sixth piece. A required two-piece set must
 fill both off-slots unless the four-piece set itself satisfies that filter.
+Matching off-slots form ordinary 4+2 groups. Five and six matches have
+their own groups. All remaining builds share one 4+1+1 group per assignment.
+The evaluator checks that the two set IDs differ as soon as both are known.
+Progress excludes equal pairs even when a worker skips an entire prefix.
+
+For one-hot set columns across six slots, a sum can include at most three
+pair bonuses, or one four-piece bonus and two pairs including its own.
+The coordinator and compiled worker use this limit without reordering
+additions. For deferred W-Engines the coordinator also maximizes weighted
+stats and bonuses together over disjoint subsets of the six slots.
+
+For products of nonnegative factors, the coordinator uses AM-GM with
+midpoint anchors. It maximizes the resulting linear combination once per
+shared bucket and formula, so competing main stats must come from the same
+disc. A secant bounds positive fractions and a McCormick envelope bounds
+bilinear terms. Unsupported shapes retain interval bounds. Workers retain
+the original scoring graph and reject only bounds strictly below the cutoff.
 
 ## Checking the 4+2 regression (#107)
 

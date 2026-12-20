@@ -42,6 +42,13 @@ export function configFromRequest(
     cfg.filter = filter
     cfg.partitionedFilter = request.allowRainbow
     cfg.groupReadKeys = allDiscSetKeys
+    if (filter.some((g) => g.different)) {
+      const sets = new Map<string, number>()
+      for (const slot of allDiscSlotKeys)
+        for (const disc of request.discsBySlot[slot])
+          sets.set(disc.id, allDiscSetKeys.indexOf(disc.setKey))
+      cfg.setIds = sets
+    }
   }
   const groups = new Map<string, string[]>()
   for (const { id, key, level, modification, phase } of request.wengines) {
@@ -51,6 +58,8 @@ export function configFromRequest(
     else groups.set(signature, [id])
   }
   if (groups.size > 1) cfg.firstSlotGroups = [...groups.values()]
+  // Ordinary 4+2 groups already fix every set count.
+  if (!filter || cfg.firstSlotGroups) cfg.setBudget = { keys: allDiscSetKeys }
   return cfg
 }
 

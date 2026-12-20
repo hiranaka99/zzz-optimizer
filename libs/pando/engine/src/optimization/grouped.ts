@@ -10,6 +10,7 @@ import {
   State,
 } from './prune'
 import { RangePlan } from './ranges'
+import type { SetBudget } from './setBudget'
 import { interner, simplify } from './simplify'
 
 type SlotRanges = Record<string, Range>[]
@@ -41,7 +42,8 @@ export function prepareGroupedGraph<ID>(
   cat: string,
   minimum: number[],
   groupReadKeys: readonly string[] = [],
-  ranges?: SlotRanges
+  ranges?: SlotRanges,
+  budget?: SetBudget
 ) {
   const global = new State(input, minimum, candidates, cat)
   if (ranges) global.cndRanges = ranges
@@ -52,7 +54,13 @@ export function prepareGroupedGraph<ID>(
   // Retain the original ranges and roots for the workers' rounding order.
   let feasible = candidates
   if (!ranges && minimum.length > 1) {
-    const filter = new State(nodes, minimum, candidates, cat, global.tables)
+    const filter = new State(
+      nodes,
+      [Number.NEGATIVE_INFINITY, ...minimum.slice(1)],
+      candidates,
+      cat,
+      global.tables
+    )
     filter.cndRanges = global.cndRanges
     pruneRange(filter, 1)
     feasible = filter.candidates
@@ -62,7 +70,8 @@ export function prepareGroupedGraph<ID>(
     const plan = new RangePlan(
       graph.slice(0, minimum.length),
       cat,
-      global.tables
+      global.tables,
+      budget
     )
     const outputs = minimum.map((_, i) => plan.indices.get(graph[i])!)
     let pruneSlot: ReturnType<typeof dominance<ID>> | undefined
@@ -82,12 +91,13 @@ export function prepareGroupedGraph<ID>(
         }
         return pruneSlot
       },
-      upperBound(slots: SlotRanges) {
+      upperBound(slots: SlotRanges, slack = 0) {
         plan.prepare(slots)
         plan.evaluate()
-        for (let i = 0; i < outputs.length; i++)
+        for (let i = 1; i < outputs.length; i++)
           if (plan.maxs[outputs[i]] < minimum[i]) return undefined
-        const bound = plan.maxs[outputs[0]]
+        const bound = plan.maxs[outputs[0]] + slack
+        if (bound < minimum[0]) return undefined
         return Number.isNaN(bound) ? Number.POSITIVE_INFINITY : bound
       },
     }
@@ -115,8 +125,20 @@ export function prepareGroupedGraph<ID>(
       node.x.forEach(visit)
     })
     const cache = new Map<string, typeof base>()
-    function forGroup(slots: SlotRanges) {
+    function forGroup(slots: SlotRanges, different?: [number, number]) {
       if (!active.size) return base
+      if (different) {
+        // The two slots cannot both supply any one set. Collapse their
+        // count interval to [0,1] (or [1,1] with a fixed contributor).
+        // Only specialization sees this relaxation, never leaf reads.
+        const [a, b] = different
+        slots = slots.slice()
+        slots[a] = { ...slots[a] }
+        slots[b] = { ...slots[b] }
+        for (const key of active)
+          if (slots[a][key] && slots[b][key])
+            delete slots[slots[a][key].min ? b : a][key]
+      }
       // Two rainbow slots can make a count variable while guaranteeing a
       // four-piece bonus. Share graphs only when both endpoints agree.
       let signature = ''
@@ -148,7 +170,7 @@ export function prepareGroupedGraph<ID>(
       cache.set(signature, graph)
       return graph
     }
-    return { ranges, forGroup }
+    return { ranges, forGroup, objective: base.nodes[0] }
   }
   return {
     nodes,

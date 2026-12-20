@@ -28,12 +28,9 @@ export function rainbowFilter({
       ids.push(id)
     }
     const others = new Map<DiscSetKey, string[]>()
-    let all: string[] | undefined
     return {
       bySet,
-      offSet(key: DiscSetKey, unrestricted: boolean) {
-        if (unrestricted || !bySet.has(key))
-          return (all ??= discs.map((d) => d.id))
+      offSet(key: DiscSetKey) {
         let ids = others.get(key)
         if (!ids) {
           ids = discs.filter((d) => d.setKey !== key).map((d) => d.id)
@@ -52,35 +49,39 @@ export function rainbowFilter({
     for (let b = slots.length - 1; b > a; b--) {
       const off = (1 << a) | (1 << b)
       const four = full ^ off
-      const availablePairs = [...pairs].filter(
-        (key) => ((masks.get(key) ?? 0) & off) === off
-      )
+      const availablePairs = (
+        allowRainbow ? allDiscSetKeys : [...pairs]
+      ).filter((key) => ((masks.get(key) ?? 0) & off) === off)
       for (const key of fours) {
         if (((masks.get(key) ?? 0) & four) !== four) continue
-        if (allowRainbow && (!setFilter2.length || pairs.has(key))) {
-          // Assign the first four occurrences. Only later slots may add
-          // a fifth or sixth copy, so every build has exactly one owner.
-          const last = 31 - Math.clz32(four)
-          const left = slots[a].offSet(key, a > last)
-          const right = slots[b].offSet(key, b > last)
-          if (left.length && right.length)
-            result.push([
+        const free = allowRainbow && (!setFilter2.length || pairs.has(key))
+        function add(left?: string[], right?: string[], distinct = false) {
+          if (left?.length && right?.length) {
+            const group: CandidateGroup<string> = [
               engineIds,
               ...slots.map(({ bySet }, i) =>
                 i === a ? left : i === b ? right : bySet.get(key)!
               ),
-            ])
-        } else {
-          // A separate required pair consumes both remaining slots.
-          for (const pair of availablePairs)
-            if (pair !== key)
-              result.push([
-                engineIds,
-                ...slots.map(
-                  ({ bySet }, i) => bySet.get(i === a || i === b ? pair : key)!
-                ),
-              ])
+            ]
+            if (distinct) group.different = [a + 1, b + 1]
+            result.push(group)
+          }
         }
+        for (const pair of availablePairs)
+          if (pair !== key && (free || pairs.has(pair)))
+            add(slots[a].bySet.get(pair), slots[b].bySet.get(pair))
+        if (!free) continue
+        // Assign the first four occurrences. Only later slots may supply
+        // additional matches. Two non-matching singles must differ.
+        const last = 31 - Math.clz32(four)
+        const left = slots[a].offSet(key)
+        const right = slots[b].offSet(key)
+        const sameLeft = slots[a].bySet.get(key)
+        const sameRight = slots[b].bySet.get(key)
+        add(left, right, true)
+        if (a > last) add(sameLeft, right)
+        if (b > last) add(left, sameRight)
+        if (a > last) add(sameLeft, sameRight)
       }
     }
   return result

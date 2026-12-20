@@ -2,6 +2,33 @@
 
 Run the grouped setup benchmark in [the solver guide](../libs/zzz/solver/README.md) and the [database benchmark](../libs/zzz/db/README.md) from the repository root. See [the home page guide](../libs/zzz/page-home/README.md) for a startup graph check. Use the same Node version, hardware and build settings on both revisions.
 
+## Issue #355 results
+
+The local comparisons use the same seed and production driver on Windows with Node 26.15.1 and Chromium 159.0.8154.6. The baseline is `ee1a45bed`. Timings depend on hardware and other work on the machine.
+
+### Search
+
+At `540a56cae`, all 11 search runs matched the original top five scores and ranked equipment IDs. The grouped setup benchmark also matched every allocation hash and combination total, including 18,911,707,035 combinations across 14,880 groups at 2,000 discs.
+
+The table gives median milliseconds from clicking Optimize until the results were saved. Each search reused its workers after two warm-ups. The grouped rows use three measured runs each and the rainbow rows use five.
+
+| Search | Workers | Baseline | Updated |
+| --- | ---: | ---: | ---: |
+| 4+2, 2,000 discs | 1 | 6,821 | 494 |
+| 4+2, 2,000 discs | 8 | 1,128 | 290 |
+| Unrestricted rainbow, 100 discs | 1 | 32 | 47 |
+| Four-piece with rainbow off-pieces, three W-Engines, 145 discs | 8 | 54 | 59 |
+
+Tighter bounds cost more up front. On the eight-worker 4+2 run, first progress took 164 ms, up from 105 ms. The two small rainbow searches also took longer overall. In a separate instrumented 2,000-disc run with one worker, the number of dynamic function compilations fell from 3,850 to 190.
+
+### Inventory and imports
+
+Two paired 2,000-disc scroll comparisons ran in baseline, updated, updated, baseline order. Main-thread task time on the first pass fell from 4,464 and 4,132 ms to 3,416 and 3,183 ms. The grid retains the focused card and its keyboard neighbors.
+
+At `d284c0df8`, the 4,000-disc scanner import benchmark measured 11.68 ms for a warm preview and 5.29 ms for a Keep missing toggle, down from 34.98 and 14.05 ms. The 8,500-disc cold preview took 41.76 ms. The duplicate and preview checks passed at each size.
+
+At `23f96a003`, a synthetic Live Import test repeated the unequipped disc from example 01 with distinct remote IDs. Toggling the last disc's lock wrote three values in sandbox storage, totaling 389 UTF-8 bytes for the disc, database metadata and session header. This held at 500, 2,000 and 8,500 discs. The 235,900-byte ID map at 8,500 discs stayed unchanged and the reloaded inventory matched.
+
 ## Issue #328 results
 
 The production comparisons used `33c3e2072` as the baseline on Windows with Node 26.15.1 and Chromium 159.0.8154.6. Both builds used the same seeded driver and local fixtures. Other validation ran on the same machine, so treat timings as local measurements.
