@@ -1,9 +1,55 @@
 import { Solver } from '@genshin-optimizer/game-opt/solver'
-import { min, prod, read, sum } from '@genshin-optimizer/pando/engine'
+import { cmpGE, min, prod, read, sum } from '@genshin-optimizer/pando/engine'
 import { afterEach, expect, test, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 
 afterEach(() => vi.unstubAllGlobals())
+
+test.each([1, 4])(
+  'back-to-back specialized searches reset the cutoff and preserve ties with %i workers',
+  async (numWorkers) => {
+    vi.stubGlobal('Worker', SolverWorker)
+    const candidates = Array.from({ length: 6 }, () =>
+      Array.from({ length: 10 }, (_, i) => ({ id: 100 - i, stat: i }))
+    )
+    const slots = candidates.map((slot) => slot.map((c) => c.id).reverse())
+    const stat = read({ q: 'stat' }, 'sum')
+    for (const cap of [54, 2]) {
+      const solver = new Solver({
+        nodes: [cmpGE(read({ q: 'bonus' }, 'sum'), 1, min(cap, stat), 0)],
+        minimum: [1],
+        candidates: [
+          [
+            { id: 80, bonus: 1 },
+            { id: 10, bonus: 0 },
+          ],
+          ...candidates,
+        ],
+        filter: [
+          [[80], ...slots],
+          [[10], ...slots],
+        ],
+        groupReadKeys: ['bonus'],
+        topN: 2,
+        numWorkers,
+        setProgress: () => {},
+      })
+      await expect(solver.results).resolves.toEqual(
+        cap === 54
+          ? [
+              { ids: [80, 91, 91, 91, 91, 91, 91], value: 54 },
+              { ids: [80, 92, 91, 91, 91, 91, 91], value: 53 },
+            ]
+          : [
+              { ids: [80, 100, 100, 100, 100, 100, 98], value: 2 },
+              { ids: [80, 100, 100, 100, 100, 100, 97], value: 2 },
+            ]
+      )
+      expect(solver.progress.remaining).toBe(0)
+      expect(solver.progress.computed + solver.progress.skipped).toBe(2_000_000)
+    }
+  }
+)
 
 test.each([1, 8])(
   'equal singleton groups keep the earliest candidate with %i workers',
