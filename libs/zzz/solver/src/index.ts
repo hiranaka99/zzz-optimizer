@@ -29,7 +29,11 @@ import {
   type Tag,
 } from '@genshin-optimizer/zzz/formula'
 import { missingDiscSlot } from './eligibility'
-import { configFromRequest, type OptimizeRequest } from './request'
+import {
+  candidateConfig,
+  configFromRequest,
+  type OptimizeRequest,
+} from './request'
 
 export { getEligibleEquipment } from './eligibility'
 export { OptimizeRunner } from './runner.mjs'
@@ -213,10 +217,10 @@ export function createOptimizeRequest(
 export function createSolverConfig(
   args: CreateSolverConfigArgs
 ): SolverConfig<string> {
-  return configFromRequest(
+  return candidateConfig(
     createOptimizeRequest({ ...args, allowRainbow: true }),
     args.setProgress
-  )!
+  )
 }
 
 export function createOptimizeConfig(
