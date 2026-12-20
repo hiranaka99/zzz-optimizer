@@ -2,8 +2,14 @@ import {
   createTestDBStorage,
   createTestSandboxStorage,
 } from '@genshin-optimizer/common/database'
+import { objKeyMap } from '@genshin-optimizer/common/util'
+import {
+  allDiscSlotKeys,
+  discSlotToMainStatKeys,
+} from '@genshin-optimizer/zzz/consts'
 import type { IDisc } from '@genshin-optimizer/zzz/zood'
 import { zzzSource } from '../Interfaces'
+import { applyBuildEquip, planBuildEquip } from './buildEquip'
 import { ZzzDatabase } from './Database'
 import { initialWengine } from './DataManagers/WengineDataManager'
 import { currentDBVersion } from './migrate'
@@ -102,7 +108,10 @@ describe('cold hydration', () => {
     storage.set('zzz_character_Anby', { key: 'Anby', equippedWengine: 'gone' })
     const writes = vi.spyOn(storage, 'setString')
     const repaired = new ZzzDatabase(1, storage)
-    expect(repaired.dbMeta.get()).toEqual({ name: 'Database 1', lastEdit: 123 })
+    expect(repaired.dbMeta.get()).toEqual({
+      name: 'Database 1',
+      lastEdit: 123,
+    })
     expect(repaired.discs.keys).toEqual([clean, 'zzz_disc_changed'])
     expect(repaired.chars.get('Anby')?.equippedDiscs['4']).toBe(
       'zzz_disc_changed'
@@ -156,6 +165,58 @@ describe('cold hydration', () => {
 })
 
 describe('bulk edits', () => {
+  it('publishes the six-disc swap once and only retriggers the Agent for combat changes', () => {
+    const db = new ZzzDatabase(1, createTestSandboxStorage())
+    const discIds = objKeyMap(allDiscSlotKeys, (slotKey) => {
+      const row = {
+        ...disc,
+        slotKey,
+        mainStatKey: discSlotToMainStatKeys[slotKey][0],
+        substats: [],
+      }
+      db.discs.new({ ...row, location: 'Anby' })
+      return db.discs.new({ ...row, location: 'Nicole' })
+    })
+    const build = {
+      value: 100,
+      discIds,
+      wengineId: db.wengines.new(initialWengine('TheRestrained')),
+    }
+    const snapshots: string[][] = []
+    db.discs.followStore(() =>
+      snapshots.push(
+        db.discs.values.filter((d) => d.location === 'Anby').map((d) => d.id)
+      )
+    )
+    const agents: string[] = []
+    db.chars.followStore(() =>
+      agents.push(db.chars.get('Anby')!.equippedWengine)
+    )
+    const plan = planBuildEquip(db, 'Anby', build)!
+    expect(applyBuildEquip(db, plan)).toMatchObject({ agent: 'Anby' })
+    expect(snapshots).toEqual([Object.values(build.discIds)])
+    expect(db.chars.get('Anby')!.equippedDiscs).toEqual(build.discIds)
+    db.discs.set(build.discIds['4'], { lock: true, trash: true })
+    db.wengines.set(build.wengineId, { lock: true })
+    expect(agents).toEqual([build.wengineId])
+    db.discs.set(build.discIds['4'], { level: 1 })
+    expect(agents).toHaveLength(2)
+  })
+
+  it('publishes one complete disc snapshot per merge and clear while counting each imported row', () => {
+    const db = new ZzzDatabase(1, createTestSandboxStorage())
+    const snapshots: number[] = []
+    db.discs.followStore(() => snapshots.push(db.discs.values.length))
+    const result = db.importZOOD(
+      { ...testDatabaseJson, discs: [disc, upgraded], teams: [] },
+      false,
+      false
+    )
+    expect(result.discs.new).toHaveLength(2)
+    db.clear()
+    expect(snapshots).toEqual([2, 0])
+  })
+
   it('timestamps Agent deletion once after returning all equipment to inventory', () => {
     const db = new ZzzDatabase(1, createTestSandboxStorage())
     const discId = db.discs.new({ ...disc, location: 'Anby' })

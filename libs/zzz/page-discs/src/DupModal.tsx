@@ -105,7 +105,7 @@ function DupContent({
   const labels = useDiscInventoryLabels()
   const discs = database.discs
   const dupList = useSyncExternalStore(
-    useCallback((notify) => discs.followAny(notify), [discs]),
+    useCallback((notify) => discs.followStore(notify), [discs]),
     () => discs.duplicateCopyIds
   )
   const scroller = useRef<HTMLDivElement>(null)

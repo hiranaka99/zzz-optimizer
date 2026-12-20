@@ -20,6 +20,19 @@ export function discGroup({
   return `${setKey}:${slotKey}:${rarity}:${mainStatKey}`
 }
 
+function statsChanged(old: IDisc, disc: IDisc) {
+  return (
+    discGroup(old) !== discGroup(disc) ||
+    old.level !== disc.level ||
+    old.substats.length !== disc.substats.length ||
+    old.substats.some(
+      (stat, i) =>
+        stat.key !== disc.substats[i].key ||
+        stat.upgrades !== disc.substats[i].upgrades
+    )
+  )
+}
+
 // Each exact signature starts one bucket. A shorter leading copy also
 // matches later discs with that prefix, but never the other way round.
 function duplicateBuckets(discs: readonly ICachedDisc[]) {
@@ -105,18 +118,7 @@ export class DiscDataManager extends EquipmentDataManager<
         this.editorCandidates = undefined
       else if (!old) this.editorCandidates(disc).add(id)
     }
-    if (
-      this.copyIds &&
-      (!old ||
-        discGroup(old) !== discGroup(disc) ||
-        old.level !== disc.level ||
-        old.substats.length !== disc.substats.length ||
-        old.substats.some(
-          (stat, i) =>
-            stat.key !== disc.substats[i].key ||
-            stat.upgrades !== disc.substats[i].upgrades
-        ))
-    )
+    if (this.copyIds && (!old || statsChanged(old, disc)))
       this.copyIds = undefined
     super.cache(id, disc)
   }
@@ -163,9 +165,8 @@ export class DiscDataManager extends EquipmentDataManager<
           slotKey,
           prevDisc?.id ?? ''
         )
-    } else
-      newDisc.location &&
-        this.database.chars.triggerCharacter(newDisc.location, 'update')
+    } else if (oldDisc && newDisc.location && statsChanged(oldDisc, newDisc))
+      this.database.chars.triggerCharacter(newDisc.location, 'update')
 
     return newDisc
   }
@@ -389,6 +390,7 @@ export class DiscDataManager extends EquipmentDataManager<
       this.copyIds = undefined
       this.editorCandidates = undefined
       this.cachedKeys = this.cachedValues = this.cachedEntries = undefined
+      this.notifyStore()
       return
     }
   }

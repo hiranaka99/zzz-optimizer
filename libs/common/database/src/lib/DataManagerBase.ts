@@ -37,9 +37,23 @@ export class DataManagerBase<
     this.cachedValues = source.cachedValues
     this.cachedEntries = undefined
   }
-  listeners: Partial<Record<CacheKey, DataManagerCallback<CacheKey>[]>> =
+  listeners: Partial<Record<CacheKey, Set<DataManagerCallback<CacheKey>>>> =
     Object.create(null)
-  anyListeners: DataManagerCallback<CacheKey>[] = []
+  private readonly anyListeners = new Set<DataManagerCallback<CacheKey>>()
+  private readonly storeListeners = new Set<() => void>()
+  /** Snapshot subscribers see the final state. Item events stay synchronous. */
+  followStore(callback: () => void) {
+    this.storeListeners.add(callback)
+    return () => {
+      this.storeListeners.delete(callback)
+    }
+  }
+  private publishStore = () => {
+    this.storeListeners.forEach((notify) => notify())
+  }
+  protected notifyStore() {
+    if (this.storeListeners.size) this.database.notifyStore(this.publishStore)
+  }
 
   toStorageKey(key: CacheKey): string {
     return key
@@ -58,18 +72,19 @@ export class DataManagerBase<
     return storageObj
   }
   followAny(callback: DataManagerCallback<CacheKey>): () => void {
-    this.anyListeners.push(callback)
+    this.anyListeners.add(callback)
     return () => {
-      this.anyListeners = this.anyListeners.filter((cb) => cb !== callback)
+      this.anyListeners.delete(callback)
     }
   }
   follow(key: CacheKey, callback: DataManagerCallback<CacheKey>) {
     if (!key) return () => {}
-    if (this.listeners[key]) this.listeners[key]?.push(callback)
-    else this.listeners[key] = [callback]
+    const listeners = (this.listeners[key] ??= new Set())
+    listeners.add(callback)
     return () => {
-      this.listeners[key] = this.listeners[key]?.filter((cb) => cb !== callback)
-      if (!this.listeners[key]?.length) delete this.listeners[key]
+      listeners.delete(callback)
+      if (!listeners.size && this.listeners[key] === listeners)
+        delete this.listeners[key]
     }
   }
   // Caching and freezing keys, values and entries to be immutable references for useSyncExternalStore
@@ -174,6 +189,7 @@ export class DataManagerBase<
     }
     this.listeners[key]?.forEach((cb) => cb(key, reason, object))
     this.anyListeners.forEach((cb) => cb(key, reason, object))
+    if (reason !== 'invalid') this.notifyStore()
   }
   remove(key: CacheKey, notify = true) {
     const rem = this.data[key]

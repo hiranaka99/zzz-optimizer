@@ -36,7 +36,7 @@ export class DataEntryBase<
     })
   }
 
-  listeners: Callback<CacheValue>[] = []
+  private readonly listeners = new Set<Callback<CacheValue>>()
 
   /**
    * Going from cache key to storage key
@@ -108,9 +108,9 @@ export class DataEntryBase<
     this.listeners.forEach((cb) => cb(reason, object as CacheValue))
   }
   follow(callback: Callback<CacheValue>) {
-    this.listeners.push(callback)
+    this.listeners.add(callback)
     return () => {
-      this.listeners = this.listeners.filter((cb) => cb !== callback)
+      this.listeners.delete(callback)
     }
   }
 }

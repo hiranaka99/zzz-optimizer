@@ -470,6 +470,8 @@ it('rolls back a storage failure without publishing a partial upgrade, removal o
   const before = db.exportZOOD()
   const observed: number[] = []
   db.discs.followAny(() => observed.push(db.wengines.size))
+  const snapshots: number[] = []
+  db.discs.followStore(() => snapshots.push(db.discs.values.length))
   storage.remaining = 3
   expect(db.liveImport.apply(next)).toBe('failed')
   expect(observed).toEqual([])
@@ -478,6 +480,7 @@ it('rolls back a storage failure without publishing a partial upgrade, removal o
   expect(reloaded.exportZOOD()).toEqual(before)
   expect(db.liveImport.apply(next)).toBe('applied')
   expect(observed).toEqual([1, 1])
+  expect(snapshots).toEqual([db.discs.size])
 })
 
 it('does not overwrite a newer saved inventory from another database instance', () => {

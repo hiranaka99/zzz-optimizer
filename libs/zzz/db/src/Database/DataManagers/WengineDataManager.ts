@@ -54,9 +54,15 @@ export class WengineDataManager extends EquipmentDataManager<
           prevChar.key,
           prevWengine?.id ?? ''
         )
-    } else
+    } else if (
+      oldWengine &&
       newWengine.location &&
-        this.database.chars.triggerCharacter(newWengine.location, 'update')
+      (oldWengine.key !== newWengine.key ||
+        oldWengine.level !== newWengine.level ||
+        oldWengine.modification !== newWengine.modification ||
+        oldWengine.phase !== newWengine.phase)
+    )
+      this.database.chars.triggerCharacter(newWengine.location, 'update')
     return newWengine
   }
   override deCache(wengine: ICachedWengine): IWengine {
