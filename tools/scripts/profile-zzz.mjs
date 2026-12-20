@@ -674,13 +674,37 @@ async function checkWorkspace(browser) {
       .getByText(/Build 1:/)
       .first()
       .waitFor()
+    const button = (name) => page.getByRole('button', { name, exact: true })
+    await button('Expand build 1').click()
+    const details = page.getByRole('region', { name: 'Build 1 details' })
+    const changes = details.getByRole('list', {
+      name: 'Changed stats vs equipped',
+    })
+    const before = await changes.textContent()
+    assert(before)
+    const sheet = button('Full calculation sheet for build 1')
+    await sheet.click()
+    await details.getByText('1st-Hit', { exact: true }).first().waitFor()
+    await sheet.click()
+    await button('Equip build 1').click()
+    // All candidate discs in this fixture are unassigned, so no transfer review.
+    const undo = page.getByRole('button', { name: /undo.*build 1.*Anby/i })
+    await undo.waitFor()
+    await page.getByRole('tab', { name: 'Setup' }).click()
+    await undo.click()
+    await page.getByText(/restored.*Anby/i).waitFor()
+    await builds.click()
+    if (await button('Expand build 1').isVisible())
+      await button('Expand build 1').click()
+    assert.equal(await changes.textContent(), before)
+
     // The roster editor resolves the same saved target outside Optimize.
     await page.goto(`${root}#/characters`)
     await page.getByRole('button', { name: /Anby/ }).click()
     await page.getByRole('button', { name: 'Delete Character' }).waitFor()
     await page.getByRole('button', { name: 'Done', exact: true }).click()
     console.log(
-      'Picker, W-Engine previews, background search and roster editor passed'
+      'Picker, W-Engine previews, background search, build details, equip, undo and roster editor passed'
     )
   } finally {
     await page.context().close()
