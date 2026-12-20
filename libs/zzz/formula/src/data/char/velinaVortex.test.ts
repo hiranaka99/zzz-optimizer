@@ -1,3 +1,4 @@
+import { detach, read } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats } from '@genshin-optimizer/zzz/stats'
 import { beforeAll, expect, it } from 'vitest'
@@ -83,13 +84,26 @@ function squad(
     ...(spend ? [choose('spendWindbite', 1)] : []),
     ...(owner ? [choose('vortexOwner', Number(allStats.char[owner].id))] : []),
   ])
-  return (key: CharacterKey, name: string) => {
-    const view = calc.withTag({ src: key, dst: key })
-    const read = view
+  const formula = (key: CharacterKey, name: string) =>
+    calc
+      .withTag({ src: key, dst: key })
       .listFormulas(own.listing.formulas)
       .find(({ tag }) => tag.name === name)!
-    return view.compute(read).val
-  }
+  return Object.assign(
+    (key: CharacterKey, name: string) =>
+      calc.withTag({ src: key, dst: key }).compute(formula(key, name)).val,
+    {
+      // Detached the way Optimize compiles a target.
+      optimized(key: CharacterKey, name: string) {
+        const [target] = detach(
+          [read({ ...formula(key, name).tag, src: key, dst: key })],
+          calc,
+          () => undefined
+        )
+        return calc.compute(target).val
+      },
+    }
+  )
 }
 
 // CNPRODWin3.4.0 rev 21230404, #141. Soldier 11's level 1 ATK and AP
@@ -143,6 +157,34 @@ it.each([
     }
   }
 )
+
+// 3.4 capture in #273: Velina applied Windswept, then stayed off field while
+// Miyabi landed every triggering Frost Anomaly. The Vortex that spent two
+// Windbite rose from 452,515 to 497,767 and the next returned to 452,515.
+// Compared with the same run's ordinary Vortex, the ratio matches Core F's
+// additive 1.5 (15 to 16.5). A Velina-only trigger would have left 452,515.
+// https://github.com/hiranaka99/zzz-optimizer/issues/273#issuecomment-7890698770
+it('adds the Windbite multiplier when Miyabi triggers Vortex on Velina’s Wind', () => {
+  const ordinaryShown = 452515
+  const spentShown = 497767
+  const ordinary = squad('Miyabi', { windFirst: true })
+  const spent = squad('Miyabi', { windFirst: true, spend: true })
+  for (const key of ['Velina', 'Miyabi'] as const) {
+    const before = ordinary(key, 'vortexDmgInst_frost')
+    const after = spent(key, 'vortexDmgInst_frost')
+    expect(after / before).toBeCloseTo(16.5 / 15, 8)
+    // 452,515 × 1.1 = 497,766.5, shown as 497,767. Both shown numbers are
+    // rounded, so allow one point.
+    expect(
+      Math.abs((ordinaryShown * after) / before - spentShown)
+    ).toBeLessThanOrEqual(1)
+    expect(ordinary.optimized(key, 'vortexDmgInst_frost')).toBeCloseTo(
+      before,
+      6
+    )
+    expect(spent.optimized(key, 'vortexDmgInst_frost')).toBeCloseTo(after, 6)
+  }
+})
 
 // 3.4 Velina_Talent_01, Velina_MathSkill and Velina_Talent_02. Synthetic
 // 30% Fire RES isolates the 20-point ignore from the Anomaly DMG bonus.

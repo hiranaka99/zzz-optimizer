@@ -65,6 +65,10 @@ const sheet = register(
   // Buffs
   // Only the two-Windbite branch modifies this Vortex's DMG Multiplier.
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Velina_UniqueSkill.json#L763-L840
+  // 3.4: Velina need not land the trigger. With her off field, Miyabi's Frost
+  // Vortex on her Wind spent both points and gained the full addition. No
+  // other attribute or reverse-order spend was measured.
+  // https://github.com/hiranaka99/zzz-optimizer/issues/273#issuecomment-7890698770
   registerBuff(
     'core_windbiteMult_',
     windbiteMult_.add(
