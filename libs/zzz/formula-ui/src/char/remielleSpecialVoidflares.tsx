@@ -6,10 +6,10 @@ import {
 import {
   remielleSpecialMindscape as minimum,
   own,
-  Remielle,
   remielleSpecialSources,
   remielleStoredVoidflares,
 } from '@genshin-optimizer/zzz/formula'
+import * as Remielle from '@genshin-optimizer/zzz/formula/meta/char/Remielle'
 import { Select, Stack } from '@mui/material'
 import { useContext } from 'react'
 import { useTranslation } from 'react-i18next'

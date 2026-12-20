@@ -7,10 +7,11 @@ import {
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { Tag } from '@genshin-optimizer/zzz/formula'
 import { createTagMap } from '@genshin-optimizer/zzz/formula'
+import * as anomalyMeta from '@genshin-optimizer/zzz/formula/meta/common/anomaly'
 import { discUiSheets } from '../disc/sheets'
 import { charSheets, wengineUiSheets } from '../teamSheets'
-import { windsweptBoostedLabels } from './windsweptBoostedLabels'
 import { charBaseUiSheet } from './CharBase'
+import { windsweptBoostedLabel, windsweptLabel } from './windsweptBoostedLabels'
 
 export function buildTagFieldMaps() {
   const tagValue: Array<{ tag: Tag; value: TagField }> = []
@@ -51,17 +52,20 @@ export function buildTagFieldMaps() {
     Object.values(sheet).forEach((section) =>
       section.documents.forEach((doc) => {
         if (doc.type === 'fields') doc.fields.forEach(addFieldToTagMap)
-        if (doc.type === 'conditional')
+        if (doc.type === 'conditional') {
+          if (doc.conditional.metadata === anomalyMeta.conditionals.windswept)
+            for (const field of doc.conditional.fields ?? [])
+              if (isTagField(field) && field.fieldRef.sheet === 'Roxy')
+                addFieldToTagMap(windsweptBoostedLabel(field.fieldRef))
           addCond(
             `${doc.conditional.metadata.sheet}:${doc.conditional.metadata.name}`,
             doc.conditional
           )
+        }
       })
     )
   )
-  windsweptBoostedLabels.forEach((field) => {
-    tagValue.push({ tag: field.fieldRef, value: field })
-  })
+  addFieldToTagMap(windsweptLabel)
   charBaseUiSheet.forEach((field) => {
     tagValue.push({ tag: field.fieldRef, value: field })
   })

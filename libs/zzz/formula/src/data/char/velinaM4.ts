@@ -6,7 +6,7 @@ import {
   prod,
   tagVal,
 } from '@genshin-optimizer/pando/engine'
-import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import dm from '@genshin-optimizer/zzz/stats/char/Velina'
 import {
   allBoolConditionals,
   allNumConditionals,
@@ -20,11 +20,7 @@ import {
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/Data/_unsorted/Velina_Talent_03.json#L16-L39
 // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1561.json#L1720-L1723
 const { exSpecialAtk } = allBoolConditionals('Velina')
-const bonus = cmpGE(
-  own.char.mindscape,
-  4,
-  percent(mappedStats.char.Velina.m4.atk_)
-)
+const bonus = cmpGE(own.char.mindscape, 4, percent(dm.m4.atk_))
 const unlocked = cmpGE(own.char.mindscape, 4, 'infer', '')
 const current = exSpecialAtk.ifOn(bonus)
 

@@ -1,14 +1,13 @@
 import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
 import { wengineAsset } from '@genshin-optimizer/zzz/assets'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
-import { BlazingLaurel } from '@genshin-optimizer/zzz/formula'
-import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import * as BlazingLaurel from '@genshin-optimizer/zzz/formula/meta/wengine/BlazingLaurel'
+import dm from '@genshin-optimizer/zzz/stats/wengine/BlazingLaurel'
 import { tagToTagField, trans } from '../../util'
 import { PhaseWrapper } from '../components'
 
 const key: WengineKey = 'BlazingLaurel'
 const [chg, ch] = trans('wengine', key)
-const dm = mappedStats.wengine[key]
 const icon = wengineAsset(key, 'icon')
 const cond = BlazingLaurel.conditionals
 const buff = BlazingLaurel.buffs

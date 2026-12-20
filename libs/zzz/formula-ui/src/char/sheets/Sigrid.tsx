@@ -2,8 +2,9 @@ import {
   type CharacterKey,
   sigridHeaderOnlyAbilities,
 } from '@genshin-optimizer/zzz/consts'
-import { own, Sigrid } from '@genshin-optimizer/zzz/formula'
-import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import { own } from '@genshin-optimizer/zzz/formula'
+import * as Sigrid from '@genshin-optimizer/zzz/formula/meta/char/Sigrid'
+import dm from '@genshin-optimizer/zzz/stats/char/Sigrid'
 import { trans } from '../../util'
 import { buffFieldFor, createBaseSheet, fieldForBuff } from '../sheetUtil'
 
@@ -11,13 +12,13 @@ const key: CharacterKey = 'Sigrid'
 const [chg, ch] = trans('char', key)
 const cond = Sigrid.conditionals
 const buff = Sigrid.buffs
-const { core, m2 } = mappedStats.char[key]
+const { core, m2 } = dm
 
 const buffField = buffFieldFor(key, buff)
 
-const sheet = createBaseSheet(key, {
+const sheet = createBaseSheet(key, dm, {
   headerOnlyAbilities:
-    sigridHeaderOnlyAbilities satisfies readonly (keyof typeof mappedStats.char.Sigrid.basic)[],
+    sigridHeaderOnlyAbilities satisfies readonly (keyof typeof dm.basic)[],
   core: [
     {
       type: 'text',

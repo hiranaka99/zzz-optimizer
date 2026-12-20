@@ -1,14 +1,13 @@
 import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
 import { wengineAsset } from '@genshin-optimizer/zzz/assets'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
-import { SharpenedStinger } from '@genshin-optimizer/zzz/formula'
-import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import * as SharpenedStinger from '@genshin-optimizer/zzz/formula/meta/wengine/SharpenedStinger'
+import dm from '@genshin-optimizer/zzz/stats/wengine/SharpenedStinger'
 import { tagToTagField, trans } from '../../util'
 import { PhaseWrapper } from '../components'
 
 const key: WengineKey = 'SharpenedStinger'
 const [chg, ch] = trans('wengine', key)
-const dm = mappedStats.wengine[key]
 const icon = wengineAsset(key, 'icon')
 const cond = SharpenedStinger.conditionals
 const buff = SharpenedStinger.buffs

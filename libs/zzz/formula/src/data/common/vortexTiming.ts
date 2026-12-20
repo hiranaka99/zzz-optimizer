@@ -6,7 +6,13 @@ import {
   prod,
   sum,
 } from '@genshin-optimizer/pando/engine'
-import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import burnice from '@genshin-optimizer/zzz/stats/char/team/Burnice'
+import jane from '@genshin-optimizer/zzz/stats/char/team/Jane'
+import kafka from '@genshin-optimizer/zzz/stats/char/team/Kafka'
+import phoenix from '@genshin-optimizer/zzz/stats/char/team/Phoenix'
+import promeia from '@genshin-optimizer/zzz/stats/char/team/Promeia'
+import rina from '@genshin-optimizer/zzz/stats/char/team/Rina'
+import roxy from '@genshin-optimizer/zzz/stats/char/team/Roxy'
 import { gnawed } from '../char/janeConditionals'
 import {
   allBoolConditionals,
@@ -30,8 +36,8 @@ const anomalyOrSupport = sum(
   count.withSpecialty('support')
 )
 const burnExtensions = {
-  Burnice: mappedStats.char.Burnice.ability.duration_extension,
-  Phoenix: mappedStats.char.Phoenix.m2.burnDurationInc,
+  Burnice: burnice.ability.duration_extension,
+  Phoenix: phoenix.m2.burnDurationInc,
 }
 
 // CNPRODWin3.4.0, rev 21230404. Ability configuration overrides the defaults
@@ -60,7 +66,7 @@ export const vortexTiming = [
       cmpGE(
         sum(count.electric, count.withFaction('VictoriaHousekeepingCo')),
         3,
-        mappedStats.char.Rina.ability.shocked_duration
+        rina.ability.shocked_duration
       )
     )
   ),
@@ -73,19 +79,11 @@ export const vortexTiming = [
     cmpEq(
       own.char.key,
       'Promeia',
-      cmpGE(
-        anomalyOrSupport,
-        2,
-        mappedStats.char.Promeia.ability.frostbiteExtension
-      )
+      cmpGE(anomalyOrSupport, 2, promeia.ability.frostbiteExtension)
     )
   ),
   vortexExtension.physical.add(
-    cmpEq(
-      own.char.key,
-      'Jane',
-      gnawed.ifOn(mappedStats.char.Jane.core.flinch_extend_duration)
-    )
+    cmpEq(own.char.key, 'Jane', gnawed.ifOn(jane.core.flinch_extend_duration))
   ),
   // Pryce is Roxy's internal name. Once her Additional Ability's check
   // succeeds (ByMathSkillSuccess, L245-L255), a squad modifier adds
@@ -106,7 +104,7 @@ export const vortexTiming = [
           count.withSpecialty('armorer')
         ),
         1,
-        mappedStats.char.Roxy.ability.windsweptDuration
+        roxy.ability.windsweptDuration
       )
     )
   ),
@@ -141,7 +139,7 @@ const phoenixBurn = cmpEq(
 const kafkaShock = cmpEq(
   own.char.key,
   'Kafka',
-  cmpGE(anomalyOrSupport, 2, mappedStats.char.Kafka.ability.shockExtension)
+  cmpGE(anomalyOrSupport, 2, kafka.ability.shockExtension)
 )
 
 /**

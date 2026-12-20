@@ -1,6 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { Banyue } from '@genshin-optimizer/zzz/formula'
-import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import * as Banyue from '@genshin-optimizer/zzz/formula/meta/char/Banyue'
+import dm from '@genshin-optimizer/zzz/stats/char/Banyue'
 import { st, trans } from '../../util'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
@@ -9,14 +9,13 @@ const [, ch] = trans('char', key)
 const cond = Banyue.conditionals
 const buff = Banyue.buffs
 const formula = Banyue.formulas
-const dm = mappedStats.char[key]
 
 const coreCondText = st('uponLaunch.2', {
   val1: '$t(skills.exSpecial)',
   val2: '$t(skills.assistFollowUp)',
 })
 
-const sheet = createBaseSheet(key, {
+const sheet = createBaseSheet(key, dm, {
   core: [
     {
       type: 'conditional',

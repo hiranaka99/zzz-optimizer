@@ -1,14 +1,13 @@
 import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
 import { wengineAsset } from '@genshin-optimizer/zzz/assets'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
-import { StarlightEngineReplica } from '@genshin-optimizer/zzz/formula'
-import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import * as StarlightEngineReplica from '@genshin-optimizer/zzz/formula/meta/wengine/StarlightEngineReplica'
+import dm from '@genshin-optimizer/zzz/stats/wengine/StarlightEngineReplica'
 import { tagToTagField, trans } from '../../util'
 import { PhaseWrapper } from '../components'
 
 const key: WengineKey = 'StarlightEngineReplica'
 const [chg, ch] = trans('wengine', key)
-const dm = mappedStats.wengine[key]
 const icon = wengineAsset(key, 'icon')
 const cond = StarlightEngineReplica.conditionals
 const buff = StarlightEngineReplica.buffs

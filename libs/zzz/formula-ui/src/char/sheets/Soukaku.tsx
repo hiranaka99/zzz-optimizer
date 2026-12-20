@@ -1,5 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { Soukaku } from '@genshin-optimizer/zzz/formula'
+import * as Soukaku from '@genshin-optimizer/zzz/formula/meta/char/Soukaku'
+import dm from '@genshin-optimizer/zzz/stats/char/Soukaku'
 import { trans } from '../../util'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
@@ -8,7 +9,7 @@ const [, ch] = trans('char', key)
 const cond = Soukaku.conditionals
 const buff = Soukaku.buffs
 
-const sheet = createBaseSheet(key, {
+const sheet = createBaseSheet(key, dm, {
   perSkillAbility: {
     chain: {
       UltimateJumboPuddingSlash: [

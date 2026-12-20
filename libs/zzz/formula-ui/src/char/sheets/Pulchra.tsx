@@ -1,5 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { Pulchra } from '@genshin-optimizer/zzz/formula'
+import * as Pulchra from '@genshin-optimizer/zzz/formula/meta/char/Pulchra'
+import dm from '@genshin-optimizer/zzz/stats/char/Pulchra'
 import { trans } from '../../util'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
@@ -8,7 +9,7 @@ const [, ch] = trans('char', key)
 const cond = Pulchra.conditionals
 const buff = Pulchra.buffs
 
-const sheet = createBaseSheet(key, {
+const sheet = createBaseSheet(key, dm, {
   core: [
     {
       type: 'conditional',

@@ -1,7 +1,7 @@
 import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
 import { wengineAsset } from '@genshin-optimizer/zzz/assets'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
-import { GrillOWisp } from '@genshin-optimizer/zzz/formula'
+import * as GrillOWisp from '@genshin-optimizer/zzz/formula/meta/wengine/GrillOWisp'
 import { tagToTagField, trans } from '../../util'
 import { PhaseWrapper } from '../components'
 

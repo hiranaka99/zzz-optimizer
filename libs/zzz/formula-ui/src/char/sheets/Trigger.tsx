@@ -1,5 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { Trigger } from '@genshin-optimizer/zzz/formula'
+import * as Trigger from '@genshin-optimizer/zzz/formula/meta/char/Trigger'
+import dm from '@genshin-optimizer/zzz/stats/char/Trigger'
 import { trans } from '../../util'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
@@ -9,7 +10,7 @@ const cond = Trigger.conditionals
 const buff = Trigger.buffs
 const formula = Trigger.formulas
 
-const sheet = createBaseSheet(key, {
+const sheet = createBaseSheet(key, dm, {
   core: [
     {
       type: 'conditional',

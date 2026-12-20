@@ -1,5 +1,6 @@
 import * as path from 'node:path'
 import { formatAndWriteFiles } from '@genshin-optimizer/common/pipeline'
+import { objMap } from '@genshin-optimizer/common/util'
 import {
   extractCondMetadata,
   extractFormulaMetadata,
@@ -156,6 +157,15 @@ export const ${name} = ${JSON.stringify(sheets[key] ?? {})} as const
       }
     }
   }
+  // Saved teams can refer to unloaded sheets. Keep validation independent of
+  // the lazy UI chunks and avoid repeating the two keys on every entry.
+  const conditionalCatalog = objMap(conditionals, (sheet) =>
+    objMap(sheet, ({ sheet: _sheet, name: _name, ...rule }) => rule)
+  )
+  files[path.join(root, 'conditionalCatalog.ts')] = `
+// WARNING: Generated file, do not modify
+export const conditionalCatalog = ${JSON.stringify(conditionalCatalog)} as const
+`
   files[path.join(root, 'formulaCatalog.ts')] = `
 // WARNING: Generated file, do not modify
 import { expandCatalog } from '../compactCatalog'

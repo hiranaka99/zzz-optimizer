@@ -1,14 +1,13 @@
 import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
 import { wengineAsset } from '@genshin-optimizer/zzz/assets'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
-import { RoaringFurnace } from '@genshin-optimizer/zzz/formula'
-import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import * as RoaringFurnace from '@genshin-optimizer/zzz/formula/meta/wengine/RoaringFurnace'
+import dm from '@genshin-optimizer/zzz/stats/wengine/RoaringFurnace'
 import { st, tagToTagField, trans } from '../../util'
 import { PhaseWrapper } from '../components'
 
 const key: WengineKey = 'RoaringFurnace'
 const [chg, ch] = trans('wengine', key)
-const dm = mappedStats.wengine[key]
 const icon = wengineAsset(key, 'icon')
 const cond = RoaringFurnace.conditionals
 const buff = RoaringFurnace.buffs

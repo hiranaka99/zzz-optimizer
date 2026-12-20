@@ -1,14 +1,13 @@
 import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
 import { wengineAsset } from '@genshin-optimizer/zzz/assets'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
-import { PuzzleSphere } from '@genshin-optimizer/zzz/formula'
-import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import * as PuzzleSphere from '@genshin-optimizer/zzz/formula/meta/wengine/PuzzleSphere'
+import dm from '@genshin-optimizer/zzz/stats/wengine/PuzzleSphere'
 import { st, tagToTagField, trans } from '../../util'
 import { PhaseWrapper } from '../components'
 
 const key: WengineKey = 'PuzzleSphere'
 const [chg] = trans('wengine', key)
-const dm = mappedStats.wengine[key]
 const icon = wengineAsset(key, 'icon')
 const cond = PuzzleSphere.conditionals
 const buff = PuzzleSphere.buffs

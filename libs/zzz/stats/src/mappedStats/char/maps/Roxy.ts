@@ -1,5 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { getCharStat } from '../../../char'
+import team from '../team/Roxy'
 
 const key: CharacterKey = 'Roxy'
 const data_gen = getCharStat(key)
@@ -70,7 +71,7 @@ const dm = {
     direct_dmg_: data_gen.abilityParams[5],
     energy: data_gen.abilityParams[6],
     cooldown: data_gen.abilityParams[7],
-    windsweptDuration: data_gen.abilityParams[8],
+    ...team.ability,
     anomBuildup_: data_gen.abilityParams[9],
     duration: data_gen.abilityParams[10],
   },

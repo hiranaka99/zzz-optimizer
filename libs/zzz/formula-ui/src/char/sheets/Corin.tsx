@@ -1,5 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { Corin } from '@genshin-optimizer/zzz/formula'
+import * as Corin from '@genshin-optimizer/zzz/formula/meta/char/Corin'
+import dm from '@genshin-optimizer/zzz/stats/char/Corin'
 import { st, trans } from '../../util'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
@@ -9,7 +10,7 @@ const cond = Corin.conditionals
 const buff = Corin.buffs
 const formula = Corin.formulas
 
-const sheet = createBaseSheet(key, {
+const sheet = createBaseSheet(key, dm, {
   // TODO: Add missing text for some hits
   core: [
     {

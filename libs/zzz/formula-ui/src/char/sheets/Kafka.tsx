@@ -1,5 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { Kafka } from '@genshin-optimizer/zzz/formula'
+import * as Kafka from '@genshin-optimizer/zzz/formula/meta/char/Kafka'
+import dm from '@genshin-optimizer/zzz/stats/char/Kafka'
 import { trans } from '../../util'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
@@ -19,7 +20,7 @@ function disorderHitDocument(name: keyof typeof formula) {
   return { type: 'fields' as const, fields: [disorderHitField(name)] }
 }
 
-const sheet = createBaseSheet(key, {
+const sheet = createBaseSheet(key, dm, {
   perSkillAbility: {
     basic: {
       BasicAttackTorture: [disorderHitDocument('basic_lightningSurge_dmg')],

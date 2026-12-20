@@ -5,7 +5,7 @@ import {
   type NumNode,
   prod,
 } from '@genshin-optimizer/pando/engine'
-import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import dm from '@genshin-optimizer/zzz/stats/char/Velina'
 import { ifWindswept } from '../common/anomaly'
 import {
   allNumConditionals,
@@ -15,7 +15,7 @@ import {
   registerBuff,
 } from '../util'
 
-const { m6 } = mappedStats.char.Velina
+const { m6 } = dm
 const { previousWindsweptSeconds } = allNumConditionals('Velina', false, 0)
 const unlocked = cmpGE(own.char.mindscape, 6, 'infer', '')
 const againstWindswept = (bonus: NumNode) =>

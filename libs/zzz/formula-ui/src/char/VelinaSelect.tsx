@@ -1,5 +1,5 @@
 import { SetConditionalContext } from '@genshin-optimizer/game-opt/sheet-ui'
-import { Velina } from '@genshin-optimizer/zzz/formula'
+import * as Velina from '@genshin-optimizer/zzz/formula/meta/char/Velina'
 import { Select } from '@mui/material'
 import { type ReactNode, useContext } from 'react'
 import { useTranslation } from 'react-i18next'

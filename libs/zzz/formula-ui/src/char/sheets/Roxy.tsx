@@ -1,5 +1,7 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { anomalyMeta, Roxy } from '@genshin-optimizer/zzz/formula'
+import * as Roxy from '@genshin-optimizer/zzz/formula/meta/char/Roxy'
+import * as anomalyMeta from '@genshin-optimizer/zzz/formula/meta/common/anomaly'
+import dm from '@genshin-optimizer/zzz/stats/char/Roxy'
 import { st, trans } from '../../util'
 import { contaminatedAttributeDocument } from '../anomalyDocuments'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
@@ -9,7 +11,7 @@ const [, ch] = trans('char', key)
 const cond = Roxy.conditionals
 const buff = Roxy.buffs
 
-const sheet = createBaseSheet(key, {
+const sheet = createBaseSheet(key, dm, {
   core: [
     {
       type: 'fields',

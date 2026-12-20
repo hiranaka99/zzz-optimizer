@@ -13,12 +13,12 @@ import type {
 } from '@genshin-optimizer/zzz/consts'
 import {
   charTagMapNodeEntries,
-  conditionals,
   discTagMapNodeEntries,
   teamData,
   withMember,
 } from '../..'
 import { Calculator } from '../../calculator'
+import { conditionals } from '../../meta'
 import { data, keys, values } from '..'
 import { formulas } from '../testFormulas'
 import type { Read } from '../util'

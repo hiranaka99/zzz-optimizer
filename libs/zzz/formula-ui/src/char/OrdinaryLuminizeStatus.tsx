@@ -12,17 +12,18 @@ import {
   member2,
   ordinarySlots,
   own,
-  Remielle,
   remielleStoredCount,
   voidflareSources,
 } from '@genshin-optimizer/zzz/formula'
+import type * as Remielle from '@genshin-optimizer/zzz/formula/meta/char/Remielle'
 import { Box, Select } from '@mui/material'
 import { useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useResolvedOptTarget, useZzzCalcContext } from '../hooks'
 import { luminizeKind } from '../hooks/useFluxAttribute'
 
-const { sheet, name } = Remielle.conditionals.voidflareContributor
+const sheet = 'Remielle'
+const name = 'voidflareContributor' satisfies keyof typeof Remielle.conditionals
 
 export function ordinaryStore(calc: Calculator) {
   const members = new Set(

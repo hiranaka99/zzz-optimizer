@@ -1,7 +1,7 @@
 import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
 import { wengineAsset } from '@genshin-optimizer/zzz/assets'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
-import { PlumeOfRebirth } from '@genshin-optimizer/zzz/formula'
+import * as PlumeOfRebirth from '@genshin-optimizer/zzz/formula/meta/wengine/PlumeOfRebirth'
 import { fieldForBuff } from '../../char/sheetUtil'
 import { trans } from '../../util'
 import { PhaseWrapper } from '../components'

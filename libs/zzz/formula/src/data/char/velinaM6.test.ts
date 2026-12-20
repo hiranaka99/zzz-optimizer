@@ -8,12 +8,11 @@ import {
   loadFormulaSheets,
   own,
   ownBuff,
-  Roxy,
   teamData,
-  Velina,
   withMember,
   zzzCalculatorWithEntries,
 } from '../..'
+import { Roxy, Velina } from '../../meta'
 
 const members = ['Velina', 'Roxy'] as const
 type WindAgent = (typeof members)[number]

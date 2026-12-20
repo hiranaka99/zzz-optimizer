@@ -20,30 +20,30 @@ import {
 import type { ICachedDisc, ICachedWengine } from '@genshin-optimizer/zzz/db'
 import { initialCharacterData } from '@genshin-optimizer/zzz/db'
 import {
-  Aria,
-  Billy,
-  BloodwingNocturne,
-  BranchBladeSong,
   charTagMapNodeEntries,
   conditionalEntries,
   discsToTagMapNodeEntries,
-  Evelyn,
   enemy,
-  KingOfTheSummit,
   loadFormulaSheets,
-  Norma,
   own,
-  Remielle,
-  ThornedRose,
   teamData,
-  Velina,
   wengineTagMapNodeEntries,
   withMember,
   withPreset,
-  Yuzuha,
   zzzCalculatorWithEntries,
   zzzCalculatorWithValues,
 } from '@genshin-optimizer/zzz/formula'
+import * as Aria from '@genshin-optimizer/zzz/formula/meta/char/Aria'
+import * as Billy from '@genshin-optimizer/zzz/formula/meta/char/Billy'
+import * as Evelyn from '@genshin-optimizer/zzz/formula/meta/char/Evelyn'
+import * as Norma from '@genshin-optimizer/zzz/formula/meta/char/Norma'
+import * as Remielle from '@genshin-optimizer/zzz/formula/meta/char/Remielle'
+import * as Velina from '@genshin-optimizer/zzz/formula/meta/char/Velina'
+import * as Yuzuha from '@genshin-optimizer/zzz/formula/meta/char/Yuzuha'
+import * as BloodwingNocturne from '@genshin-optimizer/zzz/formula/meta/disc/BloodwingNocturne'
+import * as BranchBladeSong from '@genshin-optimizer/zzz/formula/meta/disc/BranchBladeSong'
+import * as KingOfTheSummit from '@genshin-optimizer/zzz/formula/meta/disc/KingOfTheSummit'
+import * as ThornedRose from '@genshin-optimizer/zzz/formula/meta/disc/ThornedRose'
 import { allStats } from '@genshin-optimizer/zzz/stats'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'

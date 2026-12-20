@@ -1,5 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { Promeia } from '@genshin-optimizer/zzz/formula'
+import * as Promeia from '@genshin-optimizer/zzz/formula/meta/char/Promeia'
+import dm from '@genshin-optimizer/zzz/stats/char/Promeia'
 import { trans } from '../../util'
 import { createBaseSheet } from '../sheetUtil'
 
@@ -20,6 +21,6 @@ const cond = Promeia.conditionals
 // biome-ignore lint/correctness/noUnusedVariables: temp
 const buff = Promeia.buffs
 
-const sheet = createBaseSheet(key)
+const sheet = createBaseSheet(key, dm)
 
 export default sheet

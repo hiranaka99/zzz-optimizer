@@ -1,14 +1,13 @@
 import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
 import { wengineAsset } from '@genshin-optimizer/zzz/assets'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
-import { DeepSeaVisitor } from '@genshin-optimizer/zzz/formula'
-import { mappedStats } from '@genshin-optimizer/zzz/stats'
+import * as DeepSeaVisitor from '@genshin-optimizer/zzz/formula/meta/wengine/DeepSeaVisitor'
+import dm from '@genshin-optimizer/zzz/stats/wengine/DeepSeaVisitor'
 import { tagToTagField, trans } from '../../util'
 import { PhaseWrapper } from '../components'
 
 const key: WengineKey = 'DeepSeaVisitor'
 const [chg, ch] = trans('wengine', key)
-const dm = mappedStats.wengine[key]
 const icon = wengineAsset(key, 'icon')
 const cond = DeepSeaVisitor.conditionals
 const buff = DeepSeaVisitor.buffs

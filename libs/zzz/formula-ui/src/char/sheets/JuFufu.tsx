@@ -2,8 +2,8 @@ import {
   type CharacterKey,
   juFufuHeaderOnlyAbilities,
 } from '@genshin-optimizer/zzz/consts'
-import { JuFufu } from '@genshin-optimizer/zzz/formula'
-import type { mappedStats } from '@genshin-optimizer/zzz/stats'
+import * as JuFufu from '@genshin-optimizer/zzz/formula/meta/char/JuFufu'
+import dm from '@genshin-optimizer/zzz/stats/char/JuFufu'
 import { trans } from '../../util'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
@@ -28,9 +28,9 @@ function tigersRoar(...effects: (keyof typeof buff)[]) {
   }
 }
 
-const sheet = createBaseSheet(key, {
+const sheet = createBaseSheet(key, dm, {
   headerOnlyAbilities:
-    juFufuHeaderOnlyAbilities satisfies readonly (keyof typeof mappedStats.char.JuFufu.dodge)[],
+    juFufuHeaderOnlyAbilities satisfies readonly (keyof typeof dm.dodge)[],
   core: [
     { type: 'fields', fields: [effect('core_enhanced_impact')] },
     tigersRoar(

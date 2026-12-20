@@ -1,5 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { Yixuan } from '@genshin-optimizer/zzz/formula'
+import * as Yixuan from '@genshin-optimizer/zzz/formula/meta/char/Yixuan'
+import dm from '@genshin-optimizer/zzz/stats/char/Yixuan'
 import { st, trans } from '../../util'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
@@ -9,7 +10,7 @@ const cond = Yixuan.conditionals
 const buff = Yixuan.buffs
 const formula = Yixuan.formulas
 
-const sheet = createBaseSheet(key, {
+const sheet = createBaseSheet(key, dm, {
   core: [
     {
       type: 'fields',
