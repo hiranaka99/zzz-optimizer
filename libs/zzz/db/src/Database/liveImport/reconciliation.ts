@@ -3,7 +3,7 @@ import type { CharacterKey, DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import { type IDisc, skillKeys } from '@genshin-optimizer/zzz/zood'
 import type { ICachedDisc } from '../../Interfaces'
 import type { ZzzDatabase } from '../Database'
-import { discGroup } from '../DataManagers/DiscDataManager'
+import { discGroup } from '../DataManagers/discMatching'
 import { commitInventory } from './commit'
 import type { IdPatch, Link } from './link'
 import {
