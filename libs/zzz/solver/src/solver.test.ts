@@ -50,7 +50,6 @@ import { allStats } from '@genshin-optimizer/zzz/stats'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { rainbowFilter } from './filters'
-import { configFromRequest } from './request'
 import {
   type CreateSolverConfigArgs,
   createOptimizeConfig,
@@ -59,6 +58,7 @@ import {
   getEligibleEquipment,
   OptimizeRunner,
 } from './index'
+import { configFromRequest } from './request'
 
 beforeEach(() => {
   vi.stubGlobal('Worker', SolverWorker)
@@ -635,9 +635,11 @@ test.each([500, 2000])(
   async (size) => {
     const discsBySlot = objKeyMap(allDiscSlotKeys, (): ICachedDisc[] => [])
     let seed = 42
-    const random = vi.spyOn(Math, 'random').mockImplementation(() =>
-      (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 2 ** 32
-    )
+    const random = vi
+      .spyOn(Math, 'random')
+      .mockImplementation(
+        () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 2 ** 32
+      )
     try {
       for (let i = 0; i < size; ++i) {
         const slot = allDiscSlotKeys[i % allDiscSlotKeys.length]
@@ -666,20 +668,27 @@ test.each([500, 2000])(
     // Independent additive reference. Every suffix is available to every
     // prefix, so only the best eight prefixes can contribute a winning build.
     const { candidates } = configFromRequest(
-      { ...request, allowRainbow: true, numWorkers: 1 }, () => {}
+      { ...request, allowRainbow: true, numWorkers: 1 },
+      () => {}
     )!
     let expected = [{ ids: [] as string[], value: 0 }]
     for (const slot of candidates) {
-      expected = expected.flatMap(({ ids, value }) =>
-        slot.map((item) => ({
-          ids: [...ids, item.id],
-          value: value + (item['atk'] ?? 0),
-        }))
-      ).sort((a, b) => b.value - a.value).slice(0, topN)
+      expected = expected
+        .flatMap(({ ids, value }) =>
+          slot.map((item) => ({
+            ids: [...ids, item.id],
+            value: value + (item['atk'] ?? 0),
+          }))
+        )
+        .sort((a, b) => b.value - a.value)
+        .slice(0, topN)
     }
     for (const allowRainbow of [true, false]) {
       for (const numWorkers of [1, 4]) {
-        const cfg = configFromRequest({ ...request, allowRainbow, numWorkers }, () => {})!
+        const cfg = configFromRequest(
+          { ...request, allowRainbow, numWorkers },
+          () => {}
+        )!
         const solver = new Solver(cfg)
         const { remaining, total } = solver.progress
         expect(remaining).toBe(2 * topN ** allDiscSlotKeys.length)

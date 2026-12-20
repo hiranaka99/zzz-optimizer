@@ -1,6 +1,12 @@
 import { type NumTagFree, traverse } from '../node'
 import type { Range } from '../util'
-import { type Candidate, dominance, pruneBranches, reaffine, State } from './prune'
+import {
+  type Candidate,
+  dominance,
+  pruneBranches,
+  reaffine,
+  State,
+} from './prune'
 import { RangePlan } from './ranges'
 import { deduplicate } from './simplify'
 

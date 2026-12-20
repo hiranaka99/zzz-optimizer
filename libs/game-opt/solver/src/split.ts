@@ -1,4 +1,10 @@
-import { type AnyTagFree, computeCndRanges, prune, RangePlan, traverse } from '@genshin-optimizer/pando/engine'
+import {
+  type AnyTagFree,
+  computeCndRanges,
+  prune,
+  RangePlan,
+  traverse,
+} from '@genshin-optimizer/pando/engine'
 import { buildCount, type Candidate, splitThreshold } from './common.js'
 import { priorities } from './priority.js'
 import type { Subwork, Worker } from './worker.js'
@@ -18,8 +24,12 @@ export function splitSubwork(
     topN,
     worker.order.ranks,
     // A child must keep the arithmetic used for its parent's bounds.
-    worker.preserveArithmetic || !!subwork.reuse,
-    subwork.reuse ?? (subwork.originalRanges && { cndRanges: subwork.originalRanges })
+    worker.preserveArithmetic || !!subwork.ranges,
+    {
+      cache: worker.pruneCache,
+      ranges: subwork.ranges,
+      originalRanges: subwork.originalRanges,
+    }
   )
   ;({ nodes, minimum, candidates } = pruned)
   const count = buildCount(candidates)
@@ -31,12 +41,18 @@ export function splitSubwork(
     return {
       nodes,
       candidates: worker.order.restore(candidates),
+      ranges: pruned.cndRanges,
       minimum,
       count,
     }
   const { cndRanges } = pruned
   const roots = nodes.slice(0, minimum.length)
-  const { slot, chunks } = splitCandidates(roots, minimum, candidates, cndRanges)
+  const { slot, chunks } = splitCandidates(
+    roots,
+    minimum,
+    candidates,
+    cndRanges
+  )
   const plan = new RangePlan(roots, 'q')
   const outputs = roots.map((n) => plan.indices.get(n)!)
   const children: Subwork[] = []
@@ -53,10 +69,14 @@ export function splitSubwork(
       continue
     }
     const bound = plan.maxs[outputs[0]]
-    const upperBound = Number.isNaN(bound) ? Infinity : bound
+    const upperBound = Number.isNaN(bound) ? Number.POSITIVE_INFINITY : bound
     children.push({
-      nodes, candidates: child, minimum, count, upperBound,
-      reuse: { cndRanges: ranges, parent: pruned },
+      nodes,
+      candidates: child,
+      minimum,
+      count,
+      upperBound,
+      ranges,
       originalRanges: subwork.originalRanges,
     })
   }

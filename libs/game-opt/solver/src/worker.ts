@@ -1,4 +1,8 @@
-import type { NumTagFree, PruneReuse } from '@genshin-optimizer/pando/engine'
+import type {
+  NumTagFree,
+  PruneCache,
+  Range,
+} from '@genshin-optimizer/pando/engine'
 import type { BuildResult, Candidate, Progress } from './common.js'
 import { buildOrder, minKeep } from './common.js'
 import { partition, type QueuedWork, splitProduct } from './dispatch.js'
@@ -14,7 +18,7 @@ export interface WorkerConfig {
 }
 
 export type Subwork = Omit<QueuedWork, 'ids'> & {
-  reuse?: PruneReuse<Candidate['id']>
+  ranges?: Record<string, Range>[]
   nodes: NumTagFree[]
   minimum: number[]
   candidates: Candidate[][]
@@ -31,6 +35,8 @@ export class Worker {
   builds: BuildResult[] = []
   private buildsChanged = false
   readonly order
+  readonly pruneCache: PruneCache<Candidate['id']> = new WeakMap()
+  private readonly resolvedSlots
   private readonly evaluators = new Map<string, Evaluator>()
   private readonly graphs = new Map<number, NumTagFree[]>()
 
@@ -45,6 +51,9 @@ export class Worker {
   constructor(cfg: WorkerConfig) {
     this.preserveArithmetic = cfg.preserveArithmetic ?? false
     this.order = buildOrder(cfg.candidates)
+    this.resolvedSlots = cfg.candidates.map(
+      () => new WeakMap<readonly Candidate['id'][], Candidate[]>()
+    )
     this.nodes = cfg.nodes
     this.minimum = cfg.minimum
     this.candidates = cfg.candidates
@@ -77,9 +86,17 @@ export class Worker {
           : this.graphs.get(work.graphId)!,
       upperBound: work.upperBound,
       minimum: this.minimum,
-      candidates: work.ids.map((ids, slot) =>
-        ids.map((id) => this.candidates[slot][this.order.ranks[slot].get(id)!])
-      ),
+      candidates: work.ids.map((ids, slot) => {
+        const cache = this.resolvedSlots[slot]
+        let items = cache.get(ids)
+        if (!items) {
+          items = ids.map(
+            (id) => this.candidates[slot][this.order.ranks[slot].get(id)!]
+          )
+          cache.set(ids, items)
+        }
+        return items
+      }),
       count: work.count,
     }
   }
@@ -171,7 +188,8 @@ export class Worker {
       candidates,
       topN,
       this.minimum[0],
-      this.evaluators
+      this.evaluators,
+      subwork.ranges
     )
     progress.computed += count - skipped
     progress.skipped += skipped

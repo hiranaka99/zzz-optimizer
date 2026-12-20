@@ -25,17 +25,15 @@ type CndRanges = Record<string, Range>[]
 type NodeRanges = Map<AnyNode<OP>, Range>
 type Monotonicities = Map<string, Monotonicity>
 
-type DominancePass<ID> = {
-  candidates: Candidate<ID>[][]
-  monotonicities: Monotonicities
-}
-
-/** Local split children share immutable slots with their parent. A grouped
- * root can supply its wider, pre-dominance ranges for the first fold. */
-export type PruneReuse<ID> = {
-  cndRanges: CndRanges
-  parent?: DominancePass<ID>
-}
+/** Within one search, slots are immutable and ranks and topN are fixed.
+ * A hit can only skip a pass, never remove items from another group. */
+export type PruneCache<ID> = WeakMap<
+  Candidate<ID>[],
+  {
+    ranges: Record<string, Range>
+    monotonicities: Monotonicities
+  }
+>
 
 type PruneResult<I extends OP, ID> = {
   nodes: NumNode<I>[]
@@ -63,7 +61,7 @@ type PruneResult<I extends OP, ID> = {
  * @param topN The number of top builds to keep.
  * @param ranks Original per-slot candidate order when equal scores must keep earlier builds.
  * @param preserveArithmetic Keep the arithmetic order already chosen for every partition.
- * @param reuse Ranges for this child and the parent's dominance pass, with identical ranks and topN.
+ * @param reuse Worker-local cache, split ranges or original ranges before group pruning.
  * @returns
  *    A new values for `nodes`, `candidates`, and `minimum`. The returned values are incompatible
  *    with the passed-in arguments (DO NOT mix them). Candidates may also change, so all related
@@ -78,27 +76,35 @@ export function prune<I extends OP, ID>(
   topN: number,
   ranks?: ReadonlyMap<ID, number>[],
   preserveArithmetic = false,
-  reuse?: PruneReuse<ID>
+  reuse?: {
+    cache: PruneCache<ID>
+    ranges?: CndRanges | undefined
+    originalRanges?: CndRanges | undefined
+  }
 ): PruneResult<I, ID> {
-  let state = new State(nodes, minimum, candidates, dynTagCat)
-  if (reuse) state.cndRanges = reuse.cndRanges
-  let previous = reuse?.parent
+  const state = new State(nodes, minimum, candidates, dynTagCat)
+  const cache: PruneCache<ID> = reuse?.cache ?? new WeakMap()
   if (candidates.some((slot) => !slot.length)) return state.reject()
-  if (reuse && !previous && !preserveArithmetic) {
+  if (reuse?.originalRanges && !preserveArithmetic) {
     // A formerly varying read may now be fixed. Apply the same per-slot
     // multipliers as the unpruned group before folding that read to a scalar.
+    state.cndRanges = reuse.originalRanges
     pruneBranches(state)
     reaffine(state)
-    if (state.candidates === candidates)
-      state = new State(state.nodes, minimum, candidates, dynTagCat, state.tables)
   }
+  if (reuse && state.candidates === candidates)
+    state.cndRanges =
+      reuse.ranges ??
+      candidates.map(
+        (slot) => cache.get(slot)?.ranges ?? computeCndRanges(slot)
+      )
   while (state.progress) {
     state.progress = false
     if (state.infeasible()) return state.reject()
     pruneBranches(state)
     if (!pruneRange(state, 1)) return state
     if (!preserveArithmetic) reaffine(state)
-    previous = pruneBottom(state, topN, ranks, previous)
+    pruneBottom(state, topN, ranks, cache)
   }
   if (!preserveArithmetic) state.simplify()
   return state
@@ -169,6 +175,7 @@ export class State<I extends OP, ID> implements PruneResult<I, ID> {
   }
   set cndRanges(cndRanges: CndRanges) {
     this.#cndRanges = cndRanges
+    this.#nodeRanges = this.#monotonicities = undefined
   }
   get nodeRanges(): NodeRanges {
     return (this.#nodeRanges ??= computeNodeRanges(
@@ -311,7 +318,8 @@ function strictGaps<ID>(state: State<OP, ID>) {
   const required = new Map<AnyNode<OP>, number>([[nodes[0], 0]])
   const gaps = new Map<string, number>()
   function requireGap(node: AnyNode<OP>, gap: number) {
-    if (gap < (required.get(node) ?? Infinity)) required.set(node, gap)
+    if (gap < (required.get(node) ?? Number.POSITIVE_INFINITY))
+      required.set(node, gap)
   }
   // One ulp per operand's rounded result, with slack for computing the
   // margin itself. Bound every intermediate magnitude, not just the output.
@@ -330,7 +338,8 @@ function strictGaps<ID>(state: State<OP, ID>) {
         if (r) scale += Math.max(Math.abs(r.min), Math.abs(r.max))
       }
       const limit = gap + margin(scale, cndRanges.length)
-      if (limit < (gaps.get(key) ?? Infinity)) gaps.set(key, limit)
+      if (limit < (gaps.get(key) ?? Number.POSITIVE_INFINITY))
+        gaps.set(key, limit)
     } else if (node.op === 'sum') {
       let scale = 0
       for (const x of node.x) {
@@ -340,7 +349,8 @@ function strictGaps<ID>(state: State<OP, ID>) {
       const limit = gap + margin(scale, node.x.length)
       for (const x of node.x) requireGap(x, limit)
     } else if (node.op === 'prod') {
-      const lower = [1], upper = [1]
+      const lower = [1],
+        upper = [1]
       for (const x of node.x) {
         const r = nodeRanges.get(x)!
         if (!(r.min >= 0)) break
@@ -392,7 +402,9 @@ export function dominance<ID>(state: State<OP, ID>) {
     ranks?: ReadonlyMap<ID, number>
   ) {
     if (items.length <= topN) return items
-    const keys: string[] = [], signs: number[] = [], gaps: number[] = []
+    const keys: string[] = [],
+      signs: number[] = [],
+      gaps: number[] = []
     const incomparable: string[] = []
     for (const [key, { inc, dec }] of directions) {
       const r = ranges[key]
@@ -401,13 +413,17 @@ export function dominance<ID>(state: State<OP, ID>) {
       else {
         keys.push(key)
         signs.push(inc ? 1 : -1)
-        gaps.push(inc ? strict.get(key) ?? Infinity : Infinity)
+        gaps.push(
+          inc
+            ? (strict.get(key) ?? Number.POSITIVE_INFINITY)
+            : Number.POSITIVE_INFINITY
+        )
       }
     }
     const groups = new Map<string, Entry<ID>[]>()
     for (const candidate of items) {
       let signature = ''
-      for (const key of incomparable) signature += ',' + (candidate[key] ?? 0)
+      for (const key of incomparable) signature += `,${candidate[key] ?? 0}`
       let group = groups.get(signature)
       if (!group) groups.set(signature, (group = []))
       const stats = []
@@ -443,26 +459,27 @@ export function pruneBottom<ID>(
   state: State<OP, ID>,
   topN: number,
   ranks?: ReadonlyMap<ID, number>[],
-  previous?: DominancePass<ID>
+  cache?: PruneCache<ID>
 ) {
   if (state.candidates.every((slot) => slot.length <= topN)) return
   const { monotonicities } = state
-  const done = previous && sameDirections(previous.monotonicities, monotonicities)
-    ? previous.candidates : undefined
   let pruneSlot: ReturnType<typeof dominance<ID>> | undefined
   const ranges = [...state.cndRanges]
   const candidates = state.candidates.map((slot, i) => {
-    if (slot.length <= topN || slot === done?.[i]) return slot
+    if (slot.length <= topN) return slot
+    const previous = cache?.get(slot)
+    if (previous && sameDirections(previous.monotonicities, monotonicities))
+      return slot
     pruneSlot ??= dominance(state)
     const kept = pruneSlot(slot, ranges[i], topN, ranks?.[i])
     if (kept !== slot) ranges[i] = computeCndRanges(kept)
+    cache?.set(kept, { ranges: ranges[i], monotonicities })
     return kept
   })
   if (candidates.some((slot, i) => slot !== state.candidates[i])) {
     state.candidates = candidates
     state.cndRanges = ranges
   }
-  return { candidates, monotonicities }
 }
 
 const offset = Symbol()

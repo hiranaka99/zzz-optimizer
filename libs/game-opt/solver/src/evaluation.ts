@@ -2,6 +2,7 @@ import {
   type AnyTagFree,
   executionStr,
   type NumTagFree,
+  type Range,
   traverse,
 } from '@genshin-optimizer/pando/engine'
 import { compileBound } from './branchBounds.js'
@@ -24,12 +25,13 @@ export function evaluate(
   candidates: Candidate[][],
   topN: number,
   threshold: number,
-  cache: Map<string, Evaluator>
+  cache: Map<string, Evaluator>,
+  ranges?: Record<string, Range>[]
 ) {
   if (buildCount(candidates) <= tinyGroupLimit)
     return interpret(nodes, minimum, candidates, topN, threshold)
 
-  const prepared = prepare(nodes, minimum, candidates, topN)
+  const prepared = prepare(nodes, minimum, candidates, topN, ranges)
   const { key, input } = prepared
   let run = cache.get(key)
   if (run)
@@ -46,15 +48,24 @@ function prepare(
   nodes: NumTagFree[],
   minimum: number[],
   candidates: Candidate[][],
-  topN: number
+  topN: number,
+  ranges?: Record<string, Range>[]
 ) {
   const columns: Float64Array[] = []
   const minima: number[] = []
   const maxima: number[] = []
   const last = candidates.length - 1
-  const { slots: order, choices } = priorities(nodes, minimum, candidates)
+  const { slots: order, choices } = priorities(
+    nodes,
+    minimum,
+    candidates,
+    ranges
+  )
   // Resolve fixed contributions before entering the variable loops.
-  order.sort((a, b) => Number(candidates[b].length === 1) - Number(candidates[a].length === 1))
+  order.sort(
+    (a, b) =>
+      Number(candidates[b].length === 1) - Number(candidates[a].length === 1)
+  )
   const depthOf: number[] = []
   order.forEach((slot, depth) => (depthOf[slot] = depth))
   const suffix: number[] = []

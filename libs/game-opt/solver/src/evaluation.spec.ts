@@ -57,7 +57,14 @@ test('a reversed traversal keeps the one-ulp winner at an inclusive cutoff', () 
   // 0.3 + 0.2 + 0.1 rounds down. Both bounds and leaves must add the
   // high-variance slot last, even though its loop is outermost.
   const cutoff = 0.6000000000000001
-  const { results, skipped } = evaluate([x], [cutoff], slots, 3, cutoff, new Map())
+  const { results, skipped } = evaluate(
+    [x],
+    [cutoff],
+    slots,
+    3,
+    cutoff,
+    new Map()
+  )
   expect(results).toEqual([
     { ids: [1, 2, 0], value: cutoff },
     { ids: [1, 2, 2], value: cutoff },

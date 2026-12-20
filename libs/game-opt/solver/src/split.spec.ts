@@ -22,6 +22,25 @@ test('high-variance splits have individual bounds, with the strongest child popp
   expect(chunks.reduce((sum, chunk) => sum + chunk.count, 0)).toBe(work.count)
 })
 
+test('a maximum filter on the objective does not cancel the high-variance slot', () => {
+  const candidates = Array.from({ length: 6 }, (_, slot) =>
+    Array.from({ length: slot === 5 ? 2 : 18 }, (_, id) => ({
+      id,
+      stat: slot === 5 ? id * 939 : id,
+    }))
+  )
+  const stat = read({ q: 'stat' })
+  const work = {
+    nodes: [stat, prod(-1, stat)],
+    minimum: [0, -1000],
+    candidates,
+    count: buildCount(candidates),
+  }
+  const chunks = splitSubwork(work, new Worker({ ...work, topN: 18 }))
+  if (!Array.isArray(chunks)) throw new Error('expected multiple chunks')
+  expect(chunks.map((chunk) => chunk.upperBound)).toEqual([85, 1024])
+})
+
 test('categorical gates split before continuous stats and an omitted flag means zero', () => {
   const candidates = Array.from({ length: 6 }, (_, slot) =>
     Array.from({ length: 12 }, (_, id) => ({
@@ -39,7 +58,10 @@ test('categorical gates split before continuous stats and an omitted flag means 
   const chunks = splitSubwork(work, new Worker({ ...work, topN: 12 }))
   if (!Array.isArray(chunks)) throw new Error('expected multiple chunks')
   expect(chunks.map((chunk) => chunk.upperBound)).toEqual([6500, 6605])
-  expect(chunks.map((chunk) => chunk.count)).toEqual([work.count / 2, work.count / 2])
+  expect(chunks.map((chunk) => chunk.count)).toEqual([
+    work.count / 2,
+    work.count / 2,
+  ])
 })
 
 test('a child reuses untouched ranges and dominance when both stats stay increasing', () => {
@@ -67,6 +89,46 @@ test('a child reuses untouched ranges and dominance when both stats stay increas
   const leaf = splitSubwork(chunks[0], worker)
   expect(leaf).toMatchObject({ count: work.count / 4 })
   expect(reads).toBe(0)
+})
+
+test('shared buckets reuse comparisons until a different bonus changes stat directions', () => {
+  let reads = 0
+  const shared = [1, 2, 3].map((id) => ({
+    id,
+    get x() {
+      ++reads
+      return id
+    },
+    y: 4 - id,
+  }))
+  const bonuses = [0, 0, 1].map((flag, id) => ({ id, flag }))
+  const x = read({ q: 'x' })
+  const nodes = [cmpGE(read({ q: 'flag' }), 1, x, prod(x, read({ q: 'y' })))]
+  const minimum = [0]
+  const worker = new Worker({
+    nodes,
+    minimum,
+    candidates: [shared, bonuses],
+    topN: 1,
+  })
+  function group(i: number) {
+    const leaf = splitSubwork(
+      {
+        nodes,
+        minimum,
+        count: shared.length,
+        candidates: [shared, [bonuses[i]]],
+      },
+      worker
+    )
+    if (Array.isArray(leaf)) throw new Error('expected a leaf')
+    return leaf.candidates[0].map((c) => c.id)
+  }
+  expect(group(0)).toEqual([1, 2, 3])
+  reads = 0
+  expect(group(1)).toEqual([1, 2, 3])
+  expect(reads).toBe(0)
+  expect(group(2)).toEqual([3])
 })
 
 test('unrestricted splitting balances flat and percentage ranges and ignores numeric metadata', () => {

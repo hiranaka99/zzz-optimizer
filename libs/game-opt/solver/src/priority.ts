@@ -20,7 +20,7 @@ export function priorities(
   const outputs = roots.map((node) => {
     const index = plan.indices.get(node)!
     const max = plan.maxs[index]
-    return { index, max, width: max - plan.mins[index] }
+    return { index, max, width: max - plan.mins[index], mean: 0 }
   })
   const variance: number[] = []
   const choices = candidates.map((slot, i) => {
@@ -29,24 +29,32 @@ export function priorities(
       return [0]
     }
     plan.prepare(ranges, i)
-    let mean = 0, spread = 0
+    for (const output of outputs) output.mean = 0
+    let spread = 0
     const scores = slot.map((candidate, j) => {
       plan.evaluate(candidate)
       let score = 0
-      for (const { index, max, width } of outputs) {
+      for (let k = 0; k < outputs.length; ++k) {
+        const { index, max, width, mean } = outputs[k]
         const change = (plan.maxs[index] - max) / width
-        if (Number.isFinite(change)) score += change
+        if (!Number.isFinite(change)) continue
+        // Give the objective more weight than all filters combined. Sum
+        // variances independently so opposing limits cannot cancel out.
+        score += k ? change / outputs.length : change
+        const delta = change - mean
+        outputs[k].mean += delta / (j + 1)
+        spread += delta * (change - outputs[k].mean)
       }
-      const delta = score - mean
-      mean += delta / (j + 1)
-      spread += delta * (score - mean)
       return score
     })
     variance.push(spread / slot.length)
     return scores.map((_, j) => j).sort((a, b) => scores[b] - scores[a])
   })
-  const slots = candidates.map((_, i) => i).sort((a, b) =>
-    variance[b] - variance[a] || candidates[b].length - candidates[a].length
-  )
+  const slots = candidates
+    .map((_, i) => i)
+    .sort(
+      (a, b) =>
+        variance[b] - variance[a] || candidates[b].length - candidates[a].length
+    )
   return { slots, choices }
 }

@@ -239,22 +239,43 @@ describe('pruning', () => {
         [0, 1],
         2,
         ranks
-      ).candidates[0].map((c) => c.id).sort()
+      )
+        .candidates[0].map((c) => c.id)
+        .sort()
     }
     expect(survivors(prod(r0, sum(1, min(1, r1))))).toEqual([6, 7])
     expect(survivors(min(1, r0))).toEqual([7, 8])
     expect(survivors(r0, 2 ** 55)).toEqual([7, 8])
   })
   test('a later stat improvement can tie at one peer value while winning at another', () => {
-    const items = [{ id: 8, c0: 0 }, { id: 7, c0: 1 }]
-    const ranks = [new Map([[8, 0], [7, 1]]), new Map([[0, 0], [1, 1]])]
+    const items = [
+      { id: 8, c0: 0 },
+      { id: 7, c0: 1 },
+    ]
+    const ranks = [
+      new Map([
+        [8, 0],
+        [7, 1],
+      ]),
+      new Map([
+        [0, 0],
+        [1, 1],
+      ]),
+    ]
     for (const [score, peers] of [
       [r0, [{ id: 0, c0: 2 ** 53 }, { id: 1 }]],
       [min(1, r0), [{ id: 0, c0: 1 }, { id: 1 }]],
-      [sum(prod(r0, r1), r2), [{ id: 0, c1: 1 }, { id: 1, c2: 2 }]],
+      [
+        sum(prod(r0, r1), r2),
+        [
+          { id: 0, c1: 1 },
+          { id: 1, c2: 2 },
+        ],
+      ],
     ] as const) {
-      expect(prune([score], [items, [...peers]], 'q', [0], 1, ranks)
-        .candidates[0]).toContainEqual(items[0])
+      expect(
+        prune([score], [items, [...peers]], 'q', [0], 1, ranks).candidates[0]
+      ).toContainEqual(items[0])
     }
   })
   test('dominance pruning leaves slots with at most topN choices untouched', () => {
