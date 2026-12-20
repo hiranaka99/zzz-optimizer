@@ -7,8 +7,10 @@ self.onmessageerror = () => self.postMessage(null)
 self.onmessage = async ({ data }: MessageEvent<Request>) => {
   const { id, source, debug } = data
   try {
-    const result = await processor.prepare(source, debug)
-    self.postMessage({ id, result }, { transfer: [result.ocr] })
+    const result = await processor.prepare(source, debug, (ocr) => {
+      self.postMessage({ id, ocr }, { transfer: [ocr] })
+    })
+    self.postMessage({ id, result }, { transfer: [result.effect] })
   } catch {
     // Let the page try its native decoder and canvas implementation.
     self.postMessage({ id })

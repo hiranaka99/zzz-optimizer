@@ -61,7 +61,12 @@ export default async function runExecutor(
     (s) => typeof s === 'string' || Array.isArray(s),
     (filePath: string | string[], keys) => {
       const fileName = keys.slice(-1)[0]
-      if (typeof filePath === 'string') {
+      if (keys[0] === 'chars') {
+        // Keep the source folders by Agent, but let each route import only
+        // the kind of artwork it uses.
+        const [, key, kind] = keys
+        layeredAssignment(indexData, ['chars', kind, key], `../${key}/${kind}`)
+      } else if (typeof filePath === 'string') {
         layeredAssignment(indexData, keys, fileName)
       } else {
         filePath.forEach((_, index) => {

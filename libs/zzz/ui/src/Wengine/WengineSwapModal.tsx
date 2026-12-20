@@ -48,6 +48,7 @@ import {
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
+import { LocationOptionsProvider } from '../Character/LocationAutocomplete'
 import { WengineCard } from './WengineCard'
 import { WengineEditor } from './WengineEditor'
 import { WengineSelectionModal } from './WengineSelectionModal'
@@ -320,17 +321,13 @@ function WengineSwapModalBody({
             >
               {t('page_wengine:addWengine')}
             </Button>
-            <Box
-              sx={{
-                mt: 1,
-              }}
+            <Suspense
+              fallback={
+                <Skeleton variant="rectangular" width="100%" height={1000} />
+              }
             >
-              <Suspense
-                fallback={
-                  <Skeleton variant="rectangular" width="100%" height={1000} />
-                }
-              >
-                <Grid container spacing={1}>
+              <LocationOptionsProvider>
+                <Grid container spacing={1} sx={{ mt: 1 }}>
                   {/* only show "unequip" when a wengine is equipped */}
                   {wengineId && (
                     <Grid
@@ -391,8 +388,8 @@ function WengineSwapModalBody({
                       }}
                     >
                       <WengineCard
-                        key={id}
                         wengineId={id}
+                        onEdit={setEditWengineId}
                         onClick={
                           wengineId === id ? undefined : setSwapWengineId
                         }
@@ -400,8 +397,8 @@ function WengineSwapModalBody({
                     </Grid>
                   ))}
                 </Grid>
-              </Suspense>
-            </Box>
+              </LocationOptionsProvider>
+            </Suspense>
             {wengineIds.length !== wengineIdsToShow.length && (
               <Skeleton
                 ref={(node) => {

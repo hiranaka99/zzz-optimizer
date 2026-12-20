@@ -3,23 +3,31 @@ import { shouldShowDevComponents } from '@genshin-optimizer/common/util'
 import type { Read } from '@genshin-optimizer/game-opt/engine'
 import { useSetDebugTarget } from '@genshin-optimizer/game-opt/formula-ui'
 import { commonDefIcon } from '@genshin-optimizer/zzz/assets'
-import { elementalData, isSkillKey } from '@genshin-optimizer/zzz/consts'
-import type { FormulaRef, Tag } from '@genshin-optimizer/zzz/formula'
+import {
+  type CharacterKey,
+  elementalData,
+  isSkillKey,
+} from '@genshin-optimizer/zzz/consts'
+import type {
+  Calculator,
+  FormulaRef,
+  Tag,
+} from '@genshin-optimizer/zzz/formula'
 import {
   isGenericDmgInstName,
   isMember,
   lookupFormulaRef,
 } from '@genshin-optimizer/zzz/formula'
 import HelpIcon from '@mui/icons-material/Help'
-import { Box, Typography } from '@mui/material'
-import { memo, type ReactNode } from 'react'
+import { Box, Typography, useTheme } from '@mui/material'
+import { memo, useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { isAbilityFormulaTag } from './abilityTag'
 import { abilityLabelParts } from './char/abilityFormulaLabels'
 import type { TalentSheetElementKey } from './char/consts'
 import { damageTypeKeysMap, getVariant } from './char/util'
 import { TagTitle } from './components/TagTitle'
-import { useFluxAttribute } from './hooks/useFluxAttribute'
+import { fluxAttribute, useFluxAttribute } from './hooks/useFluxAttribute'
 import type { useOptCategoryCollapse } from './hooks/useOptCategoryCollapse'
 import {
   OptCollapsibleSectionHeader,
@@ -49,31 +57,49 @@ export const OptTargetSelectedLabel = memo(function OptTargetSelectedLabel({
   return <TagTitle tag={tag} />
 })
 
-function AbilityOptTargetSecondaryLine({
-  skillName,
-  hitLabel,
-  damageType2Label,
-}: {
-  skillName: ReactNode
-  hitLabel: ReactNode | null
-  damageType2Label: string | null
-}) {
-  return (
-    <>
-      {skillName}
-      {hitLabel && (
+function secondaryDamageType(tag: Tag) {
+  return tag.damageType2 && tag.damageType2 in damageTypeKeysMap
+    ? damageTypeKeysMap[tag.damageType2 as keyof typeof damageTypeKeysMap]
+    : null
+}
+
+/** The picker already has the team's sheets. Share translation and Flux
+ * subscriptions across hits and keep authored titles for non-ability rows. */
+export function useTargetOptionLabel(key: CharacterKey, calc?: Calculator) {
+  const { t } = useTranslation(['sheet', `char_${key}_gen`])
+  const { palette } = useTheme()
+  const flux = useMemo(
+    () => (key === 'Remielle' && calc ? fluxAttribute(calc) : undefined),
+    [key, calc]
+  )
+  return useCallback(
+    (ref: FormulaRef) => {
+      const tag = lookupFormulaRef(ref)?.tag
+      if (!tag) return null
+      const parts = abilityLabelParts(tag, true)
+      if (!parts) return <TagTitle tag={tag} />
+      const attribute =
+        tag.sheet === 'Remielle' && tag.q === 'standardDmg' ? flux : undefined
+      const variant = attribute ?? getVariant(tag)
+      const details = [
+        attribute && elementalData[attribute],
+        t(`skills.${parts.skill}`),
+        parts.hitLabel,
+        secondaryDamageType(tag),
+      ]
+        .filter(Boolean)
+        .join(' · ')
+      return (
         <>
-          {' · '}
-          {hitLabel}
+          <ImgIcon src={commonDefIcon(`${parts.skill}Flat`)} size={1.25} />
+          <span style={{ color: variant && palette[variant].main }}>
+            {parts.name}
+            <small>{details}</small>
+          </span>
         </>
-      )}
-      {damageType2Label && (
-        <>
-          {' · '}
-          {damageType2Label}
-        </>
-      )}
-    </>
+      )
+    },
+    [flux, palette, t]
   )
 }
 
@@ -106,17 +132,7 @@ function AbilityOptTargetLabel({
     </>
   )
   const hitLabel = parts.hitLabel ?? null
-  const damageType2Label =
-    tag.damageType2 && tag.damageType2 in damageTypeKeysMap
-      ? damageTypeKeysMap[tag.damageType2 as keyof typeof damageTypeKeysMap]
-      : null
-  const secondary = (
-    <AbilityOptTargetSecondaryLine
-      skillName={skillName}
-      hitLabel={hitLabel}
-      damageType2Label={damageType2Label}
-    />
-  )
+  const damageType2Label = secondaryDamageType(tag)
   const iconSize = inline ? 1.1 : 1.25
   const colorSx = variant ? { color: `${variant}.main` } : undefined
 
@@ -198,7 +214,9 @@ function AbilityOptTargetLabel({
             overflowWrap: 'anywhere',
           }}
         >
-          {secondary}
+          {skillName}
+          {hitLabel && ` · ${hitLabel}`}
+          {damageType2Label && ` · ${damageType2Label}`}
         </Typography>
       </Box>
     </Box>

@@ -1,4 +1,4 @@
-import { characterAsset } from '@genshin-optimizer/zzz/assets/characters'
+import { characterCircles } from '@genshin-optimizer/zzz/assets/characters'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { styled } from '@mui/material/styles'
 
@@ -20,7 +20,7 @@ export function CharIconCircle({
 }: {
   characterKey: CharacterKey
 }) {
-  const charAsset = characterAsset(characterKey, 'circle')
+  const charAsset = characterCircles[characterKey]
 
   return (
     <CharIconWrapper loading="lazy" decoding="async" src={charAsset} alt="" />

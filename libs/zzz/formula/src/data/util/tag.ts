@@ -257,6 +257,29 @@ export const convert = createConvert<Read>()
 // Default queries
 const noName = { src: null, name: null }
 export const own = convert(ownTag, { et: 'own', dst: null })
+// Static reads inherit the member and preset, but hit qualifiers cannot
+// affect them. Counts still need the requested attribute, specialty or faction.
+const noMove = {
+  name: null,
+  damageType1: null,
+  damageType2: null,
+  skillType1: null,
+  skillType2: null,
+}
+const noHit = { ...noMove, attribute: null }
+function staticReads(group: Record<string, Read>) {
+  for (const q of Object.keys(group))
+    group[q] = group[q]!.withTag(q === 'dmg_' ? { name: null } : noHit)
+}
+staticReads(own.base)
+staticReads(own.char)
+staticReads(own.wengine)
+staticReads(own.initial)
+own.common.count = own.common.count.withTag(noMove)
+own.common.critMode = own.common.critMode.withTag(noHit)
+own.dmg.level_factor = own.dmg.level_factor.withTag(noHit)
+own.dmg.anom_lvl_mult_ = own.dmg.anom_lvl_mult_.withTag(noHit)
+
 export const team = convert(ownTag, { et: 'team', dst: null, ...noName })
 export const target = convert(ownTag, { et: 'target', ...noName })
 export const enemy = convert(enemyTag, { et: 'enemy', dst: null, ...noName })

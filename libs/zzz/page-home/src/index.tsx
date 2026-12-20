@@ -1,4 +1,5 @@
 import { CardThemed } from '@genshin-optimizer/common/ui'
+import { registerEnglish } from '@genshin-optimizer/zzz/i18n'
 import { ZCard } from '@genshin-optimizer/zzz/ui/card'
 import DescriptionIcon from '@mui/icons-material/Description'
 import {
@@ -12,16 +13,19 @@ import {
 } from '@mui/material'
 import { lazy, memo, startTransition, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import page_home from '../../localization/assets/locales/en/page_home.json'
 import { IntroCard } from './IntroCard'
 import QuickLinksCard from './QuickLinksCard'
 import TeamCard from './TeamCard'
 
+registerEnglish({ page_home })
+
 declare const __VERSION__: string
-const ReleaseMarkdown = lazy(() =>
+const loadMarkdown = () =>
   import('./ReleaseMarkdown.js').then(({ ReleaseMarkdown }) => ({
     default: ReleaseMarkdown,
   }))
-)
+const ReleaseMarkdown = lazy(loadMarkdown)
 
 export default memo(function PageHome() {
   const theme = useTheme()
@@ -93,7 +97,9 @@ function PatchNotesCard() {
   const [text, setText] = useState<string | null>()
   useEffect(() => {
     let active = true
-    notesRequest ??= fetchNotes()
+    notesRequest ??= Promise.all([fetchNotes(), loadMarkdown()]).then(
+      ([body]) => body
+    )
     notesRequest.then(
       (body) => {
         // Keep the mounted loading message until the markdown chunk is ready.

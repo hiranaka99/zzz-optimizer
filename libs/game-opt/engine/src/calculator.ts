@@ -3,11 +3,17 @@ import type {
   AnyNode,
   CalcOperands,
   CalcResult,
+  RawTagMapKeys,
+  ReRead,
   TagCache,
+  TagMapEntries,
+  TagMapEntry,
 } from '@genshin-optimizer/pando/engine'
 import {
   Calculator as BaseCalculator,
   calculation,
+  TagMapKeys,
+  TagMapSubsetValues,
 } from '@genshin-optimizer/pando/engine'
 import type { Member, Read, Sheet, Tag } from './read'
 import { reader } from './read'
@@ -35,20 +41,71 @@ export interface CalcMeta<Tag_ extends Tag, COp> {
   usedCats: number
   categoryBits: Readonly<Record<string, number>>
   mentionsName: boolean
-  conds: CondInfo<Member<Tag_> | 'All', Sheet<Tag_>>
+  readonly [conditions]?: Provenance | undefined
+  readonly conds: CondInfo<Member<Tag_> | 'All', Sheet<Tag_>>
 }
 
 const emptyConds = Object.freeze({})
+// Keep the reduction order and share subtrees. Building a parent never
+// copies a child's four-level condition map.
+const conditions = Symbol('conditions')
+type Provenance = {
+  resolved?: CondInfo<string, string>
+} & (
+  | { left: Provenance; right: Provenance }
+  | { dst: string; src: string; sheet: string; q: string; val: number | string }
+)
+
+function join(a?: Provenance, b?: Provenance) {
+  if (!a || a === b) return b
+  return b ? { left: a, right: b } : a
+}
+
+function resolve(tree?: Provenance): CondInfo<string, string> {
+  if (!tree) return emptyConds
+  if (tree.resolved) return tree.resolved
+  if ('left' in tree)
+    return (tree.resolved = merge(resolve(tree.left), resolve(tree.right)))
+  const { dst, src, sheet, q, val } = tree
+  return (tree.resolved = { [dst]: { [src]: { [sheet]: { [q]: val } } } })
+}
+
+class Metadata<T extends Tag, COp> implements CalcMeta<T, COp> {
+  readonly [conditions]: Provenance | undefined
+  constructor(
+    readonly op: MetaOp | COp,
+    readonly ops: CalcMeta<T, COp>['ops'],
+    readonly tag: T | undefined,
+    readonly usedCats: number,
+    readonly categoryBits: Readonly<Record<string, number>>,
+    readonly mentionsName: boolean,
+    tree?: Provenance
+  ) {
+    this[conditions] = tree
+  }
+
+  get conds(): CalcMeta<T, COp>['conds'] {
+    return resolve(this[conditions])
+  }
+}
+
 const emptyOps = Object.freeze([]) as never[]
 const { arithmetic } = calculation
 
 // A category needs only one bit here, regardless of how many values it can
 // take in the tag store. Tagged views share the calculator's bit assignments.
+const bitAssignments = new WeakMap<object, Readonly<Record<string, number>>>()
 function categoryBits(data: object) {
+  const cached = bitAssignments.get(data)
+  if (cached) return cached
   const keys = Object.keys(data)
   if (keys.length > 32)
     throw new Error('Calculator supports up to 32 tag categories')
-  return Object.fromEntries(keys.map((key, i) => [key, 1 << i]))
+  const bits = Object.freeze(
+    Object.fromEntries(keys.map((key, i) => [key, 1 << i]))
+  )
+  bitAssignments.set(data, bits)
+  return bits
 }
 
 function mask(bits: Record<string, number>, tag: Tag, skipNull = false) {
@@ -59,10 +116,59 @@ function mask(bits: Record<string, number>, tag: Tag, skipNull = false) {
   return used
 }
 
+type FormulaIndex = TagMapSubsetValues<AnyNode | ReRead>
+const statNames = new WeakMap<FormulaIndex, ReadonlySet<number>>()
+const noName = Object.freeze({ name: null })
+
+/** For sheets where names qualify entries and are never read with tagVal. */
+export function indexFormulas(
+  snapshot: RawTagMapKeys,
+  entries: TagMapEntries<AnyNode | ReRead>,
+  base?: FormulaIndex,
+  order?: (
+    a: TagMapEntry<AnyNode | ReRead>,
+    b: TagMapEntry<AnyNode | ReRead>
+  ) => number
+) {
+  const keys = TagMapKeys.forSnapshot(snapshot)
+  const index = TagMapSubsetValues.fromEntries(keys, entries, base, order)
+  const inherited = base && statNames.get(base)
+  if (base && !inherited) return index
+  let added: Set<number> | undefined
+  for (const { tag } of entries) {
+    const { name, qt } = tag
+    if (!name || qt === 'formula' || qt === 'listing') continue
+    const id = keys.data['name']!.ids[name]!
+    if (!inherited?.has(id)) (added ??= new Set(inherited)).add(id)
+  }
+  statNames.set(index, added ?? inherited ?? new Set())
+  return index
+}
+
 export class Calculator<
   Tag_ extends Tag = Tag,
   COp extends string = string, // values of supported Custom['ex'] if any
 > extends BaseCalculator<CalcMeta<Tag_, COp>> {
+  private readonly statNames = statNames.get(this.nodes)
+  private readonly nameKey = this.cache.keys.data['name']
+
+  protected override gatherCache(cache: TagCache<CalcMeta<Tag_, COp>>) {
+    const { tag } = cache
+    if (
+      !tag['name'] ||
+      !this.statNames ||
+      !this.nameKey ||
+      tag['qt'] === 'formula' ||
+      tag['qt'] === 'listing' ||
+      tag['et'] === 'display'
+    )
+      return cache
+    const { mask, offset } = this.nameKey
+    return this.statNames.has(cache.id[offset]! & mask)
+      ? cache
+      : cache.with(noName)
+  }
+
   private readonly bits = categoryBits(this.cache.keys.data)
   private readonly constantMeta: CalcMeta<Tag_, COp> = Object.freeze({
     op: 'const',
@@ -89,14 +195,14 @@ export class Calculator<
     let ops = (Array.isArray(x) ? x : emptyOps) as CalcMeta<Tag_, COp>['ops']
     let single = Array.isArray(x) ? undefined : x
     let usedCats = single?.meta.usedCats ?? 0
-    let conds: CalcMeta<Tag_, COp>['conds'] = single?.meta.conds ?? emptyConds
+    let conds = single?.meta[conditions]
     for (const { meta } of ops) {
       usedCats |= meta.usedCats
-      conds = merge(conds, meta.conds)
+      conds = join(conds, meta[conditions])
     }
     for (const { meta } of br) {
       usedCats |= meta.usedCats
-      conds = merge(conds, meta.conds)
+      conds = join(conds, meta[conditions])
     }
 
     if (n.op === 'read') {
@@ -104,9 +210,7 @@ export class Calculator<
       if (tag?.qt === 'cond') {
         const { src, dst, sheet, q } = tag
         if (src && sheet && q)
-          conds = merge(conds, {
-            [dst ?? 'All']: { [src]: { [sheet]: { [q]: val } } },
-          } as CalcMeta<Tag_, COp>['conds'])
+          conds = join(conds, { dst: dst ?? 'All', src, sheet, q, val })
       }
     }
 
@@ -171,36 +275,44 @@ export class Calculator<
         if (meta.tag && !keepName) tag = meta.tag
         // A collapsed conditional with no new conditions keeps its own
         // qualifiers. With no conditions, qualifiers come from all inputs.
-        if (meta.conds !== emptyConds && meta.conds === conds)
+        const original = meta[conditions]
+        if (
+          original &&
+          (original === conds ||
+            (usedCats !== meta.usedCats &&
+              resolve(original) === resolve(conds)))
+        )
           usedCats = meta.usedCats
         if (n.op === 'tag') usedCats |= mask(bits, n.tag)
         if (n.op === 'dtag') for (const key of n.ex) usedCats |= bits[key]!
         if (
           tag === meta.tag &&
           usedCats === meta.usedCats &&
-          conds === meta.conds
+          conds === original
         )
           return meta
-        return {
-          ...meta,
+        return new Metadata<Tag_, COp>(
+          meta.op,
+          meta.ops,
           tag,
           usedCats,
-          conds,
-          mentionsName: meta.mentionsName || named(tag, usedCats, bits),
-        }
+          bits,
+          meta.mentionsName || named(tag, usedCats, bits),
+          conds
+        )
       }
       if (n.op === 'tag') usedCats |= mask(bits, n.tag)
     }
 
-    return {
-      op: displayOp,
+    return new Metadata<Tag_, COp>(
+      displayOp,
       ops,
       tag,
       usedCats,
-      categoryBits: bits,
-      conds,
-      mentionsName: named(tag, usedCats, bits) || ops.some(mentionsName),
-    }
+      bits,
+      named(tag, usedCats, bits) || ops.some(mentionsName),
+      conds
+    )
   }
 
   /** Whether a zero term still helps explain a sum in a formula tooltip. */
@@ -219,25 +331,40 @@ export class Calculator<
     if (usedCats === meta.usedCats) return result
     return {
       val,
-      meta: {
-        ...meta,
+      meta: new Metadata<Tag_, COp>(
+        meta.op,
+        meta.ops,
+        meta.tag,
         usedCats,
-        mentionsName: meta.mentionsName || named(meta.tag, usedCats, this.bits),
-      },
+        this.bits,
+        meta.mentionsName || named(meta.tag, usedCats, this.bits),
+        meta[conditions]
+      ),
     }
   }
 
-  private listings = new WeakMap<TagCache<CalcMeta<Tag_, COp>>, Read<Tag_>[]>()
+  private readonly listings = new WeakMap<
+    TagCache<CalcMeta<Tag_, COp>>,
+    Read<Tag_>[]
+  >()
+  // Listings wrap their visibility expression in a tag naming the target.
+  // Evaluate with a separate cache so condition checks neither build tooltip
+  // trees nor leave incomplete metadata behind for a later gather.
+  private readonly visibility = new ListingCalculator<Tag_>(
+    this.cache.keys,
+    this.nodes,
+    (tag) => this.defaultAccu(tag)
+  )
 
   listFormulas(read: Read<Tag_>): Read<Tag_>[] {
     const cache = this.cache.with(read.tag)
     const cached = this.listings.get(cache)
     if (cached) return cached
     const formulas: Read<Tag_>[] = []
-    for (const { val, meta } of this._gather(cache).pre)
+    for (const { val, meta } of this.visibility.gather(cache.tag))
       if (val)
         formulas.push(
-          (reader as Read<Tag_>).withTag(meta.tag!)[val as Read['accu']]
+          (reader as Read<Tag_>).withTag(meta!)[val as Read['accu']]
         )
     this.listings.set(cache, formulas)
     return formulas
@@ -249,6 +376,27 @@ export class Calculator<
     for (const x of this.listFormulas(read))
       conds = merge(conds, this.compute(x).meta.conds)
     return conds
+  }
+}
+
+class ListingCalculator<T extends Tag> extends BaseCalculator<T | undefined> {
+  constructor(
+    keys: TagMapKeys,
+    nodes: FormulaIndex,
+    defaultAccu: BaseCalculator['defaultAccu']
+  ) {
+    super(keys, nodes)
+    this.defaultAccu = defaultAccu
+  }
+
+  override computeMeta(
+    n: AnyNode,
+    _val: number | string,
+    _x: CalcOperands<T | undefined>,
+    _br: CalcResult<number | string, T | undefined>[],
+    tag: T | undefined
+  ) {
+    return n.op === 'tag' ? tag : undefined
   }
 }
 

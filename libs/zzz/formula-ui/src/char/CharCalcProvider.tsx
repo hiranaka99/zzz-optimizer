@@ -73,12 +73,14 @@ const EMPTY_DISC_IDS: DiscIds = objKeyMap(allDiscSlotKeys, () => undefined)
 export function CharCalcProvider({
   character,
   team,
+  readSheets,
   wengineId,
   discIds,
   children,
 }: {
   character: ICachedCharacter
   team: Team
+  readSheets?: typeof readTeamSheets
   wengineId?: string
   discIds: DiscIds
   children: ReactNode
@@ -86,7 +88,11 @@ export function CharCalcProvider({
   const shared = useTeamEntries(character, team)
   return (
     <TeamEntriesContext.Provider value={shared}>
-      <BuildCalcProvider discIds={discIds} wengineId={wengineId}>
+      <BuildCalcProvider
+        discIds={discIds}
+        wengineId={wengineId}
+        readSheets={readSheets}
+      >
         {children}
       </BuildCalcProvider>
     </TeamEntriesContext.Provider>
@@ -142,14 +148,16 @@ function useTeamEntries(character: ICachedCharacter, team: Team) {
     ]
   )
   const teammates = useFullTeammateMemberEntries(team, key)
+  const members = useStableTeamSlice(team, teamCharacterKeys)
+  const topology = useMemo(() => teamData(members), [members])
   const inputs = useStableTeamSlice(team, calculatorInputs)
   return useMemo(
     () => ({
       key,
-      members: inputs.members,
+      members,
       base,
       teammates,
-      before: [...teamData(inputs.members), ...base],
+      before: [...topology, ...base],
       after: [
         ...teammates,
         ...enemyStatEntries(inputs),
@@ -161,7 +169,7 @@ function useTeamEntries(character: ICachedCharacter, team: Team) {
         tag.q === 'count' && isWengineKey(tag.sheet) ? [tag.sheet] : []
       ),
     }),
-    [key, base, teammates, inputs]
+    [key, members, topology, base, teammates, inputs]
   )
 }
 
@@ -172,10 +180,12 @@ export const TeamEntriesContext = createContext<ReturnType<
 export function BuildCalcProvider({
   discIds,
   wengineId,
+  readSheets = readTeamSheets,
   children,
 }: {
   discIds: DiscIds
   wengineId?: string
+  readSheets?: typeof readTeamSheets
   children: ReactNode
 }) {
   const shared = useContext(TeamEntriesContext)!
@@ -188,7 +198,7 @@ export function BuildCalcProvider({
         : shared.teammateEngines,
     [wengineKey, shared.teammateEngines]
   )
-  readTeamSheets(shared.members, wengineKeys)
+  readSheets(shared.members, wengineKeys)
   const calc = useMemo(
     () =>
       zzzCalculatorWithEntries([
@@ -203,7 +213,13 @@ export function BuildCalcProvider({
   // biome-ignore lint/correctness/useExhaustiveDependencies: frame edits don't change this structure.
   const structure = useMemo(
     () => calc as Calculator,
-    [shared.base, shared.teammates, wengineTagEntries, discTagEntries]
+    [
+      shared.members,
+      shared.base,
+      shared.teammates,
+      wengineTagEntries,
+      discTagEntries,
+    ]
   )
   // New map per calc so formula tooltips do not reuse stale nodes after gear/opt changes.
   const formulaTextCache = useMemo(() => calc && new Map(), [calc])
@@ -222,7 +238,6 @@ export function BuildCalcProvider({
 function calculatorInputs(team: Team) {
   const frames = team.frames.length ? team.frames : [getTeamFrame0(team)]
   return {
-    members: teamCharacterKeys(team),
     enemyLvl: team.enemyLvl,
     enemyDef: team.enemyDef,
     enemyStunMultiplier: team.enemyStunMultiplier,

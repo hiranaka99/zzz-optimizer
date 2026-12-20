@@ -24,6 +24,31 @@ const keys = compileTagMapKeys([
 ])
 
 describe('Calculator', () => {
+  it('reuses a static read across key snapshots and respects mutable public overrides', () => {
+    const query = read(Object.freeze({ cat1: 'val1', cat2: null }), 'sum')
+    for (const values of [
+      ['val0', 'val1'],
+      ['val1', 'val0'],
+    ]) {
+      const keys = compileTagMapKeys([
+        { category: 'cat1', values: new Set(values) },
+        { category: 'cat2', values: new Set(values) },
+      ])
+      const calc = new Calculator(
+        keys,
+        compileTagMapValues(keys, [
+          { tag: { cat1: 'val1' }, value: constant(3) },
+          { tag: { cat2: 'val1' }, value: constant(4) },
+        ])
+      )
+      const context = { cat2: 'val1' }
+      expect(calc.withTag(context).compute(query).val).toBe(3)
+      expect(calc.gather(context).map((x) => x.val)).toEqual([4])
+      context.cat2 = 'val0'
+      expect(calc.gather(context)).toEqual([])
+      expect(calc.withTag(context).compute(query).val).toBe(3)
+    }
+  })
   it('uses a published subset index directly and isolates team overrides', () => {
     const tag = { cat1: 'val1' }
     const compile = (n: number) =>
