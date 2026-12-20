@@ -52,7 +52,9 @@ export function detach(
 ): AnyTagFree[] {
   type Accumulator = NonNullable<BaseRead['ex']>
   type Detached = { terms: AnyTagFree[]; folded?: AnyTagFree }
-  type Reads = Partial<Record<Accumulator, Detached>>
+  type Reads = Partial<Record<Accumulator, Detached>> & {
+    nodes?: Map<AnyNode, AnyTagFree>
+  }
   type Cache = DedupTag<Reads>
   function detachRead(cache: Cache, ex: Accumulator): Detached {
     const reads = (cache.val ??= {})
@@ -80,6 +82,18 @@ export function detach(
   function map(n: StrNode, cache: Cache): StrTagFree
   function map(n: AnyNode, cache: Cache): AnyTagFree
   function map(n: AnyNode, cache: Cache): AnyTagFree {
+    if (n.op === 'const' || n.op === 'read') return resolve(n, cache)
+    // The same formula can be evaluated for different members or presets.
+    // Share its detached nodes only within an identical tag context.
+    const nodes = ((cache.val ??= {}).nodes ??= new Map())
+    const old = nodes.get(n)
+    if (old) return old
+    const result = resolve(n, cache)
+    nodes.set(n, result)
+    return result
+  }
+
+  function resolve(n: AnyNode, cache: Cache): AnyTagFree {
     const { op } = n
     switch (op) {
       case 'const':

@@ -8,6 +8,7 @@ import { own, ownBuff } from '../util'
 // to 12308 (Sheer Force) at 3000 and 1000 basis points. The Core Passives'
 // UniqueSkill configs convert in-combat gains the same way, as
 // (Atk_Battle - Attack) and (MaxHP - HpMax_Base) times a conversion rate.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/FileCfg/AvatarSkillLevelTemplateTb.json#L47997-L48019
 const rupture: CharacterKey[] = [
   'Yidhari',
   'Yixuan',
@@ -25,6 +26,8 @@ function sheerForce(key: CharacterKey) {
         ownBuff.initial.atk.add(100),
         ownBuff.combat.hp.add(2000),
         ownBuff.combat.atk.add(500),
+        ownBuff.combat.atk_.add(0.25),
+        ownBuff.combat.hp_.add(0.125),
       ],
     },
   ])
@@ -51,14 +54,15 @@ describe('Rupture Sheer Force', () => {
     (key) => {
       const s = sheerForce(key)
       expect(s.combat).toBeCloseTo(
-        0.3 * (s.finalAtk - s.initialAtk) + 0.1 * (s.finalHp - s.initialHp)
+        0.3 * (s.finalAtk - s.initialAtk) + 0.1 * (s.finalHp - s.initialHp),
+        10
       )
     }
   )
 
   it.each(rupture)('%s: final Sheer Force is 30% ATK + 10% HP', (key) => {
     const s = sheerForce(key)
-    expect(s.final).toBeCloseTo(0.3 * s.finalAtk + 0.1 * s.finalHp)
+    expect(s.final).toBeCloseTo(0.3 * s.finalAtk + 0.1 * s.finalHp, 10)
   })
 
   it('gives other specialties no Sheer Force', () => {
