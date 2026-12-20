@@ -258,20 +258,30 @@ export function createOptimizeConfig(
   args: CreateSolverConfigArgs & { allowRainbow: boolean }
 ): SolverConfig<string> | null {
   if (!args.wengines.length || missingDiscSlot(args.discsBySlot)) return null
-  if (args.allowRainbow && !args.setFilter4.length)
-    return createSolverConfig(args)
-  const filter = rainbowFilter(args)
-  if (!filter.length) return null
+  const filter =
+    args.allowRainbow && !args.setFilter4.length
+      ? undefined
+      : rainbowFilter(args)
+  if (filter && !filter.length) return null
   const base = buildDetachedSolverBase(args, !args.allowRainbow)
-  return {
-    ...solverConfigFromBase(
-      base,
-      slotCandidates(args, base.reads, filter),
-      args
-    ),
-    filter,
-    groupReadKeys: allDiscSetKeys,
+  const cfg = solverConfigFromBase(
+    base,
+    slotCandidates(args, base.reads, filter),
+    args
+  )
+  if (filter) {
+    cfg.filter = filter
+    cfg.groupReadKeys = allDiscSetKeys
   }
+  const groups = new Map<string, string[]>()
+  for (const { id, key, level, modification, phase } of args.wengines) {
+    const signature = `${key}:${level}:${modification}:${phase}`
+    const copies = groups.get(signature)
+    if (copies) copies.push(id)
+    else groups.set(signature, [id])
+  }
+  if (groups.size > 1) cfg.firstSlotGroups = [...groups.values()]
+  return cfg
 }
 
 function discCandidate(

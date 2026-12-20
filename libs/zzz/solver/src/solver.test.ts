@@ -133,6 +133,81 @@ test('scores candidate equipment from an empty build like the equipped sheet', a
   }
 })
 
+// Read the actual table-backed ATK through formula/src/data/wengine/util.ts.
+// The filter threshold comes from the unrestricted run on the same inventory.
+test.each([1, 4])(
+  'W-Engine configurations preserve exact ATK scores, filters and input-order ties with %i workers',
+  async (numWorkers) => {
+    const wengines: ICachedWengine[] = [
+      { ...engine, id: 'weak', level: 1, modification: 0 },
+      engine,
+      { ...engine, id: 'phase', phase: 2 },
+      { ...engine, id: 'level', level: 50 },
+      { ...engine, id: 'mod', level: 50, modification: 4 },
+      { ...engine, id: 'copy' },
+      { ...engine, id: 'oven', key: 'SteamOven' },
+    ]
+    await loadFormulaSheets(
+      ['Anby'],
+      wengines.map((w) => w.key)
+    )
+    const args: CreateSolverConfigArgs = {
+      characterKey: 'Anby',
+      calc: zzzCalculatorWithEntries([
+        ...teamData(['Anby']),
+        ...withMember(
+          'Anby',
+          ...charTagMapNodeEntries(initialCharacterData('Anby')),
+          ...wengineTagMapNodeEntries(undefined),
+          ...discsToTagMapNodeEntries([])
+        ),
+      ]),
+      frames: [{ tag: own.final.atk.tag, multiplier: 1 }],
+      setFilter2: [],
+      setFilter4: [],
+      statFilters: [],
+      wengines,
+      discsBySlot: objKeyMap(allDiscSlotKeys, (slot) => [
+        {
+          ...disc(slot, 'SwingJazz'),
+          substats: [{ key: 'atk_' as const, upgrades: Number(slot) }],
+        },
+        disc(slot, 'HormonePunk'),
+      ]),
+      numWorkers,
+      numOfBuilds: 500,
+      setProgress: () => {},
+    }
+    const all = await new Solver(createSolverConfig(args)).results
+    args.statFilters = [
+      { tag: { q: 'atk', qt: 'final' }, value: all[100].value, isMax: false },
+    ]
+    for (const grouped of [false, true]) {
+      args.setFilter4 = grouped ? ['SwingJazz'] : []
+      args.setFilter2 = grouped ? ['HormonePunk'] : []
+      const expected = await new Solver(createSolverConfig(args)).results
+      expect(expected.length).toBeGreaterThan(0)
+      expect(expected.some((b) => b.ids[0] === 'weak')).toBe(false)
+      for (const allowRainbow of grouped ? [true, false] : [true]) {
+        const cfg = createOptimizeConfig({ ...args, allowRainbow })!
+        expect(cfg.firstSlotGroups).toEqual([
+          ['weak'],
+          ['engine', 'copy'],
+          ['phase'],
+          ['level'],
+          ['mod'],
+          ['oven'],
+        ])
+        const solver = new Solver(cfg)
+        expect(await solver.results).toEqual(expected)
+        expect(solver.progress.computed + solver.progress.skipped).toBe(
+          solver.progress.total
+        )
+      }
+    }
+  }
+)
+
 const filters: Parameters<typeof getEligibleEquipment>[1] = {
   levelLow: 12,
   levelHigh: 15,

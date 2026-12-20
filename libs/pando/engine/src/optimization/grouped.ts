@@ -1,10 +1,29 @@
 import { type NumTagFree, traverse } from '../node'
 import type { Range } from '../util'
-import { type Candidate, pruneBranches, State } from './prune'
+import { type Candidate, pruneBranches, reaffine, State } from './prune'
 import { RangePlan } from './ranges'
 import { deduplicate } from './simplify'
 
 type SlotRanges = Record<string, Range>[]
+
+/** Choose affine columns and arithmetic order over the whole inventory.
+ * Reassociating a product after its multiplier becomes fixed in a partition
+ * can change a score by an ulp, breaking ties across partitions. */
+export function normalizeGroupedInputs<ID>(
+  nodes: NumTagFree[],
+  candidates: Candidate<ID>[][],
+  cat: string,
+  minimum: number[]
+) {
+  const state = new State(nodes, minimum, candidates, cat)
+  while (state.progress) {
+    state.progress = false
+    pruneBranches(state)
+    reaffine(state, true)
+  }
+  state.simplify()
+  return { nodes: state.nodes, candidates: state.candidates }
+}
 
 /** Fold branches over the eligible union. Dominance pruning must wait until
  * the worker knows which replacements are legal in its partition. */
@@ -13,9 +32,11 @@ export function prepareGroupedGraph<ID>(
   candidates: Candidate<ID>[][],
   cat: string,
   minimum: number[],
-  groupReadKeys: readonly string[] = []
+  groupReadKeys: readonly string[] = [],
+  ranges?: SlotRanges
 ) {
   const global = new State(input, minimum, candidates, cat)
+  if (ranges) global.cndRanges = ranges
   pruneBranches(global, true)
   // Keep the original grouping of sums and products until the worker folds
   // the affine terms. Flattening before that step changes rounding.
@@ -84,5 +105,5 @@ export function prepareGroupedGraph<ID>(
     cache.set(signature, graph)
     return graph
   }
-  return { nodes, forGroup }
+  return { ...base, forGroup, ranges: global.cndRanges }
 }

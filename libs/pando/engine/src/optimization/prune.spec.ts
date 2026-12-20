@@ -372,7 +372,7 @@ describe('state', () => {
     expect(nodeRanges.get(nodes[2])).toEqual({ min: 2, max: 7 }) // min(r0, r1, r2)
     expect(nodeRanges.get(nodes[3])).toEqual({ min: 9, max: 11 }) // max(r0, r1, r2)
     expect(nodeRanges.get(nodes[4])).toEqual({ min: 2, max: 11 }) // r2 == 3 ? r0 : r1
-    expect(nodeRanges.get(nodes[5])).toEqual({ min: 2, max: 11 }) // r2 >= 3 ? r0 : r1
+    expect(nodeRanges.get(nodes[5])).toEqual({ min: 2, max: 7 }) // r2 is always >= 3
     expect(nodeRanges.get(nodes[6])).toEqual({ min: 2 / 13, max: 7 / 16 }) // r0 / (r0 + r1)
     expect(nodeRanges.get(nodes[7])).toEqual({ min: 3, max: 22 }) // array[r0]
     expect(nodeRanges.get(nodes[8])).toEqual({ min: 6, max: 11 }) // lookup

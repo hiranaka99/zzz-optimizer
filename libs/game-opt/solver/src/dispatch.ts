@@ -6,12 +6,10 @@ export type QueuedWork = Omit<Work, 'nodes'> & { graphId?: number | undefined }
 
 export function prepareDispatch<ID>(
   original: Candidate<ID>[][],
-  works: Work<ID>[],
   remaining: number,
   workerCount: number
 ) {
   const graphs: NumTagFree[][] = []
-  const queue: QueuedWork[] = []
   // Each slot's input order doubles as its compact wire ID and tie rank.
   const candidates = original.map((slot) => slot.map((c, id) => ({ ...c, id })))
   const slots = original.map((slot) => ({
@@ -19,31 +17,39 @@ export function prepareDispatch<ID>(
     lists: new Map<readonly ID[], number[]>(),
   }))
   const graphIds = new Map<NumTagFree[], number>()
-  const share = Math.max(minKeep, remaining / workerCount)
-  for (const work of works) {
-    const ids = work.ids.map((ids, i) => {
-      const { index, lists } = slots[i]
-      let dense = lists.get(ids)
-      if (!dense) {
-        dense = ids.map((id) => index.get(id)!)
-        lists.set(ids, dense)
+  function queue(works: Work<ID>[], count = remaining) {
+    const queue: QueuedWork[] = []
+    const share = Math.max(minKeep, count / workerCount)
+    for (const work of works) {
+      const ids = work.ids.map((ids, i) => {
+        const { index, lists } = slots[i]
+        let dense = lists.get(ids)
+        if (!dense) {
+          dense = ids.map((id) => index.get(id)!)
+          lists.set(ids, dense)
+        }
+        return dense
+      })
+      const item: QueuedWork = {
+        ids,
+        count: work.count,
+        upperBound: work.upperBound,
       }
-      return dense
-    })
-    const item: QueuedWork = {
-      ids,
-      count: work.count,
-      upperBound: work.upperBound,
-    }
-    if (work.nodes) {
-      let id = graphIds.get(work.nodes)
-      if (id === undefined) {
-        id = graphs.push(work.nodes) - 1
-        graphIds.set(work.nodes, id)
+      if (work.nodes) {
+        let id = graphIds.get(work.nodes)
+        if (id === undefined) {
+          id = graphs.push(work.nodes) - 1
+          graphIds.set(work.nodes, id)
+        }
+        item.graphId = id
       }
-      item.graphId = id
+      partition(
+        item,
+        Math.min(workerCount, Math.ceil(work.count / share)),
+        queue
+      )
     }
-    partition(item, Math.min(workerCount, Math.ceil(work.count / share)), queue)
+    return queue
   }
   return { candidates, graphs, queue }
 }
