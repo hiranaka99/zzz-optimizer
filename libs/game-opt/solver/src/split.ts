@@ -16,7 +16,8 @@ export function splitSubwork(
     'q',
     minimum,
     topN,
-    worker.order.ranks
+    worker.order.ranks,
+    subwork.graphId !== undefined
   )
   ;({ nodes, minimum, candidates } = pruned)
   const count = buildCount(candidates)

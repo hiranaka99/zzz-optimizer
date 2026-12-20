@@ -1,5 +1,5 @@
 import type { CandidateGroup } from '@genshin-optimizer/game-opt/solver'
-import type { DiscSetKey, DiscSlotKey } from '@genshin-optimizer/zzz/consts'
+import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
 import { allDiscSetKeys, allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
 import type { CreateSolverConfigArgs } from '.'
 
@@ -8,63 +8,80 @@ export function rainbowFilter({
   setFilter4,
   wengines,
   discsBySlot,
+  allowRainbow = false,
 }: Pick<
   CreateSolverConfigArgs,
   'discsBySlot' | 'wengines' | 'setFilter2' | 'setFilter4'
->): CandidateGroup<string>[] {
-  // empty = any set
-  setFilter2 = setFilter2.length ? setFilter2 : [...allDiscSetKeys]
-  setFilter4 = setFilter4.length ? setFilter4 : [...allDiscSetKeys]
-
-  const idBySlot = Object.fromEntries(
-    Object.entries(discsBySlot).map(([key, discs]) => {
-      const map = new Map<DiscSetKey, string[]>()
-      for (const disc of discs) {
-        const m = map.get(disc.setKey) ?? []
-        m.push(disc.id)
-        map.set(disc.setKey, m)
+> & { allowRainbow?: boolean }): CandidateGroup<string>[] {
+  const pairs = new Set(setFilter2.length ? setFilter2 : allDiscSetKeys)
+  const fours = new Set(setFilter4.length ? setFilter4 : allDiscSetKeys)
+  const masks = new Map<DiscSetKey, number>()
+  const slots = allDiscSlotKeys.map((slot, i) => {
+    const bySet = new Map<DiscSetKey, string[]>()
+    const discs = discsBySlot[slot]
+    for (const { id, setKey } of discs) {
+      let ids = bySet.get(setKey)
+      if (!ids) {
+        bySet.set(setKey, (ids = []))
+        masks.set(setKey, (masks.get(setKey) ?? 0) | (1 << i))
       }
-      return [key, map] as const
-    })
-  )
+      ids.push(id)
+    }
+    const others = new Map<DiscSetKey, string[]>()
+    let all: string[] | undefined
+    return {
+      bySet,
+      offSet(key: DiscSetKey, unrestricted: boolean) {
+        if (unrestricted || !bySet.has(key))
+          return (all ??= discs.map((d) => d.id))
+        let ids = others.get(key)
+        if (!ids) {
+          ids = discs.filter((d) => d.setKey !== key).map((d) => d.id)
+          others.set(key, ids)
+        }
+        return ids
+      },
+    }
+  })
 
   const engineIds = wengines.map((e) => e.id)
   const result: CandidateGroup<string>[] = []
-
-  function assignSlots(
-    index: number,
-    group4: DiscSlotKey[],
-    group2: DiscSlotKey[]
-  ): void {
-    if (index < allDiscSlotKeys.length) {
-      const slot = allDiscSlotKeys[index]
-      if (group4.length < 4) assignSlots(index + 1, [...group4, slot], group2)
-      if (group2.length < 2) assignSlots(index + 1, group4, [...group2, slot])
-      return
+  const full = (1 << slots.length) - 1
+  // Pick the two off-slots. The other four must all contain the target.
+  for (let a = slots.length - 2; a >= 0; a--)
+    for (let b = slots.length - 1; b > a; b--) {
+      const off = (1 << a) | (1 << b)
+      const four = full ^ off
+      const availablePairs = [...pairs].filter(
+        (key) => ((masks.get(key) ?? 0) & off) === off
+      )
+      for (const key of fours) {
+        if (((masks.get(key) ?? 0) & four) !== four) continue
+        if (allowRainbow && (!setFilter2.length || pairs.has(key))) {
+          // Assign the first four occurrences. Only later slots may add
+          // a fifth or sixth copy, so every build has exactly one owner.
+          const last = 31 - Math.clz32(four)
+          const left = slots[a].offSet(key, a > last)
+          const right = slots[b].offSet(key, b > last)
+          if (left.length && right.length)
+            result.push([
+              engineIds,
+              ...slots.map(({ bySet }, i) =>
+                i === a ? left : i === b ? right : bySet.get(key)!
+              ),
+            ])
+        } else {
+          // A separate required pair consumes both remaining slots.
+          for (const pair of availablePairs)
+            if (pair !== key)
+              result.push([
+                engineIds,
+                ...slots.map(({ bySet }, i) =>
+                  bySet.get(i === a || i === b ? pair : key)!
+                ),
+              ])
+        }
+      }
     }
-
-    // Compute intersection of sets available in all slots
-    const set4Candidates = group4.reduce(
-      (acc, slot) => new Set([...acc].filter((s) => idBySlot[slot].has(s))),
-      new Set(setFilter4)
-    )
-    const set2Candidates = group2.reduce(
-      (acc, slot) => new Set([...acc].filter((s) => idBySlot[slot].has(s))),
-      new Set(setFilter2)
-    )
-
-    // Find all valid set pairs
-    for (const set4 of set4Candidates)
-      for (const set2 of set2Candidates)
-        if (set4 !== set2)
-          result.push([
-            engineIds,
-            ...allDiscSlotKeys.map(
-              (slot) => idBySlot[slot].get(group4.includes(slot) ? set4 : set2)!
-            ),
-          ])
-  }
-
-  assignSlots(0, [], [])
   return result
 }

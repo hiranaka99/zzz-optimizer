@@ -50,6 +50,7 @@ type PruneResult<I extends OP, ID> = {
  * @param minimum Minimum values for min constraint nodes.
  * @param topN The number of top builds to keep.
  * @param ranks Original per-slot candidate order when equal scores must keep earlier builds.
+ * @param preserveArithmetic Keep the arithmetic order already chosen for every partition.
  * @returns
  *    A new values for `nodes`, `candidates`, and `minimum`. The returned values are incompatible
  *    with the passed-in arguments (DO NOT mix them). Candidates may also change, so all related
@@ -62,7 +63,8 @@ export function prune<I extends OP, ID>(
   dynTagCat: string,
   minimum: number[],
   topN: number,
-  ranks?: ReadonlyMap<ID, number>[]
+  ranks?: ReadonlyMap<ID, number>[],
+  preserveArithmetic = false
 ): PruneResult<I, ID> {
   const state = new State(nodes, minimum, candidates, dynTagCat)
   if (candidates.some((slot) => !slot.length)) return state.reject()
@@ -71,10 +73,10 @@ export function prune<I extends OP, ID>(
     if (state.infeasible()) return state.reject()
     pruneBranches(state)
     if (!pruneRange(state, 1)) return state
-    reaffine(state)
+    if (!preserveArithmetic) reaffine(state)
     pruneBottom(state, topN, ranks)
   }
-  state.simplify()
+  if (!preserveArithmetic) state.simplify()
   return state
 }
 
@@ -428,7 +430,7 @@ const offset = Symbol()
  * Replace `read`/`sum`/`prod` combinations with smaller `read` nodes. If changes are made,
  * `candidates` will be replaced with new values with all string keys replaced, maintaining only 'id'.
  */
-export function reaffine<ID>(state: State<OP, ID>) {
+export function reaffine<ID>(state: State<OP, ID>, keepKeys = false) {
   const { nodes, cat, candidates } = state
   type Weight = Record<string | typeof offset, number>
   const weights = new Map<AnyNode<OP>, Weight>()
@@ -502,7 +504,7 @@ export function reaffine<ID>(state: State<OP, ID>) {
       return [w, `\u{F33D}${keys.flatMap((k) => [k, w[k]]).join('\u{F00D}')}`]
     })
   )
-  if (!isDebug('calc')) {
+  if (!keepKeys && !isDebug('calc')) {
     // "!cat1:<w1>:cat2:<w2>:.." => "cX" (skipped in debug mode)
     const map = new Map([...readNames.values()].map((id, i) => [id, `c${i}`]))
     readNames = new Map([...readNames].map(([w, id]) => [w, map.get(id)!]))
@@ -522,7 +524,7 @@ export function reaffine<ID>(state: State<OP, ID>) {
       for (const [name, terms] of columns) {
         let value = 0
         for (const [key, scale] of terms) value += (c[key] ?? 0) * scale
-        result[name] = value
+        if (value !== 0 || !keepKeys) result[name] = value
       }
       return result
     })
