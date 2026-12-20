@@ -84,19 +84,19 @@ function squad(
     ...(spend ? [choose('spendWindbite', 1)] : []),
     ...(owner ? [choose('vortexOwner', Number(allStats.char[owner].id))] : []),
   ])
-  const listed = (key: CharacterKey, name: string) =>
+  const formula = (key: CharacterKey, name: string) =>
     calc
       .withTag({ src: key, dst: key })
       .listFormulas(own.listing.formulas)
       .find(({ tag }) => tag.name === name)!
   return Object.assign(
     (key: CharacterKey, name: string) =>
-      calc.withTag({ src: key, dst: key }).compute(listed(key, name)).val,
+      calc.withTag({ src: key, dst: key }).compute(formula(key, name)).val,
     {
       // Detached the way Optimize compiles a target.
       optimized(key: CharacterKey, name: string) {
         const [target] = detach(
-          [read({ ...listed(key, name).tag, src: key, dst: key })],
+          [read({ ...formula(key, name).tag, src: key, dst: key })],
           calc,
           () => undefined
         )
@@ -158,11 +158,11 @@ it.each([
   }
 )
 
-// #273 capture: Velina applied Windswept, then stayed off field while Miyabi
-// landed every triggering Frost Anomaly. The Vortex that spent two Windbite
-// rose from 452,515 to 497,767 and the next returned to 452,515. Only the
-// spend changed, so the ratio isolates Core F's additive 1.5 (15 to 16.5).
-// A Velina-only trigger would have left it at 452,515.
+// 3.4 capture in #273: Velina applied Windswept, then stayed off field while
+// Miyabi landed every triggering Frost Anomaly. The Vortex that spent two
+// Windbite rose from 452,515 to 497,767 and the next returned to 452,515.
+// Compared with the same run's ordinary Vortex, the ratio matches Core F's
+// additive 1.5 (15 to 16.5). A Velina-only trigger would have left 452,515.
 // https://github.com/hiranaka99/zzz-optimizer/issues/273#issuecomment-7890698770
 it('adds the Windbite multiplier when Miyabi triggers Vortex on Velina’s Wind', () => {
   const ordinaryShown = 452515
@@ -173,10 +173,11 @@ it('adds the Windbite multiplier when Miyabi triggers Vortex on Velina’s Wind'
     const before = ordinary(key, 'vortexDmgInst_frost')
     const after = spent(key, 'vortexDmgInst_frost')
     expect(after / before).toBeCloseTo(16.5 / 15, 8)
-    // 452,515 × 1.1 = 497,766.5, shown as 497,767.
+    // 452,515 × 1.1 = 497,766.5, shown as 497,767. Both shown numbers are
+    // rounded, so allow one point.
     expect(
       Math.abs((ordinaryShown * after) / before - spentShown)
-    ).toBeLessThanOrEqual(0.5)
+    ).toBeLessThanOrEqual(1)
     expect(ordinary.optimized(key, 'vortexDmgInst_frost')).toBeCloseTo(
       before,
       6
