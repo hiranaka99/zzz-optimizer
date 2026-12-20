@@ -18,7 +18,9 @@ export interface SolverConfig<ID> {
   setProgress: (_: Progress) => void
   /** One list of eligible IDs per slot in each group. Omit for unrestricted work. */
   filter?: CandidateGroup<ID>[]
-  /** Reads to specialize when their sum is fixed within a group. */
+  /** Disjoint partition of slot zero, which must be unrestricted in each filter group. */
+  firstSlotGroups?: readonly (readonly ID[])[]
+  /** Reads to specialize using their group ranges. */
   groupReadKeys?: readonly string[]
 }
 
@@ -41,6 +43,11 @@ export class Solver<ID extends string | number> {
   private readonly idleWorkers = new Set<Worker>()
   private readonly graphs: NumTagFree[][] = []
   private works: QueuedWork[] = []
+  private deferred: {
+    count: number
+    upperBound: number
+    expand: (cutoff: number) => QueuedWork[]
+  }[] = []
   private next = 0
   private starting = 0
   progress: Progress = {
@@ -68,9 +75,13 @@ export class Solver<ID extends string | number> {
       minimum,
       candidates: original,
       works,
+      deferred,
       total,
-    } = cfg.filter
-      ? prepareGroups(cfg, cfg.filter)
+    } = cfg.filter || cfg.firstSlotGroups
+      ? prepareGroups(
+          cfg,
+          cfg.filter ?? [cfg.candidates.map((slot) => slot.map((c) => c.id))]
+        )
       : prepareUnrestricted(cfg, buildOrder(cfg.candidates))
     let parallelism = 0
     for (const { count } of works) {
@@ -78,6 +89,14 @@ export class Solver<ID extends string | number> {
       // Large groups can be split and shared with idle workers.
       parallelism += Math.ceil(count / minKeep)
     }
+    // Keep small unrestricted searches on one worker even after partitioning.
+    // Otherwise all configurations can start before the first cutoff arrives.
+    for (const { count } of deferred) progress.remaining += count
+    if (deferred.length)
+      parallelism = Math.max(
+        cfg.filter?.length ?? 1,
+        Math.ceil(progress.remaining / minKeep)
+      )
     progress.total = total
     progress.skipped = progress.total - progress.remaining
 
@@ -112,14 +131,18 @@ export class Solver<ID extends string | number> {
 
     const workerCount = Math.min(numWorkers, parallelism)
     this.starting = workerCount
-    const { candidates, graphs, queue } = prepareDispatch(
+    const { candidates, graphs, makeQueue } = prepareDispatch(
       original,
-      works,
       progress.remaining,
       workerCount
     )
     this.graphs = graphs
-    this.works = queue
+    this.works = makeQueue(works)
+    this.deferred = deferred.map(({ count, upperBound, expand }) => ({
+      count,
+      upperBound,
+      expand: (cutoff) => makeQueue(expand(cutoff), count),
+    }))
     try {
       for (let i = 0; i < workerCount; i++) {
         const worker = acquireWorker()
@@ -159,11 +182,20 @@ export class Solver<ID extends string | number> {
       releaseWorker(worker, success && info.idle && !info.stealPending)
     this.info.clear()
     this.works = []
+    this.deferred = []
     this.graphs.length = 0
     this.idleWorkers.clear()
   }
 
   private pruneQueue() {
+    while (
+      this.deferred.length &&
+      this.deferred.at(-1)!.upperBound < this.optThreshold
+    ) {
+      const { count } = this.deferred.pop()!
+      this.progress.skipped += count
+      this.progress.remaining -= count
+    }
     // The head advances in O(1). The weakest bounds are at the tail.
     while (
       this.next < this.works.length &&
@@ -193,6 +225,15 @@ export class Solver<ID extends string | number> {
   }
 
   idle(worker: Worker) {
+    while (this.next === this.works.length && this.deferred.length) {
+      const group = this.deferred.shift()!
+      this.works = group.expand(this.optThreshold)
+      this.next = 0
+      const skipped =
+        group.count - this.works.reduce((sum, w) => sum + w.count, 0)
+      this.progress.skipped += skipped
+      this.progress.remaining -= skipped
+    }
     if (this.next === this.works.length) {
       this.idleWorkers.add(worker)
       return
@@ -324,6 +365,7 @@ function prepareUnrestricted<ID>(
     minimum,
     candidates,
     works,
+    deferred: [],
     total: buildCount(cfg.candidates),
   }
 }

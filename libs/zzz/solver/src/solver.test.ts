@@ -52,6 +52,7 @@ import {
   type CreateSolverConfigArgs,
   createOptimizeConfig,
   createOptimizeRequest,
+  createSolverConfig,
   getEligibleEquipment,
   OptimizeRunner,
 } from './index'
@@ -133,6 +134,105 @@ test('scores candidate equipment from an empty build like the equipped sheet', a
     )
   }
 })
+
+// Read the actual table-backed ATK through formula/src/data/wengine/util.ts.
+// The filter threshold comes from the unrestricted run on the same inventory.
+test.each([1, 4])(
+  'W-Engine configurations preserve exact ATK scores, filters and input-order ties with %i workers',
+  async (numWorkers) => {
+    const wengines: ICachedWengine[] = [
+      { ...engine, id: 'weak', level: 1, modification: 0 },
+      engine,
+      { ...engine, id: 'phase', phase: 2 },
+      { ...engine, id: 'level', level: 50 },
+      { ...engine, id: 'mod', level: 50, modification: 4 },
+      { ...engine, id: 'copy' },
+      { ...engine, id: 'oven', key: 'SteamOven' },
+    ]
+    await loadFormulaSheets(
+      ['Anby'],
+      wengines.map((w) => w.key)
+    )
+    const args: CreateSolverConfigArgs = {
+      characterKey: 'Anby',
+      calc: zzzCalculatorWithEntries([
+        ...teamData(['Anby']),
+        ...withMember(
+          'Anby',
+          ...charTagMapNodeEntries(initialCharacterData('Anby')),
+          ...wengineTagMapNodeEntries(undefined),
+          ...discsToTagMapNodeEntries([])
+        ),
+      ]),
+      frames: [{ tag: own.final.atk.tag, multiplier: 1 }],
+      setFilter2: [],
+      setFilter4: [],
+      statFilters: [],
+      wengines,
+      discsBySlot: objKeyMap(allDiscSlotKeys, (slot) => [
+        {
+          ...disc(slot, 'SwingJazz'),
+          substats: [{ key: 'atk_' as const, upgrades: Number(slot) }],
+        },
+        disc(slot, 'HormonePunk'),
+      ]),
+      numWorkers,
+      numOfBuilds: 500,
+      setProgress: () => {},
+    }
+    const all = await new Solver(createSolverConfig(args)).results
+    args.statFilters = [
+      { tag: { q: 'atk', qt: 'final' }, value: all[100].value, isMax: false },
+    ]
+    for (const grouped of [false, true]) {
+      args.setFilter4 = grouped ? ['SwingJazz'] : []
+      args.setFilter2 = grouped ? ['HormonePunk'] : []
+      const expected = await new Solver(createSolverConfig(args)).results
+      expect(expected.length).toBeGreaterThan(0)
+      expect(expected.some((b) => b.ids[0] === 'weak')).toBe(false)
+      for (const allowRainbow of grouped ? [true, false] : [true]) {
+        const cfg = createOptimizeConfig({ ...args, allowRainbow })!
+        expect(cfg.firstSlotGroups).toEqual([
+          ['weak'],
+          ['engine', 'copy'],
+          ['phase'],
+          ['level'],
+          ['mod'],
+          ['oven'],
+        ])
+        const solver = new Solver(cfg)
+        expect(await solver.results).toEqual(expected)
+        expect(solver.progress.computed + solver.progress.skipped).toBe(
+          solver.progress.total
+        )
+      }
+    }
+    // Only one four-piece target also satisfies the pair filter. Exercise the
+    // coordinator with a live top-N cutoff and a two-sided stat filter.
+    args.setFilter4 = ['SwingJazz', 'HormonePunk']
+    args.setFilter2 = ['HormonePunk']
+    args.statFilters.push({
+      tag: { q: 'atk', qt: 'final' },
+      value: all[20].value,
+      isMax: true,
+    })
+    const reference = await new Solver(createSolverConfig(args)).results
+    expect(reference.length).toBeGreaterThan(5)
+    const runner = new OptimizeRunner()
+    try {
+      const request = createOptimizeRequest({
+        ...args,
+        allowRainbow: true,
+        numOfBuilds: 5,
+      })
+      expect(await runner.run(request, args.setProgress)).toEqual(
+        reference.slice(0, 5)
+      )
+    } finally {
+      runner.terminate()
+    }
+  }
+)
 
 const filters: Parameters<typeof getEligibleEquipment>[1] = {
   levelLow: 12,
@@ -375,6 +475,7 @@ test('4+2 allocations keep all eligible choices in W-Engine and slot order', asy
       : []),
   ])
   discsBySlot['4'].push({ ...disc('4', 'AstralVoice'), id: 'alternate' })
+  discsBySlot['1'].push(disc('1', 'ChaoticMetal'))
   const args: CreateSolverConfigArgs = {
     characterKey: 'Anby',
     calc: zzzCalculatorWithValues([]),
@@ -396,6 +497,14 @@ test('4+2 allocations keep all eligible choices in W-Engine and slot order', asy
   const cfg = createOptimizeConfig({ ...args, allowRainbow: false })
   expect(cfg?.minimum).toEqual([Number.NEGATIVE_INFINITY])
   expect(cfg?.nodes).toHaveLength(1)
+  // Only the Astral Voice count is read. Chaotic Metal cannot occur
+  // in either legal allocation.
+  expect(cfg?.candidates[1]).toEqual([{ id: 'AstralVoice-1', AstralVoice: 1 }])
+  expect(cfg?.candidates[4]).toEqual([
+    { id: 'AstralVoice-4', AstralVoice: 1 },
+    { id: 'BloodwingNocturne-4' },
+    { id: 'alternate', AstralVoice: 1 },
+  ])
   const unrestricted = createOptimizeConfig({ ...args, allowRainbow: true })
   expect(unrestricted?.minimum).toEqual([Number.NEGATIVE_INFINITY, 2, 4])
   expect(unrestricted?.nodes).toHaveLength(3)
@@ -451,6 +560,42 @@ test('4+2 allocations keep all eligible choices in W-Engine and slot order', asy
     runner.terminate()
   }
 })
+
+test.each([1, 4])(
+  'rainbow assignments cover four, five and six matching discs exactly once with %i workers',
+  async (numWorkers) => {
+    const args: CreateSolverConfigArgs = {
+      characterKey: 'Anby',
+      calc: zzzCalculatorWithValues([]),
+      frames: [
+        {
+          tag: { et: 'own', sheet: 'AstralVoice', qt: 'common', q: 'count' },
+          multiplier: 1,
+        },
+      ],
+      setFilter2: [],
+      setFilter4: ['AstralVoice', 'AstralVoice'],
+      statFilters: [],
+      wengines: [engine],
+      discsBySlot: objKeyMap(allDiscSlotKeys, (slot) => [
+        disc(slot, 'BloodwingNocturne'),
+        disc(slot, 'AstralVoice'),
+        disc(slot, 'ChaoticMetal'),
+      ]),
+      numWorkers,
+      numOfBuilds: 200,
+      setProgress: () => {},
+    }
+    const reference = await new Solver(createSolverConfig(args)).results
+    // Choose two off-slots with two choices each, one off-slot, or none.
+    expect(reference).toHaveLength(15 * 4 + 6 * 2 + 1)
+    const cfg = createOptimizeConfig({ ...args, allowRainbow: true })!
+    expect(cfg.filter).toHaveLength(15)
+    const solver = new Solver(cfg)
+    expect(await solver.results).toEqual(reference)
+    expect(solver.progress.total).toBe(reference.length)
+  }
+)
 
 test('empty allocations contribute neither builds nor progress', async () => {
   const solver = new Solver({

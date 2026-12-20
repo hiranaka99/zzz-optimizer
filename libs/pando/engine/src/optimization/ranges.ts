@@ -16,6 +16,7 @@ type Step = {
   node: AnyTagFree
   args: number[]
   branch: number
+  threshold: number
   scan: TableScan | undefined
 }
 
@@ -63,6 +64,7 @@ export class RangePlan {
           node,
           args: node.x.map((x) => indices.get(x)!),
           branch: indices.get(node.br[0])!,
+          threshold: indices.get(node.br[1])!,
           scan,
         })
       }
@@ -105,7 +107,7 @@ export class RangePlan {
     }
 
     // Whole-group bounds have no varying slot. For candidate pruning, only
-    // propagate dependencies that affect the range (branches union all arms).
+    // propagate dependencies that affect the range.
     if (!varyingReads.length) {
       this.run(this.steps)
       return
@@ -113,6 +115,8 @@ export class RangePlan {
     for (const step of this.steps) {
       const { index, node, args, branch } = step
       let changes = node.op === 'subscript' ? varying[branch] : 0
+      if (node.op === 'thres')
+        changes |= varying[branch] | varying[step.threshold]
       for (const x of args) changes |= varying[x]
       varying[index] = changes
       if (changes) varyingSteps.push(step)
@@ -178,7 +182,21 @@ export class RangePlan {
           hi = Math.max(hi, maxs[x])
         }
         break
-      case 'thres':
+      case 'thres': {
+        const [yes, no] = args
+        const { threshold } = step
+        if (mins[branch] >= maxs[threshold]) {
+          lo = mins[yes]
+          hi = maxs[yes]
+        } else if (maxs[branch] < mins[threshold]) {
+          lo = mins[no]
+          hi = maxs[no]
+        } else {
+          lo = Math.min(mins[yes], mins[no])
+          hi = Math.max(maxs[yes], maxs[no])
+        }
+        break
+      }
       case 'match':
       case 'lookup': {
         // A lookup without an explicit fallback has an undefined first arm.

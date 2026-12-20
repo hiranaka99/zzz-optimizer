@@ -2,7 +2,7 @@ import { read } from '@genshin-optimizer/pando/engine'
 import { Solver, type SolverConfig } from './index.js'
 import type { Command, ProgressMsg } from './workerHandle.js'
 
-function config(): SolverConfig<number> {
+function config() {
   return {
     nodes: [read({ q: 'score' }, 'sum')],
     minimum: [Number.NEGATIVE_INFINITY],
@@ -10,7 +10,7 @@ function config(): SolverConfig<number> {
     topN: 5,
     numWorkers: 8,
     setProgress: vi.fn(),
-  }
+  } satisfies SolverConfig<number>
 }
 
 function largeSearch(): SolverConfig<number> {
