@@ -10,6 +10,7 @@ import {
   prod,
   read,
   sum,
+  traverse,
 } from '@genshin-optimizer/pando/engine'
 import {
   allDiscSlotKeys,
@@ -128,6 +129,16 @@ test('scores candidate equipment from an empty build like the equipped sheet', a
     numOfBuilds: 2,
     setProgress: () => {},
   })
+  // The original disc reread contributes dynamic stats before set bonuses.
+  // Reversing those terms can change the last bit of a saved score.
+  const reads: string[] = []
+  traverse([cfg!.nodes[0]], (node, visit) => {
+    if (node.op === 'read') reads.push(node.tag['q']!)
+    node.x.forEach(visit)
+    node.br.forEach(visit)
+  })
+  expect(reads).toContain('atk_')
+  expect(reads.indexOf('atk_')).toBeLessThan(reads.indexOf('HormonePunk'))
   const results = await new Solver(cfg!).results
   for (const weapon of wengines) {
     const sheet = view(weapon).withTag({ src: key, dst: key })
