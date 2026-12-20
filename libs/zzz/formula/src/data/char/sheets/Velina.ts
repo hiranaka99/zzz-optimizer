@@ -28,6 +28,18 @@ import { velinaM6 } from '../velinaM6'
 import { teaPartyAnomalyBonus, windsweptBuffs } from '../velinaTeaParty'
 
 const key: CharacterKey = 'Velina'
+
+// Below two Windbite, a Vortex grants 1 point and summons Condensed Cyclone.
+// That pair can trigger once every 3s at every Core level, ignoring time
+// scale. Vortex itself has no cooldown. At two points the next Vortex spends
+// both and summons Sweeping Cyclone without the gain. M2's Windswept gain has
+// its own 5s timer. No rotation estimate uses these timings yet.
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1561.json#L1683-L1684
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1561.json#L1708-L1710
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/FileCfg/AbilityConfigTemplateTb.json#L17597-L17728
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/Data/_unsorted/Velina_UniqueSkill.json#L507-L520
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/Data/_unsorted/Velina_UniqueSkill.json#L763-L861
+// https://github.com/hiranaka99/zzz-optimizer/issues/281#issuecomment-7868501461
 const { spendWindbite } = allBoolConditionals(key)
 
 // Breeze in Bloom uses fractional steps of initial Energy Regen.
