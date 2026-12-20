@@ -67,6 +67,7 @@ import { useHandleScanningQueue } from './useHandleScanningQueue'
 
 interface DiscReducerState {
   disc: Partial<ICachedDisc>
+  matchDisc?: Partial<ICachedDisc>
   validatedDisc?: IDisc | undefined
   errors?: string[]
 }
@@ -119,9 +120,14 @@ function reducer(
     disc.mainStatKey = mainStats[0]
   const { validatedDisc, errors } = validateDiscBasedOnRarity(disc)
 
+  // Validation can recreate the substat array even for a flag-only edit.
+  const updated = { ...disc, ...validatedDisc }
+  const flagsOnly = Object.keys(action).every(
+    (key) => key === 'lock' || key === 'trash'
+  )
   return {
-    // Combine because validatedDisc:IDisc is missing the `id` field in ICachedDisc
-    disc: { ...disc, ...(validatedDisc || {}) } as Partial<ICachedDisc>,
+    disc: updated,
+    matchDisc: flagsOnly ? (state.matchDisc ?? state.disc) : updated,
     validatedDisc,
     errors,
   }
@@ -131,14 +137,12 @@ function useDiscValidation(discFromProp: Partial<ICachedDisc>) {
     () => reducer({ disc: {} }, discFromProp),
     [discFromProp]
   )
-  const [{ disc, validatedDisc, errors }, setDisc] = useReducer(
-    reducer,
-    initial
-  )
+  const [{ disc, matchDisc = disc, validatedDisc, errors }, setDisc] =
+    useReducer(reducer, initial)
   if (usePrev(discFromProp) !== discFromProp) setDisc(discFromProp)
 
   const dirty = JSON.stringify(disc) !== JSON.stringify(initial.disc)
-  return { disc, validatedDisc, errors, setDisc, dirty }
+  return { disc, matchDisc, validatedDisc, errors, setDisc, dirty }
 }
 
 export function DiscEditorBody({
@@ -160,7 +164,7 @@ export function DiscEditorBody({
   const titleId = useId()
   const { database } = useDatabaseContext()
   const { pushSnackbar, saveDisc, setMoveContainer } = useDiscEditorSnackbar()
-  const { disc, validatedDisc, setDisc, errors, dirty } =
+  const { disc, matchDisc, validatedDisc, setDisc, errors, dirty } =
     useDiscValidation(discFromProp)
   const {
     prev,
@@ -169,12 +173,12 @@ export function DiscEditorBody({
     prev: ICachedDisc | undefined
     prevEditType: 'edit' | 'duplicate' | 'upgrade' | ''
   } = useMemo(() => {
-    const dbDisc = disc.id && database.discs.get(disc.id)
+    const dbDisc = matchDisc.id && database.discs.get(matchDisc.id)
     if (dbDisc) return { prev: dbDisc, prevEditType: 'edit' }
-    if (!disc.setKey || !disc.slotKey)
+    if (!matchDisc.setKey || !matchDisc.slotKey)
       return { prev: undefined, prevEditType: '' }
     const { duplicated, upgraded } = database.discs.findDups(
-      disc as ICachedDisc
+      matchDisc as ICachedDisc
     )
     return {
       prev: duplicated[0] ?? upgraded[0],
@@ -185,7 +189,7 @@ export function DiscEditorBody({
             ? 'upgrade'
             : '',
     }
-  }, [disc, database])
+  }, [matchDisc, database])
 
   const { rarity = 'S', level = 0 } = disc ?? {}
   const slotKey = fixedSlotKey ?? disc.slotKey

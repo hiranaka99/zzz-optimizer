@@ -92,10 +92,7 @@ export default function PageWengine() {
     'charNames_gen',
   ])
   const names = useWengineNames()
-  const collator = useMemo(
-    () => new Intl.Collator(i18n.language),
-    [i18n.language]
-  )
+  const filterConfigs = useMemo(() => wengineFilterConfigs(names), [names])
   const labels = useMemo(
     () => ({
       names,
@@ -172,8 +169,8 @@ export default function PageWengine() {
     if (!revealing && window.scrollY) window.scrollTo(0, 0)
   }, [viewKey, revealing])
 
-  const allWegines = useDataManagerValues(database.wengines)
-  const totalWengineNum = allWegines.length
+  const allWengines = useDataManagerValues(database.wengines)
+  const totalWengineNum = allWengines.length
   const matchesFilters = useMemo(
     () =>
       filterFunction(
@@ -186,10 +183,10 @@ export default function PageWengine() {
           showEquipped,
           locations,
         },
-        wengineFilterConfigs(names)
+        filterConfigs
       ),
     [
-      names,
+      filterConfigs,
       specialty,
       rarity,
       deferredSearchTerm,
@@ -199,25 +196,22 @@ export default function PageWengine() {
       locations,
     ]
   )
+  const nameLocale = sortType === 'name' ? i18n.language : undefined
+  const sortConfigs = useMemo(
+    () => wengineSortConfigs(names, nameLocale),
+    [names, nameLocale]
+  )
   const wengineIds = useMemo(
     () =>
-      allWegines
+      allWengines
         .filter(matchesFilters)
         .sort(
-          sortType === 'name'
-            ? (a, b) =>
-                (ascending ? 1 : -1) *
-                collator.compare(names[a.key], names[b.key])
-            : sortFunction(
-                wengineSortMap[sortType] ?? [],
-                ascending,
-                wengineSortConfigs(names)
-              )
+          sortFunction(wengineSortMap[sortType] ?? [], ascending, sortConfigs)
         )
         .map((key) => key.id),
-    [allWegines, names, collator, matchesFilters, sortType, ascending]
+    [allWengines, sortConfigs, matchesFilters, sortType, ascending]
   )
-  const totals = useWengineFilterTotals(wengineIds)
+  const totals = useWengineFilterTotals(allWengines, wengineIds)
 
   const resetFilters = useCallback(() => {
     database.displayWengine.set({ action: 'reset' })

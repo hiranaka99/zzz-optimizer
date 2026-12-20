@@ -9,6 +9,7 @@ import type {
 import type { ZzzDatabase } from '../Database'
 import { EquipmentDataManager } from '../DataManager'
 import type { ImportResult } from '../exim'
+import { prioritizeLocation } from './prioritizeLocation'
 
 export function discGroup({
   setKey,
@@ -16,7 +17,54 @@ export function discGroup({
   rarity,
   mainStatKey,
 }: Pick<IDisc, 'setKey' | 'slotKey' | 'rarity' | 'mainStatKey'>) {
-  return [setKey, slotKey, rarity, mainStatKey].join(':')
+  return `${setKey}:${slotKey}:${rarity}:${mainStatKey}`
+}
+
+// Each exact signature starts one bucket. A shorter leading copy also
+// matches later discs with that prefix, but never the other way round.
+function duplicateBuckets(discs: readonly ICachedDisc[]) {
+  const buckets = new Map<string, ICachedDisc[]>()
+  let shortest = Number.POSITIVE_INFINITY
+  for (const disc of discs) {
+    let signature = discGroup(disc) + ':' + disc.level
+    const stats = disc.substats
+    for (let i = 0; i < stats.length; i++) {
+      if (i >= shortest) buckets.get(signature)?.push(disc)
+      signature += ':' + stats[i].key + '=' + stats[i].upgrades
+    }
+    shortest = Math.min(shortest, stats.length)
+    const copies = buckets.get(signature)
+    if (copies) copies.push(disc)
+    else buckets.set(signature, [disc])
+  }
+  return buckets.values()
+}
+
+// Linked partial copies can join otherwise separate buckets. The dialog
+// needs only the connected IDs, even for thousands of identical copies.
+function groupCopies(discs: readonly ICachedDisc[]) {
+  const parent = new Map<string, string>()
+  function root(id: string): string {
+    const next = parent.get(id)
+    if (next === undefined || next === id) return id
+    const first = root(next)
+    parent.set(id, first)
+    return first
+  }
+  for (const row of duplicateBuckets(discs)) {
+    if (row.length < 2) continue
+    const first = root(row[0].id)
+    for (const disc of row) parent.set(root(disc.id), first)
+  }
+  const groups = new Map<string, string[]>()
+  for (const disc of discs) {
+    if (!parent.has(disc.id)) continue
+    const id = root(disc.id)
+    const group = groups.get(id)
+    if (group) group.push(disc.id)
+    else groups.set(id, [disc.id])
+  }
+  return [...groups.values()]
 }
 
 // Keep IDs in inventory order and look up the current disc when matching.
@@ -43,6 +91,39 @@ export class DiscDataManager extends EquipmentDataManager<
 > {
   constructor(database: ZzzDatabase) {
     super(database, 'discs')
+  }
+  private copyIds: readonly (readonly string[])[] | undefined
+  private editorCandidates: ReturnType<typeof indexDiscCandidates> | undefined
+  get duplicateCopyIds() {
+    return (this.copyIds ??= groupCopies(this.values))
+  }
+  protected override cache(id: string, disc: ICachedDisc) {
+    const old = this.get(id)
+    if (this.editorCandidates) {
+      // Rebuild lazily if a key moves into the middle of a bucket.
+      if (old ? discGroup(old) !== discGroup(disc) : /^\d+$/.test(id))
+        this.editorCandidates = undefined
+      else if (!old) this.editorCandidates(disc).add(id)
+    }
+    if (
+      this.copyIds &&
+      (!old ||
+        discGroup(old) !== discGroup(disc) ||
+        old.level !== disc.level ||
+        old.substats.length !== disc.substats.length ||
+        old.substats.some(
+          (stat, i) =>
+            stat.key !== disc.substats[i].key ||
+            stat.upgrades !== disc.substats[i].upgrades
+        ))
+    )
+      this.copyIds = undefined
+    super.cache(id, disc)
+  }
+  override copyFrom(source: this) {
+    super.copyFrom(source)
+    this.copyIds = undefined
+    this.editorCandidates = undefined
   }
   override validate(obj: unknown): IDisc | undefined {
     return validateDisc(obj)
@@ -125,8 +206,11 @@ export class DiscDataManager extends EquipmentDataManager<
   private merging = false
   override remove(key: string, notify = true): ICachedDisc | undefined {
     if (!this.database.canEditInventory()) return
-    if (!this.merging && this.get(key))
+    const old = this.get(key)
+    if (!this.merging && old)
       this.database.generatedBuildList.remapDiscIds(new Map([[key, undefined]]))
+    if (old) this.editorCandidates?.(old).delete(key)
+    this.copyIds = undefined
     const disc = super.remove(key, notify)
     if (disc)
       disc.location &&
@@ -302,6 +386,8 @@ export class DiscDataManager extends EquipmentDataManager<
         if (!order.has(key)) sorted[key] = this.data[key]
       for (const key of order) sorted[key] = this.data[key]
       this.data = sorted
+      this.copyIds = undefined
+      this.editorCandidates = undefined
       this.cachedKeys = this.cachedValues = this.cachedEntries = undefined
       return
     }
@@ -309,33 +395,43 @@ export class DiscDataManager extends EquipmentDataManager<
   findDuplicateGroups(
     discs: readonly ICachedDisc[] = this.values
   ): ICachedDisc[][] {
-    const candidatesFor = indexDiscCandidates(discs)
+    // Only the requested output can be quadratic. A longer copy in a
+    // prefix bucket leads its own row in its exact-length bucket.
+    const rows = new Map<ICachedDisc, ICachedDisc[]>()
+    for (const bucket of duplicateBuckets(discs)) {
+      for (let i = 0; i < bucket.length - 1; i++) {
+        const disc = bucket[i]
+        if (disc.substats.length !== bucket[0].substats.length) continue
+        rows.set(disc, [
+          disc,
+          ...prioritizeLocation(bucket.slice(i + 1), disc.location),
+        ])
+      }
+    }
     const groups: ICachedDisc[][] = []
     for (const disc of discs) {
-      // Each row compares its leading copy with all later copies, even
-      // when they also appear in a previous row.
-      const ids = candidatesFor(disc)
-      ids.delete(disc.id)
-      if (!ids.size) continue
-      const { duplicated } = this.findDups(disc, ids)
-      if (duplicated.length) groups.push([disc, ...duplicated])
+      const row = rows.get(disc)
+      if (row) groups.push(row)
     }
     return groups
   }
 
   findDups(
     editorDisc: IDisc,
-    idList: Iterable<string> = this.keys
+    idList?: Iterable<string>
   ): { duplicated: ICachedDisc[]; upgraded: ICachedDisc[] } {
     const { level = 0, substats = [] } = editorDisc
-    const group = discGroup(editorDisc)
+    const group = idList && discGroup(editorDisc)
+    const ids =
+      idList ??
+      (this.editorCandidates ??= indexDiscCandidates(this.values))(editorDisc)
 
     const candidates: ICachedDisc[] = []
-    for (const id of idList) {
+    for (const id of ids) {
       const candidate = this.get(id)
       if (
         candidate &&
-        discGroup(candidate) === group &&
+        (!idList || discGroup(candidate) === group) &&
         level >= candidate.level &&
         substats.every(
           (substat, i) =>
@@ -348,51 +444,46 @@ export class DiscDataManager extends EquipmentDataManager<
     }
 
     // Strictly upgraded disc
-    const upgraded = candidates
-      .filter(
-        (candidate) =>
-          level > candidate.level &&
-          (Math.floor(level / 3) === Math.floor(candidate.level / 3) // Check for extra rolls
-            ? substats.every(
-                (
-                  substat,
-                  i // Has no extra roll
-                ) =>
-                  substat.key === candidate.substats[i]?.key &&
-                  substat.upgrades === candidate.substats[i]?.upgrades
-              )
-            : substats.some(
-                (
-                  substat,
-                  i // Has extra rolls
-                ) =>
-                  candidate.substats[i]?.key
-                    ? substat.upgrades > candidate.substats[i]?.upgrades // Extra roll to existing substat
-                    : substat.key // Extra roll to new substat
-              ))
-      )
-      .sort((candidates) =>
-        candidates.location === editorDisc.location ? -1 : 1
-      )
+    const upgraded = candidates.filter(
+      (candidate) =>
+        level > candidate.level &&
+        (Math.floor(level / 3) === Math.floor(candidate.level / 3) // Check for extra rolls
+          ? substats.every(
+              (
+                substat,
+                i // Has no extra roll
+              ) =>
+                substat.key === candidate.substats[i]?.key &&
+                substat.upgrades === candidate.substats[i]?.upgrades
+            )
+          : substats.some(
+              (
+                substat,
+                i // Has extra rolls
+              ) =>
+                candidate.substats[i]?.key
+                  ? substat.upgrades > candidate.substats[i]?.upgrades // Extra roll to existing substat
+                  : substat.key // Extra roll to new substat
+            ))
+    )
     // Strictly duplicated disc
-    const duplicated = candidates
-      .filter(
-        (candidate) =>
-          level === candidate.level &&
-          substats.every(
-            (substat, i) =>
-              substat.key === candidate.substats[i]?.key &&
-              candidate.substats.some(
-                (candidateSubstat) =>
-                  substat.key === candidateSubstat.key && // Or same slot
-                  substat.upgrades === candidateSubstat.upgrades
-              )
-          )
-      )
-      .sort((candidates) =>
-        candidates.location === editorDisc.location ? -1 : 1
-      )
-    return { duplicated, upgraded }
+    const duplicated = candidates.filter(
+      (candidate) =>
+        level === candidate.level &&
+        substats.every(
+          (substat, i) =>
+            substat.key === candidate.substats[i]?.key &&
+            candidate.substats.some(
+              (candidateSubstat) =>
+                substat.key === candidateSubstat.key && // Or same slot
+                substat.upgrades === candidateSubstat.upgrades
+            )
+        )
+    )
+    return {
+      duplicated: prioritizeLocation(duplicated, editorDisc.location),
+      upgraded: prioritizeLocation(upgraded, editorDisc.location),
+    }
   }
 }
 
