@@ -34,7 +34,7 @@ export function InventoryGrid<Item extends { id: string }>({
   items: readonly Item[]
   cardHeight: number
   tooltip: ComponentType<{ id: string }>
-  renderCard: (item: Item) => ReactNode
+  renderCard: (item: Item, imagePriority?: 'high' | 'auto') => ReactNode
   onCardFocus?: (id: string) => void
   target?: {
     id: string
@@ -210,7 +210,10 @@ export function InventoryGrid<Item extends { id: string }>({
                 gridColumn: 1 + (index % columns),
               }}
             >
-              {renderCard(item)}
+              {renderCard(
+                item,
+                index === 0 ? 'high' : index < 2 * columns ? 'auto' : undefined
+              )}
             </li>
           )
         })}

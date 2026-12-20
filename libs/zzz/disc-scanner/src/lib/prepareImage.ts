@@ -10,13 +10,15 @@ import { clamp } from '@genshin-optimizer/common/util'
 import { cardFillColor, greyBorderColor } from './consts'
 
 type Canvas = OffscreenCanvas | HTMLCanvasElement
+const maxCardWidth = 520
 export type CaptureFrame = VideoFrame | ImageBitmap | ImageData
 export type ScanSource = File | CaptureFrame
 export type Prepared = {
   image: Blob
   imageWidth: number
   imageHeight: number
-  ocr: ArrayBuffer
+  effect: ArrayBuffer
+  effectTop: number
   debugImgs?: Record<string, string> | undefined
 }
 
@@ -31,13 +33,18 @@ function resize(canvas: Canvas, width: number, height: number) {
   if (canvas.height !== height) canvas.height = height
 }
 
-function encode(canvas: Canvas) {
-  if ('convertToBlob' in canvas) return canvas.convertToBlob()
+function encode(canvas: Canvas, type = 'image/png') {
+  const quality = 0.9
+  if ('convertToBlob' in canvas) return canvas.convertToBlob({ type, quality })
   return new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob((blob) => {
-      if (blob) resolve(blob)
-      else reject(new Error('Could not encode disc image'))
-    })
+    canvas.toBlob(
+      (blob) => {
+        if (blob) resolve(blob)
+        else reject(new Error('Could not encode disc image'))
+      },
+      type,
+      quality
+    )
   })
 }
 
@@ -70,6 +77,7 @@ export class ImageProcessor {
   async prepare(
     source: ScanSource,
     debug: boolean,
+    onInput: (png: ArrayBuffer) => void,
     signal?: AbortSignal
   ): Promise<Prepared> {
     const panel =
@@ -77,11 +85,15 @@ export class ImageProcessor {
         ? await readUpload(source, this.panel, signal)
         : readFrame(source, this.panel)
     signal?.throwIfAborted()
-    const snapshot = (pixels: ImageData, mark?: (canvas: Canvas) => void) => {
+    const snapshot = (
+      pixels: ImageData,
+      mark?: (canvas: Canvas) => void,
+      type?: string
+    ) => {
       resize(this.card, pixels.width, pixels.height)
       this.card.getContext('2d')!.putImageData(pixels, 0, 0)
       mark?.(this.card)
-      return encode(this.card)
+      return encode(this.card, type)
     }
     const captures: Record<string, Promise<string>> = {}
     const capture: DebugCapture | undefined = debug
@@ -90,17 +102,45 @@ export class ImageProcessor {
         }
       : undefined
     capture?.('panel crop', panel)
-    const cropped = cropInnerDiscCard(panel, capture)
-    const binary = zzzPreprocessImage(cropped)
-    const preview = snapshot(cropped)
-    const input = snapshot(binary)
+    let cropped = cropInnerDiscCard(panel, capture)
+    // Loose or missing borders can leave a full panel after trimming.
+    if (cropped.width > maxCardWidth) {
+      resize(this.card, cropped.width, cropped.height)
+      this.card.getContext('2d')!.putImageData(cropped, 0, 0)
+      cropped = readScaled(
+        this.card,
+        0,
+        cropped.width,
+        cropped.height,
+        maxCardWidth,
+        this.panel
+      )
+    }
+    // Keep the full color card for the overlay. Only threshold the stats and
+    // the short Set Effect heading/title band, skipping prose and buttons.
+    const effectTop = Math.floor(cropped.height * 0.66)
+    const effectEnd = Math.ceil(cropped.height * 0.77)
+    const region = (top: number, end: number) => {
+      const stride = cropped.width * 4
+      return zzzPreprocessImage(
+        new ImageData(
+          cropped.data.subarray(top * stride, end * stride),
+          cropped.width,
+          end - top
+        )
+      )
+    }
+    const input = snapshot(region(0, Math.max(1, effectTop)))
+    const preview = snapshot(cropped, undefined, 'image/jpeg')
+    const band = snapshot(region(effectTop, effectEnd))
     if (debug) {
       captures['innerCard cropped'] = preview.then(dataUrl)
       captures['bwHeader'] = input.then(dataUrl)
     }
-    const [image, ocr, debugImgs] = await Promise.all([
+    const [image, , effect, debugImgs] = await Promise.all([
       preview,
-      input.then((blob) => blob.arrayBuffer()),
+      input.then((blob) => blob.arrayBuffer()).then(onInput),
+      band.then((blob) => blob.arrayBuffer()),
       debug
         ? Promise.all(
             Object.entries(captures).map(async ([name, url]) => [
@@ -112,7 +152,8 @@ export class ImageProcessor {
     ])
     return {
       image,
-      ocr,
+      effect,
+      effectTop,
       imageWidth: cropped.width,
       imageHeight: cropped.height,
       debugImgs,
@@ -438,18 +479,27 @@ export function readDiscPanel(
   height: number,
   canvas: Canvas
 ) {
-  // Keep the right third only for frames within 10% of 16:9.
-  const aspectRatio = width / height
-  const targetRatio = 16 / 9
-  const ratioTolerance = 0.1 // 10% tolerance
-  const isNear16to9 =
-    Math.abs(aspectRatio - targetRatio) <= targetRatio * ratioTolerance
+  // On ultrawide displays the panel still occupies a third of a 16:9 viewport.
+  if (width / height < 1.6)
+    return readScaled(source, 0, width, height, maxCardWidth, canvas)
+  const panelWidth = Math.floor(Math.min(width, (height * 16) / 9) / 3)
+  return readScaled(source, width - panelWidth, panelWidth, height, 640, canvas)
+}
 
-  const x = isNear16to9 ? Math.floor((width * 2) / 3) : 0
-  const panelWidth = isNear16to9 ? Math.floor(width / 3) : width
-  resize(canvas, panelWidth, height)
+function readScaled(
+  source: CanvasImageSource,
+  x: number,
+  panelWidth: number,
+  height: number,
+  maxWidth: number,
+  canvas: Canvas
+) {
+  // Shrink before reading pixels, keeping roughly 1080p detail for the border search.
+  const w = Math.min(panelWidth, maxWidth)
+  const h = Math.max(1, Math.round((height * w) / panelWidth))
+  resize(canvas, w, h)
   const context = canvas.getContext('2d', { willReadFrequently: true })!
-  context.clearRect(0, 0, panelWidth, height)
-  context.drawImage(source, x, 0, panelWidth, height, 0, 0, panelWidth, height)
-  return context.getImageData(0, 0, panelWidth, height)
+  context.clearRect(0, 0, w, h)
+  context.drawImage(source, x, 0, panelWidth, height, 0, 0, w, h)
+  return context.getImageData(0, 0, w, h)
 }

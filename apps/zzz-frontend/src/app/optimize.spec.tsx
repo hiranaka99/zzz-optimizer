@@ -123,22 +123,7 @@ it('opens the target picker from the keyboard and returns to the saved target on
 // Hit labels and order from char_Anby_gen.json, basic.BasicAttackTurboVolt.params.
 it('searches by ability and saves the exact hit chosen with the arrow keys', async () => {
   const { database } = setupAnby({})
-  const rendered = new Set<string>()
-  await renderOptimize(database, true, {
-    ...theme,
-    components: {
-      ...theme.components,
-      MuiListItemButton: {
-        styleOverrides: {
-          root: ({ ownerState }) => {
-            if (ownerState.role === 'option' && ownerState.id)
-              rendered.add(ownerState.id)
-            return {}
-          },
-        },
-      },
-    },
-  })
+  await renderOptimize(database)
   const trigger = screen.getByRole('button', {
     name: 'Select an optimization target',
   })
@@ -147,12 +132,20 @@ it('searches by ability and saves the exact hit chosen with the arrow keys', asy
     name: 'Search targets',
   })
   fireEvent.change(search, { target: { value: 'turbo volt' } })
-  const hits = within(screen.getByRole('listbox')).getAllByRole('option')
+  const hits = within(screen.getByRole('listbox')).getAllByRole('option', {
+    hidden: true,
+  })
   expect(hits).toHaveLength(4)
-  expect(rendered.has(hits[2].id)).toBe(true)
-  rendered.clear()
+  const scroll = vi.fn()
+  hits[3].scrollIntoView = scroll
+  fireEvent.keyDown(search, { key: 'End' })
+  expect(search.getAttribute('aria-activedescendant')).toBe(hits[3].id)
+  await waitFor(() => expect(scroll).toHaveBeenCalledWith({ block: 'nearest' }))
+  fireEvent.keyDown(search, { key: 'Home' })
+  expect(search.getAttribute('aria-activedescendant')).toBe(hits[0].id)
+  expect(document.activeElement).toBe(search)
   fireEvent.keyDown(search, { key: 'ArrowDown' })
-  expect(rendered).toEqual(new Set([hits[0].id, hits[1].id]))
+  expect(search.getAttribute('aria-activedescendant')).toBe(hits[1].id)
   fireEvent.keyDown(search, { key: 'ArrowDown' })
   fireEvent.keyDown(search, { key: 'ArrowUp' })
   expect(search.getAttribute('aria-activedescendant')).toBe(hits[1].id)
@@ -191,6 +184,10 @@ it('narrows hits by category and clears a search with no matches without changin
   expect(picker.getByRole('status').textContent).toMatch(/no matching targets/i)
   expect(hits.queryAllByRole('option')).toHaveLength(0)
   fireEvent.keyDown(search, { key: 'Enter' })
+  fireEvent.change(category, { target: { value: '' } })
+  expect(hits.getAllByRole('option', { name: /Turbo Volt/ })).toHaveLength(4)
+  fireEvent.change(category, { target: { value: dodge.value } })
+  expect(hits.queryAllByRole('option')).toHaveLength(0)
   fireEvent.click(picker.getByRole('button', { name: 'Clear target search' }))
   expect(document.activeElement).toBe(search)
   expect(hits.getByRole('option', { name: /Taser Blast/ })).toBeTruthy()
@@ -497,6 +494,14 @@ async function openOptimize(
   const view = await renderOptimize(database, true, testTheme)
   return { database, configId, view }
 }
+
+it('prioritizes the active Agent portrait on Setup', async () => {
+  const { database } = setupAnby({})
+  const { container } = await renderOptimize(database, false)
+  const portrait = container.querySelector('img[fetchpriority="high"]')
+  expect(portrait?.getAttribute('loading')).toBe('eager')
+  expect(portrait?.getAttribute('src')).toContain('/Anby/circle.png')
+})
 
 it('groups Setup sections and Character Mechanics under consecutive heading levels', async () => {
   const { database } = setupAnby({})

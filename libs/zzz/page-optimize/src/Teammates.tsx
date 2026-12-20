@@ -13,7 +13,7 @@ import {
   TagFieldDisplay,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import {
-  characterAsset,
+  characterInterknot,
   factionDefIcon,
   specialtyDefIcon,
 } from '@genshin-optimizer/zzz/assets'
@@ -377,7 +377,7 @@ function TeammateIconCard({ children }: { children?: React.ReactNode }) {
 function teammateProfileIcons(charKey: CharacterKey) {
   const { specialty, faction } = getCharacterMeta(charKey) ?? {}
   return [
-    characterAsset(charKey, 'interknot'),
+    characterInterknot[charKey],
     specialtyDefIcon(specialty),
     factionDefIcon(faction),
   ]

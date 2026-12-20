@@ -149,7 +149,7 @@ export async function renderOptimize(
         char_Remielle,
         char_Sunbringer,
         char_Sunna,
-        wengine_OdeOfResurrectedWings,
+        equipment: { wengine_OdeOfResurrectedWings },
         sheet,
       },
     },

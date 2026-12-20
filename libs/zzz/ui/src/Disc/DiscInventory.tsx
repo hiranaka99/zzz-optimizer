@@ -88,7 +88,13 @@ export const DiscInventory = memo(function DiscInventory({
   onEdit,
   onShowDup,
 }: DiscInventoryProps) {
-  const { t } = useTranslation(['disc', 'ui'])
+  const { t } = useTranslation([
+    'disc',
+    'ui',
+    'discNames_gen',
+    'charNames_gen',
+    'common',
+  ])
   const { database } = useDatabaseContext()
   const labels = useDiscInventoryLabels()
   const locked = useInventoryLocked()
@@ -366,18 +372,16 @@ export const DiscInventory = memo(function DiscInventory({
       ) : (
         <Suspense
           fallback={
-            <Skeleton
-              variant="rectangular"
-              sx={{ width: '100%', height: '100%', minHeight: 5000 }}
-            />
+            <Skeleton variant="rectangular" width="100%" height="60vh" />
           }
         >
           <InventoryGrid
             tooltip={DiscRowTooltip}
             items={discs}
             cardHeight={DISC_ROW_CARD_HEIGHT_PX}
-            renderCard={(disc) => (
+            renderCard={(disc, imagePriority) => (
               <DiscRowCard
+                imagePriority={imagePriority}
                 disc={disc}
                 locked={locked}
                 labels={labels}

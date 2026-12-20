@@ -1,6 +1,6 @@
-import {
-  compileTagMapValues,
-  type RawTagMapKeys,
+import { indexFormulas } from '@genshin-optimizer/game-opt/engine'
+import type {
+  RawTagMapKeys,
   TagMapSubsetValues,
 } from '@genshin-optimizer/pando/engine'
 import {
@@ -54,9 +54,9 @@ export function compiledSheets(): Catalog {
       entries.push(entry)
     }
   }
-  const values = new TagMapSubsetValues(
-    keys.tagLen,
-    compileTagMapValues(keys, entries),
+  const values = indexFormulas(
+    keys,
+    entries,
     current?.values,
     (a, b) => rank.get(a)! - rank.get(b)!
   )
