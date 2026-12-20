@@ -151,6 +151,7 @@ export function prepareGroups<ID extends string | number>(
       ),
       works,
       deferred,
+      deferredLists: undefined,
       total,
     }
   }
@@ -197,5 +198,17 @@ export function prepareGroups<ID extends string | number>(
   deferred.sort((a, b) => b.upperBound - a.upperBound)
   // Every deferred work item supplies its own graph. Avoid cloning all
   // configurations' lookup tables into every worker at initialization.
-  return { nodes: [], minimum, candidates, works: [], deferred, total }
+  // Register the shared lists before init without expanding any graphs.
+  const deferredLists = slots.map(({ buckets }, i) =>
+    i === 0 ? cfg.firstSlotGroups! : Array.from(buckets.values(), (b) => b.ids)
+  )
+  return {
+    nodes: [],
+    minimum,
+    candidates,
+    works: [],
+    deferred,
+    deferredLists,
+    total,
+  }
 }

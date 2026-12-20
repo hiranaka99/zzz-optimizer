@@ -111,6 +111,5 @@ export function addDevData(database: ZzzDatabase): {
     }
   })
 
-  database.toExtraLocalDB()
   return { discsAdded, wenginesAdded }
 }

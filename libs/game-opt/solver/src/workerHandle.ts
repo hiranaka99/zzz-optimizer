@@ -1,6 +1,6 @@
 import type { NumTagFree } from '@genshin-optimizer/pando/engine'
 import type { BuildResult, Progress } from './common.js'
-import type { QueuedWork } from './dispatch.js'
+import type { DispatchWork } from './dispatch.js'
 import { Worker, type WorkerConfig } from './worker.js'
 
 declare function postMessage(res: Response): void
@@ -15,7 +15,7 @@ export type ConfigMsg = { ty: 'config'; threshold: number }
 /** submitting works */
 export type AddWorkMsg = {
   ty: 'add'
-  works: QueuedWork[]
+  works: DispatchWork[]
   graphs?: Map<number, NumTagFree[]>
 }
 /** Ask for work above a target share. An empty add also acknowledges the request. */
@@ -66,13 +66,14 @@ async function processAllWorks(): Promise<Response | undefined> {
   let nextReport = 0
   try {
     while (worker.hasWork()) {
+      const cutoff = worker.minimum[0]
       const deadline = performance.now() + sliceMs
       do {
         worker.compute()
       } while (worker.hasWork() && performance.now() < deadline)
       if (!worker.hasWork()) break
       const now = performance.now()
-      if (now >= nextReport) {
+      if (now >= nextReport || worker.minimum[0] > cutoff) {
         postMessage({ ty: 'progress', idle: false, ...worker.resetProgress() })
         nextReport = now + progressMs
       }
