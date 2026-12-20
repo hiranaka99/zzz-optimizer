@@ -3,7 +3,7 @@ import {
   getTeamFrame0,
   type Team,
 } from '@genshin-optimizer/zzz/db'
-import { useTeamSlice } from '@genshin-optimizer/zzz/db-ui'
+import { useStableTeamSlice } from '@genshin-optimizer/zzz/db-ui'
 import { lookupFormulaRef, sameFormula } from '@genshin-optimizer/zzz/formula'
 import { createContext, type ReactNode, useContext, useMemo } from 'react'
 import { dimReadForDisplay } from '../catalogListing'
@@ -14,7 +14,7 @@ const frameTarget = (team: Team) => getTeamFrame0(team).ref
 
 /** Keep the saved identity, but only offer a search tag for a live dimension. */
 function useFrameTarget(team: Team) {
-  const raw = useTeamSlice(team, frameTarget)
+  const raw = useStableTeamSlice(team, frameTarget)
   const { rows, statRows } = useCharCatalogRows(
     getMainCharacterKey(team),
     useZzzCalcContext()

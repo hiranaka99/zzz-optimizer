@@ -8,6 +8,8 @@ import PageDiscs from '@genshin-optimizer/zzz/page-discs'
 import PageWengine from '@genshin-optimizer/zzz/page-wengines'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import {
+  DiscEditor,
+  DiscEditorSnackbarProvider,
   DiscFilterDisplay,
   DiscInventory,
   useDiscFilterTotals,
@@ -121,6 +123,48 @@ function page(
   )
 }
 
+it('keeps focus in the Disc Editor when dismissing and selecting a substat', async () => {
+  const db = inventory()
+  const close = vi.fn()
+  render(
+    page(
+      db,
+      <DiscEditorSnackbarProvider>
+        <DiscEditor
+          disc={db.discs.get('spare')!}
+          show
+          onShow={vi.fn()}
+          onClose={close}
+        />
+      </DiscEditorSnackbarProvider>
+    )
+  )
+  const picker = await screen.findByRole(
+    'button',
+    { name: 'Substat 4' },
+    { timeout: 10000 }
+  )
+  expect(screen.queryByRole('menu')).toBeNull()
+  await act(async () => {
+    fireEvent.click(picker)
+  })
+  expect(screen.getAllByRole('menuitem')).toContain(document.activeElement)
+  await act(async () => {
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+  })
+  expect(document.activeElement).toBe(picker)
+  expect(screen.queryByRole('menu')).toBeNull()
+  await act(async () => {
+    fireEvent.click(picker)
+  })
+  await act(async () => {
+    fireEvent.click(screen.getByRole('menuitem', { name: 'PEN' }))
+  })
+  expect(picker.textContent).toContain('PEN')
+  expect(document.activeElement).toBe(picker)
+  expect(close).not.toHaveBeenCalled()
+}, 20000)
+
 it('delays set details, shows localized bonuses and dismisses on click or Escape', async () => {
   const translations = i18n.cloneInstance({ forkResourceStore: true })
   translations.addResource('en', 'disc', 'setEffectNum', 'Bonus × {{setNum}}')
@@ -163,12 +207,13 @@ it('hands set details from keyboard focus to a hovered disc without leaving two 
   expect(document.activeElement).toBe(first)
 })
 
-it('reserves space for disc and owner images while deferring loading and decoding', () => {
+it('prioritizes the first disc while reserving space for disc and owner images', () => {
   const { container } = render(page(inventory()))
   const images = container.querySelectorAll('img')
-  expect(images.length).toBeGreaterThan(0)
+  const first = screen.getAllByRole('listitem')[0].querySelector('img')!
+  expect(first.getAttribute('loading')).toBe('eager')
+  expect(first.getAttribute('fetchpriority')).toBe('high')
   for (const image of images) {
-    expect(image.getAttribute('loading')).toBe('lazy')
     expect(image.getAttribute('decoding')).toBe('async')
     const { width, height } = getComputedStyle(image)
     expect(width).toMatch(/\d/)
@@ -556,6 +601,9 @@ it('reaches and edits the final W-Engine without mounting the whole inventory', 
       `[aria-posinset="${position}"][aria-setsize="100"]`
     )
   expect(card(1)).toBeTruthy()
+  const art = card(1)!.querySelector('img')!
+  expect(art.getAttribute('loading')).toBe('eager')
+  expect(art.getAttribute('fetchpriority')).toBe('high')
   expect(card(100)).toBeNull()
   const pitch =
     Number.parseFloat(grid.style.gridAutoRows) +

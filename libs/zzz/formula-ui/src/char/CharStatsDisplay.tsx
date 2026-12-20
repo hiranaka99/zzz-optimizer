@@ -1,3 +1,4 @@
+import { shallowCompareObj } from '@genshin-optimizer/common/util'
 import type { Read, Tag } from '@genshin-optimizer/game-opt/engine'
 import {
   FieldDisplayList,
@@ -26,7 +27,6 @@ import {
 } from '../hooks'
 import { statKeyFromListingTag } from '../listingStatLabels'
 import { OptFormulaSections } from '../OptFormulaSections'
-import { optTargetRowSx } from '../OptTargetTagRowSxProvider'
 
 export function CharStatsDisplay() {
   const character = useCharacterContext()
@@ -70,13 +70,34 @@ type DisplayedDim = {
   read: Read<ZzzTag>
 }
 
+type CatalogFieldProps = {
+  row: CatalogJoinedRow
+  optRef: FormulaRef | undefined
+}
+
+// Calculators rebuild their listing reads on frame edits. A read's tag and
+// accumulator fully specify the query. The values still follow CalcContext.
+function sameFields(prev: CatalogFieldProps, next: CatalogFieldProps) {
+  if (prev.optRef !== next.optRef || prev.row.entry !== next.row.entry)
+    return false
+  if (prev.row === next.row) return true
+  if (prev.row.reads.size !== next.row.reads.size) return false
+  for (const [dim, read] of prev.row.reads) {
+    const other = next.row.reads.get(dim)
+    if (
+      !other ||
+      read.ex !== other.ex ||
+      !shallowCompareObj(read.tag, other.tag)
+    )
+      return false
+  }
+  return true
+}
+
 const CatalogFieldRow = memo(function CatalogFieldRow({
   row,
   optRef,
-}: {
-  row: CatalogJoinedRow
-  optRef: FormulaRef | undefined
-}) {
+}: CatalogFieldProps) {
   const { entry, reads } = row
   const displayed = useMemo((): DisplayedDim[] => {
     const dims: DisplayedDim[] = []
@@ -110,39 +131,43 @@ const CatalogFieldRow = memo(function CatalogFieldRow({
 
   const sampleTag = displayed[0]?.tag
   const tagQStatKey = sampleTag ? statKeyFromListingTag(sampleTag) : ''
-  const isOpt = !!optRef
   const fieldRefs = useMemo(
     () => displayed.map(({ dim, tag }) => ({ label: dimLabel(dim), ref: tag })),
     [displayed]
   )
 
   const rowSx = useMemo(
-    () => ({
-      ...(tagQStatKey ? statHighlightSx(tagQStatKey) : {}),
-      ...(isOpt ? optTargetRowSx : {}),
-      position: 'relative' as const,
-      '::after': {
-        content: '""',
-        position: 'absolute' as const,
-        top: 0,
-        left: 0,
-        width: '100%',
-        height: '100%',
-        ...statOverlaySx,
-      },
-    }),
-    [tagQStatKey, isOpt]
+    () =>
+      tagQStatKey
+        ? {
+            ...statHighlightSx(tagQStatKey),
+            position: 'relative' as const,
+            '::after': {
+              content: '""',
+              position: 'absolute' as const,
+              top: 0,
+              left: 0,
+              width: '100%',
+              height: '100%',
+              ...statOverlaySx,
+            },
+          }
+        : undefined,
+    [tagQStatKey]
   )
 
-  if (!displayed.length) return null
-
-  const title = <TagTitle tag={displayed[0]!.tag} />
+  const field = useMemo(() => {
+    if (!sampleTag) return
+    const title = <TagTitle tag={sampleTag} />
+    return { title, fieldRef: sampleTag, fieldRefs }
+  }, [sampleTag, fieldRefs])
+  if (!field) return null
 
   if (displayed.length === 1) {
-    const { tag, read } = displayed[0]!
+    const { read } = displayed[0]!
     return (
       <TagFieldDisplay
-        field={{ title, fieldRef: tag }}
+        field={field}
         calcRead={read}
         showZero
         component={ListItem}
@@ -154,7 +179,7 @@ const CatalogFieldRow = memo(function CatalogFieldRow({
 
   return (
     <MultiTagFieldDisplay
-      field={{ title, fieldRefs }}
+      field={field}
       getRead={getRead}
       showZero
       component={ListItem}
@@ -162,4 +187,4 @@ const CatalogFieldRow = memo(function CatalogFieldRow({
       data-stat={tagQStatKey || undefined}
     />
   )
-})
+}, sameFields)

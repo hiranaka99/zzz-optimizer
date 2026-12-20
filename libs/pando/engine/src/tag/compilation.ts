@@ -80,7 +80,7 @@ export function compileTagMapValues<V>(
   _keys: RawTagMapKeys,
   entries: TagMapEntries<V>
 ): RawTagMapValues<V> {
-  const keys = new TagMapKeys(_keys),
+  const keys = TagMapKeys.forSnapshot(_keys),
     tagLen = keys.tagLen,
     result: RawTagMapValues<V> = {}
   for (const entry of entries) {

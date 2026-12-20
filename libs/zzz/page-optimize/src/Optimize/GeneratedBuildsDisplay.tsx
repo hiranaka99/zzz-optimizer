@@ -1,11 +1,20 @@
 import { CardThemed } from '@genshin-optimizer/common/ui'
 import { valueString } from '@genshin-optimizer/common/util'
-import type { GeneratedBuildList } from '@genshin-optimizer/zzz/db'
+import {
+  type GeneratedBuildList,
+  planBuildEquip,
+} from '@genshin-optimizer/zzz/db'
+import {
+  useCharacterContext,
+  useDatabaseContext,
+  useDiscs,
+  useWengine,
+} from '@genshin-optimizer/zzz/db-ui'
 import { useEquippedOptTargetValue } from '@genshin-optimizer/zzz/formula-ui'
 import ExpandLessIcon from '@mui/icons-material/ExpandLess'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import { Box, CardContent, IconButton, Stack, Typography } from '@mui/material'
-import { memo, Suspense, useCallback, useId, useState } from 'react'
+import { memo, Suspense, useCallback, useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BuildSummary, type BuildSummaryProps } from './BuildSummary'
 import { EquipBuild } from './EquipBuild'
@@ -29,16 +38,20 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
     : t('unknownMetric')
   const valueLabel =
     target?.sheet === 'stat' && targetLabel ? targetLabel : metric
-  const previous = current
-    ? undefined
-    : {
-        target: targetLabel ?? t('unknownTarget'),
-        metric,
-        stat: target?.sheet === 'stat',
-        time: buildDate
-          ? new Date(buildDate).toLocaleString()
-          : t('unknownTime'),
-      }
+  const previous = useMemo(
+    () =>
+      current
+        ? undefined
+        : {
+            target: targetLabel ?? t('unknownTarget'),
+            metric,
+            stat: target?.sheet === 'stat',
+            time: buildDate
+              ? new Date(buildDate).toLocaleString()
+              : t('unknownTime'),
+          },
+    [current, targetLabel, t, metric, target, buildDate]
+  )
   const scores = builds.map(({ value }) => valueString(value))
   // An integer and a rounded decimal can display the same value with different trailing zeros.
   const rounded = scores.map(Number)
@@ -58,17 +71,9 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
           index={i}
           score={scores[i]}
           previous={previous}
-          comparison={
-            current
-              ? {
-                  baseValue,
-                  valueLabel,
-                  tied:
-                    rounded.indexOf(rounded[i]) !==
-                    rounded.lastIndexOf(rounded[i]),
-                }
-              : undefined
-          }
+          baseValue={current ? baseValue : undefined}
+          valueLabel={valueLabel}
+          tied={rounded.indexOf(rounded[i]) !== rounded.lastIndexOf(rounded[i])}
         />
       ))}
     </Stack>
@@ -76,8 +81,26 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
 })
 export default GeneratedBuildsDisplay
 
-function GeneratedBuildDisplay(props: BuildSummaryProps) {
+const GeneratedBuildDisplay = memo(function GeneratedBuildDisplay({
+  baseValue,
+  valueLabel,
+  tied,
+  ...props
+}: Omit<BuildSummaryProps, 'comparison'> & {
+  baseValue?: number
+  valueLabel: string
+  tied: boolean
+}) {
   const { build, index } = props
+  const { database } = useDatabaseContext()
+  const character = useCharacterContext()!
+  const discs = useDiscs(build.discIds)
+  const wengine = useWengine(build.wengineId)
+  // The plan reads the current incoming and equipped records from the database.
+  const plan = useMemo(
+    () => planBuildEquip(database, character.key, build),
+    [database, character, build, discs, wengine]
+  )
   const { t } = useTranslation('page_optimize')
   const detailsId = useId()
   const number = index + 1
@@ -121,9 +144,21 @@ function GeneratedBuildDisplay(props: BuildSummaryProps) {
                   <ExpandMoreIcon fontSize="small" />
                 )}
               </IconButton>
-              <BuildSummary {...props} />
+              <BuildSummary
+                {...props}
+                discs={discs}
+                wengine={wengine}
+                comparison={
+                  props.previous ? undefined : { baseValue, valueLabel, tied }
+                }
+              />
             </Box>
-            <EquipBuild build={build} index={index} previous={props.previous} />
+            <EquipBuild
+              plan={plan}
+              build={build}
+              index={index}
+              previous={props.previous}
+            />
           </Box>
           {expanded && (
             <Box
@@ -146,4 +181,4 @@ function GeneratedBuildDisplay(props: BuildSummaryProps) {
       </CardContent>
     </CardThemed>
   )
-}
+})

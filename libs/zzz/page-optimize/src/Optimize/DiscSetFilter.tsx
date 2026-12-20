@@ -7,8 +7,8 @@ import {
   OptConfigContext,
   useCharacterContext,
   useDatabaseContext,
+  useStableTeamSlice,
   useTeam,
-  useTeamSlice,
 } from '@genshin-optimizer/zzz/db-ui'
 import {
   CharCalcMockCountProvider,
@@ -25,6 +25,7 @@ import {
   Typography,
 } from '@mui/material'
 import {
+  createContext,
   memo,
   Suspense,
   useCallback,
@@ -43,10 +44,9 @@ const rules = [
 type SetRule = (typeof rules)[number]['key']
 type ToggleSet = (rule: SetRule, key: DiscSetKey) => void
 
-function choice(sets: DiscSetKey[], key: DiscSetKey) {
-  if (!sets.length) return 'any'
-  return sets.includes(key) ? 'selected' : 'excluded'
-}
+// Only the buttons consume this value. The grid dims excluded effects
+// without asking any of the mounted sheet cards to render again.
+const SelectedPieces = createContext('')
 
 export function DiscSetFilter({
   discBySlot,
@@ -71,7 +71,7 @@ export function DiscSetFilter({
   )
   const character = useCharacterContext()
   const team = useTeam(character?.key)
-  const conditionals = useTeamSlice(team, filterConditionals)
+  const conditionals = useStableTeamSlice(team, filterConditionals)
   const discSetBySlot = useMemo(() => {
     const discSetBySlot: Record<
       DiscSetKey,
@@ -151,7 +151,13 @@ export function DiscSetFilter({
             conditionals={conditionals}
           >
             <Box
+              data-restrict-2={!!setFilter2.length}
+              data-restrict-4={!!setFilter4.length}
               sx={{
+                '&[data-restrict-2="true"] > :not([data-selected~="2"]) [data-set-pieces="2"]':
+                  { opacity: 0.5 },
+                '&[data-restrict-4="true"] > :not([data-selected~="4"]) [data-set-pieces="4"]':
+                  { opacity: 0.5 },
                 display: 'grid',
                 gap: 1,
                 gridTemplateColumns:
@@ -159,16 +165,23 @@ export function DiscSetFilter({
                 overflowWrap: 'anywhere',
               }}
             >
-              {visibleSetKeys.map((d) => (
-                <AdvSetFilterDiscCard
-                  key={d}
-                  numSlot={discSetBySlot[d]}
-                  setKey={d}
-                  setFilter2={choice(setFilter2, d)}
-                  setFilter4={choice(setFilter4, d)}
-                  toggle={toggle}
-                />
-              ))}
+              {visibleSetKeys.map((d) => {
+                const selected = rules
+                  .filter(({ key }) => optConfig[key].includes(d))
+                  .map(({ pieces }) => pieces)
+                  .join(' ')
+                return (
+                  <div key={d} data-selected={selected}>
+                    <SelectedPieces.Provider value={selected}>
+                      <AdvSetFilterDiscCard
+                        numSlot={discSetBySlot[d]}
+                        setKey={d}
+                        toggle={toggle}
+                      />
+                    </SelectedPieces.Provider>
+                  </div>
+                )
+              })}
             </Box>
           </CharCalcMockCountProvider>
         )}
@@ -180,20 +193,13 @@ const AdvSetFilterDiscCard = memo(function AdvSetFilterDiscCard({
   numSlot,
   setKey,
   toggle,
-  ...choices
 }: {
   numSlot: Record<DiscSlotKey, number>
   setKey: DiscSetKey
   toggle: ToggleSet
-} & Record<SetRule, ReturnType<typeof choice>>) {
-  const { t } = useTranslation(['page_optimize', 'discNames_gen'])
-  const set = t(`discNames_gen:${setKey}`)
+}) {
   return (
-    <DiscSheetDisplay
-      setKey={setKey}
-      fade2={choices.setFilter2 === 'excluded'}
-      fade4={choices.setFilter4 === 'excluded'}
-    >
+    <DiscSheetDisplay setKey={setKey}>
       <Box sx={{ display: 'flex', justifyContent: 'space-around', pb: 1 }}>
         {Object.entries(numSlot).map(([slotKey, count]) => (
           <Box key={slotKey}>
@@ -201,24 +207,39 @@ const AdvSetFilterDiscCard = memo(function AdvSetFilterDiscCard({
           </Box>
         ))}
       </Box>
-      <ButtonGroup fullWidth>
-        {rules.map(({ key, pieces }) => {
-          const selected = choices[key] === 'selected'
-          return (
-            <Button
-              key={key}
-              sx={{ minHeight: 44, px: 1 }}
-              aria-label={t('allowDiscSetNamed', { pieces, set })}
-              aria-pressed={selected}
-              startIcon={selected && <CheckIcon />}
-              color={selected ? 'success' : 'secondary'}
-              onClick={() => toggle(key, setKey)}
-            >
-              {t('allowDiscSet', { pieces })}
-            </Button>
-          )
-        })}
-      </ButtonGroup>
+      <SetRuleButtons setKey={setKey} toggle={toggle} />
     </DiscSheetDisplay>
   )
 })
+
+function SetRuleButtons({
+  setKey,
+  toggle,
+}: {
+  setKey: DiscSetKey
+  toggle: ToggleSet
+}) {
+  const { t } = useTranslation(['page_optimize', 'discNames_gen'])
+  const set = t(`discNames_gen:${setKey}`)
+  const choices = useContext(SelectedPieces)
+  return (
+    <ButtonGroup fullWidth>
+      {rules.map(({ key, pieces }) => {
+        const selected = choices.includes(String(pieces))
+        return (
+          <Button
+            key={key}
+            sx={{ minHeight: 44, px: 1 }}
+            aria-label={t('allowDiscSetNamed', { pieces, set })}
+            aria-pressed={selected}
+            startIcon={selected && <CheckIcon />}
+            color={selected ? 'success' : 'secondary'}
+            onClick={() => toggle(key, setKey)}
+          >
+            {t('allowDiscSet', { pieces })}
+          </Button>
+        )
+      })}
+    </ButtonGroup>
+  )
+}

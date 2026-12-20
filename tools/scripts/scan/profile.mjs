@@ -5,19 +5,43 @@ import { card, full, invalid, runEditor } from './editor.mjs'
 
 // The help screenshot includes a few pixels of window chrome. Also cover an
 // exact 16:9 frame by trimming them without rescaling the card or its text.
-async function exactFrame(page) {
-  await page.route('**/source.png', (route) => route.fulfill({ path: full }))
-  const png = await page.evaluate(async () => {
-    const image = new Image()
-    image.src = '/source.png'
-    await image.decode()
-    const canvas = document.createElement('canvas')
-    canvas.width = 1920
-    canvas.height = 1080
-    canvas.getContext('2d').drawImage(image, 0, 0)
-    return canvas.toDataURL().split(',')[1]
+async function frame(page, name, width, height, source = full) {
+  const url = `/source-${name}.png`
+  await page.route(`**${url}`, (route) => route.fulfill({ path: source }), {
+    times: 1,
   })
-  const path = 'dist/scanner-tools/16x9.png'
+  const png = await page.evaluate(
+    async ({ width, height, isCard, url, name }) => {
+      const image = new Image()
+      image.src = url
+      await image.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = width
+      canvas.height = height
+      const ctx = canvas.getContext('2d')
+      if (isCard) ctx.drawImage(image, 0, 0, width, height)
+      else {
+        // Widen the left side while keeping the detail panel right-aligned.
+        const scaled = (height * 16) / 9
+        ctx.fillRect(0, 0, width, height)
+        ctx.drawImage(
+          image,
+          0,
+          0,
+          1920,
+          1080,
+          width - scaled,
+          0,
+          scaled,
+          height
+        )
+      }
+      if (name === 'header-miss') ctx.fillRect(25, 55, 255, 75)
+      return canvas.toDataURL().split(',')[1]
+    },
+    { width, height, isCard: source === card, url, name }
+  )
+  const path = `dist/scanner-tools/${name}.png`
   writeFileSync(path, Buffer.from(png, 'base64'))
   return path
 }
@@ -32,6 +56,7 @@ function measure() {
     type: 'longtask',
   })
   const begin = () => {
+    window.ocrInputs = []
     window.sample = { start: performance.now(), encodes: [] }
   }
   document.addEventListener(
@@ -54,12 +79,12 @@ function measure() {
   const post = Worker.prototype.postMessage
   Worker.prototype.postMessage = function (message, ...args) {
     if (message.action === 'recognize') {
-      window.ocrInput = message.payload.image
+      window.ocrInputs.push(message.payload.image)
       const start = performance.now()
-      window.sample.beforeOCR = start - window.sample.start
+      window.sample.beforeOCR ??= start - window.sample.start
       const done = ({ data }) => {
         if (data.jobId !== message.jobId || data.status !== 'resolve') return
-        window.sample.ocr = performance.now() - start
+        window.sample.ocr = (window.sample.ocr ?? 0) + performance.now() - start
         this.removeEventListener('message', done)
       }
       this.addEventListener('message', done)
@@ -110,14 +135,21 @@ async function result(image) {
     )
     return new Uint8Array(digest).toHex()
   }
-  const ocr = await window.decodeOCR(new Blob([window.ocrInput]))
-  window.ocrInput = undefined
-  const ocrPixels = await hash(ocr)
-  ocr.close()
+  const passes = []
+  for (const input of window.ocrInputs) {
+    const ocr = await window.decodeOCR(new Blob([input]))
+    passes.push({
+      width: ocr.width,
+      height: ocr.height,
+      pixels: await hash(ocr),
+    })
+    ocr.close()
+  }
+  window.ocrInputs = []
   return {
     crop: [width, height],
     pixels: await hash(image),
-    ocrPixels,
+    passes,
     lines: image.parentElement.nextElementSibling?.textContent,
     boxes: Array.from(svg?.querySelectorAll('rect') ?? [], (rect) =>
       ['x', 'y', 'width', 'height'].map((key) => rect.getAttribute(key))
@@ -138,7 +170,7 @@ async function result(image) {
   }
 }
 
-async function profile(build) {
+async function profile(build, legacy = false) {
   const outputs = {}
   const samples = []
   await runEditor(
@@ -186,12 +218,38 @@ async function profile(build) {
           assert.deepEqual(observed, outputs[name], `${method} ${name}`)
         else {
           const { crop, boxes, selected, inputs, warnings, fields } = observed
+          const fallback = name === 'header-miss.png'
+          if (!legacy) {
+            assert.equal(observed.passes.length, fallback ? 2 : 1)
+            const [stats, effect] = observed.passes
+            assert.equal(stats.width, crop[0])
+            assert.ok(
+              stats.height >= crop[1] * 0.65 && stats.height <= crop[1] * 0.7,
+              `Expected stats crop, got ${stats.height}/${crop[1]}`
+            )
+            if (fallback) {
+              assert.ok(effect.height < crop[1] * 0.2)
+              assert.ok(
+                boxes.some(([, y]) => y > crop[1] * 0.7),
+                'Missing Set Effect overlay'
+              )
+            }
+          }
           if (path === invalid) {
             assert.deepEqual(warnings, [
               'Could not detect main stat, substats or set effect.',
             ])
           } else {
-            assert.deepEqual(crop, path === card ? [475, 863] : [445, 825])
+            if (path === card) assert.deepEqual(crop, [475, 863])
+            if (path === full || name === '16x9.png')
+              assert.deepEqual(crop, [445, 825])
+            assert.ok(crop[0] <= 520, `${name} card width ${crop[0]}`)
+            for (const [x, y, w, h] of boxes.map((box) => box.map(Number))) {
+              assert.ok(
+                x >= 0 && y >= 0 && x + w <= crop[0] && y + h <= crop[1],
+                'Box outside preview'
+              )
+            }
             assert.deepEqual(inputs, [
               'Branch & Blade Song',
               '15',
@@ -213,7 +271,12 @@ async function profile(build) {
             assert.ok(
               fields.includes('HP') && fields.includes('2200') && boxes.length
             )
-            assert.deepEqual(warnings, [])
+            assert.deepEqual(
+              warnings,
+              fallback
+                ? ['Could not detect slot key. inferring it to be 1.']
+                : []
+            )
           }
           console.log(name, crop, boxes.length, 'OCR boxes', observed.pixels)
           outputs[name] = observed
@@ -238,7 +301,16 @@ async function profile(build) {
         await cdp.send('HeapProfiler.collectGarbage')
         return { method, ...reading, peak, retained: await heap() }
       }
-      for (const path of [card, invalid, await exactFrame(page)]) {
+      const fixtures = [card, invalid, await frame(page, '16x9', 1920, 1080)]
+      if (!legacy)
+        fixtures.push(
+          await frame(page, '1440p', 2560, 1440),
+          await frame(page, '4k', 3840, 2160),
+          await frame(page, 'ultrawide', 3440, 1440),
+          await frame(page, 'large-card', 962, 1726, card),
+          await frame(page, 'header-miss', 481, 863, card)
+        )
+      for (const path of fixtures) {
         await scan(path, 'upload')
         await scan(path, 'capture')
       }
@@ -257,7 +329,8 @@ async function profile(build) {
         await scan(path, 'fallback')
         await scan(path, 'capture')
       }
-    }
+    },
+    legacy
   )
   for (const method of ['upload', 'capture']) {
     const runs = samples.filter((r) => r.method === method)
@@ -287,5 +360,16 @@ async function profile(build) {
   return outputs
 }
 
-const baseline = await profile(process.argv[2])
-if (process.argv[3]) assert.deepEqual(await profile(process.argv[3]), baseline)
+if (process.argv[3]) {
+  const baseline = await profile(process.argv[2], true)
+  const candidate = await profile(process.argv[3])
+  // Models and preview codecs change pixels and OCR wording. The editor's
+  // interpretation must stay identical across builds.
+  for (const name of Object.keys(baseline))
+    for (const key of ['inputs', 'selected', 'warnings', 'fields', 'crop'])
+      assert.deepEqual(
+        candidate[name][key],
+        baseline[name][key],
+        `${name} ${key}`
+      )
+} else await profile(process.argv[2])

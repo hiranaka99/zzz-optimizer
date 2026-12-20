@@ -1,3 +1,4 @@
+import { indexFormulas } from '@genshin-optimizer/game-opt/engine'
 import type {
   AnyNode,
   ReRead,
@@ -155,8 +156,8 @@ export function zzzCalculatorWithEntries(
 ) {
   const compiled = compiledSheets()
   const { keys, values } = compiled
-  const extraEntries = compileTagMapValues(keys, extras)
-  const calc = new Calculator(keys, values, extraEntries)
+  const index = indexFormulas(keys, extras, values)
+  const calc = new Calculator(keys, index)
   teams.set(calc.nodes, { extras })
   return calc
 }

@@ -33,12 +33,7 @@ export class DedupTags<V = never> {
       while (i < id.length && leaf.id[i] === id[i]) i++
       if (i === id.length) return leaf
     }
-    const leaf = new Leaf(
-      this,
-      base ? id.slice() : id,
-      base ? { ...base.tag, ...tag } : tag,
-      head
-    )
+    const leaf = new Leaf(this, base ? id.slice() : id, tag, head, base?.tag)
     this.buckets.set(hash, leaf)
     return leaf
   }
@@ -56,11 +51,22 @@ class Leaf<V> {
     private readonly owner: DedupTags<V>,
     readonly id: TagId,
     tag: Tag,
-    readonly next?: Leaf<V>
+    readonly next?: Leaf<V>,
+    base?: Tag
   ) {
     this.tag = {}
+    if (base)
+      for (const key in base) {
+        const value = Object.hasOwn(tag, key) ? tag[key] : base[key]
+        if (value != null) this.tag[key] = value
+      }
     for (const key in tag)
-      if (Object.hasOwn(tag, key) && tag[key] != null) this.tag[key] = tag[key]
+      if (
+        Object.hasOwn(tag, key) &&
+        tag[key] != null &&
+        (!base || !Object.hasOwn(base, key))
+      )
+        this.tag[key] = tag[key]
   }
 
   /** Object associated with tag `{ ...this.tag, tag }` */

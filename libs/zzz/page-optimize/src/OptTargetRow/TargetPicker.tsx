@@ -7,10 +7,10 @@ import {
 import { sameFormula } from '@genshin-optimizer/zzz/formula'
 import {
   AriaAbloomStatus,
-  OptTargetSelectedLabel,
   OrdinaryLuminizeStatus,
   refFromJoinedRow,
   useCharCatalogRows,
+  useTargetOptionLabel,
   useZzzCalcContext,
 } from '@genshin-optimizer/zzz/formula-ui'
 import CloseIcon from '@mui/icons-material/Close'
@@ -18,7 +18,6 @@ import {
   Box,
   IconButton,
   InputAdornment,
-  ListItemButton,
   Select,
   TextField,
   Typography,
@@ -26,8 +25,9 @@ import {
 import {
   memo,
   useCallback,
+  useDeferredValue,
+  useEffect,
   useId,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -41,10 +41,12 @@ export function TargetPicker({
   currentRef?: FormulaRef
   onSelect: () => void
 }) {
-  const { t, i18n } = useTranslation(['page_optimize', 'sheet'])
+  const { t } = useTranslation(['page_optimize', 'sheet'])
   const { database } = useDatabaseContext()
   const { key } = useCharacterContext()!
-  const catalog = useCharCatalogRows(key, useZzzCalcContext())
+  const calc = useZzzCalcContext()
+  const catalog = useCharCatalogRows(key, calc)
+  const labelFor = useTargetOptionLabel(key, calc)
   const [category, setCategory] = useState('')
   const groups = useMemo(
     () =>
@@ -60,8 +62,9 @@ export function TargetPicker({
     () =>
       (group?.rows ?? groups.flatMap(({ rows }) => rows))
         .map(refFromJoinedRow)
-        .filter((ref) => !!ref),
-    [group, groups]
+        .filter((ref) => !!ref)
+        .map((ref) => ({ ref, label: labelFor(ref) })),
+    [group, groups, labelFor]
   )
 
   const id = useId()
@@ -69,39 +72,47 @@ export function TargetPicker({
   const list = useRef<HTMLDivElement>(null)
   const [query, setQuery] = useState('')
   const [cursor, setCursor] = useState<number>()
-  const [labels, setLabels] = useState<string[]>([])
-  // Sheet authors can supply rich, conditional titles. Search exactly the text
-  // the player sees, including translated hit parameters and live attributes.
-  useLayoutEffect(() => {
-    setLabels(
-      Array.from(list.current!.children, (option) =>
-        option.textContent.toLocaleLowerCase()
-      )
+  const normalizedQuery = query.trim().toLocaleLowerCase()
+  const search = useDeferredValue(normalizedQuery)
+  const [index, setIndex] = useState<{
+    options: typeof options
+    labels: string[]
+  }>()
+  // Authored titles can contain live, translated React elements. Read their
+  // text only when a search first needs it, while all options are present.
+  const labels = index?.options === options ? index.labels : undefined
+  const needsIndex = !!search && !labels
+  useEffect(() => {
+    if (!needsIndex || !list.current) return
+    setIndex({
+      options,
+      labels: Array.from(list.current.children, (node) =>
+        node.textContent.toLocaleLowerCase()
+      ),
+    })
+  }, [needsIndex, options])
+  const matches = useMemo(() => {
+    if (!search || !labels) return options
+    const terms = search.split(/\s+/)
+    return options.filter((_, i) =>
+      terms.every((term) => labels[i].includes(term))
     )
-  }, [options, i18n.language])
-  const { matches, visible } = useMemo(() => {
-    const terms = query.toLocaleLowerCase().trim().split(/\s+/)
-    const matches = options
-      .map((_, index) => index)
-      .filter((index) =>
-        terms.every((term) => !term || labels[index]?.includes(term))
-      )
-    return { matches, visible: new Set(matches) }
-  }, [labels, options, query])
+  }, [labels, options, search])
   const selected = useMemo(
-    () => options.findIndex((ref) => sameFormula(currentRef, ref)),
-    [currentRef, options]
+    () => matches.findIndex(({ ref }) => sameFormula(currentRef, ref)),
+    [currentRef, matches]
   )
   const active =
-    cursor !== undefined && visible.has(cursor)
-      ? cursor
-      : visible.has(selected)
-        ? selected
-        : matches[0]
+    cursor !== undefined && matches[cursor] ? cursor : Math.max(0, selected)
+  const activeOption = matches[active]
 
-  useLayoutEffect(() => {
-    list.current?.children[active]?.scrollIntoView?.({ block: 'nearest' })
-  }, [active, query, group])
+  useEffect(() => {
+    if (!activeOption || needsIndex) return
+    const frame = requestAnimationFrame(() => {
+      list.current?.children[active]?.scrollIntoView?.({ block: 'nearest' })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [active, activeOption, matches, needsIndex])
 
   const choose = useCallback(
     (ref: FormulaRef) => {
@@ -162,19 +173,23 @@ export function TargetPicker({
             setCursor(undefined)
           }}
           onKeyDown={(event) => {
-            if (event.nativeEvent.isComposing || active === undefined) return
+            if (
+              event.nativeEvent.isComposing ||
+              !activeOption ||
+              needsIndex ||
+              search !== normalizedQuery
+            )
+              return
             if (event.key === 'Enter') {
               event.preventDefault()
-              choose(options[active])
+              choose(activeOption.ref)
+            } else if (event.key === 'Home' || event.key === 'End') {
+              event.preventDefault()
+              setCursor(event.key === 'Home' ? 0 : matches.length - 1)
             } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
               event.preventDefault()
               const step = event.key === 'ArrowDown' ? 1 : -1
-              setCursor(
-                matches[
-                  (matches.indexOf(active) + step + matches.length) %
-                    matches.length
-                ]
-              )
+              setCursor((active + step + matches.length) % matches.length)
             }
           }}
           slotProps={{
@@ -201,8 +216,9 @@ export function TargetPicker({
               'aria-expanded': true,
               'aria-controls': id,
               'aria-autocomplete': 'list',
-              'aria-activedescendant':
-                active === undefined ? undefined : `${id}-${active}`,
+              'aria-activedescendant': !activeOption
+                ? undefined
+                : `${id}-${active}`,
             },
           }}
         />
@@ -222,14 +238,38 @@ export function TargetPicker({
         id={id}
         role="listbox"
         aria-label={t('target')}
-        sx={{ maxHeight: '40dvh', overflowY: 'auto' }}
+        sx={{
+          maxHeight: '40dvh',
+          overflowY: 'auto',
+          '& [role="option"]': {
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1,
+            minHeight: 44,
+            py: 1,
+            px: 2,
+            cursor: 'pointer',
+            overflowWrap: 'anywhere',
+            '&:hover': { bgcolor: 'action.hover' },
+            '&[data-active]': {
+              bgcolor: 'action.selected',
+              outline: '2px solid currentColor',
+              outlineOffset: -2,
+            },
+            '& > img + span': { typography: 'body2' },
+            '& small': {
+              display: 'block',
+              typography: 'caption',
+              color: 'text.secondary',
+            },
+          },
+        }}
       >
-        {options.map((ref, index) => (
+        {matches.map((option, index) => (
           <TargetOption
-            key={`${ref.sheet}:${ref.name}`}
+            key={`${option.ref.sheet}:${option.ref.name}`}
             id={`${id}-${index}`}
-            formulaRef={ref}
-            visible={visible.has(index)}
+            option={option}
             selected={selected === index}
             active={active === index}
             choose={choose}
@@ -240,41 +280,31 @@ export function TargetPicker({
   )
 }
 
-const optionSx = {
-  whiteSpace: 'normal',
-  minHeight: 44,
-  '&[hidden]': { display: 'none' },
-  '&.Mui-selected': { outline: '2px solid currentColor', outlineOffset: -2 },
-} as const
-
 const TargetOption = memo(function TargetOption({
   id,
-  formulaRef,
-  visible,
+  option,
   selected,
   active,
   choose,
 }: {
   id: string
-  formulaRef: FormulaRef
-  visible: boolean
+  option: { ref: FormulaRef; label: React.ReactNode }
   selected: boolean
   active: boolean
   choose: (ref: FormulaRef) => void
 }) {
   return (
-    <ListItemButton
+    // biome-ignore lint/a11y/useKeyWithClickEvents: The combobox owns focus and handles keyboard selection via aria-activedescendant.
+    <div
       id={id}
       role="option"
       tabIndex={-1}
-      hidden={!visible}
       aria-selected={selected}
-      selected={active}
+      data-active={active || undefined}
       onMouseDown={(event) => event.preventDefault()}
-      onClick={() => choose(formulaRef)}
-      sx={optionSx}
+      onClick={() => choose(option.ref)}
     >
-      <OptTargetSelectedLabel formulaRef={formulaRef} />
-    </ListItemButton>
+      {option.label}
+    </div>
   )
 })

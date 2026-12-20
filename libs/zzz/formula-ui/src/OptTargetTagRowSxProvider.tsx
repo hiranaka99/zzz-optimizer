@@ -1,22 +1,22 @@
-import type { TagRowSxFunc } from '@genshin-optimizer/game-opt/sheet-ui'
-import { TagRowSxContext } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { Tag } from '@genshin-optimizer/zzz/formula'
+import type { Tag } from '@genshin-optimizer/game-opt/engine'
+import { TagRowIdContext } from '@genshin-optimizer/game-opt/sheet-ui'
 import { isFormulaSheet, STAT_SHEET } from '@genshin-optimizer/zzz/formula'
+import { Box } from '@mui/material'
 import type { ReactNode } from 'react'
 import { useResolvedOptTarget } from './hooks'
 
 /** Inset ring so opt-target rows show on striped `FieldDisplayList` rows. */
-export const optTargetRowSx = {
+const optTargetRowSx = {
   boxShadow: '0px 0px 0px 2px rgba(0, 200, 0, 0.55) inset',
 } as const
 
-// Every dimension of a catalog field shares its sheet and name. Only the
-// scope attribute changes when the player chooses a different target.
-function getTagRowSx(tag: Tag) {
+// Every dimension of a catalog field shares its sheet and name. A single
+// selector on the workspace matches both catalog and mechanics rows.
+function getTagRowId(tag: Tag) {
   const sheet = tag.name ? tag.sheet : STAT_SHEET
   const name = tag.name || tag.q
   if (!name || !isFormulaSheet(sheet)) return undefined
-  return { [`[data-opt-target="${sheet}:${name}"] &`]: optTargetRowSx }
+  return `${sheet}:${name}`
 }
 
 export function OptTargetTagRowSxProvider({
@@ -27,8 +27,16 @@ export function OptTargetTagRowSxProvider({
   const { ref } = useResolvedOptTarget()
 
   return (
-    <TagRowSxContext.Provider value={getTagRowSx as TagRowSxFunc}>
-      <div data-opt-target={ref && `${ref.sheet}:${ref.name}`}>{children}</div>
-    </TagRowSxContext.Provider>
+    <TagRowIdContext.Provider value={getTagRowId}>
+      <Box
+        sx={
+          ref && {
+            [`& [data-tag-row="${ref.sheet}:${ref.name}"]`]: optTargetRowSx,
+          }
+        }
+      >
+        {children}
+      </Box>
+    </TagRowIdContext.Provider>
   )
 }

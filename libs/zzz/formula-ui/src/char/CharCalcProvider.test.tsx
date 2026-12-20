@@ -1,7 +1,9 @@
 import { SandboxStorage } from '@genshin-optimizer/common/database'
 import { valueString } from '@genshin-optimizer/common/util'
+import type { Calculator } from '@genshin-optimizer/game-opt/engine'
 import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
 import {
+  ConditionalsDisplay,
   ConditionalValuesContext,
   DocumentDisplay,
   SetConditionalContext,
@@ -1315,17 +1317,60 @@ it('shares live catalog rows across consumers only for the same calculator and a
   expect(second.result.current === stats).toBe(false)
 })
 
+it('keeps Mindscape labels stable through unrelated toggles and refreshes them on an Agent edit', async () => {
+  await loadTeamSheets(['Anby'], [])
+  const { database, wrapper } = setup()
+  const label = vi.fn(
+    (calc: Calculator) =>
+      `Mindscape ${calc.withTag({ src: 'Anby' }).compute(own.char.mindscape).val}`
+  )
+  const view = render(
+    <ThemeProvider theme={theme}>
+      <SrcDstDisplayContext.Provider
+        value={{ srcDisplay: { Anby: 'Anby' }, dstDisplay: { Anby: 'Anby' } }}
+      >
+        <ConditionalsDisplay
+          conditional={{
+            metadata: { type: 'bool', sheet: 'Anby', name: 'test' },
+            label,
+          }}
+        />
+      </SrcDstDisplayContext.Provider>
+    </ThemeProvider>,
+    { wrapper }
+  )
+  expect(view.getByRole('button', { name: 'Mindscape 0' })).toBeTruthy()
+  label.mockClear()
+  act(() => {
+    database.teams.setFrameConditional(
+      'Anby',
+      0,
+      'enemy',
+      'isStunned',
+      'Anby',
+      null,
+      1
+    )
+  })
+  expect(label).not.toHaveBeenCalled()
+  act(() => {
+    database.chars.set('Anby', { mindscape: 2 })
+  })
+  expect(view.getByRole('button', { name: 'Mindscape 2' })).toBeTruthy()
+})
+
 it('reuses teammate documents until the available buffs change', async () => {
   await loadTeamSheets(['Anby', 'Sunna'], [])
   const { database, wrapper: Equipped } = setup()
   database.chars.getOrCreate('Sunna')
   database.teams.setTeammate('Anby', 'Sunna', 0)
+  const sets = {}
   const { result } = renderHook(
     () =>
       useTeammateBuffDisplayData({
         teammateKey: 'Sunna',
         mindscape: useCharacter('Sunna')!.mindscape,
-        sets: {},
+        sets,
         wengine: undefined,
       }),
     {
@@ -1341,7 +1386,20 @@ it('reuses teammate documents until the available buffs change', async () => {
     }
   )
   const original = result.current.kitDocuments
+  const listings = result.current.listingOnlyReads
   expect(original.length).toBeGreaterThan(0)
+  act(() => {
+    database.teams.setFrameConditional(
+      'Anby',
+      0,
+      'enemy',
+      'isStunned',
+      'Anby',
+      null,
+      1
+    )
+  })
+  expect(result.current.listingOnlyReads).toBe(listings)
   act(() => {
     database.teams.set('Anby', { enemyDef: 712 })
   })

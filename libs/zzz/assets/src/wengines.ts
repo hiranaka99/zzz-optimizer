@@ -3,6 +3,8 @@ import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import phases from './common/phases'
 import wengines from './gen/wengines'
 
+export { wengineThumbnail } from './wengineThumbnails.mjs'
+
 export type WenginePhaseKey =
   | 'p1'
   | 'p2'

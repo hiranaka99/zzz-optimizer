@@ -4,7 +4,7 @@ import { critModeKeys, getTeamFrame0 } from '@genshin-optimizer/zzz/db'
 import {
   useCharacterContext,
   useDatabaseContext,
-  useTeam,
+  useTeamSlice,
 } from '@genshin-optimizer/zzz/db-ui'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { Box, MenuItem } from '@mui/material'
@@ -19,8 +19,10 @@ const modeMap: Record<critModeKey, string> = {
 export function CritModeSelector() {
   const { database } = useDatabaseContext()
   const character = useCharacterContext()!
-  const team = useTeam(character.key)!
-  const { critMode } = getTeamFrame0(team)
+  const critMode = useTeamSlice(
+    character.key,
+    (team) => getTeamFrame0(team).critMode
+  )!
   return (
     <DropdownButton
       title={

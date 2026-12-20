@@ -238,7 +238,7 @@ function DataCard({ index, summary }: { index: number; summary: SlotSummary }) {
         )}
         {locked && (
           <Typography variant="body2" sx={{ mb: 1 }}>
-            {t('liveImport.lockedInventory')}
+            {t('ui:liveImport.lockedInventory')}
           </Typography>
         )}
         <Box

@@ -12,17 +12,22 @@ export type ScanningData = {
 const maxProcessingCount = 3,
   maxProcessedCount = 16
 
+type ScanJob = { upload: boolean; result?: Processed }
+
 export class ScanningQueue {
   private processor = new Preprocessor()
   debug = false
   private linesFromImage: Recognize
   private batch = new AbortController()
+  get signal() {
+    return this.batch.signal
+  }
   constructor(linesFromImage: Recognize) {
     this.linesFromImage = linesFromImage
   }
   private processed = [] as Processed[]
   private outstanding = [] as Outstanding[]
-  private scanning: { result?: Processed }[] = []
+  private scanning: ScanJob[] = []
   callback = (() => {}) as (data: ScanningData) => void
 
   addFiles(files: Outstanding[]) {
@@ -36,13 +41,13 @@ export class ScanningQueue {
       this.outstanding.length
     )
     for (const entry of this.outstanding.splice(0, numProcessing)) {
-      const job = {}
+      const job = { upload: 'f' in entry }
       this.scanning.push(job)
       void this.scan(entry, job)
     }
     this.callCB()
   }
-  private async scan(entry: Outstanding, job: { result?: Processed }) {
+  private async scan(entry: Outstanding, job: ScanJob) {
     const result = await processEntry(
       entry,
       this.linesFromImage,
@@ -76,6 +81,15 @@ export class ScanningQueue {
   }
   get isScanning() {
     return this.scanning.length > 0
+  }
+  // Capture enqueues one frame only when the queue is empty. A backlog
+  // therefore belongs to a file upload and must survive Stop Capture.
+  get hasUploads() {
+    return (
+      this.outstanding.length > 0 ||
+      this.processed.length > 0 ||
+      this.scanning.some((job) => job.upload)
+    )
   }
   clearQueue() {
     this.batch.abort()

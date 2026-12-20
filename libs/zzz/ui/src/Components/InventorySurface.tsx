@@ -57,13 +57,15 @@ export function InventorySurface({
       onPointerOver={(event) => {
         const button = trigger(event.target)
         if (!button || button === trigger(event.relatedTarget)) return
-        if (button.dataset.openOnClick && event.pointerType === 'touch') return
+        if (button.dataset['openOnClick'] && event.pointerType === 'touch')
+          return
         show(button)
       }}
       onPointerOut={(event) => {
         const button = trigger(event.target)
         if (!button || button === trigger(event.relatedTarget)) return
-        if (button.dataset.openOnClick && event.pointerType === 'touch') return
+        if (button.dataset['openOnClick'] && event.pointerType === 'touch')
+          return
         window.clearTimeout(timer.current)
         if (button === anchor) timer.current = window.setTimeout(dismiss, 150)
       }}
@@ -77,7 +79,7 @@ export function InventorySurface({
       onClick={(event) => {
         const button = trigger(event.target)
         if (!button) return
-        const openOnClick = button.dataset.openOnClick
+        const openOnClick = button.dataset['openOnClick']
         if (openOnClick) button.focus({ preventScroll: true })
         dismiss()
         if (anchor !== button && (openOnClick || event.detail === 0))
@@ -93,7 +95,7 @@ export function InventorySurface({
           id={id}
           open
           placement="top"
-          title={<Content id={anchor.dataset.inventoryTooltip!} />}
+          title={<Content id={anchor.dataset['inventoryTooltip']!} />}
           anchorEl={anchor}
           onClose={dismiss}
           onContentEnter={() => window.clearTimeout(timer.current)}

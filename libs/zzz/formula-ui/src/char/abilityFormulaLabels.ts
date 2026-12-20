@@ -53,7 +53,10 @@ function abilityDisplayNameNode(
 }
 
 /** Ability name, optional hit param, and skill for formula tags. */
-export function abilityLabelParts(tag: Tag):
+export function abilityLabelParts(
+  tag: Tag,
+  plainName = false
+):
   | {
       skill: SkillKey
       name: ReactNode
@@ -65,7 +68,9 @@ export function abilityLabelParts(tag: Tag):
   if (!ability || !charKey) return undefined
   return {
     skill: ability.skill,
-    name: abilityDisplayNameNode(charKey, ability),
+    name: plainName
+      ? abilityNameString(charKey, ability)
+      : abilityDisplayNameNode(charKey, ability),
     hitLabel: hitParamString(charKey, ability),
   }
 }
