@@ -2,6 +2,7 @@ import type {
   NumTagFree,
   PruneCache,
   Range,
+  SetBudget,
 } from '@genshin-optimizer/pando/engine'
 import type { BuildResult, Candidate, Progress } from './common.js'
 import { buildOrder, minKeep } from './common.js'
@@ -15,6 +16,7 @@ import { type Evaluator, evaluate } from './evaluation.js'
 import { splitSubwork } from './split.js'
 
 export interface WorkerConfig {
+  setBudget?: SetBudget | undefined
   slotLists?: number[][][]
   preserveArithmetic?: boolean
   nodes: NumTagFree[]
@@ -26,12 +28,13 @@ export interface WorkerConfig {
 type WorkMetadata = Omit<QueuedWork, 'ids'>
 
 function metadata({
+  different,
   graphId,
   originalRanges,
   upperBound,
   count,
 }: WorkMetadata): WorkMetadata {
-  return { graphId, originalRanges, upperBound, count }
+  return { graphId, originalRanges, upperBound, count, different }
 }
 
 export type Subwork = WorkMetadata & {
@@ -42,6 +45,7 @@ export type Subwork = WorkMetadata & {
 }
 
 export class Worker {
+  readonly setBudget: SetBudget | undefined
   readonly preserveArithmetic: boolean
   nodes: NumTagFree[]
   minimum: number[]
@@ -67,6 +71,7 @@ export class Worker {
   }
 
   constructor(cfg: WorkerConfig) {
+    this.setBudget = cfg.setBudget
     this.slotLists = cfg.slotLists
     this.preserveArithmetic = cfg.preserveArithmetic ?? false
     this.order = buildOrder(cfg.candidates)
@@ -207,7 +212,9 @@ export class Worker {
       topN,
       this.minimum[0],
       this.evaluators,
-      subwork.ranges
+      subwork.ranges,
+      this.setBudget,
+      subwork.different
     )
     progress.computed += count - skipped
     progress.skipped += skipped

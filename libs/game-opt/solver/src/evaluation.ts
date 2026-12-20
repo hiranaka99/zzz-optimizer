@@ -5,10 +5,17 @@ import {
   integerIndex,
   type NumTagFree,
   type Range,
+  type SetBudget,
+  setIndicator,
   traverse,
 } from '@genshin-optimizer/pando/engine'
 import { compileBound, signKey, tableSign } from './branchBounds.js'
-import { buildCount, type Candidate } from './common.js'
+import {
+  buildCount,
+  type Candidate,
+  type Different,
+  eligibleCount,
+} from './common.js'
 import { interpret } from './interpret.js'
 import { priorities } from './priority.js'
 
@@ -29,13 +36,24 @@ export function evaluate(
   topN: number,
   threshold: number,
   cache: Map<string, Evaluator>,
-  ranges?: Record<string, Range>[]
+  ranges?: Record<string, Range>[],
+  setBudget?: SetBudget,
+  different?: Different
 ) {
   const count = buildCount(candidates)
   if (count <= tinyGroupLimit)
-    return interpret(nodes, minimum, candidates, topN, threshold)
+    return interpret(nodes, minimum, candidates, topN, threshold, different)
 
-  const prepared = prepare(nodes, minimum, candidates, topN, count, ranges)
+  const prepared = prepare(
+    nodes,
+    minimum,
+    candidates,
+    topN,
+    count,
+    ranges,
+    setBudget,
+    different
+  )
   const { key, input } = prepared
   let run = cache.get(key)
   if (run)
@@ -54,7 +72,9 @@ function prepare(
   candidates: Candidate[][],
   topN: number,
   count: number,
-  ranges?: Record<string, Range>[]
+  ranges?: Record<string, Range>[],
+  setBudget?: SetBudget,
+  different?: Different
 ) {
   const columns: Float64Array[] = []
   const minima: number[] = []
@@ -167,7 +187,7 @@ function prepare(
   // A postorder encoding keeps shared edges (including distinct equal
   // constants) and the exact output order. Include all value-dependent
   // decisions made by compileBound, but never embed the actual inputs.
-  const shape: unknown[] = [checkBounds, order]
+  const shape: unknown[] = [checkBounds, order, different]
   traverse(roots, (node, visit) => {
     node.x.forEach(visit)
     node.br.forEach(visit)
@@ -215,6 +235,10 @@ function prepare(
         const [yes, no] = node.x
         if (hasBounds && yes.op === 'const' && no.op === 'const')
           detail = [yes.ex >= no.ex, yes.ex < no.ex]
+        if (hasBounds && setBudget) {
+          const gate = setIndicator(node, 'q', setBudget)
+          if (gate) detail = [detail, gate.pieces, pack(gate.key).shape]
+        }
         break
       }
       case 'custom':
@@ -225,6 +249,12 @@ function prepare(
   shape.push(roots.map(id))
   const key = JSON.stringify(shape)
   const input = {
+    categories: different?.map((slot) =>
+      choices[slot].map((i) => candidates[slot][i]['$set'])
+    ),
+    legal: different
+      ? eligibleCount(candidates, different, (c) => c['$set'])
+      : count,
     nodes,
     candidates,
     ranks,
@@ -239,6 +269,8 @@ function prepare(
   }
   return {
     key,
+    different,
+    setBudget,
     input,
     order,
     depthOf,
@@ -255,6 +287,8 @@ function prepare(
 }
 
 function compileEvaluator({
+  different,
+  setBudget,
   input: { candidates, columns, minima, maxima, tables, minimum },
   order,
   depthOf,
@@ -348,7 +382,14 @@ function compileEvaluator({
   })
   if (expanded > 4096)
     return ({ nodes, minimum, candidates, topN }, threshold) =>
-      interpret(nodes, Array.from(minimum), candidates, topN, threshold)
+      interpret(
+        nodes,
+        Array.from(minimum),
+        candidates,
+        topN,
+        threshold,
+        different
+      )
   let preamble = ''
   let objective = ''
   const { str, names } = executionStr(
@@ -386,6 +427,7 @@ function compileEvaluator({
     !checkBounds.some((check, depth) => check && depth < depths.get(node)!)
       ? undefined
       : compileBound(node, `bound${i}`, {
+          setBudget,
           constant: (node) => names.get(node)!,
           table: (node) =>
             `t${node.op === 'lookup' ? indexed.get(node) : bindings.get(node)}`,
@@ -474,6 +516,15 @@ function compileEvaluator({
       ? `if(${checks.join('||')}){skipped+=suffix[${i}];continue;}`
       : ''
   })
+  if (different) {
+    // A skipped prefix can include both legal and equal-set pairs. Count
+    // surviving leaves and subtract from the exact legal total instead.
+    const [a, b] = different
+    const depth = Math.max(depthOf[a], depthOf[b])
+    guards[depth] =
+      `if(input.categories[0][i${a}]===input.categories[1][i${b}])continue;` +
+      guards[depth]
+  }
   const loops = order.map(
     (slot, i) =>
       `for(let i${slot}=0;i${slot}<candidates[${slot}].length;++i${slot}){${prefixes[i]}${declarations[i]}${guards[i]}`
@@ -489,7 +540,9 @@ const ${str}
 const [${columns.map((_, i) => `c${i}`)}]=columns
 const scores=new Float64Array(topN),indices=new Uint32Array(topN)
 let failed=0,skipped=0,size=0
+${different ? 'let computed=0;' : ''}
 ${loops.join('')}
+  ${different ? '++computed;' : ''}
   if(${constraints.join('||') || 'false'}){failed+=1;continue}
   ${objective}
   const value=${names.get(nodes[0])}
@@ -507,6 +560,7 @@ ${loops.join('')}
   if(size<topN)++size
   if(size===topN)m=scores[size-1]
 ${'}'.repeat(candidates.length)}
+${different ? 'skipped=input.legal-computed;' : ''}
 return{failed,skipped,results:Array.from({length:size},(_,i)=>{
   let index=indices[i]
   const ids=[]

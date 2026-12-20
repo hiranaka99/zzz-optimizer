@@ -36,9 +36,14 @@ export function buildOrder<ID>(candidates: { id: ID }[][]) {
   }
   return { ranks, compare, restore }
 }
+export type Different = [number, number]
 /** Eligible IDs in candidate slot order. Groups may share slot lists. */
-export type CandidateGroup<ID> = readonly (readonly ID[])[]
+export type CandidateGroup<ID> = readonly (readonly ID[])[] & {
+  /** Two off-slots whose set IDs must differ. */
+  different?: Different
+}
 export interface Work<ID = Candidate['id']> {
+  different?: Different | undefined
   /** Optional graph shared by groups with the same specialization. */
   nodes?: NumTagFree[]
   /** Shared per-bucket ranges before dominance, for choosing affine columns. */
@@ -58,4 +63,26 @@ export interface Progress {
 
 export function buildCount<V>(candidates: readonly (readonly V[])[]): number {
   return candidates.reduce((num, cnds) => num * cnds.length, 1)
+}
+
+/** Count only legal pairs, without enumerating their Cartesian product. */
+export function eligibleCount<T>(
+  slots: readonly (readonly T[])[],
+  different: Different | undefined,
+  category: (item: T, slot: number) => number
+) {
+  if (!different) return buildCount(slots)
+  const [a, b] = different
+  const counts = new Map<number, number>()
+  for (const item of slots[a]) {
+    const key = category(item, a)
+    counts.set(key, (counts.get(key) ?? 0) + 1)
+  }
+  let pairs = 0
+  for (const item of slots[b])
+    pairs += slots[a].length - (counts.get(category(item, b)) ?? 0)
+  return slots.reduce(
+    (n, slot, i) => (i === a || i === b ? n : n * slot.length),
+    pairs
+  )
 }

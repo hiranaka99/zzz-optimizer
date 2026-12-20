@@ -1,8 +1,12 @@
-import type { Candidate, NumTagFree } from '@genshin-optimizer/pando/engine'
+import type {
+  Candidate,
+  NumTagFree,
+  SetBudget,
+} from '@genshin-optimizer/pando/engine'
 import { prune } from '@genshin-optimizer/pando/engine'
 import type { BuildResult, CandidateGroup, Progress, Work } from './common.js'
 import { buildCount, buildOrder, minKeep } from './common.js'
-import { prepareDispatch, type DispatchWork } from './dispatch.js'
+import { type DispatchWork, prepareDispatch } from './dispatch.js'
 import { prepareGroups } from './grouped.js'
 import type { Command, Response } from './workerHandle.js'
 import { acquireWorker, releaseWorker } from './workerPool.js'
@@ -24,6 +28,29 @@ export interface SolverConfig<ID> {
   firstSlotGroups?: readonly (readonly ID[])[]
   /** Reads to specialize using their group ranges. */
   groupReadKeys?: readonly string[]
+  /** One-hot set indicators contributed by at most six slots. */
+  setBudget?: SetBudget
+  /** Set IDs for filters containing a pair of distinct off-slots. */
+  setIds?: ReadonlyMap<ID, number>
+}
+
+function validBudget<ID>(candidates: Candidate<ID>[][], { keys }: SetBudget) {
+  if (keys.includes('id')) return false
+  let contributing = 0
+  for (const slot of candidates) {
+    let active = false
+    for (const c of slot) {
+      let seen = false
+      for (const key of keys) {
+        const n = c[key] ?? 0
+        if (n === 0) continue
+        if (n !== 1 || seen) return false
+        active = seen = true
+      }
+    }
+    if (active && ++contributing > 6) return false
+  }
+  return true
 }
 
 type WorkerInfo = {
@@ -72,6 +99,10 @@ export class Solver<ID extends string | number> {
     const { topN, numWorkers, setProgress } = cfg
     if (!Number.isSafeInteger(numWorkers) || numWorkers < 1)
       throw new RangeError('Worker count must be a positive integer')
+    if (cfg.setBudget && !validBudget(cfg.candidates, cfg.setBudget)) {
+      cfg = { ...cfg }
+      delete cfg.setBudget
+    }
 
     const preserveArithmetic = !!(cfg.firstSlotGroups || cfg.partitionedFilter)
     const {
@@ -184,6 +215,7 @@ export class Solver<ID extends string | number> {
           slotLists,
           topN,
           preserveArithmetic,
+          setBudget: cfg.setBudget,
         })
       }
     } catch (e) {
@@ -372,7 +404,16 @@ function prepareUnrestricted<ID>(
     nodes,
     minimum,
     candidates: pruned,
-  } = prune(cfg.nodes, cfg.candidates, 'q', cfg.minimum, cfg.topN, order.ranks)
+  } = prune(
+    cfg.nodes,
+    cfg.candidates,
+    'q',
+    cfg.minimum,
+    cfg.topN,
+    order.ranks,
+    false,
+    cfg.setBudget ? { cache: new WeakMap(), keepKeys: true } : undefined
+  )
   // Workers derive their own tie ranks from the initialization payload.
   const candidates = order.restore(pruned)
   const ids = candidates.map((slot) => slot.map((c) => c.id))

@@ -50,6 +50,7 @@ export function prepareDispatch<ID>(
     for (const work of works) {
       const ids = work.ids.map((list, i) => register(list, i, !deferredLists))
       const item: QueuedWork = {
+        different: work.different,
         ids,
         count: work.count,
         upperBound: work.upperBound,
@@ -79,7 +80,14 @@ export function prepareDispatch<ID>(
 
 /** Split a Cartesian product without enumerating builds or copying other slots. */
 export function partition(work: QueuedWork, parts: number, out: QueuedWork[]) {
-  if (parts <= 1 || work.count <= 1) {
+  if (
+    parts <= 1 ||
+    work.count <= 1 ||
+    (work.different &&
+      work.ids.every(
+        (list, i) => list.length <= 1 || work.different!.includes(i)
+      ))
+  ) {
     out.push(work)
     return
   }
@@ -96,8 +104,13 @@ export function splitProduct(
   round = Math.round
 ) {
   const { ids } = work
+  // Splitting either guarded slot would change the legal count per
+  // choice. Leave those cuts to splitSubwork which has the set IDs.
   const slot = ids.reduce(
-    (best, choices, i) => (choices.length > ids[best].length ? i : best),
+    (best, choices, i) =>
+      !work.different?.includes(i) && choices.length > ids[best].length
+        ? i
+        : best,
     0
   )
   const choices = ids[slot]

@@ -5,7 +5,13 @@ import {
   prepareGroupedGraph,
   type Range,
 } from '@genshin-optimizer/pando/engine'
-import { buildCount, type CandidateGroup, type Work } from './common.js'
+import {
+  type CandidateGroup,
+  type Different,
+  eligibleCount,
+  type Work,
+} from './common.js'
+import { productBound } from './productBound.js'
 import type { SolverConfig } from './solver.js'
 
 export type DeferredGroup<ID> = {
@@ -34,19 +40,33 @@ export function prepareGroups<ID extends string | number>(
     ? normalizeGroupedInputs(cfg.nodes, cfg.candidates, 'q', minimum)
     : cfg
   // Many partitions share the exact same ID list for a given slot and set.
-  const slots = normalized.candidates.map((slot) => ({
-    byId: new Map(slot.map((c) => [c.id, c])),
-    buckets: new Map<readonly ID[], Bucket<ID>>(),
-    eligible: new Set<ID>(),
-  }))
+  const slots = normalized.candidates.map((input, i) => {
+    const slot =
+      cfg.setIds && i
+        ? input.map(
+            (c) => ({ ...c, $set: cfg.setIds!.get(c.id)! }) as Candidate<ID>
+          )
+        : input
+    return {
+      slot,
+      byId: new Map(slot.map((c) => [c.id, c])),
+      buckets: new Map<readonly ID[], Bucket<ID>>(),
+      eligible: new Set<ID>(),
+    }
+  })
+  const category = (id: ID) => cfg.setIds!.get(id)!
   let total = 0
-  const products: Bucket<ID>[][] = []
+  const products: { group: Bucket<ID>[]; different: Different | undefined }[] =
+    []
   for (const ids of groups) {
     if (ids.length !== slots.length || ids.some((list) => !list.length))
       continue
-    total += buildCount(ids)
-    products.push(
-      ids.map((list, i) => {
+    const count = eligibleCount(ids, ids.different, category)
+    if (!count) continue
+    total += count
+    products.push({
+      different: ids.different,
+      group: ids.map((list, i) => {
         const { byId, buckets, eligible } = slots[i]
         const cached = buckets.get(list)
         if (cached) return cached
@@ -57,10 +77,10 @@ export function prepareGroups<ID extends string | number>(
         const bucket = { items, ids: list, ranges: computeCndRanges(items) }
         buckets.set(list, bucket)
         return bucket
-      })
-    )
+      }),
+    })
   }
-  const union = normalized.candidates.map((slot, i) =>
+  const union = slots.map(({ slot }, i) =>
     slot.filter((c) => slots[i].eligible.has(c.id))
   )
   const global = prepareGroupedGraph(
@@ -68,7 +88,9 @@ export function prepareGroups<ID extends string | number>(
     union,
     'q',
     minimum,
-    cfg.groupReadKeys
+    cfg.groupReadKeys,
+    undefined,
+    cfg.setBudget
   )
   const { nodes, feasible: candidates } = global
   const canReaffine =
@@ -99,21 +121,41 @@ export function prepareGroups<ID extends string | number>(
   function expand(
     plan: ReturnType<typeof global.forPartition>,
     cutoff: number,
-    first?: readonly ID[]
+    first?: readonly ID[],
+    ceiling = Number.POSITIVE_INFINITY
   ) {
     const works: (Work<ID> & { upperBound: number })[] = []
-    for (const group of products) {
+    const bounds = new Map<object, ReturnType<typeof productBound>>()
+    for (const { group, different } of products) {
       if (group.some((bucket) => !bucket.ids.length)) continue
       const slotRanges = group.map((bucket) => bucket.ranges)
       if (first) slotRanges[0] = plan.ranges[0]
-      const graph = plan.forGroup(slotRanges)
-      const upperBound = graph.upperBound(slotRanges)
+      const graph = plan.forGroup(slotRanges, different)
+      if (!bounds.has(graph))
+        bounds.set(graph, productBound(graph.nodes[0], plan.ranges))
+      const product = bounds.get(graph)
+      let upperBound = graph.upperBound(
+        slotRanges,
+        canReaffine ? product?.slack : 0
+      )
       if (upperBound === undefined || upperBound < cutoff) continue
+      upperBound = Math.min(
+        upperBound,
+        ceiling,
+        product?.(group) ?? Number.POSITIVE_INFINITY
+      )
+      if (upperBound < cutoff) continue
       // The same bucket can lose a different subset under a different bonus.
       // Track its union of survivors for the initial worker inventory.
       let restore = false
       const ids = group.map((bucket, i) => {
         if (first && !i) return first
+        if (different?.includes(i)) {
+          // A stronger replacement may conflict with the other off-slot.
+          // Keep the entire list here and in the worker's dominance pass.
+          if (!first) for (const id of bucket.ids) slots[i].eligible.add(id)
+          return bucket.ids
+        }
         if (bucket.restoreArithmetic) restore = true
         if (bucket.items.length <= cfg.topN) return bucket.ids
         const pruneSlot = graph.pruneSlot
@@ -134,9 +176,12 @@ export function prepareGroups<ID extends string | number>(
         if (kept !== bucket.ids) restore = true
         return kept
       })
+      const count = eligibleCount(ids, different, category)
+      if (!count) continue
       const work: Work<ID> & { upperBound: number } = {
+        different,
         ids,
-        count: buildCount(ids),
+        count,
         upperBound,
       }
       if (first || graph.nodes !== nodes) work.nodes = graph.nodes
@@ -167,8 +212,13 @@ export function prepareGroups<ID extends string | number>(
     if (list.length !== unassigned.size || new Set(list).size !== list.length)
       throw new RangeError('Each filter group must admit the full first slot')
   const perChoice = products.reduce(
-    (sum, group) =>
-      sum + group.slice(1).reduce((n, bucket) => n * bucket.ids.length, 1),
+    (sum, { group, different }) =>
+      sum +
+      eligibleCount(
+        group.map((b, i) => (i ? b.ids : b.ids.slice(0, 1))),
+        different,
+        category
+      ),
     0
   )
   const available = new Set(candidates[0].map((c) => c.id))
@@ -181,13 +231,21 @@ export function prepareGroups<ID extends string | number>(
     firstLists.push(first)
     const ranges = global.ranges.slice()
     ranges[0] = computeCndRanges(first.map((id) => slots[0].byId.get(id)!))
-    const upperBound = global.upperBound(ranges)
+    let upperBound = global.upperBound(ranges)
     if (upperBound === undefined) continue
+    const plan = global.forPartition(ranges)
+    const projection = productBound(plan.objective, ranges, cfg.setBudget)
+    if (projection) {
+      const buckets = candidates.map((items) => ({ items }))
+      buckets[0] = { items: first.map((id) => slots[0].byId.get(id)!) }
+      upperBound = Math.min(upperBound, projection(buckets))
+    }
+    if (upperBound < minimum[0]) continue
     deferred.push({
       count: perChoice * first.length,
       upperBound,
       expand(cutoff) {
-        return expand(global.forPartition(ranges), cutoff, first)
+        return expand(plan, cutoff, first, upperBound)
       },
     })
   }

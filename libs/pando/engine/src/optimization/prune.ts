@@ -80,11 +80,23 @@ export function prune<I extends OP, ID>(
   preserveArithmetic = false,
   reuse?: {
     cache: PruneCache<ID>
+    keepKeys?: boolean
+    preserveSlots?: readonly number[] | undefined
     ranges?: CndRanges | undefined
     originalRanges?: CndRanges | undefined
   }
 ): PruneResult<I, ID> {
-  const state = new State(nodes, minimum, candidates, dynTagCat)
+  // The live cutoff must not turn a varying multiplier into a constant
+  // before affine columns have been chosen. That can change the last bit
+  // of a score, depending on which worker finished a previous group first.
+  const deferCutoff =
+    !preserveArithmetic && reuse && minimum[0] > Number.NEGATIVE_INFINITY
+  const state = new State(
+    nodes,
+    deferCutoff ? [Number.NEGATIVE_INFINITY, ...minimum.slice(1)] : minimum,
+    candidates,
+    dynTagCat
+  )
   const cache: PruneCache<ID> = reuse?.cache ?? new WeakMap()
   if (candidates.some((slot) => !slot.length)) return state.reject()
   if (reuse?.originalRanges && !preserveArithmetic) {
@@ -92,7 +104,7 @@ export function prune<I extends OP, ID>(
     // multipliers as the unpruned group before folding that read to a scalar.
     state.cndRanges = reuse.originalRanges
     pruneBranches(state)
-    reaffine(state, false, reuse.cache)
+    reaffine(state, !!reuse.keepKeys, reuse.cache)
   }
   if (reuse && state.candidates === candidates)
     state.cndRanges =
@@ -105,10 +117,14 @@ export function prune<I extends OP, ID>(
     if (state.infeasible()) return state.reject()
     pruneBranches(state)
     if (!pruneRange(state, 1)) return state
-    if (!preserveArithmetic) reaffine(state, false, reuse?.cache)
-    pruneBottom(state, topN, ranks, cache)
+    if (!preserveArithmetic) reaffine(state, !!reuse?.keepKeys, reuse?.cache)
+    pruneBottom(state, topN, ranks, cache, reuse?.preserveSlots)
   }
   if (!preserveArithmetic) state.simplify()
+  if (deferCutoff) {
+    state.minimum[0] = minimum[0]
+    pruneRange(state, 1)
+  }
   return state
 }
 
@@ -612,14 +628,15 @@ export function pruneBottom<ID>(
   state: State<OP, ID>,
   topN: number,
   ranks?: ReadonlyMap<ID, number>[],
-  cache?: PruneCache<ID>
+  cache?: PruneCache<ID>,
+  preserveSlots?: readonly number[]
 ) {
   if (state.candidates.every((slot) => slot.length <= topN)) return
   const { monotonicities } = state
   let pruneSlot: ReturnType<typeof dominance<ID>> | undefined
   const ranges = [...state.cndRanges]
   const candidates = state.candidates.map((slot, i) => {
-    if (slot.length <= topN) return slot
+    if (slot.length <= topN || preserveSlots?.includes(i)) return slot
     const previous = cache?.get(slot)
     if (
       previous?.monotonicities &&
