@@ -34,6 +34,19 @@ The browser measured these cumulative JavaScript bytes from a cold start through
 
 Moving saved-target validation and combat tables out of startup increases the additional load on navigation. Characters requested 353,565 more bytes after Home, up from 195,178. Optimize requested 1,153,199, up from 789,807. Clean startup rewrote zero unchanged discs. The backup check restored 8,500 discs from a 2,341,269-byte export.
 
+At `d17a9821d`, the populated database benchmark ran in baseline, updated, updated, baseline order with four saved inventories of 2,000 discs each. Each number below is a median of seven mounts after two warm-ups.
+
+| Operation (ms) | Baseline runs | Updated runs |
+| --- | ---: | ---: |
+| Synchronous mount | 7.34, 7.20 | 7.28, 6.99 |
+| Flush an unchanged backup | 3.18, 4.06 | 0.01, <0.01 |
+
+Mount times were close. Skipping the backup comparison for clean data made the largest difference. This fixture measures a clean flush separately from mounting and does not time the compression of an edited inventory.
+
+### Inventory
+
+The 2,000-disc browser fixture at `f26e4668a` spent 3,216 ms on main-thread tasks during the first scroll and 3,045 ms during the repeat, down from 4,711 and 4,930 ms. The filter drawer opened in 33 ms and the disc editor in 40 ms, down from 41 and 55 ms. In a separate 500-W-Engine inventory, the first editor appeared in 8 ms, down from 14 ms. These are single runs. Use the commands below for repeated measurements.
+
 ### Scanner
 
 The [scanner profiler](../libs/zzz/disc-scanner/README.md) at `47d8793c7` matched all four baseline pixel hashes and OCR box counts. Time to first preview changed from 425.7 to 271.7 ms on upload and from 441.1 to 270.4 ms on simulated capture. Neither worker path encoded PNGs on the main thread. The capture fixture uses a canvas stream, so these numbers exclude live desktop sharing.
