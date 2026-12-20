@@ -132,7 +132,7 @@ test('rejects overlapping first-slot groups before dispatch can duplicate builds
   ).toThrow(/partition/)
 })
 
-test('fixed set bonuses keep the original per-slot rounding of grouped scores', async () => {
+test.each([1, 6])('fixed set bonuses keep the original per-slot rounding of grouped scores for top %i', async (topN) => {
   const messages = captureWorkerMessages()
   const solver = new Solver({
     nodes: [
@@ -157,7 +157,7 @@ test('fixed set bonuses keep the original per-slot rounding of grouped scores', 
       [[2], [3, 4]],
     ],
     groupReadKeys: ['set'],
-    topN: 6,
+    topN,
     numWorkers: 1,
     setProgress: vi.fn(),
   })

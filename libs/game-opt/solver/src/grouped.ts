@@ -32,6 +32,7 @@ export function prepareGroups<ID extends string | number>(
       items: Candidate<ID>[]
       ids: readonly ID[]
       ranges: Record<string, Range>
+      original?: Record<string, Range>
     }>(),
     eligible: new Set<ID>(),
   }))
@@ -71,6 +72,7 @@ export function prepareGroups<ID extends string | number>(
         const kept = global.pruneSlot(bucket.items, bucket.ranges, cfg.topN, ranks)
         if (kept !== bucket.items) {
           bucket.ids = kept.map((c) => c.id)
+          if (!preserveArithmetic) bucket.original = bucket.ranges
           bucket.ranges = computeCndRanges(kept)
         }
       }
@@ -86,8 +88,11 @@ export function prepareGroups<ID extends string | number>(
     for (const group of products) {
       const slotRanges = group.map((bucket) => bucket.ranges)
       if (first) slotRanges[0] = plan.ranges[0]
-      const graph = plan.forGroup(slotRanges)
-      const upperBound = graph.upperBound(slotRanges)
+      const originalRanges = group.some((bucket) => bucket.original)
+        ? group.map((bucket) => bucket.original ?? bucket.ranges)
+        : undefined
+      const graph = plan.forGroup(originalRanges ?? slotRanges)
+      const upperBound = graph.upperBound(originalRanges ?? slotRanges)
       if (upperBound === undefined || upperBound < cutoff) continue
       const ids = group.map((bucket) => bucket.ids)
       if (first) ids[0] = first
@@ -97,6 +102,7 @@ export function prepareGroups<ID extends string | number>(
         upperBound,
       }
       if (first || graph.nodes !== nodes) work.nodes = graph.nodes
+      if (originalRanges) work.originalRanges = originalRanges
       works.push(work)
     }
     return works.sort((a, b) => b.upperBound - a.upperBound)

@@ -30,10 +30,11 @@ type DominancePass<ID> = {
   monotonicities: Monotonicities
 }
 
-/** Local split children share immutable slots with their parent. */
+/** Local split children share immutable slots with their parent. A grouped
+ * root can supply its wider, pre-dominance ranges for the first fold. */
 export type PruneReuse<ID> = {
   cndRanges: CndRanges
-  parent: DominancePass<ID>
+  parent?: DominancePass<ID>
 }
 
 type PruneResult<I extends OP, ID> = {
@@ -79,10 +80,18 @@ export function prune<I extends OP, ID>(
   preserveArithmetic = false,
   reuse?: PruneReuse<ID>
 ): PruneResult<I, ID> {
-  const state = new State(nodes, minimum, candidates, dynTagCat)
+  let state = new State(nodes, minimum, candidates, dynTagCat)
   if (reuse) state.cndRanges = reuse.cndRanges
   let previous = reuse?.parent
   if (candidates.some((slot) => !slot.length)) return state.reject()
+  if (reuse && !previous && !preserveArithmetic) {
+    // A formerly varying read may now be fixed. Apply the same per-slot
+    // multipliers as the unpruned group before folding that read to a scalar.
+    pruneBranches(state)
+    reaffine(state)
+    if (state.candidates === candidates)
+      state = new State(state.nodes, minimum, candidates, dynTagCat, state.tables)
+  }
   while (state.progress) {
     state.progress = false
     if (state.infeasible()) return state.reject()

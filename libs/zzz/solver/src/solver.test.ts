@@ -19,6 +19,7 @@ import {
 } from '@genshin-optimizer/zzz/consts'
 import type { ICachedDisc, ICachedWengine } from '@genshin-optimizer/zzz/db'
 import { initialCharacterData } from '@genshin-optimizer/zzz/db'
+import { randomDevDisc } from '@genshin-optimizer/zzz/db/devData'
 import {
   Aria,
   Billy,
@@ -48,6 +49,7 @@ import { allStats } from '@genshin-optimizer/zzz/stats'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { rainbowFilter } from './filters'
+import { configFromRequest } from './request'
 import {
   type CreateSolverConfigArgs,
   createOptimizeConfig,
@@ -616,6 +618,69 @@ test('empty allocations contribute neither builds nor progress', async () => {
     failed: 0,
   })
 })
+
+test.each([500, 2000])(
+  '%i discs keep exact top scores and input-order ties after grouped and unrestricted pruning',
+  async (size) => {
+    const discsBySlot = objKeyMap(allDiscSlotKeys, (): ICachedDisc[] => [])
+    let seed = 42
+    const random = vi.spyOn(Math, 'random').mockImplementation(() =>
+      (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 2 ** 32
+    )
+    try {
+      for (let i = 0; i < size; ++i) {
+        const slot = allDiscSlotKeys[i % allDiscSlotKeys.length]
+        discsBySlot[slot].push({
+          ...randomDevDisc(slot),
+          id: `disc-${size - i}`,
+          // All products are legal in both modes.
+          setKey: Number(slot) <= 4 ? 'AstralVoice' : 'BloodwingNocturne',
+        })
+      }
+    } finally {
+      random.mockRestore()
+    }
+
+    const topN = 8
+    const request = {
+      ty: 'init' as const,
+      discsBySlot,
+      wengines: [engine, { ...engine, id: 'copy' }],
+      setFilter2: [],
+      setFilter4: [],
+      nodes: [read({ q: 'atk' }, 'sum')],
+      minimum: [0],
+      numOfBuilds: topN,
+    }
+    // Independent additive reference. Every suffix is available to every
+    // prefix, so only the best eight prefixes can contribute a winning build.
+    const { candidates } = configFromRequest(
+      { ...request, allowRainbow: true, numWorkers: 1 }, () => {}
+    )!
+    let expected = [{ ids: [] as string[], value: 0 }]
+    for (const slot of candidates) {
+      expected = expected.flatMap(({ ids, value }) =>
+        slot.map((item) => ({
+          ids: [...ids, item.id],
+          value: value + (item['atk'] ?? 0),
+        }))
+      ).sort((a, b) => b.value - a.value).slice(0, topN)
+    }
+    for (const allowRainbow of [true, false]) {
+      for (const numWorkers of [1, 4]) {
+        const cfg = configFromRequest({ ...request, allowRainbow, numWorkers }, () => {})!
+        const solver = new Solver(cfg)
+        const { remaining, total } = solver.progress
+        expect(remaining).toBe(2 * topN ** allDiscSlotKeys.length)
+        expect(remaining).toBeLessThan(total)
+        expect(solver.info.size).toBe(numWorkers)
+        expect(await solver.results).toEqual(expected)
+        expect(solver.progress.computed + solver.progress.skipped).toBe(total)
+      }
+    }
+  },
+  20000
+)
 
 test.each([1, 5, 10])(
   'top %i agrees with exhaustive enumeration',

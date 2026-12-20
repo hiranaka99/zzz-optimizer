@@ -70,6 +70,7 @@ export class Worker {
     if ('candidates' in work) return work
     return {
       graphId: work.graphId,
+      originalRanges: work.originalRanges,
       nodes:
         work.graphId === undefined
           ? this.nodes
@@ -110,6 +111,7 @@ export class Worker {
           : {
               ids: next.candidates.map((slot) => slot.map((c) => c.id)),
               graphId: next.graphId,
+              originalRanges: next.originalRanges,
               upperBound: next.upperBound,
               count: next.count,
             }

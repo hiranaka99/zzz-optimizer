@@ -19,7 +19,7 @@ export function splitSubwork(
     worker.order.ranks,
     // A child must keep the arithmetic used for its parent's bounds.
     worker.preserveArithmetic || !!subwork.reuse,
-    subwork.reuse
+    subwork.reuse ?? (subwork.originalRanges && { cndRanges: subwork.originalRanges })
   )
   ;({ nodes, minimum, candidates } = pruned)
   const count = buildCount(candidates)
@@ -57,6 +57,7 @@ export function splitSubwork(
     children.push({
       nodes, candidates: child, minimum, count, upperBound,
       reuse: { cndRanges: ranges, parent: pruned },
+      originalRanges: subwork.originalRanges,
     })
   }
   // Workers pop from the end. Never discard equal-bound children.
