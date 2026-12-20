@@ -33,6 +33,8 @@ import {
   ResolvedOptTargetProvider,
   useSetFrameConditionals,
 } from '@genshin-optimizer/zzz/formula-ui'
+import { registerEnglish } from '@genshin-optimizer/zzz/i18n'
+import '@genshin-optimizer/zzz/i18n/routes'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import {
   CharacterName,
@@ -65,12 +67,15 @@ import {
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
+import page_optimize from '../../localization/assets/locales/en/page_optimize.json'
 import { CharacterOptDisplay } from './CharacterOptDisplay'
 import { EquipSession, UndoEquip } from './Optimize/EquipSession'
 import { type OptTargetHandle, OptTargetRow } from './OptTargetRow'
 import type { OptimizeTab } from './optimizeSections'
 import { setupSectionId, setupSectionKeys } from './optimizeSections'
 import { activeColor, focusRing, optimizeTheme } from './optimizeTheme'
+
+registerEnglish({ page_optimize })
 
 const SwitchCharacter = memo(function SwitchCharacter({
   characterKey,
@@ -397,9 +402,7 @@ function OptimizeWorkspace() {
   const characterKey =
     optCharKey ?? database.chars.keys[0] ?? allCharacterKeys[0]
 
-  const { t } = useTranslation('charNames_gen')
-  // Load tooltip translations
-  useTranslation('tooltips_gen')
+  const { t } = useTranslation(['charNames_gen', 'page_optimize', 'sheet'])
   const character = useCharacter(characterKey)
   useEffect(() => {
     if (characterKey && !character) database.chars.getOrCreate(characterKey)

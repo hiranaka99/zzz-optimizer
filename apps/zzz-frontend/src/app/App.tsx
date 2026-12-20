@@ -56,7 +56,7 @@ export default function App() {
 }
 
 function InventoryNotice() {
-  const { t } = useTranslation('page_settings')
+  const { t } = useTranslation('ui')
   return (
     <Alert severity="info" sx={{ mb: 1 }}>
       {t('liveImport.lockedInventory')}

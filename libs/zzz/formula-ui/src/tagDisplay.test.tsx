@@ -1,18 +1,66 @@
 import { formulaCatalog, STAT_SHEET } from '@genshin-optimizer/zzz/formula'
 import * as Anby from '@genshin-optimizer/zzz/formula/meta/char/Anby'
 import * as Soldier0Anby from '@genshin-optimizer/zzz/formula/meta/char/Soldier0Anby'
-import { render } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { i18n } from '@genshin-optimizer/zzz/i18n'
+import { render, screen, waitFor } from '@testing-library/react'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { getCondMap, tagFieldSubset } from './char/tagFieldMap'
 import { TagDisplay } from './components/TagDisplay'
 import { TagLabel } from './components/TagLabel'
 import { TagTitle } from './components/TagTitle'
+import { trans } from './sheetTranslate'
 import { loadTeamSheets } from './teamSheets'
 
 const m6RuntimeTag = () => ({
   ...Soldier0Anby.formulas.m6_additional_dmg.tag,
   src: 'Soldier0Anby' as const,
   preset: 'preset0' as const,
+})
+
+it('renders authored Drive Disc and W-Engine labels without locale requests', () => {
+  const fetch = vi.fn()
+  vi.stubGlobal('fetch', fetch)
+  onTestFinished(() => {
+    vi.unstubAllGlobals()
+  })
+  const [, disc] = trans('disc', 'BranchBladeSong')
+  const [, engine] = trans('wengine', 'HellfireGears')
+  render(
+    <>
+      {disc('set4_cond')}
+      {engine('cond1')}
+    </>
+  )
+  expect(screen.getByText(/When any squad member applies Freeze/)).toBeTruthy()
+  expect(screen.getByText('Equipper off-field')).toBeTruthy()
+  expect(fetch).not.toHaveBeenCalled()
+})
+
+it('starts both generated locales when a cold team loads, without waiting for either response', async () => {
+  const requests = new Map<string, (response: Response) => void>()
+  vi.stubGlobal(
+    'fetch',
+    (url: string) =>
+      new Promise<Response>((resolve) => requests.set(url, resolve))
+  )
+  onTestFinished(() => {
+    vi.unstubAllGlobals()
+  })
+  const loading = loadTeamSheets(['Nicole'], ['HellfireGears'])
+  const agent = './assets/locales/en/char_Nicole_gen.json'
+  const engine = './assets/locales/en/wengine_HellfireGears_gen.json'
+  await waitFor(() =>
+    expect([...requests.keys()].sort()).toEqual([agent, engine])
+  )
+  requests.get(agent)!(Response.json({ name: 'Test agent' }))
+  requests.get(engine)!(Response.json({ name: 'Test engine' }))
+  await loading
+  await waitFor(() => {
+    expect(i18n.t('char_Nicole_gen:name')).toBe('Test agent')
+    expect(i18n.t('wengine_HellfireGears_gen:name')).toBe('Test engine')
+  })
+  expect(i18n.t('char_Nicole:coreCond')).toContain('When her enhanced bullets')
+  expect(loadTeamSheets(['Nicole'], ['HellfireGears'])).toBeUndefined()
 })
 
 describe('tagFieldSubset', () => {

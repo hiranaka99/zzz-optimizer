@@ -106,22 +106,13 @@ export default defineConfig(({ mode }) => ({
           rename: { stripBase: true },
         },
         {
-          src: normalizePath(
-            resolve('../../libs/common/localization/assets/locales')
-          ),
-          dest: 'assets',
-          rename: { stripBase: 4 },
-        },
-        {
-          src: normalizePath(
-            resolve('../../libs/zzz/localization/assets/locales')
-          ),
-          dest: 'assets',
-          rename: { stripBase: 4 },
-        },
-        {
-          src: normalizePath(
-            resolve('../../libs/zzz/dm-localization/assets/locales')
+          // Only the HTTP backend's remaining namespaces. The shell, route
+          // strings and authored sheet labels are already in hashed JS.
+          src: [
+            '../../libs/common/localization/assets/locales/!(en)/common.json',
+            '../../libs/zzz/dm-localization/assets/locales/en/{char_*,disc_*,wengine_*,tooltips}_gen.json',
+          ].map((pattern) =>
+            normalizePath(resolve(import.meta.dirname, pattern))
           ),
           dest: 'assets',
           rename: { stripBase: 4 },

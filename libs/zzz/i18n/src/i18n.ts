@@ -91,4 +91,16 @@ i18n.services.formatter?.add('fixed', (value, _lng, options) => {
   return value.toFixed(options.fixed)
 })
 
+// Called by lazy route modules before React renders their first component.
+// Empty bundles let English-only strings fall back without suspending on a
+// missing variant. Keep real translations available to the HTTP backend.
+export function registerEnglish(resources: Record<string, object>) {
+  for (const [ns, strings] of Object.entries(resources)) {
+    for (const language of languageCodeList) {
+      if (ns === 'common' && translatedCommon.has(language)) continue
+      i18n.addResourceBundle(language, ns, language === 'en' ? strings : {})
+    }
+  }
+}
+
 export { i18n }

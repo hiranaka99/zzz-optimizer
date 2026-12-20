@@ -2,6 +2,9 @@
   "formulaDetails": "Formula details",
   "pageTitle": "Zenless Zone Zero Optimizer",
   "locked": "Locked",
+  "liveImport": {
+    "lockedInventory": "Live Import manages this inventory. Turn off Live Import in Settings to edit equipment or upload a file. You can still plan and save builds."
+  },
   "unlocked": "Unlocked",
   "reset": "Reset",
   "filters": "Filters",
