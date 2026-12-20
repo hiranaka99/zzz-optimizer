@@ -30,7 +30,7 @@ export type BuildEquipPlan = {
   agent: CharacterKey
   build: GeneratedBuild
   items: Equipment[]
-  slots: { incoming: Equipment; displaced?: Equipment }[]
+  slots: { incoming: Equipment; displaced?: Equipment | undefined }[]
 }
 
 export function planBuildEquip(

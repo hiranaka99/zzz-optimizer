@@ -211,13 +211,13 @@ export function teamData(members: readonly Member[]): TagMapNodeEntries {
         reader
           .withTag({ et: 'prevMember', dst })
           .reread(
-            reader.withTag({ et: 'own', dst: null, src: members.at(i - 1) })
+            reader.withTag({ et: 'own', dst: null, src: members.at(i - 1)! })
           ),
         reader.withTag({ et: 'nextMember', dst }).reread(
           reader.withTag({
             et: 'own',
             dst: null,
-            src: members.at((i + 1) % members.length),
+            src: members.at((i + 1) % members.length)!,
           })
         ),
       ]

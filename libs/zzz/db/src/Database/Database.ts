@@ -71,7 +71,9 @@ function rollback(undo: (() => void)[]) {
 
 function prepareUpload({ discs, ...metadata }: IZZZDatabase) {
   // Disc validation already creates owned records, including their substats.
-  return migrateZOOD({ ...structuredClone(metadata), discs })
+  const upload: IZZZDatabase = structuredClone(metadata)
+  if (discs !== undefined) upload.discs = discs
+  return migrateZOOD(upload)
 }
 
 type FormulaValidation = Pick<

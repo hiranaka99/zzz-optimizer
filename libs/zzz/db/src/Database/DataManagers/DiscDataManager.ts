@@ -244,7 +244,7 @@ export class DiscDataManager extends EquipmentDataManager<
   prepareImport(rows: IDisc[] | undefined, native: boolean) {
     // Only valid rows can signal a full inventory or supply equipment.
     const discs = Array.isArray(rows) ? rows : []
-    const valid: { disc: IDisc; id?: string }[] = []
+    const valid: { disc: IDisc; id: string | undefined }[] = []
     const invalid: IDisc[] = []
     for (const row of discs) {
       const disc = this.validate(row)
@@ -272,7 +272,7 @@ export class DiscDataManager extends EquipmentDataManager<
     }
   }
   private mergeDiscs(
-    valid: { disc: IDisc; id?: string }[],
+    valid: { disc: IDisc; id: string | undefined }[],
     result: ImportResult
   ) {
     result.discs.beforeMerge = this.size
