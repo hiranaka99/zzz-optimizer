@@ -5,6 +5,7 @@ import {
   isMindscapeGatedBuff,
   teamBuffListingKey,
 } from '@genshin-optimizer/zzz/formula'
+import type { ReactNode } from 'react'
 import type { CharUISheet } from '../char/consts'
 
 export function listingKeysFromTags(tags: readonly Tag[]): Set<string> {
@@ -187,16 +188,20 @@ function mergeUniqueTagFields(
   return fields.length ? fields : undefined
 }
 
+/** Keep an extra control alongside the listed squad buff it configures. */
+export function teamBuffControl(teamBuff: Tag, fieldValue: ReactNode) {
+  return { title: null, fieldValue, teamBuff }
+}
+
 function filterTeamBuffFields(
   fields: Field[],
   teamBuffListingKeys: ReadonlySet<string>,
   mindscape: number
 ): Field[] {
-  return fields.filter(
-    (field) =>
-      isTagField(field) &&
-      isListedTeamBuffField(field.fieldRef, teamBuffListingKeys, mindscape)
-  )
+  return fields.filter((field: Field & { teamBuff?: Tag }) => {
+    const tag = isTagField(field) ? field.fieldRef : field.teamBuff
+    return tag && isListedTeamBuffField(tag, teamBuffListingKeys, mindscape)
+  })
 }
 
 function isListedTeamBuffField(
