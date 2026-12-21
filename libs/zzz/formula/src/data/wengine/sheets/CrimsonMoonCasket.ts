@@ -67,9 +67,13 @@ const sheet = registerWengine(
     ),
     showSpecialtyAndEquipped(key)
   ),
+  // The game ignores Wind RES in `OnHitOther`, which only covers direct hits.
+  // A Windswept capture agrees (#272 Run B):
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Weapon_Ability_14162.json#L18-L26
+  // https://github.com/hiranaka99/zzz-optimizer/issues/272#issuecomment-7891334213
   registerBuff(
     'passive_wind_resIgn_',
-    ownBuff.combat.resIgn_.wind.add(
+    ownBuff.combat.direct_resIgn_.wind.add(
       cmpSpecialtyAndEquipped(key, percent(subscript(phase, dm.wind_resIgn_)))
     ),
     showSpecialtyAndEquipped(key)

@@ -1393,9 +1393,15 @@ describe('Robin', () => {
     describe('M1', () => {
       it('makes the squad ignore 20% DEF with Accent Beat, with or without Guardian Aria', () => {
         for (const key of members) {
-          expect(at(1, accentBeat).final(key, 'defIgn_'), key).toBeCloseTo(0.2)
           expect(
-            at(1, { ...accentBeat, ...guardianAria }).final(key, 'defIgn_'),
+            at(1, accentBeat).final(key, 'direct_defIgn_'),
+            key
+          ).toBeCloseTo(0.2)
+          expect(
+            at(1, { ...accentBeat, ...guardianAria }).final(
+              key,
+              'direct_defIgn_'
+            ),
             key
           ).toBeCloseTo(0.2)
         }
@@ -1403,11 +1409,13 @@ describe('Robin', () => {
 
       it('ignores no DEF below M1 or with Accent Beat off', () => {
         for (const key of members) {
-          expect(at(0, accentBeat).final(key, 'defIgn_'), key).toEqual(0)
-          expect(at(1).final(key, 'defIgn_'), key).toEqual(0)
-          expect(at(1, guardianAria).final(key, 'defIgn_'), key).toEqual(0)
+          expect(at(0, accentBeat).final(key, 'direct_defIgn_'), key).toEqual(0)
+          expect(at(1).final(key, 'direct_defIgn_'), key).toEqual(0)
+          expect(at(1, guardianAria).final(key, 'direct_defIgn_'), key).toEqual(
+            0
+          )
           expect(
-            at(1, { [cond.accentBeat.name]: 0 }).final(key, 'defIgn_'),
+            at(1, { [cond.accentBeat.name]: 0 }).final(key, 'direct_defIgn_'),
             key
           ).toEqual(0)
         }
@@ -1418,7 +1426,7 @@ describe('Robin', () => {
       it('makes the squad ignore 15% All-Attribute RES after an Aftershock', () => {
         const aftershock = at(2, { [cond.aftershock.name]: 1 })
         for (const key of members)
-          expect(aftershock.final(key, 'resIgn_'), key).toBeCloseTo(0.15)
+          expect(aftershock.final(key, 'direct_resIgn_'), key).toBeCloseTo(0.15)
       })
 
       it('ignores no RES below M2 or with the toggle off, its default', () => {
@@ -1426,9 +1434,9 @@ describe('Robin', () => {
         const unset = at(2)
         const off = at(2, { [cond.aftershock.name]: 0 })
         for (const key of members) {
-          expect(m1.final(key, 'resIgn_'), key).toEqual(0)
-          expect(unset.final(key, 'resIgn_'), key).toEqual(0)
-          expect(off.final(key, 'resIgn_'), key).toEqual(0)
+          expect(m1.final(key, 'direct_resIgn_'), key).toEqual(0)
+          expect(unset.final(key, 'direct_resIgn_'), key).toEqual(0)
+          expect(off.final(key, 'direct_resIgn_'), key).toEqual(0)
         }
       })
     })

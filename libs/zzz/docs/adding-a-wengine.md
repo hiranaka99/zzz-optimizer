@@ -19,6 +19,7 @@ Pick a **model engine** first: an existing W-Engine with the same specialty and 
 4. **Formula sheet.** Run `nx g @genshin-optimizer/zzz/formula:gen-sheet wengine <Key>`. It writes the sheet and the index. Import the stat map directly from `@genshin-optimizer/zzz/stats/wengine/<Key>`. Fill in the buffs in `libs/zzz/formula/src/data/wengine/sheets/<Key>.ts`.
    - Passives use `registerBuff('passive_<stat>', ...)`, conditionals use `registerBuff('cond_<stat>', ...)`.
    - Read every value as `subscript(phase, dm.<entry>)`. Numbers always come from the stat map, never typed by hand.
+   - RES or DEF ignore: most only work on direct hits. Follow [Choosing a RES or DEF ignore stat](res-and-def-ignore.md).
    - Gate every buff on the specialty with `cmpSpecialtyAndEquipped` and `showSpecialtyAndEquipped`.
      _Done when_ every effect in the description has a buff.
 
