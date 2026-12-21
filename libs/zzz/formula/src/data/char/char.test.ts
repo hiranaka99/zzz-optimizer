@@ -511,12 +511,12 @@ describe('squad', () => {
     const rhyme = { [lucia.dreamersNurseryRhyme.name]: 1 }
     const base = squad([{ key: 'Lucia', conds: rhyme }, { key: 'Anby' }])
     // M1: +18% RES Ignore for the squad
-    expect(base.final('Anby', 'resIgn_')).toEqual(0)
+    expect(base.final('Anby', 'direct_resIgn_')).toEqual(0)
     const m1 = squad([
       { key: 'Lucia', mindscape: 1, conds: rhyme },
       { key: 'Anby' },
     ])
-    expect(m1.final('Anby', 'resIgn_')).toBeCloseTo(0.18)
+    expect(m1.final('Anby', 'direct_resIgn_')).toBeCloseTo(0.18)
 
     const lowLevel = squad([
       { key: 'Lucia', conds: rhyme },

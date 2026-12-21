@@ -33,9 +33,12 @@ const sheet = registerWengine(
     ),
     showSpecialtyAndEquipped(key)
   ),
+  // The game ignores DEF on Electric hits in `OnHitOther`, which only covers direct hits
+  // (#378):
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Weapon_Ability_14152.json#L226-L240
   registerBuff(
     'cond_electric_defIgn_',
-    ownBuff.combat.defIgn_.electric.add(
+    ownBuff.combat.direct_defIgn_.electric.add(
       cmpSpecialtyAndEquipped(
         key,
         energyConsumed.ifOn(percent(subscript(phase, dm.electric_defIgn_)))

@@ -17,7 +17,7 @@ export const buffs = {
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'resIgn_',
+      q: 'direct_resIgn_',
       sheet: 'KnightsExtolment',
       attribute: 'ice',
       name: 'cond_ice_resIgn_',

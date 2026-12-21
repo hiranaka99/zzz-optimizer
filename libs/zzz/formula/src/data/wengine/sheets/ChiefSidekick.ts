@@ -36,9 +36,12 @@ const sheet = registerWengine(
     ),
     showSpecialtyAndEquipped(key)
   ),
+  // The game ignores Fire RES in `OnHitOther`, which only covers direct hits
+  // (#378):
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Weapon_Ability_14157.json#L44-L51
   registerBuff(
     'passive_fire_resIgn_',
-    ownBuff.combat.resIgn_.fire.add(
+    ownBuff.combat.direct_resIgn_.fire.add(
       cmpSpecialtyAndEquipped(key, percent(subscript(phase, dm.fire_resIgn_)))
     ),
     showSpecialtyAndEquipped(key)
