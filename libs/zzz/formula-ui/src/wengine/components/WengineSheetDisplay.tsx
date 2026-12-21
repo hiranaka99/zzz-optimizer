@@ -4,8 +4,12 @@ import {
   statKeyToFixed,
   toPercent,
 } from '@genshin-optimizer/common/util'
-import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
-import { DocumentDisplay } from '@genshin-optimizer/game-opt/sheet-ui'
+import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
+import {
+  ConditionalValuesContext,
+  DocumentDisplay,
+  type UISheetElement,
+} from '@genshin-optimizer/game-opt/sheet-ui'
 import { wengineAsset } from '@genshin-optimizer/zzz/assets/wengines'
 import {
   getWengineStat,
@@ -16,6 +20,7 @@ import { StatDisplay } from '@genshin-optimizer/zzz/ui/character'
 import { WengineName } from '@genshin-optimizer/zzz/ui/wengine'
 import type { IWengine } from '@genshin-optimizer/zzz/zood'
 import { Box, CardContent, CardHeader, Stack, Typography } from '@mui/material'
+import { useContext } from 'react'
 import { readTeamSheets, wengineUiSheets } from '../../teamSheets'
 
 export function WengineSheetDisplay({
@@ -79,21 +84,28 @@ function WengineUiSheetElement({
   uiSheetElement: UISheetElement
 }) {
   const { documents, title } = uiSheetElement
+  // With the source picker hidden, a teammate's saved stacks would otherwise
+  // replace the main Agent's slider after switching wearers.
+  const { src } = useContext(TagContext)
+  const values = useContext(ConditionalValuesContext)
+  const wearerValues = values.filter((row) => row.src === src)
   return (
     <CardContent>
       <Typography variant="subtitle1" component="h4">
         {title}
       </Typography>
-      <Stack spacing={1}>
-        {documents.map((doc, i) => (
-          <DocumentDisplay
-            key={i}
-            document={doc}
-            typoVariant="body2"
-            collapse
-          />
-        ))}
-      </Stack>
+      <ConditionalValuesContext.Provider value={wearerValues}>
+        <Stack spacing={1}>
+          {documents.map((doc, i) => (
+            <DocumentDisplay
+              key={i}
+              document={doc}
+              typoVariant="body2"
+              collapse
+            />
+          ))}
+        </Stack>
+      </ConditionalValuesContext.Provider>
     </CardContent>
   )
 }
