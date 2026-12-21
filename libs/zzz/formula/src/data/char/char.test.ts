@@ -3154,7 +3154,7 @@ describe('Remielle', () => {
     ])("matches the in-game Rainbow's End hit at M%i", (mindscape, inGame) => {
       const dmg = specialDmg({ mindscape, extra: testEnemy })
       const perHit = dmg.basic_rainbowsEnd_specialLuminize_dmg / 3
-      // The game rounds down; allow 0.01%
+      // The game rounds up; allow 0.01% as 857.5 DEF is rounded
       expect(Math.abs(perHit / inGame - 1)).toBeLessThan(1e-4)
     })
 

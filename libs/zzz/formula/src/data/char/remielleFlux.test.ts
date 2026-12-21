@@ -1,5 +1,6 @@
 import { detach, read } from '@genshin-optimizer/pando/engine'
 import {
+  type AttributeAnomalyKey,
   allAttributeAnomalyKeys,
   type CharacterKey,
 } from '@genshin-optimizer/zzz/consts'
@@ -82,6 +83,47 @@ it('keeps saved direct hits on the next attribute, including last-to-first', () 
       expect(result.calc.compute(optimized).val).toBeCloseTo(value, 6)
     }
   }
+})
+
+// 3.4 stats/Data/Characters attributes. Synthetic bonus and RES.
+it.each([
+  ['electric', 'Anby'],
+  ['fire', 'Soldier11'],
+  ['ice', 'Ellen'],
+  ['physical', 'Billy'],
+  ['ether', 'Nicole'],
+  ['wind', 'Velina'],
+] as const)('follows %s from %s in a squad', (attribute, mate) => {
+  const damage = (changed: readonly AttributeAnomalyKey[]) => {
+    const s = squad(
+      [
+        {
+          key,
+          mindscape: 1,
+          stats: changed.map((a) => ownBuff.combat.dmg_[a].add(0.25)),
+        },
+        { key: mate },
+      ],
+      [
+        // `squad` starts from 10% Fire RES
+        enemy.common.res_.fire.add(-0.1),
+        ...changed.map((a) => enemy.common.res_[a].add(0.3)),
+      ],
+      'nonCrit'
+    )
+    return [
+      s.formula(key, 'BasicAttackLeap_0:standardDmg'),
+      s.formula(key, 'assist_specialLuminize_dmg'),
+    ]
+  }
+  const plain = damage([])
+  const [direct, luminize] = damage([attribute])
+  expect(direct / plain[0]).toBeCloseTo(1.25 * 0.7, 6)
+  // Special Voidflares take no DMG Bonus. M1 ignores 50% RES
+  expect(luminize / plain[1]).toBeCloseTo(1.2 / 1.5, 6)
+  expect(
+    damage(allAttributeAnomalyKeys.filter((other) => other !== attribute))
+  ).toEqual(plain)
 })
 
 it('lists solo damage and scores a saved target the same', () => {
@@ -203,13 +245,17 @@ it.each([
 })
 
 it('lists solo Special Voidflare Luminize from M1, ordinary Luminize never', () => {
-  const listed = (mindscape: number) =>
-    squad([{ key, mindscape }])
+  const listed = (mindscape: number, conds = {}) =>
+    squad([{ key, mindscape, conds }])
       .calc.withTag({ src: key, dst: key })
       .listFormulas(own.listing.formulas)
       .flatMap(({ tag }) => (tag.q === 'derivedDmg' ? [tag.name] : []))
   expect(listed(0)).toEqual([])
   expect(new Set(listed(1))).toEqual(new Set(special))
+  // Storing 0 ordinary Voidflares leaves a full store of Special ones
+  const onlySpecial = listed(1, { storedVoidflares: 4 })
+  for (const name of special)
+    expect(onlySpecial).toContain(name.replace('special', 'fullStore'))
 })
 
 it('takes general DMG Bonus but no other attribute’s bonus or RES on solo damage', () => {

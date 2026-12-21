@@ -16,9 +16,10 @@ import {
 // Last-to-first example, DMG Bonus, RES and unchanged character identity:
 // https://zzz.gachabase.net/guides/1/covenant-of-dayat-remielle-dan-guide
 // With no teammate, nextMember points back at Remielle. That gives Lumiflux,
-// which takes no other attribute's DMG Bonus or enemy RES. It matches the solo
-// captures, where neither had an effect:
+// which takes no other attribute's DMG Bonus or enemy RES. Neither had an
+// effect on the captured solo direct hits:
 // https://github.com/hiranaka99/zzz-optimizer/issues/263#issuecomment-7891927539
+// Nor did enemy weaknesses on the captured solo Special Voidflares:
 // https://github.com/hiranaka99/zzz-optimizer/issues/263#issuecomment-7892306503
 // Explicit dst also resolves the next member in source-only solver reads.
 export const remielleFluxAttribute = nextMember.char.attribute.withTag({

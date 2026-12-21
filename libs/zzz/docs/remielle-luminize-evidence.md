@@ -81,13 +81,19 @@ in version 3.4 (`CNPRODWin3.4.0_R21395382`) confirm this:
 
 Enemy DEF is estimated from the monster tables. The
 [tests](../formula/src/data/char/remielleFlux.test.ts) reproduce these numbers,
-rounded up per hit. The captures leave three points unconfirmed:
+rounded up per hit. The captures leave these points unconfirmed:
 
 - Solo M1 wasn’t recorded. The calculator assumes its RES ignore works as it
   does in a squad.
+- Special Voidflares from Remielle’s Mindscapes are assumed to follow the same
+  rule as the ones Lost Void granted.
+- Special Voidflare Luminize was only tested against neutral targets and
+  Ice and Ether weaknesses, with no Attribute DMG Bonus. The rest follows from
+  the direct hits.
 - Effects that lower RES to all attributes weren’t tested solo. The calculator
   applies them.
 - Zero Lumiflux RES and skipping RES altogether would give the same numbers.
+  The calculator uses zero, plus any Lumiflux or general RES entered by hand.
 
 ## 3.4 game data
 
