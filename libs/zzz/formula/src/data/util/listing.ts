@@ -54,6 +54,8 @@ export const stats = [
   'veilVulnerabilityCap_',
   'special_stun_mult_',
   'direct_dmg_',
+  'direct_resIgn_',
+  'direct_defIgn_',
   'gashBuildup_',
   'anomEffect_',
 ] as const

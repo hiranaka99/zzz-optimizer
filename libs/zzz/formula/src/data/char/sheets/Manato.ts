@@ -218,9 +218,12 @@ const sheet = register(
       )
     )
   ),
+  // The game ignores Fire RES in `OnHitOther`, which only covers direct hits
+  // (#378). Norano is Manato's internal name:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Norano_Talent_02.json#L43-L53
   registerBuff(
     'm2_fire_resIgn_',
-    ownBuff.combat.resIgn_.fire.add(
+    ownBuff.combat.direct_resIgn_.fire.add(
       cmpGE(char.mindscape, 2, moltenEdge.ifOn(percent(dm.m2.fire_resIgn_)))
     )
   ),

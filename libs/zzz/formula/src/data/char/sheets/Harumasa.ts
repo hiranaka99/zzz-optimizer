@@ -191,9 +191,12 @@ const sheet = register(
     )
   ),
   registerBuff('m2_dash_dmg_', m2_dash_dmg_, undefined, undefined, false),
+  // The debuff ignores Electric RES in `OnBeingHit`, which only covers direct
+  // hits, and only for Harumasa (#378):
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/JsonBytes/NewAbility/AvatarAbility/HarumasaAbility/Harumasa_Talent_04.json#L192-L210
   registerBuff(
     'm6_electric_resIgn_',
-    ownBuff.combat.resIgn_.electric.add(
+    ownBuff.combat.direct_resIgn_.electric.add(
       cmpGE(char.mindscape, 6, haOtoNoYa.ifOn(percent(dm.m6.electric_resIgn_)))
     )
   )

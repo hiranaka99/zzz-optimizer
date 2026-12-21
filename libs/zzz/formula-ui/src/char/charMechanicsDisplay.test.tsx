@@ -752,7 +752,7 @@ function expectClaretM0() {
     screen.getByRole('button', { name: claret.crimsonInscription })
   ).toBeTruthy()
   expect(screen.queryByText('Maim DMG Multiplier Increase')).toBeNull()
-  expect(screen.queryByText('Electric RES Ignore')).toBeNull()
+  expect(screen.queryByText('Electric Direct DMG RES Ignore')).toBeNull()
 }
 
 it('keeps all six Mindscapes readable at M0 with only Core Passive Crimson Inscription available', () => {
@@ -771,7 +771,7 @@ it('unlocks Laceration and Maim at M1 and shares Crimson Inscription with M2', (
   expectField('Maim DMG Multiplier Increase', '130%')
   toggle(claret.lacerationTriggered)
   expectField('Gash Buildup Rate', '0%', '20%')
-  expect(screen.queryByText('Electric RES Ignore')).toBeNull()
+  expect(screen.queryByText('Electric Direct DMG RES Ignore')).toBeNull()
   toggle(claret.crimsonInscription)
   expectField('Gash Buildup Rate', '50%', '20%')
 
@@ -779,13 +779,13 @@ it('unlocks Laceration and Maim at M1 and shares Crimson Inscription with M2', (
   const inscriptions = () =>
     screen.getAllByRole('button', { name: claret.crimsonInscription })
   expect(inscriptions()).toHaveLength(2)
-  expectField('Electric RES Ignore', '18%')
+  expectField('Electric Direct DMG RES Ignore', '18%')
   fireEvent.click(inscriptions()[1])
   expectField('Gash Buildup Rate', '0%', '20%')
-  expectField('Electric RES Ignore', '0%')
+  expectField('Electric Direct DMG RES Ignore', '0%')
   fireEvent.click(inscriptions()[0])
   expectField('Gash Buildup Rate', '50%', '20%')
-  expectField('Electric RES Ignore', '18%')
+  expectField('Electric Direct DMG RES Ignore', '18%')
 }, 20_000)
 
 it('keeps Anby’s M1 usable at M5 and M6 and unlocks Charge only at M6', () => {
