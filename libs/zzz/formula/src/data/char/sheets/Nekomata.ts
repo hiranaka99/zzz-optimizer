@@ -79,9 +79,12 @@ const sheet = register(
       )
     )
   ),
+  // The game ignores Physical RES in `OnHitOther`, which only covers direct
+  // hits (#378). Tsubaki is Nekomata's internal name:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/JsonBytes/NewAbility/AvatarAbility/TsubakiAbility/Tsubaki_Talent_01.json#L10-L22
   registerBuff(
     'm1_physical_resIgn_',
-    ownBuff.combat.resIgn_.physical.add(
+    ownBuff.combat.direct_resIgn_.physical.add(
       cmpGE(
         char.mindscape,
         1,

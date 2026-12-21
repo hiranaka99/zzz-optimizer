@@ -39,7 +39,7 @@ export const buffs = {
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'resIgn_',
+      q: 'direct_resIgn_',
       sheet: 'Severian',
       attribute: 'wind',
       name: 'm1_wind_resIgn_',

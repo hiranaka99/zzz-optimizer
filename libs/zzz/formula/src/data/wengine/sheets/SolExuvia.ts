@@ -32,9 +32,12 @@ const sheet = registerWengine(
     showSpecialtyAndEquipped(key)
   ),
   // Conditional buffs
+  // The game ignores Ether RES in `OnHitOther`, which only covers direct hits
+  // (#378):
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Weapon_Ability_14155.json#L70-L77
   registerBuff(
     'cond_ether_resIgn_',
-    ownBuff.combat.resIgn_.ether.add(
+    ownBuff.combat.direct_resIgn_.ether.add(
       cmpSpecialtyAndEquipped(
         key,
         cmpEq(

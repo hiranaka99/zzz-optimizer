@@ -33,9 +33,12 @@ const sheet = registerWengine(
   ),
 
   // Conditional buffs
+  // The game ignores DEF in `OnHitOther`, which only covers direct hits
+  // (#378):
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/JsonBytes/NewAbility/WeaponAbility/Weapon_Ability_14129.json#L71-L78
   registerBuff(
     'deathSentence_defIgn_',
-    ownBuff.combat.defIgn_.add(
+    ownBuff.combat.direct_defIgn_.add(
       cmpSpecialtyAndEquipped(
         key,
         deathSentence.ifOn(percent(subscript(phase, dm.defIgn_)))

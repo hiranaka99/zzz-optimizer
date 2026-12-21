@@ -59,6 +59,17 @@ describe('cappedCrit CharBase display labels', () => {
   })
 })
 
+describe('direct-only ignore labels', () => {
+  it.each([
+    [own.final.direct_resIgn_.tag, 'Direct DMG RES Ignore'],
+    [own.final.direct_defIgn_.tag, 'Direct DMG DEF Ignore'],
+    [own.final.direct_resIgn_.wind.tag, 'Wind Direct DMG RES Ignore'],
+  ])('names them (%#)', (tag, label) => {
+    const { container } = render(<TagLabel tag={tag} />)
+    expect(container.textContent?.trim()).toBe(label)
+  })
+})
+
 describe('attributed stat label resolution', () => {
   it('uses statKeyTextMap for attributed dmg_', () => {
     const tag = { ...own.final.dmg_.tag, attribute: 'fire' as const }
@@ -114,6 +125,8 @@ describe('damage multiplier glossary labels', () => {
   it.each([
     ['dmg_mult_', own.dmg.dmg_mult_.tag, 'DMG Bonus Multiplier'],
     ['res_mult_', own.dmg.res_mult_.tag, 'RES Multiplier'],
+    ['direct_res_mult_', own.dmg.direct_res_mult_.tag, 'RES Multiplier'],
+    ['direct_def_mult_', own.dmg.direct_def_mult_.tag, 'DEF Multiplier'],
     ['dmg_taken_mult_', own.dmg.dmg_taken_mult_.tag, 'DMG Taken Multiplier'],
   ])('renders %s as the glossary term', (_key, tag, label) => {
     const { container } = render(<TagLabel tag={tag} />)

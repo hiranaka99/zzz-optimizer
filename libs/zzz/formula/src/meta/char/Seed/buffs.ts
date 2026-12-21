@@ -123,7 +123,7 @@ export const buffs = {
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'defIgn_',
+      q: 'direct_defIgn_',
       sheet: 'Seed',
       name: 'm2_defIgn_',
     },
@@ -134,7 +134,7 @@ export const buffs = {
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'defIgn_',
+      q: 'direct_defIgn_',
       sheet: 'Seed',
       name: 'm2_vanguard_defIgn_',
     },
