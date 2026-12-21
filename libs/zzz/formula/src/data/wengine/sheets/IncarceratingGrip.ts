@@ -44,9 +44,12 @@ const sheet = registerWengine(
     ),
     showSpecialtyAndEquipped(key)
   ),
+  // The game ignores Wind RES in `OnHitOther`, which only covers direct hits
+  // (#378):
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Weapon_Ability_14163.json#L57-L64
   registerBuff(
     'cond_wind_resIgn_',
-    ownBuff.combat.resIgn_.wind.add(
+    ownBuff.combat.direct_resIgn_.wind.add(
       cmpSpecialtyAndEquipped(
         key,
         basicHits.ifOn(percent(subscript(phase, dm.wind_resIgn_)))

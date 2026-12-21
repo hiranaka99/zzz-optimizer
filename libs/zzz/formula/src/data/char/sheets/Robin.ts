@@ -241,15 +241,20 @@ const sheet = register(
     false,
     false
   ),
+  // `Robin_T1_IgnoreDefBuff` ignores DEF in `OnHitOther`, which only covers
+  // direct hits (#378):
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Robin_Talent_01.json#L292-L302
   registerBuff(
     'm1_defIgn_',
-    teamBuff.combat.defIgn_.add(
+    teamBuff.combat.direct_defIgn_.add(
       cmpGE(char.mindscape, 1, accentBeat.ifOn(percent(dm.m1.defIgn_)))
     )
   ),
+  // `Robin_T2_IgnoreResistBuff` also ignores All-Attribute RES in `OnHitOther`:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Robin_Talent_02.json#L31-L41
   registerBuff(
     'm2_resIgn_',
-    teamBuff.combat.resIgn_.add(
+    teamBuff.combat.direct_resIgn_.add(
       cmpGE(char.mindscape, 2, aftershock.ifOn(percent(dm.m2.resIgn_)))
     )
   ),

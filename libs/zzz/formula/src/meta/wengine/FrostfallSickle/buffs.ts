@@ -12,16 +12,16 @@ export const buffs = {
       name: 'cond_ice_dmg_',
     },
   },
-  cond_abloom_dmg_: {
+  cond_abloom_buff_: {
     sheet: 'FrostfallSickle',
-    name: 'cond_abloom_dmg_',
+    name: 'cond_abloom_buff_',
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'common_dmg_',
+      q: 'buff_',
       sheet: 'FrostfallSickle',
       damageType1: 'abloom',
-      name: 'cond_abloom_dmg_',
+      name: 'cond_abloom_buff_',
     },
   },
 } as const

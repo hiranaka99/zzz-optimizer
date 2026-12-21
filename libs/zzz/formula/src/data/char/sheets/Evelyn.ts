@@ -129,9 +129,11 @@ const sheet = register(
       )
     )
   ),
+  // The game ignores DEF in `OnHitOther`, which only covers direct hits (#378):
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/JsonBytes/NewAbility/AvatarAbility/EvelynAbility/Evelyn_Talent_01.json#L112-L142
   registerBuff(
     'm1_defIgn_',
-    ownBuff.combat.defIgn_.add(
+    ownBuff.combat.direct_defIgn_.add(
       cmpGE(char.mindscape, 1, enemy_bound.ifOn(dm.m1.defIgn_))
     ),
     cmpGE(char.mindscape, 1, 'infer', '')

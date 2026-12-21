@@ -45,12 +45,36 @@ export function defMult(defIgn_: NumNode = own.final.defIgn_) {
   )
 }
 
+/**
+ * RES Multiplier
+ *
+ * 1 - res_ + resRed_ + every RES ignore of the hit
+ * @param directIgn_ RES ignores that only direct hits take. They join the same
+ * sum as the general one, so that the damage tooltip lists them side by side.
+ */
+function resMult(...directIgn_: NumNode[]) {
+  return sum(
+    percent(1),
+    prod(-1, enemy.common.res_),
+    enemy.common.resRed_,
+    own.final.resIgn_,
+    ...directIgn_
+  )
+}
+
 // Vortex resolves the Wind owner's Anomaly DMG bonus and RES ignore against
 // the consumed attribute. The contributor supplies the DMG Bonus Multiplier.
 // The Direct DMG Multiplier is not shared: Anomaly, Disorder, Vortex and
 // Abloom damage aren't direct DMG (HakushinData noun.json 3000010–3000011,
 // TextMap Wind_System_Debuff_Des, #293). `prep.ts` adds it to direct hits.
-function sharedDamageFactors(owner?: Member) {
+// Direct hits also have their own RES Multiplier, with `direct_resIgn_` (#381).
+function sharedDamageFactors({
+  owner,
+  res_mult_ = ownBuff.dmg.res_mult_,
+}: {
+  owner?: Member
+  res_mult_?: typeof own.dmg.res_mult_
+}) {
   const resolution = (factor: typeof own.dmg.buff_mult_) =>
     owner ? factor.withTag({ src: owner }) : factor
   return [
@@ -70,7 +94,7 @@ function sharedDamageFactors(owner?: Member) {
           resolution(ownBuff.dmg.buff_mult_)
         )
       : ownBuff.dmg.buff_mult_,
-    resolution(ownBuff.dmg.res_mult_),
+    resolution(res_mult_),
     ownBuff.dmg.dmg_taken_mult_,
     ownBuff.dmg.stunned_mult_,
   ]
@@ -88,14 +112,17 @@ export const anomalyDamage = (
   prod(
     sum(prod(base, own.dmg.anom_base_mult_), own.final.anom_flat_dmg),
     own.dmg.anomaly_crit_mult_,
-    ...sharedDamageFactors(owner),
+    ...sharedDamageFactors({ owner }),
     own.dmg.def_mult_,
     buildupApMult,
     own.dmg.anom_lvl_mult_
   )
 
 const data: TagMapNodeEntries = [
-  ...sharedDamageFactors().map((buff) => ownBuff.dmg.shared.add(buff)),
+  // Shared by direct hits: standard, sheer and sharp dmg
+  ...sharedDamageFactors({ res_mult_: ownBuff.dmg.direct_res_mult_ }).map(
+    (buff) => ownBuff.dmg.shared.add(buff)
+  ),
 
   // Level Factor of the DEF Multiplier
   ownBuff.dmg.level_factor.add(subscript(own.char.lvl, defLevelFactor)),
@@ -110,21 +137,22 @@ const data: TagMapNodeEntries = [
   ),
   // Buff Multiplier (e.g. Timeweaver Disorder DMG Bonus)
   ownBuff.dmg.buff_mult_.add(sum(percent(1), own.final.buff_)),
-  // DEF Multiplier of standard and anomaly dmg
+  // DEF Multiplier of anomaly dmg
   ownBuff.dmg.def_mult_.add(defMult()),
+  // DEF Multiplier of standard dmg, which also ignores DEF by `direct_defIgn_`
+  ownBuff.dmg.direct_def_mult_.add(
+    defMult(sum(own.final.defIgn_, own.final.direct_defIgn_))
+  ),
   // DEF Multiplier of sharp dmg, which also ignores DEF by `sharp_defIgn_`
   ownBuff.dmg.sharp_def_mult_.add(
-    defMult(sum(own.final.defIgn_, own.final.sharp_defIgn_))
-  ),
-  // RES Multiplier
-  ownBuff.dmg.res_mult_.add(
-    sum(
-      percent(1),
-      prod(-1, enemy.common.res_),
-      enemy.common.resRed_,
-      own.final.resIgn_
+    defMult(
+      sum(own.final.defIgn_, own.final.direct_defIgn_, own.final.sharp_defIgn_)
     )
   ),
+  // RES Multiplier of anomaly dmg
+  ownBuff.dmg.res_mult_.add(resMult()),
+  // RES Multiplier of standard, sheer and sharp dmg
+  ownBuff.dmg.direct_res_mult_.add(resMult(own.final.direct_resIgn_)),
   // DMG Taken Multiplier
   ownBuff.dmg.dmg_taken_mult_.add(
     sum(percent(1), enemy.common.dmgInc_, prod(-1, enemy.common.dmgRed_))

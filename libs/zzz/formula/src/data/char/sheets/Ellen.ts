@@ -226,9 +226,12 @@ const sheet = register(
       )
     )
   ),
+  // The game ignores Ice RES in `OnHitOther`, which only covers direct hits
+  // (#378):
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Ellen_MathSkill_Upgrade_01.json#L16-L50
   registerBuff(
     'ability_ice_resIgn_',
-    ownBuff.combat.resIgn_.ice.add(
+    ownBuff.combat.direct_resIgn_.ice.add(
       ability_check(
         cmpGE(
           ice_attacks,

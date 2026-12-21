@@ -262,9 +262,12 @@ const sheet = register(
       cmpGE(char.mindscape, 2, isStunned.ifOn(dm.m2.defIgn_))
     )
   ),
+  // The debuff ignores Ice RES in `OnBeingHit`, which only covers direct hits,
+  // and only for Hugo (#378):
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/JsonBytes/NewAbility/AvatarAbility/HugoVladAbility/HugoVlad_Talent_03.json#L37-L55
   registerBuff(
     'm4_ice_resIgn_',
-    ownBuff.combat.resIgn_.ice.add(
+    ownBuff.combat.direct_resIgn_.ice.add(
       cmpGE(char.mindscape, 4, charged_shot_hit.ifOn(dm.m4.ice_resIgn_))
     )
   ),
