@@ -63,20 +63,6 @@ export const formulas = {
       name: 'vortexDmgInst_physical',
     },
   },
-  abloomDmgInst: {
-    sheet: 'YeShunguang',
-    name: 'abloomDmgInst',
-    tag: {
-      et: 'own',
-      qt: 'formula',
-      q: 'anomalyDmg',
-      sheet: 'YeShunguang',
-      attribute: 'physical',
-      damageType1: 'anomaly',
-      damageType2: 'abloom',
-      name: 'abloomDmgInst',
-    },
-  },
   anomalyBuildupInst: {
     sheet: 'YeShunguang',
     name: 'anomalyBuildupInst',

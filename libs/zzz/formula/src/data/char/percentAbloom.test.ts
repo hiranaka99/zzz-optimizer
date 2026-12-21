@@ -1,8 +1,16 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import {
+  allCharacterKeys,
+  type CharacterKey,
+} from '@genshin-optimizer/zzz/consts'
 import { allStats } from '@genshin-optimizer/zzz/stats'
 import { describe, expect, it } from 'vitest'
 import { wengineTagMapNodeEntries } from '../..'
-import { conditionalEntries, type TagMapNodeEntries } from '../util'
+import {
+  conditionalEntries,
+  own,
+  ownBuff,
+  type TagMapNodeEntries,
+} from '../util'
 import { listedTargetValue } from './listedTargetValue'
 import { type CritMode, type SquadMember, squadCalculator } from './testSquad'
 
@@ -97,6 +105,28 @@ describe('Vivian’s, Burnice’s and Grace’s Abloom', () => {
 })
 
 describe('Which squad members list the hits', () => {
+  // #404. A tagged share stands for any Abloom multiplier bonus. It must not
+  // bring back the hit that added up every source.
+  it('no Agent, without an active source', () => {
+    for (const key of allCharacterKeys) {
+      const calc = squadCalculator([
+        {
+          key,
+          mindscape: 6,
+          stats: [...ownBuff.combat.anom_mv_mult_.addWithDmgType('abloom', 1)],
+        },
+      ])
+      const ablooms = calc
+        .withTag({ src: key, dst: key })
+        .listFormulas(own.listing.formulas)
+        .filter(({ tag }) => tag.damageType2 === 'abloom')
+        .map(({ tag }) => tag.name)
+      expect(ablooms, key).toEqual(
+        key === 'Aria' ? ['perfectPitchAbloomDmg'] : []
+      )
+    }
+  })
+
   it('none, while the source’s own setting is off', () => {
     for (const owner of owners)
       for (const key of attributes) {

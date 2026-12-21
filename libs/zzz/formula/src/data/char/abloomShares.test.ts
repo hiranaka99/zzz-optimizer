@@ -61,30 +61,38 @@ function squad(
       )
     ),
   ])
-  return (name: string, key: CharacterKey) => {
-    const view = calc.withTag({ src: key, dst: key })
-    const target = view
-      .listFormulas(own.listing.formulas)
-      .find(({ tag }) => tag.name === name)
-    return target && view.compute(target).val
+  const view = (key: CharacterKey) => calc.withTag({ src: key, dst: key })
+  const listed = (key: CharacterKey) =>
+    view(key).listFormulas(own.listing.formulas)
+  return {
+    dmg(name: string, key: CharacterKey) {
+      const target = listed(key).find(({ tag }) => tag.name === name)
+      return target && view(key).compute(target).val
+    },
+    ablooms: (key: CharacterKey) =>
+      listed(key)
+        .filter(({ tag }) => tag.damageType2 === 'abloom')
+        .map(({ tag }) => tag.name),
   }
 }
 
 // #301. Alice's and Burnice's extra hits are not Abloom.
 describe('Abloom shares', () => {
   it('lists no Abloom hit for extra-hit shares alone', () => {
-    const dmg = squad(
-      ['Alice', 'Piper', 'Burnice'],
-      {
-        Alice: { physical_anomaly_inflicted: 1 },
-        Burnice: { additional_burn: 1 },
-      },
-      { mindscape: { Burnice: 6 } }
-    )
-    expect(dmg('anomalyDmgInst', 'Piper')).toBeGreaterThan(0)
-    for (const key of ['Alice', 'Piper', 'Burnice'] as const)
-      for (const name of ['abloomDmgInst', 'exSpecialAbloomDmg'])
-        expect(dmg(name, key), `${key} ${name}`).toBeUndefined()
+    const extraHits = (abloom: number) =>
+      squad(
+        ['Alice', 'Piper', 'Burnice'],
+        {
+          Alice: { physical_anomaly_inflicted: 1 },
+          Burnice: { additional_burn: 1, abloom },
+        },
+        { mindscape: { Burnice: 6 } }
+      )
+    for (const key of ['Alice', 'Piper', 'Burnice'] as const) {
+      expect(extraHits(0).dmg('anomalyDmgInst', key), key).toBeGreaterThan(0)
+      expect(extraHits(0).ablooms(key), key).toEqual([])
+      expect(extraHits(1).ablooms(key), key).toEqual(['exSpecialAbloomDmg'])
+    }
   })
 
   it('keeps extra-hit shares out of a real Abloom hit', () => {
@@ -93,7 +101,7 @@ describe('Abloom shares', () => {
         Phoenix: { basicAbloom: 1 },
         Vivian: { abloom: 1 },
         Alice: { physical_anomaly_inflicted },
-      })
+      }).dmg
     const without = damage(0)
     const withAlice = damage(1)
     expect(withAlice('anomalyDmgInst', 'Piper')).not.toBeCloseTo(
@@ -113,8 +121,12 @@ describe('Abloom shares', () => {
 describe('Phoenix’s Sear CRIT', () => {
   const members: CharacterKey[] = ['Phoenix', 'Piper']
   const compare = (name: string) => {
-    const off = squad(members, {}, { critMode: 'crit' })
-    const on = squad(members, { Phoenix: { sear: 1 } }, { critMode: 'crit' })
+    const off = squad(members, {}, { critMode: 'crit' }).dmg
+    const on = squad(
+      members,
+      { Phoenix: { sear: 1 } },
+      { critMode: 'crit' }
+    ).dmg
     return [off(name, 'Piper')!, on(name, 'Piper')!]
   }
   it('crits Anomaly DMG', () => {

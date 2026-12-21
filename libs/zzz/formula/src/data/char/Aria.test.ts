@@ -1,6 +1,7 @@
 import { allStats } from '@genshin-optimizer/zzz/stats'
 import { wengineTagMapNodeEntries } from '../..'
 import { conditionalEntries, enemy, own, ownBuff } from '../util'
+import { listedTargetValue } from './listedTargetValue'
 import { type CritMode, squad } from './testSquad'
 
 // 3.4 char_Aria_gen.json:217,232–240 and Aria.json:7–34,80–86. At 151
@@ -9,8 +10,8 @@ import { type CritMode, squad } from './testSquad'
 // Electric_System (125%). Synthetic PEN and DEF ignore distinguish owners.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Aria_Talent_02.json#L2-L97
 it('keeps M2 on Aria’s direct hits and Abloom while using the contributor’s PEN', () => {
-  const attack = (mindscape: number, momentOfDelusion: number) =>
-    squad([
+  const attack = (mindscape: number, momentOfDelusion: number) => {
+    const { calc, formula } = squad([
       {
         key: 'Aria',
         mindscape,
@@ -18,11 +19,7 @@ it('keeps M2 on Aria’s direct hits and Abloom while using the contributor’s 
           momentOfDelusion,
           abloomContributor: Number(allStats.char.Anby.id),
         },
-        stats: [
-          ownBuff.combat.pen_.add(0.1),
-          ownBuff.combat.pen.add(50),
-          ...ownBuff.combat.anom_mv_mult_.addWithDmgType('abloom', 1),
-        ],
+        stats: [ownBuff.combat.pen_.add(0.1), ownBuff.combat.pen.add(50)],
       },
       {
         key: 'Anby',
@@ -34,7 +31,13 @@ it('keeps M2 on Aria’s direct hits and Abloom while using the contributor’s 
           ownBuff.combat.anom_crit_dmg_.add(1),
         ],
       },
-    ]).formula
+      // Phoenix triggers Aria's own Anomaly. M2 covers only Aria's trigger.
+      { key: 'Phoenix', conds: { basicAbloom: 1 } },
+    ])
+    return Object.assign(formula, {
+      phoenixAbloom: () => listedTargetValue(calc, 'Aria', 'basicAbloomDmg'),
+    })
+  }
   const base = attack(0, 0)
   const shock = (95 + 59 * 5.423 + 169 + 75) * 1.25 * 0.93 * 2
   for (const [rank, active, remaining] of [
@@ -70,11 +73,12 @@ it('keeps M2 on Aria’s direct hits and Abloom while using the contributor’s 
       ['Aria', 'anomalyDmgInst'],
       ['Aria', 'disorderDmgInst_ether'],
       ['Aria', 'vortexDmgInst_ether'],
-      ['Aria', 'abloomDmgInst'],
     ] as const) {
       expect(base(key, name), name).toBeGreaterThan(0)
       expect(hit(key, name), name).toBe(base(key, name))
     }
+    expect(base.phoenixAbloom()).toBeGreaterThan(0)
+    expect(hit.phoenixAbloom()).toBe(base.phoenixAbloom())
   }
 })
 

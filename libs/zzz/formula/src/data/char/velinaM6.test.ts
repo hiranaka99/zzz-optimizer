@@ -7,25 +7,24 @@ import {
   enemy,
   loadFormulaSheets,
   own,
-  ownBuff,
   teamData,
   withMember,
   zzzCalculatorWithEntries,
 } from '../..'
-import { Roxy, Velina } from '../../meta'
+import { Phoenix, Roxy, Velina } from '../../meta'
 
 const members = ['Velina', 'Roxy'] as const
 type WindAgent = (typeof members)[number]
 
 beforeAll(async () => {
-  await loadFormulaSheets([...members, 'Anby'], [])
+  await loadFormulaSheets([...members, 'Anby', 'Phoenix'], [])
 })
 
 function calculator(
   mindscape: number,
   windswept: readonly WindAgent[],
   seconds?: number,
-  team: readonly (WindAgent | 'Anby')[] = members
+  team: readonly (WindAgent | 'Anby' | 'Phoenix')[] = members
 ) {
   return zzzCalculatorWithEntries([
     ...teamData(team),
@@ -44,14 +43,14 @@ function calculator(
           special: 11,
           chain: 11,
           assist: 11,
-        }),
-        // Supply a separate Wind Abloom source so its generic target is live.
-        ...ownBuff.combat.anom_mv_mult_.wind.addWithDmgType('abloom', 1)
+        })
       )
     ),
     own.common.critMode.add('avg'),
     enemy.common.def.add(953),
     enemy.common.unstun_.add(1),
+    // A Wind Abloom that isn't Velina's own, when Phoenix is in the squad
+    conditionalEntries('Phoenix', 'Phoenix', null)('basicAbloom', 1),
     // Keep Velina's Vortex available even when Roxy sets Windswept.
     conditionalEntries(
       'Velina',
@@ -77,11 +76,17 @@ function squad(...args: Parameters<typeof calculator>) {
   const calc = calculator(...args)
   return (
     key: WindAgent,
-    name: keyof typeof Velina.formulas & keyof typeof Roxy.formulas
-  ) =>
-    calc
-      .withTag({ src: key, dst: key })
-      .compute(read({ Velina, Roxy }[key].formulas[name].tag, undefined)).val
+    name:
+      | (keyof typeof Velina.formulas & keyof typeof Roxy.formulas)
+      | 'basicAbloomDmg'
+  ) => {
+    const { tag } =
+      name === 'basicAbloomDmg'
+        ? Phoenix.formulas[name]
+        : { Velina, Roxy }[key].formulas[name]
+    return calc.withTag({ src: key, dst: key }).compute(read(tag, undefined))
+      .val
+  }
 }
 
 it('lists each M6 bonus once at unlock and hides both while locked', () => {
@@ -160,7 +165,6 @@ it('changes only Velina’s Windswept, even if Roxy marked the enemy or both did
   expect(roxy('Velina', hit)).toEqual(both('Velina', hit))
   for (const [key, name] of [
     ['Roxy', hit],
-    ['Velina', 'abloomDmgInst'],
     ['Velina', 'vortexDmgInst_electric'],
     ['Velina', 'disorderDmgInst_wind'],
     ['Velina', 'standardDmgInst'],
@@ -168,4 +172,12 @@ it('changes only Velina’s Windswept, even if Roxy marked the enemy or both did
     expect(base(key, name), name).toBeGreaterThan(0)
     expect(both(key, name), name).toEqual(base(key, name))
   }
+  // Phoenix triggers Velina's Windswept
+  const abloom = (seconds: number) =>
+    squad(6, members, seconds, [...members, 'Phoenix'])(
+      'Velina',
+      'basicAbloomDmg'
+    )
+  expect(abloom(0)).toBeGreaterThan(0)
+  expect(abloom(16)).toEqual(abloom(0))
 })
