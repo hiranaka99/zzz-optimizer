@@ -4,5 +4,7 @@
   "coreBuff": "Hit an enemy with <strong>Basic Attack: Adorable Explosive Impact</strong> or an <strong>EX Special Attack</strong> in the last {{duration}}s",
   "core_anomBuildup_": "Anomaly Buildup Rate increase",
   "core_dazeInc_": "Daze increase",
-  "core_common_dmg_": "Squad DMG Bonus"
+  "core_common_dmg_": "Squad DMG Bonus",
+  "etherVeil": "Ether Veil: Delusion Reprise active after Ultimate: Meteor Shower (+{{atk}} squad ATK for {{duration}}s, shared with Aria and Sunna)",
+  "etherVeil_atk": "Squad ATK from Delusion Reprise"
 }

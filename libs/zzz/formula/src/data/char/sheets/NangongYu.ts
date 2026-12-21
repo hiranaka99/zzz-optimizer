@@ -11,6 +11,7 @@ import {
   type TagMapNodeEntries,
   teamBuff,
 } from '../../util'
+import { delusionRepriseAtk } from '../delusionReprise'
 import { entriesForChar, registerAllDmgDazeAndAnom } from '../util'
 
 const key: CharacterKey = 'NangongYu'
@@ -63,7 +64,12 @@ const ability: TagMapNodeEntries[] = []
 
 // --- Ultimate: Meteor Shower (#417) ---
 
-const ultimate: TagMapNodeEntries[] = []
+const ultimate: TagMapNodeEntries[] = [
+  registerBuff(
+    'etherVeil_atk',
+    teamBuff.combat.atk.add(delusionRepriseAtk(key, dm.etherVeil.atk))
+  ),
+]
 
 // --- Mindscapes and precise charging (#416) ---
 

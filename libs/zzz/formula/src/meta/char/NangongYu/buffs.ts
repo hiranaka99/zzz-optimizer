@@ -55,4 +55,15 @@ export const buffs = {
       name: 'core_common_dmg_',
     },
   },
+  etherVeil_atk: {
+    sheet: 'NangongYu',
+    name: 'etherVeil_atk',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'atk',
+      sheet: 'NangongYu',
+      name: 'etherVeil_atk',
+    },
+  },
 } as const
