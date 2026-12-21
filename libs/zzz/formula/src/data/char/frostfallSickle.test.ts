@@ -24,7 +24,11 @@ function wearing(key: CharacterKey, stacks: number, phase: 1 | 5 = 1) {
           ownBuff.combat.common_dmg_.add(0.5),
         ],
       },
-      // Her Prophecy triggers an Abloom on any Anomaly in the squad.
+      // Featherbloom triggers Abloom on Ice Anomaly, including Miyabi's Frost
+      // (3.4 char_Vivian_gen.json:225). The calculator gives that Abloom the
+      // Anomaly owner's bonuses, Frostfall Sickle's included. In game, Vivian's
+      // may apply instead:
+      // https://github.com/hiranaka99/zzz-optimizer/issues/406
       ...(key === 'Vivian' ? [] : [{ key: 'Vivian' as const }]),
     ],
     [
@@ -78,7 +82,7 @@ it('gives only Ice DMG below two stacks', () => {
     expect(one[hit] / none[hit], hit).toBeCloseTo(1.7 / 1.5, 8)
 })
 
-it('gives an Ether wearer no bonus', () => {
+it('gives an Ether wearer no Abloom bonus', () => {
   const abloom = (stacks: number) =>
     listedTargetValue(wearing('Vivian', stacks), 'Vivian', 'abloomDmgInst')
   expect(abloom(0)).toBeGreaterThan(0)
