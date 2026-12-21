@@ -57,6 +57,7 @@ import {
   own,
   ownBuff,
   percent,
+  type Read,
   registerBuff,
   type TagMapNodeEntries,
   type TagMapNodeEntry,
@@ -72,6 +73,26 @@ type SkillOverides = Partial<
     Partial<Record<string, Record<number, TagMapNodeEntries[]>>>
   >
 >
+
+/**
+ * Registers an Anomaly CRIT buff that covers Attribute Anomaly (including
+ * Abloom) and Vortex DMG, but not Disorder. It is listed once with no damage
+ * type, so the sheet shows its value.
+ * @param stat The stat that takes the buff, e.g. `teamBuff.combat.anom_crit_`,
+ * narrowed to an attribute if the buff has one
+ */
+export function anomalyCritBuff(
+  name: string,
+  stat: Read,
+  value: NumNode
+): TagMapNodeEntries {
+  return [
+    ...registerBuff(name, stat.add(value), undefined, undefined, false),
+    ...(['anomaly', 'vortex'] as const).flatMap((type) =>
+      stat.addWithDmgType(type, value)
+    ),
+  ]
+}
 
 /**
  * Lists a bonus that hit overrides already apply, so the sheet shows it

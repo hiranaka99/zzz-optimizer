@@ -1,11 +1,13 @@
 import {
   cmpGE,
+  cmpNE,
   constant,
   max,
   min,
   prod,
   subscript,
   sum,
+  tagVal,
 } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Jane'
@@ -24,6 +26,7 @@ import {
 } from '../../util'
 import { gnawed } from '../janeConditionals'
 import {
+  anomalyCritBuff,
   dmgDazeAndAnomOverride,
   enhancedAttackGate,
   entriesForChar,
@@ -83,25 +86,31 @@ const sheet = register(
       ) // No data in dm
     )
   ),
-  registerBuff(
+  // Gnawed's CRIT needs a hit of the Strike (Assault) group, 35. Disorder has
+  // its own group, 38. That Jane's effects skip Disorder is inferred from this,
+  // not measured: a Physical Disorder hit might carry Strike too.
+  // Vortex follows Phoenix's Sear and is untested for Jane.
+  // https://github.com/hiranaka99/zzz-optimizer/issues/305
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/JsonBytes/NewAbility/AvatarAbility/JaneDoeAbility/JaneDoe_UniqueSkill.json#L424-L450
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/FileCfg/BuffGroupTemplateTb.json#L691-L695
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/FileCfg/BuffGroupTemplateTb.json#L754-L758
+  ...anomalyCritBuff(
     'core_assault_crit_',
-    teamBuff.combat.anom_crit_.physical.add(
-      gnawed.ifOn(
-        sum(
-          percent(subscript(char.core, dm.core.assault_crit_)),
-          prod(
-            own.final.anomProf,
-            percent(subscript(char.core, dm.core.assault_crit_step))
-          )
+    teamBuff.combat.anom_crit_.physical,
+    gnawed.ifOn(
+      sum(
+        percent(subscript(char.core, dm.core.assault_crit_)),
+        prod(
+          own.final.anomProf,
+          percent(subscript(char.core, dm.core.assault_crit_step))
         )
       )
     )
   ),
-  registerBuff(
+  ...anomalyCritBuff(
     'core_assault_crit_dmg_',
-    teamBuff.combat.anom_crit_dmg_.physical.add(
-      gnawed.ifOn(subscript(char.core, dm.core.assault_crit_dmg_))
-    )
+    teamBuff.combat.anom_crit_dmg_.physical,
+    gnawed.ifOn(subscript(char.core, dm.core.assault_crit_dmg_))
   ),
   registerBuff(
     'ability_physical_anomBuildup_',
@@ -144,10 +153,19 @@ const sheet = register(
       )
     )
   ),
+  // Covers Jane's direct hits and Strike damage, so not Disorder (inferred, see
+  // the Core CRIT above). Check the hit's own type: Onslaught has two damage
+  // types, and a buff for each type would apply twice.
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/JsonBytes/NewAbility/AvatarAbility/JaneDoeAbility/JaneDoe_UniqueSkill.json#L220-L236
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/JsonBytes/NewAbility/AvatarAbility/JaneDoeAbility/JaneDoe_UniqueSkill.json#L475-L495
   registerBuff(
     'm2_defIgn_',
     ownBuff.combat.defIgn_.add(
-      cmpGE(char.mindscape, 2, gnawed.ifOn(dm.m2.defIgn_))
+      cmpNE(
+        tagVal('damageType1'),
+        'disorder',
+        cmpGE(char.mindscape, 2, gnawed.ifOn(dm.m2.defIgn_))
+      )
     )
   ),
   registerBuff(
@@ -157,11 +175,10 @@ const sheet = register(
       cmpGE(char.mindscape, 2, gnawed.ifOn(dm.m2.defIgn_))
     )
   ),
-  registerBuff(
+  ...anomalyCritBuff(
     'm2_assault_crit_dmg_',
-    teamBuff.combat.anom_crit_dmg_.physical.add(
-      cmpGE(char.mindscape, 2, gnawed.ifOn(dm.m2.assault_crit_dmg_))
-    )
+    teamBuff.combat.anom_crit_dmg_.physical,
+    cmpGE(char.mindscape, 2, gnawed.ifOn(dm.m2.assault_crit_dmg_))
   ),
   registerBuff(
     'm4_anomaly_dmg_',
