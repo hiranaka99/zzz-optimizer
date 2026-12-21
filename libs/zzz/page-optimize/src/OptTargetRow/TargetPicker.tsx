@@ -60,10 +60,12 @@ export function TargetPicker({
   const group = groups.find((group) => group.category === category)
   const options = useMemo(
     () =>
-      (group?.rows ?? groups.flatMap(({ rows }) => rows))
-        .map(refFromJoinedRow)
-        .filter((ref) => !!ref)
-        .map((ref) => ({ ref, label: labelFor(ref) })),
+      (group?.rows ?? groups.flatMap(({ rows }) => rows)).flatMap((row) => {
+        const ref = refFromJoinedRow(row)
+        if (!ref) return []
+        const live = row.reads.get(ref.dim)?.tag.attribute
+        return [{ ref, label: labelFor(ref, live) }]
+      }),
     [group, groups, labelFor]
   )
 

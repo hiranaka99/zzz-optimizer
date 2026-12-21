@@ -40,14 +40,17 @@ import { st } from './util'
 
 export const OptTargetSelectedLabel = memo(function OptTargetSelectedLabel({
   formulaRef,
+  attribute,
   inline = false,
 }: {
   formulaRef: FormulaRef
+  /** The live target's attribute, for hits whose attribute depends on the member */
+  attribute?: Tag['attribute']
   inline?: boolean
 }) {
   const looked = lookupFormulaRef(formulaRef)
   if (!looked) return null
-  const { tag } = looked
+  const tag = withLiveAttribute(looked.tag, attribute)
   if (isAbilityFormulaTag(tag)) {
     return <AbilityOptTargetLabel tag={tag} inline={inline} />
   }
@@ -56,6 +59,10 @@ export const OptTargetSelectedLabel = memo(function OptTargetSelectedLabel({
     readTeamSheets([formulaRef.sheet], [])
   return <TagTitle tag={tag} />
 })
+
+function withLiveAttribute(tag: Tag, attribute: Tag['attribute']): Tag {
+  return tag.attribute || !attribute ? tag : { ...tag, attribute }
+}
 
 function secondaryDamageType(tag: Tag) {
   return tag.damageType2 && tag.damageType2 in damageTypeKeysMap
@@ -73,9 +80,10 @@ export function useTargetOptionLabel(key: CharacterKey, calc?: Calculator) {
     [key, calc]
   )
   return useCallback(
-    (ref: FormulaRef) => {
-      const tag = lookupFormulaRef(ref)?.tag
-      if (!tag) return null
+    (ref: FormulaRef, live?: Tag['attribute']) => {
+      const looked = lookupFormulaRef(ref)
+      if (!looked) return null
+      const tag = withLiveAttribute(looked.tag, live)
       const parts = abilityLabelParts(tag, true)
       if (!parts) return <TagTitle tag={tag} />
       const attribute =

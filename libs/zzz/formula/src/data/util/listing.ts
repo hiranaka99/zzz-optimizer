@@ -138,6 +138,8 @@ export const entryTypes = [
   'member0',
   'member1',
   'member2',
+  // Entries that every squad member uses as their own
+  'squad',
 ] as const
 
 export type Stat = (typeof stats)[number]

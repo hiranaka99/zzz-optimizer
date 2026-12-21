@@ -1,0 +1,151 @@
+import { objKeyMap } from '@genshin-optimizer/common/util'
+import {
+  cmpEq,
+  cmpGT,
+  dynTag,
+  lookup,
+  type NumNode,
+  prod,
+  tag,
+} from '@genshin-optimizer/pando/engine'
+import {
+  type AttributeAnomalyKey,
+  allAttributeAnomalyKeys,
+  type CharacterKey,
+} from '@genshin-optimizer/zzz/consts'
+import { anomalyEffectMult } from '../common/anomaly'
+import { anomalyDamage } from '../common/dmg'
+import {
+  hitDmgMult,
+  type Member,
+  own,
+  reader,
+  type Stat,
+  squadBuff,
+  type TagMapNodeEntries,
+} from '../util'
+import { anomalyMultipliers } from './util'
+
+export type AbloomSource = {
+  /** Unique name the hit is listed and saved under, e.g. `basicAbloomDmg` */
+  name: string
+  /** The Agent whose trigger deals the hit. The values below are theirs */
+  owner: CharacterKey
+  /** Above 0 while the trigger is active: its setting and any Mindscape */
+  active: NumNode
+  /**
+   * Bonuses of this hit alone, by combat stat, e.g. `{ defIgn_: percent(0.2) }`.
+   * Bonuses that cover all Abloom belong in ordinary buffs instead
+   */
+  bonuses?: Partial<Record<Stat, NumNode>>
+} & (
+  | {
+      /** Replaces the Anomaly's own multiplier, whatever the attribute */
+      multiplier: NumNode
+    }
+  | {
+      /** Share of the original Anomaly. Attributes left out can't be triggered */
+      shares: Partial<Record<AttributeAnomalyKey, NumNode>>
+    }
+)
+
+/**
+ * The one place that decides whose bonuses apply when an Abloom hit lands.
+ * The member whose Anomaly was triggered supplies everything: the stats the
+ * Anomaly stored, and the modifiers of the hit itself. The source's owner only
+ * adds the source's `bonuses`. #406 may take the hit's modifiers from `_owner`
+ * instead, as Velina's Wind Abloom does with `anomalyDamage(owner, base)`.
+ */
+function abloomDamage(_owner: CharacterKey, base: NumNode) {
+  return anomalyDamage(undefined, base)
+}
+
+/**
+ * Declares one Abloom trigger as its own hit. A teammate can trigger Abloom
+ * from any squad member's Anomaly, so every member whose attribute the source
+ * covers lists the hit, with their own stats (see `abloomSourceTeamData`).
+ * Pass the result to the owner's `register`.
+ */
+export function abloomSource(source: AbloomSource): TagMapNodeEntries {
+  const { name, owner, bonuses = {} } = source
+  // The entries are read by every member. Settings, Mindscapes and skill
+  // levels are always the owner's.
+  const ofOwner = (value: NumNode) => tag(value, { src: owner })
+  const active = ofOwner(source.active)
+  const covered =
+    'shares' in source
+      ? allAttributeAnomalyKeys.filter((key) => source.shares[key])
+      : allAttributeAnomalyKeys
+  const multiplier =
+    'shares' in source
+      ? lookup(
+          own.char.attribute,
+          objKeyMap(
+            covered,
+            (attribute): NumNode =>
+              prod(
+                anomalyMultipliers[attribute],
+                ofOwner(source.shares[attribute]!)
+              )
+          ),
+          0
+        )
+      : ofOwner(source.multiplier)
+
+  const hit = reader.name(name).withTag({
+    et: 'display',
+    qt: 'formula',
+    q: 'anomalyDmg',
+  })
+  const damage = abloomDamage(
+    owner,
+    // Names the product, so the damage tooltip shows it as Base DMG
+    tag(prod(hitDmgMult(multiplier), own.final.atk, anomalyEffectMult), {
+      et: 'own',
+      qt: 'formula',
+      q: 'anomalyDmgBase',
+    })
+  )
+  return [
+    ...covered.map((attribute) =>
+      squadBuff.listing.formulas.add(
+        tag(
+          cmpGT(
+            active,
+            0,
+            cmpEq(own.char.attribute, attribute, 'infer', ''),
+            ''
+          ),
+          {
+            ...hit.tag,
+            attribute,
+            damageType1: 'anomaly',
+            damageType2: 'abloom',
+          }
+        )
+      )
+    ),
+    // A saved target doesn't keep the attribute, so resolve it here
+    hit.add(
+      cmpGT(active, 0, dynTag(damage, { attribute: own.char.attribute }))
+    ),
+    ...Object.entries(bonuses).map(([stat, bonus]) =>
+      squadBuff.combat[stat as Stat].name(name).add(ofOwner(bonus))
+    ),
+  ]
+}
+
+/** Applies the `squadBuff` entries of each member's Abloom sources squad-wide */
+export function abloomSourceTeamData(
+  members: readonly Member[]
+): TagMapNodeEntries {
+  const agg = reader.withTag({ sheet: 'agg', et: 'own' })
+  return members.flatMap((sheet) => {
+    const source = reader.withTag({ sheet, et: 'squad' })
+    return [
+      agg.withTag({ qt: 'listing', q: 'formulas' }).reread(source),
+      // Only Abloom hits have these bonuses. Spare every other stat the lookup
+      agg.withTag({ qt: 'combat', damageType2: 'abloom' }).reread(source),
+    ]
+  })
+}
