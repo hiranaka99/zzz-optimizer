@@ -55,4 +55,59 @@ export const buffs = {
       name: 'core_common_dmg_',
     },
   },
+  preciseCharging_dazeInc_: {
+    sheet: 'NangongYu',
+    name: 'preciseCharging_dazeInc_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'dazeInc_',
+      sheet: 'NangongYu',
+      name: 'preciseCharging_dazeInc_',
+    },
+  },
+  m1_resRed_: {
+    sheet: 'NangongYu',
+    name: 'm1_resRed_',
+    tag: {
+      et: 'display',
+      qt: 'common',
+      q: 'resRed_',
+      sheet: 'NangongYu',
+      name: 'm1_resRed_',
+    },
+  },
+  m4_anomProf: {
+    sheet: 'NangongYu',
+    name: 'm4_anomProf',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'anomProf',
+      sheet: 'NangongYu',
+      name: 'm4_anomProf',
+    },
+  },
+  m4_anomBuildup_: {
+    sheet: 'NangongYu',
+    name: 'm4_anomBuildup_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'anomBuildup_',
+      sheet: 'NangongYu',
+      name: 'm4_anomBuildup_',
+    },
+  },
+  m6_dazeInc_: {
+    sheet: 'NangongYu',
+    name: 'm6_dazeInc_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'dazeInc_',
+      sheet: 'NangongYu',
+      name: 'm6_dazeInc_',
+    },
+  },
 } as const

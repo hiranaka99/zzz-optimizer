@@ -4,5 +4,12 @@
   "coreBuff": "Hit an enemy with <strong>Basic Attack: Adorable Explosive Impact</strong> or an <strong>EX Special Attack</strong> in the last {{duration}}s",
   "core_anomBuildup_": "Anomaly Buildup Rate increase",
   "core_dazeInc_": "Daze increase",
-  "core_common_dmg_": "Squad DMG Bonus"
+  "core_common_dmg_": "Squad DMG Bonus",
+  "preciseCharging": "<strong>Basic Attack: Adorable Explosive Impact</strong> uses precise charging",
+  "preciseCharging_dazeInc_": "Adorable Explosive Impact Daze increase",
+  "m1Debuff": "Hit an enemy with <strong>Basic Attack: Adorable Explosive Impact</strong> or an <strong>EX Special Attack</strong> in the last {{duration}}s",
+  "m1_resRed_": "Enemy All-Attribute DMG RES reduction",
+  "m4_anomProf": "Mindscape 4 Anomaly Proficiency",
+  "m4_anomBuildup_": "Adorable Explosive Impact Anomaly Buildup increase",
+  "m6_dazeInc_": "Daze increase of all attacks"
 }

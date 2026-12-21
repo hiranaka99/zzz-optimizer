@@ -41,7 +41,7 @@ export const incompleteCharSheets: Partial<
     issues: [],
   },
   NangongYu: {
-    note: 'Only base stats, skill hits and the Core Passive’s stats and squad DMG are calculated. The Vibrato Abloom, precise charging, Ether Veil, Additional Ability and Mindscapes 1, 2, 4 and 6 are not modelled yet.',
+    note: 'The Vibrato Abloom, Ether Veil, Additional Ability, Mindscape 2 and the Mindscape 6 Abloom are not modelled yet.',
     issues: [55],
   },
   Norma: {
