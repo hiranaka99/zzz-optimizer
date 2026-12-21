@@ -46,6 +46,18 @@ const dm = {
     AssistFollowUpVillainsExit:
       data_gen.skillParams['assist']['AssistFollowUpVillainsExit'],
   },
+  // ZZZ 3.4 text, whose numbers come in the same order:
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1531.json#L1690
+  // The RES ignore and duration match the runtime values in the game data:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/FileCfg/AbilityConfigTemplateTb.json#L16781-L16785
+  m1: {
+    /** Extra Adrenaline restored on entering the battlefield */
+    adrenaline: data_gen.mindscapeParams[0][0],
+    /** Physical RES that Starlight - Billy's direct hits ignore */
+    physical_resIgn_: data_gen.mindscapeParams[0][1],
+    /** Duration of the RES ignore in seconds */
+    duration: data_gen.mindscapeParams[0][2],
+  },
 } as const
 
 export default dm

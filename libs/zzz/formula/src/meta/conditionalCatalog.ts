@@ -348,7 +348,12 @@ export const conditionalCatalog = {
   SoulRock: { hitLostHp: 0 },
   SpectralGaze: { hit_aftershock_electric: 0, spiritLock: 4 },
   SpringEmbrace: { when_attacked: 0 },
-  StarlightBilly: { boolConditional: 0, listConditional: 9, numConditional: 3 },
+  StarlightBilly: {
+    boolConditional: 0,
+    exSpecialHit: 0,
+    listConditional: 9,
+    numConditional: 3,
+  },
   StarlightEngine: { dodgecounter_quickassist: 0 },
   StarlightEngineReplica: { hit_away: 0 },
   StarlightRiderFaceplate: { specialUsed: 3 },

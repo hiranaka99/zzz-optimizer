@@ -59,7 +59,7 @@ export const incompleteCharSheets: Partial<
   },
   Seth: { note: counterAssistMissing, issues: [12] },
   StarlightBilly: {
-    note: 'Only base stats, skill hits and the HP to Sheer Force conversion are calculated. The rest of the Core Passive, the Additional Ability and the Mindscape effects are not modelled yet.',
+    note: 'Only base stats, skill hits, the HP to Sheer Force conversion and Mindscape 1 are calculated. The rest of the Core Passive, the Additional Ability and Mindscapes 2, 4 and 6 are not modelled yet.',
     issues: [61],
   },
   Sunna: {

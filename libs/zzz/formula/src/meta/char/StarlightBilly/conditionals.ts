@@ -5,6 +5,7 @@ export const conditionals = {
     name: 'boolConditional',
     type: 'bool',
   },
+  exSpecialHit: { sheet: 'StarlightBilly', name: 'exSpecialHit', type: 'bool' },
   listConditional: {
     sheet: 'StarlightBilly',
     name: 'listConditional',
