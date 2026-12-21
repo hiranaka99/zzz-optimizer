@@ -48,15 +48,17 @@ export function defMult(defIgn_: NumNode = own.final.defIgn_) {
 /**
  * RES Multiplier
  *
- * 1 - res_ + resRed_ + resIgn_
- * @param resIgn_ RES ignore of the hit. Direct hits add their own RES ignore stat to the general one
+ * 1 - res_ + resRed_ + every RES ignore of the hit
+ * @param directIgn_ RES ignores that only direct hits take. They join the same
+ * sum as the general one, so that the damage tooltip lists them side by side.
  */
-function resMult(resIgn_: NumNode = own.final.resIgn_) {
+function resMult(...directIgn_: NumNode[]) {
   return sum(
     percent(1),
     prod(-1, enemy.common.res_),
     enemy.common.resRed_,
-    resIgn_
+    own.final.resIgn_,
+    ...directIgn_
   )
 }
 
@@ -150,9 +152,7 @@ const data: TagMapNodeEntries = [
   // RES Multiplier of anomaly dmg
   ownBuff.dmg.res_mult_.add(resMult()),
   // RES Multiplier of standard, sheer and sharp dmg
-  ownBuff.dmg.direct_res_mult_.add(
-    resMult(sum(own.final.resIgn_, own.final.direct_resIgn_))
-  ),
+  ownBuff.dmg.direct_res_mult_.add(resMult(own.final.direct_resIgn_)),
   // DMG Taken Multiplier
   ownBuff.dmg.dmg_taken_mult_.add(
     sum(percent(1), enemy.common.dmgInc_, prod(-1, enemy.common.dmgRed_))

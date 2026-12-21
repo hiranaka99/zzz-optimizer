@@ -76,6 +76,12 @@ export const windswept = conditionalEntries(
 /** A character's ID, as the conditionals that pick a squad member store it */
 export const characterId = (key: CharacterKey) => Number(allStats.char[key].id)
 
+/** Her Ultimate triggers the Abloom of the squad's Anomalies */
+export const phoenix: SquadMember = {
+  key: 'Phoenix',
+  conds: { ultAbloom: 1 },
+}
+
 /**
  * `agent` with Velina, who owns the Vortex of the Agent's Anomaly, and Phoenix,
  * whose Ultimate triggers the Agent's Abloom. Needs `windswept`.
@@ -83,7 +89,7 @@ export const characterId = (key: CharacterKey) => Number(allStats.char[key].id)
 export const anomalySquad = (agent: SquadMember): SquadMember[] => [
   agent,
   { key: 'Velina', conds: { vortexContributor: characterId(agent.key) } },
-  { key: 'Phoenix', conds: { ultAbloom: 1 } },
+  phoenix,
 ]
 
 /** The Anomaly damage `agent` deals in `anomalySquad` */

@@ -7,6 +7,7 @@ import {
   characterId,
   defGain,
   fireRes,
+  phoenix,
   resGain,
   testDirectIgnores,
   windswept,
@@ -75,7 +76,7 @@ testDirectIgnores([
     // Phoenix takes Velina's place, to trigger Ellen's own Abloom
     squad: (on) => [
       { key: 'Ellen', potential: on ? 6 : 1, conds: { ice_attacks: 10 } },
-      { key: 'Phoenix', conds: { ultAbloom: 1 } },
+      phoenix,
       { key: 'Lycaon' },
     ],
     direct: [['Ellen', 'standardDmgInst', resGain(0.1)]],
