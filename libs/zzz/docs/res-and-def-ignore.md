@@ -16,11 +16,13 @@ The skill text rarely says. Look up the effect in the ZenlessData dump (see [AGE
 
 | Hook | Covers |
 | --- | --- |
-| `OnHitOther`, `OnBeingHit` | Direct hits |
-| `OnBuffDamageHitOther`, `OnBuffDamageBeingHit` | Anomaly damage |
+| `OnHitOther`, `OnHitOtherPre`, `OnBeingHit` | Direct hits |
+| `OnBuffDamageHitOther`, `OnBuffDamageHitOtherPre`, `OnBuffDamageBeingHit` | Anomaly damage |
 
-- **Only the direct hook:** use the direct-only stats. Crimson Moon Casket does this.
-- **Both hooks:** use the shared stats. Alice M4 does this. Check that both hooks set the same property under the same conditions.
+**This reading is an inference, not a documented rule.** It rests on how the kits are built: those that cover both kinds of damage register both hooks. Only Crimson Moon Casket also has a capture ([#272 Run B](https://github.com/hiranaka99/zzz-optimizer/issues/272#issuecomment-7891334213)). #378 lists the evidence for each source. If a capture disagrees, trust the capture.
+
+- **Only the direct hook:** use the direct-only stats. [Crimson Moon Casket](https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Weapon_Ability_14162.json#L18-L26) does this, and so does [Sunbringer M1](https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Sunbringer_Talent_01.json#L81-L88) with the `Pre` hook.
+- **Both hooks:** use the shared stats. [Alice M4](https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Alice_Talent_03.json#L13-L24) does this. Check that both hooks set the same property under the same conditions.
 - **A filter on the hit**, such as an EX Special Attack or an `AnimEventID`: scope the stat to that hit or damage type as well.
 
 Link the hook in a comment next to the buff. If the dump doesn't settle it, say so in the comment rather than guessing.

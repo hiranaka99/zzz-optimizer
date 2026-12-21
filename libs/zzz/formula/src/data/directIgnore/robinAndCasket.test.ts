@@ -1,17 +1,17 @@
-import { allStats } from '@genshin-optimizer/zzz/stats'
 import type { SquadMember } from '../char/testSquad'
-import { conditionalEntries } from '../util'
 import {
+  characterId,
   defGain,
+  fireRes,
   resGain,
   testDirectIgnores,
   wengine,
   wengineStatsOnly,
+  windswept,
 } from './testIgnoreTable'
 
-const windswept = conditionalEntries('anomaly', 'Velina', null)('windswept', 1)
-const burnice = Number(allStats.char.Burnice.id)
-const roxy = Number(allStats.char.Roxy.id)
+const burnice = characterId('Burnice')
+const roxy = characterId('Roxy')
 
 /** Velina deals Windswept, Vortex and Wind Abloom. */
 const velina = {
@@ -40,9 +40,6 @@ const luminize = [
   ['Remielle', 'ult_fullStoreLuminize_dmg'],
   ['Burnice', 'anomalyDmgInst'],
 ] as const
-
-/** `squadCalculator` gives the enemy 10% Fire RES */
-const fireRes = 0.1
 
 const casket = (on: boolean) =>
   on ? wengine('CrimsonMoonCasket') : wengineStatsOnly('CrimsonMoonCasket')

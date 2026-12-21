@@ -48,16 +48,15 @@ export function defMult(defIgn_: NumNode = own.final.defIgn_) {
 /**
  * RES Multiplier
  *
- * 1 - res_ + resRed_ + every RES ignore of the hit
- * @param directIgn_ RES ignores that only direct hits take, added to the general one
+ * 1 - res_ + resRed_ + resIgn_
+ * @param resIgn_ RES ignore of the hit. Direct hits add their own RES ignore stat to the general one
  */
-function resMult(...directIgn_: NumNode[]) {
+function resMult(resIgn_: NumNode = own.final.resIgn_) {
   return sum(
     percent(1),
     prod(-1, enemy.common.res_),
     enemy.common.resRed_,
-    own.final.resIgn_,
-    ...directIgn_
+    resIgn_
   )
 }
 
@@ -67,10 +66,13 @@ function resMult(...directIgn_: NumNode[]) {
 // Abloom damage aren't direct DMG (HakushinData noun.json 3000010–3000011,
 // TextMap Wind_System_Debuff_Des, #293). `prep.ts` adds it to direct hits.
 // Direct hits also have their own RES Multiplier, with `direct_resIgn_` (#381).
-function sharedDamageFactors(
-  owner?: Member,
-  res_mult_: typeof own.dmg.res_mult_ = ownBuff.dmg.res_mult_
-) {
+function sharedDamageFactors({
+  owner,
+  res_mult_ = ownBuff.dmg.res_mult_,
+}: {
+  owner?: Member
+  res_mult_?: typeof own.dmg.res_mult_
+}) {
   const resolution = (factor: typeof own.dmg.buff_mult_) =>
     owner ? factor.withTag({ src: owner }) : factor
   return [
@@ -108,7 +110,7 @@ export const anomalyDamage = (
   prod(
     sum(prod(base, own.dmg.anom_base_mult_), own.final.anom_flat_dmg),
     own.dmg.anomaly_crit_mult_,
-    ...sharedDamageFactors(owner),
+    ...sharedDamageFactors({ owner }),
     own.dmg.def_mult_,
     buildupApMult,
     own.dmg.anom_lvl_mult_
@@ -116,8 +118,8 @@ export const anomalyDamage = (
 
 const data: TagMapNodeEntries = [
   // Shared by direct hits: standard, sheer and sharp dmg
-  ...sharedDamageFactors(undefined, ownBuff.dmg.direct_res_mult_).map((buff) =>
-    ownBuff.dmg.shared.add(buff)
+  ...sharedDamageFactors({ res_mult_: ownBuff.dmg.direct_res_mult_ }).map(
+    (buff) => ownBuff.dmg.shared.add(buff)
   ),
 
   // Level Factor of the DEF Multiplier
@@ -148,7 +150,9 @@ const data: TagMapNodeEntries = [
   // RES Multiplier of anomaly dmg
   ownBuff.dmg.res_mult_.add(resMult()),
   // RES Multiplier of standard, sheer and sharp dmg
-  ownBuff.dmg.direct_res_mult_.add(resMult(own.final.direct_resIgn_)),
+  ownBuff.dmg.direct_res_mult_.add(
+    resMult(sum(own.final.resIgn_, own.final.direct_resIgn_))
+  ),
   // DMG Taken Multiplier
   ownBuff.dmg.dmg_taken_mult_.add(
     sum(percent(1), enemy.common.dmgInc_, prod(-1, enemy.common.dmgRed_))

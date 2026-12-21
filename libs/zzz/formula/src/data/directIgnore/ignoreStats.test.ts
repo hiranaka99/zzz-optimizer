@@ -1,19 +1,10 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { allStats } from '@genshin-optimizer/zzz/stats'
 import { expect, it } from 'vitest'
 import { listedTargetValue } from '../char/listedTargetValue'
 import type { SquadMember } from '../char/testSquad'
 import { squadCalculator } from '../char/testSquad'
-import {
-  conditionalEntries,
-  type DamageType,
-  ownBuff,
-  type TagMapNodeEntries,
-} from '../util'
-import { defGain, resGain } from './testIgnoreTable'
-
-const id = (key: CharacterKey) => Number(allStats.char[key].id)
-const windswept = conditionalEntries('anomaly', 'Velina', null)('windswept', 1)
+import { type DamageType, ownBuff, type TagMapNodeEntries } from '../util'
+import { characterId, defGain, resGain, windswept } from './testIgnoreTable'
 
 /** Damage of a hit with `stats` on every member, over the same hit without */
 function gain(
@@ -104,7 +95,7 @@ it.each<{
     squad: [
       {
         key: 'Velina',
-        conds: { windAbloom: 2, vortexContributor: id('Burnice') },
+        conds: { windAbloom: 2, vortexContributor: characterId('Burnice') },
       },
       { key: 'Burnice' },
     ],
@@ -131,7 +122,7 @@ it.each<{
   {
     kinds: 'Aria’s Abloom',
     squad: [
-      { key: 'Aria', conds: { abloomContributor: id('Burnice') } },
+      { key: 'Aria', conds: { abloomContributor: characterId('Burnice') } },
       { key: 'Burnice' },
     ],
     hits: [['Aria', 'perfectPitchAbloomDmg']],
@@ -142,7 +133,7 @@ it.each<{
       {
         key: 'Remielle',
         mindscape: 1,
-        conds: { voidflareContributor: id('Burnice') },
+        conds: { voidflareContributor: characterId('Burnice') },
       },
       { key: 'Burnice' },
     ],

@@ -1,48 +1,49 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { allStats } from '@genshin-optimizer/zzz/stats'
 import type { SquadMember } from '../char/testSquad'
-import { conditionalEntries, ownBuff } from '../util'
-import { defGain, resGain, testDirectIgnores } from './testIgnoreTable'
+import { ownBuff } from '../util'
+import {
+  anomalySquad,
+  anomalySquadHits,
+  characterId,
+  defGain,
+  fireRes,
+  resGain,
+  testDirectIgnores,
+  windswept,
+} from './testIgnoreTable'
 
-const windswept = conditionalEntries('anomaly', 'Velina', null)('windswept', 1)
 const extra = () => [windswept]
-
-const id = (key: CharacterKey) => Number(allStats.char[key].id)
 
 /** Velina makes a Vortex of the Agent's Anomaly, and deals Wind Abloom. */
 const velinaWith = (conds: Record<string, number>): SquadMember => ({
   key: 'Velina',
   conds: { windAbloom: 2, ...conds },
 })
-const velina = velinaWith({})
 
 /** `key` owns the Vortex and builds the Windswept that Velina's Abloom uses. */
 const velinaWithWind = (key: CharacterKey) =>
-  velinaWith({ vortexOwner: id(key), windContributor: id(key) })
-
-/** `squadCalculator` gives the enemy 10% Fire RES */
-const fireRes = 0.1
+  velinaWith({
+    vortexOwner: characterId(key),
+    windContributor: characterId(key),
+  })
 
 // Values: HakushinData 3.4, `libs/zzz/stats/Data/Characters`. Hooks: #378
 testDirectIgnores([
   {
     source: 'Claret M2',
     listed: ['Claret', 'm2_electric_resIgn_', 0.18],
-    squad: (on) => [
-      { key: 'Claret', mindscape: 2, conds: { crimsonInscription: +on } },
-      velina,
-    ],
+    squad: (on) =>
+      anomalySquad({
+        key: 'Claret',
+        mindscape: 2,
+        conds: { crimsonInscription: +on },
+      }),
     extra,
     direct: [
       ['Claret', 'sharpDmgInst', resGain(0.18)],
       ['Velina', 'standardDmgInst', 1],
     ],
-    anomaly: [
-      ['Claret', 'anomalyDmgInst'], // Shock
-      ['Claret', 'disorderDmgInst_electric'],
-      ['Claret', 'vortexDmgInst_electric'],
-      ['Velina', 'windAbloomDmg'],
-    ],
+    anomaly: anomalySquadHits('Claret', 'electric'),
   },
   {
     source: 'Ellen, Potential',
@@ -52,7 +53,7 @@ testDirectIgnores([
     squad: (on) => [
       { key: 'Ellen', potential: on ? 6 : 1, conds: { ice_attacks: 10 } },
       // Lycaon can build Ice too, so name the source of the Vortex
-      velinaWith({ vortexContributor: id('Ellen') }),
+      velinaWith({ vortexContributor: characterId('Ellen') }),
       { key: 'Lycaon' },
     ],
     extra,
@@ -69,104 +70,101 @@ testDirectIgnores([
     ],
   },
   {
+    source: 'Ellen, Potential with Phoenix',
+    listed: ['Ellen', 'ability_ice_resIgn_', 0.1],
+    // Phoenix takes Velina's place, to trigger Ellen's own Abloom
+    squad: (on) => [
+      { key: 'Ellen', potential: on ? 6 : 1, conds: { ice_attacks: 10 } },
+      { key: 'Phoenix', conds: { ultAbloom: 1 } },
+      { key: 'Lycaon' },
+    ],
+    direct: [['Ellen', 'standardDmgInst', resGain(0.1)]],
+    anomaly: [['Ellen', 'abloomDmgInst']],
+  },
+  {
     source: 'Evelyn M1',
     listed: ['Evelyn', 'm1_defIgn_', 0.12],
-    squad: (on) => [
-      { key: 'Evelyn', mindscape: 1, conds: { enemy_bound: +on } },
-      velina,
-    ],
+    squad: (on) =>
+      anomalySquad({
+        key: 'Evelyn',
+        mindscape: 1,
+        conds: { enemy_bound: +on },
+      }),
     extra,
     direct: [
       ['Evelyn', 'standardDmgInst', defGain(0.12)],
       ['Evelyn', 'BasicAttackRazorWire_0', defGain(0.12)], // Physical
       ['Velina', 'standardDmgInst', 1],
     ],
-    anomaly: [
-      ['Evelyn', 'anomalyDmgInst'], // Burn
-      ['Evelyn', 'disorderDmgInst_fire'],
-      ['Evelyn', 'vortexDmgInst_fire'],
-      ['Velina', 'windAbloomDmg'],
-    ],
+    anomaly: anomalySquadHits('Evelyn', 'fire'),
   },
   {
     source: 'Harumasa M6',
     listed: ['Harumasa', 'm6_electric_resIgn_', 0.15],
-    squad: (on) => [
-      { key: 'Harumasa', mindscape: 6, conds: { haOtoNoYa: +on } },
-      velina,
-    ],
+    squad: (on) =>
+      anomalySquad({
+        key: 'Harumasa',
+        mindscape: 6,
+        conds: { haOtoNoYa: +on },
+      }),
     extra,
     direct: [
       ['Harumasa', 'standardDmgInst', resGain(0.15)],
       ['Harumasa', 'BasicAttackCloudPiercer_0', 1], // Physical
       ['Velina', 'standardDmgInst', 1],
     ],
-    anomaly: [
-      ['Harumasa', 'anomalyDmgInst'], // Shock
-      ['Harumasa', 'disorderDmgInst_electric'],
-      ['Harumasa', 'vortexDmgInst_electric'],
-      ['Velina', 'windAbloomDmg'],
-    ],
+    anomaly: anomalySquadHits('Harumasa', 'electric'),
   },
   {
     source: 'Hugo M4',
     listed: ['Hugo', 'm4_ice_resIgn_', 0.12],
-    squad: (on) => [
-      { key: 'Hugo', mindscape: 4, conds: { charged_shot_hit: +on } },
-      velina,
-    ],
+    squad: (on) =>
+      anomalySquad({
+        key: 'Hugo',
+        mindscape: 4,
+        conds: { charged_shot_hit: +on },
+      }),
     extra,
     direct: [
       ['Hugo', 'standardDmgInst', resGain(0.12)],
       ['Hugo', 'BasicAttackDarkAbyssQuartet_0', 1], // Physical
       ['Velina', 'standardDmgInst', 1],
     ],
-    anomaly: [
-      ['Hugo', 'anomalyDmgInst'], // Shatter
-      ['Hugo', 'disorderDmgInst_ice'],
-      ['Hugo', 'vortexDmgInst_ice'],
-      ['Velina', 'windAbloomDmg'],
-    ],
+    anomaly: anomalySquadHits('Hugo', 'ice'),
   },
   {
     source: 'Manato M2',
     listed: ['Manato', 'm2_fire_resIgn_', 0.08],
     // Molten Edge also raises Fire DMG, so it stays on
-    squad: (on) => [
-      { key: 'Manato', mindscape: on ? 2 : 1, conds: { moltenEdge: 1 } },
-      velina,
-    ],
+    squad: (on) =>
+      anomalySquad({
+        key: 'Manato',
+        mindscape: on ? 2 : 1,
+        conds: { moltenEdge: 1 },
+      }),
     extra,
     direct: [
       ['Manato', 'sheerDmgInst', resGain(0.08, fireRes)],
       ['Manato', 'BasicAttackBlazingWindSlash_0', 1], // Physical
       ['Velina', 'standardDmgInst', 1],
     ],
-    anomaly: [
-      ['Manato', 'anomalyDmgInst'], // Burn
-      ['Manato', 'disorderDmgInst_fire'],
-      ['Manato', 'vortexDmgInst_fire'],
-      ['Velina', 'windAbloomDmg'],
-    ],
+    anomaly: anomalySquadHits('Manato', 'fire'),
   },
   {
     source: 'Nekomata M1',
     listed: ['Nekomata', 'm1_physical_resIgn_', 0.16],
-    squad: (on) => [
-      { key: 'Nekomata', mindscape: 1, conds: { from_behind: +on } },
-      velina,
-    ],
+    squad: (on) =>
+      anomalySquad({
+        key: 'Nekomata',
+        mindscape: 1,
+        conds: { from_behind: +on },
+      }),
     extra,
     direct: [
       ['Nekomata', 'standardDmgInst', resGain(0.16)],
       ['Velina', 'standardDmgInst', 1],
     ],
-    anomaly: [
-      ['Nekomata', 'anomalyDmgInst'], // Assault
-      ['Nekomata', 'disorderDmgInst_physical'],
-      ['Nekomata', 'vortexDmgInst_physical'],
-      ['Velina', 'windAbloomDmg'],
-    ],
+    anomaly: anomalySquadHits('Nekomata', 'physical'),
   },
   {
     source: 'Roxy M6',
@@ -213,89 +211,63 @@ testDirectIgnores([
   {
     source: 'Soldier 0 - Anby M4',
     listed: ['Soldier0Anby', 'm4_electric_resIgn_', 0.12],
-    squad: (on) => [{ key: 'Soldier0Anby', mindscape: on ? 4 : 3 }, velina],
+    squad: (on) => anomalySquad({ key: 'Soldier0Anby', mindscape: on ? 4 : 3 }),
     extra,
     direct: [
       ['Soldier0Anby', 'standardDmgInst', resGain(0.12)],
       ['Velina', 'standardDmgInst', 1],
     ],
-    anomaly: [
-      ['Soldier0Anby', 'anomalyDmgInst'], // Shock
-      ['Soldier0Anby', 'disorderDmgInst_electric'],
-      ['Soldier0Anby', 'vortexDmgInst_electric'],
-      ['Velina', 'windAbloomDmg'],
-    ],
+    anomaly: anomalySquadHits('Soldier0Anby', 'electric'),
   },
   {
     source: 'Sunbringer Core',
     listed: ['Sunbringer', 'core_defIgn_', 0.2],
-    squad: (on) => [{ key: 'Sunbringer', conds: { eternalDay: +on } }, velina],
+    squad: (on) =>
+      anomalySquad({ key: 'Sunbringer', conds: { eternalDay: +on } }),
     extra,
     direct: [
       ['Sunbringer', 'sharpDmgInst', defGain(0.2)],
       ['Velina', 'standardDmgInst', 1],
     ],
-    anomaly: [
-      ['Sunbringer', 'anomalyDmgInst'], // Burn
-      ['Sunbringer', 'disorderDmgInst_fire'],
-      ['Sunbringer', 'vortexDmgInst_fire'],
-      ['Velina', 'windAbloomDmg'],
-    ],
+    anomaly: anomalySquadHits('Sunbringer', 'fire'),
   },
   {
     source: 'Sunbringer M1',
     listed: ['Sunbringer', 'm1_fire_resIgn_', 0.15],
-    squad: (on) => [{ key: 'Sunbringer', mindscape: +on }, velina],
+    squad: (on) => anomalySquad({ key: 'Sunbringer', mindscape: +on }),
     extra,
     direct: [
       ['Sunbringer', 'sharpDmgInst', resGain(0.15, fireRes)],
       ['Velina', 'standardDmgInst', 1],
     ],
-    anomaly: [
-      ['Sunbringer', 'anomalyDmgInst'], // Burn
-      ['Sunbringer', 'disorderDmgInst_fire'],
-      ['Sunbringer', 'vortexDmgInst_fire'],
-      ['Velina', 'windAbloomDmg'],
-    ],
+    anomaly: anomalySquadHits('Sunbringer', 'fire'),
   },
   {
     source: 'Sunbringer M6',
     listed: ['Sunbringer', 'm6_defIgn_', 0.15],
-    squad: (on) => [{ key: 'Sunbringer', mindscape: on ? 6 : 5 }, velina],
+    squad: (on) => anomalySquad({ key: 'Sunbringer', mindscape: on ? 6 : 5 }),
     extra,
     direct: [
       ['Sunbringer', 'sharpDmgInst', defGain(0.15)],
       ['Velina', 'standardDmgInst', 1],
     ],
-    anomaly: [
-      ['Sunbringer', 'anomalyDmgInst'], // Burn
-      ['Sunbringer', 'disorderDmgInst_fire'],
-      ['Sunbringer', 'vortexDmgInst_fire'],
-      ['Velina', 'windAbloomDmg'],
-    ],
+    anomaly: anomalySquadHits('Sunbringer', 'fire'),
   },
   {
     source: 'Ye Shunguang M1',
     listed: ['YeShunguang', 'm1_defIgn_', 0.2],
     // M1 also gives 10% DMG, so M0 gets the same
-    squad: (on) => [
-      {
+    squad: (on) =>
+      anomalySquad({
         key: 'YeShunguang',
         mindscape: +on,
         stats: on ? [] : [ownBuff.combat.common_dmg_.add(0.1)],
-      },
-      velina,
-    ],
+      }),
     extra,
     direct: [
       ['YeShunguang', 'standardDmgInst', defGain(0.2)],
       ['Velina', 'standardDmgInst', 1],
     ],
-    anomaly: [
-      ['YeShunguang', 'anomalyDmgInst'], // Assault
-      ['YeShunguang', 'disorderDmgInst_physical'],
-      ['YeShunguang', 'vortexDmgInst_physical'],
-      ['Velina', 'windAbloomDmg'],
-    ],
+    anomaly: anomalySquadHits('YeShunguang', 'physical'),
   },
 ])

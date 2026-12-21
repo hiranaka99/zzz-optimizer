@@ -1,22 +1,17 @@
-import type {
-  AttributeKey,
-  CharacterKey,
-  WengineKey,
-} from '@genshin-optimizer/zzz/consts'
-import { allStats } from '@genshin-optimizer/zzz/stats'
-import type { SquadMember } from '../char/testSquad'
+import type { CharacterKey, WengineKey } from '@genshin-optimizer/zzz/consts'
 import { conditionalEntries, ownBuff } from '../util'
 import {
+  anomalySquad,
+  anomalySquadHits,
+  characterId,
   defGain,
-  type ListedHit,
+  fireRes,
   resGain,
   testDirectIgnores,
   wengine,
   wengineStatsOnly,
+  windswept,
 } from './testIgnoreTable'
-
-const id = (key: CharacterKey) => Number(allStats.char[key].id)
-const windswept = conditionalEntries('anomaly', 'Velina', null)('windswept', 1)
 
 /** Sets a W-Engine's conditional for its wearer */
 const cond = (
@@ -25,29 +20,6 @@ const cond = (
   name: string,
   value: number
 ) => conditionalEntries(key, wearer, null)(name, value)
-
-/**
- * The wearer with Velina, who owns the Vortex the wearer contributes to, and
- * Phoenix, whose Ultimate triggers the wearer's Abloom
- */
-const squadOf = (wearer: SquadMember): SquadMember[] => [
-  wearer,
-  { key: 'Velina', conds: { vortexContributor: id(wearer.key) } },
-  { key: 'Phoenix', conds: { ultAbloom: 1 } },
-]
-/** The wearer's Anomaly damage in `squadOf` */
-const anomalies = (
-  wearer: CharacterKey,
-  attribute: AttributeKey
-): ListedHit[] => [
-  [wearer, 'anomalyDmgInst'],
-  [wearer, `disorderDmgInst_${attribute}`],
-  [wearer, `vortexDmgInst_${attribute}`],
-  [wearer, 'abloomDmgInst'],
-]
-
-/** `squadCalculator` gives the enemy 10% Fire RES */
-const fireRes = 0.1
 
 // Values: HakushinData weapon/<id>.json (3.4), phase 1. Hooks: #378
 testDirectIgnores([
@@ -69,9 +41,9 @@ testDirectIgnores([
           key: 'Velina',
           conds: {
             windAbloom: 2,
-            vortexOwner: id('Severian'),
-            windContributor: id('Severian'),
-            vortexContributor: id('Evelyn'),
+            vortexOwner: characterId('Severian'),
+            windContributor: characterId('Severian'),
+            vortexContributor: characterId('Evelyn'),
           },
         },
         { key: 'Evelyn', stats },
@@ -102,7 +74,7 @@ testDirectIgnores([
     source: 'Chief Sidekick',
     listed: ['Koleda', 'passive_fire_resIgn_', 0.15],
     squad: (on) =>
-      squadOf({
+      anomalySquad({
         key: 'Koleda',
         stats: (on ? wengine : wengineStatsOnly)('ChiefSidekick'),
       }),
@@ -112,14 +84,14 @@ testDirectIgnores([
       ['Koleda', 'BasicAttackSmashNBash_0', 1], // Physical
       ['Phoenix', 'standardDmgInst', 1],
     ],
-    anomaly: anomalies('Koleda', 'fire'),
+    anomaly: anomalySquadHits('Koleda', 'fire'),
   },
   // 14143
   {
     source: 'Cloudcleave Radiance',
     listed: ['Billy', 'passive_physical_resIgn_', 0.2],
     squad: (on) =>
-      squadOf({
+      anomalySquad({
         key: 'Billy',
         stats: (on ? wengine : wengineStatsOnly)('CloudcleaveRadiance'),
       }),
@@ -128,13 +100,13 @@ testDirectIgnores([
       ['Billy', 'standardDmgInst', resGain(0.2)],
       ['Phoenix', 'standardDmgInst', 1],
     ],
-    anomaly: anomalies('Billy', 'physical'),
+    anomaly: anomalySquadHits('Billy', 'physical'),
   },
   {
     source: 'Cloudcleave Radiance on an Ice wearer',
     listed: ['Ellen', 'passive_physical_resIgn_', 0.2],
     squad: (on) =>
-      squadOf({
+      anomalySquad({
         key: 'Ellen',
         stats: (on ? wengine : wengineStatsOnly)('CloudcleaveRadiance'),
       }),
@@ -143,25 +115,26 @@ testDirectIgnores([
       ['Ellen', 'standardDmgInst', 1],
       ['Ellen', 'BasicAttackSawTeethTrimming_0', resGain(0.2)], // Physical
     ],
-    anomaly: anomalies('Ellen', 'ice'),
+    anomaly: anomalySquadHits('Ellen', 'ice'),
   },
   // 14155
   {
     source: 'Sol Exuvia',
     listed: ['Pyrois', 'cond_ether_resIgn_', 0.16],
-    squad: () => squadOf({ key: 'Pyrois', stats: wengine('SolExuvia') }),
+    squad: () => anomalySquad({ key: 'Pyrois', stats: wengine('SolExuvia') }),
     extra: (on) => [windswept, cond('SolExuvia', 'Pyrois', 'eclipse', +on)],
     direct: [
       ['Pyrois', 'standardDmgInst', resGain(0.16)],
       ['Phoenix', 'standardDmgInst', 1],
     ],
-    anomaly: anomalies('Pyrois', 'ether'),
+    anomaly: anomalySquadHits('Pyrois', 'ether'),
   },
   // 14159
   {
-    source: 'Knightâ€™s Extolment',
+    source: 'Knight’s Extolment',
     listed: ['Ellen', 'cond_ice_resIgn_', 0.2],
-    squad: () => squadOf({ key: 'Ellen', stats: wengine('KnightsExtolment') }),
+    squad: () =>
+      anomalySquad({ key: 'Ellen', stats: wengine('KnightsExtolment') }),
     // The ignore needs both stacks
     extra: (on) => [
       windswept,
@@ -172,13 +145,13 @@ testDirectIgnores([
       ['Ellen', 'BasicAttackSawTeethTrimming_0', 1], // Physical
       ['Phoenix', 'standardDmgInst', 1],
     ],
-    anomaly: anomalies('Ellen', 'ice'),
+    anomaly: anomalySquadHits('Ellen', 'ice'),
   },
   // 14129
   {
     source: 'Myriad Eclipse',
     listed: ['Hugo', 'deathSentence_defIgn_', 0.25],
-    squad: () => squadOf({ key: 'Hugo', stats: wengine('MyriadEclipse') }),
+    squad: () => anomalySquad({ key: 'Hugo', stats: wengine('MyriadEclipse') }),
     extra: (on) => [
       windswept,
       cond('MyriadEclipse', 'Hugo', 'deathSentence', +on),
@@ -188,14 +161,14 @@ testDirectIgnores([
       ['Hugo', 'BasicAttackDarkAbyssQuartet_0', defGain(0.25)], // Physical
       ['Phoenix', 'standardDmgInst', 1],
     ],
-    anomaly: anomalies('Hugo', 'ice'),
+    anomaly: anomalySquadHits('Hugo', 'ice'),
   },
   // 14152
   {
     source: 'Serpentine Seeker',
     listed: ['Harumasa', 'cond_electric_defIgn_', 0.28],
     squad: () =>
-      squadOf({ key: 'Harumasa', stats: wengine('SerpentineSeeker') }),
+      anomalySquad({ key: 'Harumasa', stats: wengine('SerpentineSeeker') }),
     extra: (on) => [
       windswept,
       cond('SerpentineSeeker', 'Harumasa', 'energyConsumed', +on),
@@ -205,6 +178,6 @@ testDirectIgnores([
       ['Harumasa', 'BasicAttackCloudPiercer_0', 1], // Physical
       ['Phoenix', 'standardDmgInst', 1],
     ],
-    anomaly: anomalies('Harumasa', 'electric'),
+    anomaly: anomalySquadHits('Harumasa', 'electric'),
   },
 ])

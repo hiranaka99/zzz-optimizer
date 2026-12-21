@@ -1,25 +1,21 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { allStats } from '@genshin-optimizer/zzz/stats'
 import type { SquadMember } from '../char/testSquad'
-import { conditionalEntries } from '../util'
 import {
+  characterId,
   defGain,
+  fireRes,
   type ListedHit,
   resGain,
   testDirectIgnores,
+  windswept,
 } from './testIgnoreTable'
-
-const windswept = conditionalEntries('anomaly', 'Velina', null)('windswept', 1)
-
-/** `squadCalculator` gives the enemy 10% Fire RES */
-const fireRes = 0.1
 
 /** Velina makes the squad deal Windswept, Vortex and Wind Abloom. */
 const velinaWith = (fireTeammate: CharacterKey): SquadMember => ({
   key: 'Velina',
   conds: {
     windAbloom: 2,
-    vortexContributor: Number(allStats.char[fireTeammate].id),
+    vortexContributor: characterId(fireTeammate),
   },
 })
 

@@ -1,5 +1,10 @@
 import { detach, read } from '@genshin-optimizer/pando/engine'
-import type { CharacterKey, WengineKey } from '@genshin-optimizer/zzz/consts'
+import type {
+  AttributeKey,
+  CharacterKey,
+  WengineKey,
+} from '@genshin-optimizer/zzz/consts'
+import { allStats } from '@genshin-optimizer/zzz/stats'
 import {
   getWengineBaseStat,
   getWengineStat,
@@ -16,7 +21,7 @@ import {
 } from '../..'
 import { isHitDmgQ } from '../../formulaMeta'
 import { type SquadMember, squadCalculator } from '../char/testSquad'
-import type { Tag } from '../util'
+import { conditionalEntries, type Tag } from '../util'
 
 /** A listed Optimize target, by the member that lists it and its name */
 export type ListedHit = readonly [member: CharacterKey, name: string]
@@ -59,6 +64,39 @@ export type SharedIgnoreRow = IgnoreSource & {
   anomaly: readonly HitGain[]
 }
 
+/** `squadCalculator` gives the enemy 10% Fire RES */
+export const fireRes = 0.1
+
+export const windswept = conditionalEntries(
+  'anomaly',
+  'Velina',
+  null
+)('windswept', 1)
+
+/** A character's ID, as the conditionals that pick a squad member store it */
+export const characterId = (key: CharacterKey) => Number(allStats.char[key].id)
+
+/**
+ * `agent` with Velina, who owns the Vortex of the Agent's Anomaly, and Phoenix,
+ * whose Ultimate triggers the Agent's Abloom. Needs `windswept`.
+ */
+export const anomalySquad = (agent: SquadMember): SquadMember[] => [
+  agent,
+  { key: 'Velina', conds: { vortexContributor: characterId(agent.key) } },
+  { key: 'Phoenix', conds: { ultAbloom: 1 } },
+]
+
+/** The Anomaly damage `agent` deals in `anomalySquad` */
+export const anomalySquadHits = (
+  agent: CharacterKey,
+  attribute: AttributeKey
+): ListedHit[] => [
+  [agent, 'anomalyDmgInst'],
+  [agent, `disorderDmgInst_${attribute}`],
+  [agent, `vortexDmgInst_${attribute}`],
+  [agent, 'abloomDmgInst'],
+]
+
 /** What ignoring `ignored` of the enemy's RES gains on a hit */
 export const resGain = (ignored: number, enemyRes = 0) =>
   (1 - enemyRes + ignored) / (1 - enemyRes)
@@ -66,17 +104,17 @@ export const resGain = (ignored: number, enemyRes = 0) =>
 /**
  * What ignoring `ignored` of the enemy's DEF gains on a Lv60 member's hit.
  * `squadCalculator` sets the enemy's DEF to 953.
- * @param pen_ PEN Ratio of the member. Flat PEN isn't covered.
+ * Members with PEN or PEN Ratio aren't covered.
  */
-export function defGain(ignored: number, pen_ = 0) {
+export function defGain(ignored: number) {
   const levelFactor = 794
-  const def = 953 * (1 - pen_)
+  const def = 953
   return (def + levelFactor) / (def * (1 - ignored) + levelFactor)
 }
 
-/** Lv60 W-Engine entries for `SquadMember.stats` */
-export const wengine = (key: WengineKey, phase: 1 | 2 | 3 | 4 | 5 = 1) =>
-  wengineTagMapNodeEntries({ key, level: 60, modification: 5, phase })
+/** Lv60 phase 1 W-Engine entries for `SquadMember.stats` */
+export const wengine = (key: WengineKey) =>
+  wengineTagMapNodeEntries({ key, level: 60, modification: 5, phase: 1 })
 
 /** The Base ATK and Advanced Stat of a Lv60 W-Engine, without its effect */
 export function wengineStatsOnly(key: WengineKey): TagMapNodeEntries {

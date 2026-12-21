@@ -1,8 +1,10 @@
-import { allStats } from '@genshin-optimizer/zzz/stats'
-import { defGain, resGain, testSharedIgnores } from './testIgnoreTable'
-
-/** `squadCalculator` gives the enemy 10% Fire RES */
-const fireRes = 0.1
+import {
+  characterId,
+  defGain,
+  fireRes,
+  resGain,
+  testSharedIgnores,
+} from './testIgnoreTable'
 
 /**
  * The six kits in #378 that register an Anomaly damage hook
@@ -29,7 +31,7 @@ testSharedIgnores([
       {
         key: 'Aria',
         mindscape: on ? 2 : 1,
-        conds: { abloomContributor: Number(allStats.char.Anby.id) },
+        conds: { abloomContributor: characterId('Anby') },
       },
       { key: 'Anby' },
     ],
