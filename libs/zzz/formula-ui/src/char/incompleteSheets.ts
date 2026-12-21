@@ -41,7 +41,7 @@ export const incompleteCharSheets: Partial<
     issues: [],
   },
   NangongYu: {
-    note: 'The Vibrato Abloom, Ether Veil, Additional Ability, Mindscape 2 and the Mindscape 6 Abloom are not modelled yet.',
+    note: 'The Vibrato Abloom, Polarity Disorder, Ether Veil, Mindscape 2’s Vibrato and Polarity Disorder effects, and the Mindscape 6 Abloom are not modelled yet.',
     issues: [55],
   },
   Norma: {
