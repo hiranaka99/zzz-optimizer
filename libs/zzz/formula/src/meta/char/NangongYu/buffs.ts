@@ -55,6 +55,40 @@ export const buffs = {
       name: 'core_common_dmg_',
     },
   },
+  ability_anomBuildup_: {
+    sheet: 'NangongYu',
+    name: 'ability_anomBuildup_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'anomBuildup_',
+      sheet: 'NangongYu',
+      name: 'ability_anomBuildup_',
+    },
+  },
+  ability_chain_anomBuildup_: {
+    sheet: 'NangongYu',
+    name: 'ability_chain_anomBuildup_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'anomBuildup_',
+      sheet: 'NangongYu',
+      damageType1: 'chain',
+      name: 'ability_chain_anomBuildup_',
+    },
+  },
+  ability_stun_: {
+    sheet: 'NangongYu',
+    name: 'ability_stun_',
+    tag: {
+      et: 'display',
+      qt: 'common',
+      q: 'stun_',
+      sheet: 'NangongYu',
+      name: 'ability_stun_',
+    },
+  },
   etherVeil_atk: {
     sheet: 'NangongYu',
     name: 'etherVeil_atk',

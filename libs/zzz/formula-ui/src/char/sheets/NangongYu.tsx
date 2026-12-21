@@ -30,8 +30,25 @@ const core: Document[] = [
   },
 ]
 
-// --- Additional Ability (#418) ---
-const ability: Document[] = []
+// --- Additional Ability (and M2) ---
+const misstep: Document = {
+  type: 'conditional',
+  conditional: {
+    label: ch('misstep'),
+    metadata: cond.misstep,
+    fields: [buffField('ability_stun_')],
+  },
+}
+const ability: Document[] = [
+  {
+    type: 'fields',
+    fields: [
+      buffField('ability_anomBuildup_'),
+      buffField('ability_chain_anomBuildup_'),
+    ],
+  },
+  misstep,
+]
 
 // --- Ultimate (#417) ---
 const ultimate: Document[] = [
@@ -51,6 +68,8 @@ const sheet = createBaseSheet(key, dm, {
   perSkillAbility: {
     chain: { UltimateMeteorShower: ultimate },
   },
+  // M2 raises Misstep's Stun DMG Multiplier
+  m2: [misstep],
   // Mindscapes (#416)
 })
 
