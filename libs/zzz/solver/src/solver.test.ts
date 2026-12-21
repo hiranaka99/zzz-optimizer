@@ -37,6 +37,7 @@ import {
   own,
   ownBuff,
   teamData,
+  toTag,
   wengineTagMapNodeEntries,
   withMember,
   withPreset,
@@ -2013,3 +2014,96 @@ test('Windswept’s direct DMG bonuses score only direct Wind hits, as on the sh
     (await score('Billy', true, 4)) / (await score('Billy', false, 4))
   ).toBeCloseTo(1.18, 8)
 })
+
+// #402. Only Phoenix's sheet declares the hit, so the search must resolve the
+// optimized member's stats and attribute along with Phoenix's own bonuses.
+test.each(['Phoenix', 'Piper'] as const)(
+  'scores Phoenix’s Abloom on %s like the calculator',
+  async (key) => {
+    const members = ['Phoenix', 'Piper'] as const
+    const weapon = { ...engine, key: 'WeepingGemini' } as const
+    await loadFormulaSheets(members, [weapon.key])
+    const discsBySlot = objKeyMap(allDiscSlotKeys, (slot) => [
+      disc(slot, slot === '5' || slot === '6' ? 'SwingJazz' : 'AstralVoice'),
+    ])
+    const option = (stat: 'atk' | 'def'): ICachedDisc => ({
+      ...discsBySlot['1'][0],
+      id: stat,
+      substats: [{ key: stat, upgrades: 1 }],
+    })
+    discsBySlot['1'] = [option('def'), option('atk')]
+    const view = (first: ICachedDisc) =>
+      zzzCalculatorWithEntries([
+        ...teamData(members),
+        ...members.flatMap((member) =>
+          withMember(
+            member,
+            ...charTagMapNodeEntries({
+              ...initialCharacterData(member),
+              level: 60,
+              promotion: 5,
+              core: 6,
+              mindscape: 6,
+            }),
+            ...(member === key
+              ? [
+                  ...wengineTagMapNodeEntries(weapon),
+                  ...discsToTagMapNodeEntries([
+                    first,
+                    ...allDiscSlotKeys
+                      .slice(1)
+                      .map((slot) => discsBySlot[slot][0]),
+                  ]),
+                ]
+              : [])
+          )
+        ),
+        ...['basicAbloom', 'ultAbloom', 'm4Abloom', 'sear'].map((cond) =>
+          conditionalEntries('Phoenix', 'Phoenix', null)(cond, 1)
+        ),
+        own.common.critMode.add('avg'),
+        enemy.common.def.add(953),
+        enemy.common.res_.fire.add(0.2),
+        enemy.common.unstun_.add(1),
+      ])
+    const scores = new Set<number>()
+    for (const name of ['basicAbloomDmg', 'ultAbloomDmg', 'm4AbloomDmg']) {
+      const cfg = createOptimizeConfig({
+        characterKey: key,
+        calc: view(option('def')),
+        frames: [
+          {
+            tag: toTag({ sheet: 'Phoenix', name, dim: 'anomalyDmg' })!,
+            multiplier: 1,
+          },
+        ],
+        allowRainbow: false,
+        setFilter2: [],
+        setFilter4: [],
+        statFilters: [],
+        wengines: [weapon],
+        discsBySlot,
+        numWorkers: 1,
+        numOfBuilds: 2,
+        setProgress: () => {},
+      })
+      const results = await new Solver(cfg!).results
+      expect(results.map(({ ids }) => ids[1])).toEqual(['atk', 'def'])
+      for (const [index, stat] of (['atk', 'def'] as const).entries()) {
+        const sheet = view(option(stat)).withTag({
+          src: key,
+          dst: key,
+          preset: 'preset0',
+        })
+        const target = sheet
+          .listFormulas(own.listing.formulas)
+          .find(({ tag }) => tag.name === name)!
+        const { val } = sheet.compute(target)
+        expect(val).toBeGreaterThan(0)
+        expect(results[index].value).toBeCloseTo(val, 6)
+        scores.add(val)
+      }
+    }
+    expect(scores.size).toBe(6)
+  }
+)
