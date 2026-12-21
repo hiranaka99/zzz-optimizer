@@ -235,15 +235,18 @@ const sheet = register(
     undefined,
     false
   ),
+  // `TeamModifier` ignores DEF in `OnHitOther`, which only covers direct hits
+  // (#378), for Seed and the Vanguard alike:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Seed_Talent_02.json#L194-L213
   registerBuff(
     'm2_defIgn_',
-    ownBuff.combat.defIgn_.add(
+    ownBuff.combat.direct_defIgn_.add(
       cmpGE(char.mindscape, 2, besiegeDisplay(percent(dm.m2.besiege_defIgn_)))
     )
   ),
   registerBuff(
     'm2_vanguard_defIgn_',
-    notOwnBuff.combat.defIgn_.add(
+    notOwnBuff.combat.direct_defIgn_.add(
       cmpGE(char.mindscape, 2, besiegeDisplay(percent(dm.m2.besiege_defIgn_)))
     )
   ),
