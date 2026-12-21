@@ -16,7 +16,7 @@ import {
   anomalySources,
   missingPromeiaConversion,
 } from '../common/anomaly'
-import { defMult } from '../common/dmg'
+import { buildupApMult, defMult } from '../common/dmg'
 import { isStunned } from '../common/enemy'
 import {
   allNumConditionals,
@@ -99,7 +99,7 @@ export function ariaAbloomTeamData(
         tag(
           prod(
             own.final.atk,
-            own.dmg.ap_mult_,
+            buildupApMult,
             // Store Ice DMG, for example, without the equipper's Abloom
             // bonus (3.4 wengine_FrostfallSickle_gen.json:15).
             own.dmg.dmg_mult_.withTag({ damageType2: null }),
