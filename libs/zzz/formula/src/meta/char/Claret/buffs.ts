@@ -85,7 +85,7 @@ export const buffs = {
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'resIgn_',
+      q: 'direct_resIgn_',
       sheet: 'Claret',
       attribute: 'electric',
       name: 'm2_electric_resIgn_',

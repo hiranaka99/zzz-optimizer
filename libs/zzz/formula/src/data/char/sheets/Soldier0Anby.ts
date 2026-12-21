@@ -176,9 +176,12 @@ const sheet = register(
       cmpGE(char.mindscape, 2, markedWithSilverStar.ifOn(dm.m2.crit_))
     )
   ),
+  // The game ignores Electric RES in `OnHitOther`, which only covers direct
+  // hits (#378). SilverAnby is the internal name:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/JsonBytes/NewAbility/AvatarAbility/SilverAnbyAbility/SilverAnby_Talent_03.json#L10-L26
   registerBuff(
     'm4_electric_resIgn_',
-    ownBuff.combat.resIgn_.electric.add(
+    ownBuff.combat.direct_resIgn_.electric.add(
       cmpGE(char.mindscape, 4, dm.m4.electric_resIgn_)
     )
   )

@@ -257,9 +257,14 @@ const sheet = register(
       cmpGE(char.mindscape, 1, percent(dm.m1.common_dmg_))
     )
   ),
+  // The game ignores DEF in `OnHitOther`, which only covers direct hits (#378).
+  // Zhenzhen is Ye Shunguang's internal name:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Zhenzhen_UniqueSkill.json#L505-L518
   registerBuff(
     'm1_defIgn_',
-    ownBuff.combat.defIgn_.add(cmpGE(char.mindscape, 1, percent(dm.m1.defIgn_)))
+    ownBuff.combat.direct_defIgn_.add(
+      cmpGE(char.mindscape, 1, percent(dm.m1.defIgn_))
+    )
   ),
   registerBuff(
     'm2_exSpecial_defIgn_',

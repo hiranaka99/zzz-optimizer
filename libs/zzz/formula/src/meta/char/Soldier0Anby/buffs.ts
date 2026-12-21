@@ -63,7 +63,7 @@ export const buffs = {
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'resIgn_',
+      q: 'direct_resIgn_',
       sheet: 'Soldier0Anby',
       attribute: 'electric',
       name: 'm4_electric_resIgn_',
