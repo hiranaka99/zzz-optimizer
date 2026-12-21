@@ -2,7 +2,7 @@ import { cmpEq, cmpGE, prod, sum, tag } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import dm from '@genshin-optimizer/zzz/stats/char/team/Remielle'
 import { anomalySources, missingPromeiaConversion } from '../common/anomaly'
-import { defMult } from '../common/dmg'
+import { buildupApMult, defMult } from '../common/dmg'
 import {
   allNumConditionals,
   allStatics,
@@ -75,7 +75,9 @@ export function ordinaryLuminizeTeamData(
       tag(
         prod(
           own.final.atk,
-          own.dmg.ap_mult_,
+          // Inferred, unmeasured with Joyau Dore: ordinary Voidflares
+          // inherit the AP stored by the contributor's Anomaly.
+          buildupApMult,
           // Common and attribute DMG only. Grace's Shock bonus, for example,
           // belongs to the original Anomaly rather than buildup.
           own.dmg.dmg_mult_.withTag({ damageType1: null, buildup: 'luminize' }),

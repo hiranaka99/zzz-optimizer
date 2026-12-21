@@ -145,6 +145,8 @@ const specialVoidflare_dmg_per_level = 0.025
 /** Anomaly Effect Strength of one Special Voidflare */
 const specialVoidflareStrength = prod(
   own.final.atk,
+  // Inferred, unmeasured with Joyau Dore: a granted Special Voidflare
+  // uses Remielle's current AP, including the full squad bonus.
   own.dmg.ap_mult_,
   own.dmg.anom_lvl_mult_,
   sum(percent(1), prod(percent(specialVoidflare_dmg_per_level), char.lvl)),

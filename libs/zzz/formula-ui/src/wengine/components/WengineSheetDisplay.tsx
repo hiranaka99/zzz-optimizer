@@ -4,8 +4,12 @@ import {
   statKeyToFixed,
   toPercent,
 } from '@genshin-optimizer/common/util'
-import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
-import { DocumentDisplay } from '@genshin-optimizer/game-opt/sheet-ui'
+import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
+import {
+  ConditionalValuesContext,
+  DocumentDisplay,
+  type UISheetElement,
+} from '@genshin-optimizer/game-opt/sheet-ui'
 import { wengineAsset } from '@genshin-optimizer/zzz/assets/wengines'
 import {
   getWengineStat,
@@ -16,6 +20,7 @@ import { StatDisplay } from '@genshin-optimizer/zzz/ui/character'
 import { WengineName } from '@genshin-optimizer/zzz/ui/wengine'
 import type { IWengine } from '@genshin-optimizer/zzz/zood'
 import { Box, CardContent, CardHeader, Stack, Typography } from '@mui/material'
+import { use } from 'react'
 import { readTeamSheets, wengineUiSheets } from '../../teamSheets'
 
 export function WengineSheetDisplay({
@@ -35,6 +40,19 @@ export function WengineSheetDisplay({
   const mainStatKey = wengineStat['base_statkey']
   const substatKey = wengineStat['second_statkey']
   if (!wengineSheet) return null
+  let sheet = <WengineUiSheetElement uiSheetElement={wengineSheet} />
+  if (wengineKey === 'JoyauDore') {
+    // Keep a teammate's saved stacks off the main slider when switching wearers.
+    const { src } = use(TagContext)
+    const values = use(ConditionalValuesContext)
+    sheet = (
+      <ConditionalValuesContext.Provider
+        value={values.filter((row) => row.src === src)}
+      >
+        {sheet}
+      </ConditionalValuesContext.Provider>
+    )
+  }
   return (
     <ZCard bgt="light" sx={{ height: '100%' }}>
       <CardHeader
@@ -66,9 +84,7 @@ export function WengineSheetDisplay({
           </span>
         </Typography>
       </CardContent>
-      <Box sx={{ opacity: fade ? 0.5 : 1 }}>
-        <WengineUiSheetElement uiSheetElement={wengineSheet} />
-      </Box>
+      <Box sx={{ opacity: fade ? 0.5 : 1 }}>{sheet}</Box>
     </ZCard>
   )
 }

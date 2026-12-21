@@ -1920,6 +1920,73 @@ test('Optimize scores Yuzuha’s Mastery once on both Vortex listings during Tan
   }
 })
 
+// Use the contributor and trigger from 3.4 Run B with synthetic 50% coverage.
+// https://github.com/hiranaka99/zzz-optimizer/issues/272#issuecomment-7891334213
+test('Optimize scores a Joyau Dore candidate like the listed Sweeping Abloom at 50% coverage', async () => {
+  const members = ['Velina', 'Roxy'] as const
+  const joyau = { ...engine, key: 'JoyauDore', id: 'joyau' } as const
+  await loadFormulaSheets(members, [engine.key, joyau.key])
+  const discs = allDiscSlotKeys.map((slot) =>
+    disc(slot, slot <= '4' ? 'AstralVoice' : 'SwingJazz')
+  )
+  const view = (weapon: ICachedWengine) =>
+    zzzCalculatorWithEntries([
+      ...teamData(members),
+      ...members.flatMap((key) =>
+        withMember(key, ...charTagMapNodeEntries(initialCharacterData(key)))
+      ),
+      ...withMember(
+        'Velina',
+        ...wengineTagMapNodeEntries(weapon),
+        ...discsToTagMapNodeEntries(discs)
+      ),
+      ...withPreset(
+        'preset0',
+        own.common.critMode.add('avg'),
+        conditionalEntries('anomaly', 'Roxy', null)('windswept', 1),
+        conditionalEntries('Velina', 'Velina', null)('windAbloom', 2),
+        conditionalEntries(
+          'Velina',
+          'Velina',
+          null
+        )('windContributor', Number(allStats.char.Roxy.id)),
+        conditionalEntries('JoyauDore', 'Velina', null)('windExSpecialUsed', 2),
+        conditionalEntries('JoyauDore', 'Roxy', null)('buildupMissed', 0.5)
+      ),
+      enemy.common.def.add(953),
+      enemy.common.unstun_.add(1),
+    ])
+  const tag = Velina.formulas.windAbloomDmg.tag
+  const cfg = createOptimizeConfig({
+    characterKey: 'Velina',
+    calc: view(engine),
+    frames: [{ tag, multiplier: 1 }],
+    allowRainbow: false,
+    setFilter2: [],
+    setFilter4: [],
+    statFilters: [],
+    wengines: [engine, joyau],
+    discsBySlot: objKeyMap(allDiscSlotKeys, (slot) =>
+      discs.filter((d) => d.slotKey === slot)
+    ),
+    numWorkers: 1,
+    numOfBuilds: 1,
+    setProgress: () => {},
+  })
+  const [best] = await new Solver(cfg!).results
+  expect(best.ids).toEqual([joyau.id, ...discs.map((d) => d.id)])
+  const sheet = view(joyau).withTag({
+    src: 'Velina',
+    dst: 'Velina',
+    preset: 'preset0',
+  })
+  const target = sheet
+    .listFormulas(own.listing.formulas)
+    .find((r) => r.tag.name === tag.name)!
+  expect(best.value).toBeGreaterThan(0)
+  expect(best.value).toBeCloseTo(sheet.compute(target).val, 8)
+})
+
 // Windswept and Roxy's Additional Ability raise direct Wind DMG only (#295):
 // HakushinData noun.json 3000011 and character/1621.json.
 test('Windswept’s direct DMG bonuses score only direct Wind hits, as on the sheet', async () => {

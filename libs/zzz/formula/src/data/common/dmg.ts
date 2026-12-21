@@ -75,6 +75,10 @@ function sharedDamageFactors(owner?: Member) {
     ownBuff.dmg.stunned_mult_,
   ]
 }
+// Only this factor uses buildup AP. Other effects on the same hit (e.g.
+// Timeweaver's Disorder threshold) still read the contributor's current AP.
+export const buildupApMult = own.dmg.ap_mult_.withTag({ buildup: 'anomaly' })
+
 // A fixed Abloom event replaces the normal base without changing the
 // contributor's other Anomaly factors.
 export const anomalyDamage = (
@@ -86,7 +90,7 @@ export const anomalyDamage = (
     own.dmg.anomaly_crit_mult_,
     ...sharedDamageFactors(owner),
     own.dmg.def_mult_,
-    own.dmg.ap_mult_,
+    buildupApMult,
     own.dmg.anom_lvl_mult_
   )
 
