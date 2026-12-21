@@ -259,6 +259,32 @@ describe('TeamDataManager', () => {
     })
   })
 
+  it('loads a team that still has the settings removed from an agent', () => {
+    const storage = createTestSandboxStorage()
+    const setting = (condKey: string, condValue: number) => ({
+      sheet: 'NangongYu',
+      condKey,
+      src: 'NangongYu',
+      dst: null,
+      condValue,
+    })
+    storage.set('zzz_team_NangongYu', {
+      teammates: [{ characterKey: 'NangongYu' }],
+      frames: [
+        {
+          conditionals: [
+            setting('boolConditional', 1),
+            setting('listConditional', 2),
+            setting('coreBuff', 1),
+            setting('numConditional', 2),
+          ],
+        },
+      ],
+    })
+    const team = new ZzzDatabase(1, storage, validation).teams.get('NangongYu')
+    expect(team?.frames[0].conditionals).toEqual([setting('coreBuff', 1)])
+  })
+
   it('should reject more than 3 teammates', () => {
     const invalid = {
       teammates: allCharacterKeys.slice(0, 4).map((characterKey) => ({

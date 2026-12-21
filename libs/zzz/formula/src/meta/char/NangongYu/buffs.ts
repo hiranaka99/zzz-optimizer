@@ -1,36 +1,58 @@
 // WARNING: Generated file, do not modify
 export const buffs = {
-  m6_dmg_: {
+  core_anomProf: {
     sheet: 'NangongYu',
-    name: 'm6_dmg_',
+    name: 'core_anomProf',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'anomProf',
+      sheet: 'NangongYu',
+      name: 'core_anomProf',
+    },
+  },
+  core_impact: {
+    sheet: 'NangongYu',
+    name: 'core_impact',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'impact',
+      sheet: 'NangongYu',
+      name: 'core_impact',
+    },
+  },
+  core_anomBuildup_: {
+    sheet: 'NangongYu',
+    name: 'core_anomBuildup_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'anomBuildup_',
+      sheet: 'NangongYu',
+      name: 'core_anomBuildup_',
+    },
+  },
+  core_dazeInc_: {
+    sheet: 'NangongYu',
+    name: 'core_dazeInc_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'dazeInc_',
+      sheet: 'NangongYu',
+      name: 'core_dazeInc_',
+    },
+  },
+  core_common_dmg_: {
+    sheet: 'NangongYu',
+    name: 'core_common_dmg_',
     tag: {
       et: 'display',
       qt: 'combat',
       q: 'common_dmg_',
       sheet: 'NangongYu',
-      name: 'm6_dmg_',
-    },
-  },
-  team_dmg_: {
-    sheet: 'NangongYu',
-    name: 'team_dmg_',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'common_dmg_',
-      sheet: 'NangongYu',
-      name: 'team_dmg_',
-    },
-  },
-  enemy_defRed_: {
-    sheet: 'NangongYu',
-    name: 'enemy_defRed_',
-    tag: {
-      et: 'display',
-      qt: 'common',
-      q: 'defRed_',
-      sheet: 'NangongYu',
-      name: 'enemy_defRed_',
+      name: 'core_common_dmg_',
     },
   },
 } as const

@@ -1,0 +1,8 @@
+{
+  "core_anomProf": "Anomaly Proficiency",
+  "core_impact": "Impact from initial Anomaly Mastery",
+  "coreBuff": "Hit an enemy with <strong>Basic Attack: Adorable Explosive Impact</strong> or an <strong>EX Special Attack</strong> in the last {{duration}}s",
+  "core_anomBuildup_": "Anomaly Buildup Rate increase",
+  "core_dazeInc_": "Daze increase",
+  "core_common_dmg_": "Squad DMG Bonus"
+}

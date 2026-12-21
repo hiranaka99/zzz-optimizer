@@ -40,7 +40,10 @@ export const incompleteCharSheets: Partial<
     note: "The previous squad member's ATK or Sheer Force is a manual input, not read from the squad.",
     issues: [],
   },
-  NangongYu: { note: kitNotModelled, issues: [55] },
+  NangongYu: {
+    note: 'Only base stats, skill hits and the Core Passive’s stats and squad DMG are calculated. The Vibrato Abloom, precise charging, Ether Veil, Additional Ability and Mindscapes 1, 2, 4 and 6 are not modelled yet.',
+    issues: [55],
+  },
   Norma: {
     note: 'En-Nah Turret attacks keep their generated damage types: whether they count as Special or EX Special Attack DMG is unconfirmed. The Mindscape 6 missiles deal DMG only, since no source confirms they inflict Daze.',
     issues: [254, 257],
