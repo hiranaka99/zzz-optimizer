@@ -143,8 +143,8 @@ function exSpecialHits(
  * Lightning Surge records the Disorder that happened and replays it:
  * https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Kafka_UniqueSkill.json#L335-L378
  * https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Kafka_Chain_Lightning_ForEnemy_Normal_04.json#L295-L300
- * Polarity Disorder uses the Attribute Anomaly the target has (in-game
- * tooltip): https://github.com/hiranaka99/zzz-optimizer/issues/307
+ * Polarity Disorder uses the Attribute Anomaly the target has: in-game tooltip
+ * 3000008, `libs/zzz/dm-localization/assets/locales/en/tooltips_gen.json`
  */
 function disorderHit(
   name: string,

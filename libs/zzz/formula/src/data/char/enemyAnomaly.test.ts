@@ -35,6 +35,22 @@ const dmgAttribute = {
   wind: 'wind',
   genesisFlare: 'fire',
 } as const
+/**
+ * Each choice's Disorder multiplier (× ATK) with its full duration left.
+ * Base + per second × duration: Burn 450% + 10 × 100%, Shock and Corruption
+ * 450% + 10 × 125%, Assault and Shatter 450% + 10 × 7.5%, Frost 600% +
+ * 20 × 75%, Wind 100%, Genesis Flare 450% with no time bonus.
+ */
+const freshDisorderMult: Record<Choice, number> = {
+  fire: 14.5,
+  electric: 17,
+  ether: 17,
+  physical: 5.25,
+  ice: 5.25,
+  frost: 21,
+  wind: 1,
+  genesisFlare: 4.5,
+}
 const attributes = [...new Set(Object.values(dmgAttribute))]
 
 const lightningSurges = [
@@ -151,21 +167,19 @@ describe('the Anomaly on the enemy, for Kafka’s Lightning Surge and Polarity D
     }
   )
 
-  // Base + per second × duration: Burn 450% + 10 × 100%, Shock and Corruption
-  // 450% + 10 × 125%, Assault and Shatter 450% + 10 × 7.5%, Frost 600% +
-  // 20 × 75%, Wind 100%, Genesis Flare 450% with no time bonus.
   it.each([
-    ['fire', 14.5, 10.5],
-    ['electric', 17, 12],
-    ['ether', 17, 12],
-    ['physical', 5.25, 4.95],
-    ['ice', 5.25, 4.95],
-    ['frost', 21, 18],
-    ['wind', 1, 1],
-    ['genesisFlare', 4.5, 4.5],
+    ['fire', 10.5],
+    ['electric', 12],
+    ['ether', 12],
+    ['physical', 4.95],
+    ['ice', 4.95],
+    ['frost', 18],
+    ['wind', 1],
+    ['genesisFlare', 4.5],
   ] as const)(
-    'replays the %s Disorder in all six hits: %f× ATK, %f× after 4s',
-    (anomaly, full, after4s) => {
+    'replays the %s Disorder in all six hits: %f× ATK after 4s',
+    (anomaly, after4s) => {
+      const full = freshDisorderMult[anomaly]
       const electric = parts()
       const fresh = parts({ anomaly })
       const elapsed = parts({ anomaly, time: 4 })
@@ -248,16 +262,7 @@ describe('the Anomaly on the enemy, for Kafka’s Lightning Surge and Polarity D
           anomaly,
           stats: [ownBuff.combat.addl_disorder_[attribute].add(1)],
         })
-        const mult = {
-          fire: 14.5,
-          electric: 17,
-          ether: 17,
-          physical: 5.25,
-          ice: 5.25,
-          frost: 21,
-          wind: 1,
-          genesisFlare: 4.5,
-        }[anomaly ?? 'electric']
+        const mult = freshDisorderMult[anomaly ?? 'electric']
         for (const name of hits) {
           const label = `${name} ${attribute}`
           // M1: Lightning Surges ignore 15% RES

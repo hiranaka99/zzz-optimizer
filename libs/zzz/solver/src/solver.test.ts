@@ -1988,8 +1988,6 @@ test('Optimize scores a Joyau Dore candidate like the listed Sweeping Abloom at 
   expect(best.value).toBeCloseTo(sheet.compute(target).val, 8)
 })
 
-// Windswept and Roxy's Additional Ability raise direct Wind DMG only (#295):
-// HakushinData noun.json 3000011 and character/1621.json.
 // Choices: 0 is unset (Electric), 6 Frost, 8 Genesis Flare
 test.each([0, 6, 8])(
   'Kafka’s Disorder hits score as on the sheet for Anomaly %i on the enemy',
@@ -2073,6 +2071,8 @@ test.each([0, 6, 8])(
   }
 )
 
+// Windswept and Roxy's Additional Ability raise direct Wind DMG only (#295):
+// HakushinData noun.json 3000011 and character/1621.json.
 test('Windswept’s direct DMG bonuses score only direct Wind hits, as on the sheet', async () => {
   const members = ['Velina', 'Roxy', 'Billy'] as const
   await loadFormulaSheets(members, [engine.key])
