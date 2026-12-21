@@ -89,6 +89,17 @@ export const buffs = {
       name: 'ability_stun_',
     },
   },
+  etherVeil_atk: {
+    sheet: 'NangongYu',
+    name: 'etherVeil_atk',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'atk',
+      sheet: 'NangongYu',
+      name: 'etherVeil_atk',
+    },
+  },
   preciseCharging_dazeInc_: {
     sheet: 'NangongYu',
     name: 'preciseCharging_dazeInc_',

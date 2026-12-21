@@ -115,6 +115,17 @@ const dm = {
     /** Seconds Misstep adds to the Stun duration */
     misstep_stunExtension: data_gen.abilityParams[11],
   },
+  // Ether Veil: Delusion Reprise, from Ultimate: Meteor Shower. The generated
+  // data leaves out both numbers, so they come from the text:
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1511.json#L1014
+  // They match the runtime values (15111301):
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/FileCfg/AbilityConfigTemplateTb.json#L16325-L16328
+  etherVeil: {
+    /** Flat squad ATK */
+    atk: 50,
+    /** Duration in seconds */
+    duration: 30,
+  },
   m1: {
     /** Enemy All-Attribute DMG RES reduction */
     resRed_: data_gen.mindscapeParams[0][0],

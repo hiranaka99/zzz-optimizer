@@ -51,7 +51,16 @@ const ability: Document[] = [
 ]
 
 // --- Ultimate (#417) ---
-const ultimate: Document[] = []
+const ultimate: Document[] = [
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('etherVeil', dm.etherVeil),
+      metadata: cond.etherVeil,
+      fields: [buffField('etherVeil_atk')],
+    },
+  },
+]
 
 // --- Mindscapes and precise charging (#416) ---
 const preciseCharging: Document[] = [
