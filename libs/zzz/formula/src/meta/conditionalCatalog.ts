@@ -38,6 +38,19 @@ export const conditionalRules = [
   { type: 'list', list: ['exSpecial', 'ult'] },
   { type: 'num', int_only: false, min: 0, max: 30 },
   { type: 'list', list: ['fire', 'ice', 'electric', 'physical', 'ether'] },
+  {
+    type: 'list',
+    list: [
+      'fire',
+      'electric',
+      'ether',
+      'physical',
+      'ice',
+      'frost',
+      'wind',
+      'genesisFlare',
+    ],
+  },
 ] as const
 export const conditionalCatalog = {
   Alice: { assault_triggered: 0, physical_anomaly_inflicted: 0 },
@@ -209,7 +222,13 @@ export const conditionalCatalog = {
   },
   MoonlightLullaby: { exSpecial_ult_used: 0 },
   MyriadEclipse: { deathSentence: 0 },
-  NangongYu: { boolConditional: 0, listConditional: 9, numConditional: 3 },
+  NangongYu: {
+    coreBuff: 0,
+    etherVeil: 0,
+    m1Debuff: 0,
+    misstep: 0,
+    preciseCharging: 0,
+  },
   Nekomata: {
     assaults_inflicted: 3,
     chain_ult_used: 4,
@@ -454,6 +473,7 @@ export const conditionalCatalog = {
   anomaly: {
     anomTimePassed: 33,
     contaminatedAttribute: 34,
+    enemyAnomaly: 35,
     frostbite: 0,
     vortexWindsweptFirst: 0,
     windswept: 0,
