@@ -28,6 +28,9 @@ The attack an agent can launch straight after their Defensive, Evasive or Counte
 **Anomaly Effect Strength**:
 How strong an Attribute Anomaly is when it triggers, set by the stats of the attacks that built it up; all DMG that Anomaly deals scales with it.
 
+**Abloom source**:
+One trigger that makes an Attribute Anomaly deal an Abloom hit, such as Phoenix's Ultimate. It belongs to one Agent, can trigger any squad member's Anomaly, and carries its own multiplier and bonuses.
+
 ### Lumiflux
 
 **Refringe**:
