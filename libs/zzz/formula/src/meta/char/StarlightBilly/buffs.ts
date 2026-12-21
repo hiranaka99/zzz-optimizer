@@ -1,36 +1,25 @@
 // WARNING: Generated file, do not modify
 export const buffs = {
-  m6_dmg_: {
+  core_crit_dmg_: {
     sheet: 'StarlightBilly',
-    name: 'm6_dmg_',
+    name: 'core_crit_dmg_',
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'common_dmg_',
+      q: 'crit_dmg_',
       sheet: 'StarlightBilly',
-      name: 'm6_dmg_',
+      name: 'core_crit_dmg_',
     },
   },
-  team_dmg_: {
+  m4_crit_dmg_: {
     sheet: 'StarlightBilly',
-    name: 'team_dmg_',
+    name: 'm4_crit_dmg_',
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'common_dmg_',
+      q: 'crit_dmg_',
       sheet: 'StarlightBilly',
-      name: 'team_dmg_',
-    },
-  },
-  enemy_defRed_: {
-    sheet: 'StarlightBilly',
-    name: 'enemy_defRed_',
-    tag: {
-      et: 'display',
-      qt: 'common',
-      q: 'defRed_',
-      sheet: 'StarlightBilly',
-      name: 'enemy_defRed_',
+      name: 'm4_crit_dmg_',
     },
   },
 } as const

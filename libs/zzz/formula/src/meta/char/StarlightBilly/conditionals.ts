@@ -1,19 +1,13 @@
 // WARNING: Generated file, do not modify
 export const conditionals = {
-  boolConditional: {
+  driveSuppression: {
     sheet: 'StarlightBilly',
-    name: 'boolConditional',
+    name: 'driveSuppression',
     type: 'bool',
   },
-  listConditional: {
+  m4Stacks: {
     sheet: 'StarlightBilly',
-    name: 'listConditional',
-    type: 'list',
-    list: ['val1', 'val2'],
-  },
-  numConditional: {
-    sheet: 'StarlightBilly',
-    name: 'numConditional',
+    name: 'm4Stacks',
     type: 'num',
     int_only: true,
     min: 0,

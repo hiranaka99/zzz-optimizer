@@ -1,9 +1,39 @@
+import type { Document } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import * as StarlightBilly from '@genshin-optimizer/zzz/formula/meta/char/StarlightBilly'
 import dm from '@genshin-optimizer/zzz/stats/char/StarlightBilly'
-import { createBaseSheet } from '../sheetUtil'
+import { trans } from '../../util'
+import { buffFieldFor, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'StarlightBilly'
+const [, ch] = trans('char', key)
+const cond = StarlightBilly.conditionals
+const buffField = buffFieldFor(key, StarlightBilly.buffs)
 
-const sheet = createBaseSheet(key, dm)
+// --- Core Passive ---
+const core: Document[] = [
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('driveSuppression', { duration: dm.core.duration }),
+      metadata: cond.driveSuppression,
+      fields: [buffField('core_crit_dmg_')],
+    },
+  },
+]
+
+// --- Mindscapes ---
+const m4: Document[] = [
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('m4Stacks', { duration: dm.m4.duration }),
+      metadata: cond.m4Stacks,
+      fields: [buffField('m4_crit_dmg_')],
+    },
+  },
+]
+
+const sheet = createBaseSheet(key, dm, { core, m4 })
 
 export default sheet

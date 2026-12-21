@@ -1,16 +1,14 @@
-import { cmpGE } from '@genshin-optimizer/pando/engine'
+import { cmpGE, prod, subscript } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/StarlightBilly'
 import {
   allBoolConditionals,
-  allListConditionals,
   allNumConditionals,
-  enemyDebuff,
   own,
   ownBuff,
+  percent,
   register,
   registerBuff,
-  teamBuff,
 } from '../../util'
 import { entriesForChar, registerAllDmgDazeAndAnom } from '../util'
 
@@ -18,10 +16,8 @@ const key: CharacterKey = 'StarlightBilly'
 
 const { char } = own
 
-// TODO: Add conditionals
-const { boolConditional } = allBoolConditionals(key)
-const { listConditional } = allListConditionals(key, ['val1', 'val2'])
-const { numConditional } = allNumConditionals(key, true, 0, 2)
+const { driveSuppression } = allBoolConditionals(key)
+const { m4Stacks } = allNumConditionals(key, true, 0, dm.m4.maxStacks)
 
 const sheet = register(
   key,
@@ -33,15 +29,16 @@ const sheet = register(
 
   // Buffs
   registerBuff(
-    'm6_dmg_',
-    ownBuff.combat.common_dmg_.add(
-      cmpGE(char.mindscape, 6, boolConditional.ifOn(1))
+    'core_crit_dmg_',
+    ownBuff.combat.crit_dmg_.add(
+      driveSuppression.ifOn(percent(subscript(char.core, dm.core.crit_dmg_)))
     )
   ),
   registerBuff(
-    'team_dmg_',
-    teamBuff.combat.common_dmg_.add(listConditional.map({ val1: 1, val2: 2 }))
-  ),
-  registerBuff('enemy_defRed_', enemyDebuff.common.defRed_.add(numConditional))
+    'm4_crit_dmg_',
+    ownBuff.combat.crit_dmg_.add(
+      cmpGE(char.mindscape, 4, prod(m4Stacks, percent(dm.m4.crit_dmg_)))
+    )
+  )
 )
 export default sheet
