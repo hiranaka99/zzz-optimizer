@@ -59,7 +59,7 @@ export const incompleteCharSheets: Partial<
   },
   Seth: { note: counterAssistMissing, issues: [12] },
   StarlightBilly: {
-    note: 'The Additional Ability and the effects of Mindscapes 1, 2 and 6 are not modelled yet.',
+    note: 'The Additional Ability and the effects of Mindscapes 2 and 6 are not modelled yet.',
     issues: [61],
   },
   Sunna: {

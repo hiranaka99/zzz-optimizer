@@ -16,7 +16,7 @@ const key: CharacterKey = 'StarlightBilly'
 
 const { char } = own
 
-const { driveSuppression } = allBoolConditionals(key)
+const { driveSuppression, exSpecialHit } = allBoolConditionals(key)
 const { m4Stacks } = allNumConditionals(key, true, 0, dm.m4.maxStacks)
 
 const sheet = register(
@@ -32,6 +32,20 @@ const sheet = register(
     'core_crit_dmg_',
     ownBuff.combat.crit_dmg_.add(
       driveSuppression.ifOn(percent(subscript(char.core, dm.core.crit_dmg_)))
+    )
+  ),
+  // Any EX Special Attack hit starts it. The game then ignores Physical RES in
+  // `OnHitOther`, with no filter on the hit: all of his direct hits, and no
+  // Anomaly damage (#378).
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/SPBilly_Talent_01.json#L34-L47
+  registerBuff(
+    'm1_physical_resIgn_',
+    ownBuff.combat.direct_resIgn_.physical.add(
+      cmpGE(
+        char.mindscape,
+        1,
+        exSpecialHit.ifOn(percent(dm.m1.physical_resIgn_))
+      )
     )
   ),
   registerBuff(

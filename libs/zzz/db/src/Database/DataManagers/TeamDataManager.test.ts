@@ -306,7 +306,7 @@ describe('TeamDataManager', () => {
   it.each([
     ['NangongYu', 'coreBuff'],
     ['StarlightBilly', 'driveSuppression'],
-  ])(
+  ] as const)(
     'loads a team that still has the settings removed from %s',
     (key, current) => {
       const storage = createTestSandboxStorage()

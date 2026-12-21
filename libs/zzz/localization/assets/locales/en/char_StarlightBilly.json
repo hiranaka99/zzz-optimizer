@@ -1,6 +1,7 @@
 {
   "driveSuppression": "Used <strong>Special Attack: Drive Suppression</strong> in the last {{duration}}s",
   "core_crit_dmg_": "CRIT DMG increase",
+  "m1Cond": "Hit an enemy with an <strong>EX Special Attack</strong> in the last {{duration}}s",
   "m4Stacks": "Mindscape 4 stacks from using <strong>Special Attack: Drive Suppression</strong> ({{duration}}s, refreshed by each use)",
   "m4_crit_dmg_": "Mindscape 4 CRIT DMG increase"
 }

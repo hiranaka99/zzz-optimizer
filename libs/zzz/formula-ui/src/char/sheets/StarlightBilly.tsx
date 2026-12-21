@@ -3,7 +3,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as StarlightBilly from '@genshin-optimizer/zzz/formula/meta/char/StarlightBilly'
 import dm from '@genshin-optimizer/zzz/stats/char/StarlightBilly'
 import { trans } from '../../util'
-import { buffFieldFor, createBaseSheet } from '../sheetUtil'
+import { buffFieldFor, createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'StarlightBilly'
 const [, ch] = trans('char', key)
@@ -23,6 +23,16 @@ const core: Document[] = [
 ]
 
 // --- Mindscapes ---
+const m1: Document[] = [
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('m1Cond', { duration: dm.m1.duration }),
+      metadata: cond.exSpecialHit,
+      fields: [fieldForBuff(StarlightBilly.buffs.m1_physical_resIgn_)],
+    },
+  },
+]
 const m4: Document[] = [
   {
     type: 'conditional',
@@ -34,6 +44,6 @@ const m4: Document[] = [
   },
 ]
 
-const sheet = createBaseSheet(key, dm, { core, m4 })
+const sheet = createBaseSheet(key, dm, { core, m1, m4 })
 
 export default sheet

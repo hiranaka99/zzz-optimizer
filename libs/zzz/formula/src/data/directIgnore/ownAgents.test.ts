@@ -221,6 +221,27 @@ testDirectIgnores([
     anomaly: anomalySquadHits('Soldier0Anby', 'electric'),
   },
   {
+    source: 'Starlight - Billy M1',
+    listed: ['StarlightBilly', 'm1_physical_resIgn_', 0.18],
+    squad: (on) =>
+      anomalySquad({
+        key: 'StarlightBilly',
+        mindscape: 1,
+        conds: { exSpecialHit: +on },
+      }),
+    extra,
+    // The EX Special Attack only starts it: it covers every direct hit
+    direct: [
+      ['StarlightBilly', 'sheerDmgInst', resGain(0.18)],
+      ['StarlightBilly', 'BasicAttackKnightsTechnique_0', resGain(0.18)],
+      ['StarlightBilly', 'DodgeCounterDuelKing_0', resGain(0.18)],
+      ['StarlightBilly', 'EXSpecialAttackCoolWheelie_0', resGain(0.18)],
+      ['StarlightBilly', 'UltimateStarlightKnightFlyingKick_0', resGain(0.18)],
+      ['Velina', 'standardDmgInst', 1],
+    ],
+    anomaly: anomalySquadHits('StarlightBilly', 'physical'),
+  },
+  {
     source: 'Sunbringer Core',
     listed: ['Sunbringer', 'core_defIgn_', 0.2],
     squad: (on) =>

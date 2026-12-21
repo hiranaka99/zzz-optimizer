@@ -5,6 +5,7 @@ export const conditionals = {
     name: 'driveSuppression',
     type: 'bool',
   },
+  exSpecialHit: { sheet: 'StarlightBilly', name: 'exSpecialHit', type: 'bool' },
   m4Stacks: {
     sheet: 'StarlightBilly',
     name: 'm4Stacks',

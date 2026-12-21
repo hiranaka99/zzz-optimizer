@@ -72,6 +72,14 @@ const dm = {
     /** DMG Bonus per Starlight stack */
     starlight_dmg_: data_gen.abilityParams[3],
   },
+  m1: {
+    /** Extra Adrenaline restored on entering the battlefield */
+    adrenaline: data_gen.mindscapeParams[0][0],
+    /** Physical RES that Starlight - Billy's direct hits ignore */
+    physical_resIgn_: data_gen.mindscapeParams[0][1],
+    /** Duration of the RES ignore in seconds */
+    duration: data_gen.mindscapeParams[0][2],
+  },
   m2: {
     /** DMG Bonus of Full-Throttle Starlight, Cool Wheelie and the Ultimate */
     dmg_: data_gen.mindscapeParams[1][0],
