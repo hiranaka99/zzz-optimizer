@@ -74,7 +74,7 @@ const core: TagMapNodeEntries[] = [
   ),
 ]
 
-// --- Additional Ability: Angel Captain (#418) ---
+// --- Additional Ability: Angel Captain ---
 
 // "When another character in your squad is an Anomaly character or shares the
 // same Faction". Nangong Yu's own Faction counts once, so the check passes at 2.
@@ -134,22 +134,23 @@ const ability: TagMapNodeEntries[] = [
   ),
 ]
 
-// --- Ultimate: Meteor Shower (#417) ---
+// --- Ultimate: Meteor Shower ---
+
+/** The Ultimate activated Ether Veil: Delusion Reprise */
+const { etherVeil } = allBoolConditionals(key)
 
 const ultimate: TagMapNodeEntries[] = [
   registerBuff(
     'etherVeil_atk',
-    teamBuff.combat.atk.add(delusionRepriseAtk(key, dm.etherVeil.atk))
+    teamBuff.combat.atk.add(
+      delusionRepriseAtk(key, etherVeil, dm.etherVeil.atk)
+    )
   ),
 ]
 
-// --- Mindscapes and precise charging (#416) ---
+// --- Basic Attack: Adorable Explosive Impact ---
 
-const {
-  preciseCharging,
-  /** Adorable Explosive Impact or the EX Special Attack hit in the last 40s */
-  m1Debuff,
-} = allBoolConditionals(key)
+const { preciseCharging } = allBoolConditionals(key)
 
 // Only in the skill text, so not in the generated data. ZZZ 3.4, HakushinData
 // c89ce79:
@@ -162,6 +163,11 @@ const preciseCharging_dazeInc = 0.2
 const preciseCharging_dazeInc_ = ownBuff.combat.dazeInc_.add(
   preciseCharging.ifOn(percent(preciseCharging_dazeInc))
 )
+
+// --- Mindscapes ---
+
+/** Adorable Explosive Impact or the EX Special Attack hit in the last 40s */
+const { m1Debuff } = allBoolConditionals(key)
 
 // Limited to the Adorable Explosive Impact hits.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/NangongYu_Talent_03.json#L14-L40

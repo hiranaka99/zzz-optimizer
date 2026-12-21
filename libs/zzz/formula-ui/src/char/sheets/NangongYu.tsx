@@ -50,7 +50,7 @@ const ability: Document[] = [
   misstep,
 ]
 
-// --- Ultimate (#417) ---
+// --- Ultimate ---
 const ultimate: Document[] = [
   {
     type: 'conditional',
@@ -62,7 +62,7 @@ const ultimate: Document[] = [
   },
 ]
 
-// --- Mindscapes and precise charging (#416) ---
+// --- Basic Attack: Adorable Explosive Impact ---
 const preciseCharging: Document[] = [
   {
     type: 'conditional',
@@ -73,6 +73,8 @@ const preciseCharging: Document[] = [
     },
   },
 ]
+
+// --- Mindscapes ---
 const m1: Document[] = [
   {
     type: 'conditional',

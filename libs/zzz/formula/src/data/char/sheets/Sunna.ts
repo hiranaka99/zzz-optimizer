@@ -20,7 +20,7 @@ import {
   team,
   teamBuff,
 } from '../../util'
-import { creditedDelusionReprise, delusionRepriseAtk } from '../delusionReprise'
+import { delusionRepriseAtk, earlierDelusionReprise } from '../delusionReprise'
 import { focused, focusedGazeBonus } from '../sunnaCatsGaze'
 import {
   enemyStunned,
@@ -41,7 +41,7 @@ const { catsGazeStacks } = allNumConditionals(key, true, 0, dm.m1.max_stacks)
 // M2 grants ATK in any Veil, independently of the Cat's Gaze upgrade.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/Data/_unsorted/Summer_Talent_02.json#L81-L172
 const inVeil = max(
-  creditedDelusionReprise(key),
+  earlierDelusionReprise(key),
   etherVeil.ifOn(1),
   otherEtherVeil.ifOn(1)
 )
@@ -88,7 +88,9 @@ const sheet = register(
   ),
   registerBuff(
     'etherVeil_atk',
-    teamBuff.combat.atk.add(delusionRepriseAtk(key, dm.etherVeil.atk))
+    teamBuff.combat.atk.add(
+      delusionRepriseAtk(key, etherVeil, dm.etherVeil.atk)
+    )
   ),
   registerBuff('ability_stun_', enemyDebuff.common.stun_.add(counterpoint)),
   registerBuff(
