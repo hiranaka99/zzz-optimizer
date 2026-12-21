@@ -1,4 +1,4 @@
-import { objMap } from '@genshin-optimizer/common/util'
+import { objKeyMap } from '@genshin-optimizer/common/util'
 import {
   cmpEq,
   cmpGT,
@@ -80,8 +80,13 @@ export function abloomSource(source: AbloomSource): TagMapNodeEntries {
     'shares' in source
       ? lookup(
           own.char.attribute,
-          objMap(source.shares, (share, key) =>
-            prod(anomalyMultipliers[key], ofOwner(share!))
+          objKeyMap(
+            covered,
+            (attribute): NumNode =>
+              prod(
+                anomalyMultipliers[attribute],
+                ofOwner(source.shares[attribute]!)
+              )
           ),
           0
         )
