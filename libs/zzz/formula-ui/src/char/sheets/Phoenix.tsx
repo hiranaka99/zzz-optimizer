@@ -1,3 +1,4 @@
+import type { Document } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Phoenix from '@genshin-optimizer/zzz/formula/meta/char/Phoenix'
 import dm from '@genshin-optimizer/zzz/stats/char/Phoenix'
@@ -9,6 +10,14 @@ const [, ch] = trans('char', key)
 const cond = Phoenix.conditionals
 const buff = Phoenix.buffs
 const formula = Phoenix.formulas
+
+/** The damage of one Abloom trigger, shown under its setting */
+const abloomDmg = (
+  name: 'basicAbloomDmg' | 'ultAbloomDmg' | 'm4AbloomDmg'
+): Document => ({
+  type: 'fields',
+  fields: [{ title: ch(name), fieldRef: formula[name].tag, showZero: false }],
+})
 
 const sheet = createBaseSheet(key, dm, {
   perSkillAbility: {
@@ -25,6 +34,7 @@ const sheet = createBaseSheet(key, dm, {
             ],
           },
         },
+        abloomDmg('basicAbloomDmg'),
       ],
     },
     chain: {
@@ -40,6 +50,7 @@ const sheet = createBaseSheet(key, dm, {
             ],
           },
         },
+        abloomDmg('ultAbloomDmg'),
       ],
     },
   },
@@ -103,6 +114,7 @@ const sheet = createBaseSheet(key, dm, {
         fields: [fieldForBuff(buff.m4_abloom_anom_mv_mult_)],
       },
     },
+    abloomDmg('m4AbloomDmg'),
   ],
   m6: [
     {

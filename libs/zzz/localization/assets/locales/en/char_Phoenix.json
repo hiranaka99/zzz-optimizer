@@ -2,5 +2,8 @@
   "basicAbloom": "Basic Attack Abloom",
   "ultAbloom": "Ultimate Abloom",
   "sear": "Enemy in the Sear state",
-  "m4Abloom": "Additional Abloom instance"
+  "m4Abloom": "Additional Abloom instance",
+  "basicAbloomDmg": "Phoenix: Basic Attack Abloom DMG",
+  "ultAbloomDmg": "Phoenix: Ultimate Abloom DMG",
+  "m4AbloomDmg": "Phoenix: Mindscape 4 Abloom DMG"
 }
