@@ -1,5 +1,4 @@
 import {
-  cmpEq,
   cmpGE,
   max,
   min,
@@ -13,9 +12,6 @@ import {
   allBoolConditionals,
   allNumConditionals,
   enemyDebuff,
-  member0,
-  member1,
-  member2,
   own,
   ownBuff,
   percent,
@@ -24,6 +20,7 @@ import {
   team,
   teamBuff,
 } from '../../util'
+import { delusionRepriseAtk, earlierDelusionReprise } from '../delusionReprise'
 import { focused, focusedGazeBonus } from '../sunnaCatsGaze'
 import {
   enemyStunned,
@@ -41,19 +38,13 @@ const {
 } = allBoolConditionals(key)
 const { catsGazeStacks } = allNumConditionals(key, true, 0, dm.m1.max_stacks)
 
-// Delusion Reprise replaces itself (HakushinData c89ce79, character/1491.json:706
-// and 1501.json:1335). Credit Aria if both are on. A team read excludes saved
-// conditionals for agents no longer in the squad.
-const ariaVeil = max(
-  ...[member0, member1, member2].map(
-    (member) =>
-      member.withTag({ sheet: 'Aria', qt: 'cond', q: 'etherVeil', dst: key })
-        .max
-  )
-)
 // M2 grants ATK in any Veil, independently of the Cat's Gaze upgrade.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/Data/_unsorted/Summer_Talent_02.json#L81-L172
-const inVeil = max(ariaVeil, etherVeil.ifOn(1), otherEtherVeil.ifOn(1))
+const inVeil = max(
+  earlierDelusionReprise(key),
+  etherVeil.ifOn(1),
+  otherEtherVeil.ifOn(1)
+)
 
 // property(Attack) reads initial ATK. The grant remains fractional up to the cap.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/Data/_unsorted/Summer_UniqueSkill.json#L215-L224
@@ -98,7 +89,7 @@ const sheet = register(
   registerBuff(
     'etherVeil_atk',
     teamBuff.combat.atk.add(
-      etherVeil.ifOn(cmpEq(ariaVeil, 0, dm.etherVeil.atk))
+      delusionRepriseAtk(key, etherVeil, dm.etherVeil.atk)
     )
   ),
   registerBuff('ability_stun_', enemyDebuff.common.stun_.add(counterpoint)),
