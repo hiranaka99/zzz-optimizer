@@ -38,6 +38,19 @@ export const conditionalRules = [
   { type: 'list', list: ['exSpecial', 'ult'] },
   { type: 'num', int_only: false, min: 0, max: 30 },
   { type: 'list', list: ['fire', 'ice', 'electric', 'physical', 'ether'] },
+  {
+    type: 'list',
+    list: [
+      'fire',
+      'electric',
+      'ether',
+      'physical',
+      'ice',
+      'frost',
+      'wind',
+      'genesisFlare',
+    ],
+  },
 ] as const
 export const conditionalCatalog = {
   Alice: { assault_triggered: 0, physical_anomaly_inflicted: 0 },
@@ -454,6 +467,7 @@ export const conditionalCatalog = {
   anomaly: {
     anomTimePassed: 33,
     contaminatedAttribute: 34,
+    enemyAnomaly: 35,
     frostbite: 0,
     vortexWindsweptFirst: 0,
     windswept: 0,

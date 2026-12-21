@@ -97,6 +97,50 @@ describe('TeamDataManager', () => {
     ])
   })
 
+  it('saves one Anomaly on the enemy for the squad and loads older teams without one', () => {
+    const storage = createTestSandboxStorage()
+    const ref = {
+      sheet: 'Kafka',
+      name: 'core_lightningSurge_dmg',
+      dim: 'anomalyDmg',
+    }
+    storage.set('zzz_team_Kafka', {
+      teammates: [{ characterKey: 'Kafka' }, { characterKey: 'Burnice' }],
+      frames: [{ conditionals: [], ref }],
+    })
+    const reload = () =>
+      new ZzzDatabase(1, storage, validation).teams.get('Kafka')!.frames[0]
+    // No row reads as Electric, and the saved Optimize target survives.
+    expect(reload().conditionals).toEqual([])
+    expect(reload().ref).toEqual(ref)
+
+    const { teams } = new ZzzDatabase(1, storage, validation)
+    const set = (src: 'Kafka' | 'Burnice', value: number) =>
+      teams.setFrameConditional(
+        'Kafka',
+        0,
+        'anomaly',
+        'enemyAnomaly',
+        src,
+        src === 'Kafka' ? null : 'Kafka',
+        value
+      )
+    const row = (condValue: number) => ({
+      sheet: 'anomaly',
+      condKey: 'enemyAnomaly',
+      src: 'Kafka',
+      dst: null,
+      condValue,
+    })
+    set('Burnice', 1)
+    expect(reload().conditionals).toEqual([row(1)])
+    // Genesis Flare, the last choice, replaces the teammate's value.
+    set('Kafka', 8)
+    expect(reload().conditionals).toEqual([row(8)])
+    set('Burnice', 0)
+    expect(reload().conditionals).toEqual([])
+  })
+
   it('reloads Remielle’s legacy toggles and saves both lingering windows without losing targets', () => {
     const storage = createTestSandboxStorage()
     const ref = {

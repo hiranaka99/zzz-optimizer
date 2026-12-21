@@ -19,6 +19,10 @@
     "label": "Contaminated attribute: {{attribute}}",
     "none": "None"
   },
+  "enemyAnomaly": {
+    "label": "Anomaly on the enemy: {{anomaly}}",
+    "genesisFlare": "Genesis Flare"
+  },
   "windsweptDirectDmg": "Direct Wind and Contaminated attribute DMG Bonus",
   "shield": "Shield",
   "heal": "Healing",

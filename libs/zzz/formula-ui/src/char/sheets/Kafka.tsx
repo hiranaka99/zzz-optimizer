@@ -1,7 +1,9 @@
+import type { Document } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Kafka from '@genshin-optimizer/zzz/formula/meta/char/Kafka'
 import dm from '@genshin-optimizer/zzz/stats/char/Kafka'
 import { trans } from '../../util'
+import { enemyAnomalyDocument } from '../anomalyDocuments'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Kafka'
@@ -10,28 +12,32 @@ const cond = Kafka.conditionals
 const buff = Kafka.buffs
 const formula = Kafka.formulas
 
-/** A field for one of her Lightning Surge / Polarity Disorder formulas, titled from char_Kafka */
-function disorderHitField(name: keyof typeof formula) {
-  return { title: ch(name), fieldRef: formula[name].tag }
-}
-
-/** A document with only that field */
-function disorderHitDocument(name: keyof typeof formula) {
-  return { type: 'fields' as const, fields: [disorderHitField(name)] }
+/**
+ * One of her Lightning Surge / Polarity Disorder formulas, titled from
+ * char_Kafka, under the Anomaly on the enemy that it follows
+ */
+function disorderHitDocuments(name: keyof typeof formula): Document[] {
+  return [
+    enemyAnomalyDocument,
+    {
+      type: 'fields',
+      fields: [{ title: ch(name), fieldRef: formula[name].tag }],
+    },
+  ]
 }
 
 const sheet = createBaseSheet(key, dm, {
   perSkillAbility: {
     basic: {
-      BasicAttackTorture: [disorderHitDocument('basic_lightningSurge_dmg')],
-      BasicAttackDiscordantEcho: [
-        disorderHitDocument('basic_polarityDisorder_dmg'),
-      ],
+      BasicAttackTorture: disorderHitDocuments('basic_lightningSurge_dmg'),
+      BasicAttackDiscordantEcho: disorderHitDocuments(
+        'basic_polarityDisorder_dmg'
+      ),
     },
     special: {
-      EXSpecialAttackNocturneHuntRecitative: [
-        disorderHitDocument('exSpecial_lightningSurge_dmg'),
-      ],
+      EXSpecialAttackNocturneHuntRecitative: disorderHitDocuments(
+        'exSpecial_lightningSurge_dmg'
+      ),
       EXSpecialAttackNocturneHuntAria: [
         {
           type: 'conditional',
@@ -44,9 +50,9 @@ const sheet = createBaseSheet(key, dm, {
       ],
     },
     chain: {
-      UltimateRequiemForYesterday: [
-        disorderHitDocument('ult_polarityDisorder_dmg'),
-      ],
+      UltimateRequiemForYesterday: disorderHitDocuments(
+        'ult_polarityDisorder_dmg'
+      ),
     },
   },
   core: [
@@ -54,10 +60,10 @@ const sheet = createBaseSheet(key, dm, {
       type: 'fields',
       fields: [
         fieldForBuff(buff.core_anomProf),
-        disorderHitField('core_lightningSurge_dmg'),
         fieldForBuff(buff.core_disorder_special_stun_mult_),
       ],
     },
+    ...disorderHitDocuments('core_lightningSurge_dmg'),
   ],
   ability: [
     {
@@ -87,7 +93,7 @@ const sheet = createBaseSheet(key, dm, {
       },
     },
   ],
-  m4: [disorderHitDocument('m4_lightningSurge_dmg')],
+  m4: disorderHitDocuments('m4_lightningSurge_dmg'),
   m6: [
     {
       type: 'fields',

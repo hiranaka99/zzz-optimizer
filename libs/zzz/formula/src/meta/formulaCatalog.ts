@@ -1047,6 +1047,16 @@ export const formulaCatalog = expandCatalog({
           },
         },
       },
+      {
+        dims: {
+          anomalyDmg: {
+            et: 'display',
+            qt: 'formula',
+            q: 'anomalyDmg',
+            damageType1: 'disorder',
+          },
+        },
+      },
       [0, 67, 'basic'],
       [0, 68, 'dodge'],
       {

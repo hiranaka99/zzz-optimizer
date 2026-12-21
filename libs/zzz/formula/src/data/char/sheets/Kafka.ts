@@ -9,10 +9,8 @@ import {
 } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Kafka'
-import { disorderBase } from '../../common/anomaly'
 import {
   allBoolConditionals,
-  customAnomalyDmg,
   own,
   ownBuff,
   percent,
@@ -22,6 +20,7 @@ import {
   team,
   teamBuff,
 } from '../../util'
+import { enemyDisorderDmg } from '../enemyDisorder'
 import {
   atSkillLevel,
   dmgDazeAndAnomOverride,
@@ -136,9 +135,16 @@ function exSpecialHits(
 
 /**
  * One of her Disorder hits (Lightning Surge, Polarity Disorder): `disorder_` of
- * her own Electric Disorder, plus `anomProf_` of her Anomaly Proficiency as
- * flat anomaly DMG on this hit only, so anomaly base DMG bonuses don't scale it.
- * Counts as Electric Disorder DMG. Bounces are not modelled.
+ * the Disorder of the Anomaly on the enemy (`enemyDisorderDmg`), plus
+ * `anomProf_` of her Anomaly Proficiency as flat anomaly DMG on this hit only,
+ * so anomaly base DMG bonuses don't scale it. Bounces are not modelled.
+ *
+ * Her Core Passive triggers on any Disorder, with no attribute filter, and
+ * Lightning Surge records the Disorder that happened and replays it:
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Kafka_UniqueSkill.json#L335-L378
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Kafka_Chain_Lightning_ForEnemy_Normal_04.json#L295-L300
+ * Polarity Disorder uses the Attribute Anomaly the target has (in-game
+ * tooltip): https://github.com/hiranaka99/zzz-optimizer/issues/307
  */
 function disorderHit(
   name: string,
@@ -161,10 +167,9 @@ function disorderHit(
 ) {
   const gate = (node: NumNode) =>
     mindscape ? cmpGE(char.mindscape, mindscape, node) : node
-  return customAnomalyDmg(
+  return enemyDisorderDmg(
     name,
-    { attribute: 'electric', damageType1: 'disorder' },
-    gate(prod(percent(disorder_), disorderBase('electric'))),
+    gate(percent(disorder_)),
     mindscape ? { cond: cmpGE(char.mindscape, mindscape, 'infer', '') } : {},
     ...(anomProf_
       ? [

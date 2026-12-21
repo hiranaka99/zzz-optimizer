@@ -293,14 +293,19 @@ function ListConditional({
   if (!sheetKey || !condKey) throw new Error('metadata missing')
   if (!text) return null
 
-  const { label, badge } = text(value)
+  // 0 without an `unsetOption`, so only unset itself is the default.
+  const unsetIndex = conditional.unsetOption
+    ? list.indexOf(conditional.unsetOption) + 1
+    : 0
+  const current = value === unsetIndex ? 0 : value
+  const { label, badge } = text(current)
   return (
     <DropdownButton
       focusMenu
       fullWidth
       size="small"
       sx={{ borderRadius: 0 }}
-      color={value ? 'success' : 'primary'}
+      color={current ? 'success' : 'primary'}
       title={
         <>
           {label} <Badge>{badge}</Badge>
@@ -311,13 +316,15 @@ function ListConditional({
       {/* Keep the default distinct from an explicit "0" option. */}
       {() =>
         [undefined, ...list].map((val, ind) => {
-          const option = text(ind)
+          if (unsetIndex && !ind) return null
+          const optionValue = ind === unsetIndex ? 0 : ind
+          const option = text(optionValue)
           return (
             <MenuItem
               key={val === undefined ? 'default' : `option:${val}`}
-              onClick={() => setValue(ind)}
-              selected={value === ind}
-              disabled={value === ind}
+              onClick={() => setValue(optionValue)}
+              selected={current === optionValue}
+              disabled={current === optionValue}
             >
               {option.label}
               <Badge>{option.badge}</Badge>
