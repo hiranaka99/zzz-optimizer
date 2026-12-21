@@ -36,7 +36,7 @@ export const incompleteCharSheets: Partial<
   },
   Caesar: { note: counterAssistMissing, issues: [12] },
   Cissia: {
-    note: 'The Core Passive’s squad DEF ignore, the Additional Ability, the Ultimate’s Ether Veil, and Mindscape 1’s higher DEF ignore and squad Electric RES ignore are not modelled yet.',
+    note: 'The Core Passive’s squad DEF ignore, and Mindscape 1’s higher DEF ignore and squad Electric RES ignore are not modelled yet.',
     issues: [58],
   },
   Dialyn: {

@@ -5,5 +5,10 @@
   "corrodeBone_crit_": "CRIT Rate from Corrode Bone",
   "m1_corrodeBone_electric_resIgn_": "Corrode Bone Electric RES ignore",
   "m2_serpentsKiss_dmg_": "Basic Attack: Serpent's Kiss DMG Bonus",
-  "extraCorrodeBoneNote": "The extra Corrode Bone deals the same damage as the one listed under Basic Attack, but no Daze."
+  "extraCorrodeBoneNote": "The extra Corrode Bone deals the same damage as the one listed under Basic Attack, but no Daze.",
+  "venom": "<strong>Venom</strong> is held or ran out less than {{duration}}s ago",
+  "ability_crit_dmg_": "Squad CRIT DMG",
+  "ability_self_crit_dmg_": "Additional CRIT DMG for Cissia",
+  "etherVeil": "<strong>Ether Veil: Cold-Blooded</strong> is active (30s after <strong>Ultimate: Ophidiophobia</strong>)",
+  "etherVeil_crit_dmg_": "Squad CRIT DMG from Ether Veil: Cold-Blooded"
 }

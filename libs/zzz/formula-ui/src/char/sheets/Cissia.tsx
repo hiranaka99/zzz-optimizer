@@ -28,8 +28,34 @@ const extraCorrodeBoneNote: Document = {
   text: ch('extraCorrodeBoneNote'),
 }
 
+// --- Additional Ability ---
+const ability: Document[] = [
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('venom', { duration: dm.ability.duration }),
+      metadata: cond.venom,
+      fields: [
+        buffField('ability_crit_dmg_'),
+        buffField('ability_self_crit_dmg_'),
+      ],
+    },
+  },
+]
+
+// --- Ultimate ---
+const ultimate: Document[] = [
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('etherVeil'),
+      metadata: cond.etherVeil,
+      fields: [buffField('etherVeil_crit_dmg_')],
+    },
+  },
+]
+
 const sheet = createBaseSheet(key, dm, {
-  perSkillAbility: { basic: { CorrodeBone: corrodeBone } },
   // Core Passive
   core: [
     {
@@ -40,6 +66,11 @@ const sheet = createBaseSheet(key, dm, {
       ],
     },
   ],
+  ability,
+  perSkillAbility: {
+    basic: { CorrodeBone: corrodeBone },
+    chain: { UltimateOphidiophobia: ultimate },
+  },
   // Mindscapes
   m1: [
     {

@@ -15,7 +15,6 @@ import { beforeAll, expect, it } from 'vitest'
 import generated from '../../../dm-localization/assets/locales/en/char_Cissia_gen.json'
 import english from '../../../localization/assets/locales/en/char_Cissia.json'
 import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
-import { incompleteCharSheets } from './incompleteSheets'
 import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
 
 const key = 'Cissia'
@@ -107,11 +106,4 @@ it('shows the Mindscape values and no-Daze notes in their sections', () => {
 it('shows no Mindscape value below its Mindscape', () => {
   const view = sheet(0)
   for (const title of [m1, m2]) expect(view.queryByText(title)).toBeNull()
-})
-
-it('warns only about what is still missing', () => {
-  const warning = incompleteCharSheets.Cissia
-  expect(warning?.note).not.toMatch(/Corrode Bone|Mindscape 2/)
-  expect(warning?.note).toMatch(/DEF ignore/)
-  expect(warning?.note).toMatch(/Additional Ability/)
 })

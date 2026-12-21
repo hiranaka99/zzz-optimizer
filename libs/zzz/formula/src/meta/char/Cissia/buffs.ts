@@ -56,37 +56,37 @@ export const buffs = {
       name: 'm2_serpentsKiss_dmg_',
     },
   },
-  m6_dmg_: {
+  etherVeil_crit_dmg_: {
     sheet: 'Cissia',
-    name: 'm6_dmg_',
+    name: 'etherVeil_crit_dmg_',
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'common_dmg_',
+      q: 'crit_dmg_',
       sheet: 'Cissia',
-      name: 'm6_dmg_',
+      name: 'etherVeil_crit_dmg_',
     },
   },
-  team_dmg_: {
+  ability_crit_dmg_: {
     sheet: 'Cissia',
-    name: 'team_dmg_',
+    name: 'ability_crit_dmg_',
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'common_dmg_',
+      q: 'crit_dmg_',
       sheet: 'Cissia',
-      name: 'team_dmg_',
+      name: 'ability_crit_dmg_',
     },
   },
-  enemy_defRed_: {
+  ability_self_crit_dmg_: {
     sheet: 'Cissia',
-    name: 'enemy_defRed_',
+    name: 'ability_self_crit_dmg_',
     tag: {
       et: 'display',
-      qt: 'common',
-      q: 'defRed_',
+      qt: 'combat',
+      q: 'crit_dmg_',
       sheet: 'Cissia',
-      name: 'enemy_defRed_',
+      name: 'ability_self_crit_dmg_',
     },
   },
 } as const
