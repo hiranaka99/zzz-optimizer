@@ -20,7 +20,7 @@ import { StatDisplay } from '@genshin-optimizer/zzz/ui/character'
 import { WengineName } from '@genshin-optimizer/zzz/ui/wengine'
 import type { IWengine } from '@genshin-optimizer/zzz/zood'
 import { Box, CardContent, CardHeader, Stack, Typography } from '@mui/material'
-import { useContext } from 'react'
+import { use } from 'react'
 import { readTeamSheets, wengineUiSheets } from '../../teamSheets'
 
 export function WengineSheetDisplay({
@@ -40,6 +40,19 @@ export function WengineSheetDisplay({
   const mainStatKey = wengineStat['base_statkey']
   const substatKey = wengineStat['second_statkey']
   if (!wengineSheet) return null
+  let sheet = <WengineUiSheetElement uiSheetElement={wengineSheet} />
+  if (wengineKey === 'JoyauDore') {
+    // Keep a teammate's saved stacks off the main slider when switching wearers.
+    const { src } = use(TagContext)
+    const values = use(ConditionalValuesContext)
+    sheet = (
+      <ConditionalValuesContext.Provider
+        value={values.filter((row) => row.src === src)}
+      >
+        {sheet}
+      </ConditionalValuesContext.Provider>
+    )
+  }
   return (
     <ZCard bgt="light" sx={{ height: '100%' }}>
       <CardHeader
@@ -71,9 +84,7 @@ export function WengineSheetDisplay({
           </span>
         </Typography>
       </CardContent>
-      <Box sx={{ opacity: fade ? 0.5 : 1 }}>
-        <WengineUiSheetElement uiSheetElement={wengineSheet} />
-      </Box>
+      <Box sx={{ opacity: fade ? 0.5 : 1 }}>{sheet}</Box>
     </ZCard>
   )
 }
@@ -84,28 +95,21 @@ function WengineUiSheetElement({
   uiSheetElement: UISheetElement
 }) {
   const { documents, title } = uiSheetElement
-  // With the source picker hidden, a teammate's saved stacks would otherwise
-  // replace the main Agent's slider after switching wearers.
-  const { src } = useContext(TagContext)
-  const values = useContext(ConditionalValuesContext)
-  const wearerValues = values.filter((row) => row.src === src)
   return (
     <CardContent>
       <Typography variant="subtitle1" component="h4">
         {title}
       </Typography>
-      <ConditionalValuesContext.Provider value={wearerValues}>
-        <Stack spacing={1}>
-          {documents.map((doc, i) => (
-            <DocumentDisplay
-              key={i}
-              document={doc}
-              typoVariant="body2"
-              collapse
-            />
-          ))}
-        </Stack>
-      </ConditionalValuesContext.Provider>
+      <Stack spacing={1}>
+        {documents.map((doc, i) => (
+          <DocumentDisplay
+            key={i}
+            document={doc}
+            typoVariant="body2"
+            collapse
+          />
+        ))}
+      </Stack>
     </CardContent>
   )
 }

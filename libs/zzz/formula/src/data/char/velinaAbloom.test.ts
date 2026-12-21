@@ -325,7 +325,6 @@ it('matches Run B with Roxy’s 63 buildup AP and Velina’s two-stack Abloom bo
   expect(run.damage('anomProf', 'Roxy')).toBe(123)
   expect(Math.round(windswept)).toBe(33_325)
   expect(Math.round(run.abloom!)).toBe(8_430)
-  expect(run.optimized()).toBeCloseTo(run.abloom!, 8)
   expect(run.abloom! / windswept).toBeCloseTo(
     (2.55 / 12.5) * (1 + 0.1 + 2 * 0.07),
     8

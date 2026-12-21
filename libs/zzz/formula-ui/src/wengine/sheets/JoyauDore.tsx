@@ -33,9 +33,11 @@ function BuildupCoverage() {
       c.condKey === cond.windExSpecialUsed.name &&
       c.src === src
   )
+  // Check the wearer's own bonus before duplicate squad AP is suppressed.
+  // A teammate card normally targets the main Agent.
   if (
     stacks?.condValue !== cond.windExSpecialUsed.max ||
-    !calc?.compute(read(buff.cond_anomProf.tag)).val
+    !calc?.compute(read({ ...buff.cond_windswept_buff_.tag, dst: src })).val
   )
     return null
   return <ContributorShares />
@@ -48,17 +50,18 @@ function ContributorShares() {
   const main = useCharacterContext()!.key
   const team = useTeam(main)!
   const set = useSetFrameConditionals(main)
-  const { name } = cond.buildupMissed
+  const { sheet, name: condKey } = cond.buildupMissed
   return (
     <Stack spacing={1}>
       {team.teammates.map(({ characterKey: member }) => {
-        const missed =
+        const setting = { sheet, condKey, src: member, dst: null }
+        const missedShare =
           team.frames[0].conditionals.find(
             (c) =>
-              c.sheet === key &&
-              c.condKey === name &&
-              c.src === member &&
-              c.dst === null
+              c.sheet === setting.sheet &&
+              c.condKey === setting.condKey &&
+              c.src === setting.src &&
+              c.dst === setting.dst
           )?.condValue ?? 0
         const label = t('wengine_JoyauDore.buildupCoverage', {
           agent: t(`charNames_gen:${member}`, { defaultValue: member }),
@@ -88,17 +91,9 @@ function ContributorShares() {
                   ),
                 },
               }}
-              value={Number((100 - missed * 100).toFixed(8))}
+              value={Number((100 - missedShare * 100).toFixed(8))}
               onChange={(percent) =>
-                set([
-                  {
-                    sheet: key,
-                    condKey: name,
-                    src: member,
-                    dst: null,
-                    condValue: (100 - percent) / 100,
-                  },
-                ])
+                set([{ ...setting, condValue: (100 - percent) / 100 }])
               }
             />
           </Stack>

@@ -4,7 +4,7 @@ import { conditionalEntries, ownBuff, wengineTagMapNodeEntries } from '../..'
 import { listedTargetValue } from './listedTargetValue'
 import { squadCalculator } from './testSquad'
 
-// 3.4 W1, dm-localization/assets/locales/en/wengine_JoyauDore_gen.json.
+// 3.4 W1, dm-localization/assets/locales/en/wengine_JoyauDore_gen.json:8.
 // 70 passive AP, 7% per stack, 60 squad AP at two stacks.
 function joyauDore(key: CharacterKey, stacks = 2) {
   return [
@@ -18,12 +18,12 @@ function joyauDore(key: CharacterKey, stacks = 2) {
   ]
 }
 
-const missed = (key: CharacterKey, share: number) =>
-  conditionalEntries('JoyauDore', key, null)('buildupMissed', share)
+const missed = (key: CharacterKey, missedShare: number) =>
+  conditionalEntries('JoyauDore', key, null)('buildupMissed', missedShare)
 
-// 3.4 stats/Data/Characters/Piper.json:14,27–34. 118 AP at Core F.
+// 3.4 stats/Data/Characters/Piper.json:15,28–34. 118 AP at Core F.
 it('weights Assault, Disorder, Vortex and Aria’s Perfect Pitch by Piper’s coverage alone', () => {
-  const hits = (share?: number) => {
+  const hits = (missedShare?: number) => {
     const piper = Number(allStats.char.Piper.id)
     const calc = squadCalculator(
       [
@@ -35,7 +35,7 @@ it('weights Assault, Disorder, Vortex and Aria’s Perfect Pitch by Piper’s co
         { key: 'Piper' },
         { key: 'Aria', conds: { abloomContributor: piper } },
       ],
-      share === undefined ? [] : [missed('Piper', share)]
+      missedShare === undefined ? [] : [missed('Piper', missedShare)]
     )
     return {
       wind: listedTargetValue(calc, 'Velina', 'anomalyDmgInst'),
@@ -60,7 +60,7 @@ it('weights Assault, Disorder, Vortex and Aria’s Perfect Pitch by Piper’s co
 
 // 3.4 M1 entry store, see RemielleOrigin_Talent_01 in sheets/Remielle.ts.
 it('applies one squad buff to ordinary Voidflares and keeps full AP for Special Voidflares', () => {
-  const cast = (share: number, secondStacks = 2) => {
+  const cast = (missedShare: number, secondStacks = 2) => {
     const calc = squadCalculator(
       [
         {
@@ -72,7 +72,7 @@ it('applies one squad buff to ordinary Voidflares and keeps full AP for Special 
         { key: 'Velina', stats: joyauDore('Velina') },
         { key: 'Piper' },
       ],
-      [missed('Piper', share), missed('Remielle', share)]
+      [missed('Piper', missedShare), missed('Remielle', missedShare)]
     )
     return {
       ordinary: listedTargetValue(calc, 'Remielle', 'assist_luminize_dmg'),
@@ -118,13 +118,13 @@ it('keeps Timeweaver’s 25% Disorder bonus when all buildup predates the squad 
   expect(damage(2) / damage(1)).toBeCloseTo(1.25, 8)
 })
 
-// 3.4 stats/Data/Characters/Velina.json:14,27–34 and char_Velina_gen.json:245–246.
+// 3.4 stats/Data/Characters/Velina.json:15,28–34 and char_Velina_gen.json:247–248.
 // Core F gives 165 AP before the passive 70. Tea Party adds 10% to both hits.
 it('keeps the wearer’s passive AP and stack bonuses independent of coverage', () => {
-  const hits = (stacks: number, share: number) => {
+  const hits = (stacks: number, missedShare: number) => {
     const calc = squadCalculator(
       [{ key: 'Velina', stats: joyauDore('Velina', stacks) }, { key: 'Piper' }],
-      [missed('Velina', share), missed('Piper', 1)]
+      [missed('Velina', missedShare), missed('Piper', 1)]
     )
     return {
       wind: listedTargetValue(calc, 'Velina', 'anomalyDmgInst'),

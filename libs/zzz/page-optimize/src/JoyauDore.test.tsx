@@ -32,7 +32,9 @@ function Score() {
   return <output>{useEquippedOptTargetValue()}</output>
 }
 
-function Squad({ main }: { main: 'Roxy' | 'Velina' }) {
+type Main = 'Roxy' | 'Velina' | 'Piper'
+
+function Squad({ main }: { main: Main }) {
   const character = useCharacter(main)!
   const team = useTeam(main)!
   const wengine = useWengine(character.equippedWengine)
@@ -79,7 +81,7 @@ function Squad({ main }: { main: 'Roxy' | 'Velina' }) {
   )
 }
 
-function open(database: ZzzDatabase, main: 'Roxy' | 'Velina') {
+function open(database: ZzzDatabase, main: Main) {
   return render(
     <ThemeProvider theme={theme}>
       <DatabaseContext.Provider
@@ -94,15 +96,57 @@ function open(database: ZzzDatabase, main: 'Roxy' | 'Velina') {
 }
 
 const score = () => Number(screen.getByRole('status').textContent)
+const shareLabel = (member: string) =>
+  new RegExp(`Share of ${member}’s Anomaly buildup`)
 const share = (member: string) =>
-  screen.getByLabelText<HTMLInputElement>(
-    new RegExp(`Share of ${member}’s Anomaly buildup`)
-  )
-function changeShare(member: string, value: string) {
-  const input = share(member)
+  screen.getByLabelText<HTMLInputElement>(shareLabel(member))
+const shares = (member: string) =>
+  screen.getAllByLabelText<HTMLInputElement>(shareLabel(member))
+function changeShare(member: string, value: string, card = 0) {
+  const input = shares(member)[card]
   fireEvent.change(input, { target: { value } })
   fireEvent.blur(input)
 }
+
+// ZZZ 3.4 stats/Data/Characters/Piper.json:15, wengine_JoyauDore_gen.json:8.
+// Remielle takes Wind from the next member, Velina (Velina.json:4).
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/TextMap/TextMap_ENTemplateTb.json#L123010
+it('syncs Piper’s coverage on both two-stack cards and counts the squad AP once', async () => {
+  const database = new ZzzDatabase(1, new SandboxStorage(), validation)
+  const { chars, teams, wengines } = database
+  chars.getOrCreate('Piper')
+  teams.getOrCreate('Piper')
+  for (const [slot, key] of (['Remielle', 'Velina'] as const).entries()) {
+    chars.getOrCreate(key)
+    teams.setTeammate('Piper', key, slot)
+    wengines.new({ ...initialWengine('JoyauDore'), location: key })
+    teams.setFrameConditional(
+      'Piper',
+      0,
+      'JoyauDore',
+      'windExSpecialUsed',
+      key,
+      null,
+      2
+    )
+  }
+  teams.setFrame0('Piper', {
+    ref: { sheet: 'Piper', name: 'anomalyDmgInst', dim: 'anomalyDmg' },
+  })
+  open(database, 'Piper')
+  await screen.findByRole('status', {}, { timeout: 10000 })
+  const full = score()
+  const values = (member: string) => shares(member).map((input) => input.value)
+  expect(values('Piper')).toEqual(['100', '100'])
+  changeShare('Piper', '0')
+  expect(values('Piper')).toEqual(['0', '0'])
+  expect(score() / full).toBeCloseTo(118 / 178, 8)
+  changeShare('Piper', '50', 1)
+  expect(values('Piper')).toEqual(['50', '50'])
+  expect(score() / full).toBeCloseTo(148 / 178, 8)
+  expect(values('Remielle')).toEqual(['100', '100'])
+  expect(values('Velina')).toEqual(['100', '100'])
+}, 20000)
 
 // ZZZ 3.4 stats/Data/Characters/Roxy.json:15 and
 // dm-localization/assets/locales/en/wengine_JoyauDore_gen.json:8.
