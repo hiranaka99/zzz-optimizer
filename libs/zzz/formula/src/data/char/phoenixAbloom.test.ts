@@ -230,6 +230,23 @@ describe('Phoenix’s Abloom hits next to other sources', () => {
     }
   )
 
+  // Phoenix is the attacker, and Tea Party checks for Velina (velinaTeaParty.ts)
+  it('don’t gain Velina’s Tea Party on Wind', () => {
+    const damage = (mindscape: number) =>
+      squad([phoenix(allSettings), { key: 'Velina', mindscape }])
+    const [m1, m2] = [1, 2].map(damage)
+    const wind = (team: typeof m1) => team.dmg('Velina', 'anomalyDmgInst')
+    // Mindscape 2 strengthens Tea Party
+    expect(wind(m2)).toBeGreaterThan(wind(m1))
+    for (const name of Object.values(settings))
+      expect(m2.dmg('Velina', name), name).toBe(m1.dmg('Velina', name))
+    // Tea Party raises Velina's Windswept by 10% (3.4 char_Velina_gen.json)
+    expect(m1.dmg('Velina', 'm4AbloomDmg') / wind(m1)).toBeCloseTo(
+      multipliers.m4Abloom / anomalyMultipliers.wind / 1.1,
+      8
+    )
+  })
+
   // Today's behaviour: the bonuses of the member whose Anomaly was triggered
   // apply. It isn't confirmed in game that the W-Engine of an Agent who didn't
   // trigger the Abloom raises it. #406 will check.
