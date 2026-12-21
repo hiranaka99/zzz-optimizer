@@ -11,8 +11,8 @@ import {
   register,
   registerBuff,
   team,
-  teamBuff,
 } from '../../util'
+import { abloomSource, listAbloomShares } from '../abloomSource'
 import {
   dmgDazeAndAnomOverride,
   enhancedAttackGate,
@@ -27,6 +27,15 @@ const { char } = own
 const { fullZap, grenadeHit, chargeConsumed, zapConsumed, abloom } =
   allBoolConditionals(key)
 const { exSpecialHit } = allNumConditionals(key, true, 0, dm.ability.stacks)
+
+// The extra Pulse Grenade (3.4 char_Grace_gen.json, special.Pulse)
+const abloomShares = {
+  ether: percent(5.6),
+  electric: percent(2.8),
+  fire: percent(7),
+  physical: percent(0.5),
+  ice: percent(0.7),
+}
 
 const sheet = register(
   key,
@@ -98,51 +107,13 @@ const sheet = register(
   ),
 
   // Buffs
-  registerBuff(
-    'special_ether_anom_mv_mult_',
-    teamBuff.combat.anom_mv_mult_.ether.addWithDmgType(
-      'abloom',
-      abloom.ifOn(percent(5.6))
-    ),
-    undefined,
-    true
-  ),
-  registerBuff(
-    'special_electric_anom_mv_mult_',
-    teamBuff.combat.anom_mv_mult_.electric.addWithDmgType(
-      'abloom',
-      abloom.ifOn(percent(2.8))
-    ),
-    undefined,
-    true
-  ),
-  registerBuff(
-    'special_fire_anom_mv_mult_',
-    teamBuff.combat.anom_mv_mult_.fire.addWithDmgType(
-      'abloom',
-      abloom.ifOn(percent(7))
-    ),
-    undefined,
-    true
-  ),
-  registerBuff(
-    'special_physical_anom_mv_mult_',
-    teamBuff.combat.anom_mv_mult_.physical.addWithDmgType(
-      'abloom',
-      abloom.ifOn(percent(0.5))
-    ),
-    undefined,
-    true
-  ),
-  registerBuff(
-    'special_ice_anom_mv_mult_',
-    teamBuff.combat.anom_mv_mult_.ice.addWithDmgType(
-      'abloom',
-      abloom.ifOn(percent(0.7))
-    ),
-    undefined,
-    true
-  ),
+  abloomSource({
+    name: 'grenadeAbloomDmg',
+    owner: key,
+    active: abloom.ifOn(1),
+    shares: abloomShares,
+  }),
+  listAbloomShares('special', abloomShares, (share) => abloom.ifOn(share)),
   registerBuff(
     'core_special_electric_anomBuildup_',
     ownBuff.combat.anomBuildup_.electric.addWithDmgType(

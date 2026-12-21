@@ -16,6 +16,7 @@ import {
   team,
   teamBuff,
 } from '../../util'
+import { abloomSource, listAbloom, listAbloomShares } from '../abloomSource'
 import {
   dmgDazeAndAnomOverride,
   entriesForChar,
@@ -60,17 +61,26 @@ const potentialAbloomMult = percent(
 )
 /** Her Core Passive Abloom multiplier for one attribute's ratio `dmg` */
 const coreAbloom = (dmg: readonly number[]) =>
-  abloom.ifOn(
-    percent(
-      prod(
-        percent(subscript(char.core, dmg)),
-        percent(1 / dm.core.anomProf_step),
-        own.final.anomProf,
-        m2AbloomMult,
-        potentialAbloomMult
-      )
+  percent(
+    prod(
+      percent(subscript(char.core, dmg)),
+      percent(1 / dm.core.anomProf_step),
+      own.final.anomProf,
+      m2AbloomMult,
+      potentialAbloomMult
     )
   )
+const abloomShares = {
+  ether: coreAbloom(dm.core.dmg_ether),
+  electric: coreAbloom(dm.core.dmg_electric),
+  fire: coreAbloom(dm.core.dmg_fire),
+  physical: coreAbloom(dm.core.dmg_physical),
+  ice: coreAbloom(dm.core.dmg_ice),
+}
+// M2's RES ignore covers only hits tagged `Vivian_TriggerBuffAttack`, Vivian's
+// own trigger, not the squad's Anomaly DMG.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/JsonBytes/NewAbility/AvatarAbility/VivianAbility/Vivian_Talent_02.json#L17-L34
+const m2AbloomResIgn = cmpGE(char.mindscape, 2, percent(dm.m2.resIgn_))
 
 const sheet = register(
   key,
@@ -166,41 +176,14 @@ const sheet = register(
   ),
 
   // Buffs
-  registerBuff(
-    'core_ether_anom_mv_mult_',
-    teamBuff.combat.anom_mv_mult_.ether.addWithDmgType(
-      'abloom',
-      coreAbloom(dm.core.dmg_ether)
-    )
-  ),
-  registerBuff(
-    'core_electric_anom_mv_mult_',
-    teamBuff.combat.anom_mv_mult_.electric.addWithDmgType(
-      'abloom',
-      coreAbloom(dm.core.dmg_electric)
-    )
-  ),
-  registerBuff(
-    'core_fire_anom_mv_mult_',
-    teamBuff.combat.anom_mv_mult_.fire.addWithDmgType(
-      'abloom',
-      coreAbloom(dm.core.dmg_fire)
-    )
-  ),
-  registerBuff(
-    'core_physical_anom_mv_mult_',
-    teamBuff.combat.anom_mv_mult_.physical.addWithDmgType(
-      'abloom',
-      coreAbloom(dm.core.dmg_physical)
-    )
-  ),
-  registerBuff(
-    'core_ice_anom_mv_mult_',
-    teamBuff.combat.anom_mv_mult_.ice.addWithDmgType(
-      'abloom',
-      coreAbloom(dm.core.dmg_ice)
-    )
-  ),
+  abloomSource({
+    name: 'coreAbloomDmg',
+    owner: key,
+    active: abloom.ifOn(1),
+    shares: abloomShares,
+    bonuses: { resIgn_: m2AbloomResIgn },
+  }),
+  listAbloomShares('core', abloomShares, (share) => abloom.ifOn(share)),
   registerBuff(
     'ability_corruption_dmg_',
     // The Ether group list excludes Catalysis, even when it settles Corruption.
@@ -255,13 +238,7 @@ const sheet = register(
       cmpGE(char.mindscape, 2, dm.m2.ether_anomBuildup_)
     )
   ),
-  registerBuff(
-    'm2_resIgn_',
-    teamBuff.combat.resIgn_.addWithDmgType(
-      'anomaly',
-      cmpGE(char.mindscape, 2, abloom.ifOn(dm.m2.resIgn_))
-    )
-  ),
+  listAbloom('m2_resIgn_', 'resIgn_', abloom.ifOn(m2AbloomResIgn)),
   registerBuff('m4_crit_', m4_crit_, undefined, undefined, false),
   registerBuff(
     'm4_atk_',

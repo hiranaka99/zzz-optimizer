@@ -114,4 +114,17 @@ export const formulas = {
       name: 'core_prophecy_dmg',
     },
   },
+  coreAbloomDmg: {
+    sheet: 'Vivian',
+    name: 'coreAbloomDmg',
+    tag: {
+      et: 'display',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'Vivian',
+      name: 'coreAbloomDmg',
+      damageType1: 'anomaly',
+      damageType2: 'abloom',
+    },
+  },
 } as const

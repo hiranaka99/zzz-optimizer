@@ -25,6 +25,7 @@ import {
   team,
   teamBuff,
 } from '../../util'
+import { abloomSource, listAbloomShares } from '../abloomSource'
 import {
   dmgDazeAndAnomOverride,
   entriesForChar,
@@ -39,6 +40,15 @@ const { char } = own
 
 const { exSpecial_active, additional_burn, abloom } = allBoolConditionals(key)
 const { thermal_penetration } = allNumConditionals(key, true, 0, dm.m2.stacks)
+
+// EX Special Attack: Intense Heat Tossing Method (3.4 char_Burnice_gen.json)
+const abloomShares = {
+  ether: percent(4.8),
+  electric: percent(2.4),
+  fire: percent(6),
+  physical: percent(0.4),
+  ice: percent(0.6),
+}
 
 const core_afterburn_dmg_ = ownBuff.combat.common_dmg_.add(
   min(
@@ -207,51 +217,13 @@ const sheet = register(
   ),
 
   // Buffs
-  registerBuff(
-    'exSpecial_ether_anom_mv_mult_',
-    teamBuff.combat.anom_mv_mult_.ether.addWithDmgType(
-      'abloom',
-      abloom.ifOn(percent(4.8))
-    ),
-    undefined,
-    true
-  ),
-  registerBuff(
-    'exSpecial_electric_anom_mv_mult_',
-    teamBuff.combat.anom_mv_mult_.electric.addWithDmgType(
-      'abloom',
-      abloom.ifOn(percent(2.4))
-    ),
-    undefined,
-    true
-  ),
-  registerBuff(
-    'exSpecial_fire_anom_mv_mult_',
-    teamBuff.combat.anom_mv_mult_.fire.addWithDmgType(
-      'abloom',
-      abloom.ifOn(percent(6))
-    ),
-    undefined,
-    true
-  ),
-  registerBuff(
-    'exSpecial_physical_anom_mv_mult_',
-    teamBuff.combat.anom_mv_mult_.physical.addWithDmgType(
-      'abloom',
-      abloom.ifOn(percent(0.4))
-    ),
-    undefined,
-    true
-  ),
-  registerBuff(
-    'exSpecial_ice_anom_mv_mult_',
-    teamBuff.combat.anom_mv_mult_.ice.addWithDmgType(
-      'abloom',
-      abloom.ifOn(percent(0.6))
-    ),
-    undefined,
-    true
-  ),
+  abloomSource({
+    name: 'exSpecialAbloomDmg',
+    owner: key,
+    active: abloom.ifOn(1),
+    shares: abloomShares,
+  }),
+  listAbloomShares('exSpecial', abloomShares, (share) => abloom.ifOn(share)),
   registerBuff(
     'core_afterburn_dmg_',
     core_afterburn_dmg_,

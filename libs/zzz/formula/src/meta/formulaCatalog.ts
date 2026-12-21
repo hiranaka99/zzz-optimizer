@@ -888,6 +888,17 @@ export const formulaCatalog = expandCatalog({
       [0, 36, 'dodge'],
       [2, 46, 'assist'],
       [3, 46, 'assist'],
+      {
+        dims: {
+          anomalyDmg: {
+            et: 'display',
+            qt: 'formula',
+            q: 'anomalyDmg',
+            damageType1: 'anomaly',
+            damageType2: 'abloom',
+          },
+        },
+      },
       [0, 47, 'special'],
       [0, 48, 'assist'],
       [0, 49, 'assist'],
@@ -1101,17 +1112,6 @@ export const formulaCatalog = expandCatalog({
             attribute: 'fire',
             damageType1: 'exSpecial',
             damageType2: 'aftershock',
-          },
-        },
-      },
-      {
-        dims: {
-          anomalyDmg: {
-            et: 'display',
-            qt: 'formula',
-            q: 'anomalyDmg',
-            damageType1: 'anomaly',
-            damageType2: 'abloom',
           },
         },
       },

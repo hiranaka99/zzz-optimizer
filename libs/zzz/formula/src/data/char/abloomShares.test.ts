@@ -83,7 +83,8 @@ describe('Abloom shares', () => {
     )
     expect(dmg('anomalyDmgInst', 'Piper')).toBeGreaterThan(0)
     for (const key of ['Alice', 'Piper', 'Burnice'] as const)
-      expect(dmg('abloomDmgInst', key)).toBeUndefined()
+      for (const name of ['abloomDmgInst', 'exSpecialAbloomDmg'])
+        expect(dmg(name, key), `${key} ${name}`).toBeUndefined()
   })
 
   it('keeps extra-hit shares out of a real Abloom hit', () => {
@@ -98,7 +99,7 @@ describe('Abloom shares', () => {
     expect(withAlice('anomalyDmgInst', 'Piper')).not.toBeCloseTo(
       without('anomalyDmgInst', 'Piper')!
     )
-    for (const name of ['abloomDmgInst', 'basicAbloomDmg'])
+    for (const name of ['coreAbloomDmg', 'basicAbloomDmg'])
       expect(withAlice(name, 'Piper'), name).toBeCloseTo(
         without(name, 'Piper')!,
         6

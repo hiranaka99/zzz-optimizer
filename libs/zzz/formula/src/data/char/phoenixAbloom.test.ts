@@ -166,7 +166,7 @@ describe('Phoenix’s Abloom bonuses', () => {
     for (const name of Object.values(settings))
       expect(ratio(name), name).toBeCloseTo(defIgn, 8)
     for (const name of [
-      'abloomDmgInst',
+      'coreAbloomDmg',
       'anomalyDmgInst',
       'disorderDmgInst_physical',
       'standardDmgInst',
@@ -209,26 +209,25 @@ describe('Phoenix’s Abloom bonuses', () => {
 })
 
 describe('Phoenix’s Abloom hits next to other sources', () => {
-  it.each(['Vivian', 'Burnice', 'Grace'] as const)(
-    'stay separate from %s’s Abloom',
-    (key) => {
-      const damage = (on: Setting[], abloom: number) =>
-        squad([phoenix(on), { key, conds: { abloom } }, { key: 'Piper' }])
-      const both = damage(allSettings, 1)
-      const phoenixOnly = damage(allSettings, 0)
-      const otherOnly = damage([], 1)
-      for (const member of ['Phoenix', key, 'Piper'] as const) {
-        for (const name of Object.values(settings))
-          expect(both.dmg(member, name)).toBe(phoenixOnly.dmg(member, name))
-        expect(both.dmg(member, 'abloomDmgInst')).toBe(
-          otherOnly.dmg(member, 'abloomDmgInst')
-        )
-        expect(() => phoenixOnly.dmg(member, 'abloomDmgInst')).toThrow(
-          'Missing Optimize target'
-        )
-      }
+  it.each([
+    ['Vivian', 'coreAbloomDmg'],
+    ['Burnice', 'exSpecialAbloomDmg'],
+    ['Grace', 'grenadeAbloomDmg'],
+  ] as const)('stay separate from %s’s Abloom', (key, hit) => {
+    const damage = (on: Setting[], abloom: number) =>
+      squad([phoenix(on), { key, conds: { abloom } }, { key: 'Piper' }])
+    const both = damage(allSettings, 1)
+    const phoenixOnly = damage(allSettings, 0)
+    const otherOnly = damage([], 1)
+    for (const member of ['Phoenix', key, 'Piper'] as const) {
+      for (const name of Object.values(settings))
+        expect(both.dmg(member, name)).toBe(phoenixOnly.dmg(member, name))
+      expect(both.dmg(member, hit)).toBe(otherOnly.dmg(member, hit))
+      expect(() => phoenixOnly.dmg(member, hit)).toThrow(
+        'Missing Optimize target'
+      )
     }
-  )
+  })
 
   // Phoenix is the attacker, and Tea Party checks for Velina (velinaTeaParty.ts)
   it('don’t gain Velina’s Tea Party on Wind', () => {

@@ -157,7 +157,7 @@ export const buffs = {
       qt: 'combat',
       q: 'resIgn_',
       sheet: 'Vivian',
-      damageType1: 'anomaly',
+      damageType1: 'abloom',
       name: 'm2_resIgn_',
     },
   },
