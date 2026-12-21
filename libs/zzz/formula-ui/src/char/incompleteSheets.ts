@@ -47,8 +47,8 @@ export const incompleteCharSheets: Partial<
   },
   Promeia: { note: kitNotModelled, issues: [53] },
   Remielle: {
-    note: 'Solo Attribute Flux is unverified. Add a teammate for direct damage and Special Voidflare Luminize. Each ordinary Voidflare assumes one teammate of Remielle’s level supplies its buildup. Absolute ordinary damage still needs verification.',
-    issues: [260, 261, 262, 263],
+    note: 'Each ordinary Voidflare assumes one teammate of Remielle’s level supplies its buildup. Absolute ordinary damage still needs verification.',
+    issues: [260, 261, 262],
   },
   Seed: {
     note: 'Vanguard is not modelled correctly: the pick is wrong when Seed has the highest initial ATK, Seed herself can get the Vanguard buffs, and Besiege DMG% is not applied separately to Seed and the Vanguard.',

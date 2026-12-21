@@ -3212,20 +3212,6 @@ describe('Remielle', () => {
       }
     })
 
-    it('withholds solo Special targets when no Attribute Flux is verified', () => {
-      const solo = squad([{ key: 'Remielle', mindscape: 1 }])
-      const listing = solo.calc
-        .withTag({ src: 'Remielle', dst: 'Remielle' })
-        .listFormulas(own.listing.formulas)
-      for (const name of special) {
-        expect(
-          listing.some(({ tag }) => tag.name === name),
-          name
-        ).toBe(false)
-        expect(solo.formula('Remielle', name), name).toBe(0)
-      }
-    })
-
     it('is 0 below Mindscape 1', () => {
       const dmg = specialDmg({ mindscape: 0 })
       for (const name of special) expect(dmg[name], name).toEqual(0)

@@ -151,23 +151,13 @@ const specialVoidflareStrength = prod(
   sum(percent(1), refringeCoefficient)
 )
 
-// M1 item ② identifies Attribute Flux specifically for Special Voidflares,
-// including a Fire example: https://a.4399.cn/gl/53681368_359313.html
-// With no teammate, nextMember points back at Remielle. Solo RES is unverified.
-const specialMindscape = cmpEq(
-  remielleFluxAttribute,
-  'lumiflux',
-  0,
-  char.mindscape
-)
-
 // M4 refills the entire store for a subsequent cast. It never adds hits
 // to the entry cast. See https://codecc2.github.io/Remielle-Cal-DMG/
 // Radiant Turn alone also means Phase Flow has started since entry.
 // 3.4 char_Remielle_gen.json:270,285. Phase Flow clears the entry store.
 const beforePhaseFlow = cmpEq(phaseFlow.value, 0, 1)
 const specialAvailable = cmpGE(
-  specialMindscape,
+  char.mindscape,
   remielleSpecialSource.map(
     remielleSpecialMindscape,
     remielleSpecialMindscape.entry
@@ -227,8 +217,14 @@ function specialLuminizeDmg(
       luminizeMult(skillLevel, skillMult),
       own.dmg.anomaly_crit_mult_,
       own.dmg.buff_mult_,
-      // Only resolve RES against the Flux attribute. Physical Luminize
-      // remains distinct from Assault, including Jane's Gnawed bonuses.
+      // Only resolve RES against the Flux attribute, Lumiflux while solo.
+      // Physical Luminize remains distinct from Assault, including Jane's
+      // Gnawed bonuses. M1 item ② identifies Attribute Flux specifically for
+      // Special Voidflares, including a Fire example:
+      // https://a.4399.cn/gl/53681368_359313.html
+      // The solo captures were at M0, so M1's ignore is assumed to work as it
+      // does in a squad:
+      // https://github.com/hiranaka99/zzz-optimizer/issues/263#issuecomment-7892306503
       sum(
         dynTag(own.dmg.res_mult_, { attribute: remielleFluxAttribute }),
         percent(dm.m1.luminize_resIgn_)

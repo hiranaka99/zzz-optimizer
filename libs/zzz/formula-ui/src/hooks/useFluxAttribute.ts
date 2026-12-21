@@ -1,5 +1,5 @@
 import type { Calculator } from '@genshin-optimizer/pando/engine'
-import { allAttributeAnomalyKeys } from '@genshin-optimizer/zzz/consts'
+import { allAttributeKeys } from '@genshin-optimizer/zzz/consts'
 import { remielleFluxAttribute, type Tag } from '@genshin-optimizer/zzz/formula'
 import { useZzzCalcContext } from './useZzzCalcContext'
 
@@ -31,10 +31,13 @@ export function isLuminize(tag: Tag) {
   )
 }
 
-/** Direct hits and Special Voidflares follow the next squad member. */
+/**
+ * Attribute of Remielle's direct hits and Special Voidflares: the next squad
+ * member's, or Lumiflux with no teammate
+ */
 export function fluxAttribute(calc: Calculator) {
   const attribute: unknown = calc.compute(remielleFluxAttribute).val
-  return allAttributeAnomalyKeys.find((key) => key === attribute)
+  return allAttributeKeys.find((key) => key === attribute)
 }
 
 export function useFluxAttribute(tag: Tag) {

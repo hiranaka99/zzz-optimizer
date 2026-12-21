@@ -902,7 +902,8 @@ it.each([
   20000
 )
 
-it('explains why a solo Remielle keeps her target but cannot optimize direct damage', async () => {
+// https://github.com/hiranaka99/zzz-optimizer/issues/263#issuecomment-7891927539
+it('scores the saved direct target of a solo Remielle', async () => {
   const key = 'Remielle'
   await loadTeamSheets([key], [])
   const { database, wrapper } = setup(key)
@@ -920,9 +921,12 @@ it('explains why a solo Remielle keeps her target but cannot optimize direct dam
     { wrapper }
   )
   expect(result.current.ref).toEqual(ref)
-  expect(result.current.tag).toBeUndefined()
-  expect(result.current.value).toBeUndefined()
-  expect(incompleteCharSheets.Remielle?.note).toMatch(/solo.*unverified/i)
+  expect(result.current.tag).toBeDefined()
+  expect(result.current.value).toBeGreaterThan(0)
+  const { container } = render(<OptTargetSelectedLabel formulaRef={ref} />, {
+    wrapper,
+  })
+  expect(container.textContent).toBe('Lumiflux Damage')
 })
 
 // #266. Optimize shows the ordinary Luminize estimate and source status for
@@ -1003,11 +1007,10 @@ it.each([
 // #264, #266: one shared store is modelled. The evidence issues track the rest.
 it('warns about Remielle’s remaining limitations and links their evidence issues', () => {
   const warning = incompleteCharSheets.Remielle!
-  expect(warning.issues).toEqual([260, 261, 262, 263])
+  expect(warning.issues).toEqual([260, 261, 262])
   const note = String(warning.note)
-  expect(note).not.toMatch(/separately/i)
+  expect(note).not.toMatch(/separately|solo/i)
   for (const caveat of [
-    /solo Attribute Flux is unverified/i,
     /teammate of Remielle’s level/i,
     /ordinary damage still needs verification/i,
   ])

@@ -1,4 +1,4 @@
-import { cmpNE, dynTag, type NumNode } from '@genshin-optimizer/pando/engine'
+import { dynTag, type NumNode } from '@genshin-optimizer/pando/engine'
 import {
   type DmgTag,
   type FormulaArg,
@@ -15,6 +15,11 @@ import {
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/TextMap/TextMap_ENTemplateTb.json#L80951-L80962
 // Last-to-first example, DMG Bonus, RES and unchanged character identity:
 // https://zzz.gachabase.net/guides/1/covenant-of-dayat-remielle-dan-guide
+// With no teammate, nextMember points back at Remielle. That gives Lumiflux,
+// which takes no other attribute's DMG Bonus or enemy RES. It matches the solo
+// captures, where neither had an effect:
+// https://github.com/hiranaka99/zzz-optimizer/issues/263#issuecomment-7891927539
+// https://github.com/hiranaka99/zzz-optimizer/issues/263#issuecomment-7892306503
 // Explicit dst also resolves the next member in source-only solver reads.
 export const remielleFluxAttribute = nextMember.char.attribute.withTag({
   dst: 'Remielle',
@@ -34,18 +39,9 @@ export function remielleDirectDmg(
     ...hit,
   })
   return [
-    // Solo nextMember points back to Remielle. The 3.4 change action
-    // specifies no solo fallback, so withhold the listing and any saved score.
-    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_UniqueSkill.json#L662-L736
-    ownBuff.listing.formulas.add(
-      listingItem(target, cmpNE(remielleFluxAttribute, 'lumiflux', cond, ''))
-    ),
+    ownBuff.listing.formulas.add(listingItem(target, cond)),
     target.add(
-      cmpNE(
-        remielleFluxAttribute,
-        'lumiflux',
-        dynTag(own.formula.standardDmg, { attribute: remielleFluxAttribute })
-      )
+      dynTag(own.formula.standardDmg, { attribute: remielleFluxAttribute })
     ),
     ownBuff.formula.standardDmgBase.name(name).add(base),
     ...extra.map(({ tag, value }) => ({ tag: { ...tag, name }, value })),

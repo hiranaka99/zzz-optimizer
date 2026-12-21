@@ -147,11 +147,7 @@ function FullStoreTitle({ name }: { name: keyof typeof formula }) {
 
 /** Special Voidflares: how they differ, and their Luminize for each skill */
 const specialLuminizeDocuments: Document[] = [
-  {
-    type: 'text',
-    text: (calc) =>
-      ch(fluxAttribute(calc) ? 'specialLuminizeNote' : 'specialLuminizeSolo'),
-  },
+  { type: 'text', text: ch('specialLuminizeNote') },
   specialStoreDocument,
   {
     type: 'fields',
