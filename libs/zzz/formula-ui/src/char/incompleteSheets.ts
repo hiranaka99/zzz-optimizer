@@ -35,7 +35,10 @@ export const incompleteCharSheets: Partial<
     issues: [],
   },
   Caesar: { note: counterAssistMissing, issues: [12] },
-  Cissia: { note: kitNotModelled, issues: [58] },
+  Cissia: {
+    note: 'The Core Passive’s squad DEF ignore, the Additional Ability, the Ultimate’s Ether Veil, and Mindscape 1’s higher DEF ignore and squad Electric RES ignore are not modelled yet.',
+    issues: [58],
+  },
   Dialyn: {
     note: "The previous squad member's ATK or Sheer Force is a manual input, not read from the squad.",
     issues: [],

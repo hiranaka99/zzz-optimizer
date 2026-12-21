@@ -1,6 +1,14 @@
 // WARNING: Generated file, do not modify
 export const conditionals = {
   boolConditional: { sheet: 'Cissia', name: 'boolConditional', type: 'bool' },
+  corrodeBone: {
+    sheet: 'Cissia',
+    name: 'corrodeBone',
+    type: 'num',
+    int_only: true,
+    min: 0,
+    max: 3,
+  },
   listConditional: {
     sheet: 'Cissia',
     name: 'listConditional',

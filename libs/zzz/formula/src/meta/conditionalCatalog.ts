@@ -98,7 +98,12 @@ export const conditionalCatalog = {
   ChaoticMetal: { trigger_corruption: 1 },
   ChiefSidekick: { fireExSpecialUsed: 3, offField: 0 },
   CinderCobalt: { enteringCombatOrSwitchingIn: 0 },
-  Cissia: { boolConditional: 0, listConditional: 9, numConditional: 3 },
+  Cissia: {
+    boolConditional: 0,
+    corrodeBone: 4,
+    listConditional: 9,
+    numConditional: 3,
+  },
   Claret: {
     crimsonInscription: 0,
     lacerationTriggered: 0,

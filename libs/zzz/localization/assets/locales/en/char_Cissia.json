@@ -1,0 +1,9 @@
+{
+  "core_corrodeBone_addlMult_": "Corrode Bone extra DMG Multiplier (ATK)",
+  "core_corrodeBone_dazeInc_": "Corrode Bone Daze increase from Electric Agents",
+  "corrodeBone": "Corrode Bone triggered in the last 15s (stacks)",
+  "corrodeBone_crit_": "CRIT Rate from Corrode Bone",
+  "m1_corrodeBone_electric_resIgn_": "Corrode Bone Electric RES ignore",
+  "m2_serpentsKiss_dmg_": "Basic Attack: Serpent's Kiss DMG Bonus",
+  "extraCorrodeBoneNote": "The extra Corrode Bone deals the same damage as the one listed under Basic Attack, but no Daze."
+}
