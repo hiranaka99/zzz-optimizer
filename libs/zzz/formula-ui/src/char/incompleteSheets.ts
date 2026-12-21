@@ -35,7 +35,10 @@ export const incompleteCharSheets: Partial<
     issues: [],
   },
   Caesar: { note: counterAssistMissing, issues: [12] },
-  Cissia: { note: kitNotModelled, issues: [58] },
+  Cissia: {
+    note: 'The Core Passive’s squad DEF ignore, Corrode Bone’s extra DMG, Daze and CRIT Rate, and the Mindscape 1, 2, 4 and 6 effects are not modelled yet.',
+    issues: [58],
+  },
   Dialyn: {
     note: "The previous squad member's ATK or Sheer Force is a manual input, not read from the squad.",
     issues: [],
