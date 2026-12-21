@@ -1,4 +1,11 @@
-import { cmpEq, cmpGE, prod, subscript } from '@genshin-optimizer/pando/engine'
+import {
+  cmpEq,
+  cmpGE,
+  prod,
+  subscript,
+  sum,
+  tagVal,
+} from '@genshin-optimizer/pando/engine'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import dm from '@genshin-optimizer/zzz/stats/wengine/JoyauDore'
 import { remielleFluxAttribute } from '../../char/remielleFlux'
@@ -21,6 +28,18 @@ const key: WengineKey = 'JoyauDore'
 const { phase } = own.wengine
 
 const { windExSpecialUsed } = allNumConditionals(key, true, 0, dm.stacks)
+
+// Save the missed share so an absent (zero) setting gives full coverage.
+// Read it on the recipient after selecting the single active squad buff.
+// https://github.com/hiranaka99/zzz-optimizer/issues/272#issuecomment-7891334213
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/noun.json#L92-L97
+const { buildupMissed } = allNumConditionals(key, false, 0, 1)
+const coverage = cmpEq(
+  tagVal('buildup'),
+  'anomaly',
+  sum(1, prod(-1, buildupMissed.withTag({ et: 'target', src: null }))),
+  1
+)
 
 // Joyau Dore checks the EX hit's element. Remielle's Lumiflux EX follows
 // Attribute Flux while her base attribute stays Lumiflux (ZZZ 3.4, #282).
@@ -72,7 +91,8 @@ const sheet = registerWengine(
       cmpSpecialtyAndEquipped(
         key,
         cmpGE(stacks, dm.stackThreshold, subscript(phase, dm.teamAnomProf))
-      )
+      ),
+      coverage
     ),
     showSpecialtyAndEquipped(key)
   )
