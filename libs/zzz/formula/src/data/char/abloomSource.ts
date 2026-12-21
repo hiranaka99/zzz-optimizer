@@ -13,6 +13,8 @@ import {
   allAttributeAnomalyKeys,
   type CharacterKey,
 } from '@genshin-optimizer/zzz/consts'
+import type { Calculator } from '../../calculator'
+import { type FormulaRef, parseCombinedAbloomTarget } from '../../persistence'
 import { anomalyEffectMult } from '../common/anomaly'
 import { anomalyDamage } from '../common/dmg'
 import {
@@ -185,4 +187,28 @@ export function abloomSourceTeamData(
       agg.withTag({ qt: 'combat', damageType2: 'abloom' }).reread(source),
     ]
   })
+}
+
+/**
+ * Moves a target saved on the old combined Abloom hit to the one active source
+ * that covers the main Agent's attribute. With several or none there is no
+ * equivalent, so the target is missing. Other targets are returned as they are.
+ * @param calc The squad's calculator, with the saved settings
+ * @param members The squad, main Agent first
+ */
+export function moveCombinedAbloomTarget(
+  ref: FormulaRef | undefined,
+  calc: Calculator,
+  members: readonly CharacterKey[]
+): FormulaRef | undefined {
+  const key = members[0]
+  if (!parseCombinedAbloomTarget(ref, key)) return ref
+  const view = calc.withTag({ src: key, dst: key })
+  // Only sources use `squadBuff`, so Velina's and Aria's own Ablooms don't count
+  const [source, another] = members.flatMap((sheet) =>
+    view
+      .listFormulas(squadBuff.listing.formulas.sheet(sheet))
+      .map(({ tag }) => ({ sheet, name: tag.name!, dim: tag.q! }))
+  )
+  return another ? undefined : source
 }
