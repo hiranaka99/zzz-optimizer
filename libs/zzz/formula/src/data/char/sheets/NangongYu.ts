@@ -1,17 +1,30 @@
-import { max, prod, subscript, sum } from '@genshin-optimizer/pando/engine'
+import type { NumNode } from '@genshin-optimizer/pando/engine'
+import {
+  cmpGE,
+  max,
+  prod,
+  subscript,
+  sum,
+} from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/NangongYu'
 import {
   allBoolConditionals,
+  enemyDebuff,
   own,
   ownBuff,
   percent,
   register,
   registerBuff,
   type TagMapNodeEntries,
+  team,
   teamBuff,
 } from '../../util'
-import { entriesForChar, registerAllDmgDazeAndAnom } from '../util'
+import {
+  enemyStunned,
+  entriesForChar,
+  registerAllDmgDazeAndAnom,
+} from '../util'
 
 const key: CharacterKey = 'NangongYu'
 const { char } = own
@@ -59,7 +72,63 @@ const core: TagMapNodeEntries[] = [
 
 // --- Additional Ability: Angel Captain (#418) ---
 
-const ability: TagMapNodeEntries[] = []
+// "When another character in your squad is an Anomaly character or shares the
+// same Faction". Nangong Yu's own Faction counts once, so the check passes at 2.
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1511.json#L1472
+const ability_check = (value: NumNode | number) =>
+  cmpGE(
+    sum(
+      team.common.count.withSpecialty('anomaly'),
+      team.common.count.withFaction(data_gen.faction)
+    ),
+    2,
+    value
+  )
+
+// The game adds both bonuses to each squad member's hits when the target is
+// Stunned. The second one checks for the Chain Attack tags (`AttackQTE` and
+// `NormalQTE`). Ultimates have `ExQTE` instead, see Aria's sheet.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/NangongYu_MathSkill.json#L1295-L1335
+const onStunned = (value: NumNode | number) =>
+  ability_check(cmpGE(enemyStunned(key), 1, value))
+
+/**
+ * The third hit of Adorable Explosive Impact or the Ultimate hit the enemy, and
+ * Misstep has not ended with a Stun since
+ */
+const { misstep } = allBoolConditionals(key)
+
+const ability: TagMapNodeEntries[] = [
+  registerBuff(
+    'ability_anomBuildup_',
+    teamBuff.combat.anomBuildup_.add(
+      onStunned(percent(dm.ability.anomBuildup_))
+    )
+  ),
+  registerBuff(
+    'ability_chain_anomBuildup_',
+    teamBuff.combat.anomBuildup_.addWithDmgType(
+      'chain',
+      onStunned(percent(dm.ability.chain_anomBuildup_))
+    )
+  ),
+  // Gated by Stun because Veil Vulnerability hits read the Stun DMG Multiplier
+  // on enemies that aren't Stunned too. M2 adds to the same value.
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/NangongYu_Talent_02.json#L71-L81
+  registerBuff(
+    'ability_stun_',
+    enemyDebuff.common.stun_.add(
+      misstep.ifOn(
+        onStunned(
+          sum(
+            percent(dm.ability.misstep_stun_),
+            cmpGE(char.mindscape, 2, percent(dm.m2.misstep_stun_))
+          )
+        )
+      )
+    )
+  ),
+]
 
 // --- Ultimate: Meteor Shower (#417) ---
 

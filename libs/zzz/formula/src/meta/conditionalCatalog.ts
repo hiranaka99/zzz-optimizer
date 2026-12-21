@@ -209,7 +209,7 @@ export const conditionalCatalog = {
   },
   MoonlightLullaby: { exSpecial_ult_used: 0 },
   MyriadEclipse: { deathSentence: 0 },
-  NangongYu: { coreBuff: 0 },
+  NangongYu: { coreBuff: 0, misstep: 0 },
   Nekomata: {
     assaults_inflicted: 3,
     chain_ult_used: 4,
