@@ -1,7 +1,9 @@
 {
   "venom": "<strong>Venom</strong> is held or ran out less than {{duration}}s ago",
+  "core_electric_defIgn_": "Squad Electric DEF ignore",
   "ability_crit_dmg_": "Squad CRIT DMG",
   "ability_self_crit_dmg_": "Additional CRIT DMG for Cissia",
   "etherVeil": "<strong>Ether Veil: Cold-Blooded</strong> is active (30s after <strong>Ultimate: Ophidiophobia</strong>)",
-  "etherVeil_crit_dmg_": "Squad CRIT DMG from Ether Veil: Cold-Blooded"
+  "etherVeil_crit_dmg_": "Squad CRIT DMG from Ether Veil: Cold-Blooded",
+  "m1_electric_resIgn_": "Squad Electric RES ignore"
 }

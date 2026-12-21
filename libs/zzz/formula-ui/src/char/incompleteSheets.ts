@@ -36,7 +36,7 @@ export const incompleteCharSheets: Partial<
   },
   Caesar: { note: counterAssistMissing, issues: [12] },
   Cissia: {
-    note: 'The Core Passive’s squad DEF ignore, Corrode Bone’s extra DMG, Daze and CRIT Rate, and the Mindscape 1, 2, 4 and 6 effects are not modelled yet.',
+    note: 'Corrode Bone’s extra DMG, Daze and CRIT Rate, its Mindscape 1 RES ignore, and the Mindscape 2, 4 and 6 effects are not modelled yet.',
     issues: [58],
   },
   Dialyn: {

@@ -1,8 +1,17 @@
-import { cmpGE, type NumNode, sum } from '@genshin-optimizer/pando/engine'
+import {
+  cmpGE,
+  max,
+  min,
+  type NumNode,
+  prod,
+  subscript,
+  sum,
+} from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Cissia'
 import {
   allBoolConditionals,
+  own,
   ownBuff,
   percent,
   register,
@@ -13,6 +22,7 @@ import {
 import { entriesForChar, registerAllDmgDazeAndAnom } from '../util'
 
 const key: CharacterKey = 'Cissia'
+const { char } = own
 
 /**
  * Numbers that no generated stat carries: they exist only in the skill
@@ -38,6 +48,26 @@ const textValues = {
  */
 const { venom, etherVeil } = allBoolConditionals(key)
 
+// Core Passive: Fatal Concoction. It reads out-of-combat Energy Regen
+// (`property(SPRecover)`, not `SPRecover_Battle`) and converts it continuously,
+// with no rounding to whole steps. The cap covers the base value too, and
+// Mindscape 1's multiplier (`AS_DefenceRatio_ExtraRatio`) applies after it.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Cissia_UniqueSkill.json#L572-L580
+const core_defIgn_ = prod(
+  min(
+    percent(subscript(char.core, dm.core.max_defIgn_)),
+    sum(
+      percent(subscript(char.core, dm.core.defIgn_)),
+      prod(
+        max(0, sum(own.initial.enerRegen, -dm.core.enerRegen_threshold)),
+        1 / dm.core.enerRegen_step,
+        percent(subscript(char.core, dm.core.defIgn_per_step))
+      )
+    )
+  ),
+  cmpGE(char.mindscape, 1, dm.m1.defIgn_mult, 1)
+)
+
 /**
  * Additional Ability: another Agent is a Stun Agent or shares Cissia's
  * Attribute. Cissia is always one of the Electric Agents counted.
@@ -56,6 +86,14 @@ const sheet = register(
 
   // Formulas
   ...registerAllDmgDazeAndAnom(key, dm),
+
+  // Core Passive
+  // `OnHitOther` covers direct hits only, and its predicate Electric ones only.
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Cissia_UniqueSkill.json#L1060-L1076
+  registerBuff(
+    'core_electric_defIgn_',
+    teamBuff.combat.direct_defIgn_.electric.add(venom.ifOn(core_defIgn_))
+  ),
 
   // Ultimate
   registerBuff(
@@ -76,6 +114,15 @@ const sheet = register(
     'ability_self_crit_dmg_',
     ownBuff.combat.crit_dmg_.add(
       ability_check(venom.ifOn(percent(dm.ability.self_crit_dmg_)))
+    )
+  ),
+
+  // Mindscape 1. The same `OnHitOther` hook as the DEF ignore.
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Cissia_UniqueSkill.json#L1077-L1082
+  registerBuff(
+    'm1_electric_resIgn_',
+    teamBuff.combat.direct_resIgn_.electric.add(
+      cmpGE(char.mindscape, 1, venom.ifOn(percent(dm.m1.electric_resIgn_)))
     )
   )
 )

@@ -95,7 +95,10 @@ it.each([
   'shows the $setting setting under $where, and its CRIT DMG only while it is on',
   ({ setting, title, where, buffs }) => {
     const view = render(cissiaSheet())
-    expect(section(view, view.getByText(label(title)))).toBe(where)
+    // The Venom setting is also in the other sections it turns buffs on in
+    expect(
+      view.getAllByText(label(title)).map((el) => section(view, el))
+    ).toContain(where)
     for (const buff of Object.keys(buffs)) expect(rows(view, buff)).toEqual([])
 
     view.rerender(cissiaSheet({ [setting]: 1 }))
@@ -111,7 +114,7 @@ it.each([
 
 it('warns only about the parts of the kit that are still missing', () => {
   expect(incompleteCharSheets.Cissia).toEqual({
-    note: 'The Core Passive’s squad DEF ignore, Corrode Bone’s extra DMG, Daze and CRIT Rate, and the Mindscape 1, 2, 4 and 6 effects are not modelled yet.',
+    note: 'Corrode Bone’s extra DMG, Daze and CRIT Rate, its Mindscape 1 RES ignore, and the Mindscape 2, 4 and 6 effects are not modelled yet.',
     issues: [58],
   })
 })

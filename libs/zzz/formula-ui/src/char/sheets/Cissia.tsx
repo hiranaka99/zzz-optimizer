@@ -10,17 +10,15 @@ const [, ch] = trans('char', key)
 const cond = Cissia.conditionals
 const buffField = buffFieldFor(key, Cissia.buffs)
 
-// --- Additional Ability ---
-const ability: Document[] = [
+// --- Venom ---
+/** The one Venom setting, repeated in each section it turns buffs on in */
+const venom = (...buffs: Parameters<typeof buffField>[0][]): Document[] => [
   {
     type: 'conditional',
     conditional: {
-      label: ch('venom', { duration: dm.ability.duration }),
+      label: ch('venom', { duration: dm.core.duration }),
       metadata: cond.venom,
-      fields: [
-        buffField('ability_crit_dmg_'),
-        buffField('ability_self_crit_dmg_'),
-      ],
+      fields: buffs.map(buffField),
     },
   },
 ]
@@ -38,8 +36,10 @@ const ultimate: Document[] = [
 ]
 
 const sheet = createBaseSheet(key, dm, {
-  ability,
+  core: venom('core_electric_defIgn_'),
+  ability: venom('ability_crit_dmg_', 'ability_self_crit_dmg_'),
   perSkillAbility: { chain: { UltimateOphidiophobia: ultimate } },
+  m1: venom('m1_electric_resIgn_'),
 })
 
 export default sheet
