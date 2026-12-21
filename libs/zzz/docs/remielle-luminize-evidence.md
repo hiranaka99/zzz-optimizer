@@ -65,6 +65,36 @@ These captures support the entry calculation. They do not establish the
 attribute of an ordinary hit, the rules for mixed stores or the source of
 level scaling for a teammate’s Voidflare.
 
+## Solo damage
+
+Without a teammate, Remielle has no Attribute Flux. Direct hits and Special
+Voidflare Luminize stay Lumiflux against neutral base RES. Two sets of captures
+in version 3.4 (`CNPRODWin3.4.0_R21395382`) confirm this:
+
+- [Direct hits](https://github.com/hiranaka99/zzz-optimizer/issues/263#issuecomment-7891927539)
+  at M0. Effect Details was empty. Enemies weak or resistant to five attributes
+  took the damage neutral RES predicts, and +10% Wind DMG had no effect.
+- [Special Voidflare Luminize](https://github.com/hiranaka99/zzz-optimizer/issues/263#issuecomment-7892306503)
+  in Lost Void, also at M0. It dealt 243,542 per hit at 857.52 DEF and 264,203
+  at 730.48 DEF. The second target is weak to Ice and Ether. The mode that
+  granted these Voidflares scales them by 0.85, which the calculator leaves out.
+
+Enemy DEF is estimated from the monster tables. The
+[tests](../formula/src/data/char/remielleFlux.test.ts) reproduce these numbers,
+rounded up per hit. The captures leave these points unconfirmed:
+
+- Solo M1 wasn’t recorded. The calculator assumes its RES ignore works as it
+  does in a squad.
+- Special Voidflares from Remielle’s Mindscapes are assumed to follow the same
+  rule as the ones Lost Void granted.
+- Special Voidflare Luminize was only tested against neutral targets and
+  Ice and Ether weaknesses, with no Attribute DMG Bonus. The rest follows from
+  the direct hits.
+- Effects that lower RES to all attributes weren’t tested solo. The calculator
+  applies them.
+- Zero Lumiflux RES and skipping RES altogether would give the same numbers.
+  The calculator uses zero, plus any Lumiflux or general RES entered by hand.
+
 ## 3.4 game data
 
 The ZenlessData dump at build `CNPRODWin3.4.0_R21230404`
@@ -157,5 +187,3 @@ and the [W-Engine stats](../stats/src/wengineStat_gen.json).
   Luminize: [#261](https://github.com/hiranaka99/zzz-optimizer/issues/261).
 - Whose level scales ordinary Luminize, and its absolute damage:
   [#262](https://github.com/hiranaka99/zzz-optimizer/issues/262).
-- Solo Attribute Flux:
-  [#263](https://github.com/hiranaka99/zzz-optimizer/issues/263).

@@ -8,7 +8,7 @@ import {
   SrcDstDisplayContext,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import {
-  allAttributeAnomalyKeys,
+  allAttributeKeys,
   type CharacterKey,
 } from '@genshin-optimizer/zzz/consts'
 import {
@@ -235,9 +235,7 @@ function checkLuminize(label: string, attribute: string) {
   expect(damage).toBeGreaterThan(0)
   const row = screen.getByText(label, { selector: 'li *' }).closest('li')!
   expect(row.textContent).toContain(title)
-  const key = allAttributeAnomalyKeys.find(
-    (key) => key === attribute.toLowerCase()
-  )
+  const key = allAttributeKeys.find((key) => key === attribute.toLowerCase())
   const swatch = document.createElement('span')
   if (key) swatch.style.color = theme.palette[key].main
   for (const container of [row, output.parentElement!]) {
@@ -419,7 +417,7 @@ it.each([
   'basic_rainbowsEnd_specialLuminize_dmg',
   'basic_fleetingGrace_specialLuminize_dmg',
 ] as const)(
-  'keeps saved %s on the sheet and in Optimize only with M1 and a teammate',
+  'keeps saved %s on the sheet and in Optimize only with M1',
   (name) => {
     const ref = { sheet: 'Remielle', name, dim: 'derivedDmg' } as const
     const saved = validateFormulaRef(JSON.parse(JSON.stringify(ref)))
@@ -435,10 +433,8 @@ it.each([
     show('Remielle', 1)
     checkLuminize(label, 'Electric')
     setTeammate(null)
-    unavailable()
-    expect(
-      screen.getByText(/The solo damage attribute is unverified/)
-    ).toBeTruthy()
+    checkLuminize(label, 'Lumiflux')
+    expect(screen.getByText(/With no teammate.*Lumiflux/)).toBeTruthy()
     setTeammate('Sunbringer')
     checkLuminize(label, 'Fire')
   },
@@ -477,7 +473,7 @@ it.each([
     expect(mixed).toBeGreaterThan(0)
     expect(mixed).not.toBe(full)
     expect(row()?.textContent).toContain(valueString(mixed))
-    // Solo, neither kind can be calculated
+    // Solo, the ordinary Voidflare has no source
     setTeammate(null)
     expect(equipped()).toBe('')
     expect(row()).toBeUndefined()
