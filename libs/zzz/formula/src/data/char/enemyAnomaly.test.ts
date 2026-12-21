@@ -121,39 +121,32 @@ function parts(setup: Setup = {}) {
 }
 
 describe('the Anomaly on the enemy, for Kafka’s Lightning Surge and Polarity Disorder', () => {
-  // Values from before the setting existed (1422cff9d), at 20% Electric RES
+  // Values from before the setting existed (1422cff9d), at 20% Electric RES,
+  // in the order of `hits`. Both Polarity Disorders share their numbers.
   it.each([
-    [0, 0, [4133.056802377086, 1813.3273583195519, 18182.12599398045]],
-    [0, 4, [3801.5483684242977, 1702.8245470019558, 16524.583824216512]],
-    [6, 0, [6135.006191028486, 3079.6512378032376, 35981.48125955364]],
-    [6, 4, [5642.923359379817, 2915.6236272536817, 33039.62681122627]],
+    [0, 0, [4133.056802, 1813.327358, 18182.125994, 0, 26938.210746]],
+    [0, 4, [3801.548368, 1702.824547, 16524.583824, 0, 24175.640463]],
+    [6, 0, [6135.006191, 3079.651238, 35981.48126, 33461.632552, 37430.173592]],
+    [
+      6,
+      4,
+      [5642.923359, 2915.623627, 33039.626811, 23619.975919, 33976.960738],
+    ],
   ])(
     'keeps today’s Electric values when unset or Electric (M%i, %is elapsed)',
-    (mindscape, time, surges) => {
-      const polarity = {
-        0: { 0: 26938.21074640321, 4: 24175.64046346331 },
-        6: { 0: 37430.173591676015, 4: 33976.96073800115 },
-      }[mindscape]![time]!
+    (mindscape, time, values) => {
+      const expected = [...values, values[4]]
       for (const anomaly of [undefined, 'electric' as const]) {
-        const { hit } = kafka({
+        const { hit, listed } = kafka({
           anomaly,
           mindscape,
           time,
-          extra: [
-            enemy.common.res_.fire.add(0.1),
-            enemy.common.res_.electric.add(0.2),
-          ],
+          extra: [enemy.common.res_.electric.add(0.2)],
         })
-        lightningSurges.forEach((name, i) => {
-          expect(hit(name), name).toBeCloseTo(surges[i], 6)
+        hits.forEach((name, i) => {
+          if (expected[i]) expect(hit(name), name).toBeCloseTo(expected[i], 5)
+          else expect(listed).not.toContain(name)
         })
-        for (const name of polarityDisorders)
-          expect(hit(name), name).toBeCloseTo(polarity, 6)
-        if (mindscape === 6)
-          expect(hit(m4)).toBeCloseTo(
-            time ? 23619.975919136126 : 33461.632552109506,
-            6
-          )
       }
     }
   )

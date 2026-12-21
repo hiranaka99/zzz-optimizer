@@ -13,6 +13,7 @@ import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { fireEvent, render, within } from '@testing-library/react'
 import { beforeAll, expect, it, vi } from 'vitest'
 import english from '../../../localization/assets/locales/en/char_Kafka.json'
+import { OptTargetSelectedLabel } from '../optTargetDisplay'
 import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
 import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
 
@@ -81,9 +82,7 @@ it.each([
 ])('offers each Anomaly once and marks Electric when %s', (_, value) => {
   const update = vi.fn<SetConditionalFunc>()
   const view = render(sheet(value, update))
-  fireEvent.click(
-    view.getAllByRole('button', { name: `${label}Electric` })[0]
-  )
+  fireEvent.click(view.getAllByRole('button', { name: `${label}Electric` })[0])
   const menu = within(view.getByRole('menu'))
   expect(menu.getAllByRole('menuitem').map((i) => i.textContent)).toEqual(
     [
@@ -116,9 +115,7 @@ it.each([
 it('returns to the default by choosing Electric', () => {
   const update = vi.fn<SetConditionalFunc>()
   const view = render(sheet(7, update))
-  expect(
-    view.getAllByRole('button', { name: `${label}Wind` })
-  ).toHaveLength(6)
+  expect(view.getAllByRole('button', { name: `${label}Wind` })).toHaveLength(6)
   fireEvent.click(view.getAllByRole('button', { name: `${label}Wind` })[0])
   fireEvent.click(view.getByRole('menuitem', { name: `${label}Electric` }))
   expect(update).toHaveBeenLastCalledWith(
@@ -128,4 +125,22 @@ it('returns to the default by choosing Electric', () => {
     null,
     0
   )
+})
+
+it('labels the six Optimize targets without an attribute', () => {
+  for (const name of [
+    'core_lightningSurge_dmg',
+    'basic_lightningSurge_dmg',
+    'exSpecial_lightningSurge_dmg',
+    'm4_lightningSurge_dmg',
+    'basic_polarityDisorder_dmg',
+    'ult_polarityDisorder_dmg',
+  ] as const) {
+    const { container } = render(
+      <OptTargetSelectedLabel
+        formulaRef={{ sheet: 'Kafka', name, dim: 'anomalyDmg' }}
+      />
+    )
+    expect(container.textContent).toBe(english[name])
+  }
 })
