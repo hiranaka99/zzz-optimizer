@@ -20,11 +20,15 @@ import {
   type Member,
   own,
   reader,
+  registerBuff,
   type Stat,
   squadBuff,
   type TagMapNodeEntries,
+  teamBuff,
 } from '../util'
 import { anomalyMultipliers } from './util'
+
+type AbloomShares = Partial<Record<AttributeAnomalyKey, NumNode>>
 
 export type AbloomSource = {
   /** Unique name the hit is listed and saved under, e.g. `basicAbloomDmg` */
@@ -45,7 +49,7 @@ export type AbloomSource = {
     }
   | {
       /** Share of the original Anomaly. Attributes left out can't be triggered */
-      shares: Partial<Record<AttributeAnomalyKey, NumNode>>
+      shares: AbloomShares
     }
 )
 
@@ -133,6 +137,39 @@ export function abloomSource(source: AbloomSource): TagMapNodeEntries {
       squadBuff.combat[stat as Stat].name(name).add(ofOwner(bonus))
     ),
   ]
+}
+
+/** Lists a value the Abloom hits already use, without applying it again */
+export function listAbloom(
+  name: string,
+  stat: 'anom_mv_mult_' | 'anom_crit_dmg_' | 'defIgn_' | 'resIgn_',
+  value: NumNode,
+  attribute?: AttributeAnomalyKey
+): TagMapNodeEntries {
+  const buff = teamBuff.combat[stat]
+  return registerBuff(
+    name,
+    (attribute ? buff[attribute] : buff).addWithDmgType('abloom', value),
+    undefined,
+    undefined,
+    false
+  )
+}
+
+/** Lists each of a source's `shares` as `<prefix>_<attribute>_anom_mv_mult_` */
+export function listAbloomShares(
+  prefix: string,
+  shares: AbloomShares,
+  ifActive: (share: NumNode) => NumNode
+): TagMapNodeEntries {
+  return Object.entries(shares).flatMap(([attribute, share]) =>
+    listAbloom(
+      `${prefix}_${attribute}_anom_mv_mult_`,
+      'anom_mv_mult_',
+      ifActive(share),
+      attribute as AttributeAnomalyKey
+    )
+  )
 }
 
 /** Applies the `squadBuff` entries of each member's Abloom sources squad-wide */

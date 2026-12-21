@@ -101,4 +101,17 @@ export const formulas = {
       name: 'dazeInst',
     },
   },
+  grenadeAbloomDmg: {
+    sheet: 'Grace',
+    name: 'grenadeAbloomDmg',
+    tag: {
+      et: 'display',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'Grace',
+      name: 'grenadeAbloomDmg',
+      damageType1: 'anomaly',
+      damageType2: 'abloom',
+    },
+  },
 } as const

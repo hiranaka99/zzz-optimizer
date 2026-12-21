@@ -2015,12 +2015,42 @@ test('Windswept’s direct DMG bonuses score only direct Wind hits, as on the sh
   ).toBeCloseTo(1.18, 8)
 })
 
-// #402. Only Phoenix's sheet declares the hit, so the search must resolve the
-// optimized member's stats and attribute along with Phoenix's own bonuses.
-test.each(['Phoenix', 'Piper'] as const)(
-  'scores Phoenix’s Abloom on %s like the calculator',
-  async (key) => {
-    const members = ['Phoenix', 'Piper'] as const
+// #402 and #403. Only the owner's sheet declares the hit, so the search must
+// resolve the optimized member's stats and attribute along with the owner's
+// settings and bonuses.
+const phoenixHits = {
+  owner: 'Phoenix',
+  hits: ['basicAbloomDmg', 'ultAbloomDmg', 'm4AbloomDmg'],
+  conds: ['basicAbloom', 'ultAbloom', 'm4Abloom', 'sear'],
+} as const
+const vivianHits = {
+  owner: 'Vivian',
+  hits: ['coreAbloomDmg'],
+  conds: ['abloom'],
+} as const
+const burniceHits = {
+  owner: 'Burnice',
+  hits: ['exSpecialAbloomDmg'],
+  conds: ['abloom'],
+} as const
+const graceHits = {
+  owner: 'Grace',
+  hits: ['grenadeAbloomDmg'],
+  conds: ['abloom'],
+} as const
+test.each([
+  { key: 'Phoenix', ...phoenixHits },
+  { key: 'Piper', ...phoenixHits },
+  { key: 'Vivian', ...vivianHits },
+  { key: 'Piper', ...vivianHits },
+  { key: 'Burnice', ...burniceHits },
+  { key: 'Piper', ...burniceHits },
+  { key: 'Grace', ...graceHits },
+  { key: 'Piper', ...graceHits },
+] as const)(
+  'scores $owner’s Abloom on $key like the calculator',
+  async ({ key, owner, hits, conds }) => {
+    const members = [owner, 'Piper'] as const
     const weapon = { ...engine, key: 'WeepingGemini' } as const
     await loadFormulaSheets(members, [weapon.key])
     const discsBySlot = objKeyMap(allDiscSlotKeys, (slot) => [
@@ -2058,22 +2088,20 @@ test.each(['Phoenix', 'Piper'] as const)(
               : [])
           )
         ),
-        ...['basicAbloom', 'ultAbloom', 'm4Abloom', 'sear'].map((cond) =>
-          conditionalEntries('Phoenix', 'Phoenix', null)(cond, 1)
-        ),
+        ...conds.map((cond) => conditionalEntries(owner, owner, null)(cond, 1)),
         own.common.critMode.add('avg'),
         enemy.common.def.add(953),
         enemy.common.res_.fire.add(0.2),
         enemy.common.unstun_.add(1),
       ])
     const scores = new Set<number>()
-    for (const name of ['basicAbloomDmg', 'ultAbloomDmg', 'm4AbloomDmg']) {
+    for (const name of hits) {
       const cfg = createOptimizeConfig({
         characterKey: key,
         calc: view(option('def')),
         frames: [
           {
-            tag: toTag({ sheet: 'Phoenix', name, dim: 'anomalyDmg' })!,
+            tag: toTag({ sheet: owner, name, dim: 'anomalyDmg' })!,
             multiplier: 1,
           },
         ],
@@ -2104,6 +2132,6 @@ test.each(['Phoenix', 'Piper'] as const)(
         scores.add(val)
       }
     }
-    expect(scores.size).toBe(6)
+    expect(scores.size).toBe(2 * hits.length)
   }
 )

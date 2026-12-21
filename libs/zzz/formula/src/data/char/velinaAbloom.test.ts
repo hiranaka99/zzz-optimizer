@@ -239,13 +239,12 @@ it('keeps Tea Party off another attacker’s Abloom from Velina’s buildup', ()
   const upgraded = squad({ mates, otherAbloom: true, mindscape: 2 })
   expect(upgraded.damage(generic)).toBeGreaterThan(0)
   expect(upgraded.damage(generic)).toBe(other.damage(generic))
-  expect(upgraded.damage(generic, 'Piper')).toBeGreaterThan(0)
+  const core = 'coreAbloomDmg'
+  expect(upgraded.damage(core, 'Piper')).toBeGreaterThan(0)
   for (const event of [1, 2, 3]) {
     const active = squad({ mates, otherAbloom: true, mindscape: 2, event })
     expect(active.damage(generic)).toBe(upgraded.damage(generic))
-    expect(active.damage(generic, 'Piper')).toBe(
-      upgraded.damage(generic, 'Piper')
-    )
+    expect(active.damage(core, 'Piper')).toBe(upgraded.damage(core, 'Piper'))
     expect(active.abloom).toBe(squad({ mates, mindscape: 2, event }).abloom)
   }
 })

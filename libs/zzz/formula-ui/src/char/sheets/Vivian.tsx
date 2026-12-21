@@ -2,7 +2,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Vivian from '@genshin-optimizer/zzz/formula/meta/char/Vivian'
 import dm from '@genshin-optimizer/zzz/stats/char/Vivian'
 import { trans } from '../../util'
-import { createBaseSheet, fieldForBuff } from '../sheetUtil'
+import { abloomDmgDocument, createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Vivian'
 const [, ch] = trans('char', key)
@@ -26,6 +26,7 @@ const sheet = createBaseSheet(key, dm, {
         ],
       },
     },
+    abloomDmgDocument(key, formula.coreAbloomDmg),
     {
       type: 'fields',
       fields: [

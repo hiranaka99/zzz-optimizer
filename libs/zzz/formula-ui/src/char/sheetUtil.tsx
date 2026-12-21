@@ -84,6 +84,21 @@ export function buffFieldFor<Buffs extends Record<string, { tag: Tag }>>(
   })
 }
 
+/**
+ * The damage of one Abloom source (`abloomSource`), shown under its setting.
+ * It is titled with the agent's own label, from `char_<key>.json`
+ */
+export function abloomDmgDocument(
+  key: CharacterKey,
+  { name, tag }: IFormulaData<Tag>
+): Document {
+  const [, ch] = trans('char', key)
+  return {
+    type: 'fields',
+    fields: [{ title: ch(name), fieldRef: tag, showZero: false }],
+  }
+}
+
 function createSkillsSheets(
   charKey: CharacterKey,
   dm: Record<SkillKey, object>,

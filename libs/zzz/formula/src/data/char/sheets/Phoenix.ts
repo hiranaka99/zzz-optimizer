@@ -21,7 +21,7 @@ import {
   team,
   teamBuff,
 } from '../../util'
-import { abloomSource } from '../abloomSource'
+import { abloomSource, listAbloom } from '../abloomSource'
 import { entriesForChar, getBaseTag, registerAllDmgDazeAndAnom } from '../util'
 
 const key: CharacterKey = 'Phoenix'
@@ -45,21 +45,6 @@ const m4AbloomActive = (value: number | NumNode) =>
   cmpGE(char.mindscape, 4, m4Abloom.ifOn(value))
 const abloomCritDmg = percent(0.4)
 const abloomDefIgn = cmpGE(char.mindscape, 6, percent(dm.m6.abloom_defIgn_))
-
-/** Lists a value the Abloom hits already use, without applying it again */
-function listAbloom(
-  name: string,
-  stat: 'anom_mv_mult_' | 'anom_crit_dmg_' | 'defIgn_',
-  value: NumNode
-) {
-  return registerBuff(
-    name,
-    teamBuff.combat[stat].addWithDmgType('abloom', value),
-    undefined,
-    undefined,
-    false
-  )
-}
 
 // Sear's CRIT covers AbnormalDamage hits (#302). That excludes Disorder:
 // Promeia lists AbnormalDamage and the Disorder group as separate cases. It

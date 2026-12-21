@@ -380,7 +380,7 @@ it('withholds only Perfect Pitch Abloom when another agent can supply an Anomaly
     const targets = view.listFormulas(own.listing.formulas)
     const names = targets.map(({ tag }) => tag.name)
     expect(names).not.toContain('perfectPitchAbloomDmg')
-    expect(names).toContain('abloomDmgInst')
+    expect(names).toContain('coreAbloomDmg')
     if (key === 'Aria') expect(names).toContain('BasicAttackPerfectPitch_2')
   }
 })

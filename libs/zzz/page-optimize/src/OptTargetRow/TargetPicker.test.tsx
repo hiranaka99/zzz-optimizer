@@ -19,10 +19,16 @@ import { ThemeProvider } from '@mui/material'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { Suspense } from 'react'
 import { beforeAll, expect, it } from 'vitest'
+import burnice from '../../../dm-localization/assets/locales/en/char_Burnice_gen.json'
+import grace from '../../../dm-localization/assets/locales/en/char_Grace_gen.json'
 import phoenix from '../../../dm-localization/assets/locales/en/char_Phoenix_gen.json'
 import sunna from '../../../dm-localization/assets/locales/en/char_Sunna_gen.json'
+import vivian from '../../../dm-localization/assets/locales/en/char_Vivian_gen.json'
+import burniceLabels from '../../../localization/assets/locales/en/char_Burnice.json'
+import graceLabels from '../../../localization/assets/locales/en/char_Grace.json'
 import phoenixLabels from '../../../localization/assets/locales/en/char_Phoenix.json'
 import labels from '../../../localization/assets/locales/en/char_Sunna.json'
+import vivianLabels from '../../../localization/assets/locales/en/char_Vivian.json'
 import optimize from '../../../localization/assets/locales/en/page_optimize.json'
 import sheet from '../../../localization/assets/locales/en/sheet.json'
 import { OptSelector } from './OptSelector'
@@ -30,6 +36,12 @@ import { OptSelector } from './OptSelector'
 beforeAll(() => {
   i18n.addResourceBundle('en', 'char_Phoenix', phoenixLabels)
   i18n.addResourceBundle('en', 'char_Phoenix_gen', phoenix)
+  i18n.addResourceBundle('en', 'char_Vivian', vivianLabels)
+  i18n.addResourceBundle('en', 'char_Vivian_gen', vivian)
+  i18n.addResourceBundle('en', 'char_Burnice', burniceLabels)
+  i18n.addResourceBundle('en', 'char_Burnice_gen', burnice)
+  i18n.addResourceBundle('en', 'char_Grace', graceLabels)
+  i18n.addResourceBundle('en', 'char_Grace_gen', grace)
   i18n.addResourceBundle('en', 'char_Sunna', labels)
   i18n.addResourceBundle('en', 'char_Sunna_gen', sunna)
   i18n.addResourceBundle('en', 'page_optimize', optimize)
@@ -153,15 +165,58 @@ it.each([
   20000
 )
 
-// #402. Lv1, Core 0, no gear, 0 DEF. Phoenix's Basic Abloom is 225% at Lv1.
-// stats/Data/Characters/{Phoenix,Piper}.json supply ATK and AP. Phoenix's Core
-// Passive adds 43 AP to their own only (3.4 char_Phoenix_gen.json:223).
+// #402 and #403. Lv1, Core 0, no gear, 0 DEF. The multipliers are from 3.4
+// char_<Agent>_gen.json; Vivian's are 3.07% and 0.37% per 10 AP at Core 0.
+// stats/Data/Characters/<Agent>.json supply ATK and AP. Phoenix's Core
+// Passive adds 43 AP to their own only (3.4 char_Phoenix_gen.json:223), and
+// Vivian's Additional Ability adds 12% to Corruption next to Piper.
+const phoenixSource = {
+  owner: 'Phoenix',
+  // M4's Abloom is locked at M0
+  settings: ['basicAbloom', 'ultAbloom', 'm4Abloom'],
+  hit: 'basicAbloomDmg',
+  labels: ['Phoenix: Basic Attack Abloom DMG', 'Phoenix: Ultimate Abloom DMG'],
+} as const
+const vivianSource = {
+  owner: 'Vivian',
+  settings: ['abloom'],
+  hit: 'coreAbloomDmg',
+  labels: ['Vivian: Core Passive Abloom DMG'],
+} as const
+const burniceSource = {
+  owner: 'Burnice',
+  settings: ['abloom'],
+  hit: 'exSpecialAbloomDmg',
+  labels: ['Burnice: Intense Heat Tossing Method Abloom DMG'],
+} as const
+const graceSource = {
+  owner: 'Grace',
+  settings: ['abloom'],
+  hit: 'grenadeAbloomDmg',
+  labels: ['Grace: Pulse Grenade Abloom DMG'],
+} as const
 it.each([
-  ['Phoenix', 'Piper', 126 * 2.25 * 1.61],
-  ['Piper', 'Phoenix', 109 * 2.25 * 1.18],
+  { key: 'Phoenix', ...phoenixSource, expected: 126 * 2.25 * 1.61 },
+  { key: 'Piper', ...phoenixSource, expected: 109 * 2.25 * 1.18 },
+  {
+    key: 'Vivian',
+    ...vivianSource,
+    expected: 127 * 0.625 * 0.0307 * 11.8 * 1.18 * 1.12,
+  },
+  {
+    key: 'Piper',
+    ...vivianSource,
+    expected: 109 * 7.13 * 0.0037 * 11.8 * 1.18,
+  },
+  { key: 'Burnice', ...burniceSource, expected: 124 * 0.5 * 6 * 1.2 },
+  { key: 'Piper', ...burniceSource, expected: 109 * 7.13 * 0.4 * 1.18 },
+  { key: 'Grace', ...graceSource, expected: 119 * 1.25 * 2.8 * 1.16 },
+  { key: 'Piper', ...graceSource, expected: 109 * 7.13 * 0.5 * 1.18 },
 ] as const)(
-  'picks Phoenix’s Abloom on %s’s page and keeps it after a reload',
-  async (key, mate, expected) => {
+  'picks $owner’s $hit on $key’s page and keeps it after a reload',
+  async ({ key, owner, settings, hit, labels, expected }) => {
+    const [name] = labels
+    const mate: CharacterKey = key === owner ? 'Piper' : owner
     const storage = new SandboxStorage()
     const database = new ZzzDatabase(1, storage)
     const { chars, teams } = database
@@ -174,18 +229,8 @@ it.each([
     teams.setTeammate(key, mate, 0)
     teams.setFrame0(key, { critMode: 'nonCrit' })
     const set = (setting: string, value: number) =>
-      teams.setFrameConditional(
-        key,
-        0,
-        'Phoenix',
-        setting,
-        'Phoenix',
-        null,
-        value
-      )
-    set('basicAbloom', 1)
-    set('ultAbloom', 1)
-    set('m4Abloom', 1) // Locked at M0
+      teams.setFrameConditional(key, 0, owner, setting, owner, null, value)
+    for (const setting of settings) set(setting, 1)
 
     const view = open(database, key)
     fireEvent.click(
@@ -199,14 +244,11 @@ it.each([
     const options = screen
       .getAllByRole('option')
       .map((option) => option.textContent)
-      .filter((name) => name.includes('Phoenix'))
-    expect(options).toEqual([
-      'Phoenix: Basic Attack Abloom DMG',
-      'Phoenix: Ultimate Abloom DMG',
-    ])
-    fireEvent.click(screen.getByRole('option', { name: options[0] }))
+      .filter((name) => name.includes('Abloom'))
+    expect(options).toEqual(labels)
+    fireEvent.click(screen.getByRole('option', { name }))
 
-    const label = /^Target Phoenix: Basic Attack Abloom DMG/
+    const label = new RegExp(`^Target ${name}`)
     const score = () => Number(screen.getByRole('status').textContent)
     const picked = score()
     expect(screen.getByRole('button', { name: label })).toBeTruthy()
@@ -215,8 +257,8 @@ it.each([
 
     const saved = new ZzzDatabase(1, storage)
     expect(saved.teams.get(key)?.frames[0].ref).toEqual({
-      sheet: 'Phoenix',
-      name: 'basicAbloomDmg',
+      sheet: owner,
+      name: hit,
       dim: 'anomalyDmg',
     })
     open(saved, key)
@@ -228,15 +270,15 @@ it.each([
       saved.teams.setFrameConditional(
         key,
         0,
-        'Phoenix',
-        'basicAbloom',
-        'Phoenix',
+        owner,
+        settings[0],
+        owner,
         null,
         0
       )
     )
     expect(
-      screen.getByRole('button', { name: /Unavailable.*Basic Attack Abloom/ })
+      screen.getByRole('button', { name: new RegExp(`Unavailable.*${name}`) })
     ).toBeTruthy()
     expect(screen.getByRole('status').textContent).toBe('')
   },

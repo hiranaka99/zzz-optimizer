@@ -140,4 +140,17 @@ export const formulas = {
       name: 'm6_additional_afterburn_dmg',
     },
   },
+  exSpecialAbloomDmg: {
+    sheet: 'Burnice',
+    name: 'exSpecialAbloomDmg',
+    tag: {
+      et: 'display',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'Burnice',
+      name: 'exSpecialAbloomDmg',
+      damageType1: 'anomaly',
+      damageType2: 'abloom',
+    },
+  },
 } as const
