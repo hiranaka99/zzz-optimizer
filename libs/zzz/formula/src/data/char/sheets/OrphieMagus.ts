@@ -51,20 +51,18 @@ const sheet = register(
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
-    // Basic hits 1-2 are physical
+    // The 1st Basic hit is physical and has no Anomaly Buildup. The 2nd has some,
+    // and her weapon's glow effect starts during it, so it has no override and
+    // deals Fire DMG. This is inferred: the skill text only says the combo deals
+    // both, and no source tags the element of each hit.
+    // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1301.json#L284
+    // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1301.json#L310
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Brujas_NormalAttack_Effect.json#L6-L107
     dmgDazeAndAnomOverride(
       dm,
       'basic',
       'BasicAttackHighPressureFlamethrower',
       0,
-      { damageType1: 'basic' },
-      'atk'
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackHighPressureFlamethrower',
-      1,
       { damageType1: 'basic' },
       'atk'
     ),
@@ -169,19 +167,27 @@ const sheet = register(
       },
       'atk'
     ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'chain',
-      'UltimateDanceWithFire',
-      0,
-      {
-        ...baseTag,
-        damageType1: 'chain',
-        damageType2: 'aftershock',
-      },
-      'atk',
-      undefined,
-      m4_common_dmg_
+    // Both hits of UltimateDanceWithFire are aftershocks and get M4's bonus.
+    // The second is the same laser, firing for longer.
+    // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1301.json#L1155
+    // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1301.json#L1759
+    // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1301.json#L1797
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Brujas_Talent_03.json#L57-L70
+    ...[0, 1].map((hitNumber) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'chain',
+        'UltimateDanceWithFire',
+        hitNumber,
+        {
+          ...baseTag,
+          damageType1: 'ult',
+          damageType2: 'aftershock',
+        },
+        'atk',
+        undefined,
+        m4_common_dmg_
+      )
     )
   ),
 
