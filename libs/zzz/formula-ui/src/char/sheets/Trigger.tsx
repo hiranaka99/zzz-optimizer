@@ -17,7 +17,10 @@ const sheet = createBaseSheet(key, dm, {
       conditional: {
         label: ch('coreCond'),
         metadata: cond.aftershock_hit,
-        fields: [fieldForBuff(buff.core_stun_)],
+        fields: [
+          fieldForBuff(buff.core_stun_),
+          fieldForBuff(buff.core_unstun_),
+        ],
       },
     },
   ],
@@ -35,7 +38,7 @@ const sheet = createBaseSheet(key, dm, {
   m1: [
     {
       type: 'fields',
-      fields: [fieldForBuff(buff.m1_stun_)],
+      fields: [fieldForBuff(buff.m1_stun_), fieldForBuff(buff.m1_unstun_)],
     },
   ],
   m2: [
