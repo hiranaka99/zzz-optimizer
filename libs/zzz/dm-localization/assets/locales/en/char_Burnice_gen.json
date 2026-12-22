@@ -75,8 +75,7 @@
       },
       "params": [
         " ",
-        "Charged Attack ",
-        "Charged "
+        "Charged Attack "
       ]
     },
     "EXSpecialAttackIntenseHeatStirringMethod": {
@@ -90,10 +89,7 @@
       },
       "params": [
         "Continuous Spray ",
-        "Fire Blast ",
-        "Energy Cost to Use ",
-        "Continuous Spray Energy Cost ",
-        "Fire Blast Energy Cost "
+        "Fire Blast "
       ]
     },
     "EXSpecialAttackIntenseHeatStirringMethodDoubleShot": {
@@ -106,10 +102,7 @@
       },
       "params": [
         "Continuous Spray ",
-        "Fire Blast ",
-        "Energy Cost to Use ",
-        "Continuous Spray Energy Cost ",
-        "Fire Blast Energy Cost "
+        "Fire Blast "
       ]
     },
     "EXSpecialAttackIntenseHeatTossingMethod": {

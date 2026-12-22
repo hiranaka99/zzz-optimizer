@@ -149,18 +149,27 @@
       ],
       "EXSpecialAttackSoulHunterPunishment": [
         {
-          "DamagePercentage": 0.187,
-          "DamagePercentageGrowth": 0.017,
-          "StunRatio": 4.324,
-          "StunRatioGrowth": 0.197,
-          "AttributeInfliction": 22.54
-        },
-        {
-          "DamagePercentage": 3.545,
-          "DamagePercentageGrowth": 0.323,
-          "StunRatio": 0.228,
-          "StunRatioGrowth": 0.011,
-          "AttributeInfliction": 428.43
+          "DamagePercentage": 3.732,
+          "DamagePercentageGrowth": 0.34,
+          "StunRatio": 4.552,
+          "StunRatioGrowth": 0.208,
+          "AttributeInfliction": 450.97,
+          "parts": [
+            {
+              "DamagePercentage": 0.187,
+              "DamagePercentageGrowth": 0.017,
+              "StunRatio": 4.324,
+              "StunRatioGrowth": 0.197,
+              "AttributeInfliction": 22.54
+            },
+            {
+              "DamagePercentage": 3.545,
+              "DamagePercentageGrowth": 0.323,
+              "StunRatio": 0.228,
+              "StunRatioGrowth": 0.011,
+              "AttributeInfliction": 428.43
+            }
+          ]
         }
       ]
     },

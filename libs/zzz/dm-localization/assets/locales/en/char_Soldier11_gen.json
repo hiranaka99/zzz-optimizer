@@ -112,8 +112,7 @@
         "5": "Soldier 11 enters the <ct color=#FFFFFF>Alert Stance</ct> after using this skill. While in <ct color=#FFFFFF>Alert Stance</ct>, if hit during a <ct color=#FFFFFF>Basic Attack</ct>, triggers <ct color=#FFFFFF>Basic Attack: Fire Charge</ct> to block the attack, followed by <ct color=#FFFFFF>Basic Attack: Fire Assault</ct>. After <ct color=#FFFFFF>Basic Attack: Fire Assault</ct> is performed, press <IconNormal /> to resume <ct color=#FFFFFF>Basic Attack</ct> from the retained Basic Attack hit count."
       },
       "params": [
-        " ",
-        "Energy Cost "
+        " "
       ]
     }
   },

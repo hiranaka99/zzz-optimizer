@@ -19,7 +19,6 @@ import {
   teamBuff,
 } from '../../util'
 import {
-  dmgDazeAndAnomMerge,
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
@@ -47,24 +46,6 @@ const sheet = register(
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
-    {
-      // Assist followup needs to be merged
-      assist: {
-        AssistFollowUpSweepingStrike: {
-          '0': dmgDazeAndAnomMerge(
-            [
-              dm.assist.AssistFollowUpSweepingStrike[0],
-              dm.assist.AssistFollowUpSweepingStrike[1],
-            ],
-            'AssistFollowUpSweepingStrike_0',
-            { ...baseTag, damageType1: 'assistFollowUp' },
-            'atk',
-            'assist'
-          ),
-          '1': [],
-        },
-      },
-    },
     // Basic attack making rice cakes is physical
     dmgDazeAndAnomOverride(
       dm,

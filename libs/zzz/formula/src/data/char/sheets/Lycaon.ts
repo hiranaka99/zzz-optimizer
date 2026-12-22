@@ -6,6 +6,7 @@ import {
   allNumConditionals,
   customShield,
   enemyDebuff,
+  namedEntries,
   own,
   ownBuff,
   percent,
@@ -17,6 +18,7 @@ import {
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
+  partShare,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -43,16 +45,38 @@ const core_assistFollowUp_dazeInc_ = ownBuff.combat.dazeInc_.addWithDmgType(
   'assistFollowUp',
   prod(durationLeft, percent(dm.core.durationRemaining_dazeInc_))
 )
-const m1_dazeInc_ = ownBuff.combat.dazeInc_.add(
-  cmpGE(char.mindscape, 1, percent(dm.m1.dazeInc_))
+const dazeBonus = cmpGE(char.mindscape, 1, percent(dm.m1.dazeInc_))
+const m1_dazeInc_ = ownBuff.combat.dazeInc_.add(dazeBonus)
+const fullChargeBonus = cmpGE(
+  char.mindscape,
+  1,
+  sum(percent(dm.m1.dazeInc_), percent(dm.m1.dazeInc_full_charge))
 )
-const m1_fullCharge_dazeInc_ = ownBuff.combat.dazeInc_.add(
-  cmpGE(
-    char.mindscape,
-    1,
-    sum(percent(dm.m1.dazeInc_), percent(dm.m1.dazeInc_full_charge))
-  )
-)
+const m1_fullCharge_dazeInc_ = ownBuff.combat.dazeInc_.add(fullChargeBonus)
+// The game lists the opening strikes (1141015) and the charged follow-up
+// (1141017) as one hit. Mindscape 1: "the attack's Daze increases by 12%" and,
+// when charged to completion, "by an additional 10%". Not confirmed: the text
+// does not say whether the 10% also covers the opening, which lands before the
+// charge. It is counted for the follow-up only (#463).
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1141.json
+const thrillOfTheHunt_charged = dm.special.EXSpecialAttackThrillOfTheHunt[1]
+const m1_charged_dazeInc_ = [
+  ...namedEntries(
+    'm1_dazeInc_',
+    ownBuff.combat.dazeInc_.add(
+      prod(dazeBonus, partShare(thrillOfTheHunt_charged, 0, 'daze', 'special'))
+    )
+  ),
+  ...namedEntries(
+    'm1_fullCharge_dazeInc_',
+    ownBuff.combat.dazeInc_.add(
+      prod(
+        fullChargeBonus,
+        partShare(thrillOfTheHunt_charged, 1, 'daze', 'special')
+      )
+    )
+  ),
+]
 
 const sheet = register(
   key,
@@ -192,7 +216,7 @@ const sheet = register(
       { ...baseTag, damageType1: 'exSpecial' },
       'atk',
       undefined,
-      m1_fullCharge_dazeInc_
+      ...m1_charged_dazeInc_
     ),
     dmgDazeAndAnomOverride(
       dm,

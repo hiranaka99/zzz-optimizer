@@ -20,6 +20,14 @@ const sheet = createBaseSheet(key, dm, {
           title: ch('core_common_dmg_'),
           fieldRef: buff.core_common_dmg_.tag,
         },
+        {
+          title: ch('core_dodgeCounter_common_dmg_'),
+          fieldRef: buff.core_dodgeCounter_common_dmg_.tag,
+        },
+        {
+          title: ch('core_quickAssist_common_dmg_'),
+          fieldRef: buff.core_quickAssist_common_dmg_.tag,
+        },
       ],
     },
   ],

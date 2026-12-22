@@ -82,8 +82,7 @@
       },
       "params": [
         "Bubblegum Barrage ",
-        "Bubblegum Barrage when quickly chaining into Special Photography Technique ",
-        "Energy Cost "
+        "Bubblegum Barrage when quickly chaining into Special Photography Technique "
       ]
     },
     "EXSpecialAttackSpecialPhotographyTechnique": {
@@ -124,8 +123,7 @@
         "4": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "HP Recovery "
+        " "
       ]
     }
   },

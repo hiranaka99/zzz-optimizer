@@ -123,11 +123,27 @@
           "AttributeInfliction": 97.13
         },
         {
-          "DamagePercentage": 1.429,
-          "DamagePercentageGrowth": 0.13,
-          "StunRatio": 0.858,
-          "StunRatioGrowth": 0.039,
-          "AttributeInfliction": 54.06
+          "DamagePercentage": 5.619,
+          "DamagePercentageGrowth": 0.511,
+          "StunRatio": 2.657,
+          "StunRatioGrowth": 0.121,
+          "AttributeInfliction": 151.19,
+          "parts": [
+            {
+              "DamagePercentage": 4.19,
+              "DamagePercentageGrowth": 0.381,
+              "StunRatio": 1.799,
+              "StunRatioGrowth": 0.082,
+              "AttributeInfliction": 97.13
+            },
+            {
+              "DamagePercentage": 1.429,
+              "DamagePercentageGrowth": 0.13,
+              "StunRatio": 0.858,
+              "StunRatioGrowth": 0.039,
+              "AttributeInfliction": 54.06
+            }
+          ]
         }
       ],
       "EXSpecialAttackNocturneHuntAria": [
@@ -139,11 +155,27 @@
           "AttributeInfliction": 179.2
         },
         {
-          "DamagePercentage": 1.394,
-          "DamagePercentageGrowth": 0.127,
-          "StunRatio": 1.095,
-          "StunRatioGrowth": 0.05,
-          "AttributeInfliction": 86.17
+          "DamagePercentage": 3.775,
+          "DamagePercentageGrowth": 0.344,
+          "StunRatio": 2.966,
+          "StunRatioGrowth": 0.136,
+          "AttributeInfliction": 265.37,
+          "parts": [
+            {
+              "DamagePercentage": 2.381,
+              "DamagePercentageGrowth": 0.217,
+              "StunRatio": 1.871,
+              "StunRatioGrowth": 0.086,
+              "AttributeInfliction": 179.2
+            },
+            {
+              "DamagePercentage": 1.394,
+              "DamagePercentageGrowth": 0.127,
+              "StunRatio": 1.095,
+              "StunRatioGrowth": 0.05,
+              "AttributeInfliction": 86.17
+            }
+          ]
         }
       ]
     },

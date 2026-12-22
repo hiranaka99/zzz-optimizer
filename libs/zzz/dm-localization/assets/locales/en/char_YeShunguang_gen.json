@@ -166,8 +166,7 @@
         "4": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Energy Cost "
+        " "
       ]
     },
     "SpecialAttackEnlightenedMindCleanExit": {

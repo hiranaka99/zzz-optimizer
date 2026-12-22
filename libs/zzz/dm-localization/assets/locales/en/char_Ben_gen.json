@@ -83,9 +83,7 @@
         "Active Attack ",
         "Follow-Up Attack ",
         "Block Counter ",
-        "Block Follow-Up ",
-        "Block Energy Cost ",
-        "Follow-Up Energy Cost "
+        "Block Follow-Up "
       ]
     }
   },

@@ -80,11 +80,27 @@
           "AttributeInfliction": 373.36
         },
         {
-          "DamagePercentage": 0.767,
-          "DamagePercentageGrowth": 0.07,
-          "StunRatio": 0.206,
-          "StunRatioGrowth": 0.01,
-          "AttributeInfliction": 0
+          "DamagePercentage": 5.875,
+          "DamagePercentageGrowth": 0.535,
+          "StunRatio": 4.314,
+          "StunRatioGrowth": 0.197,
+          "AttributeInfliction": 373.36,
+          "parts": [
+            {
+              "DamagePercentage": 5.108,
+              "DamagePercentageGrowth": 0.465,
+              "StunRatio": 4.108,
+              "StunRatioGrowth": 0.187,
+              "AttributeInfliction": 373.36
+            },
+            {
+              "DamagePercentage": 0.767,
+              "DamagePercentageGrowth": 0.07,
+              "StunRatio": 0.206,
+              "StunRatioGrowth": 0.01,
+              "AttributeInfliction": 0
+            }
+          ]
         }
       ]
     },

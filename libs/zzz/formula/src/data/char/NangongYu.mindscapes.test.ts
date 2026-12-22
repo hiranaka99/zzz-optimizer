@@ -67,13 +67,9 @@ function expectTeammateUnchanged(on: Build, off: Build) {
 it('lists the four Adorable Explosive Impact hits and the other attacks', () => {
   expect(impactHits).toHaveLength(4)
   expect(otherHits.length).toBeGreaterThan(0)
-  // Only the coordinated third hit has no Anomaly Buildup
   const s = build(0)
   expect(impactHits.map((hit) => gains(s, s, hit).buildup)).toEqual([
-    1,
-    1,
-    1,
-    undefined,
+    1, 1, 1, 1,
   ])
   for (const hit of impactHits) expect(gains(s, s, hit).dmg).toBe(1)
 })

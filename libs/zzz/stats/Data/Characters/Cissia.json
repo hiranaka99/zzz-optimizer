@@ -116,18 +116,34 @@
       ],
       "EXSpecialAttackVenomousBite": [
         {
+          "DamagePercentage": 6.68,
+          "DamagePercentageGrowth": 0.61,
+          "StunRatio": 3.61,
+          "StunRatioGrowth": 0.167,
+          "AttributeInfliction": 545.84,
+          "parts": [
+            {
+              "DamagePercentage": 6.012,
+              "DamagePercentageGrowth": 0.549,
+              "StunRatio": 3.249,
+              "StunRatioGrowth": 0.15,
+              "AttributeInfliction": 491.25
+            },
+            {
+              "DamagePercentage": 0.668,
+              "DamagePercentageGrowth": 0.061,
+              "StunRatio": 0.361,
+              "StunRatioGrowth": 0.017,
+              "AttributeInfliction": 54.59
+            }
+          ]
+        },
+        {
           "DamagePercentage": 2.004,
           "DamagePercentageGrowth": 0.183,
           "StunRatio": 1.083,
           "StunRatioGrowth": 0.05,
           "AttributeInfliction": 163.75
-        },
-        {
-          "DamagePercentage": 0.668,
-          "DamagePercentageGrowth": 0.061,
-          "StunRatio": 0.361,
-          "StunRatioGrowth": 0.017,
-          "AttributeInfliction": 54.59
         }
       ]
     },

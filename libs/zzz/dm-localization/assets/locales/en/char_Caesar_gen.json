@@ -26,8 +26,7 @@
         "2": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Assist Point Cost "
+        " "
       ]
     }
   },
@@ -103,8 +102,7 @@
       "params": [
         " ",
         "[Perfect Block] ",
-        "[Perfect Block] Counter ",
-        "Energy Cost "
+        "[Perfect Block] Counter "
       ]
     },
     "EXSpecialAttackOverpoweredShieldBash": {
@@ -118,16 +116,13 @@
       },
       "params": [
         " ",
-        "[Perfect Block] ",
-        "Press Activation Energy Cost "
+        "[Perfect Block] "
       ]
     },
     "StanceSwitch": {
       "name": "Stance Switch",
       "desc": "When Caesar triggers a <ct color=#FFFFFF>Perfect Block</ct>, <ct color=#FFFFFF>Retaliation</ct>, or <ct color=#FFFFFF>Defensive Assist</ct>, her impact is increased by <ct color=#2BAD00>{CAL:8+AvatarSkillLevel(1)*1,1,2}</ct>% for 3s.",
-      "params": [
-        "Impact Increase "
-      ]
+      "params": []
     }
   },
   "chain": {
@@ -151,8 +146,7 @@
         "3": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Daze Increase "
+        " "
       ]
     }
   },

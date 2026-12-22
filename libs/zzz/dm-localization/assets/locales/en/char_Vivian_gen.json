@@ -118,8 +118,7 @@
         "3": "Enter the <ct color=#FFFFFF>Fluttering Frock</ct> state after using the skill. Hold <IconEvade /> during the skill to enter the <ct color=#FFFFFF>Noblewoman</ct> state."
       },
       "params": [
-        " ",
-        "Energy Cost "
+        " "
       ]
     },
     "EXSpecialAttackFlutteringFrockPlunge": {
@@ -132,8 +131,7 @@
         "4": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Energy Cost "
+        " "
       ]
     },
     "EXSpecialAttackNoblewomanTwirl": {
@@ -147,8 +145,7 @@
         "5": "Enter the <ct color=#FFFFFF>Fluttering Frock</ct> state after using this skill."
       },
       "params": [
-        " ",
-        "Energy Cost "
+        " "
       ]
     }
   },

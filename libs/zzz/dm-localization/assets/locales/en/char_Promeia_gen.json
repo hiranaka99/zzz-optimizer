@@ -95,8 +95,7 @@
         "4": "Character is invulnerable while using this skill."
       },
       "params": [
-        "Blade Throw Total ",
-        "Energy Cost "
+        "Blade Throw Total "
       ]
     },
     "EXSpecialAttackExecutionShroudedInShadow": {

@@ -92,19 +92,16 @@
         "Shot ",
         "Armor-Piercing Warhead ",
         "High-Explosive Warhead ",
-        "Energy Cost to Use ",
         "Extended Shot Per Sec ",
         "Extended Shot Armor-Piercing Warhead Per Sec ",
-        "Extended Shot High-Explosive Warhead Per Sec ",
-        "Extended Shot Energy Cost Per Sec "
+        "Extended Shot High-Explosive Warhead Per Sec "
       ]
     },
     "SpecialAttackTargetPractice": {
       "name": "Special Attack: Target Practice",
       "desc": "During battle, <ct color=#FFFFFF><tooltip ns=tooltips_gen baseKey18=1000010>En-Nah Turret</tooltip></ct> automatically attacks enemies, dealing <ct color=#FF5521>Fire DMG</ct>.",
       "params": [
-        " ",
-        "Auto-Fire Interval "
+        " "
       ]
     },
     "EXSpecialAttackExplosiveExperiment": {
@@ -117,8 +114,7 @@
       },
       "params": [
         "Additional Armor-Piercing Warhead ",
-        "Additional High-Explosive Warhead ",
-        "Enhanced Form Auto-Fire Interval "
+        "Additional High-Explosive Warhead "
       ]
     }
   },
