@@ -13,13 +13,13 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Dialyn'
 import {
   allBoolConditionals,
-  allListConditionals,
-  allNumConditionals,
   customDmg,
   enemyDebuff,
+  noHit,
   own,
   ownBuff,
   percent,
+  prevMember,
   register,
   registerBuff,
   statScaledBaseDmg,
@@ -38,9 +38,6 @@ const { char } = own
 
 const { malicious_complaint, overwhelmingly_positive } =
   allBoolConditionals(key)
-// TODO: fix this cond to use actual previous member stats
-const { atk_sheerForce } = allNumConditionals(key, true, 0, 5000)
-const { prevMember } = allListConditionals(key, ['attack', 'rupture'])
 
 const ability_check = (a: NumNode | number, b?: NumNode | number) =>
   cmpGE(
@@ -53,23 +50,30 @@ const ability_check = (a: NumNode | number, b?: NumNode | number) =>
     b
   )
 
-const ability_attack_dmg = ownBuff.combat.flat_dmg.addWithDmgType(
+// The game picks the previous member in squad order, wrapping around, and reads
+// their in-combat stat (`Atk_Battle`, or `SkipDefAttack_Battle` for Sheer Force):
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Azural_MathSkill.json#L98-L401
+// It is a stat of theirs, so buffs limited to the type of Dialyn's hit don't count
+const prevStatTag = { dst: key, ...noHit } as const
+const prevSpecialty = prevMember.char.specialty.withTag(prevStatTag)
+const ability_prevMember_dmg = ownBuff.combat.flat_dmg.addWithDmgType(
   'exSpecial',
   ability_check(
     cmpEq(
-      prevMember.value,
-      1,
-      prod(atk_sheerForce, percent(dm.ability.attack_dmg))
-    )
-  )
-)
-const ability_rupture_dmg = ownBuff.combat.flat_dmg.addWithDmgType(
-  'exSpecial',
-  ability_check(
-    cmpEq(
-      prevMember.value,
-      2,
-      prod(atk_sheerForce, percent(dm.ability.rupture_dmg))
+      prevSpecialty,
+      'attack',
+      prod(
+        prevMember.final.atk.withTag(prevStatTag),
+        percent(dm.ability.attack_dmg)
+      ),
+      cmpEq(
+        prevSpecialty,
+        'rupture',
+        prod(
+          prevMember.final.sheerForce.withTag(prevStatTag),
+          percent(dm.ability.rupture_dmg)
+        )
+      )
     )
   )
 )
@@ -91,8 +95,7 @@ const sheet = register(
       { damageType1: 'exSpecial' },
       'atk',
       undefined,
-      ...ability_attack_dmg,
-      ...ability_rupture_dmg
+      ...ability_prevMember_dmg
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -102,8 +105,7 @@ const sheet = register(
       { damageType1: 'exSpecial' },
       'atk',
       undefined,
-      ...ability_attack_dmg,
-      ...ability_rupture_dmg
+      ...ability_prevMember_dmg
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -113,8 +115,7 @@ const sheet = register(
       { damageType1: 'exSpecial' },
       'atk',
       undefined,
-      ...ability_attack_dmg,
-      ...ability_rupture_dmg
+      ...ability_prevMember_dmg
     )
   ),
 
@@ -125,6 +126,8 @@ const sheet = register(
   ),
 
   // Buffs
+  // Reads initial CRIT Rate (`property(Crit)`, not `Crit_Battle`), unrounded:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Azural_UniqueSkill.json#L247
   registerBuff(
     'core_impact',
     ownBuff.combat.impact.add(
@@ -133,7 +136,7 @@ const sheet = register(
         prod(
           max(
             0,
-            sum(own.final.crit_, prod(-1, percent(dm.core.crit_threshold)))
+            sum(own.initial.crit_, prod(-1, percent(dm.core.crit_threshold)))
           ),
           subscript(char.core, dm.core.impact),
           constant(100)
@@ -149,7 +152,8 @@ const sheet = register(
   ),
   registerBuff(
     'ability_exSpecial_crit_dmg_',
-    ownBuff.combat.crit_dmg_.add(
+    ownBuff.combat.crit_dmg_.addWithDmgType(
+      'exSpecial',
       ability_check(percent(dm.ability.exSpecial_crit_dmg_))
     )
   ),
@@ -162,15 +166,8 @@ const sheet = register(
     )
   ),
   registerBuff(
-    'ability_attack_dmg',
-    ability_attack_dmg,
-    undefined,
-    undefined,
-    false
-  ),
-  registerBuff(
-    'ability_rupture_dmg',
-    ability_rupture_dmg,
+    'ability_prevMember_dmg',
+    ability_prevMember_dmg,
     undefined,
     undefined,
     false

@@ -39,24 +39,16 @@ const sheet = createBaseSheet(key, dm, {
       },
     },
     {
-      type: 'conditional',
-      conditional: {
-        label: ch('prevMember'),
-        metadata: cond.atk_sheerForce,
-      },
+      type: 'fields',
+      fields: [
+        {
+          title: ch('ability_prevMember_dmg'),
+          fieldRef: buff.ability_prevMember_dmg.tag,
+          showZero: true,
+        },
+      ],
     },
-    {
-      type: 'conditional',
-      conditional: {
-        label: (_, value) => ch(`prevMemberCond.${value}`),
-        metadata: cond.prevMember,
-        badge: (_, value) => (value === 0 ? null : value),
-        fields: [
-          fieldForBuff(buff.ability_attack_dmg),
-          fieldForBuff(buff.ability_rupture_dmg),
-        ],
-      },
-    },
+    { type: 'text', text: ch('prevMemberNote') },
   ],
   m1: [
     {

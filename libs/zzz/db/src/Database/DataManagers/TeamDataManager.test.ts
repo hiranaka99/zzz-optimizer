@@ -376,6 +376,68 @@ describe('TeamDataManager', () => {
     }
   )
 
+  // Dialyn's previous squad member was once picked by hand (#538)
+  describe("teams with Dialyn's removed previous-member settings", () => {
+    const key = 'Dialyn'
+    const setting = (condKey: string, condValue: number) => ({
+      sheet: key,
+      condKey,
+      src: key,
+      dst: null,
+      condValue,
+    })
+    const kept = [
+      setting('malicious_complaint', 1),
+      setting('overwhelmingly_positive', 1),
+    ]
+    const saved = {
+      teammates: [key, 'Nicole', 'Billy'].map((characterKey) => ({
+        characterKey,
+      })),
+      frames: [
+        {
+          conditionals: [
+            setting('prevMember', 1),
+            kept[0],
+            setting('atk_sheerForce', 3000),
+            kept[1],
+          ],
+        },
+      ],
+    }
+    const expectLoaded = (db: ZzzDatabase) => {
+      const team = db.teams.get(key)
+      expect(team?.frames[0].conditionals).toEqual(kept)
+      expect(team?.teammates.map((t) => t.characterKey)).toEqual([
+        key,
+        'Nicole',
+        'Billy',
+      ])
+    }
+
+    it('load from storage, also when the formula catalog arrives later', () => {
+      const storage = createTestSandboxStorage()
+      storage.set(`zzz_team_${key}`, saved)
+      expectLoaded(new ZzzDatabase(1, storage, validation))
+      const late = createTestSandboxStorage()
+      late.set(`zzz_team_${key}`, saved)
+      const db = new ZzzDatabase(1, late)
+      db.enableFormulaValidation(validation)
+      expectLoaded(db)
+    })
+
+    it('load from an export', () => {
+      const file = JSON.parse(
+        JSON.stringify({
+          ...database.exportZOOD(),
+          teams: [{ id: key, ...saved }],
+        })
+      )
+      database.importZOOD(file, false, false)
+      expectLoaded(database)
+    })
+  })
+
   it('should reject more than 3 teammates', () => {
     const invalid = {
       teammates: allCharacterKeys.slice(0, 4).map((characterKey) => ({
