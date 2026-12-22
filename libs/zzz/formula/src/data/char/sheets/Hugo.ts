@@ -23,10 +23,12 @@ import {
 import {
   dmgDazeAndAnomOverride,
   entriesForChar,
+  getBaseTag,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
 const key: CharacterKey = 'Hugo'
+const baseTag = getBaseTag(data_gen)
 
 const { char } = own
 
@@ -41,6 +43,30 @@ const ability_check = (node: NumNode | number) =>
     node
   )
 
+// At M6, the EX Special's Finishing Move triggers Totalize on an unstunned enemy
+// too. The Ultimate's never does. Use with an `exSpecial` damage type:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/HugoVladAbility/HugoVlad_Talent_04.json#L74-L113
+const ifExSpecialTotalize = (node: NumNode | number) =>
+  isStunned.ifOn(node, cmpGE(char.mindscape, 6, node))
+
+const core_totalize_addlMult_ = isStunned.ifOn(
+  sum(
+    percent(subscript(char.core, dm.core.addlMult_1)),
+    prod(
+      min(stun_left, dm.core.stun_window1),
+      percent(subscript(char.core, dm.core.addlMult_2))
+    ),
+    cmpGT(
+      stun_left,
+      dm.core.stun_window2,
+      prod(
+        sum(min(stun_left, dm.core.stun_window3), -dm.core.stun_window2),
+        percent(subscript(char.core, dm.core.addlMult_3))
+      )
+    )
+  )
+)
+
 const sheet = register(
   key,
   // Handles base stats, core stats and Mindscapes 3 + 5
@@ -50,7 +76,8 @@ const sheet = register(
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
-    // Basic hits 1-2 are physical
+    // Basic hits 1-3 are physical: the game groups them under the same element as
+    // the Dash Attack (HakushinData c89ce79, character/1291.json:1694-1700)
     dmgDazeAndAnomOverride(
       dm,
       'basic',
@@ -67,6 +94,14 @@ const sheet = register(
       { damageType1: 'basic' },
       'atk'
     ),
+    dmgDazeAndAnomOverride(
+      dm,
+      'basic',
+      'BasicAttackDarkAbyssQuartet',
+      2,
+      { damageType1: 'basic' },
+      'atk'
+    ),
     // Dash Attack is physical
     dmgDazeAndAnomOverride(
       dm,
@@ -75,7 +110,27 @@ const sheet = register(
       0,
       { damageType1: 'dash' },
       'atk'
-    )
+    ),
+    // Skill text, for the held shots after Dodge Counter and Quick Assist: "The shot
+    // is considered a Basic Attack, with its DMG treated as Basic Attack DMG."
+    ...[1, 2].flatMap((hit) => [
+      dmgDazeAndAnomOverride(
+        dm,
+        'dodge',
+        'DodgeCounterPhantasmSlash',
+        hit,
+        { ...baseTag, damageType1: 'basic' },
+        'atk'
+      ),
+      dmgDazeAndAnomOverride(
+        dm,
+        'assist',
+        'QuickAssistElegy',
+        hit,
+        { ...baseTag, damageType1: 'basic' },
+        'atk'
+      ),
+    ])
   ),
 
   // Buffs
@@ -103,50 +158,15 @@ const sheet = register(
     )
   ),
   registerBuff(
-    'core_exSpecial_mv_mult_',
-    ownBuff.dmg.mv_mult_.addWithDmgType(
+    'core_exSpecial_addlMult_',
+    ownBuff.combat.addlMult_.addWithDmgType(
       'exSpecial',
-      isStunned.ifOn(
-        sum(
-          percent(subscript(char.core, dm.core.mv_mult_1)),
-          prod(
-            min(stun_left, dm.core.stun_window1),
-            percent(subscript(char.core, dm.core.mv_mult_2))
-          ),
-          cmpGT(
-            stun_left,
-            dm.core.stun_window2,
-            prod(
-              sum(min(stun_left, dm.core.stun_window3), -dm.core.stun_window2),
-              percent(subscript(char.core, dm.core.mv_mult_3))
-            )
-          )
-        )
-      )
+      core_totalize_addlMult_
     )
   ),
   registerBuff(
-    'core_ult_mv_mult_',
-    ownBuff.dmg.mv_mult_.addWithDmgType(
-      'ult',
-      isStunned.ifOn(
-        sum(
-          percent(subscript(char.core, dm.core.mv_mult_1)),
-          prod(
-            min(stun_left, dm.core.stun_window1),
-            percent(subscript(char.core, dm.core.mv_mult_2))
-          ),
-          cmpGT(
-            stun_left,
-            dm.core.stun_window2,
-            prod(
-              sum(min(stun_left, dm.core.stun_window3), -dm.core.stun_window2),
-              percent(subscript(char.core, dm.core.mv_mult_3))
-            )
-          )
-        )
-      )
-    )
+    'core_ult_addlMult_',
+    ownBuff.combat.addlMult_.addWithDmgType('ult', core_totalize_addlMult_)
   ),
   registerBuff(
     'core_exSpecial_dazeInc_',
@@ -171,7 +191,7 @@ const sheet = register(
     'ability_exSpecial_dmg_',
     ownBuff.combat.dmg_.addWithDmgType(
       'exSpecial',
-      ability_check(isStunned.ifOn(dm.ability.totalize_dmg_))
+      ability_check(ifExSpecialTotalize(dm.ability.totalize_dmg_))
     )
   ),
   registerBuff(
@@ -188,7 +208,7 @@ const sheet = register(
       cmpGE(
         char.mindscape,
         1,
-        isStunned.ifOn(dark_abyss_reverb.ifOn(dm.m1.crit_))
+        ifExSpecialTotalize(dark_abyss_reverb.ifOn(dm.m1.crit_))
       )
     )
   ),
@@ -199,7 +219,7 @@ const sheet = register(
       cmpGE(
         char.mindscape,
         1,
-        isStunned.ifOn(dark_abyss_reverb.ifOn(dm.m1.crit_dmg_))
+        ifExSpecialTotalize(dark_abyss_reverb.ifOn(dm.m1.crit_dmg_))
       )
     )
   ),
@@ -229,7 +249,7 @@ const sheet = register(
     'm2_exSpecial_defIgn_',
     ownBuff.combat.defIgn_.addWithDmgType(
       'exSpecial',
-      cmpGE(char.mindscape, 2, isStunned.ifOn(dm.m2.defIgn_))
+      cmpGE(char.mindscape, 2, ifExSpecialTotalize(dm.m2.defIgn_))
     )
   ),
   registerBuff(
@@ -252,7 +272,7 @@ const sheet = register(
     'm6_exSpecial_dmg_',
     ownBuff.combat.dmg_.addWithDmgType(
       'exSpecial',
-      cmpGE(char.mindscape, 6, isStunned.ifOn(dm.m6.totalize_dmg_))
+      cmpGE(char.mindscape, 6, ifExSpecialTotalize(dm.m6.totalize_dmg_))
     )
   ),
   registerBuff(
@@ -263,10 +283,10 @@ const sheet = register(
     )
   ),
   registerBuff(
-    'm6_exSpecial_mv_mult_',
-    ownBuff.dmg.mv_mult_.addWithDmgType(
+    'm6_exSpecial_addlMult_',
+    ownBuff.combat.addlMult_.addWithDmgType(
       'exSpecial',
-      cmpGE(char.mindscape, 6, isStunned.ifOff(dm.m6.mv_mult_))
+      cmpGE(char.mindscape, 6, isStunned.ifOff(dm.m6.addlMult_))
     )
   )
 )

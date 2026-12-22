@@ -12,13 +12,6 @@ export type HitTerm = { skillId: string; factor: number; data: SkillData }
 /** A hit as the in-game skill screen lists it: the sum of its terms. */
 export type HitRow = { label: string; terms: HitTerm[] }
 
-/**
- * Agents whose sheets still expect one hit per raw skill ID instead of one per
- * in-game row. #522 and #523 migrate them, which empties this list and removes
- * `rawSkillRows` with it.
- */
-export const rawSkillRowAgents: ReadonlySet<CharacterKey> = new Set([])
-
 // A skill's DMG (1001) or Daze (1002) Multiplier, e.g. `{Skill:1311006, Prop:1001} * 4`.
 const hitMultiplier = /\{\s*Skill:\s*\d+\s*,\s*Prop:\s*100[12]\s*\}/
 
@@ -34,7 +27,6 @@ export function getHitRows(
   const displayRows = (Param ?? [])
     .filter(filterUnbuffedKits)
     .filter(({ Desc }) => hitMultiplier.test(Desc))
-  if (rawSkillRowAgents.has(charKey)) return rawSkillRows(displayRows)
   try {
     return pairDisplayRows(displayRows)
   } catch (e) {
@@ -44,19 +36,6 @@ export function getHitRows(
 
 function rowLabel(name: string) {
   return name.replace(/\s*(DMG Multiplier|Daze Multiplier)/, '').trim()
-}
-
-/** One hit per raw skill ID, labelled by position. */
-function rawSkillRows(displayRows: SkillDisplayRow[]): HitRow[] {
-  const labels = [...new Set(displayRows.map(({ Name }) => rowLabel(Name)))]
-  const skills = new Map<string, SkillData>()
-  for (const { Param } of displayRows)
-    for (const [skillId, data] of Object.entries(Param ?? {}))
-      if (!skills.has(skillId)) skills.set(skillId, data)
-  return [...skills].map(([skillId, data], i) => ({
-    label: labels[i] ?? `${i}`,
-    terms: [{ skillId, factor: 1, data }],
-  }))
 }
 
 /** The game lists a hit's DMG and its Daze as two rows. Join them into one hit. */

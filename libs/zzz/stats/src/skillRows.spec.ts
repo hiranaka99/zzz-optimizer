@@ -3,13 +3,12 @@ import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
 import {
   getCharactersDetailedJSONData,
   hakushinSkillMap,
-  rawSkillRowAgents,
 } from '@genshin-optimizer/zzz/dm'
 import { getCharactersData } from './executors/gen-stats/src/characterData'
 import { allStats, type SkillHit, type SkillParam } from './index'
 
 const characters = getCharactersData()
-const { Lucy, Piper, Qingyi, Soukaku, Trigger, YeShunguang, Zhao } = characters
+const { Lucy, Piper, Soukaku, Trigger, YeShunguang, Zhao } = characters
 
 /** [DMG Lv. 1, DMG growth, Daze Lv. 1, Daze growth, Anomaly Buildup] */
 type Values = [number, number, number, number, number]
@@ -86,15 +85,6 @@ it('sums the skills of a combined row and keeps each part', () => {
   ])
 })
 
-// Skipped since #522 and #523 emptied `rawSkillRowAgents`. Delete this test with
-// it.
-it.skip('keeps the raw skills of an Agent whose sheet is not migrated yet', () => {
-  expect(rawSkillRowAgents.has('Qingyi')).toBe(true)
-  expect(
-    Qingyi.skillParams.special['EXSpecialAttackMoonlitBegonia']
-  ).toHaveLength(3)
-})
-
 /** The value of an in-game expression, worked out as plain arithmetic. */
 function evaluate(
   text: string,
@@ -111,7 +101,7 @@ function evaluate(
   return new Function(`return ${arithmetic}`)() as number
 }
 
-it.each(allCharacterKeys.filter((key) => !rawSkillRowAgents.has(key)))(
+it.each(allCharacterKeys)(
   'matches every DMG and Daze row on the in-game skill screen of %s',
   (key) => {
     const { skills } = getCharactersDetailedJSONData()[key]

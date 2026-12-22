@@ -283,65 +283,6 @@ export function dmgDazeAndAnom(
 }
 
 /**
- * Creates an array of TagMapNodeEntries representing a levelable ability's damage instance, daze and anomaly buildup, and registers their formulas
- * @param skillParam SkillParams array corresponding to the specific ability's hits to merge
- * @param name Name to register under
- * @param dmgTag Tag object containing damageType1, damageType2 and attribute. If not specified, attribute will be physical.
- * @param stat Stat that the damage scales on
- * @param abilityScalingType Ability level that the scaling depends on.
- * @param arg `{ team: true }` to use `teamBuff` instead of `ownBuff`. `{ cond: <node> }` to hide these instances behind a conditional check.
- * @param extra Buffs that should only apply to this damage instance
- * @returns Array of TagMapNodeEntries representing the damage instance, daze and anomaly buildup
- */
-export function dmgDazeAndAnomMerge(
-  skillParam: SkillParam[],
-  name: string,
-  dmgTag: DmgTag,
-  stat: Stat,
-  abilityScalingType: AbilityScalingType,
-  arg: FormulaArg = {},
-  ...extra: TagMapNodeEntries
-): TagMapNodeEntries[] {
-  if (!dmgTag.attribute) dmgTag.attribute = 'physical'
-  if (!dmgTag.skillType1) dmgTag.skillType1 = `${abilityScalingType}Skill`
-  const dmgMulti = skillDmgMult(
-    sum(...skillParam.map((sp) => percent(sp.DamagePercentage))),
-    sum(...skillParam.map((sp) => percent(sp.DamagePercentageGrowth))),
-    abilityScalingType
-  )
-  const dmgBase = prod(
-    own.final[stat],
-    sum(dmgMulti, own.final.addlMult_),
-    cmpEq(own.dmg.mv_mult_, 0, percent(1), own.dmg.mv_mult_)
-  )
-  const dazeBase = sum(
-    ...skillParam.map((sp) => percent(sp.StunRatio)),
-    prod(
-      sum(own.char[abilityScalingType], -1),
-      sum(...skillParam.map((sp) => percent(sp.StunRatioGrowth)))
-    )
-  )
-  return [
-    stat === 'sheerForce'
-      ? customSheerDmg(name, dmgTag, dmgBase, arg)
-      : stat === 'def'
-        ? customSharpDmg(name, dmgTag, dmgBase, arg)
-        : customDmg(name, dmgTag, dmgBase, arg),
-    customDaze(name, dmgTag, dazeBase, arg),
-    customAnomalyBuildup(
-      name,
-      dmgTag,
-      constant(
-        skillParam.reduce((acc, sp) => acc + sp.AttributeInfliction, 0) / 100
-      ),
-      arg
-    ),
-    // Apply buffs one time, since all of these custom instances will share a name
-    extra.map(({ tag, value }) => ({ tag: { ...tag, name }, value })),
-  ]
-}
-
-/**
  * Pass in result to registerAllDmgDazeAndAnom 3rd param to override the default dmg daze and anom calculations.
  * @param mappedStats Characters entire mappedStats object
  * @param skillType Which skill to override. Also determines the level read.

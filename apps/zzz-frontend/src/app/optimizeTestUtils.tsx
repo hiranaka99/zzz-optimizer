@@ -25,6 +25,7 @@ import {
   screen,
 } from '@testing-library/react'
 import { createInstance } from 'i18next'
+import { Suspense } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
 import { vi } from 'vitest'
@@ -103,29 +104,6 @@ export function targetTurboVolt(database: ZzzDatabase) {
   })
 }
 
-export function rejectStorageWrite(database: ZzzDatabase, key: string) {
-  const { storage } = database
-  const save = storage.set.bind(storage)
-  const saveRaw = storage.setString.bind(storage)
-  const reject = (id: string) => {
-    if (id === key) throw new DOMException('Storage full', 'QuotaExceededError')
-  }
-  const parsed = vi.spyOn(storage, 'set').mockImplementation((id, value) => {
-    reject(id)
-    save(id, value)
-  })
-  const raw = vi.spyOn(storage, 'setString').mockImplementation((id, value) => {
-    reject(id)
-    saveRaw(id, value)
-  })
-  return {
-    mockRestore() {
-      parsed.mockRestore()
-      raw.mockRestore()
-    },
-  }
-}
-
 export async function renderOptimize(
   database: ZzzDatabase,
   openBuilds = true,
@@ -176,7 +154,10 @@ export async function renderOptimize(
             value={{ database, databases: [database], setDatabase: () => {} }}
           >
             <LiveImportProvider>
-              <PageOptimize />
+              {/* As in the app, where a loading sheet hides the page. */}
+              <Suspense fallback={null}>
+                <PageOptimize />
+              </Suspense>
             </LiveImportProvider>
           </DatabaseContext.Provider>
         </ThemeProvider>

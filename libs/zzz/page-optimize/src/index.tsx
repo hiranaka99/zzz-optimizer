@@ -35,6 +35,7 @@ import {
 } from '@genshin-optimizer/zzz/formula-ui'
 import { registerEnglish } from '@genshin-optimizer/zzz/i18n'
 import '@genshin-optimizer/zzz/i18n/routes'
+import { createBuildSolver } from '@genshin-optimizer/zzz/solver'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import {
   CharacterName,
@@ -80,7 +81,8 @@ import {
   SearchFinished,
   SearchStopped,
 } from './SearchControls'
-import { SearchSession, SearchSessionContext } from './searchSession'
+import { createSearch, type SearchSnapshot } from './search'
+import { SearchContext } from './useSearch'
 
 registerEnglish({ page_optimize })
 
@@ -142,19 +144,27 @@ const OptimizePageContent = memo(function OptimizePageContent({
 }) {
   const { t } = useTranslation('page_optimize')
   const [tab, setTab] = useState<OptimizeTab>('setup')
-  const [session] = useState(() => new SearchSession())
+  const { database } = useDatabaseContext()
+  const search = useMemo(
+    () => createSearch({ database, characterKey, solver: createBuildSolver() }),
+    [database, characterKey]
+  )
+  // A search ends when the player switches agent or leaves the page. A layout
+  // effect would also end it while a newly equipped piece loads its sheet.
+  useEffect(() => search.cancel, [search])
+  const [seen, setSeen] = useState<SearchSnapshot['results']>()
   const compact = useMediaQuery(useTheme().breakpoints.down('sm'))
   const changeTab = useCallback(
     (tab: OptimizeTab) => {
-      session.set({ found: undefined })
+      setSeen(search.get().results)
       startTransition(() => setTab(tab))
     },
-    [session]
+    [search]
   )
   const startSearch = useCallback(() => {
-    session.request()
+    search.start()
     setTab('optimize')
-  }, [session])
+  }, [search])
   const searchButton = <SearchButton tab={tab} onStart={startSearch} />
   const targetRef = useRef<OptTargetHandle>(null)
   const sectionKeys = useMemo(
@@ -162,7 +172,7 @@ const OptimizePageContent = memo(function OptimizePageContent({
     [characterKey]
   )
   return (
-    <SearchSessionContext.Provider value={session}>
+    <SearchContext.Provider value={search}>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
         <CommandBar
           chips={
@@ -196,7 +206,9 @@ const OptimizePageContent = memo(function OptimizePageContent({
                   <Tab value="setup" label={t('setup')} />
                   <Tab
                     value="optimize"
-                    label={<ResultsTabLabel hidden={tab === 'setup'} />}
+                    label={
+                      <ResultsTabLabel hidden={tab === 'setup'} seen={seen} />
+                    }
                   />
                 </Tabs>
                 {tab === 'setup' && <SetupJumpRow keys={sectionKeys} />}
@@ -213,7 +225,7 @@ const OptimizePageContent = memo(function OptimizePageContent({
           <UndoEquip />
           {!compact && searchButton}
         </CommandBar>
-        <SearchFinished hidden={tab === 'setup'} />
+        <SearchFinished hidden={tab === 'setup'} seen={seen} />
         <CharacterOptDisplay
           key={characterKey}
           tab={tab}
@@ -221,7 +233,7 @@ const OptimizePageContent = memo(function OptimizePageContent({
           targetRef={targetRef}
         />
       </Box>
-    </SearchSessionContext.Provider>
+    </SearchContext.Provider>
   )
 })
 

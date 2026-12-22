@@ -13,13 +13,9 @@ import { theme } from '@genshin-optimizer/zzz/theme'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 
+import { rejectStorageWrite } from '../../../../tools/testing/rejectStorageWrite'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
-import {
-  rejectStorageWrite,
-  renderOptimize,
-  setupAnby,
-  targetTurboVolt,
-} from './optimizeTestUtils'
+import { renderOptimize, setupAnby, targetTurboVolt } from './optimizeTestUtils'
 
 beforeAll(loadLiveImport)
 
@@ -354,8 +350,9 @@ it('equips inventory gear directly and tracks the equipped build when the baseli
   act(() => {
     database.discs.set(discIds[1], { location: '' })
   })
+  // Every build replaces the agent's own gear, so the result still holds.
   expect(screen.queryByText('Equipped')).toBeNull()
-  expect(screen.getByRole('button', { name: 'Review build 1' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Equip build 1' })).toBeTruthy()
 }, 30000)
 
 it('previews transfers and empty slots, cancels without changes and confirms every swap together', async () => {
@@ -424,11 +421,11 @@ it('undoes all swaps once from Setup and refreshes the build comparison', async 
     )
   fireEvent.click(screen.getByRole('tab', { name: 'Optimize & Builds' }))
   expect(
-    await screen.findByRole('button', { name: 'Review build 1' })
+    await screen.findByRole('button', { name: 'Equip build 1' })
   ).toBeTruthy()
   expect(screen.queryByRole('button', undo)).toBeNull()
   expect(screen.queryByText(/Equipped build 1 on Anby/)).toBeNull()
-  expect(screen.queryByText(/vs equipped/i)).toBeNull()
+  expect(screen.getByText(/vs equipped/i)).toBeTruthy()
 }, 30000)
 
 it('preserves later locks and unrelated assignments when undoing a transfer', async () => {

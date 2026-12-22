@@ -86,7 +86,9 @@ it.each(allCharacterKeys)('labels every hit of %s once', (key) => {
   const { skillParams } = allStats.char[key]
   const locale = abilities(key)
   // The three labels of Condensed Cyclone break its one row down.
-  for (const [name, hits] of Object.values(skillParams).flatMap(Object.entries))
+  for (const [name, hits] of Object.values(skillParams).flatMap((skill) =>
+    Object.entries(skill)
+  ))
     if (locale[name] && name !== 'CondensedCyclone')
       expect(locale[name].params.length, name).toBe(hits.length)
 })
