@@ -6,7 +6,7 @@ import generated from '../../../dm-localization/assets/locales/en/char_Grace_gen
 import english from '../../../localization/assets/locales/en/char_Grace.json'
 import { calc, type Setup } from '../formulaTestUtils'
 import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
-import { rows } from './cissiaTestFixture'
+import { rows, section } from './cissiaTestFixture'
 import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
 
 const key: CharacterKey = 'Grace'
@@ -71,4 +71,21 @@ describe('Grace’s enhanced kit', () => {
       unlocked
     )
   })
+})
+
+// character/1181.json:1615. The rows have one and two grenades without it.
+it('shows Mindscape 6 on the two skills it enhances only', () => {
+  const m6Rows = (mindscape: number) => {
+    const view = graceSheet({ mindscape, potential: 1, conds: { fullZap: 1 } })
+    const found = [...view.container.querySelectorAll('li')]
+      .filter((row) => section(view, row) === generated.mindscapes[6].name)
+      .map((row) => row.textContent!.trim())
+    view.unmount()
+    return found
+  }
+  expect(m6Rows(6)).toEqual([
+    'Special Attack: Obstruction Removal DMG (2 grenades at 200% instead of 1)400%',
+    'EX Special Attack: Supercharged Obstruction Removal DMG (3 grenades at 200% instead of 2)300%',
+  ])
+  expect(m6Rows(5)).toEqual([])
 })

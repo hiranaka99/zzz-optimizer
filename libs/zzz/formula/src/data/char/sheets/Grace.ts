@@ -18,6 +18,7 @@ import {
   dmgDazeAndAnomOverride,
   enhancedAttackGate,
   entriesForChar,
+  listHitBonus,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -41,6 +42,33 @@ const abloomShares = {
 
 /** 1 from Potential Lv. 1, which adds Pulse (character/1181.json:727–731) */
 const enhancedKit = cmpGE(char.potential, 1, 1)
+
+// Grenades thrown per use, in the skill rows (1181005 and 1181006 * 2) and with
+// M6. With full Zap stacks, M6 throws "an extra grenade" and increases "each
+// grenade's DMG to 200%" (3.4 HakushinData c89ce79, character/1181.json:1615).
+const grenades = {
+  special: { base: 1, m6: 2 },
+  exSpecial: { base: 2, m6: 3 },
+}
+/**
+ * M6's DMG relative to the whole skill row. The game has M6 versions of these
+ * throws, two for the Special and three for the EX Special:
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/LisaAbility/Lisa_SpBulletEvent.json#L1272-L1321
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/LisaAbility/Lisa_SpBulletEvent.json#L1667-L1746
+ * Vortex Cluster Grenade and Pulse Grenade have none. Cycle has one, but only
+ * for the throw at 8 Zap stacks, so M6 leaves its average throw alone:
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Lisa_Upgrade_Branch03_Bullet_Launcher.json#L210-L251
+ */
+const m6GrenadeMult = ({ base, m6 }: { base: number; m6: number }) =>
+  ownBuff.dmg.mv_mult_.add(
+    cmpGE(
+      char.mindscape,
+      6,
+      fullZap.ifOn(percent((m6 / base) * dm.m6.mv_mult_))
+    )
+  )
+const m6_special_mv_mult_ = m6GrenadeMult(grenades.special)
+const m6_exSpecial_mv_mult_ = m6GrenadeMult(grenades.exSpecial)
 
 const sheet = register(
   key,
@@ -92,6 +120,26 @@ const sheet = register(
       0,
       { damageType1: 'dash' },
       'atk'
+    ),
+    dmgDazeAndAnomOverride(
+      dm,
+      'special',
+      'SpecialAttackObstructionRemoval',
+      0,
+      { attribute: 'electric', damageType1: 'special' },
+      'atk',
+      {},
+      m6_special_mv_mult_
+    ),
+    dmgDazeAndAnomOverride(
+      dm,
+      'special',
+      'EXSpecialAttackSuperchargedObstructionRemoval',
+      0,
+      { attribute: 'electric', damageType1: 'exSpecial' },
+      'atk',
+      {},
+      m6_exSpecial_mv_mult_
     ),
     // 3.4 HakushinData c89ce79, character/1181.json:732–736 and 886–943 have
     // Cycle at Potential Lv. 1+ only.
@@ -218,19 +266,7 @@ const sheet = register(
       cmpGE(char.mindscape, 4, chargeConsumed.ifOn(percent(dm.m4.enerRegen_)))
     )
   ),
-  registerBuff(
-    'm6_special_mv_mult_',
-    ownBuff.dmg.mv_mult_.addWithDmgType(
-      'special',
-      cmpGE(char.mindscape, 6, fullZap.ifOn(percent(dm.m6.mv_mult_)))
-    )
-  ),
-  registerBuff(
-    'm6_exSpecial_mv_mult_',
-    ownBuff.dmg.mv_mult_.addWithDmgType(
-      'exSpecial',
-      cmpGE(char.mindscape, 6, fullZap.ifOn(percent(dm.m6.mv_mult_)))
-    )
-  )
+  listHitBonus('m6_special_mv_mult_', m6_special_mv_mult_, 6),
+  listHitBonus('m6_exSpecial_mv_mult_', m6_exSpecial_mv_mult_, 6)
 )
 export default sheet
