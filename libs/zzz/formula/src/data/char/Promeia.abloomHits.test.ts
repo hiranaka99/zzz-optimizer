@@ -155,7 +155,7 @@ describe('Promeia’s Abloom hits', () => {
     const damage = (on: readonly Setting[], other: Record<string, number>) =>
       squad([
         promeia(on, 6),
-        { key, mindscape: 6, conds: other },
+        { key, mindscape: 6, potential: 1, conds: other },
         { key: 'Piper' },
       ])
     const both = damage(allSettings, conds)

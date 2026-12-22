@@ -222,7 +222,11 @@ describe('Phoenix’s Abloom hits next to other sources', () => {
     ['Grace', 'grenadeAbloomDmg'],
   ] as const)('stay separate from %s’s Abloom', (key, hit) => {
     const damage = (on: Setting[], abloom: number) =>
-      squad([phoenix(on), { key, conds: { abloom } }, { key: 'Piper' }])
+      squad([
+        phoenix(on),
+        { key, potential: 1, conds: { abloom } },
+        { key: 'Piper' },
+      ])
     const both = damage(allSettings, 1)
     const phoenixOnly = damage(allSettings, 0)
     const otherOnly = damage([], 1)

@@ -1,11 +1,14 @@
 import {
+  cmpEq,
   cmpGE,
+  cmpNE,
   constant,
   max,
   min,
   prod,
   subscript,
   sum,
+  tagVal,
 } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Burnice'
@@ -16,19 +19,25 @@ import {
   customDmg,
   hitDmgMult,
   hitDmgPart,
+  namedEntries,
+  notOwnBuff,
   own,
   ownBuff,
   percent,
   register,
   registerBuff,
   statScaledBaseDmg,
+  target,
   team,
   teamBuff,
 } from '../../util'
 import { abloomSource, listAbloomShares } from '../abloomSource'
 import {
+  anomalyMultipliers,
   dmgDazeAndAnomOverride,
+  enhancedAttackGate,
   entriesForChar,
+  gainedTypeOverride,
   getBaseTag,
   registerAllDmgDazeAndAnom,
 } from '../util'
@@ -42,12 +51,16 @@ const { exSpecial_active, additional_burn, abloom } = allBoolConditionals(key)
 const { thermal_penetration } = allNumConditionals(key, true, 0, dm.m2.stacks)
 
 // EX Special Attack: Intense Heat Tossing Method (3.4 char_Burnice_gen.json).
+// The text rounds the Physical share to 40%. In game every attribute deals the
+// same 300% ATK Anomaly DMG, which the other shares match exactly:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/AbilityConfigTemplateTb.json#L6425-L6443
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Burnice_UpGrade_YuJin.json#L158-L333
 // The game also has a Wind share, which isn't modelled yet (#405).
 const abloomShares = {
   ether: percent(4.8),
   electric: percent(2.4),
   fire: percent(6),
-  physical: percent(0.4),
+  physical: percent(3 / anomalyMultipliers.physical),
   ice: percent(0.6),
 }
 
@@ -74,13 +87,15 @@ const ability_fire_anomBuildup_ = ownBuff.combat.anomBuildup_.fire.add(
 const m1_afterburn_fire_anomBuildup_ = ownBuff.combat.anomBuildup_.fire.add(
   cmpGE(char.mindscape, 1, dm.m1.afterburn_fire_anomBuildup_)
 )
-const m6_fire_resIgn_ = ownBuff.combat.resIgn_.fire.add(
-  cmpGE(
-    char.mindscape,
-    6,
-    exSpecial_active.ifOn(dm.m6.exSpecial_specialAfterburn_burn_fire_resIgn_)
-  )
+/** What Mindscape 6 ignores of the enemy's Fire RES while Double Shot is active */
+const m6_resIgn = cmpGE(
+  char.mindscape,
+  6,
+  exSpecial_active.ifOn(dm.m6.exSpecial_specialAfterburn_burn_fire_resIgn_)
 )
+const m6_fire_resIgn_ = ownBuff.combat.resIgn_.fire.add(m6_resIgn)
+/** 1 from Potential Lv. 1, which unlocks the enhanced kit */
+const enhancedKit = cmpGE(char.potential, 1, 1)
 
 const sheet = register(
   key,
@@ -102,34 +117,26 @@ const sheet = register(
     ),
     // Dodge Fluttering Steps is partially physical
     // Per-hit buffs
-    dmgDazeAndAnomOverride(
+    // Also counts as Assist Attack DMG from Potential Lv. 1 (HakushinData
+    // c89ce79, character/1171.json:265-272)
+    gainedTypeOverride(
       dm,
       'basic',
       'BasicAttackMixedFlameBlend',
       0,
-      {
-        ...baseTag,
-        damageType1: 'basic',
-        skillType1: 'basicSkill',
-        skillType2: 'assistSkill',
-      },
-      'atk',
-      undefined,
+      { ...baseTag, damageType1: 'basic' },
+      { skillType2: 'assistSkill' },
+      enhancedKit,
       ability_fire_anomBuildup_
     ),
-    dmgDazeAndAnomOverride(
+    gainedTypeOverride(
       dm,
       'basic',
       'BasicAttackMixedFlameBlend',
       1,
-      {
-        ...baseTag,
-        damageType1: 'basic',
-        skillType1: 'basicSkill',
-        skillType2: 'assistSkill',
-      },
-      'atk',
-      undefined,
+      { ...baseTag, damageType1: 'basic' },
+      { skillType2: 'assistSkill' },
+      enhancedKit,
       ability_fire_anomBuildup_
     ),
     dmgDazeAndAnomOverride(
@@ -173,6 +180,19 @@ const sheet = register(
       undefined,
       ability_fire_anomBuildup_,
       m6_fire_resIgn_
+    ),
+    // Enhanced-only hit (HakushinData c89ce79, character/1171.json:842-845 and
+    // 1192-1247). Fire Kindling lists all four of its attack properties:
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/BurniceAbility/Burnice_MathSkill.json#L52-L55
+    dmgDazeAndAnomOverride(
+      dm,
+      'special',
+      'EXSpecialAttackIntenseHeatTossingMethod',
+      0,
+      { ...baseTag, damageType1: 'exSpecial' },
+      'atk',
+      ...enhancedAttackGate(),
+      ability_fire_anomBuildup_
     )
   ),
 
@@ -205,15 +225,26 @@ const sheet = register(
     ability_fire_anomBuildup_,
     m1_afterburn_fire_anomBuildup_
   ),
+  // Mindscape 1 and the Core Passive's Anomaly Proficiency bonus both cover the
+  // special Afterburn (`Burnice_Explode_AttackProperty_01_Talent_02`):
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/BurniceAbility/Burnice_Talent_01.json#L59-L73
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/BurniceAbility/Burnice_UniqueSkill.json#L406-L452
   ...customDmg(
     'm6_additional_afterburn_dmg',
     { ...baseTag, skillType1: 'assistSkill' },
     cmpGE(
       char.mindscape,
       6,
-      statScaledBaseDmg(own.final.atk, dm.m6.special_afterburn_dmg)
+      statScaledBaseDmg(
+        own.final.atk,
+        sum(
+          hitDmgPart('base', dm.m6.special_afterburn_dmg),
+          hitDmgPart('m1Bonus', dm.m1.afterburn_dmg)
+        )
+      )
     ),
     undefined,
+    core_afterburn_dmg_,
     m6_fire_resIgn_
   ),
 
@@ -221,10 +252,15 @@ const sheet = register(
   abloomSource({
     name: 'exSpecialAbloomDmg',
     owner: key,
-    active: abloom.ifOn(1),
+    active: abloom.ifOn(enhancedKit),
     shares: abloomShares,
   }),
-  listAbloomShares('exSpecial', abloomShares, (share) => abloom.ifOn(share)),
+  listAbloomShares(
+    'exSpecial',
+    abloomShares,
+    (share) => abloom.ifOn(share),
+    cmpGE(enhancedKit, 1, 'infer', '')
+  ),
   registerBuff(
     'core_afterburn_dmg_',
     core_afterburn_dmg_,
@@ -292,16 +328,28 @@ const sheet = register(
       cmpGE(char.mindscape, 4, dm.m4.exSpecial_assist_crit_)
     )
   ),
+  // The enemy's `OnBuffDamageBeingHit` checks for Burn, not for its attacker, so
+  // it covers the squad. `OnBeingHit` lists only Burnice's own direct hits:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/BurniceAbility/Burnice_Talent_04.json#L112-L152
+  // Whether a Fire Abloom or Luminize counts as Burn isn't verified (#406, #449).
+  // Burnice's own Abloom keeps the ignore, and teammates get it on Burn alone,
+  // which only Fire Agents deal.
   registerBuff(
     'm6_burn_fire_resIgn_',
-    ownBuff.combat.resIgn_.fire.addWithDmgType(
+    teamBuff.combat.resIgn_.fire.addWithDmgType('anomaly', m6_resIgn),
+    undefined,
+    undefined,
+    false
+  ),
+  namedEntries(
+    'm6_burn_fire_resIgn_',
+    ownBuff.combat.resIgn_.fire.addWithDmgType('anomaly', m6_resIgn),
+    notOwnBuff.combat.resIgn_.fire.addWithDmgType(
       'anomaly',
-      cmpGE(
-        char.mindscape,
-        6,
-        exSpecial_active.ifOn(
-          dm.m6.exSpecial_specialAfterburn_burn_fire_resIgn_
-        )
+      cmpEq(
+        target.char.attribute,
+        'fire',
+        cmpNE(tagVal('damageType2'), 'abloom', m6_resIgn)
       )
     )
   ),

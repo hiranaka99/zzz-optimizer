@@ -30,7 +30,7 @@ import {
   dmgDazeAndAnomOverride,
   enhancedAttackGate,
   entriesForChar,
-  gainedDmgTypeOverride,
+  gainedTypeOverride,
   getBaseTag,
   registerAllDmgDazeAndAnom,
 } from '../util'
@@ -65,22 +65,22 @@ const sheet = register(
     ),
     // Both also count as Dash Attacks from Potential Lv. 1.
     // Same file, 270-274 and 1177-1181.
-    gainedDmgTypeOverride(
+    gainedTypeOverride(
       dm,
       'basic',
       'BasicAttackDancingBlades',
       5,
       { ...baseTag, damageType1: 'basic' },
-      'dash',
+      { damageType2: 'dash' },
       cmpGE(char.potential, 1, 1)
     ),
-    gainedDmgTypeOverride(
+    gainedTypeOverride(
       dm,
       'special',
       'EXSpecialAttackAerialSweepClearout',
       0,
       { ...baseTag, damageType1: 'exSpecial' },
-      'dash',
+      { damageType2: 'dash' },
       cmpGE(char.potential, 1, 1)
     )
   ),

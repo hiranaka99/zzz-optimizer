@@ -108,7 +108,9 @@ describe('Promeia — squad Abloom bonus from initial Anomaly Mastery', () => {
         ...(owner === key ? ['promeiaM6AbloomDmg'] : []),
       ]
       const mates: SquadMember[] = [
-        ...(owner === key ? [] : [{ key: owner, mindscape: 6, conds }]),
+        ...(owner === key
+          ? []
+          : [{ key: owner, mindscape: 6, potential: 1, conds }]),
         { key: 'Piper' },
       ]
       const [low, high] = [148, 250].map((anomMas) =>

@@ -28,6 +28,7 @@ import {
   allMindscapeSheetElementKeys,
   allTalentSheetElementKey,
 } from './consts'
+import { withoutEnhancedAbilities } from './sheetDocuments'
 import { injectAllAbilityFieldsIntoSkillDocuments } from './skillDocuments'
 
 const nonSkillSheetKeys = allTalentSheetElementKey.filter(
@@ -161,11 +162,15 @@ export function CharMechanicsGroupedDisplay({
   const calc = useZzzCalcContext()
   const { abilityFieldsBySkill } = useCharCatalogRows(charKey, calc)
 
+  const enhanced = (calc?.compute(own.char.potential).val ?? 0) >= 1
   const skillSections = useMemo(
     () =>
       allSkillKeys
         .map((skill) => {
-          const staticDocs = charSheets[charKey]![skill]?.documents ?? []
+          const allDocs = charSheets[charKey]![skill]?.documents ?? []
+          const staticDocs = enhanced
+            ? allDocs
+            : withoutEnhancedAbilities(allDocs)
           const documents = injectAllAbilityFieldsIntoSkillDocuments(
             staticDocs,
             skill,
@@ -174,7 +179,7 @@ export function CharMechanicsGroupedDisplay({
           return { skill, documents }
         })
         .filter(({ documents }) => documents.length > 0),
-    [abilityFieldsBySkill, charKey]
+    [abilityFieldsBySkill, charKey, enhanced]
   )
 
   const mindscape = calc?.compute(own.char.mindscape).val ?? 0

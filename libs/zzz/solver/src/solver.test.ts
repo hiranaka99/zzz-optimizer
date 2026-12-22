@@ -2623,6 +2623,7 @@ test.each([
               promotion: 5,
               core: 6,
               mindscape: 6,
+              potential: 1,
             }),
             ...(member === key
               ? [

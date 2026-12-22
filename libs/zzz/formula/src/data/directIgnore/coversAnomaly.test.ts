@@ -48,13 +48,25 @@ testSharedIgnores([
     listed: ['Burnice', 'm6_burn_fire_resIgn_', 0.25],
     squad: (on) => [
       { key: 'Burnice', mindscape: 6, conds: { exSpecial_active: +on } },
+      { key: 'Soldier11' },
+      phoenix,
+      {
+        key: 'Remielle',
+        conds: { voidflareContributor: characterId('Burnice') },
+      },
     ],
     direct: [
       ['Burnice', 'm6_additional_afterburn_dmg', resGain(0.25, fireRes)],
+      ['Soldier11', 'standardDmgInst', 1],
     ],
     anomaly: [
       ['Burnice', 'anomalyDmgInst', resGain(0.25, fireRes)], // Burn
       ['Burnice', 'disorderDmgInst_fire', 1],
+      ['Soldier11', 'anomalyDmgInst', resGain(0.25, fireRes)],
+      ['Soldier11', 'disorderDmgInst_fire', 1],
+      // Not Burn, or not verified to be (#406, #449)
+      ['Soldier11', 'ultAbloomDmg', 1],
+      ['Remielle', 'ult_luminize_dmg', 1],
     ],
   },
   {
