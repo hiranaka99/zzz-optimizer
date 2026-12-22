@@ -11,26 +11,26 @@ export const buffs = {
       name: 'core_sheerForce',
     },
   },
-  ability_dmgInc_: {
+  ability_common_dmg_: {
     sheet: 'PanYinhu',
-    name: 'ability_dmgInc_',
+    name: 'ability_common_dmg_',
     tag: {
       et: 'display',
-      qt: 'common',
-      q: 'dmgInc_',
+      qt: 'combat',
+      q: 'common_dmg_',
       sheet: 'PanYinhu',
-      name: 'ability_dmgInc_',
+      name: 'ability_common_dmg_',
     },
   },
-  m1_dmgInc_: {
+  m1_common_dmg_: {
     sheet: 'PanYinhu',
-    name: 'm1_dmgInc_',
+    name: 'm1_common_dmg_',
     tag: {
       et: 'display',
-      qt: 'common',
-      q: 'dmgInc_',
+      qt: 'combat',
+      q: 'common_dmg_',
       sheet: 'PanYinhu',
-      name: 'm1_dmgInc_',
+      name: 'm1_common_dmg_',
     },
   },
 } as const
