@@ -70,9 +70,11 @@ export const vortexTiming = [
       )
     )
   ),
-  // Only Aria provides this stat. Resolve it to zero on every other member
-  // before taking the squad maximum, including when her sheet is unloaded.
-  vortexExtension.ether.add(corruptionExtension.sum),
+  // The stat names Aria's sheet, so any member can read it once that sheet is
+  // loaded, even in a squad without her. Take it from Aria only.
+  vortexExtension.ether.add(
+    cmpEq(own.char.key, 'Aria', corruptionExtension.sum)
+  ),
   // Promeia_MathSkill.json L201 targets group Frost (37 and 1037).
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/BuffGroupTemplateTb.json
   vortexExtension.ice.add(
