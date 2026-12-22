@@ -50,6 +50,17 @@ const sheet = registerWengine(
   ),
 
   // Conditional buffs
+  // Covers Attribute Anomaly and Abloom, which deals Attribute Anomaly DMG (3.4
+  // tooltips_gen.json:385–388), but not Disorder. It needs an `AbnormalDamage`
+  // hit:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Weapon_Ability_14158.json#L43-L63
+  // The game lists that and Disorder as separate cases, and Disorder has its own
+  // hit kind, `DisorderDamage`:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Promeia_MathSkill.json#L73-L87
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/ActivityBattleAbility_SwitchTeamBattleActivity_Buff_S2_1_Lv3.json#L27-L33
+  // Not fully settled: the filter's group list does name Disorder. This has no
+  // effect today, because only Remielle can trigger Refringe and she deals no
+  // Disorder DMG.
   registerBuff(
     'cond_anomaly_buff_',
     ownBuff.combat.buff_.addWithDmgType(
