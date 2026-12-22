@@ -21,8 +21,12 @@ export function expectEnhancedFlatDmg(
   hits: string[],
   conds?: Record<string, number>
 ) {
-  // Remove DEF and CRIT to measure the flat DMG contribution directly.
-  const stats = [ownBuff.combat.defIgn_.add(1)]
+  // Remove DEF, the 10% Fire RES and CRIT to measure the flat DMG contribution
+  // directly.
+  const stats = [
+    ownBuff.combat.defIgn_.add(1),
+    ownBuff.combat.resIgn_.fire.add(0.1),
+  ]
   const buffed = [...stats, ownBuff.combat.flat_dmg.add(100)]
   const locked = squad([{ key, conds, stats: buffed }], [], 'nonCrit')
   const inactive =

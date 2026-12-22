@@ -27,8 +27,11 @@ import {
 } from '../../util'
 import { abloomSource, listAbloomShares } from '../abloomSource'
 import {
+  anomalyMultipliers,
   dmgDazeAndAnomOverride,
+  enhancedAttackGate,
   entriesForChar,
+  gainedDmgTypeOverride,
   getBaseTag,
   registerAllDmgDazeAndAnom,
 } from '../util'
@@ -42,12 +45,16 @@ const { exSpecial_active, additional_burn, abloom } = allBoolConditionals(key)
 const { thermal_penetration } = allNumConditionals(key, true, 0, dm.m2.stacks)
 
 // EX Special Attack: Intense Heat Tossing Method (3.4 char_Burnice_gen.json).
+// The text rounds the Physical share to 40%. In game every attribute deals the
+// same 300% ATK Anomaly DMG, which the other shares match exactly:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/AbilityConfigTemplateTb.json#L6425-L6443
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Burnice_UpGrade_YuJin.json#L158-L333
 // The game also has a Wind share, which isn't modelled yet (#405).
 const abloomShares = {
   ether: percent(4.8),
   electric: percent(2.4),
   fire: percent(6),
-  physical: percent(0.4),
+  physical: percent(3 / anomalyMultipliers.physical),
   ice: percent(0.6),
 }
 
@@ -102,34 +109,26 @@ const sheet = register(
     ),
     // Dodge Fluttering Steps is partially physical
     // Per-hit buffs
-    dmgDazeAndAnomOverride(
+    // Also counts as Assist Attack DMG from Potential Lv. 1 (HakushinData
+    // c89ce79, character/1171.json:265-272)
+    gainedDmgTypeOverride(
       dm,
       'basic',
       'BasicAttackMixedFlameBlend',
       0,
-      {
-        ...baseTag,
-        damageType1: 'basic',
-        skillType1: 'basicSkill',
-        skillType2: 'assistSkill',
-      },
-      'atk',
-      undefined,
+      { ...baseTag, damageType1: 'basic' },
+      'assistSkill',
+      cmpGE(char.potential, 1, 1),
       ability_fire_anomBuildup_
     ),
-    dmgDazeAndAnomOverride(
+    gainedDmgTypeOverride(
       dm,
       'basic',
       'BasicAttackMixedFlameBlend',
       1,
-      {
-        ...baseTag,
-        damageType1: 'basic',
-        skillType1: 'basicSkill',
-        skillType2: 'assistSkill',
-      },
-      'atk',
-      undefined,
+      { ...baseTag, damageType1: 'basic' },
+      'assistSkill',
+      cmpGE(char.potential, 1, 1),
       ability_fire_anomBuildup_
     ),
     dmgDazeAndAnomOverride(
@@ -173,6 +172,19 @@ const sheet = register(
       undefined,
       ability_fire_anomBuildup_,
       m6_fire_resIgn_
+    ),
+    // Enhanced-only hit (HakushinData c89ce79, character/1171.json:842-845 and
+    // 1192-1247). Fire Kindling lists all four of its attack properties:
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/BurniceAbility/Burnice_MathSkill.json#L52-L55
+    dmgDazeAndAnomOverride(
+      dm,
+      'special',
+      'EXSpecialAttackIntenseHeatTossingMethod',
+      0,
+      { ...baseTag, damageType1: 'exSpecial' },
+      'atk',
+      ...enhancedAttackGate(),
+      ability_fire_anomBuildup_
     )
   ),
 
@@ -221,10 +233,15 @@ const sheet = register(
   abloomSource({
     name: 'exSpecialAbloomDmg',
     owner: key,
-    active: abloom.ifOn(1),
+    active: cmpGE(char.potential, 1, abloom.ifOn(1)),
     shares: abloomShares,
   }),
-  listAbloomShares('exSpecial', abloomShares, (share) => abloom.ifOn(share)),
+  listAbloomShares(
+    'exSpecial',
+    abloomShares,
+    (share) => abloom.ifOn(share),
+    cmpGE(char.potential, 1, 'infer', '')
+  ),
   registerBuff(
     'core_afterburn_dmg_',
     core_afterburn_dmg_,

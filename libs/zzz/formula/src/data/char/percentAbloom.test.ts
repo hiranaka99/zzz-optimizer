@@ -25,10 +25,16 @@ type Owner = keyof typeof hits
 const owners = Object.keys(hits) as Owner[]
 const isOwner = (key: CharacterKey): key is Owner => key in hits
 
+// Burnice's needs Potential Lv. 1. The others don't change with it
 const withAbloom = (
   key: Owner,
   build: Omit<SquadMember, 'key'> = {}
-): SquadMember => ({ key, ...build, conds: { ...build.conds, abloom: 1 } })
+): SquadMember => ({
+  key,
+  potential: 1,
+  ...build,
+  conds: { ...build.conds, abloom: 1 },
+})
 
 const id = (key: CharacterKey) => Number(allStats.char[key].id)
 
@@ -46,7 +52,8 @@ const attributes = ['Vivian', 'Grace', 'Burnice', 'Piper', 'Miyabi'] as const
 
 describe('Vivian’s, Burnice’s and Grace’s Abloom', () => {
   // Recorded from the combined hit at commit 7bbb8a10d, before the split, with
-  // one source on: Lv60, skills 11, Core F, no gear, 953 DEF, 10% Fire RES
+  // one source on: Lv60, skills 11, Core F, no gear, 953 DEF, 10% Fire RES.
+  // Burnice's Physical share was the rounded 40% then
   it.each([
     [
       'Burnice',
@@ -55,7 +62,7 @@ describe('Vivian’s, Burnice’s and Grace’s Abloom', () => {
         Vivian: 3173.9823482475563,
         Grace: 2612.7629351436744,
         Burnice: 2542.969817021179,
-        Piper: 2320.049736811045,
+        Piper: (2320.049736811045 / 0.4) * (3 / 7.13),
         Miyabi: 5715.8580423949625,
       },
     ],
@@ -133,7 +140,10 @@ describe('Which squad members list the hits', () => {
         const mates = attributes
           .filter((mate) => mate !== owner)
           .map((mate) => (isOwner(mate) ? withAbloom(mate) : { key: mate }))
-        const dmg = squad([{ key: owner, conds: { abloom: 0 } }, ...mates])
+        const dmg = squad([
+          { key: owner, potential: 1, conds: { abloom: 0 } },
+          ...mates,
+        ])
         expect(() => dmg(key, hits[owner])).toThrow('Missing Optimize target')
       }
   })
@@ -160,8 +170,8 @@ describe('Next to another Abloom source', () => {
   ] as const)('%s’s and %s’s hits don’t change each other', (first, second) => {
     const damage = (a: number, b: number) =>
       squad([
-        { key: first, mindscape: 2, conds: { abloom: a } },
-        { key: second, mindscape: 2, conds: { abloom: b } },
+        { key: first, mindscape: 2, potential: 1, conds: { abloom: a } },
+        { key: second, mindscape: 2, potential: 1, conds: { abloom: b } },
         { key: 'Piper' },
         { key: 'Miyabi' },
       ])
@@ -264,7 +274,7 @@ describe('Vivian’s Mindscape 2 and Potential', () => {
     squad(
       [
         { key: 'Vivian', ...build, conds: { abloom: on } },
-        { key: mate, conds: conds[mate] ?? { abloom: 1 } },
+        { key: mate, potential: 1, conds: conds[mate] ?? { abloom: 1 } },
         { key: 'Piper' },
       ],
       'nonCrit',

@@ -64,6 +64,8 @@ function sheetText(key: CharacterKey, on: number) {
         promotion: 5,
         core: 6,
         mindscape: 2,
+        // Burnice's Abloom needs Potential Lv. 1
+        potential: 1,
       })
     ),
     own.common.critMode.add('avg'),
@@ -113,7 +115,7 @@ it.each([
   [
     'Burnice',
     'Burnice: Intense Heat Tossing Method Abloom DMG',
-    ['480%', '240%', '600%', '40%', '60%'],
+    ['480%', '240%', '600%', '42.1%', '60%'],
   ],
   [
     'Grace',

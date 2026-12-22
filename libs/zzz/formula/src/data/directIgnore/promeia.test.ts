@@ -112,6 +112,7 @@ testSharedIgnores([
         {
           key: owner,
           mindscape: ownerMindscape,
+          potential: 1,
           conds: Object.fromEntries(
             Object.keys(hits).map((setting) => [setting, 1])
           ),

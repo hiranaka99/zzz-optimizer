@@ -6,6 +6,7 @@ import {
   lookup,
   type NumNode,
   prod,
+  type StrNode,
   tag,
 } from '@genshin-optimizer/pando/engine'
 import {
@@ -157,18 +158,22 @@ export function abloomSource(source: AbloomSource): TagMapNodeEntries {
   ]
 }
 
-/** Lists a value the Abloom hits already use, without applying it again */
+/**
+ * Lists a value the Abloom hits already use, without applying it again
+ * @param cond Hides the value while it is ''
+ */
 export function listAbloom(
   name: string,
   stat: 'anom_mv_mult_' | 'anom_crit_dmg_' | 'defIgn_' | 'resIgn_',
   value: NumNode,
-  attribute?: AttributeAnomalyKey
+  attribute?: AttributeAnomalyKey,
+  cond?: StrNode
 ): TagMapNodeEntries {
   const buff = teamBuff.combat[stat]
   return registerBuff(
     name,
     (attribute ? buff[attribute] : buff).addWithDmgType('abloom', value),
-    undefined,
+    cond,
     undefined,
     false
   )
@@ -178,14 +183,16 @@ export function listAbloom(
 export function listAbloomShares(
   prefix: string,
   shares: AbloomShares,
-  ifActive: (share: NumNode) => NumNode
+  ifActive: (share: NumNode) => NumNode,
+  cond?: StrNode
 ): TagMapNodeEntries {
   return Object.entries(shares).flatMap(([attribute, share]) =>
     listAbloom(
       `${prefix}_${attribute}_anom_mv_mult_`,
       'anom_mv_mult_',
       ifActive(share),
-      attribute as AttributeAnomalyKey
+      attribute as AttributeAnomalyKey,
+      cond
     )
   )
 }

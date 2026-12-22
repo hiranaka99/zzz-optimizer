@@ -21,6 +21,8 @@ import { skillAbilityTextDocument } from './sheetDocuments'
 type AddlDocuments = {
   /** Hits with a generated name whose description belongs to the parent skill. */
   headerOnlyAbilities?: readonly string[]
+  /** Abilities to hide until Potential Lv. 1, which adds them. */
+  enhancedOnlyAbilities?: readonly string[]
   perSkillAbility?: Partial<
     Record<SkillKey, Partial<Record<string, Document[]>>>
   >
@@ -107,7 +109,7 @@ export function abloomDmgDocument(
 function createSkillsSheets(
   charKey: CharacterKey,
   dm: Record<SkillKey, object>,
-  { perSkillAbility, headerOnlyAbilities }: AddlDocuments
+  { perSkillAbility, headerOnlyAbilities, enhancedOnlyAbilities }: AddlDocuments
 ) {
   const [chg, _ch] = trans('char', charKey)
   return objKeyMap(
@@ -118,6 +120,7 @@ function createSkillsSheets(
       documents: Object.keys(dm[skill]).flatMap((ability): Document[] => [
         skillAbilityTextDocument({
           abilityKey: ability,
+          enhancedOnly: enhancedOnlyAbilities?.includes(ability),
           header: {
             icon: <ImgIcon src={commonDefIcon(`${skill}Flat`)} size={1.5} />,
             text: chg(`${skill}.${ability}.name`),
