@@ -17,16 +17,7 @@ export type HitRow = { label: string; terms: HitTerm[] }
  * in-game row. #522 and #523 migrate them, which empties this list and removes
  * `rawSkillRows` with it.
  */
-export const rawSkillRowAgents: ReadonlySet<CharacterKey> = new Set([
-  // #522
-  'AstraYao',
-  'Billy',
-  'Cissia',
-  'Corin',
-  'Ellen',
-  'Grace',
-  'Kafka',
-])
+export const rawSkillRowAgents: ReadonlySet<CharacterKey> = new Set([])
 
 // A skill's DMG (1001) or Daze (1002) Multiplier, e.g. `{Skill:1311006, Prop:1001} * 4`.
 const hitMultiplier = /\{\s*Skill:\s*\d+\s*,\s*Prop:\s*100[12]\s*\}/

@@ -71,15 +71,43 @@
           "StunRatio": 0.484,
           "StunRatioGrowth": 0.022,
           "AttributeInfliction": 17.59
-        }
-      ],
-      "BasicAttackChorus": [
+        },
         {
           "DamagePercentage": 0.55,
           "DamagePercentageGrowth": 0.05,
           "StunRatio": 0.484,
           "StunRatioGrowth": 0.022,
           "AttributeInfliction": 17.59
+        },
+        {
+          "DamagePercentage": 1.1,
+          "DamagePercentageGrowth": 0.1,
+          "StunRatio": 0.968,
+          "StunRatioGrowth": 0.044,
+          "AttributeInfliction": 35.18
+        },
+        {
+          "DamagePercentage": 0.55,
+          "DamagePercentageGrowth": 0.05,
+          "StunRatio": 0.484,
+          "StunRatioGrowth": 0.022,
+          "AttributeInfliction": 17.59
+        },
+        {
+          "DamagePercentage": 1.1,
+          "DamagePercentageGrowth": 0.1,
+          "StunRatio": 0.968,
+          "StunRatioGrowth": 0.044,
+          "AttributeInfliction": 35.18
+        }
+      ],
+      "BasicAttackChorus": [
+        {
+          "DamagePercentage": 2.2,
+          "DamagePercentageGrowth": 0.2,
+          "StunRatio": 1.936,
+          "StunRatioGrowth": 0.088,
+          "AttributeInfliction": 70.36
         }
       ],
       "BasicAttackFinale": [
@@ -121,6 +149,13 @@
           "StunRatio": 0.484,
           "StunRatioGrowth": 0.022,
           "AttributeInfliction": 17.59
+        },
+        {
+          "DamagePercentage": 2.2,
+          "DamagePercentageGrowth": 0.2,
+          "StunRatio": 1.936,
+          "StunRatioGrowth": 0.088,
+          "AttributeInfliction": 70.36
         }
       ],
       "IdyllicCadenza": [],
@@ -133,11 +168,11 @@
           "AttributeInfliction": 29.77
         },
         {
-          "DamagePercentage": 0.24,
-          "DamagePercentageGrowth": 0.022,
+          "DamagePercentage": 0.72,
+          "DamagePercentageGrowth": 0.066,
           "StunRatio": 0,
           "StunRatioGrowth": 0,
-          "AttributeInfliction": 10.32
+          "AttributeInfliction": 30.96
         }
       ]
     },

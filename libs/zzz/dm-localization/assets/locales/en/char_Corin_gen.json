@@ -48,8 +48,7 @@
         "3": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "1 "
+        " "
       ]
     }
   },
@@ -120,8 +119,7 @@
         "3": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "1 "
+        " "
       ]
     },
     "DefensiveAssistPPleaseAllowMe": {

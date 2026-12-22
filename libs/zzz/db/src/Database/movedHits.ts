@@ -14,6 +14,12 @@ type MovedHits = Partial<
  * current rows or change it after its release.
  */
 export const movedHits: MovedHits = {
+  Billy: { BasicAttackFullFirepower: { 4: 5 } },
+  Cissia: { EXSpecialAttackVenomousBite: { 1: 0 } },
+  Corin: {
+    DodgeCounterNope: { 1: 0 },
+    QuickAssistEmergencyMeasures: { 1: 0 },
+  },
   Lycaon: {
     SpecialAttackTimeToHunt: { 1: 0, 2: 1 },
     EXSpecialAttackThrillOfTheHunt: { 1: 0, 2: 1 },
