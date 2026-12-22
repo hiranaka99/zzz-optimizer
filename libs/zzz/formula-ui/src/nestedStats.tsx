@@ -15,8 +15,9 @@ const cappedStats: ReadonlySet<string> = new Set([
   'anom_cappedCrit_',
 ])
 
-/** Whether `tag` is a squad member's stat, which can be opened. */
-export function isMemberStat({ et, qt, q }: Tag): boolean {
+/** Whether `tag` is a stat of a squad member or the enemy that can be opened. */
+export function isOpenableStat({ et, qt, q }: Tag): boolean {
+  if (q && et === 'enemy') return qt === 'common'
   if (!q || !qt || (et !== 'own' && et !== 'target')) return false
   return stages.has(qt) || (qt === 'common' && cappedStats.has(q))
 }
@@ -33,7 +34,7 @@ const formatOf = (tag: Tag) => {
 
 export const nestedStats: NestedStats = {
   describe: (tag) =>
-    isMemberStat(tag as Tag)
+    isOpenableStat(tag as Tag)
       ? {
           name: <StatStageName tag={tag as Tag} />,
           format: formatOf(tag as Tag),

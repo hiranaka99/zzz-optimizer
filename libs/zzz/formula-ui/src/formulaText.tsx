@@ -20,7 +20,7 @@ import {
   formulaValueString,
   isMultiplierQ,
 } from './formulaValueKind'
-import { isMemberStat } from './nestedStats'
+import { isOpenableStat } from './nestedStats'
 import { enemyStatLabel, isHitDmgBaseQ, tagQualifierLabel } from './tagLabel'
 
 type Output = CalcMeta<Tag, never>
@@ -196,12 +196,13 @@ function format(
     factorRows: [...factorRows],
     stats: [...stats],
   }
-  if (usedTag && isMemberStat(data.meta.tag!))
-    result.stat = {
-      name,
-      tag: data.meta.tag!,
-      format: (value) => formulaValueString(value, valueKind),
-    }
+  const stat: FormulaStat = {
+    name,
+    tag: data.meta.tag!,
+    format: (value) => formulaValueString(value, valueKind),
+  }
+  if (usedTag && isOpenableStat(data.meta.tag!)) result.stat = stat
+  else if (isUnnamedEnemyMult(data)) result.stats = [...stats, stat]
   cache.set(data, result)
   return result
 }
@@ -218,6 +219,21 @@ function isFactorRow(data: CalcResult<number, Output>): boolean {
   const { qt, q } = data.meta.tag!
   if (qt === 'dmg') return isMultiplierQ(q!)
   return qt === 'formula' && isHitDmgBaseQ(q!)
+}
+
+/**
+ * Whether `data` is a Stun DMG Multiplier that shows the parts of the enemy's
+ * own multiplier, e.g. `1.500 + 0.350`, but not its name. The calculator leaves
+ * the name out once that has several sources and nothing is added to it. The
+ * enemy value then has no text to open, so the hit's multiplier opens instead.
+ */
+function isUnnamedEnemyMult(data: CalcResult<number, Output>): boolean {
+  const { qt, q } = nameTag(data) ? data.meta.tag! : {}
+  return (
+    qt === 'dmg' &&
+    q === 'stunned_mult_' &&
+    !data.meta.ops.some((op) => nameTag(op)?.et === 'enemy')
+  )
 }
 
 function FormulaName({ tag }: { tag: Tag }) {

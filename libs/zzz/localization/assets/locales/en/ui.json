@@ -9,6 +9,8 @@
     "base": "Base stat",
     "discStats": "Drive Disc stats",
     "anomaly": "Attribute Anomaly",
+    "enemySettings": "Enemy settings",
+    "default": "Default value",
     "other": "Other source"
   },
   "statStages": {

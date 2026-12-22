@@ -4,8 +4,8 @@ import type { Tag } from '@genshin-optimizer/zzz/formula'
 import { flatAndPercentStats, isMember } from '@genshin-optimizer/zzz/formula'
 import { useContext } from 'react'
 import { useTranslation } from 'react-i18next'
-import { tagQualifierLabel } from '../tagLabel'
-import { TeammateName } from './StatSourceName'
+import { enemyStatLabel, tagQualifierLabel } from '../tagLabel'
+import { MemberName } from './StatSourceName'
 
 const percentStats: ReadonlySet<string> = new Set(
   flatAndPercentStats.map((q) => `${q}_`)
@@ -41,6 +41,8 @@ export function StatStageName({
 }) {
   const { t } = useTranslation('ui')
   const { src } = useContext(TagContext)
+  if (tag.et === 'enemy')
+    return enemyStatLabel({ ...tag, attribute: undefined })
   const member = tag.et === 'target' ? tag.dst : tag.src
   const stat = statLabel(tag)
   function name() {
@@ -69,7 +71,7 @@ export function StatStageName({
     <>
       {name()}
       {member && isMember(member) && member !== src && (
-        <TeammateName member={member} />
+        <MemberName member={member} />
       )}
     </>
   )
