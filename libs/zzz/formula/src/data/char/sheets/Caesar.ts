@@ -112,8 +112,9 @@ const sheet = register(
     )
   ),
   registerBuff(
-    'ability_dmgInc_',
-    enemyDebuff.common.dmgInc_.add(
+    'ability_common_dmg_',
+    // A debuff on the enemy, but the game adds it to the DMG Bonus of each hit
+    teamBuff.combat.common_dmg_.add(
       cmpGE(
         sum(
           can_defensive_assist.ifOn(1, 0),

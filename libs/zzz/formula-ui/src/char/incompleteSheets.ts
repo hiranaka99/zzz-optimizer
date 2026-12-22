@@ -32,7 +32,6 @@ export const incompleteCharSheets: Partial<
     note: "The Mindscape 4 extra DMG on Attack agents' Quick Assists is unverified.",
     issues: [],
   },
-  Caesar: { note: counterAssistMissing, issues: [12] },
   Dialyn: {
     note: "The previous squad member's ATK or Sheer Force is a manual input, not read from the squad.",
     issues: [],
