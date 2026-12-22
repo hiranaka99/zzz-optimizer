@@ -26,8 +26,9 @@ function abilities(charKey: CharacterKey): Record<string, Ability> {
 
 // Rows from 3.4 HakushinData c89ce79, character/<id>.json.
 it.each<[CharacterKey, string, string[]]>([
-  // #522 adds the Maximum hit.
-  ['AstraYao', 'Special Attack: "Windchimes & Oaths"', ['Minimum']],
+  ['AstraYao', 'Special Attack: "Windchimes & Oaths"', ['Minimum', 'Maximum']],
+  // The game leaves this row unnamed, though it divides the skill by 29.
+  ['Grace', 'Special Attack: Obstruction Removal - Cycle', ['Per throw']],
   [
     'Norma',
     'EX Special Attack: En-Nah Barrage',

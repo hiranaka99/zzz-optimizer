@@ -71,19 +71,18 @@ const sheet = register(
       m6_capriccio_crit_
     ),
     // Attacks with tremolo get buffs from M6
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackInterlude',
-      0,
-      {
-        ...baseTag,
-        damageType1: 'basic',
-      },
-      'atk',
-      undefined,
-      m6_mv_mult,
-      m6_crit_
+    ...[0, 1, 2, 3, 4].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackInterlude',
+        hit,
+        { ...baseTag, damageType1: 'basic' },
+        'atk',
+        undefined,
+        m6_mv_mult,
+        m6_crit_
+      )
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -107,16 +106,18 @@ const sheet = register(
       m6_mv_mult,
       m6_crit_
     ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'special',
-      'SpecialAttackWindchimesOaths',
-      0,
-      { ...baseTag, damageType1: 'special' },
-      'atk',
-      undefined,
-      m6_mv_mult,
-      m6_crit_
+    ...[0, 1].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'special',
+        'SpecialAttackWindchimesOaths',
+        hit,
+        { ...baseTag, damageType1: 'special' },
+        'atk',
+        undefined,
+        m6_mv_mult,
+        m6_crit_
+      )
     ),
     // Buffs from M6 and Ex Special type
     dmgDazeAndAnomOverride(

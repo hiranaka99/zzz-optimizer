@@ -18,14 +18,6 @@ export type HitRow = { label: string; terms: HitTerm[] }
  * `rawSkillRows` with it.
  */
 export const rawSkillRowAgents: ReadonlySet<CharacterKey> = new Set([
-  // #522
-  'AstraYao',
-  'Billy',
-  'Cissia',
-  'Corin',
-  'Ellen',
-  'Grace',
-  'Kafka',
   // #523
   'Lycaon',
   'Manato',

@@ -33,3 +33,34 @@ it.each(Object.entries(savedHits))(
     expect(refs.filter((_, i) => !frames[i].ref)).toEqual([])
   }
 )
+
+// Targets whose raw skill is on another row in version 6, with the new row
+it.each([
+  ['Billy', 'BasicAttackFullFirepower_4', 'BasicAttackFullFirepower_5'], // Finishing Shot
+  ['Cissia', 'EXSpecialAttackVenomousBite_1', 'EXSpecialAttackVenomousBite_0'],
+  ['Corin', 'DodgeCounterNope_1', 'DodgeCounterNope_0'],
+  ['Corin', 'QuickAssistEmergencyMeasures_1', 'QuickAssistEmergencyMeasures_0'],
+  // The ones that stay on their row
+  ['Billy', 'BasicAttackFullFirepower_2', 'BasicAttackFullFirepower_2'],
+  ['Cissia', 'EXSpecialAttackVenomousBite_0', 'EXSpecialAttackVenomousBite_0'],
+  ['Ellen', 'BasicAttackIcyBlade_1', 'BasicAttackIcyBlade_1'],
+  [
+    'Kafka',
+    'EXSpecialAttackNocturneHuntRecitative_1',
+    'EXSpecialAttackNocturneHuntRecitative_1',
+  ],
+])('loads the %s target %s of DB version 5 as %s', (sheet, from, to) => {
+  const storage = createTestSandboxStorage()
+  storage.setDBVersion(5)
+  storage.set(`zzz_team_${sheet}`, {
+    teammates: [{ characterKey: sheet }],
+    frames: [{ ref: { sheet, name: from, dim: 'dazeBuildup' } }],
+  })
+  const database = new ZzzDatabase(1, storage)
+  database.enableFormulaValidation(validation)
+  expect(database.teams.get(sheet as 'Anby')!.frames[0].ref).toEqual({
+    sheet,
+    name: to,
+    dim: 'dazeBuildup',
+  })
+})

@@ -13,4 +13,11 @@ type MovedHits = Partial<
  * This is a record of the past: write literals, and never derive it from the
  * current rows or change it after its release.
  */
-export const movedHits: MovedHits = {}
+export const movedHits: MovedHits = {
+  Billy: { BasicAttackFullFirepower: { 4: 5 } },
+  Cissia: { EXSpecialAttackVenomousBite: { 1: 0 } },
+  Corin: {
+    DodgeCounterNope: { 1: 0 },
+    QuickAssistEmergencyMeasures: { 1: 0 },
+  },
+}

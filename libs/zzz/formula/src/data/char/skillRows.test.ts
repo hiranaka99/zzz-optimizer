@@ -51,6 +51,184 @@ it.each<
   ]
 >([
   [
+    'AstraYao',
+    'BasicAttackInterlude',
+    'five hits, the 3rd and 5th twice (1311005 * 2)',
+    {
+      lv1: [
+        [0.55, 0.484, 0.1759],
+        [0.55, 0.484, 0.1759],
+        [1.1, 0.968, 0.3518],
+        [0.55, 0.484, 0.1759],
+        [1.1, 0.968, 0.3518],
+      ],
+      lv12: [
+        [1.1, 0.726, 0.1759],
+        [1.1, 0.726, 0.1759],
+        [2.2, 1.452, 0.3518],
+        [1.1, 0.726, 0.1759],
+        [2.2, 1.452, 0.3518],
+      ],
+    },
+  ],
+  [
+    'AstraYao',
+    'BasicAttackChorus',
+    'four Tremolos (1311005 * 4)',
+    { lv1: [[2.2, 1.936, 0.7036]], lv12: [[4.4, 2.904, 0.7036]] },
+  ],
+  [
+    'AstraYao',
+    'SpecialAttackWindchimesOaths',
+    'one and four Tremolos (1311006 * 4)',
+    {
+      lv1: [
+        [0.55, 0.484, 0.1759],
+        [2.2, 1.936, 0.7036],
+      ],
+      lv12: [
+        [1.1, 0.726, 0.1759],
+        [4.4, 2.904, 0.7036],
+      ],
+    },
+  ],
+  [
+    'AstraYao',
+    'Chord',
+    'one Tremolo and three Tone Clusters (1311009 * 3)',
+    {
+      lv1: [
+        [0.46, 0, 0.2977],
+        [0.72, 0, 0.3096],
+      ],
+      lv12: [
+        [0.922, 0, 0.2977],
+        [1.446, 0, 0.3096],
+      ],
+    },
+  ],
+  [
+    'Billy',
+    'BasicAttackFullFirepower',
+    'Crouching Fire and Rolling Shot (1081004) and the Finishing Shot apart',
+    {
+      // Core Passive: +50% DMG on the shots fired from Crouching Shot
+      lv1: [
+        [0.68, 0.544, 0.5439],
+        [0.076, 0.061, 0.0604],
+        [0.618 * 1.5, 0.547, 0.2903],
+        [0.127 * 1.5, 0.089, 0.0889],
+        [0.618 * 1.5, 0.547, 0.2903],
+        [0.495, 0.552, 0.8079],
+      ],
+      lv12: [
+        [1.362, 0.819, 0.5439],
+        [0.153, 0.094, 0.0604],
+        [1.245 * 1.5, 0.822, 0.2903],
+        [0.259 * 1.5, 0.144, 0.0889],
+        [1.245 * 1.5, 0.822, 0.2903],
+        [0.99, 0.838, 0.8079],
+      ],
+    },
+  ],
+  [
+    'Cissia',
+    'EXSpecialAttackVenomousBite',
+    'the full bite (1521008 * 3 + 1521009) and one Additional Strike',
+    {
+      lv1: [
+        [6.68, 3.61, 5.4584],
+        [2.004, 1.083, 1.6375],
+      ],
+      lv12: [
+        [13.39, 5.447, 5.4584],
+        [4.017, 1.633, 1.6375],
+      ],
+    },
+  ],
+  [
+    'Corin',
+    'DodgeCounterNope',
+    'the slash and the extended slash (1061015 + 1061016)',
+    {
+      // Core Passive: +37.5% DMG on the extended slash only
+      lv1: [[1.356 + 1.356 * 1.375, 1.318, 1.3162]],
+      lv12: [[2.72 + 2.72 * 1.375, 1.978, 1.3162]],
+    },
+  ],
+  [
+    'Corin',
+    'QuickAssistEmergencyMeasures',
+    'the slash and the extended slash (1061019 + 1061020)',
+    {
+      // Core Passive: +37.5% DMG on the extended slash only
+      lv1: [[1.317 + 0.833 * 1.375, 2.15, 2.1492]],
+      lv12: [[2.637 + 1.669 * 1.375, 3.228, 2.1492]],
+    },
+  ],
+  [
+    'Ellen',
+    'BasicAttackIcyBlade',
+    'Small, Medium (1191027 * 3 + 1191028 * 3) and Large enemies (* 6)',
+    {
+      lv1: [
+        [1.812, 0.774, 0.7014],
+        [2.202, 0.942, 0.8517],
+        [2.592, 1.11, 1.002],
+      ],
+      lv12: [
+        [3.627, 1.17, 0.7014],
+        [4.413, 1.437, 0.8517],
+        [5.199, 1.704, 1.002],
+      ],
+    },
+  ],
+  [
+    'Grace',
+    'EXSpecialAttackSuperchargedObstructionRemoval',
+    'both grenades (1181006 * 2)',
+    { lv1: [[3.338, 2.684, 2.8668]], lv12: [[6.682, 4.026, 2.8668]] },
+  ],
+  [
+    'Grace',
+    'SpecialAttackObstructionRemovalCycle',
+    'one of 29 throws (1181018 / 29)',
+    {
+      lv1: [[0.194276, 0.176828, 0.16839]],
+      lv12: [[0.388862, 0.265586, 0.16839]],
+    },
+  ],
+  [
+    'Kafka',
+    'EXSpecialAttackNocturneHuntRecitative',
+    'a round and the full Final Round (1651008 + 1651019)',
+    {
+      lv1: [
+        [4.19, 1.799, 0.9713],
+        [5.619, 2.657, 1.5119],
+      ],
+      lv12: [
+        [8.381, 2.701, 0.9713],
+        [11.24, 3.988, 1.5119],
+      ],
+    },
+  ],
+  [
+    'Kafka',
+    'EXSpecialAttackNocturneHuntAria',
+    'a round and the full Final Round (1651009 + 1651020)',
+    {
+      lv1: [
+        [2.381, 1.871, 1.792],
+        [3.775, 2.966, 2.6537],
+      ],
+      lv12: [
+        [4.768, 2.817, 1.792],
+        [7.559, 4.462, 2.6537],
+      ],
+    },
+  ],
+  [
     'Piper',
     'EXSpecialAttackEngineSpin',
     'one spin (1281010 / 2)',
@@ -172,6 +350,46 @@ it.each([0, 2, 4])(
     expect(hit(1) / hit(0)).toBeCloseTo(6)
   }
 )
+
+// 3.4 HakushinData c89ce79, character/1191.json: the Core Passive gives every
+// Icy Blade hit +100% CRIT DMG on top of the base 50%.
+it.each([0, 1, 2])('gives Icy Blade row %i the Core CRIT DMG', (index) => {
+  const key = 'Ellen'
+  const hit = (critMode: 'crit' | 'nonCrit') =>
+    squad([{ key }], [], critMode).formula(
+      key,
+      `BasicAttackIcyBlade_${index}:standardDmg` as 'BasicAttackIcyBlade_0:standardDmg'
+    )
+  expect(hit('crit') / hit('nonCrit')).toBeCloseTo(2.5)
+})
+
+// 3.4 HakushinData c89ce79, character/1311.json: Mindscape 6 raises Tremolo and
+// Tone Clusters to 200% of their DMG Multiplier, and their CRIT Rate from 5% to
+// 85%.
+it.each([
+  ['BasicAttackInterlude', 5],
+  ['BasicAttackChorus', 1],
+  ['BasicAttackFinale', 1],
+  ['SpecialAttackWindchimesOaths', 2],
+  ['Chord', 2],
+])('gives Mindscape 6 to every row of %s', (ability, rows) => {
+  const key = 'AstraYao'
+  const hits = (mindscape: number, critMode: 'avg' | 'crit' | 'nonCrit') => {
+    const conds = { idyllic_cadenza: 1 }
+    const { formula } = squad([{ key, mindscape, conds }], [], critMode)
+    return Array.from({ length: rows }, (_, i) =>
+      formula(key, `${ability}_${i}:standardDmg` as 'Chord_0:standardDmg')
+    )
+  }
+  const m5 = hits(5, 'nonCrit')
+  const m6 = hits(6, 'nonCrit')
+  const avg = hits(6, 'avg')
+  const crit = hits(6, 'crit')
+  for (const i of m6.keys()) {
+    expect(m6[i] / m5[i]).toBeCloseTo(2)
+    expect((avg[i] - m6[i]) / (crit[i] - m6[i])).toBeCloseTo(0.85)
+  }
+})
 
 // Zhao's 5th-Hit is 1341005 + 1341006. 3.4 HakushinData c89ce79,
 // character/1341.json: Daze 234.5% + 58.6%, growing by 10.7% + 2.7%, and DMG

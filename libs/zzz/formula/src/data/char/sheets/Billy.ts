@@ -43,25 +43,19 @@ const sheet = register(
     key,
     dm,
     // Per-hit buffs
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackFullFirepower',
-      2,
-      { damageType1: 'basic' },
-      'atk',
-      undefined,
-      core_dmg_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackFullFirepower',
-      3,
-      { damageType1: 'basic' },
-      'atk',
-      undefined,
-      core_dmg_
+    // Crouching Fire, Crouching Bullet and Rolling Shot. Rolling Shot is
+    // launched from Crouching Shot and uses Crouching Fire's skill (1081004).
+    ...[2, 3, 4].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackFullFirepower',
+        hit,
+        { damageType1: 'basic' },
+        'atk',
+        undefined,
+        core_dmg_
+      )
     )
   ),
 

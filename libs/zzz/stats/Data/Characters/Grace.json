@@ -105,21 +105,21 @@
       ],
       "EXSpecialAttackSuperchargedObstructionRemoval": [
         {
-          "DamagePercentage": 1.669,
-          "DamagePercentageGrowth": 0.152,
-          "StunRatio": 1.342,
-          "StunRatioGrowth": 0.061,
-          "AttributeInfliction": 143.34
+          "DamagePercentage": 3.338,
+          "DamagePercentageGrowth": 0.304,
+          "StunRatio": 2.684,
+          "StunRatioGrowth": 0.122,
+          "AttributeInfliction": 286.68
         }
       ],
       "Pulse": [],
       "SpecialAttackObstructionRemovalCycle": [
         {
-          "DamagePercentage": 5.634,
-          "DamagePercentageGrowth": 0.513,
-          "StunRatio": 5.128,
-          "StunRatioGrowth": 0.234,
-          "AttributeInfliction": 488.33
+          "DamagePercentage": 0.194275862069,
+          "DamagePercentageGrowth": 0.0176896551724,
+          "StunRatio": 0.176827586207,
+          "StunRatioGrowth": 0.00806896551724,
+          "AttributeInfliction": 16.8389655172
         }
       ],
       "VortexClusterGrenadeBaseMultiplier": [

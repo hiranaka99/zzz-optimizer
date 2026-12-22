@@ -30,6 +30,11 @@ export function dumpChars(fileDir: string) {
           'Single tick',
           'Finisher',
         ]
+      // The game shows this row as skill 1181018 / 29 without a name.
+      if (charKey === 'Grace')
+        skills['special']['SpecialAttackObstructionRemovalCycle'].params = [
+          'Per throw',
+        ]
 
       dumpFile(`${fileDir}/char_${charKey}_gen.json`, {
         name: charData.name,

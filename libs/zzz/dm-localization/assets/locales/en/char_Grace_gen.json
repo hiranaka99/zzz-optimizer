@@ -96,7 +96,7 @@
         "3": "Anti-Interrupt level is increased while using this skill."
       },
       "params": [
-        " "
+        "Per throw"
       ]
     },
     "VortexClusterGrenadeBaseMultiplier": {

@@ -3,7 +3,12 @@ import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { render } from '@testing-library/react'
 import { beforeAll, expect, it } from 'vitest'
 import AstraYao from '../../../dm-localization/assets/locales/en/char_AstraYao_gen.json'
+import Billy from '../../../dm-localization/assets/locales/en/char_Billy_gen.json'
+import Cissia from '../../../dm-localization/assets/locales/en/char_Cissia_gen.json'
 import Corin from '../../../dm-localization/assets/locales/en/char_Corin_gen.json'
+import Ellen from '../../../dm-localization/assets/locales/en/char_Ellen_gen.json'
+import Grace from '../../../dm-localization/assets/locales/en/char_Grace_gen.json'
+import Kafka from '../../../dm-localization/assets/locales/en/char_Kafka_gen.json'
 import Norma from '../../../dm-localization/assets/locales/en/char_Norma_gen.json'
 import Piper from '../../../dm-localization/assets/locales/en/char_Piper_gen.json'
 import Roxy from '../../../dm-localization/assets/locales/en/char_Roxy_gen.json'
@@ -17,7 +22,12 @@ import { AbilityRowTitle } from './abilityFormulaLabels'
 
 const locales = {
   AstraYao,
+  Billy,
+  Cissia,
   Corin,
+  Ellen,
+  Grace,
+  Kafka,
   Norma,
   Piper,
   Roxy,
@@ -35,7 +45,59 @@ beforeAll(() => {
 
 // In-game row names from 3.4 HakushinData c89ce79, character/<id>.json. A row the game leaves unnamed shows the ability name.
 it.each<[keyof typeof locales, string, string[]]>([
-  ['AstraYao', 'SpecialAttackWindchimesOaths', ['Minimum']],
+  [
+    'AstraYao',
+    'BasicAttackInterlude',
+    ['1st-Hit', '2nd-Hit', '3rd-Hit', '4th-Hit', '5th-Hit'],
+  ],
+  ['AstraYao', 'BasicAttackChorus', ['Basic Attack: Chorus']],
+  ['AstraYao', 'SpecialAttackWindchimesOaths', ['Minimum', 'Maximum']],
+  ['AstraYao', 'Chord', ['Follow-Up Tremolo', 'Follow-Up Tone Cluster']],
+  [
+    'Billy',
+    'BasicAttackFullFirepower',
+    [
+      'Standing Fire',
+      'Standing Bullet',
+      'Crouching Fire',
+      'Crouching Bullet',
+      'Rolling Shot',
+      'Finishing Shot',
+    ],
+  ],
+  [
+    'Cissia',
+    'EXSpecialAttackVenomousBite',
+    ['EX Special Attack: Venomous Bite', 'Additional Strike'],
+  ],
+  ['Corin', 'DodgeCounterNope', ['Dodge Counter: Nope!']],
+  [
+    'Corin',
+    'QuickAssistEmergencyMeasures',
+    ['Quick Assist: Emergency Measures'],
+  ],
+  [
+    'Ellen',
+    'BasicAttackIcyBlade',
+    ['to Small Enemies', 'to Medium Enemies', 'to Large Enemies'],
+  ],
+  [
+    'Grace',
+    'EXSpecialAttackSuperchargedObstructionRemoval',
+    ['EX Special Attack: Supercharged Obstruction Removal'],
+  ],
+  // The game leaves this row unnamed. Its value is one of 29 throws.
+  ['Grace', 'SpecialAttackObstructionRemovalCycle', ['Per throw']],
+  [
+    'Kafka',
+    'EXSpecialAttackNocturneHuntRecitative',
+    ['EX Special Attack: Nocturne Hunt - Recitative', 'Final Round'],
+  ],
+  [
+    'Kafka',
+    'EXSpecialAttackNocturneHuntAria',
+    ['EX Special Attack: Nocturne Hunt - Aria', 'Final Round'],
+  ],
   [
     'Norma',
     'EXSpecialAttackEnNahBarrage',

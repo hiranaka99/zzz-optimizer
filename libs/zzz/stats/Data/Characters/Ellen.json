@@ -98,18 +98,57 @@
       ],
       "BasicAttackIcyBlade": [
         {
-          "DamagePercentage": 0.604,
-          "DamagePercentageGrowth": 0.055,
-          "StunRatio": 0.258,
-          "StunRatioGrowth": 0.012,
-          "AttributeInfliction": 23.38
+          "DamagePercentage": 1.812,
+          "DamagePercentageGrowth": 0.165,
+          "StunRatio": 0.774,
+          "StunRatioGrowth": 0.036,
+          "AttributeInfliction": 70.14
         },
         {
-          "DamagePercentage": 0.13,
-          "DamagePercentageGrowth": 0.012,
-          "StunRatio": 0.056,
-          "StunRatioGrowth": 0.003,
-          "AttributeInfliction": 5.01
+          "DamagePercentage": 2.202,
+          "DamagePercentageGrowth": 0.201,
+          "StunRatio": 0.942,
+          "StunRatioGrowth": 0.045,
+          "AttributeInfliction": 85.17,
+          "parts": [
+            {
+              "DamagePercentage": 1.812,
+              "DamagePercentageGrowth": 0.165,
+              "StunRatio": 0.774,
+              "StunRatioGrowth": 0.036,
+              "AttributeInfliction": 70.14
+            },
+            {
+              "DamagePercentage": 0.39,
+              "DamagePercentageGrowth": 0.036,
+              "StunRatio": 0.168,
+              "StunRatioGrowth": 0.009,
+              "AttributeInfliction": 15.03
+            }
+          ]
+        },
+        {
+          "DamagePercentage": 2.592,
+          "DamagePercentageGrowth": 0.237,
+          "StunRatio": 1.11,
+          "StunRatioGrowth": 0.054,
+          "AttributeInfliction": 100.2,
+          "parts": [
+            {
+              "DamagePercentage": 1.812,
+              "DamagePercentageGrowth": 0.165,
+              "StunRatio": 0.774,
+              "StunRatioGrowth": 0.036,
+              "AttributeInfliction": 70.14
+            },
+            {
+              "DamagePercentage": 0.78,
+              "DamagePercentageGrowth": 0.072,
+              "StunRatio": 0.336,
+              "StunRatioGrowth": 0.018,
+              "AttributeInfliction": 30.06
+            }
+          ]
         }
       ]
     },
