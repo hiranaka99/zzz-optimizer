@@ -77,7 +77,9 @@ export function abloomSource(source: AbloomSource): TagMapNodeEntries {
   // The entries are read by every member. Settings, Mindscapes and skill
   // levels are always the owner's.
   const ofOwner = (value: NumNode) => tag(value, { src: owner })
-  const active = ofOwner(source.active)
+  // A saved team can still name an Agent deleted from the roster. Their
+  // settings remain, but they have no level or stats, so nothing triggers.
+  const active = ofOwner(cmpEq(own.char.key, owner, source.active))
   const covered =
     'shares' in source
       ? allAttributeAnomalyKeys.filter((key) => source.shares[key])

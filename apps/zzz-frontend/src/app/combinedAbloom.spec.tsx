@@ -1,5 +1,6 @@
 import {
   allDiscSlotKeys,
+  type CharacterKey,
   discSlotToMainStatKeys,
 } from '@genshin-optimizer/zzz/consts'
 import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
@@ -15,11 +16,15 @@ afterEach(() => vi.unstubAllGlobals())
 const combined = { sheet: 'Anby', name: 'abloomDmgInst', dim: 'anomalyDmg' }
 const source = { sheet: 'Phoenix', name: 'basicAbloomDmg', dim: 'anomalyDmg' }
 
-/** Reopens a save where Anby's Shock is triggered by Phoenix's `settings` */
-function reopen(target: typeof combined, settings: string[]) {
+/** Reopens a save where Anby's Shock is triggered by `owner`'s `settings` */
+function reopen(
+  target: typeof combined,
+  settings: string[],
+  owner: CharacterKey = 'Phoenix'
+) {
   vi.stubGlobal('Worker', SolverWorker)
   const { database, configId } = setupAnby({ optWengine: true })
-  database.chars.getOrCreate('Phoenix')
+  database.chars.getOrCreate(owner)
   database.wengines.new(initialWengine('DemaraBatteryMarkII'))
   for (const slotKey of allDiscSlotKeys)
     database.discs.new({
@@ -52,14 +57,14 @@ function reopen(target: typeof combined, settings: string[]) {
     ...database.teams.get('Anby'),
     teammates: [
       { characterKey: 'Anby', optConfigId: configId },
-      { characterKey: 'Phoenix' },
+      { characterKey: owner },
     ],
     frames: [
       {
         ref: target,
         conditionals: settings.map((condKey) => ({
-          sheet: 'Phoenix',
-          src: 'Phoenix',
+          sheet: owner,
+          src: owner,
           dst: null,
           condKey,
           condValue: 1,
@@ -125,6 +130,32 @@ it.each([
     expect(picker.queryAllByRole('option', { name: /Abloom/ })).toHaveLength(
       settings.length
     )
+  },
+  60000
+)
+
+it.each([
+  ['Vivian', 'abloom'],
+  ['Phoenix', 'basicAbloom'],
+  ['Burnice', 'abloom'],
+  ['Grace', 'abloom'],
+] as const)(
+  'has no active source once %s is deleted from the roster',
+  async (owner, setting) => {
+    const { database } = reopen(combined, [setting], owner)
+    database.chars.remove(owner)
+    // Deleting an Agent keeps them in the saved team
+    expect(
+      database.teams.get('Anby')!.teammates.map((t) => t.characterKey)
+    ).toContain(owner)
+    await renderOptimize(database)
+    expect(start().disabled).toBe(true)
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Select an optimization target' })
+    )
+    const picker = within(await screen.findByRole('dialog'))
+    expect(picker.getAllByRole('option').length).toBeGreaterThan(0)
+    expect(picker.queryAllByRole('option', { name: /Abloom/ })).toEqual([])
   },
   60000
 )
