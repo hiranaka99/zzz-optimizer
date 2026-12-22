@@ -102,3 +102,13 @@ How much an Anomaly's damage scales with the attacker's Anomaly Proficiency: one
 
 **Anomaly Level Multiplier**:
 How much an Anomaly's damage grows with the attacker's level, from 1 at level 1 to 2 at level 60.
+
+### Optimize
+
+**Search**:
+One attempt to find the best builds for an Agent's optimization target, from its start until its builds are saved, or it is stopped or fails.
+_Avoid_: Run, optimization, session
+
+**Current results**:
+Saved builds whose Search would still give the same answer, because nothing it used has changed.
+_Avoid_: Fresh, valid

@@ -281,8 +281,9 @@ it('defers search controls until first visit and keeps a running search across S
   expect(screen.queryByText(/builds? found/i)).toBeNull()
 }, 30000)
 
-it('keeps searching through disc lock and trash edits but cancels on a stat change', async () => {
+it('keeps searching through lock and trash edits but cancels on a stat change', async () => {
   const { database, discIds } = await openSearch(1)
+  const [engine] = database.wengines.values
   const [spare] = discIds('BloodwingNocturne')
   const Worker = vi.fn(BrowserWorker)
   vi.stubGlobal('Worker', Worker)
@@ -291,9 +292,13 @@ it('keeps searching through disc lock and trash edits but cancels on a stat chan
   await afterPaint()
   const worker = Worker.mock.instances[0]
   act(() => worker.report(30))
-  for (const edit of [{ lock: true }, { lock: false, trash: true }]) {
+  for (const edit of [
+    () => database.discs.set(spare, { lock: true }),
+    () => database.discs.set(spare, { lock: false, trash: true }),
+    () => database.wengines.set(engine.id, { lock: !engine.lock }),
+  ]) {
     act(() => {
-      database.discs.set(spare, edit)
+      edit()
     })
     expect(worker.terminate).not.toHaveBeenCalled()
     expect(
@@ -308,8 +313,24 @@ it('keeps searching through disc lock and trash edits but cancels on a stat chan
   expect(database.generatedBuildList.values).toEqual([])
 })
 
-it('keeps completed results current for disc flags but marks an equipment move stale', async () => {
+it('cancels a search when an eligible W-Engine changes', async () => {
+  const { database } = await openSearch(1)
+  const [engine] = database.wengines.values
+  const Worker = vi.fn(BrowserWorker)
+  vi.stubGlobal('Worker', Worker)
+  vi.useFakeTimers()
+  click(/^optimize$/i)
+  await afterPaint()
+  act(() => {
+    database.wengines.set(engine.id, { phase: 5 })
+  })
+  expect(Worker.mock.instances[0].terminate).toHaveBeenCalledOnce()
+  expect(screen.queryByRole('progressbar')).toBeNull()
+})
+
+it('keeps completed results current for lock and trash edits but marks an equipment move stale', async () => {
   const { database, discIds, buildIds: ids } = await openSearch(1)
+  const [engine] = database.wengines.values
   const [spare] = discIds('BloodwingNocturne')
   const Worker = vi.fn(BrowserWorker)
   vi.stubGlobal('Worker', Worker)
@@ -319,9 +340,13 @@ it('keeps completed results current for disc flags but marks an equipment move s
   await act(async () =>
     Worker.mock.instances[0].report(30, [{ ids, value: 42 }])
   )
-  for (const edit of [{ trash: true }, { lock: true, trash: false }]) {
+  for (const edit of [
+    () => database.discs.set(spare, { trash: true }),
+    () => database.discs.set(spare, { lock: true, trash: false }),
+    () => database.wengines.set(engine.id, { lock: !engine.lock }),
+  ]) {
     act(() => {
-      database.discs.set(spare, edit)
+      edit()
     })
     expect(screen.getByText('1 build found')).toBeTruthy()
     expect(screen.queryByText(/previous search/i)).toBeNull()
