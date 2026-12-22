@@ -1,4 +1,5 @@
-import { own, ownBuff } from '../util'
+import { conditionalEntries, own, ownBuff } from '../util'
+import { listedTargetValue } from './listedTargetValue'
 import {
   expectEnhancedFlatDmg,
   expectExistingResultsUnchanged,
@@ -155,6 +156,47 @@ describe.each([
     for (const { formula } of [crit, avg])
       expect(formula(owner, 'disorderDmgInst_physical')).toBe(disorder)
   })
+})
+
+// Kafka's Lightning Surge and Polarity Disorder count as Disorder DMG of the
+// Anomaly on the enemy (#386), so they turn Physical there.
+it('leaves Kafka’s Disorder hits out when the enemy’s Anomaly is Physical', () => {
+  const attack = (critMode: CritMode, enemyAnomaly: number) =>
+    squad(
+      [
+        { key, mindscape: 2, conds: { gnawed: 1 } },
+        { key: 'Kafka', mindscape: 4 },
+      ],
+      [
+        conditionalEntries(
+          'anomaly',
+          'Kafka',
+          null
+        )('enemyAnomaly', enemyAnomaly),
+      ],
+      critMode
+    ).calc
+  const [electric, physical] = [2, 4]
+  const other = attack('nonCrit', electric)
+  const nonCrit = attack('nonCrit', physical)
+  const crit = attack('crit', physical)
+  for (const name of [
+    'core_lightningSurge_dmg',
+    'basic_lightningSurge_dmg',
+    'exSpecial_lightningSurge_dmg',
+    'm4_lightningSurge_dmg',
+    'basic_polarityDisorder_dmg',
+    'ult_polarityDisorder_dmg',
+  ]) {
+    const base = listedTargetValue(nonCrit, 'Kafka', name)
+    expect(base, name).toBeGreaterThan(0)
+    // The hit follows the Physical choice
+    expect(base, name).not.toBeCloseTo(
+      listedTargetValue(other, 'Kafka', name),
+      0
+    )
+    expect(listedTargetValue(crit, 'Kafka', name), name).toBe(base)
+  }
 })
 
 // 3.4, HakushinData c89ce79, character/1261.json:2037-2042. 15% of the 953
