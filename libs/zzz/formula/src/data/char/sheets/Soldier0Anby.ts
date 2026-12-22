@@ -16,6 +16,7 @@ import {
 import {
   dmgDazeAndAnom,
   dmgDazeAndAnomOverride,
+  enhancedAttackGate,
   entriesForChar,
   getBaseTag,
   registerAllDmgDazeAndAnom,
@@ -46,6 +47,24 @@ const ability_off = cmpGE(
   '',
   'infer'
 )
+// ZZZ 3.4, HakushinData c89ce79, character/1381.json:1837-1840. From Potential
+// Lv. 1, Chain Attack and Ultimate count as Aftershocks. Exactly one version of
+// each is listed.
+const chainAndUlt_aftershock_on = cmpGE(char.potential, 1, ability_on, '')
+const chainAndUlt_aftershock_off = cmpGE(
+  char.potential,
+  1,
+  ability_off,
+  'infer'
+)
+
+// Same file, 791-805 and 870-874. White Thunder is hit 0 of Azure Flash. Hit 1,
+// the dash, is no Aftershock.
+const special_aftershock = {
+  ...baseTag,
+  damageType1: 'special',
+  damageType2: 'aftershock',
+} as const
 
 const sheet = register(
   key,
@@ -58,12 +77,37 @@ const sheet = register(
     dm,
     dmgDazeAndAnomOverride(
       dm,
+      'special',
+      'SpecialAttackAzureFlash',
+      0,
+      special_aftershock,
+      'atk'
+    ),
+    dmgDazeAndAnomOverride(
+      dm,
+      'special',
+      'SpecialAttackThunderSmite',
+      0,
+      special_aftershock,
+      'atk'
+    ),
+    dmgDazeAndAnomOverride(
+      dm,
+      'special',
+      'SpecialAttackAzureFlashBoundary',
+      0,
+      special_aftershock,
+      'atk',
+      ...enhancedAttackGate()
+    ),
+    dmgDazeAndAnomOverride(
+      dm,
       'chain',
       'ChainAttackLeapingThunderstrike',
       0,
       { ...baseTag, damageType1: 'chain', skillType1: 'chainSkill' },
       'atk',
-      { cond: ability_off }
+      { cond: chainAndUlt_aftershock_off }
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -76,7 +120,7 @@ const sheet = register(
         skillType1: 'chainSkill',
       },
       'atk',
-      { cond: ability_off }
+      { cond: chainAndUlt_aftershock_off }
     )
   ),
 
@@ -92,7 +136,7 @@ const sheet = register(
     },
     'atk',
     'chain',
-    { cond: ability_on }
+    { cond: chainAndUlt_aftershock_on }
   ),
   ...dmgDazeAndAnom(
     dm.chain.UltimateVoidstrike[0],
@@ -105,7 +149,7 @@ const sheet = register(
     },
     'atk',
     'chain',
-    { cond: ability_on }
+    { cond: chainAndUlt_aftershock_on }
   ),
 
   ...customDmg(
@@ -129,7 +173,12 @@ const sheet = register(
         prod(
           sum(own.initial.crit_dmg_, own.combat.crit_dmg_),
           sum(
-            percent(dm.core.bonus_aftershock_crit_dmg_scaling_),
+            // Same file, 1836-1840: 5% more from Potential Lv. 1
+            cmpGE(
+              char.potential,
+              1,
+              percent(dm.core.bonus_aftershock_crit_dmg_scaling_)
+            ),
             percent(subscript(char.core, dm.core.aftershock_crit_dmg_scaling_))
           )
         )
@@ -160,9 +209,11 @@ const sheet = register(
         ),
         1,
         markedWithSilverStar.ifOn(
+          // The Potential replaces this bonus from Lv. 2, not from Lv. 1. Same
+          // file, 1933-1946.
           cmpGE(
             char.potential,
-            1,
+            2,
             subscript(char.potential, dm.potential.aftershock_dmg_),
             dm.ability.aftershock_dmg_
           )
@@ -172,17 +223,20 @@ const sheet = register(
   ),
   registerBuff(
     'm2_crit_',
-    ownBuff.combat.crit_.add(
-      cmpGE(char.mindscape, 2, markedWithSilverStar.ifOn(dm.m2.crit_))
-    )
+    ownBuff.combat.crit_.add(cmpGE(char.mindscape, 2, dm.m2.crit_))
   ),
   // The game ignores Electric RES in `OnHitOther`, which only covers direct
-  // hits (#378). SilverAnby is the internal name:
+  // hits (#378), and only if the target has the Silver Star mark,
+  // `SilverAnby_TargetMarkShow`. SilverAnby is the internal name:
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/JsonBytes/NewAbility/AvatarAbility/SilverAnbyAbility/SilverAnby_Talent_03.json#L10-L26
   registerBuff(
     'm4_electric_resIgn_',
     ownBuff.combat.direct_resIgn_.electric.add(
-      cmpGE(char.mindscape, 4, dm.m4.electric_resIgn_)
+      cmpGE(
+        char.mindscape,
+        4,
+        markedWithSilverStar.ifOn(dm.m4.electric_resIgn_)
+      )
     )
   )
 )
