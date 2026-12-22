@@ -4,12 +4,13 @@ import * as anomalyMeta from '@genshin-optimizer/zzz/formula/meta/common/anomaly
 import dm from '@genshin-optimizer/zzz/stats/char/Roxy'
 import { st, trans } from '../../util'
 import { contaminatedAttributeDocument } from '../anomalyDocuments'
-import { createBaseSheet, fieldForBuff } from '../sheetUtil'
+import { buffFieldFor, createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Roxy'
 const [, ch] = trans('char', key)
 const cond = Roxy.conditionals
 const buff = Roxy.buffs
+const buffField = buffFieldFor(key, buff)
 
 const sheet = createBaseSheet(key, dm, {
   core: [
@@ -23,8 +24,8 @@ const sheet = createBaseSheet(key, dm, {
         label: ch('contamination'),
         metadata: cond.contamination,
         fields: [
-          fieldForBuff(buff.core_crit_dmg_),
-          fieldForBuff(buff.core_laceration_dmg_),
+          buffField('core_crit_dmg_'),
+          buffField('core_laceration_dmg_'),
         ],
       },
     },
