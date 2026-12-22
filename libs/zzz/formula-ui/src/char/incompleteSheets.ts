@@ -45,10 +45,6 @@ export const incompleteCharSheets: Partial<
     note: 'En-Nah Turret attacks keep their generated damage types: whether they count as Special or EX Special Attack DMG is unconfirmed. The Mindscape 6 missiles deal DMG only, since no source confirms they inflict Daze.',
     issues: [254, 257],
   },
-  Promeia: {
-    note: 'Promeia’s Abloom hits, including their Mindscape 2 and 6 effects, are not modelled yet.',
-    issues: [53],
-  },
   Remielle: {
     note: 'Each ordinary Voidflare assumes one teammate of Remielle’s level supplies its buildup. Absolute ordinary damage still needs verification.',
     issues: [260, 261, 262],

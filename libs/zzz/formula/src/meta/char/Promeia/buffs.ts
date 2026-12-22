@@ -23,6 +23,42 @@ export const buffs = {
       name: 'core_abloom_buff_',
     },
   },
+  mercilessJudgment_abloom_anom_mv_mult_: {
+    sheet: 'Promeia',
+    name: 'mercilessJudgment_abloom_anom_mv_mult_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'anom_mv_mult_',
+      sheet: 'Promeia',
+      damageType1: 'abloom',
+      name: 'mercilessJudgment_abloom_anom_mv_mult_',
+    },
+  },
+  hangingJudgment_abloom_anom_mv_mult_: {
+    sheet: 'Promeia',
+    name: 'hangingJudgment_abloom_anom_mv_mult_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'anom_mv_mult_',
+      sheet: 'Promeia',
+      damageType1: 'abloom',
+      name: 'hangingJudgment_abloom_anom_mv_mult_',
+    },
+  },
+  glaciatingImpalement_abloom_anom_mv_mult_: {
+    sheet: 'Promeia',
+    name: 'glaciatingImpalement_abloom_anom_mv_mult_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'anom_mv_mult_',
+      sheet: 'Promeia',
+      damageType1: 'abloom',
+      name: 'glaciatingImpalement_abloom_anom_mv_mult_',
+    },
+  },
   ability_ice_anomBuildup_: {
     sheet: 'Promeia',
     name: 'ability_ice_anomBuildup_',
@@ -68,6 +104,30 @@ export const buffs = {
       q: 'anomProf',
       sheet: 'Promeia',
       name: 'm2_anomProf',
+    },
+  },
+  m2_mercilessJudgment_abloom_anom_mv_mult_: {
+    sheet: 'Promeia',
+    name: 'm2_mercilessJudgment_abloom_anom_mv_mult_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'anom_mv_mult_',
+      sheet: 'Promeia',
+      damageType1: 'abloom',
+      name: 'm2_mercilessJudgment_abloom_anom_mv_mult_',
+    },
+  },
+  m6_abloom_anom_mv_mult_: {
+    sheet: 'Promeia',
+    name: 'm6_abloom_anom_mv_mult_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'anom_mv_mult_',
+      sheet: 'Promeia',
+      damageType1: 'abloom',
+      name: 'm6_abloom_anom_mv_mult_',
     },
   },
   m6_resIgn_: {

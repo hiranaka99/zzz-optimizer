@@ -2244,7 +2244,7 @@ test('Windswept’s direct DMG bonuses score only direct Wind hits, as on the sh
   ).toBeCloseTo(1.18, 8)
 })
 
-// #402 and #403. Only the owner's sheet declares the hit, so the search must
+// #402, #403 and #411. Only the owner's sheet declares the hit, so the search must
 // resolve the optimized member's stats and attribute along with the owner's
 // settings and bonuses.
 const phoenixHits = {
@@ -2267,6 +2267,21 @@ const graceHits = {
   hits: ['grenadeAbloomDmg'],
   conds: ['abloom'],
 } as const
+const promeiaHits = {
+  owner: 'Promeia',
+  hits: [
+    'mercilessJudgmentAbloomDmg',
+    'hangingJudgmentAbloomDmg',
+    'glaciatingImpalementAbloomDmg',
+    'm6AbloomDmg',
+  ],
+  conds: [
+    'mercilessJudgmentAbloom',
+    'hangingJudgmentAbloom',
+    'glaciatingImpalementAbloom',
+    'presumptionOfGuilt',
+  ],
+} as const
 test.each([
   { key: 'Phoenix', ...phoenixHits },
   { key: 'Piper', ...phoenixHits },
@@ -2276,6 +2291,8 @@ test.each([
   { key: 'Piper', ...burniceHits },
   { key: 'Grace', ...graceHits },
   { key: 'Piper', ...graceHits },
+  { key: 'Promeia', ...promeiaHits },
+  { key: 'Piper', ...promeiaHits },
 ] as const)(
   'scores $owner’s Abloom on $key like the calculator',
   async ({ key, owner, hits, conds }) => {

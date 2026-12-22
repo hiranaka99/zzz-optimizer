@@ -1,20 +1,24 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { defGain } from '../directIgnore/testIgnoreTable'
-import { ownBuff } from '../util'
-import { type SquadMember, squad } from './testSquad'
-
-/** Gives every member an Abloom of their own Anomaly */
-const abloom = ownBuff.combat.anom_mv_mult_.addWithDmgType('abloom', 1)
+import { listedTargetValue } from './listedTargetValue'
+import { squadCalculator } from './testSquad'
 
 type Settings = { exSpecialUsed?: number; presumptionOfGuilt?: number }
 
-/** Promeia at M1 with `mates`, everyone able to deal Abloom */
+/** Promeia at M1 with `mates`, triggering the Abloom of everyone's Anomaly */
 function promeiaSquad(mates: readonly CharacterKey[], conds: Settings) {
-  const members: SquadMember[] = [
-    { key: 'Promeia', mindscape: 1, conds, stats: abloom },
-    ...mates.map((key) => ({ key, stats: abloom })),
-  ]
-  return squad(members, [], 'nonCrit')
+  return squadCalculator(
+    [
+      {
+        key: 'Promeia',
+        mindscape: 1,
+        conds: { ...conds, hangingJudgmentAbloom: 1 },
+      },
+      ...mates.map((key) => ({ key })),
+    ],
+    [],
+    'nonCrit'
+  )
 }
 
 // ZZZ 3.4 Additional Ability: Vessel of Ice, HakushinData c89ce79,
@@ -27,10 +31,10 @@ describe('Promeia — Additional Ability', () => {
     mates: readonly CharacterKey[],
     conds: Settings,
     member: CharacterKey,
-    hit: 'anomalyBuildupInst' | 'abloomDmgInst'
+    hit: 'anomalyBuildupInst' | 'hangingJudgmentAbloomDmg'
   ) => {
     const value = (conds: Settings) =>
-      promeiaSquad(mates, conds).formula(member, hit as never)
+      listedTargetValue(promeiaSquad(mates, conds), member, hit)
     expect(value({})).toBeGreaterThan(0)
     return value(conds) / value({})
   }
@@ -46,7 +50,12 @@ describe('Promeia — Additional Ability', () => {
       expect(buildup('Ellen')).toBeCloseTo(1, 8)
       expect(buildup(key)).toBeCloseTo(1, 8)
       expect(
-        gain(mates, { presumptionOfGuilt: 1 }, 'Promeia', 'abloomDmgInst')
+        gain(
+          mates,
+          { presumptionOfGuilt: 1 },
+          'Promeia',
+          'hangingJudgmentAbloomDmg'
+        )
       ).toBeCloseTo(defGain(0.6), 8)
     }
   )
@@ -56,7 +65,10 @@ describe('Promeia — Additional Ability', () => {
     const mates = ['Ellen', 'Lycaon'] as const
     const conds = { exSpecialUsed: 1, presumptionOfGuilt: 1 }
     for (const member of ['Promeia', ...mates] as const)
-      for (const hit of ['anomalyBuildupInst', 'abloomDmgInst'] as const)
+      for (const hit of [
+        'anomalyBuildupInst',
+        'hangingJudgmentAbloomDmg',
+      ] as const)
         expect(gain(mates, conds, member, hit), `${member} ${hit}`).toBeCloseTo(
           1,
           8

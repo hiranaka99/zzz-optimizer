@@ -13,8 +13,22 @@ const extra = () => [windswept]
 const promeia = (mindscape: number, guilt = false): SquadMember => ({
   key: 'Promeia',
   mindscape,
-  conds: { presumptionOfGuilt: +guilt },
+  conds: {
+    presumptionOfGuilt: +guilt,
+    mercilessJudgmentAbloom: 1,
+    hangingJudgmentAbloom: 1,
+    glaciatingImpalementAbloom: 1,
+  },
 })
+
+/** Promeia's Abloom hits below Mindscape 6 */
+const promeiaHits = [
+  'mercilessJudgmentAbloomDmg',
+  'hangingJudgmentAbloomDmg',
+  'glaciatingImpalementAbloomDmg',
+] as const
+
+const phoenixAblooms = { basicAbloom: 1, ultAbloom: 1, m4Abloom: 1 }
 
 /** Velina, who makes a Wind Abloom and owns the Vortex of Promeia's Ice */
 const velina: SquadMember = {
@@ -59,19 +73,44 @@ testSharedIgnores([
       squad: (on: boolean) => [
         promeia(mindscape, on),
         { key: 'Piper' } as const,
-        phoenix,
+        { ...phoenix, mindscape: 4, conds: phoenixAblooms },
       ],
       direct: [
         ['Promeia', 'standardDmgInst', 1],
         ['Piper', 'standardDmgInst', 1],
       ] as const,
       anomaly: [
-        ['Promeia', 'abloomDmgInst', defGain(total)],
-        ['Piper', 'abloomDmgInst', defGain(total)],
-        ['Phoenix', 'abloomDmgInst', defGain(total)],
+        ...(['Promeia', 'Piper', 'Phoenix'] as const).flatMap((member) =>
+          [...promeiaHits, 'basicAbloomDmg', 'ultAbloomDmg', 'm4AbloomDmg'].map(
+            (hit) => [member, hit, defGain(total)] as const
+          )
+        ),
         ...noAbloom,
-      ] as const,
+      ],
     },
+    ...(
+      [
+        ['Vivian', 'coreAbloomDmg'],
+        ['Burnice', 'exSpecialAbloomDmg'],
+        ['Grace', 'grenadeAbloomDmg'],
+      ] as const
+    ).map(([owner, hit]) => ({
+      source: `Promeia M${mindscape} Presumption of Guilt, ${owner}'s Abloom`,
+      listed: ['Promeia', name, value] as const,
+      squad: (on: boolean) => [
+        promeia(mindscape, on),
+        { key: 'Piper' } as const,
+        { key: owner, conds: { abloom: 1 } },
+      ],
+      direct: [[owner, 'standardDmgInst', 1]] as const,
+      anomaly: [
+        ...(['Promeia', 'Piper', owner] as const).map(
+          (member) => [member, hit, defGain(total)] as const
+        ),
+        [owner, 'anomalyDmgInst', 1] as const,
+        ...noAbloom,
+      ],
+    })),
     {
       source: `Promeia M${mindscape} Presumption of Guilt, Aria's and Velina's Abloom`,
       listed: ['Promeia', name, value] as const,
@@ -97,16 +136,25 @@ testSharedIgnores([
         promeia(mindscape, on),
         remielle,
         { key: 'Kafka' } as const,
-        phoenix,
       ],
       direct: [['Remielle', 'standardDmgInst', 1]] as const,
       anomaly: [
-        ['Promeia', 'abloomDmgInst', defGain(total)],
+        ['Promeia', 'hangingJudgmentAbloomDmg', defGain(total)],
         ['Remielle', 'assist_luminize_dmg', 1],
         ['Kafka', 'basic_polarityDisorder_dmg', 1],
       ] as const,
     },
   ]),
+  {
+    source: "Promeia M6 Presumption of Guilt, Mindscape 6's Abloom",
+    listed: ['Promeia', 'm1_abloom_defIgn_', 0.2],
+    squad: (on) => [promeia(6, on), { key: 'Piper' }],
+    direct: [['Promeia', 'standardDmgInst', 1]],
+    anomaly: [
+      ['Promeia', 'm6AbloomDmg', defGain(0.6)],
+      ['Piper', 'm6AbloomDmg', defGain(0.6)],
+    ],
+  },
   {
     source: 'Phoenix M6 with Presumption of Guilt',
     listed: ['Phoenix', 'm6_abloom_defIgn_', 0.4],
@@ -117,7 +165,9 @@ testSharedIgnores([
     ],
     direct: [['Promeia', 'standardDmgInst', 1]],
     anomaly: [
-      ['Promeia', 'abloomDmgInst', defGain(0.8) / defGain(0.4)],
+      ['Promeia', 'ultAbloomDmg', defGain(0.8) / defGain(0.4)],
+      // Phoenix's M6 covers only Phoenix's own Ablooms
+      ['Promeia', 'hangingJudgmentAbloomDmg', 1],
       ['Aria', 'perfectPitchAbloomDmg', 1],
     ],
   },
@@ -145,10 +195,12 @@ testSharedIgnores([
     squad: (on) => [promeia(on ? 6 : 5), { key: 'Piper' }, phoenix],
     direct: [['Piper', 'standardDmgInst', 1]],
     anomaly: [
-      ['Promeia', 'abloomDmgInst', resGain(0.15)],
+      ['Promeia', 'hangingJudgmentAbloomDmg', resGain(0.15)],
+      ['Promeia', 'ultAbloomDmg', resGain(0.15)],
       ['Piper', 'anomalyDmgInst', 1],
       ['Piper', 'disorderDmgInst_physical', 1],
-      ['Piper', 'abloomDmgInst', 1],
+      ['Piper', 'hangingJudgmentAbloomDmg', 1],
+      ['Piper', 'ultAbloomDmg', 1],
     ],
   },
   {

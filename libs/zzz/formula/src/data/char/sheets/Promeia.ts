@@ -3,6 +3,7 @@ import {
   max,
   type NumNode,
   prod,
+  subscript,
   sum,
 } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
@@ -18,6 +19,7 @@ import {
   team,
   teamBuff,
 } from '../../util'
+import { abloomSource, listAbloom } from '../abloomSource'
 import { entriesForChar, registerAllDmgDazeAndAnom } from '../util'
 
 const key: CharacterKey = 'Promeia'
@@ -33,7 +35,13 @@ const anomMasOverThreshold = max(
   sum(own.initial.anomMas, -dm.core.anomMas_threshold)
 )
 
-const { exSpecialUsed, presumptionOfGuilt } = allBoolConditionals(key)
+const {
+  exSpecialUsed,
+  presumptionOfGuilt,
+  mercilessJudgmentAbloom,
+  hangingJudgmentAbloom,
+  glaciatingImpalementAbloom,
+} = allBoolConditionals(key)
 
 /** `node` if the squad has another Anomaly or Support Agent, else 0 */
 const abilityCheck = (node: NumNode) =>
@@ -64,6 +72,35 @@ const guiltDefIgn = (name: string, value: NumNode) =>
     )
   )
 
+// Each of Promeia's Ablooms is its own attack with its own
+// OverrideFinalDamageRatio, so its multiplier replaces the Anomaly's on every
+// attribute.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Promeia_UniqueSkill.json#L117-L230
+// M2 adds to the Merciless Judgment multiplier only:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Promeia_UniqueSkill.json#L80-L87
+const mercilessJudgmentMult = percent(
+  subscript(char.core, dm.core.mercilessJudgment_abloom_mv)
+)
+const m2_mercilessJudgmentMult = cmpGE(
+  char.mindscape,
+  2,
+  percent(dm.m2.mercilessJudgment_abloom_mv)
+)
+// These two are only in the skill text and the runtime table, not in the
+// generated parameters: `AS_QTE_Abloom_DamageRatio` (Chain Attack: Hanging
+// Judgment) and `AS_EXQTE_Abloom_DamageRatio` (Ultimate: Glaciating
+// Impalement). They are the same at every Core Skill level.
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1541.json#L1132-L1137
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/FileCfg/AbilityConfigTemplateTb.json#L17217-L17235
+const hangingJudgmentMult = percent(1)
+const glaciatingImpalementMult = percent(2.5)
+// M6's extra Abloom comes with the Merciless Judgment one, at most once every
+// 15s. The cooldown isn't modelled.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Promeia_Talent_04.json#L19-L93
+const m6AbloomActive = (value: number | NumNode) =>
+  cmpGE(char.mindscape, 6, mercilessJudgmentAbloom.ifOn(value))
+const m6AbloomMult = percent(dm.m6.abloom_mv)
+
 const m6_resIgn_ = cmpGE(char.mindscape, 6, percent(dm.m6.resIgn_))
 
 const sheet = register(
@@ -93,6 +130,40 @@ const sheet = register(
     )
   ),
 
+  abloomSource({
+    name: 'mercilessJudgmentAbloomDmg',
+    owner: key,
+    active: mercilessJudgmentAbloom.ifOn(1),
+    multiplier: sum(mercilessJudgmentMult, m2_mercilessJudgmentMult),
+  }),
+  listAbloom(
+    'mercilessJudgment_abloom_anom_mv_mult_',
+    'anom_mv_mult_',
+    mercilessJudgmentAbloom.ifOn(mercilessJudgmentMult)
+  ),
+  abloomSource({
+    name: 'hangingJudgmentAbloomDmg',
+    owner: key,
+    active: hangingJudgmentAbloom.ifOn(1),
+    multiplier: hangingJudgmentMult,
+  }),
+  listAbloom(
+    'hangingJudgment_abloom_anom_mv_mult_',
+    'anom_mv_mult_',
+    hangingJudgmentAbloom.ifOn(hangingJudgmentMult)
+  ),
+  abloomSource({
+    name: 'glaciatingImpalementAbloomDmg',
+    owner: key,
+    active: glaciatingImpalementAbloom.ifOn(1),
+    multiplier: glaciatingImpalementMult,
+  }),
+  listAbloom(
+    'glaciatingImpalement_abloom_anom_mv_mult_',
+    'anom_mv_mult_',
+    glaciatingImpalementAbloom.ifOn(glaciatingImpalementMult)
+  ),
+
   // Additional Ability
   registerBuff(
     'ability_ice_anomBuildup_',
@@ -112,6 +183,22 @@ const sheet = register(
   registerBuff(
     'm2_anomProf',
     ownBuff.combat.anomProf.add(cmpGE(char.mindscape, 2, dm.m2.anomProf))
+  ),
+  listAbloom(
+    'm2_mercilessJudgment_abloom_anom_mv_mult_',
+    'anom_mv_mult_',
+    mercilessJudgmentAbloom.ifOn(m2_mercilessJudgmentMult)
+  ),
+  abloomSource({
+    name: 'm6AbloomDmg',
+    owner: key,
+    active: m6AbloomActive(1),
+    multiplier: m6AbloomMult,
+  }),
+  listAbloom(
+    'm6_abloom_anom_mv_mult_',
+    'anom_mv_mult_',
+    m6AbloomActive(m6AbloomMult)
   ),
   // M6's hook covers all Anomaly damage Promeia deals, and only that:
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Promeia_Talent_04.json#L150-L165

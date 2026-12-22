@@ -16,6 +16,8 @@ const dm = {
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/FileCfg/AbilityConfigTemplateTb.json#L17008-L17064
   // M6 (15411104):
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/FileCfg/AbilityConfigTemplateTb.json#L17085-L17091
+  // Merciless Judgment Abloom at Core F (15411207; lower Core levels are above it):
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/FileCfg/AbilityConfigTemplateTb.json#L17217-L17235
   // Additional Ability and M1 (15411301):
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/FileCfg/AbilityConfigTemplateTb.json#L17236-L17254
   core: {
@@ -25,6 +27,8 @@ const dm = {
     anomProf_per_anomMas: data_gen.coreParams[1][0],
     /** Squad Abloom DMG per point of initial Anomaly Mastery over the threshold */
     abloom_buff_per_anomMas: data_gen.coreParams[2][0],
+    /** Multiplier of the Merciless Judgment Abloom, by Core Skill level */
+    mercilessJudgment_abloom_mv: data_gen.coreParams[14],
   },
   ability: {
     ...team.ability,
@@ -88,8 +92,12 @@ const dm = {
   },
   m2: {
     anomProf: data_gen.mindscapeParams[1][0],
+    /** Added to the Merciless Judgment Abloom's multiplier */
+    mercilessJudgment_abloom_mv: data_gen.mindscapeParams[1][1],
   },
   m6: {
+    /** Multiplier of the extra Abloom */
+    abloom_mv: data_gen.mindscapeParams[5][0],
     /** All-Attribute RES ignore of Promeia's Attribute Anomaly and Disorder */
     resIgn_: data_gen.mindscapeParams[5][4],
   },

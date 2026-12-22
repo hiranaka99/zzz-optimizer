@@ -1,3 +1,4 @@
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats } from '@genshin-optimizer/zzz/stats'
 import { conditionalEntries, own, ownBuff } from '../util'
 import { listedTargetValue } from './listedTargetValue'
@@ -44,8 +45,8 @@ describe('Promeia — squad Abloom bonus from initial Anomaly Mastery', () => {
     'at %f initial Anomaly Mastery multiplies a teammate’s Abloom by %f',
     (anomMas, bonus) => {
       expect(
-        featherbloom(anomMas)('Piper', 'abloomDmgInst') /
-          featherbloom(148)('Piper', 'abloomDmgInst')
+        featherbloom(anomMas)('Piper', 'coreAbloomDmg') /
+          featherbloom(148)('Piper', 'coreAbloomDmg')
       ).toBeCloseTo(bonus, 8)
     }
   )
@@ -54,23 +55,86 @@ describe('Promeia — squad Abloom bonus from initial Anomaly Mastery', () => {
   // (3.4 char_Vivian_gen.json:287). It is the same kind of multiplier.
   it('adds to other bonuses of the same multiplier', () => {
     expect(
-      featherbloom(250)('Vivian', 'abloomDmgInst') /
-        featherbloom(148)('Vivian', 'abloomDmgInst')
+      featherbloom(250)('Vivian', 'coreAbloomDmg') /
+        featherbloom(148)('Vivian', 'coreAbloomDmg')
     ).toBeCloseTo((1.12 + 0.35) / 1.12, 8)
   })
 
   it('covers Promeia’s own Abloom, on top of the higher AP', () => {
     // 114 AP at Core F, and 1.5 more per point
     expect(
-      featherbloom(250)(key, 'abloomDmgInst') /
-        featherbloom(148)(key, 'abloomDmgInst')
+      featherbloom(250)(key, 'coreAbloomDmg') /
+        featherbloom(148)(key, 'coreAbloomDmg')
     ).toBeCloseTo((264 / 114) * 1.35, 8)
   })
 
+  // Every source squad Abloom comes from, on its owner, Promeia and a teammate
+  it.each([
+    [
+      key,
+      {
+        mercilessJudgmentAbloom: 'mercilessJudgmentAbloomDmg',
+        hangingJudgmentAbloom: 'hangingJudgmentAbloomDmg',
+        glaciatingImpalementAbloom: 'glaciatingImpalementAbloomDmg',
+        // Promeia is at M6, which adds this hit to Merciless Judgment's
+        m6: 'm6AbloomDmg',
+      },
+    ],
+    [
+      'Phoenix',
+      {
+        basicAbloom: 'basicAbloomDmg',
+        ultAbloom: 'ultAbloomDmg',
+        m4Abloom: 'm4AbloomDmg',
+      },
+    ],
+    ['Vivian', { abloom: 'coreAbloomDmg' }],
+    ['Burnice', { abloom: 'exSpecialAbloomDmg' }],
+    ['Grace', { abloom: 'grenadeAbloomDmg' }],
+  ] as [CharacterKey, Record<string, string>][])(
+    'raises every Abloom hit from %s',
+    (owner, hits) => {
+      const conds = Object.fromEntries(
+        Object.keys(hits)
+          .filter((name) => name !== 'm6')
+          .map((name) => [name, 1])
+      )
+      const mates: SquadMember[] = [
+        ...(owner === key ? [] : [{ key: owner, mindscape: 6, conds }]),
+        { key: 'Piper' },
+      ]
+      const [low, high] = [148, 250].map((anomMas) =>
+        squadCalculator([
+          {
+            ...promeia(anomMas),
+            mindscape: 6,
+            conds: owner === key ? conds : {},
+          },
+          ...mates,
+        ])
+      )
+      // The bonus adds to Vivian's own 12% for Corruption
+      const own_ = owner === 'Vivian' ? 0.12 : 0
+      // At M2+ Promeia has 154 AP, and 150 more at 250 Anomaly Mastery
+      const ap = (154 + 150) / 154
+      for (const [member, gain] of [
+        ...(owner === key ? [] : [[owner, 1 + 0.35 / (1 + own_)] as const]),
+        [key, 1.35 * ap],
+        ['Piper', 1.35],
+      ] as const)
+        for (const name of Object.values(hits))
+          expect(
+            listedTargetValue(high, member, name) /
+              listedTargetValue(low, member, name),
+            `${member} ${name}`
+          ).toBeCloseTo(gain, 8)
+    }
+  )
+
   it('ignores Anomaly Mastery gained in combat', () => {
     for (const anomMas of [120, 160])
-      expect(featherbloom(anomMas, 100)('Piper', 'abloomDmgInst')).toBeCloseTo(
-        featherbloom(anomMas)('Piper', 'abloomDmgInst'),
+      expect(featherbloom(anomMas, 100)('Piper', 'coreAbloomDmg')).toBeCloseTo(
+        featherbloom(anomMas)('Piper', 'coreAbloomDmg'),
         6
       )
   })
