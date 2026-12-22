@@ -41,6 +41,19 @@ const sheet = createBaseSheet(key, dm, {
       },
     },
   ],
+  potential: [
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('potentialCond'),
+        metadata: cond.focus,
+        fields: [
+          fieldForBuff(buff.potential_atk_),
+          fieldForBuff(buff.potential_dash_electric_resIgn_),
+        ],
+      },
+    },
+  ],
   m2: [
     {
       type: 'conditional',

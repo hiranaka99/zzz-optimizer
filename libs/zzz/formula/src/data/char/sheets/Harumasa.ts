@@ -27,7 +27,8 @@ const baseTag = getBaseTag(data_gen)
 
 const { char } = own
 
-const { enemy_anomaly, electro_blitz, haOtoNoYa } = allBoolConditionals(key)
+const { enemy_anomaly, electro_blitz, focus, haOtoNoYa } =
+  allBoolConditionals(key)
 const { gleaming_edge } = allNumConditionals(key, true, 0, dm.core.max_stacks)
 
 const core_dash_crit_ = ownBuff.combat.crit_.addWithDmgType(
@@ -42,6 +43,14 @@ const m2_dash_dmg_ = ownBuff.combat.dmg_.addWithDmgType(
   'dash',
   cmpGE(char.mindscape, 2, electro_blitz.ifOn(percent(dm.m2.dmg_)))
 )
+// The game tags the Slash hits and Chasing Thunder `FinishingSlash`
+const potential_dash_electric_resIgn_ =
+  ownBuff.combat.direct_resIgn_.electric.addWithDmgType(
+    'dash',
+    focus.ifOn(
+      percent(subscript(char.potential, dm.potential.electric_resIgn_))
+    )
+  )
 
 const sheet = register(
   key,
@@ -106,7 +115,8 @@ const sheet = register(
       undefined,
       ...core_dash_crit_,
       ...core_dash_crit_dmg_,
-      ...m2_dash_dmg_
+      ...m2_dash_dmg_,
+      ...potential_dash_electric_resIgn_
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -118,7 +128,8 @@ const sheet = register(
       undefined,
       ...core_dash_crit_,
       ...core_dash_crit_dmg_,
-      ...m2_dash_dmg_
+      ...m2_dash_dmg_,
+      ...potential_dash_electric_resIgn_
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -130,7 +141,8 @@ const sheet = register(
       undefined,
       ...core_dash_crit_,
       ...core_dash_crit_dmg_,
-      ...m2_dash_dmg_
+      ...m2_dash_dmg_,
+      ...potential_dash_electric_resIgn_
     ),
     // Enhanced-only hits (HakushinData c89ce79, character/1201.json:1071, 1284
     // and 1317)
@@ -144,7 +156,8 @@ const sheet = register(
       ...enhancedAttackGate(),
       ...core_dash_crit_,
       ...core_dash_crit_dmg_,
-      ...m2_dash_dmg_
+      ...m2_dash_dmg_,
+      ...potential_dash_electric_resIgn_
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -221,6 +234,23 @@ const sheet = register(
         )
       )
     )
+  ),
+  // One 12s modifier holds both Potential Awakening bonuses, and its RES ignore
+  // is in `OnHitOther`, which only covers direct hits (#378). Both are 0 below
+  // Potential Lv. 2:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Harumasa_Upgrade_02.json#L40-L95
+  registerBuff(
+    'potential_atk_',
+    ownBuff.combat.atk_.add(
+      focus.ifOn(percent(subscript(char.potential, dm.potential.atk_)))
+    )
+  ),
+  registerBuff(
+    'potential_dash_electric_resIgn_',
+    potential_dash_electric_resIgn_,
+    undefined,
+    undefined,
+    false
   ),
   registerBuff('m2_dash_dmg_', m2_dash_dmg_, undefined, undefined, false),
   // The debuff ignores Electric RES in `OnBeingHit`, which only covers direct
