@@ -8,14 +8,14 @@ type Build = Omit<SquadMember, 'key'>
 
 const chargedScissors = 'DashAttackArcticAmbush_2'
 /** Hits of the base kit that the Core Passive covers */
-const baseKit = [
+const baseKitHits = [
   chargedScissors,
   'BasicAttackFlashFreezeTrimming_0',
   'BasicAttackFlashFreezeTrimming_1',
   'BasicAttackFlashFreezeTrimming_2',
 ]
 /** Hits that the Core Passive also covers from Potential Lv. 1 */
-const enhancedKit = [
+const enhancedKitHits = [
   'ChainAttackAvalanche_0',
   'UltimateEndlessWinter_0',
   'BasicAttackGlacialBladeWave_0',
@@ -49,16 +49,26 @@ const extraCritDmg = (build: Build, hit: string) =>
 // character/1191.json:2126 and 2210 (Potential Lv. 0), 2224 and 2308 (Lv. 1+)
 describe('Ellen’s Core Passive', () => {
   it.each([
-    { potential: 0, core: 0, bonus: 0.5, covered: baseKit },
-    { potential: 0, core: 6, bonus: 1, covered: baseKit },
+    { potential: 0, core: 0, bonus: 0.5, covered: baseKitHits },
+    { potential: 0, core: 6, bonus: 1, covered: baseKitHits },
     {
       potential: 1,
       core: 0,
       bonus: 0.5,
-      covered: [...baseKit, ...enhancedKit],
+      covered: [...baseKitHits, ...enhancedKitHits],
     },
-    { potential: 1, core: 6, bonus: 1, covered: [...baseKit, ...enhancedKit] },
-    { potential: 6, core: 6, bonus: 1, covered: [...baseKit, ...enhancedKit] },
+    {
+      potential: 1,
+      core: 6,
+      bonus: 1,
+      covered: [...baseKitHits, ...enhancedKitHits],
+    },
+    {
+      potential: 6,
+      core: 6,
+      bonus: 1,
+      covered: [...baseKitHits, ...enhancedKitHits],
+    },
   ])(
     'at Potential Lv. $potential and Core $core gives $bonus CRIT DMG to the hits it covers only',
     ({ potential, core, bonus, covered }) => {
@@ -88,7 +98,7 @@ it.each<[string, CharacterKey, number, number]>([
   'a teammate for %s (%s) at Potential Lv. %i makes Ellen’s Additional Ability raise Ice DMG ×%d',
   (_, mate, potential, ratio) => {
     const [off, on] = [0, 10].map((ice_attacks) =>
-      // Potential Lv. 2+ also adds CRIT DMG per stack
+      // Potential Lv. 2+ also adds CRIT DMG per stack: character/1191.json:2418
       dmg(
         { potential, conds: { ice_attacks } },
         'DodgeCounterReefRock_0',
@@ -96,14 +106,16 @@ it.each<[string, CharacterKey, number, number]>([
         'nonCrit'
       )
     )
-    // At 10 stacks, Potential Lv. 6 also ignores 10% Ice RES, against 0% RES
+    // At 10 stacks, Potential Lv. 6 also ignores 10% Ice RES, against 0% RES:
+    // character/1191.json:2458
     const resIgn = potential === 6 ? 1.1 : 1
     expect(on / off).toBeCloseTo(ratio * resIgn, 8)
   }
 )
 
-// +250%: HakushinData c89ce79, character/1191.json:2358. ZenlessData f2c01253
-// adds it to `Actor_AddedDamageRatio`, the DMG Bonus (Ellen_Talent_04.json:185).
+// +250%: HakushinData c89ce79, character/1191.json:2358. The game adds it to
+// `Actor_AddedDamageRatio`, the DMG Bonus:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/EllenAbility/Ellen_Talent_04.json#L171-L189
 describe('Ellen’s Mindscape 6', () => {
   const gain = (build: Build, hit: string) => {
     const [off, on] = [0, 1].map((feast_begins) =>
