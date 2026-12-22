@@ -1,6 +1,5 @@
 import {
   cmpGE,
-  constant,
   max,
   min,
   prod,
@@ -9,7 +8,11 @@ import {
 } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Alice'
-import { anomTimePassed, primaryAnomaly } from '../../common/anomaly'
+import { primaryAnomaly } from '../../common/anomaly'
+import {
+  disorderRemaining,
+  recipientTimePassed,
+} from '../../common/vortexTiming'
 import {
   allBoolConditionals,
   customDmg,
@@ -24,6 +27,7 @@ import {
   teamBuff,
 } from '../../util'
 import {
+  anomalyShareDmg,
   dmgDazeAndAnomOverride,
   entriesForChar,
   registerAllDmgDazeAndAnom,
@@ -33,9 +37,16 @@ const key: CharacterKey = 'Alice'
 
 const { char } = own
 
-const { physical_anomaly_inflicted, assault_triggered } =
-  allBoolConditionals(key)
+const { assault_triggered } = allBoolConditionals(key)
 
+/** `AS_StrikeRemainTime_Max`: the most seconds her Disorder bonus counts */
+const maxDisorderSeconds = 10
+
+// Only the enhanced 5th hit of Basic Attack: Celestial Overture, row 5
+// (HakushinData c89ce79, character/1401.json:409-433). The game matches its
+// attack properties and adds 25%:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Alice_Talent_03.json#L28-L46
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/AbilityConfigTemplateTb.json#L13171-L13174
 const m4_basic_anomBuildup_ = ownBuff.combat.anomBuildup_.addWithDmgType(
   'basic',
   cmpGE(char.mindscape, 4, percent(dm.m4.physical_anomBuildup_))
@@ -56,56 +67,6 @@ const sheet = register(
       dm,
       'basic',
       'BasicAttackCelestialOverture',
-      0,
-      { damageType1: 'basic' },
-      'atk',
-      undefined,
-      ...m4_basic_anomBuildup_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackCelestialOverture',
-      1,
-      { damageType1: 'basic' },
-      'atk',
-      undefined,
-      ...m4_basic_anomBuildup_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackCelestialOverture',
-      2,
-      { damageType1: 'basic' },
-      'atk',
-      undefined,
-      ...m4_basic_anomBuildup_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackCelestialOverture',
-      3,
-      { damageType1: 'basic' },
-      'atk',
-      undefined,
-      ...m4_basic_anomBuildup_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackCelestialOverture',
-      4,
-      { damageType1: 'basic' },
-      'atk',
-      undefined,
-      ...m4_basic_anomBuildup_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackCelestialOverture',
       5,
       { damageType1: 'basic' },
       'atk',
@@ -114,6 +75,16 @@ const sheet = register(
     )
   ),
 
+  // One of the hits Alice deals every 0.95s while any squad member's Physical
+  // Anomaly lasts, equal to 2.5% of it (HakushinData c89ce79,
+  // character/1401.json:1620).
+  // The game triggers it as another Strike (Assault) hit, with Alice as the
+  // attacker, so it leaves the original Assault alone. The ratio is 0.025.
+  // Unconfirmed: whose stats the original uses when a teammate inflicted it.
+  // This takes Alice's own Assault.
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Alice_UniqueSkill.json#L295-L306
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/AbilityConfigTemplateTb.json#L13209-L13211
+  ...anomalyShareDmg('core_tick_dmg', 'physical', percent(dm.core.dmg)),
   ...customDmg(
     'm6_dmg',
     { attribute: 'physical', damageType1: 'elemental' },
@@ -123,21 +94,19 @@ const sheet = register(
   ),
 
   // Buffs
-  registerBuff(
-    'core_anom_mv_mult_',
-    teamBuff.combat.anom_mv_mult_.physical.add(
-      physical_anomaly_inflicted.ifOn(percent(dm.core.dmg))
-    )
-  ),
+  // 18% for each second left on the Physical Anomaly, up to 180%. The game
+  // reads the time left on the Anomaly itself, so extensions count too:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Alice_Strike_Monster.json#L213-L259
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/AbilityConfigTemplateTb.json#L13214-L13217
   registerBuff(
     'core_addl_disorder_',
     teamBuff.combat.addl_disorder_.physical.add(
-      min(
-        prod(
-          max(0, sum(constant(10), prod(anomTimePassed, constant(-1)))),
-          percent(dm.core.addl_disorder_)
+      prod(
+        min(
+          disorderRemaining('physical', 10, recipientTimePassed),
+          maxDisorderSeconds
         ),
-        percent(dm.core.max_addl_disorder_)
+        percent(dm.core.addl_disorder_)
       )
     )
   ),
@@ -188,6 +157,9 @@ const sheet = register(
   ),
   registerBuff(
     'm4_physical_resIgn_',
+    // 10%, on every hit and on Anomaly DMG:
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Alice_Talent_03.json#L13-L27
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/AbilityConfigTemplateTb.json#L13171-L13174
     ownBuff.combat.resIgn_.physical.add(
       cmpGE(char.mindscape, 4, percent(dm.m4.physical_resIgn_))
     )

@@ -5,9 +5,4 @@ export const conditionals = {
     name: 'assault_triggered',
     type: 'bool',
   },
-  physical_anomaly_inflicted: {
-    sheet: 'Alice',
-    name: 'physical_anomaly_inflicted',
-    type: 'bool',
-  },
 } as const

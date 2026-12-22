@@ -83,10 +83,7 @@ describe('Abloom shares', () => {
     const extraHits = (abloom: number) =>
       squad(
         ['Alice', 'Piper', 'Burnice'],
-        {
-          Alice: { physical_anomaly_inflicted: 1 },
-          Burnice: { additional_burn: 1, abloom },
-        },
+        { Burnice: { additional_burn: 1, abloom } },
         { mindscape: { Burnice: 6 }, potential: 1 }
       )
     for (const key of ['Alice', 'Piper', 'Burnice'] as const) {
@@ -94,25 +91,49 @@ describe('Abloom shares', () => {
       expect(extraHits(0).ablooms(key), key).toEqual([])
       expect(extraHits(1).ablooms(key), key).toEqual(['exSpecialAbloomDmg'])
     }
+    // Alice's extra hit is a target of its own (#527)
+    expect(extraHits(0).dmg('core_tick_dmg', 'Alice')).toBeGreaterThan(0)
   })
 
   it('keeps extra-hit shares out of a real Abloom hit', () => {
-    const damage = (physical_anomaly_inflicted: number) =>
-      squad(['Alice', 'Piper', 'Phoenix', 'Vivian'], {
-        Phoenix: { basicAbloom: 1 },
-        Vivian: { abloom: 1 },
-        Alice: { physical_anomaly_inflicted },
-      }).dmg
+    const damage = (additional_burn: number) =>
+      squad(
+        ['Burnice', 'Phoenix', 'Vivian'],
+        {
+          Phoenix: { basicAbloom: 1 },
+          Vivian: { abloom: 1 },
+          Burnice: { additional_burn },
+        },
+        { mindscape: { Burnice: 6 } }
+      ).dmg
     const without = damage(0)
-    const withAlice = damage(1)
-    expect(withAlice('anomalyDmgInst', 'Piper')).not.toBeCloseTo(
-      without('anomalyDmgInst', 'Piper')!
+    const withShare = damage(1)
+    expect(withShare('anomalyDmgInst', 'Burnice')).not.toBeCloseTo(
+      without('anomalyDmgInst', 'Burnice')!
     )
     for (const name of ['coreAbloomDmg', 'basicAbloomDmg'])
+      expect(withShare(name, 'Burnice'), name).toBeCloseTo(
+        without(name, 'Burnice')!,
+        6
+      )
+  })
+
+  // Her share once cut a Physical teammate's Assault to 2.5% (#527)
+  it('keeps Alice’s extra hit out of a teammate’s Assault and Abloom', () => {
+    const damage = (...alice: CharacterKey[]) =>
+      squad([...alice, 'Piper', 'Phoenix', 'Vivian'], {
+        Phoenix: { basicAbloom: 1 },
+        Vivian: { abloom: 1 },
+      }).dmg
+    const without = damage()
+    const withAlice = damage('Alice')
+    for (const name of ['anomalyDmgInst', 'coreAbloomDmg', 'basicAbloomDmg']) {
+      expect(without(name, 'Piper'), name).toBeGreaterThan(0)
       expect(withAlice(name, 'Piper'), name).toBeCloseTo(
         without(name, 'Piper')!,
         6
       )
+    }
   })
 })
 
