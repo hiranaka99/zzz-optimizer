@@ -25,6 +25,7 @@ import {
   teamBuff,
 } from '../../util'
 import {
+  anomalyCritBuff,
   anomalyMultipliers,
   entriesForChar,
   getBaseTag,
@@ -58,27 +59,6 @@ function fixedAbloom(name: string, multiplier: NumNode) {
           'abloom',
           prod(multiplier, 1 / anomalyMultipliers[attribute])
         )
-    ),
-  ]
-}
-
-// Sear's CRIT covers AbnormalDamage hits (#302). That excludes Disorder:
-// Promeia lists AbnormalDamage and the Disorder group as separate cases. It
-// includes Vortex: Velina's team buff matches AbnormalDamage hits of the
-// Catalysis (Vortex) group, and leaves Disorder out of that list.
-// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Pheony_UniqueSkill.json#L700-L756
-// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Promeia_MathSkill.json#L73-L87
-// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Velina_CardS3_Base_01.json#L129-L152
-// List the buff once with no damage type, so the sheet shows its value.
-function searCrit(
-  name: string,
-  stat: typeof teamBuff.combat.anom_crit_,
-  value: NumNode
-) {
-  return [
-    ...registerBuff(name, stat.add(value), undefined, undefined, false),
-    ...(['anomaly', 'vortex'] as const).flatMap((type) =>
-      stat.addWithDmgType(type, value)
     ),
   ]
 }
@@ -120,7 +100,14 @@ const sheet = register(
     'core_anomProf',
     ownBuff.combat.anomProf.add(subscript(char.core, dm.core.anomProf))
   ),
-  ...searCrit(
+  // Sear's CRIT covers AbnormalDamage hits (#302). That excludes Disorder:
+  // Promeia lists AbnormalDamage and the Disorder group as separate cases. It
+  // includes Vortex: Velina's team buff matches AbnormalDamage hits of the
+  // Catalysis (Vortex) group, and leaves Disorder out of that list.
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Pheony_UniqueSkill.json#L700-L756
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Promeia_MathSkill.json#L73-L87
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Velina_CardS3_Base_01.json#L129-L152
+  ...anomalyCritBuff(
     'core_anom_crit_',
     teamBuff.combat.anom_crit_,
     sear.ifOn(
@@ -136,7 +123,7 @@ const sheet = register(
       )
     )
   ),
-  ...searCrit(
+  ...anomalyCritBuff(
     'core_anom_crit_dmg_',
     teamBuff.combat.anom_crit_dmg_,
     sear.ifOn(percent(subscript(char.core, dm.core.anom_crit_dmg_)))
@@ -148,7 +135,7 @@ const sheet = register(
       statScaledBaseDmg(own.final.atk, subscript(char.core, dm.core.dmg))
     )
   ),
-  ...searCrit(
+  ...anomalyCritBuff(
     'ability_anom_crit_dmg_',
     teamBuff.combat.anom_crit_dmg_,
     cmpGE(
@@ -160,7 +147,7 @@ const sheet = register(
       sear.ifOn(percent(dm.ability.anomaly_crit_dmg_))
     )
   ),
-  ...searCrit(
+  ...anomalyCritBuff(
     'm1_anom_crit_dmg_',
     teamBuff.combat.anom_crit_dmg_,
     cmpGE(char.mindscape, 1, sear.ifOn(prod(dm.m1.anom_crit_dmg_)))
