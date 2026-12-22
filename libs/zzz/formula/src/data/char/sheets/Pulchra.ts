@@ -1,4 +1,3 @@
-import type { NumNode } from '@genshin-optimizer/pando/engine'
 import { cmpGE, cmpLT, subscript, sum } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Pulchra'
@@ -24,15 +23,19 @@ const { char } = own
 
 const { hunters_gait, binding_trap } = allBoolConditionals(key)
 
-const abilityCheck = (node: NumNode | number) =>
+// Only the Additional Ability applies Binding Trap, so M1 and M6 need its squad
+// too. Pulchra counts once herself, as a Sons of Calydon member.
+// HakushinData c89ce79, character/1351.json:11,1392,1411,1441, and:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/PulchraAbility/Pulchra_MathSkill.json#L15-L216
+const ifBindingTrap = (value: number) =>
   cmpGE(
     sum(
       team.common.count.withSpecialty('attack'),
       team.common.count.withSpecialty('rupture'),
       team.common.count.withFaction('SonsOfCalydon')
     ),
-    1,
-    node
+    2,
+    binding_trap.ifOn(percent(value))
   )
 
 const m6_special_dmg_ = ownBuff.combat.dmg_.addWithDmgType(
@@ -83,21 +86,13 @@ const sheet = register(
     'ability_aftershock_dmg_',
     teamBuff.combat.dmg_.addWithDmgType(
       'aftershock',
-      cmpLT(
-        char.mindscape,
-        6,
-        abilityCheck(binding_trap.ifOn(percent(dm.ability.aftershock_dmg_)))
-      )
+      cmpLT(char.mindscape, 6, ifBindingTrap(dm.ability.aftershock_dmg_))
     )
   ),
   registerBuff(
     'm1_crit_',
     ownBuff.combat.crit_.add(
-      cmpGE(
-        char.mindscape,
-        1,
-        abilityCheck(binding_trap.ifOn(percent(dm.m1.crit_)))
-      )
+      cmpGE(char.mindscape, 1, ifBindingTrap(dm.m1.crit_))
     )
   ),
   registerBuff(
@@ -109,12 +104,13 @@ const sheet = register(
   registerBuff('m6_special_dmg_', m6_special_dmg_, undefined, undefined, false),
   registerBuff(
     'm6_common_dmg_',
+    // Part of the Binding Trap debuff, which "now also applies to all damage
+    // types". Unresolved (#466): the game data only adds it to direct hits, with
+    // OnBeingHit, so whether it applies to Anomaly and Disorder DMG is unknown.
+    // HakushinData c89ce79, character/1351.json:1441, and:
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/PulchraAbility/Pulchra_MathSkill.json#L171-L191
     teamBuff.combat.common_dmg_.add(
-      cmpGE(
-        char.mindscape,
-        6,
-        abilityCheck(percent(dm.ability.aftershock_dmg_))
-      )
+      cmpGE(char.mindscape, 6, ifBindingTrap(dm.ability.aftershock_dmg_))
     )
   )
 )
