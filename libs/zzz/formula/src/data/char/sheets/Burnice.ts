@@ -217,15 +217,26 @@ const sheet = register(
     ability_fire_anomBuildup_,
     m1_afterburn_fire_anomBuildup_
   ),
+  // Mindscape 1 and the Core Passive's Anomaly Proficiency bonus both cover the
+  // special Afterburn (`Burnice_Explode_AttackProperty_01_Talent_02`):
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/BurniceAbility/Burnice_Talent_01.json#L59-L73
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/BurniceAbility/Burnice_UniqueSkill.json#L406-L452
   ...customDmg(
     'm6_additional_afterburn_dmg',
     { ...baseTag, skillType1: 'assistSkill' },
     cmpGE(
       char.mindscape,
       6,
-      statScaledBaseDmg(own.final.atk, dm.m6.special_afterburn_dmg)
+      statScaledBaseDmg(
+        own.final.atk,
+        sum(
+          hitDmgPart('base', dm.m6.special_afterburn_dmg),
+          hitDmgPart('m1Bonus', dm.m1.afterburn_dmg)
+        )
+      )
     ),
     undefined,
+    core_afterburn_dmg_,
     m6_fire_resIgn_
   ),
 
@@ -309,9 +320,12 @@ const sheet = register(
       cmpGE(char.mindscape, 4, dm.m4.exSpecial_assist_crit_)
     )
   ),
+  // The enemy's `OnBuffDamageBeingHit` checks for Burn, not for its attacker, so
+  // it covers the squad. `OnBeingHit` lists only Burnice's own direct hits:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/BurniceAbility/Burnice_Talent_04.json#L112-L152
   registerBuff(
     'm6_burn_fire_resIgn_',
-    ownBuff.combat.resIgn_.fire.addWithDmgType(
+    teamBuff.combat.resIgn_.fire.addWithDmgType(
       'anomaly',
       cmpGE(
         char.mindscape,
