@@ -51,6 +51,7 @@ const sheet = createBaseSheet(key, dm, {
       },
     },
   ],
+  hidePotentialUntilAwakened: true,
   potential: [
     {
       type: 'fields',

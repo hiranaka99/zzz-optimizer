@@ -59,6 +59,30 @@ export const buffs = {
       name: 'ability_common_dmg_',
     },
   },
+  potential_atk_: {
+    sheet: 'Harumasa',
+    name: 'potential_atk_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'atk_',
+      sheet: 'Harumasa',
+      name: 'potential_atk_',
+    },
+  },
+  potential_dash_electric_resIgn_: {
+    sheet: 'Harumasa',
+    name: 'potential_dash_electric_resIgn_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'direct_resIgn_',
+      sheet: 'Harumasa',
+      attribute: 'electric',
+      damageType1: 'dash',
+      name: 'potential_dash_electric_resIgn_',
+    },
+  },
   m2_dash_dmg_: {
     sheet: 'Harumasa',
     name: 'm2_dash_dmg_',

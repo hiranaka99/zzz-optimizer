@@ -152,6 +152,7 @@ export const conditionalCatalog = {
   Harumasa: {
     electro_blitz: 0,
     enemy_anomaly: 0,
+    focus: 0,
     gleaming_edge: 1,
     haOtoNoYa: 0,
   },

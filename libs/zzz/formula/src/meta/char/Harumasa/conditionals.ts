@@ -2,6 +2,7 @@
 export const conditionals = {
   electro_blitz: { sheet: 'Harumasa', name: 'electro_blitz', type: 'bool' },
   enemy_anomaly: { sheet: 'Harumasa', name: 'enemy_anomaly', type: 'bool' },
+  focus: { sheet: 'Harumasa', name: 'focus', type: 'bool' },
   gleaming_edge: {
     sheet: 'Harumasa',
     name: 'gleaming_edge',

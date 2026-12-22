@@ -27,6 +27,8 @@ type AddlDocuments = {
   core?: Document[]
   ability?: Document[]
   potential?: Document[]
+  /** Hide the Potential section at the levels without a Potential Awakening */
+  hidePotentialUntilAwakened?: boolean
   m1?: Document[]
   m2?: Document[]
   m3?: Document[]
@@ -41,8 +43,6 @@ export function createBaseSheet(
   dm: Record<SkillKey, object>,
   addlDocuments: AddlDocuments = {}
 ): CharUISheet {
-  const potentialParams = potentials[key]
-
   return {
     ...createSkillsSheets(key, dm, addlDocuments),
     core: createCoreAndAbilitySheet(
@@ -50,13 +50,18 @@ export function createBaseSheet(
       addlDocuments?.core,
       addlDocuments?.ability
     ),
-    ...(potentialParams.length > 0
+    ...(potentials[key].length > 0
       ? {
-          potential: createPotentialSheet(
-            key,
-            potentialParams,
-            addlDocuments?.potential
-          ),
+          potential: {
+            ...createPotentialSheet(key, addlDocuments.potential),
+            hidden: addlDocuments.hidePotentialUntilAwakened
+              ? (calc) =>
+                  !isPotentialAwakened(
+                    key,
+                    calc.compute(own.char.potential).val
+                  )
+              : undefined,
+          },
         }
       : {}),
     m1: createMindscapeSheet(key, 1, addlDocuments?.m1),
@@ -187,10 +192,16 @@ function createMindscapeSheet(
   }
 }
 
-/** `potentialParams[i][level]` is the agent's i-th Potential value at `level` */
+/**
+ * Whether the agent has a Potential Awakening at Potential level `level`. Below
+ * it, every Potential param is 0 and the generated text is empty.
+ */
+function isPotentialAwakened(key: CharacterKey, level: number): boolean {
+  return potentials[key].some((params: readonly number[]) => params[level])
+}
+
 function createPotentialSheet(
   charKey: CharacterKey,
-  potentialParams: readonly (readonly number[])[],
   addlPotentialDocuments: Document[] = []
 ): UISheetElement {
   const [chg, _ch] = trans('char', charKey)
@@ -205,10 +216,9 @@ function createPotentialSheet(
         },
         text: (calc) => {
           const level = calc.compute(own.char.potential).val
-          // The generated text is empty at the levels where every Potential
-          // param is 0, and i18next would show its key instead. The text
-          // loads asynchronously, so this checks the params, not the text
-          return potentialParams.some((params) => params[level])
+          // i18next would show the key of an empty text. The text loads
+          // asynchronously, so this checks the params, not the text
+          return isPotentialAwakened(charKey, level)
             ? chg(`potential.desc.${level}`)
             : null
         },
