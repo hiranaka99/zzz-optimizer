@@ -74,21 +74,3 @@ describe('Promeia — AP from Mindscape 2', () => {
       expect(ratio).toBeCloseTo((114 + 15 + bonus) / 114, 8)
   })
 })
-
-it('ignores the removed placeholder settings', () => {
-  const savedBuild = (conds?: Record<string, number>) =>
-    squad([{ key, mindscape: 6, conds }, { key: 'Anby' }])
-  const plain = savedBuild()
-  const old = savedBuild({
-    boolConditional: 1,
-    listConditional: 1,
-    numConditional: 2,
-  })
-  for (const member of [key, 'Anby'] as const) {
-    expect(plain.formula(member, 'standardDmgInst')).toBeGreaterThan(0)
-    expect(old.formula(member, 'standardDmgInst')).toBeCloseTo(
-      plain.formula(member, 'standardDmgInst'),
-      8
-    )
-  }
-})

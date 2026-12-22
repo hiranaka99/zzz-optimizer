@@ -450,24 +450,16 @@ it.each([
 })
 
 // 3.4 char_Aria_gen.json:243–260, M3 and M5 each grant two skill levels.
-it('ignores retired controls and preserves Perfect Pitch damage and Daze', () => {
-  const attack = (mindscape: number, basic: number, conds = {}) =>
-    squad([
-      { key: 'Aria', mindscape, skills: { basic }, conds },
-      { key: 'Anby' },
-    ])
+it('raises Perfect Pitch damage and Daze with Mindscapes 3 and 5', () => {
+  const attack = (mindscape: number, basic: number) =>
+    squad([{ key: 'Aria', mindscape, skills: { basic } }, { key: 'Anby' }])
   const plain = attack(0, 1)
-  const saved = attack(0, 1, { listConditional: 2, numConditional: 1 })
-  expect(saved.formula('Anby', 'standardDmgInst')).toBe(
-    plain.formula('Anby', 'standardDmgInst')
-  )
   for (const hit of [
     'BasicAttackPerfectPitch_2:standardDmg',
     'BasicAttackPerfectPitch_2:dazeBuildup',
   ]) {
     const base = plain.formula('Aria', hit)
     expect(base).toBeGreaterThan(0)
-    expect(saved.formula('Aria', hit)).toBe(base)
     const m3 = attack(3, 1).formula('Aria', hit)
     expect(m3).toBeGreaterThan(attack(2, 1).formula('Aria', hit))
     expect(m3).toBe(attack(2, 3).formula('Aria', hit))

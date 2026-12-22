@@ -304,8 +304,13 @@ describe('TeamDataManager', () => {
   })
 
   it.each([
+    ['Aria', 'momentOfDelusion'],
     ['NangongYu', 'coreBuff'],
+    ['Norma', 'enNahBarrage'],
+    ['Promeia', 'presumptionOfGuilt'],
+    ['Sigrid', 'skyKnight'],
     ['StarlightBilly', 'driveSuppression'],
+    ['Sunna', 'afterUltimate'],
   ] as const)(
     'loads a team that still has the settings removed from %s',
     (key, current) => {

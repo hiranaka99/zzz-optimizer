@@ -1,5 +1,4 @@
 import { formulas } from '../testFormulas'
-import { conditionalEntries } from '../util'
 import { squad } from './testSquad'
 
 const key = 'StarlightBilly' as const
@@ -45,34 +44,6 @@ function expectTeammateUnchanged(on: Build, off: Build) {
 // ZZZ 3.4 text, HakushinData c89ce79, character/1531.json:1580 (Core Passive)
 // and :1690 (Mindscapes). Expected values are the text's.
 describe('Starlight - Billy: CRIT DMG from Drive Suppression', () => {
-  it('ignores the removed placeholder settings', () => {
-    const savedBuild = (conds?: Conds) =>
-      squad(
-        [{ key, mindscape: 6, conds }, { key: 'Anby' }],
-        [
-          conditionalEntries('enemy', key, null)('isStunned', 1),
-          conditionalEntries('enemy', 'Anby', null)('isStunned', 1),
-        ]
-      )
-    const plain = savedBuild()
-    const old = savedBuild({
-      boolConditional: 1,
-      listConditional: 1,
-      numConditional: 2,
-    })
-    for (const member of [key, 'Anby'] as const)
-      expect(old.final(member, 'common_dmg_')).toBeCloseTo(0)
-    expect(plain.formula(key, 'sheerDmgInst')).toBeGreaterThan(0)
-    expect(old.formula(key, 'sheerDmgInst')).toBeCloseTo(
-      plain.formula(key, 'sheerDmgInst')
-    )
-    // Standard DMG would show a change to the enemy's DEF
-    expect(plain.formula('Anby', 'standardDmgInst')).toBeGreaterThan(0)
-    expect(old.formula('Anby', 'standardDmgInst')).toBeCloseTo(
-      plain.formula('Anby', 'standardDmgInst')
-    )
-  })
-
   describe('Core Passive', () => {
     it.each([
       [0, 0.45],
