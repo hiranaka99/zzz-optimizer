@@ -50,7 +50,7 @@ export const conditionalRules = [
   },
 ] as const
 export const conditionalCatalog = {
-  Alice: { assault_triggered: 0, physical_anomaly_inflicted: 0 },
+  Alice: { assault_triggered: 0 },
   Anby: { core_after3rdBasic: 0, m1After4thBasicHit: 0, m6ChargeConsumed: 0 },
   AngelInTheShell: { enemyAnomaly: 0, onFieldOrSpecialUsed: 0 },
   Anton: { burst_mode: 0, chain_ult_used: 0, piledriver_crits: 1 },

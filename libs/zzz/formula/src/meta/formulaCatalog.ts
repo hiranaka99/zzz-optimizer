@@ -12,8 +12,8 @@ export const formulaCatalog = expandCatalog({
       ['sharpDmg', 'dazeBuildup', 'anomBuildup'],
     ],
     tags: [
-      { damageType1: 'basic', attribute: 'physical', skillType1: 'basicSkill' },
       { attribute: 'physical', damageType1: 'basic', skillType1: 'basicSkill' },
+      { damageType1: 'basic', attribute: 'physical', skillType1: 'basicSkill' },
       { attribute: 'physical', damageType1: 'dash', skillType1: 'dodgeSkill' },
       {
         attribute: 'physical',
@@ -1623,7 +1623,7 @@ export const formulaCatalog = expandCatalog({
         },
         overlays: { damageType1: true, damageType2: true },
       },
-      [1, 1, 'basic'],
+      [1, 0, 'basic'],
       [1, 2, 'dodge'],
       [1, 3, 'dodge'],
       [1, 4, 'special'],
