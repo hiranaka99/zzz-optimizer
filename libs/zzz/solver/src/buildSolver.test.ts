@@ -1,0 +1,321 @@
+import { objKeyMap } from '@genshin-optimizer/common/util'
+import { type Progress, Solver } from '@genshin-optimizer/game-opt/solver'
+import {
+  allDiscSlotKeys,
+  type DiscSetKey,
+  type DiscSlotKey,
+  discSlotToMainStatKeys,
+} from '@genshin-optimizer/zzz/consts'
+import type {
+  ICachedDisc,
+  StatFilter,
+  StatFilterTag,
+} from '@genshin-optimizer/zzz/db'
+import { initialCharacterData } from '@genshin-optimizer/zzz/db'
+import { maxedDevWengine } from '@genshin-optimizer/zzz/db/devData'
+import {
+  calculatorForWengines,
+  charTagMapNodeEntries,
+  loadFormulaSheets,
+  own,
+  teamData,
+  withMember,
+  zzzCalculatorWithEntries,
+} from '@genshin-optimizer/zzz/formula'
+import { afterEach, beforeAll, expect, test, vi } from 'vitest'
+import { SolverWorker } from '../../../../tools/testing/SolverWorker'
+import { createOptimizeConfig } from './config'
+import {
+  type BuildSolver,
+  type BuildSolverArgs,
+  createBuildSolver,
+  LIMIT_TOLERANCE,
+} from './index'
+import type { OptimizeRequest } from './request'
+
+vi.mock('@genshin-optimizer/zzz/formula', async (original) => {
+  const formula =
+    await original<typeof import('@genshin-optimizer/zzz/formula')>()
+  return {
+    ...formula,
+    calculatorForWengines: vi.fn(formula.calculatorForWengines),
+  }
+})
+
+let solver: BuildSolver
+afterEach(() => {
+  solver.cancel()
+  vi.unstubAllGlobals()
+})
+beforeAll(async () => {
+  await loadFormulaSheets(['Anby'], [])
+})
+
+const disc = (slotKey: DiscSlotKey, setKey: DiscSetKey): ICachedDisc => ({
+  id: `${setKey}-${slotKey}`,
+  setKey,
+  slotKey,
+  rarity: 'S',
+  mainStatKey: discSlotToMainStatKeys[slotKey][0],
+  substats: [],
+  level: 15,
+  location: '',
+  lock: false,
+  trash: false,
+})
+const engine = (id: string, key: Parameters<typeof maxedDevWengine>[0]) => ({
+  ...maxedDevWengine(key),
+  id,
+})
+const limit = (
+  tag: StatFilterTag,
+  value: number,
+  change: Partial<StatFilter> = {}
+): StatFilter => ({ tag, value, isMax: false, disabled: false, ...change })
+
+const atk = { q: 'atk', qt: 'initial' } as const
+const crit = { q: 'crit_', qt: 'final' } as const
+
+const args = (change: Partial<BuildSolverArgs> = {}): BuildSolverArgs => ({
+  characterKey: 'Anby',
+  calc: zzzCalculatorWithEntries([
+    ...teamData(['Anby']),
+    ...withMember(
+      'Anby',
+      ...charTagMapNodeEntries({
+        ...initialCharacterData('Anby'),
+        level: 60,
+        promotion: 5,
+      })
+    ),
+  ]).withTag({ src: 'Anby', dst: 'Anby' }),
+  target: own.common.count.sheet('AstralVoice').tag,
+  statFilters: [],
+  setFilter2: [],
+  setFilter4: [],
+  allowRainbow: true,
+  wengines: [engine('engine', 'DemaraBatteryMarkII')],
+  discsBySlot: objKeyMap(allDiscSlotKeys, (slot) => [
+    disc(slot, 'BloodwingNocturne'),
+    disc(slot, 'AstralVoice'),
+  ]),
+  numWorkers: 1,
+  numOfBuilds: 1,
+  ...change,
+})
+
+/** Answers each request with the next value, or leaves it running. */
+function fakeWorker(...values: (number | undefined)[]) {
+  const requests: OptimizeRequest[] = []
+  const workers: FakeWorker[] = []
+  class FakeWorker {
+    terminate = vi.fn()
+    onmessage?: (event: { data: unknown }) => void
+    constructor() {
+      workers.push(this)
+    }
+    postMessage(request: OptimizeRequest) {
+      const value = values[requests.length]
+      requests.push(request)
+      if (value !== undefined) this.answer(value)
+    }
+    answer(value: number) {
+      const builds = [{ ids: ['engine', ...'abcdef'], value }]
+      this.onmessage?.({ data: { ty: 'result', builds } })
+    }
+  }
+  vi.stubGlobal('Worker', FakeWorker)
+  solver = createBuildSolver()
+  return { requests, workers }
+}
+
+test('builds name their gear and keep the solver order for ties, with progress', async () => {
+  vi.stubGlobal('Worker', SolverWorker)
+  solver = createBuildSolver()
+  const query = args({
+    wengines: [
+      engine('second', 'DemaraBatteryMarkII'),
+      engine('first', 'DemaraBatteryMarkII'),
+    ],
+    numOfBuilds: 5,
+  })
+  let progress: Progress | undefined
+  const builds = await solver.findBuilds(query, (update) => {
+    progress = update
+  })
+  expect(builds[0]).toEqual({
+    wengineId: 'second',
+    discIds: objKeyMap(allDiscSlotKeys, (slot) => `AstralVoice-${slot}`),
+    value: 6,
+  })
+  const reference = new Solver(
+    createOptimizeConfig({
+      ...query,
+      frames: [{ tag: query.target, multiplier: 1 }],
+      setProgress: () => {},
+    })!
+  )
+  expect(
+    builds.map(({ wengineId, discIds, value }) => ({
+      ids: [wengineId, ...allDiscSlotKeys.map((slot) => discIds[slot])],
+      value,
+    }))
+  ).toEqual(await reference.results)
+  expect(progress).toEqual(reference.progress)
+})
+
+test('loads the sheets of W-Engines the team calculator does not know', async () => {
+  vi.stubGlobal('Worker', SolverWorker)
+  solver = createBuildSolver()
+  const query = args({
+    target: own.base.atk.tag,
+    wengines: [
+      engine('weak', 'DemaraBatteryMarkII'),
+      engine('strong', 'DeepSeaVisitor'),
+    ],
+  })
+  const [best] = await solver.findBuilds(query, () => {})
+  expect(best.wengineId).toBe('strong')
+  expect(best.value).toBeGreaterThan(query.calc.compute(own.base.atk).val)
+})
+
+test('applies active stat limits and ignores disabled ones', async () => {
+  vi.stubGlobal('Worker', SolverWorker)
+  solver = createBuildSolver()
+  const impossible = limit(atk, 999999)
+  const find = (statFilters: StatFilter[]) =>
+    solver.findBuilds(args({ statFilters }), () => {})
+  await expect(find([impossible])).resolves.toEqual([])
+  await expect(find([{ ...impossible, disabled: true }])).resolves.toHaveLength(
+    1
+  )
+})
+
+test.each(['findBuilds', 'checkLimits'] as const)(
+  'cancelling %s while sheets load rejects at once and never starts a worker',
+  async (method) => {
+    const { workers } = fakeWorker()
+    let loaded!: () => void
+    vi.mocked(calculatorForWengines).mockImplementationOnce(
+      (calc) =>
+        new Promise((resolve) => {
+          loaded = () => resolve(calc)
+        })
+    )
+    const query = args({ statFilters: [limit(atk, 1)] })
+    const call = solver[method](query, () => {})
+    solver.cancel()
+    await expect(call).rejects.toThrow()
+    loaded()
+    await new Promise((resolve) => setTimeout(resolve))
+    expect(workers).toHaveLength(0)
+  }
+)
+
+test('cancelling a running search stops its worker, and the next one starts fresh', async () => {
+  const { workers, requests } = fakeWorker()
+  const first = solver.findBuilds(args(), () => {})
+  await vi.waitFor(() => expect(requests).toHaveLength(1))
+  solver.cancel()
+  await expect(first).rejects.toThrow()
+  expect(workers[0].terminate).toHaveBeenCalledOnce()
+
+  const second = solver.findBuilds(args(), () => {})
+  await vi.waitFor(() => expect(requests).toHaveLength(2))
+  workers[0].answer(1)
+  workers[1].answer(2)
+  await expect(second).resolves.toMatchObject([{ value: 2 }])
+})
+
+test('a new call replaces one whose sheets are still loading', async () => {
+  const { requests } = fakeWorker(7)
+  const first = solver.findBuilds(args({ numOfBuilds: 1 }), () => {})
+  const second = solver.findBuilds(args({ numOfBuilds: 2 }), () => {})
+  await expect(first).rejects.toThrow()
+  await expect(second).resolves.toMatchObject([{ value: 7 }])
+  expect(requests.map((r) => r.numOfBuilds)).toEqual([2])
+})
+
+test('a limit check reuses the worker of the finished search', async () => {
+  const { workers, requests } = fakeWorker(1, 1)
+  const query = args({ statFilters: [limit(atk, 1)] })
+  await solver.findBuilds(query, () => {})
+  await solver.checkLimits(query)
+  expect(requests).toHaveLength(2)
+  expect(workers).toHaveLength(1)
+  expect(workers[0].terminate).not.toHaveBeenCalled()
+})
+
+test('names the limits no build reaches and how close builds come', async () => {
+  vi.stubGlobal('Worker', SolverWorker)
+  solver = createBuildSolver()
+  const query = args({ target: { ...own.initial.atk.tag } })
+  const [best] = await solver.findBuilds(query, () => {})
+  const statFilters = [
+    limit(atk, 1),
+    limit(atk, 1, { disabled: true }),
+    limit(atk, 999999),
+    limit(atk, 1, { isMax: true }),
+    limit(atk, 999999, { isMax: true }),
+  ]
+  const checks = await solver.checkLimits({ ...query, statFilters })
+  expect(checks?.map(({ index, blocks }) => [index, blocks])).toEqual([
+    [0, false],
+    [2, true],
+    [3, true],
+    [4, false],
+  ])
+  for (const check of checks!) {
+    expect(check.filter).toBe(statFilters[check.index])
+    expect(check.reachable).toBeGreaterThan(1)
+    if (!check.filter.isMax) expect(check.reachable).toBeCloseTo(best.value)
+  }
+})
+
+test('gives no limits when the set rules already allow no build', async () => {
+  vi.stubGlobal('Worker', SolverWorker)
+  solver = createBuildSolver()
+  const query = args({
+    setFilter4: ['SwingJazz'],
+    statFilters: [limit(atk, 1)],
+  })
+  await expect(solver.checkLimits(query)).resolves.toBeUndefined()
+})
+
+// The solver keeps builds that reach its minimum, so blame nothing it accepts.
+test.each([
+  { tag: crit, value: 50, isMax: false, at: 0.5 },
+  { tag: crit, value: 50, isMax: true, at: -0.5 },
+  { tag: atk, value: 3000, isMax: false, at: 3000 },
+  { tag: atk, value: 3000, isMax: true, at: -3000 },
+])(
+  'blames a limit exactly when the solver rejects it: $tag.q $value, max $isMax',
+  async ({ tag, value, isMax, at }) => {
+    const statFilters = [limit(tag, value, { isMax })]
+    for (const [miss, blocks] of [
+      [-LIMIT_TOLERANCE, false],
+      [LIMIT_TOLERANCE / 2, false],
+      [LIMIT_TOLERANCE * 2, true],
+    ] as const) {
+      const reached = at - miss
+      const { requests } = fakeWorker(0, reached)
+      await solver.findBuilds(args({ statFilters }), () => {})
+      expect(reached < requests[0].minimum[1]).toBe(blocks)
+      const [check] = (await solver.checkLimits(args({ statFilters })))!
+      expect(check.blocks).toBe(blocks)
+      expect(check.reachable).toBeCloseTo(value, 4)
+    }
+  }
+)
+
+test('cancelling between limits skips the remaining searches', async () => {
+  const { requests } = fakeWorker(1)
+  const check = solver.checkLimits(
+    args({ statFilters: [limit(atk, 1), limit(crit, 1), limit(atk, 2)] })
+  )
+  await vi.waitFor(() => expect(requests).toHaveLength(2))
+  solver.cancel()
+  await expect(check).rejects.toThrow()
+  await new Promise((resolve) => setTimeout(resolve))
+  expect(requests).toHaveLength(2)
+})

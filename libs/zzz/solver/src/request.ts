@@ -1,4 +1,6 @@
+import { objKeyMap } from '@genshin-optimizer/common/util'
 import type {
+  BuildResult,
   Candidate,
   CandidateGroup,
   SolverConfig,
@@ -7,12 +9,13 @@ import { traverse } from '@genshin-optimizer/pando/engine'
 import {
   allDiscSetKeys,
   allDiscSlotKeys,
+  type DiscSlotKey,
   getDiscMainStatVal,
   getDiscSubStatBaseVal,
 } from '@genshin-optimizer/zzz/consts'
 import type { ICachedDisc, ICachedWengine } from '@genshin-optimizer/zzz/db'
+import type { CreateSolverConfigArgs } from './config'
 import { rainbowFilter } from './filters'
-import type { CreateSolverConfigArgs } from './index'
 
 export type OptimizeRequest = Pick<
   CreateSolverConfigArgs,
@@ -104,6 +107,24 @@ function slotCandidates(
       return discs.map((disc) => discCandidate(disc, reads))
     }),
   ]
+}
+
+export type SolvedBuild = {
+  wengineId: string
+  discIds: Record<DiscSlotKey, string>
+  value: number
+}
+
+/** Reads the IDs back in the order `slotCandidates` lists the slots. */
+export function decodeBuild({
+  ids: [wengineId, ...discs],
+  value,
+}: BuildResult<string>): SolvedBuild {
+  return {
+    wengineId,
+    discIds: objKeyMap(allDiscSlotKeys, (_slot, index) => discs[index]),
+    value,
+  }
 }
 
 function discCandidate(

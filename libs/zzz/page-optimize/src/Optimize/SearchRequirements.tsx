@@ -8,6 +8,7 @@ import {
   useInventoryLocked,
 } from '@genshin-optimizer/zzz/db-ui'
 import { CharacterEditor } from '@genshin-optimizer/zzz/formula-ui'
+import type { LimitCheck } from '@genshin-optimizer/zzz/solver'
 import { Box, Button, Stack, Typography } from '@mui/material'
 import {
   type ReactNode,
@@ -19,7 +20,7 @@ import {
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { statLimitLabel } from './StatFilterCard'
-import { type LimitCheck, reachableText } from './statLimits'
+import { reachableText } from './statLimits'
 
 type TriggerRef = RefObject<Pick<HTMLButtonElement, 'focus' | 'click'> | null>
 
