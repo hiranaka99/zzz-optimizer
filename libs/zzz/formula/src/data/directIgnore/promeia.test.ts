@@ -28,6 +28,15 @@ const aria: SquadMember = {
   conds: { abloomContributor: characterId('Promeia') },
 }
 
+/** Remielle, whose ordinary Luminize consumes Promeia's Ice */
+const remielle: SquadMember = {
+  key: 'Remielle',
+  conds: {
+    voidflareContributor: characterId('Promeia'),
+    storedVoidflares: 1,
+  },
+}
+
 /** Everything that isn't Abloom. Presumption of Guilt must leave it alone. */
 const noAbloom = [
   ['Promeia', 'anomalyDmgInst', 1], // Freeze
@@ -79,6 +88,22 @@ testSharedIgnores([
         ['Velina', 'anomalyDmgInst', 1],
         ['Promeia', 'vortexDmgInst_ice', 1],
         ['Velina', 'vortexDmgInst_ice', 1],
+      ] as const,
+    },
+    {
+      source: `Promeia M${mindscape} Presumption of Guilt, Luminize and Polarity Disorder`,
+      listed: ['Promeia', name, value] as const,
+      squad: (on: boolean) => [
+        promeia(mindscape, on),
+        remielle,
+        { key: 'Kafka' } as const,
+        phoenix,
+      ],
+      direct: [['Remielle', 'standardDmgInst', 1]] as const,
+      anomaly: [
+        ['Promeia', 'abloomDmgInst', defGain(total)],
+        ['Remielle', 'assist_luminize_dmg', 1],
+        ['Kafka', 'basic_polarityDisorder_dmg', 1],
       ] as const,
     },
   ]),

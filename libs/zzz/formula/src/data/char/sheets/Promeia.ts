@@ -52,8 +52,9 @@ const abilityCheck = (node: NumNode) =>
 // So it's an enemy debuff, which adds to `defIgn_` in the DEF Multiplier. A
 // squad `defIgn_` would miss Aria's Abloom: that hit skips Abloom-only DEF
 // ignores, since Phoenix's M6 covers only Phoenix's own.
-// The same file has a DEF ignore tied to M2 (#L62-L98). Its value is 0 and the
-// kit text doesn't mention it, so it's left out.
+// The same file has a DEF ignore tied to M2 (#L62-L98). It's left out: the kit
+// text doesn't mention it, and the runtime values below don't set it.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/FileCfg/AbilityConfigTemplateTb.json#L17236-L17254
 const guiltDefIgn = (name: string, value: NumNode) =>
   registerBuff(
     name,
@@ -114,8 +115,11 @@ const sheet = register(
   ),
   // M6's hook covers all Anomaly damage Promeia deals, and only that:
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Promeia_Talent_04.json#L150-L165
-  // Unconfirmed: whether it also covers an Abloom that Promeia triggers from a
-  // teammate's Anomaly. It's left out there, so that Abloom may be too low.
+  // Unconfirmed, both for Abloom made from another Agent's Anomaly (#406):
+  // - Promeia triggers it from a teammate's Anomaly: the ignore is left out, so
+  //   that Abloom may be too low.
+  // - A teammate triggers it from Promeia's Anomaly: the ignore applies, as all
+  //   of Promeia's bonuses do on that hit, so that Abloom may be too high.
   // List the buff once with no damage type, so the sheet shows its value.
   registerBuff(
     'm6_resIgn_',

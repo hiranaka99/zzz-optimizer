@@ -7,6 +7,7 @@ Most effects that ignore the enemy's RES or DEF only work on direct hits. Attrib
 | Direct hits only | `direct_resIgn_`, `direct_defIgn_` |
 | Direct hits and Anomaly damage | `resIgn_`, `defIgn_` |
 | Anomaly damage only | `resIgn_`, `defIgn_`, scoped to that damage: `addWithDmgType('anomaly', …)` |
+| All Abloom that hits a marked enemy | The enemy's `resRed_`, `defRed_`, scoped to `abloom` |
 
 Direct hits are Standard, Sheer and Sharp DMG. They add both kinds of ignore together. Sheer DMG has no DEF Multiplier, so DEF ignore does nothing there.
 
@@ -47,6 +48,6 @@ A sheet that builds its own Anomaly formula must read `res_mult_` and `def_mult_
 Add a row for each source in `libs/zzz/formula/src/data/directIgnore/`:
 
 - Direct-only ignores go in a `testDirectIgnores([...])` table, such as `robinAndCasket.test.ts`. Any `*.test.ts` file in that folder can hold its own table.
-- Ignores that cover Anomaly damage go in `coversAnomaly.test.ts`.
+- Ignores that cover Anomaly damage go in a `testSharedIgnores([...])` table: `coversAnomaly.test.ts`, or a file of their own when an Agent needs many rows, such as `promeia.test.ts`.
 
 `testIgnoreTable.ts` describes the fields of a row.
