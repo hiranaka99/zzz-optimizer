@@ -10,6 +10,7 @@ import {
   SetConditionalContext,
   SrcDstDisplayContext,
 } from '@genshin-optimizer/game-opt/sheet-ui'
+import { read } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import {
@@ -19,6 +20,7 @@ import {
   useTeam,
 } from '@genshin-optimizer/zzz/db-ui'
 import { enemy, own } from '@genshin-optimizer/zzz/formula'
+import * as Dialyn from '@genshin-optimizer/zzz/formula/meta/char/Dialyn'
 import * as Remielle from '@genshin-optimizer/zzz/formula/meta/char/Remielle'
 import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import { i18n } from '@genshin-optimizer/zzz/i18n'
@@ -1507,6 +1509,80 @@ it('keeps a preview calculator across unrelated equips and tracks its gear, Agen
     teams.set('Anby', { enemyDef: 712 })
   })
   expect(result.current!.compute(enemy.common.def).val).toBe(712)
+})
+
+// Dialyn's Additional Ability: 320% ATK of the Attack Agent before Dialyn
+// (char_Dialyn_gen.json:272), who is the last teammate on Dialyn's page
+it('reads the previous squad member of Dialyn from the saved squad and its gear', async () => {
+  await loadTeamSheets(
+    ['Dialyn', 'Billy', 'Soldier11', 'Nicole'],
+    ['DemaraBatteryMarkII']
+  )
+  const { database, wrapper } = setup('Dialyn')
+  const { teams, chars, wengines } = database
+  const { result } = renderHook(useZzzCalcContext, { wrapper })
+  const bonus = () =>
+    result.current!.compute(
+      read(Dialyn.buffs.ability_prevMember_dmg.tag, undefined)
+    ).val
+  const billyAtk = () =>
+    result.current!.compute(own.final.atk.withTag({ src: 'Billy' })).val
+  const setSquad = (...teammates: CharacterKey[]) =>
+    act(() => {
+      teams.set('Dialyn', {
+        teammates: ['Dialyn' as const, ...teammates].map((characterKey) => ({
+          characterKey,
+        })),
+      })
+    })
+  expect(bonus()).toBe(0)
+
+  // Agents who are on the team but not in the database
+  setSquad('Billy')
+  expect(bonus()).toBe(0)
+  act(() => {
+    chars.getOrCreate('Soldier11')
+  })
+  setSquad('Soldier11', 'Billy')
+  expect(bonus()).toBe(0)
+
+  act(() => {
+    chars.getOrCreate('Billy')
+    chars.getOrCreate('Nicole')
+  })
+  const bare = billyAtk()
+  expect(bare).toBeGreaterThan(0)
+  expect(bonus()).toBeCloseTo(3.2 * bare)
+  setSquad('Nicole', 'Billy')
+  expect(bonus()).toBeCloseTo(3.2 * bare)
+  act(() => {
+    wengines.new({
+      ...initialWengine('DemaraBatteryMarkII'),
+      location: 'Billy',
+    })
+  })
+  expect(billyAtk()).toBeGreaterThan(bare)
+  expect(bonus()).toBeCloseTo(3.2 * billyAtk())
+  const engine = billyAtk()
+  act(() => {
+    database.discs.new({
+      slotKey: '2',
+      setKey: 'AstralVoice',
+      rarity: 'S',
+      level: 15,
+      mainStatKey: 'atk',
+      substats: [],
+      location: 'Billy',
+      lock: false,
+      trash: false,
+    })
+  })
+  expect(billyAtk()).toBeGreaterThan(engine)
+  expect(bonus()).toBeCloseTo(3.2 * billyAtk())
+  setSquad('Billy', 'Nicole')
+  expect(bonus()).toBe(0)
+  setSquad('Billy')
+  expect(bonus()).toBeCloseTo(3.2 * billyAtk())
 })
 
 it('preserves the calculator across target and config edits, and applies combat changes', async () => {
