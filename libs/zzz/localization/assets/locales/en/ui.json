@@ -11,6 +11,14 @@
     "anomaly": "Attribute Anomaly",
     "other": "Other source"
   },
+  "statStages": {
+    "base": "Base {{stat}}",
+    "initial": "Initial {{stat}}",
+    "initialFlat": "Initial flat {{stat}}",
+    "combat": "Combat {{stat}}",
+    "combatFlat": "Combat flat {{stat}}",
+    "from": "From {{stat}}"
+  },
   "pageTitle": "Zenless Zone Zero Optimizer",
   "locked": "Locked",
   "liveImport": {

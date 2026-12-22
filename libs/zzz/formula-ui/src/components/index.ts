@@ -1,5 +1,6 @@
 export * from './qtMap'
 export * from './StatSourceName'
+export * from './StatStageName'
 export * from './TagDisplay'
 export * from './TagLabel'
 export * from './TagTitle'

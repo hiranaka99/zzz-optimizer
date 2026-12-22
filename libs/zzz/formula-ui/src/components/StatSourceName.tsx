@@ -1,5 +1,6 @@
 import type { TraceSource } from '@genshin-optimizer/game-opt/engine'
 import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { isDiscSetKey, isWengineKey } from '@genshin-optimizer/zzz/consts'
 import type { Tag } from '@genshin-optimizer/zzz/formula'
 import { isMember } from '@genshin-optimizer/zzz/formula'
@@ -19,12 +20,16 @@ export function StatSourceName({ source }: { source: TraceSource }) {
   return (
     <>
       <SheetName tag={entry.tag as Tag} />
-      {isTeammates && (
-        <>
-          {' '}
-          (<CharacterName characterKey={member} />)
-        </>
-      )}
+      {isTeammates && <TeammateName member={member} />}
+    </>
+  )
+}
+
+export function TeammateName({ member }: { member: CharacterKey }) {
+  return (
+    <>
+      {' '}
+      (<CharacterName characterKey={member} />)
     </>
   )
 }

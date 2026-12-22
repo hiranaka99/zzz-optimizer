@@ -12,7 +12,8 @@ import {
 import { Calculator } from './calculator'
 import type { Tag, TagMapNodeEntries } from './read'
 import { nonStackingTeamDataEntries, Read, usedQ } from './read'
-import { statBreakdown } from './trace'
+import type { Trace, TraceStat } from './trace'
+import { statBreakdown, statParts, statsIn } from './trace'
 
 // A small game with two members, A and B, each with a sheet of their own.
 const reader = new Read<Tag>({}, undefined)
@@ -29,6 +30,16 @@ const wiring: TagMapNodeEntries<Tag> = [
     max(min(own('final', 'crit_'), constant(1)), constant(0))
   ),
   own('final', 'atk').add(own('initial', 'atk')),
+  // HP has a percentage and a flat bonus at each stage
+  own('initial', 'hp').add(
+    prod(own('base', 'hp'), sum(1, own('initial', 'hp_')))
+  ),
+  own('final', 'hp').add(
+    sum(
+      prod(own('initial', 'hp'), sum(1, own('combat', 'hp_'))),
+      own('combat', 'hp')
+    )
+  ),
   ...members.flatMap((src) => [
     reader.with('et', 'team').add(reader.withTag({ src, et: 'own' })),
     ...members.map((dst) =>
@@ -91,7 +102,8 @@ function traced(calc: Calculator, tag: Tag) {
 }
 
 const finalCrit = { qt: 'final', q: 'crit_' }
-for (const q of ['crit_', 'cappedCrit_', 'atk', 'has']) usedQ.add(q)
+for (const q of ['crit_', 'cappedCrit_', 'atk', 'hp', 'hp_', 'has'])
+  usedQ.add(q)
 
 describe('Calculator.traceStat', () => {
   it('lists who supplied each contribution and from which sheet', () => {
@@ -224,5 +236,88 @@ describe('Calculator.traceStat', () => {
       },
       { type: 'math', op: 'prod', val: 0.25 },
     ])
+  })
+})
+
+const finalHp = (...entries: TagMapNodeEntries<Tag>) =>
+  calculator(...entries).traceStat({
+    et: 'own',
+    sheet: 'agg',
+    src: 'A',
+    qt: 'final',
+    q: 'hp',
+  })
+const values = (terms: Trace[]) => terms.map(({ val }) => val)
+const listed = (trace: Trace) => values(statBreakdown(trace).terms)
+
+describe('statParts', () => {
+  const initial = [
+    stat('own', 'base', 'hp', 'A').add(1000),
+    stat('own', 'initial', 'hp_', 'A').add(0.25),
+    stat('own', 'initial', 'hp', 'A').add(100),
+  ]
+
+  it('splits each stage of a stat into base, percentage and flat', () => {
+    const trace = finalHp(
+      ...initial,
+      stat('teamBuff', 'combat', 'hp_', 'B').add(0.5),
+      stat('own', 'combat', 'hp', 'A').add(200),
+      stat('own', 'final', 'hp', 'A').add(10)
+    )
+    expect(trace.val).toBe(2235)
+    const final = statParts(trace)!
+    expect(final.stat).toBe(trace)
+    expect(final.base).toMatchObject({ val: 1350, tag: { qt: 'initial' } })
+    expect(final.percent).toMatchObject({ val: 0.5, tag: { q: 'hp_' } })
+    expect(final.flat.val).toBe(210)
+    expect(values(final.flat.terms).sort()).toEqual([10, 200])
+
+    const first = statParts(final.base)!
+    expect(first.base).toMatchObject({ val: 1000, tag: { qt: 'base' } })
+    expect(first.percent.val).toBe(0.25)
+    expect(first.flat.val).toBe(100)
+    expect(statParts(first.base)).toBeUndefined()
+    expect(listed(first.base)).toEqual([1000])
+  })
+
+  it('skips a stage that adds nothing', () => {
+    const trace = finalHp(...initial)
+    expect(statParts(trace)).toMatchObject({
+      stat: { val: 1350, tag: { qt: 'initial' } },
+      base: { val: 1000 },
+    })
+  })
+
+  it('finds no parts in a plain sum', () => {
+    const calc = calculator(stat('own', 'combat', 'crit_', 'A').add(0.5))
+    const trace = calc.traceStat({
+      et: 'own',
+      sheet: 'agg',
+      src: 'A',
+      ...finalCrit,
+    })
+    expect(statParts(trace)).toBeUndefined()
+  })
+})
+
+describe('statsIn', () => {
+  it('finds the stats of a formula, through reads that are not shown', () => {
+    const scaling = stat('own', 'initial', 'hp')
+    const trace = finalHp(
+      stat('own', 'base', 'hp', 'B').add(500),
+      ...stat('teamBuff', 'combat', 'hp')
+        .addOnce('B', max(0, sum(prod(scaling, 0.5), prod(scaling, 0.1), -50)))
+        .map(({ tag, value }) => ({ tag: { ...tag, sheet: 'B' }, value }))
+    )
+    const [buff] = statBreakdown(trace).terms
+    expect(buff).toMatchObject({ type: 'source', member: 'B', val: 250 })
+    const isHp = ({ q }: Tag) => q === 'hp'
+    const stats: TraceStat[] = statsIn(buff, isHp)
+    expect(stats).toHaveLength(1)
+    expect(stats[0]).toMatchObject({
+      val: 500,
+      tag: { src: 'B', qt: 'initial', q: 'hp' },
+    })
+    expect(statsIn(stats[0], isHp)).toEqual(stats)
   })
 })

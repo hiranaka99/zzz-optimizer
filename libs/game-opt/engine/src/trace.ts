@@ -187,3 +187,71 @@ function sumTerms(trace: Trace): Trace[] {
   if (isSum && trace.op === 'sum') return trace.terms.flatMap(sumTerms)
   return trace.val ? [trace] : []
 }
+
+/** The parts of a stat worked out as `base × (1 + percent) + flat`. */
+export type StatParts = {
+  /** The stat that `flat` and `percent` were added to. See `statParts`. */
+  stat: TraceStat
+  base: TraceStat
+  percent: TraceStat
+  /** Everything added after the percentage, without anything that gives 0. */
+  flat: { val: number; terms: Trace[] }
+}
+
+/**
+ * Splits a stat with percentage and flat bonuses into its parts, or returns
+ * undefined if it isn't worked out that way. `base` can have parts of its own,
+ * e.g. the initial stat that in-combat bonuses apply to. A stat that adds
+ * nothing to its base has the parts of that base.
+ */
+export function statParts(stat: TraceStat): StatParts | undefined {
+  const { terms, limits } = statBreakdown(stat)
+  if (limits.length) return undefined
+  const scaled = terms.map(scaledBase)
+  const at = scaled.findIndex((x) => x)
+  const found = scaled[at]
+  if (!found || scaled.some((x, i) => x && i !== at)) return undefined
+  const { base, percent } = found
+  const flat = terms.filter((_, i) => i !== at)
+  if (!flat.length && !statBreakdown(percent).terms.length) {
+    const inner = statParts(base)
+    if (inner) return inner
+  }
+  const val = flat.reduce((total, term) => total + term.val, 0)
+  return { stat, base, percent, flat: { val, terms: flat } }
+}
+
+/** The stats of `base × (1 + percent)`. */
+function scaledBase(trace: Trace) {
+  if (trace.type !== 'math' || trace.op !== 'prod') return undefined
+  const [base, factor, ...others] = trace.terms
+  if (base?.type !== 'stat' || factor?.type !== 'math' || others.length)
+    return undefined
+  const [one, percent, ...more] = factor.terms
+  if (factor.op !== 'sum' || more.length || percent?.type !== 'stat')
+    return undefined
+  return one?.type === 'const' && one.val === 1 ? { base, percent } : undefined
+}
+
+/**
+ * The stats that something is worked out from, e.g. the one a buff scales on.
+ * Leaves out stats that are 0. A stat that `isShown` rejects, such as one that
+ * only passes a buff on, is replaced by the stats it comes from.
+ */
+export function statsIn(
+  trace: Trace,
+  isShown: (tag: Tag) => boolean
+): TraceStat[] {
+  const seen = new Set<Trace>()
+  const stats: TraceStat[] = []
+  function visit(trace: Trace) {
+    if (seen.has(trace)) return
+    seen.add(trace)
+    if (trace.type === 'source') visit(trace.formula)
+    else if (trace.type === 'stat' && isShown(trace.tag)) {
+      if (trace.val) stats.push(trace)
+    } else if (trace.type !== 'const') trace.terms.forEach(visit)
+  }
+  visit(trace)
+  return stats
+}

@@ -143,7 +143,9 @@ export function openPanel(
   const dialog = screen.getByRole('dialog')
   /** The rows that open a stat. A stat used twice in the formula has two. */
   const statRows = (name: RegExp | string) =>
-    within(dialog).queryAllByRole('button', { name })
+    within(dialog)
+      .queryAllByRole('button', { name })
+      .filter((row) => !row.closest('li'))
   return {
     dialog,
     statRows,
@@ -151,22 +153,53 @@ export function openPanel(
     sources(name: RegExp | string, index = 0) {
       const row = statRows(name)[index]
       if (!row) throw new Error(`no stat ${name} in\n${dialog.textContent}`)
-      if (row.getAttribute('aria-expanded') !== 'true') fireEvent.click(row)
+      open(row)
+      return linesOf(row)
+    },
+    /** Opens a stat, then a line below it, and so on. Returns the last lines. */
+    follow(name: RegExp | string, ...path: (RegExp | string)[]) {
+      let row = statRows(name)[0]
+      if (!row) throw new Error(`no stat ${name} in\n${dialog.textContent}`)
+      open(row)
+      for (const name of path) {
+        const next = rowsIn(row).find((row) =>
+          typeof name === 'string'
+            ? lineText(row) === name
+            : name.test(lineText(row))
+        )
+        if (!next) throw new Error(`no row ${name} in\n${linesOf(row)}`)
+        row = next
+        open(row)
+      }
       return linesOf(row)
     },
   }
 }
 
-/** The lines of an open row. The name and value of a source are two elements. */
-export function linesOf(row: HTMLElement) {
-  const content = document.getElementById(row.getAttribute('aria-controls')!)!
-  return within(content)
-    .getAllByRole('listitem')
-    .map((line) =>
-      [...line.children]
-        .map((part) => part.textContent)
-        .join(' ')
-        .replace(/\s+/g, ' ')
-        .trim()
-    )
+export function open(row: HTMLElement) {
+  if (row.getAttribute('aria-expanded') !== 'true') fireEvent.click(row)
 }
+
+const itemsOf = (row: HTMLElement) => [
+  ...document.getElementById(row.getAttribute('aria-controls')!)!.children,
+]
+
+/** The lines directly below an open row that can be opened themselves. */
+export const rowsIn = (row: HTMLElement) =>
+  itemsOf(row).flatMap(
+    (line) => line.querySelector<HTMLElement>('[aria-expanded]') ?? []
+  )
+
+/** The lines directly below an open row, whether or not they can be opened. */
+export const linesOf = (row: HTMLElement) =>
+  itemsOf(row).map((line) =>
+    lineText(line.querySelector('[aria-expanded]') ?? line)
+  )
+
+/** The name and value of a line are separate elements. */
+const lineText = (line: Element) =>
+  [...line.children]
+    .map((part) => part.textContent)
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim()

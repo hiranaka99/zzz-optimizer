@@ -12,7 +12,6 @@ import type {
 import type { CalcResult } from '@genshin-optimizer/pando/engine'
 import { statKeyTextMap } from '@genshin-optimizer/zzz/consts'
 import type { Tag } from '@genshin-optimizer/zzz/formula'
-import { nonFlatAndPercentStats } from '@genshin-optimizer/zzz/formula'
 import type { ReactNode } from 'react'
 import { Fragment } from 'react'
 import { TagDisplay } from './components'
@@ -21,6 +20,7 @@ import {
   formulaValueString,
   isMultiplierQ,
 } from './formulaValueKind'
+import { isMemberStat } from './nestedStats'
 import { enemyStatLabel, isHitDmgBaseQ, tagQualifierLabel } from './tagLabel'
 
 type Output = CalcMeta<Tag, never>
@@ -196,7 +196,7 @@ function format(
     factorRows: [...factorRows],
     stats: [...stats],
   }
-  if (isTraceable(data))
+  if (usedTag && isMemberStat(data.meta.tag!))
     result.stat = {
       name,
       tag: data.meta.tag!,
@@ -218,30 +218,6 @@ function isFactorRow(data: CalcResult<number, Output>): boolean {
   const { qt, q } = data.meta.tag!
   if (qt === 'dmg') return isMultiplierQ(q!)
   return qt === 'formula' && isHitDmgBaseQ(q!)
-}
-
-/**
- * Stats that are a sum of their bonuses, so they open into a plain list of
- * sources. This leaves out stats with a percentage and a flat part, like ATK,
- * and Sheer Force, which comes from other stats.
- */
-const additiveStats: ReadonlySet<string> = new Set(
-  nonFlatAndPercentStats.filter((q) => q !== 'sheerForce')
-)
-const cappedStats: ReadonlySet<string> = new Set([
-  'cappedCrit_',
-  'anom_cappedCrit_',
-])
-
-/** Whether `data` is a squad member's stat that can be opened. */
-function isTraceable(data: CalcResult<number, Output>): boolean {
-  const { et, qt, q } = nameTag(data) ? data.meta.tag! : {}
-  if (!q || (et !== 'own' && et !== 'target')) return false
-  if (qt === 'common') return cappedStats.has(q)
-  return (
-    (qt === 'initial' || qt === 'combat' || qt === 'final') &&
-    additiveStats.has(q)
-  )
 }
 
 function FormulaName({ tag }: { tag: Tag }) {
