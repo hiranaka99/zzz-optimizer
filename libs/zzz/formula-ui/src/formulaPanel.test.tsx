@@ -538,7 +538,7 @@ describe('stats in the formula panel', () => {
       cleanup()
 
       const core = abloom('Vivian', 'coreAbloomDmg')
-      // Phoenix's M6 also gives her own hits RES Ignore (line 370)
+      // Phoenix's M6 also gives her own hits RES Ignore (line 368)
       expect(core.sources(/^RES Ignore/)).toContainEqual(
         expect.stringMatching(/^Vivian · Mindscape 2 [^()]*15%$/)
       )
