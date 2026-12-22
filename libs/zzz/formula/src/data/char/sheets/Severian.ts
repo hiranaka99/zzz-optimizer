@@ -89,9 +89,12 @@ const sheet = register(
       cmpGE(
         sum(
           team.common.count.withSpecialty('support'),
-          team.common.count.withSpecialty('stun')
+          team.common.count.withSpecialty('stun'),
+          team.common.count.withFaction(
+            'CriminalInvestigationSpecialResponseTeam'
+          )
         ),
-        1,
+        2, // Severian counts once for his own faction
         prod(dm.ability.atk, constant(100), min(own.final.crit_, percent(1)))
       )
     )
