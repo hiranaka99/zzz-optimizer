@@ -28,6 +28,7 @@ import {
   specificDmgTypeKeys as formulaSpecificDmgTypeKeys,
   isMember,
   isSharedConditional,
+  parseCombinedAbloomTarget,
   remielleSpecialSources,
 } from '@genshin-optimizer/zzz/formula/persistence'
 import { z } from 'zod'
@@ -300,7 +301,9 @@ export class TeamDataManager extends DataManager<
       description,
     } = raw
 
-    const ref = this.database.validateFormulaRef(rawRef)
+    const ref =
+      this.database.validateFormulaRef(rawRef) ??
+      parseCombinedAbloomTarget(rawRef, teamKey)
     const bonusStats = this.validateBonusStats(rawBonusStats)
     const conditionals = this.validateConditionals(rawConditionals, teamKey)
     const enemyStats = this.validateEnemyStats(rawEnemyStats)

@@ -115,7 +115,7 @@ it.each<{
       { key: 'Kafka', mindscape: 6 },
     ],
     hits: [
-      ['Phoenix', 'abloomDmgInst'],
+      ['Phoenix', 'ultAbloomDmg'],
       ['Kafka', 'exSpecial_lightningSurge_dmg'],
     ],
   },

@@ -263,13 +263,16 @@ describe('M2’s DEF ignore', () => {
     const m2Crit = attack(2, teammates, 'crit')
     for (const [hit, critDmg] of [
       // Phoenix's `basic_abloom_anom_crit_dmg_` adds 40%.
-      ['abloomDmgInst', 1.4],
+      ['basicAbloomDmg', 1.4],
       ['vortexDmgInst_physical', 1],
     ] as const) {
-      const base = m1.formula(key, hit)
+      const base = listedTargetValue(m1.calc, key, hit)
       expect(base).toBeGreaterThan(0)
-      expect(m2.formula(key, hit) / base, hit).toBeCloseTo(factor, 8)
-      expect(m2Crit.formula(key, hit) / base, hit).toBeCloseTo(
+      expect(listedTargetValue(m2.calc, key, hit) / base, hit).toBeCloseTo(
+        factor,
+        8
+      )
+      expect(listedTargetValue(m2Crit.calc, key, hit) / base, hit).toBeCloseTo(
         factor * (1 + critDmg),
         8
       )

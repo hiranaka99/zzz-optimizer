@@ -8,7 +8,7 @@ import { squadCalculator } from './testSquad'
 // char_Vivian_gen.json:225).
 it.each([
   ['anomalyDmgInst', 1.3 * 1.2],
-  ['abloomDmgInst', 1.3 * 1.2],
+  ['coreAbloomDmg', 1.3 * 1.2],
   ['disorderDmgInst_ether', 1.3],
 ] as const)('raises the wearer’s %s by ×%f', (hit, factor) => {
   const key = 'OdeOfResurrectedWings'

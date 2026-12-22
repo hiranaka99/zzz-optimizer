@@ -36,6 +36,8 @@ beforeAll(async () => {
       'Alice',
       'Kafka',
       'Ben',
+      'Grace',
+      'StarlightBilly',
     ],
     ['SteamOven', 'BigCylinder']
   )
@@ -253,6 +255,21 @@ describe('damage tooltip of Sheer and Sharp hits', () => {
     )
     expect(rowNamed(rows, 'Sheer DMG Multiplier')).toBe(
       'Sheer DMG Multiplier 1.000 := 1 + Sheer DMG 0%'
+    )
+  })
+
+  // ZZZ 3.4 text, HakushinData c89ce79, character/1531.json#L1690
+  it('shows the Sheer Force that Brilliant Starlight adds to the Ultimate', () => {
+    const { rows } = tooltip(
+      'StarlightBilly',
+      'UltimateStarlightKnightFlyingKick_0:sheerDmg',
+      { mindscape: 6, conds: { brilliantStarlight: 2 } }
+    )
+    expect(rowNamed(rows, 'Base DMG')).toMatch(
+      / := Sheer Force [\d.]+ × \(DMG Multiplier [\d.]+% \+ Additional DMG Multiplier 200%\)$/
+    )
+    expect(rowNamed(rows, 'Sheer DMG Multiplier')).toBe(
+      'Sheer DMG Multiplier 1.180 := 1 + Sheer DMG 18%'
     )
   })
 
@@ -488,24 +505,40 @@ describe('Base DMG for hand-built hits', () => {
   it.each([
     [
       'anomalyDmgInst',
+      'Anomaly Effect Strength',
       ownBuff.combat.anomEffect_.add(0.25),
-      '(1 + Anomaly Effect Strength 25%)',
+      '125% × Final ATK 1253.0 × (1 + Anomaly Effect Strength 25%)',
       1680.9747600654068,
     ],
     [
-      'abloomDmgInst',
-      ownBuff.combat.anom_mv_mult_.electric.addWithDmgType('abloom', 0.75),
-      'Anomaly Damage Multiplier 0.750',
+      'anomalyDmgInst',
+      'share of the Anomaly',
+      ownBuff.combat.anom_mv_mult_.electric.add(0.75),
+      '125% × Final ATK 1253.0 × Anomaly Damage Multiplier 0.750',
       1008.5848560392443,
     ],
+    // Grace's Abloom deals 280% of Shock (3.4 char_Grace_gen.json), so
+    // 2.8 times the first row
+    [
+      'grenadeAbloomDmg',
+      'Anomaly Effect Strength',
+      ownBuff.combat.anomEffect_.add(0.25),
+      '350% × Final ATK 1253.0 × (1 + Anomaly Effect Strength 25%)',
+      4706.729328183139,
+    ],
   ] as const)(
-    'keeps the modifier of %s separate',
-    (name, modifier, factor, expected) => {
+    'keeps %s’s multiplier separate from its %s',
+    (name, _, modifier, formula, expected) => {
       const { rows, value } = tooltip('Anby', name, {
-        member: [...anbyBuild, ...[modifier].flat()],
+        member: [...anbyBuild, modifier],
+        ...(name === 'grenadeAbloomDmg' && {
+          sheet: 'Grace',
+          squad: ['Grace'],
+          team: [conditionalEntries('Grace', 'Grace', null)('abloom', 1)],
+        }),
       })
       expect(rowNamed(rows, 'Base DMG')).toContain(
-        ` := DMG Multiplier 125% × Final ATK 1253.0 × ${factor}`
+        ` := DMG Multiplier ${formula}`
       )
       expect(value).toBeCloseTo(expected, 9)
     }

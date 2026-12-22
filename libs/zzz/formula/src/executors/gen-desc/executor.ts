@@ -21,6 +21,14 @@ import { stripCalcContextTag } from '../../hit'
 import { buildTargetIndex } from '../../targetIndex'
 import type { GenDescExecutorSchema } from './schema'
 
+/** The tag a formula is saved under, merged from its listing entry */
+function listedTag(listing: Tag, formula: Tag): Tag {
+  const tag = { ...listing, ...formula }
+  // Every squad member lists this hit, each with their own attribute
+  if (listing.et === 'squad') delete tag.attribute
+  return tag
+}
+
 export default async function runExecutor(
   options: GenDescExecutorSchema
 ): Promise<{ success: boolean }> {
@@ -55,7 +63,7 @@ export default async function runExecutor(
         return {
           sheet,
           name: metaKey,
-          tag: { ...tag, ...value.tag, name: abilityName },
+          tag: listedTag(tag, value.tag as Tag),
         }
       }
       return undefined
@@ -131,7 +139,7 @@ export default async function runExecutor(
         catalogSheet: tag.sheet!,
         name: inner.name,
         dim: inner.q!,
-        tag: { ...tag, ...inner, name: inner.name },
+        tag: listedTag(tag, inner),
       })
       continue
     }

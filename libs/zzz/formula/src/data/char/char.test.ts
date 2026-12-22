@@ -24,6 +24,7 @@ import {
   type TagMapNodeEntries,
   team,
 } from '../util'
+import { listedTargetValue } from './listedTargetValue'
 import {
   type CritMode,
   type SquadMember,
@@ -2358,14 +2359,16 @@ describe('Remielle', () => {
       { calc }: ReturnType<typeof squad>,
       sheet: 'Yanagi' | 'Velina',
       name: string,
-      dim = 'anomalyDmg'
+      dim = 'anomalyDmg',
+      /** The Agent whose sheet declares the hit */
+      source: CharacterKey = sheet
     ) {
       const view = calc.withTag({ src: sheet, dst: sheet })
       const target = view
         .listFormulas(own.listing.formulas)
         .find(({ tag }) => tag.name === name)!
       const damage = view.compute(target).val
-      const tag = toTag({ sheet, name, dim })!
+      const tag = toTag({ sheet: source, name, dim })!
       const [optimized] = detach(
         [read({ ...tag, src: sheet, dst: sheet })],
         calc,
@@ -2405,7 +2408,9 @@ describe('Remielle', () => {
         listedDamage(
           withMates(refringed, { key: 'Vivian', conds: { abloom: 1 } }),
           'Yanagi',
-          'abloomDmgInst'
+          'coreAbloomDmg',
+          'anomalyDmg',
+          'Vivian'
         )
       const off = damage(0)
       expect(off).toBeGreaterThan(0)
@@ -3860,13 +3865,28 @@ describe('Remielle', () => {
       const plus10 = [...ownBuff.combat.buff_.addWithDmgType('anomaly', 0.1)]
 
       it("raises every other squad member's Attribute Anomaly DMG by 10%", () => {
-        const m1 = withMates(1, phaseFlowOn)
-        const m0 = withMates(0, phaseFlowOn, plus10)
-        for (const mate of ['Yanagi', 'Anby'] as const)
-          for (const name of ['anomalyDmgInst', 'abloomDmgInst'] as const)
-            expect(m1.formula(mate, name), `${mate} ${name}`).toBeCloseTo(
-              m0.formula(mate, name)
+        for (const mate of ['Yanagi', 'Anby'] as const) {
+          const withPhoenix = (mindscape: number, stats: TagMapNodeEntries) =>
+            squad([
+              { key: 'Remielle', mindscape, conds: phaseFlowOn },
+              { key: mate, stats },
+              { key: 'Phoenix', conds: { basicAbloom: 1 } },
+            ]).calc
+          const [m1, m0, base] = [
+            withPhoenix(1, []),
+            withPhoenix(0, plus10),
+            withPhoenix(0, []),
+          ]
+          for (const name of ['anomalyDmgInst', 'basicAbloomDmg']) {
+            const raised = listedTargetValue(m1, mate, name)
+            expect(raised, `${mate} ${name}`).toBeCloseTo(
+              listedTargetValue(m0, mate, name)
             )
+            expect(raised, `${mate} ${name}`).toBeGreaterThan(
+              listedTargetValue(base, mate, name)
+            )
+          }
+        }
       })
 
       // 3.4 char_Remielle_gen.json:285 and char_Velina_gen.json:245–246.
@@ -4257,20 +4277,15 @@ describe('Vivian', () => {
     })
     const withMate = (mate: Mate, build: VivianBuild) =>
       squad([vivian(build), { key: mate }])
-    /** The Abloom multiplier on `mate`'s Abloom DMG */
-    const abloomMultiplier = ({ calc }: ReturnType<typeof squad>, mate: Mate) =>
-      calc
-        .withTag({
-          src: mate,
-          dst: mate,
-          attribute: allStats.char[mate].attribute,
-          damageType1: 'anomaly',
-          damageType2: 'abloom',
-        })
-        .compute(own.final.anom_mv_mult_).val
+    /** Vivian's Abloom hit on `mate`'s Anomaly, as a ratio of its DMG */
+    const abloomRatio = ({ calc }: ReturnType<typeof squad>, mate: Mate) =>
+      listedTargetValue(calc, mate, 'coreAbloomDmg') /
+      listedTargetValue(calc, mate, 'anomalyDmgInst')
+    /** M2 also ignores 15% RES. The enemy has 10% Fire RES and no other */
+    const m2ResIgn = (mate: Mate) => (mate === 'Soldier11' ? 1.05 / 0.9 : 1.15)
 
     const ratioFor = (mate: Mate, build: VivianBuild) =>
-      abloomMultiplier(withMate(mate, build), mate)
+      abloomRatio(withMate(mate, build), mate)
 
     it('raises the Abloom multiplier by 20% at Lv. 2 and 65% at Lv. 6', () => {
       for (const mate of mates) {
@@ -4292,7 +4307,10 @@ describe('Vivian', () => {
       'scales the ratio for %s at Core F and 428 AP',
       (mate, m1, m2) => {
         expect(ratioFor(mate, { mindscape: 1 })).toBeCloseTo(m1, 6)
-        expect(ratioFor(mate, { mindscape: 2 })).toBeCloseTo(m2, 6)
+        expect(ratioFor(mate, { mindscape: 2 })).toBeCloseTo(
+          m2 * m2ResIgn(mate),
+          6
+        )
       }
     )
 
@@ -4311,7 +4329,7 @@ describe('Vivian', () => {
         for (let mindscape = 0; mindscape <= 6; mindscape++) {
           const ratio = ratioFor('Piper', { mindscape, potential })
           expect(ratio / 0.321, `M${mindscape}`).toBeCloseTo(
-            mindscape < 2 ? before : after,
+            mindscape < 2 ? before : after * m2ResIgn('Piper'),
             6
           )
         }
@@ -4319,8 +4337,9 @@ describe('Vivian', () => {
     )
 
     it("uses Vivian's Core level and combat AP, independently of Piper's AP", () => {
+      const res = m2ResIgn('Piper')
       const physical = (member: SquadMember, piperBuff = 0) =>
-        abloomMultiplier(
+        abloomRatio(
           squad([
             member,
             { key: 'Piper', stats: [ownBuff.combat.anomProf.add(piperBuff)] },
@@ -4328,42 +4347,33 @@ describe('Vivian', () => {
           'Piper'
         )
       expect(physical(vivian({ ap: 400, mindscape: 1 }))).toBeCloseTo(0.3, 6)
-      expect(physical(vivian({ ap: 400, mindscape: 2 }))).toBeCloseTo(0.39, 6)
-      expect(
-        physical(vivian({ ap: 400, mindscape: 2, potential: 6 }))
-      ).toBeCloseTo(0.6435, 6)
-      // Core C gives 0.58% per 10 AP.
-      expect(physical(vivian({ ap: 400, mindscape: 2, core: 3 }))).toBeCloseTo(
-        0.3016,
+      expect(physical(vivian({ ap: 400, mindscape: 2 }))).toBeCloseTo(
+        0.39 * res,
         6
       )
-      expect(physical(vivian({ mindscape: 2 }))).toBeCloseTo(0.4173, 6)
-      expect(physical(vivian({ mindscape: 2 }), 100)).toBeCloseTo(0.4173, 6)
+      expect(
+        physical(vivian({ ap: 400, mindscape: 2, potential: 6 }))
+      ).toBeCloseTo(0.6435 * res, 6)
+      // Core C gives 0.58% per 10 AP.
+      expect(physical(vivian({ ap: 400, mindscape: 2, core: 3 }))).toBeCloseTo(
+        0.3016 * res,
+        6
+      )
+      expect(physical(vivian({ mindscape: 2 }))).toBeCloseTo(0.4173 * res, 6)
+      expect(physical(vivian({ mindscape: 2 }), 100)).toBeCloseTo(
+        0.4173 * res,
+        6
+      )
     })
 
-    it('contributes nothing at zero AP or with Abloom off, even at M2 and Lv. 6', () => {
-      for (const member of [
-        vivian({ ap: 0, mindscape: 2, potential: 6 }),
-        { ...vivian({ mindscape: 2, potential: 6 }), conds: {} },
-      ])
-        expect(
-          abloomMultiplier(squad([member, { key: 'Piper' }]), 'Piper')
-        ).toBe(0)
-    })
-
-    it("leaves Grace's Abloom intact when Vivian's M2 Abloom is toggled", () => {
-      const withGrace = (enabled: boolean) =>
-        abloomMultiplier(
-          squad([
-            { ...vivian({ mindscape: 2 }), conds: enabled ? abloomOn : {} },
-            { key: 'Grace', conds: { [conditionals.Grace.abloom.name]: 1 } },
-            { key: 'Piper' },
-          ]),
-          'Piper'
-        )
-      const grace = withGrace(false)
-      expect(grace).toBeCloseTo(0.5, 6)
-      expect(withGrace(true) - grace).toBeCloseTo(0.4173, 6)
+    it('deals nothing at zero AP and isn’t listed with Abloom off, even at M2 and Lv. 6', () => {
+      const build = { mindscape: 2, potential: 6 }
+      const ratio = (member: SquadMember) =>
+        abloomRatio(squad([member, { key: 'Piper' }]), 'Piper')
+      expect(ratio(vivian({ ...build, ap: 0 }))).toBe(0)
+      expect(() => ratio({ ...vivian(build), conds: {} })).toThrow(
+        'Missing Optimize target Piper / coreAbloomDmg'
+      )
     })
 
     it("lists each scaled M2 ratio once in Piper's teammate buffs", () => {
@@ -4385,9 +4395,10 @@ describe('Vivian', () => {
       (mindscape) => {
         for (const mate of mates) {
           const damage = (potential: number) =>
-            withMate(mate, { mindscape, potential }).formula(
+            listedTargetValue(
+              withMate(mate, { mindscape, potential }).calc,
               mate,
-              'abloomDmgInst'
+              'coreAbloomDmg'
             )
           const lv0 = damage(0)
           expect(lv0, mate).toBeGreaterThan(0)

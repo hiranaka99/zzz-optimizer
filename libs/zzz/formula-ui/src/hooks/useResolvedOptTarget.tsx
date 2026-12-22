@@ -2,10 +2,24 @@ import {
   getMainCharacterKey,
   getTeamFrame0,
   type Team,
+  teamCharacterKeys,
 } from '@genshin-optimizer/zzz/db'
-import { useStableTeamSlice } from '@genshin-optimizer/zzz/db-ui'
-import { lookupFormulaRef, sameFormula } from '@genshin-optimizer/zzz/formula'
-import { createContext, type ReactNode, useContext, useMemo } from 'react'
+import {
+  useDatabaseContext,
+  useStableTeamSlice,
+} from '@genshin-optimizer/zzz/db-ui'
+import {
+  lookupFormulaRef,
+  moveCombinedAbloomTarget,
+  sameFormula,
+} from '@genshin-optimizer/zzz/formula'
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+} from 'react'
 import { dimReadForDisplay } from '../catalogListing'
 import { useCharCatalogRows } from './useCharCatalogRows'
 import { useZzzCalcContext } from './useZzzCalcContext'
@@ -14,11 +28,20 @@ const frameTarget = (team: Team) => getTeamFrame0(team).ref
 
 /** Keep the saved identity, but only offer a search tag for a live dimension. */
 function useFrameTarget(team: Team) {
-  const raw = useStableTeamSlice(team, frameTarget)
-  const { rows, statRows } = useCharCatalogRows(
-    getMainCharacterKey(team),
-    useZzzCalcContext()
+  const { database } = useDatabaseContext()
+  const key = getMainCharacterKey(team)
+  const calc = useZzzCalcContext()
+  const saved = useStableTeamSlice(team, frameTarget)
+  const members = useStableTeamSlice(team, teamCharacterKeys)
+  const raw = useMemo(
+    () => (calc ? moveCombinedAbloomTarget(saved, calc, members) : saved),
+    [saved, calc, members]
   )
+  // Decide once, so that later settings don't move the target again.
+  useLayoutEffect(() => {
+    if (raw !== saved) database.teams.setFrame0(key, { ref: raw })
+  }, [raw, saved, database, key])
+  const { rows, statRows } = useCharCatalogRows(key, calc)
   return useMemo(() => {
     const looked = lookupFormulaRef(raw)
     const row =

@@ -33,10 +33,12 @@ import {
   discsToTagMapNodeEntries,
   discTagMapNodeEntries,
   enemy,
+  formulaCatalog,
   loadFormulaSheets,
   own,
   ownBuff,
   teamData,
+  toTag,
   wengineTagMapNodeEntries,
   withMember,
   withPreset,
@@ -1756,6 +1758,83 @@ test('Norma’s missiles rank ATK with squad Sheer Force ATK and match both shee
   }
 })
 
+test('Starlight - Billy’s Ultimate at 2 Brilliant Starlight stacks scores as on the sheet', async () => {
+  const key = 'StarlightBilly'
+  const members = [key, 'PanYinhu'] as const
+  await loadFormulaSheets(members, [engine.key])
+  const discsBySlot = objKeyMap(allDiscSlotKeys, (slot) => [
+    disc(slot, slot === '5' || slot === '6' ? 'SwingJazz' : 'AstralVoice'),
+  ])
+  // Sheer Force comes from HP and ATK, so these two only differ through it
+  const option = (stat: 'hp_' | 'def_'): ICachedDisc => ({
+    ...disc('1', 'AstralVoice'),
+    id: stat,
+    substats: [{ key: stat, upgrades: 5 }],
+  })
+  discsBySlot['1'] = [option('def_'), option('hp_')]
+  const set = conditionalEntries(key, key, null)
+  const view = (first: ICachedDisc, brilliantStarlight: number) =>
+    zzzCalculatorWithEntries([
+      ...teamData(members),
+      ...members.flatMap((member) =>
+        withMember(
+          member,
+          ...charTagMapNodeEntries({
+            ...initialCharacterData(member),
+            level: 60,
+            promotion: 5,
+            core: 6,
+            mindscape: member === key ? 6 : 0,
+          })
+        )
+      ),
+      ...withMember(
+        key,
+        ...wengineTagMapNodeEntries(engine),
+        ...discsToTagMapNodeEntries(
+          allDiscSlotKeys.map((slot) =>
+            slot === '1' ? first : discsBySlot[slot][0]
+          )
+        )
+      ),
+      ...withPreset(
+        'preset0',
+        set('brilliantStarlight', brilliantStarlight),
+        conditionalEntries('PanYinhu', 'PanYinhu', null)('meridian_flow', 1),
+        own.common.critMode.add('avg')
+      ),
+      enemy.common.def.add(953),
+      enemy.common.unstun_.add(1),
+    ])
+  const tag =
+    formulaCatalog[key]!['UltimateStarlightKnightFlyingKick_0'].dims['sheerDmg']
+  const score = (calc: ReturnType<typeof view>) =>
+    calc
+      .withTag({ src: key, dst: key, preset: 'preset0' })
+      .compute(read(tag, undefined)).val
+  const [low, high] = discsBySlot['1']
+  const cfg = createOptimizeConfig({
+    characterKey: key,
+    calc: view(low, 2),
+    frames: [{ tag, multiplier: 1 }],
+    allowRainbow: false,
+    setFilter2: [],
+    setFilter4: [],
+    statFilters: [],
+    wengines: [engine],
+    discsBySlot,
+    numWorkers: 1,
+    numOfBuilds: 2,
+    setProgress: () => {},
+  })
+  const results = await new Solver(cfg!).results
+  expect(results.map((r) => r.ids[1])).toEqual(['hp_', 'def_'])
+  for (const [index, first] of [high, low].entries()) {
+    expect(results[index].value).toBeCloseTo(score(view(first, 2)), 6)
+    expect(results[index].value).toBeGreaterThan(score(view(first, 0)))
+  }
+})
+
 // #264: 1 ordinary Voidflare after entry leaves 2 Special and 1 ordinary.
 test('full-store Luminize scores a mixed store as the sheet does', async () => {
   const members = ['Remielle', 'Jane', 'Yanagi'] as const
@@ -2164,3 +2243,124 @@ test('Windswept’s direct DMG bonuses score only direct Wind hits, as on the sh
     (await score('Billy', true, 4)) / (await score('Billy', false, 4))
   ).toBeCloseTo(1.18, 8)
 })
+
+// #402 and #403. Only the owner's sheet declares the hit, so the search must
+// resolve the optimized member's stats and attribute along with the owner's
+// settings and bonuses.
+const phoenixHits = {
+  owner: 'Phoenix',
+  hits: ['basicAbloomDmg', 'ultAbloomDmg', 'm4AbloomDmg'],
+  conds: ['basicAbloom', 'ultAbloom', 'm4Abloom', 'sear'],
+} as const
+const vivianHits = {
+  owner: 'Vivian',
+  hits: ['coreAbloomDmg'],
+  conds: ['abloom'],
+} as const
+const burniceHits = {
+  owner: 'Burnice',
+  hits: ['exSpecialAbloomDmg'],
+  conds: ['abloom'],
+} as const
+const graceHits = {
+  owner: 'Grace',
+  hits: ['grenadeAbloomDmg'],
+  conds: ['abloom'],
+} as const
+test.each([
+  { key: 'Phoenix', ...phoenixHits },
+  { key: 'Piper', ...phoenixHits },
+  { key: 'Vivian', ...vivianHits },
+  { key: 'Piper', ...vivianHits },
+  { key: 'Burnice', ...burniceHits },
+  { key: 'Piper', ...burniceHits },
+  { key: 'Grace', ...graceHits },
+  { key: 'Piper', ...graceHits },
+] as const)(
+  'scores $owner’s Abloom on $key like the calculator',
+  async ({ key, owner, hits, conds }) => {
+    const members = [owner, 'Piper'] as const
+    const weapon = { ...engine, key: 'WeepingGemini' } as const
+    await loadFormulaSheets(members, [weapon.key])
+    const discsBySlot = objKeyMap(allDiscSlotKeys, (slot) => [
+      disc(slot, slot === '5' || slot === '6' ? 'SwingJazz' : 'AstralVoice'),
+    ])
+    const option = (stat: 'atk' | 'def'): ICachedDisc => ({
+      ...discsBySlot['1'][0],
+      id: stat,
+      substats: [{ key: stat, upgrades: 1 }],
+    })
+    discsBySlot['1'] = [option('def'), option('atk')]
+    const view = (first: ICachedDisc) =>
+      zzzCalculatorWithEntries([
+        ...teamData(members),
+        ...members.flatMap((member) =>
+          withMember(
+            member,
+            ...charTagMapNodeEntries({
+              ...initialCharacterData(member),
+              level: 60,
+              promotion: 5,
+              core: 6,
+              mindscape: 6,
+            }),
+            ...(member === key
+              ? [
+                  ...wengineTagMapNodeEntries(weapon),
+                  ...discsToTagMapNodeEntries([
+                    first,
+                    ...allDiscSlotKeys
+                      .slice(1)
+                      .map((slot) => discsBySlot[slot][0]),
+                  ]),
+                ]
+              : [])
+          )
+        ),
+        ...conds.map((cond) => conditionalEntries(owner, owner, null)(cond, 1)),
+        own.common.critMode.add('avg'),
+        enemy.common.def.add(953),
+        enemy.common.res_.fire.add(0.2),
+        enemy.common.unstun_.add(1),
+      ])
+    const scores = new Set<number>()
+    for (const name of hits) {
+      const cfg = createOptimizeConfig({
+        characterKey: key,
+        calc: view(option('def')),
+        frames: [
+          {
+            tag: toTag({ sheet: owner, name, dim: 'anomalyDmg' })!,
+            multiplier: 1,
+          },
+        ],
+        allowRainbow: false,
+        setFilter2: [],
+        setFilter4: [],
+        statFilters: [],
+        wengines: [weapon],
+        discsBySlot,
+        numWorkers: 1,
+        numOfBuilds: 2,
+        setProgress: () => {},
+      })
+      const results = await new Solver(cfg!).results
+      expect(results.map(({ ids }) => ids[1])).toEqual(['atk', 'def'])
+      for (const [index, stat] of (['atk', 'def'] as const).entries()) {
+        const sheet = view(option(stat)).withTag({
+          src: key,
+          dst: key,
+          preset: 'preset0',
+        })
+        const target = sheet
+          .listFormulas(own.listing.formulas)
+          .find(({ tag }) => tag.name === name)!
+        const { val } = sheet.compute(target)
+        expect(val).toBeGreaterThan(0)
+        expect(results[index].value).toBeCloseTo(val, 6)
+        scores.add(val)
+      }
+    }
+    expect(scores.size).toBe(2 * hits.length)
+  }
+)

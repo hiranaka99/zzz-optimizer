@@ -63,20 +63,6 @@ export const formulas = {
       name: 'vortexDmgInst_ether',
     },
   },
-  abloomDmgInst: {
-    sheet: 'Vivian',
-    name: 'abloomDmgInst',
-    tag: {
-      et: 'own',
-      qt: 'formula',
-      q: 'anomalyDmg',
-      sheet: 'Vivian',
-      attribute: 'ether',
-      damageType1: 'anomaly',
-      damageType2: 'abloom',
-      name: 'abloomDmgInst',
-    },
-  },
   anomalyBuildupInst: {
     sheet: 'Vivian',
     name: 'anomalyBuildupInst',
@@ -112,6 +98,19 @@ export const formulas = {
       attribute: 'ether',
       damageType1: 'elemental',
       name: 'core_prophecy_dmg',
+    },
+  },
+  coreAbloomDmg: {
+    sheet: 'Vivian',
+    name: 'coreAbloomDmg',
+    tag: {
+      et: 'display',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'Vivian',
+      name: 'coreAbloomDmg',
+      damageType1: 'anomaly',
+      damageType2: 'abloom',
     },
   },
 } as const

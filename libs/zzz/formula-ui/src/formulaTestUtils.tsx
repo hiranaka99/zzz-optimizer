@@ -27,8 +27,8 @@ import { ZzzSheetUiProviders } from './char/CharCalcProvider'
 
 export type Setup = {
   mindscape?: number
-  /** Look up the hit on the equipped W-Engine’s sheet. */
-  sheet?: WengineKey
+  /** Look up the hit on another sheet: the W-Engine’s or a teammate’s. */
+  sheet?: WengineKey | CharacterKey
   /** Extra entries for the character, e.g. buffs or a W-Engine */
   member?: TagMapNodeEntries
   /** Extra entries for the team or the enemy */

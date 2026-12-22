@@ -23,6 +23,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Setup } from './formulaTestUtils'
 import {
   addSourceNames,
+  hitTag,
   linesOf,
   open,
   openPanel,
@@ -51,6 +52,7 @@ beforeAll(async () => {
       'Dialyn',
       'Jane',
       'Phoenix',
+      'Vivian',
       'Velina',
       'Sunna',
       'Sigrid',
@@ -497,22 +499,52 @@ describe('stats in the formula panel', () => {
       'Jane · Core Passive: Insight Enemy in Gnawed state 50%',
       'Jane · Mindscape 2 Enemy in Gnawed state 50%',
     ])
-    cleanup()
-
-    // The Abloom of a Finishing Move, and the one that M4 adds
-    // (char_Phoenix_gen.json:24 and 345)
-    const abloom = openPanel('Miyabi', 'abloomDmgInst', {
-      squad: ['Phoenix'],
-      squadMindscape: { Phoenix: 4 },
-      team: (['basicAbloom', 'm4Abloom'] as const).map((name) =>
-        conditionalEntries('Phoenix', 'Phoenix', null)(name, 1)
-      ),
-    })
-    expect(abloom.sources(/^Anomaly Damage Multiplier/)).toEqual([
-      expect.stringMatching(/^Phoenix · Basic Attack: Purifying Flame /),
-      expect.stringMatching(/^Phoenix · Mindscape 4 /),
-    ])
   })
+
+  // The bonuses of one Abloom source, which every squad member's hit takes:
+  // Phoenix's 40% CRIT DMG and M6 DEF Ignore (char_Phoenix_gen.json:25 and
+  // 370), and Vivian's M2 RES Ignore (char_Vivian_gen.json:303)
+  it.each(['Miyabi', 'Phoenix', 'Vivian'] as const)(
+    'names the owner of an Abloom source on the hit of %s',
+    (src) => {
+      const setup: Setup = {
+        squad: ['Phoenix', 'Vivian'],
+        squadMindscape: { Phoenix: 6, Vivian: 2 },
+        team: [
+          conditionalEntries('Phoenix', 'Phoenix', null)('basicAbloom', 1),
+          conditionalEntries('Phoenix', 'Phoenix', null)('ultAbloom', 1),
+          conditionalEntries('Vivian', 'Vivian', null)('abloom', 1),
+        ],
+      }
+      const abloom = (owner: CharacterKey, name: string) =>
+        openPanel('Miyabi', { ...hitTag(owner, name), src }, setup)
+
+      const basic = abloom('Phoenix', 'basicAbloomDmg')
+      expect(basic.sources(/^Anomaly CRIT DMG/)).toEqual([
+        expect.stringMatching(
+          /^Phoenix · Basic Attack: Purifying Flame [^()]* 40%$/
+        ),
+      ])
+      expect(basic.sources(/^DEF Ignore/)).toEqual([
+        expect.stringMatching(/^Phoenix · Mindscape 6 [^()]*40%$/),
+      ])
+      expect(basic.dialog.textContent).not.toContain('Vivian')
+      cleanup()
+
+      const ult = abloom('Phoenix', 'ultAbloomDmg')
+      expect(ult.sources(/^Anomaly CRIT DMG/)).toEqual([
+        expect.stringMatching(/^Phoenix · Soul-Searching Blaze [^()]* 40%$/),
+      ])
+      cleanup()
+
+      const core = abloom('Vivian', 'coreAbloomDmg')
+      // Phoenix's M6 also gives her own hits RES Ignore (line 370)
+      expect(core.sources(/^RES Ignore/)).toContainEqual(
+        expect.stringMatching(/^Vivian · Mindscape 2 [^()]*15%$/)
+      )
+      expect(core.statRows(/^DEF Ignore [1-9]/)).toEqual([])
+    }
+  )
 
   it('names the one of two buffs that a hit gets', () => {
     // Velina's M4 gives 15% ATK (char_Velina_gen.json:285), which an Anomaly gets

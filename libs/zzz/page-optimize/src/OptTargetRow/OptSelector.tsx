@@ -98,7 +98,11 @@ export function OptSelector({ ref }: { ref?: Ref<OptTargetHandle> }) {
               {t(tag ? 'target' : 'unavailableTarget')}
             </Box>
             <Box component="span" ref={label} sx={{ display: 'contents' }}>
-              <OptTargetSelectedLabel formulaRef={currentRef} inline />
+              <OptTargetSelectedLabel
+                formulaRef={currentRef}
+                attribute={tag?.attribute}
+                inline
+              />
             </Box>
             {tag && <OptTargetDebugHelp tag={tag} calcRead={calcRead} />}
           </Box>

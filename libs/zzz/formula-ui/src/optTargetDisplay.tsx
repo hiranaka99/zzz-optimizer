@@ -23,6 +23,7 @@ import { Box, Typography, useTheme } from '@mui/material'
 import { memo, useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { isAbilityFormulaTag } from './abilityTag'
+import { withLiveAttribute } from './catalogListing'
 import { abilityLabelParts } from './char/abilityFormulaLabels'
 import type { TalentSheetElementKey } from './char/consts'
 import { damageTypeKeysMap, getVariant } from './char/util'
@@ -40,14 +41,17 @@ import { st } from './util'
 
 export const OptTargetSelectedLabel = memo(function OptTargetSelectedLabel({
   formulaRef,
+  attribute,
   inline = false,
 }: {
   formulaRef: FormulaRef
+  /** The live target's attribute, for hits whose attribute depends on the member */
+  attribute?: Tag['attribute']
   inline?: boolean
 }) {
   const looked = lookupFormulaRef(formulaRef)
   if (!looked) return null
-  const { tag } = looked
+  const tag = withLiveAttribute(looked, attribute)
   if (isAbilityFormulaTag(tag)) {
     return <AbilityOptTargetLabel tag={tag} inline={inline} />
   }
@@ -73,9 +77,10 @@ export function useTargetOptionLabel(key: CharacterKey, calc?: Calculator) {
     [key, calc]
   )
   return useCallback(
-    (ref: FormulaRef) => {
-      const tag = lookupFormulaRef(ref)?.tag
-      if (!tag) return null
+    (ref: FormulaRef, live?: Tag['attribute']) => {
+      const looked = lookupFormulaRef(ref)
+      if (!looked) return null
+      const tag = withLiveAttribute(looked, live)
       const parts = abilityLabelParts(tag, true)
       if (!parts) return <TagTitle tag={tag} />
       const attribute =

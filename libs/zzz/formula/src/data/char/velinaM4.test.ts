@@ -1,3 +1,4 @@
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { beforeAll, expect, it } from 'vitest'
 import {
   charTagMapNodeEntries,
@@ -5,18 +6,22 @@ import {
   enemy,
   loadFormulaSheets,
   own,
-  ownBuff,
   teamData,
   withMember,
   zzzCalculatorWithEntries,
 } from '../..'
 
-const members = ['Velina', 'Anby'] as const
+// Phoenix's trigger covers Wind, so Velina lists another Agent's Abloom too
+const squadMembers: CharacterKey[] = ['Velina', 'Anby', 'Phoenix']
 beforeAll(async () => {
-  await loadFormulaSheets(members, [])
+  await loadFormulaSheets(squadMembers, [])
 })
 
-function squad(mindscape: number, selections: Record<string, number> = {}) {
+function squad(
+  mindscape: number,
+  selections: Record<string, number> = {},
+  members = squadMembers
+) {
   const calc = zzzCalculatorWithEntries([
     ...teamData(members),
     ...members.flatMap((key) =>
@@ -34,13 +39,12 @@ function squad(mindscape: number, selections: Record<string, number> = {}) {
           assist: 1,
           special: 1,
           chain: 1,
-        }),
-        // Supply a fixed Abloom share so the generic stored target is listed.
-        ...ownBuff.combat.anom_mv_mult_.addWithDmgType('abloom', 0.5)
+        })
       )
     ),
     own.common.critMode.add('nonCrit'),
     enemy.common.unstun_.add(1),
+    conditionalEntries('Phoenix', 'Phoenix', null)('basicAbloom', 1),
     ...Object.entries(selections).map(([name, value]) =>
       conditionalEntries('Velina', 'Velina', null)(name, value)
     ),
@@ -65,7 +69,7 @@ function squad(mindscape: number, selections: Record<string, number> = {}) {
 }
 
 const ex = 'EXSpecialAttackWindShearPurifyingRise_0'
-const windTargets = ['anomalyDmgInst', 'abloomDmgInst', 'disorderDmgInst_wind']
+const windTargets = ['anomalyDmgInst', 'basicAbloomDmg', 'disorderDmgInst_wind']
 
 // #141, CNPRODWin3.4.0 ability 15611103: +15% ATK for 40s, refreshed on start.
 it('applies one M4 bonus to Velina on EX start through refresh, then expires', () => {
@@ -132,8 +136,10 @@ it('ignores retained selections below M4 and restores them on unlock', () => {
 
 // #141: Vortex gets ATK from the non-Wind contributor.
 it("does not apply Velina's live or stored bonus to Vortex", () => {
-  const name = 'vortexDmgInst_electric'
-  const baseline = squad(4).damage(name)
-  expect(squad(4, { exSpecialAtk: 1 }).damage(name)).toBe(baseline)
-  expect(squad(4, { windBuildupAtk: 1 }).damage(name)).toBe(baseline)
+  // Anby has to be the only one who can supply it
+  const vortex = (selections?: Record<string, number>) =>
+    squad(4, selections, ['Velina', 'Anby']).damage('vortexDmgInst_electric')
+  const baseline = vortex()
+  expect(vortex({ exSpecialAtk: 1 })).toBe(baseline)
+  expect(vortex({ windBuildupAtk: 1 })).toBe(baseline)
 })

@@ -2,7 +2,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Phoenix from '@genshin-optimizer/zzz/formula/meta/char/Phoenix'
 import dm from '@genshin-optimizer/zzz/stats/char/Phoenix'
 import { st, trans } from '../../util'
-import { createBaseSheet, fieldForBuff } from '../sheetUtil'
+import { abloomDmgDocument, createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Phoenix'
 const [, ch] = trans('char', key)
@@ -25,6 +25,7 @@ const sheet = createBaseSheet(key, dm, {
             ],
           },
         },
+        abloomDmgDocument(key, formula.basicAbloomDmg),
       ],
     },
     chain: {
@@ -40,6 +41,7 @@ const sheet = createBaseSheet(key, dm, {
             ],
           },
         },
+        abloomDmgDocument(key, formula.ultAbloomDmg),
       ],
     },
   },
@@ -103,6 +105,7 @@ const sheet = createBaseSheet(key, dm, {
         fields: [fieldForBuff(buff.m4_abloom_anom_mv_mult_)],
       },
     },
+    abloomDmgDocument(key, formula.m4AbloomDmg),
   ],
   m6: [
     {

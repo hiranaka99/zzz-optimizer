@@ -63,20 +63,6 @@ export const formulas = {
       name: 'vortexDmgInst_fire',
     },
   },
-  abloomDmgInst: {
-    sheet: 'Phoenix',
-    name: 'abloomDmgInst',
-    tag: {
-      et: 'own',
-      qt: 'formula',
-      q: 'anomalyDmg',
-      sheet: 'Phoenix',
-      attribute: 'fire',
-      damageType1: 'anomaly',
-      damageType2: 'abloom',
-      name: 'abloomDmgInst',
-    },
-  },
   anomalyBuildupInst: {
     sheet: 'Phoenix',
     name: 'anomalyBuildupInst',
@@ -101,6 +87,32 @@ export const formulas = {
       name: 'dazeInst',
     },
   },
+  basicAbloomDmg: {
+    sheet: 'Phoenix',
+    name: 'basicAbloomDmg',
+    tag: {
+      et: 'display',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'Phoenix',
+      name: 'basicAbloomDmg',
+      damageType1: 'anomaly',
+      damageType2: 'abloom',
+    },
+  },
+  ultAbloomDmg: {
+    sheet: 'Phoenix',
+    name: 'ultAbloomDmg',
+    tag: {
+      et: 'display',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'Phoenix',
+      name: 'ultAbloomDmg',
+      damageType1: 'anomaly',
+      damageType2: 'abloom',
+    },
+  },
   core_dmg: {
     sheet: 'Phoenix',
     name: 'core_dmg',
@@ -112,6 +124,19 @@ export const formulas = {
       attribute: 'fire',
       damageType1: 'exSpecial',
       name: 'core_dmg',
+    },
+  },
+  m4AbloomDmg: {
+    sheet: 'Phoenix',
+    name: 'm4AbloomDmg',
+    tag: {
+      et: 'display',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'Phoenix',
+      name: 'm4AbloomDmg',
+      damageType1: 'anomaly',
+      damageType2: 'abloom',
     },
   },
 } as const

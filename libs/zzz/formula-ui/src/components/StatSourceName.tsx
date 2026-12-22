@@ -45,9 +45,12 @@ export function StatSourceName({ source }: { source: TraceSource }) {
 
 function SourceName({ source }: { source: TraceSource }) {
   const { src } = useContext(TagContext)
-  const { member, entry } = source
+  const { entry } = source
   const tag = entry.tag as Tag
   const { sheet } = tag
+  // A buff on an Agent's sheet is always theirs, even one that every squad
+  // member reads as their own, like the bonuses of `abloomSource`.
+  const member = sheet && isMember(sheet) ? sheet : source.member
   const name = registeredBuffName({ tag, value: entry.value })
   const buff = sheet && name ? readBuffOnSheet(sheet, name) : undefined
   const place = name && placeOnSheet(tag, name, buff)

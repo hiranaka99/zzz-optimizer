@@ -99,6 +99,6 @@ testDirectIgnores([
     // Phoenix takes Velina's place, to trigger Grace's own Abloom
     squad: (on) => [cissia(1, on), { key: 'Grace' }, phoenix],
     direct: [['Grace', 'standardDmgInst', m1Gain]],
-    anomaly: [['Grace', 'abloomDmgInst']],
+    anomaly: [['Grace', 'ultAbloomDmg']],
   },
 ])

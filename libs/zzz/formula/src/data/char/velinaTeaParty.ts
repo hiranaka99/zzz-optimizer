@@ -29,7 +29,7 @@ export const teaPartyAnomalyBonus = ifTeaParty(
 export const windsweptBuffs = [
   ...registerBuff(
     'ability_windswept_buff_',
-    // Generic Abloom uses the buildup contributor's stats for a different attacker.
+    // An Abloom source uses the buildup contributor's stats for a different attacker.
     ownBuff.combat.buff_.wind.addWithDmgType(
       'anomaly',
       cmpNE(tagVal('damageType2'), 'abloom', teaPartyAnomalyBonus)

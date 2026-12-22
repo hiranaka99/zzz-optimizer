@@ -4,6 +4,7 @@ import {
   charTagMapNodeEntries,
   conditionalEntries,
   enemy,
+  type FormulaRef,
   own,
   ownBuff,
   teamData,
@@ -11,6 +12,7 @@ import {
   zzzCalculatorWithEntries,
 } from '@genshin-optimizer/zzz/formula'
 import { i18n } from '@genshin-optimizer/zzz/i18n'
+import { allStats } from '@genshin-optimizer/zzz/stats'
 import { render, within } from '@testing-library/react'
 import { beforeAll, expect, it } from 'vitest'
 import generated from '../../../dm-localization/assets/locales/en/char_Aria_gen.json'
@@ -20,7 +22,7 @@ import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
 import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
 
 const key = 'Aria'
-setupVelinaSheet([key])
+setupVelinaSheet([key, 'Phoenix'])
 beforeAll(() => {
   i18n.addResourceBundle('en', 'char_Aria_gen', generated)
   i18n.addResourceBundle('en', 'char_Aria', english)
@@ -28,7 +30,7 @@ beforeAll(() => {
 
 function sheet(mindscape: number, savedToggle = 0) {
   const calc = zzzCalculatorWithEntries([
-    ...teamData([key]),
+    ...teamData([key, 'Phoenix']),
     ...withMember(
       key,
       ...charTagMapNodeEntries({
@@ -40,9 +42,18 @@ function sheet(mindscape: number, savedToggle = 0) {
         chain: 1,
         mindscape,
       }),
-      ownBuff.combat.dmg_.ether.add(0.2),
-      ...ownBuff.combat.anom_mv_mult_.ether.addWithDmgType('abloom', 1)
+      ownBuff.combat.dmg_.ether.add(0.2)
     ),
+    ...withMember(
+      'Phoenix',
+      ...charTagMapNodeEntries(initialCharacterData('Phoenix'))
+    ),
+    conditionalEntries('Phoenix', 'Phoenix', null)('basicAbloom', 1),
+    conditionalEntries(
+      key,
+      key,
+      null
+    )('abloomContributor', Number(allStats.char.Aria.id)),
     own.common.critMode.add('nonCrit'),
     enemy.common.unstun_.add(1),
     conditionalEntries(key, key, null)('boolConditional', savedToggle),
@@ -50,8 +61,12 @@ function sheet(mindscape: number, savedToggle = 0) {
   const member = calc.withTag({ src: key, dst: key })
   const rows = joinCatalogRows(key, member.listFormulas(own.listing.formulas))
   return {
-    damage(name: string, dim = 'standardDmg') {
-      const read = listingReadForRef({ sheet: key, name, dim }, rows)
+    damage(
+      name: string,
+      dim = 'standardDmg',
+      sheet: FormulaRef['sheet'] = key
+    ) {
+      const read = listingReadForRef({ sheet, name, dim }, rows)
       if (!read) throw new Error(`Missing Optimize target ${name}`)
       return member.compute(read).val
     },
@@ -123,9 +138,10 @@ it('ignores a saved placeholder and keeps ordinary hits, Chain Attack and Abloom
     ] as const) {
       expectDamage(state, view, name, title, 124 * multiplier * 1.2)
     }
-    const abloom = state.damage('abloomDmgInst', 'anomalyDmg')
+    const phoenix = ['basicAbloomDmg', 'anomalyDmg', 'Phoenix'] as const
+    const abloom = state.damage(...phoenix)
     expect(abloom).toBeGreaterThan(0)
-    expect(abloom).toBe(locked.damage('abloomDmgInst', 'anomalyDmg'))
+    expect(abloom).toBe(locked.damage(...phoenix))
     const pitch = state.damage('perfectPitchAbloomDmg', 'derivedDmg')
     expect(pitch).toBeGreaterThan(0)
     expect(pitch).toBe(locked.damage('perfectPitchAbloomDmg', 'derivedDmg'))
