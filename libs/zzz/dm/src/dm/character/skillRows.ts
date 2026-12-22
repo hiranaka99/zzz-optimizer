@@ -25,8 +25,8 @@ const hitMultiplier = /\{\s*Skill:\s*\d+\s*,\s*Prop:\s*100[12]\s*\}/
  * durations and buffs are left out: they show a constant or a `{CAL:...}`
  * formula instead of a skill's multiplier.
  *
- * A hit that Potential Lv. 1 replaces has a row for each version, with the same
- * label. Both are joined into one hit, so it keeps one index and one label.
+ * If Potential Lv. 1 replaces a hit, the table lists both versions under the same
+ * label. They are joined into one hit row, which keeps one index and one label.
  */
 export function getHitRows(
   charKey: CharacterKey,

@@ -1,8 +1,10 @@
+import { read } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allStats } from '@genshin-optimizer/zzz/stats'
+import { toTag, validateFormulaRef } from '../../formulaRef'
+import { discTagMapNodeEntries } from '../../util'
 import { defGain } from '../directIgnore/testIgnoreTable'
 import { conditionalEntries, own, ownBuff, teamBuff } from '../util'
-import { discTagMapNodeEntries } from '../../util'
 import { listedTargetValue } from './listedTargetValue'
 import {
   expectEnhancedFlatDmg,
@@ -150,6 +152,23 @@ it.each([
         buffed.formula(key, `${hit}:${q}`) / base.formula(key, `${hit}:${q}`),
         `${hit} at ${potential}`
       ).toBeCloseTo(potential ? 1.5 : 1)
+  }
+})
+
+// Saved targets hold a sheet, name and dimension. Each hit keeps its own.
+it('resolves saved targets of the hits that change with Potential', () => {
+  for (const potential of [0, 1]) {
+    const result = jane({ potential })
+    for (const name of [salchow, sixthHit, clearout])
+      for (const dim of dimensions) {
+        const saved = validateFormulaRef({ sheet: key, name, dim })
+        expect(saved, name).toEqual({ sheet: key, name, dim })
+        const value = result.calc
+          .withTag({ src: key, dst: key })
+          .compute(read(toTag(saved)!)).val
+        expect(value, name).toBeGreaterThan(0)
+        expect(value, name).toBe(result.formula(key, `${name}:${dim}` as never))
+      }
   }
 })
 
@@ -455,7 +474,7 @@ describe('Awakened Potential: Lethal Dance', () => {
     expect(lv6 / lv1).toBeCloseTo(gain, 8)
   })
 
-  it('gives nothing without Gnawed, as Assault cannot crit', () => {
+  it('gives nothing while Assault cannot crit', () => {
     const [lv1, lv6] = [1, 6].map((potential) =>
       attack(potential, { gnawed: 0 }).formula(key, 'anomalyDmgInst')
     )
