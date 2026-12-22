@@ -184,7 +184,7 @@ export function anomalySources(members: readonly CharacterKey[]) {
 /** An Attribute Anomaly, with Miyabi's Frost apart from Freeze */
 export type DisorderAttribute = AttributeAnomalyKey | 'frost'
 
-/** An Anomaly that Disorder consumes, with Genesis Flare apart from Burn */
+/** An Anomaly that Disorder or Vortex consumes, with Genesis Flare apart from Burn */
 export type ConsumedAnomaly = DisorderAttribute | 'genesisFlare'
 
 /** The attribute of an anomaly's DMG: Frost deals Ice DMG, Genesis Flare Fire */
@@ -236,7 +236,8 @@ export function timedDisorderMult(
   )
 }
 
-function untimedDisorderMult(base: number, additional: NumNode) {
+/** `timedDisorderMult` of an Anomaly whose remaining time adds nothing */
+export function untimedDisorderMult(base: number, additional: NumNode) {
   return cmpEq(
     additional,
     0,

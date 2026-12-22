@@ -9,6 +9,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import type { CharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { allNumConditionals, allStatics, type TagMapNodeEntries } from '../util'
+import type { ConsumedAnomaly } from './anomaly'
 import { anomalyDamage } from './dmg'
 
 const {
@@ -76,6 +77,18 @@ export function withVortexAttribution(damage: NumNode) {
 export function buildupAttribute({ id, attribute }: CharacterMeta) {
   if (attribute === 'lumiflux') return undefined
   return id === getCharacterMeta('Miyabi').id ? 'frost' : attribute
+}
+
+/**
+ * The Anomaly an agent triggers. Sunbringer's Genesis Flare builds up and
+ * lists its targets as Fire, but its multipliers differ from Burn's.
+ */
+export function triggeredAnomaly(
+  meta: CharacterMeta
+): ConsumedAnomaly | undefined {
+  return meta.id === getCharacterMeta('Sunbringer').id
+    ? 'genesisFlare'
+    : buildupAttribute(meta)
 }
 
 export function vortexChoices(members: readonly CharacterKey[]) {
