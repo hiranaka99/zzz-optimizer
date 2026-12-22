@@ -300,9 +300,8 @@ function extractSkillParams(
   return skillParams
 }
 
-// Agents whose hits keep their Potential Lv. 0 values. Soldier 0 - Anby's third
-// Basic Attack hit also has them, but her sheet doesn't cover Lv. 0 yet (#568).
-const potential0Agents: readonly CharacterKey[] = ['Jane']
+// Agents whose hits keep their Potential Lv. 0 values
+const potential0Agents: readonly CharacterKey[] = ['Jane', 'Soldier0Anby']
 
 function hitParam(
   charKey: CharacterKey,

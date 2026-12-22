@@ -11,6 +11,8 @@ const buff = Soldier0Anby.buffs
 const formula = Soldier0Anby.formulas
 
 const sheet = createBaseSheet(key, dm, {
+  enhancedOnlyAbilities: ['SpecialAttackAzureFlashBoundary'],
+  hidePotentialUntilAwakened: true,
   core: [
     {
       type: 'conditional',

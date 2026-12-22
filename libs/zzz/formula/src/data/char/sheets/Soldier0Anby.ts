@@ -16,6 +16,7 @@ import {
 import {
   dmgDazeAndAnom,
   dmgDazeAndAnomOverride,
+  enhancedAttackGate,
   entriesForChar,
   getBaseTag,
   registerAllDmgDazeAndAnom,
@@ -46,6 +47,10 @@ const ability_off = cmpGE(
   '',
   'infer'
 )
+// The enhanced kit's Chain Attack and Ultimate count as Aftershocks. Exactly one
+// version of each is listed.
+const aftershockChain_on = cmpGE(char.potential, 1, ability_on, '')
+const aftershockChain_off = cmpGE(char.potential, 1, ability_off, 'infer')
 
 const sheet = register(
   key,
@@ -58,12 +63,21 @@ const sheet = register(
     dm,
     dmgDazeAndAnomOverride(
       dm,
+      'special',
+      'SpecialAttackAzureFlashBoundary',
+      0,
+      { ...baseTag, damageType1: 'special' },
+      'atk',
+      ...enhancedAttackGate()
+    ),
+    dmgDazeAndAnomOverride(
+      dm,
       'chain',
       'ChainAttackLeapingThunderstrike',
       0,
       { ...baseTag, damageType1: 'chain', skillType1: 'chainSkill' },
       'atk',
-      { cond: ability_off }
+      { cond: aftershockChain_off }
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -76,7 +90,7 @@ const sheet = register(
         skillType1: 'chainSkill',
       },
       'atk',
-      { cond: ability_off }
+      { cond: aftershockChain_off }
     )
   ),
 
@@ -92,7 +106,7 @@ const sheet = register(
     },
     'atk',
     'chain',
-    { cond: ability_on }
+    { cond: aftershockChain_on }
   ),
   ...dmgDazeAndAnom(
     dm.chain.UltimateVoidstrike[0],
@@ -105,7 +119,7 @@ const sheet = register(
     },
     'atk',
     'chain',
-    { cond: ability_on }
+    { cond: aftershockChain_on }
   ),
 
   ...customDmg(
@@ -129,7 +143,11 @@ const sheet = register(
         prod(
           sum(own.initial.crit_dmg_, own.combat.crit_dmg_),
           sum(
-            percent(dm.core.bonus_aftershock_crit_dmg_scaling_),
+            cmpGE(
+              char.potential,
+              1,
+              percent(dm.core.bonus_aftershock_crit_dmg_scaling_)
+            ),
             percent(subscript(char.core, dm.core.aftershock_crit_dmg_scaling_))
           )
         )

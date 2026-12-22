@@ -85,22 +85,37 @@ it('sums the skills of a combined row and keeps each part', () => {
   ])
 })
 
-// Rows 1261007 (Potential Lv. 0) and 1261030 (Lv. 1+), 3.4 HakushinData c89ce79,
-// character/1261.json, Basic Attack: Salchow Jump.
+// Rows 1261007 (Potential Lv. 0) and 1261030 (Lv. 1+) of Basic Attack: Salchow
+// Jump, and rows 1381003 and 1381022 of Basic Attack: Penetrating Shock. 3.4
+// HakushinData c89ce79, character/1261.json and character/1381.json.
 it.each([
-  ['generated', characters.Jane.skillParams.basic['BasicAttackSalchowJump']],
-  ['mapped', mappedStats.char.Jane.basic.BasicAttackSalchowJump],
-])(
-  'keeps Jane’s Salchow Jump at Potential Lv. 0 in the %s stats',
-  (_, hits) => {
-    const [consecutive] = hits
-    expect(values(consecutive)).toEqual([4.821, 0.439, 3.227, 0.147, 365.76])
-    expect(consecutive.potential0 && values(consecutive.potential0)).toEqual([
-      3.008, 0.274, 2.292, 0.105, 273.4,
-    ])
-    expect(hits.slice(1).some(({ potential0 }) => potential0)).toBe(false)
+  [
+    'generated',
+    characters.Jane.skillParams.basic,
+    characters.Soldier0Anby.skillParams.basic,
+  ],
+  ['mapped', mappedStats.char.Jane.basic, mappedStats.char.Soldier0Anby.basic],
+])('keeps both versions of a replaced hit in the %s stats', (_, jane, anby) => {
+  for (const [hits, replaced, enhanced, base] of [
+    [
+      jane['BasicAttackSalchowJump'],
+      0,
+      [4.821, 0.439, 3.227, 0.147, 365.76],
+      [3.008, 0.274, 2.292, 0.105, 273.4],
+    ],
+    [
+      anby['BasicAttackPenetratingShock'],
+      2,
+      [1.001, 0.091, 0.77, 0.035, 69.99],
+      [0.801, 0.073, 0.719, 0.033, 65.27],
+    ],
+  ] as [SkillParam[], number, Values, Values][]) {
+    expect(values(hits[replaced])).toEqual(enhanced)
+    expect(
+      hits.map(({ potential0 }) => potential0 && values(potential0))
+    ).toEqual(hits.map((_, i) => (i === replaced ? base : undefined)))
   }
-)
+})
 
 it('rejects a Potential Lv. 0 hit without a Lv. 1+ counterpart', () => {
   const raw = structuredClone(getCharactersDetailedJSONData())
