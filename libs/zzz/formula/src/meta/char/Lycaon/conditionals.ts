@@ -21,6 +21,7 @@ export const conditionals = {
     name: 'exSpecial_assistFollowUp_hit',
     type: 'bool',
   },
+  glacialRush: { sheet: 'Lycaon', name: 'glacialRush', type: 'bool' },
   stunned_enemy_hit: {
     sheet: 'Lycaon',
     name: 'stunned_enemy_hit',
