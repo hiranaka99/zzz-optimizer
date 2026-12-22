@@ -1,5 +1,7 @@
 {
+  "formula": "formula",
   "formulaDetails": "Formula details",
+  "points": "{{value}} pts",
   "openDebugView": "Open debug view",
   "compareBuilds": "Compare builds",
   "notInBuild": "This build doesn’t have this value.",

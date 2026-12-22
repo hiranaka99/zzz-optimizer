@@ -197,11 +197,23 @@ export async function renderOptimize(
   }
 }
 
+/** The one status with a message. Live regions stay mounted while empty. */
+export function currentStatus() {
+  const messages = screen
+    .getAllByRole('status')
+    .filter((status) => status.textContent)
+  if (messages.length !== 1)
+    throw new Error(
+      `expected one status, got ${JSON.stringify(messages.map((message) => message.textContent))}`
+    )
+  return messages[0]
+}
+
 export async function openBuildsTab(tab: HTMLElement) {
   fireEvent.click(tab)
   // The first visit imports the Optimize panel before its controls can render.
   await act(async () => {
     await vi.dynamicImportSettled()
   })
-  await screen.findByRole('button', { name: 'Disc filters' })
+  await screen.findByRole('button', { name: 'Disc filters and conditionals' })
 }

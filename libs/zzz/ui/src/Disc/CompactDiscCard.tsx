@@ -19,7 +19,6 @@ import {
 } from '@genshin-optimizer/zzz/consts'
 import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
 import { SlotIcon } from '@genshin-optimizer/zzz/svgicons/slot'
-import { StatIcon } from '@genshin-optimizer/zzz/svgicons/stat'
 import type { ISubstat } from '@genshin-optimizer/zzz/zood'
 import BusinessCenterIcon from '@mui/icons-material/BusinessCenter'
 import { Box, CardActionArea, Skeleton, Typography } from '@mui/material'
@@ -27,7 +26,7 @@ import type { Theme } from '@mui/system'
 import type { ReactNode } from 'react'
 import { Suspense, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ZCard } from '../Components'
+import { NamedStatIcon, WideStatName, ZCard } from '../Components'
 import { statHighlightSx, statOverlaySx } from '../context'
 import { DiscSetTooltip } from '../GameTooltip'
 import { COMPACT_CARD_HEIGHT_PX, EmptyCompactCard } from '../util'
@@ -240,7 +239,7 @@ export function CompactDiscCard({
                       },
                     }}
                   >
-                    <StatIcon statKey={disc.mainStatKey} />
+                    <NamedStatIcon statKey={disc.mainStatKey} />
                     <span>
                       {toPercent(
                         getDiscMainStatVal(
@@ -263,7 +262,9 @@ export function CompactDiscCard({
                 justifyContent: 'space-between',
                 pl: '10px',
                 flexGrow: 1,
+                minWidth: 0,
                 py: 0.5,
+                containerType: 'inline-size',
               }}
             >
               {disc.substats.map(
@@ -325,14 +326,15 @@ function SubstatDisplay({
         },
       }}
     >
-      <StatIcon statKey={key} />
-      <Box>
+      <NamedStatIcon statKey={key} />
+      <Box sx={{ whiteSpace: 'nowrap' }}>
         {displayValue}
         {getUnitStr(key)}
         {upgrades > 1 && (
           <ColorText color="warning"> +{upgrades - 1}</ColorText>
         )}
       </Box>
+      <WideStatName statKey={key} />
     </Typography>
   )
 }

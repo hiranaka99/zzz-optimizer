@@ -1,5 +1,9 @@
-import { CardThemed, SqBadge } from '@genshin-optimizer/common/ui'
-import { handleMultiSelect } from '@genshin-optimizer/common/util'
+import {
+  CardThemed,
+  DropdownButton,
+  SqBadge,
+} from '@genshin-optimizer/common/ui'
+import { toggleInArr } from '@genshin-optimizer/common/util'
 import type {
   DiscMainStatKey,
   DiscSlotKey,
@@ -14,7 +18,7 @@ import {
   useDatabaseContext,
 } from '@genshin-optimizer/zzz/db-ui'
 import { StatDisplay } from '@genshin-optimizer/zzz/ui/character'
-import { CardContent, Stack, Typography } from '@mui/material'
+import { Button, CardContent, MenuItem, Stack, Typography } from '@mui/material'
 import { Box } from '@mui/system'
 import { visuallyHidden } from '@mui/utils'
 import { memo, type RefObject, useContext } from 'react'
@@ -40,12 +44,15 @@ export const DiscFilter = memo(function DiscFilter({
   return (
     <CardThemed bgt="light" sx={{ minWidth: 0, flexBasis: '24rem' }}>
       <CardContent>
-        <Stack spacing={1}>
+        <Stack spacing={1} sx={{ containerType: 'inline-size' }}>
           <Box
             sx={{
-              display: 'flex',
-              flexWrap: 'wrap',
+              display: 'grid',
               gap: 1,
+              gridTemplateColumns: 'repeat(3, auto)',
+              '@container (min-width: 620px)': {
+                gridTemplateColumns: 'repeat(6, auto)',
+              },
               justifyContent: 'space-between',
             }}
           >
@@ -53,7 +60,11 @@ export const DiscFilter = memo(function DiscFilter({
               <DiscTypo key={key} discsBySlot={discsBySlot} slotKey={key} />
             ))}
           </Box>
-          <EquipmentFilterDialog opener={opener} title={t('discFilters')}>
+          <EquipmentFilterDialog
+            opener={opener}
+            title={t('discFilters')}
+            kind="disc"
+          >
             <DiscLevelFilter />
             <MainStatSelector discsBySlot={discsBySlot} />
             <EquipmentFilterToggle
@@ -114,35 +125,58 @@ function MainStatSelector({
   const { optConfigId, optConfig } = useContext(OptConfigContext)
   const { t } = useTranslation('page_optimize')
   const discSlotBtns = (slotKey: '4' | '5' | '6') => {
-    const mainKeysHandler = handleMultiSelect([
-      ...discSlotToMainStatKeys[slotKey],
-    ])
-    const keysMap = {
-      '4': optConfig.slot4 ?? [],
-      '5': optConfig.slot5 ?? [],
-      '6': optConfig.slot6 ?? [],
-    } as Record<'4' | '5' | '6', DiscMainStatKey[]>
-    const funcMap = {
-      '4': (slot4: DiscMainStatKey[]) =>
-        database.optConfigs.set(optConfigId, { slot4 }),
-      '5': (slot5: DiscMainStatKey[]) =>
-        database.optConfigs.set(optConfigId, { slot5 }),
-      '6': (slot6: DiscMainStatKey[]) =>
-        database.optConfigs.set(optConfigId, { slot6 }),
-    } as Record<'4' | '5' | '6', (slots: DiscMainStatKey[]) => void>
+    const all: readonly DiscMainStatKey[] = discSlotToMainStatKeys[slotKey]
+    const allowed = optConfig[`slot${slotKey}`]
+    const allow = (keys: readonly DiscMainStatKey[]) =>
+      database.optConfigs.set(optConfigId, { [`slot${slotKey}`]: [...keys] })
     return (
-      <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-        {discSlotToMainStatKeys[slotKey].map((key) => {
-          const selected = keysMap[slotKey].includes(key)
+      <Box
+        role="group"
+        aria-label={t('discMainStat', { slot: slotKey })}
+        sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}
+      >
+        <Box
+          sx={{
+            display: 'flex',
+            flexBasis: '100%',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+          }}
+        >
+          <Box sx={{ mr: 1 }}>
+            <DiscTypo slotKey={slotKey} discsBySlot={discsBySlot} />
+          </Box>
+          <Button
+            variant="text"
+            color="inherit"
+            sx={{ minWidth: 0 }}
+            disabled={allowed.length === all.length}
+            onClick={() => allow(all)}
+          >
+            {t('allMainStats')}
+          </Button>
+          <DropdownButton
+            focusMenu
+            variant="text"
+            color="inherit"
+            title={t('onlyMainStat')}
+          >
+            {all.map((key) => (
+              <MenuItem key={key} onClick={() => allow([key])}>
+                <StatDisplay statKey={key} showPercent />
+              </MenuItem>
+            ))}
+          </DropdownButton>
+        </Box>
+        {all.map((key) => {
+          const selected = allowed.includes(key)
           return (
             <EquipmentFilterToggle
               key={key}
               selected={selected}
-              color={selected ? 'primary' : 'inherit'}
-              variant={selected ? 'contained' : 'outlined'}
-              onClick={() =>
-                funcMap[slotKey](mainKeysHandler([...keysMap[slotKey]], key))
-              }
+              color={selected ? 'success' : 'inherit'}
+              variant="outlined"
+              onClick={() => allow(toggleInArr([...allowed], key))}
             >
               <span style={visuallyHidden}>
                 {t('discMainStat', { slot: slotKey })}
@@ -163,11 +197,8 @@ function MainStatSelector({
             <DiscTypo slotKey="2" discsBySlot={discsBySlot} />
             <DiscTypo slotKey="3" discsBySlot={discsBySlot} />
           </Box>
-          <DiscTypo slotKey="4" discsBySlot={discsBySlot} />
           {discSlotBtns('4')}
-          <DiscTypo slotKey="5" discsBySlot={discsBySlot} />
           {discSlotBtns('5')}
-          <DiscTypo slotKey="6" discsBySlot={discsBySlot} />
           {discSlotBtns('6')}
         </Stack>
       </CardContent>

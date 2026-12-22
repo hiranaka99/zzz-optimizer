@@ -324,6 +324,9 @@ Chunky, filled and easy to hit.
 - **Tally:** each segment shows its label or game icon followed by a count chip, so the filter doubles as an inventory summary. The chip drops below `sm`. Element segments use the element's own icon colour on the neutral or selected fill.
 - **Inline slot filter:** the Discs command bar uses a small plain MUI `ToggleButtonGroup` (outlined segments, no fill) for slots 1 to 6, so it stays light next to the pills.
 
+### Conditional toggles
+Buttons with a checkbox icon that switch a buff, filter or rule. Off is Steel Grey and on is Toggle Green, so a page of unused conditionals stays quiet. The Drive Disc main stats are the outlined form: 22 of them can be on at once.
+
 ### Command bar (signature)
 `CommandBar` (`libs/zzz/ui/src/Components/CommandBar.tsx`) is the sticky strip under the header on Discs, W-Engines, Characters and Optimize.
 - **Surface** uses Footer Ink at 96% opacity, a 1px Raised Slate bottom border and 8px vertical padding. Keep the edges square and omit the card rim.
@@ -334,6 +337,9 @@ Chunky, filled and easy to hit.
 - **Count:** `CommandBarCount` shows the total, or "N of M" when filtered, in Body Small secondary text with tabular figures.
 - **Search:** `CommandBarSearch` is a small outlined field 32px tall and 200px wide, with a leading search icon.
 - **Optimize variant:** the bar holds the agent button (element-coloured, with the agent's portrait) and the target row. Its second line holds the Setup and Optimize & Builds tabs (32px tall) and, on Setup, a jump row of text buttons. A highlighted jump link (the section in view) is bold Cobalt on a 14% Cobalt wash.
+  - The Optimize button ends the first line on both tabs and also runs on Ctrl+Enter (Cmd+Enter). It turns into a red Cancel during a search. The results tab shows the percentage, then a green tick if the search ended while Setup was open.
+  - An edit that stops a search puts an amber notice under the bar, with the reason and a Restart button.
+  - Below `sm` the agent button is portrait-only, the metric and hit mode fold behind a tune button, and the Optimize button moves to the second line of the results tab. The stats sheet on Setup starts closed.
 
 ### Cards / Containers
 - **ZCard** (`libs/zzz/ui`): Slate Card fill, a 4px Slate Card Rim border and a 20px radius. Pass `bgt="dark"` for a sunken card nested inside another card, or `bgt="light"` for a raised one.

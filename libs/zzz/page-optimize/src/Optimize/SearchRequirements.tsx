@@ -1,8 +1,10 @@
+import { getUnitStr } from '@genshin-optimizer/common/util'
 import type { DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
 import {
   OptConfigContext,
   useCharacterContext,
+  useDatabaseContext,
   useInventoryLocked,
 } from '@genshin-optimizer/zzz/db-ui'
 import { CharacterEditor } from '@genshin-optimizer/zzz/formula-ui'
@@ -14,8 +16,10 @@ import {
   useMemo,
   useState,
 } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
+import { statLimitLabel } from './StatFilterCard'
+import { type LimitCheck, reachableText } from './statLimits'
 
 type TriggerRef = RefObject<Pick<HTMLButtonElement, 'focus' | 'click'> | null>
 
@@ -54,17 +58,43 @@ function OpenControl({
   )
 }
 
-export function NoMatchingBuilds({ discFilters }: { discFilters: TriggerRef }) {
+export function NoMatchingBuilds({
+  discFilters,
+  limits,
+}: {
+  discFilters: TriggerRef
+  limits: LimitCheck[] | 'checking' | undefined
+}) {
   const { t } = useTranslation('page_optimize')
   const {
     optConfig: { setFilter2, setFilter4, allowRainbow, statFilters },
   } = useContext(OptConfigContext)
   const restrictedSets = !!(setFilter2.length || setFilter4.length)
   const limitedStats = statFilters.some(({ disabled }) => !disabled)
+  const blocking = Array.isArray(limits) && limits.some(({ blocks }) => blocks)
+  if (Array.isArray(limits))
+    return (
+      <Stack role="status" spacing={0.5} sx={{ alignItems: 'flex-start' }}>
+        <Typography>
+          {t(blocking ? 'limitsBlock' : 'limitsConflict')}
+        </Typography>
+        <Stack component="ul" spacing={0.5} sx={{ m: 0, p: 0 }}>
+          {limits
+            .filter(({ blocks }) => blocks || !blocking)
+            .map((check) => (
+              <BlockingLimit key={check.index} check={check} />
+            ))}
+        </Stack>
+      </Stack>
+    )
   return (
     <Stack role="status" spacing={0.5} sx={{ alignItems: 'flex-start' }}>
       <Typography>{t('noBuilds')}</Typography>
-      {limitedStats && <Typography>{t('reviewStatLimits')}</Typography>}
+      {limitedStats && (
+        <Typography>
+          {t(limits === 'checking' ? 'checkingLimits' : 'reviewStatLimits')}
+        </Typography>
+      )}
       {restrictedSets && <Typography>{t('reviewSets')}</Typography>}
       {!allowRainbow && <Typography>{t('reviewRainbow')}</Typography>}
       {(restrictedSets || !allowRainbow || !limitedStats) && (
@@ -73,6 +103,44 @@ export function NoMatchingBuilds({ discFilters }: { discFilters: TriggerRef }) {
         </OpenControl>
       )}
     </Stack>
+  )
+}
+
+function BlockingLimit({ check }: { check: LimitCheck }) {
+  const { t } = useTranslation('page_optimize')
+  const { database } = useDatabaseContext()
+  const { optConfigId } = useContext(OptConfigContext)
+  const { index, filter } = check
+  const { tag, isMax, value } = filter
+  const stat = statLimitLabel(tag)
+  return (
+    <Requirement>
+      <Typography>
+        <Trans
+          t={t}
+          i18nKey={isMax ? 'limitTooLow' : 'limitTooHigh'}
+          values={{
+            stat,
+            limit: `${value}${getUnitStr(tag.q)}`,
+            best: reachableText(check),
+          }}
+        />
+      </Typography>
+      <Button
+        variant="outlined"
+        color="inherit"
+        aria-label={t('disableNamedLimit', { stat })}
+        onClick={() =>
+          database.optConfigs.set(optConfigId, ({ statFilters }) => ({
+            statFilters: statFilters.map((limit, i) =>
+              i === index ? { ...limit, disabled: true } : limit
+            ),
+          }))
+        }
+      >
+        {t('disableLimit')}
+      </Button>
+    </Requirement>
   )
 }
 

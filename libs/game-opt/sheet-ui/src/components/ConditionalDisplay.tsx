@@ -268,7 +268,8 @@ function BoolConditional({
       fullWidth
       size="small"
       sx={{ borderRadius: 0 }}
-      color={value ? 'success' : 'primary'}
+      color={value ? 'success' : 'secondary'}
+      aria-pressed={!!value}
       onClick={() => setValue(+!value)}
       // disabled={disabled}
       startIcon={value ? <CheckBoxIcon /> : <CheckBoxOutlineBlankIcon />}
@@ -305,7 +306,7 @@ function ListConditional({
       fullWidth
       size="small"
       sx={{ borderRadius: 0 }}
-      color={current ? 'success' : 'primary'}
+      color={current ? 'success' : 'secondary'}
       title={
         <>
           {label} <Badge>{badge}</Badge>
@@ -377,6 +378,7 @@ function NumConditional({
         disabled={disabled}
       />
     )
+  const labelId = `${inputId}-label`
   return (
     <Box sx={{ px: 2 }}>
       {(labelEle || badgeEle) && (
@@ -386,10 +388,11 @@ function NumConditional({
             justifyContent: 'space-between',
           }}
         >
-          {labelEle} {<Badge>{badgeEle}</Badge>}
+          <span id={labelId}>{labelEle}</span> <Badge>{badgeEle}</Badge>
         </Typography>
       )}
       <CondSlider
+        aria-labelledby={labelEle ? labelId : undefined}
         max={max}
         min={min}
         step={int_only ? 1 : 0.01}

@@ -14,9 +14,11 @@ import {
 } from '@genshin-optimizer/zzz/db-ui'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import CloseIcon from '@mui/icons-material/Close'
+import RestartAltIcon from '@mui/icons-material/RestartAlt'
 import { Box, Button, Typography, useMediaQuery, useTheme } from '@mui/material'
 import { type RefObject, useContext } from 'react'
 import { useTranslation } from 'react-i18next'
+import { type FilterKind, useRestoreDefaults } from './EquipmentFilterControls'
 
 type Rule = { label: string; clear: Partial<OptConfig>; isDefault?: boolean }
 type Opener = { opener: RefObject<HTMLButtonElement | null> }
@@ -86,6 +88,7 @@ export function ActiveDiscFilters({ opener }: Opener) {
     <RuleButtons
       rules={rules}
       opener={opener}
+      kind="disc"
       defaults={t('restrictions.discDefaults')}
     />
   )
@@ -129,6 +132,7 @@ export function ActiveWengineFilters({ opener }: Opener) {
     <RuleButtons
       rules={rules}
       opener={opener}
+      kind="wengine"
       defaults={t('restrictions.wengineDefaults')}
     />
   )
@@ -137,15 +141,18 @@ export function ActiveWengineFilters({ opener }: Opener) {
 function RuleButtons({
   rules,
   opener,
+  kind,
   defaults,
 }: Opener & {
   rules: Rule[]
+  kind: FilterKind
   defaults: string
 }) {
   const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()
   const { optConfigId } = useContext(OptConfigContext)
   const compact = useMediaQuery(useTheme().breakpoints.down('sm'))
+  const { changed, restore } = useRestoreDefaults(kind)
   const defaultRules = rules.filter((rule) => rule.isDefault)
   function group(items: Rule[], heading?: string) {
     if (!items.length) return null
@@ -190,7 +197,7 @@ function RuleButtons({
       </Box>
     )
   }
-  if (!rules.length) return null
+  if (!rules.length && !changed) return null
   return (
     <>
       {group(rules.filter((rule) => !rule.isDefault))}
@@ -211,6 +218,21 @@ function RuleButtons({
         </Box>
       ) : (
         group(defaultRules, defaults)
+      )}
+      {changed && (
+        <Button
+          variant="text"
+          size="small"
+          color="inherit"
+          startIcon={<RestartAltIcon />}
+          sx={{ alignSelf: 'flex-start', minHeight: { xs: 44, sm: 32 } }}
+          onClick={() => {
+            restore()
+            opener.current?.focus()
+          }}
+        >
+          {t('restoreDefaults')}
+        </Button>
       )}
     </>
   )

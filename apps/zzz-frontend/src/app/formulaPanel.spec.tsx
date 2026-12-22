@@ -31,7 +31,7 @@ async function openAnby() {
 }
 
 const helpIcons = (row: HTMLElement) =>
-  within(row).getAllByRole('button', { name: 'Formula details' })
+  within(row).getAllByRole('button', { name: /formula$/ })
 
 const panel = () => screen.getByRole('dialog', { name: 'Formula details' })
 /** The panel without the rows that open its stats, which the tooltip lacks. */

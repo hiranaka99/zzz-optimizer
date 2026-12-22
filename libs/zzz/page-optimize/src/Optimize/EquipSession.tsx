@@ -8,7 +8,7 @@ import {
   useInventoryLocked,
 } from '@genshin-optimizer/zzz/db-ui'
 import UndoIcon from '@mui/icons-material/Undo'
-import { Button, Typography } from '@mui/material'
+import { Button, Snackbar, Typography } from '@mui/material'
 import {
   createContext,
   type ReactNode,
@@ -22,6 +22,8 @@ type LastEquip = {
   change: BuildEquipChange
   build: GeneratedBuild
   number: number
+  /** What the gear it replaced scored on the same target. */
+  replaced?: number
 }
 
 type EquipState = {
@@ -33,6 +35,7 @@ type EquipState = {
 export const EquipActionsContext = createContext<{
   record: (equip: LastEquip) => void
   undo: (last: LastEquip) => void
+  dismiss: () => void
 } | null>(null)
 export const EquipContext = createContext<EquipState | null>(null)
 
@@ -52,6 +55,7 @@ export function EquipSession({ children }: { children: ReactNode }) {
         if (error) setSession({ database, last, error })
         else setSession({ database, restored: last.change.agent })
       },
+      dismiss: () => setSession({ database }),
     }),
     [database]
   )
@@ -65,13 +69,17 @@ export function EquipSession({ children }: { children: ReactNode }) {
 export function UndoEquip() {
   const { t } = useTranslation(['page_optimize', 'charNames_gen'])
   const { last, restored, error } = useContext(EquipContext)!
-  const { undo } = useContext(EquipActionsContext)!
+  const { undo, dismiss } = useContext(EquipActionsContext)!
   const locked = useInventoryLocked()
   if (restored)
     return (
-      <Typography role="status" variant="body2">
-        {t('undoSuccess', { agent: t(`charNames_gen:${restored}`) })}
-      </Typography>
+      <Snackbar
+        open
+        autoHideDuration={6000}
+        onClose={(_, reason) => reason === 'timeout' && dismiss()}
+        message={t('undoSuccess', { agent: t(`charNames_gen:${restored}`) })}
+        slotProps={{ content: { role: 'status' } }}
+      />
     )
   if (!last) return null
   return (

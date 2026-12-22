@@ -113,11 +113,10 @@ export function listingReadForRef(
   return readWithTag(base, looked.tag)
 }
 
-export function refFromJoinedRow({
-  entry,
-  reads,
-}: CatalogJoinedRow): FormulaRef | undefined {
-  const dim = reads.keys().next().value
+export function refFromJoinedRow(
+  { entry, reads }: CatalogJoinedRow,
+  dim = reads.keys().next().value
+): FormulaRef | undefined {
   if (!dim) return undefined
   const nextBase: FormulaRef = {
     sheet: entry.sheet,

@@ -23,9 +23,9 @@ import {
   Typography,
 } from '@mui/material'
 import { useContext, useId, useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { searchControlsId } from '../optimizeSections'
-import type { BuildSummaryProps } from './BuildSummary'
+import { changeText } from './BuildSummary'
 import { EquipActionsContext, EquipContext } from './EquipSession'
 
 // Changing W-Engines can make the selected target and its entire list disappear.
@@ -41,26 +41,42 @@ export function EquipConfirmation({ list }: { list?: GeneratedBuildList }) {
     planBuildEquip(database, key, last.build)?.slots.length !== 0
   )
     return null
+  const gain =
+    last.replaced !== undefined && changeText(last.build.value, last.replaced)
   return (
-    <Typography role="status">
-      {t('equipSuccess', {
-        number: last.number,
-        agent: t(`charNames_gen:${key}`),
-      })}
+    <Typography role="status" sx={{ display: 'flex', gap: 1, my: 0.5 }}>
+      <CheckIcon color="success" />
+      <span>
+        <Trans
+          t={t}
+          i18nKey={gain ? 'equipGain' : 'equipSuccess'}
+          values={{
+            number: last.number,
+            agent: t(`charNames_gen:${key}`),
+            gain,
+          }}
+        />
+      </span>
     </Typography>
   )
 }
+
+/** The run that a list of builds came from, if its inputs have changed since. */
+export type PreviousSearch = { target: string; metric: string; time: string }
 
 export function EquipBuild({
   plan,
   build,
   index,
   previous,
+  baseValue,
 }: {
   build: GeneratedBuild
   index: number
   plan: BuildEquipPlan | undefined
-  previous: BuildSummaryProps['previous']
+  previous?: PreviousSearch
+  /** What the equipped build scores before this one replaces it. */
+  baseValue?: number
 }) {
   const { t } = useTranslation(['page_optimize', 'charNames_gen'])
   const { database } = useDatabaseContext()
@@ -84,7 +100,8 @@ export function EquipBuild({
     const result =
       change.build === build ? applyBuildEquip(database, change) : 'conflict'
     setLastAction({ build, result })
-    if (typeof result === 'object') record({ change: result, number, build })
+    if (typeof result === 'object')
+      record({ change: result, number, build, replaced: baseValue })
   }
   function equip() {
     // Another Agent can take a saved piece without changing this list or

@@ -63,6 +63,8 @@ export function DiscSetCardCompact({
               <SqBadge
                 color="success"
                 sx={{
+                  // White on Toggle Green is only 3.3:1
+                  color: 'common.black',
                   borderRadius: '12px',
                   px: '10px',
                   py: '5px',

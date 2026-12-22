@@ -6,7 +6,11 @@ import { CardThemed } from '@genshin-optimizer/common/ui'
 import { objKeyMap } from '@genshin-optimizer/common/util'
 import type { BuildResult, Progress } from '@genshin-optimizer/game-opt/solver'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
-import type { GeneratedBuildList, ICachedDisc } from '@genshin-optimizer/zzz/db'
+import {
+  type GeneratedBuildList,
+  getTeamFrame0,
+  type ICachedDisc,
+} from '@genshin-optimizer/zzz/db'
 import {
   OptConfigContext,
   OptConfigProvider,
@@ -19,6 +23,7 @@ import {
   AriaAbloomStatus,
   OrdinaryLuminizeEstimate,
   OrdinaryLuminizeStatus,
+  useEquippedOptTargetValue,
   useLuminizeTargetNotices,
   useResolvedOptTarget,
   useZzzCalcContext,
@@ -35,10 +40,8 @@ import {
   defaultWorkerCount,
   WorkerSelector,
 } from '@genshin-optimizer/zzz/ui/components'
-import CloseIcon from '@mui/icons-material/Close'
 import ExpandLessIcon from '@mui/icons-material/ExpandLess'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
-import TrendingUpIcon from '@mui/icons-material/TrendingUp'
 import {
   Alert,
   Box,
@@ -64,12 +67,19 @@ import {
 import { Trans, useTranslation } from 'react-i18next'
 import type { OptTargetHandle } from '../OptTargetRow'
 import { searchControlsId } from '../optimizeSections'
+import {
+  type StopReason,
+  useSearchSession,
+  useSearchState,
+} from '../searchSession'
 import { TabContent } from '../TabContent'
 import { DiscFilter } from './DiscFilter'
 import { EquipConfirmation } from './EquipBuild'
+import { EquipContext } from './EquipSession'
 import GeneratedBuildsDisplay from './GeneratedBuildsDisplay'
 import { NoMatchingBuilds, SearchRequirements } from './SearchRequirements'
 import { StatFilterCard } from './StatFilterCard'
+import { checkStatLimits, type LimitCheck } from './statLimits'
 import { useFilterValue } from './useFilterValue'
 import { WengineFilter } from './WengineFilter'
 
@@ -118,6 +128,11 @@ export function Optimize(props: OptimizeProps) {
 }
 
 type SearchResult = { count: number; computed: number; skipped: number }
+type Completion = SearchResult & {
+  run: symbol
+  search: symbol
+  list: GeneratedBuildList | undefined
+}
 type RunStatus =
   | 'idle'
   | 'running'
@@ -125,6 +140,16 @@ type RunStatus =
   | 'searchFailed'
   | 'searchSaveFailed'
 type ReportProgress = (progress: Progress | undefined) => void
+
+const hitDims = new Set([
+  'standardDmg',
+  'sheerDmg',
+  'sharpDmg',
+  'derivedDmg',
+  'anomalyDmg',
+  'dazeBuildup',
+  'anomBuildup',
+])
 
 // Inventory order breaks ties. Compare only replaced records and leave
 // lock/trash out of the search key, while filters still see the live discs.
@@ -172,6 +197,12 @@ function OptimizeWrapper({
   const calc = useZzzCalcContext()
   const { key: characterKey } = useCharacterContext()!
   const { ref, tag: target } = useResolvedOptTarget()
+  const session = useSearchSession()
+  const requested = useSearchState((state) => state.requested)
+  const hitMode = useTeamSlice(
+    characterKey,
+    (team) => getTeamFrame0(team).critMode
+  )
   const luminizeNotices = useLuminizeTargetNotices()
   const perfectPitch =
     ref?.sheet === 'Aria' && ref.name === 'perfectPitchAbloomDmg'
@@ -206,6 +237,10 @@ function OptimizeWrapper({
   const missingSlots = allDiscSlotKeys.filter(
     (slot) => !discsBySlot[slot].length
   )
+  // Usually a hit without this multiplier, which scores 0 with any gear. Only
+  // warn: other gear can raise the rest, such as RES Ignore on an immune enemy.
+  const equippedValue = useEquippedOptTargetValue()
+  const zeroTarget = !!ref && hitDims.has(ref.dim) && equippedValue === 0
   const missingInput =
     !target || !calc || !filteredWengines.length || !!missingSlots.length
 
@@ -214,6 +249,7 @@ function OptimizeWrapper({
 
   const [runner] = useState(() => new OptimizeRunner())
   const currentRun = useRef<symbol | null>(null)
+  const checkingLimits = useRef(false)
   const cancelRun = useCallback(() => {
     currentRun.current = null
     runner.terminate()
@@ -234,9 +270,57 @@ function OptimizeWrapper({
       JSON.stringify(filters),
     ]
   )
-  const [completion, setCompletion] = useState<
-    SearchResult & { search: symbol; list: GeneratedBuildList | undefined }
-  >()
+  const [completion, setCompletion] = useState<Completion>()
+  // Equipping a result, or undoing that, only moves this agent's own pieces.
+  // Every score still holds then, so keep the results instead of ageing them.
+  const { last } = useContext(EquipContext)!
+  const [seen, setSeen] = useState({ search, last })
+  if (seen.search !== search || seen.last !== last) {
+    setSeen({ search, last })
+    const moved = last ?? seen.last
+    if (
+      seen.last !== last &&
+      completion?.search === seen.search &&
+      completion.list === generatedBuildList &&
+      moved?.change.before.every(({ incoming }) => !incoming.location)
+    )
+      setCompletion({ ...completion, search })
+  }
+  const [limitChecks, setLimitChecks] = useState<{
+    search: symbol
+    result: LimitCheck[] | 'checking' | undefined
+  }>()
+
+  // Named in the order of what to blame, when one edit changes several.
+  const inputs: Record<StopReason, unknown> = {
+    hitMode,
+    target,
+    statLimits: JSON.stringify(optConfig.statFilters),
+    wengineFilters: JSON.stringify([
+      optConfig.optWengine,
+      optConfig.wlevelLow,
+      optConfig.wlevelHigh,
+      optConfig.wEngineTypes,
+      optConfig.useEquippedWengine,
+    ]),
+    discFilters: JSON.stringify([
+      optConfig.levelLow,
+      optConfig.levelHigh,
+      optConfig.slot4,
+      optConfig.slot5,
+      optConfig.slot6,
+      optConfig.setFilter2,
+      optConfig.setFilter4,
+      optConfig.allowRainbow,
+      optConfig.useEquipped,
+    ]),
+    buildLimit: optConfig.maxBuildsToShow,
+    workers: numWorkers,
+    setup: calc,
+    inventory: discSearchKey,
+  }
+  const latestInputs = useRef(inputs)
+  const runInputs = useRef(inputs)
 
   const onOptimize = useCallback(async () => {
     if (!calc || !target || missingInput) return
@@ -248,10 +332,14 @@ function OptimizeWrapper({
     const run = Symbol()
     currentRun.current = run
     reportProgress.current?.(undefined)
+    runInputs.current = latestInputs.current
+    session.set({ stopped: undefined, found: undefined })
     setCompletion(undefined)
+    setLimitChecks(undefined)
     setRunStatus('running')
     let progress: Progress | undefined
     let results: BuildResult<string>[]
+    let searchArgs: Parameters<typeof checkStatLimits>[1]
     try {
       await new Promise<void>((resolve) => {
         requestAnimationFrame(() => setTimeout(resolve, 0))
@@ -261,23 +349,27 @@ function OptimizeWrapper({
         ...new Set(filteredWengines.map(({ key }) => key)),
       ])
       if (currentRun.current !== run) return
-      const request = createOptimizeRequest({
+      searchArgs = {
         characterKey,
         calc: searchCalc,
-        frames: [{ tag: target, multiplier: 1 }],
-        statFilters: optConfig.statFilters.filter((s) => !s.disabled),
         setFilter2: optConfig.setFilter2,
         setFilter4: optConfig.setFilter4,
         allowRainbow: optConfig.allowRainbow,
         wengines: filteredWengines,
         discsBySlot,
         numWorkers,
+      }
+      const request = createOptimizeRequest({
+        ...searchArgs,
+        frames: [{ tag: target, multiplier: 1 }],
+        statFilters: optConfig.statFilters.filter((s) => !s.disabled),
         numOfBuilds: optConfig.maxBuildsToShow,
       })
       results = await runner.run(request, (update) => {
         if (currentRun.current !== run) return
         progress = update
         reportProgress.current?.(update)
+        session.set({ percent: progressPercent(update) })
       })
       if (currentRun.current !== run) return
     } catch {
@@ -310,6 +402,7 @@ function OptimizeWrapper({
         return
       }
       setCompletion({
+        run,
         search,
         list: database.generatedBuildList.get(
           database.optConfigs.get(optConfigId)?.generatedBuildListId
@@ -319,9 +412,24 @@ function OptimizeWrapper({
         skipped: progress?.skipped ?? 0,
       })
       setRunStatus('idle')
+      session.set({ found: results.length })
     } catch {
       setRunStatus('searchSaveFailed')
+      return
     }
+    if (results.length || optConfig.statFilters.every((s) => s.disabled)) return
+    setLimitChecks({ search, result: 'checking' })
+    checkingLimits.current = true
+    // An edit or a new search ends this early. Nobody needs the answer then.
+    const result = await checkStatLimits(
+      runner,
+      searchArgs,
+      optConfig.statFilters
+    ).catch(() => undefined)
+    checkingLimits.current = false
+    setLimitChecks((checks) =>
+      checks?.search === search ? { search, result } : checks
+    )
   }, [
     calc,
     target,
@@ -338,6 +446,7 @@ function OptimizeWrapper({
     database,
     optConfigId,
     search,
+    session,
     setRunStatus,
   ])
 
@@ -348,8 +457,60 @@ function OptimizeWrapper({
   }, [cancelRun, setRunStatus])
 
   useLayoutEffect(() => {
-    if (currentRun.current) onCancel()
-  }, [search, numWorkers, database, onCancel])
+    latestInputs.current = inputs
+  })
+  useLayoutEffect(() => {
+    if (!currentRun.current) {
+      if (checkingLimits.current) runner.terminate()
+      return
+    }
+    const started = runInputs.current
+    const reasons = Object.keys(started) as StopReason[]
+    onCancel()
+    session.set({
+      stopped:
+        reasons.find((key) => started[key] !== latestInputs.current[key]) ??
+        'inventory',
+    })
+  }, [search, numWorkers, database, onCancel, runner, session])
+
+  useLayoutEffect(() => {
+    session.onCancel = onCancel
+    session.set({
+      status: optimizing ? 'running' : failure ? 'failed' : 'idle',
+      ready: !missingInput,
+      ...(!optimizing && { percent: undefined }),
+    })
+  }, [session, onCancel, optimizing, failure, missingInput])
+  useLayoutEffect(
+    () => () => {
+      session.onCancel = undefined
+      session.set({ status: 'idle', percent: undefined, ready: undefined })
+    },
+    [session]
+  )
+  useEffect(() => {
+    if (!requested) return
+    session.set({ requested: false })
+    if (!optimizing) onOptimize()
+  }, [requested, session, optimizing, onOptimize])
+
+  // Phones put the results below the filters, out of sight.
+  const summary = useRef<HTMLDivElement>(null)
+  const shown = useRef(completion?.run)
+  useEffect(() => {
+    if (!completion || shown.current === completion.run) return
+    const box = summary.current?.getBoundingClientRect()
+    if (!box?.height) return // hidden behind the Setup tab
+    shown.current = completion.run
+    if (box.top >= 0 && box.bottom + 80 <= window.innerHeight) return
+    summary.current?.scrollIntoView({
+      block: 'start',
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 'auto'
+        : 'smooth',
+    })
+  }, [completion])
 
   // An import can replace a list under the same ID without editing filters.
   const current =
@@ -403,6 +564,11 @@ function OptimizeWrapper({
                 wengineFilters={wengineFilters}
               />
             )}
+            {zeroTarget && (
+              <Alert severity="warning">
+                {t('zeroTarget', { metric: t(`metric.${ref.dim}`) })}
+              </Alert>
+            )}
             {failure && <Alert severity="error">{t(failure)}</Alert>}
             <Box
               sx={{
@@ -421,21 +587,6 @@ function OptimizeWrapper({
                 maxBuildsToShow={optConfig.maxBuildsToShow}
                 optConfigId={optConfigId}
               />
-              <Button
-                size="large"
-                sx={{
-                  minHeight: 48,
-                  minWidth: 168,
-                  fontWeight: 'bold',
-                  width: { xs: '100%', sm: 'auto' },
-                }}
-                disabled={!optimizing && missingInput}
-                onClick={optimizing ? onCancel : onOptimize}
-                color={optimizing ? 'error' : 'primary'}
-                startIcon={optimizing ? <CloseIcon /> : <TrendingUpIcon />}
-              >
-                {optimizing ? t('cancel') : failure ? t('retry') : t('opt')}
-              </Button>
             </Box>
             <ProgressIndicator ref={reportProgress} visible={optimizing} />
           </Stack>
@@ -443,7 +594,14 @@ function OptimizeWrapper({
       </CardThemed>
       {buildsHeading}
       <EquipConfirmation list={generatedBuildList} />
-      {current && <SearchSummary {...completion} />}
+      {current && (
+        <Box
+          ref={summary}
+          sx={{ scrollMarginTop: `calc(${COMMAND_BAR_BOTTOM} + 8px)` }}
+        >
+          <SearchSummary {...completion} />
+        </Box>
+      )}
       {(!ref || target) &&
         (generatedBuildList?.builds.length ? (
           <GeneratedBuildsDisplay
@@ -451,7 +609,12 @@ function OptimizeWrapper({
             generatedBuildList={generatedBuildList}
           />
         ) : current && !completion.count ? (
-          <NoMatchingBuilds discFilters={discFilters} />
+          <NoMatchingBuilds
+            discFilters={discFilters}
+            limits={
+              limitChecks?.search === search ? limitChecks.result : undefined
+            }
+          />
         ) : (
           runStatus === 'idle' &&
           !current && (
@@ -509,6 +672,11 @@ function SearchSummary({ count, computed, skipped }: SearchResult) {
       )}
     </Box>
   )
+}
+
+function progressPercent({ computed, skipped, total }: Progress) {
+  // Rounding down keeps 100% for a finished search
+  return total ? Math.floor(((computed + skipped) / total) * 100) : undefined
 }
 
 function ProgressIndicator({

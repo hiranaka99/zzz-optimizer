@@ -573,7 +573,7 @@ function useCatsGazeTarget(key: CharacterKey) {
     ...useResolvedOptTarget(),
     score: useEquippedOptTargetValue(),
     options: useCharCatalogRows(key, useZzzCalcContext())
-      .rows.map(refFromJoinedRow)
+      .rows.map((row) => refFromJoinedRow(row))
       .filter((ref) => ref?.name === 'catsGaze'),
   }
 }

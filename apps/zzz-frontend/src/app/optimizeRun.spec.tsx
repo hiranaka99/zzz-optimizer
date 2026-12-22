@@ -8,6 +8,7 @@ import { act, fireEvent, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import {
+  currentStatus,
   openBuildsTab,
   rejectStorageWrite,
   renderOptimize,
@@ -200,20 +201,18 @@ it('distinguishes equipment in collapsed builds tied at displayed precision', as
     },
     targetLabel: expect.stringMatching(/Turbo Volt.*1st-Hit/),
   })
-  for (const row of [first, second]) {
-    expect(row.textContent).toMatch(/Previous.*DMG 12345/)
-    expect(row.textContent).toContain('Turbo Volt')
-    expect(row.textContent).toContain(
-      new Date(saved.buildDate).toLocaleString()
-    )
-  }
+  const run = () => screen.getByText(/previous search/i).textContent
+  expect(run()).toMatch(/Turbo Volt.*DMG/)
+  expect(run()).toContain(new Date(saved.buildDate).toLocaleString())
+  for (const row of [first, second])
+    expect(row.textContent).toContain('DMG 12345')
   act(() => {
     database.teams.setFrame0('Anby', {
       ref: { sheet: 'stat', name: 'pen', dim: 'final' },
     })
   })
-  expect(first.textContent).toMatch(/Previous.*DMG 12345/)
-  expect(first.textContent).toContain('Turbo Volt')
+  expect(first.textContent).toContain('DMG 12345')
+  expect(run()).toContain('Turbo Volt')
   expect(first.textContent).not.toMatch(/PEN|vs equipped/)
 }, 30000)
 
@@ -244,7 +243,8 @@ it('keeps the collapsed build score without a percentage when equipped PEN is ze
   expect(row.textContent).toContain('vs equipped (0)')
   expect(row.textContent).not.toMatch(/%|NaN|∞|Tied/)
   act(() => targetTurboVolt(database))
-  expect(row.textContent).toMatch(/Previous.*Final PEN 42/)
+  expect(screen.getByText(/previous search: PEN · Final/)).toBeTruthy()
+  expect(row.textContent).toContain('PEN 42')
   expect(row.textContent).not.toMatch(/Turbo Volt|DMG|vs equipped/)
 }, 30000)
 
@@ -331,6 +331,75 @@ it('keeps completed results current for disc flags but marks an equipment move s
   })
   expect(screen.getByText(/previous search/i)).toBeTruthy()
 })
+
+it('starts from Setup with the keyboard, keeps focus and says why an edit stopped the search', async () => {
+  const { database, configId } = await openSearch(1, false)
+  const Worker = vi.fn(BrowserWorker)
+  vi.stubGlobal('Worker', Worker)
+  const start = screen.getByRole('button', { name: 'Optimize' })
+  act(() => start.focus())
+  fireEvent.keyDown(start, { key: 'Enter', ctrlKey: true })
+  // The first visit imports the Optimize panel, which then runs the search
+  await act(() => vi.dynamicImportSettled())
+  await vi.waitFor(() => expect(Worker).toHaveBeenCalledOnce(), 10000)
+  expect(screen.getByRole('tab', { selected: true }).textContent).toMatch(
+    /Optimize & Builds/
+  )
+  expect(screen.getByRole('button', { name: 'Cancel' })).toBe(
+    document.activeElement
+  )
+  const [worker] = Worker.mock.instances
+  act(() => worker.report(30))
+  act(() => {
+    database.optConfigs.set(configId, { setFilter4: ['AstralVoice'] })
+  })
+  expect(worker.terminate).toHaveBeenCalledOnce()
+  expect(screen.getByRole('alert').textContent).toMatch(
+    /stopped because the disc filters changed/
+  )
+  click(/^restart$/i)
+  await vi.waitFor(() => expect(Worker).toHaveBeenCalledTimes(2))
+  expect(screen.queryByRole('alert')).toBeNull()
+  click(/^cancel$/i)
+}, 30000)
+
+it('keeps results current after equipping one, and compares builds with a pinned one', async () => {
+  const { database, discIds, buildIds } = await openSearch(1)
+  const [engine] = buildIds
+  const Worker = vi.fn(BrowserWorker)
+  vi.stubGlobal('Worker', Worker)
+  vi.useFakeTimers()
+  click(/^optimize$/i)
+  await afterPaint()
+  await act(async () =>
+    Worker.mock.instances[0].report(60, [
+      { ids: buildIds, value: 2000 },
+      { ids: [engine, ...discIds('AstralVoice')], value: 1000 },
+    ])
+  )
+  const second = screen.getByRole('group', { name: 'Build 2' })
+  expect(second.textContent).toMatch(/-50(\.0)?% vs build 1/)
+
+  click(/^compare the other builds with build 2$/i)
+  expect(screen.getByText(/comparing with build 2/i)).toBeTruthy()
+  expect(screen.getByRole('group', { name: 'Build 1' }).textContent).toMatch(
+    /\+100(\.0)?% vs build 2.*Changed slots: 5, 6/
+  )
+  expect(screen.queryByText(/vs equipped/)).toBeNull()
+  click(/^compare with equipped$/i)
+
+  click(/^equip build 2$/i)
+  await afterPaint()
+  expect(screen.getByText(/Equipped build 2 on Anby/)).toBeTruthy()
+  expect(database.chars.get('Anby')?.equippedWengine).toBe(engine)
+  expect(screen.queryByText(/previous search/i)).toBeNull()
+  expect(screen.getByText('2 builds found')).toBeTruthy()
+  click(/^undo build 2 on Anby$/i)
+  await afterPaint()
+  expect(database.chars.get('Anby')?.equippedWengine).toBe('')
+  expect(screen.queryByText(/previous search/i)).toBeNull()
+  expect(screen.getAllByText(/vs equipped/)).toHaveLength(2)
+}, 30000)
 
 it('updates progress without rendering the W-Engine filter again', async () => {
   // Use the theme's render callback to observe the real filter control.
@@ -476,7 +545,7 @@ it('drops progress and results for changed filters and saves only the next searc
   expect(
     screen.getByRole('combobox', { name: 'Build limit' }).textContent
   ).toBe('Up to 5 builds')
-  expect(screen.getByRole('status').textContent).toBe('1 build found')
+  expect(currentStatus().textContent).toBe('1 build found')
   expect(screen.queryByRole('progressbar')).toBeNull()
   expect(screen.getByRole('button', { name: 'Optimize' })).toBeTruthy()
   const details = screen.getByRole('button', {
@@ -527,9 +596,10 @@ it.each(['first list', 'first config link', 'existing list'])(
     expect(database.exportZOOD()).toEqual(before)
     expect(database.storage.entries).toEqual(stored)
     if (step === 'existing list') {
+      expect(screen.getByText(/previous search/i)).toBeTruthy()
       expect(
         screen.getByRole('group', { name: 'Build 1' }).textContent
-      ).toMatch(/Previous.*DMG 42/)
+      ).toContain('DMG 42')
     }
     reject.mockRestore()
     await run(56, /^retry$/i)

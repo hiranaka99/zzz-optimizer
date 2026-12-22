@@ -850,7 +850,7 @@ describe('stats in the formula panel', () => {
     openPanel('Anby', basicHit, setup)
     fireEvent.click(screen.getByRole('button', { name: 'Close' }))
     const icon = screen.getByRole('button', {
-      name: 'Formula details',
+      name: /formula$/,
       hidden: true,
     })
     fireEvent.pointerEnter(icon, { pointerType: 'mouse' })

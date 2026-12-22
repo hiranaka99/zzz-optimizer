@@ -72,7 +72,7 @@ it('opens the formulas of both the generated and the equipped build', async () =
       .getAllByRole('listitem')
       .filter((item) => item.textContent.includes(row))
       .flatMap((item) =>
-        within(item).queryAllByRole('button', { name: 'Formula details' })
+        within(item).queryAllByRole('button', { name: /formula$/ })
       )
     expect(help.length, row).toBeGreaterThan(0)
     fireEvent.click(help[0])

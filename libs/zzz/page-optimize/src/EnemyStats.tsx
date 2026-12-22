@@ -122,13 +122,16 @@ function InitialStatDropdown({
 }) {
   return (
     <DropdownButton
+      variant="outlined"
+      color="inherit"
+      sx={{ alignSelf: 'flex-start', minHeight: { xs: 44, sm: 36 } }}
       title={
         (tag && (
           <TagDisplay
             tag={{ ...tag, qt: 'common', et: 'enemy', sheet: 'agg' }}
           />
         )) ??
-        'Add Enemy Stat'
+        'Add enemy stat'
       }
     >
       {enemyStatKeys.map((statKey) => (

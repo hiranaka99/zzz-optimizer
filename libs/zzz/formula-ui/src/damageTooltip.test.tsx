@@ -18,8 +18,8 @@ import {
   joinCatalogRows,
   refFromJoinedRow,
 } from './catalogListing'
-import { formulaText } from './formulaText'
 import { calc, hitTag, type Setup, text } from './formulaTestUtils'
+import { formulaText } from './formulaText'
 
 beforeAll(async () => {
   await loadFormulaSheets(
@@ -284,7 +284,7 @@ describe('damage tooltip of Sheer and Sharp hits', () => {
       const direct = otherRows.filter(({ entry }) =>
         isGenericDmgInstName(entry.name)
       )
-      expect(direct.map(refFromJoinedRow)).toEqual([
+      expect(direct.map((row) => refFromJoinedRow(row))).toEqual([
         { sheet: key, name: 'sharpDmgInst', dim: 'sharpDmg' },
       ])
       const { rows } = tooltip(key, 'sharpDmgInst')

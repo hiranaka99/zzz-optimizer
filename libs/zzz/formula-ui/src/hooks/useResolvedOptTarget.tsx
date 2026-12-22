@@ -54,6 +54,7 @@ function useFrameTarget(team: Team) {
       entry: looked?.entry,
       calcRead: live?.read,
       dims: row ? [...row.reads.keys()] : [],
+      reads: row?.reads,
     }
   }, [raw, rows, statRows])
 }
