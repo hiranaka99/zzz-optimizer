@@ -22,7 +22,6 @@ import {
   teamBuff,
 } from '../../util'
 import {
-  dmgDazeAndAnomMerge,
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
@@ -82,28 +81,6 @@ const sheet = register(
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
-    {
-      chain: {
-        ChainAttackSpringsCall: {
-          '0': [
-            // Chain needs to be merged
-            ...dmgDazeAndAnomMerge(
-              [
-                dm.chain.ChainAttackSpringsCall[0],
-                dm.chain.ChainAttackSpringsCall[1],
-                dm.chain.ChainAttackSpringsCall[2],
-              ],
-              'ChainAttackSpringsCall_0',
-              { ...baseTag, damageType1: 'chain' },
-              'atk',
-              'chain'
-            ),
-          ],
-          '1': [],
-          '2': [],
-        },
-      },
-    },
     // Basic Kazahana hits 1-2 are physical
     dmgDazeAndAnomOverride(
       dm,

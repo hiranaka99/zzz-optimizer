@@ -26,14 +26,6 @@ export const rawSkillRowAgents: ReadonlySet<CharacterKey> = new Set([
   'Ellen',
   'Grace',
   'Kafka',
-  // #523
-  'Lycaon',
-  'Manato',
-  'Miyabi',
-  'NangongYu',
-  'Nicole',
-  'Qingyi',
-  'Sunna',
 ])
 
 // A skill's DMG (1001) or Daze (1002) Multiplier, e.g. `{Skill:1311006, Prop:1001} * 4`.

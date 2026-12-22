@@ -99,6 +99,123 @@ it.each<
     },
   ],
   [
+    'Lycaon',
+    'SpecialAttackTimeToHunt',
+    'the uncharged (1141012 + 1141013) and charged totals (1141012 + 1141014)',
+    {
+      lv1: [
+        [0.771, 0.771, 0.4749],
+        [1.331, 1.331, 0.7416],
+      ],
+      lv12: [
+        [1.552, 1.167, 0.4749],
+        [2.673, 2.013, 0.7416],
+      ],
+    },
+  ],
+  [
+    'Lycaon',
+    'EXSpecialAttackThrillOfTheHunt',
+    'the uncharged (1141015 + 1141016) and charged totals (1141015 + 1141017)',
+    {
+      lv1: [
+        [5.343, 4.504, 4.2618],
+        [7.895, 6.644, 6.2924],
+      ],
+      lv12: [
+        [10.7, 6.77, 4.2618],
+        [15.804, 9.977, 6.2924],
+      ],
+    },
+  ],
+  [
+    'Miyabi',
+    'EXSpecialAttackHisetsu',
+    'Slash (1091009 + 1091010) and Follow-Up (1091011 + 1091012)',
+    {
+      lv1: [
+        [3.934, 3.217, 4.0827],
+        [4.832, 4.05, 4.8702],
+      ],
+      lv12: [
+        [7.883, 4.834, 4.0827],
+        [9.672, 6.085, 4.8702],
+      ],
+    },
+  ],
+  [
+    'NangongYu',
+    'BasicAttackAdorableExplosiveImpact',
+    'both parts of the coordinated 3rd-Hit (1511006 + 1511018)',
+    {
+      lv1: [
+        [1.04, 0.44, 0.4],
+        [3.044, 2.108, 1.9163],
+        [5.108, 4.108, 3.7336],
+        [5.875, 4.314, 3.7336],
+      ],
+      lv12: [
+        [2.085, 0.66, 0.4],
+        [6.091, 3.164, 1.9163],
+        [10.223, 6.165, 3.7336],
+        [11.76, 6.481, 3.7336],
+      ],
+    },
+  ],
+  [
+    'Nicole',
+    'EXSpecialAttackStuffedSugarcoatedBullet',
+    'the charge, Bombard (1031104 + 1031105) and the Energy Field',
+    {
+      lv1: [
+        [2.15, 1.798, 1.9735],
+        [2.15, 1.798, 1.9734],
+        [3.87, 3.236, 3.9471],
+      ],
+      lv12: [
+        [4.306, 2.7, 1.9735],
+        [4.306, 2.7, 1.9734],
+        [7.742, 4.864, 3.9471],
+      ],
+    },
+  ],
+  [
+    'Qingyi',
+    'EXSpecialAttackMoonlitBegonia',
+    'all three parts (1251011 + 1251021 + 1251022)',
+    { lv1: [[6.028, 4.443, 4.986]], lv12: [[12.067, 6.676, 4.986]] },
+  ],
+  [
+    'Sunna',
+    'EXSpecialAttackBubblegumBarrage',
+    'the full attack (1491007 + 1491018) and the quick chain (1491007)',
+    {
+      lv1: [
+        [9.133, 6.138, 2.1683],
+        [7.941, 4.946, 1.7102],
+      ],
+      lv12: [
+        [18.274, 9.218, 2.1683],
+        [15.883, 7.421, 1.7102],
+      ],
+    },
+  ],
+  [
+    'Sunna',
+    'EXSpecialAttackSpecialPhotographyTechnique',
+    'the attack and its coordinated total (1491008 + 1491019)',
+    {
+      lv1: [
+        [8.281, 6.023, 2.1716],
+        [9.524, 6.927, 2.1716],
+      ],
+      lv12: [
+        [16.564, 9.037, 2.1716],
+        [19.05, 10.403, 2.1716],
+      ],
+    },
+  ],
+  [
     'YeShunguang',
     'EXSpecialAttackEnlightenedMindSoaringLight',
     'one Sword Force (1431018 / 6) and all six',

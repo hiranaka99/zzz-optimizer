@@ -11,10 +11,7 @@
       "params": [
         "1st-Hit ",
         "2nd-Hit ",
-        "3rd-Hit ",
-        "3 ",
-        "4 ",
-        "5 "
+        "3rd-Hit "
       ]
     },
     "BasicAttackDoAsIPlease": {
@@ -23,10 +20,7 @@
       "params": [
         "1st-Hit ",
         "2nd-Hit ",
-        "3rd-Hit ",
-        "3 ",
-        "4 ",
-        "5 "
+        "3rd-Hit "
       ]
     }
   },
@@ -52,8 +46,7 @@
       },
       "params": [
         "Forward Dash ",
-        "Backward Vault ",
-        "2 "
+        "Backward Vault "
       ]
     },
     "DodgeCounterDivertedBombard": {
@@ -65,8 +58,7 @@
         "3": "Automatically reloads after the attack to enhance <ct color=#FFFFFF>Basic Attack</ct> and <ct color=#FFFFFF>Dash Attack</ct> up to 8 times."
       },
       "params": [
-        " ",
-        "1 "
+        " "
       ]
     }
   },
@@ -80,8 +72,7 @@
         "3": "Automatically reloads after the attack to enhance <ct color=#FFFFFF>Basic Attack</ct> and <ct color=#FFFFFF>Dash Attack</ct> up to 8 times."
       },
       "params": [
-        " ",
-        "1 "
+        " "
       ]
     },
     "EXSpecialAttackStuffedSugarcoatedBullet": {
@@ -97,8 +88,7 @@
       "params": [
         "Charged Attack ",
         "Bombard ",
-        "Energy Field ",
-        "Charged "
+        "Energy Field "
       ]
     }
   },
@@ -114,8 +104,7 @@
       },
       "params": [
         "Bombard ",
-        "Energy Field ",
-        "2 "
+        "Energy Field "
       ]
     },
     "UltimateEtherGrenade": {
@@ -144,8 +133,7 @@
         "3": "Automatically reloads after the attack to enhance <ct color=#FFFFFF>Basic Attack</ct> and <ct color=#FFFFFF>Dash Attack</ct> up to 8 times."
       },
       "params": [
-        " ",
-        "1 "
+        " "
       ]
     },
     "DefensiveAssistTheHareStrikesBack": {

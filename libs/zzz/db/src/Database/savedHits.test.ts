@@ -33,3 +33,48 @@ it.each(Object.entries(savedHits))(
     expect(refs.filter((_, i) => !frames[i].ref)).toEqual([])
   }
 )
+
+// Old hits as their raw skills, and the first in-game row with that skill, from
+// 3.4 HakushinData c89ce79, character/<id>.json.
+it.each<[string, string, number[]]>([
+  // 1141012, 1141013, 1141014 -> 1141012 + 1141013, 1141012 + 1141014
+  ['Lycaon', 'SpecialAttackTimeToHunt', [0, 0, 1]],
+  // 1141015, 1141016, 1141017 -> 1141015 + 1141016, 1141015 + 1141017
+  ['Lycaon', 'EXSpecialAttackThrillOfTheHunt', [0, 0, 1]],
+  // Already listed as the in-game rows
+  ['Manato', 'BasicAttackBlazingWindSlash', [0, 1, 2, 3, 4, 5]],
+  // 1441024, 1441025 -> 1441024, 1441024 + 1441025
+  ['Manato', 'AssistFollowUpLoneShadowBreakingFang', [0, 1]],
+  // 1091009 to 1091012 -> 1091009 + 1091010, 1091011 + 1091012
+  ['Miyabi', 'EXSpecialAttackHisetsu', [0, 0, 1, 1]],
+  // 1511004, 1511005, 1511006, 1511018 -> the same, but 1511006 + 1511018 last
+  ['NangongYu', 'BasicAttackAdorableExplosiveImpact', [0, 1, 2, 3]],
+  // Already listed as the in-game rows
+  ['Nicole', 'BasicAttackCunningCombo', [0, 1, 2]],
+  // 1031103 to 1031106 -> 1031103, 1031104 + 1031105, 1031106
+  ['Nicole', 'EXSpecialAttackStuffedSugarcoatedBullet', [0, 1, 1, 2]],
+  // 1251011, 1251021, 1251022 -> 1251011 + 1251021 + 1251022
+  ['Qingyi', 'EXSpecialAttackMoonlitBegonia', [0, 0, 0]],
+  // 1491007, 1491018 -> 1491007 + 1491018, 1491007
+  ['Sunna', 'EXSpecialAttackBubblegumBarrage', [0, 0]],
+  // 1491008, 1491019 -> 1491008, 1491008 + 1491019
+  ['Sunna', 'EXSpecialAttackSpecialPhotographyTechnique', [0, 1]],
+])('moves saved hits of %s %s to the row with their skill', (...args) => {
+  const [sheet, ability, rows] = args
+  const ref = (index: number) => ({
+    sheet,
+    name: `${ability}_${index}`,
+    dim: 'dazeBuildup',
+  })
+  const storage = createTestSandboxStorage()
+  storage.setDBVersion(5)
+  storage.set(`zzz_team_${sheet}`, {
+    teammates: [{ characterKey: sheet }],
+    frames: rows.map((_, index) => ({ ref: ref(index) })),
+  })
+  const database = new ZzzDatabase(1, storage)
+  database.enableFormulaValidation(validation)
+  expect(
+    database.teams.get(sheet as 'Lycaon')!.frames.map((frame) => frame.ref)
+  ).toEqual(rows.map(ref))
+})
