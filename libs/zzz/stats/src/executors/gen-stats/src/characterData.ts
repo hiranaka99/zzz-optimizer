@@ -11,6 +11,7 @@ import {
   filterUnbuffedKits,
   getCharactersDetailedJSONData,
   getHitRows,
+  type HitRow,
   type HitTerm,
   hakushinSkillMap,
 } from '@genshin-optimizer/zzz/dm'
@@ -290,13 +291,26 @@ function extractSkillParams(
       Object.fromEntries(
         skill.Description.filter(filterUnbuffedKits).map((desc) => [
           nameToKey(desc.Name),
-          getHitRows(charKey, desc).map(({ terms }) => sumTerms(terms)),
+          getHitRows(charKey, desc).map((row) => hitParam(charKey, row)),
         ])
       ),
     ])
   )
   verifyObjKeys(skillParams, allSkillKeys)
   return skillParams
+}
+
+// Agents whose hits keep their Potential Lv. 0 values. Soldier 0 - Anby's third
+// Basic Attack hit also has them, but her sheet doesn't cover Lv. 0 yet (#568).
+const potential0Agents: readonly CharacterKey[] = ['Jane']
+
+function hitParam(
+  charKey: CharacterKey,
+  { terms, potential0Terms }: HitRow
+): SkillParam {
+  const param = sumTerms(terms)
+  if (!potential0Terms || !potential0Agents.includes(charKey)) return param
+  return { ...param, potential0: skillParam(sumTerms(potential0Terms)) }
 }
 
 // The game shows the expression for DMG and Daze only. Anomaly Buildup is

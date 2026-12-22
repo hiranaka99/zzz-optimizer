@@ -10,7 +10,12 @@ type SkillData = NonNullable<SkillDisplayRow['Param']>[string]
 /** One skill of a hit row, taken `factor` times. */
 export type HitTerm = { skillId: string; factor: number; data: SkillData }
 /** A hit as the in-game skill screen lists it: the sum of its terms. */
-export type HitRow = { label: string; terms: HitTerm[] }
+export type HitRow = {
+  label: string
+  terms: HitTerm[]
+  /** The hit's terms at Potential Lv. 0, if Potential Lv. 1 replaces them */
+  potential0Terms?: HitTerm[]
+}
 
 // A skill's DMG (1001) or Daze (1002) Multiplier, e.g. `{Skill:1311006, Prop:1001} * 4`.
 const hitMultiplier = /\{\s*Skill:\s*\d+\s*,\s*Prop:\s*100[12]\s*\}/
@@ -19,16 +24,27 @@ const hitMultiplier = /\{\s*Skill:\s*\d+\s*,\s*Prop:\s*100[12]\s*\}/
  * The hits in an ability's in-game display table, in display order. Costs,
  * durations and buffs are left out: they show a constant or a `{CAL:...}`
  * formula instead of a skill's multiplier.
+ *
+ * A hit that Potential Lv. 1 replaces has a row for each version, with the same
+ * label. Both are joined into one hit, so it keeps one index and one label.
  */
 export function getHitRows(
   charKey: CharacterKey,
   { Name, Param }: SkillAbility
 ): HitRow[] {
-  const displayRows = (Param ?? [])
-    .filter(filterUnbuffedKits)
-    .filter(({ Desc }) => hitMultiplier.test(Desc))
+  const displayRows = (Param ?? []).filter(({ Desc }) =>
+    hitMultiplier.test(Desc)
+  )
   try {
-    return pairDisplayRows(displayRows)
+    const hits = pairDisplayRows(displayRows.filter(filterUnbuffedKits))
+    for (const { label, terms } of pairDisplayRows(
+      displayRows.filter((row) => !filterUnbuffedKits(row))
+    )) {
+      const hit = hits.find((hit) => hit.label === label)
+      if (!hit) throw new Error(`no Potential Lv. 1+ hit for "${label}"`)
+      hit.potential0Terms = terms
+    }
+    return hits
   } catch (e) {
     throw new Error(`${charKey}: ${Name}: ${(e as Error).message}`)
   }

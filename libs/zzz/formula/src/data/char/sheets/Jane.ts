@@ -31,6 +31,7 @@ import {
   enhancedAttackGate,
   entriesForChar,
   getBaseTag,
+  potentialDmgTypeOverride,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -61,6 +62,24 @@ const sheet = register(
       { ...baseTag, damageType1: 'exSpecial', damageType2: 'dash' },
       'atk',
       ...enhancedAttackGate(passion)
+    ),
+    // Both also count as Dash Attacks from Potential Lv. 1.
+    // Same file, 270-274 and 1177-1181.
+    potentialDmgTypeOverride(
+      dm,
+      'basic',
+      'BasicAttackDancingBlades',
+      5,
+      { ...baseTag, damageType1: 'basic' },
+      'dash'
+    ),
+    potentialDmgTypeOverride(
+      dm,
+      'special',
+      'EXSpecialAttackAerialSweepClearout',
+      0,
+      { ...baseTag, damageType1: 'exSpecial' },
+      'dash'
     )
   ),
 

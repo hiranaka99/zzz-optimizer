@@ -10,6 +10,7 @@ import {
   subscript,
   sum,
   sumfrac,
+  tag,
 } from '@genshin-optimizer/pando/engine'
 import type {
   AttributeAnomalyKey,
@@ -22,6 +23,7 @@ import {
 } from '@genshin-optimizer/zzz/consts'
 import type {
   CharacterDatum,
+  SkillHit,
   SkillParam,
 } from '@genshin-optimizer/zzz/stats/character'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
@@ -61,6 +63,7 @@ import {
   ownBuff,
   percent,
   type Read,
+  reader,
   registerBuff,
   type TagMapNodeEntries,
   type TagMapNodeEntry,
@@ -197,6 +200,9 @@ export function partShare(
   stat: keyof typeof partFields,
   abilityScalingType: AbilityScalingType
 ): NumNode {
+  // `parts` only splits the Lv. 1+ version
+  if (row.potential0)
+    throw new Error('Skill row has another version at Potential Lv. 0')
   const parts = row.parts ?? []
   if (!parts[part]) throw new Error(`Skill row has no part ${part}`)
   const [base, growth] = partFields[stat]
@@ -210,15 +216,31 @@ export function partShare(
   return sumfrac(multipliers[part], sum(...rest))
 }
 
-/** Base values shared by fixed-attribute and converted skill hits. */
+/**
+ * Base values shared by fixed-attribute and converted skill hits. A row with
+ * `potential0` values uses them until Potential Lv. 1.
+ */
 export function skillHitBases(
   skillParam: SkillParam,
   stat: Stat,
   abilityScalingType: AbilityScalingType
 ) {
+  const { potential0 } = skillParam
+  const value = (
+    field: keyof SkillHit,
+    unit: (value: number) => NumNode = percent
+  ) =>
+    potential0
+      ? cmpGE(
+          own.char.potential,
+          1,
+          unit(skillParam[field]),
+          unit(potential0[field])
+        )
+      : unit(skillParam[field])
   const dmgMulti = skillDmgMult(
-    percent(skillParam.DamagePercentage),
-    percent(skillParam.DamagePercentageGrowth),
+    value('DamagePercentage'),
+    value('DamagePercentageGrowth'),
     abilityScalingType
   )
   const dmgBase = prod(
@@ -227,13 +249,12 @@ export function skillHitBases(
     cmpEq(own.dmg.mv_mult_, 0, percent(1), own.dmg.mv_mult_)
   )
   const dazeBase = sum(
-    percent(skillParam.StunRatio),
-    prod(
-      sum(own.char[abilityScalingType], -1),
-      percent(skillParam.StunRatioGrowth)
-    )
+    value('StunRatio'),
+    prod(sum(own.char[abilityScalingType], -1), value('StunRatioGrowth'))
   )
-  const anomBase = constant(skillParam.AttributeInfliction / 100)
+  const anomBase = value('AttributeInfliction', (buildup) =>
+    constant(buildup / 100)
+  )
   return { dmgBase, dazeBase, anomBase }
 }
 
@@ -320,6 +341,65 @@ export function dmgDazeAndAnomOverride<
           arg,
           ...extra
         ),
+      },
+    },
+  }
+}
+
+/**
+ * Like `dmgDazeAndAnomOverride`, for a hit that scales with ATK and gains a
+ * second damage type from Potential Lv. 1.
+ *
+ * A listed hit has fixed tags, and saved targets need one listing per name. So
+ * the hit is listed without the second type, and each listed value reads the
+ * whole formula again with that type once it is unlocked.
+ * @param dmgTag The hit's tags at every Potential level
+ * @param damageType2 The damage type gained at Potential Lv. 1
+ * @returns Keyed object for use in registerAllDmgDazeAndAnom
+ */
+export function potentialDmgTypeOverride<
+  Stats extends MappedStats,
+  SkillName extends SkillKey,
+  AbilityName extends keyof Stats[SkillName],
+>(
+  mappedStats: Stats,
+  skillType: SkillName,
+  ability: AbilityName,
+  hitNumber: number,
+  dmgTag: Omit<DmgTag, 'damageType2'>,
+  damageType2: DamageType
+) {
+  const name = `${ability as string}_${hitNumber}`
+  const { dmgBase, dazeBase, anomBase } = skillHitBases(
+    mappedStats[skillType][ability][hitNumber],
+    'atk',
+    skillType
+  )
+  const values = [
+    ['standardDmg', 'standardDmgBase', dmgBase],
+    ['dazeBuildup', 'dazeBuildupBase', dazeBase],
+    ['anomBuildup', 'anomBuildupBase', anomBase],
+  ] as const
+  return {
+    [skillType]: {
+      [ability]: {
+        [hitNumber]: values.map(([q, baseQ, base]): TagMapNodeEntries => {
+          const target = reader.name(name).withTag({
+            et: 'display',
+            qt: 'formula',
+            q,
+            skillType1: `${skillType}Skill`,
+            ...dmgTag,
+          })
+          const value = own.formula[q]
+          return [
+            ownBuff.listing.formulas.add(listingItem(target)),
+            target.add(
+              cmpGE(own.char.potential, 1, tag(value, { damageType2 }), value)
+            ),
+            ownBuff.formula[baseQ].name(name).add(base),
+          ]
+        }),
       },
     },
   }
