@@ -1,3 +1,5 @@
+import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
+import { DocumentDisplay } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { render } from '@testing-library/react'
@@ -5,6 +7,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import generated from '../../../dm-localization/assets/locales/en/char_Grace_gen.json'
 import english from '../../../localization/assets/locales/en/char_Grace.json'
 import { calc, type Setup } from '../formulaTestUtils'
+import { useTeammateBuffDisplayData } from '../teammate'
 import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
 import { rows, section } from './cissiaTestFixture'
 import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
@@ -39,6 +42,37 @@ it.each([
     expect(rows(view, 'Electric Anomaly DMG Bonus')).toEqual([])
   }
 )
+
+/** Grace's settings and buffs as the page of a teammate shows them */
+function TeammateCard() {
+  const { kitDocuments } = useTeammateBuffDisplayData({
+    teammateKey: key,
+    mindscape: 0,
+    sets: {},
+    wengine: undefined,
+  })
+  return kitDocuments.map((document, index) => (
+    // biome-ignore lint/suspicious/noArrayIndexKey: fixed teammate sheet order
+    <DocumentDisplay key={index} document={document} />
+  ))
+}
+
+it('shows the Shock multiplier on a teammate’s page, but not her own buffs', () => {
+  const mate: CharacterKey = 'Harumasa'
+  const conds = { exSpecialHit: 2, fullZap: 1 }
+  const view = render(
+    <VelinaSheet main={key} calc={calc(key, { squad: [mate], conds })}>
+      <TagContext.Provider value={{ src: key, dst: mate }}>
+        <TeammateCard />
+      </TagContext.Provider>
+    </VelinaSheet>
+  )
+  expect(
+    [...view.container.querySelectorAll('li')].map((row) =>
+      row.textContent!.trim()
+    )
+  ).toEqual(['Electric Anomaly Buff Bonus36%'])
+})
 
 // character/1181.json:727-736 and 854-974 have these at Potential Lv. 1+ only
 describe('Grace’s enhanced kit', () => {

@@ -40,10 +40,13 @@ const abloomShares = {
   ice: percent(0.7),
 }
 
-/** 1 from Potential Lv. 1, which adds Pulse (character/1181.json:727–731) */
+/**
+ * 1 from Potential Lv. 1, which adds Pulse (3.4 HakushinData c89ce79,
+ * character/1181.json:727–731)
+ */
 const enhancedKit = cmpGE(char.potential, 1, 1)
 
-// Grenades thrown per use, in the skill rows (1181005 and 1181006 * 2) and with
+// Grenades thrown per use, in the hit rows (1181005 and 1181006 * 2) and with
 // M6. With full Zap stacks, M6 throws "an extra grenade" and increases "each
 // grenade's DMG to 200%" (3.4 HakushinData c89ce79, character/1181.json:1615).
 const grenades = {
@@ -51,11 +54,12 @@ const grenades = {
   exSpecial: { base: 2, m6: 3 },
 }
 /**
- * M6's DMG relative to the whole skill row. The game has M6 versions of these
+ * M6's DMG relative to the whole hit row. The game has M6 versions of these
  * throws, two for the Special and three for the EX Special:
  * https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/LisaAbility/Lisa_SpBulletEvent.json#L1272-L1321
  * https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/LisaAbility/Lisa_SpBulletEvent.json#L1667-L1746
- * Vortex Cluster Grenade and Pulse Grenade have none. Cycle has one, but only
+ * Vortex Cluster Grenade and Pulse Grenade have none: among the enhanced kit's
+ * `Lisa_Upgrade_*` throws, only Cycle's (Branch03) has one. That one is only
  * for the throw at 8 Zap stacks, so M6 leaves its average throw alone:
  * https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Lisa_Upgrade_Branch03_Bullet_Launcher.json#L210-L251
  */
@@ -79,7 +83,8 @@ const sheet = register(
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
-    // Basic hits 1, 2 and 4 are physical, and so is Moving Shot (1181015)
+    // Basic hits 1, 2 and 4 are physical, and so is Moving Shot (1181015):
+    // 3.4 char_Grace_gen.json, BasicAttackHighPressureSpike, and logs in #481
     dmgDazeAndAnomOverride(
       dm,
       'basic',
@@ -209,8 +214,10 @@ const sheet = register(
   // Vivian's Corruption bonus, it is part of `Actor_BuffDamageRatio`:
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/LisaAbility/Lisa_Elec_MathSkill.json#L186-L214
   // Vortex has the bonus too, through a debuff left when the Shock ends. The
-  // `anomaly` type covers it, but not Disorder. That it keeps both stacks is
-  // inferred: it is added with one stack, but can hold two.
+  // `anomaly` type covers it, but not Disorder. Two stacks reaching Vortex is
+  // inferred, not measured: each stack that ends adds one to a debuff that
+  // holds two. The Shock hook above adds a single stack's 18%, yet the logs in
+  // #481 show 36% at two stacks, so each stack runs its own hooks.
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/LisaAbility/Lisa_Elec_MathSkill.json#L138-L162
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/LisaAbility/Lisa_Elec_MathSkill.json#L245-L252
   registerBuff(

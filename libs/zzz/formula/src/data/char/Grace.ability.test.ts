@@ -70,6 +70,7 @@ describe('Grace’s Additional Ability', () => {
 
     // The debuff has its own branch for the Catalysis (Vortex) group:
     // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/LisaAbility/Lisa_Elec_MathSkill.json#L138-L162
+    // Two stacks are inferred, not measured. See `ability_shock_dmg_`.
     it('multiplies Vortex from Shock', () => {
       const hit = 'vortexDmgInst_electric'
       // Koleda is from Grace's faction
@@ -84,9 +85,10 @@ describe('Grace’s Additional Ability', () => {
     })
   })
 
-  // Its hit check lists only the Electric and Overload groups, not Disorder.
-  // Vivian's in Vivian_MathSkill.json lists Disorder by name.
+  // Its hit check lists only the Electric and Overload groups, not Disorder:
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/LisaAbility/Lisa_Elec_MathSkill.json#L186-L214
+  // Vivian's lists Disorder by name:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/VivianAbility/Vivian_MathSkill.json#L36-L43
   it('leaves Disorder and other Anomalies alone', () => {
     const mates: SquadMember[] = [{ key: 'Harumasa' }, { key: 'Piper' }]
     const off = squadDmg(mates, 0)
