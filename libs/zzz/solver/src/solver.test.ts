@@ -1877,6 +1877,102 @@ test('a disc that makes Evelyn Seed’s Vanguard scores with the Vanguard buffs,
     )
 })
 
+// Dialyn's Rock adds 320% of the ATK of the Attack Agent before Dialyn, who is
+// the last teammate when Dialyn is optimized (char_Dialyn_gen.json:272).
+test('Dialyn’s Rock scores with the gear of the previous squad member, as on the sheet', async () => {
+  const key = 'Dialyn'
+  await loadFormulaSheets([key, 'Billy', 'Nicole', 'Yixuan'], [engine.key])
+  const discsBySlot = objKeyMap(allDiscSlotKeys, (slot) => [
+    disc(slot, slot === '5' || slot === '6' ? 'SwingJazz' : 'AstralVoice'),
+  ])
+  const option = (stat: 'atk' | 'def'): ICachedDisc => ({
+    ...disc('1', 'AstralVoice'),
+    id: stat,
+    substats: [{ key: stat, upgrades: 1 }],
+  })
+  const [low, high] = [option('def'), option('atk')]
+  discsBySlot['1'] = [low, high]
+  const gear = (first: ICachedDisc) => [
+    ...wengineTagMapNodeEntries(engine),
+    ...discsToTagMapNodeEntries(
+      allDiscSlotKeys.map((slot) =>
+        slot === '1' ? first : discsBySlot[slot][0]
+      )
+    ),
+  ]
+  const tag = formulaCatalog[key]!['EXSpecialAttackRock_0'].dims['standardDmg']
+  /** Scores both builds, and checks them against the sheet */
+  const solve = async (
+    teammates: CharacterKey[],
+    teammateGear: ReturnType<typeof gear> = []
+  ) => {
+    const members: CharacterKey[] = [key, ...teammates]
+    const view = (first: ICachedDisc) =>
+      zzzCalculatorWithEntries([
+        ...teamData(members),
+        ...members.flatMap((member) =>
+          withMember(
+            member,
+            ...charTagMapNodeEntries({
+              ...initialCharacterData(member),
+              level: 60,
+              promotion: 5,
+              core: 6,
+            }),
+            ...(member === key
+              ? gear(first)
+              : member === 'Nicole'
+                ? []
+                : teammateGear)
+          )
+        ),
+        ...withPreset('preset0', own.common.critMode.add('avg')),
+        enemy.common.def.add(953),
+        enemy.common.unstun_.add(1),
+      ])
+    const cfg = createOptimizeConfig({
+      characterKey: key,
+      calc: view(low),
+      frames: [{ tag, multiplier: 1 }],
+      allowRainbow: false,
+      setFilter2: [],
+      setFilter4: [],
+      statFilters: [],
+      wengines: [engine],
+      discsBySlot,
+      numWorkers: 1,
+      numOfBuilds: 2,
+      setProgress: () => {},
+    })
+    const results = await new Solver(cfg!).results
+    expect(results.map((r) => r.ids[1])).toEqual(['atk', 'def'])
+    for (const [index, first] of [high, low].entries())
+      expect(results[index].value).toBeCloseTo(
+        view(first)
+          .withTag({ src: key, dst: key, preset: 'preset0' })
+          .compute(read(tag, undefined)).val,
+        6
+      )
+    return results[0].value
+  }
+  const bare = await solve(['Nicole', 'Billy'])
+  const weapon = await solve(
+    ['Nicole', 'Billy'],
+    wengineTagMapNodeEntries(engine)
+  )
+  const weaponAndDiscs = await solve(['Nicole', 'Billy'], gear(high))
+  expect(weapon).toBeGreaterThan(bare)
+  expect(weaponAndDiscs).toBeGreaterThan(weapon)
+  // Nicole is Support, so with her last there is no bonus left to gear for
+  const reordered = await solve(['Billy', 'Nicole'], gear(high))
+  expect(reordered).toBeLessThan(bare)
+  expect(reordered).toBeCloseTo(await solve(['Billy', 'Nicole']), 6)
+  // Yixuan's Sheer Force
+  expect(await solve(['Nicole', 'Yixuan'], gear(high))).toBeGreaterThan(
+    await solve(['Nicole', 'Yixuan'])
+  )
+})
+
 test('Starlight - Billy’s Ultimate at 2 Brilliant Starlight stacks scores as on the sheet', async () => {
   const key = 'StarlightBilly'
   const members = [key, 'PanYinhu'] as const

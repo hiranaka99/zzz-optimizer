@@ -270,7 +270,7 @@ const noMove = {
   skillType1: null,
   skillType2: null,
 }
-const noHit = { ...noMove, attribute: null }
+export const noHit = { ...noMove, attribute: null }
 function staticReads(group: Record<string, Read>) {
   for (const q of Object.keys(group))
     group[q] = group[q]!.withTag(q === 'dmg_' ? { name: null } : noHit)

@@ -32,10 +32,6 @@ export const incompleteCharSheets: Partial<
     note: "The Mindscape 4 extra DMG on Attack agents' Quick Assists is unverified.",
     issues: [],
   },
-  Dialyn: {
-    note: "The previous squad member's ATK or Sheer Force is a manual input, not read from the squad.",
-    issues: [],
-  },
   Norma: {
     note: 'En-Nah Turret attacks keep their generated damage types: whether they count as Special or EX Special Attack DMG is unconfirmed. The Mindscape 6 missiles deal DMG only, since no source confirms they inflict Daze.',
     issues: [254, 257],
