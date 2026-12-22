@@ -50,7 +50,8 @@ const basic_dazeInc_ = ownBuff.combat.dazeInc_.addWithDmgType(
   'basic',
   cmpGE(char.potential, 1, prod(furnaceFire, percent(0.2)))
 )
-// The game checks the same quick-use explosion states as Mindscape 1:
+// 10% from HakushinData c89ce79, character/1101.json. The game checks the same
+// quick-use explosion states as Mindscape 1:
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/OokumaMari_Upgrade_01.json#L140-L179
 const exSpecial_dazeInc_ = ownBuff.combat.dazeInc_.addWithDmgType(
   'exSpecial',
@@ -63,19 +64,13 @@ const exSpecial_teamwork_dazeInc_ = ownBuff.combat.dazeInc_.addWithDmgType(
 )
 
 // The game adds this ATK to the Base DMG of the explosions
-// (`Actor_AddedAttackDelta`), a third each for the three of the Chain Attack
-// and of the Ultimate, whose hits here cover the whole skill:
+// (`Actor_AddedAttackDelta`). The Chain Attack and the regular Ultimate split
+// it between three explosions and the Teamwork Ultimate gets it on its last
+// hit, so each hit row gets the full amount:
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/OokumaMariAbility/OokumaMari_Talent_04.json#L16-L69
 const m6_explosion_addlMult_ = ownBuff.combat.addlMult_.add(
   cmpGE(char.mindscape, 6, percent(dm.m6.dmg))
 )
-const explosionHits = [
-  'EXSpecialAttackBoilingFurnace_1',
-  'EXSpecialAttackBoilingFurnace_2',
-  'ChainAttackNaturalDisaster_0',
-  'UltimateHammerquake_0',
-  'UltimateHammerquake_1',
-]
 
 const sheet = register(
   key,
@@ -171,7 +166,8 @@ const sheet = register(
       { ...baseTag, damageType1: 'exSpecial', skillType1: 'specialSkill' },
       'atk',
       undefined,
-      ...exSpecial_dazeInc_
+      ...exSpecial_dazeInc_,
+      m6_explosion_addlMult_
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -181,18 +177,43 @@ const sheet = register(
       { ...baseTag, damageType1: 'exSpecial', skillType1: 'specialSkill' },
       'atk',
       undefined,
-      ...exSpecial_teamwork_dazeInc_
+      ...exSpecial_teamwork_dazeInc_,
+      m6_explosion_addlMult_
+    ),
+    dmgDazeAndAnomOverride(
+      dm,
+      'chain',
+      'ChainAttackNaturalDisaster',
+      0,
+      { ...baseTag, damageType1: 'chain', skillType1: 'chainSkill' },
+      'atk',
+      undefined,
+      m6_explosion_addlMult_
+    ),
+    dmgDazeAndAnomOverride(
+      dm,
+      'chain',
+      'UltimateHammerquake',
+      0,
+      { ...baseTag, damageType1: 'ult', skillType1: 'chainSkill' },
+      'atk',
+      undefined,
+      m6_explosion_addlMult_
+    ),
+    dmgDazeAndAnomOverride(
+      dm,
+      'chain',
+      'UltimateHammerquake',
+      1,
+      { ...baseTag, damageType1: 'ult', skillType1: 'chainSkill' },
+      'atk',
+      undefined,
+      m6_explosion_addlMult_
     )
   ),
 
-  // Mindscape 6
-  explosionHits.map((name) => ({
-    ...m6_explosion_addlMult_,
-    tag: { ...m6_explosion_addlMult_.tag, name },
-  })),
-  listHitBonus('m6_explosion_addlMult_', m6_explosion_addlMult_, 6),
-
   // Buffs
+  listHitBonus('m6_explosion_addlMult_', m6_explosion_addlMult_, 6),
   registerBuff('basic_dmg_', basic_dmg_, undefined, undefined, false),
   registerBuff('basic_dazeInc_', basic_dazeInc_, undefined, undefined, false),
   registerBuff(

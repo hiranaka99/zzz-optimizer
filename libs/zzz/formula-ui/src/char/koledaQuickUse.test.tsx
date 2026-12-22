@@ -1,64 +1,13 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { initialCharacterData } from '@genshin-optimizer/zzz/db'
-import {
-  charTagMapNodeEntries,
-  conditionalEntries,
-  enemy,
-  own,
-  teamData,
-  withMember,
-  zzzCalculatorWithEntries,
-} from '@genshin-optimizer/zzz/formula'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { fireEvent, render } from '@testing-library/react'
-import { beforeAll, expect, it, vi } from 'vitest'
-import generated from '../../../dm-localization/assets/locales/en/char_Koleda_gen.json'
-import english from '../../../localization/assets/locales/en/char_Koleda.json'
-import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
+import { fireEvent } from '@testing-library/react'
+import { expect, it, vi } from 'vitest'
 import { rows, section } from './cissiaTestFixture'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
+import { key, koledaSheet, setupKoledaSheet } from './koledaTestFixture'
 
-const key: CharacterKey = 'Koleda'
-setupVelinaSheet([key])
-beforeAll(() => {
-  i18n.addResourceBundle('en', 'char_Koleda_gen', generated)
-  i18n.addResourceBundle('en', 'char_Koleda', english)
-})
+setupKoledaSheet()
 
 const boilingFurnace = 'EX Special Attack: Boiling Furnace'
 const m1 = 'Beat of the Hammer'
 const toggle = 'Special or EX Special used quickly'
-
-/** Koleda's sheet at level 60 and Core F */
-function koledaSheet({
-  potential = 1,
-  mindscape = 0,
-  quick_use = 0,
-  update = vi.fn(),
-}) {
-  const calc = zzzCalculatorWithEntries([
-    ...teamData([key]),
-    ...withMember(
-      key,
-      ...charTagMapNodeEntries({
-        ...initialCharacterData(key),
-        level: 60,
-        promotion: 5,
-        core: 6,
-        mindscape,
-        potential,
-      })
-    ),
-    own.common.critMode.add('nonCrit'),
-    enemy.common.unstun_.add(1),
-    conditionalEntries(key, key, null)('quick_use', quick_use),
-  ])
-  return render(
-    <VelinaSheet main={key} calc={calc} update={update}>
-      <CharMechanicsGroupedDisplay charKey={key} />
-    </VelinaSheet>
-  )
-}
 
 // The sheet hides the Mindscape 1 section, and its settings, at Mindscape 0
 it.each([
@@ -68,7 +17,7 @@ it.each([
   'offers the quick-use setting under the EX Special Attack at Mindscape $mindscape',
   ({ mindscape, sections }) => {
     const update = vi.fn()
-    const view = koledaSheet({ mindscape, update })
+    const view = koledaSheet({ potential: 1, mindscape, update })
     const settings = view.getAllByText(toggle)
     expect(settings.map((el) => section(view, el))).toEqual(sections)
     fireEvent.click(settings[0])

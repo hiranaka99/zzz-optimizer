@@ -54,8 +54,9 @@ const listedDmg = ({ calc }: ReturnType<typeof build>) =>
 // Mindscape 6 text, HakushinData c89ce79, character/1101.json:1955: "When EX
 // Special Attack, Chain Attack, or Ultimate triggers an explosion that hits an
 // enemy, it deals additional DMG equal to 360% of Koleda's ATK."
-// The game adds it to the Base DMG of the explosions, a third each for the
-// three of the Chain Attack and of the Ultimate:
+// The game adds it to the Base DMG of the explosions. The Chain Attack and the
+// regular Ultimate split it between three explosions, and the Teamwork Ultimate
+// gets all of it on its last hit:
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/OokumaMariAbility/OokumaMari_Talent_04.json#L16-L69
 describe("Koleda M6's explosion DMG", () => {
   it.each(explosions)(

@@ -32,7 +32,7 @@ const sheet = createBaseSheet(key, dm, {
         {
           type: 'conditional',
           conditional: {
-            label: ch('m1Cond'),
+            label: ch('quickUseCond'),
             metadata: cond.quick_use,
             fields: [
               {
@@ -89,7 +89,7 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'conditional',
       conditional: {
-        label: ch('m1Cond'),
+        label: ch('quickUseCond'),
         metadata: cond.quick_use,
         fields: [
           fieldForBuff(buff.m1_special_dazeInc_),
