@@ -1,3 +1,4 @@
+import { defGain } from '../directIgnore/testIgnoreTable'
 import { conditionalEntries, own, ownBuff } from '../util'
 import { listedTargetValue } from './listedTargetValue'
 import {
@@ -176,6 +177,7 @@ it('leaves Kafka’s Disorder hits out when the enemy’s Anomaly is Physical', 
       ],
       critMode
     ).calc
+  // Positions in `enemyAnomalies`, from 1
   const [electric, physical] = [2, 4]
   const other = attack('nonCrit', electric)
   const nonCrit = attack('nonCrit', physical)
@@ -199,10 +201,9 @@ it('leaves Kafka’s Disorder hits out when the enemy’s Anomaly is Physical', 
   }
 })
 
-// 3.4, HakushinData c89ce79, character/1261.json:2037-2042. 15% of the 953
-// DEF, against a Level Factor of 794.
+// 3.4, HakushinData c89ce79, character/1261.json:2037-2042. 15% DEF ignore.
 describe('M2’s DEF ignore', () => {
-  const factor = (794 + 953) / (794 + 953 * 0.85)
+  const factor = defGain(0.15)
   const attack = (
     mindscape: number,
     teammates: SquadMember[] = [],
@@ -251,7 +252,7 @@ describe('M2’s DEF ignore', () => {
     expect(m2('Piper', disorder)).toBe(m1('Piper', disorder))
   })
 
-  // Both reuse Assault, so they keep its CRIT and Jane's DEF ignore.
+  // #400 keeps both covered. Vortex is unconfirmed in game for Jane.
   it('keeps covering Jane’s Abloom and Vortex', () => {
     const teammates: SquadMember[] = [
       { key: 'Phoenix', conds: { basicAbloom: 1 } },
@@ -261,7 +262,7 @@ describe('M2’s DEF ignore', () => {
     const m2 = attack(2, teammates)
     const m2Crit = attack(2, teammates, 'crit')
     for (const [hit, critDmg] of [
-      // Phoenix's Basic Attack Abloom has 40% CRIT DMG of its own.
+      // Phoenix's `basic_abloom_anom_crit_dmg_` adds 40%.
       ['abloomDmgInst', 1.4],
       ['vortexDmgInst_physical', 1],
     ] as const) {

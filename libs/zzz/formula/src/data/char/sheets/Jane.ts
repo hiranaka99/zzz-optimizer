@@ -89,11 +89,13 @@ const sheet = register(
   // Gnawed's CRIT needs a hit of the Strike (Assault) group, 35. Disorder has
   // its own group, 38. That Jane's effects skip Disorder is inferred from this,
   // not measured: a Physical Disorder hit might carry Strike too.
-  // Vortex follows Phoenix's Sear and is untested for Jane.
+  // Vortex has its own group too, 40. It stays covered, like Phoenix's Sear, but
+  // that is also unconfirmed for Jane.
   // https://github.com/hiranaka99/zzz-optimizer/issues/305
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/JsonBytes/NewAbility/AvatarAbility/JaneDoeAbility/JaneDoe_UniqueSkill.json#L424-L450
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/FileCfg/BuffGroupTemplateTb.json#L691-L695
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/FileCfg/BuffGroupTemplateTb.json#L754-L758
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/FileCfg/BuffGroupTemplateTb.json#L793-L794
   ...anomalyCritBuff(
     'core_assault_crit_',
     teamBuff.combat.anom_crit_.physical,
@@ -153,9 +155,10 @@ const sheet = register(
       )
     )
   ),
-  // Covers Jane's direct hits and Strike damage, so not Disorder (inferred, see
-  // the Core CRIT above). Check the hit's own type: Onslaught has two damage
-  // types, and a buff for each type would apply twice.
+  // Covers Jane's direct hits (OnBeingHit) and Strike damage
+  // (OnBuffDamageBeingHit), so not Disorder. That is inferred, and Vortex is
+  // unconfirmed, see the Core CRIT above. Check the hit's own type: Onslaught
+  // has two damage types, and a buff for each type would apply twice.
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/JsonBytes/NewAbility/AvatarAbility/JaneDoeAbility/JaneDoe_UniqueSkill.json#L220-L236
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/JsonBytes/NewAbility/AvatarAbility/JaneDoeAbility/JaneDoe_UniqueSkill.json#L475-L495
   registerBuff(
