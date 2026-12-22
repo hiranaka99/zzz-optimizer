@@ -111,7 +111,7 @@ function BlockingLimit({ check }: { check: LimitCheck }) {
   const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()
   const { optConfigId } = useContext(OptConfigContext)
-  const { index, filter } = check
+  const { filter } = check
   const { tag, isMax, value } = filter
   const stat = statLimitLabel(tag)
   return (
@@ -133,8 +133,12 @@ function BlockingLimit({ check }: { check: LimitCheck }) {
         aria-label={t('disableNamedLimit', { stat })}
         onClick={() =>
           database.optConfigs.set(optConfigId, ({ statFilters }) => ({
-            statFilters: statFilters.map((limit, i) =>
-              i === index ? { ...limit, disabled: true } : limit
+            // Its position can have changed: deleting a limit that is switched
+            // off doesn't outdate the check.
+            statFilters: statFilters.map((limit) =>
+              JSON.stringify(limit) === JSON.stringify(filter)
+                ? { ...limit, disabled: true }
+                : limit
             ),
           }))
         }

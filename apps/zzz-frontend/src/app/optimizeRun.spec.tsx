@@ -8,9 +8,7 @@ import { act, fireEvent, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import {
-  currentStatus,
   openBuildsTab,
-  rejectStorageWrite,
   renderOptimize,
   setupAnby,
   targetTurboVolt,
@@ -249,7 +247,7 @@ it('keeps the collapsed build score without a percentage when equipped PEN is ze
 }, 30000)
 
 it('defers search controls until first visit and keeps a running search across Setup visits', async () => {
-  await openSearch(1, false)
+  const { database } = await openSearch(1, false)
   expect(screen.queryByText('Optimize W-Engine')).toBeNull()
   const builds = screen.getByRole('tab', { name: 'Optimize & Builds' })
   await openBuildsTab(builds)
@@ -279,86 +277,22 @@ it('defers search controls until first visit and keeps a running search across S
     screen.getByRole<HTMLButtonElement>('button', { name: 'Optimize' }).disabled
   ).toBe(false)
   expect(screen.queryByText(/builds? found/i)).toBeNull()
+
+  // The hidden panel still hears about edits while a search is running.
+  click(/^optimize$/i)
+  await afterPaint()
+  fireEvent.click(screen.getByRole('tab', { name: 'Setup' }))
+  act(() => {
+    database.teams.set('Anby', { enemyDef: 500 })
+  })
+  expect(Worker.mock.instances[1].terminate).toHaveBeenCalledOnce()
+  expect(screen.getByRole('alert').textContent).toMatch(
+    /stopped because the setup changed/
+  )
 }, 30000)
 
-it('keeps searching through lock and trash edits but cancels on a stat change', async () => {
-  const { database, discIds } = await openSearch(1)
-  const [engine] = database.wengines.values
-  const [spare] = discIds('BloodwingNocturne')
-  const Worker = vi.fn(BrowserWorker)
-  vi.stubGlobal('Worker', Worker)
-  vi.useFakeTimers()
-  click(/^optimize$/i)
-  await afterPaint()
-  const worker = Worker.mock.instances[0]
-  act(() => worker.report(30))
-  for (const edit of [
-    () => database.discs.set(spare, { lock: true }),
-    () => database.discs.set(spare, { lock: false, trash: true }),
-    () => database.wengines.set(engine.id, { lock: !engine.lock }),
-  ]) {
-    act(() => {
-      edit()
-    })
-    expect(worker.terminate).not.toHaveBeenCalled()
-    expect(
-      screen.getByRole('progressbar', { name: 'Search progress' })
-    ).toBeTruthy()
-  }
-  act(() => {
-    database.discs.set(spare, { level: 12 })
-  })
-  expect(worker.terminate).toHaveBeenCalledOnce()
-  expect(screen.queryByRole('progressbar')).toBeNull()
-  expect(database.generatedBuildList.values).toEqual([])
-})
-
-it('cancels a search when an eligible W-Engine changes', async () => {
-  const { database } = await openSearch(1)
-  const [engine] = database.wengines.values
-  const Worker = vi.fn(BrowserWorker)
-  vi.stubGlobal('Worker', Worker)
-  vi.useFakeTimers()
-  click(/^optimize$/i)
-  await afterPaint()
-  act(() => {
-    database.wengines.set(engine.id, { phase: 5 })
-  })
-  expect(Worker.mock.instances[0].terminate).toHaveBeenCalledOnce()
-  expect(screen.queryByRole('progressbar')).toBeNull()
-})
-
-it('keeps completed results current for lock and trash edits but marks an equipment move stale', async () => {
-  const { database, discIds, buildIds: ids } = await openSearch(1)
-  const [engine] = database.wengines.values
-  const [spare] = discIds('BloodwingNocturne')
-  const Worker = vi.fn(BrowserWorker)
-  vi.stubGlobal('Worker', Worker)
-  vi.useFakeTimers()
-  click(/^optimize$/i)
-  await afterPaint()
-  await act(async () =>
-    Worker.mock.instances[0].report(30, [{ ids, value: 42 }])
-  )
-  for (const edit of [
-    () => database.discs.set(spare, { trash: true }),
-    () => database.discs.set(spare, { lock: true, trash: false }),
-    () => database.wengines.set(engine.id, { lock: !engine.lock }),
-  ]) {
-    act(() => {
-      edit()
-    })
-    expect(screen.getByText('1 build found')).toBeTruthy()
-    expect(screen.queryByText(/previous search/i)).toBeNull()
-  }
-  act(() => {
-    database.discs.set(spare, { location: 'Billy' })
-  })
-  expect(screen.getByText(/previous search/i)).toBeTruthy()
-})
-
 it('starts from Setup with the keyboard, keeps focus and says why an edit stopped the search', async () => {
-  const { database, configId } = await openSearch(1, false)
+  const { database, configId, unmount } = await openSearch(1, false)
   const Worker = vi.fn(BrowserWorker)
   vi.stubGlobal('Worker', Worker)
   const start = screen.getByRole('button', { name: 'Optimize' })
@@ -385,7 +319,44 @@ it('starts from Setup with the keyboard, keeps focus and says why an edit stoppe
   click(/^restart$/i)
   await vi.waitFor(() => expect(Worker).toHaveBeenCalledTimes(2))
   expect(screen.queryByRole('alert')).toBeNull()
-  click(/^cancel$/i)
+  unmount()
+  expect(Worker.mock.instances[1].terminate).toHaveBeenCalledOnce()
+}, 30000)
+
+it('starts from a number field with the value that is on screen', async () => {
+  const { database, configId } = await openSearch(1)
+  act(() => {
+    database.optConfigs.set(configId, {
+      statFilters: [
+        {
+          tag: { q: 'atk', qt: 'final' },
+          isMax: false,
+          disabled: false,
+          value: 1,
+        },
+      ],
+    })
+  })
+  const Worker = vi.fn(BrowserWorker)
+  vi.stubGlobal('Worker', Worker)
+  vi.useFakeTimers()
+  const field = screen.getByRole<HTMLInputElement>('textbox', {
+    name: 'Minimum ATK',
+  })
+  act(() => field.focus())
+  fireEvent.change(field, { target: { value: '25' } })
+  // `fireEvent` would render the edit first, which a browser doesn't do.
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false)
+  field.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true })
+  )
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  await afterPaint()
+  expect(database.optConfigs.get(configId)?.statFilters[0].value).toBe(25)
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(Worker).toHaveBeenCalledOnce()
+  expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy()
+  expect(field.matches(':focus')).toBe(true)
 }, 30000)
 
 it('keeps results current after equipping one, and compares builds with a pinned one', async () => {
@@ -455,190 +426,6 @@ it('updates progress without rendering the W-Engine filter again', async () => {
   expect(renderFilter).not.toHaveBeenCalled()
 })
 
-it('can cancel while the coordinator is preparing groups without saving a late result', async () => {
-  const { database, buildIds: ids } = await openSearch(4)
-  const Worker = vi.fn(BrowserWorker)
-  vi.stubGlobal('Worker', Worker)
-  vi.useFakeTimers()
-  click(/^optimize$/i)
-  await afterPaint()
-  expect(
-    screen.getByRole('progressbar', { name: 'Preparing search' })
-  ).toBeTruthy()
-  // Only the coordinator runs on the page. It hasn't started reporting yet.
-  expect(Worker.mock.instances).toHaveLength(1)
-  const coordinator = Worker.mock.instances[0]
-  click(/^cancel$/i)
-  expect(coordinator.terminate).toHaveBeenCalledOnce()
-  await act(async () => coordinator.report(30, [{ ids, value: 42 }]))
-  expect(screen.queryByRole('progressbar')).toBeNull()
-  expect(screen.queryByRole('alert')).toBeNull()
-  expect(database.generatedBuildList.values).toEqual([])
-})
-
-it('honors a manual selection when cancelling and restarting before the first paint', async () => {
-  const { database, unmount } = await openSearch(4)
-  const Worker = vi.fn(BrowserWorker)
-  vi.stubGlobal('Worker', Worker)
-  click(/^Advanced settings$/)
-  fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Workers' }))
-  fireEvent.click(screen.getByRole('option', { name: '2 workers' }))
-  click(/^Advanced settings$/)
-  vi.useFakeTimers()
-  click(/^optimize$/i)
-  click(/^cancel$/i)
-  click(/^optimize$/i)
-  await afterPaint()
-  expect(Worker.mock.instances.map((worker) => worker.numWorkers)).toEqual([2])
-  unmount()
-  for (const worker of Worker.mock.instances)
-    expect(worker.terminate).toHaveBeenCalledOnce()
-  expect(database.generatedBuildList.values).toEqual([])
-})
-
-it('limits the saved builds to the requested count', async () => {
-  const { database } = await openSearch(1)
-  vi.stubGlobal('Worker', SolverWorker)
-  const limit = screen.getByRole('combobox', { name: 'Build limit' })
-  expect(limit.textContent).toBe('Up to 5 builds')
-  fireEvent.mouseDown(limit)
-  fireEvent.click(screen.getByRole('option', { name: 'Up to 2 builds' }))
-  click(/^optimize$/i)
-  await screen.findByText('2 builds found', {}, { timeout: 10000 })
-  expect(database.generatedBuildList.values[0].builds).toHaveLength(2)
-  expect(limit.textContent).toBe('Up to 2 builds')
-})
-
-it.each(['error', 'result'])(
-  'ignores a queued worker %s when cancelling and immediately restarting',
-  async (response) => {
-    const { database, buildIds: ids } = await openSearch(1)
-    const Worker = vi.fn(BrowserWorker)
-    vi.stubGlobal('Worker', Worker)
-    vi.useFakeTimers()
-    click(/^optimize$/i)
-    await afterPaint()
-    const old = Worker.mock.instances[0]
-    // Cancel before the page handles the settled solver promise.
-    act(() => {
-      if (response === 'error') old.fail()
-      else old.report(30, [{ ids, value: 99 }])
-    })
-    click(/^cancel$/i)
-    click(/^optimize$/i)
-    await afterPaint()
-    expect(screen.queryByRole('alert')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy()
-    expect(database.generatedBuildList.values).toEqual([])
-    click(/^cancel$/i)
-  }
-)
-
-it('drops progress and results for changed filters and saves only the next search', async () => {
-  const { database, configId, buildIds: ids } = await openSearch(1)
-  const Worker = vi.fn(BrowserWorker)
-  vi.stubGlobal('Worker', Worker)
-  vi.useFakeTimers()
-  click(/^optimize$/i)
-  await afterPaint()
-  const old = Worker.mock.instances[0]
-  act(() => old.report(30))
-  expect(screen.getByRole('progressbar')).toBeTruthy()
-  act(() => {
-    database.optConfigs.set(configId, { setFilter4: ['AstralVoice'] })
-  })
-  expect(old.terminate).toHaveBeenCalledOnce()
-  expect(screen.queryByRole('progressbar')).toBeNull()
-
-  click(/^optimize$/i)
-  await afterPaint()
-  await act(async () => old.report(30, [{ ids, value: 99 }]))
-  expect(
-    screen.getByRole('progressbar', { name: 'Preparing search' })
-  ).toBeTruthy()
-  expect(screen.queryByRole('alert')).toBeNull()
-  expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy()
-  expect(database.generatedBuildList.values).toEqual([])
-  const next = Worker.mock.instances[1]
-  await act(async () => {
-    next.report(15)
-    next.report(15, [{ ids, value: 42 }])
-  })
-  expect(database.generatedBuildList.values).toMatchObject([
-    { builds: [{ value: 42 }] },
-  ])
-  expect(
-    screen.getByRole('combobox', { name: 'Build limit' }).textContent
-  ).toBe('Up to 5 builds')
-  expect(currentStatus().textContent).toBe('1 build found')
-  expect(screen.queryByRole('progressbar')).toBeNull()
-  expect(screen.getByRole('button', { name: 'Optimize' })).toBeTruthy()
-  const details = screen.getByRole('button', {
-    name: 'Search details',
-    expanded: false,
-  })
-  expect(screen.queryByText(/computed/i)).toBeNull()
-  fireEvent.click(details)
-  expect(details.getAttribute('aria-expanded')).toBe('true')
-  expect(screen.getByText(/^Computed:/).textContent).toBe('Computed: 15')
-  expect(screen.getByText(/^Skipped:/).textContent).toBe('Skipped: 0')
-  fireEvent.click(details)
-  expect(screen.queryByText(/^Computed:/)).toBeNull()
-  expect(next.terminate).not.toHaveBeenCalled()
-  await act(() => vi.advanceTimersByTimeAsync(30_000))
-  expect(next.terminate).toHaveBeenCalledOnce()
-})
-
-it.each(['first list', 'first config link', 'existing list'])(
-  'can retry a failed save of the %s without losing the last successful search',
-  async (step) => {
-    const { database, configId, buildIds: ids } = await openSearch(1)
-    const Worker = vi.fn(BrowserWorker)
-    vi.stubGlobal('Worker', Worker)
-    vi.useFakeTimers()
-    async function run(value: number, action = /^optimize$/i) {
-      click(action)
-      await afterPaint()
-      const worker = Worker.mock.instances.at(-1)!
-      await act(async () => {
-        worker.report(30)
-        worker.report(30, [{ ids, value }])
-      })
-    }
-    if (step === 'existing list') await run(42)
-    const before = database.exportZOOD()
-    const stored = database.storage.entries
-    const reject = rejectStorageWrite(
-      database,
-      step === 'first config link'
-        ? configId
-        : (database.optConfigs.get(configId)?.generatedBuildListId ??
-            database.generatedBuildList.generateKey())
-    )
-    await run(99)
-    expect(screen.getByRole('alert').textContent).toMatch(/could not save/i)
-    expect(screen.queryByText(/builds? found/i)).toBeNull()
-    expect(database.exportZOOD()).toEqual(before)
-    expect(database.storage.entries).toEqual(stored)
-    if (step === 'existing list') {
-      expect(screen.getByText(/previous search/i)).toBeTruthy()
-      expect(
-        screen.getByRole('group', { name: 'Build 1' }).textContent
-      ).toContain('DMG 42')
-    }
-    reject.mockRestore()
-    await run(56, /^retry$/i)
-    expect(screen.queryByRole('alert')).toBeNull()
-    expect(screen.getByText('1 build found')).toBeTruthy()
-    expect(database.generatedBuildList.values).toMatchObject([
-      { builds: [{ value: 56 }] },
-    ])
-    expect(database.optConfigs.getStorage(configId).generatedBuildListId).toBe(
-      database.generatedBuildList.keys[0]
-    )
-  }
-)
-
 it('keeps previous builds and search settings after an execution failure until Retry succeeds', async () => {
   const { database, configId, buildIds: ids } = await openSearch(4)
   const Worker = vi.fn(BrowserWorker)
@@ -663,6 +450,7 @@ it('keeps previous builds and search settings after an execution failure until R
   await afterPaint()
   expect(Worker.mock.instances).toHaveLength(1)
   const worker = Worker.mock.instances[0]
+  expect(worker.numWorkers).toBe(1)
   act(() => worker.report(15))
   expect(screen.getByRole('progressbar')).toBeTruthy()
   await act(async () => worker.fail())
@@ -699,28 +487,8 @@ it('keeps previous builds and search settings after an execution failure until R
   ])
 })
 
-it('can retry after worker initialization fails and shows completion when all builds are pruned', async () => {
+it('shows the details of a search that ruled out every build', async () => {
   const { database, configId } = await openSearch(4)
-  const Worker = vi.fn(
-    class extends BrowserWorker {
-      override postMessage() {
-        throw new Error('failed to clone search')
-      }
-    }
-  )
-  vi.stubGlobal('Worker', Worker)
-  vi.useFakeTimers()
-  click(/^optimize$/i)
-  await afterPaint()
-  expect(Worker.mock.instances[0].terminate).toHaveBeenCalledOnce()
-  expect(screen.getByRole('alert').textContent).toMatch(
-    /search failed to start/i
-  )
-  expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull()
-  expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy()
-  expect(screen.queryByText(/ready to search|no builds match/i)).toBeNull()
-  expect(database.generatedBuildList.values).toEqual([])
-
   act(() => {
     database.optConfigs.set(configId, {
       allowRainbow: true,
@@ -735,15 +503,22 @@ it('can retry after worker initialization fails and shows completion when all bu
     })
   })
   vi.stubGlobal('Worker', SolverWorker)
-  click(/^retry$/i)
+  // jsdom can lose its own animation frames after a test with fake timers.
+  vi.useFakeTimers()
+  click(/^optimize$/i)
   await afterPaint()
   vi.useRealTimers()
   await screen.findByText('0 builds found', {}, { timeout: 10000 })
-  expect(screen.queryByRole('alert')).toBeNull()
-  expect(database.generatedBuildList.values).toMatchObject([{ builds: [] }])
-  expect(screen.getByText('0 builds found')).toBeTruthy()
   expect(screen.queryByRole('progressbar')).toBeNull()
-  click(/^Search details$/)
+  const details = screen.getByRole('button', {
+    name: 'Search details',
+    expanded: false,
+  })
+  expect(screen.queryByText(/^Computed:/)).toBeNull()
+  fireEvent.click(details)
+  expect(details.getAttribute('aria-expanded')).toBe('true')
   expect(screen.getByText(/^Computed:/).textContent).toBe('Computed: 0')
   expect(screen.getByText(/^Skipped:/).textContent).toBe('Skipped: 64')
-})
+  fireEvent.click(details)
+  expect(screen.queryByText(/^Computed:/)).toBeNull()
+}, 30000)

@@ -3,17 +3,8 @@ import {
   useDataManagerValues,
 } from '@genshin-optimizer/common/database-ui'
 import { CardThemed } from '@genshin-optimizer/common/ui'
-import type { Progress } from '@genshin-optimizer/game-opt/solver'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
-import {
-  defaultOptConfig,
-  type FilterGroup,
-  filterFields,
-  type GeneratedBuildList,
-  getTeamFrame0,
-  type ICachedDisc,
-  type ICachedWengine,
-} from '@genshin-optimizer/zzz/db'
+import { defaultOptConfig, getTeamFrame0 } from '@genshin-optimizer/zzz/db'
 import {
   OptConfigContext,
   OptConfigProvider,
@@ -25,18 +16,15 @@ import {
   AriaAbloomStatus,
   OrdinaryLuminizeEstimate,
   OrdinaryLuminizeStatus,
+  TeamEntriesContext,
   useEquippedOptTargetValue,
   useLuminizeTargetNotices,
   useResolvedOptTarget,
   useZzzCalcContext,
 } from '@genshin-optimizer/zzz/formula-ui'
 import {
-  type BuildSolverArgs,
-  createBuildSolver,
   getEligibleEquipment,
   getEquipmentFilters,
-  type LimitCheck,
-  type SolvedBuild,
 } from '@genshin-optimizer/zzz/solver'
 import { COMMAND_BAR_BOTTOM } from '@genshin-optimizer/zzz/ui/command-bar'
 import {
@@ -57,12 +45,9 @@ import {
 } from '@mui/material'
 import {
   type ReactNode,
-  type Ref,
   type RefObject,
-  useCallback,
   useContext,
   useEffect,
-  useImperativeHandle,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -71,15 +56,11 @@ import {
 import { Trans, useTranslation } from 'react-i18next'
 import type { OptTargetHandle } from '../OptTargetRow'
 import { searchControlsId } from '../optimizeSections'
-import {
-  type StopReason,
-  useSearchSession,
-  useSearchState,
-} from '../searchSession'
+import type { SearchSnapshot } from '../search'
 import { TabContent } from '../TabContent'
+import { useSearch, useSearchState } from '../useSearch'
 import { DiscFilter } from './DiscFilter'
 import { EquipConfirmation } from './EquipBuild'
-import { EquipContext } from './EquipSession'
 import GeneratedBuildsDisplay from './GeneratedBuildsDisplay'
 import { NoMatchingBuilds, SearchRequirements } from './SearchRequirements'
 import { StatFilterCard } from './StatFilterCard'
@@ -95,7 +76,7 @@ type OptimizeProps = {
 export function Optimize(props: OptimizeProps) {
   const { key: characterKey } = useCharacterContext()!
   const { database } = useDatabaseContext()
-  const [runStatus, setRunStatus] = useState<RunStatus>('idle')
+  const running = useSearchState((state) => state.status === 'running')
   const optConfigId = useTeamSlice(
     characterKey,
     (team) =>
@@ -117,32 +98,16 @@ export function Optimize(props: OptimizeProps) {
   if (!optConfigId) return null
   return (
     <OptConfigProvider optConfigId={optConfigId}>
-      {/* Keep the worker, progress and input invalidation live during a search. */}
-      <TabContent active={props.active || runStatus === 'running'}>
+      {/* A running search has to hear about edits, also from the Setup tab. */}
+      <TabContent active={props.active || running}>
         <OptimizeWrapper
           buildsHeading={props.buildsHeading}
           targetRef={props.targetRef}
-          runStatus={runStatus}
-          setRunStatus={setRunStatus}
         />
       </TabContent>
     </OptConfigProvider>
   )
 }
-
-type SearchResult = { count: number; computed: number; skipped: number }
-type Completion = SearchResult & {
-  run: symbol
-  search: symbol
-  list: GeneratedBuildList | undefined
-}
-type RunStatus =
-  | 'idle'
-  | 'running'
-  | 'searchStartFailed'
-  | 'searchFailed'
-  | 'searchSaveFailed'
-type ReportProgress = (progress: Progress | undefined) => void
 
 const hitDims = new Set([
   'standardDmg',
@@ -154,61 +119,23 @@ const hitDims = new Set([
   'anomBuildup',
 ])
 
-const sameDisc = (old: ICachedDisc, disc: ICachedDisc) =>
-  disc.id === old.id &&
-  disc.location === old.location &&
-  disc.slotKey === old.slotKey &&
-  disc.setKey === old.setKey &&
-  disc.rarity === old.rarity &&
-  disc.level === old.level &&
-  disc.mainStatKey === old.mainStatKey &&
-  disc.substats.length === old.substats.length &&
-  disc.substats.every(
-    ({ key, upgrades }, i) =>
-      key === old.substats[i].key && upgrades === old.substats[i].upgrades
-  )
-
-const sameWengine = (old: ICachedWengine, wengine: ICachedWengine) =>
-  wengine.id === old.id &&
-  wengine.location === old.location &&
-  wengine.key === old.key &&
-  wengine.level === old.level &&
-  wengine.modification === old.modification &&
-  wengine.phase === old.phase
-
-// Inventory order breaks ties. Compare only replaced records and leave
-// lock/trash out of the search key, while filters still see the live items.
-function useSearchKey<T>(
-  items: readonly T[],
-  same: (old: T, item: T) => boolean
-) {
-  const [previous, setPrevious] = useState(items)
-  if (previous === items) return previous
-  if (
-    previous.length === items.length &&
-    items.every((item, i) => item === previous[i] || same(previous[i], item))
-  )
-    return previous
-  setPrevious(items)
-  return items
-}
-
 function OptimizeWrapper({
   buildsHeading,
   targetRef,
-  runStatus,
-  setRunStatus,
-}: Omit<OptimizeProps, 'active'> & {
-  runStatus: RunStatus
-  setRunStatus: (status: RunStatus) => void
-}) {
+}: Omit<OptimizeProps, 'active'>) {
   const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()
   const calc = useZzzCalcContext()
   const { key: characterKey } = useCharacterContext()!
   const { ref, tag: target } = useResolvedOptTarget()
-  const session = useSearchSession()
-  const requested = useSearchState((state) => state.requested)
+  const team = useContext(TeamEntriesContext)
+  const search = useSearch()
+  const status = useSearchState((state) => state.status)
+  const failure = useSearchState((state) => state.failure)
+  const results = useSearchState((state) => state.results)
+  const current = useSearchState((state) => state.current)
+  const limits = useSearchState((state) => state.limits)
+  const missingInput = useSearchState((state) => state.ready === false)
   const hitMode = useTeamSlice(
     characterKey,
     (team) => getTeamFrame0(team).critMode
@@ -217,21 +144,17 @@ function OptimizeWrapper({
   const perfectPitch =
     ref?.sheet === 'Aria' && ref.name === 'perfectPitchAbloomDmg'
   const [numWorkers, setNumWorkers] = useState(defaultWorkerCount)
-  const reportProgress = useRef<ReportProgress>(null)
   const discFilters = useRef<HTMLButtonElement>(null)
   const wengineFilters = useRef<HTMLButtonElement>(null)
   const { optConfig, optConfigId } = useContext(OptConfigContext)
   const discs = useDataManagerValues(database.discs)
-  const discSearchKey = useSearchKey(discs, sameDisc)
   const wengines = useDataManagerValues(database.wengines)
-  const wengineSearchKey = useSearchKey(wengines, sameWengine)
-  // Validation clones arrays on every config edit. Set rules and stat limits
-  // don't change which pieces are available, or their counts in the modals.
-  const { generatedBuildListId, ...filters } = optConfig
   const generatedBuildList = useDataManagerBase(
     database.generatedBuildList,
-    generatedBuildListId ?? ''
+    optConfig.generatedBuildListId ?? ''
   )
+  // Validation clones arrays on every config edit. Set rules and stat limits
+  // don't change which pieces are available, or their counts in the modals.
   const equipmentFilters = useFilterValue(getEquipmentFilters(optConfig))
   const { discsBySlot, wengines: filteredWengines } = useMemo(
     () => getEligibleEquipment(characterKey, equipmentFilters, discs, wengines),
@@ -244,235 +167,34 @@ function OptimizeWrapper({
   // warn: other gear can raise the rest, such as RES Ignore on an immune enemy.
   const equippedValue = useEquippedOptTargetValue()
   const zeroTarget = !!ref && hitDims.has(ref.dim) && equippedValue === 0
-  const missingInput =
-    !target || !calc || !filteredWengines.length || !!missingSlots.length
 
-  const optimizing = runStatus === 'running'
-  const failure = runStatus === 'idle' || optimizing ? undefined : runStatus
-
-  const [solver] = useState(createBuildSolver)
-  const currentRun = useRef<symbol | null>(null)
-  const checkingLimits = useRef(false)
-  const cancelRun = useCallback(() => {
-    currentRun.current = null
-    solver.cancel()
-  }, [solver])
-  useLayoutEffect(() => cancelRun, [cancelRun])
-
-  // Saving the first result assigns a list ID and revalidates the filters.
-  // Only edits to search inputs should make the result out of date.
-  const search = useMemo(
-    () => Symbol(),
-    [
-      calc,
+  // Before paint, so an edit never shows a search or results it has outdated.
+  useLayoutEffect(() => {
+    search.setInputs({
+      hitMode,
       target,
-      characterKey,
       optConfigId,
-      discSearchKey,
-      wengineSearchKey,
-      JSON.stringify(filters),
-    ]
-  )
-  const [completion, setCompletion] = useState<Completion>()
-  // Equipping a result, or undoing that, only moves this agent's own pieces.
-  // Every score still holds then, so keep the results instead of ageing them.
-  const { last } = useContext(EquipContext)!
-  const [seen, setSeen] = useState({ search, last })
-  if (seen.search !== search || seen.last !== last) {
-    setSeen({ search, last })
-    const moved = last ?? seen.last
-    if (
-      seen.last !== last &&
-      completion?.search === seen.search &&
-      completion.list === generatedBuildList &&
-      moved?.change.before.every(({ incoming }) => !incoming.location)
-    )
-      setCompletion({ ...completion, search })
-  }
-  const [limitChecks, setLimitChecks] = useState<{
-    search: symbol
-    result: LimitCheck[] | 'checking' | undefined
-  }>()
-
-  const filterKey = (group: FilterGroup) =>
-    JSON.stringify(filterFields(group).map((field) => optConfig[field]))
-  // Named in the order of what to blame, when one edit changes several.
-  const inputs: Record<StopReason, unknown> = {
-    hitMode,
-    target,
-    statLimits: filterKey('statLimit'),
-    wengineFilters: filterKey('wengine'),
-    discFilters: filterKey('disc'),
-    buildLimit: filterKey('buildLimit'),
-    workers: numWorkers,
-    setup: calc,
-    inventory: discSearchKey,
-  }
-  const latestInputs = useRef(inputs)
-  const runInputs = useRef(inputs)
-
-  const onOptimize = useCallback(async () => {
-    if (!calc || !target || missingInput) return
-    // Rich sheet titles can depend on the squad. Snapshot the translated
-    // name and hit before yielding, while they still describe this run.
-    const targetLabel = targetRef.current?.getLabel()
-    if (currentRun.current) cancelRun()
-    // Take ownership before yielding for paint, while there is no solver yet.
-    const run = Symbol()
-    currentRun.current = run
-    reportProgress.current?.(undefined)
-    runInputs.current = latestInputs.current
-    session.set({ stopped: undefined, found: undefined })
-    setCompletion(undefined)
-    setLimitChecks(undefined)
-    setRunStatus('running')
-    let progress: Progress | undefined
-    let builds: SolvedBuild[]
-    const args: BuildSolverArgs = {
-      characterKey,
-      calc,
-      target,
-      statFilters: optConfig.statFilters,
-      setFilter2: optConfig.setFilter2,
-      setFilter4: optConfig.setFilter4,
-      allowRainbow: optConfig.allowRainbow,
+      filters: optConfig,
+      team,
       wengines: filteredWengines,
       discsBySlot,
       numWorkers,
-      numOfBuilds: optConfig.maxBuildsToShow,
-    }
-    try {
-      await new Promise<void>((resolve) => {
-        requestAnimationFrame(() => setTimeout(resolve, 0))
-      })
-      if (currentRun.current !== run) return
-      builds = await solver.findBuilds(args, (update) => {
-        if (currentRun.current !== run) return
-        progress = update
-        reportProgress.current?.(update)
-        session.set({ percent: progressPercent(update) })
-      })
-      if (currentRun.current !== run) return
-    } catch {
-      if (currentRun.current === run) {
-        currentRun.current = null
-        setRunStatus(progress ? 'searchFailed' : 'searchStartFailed')
-      }
-      return
-    }
-    currentRun.current = null
-    try {
-      const saved = database.optConfigs.newOrSetGeneratedBuildList(
-        optConfigId,
-        {
-          builds,
-          buildDate: Date.now(),
-          target: ref,
-          targetLabel,
-        }
-      )
-      if (!saved) {
-        setRunStatus('searchSaveFailed')
-        return
-      }
-      setCompletion({
-        run,
-        search,
-        list: database.generatedBuildList.get(
-          database.optConfigs.get(optConfigId)?.generatedBuildListId
-        ),
-        count: builds.length,
-        computed: progress?.computed ?? 0,
-        skipped: progress?.skipped ?? 0,
-      })
-      setRunStatus('idle')
-      session.set({ found: builds.length })
-    } catch {
-      setRunStatus('searchSaveFailed')
-      return
-    }
-    if (builds.length || optConfig.statFilters.every((s) => s.disabled)) return
-    setLimitChecks({ search, result: 'checking' })
-    checkingLimits.current = true
-    // An edit or a new search ends this early. Nobody needs the answer then.
-    const result = await solver.checkLimits(args).catch(() => undefined)
-    checkingLimits.current = false
-    setLimitChecks((checks) =>
-      checks?.search === search ? { search, result } : checks
-    )
-  }, [
-    calc,
-    target,
-    ref,
-    targetRef,
-    missingInput,
-    cancelRun,
-    solver,
-    characterKey,
-    optConfig,
-    filteredWengines,
-    discsBySlot,
-    numWorkers,
-    database,
-    optConfigId,
-    search,
-    session,
-    setRunStatus,
-  ])
-
-  const onCancel = useCallback(() => {
-    cancelRun()
-    setRunStatus('idle')
-    reportProgress.current?.(undefined)
-  }, [cancelRun, setRunStatus])
-
-  useLayoutEffect(() => {
-    latestInputs.current = inputs
+      calc,
+      targetRef: ref,
+      targetLabel: () => targetRef.current?.getLabel(),
+    })
   })
-  useLayoutEffect(() => {
-    if (!currentRun.current) {
-      if (checkingLimits.current) solver.cancel()
-      return
-    }
-    const started = runInputs.current
-    const reasons = Object.keys(started) as StopReason[]
-    onCancel()
-    session.set({
-      stopped:
-        reasons.find((key) => started[key] !== latestInputs.current[key]) ??
-        'inventory',
-    })
-  }, [search, numWorkers, database, onCancel, solver, session])
-
-  useLayoutEffect(() => {
-    session.onCancel = onCancel
-    session.set({
-      status: optimizing ? 'running' : failure ? 'failed' : 'idle',
-      ready: !missingInput,
-      ...(!optimizing && { percent: undefined }),
-    })
-  }, [session, onCancel, optimizing, failure, missingInput])
-  useLayoutEffect(
-    () => () => {
-      session.onCancel = undefined
-      session.set({ status: 'idle', percent: undefined, ready: undefined })
-    },
-    [session]
-  )
-  useEffect(() => {
-    if (!requested) return
-    session.set({ requested: false })
-    if (!optimizing) onOptimize()
-  }, [requested, session, optimizing, onOptimize])
+  // Hidden behind the Setup tab, this no longer hears about edits.
+  useLayoutEffect(() => () => search.setInputs(undefined), [search])
 
   // Phones put the results below the filters, out of sight.
   const summary = useRef<HTMLDivElement>(null)
-  const shown = useRef(completion?.run)
+  const shown = useRef(results)
   useEffect(() => {
-    if (!completion || shown.current === completion.run) return
+    if (!results || shown.current === results) return
     const box = summary.current?.getBoundingClientRect()
     if (!box?.height) return // hidden behind the Setup tab
-    shown.current = completion.run
+    shown.current = results
     if (box.top >= 0 && box.bottom + 80 <= window.innerHeight) return
     summary.current?.scrollIntoView({
       block: 'start',
@@ -480,11 +202,8 @@ function OptimizeWrapper({
         ? 'auto'
         : 'smooth',
     })
-  }, [completion])
+  }, [results])
 
-  // An import can replace a list under the same ID without editing filters.
-  const current =
-    completion?.search === search && completion.list === generatedBuildList
   return (
     <>
       <CardThemed
@@ -558,18 +277,18 @@ function OptimizeWrapper({
                 optConfigId={optConfigId}
               />
             </Box>
-            <ProgressIndicator ref={reportProgress} visible={optimizing} />
+            <ProgressIndicator />
           </Stack>
         </CardContent>
       </CardThemed>
       {buildsHeading}
       <EquipConfirmation list={generatedBuildList} />
-      {current && (
+      {current && results && (
         <Box
           ref={summary}
           sx={{ scrollMarginTop: `calc(${COMMAND_BAR_BOTTOM} + 8px)` }}
         >
-          <SearchSummary {...completion} />
+          <SearchSummary {...results} />
         </Box>
       )}
       {(!ref || target) &&
@@ -578,16 +297,11 @@ function OptimizeWrapper({
             current={current}
             generatedBuildList={generatedBuildList}
           />
-        ) : current && !completion.count ? (
-          <NoMatchingBuilds
-            discFilters={discFilters}
-            limits={
-              limitChecks?.search === search ? limitChecks.result : undefined
-            }
-          />
+        ) : current ? (
+          <NoMatchingBuilds discFilters={discFilters} limits={limits} />
         ) : (
-          runStatus === 'idle' &&
-          !current && (
+          status !== 'running' &&
+          !failure && (
             <Typography aria-live="polite">
               {t(missingInput ? 'beforeSearch' : 'readyToSearch')}
             </Typography>
@@ -597,7 +311,11 @@ function OptimizeWrapper({
   )
 }
 
-function SearchSummary({ count, computed, skipped }: SearchResult) {
+function SearchSummary({
+  count,
+  computed,
+  skipped,
+}: NonNullable<SearchSnapshot['results']>) {
   const { t } = useTranslation('page_optimize')
   const [expanded, setExpanded] = useState(false)
   return (
@@ -644,22 +362,12 @@ function SearchSummary({ count, computed, skipped }: SearchResult) {
   )
 }
 
-function progressPercent({ computed, skipped, total }: Progress) {
-  // Rounding down keeps 100% for a finished search
-  return total ? Math.floor(((computed + skipped) / total) * 100) : undefined
-}
-
-function ProgressIndicator({
-  ref,
-  visible,
-}: {
-  ref: Ref<ReportProgress>
-  visible: boolean
-}) {
-  const [progress, setProgress] = useState<Progress>()
-  useImperativeHandle(ref, () => setProgress, [])
+/** Apart from the panel, as progress must not render the filters again. */
+function ProgressIndicator() {
+  const running = useSearchState((state) => state.status === 'running')
+  const progress = useSearchState((state) => state.progress)
   const { t } = useTranslation('page_optimize')
-  if (!visible) return null
+  if (!running) return null
   const processed = progress ? progress.computed + progress.skipped : 0
   return (
     <Stack spacing={0.5} sx={{ fontVariantNumeric: 'tabular-nums' }}>
