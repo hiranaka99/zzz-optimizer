@@ -23,6 +23,7 @@ const fireTeammate = { Sunbringer: 1, Soldier11: 1.1 }
 // HakushinData character/1601.json: Genesis Flare "triggers a special Burn
 // effect that deals an instance of Fire DMG". BuffTemplateTb gives that hit
 // 500% (rows 1002 and 1012) and each Burn tick 50% (rows 2 and 12).
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1601.json#L13
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/BuffTemplateTb.json#L595-L631
 it('gives Sunbringer’s Fire Anomaly ten times the DMG of an ordinary Burn tick', () => {
   const hit = (key: FireAgent, stats: SquadMember['stats'] = []) =>

@@ -596,8 +596,10 @@ function targetAttribute(anomaly: ConsumedAnomaly): DisorderAttribute {
 /** The Vortex DMG Multiplier of the consumed Anomaly, plus Windbite's */
 function vortexMult(anomaly: ConsumedAnomaly) {
   const windbite = hitDmgPart('windbite', vortexAddition)
-  // Rows 1002 and 1012 above share Burn's 900% base (JLINBNFFPIM), but gain 0
-  // per half second left (PJGAMAGBAFF) where Burn gains 50%.
+  // Rows 1002 and 1012 above share Burn's 900% base (90000), but gain 0 per
+  // half second left where Burn's rows gain 50% (5000).
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/BuffTemplateTb.json#L40-L76
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/BuffTemplateTb.json#L336-L372
   if (anomaly === 'genesisFlare')
     return untimedDisorderMult(vortexMultipliers.fire, windbite)
   return timedDisorderMult(

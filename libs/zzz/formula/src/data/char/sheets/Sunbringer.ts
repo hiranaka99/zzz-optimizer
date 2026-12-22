@@ -290,7 +290,7 @@ const sheet = register(
   // "all Armorer Agents in the squad enter the All Wishes United state". The game
   // checks the specialty of each squad member, not only of Sunbringer:
   // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1601.json#L2722
-  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Sunbringer_MathSkill.json#L249-L276
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Sunbringer_MathSkill.json#L233-L276
   registerBuff(
     'ability_laceration_dmg_',
     teamBuff.combat.laceration_dmg_.add(
