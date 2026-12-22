@@ -1,3 +1,4 @@
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { initialCharacterData } from '@genshin-optimizer/zzz/db'
 import {
   charTagMapNodeEntries,
@@ -17,8 +18,8 @@ import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
 
 const key = 'StarlightBilly'
 
-export function setupStarlightBillySheet() {
-  setupVelinaSheet([key])
+export function setupStarlightBillySheet(teammates: CharacterKey[] = []) {
+  setupVelinaSheet([key, ...teammates])
   beforeAll(() => {
     i18n.addResourceBundle('en', 'char_StarlightBilly_gen', generated)
     i18n.addResourceBundle('en', 'char_StarlightBilly', english)
@@ -29,15 +30,16 @@ export function setupStarlightBillySheet() {
 export function starlightBillySheet({
   core = 0,
   mindscape = 0,
+  teammates = [],
   conds = {},
 }: {
   core?: number
   mindscape?: number
+  teammates?: CharacterKey[]
   conds?: Record<string, number>
 } = {}) {
-  const calc = zzzCalculatorWithEntries([
-    ...teamData([key]),
-    ...withMember(
+  const member = (key: CharacterKey, core = 0, mindscape = 0) =>
+    withMember(
       key,
       ...charTagMapNodeEntries({
         ...initialCharacterData(key),
@@ -46,7 +48,11 @@ export function starlightBillySheet({
         core,
         mindscape,
       })
-    ),
+    )
+  const calc = zzzCalculatorWithEntries([
+    ...teamData([key, ...teammates]),
+    ...member(key, core, mindscape),
+    ...teammates.flatMap((teammate) => member(teammate)),
     own.common.critMode.add('nonCrit'),
     enemy.common.unstun_.add(1),
     ...Object.entries(conds).map(([name, value]) =>

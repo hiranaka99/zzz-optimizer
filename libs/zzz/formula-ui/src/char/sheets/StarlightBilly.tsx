@@ -22,6 +22,23 @@ const core: Document[] = [
   },
 ]
 
+// --- Additional Ability ---
+const ability: Document[] = [
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('starlight', { duration: dm.ability.starlight_duration }),
+      metadata: cond.starlight,
+      fields: [
+        buffField('ability_chain_dmg_'),
+        buffField('ability_ult_dmg_'),
+        buffField('ability_exSpecial_dmg_'),
+        buffField('ability_fullThrottle_dmg_'),
+      ],
+    },
+  },
+]
+
 // --- Mindscapes ---
 const m1: Document[] = [
   {
@@ -30,6 +47,20 @@ const m1: Document[] = [
       label: ch('m1Cond', { duration: dm.m1.duration }),
       metadata: cond.exSpecialHit,
       fields: [fieldForBuff(StarlightBilly.buffs.m1_physical_resIgn_)],
+    },
+  },
+]
+const m2: Document[] = [
+  {
+    type: 'fields',
+    fields: [buffField('m2_dmg_')],
+  },
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('turbocharged'),
+      metadata: cond.turbocharged,
+      fields: [buffField('m2_turbocharged_crit_dmg_')],
     },
   },
 ]
@@ -44,6 +75,6 @@ const m4: Document[] = [
   },
 ]
 
-const sheet = createBaseSheet(key, dm, { core, m1, m4 })
+const sheet = createBaseSheet(key, dm, { core, ability, m1, m2, m4 })
 
 export default sheet

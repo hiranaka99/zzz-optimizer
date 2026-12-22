@@ -14,4 +14,13 @@ export const conditionals = {
     min: 0,
     max: 2,
   },
+  starlight: {
+    sheet: 'StarlightBilly',
+    name: 'starlight',
+    type: 'num',
+    int_only: true,
+    min: 0,
+    max: 2,
+  },
+  turbocharged: { sheet: 'StarlightBilly', name: 'turbocharged', type: 'bool' },
 } as const

@@ -51,7 +51,7 @@ it('hides the Mindscape 4 stacks below Mindscape 4, even with a saved value', ()
 
 it('warns only about the parts of the kit that are still missing', () => {
   expect(incompleteCharSheets.StarlightBilly).toEqual({
-    note: 'The Additional Ability and the effects of Mindscapes 2 and 6 are not modelled yet.',
+    note: 'The effects of Mindscape 6 are not modelled yet.',
     issues: [61],
   })
 })

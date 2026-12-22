@@ -1,7 +1,15 @@
 {
   "driveSuppression": "Used <strong>Special Attack: Drive Suppression</strong> in the last {{duration}}s",
   "core_crit_dmg_": "CRIT DMG increase",
+  "starlight": "Starlight stacks from hitting an enemy with <strong>EX Special Attack: Cool Wheelie</strong>, the 4th hit of <strong>Basic Attack: Knight's Technique</strong>, a <strong>Chain Attack</strong> or an <strong>Ultimate</strong> ({{duration}}s)",
+  "ability_chain_dmg_": "Chain Attack DMG increase",
+  "ability_ult_dmg_": "Ultimate DMG increase",
+  "ability_exSpecial_dmg_": "EX Special Attack DMG increase",
+  "ability_fullThrottle_dmg_": "Full-Throttle Starlight DMG increase",
   "m1Cond": "Hit an enemy with an <strong>EX Special Attack</strong> in the last {{duration}}s",
+  "m2_dmg_": "Full-Throttle Starlight, Cool Wheelie and Ultimate DMG increase",
+  "turbocharged": "<strong>EX Special Attack: Cool Wheelie</strong> consumed <strong>Turbocharged</strong>",
+  "m2_turbocharged_crit_dmg_": "Turbocharged Cool Wheelie CRIT DMG increase",
   "m4Stacks": "Mindscape 4 stacks from using <strong>Special Attack: Drive Suppression</strong> ({{duration}}s, refreshed by each use)",
   "m4_crit_dmg_": "Mindscape 4 CRIT DMG increase"
 }
