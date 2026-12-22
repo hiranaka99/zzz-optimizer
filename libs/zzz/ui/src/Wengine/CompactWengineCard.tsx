@@ -15,12 +15,11 @@ import {
   getWengineStat,
   getWengineStats,
 } from '@genshin-optimizer/zzz/stats/wengine'
-import { StatIcon } from '@genshin-optimizer/zzz/svgicons/stat'
 import { Box, CardActionArea, Skeleton, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
 import { Suspense, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ZCard } from '../Components'
+import { NamedStatIcon, WideStatName, ZCard } from '../Components'
 import { statHighlightSx, statOverlaySx } from '../context'
 import { WengineTooltip } from '../GameTooltip'
 import { COMPACT_CARD_HEIGHT_PX, EmptyCompactCard } from '../util'
@@ -114,6 +113,9 @@ export function CompactWengineCard({
               <Box
                 sx={{
                   ml: '10px',
+                  flexGrow: 1,
+                  minWidth: 0,
+                  containerType: 'inline-size',
                   py: 0.5,
                   display: 'flex',
                   flexDirection: 'column',
@@ -141,8 +143,9 @@ export function CompactWengineCard({
                     },
                   }}
                 >
-                  <StatIcon statKey={mainStatKey} />
+                  <NamedStatIcon statKey={mainStatKey} />
                   <span>{wengineStats[mainStatKey].toFixed()}</span>
+                  <WideStatName statKey={mainStatKey} />
                 </Typography>
                 <Typography
                   data-stat={substatKey}
@@ -164,13 +167,14 @@ export function CompactWengineCard({
                     },
                   }}
                 >
-                  <StatIcon statKey={substatKey} />
+                  <NamedStatIcon statKey={substatKey} />
                   <span>
                     {toPercent(wengineStats[substatKey], substatKey).toFixed(
                       statKeyToFixed(substatKey)
                     )}
                     {getUnitStr(substatKey)}
                   </span>
+                  <WideStatName statKey={substatKey} />
                 </Typography>
               </Box>
             </Box>

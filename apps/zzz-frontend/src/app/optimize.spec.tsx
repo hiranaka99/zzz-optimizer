@@ -16,6 +16,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import {
+  currentStatus,
   openBuildsTab,
   renderOptimize,
   setupAnby,
@@ -311,9 +312,7 @@ it('ranks both sheet scores for Jane selected in Optimize and hides them when sh
   act(() => {
     reopened.chars.set('Jane', { level: 50 })
   })
-  expect(screen.getByRole('status').textContent).toMatch(
-    /Jane.*different levels/
-  )
+  expect(currentStatus().textContent).toMatch(/Jane.*different levels/)
   // The hidden Setup sheet holds its last visible values until reactivated.
   expect(screen.queryByRole('note')).toBeNull()
   fireEvent.click(screen.getByRole('tab', { name: 'Setup' }))
@@ -325,9 +324,7 @@ it('ranks both sheet scores for Jane selected in Optimize and hides them when sh
   })
   expect(screen.getByText(/Build 1:/)).toBeTruthy()
   act(() => reopened.teams.setTeammate('Remielle', null, 1))
-  expect(screen.getByRole('status').textContent).toMatch(
-    /Jane.*no longer in the squad/
-  )
+  expect(currentStatus().textContent).toMatch(/Jane.*no longer in the squad/)
   expect(optimize().disabled).toBe(true)
   expect(screen.queryByText(/Build [12]:/)).toBeNull()
   const replace = screen.getByRole('combobox', {
@@ -341,7 +338,9 @@ it('ranks both sheet scores for Jane selected in Optimize and hides them when sh
     screen.getByRole('button', { name: /Target Electric · Luminize/ })
   ).toBeTruthy()
   const restored = screen.getByRole('group', { name: 'Build 1' })
-  expect(restored.textContent).toContain(`Physical · ${label}`)
+  expect(screen.getByText(/previous search/i).textContent).toContain(
+    `Physical · ${label}`
+  )
   expect(restored.textContent).not.toMatch(/Electric|vs equipped/)
   expect(optimize().disabled).toBe(false)
 }, 30000)
@@ -388,7 +387,7 @@ it('keeps mixed ordinary hits in Optimize across reload and blocks the cast when
   expect(screen.getByRole('button', { name: mixed })).toBeTruthy()
   expect(within(screen.getByText(/Build 2:/)).getByText(score)).toBeTruthy()
   act(() => reopened.teams.setTeammate('Remielle', null, 0))
-  const warning = screen.getByRole('status')
+  const warning = currentStatus()
   expect(warning.textContent).toMatch(
     /Voidflare 2.*Yanagi.*no longer in the squad/
   )
@@ -428,9 +427,8 @@ it('hides saved scores while a Luminize target is unavailable and restores the p
   expect(await screen.findByText(/Build 1:/)).toBeTruthy()
   expect(screen.getByText(/previous search/i)).toBeTruthy()
   const row = screen.getByRole('group', { name: 'Build 1' })
-  expect(row.textContent).toMatch(
-    /Previous.*Unknown metric 12345.*Unknown target/
-  )
+  expect(row.textContent).toContain('Unknown metric 12345')
+  expect(screen.getByText(/previous search: Unknown target/)).toBeTruthy()
   expect(row.textContent).not.toMatch(/Luminize|DMG|vs equipped/)
 }, 30000)
 
@@ -453,9 +451,12 @@ it('keeps saved scores but rejects invalid historical targets and run times on r
   expect(reopened.generatedBuildList.get(id)?.target).toBeUndefined()
   expect(reopened.generatedBuildList.get(id)?.targetLabel).toBeUndefined()
   const row = screen.getByRole('group', { name: 'Build 1' })
-  expect(row.textContent).toMatch(
-    /Unknown metric 42.*Unknown target.*Unknown run time/
-  )
+  expect(row.textContent).toContain('Unknown metric 42')
+  expect(
+    screen.getByText(
+      /previous search: Unknown target · Unknown metric · Unknown run time/
+    )
+  ).toBeTruthy()
   expect(row.textContent).not.toMatch(
     /Turbo Volt|DMG|Unverified hit|vs equipped/
   )
@@ -912,7 +913,7 @@ function trackCards(renderCard: () => void): typeof theme {
   }
 }
 
-it.each(['Disc filters', 'W-Engine filters'])(
+it.each(['Disc filters and conditionals', 'W-Engine filters and conditionals'])(
   'moves focus into %s and restores it on Close and Escape',
   async (name) => {
     await openOptimize({ optWengine: true })
@@ -937,7 +938,9 @@ it.each(['Disc filters', 'W-Engine filters'])(
 
 it('distinguishes main stats by slot and keeps disc choices after dismissal', async () => {
   await openOptimize()
-  const opener = screen.getByRole('button', { name: 'Disc filters' })
+  const opener = screen.getByRole('button', {
+    name: 'Disc filters and conditionals',
+  })
   expect(screen.getByText('Disc 6').textContent).toBe('Disc 6 0')
   fireEvent.click(opener)
   for (const name of ['Minimum disc level', 'Maximum disc level']) {
@@ -947,9 +950,18 @@ it('distinguishes main stats by slot and keeps disc choices after dismissal', as
   const choice = (name: string, pressed: boolean) =>
     screen.getByRole('button', { name, pressed })
   expect(choice('Slot 4 main stat HP%', true)).toBeTruthy()
-  fireEvent.click(choice('Slot 4 main stat ATK%', true))
+  fireEvent.click(choice('Slot 4 main stat HP%', true))
   expect(choice('Slot 4 main stat HP%', false)).toBeTruthy()
+  expect(choice('Slot 4 main stat ATK%', true)).toBeTruthy()
   expect(choice('Slot 5 main stat HP%', true)).toBeTruthy()
+  const slot4 = within(screen.getByRole('group', { name: 'Slot 4 main stat' }))
+  const allowed = () =>
+    slot4.getAllByRole('button', { pressed: true }).map((b) => b.textContent)
+  fireEvent.click(slot4.getByRole('button', { name: 'All' }))
+  expect(allowed()).toHaveLength(6)
+  fireEvent.click(slot4.getByRole('button', { name: 'Only…' }))
+  fireEvent.click(screen.getByRole('menuitem', { name: 'ATK%' }))
+  expect(allowed()).toEqual([expect.stringContaining('ATK%')])
   fireEvent.click(choice('Use equipped discs', false))
   fireEvent.click(choice('Allow rainbow builds', false))
   fireEvent.click(screen.getByRole('button', { name: 'Close' }))
@@ -970,14 +982,13 @@ it('enables W-Engine filters with optimization and preserves the selected option
     name: 'Optimize W-Engine',
     pressed: false,
   })
-  const opener = screen.getByRole<HTMLButtonElement>('button', {
-    name: 'W-Engine filters',
-  })
-  expect(opener.disabled).toBe(true)
+  const opener = () =>
+    screen.queryByRole('button', { name: 'W-Engine filters and conditionals' })
+  expect(opener()).toBeNull()
+  expect(screen.getByText(/uses the equipped W-Engine/i)).toBeTruthy()
   fireEvent.click(optimize)
   expect(optimize.getAttribute('aria-pressed')).toBe('true')
-  expect(opener.disabled).toBe(false)
-  fireEvent.click(opener)
+  fireEvent.click(opener()!)
   const equipped = await screen.findByRole(
     'button',
     { name: 'Use equipped W-Engines', pressed: false },
@@ -1003,9 +1014,9 @@ it('enables W-Engine filters with optimization and preserves the selected option
   )
   fireEvent.click(screen.getByRole('button', { name: 'Close' }))
   fireEvent.click(optimize)
-  expect(opener.disabled).toBe(true)
+  expect(opener()).toBeNull()
   fireEvent.click(optimize)
-  fireEvent.click(opener)
+  fireEvent.click(opener()!)
   expect(
     await screen.findByRole('button', {
       name: 'Use equipped W-Engines',
@@ -1031,7 +1042,11 @@ it('shows owned and conditional-active W-Engines until all sheets are requested'
     1
   )
   await renderOptimize(database)
-  fireEvent.click(screen.getByRole('button', { name: 'W-Engine filters' }))
+  fireEvent.click(
+    screen.getByRole('button', {
+      name: /^W-Engine filters and conditionals.*1/,
+    })
+  )
   const modal = within(await screen.findByRole('dialog'))
   await modal.findByText('Demara Battery Mark II', {}, { timeout: 20000 })
   expect(modal.getByText('Steam Oven')).toBeTruthy()
@@ -1052,7 +1067,9 @@ it('keeps W-Engine cards stable when eligibility is unchanged and updates counts
     trackCards(renderCard)
   )
   renderCard.mockClear()
-  fireEvent.click(screen.getByRole('button', { name: 'W-Engine filters' }))
+  fireEvent.click(
+    screen.getByRole('button', { name: 'W-Engine filters and conditionals' })
+  )
   await screen.findByText('Demara Battery Mark II', {}, { timeout: 20000 })
   expect(renderCard).toHaveBeenCalled()
   renderCard.mockClear()
@@ -1072,7 +1089,9 @@ it('keeps W-Engine cards stable when eligibility is unchanged and updates counts
 
 async function openDiscFilters() {
   await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Disc filters' }))
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Disc filters and conditionals' })
+    )
   })
 }
 
@@ -1155,7 +1174,7 @@ it('allows alternative disc sets and clears choices independently', async () => 
 it('lists every missing input for an empty inventory and opens the target picker', async () => {
   const { database } = setupAnby({})
   await renderOptimize(database)
-  const requirements = within(screen.getByRole('status'))
+  const requirements = within(currentStatus())
   expect(requirements.getByText(/select an optimization target/i)).toBeTruthy()
   expect(requirements.getByText(/no W-Engines in your inventory/i)).toBeTruthy()
   expect(
@@ -1195,7 +1214,7 @@ it('distinguishes missing gear from excluded gear and opens the relevant filters
       database.discs.values.find((disc) => disc.slotKey === '2')!.id
     )
   })
-  const requirements = within(screen.getByRole('status'))
+  const requirements = within(currentStatus())
   expect(
     requirements.getByText(/no Drive Disc in your inventory for slot 2/i)
   ).toBeTruthy()
@@ -1210,7 +1229,9 @@ it('distinguishes missing gear from excluded gear and opens the relevant filters
     requirements.getByRole('button', { name: 'Adjust W-Engine filters' })
   )
   const dialog = within(
-    await screen.findByRole('dialog', { name: 'W-Engine filters' })
+    await screen.findByRole('dialog', {
+      name: 'W-Engine filters and conditionals',
+    })
   )
   fireEvent.click(dialog.getByRole('button', { name: /close/i }))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
@@ -1296,9 +1317,7 @@ it('explains each missing input and enables Optimize when the last slot is fille
   expect(screen.getByRole('button', { name: 'Edit equipment' })).toBeTruthy()
   expect(screen.getByText(/complete the requirements above/i)).toBeTruthy()
   expect(screen.queryByText(/ready to search/i)).toBeNull()
-  expect(screen.getByRole('status').textContent).toMatch(
-    /select an optimization target/i
-  )
+  expect(currentStatus().textContent).toMatch(/select an optimization target/i)
   act(() => targetTurboVolt(database))
   expect(screen.getByText(/equip a W-Engine/i)).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Optimize W-Engine' }))
@@ -1371,7 +1390,10 @@ it('saves a DMG Bonus stat limit and toggles and removes it independently of ATK
   await select('DMG Bonus attribute: No attribute', 'Electric', 'No attribute')
   expect(button('DMG Bonus attribute: Electric')).toBe(attributePicker)
   await select('Electric DMG Bonus value type: Final', 'Combat', 'Final')
-  fireEvent.click(button('Minimum Electric DMG Bonus'))
+  const bound = within(
+    screen.getAllByRole('group', { name: /Electric DMG Bonus/ })[0]
+  )
+  fireEvent.click(bound.getByRole('button', { name: 'Max', pressed: false }))
   const bonus = () =>
     screen.getByRole<HTMLInputElement>('textbox', {
       name: 'Maximum Electric DMG Bonus%',
@@ -1491,9 +1513,9 @@ it('distinguishes defaults and removes active equipment rules independently', as
   expect(screen.getByText('W-Engine levels · 20–60')).toBeTruthy()
   await remove('W-Engine levels · 20–60')
   expect(screen.queryByText(/W-Engine levels ·/)).toBeNull()
-  expect(screen.getByRole('button', { name: 'W-Engine filters' })).toBe(
-    document.activeElement
-  )
+  expect(
+    screen.getByRole('button', { name: 'W-Engine filters and conditionals' })
+  ).toBe(document.activeElement)
   expect(screen.getByText('Disc levels · 15')).toBeTruthy()
   await remove('Disc levels · 15')
   expect(screen.queryByRole('group', { name: 'Disc defaults' })).toBeNull()
@@ -1525,7 +1547,16 @@ it('keeps focus when committing a stat limit and distinguishes empty, current an
   ).toBeTruthy()
   expect(screen.getByText('0 builds found')).toBeTruthy()
   expect(screen.queryByRole('progressbar')).toBeNull()
-  expect(screen.getByText(/widen or remove a stat limit/i)).toBeTruthy()
+  // It names the limit that no build can reach, and how close they come.
+  expect((await screen.findByText(/best build reaches/i)).textContent).toMatch(
+    /ATK of at least 999999: the best build reaches \d+/
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Disable the ATK limit' }))
+  expect(
+    screen
+      .getByRole('button', { name: 'Enable ATK limit' })
+      .getAttribute('aria-pressed')
+  ).toBe('false')
   fireEvent.click(screen.getByRole('button', { name: 'Delete ATK limit' }))
   expect(screen.queryByRole('textbox', { name: 'Minimum ATK' })).toBeNull()
   start()

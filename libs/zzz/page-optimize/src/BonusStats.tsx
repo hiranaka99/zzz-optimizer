@@ -42,7 +42,7 @@ import {
   Stack,
   Typography,
 } from '@mui/material'
-import { useCallback } from 'react'
+import { useCallback, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AfterShockToggleButton } from './AfterShockToggleButton'
 import { DmgTypeDropdown } from './DmgTypeDropdown'
@@ -127,7 +127,10 @@ function InitialStatDropdown({
 }) {
   return (
     <DropdownButton
-      title={(tag && <TagDisplay tag={tag} />) ?? 'Add Bonus Stat'}
+      variant="outlined"
+      color="inherit"
+      sx={{ alignSelf: 'flex-start', minHeight: { xs: 44, sm: 36 } }}
+      title={(tag && <TagDisplay tag={tag} />) ?? 'Add bonus stat'}
     >
       {bonusStatKeys.map((statKey) => (
         <MenuItem key={statKey} onClick={() => onSelect(statKey)}>
@@ -155,6 +158,8 @@ function BonusStatDisplay({
   onDelete: () => void
   toggleDisabled: () => void
 }) {
+  const { t } = useTranslation('page_optimize')
+  const titleId = useId()
   const isPercent = tag.q?.endsWith('_')
   return (
     <CardThemed bgt="light" sx={{ opacity: disabled ? 0.4 : undefined }}>
@@ -167,10 +172,16 @@ function BonusStatDisplay({
           flexWrap: 'wrap',
         }}
       >
-        <IconButton onClick={toggleDisabled}>
+        <IconButton
+          id={`${titleId}-enable`}
+          aria-label={t('enable')}
+          aria-labelledby={`${titleId}-enable ${titleId}`}
+          aria-pressed={!disabled}
+          onClick={toggleDisabled}
+        >
           {disabled ? <CheckBoxOutlineBlank /> : <CheckBox />}
         </IconButton>
-        <Typography>
+        <Typography id={titleId}>
           <TagDisplay tag={tag} />
         </Typography>
         <QtDropdown qt={tag.qt} setQt={(qt) => setTag({ ...tag, qt })} />

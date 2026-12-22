@@ -218,7 +218,7 @@ export class OptConfigDataManager extends DataManager<
   }
 }
 
-const initialOptConfig = (): OptConfig => optConfigSchema.parse({})
+export const initialOptConfig = (): OptConfig => optConfigSchema.parse({})
 
 export function newStatFilterTag(q: StatFilterStatKey): StatFilterTag {
   return {

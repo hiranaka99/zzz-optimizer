@@ -70,7 +70,8 @@ function secondaryDamageType(tag: Tag) {
 /** The picker already has the team's sheets. Share translation and Flux
  * subscriptions across hits and keep authored titles for non-ability rows. */
 export function useTargetOptionLabel(key: CharacterKey, calc?: Calculator) {
-  const { t } = useTranslation(['sheet', `char_${key}_gen`])
+  // Resolves the ability names that `abilityLabelParts` reads
+  useTranslation(`char_${key}_gen`)
   const { palette } = useTheme()
   const flux = useMemo(
     () => (key === 'Remielle' && calc ? fluxAttribute(calc) : undefined),
@@ -86,10 +87,9 @@ export function useTargetOptionLabel(key: CharacterKey, calc?: Calculator) {
       const attribute =
         tag.sheet === 'Remielle' && tag.q === 'standardDmg' ? flux : undefined
       const variant = attribute ?? getVariant(tag)
+      // The picker's headings name the skill
       const details = [
         attribute && elementalData[attribute],
-        t(`skills.${parts.skill}`),
-        parts.hitLabel,
         secondaryDamageType(tag),
       ]
         .filter(Boolean)
@@ -99,12 +99,18 @@ export function useTargetOptionLabel(key: CharacterKey, calc?: Calculator) {
           <ImgIcon src={commonDefIcon(`${parts.skill}Flat`)} size={1.25} />
           <span style={{ color: variant && palette[variant].main }}>
             {parts.name}
-            <small>{details}</small>
+            {parts.hitLabel && (
+              <>
+                {' · '}
+                <strong>{parts.hitLabel}</strong>
+              </>
+            )}
+            {details && <small>{details}</small>}
           </span>
         </>
       )
     },
-    [flux, palette, t]
+    [flux, palette]
   )
 }
 

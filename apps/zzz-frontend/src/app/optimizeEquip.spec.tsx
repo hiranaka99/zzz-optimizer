@@ -211,8 +211,8 @@ it('reviews a previous inventory build after a disc ID change and reload before 
     buildDate: original.buildDate,
     builds: [{ discIds: { 1: remapped } }],
   })
-  expect(screen.getByRole('group', { name: 'Build 1' }).textContent).toMatch(
-    /Previous.*DMG.*Turbo Volt.*1st-Hit/
+  expect(screen.getByText(/previous search/i).textContent).toMatch(
+    /Turbo Volt.*1st-Hit.*DMG/
   )
   const before = reopened.exportZOOD()
   const review = () =>
@@ -237,7 +237,7 @@ it('reviews a previous inventory build after a disc ID change and reload before 
   })
   expect(await screen.findByText(/Equipped build 1 on Anby/)).toBeTruthy()
   expect(screen.getByText('Equipped')).toBeTruthy()
-  expect(screen.getByText('Previous result')).toBeTruthy()
+  expect(screen.getByText(/previous search/i)).toBeTruthy()
 }, 30000)
 
 it('does not attach a newer search target to an imported legacy list with the same ID', async () => {
@@ -259,15 +259,16 @@ it('does not attach a newer search target to an imported legacy list with the sa
       false
     )
   })
-  expect(screen.getByRole('group', { name: 'Build 1' }).textContent).toMatch(
-    /Previous.*Unknown metric 42/
+  expect(screen.getByText(/previous search: Unknown target/)).toBeTruthy()
+  expect(screen.getByRole('group', { name: 'Build 1' }).textContent).toContain(
+    'Unknown metric 42'
   )
   expect(screen.getByRole('button', { name: 'Review build 1' })).toBeTruthy()
   view.unmount()
   const reopened = new ZzzDatabase(1, database.storage)
   await renderOptimize(reopened)
   const row = screen.getByRole('group', { name: 'Build 1' })
-  expect(row.textContent).toMatch(/Unknown metric 42.*Unknown target/)
+  expect(row.textContent).toContain('Unknown metric 42')
   expect(row.textContent).not.toMatch(/Turbo Volt|DMG|vs equipped/)
   expect(reopened.generatedBuildList.get(id)?.target).toBeUndefined()
 }, 30000)
@@ -322,8 +323,8 @@ it('confirms equip even when swapping out the W-Engine supplying the current hit
   expect(await screen.findByText(/saved target is unavailable/i)).toBeTruthy()
   expect(screen.queryByRole('group', { name: 'Build 1' })).toBeNull()
   expect(
-    screen.getByText(/Equipped build 1 on Billy/).getAttribute('role')
-  ).toBe('status')
+    screen.getByText(/Equipped build 1 on Billy/).closest('[role="status"]')
+  ).toBeTruthy()
 }, 30000)
 
 it('equips inventory gear directly and tracks the equipped build when the baseline changes', async () => {
@@ -334,7 +335,7 @@ it('equips inventory gear directly and tracks the equipped build when the baseli
     expect(
       screen.getAllByRole('status').map((status) => status.textContent)
     ).toContainEqual(
-      expect.stringMatching(/Equipped build 1 on Anby.*baseline/i)
+      expect.stringMatching(/Equipped build 1 on Anby.*over the old build/)
     )
   )
   expect(screen.getByText('Equipped')).toBeTruthy()
@@ -402,8 +403,8 @@ it('undoes all swaps once from Setup and refreshes the build comparison', async 
   fireEvent.click(screen.getByRole('tab', { name: 'Setup' }))
   fireEvent.click(await screen.findByRole('button', undo))
   expect(
-    (await screen.findByText(/restored.*Anby/i)).getAttribute('role')
-  ).toBe('status')
+    (await screen.findByText(/restored.*Anby/i)).closest('[role="status"]')
+  ).toBeTruthy()
   expect(screen.queryByRole('button', undo)).toBeNull()
   expect(database.chars.get('Anby')).toMatchObject({
     equippedDiscs: { 1: oldDisc, 2: '', 3: '', 4: '', 5: '', 6: '' },

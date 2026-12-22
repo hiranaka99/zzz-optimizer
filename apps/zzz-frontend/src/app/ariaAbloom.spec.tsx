@@ -4,7 +4,7 @@ import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { allStats } from '@genshin-optimizer/zzz/stats'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { renderOptimize } from './optimizeTestUtils'
+import { currentStatus, renderOptimize } from './optimizeTestUtils'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -125,7 +125,7 @@ it('selects one Perfect Pitch Abloom and explains why a saved target becomes una
     await vi.dynamicImportSettled()
   })
   const warning = /Multiple possible sources for Perfect Pitch Abloom/
-  expect(screen.getByRole('status').textContent).toMatch(warning)
+  expect(currentStatus().textContent).toMatch(warning)
   fireEvent.click(
     screen.getByRole('button', { name: /Unavailable Perfect Pitch Abloom/ })
   )
@@ -144,7 +144,7 @@ it('selects one Perfect Pitch Abloom and explains why a saved target becomes una
     screen.getByRole('button', { name: /Perfect Pitch Abloom DMG/ }).textContent
   ).not.toContain('Unavailable')
   act(() => database.teams.setTeammate('Aria', null, 0))
-  const status = within(screen.getByRole('status'))
+  const status = within(currentStatus())
   expect(status.getByText(/Anby is no longer in the squad/)).toBeTruthy()
   expect(
     screen.getByRole('button', { name: /Unavailable Perfect Pitch Abloom/ })
@@ -169,9 +169,7 @@ it('selects one Perfect Pitch Abloom and explains why a saved target becomes una
     )
     await vi.dynamicImportSettled()
   })
-  expect(screen.getByRole('status').textContent).toContain(
-    'Remielle applies Lumiflux'
-  )
+  expect(currentStatus().textContent).toContain('Remielle applies Lumiflux')
   expect(
     screen.getByRole('button', { name: /Unavailable Perfect Pitch Abloom/ })
   ).toBeTruthy()

@@ -75,6 +75,8 @@ it('moves the target ring from formula rows to a stat without repainting unrelat
   targetTurboVolt(database)
   const renderRow = vi.fn()
   const view = await renderOptimize(database, false, trackFields(renderRow))
+  // jsdom has the layout of a phone, which starts with the sheet closed
+  fireEvent.click(screen.getByRole('button', { name: 'Show stats' }))
   const rings = () =>
     Array.from(view.container.querySelectorAll('li')).filter((row) =>
       getComputedStyle(row).boxShadow.includes('0, 200, 0')
@@ -234,7 +236,7 @@ it('shows formula details on focus or hover and dismisses them on blur or leave'
   const i18n = createInstance()
   await i18n.init({
     lng: 'de',
-    resources: { de: { ui: { formulaDetails: 'Formeldetails' } } },
+    resources: { de: { ui: { formula: 'Formel' } } },
   })
   const formula = vi.fn(() => ({
     name: 'Attack',
@@ -257,7 +259,7 @@ it('shows formula details on focus or hover and dismisses them on blur or leave'
     </ThemeProvider>
   )
   expect(formula).not.toHaveBeenCalled()
-  const help = screen.getByLabelText('Formeldetails')
+  const help = screen.getByLabelText('Formel')
   fireEvent.focus(help)
   expect((await screen.findByRole('tooltip')).textContent).toContain(
     'Base attack = 17'

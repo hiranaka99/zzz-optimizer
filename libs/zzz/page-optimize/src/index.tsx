@@ -74,6 +74,13 @@ import { type OptTargetHandle, OptTargetRow } from './OptTargetRow'
 import type { OptimizeTab } from './optimizeSections'
 import { setupSectionId, setupSectionKeys } from './optimizeSections'
 import { activeColor, focusRing, optimizeTheme } from './optimizeTheme'
+import {
+  ResultsTabLabel,
+  SearchButton,
+  SearchFinished,
+  SearchStopped,
+} from './SearchControls'
+import { SearchSession, SearchSessionContext } from './searchSession'
 
 registerEnglish({ page_optimize })
 
@@ -84,6 +91,7 @@ const SwitchCharacter = memo(function SwitchCharacter({
 }) {
   const { t } = useTranslation('charNames_gen')
   const { database } = useDatabaseContext()
+  const compact = useMediaQuery(useTheme().breakpoints.down('sm'))
   const [show, onShow, onHide] = useBoolState()
   const setCharacterKey = useCallback(
     (ck: CharacterKey | null) =>
@@ -96,10 +104,25 @@ const SwitchCharacter = memo(function SwitchCharacter({
         size="small"
         color={getCharacterMeta(characterKey).attribute}
         onClick={onShow}
-        startIcon={<ImgIcon size={1.75} src={characterCircles[characterKey]} />}
-        sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}
+        aria-label={compact ? t(characterKey) : undefined}
+        startIcon={
+          !compact && (
+            <ImgIcon size={1.75} src={characterCircles[characterKey]} />
+          )
+        }
+        sx={{
+          flexShrink: 0,
+          whiteSpace: 'nowrap',
+          minWidth: 44,
+          minHeight: { xs: 44, sm: 36 },
+          px: { xs: 0.5, sm: 1.25 },
+        }}
       >
-        {t(characterKey)}
+        {compact ? (
+          <ImgIcon size={2} src={characterCircles[characterKey]} />
+        ) : (
+          t(characterKey)
+        )}
       </Button>
       <Suspense fallback={false}>
         <CharacterSingleSelectionModal
@@ -119,61 +142,86 @@ const OptimizePageContent = memo(function OptimizePageContent({
 }) {
   const { t } = useTranslation('page_optimize')
   const [tab, setTab] = useState<OptimizeTab>('setup')
+  const [session] = useState(() => new SearchSession())
+  const compact = useMediaQuery(useTheme().breakpoints.down('sm'))
+  const changeTab = useCallback(
+    (tab: OptimizeTab) => {
+      session.set({ found: undefined })
+      startTransition(() => setTab(tab))
+    },
+    [session]
+  )
+  const startSearch = useCallback(() => {
+    session.request()
+    setTab('optimize')
+  }, [session])
+  const searchButton = <SearchButton tab={tab} onStart={startSearch} />
   const targetRef = useRef<OptTargetHandle>(null)
   const sectionKeys = useMemo(
     () => setupSectionKeys(characterKey),
     [characterKey]
   )
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-      <CommandBar
-        chips={
-          <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: { xs: 0.5, sm: 2 },
-              flexWrap: { xs: 'wrap', sm: 'nowrap' },
-              minWidth: 0,
-            }}
-          >
-            <Tabs
-              value={tab}
-              onChange={(_e, v: OptimizeTab) =>
-                startTransition(() => setTab(v))
-              }
-              sx={{
-                minHeight: 32,
-                flexShrink: 0,
-                '& .MuiTab-root': {
-                  ...focusRing,
-                  '&.Mui-selected': { color: activeColor },
-                  minHeight: 32,
-                  py: 0,
-                  px: 1.5,
-                  minWidth: 'auto',
-                },
-                '& .MuiTabs-indicator': { bgcolor: activeColor },
-              }}
-            >
-              <Tab value="setup" label={t('setup')} />
-              <Tab value="optimize" label={t('optTab')} />
-            </Tabs>
-            {tab === 'setup' && <SetupJumpRow keys={sectionKeys} />}
-          </Box>
-        }
-      >
-        <SwitchCharacter characterKey={characterKey} />
-        <OptTargetRow targetRef={targetRef} />
-        <UndoEquip />
-      </CommandBar>
-      <CharacterOptDisplay
-        key={characterKey}
-        tab={tab}
-        sectionKeys={sectionKeys}
-        targetRef={targetRef}
-      />
-    </Box>
+    <SearchSessionContext.Provider value={session}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+        <CommandBar
+          chips={
+            <>
+              <Box
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: { xs: 0.5, sm: 2 },
+                  flexWrap: { xs: 'wrap', sm: 'nowrap' },
+                  minWidth: 0,
+                }}
+              >
+                <Tabs
+                  value={tab}
+                  onChange={(_e, v: OptimizeTab) => changeTab(v)}
+                  sx={{
+                    minHeight: 32,
+                    flexShrink: 0,
+                    '& .MuiTab-root': {
+                      ...focusRing,
+                      '&.Mui-selected': { color: activeColor },
+                      minHeight: 32,
+                      py: 0,
+                      px: 1.5,
+                      minWidth: 'auto',
+                    },
+                    '& .MuiTabs-indicator': { bgcolor: activeColor },
+                  }}
+                >
+                  <Tab value="setup" label={t('setup')} />
+                  <Tab
+                    value="optimize"
+                    label={<ResultsTabLabel hidden={tab === 'setup'} />}
+                  />
+                </Tabs>
+                {tab === 'setup' && <SetupJumpRow keys={sectionKeys} />}
+                {compact && tab === 'optimize' && (
+                  <Box sx={{ ml: 'auto' }}>{searchButton}</Box>
+                )}
+              </Box>
+              <SearchStopped onStart={startSearch} />
+            </>
+          }
+        >
+          <SwitchCharacter characterKey={characterKey} />
+          <OptTargetRow targetRef={targetRef} />
+          <UndoEquip />
+          {!compact && searchButton}
+        </CommandBar>
+        <SearchFinished hidden={tab === 'setup'} />
+        <CharacterOptDisplay
+          key={characterKey}
+          tab={tab}
+          sectionKeys={sectionKeys}
+          targetRef={targetRef}
+        />
+      </Box>
+    </SearchSessionContext.Provider>
   )
 })
 

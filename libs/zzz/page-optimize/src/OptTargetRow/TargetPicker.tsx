@@ -1,3 +1,4 @@
+import { getUnitStr, valueString } from '@genshin-optimizer/common/util'
 import { isSkillKey } from '@genshin-optimizer/zzz/consts'
 import type { FormulaRef } from '@genshin-optimizer/zzz/db'
 import {
@@ -10,6 +11,7 @@ import {
   OrdinaryLuminizeStatus,
   refFromJoinedRow,
   useCharCatalogRows,
+  useEquippedValue,
   useTargetOptionLabel,
   useZzzCalcContext,
 } from '@genshin-optimizer/zzz/formula-ui'
@@ -47,26 +49,53 @@ export function TargetPicker({
   const calc = useZzzCalcContext()
   const catalog = useCharCatalogRows(key, calc)
   const labelFor = useTargetOptionLabel(key, calc)
+  const equippedValue = useEquippedValue()
   const [category, setCategory] = useState('')
   const groups = useMemo(
     () =>
       [
-        { category: 'stats', rows: catalog.statRows },
-        { category: 'other', rows: catalog.otherRows },
         ...catalog.categorySections,
+        { category: 'other', rows: catalog.otherRows },
+        { category: 'stats', rows: catalog.statRows },
       ].filter((group) => group.rows.length),
     [catalog]
   )
   const group = groups.find((group) => group.category === category)
   const options = useMemo(
     () =>
-      (group?.rows ?? groups.flatMap(({ rows }) => rows)).flatMap((row) => {
-        const ref = refFromJoinedRow(row)
-        if (!ref) return []
-        const live = row.reads.get(ref.dim)?.tag.attribute
-        return [{ ref, label: labelFor(ref, live) }]
-      }),
-    [group, groups, labelFor]
+      (group ? [group] : groups).flatMap(({ category, rows }) =>
+        rows.flatMap((row) => {
+          // Lead with a metric this hit has. Some moves only deal Daze.
+          const live = [...row.reads].find(([, read]) => equippedValue(read))
+          const ref = refFromJoinedRow(row, live?.[0])
+          const read = ref && row.reads.get(ref.dim)
+          if (!read) return []
+          return [
+            {
+              ref,
+              category,
+              label: labelFor(ref, read.tag.attribute),
+              value: valueString(
+                equippedValue(read) ?? 0,
+                getUnitStr(read.tag.q ?? '')
+              ),
+            },
+          ]
+        })
+      ),
+    [group, groups, labelFor, equippedValue]
+  )
+
+  const categoryLabel = useCallback(
+    (category: string) => {
+      if (category === 'stats') return t('targetStats')
+      if (category === 'other') return t('targetOther')
+      if (isSkillKey(category)) return t(`sheet:skills.${category}`)
+      if (category === 'core') return t('targetCore')
+      if (category === 'potential') return t('targetPotential')
+      return t('targetMindscape', { number: category.slice(1) })
+    },
+    [t]
   )
 
   const id = useId()
@@ -88,11 +117,13 @@ export function TargetPicker({
     if (!needsIndex || !list.current) return
     setIndex({
       options,
-      labels: Array.from(list.current.children, (node) =>
-        node.textContent.toLocaleLowerCase()
+      labels: Array.from(
+        list.current.querySelectorAll('[role="option"]'),
+        (node, i) =>
+          `${categoryLabel(options[i].category)} ${node.firstElementChild?.textContent}`.toLocaleLowerCase()
       ),
     })
-  }, [needsIndex, options])
+  }, [needsIndex, options, categoryLabel])
   const matches = useMemo(() => {
     if (!search || !labels) return options
     const terms = search.split(/\s+/)
@@ -107,11 +138,23 @@ export function TargetPicker({
   const active =
     cursor !== undefined && matches[cursor] ? cursor : Math.max(0, selected)
   const activeOption = matches[active]
+  // Matches keep the order of their groups
+  const sections = useMemo(() => {
+    const sections: { category: string; start: number; end: number }[] = []
+    matches.forEach(({ category }, i) => {
+      const last = sections[sections.length - 1]
+      if (last?.category === category) last.end = i + 1
+      else sections.push({ category, start: i, end: i + 1 })
+    })
+    return sections
+  }, [matches])
 
   useEffect(() => {
     if (!activeOption || needsIndex) return
     const frame = requestAnimationFrame(() => {
-      list.current?.children[active]?.scrollIntoView?.({ block: 'nearest' })
+      list.current
+        ?.querySelectorAll('[role="option"]')
+        [active]?.scrollIntoView?.({ block: 'nearest' })
     })
     return () => cancelAnimationFrame(frame)
   }, [active, activeOption, matches, needsIndex])
@@ -123,15 +166,6 @@ export function TargetPicker({
     },
     [database.teams, key, onSelect]
   )
-
-  function categoryLabel(category: string) {
-    if (category === 'stats') return t('targetStats')
-    if (category === 'other') return t('targetOther')
-    if (isSkillKey(category)) return t(`sheet:skills.${category}`)
-    if (category === 'core') return t('targetCore')
-    if (category === 'potential') return t('targetPotential')
-    return t('targetMindscape', { number: category.slice(1) })
-  }
 
   return (
     <>
@@ -249,8 +283,10 @@ export function TargetPicker({
             gap: 1,
             minHeight: 44,
             py: 1,
-            px: 2,
+            px: 1.5,
             cursor: 'pointer',
+            // Clear the sticky heading when keys move up the list
+            scrollMarginTop: 32,
             overflowWrap: 'anywhere',
             '&:hover': { bgcolor: 'action.hover' },
             '&[data-active]': {
@@ -258,7 +294,20 @@ export function TargetPicker({
               outline: '2px solid currentColor',
               outlineOffset: -2,
             },
-            '& > img + span': { typography: 'body2' },
+            '& > [id$="-label"]': {
+              display: 'flex',
+              alignItems: 'center',
+              gap: 1,
+              flexGrow: 1,
+              minWidth: 0,
+              typography: 'body2',
+            },
+            '& > [id$="-value"]': {
+              flexShrink: 0,
+              typography: 'body2',
+              color: 'text.secondary',
+              fontVariantNumeric: 'tabular-nums',
+            },
             '& small': {
               display: 'block',
               typography: 'caption',
@@ -267,15 +316,43 @@ export function TargetPicker({
           },
         }}
       >
-        {matches.map((option, index) => (
-          <TargetOption
-            key={`${option.ref.sheet}:${option.ref.name}`}
-            id={`${id}-${index}`}
-            option={option}
-            selected={selected === index}
-            active={active === index}
-            choose={choose}
-          />
+        {sections.map(({ category, start, end }) => (
+          <Box
+            key={category}
+            role="group"
+            aria-labelledby={`${id}-${category}`}
+          >
+            <Box
+              id={`${id}-${category}`}
+              role="presentation"
+              sx={{
+                position: 'sticky',
+                top: 0,
+                zIndex: 1,
+                px: 1.5,
+                lineHeight: '32px',
+                fontSize: '0.8125rem',
+                fontWeight: 700,
+                color: 'text.secondary',
+                bgcolor: 'contentNormal.main',
+              }}
+            >
+              {categoryLabel(category)}
+            </Box>
+            {matches.slice(start, end).map((option, i) => {
+              const index = start + i
+              return (
+                <TargetOption
+                  key={`${option.ref.sheet}:${option.ref.name}`}
+                  id={`${id}-${index}`}
+                  option={option}
+                  selected={selected === index}
+                  active={active === index}
+                  choose={choose}
+                />
+              )
+            })}
+          </Box>
         ))}
       </Box>
     </>
@@ -290,7 +367,7 @@ const TargetOption = memo(function TargetOption({
   choose,
 }: {
   id: string
-  option: { ref: FormulaRef; label: React.ReactNode }
+  option: { ref: FormulaRef; label: React.ReactNode; value: string }
   selected: boolean
   active: boolean
   choose: (ref: FormulaRef) => void
@@ -302,11 +379,14 @@ const TargetOption = memo(function TargetOption({
       role="option"
       tabIndex={-1}
       aria-selected={selected}
+      aria-labelledby={`${id}-label`}
+      aria-describedby={`${id}-value`}
       data-active={active || undefined}
       onMouseDown={(event) => event.preventDefault()}
       onClick={() => choose(option.ref)}
     >
-      {option.label}
+      <div id={`${id}-label`}>{option.label}</div>
+      <div id={`${id}-value`}>{option.value}</div>
     </div>
   )
 })

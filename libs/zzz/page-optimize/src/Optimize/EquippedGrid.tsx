@@ -27,6 +27,9 @@ const WengineSwapModal = lazy(() =>
 )
 
 /**
+ * Each tile opens the swap dialog of its own slot. A locked inventory can only
+ * be looked at, so there a filled tile opens the agent through `onClick`.
+ *
  * The W-Engine, the set bonuses and the six discs as eight equal tiles. The
  * column count follows the section's own width (1, 2, 4 or 8, all divisors
  * of eight) so the last row is always full.
@@ -59,9 +62,7 @@ export function EquippedGrid({ onClick }: { onClick?: () => void }) {
     >
       <CompactWengineCard
         wengineId={wengine?.id}
-        onClick={
-          wengine ? onClick : locked ? undefined : () => setSlot('wengine')
-        }
+        onClick={locked ? wengine && onClick : () => setSlot('wengine')}
       />
       <DiscSetCardCompact discs={discs} />
       {Object.entries(discs).map(([slotKey, disc]) => (
@@ -69,18 +70,22 @@ export function EquippedGrid({ onClick }: { onClick?: () => void }) {
           key={disc?.id || slotKey}
           disc={disc}
           slotKey={slotKey}
-          onClick={disc ? onClick : locked ? undefined : () => setSlot(slotKey)}
+          onClick={locked ? disc && onClick : () => setSlot(slotKey)}
         />
       ))}
       <Suspense fallback={null}>
         {slot === 'wengine' ? (
           <WengineSwapModal
             show
-            wengineId=""
+            wengineId={wengine?.id ?? ''}
             wengineTypeKey={getCharacterMeta(character.key).specialty}
             onClose={close}
             onChangeId={(id) => {
-              if (id) database.wengines.set(id, { location: character.key })
+              const target = id || wengine?.id
+              if (target)
+                database.wengines.set(target, {
+                  location: id ? character.key : '',
+                })
             }}
           />
         ) : (
@@ -88,10 +93,14 @@ export function EquippedGrid({ onClick }: { onClick?: () => void }) {
             <DiscSwapModal
               show
               slotKey={slot}
-              disc={undefined}
+              disc={discs[slot]}
               onClose={close}
               onChangeId={(id) => {
-                if (id) database.discs.set(id, { location: character.key })
+                const target = id ?? discs[slot]?.id
+                if (target)
+                  database.discs.set(target, {
+                    location: id ? character.key : '',
+                  })
               }}
             />
           )

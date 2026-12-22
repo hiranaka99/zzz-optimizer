@@ -32,10 +32,14 @@ import {
 import { useTranslation } from 'react-i18next'
 import {
   CompareCalcContext,
+  moveRovingFocus,
+  RovingFocus,
+  RovingFocusContext,
   TagRowIdContext,
   TagRowSxContext,
   TagTitleColorContext,
   type TagTitleColorFunc,
+  useRovingFocus,
 } from '../context'
 import type { Field, MultiTagField, TagField, TextField } from '../types'
 import { isMultiTagField } from '../types'
@@ -89,6 +93,21 @@ function rowStyles(
   ]
 }
 
+/**
+ * The change to show next to a value: points for a percentage, or the relative
+ * change for a flat value. CRIT Rate from 10% to 29% is +19 points, not +190%.
+ */
+export function valueChange(
+  value: number,
+  base: number | undefined,
+  unit: Unit
+): number | undefined {
+  if (base === undefined || (unit !== '%' && base === 0)) return undefined
+  const change = unit === '%' ? value - base : (value - base) / base
+  // Leave out what would read as 0.0
+  return Math.round(change * 1000) === 0 ? undefined : change
+}
+
 export function CompareValueDisplay({
   calcValue,
   compareCalcValue,
@@ -100,16 +119,13 @@ export function CompareValueDisplay({
   unit: Unit
   toFixed?: number
 }) {
-  const pctChange =
-    compareCalcValue !== undefined && compareCalcValue !== 0
-      ? (calcValue - compareCalcValue) / compareCalcValue
-      : undefined
-  const showPct = pctChange !== undefined && Math.round(pctChange * 1000) !== 0
+  const { t } = useTranslation('ui')
+  const change = valueChange(calcValue, compareCalcValue, unit)
 
   return (
     <>
       <span>{valueString(calcValue, unit, toFixed)}</span>
-      {showPct && (
+      {!!change && (
         <BootstrapTooltip
           title={
             <Typography>
@@ -118,12 +134,11 @@ export function CompareValueDisplay({
             </Typography>
           }
         >
-          <ColorText
-            color={pctChange! > 0 ? 'success' : 'error'}
-            sx={changeStyle}
-          >
-            {pctChange! > 0 ? '+' : ''}
-            {valueString(pctChange!, '%', 1)}
+          <ColorText color={change > 0 ? 'success' : 'error'} sx={changeStyle}>
+            {change > 0 ? '+' : ''}
+            {unit === '%'
+              ? t('points', { value: (change * 100).toFixed(1) })
+              : valueString(change, '%', 1)}
           </ColorText>
         </BootstrapTooltip>
       )}
@@ -241,6 +256,7 @@ export function MultiTagFieldDisplay({
   const getTagRowSx = useContext(TagRowSxContext)
   const getTitleColor = useContext(TagTitleColorContext)
   const { icon, title, subtitle, fieldRefs } = field
+  const titleId = useId()
 
   const taggedCalc = useMemo(
     () => (calc ? calc.withTag(contextTag) : undefined),
@@ -300,7 +316,7 @@ export function MultiTagFieldDisplay({
       component={component ?? 'div'}
       sx={styles}
     >
-      <Typography component="div" sx={fieldTitle}>
+      <Typography id={titleId} component="div" sx={fieldTitle}>
         {icon}
         {titleWithTagColor(
           title,
@@ -314,7 +330,11 @@ export function MultiTagFieldDisplay({
         sx={stackValues ? stackedValues : multiValues}
       >
         {computed.map(
-          ({ label, fieldRef, fieldRead, valueCalcRes, compareCalcValue }) => {
+          (
+            { label, fieldRef, fieldRead, valueCalcRes, compareCalcValue },
+            index
+          ) => {
+            const labelId = `${titleId}-${index}`
             const rawValue = valueCalcRes.val as number
             const calcValue = valueAdjust
               ? valueAdjust(fieldRef, rawValue)
@@ -332,7 +352,12 @@ export function MultiTagFieldDisplay({
                 sx={valueGroup}
               >
                 {label && (
-                  <Typography component="span" variant="body2" sx={labelStyle}>
+                  <Typography
+                    id={labelId}
+                    component="span"
+                    variant="body2"
+                    sx={labelStyle}
+                  >
                     {label}
                   </Typography>
                 )}
@@ -344,6 +369,7 @@ export function MultiTagFieldDisplay({
                 <FormulaHelpIcon
                   computed={valueCalcRes}
                   fieldRead={fieldRead}
+                  titleIds={label ? `${titleId} ${labelId}` : titleId}
                 />
               </Box>
             )
@@ -405,6 +431,7 @@ export function TagFieldDisplay({
     [calc, contextTag, fieldRead]
   )
   const compareCalcValue = useCompareCalcValue(fieldRead, contextTag)
+  const titleId = useId()
 
   if (!calc || !valueCalcRes) return null
 
@@ -448,7 +475,7 @@ export function TagFieldDisplay({
       component={component ?? 'div'}
       sx={styles}
     >
-      <Typography component="div" sx={fieldTitle}>
+      <Typography id={titleId} component="div" sx={fieldTitle}>
         {icon}
         {titleWithTagColor(title, valueCalcRes.meta.tag, getTitleColor)}
         {subtitle}
@@ -457,13 +484,23 @@ export function TagFieldDisplay({
         {multiDisplay}
         {fieldVal}
       </Typography>
-      <FormulaHelpIcon computed={valueCalcRes} fieldRead={fieldRead} />
+      <FormulaHelpIcon
+        computed={valueCalcRes}
+        fieldRead={fieldRead}
+        titleIds={titleId}
+      />
     </Box>
   )
 }
 const helpStyle = {
   display: 'inline-flex',
   alignItems: 'center',
+  justifyContent: 'center',
+  flexShrink: 0,
+  width: 24,
+  height: 24,
+  // The 16px icon sets the spacing. The rest of the target may overlap it.
+  margin: '0 -4px',
   color: 'inherit',
   font: 'inherit',
   padding: 0,
@@ -476,9 +513,12 @@ const noPointer = { pointerEvents: 'none' } as const
 const FormulaHelpIcon = memo(function FormulaHelpIcon({
   computed,
   fieldRead,
+  titleIds,
 }: {
   computed: FormulaResult
   fieldRead: BaseRead
+  /** Elements that name the value, so that each button has its own name. */
+  titleIds: string
 }) {
   const setDebugTarget = useSetDebugTarget()
   const { t } = useTranslation('ui')
@@ -488,6 +528,10 @@ const FormulaHelpIcon = memo(function FormulaHelpIcon({
   const panelRef = useRef<HTMLDivElement>(null)
   const isTouch = useRef(false)
   const id = useId()
+  const buttonId = `${id}-button`
+  const { activate, ...roving } = useRovingFocus(
+    computed.meta.tag ? id : undefined
+  )
   if (!computed.meta.tag) return null
   // The tooltip remounts the icon. Browsers drop a click whose target went away
   // while it was pressed, so the button takes the pointer instead.
@@ -497,11 +541,15 @@ const FormulaHelpIcon = memo(function FormulaHelpIcon({
     <>
       <button
         type="button"
+        id={buttonId}
+        {...roving}
         style={helpStyle}
-        aria-label={t('formulaDetails')}
+        aria-label={t('formula')}
+        aria-labelledby={`${titleIds} ${buttonId}`}
         aria-haspopup="dialog"
         aria-describedby={hint ? id : undefined}
         onFocus={(e) => {
+          activate()
           // The panel hands focus back when it closes. Don't answer with the tooltip.
           if (!panelRef.current?.contains(e.relatedTarget)) setHint(true)
         }}
@@ -554,7 +602,7 @@ export interface FieldDisplayListProps extends ListProps {
   bgt?: CardBackgroundColor
   palletOption?: keyof PaletteColor
 }
-export const FieldDisplayList = styled(List)<FieldDisplayListProps>(
+const StyledFieldList = styled(List)<FieldDisplayListProps>(
   ({ theme, bgt = 'normal' }) => {
     const palette =
       bgt === 'light'
@@ -575,3 +623,22 @@ export const FieldDisplayList = styled(List)<FieldDisplayListProps>(
     }
   }
 )
+
+/** Striped stat rows. Their formula buttons are one tab stop, with arrow keys. */
+export function FieldDisplayList({
+  onKeyDown,
+  ...props
+}: FieldDisplayListProps) {
+  const [focus] = useState(() => new RovingFocus())
+  return (
+    <RovingFocusContext.Provider value={focus}>
+      <StyledFieldList
+        {...props}
+        onKeyDown={(event) => {
+          onKeyDown?.(event)
+          moveRovingFocus(event)
+        }}
+      />
+    </RovingFocusContext.Provider>
+  )
+}

@@ -280,7 +280,7 @@ it.each([
     await screen.findByRole('combobox', { expanded: true }, { timeout: 10000 })
     const options = screen
       .getAllByRole('option')
-      .map((option) => option.textContent)
+      .map((option) => option.firstElementChild?.textContent ?? '')
       .filter((name) => name.includes('Abloom'))
     expect(options).toEqual(labels)
     fireEvent.click(screen.getByRole('option', { name }))

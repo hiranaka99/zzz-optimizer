@@ -22,11 +22,28 @@ import {
 import { CompactCharacterCard } from '@genshin-optimizer/zzz/ui/character'
 import { COMMAND_BAR_BOTTOM } from '@genshin-optimizer/zzz/ui/command-bar'
 import { statHighlightScope } from '@genshin-optimizer/zzz/ui/highlight'
+import ExpandLessIcon from '@mui/icons-material/ExpandLess'
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import WarningAmberIcon from '@mui/icons-material/WarningAmber'
-import { Box, Stack, Typography, useMediaQuery, useTheme } from '@mui/material'
+import {
+  Box,
+  Button,
+  Stack,
+  Typography,
+  useMediaQuery,
+  useTheme,
+} from '@mui/material'
 import { visuallyHidden } from '@mui/utils'
 import type { ReactNode, RefObject } from 'react'
-import { lazy, memo, Suspense, useCallback, useMemo, useState } from 'react'
+import {
+  lazy,
+  memo,
+  Suspense,
+  useCallback,
+  useId,
+  useMemo,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { AnomalySection } from './Anomaly'
 import { BonusStatsSection } from './BonusStats'
@@ -165,6 +182,9 @@ const CharacterSection = memo(function CharacterSection({
   )
   const theme = useTheme()
   const isNotXs = useMediaQuery(theme.breakpoints.up('sm'))
+  const { t } = useTranslation('page_optimize')
+  const [showStats, setShowStats] = useState(false)
+  const statsId = useId()
 
   return (
     <>
@@ -200,16 +220,33 @@ const CharacterSection = memo(function CharacterSection({
               onClick={onClick}
             />
           </Box>
+          {/* Phones show the sheet above Setup, where it would push that away */}
+          {!isNotXs && (
+            <Button
+              variant="outlined"
+              color="inherit"
+              aria-expanded={showStats}
+              aria-controls={showStats ? statsId : undefined}
+              endIcon={showStats ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+              onClick={() => setShowStats(!showStats)}
+              sx={{ minHeight: 44 }}
+            >
+              {t(showStats ? 'hideStats' : 'showStats')}
+            </Button>
+          )}
           {/* Pinned with the card; scrolls on its own when taller than the window */}
-          <Box
-            sx={
-              isNotXs
-                ? { minHeight: 0, overflowY: 'auto', borderRadius: 1 }
-                : undefined
-            }
-          >
-            <CharStatsDisplay />
-          </Box>
+          {(isNotXs || showStats) && (
+            <Box
+              id={statsId}
+              sx={
+                isNotXs
+                  ? { minHeight: 0, overflowY: 'auto', borderRadius: 1 }
+                  : undefined
+              }
+            >
+              <CharStatsDisplay />
+            </Box>
+          )}
         </Stack>
         <SetupBoard keys={keys} sectionContent={sectionContent} />
       </Box>

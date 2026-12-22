@@ -12,6 +12,7 @@ export const focusRing = {
 export function optimizeTheme(theme: Theme): Theme {
   const { palette, components } = theme
   const accent = activeColor(theme)
+  const wind = { ...palette.wind, main: lighten(palette.wind.main, 0.25) }
   const brightFills = [...allAttributeKeys, 'frost', 'info', 'success'] as const
   return {
     ...theme,
@@ -24,6 +25,7 @@ export function optimizeTheme(theme: Theme): Theme {
       },
       fire: { ...palette.fire, main: lighten(palette.fire.main, 0.35) },
       ether: { ...palette.ether, main: lighten(palette.ether.main, 0.35) },
+      wind,
     },
     components: {
       ...components,
@@ -33,6 +35,13 @@ export function optimizeTheme(theme: Theme): Theme {
           ...(components?.MuiTypography?.variants ?? []),
           { props: { color: 'primary' }, style: { color: accent } },
         ],
+      },
+      MuiInputLabel: {
+        ...components?.MuiInputLabel,
+        styleOverrides: {
+          ...components?.MuiInputLabel?.styleOverrides,
+          root: { '&.Mui-focused': { color: accent } },
+        },
       },
       MuiButton: {
         ...components?.MuiButton,
@@ -44,6 +53,11 @@ export function optimizeTheme(theme: Theme): Theme {
               ...focusRing,
               '&.Mui-disabled': { color: palette.neutral200.main },
             },
+          },
+          {
+            // No game colour is readable on every fill
+            props: { variant: 'contained' as const },
+            style: { '& [data-color-text]': { color: 'inherit' } },
           },
           // Keep the original attribute fills. MUI's default dark hover
           // would lose contrast with the dark labels, especially on blue.

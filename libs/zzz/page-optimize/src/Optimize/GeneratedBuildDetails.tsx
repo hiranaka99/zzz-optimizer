@@ -18,33 +18,56 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import { Box, Button, Stack, Typography } from '@mui/material'
 import { memo, startTransition, useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { PinnedBuild } from './BuildSummary'
 
-export const GeneratedBuildDetails = memo(function GeneratedBuildDetails({
-  build,
-  number,
-}: {
+type DetailsProps = {
   build: GeneratedBuild
   number: number
-}) {
+  /** Compare with this build instead of the equipped one. */
+  pinned?: PinnedBuild
+}
+
+export function GeneratedBuildDetails(props: DetailsProps) {
+  const { pinned } = props
+  if (!pinned) return <BuildComparison {...props} />
+  return (
+    <BuildCalcProvider
+      discIds={pinned.build.discIds}
+      wengineId={pinned.build.wengineId}
+    >
+      <BuildComparison {...props} />
+    </BuildCalcProvider>
+  )
+}
+
+/** Shows a build against the calculator around it. */
+const BuildComparison = memo(function BuildComparison({
+  build,
+  number,
+  pinned,
+}: DetailsProps) {
   const { t } = useTranslation('page_optimize')
   const equipped = useZzzCalcContext()
+  const baseName = pinned
+    ? t('buildNumber', { number: pinned.number })
+    : t('currentlyEquippedBuild')
   const [showSheet, setShowSheet] = useState(false)
   const compare = useMemo(
     (): CompareBuild | null =>
       equipped
         ? {
             calc: equipped as Calculator,
-            name: t('currentlyEquippedBuild'),
+            name: baseName,
             currentName: t('buildNumber', { number }),
             has: (tag) => listsFormula(equipped, tag),
           }
         : null,
-    [equipped, number, t]
+    [equipped, baseName, number, t]
   )
   return (
     <BuildCalcProvider discIds={build.discIds} wengineId={build.wengineId}>
       <Stack spacing={1} sx={{ overflowWrap: 'anywhere' }}>
-        <ChangedStats equipped={equipped} />
+        <ChangedStats equipped={equipped} pinned={pinned?.number} />
         <Button
           variant="outlined"
           aria-label={t('buildCalculationSheet', { number })}
@@ -68,8 +91,10 @@ export const GeneratedBuildDetails = memo(function GeneratedBuildDetails({
 
 const ChangedStats = memo(function ChangedStats({
   equipped,
+  pinned,
 }: {
   equipped: ReturnType<typeof useZzzCalcContext>
+  pinned?: number
 }) {
   const { t } = useTranslation('page_optimize')
   const titleId = useId()
@@ -86,11 +111,20 @@ const ChangedStats = memo(function ChangedStats({
     const after = valueString(calc.compute(stat.read).val, unit)
     return before === after ? [] : [{ tag: stat.tag, before, after }]
   })
-  if (!changes.length) return <Typography>{t('noStatChanges')}</Typography>
+  if (!changes.length)
+    return (
+      <Typography>
+        {pinned
+          ? t('noStatChangesVsBuild', { number: pinned })
+          : t('noStatChanges')}
+      </Typography>
+    )
   return (
     <Box>
       <Typography id={titleId} component="p" variant="subtitle2">
-        {t('changedStats')}
+        {pinned
+          ? t('changedStatsVsBuild', { number: pinned })
+          : t('changedStats')}
       </Typography>
       <Box
         component="ul"

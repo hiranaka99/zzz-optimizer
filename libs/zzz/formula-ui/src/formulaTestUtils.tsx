@@ -156,7 +156,7 @@ export function openPanel(
 
 /** Opens the formula panel of the one hit or stat that is rendered. */
 export function openRenderedPanel() {
-  fireEvent.click(screen.getByRole('button', { name: 'Formula details' }))
+  fireEvent.click(screen.getByRole('button', { name: /formula$/ }))
   const dialog = screen.getByRole('dialog')
   /** The rows that open a stat. A stat used twice in the formula has two. */
   const statRows = (name: RegExp | string) =>

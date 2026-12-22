@@ -38,10 +38,16 @@ import {
   Divider,
   InputAdornment,
   MenuItem,
+  ToggleButton,
+  ToggleButtonGroup,
   Typography,
 } from '@mui/material'
 import { memo, useCallback, useContext, useId } from 'react'
 import { useTranslation } from 'react-i18next'
+
+export function statLimitLabel({ q, attribute }: StatFilterTag) {
+  return statKeyTextMap[getTagLabel({ q, attribute })] ?? q
+}
 
 export const StatFilterCard = memo(function StatFilterCard({
   disabled = false,
@@ -225,8 +231,7 @@ function StatFilterItem({
 }) {
   const { tag, value, isMax, disabled: valueDisabled } = statFilter
   const { t } = useTranslation('page_optimize')
-  const stat =
-    statKeyTextMap[getTagLabel({ q: tag.q, attribute: tag.attribute })] ?? tag.q
+  const stat = statLimitLabel(tag)
   const unit = getUnitStr(tag.q)
   const bound = isMax ? 'statLimits.maximum' : 'statLimits.minimum'
   return (
@@ -277,15 +282,26 @@ function StatFilterItem({
             minWidth: 0,
           }}
         >
-          <Button
-            aria-label={t(bound, { stat })}
-            onClick={() => setTargetisMax(!isMax)}
-            disabled={disabled}
+          <ToggleButtonGroup
+            exclusive
             size="small"
-            sx={{ minHeight: 44 }}
+            value={isMax ? 'max' : 'min'}
+            onChange={(_, next: 'min' | 'max' | null) =>
+              next && setTargetisMax(next === 'max')
+            }
+            disabled={disabled}
+            aria-label={t('statLimits.bound', { stat })}
           >
-            <strong>{t(isMax ? 'statLimits.max' : 'statLimits.min')}</strong>
-          </Button>
+            {(['min', 'max'] as const).map((side) => (
+              <ToggleButton
+                key={side}
+                value={side}
+                sx={{ minHeight: 44, px: 1.5 }}
+              >
+                {t(`statLimits.${side}`)}
+              </ToggleButton>
+            ))}
+          </ToggleButtonGroup>
 
           <NumberInputLazy
             float

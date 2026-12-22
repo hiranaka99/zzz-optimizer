@@ -47,15 +47,13 @@ import { WengineLevelFilter } from './WengineLevelFilter'
 export const WengineFilter = memo(function WengineFilter({
   wengines,
   opener,
-  disabled,
 }: {
   wengines: ICachedWengine[]
   opener: RefObject<HTMLButtonElement | null>
-  disabled?: boolean
 }) {
   const { database } = useDatabaseContext()
   const { optConfigId, optConfig } = useContext(OptConfigContext)
-  const { t } = useTranslation(['page_optimize', 'page_wengine'])
+  const { t } = useTranslation('page_optimize')
   return (
     <CardThemed bgt="light" sx={{ minWidth: 0, flexBasis: '22rem' }}>
       <CardContent>
@@ -89,28 +87,36 @@ export const WengineFilter = memo(function WengineFilter({
               {t('optimizeWengine')}
             </EquipmentFilterToggle>
           </Box>
-          <EquipmentFilterDialog
-            opener={opener}
-            title={t('page_wengine:wengineFilterTitle')}
-            disabled={disabled || !optConfig.optWengine}
-          >
-            <WengineLevelFilter />
-            <SpecialtySelector />
-            <EquipmentFilterToggle
-              selected={optConfig.useEquippedWengine}
-              onClick={() =>
-                database.optConfigs.set(optConfigId, {
-                  useEquippedWengine: !optConfig.useEquippedWengine,
-                })
-              }
-            >
-              {t('useEquippedWengines')}
-            </EquipmentFilterToggle>
-            <Suspense fallback={<Skeleton width="100%" height={500} />}>
-              <WengineCondSelector wengines={wengines} />
-            </Suspense>
-          </EquipmentFilterDialog>
-          {optConfig.optWengine && <ActiveWengineFilters opener={opener} />}
+          {optConfig.optWengine ? (
+            <>
+              <EquipmentFilterDialog
+                opener={opener}
+                title={t('wengineFilters')}
+                kind="wengine"
+              >
+                <WengineLevelFilter />
+                <SpecialtySelector />
+                <EquipmentFilterToggle
+                  selected={optConfig.useEquippedWengine}
+                  onClick={() =>
+                    database.optConfigs.set(optConfigId, {
+                      useEquippedWengine: !optConfig.useEquippedWengine,
+                    })
+                  }
+                >
+                  {t('useEquippedWengines')}
+                </EquipmentFilterToggle>
+                <Suspense fallback={<Skeleton width="100%" height={500} />}>
+                  <WengineCondSelector wengines={wengines} />
+                </Suspense>
+              </EquipmentFilterDialog>
+              <ActiveWengineFilters opener={opener} />
+            </>
+          ) : (
+            <Typography variant="body2" color="text.secondary">
+              {t('equippedWengineOnly')}
+            </Typography>
+          )}
         </Stack>
       </CardContent>
     </CardThemed>

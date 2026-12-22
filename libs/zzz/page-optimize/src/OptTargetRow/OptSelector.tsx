@@ -4,6 +4,7 @@ import {
   useResolvedOptTarget,
 } from '@genshin-optimizer/zzz/formula-ui'
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
+import WarningAmberIcon from '@mui/icons-material/WarningAmber'
 import {
   Box,
   Button,
@@ -72,14 +73,18 @@ export function OptSelector({ ref }: { ref?: Ref<OptTargetHandle> }) {
             setAnchor(event.currentTarget)
           }
         }}
-        color={tag ? 'success' : 'warning'}
-        variant={tag ? 'outlined' : undefined}
+        color={tag ? 'success' : 'inherit'}
+        variant="outlined"
+        startIcon={!tag && <WarningAmberIcon color="warning" />}
         sx={{
-          height: '100%',
+          minHeight: { xs: 44, sm: 36 },
           minWidth: 0,
-          maxWidth: '100%',
-          width: '100%',
+          flex: '1 1 0',
+          maxWidth: { sm: 640 },
           justifyContent: 'flex-start',
+          textAlign: 'start',
+          '& .MuiButton-endIcon': { ml: 'auto' },
+          ...(!tag && { borderColor: 'text.secondary' }),
         }}
       >
         {currentRef ? (

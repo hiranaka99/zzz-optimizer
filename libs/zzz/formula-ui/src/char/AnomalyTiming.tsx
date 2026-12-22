@@ -9,20 +9,17 @@ export function AnomalyTiming() {
   const { anomTimePassed, vortexWindsweptFirst } = anomalyMeta.conditionals
   return (
     <Stack spacing={1}>
-      {/* biome-ignore lint/a11y/noLabelWithoutControl: ConditionalsDisplay renders the slider input inside this label. */}
-      <label>
-        <ConditionalsDisplay
-          conditional={{
-            metadata: anomTimePassed,
-            label: st('anomalyTiming.elapsed'),
-            badge: (_, value) => (
-              <span aria-hidden style={{ fontVariantNumeric: 'tabular-nums' }}>
-                {value}
-              </span>
-            ),
-          }}
-        />
-      </label>
+      <ConditionalsDisplay
+        conditional={{
+          metadata: anomTimePassed,
+          label: st('anomalyTiming.elapsed'),
+          badge: (_, value) => (
+            <span aria-hidden style={{ fontVariantNumeric: 'tabular-nums' }}>
+              {value}
+            </span>
+          ),
+        }}
+      />
       <ConditionalsDisplay
         conditional={{
           metadata: vortexWindsweptFirst,

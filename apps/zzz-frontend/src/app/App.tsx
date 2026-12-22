@@ -15,6 +15,7 @@ import {
   Skeleton,
   StyledEngineProvider,
   ThemeProvider,
+  useMediaQuery,
 } from '@mui/material'
 import { Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -46,13 +47,23 @@ export default function App() {
           <LiveImportProvider>
             <HashRouter basename="/">
               <Content />
-              <ScrollTop />
+              <PageScrollTop />
             </HashRouter>
           </LiveImportProvider>
         </DatabaseProvider>
       </ThemeProvider>
     </StyledEngineProvider>
   )
+}
+
+/**
+ * The optimizer keeps its tabs and search button on screen, and on a phone the
+ * floating button would cover the results.
+ */
+function PageScrollTop() {
+  const { pathname } = useLocation()
+  const isPhone = useMediaQuery(theme.breakpoints.down('sm'))
+  return isPhone && pathname === '/optimize' ? null : <ScrollTop />
 }
 
 function InventoryNotice() {
