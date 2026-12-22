@@ -7,10 +7,7 @@ import {
   subscript,
   sum,
 } from '@genshin-optimizer/pando/engine'
-import {
-  allAttributeAnomalyKeys,
-  type CharacterKey,
-} from '@genshin-optimizer/zzz/consts'
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Phoenix'
 import {
   allBoolConditionals,
@@ -24,9 +21,9 @@ import {
   team,
   teamBuff,
 } from '../../util'
+import { abloomSource, listAbloom } from '../abloomSource'
 import {
   anomalyCritBuff,
-  anomalyMultipliers,
   entriesForChar,
   getBaseTag,
   registerAllDmgDazeAndAnom,
@@ -39,29 +36,29 @@ const { char } = own
 
 const { basicAbloom, ultAbloom, sear, m4Abloom } = allBoolConditionals(key)
 
-// Phoenix's Abloom sets OverrideFinalDamageRatio, so its multiplier replaces
-// the anomaly's on every attribute (#300). Store it as each attribute's share
-// of that anomaly, as velinaAbloom.ts does for Wind, and list the multiplier.
+// Each of Phoenix's Abloom triggers is its own attack with its own
+// OverrideFinalDamageRatio, so its multiplier replaces the anomaly's on every
+// attribute (#300).
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Pheony_UniqueSkill.json#L196-L330
-function fixedAbloom(name: string, multiplier: NumNode) {
-  return [
-    ...registerBuff(
-      name,
-      teamBuff.combat.anom_mv_mult_.addWithDmgType('abloom', multiplier),
-      undefined,
-      undefined,
-      false
-    ),
-    ...allAttributeAnomalyKeys.flatMap((attribute) =>
-      teamBuff.combat.anom_mv_mult_
-        .with('attribute', attribute)
-        .addWithDmgType(
-          'abloom',
-          prod(multiplier, 1 / anomalyMultipliers[attribute])
-        )
-    ),
-  ]
-}
+const basicAbloomMult = sum(
+  percent(2.25),
+  prod(percent(0.2), sum(char.basic, -1))
+)
+const ultAbloomMult = sum(percent(3), prod(percent(0.27), sum(char.chain, -1)))
+const m4AbloomMult = percent(dm.m4.anom_mv_mult_)
+const m4AbloomActive = (value: number | NumNode) =>
+  cmpGE(char.mindscape, 4, m4Abloom.ifOn(value))
+const abloomCritDmg = percent(0.4)
+// M6's DEF ignore covers only hits with the tags of Phoenix's own triggers:
+// `Pheony_TriggerBuffAttack_Brust` (Basic), `_SwitchIn_Ex` (Ultimate) and
+// `_Talent03` (M4).
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Pheony_Talent_04.json#L13-L56
+// The hook also lists `Pheony_CardS3_Base_02_GPAbloom`. That is a 300% Abloom on
+// Perfect Block from the Lost Void Gear "[Phoenix] Weightless Skies", not part
+// of Phoenix's kit, so it isn't modelled.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Pheony_BlockManager.json#L542-L621
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/TextMap/TextMap_ENTemplateTb.json#L87836-L87838
+const abloomDefIgn = cmpGE(char.mindscape, 6, percent(dm.m6.abloom_defIgn_))
 
 const sheet = register(
   key,
@@ -72,29 +69,39 @@ const sheet = register(
   ...registerAllDmgDazeAndAnom(key, dm),
 
   // Buffs
-  ...fixedAbloom(
+  abloomSource({
+    name: 'basicAbloomDmg',
+    owner: key,
+    active: basicAbloom.ifOn(1),
+    multiplier: basicAbloomMult,
+    bonuses: { anom_crit_dmg_: abloomCritDmg, defIgn_: abloomDefIgn },
+  }),
+  listAbloom(
     'basic_abloom_anom_mv_mult_',
-    basicAbloom.ifOn(
-      sum(percent(2.25), prod(percent(0.2), sum(char.basic, -1)))
-    )
+    'anom_mv_mult_',
+    basicAbloom.ifOn(basicAbloomMult)
   ),
-  registerBuff(
+  listAbloom(
     'basic_abloom_anom_crit_dmg_',
-    teamBuff.combat.anom_crit_dmg_.addWithDmgType(
-      'abloom',
-      basicAbloom.ifOn(percent(0.4))
-    )
+    'anom_crit_dmg_',
+    basicAbloom.ifOn(abloomCritDmg)
   ),
-  ...fixedAbloom(
+  abloomSource({
+    name: 'ultAbloomDmg',
+    owner: key,
+    active: ultAbloom.ifOn(1),
+    multiplier: ultAbloomMult,
+    bonuses: { anom_crit_dmg_: abloomCritDmg, defIgn_: abloomDefIgn },
+  }),
+  listAbloom(
     'ult_abloom_anom_mv_mult_',
-    ultAbloom.ifOn(sum(percent(3), prod(percent(0.27), sum(char.chain, -1))))
+    'anom_mv_mult_',
+    ultAbloom.ifOn(ultAbloomMult)
   ),
-  registerBuff(
+  listAbloom(
     'ult_abloom_anom_crit_dmg_',
-    teamBuff.combat.anom_crit_dmg_.addWithDmgType(
-      'abloom',
-      ultAbloom.ifOn(percent(0.4))
-    )
+    'anom_crit_dmg_',
+    ultAbloom.ifOn(abloomCritDmg)
   ),
   registerBuff(
     'core_anomProf',
@@ -158,20 +165,22 @@ const sheet = register(
       cmpGE(char.mindscape, 2, sear.ifOn(percent(dm.m2.common_dmg_)))
     )
   ),
-  ...fixedAbloom(
+  abloomSource({
+    name: 'm4AbloomDmg',
+    owner: key,
+    active: m4AbloomActive(1),
+    multiplier: m4AbloomMult,
+    bonuses: { defIgn_: abloomDefIgn },
+  }),
+  listAbloom(
     'm4_abloom_anom_mv_mult_',
-    cmpGE(char.mindscape, 4, m4Abloom.ifOn(percent(dm.m4.anom_mv_mult_)))
+    'anom_mv_mult_',
+    m4AbloomActive(m4AbloomMult)
   ),
   registerBuff(
     'm6_resIgn_',
     ownBuff.combat.resIgn_.add(cmpGE(char.mindscape, 6, percent(dm.m6.resIgn_)))
   ),
-  registerBuff(
-    'm6_abloom_defIgn_',
-    teamBuff.combat.defIgn_.addWithDmgType(
-      'abloom',
-      cmpGE(char.mindscape, 6, percent(dm.m6.abloom_defIgn_))
-    )
-  )
+  listAbloom('m6_abloom_defIgn_', 'defIgn_', abloomDefIgn)
 )
 export default sheet

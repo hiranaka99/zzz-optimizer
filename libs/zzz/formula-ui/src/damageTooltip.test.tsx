@@ -42,6 +42,7 @@ beforeAll(async () => {
       'Alice',
       'Kafka',
       'Ben',
+      'Grace',
       'StarlightBilly',
     ],
     ['SteamOven', 'BigCylinder']
@@ -50,8 +51,8 @@ beforeAll(async () => {
 
 type Setup = {
   mindscape?: number
-  /** Look up the hit on the equipped W-Engine’s sheet. */
-  sheet?: WengineKey
+  /** Look up the hit on another sheet: the W-Engine’s or a teammate’s. */
+  sheet?: WengineKey | CharacterKey
   /** Extra entries for the character, e.g. buffs or a W-Engine */
   member?: TagMapNodeEntries
   /** Extra entries for the team or the enemy */
@@ -579,24 +580,40 @@ describe('Base DMG for hand-built hits', () => {
   it.each([
     [
       'anomalyDmgInst',
+      'Anomaly Effect Strength',
       ownBuff.combat.anomEffect_.add(0.25),
-      '(1 + Anomaly Effect Strength 25%)',
+      '125% × Final ATK 1253.0 × (1 + Anomaly Effect Strength 25%)',
       1680.9747600654068,
     ],
     [
-      'abloomDmgInst',
-      ownBuff.combat.anom_mv_mult_.electric.addWithDmgType('abloom', 0.75),
-      'Anomaly Damage Multiplier 0.750',
+      'anomalyDmgInst',
+      'share of the Anomaly',
+      ownBuff.combat.anom_mv_mult_.electric.add(0.75),
+      '125% × Final ATK 1253.0 × Anomaly Damage Multiplier 0.750',
       1008.5848560392443,
     ],
+    // Grace's Abloom deals 280% of Shock (3.4 char_Grace_gen.json), so
+    // 2.8 times the first row
+    [
+      'grenadeAbloomDmg',
+      'Anomaly Effect Strength',
+      ownBuff.combat.anomEffect_.add(0.25),
+      '350% × Final ATK 1253.0 × (1 + Anomaly Effect Strength 25%)',
+      4706.729328183139,
+    ],
   ] as const)(
-    'keeps the modifier of %s separate',
-    (name, modifier, factor, expected) => {
+    'keeps %s’s multiplier separate from its %s',
+    (name, _, modifier, formula, expected) => {
       const { rows, value } = tooltip('Anby', name, {
-        member: [...anbyBuild, ...[modifier].flat()],
+        member: [...anbyBuild, modifier],
+        ...(name === 'grenadeAbloomDmg' && {
+          sheet: 'Grace',
+          squad: ['Grace'],
+          team: [conditionalEntries('Grace', 'Grace', null)('abloom', 1)],
+        }),
       })
       expect(rowNamed(rows, 'Base DMG')).toContain(
-        ` := DMG Multiplier 125% × Final ATK 1253.0 × ${factor}`
+        ` := DMG Multiplier ${formula}`
       )
       expect(value).toBeCloseTo(expected, 9)
     }

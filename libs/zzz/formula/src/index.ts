@@ -27,6 +27,7 @@ import {
 
 export { Calculator } from './calculator'
 export * from './conditionalUtil'
+export { moveCombinedAbloomTarget } from './data/char/abloomSource'
 export { ariaAbloomSelection } from './data/char/ariaAbloom'
 export {
   legacyVoidflareDmg,

@@ -63,20 +63,6 @@ export const formulas = {
       name: 'vortexDmgInst_fire',
     },
   },
-  abloomDmgInst: {
-    sheet: 'Burnice',
-    name: 'abloomDmgInst',
-    tag: {
-      et: 'own',
-      qt: 'formula',
-      q: 'anomalyDmg',
-      sheet: 'Burnice',
-      attribute: 'fire',
-      damageType1: 'anomaly',
-      damageType2: 'abloom',
-      name: 'abloomDmgInst',
-    },
-  },
   anomalyBuildupInst: {
     sheet: 'Burnice',
     name: 'anomalyBuildupInst',
@@ -138,6 +124,19 @@ export const formulas = {
       attribute: 'fire',
       skillType1: 'assistSkill',
       name: 'm6_additional_afterburn_dmg',
+    },
+  },
+  exSpecialAbloomDmg: {
+    sheet: 'Burnice',
+    name: 'exSpecialAbloomDmg',
+    tag: {
+      et: 'display',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'Burnice',
+      name: 'exSpecialAbloomDmg',
+      damageType1: 'anomaly',
+      damageType2: 'abloom',
     },
   },
 } as const

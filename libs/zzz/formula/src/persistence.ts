@@ -132,6 +132,23 @@ export function parseFormulaRef(raw: unknown): FormulaRef | undefined {
   }
 }
 
+/**
+ * Agents used to list one hit that added up every active Abloom source. A
+ * target still saved on it can only be moved once the squad is known, so
+ * loading keeps it for `moveCombinedAbloomTarget`.
+ */
+export function parseCombinedAbloomTarget(
+  raw: unknown,
+  mainKey: CharacterKey
+): FormulaRef | undefined {
+  const ref = parseFormulaRef(raw)
+  if (!ref || ref.sheet !== mainKey) return undefined
+  const { sheet, name, dim } = ref
+  return name === 'abloomDmgInst' && dim === 'anomalyDmg'
+    ? { sheet, name, dim }
+    : undefined
+}
+
 /** Anomaly conditionals that describe the enemy, so the squad shares them */
 const sharedAnomalyConditionals: ReadonlySet<string> = new Set([
   'windswept',

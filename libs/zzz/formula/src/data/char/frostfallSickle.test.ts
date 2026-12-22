@@ -41,7 +41,7 @@ function wearing(key: CharacterKey, stacks: number, phase: 1 | 5 = 1) {
 const miyabiHits = (stacks: number, phase: 1 | 5 = 1) => {
   const calc = wearing('Miyabi', stacks, phase)
   return {
-    abloom: listedTargetValue(calc, 'Miyabi', 'abloomDmgInst'),
+    abloom: listedTargetValue(calc, 'Miyabi', 'coreAbloomDmg'),
     anomaly: listedTargetValue(calc, 'Miyabi', 'anomalyDmgInst'),
     disorder: listedTargetValue(calc, 'Miyabi', 'disorderDmgInst_frost'),
   }
@@ -84,7 +84,7 @@ it('gives only Ice DMG below two stacks', () => {
 
 it('gives an Ether wearer no Abloom bonus', () => {
   const abloom = (stacks: number) =>
-    listedTargetValue(wearing('Vivian', stacks), 'Vivian', 'abloomDmgInst')
+    listedTargetValue(wearing('Vivian', stacks), 'Vivian', 'coreAbloomDmg')
   expect(abloom(0)).toBeGreaterThan(0)
   expect(abloom(2)).toBe(abloom(0))
 })

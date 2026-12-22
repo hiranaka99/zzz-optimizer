@@ -80,7 +80,7 @@ testDirectIgnores([
       { key: 'Lycaon' },
     ],
     direct: [['Ellen', 'standardDmgInst', resGain(0.1)]],
-    anomaly: [['Ellen', 'abloomDmgInst']],
+    anomaly: [['Ellen', 'ultAbloomDmg']],
   },
   {
     source: 'Evelyn M1',

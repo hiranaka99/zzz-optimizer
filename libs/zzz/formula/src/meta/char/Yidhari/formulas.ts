@@ -52,20 +52,6 @@ export const formulas = {
       name: 'vortexDmgInst_ice',
     },
   },
-  abloomDmgInst: {
-    sheet: 'Yidhari',
-    name: 'abloomDmgInst',
-    tag: {
-      et: 'own',
-      qt: 'formula',
-      q: 'anomalyDmg',
-      sheet: 'Yidhari',
-      attribute: 'ice',
-      damageType1: 'anomaly',
-      damageType2: 'abloom',
-      name: 'abloomDmgInst',
-    },
-  },
   anomalyBuildupInst: {
     sheet: 'Yidhari',
     name: 'anomalyBuildupInst',
