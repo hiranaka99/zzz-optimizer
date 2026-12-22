@@ -179,16 +179,17 @@ const sheet = register(
     'ability_fire_dmg_',
     teamBuff.combat.dmg_.fire.add(ability_ice_fire_dmg_check)
   ),
+  // Added to the Core Passive debuff, not Collapse as the skill text reads
   registerBuff(
     'm1_ice_resRed_',
     enemyDebuff.common.resRed_.ice.add(
-      cmpGE(char.mindscape, 1, collapse.ifOn(dm.m1.ice_fire_resRed_))
+      cmpGE(char.mindscape, 1, morale_burst_hit.ifOn(dm.m1.ice_fire_resRed_))
     )
   ),
   registerBuff(
     'm1_fire_resRed_',
     enemyDebuff.common.resRed_.fire.add(
-      cmpGE(char.mindscape, 1, collapse.ifOn(dm.m1.ice_fire_resRed_))
+      cmpGE(char.mindscape, 1, morale_burst_hit.ifOn(dm.m1.ice_fire_resRed_))
     )
   ),
   registerBuff(
