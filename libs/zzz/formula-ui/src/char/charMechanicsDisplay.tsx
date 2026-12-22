@@ -1,16 +1,13 @@
 import { ImgIcon } from '@genshin-optimizer/common/ui'
-import { evalIfFunc } from '@genshin-optimizer/common/util'
 import type { Document } from '@genshin-optimizer/game-opt/sheet-ui'
 import {
   DocumentContent,
   DocumentGroupProvider,
-  isTagField,
 } from '@genshin-optimizer/game-opt/sheet-ui'
-import { read } from '@genshin-optimizer/pando/engine'
 import { commonDefIcon } from '@genshin-optimizer/zzz/assets/common'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { allSkillKeys } from '@genshin-optimizer/zzz/consts'
-import { type Calculator, own } from '@genshin-optimizer/zzz/formula'
+import { own } from '@genshin-optimizer/zzz/formula'
 import { ZCard } from '@genshin-optimizer/zzz/ui/card'
 import { Box, Stack, Typography } from '@mui/material'
 import { type ReactNode, useMemo } from 'react'
@@ -104,21 +101,6 @@ function groupDocumentsBySection(documents: Document[]): Document[][] {
   return groups.filter((group) => group.length > 0)
 }
 
-/** Whether a document shows a text, a setting or a value that isn't 0. */
-function hasContent(document: Document, calc: Calculator): boolean {
-  switch (document.type) {
-    case 'text':
-      return evalIfFunc(document.text, calc) != null
-    case 'fields':
-      return document.fields.some(
-        (field) =>
-          !isTagField(field) || !!calc.compute(read(field.fieldRef)).val
-      )
-    case 'conditional':
-      return true
-  }
-}
-
 function TalentSheetDocuments({ documents }: { documents: Document[] }) {
   if (!documents.length) return null
   return (
@@ -196,13 +178,8 @@ export function CharMechanicsGroupedDisplay({
   )
 
   const mindscape = calc?.compute(own.char.mindscape).val ?? 0
-  // Most Agents' Awakened Potential does nothing before Potential Lv. 2. Its
-  // header alone would suggest otherwise.
-  const hasPotential =
-    !calc ||
-    !!charSheets[charKey]!.potential?.documents.some((document) =>
-      hasContent(document, calc)
-    )
+  const potentialHidden =
+    !!calc && !!charSheets[charKey]!.potential?.hidden?.(calc)
   const cards = useMemo(() => {
     const cards: MechanicsCard[] = [
       ...skillSections.map(({ skill, documents }) => ({
@@ -225,7 +202,7 @@ export function CharMechanicsGroupedDisplay({
       ...nonSkillSheetKeys.flatMap((sheetKey) => {
         const element = charSheets[charKey]![sheetKey]
         if (!element?.documents.length) return []
-        if (sheetKey === 'potential' && !hasPotential) return []
+        if (sheetKey === 'potential' && potentialHidden) return []
         return [
           {
             key: sheetKey,
@@ -274,7 +251,7 @@ export function CharMechanicsGroupedDisplay({
       })
 
     return cards
-  }, [skillSections, charKey, mindscape, hasPotential])
+  }, [skillSections, charKey, mindscape, potentialHidden])
   return <MechanicsColumns cards={cards} />
 }
 

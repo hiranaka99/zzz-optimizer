@@ -14,14 +14,20 @@ const sheet = createBaseSheet(key, dm, {
   core: [
     {
       type: 'fields',
-      fields: [fieldForBuff(buff.core_dash_crit_)],
+      fields: [
+        fieldForBuff(buff.core_dash_crit_),
+        fieldForBuff(buff.core_ult_crit_),
+      ],
     },
     {
       type: 'conditional',
       conditional: {
         label: ch('coreCond'),
         metadata: cond.gleaming_edge,
-        fields: [fieldForBuff(buff.core_dash_crit_dmg_)],
+        fields: [
+          fieldForBuff(buff.core_dash_crit_dmg_),
+          fieldForBuff(buff.core_ult_crit_dmg_),
+        ],
       },
     },
   ],
@@ -32,6 +38,20 @@ const sheet = createBaseSheet(key, dm, {
         label: ch('abilityCond'),
         metadata: cond.enemy_anomaly,
         fields: [fieldForBuff(buff.ability_common_dmg_)],
+      },
+    },
+  ],
+  hidePotentialUntilAwakened: true,
+  potential: [
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('potentialCond'),
+        metadata: cond.focus,
+        fields: [
+          fieldForBuff(buff.potential_atk_),
+          fieldForBuff(buff.potential_dash_electric_resIgn_),
+        ],
       },
     },
   ],
