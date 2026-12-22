@@ -1,6 +1,9 @@
+import { prod, sum } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import zhao from '@genshin-optimizer/zzz/stats/char/Zhao'
 import { own, ownBuff } from '../util'
 import { type SquadMember, squad } from './testSquad'
+import { partShare } from './util'
 
 // Remove DEF and CRIT so unbuffed damage is ATK × DMG Multiplier.
 function solo(member: SquadMember) {
@@ -157,3 +160,56 @@ it.each([0, 2, 4])(
     expect(hit(1) / hit(0)).toBeCloseTo(6)
   }
 )
+
+// Zhao's 5th-Hit is 1341005 + 1341006. 3.4 HakushinData c89ce79,
+// character/1341.json: Daze 234.5% + 58.6%, growing by 10.7% + 2.7%, and DMG
+// 309.1% + 77.3%, growing by 28.1% + 7.1%.
+it.each([
+  { level: 1, daze: [2.345, 0.586], dmg: [3.091, 0.773] },
+  { level: 12, daze: [3.522, 0.883], dmg: [6.182, 1.554] },
+])(
+  'weights a buff on one part of a combined row at Lv. $level',
+  ({ level, daze, dmg }) => {
+    const key = 'Zhao'
+    const row = zhao.basic.BasicAttackGlacialJudgment[4]
+    const hit = (stats: SquadMember['stats'] = []) => {
+      const { formula } = squad(
+        [{ key, skills: { basic: level }, stats }],
+        [],
+        'crit'
+      )
+      return {
+        dmg: formula(key, 'BasicAttackGlacialJudgment_4:standardDmg'),
+        daze: formula(key, 'BasicAttackGlacialJudgment_4:dazeBuildup'),
+      }
+    }
+    const base = hit()
+    // 12% on the first part and 22% on the second, as if each hit apart
+    const dazed = hit([
+      ownBuff.combat.dazeInc_.add(
+        sum(
+          prod(0.12, partShare(row, 0, 'daze', 'basic')),
+          prod(0.22, partShare(row, 1, 'daze', 'basic'))
+        )
+      ),
+    ])
+    expect(dazed.daze / base.daze).toBeCloseTo(
+      (1.12 * daze[0] + 1.22 * daze[1]) / (daze[0] + daze[1])
+    )
+    // CRIT DMG starts at 50%, so 30% more turns a CRIT of 1.5 into 1.8.
+    const critDmg = hit([
+      ownBuff.combat.crit_dmg_.add(
+        prod(0.3, partShare(row, 1, 'dmg', 'basic'))
+      ),
+    ])
+    expect(critDmg.dmg / base.dmg).toBeCloseTo(
+      (1.5 * dmg[0] + 1.8 * dmg[1]) / (1.5 * (dmg[0] + dmg[1])),
+      5
+    )
+  }
+)
+
+it('rejects a part of a row that is a single skill', () => {
+  const [row] = zhao.basic.BasicAttackGlacialJudgment
+  expect(() => partShare(row, 0, 'dmg', 'basic')).toThrow('no part 0')
+})

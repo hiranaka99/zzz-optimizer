@@ -9,6 +9,7 @@ import {
   prod,
   subscript,
   sum,
+  sumfrac,
 } from '@genshin-optimizer/pando/engine'
 import type {
   AttributeAnomalyKey,
@@ -173,6 +174,40 @@ function skillDmgMult(
       prod(hitDmgPart('growth', growth), sum(own.char[abilityScalingType], -1))
     )
   )
+}
+
+const partFields = {
+  dmg: ['DamagePercentage', 'DamagePercentageGrowth'],
+  daze: ['StunRatio', 'StunRatioGrowth'],
+} as const
+
+/**
+ * The share of a combined row's DMG or Daze Multiplier that one of its `parts`
+ * supplies at the current skill level. Multiply a buff that covers only that
+ * part by it, and pass the result as an `extra` of the row's hit:
+ * `ownBuff.combat.dazeInc_.add(prod(bonus, partShare(row, 1, 'daze', 'special')))`.
+ *
+ * This equals adding up the parts one by one for a bonus the hit scales with
+ * linearly, such as DMG Bonus, CRIT DMG or Daze.
+ * @param part Index in `row.parts`, which follows the in-game expression
+ */
+export function partShare(
+  row: SkillParam,
+  part: number,
+  stat: keyof typeof partFields,
+  abilityScalingType: AbilityScalingType
+): NumNode {
+  const parts = row.parts ?? []
+  if (!parts[part]) throw new Error(`Skill row has no part ${part}`)
+  const [base, growth] = partFields[stat]
+  const multipliers = parts.map((hit) =>
+    sum(
+      percent(hit[base]),
+      prod(sum(own.char[abilityScalingType], -1), percent(hit[growth]))
+    )
+  )
+  const rest = multipliers.filter((_, i) => i !== part)
+  return sumfrac(multipliers[part], sum(...rest))
 }
 
 /** Base values shared by fixed-attribute and converted skill hits. */
