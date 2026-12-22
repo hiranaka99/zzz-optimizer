@@ -48,7 +48,6 @@ const dm = {
     dmg: data_gen.coreParams[1][0],
     anomaly_remaining: data_gen.coreParams[2][0],
     addl_disorder_: data_gen.coreParams[3][0],
-    max_addl_disorder_: data_gen.coreParams[4][0],
     blade_etiquette_gained: data_gen.coreParams[6][0],
     max_blade_etiquette: data_gen.coreParams[7][0],
     blade_etiquette_step: data_gen.coreParams[8][0],

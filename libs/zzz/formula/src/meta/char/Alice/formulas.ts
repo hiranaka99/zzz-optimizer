@@ -87,6 +87,19 @@ export const formulas = {
       name: 'dazeInst',
     },
   },
+  core_tick_dmg: {
+    sheet: 'Alice',
+    name: 'core_tick_dmg',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'Alice',
+      attribute: 'physical',
+      damageType1: 'anomaly',
+      name: 'core_tick_dmg',
+    },
+  },
   m6_dmg: {
     sheet: 'Alice',
     name: 'm6_dmg',

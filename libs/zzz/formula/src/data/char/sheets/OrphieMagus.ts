@@ -57,7 +57,7 @@ const sheet = register(
     // both, and no source tags the element of each hit.
     // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1301.json#L284
     // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1301.json#L310
-    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Brujas_NormalAttack_Effect.json#L6-L104
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Brujas_NormalAttack_Effect.json#L6-L107
     dmgDazeAndAnomOverride(
       dm,
       'basic',

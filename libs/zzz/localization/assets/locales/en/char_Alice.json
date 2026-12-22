@@ -1,4 +1,4 @@
 {
-  "coreCond": "Any squad member inflicts a Physical Anomaly",
+  "core_tick_dmg": "Core Passive Physical Anomaly Tick DMG (every 0.95s)",
   "coreCond2": "Alice triggers Assault"
 }

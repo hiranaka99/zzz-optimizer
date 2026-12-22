@@ -170,14 +170,28 @@ function anomalyDuration(attribute: DisorderAttribute, baseDuration: number) {
   )
 }
 
-/** Time left (s) on the Anomaly that Disorder consumes, by the reader's clock */
+/**
+ * `anomTimePassed` of the member that a team buff goes to. Use it in team buffs,
+ * where `anomTimePassed` itself is the clock of the member giving the buff.
+ */
+export const recipientTimePassed = vortexElapsed.withTag({
+  et: 'target',
+  src: null,
+}).sum
+
+/**
+ * Time left (s) on the Anomaly that Disorder consumes, by the reader's clock.
+ * @param timePassed Whose clock to use instead, e.g. `recipientTimePassed`.
+ * Extensions for one Agent alone (Phoenix, Kafka) stay with the reader.
+ */
 export function disorderRemaining(
   attribute: DisorderAttribute,
-  baseDuration: number
+  baseDuration: number,
+  timePassed: NumNode = anomTimePassed
 ) {
   return max(
     0,
-    sum(anomalyDuration(attribute, baseDuration), prod(-1, anomTimePassed))
+    sum(anomalyDuration(attribute, baseDuration), prod(-1, timePassed))
   )
 }
 
