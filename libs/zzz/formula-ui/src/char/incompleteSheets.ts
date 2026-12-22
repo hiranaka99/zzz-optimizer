@@ -45,10 +45,6 @@ export const incompleteCharSheets: Partial<
     note: 'Each ordinary Voidflare assumes one teammate of Remielle’s level supplies its buildup. Absolute ordinary damage still needs verification.',
     issues: [260, 261, 262],
   },
-  Seed: {
-    note: 'Vanguard is not modelled correctly: the pick is wrong when Seed has the highest initial ATK, Seed herself can get the Vanguard buffs, and Besiege DMG% is not applied separately to Seed and the Vanguard.',
-    issues: [],
-  },
   Seth: { note: counterAssistMissing, issues: [12] },
   Sunna: {
     note: 'Cat’s Gaze scores one full trigger for Attack and Anomaly agents, and for Sunna during Focused Creation! at Mindscape 6. Skill-specific bonuses are excluded because the hit types are unverified. Set combat states and stacks manually. The optimizer does not track timers, trigger counts, marks, Claw Sharpener or Energy.',

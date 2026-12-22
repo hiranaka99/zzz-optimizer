@@ -35,8 +35,8 @@ const seedM2 = {
   squad: (on: boolean): SquadMember[] => [
     {
       key: 'Seed',
-      mindscape: 2,
-      conds: { onslaught: 1, directStrikeDisplay: +on },
+      mindscape: on ? 2 : 1,
+      conds: { onslaught: 1, directStrike: 1 },
     },
     velinaWith('Soldier11'),
     { key: 'Soldier11' },

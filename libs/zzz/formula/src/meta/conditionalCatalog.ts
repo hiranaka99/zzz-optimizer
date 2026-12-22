@@ -315,12 +315,7 @@ export const conditionalCatalog = {
     exSpecialUsed: 0,
     kindlyHits: 0,
   },
-  Seed: {
-    directStrike: 0,
-    directStrikeDisplay: 0,
-    energy_consumed: 26,
-    onslaught: 0,
-  },
+  Seed: { directStrike: 0, energy_consumed: 26, onslaught: 0 },
   SerpentineSeeker: { energyConsumed: 0 },
   Seth: { chain_finish_hit: 0, shield_active: 0 },
   SeveredInnocence: { basicSpecialAftershockHit: 4 },

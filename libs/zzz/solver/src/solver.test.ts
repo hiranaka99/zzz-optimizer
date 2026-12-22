@@ -16,6 +16,7 @@ import {
 import {
   allDiscSlotKeys,
   allWengineKeys,
+  type CharacterKey,
   type DiscSetKey,
   type DiscSlotKey,
   discSlotToMainStatKeys,
@@ -1757,6 +1758,92 @@ test('Norma’s missiles rank ATK with squad Sheer Force ATK and match both shee
       .find((r) => r.tag.name === tag.name)!
     expect(results[index].value).toBeCloseTo(sheet.compute(target).val)
   }
+})
+
+// Seed's Core Passive buffs the Attack teammate with the highest initial ATK
+// (seedVanguard.ts), so a disc can decide whether Evelyn is that teammate.
+test('a disc that makes Evelyn Seed’s Vanguard scores with the Vanguard buffs, as on the sheet', async () => {
+  const key = 'Evelyn'
+  const rival = 'Soldier0Anby'
+  const members = ['Seed', rival, key] as const
+  await loadFormulaSheets(members, [engine.key])
+  const discsBySlot = objKeyMap(allDiscSlotKeys, (slot) => [
+    disc(slot, slot === '5' || slot === '6' ? 'SwingJazz' : 'AstralVoice'),
+  ])
+  const option = (stat: 'atk' | 'def'): ICachedDisc => ({
+    ...disc('1', 'AstralVoice'),
+    id: stat,
+    substats: [{ key: stat, upgrades: 1 }],
+  })
+  const [low, high] = [option('def'), option('atk')]
+  discsBySlot['1'] = [low, high]
+  const set = conditionalEntries('Seed', 'Seed', null)
+  const view = (first: ICachedDisc, rivalAtk: number) =>
+    zzzCalculatorWithEntries([
+      ...teamData(members),
+      ...members.flatMap((member) =>
+        withMember(
+          member,
+          ...charTagMapNodeEntries({
+            ...initialCharacterData(member),
+            level: 60,
+            promotion: 5,
+            core: 6,
+          })
+        )
+      ),
+      ...withMember(rival, ownBuff.initial.atk.add(rivalAtk)),
+      ...withMember(
+        key,
+        ...wengineTagMapNodeEntries(engine),
+        ...discsToTagMapNodeEntries(
+          allDiscSlotKeys.map((slot) =>
+            slot === '1' ? first : discsBySlot[slot][0]
+          )
+        )
+      ),
+      ...withPreset(
+        'preset0',
+        set('directStrike', 1),
+        set('onslaught', 1),
+        own.common.critMode.add('avg')
+      ),
+      enemy.common.def.add(953),
+      enemy.common.unstun_.add(1),
+    ])
+  const stats = (calc: ReturnType<typeof view>, src: CharacterKey) =>
+    calc.withTag({ src, dst: src, preset: 'preset0' })
+  const initialAtk = (first: ICachedDisc, src: CharacterKey) =>
+    stats(view(first, 0), src).compute(own.initial.atk).val
+  // The rival's ATK lies between Evelyn's with the one disc and the other.
+  const rivalAtk =
+    (initialAtk(low, key) + initialAtk(high, key)) / 2 - initialAtk(low, rival)
+  const calcs = [high, low].map((first) => stats(view(first, rivalAtk), key))
+  const dmg = calcs.map((calc) => calc.compute(own.final.common_dmg_).val)
+  expect(dmg[0] - dmg[1]).toBeCloseTo(0.25)
+
+  const tag = Evelyn.formulas.standardDmgInst.tag
+  const cfg = createOptimizeConfig({
+    characterKey: key,
+    calc: view(low, rivalAtk),
+    frames: [{ tag, multiplier: 1 }],
+    allowRainbow: false,
+    setFilter2: [],
+    setFilter4: [],
+    statFilters: [],
+    wengines: [engine],
+    discsBySlot,
+    numWorkers: 1,
+    numOfBuilds: 2,
+    setProgress: () => {},
+  })
+  const results = await new Solver(cfg!).results
+  expect(results.map((r) => r.ids[1])).toEqual(['atk', 'def'])
+  for (const [index, calc] of calcs.entries())
+    expect(results[index].value).toBeCloseTo(
+      calc.compute(read(tag, undefined)).val,
+      6
+    )
 })
 
 test('Starlight - Billy’s Ultimate at 2 Brilliant Starlight stacks scores as on the sheet', async () => {

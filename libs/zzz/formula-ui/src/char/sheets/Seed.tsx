@@ -32,12 +32,14 @@ const sheet = createBaseSheet(key, dm, {
           fieldForBuff(buff.core_vanguard_atk),
           fieldForBuff(buff.core_vanguard_crit_dmg_),
         ],
-        targeted: true,
       },
     },
     {
       type: 'fields',
-      fields: [fieldForBuff(buff.core_dmg_)],
+      fields: [
+        fieldForBuff(buff.core_dmg_),
+        fieldForBuff(buff.core_vanguard_dmg_),
+      ],
     },
   ],
   ability: [
@@ -69,8 +71,8 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'conditional',
       conditional: {
-        label: ch('coreCond.directStrikeDisplay'),
-        metadata: cond.directStrikeDisplay,
+        label: ch('coreCond.directStrike'),
+        metadata: cond.directStrike,
         fields: [fieldForBuff(buff.m2_vanguard_defIgn_)],
       },
     },
@@ -96,7 +98,6 @@ const sheet = createBaseSheet(key, dm, {
       conditional: {
         label: ch('coreCond.directStrike'),
         metadata: cond.directStrike,
-        targeted: true,
       },
     },
     {
