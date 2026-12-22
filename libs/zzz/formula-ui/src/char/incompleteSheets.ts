@@ -46,7 +46,7 @@ export const incompleteCharSheets: Partial<
     issues: [254, 257],
   },
   Promeia: {
-    note: 'Only base stats, skill hits, the Anomaly Proficiency from initial Anomaly Mastery and Mindscape 2, and the squad Abloom DMG from initial Anomaly Mastery are calculated. The rest of the Core Passive, the Additional Ability and the other Mindscape effects are not modelled yet.',
+    note: 'Promeia’s Abloom hits, including their Mindscape 2 and 6 effects, are not modelled yet.',
     issues: [53],
   },
   Remielle: {

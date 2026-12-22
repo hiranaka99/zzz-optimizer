@@ -23,6 +23,14 @@ const dm = {
   },
   ability: {
     ...team.ability,
+    /** Ice Anomaly Buildup Rate after an EX Special Attack */
+    ice_anomBuildup_: data_gen.abilityParams[0],
+    /** Seconds the Buildup Rate lasts */
+    anomBuildup_duration: data_gen.abilityParams[1],
+    /** Squad Abloom DEF ignore against Presumption of Guilt */
+    abloom_defIgn_: data_gen.abilityParams[3],
+    /** Seconds Presumption of Guilt lasts */
+    guilt_duration: data_gen.abilityParams[4],
   },
   basic: {
     BasicAttackSweepingEdge:
@@ -69,8 +77,16 @@ const dm = {
     AssistFollowUpInterceptingStrike:
       data_gen.skillParams['assist']['AssistFollowUpInterceptingStrike'],
   },
+  m1: {
+    /** Additional squad Abloom DEF ignore against Presumption of Guilt */
+    abloom_defIgn_: data_gen.mindscapeParams[0][1],
+  },
   m2: {
     anomProf: data_gen.mindscapeParams[1][0],
+  },
+  m6: {
+    /** All-Attribute RES ignore of Promeia's Attribute Anomaly and Disorder */
+    resIgn_: data_gen.mindscapeParams[5][4],
   },
 } as const
 
