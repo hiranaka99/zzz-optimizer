@@ -1,9 +1,11 @@
-import { own, ownBuff } from '../util'
+import { defGain } from '../directIgnore/testIgnoreTable'
+import { conditionalEntries, own, ownBuff } from '../util'
+import { listedTargetValue } from './listedTargetValue'
 import {
   expectEnhancedFlatDmg,
   expectExistingResultsUnchanged,
 } from './testEnhancedAttacks'
-import { type SquadMember, squad } from './testSquad'
+import { type CritMode, type SquadMember, squad } from './testSquad'
 
 const key = 'Jane'
 const onslaught = 'EXSpecialAttackAerialSweepOnslaught_0'
@@ -114,5 +116,186 @@ it('lists Onslaught once per dimension only in Passion from Potential Lv. 1', ()
     if (!available)
       for (const q of dimensions)
         expect(result.formula(key, `${onslaught}:${q}`)).toEqual(0)
+  }
+})
+
+// 3.4, HakushinData c89ce79, character/1261.json:1948 (Gnawed) and 2037-2042
+// (M2). Assault's CRIT DMG is 50%, plus 50% at M2.
+describe.each([
+  [0, 1.5],
+  [2, 2],
+])('Gnawed’s Assault CRIT at M%i', (mindscape, critFactor) => {
+  const attack = (critMode: CritMode, gnawed = 1) =>
+    squad(
+      [{ key, mindscape, conds: { gnawed } }, { key: 'Piper' }],
+      [],
+      critMode
+    )
+  const crit = attack('crit')
+  const nonCrit = attack('nonCrit')
+  const avg = attack('avg')
+
+  it.each([key, 'Piper'] as const)('crits %s’s Assault', (owner) => {
+    const assault = nonCrit.formula(owner, 'anomalyDmgInst')
+    expect(crit.formula(owner, 'anomalyDmgInst') / assault).toBeCloseTo(
+      critFactor,
+      8
+    )
+    // Core F: 40% + 0.16% per Anomaly Proficiency
+    const rate = 0.4 + 0.0016 * avg.final(key, 'anomProf')
+    expect(rate).toBeLessThan(1)
+    expect(avg.formula(owner, 'anomalyDmgInst') / assault).toBeCloseTo(
+      1 + rate * (critFactor - 1),
+      8
+    )
+  })
+
+  // Inferred, not measured (#305)
+  it.each([key, 'Piper'] as const)('leaves %s’s Disorder out', (owner) => {
+    const disorder = nonCrit.formula(owner, 'disorderDmgInst_physical')
+    expect(disorder).toBeGreaterThan(0)
+    for (const { formula } of [crit, avg])
+      expect(formula(owner, 'disorderDmgInst_physical')).toBe(disorder)
+  })
+})
+
+// Kafka's Lightning Surge and Polarity Disorder count as Disorder DMG of the
+// Anomaly on the enemy (#386), so they turn Physical there.
+it('leaves Kafka’s Disorder hits out when the enemy’s Anomaly is Physical', () => {
+  const attack = (critMode: CritMode, enemyAnomaly: number) =>
+    squad(
+      [
+        { key, mindscape: 2, conds: { gnawed: 1 } },
+        { key: 'Kafka', mindscape: 4 },
+      ],
+      [
+        conditionalEntries(
+          'anomaly',
+          'Kafka',
+          null
+        )('enemyAnomaly', enemyAnomaly),
+      ],
+      critMode
+    ).calc
+  // Positions in `enemyAnomalies`, from 1
+  const [electric, physical] = [2, 4]
+  const other = attack('nonCrit', electric)
+  const nonCrit = attack('nonCrit', physical)
+  const crit = attack('crit', physical)
+  for (const name of [
+    'core_lightningSurge_dmg',
+    'basic_lightningSurge_dmg',
+    'exSpecial_lightningSurge_dmg',
+    'm4_lightningSurge_dmg',
+    'basic_polarityDisorder_dmg',
+    'ult_polarityDisorder_dmg',
+  ]) {
+    const base = listedTargetValue(nonCrit, 'Kafka', name)
+    expect(base, name).toBeGreaterThan(0)
+    // The hit follows the Physical choice
+    expect(base, name).not.toBeCloseTo(
+      listedTargetValue(other, 'Kafka', name),
+      0
+    )
+    expect(listedTargetValue(crit, 'Kafka', name), name).toBe(base)
+  }
+})
+
+// 3.4, HakushinData c89ce79, character/1261.json:2037-2042. 15% DEF ignore.
+describe('M2’s DEF ignore', () => {
+  const factor = defGain(0.15)
+  const attack = (
+    mindscape: number,
+    teammates: SquadMember[] = [],
+    critMode: CritMode = 'nonCrit'
+  ) =>
+    squad(
+      [
+        { key, mindscape, potential: 1, conds: { gnawed: 1, passion: 1 } },
+        ...teammates,
+      ],
+      [],
+      critMode
+    )
+
+  // Onslaught counts as both EX Special and Dash.
+  it.each(['standardDmgInst', `${onslaught}:standardDmg`, 'anomalyDmgInst'])(
+    'applies once to %s',
+    (hit) => {
+      const [m1, m2] = [1, 2].map((m) => attack(m).formula(key, hit as never))
+      expect(m2 / m1).toBeCloseTo(factor, 8)
+    }
+  )
+
+  // Yanagi turns the squad's Disorder into Polarity Disorder.
+  it.each([0, 1, 2])(
+    'leaves Jane’s Physical Disorder out with Polarity Disorder %i',
+    (polarityDisorder) => {
+      const [m1, m2] = [1, 2].map((m) =>
+        attack(m, [{ key: 'Yanagi', conds: { polarityDisorder } }]).formula(
+          key,
+          'disorderDmgInst_physical'
+        )
+      )
+      expect(m1).toBeGreaterThan(0)
+      expect(m2).toBe(m1)
+    }
+  )
+
+  it('gives teammates’ Assault the DEF ignore, but not their Disorder', () => {
+    const [m1, m2] = [1, 2].map((m) => attack(m, [{ key: 'Piper' }]).formula)
+    expect(
+      m2('Piper', 'anomalyDmgInst') / m1('Piper', 'anomalyDmgInst')
+    ).toBeCloseTo(factor, 8)
+    const disorder = 'disorderDmgInst_physical'
+    expect(m1('Piper', disorder)).toBeGreaterThan(0)
+    expect(m2('Piper', disorder)).toBe(m1('Piper', disorder))
+  })
+
+  // #400 keeps both covered. Vortex is unconfirmed in game for Jane.
+  it('keeps covering Jane’s Abloom and Vortex', () => {
+    const teammates: SquadMember[] = [
+      { key: 'Phoenix', conds: { basicAbloom: 1 } },
+      { key: 'Roxy' },
+    ]
+    const m1 = attack(1, teammates)
+    const m2 = attack(2, teammates)
+    const m2Crit = attack(2, teammates, 'crit')
+    for (const [hit, critDmg] of [
+      // Phoenix's `basic_abloom_anom_crit_dmg_` adds 40%.
+      ['basicAbloomDmg', 1.4],
+      ['vortexDmgInst_physical', 1],
+    ] as const) {
+      const base = listedTargetValue(m1.calc, key, hit)
+      expect(base).toBeGreaterThan(0)
+      expect(listedTargetValue(m2.calc, key, hit) / base, hit).toBeCloseTo(
+        factor,
+        8
+      )
+      expect(listedTargetValue(m2Crit.calc, key, hit) / base, hit).toBeCloseTo(
+        factor * (1 + critDmg),
+        8
+      )
+    }
+  })
+})
+
+// 3.4, HakushinData c89ce79, character/1261.json:1948, 2012-2015, 2037-2042.
+it('lists each Core CRIT and M2 value once', () => {
+  const { calc, final } = squad([
+    { key, mindscape: 2, conds: { gnawed: 1 } },
+    { key: 'Piper' },
+  ])
+  const view = calc.withTag({ src: key, dst: key })
+  const buffs = view.listFormulas(own.listing.buffs)
+  for (const [name, value] of [
+    ['core_assault_crit_', 0.4 + 0.0016 * final(key, 'anomProf')],
+    ['core_assault_crit_dmg_', 0.5],
+    ['m2_defIgn_', 0.15],
+    ['m2_assault_crit_dmg_', 0.5],
+  ] as const) {
+    const listed = buffs.filter(({ tag }) => tag.name === name)
+    expect(listed, name).toHaveLength(1)
+    expect(view.compute(listed[0]).val, name).toBeCloseTo(value, 8)
   }
 })
