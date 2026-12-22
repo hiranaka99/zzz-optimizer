@@ -23,6 +23,7 @@ import { Box, Typography, useTheme } from '@mui/material'
 import { memo, useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { isAbilityFormulaTag } from './abilityTag'
+import { withLiveAttribute } from './catalogListing'
 import { abilityLabelParts } from './char/abilityFormulaLabels'
 import type { TalentSheetElementKey } from './char/consts'
 import { damageTypeKeysMap, getVariant } from './char/util'
@@ -50,7 +51,7 @@ export const OptTargetSelectedLabel = memo(function OptTargetSelectedLabel({
 }) {
   const looked = lookupFormulaRef(formulaRef)
   if (!looked) return null
-  const tag = withLiveAttribute(looked.tag, attribute)
+  const tag = withLiveAttribute(looked, attribute)
   if (isAbilityFormulaTag(tag)) {
     return <AbilityOptTargetLabel tag={tag} inline={inline} />
   }
@@ -59,10 +60,6 @@ export const OptTargetSelectedLabel = memo(function OptTargetSelectedLabel({
     readTeamSheets([formulaRef.sheet], [])
   return <TagTitle tag={tag} />
 })
-
-function withLiveAttribute(tag: Tag, attribute: Tag['attribute']): Tag {
-  return tag.attribute || !attribute ? tag : { ...tag, attribute }
-}
 
 function secondaryDamageType(tag: Tag) {
   return tag.damageType2 && tag.damageType2 in damageTypeKeysMap
@@ -83,7 +80,7 @@ export function useTargetOptionLabel(key: CharacterKey, calc?: Calculator) {
     (ref: FormulaRef, live?: Tag['attribute']) => {
       const looked = lookupFormulaRef(ref)
       if (!looked) return null
-      const tag = withLiveAttribute(looked.tag, live)
+      const tag = withLiveAttribute(looked, live)
       const parts = abilityLabelParts(tag, true)
       if (!parts) return <TagTitle tag={tag} />
       const attribute =
