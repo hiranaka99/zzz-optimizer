@@ -117,16 +117,16 @@ export const buffs = {
       name: 'm6_pen_',
     },
   },
-  m6_dash_mv_mult_: {
+  m6_dash_dmg_: {
     sheet: 'Ellen',
-    name: 'm6_dash_mv_mult_',
+    name: 'm6_dash_dmg_',
     tag: {
       et: 'display',
-      qt: 'dmg',
-      q: 'mv_mult_',
+      qt: 'combat',
+      q: 'dmg_',
       sheet: 'Ellen',
       damageType1: 'dash',
-      name: 'm6_dash_mv_mult_',
+      name: 'm6_dash_dmg_',
     },
   },
 } as const
