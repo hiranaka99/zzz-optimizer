@@ -140,14 +140,18 @@ const sheet = register(
       'atk',
       undefined,
       ...core_dash_crit_,
-      ...core_dash_crit_dmg_
+      ...core_dash_crit_dmg_,
+      ...m2_dash_dmg_
     )
   ),
 
   ...customDmg(
     'm6_dmg',
     { ...baseTag, damageType1: 'elemental' },
-    statScaledBaseDmg(own.final.atk, dm.m6.dmg)
+    statScaledBaseDmg(own.final.atk, dm.m6.dmg),
+    { cond: cmpGE(char.mindscape, 6, 'infer', '') },
+    // Gate the final hit, since flat DMG is added after Base DMG
+    ownBuff.formula.standardDmg.add(cmpGE(char.mindscape, 6, 1))
   ),
 
   // Buffs
