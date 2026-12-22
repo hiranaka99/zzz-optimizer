@@ -89,6 +89,13 @@ describe('Promeia — squad Abloom bonus from initial Anomaly Mastery', () => {
     ['Vivian', { abloom: 'coreAbloomDmg' }],
     ['Burnice', { abloom: 'exSpecialAbloomDmg' }],
     ['Grace', { abloom: 'grenadeAbloomDmg' }],
+    [
+      'NangongYu',
+      {
+        vibratoStacks: 'vibratoAbloomDmg',
+        vibratoModifiedStacks: 'vibratoModifiedAbloomDmg',
+      },
+    ],
   ] as [CharacterKey, Record<string, string>][])(
     'raises every Abloom hit from %s',
     (owner, hits) => {

@@ -1,3 +1,4 @@
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import type { SquadMember } from '../char/testSquad'
 import {
   characterId,
@@ -90,24 +91,43 @@ testSharedIgnores([
     },
     ...(
       [
-        ['Vivian', 'coreAbloomDmg'],
-        ['Burnice', 'exSpecialAbloomDmg'],
-        ['Grace', 'grenadeAbloomDmg'],
-      ] as const
-    ).map(([owner, hit]) => ({
+        ['Vivian', 0, { abloom: 'coreAbloomDmg' }],
+        ['Burnice', 0, { abloom: 'exSpecialAbloomDmg' }],
+        ['Grace', 0, { abloom: 'grenadeAbloomDmg' }],
+        [
+          'NangongYu',
+          6,
+          {
+            vibratoStacks: 'vibratoAbloomDmg',
+            vibratoModifiedStacks: 'vibratoModifiedAbloomDmg',
+          },
+        ],
+      ] as [CharacterKey, number, Record<string, string>][]
+    ).map(([owner, ownerMindscape, hits]) => ({
       source: `Promeia M${mindscape} Presumption of Guilt, ${owner}'s Abloom`,
       listed: ['Promeia', name, value] as const,
       squad: (on: boolean) => [
         promeia(mindscape, on),
         { key: 'Piper' } as const,
-        { key: owner, conds: { abloom: 1 } },
+        {
+          key: owner,
+          mindscape: ownerMindscape,
+          conds: Object.fromEntries(
+            Object.keys(hits).map((setting) => [setting, 1])
+          ),
+        },
       ],
       direct: [[owner, 'standardDmgInst', 1]] as const,
       anomaly: [
-        ...(['Promeia', 'Piper', owner] as const).map(
-          (member) => [member, hit, defGain(total)] as const
+        ...(['Promeia', 'Piper', owner] as const).flatMap((member) =>
+          Object.values(hits).map(
+            (hit) => [member, hit, defGain(total)] as const
+          )
         ),
         [owner, 'anomalyDmgInst', 1] as const,
+        ...(owner === 'NangongYu'
+          ? [[owner, 'polarityDisorder_dmg', 1] as const]
+          : []),
         ...noAbloom,
       ],
     })),
