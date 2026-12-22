@@ -165,7 +165,7 @@ it.each([
   20000
 )
 
-// #402 and #403. Lv1, Core 0, no gear, 0 DEF. The multipliers are from 3.4
+// #402, #403 and #411. Lv1, Core 0, no gear, 0 DEF. The multipliers are from 3.4
 // char_<Agent>_gen.json; Vivian's are 3.07% and 0.37% per 10 AP at Core 0.
 // stats/Data/Characters/<Agent>.json supply ATK and AP. Phoenix's Core
 // Passive adds 43 AP to their own only (3.4 char_Phoenix_gen.json:223), and
@@ -211,6 +211,20 @@ const nangongYuM6Source = {
   hit: 'vibratoModifiedAbloomDmg',
   labels: ['Nangong Yu: Vibrato: Modified Abloom DMG'],
 } as const
+const promeiaSource = {
+  owner: 'Promeia',
+  settings: [
+    'mercilessJudgmentAbloom',
+    'hangingJudgmentAbloom',
+    'glaciatingImpalementAbloom',
+  ],
+  hit: 'mercilessJudgmentAbloomDmg',
+  labels: [
+    'Promeia: EX Special Attack Abloom DMG',
+    'Promeia: Chain Attack Abloom DMG',
+    'Promeia: Ultimate Abloom DMG',
+  ],
+} as const
 it.each([
   { key: 'Phoenix', ...phoenixSource, expected: 126 * 2.25 * 1.61 },
   { key: 'Piper', ...phoenixSource, expected: 109 * 2.25 * 1.18 },
@@ -232,6 +246,8 @@ it.each([
   { key: 'Piper', ...nangongYuSource, expected: 109 * 5.625 * 1.18 },
   { key: 'NangongYu', ...nangongYuM6Source, expected: 107 * 6.25 * 1.93 },
   { key: 'Piper', ...nangongYuM6Source, expected: 109 * 6.25 * 1.18 },
+  { key: 'Promeia', ...promeiaSource, expected: 126 * 3.3 * 1.14 },
+  { key: 'Piper', ...promeiaSource, expected: 109 * 3.3 * 1.18 },
 ] as const)(
   'picks $owner’s $hit on $key’s page and keeps it after a reload',
   async ({ key, owner, settings, hit, labels, expected, ...build }) => {

@@ -7,7 +7,6 @@ import {
   member0,
   member1,
   member2,
-  missingPromeiaConversion,
   vortexChoices,
   vortexSelection,
   windContributorId,
@@ -62,11 +61,6 @@ export function AttributionField({
     if (!contributors.length) return t('vortexNoContributor')
     if (!owner) return t('vortexMissingOwner')
     if (!contributor) return t('vortexMissingContributor')
-    if (
-      contributor.key === 'Promeia' &&
-      calc.compute(missingPromeiaConversion).val
-    )
-      return t('vortexPromeiaUnavailable')
     return <VortexDamage owner={owner.key} attribute={contributor.attribute} />
   }
   const options = field === 'vortexContributor' ? contributors : owners

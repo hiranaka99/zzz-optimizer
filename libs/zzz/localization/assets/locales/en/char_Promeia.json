@@ -1,0 +1,18 @@
+{
+  "core_anomProf": "Anomaly Proficiency from initial Anomaly Mastery",
+  "core_abloom_buff_": "Squad Abloom DMG from initial Anomaly Mastery",
+  "exSpecialUsed": "<strong>EX Special Attack</strong> used in the last {{duration}}s",
+  "ability_ice_anomBuildup_": "Ice Anomaly Buildup Rate",
+  "presumptionOfGuilt": "Enemy has <strong>Presumption of Guilt</strong> ({{duration}}s after Promeia’s <strong>EX Special Attack</strong> hits)",
+  "ability_abloom_defIgn_": "Squad Abloom DEF ignore",
+  "m1_abloom_defIgn_": "Additional squad Abloom DEF ignore",
+  "m2_anomProf": "Mindscape 2 Anomaly Proficiency",
+  "m6_resIgn_": "Attribute Anomaly and Disorder DMG All-Attribute RES ignore",
+  "mercilessJudgmentAbloom": "<strong>EX Special Attack: Execution - Merciless Judgment</strong> Abloom",
+  "hangingJudgmentAbloom": "<strong>Chain Attack: Hanging Judgment</strong> Abloom",
+  "glaciatingImpalementAbloom": "<strong>Ultimate: Glaciating Impalement</strong> Abloom",
+  "mercilessJudgmentAbloomDmg": "Promeia: EX Special Attack Abloom DMG",
+  "hangingJudgmentAbloomDmg": "Promeia: Chain Attack Abloom DMG",
+  "glaciatingImpalementAbloomDmg": "Promeia: Ultimate Abloom DMG",
+  "promeiaM6AbloomDmg": "Promeia: Mindscape 6 Abloom DMG"
+}

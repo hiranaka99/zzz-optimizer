@@ -14,8 +14,6 @@ export const incompleteSheetLabel = 'Incomplete implementation'
 export const incompleteSheetIssueUrl = (issue: number) =>
   `https://github.com/hiranaka99/zzz-optimizer/issues/${issue}`
 
-const kitNotModelled =
-  'Only base stats and skill hits are calculated. The Core Passive, Additional Ability and Mindscape effects are not modelled yet.'
 const counterAssistMissing =
   'The Counter Assist added in 3.4 has no formulas yet.'
 
@@ -27,7 +25,7 @@ export const incompleteCharSheets: Partial<
   Record<CharacterKey, IncompleteCharSheet>
 > = {
   Aria: {
-    note: 'Set Fandom Power, Ether Veil and Moment of Delusion manually. Timers and resource recovery are not simulated. Perfect Pitch Abloom uses one Anomaly source at Aria’s level. Its damage is unavailable if the levels differ or Promeia’s squad Abloom bonus applies.',
+    note: 'Set Fandom Power, Ether Veil and Moment of Delusion manually. Timers and resource recovery are not simulated. Perfect Pitch Abloom uses one Anomaly source at Aria’s level. Its damage is unavailable if the levels differ.',
     issues: [52],
   },
   AstraYao: {
@@ -43,7 +41,6 @@ export const incompleteCharSheets: Partial<
     note: 'En-Nah Turret attacks keep their generated damage types: whether they count as Special or EX Special Attack DMG is unconfirmed. The Mindscape 6 missiles deal DMG only, since no source confirms they inflict Daze.',
     issues: [254, 257],
   },
-  Promeia: { note: kitNotModelled, issues: [53] },
   Remielle: {
     note: 'Each ordinary Voidflare assumes one teammate of Remielle’s level supplies its buildup. Absolute ordinary damage still needs verification.',
     issues: [260, 261, 262],

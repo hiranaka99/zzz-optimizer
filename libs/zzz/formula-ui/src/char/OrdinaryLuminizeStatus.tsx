@@ -11,7 +11,6 @@ import {
   member1,
   member2,
   ordinarySlots,
-  own,
   remielleStoredCount,
   voidflareSources,
 } from '@genshin-optimizer/zzz/formula'
@@ -112,11 +111,7 @@ export function OrdinaryLuminizeStatus({
       agent: agentName(source.key),
       attribute: t(`sheet:attributes.${source.attribute}`),
     })
-    if (available) return label
-    const unequal =
-      calc.compute(own.char.lvl).val !==
-      calc.compute(own.char.lvl.withTag({ src: source.key })).val
-    return `${label} · ${t(unequal ? 'voidflareLevel' : 'voidflareUnsupported')}`
+    return available ? label : `${label} · ${t('voidflareLevel')}`
   }
   function picker(key: string, label: string) {
     const value = selected(key)

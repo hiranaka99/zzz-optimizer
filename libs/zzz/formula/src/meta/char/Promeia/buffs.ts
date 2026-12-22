@@ -1,36 +1,144 @@
 // WARNING: Generated file, do not modify
 export const buffs = {
-  m6_dmg_: {
+  core_anomProf: {
     sheet: 'Promeia',
-    name: 'm6_dmg_',
+    name: 'core_anomProf',
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'common_dmg_',
+      q: 'anomProf',
       sheet: 'Promeia',
-      name: 'm6_dmg_',
+      name: 'core_anomProf',
     },
   },
-  team_dmg_: {
+  core_abloom_buff_: {
     sheet: 'Promeia',
-    name: 'team_dmg_',
+    name: 'core_abloom_buff_',
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'common_dmg_',
+      q: 'buff_',
       sheet: 'Promeia',
-      name: 'team_dmg_',
+      damageType1: 'abloom',
+      name: 'core_abloom_buff_',
     },
   },
-  enemy_defRed_: {
+  mercilessJudgment_abloom_anom_mv_mult_: {
     sheet: 'Promeia',
-    name: 'enemy_defRed_',
+    name: 'mercilessJudgment_abloom_anom_mv_mult_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'anom_mv_mult_',
+      sheet: 'Promeia',
+      damageType1: 'abloom',
+      name: 'mercilessJudgment_abloom_anom_mv_mult_',
+    },
+  },
+  hangingJudgment_abloom_anom_mv_mult_: {
+    sheet: 'Promeia',
+    name: 'hangingJudgment_abloom_anom_mv_mult_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'anom_mv_mult_',
+      sheet: 'Promeia',
+      damageType1: 'abloom',
+      name: 'hangingJudgment_abloom_anom_mv_mult_',
+    },
+  },
+  glaciatingImpalement_abloom_anom_mv_mult_: {
+    sheet: 'Promeia',
+    name: 'glaciatingImpalement_abloom_anom_mv_mult_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'anom_mv_mult_',
+      sheet: 'Promeia',
+      damageType1: 'abloom',
+      name: 'glaciatingImpalement_abloom_anom_mv_mult_',
+    },
+  },
+  ability_ice_anomBuildup_: {
+    sheet: 'Promeia',
+    name: 'ability_ice_anomBuildup_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'anomBuildup_',
+      sheet: 'Promeia',
+      attribute: 'ice',
+      name: 'ability_ice_anomBuildup_',
+    },
+  },
+  ability_abloom_defIgn_: {
+    sheet: 'Promeia',
+    name: 'ability_abloom_defIgn_',
     tag: {
       et: 'display',
       qt: 'common',
       q: 'defRed_',
       sheet: 'Promeia',
-      name: 'enemy_defRed_',
+      damageType1: 'abloom',
+      name: 'ability_abloom_defIgn_',
+    },
+  },
+  m1_abloom_defIgn_: {
+    sheet: 'Promeia',
+    name: 'm1_abloom_defIgn_',
+    tag: {
+      et: 'display',
+      qt: 'common',
+      q: 'defRed_',
+      sheet: 'Promeia',
+      damageType1: 'abloom',
+      name: 'm1_abloom_defIgn_',
+    },
+  },
+  m2_anomProf: {
+    sheet: 'Promeia',
+    name: 'm2_anomProf',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'anomProf',
+      sheet: 'Promeia',
+      name: 'm2_anomProf',
+    },
+  },
+  m2_mercilessJudgment_abloom_anom_mv_mult_: {
+    sheet: 'Promeia',
+    name: 'm2_mercilessJudgment_abloom_anom_mv_mult_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'anom_mv_mult_',
+      sheet: 'Promeia',
+      damageType1: 'abloom',
+      name: 'm2_mercilessJudgment_abloom_anom_mv_mult_',
+    },
+  },
+  m6_abloom_anom_mv_mult_: {
+    sheet: 'Promeia',
+    name: 'm6_abloom_anom_mv_mult_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'anom_mv_mult_',
+      sheet: 'Promeia',
+      damageType1: 'abloom',
+      name: 'm6_abloom_anom_mv_mult_',
+    },
+  },
+  m6_resIgn_: {
+    sheet: 'Promeia',
+    name: 'm6_resIgn_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'resIgn_',
+      sheet: 'Promeia',
+      name: 'm6_resIgn_',
     },
   },
 } as const
