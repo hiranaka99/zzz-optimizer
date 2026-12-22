@@ -1,6 +1,5 @@
 import {
   cmpGE,
-  constant,
   max,
   min,
   prod,
@@ -9,7 +8,11 @@ import {
 } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Alice'
-import { anomTimePassed, primaryAnomaly } from '../../common/anomaly'
+import { primaryAnomaly } from '../../common/anomaly'
+import {
+  disorderRemaining,
+  recipientTimePassed,
+} from '../../common/vortexTiming'
 import {
   allBoolConditionals,
   customDmg,
@@ -24,6 +27,7 @@ import {
   teamBuff,
 } from '../../util'
 import {
+  anomalyShareDmg,
   dmgDazeAndAnomOverride,
   entriesForChar,
   registerAllDmgDazeAndAnom,
@@ -33,8 +37,7 @@ const key: CharacterKey = 'Alice'
 
 const { char } = own
 
-const { physical_anomaly_inflicted, assault_triggered } =
-  allBoolConditionals(key)
+const { assault_triggered } = allBoolConditionals(key)
 
 const m4_basic_anomBuildup_ = ownBuff.combat.anomBuildup_.addWithDmgType(
   'basic',
@@ -114,6 +117,14 @@ const sheet = register(
     )
   ),
 
+  // One of the hits Alice deals every 0.95s while any squad member's Physical
+  // Anomaly lasts, equal to 2.5% of it (HakushinData c89ce79,
+  // character/1401.json:1620).
+  // The game triggers it as another Strike (Assault) hit, with Alice as the
+  // attacker, so it leaves the original Assault alone. The ratio is 0.025:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Alice_UniqueSkill.json#L295-L306
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/AbilityConfigTemplateTb.json#L13209-L13211
+  ...anomalyShareDmg('core_tick_dmg', 'physical', percent(dm.core.dmg)),
   ...customDmg(
     'm6_dmg',
     { attribute: 'physical', damageType1: 'elemental' },
@@ -123,21 +134,16 @@ const sheet = register(
   ),
 
   // Buffs
-  registerBuff(
-    'core_anom_mv_mult_',
-    teamBuff.combat.anom_mv_mult_.physical.add(
-      physical_anomaly_inflicted.ifOn(percent(dm.core.dmg))
-    )
-  ),
+  // 18% for each second left on the Physical Anomaly, with its extensions. The
+  // game counts at most 10s (`AS_StrikeRemainTime_Max`), which is the 180% cap:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Alice_Strike_Monster.json#L247-L259
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/AbilityConfigTemplateTb.json#L13214-L13217
   registerBuff(
     'core_addl_disorder_',
     teamBuff.combat.addl_disorder_.physical.add(
-      min(
-        prod(
-          max(0, sum(constant(10), prod(anomTimePassed, constant(-1)))),
-          percent(dm.core.addl_disorder_)
-        ),
-        percent(dm.core.max_addl_disorder_)
+      prod(
+        min(disorderRemaining('physical', 10, recipientTimePassed), 10),
+        percent(dm.core.addl_disorder_)
       )
     )
   ),

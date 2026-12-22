@@ -43,6 +43,7 @@ export const targetIndex = expandTargetIndex({
       HIntertwinedStab_0: [15],
       IParryGuard_0: [16, 16, 16],
       JCrossRiposte_0: [17],
+      Rcore_tick_dmg: 2,
       Rm6_dmg: 18,
     },
     stat: {
