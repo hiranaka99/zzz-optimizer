@@ -56,16 +56,18 @@ const m2_dmg_ = cmpGE(
 const m6_fire_resIgn_ = ownBuff.combat.resIgn_.fire.add(
   cmpGE(char.mindscape, 6, charge_consumed.ifOn(dm.m6.fire_resIgn_))
 )
-// The Core Passive and Mindscape 6 name the hits they cover, among them both
-// versions of the 5th hit (`Enhance_05` and `Enhance_05_Lv3`) and its additional
-// DMG (`Extra_01`). Two events of `Longinus_Normal_Attack_05_Bullet_02`
-// (`03_02_01` and `03_02_02`) are in neither list, but the dump doesn't show what
-// fires them and no skill row is known to use them.
-// Mindscape 6 gives the last strikes of the 5th hit and its additional DMG their
-// RES ignore without a Charge check. The text asks for Charge, so every row does:
+// The Core Passive lists the hits it covers, among them both versions of the 5th
+// hit (`Enhance_05` and `Enhance_05_Lv3`) and its additional DMG (`Extra_01`). It
+// leaves out two events of a bullet, but the dump doesn't show what fires it:
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/LonginusAbility/Longinus_UniqueSkill.json#L25-L72
-// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/LonginusAbility/Longinus_Talent_04.json#L108-L130
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Longinus_Normal_Attack_05_Bullet_02.json#L59-L66
+// Mindscape 6 covers Basic and Dash Attack hits once Fire Suppression consumes a
+// Charge:
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/LonginusAbility/Longinus_Talent_04.json#L182-L234
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/LonginusAbility/Longinus_Talent_04.json#L271-L314
+// The dump applies it to the last strikes of the 5th hit and to its additional DMG
+// without a Charge check. The text asks for Charge, so those rows do too:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/LonginusAbility/Longinus_Talent_04.json#L108-L130
 // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1041.json#L1915
 const fireSuppressionBuffs = [core_common_dmg_, m6_fire_resIgn_]
 

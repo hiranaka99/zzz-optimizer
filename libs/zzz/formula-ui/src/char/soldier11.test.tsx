@@ -24,7 +24,7 @@ const soldier11Sheet = (setup: Setup) =>
     </VelinaSheet>
   )
 
-// HakushinData c89ce79, character/1041.json:275-277 and 1959-2036: Potential
+// HakushinData c89ce79, character/1041.json:275-277 and 1960-2036: Potential
 // Lv. 1 adds Fire Assault, and Lv. 2 the first Awakened Potential
 it.each([
   { potential: 0, fireAssault: 0, awakened: 0 },
