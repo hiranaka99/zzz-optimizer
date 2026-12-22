@@ -1,9 +1,10 @@
 import type { AttributeKey, CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { expect, it } from 'vitest'
 import { conditionalKeysFromReads, listTeammateTeamBuffReads } from '../../util'
-import { conditionalEntries, own, ownBuff } from '../util'
+import { contaminatedAttributes } from '../common/anomaly'
+import { own, ownBuff } from '../util'
 import { listedTargetValue } from './listedTargetValue'
-import { squad, squadCalculator } from './testSquad'
+import { contaminated, squad, squadCalculator } from './testSquad'
 
 // "When Roxy's initial Energy Regen exceeds 1.2, for every 0.01 above this
 // value, ATK increases by 5, up to a maximum increase of 960, and Impact
@@ -59,8 +60,7 @@ it('ignores Energy Regen gained in combat', () => {
 // modifier per attribute:
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Pryce_UniqueSkill.json#L189-L398
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Pryce_UniqueSkill.json#L407-L667
-const contaminable = ['fire', 'ice', 'electric', 'physical', 'ether'] as const
-type Contaminated = (typeof contaminable)[number] | 'none'
+type Contaminated = (typeof contaminatedAttributes)[number] | 'none'
 
 // The squad has a Wind Stun, a Physical Anomaly and a Fire Armorer Agent.
 // Windswept stays off: only Roxy's own toggle gates these buffs.
@@ -78,15 +78,7 @@ function contaminatedSquad(
       { key: mate },
       { key: 'Sunbringer' },
     ],
-    attribute === 'none'
-      ? []
-      : [
-          conditionalEntries(
-            'anomaly',
-            'Roxy',
-            null
-          )('contaminatedAttribute', contaminable.indexOf(attribute) + 1),
-        ],
+    attribute === 'none' ? [] : [contaminated(attribute, 'Roxy')],
     'crit'
   )
 }
@@ -96,33 +88,33 @@ function gain(
   key: CharacterKey,
   stat: 'crit_dmg_' | 'laceration_dmg_',
   hit: AttributeKey,
-  contaminated: Contaminated
+  attribute: Contaminated
 ) {
   const value = (on: boolean) =>
-    contaminatedSquad(contaminated, { on })
+    contaminatedSquad(attribute, { on })
       .withTag({ src: key, dst: key })
       .compute(own.final[stat].withTag({ attribute: hit })).val
   return value(true) - value(false)
 }
 
-const hits = ['wind', ...contaminable] as const
+const hits = ['wind', ...contaminatedAttributes] as const
 
-it.each(['none', ...contaminable] as const)(
+it.each(['none', ...contaminatedAttributes] as const)(
   'raises only Wind and Contaminated hits with %s Contaminated',
-  (contaminated) => {
+  (attribute) => {
     for (const hit of hits) {
-      const boosted = hit === 'wind' || hit === contaminated
+      const boosted = hit === 'wind' || hit === attribute
       for (const key of ['Roxy', 'Piper'] as const) {
-        const crit = gain(key, 'crit_dmg_', hit, contaminated)
+        const crit = gain(key, 'crit_dmg_', hit, attribute)
         expect(crit, `${key} ${hit}`).toBeCloseTo(boosted ? 0.4 : 0, 8)
-        const laceration = gain(key, 'laceration_dmg_', hit, contaminated)
+        const laceration = gain(key, 'laceration_dmg_', hit, attribute)
         expect(laceration, `${key} ${hit}`).toBe(0)
       }
       expect(
-        gain('Sunbringer', 'laceration_dmg_', hit, contaminated),
+        gain('Sunbringer', 'laceration_dmg_', hit, attribute),
         hit
       ).toBeCloseTo(boosted ? 0.2 : 0, 8)
-      expect(gain('Sunbringer', 'crit_dmg_', hit, contaminated), hit).toBe(0)
+      expect(gain('Sunbringer', 'crit_dmg_', hit, attribute), hit).toBe(0)
     }
   }
 )
@@ -131,20 +123,16 @@ it('raises the DMG of the members’ own hits by attribute', () => {
   // Base CRIT DMG and Laceration DMG are both 50%, and every hit crits.
   const ratio = (
     key: CharacterKey,
-    contaminated: Contaminated,
+    attribute: Contaminated,
     mate: CharacterKey = 'Piper'
   ) => {
     const name = key === 'Sunbringer' ? 'sharpDmgInst' : 'standardDmgInst'
     const dmg = (on: boolean) =>
-      listedTargetValue(
-        contaminatedSquad(contaminated, { on, mate }),
-        key,
-        name
-      )
+      listedTargetValue(contaminatedSquad(attribute, { on, mate }), key, name)
     return dmg(true) / dmg(false)
   }
-  for (const contaminated of ['none', 'physical', 'fire'] as const)
-    expect(ratio('Roxy', contaminated), contaminated).toBeCloseTo(1.9 / 1.5, 8)
+  for (const attribute of ['none', 'physical', 'fire'] as const)
+    expect(ratio('Roxy', attribute), attribute).toBeCloseTo(1.9 / 1.5, 8)
   // Piper is Physical
   expect(ratio('Piper', 'none')).toBeCloseTo(1, 8)
   expect(ratio('Piper', 'fire')).toBeCloseTo(1, 8)
@@ -176,8 +164,8 @@ it('scales with Roxy’s CRIT Rate up to the cap', () => {
 // Listings and the stats panel have no hit, so each buff shows its value to the
 // members whose own attribute gets it.
 it('lists each buff for the members it raises', () => {
-  const listed = (contaminated: Contaminated, on = true) => {
-    const calc = contaminatedSquad(contaminated, { on })
+  const listed = (attribute: Contaminated, on = true) => {
+    const calc = contaminatedSquad(attribute, { on })
     const value = (key: CharacterKey, name: string) => {
       const view = calc.withTag({ src: key, dst: key })
       const reads = view

@@ -99,7 +99,8 @@ function ifWindOrContaminated(attribute: StrNode, bonus: NumNode): NumNode {
  * It reads the hit's `attribute:` tag, so a read without one (a listing or
  * the stats panel) gets 0. A display-only copy keeps the name and tag for
  * listings and saved targets. It shows the bonus to members whose own
- * attribute is Wind or the Contaminated one, the members whose hits get it.
+ * attribute is Wind or the Contaminated one. It ignores hits that deal another
+ * attribute than their owner's.
  * @param buff The stat that takes the bonus, e.g. `ownBuff.combat.crit_dmg_`
  * @param ifActive Gives its argument only while the effect is active. It is
  * checked before the attribute, so that listings always find its setting

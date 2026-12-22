@@ -43,8 +43,6 @@ const { char } = own
 const { contamination, enemyHit, exSpecialUsed, kindlyHits, chillHits } =
   allBoolConditionals(key)
 
-const ifContamination = (bonus: NumNode) => contamination.ifOn(bonus)
-
 const abilityCheck = (a: NumNode, b?: NumNode) =>
   cmpGE(
     sum(
@@ -155,7 +153,7 @@ const sheet = register(
   registerWindOrContaminatedBuff(
     'core_crit_dmg_',
     teamBuff.combat.crit_dmg_,
-    ifContamination,
+    contamination.ifOn,
     cmpNE(
       target.char.specialty,
       'armorer',
@@ -169,7 +167,7 @@ const sheet = register(
   registerWindOrContaminatedBuff(
     'core_laceration_dmg_',
     teamBuff.combat.laceration_dmg_,
-    ifContamination,
+    contamination.ifOn,
     cmpEq(
       target.char.specialty,
       'armorer',

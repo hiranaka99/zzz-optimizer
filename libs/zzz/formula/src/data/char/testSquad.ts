@@ -7,6 +7,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { charTagMapNodeEntries, teamData, withMember } from '../..'
 import { Calculator } from '../../calculator'
 import { data, keys, values } from '..'
+import { contaminatedAttributes } from '../common/anomaly'
 import { formulas } from '../testFormulas'
 import {
   conditionalEntries,
@@ -39,6 +40,17 @@ export type SquadMember = {
   /** Conditionals owned by this member, by name */
   conds?: Record<string, number>
 }
+
+/** The enemy's Contaminated attribute, set by `src`. Leave it out for None */
+export const contaminated = (
+  attribute: (typeof contaminatedAttributes)[number],
+  src: CharacterKey = 'Velina'
+) =>
+  conditionalEntries(
+    'anomaly',
+    src,
+    null
+  )('contaminatedAttribute', contaminatedAttributes.indexOf(attribute) + 1)
 
 /**
  * A squad in member order. Unset fields default to Lv60, M0, Potential Lv. 0,
