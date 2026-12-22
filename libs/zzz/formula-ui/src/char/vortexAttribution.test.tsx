@@ -230,16 +230,18 @@ it('shows Aria’s Core upgrades on both Optimize listings and Velina’s sheet'
   expect(view.getByText(missingContributor)).toBeTruthy()
 })
 
-it('explains unavailable Core bonuses while preserving a supported contributor', () => {
-  const { view, refresh, choose, optimize } = renderSheet(
-    ['Velina', 'Promeia'],
-    0,
-    100
-  )
-  expect(view.getByText(/Promeia’s Core Anomaly Proficiency/)).toBeTruthy()
-  refresh(['Velina', 'Promeia', 'Piper'])
+it('shows Vortex from Promeia above 150 Mastery, but not Wind Abloom', () => {
+  const members: CharacterKey[] = ['Velina', 'Promeia']
+  const hit = 'vortexDmgInst_ice'
+  const { view, refresh, choose, optimize } = renderSheet(members, 0, 100)
+  const ice = optimize('Velina', hit)!
+  expect(ice).toBeGreaterThan(0)
+  expect(optimize('Promeia', hit)).toBe(ice)
+  expect(view.getByText(valueString(ice))).toBeTruthy()
+  refresh([...members, 'Piper'])
+  expect(view.getByText(missingContributor)).toBeTruthy()
   choose('Anomaly contributor', 'Promeia')
-  expect(view.getByText(/Promeia’s Core Anomaly Proficiency/)).toBeTruthy()
+  expect(view.getByText(valueString(optimize('Velina', hit)!))).toBeTruthy()
   choose('Wind Abloom event', 'Condensed Cyclone dissipation')
   fireEvent.click(view.getByRole('button', { name: 'Enemy is Windswept' }))
   expect(view.getByText(/Promeia’s squad Abloom/)).toBeTruthy()
@@ -249,9 +251,6 @@ it('explains unavailable Core bonuses while preserving a supported contributor',
       view.getByText('Wind Abloom DMG Multiplier').closest('li')!
     ).getByText('145%')
   ).toBeTruthy()
-  choose('Anomaly contributor', 'Piper')
-  expect(view.queryByText(/Promeia’s Core Anomaly Proficiency/)).toBeNull()
-  expect(optimize('Piper', 'vortexDmgInst_physical')).toBeGreaterThan(0)
 })
 
 // CNPRODWin3.4.0, #141 Testing Decisions. With five seconds of Burn left,

@@ -1,27 +1,12 @@
-import { cmpGE } from '@genshin-optimizer/pando/engine'
+import { cmpGE, max, prod, sum } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Promeia'
-import {
-  allBoolConditionals,
-  allListConditionals,
-  allNumConditionals,
-  enemyDebuff,
-  own,
-  ownBuff,
-  register,
-  registerBuff,
-  teamBuff,
-} from '../../util'
+import { own, ownBuff, register, registerBuff } from '../../util'
 import { entriesForChar, registerAllDmgDazeAndAnom } from '../util'
 
 const key: CharacterKey = 'Promeia'
 
 const { char } = own
-
-// TODO: Add conditionals
-const { boolConditional } = allBoolConditionals(key)
-const { listConditional } = allListConditionals(key, ['val1', 'val2'])
-const { numConditional } = allNumConditionals(key, true, 0, 2)
 
 const sheet = register(
   key,
@@ -31,17 +16,26 @@ const sheet = register(
   // Formulas
   ...registerAllDmgDazeAndAnom(key, dm),
 
-  // Buffs
+  // Core Passive: Thief of Flames. It reads out-of-combat Anomaly Mastery
+  // (`property(ElementAbnormalPower)`, not `ElementAbnormalPower_Battle`), with
+  // no rounding and no cap, and adds in-combat AP (`Actor_ElementMysteryDelta`).
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Promeia_EnhanceControl.json#L403-L413
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Promeia_EnhanceControl.json#L459-L461
   registerBuff(
-    'm6_dmg_',
-    ownBuff.combat.common_dmg_.add(
-      cmpGE(char.mindscape, 6, boolConditional.ifOn(1))
+    'core_anomProf',
+    ownBuff.combat.anomProf.add(
+      prod(
+        max(0, sum(own.initial.anomMas, -dm.core.anomMas_threshold)),
+        dm.core.anomProf_per_anomMas
+      )
     )
   ),
+
+  // Mindscape 2 also adds in-combat AP.
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Promeia_Talent_02.json#L73-L79
   registerBuff(
-    'team_dmg_',
-    teamBuff.combat.common_dmg_.add(listConditional.map({ val1: 1, val2: 2 }))
-  ),
-  registerBuff('enemy_defRed_', enemyDebuff.common.defRed_.add(numConditional))
+    'm2_anomProf',
+    ownBuff.combat.anomProf.add(cmpGE(char.mindscape, 2, dm.m2.anomProf))
+  )
 )
 export default sheet
