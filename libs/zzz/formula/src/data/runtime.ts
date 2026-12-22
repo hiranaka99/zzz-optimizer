@@ -7,13 +7,20 @@ import {
   allCharacterKeys,
   allWengineKeys,
   type CharacterKey,
+  isDiscSetKey,
+  isWengineKey,
   type WengineKey,
 } from '@genshin-optimizer/zzz/consts'
 import { sheetLoader, teamSheetLoader } from '../sheetLoader'
 import common from './common'
 import { compileKeys } from './compile'
 import disc from './disc'
-import type { TagMapNodeEntries, TagMapNodeEntry } from './util'
+import {
+  isMember,
+  type Sheet,
+  type TagMapNodeEntries,
+  type TagMapNodeEntry,
+} from './util'
 
 type Catalog = {
   keys: RawTagMapKeys
@@ -42,6 +49,17 @@ export const loadFormulaSheets = teamSheetLoader(
   characters.request,
   engines.request
 )
+
+/** The entries of the module a sheet is on, if it is loaded. Disc sets share
+ * one, and so do the sheets that belong to no Agent or equipment. */
+export function loadedSheetEntries(
+  sheet: Sheet
+): TagMapNodeEntries | undefined {
+  if (isDiscSetKey(sheet)) return disc
+  if (isMember(sheet)) return characters.sheets[sheet]
+  if (isWengineKey(sheet)) return engines.sheets[sheet]
+  return common
+}
 
 // Published keys and values belong together and remain immutable for live calculators.
 export function compiledSheets(): Catalog {

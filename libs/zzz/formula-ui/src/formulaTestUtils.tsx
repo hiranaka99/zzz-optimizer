@@ -14,14 +14,10 @@ import {
   withMember,
   zzzCalculatorWithEntries,
 } from '@genshin-optimizer/zzz/formula'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import charNames from '../../dm-localization/assets/locales/en/charNames_gen.json'
-import discNames from '../../dm-localization/assets/locales/en/discNames_gen.json'
-import wengineNames from '../../dm-localization/assets/locales/en/wengineNames_gen.json'
 import { ZzzSheetUiProviders } from './char/CharCalcProvider'
 
 export type Setup = {
@@ -110,12 +106,7 @@ export function hitTag(sheet: CharacterKey | WengineKey, name: string): Tag {
   return tag
 }
 
-/** Names of Agents, W-Engines and Drive Disc sets, which the app loads later */
-export function addSourceNames() {
-  i18n.addResourceBundle('en', 'charNames_gen', charNames)
-  i18n.addResourceBundle('en', 'wengineNames_gen', wengineNames)
-  i18n.addResourceBundle('en', 'discNames_gen', discNames)
-}
+export { addSourceNames } from './formulaTestNames.mjs'
 
 /**
  * Opens the formula panel of a hit (a name for `hitTag`) or of a stat's tag, as
@@ -139,6 +130,11 @@ export function openPanel(
       </ZzzSheetUiProviders>
     </ThemeProvider>
   )
+  return openRenderedPanel()
+}
+
+/** Opens the formula panel of the one hit or stat that is rendered. */
+export function openRenderedPanel() {
   fireEvent.click(screen.getByRole('button', { name: 'Formula details' }))
   const dialog = screen.getByRole('dialog')
   /** The rows that open a stat. A stat used twice in the formula has two. */

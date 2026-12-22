@@ -8,15 +8,26 @@ import {
   ownBuff,
   wengineTagMapNodeEntries,
 } from '@genshin-optimizer/zzz/formula'
-import { cleanup, fireEvent, screen } from '@testing-library/react'
+import { i18n } from '@genshin-optimizer/zzz/i18n'
+import { act, cleanup, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { addSourceNames, openPanel } from './formulaTestUtils'
+import { loadTeamSheets } from './teamSheets'
 
 beforeAll(async () => {
   addSourceNames()
-  await loadFormulaSheets(
-    ['Anby', 'Lucy', 'Sunbringer', 'Ben', 'Caesar', 'Miyabi', 'Yixuan'],
-    ['SteamOven', 'IridescentStarsong']
+  await loadTeamSheets(
+    [
+      'Anby',
+      'Lucy',
+      'Sunbringer',
+      'Ben',
+      'Caesar',
+      'Miyabi',
+      'Yixuan',
+      'Dialyn',
+    ],
+    ['SteamOven', 'IridescentStarsong', 'HailstormShrine']
   )
 })
 afterEach(() => {
@@ -51,7 +62,7 @@ describe('stats in the formula panel', () => {
   it('opens each stat into its sources, Drive Disc stats apart from set effects', () => {
     const { sources } = openPanel('Anby', basicHit, setup)
     expect(sources('Physical Basic DMG Bonus 40%')).toEqual([
-      'Fanged Metal 10%',
+      'Fanged Metal · 2-Set 10%',
       'Drive Disc stats 30%',
     ])
     expect(sources('CRIT Rate 29.0%')).toEqual([
@@ -168,7 +179,10 @@ describe('stats in the formula panel', () => {
       squadMindscape: { Lucy: 4 },
       team: [conditionalEntries('Lucy', 'Lucy', null)('cheerOn', 1)],
     })
-    expect(sources(/^CRIT DMG/)).toEqual(['Base stat 50%', 'Lucy 10%'])
+    expect(sources(/^CRIT DMG/)).toEqual([
+      'Base stat 50%',
+      'Lucy · Mindscape 4 In the Cheer On! state 10%',
+    ])
   })
 
   it('counts a non-stacking buff once, under the member whose copy applies', () => {
@@ -180,8 +194,98 @@ describe('stats in the formula panel', () => {
       ),
     })
     expect(sources('DMG Bonus 27.2%')).toEqual([
-      'Iridescent Starsong (Caesar) 27.2%',
+      'Iridescent Starsong · Grand Nocturne (Caesar) The equipper launches an Aftershock 27.2%',
     ])
+  })
+
+  it('names a buff by its label and its place on the sheet', () => {
+    // Only two of Yixuan's Basic Attacks get this bonus
+    const { sources } = openPanel('Yixuan', 'BasicAttackAuricArray_0:sheerDmg')
+    expect(sources(/^DMG Bonus/)).toEqual([
+      'Yixuan · Core Passive: Grandmaster of Mysticism Basic Attack: Auric Array, Basic Attack: Qingming Eruption DMG 60%',
+    ])
+  })
+
+  it('tells the buffs of one sheet to the same stat apart', () => {
+    // Anby's M2 applies to this hit only, and M6 to every Basic Attack
+    const { sources } = openPanel('Anby', 'BasicAttackThunderbolt_0', {
+      mindscape: 6,
+      conds: { m6ChargeConsumed: 1 },
+      team: [conditionalEntries('enemy', 'Anby', null)('isStunned', 1)],
+    })
+    expect(sources(/ DMG Bonus \d/)).toEqual([
+      'Anby · Mindscape 6 Basic DMG Bonus · Stack of Charge consumed 45%',
+      'Anby · Mindscape 2 Basic DMG Bonus 30%',
+    ])
+  })
+
+  it('names an Additional Ability', () => {
+    const { sources } = openPanel('Yixuan', 'BasicAttackCirrusStrike_0', {
+      conds: { meditation: 1 },
+      squad: ['Lucy'],
+    })
+    expect(sources(/^CRIT DMG/)).toEqual([
+      'Base stat 50%',
+      'Yixuan · Additional Ability: Auric Ink Undercurrent Meditation State 40%',
+    ])
+  })
+
+  it('tells the stats of a W-Engine from its effect', () => {
+    const { sources } = openPanel('Miyabi', 'BasicAttackKazahana_0', {
+      member: wengineTagMapNodeEntries({
+        key: 'HailstormShrine',
+        level: 60,
+        modification: 5,
+        phase: 1,
+      }),
+    })
+    expect(sources(/^CRIT DMG/)).toEqual([
+      'Base stat 50%',
+      'Hailstorm Shrine · Frost-Stained Star 50%',
+    ])
+    expect(sources(/^CRIT Rate/)).toEqual([
+      'Hailstorm Shrine 24%',
+      'Base stat 5%',
+    ])
+  })
+
+  it('shows the label a setting has for its current value', () => {
+    // Dialyn's Additional Ability, with a Rupture Agent before her
+    const { sources } = openPanel('Dialyn', 'EXSpecialAttackRock_0', {
+      squad: ['Yixuan'],
+      conds: { prevMember: 2, atk_sheerForce: 3000 },
+    })
+    expect(sources(/Flat DMG/)).toEqual([
+      'Dialyn · Additional Ability: External Line EX Special Flat DMG Bonus · Rupture 12000',
+    ])
+  })
+
+  it('places a buff by its name when only the formulas of its sheet are loaded', async () => {
+    await loadFormulaSheets(['Ellen'], [])
+    const { sources } = openPanel('Ellen', 'BasicAttackFlashFreezeTrimming_0')
+    expect(sources(/^CRIT DMG/)).toEqual([
+      'Base stat 50%',
+      'Ellen · Core Passive: Sharp-Toothed Basic CRIT DMG 100%',
+    ])
+  })
+
+  it('updates the names with the language', async () => {
+    const { sources } = openPanel('Anby', basicHit, setup)
+    try {
+      i18n.addResourceBundle('de', 'discNames_gen', {
+        FangedMetal: 'Reißmetall',
+      })
+      await act(async () => {
+        await i18n.changeLanguage('de')
+      })
+      expect(sources('Physical Basic DMG Bonus 40%')).toContain(
+        'Reißmetall · 2-Set 10%'
+      )
+    } finally {
+      await act(async () => {
+        await i18n.changeLanguage('en')
+      })
+    }
   })
 
   it('shows the same breakdown wherever a stat appears', () => {

@@ -9,6 +9,8 @@
     "base": "Base stat",
     "discStats": "Drive Disc stats",
     "anomaly": "Attribute Anomaly",
+    "custom": "Custom bonus stats",
+    "mindscape": "Mindscape {{number}}",
     "other": "Other source"
   },
   "pageTitle": "Zenless Zone Zero Optimizer",

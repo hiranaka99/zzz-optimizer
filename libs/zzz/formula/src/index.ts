@@ -55,6 +55,7 @@ export * from './formulaMeta'
 export * from './formulaRef'
 export * from './hit'
 export { formulaCatalog } from './meta/formulaCatalog'
+export { registeredBuffName } from './registeredBuff'
 export { sheetLoader, teamSheetLoader } from './sheetLoader'
 export * from './util'
 

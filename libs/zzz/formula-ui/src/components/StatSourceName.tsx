@@ -1,35 +1,178 @@
-import type { TraceSource } from '@genshin-optimizer/game-opt/engine'
+import type {
+  Calculator,
+  TraceSource,
+} from '@genshin-optimizer/game-opt/engine'
 import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
-import { isDiscSetKey, isWengineKey } from '@genshin-optimizer/zzz/consts'
+import type { Conditional } from '@genshin-optimizer/game-opt/sheet-ui'
+import {
+  allSkillKeys,
+  isDiscSetKey,
+  isWengineKey,
+} from '@genshin-optimizer/zzz/consts'
 import type { Tag } from '@genshin-optimizer/zzz/formula'
-import { isMember } from '@genshin-optimizer/zzz/formula'
+import {
+  isMember,
+  type Member,
+  reader,
+  registeredBuffName,
+} from '@genshin-optimizer/zzz/formula'
 import { CharacterName } from '@genshin-optimizer/zzz/ui/character'
 import { DiscSetName } from '@genshin-optimizer/zzz/ui/disc'
 import { WengineName } from '@genshin-optimizer/zzz/ui/wengine'
-import { useContext } from 'react'
+import { Box, Skeleton } from '@mui/material'
+import { Fragment, type ReactNode, Suspense, useContext } from 'react'
 import { useTranslation } from 'react-i18next'
+import { type BuffOnSheet, buffOnSheet } from '../buffOnSheet'
+import { Set2Display, Set4Display } from '../disc/components/SetDisplay'
+import { useZzzCalcContext } from '../hooks/useZzzCalcContext'
+import { trans } from '../sheetTranslate'
+import { isTagTitleElement, TagTitle } from './TagTitle'
 
-/** Where part of a stat comes from, and the teammate it belongs to, if any. */
+/**
+ * Where part of a stat comes from, the way its sheet names it: the sheet, the
+ * place on it and the buff's label, and the teammate it belongs to, if any.
+ */
 export function StatSourceName({ source }: { source: TraceSource }) {
   const { src } = useContext(TagContext)
   const { member, entry } = source
+  const tag = entry.tag as Tag
+  const { sheet } = tag
+  const name = registeredBuffName({ tag, value: entry.value })
+  const buff = sheet && name ? buffOnSheet(sheet, name) : undefined
+  const place = name && placeOnSheet(tag, name, buff)
   // A teammate's own sheet already carries their name.
   const isTeammates =
-    member && isMember(member) && member !== src && member !== entry.tag.sheet
+    member && isMember(member) && member !== src && member !== sheet
   return (
-    <>
-      <SheetName tag={entry.tag as Tag} />
+    // The text of a sheet can still be loading.
+    <Suspense fallback={<Skeleton width={160} />}>
+      <SheetName tag={tag} />
+      {place && <> · {place}</>}
       {isTeammates && (
         <>
           {' '}
           (<CharacterName characterKey={member} />)
         </>
       )}
+      {name && <BuffLabel tag={tag} name={name} buff={buff} member={member} />}
+    </Suspense>
+  )
+}
+
+type BuffLabelProps = {
+  tag: Tag
+  name: string
+  buff: BuffOnSheet | undefined
+  member: string | undefined
+}
+
+/** What tells a buff from the others in its place on the sheet. */
+function BuffLabel({ tag, name, buff, member }: BuffLabelProps) {
+  const { title, conditional } = buff ?? {}
+  // Without a title of its own, a buff goes by the hits it applies to and the
+  // setting it is listed under. A title for any hit only repeats the stat.
+  const authored = title && !isTagTitleElement(title)
+  const forSomeHits = tag.damageType1 || tag.damageType2
+  const labels: ReactNode[] = authored
+    ? [title]
+    : [
+        forSomeHits && <TagTitle tag={{ ...tag, et: 'display', name }} />,
+        conditional && (
+          <ConditionalLabel conditional={conditional} member={member} />
+        ),
+      ].filter(Boolean)
+  if (!labels.length) return null
+  return (
+    <>
+      {' '}
+      <Box
+        component="span"
+        sx={{ display: 'block', typography: 'caption', opacity: 0.7 }}
+      >
+        {labels.map((label, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: at most two, in order
+          <Fragment key={i}>
+            {!!i && ' · '}
+            {label}
+          </Fragment>
+        ))}
+      </Box>
     </>
   )
 }
 
-function SheetName({ tag: { sheet, qt } }: { tag: Tag }) {
+/** Some labels depend on the setting's value, so read it for its owner. */
+function ConditionalLabel({
+  conditional: { label, metadata },
+  member,
+}: {
+  conditional: Conditional
+  member: string | undefined
+}) {
+  const calc = useZzzCalcContext(typeof label === 'function')
+  if (typeof label !== 'function') return label
+  if (!calc) return null
+  const owned = member ? calc.withTag({ src: member }) : calc
+  const { sheet, name } = metadata
+  const value = owned.compute(
+    reader.withTag({
+      et: 'own',
+      sheet: sheet as Tag['sheet'],
+      qt: 'cond',
+      q: name,
+    }).max
+  ).val
+  return label(owned as Calculator, value)
+}
+
+const kitPlace = /^(core|ability|potential|m\d)(?:_|$)/
+/** Where on its sheet a buff is. Without the sheet's documents, use its name. */
+function placeOnSheet(
+  { sheet }: Tag,
+  name: string,
+  buff: BuffOnSheet | undefined
+): ReactNode {
+  if (!sheet) return undefined
+  if (isMember(sheet)) return kitPlaceName(sheet, name, buff)
+  // Not the stats that every W-Engine has, which it doesn't list as buffs.
+  if (isWengineKey(sheet)) return trans('wengine', sheet)[0]('phase')
+  if (isDiscSetKey(sheet)) {
+    const pieces = buff?.section ?? name.match(/^set(\d)/)?.[1]
+    if (pieces === '2') return <Set2Display />
+    if (pieces === '4') return <Set4Display />
+  }
+  return undefined
+}
+
+function kitPlaceName(
+  key: Member,
+  name: string,
+  buff: BuffOnSheet | undefined
+): ReactNode {
+  // Additional Abilities share a section with the Core Passive.
+  const section = name.match(kitPlace)?.[1] ?? buff?.section
+  const [chg] = trans('char', key)
+  switch (section) {
+    case undefined:
+      return undefined
+    case 'core':
+    case 'ability':
+    case 'potential':
+      return chg(`${section}.name`)
+  }
+  if (section.startsWith('m'))
+    return <MindscapeName mindscape={section.slice(1)} />
+  if (buff?.abilityKey && allSkillKeys.some((skill) => skill === section))
+    return chg(`${section}.${buff.abilityKey}.name`)
+  return undefined
+}
+
+function MindscapeName({ mindscape }: { mindscape: string }) {
+  const { t } = useTranslation('ui')
+  return t('statSources.mindscape', { number: mindscape })
+}
+
+function SheetName({ tag: { sheet, qt, et, preset } }: { tag: Tag }) {
   const { t } = useTranslation('ui')
   if (sheet) {
     if (isMember(sheet)) return <CharacterName characterKey={sheet} />
@@ -43,6 +186,9 @@ function SheetName({ tag: { sheet, qt } }: { tag: Tag }) {
     case 'anomaly':
       return t('statSources.anomaly')
     case 'agg':
+      // Only what a player sets for a preset is limited to one. The preset is
+      // all that tells a custom Base bonus from an Agent's default stats.
+      if (preset && et === 'own') return t('statSources.custom')
       if (qt === 'base') return t('statSources.base')
   }
   return t('statSources.other')
