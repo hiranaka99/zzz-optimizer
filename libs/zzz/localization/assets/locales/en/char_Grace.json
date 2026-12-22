@@ -3,5 +3,7 @@
   "m2Cond": "When Grace's thrown grenade hits an enemy during a Basic Attack, Special Attack, or EX Special Attack",
   "potentialCond": "Enhanced Zap gained",
   "abloom": "Abloom",
-  "grenadeAbloomDmg": "Grace: Pulse Grenade Abloom DMG"
+  "grenadeAbloomDmg": "Grace: Pulse Grenade Abloom DMG",
+  "m6_special_mv_mult_": "Special Attack: Obstruction Removal DMG (2 grenades at 200% instead of 1)",
+  "m6_exSpecial_mv_mult_": "EX Special Attack: Supercharged Obstruction Removal DMG (3 grenades at 200% instead of 2)"
 }

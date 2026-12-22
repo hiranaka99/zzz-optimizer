@@ -75,8 +75,8 @@ export function ordinaryLuminizeTeamData(
           // Inferred, unmeasured with Joyau Dore: ordinary Voidflares
           // inherit the AP stored by the contributor's Anomaly.
           buildupApMult,
-          // Common and attribute DMG only. Grace's Shock bonus, for example,
-          // belongs to the original Anomaly rather than buildup.
+          // Common and attribute DMG only. A bonus to Anomaly DMG belongs to
+          // the original Anomaly rather than buildup.
           own.dmg.dmg_mult_.withTag({ damageType1: null, buildup: 'luminize' }),
           own.dmg.anom_lvl_mult_,
           defMult(
@@ -86,6 +86,8 @@ export function ordinaryLuminizeTeamData(
         { src, attribute }
       ),
       own.dmg.anomaly_crit_mult_,
+      // Read without an attribute, which keeps out bonuses to one Anomaly,
+      // such as Grace's to Shock
       own.dmg.buff_mult_,
       sum(
         own.dmg.res_mult_.withTag({ attribute }),

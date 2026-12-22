@@ -564,6 +564,7 @@ describe('Base DMG for hand-built hits', () => {
         ...(name === 'grenadeAbloomDmg' && {
           sheet: 'Grace',
           squad: ['Grace'],
+          squadPotential: { Grace: 1 },
           team: [conditionalEntries('Grace', 'Grace', null)('abloom', 1)],
         }),
       })
