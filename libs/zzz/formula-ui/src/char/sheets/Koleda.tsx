@@ -31,8 +31,26 @@ const sheet = createBaseSheet(key, dm, {
     special: {
       EXSpecialAttackBoilingFurnace: [
         {
+          type: 'conditional',
+          conditional: {
+            label: ch('m1Cond'),
+            metadata: cond.quick_use,
+            fields: [
+              {
+                title: ch('exSpecial_dazeInc_'),
+                fieldRef: buff.exSpecial_dazeInc_.tag,
+              },
+            ],
+          },
+        },
+        {
           type: 'fields',
-          fields: [fieldForBuff(buff.exSpecial_dazeInc_)],
+          fields: [
+            {
+              title: ch('exSpecial_teamwork_dazeInc_'),
+              fieldRef: buff.exSpecial_teamwork_dazeInc_.tag,
+            },
+          ],
         },
       ],
     },

@@ -8,7 +8,6 @@ import {
 } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Koleda'
-import { isStunned } from '../../common/enemy'
 import {
   allBoolConditionals,
   allNumConditionals,
@@ -25,6 +24,7 @@ import {
 } from '../../util'
 import {
   dmgDazeAndAnomOverride,
+  enemyStunned,
   entriesForChar,
   getBaseTag,
   registerAllDmgDazeAndAnom,
@@ -51,7 +51,14 @@ const basic_dazeInc_ = ownBuff.combat.dazeInc_.addWithDmgType(
   'basic',
   cmpGE(char.potential, 1, prod(furnaceFire, percent(0.2)))
 )
+// The game checks the same quick-use explosion states as Mindscape 1:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/OokumaMari_Upgrade_01.json#L140-L179
 const exSpecial_dazeInc_ = ownBuff.combat.dazeInc_.addWithDmgType(
+  'exSpecial',
+  cmpGE(char.potential, 1, quick_use.ifOn(percent(0.1)))
+)
+// The Teamwork Explosion only happens on quick use after an enhanced Basic Attack
+const exSpecial_teamwork_dazeInc_ = ownBuff.combat.dazeInc_.addWithDmgType(
   'exSpecial',
   cmpGE(char.potential, 1, percent(0.1))
 )
@@ -160,7 +167,7 @@ const sheet = register(
       { ...baseTag, damageType1: 'exSpecial', skillType1: 'specialSkill' },
       'atk',
       undefined,
-      ...exSpecial_dazeInc_
+      ...exSpecial_teamwork_dazeInc_
     )
   ),
 
@@ -189,6 +196,13 @@ const sheet = register(
     false
   ),
   registerBuff(
+    'exSpecial_teamwork_dazeInc_',
+    exSpecial_teamwork_dazeInc_,
+    undefined,
+    undefined,
+    false
+  ),
+  registerBuff(
     'core_exSpecial_dazeInc_',
     ownBuff.combat.dazeInc_.addWithDmgType(
       'exSpecial',
@@ -205,10 +219,16 @@ const sheet = register(
           team.common.count.fire,
           team.common.count.withFaction('BelebogHeavyIndustries'),
           team.common.count.withSpecialty('rupture'),
-          team.common.count.withSpecialty('armorer')
+          // Only the enhanced kit counts Armorers (HakushinData c89ce79,
+          // character/1101.json, Passive 1101501-1101514)
+          cmpGE(char.potential, 1, team.common.count.withSpecialty('armorer'))
         ),
         3,
-        isStunned.ifOn(prod(exSpecial_debuff, percent(dm.ability.chain_dmg_)))
+        cmpGE(
+          enemyStunned(key),
+          1,
+          prod(exSpecial_debuff, percent(dm.ability.chain_dmg_))
+        )
       )
     )
   ),

@@ -47,6 +47,18 @@ export const buffs = {
       name: 'exSpecial_dazeInc_',
     },
   },
+  exSpecial_teamwork_dazeInc_: {
+    sheet: 'Koleda',
+    name: 'exSpecial_teamwork_dazeInc_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'dazeInc_',
+      sheet: 'Koleda',
+      damageType1: 'exSpecial',
+      name: 'exSpecial_teamwork_dazeInc_',
+    },
+  },
   core_exSpecial_dazeInc_: {
     sheet: 'Koleda',
     name: 'core_exSpecial_dazeInc_',
