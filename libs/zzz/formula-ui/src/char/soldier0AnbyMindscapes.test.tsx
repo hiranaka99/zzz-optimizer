@@ -1,58 +1,17 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { initialCharacterData } from '@genshin-optimizer/zzz/db'
-import {
-  charTagMapNodeEntries,
-  conditionalEntries,
-  enemy,
-  own,
-  teamData,
-  withMember,
-  zzzCalculatorWithEntries,
-} from '@genshin-optimizer/zzz/formula'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { render } from '@testing-library/react'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import generated from '../../../dm-localization/assets/locales/en/char_Soldier0Anby_gen.json'
 import english from '../../../localization/assets/locales/en/char_Soldier0Anby.json'
-import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
 import { section } from './cissiaTestFixture'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
+import {
+  setupSoldier0AnbySheet,
+  soldier0AnbySheet,
+} from './soldier0AnbyTestFixture'
 
-const key: CharacterKey = 'Soldier0Anby'
-
-setupVelinaSheet([key])
-beforeAll(() => {
-  i18n.addResourceBundle('en', 'char_Soldier0Anby_gen', generated)
-  i18n.addResourceBundle('en', 'char_Soldier0Anby', english)
-})
+setupSoldier0AnbySheet()
 
 /** The Silver Star toggles and value rows under one Mindscape's heading */
 function mindscapeSection(mindscape: 2 | 4, markedWithSilverStar: 0 | 1) {
-  const calc = zzzCalculatorWithEntries([
-    ...teamData([key]),
-    ...withMember(
-      key,
-      ...charTagMapNodeEntries({
-        ...initialCharacterData(key),
-        level: 60,
-        promotion: 5,
-        core: 6,
-        mindscape: 4,
-      })
-    ),
-    own.common.critMode.add('nonCrit'),
-    enemy.common.unstun_.add(1),
-    conditionalEntries(
-      key,
-      key,
-      null
-    )('markedWithSilverStar', markedWithSilverStar),
-  ])
-  const view = render(
-    <VelinaSheet main={key} calc={calc}>
-      <CharMechanicsGroupedDisplay charKey={key} />
-    </VelinaSheet>
-  )
+  const view = soldier0AnbySheet({ mindscape: 4 }, { markedWithSilverStar })
   const inSection = (el: Element) =>
     section(view, el) === generated.mindscapes[mindscape].name
   const toggles = view
@@ -74,7 +33,7 @@ function mindscapeSection(mindscape: 2 | 4, markedWithSilverStar: 0 | 1) {
   return result
 }
 
-// Values: HakushinData 3.4, `libs/zzz/stats/Data/Characters/Soldier0Anby.json`
+// Values: ZZZ 3.4, HakushinData c89ce79, character/1381.json, Mindscapes 2 and 4
 describe('Soldier 0 - Anby’s Mindscapes on her sheet', () => {
   it.each([0, 1] as const)(
     'show M2’s CRIT Rate without a Silver Star toggle, with Silver Star at %i',

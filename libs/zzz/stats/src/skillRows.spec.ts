@@ -96,24 +96,24 @@ it.each([
   ],
   ['mapped', mappedStats.char.Jane.basic, mappedStats.char.Soldier0Anby.basic],
 ])('keeps both versions of a replaced hit in the %s stats', (_, jane, anby) => {
-  for (const [hits, replaced, enhanced, base] of [
-    [
-      jane['BasicAttackSalchowJump'],
-      0,
-      [4.821, 0.439, 3.227, 0.147, 365.76],
-      [3.008, 0.274, 2.292, 0.105, 273.4],
-    ],
-    [
-      anby['BasicAttackPenetratingShock'],
-      2,
-      [1.001, 0.091, 0.77, 0.035, 69.99],
-      [0.801, 0.073, 0.719, 0.033, 65.27],
-    ],
-  ] as [SkillParam[], number, Values, Values][]) {
+  for (const { hits, replaced, enhanced, potential0 } of [
+    {
+      hits: jane['BasicAttackSalchowJump'],
+      replaced: 0,
+      enhanced: [4.821, 0.439, 3.227, 0.147, 365.76],
+      potential0: [3.008, 0.274, 2.292, 0.105, 273.4],
+    },
+    {
+      hits: anby['BasicAttackPenetratingShock'],
+      replaced: 2,
+      enhanced: [1.001, 0.091, 0.77, 0.035, 69.99],
+      potential0: [0.801, 0.073, 0.719, 0.033, 65.27],
+    },
+  ]) {
     expect(values(hits[replaced])).toEqual(enhanced)
-    expect(
-      hits.map(({ potential0 }) => potential0 && values(potential0))
-    ).toEqual(hits.map((_, i) => (i === replaced ? base : undefined)))
+    expect(hits.map((hit) => hit.potential0 && values(hit.potential0))).toEqual(
+      hits.map((_, i) => (i === replaced ? potential0 : undefined))
+    )
   }
 })
 

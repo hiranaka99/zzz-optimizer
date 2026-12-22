@@ -47,12 +47,19 @@ const ability_off = cmpGE(
   '',
   'infer'
 )
-// The enhanced kit's Chain Attack and Ultimate count as Aftershocks. Exactly one
-// version of each is listed.
-const aftershockChain_on = cmpGE(char.potential, 1, ability_on, '')
-const aftershockChain_off = cmpGE(char.potential, 1, ability_off, 'infer')
+// ZZZ 3.4, HakushinData c89ce79, character/1381.json:1837-1840. From Potential
+// Lv. 1, Chain Attack and Ultimate count as Aftershocks. Exactly one version of
+// each is listed.
+const chainAndUlt_aftershock_on = cmpGE(char.potential, 1, ability_on, '')
+const chainAndUlt_aftershock_off = cmpGE(
+  char.potential,
+  1,
+  ability_off,
+  'infer'
+)
 
-// White Thunder is hit 0 of Azure Flash. Hit 1, the dash, is no Aftershock
+// Same file, 791-805 and 870-874. White Thunder is hit 0 of Azure Flash. Hit 1,
+// the dash, is no Aftershock.
 const special_aftershock = {
   ...baseTag,
   damageType1: 'special',
@@ -100,7 +107,7 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'chain', skillType1: 'chainSkill' },
       'atk',
-      { cond: aftershockChain_off }
+      { cond: chainAndUlt_aftershock_off }
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -113,7 +120,7 @@ const sheet = register(
         skillType1: 'chainSkill',
       },
       'atk',
-      { cond: aftershockChain_off }
+      { cond: chainAndUlt_aftershock_off }
     )
   ),
 
@@ -129,7 +136,7 @@ const sheet = register(
     },
     'atk',
     'chain',
-    { cond: aftershockChain_on }
+    { cond: chainAndUlt_aftershock_on }
   ),
   ...dmgDazeAndAnom(
     dm.chain.UltimateVoidstrike[0],
@@ -142,7 +149,7 @@ const sheet = register(
     },
     'atk',
     'chain',
-    { cond: aftershockChain_on }
+    { cond: chainAndUlt_aftershock_on }
   ),
 
   ...customDmg(
@@ -166,6 +173,7 @@ const sheet = register(
         prod(
           sum(own.initial.crit_dmg_, own.combat.crit_dmg_),
           sum(
+            // Same file, 1836-1840: 5% more from Potential Lv. 1
             cmpGE(
               char.potential,
               1,
@@ -201,7 +209,8 @@ const sheet = register(
         ),
         1,
         markedWithSilverStar.ifOn(
-          // The Potential replaces this bonus from Lv. 2, not from Lv. 1
+          // The Potential replaces this bonus from Lv. 2, not from Lv. 1. Same
+          // file, 1933-1946.
           cmpGE(
             char.potential,
             2,
@@ -217,7 +226,8 @@ const sheet = register(
     ownBuff.combat.crit_.add(cmpGE(char.mindscape, 2, dm.m2.crit_))
   ),
   // The game ignores Electric RES in `OnHitOther`, which only covers direct
-  // hits (#378). SilverAnby is the internal name:
+  // hits (#378), and only if the target has the Silver Star mark,
+  // `SilverAnby_TargetMarkShow`. SilverAnby is the internal name:
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/JsonBytes/NewAbility/AvatarAbility/SilverAnbyAbility/SilverAnby_Talent_03.json#L10-L26
   registerBuff(
     'm4_electric_resIgn_',

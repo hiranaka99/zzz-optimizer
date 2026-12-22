@@ -1,51 +1,14 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { initialCharacterData } from '@genshin-optimizer/zzz/db'
+import { describe, expect, it } from 'vitest'
 import {
-  charTagMapNodeEntries,
-  enemy,
-  own,
-  teamData,
-  withMember,
-  zzzCalculatorWithEntries,
-} from '@genshin-optimizer/zzz/formula'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { render } from '@testing-library/react'
-import { beforeAll, describe, expect, it } from 'vitest'
-import generated from '../../../dm-localization/assets/locales/en/char_Soldier0Anby_gen.json'
-import english from '../../../localization/assets/locales/en/char_Soldier0Anby.json'
-import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
+  setupSoldier0AnbySheet,
+  soldier0AnbySheet,
+} from './soldier0AnbyTestFixture'
 
-const key: CharacterKey = 'Soldier0Anby'
-
-setupVelinaSheet([key])
-beforeAll(() => {
-  i18n.addResourceBundle('en', 'char_Soldier0Anby_gen', generated)
-  i18n.addResourceBundle('en', 'char_Soldier0Anby', english)
-})
+setupSoldier0AnbySheet()
 
 /** The headings of the sheet's cards and of the sections inside them */
 function headings(potential: number) {
-  const calc = zzzCalculatorWithEntries([
-    ...teamData([key]),
-    ...withMember(
-      key,
-      ...charTagMapNodeEntries({
-        ...initialCharacterData(key),
-        level: 60,
-        promotion: 5,
-        core: 6,
-        potential,
-      })
-    ),
-    own.common.critMode.add('nonCrit'),
-    enemy.common.unstun_.add(1),
-  ])
-  const view = render(
-    <VelinaSheet main={key} calc={calc}>
-      <CharMechanicsGroupedDisplay charKey={key} />
-    </VelinaSheet>
-  )
+  const view = soldier0AnbySheet({ potential })
   const texts = (selector: string) =>
     [...view.container.querySelectorAll(selector)].map((el) => el.textContent)
   const result = { cards: texts('h3'), sections: texts('h4') }

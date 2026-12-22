@@ -5,7 +5,7 @@ const key = 'Soldier0Anby'
 const anby = (mindscape: number, markedWithSilverStar: 0 | 1) =>
   squad([{ key, mindscape, conds: { markedWithSilverStar } }], [], 'nonCrit')
 
-// Values: HakushinData 3.4, `libs/zzz/stats/Data/Characters/Soldier0Anby.json`.
+// Values: ZZZ 3.4, HakushinData c89ce79, character/1381.json, Mindscapes 2 and 4.
 // SilverAnby is the internal name. Its CRIT Rate has no target predicate:
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/SilverAnbyAbility/SilverAnby_Talent_02.json#L10-L36
 describe('Soldier 0 - Anby M2', () => {
