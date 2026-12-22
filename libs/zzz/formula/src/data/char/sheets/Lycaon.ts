@@ -68,11 +68,11 @@ const fullChargeBonus = cmpGE(
 )
 const m1_fullCharge_dazeInc_ = ownBuff.combat.dazeInc_.add(fullChargeBonus)
 // The game lists the opening strikes (1141015) and the charged follow-up
-// (1141017) as one hit. Mindscape 1: "the attack's Daze increases by 12%" and,
-// when charged to completion, "by an additional 10%". Not confirmed: the text
-// does not say whether the 10% also covers the opening, which lands before the
-// charge. It is counted for the follow-up only (#463).
-// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1141.json
+// (1141017) as one hit. Mindscape 1 raises the Daze of the opening and of either
+// follow-up by 12%, but the additional 10% only covers the charged follow-up
+// (`Enhance_02`):
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/LycaonAbility/Lycaon_Talent_01.json#L80-L123
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/AbilityConfigTemplateTb.json#L5153-L5156
 const thrillOfTheHunt_charged = dm.special.EXSpecialAttackThrillOfTheHunt[1]
 const m1_charged_dazeInc_ = [
   ...namedEntries(
