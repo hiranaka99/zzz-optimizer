@@ -13,6 +13,7 @@ import {
   allBoolConditionals,
   allStatics,
   customDmg,
+  namedEntries,
   own,
   ownBuff,
   percent,
@@ -48,8 +49,15 @@ export const catsGazeTeamData = [
       cmpGE(mindscape, 2, m2.catsGazeAnomaly)
     )
   ),
-  catsGazeCritDmg_.add(subscript(coreLevel, core.catsGazeCritDmg_)),
-  catsGazeDmg_.add(tag(focusedGazeBonus, sunna)),
+  // Not listed on her sheet, but named after the Core Passive.
+  ...namedEntries(
+    'core_catsGazeCritDmg_',
+    catsGazeCritDmg_.add(subscript(coreLevel, core.catsGazeCritDmg_))
+  ),
+  ...namedEntries(
+    'm6_catsGazeDmg_',
+    catsGazeDmg_.add(tag(focusedGazeBonus, sunna))
+  ),
 ]
 
 // Divide the combined multiplier, then count the complete standard hit three
@@ -58,6 +66,7 @@ export const catsGazeTeamData = [
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/Data/_unsorted/Summer_UniqueSkill_Bullet_Attack.json#L47-L60
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/Data/_unsorted/Summer_UniqueSkill_Bullet_Anomaly.json#L47-L60
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/Data/_unsorted/Summer_UniqueSkill_DamageManager.json#L23-L113
+// The bonuses are read as Sunna's, so the damage tooltip credits them to her.
 export function catsGaze({ id, specialty, attribute }: CharacterDatum) {
   const self = id === getCharacterMeta('Sunna').id
   if (!self && specialty !== 'attack' && specialty !== 'anomaly') return []
@@ -74,11 +83,14 @@ export function catsGaze({ id, specialty, attribute }: CharacterDatum) {
     statScaledBaseDmg(own.final.atk, prod(multiplier, 1 / hits)),
     { cond: cmpGT(eligible, 0, 'infer', '') },
     ownBuff.formula.standardDmg.add(cmpGT(eligible, 0, hits)),
-    ownBuff.combat.common_dmg_.add(catsGazeDmg_.sum),
+    ...namedEntries(
+      'm6_catsGazeDmg_',
+      ownBuff.combat.common_dmg_.add(catsGazeDmg_.withTag(sunna).sum)
+    ),
     ...(anomaly
       ? [
           ownBuff.common.guaranteedCrit.add(1),
-          ownBuff.combat.crit_dmg_.add(catsGazeCritDmg_.sum),
+          ownBuff.combat.crit_dmg_.add(catsGazeCritDmg_.withTag(sunna).sum),
         ]
       : [])
   )

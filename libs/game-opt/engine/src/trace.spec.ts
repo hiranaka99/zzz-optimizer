@@ -221,6 +221,57 @@ describe('Calculator.traceStat', () => {
     expect(traced(calc, finalCrit).sources).toEqual(['A agg 0.05'])
   })
 
+  it('credits what a sheet only passes on to the sheet it comes from', () => {
+    // B keeps a bonus on their own sheet, and A's sheet adds it as it is
+    const kept = reader.withTag({
+      et: 'own',
+      src: 'B',
+      sheet: 'B',
+      qt: 'gear',
+      q: 'has',
+    })
+    const calc = calculator(
+      kept.add(0.25),
+      stat('own', 'combat', 'crit_', 'A').add(kept.sum),
+      stat('own', 'combat', 'crit_', 'A').add(prod(kept.sum, 0.5))
+    )
+    expect(traced(calc, finalCrit)).toMatchObject({
+      val: 0.375,
+      sources: ['B B 0.25', 'A A 0.125'],
+    })
+  })
+
+  it.each([
+    ['highest', max, ['B B 0.5']],
+    ['lowest', min, ['A A 0.25']],
+  ] as const)(
+    'lists only the %s of several values, where that is the one that applies',
+    (_, pick, sources) => {
+      const calc = calculator(
+        stat('own', 'initial', 'res_', 'A').add(0.25),
+        stat('teamBuff', 'combat', 'res_', 'B').add(0.5),
+        own('final', 'res_').add(
+          pick(own('initial', 'res_'), own('combat', 'res_'))
+        )
+      )
+      const tag = { qt: 'final', q: 'res_' }
+      expect(traced(calc, tag).sources).toEqual(sources)
+
+      const added = calculator(
+        stat('own', 'initial', 'res_', 'A').add(0.25),
+        stat('teamBuff', 'combat', 'res_', 'B').add(0.5),
+        stat('own', 'base', 'res_', 'A').add(0.125),
+        own('final', 'res_').add(
+          sum(
+            own('base', 'res_'),
+            pick(own('initial', 'res_'), own('combat', 'res_'))
+          )
+        )
+      )
+      expect(traced(added, tag).sources).toEqual(['A A 0.125', ...sources])
+    }
+  )
+
   it('keeps what a source scales on, and parts that are not a sum', () => {
     const calc = calculator(
       stat('own', 'initial', 'atk', 'B').add(1000),

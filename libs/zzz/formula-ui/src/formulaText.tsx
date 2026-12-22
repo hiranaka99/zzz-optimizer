@@ -202,7 +202,7 @@ function format(
     format: (value) => formulaValueString(value, valueKind),
   }
   if (usedTag && isOpenableStat(data.meta.tag!)) result.stat = stat
-  else if (isUnnamedEnemyMult(data)) result.stats = [...stats, stat]
+  else if (isOpenableStunMult(data)) result.stats = [...stats, stat]
   cache.set(data, result)
   return result
 }
@@ -222,18 +222,16 @@ function isFactorRow(data: CalcResult<number, Output>): boolean {
 }
 
 /**
- * Whether `data` is a Stun DMG Multiplier that shows the parts of the enemy's
- * own multiplier, e.g. `1.500 + 0.350`, but not its name. The calculator leaves
- * the name out once that has several sources and nothing is added to it. The
- * enemy value then has no text to open, so the hit's multiplier opens instead.
+ * Whether `data` is a hit's Stun DMG Multiplier with more to it than the
+ * enemy's, which has a text of its own to open. Buffs can add to the multiplier.
+ * The calculator also leaves out the name of the enemy's once that has several
+ * sources, e.g. `1.500 + 0.350`.
  */
-function isUnnamedEnemyMult(data: CalcResult<number, Output>): boolean {
+function isOpenableStunMult(data: CalcResult<number, Output>): boolean {
   const { qt, q } = nameTag(data) ? data.meta.tag! : {}
-  return (
-    qt === 'dmg' &&
-    q === 'stunned_mult_' &&
-    !data.meta.ops.some((op) => nameTag(op)?.et === 'enemy')
-  )
+  const [first, ...others] = data.meta.ops
+  const isEnemyOnly = first && !others.length && nameTag(first)?.et === 'enemy'
+  return qt === 'dmg' && q === 'stunned_mult_' && !isEnemyOnly
 }
 
 function FormulaName({ tag }: { tag: Tag }) {

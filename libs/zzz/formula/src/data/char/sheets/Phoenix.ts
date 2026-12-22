@@ -15,6 +15,7 @@ import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Phoenix'
 import {
   allBoolConditionals,
   customDmg,
+  namedEntries,
   own,
   ownBuff,
   percent,
@@ -52,13 +53,16 @@ function fixedAbloom(name: string, multiplier: NumNode) {
       undefined,
       false
     ),
-    ...allAttributeAnomalyKeys.flatMap((attribute) =>
-      teamBuff.combat.anom_mv_mult_
-        .with('attribute', attribute)
-        .addWithDmgType(
-          'abloom',
-          prod(multiplier, 1 / anomalyMultipliers[attribute])
-        )
+    ...namedEntries(
+      name,
+      ...allAttributeAnomalyKeys.map((attribute) =>
+        teamBuff.combat.anom_mv_mult_
+          .with('attribute', attribute)
+          .addWithDmgType(
+            'abloom',
+            prod(multiplier, 1 / anomalyMultipliers[attribute])
+          )
+      )
     ),
   ]
 }

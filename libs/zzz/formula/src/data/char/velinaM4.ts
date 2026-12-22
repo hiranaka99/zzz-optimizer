@@ -10,6 +10,7 @@ import dm from '@genshin-optimizer/zzz/stats/char/Velina'
 import {
   allBoolConditionals,
   allNumConditionals,
+  namedEntries,
   own,
   ownBuff,
   percent,
@@ -36,12 +37,21 @@ const stored = prod(bonus, min(1, max(0, windBuildupAtk)))
 
 export const velinaM4 = [
   // Windswept, including its Abloom, and Wind Disorder use the ATK at buildup.
-  ownBuff.combat.atk_.add(
-    // Vortex uses the non-Wind contributor's ATK, never Velina's M4.
-    lookup(
-      tagVal('damageType1'),
-      { anomaly: stored, disorder: stored, vortex: 0 },
-      current
+  // Vortex uses the non-Wind contributor's ATK, never Velina's M4.
+  ...namedEntries(
+    'm4_atk_',
+    ownBuff.combat.atk_.add(
+      lookup(
+        tagVal('damageType1'),
+        { anomaly: 0, disorder: 0, vortex: 0 },
+        current
+      )
+    )
+  ),
+  ...namedEntries(
+    'm4_buildup_atk_',
+    ownBuff.combat.atk_.add(
+      lookup(tagVal('damageType1'), { anomaly: stored, disorder: stored }, 0)
     )
   ),
   // Display the two windows independently without applying either twice.

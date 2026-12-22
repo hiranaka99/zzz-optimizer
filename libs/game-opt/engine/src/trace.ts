@@ -94,6 +94,9 @@ export class TraceCalculator extends BaseCalculator<Trace> {
     // default stat, is where that contribution starts.
     if (formula.type !== 'const' && !(sheet && this.rules.isSourceSheet(sheet)))
       return result
+    // What an entry only passes on from another sheet comes from that sheet.
+    const from = formula.type === 'stat' ? formula.tag.sheet : undefined
+    if (from && from !== sheet && this.rules.isSourceSheet(from)) return result
     const meta: TraceSource = {
       type: 'source',
       val: formula.val,
@@ -138,7 +141,8 @@ export type StatBreakdown = {
   total: number
   /**
    * What adds up to the stat, without anything that gives 0. Usually sources.
-   * A part that is not a plain sum, e.g. `base × (1 + bonus)`, stays whole.
+   * A part that is not a plain sum, e.g. `base × (1 + bonus)`, stays whole. Of
+   * the highest or lowest of several values, only the one that applies counts.
    * Sources that belong to no member come first, so that what is entered on the
    * enemy is apart from the debuffs of members.
    */
@@ -155,7 +159,7 @@ export function statBreakdown(trace: Trace): StatBreakdown {
     const limit = limitOf(sum)
     // The outermost limit comes first here, but applies last.
     if (limit && limit.of.val !== sum.val) limits.unshift(limit.by)
-    const inner = limit?.of ?? onlyTerm(sum)
+    const inner = limit?.of ?? onlyTerm(sum) ?? decidingTerm(sum)
     if (!inner) break
     sum = inner
   }
@@ -183,6 +187,14 @@ function onlyTerm(trace: Trace): Trace | undefined {
     : undefined
 }
 
+/** The term that a highest or lowest of several values takes its value from. */
+function decidingTerm(trace: Trace): Trace | undefined {
+  if (trace.type !== 'stat' && trace.type !== 'math') return undefined
+  if (trace.op !== 'min' && trace.op !== 'max') return undefined
+  if (limitOf(trace)) return undefined
+  return trace.terms.find(({ val }) => val === trace.val)
+}
+
 /** A value held within a fixed number, e.g. the `min(CRIT Rate, 100%)` cap. */
 function limitOf(trace: Trace) {
   if (trace.type !== 'math' || (trace.op !== 'min' && trace.op !== 'max'))
@@ -196,7 +208,7 @@ function limitOf(trace: Trace) {
 }
 
 function sumTerms(trace: Trace): Trace[] {
-  const only = onlyTerm(trace)
+  const only = onlyTerm(trace) ?? decidingTerm(trace)
   if (only) return sumTerms(only)
   const isSum = trace.type === 'stat' || trace.type === 'math'
   if (isSum && trace.op === 'sum') return trace.terms.flatMap(sumTerms)

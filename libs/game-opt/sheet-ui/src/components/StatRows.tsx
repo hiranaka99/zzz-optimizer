@@ -234,15 +234,12 @@ function Terms({
     [terms, stat, nested]
   )
   const lineKeys = keysOf(lines, lineId)
-  return lines.map(({ source, val, name, opens, reads }, i) => {
+  return lines.map(({ source, val, name, opens, reads, isFixed }, i) => {
     const readKeys = keysOf(reads, ({ tag }) => tagId(tag))
     const label = source ? <SourceName source={source} /> : name
+    const generic = isFixed ? 'statSources.default' : 'statSources.other'
     return (
-      <Line
-        key={lineKeys[i]}
-        label={label ?? t('statSources.other')}
-        value={format(val)}
-      >
+      <Line key={lineKeys[i]} label={label ?? t(generic)} value={format(val)}>
         {opens ? (
           <TracedStat tag={opens}>
             {(trace) => <NestedStat trace={trace} />}
@@ -265,6 +262,8 @@ type TermLine = {
   reads: TraceStat[]
   source?: TraceSource
   name?: ReactNode
+  /** Whether it is a number that the stat always starts from. */
+  isFixed?: boolean
 }
 
 /**
@@ -311,7 +310,13 @@ function linesOf(
       line.reads = [...new Set([...line.reads, ...reads])]
       continue
     }
-    const added = { val, reads, name: origin?.name, opens: origin?.stat }
+    const added = {
+      val,
+      reads,
+      name: origin?.name,
+      opens: origin?.stat,
+      isFixed: term.type === 'const',
+    }
     if (origin) derived.set(origin.key, added)
     lines.push(added)
   }

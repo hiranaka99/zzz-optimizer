@@ -30,6 +30,9 @@ import {
 } from './formulaTestUtils'
 import { loadTeamSheets } from './teamSheets'
 
+// Numbers of a kit are cited by file and line of the 3.4 game text in
+// libs/zzz/dm-localization/assets/locales/en, e.g. char_Lucy_gen.json:219
+
 beforeAll(async () => {
   addSourceNames()
   await loadTeamSheets(
@@ -46,8 +49,20 @@ beforeAll(async () => {
       'Nicole',
       'Trigger',
       'Dialyn',
+      'Jane',
+      'Phoenix',
+      'Velina',
+      'Sunna',
+      'Sigrid',
+      'Kafka',
     ],
-    ['SteamOven', 'IridescentStarsong', 'SpectralGaze', 'HailstormShrine']
+    [
+      'SteamOven',
+      'IridescentStarsong',
+      'SpectralGaze',
+      'HailstormShrine',
+      'DeepSeaVisitor',
+    ]
   )
 })
 afterEach(() => {
@@ -232,7 +247,7 @@ describe('stats in the formula panel', () => {
     expect(bare.sources(/^Final ATK/)).toEqual(['Base ATK 658.96'])
     expect(bare.follow(/^Final ATK/, /^Base/)).toEqual([
       'Anby 583.96',
-      'Anby 75',
+      'Anby · Core Skill 75',
     ])
   })
 
@@ -441,6 +456,83 @@ describe('stats in the formula panel', () => {
     ])
   })
 
+  it('names a buff that is applied per damage type, apart from another to the same stat', () => {
+    // The 50% CRIT DMG that Assault has against Gnawed enemies, and 50% more at
+    // M2 (char_Jane_gen.json:225 and 247)
+    const { sources } = openPanel('Jane', 'anomalyDmgInst', {
+      mindscape: 2,
+      conds: { gnawed: 1 },
+    })
+    expect(sources(/^Anomaly CRIT DMG/)).toEqual([
+      'Jane · Core Passive: Insight Enemy in Gnawed state 50%',
+      'Jane · Mindscape 2 Enemy in Gnawed state 50%',
+    ])
+    cleanup()
+
+    // The Abloom of a Finishing Move, and the one that M4 adds
+    // (char_Phoenix_gen.json:24 and 345)
+    const abloom = openPanel('Miyabi', 'abloomDmgInst', {
+      squad: ['Phoenix'],
+      squadMindscape: { Phoenix: 4 },
+      team: (['basicAbloom', 'm4Abloom'] as const).map((name) =>
+        conditionalEntries('Phoenix', 'Phoenix', null)(name, 1)
+      ),
+    })
+    expect(abloom.sources(/^Anomaly Damage Multiplier/)).toEqual([
+      expect.stringMatching(/^Phoenix · Basic Attack: Purifying Flame /),
+      expect.stringMatching(/^Phoenix · Mindscape 4 /),
+    ])
+  })
+
+  it('names the one of two buffs that a hit gets', () => {
+    // Velina's M4 gives 15% ATK (char_Velina_gen.json:285), which an Anomaly gets
+    // for the share of its buildup that had the bonus, here half (inferred, see
+    // velinaM4.ts)
+    const conds = { exSpecialAtk: 1, windBuildupAtk: 0.5 }
+    const atk = (hit: string) => {
+      const { follow } = openPanel('Velina', hit, { mindscape: 4, conds })
+      const lines = follow(/^Final ATK/, /^Combat ATK%/)
+      cleanup()
+      return lines
+    }
+    expect(atk('standardDmgInst')).toEqual([
+      'Velina · Mindscape 4 Current ATK bonus 15%',
+    ])
+    expect(atk('anomalyDmgInst')).toEqual([
+      'Velina · Mindscape 4 Weighted ATK bonus 7.5%',
+    ])
+  })
+
+  it('credits a bonus that another sheet passes on to where it comes from', () => {
+    // Sunna's Core Passive gives Cat's Gaze 150% CRIT DMG if an Anomaly Agent
+    // triggers it, and her M6 50% DMG (char_Sunna_gen.json:237 and 320)
+    const catsGaze = (key: CharacterKey, setup: Setup) => {
+      const { sources } = openPanel(key, 'catsGaze', setup)
+      const lines = [sources(/^DMG Bonus/), sources(/^CRIT DMG/)]
+      cleanup()
+      return lines
+    }
+    const focused =
+      'Sunna · Mindscape 6 Squad DMG Bonus for Cat’s Gaze only 50%'
+    expect(
+      catsGaze('Miyabi', {
+        squad: ['Sunna'],
+        squadMindscape: { Sunna: 6 },
+        team: [
+          conditionalEntries('Sunna', 'Sunna', null)('focusedCreation', 1),
+        ],
+      })
+    ).toEqual([
+      [focused],
+      ['Base stat 50%', 'Sunna · Core Passive: Cuteness Is Justice 150%'],
+    ])
+    const [dmgBonus] = catsGaze('Sunna', {
+      mindscape: 6,
+      conds: { focusedCreation: 1 },
+    })
+    expect(dmgBonus).toEqual([focused])
+  })
+
   it('names an Additional Ability', () => {
     const { sources } = openPanel('Yixuan', 'BasicAttackCirrusStrike_0', {
       conds: { meditation: 1 },
@@ -536,6 +628,34 @@ describe('stats in the formula panel', () => {
     expect(sources(/^CRIT DMG 98%/)).toEqual([
       'Drive Disc stats 48%',
       'Base stat 50%',
+    ])
+  })
+
+  it('does not offer one buff of that stat as if it were the stat', () => {
+    // Deep Sea Visitor has two buffs that give 10% CRIT Rate each
+    // (wengine_DeepSeaVisitor_gen.json:12)
+    const crit = conditionalEntries('DeepSeaVisitor', 'Ellen', null)
+    const { statRows, sources } = openPanel('Ellen', own.final.crit_.tag, {
+      member: wengineTagMapNodeEntries({
+        key: 'DeepSeaVisitor',
+        level: 60,
+        modification: 5,
+        phase: 1,
+      }),
+      team: [crit('basicHit', 1), crit('iceDashAtkHit', 1)],
+    })
+    // Final, initial, in combat and base
+    expect(
+      statRows(/^CRIT Rate/).map((row) => row.textContent!.trim())
+    ).toEqual([
+      'CRIT Rate 63.4%',
+      'CRIT Rate 43.4%',
+      'CRIT Rate 20%',
+      'CRIT Rate 19.4%',
+    ])
+    expect(sources('CRIT Rate 20%')).toEqual([
+      'Deep Sea Visitor · Lord of Seas Enemy hit with a Basic Attack 10%',
+      'Deep Sea Visitor · Lord of Seas Dealing Ice DMG with a Dash Attack 10%',
     ])
   })
 
@@ -691,6 +811,33 @@ describe('enemy values in the formula panel', () => {
     expect(raised.sources('Stun DMG Multiplier 1.250')).toEqual([
       'Default value 1.000',
       'Enemy settings 0.250',
+    ])
+  })
+
+  it('opens a Stun DMG Multiplier that an Agent adds to', () => {
+    // Sigrid adds 20% (char_Sigrid_gen.json:262)
+    const setup: Setup = {
+      conds: { aerialPatrolSpear: 1 },
+      team: [isStunned('Sigrid')],
+    }
+    const spear =
+      'Sigrid · Core Passive: Sky Knight Aerial Patrol Spear active (Sigrid’s hits against Stunned enemies) 0.200'
+    const { sources } = openPanel('Sigrid', 'standardDmgInst', setup)
+    expect(sources(/^Stun DMG Multiplier 1.700/)).toEqual([
+      'Enemy settings 1.500',
+      spear,
+    ])
+    cleanup()
+
+    // Kafka raises the multiplier of Disorder to at least 135%, which is less
+    // than 150% (char_Kafka_gen.json:239)
+    const disorder = openPanel('Sigrid', 'disorderDmgInst_ice', {
+      ...setup,
+      squad: ['Kafka'],
+    })
+    expect(disorder.sources(/^Stun DMG Multiplier 1.700/)).toEqual([
+      'Enemy settings 1.500',
+      spear,
     ])
   })
 

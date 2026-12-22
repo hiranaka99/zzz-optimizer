@@ -12,8 +12,12 @@ const stages: ReadonlySet<string> = new Set([
   'final',
 ])
 
-/** Whether `tag` is a stat of a squad member or the enemy that can be opened. */
-export function isOpenableStat({ et, qt, q }: Tag): boolean {
+/**
+ * Whether `tag` is a stat of a squad member or the enemy that can be opened. What
+ * one sheet adds to a stat has the same tag, but for its sheet.
+ */
+export function isOpenableStat({ et, qt, q, sheet }: Tag): boolean {
+  if (sheet !== 'agg' && sheet !== 'iso') return false
   if (q && et === 'enemy') return qt === 'common'
   if (!q || !qt || (et !== 'own' && et !== 'target')) return false
   return stages.has(qt) || (qt === 'common' && q in cappedStats)

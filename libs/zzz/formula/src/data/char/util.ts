@@ -39,6 +39,7 @@ import {
 import type { DamageType, DmgTag, FormulaArg, Stat } from '../util'
 import {
   type allBoolConditionals,
+  coreSkillStats,
   customAnomalyBuildup,
   customAnomalyDmg,
   customDaze,
@@ -54,6 +55,7 @@ import {
   member0,
   member1,
   member2,
+  namedEntries,
   own,
   ownBuff,
   percent,
@@ -88,8 +90,11 @@ export function anomalyCritBuff(
 ): TagMapNodeEntries {
   return [
     ...registerBuff(name, stat.add(value), undefined, undefined, false),
-    ...(['anomaly', 'vortex'] as const).flatMap((type) =>
-      stat.addWithDmgType(type, value)
+    ...namedEntries(
+      name,
+      ...(['anomaly', 'vortex'] as const).map((type) =>
+        stat.addWithDmgType(type, value)
+      )
     ),
   ]
 }
@@ -615,10 +620,13 @@ export function entriesForChar(data_gen: CharacterDatum): TagMapNodeEntries {
       ownBuff.base[stat].add(data_gen.stats[stat])
     ),
     // Core skill stat boost
-    ...Object.entries(coreStats).map(([stat, values]) =>
-      stat === 'hp_' || stat === 'atk_'
-        ? ownBuff.initial[stat].add(subscript(core, values))
-        : ownBuff.base[stat].add(subscript(core, values))
+    ...namedEntries(
+      coreSkillStats,
+      ...Object.entries(coreStats).map(([stat, values]) =>
+        stat === 'hp_' || stat === 'atk_'
+          ? ownBuff.initial[stat].add(subscript(core, values))
+          : ownBuff.base[stat].add(subscript(core, values))
+      )
     ),
     // Mindscape skill level boost
     ...allSkillKeys.map((sk) =>

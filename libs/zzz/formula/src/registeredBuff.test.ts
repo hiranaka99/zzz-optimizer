@@ -2,6 +2,7 @@ import type { AnyNode } from '@genshin-optimizer/pando/engine'
 import { allCharacterKeys, allWengineKeys } from '@genshin-optimizer/zzz/consts'
 import { data } from './data'
 import { loadFormulaSheets } from './data/runtime'
+import { coreSkillStats, isMember } from './data/util'
 import { registeredBuffName } from './registeredBuff'
 
 it('tells every listed buff from the others on its sheet', async () => {
@@ -23,6 +24,32 @@ it('tells every listed buff from the others on its sheet', async () => {
   expect(mixedUp).toEqual([])
 })
 
+const unnamed = [
+  'Kafka anom_flat_dmg', // Part of her Polarity Disorder hits, not a buff
+  'Sunna guaranteedCrit', // Not a stat, so there is nothing to open
+]
+
+it('names every buff an Agent’s sheet applies, also one listed another way', async () => {
+  await loadFormulaSheets(allCharacterKeys, allWengineKeys)
+  const applied = data.filter(
+    ({ tag }) =>
+      (tag.sheet === 'anomaly' || isMember(tag.sheet!)) &&
+      tag.et !== 'display' &&
+      (tag.qt === 'combat' || tag.qt === 'dmg' || tag.qt === 'common') &&
+      tag.q !== 'count'
+  )
+  expect(applied.length).toBeGreaterThan(500)
+  const missing = applied
+    .filter(
+      ({ tag, value }) =>
+        // Everybody has this hit, see `sunnaCatsGaze.ts`.
+        tag.name !== 'catsGaze' &&
+        !registeredBuffName({ tag, value: value as AnyNode })
+    )
+    .map(({ tag }) => `${tag.sheet} ${tag.q}`)
+  expect([...new Set(missing)].sort()).toEqual(unnamed)
+})
+
 it('does not name what a sheet does not list', async () => {
   await loadFormulaSheets(['Anby'], ['SteamOven'])
   const names = data
@@ -34,5 +61,6 @@ it('does not name what a sheet does not list', async () => {
       registeredBuffName({ tag, value: value as AnyNode })
     )
   expect(names.length).toBeGreaterThan(1)
-  expect(names.every((name) => name === undefined)).toBe(true)
+  // The Core Skill also gives base stats, which have a name of their own.
+  expect([...new Set(names)]).toEqual([undefined, coreSkillStats])
 })

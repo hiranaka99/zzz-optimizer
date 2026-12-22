@@ -12,6 +12,7 @@ import {
 } from '@genshin-optimizer/zzz/consts'
 import type { Tag } from '@genshin-optimizer/zzz/formula'
 import {
+  coreSkillStats,
   isMember,
   type Member,
   reader,
@@ -89,7 +90,10 @@ function BuffLabel({ tag, name, buff, member }: BuffLabelProps) {
   // Without a title of its own, a buff goes by the hits it applies to and the
   // setting it is listed under. A title for any hit only repeats the stat.
   const authored = title && !isTagTitleElement(title)
-  const forSomeHits = tag.damageType1 || tag.damageType2
+  // So does the type of an Anomaly stat, e.g. "Anomaly CRIT DMG".
+  const forSomeHits = [tag.damageType1, tag.damageType2].some(
+    (type) => type && !(type === 'anomaly' && tag.q?.startsWith('anom_'))
+  )
   const labels: ReactNode[] = authored
     ? [title]
     : [
@@ -142,6 +146,10 @@ function ConditionalLabel({
   return label(owned as Calculator, value)
 }
 
+function CoreSkillName() {
+  return useTranslation('ui').t('statSources.coreSkill')
+}
+
 const kitPlace = /^(core|ability|potential|m\d)(?:_|$)/
 /** Where on its sheet a buff is. One that no document shows goes by its name. */
 function placeOnSheet(
@@ -150,6 +158,7 @@ function placeOnSheet(
   buff: BuffOnSheet | undefined
 ): ReactNode {
   if (!sheet) return undefined
+  if (name === coreSkillStats) return <CoreSkillName />
   if (isMember(sheet)) return kitPlaceName(sheet, name, buff)
   // Not the stats that every W-Engine has, which it doesn't list as buffs.
   if (isWengineKey(sheet)) return trans('wengine', sheet)[0]('phase')

@@ -13,6 +13,7 @@
     "anomaly": "Attribute Anomaly",
     "custom": "Custom bonus stats",
     "mindscape": "Mindscape {{number}}",
+    "coreSkill": "Core Skill",
     "enemySettings": "Enemy settings",
     "default": "Default value",
     "other": "Other source"

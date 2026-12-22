@@ -1,6 +1,12 @@
 import type { AnyNode } from '@genshin-optimizer/pando/engine'
 import { loadedSheetEntries } from './data/runtime'
-import type { Sheet, Tag, TagMapNodeEntry } from './data/util'
+import {
+  givenName,
+  isSameTag,
+  type Sheet,
+  type Tag,
+  type TagMapNodeEntry,
+} from './data/util'
 
 /** What `registerBuff` made for listings: each buff's tag with its name. */
 const listed = new Map<Sheet, TagMapNodeEntry[]>()
@@ -22,7 +28,8 @@ function listedBuffs(sheet: Sheet) {
  * gathered. Undefined for what the sheet doesn't list, such as base stats.
  *
  * The listed copy of a buff has the same value, but one value can also be
- * given to several stats or damage types, so its tag has to match too.
+ * given to several stats or damage types, so its tag has to match too. A buff
+ * that is applied differently from how it is listed needs `namedEntries`.
  */
 export function registeredBuffName({
   tag,
@@ -33,12 +40,13 @@ export function registeredBuffName({
 }): string | undefined {
   const { sheet } = tag
   if (!sheet) return undefined
-  return listedBuffs(sheet).find(
+  const copy = listedBuffs(sheet).find(
     (buff) =>
       // A buff given to a single hit also has the name of that hit.
-      sameTag(buff.tag, tag, ['et', 'sheet', 'name']) &&
+      isSameTag(buff.tag, tag, ['et', 'sheet', 'name']) &&
       sameValue(buff.value as AnyNode, value)
-  )?.tag.name as string | undefined
+  )
+  return copy?.tag.name ?? givenName(tag, value)
 }
 
 /** `registerEquipment` wraps each copy of a value, or a copy of a read. */
@@ -50,17 +58,11 @@ function sameValue(a: AnyNode, b: AnyNode): boolean {
     a.op === 'read' &&
     b.op === 'read' &&
     a.ex === b.ex &&
-    sameTag(a.tag, b.tag, ['sheet'])
+    isSameTag(a.tag, b.tag, ['sheet'])
   )
 }
 
 function untagged(node: AnyNode): AnyNode {
   while (node.op === 'tag') node = node.x[0]!
   return node
-}
-
-function sameTag(a: Tag, b: Tag, ignored: readonly string[]) {
-  return Object.keys({ ...a, ...b }).every(
-    (key) => ignored.includes(key) || a[key] === b[key]
-  )
 }

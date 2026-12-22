@@ -14,6 +14,7 @@ import {
   allNumConditionals,
   customDmg,
   enemyDebuff,
+  namedEntries,
   own,
   ownBuff,
   percent,
@@ -210,8 +211,11 @@ const sheet = register(
   // Daze bonus; Chain Attacks do not.
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Norma_UniqueSkill.json#L184-L217
   // Turret attacks (#254, see above) get it as either type.
-  ...(['exSpecial', 'special', 'ult'] as const).flatMap((type) =>
-    ownBuff.combat.dazeInc_.addWithDmgType(type, core_dazeInc_)
+  namedEntries(
+    'core_dazeInc_',
+    ...(['exSpecial', 'special', 'ult'] as const).map((type) =>
+      ownBuff.combat.dazeInc_.addWithDmgType(type, core_dazeInc_)
+    )
   ),
   registerBuff(
     'core_dazeInc_',
