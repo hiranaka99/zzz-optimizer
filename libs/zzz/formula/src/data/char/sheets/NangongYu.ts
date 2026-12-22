@@ -23,6 +23,7 @@ import {
 } from '../../util'
 import { abloomSource, listAbloom } from '../abloomSource'
 import { delusionRepriseAtk } from '../delusionReprise'
+import { enemyDisorderDmg } from '../enemyDisorder'
 import {
   dmgDazeAndAnomOverride,
   enemyStunned,
@@ -178,6 +179,39 @@ const ability: TagMapNodeEntries[] = [
   ),
 ]
 
+// --- Polarity Disorder ---
+
+/**
+ * 1 while something can trigger Polarity Disorder: Dance Prowess from the
+ * Additional Ability, or a squad Chain Attack at Mindscape 2, which doesn't
+ * check the Additional Ability.
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/NangongYu_Talent_02.json#L112-L390
+ */
+const polarityDisorder_available = cmpGE(char.mindscape, 2, 1, ability_check(1))
+
+/**
+ * Every trigger deals the same share, so this is one hit. That includes Aria's
+ * Perfect Pitch, which consumes Nangong Yu's Dance Prowess.
+ *
+ * Not confirmed in game: whose stats the original Disorder uses when a teammate
+ * built the Anomaly. Nangong Yu's are used, see `enemyDisorderDmg`.
+ */
+const polarityDisorder = enemyDisorderDmg(
+  'polarityDisorder_dmg',
+  cmpGE(
+    polarityDisorder_available,
+    1,
+    // M2 lists its own share, which is the same number
+    cmpGE(
+      char.mindscape,
+      2,
+      percent(dm.m2.polarityDisorder),
+      percent(dm.ability.polarityDisorder)
+    )
+  ),
+  { cond: cmpGE(polarityDisorder_available, 1, 'infer', '') }
+)
+
 // --- Ultimate: Meteor Shower ---
 
 /** The Ultimate activated Ether Veil: Delusion Reprise */
@@ -296,6 +330,7 @@ const sheet = register(
 
   // Formulas
   ...registerAllDmgDazeAndAnom(key, dm, ...impactHits),
+  ...polarityDisorder,
 
   // Buffs
   ...core,

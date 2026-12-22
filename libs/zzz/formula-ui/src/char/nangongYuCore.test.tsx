@@ -34,9 +34,6 @@ it('shows the Core Passive stats, and the 30s buff only while its setting is on'
     expect(row(title)).toMatch(new RegExp(`${value}(\\.0)?%`))
 })
 
-it('warns only about the parts of the kit that are still missing', () => {
-  expect(incompleteCharSheets.NangongYu).toEqual({
-    note: 'Polarity Disorder, including the Mindscape 2 one, is not modelled yet.',
-    issues: [55],
-  })
+it('has no incomplete-sheet warning', () => {
+  expect(incompleteCharSheets.NangongYu).toBeUndefined()
 })
