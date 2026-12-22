@@ -13,13 +13,9 @@ import { theme } from '@genshin-optimizer/zzz/theme'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 
+import { rejectStorageWrite } from '../../../../tools/testing/rejectStorageWrite'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
-import {
-  rejectStorageWrite,
-  renderOptimize,
-  setupAnby,
-  targetTurboVolt,
-} from './optimizeTestUtils'
+import { renderOptimize, setupAnby, targetTurboVolt } from './optimizeTestUtils'
 
 beforeAll(loadLiveImport)
 

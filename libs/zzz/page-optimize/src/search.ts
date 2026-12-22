@@ -9,9 +9,8 @@ import {
   type FilterGroup,
   type FormulaRef,
   filterFields,
-  type ICachedDisc,
-  type ICachedWengine,
   type OptConfig,
+  wengineStatsChanged,
   type ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
 import type { Calculator, Tag } from '@genshin-optimizer/zzz/formula'
@@ -41,8 +40,8 @@ export type StopReason = (typeof stopReasons)[number]
 
 export type SearchInputs = {
   hitMode: critModeKey | undefined
-  /** Missing until a hit is chosen, and while the chosen one is inactive. */
-  target: Tag | undefined
+  /** The hit the player chose. */
+  targetRef: FormulaRef | undefined
   optConfigId: string
   filters: OptConfig
   /**
@@ -55,29 +54,41 @@ export type SearchInputs = {
   discsBySlot: BuildSolverArgs['discsBySlot']
   numWorkers: number
   calc: Calculator | null | undefined
-  /** Saved with the builds, to name what they were scored on. */
-  targetRef: FormulaRef | undefined
+  /** What `targetRef` stands for in `calc`. Missing while it is inactive. */
+  target: Tag | undefined
   targetLabel: () => string | undefined
 }
 
+type InputRule<T> = { reason: StopReason; same: (old: T, next: T) => boolean }
+type InputKey = Exclude<keyof SearchInputs, 'filters'>
+
 /** Every input needs an entry here. Justify each `undefined`. */
-const inputReasons = {
-  hitMode: 'hitMode',
-  target: 'target',
-  optConfigId: 'setup',
-  team: 'setup',
-  wengines: 'inventory',
-  discsBySlot: 'inventory',
-  numWorkers: 'workers',
-  // `team` stands for it, without the Agent's own gear.
-  calc: undefined,
-  // They only describe `target`.
-  targetRef: undefined,
-  targetLabel: undefined,
-} satisfies Record<
-  Exclude<keyof SearchInputs, 'filters'>,
-  StopReason | undefined
->
+const inputRules: { [K in InputKey]: InputRule<SearchInputs[K]> | undefined } =
+  {
+    hitMode: { reason: 'hitMode', same: Object.is },
+    targetRef: { reason: 'target', same: sameJson },
+    optConfigId: { reason: 'setup', same: Object.is },
+    team: { reason: 'setup', same: Object.is },
+    wengines: {
+      reason: 'inventory',
+      same: (old, next) => samePieces(old, next, wengineStatsChanged),
+    },
+    discsBySlot: {
+      reason: 'inventory',
+      same: (old, next) =>
+        allDiscSlotKeys.every((slot) =>
+          samePieces(old[slot], next[slot], discStatsChanged)
+        ),
+    },
+    numWorkers: { reason: 'workers', same: Object.is },
+    // `team` stands for it, without the Agent's own gear.
+    calc: undefined,
+    // `targetRef` and `team` decide it. The Agent's own gear can only make it
+    // inactive, such as by swapping out the W-Engine that deals the hit.
+    target: undefined,
+    // It only names `targetRef`.
+    targetLabel: undefined,
+  }
 
 const filterReasons: Record<FilterGroup, StopReason> = {
   statLimit: 'statLimits',
@@ -101,7 +112,10 @@ export type SearchSnapshot = {
   ready?: boolean
 }
 
-/** One Agent's Search. It decides what stops it and when results are current. */
+/**
+ * Runs an Agent's Searches, one at a time. It decides what stops them, saves
+ * their builds and knows when the last results are no longer current.
+ */
 export type Search = {
   /**
    * Takes the inputs as they are now. Unchanged ones have no effect, so this
@@ -172,7 +186,7 @@ export function createSearch({
     else if (reason !== 'workers') update({ current: false })
   }
 
-  async function run(used: SearchInputs) {
+  async function begin(used: SearchInputs) {
     const { calc, target, filters, optConfigId } = used
     if (!calc || !target || !isReady(used)) return
     // Take ownership before yielding for paint, while nothing is solving yet.
@@ -269,13 +283,13 @@ export function createSearch({
       update({ ready: isReady(next) })
       if (!startWaiting) return
       startWaiting = false
-      run(next)
+      begin(next)
     },
     start() {
       if (snapshot.status === 'running') return
       if (work) endWork()
       enter({ status: 'idle' })
-      if (following && inputs) run(inputs)
+      if (following && inputs) begin(inputs)
       else startWaiting = true
     },
     cancel() {
@@ -293,14 +307,15 @@ const isReady = ({ target, calc, wengines, discsBySlot }: SearchInputs) =>
   !!wengines.length &&
   allDiscSlotKeys.every((slot) => discsBySlot[slot].length)
 
-/** Named by the first of its reasons, if anything that matters changed. */
+/** The first reason in order, if anything that matters changed. */
 function changedInput(old: SearchInputs, next: SearchInputs) {
   const changed = new Set<StopReason>()
-  for (const [key, reason] of Object.entries(inputReasons) as [
-    keyof typeof inputReasons,
-    StopReason | undefined,
-  ][])
-    if (reason && !sameInput(key, old, next)) changed.add(reason)
+  function compare<K extends InputKey>(key: K) {
+    const rule = inputRules[key]
+    if (rule && old[key] !== next[key] && !rule.same(old[key], next[key]))
+      changed.add(rule.reason)
+  }
+  for (const key of Object.keys(inputRules) as InputKey[]) compare(key)
   // Saving builds revalidates the config, which copies its arrays.
   if (old.filters !== next.filters)
     for (const group of Object.keys(filterReasons) as FilterGroup[])
@@ -309,28 +324,26 @@ function changedInput(old: SearchInputs, next: SearchInputs) {
   return stopReasons.find((reason) => changed.has(reason))
 }
 
-function sameInput(
-  key: keyof typeof inputReasons,
-  old: SearchInputs,
-  next: SearchInputs
-) {
-  if (old[key] === next[key]) return true
-  switch (key) {
-    case 'target':
-      return sameJson(old.target, next.target)
-    case 'wengines':
-      return samePieces(old.wengines, next.wengines, sameWengine)
-    case 'discsBySlot':
-      return allDiscSlotKeys.every((slot) =>
-        samePieces(old.discsBySlot[slot], next.discsBySlot[slot], sameDisc)
-      )
-    default:
-      return false
-  }
+function sameJson(old: unknown, next: unknown) {
+  return JSON.stringify(old) === JSON.stringify(next)
 }
 
-const sameJson = (old: unknown, next: unknown) =>
-  JSON.stringify(old) === JSON.stringify(next)
+// Locks, trash marks and owners don't change what a piece adds to a build. An
+// owner can still decide whether the filters allow it.
+function samePieces<T extends { id: string }>(
+  old: readonly T[],
+  next: readonly T[],
+  statsChanged: (old: T, next: T) => boolean
+) {
+  return (
+    old.length === next.length &&
+    next.every(
+      (piece, i) =>
+        piece === old[i] ||
+        (piece.id === old[i].id && !statsChanged(old[i], piece))
+    )
+  )
+}
 
 const filterValues = ({ filters }: SearchInputs, group: FilterGroup) =>
   filterFields(group).map((field) =>
@@ -339,24 +352,3 @@ const filterValues = ({ filters }: SearchInputs, group: FilterGroup) =>
 
 const activeLimits = ({ statFilters }: OptConfig) =>
   statFilters.filter(({ disabled }) => !disabled)
-
-const samePieces = <T>(
-  old: readonly T[],
-  next: readonly T[],
-  same: (old: T, next: T) => boolean
-) =>
-  old === next ||
-  (old.length === next.length &&
-    next.every((piece, i) => piece === old[i] || same(old[i], piece)))
-
-// Locks, trash marks and owners don't change what a piece adds to a build. An
-// owner can still decide whether the filters allow it.
-const sameDisc = (old: ICachedDisc, disc: ICachedDisc) =>
-  disc.id === old.id && !discStatsChanged(old, disc)
-
-const sameWengine = (old: ICachedWengine, wengine: ICachedWengine) =>
-  wengine.id === old.id &&
-  wengine.key === old.key &&
-  wengine.level === old.level &&
-  wengine.modification === old.modification &&
-  wengine.phase === old.phase

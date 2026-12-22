@@ -63,7 +63,6 @@ import {
   useCallback,
   useEffect,
   useId,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -150,8 +149,9 @@ const OptimizePageContent = memo(function OptimizePageContent({
     () => createSearch({ database, characterKey, solver: createBuildSolver() }),
     [database, characterKey]
   )
-  // A search ends when the player switches agent or leaves the page.
-  useLayoutEffect(() => search.cancel, [search])
+  // A search ends when the player switches agent or leaves the page. A layout
+  // effect would also end it while a newly equipped piece loads its sheet.
+  useEffect(() => search.cancel, [search])
   const [seen, setSeen] = useState<SearchSnapshot['results']>()
   const compact = useMediaQuery(useTheme().breakpoints.down('sm'))
   const changeTab = useCallback(

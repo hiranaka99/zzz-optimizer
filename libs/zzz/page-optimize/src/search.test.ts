@@ -20,6 +20,7 @@ import {
   type SolvedBuild,
 } from '@genshin-optimizer/zzz/solver'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { rejectStorageWrite } from '../../../../tools/testing/rejectStorageWrite'
 import { createSearch, type SearchInputs, type StopReason } from './search'
 
 beforeEach(() => {
@@ -31,6 +32,11 @@ afterEach(() => {
 })
 
 const agent = 'Anby'
+const hit = {
+  sheet: 'Anby',
+  name: 'BasicAttackTurboVolt_0',
+  dim: 'standardDmg',
+} as const
 const limit = (change: Partial<StatFilter> = {}): StatFilter => ({
   tag: { q: 'hp', qt: 'final' },
   value: 1000,
@@ -124,7 +130,7 @@ function setup(filters: Partial<OptConfig> = {}) {
     team: 'team',
     numWorkers: 1,
     calc: {} as Calculator,
-    targetRef: undefined,
+    targetRef: hit,
     targetLabel: () => 'Hit',
   }
   /** Reads the inputs again, like a render of the panel. */
@@ -213,12 +219,12 @@ const counted: [string, StopReason, (test: Setup) => void][] = [
   [
     'target',
     'target',
-    ({ render }) => render({ target: { sheet: 'Anby', name: 'other' } }),
+    ({ render }) => render({ targetRef: { ...hit, dim: 'dazeBuildup' } }),
   ],
   [
-    'target going away',
+    'target taken away',
     'target',
-    ({ render }) => render({ target: undefined }),
+    ({ render }) => render({ targetRef: undefined }),
   ],
   ['team', 'setup', ({ render }) => render({ team: 'other team' })],
   [
@@ -336,9 +342,14 @@ const ignored: [string, (test: Setup) => void][] = [
       // The equipped calculator and its target tag are built again.
       render({
         calc: {} as Calculator,
+        targetRef: { ...hit },
         target: { sheet: 'Anby', name: 'hit' },
       })
     },
+  ],
+  [
+    'W-Engine that dealt the target hit',
+    ({ render }) => render({ calc: {} as Calculator, target: undefined }),
   ],
 ]
 
@@ -612,22 +623,7 @@ it.each(['first list', 'first config link', 'existing list'])(
         ? optConfigId
         : (database.optConfigs.get(optConfigId)?.generatedBuildListId ??
           database.generatedBuildList.generateKey())
-    const { storage } = database
-    const setString = storage.setString.bind(storage)
-    const set = storage.set.bind(storage)
-    const check = (key: string) => {
-      if (key === rejected) throw new DOMException('', 'QuotaExceededError')
-    }
-    const spies = [
-      vi.spyOn(storage, 'set').mockImplementation((key, value) => {
-        check(key)
-        set(key, value)
-      }),
-      vi.spyOn(storage, 'setString').mockImplementation((key, value) => {
-        check(key)
-        setString(key, value)
-      }),
-    ]
+    const reject = rejectStorageWrite(database, rejected)
     await start()
     await finish([{ ...build, value: 99 }])
     expect(search.get()).toMatchObject({
@@ -637,8 +633,8 @@ it.each(['first list', 'first config link', 'existing list'])(
     })
     expect(search.get().results).toBeUndefined()
     expect(database.exportZOOD()).toEqual(before)
-    expect(storage.entries).toEqual(stored)
-    for (const spy of spies) spy.mockRestore()
+    expect(database.storage.entries).toEqual(stored)
+    reject.mockRestore()
     await start()
     await finish([{ ...build, value: 56 }])
     expect(search.get()).toMatchObject({ status: 'finished', current: true })

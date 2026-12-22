@@ -6,6 +6,15 @@ import type { ZzzDatabase } from '../Database'
 import { EquipmentDataManager } from '../DataManager'
 import { prioritizeLocation } from './prioritizeLocation'
 
+export function wengineStatsChanged(old: IWengine, wengine: IWengine) {
+  return (
+    old.key !== wengine.key ||
+    old.level !== wengine.level ||
+    old.modification !== wengine.modification ||
+    old.phase !== wengine.phase
+  )
+}
+
 export class WengineDataManager extends EquipmentDataManager<
   'wengines',
   ICachedWengine,
@@ -57,10 +66,7 @@ export class WengineDataManager extends EquipmentDataManager<
     } else if (
       oldWengine &&
       newWengine.location &&
-      (oldWengine.key !== newWengine.key ||
-        oldWengine.level !== newWengine.level ||
-        oldWengine.modification !== newWengine.modification ||
-        oldWengine.phase !== newWengine.phase)
+      wengineStatsChanged(oldWengine, newWengine)
     )
       this.database.chars.triggerCharacter(newWengine.location, 'update')
     return newWengine

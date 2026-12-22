@@ -90,8 +90,10 @@ it.each([
 class BrowserWorker {
   terminate = vi.fn()
   numWorkers?: number
-  postMessage(request: { numWorkers: number }) {
+  numOfBuilds?: number
+  postMessage(request: { numWorkers: number; numOfBuilds: number }) {
     this.numWorkers = request.numWorkers
+    this.numOfBuilds = request.numOfBuilds
   }
   onmessage?: (event: MessageEvent) => void
 
@@ -323,6 +325,41 @@ it('starts from Setup with the keyboard, keeps focus and says why an edit stoppe
   expect(Worker.mock.instances[1].terminate).toHaveBeenCalledOnce()
 }, 30000)
 
+it('keeps searching while newly equipped gear loads its sheet, and says that a new teammate stopped it', async () => {
+  const { database } = await openSearch(1)
+  let engine = ''
+  act(() => {
+    engine = database.wengines.new(initialWengine('SteamOven'))
+  })
+  const Worker = vi.fn(BrowserWorker)
+  vi.stubGlobal('Worker', Worker)
+  vi.useFakeTimers()
+  click(/^optimize$/i)
+  // The solver loads the sheet of this W-Engine too.
+  await vi.waitFor(() => expect(Worker).toHaveBeenCalledOnce())
+  const [worker] = Worker.mock.instances
+  act(() => worker.report(30))
+  // Both hide the whole page until the sheets they need are there.
+  await act(async () => {
+    database.wengines.set(engine, { location: 'Anby' })
+  })
+  await act(() => vi.dynamicImportSettled())
+  await vi.waitFor(() => screen.getByRole('progressbar'))
+  expect(worker.terminate).not.toHaveBeenCalled()
+  expect(
+    screen.getByRole('progressbar', { name: 'Search progress' })
+  ).toBeTruthy()
+  await act(async () => {
+    database.chars.getOrCreate('Nicole')
+    database.teams.setTeammate('Anby', 'Nicole', 0)
+  })
+  await vi.waitFor(() => screen.getByRole('alert'))
+  expect(worker.terminate).toHaveBeenCalledOnce()
+  expect(screen.getByRole('alert').textContent).toMatch(
+    /stopped because the setup changed/
+  )
+}, 30000)
+
 it('starts from a number field with the value that is on screen', async () => {
   const { database, configId } = await openSearch(1)
   act(() => {
@@ -433,11 +470,10 @@ it('keeps previous builds and search settings after an execution failure until R
   click(/^Advanced settings$/)
   fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Workers' }))
   fireEvent.click(screen.getByRole('option', { name: '1 worker' }))
+  fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Build limit' }))
+  fireEvent.click(screen.getByRole('option', { name: 'Up to 3 builds' }))
   act(() => {
-    database.optConfigs.set(configId, {
-      maxBuildsToShow: 3,
-      setFilter4: ['AstralVoice'],
-    })
+    database.optConfigs.set(configId, { setFilter4: ['AstralVoice'] })
   })
   vi.useFakeTimers()
   click(/^optimize$/i)
@@ -450,7 +486,7 @@ it('keeps previous builds and search settings after an execution failure until R
   await afterPaint()
   expect(Worker.mock.instances).toHaveLength(1)
   const worker = Worker.mock.instances[0]
-  expect(worker.numWorkers).toBe(1)
+  expect(worker).toMatchObject({ numWorkers: 1, numOfBuilds: 3 })
   act(() => worker.report(15))
   expect(screen.getByRole('progressbar')).toBeTruthy()
   await act(async () => worker.fail())
