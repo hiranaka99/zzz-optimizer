@@ -44,8 +44,7 @@ const { energy_consumed } = allNumConditionals(
 
 // Seed's EX Special Attack gives the Vanguard Direct Strike, and the Vanguard's
 // gives Seed Onslaught. While both last, both Agents have Besiege. The settings
-// are Seed's, whoever gets the buff. Older saves can hold Direct Strike with
-// Seed as its target.
+// are Seed's, whoever gets the buff.
 const seed = { src: key, dst: key } as const
 const directStrikeActive = tag(directStrike.ifOn(1), seed)
 const besiegeActive = prod(directStrikeActive, tag(onslaught.ifOn(1), seed))

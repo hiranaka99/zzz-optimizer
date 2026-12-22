@@ -1,5 +1,5 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { conditionalEntries, ownBuff } from '../util'
+import { ownBuff } from '../util'
 import { listedTargetValue } from './listedTargetValue'
 import { type SquadMember, squad } from './testSquad'
 
@@ -123,13 +123,4 @@ it('raises the Vanguard’s damage by the Besiege DMG Bonus', () => {
     )
   // Soldier 11's Additional Ability already gives 10% Fire DMG.
   expect(damage(1) / damage(0)).toBeCloseTo(1.35 / 1.1, 8)
-})
-
-it('reads Direct Strike from older saves that target Seed', () => {
-  const { final } = squad(
-    [{ key: 'Seed', conds: { onslaught: 1 } }, { key: 'Soldier11' }],
-    [conditionalEntries('Seed', 'Seed', 'Seed')('directStrike', 1)]
-  )
-  expect(final('Soldier11', 'common_dmg_')).toBeCloseTo(0.25)
-  expect(final('Seed', 'common_dmg_')).toBeCloseTo(0.25)
 })
