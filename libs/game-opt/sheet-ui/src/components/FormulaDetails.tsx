@@ -8,11 +8,25 @@ import {
   FormulaTextContext,
   FullTagDisplayContext,
 } from '../context'
+import type { FormulaText } from '../types'
+import { StatRows } from './StatRows'
 
 export type FormulaResult = CalcResult<number, CalcMeta<Tag, string>>
 
+/** The stats to open below the headline: the value's own, and its formula's. */
+function statsOf({ stat, stats = [] }: FormulaText) {
+  return stat ? [stat, ...stats] : stats
+}
+
 /** The value, its formula and a row for each factor. */
-export function FormulaDetails({ computed }: { computed: FormulaResult }) {
+export function FormulaDetails({
+  computed,
+  expandable = false,
+}: {
+  computed: FormulaResult
+  /** Below each formula, let its stats be opened to list their sources. */
+  expandable?: boolean
+}) {
   const FullTagDisplay = useContext(FullTagDisplayContext)
   const formulaText = useContext(FormulaTextContext)
   const formulaTextCache = useContext(FormulaTextCacheContext)
@@ -31,12 +45,14 @@ export function FormulaDetails({ computed }: { computed: FormulaResult }) {
       </Box>
       <Divider />
       <Box>{fText.formula}</Box>
+      {expandable && <StatRows stats={statsOf(fText)} />}
       <Stack spacing={1} sx={{ pl: 1, pt: 1 }}>
         {fText.deps.map((dep, i) => (
           <Box key={i}>
             <Box>{dep.name}</Box>
             <Divider />
             <Box> {dep.formula}</Box>
+            {expandable && dep.stats && <StatRows stats={dep.stats} />}
           </Box>
         ))}
       </Stack>

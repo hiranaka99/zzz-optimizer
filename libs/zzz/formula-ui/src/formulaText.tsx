@@ -5,10 +5,14 @@ import {
 } from '@genshin-optimizer/common/util'
 import type { CalcMeta } from '@genshin-optimizer/game-opt/engine'
 import { isNamedMeta } from '@genshin-optimizer/game-opt/engine'
-import type { FormulaText } from '@genshin-optimizer/game-opt/sheet-ui'
+import type {
+  FormulaStat,
+  FormulaText,
+} from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CalcResult } from '@genshin-optimizer/pando/engine'
 import { statKeyTextMap } from '@genshin-optimizer/zzz/consts'
 import type { Tag } from '@genshin-optimizer/zzz/formula'
+import { nonFlatAndPercentStats } from '@genshin-optimizer/zzz/formula'
 import type { ReactNode } from 'react'
 import { Fragment } from 'react'
 import { TagDisplay } from './components'
@@ -23,6 +27,7 @@ type Output = CalcMeta<Tag, never>
 
 /** The text of a formula, and which of its rows are factors of the damage formula */
 export type DamageFormulaText = FormulaText & {
+  stats: FormulaStat[]
   /**
    * The `deps` that are named factors with a breakdown. A formula that shows
    * this one by name, as a factor, lifts these into its own rows too, so the
@@ -61,10 +66,12 @@ function format(
     meta: { op, ops },
   } = data
   const usedTag = nameTag(data)
-  const displayVal = formulaValueString(val, formulaValueKind(usedTag))
+  const valueKind = formulaValueKind(usedTag)
+  const displayVal = formulaValueString(val, valueKind)
 
   const deps = new Set<FormulaText>()
   const factorRows = new Set<FormulaText>()
+  const stats = new Set<FormulaStat>()
   function getString(
     ops: CalcResult<number, Output>[],
     prec: number
@@ -73,6 +80,7 @@ function format(
       const text = format(op, cache, inHit)
       if (text.name) {
         deps.add(text)
+        if (text.stat) stats.add(text.stat)
         if (isFactorRow(op)) {
           factorRows.add(text)
           for (const row of text.factorRows) {
@@ -84,6 +92,7 @@ function format(
       }
       text.deps.forEach((dep) => deps.add(dep))
       text.factorRows.forEach((row) => factorRows.add(row))
+      text.stats.forEach((stat) => stats.add(stat))
       return text.prec >= prec ? (
         text.formula
       ) : (
@@ -185,7 +194,14 @@ function format(
     sheet,
     deps: [...deps],
     factorRows: [...factorRows],
+    stats: [...stats],
   }
+  if (isTraceable(data))
+    result.stat = {
+      name,
+      tag: data.meta.tag!,
+      format: (value) => formulaValueString(value, valueKind),
+    }
   cache.set(data, result)
   return result
 }
@@ -202,6 +218,30 @@ function isFactorRow(data: CalcResult<number, Output>): boolean {
   const { qt, q } = data.meta.tag!
   if (qt === 'dmg') return isMultiplierQ(q!)
   return qt === 'formula' && isHitDmgBaseQ(q!)
+}
+
+/**
+ * Stats that are a sum of their bonuses, so they open into a plain list of
+ * sources. This leaves out stats with a percentage and a flat part, like ATK,
+ * and Sheer Force, which comes from other stats.
+ */
+const additiveStats: ReadonlySet<string> = new Set(
+  nonFlatAndPercentStats.filter((q) => q !== 'sheerForce')
+)
+const cappedStats: ReadonlySet<string> = new Set([
+  'cappedCrit_',
+  'anom_cappedCrit_',
+])
+
+/** Whether `data` is a squad member's stat that can be opened. */
+function isTraceable(data: CalcResult<number, Output>): boolean {
+  const { et, qt, q } = nameTag(data) ? data.meta.tag! : {}
+  if (!q || (et !== 'own' && et !== 'target')) return false
+  if (qt === 'common') return cappedStats.has(q)
+  return (
+    (qt === 'initial' || qt === 'combat' || qt === 'final') &&
+    additiveStats.has(q)
+  )
 }
 
 function FormulaName({ tag }: { tag: Tag }) {

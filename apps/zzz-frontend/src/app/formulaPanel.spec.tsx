@@ -34,6 +34,12 @@ const helpIcons = (row: HTMLElement) =>
   within(row).getAllByRole('button', { name: 'Formula details' })
 
 const panel = () => screen.getByRole('dialog', { name: 'Formula details' })
+/** The panel without the rows that open its stats, which the tooltip lacks. */
+const panelFormula = () => {
+  const formula = panel().cloneNode(true) as HTMLElement
+  for (const row of formula.querySelectorAll('[aria-expanded]')) row.remove()
+  return formula.textContent
+}
 const tooltipText = async () => (await screen.findByRole('tooltip')).textContent
 
 /** Anby's first Basic Attack hit, which shows one damage value. */
@@ -69,7 +75,7 @@ it('opens the formula in a dialog, closes it by keyboard and returns focus', asy
   expect(tooltip).toContain('DEF Multiplier')
 
   press(help)
-  expect(panel().textContent).toContain(tooltip)
+  expect(panelFormula()).toContain(tooltip)
   expect(panel().contains(document.activeElement)).toBe(true)
   expect(screen.queryByRole('tooltip')).toBeNull()
 
@@ -115,7 +121,7 @@ it('opens the clicked value of a row with several values', async () => {
     fireEvent.mouseEnter(help)
     const tooltip = await tooltipText()
     fireEvent.click(help)
-    expect(panel().textContent).toContain(tooltip)
+    expect(panelFormula()).toContain(tooltip)
     seen.add(tooltip)
     await pressEscape()
     expect(document.activeElement).toBe(help)

@@ -70,7 +70,7 @@ export function FormulaPanel({
         </IconButton>
       </Box>
       <DialogContent dividers sx={{ overflowWrap: 'anywhere' }}>
-        <FormulaDetails computed={computed} />
+        <FormulaDetails computed={computed} expandable />
       </DialogContent>
       {onDebug && (
         <DialogActions>

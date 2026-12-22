@@ -1,6 +1,16 @@
 {
   "formulaDetails": "Formula details",
   "openDebugView": "Open debug view",
+  "statSources": {
+    "none": "No sources",
+    "total": "Total",
+    "cap": "Cap",
+    "minimum": "Minimum",
+    "base": "Base stat",
+    "discStats": "Drive Disc stats",
+    "anomaly": "Attribute Anomaly",
+    "other": "Other source"
+  },
   "pageTitle": "Zenless Zone Zero Optimizer",
   "locked": "Locked",
   "liveImport": {

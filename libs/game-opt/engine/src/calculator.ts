@@ -12,11 +12,13 @@ import type {
 import {
   Calculator as BaseCalculator,
   calculation,
+  read,
   TagMapKeys,
   TagMapSubsetValues,
 } from '@genshin-optimizer/pando/engine'
 import type { Member, Read, Sheet, Tag } from './read'
 import { reader } from './read'
+import { TraceCalculator, type TraceStat } from './trace'
 
 type MemRec<Member extends string, V> = Partial<Record<Member, V>>
 type SingleCondInfo<Sheet extends string> = Partial<
@@ -117,6 +119,10 @@ function mask(bits: Record<string, number>, tag: Tag, skipNull = false) {
 }
 
 type FormulaIndex = TagMapSubsetValues<AnyNode | ReRead>
+// Made on the first trace, and shared by the tagged views of a calculator.
+const traceCalculators = new WeakMap<FormulaIndex, TraceCalculator>()
+// Where contributions from every sheet meet, by convention.
+const gatheringSheets: ReadonlySet<string> = new Set(['agg', 'iso', 'static'])
 const statNames = new WeakMap<FormulaIndex, ReadonlySet<number>>()
 const noName = Object.freeze({ name: null })
 
@@ -152,7 +158,7 @@ export class Calculator<
   private readonly statNames = statNames.get(this.nodes)
   private readonly nameKey = this.cache.keys.data['name']
 
-  protected override gatherCache(cache: TagCache<CalcMeta<Tag_, COp>>) {
+  protected override gatherCache<M>(cache: TagCache<M>): TagCache<M> {
     const { tag } = cache
     if (
       !tag['name'] ||
@@ -341,6 +347,27 @@ export class Calculator<
         meta[conditions]
       ),
     }
+  }
+
+  /**
+   * Where a stat comes from: the sheets and members behind its value, found
+   * with the same matching as the value itself. See `statBreakdown`.
+   *
+   * Nothing is traced until this is called, so only call it when a player asks.
+   * @param tag the complete tag of the stat for one hit, i.e. `meta.tag` of its
+   * computed value. This calculator's own tag is not added to it.
+   */
+  traceStat(tag: Tag_): TraceStat {
+    let tracer = traceCalculators.get(this.nodes)
+    if (!tracer) {
+      tracer = new TraceCalculator(this, {
+        defaultAccu: (tag) => this.defaultAccu(tag as Tag_),
+        gatherCache: (cache) => this.gatherCache(cache),
+        isSourceSheet: (sheet) => !gatheringSheets.has(sheet),
+      })
+      traceCalculators.set(this.nodes, tracer)
+    }
+    return tracer.compute(read(tag)).meta as TraceStat
   }
 
   private readonly listings = new WeakMap<
