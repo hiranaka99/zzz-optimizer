@@ -610,6 +610,40 @@ function vortexMult(anomaly: ConsumedAnomaly) {
   )
 }
 
+/** Base DMG of an Attribute Anomaly, e.g. Assault for Physical */
+function anomalyBase(anomaly: AttributeAnomalyKey | 'genesisFlare'): NumNode {
+  const { anom_mv_mult_ } = own.final
+  return prod(
+    hitDmgMult(
+      anomaly === 'genesisFlare'
+        ? genesisFlareMultiplier
+        : anomalyMultipliers[anomaly]
+    ),
+    own.final.atk,
+    cmpEq(anom_mv_mult_, 0, percent(1), anom_mv_mult_),
+    anomalyEffectMult
+  )
+}
+
+/**
+ * A separate hit that deals a share of the original Attribute Anomaly DMG, with
+ * its attribute and damage type. Bonuses to that attribute or damage type reach
+ * both hits. Bonuses to the hit named `anomalyDmgInst` don't reach this one.
+ * It scales with the stats of the Agent who lists it.
+ * @param share The share of the original DMG, e.g. `percent(0.025)`
+ */
+export function anomalyShareDmg(
+  name: string,
+  attribute: AttributeAnomalyKey,
+  share: NumNode
+): TagMapNodeEntries {
+  return customAnomalyDmg(
+    name,
+    { attribute, damageType1: 'anomaly' },
+    prod(share, anomalyBase(attribute))
+  )
+}
+
 function genericDamage({ specialty, attribute }: CharacterDatum) {
   const multiplier = hitDmgMult(1.5)
   if (specialty === 'armorer')
@@ -718,21 +752,7 @@ export function entriesForChar(data_gen: CharacterDatum): TagMapNodeEntries {
             attribute: data_gen.attribute,
             damageType1: 'anomaly',
           },
-          prod(
-            hitDmgMult(
-              anomaly === 'genesisFlare'
-                ? genesisFlareMultiplier
-                : anomalyMultipliers[data_gen.attribute]
-            ),
-            own.final.atk,
-            cmpEq(
-              own.final.anom_mv_mult_,
-              0,
-              percent(1),
-              own.final.anom_mv_mult_
-            ),
-            anomalyEffectMult
-          )
+          anomalyBase(anomaly === 'genesisFlare' ? anomaly : data_gen.attribute)
         )
       : []),
     // Disorder DMG
