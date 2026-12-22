@@ -9,6 +9,7 @@
   "ability_chain_anomBuildup_": "Additional squad Chain Attack Anomaly Buildup increase on a Stunned enemy",
   "misstep": "Enemy has <strong>Misstep</strong> from the third hit of <strong>Basic Attack: Adorable Explosive Impact</strong> or from <strong>Ultimate: Meteor Shower</strong> (counts while Stunned)",
   "ability_stun_": "Stun DMG Multiplier increase",
+  "polarityDisorder_dmg": "Polarity Disorder DMG",
   "etherVeil": "Ether Veil: Delusion Reprise active after Ultimate: Meteor Shower (+{{atk}} squad ATK for {{duration}}s, shared with Aria and Sunna)",
   "etherVeil_atk": "Squad ATK from Delusion Reprise",
   "preciseCharging": "<strong>Basic Attack: Adorable Explosive Impact</strong> uses precise charging",

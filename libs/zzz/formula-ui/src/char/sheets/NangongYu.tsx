@@ -3,6 +3,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as NangongYu from '@genshin-optimizer/zzz/formula/meta/char/NangongYu'
 import dm from '@genshin-optimizer/zzz/stats/char/NangongYu'
 import { trans } from '../../util'
+import { enemyAnomalyDocument } from '../anomalyDocuments'
 import { buffFieldFor, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'NangongYu'
@@ -39,6 +40,19 @@ const misstep: Document = {
     fields: [buffField('ability_stun_')],
   },
 }
+/** Under the Anomaly on the enemy that it follows */
+const polarityDisorder: Document[] = [
+  enemyAnomalyDocument,
+  {
+    type: 'fields',
+    fields: [
+      {
+        title: ch('polarityDisorder_dmg'),
+        fieldRef: NangongYu.formulas.polarityDisorder_dmg.tag,
+      },
+    ],
+  },
+]
 const ability: Document[] = [
   {
     type: 'fields',
@@ -48,6 +62,7 @@ const ability: Document[] = [
     ],
   },
   misstep,
+  ...polarityDisorder,
 ]
 
 // --- Ultimate ---
@@ -106,8 +121,9 @@ const sheet = createBaseSheet(key, dm, {
     chain: { UltimateMeteorShower: ultimate },
   },
   m1,
-  // M2 raises Misstep's Stun DMG Multiplier
-  m2: [misstep],
+  // M2 raises Misstep's Stun DMG Multiplier, and lets a squad Chain Attack
+  // trigger Polarity Disorder
+  m2: [misstep, ...polarityDisorder],
   m4,
   m6,
 })

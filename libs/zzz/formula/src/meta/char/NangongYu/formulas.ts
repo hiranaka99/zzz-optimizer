@@ -75,4 +75,16 @@ export const formulas = {
       name: 'dazeInst',
     },
   },
+  polarityDisorder_dmg: {
+    sheet: 'NangongYu',
+    name: 'polarityDisorder_dmg',
+    tag: {
+      et: 'display',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'NangongYu',
+      name: 'polarityDisorder_dmg',
+      damageType1: 'disorder',
+    },
+  },
 } as const
