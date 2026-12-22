@@ -1,4 +1,4 @@
-import { indexFormulas } from '@genshin-optimizer/game-opt/engine'
+import { indexFormulas, usedNames } from '@genshin-optimizer/game-opt/engine'
 import type {
   AnyNode,
   ReRead,
@@ -16,6 +16,7 @@ import {
   type WengineKey,
 } from '@genshin-optimizer/zzz/consts'
 import { Calculator } from './calculator'
+import { compileKeys } from './data/compile'
 import { compiledSheets, loadFormulaSheets } from './data/runtime'
 
 import type { Tag } from './data/util'
@@ -168,6 +169,9 @@ export function zzzCalculatorWithEntries(
  * Create a Tag Map that allows looking up a value using a tag
  */
 export function createTagMap<V>(values: Array<{ tag: Tag; value: V }>) {
-  const { keys } = compiledSheets()
+  // Sheets load on demand, so an entry can name a formula that no loaded sheet
+  // declares. An unregistered name would be filed as if the tag had none.
+  for (const { tag } of values) if (tag.name) usedNames.add(tag.name)
+  const keys = compileKeys(compiledSheets().keys)
   return new TagMapSubset(keys, compileTagMapValues(keys, values))
 }
