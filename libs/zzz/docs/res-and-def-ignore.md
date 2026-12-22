@@ -24,6 +24,7 @@ The skill text rarely says. Look up the effect in the ZenlessData dump (see [AGE
 - **Only the direct hook:** use the direct-only stats. [Crimson Moon Casket](https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Weapon_Ability_14162.json#L18-L26) does this, and so does [Sunbringer M1](https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Sunbringer_Talent_01.json#L81-L88) with the `Pre` hook.
 - **Both hooks:** use the shared stats. [Alice M4](https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Alice_Talent_03.json#L13-L24) does this. Check that both hooks set the same property under the same conditions.
 - **A filter on the hit**, such as an EX Special Attack or an `AnimEventID`: scope the stat to that hit or damage type as well.
+- **A `BeingHit` hook on the enemy that filters by Abloom**: use `enemyDebuff.common.defRed_` or `resRed_`, scoped to `abloom`. They join the same sum. A squad `defIgn_` scoped to `abloom` never reaches Aria's Perfect Pitch, which skips bonuses that cover only another Agent's own Ablooms. [Promeia's Presumption of Guilt](https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Promeia_MathSkill.json#L152-L190) does this.
 
 Link the hook in a comment next to the buff. If the dump doesn't settle it, say so in the comment rather than guessing.
 

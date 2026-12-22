@@ -1,26 +1,43 @@
+import type { Document } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Promeia from '@genshin-optimizer/zzz/formula/meta/char/Promeia'
 import dm from '@genshin-optimizer/zzz/stats/char/Promeia'
 import { trans } from '../../util'
-import { createBaseSheet } from '../sheetUtil'
+import { buffFieldFor, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Promeia'
-// TODO: Cleanup
-// biome-ignore lint/suspicious/noTsIgnore: temp
-//@ts-ignore
-// biome-ignore lint/correctness/noUnusedVariables: temp
 const [, ch] = trans('char', key)
-// TODO: Cleanup
-// biome-ignore lint/suspicious/noTsIgnore: temp
-//@ts-ignore
-// biome-ignore lint/correctness/noUnusedVariables: temp
 const cond = Promeia.conditionals
-// TODO: Cleanup
-// biome-ignore lint/suspicious/noTsIgnore: temp
-//@ts-ignore
-// biome-ignore lint/correctness/noUnusedVariables: temp
-const buff = Promeia.buffs
+const buffField = buffFieldFor(key, Promeia.buffs)
 
-const sheet = createBaseSheet(key, dm)
+/** The one Presumption of Guilt setting, shown in each section it affects */
+const presumptionOfGuilt = (
+  buff: Parameters<typeof buffField>[0]
+): Document => ({
+  type: 'conditional',
+  conditional: {
+    label: ch('presumptionOfGuilt', { duration: dm.ability.guilt_duration }),
+    metadata: cond.presumptionOfGuilt,
+    fields: [buffField(buff)],
+  },
+})
+
+const sheet = createBaseSheet(key, dm, {
+  ability: [
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('exSpecialUsed', {
+          duration: dm.ability.anomBuildup_duration,
+        }),
+        metadata: cond.exSpecialUsed,
+        fields: [buffField('ability_ice_anomBuildup_')],
+      },
+    },
+    presumptionOfGuilt('ability_abloom_defIgn_'),
+  ],
+  m1: [presumptionOfGuilt('m1_abloom_defIgn_')],
+  m6: [{ type: 'fields', fields: [buffField('m6_resIgn_')] }],
+})
 
 export default sheet
