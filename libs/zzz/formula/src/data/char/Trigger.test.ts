@@ -5,8 +5,10 @@ import { type SquadMember, squad } from './testSquad'
 const key = 'Trigger'
 
 // 3.4 char_Trigger_gen.json:192–198 (Core Passive) and :211 (M1). The game adds
-// the two together, then applies them to a Stunned and to a non-Stunned enemy
-// alike, for every kind of damage (#511):
+// the two together:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/TriggerAbility/Trigger_UniqueSkill.json#L506-L512
+// It applies the sum to a Stunned and to a non-Stunned enemy alike, without
+// naming a damage type (#511):
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/TriggerAbility/Trigger_UniqueSkill.json#L2720-L2787
 describe('Trigger — Soul-Searching Gaze', () => {
   type TriggerSetup = Omit<SquadMember, 'key'>
@@ -102,7 +104,7 @@ describe('Trigger — Soul-Searching Gaze', () => {
     [0, 1.35 + 0.35],
     [1, 1.85],
   ])(
-    'adds up with Kafka’s special multiplier for Disorder (Stunned: %i)',
+    'combines with Kafka’s special multiplier for Disorder (Stunned: %i)',
     (stunned, multiplier) => {
       const disorder = (conds: Record<string, number>, third: SquadMember) =>
         build({ conds }, stunned, [{ key: 'Yanagi' }, third])(
@@ -112,6 +114,26 @@ describe('Trigger — Soul-Searching Gaze', () => {
       expect(
         disorder(hit, { key: 'Kafka' }) / disorder({}, { key: 'Anby' })
       ).toBeCloseTo(multiplier / (stunned ? 1.5 : 1), 6)
+    }
+  )
+
+  // Her Veil Vulnerability copies the Stun DMG Multiplier (150% + 35% + 20%),
+  // capped at 210%, and replaces it whether the enemy is Stunned or not
+  // (char_YeShunguang_gen.json:383)
+  it.each([
+    [0, 0, 1.85],
+    [0, 1, 1.85],
+    [1, 0, 2.05],
+    [1, 1, 2.05],
+  ])(
+    'raises Ye Shunguang’s Veil Vulnerability at M%i (Stunned: %i)',
+    (mindscape, stunned, multiplier) => {
+      const damage = (conds: Record<string, number>) =>
+        build({ mindscape, conds }, stunned, [{ key: 'YeShunguang' }])(
+          'YeShunguang',
+          'BasicAttackEnlightenedMindSplittingCurrents_0:standardDmg'
+        )
+      expect(damage(hit) / damage({})).toBeCloseTo(multiplier / 1.5, 6)
     }
   )
 })

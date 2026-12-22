@@ -577,7 +577,7 @@ describe('stats in the formula panel', () => {
       expect(sources(/^Buff Bonus/)).toEqual([
         expect.stringMatching(/^Promeia · Core Passive: Thief of Flames .*%$/),
       ])
-      // char_Promeia_gen.json:291 and :297
+      // char_Promeia_gen.json:290 and :296
       expect(sources(/^Enemy DEF Reduction/)).toEqual([
         expect.stringMatching(
           /^Promeia · Additional Ability: Vessel of Ice .* 40%$/
@@ -916,7 +916,7 @@ describe('enemy values in the formula panel', () => {
 
   it('lists a debuff for one damage type on hits of that type alone', () => {
     // Promeia's Additional Ability and M1 ignore DEF for Abloom alone
-    // (char_Promeia_gen.json:291 and :297)
+    // (char_Promeia_gen.json:290 and :296)
     const defReduction = (name: string) => {
       const { sources } = openPanel(
         'Miyabi',
