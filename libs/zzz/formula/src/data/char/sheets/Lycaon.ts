@@ -45,31 +45,33 @@ const core_assistFollowUp_dazeInc_ = ownBuff.combat.dazeInc_.addWithDmgType(
   'assistFollowUp',
   prod(durationLeft, percent(dm.core.durationRemaining_dazeInc_))
 )
-const m1_dazeInc = cmpGE(char.mindscape, 1, percent(dm.m1.dazeInc_))
-const m1_dazeInc_ = ownBuff.combat.dazeInc_.add(m1_dazeInc)
-const m1_fullCharge_dazeInc = cmpGE(
+const dazeBonus = cmpGE(char.mindscape, 1, percent(dm.m1.dazeInc_))
+const m1_dazeInc_ = ownBuff.combat.dazeInc_.add(dazeBonus)
+const fullChargeBonus = cmpGE(
   char.mindscape,
   1,
   sum(percent(dm.m1.dazeInc_), percent(dm.m1.dazeInc_full_charge))
 )
-const m1_fullCharge_dazeInc_ = ownBuff.combat.dazeInc_.add(
-  m1_fullCharge_dazeInc
-)
-// The game lists the opening strikes and the charged follow-up as one hit. Only
-// the follow-up gets the full charge bonus.
+const m1_fullCharge_dazeInc_ = ownBuff.combat.dazeInc_.add(fullChargeBonus)
+// The game lists the opening strikes (1141015) and the charged follow-up
+// (1141017) as one hit. Mindscape 1: "the attack's Daze increases by 12%" and,
+// when charged to completion, "by an additional 10%". Not confirmed: the text
+// does not say whether the 10% also covers the opening, which lands before the
+// charge. It is counted for the follow-up only (#463).
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1141.json
 const thrillOfTheHunt_charged = dm.special.EXSpecialAttackThrillOfTheHunt[1]
 const m1_charged_dazeInc_ = [
   ...namedEntries(
     'm1_dazeInc_',
     ownBuff.combat.dazeInc_.add(
-      prod(m1_dazeInc, partShare(thrillOfTheHunt_charged, 0, 'daze', 'special'))
+      prod(dazeBonus, partShare(thrillOfTheHunt_charged, 0, 'daze', 'special'))
     )
   ),
   ...namedEntries(
     'm1_fullCharge_dazeInc_',
     ownBuff.combat.dazeInc_.add(
       prod(
-        m1_fullCharge_dazeInc,
+        fullChargeBonus,
         partShare(thrillOfTheHunt_charged, 1, 'daze', 'special')
       )
     )

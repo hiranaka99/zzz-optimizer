@@ -173,27 +173,18 @@ const sheet = register(
       core_veilVulnerabilityCap_
     ),
     // One Sword Force and all six
-    dmgDazeAndAnomOverride(
-      dm,
-      'special',
-      'EXSpecialAttackEnlightenedMindSoaringLight',
-      0,
-      { ...baseTag, damageType1: 'exSpecial', skillType1: 'specialSkill' },
-      'atk',
-      undefined,
-      core_veilVulnerabilityCap_,
-      ...m2_exSpecial_defIgn_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'special',
-      'EXSpecialAttackEnlightenedMindSoaringLight',
-      1,
-      { ...baseTag, damageType1: 'exSpecial', skillType1: 'specialSkill' },
-      'atk',
-      undefined,
-      core_veilVulnerabilityCap_,
-      ...m2_exSpecial_defIgn_
+    ...[0, 1].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'special',
+        'EXSpecialAttackEnlightenedMindSoaringLight',
+        hit,
+        { ...baseTag, damageType1: 'exSpecial', skillType1: 'specialSkill' },
+        'atk',
+        undefined,
+        core_veilVulnerabilityCap_,
+        ...m2_exSpecial_defIgn_
+      )
     ),
     dmgDazeAndAnomOverride(
       dm,

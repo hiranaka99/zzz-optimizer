@@ -45,6 +45,9 @@ const sheet = register(
     // Per-hit buffs
     // Crouching Fire, Crouching Bullet and Rolling Shot. Rolling Shot is
     // launched from Crouching Shot and uses Crouching Fire's skill (1081004).
+    // Not confirmed: the Core Passive "ends if he moves", and Rolling Shot also
+    // adjusts his position.
+    // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1081.json
     ...[2, 3, 4].map((hit) =>
       dmgDazeAndAnomOverride(
         dm,

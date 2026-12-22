@@ -33,11 +33,9 @@ const attribute = subscript(tint, ['', ...tints])
 const ordinaryTint = cmpNE(attribute, 'lumiflux', tint)
 const name = 'SweepingCyclone_1'
 
-/** The DMG base of `share` of a Special row's DMG Multiplier, growth included */
-function dmgShare(
-  row: Parameters<typeof skillHitBases>[0],
-  share: number
-): NumNode {
+/** The DMG base of `share` of Condensed Cyclone's DMG Multiplier, growth included */
+function condensedDmgBase(share: number): NumNode {
+  const row = dm.special.CondensedCyclone[0]
   return skillHitBases(
     {
       ...row,
@@ -63,7 +61,7 @@ function condensedHit(hit: string, share: number) {
       damageType1: inferDamageType('Velina', 'CondensedCyclone'),
       skillType1: 'specialSkill',
     },
-    dmgShare(dm.special.CondensedCyclone[0], share)
+    condensedDmgBase(share)
   )
 }
 

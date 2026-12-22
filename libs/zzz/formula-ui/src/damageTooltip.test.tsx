@@ -340,8 +340,8 @@ describe('damage tooltip of Sheer and Sharp hits', () => {
   })
 })
 
-describe('damage tooltip of a merged hit', () => {
-  it('names its DMG Multiplier the same way, Base and Growth summed in its row', () => {
+describe('damage tooltip of a hit with several parts', () => {
+  it('sums the Base and Growth of the parts in its DMG Multiplier', () => {
     const { rows } = tooltip('Miyabi', 'ChainAttackSpringsCall_0:standardDmg')
     expect(rows.slice(0, 2)).toEqual([
       'Base DMG 11082 := Final ATK 880.70 × DMG Multiplier 1258.3%',

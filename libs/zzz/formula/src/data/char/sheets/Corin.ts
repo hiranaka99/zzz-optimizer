@@ -42,8 +42,10 @@ const extended_slash_dmg_ = percent(
 )
 const core_common_dmg_ = ownBuff.combat.common_dmg_.add(extended_slash_dmg_)
 
-// These rows add up a slash and an extended slash. The Core Passive only covers
-// the extended slash, which is the second part.
+// These rows add up two skills. The Core Passive only covers the "continuous
+// extended slash". Not confirmed: the game data does not say which skill that
+// is. The second one (1061016 and 1061020) is taken for it.
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1061.json
 const core_dodgeCounter_common_dmg_ = ownBuff.combat.common_dmg_.add(
   prod(
     extended_slash_dmg_,

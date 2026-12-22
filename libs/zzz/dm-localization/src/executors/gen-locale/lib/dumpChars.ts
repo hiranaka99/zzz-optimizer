@@ -30,7 +30,9 @@ export function dumpChars(fileDir: string) {
           'Single tick',
           'Finisher',
         ]
-      // The game shows this row as skill 1181018 / 29 without a name.
+      // The game shows this row as skill 1181018 / 29 without a name
+      // (HakushinData c89ce79, character/1181.json). "Per throw" is our own
+      // label, read from the divisor.
       if (charKey === 'Grace')
         skills['special']['SpecialAttackObstructionRemovalCycle'].params = [
           'Per throw',
