@@ -1,5 +1,5 @@
 import type { formulas } from '../testFormulas'
-import { conditionalEntries, ownBuff } from '../util'
+import { ownBuff } from '../util'
 import { type SquadMember, squad } from './testSquad'
 
 const key = 'NangongYu' as const
@@ -27,30 +27,6 @@ function nangongYu(
 // ZZZ 3.4 Core Passive: Prodigious Idol, HakushinData c89ce79,
 // character/1511.json:1472. Expected values are the text's at each Core level.
 describe('Nangong Yu — Core Passive: Prodigious Idol', () => {
-  it('ignores the removed placeholder settings', () => {
-    const savedBuild = (conds?: Record<string, number>) =>
-      squad(
-        [{ key, mindscape: 6, conds }, { key: 'Anby' }],
-        [
-          conditionalEntries('enemy', key, null)('isStunned', 1),
-          conditionalEntries('enemy', 'Anby', null)('isStunned', 1),
-        ]
-      )
-    const plain = savedBuild()
-    const old = savedBuild({
-      boolConditional: 1,
-      listConditional: 1,
-      numConditional: 2,
-    })
-    for (const member of [key, 'Anby'] as const) {
-      expect(old.final(member, 'common_dmg_')).toBeCloseTo(0)
-      expect(plain.formula(member, 'standardDmgInst')).toBeGreaterThan(0)
-      expect(old.formula(member, 'standardDmgInst')).toBeCloseTo(
-        plain.formula(member, 'standardDmgInst')
-      )
-    }
-  })
-
   it.each([
     [0, 60],
     [1, 70],

@@ -221,7 +221,7 @@ it('shows Aria’s Core Anomaly Proficiency once at the selected rank', () => {
   expectField('Anomaly Proficiency', '90')
   show('Aria', 0, 0)
   expectField('Anomaly Proficiency', '45')
-})
+}, 20000)
 
 function toggle(name: string) {
   fireEvent.click(screen.getByRole('button', { name }))

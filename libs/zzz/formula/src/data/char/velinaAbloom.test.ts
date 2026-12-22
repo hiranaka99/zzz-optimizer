@@ -129,18 +129,23 @@ function squad({
 }
 
 // 3.4 stats/Data/Characters/Promeia.json (112 + 36 at F) and
-// char_Promeia_gen.json:275. Only initial Mastery above 150 triggers conversion.
-it('withholds only the hits missing Promeia’s active Core conversion', () => {
+// char_Promeia_gen.json:275. A point of initial Mastery above 150 adds 0.35%
+// squad Abloom DMG. It joins the 10% of Velina's Tea Party.
+it('raises Wind Abloom with Promeia’s squad Abloom bonus, but not Windswept or Vortex', () => {
   const compare = (mastery: number) =>
     squad({ mates: ['Promeia'], event: 1, mastery })
   const at = compare(2)
   const over = compare(3)
   expect(at.abloom).toBeGreaterThan(0)
-  expect(over.abloom).toBeUndefined()
+  expect(over.abloom! / at.abloom!).toBeCloseTo((1.1 + 0.0035) / 1.1, 8)
   expect(over.wind).toBe(at.wind)
   for (const key of ['Velina', 'Promeia'] as const) {
     expect(at.damage('vortexDmgInst_ice', key)).toBeGreaterThan(0)
-    expect(over.damage('vortexDmgInst_ice', key)).toBeUndefined()
+    // 114 AP at Core F, and 1.5 more from the point above 150
+    expect(
+      over.damage('vortexDmgInst_ice', key)! /
+        at.damage('vortexDmgInst_ice', key)!
+    ).toBeCloseTo(115.5 / 114, 8)
   }
 })
 

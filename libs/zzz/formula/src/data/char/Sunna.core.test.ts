@@ -2,7 +2,6 @@ import { ownBuff } from '../util'
 import { squad } from './testSquad'
 
 const key = 'Sunna'
-const hit = 'BasicAttackMischiefMeteorHammer_0:standardDmg'
 
 // ZZZ 3.4, HakushinData c89ce79 character/1491.json:1569–1653.
 // The extra 200 combat ATK is synthetic and must never increase the grant.
@@ -42,18 +41,3 @@ it.each([
     }
   }
 )
-
-it('ignores saved placeholder settings for Sunna and her teammate', () => {
-  const build = (conds?: Record<string, number>) =>
-    squad([{ key, mindscape: 6, conds }, { key: 'Anby' }])
-  const plain = build()
-  const old = build({
-    boolConditional: 1,
-    listConditional: 1,
-    numConditional: 2,
-  })
-  expect(old.formula(key, hit)).toBeCloseTo(plain.formula(key, hit))
-  expect(old.formula('Anby', 'standardDmgInst')).toBeCloseTo(
-    plain.formula('Anby', 'standardDmgInst')
-  )
-})

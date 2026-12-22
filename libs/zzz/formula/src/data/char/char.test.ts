@@ -2628,9 +2628,7 @@ describe('Remielle', () => {
       }
       const unsupported: SquadMember[] = [
         { key: 'Yanagi', level: 50 },
-        // 3.4 char_Promeia_gen.json:275 and stats/Data/Characters/Promeia.json.
-        // Core F has 148 Mastery. Three more activate the missing conversion.
-        { key: 'Promeia', stats: [ownBuff.initial.anomMas.add(3)] },
+        { key: 'Promeia', level: 50 },
       ]
       for (const source of unsupported) {
         const full = cast(source, 3)
@@ -2707,14 +2705,22 @@ describe('Remielle', () => {
       expect(targets(ether, aria)).toEqual(upgraded)
       expect(targets([{ key: 'Nicole' }], aria)).toEqual([])
       expect(targets([{ key: 'Aria', level: 50 }], aria)).toEqual([])
-      // 3.4 stats/Data/Characters/Promeia.json (112 + 36 at F),
-      // char_Promeia_gen.json:275. Conversion starts above 150 Mastery.
-      const promeia = (extra: number) =>
+      // 3.4 stats/Data/Characters/Promeia.json (112 + 36 Mastery and 114 AP
+      // at F), char_Promeia_gen.json:275. Each point above 150 adds 1.5 AP.
+      const promeia = (extra: number, level = 60) =>
         targets([
-          { key: 'Promeia', stats: [ownBuff.initial.anomMas.add(extra)] },
+          {
+            key: 'Promeia',
+            level,
+            stats: [ownBuff.initial.anomMas.add(extra)],
+          },
         ])
-      expect(promeia(2)).toHaveLength(4)
-      expect(promeia(3)).toEqual([])
+      const at = promeia(2)
+      expect(at).toHaveLength(4)
+      const over = promeia(12)
+      expect(over).toHaveLength(4)
+      at.forEach((hit, i) => expect(over[i] / hit).toBeCloseTo(129 / 114, 8))
+      expect(promeia(12, 50)).toEqual([])
       expect(targets([], jane, stored(0))).toEqual([0, 0, 0, 0])
     })
 

@@ -47,11 +47,13 @@ it('uses the Optimize hit mode for M2 Perfect Pitch Abloom during Moment', async
 }, 30000)
 
 // 3.4 char_Promeia_gen.json:275 and Promeia.json:7–34. A slot 6 Mastery
-// disc takes Core F above the conversion threshold (consts/src/disc.ts).
-it('explains why a squad bonus blocks even Aria’s saved self contribution', async () => {
+// disc (consts/src/disc.ts) takes Core F from 148 to 159.1, over the 150 where
+// the squad Abloom bonus starts. Each point above it adds 0.35%.
+it('keeps the saved Perfect Pitch Abloom and raises it with Promeia’s squad bonus', async () => {
   const database = new ZzzDatabase(1, createTestSandboxStorage())
   database.dbMeta.set({ optCharKey: 'Aria' })
   database.chars.getOrCreate('Aria')
+  database.chars.set('Aria', { promotion: 5, core: 6 })
   database.chars.getOrCreate('Promeia')
   database.chars.set('Promeia', { promotion: 5, core: 6 })
   database.teams.getOrCreate('Aria')
@@ -68,10 +70,16 @@ it('explains why a squad bonus blocks even Aria’s saved self contribution', as
     null,
     Number(allStats.char.Aria.id)
   )
-  await renderOptimize(database)
-  expect(
-    screen.queryByRole('button', { name: /Unavailable Perfect Pitch Abloom/ })
-  ).toBeNull()
+  await renderOptimize(database, false)
+  const atk = 124 + 59 * 7.4992 + 222 + 75
+  const damage = atk * 0.625 * 2.06 * 2 * 4.1525 * (794 / (794 + 953))
+  const check = (mult: number) => {
+    const row = screen
+      .getAllByText('Perfect Pitch Abloom DMG')
+      .find((el) => el.closest('li'))!
+    expect(row.closest('li')!.textContent).toContain(valueString(damage * mult))
+  }
+  check(1)
   act(() => {
     database.discs.new({
       setKey: 'AstralVoice',
@@ -89,12 +97,7 @@ it('explains why a squad bonus blocks even Aria’s saved self contribution', as
       trash: false,
     })
   })
-  expect(screen.getByRole('status').textContent).toContain(
-    'Promeia’s initial Mastery'
-  )
-  expect(
-    screen.getByRole('button', { name: /Unavailable Perfect Pitch Abloom/ })
-  ).toBeTruthy()
+  check(1 + (148 * 1.075 - 150) * 0.0035)
 }, 30000)
 
 it('selects one Perfect Pitch Abloom and explains why a saved target becomes unavailable', async () => {

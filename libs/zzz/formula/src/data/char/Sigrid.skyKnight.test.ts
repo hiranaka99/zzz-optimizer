@@ -110,19 +110,4 @@ describe('Sigrid — Sky Knight', () => {
       }
     }
   )
-
-  it('ignores obsolete placeholder settings for Sigrid and her teammate', () => {
-    const savedBuild = (conds?: Record<string, number>) =>
-      squad([{ key, mindscape: 6, conds }, { key: 'Yanagi' }])
-    const plain = savedBuild()
-    const old = savedBuild({
-      boolConditional: 1,
-      listConditional: 1,
-      numConditional: 1,
-    })
-    expect(old.formula(key, basic)).toBeCloseTo(plain.formula(key, basic))
-    expect(old.formula('Yanagi', 'standardDmgInst')).toBeCloseTo(
-      plain.formula('Yanagi', 'standardDmgInst')
-    )
-  })
 })

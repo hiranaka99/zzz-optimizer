@@ -26,7 +26,6 @@
   "voidflareMissing": "Add a teammate who can build an Attribute Anomaly to calculate ordinary Luminize.",
   "voidflareAmbiguous": "Multiple possible sources. Choose a shared source or select each hit separately.",
   "voidflareRemoved": "{{agent}} · The saved source is no longer in the squad. Restore that teammate or choose another source.",
-  "voidflareUnsupported": "Ordinary Luminize is unavailable because this teammate’s Core conversion from initial Anomaly Mastery to Anomaly Proficiency is unsupported.",
   "voidflareLevel": "Ordinary Luminize is unavailable because the source and Remielle have different levels. Level scaling is unverified.",
   "voidflareEmpty": "No stored Voidflares. Ordinary Luminize deals zero damage.",
   "voidflareAnomalyDmg": "Previously saved damage {{value}} (reference only)",
