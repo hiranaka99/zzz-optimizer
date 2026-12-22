@@ -35,10 +35,6 @@ export const incompleteCharSheets: Partial<
     issues: [],
   },
   Caesar: { note: counterAssistMissing, issues: [12] },
-  Cissia: {
-    note: 'Corrode Bone’s extra DMG, Daze and CRIT Rate, its Mindscape 1 RES ignore, and the Mindscape 2, 4 and 6 effects are not modelled yet.',
-    issues: [58],
-  },
   Dialyn: {
     note: "The previous squad member's ATK or Sheer Force is a manual input, not read from the squad.",
     issues: [],

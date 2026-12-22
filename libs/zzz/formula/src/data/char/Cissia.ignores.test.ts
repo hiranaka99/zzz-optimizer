@@ -2,7 +2,7 @@ import { detach, read } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { toTag, validateFormulaRef } from '../..'
 import { defGain, resGain } from '../directIgnore/testIgnoreTable'
-import { ownBuff } from '../util'
+import { enemy, ownBuff } from '../util'
 import { type SquadMember, squad } from './testSquad'
 
 const key = 'Cissia'
@@ -116,6 +116,20 @@ it.each([
     expect(venomGain(source, 'Ellen')).toBeCloseTo(1, 8)
   }
 )
+
+// Mindscape 1: "all squad members ignore 5% of the target's Electric DMG RES.
+// Corrode Bone DMG ignores 10% of the target's Electric DMG RES."
+it('Corrode Bone ignores 15% Electric RES in total with Venom at M1', () => {
+  const damage = (mindscape: number) =>
+    squad(
+      [cissia(1.4, { mindscape })],
+      [enemy.common.res_.electric.add(0.2)],
+      'nonCrit'
+    ).formula(key, 'CorrodeBone_0:standardDmg')
+  // 1.4 Energy Regen ignores 6% DEF at M0 and 8.4% at M1
+  const defIgnored = defGain(0.084) / defGain(0.06)
+  expect(damage(1) / damage(0) / defIgnored).toBeCloseTo(0.95 / 0.8, 8)
+})
 
 // The same steps as above, with the Energy Regen given as gear gives it
 it('raises a saved Optimize target with initial Energy Regen up to the cap', () => {

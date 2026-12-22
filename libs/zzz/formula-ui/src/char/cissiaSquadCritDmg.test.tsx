@@ -15,7 +15,6 @@ import { beforeAll, expect, it } from 'vitest'
 import generated from '../../../dm-localization/assets/locales/en/char_Cissia_gen.json'
 import english from '../../../localization/assets/locales/en/char_Cissia.json'
 import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
-import { incompleteCharSheets } from './incompleteSheets'
 import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
 
 const key = 'Cissia'
@@ -111,10 +110,3 @@ it.each([
       ])
   }
 )
-
-it('warns only about the parts of the kit that are still missing', () => {
-  expect(incompleteCharSheets.Cissia).toEqual({
-    note: 'Corrode Bone’s extra DMG, Daze and CRIT Rate, its Mindscape 1 RES ignore, and the Mindscape 2, 4 and 6 effects are not modelled yet.',
-    issues: [58],
-  })
-})

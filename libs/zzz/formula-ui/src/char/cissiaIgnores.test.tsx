@@ -66,7 +66,7 @@ const section = (view: View, el: Element) =>
 const rows = (view: View, title: string) =>
   view.queryAllByText(title).map((el) => ({
     section: section(view, el),
-    value: el.closest('li')!.textContent!.match(/[\d.]+(?=%)/)?.[0],
+    value: Number(el.closest('li')!.textContent!.match(/[\d.]+(?=%)/)?.[0]),
   }))
 
 const defIgn = 'Squad Electric DEF ignore'
@@ -77,8 +77,8 @@ const m1 = 'Traveler and Prey'
 // ZZZ 3.4 text, HakushinData c89ce79, character/1521.json#L1478 and #L1588.
 // 1.7 Energy Regen is 2.5 steps over 1.4: 6% + 2.5 × 1%, and 140% of that at M1.
 it.each([
-  { mindscape: 0, def: '8.5', res: [] },
-  { mindscape: 1, def: '11.9', res: [{ section: m1, value: '5.0' }] },
+  { mindscape: 0, def: 8.5, res: [] },
+  { mindscape: 1, def: 11.9, res: [{ section: m1, value: 5 }] },
 ])(
   'lists the ignores in their sections at M$mindscape',
   ({ mindscape, def, res }) => {
