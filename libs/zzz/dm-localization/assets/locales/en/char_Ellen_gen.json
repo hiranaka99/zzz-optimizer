@@ -95,9 +95,7 @@
       "params": [
         "Spinning Slash ",
         "Swift Scissors ",
-        "Charged Scissors ",
-        "Swift Scissors Flash Freeze Charge Obtained ",
-        "Charged Scissors Flash Freeze Charge Obtained "
+        "Charged Scissors "
       ]
     },
     "FlashFreeze": {
@@ -160,8 +158,7 @@
         "4": "After executing the move, you can immediately follow up with the 3rd hit of a <ct color=#FFFFFF>Basic Attack</ct>."
       },
       "params": [
-        " ",
-        "Energy Cost "
+        " "
       ]
     },
     "EXSpecialAttackSharknami": {
@@ -174,8 +171,7 @@
         "4": "After executing the move, you can immediately follow up with the 3rd hit of a <ct color=#FFFFFF>Basic Attack</ct>."
       },
       "params": [
-        " ",
-        "Energy Cost "
+        " "
       ]
     }
   },

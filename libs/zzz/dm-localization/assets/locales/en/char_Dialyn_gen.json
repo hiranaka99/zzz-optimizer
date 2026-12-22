@@ -95,8 +95,7 @@
         "2": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Energy Cost "
+        " "
       ]
     },
     "EXSpecialAttackScissors": {
@@ -107,8 +106,7 @@
         "2": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Energy Cost "
+        " "
       ]
     },
     "EXSpecialAttackPaper": {
@@ -119,8 +117,7 @@
         "2": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Energy Cost "
+        " "
       ]
     }
   },

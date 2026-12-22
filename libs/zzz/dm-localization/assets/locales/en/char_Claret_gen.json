@@ -28,8 +28,7 @@
         "1st-Hit ",
         "2nd-Hit ",
         "3rd Hit Consecutive Slashes ",
-        "3rd Hit Downward Strike ",
-        "3rd Hit Downward Strikes "
+        "3rd Hit Downward Strike "
       ]
     },
     "BasicAttackBloodbloomOathSubduingAxe": {
@@ -112,8 +111,7 @@
         "5": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Sharpness Cost "
+        " "
       ]
     },
     "SpecialAttackBloodbloomOathCleavingGoldAndIron": {

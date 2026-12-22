@@ -108,8 +108,7 @@
         "4": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Energy Cost "
+        " "
       ]
     },
     "EXSpecialAttackShatteredJade": {
@@ -122,8 +121,7 @@
         "4": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Energy Cost "
+        " "
       ]
     }
   },

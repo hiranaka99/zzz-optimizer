@@ -94,9 +94,7 @@
       },
       "params": [
         "Consecutive Attack ",
-        "Wind Current ",
-        "Energy Cost to Use ",
-        "Energy Cost of Each Attack "
+        "Wind Current "
       ]
     },
     "SpecialAttackRally": {

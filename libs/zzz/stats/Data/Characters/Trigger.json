@@ -89,20 +89,20 @@
       ],
       "BasicAttackHarmonizingShot": [
         {
-          "DamagePercentage": 0.479,
-          "DamagePercentageGrowth": 0.044,
-          "StunRatio": 0.359,
-          "StunRatioGrowth": 0.017,
-          "AttributeInfliction": 10.86
+          "DamagePercentage": 0.958,
+          "DamagePercentageGrowth": 0.088,
+          "StunRatio": 0.718,
+          "StunRatioGrowth": 0.034,
+          "AttributeInfliction": 21.72
         }
       ],
       "BasicAttackHarmonizingShotTartarus": [
         {
-          "DamagePercentage": 0.226,
-          "DamagePercentageGrowth": 0.021,
-          "StunRatio": 0.17,
-          "StunRatioGrowth": 0.008,
-          "AttributeInfliction": 20.49
+          "DamagePercentage": 0.678,
+          "DamagePercentageGrowth": 0.063,
+          "StunRatio": 0.51,
+          "StunRatioGrowth": 0.024,
+          "AttributeInfliction": 61.47
         },
         {
           "DamagePercentage": 0.452,

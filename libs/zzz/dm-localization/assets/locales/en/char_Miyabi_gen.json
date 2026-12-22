@@ -94,9 +94,7 @@
       },
       "params": [
         "Slash ",
-        "Follow-Up ",
-        "Slash Energy Cost ",
-        "Follow-Up Energy Cost "
+        "Follow-Up "
       ]
     }
   },

@@ -121,11 +121,11 @@
       ],
       "EXSpecialAttackEngineSpin": [
         {
-          "DamagePercentage": 1.871,
-          "DamagePercentageGrowth": 0.171,
-          "StunRatio": 1.096,
-          "StunRatioGrowth": 0.05,
-          "AttributeInfliction": 161.25
+          "DamagePercentage": 0.9355,
+          "DamagePercentageGrowth": 0.0855,
+          "StunRatio": 0.548,
+          "StunRatioGrowth": 0.025,
+          "AttributeInfliction": 80.625
         }
       ],
       "EXSpecialAttackReallyHeavy": [

@@ -38,13 +38,22 @@ export type CharacterDatum = {
   mindscapeParams: number[][]
   potentialParams: number[][]
 }
-export type SkillParam = {
+/** Multipliers of one hit at Lv. 1, their growth per level, and its buildup. */
+export type SkillHit = {
   DamagePercentage: number
   DamagePercentageGrowth: number
   StunRatio: number
   StunRatioGrowth: number
   AttributeInfliction: number
 }
+/**
+ * One row of the in-game skill screen, with its `+`, `* N` and `/ N` applied.
+ * A row that adds up several skills also has `parts`: one entry per skill, in
+ * the order of the in-game expression, each with its own `* N` or `/ N`
+ * applied. The row's values are the sum of its parts, so a buff that covers
+ * only one part can be weighted with `partShare` in zzz-formula.
+ */
+export type SkillParam = SkillHit & { parts?: SkillHit[] }
 
 export function getCharStat<K extends CharacterKey>(ck: K) {
   return characters[ck]
