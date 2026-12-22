@@ -8,25 +8,24 @@ import {
 } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Koleda'
-import { isStunned } from '../../common/enemy'
 import {
   allBoolConditionals,
   allNumConditionals,
-  customDmg,
   own,
   ownBuff,
   percent,
   register,
   registerBuff,
-  statScaledBaseDmg,
   target,
   team,
   teamBuff,
 } from '../../util'
 import {
   dmgDazeAndAnomOverride,
+  enemyStunned,
   entriesForChar,
   getBaseTag,
+  listHitBonus,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -51,9 +50,26 @@ const basic_dazeInc_ = ownBuff.combat.dazeInc_.addWithDmgType(
   'basic',
   cmpGE(char.potential, 1, prod(furnaceFire, percent(0.2)))
 )
+// 10% from HakushinData c89ce79, character/1101.json. The game checks the same
+// quick-use explosion states as Mindscape 1:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/OokumaMari_Upgrade_01.json#L140-L179
 const exSpecial_dazeInc_ = ownBuff.combat.dazeInc_.addWithDmgType(
   'exSpecial',
+  cmpGE(char.potential, 1, quick_use.ifOn(percent(0.1)))
+)
+// The Teamwork Explosion only happens on quick use after an enhanced Basic Attack
+const exSpecial_teamwork_dazeInc_ = ownBuff.combat.dazeInc_.addWithDmgType(
+  'exSpecial',
   cmpGE(char.potential, 1, percent(0.1))
+)
+
+// The game adds this ATK to the Base DMG of the explosions
+// (`Actor_AddedAttackDelta`). The Chain Attack and the regular Ultimate split
+// it between three explosions and the Teamwork Ultimate gets it on its last
+// hit, so each hit row gets the full amount:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/OokumaMariAbility/OokumaMari_Talent_04.json#L16-L69
+const m6_explosion_addlMult_ = ownBuff.combat.addlMult_.add(
+  cmpGE(char.mindscape, 6, percent(dm.m6.dmg))
 )
 
 const sheet = register(
@@ -150,7 +166,8 @@ const sheet = register(
       { ...baseTag, damageType1: 'exSpecial', skillType1: 'specialSkill' },
       'atk',
       undefined,
-      ...exSpecial_dazeInc_
+      ...exSpecial_dazeInc_,
+      m6_explosion_addlMult_
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -160,17 +177,43 @@ const sheet = register(
       { ...baseTag, damageType1: 'exSpecial', skillType1: 'specialSkill' },
       'atk',
       undefined,
-      ...exSpecial_dazeInc_
+      ...exSpecial_teamwork_dazeInc_,
+      m6_explosion_addlMult_
+    ),
+    dmgDazeAndAnomOverride(
+      dm,
+      'chain',
+      'ChainAttackNaturalDisaster',
+      0,
+      { ...baseTag, damageType1: 'chain', skillType1: 'chainSkill' },
+      'atk',
+      undefined,
+      m6_explosion_addlMult_
+    ),
+    dmgDazeAndAnomOverride(
+      dm,
+      'chain',
+      'UltimateHammerquake',
+      0,
+      { ...baseTag, damageType1: 'ult', skillType1: 'chainSkill' },
+      'atk',
+      undefined,
+      m6_explosion_addlMult_
+    ),
+    dmgDazeAndAnomOverride(
+      dm,
+      'chain',
+      'UltimateHammerquake',
+      1,
+      { ...baseTag, damageType1: 'ult', skillType1: 'chainSkill' },
+      'atk',
+      undefined,
+      m6_explosion_addlMult_
     )
   ),
 
-  ...customDmg(
-    'm6_dmg',
-    { damageType1: 'elemental' },
-    statScaledBaseDmg(own.final.atk, dm.m6.dmg)
-  ),
-
   // Buffs
+  listHitBonus('m6_explosion_addlMult_', m6_explosion_addlMult_, 6),
   registerBuff('basic_dmg_', basic_dmg_, undefined, undefined, false),
   registerBuff('basic_dazeInc_', basic_dazeInc_, undefined, undefined, false),
   registerBuff(
@@ -184,6 +227,13 @@ const sheet = register(
   registerBuff(
     'exSpecial_dazeInc_',
     exSpecial_dazeInc_,
+    undefined,
+    undefined,
+    false
+  ),
+  registerBuff(
+    'exSpecial_teamwork_dazeInc_',
+    exSpecial_teamwork_dazeInc_,
     undefined,
     undefined,
     false
@@ -205,10 +255,16 @@ const sheet = register(
           team.common.count.fire,
           team.common.count.withFaction('BelebogHeavyIndustries'),
           team.common.count.withSpecialty('rupture'),
-          team.common.count.withSpecialty('armorer')
+          // Only the enhanced kit counts Armorers (HakushinData c89ce79,
+          // character/1101.json, Passive 1101501-1101514)
+          cmpGE(char.potential, 1, team.common.count.withSpecialty('armorer'))
         ),
         3,
-        isStunned.ifOn(prod(exSpecial_debuff, percent(dm.ability.chain_dmg_)))
+        cmpGE(
+          enemyStunned(key),
+          1,
+          prod(exSpecial_debuff, percent(dm.ability.chain_dmg_))
+        )
       )
     )
   ),
