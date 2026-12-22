@@ -53,10 +53,14 @@ const sheet = register(
       sum(percent(1), cmpGE(char.mindscape, 4, percent(dm.m4.heal_)))
     )
   ),
+  // Heals a percentage of Max HP per second. HakushinData c89ce79,
+  // character/1421.json:970 and :1571 (M4), and:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/PanYinhu_ExQTE_RecoverHP.json#L336-L342
   customHeal(
     'ultimate_healOverTime',
     prod(
-      sum(0.8, prod(char.chain, 0.05)),
+      own.final.hp,
+      sum(percent(0.008), prod(char.chain, percent(0.0005))),
       sum(percent(1), cmpGE(char.mindscape, 4, percent(dm.m4.heal_dot_)))
     )
   ),
