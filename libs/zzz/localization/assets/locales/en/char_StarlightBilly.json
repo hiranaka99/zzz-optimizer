@@ -11,5 +11,8 @@
   "turbocharged": "<strong>EX Special Attack: Cool Wheelie</strong> consumed <strong>Turbocharged</strong>",
   "m2_turbocharged_crit_dmg_": "Turbocharged Cool Wheelie CRIT DMG increase",
   "m4Stacks": "Mindscape 4 stacks from using <strong>Special Attack: Drive Suppression</strong> ({{duration}}s, refreshed by each use)",
-  "m4_crit_dmg_": "Mindscape 4 CRIT DMG increase"
+  "m4_crit_dmg_": "Mindscape 4 CRIT DMG increase",
+  "m6_sheer_dmg_": "Full-Throttle Starlight and Ultimate Sheer DMG increase",
+  "brilliantStarlight": "<strong>Brilliant Starlight</strong> stacks consumed by the <strong>Ultimate</strong> or <strong>Basic Attack: Full-Throttle Starlight</strong>",
+  "m6_brilliantStarlight_addlMult_": "Full-Throttle Starlight and Ultimate final hit • Extra Physical DMG from Sheer Force"
 }

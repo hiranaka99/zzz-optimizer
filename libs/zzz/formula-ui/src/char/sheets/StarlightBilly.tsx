@@ -74,7 +74,21 @@ const m4: Document[] = [
     },
   },
 ]
+const m6: Document[] = [
+  {
+    type: 'fields',
+    fields: [buffField('m6_sheer_dmg_')],
+  },
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('brilliantStarlight'),
+      metadata: cond.brilliantStarlight,
+      fields: [buffField('m6_brilliantStarlight_addlMult_')],
+    },
+  },
+]
 
-const sheet = createBaseSheet(key, dm, { core, ability, m1, m2, m4 })
+const sheet = createBaseSheet(key, dm, { core, ability, m1, m2, m4, m6 })
 
 export default sheet

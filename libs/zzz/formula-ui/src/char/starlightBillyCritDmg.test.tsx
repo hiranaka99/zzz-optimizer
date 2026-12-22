@@ -1,6 +1,5 @@
 import { render } from '@testing-library/react'
 import { expect, it } from 'vitest'
-import { incompleteCharSheets } from './incompleteSheets'
 import { label } from './nangongYuTestFixture'
 import {
   setupStarlightBillySheet,
@@ -47,11 +46,4 @@ it('hides the Mindscape 4 stacks below Mindscape 4, even with a saved value', ()
   expect(view.getByText(coreSetting)).toBeTruthy()
   expect(view.queryByText(m4Setting)).toBeNull()
   expect(view.queryByText(m4Value)).toBeNull()
-})
-
-it('warns only about the parts of the kit that are still missing', () => {
-  expect(incompleteCharSheets.StarlightBilly).toEqual({
-    note: 'The effects of Mindscape 6 are not modelled yet.',
-    issues: [61],
-  })
 })

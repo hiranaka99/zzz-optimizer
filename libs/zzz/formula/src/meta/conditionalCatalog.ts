@@ -349,6 +349,7 @@ export const conditionalCatalog = {
   SpectralGaze: { hit_aftershock_electric: 0, spiritLock: 4 },
   SpringEmbrace: { when_attacked: 0 },
   StarlightBilly: {
+    brilliantStarlight: 3,
     driveSuppression: 0,
     exSpecialHit: 0,
     m4Stacks: 3,

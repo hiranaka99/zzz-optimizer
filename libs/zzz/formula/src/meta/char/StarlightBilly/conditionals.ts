@@ -1,5 +1,13 @@
 // WARNING: Generated file, do not modify
 export const conditionals = {
+  brilliantStarlight: {
+    sheet: 'StarlightBilly',
+    name: 'brilliantStarlight',
+    type: 'num',
+    int_only: true,
+    min: 0,
+    max: 2,
+  },
   driveSuppression: {
     sheet: 'StarlightBilly',
     name: 'driveSuppression',

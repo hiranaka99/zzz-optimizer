@@ -33,6 +33,12 @@ const { starlight } = allNumConditionals(
   dm.ability.starlight_maxStacks
 )
 const { m4Stacks } = allNumConditionals(key, true, 0, dm.m4.maxStacks)
+const { brilliantStarlight } = allNumConditionals(
+  key,
+  true,
+  0,
+  dm.m6.brilliantStarlight_maxConsumed
+)
 
 // "When another character in your squad is a Stun, Defense, or Support
 // character". Starlight - Billy is a Rupture Agent, so he never counts.
@@ -66,6 +72,25 @@ const m2_turbocharged_crit_dmg_ = ownBuff.combat.crit_dmg_.add(
   )
 )
 
+// The separate Sheer DMG bonus (`Actor_AddedSkipDefDamageRatio`), not a DMG
+// Bonus. Limited to the hits of Full-Throttle Starlight and the Ultimate.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/SPBilly_Talent_04.json#L246-L281
+const m6_sheer_dmg_ = ownBuff.combat.sheer_dmg_.add(
+  cmpGE(char.mindscape, 6, percent(dm.m6.sheer_dmg_))
+)
+// Each consumed stack adds 100% of in-combat Sheer Force
+// (`property(SkipDefAttack_Battle)`) to the final hit of the same two skills.
+// Each skill is one combined hit here, so it joins that hit's DMG Multiplier
+// once: Base DMG = Sheer Force × (DMG Multiplier + stacks × 100%).
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/SPBilly_Talent_04.json#L66-L73
+const m6_brilliantStarlight_addlMult_ = ownBuff.combat.addlMult_.add(
+  cmpGE(
+    char.mindscape,
+    6,
+    prod(brilliantStarlight, percent(dm.m6.brilliantStarlight_dmg))
+  )
+)
+
 const sheet = register(
   key,
   // Handles base stats, core stats and Mindscapes 3 + 5
@@ -84,7 +109,9 @@ const sheet = register(
       'sheerForce',
       undefined,
       ability_fullThrottle_dmg_,
-      m2_dmg_
+      m2_dmg_,
+      m6_sheer_dmg_,
+      m6_brilliantStarlight_addlMult_
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -105,7 +132,9 @@ const sheet = register(
       { ...baseTag, damageType1: 'ult' },
       'sheerForce',
       undefined,
-      m2_dmg_
+      m2_dmg_,
+      m6_sheer_dmg_,
+      m6_brilliantStarlight_addlMult_
     )
   ),
 
@@ -151,6 +180,12 @@ const sheet = register(
     ownBuff.combat.crit_dmg_.add(
       cmpGE(char.mindscape, 4, prod(m4Stacks, percent(dm.m4.crit_dmg_)))
     )
+  ),
+  listHitBonus('m6_sheer_dmg_', m6_sheer_dmg_, 6),
+  listHitBonus(
+    'm6_brilliantStarlight_addlMult_',
+    m6_brilliantStarlight_addlMult_,
+    6
   )
 )
 export default sheet

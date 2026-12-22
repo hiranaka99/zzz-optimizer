@@ -103,4 +103,26 @@ export const buffs = {
       name: 'm4_crit_dmg_',
     },
   },
+  m6_sheer_dmg_: {
+    sheet: 'StarlightBilly',
+    name: 'm6_sheer_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'sheer_dmg_',
+      sheet: 'StarlightBilly',
+      name: 'm6_sheer_dmg_',
+    },
+  },
+  m6_brilliantStarlight_addlMult_: {
+    sheet: 'StarlightBilly',
+    name: 'm6_brilliantStarlight_addlMult_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'addlMult_',
+      sheet: 'StarlightBilly',
+      name: 'm6_brilliantStarlight_addlMult_',
+    },
+  },
 } as const
