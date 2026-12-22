@@ -3,8 +3,7 @@ import {
   useDataManagerValues,
 } from '@genshin-optimizer/common/database-ui'
 import { CardThemed } from '@genshin-optimizer/common/ui'
-import { objKeyMap } from '@genshin-optimizer/common/util'
-import type { BuildResult, Progress } from '@genshin-optimizer/game-opt/solver'
+import type { Progress } from '@genshin-optimizer/game-opt/solver'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
 import {
   defaultOptConfig,
@@ -22,7 +21,6 @@ import {
   useDatabaseContext,
   useTeamSlice,
 } from '@genshin-optimizer/zzz/db-ui'
-import { calculatorForWengines } from '@genshin-optimizer/zzz/formula'
 import {
   AriaAbloomStatus,
   OrdinaryLuminizeEstimate,
@@ -33,10 +31,12 @@ import {
   useZzzCalcContext,
 } from '@genshin-optimizer/zzz/formula-ui'
 import {
-  createOptimizeRequest,
+  type BuildSolverArgs,
+  createBuildSolver,
   getEligibleEquipment,
   getEquipmentFilters,
-  OptimizeRunner,
+  type LimitCheck,
+  type SolvedBuild,
 } from '@genshin-optimizer/zzz/solver'
 import { COMMAND_BAR_BOTTOM } from '@genshin-optimizer/zzz/ui/command-bar'
 import {
@@ -83,7 +83,6 @@ import { EquipContext } from './EquipSession'
 import GeneratedBuildsDisplay from './GeneratedBuildsDisplay'
 import { NoMatchingBuilds, SearchRequirements } from './SearchRequirements'
 import { StatFilterCard } from './StatFilterCard'
-import { checkStatLimits, type LimitCheck } from './statLimits'
 import { useFilterValue } from './useFilterValue'
 import { WengineFilter } from './WengineFilter'
 
@@ -251,13 +250,13 @@ function OptimizeWrapper({
   const optimizing = runStatus === 'running'
   const failure = runStatus === 'idle' || optimizing ? undefined : runStatus
 
-  const [runner] = useState(() => new OptimizeRunner())
+  const [solver] = useState(createBuildSolver)
   const currentRun = useRef<symbol | null>(null)
   const checkingLimits = useRef(false)
   const cancelRun = useCallback(() => {
     currentRun.current = null
-    runner.terminate()
-  }, [runner])
+    solver.cancel()
+  }, [solver])
   useLayoutEffect(() => cancelRun, [cancelRun])
 
   // Saving the first result assigns a list ID and revalidates the filters.
@@ -328,34 +327,26 @@ function OptimizeWrapper({
     setLimitChecks(undefined)
     setRunStatus('running')
     let progress: Progress | undefined
-    let results: BuildResult<string>[]
-    let searchArgs: Parameters<typeof checkStatLimits>[1]
+    let builds: SolvedBuild[]
+    const args: BuildSolverArgs = {
+      characterKey,
+      calc,
+      target,
+      statFilters: optConfig.statFilters,
+      setFilter2: optConfig.setFilter2,
+      setFilter4: optConfig.setFilter4,
+      allowRainbow: optConfig.allowRainbow,
+      wengines: filteredWengines,
+      discsBySlot,
+      numWorkers,
+      numOfBuilds: optConfig.maxBuildsToShow,
+    }
     try {
       await new Promise<void>((resolve) => {
         requestAnimationFrame(() => setTimeout(resolve, 0))
       })
       if (currentRun.current !== run) return
-      const searchCalc = await calculatorForWengines(calc, [
-        ...new Set(filteredWengines.map(({ key }) => key)),
-      ])
-      if (currentRun.current !== run) return
-      searchArgs = {
-        characterKey,
-        calc: searchCalc,
-        setFilter2: optConfig.setFilter2,
-        setFilter4: optConfig.setFilter4,
-        allowRainbow: optConfig.allowRainbow,
-        wengines: filteredWengines,
-        discsBySlot,
-        numWorkers,
-      }
-      const request = createOptimizeRequest({
-        ...searchArgs,
-        frames: [{ tag: target, multiplier: 1 }],
-        statFilters: optConfig.statFilters.filter((s) => !s.disabled),
-        numOfBuilds: optConfig.maxBuildsToShow,
-      })
-      results = await runner.run(request, (update) => {
+      builds = await solver.findBuilds(args, (update) => {
         if (currentRun.current !== run) return
         progress = update
         reportProgress.current?.(update)
@@ -374,14 +365,7 @@ function OptimizeWrapper({
       const saved = database.optConfigs.newOrSetGeneratedBuildList(
         optConfigId,
         {
-          builds: results.map(({ ids, value }) => ({
-            wengineId: ids[0],
-            discIds: objKeyMap(
-              allDiscSlotKeys,
-              (_slot, index) => ids[index + 1]
-            ),
-            value,
-          })),
+          builds,
           buildDate: Date.now(),
           target: ref,
           targetLabel,
@@ -397,25 +381,21 @@ function OptimizeWrapper({
         list: database.generatedBuildList.get(
           database.optConfigs.get(optConfigId)?.generatedBuildListId
         ),
-        count: results.length,
+        count: builds.length,
         computed: progress?.computed ?? 0,
         skipped: progress?.skipped ?? 0,
       })
       setRunStatus('idle')
-      session.set({ found: results.length })
+      session.set({ found: builds.length })
     } catch {
       setRunStatus('searchSaveFailed')
       return
     }
-    if (results.length || optConfig.statFilters.every((s) => s.disabled)) return
+    if (builds.length || optConfig.statFilters.every((s) => s.disabled)) return
     setLimitChecks({ search, result: 'checking' })
     checkingLimits.current = true
     // An edit or a new search ends this early. Nobody needs the answer then.
-    const result = await checkStatLimits(
-      runner,
-      searchArgs,
-      optConfig.statFilters
-    ).catch(() => undefined)
+    const result = await solver.checkLimits(args).catch(() => undefined)
     checkingLimits.current = false
     setLimitChecks((checks) =>
       checks?.search === search ? { search, result } : checks
@@ -427,7 +407,7 @@ function OptimizeWrapper({
     targetRef,
     missingInput,
     cancelRun,
-    runner,
+    solver,
     characterKey,
     optConfig,
     filteredWengines,
@@ -451,7 +431,7 @@ function OptimizeWrapper({
   })
   useLayoutEffect(() => {
     if (!currentRun.current) {
-      if (checkingLimits.current) runner.terminate()
+      if (checkingLimits.current) solver.cancel()
       return
     }
     const started = runInputs.current
@@ -462,7 +442,7 @@ function OptimizeWrapper({
         reasons.find((key) => started[key] !== latestInputs.current[key]) ??
         'inventory',
     })
-  }, [search, numWorkers, database, onCancel, runner, session])
+  }, [search, numWorkers, database, onCancel, solver, session])
 
   useLayoutEffect(() => {
     session.onCancel = onCancel

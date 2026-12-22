@@ -1,5 +1,11 @@
 # zzz-solver
 
+`createBuildSolver` is the entry for pages. `findBuilds` loads the W-Engine
+sheets, runs the search in a worker and names the gear of each build.
+`checkLimits` finds which stat limits rule out every build. A solver does one
+thing at a time, and `cancel` ends it at any point. `config.ts` is internal,
+for the entry, tests and the benchmark.
+
 The ZZZ solver supplies the legal Drive Disc groups to the shared Game-opt solver.
 Grouped searches fold branches over the union of eligible items, share formula
 graphs across allocations with the same set bonuses, and dispatch groups in
@@ -65,7 +71,8 @@ and 6 offered Bloodwing Nocturne.
 ## Benchmarking grouped setup (#108)
 
 Run the solver tests above first. Copy `libs/zzz/solver/benchmark.ts` to the
-same path in a checkout of the corrected baseline (`6e9de215d`). Run these
+same path in a checkout of the corrected baseline (`6e9de215d`), and import
+from `./src/index` there instead of `./src/config`. Run these
 commands from each repository root with the same dependencies and Node version.
 
 ```sh
