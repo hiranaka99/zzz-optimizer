@@ -131,6 +131,42 @@ export const buffs = {
       name: 'ability_stun_',
     },
   },
+  potential_basic_impact_: {
+    sheet: 'Lycaon',
+    name: 'potential_basic_impact_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'impact_',
+      sheet: 'Lycaon',
+      damageType1: 'basic',
+      name: 'potential_basic_impact_',
+    },
+  },
+  potential_dash_impact_: {
+    sheet: 'Lycaon',
+    name: 'potential_dash_impact_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'impact_',
+      sheet: 'Lycaon',
+      damageType1: 'dash',
+      name: 'potential_dash_impact_',
+    },
+  },
+  potential_dodgeCounter_impact_: {
+    sheet: 'Lycaon',
+    name: 'potential_dodgeCounter_impact_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'impact_',
+      sheet: 'Lycaon',
+      damageType1: 'dodgeCounter',
+      name: 'potential_dodgeCounter_impact_',
+    },
+  },
   m1_dazeInc_: {
     sheet: 'Lycaon',
     name: 'm1_dazeInc_',

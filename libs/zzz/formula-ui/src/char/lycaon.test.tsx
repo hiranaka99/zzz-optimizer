@@ -41,3 +41,32 @@ it.each([
     expect(view.getAllByText(/RES Reduction/)).toHaveLength(1) // Ice
   }
 )
+
+const glacialRush =
+  'When Lycaon performs a Basic Attack, Dash Attack or Dodge Counter as a non-active Agent while Encircle Prey is active'
+const impactLabels = ['Basic Attack', 'Dash Attack', 'Dodge Counter'].map(
+  (type) => `${type} Impact%`
+)
+
+// HakushinData c89ce79, character/1141.json:2257-2297
+it.each([
+  [2, 5],
+  [3, 7.5],
+  [6, 15],
+])(
+  'shows Glacial Rush with its Impact%% at Potential Lv. %i',
+  (potential, value) => {
+    const view = lycaonSheet(potential, { glacialRush: 1 })
+    expect(view.getAllByRole('button', { name: glacialRush })).toHaveLength(1)
+    for (const label of impactLabels)
+      expect(rows(view, label), label).toEqual([
+        { section: 'Potential Awakening: Glacial Rush', value },
+      ])
+  }
+)
+
+it.each([0, 1])('hides Glacial Rush at Potential Lv. %i', (potential) => {
+  const view = lycaonSheet(potential, { glacialRush: 1 })
+  expect(view.queryByRole('button', { name: glacialRush })).toBeNull()
+  expect(view.queryByRole('heading', { name: 'Potential' })).toBeNull()
+})

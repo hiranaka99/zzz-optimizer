@@ -55,6 +55,21 @@ const sheet = createBaseSheet(key, dm, {
       },
     },
   ],
+  potential: [
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('potentialCond'),
+        metadata: cond.glacialRush,
+        fields: [
+          buffField('potential_basic_impact_'),
+          buffField('potential_dash_impact_'),
+          buffField('potential_dodgeCounter_impact_'),
+        ],
+      },
+    },
+  ],
+  hidePotentialUntilAwakened: true,
   m1: [
     {
       type: 'fields',

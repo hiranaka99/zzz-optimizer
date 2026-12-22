@@ -36,7 +36,7 @@ const baseTag = getBaseTag(data_gen)
 
 const { char } = own
 
-const { exSpecial_assistFollowUp_hit, stunned_enemy_hit } =
+const { exSpecial_assistFollowUp_hit, stunned_enemy_hit, glacialRush } =
   allBoolConditionals(key)
 const { charged_hits } = allNumConditionals(key, true, 0, dm.m6.stacks)
 const { durationLeft } = allNumConditionals(
@@ -316,6 +316,22 @@ const sheet = register(
         ),
         3,
         stunned_enemy_hit.ifOn(percent(dm.ability.stun_))
+      )
+    )
+  ),
+  // Potential Awakening: Glacial Rush. The game raises the Impact factor
+  // (`BreakStunRatio`) of hits tagged Basic Attack, Dash Attack or Dodge
+  // Counter. It is 0 below Potential Lv. 2.
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Lycaon_Upgrade02.json#L36-L73
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/AbilityConfigTemplateTb.json#L5400-L5478
+  ...(['basic', 'dash', 'dodgeCounter'] as const).flatMap((type) =>
+    registerBuff(
+      `potential_${type}_impact_`,
+      ownBuff.combat.impact_.addWithDmgType(
+        type,
+        glacialRush.ifOn(
+          percent(subscript(char.potential, dm.potential.impact_))
+        )
       )
     )
   ),
