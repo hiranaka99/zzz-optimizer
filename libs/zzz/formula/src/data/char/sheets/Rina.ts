@@ -148,7 +148,7 @@ const sheet = register(
     )
   ),
   // Potential Awakening: Perfect Service, 0 below Potential Lv. 2:
-  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1211.json#L1667-L1712
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1211.json#L1654-L1714
   // Her own PEN Ratio is always raised:
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Rina_Upgrade_02.json#L123-L149
   registerBuff(

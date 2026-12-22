@@ -6,7 +6,10 @@ import { squad } from './testSquad'
 const key = 'Rina'
 const members: CharacterKey[] = [key, 'Grace', 'Vivian']
 
-/** Rina's PEN Ratio at level 60 and Core F, without equipment */
+/**
+ * Rina's PEN Ratio at level 60 and Core F, without equipment: 3.4 HakushinData
+ * c89ce79, character/1211.json:239-244
+ */
 const corePen_ = 0.144
 
 /**
@@ -138,7 +141,8 @@ describe('Rina’s Potential Awakening: Perfect Service', () => {
     expectGains(6, { combatPen_: -0.5 }, { atk: 0, def: 0 })
   })
 
-  // Core F: 25% of her PEN Ratio + 12%, up to 30%
+  // Core F: 25% of her PEN Ratio + 12%, up to 30%. 3.4 HakushinData c89ce79,
+  // character/1211.json:1558
   it.each([
     { initialPen_: 0.4, base: 0.22, awakened: 0.224 },
     { initialPen_: 0.704, base: 0.296, awakened: 0.3 },

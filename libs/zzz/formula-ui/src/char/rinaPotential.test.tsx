@@ -4,6 +4,7 @@ import {
   SrcDstDisplayContext,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import { initialCharacterData } from '@genshin-optimizer/zzz/db'
 import {
   charTagMapNodeEntries,
   conditionalEntries,
@@ -47,16 +48,10 @@ function show(
 ) {
   const member = (key: CharacterKey, potential = 0) =>
     charTagMapNodeEntries({
-      key,
+      ...initialCharacterData(key),
       level: 60,
       promotion: 5,
-      mindscape: 0,
       potential,
-      basic: 12,
-      dodge: 12,
-      special: 12,
-      assist: 12,
-      chain: 12,
       core: 6,
     })
   const calc = zzzCalculatorWithEntries([
