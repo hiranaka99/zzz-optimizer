@@ -41,7 +41,8 @@ const { char } = own
 const { exSpecial_active, additional_burn, abloom } = allBoolConditionals(key)
 const { thermal_penetration } = allNumConditionals(key, true, 0, dm.m2.stacks)
 
-// EX Special Attack: Intense Heat Tossing Method (3.4 char_Burnice_gen.json)
+// EX Special Attack: Intense Heat Tossing Method (3.4 char_Burnice_gen.json).
+// The game also has a Wind share, which isn't modelled yet (#405).
 const abloomShares = {
   ether: percent(4.8),
   electric: percent(2.4),

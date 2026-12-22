@@ -2050,7 +2050,7 @@ it.each<
     ['Phoenix', 'm4AbloomDmg'],
     { Phoenix: 4 },
   ],
-  // Vivian's and Grace's shares have no Wind (#405)
+  // Vivian's Wind share isn't modelled yet (#405)
   [
     'the only source that covers Wind',
     ['Roxy', 'Vivian', 'Phoenix'],

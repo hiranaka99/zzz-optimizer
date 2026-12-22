@@ -138,7 +138,8 @@ describe('Which squad members list the hits', () => {
       }
   })
 
-  // The game's Wind percentages are missing (#405). Lumiflux has no Anomaly.
+  // The game has Wind percentages too, but they aren't modelled yet (#405).
+  // Lumiflux has no Anomaly.
   it.each(['Roxy', 'Remielle'] as const)(
     'not %s, whose attribute isn’t covered',
     (key) => {

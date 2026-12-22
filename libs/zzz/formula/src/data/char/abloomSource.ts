@@ -50,7 +50,11 @@ export type AbloomSource = {
       multiplier: NumNode
     }
   | {
-      /** Share of the original Anomaly. Attributes left out can't be triggered */
+      /**
+       * Share of the original Anomaly. The hit isn't listed for an attribute
+       * left out. That doesn't mean the game has no share for it: the Wind
+       * shares of Vivian, Burnice and Grace aren't modelled yet (#405).
+       */
       shares: AbloomShares
     }
 )
