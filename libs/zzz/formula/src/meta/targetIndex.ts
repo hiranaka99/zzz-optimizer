@@ -569,7 +569,6 @@ export const targetIndex = expandTargetIndex({
       HComingThru_0: [97],
       IProtectiveHammer_0: [98, 98, 98],
       JHammerBell_0: [99],
-      Rm6_dmg: 100,
     },
     Lighter: {
       L: 90,

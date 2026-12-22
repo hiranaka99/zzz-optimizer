@@ -1,5 +1,16 @@
 // WARNING: Generated file, do not modify
 export const buffs = {
+  m6_explosion_addlMult_: {
+    sheet: 'Koleda',
+    name: 'm6_explosion_addlMult_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'addlMult_',
+      sheet: 'Koleda',
+      name: 'm6_explosion_addlMult_',
+    },
+  },
   basic_dmg_: {
     sheet: 'Koleda',
     name: 'basic_dmg_',

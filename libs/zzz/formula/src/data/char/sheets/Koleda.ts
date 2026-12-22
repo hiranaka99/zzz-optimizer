@@ -12,13 +12,11 @@ import { isStunned } from '../../common/enemy'
 import {
   allBoolConditionals,
   allNumConditionals,
-  customDmg,
   own,
   ownBuff,
   percent,
   register,
   registerBuff,
-  statScaledBaseDmg,
   target,
   team,
   teamBuff,
@@ -27,6 +25,7 @@ import {
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
+  listHitBonus,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -55,6 +54,21 @@ const exSpecial_dazeInc_ = ownBuff.combat.dazeInc_.addWithDmgType(
   'exSpecial',
   cmpGE(char.potential, 1, percent(0.1))
 )
+
+// The game adds this ATK to the Base DMG of the explosions
+// (`Actor_AddedAttackDelta`), a third each for the three of the Chain Attack
+// and of the Ultimate, whose hits here cover the whole skill:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/OokumaMariAbility/OokumaMari_Talent_04.json#L16-L69
+const m6_explosion_addlMult_ = ownBuff.combat.addlMult_.add(
+  cmpGE(char.mindscape, 6, percent(dm.m6.dmg))
+)
+const explosionHits = [
+  'EXSpecialAttackBoilingFurnace_1',
+  'EXSpecialAttackBoilingFurnace_2',
+  'ChainAttackNaturalDisaster_0',
+  'UltimateHammerquake_0',
+  'UltimateHammerquake_1',
+]
 
 const sheet = register(
   key,
@@ -164,11 +178,12 @@ const sheet = register(
     )
   ),
 
-  ...customDmg(
-    'm6_dmg',
-    { damageType1: 'elemental' },
-    statScaledBaseDmg(own.final.atk, dm.m6.dmg)
-  ),
+  // Mindscape 6
+  explosionHits.map((name) => ({
+    ...m6_explosion_addlMult_,
+    tag: { ...m6_explosion_addlMult_.tag, name },
+  })),
+  listHitBonus('m6_explosion_addlMult_', m6_explosion_addlMult_, 6),
 
   // Buffs
   registerBuff('basic_dmg_', basic_dmg_, undefined, undefined, false),

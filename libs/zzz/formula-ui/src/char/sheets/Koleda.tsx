@@ -8,7 +8,6 @@ const key: CharacterKey = 'Koleda'
 const [, ch] = trans('char', key)
 const cond = Koleda.conditionals
 const buff = Koleda.buffs
-const formula = Koleda.formulas
 
 const sheet = createBaseSheet(key, dm, {
   perSkillAbility: {
@@ -99,8 +98,8 @@ const sheet = createBaseSheet(key, dm, {
       type: 'fields',
       fields: [
         {
-          title: st('dmg'),
-          fieldRef: formula.m6_dmg.tag,
+          title: ch('m6_explosion_addlMult_'),
+          fieldRef: buff.m6_explosion_addlMult_.tag,
         },
       ],
     },
