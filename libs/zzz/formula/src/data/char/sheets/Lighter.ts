@@ -48,7 +48,9 @@ const ability_ice_fire_dmg_check = cmpGE(
   2,
   prod(
     elation,
-    // The cap applies to each stack, not to the total
+    // The cap applies to each stack, not to the total:
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/LighterAbility/Lighter_MathSkill.json#L56-L205
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/AbilityConfigTemplateTb.json#L6141-L6148
     min(
       percent(dm.ability.max_ice_fire_dmg_ / dm.ability.stacks),
       sum(
@@ -185,7 +187,8 @@ const sheet = register(
     'ability_fire_dmg_',
     teamBuff.combat.dmg_.fire.add(ability_ice_fire_dmg_check)
   ),
-  // Added to the Core Passive debuff, not Collapse as the skill text reads
+  // Added to the Core Passive debuff, not Collapse as the skill text reads:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/LighterAbility/Lighter_Talent_01.json#L7-L37
   registerBuff(
     'm1_ice_resRed_',
     enemyDebuff.common.resRed_.ice.add(
