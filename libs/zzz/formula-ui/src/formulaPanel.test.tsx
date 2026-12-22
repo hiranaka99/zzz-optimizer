@@ -60,6 +60,8 @@ beforeAll(async () => {
       'Sigrid',
       'Kafka',
       'Robin',
+      'Remielle',
+      'Billy',
     ],
     [
       'SteamOven',
@@ -730,14 +732,51 @@ describe('stats in the formula panel', () => {
   })
 
   it('shows the label a setting has for its current value', () => {
-    // Dialyn's Additional Ability, with a Rupture Agent before her: 400% of
-    // their Sheer Force (char_Dialyn_gen.json:276)
-    const { sources } = openPanel('Dialyn', 'EXSpecialAttackRock_0', {
-      squad: ['Yixuan'],
-      conds: { prevMember: 2, atk_sheerForce: 3000 },
-    })
-    expect(sources(/Flat DMG/)).toEqual([
-      'Dialyn · Additional Ability: External Line EX Special Flat DMG Bonus · Rupture 12000',
+    // 1.5% DMG per Special Attack level (char_Remielle_gen.json:120), in either
+    // state of the setting
+    const dmgBonus = (phaseFlow: number) => {
+      const { sources } = openPanel('Remielle', 'BasicAttackSoloDance_0', {
+        conds: { phaseFlow },
+      })
+      const lines = sources(/DMG Bonus/)
+      cleanup()
+      return lines
+    }
+    const radiantTurn = 'Remielle · Special Attack: Ode to Dawn - Radiant Turn'
+    expect(dmgBonus(1)).toEqual([`${radiantTurn} Phase Flow active 18%`])
+    expect(dmgBonus(2)).toEqual([
+      `${radiantTurn} Radiant Turn only (60s from last entry) 18%`,
+    ])
+  })
+
+  it('traces a bonus from the previous squad member to their stat', () => {
+    // Dialyn's Additional Ability: 320% of the ATK of an Attack Agent, or 400%
+    // of the Sheer Force of a Rupture Agent (char_Dialyn_gen.json:272-273)
+    const flatDmg = (squad: CharacterKey[], ...path: RegExp[]) => {
+      const { follow } = openPanel('Dialyn', 'EXSpecialAttackRock_0', {
+        squad,
+        squadMember: {
+          Billy: [ownBuff.combat.atk.add(100)],
+          Yixuan: [ownBuff.combat.sheerForce.add(100)],
+        },
+      })
+      const lines = follow(/Flat DMG/, ...path)
+      cleanup()
+      return lines
+    }
+    const bonus =
+      'Dialyn · Additional Ability: External Line EX Special Attack: Rock, Scissors, and Paper! Base DMG from the previous squad member'
+    // Billy is Attack: 887.28 × 320%
+    expect(flatDmg(['Nicole', 'Billy'])).toEqual([`${bonus} 2839.3`])
+    expect(flatDmg(['Nicole', 'Billy'], /^Dialyn/)).toEqual([
+      'Initial ATK (Billy) 787.28',
+      'Combat flat ATK (Billy) 100',
+    ])
+    // Yixuan is Rupture: 1199.16 × 400%
+    expect(flatDmg(['Nicole', 'Yixuan'])).toEqual([`${bonus} 4796.6`])
+    expect(flatDmg(['Nicole', 'Yixuan'], /^Dialyn/)).toEqual([
+      'Initial Sheer Force (Yixuan) 1099.2',
+      'Combat Sheer Force (Yixuan) 100',
     ])
   })
 

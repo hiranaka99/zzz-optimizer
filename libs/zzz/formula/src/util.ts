@@ -323,12 +323,16 @@ export function listTeammateTeamBuffReads(
   )
 }
 
-/** Conditional keys (`sheet:name`) that gate the given listing reads. */
+/**
+ * Conditional keys (`sheet:name`) that gate the given listing reads.
+ * @param owner Only the conditionals that this squad member owns
+ */
 export function conditionalKeysFromReads(
   calc: Calculator,
   reads: Read<Tag>[],
   // Multiopt frame; optimize is single-target today so callers use preset0.
-  preset: Preset = 'preset0'
+  preset: Preset = 'preset0',
+  owner?: CharacterKey
 ): Set<string> {
   return new Set(
     reads.flatMap((read) => {
@@ -339,12 +343,32 @@ export function conditionalKeysFromReads(
           >
         | undefined
       return Object.values(conds ?? {}).flatMap((dst) =>
-        Object.values(dst ?? {}).flatMap((src) =>
-          Object.entries(src ?? {}).flatMap(([sheet, names]) =>
-            Object.keys(names ?? {}).map((name) => `${sheet}:${name}`)
-          )
+        Object.entries(dst ?? {}).flatMap(([src, sheets]) =>
+          owner && src !== owner
+            ? []
+            : Object.entries(sheets ?? {}).flatMap(([sheet, names]) =>
+                Object.keys(names ?? {}).map((name) => `${sheet}:${name}`)
+              )
         )
       )
     })
   )
+}
+
+/**
+ * Conditional keys of a teammate that change the main unit's own buffs, as those
+ * of the squad member whose ATK Dialyn reads. They need not give the main unit a
+ * buff themselves.
+ */
+export function teammateConditionalKeysReadByMain(
+  calc: Calculator,
+  teammateKey: CharacterKey,
+  mainKey: CharacterKey,
+  preset?: Preset
+): Set<string> {
+  const reads = calc
+    .withTag({ src: mainKey, dst: mainKey })
+    .listFormulas(ownBuff.listing.buffs)
+    .filter(({ tag }) => tag.src === mainKey)
+  return conditionalKeysFromReads(calc, reads, preset, teammateKey)
 }

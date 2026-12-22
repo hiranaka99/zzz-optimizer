@@ -30,6 +30,7 @@ export const buffs = {
       qt: 'combat',
       q: 'crit_dmg_',
       sheet: 'Dialyn',
+      damageType1: 'exSpecial',
       name: 'ability_exSpecial_crit_dmg_',
     },
   },
@@ -44,28 +45,16 @@ export const buffs = {
       name: 'ability_common_dmg_',
     },
   },
-  ability_attack_dmg: {
+  ability_prevMember_dmg: {
     sheet: 'Dialyn',
-    name: 'ability_attack_dmg',
+    name: 'ability_prevMember_dmg',
     tag: {
       et: 'display',
       qt: 'combat',
       q: 'flat_dmg',
       sheet: 'Dialyn',
       damageType1: 'exSpecial',
-      name: 'ability_attack_dmg',
-    },
-  },
-  ability_rupture_dmg: {
-    sheet: 'Dialyn',
-    name: 'ability_rupture_dmg',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'flat_dmg',
-      sheet: 'Dialyn',
-      damageType1: 'exSpecial',
-      name: 'ability_rupture_dmg',
+      name: 'ability_prevMember_dmg',
     },
   },
   m1_resIgn_: {

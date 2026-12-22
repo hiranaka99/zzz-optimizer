@@ -11,6 +11,7 @@ import {
   conditionalKeysFromReads,
   listTeammateTeamBuffReads,
   teamBuffListingKey,
+  teammateConditionalKeysReadByMain,
 } from '@genshin-optimizer/zzz/formula'
 import { useCallback, useContext, useMemo } from 'react'
 import { useZzzCalcContext } from '../hooks'
@@ -58,14 +59,26 @@ export function useTeammateBuffDisplayData({
     () => listTeammateTeamBuffReads(calc, teammateKey, mindscape),
     [calc, teammateKey, mindscape]
   )
+  const mainKey = tag.dst as CharacterKey | null | undefined
   const usedConditionalKeys = useStableKeys(
     useMemo(
-      // Keep conditionals that gate displayed buffs, even without a direct field row.
+      // Keep conditionals that gate displayed buffs, even without a direct field
+      // row, or that change a stat of the teammate that the main unit scales with.
       () =>
-        calc
-          ? conditionalKeysFromReads(calc, teamBuffReads, preset)
-          : new Set<string>(),
-      [calc, teamBuffReads, preset]
+        new Set(
+          calc && [
+            ...conditionalKeysFromReads(calc, teamBuffReads, preset),
+            ...(mainKey
+              ? teammateConditionalKeysReadByMain(
+                  calc,
+                  teammateKey,
+                  mainKey,
+                  preset
+                )
+              : []),
+          ]
+        ),
+      [calc, teamBuffReads, preset, teammateKey, mainKey]
     )
   )
   const teamBuffListingKeys = useStableKeys(
