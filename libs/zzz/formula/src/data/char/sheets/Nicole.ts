@@ -69,9 +69,13 @@ const sheet = register(
       bulletsOrFieldHit.ifOn(subscript(char.core, dm.core.def_red_))
     )
   ),
+  // All units deal 25% more Ether DMG to the debuffed enemy: HakushinData
+  // c89ce79, character/1031.json:2217. The game adds it to the DMG Bonus of
+  // Ether hits only:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/NostradamusAbility/Nostradamus_UniqueSkill.json#L133-L151
   registerBuff(
     'ability_ether_dmg_',
-    teamBuff.combat.common_dmg_.add(
+    teamBuff.combat.dmg_.ether.add(
       cmpGE(
         sum(
           team.common.count.ether,
