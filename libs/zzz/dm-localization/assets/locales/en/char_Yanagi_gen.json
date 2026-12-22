@@ -96,10 +96,8 @@
         "4": "Character is invulnerable while using this skill."
       },
       "params": [
-        "Energy Cost ",
         "Thrust Attack ",
-        "Downward Attack ",
-        "Additional "
+        "Downward Attack "
       ]
     }
   },
@@ -126,8 +124,7 @@
         "4": "After using this skill, Yanagi can immediately follow up with the 3rd hit of the current stance's <ct color=#FFFFFF>Basic Attack</ct>."
       },
       "params": [
-        " ",
-        "Additional "
+        " "
       ]
     }
   },

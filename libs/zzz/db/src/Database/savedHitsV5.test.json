@@ -1,0 +1,1682 @@
+{
+  "Alice": {
+    "BasicAttackCelestialOverture": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "BasicAttackStarshineWaltz": ["standardDmg", "standardDmg", "standardDmg"],
+    "DashAttackBladeDancersGale": ["standardDmg"],
+    "DodgeCounterCeremonyOfSwordlight": ["standardDmg"],
+    "SpecialAttackPiercingDawn": ["standardDmg"],
+    "EXSpecialAttackAuroraThrustNorthernCross": ["standardDmg"],
+    "EXSpecialAttackAuroraThrustSouthernCross": ["standardDmg"],
+    "ChainAttackStarfallIntermission": ["standardDmg"],
+    "UltimateStarfallFinale": ["standardDmg"],
+    "QuickAssistIntertwinedStab": ["standardDmg"],
+    "DefensiveAssistParryGuard": ["standardDmg", "standardDmg", "standardDmg"],
+    "AssistFollowUpCrossRiposte": ["standardDmg"]
+  },
+  "Anby": {
+    "BasicAttackTurboVolt": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "BasicAttackThunderbolt": ["standardDmg"],
+    "DashAttackTaserBlast": ["standardDmg"],
+    "DodgeCounterThunderclap": ["standardDmg"],
+    "SpecialAttackForkLightning": ["standardDmg"],
+    "EXSpecialAttackLightningBolt": ["standardDmg"],
+    "ChainAttackElectroEngine": ["standardDmg"],
+    "UltimateOverdriveEngine": ["standardDmg"],
+    "QuickAssistThunderfall": ["standardDmg"],
+    "DefensiveAssistFlash": ["standardDmg", "standardDmg", "standardDmg"],
+    "AssistFollowUpLightningWhirl": ["standardDmg"]
+  },
+  "Anton": {
+    "BasicAttackEnthusiasticDrills": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "BasicAttackEnthusiasticDrillsBurstMode": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "DashAttackFireWithFire": ["standardDmg"],
+    "DodgeCounterRetaliation": ["standardDmg"],
+    "DodgeCounterOverloadDrillBurstMode": ["standardDmg"],
+    "SpecialAttackSpinBro": ["standardDmg"],
+    "EXSpecialAttackSmashTheHorizonBro": ["standardDmg"],
+    "SpecialAttackExplosiveDrillBurstMode": ["standardDmg"],
+    "ChainAttackGoGoGo": ["standardDmg"],
+    "UltimateGoGoGoGoGo": ["standardDmg"],
+    "QuickAssistShoulderToShoulder": ["standardDmg"],
+    "QuickAssistProtectiveDrillBurstMode": ["standardDmg"],
+    "DefensiveAssistIronWrist": ["standardDmg", "standardDmg", "standardDmg"],
+    "AssistFollowUpLimitBurst": ["standardDmg"]
+  },
+  "Aria": {
+    "BasicAttackSweetMelody": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "BasicAttackPerfectPitch": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "DashAttackSilkySmoothCombo": ["standardDmg"],
+    "DodgeCounterSlideShiftVariation": ["standardDmg"],
+    "SpecialAttackFullSugarElectronica": ["standardDmg"],
+    "SpecialAttackFullSugarElectronicaNoIce": ["standardDmg"],
+    "EXSpecialAttackFallIntoDelusion": ["standardDmg"],
+    "EXSpecialAttackInstantlyHooked": ["standardDmg"],
+    "ChainAttackDreamCollab": ["standardDmg"],
+    "Ultimate100Energy": ["standardDmg"],
+    "QuickAssistShatterFantasy": ["standardDmg"],
+    "DefensiveAssistClutchSave": ["standardDmg", "standardDmg", "standardDmg"],
+    "AssistFollowUpEncoreSong": ["standardDmg"]
+  },
+  "AstraYao": {
+    "BasicAttackCapriccio": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "BasicAttackInterlude": ["standardDmg"],
+    "BasicAttackChorus": ["standardDmg"],
+    "BasicAttackFinale": ["standardDmg"],
+    "DashAttackLunarEclipseMelody": ["standardDmg"],
+    "DodgeCounterUmbrellaWaltz": ["standardDmg"],
+    "SpecialAttackWindchimesOaths": ["standardDmg"],
+    "Chord": ["standardDmg", "standardDmg"],
+    "ChainAttackTipsyConcerto": ["standardDmg"],
+    "UltimateFantasianSonata": ["standardDmg"],
+    "QuickAssistOneLuminousSky": ["standardDmg"],
+    "AssistFollowUpThreeLifetimesOfFate": ["standardDmg"]
+  },
+  "Banyue": {
+    "BasicAttackToweringPeaks": [
+      "sheerDmg",
+      "sheerDmg",
+      "sheerDmg",
+      "sheerDmg"
+    ],
+    "BasicAttackMajesticSummit": [
+      "sheerDmg",
+      "sheerDmg",
+      "sheerDmg",
+      "sheerDmg"
+    ],
+    "BasicAttackImmolate": ["sheerDmg"],
+    "BasicAttackTopplingMountain": ["sheerDmg"],
+    "BasicAttackCrushingPeaks": ["sheerDmg"],
+    "DodgeImmovableMountain": ["sheerDmg"],
+    "DashAttackScatteringSands": ["sheerDmg"],
+    "DodgeCounterStoneburst": ["sheerDmg"],
+    "EXSpecialAttackMountainTremor": ["sheerDmg"],
+    "EXSpecialAttackEarthShaker": ["sheerDmg"],
+    "EXSpecialAttackLionsRoar": ["sheerDmg"],
+    "EXSpecialAttackOnesPath": ["sheerDmg"],
+    "EXSpecialAttackLionsRoarWrath": ["sheerDmg"],
+    "EXSpecialAttackMountainTremorWrath": ["sheerDmg"],
+    "ChainAttackBlazingWrath": ["sheerDmg"],
+    "UltimateTheWorldTrembles": ["sheerDmg"],
+    "QuickAssistBatholith": ["sheerDmg"],
+    "DefensiveAssistIronBastion": ["sheerDmg", "sheerDmg", "sheerDmg"],
+    "AssistFollowUpLoftyAscent": ["sheerDmg"],
+    "AssistFollowUpPierceHeavens": ["sheerDmg"]
+  },
+  "Ben": {
+    "BasicAttackDebtReconciliation": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "DashAttackIncomingExpense": ["standardDmg"],
+    "DodgeCounterAccountsSettled": ["standardDmg"],
+    "SpecialAttackFiscalFist": ["standardDmg", "standardDmg"],
+    "EXSpecialAttackCashflowCounter": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "ChainAttackSignedAndSealed": ["standardDmg"],
+    "UltimateCompletePayback": ["standardDmg"],
+    "QuickAssistJointAccount": ["standardDmg"],
+    "DefensiveAssistRiskAllocation": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "AssistFollowUpDontBreakContract": ["standardDmg"]
+  },
+  "Billy": {
+    "BasicAttackFullFirepower": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "DashAttackStarlightSanction": ["standardDmg", "standardDmg"],
+    "DodgeCounterFairFight": ["standardDmg"],
+    "SpecialAttackStandStill": ["standardDmg", "standardDmg", "standardDmg"],
+    "EXSpecialAttackClearanceTime": ["standardDmg"],
+    "ChainAttackStarlightMirage": ["standardDmg"],
+    "UltimateStarlightShineBright": ["standardDmg"],
+    "QuickAssistPowerOfTeamwork": ["standardDmg"],
+    "AssistFollowUpFatalShot": ["standardDmg"]
+  },
+  "Burnice": {
+    "BasicAttackDirectFlameBlend": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "BasicAttackMixedFlameBlend": ["standardDmg", "standardDmg"],
+    "DashAttackDangerousFermentation": ["standardDmg"],
+    "DodgeCounterFlutteringSteps": ["standardDmg"],
+    "SpecialAttackIntenseHeatAgingMethod": ["standardDmg", "standardDmg"],
+    "EXSpecialAttackIntenseHeatStirringMethod": ["standardDmg", "standardDmg"],
+    "EXSpecialAttackIntenseHeatStirringMethodDoubleShot": [
+      "standardDmg",
+      "standardDmg"
+    ],
+    "EXSpecialAttackIntenseHeatTossingMethod": ["standardDmg"],
+    "ChainAttackFuelFedFlame": ["standardDmg"],
+    "UltimateGloriousInferno": ["standardDmg"],
+    "QuickAssistEnergizingSpecialtyDrink": ["standardDmg"],
+    "DefensiveAssistSmokyCauldron": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "AssistFollowUpScorchingDew": ["standardDmg"]
+  },
+  "Caesar": {
+    "BasicAttackRampagingSlash": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "BasicAttackDeadEnd": ["standardDmg"],
+    "DashAttackHogRush": ["standardDmg"],
+    "DodgeCounterEyeForAnEye": ["standardDmg"],
+    "SpecialAttackShockwaveShieldBash": ["standardDmg", "standardDmg"],
+    "SpecialAttackRoaringThrust": ["standardDmg"],
+    "EXSpecialAttackParryCounter": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "EXSpecialAttackOverpoweredShieldBash": ["standardDmg", "standardDmg"],
+    "ChainAttackRoadRageSlam": ["standardDmg"],
+    "UltimateSavageSmash": ["standardDmg"],
+    "QuickAssistLaneChange": ["standardDmg"],
+    "DefensiveAssistAegisShield": ["standardDmg", "standardDmg", "standardDmg"],
+    "AssistFollowUpAidingBlade": ["standardDmg"],
+    "CounterAssistBastionSuppression": ["standardDmg"]
+  },
+  "Cissia": {
+    "BasicAttackTongueFlick": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "BasicAttackSerpentsKiss": ["standardDmg"],
+    "CorrodeBone": ["standardDmg"],
+    "DashAttackBiteMark": ["standardDmg"],
+    "DodgeCounterBiteBack": ["standardDmg"],
+    "SpecialAttackBaredFangs": ["standardDmg"],
+    "EXSpecialAttackVenomousBite": ["standardDmg", "standardDmg"],
+    "ChainAttackGangOperation": ["standardDmg"],
+    "UltimateOphidiophobia": ["standardDmg"],
+    "QuickAssistAlarmSystem": ["standardDmg"],
+    "DefensiveAssistExtraPrisonRations": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "AssistFollowUpPartnersInCrime": ["standardDmg"]
+  },
+  "Claret": {
+    "BasicAttackBloodforgingFourForms": [
+      "sharpDmg",
+      "sharpDmg",
+      "sharpDmg",
+      "sharpDmg"
+    ],
+    "BasicAttackBloodbloomOathStarforging": [
+      "sharpDmg",
+      "sharpDmg",
+      "sharpDmg",
+      "sharpDmg"
+    ],
+    "BasicAttackBloodbloomOathSubduingAxe": ["sharpDmg"],
+    "DashAttackTempering": ["sharpDmg"],
+    "DodgeCounterReturningEdge": ["sharpDmg"],
+    "DodgeCounterBloodbloomOathReturningEdge": ["sharpDmg"],
+    "SpecialAttackPorcelumesFirstCall": ["sharpDmg"],
+    "EXSpecialAttackBloodbloomOathSecretForgingTechniques": ["sharpDmg"],
+    "SpecialAttackBloodbloomOathCleavingGoldAndIron": [
+      "sharpDmg",
+      "sharpDmg",
+      "sharpDmg"
+    ],
+    "SpecialAttackBloodbloomOathBloodBurialAssault": ["sharpDmg"],
+    "ChainAttackBloodbloomOathResonantBloodPact": ["sharpDmg"],
+    "UltimateBloodbloomOathTrialAfterTrial": ["sharpDmg"],
+    "QuickAssistReturnOfTheDireMoon": ["sharpDmg"],
+    "QuickAssistBloodbloomOathReturnOfTheDireMoon": ["sharpDmg"],
+    "DefensiveAssistUnyieldingHeartOfTheFurnace": [
+      "sharpDmg",
+      "sharpDmg",
+      "sharpDmg"
+    ],
+    "AssistFollowUpBloodbloomOathPureforgedEdge": ["sharpDmg"],
+    "CounterAssistGiveNotAnInchOfSteel": ["sharpDmg"],
+    "AssistFollowUpBloodbloomOathHammerIntoShape": ["sharpDmg"]
+  },
+  "Corin": {
+    "BasicAttackWipeout": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "DashAttackOopsyDaisy": ["standardDmg"],
+    "DodgeCounterNope": ["standardDmg", "standardDmg"],
+    "SpecialAttackCleanSweep": ["standardDmg", "standardDmg", "standardDmg"],
+    "EXSpecialAttackSkirtAlert": ["standardDmg", "standardDmg", "standardDmg"],
+    "ChainAttackSorry": ["standardDmg"],
+    "UltimateVeryVerySorry": ["standardDmg"],
+    "QuickAssistEmergencyMeasures": ["standardDmg", "standardDmg"],
+    "DefensiveAssistPPleaseAllowMe": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "AssistFollowUpQuickSweep": ["standardDmg"]
+  },
+  "Dialyn": {
+    "BasicAttackHappyToBeOfService": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "BasicAttackRockPaperScissors": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "DashAttackSuddenCall": ["standardDmg"],
+    "DodgeCounterNumberUnavailable": ["standardDmg"],
+    "EXSpecialAttackGetLost": ["standardDmg"],
+    "SpecialAttackWelcomeGesture": ["standardDmg"],
+    "EXSpecialAttackRock": ["standardDmg"],
+    "EXSpecialAttackScissors": ["standardDmg"],
+    "EXSpecialAttackPaper": ["standardDmg"],
+    "ChainAttackWelcomeMat": ["standardDmg"],
+    "UltimateServiceStoppedForNumberDialed": ["standardDmg"],
+    "QuickAssistForwardCall": ["standardDmg"],
+    "DefensiveAssistDeclineCall": ["standardDmg", "standardDmg", "standardDmg"],
+    "AssistFollowUpBacktoBackCalls": ["standardDmg"]
+  },
+  "Ellen": {
+    "BasicAttackSawTeethTrimming": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "BasicAttackFlashFreezeTrimming": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "BasicAttackGlacialBladeWave": ["standardDmg", "standardDmg"],
+    "BasicAttackIcyBlade": ["standardDmg", "standardDmg"],
+    "DashAttackArcticAmbush": ["standardDmg", "standardDmg", "standardDmg"],
+    "DashAttackMonstrousWave": ["standardDmg"],
+    "DashAttackColdSnap": ["standardDmg"],
+    "DodgeCounterReefRock": ["standardDmg"],
+    "SpecialAttackDrift": ["standardDmg"],
+    "EXSpecialAttackTailSwipe": ["standardDmg"],
+    "EXSpecialAttackSharknami": ["standardDmg"],
+    "ChainAttackAvalanche": ["standardDmg"],
+    "UltimateEndlessWinter": ["standardDmg"],
+    "QuickAssistSharkSentinel": ["standardDmg"],
+    "DefensiveAssistWavefrontImpact": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "AssistFollowUpSharkCruiser": ["standardDmg"]
+  },
+  "Evelyn": {
+    "BasicAttackRazorWire": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "BasicAttackGarroteFirstForm": ["standardDmg"],
+    "BasicAttackGarroteSecondForm": ["standardDmg"],
+    "DashAttackPiercingAmbush": ["standardDmg"],
+    "DodgeCounterStranglingReversal": ["standardDmg"],
+    "SpecialAttackLockedPosition": ["standardDmg"],
+    "SpecialAttackBindingSunderFirstForm": ["standardDmg", "standardDmg"],
+    "EXSpecialAttackBindingSunderFinalForm": ["standardDmg", "standardDmg"],
+    "ChainAttackLunaluxSnare": ["standardDmg"],
+    "UltimateLunaluxGarroteTimbre": ["standardDmg"],
+    "UltimateLunaluxGarroteShadow": ["standardDmg"],
+    "QuickAssistFierceBlade": ["standardDmg"],
+    "DefensiveAssistSilentProtection": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "AssistFollowUpCourseDisruption": ["standardDmg"]
+  },
+  "Grace": {
+    "BasicAttackHighPressureSpike": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "DashAttackQuickInspection": ["standardDmg"],
+    "DodgeCounterViolationPenalty": ["standardDmg"],
+    "SpecialAttackObstructionRemoval": ["standardDmg"],
+    "EXSpecialAttackSuperchargedObstructionRemoval": ["standardDmg"],
+    "SpecialAttackObstructionRemovalCycle": ["standardDmg"],
+    "VortexClusterGrenadeBaseMultiplier": ["standardDmg"],
+    "PulseGrenadeMultiplier": ["standardDmg"],
+    "ChainAttackCollaborativeConstruction": ["standardDmg"],
+    "UltimateDemolitionBlastBeware": ["standardDmg"],
+    "QuickAssistIncidentManagement": ["standardDmg"],
+    "AssistFollowUpCounterVoltNeedle": ["standardDmg"]
+  },
+  "Harumasa": {
+    "BasicAttackCloudPiercer": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "BasicAttackCloudPiercerDrift": ["standardDmg"],
+    "BasicAttackFallingFeather": ["standardDmg"],
+    "BasicAttackHaOtoNoYa": ["standardDmg"],
+    "DashAttackHitenNoTsuru": ["standardDmg"],
+    "DodgeCounterHiddenEdge": ["standardDmg"],
+    "DashAttackHitenNoTsuruSlash": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "ChasingThunder": ["standardDmg"],
+    "SpecialAttackNowhereToHide": ["standardDmg"],
+    "EXSpecialAttackNowhereToRun": ["standardDmg"],
+    "EXSpecialAttackNowhereToRunPatrol": ["standardDmg"],
+    "ChainAttackKaiHanare": ["standardDmg"],
+    "UltimateZanshin": ["standardDmg"],
+    "ZanshinScatteredBlossoms": ["standardDmg"],
+    "QuickAssistBracedBow": ["standardDmg"],
+    "DefensiveAssistYugamae": ["standardDmg", "standardDmg", "standardDmg"],
+    "AssistFollowUpYugamaeSlash": ["standardDmg"]
+  },
+  "Hugo": {
+    "BasicAttackDarkAbyssQuartet": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "BasicAttackDarkAbyssConcerto": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "DashAttackPhantasmShatter": ["standardDmg"],
+    "DodgeCounterPhantasmSlash": ["standardDmg", "standardDmg", "standardDmg"],
+    "SpecialAttackSoulHunterJudgment": ["standardDmg"],
+    "EXSpecialAttackSoulHunterPunishment": ["standardDmg"],
+    "ChainAttackTrickOfFate": ["standardDmg"],
+    "UltimateBlaspheme": ["standardDmg"],
+    "QuickAssistElegy": ["standardDmg", "standardDmg", "standardDmg"],
+    "DefensiveAssistTheEndHasNotCome": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "AssistFollowUpAceReversal": ["standardDmg"]
+  },
+  "Jane": {
+    "BasicAttackDancingBlades": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "BasicAttackSalchowJump": ["standardDmg", "standardDmg"],
+    "DashAttackEdgeJump": ["standardDmg", "standardDmg"],
+    "DashAttackPhantomThrust": ["standardDmg"],
+    "DodgeCounterSwiftShadow": ["standardDmg", "standardDmg"],
+    "DodgeCounterSwiftShadowDance": ["standardDmg"],
+    "SpecialAttackAerialSweep": ["standardDmg"],
+    "EXSpecialAttackAerialSweepClearout": ["standardDmg"],
+    "EXSpecialAttackAerialSweepOnslaught": ["standardDmg"],
+    "ChainAttackFlowersOfSin": ["standardDmg"],
+    "UltimateFinalCurtain": ["standardDmg"],
+    "QuickAssistDarkThorn": ["standardDmg"],
+    "QuickAssistLutzJump": ["standardDmg"],
+    "DefensiveAssistLastDefense": ["standardDmg", "standardDmg", "standardDmg"],
+    "AssistFollowUpGaleSweep": ["standardDmg"]
+  },
+  "JuFufu": {
+    "BasicAttackTigerSevenFormsFlamingClaw": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "BasicAttackHuWei": ["standardDmg"],
+    "DashAttackTigerSevenFormsTigerCharge": ["standardDmg"],
+    "DashAttackTigerSevenFormsMountainKingsGame": ["standardDmg"],
+    "DodgeCounterTigerSevenFormsReignitedMountain": ["standardDmg"],
+    "DashAttackTigerSevenFormsMountainKingsGameMomentum": ["standardDmg"],
+    "DashAttackTigerSevenFormsMountainKingsGameHuWei": ["standardDmg"],
+    "SpecialAttackTigerSevenFormsMountainDescendingTiger": ["standardDmg"],
+    "EXSpecialAttackTigerSevenFormsAltMountainDescendingSavageTiger": [
+      "standardDmg"
+    ],
+    "ChainAttackTigerCauldronCollapse": ["standardDmg"],
+    "ChainAttackSuppressingTigerCauldron": ["standardDmg"],
+    "UltimateTigerSevenFormsRagingTigerExplosion": ["standardDmg"],
+    "QuickAssistDecisiveStomp": ["standardDmg"],
+    "DefensiveAssistSteadfastCrouchingTiger": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "AssistFollowUpFeralBlazingMaw": ["standardDmg"]
+  },
+  "Kafka": {
+    "BasicAttackTorture": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "BasicAttackDiscordantEcho": ["standardDmg"],
+    "DashAttackPlunder": ["standardDmg"],
+    "DodgeCounterEphemeral": ["standardDmg"],
+    "SpecialAttackNocturneHunt": ["standardDmg"],
+    "SpecialAttackNocturneHuntDelirium": ["standardDmg"],
+    "EXSpecialAttackNocturneHuntRecitative": ["standardDmg", "standardDmg"],
+    "EXSpecialAttackNocturneHuntAria": ["standardDmg", "standardDmg"],
+    "ChainAttackMoonlightConcerto": ["standardDmg"],
+    "UltimateRequiemForYesterday": ["standardDmg"],
+    "QuickAssistCaress": ["standardDmg"],
+    "DefensiveAssistDominance": ["standardDmg", "standardDmg", "standardDmg"],
+    "AssistFollowUpMonologue": ["standardDmg"]
+  },
+  "Koleda": {
+    "BasicAttackSmashNBash": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "DashAttackTremble": ["standardDmg"],
+    "DodgeCounterDontLookDownOnMe": ["standardDmg"],
+    "SpecialAttackHammerTime": ["standardDmg", "standardDmg", "standardDmg"],
+    "EXSpecialAttackBoilingFurnace": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "ChainAttackNaturalDisaster": ["standardDmg"],
+    "UltimateHammerquake": ["standardDmg", "standardDmg"],
+    "QuickAssistComingThru": ["standardDmg"],
+    "DefensiveAssistProtectiveHammer": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "AssistFollowUpHammerBell": ["standardDmg"]
+  },
+  "Lighter": {
+    "BasicAttackLFormThunderingFist": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "DashAttackChargingSlam": ["standardDmg"],
+    "DodgeCounterBlazingFlash": ["standardDmg"],
+    "SpecialAttackVFormSunriseUppercut": ["standardDmg"],
+    "EXSpecialAttackVFormSunriseUppercutFullDistance": [
+      "standardDmg",
+      "standardDmg"
+    ],
+    "ChainAttackVFormScorchingSun": ["standardDmg"],
+    "UltimateWFormCrownedInferno": ["standardDmg"],
+    "QuickAssistBlazingFlashGuard": ["standardDmg"],
+    "DefensiveAssistSwiftBreak": ["standardDmg", "standardDmg", "standardDmg"],
+    "AssistFollowUpChargingSlamStab": ["standardDmg"]
+  },
+  "Lucia": {
+    "BasicAttackOrbitalCombo": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "DashAttackRefraction": ["standardDmg"],
+    "DodgeCounterStardustEcho": ["standardDmg", "standardDmg"],
+    "SpecialAttackSymphonyOfTheReaperStorm": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "EXSpecialAttackSymphonyOfTheReaperDaybreak": ["standardDmg"],
+    "ChainAttackStageOfBrilliance": ["standardDmg"],
+    "UltimateChargeGreatArmor": ["standardDmg", "standardDmg"],
+    "QuickAssistCrushingMist": ["standardDmg", "standardDmg", "standardDmg"],
+    "DefensiveAssistVoiceOfIllusoryDreams": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "AssistFollowUpHarmonyOfPaintedDreams": ["standardDmg"]
+  },
+  "Lucy": {
+    "BasicAttackLadysBat": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "GuardBoarsToArms": ["standardDmg", "standardDmg", "standardDmg"],
+    "GuardBoarsSpinningSwing": ["standardDmg"],
+    "DashAttackFearlessBoar": ["standardDmg"],
+    "DodgeCounterReturningTusk": ["standardDmg"],
+    "SpecialAttackSolidHit": ["standardDmg", "standardDmg"],
+    "EXSpecialAttackHomeRun": ["standardDmg", "standardDmg"],
+    "ChainAttackGrandSlam": ["standardDmg"],
+    "UltimateWalkOffHomeRun": ["standardDmg"],
+    "QuickAssistHitByPitch": ["standardDmg"],
+    "DefensiveAssistSafeOnBase": ["standardDmg", "standardDmg", "standardDmg"],
+    "AssistFollowUpScoredARun": ["standardDmg"]
+  },
+  "Lycaon": {
+    "BasicAttackMoonHunter": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "DashAttackKeepItClean": ["standardDmg"],
+    "DodgeCounterEtiquetteManual": ["standardDmg"],
+    "SpecialAttackTimeToHunt": ["standardDmg", "standardDmg", "standardDmg"],
+    "EXSpecialAttackThrillOfTheHunt": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "ChainAttackAsYouWish": ["standardDmg"],
+    "UltimateMissionComplete": ["standardDmg"],
+    "QuickAssistWolfPack": ["standardDmg"],
+    "DefensiveAssistDisruptedHunt": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "AssistFollowUpVengefulCounterattack": ["standardDmg"],
+    "AssistFollowUpVengefulCounterattackGlacialWaltz": ["standardDmg"]
+  },
+  "Manato": {
+    "BasicAttackBlazingWindSlash": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "sheerDmg",
+      "sheerDmg",
+      "sheerDmg"
+    ],
+    "BasicAttackBlazingWindMistySlash": [
+      "sheerDmg",
+      "sheerDmg",
+      "sheerDmg",
+      "sheerDmg"
+    ],
+    "DashAttackRadiantBladeZanshin": ["standardDmg"],
+    "DodgeCounterRadiantBladeBattleSweep": ["sheerDmg"],
+    "SpecialAttackReturnToAshes": ["sheerDmg", "sheerDmg"],
+    "EXSpecialAttackReturnToAshesFall": ["sheerDmg"],
+    "ChainAttackBlazingEruption": ["sheerDmg"],
+    "UltimateMusouAratama": ["sheerDmg"],
+    "QuickAssistLoneShadowRegroup": ["sheerDmg"],
+    "DefensiveAssistLoneShadowMountainStand": [
+      "sheerDmg",
+      "sheerDmg",
+      "sheerDmg",
+      "sheerDmg"
+    ],
+    "AssistFollowUpLoneShadowBreakingFang": ["sheerDmg", "sheerDmg"]
+  },
+  "Miyabi": {
+    "BasicAttackKazahana": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "BasicAttackShimotsuki": ["standardDmg", "standardDmg", "standardDmg"],
+    "DashAttackFuyubachi": ["standardDmg"],
+    "DodgeCounterKanSuzume": ["standardDmg"],
+    "SpecialAttackMiyuki": ["standardDmg"],
+    "EXSpecialAttackHisetsu": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "ChainAttackSpringsCall": ["standardDmg"],
+    "UltimateLingeringSnow": ["standardDmg"],
+    "QuickAssistDancingPetals": ["standardDmg"],
+    "DefensiveAssistDriftingPetals": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "AssistFollowUpFallingPetals": ["standardDmg"]
+  },
+  "NangongYu": {
+    "BasicAttackShootingStarStep": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "BasicAttackAdorableExplosiveImpact": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "DashAttackSpinningMeteor": ["standardDmg"],
+    "DodgeCounterAsteroidWaltz": ["standardDmg"],
+    "SpecialAttackTheWeightOfLove": ["standardDmg"],
+    "EXSpecialAttackTheUnbearableWeightOfLove": ["standardDmg"],
+    "ChainAttackCometGravity": ["standardDmg"],
+    "UltimateMeteorShower": ["standardDmg"],
+    "QuickAssistEmergencySave": ["standardDmg"],
+    "DefensiveAssistPerfectedChoreography": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "AssistFollowUpImprovisedPerformance": ["standardDmg"]
+  },
+  "Nekomata": {
+    "BasicAttackKittySlash": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "BasicAttackCrimsonBlade": ["standardDmg"],
+    "DashAttackOverHere": ["standardDmg"],
+    "DodgeCounterPhantomClaws": ["standardDmg"],
+    "DodgeCounterFluffyPiercingClaw": ["standardDmg"],
+    "SpecialAttackSurpriseAttack": ["standardDmg"],
+    "EXSpecialAttackSuperSurpriseAttack": ["standardDmg"],
+    "ChainAttackClawSwipe": ["standardDmg"],
+    "UltimateClawSmash": ["standardDmg"],
+    "QuickAssistCatsPaw": ["standardDmg"],
+    "DefensiveAssistDesperateDefense": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "AssistFollowUpShadowStrike": ["standardDmg"]
+  },
+  "Nicole": {
+    "BasicAttackCunningCombo": ["standardDmg", "standardDmg", "standardDmg"],
+    "BasicAttackDoAsIPlease": ["standardDmg", "standardDmg", "standardDmg"],
+    "DashAttackJackInTheBox": ["standardDmg", "standardDmg"],
+    "DodgeCounterDivertedBombard": ["standardDmg"],
+    "SpecialAttackSugarcoatedBullet": ["standardDmg"],
+    "EXSpecialAttackStuffedSugarcoatedBullet": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "ChainAttackEtherShellacking": ["standardDmg", "standardDmg"],
+    "UltimateEtherGrenade": ["standardDmg", "standardDmg"],
+    "QuickAssistEmergencyBombard": ["standardDmg"],
+    "DefensiveAssistTheHareStrikesBack": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "AssistFollowUpWindowOfOpportunity": ["standardDmg"]
+  },
+  "Norma": {
+    "BasicAttackEngineeringInsurance": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "BasicAttackHatTrick": ["standardDmg"],
+    "DashAttackDeadlineRush": ["standardDmg"],
+    "DodgeCounterComplianceTesting": ["standardDmg"],
+    "SpecialAttackThermalShutdown": ["standardDmg"],
+    "EXSpecialAttackEnNahBarrage": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "SpecialAttackTargetPractice": ["standardDmg"],
+    "EXSpecialAttackExplosiveExperiment": ["standardDmg", "standardDmg"],
+    "ChainAttackImpactDrill": ["standardDmg"],
+    "UltimateDoctrineOfSuperiorFirepower": ["standardDmg"],
+    "QuickAssistRoaringBackup": ["standardDmg"],
+    "DefensiveAssistTechnologicalBastion": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "AssistFollowUpTechnologicalSuppression": ["standardDmg"]
+  },
+  "OrphieMagus": {
+    "BasicAttackHighPressureFlamethrower": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "DashAttackRushCommand": ["standardDmg"],
+    "DodgeCounterCounterStrikeOpportunity": ["standardDmg"],
+    "SpecialAttackBlazingChamber": ["standardDmg"],
+    "SpecialAttackCorrosiveFlash": ["standardDmg"],
+    "EXSpecialAttackWatchYourStep": ["standardDmg"],
+    "EXSpecialAttackCrimsonVortex": ["standardDmg"],
+    "EXSpecialAttackHeatCharge": ["standardDmg"],
+    "EXSpecialAttackFieryEruption": ["standardDmg"],
+    "ChainAttackOverheatedBarrel": ["standardDmg"],
+    "UltimateDanceWithFire": ["standardDmg", "standardDmg"],
+    "QuickAssistSearingSlash": ["standardDmg"],
+    "DefensiveAssistBlazingGunblade": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "AssistFollowUpBoilingPierce": ["standardDmg"]
+  },
+  "PanYinhu": {
+    "BasicAttackUnyieldingStrikes": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "DashAttackSizzlingOilSupreme": ["standardDmg"],
+    "DodgeCounterMovingMountainsAndSeas": ["standardDmg"],
+    "SpecialAttackSonicPressurePointStrike": ["standardDmg"],
+    "SpecialAttackTouchOfDeath": ["standardDmg", "standardDmg", "standardDmg"],
+    "EXSpecialAttackMountainousPulseStrike": ["standardDmg"],
+    "ChainAttackAnointedWithWokSteam": ["standardDmg"],
+    "UltimateAFeastFitForAnEmperor": ["standardDmg"],
+    "QuickAssistLiftYourGazeToGoodFortune": ["standardDmg"],
+    "DefensiveAssistIntimidatingPresence": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "AssistFollowUpRideTheMomentum": ["standardDmg"]
+  },
+  "Phoenix": {
+    "BasicAttackSeverLife": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "BasicAttackPurifyingFlame": ["standardDmg"],
+    "BasicAttackMeltdown": ["standardDmg"],
+    "DashAttackLunge": ["standardDmg"],
+    "DodgeCounterTwinPassageOfKarmicFire": ["standardDmg"],
+    "SpecialAttackFireSweep": ["standardDmg"],
+    "EXSpecialAttackBlazingSlash": ["standardDmg"],
+    "EXSpecialAttackDazzlingFlare": ["standardDmg"],
+    "EXSpecialAttackFallingSun": ["standardDmg"],
+    "ChainAttackLastMinuteSalvation": ["standardDmg"],
+    "UltimatePerpetualResurrection": ["standardDmg"],
+    "SoulSearchingBlaze": ["standardDmg"],
+    "QuickAssistEmergencyAid": ["standardDmg"],
+    "DefensiveAssistPatientTurnedDoctor": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "AssistFollowUpRegenerationTherapy": ["standardDmg"]
+  },
+  "Piper": {
+    "BasicAttackLoadUpAndRollOut": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "DashAttackPedalToTheMetal": ["standardDmg"],
+    "DodgeCounterPowerDrift": ["standardDmg"],
+    "SpecialAttackTireSpin": ["standardDmg"],
+    "SpecialAttackOneTrillionTons": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "EXSpecialAttackEngineSpin": ["standardDmg"],
+    "EXSpecialAttackReallyHeavy": ["standardDmg"],
+    "ChainAttackBuckleUp": ["standardDmg"],
+    "UltimateHoldOnTight": ["standardDmg"],
+    "QuickAssistBrakeTap": ["standardDmg"],
+    "DefensiveAssistEmergencyBrake": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "AssistFollowUpOvertakingManeuver": ["standardDmg"]
+  },
+  "Promeia": {
+    "BasicAttackSweepingEdge": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "BasicAttackWhirlingBlade": ["standardDmg"],
+    "DashAttackGrimReap": ["standardDmg"],
+    "DodgeCounterSoaringBat": ["standardDmg"],
+    "SpecialAttackExecutionColdFlash": ["standardDmg"],
+    "EXSpecialAttackExecutionGlacialDeath": ["standardDmg"],
+    "SpecialAttackExecutionDescendingFrost": ["standardDmg"],
+    "SpecialAttackExecutionLayeredFrost": ["standardDmg", "standardDmg"],
+    "EXSpecialAttackExecutionMercilessJudgment": ["standardDmg"],
+    "ChainAttackHangingJudgment": ["standardDmg"],
+    "UltimateGlaciatingImpalement": ["standardDmg"],
+    "QuickAssistAmbushingStrike": ["standardDmg"],
+    "DefensiveAssistInjunction": ["standardDmg", "standardDmg", "standardDmg"],
+    "AssistFollowUpInterceptingStrike": ["standardDmg"]
+  },
+  "Pulchra": {
+    "BasicAttackSwiftStrike": ["standardDmg", "standardDmg", "standardDmg"],
+    "BasicAttackLeapingStrike": ["standardDmg"],
+    "DashAttackFirstStrikeAdvantage": ["standardDmg"],
+    "DodgeCounterRelentlessRetribution": ["standardDmg"],
+    "SpecialAttackRendingClaw": ["standardDmg"],
+    "SpecialAttackRendingClawNightmareShadow": ["standardDmg", "standardDmg"],
+    "EXSpecialAttackRendingClawFlashstep": ["standardDmg"],
+    "ChainAttackHeyDidntExpectThatRight": ["standardDmg"],
+    "UltimateOhTimeToPlay": ["standardDmg"],
+    "QuickAssistContractBodyguard": ["standardDmg"],
+    "AssistFollowUpIndependentPricing": ["standardDmg"]
+  },
+  "Pyrois": {
+    "BasicAttackEmberglow": ["standardDmg", "standardDmg", "standardDmg"],
+    "BasicAttackCelestialLight": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "DashAttackSunrise": ["standardDmg"],
+    "DodgeCounterFirstLight": ["standardDmg"],
+    "SpecialAttackFadingRays": ["standardDmg"],
+    "EXSpecialAttackSunsHalo": ["standardDmg"],
+    "SpecialAttackAssaultDirective": ["standardDmg"],
+    "ChainAttackCeremonialMarch": ["standardDmg"],
+    "UltimateTotalAnnihilation": ["standardDmg"],
+    "UltimateTriumphantReturn": ["standardDmg"],
+    "UltimateUnboundSwordstorm": ["standardDmg"],
+    "UltimateEternalImprisonment": ["standardDmg"],
+    "QuickAssistDuskguard": ["standardDmg"],
+    "DefensiveAssistIronhideBehemoth": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "AssistFollowUpReturnToDaylight": ["standardDmg"]
+  },
+  "Qingyi": {
+    "BasicAttackPenultimate": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "BasicAttackEnchantedBlossoms": ["standardDmg"],
+    "BasicAttackEnchantedMoonlitBlossoms": ["standardDmg", "standardDmg"],
+    "DashAttackBreach": ["standardDmg"],
+    "DodgeCounterLingeringSentiments": ["standardDmg"],
+    "SpecialAttackSunlitGlory": ["standardDmg"],
+    "EXSpecialAttackMoonlitBegonia": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "ChainAttackTranquilSerenade": ["standardDmg"],
+    "UltimateEightSoundsOfGanzhou": ["standardDmg"],
+    "QuickAssistWindThroughThePines": ["standardDmg"],
+    "DefensiveAssistGracefulEmbellishment": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "AssistFollowUpSongOfTheClearRiver": ["standardDmg"]
+  },
+  "Remielle": {
+    "BasicAttackLeap": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "BasicAttackSoloDance": ["standardDmg"],
+    "BasicAttackRainbowsEnd": ["standardDmg"],
+    "BasicAttackFleetingGrace": ["standardDmg"],
+    "DashAttackKeenLight": ["standardDmg"],
+    "DodgeCounterMirroredShadow": ["standardDmg"],
+    "SpecialAttackSliverOfLight": ["standardDmg"],
+    "EXSpecialAttackOdeToDawn": ["standardDmg"],
+    "SpecialAttackOdeToDawnRadiantTurn": ["standardDmg"],
+    "ChainAttackInterwovenDanceSteps": ["standardDmg"],
+    "UltimateDazzlingCurtainCall": ["standardDmg"],
+    "QuickAssistFeatherglowRebirth": ["standardDmg"],
+    "DefensiveAssistFleetingLight": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "AssistFollowUpAwakeningGlimmer": ["standardDmg"],
+    "AssistFlowerFeatherDance": ["standardDmg"]
+  },
+  "Rina": {
+    "BasicAttackWhackTheDimwit": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "BasicAttackShooTheFool": ["standardDmg"],
+    "BasicAttackMorningCleanup": ["standardDmg", "standardDmg", "standardDmg"],
+    "BasicAttackMidnightCleanup": ["standardDmg"],
+    "DashAttackSuddenSurprise": ["standardDmg"],
+    "DodgeCounterBangbooCallback": ["standardDmg"],
+    "SpecialAttackBeatTheBlockhead": ["standardDmg"],
+    "EXSpecialAttackDimwitDisappearingTrick": ["standardDmg"],
+    "ChainAttackCodeOfConduct": ["standardDmg"],
+    "UltimateTheQueensAttendants": ["standardDmg"],
+    "QuickAssistDupleMeterAllemande": ["standardDmg"],
+    "AssistFollowUpQuadrupleMeterGavotte": ["standardDmg"]
+  },
+  "Robin": {
+    "BasicAttackGentleNotes": ["standardDmg", "standardDmg", "standardDmg"],
+    "DashAttackMusicalFeatherstep": ["standardDmg"],
+    "DodgeCounterTwinklingRhythm": ["standardDmg"],
+    "SpecialAttackAllVoicesSingWithMe": ["standardDmg"],
+    "SpecialAttackSongsInHarmony": ["standardDmg"],
+    "EXSpecialAttackSeismicChorus": ["standardDmg"],
+    "ChainAttackBoomingBeat": ["standardDmg"],
+    "UltimateStellarConcerto": ["standardDmg"],
+    "EntrySkillMomentOfStarglow": ["standardDmg"],
+    "QuickAssistLastMinuteEntrance": ["standardDmg"],
+    "DefensiveAssistSoundwaveReverb": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "AssistFollowUpShiningAid": ["standardDmg"],
+    "CounterAssistNeverendingHarmony": ["standardDmg"],
+    "AssistFollowUpPerfectRhythm": ["standardDmg"]
+  },
+  "Roxy": {
+    "BasicAttackDoStayAWhile": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "DashAttackForgiveMyRudeness": ["standardDmg"],
+    "DodgeCounterReturnedCourtesy": ["standardDmg"],
+    "SpecialAttackMuchObliged": ["standardDmg"],
+    "SpecialAttackForgiveMeForNotSeeingYouOff": ["standardDmg"],
+    "EXSpecialAttackDontCatchAChill": ["standardDmg", "standardDmg"],
+    "EXSpecialAttackKindlyRestInPeace": ["standardDmg", "standardDmg"],
+    "EyeOfTheStorm": ["standardDmg", "standardDmg", "standardDmg"],
+    "ChainAttackGaleBurialGreatHammer": ["standardDmg"],
+    "UltimateRequiemForTheNightBurial": ["standardDmg"],
+    "AssistMoreOvertime": ["standardDmg"],
+    "QuickAssistAtYourService": ["standardDmg"],
+    "DefensiveAssistAllowMeToAssist": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "AssistFollowUpMidnightCode": ["standardDmg"]
+  },
+  "Seed": {
+    "BasicAttackChrysanthemumWheelDance": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "BasicAttackFallingPetalsSlaughter": ["standardDmg"],
+    "BasicAttackFallingPetalsDownfallFirstForm": ["standardDmg"],
+    "BasicAttackFallingPetalsDownfallSecondForm": ["standardDmg"],
+    "DashAttackMagneticWheelDance": ["standardDmg"],
+    "DodgeCounterBlossomBurst": ["standardDmg"],
+    "SpecialAttackWitheredInFrost": ["standardDmg"],
+    "EXSpecialAttackRainingIronPetals": ["standardDmg"],
+    "EXSpecialAttackRainingIronPetalsAway": ["standardDmg"],
+    "ChainAttackTempestOfFrostyPetals": ["standardDmg"],
+    "UltimateClockworkGardenBloom": ["standardDmg"],
+    "QuickAssistBarrageOfRainingFlowers": ["standardDmg"],
+    "DefensiveAssistSproutingBarrier": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "AssistFollowUpCrimsonCoreBurst": ["standardDmg"]
+  },
+  "Seth": {
+    "BasicAttackLightningStrike": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "BasicAttackLightningStrikeElectrified": ["standardDmg", "standardDmg"],
+    "DashAttackThunderAssault": ["standardDmg"],
+    "DodgeCounterRetreatToAdvance": ["standardDmg"],
+    "SpecialAttackThunderShieldRush": ["standardDmg"],
+    "EXSpecialAttackThunderShieldRushHighVoltage": [
+      "standardDmg",
+      "standardDmg"
+    ],
+    "ChainAttackFinalJudgment": ["standardDmg"],
+    "UltimateJusticePrevails": ["standardDmg"],
+    "QuickAssistArmedSupport": ["standardDmg"],
+    "DefensiveAssistThundershield": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "AssistFollowUpPublicSecurityRuling": ["standardDmg"],
+    "CounterAssistThunderclapSuppressor": ["standardDmg"]
+  },
+  "Severian": {
+    "BasicAttackSwiftEdge": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "BasicAttackRagingWhirlwind": ["standardDmg"],
+    "BasicAttackAzureWindsShadowhunt": ["standardDmg"],
+    "DashAttackSheerAssault": ["standardDmg"],
+    "DodgeCounterFatalEnd": ["standardDmg"],
+    "SpecialAttackGaleRend": ["standardDmg"],
+    "EXSpecialAttackSwiftwindRupture": ["standardDmg", "standardDmg"],
+    "ChainAttackColdbladeReap": ["standardDmg"],
+    "UltimateAnnihilatingWindstorm": ["standardDmg"],
+    "QuickAssistFieldOrders": ["standardDmg"],
+    "DefensiveAssistProvocationProhibited": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "AssistFollowUpFightForceWithForce": ["standardDmg"],
+    "EntrySkillClearOut": ["standardDmg"]
+  },
+  "Sigrid": {
+    "BasicAttackFrostTippedSpear": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "BasicAttackConvergingSpear1stStage": ["standardDmg"],
+    "BasicAttackConvergingSpear2ndStage": ["standardDmg"],
+    "BasicAttackConvergingSpear3rdStage": ["standardDmg"],
+    "DashAttackWindchase": ["standardDmg"],
+    "DodgeCounterCounterthrust": ["standardDmg"],
+    "SpecialAttackFrostflower": ["standardDmg"],
+    "EXSpecialAttackScatteredJade": ["standardDmg"],
+    "EXSpecialAttackShatteredJade": ["standardDmg"],
+    "ChainAttackEncroachingIce": ["standardDmg"],
+    "UltimateFrozenHeavens": ["standardDmg"],
+    "QuickAssistIronSentinel": ["standardDmg"],
+    "DefensiveAssistDauntlessCold": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "AssistFollowUpDevouringFrost": ["standardDmg"]
+  },
+  "Soldier0Anby": {
+    "BasicAttackPenetratingShock": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "DashAttackTorrent": ["standardDmg"],
+    "DodgeCounterGroundFlashCounter": ["standardDmg"],
+    "SpecialAttackCelestialThunder": ["standardDmg"],
+    "SpecialAttackAzureFlash": ["standardDmg", "standardDmg"],
+    "SpecialAttackThunderSmite": ["standardDmg"],
+    "SpecialAttackAzureFlashBoundary": ["standardDmg"],
+    "EXSpecialAttackSunderingBolt": ["standardDmg"],
+    "ChainAttackLeapingThunderstrike": ["standardDmg"],
+    "UltimateVoidstrike": ["standardDmg"],
+    "QuickAssistCloudFlash": ["standardDmg"],
+    "DefensiveAssistCounterSurge": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "AssistFollowUpConductingBlow": ["standardDmg"]
+  },
+  "Soldier11": {
+    "BasicAttackWarmupSparks": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "BasicAttackFireSuppression": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "BasicAttackFireAssault": ["standardDmg"],
+    "DashAttackBlazingFire": ["standardDmg"],
+    "DashAttackFireSuppression": ["standardDmg"],
+    "DodgeCounterBackdraft": ["standardDmg"],
+    "SpecialAttackRagingFire": ["standardDmg"],
+    "EXSpecialAttackFerventFire": ["standardDmg"],
+    "ChainAttackUpliftingFlame": ["standardDmg"],
+    "UltimateBellowingFlame": ["standardDmg"],
+    "QuickAssistCoveringFire": ["standardDmg"],
+    "DefensiveAssistHoldTheLine": ["standardDmg", "standardDmg", "standardDmg"],
+    "AssistFollowUpReignition": ["standardDmg"]
+  },
+  "Soukaku": {
+    "BasicAttackMakingRiceCakes": ["standardDmg", "standardDmg", "standardDmg"],
+    "BasicAttackMakingRiceCakesFrostedBanner": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "DashAttack5050": ["standardDmg"],
+    "DashAttack5050FrostedBanner": ["standardDmg"],
+    "DodgeCounterAwayFromMySnacks": ["standardDmg"],
+    "SpecialAttackCoolingBento": ["standardDmg", "standardDmg"],
+    "EXSpecialAttackFanningMosquitoes": ["standardDmg", "standardDmg"],
+    "SpecialAttackRally": ["standardDmg", "standardDmg", "standardDmg"],
+    "ChainAttackPuddingSlash": ["standardDmg"],
+    "UltimateJumboPuddingSlash": ["standardDmg"],
+    "QuickAssistASetForTwo": ["standardDmg"],
+    "DefensiveAssistGuardingTactics": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "AssistFollowUpSweepingStrike": ["standardDmg"]
+  },
+  "StarlightBilly": {
+    "BasicAttackKnightsTechnique": [
+      "sheerDmg",
+      "sheerDmg",
+      "sheerDmg",
+      "sheerDmg"
+    ],
+    "BasicAttackFullThrottleStarlight": ["sheerDmg"],
+    "DashAttackStarlightRetribution": ["sheerDmg"],
+    "DodgeCounterDuelKing": ["sheerDmg"],
+    "DodgeCounterAfterfireSpin": ["sheerDmg"],
+    "SpecialAttackDriveSuppression": ["sheerDmg"],
+    "SpecialAttackRunWild": ["sheerDmg"],
+    "EXSpecialAttackCoolWheelie": ["sheerDmg"],
+    "EXSpecialAttackHighTractionWheels": ["sheerDmg"],
+    "EXSpecialAttackRockingFootwork": ["sheerDmg"],
+    "ChainAttackKnightsSwagger": ["sheerDmg"],
+    "UltimateStarlightKnightFlyingKick": ["sheerDmg"],
+    "QuickAssistStarlightPowerOfBonds": ["sheerDmg"],
+    "DefensiveAssistHerosEntrance": ["sheerDmg", "sheerDmg", "sheerDmg"],
+    "AssistFollowUpVillainsExit": ["sheerDmg"]
+  },
+  "Sunbringer": {
+    "BasicAttackThornbreak": [
+      "sharpDmg",
+      "sharpDmg",
+      "sharpDmg",
+      "sharpDmg",
+      "sharpDmg"
+    ],
+    "BasicAttackFlagbearer": [
+      "sharpDmg",
+      "sharpDmg",
+      "sharpDmg",
+      "sharpDmg",
+      "sharpDmg"
+    ],
+    "BasicAttackFlagbearerGatheringBlades": ["sharpDmg"],
+    "BasicAttackHurledLight": ["sharpDmg"],
+    "DashAttackVoidCleave": ["sharpDmg"],
+    "DodgeCounterRisingEmbers": ["sharpDmg"],
+    "DashAttackRealityReversal": ["sharpDmg"],
+    "DashAttackExpeditionShadowrealmAssault": ["sharpDmg"],
+    "DodgeCounterFrostflameEdge": ["sharpDmg"],
+    "SpecialAttackNightburn": ["sharpDmg"],
+    "EXSpecialAttackNightburnDawnrise": ["sharpDmg"],
+    "EXSpecialAttackNightburnDawnriseModified": ["sharpDmg"],
+    "EXSpecialAttackNightburnEternalDarknesssDemise": ["sharpDmg"],
+    "SpecialAttackKindledLight": ["sharpDmg"],
+    "EXSpecialAttackKindledLightFadingDarkness": ["sharpDmg"],
+    "EXSpecialAttackKindledLightFadingDarknessModified": ["sharpDmg"],
+    "EXSpecialAttackKindledLightTorchOfEternalDay": ["sharpDmg"],
+    "ChainAttackADreamForAll": ["sharpDmg"],
+    "UltimateFaceTheRoadAheadTogether": ["sharpDmg"],
+    "ChainAttackInTheNameOfSunbringer": ["sharpDmg"],
+    "UltimateThisWishShallReshapeTheWorld": ["sharpDmg"],
+    "QuickAssistFearlessAid": ["sharpDmg"],
+    "AssistFollowUpUnfalteringZeal": ["sharpDmg"],
+    "QuickAssistBladesPath": ["sharpDmg"],
+    "AssistFollowUpUnwaveringDevotion": ["sharpDmg"],
+    "DefensiveAssistVowOfProtection": ["sharpDmg", "sharpDmg", "sharpDmg"],
+    "CounterAssistBastionOfHope": ["sharpDmg"],
+    "AssistFollowUpLighthouseInTheSky": ["sharpDmg"]
+  },
+  "Sunna": {
+    "BasicAttackMischiefMeteorHammer": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "BasicAttackNaughtyCatSpotted": ["standardDmg"],
+    "DashAttackSkywardHammer": ["standardDmg"],
+    "DodgeCounterDelusionStrikeout": ["standardDmg"],
+    "SpecialAttackStarShooter": ["standardDmg"],
+    "EXSpecialAttackBubblegumBarrage": ["standardDmg", "standardDmg"],
+    "EXSpecialAttackSpecialPhotographyTechnique": [
+      "standardDmg",
+      "standardDmg"
+    ],
+    "ChainAttackDontMessWithTheCat": ["standardDmg"],
+    "UltimateSmashItAll": ["standardDmg"],
+    "QuickAssistSonicBeatdown": ["standardDmg"],
+    "DefensiveAssistStageFright": ["standardDmg", "standardDmg", "standardDmg"],
+    "AssistFollowUpJumpTraining": ["standardDmg"]
+  },
+  "Trigger": {
+    "BasicAttackColdBoreShot": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "BasicAttackSilencedShot": ["standardDmg", "standardDmg", "standardDmg"],
+    "BasicAttackHarmonizingShot": ["standardDmg"],
+    "BasicAttackHarmonizingShotTartarus": ["standardDmg", "standardDmg"],
+    "DashAttackVengefulSpecter": ["standardDmg"],
+    "DodgeCounterCondemnedSoul": ["standardDmg"],
+    "SpecialAttackSpectralFlash": ["standardDmg"],
+    "EXSpecialAttackFlashBurial": ["standardDmg"],
+    "ChainAttackStygianGuide": ["standardDmg"],
+    "UltimateUnderworldRequiem": ["standardDmg"],
+    "QuickAssistColdBoreCoverFire": ["standardDmg"],
+    "DefensiveAssistDelayingDemise": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "AssistFollowUpPiercingThunder": ["standardDmg"]
+  },
+  "Velina": {
+    "BasicAttackDancingFans": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "DashAttackGaleStep": ["standardDmg"],
+    "DodgeCounterCloudrend": ["standardDmg"],
+    "SpecialAttackWindShearPurgingSurge": ["standardDmg"],
+    "EXSpecialAttackWindShearPurifyingRise": ["standardDmg"],
+    "EXSpecialAttackWindShearTripleDeathblow": ["standardDmg"],
+    "EXSpecialAttackWindShearEyeOfTheStorm": ["standardDmg"],
+    "SweepingCyclone": ["standardDmg", "standardDmg"],
+    "CondensedCyclone": ["standardDmg", "standardDmg", "standardDmg"],
+    "ChainAttackThousandfoldSpiral": ["standardDmg"],
+    "UltimateHeedTheTempest": ["standardDmg"],
+    "QuickAssistEmergencyProtocol": ["standardDmg"],
+    "DefensiveAssistJudiciousIntervention": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "AssistFollowUpNegotiationTechniques": ["standardDmg"]
+  },
+  "Vivian": {
+    "BasicAttackFeatheredStrike": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "BasicAttackNoblewomanWaltz": ["standardDmg"],
+    "BasicAttackFlutteringFrockSuspension": ["standardDmg"],
+    "BasicAttackFeatherbloom": ["standardDmg"],
+    "DashAttackSilverThornedMelody": ["standardDmg"],
+    "DodgeCounterWingbladeReverb": ["standardDmg"],
+    "SpecialAttackSongOfSilverWings": ["standardDmg"],
+    "EXSpecialAttackVioletRequiem": ["standardDmg"],
+    "EXSpecialAttackFlutteringFrockPlunge": ["standardDmg"],
+    "EXSpecialAttackNoblewomanTwirl": ["standardDmg"],
+    "ChainAttackChorusOfCelestialWings": ["standardDmg"],
+    "UltimateSoaringBirdsSong": ["standardDmg"],
+    "QuickAssistFrostwingGuard": ["standardDmg"],
+    "DefensiveAssistSilverUmbrellaFormation": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "AssistFollowUpFeatherbladeExecution": ["standardDmg"]
+  },
+  "Yanagi": {
+    "StanceJougen": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "StanceKagen": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "DashAttackFleetingFlight": ["standardDmg"],
+    "DodgeCounterRapidRetaliation": ["standardDmg"],
+    "SpecialAttackRuten": ["standardDmg"],
+    "EXSpecialAttackGekkaRuten": ["standardDmg", "standardDmg"],
+    "ChainAttackCelestialHarmony": ["standardDmg"],
+    "UltimateRaieiTenge": ["standardDmg"],
+    "QuickAssistBladeOfElegance": ["standardDmg"],
+    "DefensiveAssistRadiantReversal": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "AssistFollowUpWeepingWillowStab": ["standardDmg"]
+  },
+  "YeShunguang": {
+    "BasicAttackSwiftedge": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "BasicAttackCloudstreamSwordWill": ["standardDmg"],
+    "BasicAttackEnlightenedMindSplittingCurrents": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "BasicAttackEnlightenedMindSkywardAscent": ["standardDmg"],
+    "BasicAttackEnlightenedMindSunderlightMaximum": ["standardDmg"],
+    "BasicAttackEnlightenedMindSunderlight": ["standardDmg", "standardDmg"],
+    "BasicAttackEnlightenedMindSunderlightAnnihilation": [
+      "standardDmg",
+      "standardDmg"
+    ],
+    "DashAttackPhantasmDash": ["standardDmg"],
+    "DodgeCounterSwallowStrike": ["standardDmg"],
+    "SpecialAttackGuidingTides": ["standardDmg", "standardDmg"],
+    "EXSpecialAttackGaleSuppression": ["standardDmg"],
+    "SpecialAttackEnlightenedMindCleanExit": ["standardDmg"],
+    "EXSpecialAttackEnlightenedMindSoaringLight": ["standardDmg"],
+    "EXSpecialAttackEnlightenedMindReturnToDust": ["standardDmg"],
+    "ChainAttackSmiteTheWicked": ["standardDmg"],
+    "UltimateChasingStorms": ["standardDmg"],
+    "ChainAttackEnlightenedMindLureThunder": ["standardDmg"],
+    "UltimateCleavingHeavens": ["standardDmg"],
+    "EntrySkillIlluminatingDarkness": ["standardDmg"],
+    "QuickAssistSupportGuard": ["standardDmg"],
+    "AssistFollowUpCeaseHostility": ["standardDmg"],
+    "DefensiveAssistWhenIReturn": ["standardDmg", "standardDmg", "standardDmg"],
+    "QuickAssistEnlightenedMindTacticalSupport": ["standardDmg"],
+    "AssistFollowUpEnlightenedMindUnification": ["standardDmg"]
+  },
+  "Yidhari": {
+    "BasicAttackCrushingStrike": [
+      "sheerDmg",
+      "sheerDmg",
+      "sheerDmg",
+      "sheerDmg"
+    ],
+    "BasicAttackFrostbiteEmbrace": [
+      "sheerDmg",
+      "sheerDmg",
+      "sheerDmg",
+      "sheerDmg"
+    ],
+    "FrostsCrushingWeight": ["sheerDmg"],
+    "DashAttackFrostbloomImpact": ["sheerDmg"],
+    "DodgeCounterIcehaulReverb": ["sheerDmg"],
+    "SpecialAttackCeaseThoughts": ["sheerDmg"],
+    "EXSpecialAttackFrostCoil": ["sheerDmg"],
+    "SpecialAttackSurgingColdCrushingPursuit": ["sheerDmg"],
+    "EXSpecialAttackGlacialCrush": ["sheerDmg", "sheerDmg"],
+    "ChainAttackFrostboundOath": ["sheerDmg", "sheerDmg"],
+    "UltimateFinalActCrossingTheRiverOfRegret": ["sheerDmg"],
+    "QuickAssistFrostshockReinforcement": ["sheerDmg"],
+    "DefensiveAssistFlashquakeRejection": ["sheerDmg", "sheerDmg", "sheerDmg"],
+    "AssistFollowUpGlacialOnslaught": ["sheerDmg"]
+  },
+  "Yixuan": {
+    "BasicAttackCirrusStrike": [
+      "sheerDmg",
+      "sheerDmg",
+      "sheerDmg",
+      "sheerDmg",
+      "sheerDmg"
+    ],
+    "BasicAttackInkVeilCloudCoalescence": ["sheerDmg"],
+    "BasicAttackAuricArray": ["sheerDmg"],
+    "BasicAttackQingmingEruption": ["sheerDmg"],
+    "DashAttackSkybreaker": ["sheerDmg"],
+    "DodgeCounterBanishingBlow": ["sheerDmg"],
+    "SpecialAttackShadowIgnition": ["sheerDmg"],
+    "EXSpecialAttackInkManifestation": [
+      "sheerDmg",
+      "sheerDmg",
+      "sheerDmg",
+      "sheerDmg"
+    ],
+    "EXSpecialAttackCloudShaper": ["sheerDmg"],
+    "EXSpecialAttackAshenInkBecomesShadows": ["sheerDmg"],
+    "ChainAttackAuricInkRush": ["sheerDmg"],
+    "UltimateQingmingSkyshade": ["sheerDmg"],
+    "UltimateEndlessTalismanSuppression": ["sheerDmg"],
+    "QuickAssistCloudstreamShadow": ["sheerDmg"],
+    "DefensiveAssistClearSkySurge": ["sheerDmg", "sheerDmg", "sheerDmg"],
+    "AssistFollowUpCelestialCloudBlitz": ["sheerDmg"]
+  },
+  "Yuzuha": {
+    "BasicAttackTanukiClaws": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "BasicAttackTanukiCloak": ["standardDmg"],
+    "BasicAttackHardCandyShot": ["standardDmg"],
+    "BasicAttackSugarburstSparkles": ["standardDmg"],
+    "BasicAttackSugarburstSparklesMax": ["standardDmg"],
+    "BasicAttackTanukiHelper": ["standardDmg", "standardDmg"],
+    "DashAttackYoureOuttaLuck": ["standardDmg"],
+    "DodgeCounterTimeForPayback": ["standardDmg"],
+    "SpecialAttackGummyBombardment": ["standardDmg"],
+    "EXSpecialAttackCavityAlert": ["standardDmg"],
+    "EXSpecialAttackCavityAlertRightNow": ["standardDmg"],
+    "ChainAttackPrankAssault": ["standardDmg"],
+    "UltimateSurrenderOrSufferTheMischief": ["standardDmg"],
+    "QuickAssistDessertTime": ["standardDmg"],
+    "DefensiveAssistReplenishYourFun": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "AssistFollowUpWeHaveCookies": ["standardDmg"],
+    "AssistFollowUpStuffedHardCandyShot": ["standardDmg"]
+  },
+  "Zhao": {
+    "BasicAttackGlacialJudgment": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "BasicAttackFinalVerdict": ["standardDmg"],
+    "DashAttackBouncingDash": ["standardDmg"],
+    "DodgeCounterSwiftBlink": ["standardDmg"],
+    "SpecialAttackShatterfrostSurge": ["standardDmg"],
+    "EXSpecialAttackFrostflowTundra": ["standardDmg"],
+    "ChainAttackTemporaryAlliance": ["standardDmg"],
+    "UltimateBunnyBarrage": ["standardDmg"],
+    "EntrySkillBurstOfFrost": ["standardDmg"],
+    "QuickAssistPatchTheGaps": ["standardDmg"],
+    "DefensiveAssistFrostveilSuppression": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "AssistFollowUpFrostlightReflection": ["standardDmg"]
+  },
+  "ZhuYuan": {
+    "BasicAttackDontMove": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "BasicAttackPleaseDoNotResist": [
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg",
+      "standardDmg"
+    ],
+    "DashAttackFirepowerOffensive": ["standardDmg"],
+    "DashAttackOverwhelmingFirepower": ["standardDmg", "standardDmg"],
+    "DodgeCounterFireBlast": ["standardDmg"],
+    "SpecialAttackBuckshotBlast": ["standardDmg"],
+    "EXSpecialAttackFullBarrage": ["standardDmg"],
+    "ChainAttackEradicationMode": ["standardDmg"],
+    "UltimateMaxEradicationMode": ["standardDmg"],
+    "QuickAssistCoveringShot": ["standardDmg"],
+    "AssistFollowUpDefensiveCounter": ["standardDmg"]
+  }
+}

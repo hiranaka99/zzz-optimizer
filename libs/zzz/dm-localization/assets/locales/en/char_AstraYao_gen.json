@@ -102,8 +102,6 @@
         "5": "Character is invulnerable when quickly moving away."
       },
       "params": [
-        "Squad Members DMG Increase ",
-        "Squad Members CRIT DMG Increase ",
         "Minimum ",
         "Maximum "
       ]
@@ -130,8 +128,7 @@
       },
       "params": [
         "Follow-Up Tremolo ",
-        "Follow-Up Tone Cluster ",
-        "Energy Cost "
+        "Follow-Up Tone Cluster "
       ]
     }
   },
@@ -161,8 +158,7 @@
         "6": "Before all replacement chances are used up, a <ct color=#FFFFFF>Quick Assist</ct> is triggered whenever any squad member hits an enemy with a <ct color=#FFFFFF>Chain Attack</ct> or <ct color=#FFFFFF>Ultimate</ct>."
       },
       "params": [
-        " ",
-        "HP Recovery "
+        " "
       ]
     }
   },

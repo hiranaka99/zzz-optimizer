@@ -138,25 +138,34 @@
       ],
       "EXSpecialAttackMoonlitBegonia": [
         {
-          "DamagePercentage": 1.507,
-          "DamagePercentageGrowth": 0.137,
-          "StunRatio": 1.111,
-          "StunRatioGrowth": 0.051,
-          "AttributeInfliction": 124.65
-        },
-        {
-          "DamagePercentage": 2.11,
-          "DamagePercentageGrowth": 0.192,
-          "StunRatio": 1.555,
-          "StunRatioGrowth": 0.071,
-          "AttributeInfliction": 174.51
-        },
-        {
-          "DamagePercentage": 2.411,
-          "DamagePercentageGrowth": 0.22,
-          "StunRatio": 1.777,
-          "StunRatioGrowth": 0.081,
-          "AttributeInfliction": 199.44
+          "DamagePercentage": 6.028,
+          "DamagePercentageGrowth": 0.549,
+          "StunRatio": 4.443,
+          "StunRatioGrowth": 0.203,
+          "AttributeInfliction": 498.6,
+          "parts": [
+            {
+              "DamagePercentage": 1.507,
+              "DamagePercentageGrowth": 0.137,
+              "StunRatio": 1.111,
+              "StunRatioGrowth": 0.051,
+              "AttributeInfliction": 124.65
+            },
+            {
+              "DamagePercentage": 2.11,
+              "DamagePercentageGrowth": 0.192,
+              "StunRatio": 1.555,
+              "StunRatioGrowth": 0.071,
+              "AttributeInfliction": 174.51
+            },
+            {
+              "DamagePercentage": 2.411,
+              "DamagePercentageGrowth": 0.22,
+              "StunRatio": 1.777,
+              "StunRatioGrowth": 0.081,
+              "AttributeInfliction": 199.44
+            }
+          ]
         }
       ]
     },

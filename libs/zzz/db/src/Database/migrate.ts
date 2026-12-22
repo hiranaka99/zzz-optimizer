@@ -14,8 +14,9 @@ import type {
   IZZZDatabase,
 } from '../Interfaces'
 import type { TeamConditional } from './DataManagers/TeamDataManager'
+import { movedHits } from './movedHits'
 
-export const currentDBVersion = 5
+export const currentDBVersion = 6
 
 export function migrateZOOD(
   zood: IZenlessObjectDescription & IZZZDatabase
@@ -131,6 +132,12 @@ export function migrateZOOD(
   migrateVersion(5, () => {
     if (Array.isArray(zood['teams']))
       for (const team of zood['teams']) splitRemielleStores(team)
+  })
+
+  migrateVersion(6, () => {
+    const { teams, generatedBuildList: lists } = zood
+    if (Array.isArray(teams)) for (const team of teams) moveTeamHits(team)
+    if (Array.isArray(lists)) for (const list of lists) moveHit(list?.target)
   })
 
   zood.dbVersion = currentDBVersion
@@ -285,8 +292,35 @@ export function migrateStorage(storage: DBStorage) {
     }
   })
 
+  migrateVersion(6, () => {
+    for (const key of storage.keys) {
+      if (key.startsWith('zzz_team_')) {
+        const team = storage.get(key)
+        if (moveTeamHits(team)) storage.set(key, team)
+      } else if (key.startsWith('zzz_generatedBuildList_')) {
+        const list = storage.get(key)
+        if (moveHit(list?.target)) storage.set(key, list)
+      }
+    }
+  })
+
   if (storage.getString(storage.dbVersionKey) !== String(currentDBVersion))
     storage.setDBVersion(currentDBVersion)
+}
+
+/** Moves a saved target in place to its v6 index. Returns whether it moved. */
+function moveHit(ref: { sheet?: unknown; name?: unknown } | undefined) {
+  if (typeof ref?.name !== 'string') return false
+  const [, ability, index] = ref.name.match(/^(.+)_(\d+)$/) ?? []
+  const moved = movedHits[ref.sheet as CharacterKey]?.[ability]?.[+index]
+  if (moved === undefined) return false
+  ref.name = `${ability}_${moved}`
+  return true
+}
+
+function moveTeamHits(team: { frames?: any[] } | undefined) {
+  if (!Array.isArray(team?.frames)) return false
+  return team.frames.filter((frame) => moveHit(frame?.ref)).length > 0
 }
 
 /** Through v4 one count applied to both stores, including explicit zero. */

@@ -61,9 +61,7 @@
         "7": "Character is invulnerable when this skill activates automatically."
       },
       "params": [
-        " ",
-        "Additional DEF ",
-        "Maximum Additional DEF "
+        " "
       ]
     },
     "SpecialAttackSongsInHarmony": {
@@ -90,8 +88,7 @@
         "5": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Additional "
+        " "
       ]
     }
   },

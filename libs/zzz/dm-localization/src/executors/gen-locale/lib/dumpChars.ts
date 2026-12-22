@@ -10,6 +10,7 @@ import type { CharacterData } from '@genshin-optimizer/zzz/dm'
 import {
   filterUnbuffedKits,
   getCharactersDetailedJSONData,
+  getHitRows,
 } from '@genshin-optimizer/zzz/dm'
 import { processText } from './util'
 
@@ -19,7 +20,7 @@ export function dumpChars(fileDir: string) {
   Object.entries(getCharactersDetailedJSONData()).forEach(
     ([charKey, charData]) => {
       charNames[charKey] = charData.name
-      const skills = getSkillStrings(charData.skills)
+      const skills = getSkillStrings(charKey as CharacterKey, charData.skills)
       // Row 1561021 has one unnamed total. Label its damage breakdown for
       // both the calculator and saved Optimize targets in formula index order.
       // https://github.com/hiranaka99/zzz-optimizer/issues/278#issuecomment-7871199967
@@ -28,6 +29,13 @@ export function dumpChars(fileDir: string) {
           'Total (6 ticks and finisher)',
           'Single tick',
           'Finisher',
+        ]
+      // The game shows this row as skill 1181018 / 29 without a name
+      // (HakushinData c89ce79, character/1181.json). "Per throw" is our own
+      // label, read from the divisor.
+      if (charKey === 'Grace')
+        skills['special']['SpecialAttackObstructionRemovalCycle'].params = [
+          'Per throw',
         ]
 
       dumpFile(`${fileDir}/char_${charKey}_gen.json`, {
@@ -44,7 +52,7 @@ export function dumpChars(fileDir: string) {
   dumpFile(`${fileDir}/charNames_gen.json`, charNames)
 }
 
-function getSkillStrings(data: CharacterData['skills']) {
+function getSkillStrings(charKey: CharacterKey, data: CharacterData['skills']) {
   const skillExceptions = new Set([
     'StanceJougen',
     'StanceKagen',
@@ -72,29 +80,23 @@ function getSkillStrings(data: CharacterData['skills']) {
               {
                 name: ability.Name,
                 desc: processText(ability.Desc || ''),
-                // Copy param text by iterating again and finding the param details
+                // Hit labels, looked up by hit index. The row texts are on a
+                // separate entry with the same name. Join them by key, since
+                // Corin's Defensive Assist garbles the dash on the row entry.
                 params: skill.Description.filter(
                   (ability2) =>
-                    ability2.Name === ability.Name && !!ability2.Param
+                    !!ability2.Param &&
+                    nameToKey(ability2.Name) === nameToKey(ability.Name)
                 )
                   .filter(filterUnbuffedKits)
-                  .flatMap((ability2) => [
-                    ...new Set(
-                      ability2.Param!.map((param) =>
-                        processParamText(param.Name)
-                      )
-                    ),
-                  ]),
+                  .flatMap((ability2) => getHitRows(charKey, ability2))
+                  .map(({ label }) => `${label} `),
               },
             ]
           })
       ),
     ])
   )
-}
-
-function processParamText(text: string) {
-  return `${text.replace(/\s*(DMG Multiplier|Daze Multiplier)/, '').trim()} `
 }
 
 function getCoreStrings(data: CharacterData['cores']) {

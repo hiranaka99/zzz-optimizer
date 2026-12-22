@@ -43,53 +43,119 @@
           "AttributeInfliction": 0
         },
         {
-          "DamagePercentage": 0.382,
-          "DamagePercentageGrowth": 0.035,
-          "StunRatio": 0.362,
-          "StunRatioGrowth": 0.017,
-          "AttributeInfliction": 0
-        },
-        {
-          "DamagePercentage": 0.445,
-          "DamagePercentageGrowth": 0.041,
-          "StunRatio": 0.431,
-          "StunRatioGrowth": 0.02,
-          "AttributeInfliction": 0
-        },
-        {
-          "DamagePercentage": 0.6,
-          "DamagePercentageGrowth": 0.055,
-          "StunRatio": 0.59,
-          "StunRatioGrowth": 0.027,
-          "AttributeInfliction": 0
-        },
-        {
-          "DamagePercentage": 0.746,
-          "DamagePercentageGrowth": 0.068,
-          "StunRatio": 0.743,
-          "StunRatioGrowth": 0.034,
-          "AttributeInfliction": 0
-        },
-        {
-          "DamagePercentage": 0.344,
-          "DamagePercentageGrowth": 0.032,
-          "StunRatio": 0.305,
-          "StunRatioGrowth": 0.014,
-          "AttributeInfliction": 35.81
-        },
-        {
-          "DamagePercentage": 0.573,
-          "DamagePercentageGrowth": 0.053,
-          "StunRatio": 0.551,
-          "StunRatioGrowth": 0.026,
-          "AttributeInfliction": 55.01
-        },
-        {
-          "DamagePercentage": 0.833,
+          "DamagePercentage": 0.827,
           "DamagePercentageGrowth": 0.076,
-          "StunRatio": 0.826,
-          "StunRatioGrowth": 0.038,
-          "AttributeInfliction": 71.65
+          "StunRatio": 0.793,
+          "StunRatioGrowth": 0.037,
+          "AttributeInfliction": 0,
+          "parts": [
+            {
+              "DamagePercentage": 0.382,
+              "DamagePercentageGrowth": 0.035,
+              "StunRatio": 0.362,
+              "StunRatioGrowth": 0.017,
+              "AttributeInfliction": 0
+            },
+            {
+              "DamagePercentage": 0.445,
+              "DamagePercentageGrowth": 0.041,
+              "StunRatio": 0.431,
+              "StunRatioGrowth": 0.02,
+              "AttributeInfliction": 0
+            }
+          ]
+        },
+        {
+          "DamagePercentage": 1.346,
+          "DamagePercentageGrowth": 0.123,
+          "StunRatio": 1.333,
+          "StunRatioGrowth": 0.061,
+          "AttributeInfliction": 0,
+          "parts": [
+            {
+              "DamagePercentage": 0.6,
+              "DamagePercentageGrowth": 0.055,
+              "StunRatio": 0.59,
+              "StunRatioGrowth": 0.027,
+              "AttributeInfliction": 0
+            },
+            {
+              "DamagePercentage": 0.746,
+              "DamagePercentageGrowth": 0.068,
+              "StunRatio": 0.743,
+              "StunRatioGrowth": 0.034,
+              "AttributeInfliction": 0
+            }
+          ]
+        },
+        {
+          "DamagePercentage": 0.631,
+          "DamagePercentageGrowth": 0.059,
+          "StunRatio": 0.574,
+          "StunRatioGrowth": 0.027,
+          "AttributeInfliction": 35.81,
+          "parts": [
+            {
+              "DamagePercentage": 0.287,
+              "DamagePercentageGrowth": 0.027,
+              "StunRatio": 0.269,
+              "StunRatioGrowth": 0.013,
+              "AttributeInfliction": 0
+            },
+            {
+              "DamagePercentage": 0.344,
+              "DamagePercentageGrowth": 0.032,
+              "StunRatio": 0.305,
+              "StunRatioGrowth": 0.014,
+              "AttributeInfliction": 35.81
+            }
+          ]
+        },
+        {
+          "DamagePercentage": 0.955,
+          "DamagePercentageGrowth": 0.088,
+          "StunRatio": 0.913,
+          "StunRatioGrowth": 0.043,
+          "AttributeInfliction": 55.01,
+          "parts": [
+            {
+              "DamagePercentage": 0.382,
+              "DamagePercentageGrowth": 0.035,
+              "StunRatio": 0.362,
+              "StunRatioGrowth": 0.017,
+              "AttributeInfliction": 0
+            },
+            {
+              "DamagePercentage": 0.573,
+              "DamagePercentageGrowth": 0.053,
+              "StunRatio": 0.551,
+              "StunRatioGrowth": 0.026,
+              "AttributeInfliction": 55.01
+            }
+          ]
+        },
+        {
+          "DamagePercentage": 1.433,
+          "DamagePercentageGrowth": 0.131,
+          "StunRatio": 1.416,
+          "StunRatioGrowth": 0.065,
+          "AttributeInfliction": 71.65,
+          "parts": [
+            {
+              "DamagePercentage": 0.6,
+              "DamagePercentageGrowth": 0.055,
+              "StunRatio": 0.59,
+              "StunRatioGrowth": 0.027,
+              "AttributeInfliction": 0
+            },
+            {
+              "DamagePercentage": 0.833,
+              "DamagePercentageGrowth": 0.076,
+              "StunRatio": 0.826,
+              "StunRatioGrowth": 0.038,
+              "AttributeInfliction": 71.65
+            }
+          ]
         }
       ],
       "BasicAttackBlazingWindMistySlash": [
@@ -241,11 +307,27 @@
           "AttributeInfliction": 208.33
         },
         {
-          "DamagePercentage": 4.034,
-          "DamagePercentageGrowth": 0.367,
-          "StunRatio": 2.1,
-          "StunRatioGrowth": 0.096,
-          "AttributeInfliction": 210
+          "DamagePercentage": 5.701,
+          "DamagePercentageGrowth": 0.519,
+          "StunRatio": 4.809,
+          "StunRatioGrowth": 0.22,
+          "AttributeInfliction": 418.33,
+          "parts": [
+            {
+              "DamagePercentage": 1.667,
+              "DamagePercentageGrowth": 0.152,
+              "StunRatio": 2.709,
+              "StunRatioGrowth": 0.124,
+              "AttributeInfliction": 208.33
+            },
+            {
+              "DamagePercentage": 4.034,
+              "DamagePercentageGrowth": 0.367,
+              "StunRatio": 2.1,
+              "StunRatioGrowth": 0.096,
+              "AttributeInfliction": 210
+            }
+          ]
         }
       ]
     }

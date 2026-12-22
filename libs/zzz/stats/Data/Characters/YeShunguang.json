@@ -66,10 +66,10 @@
       ],
       "BasicAttackCloudstreamSwordWill": [
         {
-          "DamagePercentage": 1.167,
-          "DamagePercentageGrowth": 0.107,
-          "StunRatio": 0.367,
-          "StunRatioGrowth": 0.017,
+          "DamagePercentage": 0.166714285714,
+          "DamagePercentageGrowth": 0.0152857142857,
+          "StunRatio": 0.0524285714286,
+          "StunRatioGrowth": 0.00242857142857,
           "AttributeInfliction": 0
         }
       ],
@@ -206,6 +206,13 @@
         }
       ],
       "EXSpecialAttackEnlightenedMindSoaringLight": [
+        {
+          "DamagePercentage": 1.76333333333,
+          "DamagePercentageGrowth": 0.160333333333,
+          "StunRatio": 0.180333333333,
+          "StunRatioGrowth": 0.00833333333333,
+          "AttributeInfliction": 32.7766666667
+        },
         {
           "DamagePercentage": 10.58,
           "DamagePercentageGrowth": 0.962,

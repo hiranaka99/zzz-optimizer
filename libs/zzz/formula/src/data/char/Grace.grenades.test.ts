@@ -161,8 +161,10 @@ it('leaves the original grenade targets unchanged when the extras unlock', () =>
   const unlocked = grace({ skills: { special: 1 } })
   for (const [hit, multiplier] of [
     ['SpecialAttackObstructionRemoval_0', 0.421],
-    ['EXSpecialAttackSuperchargedObstructionRemoval_0', 1.669],
-    ['SpecialAttackObstructionRemovalCycle_0', 5.634],
+    // Both grenades: 1181006 * 2
+    ['EXSpecialAttackSuperchargedObstructionRemoval_0', 3.338],
+    // One of 29 throws: 1181018 / 29
+    ['SpecialAttackObstructionRemovalCycle_0', 5.634 / 29],
   ] as const) {
     const target = `${hit}:standardDmg`
     expect(unlocked.formula(key, target)).toBeCloseTo(

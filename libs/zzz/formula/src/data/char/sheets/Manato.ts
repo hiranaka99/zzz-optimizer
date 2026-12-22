@@ -4,6 +4,7 @@ import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Manato'
 import {
   allBoolConditionals,
   allNumConditionals,
+  namedEntries,
   own,
   ownBuff,
   percent,
@@ -11,10 +12,10 @@ import {
   registerBuff,
 } from '../../util'
 import {
-  dmgDazeAndAnomMerge,
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
+  partShare,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -37,10 +38,31 @@ const { assistFollowUpHitsEnemy } = allNumConditionals(
   dm.m6.stacks
 )
 
+const core_crit_dmg = consumingHp_consecutiveStrikes.ifOn(
+  percent(subscript(char.core, dm.core.crit_dmg_))
+)
 const core_basic_crit_dmg_ = ownBuff.combat.crit_dmg_.addWithDmgType(
   'basic',
-  consumingHp_consecutiveStrikes.ifOn(
-    percent(subscript(char.core, dm.core.crit_dmg_))
+  core_crit_dmg
+)
+const core_assistFollowUp_crit_dmg_ = ownBuff.combat.crit_dmg_.addWithDmgType(
+  'assistFollowUp',
+  core_crit_dmg
+)
+// The game limits it to the consecutive slashes, the second part of the row.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Norano_UniqueSkill.json#L251-L265
+const comboMaximum_crit_dmg_ = namedEntries(
+  'core_assistFollowUp_crit_dmg_',
+  ownBuff.combat.crit_dmg_.add(
+    prod(
+      core_crit_dmg,
+      partShare(
+        dm.assist.AssistFollowUpLoneShadowBreakingFang[1],
+        1,
+        'dmg',
+        'assist'
+      )
+    )
   )
 )
 
@@ -53,71 +75,18 @@ const sheet = register(
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
-    {
-      basic: {
-        BasicAttackBlazingWindSlash: {
-          '1': dmgDazeAndAnomMerge(
-            [
-              dm.basic.BasicAttackBlazingWindSlash[1],
-              dm.basic.BasicAttackBlazingWindSlash[2],
-            ],
-            'BasicAttackBlazingWindSlash_1',
-            { damageType1: 'basic' },
-            'atk',
-            'basic'
-          ),
-          '2': dmgDazeAndAnomMerge(
-            [
-              dm.basic.BasicAttackBlazingWindSlash[3],
-              dm.basic.BasicAttackBlazingWindSlash[4],
-            ],
-            'BasicAttackBlazingWindSlash_2',
-            { damageType1: 'basic' },
-            'atk',
-            'basic'
-          ),
-          '3': dmgDazeAndAnomMerge(
-            [
-              dm.basic.BasicAttackBlazingWindSlash[0],
-              dm.basic.BasicAttackBlazingWindSlash[5],
-            ],
-            'BasicAttackBlazingWindSlash_3',
-            { ...baseTag, damageType1: 'basic' },
-            'sheerForce',
-            'basic'
-          ),
-          '4': dmgDazeAndAnomMerge(
-            [
-              dm.basic.BasicAttackBlazingWindSlash[1],
-              dm.basic.BasicAttackBlazingWindSlash[6],
-            ],
-            'BasicAttackBlazingWindSlash_4',
-            { ...baseTag, damageType1: 'basic' },
-            'sheerForce',
-            'basic'
-          ),
-          '5': dmgDazeAndAnomMerge(
-            [
-              dm.basic.BasicAttackBlazingWindSlash[3],
-              dm.basic.BasicAttackBlazingWindSlash[7],
-            ],
-            'BasicAttackBlazingWindSlash_5',
-            { ...baseTag, damageType1: 'basic' },
-            'sheerForce',
-            'basic'
-          ),
-          '6': [],
-          '7': [],
-        },
-      },
-    },
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackBlazingWindSlash',
-      0,
-      { damageType1: 'basic' },
-      'atk'
+    // Without Scorchwind the hits are Physical. The Scorchwind rows count as Fire
+    // in full. They also contain a skill of the Physical rows (1441001, 1441002
+    // and 1441004), and it is not confirmed that Scorchwind turns that part to Fire.
+    ...[0, 1, 2].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackBlazingWindSlash',
+        hit,
+        { damageType1: 'basic' },
+        'atk'
+      )
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -166,6 +135,16 @@ const sheet = register(
       0,
       { damageType1: 'dash' },
       'atk'
+    ),
+    dmgDazeAndAnomOverride(
+      dm,
+      'assist',
+      'AssistFollowUpLoneShadowBreakingFang',
+      1,
+      { ...baseTag, damageType1: 'assistFollowUp' },
+      'sheerForce',
+      undefined,
+      ...comboMaximum_crit_dmg_
     )
   ),
 
@@ -179,12 +158,10 @@ const sheet = register(
   ),
   registerBuff(
     'core_assistFollowUp_crit_dmg_',
-    ownBuff.combat.crit_dmg_.addWithDmgType(
-      'assistFollowUp',
-      consumingHp_consecutiveStrikes.ifOn(
-        percent(subscript(char.core, dm.core.crit_dmg_))
-      )
-    )
+    core_assistFollowUp_crit_dmg_,
+    undefined,
+    false,
+    false
   ),
   registerBuff(
     'core_crit_',
