@@ -172,9 +172,7 @@ const sheet = register(
   ),
   registerBuff(
     'm2_crit_',
-    ownBuff.combat.crit_.add(
-      cmpGE(char.mindscape, 2, markedWithSilverStar.ifOn(dm.m2.crit_))
-    )
+    ownBuff.combat.crit_.add(cmpGE(char.mindscape, 2, dm.m2.crit_))
   ),
   // The game ignores Electric RES in `OnHitOther`, which only covers direct
   // hits (#378). SilverAnby is the internal name:
@@ -182,7 +180,11 @@ const sheet = register(
   registerBuff(
     'm4_electric_resIgn_',
     ownBuff.combat.direct_resIgn_.electric.add(
-      cmpGE(char.mindscape, 4, dm.m4.electric_resIgn_)
+      cmpGE(
+        char.mindscape,
+        4,
+        markedWithSilverStar.ifOn(dm.m4.electric_resIgn_)
+      )
     )
   )
 )

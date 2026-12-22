@@ -41,12 +41,8 @@ const sheet = createBaseSheet(key, dm, {
   ],
   m2: [
     {
-      type: 'conditional',
-      conditional: {
-        label: ch('coreCond'),
-        metadata: cond.markedWithSilverStar,
-        fields: [fieldForBuff(buff.m2_crit_)],
-      },
+      type: 'fields',
+      fields: [fieldForBuff(buff.m2_crit_)],
     },
   ],
   m4: [
