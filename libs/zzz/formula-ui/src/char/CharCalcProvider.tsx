@@ -16,7 +16,9 @@ import {
   FormulaTextCacheContext,
   FormulaTextContext,
   FullTagDisplayContext,
+  NestedStatsContext,
   SheetStructureContext,
+  StatSourceNameContext,
   TagDisplayContext,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CalcResult } from '@genshin-optimizer/pando/engine'
@@ -62,8 +64,9 @@ import {
 } from '@genshin-optimizer/zzz/formula'
 import type { ReactNode } from 'react'
 import { createContext, useContext, useMemo, useState } from 'react'
-import { FullTagDisplay, TagDisplay } from '../components'
+import { FullTagDisplay, StatSourceName, TagDisplay } from '../components'
 import { formulaText } from '../formulaText'
+import { nestedStats } from '../nestedStats'
 import { readTeamSheets } from '../teamSheets'
 
 const EMPTY_WENGINES: readonly WengineKey[] = []
@@ -313,7 +316,8 @@ function useFullTeammateMemberEntries(
   )
 }
 
-function ZzzSheetUiProviders({
+/** How ZZZ prints tags, formulas and their sources in the shared sheet UI. */
+export function ZzzSheetUiProviders({
   children,
   formulaTextCache,
 }: {
@@ -327,7 +331,11 @@ function ZzzSheetUiProviders({
           <FullTagDisplayContext.Provider
             value={FullTagDisplay as FullTagDisplayComponent}
           >
-            {children}
+            <StatSourceNameContext.Provider value={StatSourceName}>
+              <NestedStatsContext.Provider value={nestedStats}>
+                {children}
+              </NestedStatsContext.Provider>
+            </StatSourceNameContext.Provider>
           </FullTagDisplayContext.Provider>
         </TagDisplayContext.Provider>
       </FormulaTextContext.Provider>

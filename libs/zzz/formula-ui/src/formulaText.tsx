@@ -5,7 +5,10 @@ import {
 } from '@genshin-optimizer/common/util'
 import type { CalcMeta } from '@genshin-optimizer/game-opt/engine'
 import { isNamedMeta } from '@genshin-optimizer/game-opt/engine'
-import type { FormulaText } from '@genshin-optimizer/game-opt/sheet-ui'
+import type {
+  FormulaStat,
+  FormulaText,
+} from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CalcResult } from '@genshin-optimizer/pando/engine'
 import { statKeyTextMap } from '@genshin-optimizer/zzz/consts'
 import type { Tag } from '@genshin-optimizer/zzz/formula'
@@ -17,12 +20,14 @@ import {
   formulaValueString,
   isMultiplierQ,
 } from './formulaValueKind'
+import { isOpenableStat } from './nestedStats'
 import { enemyStatLabel, isHitDmgBaseQ, tagQualifierLabel } from './tagLabel'
 
 type Output = CalcMeta<Tag, never>
 
 /** The text of a formula, and which of its rows are factors of the damage formula */
 export type DamageFormulaText = FormulaText & {
+  stats: FormulaStat[]
   /**
    * The `deps` that are named factors with a breakdown. A formula that shows
    * this one by name, as a factor, lifts these into its own rows too, so the
@@ -61,10 +66,12 @@ function format(
     meta: { op, ops },
   } = data
   const usedTag = nameTag(data)
-  const displayVal = formulaValueString(val, formulaValueKind(usedTag))
+  const valueKind = formulaValueKind(usedTag)
+  const displayVal = formulaValueString(val, valueKind)
 
   const deps = new Set<FormulaText>()
   const factorRows = new Set<FormulaText>()
+  const stats = new Set<FormulaStat>()
   function getString(
     ops: CalcResult<number, Output>[],
     prec: number
@@ -73,6 +80,7 @@ function format(
       const text = format(op, cache, inHit)
       if (text.name) {
         deps.add(text)
+        if (text.stat) stats.add(text.stat)
         if (isFactorRow(op)) {
           factorRows.add(text)
           for (const row of text.factorRows) {
@@ -84,6 +92,7 @@ function format(
       }
       text.deps.forEach((dep) => deps.add(dep))
       text.factorRows.forEach((row) => factorRows.add(row))
+      text.stats.forEach((stat) => stats.add(stat))
       return text.prec >= prec ? (
         text.formula
       ) : (
@@ -185,7 +194,15 @@ function format(
     sheet,
     deps: [...deps],
     factorRows: [...factorRows],
+    stats: [...stats],
   }
+  const stat: FormulaStat = {
+    name,
+    tag: data.meta.tag!,
+    format: (value) => formulaValueString(value, valueKind),
+  }
+  if (usedTag && isOpenableStat(data.meta.tag!)) result.stat = stat
+  else if (isOpenableStunMult(data)) result.stats = [...stats, stat]
   cache.set(data, result)
   return result
 }
@@ -202,6 +219,19 @@ function isFactorRow(data: CalcResult<number, Output>): boolean {
   const { qt, q } = data.meta.tag!
   if (qt === 'dmg') return isMultiplierQ(q!)
   return qt === 'formula' && isHitDmgBaseQ(q!)
+}
+
+/**
+ * Whether `data` is a hit's Stun DMG Multiplier with more to it than the
+ * enemy's, which has a text of its own to open. Buffs can add to the multiplier.
+ * The calculator also leaves out the name of the enemy's once that has several
+ * sources, e.g. `1.500 + 0.350`.
+ */
+function isOpenableStunMult(data: CalcResult<number, Output>): boolean {
+  const { qt, q } = nameTag(data) ? data.meta.tag! : {}
+  const [first, ...others] = data.meta.ops
+  const isEnemyOnly = first && !others.length && nameTag(first)?.et === 'enemy'
+  return qt === 'dmg' && q === 'stunned_mult_' && !isEnemyOnly
 }
 
 function FormulaName({ tag }: { tag: Tag }) {

@@ -182,7 +182,7 @@ const sheet = register(
     owner: key,
     active: abloom.ifOn(1),
     shares: abloomShares,
-    bonuses: { resIgn_: m2AbloomResIgn },
+    bonuses: { resIgn_: { name: 'm2_resIgn_', value: m2AbloomResIgn } },
   }),
   listAbloomShares('core', abloomShares, (share) => abloom.ifOn(share)),
   registerBuff(

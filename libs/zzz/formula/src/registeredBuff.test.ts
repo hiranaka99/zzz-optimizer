@@ -1,0 +1,66 @@
+import type { AnyNode } from '@genshin-optimizer/pando/engine'
+import { allCharacterKeys, allWengineKeys } from '@genshin-optimizer/zzz/consts'
+import { data } from './data'
+import { loadFormulaSheets } from './data/runtime'
+import { coreSkillStats, isMember } from './data/util'
+import { registeredBuffName } from './registeredBuff'
+
+it('tells every listed buff from the others on its sheet', async () => {
+  await loadFormulaSheets(allCharacterKeys, allWengineKeys)
+  const buffs = data.filter(
+    ({ tag }) =>
+      tag.et === 'display' &&
+      // Inputs of a non-stacking buff have no sheet, and never reach a stat.
+      tag.sheet &&
+      // These are copies, to read all equipment at once.
+      tag.sheet !== 'wengine' &&
+      tag.sheet !== 'disc'
+  )
+  expect(buffs.length).toBeGreaterThan(900)
+  const mixedUp = buffs.flatMap(({ tag, value }) => {
+    const name = registeredBuffName({ tag, value: value as AnyNode })
+    return name === tag.name ? [] : [`${tag.sheet} ${tag.name}: ${name}`]
+  })
+  expect(mixedUp).toEqual([])
+})
+
+const unnamed = [
+  'Kafka anom_flat_dmg', // Part of her Polarity Disorder hits, not a buff
+  'Sunna guaranteedCrit', // Not a stat, so there is nothing to open
+]
+
+it('names every buff an Agent’s sheet applies, also one listed another way', async () => {
+  await loadFormulaSheets(allCharacterKeys, allWengineKeys)
+  const applied = data.filter(
+    ({ tag }) =>
+      (tag.sheet === 'anomaly' || isMember(tag.sheet!)) &&
+      tag.et !== 'display' &&
+      (tag.qt === 'combat' || tag.qt === 'dmg' || tag.qt === 'common') &&
+      tag.q !== 'count'
+  )
+  expect(applied.length).toBeGreaterThan(500)
+  const missing = applied
+    .filter(
+      ({ tag, value }) =>
+        // Everybody has this hit, see `sunnaCatsGaze.ts`.
+        tag.name !== 'catsGaze' &&
+        !registeredBuffName({ tag, value: value as AnyNode })
+    )
+    .map(({ tag }) => `${tag.sheet} ${tag.q}`)
+  expect([...new Set(missing)].sort()).toEqual(unnamed)
+})
+
+it('does not name what a sheet does not list', async () => {
+  await loadFormulaSheets(['Anby'], ['SteamOven'])
+  const names = data
+    .filter(
+      ({ tag }) =>
+        (tag.sheet === 'Anby' || tag.sheet === 'SteamOven') && tag.qt === 'base'
+    )
+    .map(({ tag, value }) =>
+      registeredBuffName({ tag, value: value as AnyNode })
+    )
+  expect(names.length).toBeGreaterThan(1)
+  // The Core Skill also gives base stats, which have a name of their own.
+  expect([...new Set(names)]).toEqual([undefined, coreSkillStats])
+})

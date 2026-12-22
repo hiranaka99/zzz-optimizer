@@ -6,6 +6,7 @@ import {
   ConditionalsDisplay,
   ConditionalValuesContext,
   DocumentDisplay,
+  FieldsDisplay,
   SetConditionalContext,
   SrcDstDisplayContext,
 } from '@genshin-optimizer/game-opt/sheet-ui'
@@ -45,6 +46,7 @@ import english from '../../../localization/assets/locales/en/char_Remielle.json'
 import sunnaLabels from '../../../localization/assets/locales/en/char_Sunna.json'
 import sheetLabels from '../../../localization/assets/locales/en/sheet.json'
 import { refFromJoinedRow } from '../catalogListing'
+import { addSourceNames, hitTag, openRenderedPanel } from '../formulaTestUtils'
 import {
   ResolvedOptTargetProvider,
   useCharCatalogRows,
@@ -1932,6 +1934,39 @@ it('keeps saved ordinary Luminize targets in sync with the sheet after a legacy 
       '0'
     )
 }, 20000)
+
+it('lists enabled custom bonus stats apart from the default stats', async () => {
+  const key = 'Anby'
+  addSourceNames()
+  await loadTeamSheets([key], [])
+  const { database, wrapper } = setup(key)
+  database.teams.setFrame0(key, {
+    bonusStats: [
+      { tag: { qt: 'base', q: 'crit_' }, value: 10, disabled: false },
+      { tag: { qt: 'combat', q: 'crit_' }, value: 20, disabled: true },
+      { tag: { qt: 'combat', q: 'crit_dmg_' }, value: 40, disabled: true },
+      {
+        tag: { qt: 'combat', q: 'dmg_', damageType1: 'basic' },
+        value: 25,
+        disabled: false,
+      },
+    ],
+  })
+  const fieldRef = hitTag(key, 'BasicAttackTurboVolt_0:standardDmg')
+  render(
+    <ThemeProvider theme={theme}>
+      <FieldsDisplay fields={[{ title: 'Hit', fieldRef }]} />
+    </ThemeProvider>,
+    { wrapper }
+  )
+  const { sources } = openRenderedPanel()
+  expect(sources('CRIT Rate 15.0%').sort()).toEqual([
+    'Base stat 5%',
+    'Custom bonus stats 10%',
+  ])
+  expect(sources('CRIT DMG 50%')).toEqual(['Base stat 50%'])
+  expect(sources(/ DMG Bonus 25/)).toEqual(['Custom bonus stats 25%'])
+})
 
 // #404. One hit used to add up every active Abloom source, so a team saved
 // before the split can still name it as its target.

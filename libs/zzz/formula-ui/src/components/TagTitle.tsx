@@ -13,7 +13,8 @@ import { useZzzCalcContext } from '../hooks/useZzzCalcContext'
 import { sheetRevision } from '../teamSheets'
 import { TagLabel } from './TagLabel'
 
-function isTagTitleElement(node: ReactNode): boolean {
+/** Whether a field's title is made from its tag, instead of written for it. */
+export function isTagTitleElement(node: ReactNode): boolean {
   return isValidElement(node) && node.type === TagTitle
 }
 

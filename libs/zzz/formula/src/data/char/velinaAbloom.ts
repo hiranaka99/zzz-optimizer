@@ -19,6 +19,7 @@ import {
   allListConditionals,
   customDerivedDmg,
   hitDmgMult,
+  namedEntries,
   own,
   ownBuff,
   percent,
@@ -93,7 +94,10 @@ export const velinaAbloom = [
     false,
     false
   ),
-  ownBuff.combat.buff_.name('windAbloomDmg').add(teaPartyAnomalyBonus),
+  ...namedEntries(
+    'ability_windswept_buff_',
+    ownBuff.combat.buff_.name('windAbloomDmg').add(teaPartyAnomalyBonus)
+  ),
   ...customDerivedDmg(
     'windAbloomDmg',
     cmpGT(multiplier, 0, dynTag(anomalyDamage('Velina', base), { src })),

@@ -20,6 +20,7 @@ import {
   allStatics,
   hitDmgMult,
   hitDmgPart,
+  namedEntries,
   own,
   ownBuff,
   percent,
@@ -124,7 +125,7 @@ export function registerWindsweptBoostedBuff(
 ): TagMapNodeEntries {
   const recipient = (isTeamBuff ? target : own).char.attribute
   return [
-    buff.add(ifWindsweptBoosted(bonus)),
+    ...namedEntries(name, buff.add(ifWindsweptBoosted(bonus))),
     ...registerBuff(
       name,
       buff.add(ifWindsweptBoosts(recipient, bonus)),

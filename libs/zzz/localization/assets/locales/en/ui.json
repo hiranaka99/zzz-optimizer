@@ -1,5 +1,31 @@
 {
   "formulaDetails": "Formula details",
+  "openDebugView": "Open debug view",
+  "compareBuilds": "Compare builds",
+  "notInBuild": "This build doesn’t have this value.",
+  "statSources": {
+    "none": "No sources",
+    "total": "Total",
+    "cap": "Cap",
+    "minimum": "Minimum",
+    "base": "Base stat",
+    "discStats": "Drive Disc stats",
+    "anomaly": "Attribute Anomaly",
+    "custom": "Custom bonus stats",
+    "mindscape": "Mindscape {{number}}",
+    "coreSkill": "Core Skill",
+    "enemySettings": "Enemy settings",
+    "default": "Default value",
+    "other": "Other source"
+  },
+  "statStages": {
+    "base": "Base {{stat}}",
+    "initial": "Initial {{stat}}",
+    "initialFlat": "Initial flat {{stat}}",
+    "combat": "Combat {{stat}}",
+    "combatFlat": "Combat flat {{stat}}",
+    "from": "From {{stat}}"
+  },
   "pageTitle": "Zenless Zone Zero Optimizer",
   "locked": "Locked",
   "liveImport": {

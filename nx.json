@@ -112,6 +112,7 @@
         "libs/common/react-util/tsconfig*.json",
         "libs/common/svgicons/tsconfig*.json",
         "libs/common/util/tsconfig*.json",
+        "libs/game-opt/engine/tsconfig*.json",
         "libs/game-opt/solver/tsconfig*.json",
         "libs/pando/engine/tsconfig*.json",
         "libs/zzz/assets/tsconfig*.json",

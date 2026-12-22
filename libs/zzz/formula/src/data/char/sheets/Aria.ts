@@ -5,6 +5,7 @@ import { corruptionExtension } from '../../common/vortexTiming'
 import {
   allBoolConditionals,
   allNumConditionals,
+  namedEntries,
   own,
   ownBuff,
   percent,
@@ -125,8 +126,11 @@ const sheet = register(
   ),
 
   // Buffs
-  ...skillTypes.flatMap((type) =>
-    ownBuff.combat.defIgn_.addWithSkillType(type, m2Ignore)
+  namedEntries(
+    'm2_defIgn_',
+    ...skillTypes.map((type) =>
+      ownBuff.combat.defIgn_.addWithSkillType(type, m2Ignore)
+    )
   ),
   ownBuff.combat.defIgn_.name('standardDmgInst').add(m2Ignore),
   registerBuff(

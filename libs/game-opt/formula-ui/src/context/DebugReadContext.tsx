@@ -32,7 +32,10 @@ export function useDebugReadContextValue(): DebugReadContextObj {
   return useMemo(() => ({ target, setTarget }), [target])
 }
 
-/** Open the debug modal for a read. tag defaults to local `TagContext`. */
+/**
+ * Open the debug modal for a read. tag defaults to local `TagContext`.
+ * Undefined where there is no debug modal to open.
+ */
 export function useSetDebugTarget():
   | ((read: BaseRead, tag?: Tag) => void)
   | undefined {
@@ -44,5 +47,5 @@ export function useSetDebugTarget():
     },
     [setTarget, contextTag]
   )
-  return shouldShowDevComponents ? setDebugTarget : undefined
+  return shouldShowDevComponents && setTarget ? setDebugTarget : undefined
 }

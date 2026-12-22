@@ -13,6 +13,7 @@ import {
   allListConditionals,
   customDmg,
   listingItem,
+  namedEntries,
   own,
   ownBuff,
   percent,
@@ -95,10 +96,16 @@ export const sweepingBuffs = [
     false,
     false
   ),
-  ownBuff.combat.dazeInc_.name('SweepingCyclone_0').add(daze),
-  ownBuff.combat.anomBuildup_.name('SweepingCyclone_0').add(buildup),
-  ownBuff.combat.dazeInc_.name(name).add(cmpGT(ordinaryTint, 0, daze)),
-  ownBuff.combat.anomBuildup_.name(name).add(cmpGT(ordinaryTint, 0, buildup)),
+  ...namedEntries(
+    'ability_sweeping_dazeInc_',
+    ownBuff.combat.dazeInc_.name('SweepingCyclone_0').add(daze),
+    ownBuff.combat.dazeInc_.name(name).add(cmpGT(ordinaryTint, 0, daze))
+  ),
+  ...namedEntries(
+    'ability_sweeping_anomBuildup_',
+    ownBuff.combat.anomBuildup_.name('SweepingCyclone_0').add(buildup),
+    ownBuff.combat.anomBuildup_.name(name).add(cmpGT(ordinaryTint, 0, buildup))
+  ),
 ]
 
 // An ordinary Tint hit deals row 1561020 × 0.2, as the game's single-hit

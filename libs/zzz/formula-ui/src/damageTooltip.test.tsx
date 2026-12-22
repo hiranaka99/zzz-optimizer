@@ -1,24 +1,17 @@
 import type { FormulaText } from '@genshin-optimizer/game-opt/sheet-ui'
 import { constant, read, sum, tag } from '@genshin-optimizer/pando/engine'
-import type { CharacterKey, WengineKey } from '@genshin-optimizer/zzz/consts'
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import type { TagMapNodeEntries } from '@genshin-optimizer/zzz/formula'
 import {
-  charTagMapNodeEntries,
   conditionalEntries,
   enemy,
   enemyDebuff,
-  formulaCatalog,
   isGenericDmgInstName,
   loadFormulaSheets,
   own,
   ownBuff,
-  teamData,
   wengineTagMapNodeEntries,
-  withMember,
-  zzzCalculatorWithEntries,
 } from '@genshin-optimizer/zzz/formula'
-import { render } from '@testing-library/react'
-import type { ReactNode } from 'react'
 import { beforeAll, describe, expect, it } from 'vitest'
 import {
   groupJoinedRows,
@@ -26,6 +19,7 @@ import {
   refFromJoinedRow,
 } from './catalogListing'
 import { formulaText } from './formulaText'
+import { calc, hitTag, type Setup, text } from './formulaTestUtils'
 
 beforeAll(async () => {
   await loadFormulaSheets(
@@ -49,80 +43,11 @@ beforeAll(async () => {
   )
 })
 
-type Setup = {
-  mindscape?: number
-  /** Look up the hit on another sheet: the W-Engine’s or a teammate’s. */
-  sheet?: WengineKey | CharacterKey
-  /** Extra entries for the character, e.g. buffs or a W-Engine */
-  member?: TagMapNodeEntries
-  /** Extra entries for the team or the enemy */
-  team?: TagMapNodeEntries
-  /** The character's own conditionals */
-  conds?: Record<string, number>
-  /** The level of every skill but the Core Skill, 12 by default */
-  skillLevel?: number
-  /** Teammates, at Mindscape 0 and the same levels */
-  squad?: CharacterKey[]
-}
-
-// A Lv60 character, skills 12, against a Lv60 enemy with 953 DEF that is not
-// Stunned, does not resist, and takes no more or less DMG than usual
-function calc(
-  key: CharacterKey,
-  {
-    member = [],
-    team = [],
-    conds = {},
-    mindscape = 0,
-    skillLevel = 12,
-    squad = [],
-  }: Setup
-) {
-  const character = (key: CharacterKey, mindscape: number) =>
-    charTagMapNodeEntries({
-      key,
-      level: 60,
-      promotion: 5,
-      mindscape,
-      potential: 0,
-      basic: skillLevel,
-      dodge: skillLevel,
-      special: skillLevel,
-      assist: skillLevel,
-      chain: skillLevel,
-      core: 6,
-    })
-  const data: TagMapNodeEntries = [
-    ...teamData([key, ...squad]),
-    ...withMember(key, ...character(key, mindscape), ...member),
-    ...squad.flatMap((teammate) =>
-      withMember(teammate, ...character(teammate, 0))
-    ),
-    ...Object.entries(conds).map(([name, value]) =>
-      conditionalEntries(key, key, null)(name, value)
-    ),
-    own.common.critMode.add('avg'),
-    enemy.common.def.add(953),
-    enemyDebuff.common.stun_.add(1.5),
-    enemyDebuff.common.unstun_.add(1),
-    ...team,
-  ]
-  return zzzCalculatorWithEntries(data).withTag({ src: key, dst: key })
-}
-
-/** Rendered text, with the spacing left by (empty in jsdom) stat icons collapsed. */
-function text(node: ReactNode) {
-  const content = render(<>{node}</>).container.textContent ?? ''
-  return content.replace(/\s+/g, ' ').replace(/\( /g, '(').trim()
-}
-
 /** The tooltip of a hit, as the tooltip shows it: a headline, then one row per factor. */
 function tooltip(key: CharacterKey, name: string, setup: Setup = {}) {
-  const [hit, dim] = name.split(':')
-  const dims = formulaCatalog[setup.sheet ?? key]?.[hit]?.dims
-  const tag = dims?.[dim ?? Object.keys(dims)[0]]
-  if (!tag) throw new Error(`no hit ${key} ${name}`)
-  const result = calc(key, setup).compute(read(tag, undefined))
+  const result = calc(key, setup).compute(
+    read(hitTag(setup.sheet ?? key, name), undefined)
+  )
   const fText: FormulaText = formulaText(result as never)
   return {
     value: result.val,

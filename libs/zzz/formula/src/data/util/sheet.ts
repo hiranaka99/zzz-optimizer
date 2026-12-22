@@ -1,6 +1,7 @@
 import { tag } from '@genshin-optimizer/game-opt/engine'
-import type { NumNode, StrNode } from '@genshin-optimizer/pando/engine'
+import type { AnyNode, NumNode, StrNode } from '@genshin-optimizer/pando/engine'
 import type { PandoStatKey } from '@genshin-optimizer/zzz/consts'
+import { isHitDmgQ } from '../../formulaMeta'
 import type { Read, Tag } from '.'
 import {
   ownBuff,
@@ -9,7 +10,6 @@ import {
   type TagMapNodeEntry,
   teamBuff,
 } from '.'
-import { isHitDmgQ } from '../../formulaMeta'
 import type { Attribute, Sheet } from './listing'
 
 export type FormulaArg = {
@@ -96,6 +96,47 @@ export function registerBuff(
       ...(includeOriginalEntry ? [entry] : []),
     ]
   })
+}
+
+/** `namedEntries` name of the stats that Core Skill levels give every Agent */
+export const coreSkillStats = 'coreSkillStats'
+
+/** The entries that `namedEntries` was given, by their value */
+const named = new WeakMap<AnyNode, { tag: Tag; name: string }[]>()
+
+/**
+ * Tells the damage tooltip which buff these entries are. Only needed if the buff
+ * is listed another way than it applies, e.g. listed once with
+ * `includeOriginalEntry` off, and applied per damage type or to certain hits.
+ * It changes no value.
+ * @param name Name the buff has in `registerBuff`. One that isn't listed is
+ * named after its place, e.g. `core_...`
+ * @param entries The entries to pass to `register`, which are returned as is
+ */
+export function namedEntries(
+  name: string,
+  ...entries: (TagMapNodeEntry | TagMapNodeEntries)[]
+): TagMapNodeEntries {
+  return entries.flat().map((entry) => {
+    const value = entry.value as AnyNode
+    named.set(value, [...(named.get(value) ?? []), { tag: entry.tag, name }])
+    return entry
+  })
+}
+
+/** The name that `namedEntries` gave to an entry that is now on a sheet. */
+export function givenName(tag: Tag, value: AnyNode): string | undefined {
+  // The hit that an entry is for can be added to it after it was named.
+  return named
+    .get(value)
+    ?.find((entry) => isSameTag(entry.tag, tag, ['sheet', 'name']))?.name
+}
+
+/** Whether two tags are the same, apart from the `ignored` categories. */
+export function isSameTag(a: Tag, b: Tag, ignored: readonly string[]) {
+  return Object.keys({ ...a, ...b }).every(
+    (key) => ignored.includes(key) || a[key] === b[key]
+  )
 }
 
 /**

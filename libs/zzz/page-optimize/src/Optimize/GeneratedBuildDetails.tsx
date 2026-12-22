@@ -1,11 +1,13 @@
 import { getUnitStr, valueString } from '@genshin-optimizer/common/util'
 import type { Calculator } from '@genshin-optimizer/game-opt/engine'
+import type { CompareBuild } from '@genshin-optimizer/game-opt/sheet-ui'
 import { CompareCalcContext } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { GeneratedBuild } from '@genshin-optimizer/zzz/db'
 import {
   BuildCalcProvider,
   CharStatsDisplay,
   dimReadForDisplay,
+  listsFormula,
   TagTitle,
   useResolvedOptTarget,
   useZzzCalcContext,
@@ -14,7 +16,7 @@ import { EquipGrid } from '@genshin-optimizer/zzz/ui/character'
 import ExpandLessIcon from '@mui/icons-material/ExpandLess'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import { Box, Button, Stack, Typography } from '@mui/material'
-import { memo, startTransition, useId, useState } from 'react'
+import { memo, startTransition, useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 export const GeneratedBuildDetails = memo(function GeneratedBuildDetails({
@@ -27,6 +29,18 @@ export const GeneratedBuildDetails = memo(function GeneratedBuildDetails({
   const { t } = useTranslation('page_optimize')
   const equipped = useZzzCalcContext()
   const [showSheet, setShowSheet] = useState(false)
+  const compare = useMemo(
+    (): CompareBuild | null =>
+      equipped
+        ? {
+            calc: equipped as Calculator,
+            name: t('currentlyEquippedBuild'),
+            currentName: t('buildNumber', { number }),
+            has: (tag) => listsFormula(equipped, tag),
+          }
+        : null,
+    [equipped, number, t]
+  )
   return (
     <BuildCalcProvider discIds={build.discIds} wengineId={build.wengineId}>
       <Stack spacing={1} sx={{ overflowWrap: 'anywhere' }}>
@@ -42,7 +56,7 @@ export const GeneratedBuildDetails = memo(function GeneratedBuildDetails({
           {t('fullCalculationSheet')}
         </Button>
         {showSheet && (
-          <CompareCalcContext.Provider value={equipped as Calculator}>
+          <CompareCalcContext.Provider value={compare}>
             <CharStatsDisplay />
           </CompareCalcContext.Provider>
         )}

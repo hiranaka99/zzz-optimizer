@@ -8,25 +8,17 @@ import {
   type Unit,
   valueString,
 } from '@genshin-optimizer/common/util'
-import type { CalcMeta, Read, Tag } from '@genshin-optimizer/game-opt/engine'
+import type { Read, Tag } from '@genshin-optimizer/game-opt/engine'
 import {
   CalcContext,
   TagContext,
   useSetDebugTarget,
 } from '@genshin-optimizer/game-opt/formula-ui'
-import type { BaseRead, CalcResult } from '@genshin-optimizer/pando/engine'
+import type { BaseRead } from '@genshin-optimizer/pando/engine'
 import { read } from '@genshin-optimizer/pando/engine'
 import HelpIcon from '@mui/icons-material/Help'
 import type { ListProps, PaletteColor, SxProps, Theme } from '@mui/material'
-import {
-  Box,
-  Divider,
-  List,
-  ListItem,
-  Stack,
-  styled,
-  Typography,
-} from '@mui/material'
+import { Box, List, ListItem, styled, Typography } from '@mui/material'
 import type { ElementType, ReactNode } from 'react'
 import {
   isValidElement,
@@ -34,14 +26,12 @@ import {
   useContext,
   useId,
   useMemo,
+  useRef,
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   CompareCalcContext,
-  FormulaTextCacheContext,
-  FormulaTextContext,
-  FullTagDisplayContext,
   TagRowIdContext,
   TagRowSxContext,
   TagTitleColorContext,
@@ -49,6 +39,8 @@ import {
 } from '../context'
 import type { Field, MultiTagField, TagField, TextField } from '../types'
 import { isMultiTagField } from '../types'
+import { FormulaDetails, type FormulaResult } from './FormulaDetails'
+import { FormulaPanel } from './FormulaPanel'
 
 const fieldRow = {
   width: '100%',
@@ -153,7 +145,7 @@ function useCompareCalcValue(
   fieldRead: Read | BaseRead,
   contextTag: Tag
 ): number | undefined {
-  const compareCalc = useContext(CompareCalcContext)
+  const compareCalc = useContext(CompareCalcContext)?.calc
   return useMemo(() => {
     if (!compareCalc) return undefined
     return compareCalc.withTag(contextTag).compute(fieldRead).val
@@ -243,7 +235,7 @@ export function MultiTagFieldDisplay({
   valueAdjust?: (tag: Tag, value: number) => number
 }) {
   const calc = useContext(CalcContext)
-  const compareCalc = useContext(CompareCalcContext)
+  const compareCalc = useContext(CompareCalcContext)?.calc
   const contextTag = useContext(TagContext)
   const getRowId = useContext(TagRowIdContext)
   const getTagRowSx = useContext(TagRowSxContext)
@@ -479,8 +471,7 @@ const helpStyle = {
   background: 'none',
   cursor: 'help',
 } as const
-
-type FormulaResult = CalcResult<number, CalcMeta<Tag, string>>
+const noPointer = { pointerEvents: 'none' } as const
 
 const FormulaHelpIcon = memo(function FormulaHelpIcon({
   computed,
@@ -491,72 +482,73 @@ const FormulaHelpIcon = memo(function FormulaHelpIcon({
 }) {
   const setDebugTarget = useSetDebugTarget()
   const { t } = useTranslation('ui')
-  const [open, setOpen] = useState(false)
+  const [hint, setHint] = useState(false)
+  // Undefined until opened, so that idle icons don't each carry a dialog.
+  const [panel, setPanel] = useState<'open' | 'closing'>()
+  const panelRef = useRef<HTMLDivElement>(null)
+  const isTouch = useRef(false)
   const id = useId()
   if (!computed.meta.tag) return null
-  const icon = <HelpIcon fontSize="inherit" />
+  // The tooltip remounts the icon. Browsers drop a click whose target went away
+  // while it was pressed, so the button takes the pointer instead.
+  const icon = <HelpIcon fontSize="inherit" style={noPointer} />
   // Keep the focus target mounted while the tooltip and formula are lazy.
   return (
-    <button
-      type="button"
-      style={helpStyle}
-      aria-label={t('formulaDetails')}
-      aria-describedby={open ? id : undefined}
-      onFocus={() => setOpen(true)}
-      onBlur={() => setOpen(false)}
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
-      onClick={() =>
-        setDebugTarget ? setDebugTarget(fieldRead) : setOpen(true)
-      }
-    >
-      {open ? (
-        <BootstrapTooltip
-          id={id}
-          open
-          onClose={() => setOpen(false)}
-          title={<FormulaDetails computed={computed} />}
-        >
-          {icon}
-        </BootstrapTooltip>
-      ) : (
-        icon
+    <>
+      <button
+        type="button"
+        style={helpStyle}
+        aria-label={t('formulaDetails')}
+        aria-haspopup="dialog"
+        aria-describedby={hint ? id : undefined}
+        onFocus={(e) => {
+          // The panel hands focus back when it closes. Don't answer with the tooltip.
+          if (!panelRef.current?.contains(e.relatedTarget)) setHint(true)
+        }}
+        onBlur={() => setHint(false)}
+        onPointerEnter={(e) => {
+          isTouch.current = e.pointerType === 'touch'
+        }}
+        onMouseEnter={() => {
+          // A tap sends this too, but it opens the panel instead.
+          if (!isTouch.current) setHint(true)
+        }}
+        onMouseLeave={() => setHint(false)}
+        onClick={(e) => {
+          // Safari doesn't focus a clicked button, and the panel returns focus
+          // to whatever had it.
+          e.currentTarget.focus()
+          setHint(false)
+          setPanel('open')
+        }}
+      >
+        {hint ? (
+          <BootstrapTooltip
+            id={id}
+            open
+            onClose={() => setHint(false)}
+            title={<FormulaDetails computed={computed} />}
+          >
+            {icon}
+          </BootstrapTooltip>
+        ) : (
+          icon
+        )}
+      </button>
+      {panel && (
+        <FormulaPanel
+          ref={panelRef}
+          open={panel === 'open'}
+          onClose={() => setPanel('closing')}
+          onExited={() => setPanel(undefined)}
+          onDebug={setDebugTarget && (() => setDebugTarget(fieldRead))}
+          computed={computed}
+          fieldRead={fieldRead}
+        />
       )}
-    </button>
+    </>
   )
 })
-
-function FormulaDetails({ computed }: { computed: FormulaResult }) {
-  const FullTagDisplay = useContext(FullTagDisplayContext)
-  const formulaText = useContext(FormulaTextContext)
-  const formulaTextCache = useContext(FormulaTextCacheContext)
-  const tag = computed.meta.tag!
-  const name = tag['name'] || tag['q'] || ''
-  const valDisplay = valueString(computed.val, getUnitStr(name))
-  const fText = useMemo(
-    () => formulaText(computed as any, formulaTextCache),
-    [computed, formulaText, formulaTextCache]
-  )
-  return (
-    <Typography component="div">
-      <Box sx={{ display: 'flex', gap: 1 }}>
-        <FullTagDisplay tag={tag} />
-        <span>{valDisplay}</span>
-      </Box>
-      <Divider />
-      <Box>{fText.formula}</Box>
-      <Stack spacing={1} sx={{ pl: 1, pt: 1 }}>
-        {fText.deps.map((dep, i) => (
-          <Box key={i}>
-            <Box>{dep.name}</Box>
-            <Divider />
-            <Box> {dep.formula}</Box>
-          </Box>
-        ))}
-      </Stack>
-    </Typography>
-  )
-}
 
 export interface FieldDisplayListProps extends ListProps {
   bgt?: CardBackgroundColor

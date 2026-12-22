@@ -11,6 +11,7 @@ import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Promeia'
 import {
   allBoolConditionals,
   enemyDebuff,
+  namedEntries,
   own,
   ownBuff,
   percent,
@@ -219,8 +220,11 @@ const sheet = register(
     undefined,
     false
   ),
-  ...(['anomaly', 'disorder'] as const).flatMap((type) =>
-    ownBuff.combat.resIgn_.addWithDmgType(type, m6_resIgn_)
+  namedEntries(
+    'm6_resIgn_',
+    ...(['anomaly', 'disorder'] as const).map((type) =>
+      ownBuff.combat.resIgn_.addWithDmgType(type, m6_resIgn_)
+    )
   )
 )
 export default sheet

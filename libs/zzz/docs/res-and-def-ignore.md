@@ -39,10 +39,13 @@ teamBuff.combat.direct_defIgn_.add(…)
 ownBuff.combat.direct_defIgn_.addWithDmgType('exSpecial', …)
 ```
 
-An ignore limited to one Abloom source, such as Vivian's M2, doesn't go in a buff. Put it in that source's `bonuses`, and use `listAbloom` to show it on the Agent's sheet (both in `libs/zzz/formula/src/data/char/abloomSource.ts`):
+An ignore limited to one Abloom source, such as Vivian's M2, doesn't go in a buff. Put it in that source's `bonuses`, and use `listAbloom` with the same name to show it on the Agent's sheet (both in `libs/zzz/formula/src/data/char/abloomSource.ts`):
 
 ```ts
-abloomSource({ …, bonuses: { resIgn_: m2AbloomResIgn } }),
+abloomSource({
+  …,
+  bonuses: { resIgn_: { name: 'm2_resIgn_', value: m2AbloomResIgn } },
+}),
 listAbloom('m2_resIgn_', 'resIgn_', …),
 ```
 

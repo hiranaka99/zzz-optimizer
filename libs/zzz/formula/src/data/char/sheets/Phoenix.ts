@@ -58,7 +58,10 @@ const abloomCritDmg = percent(0.4)
 // of Phoenix's kit, so it isn't modelled.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Pheony_BlockManager.json#L542-L621
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/TextMap/TextMap_ENTemplateTb.json#L87836-L87838
-const abloomDefIgn = cmpGE(char.mindscape, 6, percent(dm.m6.abloom_defIgn_))
+const abloomDefIgn = {
+  name: 'm6_abloom_defIgn_',
+  value: cmpGE(char.mindscape, 6, percent(dm.m6.abloom_defIgn_)),
+}
 
 const sheet = register(
   key,
@@ -74,7 +77,13 @@ const sheet = register(
     owner: key,
     active: basicAbloom.ifOn(1),
     multiplier: basicAbloomMult,
-    bonuses: { anom_crit_dmg_: abloomCritDmg, defIgn_: abloomDefIgn },
+    bonuses: {
+      anom_crit_dmg_: {
+        name: 'basic_abloom_anom_crit_dmg_',
+        value: abloomCritDmg,
+      },
+      defIgn_: abloomDefIgn,
+    },
   }),
   listAbloom(
     'basic_abloom_anom_mv_mult_',
@@ -91,7 +100,13 @@ const sheet = register(
     owner: key,
     active: ultAbloom.ifOn(1),
     multiplier: ultAbloomMult,
-    bonuses: { anom_crit_dmg_: abloomCritDmg, defIgn_: abloomDefIgn },
+    bonuses: {
+      anom_crit_dmg_: {
+        name: 'ult_abloom_anom_crit_dmg_',
+        value: abloomCritDmg,
+      },
+      defIgn_: abloomDefIgn,
+    },
   }),
   listAbloom(
     'ult_abloom_anom_mv_mult_',
@@ -181,6 +196,6 @@ const sheet = register(
     'm6_resIgn_',
     ownBuff.combat.resIgn_.add(cmpGE(char.mindscape, 6, percent(dm.m6.resIgn_)))
   ),
-  listAbloom('m6_abloom_defIgn_', 'defIgn_', abloomDefIgn)
+  listAbloom(abloomDefIgn.name, 'defIgn_', abloomDefIgn.value)
 )
 export default sheet

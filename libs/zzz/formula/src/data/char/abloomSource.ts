@@ -20,6 +20,7 @@ import { anomalyDamage } from '../common/dmg'
 import {
   hitDmgMult,
   type Member,
+  namedEntries,
   own,
   reader,
   registerBuff,
@@ -32,6 +33,12 @@ import { anomalyMultipliers } from './util'
 
 type AbloomShares = Partial<Record<AttributeAnomalyKey, NumNode>>
 
+type AbloomBonus = {
+  /** The name `listAbloom` shows it under, for the damage tooltip */
+  name: string
+  value: NumNode
+}
+
 export type AbloomSource = {
   /** Unique name the hit is listed and saved under, e.g. `basicAbloomDmg` */
   name: string
@@ -40,10 +47,10 @@ export type AbloomSource = {
   /** Above 0 while the trigger is active: its setting and any Mindscape */
   active: NumNode
   /**
-   * Bonuses of this hit alone, by combat stat, e.g. `{ defIgn_: percent(0.2) }`.
-   * Bonuses that cover all Abloom belong in ordinary buffs instead
+   * Bonuses of this hit alone, by combat stat. Bonuses that cover all Abloom
+   * belong in ordinary buffs instead
    */
-  bonuses?: Partial<Record<Stat, NumNode>>
+  bonuses?: Partial<Record<Stat, AbloomBonus>>
 } & (
   | {
       /** Replaces the Anomaly's own multiplier, whatever the attribute */
@@ -141,8 +148,11 @@ export function abloomSource(source: AbloomSource): TagMapNodeEntries {
     hit.add(
       cmpGT(active, 0, dynTag(damage, { attribute: own.char.attribute }))
     ),
-    ...Object.entries(bonuses).map(([stat, bonus]) =>
-      squadBuff.combat[stat as Stat].name(name).add(ofOwner(bonus))
+    ...Object.entries(bonuses).flatMap(([stat, bonus]) =>
+      namedEntries(
+        bonus.name,
+        squadBuff.combat[stat as Stat].name(name).add(ofOwner(bonus.value))
+      )
     ),
   ]
 }
