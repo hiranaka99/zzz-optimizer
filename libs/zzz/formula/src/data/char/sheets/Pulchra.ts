@@ -25,9 +25,9 @@ const { hunters_gait, binding_trap } = allBoolConditionals(key)
 
 // Only the Additional Ability applies Binding Trap, so M1 and M6 need its squad
 // too. Pulchra counts once herself, as a Sons of Calydon member.
-// HakushinData c89ce79, character/1351.json:1392,1411,1441, and:
+// HakushinData c89ce79, character/1351.json:11,1392,1411,1441, and:
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/PulchraAbility/Pulchra_MathSkill.json#L15-L216
-const bindingTrap = (value: number) =>
+const ifBindingTrap = (value: number) =>
   cmpGE(
     sum(
       team.common.count.withSpecialty('attack'),
@@ -86,12 +86,14 @@ const sheet = register(
     'ability_aftershock_dmg_',
     teamBuff.combat.dmg_.addWithDmgType(
       'aftershock',
-      cmpLT(char.mindscape, 6, bindingTrap(dm.ability.aftershock_dmg_))
+      cmpLT(char.mindscape, 6, ifBindingTrap(dm.ability.aftershock_dmg_))
     )
   ),
   registerBuff(
     'm1_crit_',
-    ownBuff.combat.crit_.add(cmpGE(char.mindscape, 1, bindingTrap(dm.m1.crit_)))
+    ownBuff.combat.crit_.add(
+      cmpGE(char.mindscape, 1, ifBindingTrap(dm.m1.crit_))
+    )
   ),
   registerBuff(
     'm2_atk_',
@@ -102,10 +104,13 @@ const sheet = register(
   registerBuff('m6_special_dmg_', m6_special_dmg_, undefined, undefined, false),
   registerBuff(
     'm6_common_dmg_',
-    // Part of the Binding Trap debuff, in place of the Aftershock DMG Bonus:
+    // Part of the Binding Trap debuff, which "now also applies to all damage
+    // types". Unresolved (#466): the game data only adds it to direct hits, with
+    // OnBeingHit, so whether it applies to Anomaly and Disorder DMG is unknown.
+    // HakushinData c89ce79, character/1351.json:1441, and:
     // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/PulchraAbility/Pulchra_MathSkill.json#L171-L191
     teamBuff.combat.common_dmg_.add(
-      cmpGE(char.mindscape, 6, bindingTrap(dm.ability.aftershock_dmg_))
+      cmpGE(char.mindscape, 6, ifBindingTrap(dm.ability.aftershock_dmg_))
     )
   )
 )
