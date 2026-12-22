@@ -16,6 +16,7 @@ import {
   FormulaTextCacheContext,
   FormulaTextContext,
   FullTagDisplayContext,
+  NestedStatsContext,
   SheetStructureContext,
   StatSourceNameContext,
   TagDisplayContext,
@@ -65,6 +66,7 @@ import type { ReactNode } from 'react'
 import { createContext, useContext, useMemo, useState } from 'react'
 import { FullTagDisplay, StatSourceName, TagDisplay } from '../components'
 import { formulaText } from '../formulaText'
+import { nestedStats } from '../nestedStats'
 import { readTeamSheets } from '../teamSheets'
 
 const EMPTY_WENGINES: readonly WengineKey[] = []
@@ -330,7 +332,9 @@ export function ZzzSheetUiProviders({
             value={FullTagDisplay as FullTagDisplayComponent}
           >
             <StatSourceNameContext.Provider value={StatSourceName}>
-              {children}
+              <NestedStatsContext.Provider value={nestedStats}>
+                {children}
+              </NestedStatsContext.Provider>
             </StatSourceNameContext.Provider>
           </FullTagDisplayContext.Provider>
         </TagDisplayContext.Provider>

@@ -1,5 +1,15 @@
-import type { Trace } from '@genshin-optimizer/game-opt/engine'
-import { statBreakdown } from '@genshin-optimizer/game-opt/engine'
+import type {
+  StatParts,
+  Tag,
+  Trace,
+  TraceSource,
+  TraceStat,
+} from '@genshin-optimizer/game-opt/engine'
+import {
+  statBreakdown,
+  statParts,
+  statsIn,
+} from '@genshin-optimizer/game-opt/engine'
 import { CalcContext } from '@genshin-optimizer/game-opt/formula-ui'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import type { Theme } from '@mui/material'
@@ -7,7 +17,8 @@ import { Box, ButtonBase } from '@mui/material'
 import type { ReactNode } from 'react'
 import { useContext, useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StatSourceNameContext } from '../context'
+import type { NestedStats, StatLabel } from '../context'
+import { NestedStatsContext, StatSourceNameContext } from '../context'
 import type { FormulaStat } from '../types'
 
 const rowStyle = {
@@ -27,9 +38,9 @@ const rowStyle = {
 const contentStyle = {
   listStyle: 'none',
   m: 0,
-  ml: 1.5,
+  ml: { xs: 1, sm: 1.5 },
   mb: 1,
-  pl: 1.5,
+  pl: { xs: 1, sm: 1.5 },
   borderLeft: (theme: Theme) => `1px solid ${theme.palette.divider}`,
 }
 const lineStyle = {
@@ -38,14 +49,16 @@ const lineStyle = {
   gap: 2,
   py: 0.25,
 }
-const valueStyle = { flexShrink: 0 }
+const valueStyle = { flexShrink: 0, ml: 'auto' }
 const summaryStyle = { ...lineStyle, opacity: 0.7 }
 
 /** A row for each stat, which opens into what the stat is made of. */
 export function StatRows({ stats }: { stats: readonly FormulaStat[] }) {
   return stats.map((stat) => (
     <ExpandableRow key={JSON.stringify(stat.tag)} label={stat.name}>
-      <StatSources stat={stat} />
+      <TracedStat tag={stat.tag}>
+        {(trace) => <StatSources trace={trace} format={stat.format} />}
+      </TracedStat>
     </ExpandableRow>
   ))
 }
@@ -56,9 +69,12 @@ export function StatRows({ stats }: { stats: readonly FormulaStat[] }) {
  */
 export function ExpandableRow({
   label,
+  value,
   children,
 }: {
   label: ReactNode
+  /** Lines up with the values of the lines around the row. */
+  value?: string
   children: ReactNode
 }) {
   const [open, setOpen] = useState(false)
@@ -76,6 +92,14 @@ export function ExpandableRow({
           sx={{ transform: open ? undefined : 'rotate(-90deg)' }}
         />
         <span>{label}</span>
+        {value !== undefined && (
+          <>
+            {' '}
+            <Box component="span" sx={valueStyle}>
+              {value}
+            </Box>
+          </>
+        )}
       </ButtonBase>
       {open && (
         <Box component="ul" id={id} sx={contentStyle}>
@@ -86,16 +110,80 @@ export function ExpandableRow({
   )
 }
 
-/** What adds up to a stat. It is worked out here, so only once a row is open. */
-function StatSources({ stat }: { stat: FormulaStat }) {
-  const { t } = useTranslation('ui')
+/** Traces a stat. It is worked out here, so only once a row is open. */
+function TracedStat({
+  tag,
+  children,
+}: {
+  tag: Tag
+  children: (trace: TraceStat) => ReactNode
+}) {
   const calc = useContext(CalcContext)
-  const breakdown = useMemo(
-    () => calc && statBreakdown(calc.traceStat(stat.tag)),
-    [calc, stat.tag]
+  const trace = useMemo(() => calc?.traceStat(tag), [calc, tag])
+  return trace && children(trace)
+}
+
+type Format = StatLabel['format']
+
+/** The parts of a stat with percentage bonuses, else what adds up to it. */
+function StatSources({ trace, format }: { trace: TraceStat; format: Format }) {
+  const nested = useContext(NestedStatsContext)
+  const parts = useMemo(() => nested && statParts(trace), [nested, trace])
+  return nested && parts ? (
+    <Parts parts={parts} nested={nested} />
+  ) : (
+    <SumOfTerms trace={trace} format={format} />
   )
-  if (!breakdown) return null
-  const { terms, limits, total } = breakdown
+}
+
+/** Base, percentage and flat parts, in the order they apply. */
+function Parts({
+  parts: { stat, base, percent, flat },
+  nested,
+}: {
+  parts: StatParts
+  nested: NestedStats
+}) {
+  const flatLabel = nested.describeFlat(stat.tag)
+  return (
+    <>
+      <NestedStat trace={base} />
+      {!!statBreakdown(percent).terms.length && <NestedStat trace={percent} />}
+      {!!flat.terms.length && (
+        <li>
+          <ExpandableRow
+            label={flatLabel.name}
+            value={flatLabel.format(flat.val)}
+          >
+            <Terms
+              terms={flat.terms}
+              stat={stat.tag}
+              format={flatLabel.format}
+            />
+          </ExpandableRow>
+        </li>
+      )}
+    </>
+  )
+}
+
+/** A stat that is part of another one, or that a source scales on. */
+function NestedStat({ trace }: { trace: TraceStat }) {
+  const { t } = useTranslation('ui')
+  const { name = t('statSources.other'), format = String } =
+    useContext(NestedStatsContext)?.describe(trace.tag) ?? {}
+  return (
+    <li>
+      <ExpandableRow label={name} value={format(trace.val)}>
+        <StatSources trace={trace} format={format} />
+      </ExpandableRow>
+    </li>
+  )
+}
+
+function SumOfTerms({ trace, format }: { trace: TraceStat; format: Format }) {
+  const { t } = useTranslation('ui')
+  const { terms, limits, total } = useMemo(() => statBreakdown(trace), [trace])
   if (!terms.length)
     return (
       <Box component="li" sx={summaryStyle}>
@@ -104,42 +192,131 @@ function StatSources({ stat }: { stat: FormulaStat }) {
     )
   return (
     <>
-      {terms.map((term, i) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: entries keep their order
-        <StatTerm key={i} term={term} stat={stat} />
-      ))}
+      <Terms terms={terms} stat={trace.tag} format={format} />
       {!!limits.length && (
-        <Summary name={t('statSources.total')} value={stat.format(total)} />
+        <Summary name={t('statSources.total')} value={format(total)} />
       )}
       {limits.map(({ op, val }) => (
         <Summary
           key={op}
           name={t(op === 'min' ? 'statSources.cap' : 'statSources.minimum')}
-          value={stat.format(val)}
+          value={format(val)}
         />
       ))}
     </>
   )
 }
 
-/** One line of a stat: a source, or a part that isn't a plain sum of them. */
-function StatTerm({ term, stat }: { term: Trace; stat: FormulaStat }) {
+/** What adds up to `stat`, or to a part of it. */
+function Terms({
+  terms,
+  stat,
+  format,
+}: {
+  terms: readonly Trace[]
+  stat: Tag
+  format: Format
+}) {
   const { t } = useTranslation('ui')
-  const SourceName = useContext(StatSourceNameContext)
+  const nested = useContext(NestedStatsContext)
+  const lines = useMemo(
+    () => linesOf(terms, stat, nested),
+    [terms, stat, nested]
+  )
+  return lines.map(({ source, val, name, from, reads }, i) => {
+    const label = source ? <SourceName source={source} /> : name
+    return (
+      <Line
+        // biome-ignore lint/suspicious/noArrayIndexKey: entries keep their order
+        key={i}
+        label={label ?? t('statSources.other')}
+        value={format(val)}
+      >
+        {from ? (
+          <TracedStat tag={from}>
+            {(trace) => <NestedStat trace={trace} />}
+          </TracedStat>
+        ) : (
+          !!reads.length &&
+          // biome-ignore lint/suspicious/noArrayIndexKey: reads keep their order
+          reads.map((trace, i) => <NestedStat key={i} trace={trace} />)
+        )}
+      </Line>
+    )
+  })
+}
+
+type TermLine = {
+  val: number
+  /** What the line opens into: one stat, or else everything it reads. */
+  from?: Tag
+  reads: TraceStat[]
+  source?: TraceSource
+  name?: ReactNode
+}
+
+/** A line for each source, and for each stat that `stat` is derived from. */
+function linesOf(
+  terms: readonly Trace[],
+  stat: Tag,
+  nested: NestedStats | undefined
+) {
+  const isShown = (tag: Tag) => !!nested?.describe(tag)
+  const derived = new Map<string, TermLine>()
+  const lines: TermLine[] = []
+  for (const term of terms) {
+    const { val } = term
+    const reads = statsIn(term, isShown)
+    if (term.type === 'source') {
+      lines.push({ val, reads, source: term })
+      continue
+    }
+    const from = nested?.derivedFrom(stat, reads)
+    const line = from && derived.get(from.key)
+    if (line) {
+      line.val += val
+      line.reads = [...new Set([...line.reads, ...reads])]
+      continue
+    }
+    const added = { val, reads, name: from?.name, from: from?.stat }
+    if (from) derived.set(from.key, added)
+    lines.push(added)
+  }
+  return lines
+}
+
+/** A name and value, which opens if there is something below it. */
+function Line({
+  label,
+  value,
+  children,
+}: {
+  label: ReactNode
+  value: string
+  children: ReactNode
+}) {
+  if (children)
+    return (
+      <li>
+        <ExpandableRow label={label} value={value}>
+          {children}
+        </ExpandableRow>
+      </li>
+    )
   return (
     <Box component="li" sx={lineStyle}>
-      <span>
-        {term.type === 'source' && SourceName ? (
-          <SourceName source={term} />
-        ) : (
-          t('statSources.other')
-        )}
-      </span>
+      <span>{label}</span>
       <Box component="span" sx={valueStyle}>
-        {stat.format(term.val)}
+        {value}
       </Box>
     </Box>
   )
+}
+
+function SourceName({ source }: { source: TraceSource }) {
+  const { t } = useTranslation('ui')
+  const Name = useContext(StatSourceNameContext)
+  return Name ? <Name source={source} /> : t('statSources.other')
 }
 
 function Summary({ name, value }: { name: string; value: string }) {

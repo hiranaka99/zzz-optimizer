@@ -11,7 +11,17 @@
     "base": "Base stat",
     "discStats": "Drive Disc stats",
     "anomaly": "Attribute Anomaly",
+    "enemySettings": "Enemy settings",
+    "default": "Default value",
     "other": "Other source"
+  },
+  "statStages": {
+    "base": "Base {{stat}}",
+    "initial": "Initial {{stat}}",
+    "initialFlat": "Initial flat {{stat}}",
+    "combat": "Combat {{stat}}",
+    "combatFlat": "Combat flat {{stat}}",
+    "from": "From {{stat}}"
   },
   "pageTitle": "Zenless Zone Zero Optimizer",
   "locked": "Locked",
