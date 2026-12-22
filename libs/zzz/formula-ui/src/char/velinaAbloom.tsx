@@ -3,10 +3,7 @@ import {
   type Document,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import { read } from '@genshin-optimizer/pando/engine'
-import {
-  missingPromeiaConversion,
-  squadWindswept,
-} from '@genshin-optimizer/zzz/formula'
+import { squadWindswept } from '@genshin-optimizer/zzz/formula'
 import * as Velina from '@genshin-optimizer/zzz/formula/meta/char/Velina'
 import { Stack } from '@mui/material'
 import { useContext } from 'react'
@@ -57,9 +54,6 @@ function WindAbloomEvent() {
       )}
       {!!event && !calc?.compute(squadWindswept).val && (
         <span>{t('windAbloomNeedsWindswept')}</span>
-      )}
-      {!!event && !!calc?.compute(missingPromeiaConversion).val && (
-        <span>{t('windAbloomPromeiaUnavailable')}</span>
       )}
     </Stack>
   )

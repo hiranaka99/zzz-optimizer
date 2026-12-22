@@ -11,6 +11,18 @@ export const buffs = {
       name: 'core_anomProf',
     },
   },
+  core_abloom_buff_: {
+    sheet: 'Promeia',
+    name: 'core_abloom_buff_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'buff_',
+      sheet: 'Promeia',
+      damageType1: 'abloom',
+      name: 'core_abloom_buff_',
+    },
+  },
   m2_anomProf: {
     sheet: 'Promeia',
     name: 'm2_anomProf',

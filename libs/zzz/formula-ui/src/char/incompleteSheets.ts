@@ -25,7 +25,7 @@ export const incompleteCharSheets: Partial<
   Record<CharacterKey, IncompleteCharSheet>
 > = {
   Aria: {
-    note: 'Set Fandom Power, Ether Veil and Moment of Delusion manually. Timers and resource recovery are not simulated. Perfect Pitch Abloom uses one Anomaly source at Aria’s level. Its damage is unavailable if the levels differ or Promeia’s squad Abloom bonus applies.',
+    note: 'Set Fandom Power, Ether Veil and Moment of Delusion manually. Timers and resource recovery are not simulated. Perfect Pitch Abloom uses one Anomaly source at Aria’s level. Its damage is unavailable if the levels differ.',
     issues: [52],
   },
   AstraYao: {
@@ -46,7 +46,7 @@ export const incompleteCharSheets: Partial<
     issues: [254, 257],
   },
   Promeia: {
-    note: 'Only base stats, skill hits and the Anomaly Proficiency from initial Anomaly Mastery and Mindscape 2 are calculated. The rest of the Core Passive, the Additional Ability and the other Mindscape effects are not modelled yet.',
+    note: 'Only base stats, skill hits, the Anomaly Proficiency from initial Anomaly Mastery and Mindscape 2, and the squad Abloom DMG from initial Anomaly Mastery are calculated. The rest of the Core Passive, the Additional Ability and the other Mindscape effects are not modelled yet.',
     issues: [53],
   },
   Remielle: {

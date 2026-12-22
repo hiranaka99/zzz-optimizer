@@ -319,13 +319,12 @@ it('uses Anby’s Shock buildup and Aria’s Mastery and hit modifiers', () => {
 })
 
 // OverrideAttackerBySelf does not establish both level terms. #52 requires
-// withholding unequal levels. 3.4 char_Promeia_gen.json:275 and Promeia.json:
-// 112 + 36 at F, and the unmodelled squad conversion starts above 150.
+// withholding unequal levels.
 it('withholds invalid saved scores without hiding Aria’s direct hit', () => {
-  const score = (abloomContributor: number, level = 60, mastery = 2) => {
+  const score = (abloomContributor: number, level = 60) => {
     const team = squad([
       { key: 'Aria', conds: { abloomContributor } },
-      { key: 'Promeia', level, stats: [ownBuff.initial.anomMas.add(mastery)] },
+      { key: 'Promeia', level },
     ])
     expect(
       team.formula('Aria', 'BasicAttackPerfectPitch_2:standardDmg')
@@ -351,8 +350,6 @@ it('withholds invalid saved scores without hiding Aria’s direct hit', () => {
   expect(score(mate)).toBeGreaterThan(0)
   expect(score(mate, 59)).toBe(0)
   expect(score(self, 59)).toBeGreaterThan(0)
-  expect(score(mate, 60, 3)).toBe(0)
-  expect(score(self, 60, 3)).toBe(0)
   expect(score(0)).toBe(0)
   expect(score(Number(allStats.char.Miyabi.id))).toBe(0)
 })

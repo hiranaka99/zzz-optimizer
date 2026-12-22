@@ -25,7 +25,7 @@ beforeAll(() => {
 })
 
 // ZZZ 3.4 text, HakushinData c89ce79, character/1541.json#L1623 and #L1733
-it('shows the AP from initial Anomaly Mastery and from Mindscape 2', () => {
+it('shows the bonuses from initial Anomaly Mastery and from Mindscape 2', () => {
   const calc = zzzCalculatorWithEntries([
     ...teamData([key]),
     ...withMember(
@@ -53,5 +53,6 @@ it('shows the AP from initial Anomaly Mastery and from Mindscape 2', () => {
   expect(row('Anomaly Proficiency from initial Anomaly Mastery')).toMatch(
     /18(\.0)?$/
   )
+  expect(row('Squad Abloom DMG from initial Anomaly Mastery')).toMatch(/4\.2%$/)
   expect(row('Mindscape 2 Anomaly Proficiency')).toMatch(/40(\.0)?$/)
 })

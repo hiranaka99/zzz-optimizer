@@ -7,7 +7,12 @@ const key: CharacterKey = 'Promeia'
 const buffField = buffFieldFor(key, Promeia.buffs)
 
 const sheet = createBaseSheet(key, dm, {
-  core: [{ type: 'fields', fields: [buffField('core_anomProf')] }],
+  core: [
+    {
+      type: 'fields',
+      fields: [buffField('core_anomProf'), buffField('core_abloom_buff_')],
+    },
+  ],
   m2: [{ type: 'fields', fields: [buffField('m2_anomProf')] }],
 })
 

@@ -230,7 +230,7 @@ it('shows Aria’s Core upgrades on both Optimize listings and Velina’s sheet'
   expect(view.getByText(missingContributor)).toBeTruthy()
 })
 
-it('shows Vortex from Promeia above 150 Mastery, but not Wind Abloom', () => {
+it('shows Vortex and Wind Abloom with Promeia above 150 Mastery', () => {
   const members: CharacterKey[] = ['Velina', 'Promeia']
   const hit = 'vortexDmgInst_ice'
   const { view, refresh, choose, optimize } = renderSheet(members, 0, 100)
@@ -244,8 +244,8 @@ it('shows Vortex from Promeia above 150 Mastery, but not Wind Abloom', () => {
   expect(view.getByText(valueString(optimize('Velina', hit)!))).toBeTruthy()
   choose('Wind Abloom event', 'Condensed Cyclone dissipation')
   fireEvent.click(view.getByRole('button', { name: 'Enemy is Windswept' }))
-  expect(view.getByText(/Promeia’s squad Abloom/)).toBeTruthy()
-  expect(view.queryByText('Wind Abloom DMG')).toBeNull()
+  expect(view.queryByText(/unavailable/)).toBeNull()
+  expect(view.getByText('Wind Abloom DMG')).toBeTruthy()
   expect(
     within(
       view.getByText('Wind Abloom DMG Multiplier').closest('li')!

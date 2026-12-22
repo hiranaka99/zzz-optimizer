@@ -1,12 +1,28 @@
 import { cmpGE, max, prod, sum } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Promeia'
-import { own, ownBuff, register, registerBuff } from '../../util'
+import {
+  own,
+  ownBuff,
+  percent,
+  register,
+  registerBuff,
+  teamBuff,
+} from '../../util'
 import { entriesForChar, registerAllDmgDazeAndAnom } from '../util'
 
 const key: CharacterKey = 'Promeia'
 
 const { char } = own
+
+// Core Passive: Thief of Flames. It reads out-of-combat Anomaly Mastery
+// (`property(ElementAbnormalPower)`, not `ElementAbnormalPower_Battle`), with
+// no rounding and no cap.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Promeia_EnhanceControl.json#L403-L423
+const anomMasOverThreshold = max(
+  0,
+  sum(own.initial.anomMas, -dm.core.anomMas_threshold)
+)
 
 const sheet = register(
   key,
@@ -16,18 +32,22 @@ const sheet = register(
   // Formulas
   ...registerAllDmgDazeAndAnom(key, dm),
 
-  // Core Passive: Thief of Flames. It reads out-of-combat Anomaly Mastery
-  // (`property(ElementAbnormalPower)`, not `ElementAbnormalPower_Battle`), with
-  // no rounding and no cap, and adds in-combat AP (`Actor_ElementMysteryDelta`).
-  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Promeia_EnhanceControl.json#L403-L413
+  // The Core Passive adds in-combat AP (`Actor_ElementMysteryDelta`).
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Promeia_EnhanceControl.json#L459-L461
   registerBuff(
     'core_anomProf',
     ownBuff.combat.anomProf.add(
-      prod(
-        max(0, sum(own.initial.anomMas, -dm.core.anomMas_threshold)),
-        dm.core.anomProf_per_anomMas
-      )
+      prod(anomMasOverThreshold, dm.core.anomProf_per_anomMas)
+    )
+  ),
+  // `Actor_BuffDamageRatio` on every squad member's Abloom hits, so it
+  // multiplies separately from DMG Bonus.
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Promeia_EnhanceControl.json#L489-L510
+  registerBuff(
+    'core_abloom_buff_',
+    teamBuff.combat.buff_.addWithDmgType(
+      'abloom',
+      prod(anomMasOverThreshold, percent(dm.core.abloom_buff_per_anomMas))
     )
   ),
 

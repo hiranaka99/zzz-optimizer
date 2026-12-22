@@ -14,10 +14,12 @@ const dm = {
   // They match the runtime values in the game data (15411001 and 15411102):
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/FileCfg/AbilityConfigTemplateTb.json#L17008-L17064
   core: {
-    /** Initial Anomaly Mastery above which the AP bonus starts */
+    /** Initial Anomaly Mastery above which the AP and squad Abloom bonuses start */
     anomMas_threshold: data_gen.coreParams[0][0],
     /** AP per point of initial Anomaly Mastery over the threshold */
     anomProf_per_anomMas: data_gen.coreParams[1][0],
+    /** Squad Abloom DMG per point of initial Anomaly Mastery over the threshold */
+    abloom_buff_per_anomMas: data_gen.coreParams[2][0],
   },
   ability: {
     ...team.ability,
