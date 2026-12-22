@@ -17,6 +17,7 @@ import type { Calculator } from './calculator'
 import { abloomSourceTeamData } from './data/char/abloomSource'
 import { ariaAbloomTeamData } from './data/char/ariaAbloom'
 import { ordinaryLuminizeTeamData } from './data/char/ordinaryLuminize'
+import { seedVanguardTeamData } from './data/char/seedVanguard'
 import { catsGazeTeamData } from './data/char/sunnaCatsGaze'
 import { vortexTeamData } from './data/common/vortexAttribution'
 import type { Member, Tag, TagMapNodeEntries } from './data/util'
@@ -187,6 +188,7 @@ export function teamData(members: readonly Member[]): TagMapNodeEntries {
     ...abloomSourceTeamData(members),
     ...ariaAbloomTeamData(members),
     ...ordinaryLuminizeTeamData(members),
+    ...seedVanguardTeamData(members),
     ...(members.includes('Sunna') ? catsGazeTeamData : []),
     // memberx and prev/nextMember
     members.flatMap((dst, i) => {

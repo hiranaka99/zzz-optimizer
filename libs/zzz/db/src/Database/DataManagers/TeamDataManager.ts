@@ -377,6 +377,9 @@ export class TeamDataManager extends DataManager<
           src = teamKey
           dst = null
         }
+        // Direct Strike was once saved for one squad member, usually the main
+        // Agent. The sheet now works out the Vanguard, so it has no target.
+        if (sheet === 'Seed' && condKey === 'directStrike') dst = null
         const hash = `${sheet}:${condKey}:${src}:${dst}`
         if (seen.has(hash)) return undefined
         seen.add(hash)

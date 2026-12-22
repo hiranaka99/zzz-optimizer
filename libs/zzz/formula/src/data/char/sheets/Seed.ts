@@ -4,7 +4,7 @@ import {
   cmpGE,
   prod,
   subscript,
-  sum,
+  tag,
 } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Seed'
@@ -19,9 +19,9 @@ import {
   register,
   registerBuff,
   statScaledBaseDmg,
-  target,
   team,
 } from '../../util'
+import { forVanguard } from '../seedVanguard'
 import {
   dmgDazeAndAnomOverride,
   entriesForChar,
@@ -34,8 +34,7 @@ const baseTag = getBaseTag(data_gen)
 
 const { char } = own
 
-const { directStrike, onslaught, directStrikeDisplay } =
-  allBoolConditionals(key)
+const { directStrike, onslaught } = allBoolConditionals(key)
 const { energy_consumed } = allNumConditionals(
   key,
   true,
@@ -43,28 +42,21 @@ const { energy_consumed } = allNumConditionals(
   dm.m2.max_energy_consumed - dm.m2.energy_consumed
 )
 
-// TODO(Seed kit correctness):
-// - Vanguard is the Attack teammate with the highest initial ATK, excluding Seed.
-//   `team.initial.atk.max` is wrong when Seed's ATK is highest (nobody gets Vanguard).
-//   Rank member0/1/2 (Attack + not Seed) by initial ATK, then match target.char.key.
-//   If using member* sum stats, Calculator.defaultAccu must treat member0/1/2 (and
-//   prev/nextMember) like own/target — otherwise unique accu Ill-form reads in dev.
-// - Seed is never Vanguard; gate ATK/CRIT DMG and m2_vanguard_defIgn_ accordingly.
-// - Besiege DMG%: Seed keeps ownBuff; Vanguard needs a separate notOwnBuff. Drop the
-//   `true` team-listing override on core_dmg_. Direct Strike UI should not be targeted.
-const directStrikeCheck = (node: NumNode | number) =>
-  cmpGE(
-    sum(
-      cmpEq(team.initial.atk.max, target.initial.atk, 1),
-      cmpEq(target.char.specialty, 'attack', 1)
-    ),
-    2,
-    node
-  )
-const besiege = (node: NumNode | number) =>
-  directStrike.ifOn(onslaught.ifOn(node))
-const besiegeDisplay = (node: NumNode | number) =>
-  directStrikeDisplay.ifOn(onslaught.ifOn(node))
+// Seed's EX Special Attack gives the Vanguard Direct Strike, and the Vanguard's
+// gives Seed Onslaught. While both last, both Agents have Besiege. The settings
+// are Seed's, whoever gets the buff.
+const seed = { src: key, dst: key } as const
+const directStrikeActive = tag(directStrike.ifOn(1), seed)
+const besiegeActive = prod(directStrikeActive, tag(onslaught.ifOn(1), seed))
+const besiege = (node: NumNode | number) => cmpEq(besiegeActive, 1, node)
+const vanguardDirectStrike = (node: NumNode | number) =>
+  forVanguard(cmpEq(directStrikeActive, 1, node))
+const besiege_dmg_ = besiege(percent(subscript(char.core, dm.core.dmg_)))
+const m2_defIgn_ = cmpGE(
+  char.mindscape,
+  2,
+  besiege(percent(dm.m2.besiege_defIgn_))
+)
 const abilityCheck = (node: NumNode | number) =>
   cmpGE(team.common.count.withSpecialty('attack'), 2, node)
 
@@ -177,28 +169,21 @@ const sheet = register(
   registerBuff(
     'core_vanguard_atk',
     notOwnBuff.combat.atk.add(
-      directStrike.ifOn(
-        directStrikeCheck(subscript(char.core, dm.core.direct_strike_atk))
-      )
+      vanguardDirectStrike(subscript(char.core, dm.core.direct_strike_atk))
     )
   ),
   registerBuff(
     'core_vanguard_crit_dmg_',
     notOwnBuff.combat.crit_dmg_.add(
-      directStrike.ifOn(
-        directStrikeCheck(
-          percent(subscript(char.core, dm.core.direct_strike_crit_dmg_))
-        )
+      vanguardDirectStrike(
+        percent(subscript(char.core, dm.core.direct_strike_crit_dmg_))
       )
     )
   ),
+  registerBuff('core_dmg_', ownBuff.combat.common_dmg_.add(besiege_dmg_)),
   registerBuff(
-    'core_dmg_',
-    ownBuff.combat.common_dmg_.add(
-      besiege(percent(subscript(char.core, dm.core.dmg_)))
-    ),
-    undefined,
-    true
+    'core_vanguard_dmg_',
+    notOwnBuff.combat.common_dmg_.add(forVanguard(besiege_dmg_))
   ),
   registerBuff(
     'ability_basic_dmg_',
@@ -238,17 +223,10 @@ const sheet = register(
   // `TeamModifier` ignores DEF in `OnHitOther`, which only covers direct hits
   // (#378), for Seed and the Vanguard alike:
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Seed_Talent_02.json#L194-L213
-  registerBuff(
-    'm2_defIgn_',
-    ownBuff.combat.direct_defIgn_.add(
-      cmpGE(char.mindscape, 2, besiegeDisplay(percent(dm.m2.besiege_defIgn_)))
-    )
-  ),
+  registerBuff('m2_defIgn_', ownBuff.combat.direct_defIgn_.add(m2_defIgn_)),
   registerBuff(
     'm2_vanguard_defIgn_',
-    notOwnBuff.combat.direct_defIgn_.add(
-      cmpGE(char.mindscape, 2, besiegeDisplay(percent(dm.m2.besiege_defIgn_)))
-    )
+    notOwnBuff.combat.direct_defIgn_.add(forVanguard(m2_defIgn_))
   ),
   registerBuff(
     'm2_basic_dmg_',

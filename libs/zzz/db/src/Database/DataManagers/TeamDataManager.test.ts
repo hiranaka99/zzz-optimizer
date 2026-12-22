@@ -97,6 +97,42 @@ describe('TeamDataManager', () => {
     ])
   })
 
+  it('loads Seed’s Direct Strike from older teams that saved it for one Agent', () => {
+    const storage = createTestSandboxStorage()
+    const saved = (condKey: string, dst: string | null) => ({
+      sheet: 'Seed',
+      condKey,
+      src: 'Seed',
+      dst,
+      condValue: 1,
+    })
+    const load = (mainKey: 'Seed' | 'Soldier11', conditionals: object[]) => {
+      storage.set(`zzz_team_${mainKey}`, {
+        teammates: [
+          { characterKey: mainKey },
+          { characterKey: mainKey === 'Seed' ? 'Soldier11' : 'Seed' },
+        ],
+        frames: [{ conditionals }],
+      })
+      return new ZzzDatabase(1, storage, validation).teams.get(mainKey)!
+        .frames[0].conditionals
+    }
+    const directStrike = saved('directStrike', null)
+    // Saved on Seed's card in Soldier 11's team, and on Seed's own page
+    for (const key of ['Soldier11', 'Seed'] as const)
+      expect(load(key, [saved('directStrike', key)]), key).toEqual([
+        directStrike,
+      ])
+    // The former second setting for Mindscape 2 is dropped.
+    expect(
+      load('Soldier11', [
+        saved('directStrike', 'Soldier11'),
+        saved('directStrike', null),
+        saved('directStrikeDisplay', null),
+      ])
+    ).toEqual([directStrike])
+  })
+
   it('saves one Anomaly on the enemy for the squad and loads older teams without one', () => {
     const storage = createTestSandboxStorage()
     const ref = {
