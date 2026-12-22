@@ -201,7 +201,7 @@ const polarityDisorder_available = cmpGE(char.mindscape, 2, 1, ability_check(1))
  *    no exception, so it is assumed to. In the game data, the step that sets
  *    that trigger's ratio leaves out Wind, though its other steps and the
  *    Additional Ability include it.
- *    https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/NangongYu_Talent_02.json#L218-L259
+ *    https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/NangongYu_Talent_02.json#L218-L255
  */
 const polarityDisorder = enemyDisorderDmg(
   'polarityDisorder_dmg',
