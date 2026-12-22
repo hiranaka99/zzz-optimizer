@@ -472,3 +472,24 @@ it('raises Perfect Pitch damage and Daze with Mindscapes 3 and 5', () => {
     )
   }
 })
+
+// #446. Three members can meet the Additional Ability's count without Aria,
+// and this calculator loads every sheet. Yanagi alone leaves the count at 2.
+it('extends Corruption only in squads with Aria', () => {
+  const damage = (...mates: ('Anby' | 'Aria' | 'Nicole' | 'Yanagi')[]) => {
+    const { calc } = squad([
+      { key: 'Vivian' },
+      ...mates.map((key) => ({ key })),
+    ])
+    return ['disorderDmgInst_ether', 'vortexDmgInst_ether'].map((name) =>
+      listedTargetValue(calc, 'Vivian', name)
+    )
+  }
+  const plain = damage('Yanagi')
+  expect(plain[0]).toBeGreaterThan(0)
+  expect(plain[1]).toBeGreaterThan(0)
+  expect(damage('Yanagi', 'Anby')).toEqual(plain)
+  expect(damage('Yanagi', 'Nicole')).toEqual(plain)
+  for (const [i, value] of damage('Yanagi', 'Aria').entries())
+    expect(value).toBeGreaterThan(plain[i])
+})
