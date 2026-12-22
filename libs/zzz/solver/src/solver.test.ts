@@ -2282,6 +2282,70 @@ test('Optimize scores a Joyau Dore candidate like the listed Sweeping Abloom at 
   expect(best.value).toBeCloseTo(sheet.compute(target).val, 8)
 })
 
+// 3.4 HakushinData c89ce79, character/1261.json:270-274 and 1177-1181: both hits
+// also count as Dash Attacks from Potential Lv. 1. Each set has one bonus for
+// Basic Attacks and Dash Attacks.
+test.each(
+  [0, 1].flatMap((potential) =>
+    (
+      [
+        ['PolarMetal', 'standardDmg'],
+        ['ShockstarDisco', 'dazeBuildup'],
+      ] as const
+    ).flatMap(([set, dim]) =>
+      [
+        'BasicAttackDancingBlades_5',
+        'EXSpecialAttackAerialSweepClearout_0',
+        'BasicAttackSalchowJump_0',
+      ].map((name) => ({ potential, set, dim, name }))
+    )
+  )
+)(
+  'Optimize scores Jane’s $name $dim with $set as on the sheet at Potential Lv. $potential',
+  async ({ potential, set, dim, name }) => {
+    const key = 'Jane'
+    await loadFormulaSheets([key], [engine.key])
+    const discs = allDiscSlotKeys.map((slot) =>
+      disc(slot, slot <= '4' ? set : 'SwingJazz')
+    )
+    const calc = zzzCalculatorWithEntries([
+      ...teamData([key]),
+      ...withMember(
+        key,
+        ...charTagMapNodeEntries({ ...initialCharacterData(key), potential }),
+        ...wengineTagMapNodeEntries(engine),
+        ...discsToTagMapNodeEntries(discs)
+      ),
+      ...withPreset('preset0', own.common.critMode.add('avg')),
+      enemy.common.def.add(953),
+      enemy.common.unstun_.add(1),
+    ])
+    const cfg = createOptimizeConfig({
+      characterKey: key,
+      calc,
+      frames: [{ tag: toTag({ sheet: key, name, dim })!, multiplier: 1 }],
+      allowRainbow: false,
+      setFilter2: [],
+      setFilter4: [],
+      statFilters: [],
+      wengines: [engine],
+      discsBySlot: objKeyMap(allDiscSlotKeys, (slot) =>
+        discs.filter((d) => d.slotKey === slot)
+      ),
+      numWorkers: 1,
+      numOfBuilds: 1,
+      setProgress: () => {},
+    })
+    const [best] = await new Solver(cfg!).results
+    const sheet = calc.withTag({ src: key, dst: key, preset: 'preset0' })
+    const target = sheet
+      .listFormulas(own.listing.formulas)
+      .find(({ tag }) => tag.name === name && tag.q === dim)!
+    expect(best.value).toBeGreaterThan(0)
+    expect(best.value).toBeCloseTo(sheet.compute(target).val, 8)
+  }
+)
+
 const enemyDisorderHits = [
   {
     key: 'Kafka',

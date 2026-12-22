@@ -30,6 +30,7 @@ import {
   dmgDazeAndAnomOverride,
   enhancedAttackGate,
   entriesForChar,
+  gainedDmgTypeOverride,
   getBaseTag,
   registerAllDmgDazeAndAnom,
 } from '../util'
@@ -61,6 +62,26 @@ const sheet = register(
       { ...baseTag, damageType1: 'exSpecial', damageType2: 'dash' },
       'atk',
       ...enhancedAttackGate(passion)
+    ),
+    // Both also count as Dash Attacks from Potential Lv. 1.
+    // Same file, 270-274 and 1177-1181.
+    gainedDmgTypeOverride(
+      dm,
+      'basic',
+      'BasicAttackDancingBlades',
+      5,
+      { ...baseTag, damageType1: 'basic' },
+      'dash',
+      cmpGE(char.potential, 1, 1)
+    ),
+    gainedDmgTypeOverride(
+      dm,
+      'special',
+      'EXSpecialAttackAerialSweepClearout',
+      0,
+      { ...baseTag, damageType1: 'exSpecial' },
+      'dash',
+      cmpGE(char.potential, 1, 1)
     )
   ),
 
@@ -133,6 +154,21 @@ const sheet = register(
         )
       )
     )
+  ),
+  // Awakened Potential: Lethal Dance, HakushinData c89ce79,
+  // character/1261.json:2121-2170. The game takes only Jane's own Strike
+  // (Assault) hits, without Vortex (Catalysis) and extra Anomaly hits, such as
+  // Abloom. So this goes to her Assault hit alone, unlike `anomalyCritBuff`. The
+  // text and the config don't ask for Gnawed: another source of Assault CRIT
+  // Rate is enough, such as Phoenix's Sear.
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/JaneDoe_Awaken_Math.json#L9-L49
+  // Abloom carries the excluded tag, e.g. Vivian's:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/VivianAbility/Vivian_UniqueSkill.json#L349-L357
+  registerBuff(
+    'potential_assault_crit_dmg_',
+    ownBuff.combat.anom_crit_dmg_.physical
+      .name('anomalyDmgInst')
+      .add(percent(subscript(char.potential, dm.potential.assault_crit_dmg_)))
   ),
   registerBuff(
     'm1_physical_anomBuildup_',

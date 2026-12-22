@@ -52,8 +52,14 @@ export type SkillHit = {
  * the order of the in-game expression, each with its own `* N` or `/ N`
  * applied. The row's values are the sum of its parts, so a buff that covers
  * only one part can be weighted with `partShare` in zzz-formula.
+ *
+ * If Potential Lv. 1 replaces the hit, the row holds the Lv. 1+ version and
+ * `potential0` the Lv. 0 one. `skillHitBases` in zzz-formula picks by Potential.
  */
-export type SkillParam = SkillHit & { parts?: SkillHit[] }
+export type SkillParam = SkillHit & {
+  parts?: SkillHit[]
+  potential0?: SkillHit
+}
 
 export function getCharStat<K extends CharacterKey>(ck: K) {
   return characters[ck]

@@ -1,8 +1,20 @@
+import { objKeyMap } from '@genshin-optimizer/common/util'
 import { registerEquipment } from '@genshin-optimizer/game-opt/formula'
-import { cmpGE } from '@genshin-optimizer/pando/engine'
+import {
+  cmpGE,
+  cmpNE,
+  type NumNode,
+  tagVal,
+} from '@genshin-optimizer/pando/engine'
 import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
 import { disc2pEffect } from '@genshin-optimizer/zzz/consts'
-import type { Tag, TagMapNodeEntries, TagMapNodeEntry } from '../util'
+import type {
+  DamageType,
+  Read,
+  Tag,
+  TagMapNodeEntries,
+  TagMapNodeEntry,
+} from '../util'
 import { getStatFromStatKey, own, ownBuff, registerBuff } from '../util'
 
 export function registerDisc(
@@ -50,6 +62,26 @@ export function entriesForDisc(key: DiscSetKey): TagMapNodeEntries {
       'set2',
       getStatFromStatKey(ownBuff.initial, stat).add(cmpGE(discCount, 2, value)),
       showCond2Set
+    )
+  )
+}
+
+/**
+ * One bonus that covers several damage types, as an entry list per type. A hit
+ * with two of the `types` gets it once, through its `damageType1`.
+ */
+export function sharedDmgTypeBonus<T extends DamageType>(
+  stat: Read,
+  types: readonly T[],
+  value: NumNode
+): Record<T, TagMapNodeEntry[]> {
+  const asSecondType = types.reduce<NumNode>(
+    (value, type) => cmpNE(tagVal('damageType1'), type, value),
+    value
+  )
+  return objKeyMap(types, (type) =>
+    stat[type].map((read) =>
+      read.add(read.tag.damageType2 ? asSecondType : value)
     )
   )
 }

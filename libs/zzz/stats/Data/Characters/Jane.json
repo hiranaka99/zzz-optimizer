@@ -85,7 +85,14 @@
           "DamagePercentageGrowth": 0.439,
           "StunRatio": 3.227,
           "StunRatioGrowth": 0.147,
-          "AttributeInfliction": 365.76
+          "AttributeInfliction": 365.76,
+          "potential0": {
+            "DamagePercentage": 3.008,
+            "DamagePercentageGrowth": 0.274,
+            "StunRatio": 2.292,
+            "StunRatioGrowth": 0.105,
+            "AttributeInfliction": 273.4
+          }
         },
         {
           "DamagePercentage": 1.613,
@@ -267,5 +274,5 @@
     [2],
     [0.2, 0.4, 16]
   ],
-  "potentialParams": [[0, 0, 0.1, 0.15, 0.2, 25, 0.3]]
+  "potentialParams": [[0, 0, 0.1, 0.15, 0.2, 0.25, 0.3]]
 }

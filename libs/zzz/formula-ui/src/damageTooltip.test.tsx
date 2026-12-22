@@ -25,6 +25,7 @@ beforeAll(async () => {
   await loadFormulaSheets(
     [
       'Anby',
+      'Jane',
       'Yixuan',
       'Miyabi',
       'Claret',
@@ -83,6 +84,35 @@ const directIgnores: TagMapNodeEntries = [
   ownBuff.combat.defIgn_.add(0.1),
   ownBuff.combat.direct_defIgn_.add(0.2),
 ]
+
+// 3.4 HakushinData c89ce79, character/1261.json: 1261007 and 1261030, and the
+// 6th hit of Dancing Blades, a Dash Attack from Potential Lv. 1.
+describe.each([
+  [0, '602.2% := Base 300.8% + Growth 27.4%', 'Physical Basic DMG Bonus 0%'],
+  [
+    1,
+    '965.0% := Base 482.1% + Growth 43.9%',
+    'Physical Basic Dash DMG Bonus 0%',
+  ],
+])('damage tooltip of Jane at Potential Lv. %i', (potential, parts, bonus) => {
+  it('shows the Base and Growth of that version of Salchow Jump', () => {
+    const { rows } = tooltip('Jane', 'BasicAttackSalchowJump_0', { potential })
+    expect(rowNamed(rows, 'DMG Multiplier')).toBe(
+      `DMG Multiplier ${parts} × (Basic Attack Level 12 − 1)`
+    )
+  })
+
+  it('breaks the 6th hit down like any other, with its damage types', () => {
+    const { headline, rows } = tooltip('Jane', 'BasicAttackDancingBlades_5', {
+      potential,
+    })
+    expect(headline).toMatch(/^Base DMG [\d.]+ × CRIT Multiplier /)
+    expect(rowNamed(rows, 'DMG Bonus Multiplier')).toBe(
+      `DMG Bonus Multiplier 1.000 := 1 + ${bonus} + DMG Bonus 0%`
+    )
+    expect(rowNamed(rows, 'DMG Multiplier')).toContain('Base ')
+  })
+})
 
 describe('damage tooltip of a Basic Attack hit', () => {
   it('shows every factor, including those equal to 1, each with its row', () => {
