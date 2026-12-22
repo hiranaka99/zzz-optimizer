@@ -52,7 +52,7 @@ const sheet = createBaseSheet(key, dm, {
       type: 'fields',
       fields: [
         fieldForBuff(buff.m2_physical_anomaly_buff_),
-        fieldForBuff(buff.m2_physical_anomaly_buff_),
+        fieldForBuff(buff.m2_physical_disorder_buff_),
       ],
     },
   ],
