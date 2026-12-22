@@ -372,7 +372,6 @@ export const formulaCatalog = expandCatalog({
         damageType2: 'aftershock',
         skillType1: 'basicSkill',
       },
-      { damageType1: 'basic', attribute: 'physical', skillType1: 'dodgeSkill' },
       {
         attribute: 'physical',
         damageType1: 'entrySkill',
@@ -1721,8 +1720,7 @@ export const formulaCatalog = expandCatalog({
           },
         },
       },
-      [0, 100, 'dodge'],
-      [0, 101, 'assist'],
+      [0, 100, 'assist'],
       {
         dims: {
           sheerDmg: {
@@ -1789,8 +1787,8 @@ export const formulaCatalog = expandCatalog({
           },
         },
       },
-      [0, 102, 'basic'],
-      [0, 103, 'assist'],
+      [0, 101, 'basic'],
+      [0, 102, 'assist'],
     ],
   },
   sheets: targetIndex.sheets,

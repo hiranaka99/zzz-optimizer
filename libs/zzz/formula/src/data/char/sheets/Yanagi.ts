@@ -93,13 +93,14 @@ const sheet = register(
       { damageType1: 'basic' },
       'atk'
     ),
-    // Dash attack is physical
+    // Dash attack is physical, and nothing counts it as a Basic Attack:
+    // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1221.json#L821-L822
     dmgDazeAndAnomOverride(
       dm,
       'dodge',
       'DashAttackFleetingFlight',
       0,
-      { damageType1: 'basic' },
+      { damageType1: 'dash' },
       'atk'
     ),
     // Per-hit buffs
@@ -243,11 +244,18 @@ const sheet = register(
       cmpGE(char.mindscape, 4, exposed.ifOn(percent(dm.m4.pen_)))
     )
   ),
+  // Shinrabanshou itself exists from Mindscape 0, only this bonus needs M6:
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1221.json#L1773
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/YanagiAbility/Yanagi_Talent_04.json#L281-L301
   registerBuff(
     'm6_exSpecial_dmg_',
     ownBuff.combat.dmg_.addWithDmgType(
       'exSpecial',
-      shinrabanshou.ifOn(percent(dm.m6.exSpecial_dmg_))
+      cmpGE(
+        char.mindscape,
+        6,
+        shinrabanshou.ifOn(percent(dm.m6.exSpecial_dmg_))
+      )
     )
   )
 )
