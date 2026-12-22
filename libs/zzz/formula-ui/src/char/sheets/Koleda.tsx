@@ -8,7 +8,6 @@ const key: CharacterKey = 'Koleda'
 const [, ch] = trans('char', key)
 const cond = Koleda.conditionals
 const buff = Koleda.buffs
-const formula = Koleda.formulas
 
 const sheet = createBaseSheet(key, dm, {
   perSkillAbility: {
@@ -31,8 +30,26 @@ const sheet = createBaseSheet(key, dm, {
     special: {
       EXSpecialAttackBoilingFurnace: [
         {
+          type: 'conditional',
+          conditional: {
+            label: ch('quickUseCond'),
+            metadata: cond.quick_use,
+            fields: [
+              {
+                title: ch('exSpecial_dazeInc_'),
+                fieldRef: buff.exSpecial_dazeInc_.tag,
+              },
+            ],
+          },
+        },
+        {
           type: 'fields',
-          fields: [fieldForBuff(buff.exSpecial_dazeInc_)],
+          fields: [
+            {
+              title: ch('exSpecial_teamwork_dazeInc_'),
+              fieldRef: buff.exSpecial_teamwork_dazeInc_.tag,
+            },
+          ],
         },
       ],
     },
@@ -72,7 +89,7 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'conditional',
       conditional: {
-        label: ch('m1Cond'),
+        label: ch('quickUseCond'),
         metadata: cond.quick_use,
         fields: [
           fieldForBuff(buff.m1_special_dazeInc_),
@@ -99,8 +116,8 @@ const sheet = createBaseSheet(key, dm, {
       type: 'fields',
       fields: [
         {
-          title: st('dmg'),
-          fieldRef: formula.m6_dmg.tag,
+          title: ch('m6_explosion_addlMult_'),
+          fieldRef: buff.m6_explosion_addlMult_.tag,
         },
       ],
     },

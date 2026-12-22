@@ -75,16 +75,4 @@ export const formulas = {
       name: 'dazeInst',
     },
   },
-  m6_dmg: {
-    sheet: 'Koleda',
-    name: 'm6_dmg',
-    tag: {
-      et: 'own',
-      qt: 'formula',
-      q: 'standardDmg',
-      sheet: 'Koleda',
-      damageType1: 'elemental',
-      name: 'm6_dmg',
-    },
-  },
 } as const
