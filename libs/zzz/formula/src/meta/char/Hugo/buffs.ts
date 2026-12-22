@@ -33,28 +33,28 @@ export const buffs = {
       name: 'core_atk',
     },
   },
-  core_exSpecial_mv_mult_: {
+  core_exSpecial_addlMult_: {
     sheet: 'Hugo',
-    name: 'core_exSpecial_mv_mult_',
+    name: 'core_exSpecial_addlMult_',
     tag: {
       et: 'display',
-      qt: 'dmg',
-      q: 'mv_mult_',
+      qt: 'combat',
+      q: 'addlMult_',
       sheet: 'Hugo',
       damageType1: 'exSpecial',
-      name: 'core_exSpecial_mv_mult_',
+      name: 'core_exSpecial_addlMult_',
     },
   },
-  core_ult_mv_mult_: {
+  core_ult_addlMult_: {
     sheet: 'Hugo',
-    name: 'core_ult_mv_mult_',
+    name: 'core_ult_addlMult_',
     tag: {
       et: 'display',
-      qt: 'dmg',
-      q: 'mv_mult_',
+      qt: 'combat',
+      q: 'addlMult_',
       sheet: 'Hugo',
       damageType1: 'ult',
-      name: 'core_ult_mv_mult_',
+      name: 'core_ult_addlMult_',
     },
   },
   core_exSpecial_dazeInc_: {
@@ -213,16 +213,16 @@ export const buffs = {
       name: 'm6_ult_dmg_',
     },
   },
-  m6_exSpecial_mv_mult_: {
+  m6_exSpecial_addlMult_: {
     sheet: 'Hugo',
-    name: 'm6_exSpecial_mv_mult_',
+    name: 'm6_exSpecial_addlMult_',
     tag: {
       et: 'display',
-      qt: 'dmg',
-      q: 'mv_mult_',
+      qt: 'combat',
+      q: 'addlMult_',
       sheet: 'Hugo',
       damageType1: 'exSpecial',
-      name: 'm6_exSpecial_mv_mult_',
+      name: 'm6_exSpecial_addlMult_',
     },
   },
 } as const

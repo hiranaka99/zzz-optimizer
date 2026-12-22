@@ -32,8 +32,8 @@ const sheet = createBaseSheet(key, dm, {
         label: ch('coreStunLeft'),
         metadata: cond.stun_left,
         fields: [
-          fieldForBuff(buff.core_exSpecial_mv_mult_),
-          fieldForBuff(buff.core_ult_mv_mult_),
+          fieldForBuff(buff.core_exSpecial_addlMult_),
+          fieldForBuff(buff.core_ult_addlMult_),
         ],
       },
     },
@@ -99,7 +99,7 @@ const sheet = createBaseSheet(key, dm, {
       fields: [
         fieldForBuff(buff.m6_exSpecial_dmg_),
         fieldForBuff(buff.m6_ult_dmg_),
-        fieldForBuff(buff.m6_exSpecial_mv_mult_),
+        fieldForBuff(buff.m6_exSpecial_addlMult_),
       ],
     },
   ],
