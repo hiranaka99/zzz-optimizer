@@ -39,6 +39,9 @@ const { char } = own
 
 const { assault_triggered } = allBoolConditionals(key)
 
+/** `AS_StrikeRemainTime_Max`: the most seconds her Disorder bonus counts */
+const maxDisorderSeconds = 10
+
 // Only the enhanced 5th hit of Basic Attack: Celestial Overture, row 5
 // (HakushinData c89ce79, character/1401.json:409-433). The game matches its
 // attack properties and adds 25%:
@@ -76,7 +79,9 @@ const sheet = register(
   // Anomaly lasts, equal to 2.5% of it (HakushinData c89ce79,
   // character/1401.json:1620).
   // The game triggers it as another Strike (Assault) hit, with Alice as the
-  // attacker, so it leaves the original Assault alone. The ratio is 0.025:
+  // attacker, so it leaves the original Assault alone. The ratio is 0.025.
+  // Unconfirmed: whose stats the original uses when a teammate inflicted it.
+  // This takes Alice's own Assault.
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Alice_UniqueSkill.json#L295-L306
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/AbilityConfigTemplateTb.json#L13209-L13211
   ...anomalyShareDmg('core_tick_dmg', 'physical', percent(dm.core.dmg)),
@@ -89,15 +94,18 @@ const sheet = register(
   ),
 
   // Buffs
-  // 18% for each second left on the Physical Anomaly, with its extensions. The
-  // game counts at most 10s (`AS_StrikeRemainTime_Max`), which is the 180% cap:
-  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Alice_Strike_Monster.json#L247-L259
+  // 18% for each second left on the Physical Anomaly, up to 180%. The game
+  // reads the time left on the Anomaly itself, so extensions count too:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Alice_Strike_Monster.json#L213-L259
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/AbilityConfigTemplateTb.json#L13214-L13217
   registerBuff(
     'core_addl_disorder_',
     teamBuff.combat.addl_disorder_.physical.add(
       prod(
-        min(disorderRemaining('physical', 10, recipientTimePassed), 10),
+        min(
+          disorderRemaining('physical', 10, recipientTimePassed),
+          maxDisorderSeconds
+        ),
         percent(dm.core.addl_disorder_)
       )
     )

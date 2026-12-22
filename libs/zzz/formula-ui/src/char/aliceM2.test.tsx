@@ -1,18 +1,10 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { initialCharacterData } from '@genshin-optimizer/zzz/db'
-import {
-  charTagMapNodeEntries,
-  enemy,
-  own,
-  teamData,
-  withMember,
-  zzzCalculatorWithEntries,
-} from '@genshin-optimizer/zzz/formula'
 import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { render } from '@testing-library/react'
 import { beforeAll, expect, it } from 'vitest'
 import generated from '../../../dm-localization/assets/locales/en/char_Alice_gen.json'
 import english from '../../../localization/assets/locales/en/char_Alice.json'
+import { calc } from '../formulaTestUtils'
 import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
 import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
 
@@ -26,23 +18,8 @@ beforeAll(() => {
 
 /** The value rows of Alice's Mindscape 2 section, as label and value */
 function m2Rows(mindscape: number) {
-  const calc = zzzCalculatorWithEntries([
-    ...teamData([key]),
-    ...withMember(
-      key,
-      ...charTagMapNodeEntries({
-        ...initialCharacterData(key),
-        level: 60,
-        promotion: 5,
-        core: 6,
-        mindscape,
-      })
-    ),
-    own.common.critMode.add('nonCrit'),
-    enemy.common.unstun_.add(1),
-  ])
   const view = render(
-    <VelinaSheet main={key} calc={calc}>
+    <VelinaSheet main={key} calc={calc(key, { mindscape })}>
       <CharMechanicsGroupedDisplay charKey={key} />
     </VelinaSheet>
   )

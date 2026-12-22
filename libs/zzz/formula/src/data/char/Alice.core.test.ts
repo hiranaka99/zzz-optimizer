@@ -1,5 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { describe, expect, it } from 'vitest'
+import { enemyAnomalies } from '../common/anomaly'
 import { conditionalEntries, own } from '../util'
 import { listedTargetValue } from './listedTargetValue'
 import { type CritMode, type SquadMember, squad } from './testSquad'
@@ -60,9 +61,13 @@ describe('Alice’s Core Passive tick', () => {
   })
 })
 
-// 450% base, 7.5% per second left, and Alice's 18% per second for at most 10s
-// (HakushinData c89ce79, character/1401.json:1620). Gnawed adds 5s to the 10s
-// of the Physical Anomaly (character/1261.json:1948).
+// Physical Disorder is 450% plus 7.5% per second left (45000 and 750 in the
+// Assault row):
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/BuffTemplateTb.json#L114-L150
+// Alice adds 18% per second, up to 180% (HakushinData c89ce79,
+// character/1401.json:1620). Jane's Gnawed adds 5s (character/1261.json:1948).
+// That ordinary Disorder counts those 5s is assumed, not measured in game (see
+// `anomalyDuration` in common/vortexTiming.ts).
 describe('Alice’s Core Passive Disorder bonus', () => {
   const members = [key, 'Jane'] as const
   type Member = (typeof members)[number]
@@ -115,5 +120,35 @@ describe('Alice’s Core Passive Disorder bonus', () => {
         8
       )
     })
+  })
+
+  // Kafka's Disorder hits consume the Anomaly set on the enemy
+  it('raises Disorder hits that take Physical from the enemy, by their own clock', () => {
+    const hit = (mate: CharacterKey, time: number) =>
+      listedTargetValue(
+        squad(
+          [{ key: 'Kafka' }, { key: mate }],
+          [
+            conditionalEntries(
+              'anomaly',
+              'Kafka',
+              null
+            )('enemyAnomaly', enemyAnomalies.indexOf('physical') + 1),
+            conditionalEntries(
+              'anomaly',
+              'Kafka',
+              null
+            )('anomTimePassed', time),
+            conditionalEntries('anomaly', mate, null)('anomTimePassed', 2),
+          ]
+        ).calc,
+        'Kafka',
+        'core_lightningSurge_dmg'
+      )
+    const fromTimeLeft = (mate: CharacterKey) => hit(mate, 5) - hit(mate, 30)
+    expect(fromTimeLeft('Alice') / fromTimeLeft('Piper')).toBeCloseTo(
+      (7.5 + 18) / 7.5,
+      8
+    )
   })
 })

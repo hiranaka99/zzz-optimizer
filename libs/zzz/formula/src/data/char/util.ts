@@ -592,7 +592,9 @@ function anomalyBase(attribute: AttributeAnomalyKey): NumNode {
 
 /**
  * A separate hit that deals a share of the original Attribute Anomaly DMG, with
- * its attribute and damage type, so bonuses to that Anomaly reach both.
+ * its attribute and damage type. Bonuses to that attribute or damage type reach
+ * both hits. Bonuses to the hit named `anomalyDmgInst` don't reach this one.
+ * It scales with the stats of the Agent who lists it.
  * @param share The share of the original DMG, e.g. `percent(0.025)`
  */
 export function anomalyShareDmg(
