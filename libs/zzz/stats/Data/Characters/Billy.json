@@ -64,6 +64,13 @@
           "AttributeInfliction": 8.89
         },
         {
+          "DamagePercentage": 0.618,
+          "DamagePercentageGrowth": 0.057,
+          "StunRatio": 0.547,
+          "StunRatioGrowth": 0.025,
+          "AttributeInfliction": 29.03
+        },
+        {
           "DamagePercentage": 0.495,
           "DamagePercentageGrowth": 0.045,
           "StunRatio": 0.552,

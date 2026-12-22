@@ -1,4 +1,6 @@
 {
   "core_common_dmg_": "Extended Slash DMG",
+  "core_dodgeCounter_common_dmg_": "Dodge Counter DMG from its extended slash",
+  "core_quickAssist_common_dmg_": "Quick Assist DMG from its extended slash",
   "m6Cond": "When Corin's extended slash hits an enemy"
 }

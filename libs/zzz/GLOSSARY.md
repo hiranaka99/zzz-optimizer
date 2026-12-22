@@ -4,6 +4,15 @@ The Zenless Zone Zero optimizer: agents, W-Engines, Drive Discs, their formulas,
 
 ## Language
 
+### Skills
+
+**Hit row**:
+One attack as the in-game skill screen lists it, with one name and one total. The game may add up several skills, multiply one by its number of hits or divide it per unit. Each hit row is one Optimize target.
+_Avoid_: Raw hit, merged hit
+
+**Part**:
+One of the skills that a hit row adds up. A bonus can cover a single part, such as Manato's Core Passive on the consecutive slashes of Combo Maximum.
+
 ### Assists
 
 **Quick Assist**:

@@ -110,9 +110,7 @@
       },
       "params": [
         "Combo Skill ",
-        "Combo Skill Energy Cost ",
-        "Wind Blade Max ",
-        "Wind Blade Max Energy Cost "
+        "Wind Blade Max "
       ]
     }
   },

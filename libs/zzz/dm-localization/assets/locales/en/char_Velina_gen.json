@@ -71,8 +71,7 @@
         "4": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Energy Cost "
+        " "
       ]
     },
     "EXSpecialAttackWindShearTripleDeathblow": {
@@ -84,8 +83,7 @@
         "3": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Energy Cost "
+        " "
       ]
     },
     "EXSpecialAttackWindShearEyeOfTheStorm": {
@@ -96,8 +94,7 @@
         "2": "<ct color=#FFFFFF>Sweeping Cyclone</ct> lasts for 5s and deals <ct color=#A6C5FD>Wind DMG</ct> to nearby enemies once every 0.5s."
       },
       "params": [
-        " ",
-        "Windbloom Cost "
+        " "
       ]
     },
     "SweepingCyclone": {

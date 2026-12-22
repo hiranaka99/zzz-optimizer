@@ -107,18 +107,34 @@
       ],
       "EXSpecialAttackBubblegumBarrage": [
         {
+          "DamagePercentage": 9.133,
+          "DamagePercentageGrowth": 0.831,
+          "StunRatio": 6.138,
+          "StunRatioGrowth": 0.28,
+          "AttributeInfliction": 216.83,
+          "parts": [
+            {
+              "DamagePercentage": 7.941,
+              "DamagePercentageGrowth": 0.722,
+              "StunRatio": 4.946,
+              "StunRatioGrowth": 0.225,
+              "AttributeInfliction": 171.02
+            },
+            {
+              "DamagePercentage": 1.192,
+              "DamagePercentageGrowth": 0.109,
+              "StunRatio": 1.192,
+              "StunRatioGrowth": 0.055,
+              "AttributeInfliction": 45.81
+            }
+          ]
+        },
+        {
           "DamagePercentage": 7.941,
           "DamagePercentageGrowth": 0.722,
           "StunRatio": 4.946,
           "StunRatioGrowth": 0.225,
           "AttributeInfliction": 171.02
-        },
-        {
-          "DamagePercentage": 1.192,
-          "DamagePercentageGrowth": 0.109,
-          "StunRatio": 1.192,
-          "StunRatioGrowth": 0.055,
-          "AttributeInfliction": 45.81
         }
       ],
       "EXSpecialAttackSpecialPhotographyTechnique": [
@@ -130,11 +146,27 @@
           "AttributeInfliction": 217.16
         },
         {
-          "DamagePercentage": 1.243,
-          "DamagePercentageGrowth": 0.113,
-          "StunRatio": 0.904,
-          "StunRatioGrowth": 0.042,
-          "AttributeInfliction": 0
+          "DamagePercentage": 9.524,
+          "DamagePercentageGrowth": 0.866,
+          "StunRatio": 6.927,
+          "StunRatioGrowth": 0.316,
+          "AttributeInfliction": 217.16,
+          "parts": [
+            {
+              "DamagePercentage": 8.281,
+              "DamagePercentageGrowth": 0.753,
+              "StunRatio": 6.023,
+              "StunRatioGrowth": 0.274,
+              "AttributeInfliction": 217.16
+            },
+            {
+              "DamagePercentage": 1.243,
+              "DamagePercentageGrowth": 0.113,
+              "StunRatio": 0.904,
+              "StunRatioGrowth": 0.042,
+              "AttributeInfliction": 0
+            }
+          ]
         }
       ]
     },

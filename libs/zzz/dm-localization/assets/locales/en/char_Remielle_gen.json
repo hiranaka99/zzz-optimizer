@@ -14,11 +14,7 @@
         "1st-Hit ",
         "2nd-Hit ",
         "3rd-Hit ",
-        "4th-Hit ",
-        "1st Hit Floating Radiance Gained ",
-        "2nd Hit Floating Radiance Gained ",
-        "3rd Hit Floating Radiance Gained ",
-        "4th Hit Floating Radiance Gained "
+        "4th-Hit "
       ]
     },
     "BasicAttackSoloDance": {
@@ -29,8 +25,7 @@
         "2": "If it hits a target, gains <ct color=#FFFFFF>Floating Radiance</ct> after the skill ends."
       },
       "params": [
-        " ",
-        "Floating Radiance Gained "
+        " "
       ]
     },
     "BasicAttackRainbowsEnd": {
@@ -43,9 +38,7 @@
         "4": "Consumes all stored <ct color=#FFFFFF>Voidflare</ct> upon use."
       },
       "params": [
-        " ",
-        "Floating Radiance Gained ",
-        "Luminize Multiplier "
+        " "
       ]
     },
     "BasicAttackFleetingGrace": {
@@ -58,9 +51,7 @@
         "4": "Consumes all stored <ct color=#FFFFFF>Voidflare</ct> upon use."
       },
       "params": [
-        " ",
-        "Floating Radiance Gained ",
-        "Luminize Multiplier "
+        " "
       ]
     }
   },
@@ -117,8 +108,7 @@
         "4": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Energy Cost "
+        " "
       ]
     },
     "SpecialAttackOdeToDawnRadiantTurn": {
@@ -132,8 +122,7 @@
         "5": "If no character is switched in after entering <ct color=#FFFFFF>Stance Shift</ct>, Remielle uses a downward attack to return to the ground instead."
       },
       "params": [
-        " ",
-        "DMG Increase "
+        " "
       ]
     }
   },
@@ -160,8 +149,7 @@
         "3": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Luminize Multiplier "
+        " "
       ]
     }
   },
@@ -211,9 +199,7 @@
         "4": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Luminize Multiplier ",
-        "Floating Radiance Consumed "
+        " "
       ]
     }
   },

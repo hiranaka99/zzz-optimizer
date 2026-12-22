@@ -19,6 +19,8 @@ import {
 import {
   dmgDazeAndAnomOverride,
   entriesForChar,
+  listHitBonus,
+  partShare,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -35,8 +37,26 @@ const { exSpecial_chain_ult_hits } = allNumConditionals(
 )
 const { charge } = allNumConditionals(key, true, 0, dm.m6.stacks)
 
-const core_common_dmg_ = ownBuff.combat.common_dmg_.add(
-  percent(subscript(char.core, dm.core.extended_slash_dmg_))
+const extended_slash_dmg_ = percent(
+  subscript(char.core, dm.core.extended_slash_dmg_)
+)
+const core_common_dmg_ = ownBuff.combat.common_dmg_.add(extended_slash_dmg_)
+
+// These rows add up two skills. The Core Passive only covers the "continuous
+// extended slash". Not confirmed: the game data does not say which skill that
+// is. The second one (1061016 and 1061020) is taken for it.
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1061.json
+const core_dodgeCounter_common_dmg_ = ownBuff.combat.common_dmg_.add(
+  prod(
+    extended_slash_dmg_,
+    partShare(dm.dodge.DodgeCounterNope[0], 1, 'dmg', 'dodge')
+  )
+)
+const core_quickAssist_common_dmg_ = ownBuff.combat.common_dmg_.add(
+  prod(
+    extended_slash_dmg_,
+    partShare(dm.assist.QuickAssistEmergencyMeasures[0], 1, 'dmg', 'assist')
+  )
 )
 
 const sheet = register(
@@ -83,11 +103,11 @@ const sheet = register(
       dm,
       'dodge',
       'DodgeCounterNope',
-      1,
+      0,
       { damageType1: 'dodgeCounter' },
       'atk',
       undefined,
-      core_common_dmg_
+      core_dodgeCounter_common_dmg_
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -133,11 +153,11 @@ const sheet = register(
       dm,
       'assist',
       'QuickAssistEmergencyMeasures',
-      1,
+      0,
       { damageType1: 'quickAssist' },
       'atk',
       undefined,
-      core_common_dmg_
+      core_quickAssist_common_dmg_
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -173,6 +193,8 @@ const sheet = register(
     undefined,
     false
   ),
+  listHitBonus('core_dodgeCounter_common_dmg_', core_dodgeCounter_common_dmg_),
+  listHitBonus('core_quickAssist_common_dmg_', core_quickAssist_common_dmg_),
   registerBuff(
     'ability_common_dmg_',
     ownBuff.combat.common_dmg_.add(

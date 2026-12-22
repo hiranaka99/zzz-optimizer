@@ -97,8 +97,7 @@
         "3": "After using this skill, a <ct color=#FFFFFF>Quick Assist</ct> is triggered."
       },
       "params": [
-        " ",
-        "Energy Cost "
+        " "
       ]
     }
   },

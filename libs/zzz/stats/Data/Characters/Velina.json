@@ -139,11 +139,11 @@
           "AttributeInfliction": 45
         },
         {
-          "DamagePercentage": 0.975,
-          "DamagePercentageGrowth": 0.089,
+          "DamagePercentage": 0.195,
+          "DamagePercentageGrowth": 0.0178,
           "StunRatio": 0,
           "StunRatioGrowth": 0,
-          "AttributeInfliction": 112.5
+          "AttributeInfliction": 22.5
         }
       ],
       "CondensedCyclone": [

@@ -49,8 +49,7 @@
         "3": "<ct color=#FFFFFF>Basic Attack: Sugarburst Sparkles</ct> Anomaly Buildup Rate increases by <ct color=#2BAD00>{CAL:0.07+AvatarSkillLevel(0)*0.015,100,4}%</ct>."
       },
       "params": [
-        " ",
-        "Anomaly Buildup Rate Increase "
+        " "
       ]
     },
     "BasicAttackSugarburstSparklesMax": {
@@ -62,8 +61,7 @@
         "3": "<ct color=#FFFFFF>Basic Attack: Sugarburst Sparkles - Max</ct> Anomaly Buildup Rate increases by <ct color=#2BAD00>{CAL:0.07+AvatarSkillLevel(0)*0.015,100,4}%</ct>."
       },
       "params": [
-        " ",
-        "Anomaly Buildup Rate Increase "
+        " "
       ]
     },
     "BasicAttackTanukiHelper": {
@@ -133,8 +131,7 @@
         "5": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Energy Cost "
+        " "
       ]
     },
     "EXSpecialAttackCavityAlertRightNow": {
@@ -148,8 +145,7 @@
         "5": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Energy Cost "
+        " "
       ]
     },
     "SweetScare": {
@@ -159,9 +155,7 @@
         "1": "When an enemy affected by <ct color=#FFFFFF>Sweet Scare</ct> is first hit by an active character using an attack of their attribute, <ct color=#FFFFFF>Flavor Match</ct> is triggered against that enemy, changing the attribute of <ct color=#FFFFFF>Basic Attack: Sugarburst Sparkles</ct> and <ct color=#FFFFFF>Basic Attack: Sugarburst Sparkles - Max</ct> against that enemy to match that of the character who triggered Flavor Match.",
         "2": "When <ct color=#FFFFFF>Sweet Scare</ct> is triggered again on an enemy, their existing <ct color=#FFFFFF>Flavor Match</ct> state is removed. The process can be repeated to change the attribute of <ct color=#FFFFFF>Basic Attack: Sugarburst Sparkles</ct> and <ct color=#FFFFFF>Basic Attack: Sugarburst Sparkles - Max</ct> again."
       },
-      "params": [
-        "Sweet Scare Duration "
-      ]
+      "params": []
     }
   },
   "chain": {
@@ -190,8 +184,7 @@
         "6": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Other Squad Members' Energy Gain "
+        " "
       ]
     }
   },

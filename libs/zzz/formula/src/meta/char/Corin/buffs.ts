@@ -11,6 +11,28 @@ export const buffs = {
       name: 'core_common_dmg_',
     },
   },
+  core_dodgeCounter_common_dmg_: {
+    sheet: 'Corin',
+    name: 'core_dodgeCounter_common_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'common_dmg_',
+      sheet: 'Corin',
+      name: 'core_dodgeCounter_common_dmg_',
+    },
+  },
+  core_quickAssist_common_dmg_: {
+    sheet: 'Corin',
+    name: 'core_quickAssist_common_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'common_dmg_',
+      sheet: 'Corin',
+      name: 'core_quickAssist_common_dmg_',
+    },
+  },
   ability_common_dmg_: {
     sheet: 'Corin',
     name: 'ability_common_dmg_',

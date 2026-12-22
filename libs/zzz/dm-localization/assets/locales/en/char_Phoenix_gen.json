@@ -26,8 +26,7 @@
         "4": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Abloom Multiplier "
+        " "
       ]
     },
     "BasicAttackMeltdown": {
@@ -116,8 +115,7 @@
         "4": "Character is invulnerable while using this skill. Press <IconNormal /> to follow up with the 3rd hit of a Basic Attack."
       },
       "params": [
-        " ",
-        "Energy Cost "
+        " "
       ]
     },
     "EXSpecialAttackFallingSun": {
@@ -131,8 +129,7 @@
         "5": "Character is invulnerable while using this skill. Press <IconNormal /> to follow up with the 3rd hit of a Basic Attack."
       },
       "params": [
-        " ",
-        "Energy Cost "
+        " "
       ]
     }
   },
@@ -174,8 +171,7 @@
         "5": "Character is invulnerable while using this skill. Press <IconNormal /> to follow up with the 3rd hit of a Basic Attack."
       },
       "params": [
-        " ",
-        "Abloom Multiplier "
+        " "
       ]
     }
   },
