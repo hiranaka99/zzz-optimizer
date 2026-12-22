@@ -1572,6 +1572,19 @@ it('keeps focus when committing a stat limit and distinguishes empty, current an
   fireEvent.keyDown(limit, { key: 'Enter' })
   expect(limit.matches(':focus')).toBe(true)
   expect(limit.value).toBe('999999')
+  act(() => {
+    database.optConfigs.set(configId, ({ statFilters }) => ({
+      statFilters: [
+        {
+          tag: { q: 'hp', qt: 'final' },
+          value: 1,
+          isMax: false,
+          disabled: true,
+        },
+        ...statFilters,
+      ],
+    }))
+  })
 
   const start = () =>
     fireEvent.click(screen.getByRole('button', { name: /^optimize$/i }))
@@ -1585,6 +1598,8 @@ it('keeps focus when committing a stat limit and distinguishes empty, current an
   expect((await screen.findByText(/best build reaches/i)).textContent).toMatch(
     /ATK of at least 999999: the best build reaches \d+/
   )
+  // Deleting a limit that is switched off doesn't outdate the check.
+  fireEvent.click(screen.getByRole('button', { name: 'Delete HP limit' }))
   fireEvent.click(screen.getByRole('button', { name: 'Disable the ATK limit' }))
   expect(
     screen

@@ -1,0 +1,354 @@
+import type { Progress } from '@genshin-optimizer/game-opt/solver'
+import {
+  allDiscSlotKeys,
+  type CharacterKey,
+} from '@genshin-optimizer/zzz/consts'
+import {
+  type critModeKey,
+  discStatsChanged,
+  type FilterGroup,
+  type FormulaRef,
+  filterFields,
+  type OptConfig,
+  wengineStatsChanged,
+  type ZzzDatabase,
+} from '@genshin-optimizer/zzz/db'
+import type { Calculator, Tag } from '@genshin-optimizer/zzz/formula'
+import type {
+  BuildSolver,
+  BuildSolverArgs,
+  LimitCheck,
+} from '@genshin-optimizer/zzz/solver'
+
+/**
+ * What a running Search can be stopped by, other than Cancel. When one edit
+ * changes several inputs, the first one here is named. The number of workers
+ * comes last, so it is only named when nothing that affects the answer changed.
+ */
+const stopReasons = [
+  'hitMode',
+  'target',
+  'statLimits',
+  'wengineFilters',
+  'discFilters',
+  'buildLimit',
+  'setup',
+  'inventory',
+  'workers',
+] as const
+export type StopReason = (typeof stopReasons)[number]
+
+export type SearchInputs = {
+  hitMode: critModeKey | undefined
+  /** The hit the player chose. */
+  targetRef: FormulaRef | undefined
+  optConfigId: string
+  filters: OptConfig
+  /**
+   * Compared by identity. Replaced when anything `calc` holds changes, except
+   * for the Agent's own gear, which every candidate build replaces anyway.
+   */
+  team: unknown
+  /** The pieces that the filters allow, in inventory order, which breaks ties. */
+  wengines: BuildSolverArgs['wengines']
+  discsBySlot: BuildSolverArgs['discsBySlot']
+  numWorkers: number
+  calc: Calculator | null | undefined
+  /** What `targetRef` stands for in `calc`. Missing while it is inactive. */
+  target: Tag | undefined
+  targetLabel: () => string | undefined
+}
+
+type InputRule<T> = { reason: StopReason; same: (old: T, next: T) => boolean }
+type InputKey = Exclude<keyof SearchInputs, 'filters'>
+
+/** Every input needs an entry here. Justify each `undefined`. */
+const inputRules: { [K in InputKey]: InputRule<SearchInputs[K]> | undefined } =
+  {
+    hitMode: { reason: 'hitMode', same: Object.is },
+    targetRef: { reason: 'target', same: sameJson },
+    optConfigId: { reason: 'setup', same: Object.is },
+    team: { reason: 'setup', same: Object.is },
+    wengines: {
+      reason: 'inventory',
+      same: (old, next) => samePieces(old, next, wengineStatsChanged),
+    },
+    discsBySlot: {
+      reason: 'inventory',
+      same: (old, next) =>
+        allDiscSlotKeys.every((slot) =>
+          samePieces(old[slot], next[slot], discStatsChanged)
+        ),
+    },
+    numWorkers: { reason: 'workers', same: Object.is },
+    // `team` stands for it, without the Agent's own gear.
+    calc: undefined,
+    // `targetRef` and `team` decide it. The Agent's own gear can only make it
+    // inactive, such as by swapping out the W-Engine that deals the hit.
+    target: undefined,
+    // It only names `targetRef`.
+    targetLabel: undefined,
+  }
+
+const filterReasons: Record<FilterGroup, StopReason> = {
+  statLimit: 'statLimits',
+  wengine: 'wengineFilters',
+  disc: 'discFilters',
+  buildLimit: 'buildLimit',
+}
+
+export type SearchSnapshot = {
+  /** Finished only once the builds are saved. */
+  status: 'idle' | 'running' | 'stopped' | 'failed' | 'finished'
+  progress?: Progress
+  stopped?: StopReason
+  failure?: 'searchStartFailed' | 'searchFailed' | 'searchSaveFailed'
+  results?: { count: number; computed: number; skipped: number }
+  /** Whether the results are what the same Search would still find now. */
+  current: boolean
+  /** Which stat limits rule out every build, when a Search found none. */
+  limits?: LimitCheck[] | 'checking'
+  /** Whether a Search can start. Unknown while there are no inputs. */
+  ready?: boolean
+}
+
+/**
+ * Runs an Agent's Searches, one at a time. It decides what stops them, saves
+ * their builds and knows when the last results are no longer current.
+ */
+export type Search = {
+  /**
+   * Takes the inputs as they are now. Unchanged ones have no effect, so this
+   * can be called on every render. Pass `undefined` while they aren't followed.
+   */
+  setInputs(inputs: SearchInputs | undefined): void
+  /** Without inputs, the start waits for the next ones. */
+  start(): void
+  /** Ends a running Search and its checks, or dismisses why one stopped. */
+  cancel(): void
+  get(): SearchSnapshot
+  subscribe(listener: () => void): () => void
+}
+
+export function createSearch({
+  database,
+  characterKey,
+  solver,
+}: {
+  database: ZzzDatabase
+  characterKey: CharacterKey
+  solver: BuildSolver
+}): Search {
+  let snapshot: SearchSnapshot = { status: 'idle', current: false }
+  const listeners = new Set<() => void>()
+  /** Kept while they aren't followed, to notice what changed in between. */
+  let inputs: SearchInputs | undefined
+  let following = false
+  let startWaiting = false
+  /** Owns the solver, from the start of a Search or a check until its end. */
+  let work: symbol | undefined
+  let savedList: ReturnType<typeof getSavedList>
+
+  function update(change: Partial<SearchSnapshot>) {
+    const next = { ...snapshot, ...change }
+    const keys = Object.keys(next) as (keyof SearchSnapshot)[]
+    if (keys.every((key) => next[key] === snapshot[key])) return
+    snapshot = next
+    for (const listener of listeners) listener()
+  }
+  /** Moves on to another state, which keeps nothing of the last one. */
+  const enter = (state: Omit<SearchSnapshot, 'ready' | 'current'>) =>
+    update({
+      progress: undefined,
+      stopped: undefined,
+      failure: undefined,
+      results: undefined,
+      limits: undefined,
+      current: state.status === 'finished',
+      ...state,
+    })
+
+  function endWork() {
+    work = undefined
+    solver.cancel()
+    if (snapshot.limits === 'checking') update({ limits: undefined })
+  }
+
+  const getSavedList = (optConfigId: string) =>
+    database.generatedBuildList.get(
+      database.optConfigs.get(optConfigId)?.generatedBuildListId
+    )
+
+  function onChange(reason: StopReason) {
+    const running = snapshot.status === 'running'
+    if (work) endWork()
+    if (running) enter({ status: 'stopped', stopped: reason })
+    else if (reason !== 'workers') update({ current: false })
+  }
+
+  async function begin(used: SearchInputs) {
+    const { calc, target, filters, optConfigId } = used
+    if (!calc || !target || !isReady(used)) return
+    // Take ownership before yielding for paint, while nothing is solving yet.
+    const own = Symbol()
+    work = own
+    enter({ status: 'running' })
+    // Rich sheet titles can depend on the squad, so read the name right away.
+    const targetLabel = used.targetLabel()
+    const args: BuildSolverArgs = {
+      characterKey,
+      calc,
+      target,
+      statFilters: filters.statFilters,
+      setFilter2: filters.setFilter2,
+      setFilter4: filters.setFilter4,
+      allowRainbow: filters.allowRainbow,
+      wengines: used.wengines,
+      discsBySlot: used.discsBySlot,
+      numWorkers: used.numWorkers,
+      numOfBuilds: filters.maxBuildsToShow,
+    }
+    let builds: Awaited<ReturnType<BuildSolver['findBuilds']>>
+    try {
+      // Preparing the solver blocks the page. Show that the Search started.
+      await new Promise<void>((resolve) => {
+        requestAnimationFrame(() => setTimeout(resolve, 0))
+      })
+      if (work !== own) return
+      builds = await solver.findBuilds(args, (progress) => {
+        if (work === own) update({ progress })
+      })
+    } catch {
+      if (work !== own) return
+      work = undefined
+      enter({
+        status: 'failed',
+        failure: snapshot.progress ? 'searchFailed' : 'searchStartFailed',
+      })
+      return
+    }
+    // A finished solver can still be cancelled before this gets its turn.
+    if (work !== own) return
+    work = undefined
+    let saved = false
+    try {
+      saved = database.optConfigs.newOrSetGeneratedBuildList(optConfigId, {
+        builds,
+        buildDate: Date.now(),
+        target: used.targetRef,
+        targetLabel,
+      })
+    } catch {
+      // Storage can be full.
+    }
+    if (!saved) {
+      enter({ status: 'failed', failure: 'searchSaveFailed' })
+      return
+    }
+    savedList = getSavedList(optConfigId)
+    const { computed = 0, skipped = 0 } = snapshot.progress ?? {}
+    const results = { count: builds.length, computed, skipped }
+    if (builds.length || !activeLimits(filters).length) {
+      enter({ status: 'finished', results })
+      return
+    }
+    work = own
+    enter({ status: 'finished', results, limits: 'checking' })
+    const limits = await solver.checkLimits(args).catch(() => undefined)
+    if (work !== own) return
+    work = undefined
+    update({ limits })
+  }
+
+  return {
+    get: () => snapshot,
+    subscribe(listener) {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+    setInputs(next) {
+      following = !!next
+      if (!next) {
+        update({ ready: undefined })
+        return
+      }
+      const reason = inputs && changedInput(inputs, next)
+      inputs = next
+      if (reason) onChange(reason)
+      // An import can replace the builds without changing any input.
+      if (snapshot.current && getSavedList(next.optConfigId) !== savedList) {
+        if (work) endWork()
+        update({ current: false })
+      }
+      update({ ready: isReady(next) })
+      if (!startWaiting) return
+      startWaiting = false
+      begin(next)
+    },
+    start() {
+      if (snapshot.status === 'running') return
+      if (work) endWork()
+      enter({ status: 'idle' })
+      if (following && inputs) begin(inputs)
+      else startWaiting = true
+    },
+    cancel() {
+      startWaiting = false
+      endWork()
+      if (snapshot.status === 'running' || snapshot.status === 'stopped')
+        enter({ status: 'idle' })
+    },
+  }
+}
+
+const isReady = ({ target, calc, wengines, discsBySlot }: SearchInputs) =>
+  !!target &&
+  !!calc &&
+  !!wengines.length &&
+  allDiscSlotKeys.every((slot) => discsBySlot[slot].length)
+
+/** The first reason in order, if anything that matters changed. */
+function changedInput(old: SearchInputs, next: SearchInputs) {
+  const changed = new Set<StopReason>()
+  function compare<K extends InputKey>(key: K) {
+    const rule = inputRules[key]
+    if (rule && old[key] !== next[key] && !rule.same(old[key], next[key]))
+      changed.add(rule.reason)
+  }
+  for (const key of Object.keys(inputRules) as InputKey[]) compare(key)
+  // Saving builds revalidates the config, which copies its arrays.
+  if (old.filters !== next.filters)
+    for (const group of Object.keys(filterReasons) as FilterGroup[])
+      if (!sameJson(filterValues(old, group), filterValues(next, group)))
+        changed.add(filterReasons[group])
+  return stopReasons.find((reason) => changed.has(reason))
+}
+
+function sameJson(old: unknown, next: unknown) {
+  return JSON.stringify(old) === JSON.stringify(next)
+}
+
+// Locks, trash marks and owners don't change what a piece adds to a build. An
+// owner can still decide whether the filters allow it.
+function samePieces<T extends { id: string }>(
+  old: readonly T[],
+  next: readonly T[],
+  statsChanged: (old: T, next: T) => boolean
+) {
+  return (
+    old.length === next.length &&
+    next.every(
+      (piece, i) =>
+        piece === old[i] ||
+        (piece.id === old[i].id && !statsChanged(old[i], piece))
+    )
+  )
+}
+
+const filterValues = ({ filters }: SearchInputs, group: FilterGroup) =>
+  filterFields(group).map((field) =>
+    field === 'statFilters' ? activeLimits(filters) : filters[field]
+  )
+
+const activeLimits = ({ statFilters }: OptConfig) =>
+  statFilters.filter(({ disabled }) => !disabled)

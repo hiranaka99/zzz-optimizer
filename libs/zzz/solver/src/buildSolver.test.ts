@@ -246,6 +246,20 @@ test('a limit check reuses the worker of the finished search', async () => {
   expect(workers[0].terminate).not.toHaveBeenCalled()
 })
 
+test('keeps the worker of a finished search for 30 seconds', async () => {
+  vi.useFakeTimers()
+  try {
+    const { workers } = fakeWorker(1)
+    await solver.findBuilds(args(), () => {})
+    await vi.advanceTimersByTimeAsync(29_000)
+    expect(workers[0].terminate).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(workers[0].terminate).toHaveBeenCalledOnce()
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
 test('names the limits no build reaches and how close builds come', async () => {
   vi.stubGlobal('Worker', SolverWorker)
   solver = createBuildSolver()
