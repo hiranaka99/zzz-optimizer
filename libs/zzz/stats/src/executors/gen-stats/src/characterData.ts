@@ -356,7 +356,11 @@ function extractPotentialParams(potential: CharacterData['potential']) {
   const data = Object.values(potential)
     .filter((_, i) => i > 0)
     .map(({ Desc }) =>
-      extractParamsFromString(Desc.replaceAll('Soldier 0 - Anby', 'Anby'))
+      extractParamsFromString(
+        Desc.replaceAll('Soldier 0 - Anby', 'Anby')
+          // Jane's Lv. 5 text has its percent sign outside the color tag
+          .replaceAll('</color>%', '%</color>')
+      )
     )
   data.unshift(range(1, data[0].length).map(() => 0))
   data.unshift(range(1, data[0].length).map(() => 0))
