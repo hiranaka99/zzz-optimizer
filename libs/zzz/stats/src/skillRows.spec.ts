@@ -5,7 +5,7 @@ import {
   hakushinSkillMap,
 } from '@genshin-optimizer/zzz/dm'
 import { getCharactersData } from './executors/gen-stats/src/characterData'
-import { allStats, type SkillHit, type SkillParam } from './index'
+import { allStats, mappedStats, type SkillHit, type SkillParam } from './index'
 
 const characters = getCharactersData()
 const { Lucy, Piper, Soukaku, Trigger, YeShunguang, Zhao } = characters
@@ -83,6 +83,36 @@ it('sums the skills of a combined row and keeps each part', () => {
     [17.498, 1.591, 1.614, 0.074, 146.66],
     [4.375, 0.398, 0.403, 0.019, 36.7],
   ])
+})
+
+// Rows 1261007 (Potential Lv. 0) and 1261030 (Lv. 1+), 3.4 HakushinData c89ce79,
+// character/1261.json, Basic Attack: Salchow Jump.
+it.each([
+  ['generated', characters.Jane.skillParams.basic['BasicAttackSalchowJump']],
+  ['mapped', mappedStats.char.Jane.basic.BasicAttackSalchowJump],
+])(
+  'keeps Jane’s Salchow Jump at Potential Lv. 0 in the %s stats',
+  (_, hits) => {
+    const [consecutive] = hits
+    expect(values(consecutive)).toEqual([4.821, 0.439, 3.227, 0.147, 365.76])
+    expect(consecutive.potential0 && values(consecutive.potential0)).toEqual([
+      3.008, 0.274, 2.292, 0.105, 273.4,
+    ])
+    expect(hits.slice(1).some(({ potential0 }) => potential0)).toBe(false)
+  }
+)
+
+it('rejects a Potential Lv. 0 hit without a Lv. 1+ counterpart', () => {
+  const raw = structuredClone(getCharactersDetailedJSONData())
+  const salchow = raw.Jane.skills.Basic.Description.find(
+    ({ Name, Param }) => Name === 'Basic Attack: Salchow Jump' && Param
+  )!
+  salchow.Param = salchow.Param!.filter(
+    ({ Potential }) => !Potential.length || Potential.includes(0)
+  )
+  expect(() => getCharactersData(raw)).toThrow(
+    'Jane: Basic Attack: Salchow Jump: no Potential Lv. 1+ hit for "Consecutive Attack"'
+  )
 })
 
 /** The value of an in-game expression, worked out as plain arithmetic. */

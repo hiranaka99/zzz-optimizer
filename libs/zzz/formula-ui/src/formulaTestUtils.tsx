@@ -27,6 +27,8 @@ import { ZzzSheetUiProviders } from './char/CharCalcProvider'
 
 export type Setup = {
   mindscape?: number
+  /** 0 by default */
+  potential?: number
   /** Look up the hit on another sheet: the W-Engine’s or a teammate’s. */
   sheet?: WengineKey | CharacterKey
   /** Extra entries for the character, e.g. buffs or a W-Engine */
@@ -54,19 +56,20 @@ export function calc(
     team = [],
     conds = {},
     mindscape = 0,
+    potential = 0,
     skillLevel = 12,
     squad = [],
     squadMindscape = {},
     squadMember = {},
   }: Setup
 ) {
-  const character = (key: CharacterKey, mindscape: number) =>
+  const character = (key: CharacterKey, mindscape: number, potential = 0) =>
     charTagMapNodeEntries({
       key,
       level: 60,
       promotion: 5,
       mindscape,
-      potential: 0,
+      potential,
       basic: skillLevel,
       dodge: skillLevel,
       special: skillLevel,
@@ -76,7 +79,7 @@ export function calc(
     })
   const data: TagMapNodeEntries = [
     ...teamData([key, ...squad]),
-    ...withMember(key, ...character(key, mindscape), ...member),
+    ...withMember(key, ...character(key, mindscape, potential), ...member),
     ...squad.flatMap((teammate) =>
       withMember(
         teammate,

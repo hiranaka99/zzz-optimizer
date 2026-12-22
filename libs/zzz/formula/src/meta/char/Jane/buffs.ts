@@ -59,6 +59,18 @@ export const buffs = {
       name: 'ability_physical_anomBuildup_',
     },
   },
+  potential_assault_crit_dmg_: {
+    sheet: 'Jane',
+    name: 'potential_assault_crit_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'anom_crit_dmg_',
+      sheet: 'Jane',
+      attribute: 'physical',
+      name: 'potential_assault_crit_dmg_',
+    },
+  },
   m1_physical_anomBuildup_: {
     sheet: 'Jane',
     name: 'm1_physical_anomBuildup_',
