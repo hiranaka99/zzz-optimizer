@@ -133,7 +133,7 @@ function squad({
 
 // 3.4 stats/Data/Characters/Promeia.json (112 + 36 at F) and
 // char_Promeia_gen.json:275. Only initial Mastery above 150 triggers conversion.
-it('withholds only the hits missing Promeia’s active Core conversion', () => {
+it('withholds only the hit missing Promeia’s squad Abloom bonus', () => {
   const compare = (mastery: number) =>
     squad({ mates: ['Promeia'], event: 1, mastery })
   const at = compare(2)
@@ -143,7 +143,11 @@ it('withholds only the hits missing Promeia’s active Core conversion', () => {
   expect(over.wind).toBe(at.wind)
   for (const key of ['Velina', 'Promeia'] as const) {
     expect(at.damage('vortexDmgInst_ice', key)).toBeGreaterThan(0)
-    expect(over.damage('vortexDmgInst_ice', key)).toBeUndefined()
+    // 114 AP at Core F, and 1.5 more from the point above 150
+    expect(
+      over.damage('vortexDmgInst_ice', key)! /
+        at.damage('vortexDmgInst_ice', key)!
+    ).toBeCloseTo(115.5 / 114, 8)
   }
 })
 

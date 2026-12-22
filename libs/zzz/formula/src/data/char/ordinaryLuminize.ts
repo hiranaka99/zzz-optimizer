@@ -1,7 +1,7 @@
 import { cmpEq, cmpGE, prod, sum, tag } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import dm from '@genshin-optimizer/zzz/stats/char/team/Remielle'
-import { anomalySources, missingPromeiaConversion } from '../common/anomaly'
+import { anomalySources } from '../common/anomaly'
 import { buildupApMult, defMult } from '../common/dmg'
 import {
   allNumConditionals,
@@ -62,10 +62,7 @@ export function ordinaryLuminizeTeamData(
   if (sources.length === 1) entries.push(inferredSource.add(sources[0].id))
   for (const { key: src, attribute, id } of sources) {
     // Neither level factor has an independently verified owner.
-    const supported = prod(
-      cmpEq(own.char.lvl, own.char.lvl.withTag({ src }), 1),
-      src === 'Promeia' ? cmpEq(missingPromeiaConversion, 0, 1) : 1
-    )
+    const supported = cmpEq(own.char.lvl, own.char.lvl.withTag({ src }), 1)
     // Resolve enemy factors once, at hit time. PEN and PEN Ratio come from
     // buildup, DEF/RES ignore and Anomaly bonuses come from Remielle.
     // https://a.4399.cn/gl/53681368_359313.html (modifier ownership only)

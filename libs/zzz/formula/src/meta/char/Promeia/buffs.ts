@@ -1,36 +1,14 @@
 // WARNING: Generated file, do not modify
 export const buffs = {
-  m6_dmg_: {
+  core_anomProf: {
     sheet: 'Promeia',
-    name: 'm6_dmg_',
+    name: 'core_anomProf',
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'common_dmg_',
+      q: 'anomProf',
       sheet: 'Promeia',
-      name: 'm6_dmg_',
-    },
-  },
-  team_dmg_: {
-    sheet: 'Promeia',
-    name: 'team_dmg_',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'common_dmg_',
-      sheet: 'Promeia',
-      name: 'team_dmg_',
-    },
-  },
-  enemy_defRed_: {
-    sheet: 'Promeia',
-    name: 'enemy_defRed_',
-    tag: {
-      et: 'display',
-      qt: 'common',
-      q: 'defRed_',
-      sheet: 'Promeia',
-      name: 'enemy_defRed_',
+      name: 'core_anomProf',
     },
   },
   ability_ice_anomBuildup_: {
@@ -67,6 +45,17 @@ export const buffs = {
       sheet: 'Promeia',
       damageType1: 'abloom',
       name: 'm1_abloom_defIgn_',
+    },
+  },
+  m2_anomProf: {
+    sheet: 'Promeia',
+    name: 'm2_anomProf',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'anomProf',
+      sheet: 'Promeia',
+      name: 'm2_anomProf',
     },
   },
   m6_resIgn_: {

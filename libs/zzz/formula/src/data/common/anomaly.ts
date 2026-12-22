@@ -146,7 +146,8 @@ export const anomalyEffectMult = sum(percent(1), own.final.anomEffect_)
 
 // CNPRODWin3.4.0 stats/Data/Characters/Promeia.json coreParams[0] and
 // dm-localization/assets/locales/en/char_Promeia_gen.json:221–275.
-// The unimplemented conversion affects her own AP and the squad's Abloom.
+// Promeia's squad Abloom bonus is unimplemented, so Aria's and Velina's own
+// Abloom hits are withheld while it applies.
 const { promeiaConversion } = allStatics('anomaly')
 export const missingPromeiaConversion = promeiaConversion.sum
 
@@ -167,12 +168,7 @@ export function anomalyTeamData(
 ): TagMapNodeEntries {
   if (
     !members.includes('Promeia') ||
-    !members.some(
-      (key) =>
-        key === 'Aria' ||
-        key === 'Remielle' ||
-        getCharacterMeta(key).attribute === 'wind'
-    )
+    !(members.includes('Aria') || members.includes('Velina'))
   )
     return []
   return [

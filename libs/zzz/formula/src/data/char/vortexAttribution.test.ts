@@ -62,26 +62,23 @@ it('lists the same Fire Vortex for the only Wind owner and Burn contributor', as
   expect(targets('Velina')).toEqual(targets('Burnice'))
 })
 
-// 3.4 stats/Data/Characters/Promeia.json:14,33 and char_Promeia_gen.json:275.
-// Core F gives 148 Mastery. Her unmodeled AP conversion starts above 150.
-it('withholds Roxy’s Ice Vortex when Promeia’s buildup would need the Core conversion', async () => {
-  const targets = (extra: number) =>
-    squad(
-      ['Roxy', 'Promeia'],
-      withMember('Promeia', ownBuff.initial.anomMas.add(extra))
-    )
-  const at = await targets(2)
-  const over = await targets(3)
-  for (const key of ['Roxy', 'Promeia'] as const) {
-    expect(at(key).vortexDmgInst_ice).toBeGreaterThan(0)
-    expect(over(key).vortexDmgInst_ice).toBeUndefined()
-  }
-  // An unsupported contributor is still a possible source of Freeze.
-  const mixed = await squad(
-    ['Roxy', 'Promeia', 'Ellen'],
-    withMember('Promeia', ownBuff.initial.anomMas.add(3))
-  )
+// 3.4 stats/Data/Characters/Promeia.json:14,15,33 and char_Promeia_gen.json:275.
+// Core F gives 148 Mastery and 114 AP. Each point above 150 adds 1.5 AP.
+it('uses Promeia’s AP with the Core conversion for Roxy’s Ice Vortex on both lists', async () => {
+  const targets = (members: CharacterKey[], extra: number) =>
+    squad(members, withMember('Promeia', ownBuff.initial.anomMas.add(extra)))
+  const at = await targets(['Roxy', 'Promeia'], 2)
+  const over = await targets(['Roxy', 'Promeia'], 12)
+  expect(at('Roxy').vortexDmgInst_ice).toBeGreaterThan(0)
+  expect(at('Promeia')).toEqual(at('Roxy'))
+  expect(
+    over('Roxy').vortexDmgInst_ice / at('Roxy').vortexDmgInst_ice
+  ).toBeCloseTo(129 / 114, 8)
+  expect(over('Promeia')).toEqual(over('Roxy'))
+  // With two possible sources of Freeze, only the contributors list theirs.
+  const mixed = await targets(['Roxy', 'Promeia', 'Ellen'], 12)
   expect(mixed('Roxy')).toEqual({})
+  expect(mixed('Promeia')).toEqual(over('Promeia'))
   expect(mixed('Ellen').vortexDmgInst_ice).toBeGreaterThan(0)
 })
 

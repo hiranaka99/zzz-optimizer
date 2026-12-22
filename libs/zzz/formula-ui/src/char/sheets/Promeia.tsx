@@ -23,6 +23,7 @@ const presumptionOfGuilt = (
 })
 
 const sheet = createBaseSheet(key, dm, {
+  core: [{ type: 'fields', fields: [buffField('core_anomProf')] }],
   ability: [
     {
       type: 'conditional',
@@ -37,6 +38,7 @@ const sheet = createBaseSheet(key, dm, {
     presumptionOfGuilt('ability_abloom_defIgn_'),
   ],
   m1: [presumptionOfGuilt('m1_abloom_defIgn_')],
+  m2: [{ type: 'fields', fields: [buffField('m2_anomProf')] }],
   m6: [{ type: 'fields', fields: [buffField('m6_resIgn_')] }],
 })
 

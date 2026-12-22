@@ -9,7 +9,6 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import type { CharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { allNumConditionals, allStatics, type TagMapNodeEntries } from '../util'
-import { missingPromeiaConversion } from './anomaly'
 import { anomalyDamage } from './dmg'
 
 const {
@@ -132,9 +131,6 @@ export function vortexTeamData(
       )
         listings.push(owner.key)
       const selected = prod(
-        contributor.key === 'Promeia'
-          ? cmpEq(missingPromeiaConversion, 0, 1)
-          : 1,
         hasVortexSelectors ? cmpEq(ownerId.sum, owner.id, 1) : 1,
         hasVortexSelectors ? cmpEq(contributorId.sum, contributor.id, 1) : 1
       )

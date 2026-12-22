@@ -14,8 +14,6 @@ export const incompleteSheetLabel = 'Incomplete implementation'
 export const incompleteSheetIssueUrl = (issue: number) =>
   `https://github.com/hiranaka99/zzz-optimizer/issues/${issue}`
 
-const kitNotModelled =
-  'Only base stats and skill hits are calculated. The Core Passive, Additional Ability and Mindscape effects are not modelled yet.'
 const counterAssistMissing =
   'The Counter Assist added in 3.4 has no formulas yet.'
 
@@ -47,7 +45,10 @@ export const incompleteCharSheets: Partial<
     note: 'En-Nah Turret attacks keep their generated damage types: whether they count as Special or EX Special Attack DMG is unconfirmed. The Mindscape 6 missiles deal DMG only, since no source confirms they inflict Daze.',
     issues: [254, 257],
   },
-  Promeia: { note: kitNotModelled, issues: [53] },
+  Promeia: {
+    note: 'Promeia’s Abloom hits, including their Mindscape 2 and 6 effects, and the squad Abloom DMG from initial Anomaly Mastery are not modelled yet.',
+    issues: [53],
+  },
   Remielle: {
     note: 'Each ordinary Voidflare assumes one teammate of Remielle’s level supplies its buildup. Absolute ordinary damage still needs verification.',
     issues: [260, 261, 262],
