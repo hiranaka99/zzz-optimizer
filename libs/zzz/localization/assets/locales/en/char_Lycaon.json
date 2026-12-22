@@ -1,7 +1,16 @@
 {
   "coreCond": "When EX Special Attack: Thrill of the Hunt, Assist Follow-Up: Vengeful Counterattack or Assist Follow-Up: Vengeful Counterattack - Glacial Waltz hits an enemy",
+  "core_fire_dmg_": "Fire DMG Bonus, direct hits only",
+  "core_electric_dmg_": "Electric DMG Bonus, direct hits only",
+  "core_ether_dmg_": "Ether DMG Bonus, direct hits only",
+  "core_physical_dmg_": "Physical DMG Bonus, direct hits only",
+  "core_wind_dmg_": "Wind DMG Bonus, direct hits only",
   "durationLeft": "Encircle Prey duration left",
   "abilityCond": "When Lycaon hits a Stunned enemy",
+  "potentialCond": "When Lycaon performs a Basic Attack, Dash Attack or Dodge Counter as a non-active Agent while Encircle Prey is active",
+  "potential_basic_impact_": "Basic Attack Impact%",
+  "potential_dash_impact_": "Dash Attack Impact%",
+  "potential_dodgeCounter_impact_": "Dodge Counter Impact%",
   "m1_dazeInc_": "EX Special Attack: Thrill of the Hunt Daze Increase",
   "m1_fullCharge_dazeInc_": "EX Special Attack: Thrill of the Hunt Charged Attack Daze Increase",
   "m6Cond": "When a charged attack hits an enemy"

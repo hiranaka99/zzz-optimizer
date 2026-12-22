@@ -17,8 +17,9 @@ export const buffs = {
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'common_dmg_',
+      q: 'dmg_',
       sheet: 'Nicole',
+      attribute: 'ether',
       name: 'ability_ether_dmg_',
     },
   },
