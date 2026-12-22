@@ -16,6 +16,7 @@ import {
 } from '../../util'
 import {
   dmgDazeAndAnomOverride,
+  enhancedAttackGate,
   entriesForChar,
   getBaseTag,
   registerAllDmgDazeAndAnom,
@@ -26,7 +27,8 @@ const baseTag = getBaseTag(data_gen)
 
 const { char } = own
 
-const { enemy_anomaly, electro_blitz, haOtoNoYa } = allBoolConditionals(key)
+const { enemy_anomaly, electro_blitz, focus, haOtoNoYa } =
+  allBoolConditionals(key)
 const { gleaming_edge } = allNumConditionals(key, true, 0, dm.core.max_stacks)
 
 const core_dash_crit_ = ownBuff.combat.crit_.addWithDmgType(
@@ -41,6 +43,26 @@ const m2_dash_dmg_ = ownBuff.combat.dmg_.addWithDmgType(
   'dash',
   cmpGE(char.mindscape, 2, electro_blitz.ifOn(percent(dm.m2.dmg_)))
 )
+const potential_dash_electric_resIgn_ =
+  ownBuff.combat.direct_resIgn_.electric.addWithDmgType(
+    'dash',
+    focus.ifOn(
+      percent(subscript(char.potential, dm.potential.electric_resIgn_))
+    )
+  )
+/**
+ * The buffs of every hit tagged `FinishingSlash`: the three Slash hits and
+ * Chasing Thunder. The tags come from combat log B of #78:
+ * https://assets.analytics.moe/runs/run_1794663903486_z9c041p/combat-log.json
+ * Mindscape 2's text names only Slash, but the game applies it by that tag:
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/HarumasaAbility/Harumasa_Talent_02.json#L42-L56
+ */
+const finishingSlashBuffs = [
+  ...core_dash_crit_,
+  ...core_dash_crit_dmg_,
+  ...m2_dash_dmg_,
+  ...potential_dash_electric_resIgn_,
+]
 
 const sheet = register(
   key,
@@ -103,9 +125,7 @@ const sheet = register(
       { ...baseTag, damageType1: 'dash' },
       'atk',
       undefined,
-      ...core_dash_crit_,
-      ...core_dash_crit_dmg_,
-      ...m2_dash_dmg_
+      ...finishingSlashBuffs
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -115,9 +135,7 @@ const sheet = register(
       { ...baseTag, damageType1: 'dash' },
       'atk',
       undefined,
-      ...core_dash_crit_,
-      ...core_dash_crit_dmg_,
-      ...m2_dash_dmg_
+      ...finishingSlashBuffs
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -127,10 +145,10 @@ const sheet = register(
       { ...baseTag, damageType1: 'dash' },
       'atk',
       undefined,
-      ...core_dash_crit_,
-      ...core_dash_crit_dmg_,
-      ...m2_dash_dmg_
+      ...finishingSlashBuffs
     ),
+    // Enhanced-only hits (HakushinData c89ce79, character/1201.json:1071, 1284
+    // and 1317)
     dmgDazeAndAnomOverride(
       dm,
       'dodge',
@@ -138,25 +156,48 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'dash' },
       'atk',
-      undefined,
-      ...core_dash_crit_,
-      ...core_dash_crit_dmg_
+      ...enhancedAttackGate(),
+      ...finishingSlashBuffs
+    ),
+    dmgDazeAndAnomOverride(
+      dm,
+      'special',
+      'EXSpecialAttackNowhereToRunPatrol',
+      0,
+      { ...baseTag, damageType1: 'exSpecial' },
+      'atk',
+      ...enhancedAttackGate()
+    ),
+    dmgDazeAndAnomOverride(
+      dm,
+      'chain',
+      'ZanshinScatteredBlossoms',
+      0,
+      { ...baseTag, damageType1: 'ult' },
+      'atk',
+      ...enhancedAttackGate()
     )
   ),
 
   ...customDmg(
     'm6_dmg',
     { ...baseTag, damageType1: 'elemental' },
-    statScaledBaseDmg(own.final.atk, dm.m6.dmg)
+    statScaledBaseDmg(own.final.atk, dm.m6.dmg),
+    { cond: cmpGE(char.mindscape, 6, 'infer', '') },
+    // Gate the final hit, since flat DMG is added after Base DMG
+    ownBuff.formula.standardDmg.add(cmpGE(char.mindscape, 6, 1))
   ),
 
   // Buffs
+  // The base kit's Core Passive covers only Slash. The Ultimate needs
+  // `Harumasa_Upgrade_01`:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/HarumasaAbility/Harumasa_UniqueSkill.json#L39-L59
   registerBuff('core_dash_crit_', core_dash_crit_, undefined, undefined, false),
   registerBuff(
     'core_ult_crit_',
     ownBuff.combat.crit_.addWithDmgType(
       'ult',
-      percent(subscript(char.core, dm.core.crit_))
+      cmpGE(char.potential, 1, percent(subscript(char.core, dm.core.crit_)))
     )
   ),
   registerBuff(
@@ -170,7 +211,11 @@ const sheet = register(
     'core_ult_crit_dmg_',
     ownBuff.combat.crit_dmg_.addWithDmgType(
       'ult',
-      prod(gleaming_edge, percent(subscript(char.core, dm.core.crit_dmg_)))
+      cmpGE(
+        char.potential,
+        1,
+        prod(gleaming_edge, percent(subscript(char.core, dm.core.crit_dmg_)))
+      )
     )
   ),
   registerBuff(
@@ -189,6 +234,23 @@ const sheet = register(
         )
       )
     )
+  ),
+  // One 12s modifier holds both Potential Awakening bonuses, and its RES ignore
+  // is in `OnHitOther`, which only covers direct hits (#378). Both are 0 below
+  // Potential Lv. 2:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Harumasa_Upgrade_02.json#L40-L95
+  registerBuff(
+    'potential_atk_',
+    ownBuff.combat.atk_.add(
+      focus.ifOn(percent(subscript(char.potential, dm.potential.atk_)))
+    )
+  ),
+  registerBuff(
+    'potential_dash_electric_resIgn_',
+    potential_dash_electric_resIgn_,
+    undefined,
+    undefined,
+    false
   ),
   registerBuff('m2_dash_dmg_', m2_dash_dmg_, undefined, undefined, false),
   // The debuff ignores Electric RES in `OnBeingHit`, which only covers direct
