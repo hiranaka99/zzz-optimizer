@@ -10,6 +10,7 @@ import {
   zzzCalculatorWithEntries,
 } from '@genshin-optimizer/zzz/formula'
 import { i18n } from '@genshin-optimizer/zzz/i18n'
+import type { RenderResult } from '@testing-library/react'
 import { beforeAll } from 'vitest'
 import generated from '../../../dm-localization/assets/locales/en/char_StarlightBilly_gen.json'
 import english from '../../../localization/assets/locales/en/char_StarlightBilly.json'
@@ -65,3 +66,7 @@ export function starlightBillySheet({
     </VelinaSheet>
   )
 }
+
+/** The text of every row with this title */
+export const rows = (view: RenderResult, title: string) =>
+  view.queryAllByText(title).map((el) => el.closest('li')!.textContent)

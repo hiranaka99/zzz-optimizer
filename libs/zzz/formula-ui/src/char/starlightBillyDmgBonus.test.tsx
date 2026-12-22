@@ -2,6 +2,7 @@ import { render } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { label } from './nangongYuTestFixture'
 import {
+  rows,
   setupStarlightBillySheet,
   starlightBillySheet,
 } from './starlightBillyTestFixture'
@@ -24,10 +25,6 @@ const turbochargedSetting = label(
 )
 const m2Dmg = 'Full-Throttle Starlight, Cool Wheelie and Ultimate DMG increase'
 const turbochargedCritDmg = 'Turbocharged Cool Wheelie CRIT DMG increase'
-
-/** The text of every row with this title */
-const rows = (view: ReturnType<typeof render>, title: string) =>
-  view.queryAllByText(title).map((el) => el.closest('li')!.textContent)
 
 // ZZZ 3.4 text, HakushinData c89ce79, character/1531.json:1580 and 1690
 it('shows the Starlight stacks and the DMG increase of each kind of skill', () => {

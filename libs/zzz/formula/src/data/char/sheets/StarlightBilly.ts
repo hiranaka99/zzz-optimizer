@@ -83,11 +83,12 @@ const m6_sheer_dmg_ = ownBuff.combat.sheer_dmg_.add(
 // Each skill is one combined hit here, so it joins that hit's DMG Multiplier
 // once: Base DMG = Sheer Force × (DMG Multiplier + stacks × 100%).
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/SPBilly_Talent_04.json#L66-L73
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/SPBilly_Talent_04.json#L284-L303
 const m6_brilliantStarlight_addlMult_ = ownBuff.combat.addlMult_.add(
   cmpGE(
     char.mindscape,
     6,
-    prod(brilliantStarlight, percent(dm.m6.brilliantStarlight_dmg))
+    prod(brilliantStarlight, percent(dm.m6.brilliantStarlight_addlMult_))
   )
 )
 

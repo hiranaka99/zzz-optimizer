@@ -106,7 +106,7 @@ const dm = {
     /** Most stacks one Ultimate or Full-Throttle Starlight consumes */
     brilliantStarlight_maxConsumed: data_gen.mindscapeParams[5][4],
     /** Share of Sheer Force each consumed stack adds to the final hit */
-    brilliantStarlight_dmg: data_gen.mindscapeParams[5][5],
+    brilliantStarlight_addlMult_: data_gen.mindscapeParams[5][5],
   },
 } as const
 

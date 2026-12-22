@@ -3,6 +3,7 @@ import { expect, it } from 'vitest'
 import { incompleteCharSheets } from './incompleteSheets'
 import { label } from './nangongYuTestFixture'
 import {
+  rows,
   setupStarlightBillySheet,
   starlightBillySheet,
 } from './starlightBillyTestFixture'
@@ -15,10 +16,6 @@ const setting = label(
 const sheerDmg = 'Full-Throttle Starlight and Ultimate Sheer DMG increase'
 const extraDmg =
   'Full-Throttle Starlight and Ultimate final hit • Extra Physical DMG from Sheer Force'
-
-/** The text of every row with this title */
-const rows = (view: ReturnType<typeof render>, title: string) =>
-  view.queryAllByText(title).map((el) => el.closest('li')!.textContent)
 
 // ZZZ 3.4 text, HakushinData c89ce79, character/1531.json#L1690
 it('shows the Mindscape 6 Sheer DMG, and the extra DMG of the stacks used', () => {
