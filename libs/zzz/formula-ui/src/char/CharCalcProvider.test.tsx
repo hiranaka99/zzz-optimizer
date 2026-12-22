@@ -2002,7 +2002,11 @@ async function openSavedTarget(
   const roster = new ZzzDatabase(1, storage)
   for (const member of members) {
     roster.chars.getOrCreate(member)
-    roster.chars.set(member, { mindscape: mindscapes[member] ?? 0 })
+    // Burnice's Abloom needs Potential Lv. 1
+    roster.chars.set(member, {
+      mindscape: mindscapes[member] ?? 0,
+      potential: 1,
+    })
   }
   const conditionals = Object.entries(settings).flatMap(([sheet, conds]) =>
     Object.entries(conds).map(([condKey, condValue]) => ({

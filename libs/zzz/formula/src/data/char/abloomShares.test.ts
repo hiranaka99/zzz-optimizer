@@ -26,6 +26,7 @@ function squad(
   {
     critMode = 'nonCrit' as 'nonCrit' | 'crit',
     mindscape = {} as Partial<Record<CharacterKey, number>>,
+    potential = 0,
   } = {}
 ) {
   const calc = zzzCalculatorWithEntries([
@@ -37,7 +38,7 @@ function squad(
           key,
           level: 60,
           promotion: 5,
-          potential: 0,
+          potential,
           basic: 1,
           dodge: 1,
           special: 1,
@@ -86,7 +87,7 @@ describe('Abloom shares', () => {
           Alice: { physical_anomaly_inflicted: 1 },
           Burnice: { additional_burn: 1, abloom },
         },
-        { mindscape: { Burnice: 6 } }
+        { mindscape: { Burnice: 6 }, potential: 1 }
       )
     for (const key of ['Alice', 'Piper', 'Burnice'] as const) {
       expect(extraHits(0).dmg('anomalyDmgInst', key), key).toBeGreaterThan(0)

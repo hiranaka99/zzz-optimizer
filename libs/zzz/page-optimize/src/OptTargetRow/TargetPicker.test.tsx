@@ -185,6 +185,7 @@ const vivianSource = {
 } as const
 const burniceSource = {
   owner: 'Burnice',
+  potential: 1,
   settings: ['abloom'],
   hit: 'exSpecialAbloomDmg',
   labels: ['Burnice: Intense Heat Tossing Method Abloom DMG'],
@@ -239,7 +240,7 @@ it.each([
     expected: 109 * 7.13 * 0.0037 * 11.8 * 1.18,
   },
   { key: 'Burnice', ...burniceSource, expected: 124 * 0.5 * 6 * 1.2 },
-  { key: 'Piper', ...burniceSource, expected: 109 * 7.13 * 0.4 * 1.18 },
+  { key: 'Piper', ...burniceSource, expected: 109 * 3 * 1.18 },
   { key: 'Grace', ...graceSource, expected: 119 * 1.25 * 2.8 * 1.16 },
   { key: 'Piper', ...graceSource, expected: 109 * 7.13 * 0.5 * 1.18 },
   { key: 'NangongYu', ...nangongYuSource, expected: 107 * 5.625 * 1.53 },
@@ -260,7 +261,7 @@ it.each([
       chars.getOrCreate(member)
       chars.set(member, { level: 1, promotion: 0, core: 0 })
     }
-    if ('mindscape' in build) chars.set(owner, { mindscape: build.mindscape })
+    chars.set(owner, build)
     teams.getOrCreate(key)
     teams.set(key, { enemyDef: 0 })
     teams.setTeammate(key, mate, 0)

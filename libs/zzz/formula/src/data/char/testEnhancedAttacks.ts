@@ -1,5 +1,6 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { expect } from 'vitest'
+import { fireRes } from '../directIgnore/testIgnoreTable'
 import { formulas } from '../testFormulas'
 import { ownBuff } from '../util'
 import { squad } from './testSquad'
@@ -21,8 +22,12 @@ export function expectEnhancedFlatDmg(
   hits: string[],
   conds?: Record<string, number>
 ) {
-  // Remove DEF and CRIT to measure the flat DMG contribution directly.
-  const stats = [ownBuff.combat.defIgn_.add(1)]
+  // Remove DEF, Fire RES and CRIT to measure the flat DMG contribution
+  // directly.
+  const stats = [
+    ownBuff.combat.defIgn_.add(1),
+    ownBuff.combat.resIgn_.fire.add(fireRes),
+  ]
   const buffed = [...stats, ownBuff.combat.flat_dmg.add(100)]
   const locked = squad([{ key, conds, stats: buffed }], [], 'nonCrit')
   const inactive =

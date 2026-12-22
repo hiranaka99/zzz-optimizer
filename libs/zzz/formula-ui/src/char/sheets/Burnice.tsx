@@ -11,6 +11,8 @@ const buff = Burnice.buffs
 const formula = Burnice.formulas
 
 const sheet = createBaseSheet(key, dm, {
+  enhancedOnlyAbilities: ['EXSpecialAttackIntenseHeatTossingMethod'],
+  hidePotentialUntilAwakened: true,
   perSkillAbility: {
     special: {
       EXSpecialAttackIntenseHeatTossingMethod: [
