@@ -28,8 +28,7 @@
         "6": "While not the currently controlled character, the character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Charged Max HP Additional Multiplier "
+        " "
       ]
     }
   },
@@ -74,8 +73,7 @@
         "2": "Upon activating this skill, consumes 5% of current HP to grant all squad members HP regeneration equal to <ct color=#2BAD00>{CAL:1+AvatarSkillLevel(1)*0.06,1,2}%</ct> of Zhao's Max HP per second for 5s. The HP-consuming effects of <ct color=#FFFFFF>Special Attack: Shatterfrost Surge</ct> and <ct color=#FFFFFF>EX Special Attack: Frostflow Tundra</ct> can trigger at most once every 30s."
       },
       "params": [
-        " ",
-        "Percent HP Recovered "
+        " "
       ]
     },
     "EXSpecialAttackFrostflowTundra": {
@@ -89,9 +87,7 @@
         "5": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Energy Cost ",
-        "Percent HP Recovered "
+        " "
       ]
     }
   },

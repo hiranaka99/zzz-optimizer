@@ -112,8 +112,7 @@
         "5": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Sharpness Cost "
+        " "
       ]
     },
     "SpecialAttackBloodbloomOathCleavingGoldAndIron": {

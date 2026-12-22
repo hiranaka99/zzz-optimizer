@@ -85,8 +85,7 @@
         "3": "During the skill activation, Anti-Interrupt level increases, and DMG taken is reduced by 40%."
       },
       "params": [
-        "Every Spin ",
-        "Energy Cost "
+        "Every Spin "
       ]
     },
     "EXSpecialAttackReallyHeavy": {
@@ -98,8 +97,7 @@
         "3": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Energy Cost "
+        " "
       ]
     }
   },

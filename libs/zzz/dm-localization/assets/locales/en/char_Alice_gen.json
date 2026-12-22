@@ -92,8 +92,7 @@
         "3": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Energy Cost "
+        " "
       ]
     },
     "EXSpecialAttackAuroraThrustSouthernCross": {
@@ -105,8 +104,7 @@
         "3": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Energy Cost "
+        " "
       ]
     }
   },

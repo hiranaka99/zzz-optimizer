@@ -10,6 +10,7 @@ import type { CharacterData } from '@genshin-optimizer/zzz/dm'
 import {
   filterUnbuffedKits,
   getCharactersDetailedJSONData,
+  getHitRows,
 } from '@genshin-optimizer/zzz/dm'
 import { processText } from './util'
 
@@ -72,7 +73,8 @@ function getSkillStrings(data: CharacterData['skills']) {
               {
                 name: ability.Name,
                 desc: processText(ability.Desc || ''),
-                // Copy param text by iterating again and finding the param details
+                // Hit labels, looked up by hit index. The row texts are on a
+                // separate entry with the same name.
                 params: skill.Description.filter(
                   (ability2) =>
                     ability2.Name === ability.Name && !!ability2.Param
@@ -80,8 +82,8 @@ function getSkillStrings(data: CharacterData['skills']) {
                   .filter(filterUnbuffedKits)
                   .flatMap((ability2) => [
                     ...new Set(
-                      ability2.Param!.map((param) =>
-                        processParamText(param.Name)
+                      getHitRows(ability2).map((row) =>
+                        processParamText(row.Name)
                       )
                     ),
                   ]),

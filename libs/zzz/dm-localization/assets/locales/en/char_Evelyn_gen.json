@@ -122,8 +122,7 @@
       },
       "params": [
         "Bind ",
-        "Explosion ",
-        "Energy Cost "
+        "Explosion "
       ]
     }
   },

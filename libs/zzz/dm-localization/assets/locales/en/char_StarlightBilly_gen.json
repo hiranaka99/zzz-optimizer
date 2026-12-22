@@ -25,8 +25,7 @@
         "2": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Determination Cost "
+        " "
       ]
     }
   },
@@ -138,8 +137,7 @@
         "3": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Adrenaline Cost "
+        " "
       ]
     },
     "EXSpecialAttackRockingFootwork": {
@@ -151,8 +149,7 @@
         "3": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Adrenaline Cost "
+        " "
       ]
     }
   },

@@ -176,8 +176,7 @@
         "3": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Sharpness Cost "
+        " "
       ]
     },
     "EXSpecialAttackNightburnDawnriseModified": {
@@ -189,8 +188,7 @@
         "3": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Sharpness Cost "
+        " "
       ]
     },
     "EXSpecialAttackNightburnEternalDarknesssDemise": {
@@ -224,8 +222,7 @@
         "3": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Sharpness Cost "
+        " "
       ]
     },
     "EXSpecialAttackKindledLightFadingDarknessModified": {
@@ -237,8 +234,7 @@
         "3": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Sharpness Cost "
+        " "
       ]
     },
     "EXSpecialAttackKindledLightTorchOfEternalDay": {

@@ -14,8 +14,7 @@
         "1st-Hit ",
         "2nd-Hit ",
         "3rd-Hit ",
-        "4th-Hit ",
-        "Additional "
+        "4th-Hit "
       ]
     },
     "BasicAttackDiscordantEcho": {
@@ -28,8 +27,7 @@
         "4": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Additional "
+        " "
       ]
     }
   },
@@ -102,9 +100,7 @@
       },
       "params": [
         " ",
-        "Final Round ",
-        "Nocturne Hunt - Recitative Energy Cost ",
-        "Additional "
+        "Final Round "
       ]
     },
     "EXSpecialAttackNocturneHuntAria": {
@@ -118,8 +114,7 @@
       },
       "params": [
         " ",
-        "Final Round ",
-        "Nocturne Hunt - Aria Energy Cost "
+        "Final Round "
       ]
     }
   },
@@ -144,8 +139,7 @@
         "3": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Additional "
+        " "
       ]
     }
   },

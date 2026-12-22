@@ -100,8 +100,7 @@
         "3": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Adrenaline Cost "
+        " "
       ]
     },
     "SpecialAttackSurgingColdCrushingPursuit": {
@@ -131,8 +130,7 @@
       },
       "params": [
         "EX Special Attack: Glacial Crush ",
-        "Additional Ability Icy Tentacle ",
-        "Adrenaline Cost "
+        "Additional Ability Icy Tentacle "
       ]
     }
   },
