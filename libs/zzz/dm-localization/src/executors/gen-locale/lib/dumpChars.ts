@@ -20,7 +20,7 @@ export function dumpChars(fileDir: string) {
   Object.entries(getCharactersDetailedJSONData()).forEach(
     ([charKey, charData]) => {
       charNames[charKey] = charData.name
-      const skills = getSkillStrings(charData.skills)
+      const skills = getSkillStrings(charKey as CharacterKey, charData.skills)
       // Row 1561021 has one unnamed total. Label its damage breakdown for
       // both the calculator and saved Optimize targets in formula index order.
       // https://github.com/hiranaka99/zzz-optimizer/issues/278#issuecomment-7871199967
@@ -45,7 +45,7 @@ export function dumpChars(fileDir: string) {
   dumpFile(`${fileDir}/charNames_gen.json`, charNames)
 }
 
-function getSkillStrings(data: CharacterData['skills']) {
+function getSkillStrings(charKey: CharacterKey, data: CharacterData['skills']) {
   const skillExceptions = new Set([
     'StanceJougen',
     'StanceKagen',
@@ -74,29 +74,22 @@ function getSkillStrings(data: CharacterData['skills']) {
                 name: ability.Name,
                 desc: processText(ability.Desc || ''),
                 // Hit labels, looked up by hit index. The row texts are on a
-                // separate entry with the same name.
+                // separate entry with the same name. Join them by key, since
+                // Corin's Defensive Assist garbles the dash on the row entry.
                 params: skill.Description.filter(
                   (ability2) =>
-                    ability2.Name === ability.Name && !!ability2.Param
+                    !!ability2.Param &&
+                    nameToKey(ability2.Name) === nameToKey(ability.Name)
                 )
                   .filter(filterUnbuffedKits)
-                  .flatMap((ability2) => [
-                    ...new Set(
-                      getHitRows(ability2).map((row) =>
-                        processParamText(row.Name)
-                      )
-                    ),
-                  ]),
+                  .flatMap((ability2) => getHitRows(charKey, ability2))
+                  .map(({ label }) => `${label} `),
               },
             ]
           })
       ),
     ])
   )
-}
-
-function processParamText(text: string) {
-  return `${text.replace(/\s*(DMG Multiplier|Daze Multiplier)/, '').trim()} `
 }
 
 function getCoreStrings(data: CharacterData['cores']) {

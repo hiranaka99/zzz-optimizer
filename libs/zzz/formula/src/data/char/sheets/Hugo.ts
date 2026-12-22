@@ -21,7 +21,6 @@ import {
   team,
 } from '../../util'
 import {
-  dmgDazeAndAnomMerge,
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
@@ -53,26 +52,6 @@ const sheet = register(
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
-    // TODO: maybe not merge the hits
-    {
-      special: {
-        EXSpecialAttackSoulHunterPunishment: {
-          '0': [
-            ...dmgDazeAndAnomMerge(
-              [
-                dm.special.EXSpecialAttackSoulHunterPunishment[0],
-                dm.special.EXSpecialAttackSoulHunterPunishment[1],
-              ],
-              'EXSpecialAttackSoulHunterPunishment_0',
-              { ...baseTag, damageType1: 'exSpecial' },
-              'atk',
-              'special'
-            ),
-          ],
-          '1': [],
-        },
-      },
-    },
     // Basic hits 1-2 are physical
     dmgDazeAndAnomOverride(
       dm,

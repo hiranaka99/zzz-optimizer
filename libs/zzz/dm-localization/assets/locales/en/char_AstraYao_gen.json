@@ -25,11 +25,7 @@
         "2": "A <ct color=#FFFFFF>Quick Assist</ct> will be triggered when this skill hits an enemy."
       },
       "params": [
-        "1st-Hit ",
-        "2nd-Hit ",
-        "3rd-Hit ",
-        "4th-Hit ",
-        "5th-Hit "
+        "1st-Hit "
       ]
     },
     "BasicAttackChorus": {
@@ -102,8 +98,7 @@
         "5": "Character is invulnerable when quickly moving away."
       },
       "params": [
-        "Minimum ",
-        "Maximum "
+        "Minimum "
       ]
     },
     "IdyllicCadenza": {

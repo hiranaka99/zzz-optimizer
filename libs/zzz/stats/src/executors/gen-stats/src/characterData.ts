@@ -10,9 +10,11 @@ import type { CharacterData } from '@genshin-optimizer/zzz/dm'
 import {
   filterUnbuffedKits,
   getCharactersDetailedJSONData,
+  getHitRows,
+  type HitTerm,
   hakushinSkillMap,
 } from '@genshin-optimizer/zzz/dm'
-import type { CharacterDatum, SkillParam } from '../../../char'
+import type { CharacterDatum, SkillHit, SkillParam } from '../../../char'
 import { extractParamsFromString } from './util'
 
 export type CharactersData = Record<CharacterKey, CharacterDatum> & {
@@ -33,21 +35,24 @@ export function getCharactersData(
 ): CharactersData {
   const data = objMap(
     characters,
-    ({
-      id,
-      rarity,
-      attribute,
-      specialty,
-      faction,
-      stats,
-      promotionStats,
-      coreStats,
-      skills,
-      cores,
-      mindscapes,
-      potential,
-    }) => {
-      const skillParams = extractSkillParams(skills)
+    (
+      {
+        id,
+        rarity,
+        attribute,
+        specialty,
+        faction,
+        stats,
+        promotionStats,
+        coreStats,
+        skills,
+        cores,
+        mindscapes,
+        potential,
+      },
+      charKey
+    ) => {
+      const skillParams = extractSkillParams(charKey, skills)
       const coreParams = extractCoreParams(cores)
       const abilityParams = extractAbilityParams(cores)
       const mindscapeParams = extraMindscapeParams(mindscapes)
@@ -218,7 +223,7 @@ function skillParam({
   StunRatio,
   StunRatioGrowth,
   AttributeInfliction,
-}: SkillParam): SkillParam {
+}: SkillHit): SkillHit {
   return {
     DamagePercentage,
     DamagePercentageGrowth,
@@ -241,11 +246,11 @@ function extractAriaPerfectPitch(skills: CharacterData['skills']) {
   if (tables.length !== 1)
     throw new Error('Aria: missing or ambiguous Perfect Pitch hit table')
   const rows = tables[0].Param!.filter(filterUnbuffedKits)
-  const hits = new Map<string, SkillParam>()
+  const hits = new Map<string, SkillHit>()
   for (const { Param } of rows) {
     for (const [id, source] of Object.entries(Param ?? {})) {
       const first = hits.get(id) ?? skillParam(source)
-      for (const field of Object.keys(first) as (keyof SkillParam)[]) {
+      for (const field of Object.keys(first) as (keyof SkillHit)[]) {
         if (!Number.isFinite(first[field]) || first[field] !== source[field])
           throw new Error(`Aria: inconsistent Perfect Pitch ${id} ${field}`)
       }
@@ -275,28 +280,43 @@ function extractAriaPerfectPitch(skills: CharacterData['skills']) {
   ]
 }
 
-function extractSkillParams(skills: CharacterData['skills']) {
+function extractSkillParams(
+  charKey: CharacterKey,
+  skills: CharacterData['skills']
+) {
   const skillParams = Object.fromEntries(
     Object.entries(skills).map(([key, skill]) => [
       hakushinSkillMap[key],
       Object.fromEntries(
-        skill.Description.filter(filterUnbuffedKits).map((desc) => {
-          // A skill can appear in both DMG and Daze rows. Keep its first occurrence.
-          const hits = new Map<string, SkillParam>()
-          for (const { Param } of (desc.Param ?? []).filter(
-            filterUnbuffedKits
-          )) {
-            for (const [id, source] of Object.entries(Param ?? {})) {
-              if (!hits.has(id)) hits.set(id, skillParam(source))
-            }
-          }
-          return [nameToKey(desc.Name), [...hits.values()]]
-        })
+        skill.Description.filter(filterUnbuffedKits).map((desc) => [
+          nameToKey(desc.Name),
+          getHitRows(charKey, desc).map(({ terms }) => sumTerms(terms)),
+        ])
       ),
     ])
   )
   verifyObjKeys(skillParams, allSkillKeys)
   return skillParams
+}
+
+// The game shows the expression for DMG and Daze only. Anomaly Buildup is
+// assumed to follow it.
+function sumTerms(terms: HitTerm[]): SkillParam {
+  const parts = terms.map(({ factor, data }) =>
+    objMap(skillParam(data), (value) => roundFloat(value * factor))
+  )
+  if (parts.length === 1) return parts[0]
+  return {
+    ...objMap(parts[0], (_, field) =>
+      roundFloat(parts.reduce((total, part) => total + part[field], 0))
+    ),
+    parts,
+  }
+}
+
+// Drops binary rounding noise, e.g. 0.6679999999999999 becomes 0.668.
+function roundFloat(value: number) {
+  return Number(value.toPrecision(12))
 }
 
 function extractCoreParams(cores: CharacterData['cores']) {

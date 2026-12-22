@@ -94,7 +94,9 @@
       },
       "params": [
         "Slash ",
-        "Follow-Up "
+        "Follow-Up ",
+        "2 ",
+        "3 "
       ]
     }
   },
@@ -107,7 +109,9 @@
         "2": "Character is invulnerable while using this skill."
       },
       "params": [
-        " "
+        " ",
+        "1 ",
+        "2 "
       ]
     },
     "UltimateLingeringSnow": {

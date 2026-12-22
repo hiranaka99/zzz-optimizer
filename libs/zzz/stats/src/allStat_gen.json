@@ -4336,11 +4336,11 @@
           ],
           "EXSpecialAttackFanningMosquitoes": [
             {
-              "DamagePercentage": 2.624,
-              "DamagePercentageGrowth": 0.239,
-              "StunRatio": 2.258,
-              "StunRatioGrowth": 0.103,
-              "AttributeInfliction": 244.07
+              "DamagePercentage": 1.312,
+              "DamagePercentageGrowth": 0.1195,
+              "StunRatio": 1.129,
+              "StunRatioGrowth": 0.0515,
+              "AttributeInfliction": 122.035
             },
             {
               "DamagePercentage": 1.021,
@@ -4429,18 +4429,27 @@
           ],
           "AssistFollowUpSweepingStrike": [
             {
-              "DamagePercentage": 2.64,
-              "DamagePercentageGrowth": 0.24,
-              "StunRatio": 2.313,
-              "StunRatioGrowth": 0.106,
-              "AttributeInfliction": 247.57
-            },
-            {
-              "DamagePercentage": 1.132,
-              "DamagePercentageGrowth": 0.103,
-              "StunRatio": 0.991,
-              "StunRatioGrowth": 0.046,
-              "AttributeInfliction": 106.1
+              "DamagePercentage": 3.772,
+              "DamagePercentageGrowth": 0.343,
+              "StunRatio": 3.304,
+              "StunRatioGrowth": 0.152,
+              "AttributeInfliction": 353.67,
+              "parts": [
+                {
+                  "DamagePercentage": 2.64,
+                  "DamagePercentageGrowth": 0.24,
+                  "StunRatio": 2.313,
+                  "StunRatioGrowth": 0.106,
+                  "AttributeInfliction": 247.57
+                },
+                {
+                  "DamagePercentage": 1.132,
+                  "DamagePercentageGrowth": 0.103,
+                  "StunRatio": 0.991,
+                  "StunRatioGrowth": 0.046,
+                  "AttributeInfliction": 106.1
+                }
+              ]
             }
           ]
         }
@@ -9573,11 +9582,11 @@
           ],
           "EXSpecialAttackEngineSpin": [
             {
-              "DamagePercentage": 1.871,
-              "DamagePercentageGrowth": 0.171,
-              "StunRatio": 1.096,
-              "StunRatioGrowth": 0.05,
-              "AttributeInfliction": 161.25
+              "DamagePercentage": 0.9355,
+              "DamagePercentageGrowth": 0.0855,
+              "StunRatio": 0.548,
+              "StunRatioGrowth": 0.025,
+              "AttributeInfliction": 80.625
             }
           ],
           "EXSpecialAttackReallyHeavy": [
@@ -9915,18 +9924,27 @@
           ],
           "EXSpecialAttackSoulHunterPunishment": [
             {
-              "DamagePercentage": 0.187,
-              "DamagePercentageGrowth": 0.017,
-              "StunRatio": 4.324,
-              "StunRatioGrowth": 0.197,
-              "AttributeInfliction": 22.54
-            },
-            {
-              "DamagePercentage": 3.545,
-              "DamagePercentageGrowth": 0.323,
-              "StunRatio": 0.228,
-              "StunRatioGrowth": 0.011,
-              "AttributeInfliction": 428.43
+              "DamagePercentage": 3.732,
+              "DamagePercentageGrowth": 0.34,
+              "StunRatio": 4.552,
+              "StunRatioGrowth": 0.208,
+              "AttributeInfliction": 450.97,
+              "parts": [
+                {
+                  "DamagePercentage": 0.187,
+                  "DamagePercentageGrowth": 0.017,
+                  "StunRatio": 4.324,
+                  "StunRatioGrowth": 0.197,
+                  "AttributeInfliction": 22.54
+                },
+                {
+                  "DamagePercentage": 3.545,
+                  "DamagePercentageGrowth": 0.323,
+                  "StunRatio": 0.228,
+                  "StunRatioGrowth": 0.011,
+                  "AttributeInfliction": 428.43
+                }
+              ]
             }
           ]
         },
@@ -11940,18 +11958,27 @@
               "AttributeInfliction": 124.1
             },
             {
-              "DamagePercentage": 3.091,
-              "DamagePercentageGrowth": 0.281,
-              "StunRatio": 2.345,
-              "StunRatioGrowth": 0.107,
-              "AttributeInfliction": 226.23
-            },
-            {
-              "DamagePercentage": 0.773,
-              "DamagePercentageGrowth": 0.071,
-              "StunRatio": 0.586,
-              "StunRatioGrowth": 0.027,
-              "AttributeInfliction": 56.6
+              "DamagePercentage": 3.864,
+              "DamagePercentageGrowth": 0.352,
+              "StunRatio": 2.931,
+              "StunRatioGrowth": 0.134,
+              "AttributeInfliction": 282.83,
+              "parts": [
+                {
+                  "DamagePercentage": 3.091,
+                  "DamagePercentageGrowth": 0.281,
+                  "StunRatio": 2.345,
+                  "StunRatioGrowth": 0.107,
+                  "AttributeInfliction": 226.23
+                },
+                {
+                  "DamagePercentage": 0.773,
+                  "DamagePercentageGrowth": 0.071,
+                  "StunRatio": 0.586,
+                  "StunRatioGrowth": 0.027,
+                  "AttributeInfliction": 56.6
+                }
+              ]
             }
           ],
           "BasicAttackFinalVerdict": [
@@ -12017,18 +12044,27 @@
           ],
           "UltimateBunnyBarrage": [
             {
-              "DamagePercentage": 17.498,
-              "DamagePercentageGrowth": 1.591,
-              "StunRatio": 1.614,
-              "StunRatioGrowth": 0.074,
-              "AttributeInfliction": 146.66
-            },
-            {
-              "DamagePercentage": 4.375,
-              "DamagePercentageGrowth": 0.398,
-              "StunRatio": 0.403,
-              "StunRatioGrowth": 0.019,
-              "AttributeInfliction": 36.7
+              "DamagePercentage": 21.873,
+              "DamagePercentageGrowth": 1.989,
+              "StunRatio": 2.017,
+              "StunRatioGrowth": 0.093,
+              "AttributeInfliction": 183.36,
+              "parts": [
+                {
+                  "DamagePercentage": 17.498,
+                  "DamagePercentageGrowth": 1.591,
+                  "StunRatio": 1.614,
+                  "StunRatioGrowth": 0.074,
+                  "AttributeInfliction": 146.66
+                },
+                {
+                  "DamagePercentage": 4.375,
+                  "DamagePercentageGrowth": 0.398,
+                  "StunRatio": 0.403,
+                  "StunRatioGrowth": 0.019,
+                  "AttributeInfliction": 36.7
+                }
+              ]
             }
           ]
         },
@@ -12611,20 +12647,20 @@
           ],
           "BasicAttackHarmonizingShot": [
             {
-              "DamagePercentage": 0.479,
-              "DamagePercentageGrowth": 0.044,
-              "StunRatio": 0.359,
-              "StunRatioGrowth": 0.017,
-              "AttributeInfliction": 10.86
+              "DamagePercentage": 0.958,
+              "DamagePercentageGrowth": 0.088,
+              "StunRatio": 0.718,
+              "StunRatioGrowth": 0.034,
+              "AttributeInfliction": 21.72
             }
           ],
           "BasicAttackHarmonizingShotTartarus": [
             {
-              "DamagePercentage": 0.226,
-              "DamagePercentageGrowth": 0.021,
-              "StunRatio": 0.17,
-              "StunRatioGrowth": 0.008,
-              "AttributeInfliction": 20.49
+              "DamagePercentage": 0.678,
+              "DamagePercentageGrowth": 0.063,
+              "StunRatio": 0.51,
+              "StunRatioGrowth": 0.024,
+              "AttributeInfliction": 61.47
             },
             {
               "DamagePercentage": 0.452,
@@ -15313,10 +15349,10 @@
           ],
           "BasicAttackCloudstreamSwordWill": [
             {
-              "DamagePercentage": 1.167,
-              "DamagePercentageGrowth": 0.107,
-              "StunRatio": 0.367,
-              "StunRatioGrowth": 0.017,
+              "DamagePercentage": 0.166714285714,
+              "DamagePercentageGrowth": 0.0152857142857,
+              "StunRatio": 0.0524285714286,
+              "StunRatioGrowth": 0.00242857142857,
               "AttributeInfliction": 0
             }
           ],
@@ -15453,6 +15489,13 @@
             }
           ],
           "EXSpecialAttackEnlightenedMindSoaringLight": [
+            {
+              "DamagePercentage": 1.76333333333,
+              "DamagePercentageGrowth": 0.160333333333,
+              "StunRatio": 0.180333333333,
+              "StunRatioGrowth": 0.00833333333333,
+              "AttributeInfliction": 32.7766666667
+            },
             {
               "DamagePercentage": 10.58,
               "DamagePercentageGrowth": 0.962,
@@ -21122,11 +21165,11 @@
               "AttributeInfliction": 45
             },
             {
-              "DamagePercentage": 0.975,
-              "DamagePercentageGrowth": 0.089,
+              "DamagePercentage": 0.195,
+              "DamagePercentageGrowth": 0.0178,
               "StunRatio": 0,
               "StunRatioGrowth": 0,
-              "AttributeInfliction": 112.5
+              "AttributeInfliction": 22.5
             }
           ],
           "CondensedCyclone": [

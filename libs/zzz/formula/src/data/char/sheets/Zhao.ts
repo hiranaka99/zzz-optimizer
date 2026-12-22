@@ -23,7 +23,6 @@ import {
   teamBuff,
 } from '../../util'
 import {
-  dmgDazeAndAnomMerge,
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
@@ -100,42 +99,6 @@ const sheet = register(
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
-    {
-      basic: {
-        BasicAttackGlacialJudgment: {
-          '4': dmgDazeAndAnomMerge(
-            [
-              dm.basic.BasicAttackGlacialJudgment[4],
-              dm.basic.BasicAttackGlacialJudgment[5],
-            ],
-            'BasicAttackGlacialJudgment_4',
-            {
-              ...baseTag,
-              damageType1: 'basic',
-              skillType1: 'basicSkill',
-            },
-            'atk',
-            'basic'
-          ),
-          '5': [],
-        },
-      },
-      chain: {
-        UltimateBunnyBarrage: {
-          '0': dmgDazeAndAnomMerge(
-            [
-              dm.chain.UltimateBunnyBarrage[0],
-              dm.chain.UltimateBunnyBarrage[1],
-            ],
-            'UltimateBunnyBarrage_0',
-            { ...baseTag, damageType1: 'ult', skillType1: 'chainSkill' },
-            'atk',
-            'chain'
-          ),
-          '1': [],
-        },
-      },
-    },
     dmgDazeAndAnomOverride(
       dm,
       'basic',

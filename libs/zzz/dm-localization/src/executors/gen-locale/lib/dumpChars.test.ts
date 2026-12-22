@@ -8,6 +8,7 @@ import {
   type CharacterKey,
 } from '@genshin-optimizer/zzz/consts'
 import { getCharactersDetailedJSONData } from '@genshin-optimizer/zzz/dm'
+import { allStats } from '@genshin-optimizer/zzz/stats'
 import { dumpChars } from './dumpChars'
 
 type Ability = { name: string; params: string[] }
@@ -23,9 +24,10 @@ function abilities(charKey: CharacterKey): Record<string, Ability> {
   return Object.assign({}, ...allSkillKeys.map((skill) => locale[skill]))
 }
 
-// Rows from 3.4 HakushinData c89ce79, character/<id>.json, Skill.Special.
+// Rows from 3.4 HakushinData c89ce79, character/<id>.json.
 it.each<[CharacterKey, string, string[]]>([
-  ['AstraYao', 'Special Attack: "Windchimes & Oaths"', ['Minimum', 'Maximum']],
+  // #522 adds the Maximum hit.
+  ['AstraYao', 'Special Attack: "Windchimes & Oaths"', ['Minimum']],
   [
     'Norma',
     'EX Special Attack: En-Nah Barrage',
@@ -63,9 +65,29 @@ it.each<[CharacterKey, string, string[]]>([
       'EX Special Attack: Qingming Eruption - Break Total',
     ],
   ],
+  [
+    'YeShunguang',
+    'EX Special Attack: Enlightened Mind - Soaring Light',
+    ['1 Qingming Sword Force Consumed', '6 Qingming Sword Force Consumed'],
+  ],
+  // The hit table spells this name with U+FFFD instead of the dash.
+  [
+    'Corin',
+    'Defensive Assist: P—Please Allow Me!',
+    ['Light Defensive', 'Heavy Defensive', 'Chain Defensive'],
+  ],
 ])('labels only the hits of %s, %s', (charKey, name, labels) => {
   const { params } = abilities(charKey)[nameToKey(name)]
   expect(params.map((label) => label.trim())).toEqual(labels)
+})
+
+it.each(allCharacterKeys)('labels every hit of %s once', (key) => {
+  const { skillParams } = allStats.char[key]
+  const locale = abilities(key)
+  // The three labels of Condensed Cyclone break its one row down.
+  for (const [name, hits] of Object.values(skillParams).flatMap(Object.entries))
+    if (locale[name] && name !== 'CondensedCyclone')
+      expect(locale[name].params.length, name).toBe(hits.length)
 })
 
 // The game attaches a skill data table to every hit row and to no cost, duration

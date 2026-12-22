@@ -1440,7 +1440,7 @@ export const targetIndex = expandTargetIndex({
       DGuidingTides_0: [11, 11],
       EGaleSuppression_0: [12],
       DEnlightenedMindCleanExit_0: [11],
-      EEnlightenedMindSoaringLight_0: [12],
+      EEnlightenedMindSoaringLight_0: [12, 12],
       EEnlightenedMindReturnToDust_0: [12],
       FSmiteTheWicked_0: [13],
       GChasingStorms_0: [14],

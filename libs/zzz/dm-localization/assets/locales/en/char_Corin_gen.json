@@ -48,7 +48,8 @@
         "3": "Character is invulnerable while using this skill."
       },
       "params": [
-        " "
+        " ",
+        "1 "
       ]
     }
   },
@@ -119,7 +120,8 @@
         "3": "Character is invulnerable while using this skill."
       },
       "params": [
-        " "
+        " ",
+        "1 "
       ]
     },
     "DefensiveAssistPPleaseAllowMe": {
@@ -130,7 +132,11 @@
         "2": "This skill excels at parrying enemy attacks and reduces the consumption of <ct color=#FFFFFF>Assist Points</ct> when the character is under intense attacks.",
         "3": "Character is invulnerable while using this skill."
       },
-      "params": []
+      "params": [
+        "Light Defensive ",
+        "Heavy Defensive ",
+        "Chain Defensive "
+      ]
     },
     "AssistFollowUpQuickSweep": {
       "name": "Assist Follow-Up: Quick Sweep",
