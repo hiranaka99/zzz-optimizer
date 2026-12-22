@@ -1,7 +1,7 @@
 import type { TextFieldProps } from '@mui/material'
 import { TextField } from '@mui/material'
 import type { ChangeEvent, FocusEvent } from 'react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 /**
  * A textfield for numeric inputs that only triggers `onChange` when it is blurred (unfocused) or if not multi-line, the enter key.
@@ -24,9 +24,13 @@ export function NumberInputLazy({
       ? slotProps.htmlInput
       : undefined
   const { min, max } = (htmlInput ?? {}) as { min?: number; max?: number }
-  useEffect(() => {
+  // Follow the prop while rendering. An effect would also run after mounting,
+  // when it can overwrite an edit made as soon as the field appears (#447).
+  const [prevProp, setPrevProp] = useState(valueProp)
+  if (!Object.is(prevProp, valueProp)) {
+    setPrevProp(valueProp)
     setValue(valueProp?.toString())
-  }, [valueProp])
+  }
 
   const saveValue = () => {
     if (value === valueProp?.toString()) return
