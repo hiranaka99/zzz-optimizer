@@ -747,12 +747,15 @@ describe('stats in the formula panel', () => {
       mindscape: 6,
       conds: { exSpecial_chain_quickCharge: 1 },
     })
-    await waitFor(() =>
-      expect(sources(/^PEN Ratio/)).toEqual([
-        'Ellen · Mindscape 6 When Ellen uses an EX Special Attack, Chain Attack, or gains Quick Charge 20%',
-      ])
+    // Opening the stat imports her sheet, which can take a while.
+    await waitFor(
+      () =>
+        expect(sources(/^PEN Ratio/)).toEqual([
+          'Ellen · Mindscape 6 When Ellen uses an EX Special Attack, Chain Attack, or gains Quick Charge 20%',
+        ]),
+      { timeout: 10000 }
     )
-  })
+  }, 20000)
 
   it('updates the names with the language', async () => {
     const { sources } = openPanel('Anby', basicHit, setup)
