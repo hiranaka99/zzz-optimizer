@@ -2,6 +2,7 @@ import type { AttributeKey, CharacterKey } from '@genshin-optimizer/zzz/consts'
 import {
   anomalySquad,
   anomalySquadHits,
+  characterId,
   resGain,
   windswept,
 } from '../directIgnore/testIgnoreTable'
@@ -28,7 +29,7 @@ describe('Lycaon’s Core Passive debuff', () => {
         ...anomalySquad({
           key: agent,
           stats: [ownBuff.combat.common_dmg_.add(dmg_)],
-        }).slice(0, name.startsWith('standard') ? 1 : 3),
+        }).slice(0, /^(vortex|ultAbloom)/.test(name) ? 3 : 1),
         { key, potential, conds: { exSpecial_assistFollowUp_hit } } as const,
       ]
       const calc = squadCalculator(members, [
@@ -43,8 +44,8 @@ describe('Lycaon’s Core Passive debuff', () => {
     return damage(1) / off
   }
 
-  // Severian's own Additional Ability gives him 25% Wind DMG. A combat log shows
-  // 1 + 0.25 + 0.3 = 1.55 on his Wind hits (#490).
+  // Severian's own Core Passive gives him 25% DMG (character/1631.json:1683). A
+  // combat log in #490 shows 1 + 0.25 + 0.3 = 1.55 on his Wind hits.
   it.each([
     ['fire', 'Burnice', 1],
     ['electric', 'Grace', 1],
@@ -77,21 +78,35 @@ describe('Lycaon’s Core Passive debuff', () => {
   )
 
   it('leaves Windswept and Wind Disorder alone', () => {
-    const damage = (exSpecial_assistFollowUp_hit: number) =>
-      squadCalculator(
-        [
-          { key: 'Severian' },
-          { key, potential: 1, conds: { exSpecial_assistFollowUp_hit } },
-        ],
-        [windswept]
-      )
-    for (const name of ['anomalyDmgInst', 'disorderDmgInst_wind']) {
-      const off = listedTargetValue(damage(0), 'Severian', name)
-      expect(off, name).toBeGreaterThan(0)
-      expect(listedTargetValue(damage(1), 'Severian', name) / off).toBeCloseTo(
-        1,
-        8
-      )
+    for (const name of ['anomalyDmgInst', 'disorderDmgInst_wind'])
+      expect(gain('Severian', 1, name), name).toBeCloseTo(1, 8)
+  })
+
+  // "Deals Attribute Anomaly DMG": HakushinData c89ce79, tooltip 1000034
+  it('leaves Remielle’s Luminize alone, but not her direct hits', () => {
+    const [off, on] = [0, 1].map((exSpecial_assistFollowUp_hit) =>
+      squadCalculator([
+        {
+          key: 'Remielle',
+          mindscape: 1, // Special Voidflares
+          conds: { voidflareContributor: characterId('Burnice') },
+        },
+        { key: 'Burnice' },
+        { key, potential: 1, conds: { exSpecial_assistFollowUp_hit } },
+      ])
+    )
+    for (const [name, ratio] of [
+      ['ult_luminize_dmg', 1],
+      ['ult_specialLuminize_dmg', 1],
+      ['ult_fullStoreLuminize_dmg', 1],
+      ['standardDmgInst', 1.3], // Fire, from Burnice
+    ] as const) {
+      const before = listedTargetValue(off, 'Remielle', name)
+      expect(before, name).toBeGreaterThan(0)
+      expect(
+        listedTargetValue(on, 'Remielle', name) / before,
+        name
+      ).toBeCloseTo(ratio, 8)
     }
   })
 
@@ -112,7 +127,7 @@ describe('Lycaon’s enhanced kit', () => {
   const daze = (potential: number, hit: Hit, conds = {}) =>
     squad([{ key, potential, conds }]).formula(key, hit)
 
-  // Core F raises Daze by 80%, Core 0 by 40%
+  // Core F raises Daze by 80%: character/1141.json:2147
   it.each<[Hit, number]>([
     ['BasicAttackMoonHunter_1:dazeBuildup', 1], // Charged
     ['DodgeCounterEtiquetteManual_0:dazeBuildup', 1.8],
@@ -130,7 +145,7 @@ describe('Lycaon’s enhanced kit', () => {
     'raises the Daze of charged Basic Attacks at Potential Lv. %i',
     (potential) => {
       const hit = 'BasicAttackMoonHunter_1:dazeBuildup'
-      // Core levels also raise his Impact
+      // Core 0 is 40% (character/1141.json:1965). Core levels also raise Impact.
       const perImpact = (core: number) => {
         const calc = squad([{ key, potential, core }])
         return calc.formula(key, hit) / calc.final(key, 'impact')
@@ -139,6 +154,7 @@ describe('Lycaon’s enhanced kit', () => {
     }
   )
 
+  // 6% per second left: character/1141.json:2147
   it.each([
     [0, 1],
     [1, 1.48],

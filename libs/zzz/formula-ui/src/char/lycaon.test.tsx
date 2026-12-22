@@ -35,7 +35,7 @@ it.each([
   (potential, bonus) => {
     const view = lycaonSheet(potential, { exSpecial_assistFollowUp_hit: 1 })
     for (const attribute of ['Fire', 'Electric', 'Ether', 'Physical', 'Wind']) {
-      const label = `${attribute} Direct DMG Bonus`
+      const label = `${attribute} DMG Bonus, direct hits only`
       expect(rows(view, label), label).toEqual(bonus)
     }
     expect(view.getAllByText(/RES Reduction/)).toHaveLength(1) // Ice

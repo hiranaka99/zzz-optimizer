@@ -1,5 +1,6 @@
 import {
   cmpGE,
+  cmpNE,
   lookup,
   type NumNode,
   prod,
@@ -51,6 +52,18 @@ const { durationLeft } = allNumConditionals(
 // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1141.json#L2147-L2148
 const enhancedKit = (value: NumNode) => cmpGE(char.potential, 1, value)
 
+/**
+ * Keeps a DMG Bonus off Anomaly, Abloom, Disorder and Vortex DMG. Luminize reads
+ * its DMG Bonus without a damage type, but "deals Attribute Anomaly DMG" too:
+ * https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/noun.json#L158-L161
+ */
+const directOnly = (value: NumNode) =>
+  cmpNE(
+    tagVal('buildup'),
+    'luminize',
+    lookup(tagVal('damageType1'), { anomaly: 0, disorder: 0, vortex: 0 }, value)
+  )
+
 const core_basic_dazeInc_ = ownBuff.combat.dazeInc_.addWithDmgType(
   'basic',
   percent(subscript(char.core, dm.core.dazeInc_))
@@ -71,6 +84,7 @@ const m1_fullCharge_dazeInc_ = ownBuff.combat.dazeInc_.add(fullChargeBonus)
 // (1141017) as one hit. Mindscape 1 raises the Daze of the opening and of either
 // follow-up by 12%, but the additional 10% only covers the charged follow-up
 // (`Enhance_02`):
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1141.json#L2167
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/LycaonAbility/Lycaon_Talent_01.json#L80-L123
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/AbilityConfigTemplateTb.json#L5153-L5156
 const thrillOfTheHunt_charged = dm.special.EXSpecialAttackThrillOfTheHunt[1]
@@ -257,18 +271,13 @@ const sheet = register(
     undefined,
     false
   ),
-  registerBuff(
-    'core_dodgeCounter_dazeInc_',
-    ownBuff.combat.dazeInc_.addWithDmgType(
-      'dodgeCounter',
-      enhancedKit(percent(subscript(char.core, dm.core.dazeInc_)))
-    )
-  ),
-  registerBuff(
-    'core_dash_dazeInc_',
-    ownBuff.combat.dazeInc_.addWithDmgType(
-      'dash',
-      enhancedKit(percent(subscript(char.core, dm.core.dazeInc_)))
+  ...(['dodgeCounter', 'dash'] as const).flatMap((type) =>
+    registerBuff(
+      `core_${type}_dazeInc_`,
+      ownBuff.combat.dazeInc_.addWithDmgType(
+        type,
+        enhancedKit(percent(subscript(char.core, dm.core.dazeInc_)))
+      )
     )
   ),
   registerBuff(
@@ -286,8 +295,9 @@ const sheet = register(
   ),
   // A debuff on the enemy, but the game adds it to the DMG Bonus of squad
   // members' hits of any attribute but Ice. It does so in `OnBeingHit`, which
-  // only covers direct hits: four combat logs show it on no Anomaly, Disorder or
-  // Vortex DMG (#490).
+  // only covers direct hits. The combat logs in this issue show it on no Anomaly,
+  // Disorder or Vortex DMG:
+  // https://github.com/hiranaka99/zzz-optimizer/issues/490
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Lycaon_UniqueSkill_Upgrade_01.json#L31-L58
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/AbilityConfigTemplateTb.json#L5495-L5498
   ...(['fire', 'electric', 'ether', 'physical', 'wind'] as const).flatMap(
@@ -295,9 +305,7 @@ const sheet = register(
       registerBuff(
         `core_${attribute}_dmg_`,
         teamBuff.combat.dmg_[attribute].add(
-          lookup(
-            tagVal('damageType1'),
-            { anomaly: 0, disorder: 0, vortex: 0 },
+          directOnly(
             enhancedKit(
               exSpecial_assistFollowUp_hit.ifOn(percent(dm.core.other_dmg_))
             )
@@ -321,7 +329,8 @@ const sheet = register(
   ),
   // Potential Awakening: Glacial Rush. The game raises the Impact factor
   // (`BreakStunRatio`) of hits tagged Basic Attack, Dash Attack or Dodge
-  // Counter. It is 0 below Potential Lv. 2.
+  // Counter. It is 0 below Potential Lv. 2. Combat log run_1794318328533_t3zbaco
+  // of #490 shows it adding 0.15 to their Daze ratio at Potential Lv. 6.
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Lycaon_Upgrade02.json#L36-L73
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/AbilityConfigTemplateTb.json#L5400-L5478
   ...(['basic', 'dash', 'dodgeCounter'] as const).flatMap((type) =>
