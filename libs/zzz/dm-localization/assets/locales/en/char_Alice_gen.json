@@ -30,10 +30,7 @@
       "params": [
         "One-Staged Charged Attack ",
         "Two-Staged Charged Attack ",
-        "Three-Staged Charged Attack ",
-        "One-Staged Charged ",
-        "Two-Staged Charged ",
-        "Three-Staged Charged "
+        "Three-Staged Charged Attack "
       ]
     }
   },
@@ -92,8 +89,7 @@
         "3": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Energy Cost "
+        " "
       ]
     },
     "EXSpecialAttackAuroraThrustSouthernCross": {
@@ -105,8 +101,7 @@
         "3": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Energy Cost "
+        " "
       ]
     }
   },

@@ -158,25 +158,17 @@ const sheet = register(
       undefined,
       ...core_basic_crit_dmg_
     ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackIcyBlade',
-      0,
-      { ...baseTag, damageType1: 'basic' },
-      'atk',
-      undefined,
-      ...core_basic_crit_dmg_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackIcyBlade',
-      1,
-      { ...baseTag, damageType1: 'basic' },
-      'atk',
-      undefined,
-      ...core_basic_crit_dmg_
+    ...[0, 1, 2].map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackIcyBlade',
+        hit,
+        { ...baseTag, damageType1: 'basic' },
+        'atk',
+        undefined,
+        ...core_basic_crit_dmg_
+      )
     )
   ),
 

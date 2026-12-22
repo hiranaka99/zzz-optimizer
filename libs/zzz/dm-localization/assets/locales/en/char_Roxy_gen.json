@@ -83,10 +83,7 @@
       },
       "params": [
         " ",
-        "Energy Cost to Use ",
-        "Energy Cost ",
-        "Whirlwind Per Second ",
-        "Energy Cost Per Second "
+        "Whirlwind Per Second "
       ]
     },
     "EXSpecialAttackKindlyRestInPeace": {

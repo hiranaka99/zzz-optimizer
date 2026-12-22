@@ -84,8 +84,7 @@
         "4": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Energy Cost "
+        " "
       ]
     }
   },
@@ -109,9 +108,7 @@
         "2": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "HP Recovery ",
-        "Percent HP Recovered Per Second "
+        " "
       ]
     }
   },

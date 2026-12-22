@@ -127,7 +127,6 @@
       "params": [
         " ",
         "Additional on Full Charge ",
-        "Adrenaline Cost ",
         "EX Special Attack: Celestial Cloud Blitz - Break Total ",
         "EX Special Attack: Qingming Eruption - Break Total "
       ]
@@ -142,10 +141,7 @@
         "4": "Character is invulnerable while using this skill."
       },
       "params": [
-        "Total During Charge ",
-        "Adrenaline Cost to Use ",
-        "Initial Consumption ",
-        "Consumption Per Second "
+        "Total During Charge "
       ]
     },
     "EXSpecialAttackAshenInkBecomesShadows": {

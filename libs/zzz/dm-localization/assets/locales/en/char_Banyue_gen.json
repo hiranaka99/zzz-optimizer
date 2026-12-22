@@ -143,8 +143,7 @@
         "5": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Adrenaline Cost "
+        " "
       ]
     },
     "EXSpecialAttackMountainTremor": {
@@ -157,8 +156,7 @@
         "4": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Adrenaline Cost "
+        " "
       ]
     },
     "EXSpecialAttackOnesPath": {
@@ -172,8 +170,7 @@
         "5": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Adrenaline Cost "
+        " "
       ]
     },
     "EXSpecialAttackLionsRoar": {
@@ -186,8 +183,7 @@
         "4": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Adrenaline Cost "
+        " "
       ]
     },
     "EXSpecialAttackMountainTremorWrath": {
@@ -198,8 +194,7 @@
         "2": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Adrenaline Cost "
+        " "
       ]
     },
     "EXSpecialAttackLionsRoarWrath": {
@@ -210,8 +205,7 @@
         "2": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Adrenaline Cost "
+        " "
       ]
     },
     "Cancel": {

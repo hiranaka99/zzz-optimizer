@@ -112,7 +112,7 @@ const m6_recitative_anomBuildup_ = ownBuff.combat.anomBuildup_.add(
   cmpGE(char.mindscape, 6, percent(dm.m6.recitative_anomBuildup_))
 )
 
-/** Both hits of an EX Special Attack: Nocturne Hunt variant, with `extra` buffs on them only */
+/** A round and the Final Round of an EX Special Attack: Nocturne Hunt variant, with `extra` buffs on them only */
 function exSpecialHits(
   name:
     | 'EXSpecialAttackNocturneHuntAria'

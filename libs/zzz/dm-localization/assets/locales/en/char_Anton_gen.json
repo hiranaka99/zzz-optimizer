@@ -94,8 +94,7 @@
         "3": "Anton enters <ct color=#FFFFFF>Burst Mode</ct> after using this skill. When in <ct color=#FFFFFF>Burst Mode</ct>, Anton's attacks become more powerful, dealing massive <ct color=#2EB6FF>Electric DMG</ct> while continually consuming Energy upon hitting an enemy. Burst Mode remains active until his Energy is depleted."
       },
       "params": [
-        " ",
-        "Energy Cost to Use "
+        " "
       ]
     },
     "SpecialAttackExplosiveDrillBurstMode": {

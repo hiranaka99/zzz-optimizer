@@ -130,6 +130,10 @@ function click(name: RegExp) {
   fireEvent.click(screen.getByRole('button', { name }))
 }
 
+/** For what follows a cold sheet import, which can outlast the default 1 s on
+ * a busy machine. The page stays hidden until then. */
+const afterSheets = <T,>(check: () => T) => vi.waitFor(check, 10000)
+
 async function afterPaint() {
   await act(async () => {
     await vi.advanceTimersByTimeAsync(32)
@@ -302,7 +306,7 @@ it('starts from Setup with the keyboard, keeps focus and says why an edit stoppe
   fireEvent.keyDown(start, { key: 'Enter', ctrlKey: true })
   // The first visit imports the Optimize panel, which then runs the search
   await act(() => vi.dynamicImportSettled())
-  await vi.waitFor(() => expect(Worker).toHaveBeenCalledOnce(), 10000)
+  await afterSheets(() => expect(Worker).toHaveBeenCalledOnce())
   expect(screen.getByRole('tab', { selected: true }).textContent).toMatch(
     /Optimize & Builds/
   )
@@ -336,15 +340,14 @@ it('keeps searching while newly equipped gear loads its sheet, and says that a n
   vi.useFakeTimers()
   click(/^optimize$/i)
   // The solver loads the sheet of this W-Engine too.
-  await vi.waitFor(() => expect(Worker).toHaveBeenCalledOnce())
+  await afterSheets(() => expect(Worker).toHaveBeenCalledOnce())
   const [worker] = Worker.mock.instances
   act(() => worker.report(30))
   // Both hide the whole page until the sheets they need are there.
   await act(async () => {
     database.wengines.set(engine, { location: 'Anby' })
   })
-  await act(() => vi.dynamicImportSettled())
-  await vi.waitFor(() => screen.getByRole('progressbar'))
+  await afterSheets(() => screen.getByRole('progressbar'))
   expect(worker.terminate).not.toHaveBeenCalled()
   expect(
     screen.getByRole('progressbar', { name: 'Search progress' })
@@ -353,7 +356,7 @@ it('keeps searching while newly equipped gear loads its sheet, and says that a n
     database.chars.getOrCreate('Nicole')
     database.teams.setTeammate('Anby', 'Nicole', 0)
   })
-  await vi.waitFor(() => screen.getByRole('alert'))
+  await afterSheets(() => screen.getByRole('alert'))
   expect(worker.terminate).toHaveBeenCalledOnce()
   expect(screen.getByRole('alert').textContent).toMatch(
     /stopped because the setup changed/

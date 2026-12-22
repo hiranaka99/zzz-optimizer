@@ -71,9 +71,7 @@
       "params": [
         "Level-1 Charged Attack ",
         "Level-2 Charged Attack ",
-        "Level-3 Charged Attack ",
-        "Level-1 Charged ",
-        "Level-2 Charged "
+        "Level-3 Charged Attack "
       ]
     },
     "EXSpecialAttackEngineSpin": {
@@ -85,8 +83,7 @@
         "3": "During the skill activation, Anti-Interrupt level increases, and DMG taken is reduced by 40%."
       },
       "params": [
-        "Every Spin ",
-        "Energy Cost "
+        "Every Spin "
       ]
     },
     "EXSpecialAttackReallyHeavy": {
@@ -98,8 +95,7 @@
         "3": "Character is invulnerable while using this skill."
       },
       "params": [
-        " ",
-        "Energy Cost "
+        " "
       ]
     }
   },
