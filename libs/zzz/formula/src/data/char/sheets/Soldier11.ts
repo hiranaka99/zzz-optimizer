@@ -15,6 +15,7 @@ import {
 } from '../../util'
 import {
   dmgDazeAndAnomOverride,
+  enhancedAttackGate,
   entriesForChar,
   getBaseTag,
   registerAllDmgDazeAndAnom,
@@ -48,6 +49,18 @@ const m2_common_dmg_ = ownBuff.combat.common_dmg_.add(
 const m6_fire_resIgn_ = ownBuff.combat.resIgn_.fire.add(
   cmpGE(char.mindscape, 6, charge_consumed.ifOn(dm.m6.fire_resIgn_))
 )
+// The Core Passive and Mindscape 6 name the hits they cover, among them both
+// versions of the 5th hit (`Enhance_05` and `Enhance_05_Lv3`) and its additional
+// DMG (`Extra_01`). Two events of `Longinus_Normal_Attack_05_Bullet_02`
+// (`03_02_01` and `03_02_02`) are in neither list, but the dump doesn't show what
+// fires them and no skill row is known to use them.
+// Mindscape 6 gives the last strikes of the 5th hit and its additional DMG their
+// RES ignore without a Charge check. The text asks for Charge, so every row does:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/LonginusAbility/Longinus_UniqueSkill.json#L25-L72
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/LonginusAbility/Longinus_Talent_04.json#L108-L130
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/LonginusAbility/Longinus_Talent_04.json#L182-L234
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1041.json#L1915
+const fireSuppressionBuffs = [core_common_dmg_, m2_common_dmg_, m6_fire_resIgn_]
 
 const sheet = register(
   key,
@@ -106,80 +119,51 @@ const sheet = register(
       undefined
     ),
     // Per-hit buffs
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackFireSuppression',
-      0,
-      {
-        ...baseTag,
-        damageType1: 'basic',
-      },
-      'atk',
-      undefined,
-      core_common_dmg_,
-      m2_common_dmg_,
-      m6_fire_resIgn_
+    ...([0, 1, 2, 3] as const).map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackFireSuppression',
+        hit,
+        { ...baseTag, damageType1: 'basic' },
+        'atk',
+        undefined,
+        ...fireSuppressionBuffs
+      )
     ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackFireSuppression',
-      1,
-      {
-        ...baseTag,
-        damageType1: 'basic',
-      },
-      'atk',
-      undefined,
-      core_common_dmg_,
-      m2_common_dmg_,
-      m6_fire_resIgn_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackFireSuppression',
-      2,
-      {
-        ...baseTag,
-        damageType1: 'basic',
-      },
-      'atk',
-      undefined,
-      core_common_dmg_,
-      m2_common_dmg_,
-      m6_fire_resIgn_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackFireSuppression',
-      3,
-      {
-        ...baseTag,
-        damageType1: 'basic',
-      },
-      'atk',
-      undefined,
-      core_common_dmg_,
-      m2_common_dmg_,
-      m6_fire_resIgn_
+    // Potential Lv. 1 adds the 5th-hit rows and Fire Assault:
+    // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1041.json#L600-L677
+    // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1041.json#L838-L891
+    ...([4, 5, 6] as const).map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackFireSuppression',
+        hit,
+        { ...baseTag, damageType1: 'basic' },
+        'atk',
+        ...enhancedAttackGate(),
+        ...fireSuppressionBuffs
+      )
     ),
     dmgDazeAndAnomOverride(
       dm,
       'dodge',
       'DashAttackFireSuppression',
       0,
-      {
-        ...baseTag,
-        damageType1: 'dash',
-      },
+      { ...baseTag, damageType1: 'dash' },
       'atk',
       undefined,
-      core_common_dmg_,
-      m2_common_dmg_,
-      m6_fire_resIgn_
+      ...fireSuppressionBuffs
+    ),
+    dmgDazeAndAnomOverride(
+      dm,
+      'basic',
+      'BasicAttackFireAssault',
+      0,
+      { ...baseTag, damageType1: 'basic' },
+      'atk',
+      ...enhancedAttackGate()
     )
   ),
 
