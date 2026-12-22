@@ -75,4 +75,42 @@ export const formulas = {
       name: 'dazeInst',
     },
   },
+  polarityDisorder_dmg: {
+    sheet: 'NangongYu',
+    name: 'polarityDisorder_dmg',
+    tag: {
+      et: 'display',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'NangongYu',
+      name: 'polarityDisorder_dmg',
+      damageType1: 'disorder',
+    },
+  },
+  vibratoAbloomDmg: {
+    sheet: 'NangongYu',
+    name: 'vibratoAbloomDmg',
+    tag: {
+      et: 'display',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'NangongYu',
+      name: 'vibratoAbloomDmg',
+      damageType1: 'anomaly',
+      damageType2: 'abloom',
+    },
+  },
+  vibratoModifiedAbloomDmg: {
+    sheet: 'NangongYu',
+    name: 'vibratoModifiedAbloomDmg',
+    tag: {
+      et: 'display',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'NangongYu',
+      name: 'vibratoModifiedAbloomDmg',
+      damageType1: 'anomaly',
+      damageType2: 'abloom',
+    },
+  },
 } as const

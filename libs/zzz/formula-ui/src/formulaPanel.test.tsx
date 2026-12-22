@@ -54,6 +54,7 @@ beforeAll(async () => {
       'Phoenix',
       'Vivian',
       'Promeia',
+      'NangongYu',
       'Velina',
       'Sunna',
       'Sigrid',
@@ -600,6 +601,54 @@ describe('stats in the formula panel', () => {
     expect(sources(/^Buff Bonus/)).toEqual(['No sources'])
     expect(statRows(/^Enemy DEF Reduction/)).toEqual([])
   })
+
+  it.each([
+    { src: 'Miyabi', name: 'vibratoAbloomDmg' },
+    { src: 'NangongYu', name: 'vibratoAbloomDmg' },
+    { src: 'Miyabi', name: 'vibratoModifiedAbloomDmg' },
+    { src: 'NangongYu', name: 'vibratoModifiedAbloomDmg' },
+    { src: 'NangongYu', name: 'polarityDisorder_dmg' },
+  ] as const)(
+    'names what Nangong Yu adds to $name with the stats of $src',
+    ({ src, name }) => {
+      const nangongYu = conditionalEntries('NangongYu', 'NangongYu', null)
+      const { sources, follow } = openPanel(
+        'Miyabi',
+        { ...hitTag('NangongYu', name), src },
+        {
+          squad: ['NangongYu'],
+          squadMindscape: { NangongYu: 6 },
+          team: [
+            nangongYu('vibratoStacks', 4),
+            nangongYu('vibratoModifiedStacks', 4),
+            nangongYu('coreBuff', 1),
+            nangongYu('m1Debuff', 1),
+            // Burn, whose Fire attribute Polarity Disorder takes
+            conditionalEntries('anomaly', 'NangongYu', null)('enemyAnomaly', 1),
+            enemy.common.res_.fire.add(0.1),
+          ],
+        }
+      )
+      // char_NangongYu_gen.json:232, :252, :226 and :267
+      expect(sources(/^DMG Bonus/)).toEqual([
+        expect.stringMatching(
+          /^Nangong Yu · Core Passive: Prodigious Idol .* 25%$/
+        ),
+      ])
+      expect(sources(/^Enemy RES Reduction/)).toEqual([
+        expect.stringMatching(/^Nangong Yu · Mindscape 1 .* 18%$/),
+      ])
+      if (src === 'NangongYu')
+        expect(follow(/^Anomaly Proficiency/, /^Combat flat/)).toEqual([
+          expect.stringMatching(
+            /^Nangong Yu · Core Passive: Prodigious Idol .* 120$/
+          ),
+          expect.stringMatching(/^Nangong Yu · Mindscape 4 .* 40$/),
+        ])
+      if (name === 'polarityDisorder_dmg')
+        expect(sources(/^Enemy RES \d/)).toEqual(['Enemy settings 10%'])
+    }
+  )
 
   it('names the one of two buffs that a hit gets', () => {
     // Velina's M4 gives 15% ATK (char_Velina_gen.json:285), which an Anomaly gets

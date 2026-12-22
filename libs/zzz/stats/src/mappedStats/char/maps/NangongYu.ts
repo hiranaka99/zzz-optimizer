@@ -70,6 +70,12 @@ const dm = {
       ice: data_gen.coreParams[9][0],
       wind: data_gen.coreParams[10][0],
     },
+    /**
+     * The fixed multiplier behind `vibrato_abloom`. The generated data leaves it
+     * out, so it comes from the runtime values (15111701):
+     * https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/FileCfg/AbilityConfigTemplateTb.json#L16458-L16466
+     */
+    vibrato_abloom_mult: 4.5,
     /** Vibrato Abloom increase per stack, multiplying the base */
     vibrato_perStack: data_gen.coreParams[11][0],
     /** Nangong Yu's Anomaly Buildup Rate during the buff, by Core level */
@@ -166,6 +172,12 @@ const dm = {
       ice: data_gen.mindscapeParams[5][9],
       wind: data_gen.mindscapeParams[5][10],
     },
+    /**
+     * The fixed multiplier behind `vibrato_abloom`. The generated data leaves it
+     * out, so it comes from the runtime values (15111404):
+     * https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/FileCfg/AbilityConfigTemplateTb.json#L16415
+     */
+    vibrato_abloom_mult: 5,
     /** Vibrato: Modified Abloom increase per stack, multiplying the base */
     vibrato_perStack: data_gen.mindscapeParams[5][11],
   },

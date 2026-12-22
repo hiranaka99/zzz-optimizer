@@ -195,6 +195,22 @@ const graceSource = {
   hit: 'grenadeAbloomDmg',
   labels: ['Grace: Pulse Grenade Abloom DMG'],
 } as const
+// #420. 450% at 1 stack, which adds 25%. Sources: NangongYu.abloom.test.ts
+const nangongYuSource = {
+  owner: 'NangongYu',
+  // Vibrato: Modified is locked at M0
+  settings: ['vibratoStacks', 'vibratoModifiedStacks'],
+  hit: 'vibratoAbloomDmg',
+  labels: ['Nangong Yu: Vibrato Abloom DMG'],
+} as const
+// 500% at 1 stack, which adds 25%. M4 adds 40 AP to Nangong Yu's own
+const nangongYuM6Source = {
+  owner: 'NangongYu',
+  mindscape: 6,
+  settings: ['vibratoModifiedStacks'],
+  hit: 'vibratoModifiedAbloomDmg',
+  labels: ['Nangong Yu: Vibrato: Modified Abloom DMG'],
+} as const
 const promeiaSource = {
   owner: 'Promeia',
   settings: [
@@ -226,11 +242,15 @@ it.each([
   { key: 'Piper', ...burniceSource, expected: 109 * 7.13 * 0.4 * 1.18 },
   { key: 'Grace', ...graceSource, expected: 119 * 1.25 * 2.8 * 1.16 },
   { key: 'Piper', ...graceSource, expected: 109 * 7.13 * 0.5 * 1.18 },
+  { key: 'NangongYu', ...nangongYuSource, expected: 107 * 5.625 * 1.53 },
+  { key: 'Piper', ...nangongYuSource, expected: 109 * 5.625 * 1.18 },
+  { key: 'NangongYu', ...nangongYuM6Source, expected: 107 * 6.25 * 1.93 },
+  { key: 'Piper', ...nangongYuM6Source, expected: 109 * 6.25 * 1.18 },
   { key: 'Promeia', ...promeiaSource, expected: 126 * 3.3 * 1.14 },
   { key: 'Piper', ...promeiaSource, expected: 109 * 3.3 * 1.18 },
 ] as const)(
   'picks $owner’s $hit on $key’s page and keeps it after a reload',
-  async ({ key, owner, settings, hit, labels, expected }) => {
+  async ({ key, owner, settings, hit, labels, expected, ...build }) => {
     const [name] = labels
     const mate: CharacterKey = key === owner ? 'Piper' : owner
     const storage = new SandboxStorage()
@@ -240,6 +260,7 @@ it.each([
       chars.getOrCreate(member)
       chars.set(member, { level: 1, promotion: 0, core: 0 })
     }
+    if ('mindscape' in build) chars.set(owner, { mindscape: build.mindscape })
     teams.getOrCreate(key)
     teams.set(key, { enemyDef: 0 })
     teams.setTeammate(key, mate, 0)
@@ -300,3 +321,49 @@ it.each([
   },
   20000
 )
+
+// #419. Lv1, Core 0, no gear, 0 DEF. Piper is Anomaly, so the Additional Ability
+// is active. 25% of Electric's 1,700% Disorder, see testEnemyAnomaly.ts in
+// zzz-formula
+it('picks Nangong Yu’s Polarity Disorder and keeps it after a reload', async () => {
+  const key = 'NangongYu'
+  const storage = new SandboxStorage()
+  const database = new ZzzDatabase(1, storage)
+  const { chars, teams } = database
+  for (const member of [key, 'Piper'] as const) {
+    chars.getOrCreate(member)
+    chars.set(member, { level: 1, promotion: 0, core: 0 })
+  }
+  teams.getOrCreate(key)
+  teams.set(key, { enemyDef: 0 })
+  teams.setTeammate(key, 'Piper', 0)
+  teams.setFrame0(key, { critMode: 'nonCrit' })
+
+  const view = open(database, key)
+  fireEvent.click(
+    await screen.findByRole(
+      'button',
+      { name: /Select an optimization target/ },
+      { timeout: 10000 }
+    )
+  )
+  await screen.findByRole('combobox', { expanded: true }, { timeout: 10000 })
+  fireEvent.click(screen.getByRole('option', { name: /Polarity Disorder/ }))
+
+  const score = () => Number(screen.getByRole('status').textContent)
+  const picked = score()
+  expect(picked).toBeCloseTo(107 * 17 * 0.25 * 1.53)
+  view.unmount()
+
+  const saved = new ZzzDatabase(1, storage)
+  expect(saved.teams.get(key)?.frames[0].ref).toEqual({
+    sheet: key,
+    name: 'polarityDisorder_dmg',
+    dim: 'anomalyDmg',
+  })
+  open(saved, key)
+  expect(
+    screen.getByRole('button', { name: /^Target .*Polarity Disorder/ })
+  ).toBeTruthy()
+  expect(score()).toBe(picked)
+}, 20000)
