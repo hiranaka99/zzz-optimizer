@@ -64,7 +64,7 @@ function sheetText(key: CharacterKey, on: number) {
         promotion: 5,
         core: 6,
         mindscape: 2,
-        // Burnice's Abloom needs Potential Lv. 1
+        // Burnice's and Grace's Abloom need Potential Lv. 1
         potential: 1,
       })
     ),

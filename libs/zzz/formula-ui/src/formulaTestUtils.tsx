@@ -43,6 +43,8 @@ export type Setup = {
   squad?: CharacterKey[]
   /** The Mindscape of each teammate, 0 by default */
   squadMindscape?: Partial<Record<CharacterKey, number>>
+  /** The Potential level of each teammate, 0 by default */
+  squadPotential?: Partial<Record<CharacterKey, number>>
   /** Extra entries for each teammate, e.g. their W-Engine and Drive Discs */
   squadMember?: Partial<Record<CharacterKey, TagMapNodeEntries>>
 }
@@ -60,6 +62,7 @@ export function calc(
     skillLevel = 12,
     squad = [],
     squadMindscape = {},
+    squadPotential = {},
     squadMember = {},
   }: Setup
 ) {
@@ -83,7 +86,11 @@ export function calc(
     ...squad.flatMap((teammate) =>
       withMember(
         teammate,
-        ...character(teammate, squadMindscape[teammate] ?? 0),
+        ...character(
+          teammate,
+          squadMindscape[teammate] ?? 0,
+          squadPotential[teammate]
+        ),
         ...(squadMember[teammate] ?? [])
       )
     ),

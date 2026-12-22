@@ -2155,7 +2155,7 @@ async function openSavedTarget(
   const roster = new ZzzDatabase(1, storage)
   for (const member of members) {
     roster.chars.getOrCreate(member)
-    // Burnice's Abloom needs Potential Lv. 1
+    // Burnice's and Grace's Abloom need Potential Lv. 1
     roster.chars.set(member, {
       mindscape: mindscapes[member] ?? 0,
       potential: 1,

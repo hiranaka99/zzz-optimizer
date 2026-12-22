@@ -5,17 +5,30 @@ import {
 import * as Grace from '@genshin-optimizer/zzz/formula/meta/char/Grace'
 import dm from '@genshin-optimizer/zzz/stats/char/Grace'
 import { st, trans } from '../../util'
-import { abloomDmgDocument, createBaseSheet, fieldForBuff } from '../sheetUtil'
+import {
+  abloomDmgDocument,
+  buffFieldFor,
+  createBaseSheet,
+  fieldForBuff,
+} from '../sheetUtil'
 
 const key: CharacterKey = 'Grace'
 const [, ch] = trans('char', key)
 const cond = Grace.conditionals
 const buff = Grace.buffs
 const formula = Grace.formulas
+const buffField = buffFieldFor(key, buff)
 
 const sheet = createBaseSheet(key, dm, {
   headerOnlyAbilities:
     graceHeaderOnlyAbilities satisfies readonly (keyof typeof dm.special)[],
+  // HakushinData c89ce79, character/1181.json:727–736 and 854–974
+  enhancedOnlyAbilities: [
+    'Pulse',
+    'SpecialAttackObstructionRemovalCycle',
+    'VortexClusterGrenadeBaseMultiplier',
+    'PulseGrenadeMultiplier',
+  ] satisfies (keyof typeof dm.special)[],
   perSkillAbility: {
     special: {
       Pulse: [
@@ -100,8 +113,8 @@ const sheet = createBaseSheet(key, dm, {
         label: ch('coreCond'),
         metadata: cond.fullZap,
         fields: [
-          fieldForBuff(buff.m6_special_mv_mult_),
-          fieldForBuff(buff.m6_exSpecial_mv_mult_),
+          buffField('m6_special_mv_mult_'),
+          buffField('m6_exSpecial_mv_mult_'),
         ],
       },
     },
