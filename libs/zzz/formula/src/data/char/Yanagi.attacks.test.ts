@@ -4,8 +4,10 @@ import { squad } from './testSquad'
 const key = 'Yanagi'
 
 // "While the state is active, EX Special Attack DMG increases by 20%.", from
-// Mindscape 6. The state itself exists from Mindscape 0:
+// Mindscape 6:
 // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1221.json#L1773
+// The state itself exists from Mindscape 0:
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1221.json#L971
 it.each([
   { mindscape: 0, dmg_: 0 },
   { mindscape: 5, dmg_: 0 },

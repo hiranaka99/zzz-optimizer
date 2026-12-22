@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
+import { Yanagi } from '../../meta'
 import { ownBuff } from '../util'
 import { squad } from './testSquad'
 
 const key = 'Yanagi'
 const disorder = 'disorderDmgInst_electric'
-const [exSpecial, ultimate] = [1, 2]
 
+const { list: modes } = Yanagi.conditionals.polarityDisorder
+type Mode = (typeof modes)[number]
 type Setup = { mindscape?: number; thrusts?: number }
 
 /**
@@ -14,12 +16,13 @@ type Setup = { mindscape?: number; thrusts?: number }
  * - `share`: the part of the original Disorder
  * - `anomProf_`: the flat part, as a multiple of Yanagi's Anomaly Proficiency
  */
-function parts(mode: number, { mindscape = 0, thrusts = 0 }: Setup) {
+function parts(mode: Mode, { mindscape = 0, thrusts = 0 }: Setup) {
   const at = (addedAnomProf: number) => {
     const stats = [ownBuff.initial.anomProf.add(addedAnomProf)]
+    // 0 is the original Disorder, and the list starts at 1
     const build = (polarityDisorder: number) =>
       squad([{ key, mindscape, stats, conds: { polarityDisorder, thrusts } }])
-    const polarity = build(mode)
+    const polarity = build(modes.indexOf(mode) + 1)
     return {
       anomProf: polarity.final(key, 'anomProf'),
       atk: polarity.final(key, 'atk'),
@@ -33,7 +36,8 @@ function parts(mode: number, { mindscape = 0, thrusts = 0 }: Setup) {
   return {
     dmg: low.dmg,
     share: low.ratio - slope * low.anomProf,
-    // Shock's Disorder with no time passed: 450% + 10s x 125% of ATK
+    // Shock's Disorder with no time passed: 450% + 10s x 125% of ATK, as
+    // tested in char.test.ts under 'Disorder DMG'
     anomProf_: slope * 17 * low.atk,
   }
 }
@@ -42,7 +46,9 @@ function parts(mode: number, { mindscape = 0, thrusts = 0 }: Setup) {
 // additional {5 + 2.25 x skill level} of Yanagi's Anomaly Proficiency":
 // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1221.json#L1173
 describe("Yanagi's Ultimate Polarity Disorder", () => {
-  // Skill 11, raised to 13 by M3 and to 15 by M5
+  // Skill 11, raised to 13 by M3 and to 15 by M5:
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1221.json#L1755
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1221.json#L1767
   it.each([
     { mindscape: 0, thrusts: 0, anomProf_: 29.75 },
     { mindscape: 2, thrusts: 0, anomProf_: 29.75 },
@@ -53,17 +59,17 @@ describe("Yanagi's Ultimate Polarity Disorder", () => {
   ])(
     'at M$mindscape with $thrusts thrusts, deals 15% of the Disorder and $anomProf_ x AP',
     ({ anomProf_, ...setup }) => {
-      const result = parts(ultimate, setup)
+      const result = parts('ult', setup)
       expect(result.share).toBeCloseTo(0.15, 8)
       expect(result.anomProf_).toBeCloseTo(anomProf_, 6)
     }
   )
 
   it.each([0, 2, 6])('at M%i, ignores the thrusts', (mindscape) => {
-    const { dmg } = parts(ultimate, { mindscape })
+    const { dmg } = parts('ult', { mindscape })
     expect(dmg).toBeGreaterThan(0)
     for (const thrusts of [1, 2, 3, 4])
-      expect(parts(ultimate, { mindscape, thrusts }).dmg).toBe(dmg)
+      expect(parts('ult', { mindscape, thrusts }).dmg).toBe(dmg)
   })
 })
 
@@ -87,7 +93,7 @@ describe("Yanagi's EX Special Polarity Disorder", () => {
   ])(
     'at M$mindscape with $thrusts thrusts, deals $share of the Disorder and $anomProf_ x AP',
     ({ share, anomProf_, ...setup }) => {
-      const result = parts(exSpecial, setup)
+      const result = parts('exSpecial', setup)
       expect(result.share).toBeCloseTo(share, 8)
       expect(result.anomProf_).toBeCloseTo(anomProf_, 6)
     }

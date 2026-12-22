@@ -26,7 +26,8 @@ function gains(member: CharacterKey, mates: CharacterKey[]) {
   )
 }
 
-// The first 2 hits of each stance are Physical and build up nothing
+// The first 2 hits of each stance are Physical and build up nothing:
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1221.json#L1558-L1571
 const electricBasics = ['StanceJougen', 'StanceKagen'].flatMap((stance) =>
   [2, 3, 4].map((hit) => `${stance}_${hit}`)
 )
