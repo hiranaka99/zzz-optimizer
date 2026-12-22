@@ -4,8 +4,9 @@ import { squad } from './testSquad'
 const key = 'Caesar'
 
 // The Additional Ability debuff adds 25% to the DMG Bonus of squad members'
-// hits, not to the DMG Taken Multiplier (#535):
-// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/CaesarAbility/Caesar_MathSkill.json#L169-L193
+// hits, not to the DMG Taken Multiplier (#535). HakushinData c89ce79,
+// character/1071.json:1860, and:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/CaesarAbility/Caesar_MathSkill.json#L169-L187
 describe('Caesar — Battle Spirit', () => {
   /** A hit of Piper, who shares Caesar's faction, or of Lycaon, who doesn't */
   const hits = {
@@ -42,7 +43,7 @@ describe('Caesar — Battle Spirit', () => {
   })
 })
 
-// The values of character/1071.json in HakushinData c89ce79, at skill level 1
+// HakushinData c89ce79, character/1071.json:1607-1702, at skill level 1
 it('Caesar — Counter Assist: Bastion Suppression deals DMG, Daze and buildup', () => {
   const caesar = squad([{ key, skills: { assist: 1 } }], [], 'nonCrit')
   const follow = 'AssistFollowUpAidingBlade_0'
@@ -61,7 +62,8 @@ it('Caesar — Counter Assist: Bastion Suppression deals DMG, Daze and buildup',
   }
 })
 
-// Radiant Aegis raises Energy Regen by 10% only at Mindscape 2+ (#536):
+// Radiant Aegis raises Energy Regen by 10% only at Mindscape 2+ (#536).
+// HakushinData c89ce79, character/1071.json:1969, and:
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/CaesarAbility/Caesar_UniqueSkill.json#L510-L520
 it.each([
   [0, 1.2],
@@ -82,7 +84,7 @@ it.each([
 )
 
 // Mindscape 6 adds 50% to the DMG Bonus of both skills, and 50% more on the
-// primary target (#536):
+// primary target (#536). HakushinData c89ce79, character/1071.json:1993, and:
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/CaesarAbility/Caesar_Talent_04.json#L78-L126
 describe('Caesar — Mindscape 6 DMG Bonus', () => {
   const gain = (
