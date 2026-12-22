@@ -77,7 +77,7 @@ export const buffs = {
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'resIgn_',
+      q: 'direct_resIgn_',
       sheet: 'Ellen',
       attribute: 'ice',
       name: 'ability_ice_resIgn_',

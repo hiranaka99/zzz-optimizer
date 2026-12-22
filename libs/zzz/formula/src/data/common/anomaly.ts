@@ -2,6 +2,7 @@ import {
   cmpEq,
   cmpGE,
   cmpGT,
+  lookup,
   type NumNode,
   prod,
   type StrNode,
@@ -196,11 +197,15 @@ export function anomalySources(members: readonly CharacterKey[]) {
 /** An Attribute Anomaly, with Miyabi's Frost apart from Freeze */
 export type DisorderAttribute = AttributeAnomalyKey | 'frost'
 
-/** The attribute of an anomaly's DMG: Frost deals Ice DMG */
+/** An Anomaly that Disorder consumes, with Genesis Flare apart from Burn */
+export type ConsumedAnomaly = DisorderAttribute | 'genesisFlare'
+
+/** The attribute of an anomaly's DMG: Frost deals Ice DMG, Genesis Flare Fire */
 export function anomalyDmgAttribute(
-  attribute: DisorderAttribute
+  anomaly: ConsumedAnomaly
 ): AttributeAnomalyKey {
-  return attribute === 'frost' ? 'ice' : attribute
+  if (anomaly === 'genesisFlare') return 'fire'
+  return anomaly === 'frost' ? 'ice' : anomaly
 }
 
 /** Disorder multiplier gained per second of the anomaly left */
@@ -244,8 +249,6 @@ export function timedDisorderMult(
   )
 }
 
-type ConsumedAnomaly = DisorderAttribute | 'genesisFlare'
-
 function untimedDisorderMult(base: number, additional: NumNode) {
   return cmpEq(
     additional,
@@ -264,12 +267,13 @@ function disorderMult(anomaly: ConsumedAnomaly) {
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/Data/JsonBytes/NewAbility/AvatarAbility/Player_ElementAbnormalBuff.json#L321-L352
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/FileCfg/BuffTemplateTb.json#L596-L631
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/FileCfg/BuffTemplateTb.json#L744-L779
-  if (anomaly === 'genesisFlare') return untimedDisorderMult(4.5, bonus('fire'))
-  if (anomaly === 'wind') return untimedDisorderMult(1, bonus('wind'))
+  const additional = bonus(anomalyDmgAttribute(anomaly))
+  if (anomaly === 'genesisFlare') return untimedDisorderMult(4.5, additional)
+  if (anomaly === 'wind') return untimedDisorderMult(1, additional)
   return timedDisorderMult(
     anomaly,
     anomaly === 'frost' ? 6 : 4.5,
-    bonus(anomalyDmgAttribute(anomaly)),
+    additional,
     'disorder'
   )
 }
@@ -282,11 +286,52 @@ export function disorderBase(anomaly: ConsumedAnomaly): NumNode {
   return prod(disorderMult(anomaly), own.final.atk, anomalyEffectMult)
 }
 
+/** The choices for the Attribute Anomaly on the enemy */
+export const enemyAnomalies = [
+  'fire',
+  'electric',
+  'ether',
+  'physical',
+  'ice',
+  'frost',
+  'wind',
+  'genesisFlare',
+] as const satisfies readonly ConsumedAnomaly[]
+/** What the unset choice stands for, older teams included */
+export const defaultEnemyAnomaly = 'electric' satisfies ConsumedAnomaly
+const { enemyAnomaly } = allListConditionals('anomaly', [...enemyAnomalies])
+// Like Contamination, it belongs to the enemy and is read squad-wide.
+const { enemyAnomaly: memberEnemyAnomaly } = allStatics('anomaly')
+const squadEnemyAnomaly = subscript(
+  memberEnemyAnomaly.withTag({ et: 'team', src: null, dst: null }).max,
+  [defaultEnemyAnomaly, ...enemyAnomalies]
+)
+
+function byEnemyAnomaly<T>(value: (anomaly: ConsumedAnomaly) => T) {
+  return Object.fromEntries(
+    enemyAnomalies.map((anomaly) => [anomaly, value(anomaly)])
+  )
+}
+
+/** The attribute of the DMG that the Anomaly on the enemy deals */
+export const enemyAnomalyDmgAttribute: StrNode = lookup(
+  squadEnemyAnomaly,
+  byEnemyAnomaly(anomalyDmgAttribute),
+  ''
+)
+
+/** `disorderBase` of the Anomaly on the enemy, with the reader's stats */
+export const enemyDisorderBase: NumNode = lookup(
+  squadEnemyAnomaly,
+  byEnemyAnomaly(disorderBase)
+)
+
 export default register(
   'anomaly',
   vortexTiming,
   memberWindswept.add(windswept.ifOn(1)),
   memberContaminated.add(contaminatedAttribute.value),
+  memberEnemyAnomaly.add(enemyAnomaly.value),
   registerBuff(
     'frostbite_crit_dmg_',
     teamBuff.combat.crit_dmg_.add(

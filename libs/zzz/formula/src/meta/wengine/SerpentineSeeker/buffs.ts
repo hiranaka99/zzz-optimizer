@@ -17,7 +17,7 @@ export const buffs = {
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'defIgn_',
+      q: 'direct_defIgn_',
       sheet: 'SerpentineSeeker',
       attribute: 'electric',
       name: 'cond_electric_defIgn_',

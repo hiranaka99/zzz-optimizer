@@ -36,9 +36,12 @@ const sheet = registerWengine(
     ),
     showSpecialtyAndEquipped(key)
   ),
+  // The game ignores Ice RES in `OnHitOther`, which only covers direct hits
+  // (#378):
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Weapon_Ability_14159.json#L215-L222
   registerBuff(
     'cond_ice_resIgn_',
-    ownBuff.combat.resIgn_.ice.add(
+    ownBuff.combat.direct_resIgn_.ice.add(
       cmpSpecialtyAndEquipped(
         key,
         cmpGE(

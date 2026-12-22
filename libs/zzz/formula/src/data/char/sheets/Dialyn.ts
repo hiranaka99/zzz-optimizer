@@ -175,9 +175,12 @@ const sheet = register(
     undefined,
     false
   ),
+  // `BuffModifier_Azural_UniqueSkill` ignores All-Attribute RES in `OnHitOther`,
+  // which only covers direct hits (#378):
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Azural_UniqueSkill.json#L735-L755
   registerBuff(
     'm1_resIgn_',
-    teamBuff.combat.resIgn_.add(
+    teamBuff.combat.direct_resIgn_.add(
       cmpGE(
         char.mindscape,
         1,

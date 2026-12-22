@@ -17,7 +17,7 @@ export const buffs = {
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'resIgn_',
+      q: 'direct_resIgn_',
       sheet: 'SolExuvia',
       attribute: 'ether',
       name: 'cond_ether_resIgn_',

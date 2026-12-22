@@ -79,7 +79,7 @@ export const buffs = {
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'resIgn_',
+      q: 'direct_resIgn_',
       sheet: 'Manato',
       attribute: 'fire',
       name: 'm2_fire_resIgn_',

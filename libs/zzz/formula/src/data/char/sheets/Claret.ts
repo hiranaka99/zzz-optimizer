@@ -182,9 +182,12 @@ const sheet = register(
       cmpGE(char.mindscape, 1, percent(dm.m1.maim_mult_))
     )
   ),
+  // The game ignores Electric RES in `OnHitOther`, which only covers direct
+  // hits (#378):
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Claret_Talent_02.json#L34-L62
   registerBuff(
     'm2_electric_resIgn_',
-    ownBuff.combat.resIgn_.electric.add(
+    ownBuff.combat.direct_resIgn_.electric.add(
       cmpGE(
         char.mindscape,
         2,

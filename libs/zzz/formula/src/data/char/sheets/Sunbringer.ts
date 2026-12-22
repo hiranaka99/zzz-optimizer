@@ -256,9 +256,12 @@ const sheet = register(
       eternalDay.ifOn(percent(subscript(char.core, dm.core.crit_)))
     )
   ),
+  // The game ignores DEF in `OnHitOtherPre`, the step before `OnHitOther`. Both
+  // only cover direct hits: Anomaly damage has `OnBuffDamageHitOtherPre` (#378).
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Sunbringer_EnhanceControl.json#L1375-L1382
   registerBuff(
     'core_defIgn_',
-    ownBuff.combat.defIgn_.add(
+    ownBuff.combat.direct_defIgn_.add(
       eternalDay.ifOn(percent(subscript(char.core, dm.core.defIgn_)))
     )
   ),
@@ -308,9 +311,11 @@ const sheet = register(
       cmpGE(char.mindscape, 1, percent(dm.m1.gashBuildup_))
     )
   ),
+  // Also ignores Fire RES in `OnHitOtherPre`:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Sunbringer_Talent_01.json#L81-L88
   registerBuff(
     'm1_fire_resIgn_',
-    ownBuff.combat.resIgn_.fire.add(
+    ownBuff.combat.direct_resIgn_.fire.add(
       cmpGE(char.mindscape, 1, percent(dm.m1.fire_resIgn_))
     )
   ),
@@ -320,9 +325,13 @@ const sheet = register(
       cmpGE(char.mindscape, 4, percent(dm.m4.common_dmg_))
     )
   ),
+  // Also ignores DEF in `OnHitOtherPre`:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Sunbringer_Talent_04.json#L101-L108
   registerBuff(
     'm6_defIgn_',
-    ownBuff.combat.defIgn_.add(cmpGE(char.mindscape, 6, percent(dm.m6.defIgn_)))
+    ownBuff.combat.direct_defIgn_.add(
+      cmpGE(char.mindscape, 6, percent(dm.m6.defIgn_))
+    )
   )
 )
 export default sheet
