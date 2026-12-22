@@ -199,13 +199,18 @@ function SumOfTerms({ trace, format }: { trace: TraceStat; format: Format }) {
     <>
       <Terms terms={terms} stat={trace.tag} format={format} />
       {!!limits.length && (
-        <Summary name={t('statSources.total')} value={format(total)} />
+        <Line
+          label={t('statSources.total')}
+          value={format(total)}
+          style={summaryStyle}
+        />
       )}
       {limits.map(({ op, val }) => (
-        <Summary
+        <Line
           key={op}
-          name={t(op === 'min' ? 'statSources.cap' : 'statSources.minimum')}
+          label={t(op === 'min' ? 'statSources.cap' : 'statSources.minimum')}
           value={format(val)}
+          style={summaryStyle}
         />
       ))}
     </>
@@ -229,7 +234,7 @@ function Terms({
     [terms, stat, nested]
   )
   const lineKeys = keysOf(lines, lineId)
-  return lines.map(({ source, val, name, from, reads }, i) => {
+  return lines.map(({ source, val, name, opens, reads }, i) => {
     const readKeys = keysOf(reads, ({ tag }) => tagId(tag))
     const label = source ? <SourceName source={source} /> : name
     return (
@@ -238,8 +243,8 @@ function Terms({
         label={label ?? t('statSources.other')}
         value={format(val)}
       >
-        {from ? (
-          <TracedStat tag={from}>
+        {opens ? (
+          <TracedStat tag={opens}>
             {(trace) => <NestedStat trace={trace} />}
           </TracedStat>
         ) : (
@@ -255,8 +260,8 @@ function Terms({
 
 type TermLine = {
   val: number
-  /** What the line opens into: one stat, or else everything it reads. */
-  from?: Tag
+  /** The stat that the line opens into, if not everything it reads. */
+  opens?: Tag
   reads: TraceStat[]
   source?: TraceSource
   name?: ReactNode
@@ -276,11 +281,11 @@ function keysOf<T>(items: readonly T[], idOf: (item: T) => string) {
   })
 }
 
-const lineId = ({ source, from, reads }: TermLine) =>
+const lineId = ({ source, opens, reads }: TermLine) =>
   JSON.stringify(
     source
       ? [source.member, source.entry.tag]
-      : [from, reads.map(({ tag }) => tag)]
+      : [opens, reads.map(({ tag }) => tag)]
   )
 
 /** A line for each source, and for each stat that `stat` is derived from. */
@@ -299,15 +304,15 @@ function linesOf(
       lines.push({ val, reads, source: term })
       continue
     }
-    const from = nested?.derivedFrom(stat, reads)
-    const line = from && derived.get(from.key)
+    const origin = nested?.derivedFrom(stat, reads)
+    const line = origin && derived.get(origin.key)
     if (line) {
       line.val += val
       line.reads = [...new Set([...line.reads, ...reads])]
       continue
     }
-    const added = { val, reads, name: from?.name, from: from?.stat }
-    if (from) derived.set(from.key, added)
+    const added = { val, reads, name: origin?.name, opens: origin?.stat }
+    if (origin) derived.set(origin.key, added)
     lines.push(added)
   }
   return lines
@@ -317,11 +322,13 @@ function linesOf(
 function Line({
   label,
   value,
+  style = lineStyle,
   children,
 }: {
   label: ReactNode
   value: string
-  children: ReactNode
+  style?: typeof lineStyle
+  children?: ReactNode
 }) {
   if (children)
     return (
@@ -332,7 +339,7 @@ function Line({
       </li>
     )
   return (
-    <Box component="li" sx={lineStyle}>
+    <Box component="li" sx={style}>
       <span>{label}</span>
       <Box component="span" sx={valueStyle}>
         {value}
@@ -345,15 +352,4 @@ function SourceName({ source }: { source: TraceSource }) {
   const { t } = useTranslation('ui')
   const Name = useContext(StatSourceNameContext)
   return Name ? <Name source={source} /> : t('statSources.other')
-}
-
-function Summary({ name, value }: { name: string; value: string }) {
-  return (
-    <Box component="li" sx={summaryStyle}>
-      <span>{name}</span>
-      <Box component="span" sx={valueStyle}>
-        {value}
-      </Box>
-    </Box>
-  )
 }

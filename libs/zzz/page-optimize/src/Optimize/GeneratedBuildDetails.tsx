@@ -34,7 +34,7 @@ export const GeneratedBuildDetails = memo(function GeneratedBuildDetails({
       equipped
         ? {
             calc: equipped as Calculator,
-            name: t('equippedGear'),
+            name: t('currentlyEquippedBuild'),
             currentName: t('buildNumber', { number }),
             has: (tag) => listsFormula(equipped, tag),
           }

@@ -4,20 +4,17 @@ import type { Tag } from '@genshin-optimizer/zzz/formula'
 import { flatAndPercentStats, isMember } from '@genshin-optimizer/zzz/formula'
 import { useContext } from 'react'
 import { useTranslation } from 'react-i18next'
+import { cappedStats } from '../listingStatLabels'
 import { enemyStatLabel, tagQualifierLabel } from '../tagLabel'
 import { MemberName } from './StatSourceName'
 
 const percentStats: ReadonlySet<string> = new Set(
   flatAndPercentStats.map((q) => `${q}_`)
 )
-const capped: Partial<Record<string, string>> = {
-  cappedCrit_: 'crit_',
-  anom_cappedCrit_: 'anom_crit_',
-}
 
 /** A stat without its stage. Percentage bonuses differ from flat ones by a %. */
 function statLabel(tag: Tag) {
-  const q = capped[tag.q!] ?? tag.q!
+  const q = cappedStats[tag.q!] ?? tag.q!
   const label = statKeyTextMap[q] ?? q
   // "Physical Basic DMG Bonus", as the formula calls it
   if (q === 'dmg_') return tagQualifierLabel(tag, label)
@@ -30,14 +27,14 @@ function statLabel(tag: Tag) {
  */
 export function StatStageName({
   tag,
-  flat = false,
-  from = false,
+  naming,
 }: {
   tag: Tag
-  /** Name the flat bonuses to the stat, not the stat itself. */
-  flat?: boolean
-  /** Name what another stat gains from this one, whichever stage it is at. */
-  from?: boolean
+  /**
+   * Name the `flat` bonuses to the stat instead of the stat itself, or what
+   * another stat gains with this one as its `origin`, at whichever stage.
+   */
+  naming?: 'flat' | 'origin'
 }) {
   const { t } = useTranslation('ui')
   const { src } = useContext(TagContext)
@@ -45,8 +42,9 @@ export function StatStageName({
     return enemyStatLabel({ ...tag, attribute: undefined })
   const member = tag.et === 'target' ? tag.dst : tag.src
   const stat = statLabel(tag)
+  const flat = naming === 'flat'
   function name() {
-    if (from) return t('statStages.from', { stat })
+    if (naming === 'origin') return t('statStages.from', { stat })
     switch (tag.qt) {
       case 'base':
         return t('statStages.base', { stat })

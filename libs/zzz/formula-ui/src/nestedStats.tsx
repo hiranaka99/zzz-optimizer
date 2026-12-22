@@ -3,6 +3,7 @@ import type { Tag } from '@genshin-optimizer/zzz/formula'
 import { flatAndPercentStats } from '@genshin-optimizer/zzz/formula'
 import { StatStageName } from './components'
 import { formulaValueKind, formulaValueString } from './formulaValueKind'
+import { cappedStats } from './listingStatLabels'
 
 const stages: ReadonlySet<string> = new Set([
   'base',
@@ -10,16 +11,12 @@ const stages: ReadonlySet<string> = new Set([
   'combat',
   'final',
 ])
-const cappedStats: ReadonlySet<string> = new Set([
-  'cappedCrit_',
-  'anom_cappedCrit_',
-])
 
 /** Whether `tag` is a stat of a squad member or the enemy that can be opened. */
 export function isOpenableStat({ et, qt, q }: Tag): boolean {
   if (q && et === 'enemy') return qt === 'common'
   if (!q || !qt || (et !== 'own' && et !== 'target')) return false
-  return stages.has(qt) || (qt === 'common' && cappedStats.has(q))
+  return stages.has(qt) || (qt === 'common' && q in cappedStats)
 }
 
 /** The stat that a flat or percentage bonus is for: `atk` for `atk_`. */
@@ -41,7 +38,7 @@ export const nestedStats: NestedStats = {
         }
       : undefined,
   describeFlat: (tag) => ({
-    name: <StatStageName tag={tag as Tag} flat />,
+    name: <StatStageName tag={tag as Tag} naming="flat" />,
     format: formatOf(tag as Tag),
   }),
   // Sheer Force comes from ATK and HP. Its in-combat part reads what ATK and HP
@@ -51,11 +48,11 @@ export const nestedStats: NestedStats = {
       reads.map(({ tag }) => scaledStat(tag as Tag))
     )
     if (!q || others.length) return undefined
-    const from: Tag = { ...(stat as Tag), q }
+    const origin: Tag = { ...(stat as Tag), q }
     return {
       key: q,
-      name: <StatStageName tag={from} from />,
-      stat: stat.qt === 'combat' ? undefined : from,
+      name: <StatStageName tag={origin} naming="origin" />,
+      stat: stat.qt === 'combat' ? undefined : origin,
     }
   },
 }

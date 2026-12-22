@@ -163,33 +163,29 @@ export function openRenderedPanel() {
     within(dialog)
       .queryAllByRole('button', { name })
       .filter((row) => !row.closest('li'))
+  /** Opens a stat, then a line below it, and so on. Returns the last lines. */
+  function follow(name: RegExp | string, ...path: (RegExp | string)[]) {
+    let [row] = statRows(name)
+    if (!row) throw new Error(`no stat ${name} in\n${dialog.textContent}`)
+    open(row)
+    for (const name of path) {
+      const next = rowsIn(row).find((row) =>
+        typeof name === 'string'
+          ? lineText(row) === name
+          : name.test(lineText(row))
+      )
+      if (!next) throw new Error(`no row ${name} in\n${linesOf(row)}`)
+      row = next
+      open(row)
+    }
+    return linesOf(row)
+  }
   return {
     dialog,
     statRows,
     /** Opens a stat and returns its lines, e.g. `Steam Oven 10%` */
-    sources(name: RegExp | string, index = 0) {
-      const row = statRows(name)[index]
-      if (!row) throw new Error(`no stat ${name} in\n${dialog.textContent}`)
-      open(row)
-      return linesOf(row)
-    },
-    /** Opens a stat, then a line below it, and so on. Returns the last lines. */
-    follow(name: RegExp | string, ...path: (RegExp | string)[]) {
-      let row = statRows(name)[0]
-      if (!row) throw new Error(`no stat ${name} in\n${dialog.textContent}`)
-      open(row)
-      for (const name of path) {
-        const next = rowsIn(row).find((row) =>
-          typeof name === 'string'
-            ? lineText(row) === name
-            : name.test(lineText(row))
-        )
-        if (!next) throw new Error(`no row ${name} in\n${linesOf(row)}`)
-        row = next
-        open(row)
-      }
-      return linesOf(row)
-    },
+    sources: (name: RegExp | string) => follow(name),
+    follow,
   }
 }
 
