@@ -51,6 +51,12 @@ const sheet = createBaseSheet(key, dm, {
       },
     },
   ],
+  potential: [
+    {
+      type: 'fields',
+      fields: [fieldForBuff(buff.potential_assault_crit_dmg_)],
+    },
+  ],
   m1: [
     {
       type: 'conditional',

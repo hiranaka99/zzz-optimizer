@@ -1,5 +1,7 @@
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import { allStats } from '@genshin-optimizer/zzz/stats'
 import { defGain } from '../directIgnore/testIgnoreTable'
-import { conditionalEntries, own, ownBuff } from '../util'
+import { conditionalEntries, own, ownBuff, teamBuff } from '../util'
 import { discTagMapNodeEntries } from '../../util'
 import { listedTargetValue } from './listedTargetValue'
 import {
@@ -386,4 +388,146 @@ it('lists each Core CRIT and M2 value once', () => {
     expect(listed, name).toHaveLength(1)
     expect(view.compute(listed[0]).val, name).toBeCloseTo(value, 8)
   }
+})
+
+// 3.4, HakushinData c89ce79, character/1261.json:2121-2170. The game config
+// takes Jane's own Strike (Assault) hits only, without Vortex (Catalysis) and
+// extra Anomaly hits such as Abloom:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/JaneDoe_Awaken_Math.json#L9-L49
+describe('Awakened Potential: Lethal Dance', () => {
+  const bonuses = [0, 0, 0.1, 0.15, 0.2, 0.25, 0.3]
+  const attack = (
+    potential: number,
+    {
+      mindscape = 0,
+      gnawed = 1,
+      critMode = 'avg' as CritMode,
+      teammates = [] as SquadMember[],
+    } = {}
+  ) =>
+    squad(
+      [
+        {
+          key,
+          mindscape,
+          potential,
+          conds: { gnawed },
+          // Over 375 Anomaly Proficiency, Gnawed gives Assault 100% CRIT Rate
+          stats: [ownBuff.combat.anomProf.add(500)],
+        },
+        ...teammates,
+      ],
+      [],
+      critMode
+    )
+
+  // Gnawed's 50% Assault CRIT DMG, plus 50% at M2
+  describe.each([
+    [0, 1.5],
+    [2, 2],
+  ])('at M%i', (mindscape, critFactor) => {
+    it.each([...bonuses.entries()])(
+      'at Potential Lv. %i adds %f to Assault’s CRIT DMG',
+      (potential, bonus) => {
+        const assault = (critMode: CritMode) =>
+          attack(potential, { mindscape, critMode }).formula(
+            key,
+            'anomalyDmgInst'
+          )
+        const nonCrit = assault('nonCrit')
+        expect(nonCrit).toBeGreaterThan(0)
+        for (const critMode of ['avg', 'crit'] as const)
+          expect(assault(critMode) / nonCrit, critMode).toBeCloseTo(
+            critFactor + bonus,
+            8
+          )
+      }
+    )
+  })
+
+  it.each([
+    [0, 1.8 / 1.5],
+    [2, 2.3 / 2],
+  ])('at M%i raises Assault DMG by Lv. 6 as expected', (mindscape, gain) => {
+    const [lv1, lv6] = [1, 6].map((potential) =>
+      attack(potential, { mindscape }).formula(key, 'anomalyDmgInst')
+    )
+    expect(lv6 / lv1).toBeCloseTo(gain, 8)
+  })
+
+  it('gives nothing without Gnawed, as Assault cannot crit', () => {
+    const [lv1, lv6] = [1, 6].map((potential) =>
+      attack(potential, { gnawed: 0 }).formula(key, 'anomalyDmgInst')
+    )
+    expect(lv1).toBeGreaterThan(0)
+    expect(lv6).toBe(lv1)
+  })
+
+  it.each([2, 3, 4, 5, 6])(
+    'at Potential Lv. %i leaves every other Anomaly hit out',
+    (potential) => {
+      const others = (potential: number) => {
+        const hit = (
+          teammate: SquadMember,
+          owner: CharacterKey,
+          name: string
+        ) =>
+          listedTargetValue(
+            attack(potential, { teammates: [teammate], critMode: 'crit' }).calc,
+            owner,
+            name
+          )
+        const phoenix = { key: 'Phoenix', conds: { basicAbloom: 1 } } as const
+        return {
+          teammateAssault: hit({ key: 'Piper' }, 'Piper', 'anomalyDmgInst'),
+          disorder: hit({ key: 'Piper' }, key, 'disorderDmgInst_physical'),
+          vortex: hit({ key: 'Roxy' }, key, 'vortexDmgInst_physical'),
+          abloom: hit(phoenix, key, 'basicAbloomDmg'),
+        }
+      }
+      const before = others(1)
+      for (const [name, dmg] of Object.entries(before))
+        expect(dmg, name).toBeGreaterThan(0)
+      expect(others(potential)).toEqual(before)
+    }
+  )
+
+  // Remielle's Voidflares fed by Jane's Physical buildup are not Assault.
+  it('leaves Remielle’s Physical Voidflares out', () => {
+    const [lv1, lv6] = [1, 6].map((potential) => {
+      const { calc } = attack(potential, {
+        teammates: [
+          {
+            key: 'Remielle',
+            conds: { voidflareContributor: Number(allStats.char.Jane.id) },
+          },
+        ],
+        critMode: 'crit',
+      })
+      const view = calc.withTag({ src: 'Remielle', dst: 'Remielle' })
+      return view
+        .listFormulas(own.listing.formulas)
+        .filter(({ tag }) => tag.name?.endsWith('_luminize_dmg'))
+        .map((hit) => view.compute(hit).val)
+    })
+    expect(lv1.length).toBeGreaterThan(0)
+    for (const hit of lv1) expect(hit).toBeGreaterThan(0)
+    expect(lv6).toEqual(lv1)
+  })
+
+  it.each([...bonuses.entries()])(
+    'at Potential Lv. %i is listed once as %f, for Jane only',
+    (potential, bonus) => {
+      const { calc } = attack(potential, { teammates: [{ key: 'Piper' }] })
+      const listed = (dst: CharacterKey) => {
+        const view = calc.withTag({ src: dst, dst })
+        return [own.listing.buffs, teamBuff.listing.buffs]
+          .flatMap((listing) => view.listFormulas(listing))
+          .filter(({ tag }) => tag.name === 'potential_assault_crit_dmg_')
+          .map((buff) => view.compute(buff).val)
+      }
+      expect(listed(key)).toEqual([bonus])
+      expect(listed('Piper')).toEqual([])
+    }
+  )
 })
