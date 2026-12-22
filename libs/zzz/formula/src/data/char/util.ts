@@ -30,12 +30,14 @@ import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import {
   anomalyDmgAttribute,
   anomalyEffectMult,
+  type ConsumedAnomaly,
   type DisorderAttribute,
   disorderBase,
   timedDisorderMult,
+  untimedDisorderMult,
 } from '../common/anomaly'
 import {
-  buildupAttribute,
+  triggeredAnomaly,
   vortexAddition,
   vortexListing,
 } from '../common/vortexAttribution'
@@ -569,6 +571,15 @@ export const anomalyMultipliers: Record<AttributeAnomalyKey, number> = {
   physical: 7.13,
   wind: 12.5,
 }
+// Genesis Flare deals one instance of Fire DMG where Burn (rows 2 and 12)
+// ticks for 50%. Its rows 1002 and 1012 list DamagePercentage:5, and
+// Player_ElementAbnormalBuff ties them to FireSunbringer. Kept out of
+// `anomalyMultipliers`, which Abloom reads by attribute (#466).
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1601.json#L13
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/BuffTemplateTb.json#L595-L631
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/BuffTemplateTb.json#L743-L779
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/Player_ElementAbnormalBuff.json#L321-L352
+const genesisFlareMultiplier = 5
 const vortexMultipliers: Record<DisorderAttribute, number> = {
   fire: 9,
   electric: 6.5,
@@ -577,6 +588,24 @@ const vortexMultipliers: Record<DisorderAttribute, number> = {
   physical: 8,
   frost: 0,
   wind: 0,
+}
+/** Names Disorder and Vortex targets. Genesis Flare's are listed as Fire's */
+function targetAttribute(anomaly: ConsumedAnomaly): DisorderAttribute {
+  return anomaly === 'genesisFlare' ? 'fire' : anomaly
+}
+/** The Vortex DMG Multiplier of the consumed Anomaly, plus Windbite's */
+function vortexMult(anomaly: ConsumedAnomaly) {
+  const windbite = hitDmgPart('windbite', vortexAddition)
+  // Rows 1002 and 1012 above share Burn's 900% base (JLINBNFFPIM), but gain 0
+  // per half second left (PJGAMAGBAFF) where Burn gains 50%.
+  if (anomaly === 'genesisFlare')
+    return untimedDisorderMult(vortexMultipliers.fire, windbite)
+  return timedDisorderMult(
+    anomaly,
+    vortexMultipliers[anomaly],
+    windbite,
+    'vortex'
+  )
 }
 
 function genericDamage({ specialty, attribute }: CharacterDatum) {
@@ -625,27 +654,18 @@ export function entriesForChar(data_gen: CharacterDatum): TagMapNodeEntries {
     },
     {} as Partial<Record<CoreStatKey, number[]>>
   )
-  const disorderAttribute = buildupAttribute(data_gen)
+  const anomaly = triggeredAnomaly(data_gen)
 
-  const vortex = (attribute: DisorderAttribute) =>
+  const vortex = (consumed: ConsumedAnomaly) =>
     customAnomalyDmg(
-      `vortexDmgInst_${attribute}`,
+      `vortexDmgInst_${targetAttribute(consumed)}`,
       {
-        attribute: anomalyDmgAttribute(attribute),
+        attribute: anomalyDmgAttribute(consumed),
         damageType1: 'vortex',
       },
-      prod(
-        timedDisorderMult(
-          attribute,
-          vortexMultipliers[attribute],
-          // Vortex settles the Anomaly without triggering Disorder (3.4
-          // tooltips_gen.json). Its multiplier excludes timed Disorder buffs.
-          hitDmgPart('windbite', vortexAddition),
-          'vortex'
-        ),
-        own.final.atk,
-        anomalyEffectMult
-      ),
+      // Vortex settles the Anomaly without triggering Disorder (3.4
+      // tooltips_gen.json). Its multiplier excludes timed Disorder buffs.
+      prod(vortexMult(consumed), own.final.atk, anomalyEffectMult),
       { cond: vortexListing }
     )
 
@@ -697,7 +717,11 @@ export function entriesForChar(data_gen: CharacterDatum): TagMapNodeEntries {
             damageType1: 'anomaly',
           },
           prod(
-            hitDmgMult(anomalyMultipliers[data_gen.attribute]),
+            hitDmgMult(
+              anomaly === 'genesisFlare'
+                ? genesisFlareMultiplier
+                : anomalyMultipliers[data_gen.attribute]
+            ),
             own.final.atk,
             cmpEq(
               own.final.anom_mv_mult_,
@@ -710,29 +734,25 @@ export function entriesForChar(data_gen: CharacterDatum): TagMapNodeEntries {
         )
       : []),
     // Disorder DMG
-    ...(disorderAttribute
+    ...(anomaly
       ? customAnomalyDmg(
-          `disorderDmgInst_${disorderAttribute}`,
+          `disorderDmgInst_${targetAttribute(anomaly)}`,
           {
             attribute: data_gen.attribute,
             damageType1: 'disorder',
           },
-          disorderBase(
-            data_gen.id === getCharacterMeta('Sunbringer').id
-              ? 'genesisFlare'
-              : disorderAttribute
-          )
+          disorderBase(anomaly)
         )
       : []),
     // Vortex DMG
-    ...(!disorderAttribute
+    ...(!anomaly
       ? []
-      : disorderAttribute === 'wind'
+      : anomaly === 'wind'
         ? [
             ...allAttributeAnomalyKeys.filter((attr) => attr !== 'wind'),
             'frost' as const,
           ].flatMap(vortex)
-        : vortex(disorderAttribute)),
+        : vortex(anomaly)),
     ...customAnomalyBuildup(
       'anomalyBuildupInst',
       { attribute: data_gen.attribute },
