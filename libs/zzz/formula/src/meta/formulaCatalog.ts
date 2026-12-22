@@ -273,6 +273,12 @@ export const formulaCatalog = expandCatalog({
         skillType1: 'specialSkill',
       },
       {
+        attribute: 'fire',
+        damageType1: 'ult',
+        damageType2: 'aftershock',
+        skillType1: 'chainSkill',
+      },
+      {
         damageType1: 'special',
         damageType2: 'aftershock',
         attribute: 'physical',
@@ -1143,6 +1149,7 @@ export const formulaCatalog = expandCatalog({
       [0, 73, 'basic'],
       [0, 74, 'special'],
       [0, 75, 'special'],
+      [0, 76, 'chain'],
       {
         dims: {
           standardDmg: {
@@ -1166,7 +1173,7 @@ export const formulaCatalog = expandCatalog({
           },
         },
       },
-      [0, 76, 'special'],
+      [0, 77, 'special'],
       {
         dims: {
           standardDmg: { et: 'display', qt: 'formula', q: 'standardDmg' },
@@ -1517,10 +1524,10 @@ export const formulaCatalog = expandCatalog({
           },
         },
       },
-      [0, 77, 'special'],
-      [0, 78, 'assist'],
+      [0, 78, 'special'],
       [0, 79, 'assist'],
       [0, 80, 'assist'],
+      [0, 81, 'assist'],
       {
         dims: {
           standardDmg: {
@@ -1574,17 +1581,17 @@ export const formulaCatalog = expandCatalog({
           },
         },
       },
-      [0, 81, 'basic'],
-      [0, 82, 'dodge'],
+      [0, 82, 'basic'],
       [0, 83, 'dodge'],
-      [0, 84, 'special'],
+      [0, 84, 'dodge'],
       [0, 85, 'special'],
-      [0, 86, 'chain'],
+      [0, 86, 'special'],
       [0, 87, 'chain'],
-      [0, 88, 'assist'],
+      [0, 88, 'chain'],
       [0, 89, 'assist'],
       [0, 90, 'assist'],
       [0, 91, 'assist'],
+      [0, 92, 'assist'],
       [0, 50, 'assist'],
       {
         dims: {
@@ -1596,10 +1603,10 @@ export const formulaCatalog = expandCatalog({
           },
         },
       },
-      [0, 92, 'assist'],
-      [0, 93, 'special'],
-      [0, 94, 'chain'],
+      [0, 93, 'assist'],
+      [0, 94, 'special'],
       [0, 95, 'chain'],
+      [0, 96, 'chain'],
       {
         dims: {
           standardDmg: {
@@ -1645,7 +1652,7 @@ export const formulaCatalog = expandCatalog({
         overlays: { damageType1: true, damageType2: true },
       },
       [4, 34, 'basic'],
-      [4, 96, 'basic'],
+      [4, 97, 'basic'],
       [4, 36, 'dodge'],
       [4, 35, 'dodge'],
       [4, 44, 'special'],
@@ -1655,9 +1662,9 @@ export const formulaCatalog = expandCatalog({
       [4, 40, 'assist'],
       [4, 42, 'assist'],
       [4, 41, 'assist'],
-      [4, 97, 'assist'],
+      [4, 98, 'assist'],
       { dims: { derivedDmg: { et: 'own', qt: 'formula', q: 'derivedDmg' } } },
-      [0, 98, 'basic'],
+      [0, 99, 'basic'],
       {
         dims: {
           standardDmg: {
@@ -1684,7 +1691,7 @@ export const formulaCatalog = expandCatalog({
         },
         skill: 'special',
       },
-      [2, 84, 'special'],
+      [2, 85, 'special'],
       {
         dims: {
           derivedDmg: {
@@ -1714,8 +1721,8 @@ export const formulaCatalog = expandCatalog({
           },
         },
       },
-      [0, 99, 'dodge'],
-      [0, 100, 'assist'],
+      [0, 100, 'dodge'],
+      [0, 101, 'assist'],
       {
         dims: {
           sheerDmg: {
@@ -1782,8 +1789,8 @@ export const formulaCatalog = expandCatalog({
           },
         },
       },
-      [0, 101, 'basic'],
-      [0, 102, 'assist'],
+      [0, 102, 'basic'],
+      [0, 103, 'assist'],
     ],
   },
   sheets: targetIndex.sheets,
