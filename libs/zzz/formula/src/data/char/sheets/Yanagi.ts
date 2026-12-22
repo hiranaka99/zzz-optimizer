@@ -146,29 +146,17 @@ const sheet = register(
       )
     )
   ),
+  // The Ultimate deals 15% of the original Disorder at every Mindscape:
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1221.json#L1173
+  // It reads its own ratio, `AS_DisorderFinalDamageRatio_ExQTE`:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/YanagiAbility/Yanagi_Exsp.json#L470-L535
+  // M2 replaces only the EX Special's `AS_DisorderFinalDamageRatio`:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/YanagiAbility/Yanagi_Talent_02.json#L218-L236
   registerBuff(
     'ult_anom_base_',
     teamBuff.combat.anom_base_.addWithDmgType(
       'disorder',
-      cmpEq(
-        polarityDisorder.value,
-        2,
-        cmpGE(
-          char.mindscape,
-          2,
-          sum(
-            prod(-1, sum(percent(1), percent(-dm.m2.polarity_disorder_mv_))),
-            prod(
-              min(
-                cmpGE(char.mindscape, 6, dm.m6.max_stacks, dm.m2.max_stacks),
-                thrusts
-              ),
-              percent(dm.m2.add_polarity_disorder_mv_)
-            )
-          ),
-          percent(-0.85)
-        )
-      )
+      cmpEq(polarityDisorder.value, 2, percent(-0.85))
     )
   ),
   registerBuff(
@@ -211,9 +199,15 @@ const sheet = register(
       exSpecial_used.ifOn(percent(subscript(char.core, dm.core.electric_dmg_)))
     )
   ),
+  // Yanagi's own Basic Attacks only. The text names no such limit:
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1221.json#L1724
+  // but the modifier applies to `Self` and counts only on hits tagged as Basic Attacks:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/YanagiAbility/Yanagi_MathSkill.json#L16-L25
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/YanagiAbility/Yanagi_MathSkill.json#L58-L78
   registerBuff(
     'ability_electric_anomBuildup_',
-    teamBuff.combat.anomBuildup_.electric.add(
+    ownBuff.combat.anomBuildup_.electric.addWithDmgType(
+      'basic',
       cmpGE(
         sum(
           team.common.count.withSpecialty('anomaly'),
