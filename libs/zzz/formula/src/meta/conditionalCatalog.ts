@@ -192,6 +192,7 @@ export const conditionalCatalog = {
     charged_hits: 7,
     durationLeft: 15,
     exSpecial_assistFollowUp_hit: 0,
+    glacialRush: 0,
     stunned_enemy_hit: 0,
   },
   MagneticStormAlpha: { anomalyBuildupIncreased: 0 },

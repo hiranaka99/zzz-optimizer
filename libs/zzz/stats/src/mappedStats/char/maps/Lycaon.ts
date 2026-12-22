@@ -41,7 +41,7 @@ const dm = {
   core: {
     dazeInc_: data_gen.coreParams[0],
     ice_resRed_: data_gen.coreParams[1][0],
-    other_resRed_: data_gen.coreParams[2][0],
+    other_dmg_: data_gen.coreParams[2][0],
     duration: data_gen.coreParams[3][0],
     encirclePreyDuration: data_gen.coreParams[4][0],
     encirclePreyGained: data_gen.coreParams[5][0],
@@ -51,6 +51,9 @@ const dm = {
   },
   ability: {
     stun_: data_gen.abilityParams[0],
+  },
+  potential: {
+    impact_: data_gen.potentialParams[0],
   },
   m1: {
     dazeInc_: data_gen.mindscapeParams[0][0],
