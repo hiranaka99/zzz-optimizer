@@ -52,6 +52,13 @@ const ability_off = cmpGE(
 const aftershockChain_on = cmpGE(char.potential, 1, ability_on, '')
 const aftershockChain_off = cmpGE(char.potential, 1, ability_off, 'infer')
 
+// White Thunder is hit 0 of Azure Flash. Hit 1, the dash, is no Aftershock
+const special_aftershock = {
+  ...baseTag,
+  damageType1: 'special',
+  damageType2: 'aftershock',
+} as const
+
 const sheet = register(
   key,
   // Handles base stats, core stats and Mindscapes 3 + 5
@@ -64,9 +71,25 @@ const sheet = register(
     dmgDazeAndAnomOverride(
       dm,
       'special',
+      'SpecialAttackAzureFlash',
+      0,
+      special_aftershock,
+      'atk'
+    ),
+    dmgDazeAndAnomOverride(
+      dm,
+      'special',
+      'SpecialAttackThunderSmite',
+      0,
+      special_aftershock,
+      'atk'
+    ),
+    dmgDazeAndAnomOverride(
+      dm,
+      'special',
       'SpecialAttackAzureFlashBoundary',
       0,
-      { ...baseTag, damageType1: 'special' },
+      special_aftershock,
       'atk',
       ...enhancedAttackGate()
     ),
@@ -178,9 +201,10 @@ const sheet = register(
         ),
         1,
         markedWithSilverStar.ifOn(
+          // The Potential replaces this bonus from Lv. 2, not from Lv. 1
           cmpGE(
             char.potential,
-            1,
+            2,
             subscript(char.potential, dm.potential.aftershock_dmg_),
             dm.ability.aftershock_dmg_
           )
@@ -190,9 +214,7 @@ const sheet = register(
   ),
   registerBuff(
     'm2_crit_',
-    ownBuff.combat.crit_.add(
-      cmpGE(char.mindscape, 2, markedWithSilverStar.ifOn(dm.m2.crit_))
-    )
+    ownBuff.combat.crit_.add(cmpGE(char.mindscape, 2, dm.m2.crit_))
   ),
   // The game ignores Electric RES in `OnHitOther`, which only covers direct
   // hits (#378). SilverAnby is the internal name:
@@ -200,7 +222,11 @@ const sheet = register(
   registerBuff(
     'm4_electric_resIgn_',
     ownBuff.combat.direct_resIgn_.electric.add(
-      cmpGE(char.mindscape, 4, dm.m4.electric_resIgn_)
+      cmpGE(
+        char.mindscape,
+        4,
+        markedWithSilverStar.ifOn(dm.m4.electric_resIgn_)
+      )
     )
   )
 )

@@ -236,7 +236,13 @@ testDirectIgnores([
   {
     source: 'Soldier 0 - Anby M4',
     listed: ['Soldier0Anby', 'm4_electric_resIgn_', 0.12],
-    squad: (on) => anomalySquad({ key: 'Soldier0Anby', mindscape: on ? 4 : 3 }),
+    // Silver Star also raises her DMG, so it stays on
+    squad: (on) =>
+      anomalySquad({
+        key: 'Soldier0Anby',
+        mindscape: on ? 4 : 3,
+        conds: { markedWithSilverStar: 1 },
+      }),
     extra,
     direct: [
       ['Soldier0Anby', 'standardDmgInst', resGain(0.12)],
