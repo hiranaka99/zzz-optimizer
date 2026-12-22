@@ -22,7 +22,7 @@ function impact(crit_: number, { core = 6, combatCrit_ = 0 } = {}) {
 // stats/Data/Characters/Dialyn.json:230-235). The game reads `property(Crit)`,
 // not `Crit_Battle`, and doesn't round to whole percents:
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Azural_UniqueSkill.json#L247
-// Dialyn's own Impact is 110.
+// Dialyn's own Impact is 110 (stats/Data/Characters/Dialyn.json:16).
 describe('Dialyn — Core Passive Impact', () => {
   it.each([0, 0.2])(
     'is 148.8 at 69.4% initial CRIT Rate, with +%f in combat',

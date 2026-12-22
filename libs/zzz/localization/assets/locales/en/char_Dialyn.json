@@ -2,5 +2,5 @@
   "ability_prevMember_dmg": "EX Special Attack: Rock, Scissors, and Paper! Base DMG from the previous squad member",
   "maliciousComplaint": "Enemy under the Malicious Complaint effect",
   "overwhelminglyPositive": "Squad member under the Overwhelmingly Positive effect",
-  "prevMemberNote": "Dialyn is first in the squad on this page, so the previous squad member is the last teammate. The bonus is 0 unless they are an Attack or Rupture Agent."
+  "prevMemberNote": "Dialyn is first in the squad on this page, so the previous squad member is the last teammate. The bonus is 0 unless they are an Attack or Rupture Agent. Set their own ATK and Sheer Force buffs on their teammate card."
 }

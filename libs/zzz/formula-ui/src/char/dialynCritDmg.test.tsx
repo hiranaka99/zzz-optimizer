@@ -1,22 +1,11 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { render } from '@testing-library/react'
 import { beforeAll, expect, it } from 'vitest'
-import generated from '../../../dm-localization/assets/locales/en/char_Dialyn_gen.json'
-import english from '../../../localization/assets/locales/en/char_Dialyn.json'
-import { addSourceNames, calc, openPanel } from '../formulaTestUtils'
-import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
+import { addSourceNames, openPanel } from '../formulaTestUtils'
 import { rows } from './cissiaTestFixture'
-import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
+import { dialynSheet, key, setupDialynSheet } from './dialynTestFixture'
 
-const key = 'Dialyn'
-
-setupVelinaSheet([key, 'Soldier11', 'Yixuan', 'Nicole'])
-beforeAll(() => {
-  addSourceNames()
-  i18n.addResourceBundle('en', 'char_Dialyn_gen', generated)
-  i18n.addResourceBundle('en', 'char_Dialyn', english)
-})
+setupDialynSheet(['Soldier11', 'Yixuan', 'Nicole'])
+beforeAll(addSourceNames)
 
 // "Dialyn's EX Special Attack CRIT DMG is increased by 50%" with an Attack or
 // Rupture teammate (char_Dialyn_gen.json:264-269)
@@ -27,11 +16,7 @@ it.each<{ teammate: CharacterKey; values: number[] }>([
 ])(
   'shows EX Special CRIT DMG $values on the sheet with $teammate',
   ({ teammate, values }) => {
-    const view = render(
-      <VelinaSheet main={key} calc={calc(key, { squad: [teammate] })}>
-        <CharMechanicsGroupedDisplay charKey={key} />
-      </VelinaSheet>
-    )
+    const view = dialynSheet({ squad: [teammate] })
     expect(rows(view, 'EX Special CRIT DMG')).toEqual(
       values.map((value) => ({
         section: 'Additional Ability: External Line',

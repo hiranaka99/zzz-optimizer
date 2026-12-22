@@ -52,22 +52,25 @@ const ability_check = (a: NumNode | number, b?: NumNode | number) =>
 
 // The game picks the previous member in squad order, wrapping around, and reads
 // their in-combat stat (`Atk_Battle`, or `SkipDefAttack_Battle` for Sheer Force):
-// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Azural_MathSkill.json#L98
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Azural_MathSkill.json#L98-L401
 // It is a stat of theirs, so buffs limited to the type of Dialyn's hit don't count
-const prev = { dst: key, ...noHit } as const
-const prevSpecialty = prevMember.char.specialty.withTag(prev)
+const prevStatTag = { dst: key, ...noHit } as const
+const prevSpecialty = prevMember.char.specialty.withTag(prevStatTag)
 const ability_prevMember_dmg = ownBuff.combat.flat_dmg.addWithDmgType(
   'exSpecial',
   ability_check(
     cmpEq(
       prevSpecialty,
       'attack',
-      prod(prevMember.final.atk.withTag(prev), percent(dm.ability.attack_dmg)),
+      prod(
+        prevMember.final.atk.withTag(prevStatTag),
+        percent(dm.ability.attack_dmg)
+      ),
       cmpEq(
         prevSpecialty,
         'rupture',
         prod(
-          prevMember.final.sheerForce.withTag(prev),
+          prevMember.final.sheerForce.withTag(prevStatTag),
           percent(dm.ability.rupture_dmg)
         )
       )

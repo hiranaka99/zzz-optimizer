@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ownBuff } from '../util'
+import { conditionalEntries, enemyDebuff, ownBuff } from '../util'
 import { type CritMode, type SquadMember, squad } from './testSquad'
 
 const key = 'Dialyn'
@@ -12,7 +12,7 @@ const hits = {
   EXSpecialAttackPaper_0: 13.397,
 } as const
 
-/** The hit's DMG over its DMG Multiplier zones, worked out from a known bonus */
+/** The hit's Base DMG, worked out from what a known flat DMG adds to the hit */
 function baseDmg(members: readonly SquadMember[], hit: string) {
   const dmg = (flat: number) =>
     squad(
@@ -33,7 +33,7 @@ function baseDmg(members: readonly SquadMember[], hit: string) {
   return dmg(0) / perFlat
 }
 
-/** The Base DMG that a hit has on top of its multiplier times Dialyn's ATK */
+/** The Base DMG that a hit has on top of its DMG Multiplier times Dialyn's ATK */
 function bonus(
   members: readonly SquadMember[],
   hit: keyof typeof hits = 'EXSpecialAttackRock_0'
@@ -41,15 +41,22 @@ function bonus(
   return baseDmg(members, hit) - squad(members).final(key, 'atk') * hits[hit]
 }
 
-const exDmg = (members: readonly SquadMember[], critMode: CritMode) =>
-  squad(members, [], critMode).formula(key, 'EXSpecialAttackRock_0:standardDmg')
+const exDmg = (
+  members: readonly SquadMember[],
+  critMode: CritMode,
+  enemy: SquadMember['stats'] = []
+) =>
+  squad(members, enemy, critMode).formula(
+    key,
+    'EXSpecialAttackRock_0:standardDmg'
+  )
 
 const dialyn: SquadMember = { key }
 
 // Billy is Attack, Yixuan Rupture, Nicole Support and Anby Stun. The previous
 // member of a squad of 3 wraps around: 1 reads 3, 2 reads 1 and 3 reads 2. In a
 // squad of 2 it is the other member:
-// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Azural_MathSkill.json#L98
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Azural_MathSkill.json#L98-L401
 // 320% ATK and 400% Sheer Force: HakushinData c89ce79, character/1481.json
 describe('Dialyn: Additional Ability: External Line, previous squad member', () => {
   const orders = {
@@ -129,11 +136,15 @@ describe('Dialyn: Additional Ability: External Line, previous squad member', () 
     // Order alone decides whether Dialyn gets the bonus
     const billy = { key: 'Billy' } as const
     const nicole = { key: 'Nicole' } as const
-    const gain = (critMode: CritMode, extra: SquadMember['stats'] = []) => {
-      const buffed: SquadMember = { key, stats: extra }
+    const gain = (
+      critMode: CritMode,
+      stats: SquadMember['stats'] = [],
+      enemy: SquadMember['stats'] = []
+    ) => {
+      const buffed: SquadMember = { key, stats }
       return (
-        exDmg([buffed, nicole, billy], critMode) -
-        exDmg([buffed, billy, nicole], critMode)
+        exDmg([buffed, nicole, billy], critMode, enemy) -
+        exDmg([buffed, billy, nicole], critMode, enemy)
       )
     }
     const base = gain('nonCrit')
@@ -145,6 +156,13 @@ describe('Dialyn: Additional Ability: External Line, previous squad member', () 
     expect(
       gain('nonCrit', [ownBuff.combat.common_dmg_.add(0.4)]) / base
     ).toBeCloseTo(1.4)
+    // The enemy's RES, DMG Taken and Stun DMG Multipliers
+    for (const [entry, multiplier] of [
+      [enemyDebuff.common.resRed_.physical.add(0.2), 1.2],
+      [enemyDebuff.common.dmgInc_.add(0.3), 1.3],
+      [conditionalEntries('enemy', key, null)('isStunned', 1), 1.5],
+    ] as const)
+      expect(gain('nonCrit', [], [entry]) / base).toBeCloseTo(multiplier)
   })
 
   it('applies to no other EX Special Attack', () => {

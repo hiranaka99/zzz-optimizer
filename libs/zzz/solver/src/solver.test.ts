@@ -1878,7 +1878,7 @@ test('a disc that makes Evelyn Seed’s Vanguard scores with the Vanguard buffs,
 })
 
 // Dialyn's Rock adds 320% of the ATK of the Attack Agent before Dialyn, who is
-// the last teammate when Dialyn is optimized (Dialyn.ts ability_prevMember_dmg).
+// the last teammate when Dialyn is optimized (char_Dialyn_gen.json:272).
 test('Dialyn’s Rock scores with the gear of the previous squad member, as on the sheet', async () => {
   const key = 'Dialyn'
   await loadFormulaSheets([key, 'Billy', 'Nicole', 'Yixuan'], [engine.key])

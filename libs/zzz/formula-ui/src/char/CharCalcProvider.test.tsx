@@ -18,6 +18,7 @@ import {
   DatabaseContext,
   useCharacter,
   useTeam,
+  useWengine,
 } from '@genshin-optimizer/zzz/db-ui'
 import { enemy, own } from '@genshin-optimizer/zzz/formula'
 import * as Dialyn from '@genshin-optimizer/zzz/formula/meta/char/Dialyn'
@@ -1583,6 +1584,82 @@ it('reads the previous squad member of Dialyn from the saved squad and its gear'
   expect(bonus()).toBe(0)
   setSquad('Billy')
   expect(bonus()).toBeCloseTo(3.2 * billyAtk())
+})
+
+// Billy's stacks of The Brimstone only raise Billy's ATK, which Dialyn reads
+it('offers the own ATK buffs of the previous squad member of Dialyn on their card', async () => {
+  await loadTeamSheets(['Dialyn', 'Billy', 'Nicole'], ['TheBrimstone'])
+  const { database, wrapper: Equipped } = setup('Dialyn')
+  const { teams, chars, wengines } = database
+  chars.getOrCreate('Nicole')
+  chars.set('Billy', { level: 60, promotion: 5 })
+  wengines.new({ ...initialWengine('TheBrimstone'), location: 'Billy' })
+  const setSquad = (...teammates: CharacterKey[]) =>
+    teams.set('Dialyn', {
+      teammates: ['Dialyn' as const, ...teammates].map((characterKey) => ({
+        characterKey,
+      })),
+    })
+  setSquad('Nicole', 'Billy')
+  const sets = {}
+  const { result } = renderHook(
+    () => ({
+      calc: useZzzCalcContext()!,
+      card: useTeammateBuffDisplayData({
+        teammateKey: 'Billy',
+        mindscape: 0,
+        sets,
+        wengine: useWengine(useCharacter('Billy')!.equippedWengine),
+      }),
+    }),
+    {
+      wrapper: ({ children }) => (
+        <Equipped>
+          <TagContext.Provider
+            value={{ src: 'Billy', dst: 'Dialyn', preset: 'preset0' }}
+          >
+            {children}
+          </TagContext.Provider>
+        </Equipped>
+      ),
+    }
+  )
+  const settings = () =>
+    [
+      ...result.current.card.wengineDocuments,
+      ...result.current.card.kitDocuments,
+    ].map(
+      (document) =>
+        document.type === 'conditional' && document.conditional.metadata.name
+    )
+  const bonus = () =>
+    result.current.calc
+      .withTag({ src: 'Dialyn', dst: 'Dialyn' })
+      .compute(read(Dialyn.buffs.ability_prevMember_dmg.tag, undefined)).val
+  const atk = () =>
+    result.current.calc.withTag({ src: 'Billy' }).compute(own.final.atk).val
+  expect(settings()).toEqual(['hit_basic_dash_dodge'])
+  const [bare, bareAtk] = [bonus(), atk()]
+  // As the teammate card saves it
+  act(() => {
+    teams.setFrameConditional(
+      'Dialyn',
+      0,
+      'TheBrimstone',
+      'hit_basic_dash_dodge',
+      'Billy',
+      null,
+      8
+    )
+  })
+  expect(atk()).toBeGreaterThan(bareAtk)
+  expect(bonus()).toBeGreaterThan(bare)
+  expect(bonus()).toBeCloseTo(3.2 * atk())
+  // Dialyn doesn't read Billy's ATK here
+  act(() => {
+    setSquad('Billy', 'Nicole')
+  })
+  expect(settings()).toEqual([])
 })
 
 it('preserves the calculator across target and config edits, and applies combat changes', async () => {
