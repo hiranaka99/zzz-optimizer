@@ -49,14 +49,15 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'conditional',
       conditional: {
-        label: ch('collapseCond'),
-        metadata: cond.collapse,
+        label: ch('coreCond.morale_burst_hit'),
+        metadata: cond.morale_burst_hit,
         fields: [
           fieldForBuff(buff.m1_ice_resRed_),
           fieldForBuff(buff.m1_fire_resRed_),
         ],
       },
     },
+    { type: 'text', text: ch('m1ResRedNote') },
     {
       type: 'fields',
       fields: [

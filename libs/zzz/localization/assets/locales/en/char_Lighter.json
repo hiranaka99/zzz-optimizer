@@ -5,6 +5,7 @@
   },
   "abilityCond": "Elation Stacks",
   "collapseCond": "Enemy has Collapse effect",
+  "m1ResRedNote": "This RES reduction adds to the Core Passive's, which Morale Burst hits apply. It doesn't need Collapse.",
   "m1_finishing_move_dmg_": "5th-Hit Powerful Finisher (Morale Burst) DMG Bonus",
   "m2Cond": "In the Morale Burst state, when the Finishing Move hits an enemy",
   "m2_elation_inc_": "Elation Buff Increase",
