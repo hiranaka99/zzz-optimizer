@@ -9,7 +9,7 @@ const withDmgBonus = (type: DamageType) =>
 
 // Skill text: "The shot is considered a Basic Attack, with its DMG treated as
 // Basic Attack DMG." The opening slash keeps the skill's own damage type.
-// 3.4 HakushinData, Dodge Counter: Phantasm Slash and Quick Assist: Elegy.
+// HakushinData c89ce79, character/1291.json:779 and 1349.
 describe.each([
   ['DodgeCounterPhantasmSlash', 'dodgeCounter'],
   ['QuickAssistElegy', 'quickAssist'],
@@ -41,7 +41,8 @@ describe.each([
   })
 })
 
-// 3.4 HakushinData: Daze at level 1, its growth per level, and Anomaly Buildup.
+// Daze at level 1, its growth per level, and Anomaly Buildup:
+// HakushinData c89ce79, character/1291.json:841 and 1363.
 it.each([
   ['DodgeCounterPhantasmSlash_1', 'dodge', 1.247, 0.057, 113.33 / 95],
   ['DodgeCounterPhantasmSlash_2', 'dodge', 1.632, 0.075, 148.3 / 95],
@@ -69,8 +70,9 @@ it.each([
   }
 )
 
-// The game data gives this hit no Anomaly Buildup, like Hugo's other Physical
-// hits; every Ice hit in his kit has some (3.4 HakushinData).
+// The game groups the "1st, 2nd, and 3rd hit" under element 200, like Hugo's
+// Physical Dash Attack; his Ice skills have 202 (HakushinData c89ce79,
+// character/1291.json:1694-1735).
 it('deals Physical DMG with the 3rd Basic Attack hit', () => {
   const hit = 'BasicAttackDarkAbyssQuartet_2:standardDmg'
   const withAttributeBonus = (attribute: 'physical' | 'ice') =>

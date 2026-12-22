@@ -45,10 +45,28 @@ const ability_check = (node: NumNode | number) =>
   )
 
 // At M6, the EX Special's Finishing Move triggers Totalize on an unstunned enemy
-// too. The Ultimate's never does:
-// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/HugoVladAbility/HugoVlad_Talent_04.json#L74-L111
+// too. The Ultimate's never does. Use with an `exSpecial` damage type:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/HugoVladAbility/HugoVlad_Talent_04.json#L74-L113
 const ifExSpecialTotalize = (node: NumNode | number) =>
   isStunned.ifOn(node, cmpGE(char.mindscape, 6, node))
+
+const core_totalize_addlMult_ = isStunned.ifOn(
+  sum(
+    percent(subscript(char.core, dm.core.addlMult_1)),
+    prod(
+      min(stun_left, dm.core.stun_window1),
+      percent(subscript(char.core, dm.core.addlMult_2))
+    ),
+    cmpGT(
+      stun_left,
+      dm.core.stun_window2,
+      prod(
+        sum(min(stun_left, dm.core.stun_window3), -dm.core.stun_window2),
+        percent(subscript(char.core, dm.core.addlMult_3))
+      )
+    )
+  )
+)
 
 const sheet = register(
   key,
@@ -79,7 +97,8 @@ const sheet = register(
         },
       },
     },
-    // Basic hits 1-3 are physical
+    // Basic hits 1-3 are physical: the game groups them under the same element as
+    // the Dash Attack (HakushinData c89ce79, character/1291.json:1694-1700)
     dmgDazeAndAnomOverride(
       dm,
       'basic',
@@ -113,7 +132,8 @@ const sheet = register(
       { damageType1: 'dash' },
       'atk'
     ),
-    // The held shots after Dodge Counter and Quick Assist deal Basic Attack DMG
+    // Skill text, for the held shots after Dodge Counter and Quick Assist: "The shot
+    // is considered a Basic Attack, with its DMG treated as Basic Attack DMG."
     ...[1, 2].flatMap((hit) => [
       dmgDazeAndAnomOverride(
         dm,
@@ -162,47 +182,12 @@ const sheet = register(
     'core_exSpecial_addlMult_',
     ownBuff.combat.addlMult_.addWithDmgType(
       'exSpecial',
-      isStunned.ifOn(
-        sum(
-          percent(subscript(char.core, dm.core.addlMult_1)),
-          prod(
-            min(stun_left, dm.core.stun_window1),
-            percent(subscript(char.core, dm.core.addlMult_2))
-          ),
-          cmpGT(
-            stun_left,
-            dm.core.stun_window2,
-            prod(
-              sum(min(stun_left, dm.core.stun_window3), -dm.core.stun_window2),
-              percent(subscript(char.core, dm.core.addlMult_3))
-            )
-          )
-        )
-      )
+      core_totalize_addlMult_
     )
   ),
   registerBuff(
     'core_ult_addlMult_',
-    ownBuff.combat.addlMult_.addWithDmgType(
-      'ult',
-      isStunned.ifOn(
-        sum(
-          percent(subscript(char.core, dm.core.addlMult_1)),
-          prod(
-            min(stun_left, dm.core.stun_window1),
-            percent(subscript(char.core, dm.core.addlMult_2))
-          ),
-          cmpGT(
-            stun_left,
-            dm.core.stun_window2,
-            prod(
-              sum(min(stun_left, dm.core.stun_window3), -dm.core.stun_window2),
-              percent(subscript(char.core, dm.core.addlMult_3))
-            )
-          )
-        )
-      )
-    )
+    ownBuff.combat.addlMult_.addWithDmgType('ult', core_totalize_addlMult_)
   ),
   registerBuff(
     'core_exSpecial_dazeInc_',
