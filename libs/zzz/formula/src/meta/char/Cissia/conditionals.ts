@@ -1,18 +1,13 @@
 // WARNING: Generated file, do not modify
 export const conditionals = {
-  boolConditional: { sheet: 'Cissia', name: 'boolConditional', type: 'bool' },
-  listConditional: {
+  corrodeBone: {
     sheet: 'Cissia',
-    name: 'listConditional',
-    type: 'list',
-    list: ['val1', 'val2'],
-  },
-  numConditional: {
-    sheet: 'Cissia',
-    name: 'numConditional',
+    name: 'corrodeBone',
     type: 'num',
     int_only: true,
     min: 0,
-    max: 2,
+    max: 3,
   },
+  etherVeil: { sheet: 'Cissia', name: 'etherVeil', type: 'bool' },
+  venom: { sheet: 'Cissia', name: 'venom', type: 'bool' },
 } as const

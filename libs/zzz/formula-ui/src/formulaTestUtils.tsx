@@ -1,6 +1,10 @@
 import type { Calculator } from '@genshin-optimizer/game-opt/engine'
 import { CalcContext, TagContext } from '@genshin-optimizer/game-opt/formula-ui'
-import { FieldsDisplay } from '@genshin-optimizer/game-opt/sheet-ui'
+import type { CompareBuild } from '@genshin-optimizer/game-opt/sheet-ui'
+import {
+  CompareCalcContext,
+  FieldsDisplay,
+} from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey, WengineKey } from '@genshin-optimizer/zzz/consts'
 import type { Tag, TagMapNodeEntries } from '@genshin-optimizer/zzz/formula'
 import {
@@ -18,6 +22,7 @@ import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
+import { listsFormula } from './catalogListing'
 import { ZzzSheetUiProviders } from './char/CharCalcProvider'
 
 export type Setup = {
@@ -115,12 +120,22 @@ export { addSourceNames } from './formulaTestNames.mjs'
 /**
  * Opens the formula panel of a hit (a name for `hitTag`) or of a stat's tag, as
  * a player does. Call `addSourceNames` first.
+ * @param equipped compares the hit with this setup, as "Build 1" against
+ * "Equipped build"
  */
 export function openPanel(
   key: CharacterKey,
   hit: string | Tag,
-  setup: Setup = {}
+  setup: Setup = {},
+  equipped?: Setup
 ) {
+  const equippedCalc = equipped && calc(key, equipped)
+  const compare: CompareBuild | undefined = equippedCalc && {
+    calc: equippedCalc as Calculator,
+    name: 'Equipped build',
+    currentName: 'Build 1',
+    has: (tag) => listsFormula(equippedCalc, tag),
+  }
   const fieldRef =
     typeof hit === 'string' ? hitTag(setup.sheet ?? key, hit) : hit
   render(
@@ -128,7 +143,9 @@ export function openPanel(
       <ZzzSheetUiProviders formulaTextCache={new Map()}>
         <CalcContext.Provider value={calc(key, setup) as Calculator}>
           <TagContext.Provider value={{ src: key, dst: key }}>
-            <FieldsDisplay fields={[{ title: 'Hit', fieldRef }]} />
+            <CompareCalcContext.Provider value={compare ?? null}>
+              <FieldsDisplay fields={[{ title: 'Hit', fieldRef }]} />
+            </CompareCalcContext.Provider>
           </TagContext.Provider>
         </CalcContext.Provider>
       </ZzzSheetUiProviders>

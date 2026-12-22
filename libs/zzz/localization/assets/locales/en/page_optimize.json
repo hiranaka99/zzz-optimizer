@@ -115,6 +115,7 @@
   "reviewPrevious": "Previous result · {{target}} · {{metric}} · {{time}}. Review the equipment changes before confirming.",
   "equippedBuild": "Equipped build {{number}}",
   "equipped": "Equipped",
+  "equippedGear": "Equipped build",
   "equipTitle": "Equip build {{number}} on {{agent}}?",
   "confirmEquip": "Confirm equip",
   "equipSlot": "Slot {{slot}}",

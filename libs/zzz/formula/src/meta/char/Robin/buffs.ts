@@ -50,7 +50,7 @@ export const buffs = {
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'defIgn_',
+      q: 'direct_defIgn_',
       sheet: 'Robin',
       name: 'm1_defIgn_',
     },
@@ -61,7 +61,7 @@ export const buffs = {
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'resIgn_',
+      q: 'direct_resIgn_',
       sheet: 'Robin',
       name: 'm2_resIgn_',
     },

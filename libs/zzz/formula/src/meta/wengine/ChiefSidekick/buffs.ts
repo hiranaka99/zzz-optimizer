@@ -17,7 +17,7 @@ export const buffs = {
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'resIgn_',
+      q: 'direct_resIgn_',
       sheet: 'ChiefSidekick',
       attribute: 'fire',
       name: 'passive_fire_resIgn_',

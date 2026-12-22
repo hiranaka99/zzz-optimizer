@@ -28,7 +28,7 @@ export const buffs = {
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'defIgn_',
+      q: 'direct_defIgn_',
       sheet: 'Sunbringer',
       name: 'core_defIgn_',
     },
@@ -97,7 +97,7 @@ export const buffs = {
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'resIgn_',
+      q: 'direct_resIgn_',
       sheet: 'Sunbringer',
       attribute: 'fire',
       name: 'm1_fire_resIgn_',
@@ -120,7 +120,7 @@ export const buffs = {
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'defIgn_',
+      q: 'direct_defIgn_',
       sheet: 'Sunbringer',
       name: 'm6_defIgn_',
     },

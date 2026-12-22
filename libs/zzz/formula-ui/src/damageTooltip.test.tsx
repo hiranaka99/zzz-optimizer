@@ -74,6 +74,13 @@ const anbyBuild: TagMapNodeEntries = [
   ownBuff.initial.crit_.add(0.168),
 ]
 const basicHit = 'BasicAttackTurboVolt_0:standardDmg'
+/** Each ignore that every hit takes, and the one that only direct hits take */
+const directIgnores: TagMapNodeEntries = [
+  ownBuff.combat.resIgn_.add(0.02),
+  ownBuff.combat.direct_resIgn_.add(0.15),
+  ownBuff.combat.defIgn_.add(0.1),
+  ownBuff.combat.direct_defIgn_.add(0.2),
+]
 
 describe('damage tooltip of a Basic Attack hit', () => {
   it('shows every factor, including those equal to 1, each with its row', () => {
@@ -87,7 +94,7 @@ describe('damage tooltip of a Basic Attack hit', () => {
       'CRIT Multiplier 1.109 := 1 + CRIT Rate 21.8% × CRIT DMG 50%',
       'DMG Bonus Multiplier 1.300 := 1 + Physical Basic DMG Bonus 30%',
       'Buff Multiplier 1.000 := 1 + Buff Bonus 0%',
-      'RES Multiplier 1.000 := 1 − Enemy RES 0% + Enemy RES Reduction 0% + RES Ignore 0%',
+      'RES Multiplier 1.000 := 1 − Enemy RES 0% + Enemy RES Reduction 0% + RES Ignore 0% + Direct DMG RES Ignore 0%',
       'DMG Taken Multiplier 1.000 := 1 + Enemy DMG Taken Increase 0% − Enemy DMG Taken Reduction 0%',
       'Stun DMG Multiplier 1.000 := Enemy Unstun DMG Multiplier 1.000 + Special Stun DMG Multiplier 0.000',
       'Direct DMG Multiplier 1.000 := 1 + Direct DMG Bonus 0%',
@@ -130,6 +137,18 @@ describe('damage tooltip of a Basic Attack hit', () => {
     })
     expect(rowNamed(rows, 'DEF Multiplier')).toBe(
       'DEF Multiplier 0.681 := Level Factor 794 / (Level Factor 794 + max(Enemy DEF 953 × (1 − Enemy DEF Reduction 25% − DEF Ignore 20%) × (1 − PEN Ratio 24%) − PEN 27, 0))'
+    )
+  })
+
+  it('names the direct-only ignores in the RES and DEF Multiplier rows', () => {
+    const { rows } = tooltip('Anby', basicHit, {
+      member: [...anbyBuild, ...directIgnores],
+    })
+    expect(rowNamed(rows, 'RES Multiplier')).toBe(
+      'RES Multiplier 1.170 := 1 + RES Ignore 2% + Direct DMG RES Ignore 15%'
+    )
+    expect(rowNamed(rows, 'DEF Multiplier')).toBe(
+      'DEF Multiplier 0.554 := Level Factor 794 / (Level Factor 794 + max(Enemy DEF 953 × (1 − (DEF Ignore 10% + Direct DMG DEF Ignore 20%)) − PEN 27, 0))'
     )
   })
 
@@ -178,6 +197,43 @@ describe('damage tooltip of an Anomaly hit', () => {
     expect(
       rows.filter((row) => /^(Anomaly Proficiency|Character Level)/.test(row))
     ).toEqual([])
+  })
+})
+
+describe('direct-only ignores in other damage tooltips', () => {
+  it('leaves them out of an Anomaly hit', () => {
+    const { headline, rows } = tooltip('Anby', 'anomalyDmgInst', {
+      member: [...anbyBuild, ...directIgnores],
+    })
+    expect(rowNamed(rows, 'RES Multiplier')).toBe(
+      'RES Multiplier 1.020 := 1 + RES Ignore 2%'
+    )
+    expect(rowNamed(rows, 'DEF Multiplier')).toBe(
+      'DEF Multiplier 0.489 := Level Factor 794 / (Level Factor 794 + max(Enemy DEF 953 × (1 − DEF Ignore 10%) − PEN 27, 0))'
+    )
+    expect([headline, ...rows].join()).not.toContain('Direct DMG')
+  })
+
+  it('names the RES one on a Sheer hit, which has no DEF Multiplier', () => {
+    const { headline, rows } = tooltip('Yixuan', 'sheerDmgInst', {
+      member: directIgnores,
+    })
+    expect(rowNamed(rows, 'RES Multiplier')).toContain(
+      'Direct DMG RES Ignore 15%'
+    )
+    expect([headline, ...rows].join()).not.toContain('DEF')
+  })
+
+  it('names both on a Sharp hit', () => {
+    const { rows } = tooltip('Sunbringer', 'sharpDmgInst', {
+      member: directIgnores,
+    })
+    expect(rowNamed(rows, 'RES Multiplier')).toContain(
+      'Direct DMG RES Ignore 15%'
+    )
+    expect(rowNamed(rows, 'Sharp DMG DEF Multiplier')).toContain(
+      '(DEF Ignore 10% + Direct DMG DEF Ignore 20%)'
+    )
   })
 })
 
@@ -638,4 +694,48 @@ describe('Disorder and Vortex', () => {
     )
     expect(value).toBeCloseTo(4751.935460530372, 9)
   })
+
+  it.each([
+    ['fire', 1, '1050% := Base 450% + Remaining Time 6s × DMG per Second 100%'],
+    [
+      'frost',
+      6,
+      '1800% := Base 600% + Remaining Time 16s × DMG per Second 75%',
+    ],
+    ['wind', 7, '100%'],
+    ['genesis flare', 8, '450%'],
+  ] as const)(
+    'shows the %s Disorder multiplier for Kafka’s hits',
+    (_, enemyAnomaly, multiplier) => {
+      const attribute = { 1: 'Fire', 6: 'Ice', 7: 'Wind', 8: 'Fire' }[
+        enemyAnomaly
+      ]
+      for (const name of [
+        'core_lightningSurge_dmg',
+        'ult_polarityDisorder_dmg',
+      ]) {
+        const { rows } = tooltip('Kafka', name, {
+          team: [
+            conditionalEntries('anomaly', 'Kafka', null)('anomTimePassed', 4),
+            conditionalEntries(
+              'anomaly',
+              'Kafka',
+              null
+            )('enemyAnomaly', enemyAnomaly),
+          ],
+        })
+        expect(rowNamed(rows, 'Base DMG')).toContain(
+          `DMG Multiplier ${multiplier.split(' ')[0]} × Final ATK 872.57`
+        )
+        if (multiplier.includes(':='))
+          expect(rowNamed(rows, 'DMG Multiplier')).toBe(
+            `DMG Multiplier ${multiplier}`
+          )
+        expect(rowNamed(rows, 'DMG Bonus Multiplier')).toContain(
+          `${attribute} Disorder DMG Bonus`
+        )
+        expect(rows.join()).not.toContain('Electric')
+      }
+    }
+  )
 })

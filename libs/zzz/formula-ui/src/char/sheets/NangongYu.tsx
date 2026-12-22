@@ -1,26 +1,115 @@
+import type { Document } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as NangongYu from '@genshin-optimizer/zzz/formula/meta/char/NangongYu'
 import dm from '@genshin-optimizer/zzz/stats/char/NangongYu'
 import { trans } from '../../util'
-import { createBaseSheet } from '../sheetUtil'
+import { buffFieldFor, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'NangongYu'
-// TODO: Cleanup
-// biome-ignore lint/suspicious/noTsIgnore: temp
-//@ts-ignore
-// biome-ignore lint/correctness/noUnusedVariables: temp
 const [, ch] = trans('char', key)
-// TODO: Cleanup
-// biome-ignore lint/suspicious/noTsIgnore: temp
-//@ts-ignore
-// biome-ignore lint/correctness/noUnusedVariables: temp
 const cond = NangongYu.conditionals
-// TODO: Cleanup
-// biome-ignore lint/suspicious/noTsIgnore: temp
-//@ts-ignore
-// biome-ignore lint/correctness/noUnusedVariables: temp
-const buff = NangongYu.buffs
+const buffField = buffFieldFor(key, NangongYu.buffs)
 
-const sheet = createBaseSheet(key, dm)
+// --- Core Passive ---
+const core: Document[] = [
+  {
+    type: 'fields',
+    fields: [buffField('core_anomProf'), buffField('core_impact')],
+  },
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('coreBuff', { duration: dm.core.duration }),
+      metadata: cond.coreBuff,
+      fields: [
+        buffField('core_anomBuildup_'),
+        buffField('core_dazeInc_'),
+        buffField('core_common_dmg_'),
+      ],
+    },
+  },
+]
+
+// --- Additional Ability (and M2) ---
+const misstep: Document = {
+  type: 'conditional',
+  conditional: {
+    label: ch('misstep'),
+    metadata: cond.misstep,
+    fields: [buffField('ability_stun_')],
+  },
+}
+const ability: Document[] = [
+  {
+    type: 'fields',
+    fields: [
+      buffField('ability_anomBuildup_'),
+      buffField('ability_chain_anomBuildup_'),
+    ],
+  },
+  misstep,
+]
+
+// --- Ultimate ---
+const ultimate: Document[] = [
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('etherVeil', dm.etherVeil),
+      metadata: cond.etherVeil,
+      fields: [buffField('etherVeil_atk')],
+    },
+  },
+]
+
+// --- Basic Attack: Adorable Explosive Impact ---
+const preciseCharging: Document[] = [
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('preciseCharging'),
+      metadata: cond.preciseCharging,
+      fields: [buffField('preciseCharging_dazeInc_')],
+    },
+  },
+]
+
+// --- Mindscapes ---
+const m1: Document[] = [
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('m1Debuff', { duration: dm.m1.duration }),
+      metadata: cond.m1Debuff,
+      fields: [buffField('m1_resRed_')],
+    },
+  },
+]
+const m4: Document[] = [
+  {
+    type: 'fields',
+    fields: [buffField('m4_anomProf'), buffField('m4_anomBuildup_')],
+  },
+]
+const m6: Document[] = [
+  {
+    type: 'fields',
+    fields: [buffField('m6_dazeInc_')],
+  },
+]
+
+const sheet = createBaseSheet(key, dm, {
+  core,
+  ability,
+  perSkillAbility: {
+    basic: { BasicAttackAdorableExplosiveImpact: preciseCharging },
+    chain: { UltimateMeteorShower: ultimate },
+  },
+  m1,
+  // M2 raises Misstep's Stun DMG Multiplier
+  m2: [misstep],
+  m4,
+  m6,
+})
 
 export default sheet

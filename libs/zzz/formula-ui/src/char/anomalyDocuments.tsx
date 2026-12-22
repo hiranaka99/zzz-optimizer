@@ -3,12 +3,12 @@ import type {
   Document,
   TagField,
 } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { Tag } from '@genshin-optimizer/zzz/formula'
+import { defaultEnemyAnomaly, type Tag } from '@genshin-optimizer/zzz/formula'
 import * as anomalyMeta from '@genshin-optimizer/zzz/formula/meta/common/anomaly'
 import { TagDisplay } from '../components'
 import { st } from '../util'
 
-const { contaminatedAttribute } = anomalyMeta.conditionals
+const { contaminatedAttribute, enemyAnomaly } = anomalyMeta.conditionals
 
 function tagDisplayField(tag: Tag): TagField {
   return { title: <TagDisplay tag={tag} />, fieldRef: tag }
@@ -35,6 +35,28 @@ export const contaminatedAttributeDocument: ConditionalDocument = {
       })
     },
     metadata: contaminatedAttribute,
+  },
+}
+
+/**
+ * The shared Attribute Anomaly on the enemy, for the sheets whose hits deal a
+ * share of its Disorder (`enemyDisorderDmg`). Unset (an older team, too) is
+ * Electric.
+ */
+export const enemyAnomalyDocument: ConditionalDocument = {
+  type: 'conditional',
+  conditional: {
+    label: (_, value) => {
+      const anomaly = enemyAnomaly.list[value - 1] ?? defaultEnemyAnomaly
+      return st('enemyAnomaly.label', {
+        anomaly:
+          anomaly === 'genesisFlare'
+            ? '$t(enemyAnomaly.genesisFlare)'
+            : `$t(attributes.${anomaly})`,
+      })
+    },
+    metadata: enemyAnomaly,
+    unsetOption: defaultEnemyAnomaly,
   },
 }
 

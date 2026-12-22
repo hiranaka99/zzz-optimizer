@@ -41,7 +41,7 @@ export const buffs = {
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'defIgn_',
+      q: 'direct_defIgn_',
       sheet: 'Evelyn',
       name: 'm1_defIgn_',
     },

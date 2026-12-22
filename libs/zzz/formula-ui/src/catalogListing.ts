@@ -1,6 +1,7 @@
 import type { Read } from '@genshin-optimizer/game-opt/engine'
 import { type CharacterKey, isWengineKey } from '@genshin-optimizer/zzz/consts'
 import type {
+  Calculator,
   FormulaCatalogEntry,
   FormulaRef,
   Tag,
@@ -9,6 +10,7 @@ import {
   formulaCatalog,
   listingJoinId,
   lookupFormulaRef,
+  own,
   STAT_SHEET,
   sameFormula,
 } from '@genshin-optimizer/zzz/formula'
@@ -28,6 +30,17 @@ function buildListingJoinMap(reads: Read<Tag>[]): Map<string, Read<Tag>> {
     map.set(listingJoinId(read.tag), read)
   }
   return map
+}
+
+/** Whether the build of `calc` lists a formula, such as its W-Engine's hit. */
+export function listsFormula(
+  calc: Calculator,
+  tag: Parameters<typeof listingJoinId>[0]
+): boolean {
+  const id = listingJoinId(tag)
+  return calc
+    .listFormulas(own.listing.formulas)
+    .some((read) => listingJoinId(read.tag) === id)
 }
 
 function joinEntryReads(
