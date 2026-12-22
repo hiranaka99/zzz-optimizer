@@ -10,6 +10,7 @@ import {
   type GeneratedBuildList,
   getTeamFrame0,
   type ICachedDisc,
+  type ICachedWengine,
 } from '@genshin-optimizer/zzz/db'
 import {
   OptConfigContext,
@@ -151,36 +152,43 @@ const hitDims = new Set([
   'anomBuildup',
 ])
 
+const sameDisc = (old: ICachedDisc, disc: ICachedDisc) =>
+  disc.id === old.id &&
+  disc.location === old.location &&
+  disc.slotKey === old.slotKey &&
+  disc.setKey === old.setKey &&
+  disc.rarity === old.rarity &&
+  disc.level === old.level &&
+  disc.mainStatKey === old.mainStatKey &&
+  disc.substats.length === old.substats.length &&
+  disc.substats.every(
+    ({ key, upgrades }, i) =>
+      key === old.substats[i].key && upgrades === old.substats[i].upgrades
+  )
+
+const sameWengine = (old: ICachedWengine, wengine: ICachedWengine) =>
+  wengine.id === old.id &&
+  wengine.location === old.location &&
+  wengine.key === old.key &&
+  wengine.level === old.level &&
+  wengine.modification === old.modification &&
+  wengine.phase === old.phase
+
 // Inventory order breaks ties. Compare only replaced records and leave
-// lock/trash out of the search key, while filters still see the live discs.
-function useDiscSearchKey(discs: readonly ICachedDisc[]) {
-  const [previous, setPrevious] = useState(discs)
-  if (previous === discs) return previous
+// lock/trash out of the search key, while filters still see the live items.
+function useSearchKey<T>(
+  items: readonly T[],
+  same: (old: T, item: T) => boolean
+) {
+  const [previous, setPrevious] = useState(items)
+  if (previous === items) return previous
   if (
-    previous.length === discs.length &&
-    discs.every((disc, i) => {
-      const old = previous[i]
-      return (
-        disc === old ||
-        (disc.id === old.id &&
-          disc.location === old.location &&
-          disc.slotKey === old.slotKey &&
-          disc.setKey === old.setKey &&
-          disc.rarity === old.rarity &&
-          disc.level === old.level &&
-          disc.mainStatKey === old.mainStatKey &&
-          disc.substats.length === old.substats.length &&
-          disc.substats.every(
-            ({ key, upgrades }, j) =>
-              key === old.substats[j].key &&
-              upgrades === old.substats[j].upgrades
-          ))
-      )
-    })
+    previous.length === items.length &&
+    items.every((item, i) => item === previous[i] || same(previous[i], item))
   )
     return previous
-  setPrevious(discs)
-  return discs
+  setPrevious(items)
+  return items
 }
 
 function OptimizeWrapper({
@@ -212,8 +220,9 @@ function OptimizeWrapper({
   const wengineFilters = useRef<HTMLButtonElement>(null)
   const { optConfig, optConfigId } = useContext(OptConfigContext)
   const discs = useDataManagerValues(database.discs)
-  const discSearchKey = useDiscSearchKey(discs)
+  const discSearchKey = useSearchKey(discs, sameDisc)
   const wengines = useDataManagerValues(database.wengines)
+  const wengineSearchKey = useSearchKey(wengines, sameWengine)
   // Validation clones arrays on every config edit. Set rules and stat limits
   // don't change which pieces are available, or their counts in the modals.
   const { generatedBuildListId, ...filters } = optConfig
@@ -266,7 +275,7 @@ function OptimizeWrapper({
       characterKey,
       optConfigId,
       discSearchKey,
-      wengines,
+      wengineSearchKey,
       JSON.stringify(filters),
     ]
   )
