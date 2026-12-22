@@ -139,6 +139,8 @@ export type StatBreakdown = {
   /**
    * What adds up to the stat, without anything that gives 0. Usually sources.
    * A part that is not a plain sum, e.g. `base × (1 + bonus)`, stays whole.
+   * Sources that belong to no member come first, so that what is entered on the
+   * enemy is apart from the debuffs of members.
    */
   terms: Trace[]
   /** The limits that changed the value, in the order they apply. */
@@ -157,7 +159,20 @@ export function statBreakdown(trace: Trace): StatBreakdown {
     if (!inner) break
     sum = inner
   }
-  return { val: trace.val, total: sum.val, terms: sumTerms(sum), limits }
+  const terms = sumTerms(sum)
+  return {
+    val: trace.val,
+    total: sum.val,
+    terms: [
+      ...terms.filter(isMemberless),
+      ...terms.filter((term) => !isMemberless(term)),
+    ],
+    limits,
+  }
+}
+
+function isMemberless(trace: Trace) {
+  return trace.type === 'source' && !trace.member
 }
 
 /** The one term a trace passes on unchanged, if it does nothing else. */

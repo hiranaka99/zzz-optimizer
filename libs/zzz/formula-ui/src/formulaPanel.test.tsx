@@ -1,22 +1,37 @@
 import { Calculator } from '@genshin-optimizer/game-opt/engine'
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import type { TagMapNodeEntries } from '@genshin-optimizer/zzz/formula'
 import {
   conditionalEntries,
   discTagMapNodeEntries,
+  enemy,
   loadFormulaSheets,
   own,
   ownBuff,
   wengineTagMapNodeEntries,
+  withPreset,
 } from '@genshin-optimizer/zzz/formula'
 import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import type { Setup } from './formulaTestUtils'
 import { addSourceNames, openPanel } from './formulaTestUtils'
 
 beforeAll(async () => {
   addSourceNames()
   await loadFormulaSheets(
-    ['Anby', 'Lucy', 'Sunbringer', 'Ben', 'Caesar', 'Miyabi', 'Yixuan'],
-    ['SteamOven', 'IridescentStarsong']
+    [
+      'Anby',
+      'Lucy',
+      'Sunbringer',
+      'Ben',
+      'Caesar',
+      'Miyabi',
+      'Yixuan',
+      'Lighter',
+      'Nicole',
+      'Trigger',
+    ],
+    ['SteamOven', 'IridescentStarsong', 'SpectralGaze']
   )
 })
 afterEach(() => {
@@ -97,7 +112,7 @@ describe('stats in the formula panel', () => {
         member: anbyGear,
         mindscape: 6,
         squad: ['Lucy', 'Caesar'],
-        squadMindscape: { Lucy: 4 },
+        squadMindscape: { Lucy: 4, Caesar: 1 },
         squadMember: { Caesar: starsong },
         team: [
           conditionalEntries('Lucy', 'Lucy', null)('cheerOn', 1),
@@ -106,6 +121,10 @@ describe('stats in the formula panel', () => {
             'Caesar',
             null
           )('aftershock', 2),
+          conditionalEntries('Caesar', 'Caesar', null)('radiant_aegis', 1),
+          enemy.common.res_.add(0.3),
+          enemy.common.defRed_.add(0.1),
+          enemy.common.dmgInc_.add(0.2),
           conditionalEntries('enemy', key, null)('isStunned', 1),
         ],
       })
@@ -238,5 +257,144 @@ describe('stats in the formula panel', () => {
     const tooltip = screen.getByRole('tooltip', { hidden: true })
     expect(tooltip.textContent).toContain('CRIT Rate 29.0%')
     expect(tooltip.querySelector('button')).toBeNull()
+  })
+})
+
+describe('enemy values in the formula panel', () => {
+  // Trigger's Core Passive (35%), and M1 (20%) for Aftershocks
+  const trigger = conditionalEntries('Trigger', 'Trigger', null)
+  const isStunned = (key: CharacterKey) =>
+    conditionalEntries('enemy', key, null)('isStunned', 1)
+
+  it('opens the enemy settings, whether they raise or lower the damage', () => {
+    const { sources } = openPanel('Anby', basicHit, {
+      team: [
+        enemy.common.res_.physical.add(0.1),
+        enemy.common.defRed_.add(0.25),
+      ],
+    })
+    expect(sources('Enemy DEF 953')).toEqual(['Enemy settings 953'])
+    expect(sources('Enemy RES 10%')).toEqual(['Enemy settings 10%'])
+    expect(sources('Enemy DEF Reduction 25%')).toEqual(['Enemy settings 25%'])
+    expect(sources('Enemy DMG Taken Increase 0%')).toEqual(['No sources'])
+    expect(sources('Enemy DMG Taken Reduction 0%')).toEqual(['No sources'])
+  })
+
+  it('lists only the debuffs for the attribute of the hit, each with who applies it', () => {
+    // Lighter reduces Ice and Fire RES by 15%, Caesar's M1 every RES by 15%
+    const setup: Setup = {
+      squad: ['Lighter', 'Caesar'],
+      squadMindscape: { Caesar: 1 },
+      team: [
+        conditionalEntries('Lighter', 'Lighter', null)('morale_burst_hit', 1),
+        conditionalEntries('Caesar', 'Caesar', null)('radiant_aegis', 1),
+        enemy.common.resRed_.add(0.05),
+        enemy.common.resRed_.ice.add(0.5),
+      ],
+    }
+    const resReduction = (key: CharacterKey, hit: string) => {
+      const { sources } = openPanel(key, hit, setup)
+      const lines = sources(/RES Reduction/)
+      cleanup()
+      return lines
+    }
+    expect(
+      resReduction('Sunbringer', 'BasicAttackThornbreak_0:sharpDmg')
+    ).toEqual(['Enemy settings 5%', 'Lighter 15%', 'Caesar 15%'])
+    expect(resReduction('Anby', basicHit)).toEqual([
+      'Enemy settings 5%',
+      'Caesar 15%',
+    ])
+  })
+
+  it('lists a debuff for one damage type on hits of that type alone', () => {
+    const stunMult = (hit: string) => {
+      const { sources } = openPanel('Trigger', hit, {
+        mindscape: 1,
+        team: [isStunned('Trigger'), trigger('aftershock_hit', 1)],
+      })
+      const lines = sources(/^Stun DMG Multiplier/)
+      cleanup()
+      return lines
+    }
+    expect(stunMult('BasicAttackColdBoreShot_0:standardDmg')).toEqual([
+      'Enemy settings 1.500',
+      'Trigger 0.350',
+    ])
+    expect(stunMult('BasicAttackHarmonizingShot_0:standardDmg')).toEqual([
+      'Enemy settings 1.500',
+      'Trigger 0.350',
+      'Trigger 0.200',
+    ])
+  })
+
+  it('names who applies a debuff that is not on their own sheet, even the Agent shown', () => {
+    const gaze = wengineTagMapNodeEntries({
+      key: 'SpectralGaze',
+      level: 60,
+      modification: 5,
+      phase: 1,
+    })
+    const gazeHit = conditionalEntries(
+      'SpectralGaze',
+      'Trigger',
+      null
+    )('hit_aftershock_electric', 1)
+    const { sources } = openPanel('Anby', basicHit, {
+      squad: ['Trigger', 'Nicole'],
+      squadMember: { Trigger: gaze },
+      team: [
+        gazeHit,
+        conditionalEntries('Nicole', 'Nicole', null)('bulletsOrFieldHit', 1),
+      ],
+    })
+    expect(sources('Enemy DEF Reduction 65%').sort()).toEqual([
+      'Nicole 40%',
+      'Spectral Gaze (Trigger) 25%',
+    ])
+    cleanup()
+
+    const own = openPanel('Trigger', 'BasicAttackColdBoreShot_0:standardDmg', {
+      member: gaze,
+      team: [gazeHit],
+    })
+    expect(own.sources('Enemy DEF Reduction 25%')).toEqual([
+      'Spectral Gaze (Trigger) 25%',
+    ])
+  })
+
+  it('tells the default Unstun DMG Multiplier from the enemy settings', () => {
+    const { sources } = openPanel('Anby', basicHit)
+    expect(sources('Enemy Unstun DMG Multiplier 1.000')).toEqual([
+      'Default value 1.000',
+    ])
+    cleanup()
+
+    const raised = openPanel('Anby', basicHit, {
+      team: withPreset('preset0', enemy.common.unstun_.add(0.25)),
+    })
+    expect(raised.sources('Stun DMG Multiplier 1.250')).toEqual([
+      'Default value 1.000',
+      'Enemy settings 0.250',
+    ])
+  })
+
+  it('opens the Stun DMG Multiplier of a Stunned enemy', () => {
+    const { sources } = openPanel('Anby', basicHit, {
+      squad: ['Trigger'],
+      team: [isStunned('Anby'), trigger('aftershock_hit', 1)],
+    })
+    expect(sources(/Stun DMG Multiplier 1/)).toEqual([
+      'Enemy settings 1.500',
+      'Trigger 0.350',
+    ])
+    cleanup()
+
+    const undebuffed = openPanel('Anby', basicHit, {
+      team: [isStunned('Anby')],
+    })
+    expect(undebuffed.sources('Enemy Stun DMG Multiplier 1.500')).toEqual([
+      'Enemy settings 1.500',
+    ])
   })
 })

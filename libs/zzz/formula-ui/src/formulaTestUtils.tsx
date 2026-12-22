@@ -92,7 +92,11 @@ export function calc(
     enemyDebuff.common.unstun_.add(1),
     ...team,
   ]
-  return zzzCalculatorWithEntries(data).withTag({ src: key, dst: key })
+  return zzzCalculatorWithEntries(data).withTag({
+    src: key,
+    dst: key,
+    preset: 'preset0',
+  })
 }
 
 /** Rendered text, with the spacing left by (empty in jsdom) stat icons collapsed. */

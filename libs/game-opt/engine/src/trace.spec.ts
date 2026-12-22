@@ -37,6 +37,9 @@ const wiring: TagMapNodeEntries<Tag> = [
         .reread(reader.withTag({ et: 'teamBuff', src, dst, name: null }))
     ),
     reader
+      .withTag({ et: 'enemy', sheet: 'agg' })
+      .reread(reader.withTag({ et: 'enemyDeBuff', src, name: null })),
+    reader
       .withTag({ src, sheet: 'agg' })
       .reread(reader.withTag({ sheet: src })),
     reader
@@ -91,7 +94,7 @@ function traced(calc: Calculator, tag: Tag) {
 }
 
 const finalCrit = { qt: 'final', q: 'crit_' }
-for (const q of ['crit_', 'cappedCrit_', 'atk', 'has']) usedQ.add(q)
+for (const q of ['crit_', 'cappedCrit_', 'atk', 'has', 'res_']) usedQ.add(q)
 
 describe('Calculator.traceStat', () => {
   it('lists who supplied each contribution and from which sheet', () => {
@@ -118,6 +121,20 @@ describe('Calculator.traceStat', () => {
       traced(calc, { ...finalCrit, move, name } as Tag).sources
     expect(hit('ult', 'other')).toEqual(['A A 0.125', 'A A 0.5'])
     expect(hit('basic', 'hit')).toEqual(['A A 0.125', 'A A 0.25'])
+  })
+
+  it('lists what is entered on the enemy before the debuffs of members', () => {
+    const calc = calculator(
+      stat('enemyDeBuff', 'debuffed', 'res_', 'A').add(0.25),
+      stat('enemyDeBuff', 'debuffed', 'res_', 'B').add(0.125),
+      stat('enemy', 'debuffed', 'res_').add(0.5)
+    )
+    expect(
+      traced(calc, { et: 'enemy', src: null, qt: 'debuffed', q: 'res_' })
+    ).toMatchObject({
+      val: 0.875,
+      sources: ['undefined agg 0.5', 'A A 0.25', 'B B 0.125'],
+    })
   })
 
   it('counts a non-stacking buff once, under the member whose copy applies', () => {

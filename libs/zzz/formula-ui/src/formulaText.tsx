@@ -196,12 +196,13 @@ function format(
     factorRows: [...factorRows],
     stats: [...stats],
   }
-  if (isTraceable(data))
-    result.stat = {
-      name,
-      tag: data.meta.tag!,
-      format: (value) => formulaValueString(value, valueKind),
-    }
+  const stat: FormulaStat = {
+    name,
+    tag: data.meta.tag!,
+    format: (value) => formulaValueString(value, valueKind),
+  }
+  if (isTraceable(data)) result.stat = stat
+  else if (isUnnamedEnemyMult(data)) result.stats = [...stats, stat]
   cache.set(data, result)
   return result
 }
@@ -233,14 +234,30 @@ const cappedStats: ReadonlySet<string> = new Set([
   'anom_cappedCrit_',
 ])
 
-/** Whether `data` is a squad member's stat that can be opened. */
+/** Whether `data` is a stat of a squad member or the enemy that can be opened. */
 function isTraceable(data: CalcResult<number, Output>): boolean {
   const { et, qt, q } = nameTag(data) ? data.meta.tag! : {}
+  if (q && et === 'enemy') return qt === 'common'
   if (!q || (et !== 'own' && et !== 'target')) return false
   if (qt === 'common') return cappedStats.has(q)
   return (
     (qt === 'initial' || qt === 'combat' || qt === 'final') &&
     additiveStats.has(q)
+  )
+}
+
+/**
+ * Whether `data` is a Stun DMG Multiplier that shows the parts of the enemy's
+ * own multiplier, e.g. `1.500 + 0.350`, but not its name. The calculator leaves
+ * the name out once that has several sources and nothing is added to it. The
+ * enemy value then has no text to open, so the hit's multiplier opens instead.
+ */
+function isUnnamedEnemyMult(data: CalcResult<number, Output>): boolean {
+  const { qt, q } = nameTag(data) ? data.meta.tag! : {}
+  return (
+    qt === 'dmg' &&
+    q === 'stunned_mult_' &&
+    !data.meta.ops.some((op) => nameTag(op)?.et === 'enemy')
   )
 }
 

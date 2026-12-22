@@ -9,17 +9,21 @@ import { WengineName } from '@genshin-optimizer/zzz/ui/wengine'
 import { useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 
-/** Where part of a stat comes from, and the teammate it belongs to, if any. */
+/** Where part of a stat comes from, and the member it belongs to if unclear. */
 export function StatSourceName({ source }: { source: TraceSource }) {
   const { src } = useContext(TagContext)
   const { member, entry } = source
-  // A teammate's own sheet already carries their name.
-  const isTeammates =
-    member && isMember(member) && member !== src && member !== entry.tag.sheet
+  const namesMember =
+    member &&
+    isMember(member) &&
+    // A member's own sheet already carries their name.
+    member !== entry.tag.sheet &&
+    // The enemy belongs to nobody, so its debuffs always say who applies them.
+    (member !== src || entry.tag.et === 'enemyDeBuff')
   return (
     <>
       <SheetName tag={entry.tag as Tag} />
-      {isTeammates && (
+      {namesMember && (
         <>
           {' '}
           (<CharacterName characterKey={member} />)
@@ -29,8 +33,14 @@ export function StatSourceName({ source }: { source: TraceSource }) {
   )
 }
 
-function SheetName({ tag: { sheet, qt } }: { tag: Tag }) {
+function SheetName({ tag: { sheet, qt, q, et, preset } }: { tag: Tag }) {
   const { t } = useTranslation('ui')
+  // Debuffs are on `enemyDeBuff`, so only settings are entered on the enemy.
+  if (et === 'enemy') {
+    // The app adds 100% itself. What the player adds to it belongs to a frame.
+    if (q === 'unstun_' && !preset) return t('statSources.default')
+    return t('statSources.enemySettings')
+  }
   if (sheet) {
     if (isMember(sheet)) return <CharacterName characterKey={sheet} />
     if (isWengineKey(sheet)) return <WengineName wKey={sheet} />
