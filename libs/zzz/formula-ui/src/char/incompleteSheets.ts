@@ -35,7 +35,6 @@ export const incompleteCharSheets: Partial<
     issues: [],
   },
   Caesar: { note: counterAssistMissing, issues: [12] },
-  Cissia: { note: kitNotModelled, issues: [58] },
   Dialyn: {
     note: "The previous squad member's ATK or Sheer Force is a manual input, not read from the squad.",
     issues: [],
