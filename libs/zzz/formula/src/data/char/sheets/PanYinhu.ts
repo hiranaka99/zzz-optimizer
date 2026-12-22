@@ -53,8 +53,9 @@ const sheet = register(
       sum(percent(1), cmpGE(char.mindscape, 4, percent(dm.m4.heal_)))
     )
   ),
-  // Heals a percentage of Max HP per second. HakushinData c89ce79,
-  // character/1421.json:970 and :1571 (M4), and:
+  // Heals a percentage of Max HP per second. This is what Pan Yinhu himself
+  // recovers: the data doesn't settle whose Max HP counts for teammates.
+  // HakushinData c89ce79, character/1421.json:970 and :1570 (M4), and:
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/PanYinhu_ExQTE_RecoverHP.json#L336-L342
   customHeal(
     'ultimate_healOverTime',

@@ -90,7 +90,7 @@ describe('Pan Yinhu — Meridian Flow', () => {
 
 // The Ultimate heals (0.8 + 0.05 * Chain level)% of Max HP per second, and 25%
 // more at Mindscape 4+ (#564). HakushinData c89ce79, character/1421.json:970
-// and :1571
+// and :1570
 describe('Pan Yinhu — Ultimate heal over time', () => {
   const ultimate = (chain: number, mindscape: number, hp_ = 0) => {
     const { formula, final } = squad([
@@ -115,7 +115,8 @@ describe('Pan Yinhu — Ultimate heal over time', () => {
     expect(doubled.heal / base.heal).toBeCloseTo(2, 6)
   })
 
-  // Mindscape 3 adds 2 Chain levels, so 9 is an effective Lv. 11 at Mindscape 4
+  // Mindscape 3 adds 2 Chain levels, so 9 is an effective Lv. 11 at Mindscape 4.
+  // HakushinData c89ce79, character/1421.json:1564
   it.each([
     [1, 0, 0.0085],
     [11, 0, 0.0135],

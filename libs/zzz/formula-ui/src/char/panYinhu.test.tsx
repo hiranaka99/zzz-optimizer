@@ -17,21 +17,22 @@ beforeAll(() => {
   i18n.addResourceBundle('en', 'char_PanYinhu', english)
 })
 
+/** Pan Yinhu's sheet at level 60 and Core F */
+const panYinhuSheet = (setup: Parameters<typeof calc>[1]) =>
+  render(
+    <VelinaSheet main={key} calc={calc(key, setup)}>
+      <CharMechanicsGroupedDisplay charKey={key} />
+    </VelinaSheet>
+  )
+
 // HakushinData c89ce79, character/1421.json:1533,1552
 describe('Pan Yinhu — Depleted Qi', () => {
   it('shows the Additional Ability and Mindscape 1 as DMG Bonus', () => {
-    const view = render(
-      <VelinaSheet
-        main={key}
-        calc={calc(key, {
-          mindscape: 1,
-          conds: { depleted_qi: 1 },
-          squad: ['JuFufu'],
-        })}
-      >
-        <CharMechanicsGroupedDisplay charKey={key} />
-      </VelinaSheet>
-    )
+    const view = panYinhuSheet({
+      mindscape: 1,
+      conds: { depleted_qi: 1 },
+      squad: ['JuFufu'],
+    })
     expect(rows(view, 'DMG Bonus')).toEqual([
       { section: 'Additional Ability: Iron Stomach', value: 20 },
       { section: 'Qi Shield', value: 10 },
@@ -40,24 +41,16 @@ describe('Pan Yinhu — Depleted Qi', () => {
   })
 })
 
-// HakushinData c89ce79, character/1421.json:970 and :1571
+// HakushinData c89ce79, character/1421.json:970 and :1570
 describe('Pan Yinhu — Ultimate heal over time', () => {
   /** The shown heal per second at 20,000 final Max HP */
   const shownHeal = (mindscape: number) => {
     const setup = { mindscape, skillLevel: 11 }
     const hp = calc(key, setup).compute(own.final.hp).val
-    const view = render(
-      <VelinaSheet
-        main={key}
-        calc={calc(key, {
-          ...setup,
-          member: [ownBuff.combat.hp.add(20_000 - hp)],
-        })}
-      >
-        <CharMechanicsGroupedDisplay charKey={key} />
-      </VelinaSheet>
-    )
-    return view
+    return panYinhuSheet({
+      ...setup,
+      member: [ownBuff.combat.hp.add(20_000 - hp)],
+    })
       .getAllByText('Healing Over Time')
       .map((el) => el.closest('li')?.textContent)
   }
