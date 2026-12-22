@@ -1,5 +1,5 @@
 {
-  "coreCond": "When Harumasa's Dash Attack: Hiten no Tsuru - Slash triggers a critical hit against an enemy",
+  "coreCond": "Gleaming Edge stacks, which raise the CRIT DMG of Dash Attack: Hiten no Tsuru - Slash and, from Potential Lv. 1, Chasing Thunder and Ultimate",
   "abilityCond": "Enemy under Attribute Anomaly",
   "m2Cond": "While possessing Electro Blitz",
   "m6Cond": "After Ha-Oto no Ya hits Stunned enemies or enemies under Attribute Anomalies"

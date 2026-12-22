@@ -14,14 +14,20 @@ const sheet = createBaseSheet(key, dm, {
   core: [
     {
       type: 'fields',
-      fields: [fieldForBuff(buff.core_dash_crit_)],
+      fields: [
+        fieldForBuff(buff.core_dash_crit_),
+        fieldForBuff(buff.core_ult_crit_),
+      ],
     },
     {
       type: 'conditional',
       conditional: {
         label: ch('coreCond'),
         metadata: cond.gleaming_edge,
-        fields: [fieldForBuff(buff.core_dash_crit_dmg_)],
+        fields: [
+          fieldForBuff(buff.core_dash_crit_dmg_),
+          fieldForBuff(buff.core_ult_crit_dmg_),
+        ],
       },
     },
   ],

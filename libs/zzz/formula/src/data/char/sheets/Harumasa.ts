@@ -16,6 +16,7 @@ import {
 } from '../../util'
 import {
   dmgDazeAndAnomOverride,
+  enhancedAttackGate,
   entriesForChar,
   getBaseTag,
   registerAllDmgDazeAndAnom,
@@ -131,6 +132,8 @@ const sheet = register(
       ...core_dash_crit_dmg_,
       ...m2_dash_dmg_
     ),
+    // Enhanced-only hits (HakushinData c89ce79, character/1201.json:1071, 1284
+    // and 1317)
     dmgDazeAndAnomOverride(
       dm,
       'dodge',
@@ -138,9 +141,27 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'dash' },
       'atk',
-      undefined,
+      ...enhancedAttackGate(),
       ...core_dash_crit_,
       ...core_dash_crit_dmg_
+    ),
+    dmgDazeAndAnomOverride(
+      dm,
+      'special',
+      'EXSpecialAttackNowhereToRunPatrol',
+      0,
+      { ...baseTag, damageType1: 'exSpecial' },
+      'atk',
+      ...enhancedAttackGate()
+    ),
+    dmgDazeAndAnomOverride(
+      dm,
+      'chain',
+      'ZanshinScatteredBlossoms',
+      0,
+      { ...baseTag, damageType1: 'ult' },
+      'atk',
+      ...enhancedAttackGate()
     )
   ),
 
@@ -151,12 +172,15 @@ const sheet = register(
   ),
 
   // Buffs
+  // The base kit's Core Passive covers only Slash. The Ultimate needs
+  // `Harumasa_Upgrade_01`:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/HarumasaAbility/Harumasa_UniqueSkill.json#L39-L59
   registerBuff('core_dash_crit_', core_dash_crit_, undefined, undefined, false),
   registerBuff(
     'core_ult_crit_',
     ownBuff.combat.crit_.addWithDmgType(
       'ult',
-      percent(subscript(char.core, dm.core.crit_))
+      cmpGE(char.potential, 1, percent(subscript(char.core, dm.core.crit_)))
     )
   ),
   registerBuff(
@@ -170,7 +194,11 @@ const sheet = register(
     'core_ult_crit_dmg_',
     ownBuff.combat.crit_dmg_.addWithDmgType(
       'ult',
-      prod(gleaming_edge, percent(subscript(char.core, dm.core.crit_dmg_)))
+      cmpGE(
+        char.potential,
+        1,
+        prod(gleaming_edge, percent(subscript(char.core, dm.core.crit_dmg_)))
+      )
     )
   ),
   registerBuff(
