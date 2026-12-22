@@ -1,11 +1,14 @@
 import {
+  cmpEq,
   cmpGE,
+  cmpNE,
   constant,
   max,
   min,
   prod,
   subscript,
   sum,
+  tagVal,
 } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Burnice'
@@ -16,12 +19,15 @@ import {
   customDmg,
   hitDmgMult,
   hitDmgPart,
+  namedEntries,
+  notOwnBuff,
   own,
   ownBuff,
   percent,
   register,
   registerBuff,
   statScaledBaseDmg,
+  target,
   team,
   teamBuff,
 } from '../../util'
@@ -31,7 +37,7 @@ import {
   dmgDazeAndAnomOverride,
   enhancedAttackGate,
   entriesForChar,
-  gainedDmgTypeOverride,
+  gainedTypeOverride,
   getBaseTag,
   registerAllDmgDazeAndAnom,
 } from '../util'
@@ -81,13 +87,15 @@ const ability_fire_anomBuildup_ = ownBuff.combat.anomBuildup_.fire.add(
 const m1_afterburn_fire_anomBuildup_ = ownBuff.combat.anomBuildup_.fire.add(
   cmpGE(char.mindscape, 1, dm.m1.afterburn_fire_anomBuildup_)
 )
-const m6_fire_resIgn_ = ownBuff.combat.resIgn_.fire.add(
-  cmpGE(
-    char.mindscape,
-    6,
-    exSpecial_active.ifOn(dm.m6.exSpecial_specialAfterburn_burn_fire_resIgn_)
-  )
+/** What Mindscape 6 ignores of the enemy's Fire RES while Double Shot is active */
+const m6_resIgn = cmpGE(
+  char.mindscape,
+  6,
+  exSpecial_active.ifOn(dm.m6.exSpecial_specialAfterburn_burn_fire_resIgn_)
 )
+const m6_fire_resIgn_ = ownBuff.combat.resIgn_.fire.add(m6_resIgn)
+/** 1 from Potential Lv. 1, which unlocks the enhanced kit */
+const enhancedKit = cmpGE(char.potential, 1, 1)
 
 const sheet = register(
   key,
@@ -111,24 +119,24 @@ const sheet = register(
     // Per-hit buffs
     // Also counts as Assist Attack DMG from Potential Lv. 1 (HakushinData
     // c89ce79, character/1171.json:265-272)
-    gainedDmgTypeOverride(
+    gainedTypeOverride(
       dm,
       'basic',
       'BasicAttackMixedFlameBlend',
       0,
       { ...baseTag, damageType1: 'basic' },
-      'assistSkill',
-      cmpGE(char.potential, 1, 1),
+      { skillType2: 'assistSkill' },
+      enhancedKit,
       ability_fire_anomBuildup_
     ),
-    gainedDmgTypeOverride(
+    gainedTypeOverride(
       dm,
       'basic',
       'BasicAttackMixedFlameBlend',
       1,
       { ...baseTag, damageType1: 'basic' },
-      'assistSkill',
-      cmpGE(char.potential, 1, 1),
+      { skillType2: 'assistSkill' },
+      enhancedKit,
       ability_fire_anomBuildup_
     ),
     dmgDazeAndAnomOverride(
@@ -244,14 +252,14 @@ const sheet = register(
   abloomSource({
     name: 'exSpecialAbloomDmg',
     owner: key,
-    active: cmpGE(char.potential, 1, abloom.ifOn(1)),
+    active: abloom.ifOn(enhancedKit),
     shares: abloomShares,
   }),
   listAbloomShares(
     'exSpecial',
     abloomShares,
     (share) => abloom.ifOn(share),
-    cmpGE(char.potential, 1, 'infer', '')
+    cmpGE(enhancedKit, 1, 'infer', '')
   ),
   registerBuff(
     'core_afterburn_dmg_',
@@ -323,16 +331,25 @@ const sheet = register(
   // The enemy's `OnBuffDamageBeingHit` checks for Burn, not for its attacker, so
   // it covers the squad. `OnBeingHit` lists only Burnice's own direct hits:
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/BurniceAbility/Burnice_Talent_04.json#L112-L152
+  // Whether a Fire Abloom or Luminize counts as Burn isn't verified (#406, #449).
+  // Burnice's own Abloom keeps the ignore, and teammates get it on Burn alone,
+  // which only Fire Agents deal.
   registerBuff(
     'm6_burn_fire_resIgn_',
-    teamBuff.combat.resIgn_.fire.addWithDmgType(
+    teamBuff.combat.resIgn_.fire.addWithDmgType('anomaly', m6_resIgn),
+    undefined,
+    undefined,
+    false
+  ),
+  namedEntries(
+    'm6_burn_fire_resIgn_',
+    ownBuff.combat.resIgn_.fire.addWithDmgType('anomaly', m6_resIgn),
+    notOwnBuff.combat.resIgn_.fire.addWithDmgType(
       'anomaly',
-      cmpGE(
-        char.mindscape,
-        6,
-        exSpecial_active.ifOn(
-          dm.m6.exSpecial_specialAfterburn_burn_fire_resIgn_
-        )
+      cmpEq(
+        target.char.attribute,
+        'fire',
+        cmpNE(tagVal('damageType2'), 'abloom', m6_resIgn)
       )
     )
   ),

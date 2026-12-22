@@ -1,5 +1,5 @@
+import { fireRes, resGain } from '../directIgnore/testIgnoreTable'
 import { own, ownBuff } from '../util'
-import { resGain, fireRes } from '../directIgnore/testIgnoreTable'
 import { type SquadMember, squad } from './testSquad'
 
 const key = 'Burnice'

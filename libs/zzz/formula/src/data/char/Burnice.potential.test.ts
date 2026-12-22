@@ -64,7 +64,8 @@ describe('Burnice Intense Heat Tossing Method', () => {
     expectEnhancedFlatDmg(key, [tossing])
   })
 
-  // Fire Kindling needs an Anomaly or Sons of Calydon squadmate, and Piper is both
+  // Fire Kindling needs another Anomaly or Sons of Calydon Agent, and Piper is
+  // both (3.4 char_Burnice_gen.json, ability)
   it('gains 65% Fire Anomaly Buildup from Fire Kindling, like the hits its text names', () => {
     const solo = burnice({ potential: 1 })
     const active = burnice({ potential: 1 }, [{ key: 'Piper' }])
@@ -139,7 +140,8 @@ describe('Burnice Basic Attack: Mixed Flame Blend', () => {
     }
   )
 
-  // Mindscape 4: 30% CRIT Rate. Burnice has 5% CRIT Rate and 50% CRIT DMG
+  // 3.4 char_Burnice_gen.json, mindscapes.4: 30% CRIT Rate. Her own 5% CRIT Rate
+  // and 50% CRIT DMG: libs/zzz/stats/Data/Characters/Burnice.json
   it.each([
     [0, 1],
     [1, (1 + 0.35 * 0.5) / (1 + 0.05 * 0.5)],

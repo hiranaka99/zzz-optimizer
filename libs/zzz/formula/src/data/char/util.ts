@@ -39,7 +39,7 @@ import {
   vortexAddition,
   vortexListing,
 } from '../common/vortexAttribution'
-import type { DamageType, DmgTag, FormulaArg, SkillType, Stat } from '../util'
+import type { DamageType, DmgTag, FormulaArg, Stat } from '../util'
 import {
   type allBoolConditionals,
   coreSkillStats,
@@ -65,7 +65,6 @@ import {
   type Read,
   reader,
   registerBuff,
-  skillTypes,
   type TagMapNodeEntries,
   type TagMapNodeEntry,
 } from '../util'
@@ -347,10 +346,6 @@ export function dmgDazeAndAnomOverride<
   }
 }
 
-function isSkillType(type: DamageType | SkillType): type is SkillType {
-  return (skillTypes as readonly string[]).includes(type)
-}
-
 /**
  * Like `dmgDazeAndAnomOverride`, for a hit that scales with ATK and gains a
  * second damage type or skill type under a condition, such as Potential Lv. 1.
@@ -359,12 +354,12 @@ function isSkillType(type: DamageType | SkillType): type is SkillType {
  * the hit is listed without the second type, and each listed value reads the
  * whole formula again with that type while the hit has it.
  * @param dmgTag The hit's tags whether or not it has the second type
- * @param gainedType The damage type or skill type gained
+ * @param gainedType The type gained, e.g. `{ damageType2: 'dash' }`
  * @param gained 1 while the hit has `gainedType`, else 0
  * @param extra Buffs that should only apply to this damage instance
  * @returns Keyed object for use in registerAllDmgDazeAndAnom
  */
-export function gainedDmgTypeOverride<
+export function gainedTypeOverride<
   Stats extends MappedStats,
   SkillName extends SkillKey,
   AbilityName extends keyof Stats[SkillName],
@@ -374,7 +369,7 @@ export function gainedDmgTypeOverride<
   ability: AbilityName,
   hitNumber: number,
   dmgTag: Omit<DmgTag, 'damageType2' | 'skillType2'>,
-  gainedType: DamageType | SkillType,
+  gainedType: Pick<DmgTag, 'damageType2' | 'skillType2'>,
   gained: NumNode,
   ...extra: TagMapNodeEntries
 ) {
@@ -384,9 +379,6 @@ export function gainedDmgTypeOverride<
     'atk',
     skillType
   )
-  const gainedTag: DmgTag = isSkillType(gainedType)
-    ? { skillType2: gainedType }
-    : { damageType2: gainedType }
   const values = [
     ['standardDmg', 'standardDmgBase', dmgBase],
     ['dazeBuildup', 'dazeBuildupBase', dazeBase],
@@ -407,7 +399,7 @@ export function gainedDmgTypeOverride<
             const value = own.formula[q]
             return [
               ownBuff.listing.formulas.add(listingItem(target)),
-              target.add(cmpGE(gained, 1, tag(value, gainedTag), value)),
+              target.add(cmpGE(gained, 1, tag(value, gainedType), value)),
               ownBuff.formula[baseQ].name(name).add(base),
             ]
           }),

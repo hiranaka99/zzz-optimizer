@@ -112,7 +112,8 @@ describe('Burnice’s Intense Heat Tossing Method', () => {
   )
 })
 
-// The Awakened Potential has no values below Lv. 2
+// The Awakened Potential has no text or values below Lv. 2 (3.4
+// char_Burnice_gen.json, potential.desc)
 it.each([
   [0, false],
   [1, false],

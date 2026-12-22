@@ -45,7 +45,10 @@ export type AbloomSource = {
   name: string
   /** The Agent whose trigger deals the hit. The values below are theirs */
   owner: CharacterKey
-  /** Above 0 while the trigger is active: its setting and any Mindscape */
+  /**
+   * Above 0 while the trigger is active: its setting, and any Mindscape or
+   * Potential level it needs
+   */
   active: NumNode
   /**
    * Bonuses of this hit alone, by combat stat. Bonuses that cover all Abloom
