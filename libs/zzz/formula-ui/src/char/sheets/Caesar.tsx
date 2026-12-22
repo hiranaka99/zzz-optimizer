@@ -69,7 +69,7 @@ const sheet = createBaseSheet(key, dm, {
       conditional: {
         label: ch('abilityCond'),
         metadata: cond.ability_debuff,
-        fields: [fieldForBuff(buff.ability_dmgInc_)],
+        fields: [fieldForBuff(buff.ability_common_dmg_)],
       },
     },
   ],

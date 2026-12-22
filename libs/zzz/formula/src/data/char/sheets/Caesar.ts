@@ -36,7 +36,11 @@ const m6_exSpecial_assistFollowup_crit_ = ownBuff.combat.crit_.add(
   cmpGE(char.mindscape, 6, percent(1))
 )
 const m6_dmg_ = ownBuff.combat.common_dmg_.add(
-  cmpGE(char.mindscape, 6, dm.m6.dmg_)
+  cmpGE(
+    char.mindscape,
+    6,
+    sum(percent(dm.m6.dmg_), percent(dm.m6.primaryTarget_dmg_))
+  )
 )
 
 const sheet = register(
@@ -112,8 +116,10 @@ const sheet = register(
     )
   ),
   registerBuff(
-    'ability_dmgInc_',
-    enemyDebuff.common.dmgInc_.add(
+    'ability_common_dmg_',
+    // A debuff on the enemy, but the game adds it to the DMG Bonus of each hit:
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/CaesarAbility/Caesar_MathSkill.json#L169-L187
+    teamBuff.combat.common_dmg_.add(
       cmpGE(
         sum(
           can_defensive_assist.ifOn(1, 0),
@@ -132,7 +138,9 @@ const sheet = register(
   ),
   registerBuff(
     'm2_enerRegen_',
-    ownBuff.combat.enerRegen_.add(radiant_aegis.ifOn(dm.m2.enerRegen_))
+    ownBuff.combat.enerRegen_.add(
+      cmpGE(char.mindscape, 2, radiant_aegis.ifOn(dm.m2.enerRegen_))
+    )
   ),
   registerBuff(
     'm6_exSpecial_assistFollowup_crit_',
