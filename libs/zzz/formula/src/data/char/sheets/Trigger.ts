@@ -1,5 +1,6 @@
 import {
   cmpGE,
+  max,
   min,
   prod,
   subscript,
@@ -36,6 +37,14 @@ const { char } = own
 
 const { aftershock_hit } = allBoolConditionals(key)
 const { hunters_gaze } = allNumConditionals(key, true, 0, dm.m2.stacks)
+
+// "This Stun DMG Multiplier increase will apply even if the target isn't
+// stunned." The game adds the Core Passive and M1 together, then applies them
+// as `Actor_StunDamageTakeRatio` or, to a non-Stunned enemy, as
+// `Actor_NotStunDamageTakeRatio`, for every kind of damage (#511):
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/TriggerAbility/Trigger_UniqueSkill.json#L2720-L2787
+const core_stun_ = aftershock_hit.ifOn(subscript(char.core, dm.core.stun_))
+const m1_stun_ = cmpGE(char.mindscape, 1, aftershock_hit.ifOn(dm.m1.stun_))
 
 const m6_armor_break_rounds_dmg_ = ownBuff.combat.common_dmg_.add(
   cmpGE(char.mindscape, 6, dm.m6.round_dmg_)
@@ -135,12 +144,8 @@ const sheet = register(
   ),
 
   // Buffs
-  registerBuff(
-    'core_stun_',
-    enemyDebuff.common.stun_.add(
-      aftershock_hit.ifOn(subscript(char.core, dm.core.stun_))
-    )
-  ),
+  registerBuff('core_stun_', enemyDebuff.common.stun_.add(core_stun_)),
+  registerBuff('core_unstun_', enemyDebuff.common.unstun_.add(core_stun_)),
   registerBuff(
     'ability_aftershock_dazeInc_',
     ownBuff.combat.dazeInc_.addWithDmgType(
@@ -153,7 +158,10 @@ const sheet = register(
         2,
         min(
           prod(
-            sum(own.final.crit_, percent(-dm.ability.crit_threshold_)),
+            max(
+              sum(own.final.crit_, percent(-dm.ability.crit_threshold_)),
+              percent(0)
+            ),
             percent(dm.ability.aftershock_dazeInc_),
             100
           ),
@@ -162,13 +170,8 @@ const sheet = register(
       )
     )
   ),
-  registerBuff(
-    'm1_stun_',
-    enemyDebuff.common.stun_.addWithDmgType(
-      'aftershock',
-      cmpGE(char.mindscape, 1, aftershock_hit.ifOn(dm.m1.stun_))
-    )
-  ),
+  registerBuff('m1_stun_', enemyDebuff.common.stun_.add(m1_stun_)),
+  registerBuff('m1_unstun_', enemyDebuff.common.unstun_.add(m1_stun_)),
   registerBuff(
     'm2_crit_dmg_',
     teamBuff.combat.crit_dmg_.add(

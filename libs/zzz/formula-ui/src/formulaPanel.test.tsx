@@ -862,8 +862,8 @@ describe('stats in the formula panel', () => {
 })
 
 describe('enemy values in the formula panel', () => {
-  // Trigger's Core Passive (35%), and M1 (20%) for Aftershocks
-  // (char_Trigger_gen.json:199 and 212)
+  // Trigger's Core Passive (35%) and M1 (20%), on Stunned and other enemies
+  // (char_Trigger_gen.json:198 and 211)
   const trigger = conditionalEntries('Trigger', 'Trigger', null)
   const isStunned = (key: CharacterKey) =>
     conditionalEntries('enemy', key, null)('isStunned', 1)
@@ -915,25 +915,63 @@ describe('enemy values in the formula panel', () => {
   })
 
   it('lists a debuff for one damage type on hits of that type alone', () => {
-    const stunMult = (hit: string) => {
-      const { sources } = openPanel('Trigger', hit, {
-        mindscape: 1,
-        team: [isStunned('Trigger'), trigger('aftershock_hit', 1)],
-      })
-      const lines = sources(/^Stun DMG Multiplier/)
+    // Promeia's Additional Ability and M1 ignore DEF for Abloom alone
+    // (char_Promeia_gen.json:291 and :297)
+    const defReduction = (name: string) => {
+      const { sources } = openPanel(
+        'Miyabi',
+        { ...hitTag('Promeia', name), src: 'Promeia' },
+        {
+          ...promeiaSetup,
+          team: [...promeiaSetup.team!, enemy.common.defRed_.add(0.05)],
+        }
+      )
+      const lines = sources(/^Enemy DEF Reduction/)
       cleanup()
       return lines
     }
-    expect(stunMult('BasicAttackColdBoreShot_0:standardDmg')).toEqual([
-      'Enemy settings 1.500',
-      "Trigger · Core Passive: Soul-Searching Gaze When Trigger's Aftershock hits an enemy 0.350",
+    expect(defReduction('BasicAttackSweepingEdge_0:standardDmg')).toEqual([
+      'Enemy settings 5%',
     ])
-    expect(stunMult('BasicAttackHarmonizingShot_0:standardDmg')).toEqual([
-      'Enemy settings 1.500',
-      "Trigger · Core Passive: Soul-Searching Gaze When Trigger's Aftershock hits an enemy 0.350",
-      'Trigger · Mindscape 1 Aftershock Stun DMG Multiplier 0.200',
+    expect(defReduction('anomalyDmgInst')).toEqual(['Enemy settings 5%'])
+    expect(defReduction('mercilessJudgmentAbloomDmg')).toEqual([
+      'Enemy settings 5%',
+      expect.stringMatching(
+        /^Promeia · Additional Ability: Vessel of Ice .* 40%$/
+      ),
+      expect.stringMatching(/^Promeia · Mindscape 1 .* 20%$/),
     ])
   })
+
+  it.each([
+    ['BasicAttackColdBoreShot_0:standardDmg'],
+    ['BasicAttackHarmonizingShot_0:standardDmg'],
+    ['anomalyDmgInst'],
+  ])(
+    'names the Core Passive and M1 of Trigger on %s, Stunned or not',
+    (hit) => {
+      const setup = { mindscape: 1, team: [trigger('aftershock_hit', 1)] }
+      const core =
+        "Trigger · Core Passive: Soul-Searching Gaze When Trigger's Aftershock hits an enemy 0.350"
+      const stunned = openPanel('Trigger', hit, {
+        ...setup,
+        team: [...setup.team, isStunned('Trigger')],
+      })
+      expect(stunned.sources(/^Stun DMG Multiplier 2.050/)).toEqual([
+        'Enemy settings 1.500',
+        core,
+        'Trigger · Mindscape 1 0.200',
+      ])
+      cleanup()
+
+      const { sources } = openPanel('Trigger', hit, setup)
+      expect(sources(/^Stun DMG Multiplier 1.550/)).toEqual([
+        'Default value 1.000',
+        core,
+        'Trigger · Mindscape 1 0.200',
+      ])
+    }
+  )
 
   it('names who applies a debuff that is not on their own sheet, even the Agent shown', () => {
     const gaze = wengineTagMapNodeEntries({

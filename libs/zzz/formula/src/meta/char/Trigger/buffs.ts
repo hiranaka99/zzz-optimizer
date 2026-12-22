@@ -11,6 +11,17 @@ export const buffs = {
       name: 'core_stun_',
     },
   },
+  core_unstun_: {
+    sheet: 'Trigger',
+    name: 'core_unstun_',
+    tag: {
+      et: 'display',
+      qt: 'common',
+      q: 'unstun_',
+      sheet: 'Trigger',
+      name: 'core_unstun_',
+    },
+  },
   ability_aftershock_dazeInc_: {
     sheet: 'Trigger',
     name: 'ability_aftershock_dazeInc_',
@@ -31,8 +42,18 @@ export const buffs = {
       qt: 'common',
       q: 'stun_',
       sheet: 'Trigger',
-      damageType1: 'aftershock',
       name: 'm1_stun_',
+    },
+  },
+  m1_unstun_: {
+    sheet: 'Trigger',
+    name: 'm1_unstun_',
+    tag: {
+      et: 'display',
+      qt: 'common',
+      q: 'unstun_',
+      sheet: 'Trigger',
+      name: 'm1_unstun_',
     },
   },
   m2_crit_dmg_: {
