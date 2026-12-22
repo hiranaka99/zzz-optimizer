@@ -11,7 +11,7 @@ import {
   type TagMapNodeEntries,
 } from '../util'
 import { listedTargetValue } from './listedTargetValue'
-import { type SquadMember, squadCalculator } from './testSquad'
+import { contaminated, type SquadMember, squadCalculator } from './testSquad'
 
 // Windswept and Contamination raise *direct* DMG only: HakushinData
 // noun.json 3000010 and 3000011, TextMap Wind_System_Debuff_Des (#293).
@@ -182,18 +182,7 @@ it('keeps a direct DMG bonus off Aria’s Abloom but on her direct hits', () => 
 
 // Contamination extends Windswept's bonus to the direct hits of the attribute
 // that triggered it (HakushinData noun.json 3000010, TextMap
-// Wind_System_Debuff_Des). Unset is None. Options: Fire, Ice, Electric,
-// Physical, Ether.
-const contaminated = (attribute: string, src: CharacterKey = 'Velina') =>
-  conditionalEntries(
-    'anomaly',
-    src,
-    null
-  )(
-    'contaminatedAttribute',
-    ['fire', 'ice', 'electric', 'physical', 'ether'].indexOf(attribute) + 1
-  )
-
+// Wind_System_Debuff_Des).
 it('extends Windswept’s bonus to direct hits of the Contaminated attribute', () => {
   const physical = squadCalculator(
     [{ key: 'Velina' }, { key: 'Piper' }, { key: 'Burnice' }],

@@ -82,40 +82,62 @@ const squadContaminated = subscript(
   ['none', ...contaminatedAttributes]
 )
 
-/**
- * `bonus` on a hit that Windswept boosts, else 0: Windswept is on and the hit
- * deals Wind DMG or DMG of the Contaminated attribute. "While in the Windswept
- * state, the direct Wind DMG they receive is increased" (HakushinData
- * noun.json 3000011, TextMap LevelDescText304), and with Contamination "the
- * direct Wind DMG and direct DMG of the Attribute that triggered
- * Contamination received by the enemy are both increased" (noun.json
- * 3000010). Frost hits deal Ice DMG. Use it only on direct DMG bonuses.
- * https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/TextMap/TextMap_ENTemplateTb.json#L159854
- *
- * It reads the hit's `attribute:` tag, so a read without one (a listing or
- * the stats panel) gets 0. Register a named bonus with
- * `registerWindsweptBoostedBuff`, which also shows it.
- */
-export function ifWindsweptBoosted(bonus: NumNode): NumNode {
-  return ifWindsweptBoosts(tagVal('attribute'), bonus)
-}
-
-/** `bonus` if Windswept boosts direct hits of `attribute`, else 0 */
-function ifWindsweptBoosts(attribute: StrNode, bonus: NumNode): NumNode {
-  return ifWindswept(
-    cmpEq(attribute, 'wind', bonus, cmpEq(attribute, squadContaminated, bonus))
+/** `bonus` if `attribute` is Wind or the Contaminated attribute, else 0 */
+function ifWindOrContaminated(attribute: StrNode, bonus: NumNode): NumNode {
+  return cmpEq(
+    attribute,
+    'wind',
+    bonus,
+    cmpEq(attribute, squadContaminated, bonus)
   )
 }
 
 /**
- * A named direct DMG bonus that Windswept boosts (`ifWindsweptBoosted`),
- * applied per hit. A per-hit value can't be listed, so a display-only copy
- * keeps the name and tag for listings and saved targets. It shows the bonus
- * to members whose own attribute is Wind or the Contaminated one, the members
- * whose direct hits get it.
- * @param buff The stat that takes the bonus, e.g. `ownBuff.combat.direct_dmg_`
+ * A named bonus on hits that deal Wind DMG or DMG of the Contaminated
+ * attribute, applied per hit. Frost hits deal Ice DMG.
+ *
+ * It reads the hit's `attribute:` tag, so a read without one (a listing or
+ * the stats panel) gets 0. A display-only copy keeps the name and tag for
+ * listings and saved targets. It shows the bonus to members whose own
+ * attribute is Wind or the Contaminated one. It ignores hits that deal another
+ * attribute than their owner's.
+ * @param buff The stat that takes the bonus, e.g. `ownBuff.combat.crit_dmg_`
+ * @param ifActive Gives its argument only while the effect is active. It is
+ * checked before the attribute, so that listings always find its setting
  * @param isTeamBuff Whether `buff` is a team buff; the display copy then reads the
  * recipient's attribute
+ */
+export function registerWindOrContaminatedBuff(
+  name: string,
+  buff: Read,
+  ifActive: (bonus: NumNode) => NumNode,
+  bonus: NumNode,
+  isTeamBuff = false
+): TagMapNodeEntries {
+  const recipient = (isTeamBuff ? target : own).char.attribute
+  return [
+    ...namedEntries(
+      name,
+      buff.add(ifActive(ifWindOrContaminated(tagVal('attribute'), bonus)))
+    ),
+    ...registerBuff(
+      name,
+      buff.add(ifActive(ifWindOrContaminated(recipient, bonus))),
+      undefined,
+      isTeamBuff,
+      false
+    ),
+  ]
+}
+
+/**
+ * A `registerWindOrContaminatedBuff` that also needs Windswept: "While in the
+ * Windswept state, the direct Wind DMG they receive is increased"
+ * (HakushinData noun.json 3000011, TextMap LevelDescText304), and with
+ * Contamination "the direct Wind DMG and direct DMG of the Attribute that
+ * triggered Contamination received by the enemy are both increased"
+ * (noun.json 3000010). Use it only on direct DMG bonuses.
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/TextMap/TextMap_ENTemplateTb.json#L159854
  */
 export function registerWindsweptBoostedBuff(
   name: string,
@@ -123,17 +145,13 @@ export function registerWindsweptBoostedBuff(
   bonus: NumNode,
   isTeamBuff = false
 ): TagMapNodeEntries {
-  const recipient = (isTeamBuff ? target : own).char.attribute
-  return [
-    ...namedEntries(name, buff.add(ifWindsweptBoosted(bonus))),
-    ...registerBuff(
-      name,
-      buff.add(ifWindsweptBoosts(recipient, bonus)),
-      undefined,
-      isTeamBuff,
-      false
-    ),
-  ]
+  return registerWindOrContaminatedBuff(
+    name,
+    buff,
+    ifWindswept,
+    bonus,
+    isTeamBuff
+  )
 }
 
 // 3.4 tooltips_gen.json:87–93,136–137,385–399. Refringe stays with the

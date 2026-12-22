@@ -12,7 +12,10 @@ import {
 } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Roxy'
-import { registerWindsweptBoostedBuff } from '../../common/anomaly'
+import {
+  registerWindOrContaminatedBuff,
+  registerWindsweptBoostedBuff,
+} from '../../common/anomaly'
 import {
   allBoolConditionals,
   enemyDebuff,
@@ -51,6 +54,13 @@ const abilityCheck = (a: NumNode, b?: NumNode) =>
     a,
     b
   )
+
+// The Core Passive uses fractional steps of initial Energy Regen.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Pryce_UniqueSkill.json#L106-L121
+const enerRegenSteps = prod(
+  max(0, sum(own.initial.enerRegen, -dm.core.initEnerRegen)),
+  1 / dm.core.enerRegenStep
+)
 
 const m2_exSpecial_dazeInc_ = ownBuff.combat.dazeInc_.addWithDmgType(
   'exSpecial',
@@ -121,11 +131,7 @@ const sheet = register(
     ownBuff.combat.atk.add(
       min(
         subscript(char.core, dm.core.maxAtk),
-        prod(
-          max(0, sum(own.initial.enerRegen, -dm.core.initEnerRegen)),
-          dm.core.enerRegenStep,
-          dm.core.atk
-        )
+        prod(enerRegenSteps, dm.core.atk)
       )
     )
   ),
@@ -134,50 +140,42 @@ const sheet = register(
     ownBuff.combat.impact.add(
       min(
         subscript(char.core, dm.core.maxImpact),
-        prod(
-          max(0, sum(own.initial.enerRegen, -dm.core.initEnerRegen)),
-          dm.core.enerRegenStep,
-          dm.core.impact
-        )
+        prod(enerRegenSteps, dm.core.impact)
       )
     )
   ),
-  registerBuff(
+  // "when non-Armorer characters deal DMG of the corresponding attribute or Wind
+  // DMG, their CRIT DMG increases by 0.4%" and "When Armorer characters deal
+  // DMG of the corresponding attribute or Wind DMG, their Laceration DMG
+  // increases by 0.2%" (HakushinData character/1621.json). Neither needs
+  // Windswept. The game checks the attribute of each hit:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Pryce_UniqueSkill.json#L407-L667
+  registerWindOrContaminatedBuff(
     'core_crit_dmg_',
-    teamBuff.combat.crit_dmg_.add(
-      contamination.ifOn(
-        cmpNE(
-          target.char.specialty,
-          'armorer',
-          min(
-            percent(subscript(char.core, dm.core.max_crit_dmg_)),
-            prod(own.final.crit_, constant(100), percent(dm.core.crit_dmg_))
-          )
-        )
+    teamBuff.combat.crit_dmg_,
+    contamination.ifOn,
+    cmpNE(
+      target.char.specialty,
+      'armorer',
+      min(
+        percent(subscript(char.core, dm.core.max_crit_dmg_)),
+        prod(own.final.crit_, constant(100), percent(dm.core.crit_dmg_))
       )
     ),
-    undefined,
     true
   ),
-  registerBuff(
+  registerWindOrContaminatedBuff(
     'core_laceration_dmg_',
-    teamBuff.combat.laceration_dmg_.add(
-      contamination.ifOn(
-        cmpEq(
-          target.char.specialty,
-          'armorer',
-          min(
-            percent(subscript(char.core, dm.core.max_laceration_dmg_)),
-            prod(
-              own.final.crit_,
-              constant(100),
-              percent(dm.core.laceration_dmg_)
-            )
-          )
-        )
+    teamBuff.combat.laceration_dmg_,
+    contamination.ifOn,
+    cmpEq(
+      target.char.specialty,
+      'armorer',
+      min(
+        percent(subscript(char.core, dm.core.max_laceration_dmg_)),
+        prod(own.final.crit_, constant(100), percent(dm.core.laceration_dmg_))
       )
     ),
-    undefined,
     true
   ),
   registerBuff(
@@ -201,8 +199,8 @@ const sheet = register(
   ),
   // "the direct Wind DMG they take and the direct DMG they take of the
   // attribute that triggered Contamination are increased by 8%"
-  // (HakushinData character/1621.json). `ifWindsweptBoosted` covers both
-  // halves. It writes the enemy property Actor_WindDirectDamageTakeRatio,
+  // (HakushinData character/1621.json). `registerWindsweptBoostedBuff` covers
+  // both halves. It writes the enemy property Actor_WindDirectDamageTakeRatio,
   // in Pryce_MathSkill.json:
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Pryce_MathSkill.json#L517-L523
   // Pryce is Roxy's internal name (TextMap Avatar_Female_Size01_Pryce):

@@ -1,5 +1,7 @@
 {
-  "contamination": "Any squad member triggers <strong>Contamination</strong> or <strong>Cleanse</strong>",
+  "contamination": "Any squad member triggers <strong>Contamination</strong> or <strong>Cleanse</strong> (CRIT DMG, or Laceration DMG for Armorers, on Wind and Contaminated attribute hits)",
+  "core_crit_dmg_": "CRIT DMG on Wind and Contaminated attribute hits",
+  "core_laceration_dmg_": "Laceration DMG on Wind and Contaminated attribute hits",
   "enemyHit": "Any squad member's attack hits an enemy",
   "windswept": "Windswept",
   "kindlyHits": "<strong>EX Special Attack: Kindly Rest in Peace</strong> hits an enemy",
