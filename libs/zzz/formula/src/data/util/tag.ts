@@ -126,6 +126,8 @@ const stats: Record<Stat, Desc> = {
   veilVulnerabilityCap_: agg,
   special_stun_mult_: agg,
   direct_dmg_: agg,
+  direct_resIgn_: agg,
+  direct_defIgn_: agg,
   gashBuildup_: agg,
   anomEffect_: agg,
 } as const
@@ -181,8 +183,10 @@ export const ownTag = {
     dmg_mult_: fixed,
     buff_mult_: fixed,
     def_mult_: fixed,
+    direct_def_mult_: fixed,
     sharp_def_mult_: fixed,
     res_mult_: fixed,
+    direct_res_mult_: fixed,
     dmg_taken_mult_: fixed,
     // Personal additions stack with the shared enemy multiplier.
     stunned_mult_: agg,

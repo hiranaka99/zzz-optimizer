@@ -16,7 +16,7 @@ import {
   anomalySources,
   missingPromeiaConversion,
 } from '../common/anomaly'
-import { defMult } from '../common/dmg'
+import { buildupApMult, defMult } from '../common/dmg'
 import { isStunned } from '../common/enemy'
 import {
   allNumConditionals,
@@ -99,10 +99,8 @@ export function ariaAbloomTeamData(
         tag(
           prod(
             own.final.atk,
-            own.dmg.ap_mult_,
-            // Store Ice DMG, for example, without the equipper's Abloom
-            // bonus (3.4 wengine_FrostfallSickle_gen.json:15).
-            own.dmg.dmg_mult_.withTag({ damageType2: null }),
+            buildupApMult,
+            own.dmg.dmg_mult_,
             anomalyEffectMult,
             defMult(
               own.final.defIgn_.withTag({ src: 'Aria', damageType2: null })
@@ -115,6 +113,8 @@ export function ariaAbloomTeamData(
         // Leave out CRIT bonuses for other Abloom. Keep Aria's hit name,
         // Anomaly and attribute.
         own.dmg.anomaly_crit_mult_.withTag({ damageType2: null }),
+        // Aria's own, as the attacker: a teammate's Frostfall Sickle raises
+        // only the Abloom its wearer deals.
         own.dmg.buff_mult_,
         own.dmg.res_mult_,
         own.dmg.dmg_taken_mult_,

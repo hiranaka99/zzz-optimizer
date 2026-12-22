@@ -14,6 +14,21 @@ export const conditionals = {
     type: 'list',
     list: ['fire', 'ice', 'electric', 'physical', 'ether'],
   },
+  enemyAnomaly: {
+    sheet: 'anomaly',
+    name: 'enemyAnomaly',
+    type: 'list',
+    list: [
+      'fire',
+      'electric',
+      'ether',
+      'physical',
+      'ice',
+      'frost',
+      'wind',
+      'genesisFlare',
+    ],
+  },
   frostbite: { sheet: 'anomaly', name: 'frostbite', type: 'bool' },
   vortexWindsweptFirst: {
     sheet: 'anomaly',

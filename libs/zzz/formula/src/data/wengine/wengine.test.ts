@@ -259,7 +259,7 @@ describe('Disc sheets test', () => {
         return {
           common_dmg_: member.compute(final.common_dmg_).val,
           crit_: member.compute(final.crit_).val,
-          wind_resIgn_: member.compute(final.resIgn_.wind).val,
+          wind_resIgn_: member.compute(final.direct_resIgn_.wind).val,
           dazeInc_: member.compute(final.dazeInc_).val,
         }
       }

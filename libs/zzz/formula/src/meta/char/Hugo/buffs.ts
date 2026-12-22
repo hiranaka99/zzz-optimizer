@@ -183,7 +183,7 @@ export const buffs = {
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'resIgn_',
+      q: 'direct_resIgn_',
       sheet: 'Hugo',
       attribute: 'ice',
       name: 'm4_ice_resIgn_',

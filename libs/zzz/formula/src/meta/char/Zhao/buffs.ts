@@ -86,7 +86,7 @@ export const buffs = {
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'resIgn_',
+      q: 'direct_resIgn_',
       sheet: 'Zhao',
       name: 'm1_resIgn_',
     },

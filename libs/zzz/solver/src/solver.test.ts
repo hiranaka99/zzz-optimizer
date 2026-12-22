@@ -48,6 +48,7 @@ import * as Anby from '@genshin-optimizer/zzz/formula/meta/char/Anby'
 import * as Aria from '@genshin-optimizer/zzz/formula/meta/char/Aria'
 import * as Billy from '@genshin-optimizer/zzz/formula/meta/char/Billy'
 import * as Evelyn from '@genshin-optimizer/zzz/formula/meta/char/Evelyn'
+import * as Kafka from '@genshin-optimizer/zzz/formula/meta/char/Kafka'
 import * as Norma from '@genshin-optimizer/zzz/formula/meta/char/Norma'
 import * as Remielle from '@genshin-optimizer/zzz/formula/meta/char/Remielle'
 import * as Velina from '@genshin-optimizer/zzz/formula/meta/char/Velina'
@@ -1920,6 +1921,156 @@ test('Optimize scores Yuzuha’s Mastery once on both Vortex listings during Tan
     }
   }
 })
+
+// Use the contributor and trigger from 3.4 Run B with synthetic 50% coverage.
+// https://github.com/hiranaka99/zzz-optimizer/issues/272#issuecomment-7891334213
+test('Optimize scores a Joyau Dore candidate like the listed Sweeping Abloom at 50% coverage', async () => {
+  const members = ['Velina', 'Roxy'] as const
+  const joyau = { ...engine, key: 'JoyauDore', id: 'joyau' } as const
+  await loadFormulaSheets(members, [engine.key, joyau.key])
+  const discs = allDiscSlotKeys.map((slot) =>
+    disc(slot, slot <= '4' ? 'AstralVoice' : 'SwingJazz')
+  )
+  const view = (weapon: ICachedWengine) =>
+    zzzCalculatorWithEntries([
+      ...teamData(members),
+      ...members.flatMap((key) =>
+        withMember(key, ...charTagMapNodeEntries(initialCharacterData(key)))
+      ),
+      ...withMember(
+        'Velina',
+        ...wengineTagMapNodeEntries(weapon),
+        ...discsToTagMapNodeEntries(discs)
+      ),
+      ...withPreset(
+        'preset0',
+        own.common.critMode.add('avg'),
+        conditionalEntries('anomaly', 'Roxy', null)('windswept', 1),
+        conditionalEntries('Velina', 'Velina', null)('windAbloom', 2),
+        conditionalEntries(
+          'Velina',
+          'Velina',
+          null
+        )('windContributor', Number(allStats.char.Roxy.id)),
+        conditionalEntries('JoyauDore', 'Velina', null)('windExSpecialUsed', 2),
+        conditionalEntries('JoyauDore', 'Roxy', null)('buildupMissed', 0.5)
+      ),
+      enemy.common.def.add(953),
+      enemy.common.unstun_.add(1),
+    ])
+  const tag = Velina.formulas.windAbloomDmg.tag
+  const cfg = createOptimizeConfig({
+    characterKey: 'Velina',
+    calc: view(engine),
+    frames: [{ tag, multiplier: 1 }],
+    allowRainbow: false,
+    setFilter2: [],
+    setFilter4: [],
+    statFilters: [],
+    wengines: [engine, joyau],
+    discsBySlot: objKeyMap(allDiscSlotKeys, (slot) =>
+      discs.filter((d) => d.slotKey === slot)
+    ),
+    numWorkers: 1,
+    numOfBuilds: 1,
+    setProgress: () => {},
+  })
+  const [best] = await new Solver(cfg!).results
+  expect(best.ids).toEqual([joyau.id, ...discs.map((d) => d.id)])
+  const sheet = view(joyau).withTag({
+    src: 'Velina',
+    dst: 'Velina',
+    preset: 'preset0',
+  })
+  const target = sheet
+    .listFormulas(own.listing.formulas)
+    .find((r) => r.tag.name === tag.name)!
+  expect(best.value).toBeGreaterThan(0)
+  expect(best.value).toBeCloseTo(sheet.compute(target).val, 8)
+})
+
+// Choices: 0 is unset (Electric), 6 Frost, 8 Genesis Flare
+test.each([0, 6, 8])(
+  'Kafka’s Disorder hits score as on the sheet for Anomaly %i on the enemy',
+  async (enemyAnomaly) => {
+    const members = ['Kafka', 'Burnice'] as const
+    await loadFormulaSheets(members, [engine.key])
+    const discsBySlot = objKeyMap(allDiscSlotKeys, (slot) => [
+      disc(slot, slot === '5' || slot === '6' ? 'SwingJazz' : 'FreedomBlues'),
+    ])
+    const calc = zzzCalculatorWithEntries([
+      ...teamData(members),
+      ...members.flatMap((member) =>
+        withMember(
+          member,
+          ...charTagMapNodeEntries({
+            ...initialCharacterData(member),
+            level: 60,
+            promotion: 5,
+            mindscape: member === 'Kafka' ? 6 : 0,
+          })
+        )
+      ),
+      ...withMember(
+        'Kafka',
+        ...wengineTagMapNodeEntries(engine),
+        ...discsToTagMapNodeEntries(
+          allDiscSlotKeys.map((slot) => discsBySlot[slot][0])
+        )
+      ),
+      ...withPreset(
+        'preset0',
+        // Set by the teammate, for the whole squad
+        conditionalEntries(
+          'anomaly',
+          'Burnice',
+          null
+        )('enemyAnomaly', enemyAnomaly),
+        conditionalEntries('anomaly', 'Kafka', null)('anomTimePassed', 3),
+        own.common.critMode.add('avg')
+      ),
+      enemy.common.def.add(953),
+      enemy.common.res_.electric.add(0.4),
+      enemy.common.res_.ice.add(0.2),
+      enemy.common.res_.fire.add(-0.2),
+      enemy.common.unstun_.add(1),
+    ])
+    const sheet = calc.withTag({
+      src: 'Kafka',
+      dst: 'Kafka',
+      preset: 'preset0',
+    })
+    for (const { tag } of [
+      Kafka.formulas.core_lightningSurge_dmg,
+      Kafka.formulas.basic_lightningSurge_dmg,
+      Kafka.formulas.exSpecial_lightningSurge_dmg,
+      Kafka.formulas.m4_lightningSurge_dmg,
+      Kafka.formulas.basic_polarityDisorder_dmg,
+      Kafka.formulas.ult_polarityDisorder_dmg,
+    ]) {
+      const cfg = createOptimizeConfig({
+        characterKey: 'Kafka',
+        calc,
+        frames: [{ tag, multiplier: 1 }],
+        allowRainbow: false,
+        setFilter2: [],
+        setFilter4: [],
+        statFilters: [],
+        wengines: [engine],
+        discsBySlot,
+        numWorkers: 1,
+        numOfBuilds: 1,
+        setProgress: () => {},
+      })
+      const [result] = await new Solver(cfg!).results
+      const target = sheet
+        .listFormulas(own.listing.formulas)
+        .find((r) => r.tag.name === tag.name)!
+      expect(result.value, tag.name).toBeGreaterThan(0)
+      expect(result.value, tag.name).toBeCloseTo(sheet.compute(target).val, 6)
+    }
+  }
+)
 
 // Windswept and Roxy's Additional Ability raise direct Wind DMG only (#295):
 // HakushinData noun.json 3000011 and character/1621.json.

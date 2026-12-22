@@ -9,6 +9,7 @@ import {
   loadFormulaSheets,
   own,
   ownBuff,
+  type TagMapNodeEntries,
   teamData,
   toTag,
   wengineTagMapNodeEntries,
@@ -36,6 +37,9 @@ function squad({
   tint = 0,
   mastery = 0,
   joyauDoreStacks = undefined as number | undefined,
+  def = 953,
+  windRes = 0.3,
+  extra = [] as TagMapNodeEntries,
 } = {}) {
   const members: CharacterKey[] = ['Velina', ...mates]
   const select = conditionalEntries('Velina', 'Velina', null)
@@ -69,9 +73,10 @@ function squad({
       )
     ),
     own.common.critMode.add('avg'),
-    enemy.common.def.add(953),
+    enemy.common.def.add(def),
     enemy.common.unstun_.add(1),
-    enemy.common.res_.wind.add(0.3),
+    enemy.common.res_.wind.add(windRes),
+    ...extra,
     ...windswept.map((src) =>
       conditionalEntries('anomaly', src, null)('windswept', 1)
     ),
@@ -100,7 +105,7 @@ function squad({
     const view = calc.withTag({ src: key, dst: key })
     const target = view
       .listFormulas(own.listing.formulas)
-      .find(({ tag }) => tag.name === name)
+      .find(({ tag }) => (tag.name ?? tag.q) === name)
     return target && view.compute(target).val
   }
   return {
@@ -293,17 +298,33 @@ it('resolves the selected Wind buildup independently of who set Windswept', () =
 // #272 Run B, CNPRODWin3.4.0_R21395382: Roxy alone built and triggered a
 // 33,325 Windswept. Velina's Sweeping Cyclone then dealt 8,430 Abloom with
 // Tea Party (+10%) and two W1 Joyau Dore stacks (+7% each), but without her
-// own DMG bonuses. The capture fixes the ratio, not either absolute hit.
+// own DMG bonuses. The second stack came after Roxy's buildup.
 // https://github.com/hiranaka99/zzz-optimizer/issues/272#issuecomment-7891334213
-it('applies only Velina’s Abloom modifiers to Roxy’s captured Windswept', () => {
+it('matches Run B with Roxy’s 63 buildup AP and Velina’s two-stack Abloom bonus', () => {
+  const atk = squad({ mates: ['Roxy'] }).damage('atk', 'Roxy')!
   const run = squad({
     mates: ['Roxy'],
     windswept: ['Roxy'],
     event: 2,
     contributor: 'Roxy',
     joyauDoreStacks: 2,
+    def: 952.8,
+    windRes: 0,
+    extra: [
+      ...withMember(
+        'Roxy',
+        ownBuff.initial.atk.add(2697 - atk),
+        ownBuff.initial.pen_.add(0.24)
+      ),
+      enemy.common.stun_.add(1.5),
+      conditionalEntries('enemy', 'Roxy', null)('isStunned', 1),
+      conditionalEntries('JoyauDore', 'Roxy', null)('buildupMissed', 1),
+    ],
   })
   const windswept = run.damage('anomalyDmgInst', 'Roxy')!
+  expect(run.damage('anomProf', 'Roxy')).toBe(123)
+  expect(Math.round(windswept)).toBe(33_325)
+  expect(Math.round(run.abloom!)).toBe(8_430)
   expect(run.abloom! / windswept).toBeCloseTo(
     (2.55 / 12.5) * (1 + 0.1 + 2 * 0.07),
     8
