@@ -45,18 +45,6 @@ export const buffs = {
       name: 'm2_common_dmg_',
     },
   },
-  m2_dodgeCounter_dmg_: {
-    sheet: 'Soldier11',
-    name: 'm2_dodgeCounter_dmg_',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'dmg_',
-      sheet: 'Soldier11',
-      damageType1: 'dodgeCounter',
-      name: 'm2_dodgeCounter_dmg_',
-    },
-  },
   m4_dmg_red_: {
     sheet: 'Soldier11',
     name: 'm4_dmg_red_',

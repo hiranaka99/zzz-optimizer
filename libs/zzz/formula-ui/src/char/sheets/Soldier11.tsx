@@ -10,6 +10,7 @@ const cond = Soldier11.conditionals
 const buff = Soldier11.buffs
 
 const sheet = createBaseSheet(key, dm, {
+  enhancedOnlyAbilities: ['BasicAttackFireAssault'],
   core: [
     {
       type: 'fields',
@@ -30,6 +31,7 @@ const sheet = createBaseSheet(key, dm, {
       ],
     },
   ],
+  hidePotentialUntilAwakened: true,
   potential: [
     {
       type: 'fields',
@@ -47,7 +49,6 @@ const sheet = createBaseSheet(key, dm, {
             title: ch('m2_common_dmg_'),
             fieldRef: buff.m2_common_dmg_.tag,
           },
-          fieldForBuff(buff.m2_dodgeCounter_dmg_),
         ],
       },
     },

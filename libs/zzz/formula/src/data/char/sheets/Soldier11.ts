@@ -6,6 +6,7 @@ import { isStunned } from '../../common/enemy'
 import {
   allBoolConditionals,
   allNumConditionals,
+  namedEntries,
   own,
   ownBuff,
   percent,
@@ -15,6 +16,7 @@ import {
 } from '../../util'
 import {
   dmgDazeAndAnomOverride,
+  enhancedAttackGate,
   entriesForChar,
   getBaseTag,
   registerAllDmgDazeAndAnom,
@@ -42,12 +44,32 @@ const ability_check = (a: number | NumNode) =>
 const core_common_dmg_ = ownBuff.combat.common_dmg_.add(
   percent(subscript(char.core, dm.core.common_dmg_))
 )
-const m2_common_dmg_ = ownBuff.combat.common_dmg_.add(
-  cmpGE(char.mindscape, 2, prod(m2_stacks, percent(dm.m2.common_dmg_)))
+// Fire Suppression only grants the stacks. They raise every hit tagged Basic
+// Attack, Dash Attack or Dodge Counter:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/LonginusAbility/Longinus_Talent_02.json#L124-L170
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1041.json#L1891
+const m2_dmg_ = cmpGE(
+  char.mindscape,
+  2,
+  prod(m2_stacks, percent(dm.m2.common_dmg_))
 )
 const m6_fire_resIgn_ = ownBuff.combat.resIgn_.fire.add(
   cmpGE(char.mindscape, 6, charge_consumed.ifOn(dm.m6.fire_resIgn_))
 )
+// The Core Passive lists the hits it covers, among them both versions of the 5th
+// hit (`Enhance_05` and `Enhance_05_Lv3`) and its additional DMG (`Extra_01`). It
+// leaves out two events of a bullet, but the dump doesn't show what fires it:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/LonginusAbility/Longinus_UniqueSkill.json#L25-L72
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Longinus_Normal_Attack_05_Bullet_02.json#L59-L66
+// Mindscape 6 covers Basic and Dash Attack hits once Fire Suppression consumes a
+// Charge:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/LonginusAbility/Longinus_Talent_04.json#L182-L234
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/LonginusAbility/Longinus_Talent_04.json#L271-L314
+// The dump applies it to the last strikes of the 5th hit and to its additional DMG
+// without a Charge check. The text asks for Charge, so those rows do too:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/LonginusAbility/Longinus_Talent_04.json#L108-L130
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1041.json#L1915
+const fireSuppressionBuffs = [core_common_dmg_, m6_fire_resIgn_]
 
 const sheet = register(
   key,
@@ -106,80 +128,51 @@ const sheet = register(
       undefined
     ),
     // Per-hit buffs
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackFireSuppression',
-      0,
-      {
-        ...baseTag,
-        damageType1: 'basic',
-      },
-      'atk',
-      undefined,
-      core_common_dmg_,
-      m2_common_dmg_,
-      m6_fire_resIgn_
+    ...([0, 1, 2, 3] as const).map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackFireSuppression',
+        hit,
+        { ...baseTag, damageType1: 'basic' },
+        'atk',
+        undefined,
+        ...fireSuppressionBuffs
+      )
     ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackFireSuppression',
-      1,
-      {
-        ...baseTag,
-        damageType1: 'basic',
-      },
-      'atk',
-      undefined,
-      core_common_dmg_,
-      m2_common_dmg_,
-      m6_fire_resIgn_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackFireSuppression',
-      2,
-      {
-        ...baseTag,
-        damageType1: 'basic',
-      },
-      'atk',
-      undefined,
-      core_common_dmg_,
-      m2_common_dmg_,
-      m6_fire_resIgn_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackFireSuppression',
-      3,
-      {
-        ...baseTag,
-        damageType1: 'basic',
-      },
-      'atk',
-      undefined,
-      core_common_dmg_,
-      m2_common_dmg_,
-      m6_fire_resIgn_
+    // Potential Lv. 1 adds the 5th-hit rows and Fire Assault:
+    // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1041.json#L600-L677
+    // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1041.json#L838-L891
+    ...([4, 5, 6] as const).map((hit) =>
+      dmgDazeAndAnomOverride(
+        dm,
+        'basic',
+        'BasicAttackFireSuppression',
+        hit,
+        { ...baseTag, damageType1: 'basic' },
+        'atk',
+        ...enhancedAttackGate(),
+        ...fireSuppressionBuffs
+      )
     ),
     dmgDazeAndAnomOverride(
       dm,
       'dodge',
       'DashAttackFireSuppression',
       0,
-      {
-        ...baseTag,
-        damageType1: 'dash',
-      },
+      { ...baseTag, damageType1: 'dash' },
       'atk',
       undefined,
-      core_common_dmg_,
-      m2_common_dmg_,
-      m6_fire_resIgn_
+      ...fireSuppressionBuffs
+    ),
+    dmgDazeAndAnomOverride(
+      dm,
+      'basic',
+      'BasicAttackFireAssault',
+      0,
+      { ...baseTag, damageType1: 'basic' },
+      'atk',
+      ...enhancedAttackGate()
     )
   ),
 
@@ -208,12 +201,18 @@ const sheet = register(
       ability_check(percent(subscript(char.potential, dm.potential.crit_dmg_)))
     )
   ),
-  registerBuff('m2_common_dmg_', m2_common_dmg_, undefined, undefined, false),
+  // Listed once, and applied per damage type
   registerBuff(
-    'm2_dodgeCounter_dmg_',
-    ownBuff.combat.dmg_.addWithDmgType(
-      'dodgeCounter',
-      cmpGE(char.mindscape, 2, prod(m2_stacks, percent(dm.m2.common_dmg_)))
+    'm2_common_dmg_',
+    ownBuff.combat.common_dmg_.add(m2_dmg_),
+    undefined,
+    undefined,
+    false
+  ),
+  ...namedEntries(
+    'm2_common_dmg_',
+    ...(['basic', 'dash', 'dodgeCounter'] as const).map((type) =>
+      ownBuff.combat.dmg_.addWithDmgType(type, m2_dmg_)
     )
   ),
   registerBuff(
