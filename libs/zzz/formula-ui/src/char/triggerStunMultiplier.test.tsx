@@ -149,7 +149,7 @@ it('adds the debuff to the 100% in the disc and W-Engine previews', () => {
   const damage = (condValue: number) => {
     const character = {
       ...initialCharacterData(key),
-      promotion: 5,
+      promotion: 5 as const,
       core: 6,
       mindscape: 1,
     }
