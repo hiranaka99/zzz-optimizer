@@ -30,6 +30,7 @@ export const buffs = {
       qt: 'combat',
       q: 'crit_dmg_',
       sheet: 'Dialyn',
+      damageType1: 'exSpecial',
       name: 'ability_exSpecial_crit_dmg_',
     },
   },

@@ -125,6 +125,8 @@ const sheet = register(
   ),
 
   // Buffs
+  // Reads initial CRIT Rate (`property(Crit)`, not `Crit_Battle`), unrounded:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Azural_UniqueSkill.json#L247
   registerBuff(
     'core_impact',
     ownBuff.combat.impact.add(
@@ -133,7 +135,7 @@ const sheet = register(
         prod(
           max(
             0,
-            sum(own.final.crit_, prod(-1, percent(dm.core.crit_threshold)))
+            sum(own.initial.crit_, prod(-1, percent(dm.core.crit_threshold)))
           ),
           subscript(char.core, dm.core.impact),
           constant(100)
@@ -149,7 +151,8 @@ const sheet = register(
   ),
   registerBuff(
     'ability_exSpecial_crit_dmg_',
-    ownBuff.combat.crit_dmg_.add(
+    ownBuff.combat.crit_dmg_.addWithDmgType(
+      'exSpecial',
       ability_check(percent(dm.ability.exSpecial_crit_dmg_))
     )
   ),
