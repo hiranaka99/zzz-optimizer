@@ -9,12 +9,12 @@ import {
   randomDevDisc,
 } from '@genshin-optimizer/zzz/db/devData'
 import { zzzCalculatorWithValues } from '@genshin-optimizer/zzz/formula'
-import { rainbowFilter } from './src/filters'
 import {
   type CreateSolverConfigArgs,
   createOptimizeConfig,
   createSolverConfig,
-} from './src/index'
+} from './src/config'
+import { rainbowFilter } from './src/filters'
 
 // Measure synchronous setup only. No worker startup, cloning or computation.
 globalThis.Worker = class {

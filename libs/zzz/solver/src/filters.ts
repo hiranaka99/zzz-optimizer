@@ -1,7 +1,7 @@
 import type { CandidateGroup } from '@genshin-optimizer/game-opt/solver'
 import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
 import { allDiscSetKeys, allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
-import type { CreateSolverConfigArgs } from '.'
+import type { CreateSolverConfigArgs } from './config'
 
 export function rainbowFilter({
   setFilter2,

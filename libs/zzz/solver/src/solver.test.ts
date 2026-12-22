@@ -64,20 +64,20 @@ import * as ThornedRose from '@genshin-optimizer/zzz/formula/meta/disc/ThornedRo
 import { allStats } from '@genshin-optimizer/zzz/stats'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
-import { rainbowFilter } from './filters'
 import {
   type CreateSolverConfigArgs,
   createOptimizeConfig,
   createOptimizeRequest,
   createSolverConfig,
-  getEligibleEquipment,
-  OptimizeRunner,
-} from './index'
+} from './config'
+import { getEligibleEquipment } from './eligibility'
+import { rainbowFilter } from './filters'
 import {
   candidateConfig,
   configFromRequest,
   type OptimizeRequest,
 } from './request'
+import { OptimizeRunner } from './runner.mjs'
 
 beforeEach(() => {
   vi.stubGlobal('Worker', SolverWorker)

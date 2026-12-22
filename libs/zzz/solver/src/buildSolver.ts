@@ -1,0 +1,136 @@
+import { toPercent } from '@genshin-optimizer/common/util'
+import type { Progress } from '@genshin-optimizer/game-opt/solver'
+import { type StatFilter, StatFilterTagToTag } from '@genshin-optimizer/zzz/db'
+import { calculatorForWengines, type Tag } from '@genshin-optimizer/zzz/formula'
+import { type CreateSolverConfigArgs, createOptimizeRequest } from './config'
+import { decodeBuild, type SolvedBuild } from './request'
+import { OptimizeRunner } from './runner.mjs'
+import { limitMinimum, limitSign } from './tolerance'
+
+export type BuildSolverArgs = Pick<
+  CreateSolverConfigArgs,
+  | 'characterKey'
+  | 'calc'
+  | 'setFilter2'
+  | 'setFilter4'
+  | 'wengines'
+  | 'discsBySlot'
+  | 'numWorkers'
+  | 'numOfBuilds'
+> & {
+  target: Tag
+  /** Every saved limit. Those switched off are ignored. */
+  statFilters: StatFilter[]
+  allowRainbow: boolean
+}
+
+export type LimitCheck = {
+  /** Position in the given stat filters. */
+  index: number
+  filter: StatFilter
+  /** Best value any build reaches with the other filters, but no other limit. */
+  reachable: number
+  blocks: boolean
+}
+
+/**
+ * Finds builds in a worker. It does one thing at a time: a new call cancels an
+ * unfinished one. The promise of a cancelled call rejects straight away.
+ */
+export type BuildSolver = {
+  /** The best builds, best first. Of equal builds, the earliest gear wins. */
+  findBuilds(
+    args: BuildSolverArgs,
+    onProgress: (progress: Progress) => void
+  ): Promise<SolvedBuild[]>
+  /**
+   * Finds out which stat limits rule out every build, by optimizing for each
+   * limited stat alone. Gives nothing if the set rules already allow no build.
+   */
+  checkLimits(
+    args: Omit<BuildSolverArgs, 'target' | 'numOfBuilds'>
+  ): Promise<LimitCheck[] | undefined>
+  /** Ends the call in progress, if any, and frees the workers. */
+  cancel(): void
+}
+
+export function createBuildSolver(): BuildSolver {
+  const runner = new OptimizeRunner()
+  let current: AbortController | undefined
+
+  function cancel() {
+    current?.abort()
+    current = undefined
+    runner.terminate()
+  }
+
+  async function start<T>(work: (signal: AbortSignal) => Promise<T>) {
+    // Keep idle workers, which the next call can reuse.
+    if (current) cancel()
+    const own = new AbortController()
+    current = own
+    const { signal } = own
+    try {
+      // Loading sheets can't be interrupted, so don't wait for it to end.
+      return await Promise.race([
+        work(signal),
+        new Promise<never>((_resolve, reject) => {
+          signal.addEventListener('abort', () => reject(signal.reason))
+        }),
+      ])
+    } finally {
+      if (current === own) current = undefined
+    }
+  }
+
+  async function loadSheets<
+    T extends Pick<BuildSolverArgs, 'calc' | 'wengines'>,
+  >(args: T, signal: AbortSignal): Promise<T> {
+    const keys = new Set(args.wengines.map(({ key }) => key))
+    const calc = await calculatorForWengines(args.calc, [...keys])
+    signal.throwIfAborted()
+    return { ...args, calc }
+  }
+
+  return {
+    cancel,
+    findBuilds: (args, onProgress) =>
+      start(async (signal) => {
+        const { target, statFilters, ...rest } = await loadSheets(args, signal)
+        const request = createOptimizeRequest({
+          ...rest,
+          frames: [{ tag: target, multiplier: 1 }],
+          statFilters: statFilters.filter(({ disabled }) => !disabled),
+        })
+        return (await runner.run(request, onProgress)).map(decodeBuild)
+      }),
+    checkLimits: (args) =>
+      start(async (signal) => {
+        const loaded = await loadSheets(args, signal)
+        const checks: LimitCheck[] = []
+        for (const [index, filter] of args.statFilters.entries()) {
+          if (filter.disabled) continue
+          const { tag } = filter
+          const sign = limitSign(filter)
+          const [best] = await runner.run(
+            createOptimizeRequest({
+              ...loaded,
+              frames: [{ tag: StatFilterTagToTag(tag), multiplier: sign }],
+              statFilters: [],
+              numOfBuilds: 1,
+            }),
+            () => {}
+          )
+          signal.throwIfAborted()
+          if (!best) return
+          checks.push({
+            index,
+            filter,
+            reachable: toPercent(best.value * sign, tag.q),
+            blocks: best.value < limitMinimum(filter),
+          })
+        }
+        return checks
+      }),
+  }
+}
