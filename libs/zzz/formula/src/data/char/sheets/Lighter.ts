@@ -46,13 +46,11 @@ const ability_ice_fire_dmg_check = cmpGE(
     team.common.count.withFaction('SonsOfCalydon')
   ),
   2,
-  min(
-    prod(
-      percent(dm.ability.max_ice_fire_dmg_),
-      cmpGE(char.mindscape, 2, percent(dm.m2.ability_buff_inc_), percent(1))
-    ),
-    prod(
-      elation,
+  prod(
+    elation,
+    // The cap applies to each stack, not to the total
+    min(
+      percent(dm.ability.max_ice_fire_dmg_ / dm.ability.stacks),
       sum(
         percent(dm.ability.ice_fire_dmg_),
         prod(
@@ -60,9 +58,10 @@ const ability_ice_fire_dmg_check = cmpGE(
           percent(1 / dm.ability.impact_step),
           percent(dm.ability.extra_ice_fire_dmg_)
         )
-      ),
-      cmpGE(char.mindscape, 2, percent(dm.m2.ability_buff_inc_), percent(1))
-    )
+      )
+    ),
+    // Mindscape 2 scales both the value and the cap of each stack
+    cmpGE(char.mindscape, 2, percent(dm.m2.ability_buff_inc_), percent(1))
   )
 )
 const m1_finishing_move_dmg_ = ownBuff.combat.common_dmg_.add(
@@ -156,7 +155,14 @@ const sheet = register(
   registerBuff(
     'core_impact_',
     ownBuff.combat.impact_.add(
-      prod(morale_consumed, percent(subscript(char.core, dm.core.impact_)))
+      min(
+        prod(
+          morale_consumed,
+          percent(1 / dm.core.morale_consumed),
+          percent(subscript(char.core, dm.core.impact_))
+        ),
+        percent(subscript(char.core, dm.core.max_impact_))
+      )
     )
   ),
   registerBuff(
