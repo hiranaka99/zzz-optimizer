@@ -192,9 +192,16 @@ const polarityDisorder_available = cmpGE(char.mindscape, 2, 1, ability_check(1))
 /**
  * Every trigger deals the same share, so this is one hit. That includes Aria's
  * Perfect Pitch, which consumes Nangong Yu's Dance Prowess.
+ * https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1511.json#L1483
  *
- * Not confirmed in game: whose stats the original Disorder uses when a teammate
- * built the Anomaly. Nangong Yu's are used, see `enemyDisorderDmg`.
+ * Not confirmed in game:
+ * 1. Whose stats the original Disorder uses when a teammate built the Anomaly.
+ *    Nangong Yu's are used, see `enemyDisorderDmg`.
+ * 2. Whether Mindscape 2's Chain Attack trigger deals 25% on Wind. The text has
+ *    no exception, so it is assumed to. In the game data, the step that sets
+ *    that trigger's ratio leaves out Wind, though its other steps and the
+ *    Additional Ability include it.
+ *    https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/NangongYu_Talent_02.json#L218-L259
  */
 const polarityDisorder = enemyDisorderDmg(
   'polarityDisorder_dmg',

@@ -2068,11 +2068,34 @@ test('Optimize scores a Joyau Dore candidate like the listed Sweeping Abloom at 
   expect(best.value).toBeCloseTo(sheet.compute(target).val, 8)
 })
 
+const enemyDisorderHits = [
+  {
+    key: 'Kafka',
+    mindscape: 6,
+    formulas: [
+      Kafka.formulas.core_lightningSurge_dmg,
+      Kafka.formulas.basic_lightningSurge_dmg,
+      Kafka.formulas.exSpecial_lightningSurge_dmg,
+      Kafka.formulas.m4_lightningSurge_dmg,
+      Kafka.formulas.basic_polarityDisorder_dmg,
+      Kafka.formulas.ult_polarityDisorder_dmg,
+    ],
+  },
+  {
+    key: 'NangongYu',
+    mindscape: 0,
+    formulas: [NangongYu.formulas.polarityDisorder_dmg],
+  },
+] as const
 // Choices: 0 is unset (Electric), 6 Frost, 8 Genesis Flare
-test.each([0, 6, 8])(
-  'Kafka’s Disorder hits score as on the sheet for Anomaly %i on the enemy',
-  async (enemyAnomaly) => {
-    const members = ['Kafka', 'Burnice'] as const
+test.each(
+  enemyDisorderHits.flatMap((agent) =>
+    [0, 6, 8].map((enemyAnomaly) => ({ ...agent, enemyAnomaly }))
+  )
+)(
+  '$key’s Disorder hits score as on the sheet for Anomaly $enemyAnomaly on the enemy',
+  async ({ key, mindscape, formulas, enemyAnomaly }) => {
+    const members = [key, 'Burnice'] as const
     await loadFormulaSheets(members, [engine.key])
     const discsBySlot = objKeyMap(allDiscSlotKeys, (slot) => [
       disc(slot, slot === '5' || slot === '6' ? 'SwingJazz' : 'FreedomBlues'),
@@ -2086,12 +2109,12 @@ test.each([0, 6, 8])(
             ...initialCharacterData(member),
             level: 60,
             promotion: 5,
-            mindscape: member === 'Kafka' ? 6 : 0,
+            mindscape: member === key ? mindscape : 0,
           })
         )
       ),
       ...withMember(
-        'Kafka',
+        key,
         ...wengineTagMapNodeEntries(engine),
         ...discsToTagMapNodeEntries(
           allDiscSlotKeys.map((slot) => discsBySlot[slot][0])
@@ -2105,7 +2128,7 @@ test.each([0, 6, 8])(
           'Burnice',
           null
         )('enemyAnomaly', enemyAnomaly),
-        conditionalEntries('anomaly', 'Kafka', null)('anomTimePassed', 3),
+        conditionalEntries('anomaly', key, null)('anomTimePassed', 3),
         own.common.critMode.add('avg')
       ),
       enemy.common.def.add(953),
@@ -2115,20 +2138,13 @@ test.each([0, 6, 8])(
       enemy.common.unstun_.add(1),
     ])
     const sheet = calc.withTag({
-      src: 'Kafka',
-      dst: 'Kafka',
+      src: key,
+      dst: key,
       preset: 'preset0',
     })
-    for (const { tag } of [
-      Kafka.formulas.core_lightningSurge_dmg,
-      Kafka.formulas.basic_lightningSurge_dmg,
-      Kafka.formulas.exSpecial_lightningSurge_dmg,
-      Kafka.formulas.m4_lightningSurge_dmg,
-      Kafka.formulas.basic_polarityDisorder_dmg,
-      Kafka.formulas.ult_polarityDisorder_dmg,
-    ]) {
+    for (const { tag } of formulas) {
       const cfg = createOptimizeConfig({
-        characterKey: 'Kafka',
+        characterKey: key,
         calc,
         frames: [{ tag, multiplier: 1 }],
         allowRainbow: false,
@@ -2148,79 +2164,6 @@ test.each([0, 6, 8])(
       expect(result.value, tag.name).toBeGreaterThan(0)
       expect(result.value, tag.name).toBeCloseTo(sheet.compute(target).val, 6)
     }
-  }
-)
-
-// Choices: 6 Frost, 8 Genesis Flare
-test.each([6, 8])(
-  'Nangong Yu’s Polarity Disorder scores as on the sheet for Anomaly %i on the enemy',
-  async (enemyAnomaly) => {
-    const members = ['NangongYu', 'Burnice'] as const
-    await loadFormulaSheets(members, [engine.key])
-    const discsBySlot = objKeyMap(allDiscSlotKeys, (slot) => [
-      disc(slot, slot === '5' || slot === '6' ? 'SwingJazz' : 'FreedomBlues'),
-    ])
-    const calc = zzzCalculatorWithEntries([
-      ...teamData(members),
-      ...members.flatMap((member) =>
-        withMember(
-          member,
-          ...charTagMapNodeEntries({
-            ...initialCharacterData(member),
-            level: 60,
-            promotion: 5,
-          })
-        )
-      ),
-      ...withMember(
-        'NangongYu',
-        ...wengineTagMapNodeEntries(engine),
-        ...discsToTagMapNodeEntries(
-          allDiscSlotKeys.map((slot) => discsBySlot[slot][0])
-        )
-      ),
-      ...withPreset(
-        'preset0',
-        conditionalEntries(
-          'anomaly',
-          'NangongYu',
-          null
-        )('enemyAnomaly', enemyAnomaly),
-        conditionalEntries('anomaly', 'NangongYu', null)('anomTimePassed', 3),
-        own.common.critMode.add('avg')
-      ),
-      enemy.common.def.add(953),
-      enemy.common.res_.electric.add(0.4),
-      enemy.common.res_.ice.add(0.2),
-      enemy.common.res_.fire.add(-0.2),
-      enemy.common.unstun_.add(1),
-    ])
-    const { tag } = NangongYu.formulas.polarityDisorder_dmg
-    const cfg = createOptimizeConfig({
-      characterKey: 'NangongYu',
-      calc,
-      frames: [{ tag, multiplier: 1 }],
-      allowRainbow: false,
-      setFilter2: [],
-      setFilter4: [],
-      statFilters: [],
-      wengines: [engine],
-      discsBySlot,
-      numWorkers: 1,
-      numOfBuilds: 1,
-      setProgress: () => {},
-    })
-    const [result] = await new Solver(cfg!).results
-    const sheet = calc.withTag({
-      src: 'NangongYu',
-      dst: 'NangongYu',
-      preset: 'preset0',
-    })
-    const target = sheet
-      .listFormulas(own.listing.formulas)
-      .find((r) => r.tag.name === tag.name)!
-    expect(result.value).toBeGreaterThan(0)
-    expect(result.value).toBeCloseTo(sheet.compute(target).val, 6)
   }
 )
 

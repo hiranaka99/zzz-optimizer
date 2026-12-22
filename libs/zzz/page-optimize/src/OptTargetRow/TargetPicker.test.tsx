@@ -305,3 +305,49 @@ it.each([
   },
   20000
 )
+
+// #419. Lv1, Core 0, no gear, 0 DEF. Piper is Anomaly, so the Additional Ability
+// is active. 25% of Electric's 1,700% Disorder, see testEnemyAnomaly.ts in
+// zzz-formula
+it('picks Nangong Yu’s Polarity Disorder and keeps it after a reload', async () => {
+  const key = 'NangongYu'
+  const storage = new SandboxStorage()
+  const database = new ZzzDatabase(1, storage)
+  const { chars, teams } = database
+  for (const member of [key, 'Piper'] as const) {
+    chars.getOrCreate(member)
+    chars.set(member, { level: 1, promotion: 0, core: 0 })
+  }
+  teams.getOrCreate(key)
+  teams.set(key, { enemyDef: 0 })
+  teams.setTeammate(key, 'Piper', 0)
+  teams.setFrame0(key, { critMode: 'nonCrit' })
+
+  const view = open(database, key)
+  fireEvent.click(
+    await screen.findByRole(
+      'button',
+      { name: /Select an optimization target/ },
+      { timeout: 10000 }
+    )
+  )
+  await screen.findByRole('combobox', { expanded: true }, { timeout: 10000 })
+  fireEvent.click(screen.getByRole('option', { name: /Polarity Disorder/ }))
+
+  const score = () => Number(screen.getByRole('status').textContent)
+  const picked = score()
+  expect(picked).toBeCloseTo(107 * 17 * 0.25 * 1.53)
+  view.unmount()
+
+  const saved = new ZzzDatabase(1, storage)
+  expect(saved.teams.get(key)?.frames[0].ref).toEqual({
+    sheet: key,
+    name: 'polarityDisorder_dmg',
+    dim: 'anomalyDmg',
+  })
+  open(saved, key)
+  expect(
+    screen.getByRole('button', { name: /^Target .*Polarity Disorder/ })
+  ).toBeTruthy()
+  expect(score()).toBe(picked)
+}, 20000)

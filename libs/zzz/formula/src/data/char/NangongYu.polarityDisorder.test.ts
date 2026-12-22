@@ -10,33 +10,23 @@ import {
   type TagMapNodeEntries,
 } from '../util'
 import { listedTargetValue } from './listedTargetValue'
+import {
+  type EnemyAnomalyChoice,
+  enemyAnomalyChoices,
+  ordinaryDisorders,
+} from './testEnemyAnomaly'
 import { type SquadMember, squadCalculator } from './testSquad'
 
 const key = 'NangongYu'
 const target = 'polarityDisorder_dmg'
 
-/**
- * Each choice's DMG attribute and its Disorder multiplier (× ATK) with 0s and 4s
- * of the Anomaly elapsed. Base + per second × time left: Burn 450% + 100%,
- * Shock and Corruption 450% + 125%, Assault and Shatter 450% + 7.5%, all over
- * 10s; Frost 600% + 75% over 20s; Wind 100% and Genesis Flare 450% flat.
- */
-const choices = [
-  ['fire', 'fire', 14.5, 10.5],
-  ['electric', 'electric', 17, 12],
-  ['ether', 'ether', 17, 12],
-  ['physical', 'physical', 5.25, 4.95],
-  ['ice', 'ice', 5.25, 4.95],
-  ['frost', 'ice', 21, 18],
-  ['wind', 'wind', 1, 1],
-  ['genesisFlare', 'fire', 4.5, 4.5],
-] as const
-type Choice = (typeof choices)[number][0]
-const attributes = [...new Set(choices.map(([, attribute]) => attribute))]
+const attributes = [
+  ...new Set(enemyAnomalyChoices.map(([, attribute]) => attribute)),
+]
 
 type Setup = {
   /** Unset when omitted */
-  anomaly?: Choice
+  anomaly?: EnemyAnomalyChoice
   /** The squad member whose controls set the Anomaly */
   setBy?: CharacterKey
   mindscape?: number
@@ -76,7 +66,8 @@ function build({
               null
             )(
               'enemyAnomaly',
-              choices.findIndex(([choice]) => choice === anomaly) + 1
+              enemyAnomalyChoices.findIndex(([choice]) => choice === anomaly) +
+                1
             ),
           ]
         : []),
@@ -141,18 +132,8 @@ describe('Nangong Yu — Polarity Disorder', () => {
     }
   )
 
-  // One agent per Anomaly, whose own Disorder consumes it. M2, because not every
-  // one of them activates the Additional Ability.
-  it.each([
-    ['fire', 'Soldier11', 'disorderDmgInst_fire'],
-    ['electric', 'Anby', 'disorderDmgInst_electric'],
-    ['ether', 'Nicole', 'disorderDmgInst_ether'],
-    ['physical', 'Billy', 'disorderDmgInst_physical'],
-    ['ice', 'Ellen', 'disorderDmgInst_ice'],
-    ['frost', 'Miyabi', 'disorderDmgInst_frost'],
-    ['wind', 'Velina', 'disorderDmgInst_wind'],
-    ['genesisFlare', 'Sunbringer', 'disorderDmgInst_fire'],
-  ] as const)(
+  // M2, because not every one of them activates the Additional Ability
+  it.each(ordinaryDisorders)(
     'with %s, deals a quarter of %s’s Disorder of it, per ATK and AP',
     (anomaly, mate, ordinary) => {
       for (const time of [0, 4, 40]) {
@@ -175,7 +156,7 @@ describe('Nangong Yu — Polarity Disorder', () => {
   )
 
   // Soldier 11 changes no Disorder and extends no Anomaly
-  it.each(choices)(
+  it.each(enemyAnomalyChoices)(
     'with %s, follows that Disorder’s base and time bonus',
     (anomaly, _, fresh, after4s) => {
       const at = (setup: Setup) =>
@@ -195,7 +176,9 @@ describe('Nangong Yu — Polarity Disorder', () => {
 
   it.each([
     [undefined, 'electric'] as const,
-    ...choices.map(([choice, attribute]) => [choice, attribute] as const),
+    ...enemyAnomalyChoices.map(
+      ([choice, attribute]) => [choice, attribute] as const
+    ),
   ])(
     'with %s, reads RES and DMG bonuses for %s only',
     (anomaly, hitAttribute) => {
@@ -256,26 +239,35 @@ describe('Nangong Yu — Polarity Disorder', () => {
     }
   )
 
-  it.each(choices)('with %s, changes no other listed value', (anomaly) => {
-    const mates: CharacterKey[] = ['Aria', 'Burnice']
-    const unset = build({ mates, mindscape: 6, time: 3 })
-    const set = build({ mates, mindscape: 6, time: 3, anomaly })
-    const values = ({ view }: typeof set, member: CharacterKey) =>
-      view(member)
-        .listFormulas(own.listing.formulas)
-        .filter(({ tag }) => tag.name !== target)
-        .map((formula) => [
-          `${formula.tag.name}:${formula.tag.q}`,
-          view(member).compute(formula).val,
-        ])
-    for (const member of [key, ...mates] as CharacterKey[]) {
-      const before = values(unset, member)
-      expect(before.length).toBeGreaterThan(20)
-      expect(values(set, member)).toEqual(before)
+  it.each(enemyAnomalyChoices)(
+    'with %s, changes no other listed value',
+    (anomaly) => {
+      const mates: CharacterKey[] = ['Aria', 'Burnice']
+      // With both Ablooms listed too
+      const extra = ['vibratoStacks', 'vibratoModifiedStacks'].map((name) =>
+        conditionalEntries(key, key, null)(name, 1)
+      )
+      const unset = build({ mates, mindscape: 6, time: 3, extra })
+      const set = build({ mates, mindscape: 6, time: 3, extra, anomaly })
+      const values = ({ view }: typeof set, member: CharacterKey) =>
+        view(member)
+          .listFormulas(own.listing.formulas)
+          .filter(({ tag }) => tag.name !== target)
+          .map((formula) => [
+            `${formula.tag.name}:${formula.tag.q}`,
+            view(member).compute(formula).val,
+          ])
+      for (const member of [key, ...mates] as CharacterKey[]) {
+        const before = values(unset, member)
+        expect(before.length).toBeGreaterThan(20)
+        for (const abloom of ['vibratoAbloomDmg', 'vibratoModifiedAbloomDmg'])
+          expect(before.map(([name]) => name)).toContain(`${abloom}:anomalyDmg`)
+        expect(values(set, member)).toEqual(before)
+      }
     }
-  })
+  )
 
-  // Aria's Perfect Pitch triggers the same Polarity Disorder
+  // Aria's Perfect Pitch triggers the same Polarity Disorder (1511.json:1483)
   it('is listed once with Aria, on Nangong Yu only', () => {
     const { view, listed } = build({ mates: ['Aria'], mindscape: 2 })
     expect(listed).toBe(1)

@@ -3,7 +3,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as NangongYu from '@genshin-optimizer/zzz/formula/meta/char/NangongYu'
 import dm from '@genshin-optimizer/zzz/stats/char/NangongYu'
 import { trans } from '../../util'
-import { enemyAnomalyDocument } from '../anomalyDocuments'
+import { enemyDisorderDocuments } from '../anomalyDocuments'
 import { abloomDmgDocument, buffFieldFor, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'NangongYu'
@@ -52,19 +52,10 @@ const misstep: Document = {
     fields: [buffField('ability_stun_')],
   },
 }
-/** Under the Anomaly on the enemy that it follows */
-const polarityDisorder: Document[] = [
-  enemyAnomalyDocument,
-  {
-    type: 'fields',
-    fields: [
-      {
-        title: ch('polarityDisorder_dmg'),
-        fieldRef: NangongYu.formulas.polarityDisorder_dmg.tag,
-      },
-    ],
-  },
-]
+const polarityDisorder = enemyDisorderDocuments(
+  ch('polarityDisorder_dmg'),
+  formula.polarityDisorder_dmg.tag
+)
 const ability: Document[] = [
   {
     type: 'fields',
