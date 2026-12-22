@@ -10,7 +10,12 @@ import { isMember } from '@genshin-optimizer/zzz/formula'
 import type { ReactNode } from 'react'
 import { isSkillAbilityTextDocument } from './char/sheetDocuments'
 import { fieldsFromDocument } from './teammate/teamBuffDocuments'
-import { charSheets, loadedDiscs, wengineUiSheets } from './teamSheets'
+import {
+  charSheets,
+  loadedDiscs,
+  loadTeamSheets,
+  wengineUiSheets,
+} from './teamSheets'
 
 export type BuffOnSheet = {
   /** The section it is in, e.g. `core` or `m4` for an Agent, `4` for a set */
@@ -29,11 +34,26 @@ function sectionsOf(sheet: Sheet): Record<string, UISheetElement> {
   return engine ? { phase: engine } : {}
 }
 
-/** Where a sheet shows a buff, if it does and its documents are loaded. */
-export function buffOnSheet(
+/** Suspend for the sheet's documents: the roster only loads the main Agent's. */
+function readDocuments(sheet: Sheet) {
+  let pending: ReturnType<typeof loadTeamSheets>
+  try {
+    pending = loadTeamSheets(
+      isMember(sheet) ? [sheet] : [],
+      isWengineKey(sheet) ? [sheet] : []
+    )
+  } catch {
+    return // They failed to load. A name is not worth breaking the page for.
+  }
+  if (pending) throw pending
+}
+
+/** Where a sheet shows a buff, if it does. */
+export function readBuffOnSheet(
   sheet: Sheet,
   name: string
 ): BuffOnSheet | undefined {
+  readDocuments(sheet)
   for (const [section, { documents }] of Object.entries(sectionsOf(sheet))) {
     let abilityKey: string | undefined
     for (const document of documents) {

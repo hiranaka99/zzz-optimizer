@@ -9,7 +9,7 @@ import {
   wengineTagMapNodeEntries,
 } from '@genshin-optimizer/zzz/formula'
 import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { act, cleanup, fireEvent, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { addSourceNames, openPanel } from './formulaTestUtils'
 import { loadTeamSheets } from './teamSheets'
@@ -260,13 +260,17 @@ describe('stats in the formula panel', () => {
     ])
   })
 
-  it('places a buff by its name when only the formulas of its sheet are loaded', async () => {
+  it('loads the sheet of a buff if only its formulas are loaded', async () => {
     await loadFormulaSheets(['Ellen'], [])
-    const { sources } = openPanel('Ellen', 'BasicAttackFlashFreezeTrimming_0')
-    expect(sources(/^CRIT DMG/)).toEqual([
-      'Base stat 50%',
-      'Ellen · Core Passive: Sharp-Toothed Basic CRIT DMG 100%',
-    ])
+    const { sources } = openPanel('Ellen', 'BasicAttackFlashFreezeTrimming_0', {
+      mindscape: 6,
+      conds: { exSpecial_chain_quickCharge: 1 },
+    })
+    await waitFor(() =>
+      expect(sources(/^PEN Ratio/)).toEqual([
+        'Ellen · Mindscape 6 When Ellen uses an EX Special Attack, Chain Attack, or gains Quick Charge 20%',
+      ])
+    )
   })
 
   it('updates the names with the language', async () => {

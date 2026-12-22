@@ -22,7 +22,7 @@ import { WengineName } from '@genshin-optimizer/zzz/ui/wengine'
 import { Box, Skeleton } from '@mui/material'
 import { Fragment, type ReactNode, Suspense, useContext } from 'react'
 import { useTranslation } from 'react-i18next'
-import { type BuffOnSheet, buffOnSheet } from '../buffOnSheet'
+import { type BuffOnSheet, readBuffOnSheet } from '../buffOnSheet'
 import { Set2Display, Set4Display } from '../disc/components/SetDisplay'
 import { useZzzCalcContext } from '../hooks/useZzzCalcContext'
 import { trans } from '../sheetTranslate'
@@ -33,19 +33,27 @@ import { isTagTitleElement, TagTitle } from './TagTitle'
  * place on it and the buff's label, and the teammate it belongs to, if any.
  */
 export function StatSourceName({ source }: { source: TraceSource }) {
+  return (
+    // The sheet and its text can still be loading.
+    <Suspense fallback={<Skeleton width={160} />}>
+      <SourceName source={source} />
+    </Suspense>
+  )
+}
+
+function SourceName({ source }: { source: TraceSource }) {
   const { src } = useContext(TagContext)
   const { member, entry } = source
   const tag = entry.tag as Tag
   const { sheet } = tag
   const name = registeredBuffName({ tag, value: entry.value })
-  const buff = sheet && name ? buffOnSheet(sheet, name) : undefined
+  const buff = sheet && name ? readBuffOnSheet(sheet, name) : undefined
   const place = name && placeOnSheet(tag, name, buff)
   // A teammate's own sheet already carries their name.
   const isTeammates =
     member && isMember(member) && member !== src && member !== sheet
   return (
-    // The text of a sheet can still be loading.
-    <Suspense fallback={<Skeleton width={160} />}>
+    <>
       <SheetName tag={tag} />
       {place && <> · {place}</>}
       {isTeammates && (
@@ -55,7 +63,7 @@ export function StatSourceName({ source }: { source: TraceSource }) {
         </>
       )}
       {name && <BuffLabel tag={tag} name={name} buff={buff} member={member} />}
-    </Suspense>
+    </>
   )
 }
 
@@ -126,7 +134,7 @@ function ConditionalLabel({
 }
 
 const kitPlace = /^(core|ability|potential|m\d)(?:_|$)/
-/** Where on its sheet a buff is. Without the sheet's documents, use its name. */
+/** Where on its sheet a buff is. One that no document shows goes by its name. */
 function placeOnSheet(
   { sheet }: Tag,
   name: string,
