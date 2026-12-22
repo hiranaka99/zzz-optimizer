@@ -43,11 +43,11 @@ const dm = {
     max_sheerForce: data_gen.coreParams[2][0],
   },
   ability: {
-    dmgInc_: data_gen.abilityParams[0],
+    dmg_: data_gen.abilityParams[0],
     duration: data_gen.abilityParams[1],
   },
   m1: {
-    dmgInc_: data_gen.mindscapeParams[0][0],
+    dmg_: data_gen.mindscapeParams[0][0],
   },
   m2: {
     break_force_step: data_gen.mindscapeParams[1][0],

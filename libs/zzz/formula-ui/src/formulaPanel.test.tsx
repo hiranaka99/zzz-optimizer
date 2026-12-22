@@ -383,7 +383,7 @@ describe('stats in the formula panel', () => {
       'Initial flat HP 2200',
     ])
     expect(follow(/^Sheer Force/, /^Pan/)).toEqual([
-      'Final ATK (Pan Yinhu) 661.92',
+      'Initial ATK (Pan Yinhu) 661.92',
     ])
   })
 

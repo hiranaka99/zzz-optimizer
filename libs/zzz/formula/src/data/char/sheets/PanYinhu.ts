@@ -10,13 +10,13 @@ import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/PanYinhu'
 import {
   allBoolConditionals,
   customHeal,
-  enemyDebuff,
   notOwnBuff,
   own,
   percent,
   register,
   registerBuff,
   team,
+  teamBuff,
 } from '../../util'
 import { entriesForChar, registerAllDmgDazeAndAnom } from '../util'
 
@@ -25,6 +25,18 @@ const key: CharacterKey = 'PanYinhu'
 const { char } = own
 
 const { meridian_flow, depleted_qi } = allBoolConditionals(key)
+
+// Only the Additional Ability applies Depleted Qi, so M1 needs its squad too:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/PanYinhu_MathSkill.json#L380-L414
+const depletedQi = (dmg_: number) =>
+  cmpGE(
+    sum(
+      team.common.count.withSpecialty('rupture'),
+      team.common.count.withFaction('YunkuiSummit')
+    ),
+    2,
+    depleted_qi.ifOn(dmg_)
+  )
 
 const sheet = register(
   key,
@@ -64,6 +76,8 @@ const sheet = register(
   // Buffs
   registerBuff(
     'core_sheerForce',
+    // From initial ATK. HakushinData c89ce79, character/1421.json:1532,1582, and:
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/PanYinhu_ExSP_DimMak.json#L601-L632
     notOwnBuff.combat.sheerForce.add(
       meridian_flow.ifOn(
         min(
@@ -74,7 +88,7 @@ const sheet = register(
             dm.core.max_sheerForce
           ),
           prod(
-            own.final.atk,
+            own.initial.atk,
             sum(
               percent(subscript(char.core, dm.core.sheerForce)),
               cmpGE(char.mindscape, 6, percent(dm.m6.sheerForce))
@@ -85,22 +99,17 @@ const sheet = register(
     )
   ),
   registerBuff(
-    'ability_dmgInc_',
-    enemyDebuff.common.dmgInc_.add(
-      cmpGE(
-        sum(
-          team.common.count.withSpecialty('rupture'),
-          team.common.count.withFaction('YunkuiSummit')
-        ),
-        2,
-        depleted_qi.ifOn(dm.ability.dmgInc_)
-      )
-    )
+    'ability_common_dmg_',
+    // A debuff on the enemy, but the game adds it to the DMG Bonus of each hit.
+    // HakushinData c89ce79, character/1421.json:1533, and:
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/PanYinhu_MathSkill.json#L455-L494
+    teamBuff.combat.common_dmg_.add(depletedQi(dm.ability.dmg_))
   ),
   registerBuff(
-    'm1_dmgInc_',
-    enemyDebuff.common.dmgInc_.add(
-      cmpGE(char.mindscape, 1, depleted_qi.ifOn(dm.m1.dmgInc_))
+    'm1_common_dmg_',
+    // HakushinData c89ce79, character/1421.json:1552
+    teamBuff.combat.common_dmg_.add(
+      cmpGE(char.mindscape, 1, depletedQi(dm.m1.dmg_))
     )
   )
 )
