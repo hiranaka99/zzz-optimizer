@@ -5,6 +5,7 @@ import type {
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import { defaultEnemyAnomaly, type Tag } from '@genshin-optimizer/zzz/formula'
 import * as anomalyMeta from '@genshin-optimizer/zzz/formula/meta/common/anomaly'
+import type { ReactNode } from 'react'
 import { TagDisplay } from '../components'
 import { st } from '../util'
 
@@ -43,7 +44,7 @@ export const contaminatedAttributeDocument: ConditionalDocument = {
  * share of its Disorder (`enemyDisorderDmg`). Unset (an older team, too) is
  * Electric.
  */
-export const enemyAnomalyDocument: ConditionalDocument = {
+const enemyAnomalyDocument: ConditionalDocument = {
   type: 'conditional',
   conditional: {
     label: (_, value) => {
@@ -58,6 +59,14 @@ export const enemyAnomalyDocument: ConditionalDocument = {
     metadata: enemyAnomaly,
     unsetOption: defaultEnemyAnomaly,
   },
+}
+
+/** An `enemyDisorderDmg` hit, under the Anomaly on the enemy that it follows */
+export function enemyDisorderDocuments(title: ReactNode, tag: Tag): Document[] {
+  return [
+    enemyAnomalyDocument,
+    { type: 'fields', fields: [{ title, fieldRef: tag }] },
+  ]
 }
 
 /** The Anomaly section's shared enemy states, as Optimize shows them */

@@ -10,47 +10,22 @@ import {
   type TagMapNodeEntries,
 } from '../util'
 import { listedTargetValue } from './listedTargetValue'
+import {
+  type EnemyAnomalyChoice,
+  enemyAnomalyChoices,
+  ordinaryDisorders,
+} from './testEnemyAnomaly'
 import { type SquadMember, squadCalculator } from './testSquad'
 
-const choices = [
-  'fire',
-  'electric',
-  'ether',
-  'physical',
-  'ice',
-  'frost',
-  'wind',
-  'genesisFlare',
-] as const
-type Choice = (typeof choices)[number]
-
+const choices = enemyAnomalyChoices.map(([choice]) => choice)
+const byChoice = <T>(value: (row: (typeof enemyAnomalyChoices)[number]) => T) =>
+  Object.fromEntries(
+    enemyAnomalyChoices.map((row) => [row[0], value(row)])
+  ) as Record<EnemyAnomalyChoice, T>
 /** The attribute each choice deals DMG in: Frost Ice, Genesis Flare Fire */
-const dmgAttribute = {
-  fire: 'fire',
-  electric: 'electric',
-  ether: 'ether',
-  physical: 'physical',
-  ice: 'ice',
-  frost: 'ice',
-  wind: 'wind',
-  genesisFlare: 'fire',
-} as const
-/**
- * Each choice's Disorder multiplier (× ATK) with its full duration left.
- * Base + per second × duration: Burn 450% + 10 × 100%, Shock and Corruption
- * 450% + 10 × 125%, Assault and Shatter 450% + 10 × 7.5%, Frost 600% +
- * 20 × 75%, Wind 100%, Genesis Flare 450% with no time bonus.
- */
-const freshDisorderMult: Record<Choice, number> = {
-  fire: 14.5,
-  electric: 17,
-  ether: 17,
-  physical: 5.25,
-  ice: 5.25,
-  frost: 21,
-  wind: 1,
-  genesisFlare: 4.5,
-}
+const dmgAttribute = byChoice(([, attribute]) => attribute)
+/** Each choice's Disorder multiplier (× ATK) with its full duration left */
+const freshDisorderMult = byChoice(([, , fresh]) => fresh)
 const attributes = [...new Set(Object.values(dmgAttribute))]
 
 const lightningSurges = [
@@ -67,7 +42,7 @@ const hits = [...lightningSurges, m4, ...polarityDisorders]
 
 type Setup = {
   /** Unset when omitted */
-  anomaly?: Choice
+  anomaly?: EnemyAnomalyChoice
   /** The squad member whose controls set the Anomaly */
   setBy?: CharacterKey
   mindscape?: number
@@ -167,19 +142,9 @@ describe('the Anomaly on the enemy, for Kafka’s Lightning Surge and Polarity D
     }
   )
 
-  it.each([
-    ['fire', 10.5],
-    ['electric', 12],
-    ['ether', 12],
-    ['physical', 4.95],
-    ['ice', 4.95],
-    ['frost', 18],
-    ['wind', 1],
-    ['genesisFlare', 4.5],
-  ] as const)(
-    'replays the %s Disorder in all six hits: %f× ATK after 4s',
-    (anomaly, after4s) => {
-      const full = freshDisorderMult[anomaly]
+  it.each(enemyAnomalyChoices)(
+    'replays the %s Disorder in all six hits, with its time bonus',
+    (anomaly, _, full, after4s) => {
       const electric = parts()
       const fresh = parts({ anomaly })
       const elapsed = parts({ anomaly, time: 4 })
@@ -201,17 +166,7 @@ describe('the Anomaly on the enemy, for Kafka’s Lightning Surge and Polarity D
     }
   )
 
-  // One agent per Anomaly, whose own Disorder consumes it
-  it.each([
-    ['fire', 'Soldier11', 'disorderDmgInst_fire'],
-    ['electric', 'Anby', 'disorderDmgInst_electric'],
-    ['ether', 'Nicole', 'disorderDmgInst_ether'],
-    ['physical', 'Billy', 'disorderDmgInst_physical'],
-    ['ice', 'Ellen', 'disorderDmgInst_ice'],
-    ['frost', 'Miyabi', 'disorderDmgInst_frost'],
-    ['wind', 'Velina', 'disorderDmgInst_wind'],
-    ['genesisFlare', 'Sunbringer', 'disorderDmgInst_fire'],
-  ] as const)(
+  it.each(ordinaryDisorders)(
     'deals 25%% of the ordinary %s Disorder with Polarity Disorder, per ATK and AP',
     (anomaly, mate, ordinary) => {
       const mates = [{ key: mate }]

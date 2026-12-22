@@ -10,6 +10,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/NangongYu'
 import {
   allBoolConditionals,
+  allNumConditionals,
   enemyDebuff,
   own,
   ownBuff,
@@ -20,7 +21,9 @@ import {
   team,
   teamBuff,
 } from '../../util'
+import { abloomSource, listAbloom } from '../abloomSource'
 import { delusionRepriseAtk } from '../delusionReprise'
+import { enemyDisorderDmg } from '../enemyDisorder'
 import {
   dmgDazeAndAnomOverride,
   enemyStunned,
@@ -71,6 +74,48 @@ const core: TagMapNodeEntries[] = [
     teamBuff.combat.common_dmg_.add(
       coreBuff.ifOn(percent(subscript(char.core, dm.core.common_dmg_)))
     )
+  ),
+]
+
+// --- Core Passive (and M2): Vibrato Abloom ---
+
+/** Vibrato stacks on the enemy when the Abloom triggers */
+const { vibratoStacks } = allNumConditionals(
+  key,
+  true,
+  0,
+  dm.core.vibrato_maxStacks
+)
+
+// The stacks multiply the fixed multiplier. Without a stack on the enemy the
+// game triggers no Abloom.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/NangongYu_UniqueSkill.json#L731-L732
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/NangongYu_UniqueSkill.json#L461-L478
+const vibratoMult = prod(
+  percent(dm.core.vibrato_abloom_mult),
+  sum(
+    percent(1),
+    prod(
+      vibratoStacks,
+      sum(
+        percent(dm.core.vibrato_perStack),
+        cmpGE(char.mindscape, 2, percent(dm.m2.vibrato_perStack))
+      )
+    )
+  )
+)
+
+const vibrato: TagMapNodeEntries[] = [
+  abloomSource({
+    name: 'vibratoAbloomDmg',
+    owner: key,
+    active: vibratoStacks,
+    multiplier: vibratoMult,
+  }),
+  listAbloom(
+    'vibrato_abloom_anom_mv_mult_',
+    'anom_mv_mult_',
+    cmpGE(vibratoStacks, 1, vibratoMult)
   ),
 ]
 
@@ -134,6 +179,46 @@ const ability: TagMapNodeEntries[] = [
   ),
 ]
 
+// --- Polarity Disorder ---
+
+/**
+ * 1 while something can trigger Polarity Disorder: Dance Prowess from the
+ * Additional Ability, or a squad Chain Attack at Mindscape 2, which doesn't
+ * check the Additional Ability.
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/NangongYu_Talent_02.json#L112-L390
+ */
+const polarityDisorder_available = cmpGE(char.mindscape, 2, 1, ability_check(1))
+
+/**
+ * Every trigger deals the same share, so this is one hit. That includes Aria's
+ * Perfect Pitch, which consumes Nangong Yu's Dance Prowess.
+ * https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1511.json#L1483
+ *
+ * Not confirmed in game:
+ * 1. Whose stats the original Disorder uses when a teammate built the Anomaly.
+ *    Nangong Yu's are used, see `enemyDisorderDmg`.
+ * 2. Whether Mindscape 2's Chain Attack trigger deals 25% on Wind. The text has
+ *    no exception, so it is assumed to. In the game data, the step that sets
+ *    that trigger's ratio leaves out Wind, though its other steps and the
+ *    Additional Ability include it.
+ *    https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/NangongYu_Talent_02.json#L218-L255
+ */
+const polarityDisorder = enemyDisorderDmg(
+  'polarityDisorder_dmg',
+  cmpGE(
+    polarityDisorder_available,
+    1,
+    // M2 lists its own share, which is the same number
+    cmpGE(
+      char.mindscape,
+      2,
+      percent(dm.m2.polarityDisorder),
+      percent(dm.ability.polarityDisorder)
+    )
+  ),
+  { cond: cmpGE(polarityDisorder_available, 1, 'infer', '') }
+)
+
 // --- Ultimate: Meteor Shower ---
 
 /** The Ultimate activated Ether Veil: Delusion Reprise */
@@ -190,6 +275,23 @@ const impactHits = dm.basic.BasicAttackAdorableExplosiveImpact.map((_, hit) =>
   )
 )
 
+/** Vibrato: Modified stacks on the enemy when the Abloom triggers */
+const { vibratoModifiedStacks } = allNumConditionals(
+  key,
+  true,
+  0,
+  dm.m6.vibrato_maxStacks
+)
+
+// Like Vibrato, but it reads its own stack bonus, so M2 doesn't raise it.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/NangongYu_Talent_04.json#L606-L607
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/NangongYu_Talent_04.json#L566-L575
+const m6_activeStacks = cmpGE(char.mindscape, 6, vibratoModifiedStacks)
+const vibratoModifiedMult = prod(
+  percent(dm.m6.vibrato_abloom_mult),
+  sum(percent(1), prod(vibratoModifiedStacks, percent(dm.m6.vibrato_perStack)))
+)
+
 const mindscapes: TagMapNodeEntries[] = [
   // The hit overrides apply this bonus and `m4_anomBuildup_`. Only list them here.
   listHitBonus('preciseCharging_dazeInc_', preciseCharging_dazeInc_),
@@ -215,6 +317,17 @@ const mindscapes: TagMapNodeEntries[] = [
       cmpGE(char.mindscape, 6, percent(dm.m6.dazeInc_))
     )
   ),
+  abloomSource({
+    name: 'vibratoModifiedAbloomDmg',
+    owner: key,
+    active: m6_activeStacks,
+    multiplier: vibratoModifiedMult,
+  }),
+  listAbloom(
+    'vibratoModified_abloom_anom_mv_mult_',
+    'anom_mv_mult_',
+    cmpGE(m6_activeStacks, 1, vibratoModifiedMult)
+  ),
 ]
 
 const sheet = register(
@@ -224,9 +337,11 @@ const sheet = register(
 
   // Formulas
   ...registerAllDmgDazeAndAnom(key, dm, ...impactHits),
+  ...polarityDisorder,
 
   // Buffs
   ...core,
+  ...vibrato,
   ...ability,
   ...ultimate,
   ...mindscapes

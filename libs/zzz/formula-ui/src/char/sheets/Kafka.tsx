@@ -1,9 +1,8 @@
-import type { Document } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Kafka from '@genshin-optimizer/zzz/formula/meta/char/Kafka'
 import dm from '@genshin-optimizer/zzz/stats/char/Kafka'
 import { trans } from '../../util'
-import { enemyAnomalyDocument } from '../anomalyDocuments'
+import { enemyDisorderDocuments } from '../anomalyDocuments'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Kafka'
@@ -12,19 +11,9 @@ const cond = Kafka.conditionals
 const buff = Kafka.buffs
 const formula = Kafka.formulas
 
-/**
- * One of her Lightning Surge / Polarity Disorder formulas, titled from
- * char_Kafka, under the Anomaly on the enemy that it follows
- */
-function disorderHitDocuments(name: keyof typeof formula): Document[] {
-  return [
-    enemyAnomalyDocument,
-    {
-      type: 'fields',
-      fields: [{ title: ch(name), fieldRef: formula[name].tag }],
-    },
-  ]
-}
+/** A Lightning Surge or Polarity Disorder formula, titled from char_Kafka */
+const disorderHitDocuments = (name: keyof typeof formula) =>
+  enemyDisorderDocuments(ch(name), formula[name].tag)
 
 const sheet = createBaseSheet(key, dm, {
   perSkillAbility: {

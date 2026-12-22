@@ -3,14 +3,25 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as NangongYu from '@genshin-optimizer/zzz/formula/meta/char/NangongYu'
 import dm from '@genshin-optimizer/zzz/stats/char/NangongYu'
 import { trans } from '../../util'
-import { buffFieldFor, createBaseSheet } from '../sheetUtil'
+import { enemyDisorderDocuments } from '../anomalyDocuments'
+import { abloomDmgDocument, buffFieldFor, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'NangongYu'
 const [, ch] = trans('char', key)
 const cond = NangongYu.conditionals
+const formula = NangongYu.formulas
 const buffField = buffFieldFor(key, NangongYu.buffs)
 
-// --- Core Passive ---
+// --- Core Passive (and M2) ---
+const vibrato: Document = {
+  type: 'conditional',
+  conditional: {
+    label: ch('vibratoStacks'),
+    badge: (_, stacks) => stacks || null,
+    metadata: cond.vibratoStacks,
+    fields: [buffField('vibrato_abloom_anom_mv_mult_')],
+  },
+}
 const core: Document[] = [
   {
     type: 'fields',
@@ -28,6 +39,8 @@ const core: Document[] = [
       ],
     },
   },
+  vibrato,
+  abloomDmgDocument(key, formula.vibratoAbloomDmg),
 ]
 
 // --- Additional Ability (and M2) ---
@@ -39,6 +52,10 @@ const misstep: Document = {
     fields: [buffField('ability_stun_')],
   },
 }
+const polarityDisorder = enemyDisorderDocuments(
+  ch('polarityDisorder_dmg'),
+  formula.polarityDisorder_dmg.tag
+)
 const ability: Document[] = [
   {
     type: 'fields',
@@ -48,6 +65,7 @@ const ability: Document[] = [
     ],
   },
   misstep,
+  ...polarityDisorder,
 ]
 
 // --- Ultimate ---
@@ -96,6 +114,16 @@ const m6: Document[] = [
     type: 'fields',
     fields: [buffField('m6_dazeInc_')],
   },
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('vibratoModifiedStacks'),
+      badge: (_, stacks) => stacks || null,
+      metadata: cond.vibratoModifiedStacks,
+      fields: [buffField('vibratoModified_abloom_anom_mv_mult_')],
+    },
+  },
+  abloomDmgDocument(key, formula.vibratoModifiedAbloomDmg),
 ]
 
 const sheet = createBaseSheet(key, dm, {
@@ -106,8 +134,9 @@ const sheet = createBaseSheet(key, dm, {
     chain: { UltimateMeteorShower: ultimate },
   },
   m1,
-  // M2 raises Misstep's Stun DMG Multiplier
-  m2: [misstep],
+  // M2 raises Vibrato's stack bonus and Misstep's Stun DMG Multiplier, and lets
+  // a squad Chain Attack trigger Polarity Disorder
+  m2: [vibrato, misstep, ...polarityDisorder],
   m4,
   m6,
 })

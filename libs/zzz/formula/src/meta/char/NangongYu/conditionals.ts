@@ -9,4 +9,20 @@ export const conditionals = {
     name: 'preciseCharging',
     type: 'bool',
   },
+  vibratoModifiedStacks: {
+    sheet: 'NangongYu',
+    name: 'vibratoModifiedStacks',
+    type: 'num',
+    int_only: true,
+    min: 0,
+    max: 4,
+  },
+  vibratoStacks: {
+    sheet: 'NangongYu',
+    name: 'vibratoStacks',
+    type: 'num',
+    int_only: true,
+    min: 0,
+    max: 4,
+  },
 } as const
