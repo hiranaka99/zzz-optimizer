@@ -107,6 +107,7 @@ describe('Pulchra — Binding Trap with a qualifying teammate', () => {
     const m5 = shimotsuki(5, ['Lucy'], 1)
     expect(m5).toBeGreaterThan(0)
     expect(shimotsuki(6, ['Lucy'], 0) / m5).toBeCloseTo(1, 6)
-    expect(shimotsuki(6, ['Lucy'], 1) / m5).toBeCloseTo(1.3, 6)
+    // Miyabi's Additional Ability already gives this hit 60% DMG Bonus with Lucy
+    expect(shimotsuki(6, ['Lucy'], 1) / m5).toBeCloseTo(1.9 / 1.6, 6)
   })
 })
