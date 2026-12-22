@@ -2267,6 +2267,12 @@ const graceHits = {
   hits: ['grenadeAbloomDmg'],
   conds: ['abloom'],
 } as const
+// #420. Both at 1 stack
+const nangongYuHits = {
+  owner: 'NangongYu',
+  hits: ['vibratoAbloomDmg', 'vibratoModifiedAbloomDmg'],
+  conds: ['vibratoStacks', 'vibratoModifiedStacks'],
+} as const
 test.each([
   { key: 'Phoenix', ...phoenixHits },
   { key: 'Piper', ...phoenixHits },
@@ -2276,6 +2282,8 @@ test.each([
   { key: 'Piper', ...burniceHits },
   { key: 'Grace', ...graceHits },
   { key: 'Piper', ...graceHits },
+  { key: 'NangongYu', ...nangongYuHits },
+  { key: 'Piper', ...nangongYuHits },
 ] as const)(
   'scores $owner’s Abloom on $key like the calculator',
   async ({ key, owner, hits, conds }) => {

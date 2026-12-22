@@ -195,6 +195,22 @@ const graceSource = {
   hit: 'grenadeAbloomDmg',
   labels: ['Grace: Pulse Grenade Abloom DMG'],
 } as const
+// #420. 450% at 1 stack, which adds 25%. Sources: NangongYu.abloom.test.ts
+const nangongYuSource = {
+  owner: 'NangongYu',
+  // Vibrato: Modified is locked at M0
+  settings: ['vibratoStacks', 'vibratoModifiedStacks'],
+  hit: 'vibratoAbloomDmg',
+  labels: ['Nangong Yu: Vibrato Abloom DMG'],
+} as const
+// 500% at 1 stack, which adds 25%. M4 adds 40 AP to Nangong Yu's own
+const nangongYuM6Source = {
+  owner: 'NangongYu',
+  mindscape: 6,
+  settings: ['vibratoModifiedStacks'],
+  hit: 'vibratoModifiedAbloomDmg',
+  labels: ['Nangong Yu: Vibrato: Modified Abloom DMG'],
+} as const
 it.each([
   { key: 'Phoenix', ...phoenixSource, expected: 126 * 2.25 * 1.61 },
   { key: 'Piper', ...phoenixSource, expected: 109 * 2.25 * 1.18 },
@@ -212,9 +228,13 @@ it.each([
   { key: 'Piper', ...burniceSource, expected: 109 * 7.13 * 0.4 * 1.18 },
   { key: 'Grace', ...graceSource, expected: 119 * 1.25 * 2.8 * 1.16 },
   { key: 'Piper', ...graceSource, expected: 109 * 7.13 * 0.5 * 1.18 },
+  { key: 'NangongYu', ...nangongYuSource, expected: 107 * 5.625 * 1.53 },
+  { key: 'Piper', ...nangongYuSource, expected: 109 * 5.625 * 1.18 },
+  { key: 'NangongYu', ...nangongYuM6Source, expected: 107 * 6.25 * 1.93 },
+  { key: 'Piper', ...nangongYuM6Source, expected: 109 * 6.25 * 1.18 },
 ] as const)(
   'picks $owner’s $hit on $key’s page and keeps it after a reload',
-  async ({ key, owner, settings, hit, labels, expected }) => {
+  async ({ key, owner, settings, hit, labels, expected, ...build }) => {
     const [name] = labels
     const mate: CharacterKey = key === owner ? 'Piper' : owner
     const storage = new SandboxStorage()
@@ -224,6 +244,7 @@ it.each([
       chars.getOrCreate(member)
       chars.set(member, { level: 1, promotion: 0, core: 0 })
     }
+    if ('mindscape' in build) chars.set(owner, { mindscape: build.mindscape })
     teams.getOrCreate(key)
     teams.set(key, { enemyDef: 0 })
     teams.setTeammate(key, mate, 0)

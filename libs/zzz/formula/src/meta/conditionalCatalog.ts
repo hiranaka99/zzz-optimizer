@@ -228,6 +228,8 @@ export const conditionalCatalog = {
     m1Debuff: 0,
     misstep: 0,
     preciseCharging: 0,
+    vibratoModifiedStacks: 5,
+    vibratoStacks: 5,
   },
   Nekomata: {
     assaults_inflicted: 3,

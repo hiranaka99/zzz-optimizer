@@ -36,7 +36,7 @@ it('shows the Core Passive stats, and the 30s buff only while its setting is on'
 
 it('warns only about the parts of the kit that are still missing', () => {
   expect(incompleteCharSheets.NangongYu).toEqual({
-    note: 'The Vibrato Abloom, Polarity Disorder, Mindscape 2’s Vibrato and Polarity Disorder effects, and the Mindscape 6 Abloom are not modelled yet.',
+    note: 'Polarity Disorder, including the Mindscape 2 one, is not modelled yet.',
     issues: [55],
   })
 })

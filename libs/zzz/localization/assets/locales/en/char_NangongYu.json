@@ -5,6 +5,9 @@
   "core_anomBuildup_": "Anomaly Buildup Rate increase",
   "core_dazeInc_": "Daze increase",
   "core_common_dmg_": "Squad DMG Bonus",
+  "vibratoStacks": "<strong>Vibrato</strong> stacks on the enemy when the Abloom triggers (needs at least 1)",
+  "vibrato_abloom_anom_mv_mult_": "Vibrato Abloom DMG Multiplier",
+  "vibratoAbloomDmg": "Nangong Yu: Vibrato Abloom DMG",
   "ability_anomBuildup_": "Squad Anomaly Buildup increase on a Stunned enemy",
   "ability_chain_anomBuildup_": "Additional squad Chain Attack Anomaly Buildup increase on a Stunned enemy",
   "misstep": "Enemy has <strong>Misstep</strong> from the third hit of <strong>Basic Attack: Adorable Explosive Impact</strong> or from <strong>Ultimate: Meteor Shower</strong> (counts while Stunned)",
@@ -17,5 +20,8 @@
   "m1_resRed_": "Enemy All-Attribute DMG RES reduction",
   "m4_anomProf": "Mindscape 4 Anomaly Proficiency",
   "m4_anomBuildup_": "Adorable Explosive Impact Anomaly Buildup increase",
-  "m6_dazeInc_": "Daze increase of all attacks"
+  "m6_dazeInc_": "Daze increase of all attacks",
+  "vibratoModifiedStacks": "<strong>Vibrato: Modified</strong> stacks on the enemy when the Abloom triggers (needs at least 1)",
+  "vibratoModified_abloom_anom_mv_mult_": "Vibrato: Modified Abloom DMG Multiplier",
+  "vibratoModifiedAbloomDmg": "Nangong Yu: Vibrato: Modified Abloom DMG"
 }

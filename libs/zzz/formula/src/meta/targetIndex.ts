@@ -712,6 +712,8 @@ export const targetIndex = expandTargetIndex({
       HEmergencySave_0: [69],
       IPerfectedChoreography_0: [70, 70, 70],
       JImprovisedPerformance_0: [71],
+      RvibratoAbloomDmg: 107,
+      RvibratoModifiedAbloomDmg: 107,
     },
     Nekomata: {
       L: 0,

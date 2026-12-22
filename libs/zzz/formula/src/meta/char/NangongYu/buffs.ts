@@ -55,6 +55,18 @@ export const buffs = {
       name: 'core_common_dmg_',
     },
   },
+  vibrato_abloom_anom_mv_mult_: {
+    sheet: 'NangongYu',
+    name: 'vibrato_abloom_anom_mv_mult_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'anom_mv_mult_',
+      sheet: 'NangongYu',
+      damageType1: 'abloom',
+      name: 'vibrato_abloom_anom_mv_mult_',
+    },
+  },
   ability_anomBuildup_: {
     sheet: 'NangongYu',
     name: 'ability_anomBuildup_',
@@ -153,6 +165,18 @@ export const buffs = {
       q: 'dazeInc_',
       sheet: 'NangongYu',
       name: 'm6_dazeInc_',
+    },
+  },
+  vibratoModified_abloom_anom_mv_mult_: {
+    sheet: 'NangongYu',
+    name: 'vibratoModified_abloom_anom_mv_mult_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'anom_mv_mult_',
+      sheet: 'NangongYu',
+      damageType1: 'abloom',
+      name: 'vibratoModified_abloom_anom_mv_mult_',
     },
   },
 } as const

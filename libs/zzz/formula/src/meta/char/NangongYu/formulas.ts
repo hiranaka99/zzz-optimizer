@@ -75,4 +75,30 @@ export const formulas = {
       name: 'dazeInst',
     },
   },
+  vibratoAbloomDmg: {
+    sheet: 'NangongYu',
+    name: 'vibratoAbloomDmg',
+    tag: {
+      et: 'display',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'NangongYu',
+      name: 'vibratoAbloomDmg',
+      damageType1: 'anomaly',
+      damageType2: 'abloom',
+    },
+  },
+  vibratoModifiedAbloomDmg: {
+    sheet: 'NangongYu',
+    name: 'vibratoModifiedAbloomDmg',
+    tag: {
+      et: 'display',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'NangongYu',
+      name: 'vibratoModifiedAbloomDmg',
+      damageType1: 'anomaly',
+      damageType2: 'abloom',
+    },
+  },
 } as const
