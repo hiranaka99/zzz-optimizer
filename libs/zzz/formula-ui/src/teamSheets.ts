@@ -76,13 +76,16 @@ export function readTeamSheets(
   if (pending) throw pending
 }
 
-/** The roster's stat rows use the main Agent's authored labels. The other
- * members and equipment contribute formulas but have no documents here. */
+/** The roster lists the main Agent's hits and the squad's Abloom sources, each
+ * titled by its own Agent's sheet and labels. Teammates' descriptions and
+ * equipment documents never render here, so leave those out. */
 export function readRosterSheets(
   characterKeys: readonly CharacterKey[],
   wengineKeys: readonly WengineKey[]
 ) {
   const main = loadMembers(characterKeys.slice(0, 1), [])
-  const rest = loadFormulaSheets(characterKeys.slice(1), wengineKeys)
-  if (main || rest) throw Promise.all([main, rest])
+  const teammates = loadSheets(characterKeys.slice(1), [])
+  const engines = loadFormulaSheets([], wengineKeys)
+  if (main || teammates || engines)
+    throw Promise.all([main, teammates, engines])
 }
