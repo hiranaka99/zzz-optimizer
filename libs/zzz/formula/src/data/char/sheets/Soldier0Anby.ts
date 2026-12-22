@@ -47,6 +47,13 @@ const ability_off = cmpGE(
   'infer'
 )
 
+// White Thunder is hit 0 of Azure Flash. Hit 1, the dash, is no Aftershock
+const special_aftershock = {
+  ...baseTag,
+  damageType1: 'special',
+  damageType2: 'aftershock',
+} as const
+
 const sheet = register(
   key,
   // Handles base stats, core stats and Mindscapes 3 + 5
@@ -56,6 +63,30 @@ const sheet = register(
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
+    dmgDazeAndAnomOverride(
+      dm,
+      'special',
+      'SpecialAttackAzureFlash',
+      0,
+      special_aftershock,
+      'atk'
+    ),
+    dmgDazeAndAnomOverride(
+      dm,
+      'special',
+      'SpecialAttackThunderSmite',
+      0,
+      special_aftershock,
+      'atk'
+    ),
+    dmgDazeAndAnomOverride(
+      dm,
+      'special',
+      'SpecialAttackAzureFlashBoundary',
+      0,
+      special_aftershock,
+      'atk'
+    ),
     dmgDazeAndAnomOverride(
       dm,
       'chain',
@@ -160,9 +191,10 @@ const sheet = register(
         ),
         1,
         markedWithSilverStar.ifOn(
+          // The Potential replaces this bonus from Lv. 2, not from Lv. 1
           cmpGE(
             char.potential,
-            1,
+            2,
             subscript(char.potential, dm.potential.aftershock_dmg_),
             dm.ability.aftershock_dmg_
           )
