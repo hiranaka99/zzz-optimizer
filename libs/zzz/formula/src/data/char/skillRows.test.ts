@@ -37,7 +37,19 @@ function multipliers(key: CharacterKey, ability: string, level: number) {
 
 // In-game rows and raw values: 3.4 HakushinData c89ce79, character/<id>.json.
 // [DMG, Daze, Anomaly Buildup] per row. Buildup does not grow with the level.
-it.each<[CharacterKey, string, string, { lv1: number[][]; lv12: number[][] }]>([
+it.each<
+  [
+    CharacterKey,
+    string,
+    string,
+    {
+      lv1: number[][]
+      lv12: number[][]
+      dmgBonus?: number
+      dazeBonus?: number
+    },
+  ]
+>([
   [
     'Piper',
     'EXSpecialAttackEngineSpin',

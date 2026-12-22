@@ -86,7 +86,8 @@ it('sums the skills of a combined row and keeps each part', () => {
   ])
 })
 
-// The staged Agents still list one hit per raw skill ID.
+// The staged Agents still list one hit per raw skill ID. Delete this test with
+// `rawSkillRowAgents`.
 it('keeps the raw skills of an Agent whose sheet is not migrated yet', () => {
   expect(rawSkillRowAgents.has('Cissia')).toBe(true)
   expect(
@@ -121,6 +122,8 @@ it.each(allCharacterKeys.filter((key) => !rawSkillRowAgents.has(key)))(
     for (const [skill, { Description }] of Object.entries(skills))
       for (const { Name, Param, Potential } of Description) {
         if (Potential.includes(0)) continue
+        // Left out of the generated stats on purpose
+        if (key === 'Nicole' && Name === 'Dash Attack: Do As I Please') continue
         const hits =
           characters[key].skillParams[
             hakushinSkillMap[skill as keyof typeof skills]

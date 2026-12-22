@@ -23,12 +23,10 @@ import {
 import {
   dmgDazeAndAnomOverride,
   entriesForChar,
-  getBaseTag,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
 const key: CharacterKey = 'Hugo'
-const baseTag = getBaseTag(data_gen)
 
 const { char } = own
 
