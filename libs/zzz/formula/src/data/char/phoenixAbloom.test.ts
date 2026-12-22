@@ -160,18 +160,25 @@ describe('Phoenix’s Abloom bonuses', () => {
       { key: 'Vivian', conds: { abloom: 1 } },
     ]
     const [m5, m6] = [5, 6].map((mindscape) => squad(members(mindscape)))
-    const ratio = (name: string) =>
-      m6.dmg('Piper', name) / m5.dmg('Piper', name)
     const defIgn = (794 + 953) / (794 + 953 * 0.6)
-    for (const name of Object.values(settings))
-      expect(ratio(name), name).toBeCloseTo(defIgn, 8)
-    for (const name of [
-      'coreAbloomDmg',
-      'anomalyDmgInst',
-      'disorderDmgInst_physical',
-      'standardDmgInst',
-    ])
-      expect(ratio(name), name).toBeCloseTo(1, 8)
+    // M6 also gives Phoenix 15% RES ignore on all of Phoenix's own damage
+    // (3.4 char_Phoenix_gen.json:368). The enemy has 10% Fire RES.
+    const ownResIgn = (0.9 + 0.15) / 0.9
+    for (const [key, attribute, resIgn] of [
+      ['Phoenix', 'fire', ownResIgn],
+      ['Piper', 'physical', 1],
+    ] as const) {
+      const ratio = (name: string) => m6.dmg(key, name) / m5.dmg(key, name)
+      for (const name of Object.values(settings))
+        expect(ratio(name), `${key} ${name}`).toBeCloseTo(defIgn * resIgn, 8)
+      for (const name of [
+        'coreAbloomDmg',
+        'anomalyDmgInst',
+        `disorderDmgInst_${attribute}`,
+        'standardDmgInst',
+      ])
+        expect(ratio(name), `${key} ${name}`).toBeCloseTo(resIgn, 8)
+    }
   })
 
   it.each([

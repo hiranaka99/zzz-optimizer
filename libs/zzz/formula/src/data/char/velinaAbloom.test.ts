@@ -235,7 +235,7 @@ it('keeps M4 buildup on Abloom and M6 reapplication off both Abloom and Vortex',
 })
 
 it('keeps Tea Party off another attacker’s Abloom from Velina’s buildup', () => {
-  // Vivian's Abloom has no Wind multiplier (#405). Phoenix's has every
+  // Vivian's Wind multiplier isn't modelled yet (#405). Phoenix's has every
   // attribute, so Phoenix is the attacker who triggers it from Windswept.
   const mates: CharacterKey[] = ['Phoenix', 'Vivian', 'Piper']
   const wind = 'basicAbloomDmg'

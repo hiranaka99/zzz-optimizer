@@ -49,6 +49,15 @@ const m4AbloomMult = percent(dm.m4.anom_mv_mult_)
 const m4AbloomActive = (value: number | NumNode) =>
   cmpGE(char.mindscape, 4, m4Abloom.ifOn(value))
 const abloomCritDmg = percent(0.4)
+// M6's DEF ignore covers only hits with the tags of Phoenix's own triggers:
+// `Pheony_TriggerBuffAttack_Brust` (Basic), `_SwitchIn_Ex` (Ultimate) and
+// `_Talent03` (M4).
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Pheony_Talent_04.json#L13-L56
+// The hook also lists `Pheony_CardS3_Base_02_GPAbloom`. That is a 300% Abloom on
+// Perfect Block from the Lost Void Gear "[Phoenix] Weightless Skies", not part
+// of Phoenix's kit, so it isn't modelled.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Pheony_BlockManager.json#L542-L621
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/TextMap/TextMap_ENTemplateTb.json#L87836-L87838
 const abloomDefIgn = cmpGE(char.mindscape, 6, percent(dm.m6.abloom_defIgn_))
 
 const sheet = register(

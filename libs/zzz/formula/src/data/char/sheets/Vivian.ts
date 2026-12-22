@@ -70,6 +70,7 @@ const coreAbloom = (dmg: readonly number[]) =>
       potentialAbloomMult
     )
   )
+// The game also has a Wind share, which isn't modelled yet (#405).
 const abloomShares = {
   ether: coreAbloom(dm.core.dmg_ether),
   electric: coreAbloom(dm.core.dmg_electric),

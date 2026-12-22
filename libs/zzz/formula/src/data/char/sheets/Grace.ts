@@ -28,7 +28,8 @@ const { fullZap, grenadeHit, chargeConsumed, zapConsumed, abloom } =
   allBoolConditionals(key)
 const { exSpecialHit } = allNumConditionals(key, true, 0, dm.ability.stacks)
 
-// The extra Pulse Grenade (3.4 char_Grace_gen.json, special.Pulse)
+// The extra Pulse Grenade (3.4 char_Grace_gen.json, special.Pulse).
+// The game also has a Wind share, which isn't modelled yet (#405).
 const abloomShares = {
   ether: percent(5.6),
   electric: percent(2.8),
