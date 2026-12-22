@@ -28,7 +28,7 @@ beforeAll(() => {
 function sheet(mindscape: number, teammate: CharacterKey) {
   const calc = zzzCalculatorWithEntries([
     ...teamData([key, teammate]),
-    ...[key, teammate].flatMap((member) =>
+    ...([key, teammate] as const).flatMap((member) =>
       withMember(
         member,
         ...charTagMapNodeEntries({

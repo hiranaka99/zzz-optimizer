@@ -37,7 +37,7 @@ describe('Promeia — Additional Ability', () => {
 
   // An Anomaly Agent and a Support Agent. Ellen builds up Ice too.
   it.each(['Piper', 'AstraYao'] as const)(
-    'raises only Promeia�s Ice Anomaly Buildup by 30%% with %s',
+    'with %s, raises only Promeia’s Ice Anomaly Buildup',
     (key) => {
       const mates = [key, 'Ellen'] as const
       const buildup = (member: CharacterKey) =>
