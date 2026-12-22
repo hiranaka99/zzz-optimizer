@@ -52,10 +52,12 @@ const lineStyle = {
 const valueStyle = { flexShrink: 0, ml: 'auto' }
 const summaryStyle = { ...lineStyle, opacity: 0.7 }
 
+const tagId = (tag: Tag) => JSON.stringify(tag)
+
 /** A row for each stat, which opens into what the stat is made of. */
 export function StatRows({ stats }: { stats: readonly FormulaStat[] }) {
   return stats.map((stat) => (
-    <ExpandableRow key={JSON.stringify(stat.tag)} label={stat.name}>
+    <ExpandableRow key={tagId(stat.tag)} label={stat.name}>
       <TracedStat tag={stat.tag}>
         {(trace) => <StatSources trace={trace} format={stat.format} />}
       </TracedStat>
@@ -147,10 +149,13 @@ function Parts({
   const flatLabel = nested.describeFlat(stat.tag)
   return (
     <>
-      <NestedStat trace={base} />
-      {!!statBreakdown(percent).terms.length && <NestedStat trace={percent} />}
+      {/* Another build can have other stages here, which start closed. */}
+      <NestedStat key={tagId(base.tag)} trace={base} />
+      {!!statBreakdown(percent).terms.length && (
+        <NestedStat key={tagId(percent.tag)} trace={percent} />
+      )}
       {!!flat.terms.length && (
-        <li>
+        <li key={`flat:${tagId(stat.tag)}`}>
           <ExpandableRow
             label={flatLabel.name}
             value={flatLabel.format(flat.val)}
@@ -223,12 +228,13 @@ function Terms({
     () => linesOf(terms, stat, nested),
     [terms, stat, nested]
   )
+  const lineKeys = keysOf(lines, lineId)
   return lines.map(({ source, val, name, from, reads }, i) => {
+    const readKeys = keysOf(reads, ({ tag }) => tagId(tag))
     const label = source ? <SourceName source={source} /> : name
     return (
       <Line
-        // biome-ignore lint/suspicious/noArrayIndexKey: entries keep their order
-        key={i}
+        key={lineKeys[i]}
         label={label ?? t('statSources.other')}
         value={format(val)}
       >
@@ -238,8 +244,9 @@ function Terms({
           </TracedStat>
         ) : (
           !!reads.length &&
-          // biome-ignore lint/suspicious/noArrayIndexKey: reads keep their order
-          reads.map((trace, i) => <NestedStat key={i} trace={trace} />)
+          reads.map((trace, i) => (
+            <NestedStat key={readKeys[i]} trace={trace} />
+          ))
         )}
       </Line>
     )
@@ -254,6 +261,27 @@ type TermLine = {
   source?: TraceSource
   name?: ReactNode
 }
+
+/**
+ * React keys that follow what a line is about rather than its position, so that
+ * switching builds keeps the same lines open.
+ */
+function keysOf<T>(items: readonly T[], idOf: (item: T) => string) {
+  const counts = new Map<string, number>()
+  return items.map((item) => {
+    const id = idOf(item)
+    const count = counts.get(id) ?? 0
+    counts.set(id, count + 1)
+    return `${id}:${count}`
+  })
+}
+
+const lineId = ({ source, from, reads }: TermLine) =>
+  JSON.stringify(
+    source
+      ? [source.member, source.entry.tag]
+      : [from, reads.map(({ tag }) => tag)]
+  )
 
 /** A line for each source, and for each stat that `stat` is derived from. */
 function linesOf(

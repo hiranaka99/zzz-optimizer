@@ -1,18 +1,25 @@
 import { Calculator } from '@genshin-optimizer/game-opt/engine'
+import type { NumNode } from '@genshin-optimizer/pando/engine'
+import { prod } from '@genshin-optimizer/pando/engine'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import type { TagMapNodeEntries } from '@genshin-optimizer/zzz/formula'
 import {
   discTagMapNodeEntries,
   loadFormulaSheets,
+  own,
+  ownBuff,
   wengineTagMapNodeEntries,
 } from '@genshin-optimizer/zzz/formula'
 import { act, fireEvent, within } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { addSourceNames, linesOf, openPanel } from './formulaTestUtils'
+import { addSourceNames, linesOf, openPanel, rowsIn } from './formulaTestUtils'
 
 beforeAll(async () => {
   addSourceNames()
-  await loadFormulaSheets(['Anby', 'Billy'], ['SteamOven', 'CannonRotor'])
+  await loadFormulaSheets(
+    ['Anby', 'Ben', 'Billy'],
+    ['SteamOven', 'CannonRotor']
+  )
 })
 afterEach(() => {
   vi.restoreAllMocks()
@@ -112,6 +119,47 @@ describe('comparing two builds in the formula panel', () => {
     expect(row.getAttribute('aria-expanded')).toBe('true')
     expect(linesOf(row)).toContain('Woodpecker Electro 8%')
     expect(statRows(/DMG Bonus/)[0].getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('keeps the same source open, not the one that takes its place', () => {
+    const build = (stat: NumNode, flatAtk: TagMapNodeEntries) => ({
+      member: [...flatAtk, ownBuff.combat.common_dmg_.add(prod(stat, 1e-4))],
+    })
+    const { dialog, follow, statRows } = openPanel(
+      'Ben',
+      'BasicAttackDebtReconciliation_0:standardDmg',
+      build(own.final.atk, []),
+      build(own.final.def, [ownBuff.initial.atk.add(100)])
+    )
+    const bonus = /^DMG Bonus \d/
+    follow(bonus, /^From ATK/)
+    // Ben gains ATK from his DEF
+    follow(/^Final ATK/, /flat ATK/, /^Ben/)
+
+    fireEvent.click(within(dialog).getByRole('tab', { name: 'Equipped build' }))
+    const [fromDef] = rowsIn(statRows(bonus)[0])
+    expect(fromDef.textContent).toMatch(/^From DEF/)
+    expect(fromDef.getAttribute('aria-expanded')).toBe('false')
+    const flat = rowsIn(statRows(/^Final ATK/)[0]).find((row) =>
+      /flat ATK/.test(row.textContent)
+    )!
+    expect(linesOf(flat)).toEqual(['Ben 579.23', 'Other source 100'])
+    expect(rowsIn(flat)[0].getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('does not open a part of ATK that only takes the place of another', () => {
+    // Without bonuses in combat, Final ATK has no Initial ATK of its own
+    const { dialog, sources, follow, statRows } = openPanel(
+      'Anby',
+      basicHit,
+      { member: [ownBuff.combat.atk_.add(0.2)] },
+      {}
+    )
+    follow(/^Final ATK/, /^Initial ATK/)
+    fireEvent.click(within(dialog).getByRole('tab', { name: 'Equipped build' }))
+    expect(sources(/^Final ATK/)).toEqual(['Base ATK 658.96'])
+    const [base] = rowsIn(statRows(/^Final ATK/)[0])
+    expect(base.getAttribute('aria-expanded')).toBe('false')
   })
 
   it('has nothing to switch without a comparison', () => {
