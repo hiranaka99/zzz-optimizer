@@ -55,6 +55,7 @@ beforeAll(async () => {
       'Sunna',
       'Sigrid',
       'Kafka',
+      'Robin',
     ],
     [
       'SteamOven',
@@ -73,7 +74,8 @@ const basicHit = 'BasicAttackTurboVolt_0:standardDmg'
 const benHit = 'BasicAttackDebtReconciliation_0:standardDmg'
 const yixuanHit = 'BasicAttackCirrusStrike_0:sheerDmg'
 
-// Steam Oven, 4 Fanged Metal (10% Physical DMG for 2) and disc stats
+// Steam Oven, 4 Fanged Metal and disc stats. 2 Fanged Metal give 10% Physical
+// DMG (disc_FangedMetal_gen.json:3)
 const anbyGear: TagMapNodeEntries = [
   ...wengineTagMapNodeEntries({
     key: 'SteamOven',
@@ -160,6 +162,31 @@ describe('stats in the formula panel', () => {
     expect(sources('RES Ignore 10%')).toEqual(['Other source 10%'])
     expect(sources('DEF Ignore 20%')).toEqual(['Other source 20%'])
     expect(sources('Sharp DMG DEF Ignore 30%')).toEqual(['Other source 30%'])
+  })
+
+  it('lists what only direct hits ignore on those hits alone', () => {
+    // Robin's M1 ignores 20% DEF and her M2 15% RES (char_Robin_gen.json:314 and
+    // 322). Both work in `OnHitOther`, which covers direct hits only:
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Robin_Talent_01.json#L292-L302
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Robin_Talent_02.json#L31-L41
+    const robin = conditionalEntries('Robin', 'Robin', null)
+    const setup: Setup = {
+      squad: ['Robin'],
+      squadMindscape: { Robin: 2 },
+      team: [robin('accentBeat', 1), robin('aftershock', 1)],
+    }
+    const { sources } = openPanel('Anby', basicHit, setup)
+    expect(sources('Direct DMG DEF Ignore 20%')).toEqual([
+      expect.stringMatching(/^Robin · Mindscape 1 .*20%$/),
+    ])
+    expect(sources('Direct DMG RES Ignore 15%')).toEqual([
+      expect.stringMatching(/^Robin · Mindscape 2 .*15%$/),
+    ])
+    cleanup()
+
+    const anomaly = openPanel('Anby', 'anomalyDmgInst', setup)
+    expect(anomaly.statRows(/^Anomaly Proficiency/)).toHaveLength(1)
+    expect(anomaly.dialog.textContent).not.toMatch(/Direct DMG|Robin/)
   })
 
   it.each([
@@ -318,7 +345,9 @@ describe('stats in the formula panel', () => {
         conditionalEntries('PanYinhu', 'PanYinhu', null)('meridian_flow', 1),
       ],
     })
-    // 30% of ATK, 10% of HP and 18% of Pan Yinhu’s ATK
+    // 30% of ATK and 10% of HP, row 1371501 of
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/FileCfg/AvatarSkillLevelTemplateTb.json#L47997-L48019
+    // and 18% of Pan Yinhu’s initial ATK (char_PanYinhu_gen.json:165)
     expect(sources(/^Sheer Force/)).toEqual([
       'From ATK 392.23',
       'From HP 1439.5',
@@ -410,7 +439,7 @@ describe('stats in the formula panel', () => {
   })
 
   it('names the teammate a buff comes from', () => {
-    // Lucy's M4 gives the squad 10% CRIT DMG
+    // Lucy's M4 gives the squad 10% CRIT DMG (char_Lucy_gen.json:219)
     const { sources } = openPanel('Anby', basicHit, {
       squad: ['Lucy'],
       squadMindscape: { Lucy: 4 },
@@ -436,7 +465,7 @@ describe('stats in the formula panel', () => {
   })
 
   it('names a buff by its label and its place on the sheet', () => {
-    // Only two of Yixuan's Basic Attacks get this bonus
+    // Of Yixuan's Basic Attacks only two get this bonus (char_Yixuan_gen.json:303)
     const { sources } = openPanel('Yixuan', 'BasicAttackAuricArray_0:sheerDmg')
     expect(sources(/^DMG Bonus/)).toEqual([
       'Yixuan · Core Passive: Grandmaster of Mysticism Basic Attack: Auric Array, Basic Attack: Qingming Eruption DMG 60%',
@@ -444,7 +473,8 @@ describe('stats in the formula panel', () => {
   })
 
   it('tells the buffs of one sheet to the same stat apart', () => {
-    // Anby's M2 applies to this hit only, and M6 to every Basic Attack
+    // Anby's M2 applies to Basic Attack: Thunderbolt only, and M6 to every Basic
+    // Attack (char_Anby_gen.json:180 and 207)
     const { sources } = openPanel('Anby', 'BasicAttackThunderbolt_0', {
       mindscape: 6,
       conds: { m6ChargeConsumed: 1 },
@@ -564,7 +594,8 @@ describe('stats in the formula panel', () => {
   })
 
   it('shows the label a setting has for its current value', () => {
-    // Dialyn's Additional Ability, with a Rupture Agent before her
+    // Dialyn's Additional Ability, with a Rupture Agent before her: 400% of
+    // their Sheer Force (char_Dialyn_gen.json:276)
     const { sources } = openPanel('Dialyn', 'EXSpecialAttackRock_0', {
       squad: ['Yixuan'],
       conds: { prevMember: 2, atk_sheerForce: 3000 },
@@ -693,6 +724,7 @@ describe('stats in the formula panel', () => {
 
 describe('enemy values in the formula panel', () => {
   // Trigger's Core Passive (35%), and M1 (20%) for Aftershocks
+  // (char_Trigger_gen.json:199 and 212)
   const trigger = conditionalEntries('Trigger', 'Trigger', null)
   const isStunned = (key: CharacterKey) =>
     conditionalEntries('enemy', key, null)('isStunned', 1)
@@ -712,7 +744,8 @@ describe('enemy values in the formula panel', () => {
   })
 
   it('lists only the debuffs for the attribute of the hit, each with who applies it', () => {
-    // Lighter reduces Ice and Fire RES by 15%, Caesar's M1 every RES by 15%
+    // Lighter reduces Ice and Fire RES by 15% (char_Lighter_gen.json:222),
+    // Caesar's M1 every RES by 15% (char_Caesar_gen.json:260)
     const setup: Setup = {
       squad: ['Lighter', 'Caesar'],
       squadMindscape: { Caesar: 1 },
