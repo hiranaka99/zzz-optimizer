@@ -37,6 +37,15 @@ teamBuff.combat.direct_defIgn_.add(…)
 ownBuff.combat.direct_defIgn_.addWithDmgType('exSpecial', …)
 ```
 
+An ignore limited to one Abloom source, such as Vivian's M2, doesn't go in a buff. Put it in that source's `bonuses`, and use `listAbloom` to show it on the Agent's sheet (both in `libs/zzz/formula/src/data/char/abloomSource.ts`):
+
+```ts
+abloomSource({ …, bonuses: { resIgn_: m2AbloomResIgn } }),
+listAbloom('m2_resIgn_', 'resIgn_', …),
+```
+
+If an ignore covers several of an Agent's sources, such as Phoenix's M6, add it to each one.
+
 Keep the buff's registered name when you move an existing ignore, e.g. `m1_defIgn_`. Sheets and labels refer to it.
 
 A sheet that builds its own Anomaly formula must read `res_mult_` and `def_mult_`. Never use `direct_res_mult_` or `direct_def_mult_` there.
