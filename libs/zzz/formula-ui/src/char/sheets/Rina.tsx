@@ -30,6 +30,24 @@ const sheet = createBaseSheet(key, dm, {
       },
     },
   ],
+  potential: [
+    {
+      type: 'fields',
+      fields: [fieldForBuff(buff.potential_pen_)],
+    },
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('coreCond'),
+        metadata: cond.minions_onField,
+        fields: [
+          fieldForBuff(buff.potential_atk),
+          fieldForBuff(buff.potential_def),
+        ],
+      },
+    },
+  ],
+  hidePotentialUntilAwakened: true,
   m1: [
     {
       type: 'conditional',

@@ -23,6 +23,39 @@ export const buffs = {
       name: 'ability_electric_dmg_',
     },
   },
+  potential_pen_: {
+    sheet: 'Rina',
+    name: 'potential_pen_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'pen_',
+      sheet: 'Rina',
+      name: 'potential_pen_',
+    },
+  },
+  potential_atk: {
+    sheet: 'Rina',
+    name: 'potential_atk',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'atk',
+      sheet: 'Rina',
+      name: 'potential_atk',
+    },
+  },
+  potential_def: {
+    sheet: 'Rina',
+    name: 'potential_def',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'def',
+      sheet: 'Rina',
+      name: 'potential_def',
+    },
+  },
   m2_common_dmg_: {
     sheet: 'Rina',
     name: 'm2_common_dmg_',
