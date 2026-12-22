@@ -1,3 +1,4 @@
+import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
 import {
   toTag,
   validateFormulaRef,
@@ -177,6 +178,14 @@ describe('FormulaRef catalog invariants', () => {
     ).toBeUndefined()
     expect(validateFormulaRef(undefined)).toBeUndefined()
     expect(validateFormulaRef('Anby')).toBeUndefined()
+  })
+
+  it('no longer offers any Agent the combined Abloom hit', () => {
+    for (const sheet of allCharacterKeys)
+      expect(
+        validateFormulaRef({ sheet, name: 'abloomDmgInst', dim: 'anomalyDmg' }),
+        sheet
+      ).toBeUndefined()
   })
 
   it('rejects inherited properties as saved target names or dimensions', () => {

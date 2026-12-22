@@ -18,7 +18,7 @@ import {
 
 beforeAll(async () => {
   await loadFormulaSheets(
-    ['Velina', 'Piper', 'Vivian', 'Roxy', 'Severian', 'Promeia'],
+    ['Velina', 'Piper', 'Vivian', 'Roxy', 'Severian', 'Promeia', 'Phoenix'],
     ['JoyauDore']
   )
 })
@@ -34,7 +34,6 @@ function squad({
   live = 0,
   seconds = 0,
   tint = 0,
-  otherAbloom = false,
   mastery = 0,
   joyauDoreStacks = undefined as number | undefined,
 } = {}) {
@@ -66,11 +65,6 @@ function squad({
               modification: 5,
               phase: 1,
             })
-          : []),
-        // Isolate a second attacker's Wind Abloom. Vivian's own five listed
-        // attributes don't include Wind, so supply a fixed share for this control.
-        ...(otherAbloom && key === 'Velina'
-          ? ownBuff.combat.anom_mv_mult_.wind.addWithDmgType('abloom', 0.5)
           : [])
       )
     ),
@@ -97,6 +91,9 @@ function squad({
     )('windExSpecialUsed', joyauDoreStacks ?? 0),
     ...(mates.includes('Vivian')
       ? [conditionalEntries('Vivian', 'Vivian', null)('abloom', 1)]
+      : []),
+    ...(mates.includes('Phoenix')
+      ? [conditionalEntries('Phoenix', 'Phoenix', null)('basicAbloom', 1)]
       : []),
   ])
   function damage(name: string, key: CharacterKey = 'Velina') {
@@ -233,19 +230,23 @@ it('keeps M4 buildup on Abloom and M6 reapplication off both Abloom and Vortex',
 })
 
 it('keeps Tea Party off another attacker’s Abloom from Velina’s buildup', () => {
-  const mates: CharacterKey[] = ['Vivian', 'Piper']
-  const generic = 'abloomDmgInst'
-  const other = squad({ mates, otherAbloom: true, mindscape: 1 })
-  const upgraded = squad({ mates, otherAbloom: true, mindscape: 2 })
-  expect(upgraded.damage(generic)).toBeGreaterThan(0)
-  expect(upgraded.damage(generic)).toBe(other.damage(generic))
+  // Vivian's Abloom has no Wind multiplier (#405). Phoenix's has every
+  // attribute, so Phoenix is the attacker who triggers it from Windswept.
+  const mates: CharacterKey[] = ['Phoenix', 'Vivian', 'Piper']
+  const wind = 'basicAbloomDmg'
+  const other = squad({ mates, mindscape: 1 })
+  const upgraded = squad({ mates, mindscape: 2 })
+  expect(upgraded.damage(wind)).toBeGreaterThan(0)
+  expect(upgraded.damage(wind)).toBe(other.damage(wind))
   const core = 'coreAbloomDmg'
   expect(upgraded.damage(core, 'Piper')).toBeGreaterThan(0)
   for (const event of [1, 2, 3]) {
-    const active = squad({ mates, otherAbloom: true, mindscape: 2, event })
-    expect(active.damage(generic)).toBe(upgraded.damage(generic))
+    const active = squad({ mates, mindscape: 2, event })
+    expect(active.damage(wind)).toBe(upgraded.damage(wind))
     expect(active.damage(core, 'Piper')).toBe(upgraded.damage(core, 'Piper'))
-    expect(active.abloom).toBe(squad({ mates, mindscape: 2, event }).abloom)
+    expect(active.abloom).toBe(
+      squad({ mates: ['Piper'], mindscape: 2, event }).abloom
+    )
   }
 })
 

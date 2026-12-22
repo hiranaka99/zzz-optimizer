@@ -46,7 +46,6 @@ export function buildTargetIndex(catalog: CompactCatalog): TargetIndex {
     'anomalyDmgInst',
     'disorderDmgInst',
     'vortexDmgInst',
-    'abloomDmgInst',
     'anomalyBuildupInst',
     'dazeInst',
     '',

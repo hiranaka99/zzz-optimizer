@@ -63,20 +63,6 @@ export const formulas = {
       name: 'vortexDmgInst_ether',
     },
   },
-  abloomDmgInst: {
-    sheet: 'Pyrois',
-    name: 'abloomDmgInst',
-    tag: {
-      et: 'own',
-      qt: 'formula',
-      q: 'anomalyDmg',
-      sheet: 'Pyrois',
-      attribute: 'ether',
-      damageType1: 'anomaly',
-      damageType2: 'abloom',
-      name: 'abloomDmgInst',
-    },
-  },
   anomalyBuildupInst: {
     sheet: 'Pyrois',
     name: 'anomalyBuildupInst',

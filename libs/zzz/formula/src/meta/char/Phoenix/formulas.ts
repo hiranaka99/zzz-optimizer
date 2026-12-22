@@ -63,20 +63,6 @@ export const formulas = {
       name: 'vortexDmgInst_fire',
     },
   },
-  abloomDmgInst: {
-    sheet: 'Phoenix',
-    name: 'abloomDmgInst',
-    tag: {
-      et: 'own',
-      qt: 'formula',
-      q: 'anomalyDmg',
-      sheet: 'Phoenix',
-      attribute: 'fire',
-      damageType1: 'anomaly',
-      damageType2: 'abloom',
-      name: 'abloomDmgInst',
-    },
-  },
   anomalyBuildupInst: {
     sheet: 'Phoenix',
     name: 'anomalyBuildupInst',

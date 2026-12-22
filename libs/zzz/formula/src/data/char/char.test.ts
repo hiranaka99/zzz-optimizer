@@ -3857,13 +3857,28 @@ describe('Remielle', () => {
       const plus10 = [...ownBuff.combat.buff_.addWithDmgType('anomaly', 0.1)]
 
       it("raises every other squad member's Attribute Anomaly DMG by 10%", () => {
-        const m1 = withMates(1, phaseFlowOn)
-        const m0 = withMates(0, phaseFlowOn, plus10)
-        for (const mate of ['Yanagi', 'Anby'] as const)
-          for (const name of ['anomalyDmgInst', 'abloomDmgInst'] as const)
-            expect(m1.formula(mate, name), `${mate} ${name}`).toBeCloseTo(
-              m0.formula(mate, name)
+        for (const mate of ['Yanagi', 'Anby'] as const) {
+          const withPhoenix = (mindscape: number, stats: TagMapNodeEntries) =>
+            squad([
+              { key: 'Remielle', mindscape, conds: phaseFlowOn },
+              { key: mate, stats },
+              { key: 'Phoenix', conds: { basicAbloom: 1 } },
+            ]).calc
+          const [m1, m0, base] = [
+            withPhoenix(1, []),
+            withPhoenix(0, plus10),
+            withPhoenix(0, []),
+          ]
+          for (const name of ['anomalyDmgInst', 'basicAbloomDmg']) {
+            const raised = listedTargetValue(m1, mate, name)
+            expect(raised, `${mate} ${name}`).toBeCloseTo(
+              listedTargetValue(m0, mate, name)
             )
+            expect(raised, `${mate} ${name}`).toBeGreaterThan(
+              listedTargetValue(base, mate, name)
+            )
+          }
+        }
       })
 
       // 3.4 char_Remielle_gen.json:285 and char_Velina_gen.json:245–246.
