@@ -460,6 +460,88 @@ describe('TeamDataManager', () => {
     }
   )
 
+  // #404. Only the live squad can tell which source replaces the hit
+  // (formula-ui CharCalcProvider.test.tsx), so loading must not clear it.
+  it.each([
+    ['ref', 5],
+    ['tag', 3],
+  ] as const)(
+    'keeps a combined Abloom target saved as a %s until its squad is opened',
+    (shape, version) => {
+      const storage = createTestSandboxStorage()
+      const hit = { sheet: 'Piper', name: 'abloomDmgInst' }
+      const settings = { multiplier: 2.5, critMode: 'crit' } as const
+      const ref = { ...hit, dim: 'anomalyDmg' }
+      storage.setDBVersion(version)
+      storage.set('zzz_team_Piper', {
+        teammates: [{ characterKey: 'Piper' }],
+        frames: [
+          {
+            ...settings,
+            ...(shape === 'ref'
+              ? { ref }
+              : {
+                  tag: {
+                    ...hit,
+                    et: 'own',
+                    qt: 'formula',
+                    q: 'anomalyDmg',
+                    attribute: 'physical',
+                    damageType1: 'anomaly',
+                    damageType2: 'abloom',
+                  },
+                }),
+          },
+        ],
+      })
+      const restored = new ZzzDatabase(1, storage)
+      restored.enableFormulaValidation(validation)
+      const frame = () => restored.teams.get('Piper')!.frames[0]
+      expect(frame()).toMatchObject({ ...settings, ref })
+      // Edits made before then, and exports, keep it as well
+      restored.teams.setTeammate('Piper', 'Phoenix', 0)
+      restored.teams.setFrame0('Piper', { critMode: 'avg' })
+      expect(frame().ref).toEqual(ref)
+      const imported = new ZzzDatabase(
+        1,
+        createTestSandboxStorage(),
+        validation
+      )
+      imported.importZOOD(restored.exportZOOD(), false, false)
+      expect(imported.teams.get('Piper')!.frames[0].ref).toEqual(ref)
+    }
+  )
+
+  it('clears a combined Abloom target of an Agent who isn’t the main one', () => {
+    teams.set('Piper', {
+      teammates: [{ characterKey: 'Piper' }, { characterKey: 'Phoenix' }],
+      frames: [
+        {
+          ref: { sheet: 'Phoenix', name: 'abloomDmgInst', dim: 'anomalyDmg' },
+          multiplier: 1,
+          critMode: 'avg',
+          bonusStats: [],
+          conditionals: [],
+          enemyStats: [],
+        },
+      ],
+      enemyLvl: 60,
+      enemyDef: 0,
+      enemyStunMultiplier: 1,
+    })
+    expect(teams.get('Piper')!.frames[0].ref).toBeUndefined()
+  })
+
+  it('doesn’t let the combined Abloom hit be picked as a target', () => {
+    const ref = { sheet: 'stat', name: 'atk', dim: 'final' } as const
+    teams.getOrCreate('Piper')
+    teams.setFrame0('Piper', { ref })
+    teams.setFrame0('Piper', {
+      ref: { sheet: 'Piper', name: 'abloomDmgInst', dim: 'anomalyDmg' },
+    })
+    expect(teams.get('Piper')!.frames[0].ref).toEqual(ref)
+  })
+
   it('clears unknown named formulas', () => {
     const team = {
       teammates: [{ characterKey: 'Anby' as const }],

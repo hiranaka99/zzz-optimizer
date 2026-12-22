@@ -147,9 +147,11 @@ it('applies the 0.20 EX bonus only to Vortex', () => {
 it('keeps Pulse direct damage separate from the conditional Abloom', () => {
   const off = grace()
   const on = grace({ conds: { fullZap: 1, abloom: 1 } })
-  expect(on.formula(key, 'abloomDmgInst')).toBeGreaterThan(
-    off.formula(key, 'abloomDmgInst')
+  // 3.4 char_Grace_gen.json, special.Pulse: 280% of the original Shock
+  expect(on.formula(key, 'grenadeAbloomDmg')).toBeCloseTo(
+    2.8 * on.formula(key, 'anomalyDmgInst')
   )
+  expect(off.formula(key, 'grenadeAbloomDmg')).toBe(0)
   const direct = `${pulse}:standardDmg`
   expect(on.formula(key, direct)).toBe(off.formula(key, direct))
 })

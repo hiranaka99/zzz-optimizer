@@ -2,6 +2,7 @@ import {
   characterId,
   defGain,
   fireRes,
+  phoenix,
   resGain,
   testSharedIgnores,
 } from './testIgnoreTable'
@@ -9,7 +10,8 @@ import {
 /**
  * The six kits in #378 that register an Anomaly damage hook
  * (`OnBuffDamageHitOther` or `OnBuffDamageBeingHit`) next to the direct one.
- * They stay on the shared `resIgn_` and `defIgn_`. Values: HakushinData 3.4,
+ * They stay on the shared `resIgn_` and `defIgn_`. Vivian's M2 registers only
+ * the Anomaly damage hook, for one Abloom source. Values: HakushinData 3.4,
  * `libs/zzz/stats/Data/Characters`.
  */
 testSharedIgnores([
@@ -96,8 +98,29 @@ testSharedIgnores([
     anomaly: [
       ['Phoenix', 'anomalyDmgInst', resGain(0.15, fireRes)], // Burn
       ['Phoenix', 'disorderDmgInst_fire', resGain(0.15, fireRes)],
-      ['Phoenix', 'abloomDmgInst', resGain(0.15, fireRes) * defGain(0.4)],
+      ['Phoenix', 'ultAbloomDmg', resGain(0.15, fireRes) * defGain(0.4)],
       ['Piper', 'anomalyDmgInst', 1],
+    ],
+  },
+  {
+    source: 'Vivian M2',
+    listed: ['Vivian', 'm2_resIgn_', 0.15],
+    squad: (on) => [
+      { key: 'Vivian', mindscape: on ? 2 : 1, conds: { abloom: 1 } },
+      { key: 'Piper' },
+      phoenix,
+    ],
+    direct: [
+      ['Vivian', 'standardDmgInst', 1],
+      ['Piper', 'standardDmgInst', 1],
+    ],
+    // M2 also raises this Abloom to 130% of its original value
+    anomaly: [
+      ['Vivian', 'coreAbloomDmg', 1.3 * resGain(0.15)],
+      ['Piper', 'coreAbloomDmg', 1.3 * resGain(0.15)],
+      ['Vivian', 'anomalyDmgInst', 1],
+      ['Piper', 'anomalyDmgInst', 1],
+      ['Piper', 'ultAbloomDmg', 1],
     ],
   },
 ])

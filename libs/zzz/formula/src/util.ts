@@ -14,6 +14,7 @@ import {
 } from '@genshin-optimizer/zzz/consts'
 import type { IDisc } from '@genshin-optimizer/zzz/zood'
 import type { Calculator } from './calculator'
+import { abloomSourceTeamData } from './data/char/abloomSource'
 import { ariaAbloomTeamData } from './data/char/ariaAbloom'
 import { ordinaryLuminizeTeamData } from './data/char/ordinaryLuminize'
 import { catsGazeTeamData } from './data/char/sunnaCatsGaze'
@@ -183,6 +184,7 @@ export function teamData(members: readonly Member[]): TagMapNodeEntries {
     .withAll('et', [])
   return [
     ...vortexTeamData(members),
+    ...abloomSourceTeamData(members),
     ...ariaAbloomTeamData(members),
     ...ordinaryLuminizeTeamData(members),
     ...(members.includes('Sunna') ? catsGazeTeamData : []),

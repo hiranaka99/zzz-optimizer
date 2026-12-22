@@ -304,6 +304,8 @@ team.common.count = team.common.count.withTag({
 export const ownBuff = convert(ownTag, { et: 'own' })
 export const teamBuff = convert(ownTag, { et: 'teamBuff' })
 export const notOwnBuff = convert(ownTag, { et: 'notOwnBuff' })
+/** Used by every squad member as their own. Only `abloomSource` entries are read */
+export const squadBuff = convert(ownTag, { et: 'squad' })
 export const enemyDebuff = convert(enemyTag, { et: 'enemy' })
 export const userBuff = convert(ownTag, { et: 'own', sheet: 'custom' })
 

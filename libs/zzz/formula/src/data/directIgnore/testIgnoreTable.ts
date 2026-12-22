@@ -31,7 +31,8 @@ type HitGain = readonly [...ListedHit, gain: number]
 
 /**
  * One RES or DEF ignore. The runner compares the same squad with the ignore on
- * and off, so `squad` and `extra` must change nothing else that affects damage.
+ * and off, so `squad` and `extra` must change nothing else that affects damage,
+ * unless the gains include it.
  * CRITs are off, so a CRIT buff that comes with the ignore is fine.
  */
 type IgnoreSource = {
@@ -100,7 +101,7 @@ export const anomalySquadHits = (
   [agent, 'anomalyDmgInst'],
   [agent, `disorderDmgInst_${attribute}`],
   [agent, `vortexDmgInst_${attribute}`],
-  [agent, 'abloomDmgInst'],
+  [agent, 'ultAbloomDmg'],
 ]
 
 /** What ignoring `ignored` of the enemy's RES gains on a hit */

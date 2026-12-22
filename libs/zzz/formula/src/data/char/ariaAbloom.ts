@@ -103,8 +103,8 @@ export function ariaAbloomTeamData(
         ),
         own.dmg.anom_lvl_mult_,
         own.dmg.anom_base_mult_,
-        // Phoenix's generic Abloom CRIT and DEF bonuses belong to her
-        // triggers only. Keep Aria's hit name, Anomaly and attribute.
+        // Leave out CRIT bonuses for other Abloom. Keep Aria's hit name,
+        // Anomaly and attribute.
         own.dmg.anomaly_crit_mult_.withTag({ damageType2: null }),
         // Aria's own, as the attacker: a teammate's Frostfall Sickle raises
         // only the Abloom its wearer deals.

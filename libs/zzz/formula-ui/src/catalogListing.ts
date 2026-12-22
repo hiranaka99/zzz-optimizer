@@ -7,6 +7,7 @@ import type {
 } from '@genshin-optimizer/zzz/formula'
 import {
   formulaCatalog,
+  isMember,
   listingJoinId,
   lookupFormulaRef,
   STAT_SHEET,
@@ -57,11 +58,18 @@ export function joinCatalogRows(
   const rows: CatalogJoinedRow[] = []
   const entries = catalogEntriesForChar(charKey)
   // Only live W-Engine hits belong to this build, including imported targets.
-  const engines = new Set(
-    reads.map(({ tag }) => tag.sheet).filter(isWengineKey)
+  // A teammate's Abloom source also lists a hit with this member's stats.
+  // Other teammate formulas, such as Zhao's heals, use the teammate's stats.
+  const sheets = new Set(
+    reads.flatMap(({ tag: { sheet, src } }) =>
+      isWengineKey(sheet) ||
+      (sheet && isMember(sheet) && sheet !== charKey && src === charKey)
+        ? [sheet]
+        : []
+    )
   )
-  for (const key of engines)
-    entries.push(...Object.values(formulaCatalog[key] ?? {}))
+  for (const sheet of sheets)
+    entries.push(...Object.values(formulaCatalog[sheet] ?? {}))
   for (const entry of entries) {
     const joined = joinEntryReads(entry, joinMap)
     if (!joined.size) continue
@@ -111,6 +119,20 @@ export function refFromJoinedRow({
   return lookupFormulaRef(next)?.ref
 }
 
+/**
+ * A saved target's tag. An Abloom source's hit has the attribute of the member
+ * who lists it, which the target doesn't store, so take the live hit's. A
+ * target that lets the player choose an attribute keeps that choice, even none.
+ */
+export function withLiveAttribute(
+  { entry, tag }: { entry: FormulaCatalogEntry; tag: Tag },
+  attribute: Tag['attribute']
+): Tag {
+  return tag.attribute || entry.overlays?.attribute || !attribute
+    ? tag
+    : { ...tag, attribute }
+}
+
 function dimTagForDisplay(
   entry: FormulaCatalogEntry,
   dim: string,
@@ -118,10 +140,9 @@ function dimTagForDisplay(
   liveTag: Tag
 ): Tag {
   const looked = lookupFormulaRef(currentRef)
-  if (looked && sameFormula(looked.ref, entry) && looked.ref.dim === dim) {
-    return looked.tag
-  }
-  return liveTag
+  return looked && sameFormula(looked.ref, entry) && looked.ref.dim === dim
+    ? withLiveAttribute(looked, liveTag.attribute)
+    : liveTag
 }
 
 export function dimReadForDisplay(

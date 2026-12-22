@@ -5,12 +5,13 @@ import {
 import * as Grace from '@genshin-optimizer/zzz/formula/meta/char/Grace'
 import dm from '@genshin-optimizer/zzz/stats/char/Grace'
 import { st, trans } from '../../util'
-import { createBaseSheet, fieldForBuff } from '../sheetUtil'
+import { abloomDmgDocument, createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Grace'
 const [, ch] = trans('char', key)
 const cond = Grace.conditionals
 const buff = Grace.buffs
+const formula = Grace.formulas
 
 const sheet = createBaseSheet(key, dm, {
   headerOnlyAbilities:
@@ -32,6 +33,7 @@ const sheet = createBaseSheet(key, dm, {
             ],
           },
         },
+        abloomDmgDocument(key, formula.grenadeAbloomDmg),
       ],
     },
   },

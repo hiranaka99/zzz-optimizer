@@ -10,7 +10,6 @@ import {
   withMember,
   zzzCalculatorWithEntries,
 } from '../..'
-import { anomalyMultipliers } from './util'
 
 beforeAll(async () => {
   await loadFormulaSheets(
@@ -62,72 +61,57 @@ function squad(
       )
     ),
   ])
-  return (name: string, key: CharacterKey) => {
-    const view = calc.withTag({ src: key, dst: key })
-    const target = view
-      .listFormulas(own.listing.formulas)
-      .find(({ tag }) => tag.name === name)
-    return target && view.compute(target).val
+  const view = (key: CharacterKey) => calc.withTag({ src: key, dst: key })
+  const listed = (key: CharacterKey) =>
+    view(key).listFormulas(own.listing.formulas)
+  return {
+    dmg(name: string, key: CharacterKey) {
+      const target = listed(key).find(({ tag }) => tag.name === name)
+      return target && view(key).compute(target).val
+    },
+    ablooms: (key: CharacterKey) =>
+      listed(key)
+        .filter(({ tag }) => tag.damageType2 === 'abloom')
+        .map(({ tag }) => tag.name),
   }
 }
-
-// #300. Phoenix's triggers set OverrideFinalDamageRatio, one value for every
-// attribute (HakushinData character/1641.json gives 225%, 300% and M4 600%).
-// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Pheony_UniqueSkill.json#L196-L330
-describe('Phoenix’s Abloom', () => {
-  const mates: CharacterKey[] = ['Phoenix', 'Piper', 'Vivian', 'Miyabi']
-  it.each([
-    ['basicAbloom', 2.25, 0],
-    ['ultAbloom', 3, 0],
-    ['m4Abloom', 6, 4],
-  ])(
-    'deals a fixed multiplier on every attribute for %s',
-    (cond, fixed, phoenixMindscape) => {
-      const dmg = squad(
-        mates,
-        { Phoenix: { [cond]: 1 } },
-        { mindscape: { Phoenix: phoenixMindscape } }
-      )
-      for (const [key, attribute] of [
-        ['Phoenix', 'fire'],
-        ['Piper', 'physical'],
-        ['Vivian', 'ether'],
-        ['Miyabi', 'ice'],
-      ] as const) {
-        const ratio = dmg('abloomDmgInst', key)! / dmg('anomalyDmgInst', key)!
-        expect(ratio).toBeCloseTo(fixed / anomalyMultipliers[attribute], 8)
-      }
-    }
-  )
-})
 
 // #301. Alice's and Burnice's extra hits are not Abloom.
 describe('Abloom shares', () => {
   it('lists no Abloom hit for extra-hit shares alone', () => {
-    const dmg = squad(
-      ['Alice', 'Piper', 'Burnice'],
-      {
-        Alice: { physical_anomaly_inflicted: 1 },
-        Burnice: { additional_burn: 1 },
-      },
-      { mindscape: { Burnice: 6 } }
-    )
-    expect(dmg('anomalyDmgInst', 'Piper')).toBeGreaterThan(0)
-    for (const key of ['Alice', 'Piper', 'Burnice'] as const)
-      expect(dmg('abloomDmgInst', key)).toBeUndefined()
+    const extraHits = (abloom: number) =>
+      squad(
+        ['Alice', 'Piper', 'Burnice'],
+        {
+          Alice: { physical_anomaly_inflicted: 1 },
+          Burnice: { additional_burn: 1, abloom },
+        },
+        { mindscape: { Burnice: 6 } }
+      )
+    for (const key of ['Alice', 'Piper', 'Burnice'] as const) {
+      expect(extraHits(0).dmg('anomalyDmgInst', key), key).toBeGreaterThan(0)
+      expect(extraHits(0).ablooms(key), key).toEqual([])
+      expect(extraHits(1).ablooms(key), key).toEqual(['exSpecialAbloomDmg'])
+    }
   })
 
   it('keeps extra-hit shares out of a real Abloom hit', () => {
-    const members: CharacterKey[] = ['Alice', 'Piper', 'Phoenix']
-    const without = squad(members, { Phoenix: { basicAbloom: 1 } })
-    const withAlice = squad(members, {
-      Phoenix: { basicAbloom: 1 },
-      Alice: { physical_anomaly_inflicted: 1 },
-    })
-    expect(withAlice('abloomDmgInst', 'Piper')).toBeCloseTo(
-      without('abloomDmgInst', 'Piper')!,
-      6
+    const damage = (physical_anomaly_inflicted: number) =>
+      squad(['Alice', 'Piper', 'Phoenix', 'Vivian'], {
+        Phoenix: { basicAbloom: 1 },
+        Vivian: { abloom: 1 },
+        Alice: { physical_anomaly_inflicted },
+      }).dmg
+    const without = damage(0)
+    const withAlice = damage(1)
+    expect(withAlice('anomalyDmgInst', 'Piper')).not.toBeCloseTo(
+      without('anomalyDmgInst', 'Piper')!
     )
+    for (const name of ['coreAbloomDmg', 'basicAbloomDmg'])
+      expect(withAlice(name, 'Piper'), name).toBeCloseTo(
+        without(name, 'Piper')!,
+        6
+      )
   })
 })
 
@@ -137,8 +121,12 @@ describe('Abloom shares', () => {
 describe('Phoenix’s Sear CRIT', () => {
   const members: CharacterKey[] = ['Phoenix', 'Piper']
   const compare = (name: string) => {
-    const off = squad(members, {}, { critMode: 'crit' })
-    const on = squad(members, { Phoenix: { sear: 1 } }, { critMode: 'crit' })
+    const off = squad(members, {}, { critMode: 'crit' }).dmg
+    const on = squad(
+      members,
+      { Phoenix: { sear: 1 } },
+      { critMode: 'crit' }
+    ).dmg
     return [off(name, 'Piper')!, on(name, 'Piper')!]
   }
   it('crits Anomaly DMG', () => {

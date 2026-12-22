@@ -51,20 +51,6 @@ export const formulas = {
       name: 'vortexDmgInst_electric',
     },
   },
-  abloomDmgInst: {
-    sheet: 'Claret',
-    name: 'abloomDmgInst',
-    tag: {
-      et: 'own',
-      qt: 'formula',
-      q: 'anomalyDmg',
-      sheet: 'Claret',
-      attribute: 'electric',
-      damageType1: 'anomaly',
-      damageType2: 'abloom',
-      name: 'abloomDmgInst',
-    },
-  },
   anomalyBuildupInst: {
     sheet: 'Claret',
     name: 'anomalyBuildupInst',

@@ -63,20 +63,6 @@ export const formulas = {
       name: 'vortexDmgInst_electric',
     },
   },
-  abloomDmgInst: {
-    sheet: 'Kafka',
-    name: 'abloomDmgInst',
-    tag: {
-      et: 'own',
-      qt: 'formula',
-      q: 'anomalyDmg',
-      sheet: 'Kafka',
-      attribute: 'electric',
-      damageType1: 'anomaly',
-      damageType2: 'abloom',
-      name: 'abloomDmgInst',
-    },
-  },
   anomalyBuildupInst: {
     sheet: 'Kafka',
     name: 'anomalyBuildupInst',
