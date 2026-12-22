@@ -79,7 +79,7 @@ const sheet = register(
         },
       },
     },
-    // Basic hits 1-2 are physical
+    // Basic hits 1-3 are physical
     dmgDazeAndAnomOverride(
       dm,
       'basic',
@@ -96,6 +96,14 @@ const sheet = register(
       { damageType1: 'basic' },
       'atk'
     ),
+    dmgDazeAndAnomOverride(
+      dm,
+      'basic',
+      'BasicAttackDarkAbyssQuartet',
+      2,
+      { damageType1: 'basic' },
+      'atk'
+    ),
     // Dash Attack is physical
     dmgDazeAndAnomOverride(
       dm,
@@ -104,7 +112,26 @@ const sheet = register(
       0,
       { damageType1: 'dash' },
       'atk'
-    )
+    ),
+    // The held shots after Dodge Counter and Quick Assist deal Basic Attack DMG
+    ...[1, 2].flatMap((hit) => [
+      dmgDazeAndAnomOverride(
+        dm,
+        'dodge',
+        'DodgeCounterPhantasmSlash',
+        hit,
+        { ...baseTag, damageType1: 'basic' },
+        'atk'
+      ),
+      dmgDazeAndAnomOverride(
+        dm,
+        'assist',
+        'QuickAssistElegy',
+        hit,
+        { ...baseTag, damageType1: 'basic' },
+        'atk'
+      ),
+    ])
   ),
 
   // Buffs
