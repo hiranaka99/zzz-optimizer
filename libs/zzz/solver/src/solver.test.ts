@@ -33,6 +33,7 @@ import {
   discsToTagMapNodeEntries,
   discTagMapNodeEntries,
   enemy,
+  formulaCatalog,
   loadFormulaSheets,
   own,
   ownBuff,
@@ -1753,6 +1754,83 @@ test('Norma’s missiles rank ATK with squad Sheer Force ATK and match both shee
       .listFormulas(own.listing.formulas)
       .find((r) => r.tag.name === tag.name)!
     expect(results[index].value).toBeCloseTo(sheet.compute(target).val)
+  }
+})
+
+test('Starlight - Billy’s Ultimate at 2 Brilliant Starlight stacks scores as on the sheet', async () => {
+  const key = 'StarlightBilly'
+  const members = [key, 'PanYinhu'] as const
+  await loadFormulaSheets(members, [engine.key])
+  const discsBySlot = objKeyMap(allDiscSlotKeys, (slot) => [
+    disc(slot, slot === '5' || slot === '6' ? 'SwingJazz' : 'AstralVoice'),
+  ])
+  // Sheer Force comes from HP and ATK, so these two only differ through it
+  const option = (stat: 'hp_' | 'def_'): ICachedDisc => ({
+    ...disc('1', 'AstralVoice'),
+    id: stat,
+    substats: [{ key: stat, upgrades: 5 }],
+  })
+  discsBySlot['1'] = [option('def_'), option('hp_')]
+  const set = conditionalEntries(key, key, null)
+  const view = (first: ICachedDisc, brilliantStarlight: number) =>
+    zzzCalculatorWithEntries([
+      ...teamData(members),
+      ...members.flatMap((member) =>
+        withMember(
+          member,
+          ...charTagMapNodeEntries({
+            ...initialCharacterData(member),
+            level: 60,
+            promotion: 5,
+            core: 6,
+            mindscape: member === key ? 6 : 0,
+          })
+        )
+      ),
+      ...withMember(
+        key,
+        ...wengineTagMapNodeEntries(engine),
+        ...discsToTagMapNodeEntries(
+          allDiscSlotKeys.map((slot) =>
+            slot === '1' ? first : discsBySlot[slot][0]
+          )
+        )
+      ),
+      ...withPreset(
+        'preset0',
+        set('brilliantStarlight', brilliantStarlight),
+        conditionalEntries('PanYinhu', 'PanYinhu', null)('meridian_flow', 1),
+        own.common.critMode.add('avg')
+      ),
+      enemy.common.def.add(953),
+      enemy.common.unstun_.add(1),
+    ])
+  const tag =
+    formulaCatalog[key]!['UltimateStarlightKnightFlyingKick_0'].dims['sheerDmg']
+  const score = (calc: ReturnType<typeof view>) =>
+    calc
+      .withTag({ src: key, dst: key, preset: 'preset0' })
+      .compute(read(tag, undefined)).val
+  const [low, high] = discsBySlot['1']
+  const cfg = createOptimizeConfig({
+    characterKey: key,
+    calc: view(low, 2),
+    frames: [{ tag, multiplier: 1 }],
+    allowRainbow: false,
+    setFilter2: [],
+    setFilter4: [],
+    statFilters: [],
+    wengines: [engine],
+    discsBySlot,
+    numWorkers: 1,
+    numOfBuilds: 2,
+    setProgress: () => {},
+  })
+  const results = await new Solver(cfg!).results
+  expect(results.map((r) => r.ids[1])).toEqual(['hp_', 'def_'])
+  for (const [index, first] of [high, low].entries()) {
+    expect(results[index].value).toBeCloseTo(score(view(first, 2)), 6)
+    expect(results[index].value).toBeGreaterThan(score(view(first, 0)))
   }
 })
 
