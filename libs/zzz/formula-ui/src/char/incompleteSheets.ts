@@ -57,10 +57,6 @@ export const incompleteCharSheets: Partial<
     issues: [],
   },
   Seth: { note: counterAssistMissing, issues: [12] },
-  StarlightBilly: {
-    note: 'Only base stats, skill hits and the HP to Sheer Force conversion are calculated. The rest of the Core Passive, the Additional Ability and the Mindscape effects are not modelled yet.',
-    issues: [61],
-  },
   Sunna: {
     note: 'Cat’s Gaze scores one full trigger for Attack and Anomaly agents, and for Sunna during Focused Creation! at Mindscape 6. Skill-specific bonuses are excluded because the hit types are unverified. Set combat states and stacks manually. The optimizer does not track timers, trigger counts, marks, Claw Sharpener or Energy.',
     issues: [59],

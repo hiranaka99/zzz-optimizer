@@ -43,6 +43,7 @@ beforeAll(async () => {
       'Kafka',
       'Ben',
       'Grace',
+      'StarlightBilly',
     ],
     ['SteamOven', 'BigCylinder']
   )
@@ -329,6 +330,21 @@ describe('damage tooltip of Sheer and Sharp hits', () => {
     )
     expect(rowNamed(rows, 'Sheer DMG Multiplier')).toBe(
       'Sheer DMG Multiplier 1.000 := 1 + Sheer DMG 0%'
+    )
+  })
+
+  // ZZZ 3.4 text, HakushinData c89ce79, character/1531.json#L1690
+  it('shows the Sheer Force that Brilliant Starlight adds to the Ultimate', () => {
+    const { rows } = tooltip(
+      'StarlightBilly',
+      'UltimateStarlightKnightFlyingKick_0:sheerDmg',
+      { mindscape: 6, conds: { brilliantStarlight: 2 } }
+    )
+    expect(rowNamed(rows, 'Base DMG')).toMatch(
+      / := Sheer Force [\d.]+ × \(DMG Multiplier [\d.]+% \+ Additional DMG Multiplier 200%\)$/
+    )
+    expect(rowNamed(rows, 'Sheer DMG Multiplier')).toBe(
+      'Sheer DMG Multiplier 1.180 := 1 + Sheer DMG 18%'
     )
   })
 
