@@ -28,7 +28,6 @@ import {
   allMindscapeSheetElementKeys,
   allTalentSheetElementKey,
 } from './consts'
-import { isPotentialAwakened } from './sheetUtil'
 import { injectAllAbilityFieldsIntoSkillDocuments } from './skillDocuments'
 
 const nonSkillSheetKeys = allTalentSheetElementKey.filter(
@@ -179,7 +178,8 @@ export function CharMechanicsGroupedDisplay({
   )
 
   const mindscape = calc?.compute(own.char.mindscape).val ?? 0
-  const potential = calc?.compute(own.char.potential).val ?? 0
+  const potentialHidden =
+    !!calc && !!charSheets[charKey]!.potential?.hidden?.(calc)
   const cards = useMemo(() => {
     const cards: MechanicsCard[] = [
       ...skillSections.map(({ skill, documents }) => ({
@@ -202,11 +202,7 @@ export function CharMechanicsGroupedDisplay({
       ...nonSkillSheetKeys.flatMap((sheetKey) => {
         const element = charSheets[charKey]![sheetKey]
         if (!element?.documents.length) return []
-        if (
-          sheetKey === 'potential' &&
-          !isPotentialAwakened(charKey, potential)
-        )
-          return []
+        if (sheetKey === 'potential' && potentialHidden) return []
         return [
           {
             key: sheetKey,
@@ -255,7 +251,7 @@ export function CharMechanicsGroupedDisplay({
       })
 
     return cards
-  }, [skillSections, charKey, mindscape, potential])
+  }, [skillSections, charKey, mindscape, potentialHidden])
   return <MechanicsColumns cards={cards} />
 }
 

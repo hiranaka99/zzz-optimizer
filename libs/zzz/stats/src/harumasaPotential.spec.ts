@@ -1,7 +1,7 @@
 import { mappedStats } from './index'
 
 // ZZZ 3.4, "Potential Awakening: Focus" (HakushinData c89ce79,
-// character/1201.json). It starts at Potential Lv. 2.
+// character/1201.json:2119-2160). It starts at Potential Lv. 2.
 it('maps Harumasa’s Potential Awakening bonuses by Potential level', () => {
   expect(mappedStats.char.Harumasa.potential).toEqual({
     atk_: [0, 0, 0.04, 0.06, 0.08, 0.1, 0.12],

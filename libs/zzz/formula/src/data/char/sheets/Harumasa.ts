@@ -43,7 +43,6 @@ const m2_dash_dmg_ = ownBuff.combat.dmg_.addWithDmgType(
   'dash',
   cmpGE(char.mindscape, 2, electro_blitz.ifOn(percent(dm.m2.dmg_)))
 )
-// The game tags the Slash hits and Chasing Thunder `FinishingSlash`
 const potential_dash_electric_resIgn_ =
   ownBuff.combat.direct_resIgn_.electric.addWithDmgType(
     'dash',
@@ -51,6 +50,19 @@ const potential_dash_electric_resIgn_ =
       percent(subscript(char.potential, dm.potential.electric_resIgn_))
     )
   )
+/**
+ * The buffs of every hit tagged `FinishingSlash`: the three Slash hits and
+ * Chasing Thunder. The tags come from combat log B of #78:
+ * https://assets.analytics.moe/runs/run_1794663903486_z9c041p/combat-log.json
+ * Mindscape 2's text names only Slash, but the game applies it by that tag:
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/HarumasaAbility/Harumasa_Talent_02.json#L42-L56
+ */
+const finishingSlashBuffs = [
+  ...core_dash_crit_,
+  ...core_dash_crit_dmg_,
+  ...m2_dash_dmg_,
+  ...potential_dash_electric_resIgn_,
+]
 
 const sheet = register(
   key,
@@ -113,10 +125,7 @@ const sheet = register(
       { ...baseTag, damageType1: 'dash' },
       'atk',
       undefined,
-      ...core_dash_crit_,
-      ...core_dash_crit_dmg_,
-      ...m2_dash_dmg_,
-      ...potential_dash_electric_resIgn_
+      ...finishingSlashBuffs
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -126,10 +135,7 @@ const sheet = register(
       { ...baseTag, damageType1: 'dash' },
       'atk',
       undefined,
-      ...core_dash_crit_,
-      ...core_dash_crit_dmg_,
-      ...m2_dash_dmg_,
-      ...potential_dash_electric_resIgn_
+      ...finishingSlashBuffs
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -139,10 +145,7 @@ const sheet = register(
       { ...baseTag, damageType1: 'dash' },
       'atk',
       undefined,
-      ...core_dash_crit_,
-      ...core_dash_crit_dmg_,
-      ...m2_dash_dmg_,
-      ...potential_dash_electric_resIgn_
+      ...finishingSlashBuffs
     ),
     // Enhanced-only hits (HakushinData c89ce79, character/1201.json:1071, 1284
     // and 1317)
@@ -154,10 +157,7 @@ const sheet = register(
       { ...baseTag, damageType1: 'dash' },
       'atk',
       ...enhancedAttackGate(),
-      ...core_dash_crit_,
-      ...core_dash_crit_dmg_,
-      ...m2_dash_dmg_,
-      ...potential_dash_electric_resIgn_
+      ...finishingSlashBuffs
     ),
     dmgDazeAndAnomOverride(
       dm,

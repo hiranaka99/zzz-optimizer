@@ -117,6 +117,30 @@ testDirectIgnores([
     anomaly: anomalySquadHits('Harumasa', 'electric'),
   },
   {
+    source: 'Harumasa, Potential',
+    listed: ['Harumasa', 'potential_dash_electric_resIgn_', 0.15],
+    // Focus also gives 12% combat ATK, so he has it from elsewhere when off
+    squad: (on) =>
+      anomalySquad({
+        key: 'Harumasa',
+        potential: 6,
+        conds: { focus: +on },
+        stats: on ? [] : [ownBuff.combat.atk_.add(0.12)],
+      }),
+    extra,
+    direct: [
+      ['Harumasa', 'DashAttackHitenNoTsuruSlash_0', resGain(0.15)],
+      ['Harumasa', 'DashAttackHitenNoTsuruSlash_1', resGain(0.15)],
+      ['Harumasa', 'DashAttackHitenNoTsuruSlash_2', resGain(0.15)],
+      ['Harumasa', 'ChasingThunder_0', resGain(0.15)],
+      ['Harumasa', 'standardDmgInst', 1],
+      ['Harumasa', 'UltimateZanshin_0', 1],
+      ['Harumasa', 'DashAttackHitenNoTsuru_0', 1], // Physical
+      ['Velina', 'standardDmgInst', 1],
+    ],
+    anomaly: anomalySquadHits('Harumasa', 'electric'),
+  },
+  {
     source: 'Hugo M4',
     listed: ['Hugo', 'm4_ice_resIgn_', 0.12],
     squad: (on) =>

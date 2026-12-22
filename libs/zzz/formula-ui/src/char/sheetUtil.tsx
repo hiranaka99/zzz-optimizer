@@ -27,6 +27,8 @@ type AddlDocuments = {
   core?: Document[]
   ability?: Document[]
   potential?: Document[]
+  /** Hide the Potential section at the levels without a Potential Awakening */
+  hidePotentialUntilAwakened?: boolean
   m1?: Document[]
   m2?: Document[]
   m3?: Document[]
@@ -50,7 +52,16 @@ export function createBaseSheet(
     ),
     ...(potentials[key].length > 0
       ? {
-          potential: createPotentialSheet(key, addlDocuments?.potential),
+          potential: {
+            ...createPotentialSheet(key, addlDocuments.potential),
+            hidden: addlDocuments.hidePotentialUntilAwakened
+              ? (calc) =>
+                  !isPotentialAwakened(
+                    key,
+                    calc.compute(own.char.potential).val
+                  )
+              : undefined,
+          },
         }
       : {}),
     m1: createMindscapeSheet(key, 1, addlDocuments?.m1),
@@ -185,7 +196,7 @@ function createMindscapeSheet(
  * Whether the agent has a Potential Awakening at Potential level `level`. Below
  * it, every Potential param is 0 and the generated text is empty.
  */
-export function isPotentialAwakened(key: CharacterKey, level: number): boolean {
+function isPotentialAwakened(key: CharacterKey, level: number): boolean {
   return potentials[key].some((params: readonly number[]) => params[level])
 }
 

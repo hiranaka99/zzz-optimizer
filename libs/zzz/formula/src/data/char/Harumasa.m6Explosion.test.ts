@@ -30,7 +30,7 @@ it.each([0, 1, 2, 3, 4, 5])(
 )
 
 // "dealing 1,500% of Harumasa's ATK to the target as Electric DMG"
-// (HakushinData c89ce79, character/1201.json, Mindscape 6)
+// (HakushinData c89ce79, character/1201.json:2060)
 it('deals 1,500% ATK as Electric DMG at M6', () => {
   const base = harumasa({ mindscape: 6 })
   expect(targets(base)).toContain(explosion)
