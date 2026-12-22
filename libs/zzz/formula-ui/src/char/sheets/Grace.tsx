@@ -16,6 +16,13 @@ const formula = Grace.formulas
 const sheet = createBaseSheet(key, dm, {
   headerOnlyAbilities:
     graceHeaderOnlyAbilities satisfies readonly (keyof typeof dm.special)[],
+  // HakushinData c89ce79, character/1181.json:727–736 and 854–974
+  enhancedOnlyAbilities: [
+    'Pulse',
+    'SpecialAttackObstructionRemovalCycle',
+    'VortexClusterGrenadeBaseMultiplier',
+    'PulseGrenadeMultiplier',
+  ] satisfies (keyof typeof dm.special)[],
   perSkillAbility: {
     special: {
       Pulse: [

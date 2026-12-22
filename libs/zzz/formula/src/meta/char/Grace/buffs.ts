@@ -97,7 +97,7 @@ export const buffs = {
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'dmg_',
+      q: 'buff_',
       sheet: 'Grace',
       attribute: 'electric',
       damageType1: 'anomaly',

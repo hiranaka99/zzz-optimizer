@@ -415,7 +415,7 @@ export const targetIndex = expandTargetIndex({
       O_electric: 37,
       P: 38,
       Q: 39,
-      AHighPressureSpike_0: [8, 8, 40, 8, 40],
+      AHighPressureSpike_0: [8, 8, 40, 8, 8],
       BQuickInspection_0: [51],
       CViolationPenalty_0: [42],
       DObstructionRemoval_0: [43],

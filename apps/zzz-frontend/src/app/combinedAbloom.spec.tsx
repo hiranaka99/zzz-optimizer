@@ -25,7 +25,7 @@ function reopen(
   vi.stubGlobal('Worker', SolverWorker)
   const { database, configId } = setupAnby({ optWengine: true })
   database.chars.getOrCreate(owner)
-  // Burnice's Abloom needs Potential Lv. 1
+  // Burnice's and Grace's Abloom need Potential Lv. 1
   database.chars.set(owner, { potential: 1 })
   database.wengines.new(initialWengine('DemaraBatteryMarkII'))
   for (const slotKey of allDiscSlotKeys)

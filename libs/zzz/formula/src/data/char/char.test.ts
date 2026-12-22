@@ -2854,9 +2854,13 @@ describe('Remielle', () => {
     })
 
     // 3.4 char_Grace_gen.json, Additional Ability applies to the next Shock.
+    // Remielle only activates it from Potential Lv. 1, as an Anomaly Agent.
     it('keeps Grace’s Shock bonus out of Electric Luminize', () => {
       const cast = (exSpecialHit: number) =>
-        squad([{ key: 'Remielle' }, { key: 'Grace', conds: { exSpecialHit } }])
+        squad([
+          { key: 'Remielle' },
+          { key: 'Grace', potential: 1, conds: { exSpecialHit } },
+        ])
       const on = cast(1),
         off = cast(0)
       expect(on.formula('Grace', 'anomalyDmgInst')).toBeGreaterThan(

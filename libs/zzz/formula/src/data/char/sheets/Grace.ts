@@ -11,6 +11,7 @@ import {
   register,
   registerBuff,
   team,
+  teamBuff,
 } from '../../util'
 import { abloomSource, listAbloomShares } from '../abloomSource'
 import {
@@ -38,6 +39,9 @@ const abloomShares = {
   ice: percent(0.7),
 }
 
+/** 1 from Potential Lv. 1, which adds Pulse (character/1181.json:727–731) */
+const enhancedKit = cmpGE(char.potential, 1, 1)
+
 const sheet = register(
   key,
   // Handles base stats, core stats and Mindscapes 3 + 5
@@ -47,7 +51,7 @@ const sheet = register(
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
-    // Basic hits 1, 2 and 4 are physical
+    // Basic hits 1, 2 and 4 are physical, and so is Moving Shot (1181015)
     dmgDazeAndAnomOverride(
       dm,
       'basic',
@@ -72,6 +76,14 @@ const sheet = register(
       { damageType1: 'basic' },
       'atk'
     ),
+    dmgDazeAndAnomOverride(
+      dm,
+      'basic',
+      'BasicAttackHighPressureSpike',
+      4,
+      { damageType1: 'basic' },
+      'atk'
+    ),
     // Dash attack is physical
     dmgDazeAndAnomOverride(
       dm,
@@ -80,6 +92,17 @@ const sheet = register(
       0,
       { damageType1: 'dash' },
       'atk'
+    ),
+    // 3.4 HakushinData c89ce79, character/1181.json:732–736 and 886–943 have
+    // Cycle at Potential Lv. 1+ only.
+    dmgDazeAndAnomOverride(
+      dm,
+      'special',
+      'SpecialAttackObstructionRemovalCycle',
+      0,
+      { attribute: 'electric', damageType1: 'special' },
+      'atk',
+      ...enhancedAttackGate()
     ),
     // 3.4 HakushinData c89ce79, character/1181.json:722–726, 855–884.
     // Logs A, B and D in #78: 1181020 splits one EX multiplier across
@@ -111,10 +134,15 @@ const sheet = register(
   abloomSource({
     name: 'grenadeAbloomDmg',
     owner: key,
-    active: abloom.ifOn(1),
+    active: abloom.ifOn(enhancedKit),
     shares: abloomShares,
   }),
-  listAbloomShares('special', abloomShares, (share) => abloom.ifOn(share)),
+  listAbloomShares(
+    'special',
+    abloomShares,
+    (share) => abloom.ifOn(share),
+    cmpGE(enhancedKit, 1, 'infer', '')
+  ),
   registerBuff(
     'core_special_electric_anomBuildup_',
     ownBuff.combat.anomBuildup_.electric.addWithDmgType(
@@ -129,15 +157,31 @@ const sheet = register(
       fullZap.ifOn(percent(subscript(char.core, dm.core.electric_anomBuildup_)))
     )
   ),
+  // A debuff on the enemy that raises the next Shock, whoever triggers it. Like
+  // Vivian's Corruption bonus, it is part of `Actor_BuffDamageRatio`:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/LisaAbility/Lisa_Elec_MathSkill.json#L186-L214
+  // Vortex has the bonus too, through a debuff left when the Shock ends. The
+  // `anomaly` type covers it, but not Disorder. That it keeps both stacks is
+  // inferred: it is added with one stack, but can hold two.
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/LisaAbility/Lisa_Elec_MathSkill.json#L138-L162
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/LisaAbility/Lisa_Elec_MathSkill.json#L245-L252
   registerBuff(
     'ability_shock_dmg_',
-    ownBuff.combat.dmg_.electric.addWithDmgType(
+    teamBuff.combat.buff_.electric.addWithDmgType(
       'anomaly',
       cmpGE(
         sum(
           team.common.count.electric,
           team.common.count.withFaction('BelebogHeavyIndustries'),
-          team.common.count.withSpecialty('anomaly')
+          // Below Potential Lv. 1 an Anomaly Agent doesn't activate it, so
+          // Grace counts alone. 3.4 HakushinData c89ce79,
+          // character/1181.json:1384 (Lv. 0) and 1482 (Lv. 1+)
+          cmpGE(
+            char.potential,
+            1,
+            team.common.count.withSpecialty('anomaly'),
+            1
+          )
         ),
         4,
         prod(exSpecialHit, percent(dm.ability.shock_dmg_))

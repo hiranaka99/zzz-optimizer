@@ -192,6 +192,7 @@ const burniceSource = {
 } as const
 const graceSource = {
   owner: 'Grace',
+  potential: 1,
   settings: ['abloom'],
   hit: 'grenadeAbloomDmg',
   labels: ['Grace: Pulse Grenade Abloom DMG'],
