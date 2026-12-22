@@ -1,4 +1,12 @@
-import { cmpGE, prod, subscript, sum } from '@genshin-optimizer/pando/engine'
+import {
+  cmpGE,
+  lookup,
+  type NumNode,
+  prod,
+  subscript,
+  sum,
+  tagVal,
+} from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Lycaon'
 import {
@@ -13,6 +21,7 @@ import {
   register,
   registerBuff,
   team,
+  teamBuff,
 } from '../../util'
 import {
   dmgDazeAndAnomOverride,
@@ -37,13 +46,18 @@ const { durationLeft } = allNumConditionals(
   dm.core.encirclePreyDuration
 )
 
+// Potential Lv. 1 replaces the Core Passive and the Additional Ability:
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1141.json#L2049-L2050
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1141.json#L2147-L2148
+const enhancedKit = (value: NumNode) => cmpGE(char.potential, 1, value)
+
 const core_basic_dazeInc_ = ownBuff.combat.dazeInc_.addWithDmgType(
   'basic',
   percent(subscript(char.core, dm.core.dazeInc_))
 )
 const core_assistFollowUp_dazeInc_ = ownBuff.combat.dazeInc_.addWithDmgType(
   'assistFollowUp',
-  prod(durationLeft, percent(dm.core.durationRemaining_dazeInc_))
+  enhancedKit(prod(durationLeft, percent(dm.core.durationRemaining_dazeInc_)))
 )
 const dazeBonus = cmpGE(char.mindscape, 1, percent(dm.m1.dazeInc_))
 const m1_dazeInc_ = ownBuff.combat.dazeInc_.add(dazeBonus)
@@ -247,14 +261,14 @@ const sheet = register(
     'core_dodgeCounter_dazeInc_',
     ownBuff.combat.dazeInc_.addWithDmgType(
       'dodgeCounter',
-      percent(subscript(char.core, dm.core.dazeInc_))
+      enhancedKit(percent(subscript(char.core, dm.core.dazeInc_)))
     )
   ),
   registerBuff(
     'core_dash_dazeInc_',
     ownBuff.combat.dazeInc_.addWithDmgType(
       'dash',
-      percent(subscript(char.core, dm.core.dazeInc_))
+      enhancedKit(percent(subscript(char.core, dm.core.dazeInc_)))
     )
   ),
   registerBuff(
@@ -270,29 +284,26 @@ const sheet = register(
       exSpecial_assistFollowUp_hit.ifOn(percent(dm.core.ice_resRed_))
     )
   ),
-  registerBuff(
-    'core_ether_resRed_',
-    enemyDebuff.common.resRed_.ether.add(
-      exSpecial_assistFollowUp_hit.ifOn(percent(dm.core.other_resRed_))
-    )
-  ),
-  registerBuff(
-    'core_electric_resRed_',
-    enemyDebuff.common.resRed_.electric.add(
-      exSpecial_assistFollowUp_hit.ifOn(percent(dm.core.other_resRed_))
-    )
-  ),
-  registerBuff(
-    'core_fire_resRed_',
-    enemyDebuff.common.resRed_.fire.add(
-      exSpecial_assistFollowUp_hit.ifOn(percent(dm.core.other_resRed_))
-    )
-  ),
-  registerBuff(
-    'core_physical_resRed_',
-    enemyDebuff.common.resRed_.physical.add(
-      exSpecial_assistFollowUp_hit.ifOn(percent(dm.core.other_resRed_))
-    )
+  // A debuff on the enemy, but the game adds it to the DMG Bonus of squad
+  // members' hits of any attribute but Ice. It does so in `OnBeingHit`, which
+  // only covers direct hits: four combat logs show it on no Anomaly, Disorder or
+  // Vortex DMG (#490).
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Lycaon_UniqueSkill_Upgrade_01.json#L31-L58
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/AbilityConfigTemplateTb.json#L5495-L5498
+  ...(['fire', 'electric', 'ether', 'physical', 'wind'] as const).flatMap(
+    (attribute) =>
+      registerBuff(
+        `core_${attribute}_dmg_`,
+        teamBuff.combat.dmg_[attribute].add(
+          lookup(
+            tagVal('damageType1'),
+            { anomaly: 0, disorder: 0, vortex: 0 },
+            enhancedKit(
+              exSpecial_assistFollowUp_hit.ifOn(percent(dm.core.other_dmg_))
+            )
+          )
+        )
+      )
   ),
   registerBuff(
     'ability_stun_',
@@ -301,7 +312,7 @@ const sheet = register(
         sum(
           team.common.count.ice,
           team.common.count.withFaction('VictoriaHousekeepingCo'),
-          team.common.count.withSpecialty('anomaly')
+          enhancedKit(team.common.count.withSpecialty('anomaly'))
         ),
         3,
         stunned_enemy_hit.ifOn(percent(dm.ability.stun_))

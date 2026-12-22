@@ -2,13 +2,14 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Lycaon from '@genshin-optimizer/zzz/formula/meta/char/Lycaon'
 import dm from '@genshin-optimizer/zzz/stats/char/Lycaon'
 import { st, trans } from '../../util'
-import { createBaseSheet, fieldForBuff } from '../sheetUtil'
+import { buffFieldFor, createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Lycaon'
 const [, ch] = trans('char', key)
 const cond = Lycaon.conditionals
 const buff = Lycaon.buffs
 const formula = Lycaon.formulas
+const buffField = buffFieldFor(key, buff)
 
 const sheet = createBaseSheet(key, dm, {
   core: [
@@ -27,10 +28,11 @@ const sheet = createBaseSheet(key, dm, {
         metadata: cond.exSpecial_assistFollowUp_hit,
         fields: [
           fieldForBuff(buff.core_ice_resRed_),
-          fieldForBuff(buff.core_ether_resRed_),
-          fieldForBuff(buff.core_electric_resRed_),
-          fieldForBuff(buff.core_fire_resRed_),
-          fieldForBuff(buff.core_physical_resRed_),
+          buffField('core_fire_dmg_'),
+          buffField('core_electric_dmg_'),
+          buffField('core_ether_dmg_'),
+          buffField('core_physical_dmg_'),
+          buffField('core_wind_dmg_'),
         ],
       },
     },
