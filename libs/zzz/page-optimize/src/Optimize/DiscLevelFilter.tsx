@@ -1,5 +1,4 @@
 import { CardThemed } from '@genshin-optimizer/common/ui'
-import { discMaxLevel } from '@genshin-optimizer/zzz/consts'
 import {
   OptConfigContext,
   useDatabaseContext,
@@ -26,8 +25,8 @@ export const DiscLevelFilter = memo(function DiscLevelFilter({
       </CardContent>
       <Divider />
       <DiscLevelSlider
-        levelLow={optConfig?.levelLow ?? discMaxLevel['S']}
-        levelHigh={optConfig?.levelHigh ?? discMaxLevel['S']}
+        levelLow={optConfig.levelLow}
+        levelHigh={optConfig.levelHigh}
         setLow={(levelLow) =>
           database.optConfigs.set(optConfigId, { levelLow })
         }

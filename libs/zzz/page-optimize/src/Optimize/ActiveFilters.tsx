@@ -6,13 +6,11 @@ import {
   statKeyTextMap,
   wengineMaxLevel,
 } from '@genshin-optimizer/zzz/consts'
-import type { OptConfig } from '@genshin-optimizer/zzz/db'
+import type { FilterField, OptConfig } from '@genshin-optimizer/zzz/db'
 import {
   OptConfigContext,
-  useCharacterContext,
   useDatabaseContext,
 } from '@genshin-optimizer/zzz/db-ui'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import CloseIcon from '@mui/icons-material/Close'
 import RestartAltIcon from '@mui/icons-material/RestartAlt'
 import { Box, Button, Typography, useMediaQuery, useTheme } from '@mui/material'
@@ -20,7 +18,8 @@ import { type RefObject, useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 import { type FilterKind, useRestoreDefaults } from './EquipmentFilterControls'
 
-type Rule = { label: string; clear: Partial<OptConfig>; isDefault?: boolean }
+/** Clearing a rule widens it fully, unlike Reset. */
+type Rule = { label: string; clear: Partial<Pick<OptConfig, FilterField>> }
 type Opener = { opener: RefObject<HTMLButtonElement | null> }
 
 function levelRange(low: number, high: number) {
@@ -53,7 +52,6 @@ export function ActiveDiscFilters({ opener }: Opener) {
         range: levelRange(levelLow, levelHigh),
       }),
       clear: { levelLow: 0, levelHigh: discMaxLevel.S },
-      isDefault: levelLow === discMaxLevel.S && levelHigh === discMaxLevel.S,
     })
   for (const slot of ['4', '5', '6'] as const) {
     const key = `slot${slot}` as const
@@ -76,13 +74,11 @@ export function ActiveDiscFilters({ opener }: Opener) {
     rules.push({
       label: t('restrictions.layout'),
       clear: { allowRainbow: true },
-      isDefault: true,
     })
   if (!optConfig.useEquipped)
     rules.push({
       label: t('restrictions.discOwners'),
       clear: { useEquipped: true },
-      isDefault: true,
     })
   return (
     <RuleButtons
@@ -97,7 +93,6 @@ export function ActiveDiscFilters({ opener }: Opener) {
 export function ActiveWengineFilters({ opener }: Opener) {
   const { t } = useTranslation(['page_optimize', 'page_wengine'])
   const { optConfig } = useContext(OptConfigContext)
-  const { key } = useCharacterContext()!
   const { wlevelLow, wlevelHigh, wEngineTypes, useEquippedWengine } = optConfig
   const rules: Rule[] = []
   if (wlevelLow !== 0 || wlevelHigh !== wengineMaxLevel)
@@ -106,8 +101,6 @@ export function ActiveWengineFilters({ opener }: Opener) {
         range: levelRange(wlevelLow, wlevelHigh),
       }),
       clear: { wlevelLow: 0, wlevelHigh: wengineMaxLevel },
-      isDefault:
-        wlevelLow === wengineMaxLevel && wlevelHigh === wengineMaxLevel,
     })
   if (!allSpecialtyKeys.every((type) => wEngineTypes.includes(type)))
     rules.push({
@@ -118,15 +111,11 @@ export function ActiveWengineFilters({ opener }: Opener) {
             .join(', ') || t('restrictions.none'),
       }),
       clear: { wEngineTypes: [...allSpecialtyKeys] },
-      isDefault:
-        wEngineTypes.length === 1 &&
-        wEngineTypes[0] === getCharacterMeta(key).specialty,
     })
   if (!useEquippedWengine)
     rules.push({
       label: t('restrictions.wengineOwners'),
       clear: { useEquippedWengine: true },
-      isDefault: true,
     })
   return (
     <RuleButtons
@@ -152,8 +141,10 @@ function RuleButtons({
   const { database } = useDatabaseContext()
   const { optConfigId } = useContext(OptConfigContext)
   const compact = useMediaQuery(useTheme().breakpoints.down('sm'))
-  const { changed, restore } = useRestoreDefaults(kind)
-  const defaultRules = rules.filter((rule) => rule.isDefault)
+  const { isDefault, changed, restore } = useRestoreDefaults(kind)
+  const isDefaultRule = ({ clear }: Rule) =>
+    (Object.keys(clear) as FilterField[]).every(isDefault)
+  const defaultRules = rules.filter(isDefaultRule)
   function group(items: Rule[], heading?: string) {
     if (!items.length) return null
     return (
@@ -200,7 +191,7 @@ function RuleButtons({
   if (!rules.length && !changed) return null
   return (
     <>
-      {group(rules.filter((rule) => !rule.isDefault))}
+      {group(rules.filter((rule) => !isDefaultRule(rule)))}
       {compact && defaultRules.length > 0 ? (
         <Box component="details">
           <Box

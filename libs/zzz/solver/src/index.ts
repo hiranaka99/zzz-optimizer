@@ -36,7 +36,11 @@ import {
   type OptimizeRequest,
 } from './request'
 
-export { getEligibleEquipment } from './eligibility'
+export {
+  countWenginesBySpecialty,
+  getEligibleEquipment,
+  getEquipmentFilters,
+} from './eligibility'
 export { OptimizeRunner } from './runner.mjs'
 
 const EPSILON = 1e-7

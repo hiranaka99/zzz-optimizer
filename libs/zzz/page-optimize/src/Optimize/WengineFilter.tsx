@@ -2,7 +2,7 @@ import { useDataManagerValues } from '@genshin-optimizer/common/database-ui'
 import { CardThemed, SqBadge } from '@genshin-optimizer/common/ui'
 import { objKeyMap } from '@genshin-optimizer/common/util'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
-import { allSpecialtyKeys, allWengineKeys } from '@genshin-optimizer/zzz/consts'
+import { allWengineKeys } from '@genshin-optimizer/zzz/consts'
 import type { ICachedWengine } from '@genshin-optimizer/zzz/db'
 import {
   OptConfigContext,
@@ -15,6 +15,7 @@ import {
   CharCalcMockCountProvider,
   WengineSheetDisplay,
 } from '@genshin-optimizer/zzz/formula-ui'
+import { countWenginesBySpecialty } from '@genshin-optimizer/zzz/solver'
 import { getWengineStat } from '@genshin-optimizer/zzz/stats/wengine'
 import { WengineToggle } from '@genshin-optimizer/zzz/ui/toggles'
 import type { IWengine } from '@genshin-optimizer/zzz/zood'
@@ -126,37 +127,18 @@ export const WengineFilter = memo(function WengineFilter({
 function SpecialtySelector() {
   const { database } = useDatabaseContext()
   const { optConfigId, optConfig } = useContext(OptConfigContext)
-  const { wEngineTypes } = optConfig
+  const { wEngineTypes, wlevelLow, wlevelHigh, useEquippedWengine } = optConfig
   const wengines = useDataManagerValues(database.wengines)
   const { key: characterKey } = useCharacterContext()!
-  const totals = useMemo(() => {
-    return optConfig.optWengine
-      ? wengines.reduce(
-          (totals, { key, level, location }) => {
-            if (level < optConfig.wlevelLow || level > optConfig.wlevelHigh)
-              return totals
-            if (
-              location &&
-              !optConfig.useEquippedWengine &&
-              location !== characterKey
-            )
-              return totals
-            const type = getWengineStat(key).type
-            if (!type) return totals
-            totals[type]++
-            return totals
-          },
-          objKeyMap(allSpecialtyKeys, () => 0)
-        )
-      : objKeyMap(allSpecialtyKeys, () => 0)
-  }, [
-    characterKey,
-    wengines,
-    optConfig.wlevelLow,
-    optConfig.wlevelHigh,
-    optConfig.optWengine,
-    optConfig.useEquippedWengine,
-  ])
+  const totals = useMemo(
+    () =>
+      countWenginesBySpecialty(
+        characterKey,
+        { wlevelLow, wlevelHigh, useEquippedWengine },
+        wengines
+      ),
+    [characterKey, wengines, wlevelLow, wlevelHigh, useEquippedWengine]
+  )
   return (
     <WengineToggle
       onChange={(wEngineTypes) =>
