@@ -36,6 +36,11 @@ const { char } = own
 const { physical_anomaly_inflicted, assault_triggered } =
   allBoolConditionals(key)
 
+// Only the enhanced 5th hit of Basic Attack: Celestial Overture, row 5
+// (HakushinData c89ce79, character/1401.json:409-433). The game matches its
+// attack properties and adds 25%:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Alice_Talent_03.json#L28-L46
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/AbilityConfigTemplateTb.json#L13171-L13174
 const m4_basic_anomBuildup_ = ownBuff.combat.anomBuildup_.addWithDmgType(
   'basic',
   cmpGE(char.mindscape, 4, percent(dm.m4.physical_anomBuildup_))
@@ -52,56 +57,6 @@ const sheet = register(
     key,
     dm,
     // Per-hit buffs
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackCelestialOverture',
-      0,
-      { damageType1: 'basic' },
-      'atk',
-      undefined,
-      ...m4_basic_anomBuildup_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackCelestialOverture',
-      1,
-      { damageType1: 'basic' },
-      'atk',
-      undefined,
-      ...m4_basic_anomBuildup_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackCelestialOverture',
-      2,
-      { damageType1: 'basic' },
-      'atk',
-      undefined,
-      ...m4_basic_anomBuildup_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackCelestialOverture',
-      3,
-      { damageType1: 'basic' },
-      'atk',
-      undefined,
-      ...m4_basic_anomBuildup_
-    ),
-    dmgDazeAndAnomOverride(
-      dm,
-      'basic',
-      'BasicAttackCelestialOverture',
-      4,
-      { damageType1: 'basic' },
-      'atk',
-      undefined,
-      ...m4_basic_anomBuildup_
-    ),
     dmgDazeAndAnomOverride(
       dm,
       'basic',
@@ -188,6 +143,9 @@ const sheet = register(
   ),
   registerBuff(
     'm4_physical_resIgn_',
+    // 10%, on every hit and on Anomaly DMG:
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Alice_Talent_03.json#L13-L27
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/AbilityConfigTemplateTb.json#L13171-L13174
     ownBuff.combat.resIgn_.physical.add(
       cmpGE(char.mindscape, 4, percent(dm.m4.physical_resIgn_))
     )
