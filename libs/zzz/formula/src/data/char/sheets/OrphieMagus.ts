@@ -51,12 +51,13 @@ const sheet = register(
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
-    // Basic hit 1 is physical and has no Anomaly Buildup. Hit 2 has some, and the
-    // flame effect starts during it, so it stays Fire. The skill text only says
-    // the combo deals both, and no source tags the element of each hit.
+    // The 1st Basic hit is physical and has no Anomaly Buildup. The 2nd has some,
+    // and her weapon's glow effect starts during it, so it has no override and
+    // deals Fire DMG. This is inferred: the skill text only says the combo deals
+    // both, and no source tags the element of each hit.
     // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1301.json#L284
     // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1301.json#L310
-    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Brujas_NormalAttack_Effect.json#L6-L15
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Brujas_NormalAttack_Effect.json#L6-L104
     dmgDazeAndAnomOverride(
       dm,
       'basic',
@@ -166,8 +167,8 @@ const sheet = register(
       },
       'atk'
     ),
-    // Both hits of UltimateDanceWithFire are aftershocks and get M4's bonus. Hit
-    // 1 is the same laser, firing for longer.
+    // Both hits of UltimateDanceWithFire are aftershocks and get M4's bonus.
+    // The second is the same laser, firing for longer.
     // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1301.json#L1155
     // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1301.json#L1759
     // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1301.json#L1797

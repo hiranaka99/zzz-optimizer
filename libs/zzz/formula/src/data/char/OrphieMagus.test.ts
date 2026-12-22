@@ -48,6 +48,7 @@ describe('Orphie & Magus Ultimate: Dance With Fire', () => {
   })
 
   // Tiger's Roar gives 20% Chain Attack and 40% Ultimate DMG at Core F
+  // (character/1391.json:1661)
   it.each([
     [ultimate[0], 0.4],
     [ultimate[1], 0.4],
@@ -86,8 +87,8 @@ describe('Orphie & Magus Ultimate: Dance With Fire', () => {
 })
 
 // Same file, 284 and 310: AttributeInfliction is 0 for the 1st Basic Attack hit
-// and 2867 for the 2nd. It is 0 for the Dash Attack too (635), which deals
-// Physical DMG (608).
+// and 2867 for the 2nd, so the 2nd is inferred to be Fire. It is 0 for the Dash
+// Attack too (635), which deals Physical DMG (608).
 describe('Orphie & Magus hit attributes', () => {
   it.each([
     ['BasicAttackHighPressureFlamethrower_0', 'physical', 'fire'],
