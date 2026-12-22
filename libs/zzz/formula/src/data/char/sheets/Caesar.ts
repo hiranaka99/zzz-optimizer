@@ -35,8 +35,9 @@ const {
 const m6_exSpecial_assistFollowup_crit_ = ownBuff.combat.crit_.add(
   cmpGE(char.mindscape, 6, percent(1))
 )
+// `dmg` is the additional DMG Bonus against the primary target
 const m6_dmg_ = ownBuff.combat.common_dmg_.add(
-  cmpGE(char.mindscape, 6, dm.m6.dmg_)
+  cmpGE(char.mindscape, 6, sum(percent(dm.m6.dmg_), percent(dm.m6.dmg)))
 )
 
 const sheet = register(
@@ -133,7 +134,9 @@ const sheet = register(
   ),
   registerBuff(
     'm2_enerRegen_',
-    ownBuff.combat.enerRegen_.add(radiant_aegis.ifOn(dm.m2.enerRegen_))
+    ownBuff.combat.enerRegen_.add(
+      cmpGE(char.mindscape, 2, radiant_aegis.ifOn(dm.m2.enerRegen_))
+    )
   ),
   registerBuff(
     'm6_exSpecial_assistFollowup_crit_',

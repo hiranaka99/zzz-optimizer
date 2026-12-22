@@ -15,7 +15,7 @@ import { beforeAll, expect, it } from 'vitest'
 import generated from '../../../dm-localization/assets/locales/en/char_Caesar_gen.json'
 import english from '../../../localization/assets/locales/en/char_Caesar.json'
 import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
-import { section } from './cissiaTestFixture'
+import { rows, section } from './cissiaTestFixture'
 import { incompleteCharSheets } from './incompleteSheets'
 import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
 
@@ -74,4 +74,13 @@ it('shows the Additional Ability as 25% squad DMG Bonus', () => {
 it('no longer warns that the Counter Assist has no formulas', () => {
   expect(incompleteCharSheets.Caesar).toBeUndefined()
   expect(incompleteCharSheets.Seth).toBeDefined()
+})
+
+it('shows the full Mindscape 6 DMG Bonus against the primary target', () => {
+  const skills =
+    'EX Special Attack: Overpowered Shield Bash and Assist Follow-Up: Aiding Blade'
+  const view = caesarSheet(6)
+  expect(rows(view, `${skills} DMG to the primary target`)).toEqual([
+    { section: "Overlord's Will", value: 100 },
+  ])
 })

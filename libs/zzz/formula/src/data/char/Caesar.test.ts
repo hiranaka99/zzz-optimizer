@@ -60,3 +60,58 @@ it('Caesar — Counter Assist: Bastion Suppression deals DMG, Daze and buildup',
     )
   }
 })
+
+// Radiant Aegis raises Energy Regen by 10% only at Mindscape 2+ (#536):
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/CaesarAbility/Caesar_UniqueSkill.json#L510-L520
+it.each([
+  [0, 1.2],
+  [1, 1.2],
+  [2, 1.32],
+  [6, 1.32],
+])(
+  'Caesar — at Mindscape %i, has %d Energy Regen with Radiant Aegis',
+  (mindscape, enerRegen) => {
+    const regen = (radiant_aegis: number) =>
+      squad([{ key, mindscape, conds: { radiant_aegis } }]).final(
+        key,
+        'enerRegen'
+      )
+    expect(regen(0)).toBeCloseTo(1.2, 6)
+    expect(regen(1)).toBeCloseTo(enerRegen, 6)
+  }
+)
+
+// Mindscape 6 adds 50% to the DMG Bonus of both skills, and 50% more on the
+// primary target (#536):
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/CaesarAbility/Caesar_Talent_04.json#L78-L126
+describe('Caesar — Mindscape 6 DMG Bonus', () => {
+  const gain = (
+    hit:
+      | 'EXSpecialAttackOverpoweredShieldBash_0'
+      | 'AssistFollowUpAidingBlade_0'
+      | 'CounterAssistBastionSuppression_0',
+    dmg_: number
+  ) => {
+    const damage = (mindscape: number) =>
+      squad(
+        [{ key, mindscape, stats: [ownBuff.combat.common_dmg_.add(dmg_)] }],
+        [],
+        'crit'
+      ).formula(key, `${hit}:standardDmg`)
+    const m5 = damage(5)
+    expect(m5).toBeGreaterThan(0)
+    return damage(6) / m5
+  }
+
+  it.each([
+    'EXSpecialAttackOverpoweredShieldBash_0',
+    'AssistFollowUpAidingBlade_0',
+  ] as const)('adds +1 DMG Bonus to %s', (hit) => {
+    expect(gain(hit, 0)).toBeCloseTo(2, 6)
+    expect(gain(hit, 0.6)).toBeCloseTo(1.625, 6)
+  })
+
+  it('leaves other hits alone', () => {
+    expect(gain('CounterAssistBastionSuppression_0', 0)).toBeCloseTo(1, 6)
+  })
+})
