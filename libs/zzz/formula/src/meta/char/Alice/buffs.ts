@@ -1,17 +1,5 @@
 // WARNING: Generated file, do not modify
 export const buffs = {
-  core_anom_mv_mult_: {
-    sheet: 'Alice',
-    name: 'core_anom_mv_mult_',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'anom_mv_mult_',
-      sheet: 'Alice',
-      attribute: 'physical',
-      name: 'core_anom_mv_mult_',
-    },
-  },
   core_addl_disorder_: {
     sheet: 'Alice',
     name: 'core_addl_disorder_',

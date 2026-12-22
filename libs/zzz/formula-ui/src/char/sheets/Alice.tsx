@@ -13,16 +13,14 @@ const formula = Alice.formulas
 const sheet = createBaseSheet(key, dm, {
   core: [
     {
-      type: 'conditional',
-      conditional: {
-        label: ch('coreCond'),
-        metadata: cond.physical_anomaly_inflicted,
-        fields: [fieldForBuff(buff.core_anom_mv_mult_)],
-      },
-    },
-    {
       type: 'fields',
-      fields: [fieldForBuff(buff.core_addl_disorder_)],
+      fields: [
+        {
+          title: ch('core_tick_dmg'),
+          fieldRef: formula.core_tick_dmg.tag,
+        },
+        fieldForBuff(buff.core_addl_disorder_),
+      ],
     },
     {
       type: 'conditional',
