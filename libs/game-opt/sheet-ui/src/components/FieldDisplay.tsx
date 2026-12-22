@@ -145,7 +145,7 @@ function useCompareCalcValue(
   fieldRead: Read | BaseRead,
   contextTag: Tag
 ): number | undefined {
-  const compareCalc = useContext(CompareCalcContext)
+  const compareCalc = useContext(CompareCalcContext)?.calc
   return useMemo(() => {
     if (!compareCalc) return undefined
     return compareCalc.withTag(contextTag).compute(fieldRead).val
@@ -235,7 +235,7 @@ export function MultiTagFieldDisplay({
   valueAdjust?: (tag: Tag, value: number) => number
 }) {
   const calc = useContext(CalcContext)
-  const compareCalc = useContext(CompareCalcContext)
+  const compareCalc = useContext(CompareCalcContext)?.calc
   const contextTag = useContext(TagContext)
   const getRowId = useContext(TagRowIdContext)
   const getTagRowSx = useContext(TagRowSxContext)
@@ -543,6 +543,7 @@ const FormulaHelpIcon = memo(function FormulaHelpIcon({
           onExited={() => setPanel(undefined)}
           onDebug={setDebugTarget && (() => setDebugTarget(fieldRead))}
           computed={computed}
+          fieldRead={fieldRead}
         />
       )}
     </>
