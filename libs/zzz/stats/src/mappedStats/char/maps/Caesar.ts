@@ -68,7 +68,7 @@ const dm = {
   },
   m6: {
     dmg_: data_gen.mindscapeParams[5][0],
-    dmg: data_gen.mindscapeParams[5][1],
+    primaryTarget_dmg_: data_gen.mindscapeParams[5][1],
     crit_: data_gen.mindscapeParams[5][2],
     crit_dmg_: data_gen.mindscapeParams[5][3],
     duration: data_gen.mindscapeParams[5][4],

@@ -32,7 +32,6 @@ export const incompleteCharSheets: Partial<
     note: "The Mindscape 4 extra DMG on Attack agents' Quick Assists is unverified.",
     issues: [],
   },
-  Caesar: { note: counterAssistMissing, issues: [12] },
   Norma: {
     note: 'En-Nah Turret attacks keep their generated damage types: whether they count as Special or EX Special Attack DMG is unconfirmed. The Mindscape 6 missiles deal DMG only, since no source confirms they inflict Daze.',
     issues: [254, 257],

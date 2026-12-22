@@ -34,15 +34,15 @@ export const buffs = {
       name: 'core_atk',
     },
   },
-  ability_dmgInc_: {
+  ability_common_dmg_: {
     sheet: 'Caesar',
-    name: 'ability_dmgInc_',
+    name: 'ability_common_dmg_',
     tag: {
       et: 'display',
-      qt: 'common',
-      q: 'dmgInc_',
+      qt: 'combat',
+      q: 'common_dmg_',
       sheet: 'Caesar',
-      name: 'ability_dmgInc_',
+      name: 'ability_common_dmg_',
     },
   },
   m1_resRed_: {
