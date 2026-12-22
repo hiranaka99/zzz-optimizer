@@ -15,6 +15,7 @@ import {
 } from '@genshin-optimizer/pando/engine'
 import {
   allDiscSlotKeys,
+  allSpecialtyKeys,
   allWengineKeys,
   type CharacterKey,
   type DiscSetKey,
@@ -70,7 +71,7 @@ import {
   createOptimizeRequest,
   createSolverConfig,
 } from './config'
-import { getEligibleEquipment } from './eligibility'
+import { countWenginesBySpecialty, getEligibleEquipment } from './eligibility'
 import { rainbowFilter } from './filters'
 import {
   candidateConfig,
@@ -563,6 +564,36 @@ test('a level filter that empties a slot prevents both grouped and rainbow searc
       })
     ).toBeNull()
   }
+})
+
+test('specialty counts follow the level and owner filters but not the chosen specialty', () => {
+  const wengines: ICachedWengine[] = [
+    { ...engine, id: 'low', level: 49 },
+    { ...engine, id: 'min', level: 50 },
+    { ...engine, id: 'mine', level: 59, location: 'Anby' },
+    { ...engine, id: 'other', level: 55, location: 'Billy' },
+    { ...engine, id: 'high' },
+    { ...engine, id: 'attack', level: 55, key: 'TheBrimstone' },
+  ]
+  const count = (change: Partial<typeof filters>) =>
+    countWenginesBySpecialty('Anby', { ...filters, ...change }, wengines)
+  const counts = { attack: 1, stun: 2, anomaly: 0, support: 0, defense: 0 }
+  expect(count({})).toMatchObject(counts)
+  expect(count({ wEngineTypes: [] })).toEqual(count({}))
+  expect(count({ useEquippedWengine: true })).toMatchObject({
+    ...counts,
+    stun: 3,
+  })
+  // Each count is what choosing only that specialty would allow.
+  for (const type of allSpecialtyKeys)
+    expect(
+      getEligibleEquipment(
+        'Anby',
+        { ...filters, wEngineTypes: [type] },
+        [],
+        wengines
+      ).wengines
+    ).toHaveLength(count({})[type])
 })
 
 test('only eligible equipment can appear in the ranked builds', async () => {

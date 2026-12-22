@@ -1,8 +1,12 @@
 import { useBoolState } from '@genshin-optimizer/common/react-util'
 import { CardThemed, ModalWrapper } from '@genshin-optimizer/common/ui'
+import { objKeyMap } from '@genshin-optimizer/common/util'
 import { allDiscSetKeys, isWengineKey } from '@genshin-optimizer/zzz/consts'
 import {
-  initialOptConfig,
+  defaultOptConfig,
+  type FilterField,
+  type FilterGroup,
+  filterFields,
   type OptConfig,
   type Team,
 } from '@genshin-optimizer/zzz/db'
@@ -13,7 +17,6 @@ import {
   useStableTeamSlice,
   useTeam,
 } from '@genshin-optimizer/zzz/db-ui'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import CheckBoxIcon from '@mui/icons-material/CheckBox'
 import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank'
 import CloseIcon from '@mui/icons-material/Close'
@@ -43,22 +46,7 @@ const focusRing = { outline: '2px solid white', outlineOffset: -3 }
 export const filterConditionals = (team?: Team) =>
   team?.frames[0]?.conditionals ?? []
 
-export type FilterKind = 'disc' | 'wengine'
-
-const filterKeys = {
-  disc: [
-    'levelLow',
-    'levelHigh',
-    'slot4',
-    'slot5',
-    'slot6',
-    'setFilter2',
-    'setFilter4',
-    'allowRainbow',
-    'useEquipped',
-  ],
-  wengine: ['wlevelLow', 'wlevelHigh', 'wEngineTypes', 'useEquippedWengine'],
-} as const satisfies Record<FilterKind, (keyof OptConfig)[]>
+export type FilterKind = Extract<FilterGroup, 'disc' | 'wengine'>
 
 const sameFilter = (a: unknown, b: unknown) =>
   Array.isArray(a) && Array.isArray(b)
@@ -70,18 +58,19 @@ export function useRestoreDefaults(kind: FilterKind) {
   const { database } = useDatabaseContext()
   const { optConfigId, optConfig } = useContext(OptConfigContext)
   const { key } = useCharacterContext()!
-  const initial = {
-    ...initialOptConfig(),
-    wEngineTypes: [getCharacterMeta(key).specialty],
-  }
-  const defaults: Partial<OptConfig> = Object.fromEntries(
-    filterKeys[kind].map((key) => [key, initial[key]])
-  )
+  const defaults = defaultOptConfig(key)
+  // Optimize W-Engine is a switch outside the dialog, so Reset leaves it alone.
+  const fields = filterFields(kind).filter((field) => field !== 'optWengine')
+  const isDefault = (field: FilterField) =>
+    sameFilter(optConfig[field], defaults[field])
   return {
-    changed: filterKeys[kind].some(
-      (key) => !sameFilter(optConfig[key], defaults[key])
-    ),
-    restore: () => database.optConfigs.set(optConfigId, defaults),
+    isDefault,
+    changed: !fields.every(isDefault),
+    restore: () =>
+      database.optConfigs.set(
+        optConfigId,
+        objKeyMap(fields, (field) => defaults[field]) as Partial<OptConfig>
+      ),
   }
 }
 

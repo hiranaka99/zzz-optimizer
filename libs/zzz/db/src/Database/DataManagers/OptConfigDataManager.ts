@@ -7,7 +7,11 @@ import {
   removeUndefinedFields,
   validateValue,
 } from '@genshin-optimizer/common/util'
-import type { AttributeKey, SpecialtyKey } from '@genshin-optimizer/zzz/consts'
+import type {
+  AttributeKey,
+  CharacterKey,
+  SpecialtyKey,
+} from '@genshin-optimizer/zzz/consts'
 import {
   allAttributeKeys,
   allDiscSetKeys,
@@ -19,6 +23,7 @@ import {
   wengineMaxLevel,
 } from '@genshin-optimizer/zzz/consts'
 import type { Tag } from '@genshin-optimizer/zzz/formula'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { z } from 'zod'
 import type { ZzzDatabase } from '../..'
 import { DataManager } from '../DataManager'
@@ -110,6 +115,35 @@ const optConfigSchema = z.object({
 })
 
 export type OptConfig = z.infer<typeof optConfigSchema>
+
+export type FilterGroup = 'disc' | 'wengine' | 'statLimit' | 'buildLimit'
+export type FilterField = Exclude<keyof OptConfig, 'generatedBuildListId'>
+
+const filterGroups: Record<FilterField, FilterGroup> = {
+  statFilters: 'statLimit',
+  maxBuildsToShow: 'buildLimit',
+
+  levelLow: 'disc',
+  levelHigh: 'disc',
+  slot4: 'disc',
+  slot5: 'disc',
+  slot6: 'disc',
+  setFilter2: 'disc',
+  setFilter4: 'disc',
+  allowRainbow: 'disc',
+  useEquipped: 'disc',
+
+  optWengine: 'wengine',
+  wlevelLow: 'wengine',
+  wlevelHigh: 'wengine',
+  wEngineTypes: 'wengine',
+  useEquippedWengine: 'wengine',
+}
+
+export const filterFields = (group: FilterGroup) =>
+  (Object.keys(filterGroups) as FilterField[]).filter(
+    (field) => filterGroups[field] === group
+  )
 
 export class OptConfigDataManager extends DataManager<
   string,
@@ -218,7 +252,13 @@ export class OptConfigDataManager extends DataManager<
   }
 }
 
-export const initialOptConfig = (): OptConfig => optConfigSchema.parse({})
+const initialOptConfig = (): OptConfig => optConfigSchema.parse({})
+
+/** What an Agent's filters start as, and what Reset goes back to. */
+export const defaultOptConfig = (characterKey: CharacterKey): OptConfig => ({
+  ...initialOptConfig(),
+  wEngineTypes: [getCharacterMeta(characterKey).specialty],
+})
 
 export function newStatFilterTag(q: StatFilterStatKey): StatFilterTag {
   return {

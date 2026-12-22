@@ -2,6 +2,7 @@ import { createTestDBStorage } from '@genshin-optimizer/common/database'
 import { objKeyMap } from '@genshin-optimizer/common/util'
 import {
   allDiscSlotKeys,
+  allSpecialtyKeys,
   discSlotToMainStatKeys,
 } from '@genshin-optimizer/zzz/consts'
 import {
@@ -1481,6 +1482,39 @@ it('reopens saved disc filters with only the chosen restrictions cleared', async
   fireEvent.keyDown(reset, { key: 'Escape' })
   expect(screen.queryByText('2p set · 2 allowed')).toBeNull()
   expect(screen.getByText('Slot 5 · HP%')).toBeTruthy()
+}, 30000)
+
+it('resets W-Engine filters to the Agent’s defaults without turning W-Engine search off', async () => {
+  const { database, configId } = await openOptimize({
+    optWengine: true,
+    wlevelLow: 60,
+    wEngineTypes: ['stun'],
+    slot4: ['atk_'],
+  })
+  const wengines = () =>
+    within(screen.getByRole('group', { name: 'W-Engine defaults' }))
+  const resets = () =>
+    screen.queryAllByRole('button', { name: 'Restore defaults' })
+  expect(wengines().getByText('Specialty · Stun')).toBeTruthy()
+  // Only the disc filters differ from the defaults here.
+  expect(resets()).toHaveLength(1)
+
+  fireEvent.click(screen.getByRole('button', { name: /^Remove Specialty/ }))
+  fireEvent.click(screen.getByRole('button', { name: /^Remove W-Engine lev/ }))
+  expect(database.optConfigs.get(configId)).toMatchObject({
+    wlevelLow: 0,
+    wlevelHigh: 60,
+    wEngineTypes: [...allSpecialtyKeys],
+  })
+  fireEvent.click(resets()[0])
+  expect(database.optConfigs.get(configId)).toMatchObject({
+    optWengine: true,
+    wlevelLow: 60,
+    wlevelHigh: 60,
+    wEngineTypes: ['stun'],
+    slot4: ['atk_'],
+  })
+  expect(wengines().getByText('Specialty · Stun')).toBeTruthy()
 }, 30000)
 
 it('distinguishes defaults and removes active equipment rules independently', async () => {

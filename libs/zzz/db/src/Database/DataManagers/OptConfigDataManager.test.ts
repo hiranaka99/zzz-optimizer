@@ -1,6 +1,10 @@
 import { createTestDBStorage } from '@genshin-optimizer/common/database'
-import { allAttributeKeys } from '@genshin-optimizer/zzz/consts'
+import {
+  allAttributeKeys,
+  discSlotToMainStatKeys,
+} from '@genshin-optimizer/zzz/consts'
 import { ZzzDatabase } from '../Database'
+import { defaultOptConfig, filterFields } from './OptConfigDataManager'
 
 describe('OptConfigDataManager', () => {
   let database: ZzzDatabase
@@ -50,5 +54,54 @@ describe('OptConfigDataManager', () => {
     }
     const result = optConfigs['validate'](valid)
     expect(result?.generatedBuildListId).toBe(buildListId)
+  })
+
+  it('starts an Agent on max level gear of their own specialty', () => {
+    const defaults = {
+      statFilters: [],
+      maxBuildsToShow: 5,
+      levelLow: 15,
+      levelHigh: 15,
+      slot4: [...discSlotToMainStatKeys['4']],
+      slot5: [...discSlotToMainStatKeys['5']],
+      slot6: [...discSlotToMainStatKeys['6']],
+      setFilter2: [],
+      setFilter4: [],
+      allowRainbow: false,
+      useEquipped: false,
+      optWengine: false,
+      wlevelLow: 60,
+      wlevelHigh: 60,
+      wEngineTypes: ['stun'],
+      useEquippedWengine: false,
+    }
+    expect(defaultOptConfig('Anby')).toEqual(defaults)
+    expect(defaultOptConfig('Billy').wEngineTypes).toEqual(['attack'])
+    expect(
+      optConfigs.get(optConfigs.new(defaultOptConfig('Anby')))
+    ).toMatchObject(defaults)
+  })
+
+  it('groups every filter field once', () => {
+    expect(filterFields('disc')).toEqual([
+      'levelLow',
+      'levelHigh',
+      'slot4',
+      'slot5',
+      'slot6',
+      'setFilter2',
+      'setFilter4',
+      'allowRainbow',
+      'useEquipped',
+    ])
+    expect(filterFields('wengine')).toEqual([
+      'optWengine',
+      'wlevelLow',
+      'wlevelHigh',
+      'wEngineTypes',
+      'useEquippedWengine',
+    ])
+    expect(filterFields('statLimit')).toEqual(['statFilters'])
+    expect(filterFields('buildLimit')).toEqual(['maxBuildsToShow'])
   })
 })

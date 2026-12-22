@@ -6,6 +6,9 @@ import { CardThemed } from '@genshin-optimizer/common/ui'
 import type { Progress } from '@genshin-optimizer/game-opt/solver'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
 import {
+  defaultOptConfig,
+  type FilterGroup,
+  filterFields,
   type GeneratedBuildList,
   getTeamFrame0,
   type ICachedDisc,
@@ -31,10 +34,10 @@ import {
   type BuildSolverArgs,
   createBuildSolver,
   getEligibleEquipment,
+  getEquipmentFilters,
   type LimitCheck,
   type SolvedBuild,
 } from '@genshin-optimizer/zzz/solver'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { COMMAND_BAR_BOTTOM } from '@genshin-optimizer/zzz/ui/command-bar'
 import {
   BuildsSelector,
@@ -101,9 +104,9 @@ export function Optimize(props: OptimizeProps) {
 
   useEffect(() => {
     if (optConfigId) return
-    const newOptConfigId = database.optConfigs.new({
-      wEngineTypes: [getCharacterMeta(characterKey).specialty],
-    })
+    const newOptConfigId = database.optConfigs.new(
+      defaultOptConfig(characterKey)
+    )
     database.teams.setTeammateOptConfigId(
       characterKey,
       characterKey,
@@ -229,15 +232,7 @@ function OptimizeWrapper({
     database.generatedBuildList,
     generatedBuildListId ?? ''
   )
-  const {
-    setFilter2: _twoPiece,
-    setFilter4: _fourPiece,
-    allowRainbow: _rainbow,
-    maxBuildsToShow: _maxBuilds,
-    statFilters: _limits,
-    ...equipment
-  } = filters
-  const equipmentFilters = useFilterValue(equipment)
+  const equipmentFilters = useFilterValue(getEquipmentFilters(optConfig))
   const { discsBySlot, wengines: filteredWengines } = useMemo(
     () => getEligibleEquipment(characterKey, equipmentFilters, discs, wengines),
     [characterKey, equipmentFilters, discs, wengines]
@@ -299,30 +294,16 @@ function OptimizeWrapper({
     result: LimitCheck[] | 'checking' | undefined
   }>()
 
+  const filterKey = (group: FilterGroup) =>
+    JSON.stringify(filterFields(group).map((field) => optConfig[field]))
   // Named in the order of what to blame, when one edit changes several.
   const inputs: Record<StopReason, unknown> = {
     hitMode,
     target,
-    statLimits: JSON.stringify(optConfig.statFilters),
-    wengineFilters: JSON.stringify([
-      optConfig.optWengine,
-      optConfig.wlevelLow,
-      optConfig.wlevelHigh,
-      optConfig.wEngineTypes,
-      optConfig.useEquippedWengine,
-    ]),
-    discFilters: JSON.stringify([
-      optConfig.levelLow,
-      optConfig.levelHigh,
-      optConfig.slot4,
-      optConfig.slot5,
-      optConfig.slot6,
-      optConfig.setFilter2,
-      optConfig.setFilter4,
-      optConfig.allowRainbow,
-      optConfig.useEquipped,
-    ]),
-    buildLimit: optConfig.maxBuildsToShow,
+    statLimits: filterKey('statLimit'),
+    wengineFilters: filterKey('wengine'),
+    discFilters: filterKey('disc'),
+    buildLimit: filterKey('buildLimit'),
     workers: numWorkers,
     setup: calc,
     inventory: discSearchKey,
