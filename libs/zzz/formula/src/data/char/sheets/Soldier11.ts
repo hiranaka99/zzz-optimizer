@@ -6,6 +6,7 @@ import { isStunned } from '../../common/enemy'
 import {
   allBoolConditionals,
   allNumConditionals,
+  namedEntries,
   own,
   ownBuff,
   percent,
@@ -43,8 +44,14 @@ const ability_check = (a: number | NumNode) =>
 const core_common_dmg_ = ownBuff.combat.common_dmg_.add(
   percent(subscript(char.core, dm.core.common_dmg_))
 )
-const m2_common_dmg_ = ownBuff.combat.common_dmg_.add(
-  cmpGE(char.mindscape, 2, prod(m2_stacks, percent(dm.m2.common_dmg_)))
+// Fire Suppression only grants the stacks. They raise every hit tagged Basic
+// Attack, Dash Attack or Dodge Counter:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/LonginusAbility/Longinus_Talent_02.json#L124-L170
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1041.json#L1891
+const m2_dmg_ = cmpGE(
+  char.mindscape,
+  2,
+  prod(m2_stacks, percent(dm.m2.common_dmg_))
 )
 const m6_fire_resIgn_ = ownBuff.combat.resIgn_.fire.add(
   cmpGE(char.mindscape, 6, charge_consumed.ifOn(dm.m6.fire_resIgn_))
@@ -60,7 +67,7 @@ const m6_fire_resIgn_ = ownBuff.combat.resIgn_.fire.add(
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/LonginusAbility/Longinus_Talent_04.json#L108-L130
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/LonginusAbility/Longinus_Talent_04.json#L182-L234
 // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1041.json#L1915
-const fireSuppressionBuffs = [core_common_dmg_, m2_common_dmg_, m6_fire_resIgn_]
+const fireSuppressionBuffs = [core_common_dmg_, m6_fire_resIgn_]
 
 const sheet = register(
   key,
@@ -192,12 +199,18 @@ const sheet = register(
       ability_check(percent(subscript(char.potential, dm.potential.crit_dmg_)))
     )
   ),
-  registerBuff('m2_common_dmg_', m2_common_dmg_, undefined, undefined, false),
+  // Listed once, and applied per damage type
   registerBuff(
-    'm2_dodgeCounter_dmg_',
-    ownBuff.combat.dmg_.addWithDmgType(
-      'dodgeCounter',
-      cmpGE(char.mindscape, 2, prod(m2_stacks, percent(dm.m2.common_dmg_)))
+    'm2_common_dmg_',
+    ownBuff.combat.common_dmg_.add(m2_dmg_),
+    undefined,
+    undefined,
+    false
+  ),
+  ...namedEntries(
+    'm2_common_dmg_',
+    ...(['basic', 'dash', 'dodgeCounter'] as const).map((type) =>
+      ownBuff.combat.dmg_.addWithDmgType(type, m2_dmg_)
     )
   ),
   registerBuff(

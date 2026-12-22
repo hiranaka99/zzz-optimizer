@@ -5,6 +5,7 @@ import generated from '../../../dm-localization/assets/locales/en/char_Soldier11
 import english from '../../../localization/assets/locales/en/char_Soldier11.json'
 import { calc, type Setup } from '../formulaTestUtils'
 import { CharMechanicsGroupedDisplay } from './charMechanicsDisplay'
+import { rows, section as sectionOf } from './cissiaTestFixture'
 import { setupVelinaSheet, VelinaSheet } from './velinaTestFixture'
 
 const key = 'Soldier11'
@@ -40,3 +41,15 @@ it.each([
     expect(headings('Potential')).toBe(awakened)
   }
 )
+
+// HakushinData c89ce79, character/1041.json:1890-1891
+it('shows one Mindscape 2 row for all three attack types', () => {
+  const view = soldier11Sheet({ mindscape: 2, conds: { m2_stacks: 12 } })
+  const label = 'Basic Attack, Dash Attack, and Dodge Counter DMG'
+  const section = 'Scorching Convergence'
+  expect(rows(view, label)).toEqual([{ section, value: 36 }])
+  const inSection = [...view.container.querySelectorAll('li')].filter(
+    (row) => sectionOf(view, row) === section
+  )
+  expect(inSection).toHaveLength(1)
+})

@@ -49,7 +49,6 @@ const sheet = createBaseSheet(key, dm, {
             title: ch('m2_common_dmg_'),
             fieldRef: buff.m2_common_dmg_.tag,
           },
-          fieldForBuff(buff.m2_dodgeCounter_dmg_),
         ],
       },
     },
