@@ -11,7 +11,6 @@
   "abloomRemoved": "{{agent}} is no longer in the squad. Choose another source.",
   "abloomUnsupported": "{{agent}} applies Lumiflux and cannot supply an Attribute Anomaly. Choose another source.",
   "abloomLevel": "Aria and the source have different levels. Which level determines DEF and Anomaly damage is unverified.",
-  "abloomPromeia": "Promeia’s initial Mastery grants a squad Abloom bonus that the calculator cannot yet apply.",
   "ability_corruptionExtension": "Corruption duration increase",
   "stageActive": "Collaborative Stage active",
   "stageInactive": "Collaborative Stage inactive",

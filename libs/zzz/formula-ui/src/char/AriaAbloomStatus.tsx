@@ -7,7 +7,6 @@ import {
   member0,
   member1,
   member2,
-  missingPromeiaConversion,
   own,
 } from '@genshin-optimizer/zzz/formula'
 import type * as Aria from '@genshin-optimizer/zzz/formula/meta/char/Aria'
@@ -63,8 +62,6 @@ export function AriaAbloomStatus() {
   ) {
     warnings.push(t('abloomLevel'))
   }
-  if (calc.compute(missingPromeiaConversion).val)
-    warnings.push(t('abloomPromeia'))
   return (
     <Box component="span" sx={{ display: 'grid', gap: 0.5 }}>
       <span>{t(name)}</span>

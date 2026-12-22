@@ -11,11 +11,7 @@ import {
 } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import dm from '@genshin-optimizer/zzz/stats/char/team/Aria'
-import {
-  anomalyEffectMult,
-  anomalySources,
-  missingPromeiaConversion,
-} from '../common/anomaly'
+import { anomalyEffectMult, anomalySources } from '../common/anomaly'
 import { buildupApMult, defMult } from '../common/dmg'
 import { isStunned } from '../common/enemy'
 import {
@@ -69,10 +65,7 @@ export function ariaAbloomTeamData(
   for (const { key: src, attribute, id } of sources) {
     // OverrideAttackerBySelf does not establish which level supplies
     // either level factor. Both agree for same-level squad members.
-    const supported = prod(
-      cmpEq(own.char.lvl, own.char.lvl.withTag({ src }), 1),
-      cmpEq(missingPromeiaConversion, 0, 1)
-    )
+    const supported = cmpEq(own.char.lvl, own.char.lvl.withTag({ src }), 1)
     // 3.4 char_Aria_gen.json:192–217. The runtime ratios are per Mastery
     // point. Frost and Freeze both use Ice, including Miyabi's Frost.
     // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Aria_UniqueSkill.json#L73-L147

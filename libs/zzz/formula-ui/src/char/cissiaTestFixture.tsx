@@ -81,9 +81,16 @@ export const section = (view: RenderResult, el: Element) =>
     )
     .at(-1)?.textContent
 
-/** The section and percentage of each row titled `title` */
+/**
+ * The section and percentage of each row titled `title`. Skips the same words in
+ * the skill text.
+ */
 export const rows = (view: RenderResult, title: string) =>
-  view.queryAllByText(title).map((el) => ({
-    section: section(view, el),
-    value: Number(el.closest('li')!.textContent!.match(/[\d.]+(?=%)/)?.[0]),
-  }))
+  view.queryAllByText(title).flatMap((el) => {
+    const row = el.closest('li')
+    if (!row) return []
+    return {
+      section: section(view, el),
+      value: Number(row.textContent!.match(/[\d.]+(?=%)/)?.[0]),
+    }
+  })

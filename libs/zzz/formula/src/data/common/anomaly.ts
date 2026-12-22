@@ -1,7 +1,6 @@
 import {
   cmpEq,
   cmpGE,
-  cmpGT,
   lookup,
   type NumNode,
   prod,
@@ -14,7 +13,6 @@ import type {
   AttributeAnomalyKey,
   CharacterKey,
 } from '@genshin-optimizer/zzz/consts'
-import promeia from '@genshin-optimizer/zzz/stats/char/team/Promeia'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import {
   allBoolConditionals,
@@ -145,12 +143,6 @@ export function registerWindsweptBoostedBuff(
 // https://zzz.gachabase.net/guides/1/covenant-of-dayat-remielle-dan-guide (Refringe)
 export const anomalyEffectMult = sum(percent(1), own.final.anomEffect_)
 
-// CNPRODWin3.4.0 stats/Data/Characters/Promeia.json coreParams[0] and
-// dm-localization/assets/locales/en/char_Promeia_gen.json:221–275.
-// The unimplemented conversion affects her own AP and the squad's Abloom.
-const { promeiaConversion } = allStatics('anomaly')
-export const missingPromeiaConversion = promeiaConversion.sum
-
 // Windswept's direct DMG bonus, the Tempest Coefficient of Velina's Wind
 // trigger. 3.4 captures (#283) measured ×1.10 on Velina's direct Wind hits
 // and on Miyabi's direct Ice hits under Ice Contamination:
@@ -162,30 +154,6 @@ export const missingPromeiaConversion = promeiaConversion.sum
 // Roxy's and Severian's triggers are unmeasured; their shared 10% is
 // provisional.
 const windsweptDirectDmg = percent(0.1)
-
-export function anomalyTeamData(
-  members: readonly CharacterKey[]
-): TagMapNodeEntries {
-  if (
-    !members.includes('Promeia') ||
-    !members.some(
-      (key) =>
-        key === 'Aria' ||
-        key === 'Remielle' ||
-        getCharacterMeta(key).attribute === 'wind'
-    )
-  )
-    return []
-  return [
-    promeiaConversion.add(
-      cmpGT(
-        own.initial.anomMas.withTag({ src: 'Promeia', dst: 'Promeia' }),
-        promeia.conversionThreshold,
-        1
-      )
-    ),
-  ]
-}
 
 // Use the damage attribute for stored Anomalies (including Miyabi's Ice).
 export function anomalySources(members: readonly CharacterKey[]) {

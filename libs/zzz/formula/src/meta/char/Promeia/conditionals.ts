@@ -1,18 +1,24 @@
 // WARNING: Generated file, do not modify
 export const conditionals = {
-  boolConditional: { sheet: 'Promeia', name: 'boolConditional', type: 'bool' },
-  listConditional: {
+  exSpecialUsed: { sheet: 'Promeia', name: 'exSpecialUsed', type: 'bool' },
+  glaciatingImpalementAbloom: {
     sheet: 'Promeia',
-    name: 'listConditional',
-    type: 'list',
-    list: ['val1', 'val2'],
+    name: 'glaciatingImpalementAbloom',
+    type: 'bool',
   },
-  numConditional: {
+  hangingJudgmentAbloom: {
     sheet: 'Promeia',
-    name: 'numConditional',
-    type: 'num',
-    int_only: true,
-    min: 0,
-    max: 2,
+    name: 'hangingJudgmentAbloom',
+    type: 'bool',
+  },
+  mercilessJudgmentAbloom: {
+    sheet: 'Promeia',
+    name: 'mercilessJudgmentAbloom',
+    type: 'bool',
+  },
+  presumptionOfGuilt: {
+    sheet: 'Promeia',
+    name: 'presumptionOfGuilt',
+    type: 'bool',
   },
 } as const

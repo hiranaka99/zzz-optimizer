@@ -892,6 +892,10 @@ export const targetIndex = expandTargetIndex({
       HAmbushingStrike_0: [141],
       IInjunction_0: [142, 142, 142],
       JInterceptingStrike_0: [143],
+      RmercilessJudgmentAbloomDmg: 107,
+      RhangingJudgmentAbloomDmg: 107,
+      RglaciatingImpalementAbloomDmg: 107,
+      RpromeiaM6AbloomDmg: 107,
     },
     Pulchra: {
       L: 0,

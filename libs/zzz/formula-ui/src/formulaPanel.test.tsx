@@ -53,6 +53,7 @@ beforeAll(async () => {
       'Jane',
       'Phoenix',
       'Vivian',
+      'Promeia',
       'Velina',
       'Sunna',
       'Sigrid',
@@ -75,6 +76,19 @@ afterEach(() => {
 const basicHit = 'BasicAttackTurboVolt_0:standardDmg'
 const benHit = 'BasicAttackDebtReconciliation_0:standardDmg'
 const yixuanHit = 'BasicAttackCirrusStrike_0:sheerDmg'
+
+// Her bonus from initial Anomaly Mastery starts above 150
+// (char_Promeia_gen.json:275)
+const promeiaSetup: Setup = {
+  squad: ['Promeia'],
+  squadMindscape: { Promeia: 6 },
+  squadMember: { Promeia: [ownBuff.initial.anomMas.add(100)] },
+  team: ['mercilessJudgmentAbloom', 'presumptionOfGuilt'].map((name) =>
+    conditionalEntries('Promeia', 'Promeia', null)(name, 1)
+  ),
+}
+// char_Promeia_gen.json:349
+const promeiaM6ResIgn = expect.stringMatching(/^Promeia · Mindscape 6 .* 15%$/)
 
 // Steam Oven, 4 Fanged Metal and disc stats. 2 Fanged Metal give 10% Physical
 // DMG (disc_FangedMetal_gen.json:3)
@@ -545,6 +559,47 @@ describe('stats in the formula panel', () => {
       expect(core.statRows(/^DEF Ignore [1-9]/)).toEqual([])
     }
   )
+
+  it.each([
+    { src: 'Miyabi', name: 'mercilessJudgmentAbloomDmg', resIgn: false },
+    { src: 'Miyabi', name: 'promeiaM6AbloomDmg', resIgn: false },
+    { src: 'Promeia', name: 'mercilessJudgmentAbloomDmg', resIgn: true },
+    { src: 'Promeia', name: 'promeiaM6AbloomDmg', resIgn: true },
+  ] as const)(
+    'names what Promeia adds to $name from the Anomaly of $src',
+    ({ src, name, resIgn }) => {
+      const { sources } = openPanel(
+        'Miyabi',
+        { ...hitTag('Promeia', name), src },
+        promeiaSetup
+      )
+      expect(sources(/^Buff Bonus/)).toEqual([
+        expect.stringMatching(/^Promeia · Core Passive: Thief of Flames .*%$/),
+      ])
+      // char_Promeia_gen.json:291 and :297
+      expect(sources(/^Enemy DEF Reduction/)).toEqual([
+        expect.stringMatching(
+          /^Promeia · Additional Ability: Vessel of Ice .* 40%$/
+        ),
+        expect.stringMatching(/^Promeia · Mindscape 1 .* 20%$/),
+      ])
+      expect(sources(/^RES Ignore/)).toEqual(
+        resIgn ? [promeiaM6ResIgn] : ['No sources']
+      )
+    }
+  )
+
+  it('names the Mindscape 6 of Promeia on her Attribute Anomaly', () => {
+    const { sources, statRows } = openPanel(
+      'Miyabi',
+      { ...hitTag('Promeia', 'anomalyDmgInst'), src: 'Promeia' },
+      promeiaSetup
+    )
+    expect(sources(/^RES Ignore/)).toEqual([promeiaM6ResIgn])
+    // Her other bonuses are for Abloom alone
+    expect(sources(/^Buff Bonus/)).toEqual(['No sources'])
+    expect(statRows(/^Enemy DEF Reduction/)).toEqual([])
+  })
 
   it('names the one of two buffs that a hit gets', () => {
     // Velina's M4 gives 15% ATK (char_Velina_gen.json:285), which an Anomaly gets
