@@ -46,7 +46,7 @@ function venomGain(source: SquadMember, member: keyof typeof hits = key) {
 // character/1521.json#L1478. At Core F: "Electric DMG ignores 6% of enemy DEF.
 // If initial Energy Regen is higher than 1.4, for every additional 0.12 above
 // that threshold, an additional 1% of the enemy's DEF is ignored, up to a
-// maximum of 25%". At Core level 3 (`core: 2`): 4%, 0.68% and 16.92%.
+// maximum of 25%". At Core level 2: 4%, 0.68% and 16.92%.
 // 1.7 is two and a half steps over 1.4, and 3.68 is the 19 steps to the cap.
 // Mindscape 1, #L1588: the DEF ignore "increases to 140% of its original value".
 describe('Cissia — squad DEF ignore from initial Energy Regen', () => {
@@ -63,7 +63,7 @@ describe('Cissia — squad DEF ignore from initial Energy Regen', () => {
       ],
     },
     {
-      name: 'Core level 3',
+      name: 'Core level 2',
       core: 2,
       rows: [
         { regen: 1.2, m0: 0.04, m1: 0.056 },

@@ -172,7 +172,7 @@ const sheet = register(
 
   // Core Passive
   // `OnHitOther` covers direct hits only, and its predicate Electric ones only.
-  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Cissia_UniqueSkill.json#L1060-L1076
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Cissia_UniqueSkill.json#L1058-L1076
   registerBuff(
     'core_electric_defIgn_',
     teamBuff.combat.direct_defIgn_.electric.add(venom.ifOn(core_defIgn_))
@@ -194,7 +194,7 @@ const sheet = register(
 
   // Mindscapes 1 and 2
   // The same `OnHitOther` hook as the DEF ignore.
-  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Cissia_UniqueSkill.json#L1077-L1082
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Cissia_UniqueSkill.json#L1058-L1083
   registerBuff(
     'm1_electric_resIgn_',
     teamBuff.combat.direct_resIgn_.electric.add(

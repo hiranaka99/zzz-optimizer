@@ -36,8 +36,16 @@ const withGrace =
     },
   ]
 
+/** The Anomaly damage in Grace's squad */
+const graceHits = [
+  ['Grace', 'anomalyDmgInst'], // Shock
+  ['Grace', 'disorderDmgInst_electric'],
+  ['Grace', 'vortexDmgInst_electric'],
+  ['Velina', 'windAbloomDmg'],
+] as const
+
 // Values: HakushinData c89ce79, character/1521.json#L1478 and #L1588 (3.4).
-// Hook: Cissia_UniqueSkill.json#L1059-L1083, linked in the sheet.
+// Hook: Cissia_UniqueSkill.json#L1058-L1083, linked in the sheet.
 testDirectIgnores([
   {
     source: 'Cissia Core Passive',
@@ -60,12 +68,7 @@ testDirectIgnores([
       ['Grace', 'standardDmgInst', defGain(m0_defIgn_)],
       ['Velina', 'standardDmgInst', 1],
     ],
-    anomaly: [
-      ['Grace', 'anomalyDmgInst'], // Shock
-      ['Grace', 'disorderDmgInst_electric'],
-      ['Grace', 'vortexDmgInst_electric'],
-      ['Velina', 'windAbloomDmg'],
-    ],
+    anomaly: graceHits,
   },
   {
     source: 'Cissia M1',
@@ -88,12 +91,7 @@ testDirectIgnores([
       ['Grace', 'standardDmgInst', m1Gain],
       ['Velina', 'standardDmgInst', 1],
     ],
-    anomaly: [
-      ['Grace', 'anomalyDmgInst'], // Shock
-      ['Grace', 'disorderDmgInst_electric'],
-      ['Grace', 'vortexDmgInst_electric'],
-      ['Velina', 'windAbloomDmg'],
-    ],
+    anomaly: graceHits,
   },
   {
     source: "Cissia M1 with a teammate's Abloom",
