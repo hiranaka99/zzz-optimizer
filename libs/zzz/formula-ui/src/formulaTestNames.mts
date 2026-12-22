@@ -5,6 +5,7 @@ const names = import.meta.glob<object>(
   [
     '../../dm-localization/assets/locales/en/*Names_gen.json',
     '../../dm-localization/assets/locales/en/{char,wengine}_*_gen.json',
+    '../../localization/assets/locales/en/sheet.json',
   ],
   { eager: true, import: 'default' }
 )

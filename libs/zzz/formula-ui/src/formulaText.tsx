@@ -12,7 +12,6 @@ import type {
 import type { CalcResult } from '@genshin-optimizer/pando/engine'
 import { statKeyTextMap } from '@genshin-optimizer/zzz/consts'
 import type { Tag } from '@genshin-optimizer/zzz/formula'
-import { nonFlatAndPercentStats } from '@genshin-optimizer/zzz/formula'
 import type { ReactNode } from 'react'
 import { Fragment } from 'react'
 import { TagDisplay } from './components'
@@ -21,6 +20,7 @@ import {
   formulaValueString,
   isMultiplierQ,
 } from './formulaValueKind'
+import { isOpenableStat } from './nestedStats'
 import { enemyStatLabel, isHitDmgBaseQ, tagQualifierLabel } from './tagLabel'
 
 type Output = CalcMeta<Tag, never>
@@ -196,12 +196,13 @@ function format(
     factorRows: [...factorRows],
     stats: [...stats],
   }
-  if (isTraceable(data))
-    result.stat = {
-      name,
-      tag: data.meta.tag!,
-      format: (value) => formulaValueString(value, valueKind),
-    }
+  const stat: FormulaStat = {
+    name,
+    tag: data.meta.tag!,
+    format: (value) => formulaValueString(value, valueKind),
+  }
+  if (usedTag && isOpenableStat(data.meta.tag!)) result.stat = stat
+  else if (isUnnamedEnemyMult(data)) result.stats = [...stats, stat]
   cache.set(data, result)
   return result
 }
@@ -221,26 +222,17 @@ function isFactorRow(data: CalcResult<number, Output>): boolean {
 }
 
 /**
- * Stats that are a sum of their bonuses, so they open into a plain list of
- * sources. This leaves out stats with a percentage and a flat part, like ATK,
- * and Sheer Force, which comes from other stats.
+ * Whether `data` is a Stun DMG Multiplier that shows the parts of the enemy's
+ * own multiplier, e.g. `1.500 + 0.350`, but not its name. The calculator leaves
+ * the name out once that has several sources and nothing is added to it. The
+ * enemy value then has no text to open, so the hit's multiplier opens instead.
  */
-const additiveStats: ReadonlySet<string> = new Set(
-  nonFlatAndPercentStats.filter((q) => q !== 'sheerForce')
-)
-const cappedStats: ReadonlySet<string> = new Set([
-  'cappedCrit_',
-  'anom_cappedCrit_',
-])
-
-/** Whether `data` is a squad member's stat that can be opened. */
-function isTraceable(data: CalcResult<number, Output>): boolean {
-  const { et, qt, q } = nameTag(data) ? data.meta.tag! : {}
-  if (!q || (et !== 'own' && et !== 'target')) return false
-  if (qt === 'common') return cappedStats.has(q)
+function isUnnamedEnemyMult(data: CalcResult<number, Output>): boolean {
+  const { qt, q } = nameTag(data) ? data.meta.tag! : {}
   return (
-    (qt === 'initial' || qt === 'combat' || qt === 'final') &&
-    additiveStats.has(q)
+    qt === 'dmg' &&
+    q === 'stunned_mult_' &&
+    !data.meta.ops.some((op) => nameTag(op)?.et === 'enemy')
   )
 }
 

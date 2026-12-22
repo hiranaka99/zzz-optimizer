@@ -4,6 +4,7 @@ import type {
 } from '@genshin-optimizer/game-opt/engine'
 import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
 import type { Conditional } from '@genshin-optimizer/game-opt/sheet-ui'
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import {
   allSkillKeys,
   isDiscSetKey,
@@ -49,20 +50,28 @@ function SourceName({ source }: { source: TraceSource }) {
   const name = registeredBuffName({ tag, value: entry.value })
   const buff = sheet && name ? readBuffOnSheet(sheet, name) : undefined
   const place = name && placeOnSheet(tag, name, buff)
-  // A teammate's own sheet already carries their name.
-  const isTeammates =
-    member && isMember(member) && member !== src && member !== sheet
+  const namesMember =
+    member &&
+    isMember(member) &&
+    // A member's own sheet already carries their name.
+    member !== sheet &&
+    // The enemy belongs to nobody, so its debuffs always say who applies them.
+    (member !== src || tag.et === 'enemyDeBuff')
   return (
     <>
       <SheetName tag={tag} />
       {place && <> · {place}</>}
-      {isTeammates && (
-        <>
-          {' '}
-          (<CharacterName characterKey={member} />)
-        </>
-      )}
+      {namesMember && <MemberName member={member} />}
       {name && <BuffLabel tag={tag} name={name} buff={buff} member={member} />}
+    </>
+  )
+}
+
+export function MemberName({ member }: { member: CharacterKey }) {
+  return (
+    <>
+      {' '}
+      (<CharacterName characterKey={member} />)
     </>
   )
 }
@@ -180,8 +189,14 @@ function MindscapeName({ mindscape }: { mindscape: string }) {
   return t('statSources.mindscape', { number: mindscape })
 }
 
-function SheetName({ tag: { sheet, qt, et, preset } }: { tag: Tag }) {
+function SheetName({ tag: { sheet, qt, q, et, preset } }: { tag: Tag }) {
   const { t } = useTranslation('ui')
+  // Debuffs are on `enemyDeBuff`, so only settings are entered on the enemy.
+  if (et === 'enemy') {
+    // The app adds 100% itself. What the player adds to it belongs to a frame.
+    if (q === 'unstun_' && !preset) return t('statSources.default')
+    return t('statSources.enemySettings')
+  }
   if (sheet) {
     if (isMember(sheet)) return <CharacterName characterKey={sheet} />
     if (isWengineKey(sheet)) return <WengineName wKey={sheet} />

@@ -1,17 +1,33 @@
 import { Calculator } from '@genshin-optimizer/game-opt/engine'
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import type { TagMapNodeEntries } from '@genshin-optimizer/zzz/formula'
 import {
   conditionalEntries,
   discTagMapNodeEntries,
+  enemy,
   loadFormulaSheets,
   own,
   ownBuff,
   wengineTagMapNodeEntries,
+  withPreset,
 } from '@genshin-optimizer/zzz/formula'
 import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+} from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { addSourceNames, openPanel } from './formulaTestUtils'
+import type { Setup } from './formulaTestUtils'
+import {
+  addSourceNames,
+  linesOf,
+  open,
+  openPanel,
+  rowsIn,
+} from './formulaTestUtils'
 import { loadTeamSheets } from './teamSheets'
 
 beforeAll(async () => {
@@ -25,9 +41,13 @@ beforeAll(async () => {
       'Caesar',
       'Miyabi',
       'Yixuan',
+      'PanYinhu',
+      'Lighter',
+      'Nicole',
+      'Trigger',
       'Dialyn',
     ],
-    ['SteamOven', 'IridescentStarsong', 'HailstormShrine']
+    ['SteamOven', 'IridescentStarsong', 'SpectralGaze', 'HailstormShrine']
   )
 })
 afterEach(() => {
@@ -35,6 +55,8 @@ afterEach(() => {
 })
 
 const basicHit = 'BasicAttackTurboVolt_0:standardDmg'
+const benHit = 'BasicAttackDebtReconciliation_0:standardDmg'
+const yixuanHit = 'BasicAttackCirrusStrike_0:sheerDmg'
 
 // Steam Oven, 4 Fanged Metal (10% Physical DMG for 2) and disc stats
 const anbyGear: TagMapNodeEntries = [
@@ -50,6 +72,7 @@ const anbyGear: TagMapNodeEntries = [
   ),
 ]
 const setup = { member: anbyGear }
+const anbyDiscs = discTagMapNodeEntries({ atk: 316, atk_: 0.3 }, {})
 
 const starsong = wengineTagMapNodeEntries({
   key: 'IridescentStarsong',
@@ -57,6 +80,36 @@ const starsong = wengineTagMapNodeEntries({
   modification: 5,
   phase: 5,
 })
+
+const lineValue = (line: string) =>
+  Number(line.match(/(-?[\d.,]+)%?$/)?.[1].replace(',', '') ?? 0)
+
+/** Opens everything below a stat, and checks each value against its parts. */
+function expectToCombine(row: HTMLElement, isStat = true) {
+  open(row)
+  const lines = linesOf(row)
+  expect(lines.join()).not.toMatch(/agg|dyn|_|undefined|NaN/)
+  if (isStat) {
+    const percent = lines.find((line) => /% [\d.]+%$/.test(line))
+    const [base, ...rest] = lines.filter((line) => line !== percent)
+    const factor = 1 + (percent ? lineValue(percent) / 100 : 0)
+    const total = rest.reduce(
+      (total, line) => total + lineValue(line),
+      lineValue(base) * factor
+    )
+    const text = row.textContent.trim()
+    // Values are shown rounded to about five digits
+    const tolerance = 0.05 * (lines.length + 1) + Math.abs(total) * 0.0006
+    expect(Math.abs(total - lineValue(text)), `${text}: ${lines}`).toBeLessThan(
+      tolerance
+    )
+  }
+  for (const line of rowsIn(row))
+    expectToCombine(
+      line,
+      /^(Base|Initial|Combat|Final) /.test(line.textContent.trim())
+    )
+}
 
 describe('stats in the formula panel', () => {
   it('opens each stat into its sources, Drive Disc stats apart from set effects', () => {
@@ -99,43 +152,212 @@ describe('stats in the formula panel', () => {
     ['Anby', 'UltimateOverdriveEngine_0:standardDmg'],
     ['Anby', 'anomalyDmgInst'],
     ['Miyabi', 'ChainAttackSpringsCall_0:standardDmg'],
-    ['Yixuan', 'BasicAttackCirrusStrike_0:sheerDmg'],
+    ['Yixuan', yixuanHit],
+    ['Ben', benHit],
+    ['Ben', 'core_shield'],
     ['Sunbringer', 'BasicAttackThornbreak_0:sharpDmg'],
   ] as const)(
-    'lists named sources that add up to every stat of %s %s',
+    'lists named parts that combine to every stat of %s %s, at every level',
     (key, hit) => {
-      const { statRows, sources } = openPanel(key, hit, {
-        member: anbyGear,
+      const { statRows } = openPanel(key, hit, {
+        member: [
+          ...anbyGear,
+          ownBuff.combat.anomProf.add(30),
+          ownBuff.combat.hp_.add(0.15),
+        ],
         mindscape: 6,
-        squad: ['Lucy', 'Caesar'],
-        squadMindscape: { Lucy: 4 },
+        squad: ['Lucy', 'Caesar', 'PanYinhu'].filter(
+          (teammate) => teammate !== key
+        ) as CharacterKey[],
+        squadMindscape: { Lucy: 4, Caesar: 1 },
         squadMember: { Caesar: starsong },
         team: [
           conditionalEntries('Lucy', 'Lucy', null)('cheerOn', 1),
+          conditionalEntries('PanYinhu', 'PanYinhu', null)('meridian_flow', 1),
           conditionalEntries(
             'IridescentStarsong',
             'Caesar',
             null
           )('aftershock', 2),
+          conditionalEntries('Caesar', 'Caesar', null)('radiant_aegis', 1),
+          enemy.common.res_.add(0.3),
+          enemy.common.defRed_.add(0.1),
+          enemy.common.dmgInc_.add(0.2),
           conditionalEntries('enemy', key, null)('isStunned', 1),
         ],
       })
       const rows = statRows(/\d/)
-      expect(rows.length).toBeGreaterThan(5)
-      const number = (line: string) =>
-        Number(line.match(/(-?[\d.,]+)%?$/)![1].replace(',', ''))
-      rows.forEach((row, i) => {
-        const lines = sources(/\d/, i)
-        expect(lines.join()).not.toMatch(/agg|dyn|_|undefined/)
-        if (lines[0] === 'No sources') lines[0] += ' 0'
-        const sum = lines.map(number).reduce((a, b) => a + b, 0)
-        expect(
-          Math.abs(sum - number(row.textContent!)),
-          `row ${i}`
-        ).toBeLessThan(0.05 * (lines.length + 1))
-      })
+      expect(rows.length).toBeGreaterThan(0)
+      for (const row of rows) expectToCombine(row)
     }
   )
+
+  it('splits ATK into base, percentage and flat parts at each stage', () => {
+    const { sources, follow } = openPanel('Anby', basicHit, {
+      member: [
+        ...anbyDiscs,
+        ownBuff.combat.atk_.add(0.2),
+        ownBuff.combat.atk.add(100),
+      ],
+    })
+    // Up to rounding: 658.96 × 1.3 + 316 = 1172.65, then 1172.65 × 1.2 + 100 = 1507.18
+    expect(sources('Final ATK 1507.2')).toEqual([
+      'Initial ATK 1172.6',
+      'Combat ATK% 20%',
+      'Combat flat ATK 100',
+    ])
+    expect(follow('Final ATK 1507.2', 'Combat ATK% 20%')).toEqual([
+      'Other source 20%',
+    ])
+    expect(follow('Final ATK 1507.2', 'Combat flat ATK 100')).toEqual([
+      'Other source 100',
+    ])
+    expect(follow('Final ATK 1507.2', 'Initial ATK 1172.6')).toEqual([
+      'Base ATK 658.96',
+      'Initial ATK% 30%',
+      'Initial flat ATK 316',
+    ])
+  })
+
+  it('leaves out empty parts, and a stage without bonuses', () => {
+    const { sources } = openPanel('Anby', basicHit, {
+      member: discTagMapNodeEntries({ atk_: 0.3 }, {}),
+    })
+    expect(sources(/^Final ATK/)).toEqual([
+      'Base ATK 658.96',
+      'Initial ATK% 30%',
+    ])
+    cleanup()
+    const bare = openPanel('Anby', basicHit)
+    expect(bare.sources(/^Final ATK/)).toEqual(['Base ATK 658.96'])
+    expect(bare.follow(/^Final ATK/, /^Base/)).toEqual([
+      'Anby 583.96',
+      'Anby 75',
+    ])
+  })
+
+  it('opens DEF, AP and Anomaly Mastery', () => {
+    const member = discTagMapNodeEntries(
+      { def: 184, def_: 0.48, anomProf: 92, anomMas_: 0.3 },
+      {}
+    )
+    const shield = openPanel('Ben', 'core_shield', { member })
+    expect(shield.sources(/^Final DEF/)).toEqual([
+      'Base DEF 724.04',
+      'Initial DEF% 48%',
+      'Initial flat DEF 184',
+    ])
+    cleanup()
+    const anomaly = openPanel('Anby', 'anomalyDmgInst', {
+      member: [...member, ownBuff.combat.anomProf.add(50)],
+    })
+    expect(anomaly.sources(/^Anomaly Proficiency/)).toEqual([
+      'Initial Anomaly Proficiency 185',
+      'Combat flat Anomaly Proficiency 50',
+    ])
+    cleanup()
+    const mastery = openPanel('Anby', own.final.anomMas.tag, { member })
+    expect(mastery.sources(/Anomaly Mastery/)).toEqual([
+      'Base Anomaly Mastery 94',
+      'Initial Anomaly Mastery% 30%',
+    ])
+  })
+
+  it('opens a bonus that scales on another stat into that stat', () => {
+    const { follow } = openPanel('Ben', benHit)
+    expect(follow(/^Final ATK/, /flat ATK/)).toEqual([
+      'Ben · Core Passive: Guardian 579.23',
+    ])
+    expect(follow(/^Final ATK/, /flat ATK/, /^Ben/)).toEqual([
+      'Initial DEF 724.04',
+    ])
+    expect(follow(/^Final ATK/, /flat ATK/, /^Ben/, /DEF/)).toEqual([
+      'Base DEF 724.04',
+    ])
+  })
+
+  it('opens a teammate’s buff into the teammate’s stat', () => {
+    const { follow } = openPanel('Anby', basicHit, {
+      squad: ['Lucy'],
+      squadMember: { Lucy: discTagMapNodeEntries({ atk: 316 }, {}) },
+      team: [conditionalEntries('Lucy', 'Lucy', null)('cheerOn', 1)],
+    })
+    expect(follow(/^Final ATK/, /flat ATK/, /^Lucy/)).toEqual([
+      'Initial ATK (Lucy) 974.96',
+    ])
+    expect(follow(/^Final ATK/, /flat ATK/, /^Lucy/, /ATK/)).toEqual([
+      'Base ATK (Lucy) 658.96',
+      'Initial flat ATK (Lucy) 316',
+    ])
+  })
+
+  it('opens Sheer Force into ATK and HP, and direct bonuses', () => {
+    const { sources, follow } = openPanel('Yixuan', yixuanHit, {
+      member: [
+        ...discTagMapNodeEntries({ atk: 316, hp: 2200, hp_: 0.3 }, {}),
+        ownBuff.combat.atk_.add(0.1),
+        ownBuff.combat.hp_.add(0.1),
+      ],
+      squad: ['PanYinhu'],
+      team: [
+        conditionalEntries('PanYinhu', 'PanYinhu', null)('meridian_flow', 1),
+      ],
+    })
+    // 30% of ATK, 10% of HP and 18% of Pan Yinhu’s ATK
+    expect(sources(/^Sheer Force/)).toEqual([
+      'From ATK 392.23',
+      'From HP 1439.5',
+      'Pan Yinhu · Core Passive: Meridian Enlightenment EX Special Attack: Mountainous Pulse Strike hits an enemy and triggers Quick Assist 119.14',
+    ])
+    expect(follow(/^Sheer Force/, /^From ATK/)).toEqual(['Final ATK 1307.4'])
+    expect(follow(/^Sheer Force/, /^From ATK/, /ATK/)).toEqual([
+      'Initial ATK 1188.6',
+      'Combat ATK% 10%',
+    ])
+    expect(follow(/^Sheer Force/, /^From HP/, /HP/, /^Initial HP/)).toEqual([
+      'Base HP 8373.9',
+      'Initial HP% 30%',
+      'Initial flat HP 2200',
+    ])
+    expect(follow(/^Sheer Force/, /^Pan/)).toEqual([
+      'Final ATK (Pan Yinhu) 661.92',
+    ])
+  })
+
+  it('opens in-combat Sheer Force into what ATK and HP gain in combat', () => {
+    const { statRows, sources } = openPanel(
+      'Yixuan',
+      own.combat.sheerForce.tag,
+      {
+        member: [
+          ...discTagMapNodeEntries({ atk: 316 }, {}),
+          ownBuff.combat.atk_.add(0.1),
+          ownBuff.combat.atk.add(100),
+        ],
+      }
+    )
+    // 30% of 1188.57 × 10% + 100
+    expect(sources(/Sheer Force 65.66/)).toEqual(['From ATK 65.66'])
+    const [gain] = rowsIn(statRows(/Sheer Force 65.66/)[0])
+    open(gain)
+    expect(linesOf(gain)).toEqual([
+      'Initial ATK 1188.6',
+      'Combat ATK% 10%',
+      'Combat flat ATK 100',
+    ])
+  })
+
+  it('works a deeper level out only once it is opened', () => {
+    const trace = vi.spyOn(Calculator.prototype, 'traceStat')
+    const { sources, follow, dialog } = openPanel('Yixuan', yixuanHit)
+    sources(/^Sheer Force/)
+    expect(trace).toHaveBeenCalledTimes(1)
+    expect(dialog.textContent).not.toContain('Final ATK')
+    follow(/^Sheer Force/, /^From ATK/)
+    expect(trace).toHaveBeenCalledTimes(2)
+    expect(dialog.textContent).toContain('Final ATK')
+    expect(dialog.textContent).not.toContain('Base ATK')
+  })
 
   it('says so when a stat has no sources', () => {
     const { sources } = openPanel('Anby', basicHit)
@@ -346,5 +568,148 @@ describe('stats in the formula panel', () => {
     const tooltip = screen.getByRole('tooltip', { hidden: true })
     expect(tooltip.textContent).toContain('CRIT Rate 29.0%')
     expect(tooltip.querySelector('button')).toBeNull()
+  })
+})
+
+describe('enemy values in the formula panel', () => {
+  // Trigger's Core Passive (35%), and M1 (20%) for Aftershocks
+  const trigger = conditionalEntries('Trigger', 'Trigger', null)
+  const isStunned = (key: CharacterKey) =>
+    conditionalEntries('enemy', key, null)('isStunned', 1)
+
+  it('opens the enemy settings, whether they raise or lower the damage', () => {
+    const { sources } = openPanel('Anby', basicHit, {
+      team: [
+        enemy.common.res_.physical.add(0.1),
+        enemy.common.defRed_.add(0.25),
+      ],
+    })
+    expect(sources('Enemy DEF 953')).toEqual(['Enemy settings 953'])
+    expect(sources('Enemy RES 10%')).toEqual(['Enemy settings 10%'])
+    expect(sources('Enemy DEF Reduction 25%')).toEqual(['Enemy settings 25%'])
+    expect(sources('Enemy DMG Taken Increase 0%')).toEqual(['No sources'])
+    expect(sources('Enemy DMG Taken Reduction 0%')).toEqual(['No sources'])
+  })
+
+  it('lists only the debuffs for the attribute of the hit, each with who applies it', () => {
+    // Lighter reduces Ice and Fire RES by 15%, Caesar's M1 every RES by 15%
+    const setup: Setup = {
+      squad: ['Lighter', 'Caesar'],
+      squadMindscape: { Caesar: 1 },
+      team: [
+        conditionalEntries('Lighter', 'Lighter', null)('morale_burst_hit', 1),
+        conditionalEntries('Caesar', 'Caesar', null)('radiant_aegis', 1),
+        enemy.common.resRed_.add(0.05),
+        enemy.common.resRed_.ice.add(0.5),
+      ],
+    }
+    const resReduction = (key: CharacterKey, hit: string) => {
+      const { sources } = openPanel(key, hit, setup)
+      const lines = sources(/RES Reduction/)
+      cleanup()
+      return lines
+    }
+    expect(
+      resReduction('Sunbringer', 'BasicAttackThornbreak_0:sharpDmg')
+    ).toEqual([
+      'Enemy settings 5%',
+      'Lighter · Core Passive: Accelerant In the Morale Burst state, when startup light punches or jab combos hit enemies 15%',
+      'Caesar · Mindscape 1 While Radiant Aegis is active 15%',
+    ])
+    expect(resReduction('Anby', basicHit)).toEqual([
+      'Enemy settings 5%',
+      'Caesar · Mindscape 1 While Radiant Aegis is active 15%',
+    ])
+  })
+
+  it('lists a debuff for one damage type on hits of that type alone', () => {
+    const stunMult = (hit: string) => {
+      const { sources } = openPanel('Trigger', hit, {
+        mindscape: 1,
+        team: [isStunned('Trigger'), trigger('aftershock_hit', 1)],
+      })
+      const lines = sources(/^Stun DMG Multiplier/)
+      cleanup()
+      return lines
+    }
+    expect(stunMult('BasicAttackColdBoreShot_0:standardDmg')).toEqual([
+      'Enemy settings 1.500',
+      "Trigger · Core Passive: Soul-Searching Gaze When Trigger's Aftershock hits an enemy 0.350",
+    ])
+    expect(stunMult('BasicAttackHarmonizingShot_0:standardDmg')).toEqual([
+      'Enemy settings 1.500',
+      "Trigger · Core Passive: Soul-Searching Gaze When Trigger's Aftershock hits an enemy 0.350",
+      'Trigger · Mindscape 1 Aftershock Stun DMG Multiplier 0.200',
+    ])
+  })
+
+  it('names who applies a debuff that is not on their own sheet, even the Agent shown', () => {
+    const gaze = wengineTagMapNodeEntries({
+      key: 'SpectralGaze',
+      level: 60,
+      modification: 5,
+      phase: 1,
+    })
+    const gazeHit = conditionalEntries(
+      'SpectralGaze',
+      'Trigger',
+      null
+    )('hit_aftershock_electric', 1)
+    const { sources } = openPanel('Anby', basicHit, {
+      squad: ['Trigger', 'Nicole'],
+      squadMember: { Trigger: gaze },
+      team: [
+        gazeHit,
+        conditionalEntries('Nicole', 'Nicole', null)('bulletsOrFieldHit', 1),
+      ],
+    })
+    expect(sources('Enemy DEF Reduction 65%').sort()).toEqual([
+      'Nicole · Core Passive: Mechanical Case When her enhanced bullets or Energy Field hits an enemy 40%',
+      'Spectral Gaze · Wind Seeker (Trigger) When the equipper hits an enemy with an Aftershock, causing Electric DMG 25%',
+    ])
+    cleanup()
+
+    const own = openPanel('Trigger', 'BasicAttackColdBoreShot_0:standardDmg', {
+      member: gaze,
+      team: [gazeHit],
+    })
+    expect(own.sources('Enemy DEF Reduction 25%')).toEqual([
+      'Spectral Gaze · Wind Seeker (Trigger) When the equipper hits an enemy with an Aftershock, causing Electric DMG 25%',
+    ])
+  })
+
+  it('tells the default Unstun DMG Multiplier from the enemy settings', () => {
+    const { sources } = openPanel('Anby', basicHit)
+    expect(sources('Enemy Unstun DMG Multiplier 1.000')).toEqual([
+      'Default value 1.000',
+    ])
+    cleanup()
+
+    const raised = openPanel('Anby', basicHit, {
+      team: withPreset('preset0', enemy.common.unstun_.add(0.25)),
+    })
+    expect(raised.sources('Stun DMG Multiplier 1.250')).toEqual([
+      'Default value 1.000',
+      'Enemy settings 0.250',
+    ])
+  })
+
+  it('opens the Stun DMG Multiplier of a Stunned enemy', () => {
+    const { sources } = openPanel('Anby', basicHit, {
+      squad: ['Trigger'],
+      team: [isStunned('Anby'), trigger('aftershock_hit', 1)],
+    })
+    expect(sources(/Stun DMG Multiplier 1/)).toEqual([
+      'Enemy settings 1.500',
+      "Trigger · Core Passive: Soul-Searching Gaze When Trigger's Aftershock hits an enemy 0.350",
+    ])
+    cleanup()
+
+    const undebuffed = openPanel('Anby', basicHit, {
+      team: [isStunned('Anby')],
+    })
+    expect(undebuffed.sources('Enemy Stun DMG Multiplier 1.500')).toEqual([
+      'Enemy settings 1.500',
+    ])
   })
 })
