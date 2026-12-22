@@ -58,8 +58,8 @@ const abilityCheck = (node: NumNode) =>
 // for any hit tagged Abloom, whoever deals it.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Promeia_MathSkill.json#L152-L190
 // So it's an enemy debuff, which adds to `defIgn_` in the DEF Multiplier. A
-// squad `defIgn_` would miss Aria's Abloom: that hit skips Abloom-only DEF
-// ignores, since Phoenix's M6 covers only Phoenix's own.
+// squad `defIgn_` would miss Aria's Abloom: that hit leaves out DEF
+// ignores that cover only Abloom.
 // The same file has a DEF ignore tied to M2 (#L62-L98). It's left out: the kit
 // text doesn't mention it, and the runtime values below don't set it.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/FileCfg/AbilityConfigTemplateTb.json#L17236-L17254
@@ -79,27 +79,31 @@ const guiltDefIgn = (name: string, value: NumNode) =>
 // M2 adds to the Merciless Judgment multiplier only:
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Promeia_UniqueSkill.json#L80-L87
 const mercilessJudgmentMult = percent(
-  subscript(char.core, dm.core.mercilessJudgment_abloom_mv)
+  subscript(char.core, dm.core.mercilessJudgment_anom_mv_mult_)
 )
 const m2_mercilessJudgmentMult = cmpGE(
   char.mindscape,
   2,
-  percent(dm.m2.mercilessJudgment_abloom_mv)
+  percent(dm.m2.mercilessJudgment_anom_mv_mult_)
 )
 // These two are only in the skill text and the runtime table, not in the
 // generated parameters: `AS_QTE_Abloom_DamageRatio` (Chain Attack: Hanging
 // Judgment) and `AS_EXQTE_Abloom_DamageRatio` (Ultimate: Glaciating
 // Impalement). They are the same at every Core Skill level.
 // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1541.json#L1132-L1137
-// https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/FileCfg/AbilityConfigTemplateTb.json#L17217-L17235
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/FileCfg/AbilityConfigTemplateTb.json#L17103-L17235
 const hangingJudgmentMult = percent(1)
 const glaciatingImpalementMult = percent(2.5)
-// M6's extra Abloom comes with the Merciless Judgment one, at most once every
-// 15s. The cooldown isn't modelled.
-// https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Promeia_Talent_04.json#L19-L93
+// M6's extra Abloom comes "when Promeia consumes Trial by Cold to trigger
+// Abloom", so it shares Merciless Judgment's setting. Its 15s cooldown isn't
+// modelled.
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1541.json#L1767
+// In the game data only one of Merciless Judgment's two finishing hits
+// (`..._02_03_Fast`) triggers it. The text doesn't mention a difference.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Promeia_Talent_04.json#L30-L93
 const m6AbloomActive = (value: number | NumNode) =>
   cmpGE(char.mindscape, 6, mercilessJudgmentAbloom.ifOn(value))
-const m6AbloomMult = percent(dm.m6.abloom_mv)
+const m6AbloomMult = percent(dm.m6.abloom_anom_mv_mult_)
 
 const m6_resIgn_ = cmpGE(char.mindscape, 6, percent(dm.m6.resIgn_))
 
@@ -190,7 +194,7 @@ const sheet = register(
     mercilessJudgmentAbloom.ifOn(m2_mercilessJudgmentMult)
   ),
   abloomSource({
-    name: 'm6AbloomDmg',
+    name: 'promeiaM6AbloomDmg',
     owner: key,
     active: m6AbloomActive(1),
     multiplier: m6AbloomMult,

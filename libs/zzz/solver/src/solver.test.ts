@@ -2273,7 +2273,7 @@ const promeiaHits = {
     'mercilessJudgmentAbloomDmg',
     'hangingJudgmentAbloomDmg',
     'glaciatingImpalementAbloomDmg',
-    'm6AbloomDmg',
+    'promeiaM6AbloomDmg',
   ],
   conds: [
     'mercilessJudgmentAbloom',

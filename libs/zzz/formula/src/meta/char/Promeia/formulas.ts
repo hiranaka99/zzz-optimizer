@@ -126,15 +126,15 @@ export const formulas = {
       damageType2: 'abloom',
     },
   },
-  m6AbloomDmg: {
+  promeiaM6AbloomDmg: {
     sheet: 'Promeia',
-    name: 'm6AbloomDmg',
+    name: 'promeiaM6AbloomDmg',
     tag: {
       et: 'display',
       qt: 'formula',
       q: 'anomalyDmg',
       sheet: 'Promeia',
-      name: 'm6AbloomDmg',
+      name: 'promeiaM6AbloomDmg',
       damageType1: 'anomaly',
       damageType2: 'abloom',
     },

@@ -895,7 +895,7 @@ export const targetIndex = expandTargetIndex({
       RmercilessJudgmentAbloomDmg: 107,
       RhangingJudgmentAbloomDmg: 107,
       RglaciatingImpalementAbloomDmg: 107,
-      Rm6AbloomDmg: 107,
+      RpromeiaM6AbloomDmg: 107,
     },
     Pulchra: {
       L: 0,

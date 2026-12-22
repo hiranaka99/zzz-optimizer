@@ -151,8 +151,8 @@ testSharedIgnores([
     squad: (on) => [promeia(6, on), { key: 'Piper' }],
     direct: [['Promeia', 'standardDmgInst', 1]],
     anomaly: [
-      ['Promeia', 'm6AbloomDmg', defGain(0.6)],
-      ['Piper', 'm6AbloomDmg', defGain(0.6)],
+      ['Promeia', 'promeiaM6AbloomDmg', defGain(0.6)],
+      ['Piper', 'promeiaM6AbloomDmg', defGain(0.6)],
     ],
   },
   {

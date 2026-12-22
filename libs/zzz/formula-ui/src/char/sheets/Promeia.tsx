@@ -97,7 +97,7 @@ const sheet = createBaseSheet(key, dm, {
   ],
   m6: [
     abloomSetting('mercilessJudgmentAbloom', buffs.m6_abloom_anom_mv_mult_),
-    abloomDmgDocument(key, formulas.m6AbloomDmg),
+    abloomDmgDocument(key, formulas.promeiaM6AbloomDmg),
     { type: 'fields', fields: [buffField('m6_resIgn_')] },
   ],
 })

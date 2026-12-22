@@ -76,8 +76,6 @@ describe('Promeia — squad Abloom bonus from initial Anomaly Mastery', () => {
         mercilessJudgmentAbloom: 'mercilessJudgmentAbloomDmg',
         hangingJudgmentAbloom: 'hangingJudgmentAbloomDmg',
         glaciatingImpalementAbloom: 'glaciatingImpalementAbloomDmg',
-        // Promeia is at M6, which adds this hit to Merciless Judgment's
-        m6: 'm6AbloomDmg',
       },
     ],
     [
@@ -95,10 +93,13 @@ describe('Promeia — squad Abloom bonus from initial Anomaly Mastery', () => {
     'raises every Abloom hit from %s',
     (owner, hits) => {
       const conds = Object.fromEntries(
-        Object.keys(hits)
-          .filter((name) => name !== 'm6')
-          .map((name) => [name, 1])
+        Object.keys(hits).map((name) => [name, 1])
       )
+      // Promeia's M6 adds a hit to Merciless Judgment's setting
+      const names = [
+        ...Object.values(hits),
+        ...(owner === key ? ['promeiaM6AbloomDmg'] : []),
+      ]
       const mates: SquadMember[] = [
         ...(owner === key ? [] : [{ key: owner, mindscape: 6, conds }]),
         { key: 'Piper' },
@@ -114,15 +115,17 @@ describe('Promeia — squad Abloom bonus from initial Anomaly Mastery', () => {
         ])
       )
       // The bonus adds to Vivian's own 12% for Corruption
-      const own_ = owner === 'Vivian' ? 0.12 : 0
+      const corruption = owner === 'Vivian' ? 0.12 : 0
       // At M2+ Promeia has 154 AP, and 150 more at 250 Anomaly Mastery
       const ap = (154 + 150) / 154
       for (const [member, gain] of [
-        ...(owner === key ? [] : [[owner, 1 + 0.35 / (1 + own_)] as const]),
+        ...(owner === key
+          ? []
+          : [[owner, 1 + 0.35 / (1 + corruption)] as const]),
         [key, 1.35 * ap],
         ['Piper', 1.35],
       ] as const)
-        for (const name of Object.values(hits))
+        for (const name of names)
           expect(
             listedTargetValue(high, member, name) /
               listedTargetValue(low, member, name),

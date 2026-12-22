@@ -12,7 +12,7 @@ const settings = {
 } as const
 type Setting = keyof typeof settings
 const allSettings = Object.keys(settings) as Setting[]
-const m6Hit = 'm6AbloomDmg'
+const m6Hit = 'promeiaM6AbloomDmg'
 const allHits: string[] = [...Object.values(settings), m6Hit]
 
 const promeia = (
@@ -50,7 +50,8 @@ function squad(members: SquadMember[]) {
   }
 }
 
-// ZZZ 3.4 text, HakushinData c89ce79, character/1541.json: Core Passive #L1717,
+// ZZZ 3.4 text, HakushinData c89ce79, character/1541.json: Core Passive #L1633
+// to #L1717 by Core level,
 // Chain Attack #L1132, Ultimate #L1137, M2 #L1743 and M6 #L1767. Promeia's
 // triggers set OverrideFinalDamageRatio, one value for every attribute:
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Promeia_UniqueSkill.json#L117-L230
@@ -90,7 +91,7 @@ describe('Promeia’s Abloom hits', () => {
     // M2 adds 120% to the Abloom from Trial by Cold, which is Merciless Judgment's
     const m2 = { ...multipliers, mercilessJudgmentAbloomDmg: 7.55 }
     expectMultipliers(2, m2)
-    expectMultipliers(6, { ...m2, m6AbloomDmg: 2 })
+    expectMultipliers(6, { ...m2, promeiaM6AbloomDmg: 2 })
   })
 
   it.each(
