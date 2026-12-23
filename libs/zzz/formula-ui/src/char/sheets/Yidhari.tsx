@@ -1,17 +1,62 @@
+import type { IFormulaData } from '@genshin-optimizer/game-opt/engine'
+import type { Document } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import type { Tag } from '@genshin-optimizer/zzz/formula'
 import * as Yidhari from '@genshin-optimizer/zzz/formula/meta/char/Yidhari'
 import dm from '@genshin-optimizer/zzz/stats/char/Yidhari'
+import type { ReactNode } from 'react'
 import { st, trans } from '../../util'
-import { createBaseSheet, fieldForBuff } from '../sheetUtil'
+import { buffFieldFor, createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Yidhari'
 const [, ch] = trans('char', key)
 const cond = Yidhari.conditionals
 const buff = Yidhari.buffs
 const formula = Yidhari.formulas
+const buffField = buffFieldFor(key, buff)
+
+/** A heal from missing HP, with the setting it depends on */
+const missingHpHeal = (title: ReactNode, { tag }: IFormulaData<Tag>) =>
+  ({
+    type: 'conditional',
+    conditional: {
+      label: ch('coreCond'),
+      metadata: cond.missingHp,
+      fields: [{ title, fieldRef: tag }],
+    },
+  }) satisfies Document
 
 const sheet = createBaseSheet(key, dm, {
   perSkillAbility: {
+    basic: {
+      BasicAttackCrushingStrike: [
+        {
+          type: 'fields',
+          fields: [
+            {
+              title: ch('crushingStrike_heal'),
+              fieldRef: formula.crushingStrike_heal.tag,
+            },
+          ],
+        },
+        {
+          type: 'conditional',
+          conditional: {
+            label: ch('crushingStrikeCharge'),
+            metadata: cond.crushingStrikeCharge,
+            fields: [buffField('crushingStrike_common_dmg_')],
+          },
+        },
+      ],
+    },
+    special: {
+      EXSpecialAttackFrostCoil: [
+        missingHpHeal(st('heal'), formula.frostCoil_heal),
+      ],
+      EXSpecialAttackGlacialCrush: [
+        missingHpHeal(st('heal'), formula.glacialCrush_heal),
+      ],
+    },
     chain: {
       EtherVeilWellspring: [
         {
@@ -53,6 +98,7 @@ const sheet = createBaseSheet(key, dm, {
         fieldForBuff(buff.m1_exSpecial_ice_resIgn_),
       ],
     },
+    missingHpHeal(ch('m1_glacialCrush_heal'), formula.m1_glacialCrush_heal),
   ],
   m2: [
     {
