@@ -94,7 +94,9 @@ function dazeMult(
 
 // Rows 0, 1 and 2 of both skills are the Strike, the Explosion and the Explosion
 // (Teamwork): HakushinData c89ce79, character/1101.json, skills 1101101-1101103
-// and 1101104-1101106. Row 1 is also the Explosion that quick use triggers.
+// and 1101104-1101106. The Quick Detonations (1101003 and 1101005) have no rows
+// of their own. Row 1 stands for them, since the text says that quick use
+// directly triggers the explosion.
 //
 // Core F gives +60% EX Special Daze. At Potential Lv. 1+, "Explosions triggered
 // this way", by quick use after a Basic Attack, inflict 10% more, and Mindscape
@@ -103,7 +105,8 @@ function dazeMult(
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/OokumaMari_Upgrade_01.json#L140-L179
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/OokumaMariAbility/OokumaMari_Talent_01.json#L12-L56
 // The Teamwork Explosion only happens on quick use, so both are always on for it.
-// Neither lists the Strike's hits (`OokumaMari_Attack_Branch_02_AttackProperty_*`).
+// Neither the 10% nor the 15% is given to hits outside the explosion states, so
+// the Strike gets neither.
 describe('Koleda — EX Special Attack: Boiling Furnace Daze', () => {
   it.each([
     { potential: 0, mindscape: 0, quick_use: 0, explosion: 1.6, teamwork: 1.6 },

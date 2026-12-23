@@ -26,8 +26,9 @@ it.each([
 )
 
 // Mindscape 1 gives quick use 15% more Daze (HakushinData c89ce79,
-// character/1101.json), but only on the explosions of both skills. The Teamwork
-// Explosions have it without the setting:
+// character/1101.json). The Teamwork Explosions only happen on quick use, so they
+// have it without the setting. The game gives it only to explosions, so there are
+// no rows for the whole skills, which would include the Strikes:
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/JsonBytes/NewAbility/AvatarAbility/OokumaMariAbility/OokumaMari_Talent_01.json#L12-L56
 it.each([
   { mindscape: 0, quick_use: 0, explosion: [], teamwork: [] },
@@ -48,9 +49,10 @@ it.each([
     expect(
       values('Special and EX Special Attack Explosion (Teamwork) Daze Increase')
     ).toEqual(teamwork)
-    // Rows for the whole skills, which would include the Strikes
-    expect(values('Special Daze Increase')).toEqual([])
-    expect(values('EX Special Daze Increase')).toEqual([])
+    const m1Rows = [...view.container.querySelectorAll('li')].filter(
+      (row) => section(view, row) === m1
+    )
+    expect(m1Rows).toHaveLength(explosion.length + teamwork.length)
   }
 )
 

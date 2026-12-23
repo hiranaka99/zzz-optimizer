@@ -63,8 +63,10 @@ const exSpecial_teamwork_dazeInc_ = ownBuff.combat.dazeInc_.addWithDmgType(
   cmpGE(char.potential, 1, percent(0.1))
 )
 
-// The text gives Mindscape 1's Daze to both skills, but the game gives it only to
-// the explosions that quick use triggers, so the Strikes don't get it:
+// The text gives Mindscape 1's Daze to quick use of both skills (HakushinData
+// c89ce79, character/1101.json), but the game gives it only to four explosion
+// hits, two of them Teamwork Explosions, so the Strikes don't get it. The game
+// data doesn't name quick use; that condition comes from the text.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/JsonBytes/NewAbility/AvatarAbility/OokumaMariAbility/OokumaMari_Talent_01.json#L12-L56
 const m1_explosion_dazeInc_ = ownBuff.combat.dazeInc_.add(
   cmpGE(char.mindscape, 1, quick_use.ifOn(percent(dm.m1.dazeInc_)))
