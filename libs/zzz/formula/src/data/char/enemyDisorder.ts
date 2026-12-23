@@ -6,7 +6,7 @@ import {
 } from '@genshin-optimizer/pando/engine'
 import { enemyAnomalyDmgAttribute, enemyDisorderBase } from '../common/anomaly'
 import { ofEnemyAnomalyBuilder } from '../common/anomalyBuilder'
-import { replayedAnomalyDamage } from '../common/dmg'
+import { anomalyDamage } from '../common/dmg'
 import {
   type FormulaArg,
   listingItem,
@@ -30,7 +30,9 @@ import {
  * @param fromBuilder The original Disorder uses the stats of whoever built the
  * Anomaly (`ofEnemyAnomalyBuilder`) instead of the Agent dealing the hit. That
  * Agent's flat DMG, bonuses to Disorder and `extra` still apply, see
- * `replayedAnomalyDamage`.
+ * `anomalyDamage`. Without it, the hit uses the stats of the Agent dealing it
+ * even if a teammate built the Anomaly, which is still the case for Kafka's hits
+ * (#549).
  * @param extra Buffs of the Agent dealing the hit that only apply to this hit
  */
 export function enemyDisorderDmg(
@@ -55,7 +57,8 @@ export function enemyDisorderDmg(
       ? [
           target.add(
             dynTag(
-              replayedAnomalyDamage(
+              anomalyDamage(
+                undefined,
                 // Names the product, so the damage tooltip shows it as Base DMG
                 tag(prod(share, enemyDisorderBase(ofEnemyAnomalyBuilder)), {
                   et: 'own',

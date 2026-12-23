@@ -230,7 +230,7 @@ export function timedDisorderMult(
     'remainingTime',
     type === 'vortex'
       ? vortexRemaining(attribute, duration)
-      : disorderRemaining(attribute, duration, undefined, ofBuilder)
+      : disorderRemaining(attribute, duration, { ofBuilder })
   )
   const rate = hitDmgPart('perSecond', disorderTimeMultipliers[attribute])
   return hitDmgMult(

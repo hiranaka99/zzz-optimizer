@@ -333,7 +333,8 @@ describe('Nangong Yu — whose Anomaly Polarity Disorder uses', () => {
     const raised = withAria({ mateStats: { Aria: buffed } })
     for (const { hit } of [base, raised])
       expect(hit() / hit(ether, 'Aria')).toBeCloseTo(0.25, 8)
-    expect(raised.hit() / base.hit()).toBeGreaterThan(5)
+    expect(base.hit()).toBeCloseTo(8387.29, 1)
+    expect(raised.hit()).toBeCloseTo(44461.55, 1)
   })
 
   it('doesn’t follow Nangong Yu’s stats when Aria built the Anomaly', () => {

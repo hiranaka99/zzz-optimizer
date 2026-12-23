@@ -38,7 +38,7 @@ The attack an agent can launch straight after their Defensive, Evasive or Counte
 How strong an Attribute Anomaly is when it triggers, set by the stats of the attacks that built it up; all DMG that Anomaly deals scales with it.
 
 **Anomaly builder**:
-The squad member whose attacks built up the Attribute Anomaly on the enemy. The Anomaly keeps their stats, so a hit that replays it, such as Polarity Disorder, scales with them, whoever triggers it.
+The squad member whose attacks built up the Attribute Anomaly on the enemy. In game several members can share the buildup; the optimizer takes one. The Anomaly keeps their stats, so a hit that replays it, such as Polarity Disorder, scales with them, whoever triggers it.
 _Avoid_: Contributor (Velina's Vortex and Wind Abloom settings), owner
 
 **Abloom source**:

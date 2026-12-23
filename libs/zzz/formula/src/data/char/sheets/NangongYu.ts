@@ -196,18 +196,23 @@ const polarityDisorder_available = cmpGE(char.mindscape, 2, 1, ability_check(1))
  *
  * The original Disorder uses the stats of whoever built the Anomaly: "The
  * Disorder effect is calculated based on the original Anomaly"
- * (tooltips_gen.json 3000003). Both triggers set the same attack properties as
- * Yanagi's Polarity Disorder (`Actor_DisorderByAttackProperty`,
- * `Actor_DisorderDamageRatio`), which followed Velina's ATK in 3.4 captures.
+ * (tooltips_gen.json 3000003). This is inferred from Yanagi's Polarity Disorder,
+ * which followed Velina's ATK in 3.4 captures. Both triggers here set the same
+ * attack properties as hers (`Actor_DisorderByAttackProperty`,
+ * `Actor_DisorderDamageRatio`).
  * https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/NangongYu_MathSkill.json#L466-L586
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/NangongYu_Talent_02.json#L290-L373
  * https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/YanagiAbility/Yanagi_Exsp.json#L124-L165
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/YanagiAbility/Yanagi_Exsp.json#L392-L424
  * https://github.com/hiranaka99/zzz-optimizer/issues/276#issuecomment-7871838914
  *
- * Not confirmed in game: whether Mindscape 2's Chain Attack trigger deals 25% on
- * Wind (#466). The text has no exception, so it is assumed to. In the game data,
- * the step that sets that trigger's ratio leaves out Wind, though its other
- * steps and the Additional Ability include it.
- * https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/NangongYu_Talent_02.json#L218-L255
+ * Not confirmed in game (#466):
+ * 1. The builder's stats, on a capture of Nangong Yu's own Polarity Disorder.
+ * 2. Whether Mindscape 2's Chain Attack trigger deals 25% on Wind. The text has
+ *    no exception, so it is assumed to. In the game data, the step that sets
+ *    that trigger's ratio leaves out Wind, though its other steps and the
+ *    Additional Ability include it.
+ *    https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/NangongYu_Talent_02.json#L218-L255
  */
 const polarityDisorder = enemyDisorderDmg(
   'polarityDisorder_dmg',

@@ -133,8 +133,9 @@ export const squadWindsweptDuration = sum(
 )
 
 /**
- * Reads a value from the squad member who built the Anomaly that a hit consumes
- * or replays, where that isn't the Agent dealing the hit
+ * Reads a stat from the squad member who built the Anomaly that a hit consumes
+ * or replays, where that isn't the Agent dealing the hit. Don't wrap a sum or product: the
+ * damage tooltip would name it after the hit.
  */
 export type OfBuilder = (value: NumNode) => NumNode
 /** The Agent dealing the hit built the Anomaly */
@@ -192,16 +193,19 @@ export const recipientTimePassed = vortexElapsed.withTag({
 }).sum
 
 /**
- * Time left (s) on the Anomaly that Disorder consumes, by the reader's clock.
- * @param timePassed Whose clock to use instead, e.g. `recipientTimePassed`.
- * Extensions for one Agent alone (Phoenix, Kafka) stay with the reader.
- * @param ofBuilder Whose Anomaly it is, for those extensions
+ * Time left (s) on the Anomaly that Disorder consumes.
+ * @param timePassed Whose clock to use, e.g. `recipientTimePassed`. The reader's
+ * by default.
+ * @param ofBuilder Whose Anomaly it is, for the extensions of one Agent alone
+ * (Phoenix, Kafka). The reader's by default.
  */
 export function disorderRemaining(
   attribute: DisorderAttribute,
   baseDuration: number,
-  timePassed: NumNode = anomTimePassed,
-  ofBuilder?: OfBuilder
+  {
+    timePassed = anomTimePassed,
+    ofBuilder,
+  }: { timePassed?: NumNode; ofBuilder?: OfBuilder } = {}
 ) {
   return max(
     0,

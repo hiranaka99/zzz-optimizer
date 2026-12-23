@@ -24,8 +24,9 @@ export function anomalyBuilders(
   anomaly: ConsumedAnomaly,
   trigger: CharacterKey
 ) {
-  // Anomaly Agents build the most. Between equals, keep the trigger's own
-  // Anomaly, then a fixed order: the squad order changes with the main Agent.
+  // A guess that the player can change: Anomaly Agents first. Between equals,
+  // keep the trigger's own Anomaly, then a fixed order, because the squad order
+  // changes with the main Agent.
   const rank = (key: CharacterKey) =>
     (getCharacterMeta(key).specialty === 'anomaly' ? 0 : 2) +
     (key === trigger ? 0 : 1)
@@ -40,6 +41,10 @@ export function anomalyBuilders(
  * member triggers: the player's choice if they build that Anomaly, or the
  * likeliest member. If nobody in the squad builds it, the trigger's stats stand
  * in.
+ *
+ * One member is taken to have built all of it. In game, each attack's stats
+ * count by its share of the buildup (Anomaly Effect Strength, 3.4
+ * tooltips_gen.json 1000023), which has no setting yet.
  */
 export function anomalyBuilderTeamData(
   members: readonly CharacterKey[]

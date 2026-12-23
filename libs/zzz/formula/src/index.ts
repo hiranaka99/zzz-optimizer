@@ -41,6 +41,7 @@ export * from './data/char/remielleVoidflares'
 export {
   anomalySources,
   anomalySources as voidflareSources,
+  type ConsumedAnomaly,
   defaultEnemyAnomaly,
   squadEnemyAnomaly,
   squadWindswept,
