@@ -3,5 +3,6 @@
     "consumingHp": "When consuming HP during Basic Attack: Blazing Wind - Misty Slash or during the consecutive slashes from an Assist Follow-Up",
     "moltenEdge": "In the Molten Edge state"
   },
+  "ability_heal": "Healing per Remnant Flame",
   "m1Cond": "Each 1% of HP consumed"
 }

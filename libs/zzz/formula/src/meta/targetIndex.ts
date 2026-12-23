@@ -672,6 +672,8 @@ export const targetIndex = expandTargetIndex({
       HLoneShadowRegroup_0: [86],
       ILoneShadowMountainStand_0: [87, 87, 87, 87],
       JLoneShadowBreakingFang_0: [88, 88],
+      RexSpecial_heal: 73,
+      Rability_heal: 73,
     },
     Miyabi: {
       L: 128,
@@ -1117,7 +1119,6 @@ export const targetIndex = expandTargetIndex({
       JPublicSecurityRuling_0: [49],
       RCounterAssistThunderclapSuppressor_0: [208],
       Rcore_shield: 54,
-      Rm6_dmg: 126,
     },
     Severian: {
       L: 192,
