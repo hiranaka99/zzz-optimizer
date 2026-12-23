@@ -1,11 +1,16 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { isWengineKey } from '@genshin-optimizer/zzz/consts'
+import {
+  elementalData,
+  isWengineKey,
+  statKeyTextMap,
+} from '@genshin-optimizer/zzz/consts'
 import {
   type FormulaCatalogEntry,
   type FormulaSheet,
   formulaCatalog,
   isGenericDmgInstName,
   isMember,
+  STAT_SHEET,
   toTag,
 } from '@genshin-optimizer/zzz/formula'
 import { theme } from '@genshin-optimizer/zzz/theme'
@@ -15,7 +20,10 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import burniceLabels from '../../localization/assets/locales/en/char_Burnice.json'
 import evelynLabels from '../../localization/assets/locales/en/char_Evelyn.json'
 import yuzuhaLabels from '../../localization/assets/locales/en/char_Yuzuha.json'
+import { damageTypeKeysMap } from './char/util'
+import { qtMap } from './components/qtMap'
 import { TagTitle } from './components/TagTitle'
+import { dimLabel } from './dimLabels'
 import { addSourceNames } from './formulaTestNames.mjs'
 import {
   OptTargetSelectedLabel,
@@ -126,6 +134,18 @@ describe('hits that are one of several', () => {
   })
 })
 
+describe('buffs that are targets', () => {
+  it('says that Lucia’s Sheer Force target is the one from Darkbreaker', async () => {
+    const title = 'Darkbreaker Sheer Force'
+    const titles = await listedTitles('Lucia')
+    expect(titles['exSpecial_sheerForce:sheerForce']).toEqual({
+      picker: [title],
+      selected: [title],
+      tag: [title],
+    })
+  })
+})
+
 // A title without a translation falls back to a key (`m6_dmg`, `heal`,
 // `BasicAttackTurboVolt`) or to the number of the hit
 const internalKey = /_|^[a-z]\S*$|[a-z][A-Z]|^\d+$/
@@ -134,20 +154,64 @@ const internalKey = /_|^[a-z]\S*$|[a-z][A-Z]|^\d+$/
 const vagueTitle =
   /^((\w+ )?(Elemental|Additional) )?DMG$|^(Healing|HP Recovery|Shield|Shield Strength|Healing Over Time|3rd-Hit Healing)$/
 
+const statNames = new Set([
+  ...Object.values(statKeyTextMap),
+  // What a hit's Daze and Anomaly Buildup are called without a title
+  ...['dazeBuildup', 'anomBuildup'].map(dimLabel),
+])
+/** Every Agent's own amount of buildup, with no effect to name */
+const genericBuildup = 'anomalyBuildupInst'
+const statQualifier = new RegExp(
+  `^(${Object.values({ ...elementalData, ...damageTypeKeysMap, ...qtMap }).join('|')}) `
+)
+
+/** Whether a title is only a stat, such as `Sheer Force` or `Fire Basic ATK` */
+function isStatName(title: string): boolean {
+  if (statNames.has(title)) return true
+  const unqualified = title.replace(statQualifier, '')
+  return unqualified !== title && isStatName(unqualified)
+}
+
+/** The targets with a title, on any surface, that `isBad` rejects */
+function targetsTitled(
+  titles: Record<string, Titles>,
+  isBad: (texts: string[], name: string) => boolean
+) {
+  return Object.fromEntries(
+    Object.entries(titles).filter(([target, bySurface]) =>
+      Object.values(bySurface).some((title) =>
+        isBad(title, target.split(':')[0])
+      )
+    )
+  )
+}
+
 describe('titles of the listed formulas', () => {
+  it.each(
+    (Object.keys(formulaCatalog) as FormulaSheet[]).filter(
+      // The stat targets are the Agent's own stats
+      (sheet) => sheet !== STAT_SHEET
+    )
+  )('say which effect gives a stat for %s', async (sheet) => {
+    const titles = await listedTitles(sheet)
+    const statOnly = targetsTitled(
+      titles,
+      (title, name) => name !== genericBuildup && isStatName(title.join(' '))
+    )
+    expect(statOnly).toEqual({})
+  })
+
   it.each(Object.keys(formulaCatalog) as FormulaSheet[])(
     'say which hit, heal or shield is meant for %s',
     async (sheet) => {
       const titles = await listedTitles(sheet)
-      const vague = Object.entries(titles).filter(
-        ([target, bySurface]) =>
+      const vague = targetsTitled(
+        titles,
+        (title, name) =>
           // Every Agent's generic DMG has no hit to name
-          !isGenericDmgInstName(target.split(':')[0]) &&
-          Object.values(bySurface).some((title) =>
-            vagueTitle.test(title.join(' '))
-          )
+          !isGenericDmgInstName(name) && vagueTitle.test(title.join(' '))
       )
-      expect(Object.fromEntries(vague)).toEqual({})
+      expect(vague).toEqual({})
     }
   )
 
@@ -156,13 +220,11 @@ describe('titles of the listed formulas', () => {
     async (sheet) => {
       const titles = await listedTitles(sheet)
       expect(Object.keys(titles).length).toBeGreaterThan(0)
-      const unreadable = Object.entries(titles).filter(([, bySurface]) =>
-        Object.values(bySurface).some(
-          (title) =>
-            !title.length || title.some((text) => internalKey.test(text))
-        )
+      const unreadable = targetsTitled(
+        titles,
+        (title) => !title.length || title.some((text) => internalKey.test(text))
       )
-      expect(Object.fromEntries(unreadable)).toEqual({})
+      expect(unreadable).toEqual({})
     }
   )
 })

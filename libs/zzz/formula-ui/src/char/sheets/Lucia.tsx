@@ -2,13 +2,14 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Lucia from '@genshin-optimizer/zzz/formula/meta/char/Lucia'
 import dm from '@genshin-optimizer/zzz/stats/char/Lucia'
 import { trans } from '../../util'
-import { createBaseSheet, fieldForBuff } from '../sheetUtil'
+import { buffFieldFor, createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Lucia'
 const [, ch] = trans('char', key)
 const cond = Lucia.conditionals
 const buff = Lucia.buffs
 const formula = Lucia.formulas
+const buffField = buffFieldFor(key, buff)
 
 const sheet = createBaseSheet(key, dm, {
   perSkillAbility: {
@@ -19,7 +20,9 @@ const sheet = createBaseSheet(key, dm, {
           conditional: {
             label: ch('exSpecialCond'),
             metadata: cond.darkbreaker,
-            fields: [fieldForBuff(buff.exSpecial_sheerForce)],
+            // The Sheer Force that Darkbreaker gives the squad:
+            // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1451.json#L860
+            fields: [buffField('exSpecial_sheerForce')],
           },
         },
         {

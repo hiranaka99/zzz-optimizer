@@ -6,7 +6,11 @@ import {
   type TagField,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { Tag } from '@genshin-optimizer/zzz/formula'
-import { createTagMap } from '@genshin-optimizer/zzz/formula'
+import {
+  createTagMap,
+  formulaCatalog,
+  isFormulaSheet,
+} from '@genshin-optimizer/zzz/formula'
 import * as anomalyMeta from '@genshin-optimizer/zzz/formula/meta/common/anomaly'
 import { charSheets, loadedDiscs, wengineUiSheets } from '../teamSheets'
 import { charBaseUiSheet } from './CharBase'
@@ -36,6 +40,12 @@ export function buildTagFieldMaps() {
     }
   }
 
+  /** Whether Optimize lists what a field shows, so that it needs its title */
+  function isTarget({ fieldRef: { sheet, name } }: TagField) {
+    const targets = isFormulaSheet(sheet) && formulaCatalog[sheet]
+    return !!targets && !!name && Object.hasOwn(targets, name)
+  }
+
   function addCond(strKey: string, cond: ConditionalDocument['conditional']) {
     const existing = condMap.get(strKey)
     if (existing) {
@@ -56,6 +66,10 @@ export function buildTagFieldMaps() {
             for (const field of doc.conditional.fields ?? [])
               if (isTagField(field) && field.fieldRef['sheet'] === 'Roxy')
                 addFieldToTagMap(windsweptBoostedLabel(field.fieldRef))
+          // Name the targets that a setting turns on. Its other buffs keep
+          // their stat's label.
+          for (const field of doc.conditional.fields ?? [])
+            if (isTagField(field) && isTarget(field)) addFieldToTagMap(field)
           addCond(
             `${doc.conditional.metadata.sheet}:${doc.conditional.metadata.name}`,
             doc.conditional
