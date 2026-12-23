@@ -1,11 +1,13 @@
 import {
+  cmpEq,
   cmpGE,
   min,
+  type NumNode,
   prod,
   subscript,
   sum,
 } from '@genshin-optimizer/pando/engine'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import type { CharacterKey, SpecialtyKey } from '@genshin-optimizer/zzz/consts'
 import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/AstraYao'
 import {
   allBoolConditionals,
@@ -16,8 +18,11 @@ import {
   own,
   ownBuff,
   percent,
+  type Read,
   register,
   registerBuff,
+  type TagMapNodeEntries,
+  target,
   teamBuff,
 } from '../../util'
 import {
@@ -48,6 +53,32 @@ const m6_crit_ = ownBuff.combat.crit_.add(
 const m6_capriccio_crit_ = ownBuff.combat.crit_.add(
   cmpGE(char.mindscape, 6, precise_assist_triggered.ifOn(dm.m6.capriccio_crit_))
 )
+
+/**
+ * An M4 buff to the Quick Assists of teammates with `specialty`. `notOwnBuff`
+ * never applies to Astra Yao, so the check for her only lists all three values
+ * on her own sheet.
+ */
+function m4QuickAssistBuff(
+  name: string,
+  buff: Read,
+  specialty: SpecialtyKey,
+  value: NumNode
+): TagMapNodeEntries {
+  const active = cmpGE(char.mindscape, 4, idyllic_cadenza.ifOn(value))
+  return registerBuff(
+    name,
+    buff.addWithDmgType(
+      'quickAssist',
+      cmpEq(
+        target.char.key,
+        key,
+        active,
+        cmpEq(target.char.specialty, specialty, active)
+      )
+    )
+  )
+}
 
 const sheet = register(
   key,
@@ -184,37 +215,30 @@ const sheet = register(
       cmpGE(char.mindscape, 1, prod(attack_hits, percent(dm.m1.resRed_)))
     )
   ),
-  // TODO: check if this actually works
-  registerBuff(
+  // M4: "they will receive different buffs based on their specialty"
+  // (HakushinData character/1311.json#L1801). The game checks the specialty of
+  // the Agent that the Quick Assist brings in, and adds 300% of Astra Yao's
+  // in-combat ATK to the Base DMG:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/AstraAbility/Astra_Talent_03.json#L88-L186
+  // Never to Astra Yao herself, and only in Idyllic Cadenza:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/AstraAbility/Astra_Talent_03.json#L280-L297
+  m4QuickAssistBuff(
     'm4_attack_quickAssist_extraDmg',
-    notOwnBuff.combat.flat_dmg
-      .withTag({ specialty: 'attack' })
-      .addWithDmgType(
-        'quickAssist',
-        cmpGE(
-          char.mindscape,
-          4,
-          idyllic_cadenza.ifOn(prod(own.final.atk, percent(dm.m4.attack)))
-        )
-      )
+    notOwnBuff.combat.flat_dmg,
+    'attack',
+    prod(own.final.atk, percent(dm.m4.attack))
   ),
-  registerBuff(
+  m4QuickAssistBuff(
     'm4_anomaly_quickAssist_anomBuildup_',
-    notOwnBuff.combat.anomBuildup_
-      .withTag({ specialty: 'anomaly' })
-      .addWithDmgType(
-        'quickAssist',
-        cmpGE(char.mindscape, 4, idyllic_cadenza.ifOn(dm.m4.anomaly))
-      )
+    notOwnBuff.combat.anomBuildup_,
+    'anomaly',
+    percent(dm.m4.anomaly)
   ),
-  registerBuff(
+  m4QuickAssistBuff(
     'm4_stun_quickAssist_dazeInc_',
-    notOwnBuff.combat.dazeInc_
-      .withTag({ specialty: 'stun' })
-      .addWithDmgType(
-        'quickAssist',
-        cmpGE(char.mindscape, 4, idyllic_cadenza.ifOn(dm.m4.stun))
-      )
+    notOwnBuff.combat.dazeInc_,
+    'stun',
+    percent(dm.m4.stun)
   ),
   registerBuff('m6_crit_', m6_crit_, undefined, undefined, false),
   registerBuff('m6_mv_mult_', m6_mv_mult, undefined, undefined, false),
