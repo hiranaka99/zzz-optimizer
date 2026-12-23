@@ -1,5 +1,11 @@
 import type { NumNode } from '@genshin-optimizer/pando/engine'
-import { cmpGE, prod, subscript, sum } from '@genshin-optimizer/pando/engine'
+import {
+  cmpGE,
+  max,
+  prod,
+  subscript,
+  sum,
+} from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Nekomata'
 import {
@@ -42,6 +48,15 @@ const { exSpecials_used } = allNumConditionals(key, true, 0, dm.m4.stacks)
 const { chain_ult_used } = allNumConditionals(key, true, 0, dm.m6.stacks)
 
 const enhancedKit = (value: NumNode) => cmpGE(char.potential, 1, value)
+
+// "While Pawpad Ambush is active, all of Nekomata's attacks count as hitting
+// from behind" (HakushinData c89ce79, character/1021.json). Only the enhanced
+// kit has that state, which sets the `Actor_Backstab` that Mindscape 1 checks:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/_unsorted/Tsubaki_UniqueSkill_Awaken.json#L637-L643
+const hitsFromBehind = max(
+  from_behind.ifOn(1),
+  enhancedKit(pawpad_ambush.ifOn(1))
+)
 
 // Support squad members only count from Potential Lv. 1:
 // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1021.json#L1551
@@ -143,7 +158,7 @@ const sheet = register(
       cmpGE(
         char.mindscape,
         1,
-        from_behind.ifOn(percent(dm.m1.physical_resIgn_))
+        cmpGE(hitsFromBehind, 1, percent(dm.m1.physical_resIgn_))
       )
     )
   ),
