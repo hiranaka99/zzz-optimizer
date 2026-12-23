@@ -65,7 +65,12 @@ export const conditionalCatalog = {
     fandomPower: 3,
     momentOfDelusion: 0,
   },
-  AstraYao: { attack_hits: 4, idyllic_cadenza: 0, precise_assist_triggered: 0 },
+  AstraYao: {
+    attack_hits: 4,
+    graceful_andante: 0,
+    idyllic_cadenza: 0,
+    precise_assist_triggered: 0,
+  },
   AstralVoice: { astral: 4 },
   Banyue: { exSpecialFollowUpUsed: 0, tremor: 0, vidyaraja: 4 },
   BashfulDemon: { launch_ex_attack: 5 },

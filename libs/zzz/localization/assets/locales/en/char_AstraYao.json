@@ -1,6 +1,7 @@
 {
   "idyllic_cadenzaCond": "In Idyllic Cadenza State",
   "ult_heal": "Healing",
+  "coreCond": "Graceful Andante ATK buff is active",
   "m1Cond": "When Astra Yao's attack hits an enemy",
   "m2_atkBuffInc_": "ATK Buff Increase",
   "m2_maxIncrease": "ATK Buff Max Increase",
