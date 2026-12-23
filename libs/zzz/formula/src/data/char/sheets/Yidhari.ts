@@ -28,7 +28,7 @@ import {
   mindscapeGate,
   registerAllDmgDazeAndAnom,
 } from '../util'
-import { wellspringHp_ } from '../wellspring'
+import { wellspringHp_, wellspringOn } from '../wellspring'
 
 const key = 'Yidhari' satisfies CharacterKey
 const baseTag = getBaseTag(data_gen)
@@ -167,10 +167,12 @@ const sheet = register(
       cmpGE(char.mindscape, 2, percent(dm.m2.crit_dmg_))
     )
   ),
+  // M4 checks for the zone `ThemeSpace_Type_01`, whoever activated it:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/_unsorted/Yidhari_Talent_03.json#L10
   registerBuff(
     'm4_hp_',
     ownBuff.combat.hp_.add(
-      cmpGE(char.mindscape, 4, etherVeil.ifOn(percent(dm.m4.hp_)))
+      cmpGE(char.mindscape, 4, cmpGE(wellspringOn(key), 1, percent(dm.m4.hp_)))
     )
   ),
   registerBuff(

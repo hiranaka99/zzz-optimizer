@@ -116,10 +116,9 @@ describe('Ether Veil: Wellspring', () => {
   )
 })
 
-// Lucia's Mindscapes work in any Agent's Wellspring (#556). See Lucia.test.ts for
-// other Ether Veils. By design (#464), Yidhari's and Zhao's effects follow their
-// own toggle only. In the game Yidhari's M4 needs any Wellspring too, and Zhao's
-// ATK needs her to activate it.
+// Lucia's Mindscapes (#556) and Yidhari's M4 (#638) work in any Agent's
+// Wellspring. See Lucia.test.ts for other Ether Veils. Zhao's ATK follows her own
+// toggle only (#464), because the game needs her to activate it.
 describe('personal Ether Veil: Wellspring effects', () => {
   const everySubset = subsets(['Lucia', 'Yidhari', 'Zhao']).map((on) => ({
     on,
@@ -192,7 +191,9 @@ describe('personal Ether Veil: Wellspring effects', () => {
     }
   )
 
-  // HakushinData c89ce79, character/1051.json:1949
+  // HakushinData c89ce79, character/1051.json:1949. The game checks for the zone
+  // `ThemeSpace_Type_01`, whoever activated it:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/_unsorted/Yidhari_Talent_03.json#L10
   it.each(everySubset)("gives Yidhari's M4 Max HP with $on on", ({ on }) => {
     const { initial, final } = squad([
       member('Lucia', on),
@@ -200,7 +201,7 @@ describe('personal Ether Veil: Wellspring effects', () => {
       member('Zhao', on),
     ])
     expect(final('Yidhari', 'hp') / initial('Yidhari', 'hp')).toBeCloseTo(
-      1 + (on.length ? 0.05 : 0) + (on.includes('Yidhari') ? 0.05 : 0),
+      1 + (on.length ? 0.05 + 0.05 : 0),
       8
     )
   })
