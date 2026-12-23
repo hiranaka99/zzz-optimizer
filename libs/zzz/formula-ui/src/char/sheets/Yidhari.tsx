@@ -5,7 +5,7 @@ import type { Tag } from '@genshin-optimizer/zzz/formula'
 import * as Yidhari from '@genshin-optimizer/zzz/formula/meta/char/Yidhari'
 import dm from '@genshin-optimizer/zzz/stats/char/Yidhari'
 import type { ReactNode } from 'react'
-import { st, trans } from '../../util'
+import { trans } from '../../util'
 import { buffFieldFor, createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Yidhari'
@@ -55,11 +55,11 @@ const sheet = createBaseSheet(key, dm, {
     },
     special: {
       EXSpecialAttackFrostCoil: missingHpHeal(
-        st('heal'),
+        ch('frostCoil_heal'),
         formula.frostCoil_heal
       ),
       EXSpecialAttackGlacialCrush: missingHpHeal(
-        st('heal'),
+        ch('glacialCrush_heal'),
         formula.glacialCrush_heal
       ),
     },
@@ -135,7 +135,7 @@ const sheet = createBaseSheet(key, dm, {
       type: 'fields',
       fields: [
         {
-          title: st('heal'),
+          title: ch('m6_heal'),
           fieldRef: formula.m6_heal.tag,
         },
       ],

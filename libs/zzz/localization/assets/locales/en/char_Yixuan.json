@@ -4,5 +4,7 @@
   "meditationCond": "Meditation State",
   "m2_dmg": "EX Special Attack: Endless Talisman Suppression - Break DMG",
   "m4Cond": "Tranquility Stacks",
-  "m4_dmg_": "EX Special Attack: Cloud-Shaper DMG and EX Special Attack: Ashen Ink Becomes Shadows DMG"
+  "m4_dmg_": "EX Special Attack: Cloud-Shaper DMG and EX Special Attack: Ashen Ink Becomes Shadows DMG",
+  "ability_dmg": "Perfect Assist Lightning Strike DMG",
+  "m1_dmg": "Extra Lightning Strike DMG"
 }

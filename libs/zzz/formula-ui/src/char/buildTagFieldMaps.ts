@@ -71,6 +71,11 @@ export function buildTagFieldMaps() {
 
   Object.values(wengineUiSheets).forEach(({ documents }) => {
     documents.forEach((document) => {
+      // Name the hits that a W-Engine adds. Its buffs keep their stat's label.
+      if (document.type === 'fields')
+        for (const field of document.fields)
+          if (isTagField(field) && field.fieldRef['qt'] === 'formula')
+            addFieldToTagMap(field)
       document.type === 'conditional' &&
         addCond(
           `${document.conditional.metadata.sheet}:${document.conditional.metadata.name}`,

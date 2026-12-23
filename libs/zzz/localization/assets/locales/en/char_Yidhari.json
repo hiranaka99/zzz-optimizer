@@ -2,8 +2,11 @@
   "etherVeilCond": "Ether Veil: Wellspring is active",
   "coreCond": "Missing HP%",
   "crushingStrikeCharge": "Charge% from Basic Attack: Frostbite Embrace (level 2 starts at 54%, level 3 at 100%)",
-  "crushingStrike_heal": "3rd-Hit Healing",
+  "crushingStrike_heal": "Basic Attack: Crushing Strike 3rd-Hit Healing",
   "crushingStrike_common_dmg_": "3rd-Hit DMG Bonus",
   "m1_glacialCrush_heal": "Chained EX Special Attack: Glacial Crush Healing",
-  "eruditionCond": "Erudition is active"
+  "eruditionCond": "Erudition is active",
+  "frostCoil_heal": "EX Special Attack: Frost Coil Healing",
+  "glacialCrush_heal": "EX Special Attack: Glacial Crush Healing",
+  "m6_heal": "Healing after fatal DMG (total over 5s)"
 }

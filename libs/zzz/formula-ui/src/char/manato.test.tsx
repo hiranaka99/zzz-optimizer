@@ -27,7 +27,7 @@ function healRows(squad: CharacterKey[]) {
       <CharMechanicsGroupedDisplay charKey={key} />
     </VelinaSheet>
   )
-  return view.queryAllByText(/^Healing/).map((title) => ({
+  return view.queryAllByText(/Healing( per Remnant Flame)?$/).map((title) => ({
     section: section(view, title),
     row: title.closest('li')?.textContent,
   }))
@@ -37,7 +37,7 @@ function healRows(squad: CharacterKey[]) {
 describe('Manato — heals', () => {
   const exSpecial = {
     section: 'EX Special Attack: Return to Ashes - Fall',
-    row: 'Healing6600',
+    row: 'EX Special Attack: Return to Ashes - Fall Healing6600',
   }
   const ability = {
     section: 'Additional Ability: Rekindled Heart',

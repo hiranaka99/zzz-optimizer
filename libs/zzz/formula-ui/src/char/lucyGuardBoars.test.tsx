@@ -71,7 +71,9 @@ function tooltip(hit: string, changes: Setup = {}) {
 
 it('shows the Mindscape 6 explosion only at Mindscape 6', () => {
   const m6 = generated.mindscapes[6].name
-  expect(sheetRows(m6)).toEqual([expect.stringMatching(/^DMG[\d.]+$/)])
+  expect(sheetRows(m6)).toEqual([
+    expect.stringMatching(/^Guard Boar Explosion DMG[\d.]+$/),
+  ])
   expect(sheetRows(m6, { mindscape: 5 })).toEqual([])
 })
 

@@ -1,7 +1,7 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Caesar from '@genshin-optimizer/zzz/formula/meta/char/Caesar'
 import dm from '@genshin-optimizer/zzz/stats/char/Caesar'
-import { st, trans } from '../../util'
+import { trans } from '../../util'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Caesar'
@@ -42,7 +42,7 @@ const sheet = createBaseSheet(key, dm, {
       type: 'fields',
       fields: [
         {
-          title: st('shield'),
+          title: ch('core_shield'),
           fieldRef: formula.core_shield.tag,
         },
       ],

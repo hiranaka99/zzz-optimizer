@@ -15,5 +15,6 @@
   "potential_dodgeCounter_impact_": "Dodge Counter Impact%",
   "m1_dazeInc_": "EX Special Attack: Thrill of the Hunt Daze Increase",
   "m1_fullCharge_dazeInc_": "EX Special Attack: Thrill of the Hunt Charged Attack Daze Increase",
-  "m6Cond": "When a charged attack hits an enemy"
+  "m6Cond": "When a charged attack hits an enemy",
+  "m4_shield": "Shield when attacked during a Basic or Special Attack"
 }

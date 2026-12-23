@@ -1,7 +1,7 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Lycaon from '@genshin-optimizer/zzz/formula/meta/char/Lycaon'
 import dm from '@genshin-optimizer/zzz/stats/char/Lycaon'
-import { st, trans } from '../../util'
+import { trans } from '../../util'
 import { buffFieldFor, createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Lycaon'
@@ -90,7 +90,7 @@ const sheet = createBaseSheet(key, dm, {
       type: 'fields',
       fields: [
         {
-          title: st('shield'),
+          title: ch('m4_shield'),
           fieldRef: formula.m4_shield.tag,
         },
       ],

@@ -6,5 +6,6 @@
   "core_basic_crit_dmg_": "Basic Attack: Blazing Wind - Misty Slash CRIT DMG",
   "core_assistFollowUp_crit_dmg_": "Assist Follow-Up: Lone Shadow - Breaking Fang (consecutive slashes) CRIT DMG",
   "ability_heal": "Healing per Remnant Flame",
-  "m1Cond": "Each 1% of HP consumed"
+  "m1Cond": "Each 1% of HP consumed",
+  "exSpecial_heal": "EX Special Attack: Return to Ashes - Fall Healing"
 }

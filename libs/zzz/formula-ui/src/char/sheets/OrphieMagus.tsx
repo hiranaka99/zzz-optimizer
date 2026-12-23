@@ -74,7 +74,7 @@ const sheet = createBaseSheet(key, dm, {
       type: 'fields',
       fields: [
         {
-          title: st('dmg'),
+          title: ch('m6_dmg'),
           fieldRef: formula.m6_dmg.tag,
         },
       ],

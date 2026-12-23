@@ -23,16 +23,18 @@ describe('Sunna — Ultimate heal', () => {
     [12, 0, '2950'],
     [12, 5, '3950'],
   ])(
-    'at skill Lv. %i and Mindscape %i, shows %s HP Recovery',
+    'at skill Lv. %i and Mindscape %i, heals %s HP',
     (skillLevel, mindscape, hp) => {
       const view = render(
         <VelinaSheet main={key} calc={calc(key, { skillLevel, mindscape })}>
           <CharMechanicsGroupedDisplay charKey={key} />
         </VelinaSheet>
       )
-      const title = view.getByText('HP Recovery')
+      const title = view.getByText(english.ultimate_heal)
       expect(section(view, title)).toBe('Ultimate: Smash It All!')
-      expect(title.closest('li')?.textContent).toBe(`HP Recovery${hp}`)
+      expect(title.closest('li')?.textContent).toBe(
+        `${english.ultimate_heal}${hp}`
+      )
     }
   )
 })

@@ -3,5 +3,7 @@
   "m1Cond": "When successfully Blocking an enemy with Ben's Special Attack or EX Special Attack",
   "m2_blockCounter_flat_dmg": "Block Counter Flat DMG (DEF)",
   "m4_dmg_": "Counter DMG",
-  "m6Cond": "After launching an attack or follow-up attack during Ben's EX Special Attack"
+  "m6Cond": "After launching an attack or follow-up attack during Ben's EX Special Attack",
+  "special_shield": "Blocking Stance Max Shield",
+  "core_shield": "Core Passive: Guardian Shield"
 }

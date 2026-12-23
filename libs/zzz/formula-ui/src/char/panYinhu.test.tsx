@@ -51,7 +51,7 @@ describe('Pan Yinhu — Ultimate heal over time', () => {
       ...setup,
       member: [ownBuff.combat.hp.add(20_000 - hp)],
     })
-      .getAllByText('Healing Over Time')
+      .getAllByText(english.ultimate_healOverTime)
       .map((el) => el.closest('li')?.textContent)
   }
 
@@ -59,6 +59,8 @@ describe('Pan Yinhu — Ultimate heal over time', () => {
     [0, '270'],
     [4, '362.50'],
   ])('at Mindscape %i, shows %s HP/s at 20,000 Max HP', (mindscape, heal) => {
-    expect(shownHeal(mindscape)).toEqual([`Healing Over Time${heal}`])
+    expect(shownHeal(mindscape)).toEqual([
+      `${english.ultimate_healOverTime}${heal}`,
+    ])
   })
 })
