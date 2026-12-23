@@ -22,8 +22,12 @@ const key: CharacterKey = 'Nekomata'
 
 const { char } = own
 
-const { dodgeCounter_quickAssist_hit, from_behind, one_enemy_onField } =
-  allBoolConditionals(key)
+const {
+  dodgeCounter_quickAssist_hit,
+  pawpad_ambush,
+  from_behind,
+  one_enemy_onField,
+} = allBoolConditionals(key)
 const { assaults_inflicted } = allNumConditionals(
   key,
   true,
@@ -76,6 +80,19 @@ const sheet = register(
         ),
         3,
         prod(assaults_inflicted, percent(dm.ability.exSpecial_dmg_))
+      )
+    )
+  ),
+  // Potential Awakening: Nightborne Instinct, 0 below Potential Lv. 2:
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1021.json#L1723-L1782
+  // The Pawpad Ambush state holds the CRIT DMG, at 20% to 60% in game:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Tsubaki_UniqueSkill_Awaken.json#L781-L783
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/AbilityConfigTemplateTb.json#L1467-L1545
+  registerBuff(
+    'potential_crit_dmg_',
+    ownBuff.combat.crit_dmg_.add(
+      pawpad_ambush.ifOn(
+        percent(subscript(char.potential, dm.potential.crit_dmg_))
       )
     )
   ),
