@@ -35,4 +35,5 @@ export const conditionals = {
     name: 'one_enemy_onField',
     type: 'bool',
   },
+  pawpad_ambush: { sheet: 'Nekomata', name: 'pawpad_ambush', type: 'bool' },
 } as const

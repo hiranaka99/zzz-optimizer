@@ -41,10 +41,15 @@ const dm = {
   core: {
     common_dmg_: data_gen.coreParams[0],
     duration: data_gen.coreParams[1][0],
+    // Super Mean Pawprint, 30% ATK at every Core Skill level
+    pawprint_dmg: data_gen.coreParams[11][0],
   },
   ability: {
-    exSpecial_dmg_: data_gen.abilityParams[0],
+    dmg_: data_gen.abilityParams[0],
     stacks: data_gen.abilityParams[1],
+  },
+  potential: {
+    crit_dmg_: data_gen.potentialParams[0],
   },
   m1: {
     physical_resIgn_: data_gen.mindscapeParams[0][0],

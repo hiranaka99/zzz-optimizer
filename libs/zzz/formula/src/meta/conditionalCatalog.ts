@@ -237,6 +237,7 @@ export const conditionalCatalog = {
     exSpecials_used: 3,
     from_behind: 0,
     one_enemy_onField: 0,
+    pawpad_ambush: 0,
   },
   NeonFantasies: { ether_exSpecial_basic: 3 },
   Nicole: { bulletsOrFieldHit: 0, fieldHitsEnemy: 10 },

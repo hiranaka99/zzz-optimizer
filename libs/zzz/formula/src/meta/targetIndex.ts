@@ -737,6 +737,7 @@ export const targetIndex = expandTargetIndex({
       HCatsPaw_0: [15],
       IDesperateDefense_0: [16, 16, 16],
       JShadowStrike_0: [17],
+      Rsuper_mean_pawprint_dmg: 1,
     },
     Nicole: {
       L: 55,
