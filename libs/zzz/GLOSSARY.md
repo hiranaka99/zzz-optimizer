@@ -110,6 +110,10 @@ _Avoid_: Enemy DMG Taken Multiplier
 How much more damage the enemy takes while Stunned, as the game names it.
 _Avoid_: Stun Multiplier
 
+**Unstun DMG Multiplier**:
+The Stun DMG Multiplier's counterpart while the enemy is not Stunned: 100% unless an effect raises it, such as Trigger's Core Passive. The name is the optimizer's own, since the game has none for it.
+_Avoid_: Unstunned Multiplier
+
 **Level Factor**:
 The value from the attacker's level that sets how much enemy DEF the DEF Multiplier lets through: the higher it is, the less the same DEF reduces the hit.
 
