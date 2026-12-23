@@ -1,12 +1,13 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { formulaCatalog, validateFormulaRef } from '../..'
+import { type Calculator, formulaCatalog, validateFormulaRef } from '../..'
 import { own, ownBuff } from '../util'
-import { squad } from './testSquad'
+import { listedTargetValue } from './listedTargetValue'
+import { type SquadMember, squad } from './testSquad'
 
 const key = 'Remielle' as const
 const generic = 'anomalyBuildupInst'
 
-function listed(calc: ReturnType<typeof squad>['calc'], member: CharacterKey) {
+function listed(calc: Calculator, member: CharacterKey) {
   const view = calc.withTag({ src: member, dst: member })
   return view.listFormulas(own.listing.formulas).map((entry) => ({
     name: entry.tag.name,
@@ -20,6 +21,7 @@ function listed(calc: ReturnType<typeof squad>['calc'], member: CharacterKey) {
 describe("Remielle's generic Anomaly Buildup target", () => {
   it.each([
     ['solo', [], 0],
+    ['solo during Prismatic', [], 1],
     ['with Jane', ['Jane'], 0],
     ['with Jane during Prismatic', ['Jane'], 1],
   ] as const)('is not listed %s', (_, mates, prismatic) => {
@@ -37,9 +39,7 @@ describe("Remielle's generic Anomaly Buildup target", () => {
     expect(buildup.every(({ value }) => value === 0)).toBe(true)
 
     for (const mate of mates)
-      expect(
-        listed(calc, mate).find(({ name }) => name === generic)?.value
-      ).toBeGreaterThan(0)
+      expect(listedTargetValue(calc, mate, generic)).toBeGreaterThan(0)
   })
 
   it('leaves the catalog and is dropped from saved data', () => {
@@ -53,37 +53,35 @@ describe("Remielle's generic Anomaly Buildup target", () => {
   })
 })
 
-// Calculated before the generic Anomaly Buildup target was removed
-it("keeps Remielle's DMG, Daze and Luminize values", () => {
+// Calculated at 37ee54067, before the generic target was removed. Mindscape 1
+// with 2 ordinary Voidflares stored, so the full store also holds a Special one.
+it.each([
+  ['standardDmgInst', 644.472846],
+  ['SpecialAttackSliverOfLight_0:standardDmg', 412.032973],
+  ['dazeInst', 83],
+  ['SpecialAttackSliverOfLight_0:dazeBuildup', 51.626],
+  ['assist_luminize_dmg', 13079.162028],
+  ['assist_specialLuminize_dmg', 68866.493392],
+  ['assist_fullStoreLuminize_dmg', 36034.659825],
+] as const)("keeps Remielle's %s value", (name, value) => {
   const { formula } = squad([
-    { key, mindscape: 6, conds: { prismatic: 1, phaseFlow: 1 } },
-    { key: 'Jane', mindscape: 6 },
+    { key, mindscape: 1, conds: { prismatic: 1, storedVoidflares: 2 } },
+    { key: 'Jane' },
   ])
-  expect(formula(key, 'standardDmgInst')).toBeCloseTo(789.479237, 5)
-  expect(formula(key, 'dazeInst')).toBeCloseTo(92.96, 5)
-  expect(formula(key, 'SpecialAttackSliverOfLight_0:standardDmg')).toBeCloseTo(
-    601.583178,
-    5
-  )
-  expect(formula(key, 'assist_luminize_dmg')).toBeCloseTo(39500.379235, 5)
-  expect(formula(key, 'assist_fullStoreLuminize_dmg')).toBeCloseTo(
-    39500.379235,
-    5
-  )
+  expect(formula(key, name)).toBeCloseTo(value, 5)
 })
 
 // Lv. 60 Core 6 Anomaly Mastery, 3.4 stats/Data/Characters/<Agent>.json.
-// Hits of Velina and Yuzuha can become Lumiflux, but their attribute doesn't.
+// Hits of Velina and Yuzuha can become Lumiflux, but their attribute doesn't:
+// see the sources in velinaCyclone.ts and yuzuhaFlavorMatch.ts.
 it.each([
   ['Jane', 148],
   ['Anby', 94],
   ['Velina', 112],
   ['Yuzuha', 124],
 ] as const)('keeps the generic target of %s', (agent, anomMas) => {
-  const value = (stats: Parameters<typeof squad>[0][number]['stats']) =>
-    listed(squad([{ key: agent, stats }]).calc, agent).find(
-      ({ name }) => name === generic
-    )?.value
+  const value = (stats: SquadMember['stats']) =>
+    listedTargetValue(squad([{ key: agent, stats }]).calc, agent, generic)
   expect(value([])).toBeCloseTo(anomMas / 100, 8)
   expect(
     value([
