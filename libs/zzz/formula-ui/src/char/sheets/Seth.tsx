@@ -1,14 +1,15 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Seth from '@genshin-optimizer/zzz/formula/meta/char/Seth'
 import dm from '@genshin-optimizer/zzz/stats/char/Seth'
-import { st, trans } from '../../util'
-import { createBaseSheet, fieldForBuff } from '../sheetUtil'
+import { trans } from '../../util'
+import { buffFieldFor, createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Seth'
 const [, ch] = trans('char', key)
 const cond = Seth.conditionals
 const buff = Seth.buffs
 const formula = Seth.formulas
+const m6Field = buffFieldFor(key, buff)
 
 const sheet = createBaseSheet(key, dm, {
   core: [
@@ -68,10 +69,9 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'fields',
       fields: [
-        {
-          title: st('dmg'),
-          fieldRef: formula.m6_dmg.tag,
-        },
+        m6Field('m6_finishingMove_addlMult_'),
+        m6Field('m6_crit_'),
+        m6Field('m6_crit_dmg_'),
       ],
     },
   ],

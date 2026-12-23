@@ -1117,7 +1117,6 @@ export const targetIndex = expandTargetIndex({
       JPublicSecurityRuling_0: [49],
       RCounterAssistThunderclapSuppressor_0: [208],
       Rcore_shield: 54,
-      Rm6_dmg: 126,
     },
     Severian: {
       L: 192,
