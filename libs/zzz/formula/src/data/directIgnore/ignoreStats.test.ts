@@ -156,7 +156,7 @@ it.each<{
 })
 
 // Miyabi's M4 raises Frostburn - Break in `OnHitOther`, the direct hook, so
-// the hit is direct even though it counts as Anomaly for DMG bonuses.
+// the hit is direct. `Miyabi.core.test.ts` keeps Anomaly DMG bonuses off it.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/JsonBytes/NewAbility/AvatarAbility/UnagiAbility/Unagi_Talent_03.json#L12-L26
 it('treats Frostburn - Break as a direct hit', () => {
   const ratio = gain([{ key: 'Miyabi' }], [directRes, directDef])
