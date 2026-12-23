@@ -15,6 +15,12 @@ export function skillFromTag(tag: Tag): SkillKey | undefined {
   return isSkillKey(skill) ? skill : undefined
 }
 
+/**
+ * The generated ability a hit belongs to. A hit that a sheet adds itself, such
+ * as Evelyn's `m6_follow_up_dmg_`, can have a skill type for its bonuses, but no
+ * generated name: its title is the one that its sheet gives it. Generated keys
+ * are the in-game skill names in PascalCase, and added hits start in lower case.
+ */
 export function parseAbilityFromTag(
   tag: Tag
 ): { skill: SkillKey; abilityKey: string; hitIndex?: string } | undefined {
@@ -24,6 +30,7 @@ export function parseAbilityFromTag(
   const { abilityKey, hitIndex } = parseAbilityHitFromName(
     abilityBaseName(tag.name)
   )
+  if (!/^[A-Z]/.test(abilityKey)) return undefined
   return { skill, abilityKey, hitIndex }
 }
 

@@ -20,11 +20,13 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { Suspense } from 'react'
 import { beforeAll, expect, it } from 'vitest'
 import burnice from '../../../dm-localization/assets/locales/en/char_Burnice_gen.json'
+import evelyn from '../../../dm-localization/assets/locales/en/char_Evelyn_gen.json'
 import grace from '../../../dm-localization/assets/locales/en/char_Grace_gen.json'
 import phoenix from '../../../dm-localization/assets/locales/en/char_Phoenix_gen.json'
 import sunna from '../../../dm-localization/assets/locales/en/char_Sunna_gen.json'
 import vivian from '../../../dm-localization/assets/locales/en/char_Vivian_gen.json'
 import burniceLabels from '../../../localization/assets/locales/en/char_Burnice.json'
+import evelynLabels from '../../../localization/assets/locales/en/char_Evelyn.json'
 import graceLabels from '../../../localization/assets/locales/en/char_Grace.json'
 import phoenixLabels from '../../../localization/assets/locales/en/char_Phoenix.json'
 import labels from '../../../localization/assets/locales/en/char_Sunna.json'
@@ -40,6 +42,8 @@ beforeAll(() => {
   i18n.addResourceBundle('en', 'char_Vivian_gen', vivian)
   i18n.addResourceBundle('en', 'char_Burnice', burniceLabels)
   i18n.addResourceBundle('en', 'char_Burnice_gen', burnice)
+  i18n.addResourceBundle('en', 'char_Evelyn', evelynLabels)
+  i18n.addResourceBundle('en', 'char_Evelyn_gen', evelyn)
   i18n.addResourceBundle('en', 'char_Grace', graceLabels)
   i18n.addResourceBundle('en', 'char_Grace_gen', grace)
   i18n.addResourceBundle('en', 'char_Sunna', labels)
@@ -90,6 +94,18 @@ function open(database: ZzzDatabase, key: CharacterKey) {
   )
 }
 
+/** Opens the target picker and returns its search field */
+async function openPicker() {
+  fireEvent.click(
+    await screen.findByRole(
+      'button',
+      { name: /Select an optimization target/ },
+      { timeout: 10000 }
+    )
+  )
+  return screen.findByRole('combobox', { expanded: true }, { timeout: 10000 })
+}
+
 // Lv1, Core 0, no gear. stats/Data/Characters/{Billy,Piper,Sunna}.json:5–8,
 // formula/src/util.ts:93 and HakushinData c89ce79 character/1491.json:1569,1679,1703.
 it.each([
@@ -123,18 +139,7 @@ it.each([
     )
 
     const view = open(database, key)
-    fireEvent.click(
-      await screen.findByRole(
-        'button',
-        { name: /Select an optimization target/ },
-        { timeout: 10000 }
-      )
-    )
-    const search = await screen.findByRole(
-      'combobox',
-      { expanded: true },
-      { timeout: 10000 }
-    )
+    const search = await openPicker()
     fireEvent.change(search, { target: { value: 'gaze' } })
     fireEvent.click(screen.getByRole('option', { name: /Cat’s Gaze/ }))
     function check() {
@@ -272,14 +277,7 @@ it.each([
     for (const setting of settings) set(setting, 1)
 
     const view = open(database, key)
-    fireEvent.click(
-      await screen.findByRole(
-        'button',
-        { name: /Select an optimization target/ },
-        { timeout: 10000 }
-      )
-    )
-    await screen.findByRole('combobox', { expanded: true }, { timeout: 10000 })
+    await openPicker()
     const options = screen
       .getAllByRole('option')
       .map((option) => option.firstElementChild?.textContent ?? '')
@@ -342,14 +340,7 @@ it('picks Nangong Yu’s Polarity Disorder and keeps it after a reload', async (
   teams.setFrame0(key, { critMode: 'nonCrit' })
 
   const view = open(database, key)
-  fireEvent.click(
-    await screen.findByRole(
-      'button',
-      { name: /Select an optimization target/ },
-      { timeout: 10000 }
-    )
-  )
-  await screen.findByRole('combobox', { expanded: true }, { timeout: 10000 })
+  await openPicker()
   fireEvent.click(screen.getByRole('option', { name: /Polarity Disorder/ }))
 
   const score = () => Number(screen.getByRole('status').textContent)
@@ -368,4 +359,33 @@ it('picks Nangong Yu’s Polarity Disorder and keeps it after a reload', async (
     screen.getByRole('button', { name: /^Target .*Polarity Disorder/ })
   ).toBeTruthy()
   expect(score()).toBe(picked)
+}, 20000)
+
+// #480. The hit has a skill type but no generated ability, so its title comes
+// from Evelyn's sheet
+it('finds and picks Evelyn’s Mindscape 6 follow-up by its title', async () => {
+  const key = 'Evelyn'
+  const database = new ZzzDatabase(1, new SandboxStorage())
+  const { chars, teams } = database
+  chars.getOrCreate(key)
+  chars.set(key, { mindscape: 6 })
+  teams.getOrCreate(key)
+
+  open(database, key)
+  const search = await openPicker()
+  fireEvent.change(search, { target: { value: 'garrote follow-up' } })
+  fireEvent.click(
+    screen.getByRole('option', { name: evelynLabels.m6_follow_up_dmg })
+  )
+
+  expect(teams.get(key)?.frames[0].ref).toEqual({
+    sheet: key,
+    name: 'm6_follow_up_dmg_',
+    dim: 'standardDmg',
+  })
+  expect(
+    screen.getByRole('button', {
+      name: `Target ${evelynLabels.m6_follow_up_dmg}`,
+    })
+  ).toBeTruthy()
 }, 20000)

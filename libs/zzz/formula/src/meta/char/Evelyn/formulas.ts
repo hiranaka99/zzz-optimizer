@@ -107,6 +107,7 @@ export const formulas = {
       q: 'standardDmg',
       sheet: 'Evelyn',
       attribute: 'fire',
+      damageType1: 'chain',
       skillType1: 'chainSkill',
       name: 'm6_follow_up_dmg_',
     },

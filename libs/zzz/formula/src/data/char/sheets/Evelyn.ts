@@ -83,9 +83,14 @@ const sheet = register(
     cmpGE(char.mindscape, 4, prod(own.final.hp, percent(dm.m4.shield))),
     { cond: cmpGE(char.mindscape, 4, 'infer', '') }
   ),
+  // "Lunalux Garrote follow-up attack, dealing Fire DMG equal to 375% of her ATK
+  // [...] This DMG is considered Chain Attack DMG", up to 16 times
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1321.json#L1827
+  // The Base DMG reads in-combat ATK:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/EvelynAbility/Evelyn_Talent_04.json#L14-L56
   ...customDmg(
     'm6_follow_up_dmg_',
-    { ...baseTag, skillType1: 'chainSkill' },
+    { ...baseTag, damageType1: 'chain', skillType1: 'chainSkill' },
     cmpGE(char.mindscape, 6, statScaledBaseDmg(own.final.atk, dm.m6.dmg)),
     { cond: cmpGE(char.mindscape, 6, 'infer', '') }
   ),

@@ -15,16 +15,20 @@ const buff = Yidhari.buffs
 const formula = Yidhari.formulas
 const buffField = buffFieldFor(key, buff)
 
-/** A heal from missing HP, with the setting it depends on */
-const missingHpHeal = (title: ReactNode, { tag }: IFormulaData<Tag>) =>
-  ({
+/**
+ * A heal from missing HP, below the setting it depends on. Optimize reads its
+ * title from the `fields` document, not from a setting's own fields
+ */
+const missingHpHeal = (
+  title: ReactNode,
+  { tag }: IFormulaData<Tag>
+): Document[] => [
+  {
     type: 'conditional',
-    conditional: {
-      label: ch('coreCond'),
-      metadata: cond.missingHp,
-      fields: [{ title, fieldRef: tag }],
-    },
-  }) satisfies Document
+    conditional: { label: ch('coreCond'), metadata: cond.missingHp },
+  },
+  { type: 'fields', fields: [{ title, fieldRef: tag, showZero: false }] },
+]
 
 const sheet = createBaseSheet(key, dm, {
   perSkillAbility: {
@@ -50,12 +54,14 @@ const sheet = createBaseSheet(key, dm, {
       ],
     },
     special: {
-      EXSpecialAttackFrostCoil: [
-        missingHpHeal(st('heal'), formula.frostCoil_heal),
-      ],
-      EXSpecialAttackGlacialCrush: [
-        missingHpHeal(st('heal'), formula.glacialCrush_heal),
-      ],
+      EXSpecialAttackFrostCoil: missingHpHeal(
+        st('heal'),
+        formula.frostCoil_heal
+      ),
+      EXSpecialAttackGlacialCrush: missingHpHeal(
+        st('heal'),
+        formula.glacialCrush_heal
+      ),
     },
     chain: {
       EtherVeilWellspring: [
@@ -98,7 +104,7 @@ const sheet = createBaseSheet(key, dm, {
         fieldForBuff(buff.m1_exSpecial_ice_resIgn_),
       ],
     },
-    missingHpHeal(ch('m1_glacialCrush_heal'), formula.m1_glacialCrush_heal),
+    ...missingHpHeal(ch('m1_glacialCrush_heal'), formula.m1_glacialCrush_heal),
   ],
   m2: [
     {
