@@ -37,7 +37,8 @@ const baseTag = getBaseTag(data_gen)
 
 const { char } = own
 
-const { idyllic_cadenza, precise_assist_triggered } = allBoolConditionals(key)
+const { idyllic_cadenza, graceful_andante, precise_assist_triggered } =
+  allBoolConditionals(key)
 const { attack_hits } = allNumConditionals(key, true, 0, dm.m1.max_stacks)
 
 const m6_mv_mult = ownBuff.dmg.mv_mult_.add(
@@ -194,16 +195,24 @@ const sheet = register(
       )
     )
   ),
+  // The Core Passive ATK has its own 20s duration, and Basic Attack: Finale
+  // grants it while leaving Idyllic Cadenza:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/AstraAbility/Astra_Branch_Singing.json#L996-L1019
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1311.json#L283
   registerBuff(
     'core_atk',
     teamBuff.combat.atk.add(
-      idyllic_cadenza.ifOn(
+      graceful_andante.ifOn(
         min(
           sum(dm.core.max_atk, cmpGE(char.mindscape, 2, dm.m2.max_increase)),
           prod(
             own.initial.atk,
-            percent(subscript(char.core, dm.core.atk_)),
-            sum(percent(1), cmpGE(char.mindscape, 2, percent(dm.m2.atk_)))
+            // Mindscape 2 adds to the share of initial ATK:
+            // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/AstraAbility/Astra_Branch_Singing.json#L3465
+            sum(
+              percent(subscript(char.core, dm.core.atk_)),
+              cmpGE(char.mindscape, 2, percent(dm.m2.atk_))
+            )
           )
         )
       )
