@@ -70,3 +70,38 @@ it('ignores a saved Veil from an absent Aria for both ATK effects', () => {
   expect(solo(0).final('Sunna', 'atk')).toBe(108)
   expect(solo(1).final('Sunna', 'atk')).toBeCloseTo(168.8)
 })
+
+// Mindscape 2 checks the zone tag `ThemeSpace`, which Wellspring, Delusion
+// Reprise and Cissia's Cold-Blooded all have (see Lucia.ts):
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/_unsorted/Summer_Talent_02.json#L2-L15
+it.each([
+  { source: 'Aria', toggle: 'etherVeil' },
+  { source: 'NangongYu', toggle: 'etherVeil' },
+  { source: 'Cissia', toggle: 'etherVeil' },
+  { source: 'Lucia', toggle: 'etherVeil' },
+  { source: 'Yidhari', toggle: 'etherVeil' },
+  { source: 'Zhao', toggle: 'etherVeilWellspring' },
+] as const)(
+  'gives the M2 squad ATK in the Ether Veil of $source, and only once',
+  ({ source, toggle }) => {
+    const anbyAtk = (mindscape: number, on: number, otherEtherVeil = 0) =>
+      squad([
+        { ...build, key: 'Sunna', mindscape, conds: { otherEtherVeil } },
+        { ...build, key: source, conds: { [toggle]: on } },
+        { ...build, key: 'Anby' },
+      ]).final('Anby', 'atk')
+    // Anby's initial ATK is 95
+    expect(anbyAtk(2, 0)).toBeCloseTo(anbyAtk(1, 0))
+    expect(anbyAtk(2, 1)).toBeCloseTo(anbyAtk(1, 1) + 9.5)
+    expect(anbyAtk(2, 1, 1)).toBeCloseTo(anbyAtk(1, 1) + 9.5)
+  }
+)
+
+it('ignores a saved Wellspring from an absent Lucia', () => {
+  const solo = (etherVeil: number) =>
+    squad(
+      [{ ...build, key: 'Sunna', mindscape: 2 }],
+      [conditionalEntries('Lucia', 'Lucia', null)('etherVeil', etherVeil)]
+    ).final('Sunna', 'atk')
+  expect(solo(1)).toBe(solo(0))
+})
