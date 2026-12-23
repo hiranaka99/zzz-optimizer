@@ -10,7 +10,7 @@ import {
 import * as Remielle from '@genshin-optimizer/zzz/formula/meta/char/Remielle'
 import dm from '@genshin-optimizer/zzz/stats/char/Remielle'
 import { useTranslation } from 'react-i18next'
-import { fluxAttribute } from '../../hooks/useFluxAttribute'
+import { fluxAttribute } from '../../hooks/useDynamicAttribute'
 import { useZzzCalcContext } from '../../hooks/useZzzCalcContext'
 import { trans } from '../../util'
 import { fullStoreGroups } from '../fullStoreGroups'

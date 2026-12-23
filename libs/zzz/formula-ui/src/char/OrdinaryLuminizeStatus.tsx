@@ -19,7 +19,7 @@ import { Box, Select } from '@mui/material'
 import { useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useResolvedOptTarget, useZzzCalcContext } from '../hooks'
-import { luminizeKind } from '../hooks/useFluxAttribute'
+import { luminizeKind } from '../hooks/useDynamicAttribute'
 
 const sheet = 'Remielle'
 const name = 'voidflareContributor' satisfies keyof typeof Remielle.conditionals
