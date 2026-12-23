@@ -418,6 +418,65 @@ export function gainedTypeOverride<
 }
 
 /**
+ * Like `dmgDazeAndAnomOverride`, for a hit that scales with ATK and whose
+ * attribute depends on the squad or a setting.
+ *
+ * As in `gainedTypeOverride`, the hit is listed once, here without an
+ * attribute, and each listed value reads the whole formula with `attribute`.
+ * @param extra Buffs that should only apply to this damage instance
+ * @returns Keyed object for use in registerAllDmgDazeAndAnom
+ */
+export function dynamicAttributeOverride<
+  Stats extends MappedStats,
+  SkillName extends SkillKey,
+  AbilityName extends keyof Stats[SkillName],
+>(
+  mappedStats: Stats,
+  skillType: SkillName,
+  ability: AbilityName,
+  hitNumber: number,
+  dmgTag: Omit<DmgTag, 'attribute'>,
+  attribute: StrNode,
+  ...extra: TagMapNodeEntries
+) {
+  const name = `${ability as string}_${hitNumber}`
+  const { dmgBase, dazeBase, anomBase } = skillHitBases(
+    mappedStats[skillType][ability][hitNumber],
+    'atk',
+    skillType
+  )
+  const listed = (
+    q: 'standardDmg' | 'dazeBuildup' | 'anomBuildup',
+    base: NumNode
+  ): TagMapNodeEntries => {
+    const target = reader.name(name).withTag({
+      et: 'display',
+      qt: 'formula',
+      q,
+      skillType1: `${skillType}Skill`,
+      ...dmgTag,
+    })
+    return [
+      ownBuff.listing.formulas.add(listingItem(target)),
+      target.add(dynTag(own.formula[q], { attribute })),
+      ownBuff.formula[`${q}Base`].name(name).add(base),
+    ]
+  }
+  return {
+    [skillType]: {
+      [ability]: {
+        [hitNumber]: [
+          listed('standardDmg', dmgBase),
+          listed('dazeBuildup', dazeBase),
+          listed('anomBuildup', anomBase),
+          extra.map(({ tag, value }) => ({ tag: { ...tag, name }, value })),
+        ],
+      },
+    },
+  }
+}
+
+/**
  * Registers all damage, daze and anomaly buildup instances for a character.
  * If you need to override the element, damage type, add some extra buffs, etc., pass in dmgDazeAndAnomOverride to 3rd+ param.
  * @param key Character key

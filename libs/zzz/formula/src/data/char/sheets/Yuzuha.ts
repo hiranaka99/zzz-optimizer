@@ -25,9 +25,11 @@ import {
 } from '../../util'
 import {
   dmgDazeAndAnomOverride,
+  dynamicAttributeOverride,
   entriesForChar,
   registerAllDmgDazeAndAnom,
 } from '../util'
+import { flavorMatchAttribute } from '../yuzuhaFlavorMatch'
 
 const key: CharacterKey = 'Yuzuha'
 
@@ -77,25 +79,24 @@ const sheet = register(
       },
       'atk'
     ),
-    // Per-hit buffs
-    dmgDazeAndAnomOverride(
+    // Flavor Match changes the attribute of both hits, buildup included
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Yuzuha_MapleScar.json#L232-L262
+    dynamicAttributeOverride(
       dm,
       'basic',
       'BasicAttackSugarburstSparkles',
       0,
       { damageType1: 'basic' },
-      'atk',
-      undefined,
+      flavorMatchAttribute,
       ...basic_anomBuildup_
     ),
-    dmgDazeAndAnomOverride(
+    dynamicAttributeOverride(
       dm,
       'basic',
       'BasicAttackSugarburstSparklesMax',
       0,
       { damageType1: 'basic' },
-      'atk',
-      undefined,
+      flavorMatchAttribute,
       ...basic_anomBuildup_
     )
   ),

@@ -33,6 +33,19 @@ export const conditionalRules = [
   },
   { type: 'list', list: ['condensed', 'sweeping', 'ultimate'] },
   { type: 'list', list: ['exSpecial', 'ult'] },
+  {
+    type: 'list',
+    list: [
+      'physical',
+      'fire',
+      'ice',
+      'frost',
+      'electric',
+      'ether',
+      'wind',
+      'lumiflux',
+    ],
+  },
   { type: 'num', int_only: false, min: 0, max: 30 },
   { type: 'list', list: ['fire', 'ice', 'electric', 'physical', 'ether'] },
   {
@@ -467,6 +480,7 @@ export const conditionalCatalog = {
   YunkuiTales: { uponLaunchExSpecialChainOrUlt: 4 },
   Yuzuha: {
     exSpecial_ult_hit: 0,
+    flavorMatch: 30,
     powerful_shell_hits: 4,
     sweet_scare: 0,
     tanuki_wish: 0,
@@ -481,9 +495,9 @@ export const conditionalCatalog = {
   },
   ZhuYuan: { ex_chain_ult_used: 0, shotshells_hit: 7, suppresive_mode: 0 },
   anomaly: {
-    anomTimePassed: 30,
-    contaminatedAttribute: 31,
-    enemyAnomaly: 32,
+    anomTimePassed: 31,
+    contaminatedAttribute: 32,
+    enemyAnomaly: 33,
     enemyAnomalyBuilder: 2,
     frostbite: 0,
     vortexWindsweptFirst: 0,

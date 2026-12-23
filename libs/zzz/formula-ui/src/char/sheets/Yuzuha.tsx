@@ -1,3 +1,4 @@
+import type { ConditionalDocument } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Yuzuha from '@genshin-optimizer/zzz/formula/meta/char/Yuzuha'
 import dm from '@genshin-optimizer/zzz/stats/char/Yuzuha'
@@ -10,7 +11,28 @@ const cond = Yuzuha.conditionals
 const buff = Yuzuha.buffs
 const formula = Yuzuha.formulas
 
+// Shown where Flavor Match is explained and above both hits it changes. Each
+// occurrence edits the same saved choice. Unset is Physical.
+const flavorMatchDocument: ConditionalDocument = {
+  type: 'conditional',
+  conditional: {
+    label: (_, value) =>
+      ch('flavorMatch', {
+        attribute: `$t(sheet:attributes.${cond.flavorMatch.list[value - 1] ?? 'physical'})`,
+      }),
+    metadata: cond.flavorMatch,
+    unsetOption: 'physical',
+  },
+}
+
 const sheet = createBaseSheet(key, dm, {
+  perSkillAbility: {
+    basic: {
+      BasicAttackSugarburstSparkles: [flavorMatchDocument],
+      BasicAttackSugarburstSparklesMax: [flavorMatchDocument],
+    },
+    special: { SweetScare: [flavorMatchDocument] },
+  },
   core: [
     {
       type: 'conditional',
