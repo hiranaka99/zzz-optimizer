@@ -1,3 +1,4 @@
+import type { FormulaRef } from '@genshin-optimizer/zzz/formula'
 import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
@@ -79,7 +80,7 @@ it.each([
 )
 
 it('names Super Mean Pawprint as the selected target', () => {
-  const formulaRef = {
+  const formulaRef: FormulaRef = {
     sheet: key,
     name: 'super_mean_pawprint_dmg',
     dim: 'standardDmg',
