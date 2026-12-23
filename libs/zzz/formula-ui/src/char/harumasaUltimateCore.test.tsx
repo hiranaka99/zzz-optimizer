@@ -3,6 +3,8 @@ import { rows, section } from './cissiaTestFixture'
 import { harumasaSheet, setupHarumasaSheet } from './harumasaTestFixture'
 
 const core = 'Core Passive: Day Break'
+const slashTitle = (stat: string) =>
+  `Dash Attack: Hiten no Tsuru - Slash ${stat} (also Chasing Thunder from Potential Lv. 1)`
 setupHarumasaSheet()
 
 // HakushinData c89ce79, character/1201.json:1933 (base kit) and 2010 (enhanced)
@@ -20,8 +22,8 @@ it.each([
     expect(rows(view, 'Ultimate CRIT Rate')).toEqual(inCore(crit_))
     expect(rows(view, 'Ultimate CRIT DMG')).toEqual(inCore(crit_dmg_))
     // Slash has both buffs in the base kit too
-    expect(rows(view, 'Dash CRIT Rate')).toEqual(inCore([25]))
-    expect(rows(view, 'Dash CRIT DMG')).toEqual(
+    expect(rows(view, slashTitle('CRIT Rate'))).toEqual(inCore([25]))
+    expect(rows(view, slashTitle('CRIT DMG'))).toEqual(
       inCore(stacks ? [12 * stacks] : [])
     )
   }

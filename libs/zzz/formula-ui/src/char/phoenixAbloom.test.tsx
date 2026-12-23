@@ -153,17 +153,17 @@ it('shows each multiplier, bonus and hit next to its setting', () => {
   const hit = '[\\d,.]+'
   expect(text).toMatch(
     new RegExp(
-      `Basic Attack Abloom Abloom Anomaly Damage Multiplier305% Abloom Anomaly CRIT DMG40%Phoenix: Basic Attack Abloom DMG${hit}`
+      `Basic Attack Abloom Basic Attack Abloom DMG Multiplier305%Basic Attack Abloom CRIT DMG40%Phoenix: Basic Attack Abloom DMG${hit}`
     )
   )
   expect(text).toMatch(
     new RegExp(
-      `Ultimate Abloom Abloom Anomaly Damage Multiplier408% Abloom Anomaly CRIT DMG40%Phoenix: Ultimate Abloom DMG${hit}`
+      `Ultimate Abloom Ultimate Abloom DMG Multiplier408%Ultimate Abloom CRIT DMG40%Phoenix: Ultimate Abloom DMG${hit}`
     )
   )
   expect(text).toMatch(
     new RegExp(
-      `Additional Abloom instance Abloom Anomaly Damage Multiplier600%Phoenix: Mindscape 4 Abloom DMG${hit}`
+      `Additional Abloom instance Mindscape 4 Abloom DMG Multiplier600%Phoenix: Mindscape 4 Abloom DMG${hit}`
     )
   )
   expect(text).toContain('Abloom DEF Ignore40%')

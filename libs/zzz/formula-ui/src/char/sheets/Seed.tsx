@@ -47,8 +47,8 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'fields',
       fields: [
-        fieldForBuff(buff.ability_basic_dmg_),
-        fieldForBuff(buff.ability_basic_electric_resIgn_),
+        buffField('ability_basic_dmg_'),
+        buffField('ability_basic_electric_resIgn_'),
         fieldForBuff(buff.ability_ult_dmg_),
         fieldForBuff(buff.ability_ult_electric_resIgn_),
       ],
@@ -57,7 +57,7 @@ const sheet = createBaseSheet(key, dm, {
   m1: [
     {
       type: 'fields',
-      fields: [fieldForBuff(buff.m1_basic_crit_dmg_)],
+      fields: [buffField('m1_basic_crit_dmg_')],
     },
   ],
   m2: [

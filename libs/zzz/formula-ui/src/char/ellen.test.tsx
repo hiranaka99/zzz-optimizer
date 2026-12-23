@@ -34,10 +34,11 @@ it.each([
   'shows the Core Passive CRIT DMG that Potential Lv. $potential has',
   ({ potential, enhanced }) => {
     const view = ellenSheet({ potential })
-    for (const type of ['Basic', 'Dash'])
-      expect(rows(view, `${type} CRIT DMG`), type).toEqual([
-        { section: core, value: 100 },
-      ])
+    for (const title of [
+      'Basic Attack: Flash Freeze Trimming CRIT DMG (also Glacial Blade Wave and Icy Blade from Potential Lv. 1)',
+      'Dash Attack: Arctic Ambush (Charged Scissors) CRIT DMG',
+    ])
+      expect(rows(view, title), title).toEqual([{ section: core, value: 100 }])
     for (const type of ['Chain', 'Ultimate'])
       expect(rows(view, `${type} CRIT DMG`), type).toEqual(enhanced)
   }
@@ -53,7 +54,9 @@ it.each([0, 1])(
       mindscape: 6,
       conds: { feast_begins: 1 },
     })
-    expect(rows(view, 'Dash DMG Bonus')).toEqual([{ section, value: 250 }])
+    expect(
+      rows(view, 'Dash Attack: Arctic Ambush (Charged Scissors) DMG Bonus')
+    ).toEqual([{ section, value: 250 }])
     const inSection = [...view.container.querySelectorAll('li')].filter(
       (row) => sectionOf(view, row) === section
     )

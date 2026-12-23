@@ -2,12 +2,13 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Alice from '@genshin-optimizer/zzz/formula/meta/char/Alice'
 import dm from '@genshin-optimizer/zzz/stats/char/Alice'
 import { st, trans } from '../../util'
-import { createBaseSheet, fieldForBuff } from '../sheetUtil'
+import { buffFieldFor, createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Alice'
 const [, ch] = trans('char', key)
 const cond = Alice.conditionals
 const buff = Alice.buffs
+const buffField = buffFieldFor(key, buff)
 const formula = Alice.formulas
 
 const sheet = createBaseSheet(key, dm, {
@@ -61,7 +62,7 @@ const sheet = createBaseSheet(key, dm, {
       type: 'fields',
       fields: [
         fieldForBuff(buff.m4_physical_resIgn_),
-        fieldForBuff(buff.m4_basic_anomBuildup_),
+        buffField('m4_basic_anomBuildup_'),
       ],
     },
   ],

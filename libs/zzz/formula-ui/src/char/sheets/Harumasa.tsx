@@ -2,22 +2,20 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Harumasa from '@genshin-optimizer/zzz/formula/meta/char/Harumasa'
 import dm from '@genshin-optimizer/zzz/stats/char/Harumasa'
 import { st, trans } from '../../util'
-import { createBaseSheet, fieldForBuff } from '../sheetUtil'
+import { buffFieldFor, createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Harumasa'
 const [, ch] = trans('char', key)
 const cond = Harumasa.conditionals
 const buff = Harumasa.buffs
+const buffField = buffFieldFor(key, buff)
 const formula = Harumasa.formulas
 
 const sheet = createBaseSheet(key, dm, {
   core: [
     {
       type: 'fields',
-      fields: [
-        fieldForBuff(buff.core_dash_crit_),
-        fieldForBuff(buff.core_ult_crit_),
-      ],
+      fields: [buffField('core_dash_crit_'), fieldForBuff(buff.core_ult_crit_)],
     },
     {
       type: 'conditional',
@@ -25,7 +23,7 @@ const sheet = createBaseSheet(key, dm, {
         label: ch('coreCond'),
         metadata: cond.gleaming_edge,
         fields: [
-          fieldForBuff(buff.core_dash_crit_dmg_),
+          buffField('core_dash_crit_dmg_'),
           fieldForBuff(buff.core_ult_crit_dmg_),
         ],
       },
@@ -61,7 +59,7 @@ const sheet = createBaseSheet(key, dm, {
       conditional: {
         label: ch('m2Cond'),
         metadata: cond.electro_blitz,
-        fields: [fieldForBuff(buff.m2_dash_dmg_)],
+        fields: [buffField('m2_dash_dmg_')],
       },
     },
   ],

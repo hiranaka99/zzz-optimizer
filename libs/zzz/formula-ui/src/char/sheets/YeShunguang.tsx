@@ -14,7 +14,7 @@ const sheet = createBaseSheet(key, dm, {
       fields: [
         fieldForBuff(buff.core_crit_),
         fieldForBuff(buff.core_common_dmg_),
-        fieldForBuff(buff.core_veilVulnerabilityCap_),
+        buffField('core_veilVulnerabilityCap_'),
       ],
     },
   ],
@@ -30,16 +30,13 @@ const sheet = createBaseSheet(key, dm, {
   m2: [
     {
       type: 'fields',
-      fields: [
-        fieldForBuff(buff.m2_exSpecial_defIgn_),
-        fieldForBuff(buff.m2_ult_defIgn_),
-      ],
+      fields: [buffField('m2_exSpecial_defIgn_'), buffField('m2_ult_defIgn_')],
     },
   ],
   m4: [
     {
       type: 'fields',
-      fields: [fieldForBuff(buff.core_veilVulnerabilityCap_)],
+      fields: [buffField('core_veilVulnerabilityCap_')],
     },
   ],
   m6: [

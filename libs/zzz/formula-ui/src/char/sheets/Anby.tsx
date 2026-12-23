@@ -2,12 +2,13 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Anby from '@genshin-optimizer/zzz/formula/meta/char/Anby'
 import dm from '@genshin-optimizer/zzz/stats/char/Anby'
 import { trans } from '../../util'
-import { createBaseSheet, fieldForBuff } from '../sheetUtil'
+import { buffFieldFor, createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Anby'
 const [, ch] = trans('char', key)
 const cond = Anby.conditionals
 const buff = Anby.buffs
+const buffField = buffFieldFor(key, buff)
 
 const sheet = createBaseSheet(key, dm, {
   core: [
@@ -39,7 +40,7 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'fields',
       fields: [
-        fieldForBuff(buff.m2_stunned_basic_dmg_),
+        buffField('m2_stunned_basic_dmg_'),
         fieldForBuff(buff.m2_unstunned_ex_dazeInc_),
       ],
     },

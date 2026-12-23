@@ -6,6 +6,8 @@
   "core_physical_dmg_": "Physical DMG Bonus, direct hits only",
   "core_wind_dmg_": "Wind DMG Bonus, direct hits only",
   "durationLeft": "Encircle Prey duration left",
+  "core_basic_dazeInc_": "Basic Attack: Moon Hunter (charged attacks) Daze Increase",
+  "core_assistFollowUp_dazeInc_": "Assist Follow-Up: Vengeful Counterattack - Glacial Waltz Daze Increase",
   "abilityCond": "When Lycaon hits a Stunned enemy",
   "potentialCond": "When Lycaon performs a Basic Attack, Dash Attack or Dodge Counter as a non-active Agent while Encircle Prey is active",
   "potential_basic_impact_": "Basic Attack Impact%",

@@ -32,7 +32,9 @@ it.each([
         <CharMechanicsGroupedDisplay charKey={key} />
       </VelinaSheet>
     )
-    expect(rows(view, 'Basic Anomaly Buildup')).toEqual([
+    const title =
+      'Basic Attack: Sugarburst Sparkles (including Max) Anomaly Buildup increase'
+    expect(rows(view, title)).toEqual([
       { section: BasicAttackSugarburstSparkles.name, value },
       { section: BasicAttackSugarburstSparklesMax.name, value },
     ])

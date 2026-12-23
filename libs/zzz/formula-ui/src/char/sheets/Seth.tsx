@@ -56,7 +56,7 @@ const sheet = createBaseSheet(key, dm, {
   m2: [
     {
       type: 'fields',
-      fields: [fieldForBuff(buff.m2_basic_electric_anomBuildup_)],
+      fields: [buffField('m2_basic_electric_anomBuildup_')],
     },
   ],
   m4: [

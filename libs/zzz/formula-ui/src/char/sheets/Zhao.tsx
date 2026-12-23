@@ -2,12 +2,13 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Zhao from '@genshin-optimizer/zzz/formula/meta/char/Zhao'
 import dm from '@genshin-optimizer/zzz/stats/char/Zhao'
 import { st, trans } from '../../util'
-import { createBaseSheet, fieldForBuff } from '../sheetUtil'
+import { buffFieldFor, createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Zhao'
 const [, ch] = trans('char', key)
 const cond = Zhao.conditionals
 const buff = Zhao.buffs
+const buffField = buffFieldFor(key, buff)
 const formula = Zhao.formulas
 
 const sheet = createBaseSheet(key, dm, {
@@ -20,7 +21,7 @@ const sheet = createBaseSheet(key, dm, {
             label: ch('finalVerdictCond'),
             metadata: cond.chargeTime,
             fields: [
-              fieldForBuff(buff.basic_flat_dmg),
+              buffField('basic_flat_dmg'),
               fieldForBuff(buff.chain_flat_dmg),
               fieldForBuff(buff.assistFollowUp_flat_dmg),
             ],
@@ -93,7 +94,7 @@ const sheet = createBaseSheet(key, dm, {
       fields: [
         fieldForBuff(buff.m4_ult_crit_dmg_),
         fieldForBuff(buff.m4_chain_crit_dmg_),
-        fieldForBuff(buff.m4_basic_crit_dmg_),
+        buffField('m4_basic_crit_dmg_'),
       ],
     },
   ],

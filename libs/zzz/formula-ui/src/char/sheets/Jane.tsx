@@ -2,12 +2,13 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Jane from '@genshin-optimizer/zzz/formula/meta/char/Jane'
 import dm from '@genshin-optimizer/zzz/stats/char/Jane'
 import { st, trans } from '../../util'
-import { createBaseSheet, fieldForBuff } from '../sheetUtil'
+import { buffFieldFor, createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Jane'
 const [, ch] = trans('char', key)
 const cond = Jane.conditionals
 const buff = Jane.buffs
+const buffField = buffFieldFor(key, buff)
 const formula = Jane.formulas
 
 const sheet = createBaseSheet(key, dm, {
@@ -55,7 +56,7 @@ const sheet = createBaseSheet(key, dm, {
   potential: [
     {
       type: 'fields',
-      fields: [fieldForBuff(buff.potential_assault_crit_dmg_)],
+      fields: [buffField('potential_assault_crit_dmg_')],
     },
   ],
   m1: [
@@ -78,7 +79,7 @@ const sheet = createBaseSheet(key, dm, {
         label: ch('gnawedCond'),
         metadata: cond.gnawed,
         fields: [
-          fieldForBuff(buff.m2_defIgn_),
+          buffField('m2_defIgn_'),
           fieldForBuff(buff.m2_assault_defIgn_),
           fieldForBuff(buff.m2_assault_crit_dmg_),
         ],

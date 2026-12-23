@@ -1,4 +1,5 @@
 {
   "coreCond": "In Hunter's Gait state",
-  "abilityCond": "Enemy in Binding Trap effect"
+  "abilityCond": "Enemy in Binding Trap effect",
+  "m6_special_dmg_": "Special Attack: Rending Claw - Nightmare Shadow DMG Bonus"
 }

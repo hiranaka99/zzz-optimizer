@@ -1,3 +1,6 @@
 {
+  "core_veilVulnerabilityCap_": "Enlightened Mind skills and Ultimates • Veil Vulnerability cap",
+  "m2_exSpecial_defIgn_": "EX Special Attack: Enlightened Mind - Soaring Light DEF ignore",
+  "m2_ult_defIgn_": "Ultimate: Cleaving Heavens DEF ignore",
   "m6_lastHit_addlMult_": "Last hit of Return to Dust and Cleaving Heavens • Extra Physical DMG from ATK"
 }

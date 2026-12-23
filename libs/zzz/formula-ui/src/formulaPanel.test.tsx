@@ -501,7 +501,7 @@ describe('stats in the formula panel', () => {
     })
     expect(sources(/ DMG Bonus \d/)).toEqual([
       'Anby · Mindscape 6 Basic DMG Bonus · Stack of Charge consumed 45%',
-      'Anby · Mindscape 2 Basic DMG Bonus 30%',
+      'Anby · Mindscape 2 Basic Attack: Thunderbolt DMG Bonus 30%',
     ])
   })
 

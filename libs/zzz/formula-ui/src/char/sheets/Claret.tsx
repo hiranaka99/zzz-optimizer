@@ -2,12 +2,13 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Claret from '@genshin-optimizer/zzz/formula/meta/char/Claret'
 import dm from '@genshin-optimizer/zzz/stats/char/Claret'
 import { trans } from '../../util'
-import { createBaseSheet, fieldForBuff } from '../sheetUtil'
+import { buffFieldFor, createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Claret'
 const [, ch] = trans('char', key)
 const cond = Claret.conditionals
 const buff = Claret.buffs
+const buffField = buffFieldFor(key, buff)
 
 const sheet = createBaseSheet(key, dm, {
   core: [
@@ -31,7 +32,7 @@ const sheet = createBaseSheet(key, dm, {
       conditional: {
         label: ch('perfectDodge'),
         metadata: cond.perfectDodge,
-        fields: [fieldForBuff(buff.core_basic_dmg_)],
+        fields: [buffField('core_basic_dmg_')],
       },
     },
   ],
@@ -73,7 +74,7 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'fields',
       fields: [
-        fieldForBuff(buff.m4_basic_dmg_),
+        buffField('m4_basic_dmg_'),
         fieldForBuff(buff.m4_chain_dmg_),
         fieldForBuff(buff.m4_ult_dmg_),
       ],

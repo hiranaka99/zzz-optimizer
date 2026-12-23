@@ -72,7 +72,7 @@ describe('Jane’s Awakened Potential: Lethal Dance', () => {
     [6, '30%'],
   ])('at Potential Lv. %i shows %s Assault CRIT DMG', (potential, value) => {
     expect(sheet(potential).rows).toEqual([
-      { section: lethalDance, text: `Physical Anomaly CRIT DMG${value}` },
+      { section: lethalDance, text: `Jane's Assault CRIT DMG${value}` },
     ])
   })
 
