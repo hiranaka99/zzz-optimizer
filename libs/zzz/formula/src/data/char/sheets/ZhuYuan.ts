@@ -58,8 +58,8 @@ const sheet = register(
     key,
     dm,
     // Basic Attack: Don't Move! counts as Physical in full. Its 2nd, 4th and 5th
-    // hits build up Ether Anomaly, so they deal Ether DMG too, but how much of
-    // each hit is Ether is unverified (#466).
+    // hits build up Ether Anomaly, so at least part of their DMG is Ether (see the
+    // combat logs in #519). Whether they are all Ether or mixed is unverified (#466).
     // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1241.json#L261
     // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1241.json#L299-L397
     dmgDazeAndAnomOverride(
