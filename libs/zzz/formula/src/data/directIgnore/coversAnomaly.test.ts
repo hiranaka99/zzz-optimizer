@@ -10,7 +10,9 @@ import {
 /**
  * The six kits in #378 that register an Anomaly damage hook
  * (`OnBuffDamageHitOther` or `OnBuffDamageBeingHit`) next to the direct one.
- * They stay on the shared `resIgn_` and `defIgn_`. Vivian's M2 registers only
+ * They stay on the shared `resIgn_` and `defIgn_`, except that Aria's M2 has
+ * `direct_defIgn_` for direct hits and `defIgn_` for Perfect Pitch Abloom only,
+ * as her Anomaly damage hook covers nothing else. Vivian's M2 registers only
  * the Anomaly damage hook, for one Abloom source. Values: HakushinData 3.4,
  * `libs/zzz/stats/Data/Characters`.
  */
