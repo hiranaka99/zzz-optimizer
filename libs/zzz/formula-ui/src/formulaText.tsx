@@ -12,6 +12,7 @@ import type {
 import type { CalcResult } from '@genshin-optimizer/pando/engine'
 import { statKeyTextMap } from '@genshin-optimizer/zzz/consts'
 import type { Tag } from '@genshin-optimizer/zzz/formula'
+import { isHitDmgQ } from '@genshin-optimizer/zzz/formula'
 import type { ReactNode } from 'react'
 import { Fragment } from 'react'
 import { TagDisplay } from './components'
@@ -48,16 +49,18 @@ export function formulaText(
   data: CalcResult<number, Output>,
   cache: TextCache = new Map()
 ): DamageFormulaText {
-  if (!data.meta.tag?.name) return format(data, cache, false)
+  const hit = data.meta.tag?.name
+  if (!hit) return format(data, cache)
   let hits = hitCaches.get(cache)
   if (!hits) hitCaches.set(cache, (hits = new Map()))
-  return format(data, hits, true)
+  return format(data, hits, hit)
 }
 
+/** @param outerHit the name of the hit whose formula reads `data`, if any */
 function format(
   data: CalcResult<number, Output>,
   cache: TextCache,
-  inHit: boolean
+  outerHit?: string
 ): DamageFormulaText {
   const old = cache.get(data) as DamageFormulaText | undefined
   if (old) return old
@@ -65,6 +68,7 @@ function format(
     val,
     meta: { op, ops },
   } = data
+  const hit = outerHit && (data.meta.tag?.name ?? outerHit)
   const usedTag = nameTag(data)
   const valueKind = formulaValueKind(usedTag)
   const displayVal = formulaValueString(val, valueKind)
@@ -77,11 +81,14 @@ function format(
     prec: number
   ): ReactNode[] {
     return ops.map((op, i) => {
-      const text = format(op, cache, inHit)
+      const part = isPartOf(hit, op)
+      const text = part
+        ? { ...format(op, cache, hit), name: partName(op) }
+        : format(op, cache, hit)
       if (text.name) {
         deps.add(text)
         if (text.stat) stats.add(text.stat)
-        if (isFactorRow(op)) {
+        if (part || isFactorRow(op)) {
           factorRows.add(text)
           for (const row of text.factorRows) {
             deps.add(row)
@@ -181,7 +188,7 @@ function format(
   if (usedTag) {
     name = (
       <span>
-        <FormulaName tag={labelTag(data, usedTag, inHit)} /> {displayVal}
+        <FormulaName tag={labelTag(data, usedTag, !!outerHit)} /> {displayVal}
       </span>
     )
     sheet = undefined
@@ -219,6 +226,29 @@ function isFactorRow(data: CalcResult<number, Output>): boolean {
   const { qt, q } = data.meta.tag!
   if (qt === 'dmg') return isMultiplierQ(q!)
   return qt === 'formula' && isHitDmgBaseQ(q!)
+}
+
+/**
+ * Whether `data` is the DMG of one attribute of `hit`, for a hit that adds up
+ * two. Unlike the other hits that a Derived DMG hit reads, it has the hit's own
+ * name. The rows of its factors are lifted, as the hit has no others.
+ */
+function isPartOf(
+  hit: string | undefined,
+  data: CalcResult<number, Output>
+): boolean {
+  const { qt, q, name } = (nameTag(data) && data.meta.tag) || {}
+  return !!hit && name === hit && qt === 'formula' && isHitDmgQ(q)
+}
+
+/** Names a part of a hit after its attribute, e.g. "Physical DMG 260.3" */
+function partName({ val, meta }: CalcResult<number, Output>): ReactNode {
+  const label = tagQualifierLabel({ attribute: meta.tag!.attribute }, 'DMG')
+  return (
+    <span>
+      {label} {formulaValueString(val, 'flat')}
+    </span>
+  )
 }
 
 /**

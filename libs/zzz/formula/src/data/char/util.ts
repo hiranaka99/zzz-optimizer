@@ -418,6 +418,68 @@ export function gainedTypeOverride<
 }
 
 /**
+ * Like `dmgDazeAndAnomOverride`, for a hit that scales with ATK and deals part
+ * of its DMG as another attribute, while its Daze and Anomaly Buildup stay
+ * whole and keep the attribute of `dmgTag`.
+ *
+ * The DMG stays one listing, so saved targets keep working. It adds up the
+ * whole formula read once per attribute, each at its share, so that attribute's
+ * DMG Bonus and RES reach only that share. Flat DMG is split the same way and
+ * counts once in total.
+ * @param dmgTag The hit's tags, with the attribute that deals the rest
+ * @param other The other attribute and its share of the DMG Multiplier, 0 to 1
+ * @returns Keyed object for use in registerAllDmgDazeAndAnom
+ */
+export function splitAttributeOverride<
+  Stats extends MappedStats,
+  SkillName extends SkillKey,
+  AbilityName extends keyof Stats[SkillName],
+>(
+  mappedStats: Stats,
+  skillType: SkillName,
+  ability: AbilityName,
+  hitNumber: number,
+  dmgTag: DmgTag & Required<Pick<DmgTag, 'attribute'>>,
+  other: { attribute: NonNullable<DmgTag['attribute']>; share: number }
+) {
+  const name = `${ability as string}_${hitNumber}`
+  const hitTag: DmgTag = { skillType1: `${skillType}Skill`, ...dmgTag }
+  const { dmgBase, dazeBase, anomBase } = skillHitBases(
+    mappedStats[skillType][ability][hitNumber],
+    'atk',
+    skillType
+  )
+  const target = reader.name(name).withTag({
+    et: 'display',
+    qt: 'formula',
+    q: 'standardDmg',
+    ...hitTag,
+  })
+  const part = (attribute: DmgTag['attribute'], share: number) =>
+    prod(percent(share), tag(own.formula.standardDmg, { attribute }))
+  return {
+    [skillType]: {
+      [ability]: {
+        [hitNumber]: [
+          [
+            ownBuff.listing.formulas.add(listingItem(target)),
+            target.add(
+              sum(
+                part(other.attribute, other.share),
+                part(dmgTag.attribute, 1 - other.share)
+              )
+            ),
+            ownBuff.formula.standardDmgBase.name(name).add(dmgBase),
+          ],
+          customDaze(name, hitTag, dazeBase),
+          customAnomalyBuildup(name, hitTag, anomBase),
+        ],
+      },
+    },
+  }
+}
+
+/**
  * Registers all damage, daze and anomaly buildup instances for a character.
  * If you need to override the element, damage type, add some extra buffs, etc., pass in dmgDazeAndAnomOverride to 3rd+ param.
  * @param key Character key
