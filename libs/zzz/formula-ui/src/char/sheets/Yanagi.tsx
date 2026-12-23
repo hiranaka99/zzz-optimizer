@@ -68,13 +68,6 @@ const sheet = createBaseSheet(key, dm, {
             ],
           },
         },
-        {
-          type: 'conditional',
-          conditional: {
-            label: ch('m2Cond'),
-            metadata: cond.thrusts,
-          },
-        },
       ],
     },
   },
