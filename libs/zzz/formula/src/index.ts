@@ -38,6 +38,7 @@ export {
 export { remielleFluxAttribute } from './data/char/remielleFlux'
 export * from './data/char/remielleSpecialSources'
 export * from './data/char/remielleVoidflares'
+export { flavorMatchAttribute } from './data/char/yuzuhaFlavorMatch'
 export {
   anomalySources,
   anomalySources as voidflareSources,

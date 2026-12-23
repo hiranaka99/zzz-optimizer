@@ -8,7 +8,7 @@ import { isAbilityFormulaTag } from '../abilityTag'
 import { AbilityRowTitle } from '../char/abilityFormulaLabels'
 import { getCondMap, tagFieldSubset } from '../char/tagFieldMap'
 import { getVariant } from '../char/util'
-import { isLuminize, useFluxAttribute } from '../hooks/useFluxAttribute'
+import { isLuminize, useDynamicAttribute } from '../hooks/useDynamicAttribute'
 import { useZzzCalcContext } from '../hooks/useZzzCalcContext'
 import { sheetRevision } from '../teamSheets'
 import { TagLabel } from './TagLabel'
@@ -78,17 +78,17 @@ export function TagTitle({
   showPercent?: boolean
   includeCond?: boolean
 }) {
-  const flux = useFluxAttribute(tag)
+  const dynamic = useDynamicAttribute(tag)
   // The sheet title resolves and colors the stored hits. The catalog's
   // Lumiflux tag is only their saved identity, even outside a squad.
   if (isLuminize(tag)) return <TagTitleContent tag={tag} />
   // Match CharBase's generic damage title without changing the saved read.
-  const generic = flux && tag.name === 'standardDmgInst'
+  const generic = dynamic && tag.name === 'standardDmgInst'
   return (
-    <ColorText color={flux ?? getVariant(tag)}>
-      {flux && !generic && `${elementalData[flux]} · `}
+    <ColorText color={dynamic ?? getVariant(tag)}>
+      {dynamic && !generic && `${elementalData[dynamic]} · `}
       <TagTitleContent
-        tag={generic ? { ...tag, et: 'own', attribute: flux } : tag}
+        tag={generic ? { ...tag, et: 'own', attribute: dynamic } : tag}
         showPercent={showPercent}
         includeCond={includeCond}
       />
