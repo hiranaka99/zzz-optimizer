@@ -622,97 +622,142 @@ it('shares Remielle’s buff windows across her sheet and Optimize', async () =>
   expect(checkTarget()).toBe(expired)
 }, 20_000)
 
-// 3.4 char_Remielle_gen.json, Core and M1/M4/M6.
-it('selects one Special Voidflare store for the cast and flags unavailable saved sources', async () => {
-  const { show, setTeammate } = renderSheet('Remielle', 0, [], {
+const specialSources = {
+  entry: 'Battlefield entry',
+  refill: 'M4 refill',
+  spent: 'Refill spent',
+  fourth: 'M6 fourth hit',
+}
+const buffWindows = {
+  inactive: 'Phase Flow and Radiant Turn inactive',
+  phase: 'Phase Flow active',
+  radiant: 'Radiant Turn only (60s from last entry)',
+}
+
+function renderSpecialVoidflares(mindscape: number) {
+  const { show, setTeammate } = renderSheet('Remielle', mindscape, [], {
     sheet: 'Remielle',
     name: 'assist_specialLuminize_dmg',
     dim: 'derivedDmg',
   })
   setTeammate('Anby')
-  const score = () =>
-    Number(screen.getByLabelText('Equipped target').textContent)
-  const label = 'Special Voidflare source'
-  const select = () =>
-    screen.getByRole('combobox', { name: label }) as HTMLSelectElement
-  const choices = () => Array.from(select().options, (option) => option.text)
-  const choose = (name: string) => {
-    const option = within(select()).getByRole('option', {
-      name,
-    }) as HTMLOptionElement
-    fireEvent.change(select(), { target: { value: option.value } })
-    expect(select().selectedOptions[0].text).toBe(name)
+  const querySelect = () =>
+    screen.queryByRole<HTMLSelectElement>('combobox', {
+      name: 'Special Voidflare source',
+    })
+  const select = () => querySelect()!
+  // Without the selector, each read checks every element of the sheet.
+  const equipped = () =>
+    screen.getByLabelText('Equipped target', { selector: 'output' }).textContent
+  return {
+    show,
+    querySelect,
+    select,
+    equipped,
+    score: () => Number(equipped()),
+    choices: () => Array.from(select().options, (option) => option.text),
+    choose(name: string) {
+      const option = within(select()).getByRole<HTMLOptionElement>('option', {
+        name,
+      })
+      fireEvent.change(select(), { target: { value: option.value } })
+      expect(select().selectedOptions[0].text).toBe(name)
+    },
+    bold(value: string) {
+      expect(
+        screen.getAllByText(value, { selector: 'strong' }).length
+      ).toBeGreaterThan(0)
+    },
+    specialRow: () =>
+      screen
+        .queryByText(remielle.assist_specialLuminize_dmg, { selector: 'li *' })
+        ?.closest('li'),
+    async window(from: string, to: string) {
+      fireEvent.click(screen.getAllByRole('button', { name: from })[0])
+      fireEvent.click(screen.getByRole('menuitem', { name: to }))
+      await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+    },
   }
-  const entry = 'Battlefield entry'
-  const refill = 'M4 refill'
-  const spent = 'Refill spent'
-  const fourth = 'M6 fourth hit'
-  expect(screen.queryByRole('combobox', { name: label })).toBeNull()
+}
+
+// 3.4 char_Remielle_gen.json, Core and M1/M4/M6.
+it('offers the Special Voidflare sources each Mindscape unlocks', () => {
+  const { show, querySelect, choices, bold } = renderSpecialVoidflares(0)
+  const { entry, refill, spent } = specialSources
+  expect(querySelect()).toBeNull()
   show('Remielle', 1)
   expect(choices()).toEqual([entry])
-  const bold = (value: string) =>
-    expect(
-      screen.getAllByText(value, { selector: 'strong' }).length
-    ).toBeGreaterThan(0)
   bold('2.5%')
   bold('60s')
   bold('3')
   show('Remielle', 4)
   expect(choices()).toEqual([entry, refill, spent])
+}, 20_000)
+
+it('refills an empty Special Voidflare store at M4', () => {
+  const { choose, equipped, score, bold, specialRow } =
+    renderSpecialVoidflares(4)
   const full = score()
   expect(full).toBeGreaterThan(0)
-  const count = screen.getByRole('combobox', {
-    name: 'Stored Special Voidflares',
-  })
-  fireEvent.change(count, { target: { value: '4' } })
-  expect(screen.getByLabelText('Equipped target').textContent).toBe('0')
-  const specialRow = () =>
-    screen
-      .queryByText(remielle.assist_specialLuminize_dmg, {
-        selector: 'li *',
-      })
-      ?.closest('li')
+  fireEvent.change(
+    screen.getByRole('combobox', { name: 'Stored Special Voidflares' }),
+    { target: { value: '4' } }
+  )
+  expect(equipped()).toBe('0')
   expect(specialRow()?.textContent).toContain(valueString(0))
-  choose(refill)
+  choose(specialSources.refill)
   expect(screen.getByText(/Full refill/).textContent).toBe('Full refill (3)')
   bold('3')
   expect(score()).toBe(full)
-  choose(spent)
+}, 20_000)
+
+it('shows no Special Luminize value once the M4 refill is spent', () => {
+  const { choose, equipped, score, specialRow } = renderSpecialVoidflares(4)
+  const full = score()
+  choose(specialSources.spent)
   expect(screen.getByText(/The refill has been used/)).toBeTruthy()
-  expect(screen.getByLabelText('Equipped target').textContent).toBe('')
+  expect(equipped()).toBe('')
   expect(specialRow()).toBeUndefined()
-  choose(entry)
-  fireEvent.change(
-    screen.getByRole('combobox', { name: 'Stored Special Voidflares' }),
-    { target: { value: '0' } }
-  )
-  show('Remielle', 6)
+  choose(specialSources.entry)
+  expect(score()).toBe(full)
+}, 20_000)
+
+it('quarters Special Luminize for the M6 fourth hit and flags it as locked at M5', () => {
+  const { show, choose, score, bold } = renderSpecialVoidflares(6)
   const m6 = score()
-  choose(fourth)
+  expect(m6).toBeGreaterThan(0)
+  choose(specialSources.fourth)
   bold('25%')
   expect(score()).toBeCloseTo(m6 / 4)
   show('Remielle', 5)
   expect(screen.getByText(/This source requires/).textContent).toContain('M6')
   expect(score()).toBe(0)
+  // A locked source can still be swapped for an unlocked one.
+  choose(specialSources.refill)
+}, 20_000)
+
+it('clears the Special Voidflare refill through Phase Flow and Radiant Turn', async () => {
+  const { select, choose, score, window } = renderSpecialVoidflares(5)
+  const { refill, spent } = specialSources
+  const { inactive, phase, radiant } = buffWindows
   choose(refill)
-  const phase = 'Phase Flow active'
-  const radiant = 'Radiant Turn only (60s from last entry)'
-  async function window(from: string, to: string) {
-    fireEvent.click(screen.getAllByRole('button', { name: from })[0])
-    fireEvent.click(screen.getByRole('menuitem', { name: to }))
-    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
-  }
-  await window('Phase Flow and Radiant Turn inactive', phase)
+  await window(inactive, phase)
   expect(select().disabled).toBe(true)
   expect(score()).toBe(0)
   await window(phase, radiant)
   expect(select().selectedOptions[0].text).toBe(spent)
   expect(screen.queryByRole('option', { name: refill })).toBeNull()
   expect(score()).toBe(0)
-  show('Remielle', 6)
-  choose(fourth)
+}, 20_000)
+
+it('keeps the M6 fourth hit available during Radiant Turn', async () => {
+  const { choose, score, window } = renderSpecialVoidflares(6)
+  const m6 = score()
+  expect(m6).toBeGreaterThan(0)
+  await window(buffWindows.inactive, buffWindows.radiant)
+  choose(specialSources.fourth)
   expect(score()).toBeCloseTo(m6 / 4)
-}, 20000)
+}, 20_000)
 
 function expectField(label: string, ...values: string[]) {
   const rows = screen.getAllByText(label)
