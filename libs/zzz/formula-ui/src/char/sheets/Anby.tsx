@@ -52,7 +52,7 @@ const sheet = createBaseSheet(key, dm, {
         metadata: cond.m6ChargeConsumed,
         fields: [
           fieldForBuff(buff.m6_charge_basic_dmg_),
-          fieldForBuff(buff.m6_charge_exSpecial_dmg_),
+          fieldForBuff(buff.m6_charge_dash_dmg_),
         ],
       },
     },

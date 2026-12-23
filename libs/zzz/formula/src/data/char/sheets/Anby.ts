@@ -24,6 +24,11 @@ const { char } = own
 const { core_after3rdBasic, m1After4thBasicHit, m6ChargeConsumed } =
   allBoolConditionals(key)
 
+// Covers Basic Attack: Thunderbolt, the Special Attack and the EX Special Attack
+// (`Normal_04_Perfect`, `Branch_01` and `Branch_04`), up to 64% at Core F:
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1011.json#L1425
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/AnbiAbility/Anbi_UniqueSkill.json#L25-L85
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/AbilityConfigTemplateTb.json#L1163-L1165
 const core_after3rdBasic_dazeInc_ = ownBuff.combat.dazeInc_.add(
   core_after3rdBasic.ifOn(
     subscript(own.char.core, dm.core.basic_ex_3rdHit_daze_)
@@ -34,6 +39,9 @@ const m2_stunned_basic_dmg_ = ownBuff.combat.dmg_.addWithDmgType(
   'basic',
   cmpGE(char.mindscape, 2, isStunned.ifOn(dm.m2.dmg_))
 )
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1011.json#L1451
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/AnbiAbility/Anbi_Talent_02.json#L38-L58
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/AbilityConfigTemplateTb.json#L992-L994
 const m2_unstunned_ex_dazeInc_ = ownBuff.combat.dazeInc_.addWithDmgType(
   'exSpecial',
   cmpGE(char.mindscape, 2, isStunned.ifOff(dm.m2.daze_))
@@ -73,6 +81,16 @@ const sheet = register(
       { damageType1: 'basic' },
       'atk'
     ),
+    // Dash attack is physical:
+    // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1011.json#L565
+    dmgDazeAndAnomOverride(
+      dm,
+      'dodge',
+      'DashAttackTaserBlast',
+      0,
+      { damageType1: 'dash' },
+      'atk'
+    ),
     // Per-hit buffs
     dmgDazeAndAnomOverride(
       dm,
@@ -84,6 +102,27 @@ const sheet = register(
       undefined,
       core_after3rdBasic_dazeInc_,
       ...m2_stunned_basic_dmg_
+    ),
+    dmgDazeAndAnomOverride(
+      dm,
+      'special',
+      'SpecialAttackForkLightning',
+      0,
+      { ...baseTag, damageType1: 'special' },
+      'atk',
+      undefined,
+      core_after3rdBasic_dazeInc_
+    ),
+    dmgDazeAndAnomOverride(
+      dm,
+      'special',
+      'EXSpecialAttackLightningBolt',
+      0,
+      { ...baseTag, damageType1: 'exSpecial' },
+      'atk',
+      undefined,
+      core_after3rdBasic_dazeInc_,
+      ...m2_unstunned_ex_dazeInc_
     )
   ),
 
@@ -115,18 +154,18 @@ const sheet = register(
     undefined,
     false
   ),
-  registerBuff(
-    'm6_charge_basic_dmg_',
-    ownBuff.combat.dmg_.addWithDmgType(
-      'basic',
-      cmpGE(char.mindscape, 6, m6ChargeConsumed.ifOn(dm.m6.dmg_))
-    )
-  ),
-  registerBuff(
-    'm6_charge_exSpecial_dmg_',
-    ownBuff.combat.dmg_.addWithDmgType(
-      'exSpecial',
-      cmpGE(char.mindscape, 6, m6ChargeConsumed.ifOn(dm.m6.dmg_))
+  // Basic Attacks and the Dash Attack (`Normal` and `Rush`) consume Charge. The
+  // EX Special Attack only grants it:
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1011.json#L1475
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/AnbiAbility/Anbi_Talent_04.json#L95-L249
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/AbilityConfigTemplateTb.json#L1030-L1032
+  ...(['basic', 'dash'] as const).flatMap((type) =>
+    registerBuff(
+      `m6_charge_${type}_dmg_`,
+      ownBuff.combat.dmg_.addWithDmgType(
+        type,
+        cmpGE(char.mindscape, 6, m6ChargeConsumed.ifOn(dm.m6.dmg_))
+      )
     )
   )
 )
