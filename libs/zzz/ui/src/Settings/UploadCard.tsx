@@ -23,7 +23,14 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
 const InvisInput = styled('input')({ display: 'none' })
@@ -398,7 +405,9 @@ function ZOUploadAction({
   const { t } = useTranslation('page_settings')
   const [saving, setSaving] = useState(false)
   const pending = useRef<AbortController | null>(null)
-  useEffect(() => () => pending.current?.abort(), [importedDatabase])
+  // A layout effect, so this runs before the button for a new preview can be
+  // clicked. A passive one can run after the click and abort that upload.
+  useLayoutEffect(() => () => pending.current?.abort(), [importedDatabase])
   const replaceDB = useCallback(async () => {
     if (!importedDatabase) return
     const controller = new AbortController()

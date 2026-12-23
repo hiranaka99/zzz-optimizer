@@ -95,15 +95,18 @@ it('confirms an upload without rewriting unchanged equipment or repeating its ba
     },
   })
   const button = screen.getByText('Update Database').closest('button')!
-  await waitFor(() => expect(button.disabled).toBe(false), slowWait)
   const writes = vi.spyOn(Storage.prototype, 'setItem')
   const removals = vi.spyOn(Storage.prototype, 'removeItem')
   const reads = vi.spyOn(Storage.prototype, 'getItem')
-  fireEvent.click(button)
-  expect(writes).not.toHaveBeenCalledWith(
-    'zzz_extraDatabase_1',
-    expect.anything()
-  )
+  // Click in the same task that enables the button. React's passive effects for
+  // that render are still pending then, and must not cancel the upload.
+  let writtenByClick: string[] = []
+  await waitFor(() => {
+    expect(button.disabled).toBe(false)
+    fireEvent.click(button)
+    writtenByClick = writes.mock.calls.map(([key]) => key)
+  }, slowWait)
+  expect(writtenByClick).not.toContain('zzz_extraDatabase_1')
   await waitFor(
     () => expect(storage.get('zzz_dbMeta').name).toBe('Updated slot'),
     slowWait
