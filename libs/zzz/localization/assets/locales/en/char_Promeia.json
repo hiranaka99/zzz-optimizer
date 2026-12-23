@@ -14,5 +14,10 @@
   "mercilessJudgmentAbloomDmg": "Promeia: EX Special Attack Abloom DMG",
   "hangingJudgmentAbloomDmg": "Promeia: Chain Attack Abloom DMG",
   "glaciatingImpalementAbloomDmg": "Promeia: Ultimate Abloom DMG",
-  "promeiaM6AbloomDmg": "Promeia: Mindscape 6 Abloom DMG"
+  "promeiaM6AbloomDmg": "Promeia: Mindscape 6 Abloom DMG",
+  "hangingJudgment_abloom_anom_mv_mult_": "Chain Attack Abloom DMG Multiplier",
+  "glaciatingImpalement_abloom_anom_mv_mult_": "Ultimate Abloom DMG Multiplier",
+  "mercilessJudgment_abloom_anom_mv_mult_": "EX Special Attack Abloom DMG Multiplier",
+  "m2_mercilessJudgment_abloom_anom_mv_mult_": "EX Special Attack Abloom DMG Multiplier increase",
+  "m6_abloom_anom_mv_mult_": "Mindscape 6 Abloom DMG Multiplier"
 }

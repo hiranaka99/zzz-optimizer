@@ -78,7 +78,7 @@ const sheet = createBaseSheet(key, dm, {
   m2: [
     {
       type: 'fields',
-      fields: [fieldForBuff(buff.m2_exSpecial_dazeInc_)],
+      fields: [buffField('m2_exSpecial_dazeInc_')],
     },
     {
       type: 'conditional',
@@ -103,8 +103,8 @@ const sheet = createBaseSheet(key, dm, {
       type: 'fields',
       fields: [
         fieldForBuff(buff.m6_wind_resIgn_),
-        fieldForBuff(buff.m6_special_mv_mult_),
-        fieldForBuff(buff.m6_special_dazeInc_),
+        buffField('m6_special_mv_mult_'),
+        buffField('m6_special_dazeInc_'),
       ],
     },
   ],

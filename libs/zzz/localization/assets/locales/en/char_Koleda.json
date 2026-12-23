@@ -1,4 +1,6 @@
 {
+  "basic_dmg_": "Enhanced Basic Attack 2nd hit DMG Bonus",
+  "basic_dazeInc_": "Enhanced Basic Attack 2nd hit Daze Increase",
   "core_dazeInc_": "Enhanced Basic Attack Daze Increase",
   "exSpecial_dazeInc_": "Explosion Daze Increase",
   "exSpecial_teamwork_dazeInc_": "Explosion (Teamwork) Daze Increase",

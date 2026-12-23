@@ -27,5 +27,7 @@
     "m6Note": "Mindscape 6: \"This Wish, Shall Reshape the World\" builds up its Embermark a second time at {{pct}}%",
     "fewer": "One use fewer",
     "more": "One more use"
-  }
+  },
+  "core_assistFollowUp_gashBuildup_": "Assist Follow-Up: Unfaltering Zeal and Unwavering Devotion Gash Buildup Rate",
+  "core_assistFollowUp_dmg_": "Assist Follow-Up: Unfaltering Zeal and Unwavering Devotion DMG Bonus"
 }

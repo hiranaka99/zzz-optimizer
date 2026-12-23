@@ -16,7 +16,7 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'fields',
       fields: [
-        fieldForBuff(buff.core_basic_dazeInc_),
+        buffField('core_basic_dazeInc_'),
         fieldForBuff(buff.core_dodgeCounter_dazeInc_),
         fieldForBuff(buff.core_dash_dazeInc_),
       ],
@@ -41,7 +41,7 @@ const sheet = createBaseSheet(key, dm, {
       conditional: {
         label: ch('durationLeft'),
         metadata: cond.durationLeft,
-        fields: [fieldForBuff(buff.core_assistFollowUp_dazeInc_)],
+        fields: [buffField('core_assistFollowUp_dazeInc_')],
       },
     },
   ],

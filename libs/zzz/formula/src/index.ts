@@ -57,7 +57,7 @@ export {
   windContributorId,
 } from './data/common/vortexAttribution'
 export { squadWindsweptDuration } from './data/common/vortexTiming'
-export { loadFormulaSheets } from './data/runtime'
+export { loadedSheetEntries, loadFormulaSheets } from './data/runtime'
 export * from './data/util'
 export * from './formulaCatalogBuild'
 export * from './formulaMeta'

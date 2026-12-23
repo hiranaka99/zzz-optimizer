@@ -2,12 +2,13 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Koleda from '@genshin-optimizer/zzz/formula/meta/char/Koleda'
 import dm from '@genshin-optimizer/zzz/stats/char/Koleda'
 import { st, trans } from '../../util'
-import { createBaseSheet, fieldForBuff } from '../sheetUtil'
+import { buffFieldFor, createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Koleda'
 const [, ch] = trans('char', key)
 const cond = Koleda.conditionals
 const buff = Koleda.buffs
+const buffField = buffFieldFor(key, buff)
 
 const sheet = createBaseSheet(key, dm, {
   perSkillAbility: {
@@ -20,8 +21,8 @@ const sheet = createBaseSheet(key, dm, {
             metadata: cond.furnaceFire,
             fields: [
               fieldForBuff(buff.basic_common_dmg_),
-              fieldForBuff(buff.basic_dmg_),
-              fieldForBuff(buff.basic_dazeInc_),
+              buffField('basic_dmg_'),
+              buffField('basic_dazeInc_'),
             ],
           },
         },

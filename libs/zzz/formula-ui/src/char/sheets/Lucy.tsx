@@ -32,7 +32,7 @@ const sheet = createBaseSheet(key, dm, {
       conditional: {
         label: ch('cheerOnCond'),
         metadata: cond.cheerOn,
-        fields: [fieldForBuff(buff.core_atk)],
+        fields: [buffField('core_atk')],
       },
     },
   ],

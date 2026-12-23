@@ -5,5 +5,8 @@
   "enemyHit": "Any squad member's attack hits an enemy",
   "windswept": "Windswept",
   "kindlyHits": "<strong>EX Special Attack: Kindly Rest in Peace</strong> hits an enemy",
-  "chillHits": "<strong>EX Special Attack: Don't Catch a Chill</strong> hits an enemy"
+  "chillHits": "<strong>EX Special Attack: Don't Catch a Chill</strong> hits an enemy",
+  "m2_exSpecial_dazeInc_": "EX Special Attack: Don't Catch a Chill Daze increase",
+  "m6_special_mv_mult_": "Giant Windstorm DMG Multiplier (of its original value)",
+  "m6_special_dazeInc_": "Giant Windstorm Daze increase"
 }

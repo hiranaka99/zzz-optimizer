@@ -2,12 +2,13 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Banyue from '@genshin-optimizer/zzz/formula/meta/char/Banyue'
 import dm from '@genshin-optimizer/zzz/stats/char/Banyue'
 import { st, trans } from '../../util'
-import { createBaseSheet, fieldForBuff } from '../sheetUtil'
+import { buffFieldFor, createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Banyue'
 const [, ch] = trans('char', key)
 const cond = Banyue.conditionals
 const buff = Banyue.buffs
+const buffField = buffFieldFor(key, buff)
 const formula = Banyue.formulas
 
 const coreCondText = st('uponLaunch.2', {
@@ -48,8 +49,8 @@ const sheet = createBaseSheet(key, dm, {
         metadata: cond.tremor,
         fields: [
           fieldForBuff(buff.m1_fire_resRed_),
-          fieldForBuff(buff.m1_exSpecial_sheer_dmg_),
-          fieldForBuff(buff.m1_basic_sheer_dmg_),
+          buffField('m1_exSpecial_sheer_dmg_'),
+          buffField('m1_basic_sheer_dmg_'),
         ],
       },
     },
@@ -70,10 +71,7 @@ const sheet = createBaseSheet(key, dm, {
   m4: [
     {
       type: 'fields',
-      fields: [
-        fieldForBuff(buff.m4_exSpecial_dmg_),
-        fieldForBuff(buff.m4_basic_dmg_),
-      ],
+      fields: [buffField('m4_exSpecial_dmg_'), buffField('m4_basic_dmg_')],
     },
   ],
   m6: [

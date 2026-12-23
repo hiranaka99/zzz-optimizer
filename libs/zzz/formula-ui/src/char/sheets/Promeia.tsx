@@ -3,12 +3,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Promeia from '@genshin-optimizer/zzz/formula/meta/char/Promeia'
 import dm from '@genshin-optimizer/zzz/stats/char/Promeia'
 import { trans } from '../../util'
-import {
-  abloomDmgDocument,
-  buffFieldFor,
-  createBaseSheet,
-  fieldForBuff,
-} from '../sheetUtil'
+import { abloomDmgDocument, buffFieldFor, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'Promeia'
 const [, ch] = trans('char', key)
@@ -34,13 +29,13 @@ const abloomSetting = (
     | 'mercilessJudgmentAbloom'
     | 'hangingJudgmentAbloom'
     | 'glaciatingImpalementAbloom',
-  multiplier: Parameters<typeof fieldForBuff>[0]
+  multiplier: Parameters<typeof buffField>[0]
 ): Document => ({
   type: 'conditional',
   conditional: {
     label: ch(name),
     metadata: cond[name],
-    fields: [fieldForBuff(multiplier)],
+    fields: [buffField(multiplier)],
   },
 })
 
@@ -50,14 +45,14 @@ const sheet = createBaseSheet(key, dm, {
       ChainAttackHangingJudgment: [
         abloomSetting(
           'hangingJudgmentAbloom',
-          buffs.hangingJudgment_abloom_anom_mv_mult_
+          'hangingJudgment_abloom_anom_mv_mult_'
         ),
         abloomDmgDocument(key, formulas.hangingJudgmentAbloomDmg),
       ],
       UltimateGlaciatingImpalement: [
         abloomSetting(
           'glaciatingImpalementAbloom',
-          buffs.glaciatingImpalement_abloom_anom_mv_mult_
+          'glaciatingImpalement_abloom_anom_mv_mult_'
         ),
         abloomDmgDocument(key, formulas.glaciatingImpalementAbloomDmg),
       ],
@@ -70,7 +65,7 @@ const sheet = createBaseSheet(key, dm, {
     },
     abloomSetting(
       'mercilessJudgmentAbloom',
-      buffs.mercilessJudgment_abloom_anom_mv_mult_
+      'mercilessJudgment_abloom_anom_mv_mult_'
     ),
     abloomDmgDocument(key, formulas.mercilessJudgmentAbloomDmg),
   ],
@@ -92,11 +87,11 @@ const sheet = createBaseSheet(key, dm, {
     { type: 'fields', fields: [buffField('m2_anomProf')] },
     abloomSetting(
       'mercilessJudgmentAbloom',
-      buffs.m2_mercilessJudgment_abloom_anom_mv_mult_
+      'm2_mercilessJudgment_abloom_anom_mv_mult_'
     ),
   ],
   m6: [
-    abloomSetting('mercilessJudgmentAbloom', buffs.m6_abloom_anom_mv_mult_),
+    abloomSetting('mercilessJudgmentAbloom', 'm6_abloom_anom_mv_mult_'),
     abloomDmgDocument(key, formulas.promeiaM6AbloomDmg),
     { type: 'fields', fields: [buffField('m6_resIgn_')] },
   ],

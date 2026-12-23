@@ -2,12 +2,13 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Yanagi from '@genshin-optimizer/zzz/formula/meta/char/Yanagi'
 import dm from '@genshin-optimizer/zzz/stats/char/Yanagi'
 import { st, trans } from '../../util'
-import { createBaseSheet, fieldForBuff } from '../sheetUtil'
+import { buffFieldFor, createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Yanagi'
 const [, ch] = trans('char', key)
 const cond = Yanagi.conditionals
 const buff = Yanagi.buffs
+const buffField = buffFieldFor(key, buff)
 
 const sheet = createBaseSheet(key, dm, {
   perSkillAbility: {
@@ -107,7 +108,7 @@ const sheet = createBaseSheet(key, dm, {
   m2: [
     {
       type: 'fields',
-      fields: [fieldForBuff(buff.m2_electric_anomBuildup_)],
+      fields: [buffField('m2_electric_anomBuildup_')],
     },
     {
       type: 'conditional',

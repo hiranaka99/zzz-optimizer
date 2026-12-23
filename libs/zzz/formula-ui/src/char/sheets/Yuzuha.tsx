@@ -6,17 +6,18 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Yuzuha from '@genshin-optimizer/zzz/formula/meta/char/Yuzuha'
 import dm from '@genshin-optimizer/zzz/stats/char/Yuzuha'
 import { st, trans } from '../../util'
-import { createBaseSheet, fieldForBuff } from '../sheetUtil'
+import { buffFieldFor, createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Yuzuha'
 const [, ch] = trans('char', key)
 const cond = Yuzuha.conditionals
 const buff = Yuzuha.buffs
+const buffField = buffFieldFor(key, buff)
 const formula = Yuzuha.formulas
 
 const sugarburstAnomBuildup = {
   type: 'fields',
-  fields: [fieldForBuff(buff.basic_anomBuildup_)],
+  fields: [buffField('basic_anomBuildup_')],
 } satisfies Document
 
 // Shown where Flavor Match is explained and above both hits it changes. Each

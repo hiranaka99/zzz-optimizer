@@ -2,12 +2,18 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Burnice from '@genshin-optimizer/zzz/formula/meta/char/Burnice'
 import dm from '@genshin-optimizer/zzz/stats/char/Burnice'
 import { trans } from '../../util'
-import { abloomDmgDocument, createBaseSheet, fieldForBuff } from '../sheetUtil'
+import {
+  abloomDmgDocument,
+  buffFieldFor,
+  createBaseSheet,
+  fieldForBuff,
+} from '../sheetUtil'
 
 const key: CharacterKey = 'Burnice'
 const [, ch] = trans('char', key)
 const cond = Burnice.conditionals
 const buff = Burnice.buffs
+const buffField = buffFieldFor(key, buff)
 const formula = Burnice.formulas
 
 const sheet = createBaseSheet(key, dm, {
@@ -57,7 +63,7 @@ const sheet = createBaseSheet(key, dm, {
   ability: [
     {
       type: 'fields',
-      fields: [fieldForBuff(buff.ability_fire_anomBuildup_)],
+      fields: [buffField('ability_fire_anomBuildup_')],
     },
   ],
   potential: [

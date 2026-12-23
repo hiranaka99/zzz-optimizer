@@ -3,6 +3,9 @@
     "onslaught": "When the Vanguard unleashes an EX Special Attack",
     "directStrike": "When Seed unleashes an EX Special Attack"
   },
+  "ability_basic_dmg_": "Basic Attack: Falling Petals - Slaughter and Downfall DMG Bonus",
+  "ability_basic_electric_resIgn_": "Basic Attack: Falling Petals - Slaughter and Downfall Electric RES ignore",
+  "m1_basic_crit_dmg_": "Basic Attack: Falling Petals - Downfall CRIT DMG",
   "m2Cond": "Energy consumed by EX Special Attack: Raining Iron Petals (0–120)",
   "m2_slaughter_dmg_": "Basic Attack: Falling Petals - Slaughter DMG Bonus",
   "m6_dmg": "DMG of all 3 laser beams (3 × 165% of ATK)"

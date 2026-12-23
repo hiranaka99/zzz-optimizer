@@ -5,5 +5,10 @@
   "m4Abloom": "Additional Abloom instance",
   "basicAbloomDmg": "Phoenix: Basic Attack Abloom DMG",
   "ultAbloomDmg": "Phoenix: Ultimate Abloom DMG",
-  "m4AbloomDmg": "Phoenix: Mindscape 4 Abloom DMG"
+  "basic_abloom_anom_mv_mult_": "Basic Attack Abloom DMG Multiplier",
+  "basic_abloom_anom_crit_dmg_": "Basic Attack Abloom CRIT DMG",
+  "ult_abloom_anom_mv_mult_": "Ultimate Abloom DMG Multiplier",
+  "ult_abloom_anom_crit_dmg_": "Ultimate Abloom CRIT DMG",
+  "m4AbloomDmg": "Phoenix: Mindscape 4 Abloom DMG",
+  "m4_abloom_anom_mv_mult_": "Mindscape 4 Abloom DMG Multiplier"
 }

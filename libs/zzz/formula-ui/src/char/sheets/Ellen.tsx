@@ -2,20 +2,21 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Ellen from '@genshin-optimizer/zzz/formula/meta/char/Ellen'
 import dm from '@genshin-optimizer/zzz/stats/char/Ellen'
 import { st, trans } from '../../util'
-import { createBaseSheet, fieldForBuff } from '../sheetUtil'
+import { buffFieldFor, createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Ellen'
 const [, ch] = trans('char', key)
 const cond = Ellen.conditionals
 const buff = Ellen.buffs
+const buffField = buffFieldFor(key, buff)
 
 const sheet = createBaseSheet(key, dm, {
   core: [
     {
       type: 'fields',
       fields: [
-        fieldForBuff(buff.core_basic_crit_dmg_),
-        fieldForBuff(buff.core_dash_crit_dmg_),
+        buffField('core_basic_crit_dmg_'),
+        buffField('core_dash_crit_dmg_'),
         fieldForBuff(buff.core_chain_crit_dmg_),
         fieldForBuff(buff.core_ult_crit_dmg_),
       ],
@@ -82,7 +83,7 @@ const sheet = createBaseSheet(key, dm, {
       conditional: {
         label: ch('m6Cond2'),
         metadata: cond.feast_begins,
-        fields: [fieldForBuff(buff.m6_dash_dmg_)],
+        fields: [buffField('m6_dash_dmg_')],
       },
     },
   ],

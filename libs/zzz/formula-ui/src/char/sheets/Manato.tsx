@@ -2,12 +2,13 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Manato from '@genshin-optimizer/zzz/formula/meta/char/Manato'
 import dm from '@genshin-optimizer/zzz/stats/char/Manato'
 import { st, trans } from '../../util'
-import { createBaseSheet, fieldForBuff } from '../sheetUtil'
+import { buffFieldFor, createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Manato'
 const [, ch] = trans('char', key)
 const cond = Manato.conditionals
 const buff = Manato.buffs
+const buffField = buffFieldFor(key, buff)
 const formula = Manato.formulas
 
 const sheet = createBaseSheet(key, dm, {
@@ -28,8 +29,8 @@ const sheet = createBaseSheet(key, dm, {
         label: ch('coreCond.consumingHp'),
         metadata: cond.consumingHp_consecutiveStrikes,
         fields: [
-          fieldForBuff(buff.core_basic_crit_dmg_),
-          fieldForBuff(buff.core_assistFollowUp_crit_dmg_),
+          buffField('core_basic_crit_dmg_'),
+          buffField('core_assistFollowUp_crit_dmg_'),
         ],
       },
     },

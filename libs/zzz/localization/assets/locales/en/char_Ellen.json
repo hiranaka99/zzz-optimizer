@@ -1,6 +1,9 @@
 {
+  "core_basic_crit_dmg_": "Basic Attack: Flash Freeze Trimming and, from Potential Lv. 1, Glacial Blade Wave and Icy Blade CRIT DMG",
+  "core_dash_crit_dmg_": "Dash Attack: Arctic Ambush (Charged Scissors) CRIT DMG",
   "m1Cond": "For each Flash Freeze Charge consumed",
   "m2Cond": "For each point of Flash Freeze Charge",
   "m6Cond": "When Ellen uses an EX Special Attack, Chain Attack, or gains Quick Charge",
-  "m6Cond2": "All The Feast Begins stacks consumed"
+  "m6Cond2": "All The Feast Begins stacks consumed",
+  "m6_dash_dmg_": "Dash Attack: Arctic Ambush (Charged Scissors) DMG Bonus"
 }

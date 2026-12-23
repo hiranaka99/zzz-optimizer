@@ -3,12 +3,13 @@ import * as Kafka from '@genshin-optimizer/zzz/formula/meta/char/Kafka'
 import dm from '@genshin-optimizer/zzz/stats/char/Kafka'
 import { trans } from '../../util'
 import { enemyDisorderDocuments } from '../anomalyDocuments'
-import { createBaseSheet, fieldForBuff } from '../sheetUtil'
+import { buffFieldFor, createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Kafka'
 const [, ch] = trans('char', key)
 const cond = Kafka.conditionals
 const buff = Kafka.buffs
+const buffField = buffFieldFor(key, buff)
 const formula = Kafka.formulas
 
 /** A Lightning Surge formula, titled from char_Kafka */
@@ -36,7 +37,7 @@ const sheet = createBaseSheet(key, dm, {
           conditional: {
             label: ch('no_electric_anomaly'),
             metadata: cond.no_electric_anomaly,
-            fields: [fieldForBuff(buff.aria_anomBuildup_)],
+            fields: [buffField('aria_anomBuildup_')],
           },
         },
       ],
@@ -68,7 +69,7 @@ const sheet = createBaseSheet(key, dm, {
       type: 'fields',
       fields: [
         fieldForBuff(buff.m1_disorder_buff_),
-        fieldForBuff(buff.m1_lightningSurge_resIgn_),
+        buffField('m1_lightningSurge_resIgn_'),
       ],
     },
   ],
@@ -89,14 +90,14 @@ const sheet = createBaseSheet(key, dm, {
   m6: [
     {
       type: 'fields',
-      fields: [fieldForBuff(buff.m6_recitative_defIgn_)],
+      fields: [buffField('m6_recitative_defIgn_')],
     },
     {
       type: 'conditional',
       conditional: {
         label: ch('m6_after_ult', { uses: dm.m6.discountedUses }),
         metadata: cond.m6_after_ult,
-        fields: [fieldForBuff(buff.m6_recitative_anomBuildup_)],
+        fields: [buffField('m6_recitative_anomBuildup_')],
       },
     },
   ],
