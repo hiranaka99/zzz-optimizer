@@ -1,4 +1,4 @@
-import type { NumNode } from '@genshin-optimizer/pando/engine'
+import type { NumNode, StrNode } from '@genshin-optimizer/pando/engine'
 import {
   cmpEq,
   cmpGT,
@@ -24,24 +24,29 @@ const defLevelFactor = [
 ]
 
 /**
+ * DEF Multiplier against the `def` that a hit doesn't get past
+ *
+ * levelFactor / (max(def, 0) + levelFactor)
+ */
+export function defMultAgainst(def: NumNode) {
+  return sumfrac(own.dmg.level_factor, max(def, 0))
+}
+
+/**
  * DEF Multiplier
  *
  * levelFactor / (max(def * (1 - defRed_ - defIgn_) * (1 - pen_) - pen, 0) + levelFactor)
  * @param defIgn_ DEF ignore of the hit. Hits that have their own DEF ignore stat add it to the general one
  */
 export function defMult(defIgn_: NumNode = own.final.defIgn_) {
-  return sumfrac(
-    own.dmg.level_factor,
-    max(
-      sum(
-        prod(
-          enemy.common.def,
-          sum(percent(1), prod(-1, enemy.common.defRed_), prod(-1, defIgn_)),
-          sum(percent(1), prod(-1, own.final.pen_))
-        ),
-        prod(-1, own.final.pen)
+  return defMultAgainst(
+    sum(
+      prod(
+        enemy.common.def,
+        sum(percent(1), prod(-1, enemy.common.defRed_), prod(-1, defIgn_)),
+        sum(percent(1), prod(-1, own.final.pen_))
       ),
-      0
+      prod(-1, own.final.pen)
     )
   )
 }
@@ -50,17 +55,34 @@ export function defMult(defIgn_: NumNode = own.final.defIgn_) {
  * RES Multiplier
  *
  * 1 - res_ + resRed_ + every RES ignore of the hit
- * @param directIgn_ RES ignores that only direct hits take. They join the same
- * sum as the general one, so that the damage tooltip lists them side by side.
+ * @param resIgn_ The RES ignores of the hit. They join the same sum, so that
+ * the damage tooltip lists them side by side.
  */
-function resMult(...directIgn_: NumNode[]) {
+export function resMult(...resIgn_: NumNode[]) {
   return sum(
     percent(1),
     prod(-1, enemy.common.res_),
     enemy.common.resRed_,
-    own.final.resIgn_,
-    ...directIgn_
+    ...resIgn_
   )
+}
+
+/**
+ * CRIT Multiplier of standard and sheer dmg
+ * @param critMode How to count CRITs, one of `critMode`'s values
+ * @param crit_ CRIT Rate, from 0 to 1
+ */
+export function critMult(
+  critMode: StrNode,
+  crit_: NumNode,
+  crit_dmg_: NumNode
+) {
+  return lookup(critMode, {
+    crit: sum(percent(1), crit_dmg_),
+    nonCrit: percent(1),
+    avg: sum(percent(1), prod(crit_, crit_dmg_)),
+    doubleCrit: sum(percent(1), crit_dmg_), // fallback, should not be possible to pick this option
+  })
 }
 
 /**
@@ -190,9 +212,11 @@ const data: TagMapNodeEntries = [
     )
   ),
   // RES Multiplier of anomaly dmg
-  ownBuff.dmg.res_mult_.add(resMult()),
+  ownBuff.dmg.res_mult_.add(resMult(own.final.resIgn_)),
   // RES Multiplier of standard, sheer and sharp dmg
-  ownBuff.dmg.direct_res_mult_.add(resMult(own.final.direct_resIgn_)),
+  ownBuff.dmg.direct_res_mult_.add(
+    resMult(own.final.resIgn_, own.final.direct_resIgn_)
+  ),
   // DMG Taken Multiplier
   ownBuff.dmg.dmg_taken_mult_.add(
     sum(percent(1), enemy.common.dmgInc_, prod(-1, enemy.common.dmgRed_))
@@ -212,12 +236,11 @@ const data: TagMapNodeEntries = [
 
   // Standard dmg Crit Multiplier
   ownBuff.dmg.crit_mult_.add(
-    lookup(cmpGT(own.common.guaranteedCrit, 0, 'crit', own.common.critMode), {
-      crit: sum(percent(1), own.final.crit_dmg_),
-      nonCrit: percent(1),
-      avg: sum(percent(1), prod(own.common.cappedCrit_, own.final.crit_dmg_)),
-      doubleCrit: sum(percent(1), own.final.crit_dmg_), // fallback, should not be possible to pick this option
-    })
+    critMult(
+      cmpGT(own.common.guaranteedCrit, 0, 'crit', own.common.critMode),
+      own.common.cappedCrit_,
+      own.final.crit_dmg_
+    )
   ),
 
   // Sharp dmg Laceration Multiplier

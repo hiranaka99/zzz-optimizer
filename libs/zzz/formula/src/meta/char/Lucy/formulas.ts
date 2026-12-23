@@ -79,13 +79,13 @@ export const formulas = {
     sheet: 'Lucy',
     name: 'm6_dmg',
     tag: {
-      et: 'own',
+      et: 'display',
       qt: 'formula',
       q: 'standardDmg',
       sheet: 'Lucy',
+      name: 'm6_dmg',
       attribute: 'fire',
       damageType1: 'elemental',
-      name: 'm6_dmg',
     },
   },
 } as const

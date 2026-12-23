@@ -920,16 +920,6 @@ export const formulaCatalog = expandCatalog({
             et: 'own',
             qt: 'formula',
             q: 'standardDmg',
-            damageType1: 'elemental',
-          },
-        },
-      },
-      {
-        dims: {
-          standardDmg: {
-            et: 'own',
-            qt: 'formula',
-            q: 'standardDmg',
             attribute: 'physical',
             damageType1: 'exSpecial',
           },
@@ -1131,6 +1121,46 @@ export const formulaCatalog = expandCatalog({
       [0, 71, 'assist'],
       {
         dims: { sheerForce: { et: 'display', qt: 'combat', q: 'sheerForce' } },
+      },
+      {
+        dims: {
+          standardDmg: {
+            et: 'display',
+            qt: 'formula',
+            q: 'standardDmg',
+            skillType1: 'basicSkill',
+            attribute: 'physical',
+            damageType1: 'basic',
+          },
+          dazeBuildup: {
+            et: 'own',
+            qt: 'formula',
+            q: 'dazeBuildup',
+            skillType1: 'basicSkill',
+            attribute: 'physical',
+            damageType1: 'basic',
+          },
+          anomBuildup: {
+            et: 'own',
+            qt: 'formula',
+            q: 'anomBuildup',
+            skillType1: 'basicSkill',
+            attribute: 'physical',
+            damageType1: 'basic',
+          },
+        },
+        skill: 'basic',
+      },
+      {
+        dims: {
+          standardDmg: {
+            et: 'display',
+            qt: 'formula',
+            q: 'standardDmg',
+            attribute: 'fire',
+            damageType1: 'elemental',
+          },
+        },
       },
       [1, 43, 'special'],
       {
@@ -1601,6 +1631,16 @@ export const formulaCatalog = expandCatalog({
       [0, 89, 'assist'],
       [0, 90, 'assist'],
       [0, 91, 'assist'],
+      {
+        dims: {
+          standardDmg: {
+            et: 'own',
+            qt: 'formula',
+            q: 'standardDmg',
+            damageType1: 'elemental',
+          },
+        },
+      },
       [0, 50, 'assist'],
       {
         dims: {

@@ -94,6 +94,18 @@ function open(database: ZzzDatabase, key: CharacterKey) {
   )
 }
 
+/** Opens the target picker and returns its search field */
+async function openPicker() {
+  fireEvent.click(
+    await screen.findByRole(
+      'button',
+      { name: /Select an optimization target/ },
+      { timeout: 10000 }
+    )
+  )
+  return screen.findByRole('combobox', { expanded: true }, { timeout: 10000 })
+}
+
 // Lv1, Core 0, no gear. stats/Data/Characters/{Billy,Piper,Sunna}.json:5–8,
 // formula/src/util.ts:93 and HakushinData c89ce79 character/1491.json:1569,1679,1703.
 it.each([
@@ -127,18 +139,7 @@ it.each([
     )
 
     const view = open(database, key)
-    fireEvent.click(
-      await screen.findByRole(
-        'button',
-        { name: /Select an optimization target/ },
-        { timeout: 10000 }
-      )
-    )
-    const search = await screen.findByRole(
-      'combobox',
-      { expanded: true },
-      { timeout: 10000 }
-    )
+    const search = await openPicker()
     fireEvent.change(search, { target: { value: 'gaze' } })
     fireEvent.click(screen.getByRole('option', { name: /Cat’s Gaze/ }))
     function check() {
@@ -276,14 +277,7 @@ it.each([
     for (const setting of settings) set(setting, 1)
 
     const view = open(database, key)
-    fireEvent.click(
-      await screen.findByRole(
-        'button',
-        { name: /Select an optimization target/ },
-        { timeout: 10000 }
-      )
-    )
-    await screen.findByRole('combobox', { expanded: true }, { timeout: 10000 })
+    await openPicker()
     const options = screen
       .getAllByRole('option')
       .map((option) => option.firstElementChild?.textContent ?? '')
@@ -346,14 +340,7 @@ it('picks Nangong Yu’s Polarity Disorder and keeps it after a reload', async (
   teams.setFrame0(key, { critMode: 'nonCrit' })
 
   const view = open(database, key)
-  fireEvent.click(
-    await screen.findByRole(
-      'button',
-      { name: /Select an optimization target/ },
-      { timeout: 10000 }
-    )
-  )
-  await screen.findByRole('combobox', { expanded: true }, { timeout: 10000 })
+  await openPicker()
   fireEvent.click(screen.getByRole('option', { name: /Polarity Disorder/ }))
 
   const score = () => Number(screen.getByRole('status').textContent)
@@ -385,18 +372,7 @@ it('finds and picks Evelyn’s Mindscape 6 follow-up by its title', async () => 
   teams.getOrCreate(key)
 
   open(database, key)
-  fireEvent.click(
-    await screen.findByRole(
-      'button',
-      { name: /Select an optimization target/ },
-      { timeout: 10000 }
-    )
-  )
-  const search = await screen.findByRole(
-    'combobox',
-    { expanded: true },
-    { timeout: 10000 }
-  )
+  const search = await openPicker()
   fireEvent.change(search, { target: { value: 'garrote follow-up' } })
   fireEvent.click(
     screen.getByRole('option', { name: evelynLabels.m6_follow_up_dmg })

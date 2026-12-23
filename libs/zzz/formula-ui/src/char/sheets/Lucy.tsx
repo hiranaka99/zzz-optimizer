@@ -2,12 +2,13 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Lucy from '@genshin-optimizer/zzz/formula/meta/char/Lucy'
 import dm from '@genshin-optimizer/zzz/stats/char/Lucy'
 import { st, trans } from '../../util'
-import { createBaseSheet, fieldForBuff } from '../sheetUtil'
+import { buffFieldFor, createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Lucy'
 const [, ch] = trans('char', key)
 const cond = Lucy.conditionals
 const buff = Lucy.buffs
+const buffField = buffFieldFor(key, buff)
 const formula = Lucy.formulas
 
 const sheet = createBaseSheet(key, dm, {
@@ -38,10 +39,7 @@ const sheet = createBaseSheet(key, dm, {
   ability: [
     {
       type: 'fields',
-      fields: [
-        fieldForBuff(buff.ability_crit_),
-        fieldForBuff(buff.ability_crit_dmg_),
-      ],
+      fields: [buffField('ability_crit_'), buffField('ability_crit_dmg_')],
     },
   ],
   m4: [

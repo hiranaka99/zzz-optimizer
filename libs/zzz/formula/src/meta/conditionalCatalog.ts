@@ -24,7 +24,7 @@ export const conditionalRules = [
   { type: 'list', list: ['active', 'lingering'] },
   { type: 'list', list: ['3', '2', '1', '0'] },
   { type: 'num', int_only: false, min: 0 },
-  { type: 'num', int_only: true, min: 0, max: 60 },
+  { type: 'num', int_only: true, min: 0, max: 120 },
   { type: 'num', int_only: true, min: 0, max: 12 },
   { type: 'list', list: ['torchOfEternalDay', 'reshapeTheWorld'] },
   {
