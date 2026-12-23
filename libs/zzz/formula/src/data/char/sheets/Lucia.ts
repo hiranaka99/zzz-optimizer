@@ -187,11 +187,29 @@ const sheet = register(
       harmony_crit_,
       harmony_crit_dmg_
     ),
+    // The whole Ultimate is a Harmony, but only its final hit gains Max HP DMG
+    // (`ExSummonLastHit`). Mindscapes 2 and 6 cover every `ExSummonHit` (#555):
+    // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1451.json#L1119
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Lucia_ExSummon_Buff.json#L112-L155
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Lucia_Talent_02.json#L43-L69
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Lucia_Talent_04.json#L39-L90
     dmgDazeAndAnomOverride(
       dm,
       'chain',
       'UltimateChargeGreatArmor',
       0,
+      { ...baseTag, damageType1: 'ult' },
+      'atk',
+      undefined,
+      m2_harmony_dmg_,
+      harmony_crit_,
+      harmony_crit_dmg_
+    ),
+    dmgDazeAndAnomOverride(
+      dm,
+      'chain',
+      'UltimateChargeGreatArmor',
+      1,
       { ...baseTag, damageType1: 'ult' },
       'atk',
       undefined,
