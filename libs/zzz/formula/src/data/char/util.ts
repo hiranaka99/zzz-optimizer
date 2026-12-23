@@ -1043,11 +1043,15 @@ export function entriesForChar(data_gen: CharacterDatum): TagMapNodeEntries {
             'frost' as const,
           ].flatMap(vortex)
         : vortex(anomaly)),
-    ...customAnomalyBuildup(
-      'anomalyBuildupInst',
-      { attribute: data_gen.attribute },
-      percent(1)
-    ),
+    // Anomaly Buildup. Lumiflux DMG doesn't accumulate any (3.4):
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/TextMap/TextMap_ENTemplateTb.json#L123010
+    ...(data_gen.attribute !== 'lumiflux'
+      ? customAnomalyBuildup(
+          'anomalyBuildupInst',
+          { attribute: data_gen.attribute },
+          percent(1)
+        )
+      : []),
     ...customDaze('dazeInst', { attribute: data_gen.attribute }, percent(1)),
     // Formula listings for stats
     ownBuff.listing.formulas.add(listingItem(own.final.hp)),

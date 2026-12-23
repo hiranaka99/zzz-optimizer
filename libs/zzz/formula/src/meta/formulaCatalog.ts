@@ -1226,16 +1226,6 @@ export const formulaCatalog = expandCatalog({
       },
       {
         dims: {
-          anomBuildup: {
-            et: 'own',
-            qt: 'formula',
-            q: 'anomBuildup',
-            attribute: 'lumiflux',
-          },
-        },
-      },
-      {
-        dims: {
           dazeBuildup: {
             et: 'own',
             qt: 'formula',
