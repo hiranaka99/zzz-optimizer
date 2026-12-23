@@ -389,6 +389,37 @@ describe('TeamDataManager', () => {
     }
   )
 
+  // Billy's M4 was once a CRIT Rate in %, from 0 to 32 (#473). 1 to 4 would
+  // also be valid tiers of the current setting.
+  it.each([1, 4, 5, 32])(
+    'drops the old Mindscape 4 distance %i from a team with Billy',
+    (distance) => {
+      const storage = createTestSandboxStorage()
+      const setting = (condKey: string, condValue: number) => ({
+        sheet: 'Billy',
+        condKey,
+        src: 'Billy',
+        dst: null,
+        condValue,
+      })
+      storage.set('zzz_team_Billy', {
+        teammates: [{ characterKey: 'Billy' }],
+        frames: [
+          {
+            conditionals: [
+              setting('distance', distance),
+              setting('m6_stacks', 5),
+            ],
+          },
+        ],
+      })
+      const { teams } = new ZzzDatabase(1, storage, validation)
+      expect(teams.get('Billy')?.frames[0].conditionals).toEqual([
+        setting('m6_stacks', 5),
+      ])
+    }
+  )
+
   // Dialyn's previous squad member was once picked by hand (#538)
   describe("teams with Dialyn's removed previous-member settings", () => {
     const key = 'Dialyn'

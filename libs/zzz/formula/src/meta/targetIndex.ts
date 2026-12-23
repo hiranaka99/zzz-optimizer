@@ -209,7 +209,7 @@ export const targetIndex = expandTargetIndex({
       O_physical: 4,
       P: 5,
       Q: 6,
-      AFullFirepower_0: [7, 7, 8, 8, 8, 7],
+      AFullFirepower_0: [7, 7, 7, 7, 7, 7],
       BStarlightSanction_0: [9, 9],
       CFairFight_0: [10],
       DStandStill_0: [11, 11, 11],
