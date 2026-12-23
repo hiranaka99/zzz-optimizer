@@ -28,10 +28,6 @@ export const incompleteCharSheets: Partial<
     note: 'Set Fandom Power, Ether Veil and Moment of Delusion manually. Timers and resource recovery are not simulated. Perfect Pitch Abloom uses one Anomaly source at Aria’s level. Its damage is unavailable if the levels differ.',
     issues: [52],
   },
-  AstraYao: {
-    note: "The Mindscape 4 extra DMG on Attack agents' Quick Assists is unverified.",
-    issues: [],
-  },
   Norma: {
     note: 'En-Nah Turret attacks keep their generated damage types: whether they count as Special or EX Special Attack DMG is unconfirmed. The Mindscape 6 missiles deal DMG only, since no source confirms they inflict Daze.',
     issues: [254, 257],
