@@ -8,6 +8,11 @@ export const conditionals = {
     min: 0,
     max: 3,
   },
+  graceful_andante: {
+    sheet: 'AstraYao',
+    name: 'graceful_andante',
+    type: 'bool',
+  },
   idyllic_cadenza: { sheet: 'AstraYao', name: 'idyllic_cadenza', type: 'bool' },
   precise_assist_triggered: {
     sheet: 'AstraYao',

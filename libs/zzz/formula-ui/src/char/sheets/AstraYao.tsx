@@ -40,8 +40,12 @@ const sheet = createBaseSheet(key, dm, {
   },
   core: [
     {
-      type: 'fields',
-      fields: [fieldForBuff(buff.core_atk)],
+      type: 'conditional',
+      conditional: {
+        label: ch('coreCond'),
+        metadata: cond.graceful_andante,
+        fields: [fieldForBuff(buff.core_atk)],
+      },
     },
   ],
   m1: [
