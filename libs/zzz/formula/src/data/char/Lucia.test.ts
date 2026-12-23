@@ -225,10 +225,12 @@ describe("Lucia's Mindscapes in an Ether Veil", () => {
     wellspring: boolean
     /** CRIT DMG without Mindscape 6 */
     critDmg?: number
+    /** DMG Bonus from the squad, without Mindscape 2 */
+    squadDmg?: number
   }
   function check(
     actual: ReturnType<typeof effects>,
-    { m6, m2, wellspring, critDmg = 0.5 }: Expected
+    { m6, m2, wellspring, critDmg = 0.5, squadDmg = 0 }: Expected
   ) {
     expect(actual.initialHp).toBeCloseTo(20000, 6)
     // 2% of the initial Max HP, not of the 21,000 in Wellspring
@@ -238,7 +240,11 @@ describe("Lucia's Mindscapes in an Ether Veil", () => {
       m6 ? 1.3 + critDmg : 1 + 0.05 * critDmg,
       6
     )
-    expect(actual.harmonyDmg).toBeCloseTo(m2 ? 1.15 : 1, 6)
+    // Mindscape 2's 15% adds to the squad's DMG Bonus
+    expect(actual.harmonyDmg).toBeCloseTo(
+      m2 ? (1 + squadDmg + 0.15) / (1 + squadDmg) : 1,
+      6
+    )
     expect(actual.sheerDmg).toBeCloseTo(m2 ? 0.15 : 0, 8)
     for (const ratio of actual.squadHp)
       expect(ratio).toBeCloseTo(wellspring ? 1.05 : 1, 8)
@@ -252,12 +258,16 @@ describe("Lucia's Mindscapes in an Ether Veil", () => {
   // Lucia's Additional Ability gives 30% in Darkbreaker with a Rupture or Stun
   // Agent: Yidhari or Nangong Yu (character/1451.json:1826)
   const ability = 0.3
+  // Zhao's Additional Ability gives the squad 10% DMG in any Ether Veil at up to
+  // 15,000 initial Max HP (HakushinData c89ce79, character/1341.json:1542)
+  const zhao = 0.1
 
   describe.each<{
     name: string
     setup: VeilSetup
     wellspring: boolean
     critDmg?: number
+    squadDmg?: number
   }>([
     {
       name: 'her other-Ether-Veil toggle',
@@ -293,7 +303,12 @@ describe("Lucia's Mindscapes in an Ether Veil", () => {
       wellspring: true,
       critDmg: 0.5 + ability,
     },
-    { name: "Zhao's Wellspring", setup: { veils: ['Zhao'] }, wellspring: true },
+    {
+      name: "Zhao's Wellspring",
+      setup: { veils: ['Zhao'] },
+      wellspring: true,
+      squadDmg: zhao,
+    },
     {
       name: 'both of her toggles',
       setup: { own: { ...own, ...other } },
@@ -310,6 +325,7 @@ describe("Lucia's Mindscapes in an Ether Veil", () => {
       setup: { own: { ...own, ...other }, veils: ['Yidhari', 'Zhao'] },
       wellspring: true,
       critDmg: 0.5 + ability,
+      squadDmg: zhao,
     },
     {
       name: "a teammate's Wellspring and another Ether Veil",
@@ -317,13 +333,14 @@ describe("Lucia's Mindscapes in an Ether Veil", () => {
       wellspring: true,
       critDmg: 0.5 + ability + cissia,
     },
-  ])('with $name', ({ setup, wellspring, critDmg }) => {
+  ])('with $name', ({ setup, wellspring, critDmg, squadDmg }) => {
     it('gives Mindscape 6 once, and Mindscape 2 only in Wellspring', () => {
       check(effects(setup, 6), {
         m6: true,
         m2: wellspring,
         wellspring,
         critDmg,
+        squadDmg,
       })
     })
 
@@ -333,6 +350,7 @@ describe("Lucia's Mindscapes in an Ether Veil", () => {
         m2: wellspring,
         wellspring,
         critDmg,
+        squadDmg,
       })
     })
 

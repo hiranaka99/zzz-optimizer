@@ -507,6 +507,85 @@ it('keeps Lucia’s M6 ATK from another Ether Veil or a squad member’s Wellspr
   check(baseline)
 })
 
+// HakushinData c89ce79, character/1341.json:1542: 10% squad DMG at up to 15,000
+// initial Max HP, once in any Ether Veil.
+it('keeps Zhao’s squad DMG from her saved setting or a squad member’s Wellspring', async () => {
+  await loadTeamSheets(['Anby', 'Zhao', 'Lucia'], [])
+  i18n.addResourceBundle('en', 'char_Zhao', zhaoLabels)
+  i18n.addResourceBundle('en', 'char_Zhao_gen', zhao)
+  i18n.addResourceBundle('en', 'char_Lucia', luciaLabels)
+  i18n.addResourceBundle('en', 'char_Lucia_gen', lucia)
+  i18n.addResourceBundle('en', 'sheet', sheetLabels)
+  const storage = new SandboxStorage()
+  const { database } = setup('Anby', storage)
+  for (const key of ['Zhao', 'Lucia'] as const) {
+    database.chars.getOrCreate(key)
+    database.chars.set(key, { level: 1, promotion: 0, core: 0 })
+  }
+  // A team saved before Wellspring turned the bonus on, with only `inEtherVeil`
+  storage.set('zzz_team_Anby', {
+    teammates: ['Anby', 'Zhao', 'Lucia'].map((characterKey) => ({
+      characterKey,
+    })),
+    frames: [
+      {
+        ref: {
+          sheet: 'Anby',
+          name: 'BasicAttackTurboVolt_0',
+          dim: 'standardDmg',
+        },
+        conditionals: [
+          {
+            sheet: 'Zhao',
+            condKey: 'inEtherVeil',
+            src: 'Zhao',
+            dst: null,
+            condValue: 1,
+          },
+        ],
+      },
+    ],
+  })
+  const open = () => openSheet(storage, 'Zhao', 'Anby', undefined, 'Lucia')
+  let state = open()
+  const reload = () => {
+    state.view.unmount()
+    state = open()
+  }
+  const manual = () =>
+    fireEvent.click(
+      state.view.getByRole('button', {
+        name: 'Zhao is inside an Ether Veil without its own setting',
+      })
+    )
+  // The other one is Zhao's own, on the card before Lucia's
+  const luciaWellspring = () =>
+    fireEvent.click(
+      state.view
+        .getAllByRole('button', { name: 'Ether Veil: Wellspring is active' })
+        .at(-1)!
+    )
+  const granted = state.score()!
+  expect(granted).toBeGreaterThan(0)
+  const check = (on: boolean) => {
+    expect(state.score()).toBeCloseTo(on ? granted : granted / 1.1, 6)
+    expect(state.view.queryAllByText('10%')).toHaveLength(on ? 1 : 0)
+  }
+  check(true)
+  manual()
+  check(false)
+  luciaWellspring()
+  check(true)
+  reload()
+  check(true)
+  manual()
+  check(true)
+  luciaWellspring()
+  check(true)
+  reload()
+  check(true)
+})
+
 // HakushinData c89ce79 character/1491.json:1679. Anby.json:8, level 1 ATK.
 it('shows Sunna’s M2 ATK from another Veil or Aria and ignores locked saved settings', async () => {
   const { storage, database } = await veilSquad()

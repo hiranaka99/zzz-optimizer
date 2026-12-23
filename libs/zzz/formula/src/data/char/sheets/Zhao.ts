@@ -22,6 +22,7 @@ import {
   team,
   teamBuff,
 } from '../../util'
+import { squadEtherVeilOn } from '../squadEtherVeil'
 import {
   dmgDazeAndAnomOverride,
   entriesForChar,
@@ -38,6 +39,15 @@ const { char } = own
 const { etherVeilWellspring, inEtherVeil, offField, recoversHp } =
   allBoolConditionals(key)
 const { chargeTime } = allNumConditionals(key, true, 0, 5)
+
+// The Additional Ability needs Zhao in a zone with the generic tag `ThemeSpace`,
+// see `squadEtherVeilOn`. `inEtherVeil` stands for any Ether Veil without a
+// toggle of its own. The squad's DMG modifier is `Unique`, so a second Ether
+// Veil adds nothing.
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1341.json#L1542
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/_unsorted/XiaoZhao_MathSkill.json#L27-L40
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/_unsorted/XiaoZhao_MathSkill.json#L102-L128
+const inAnyEtherVeil = max(squadEtherVeilOn(key), inEtherVeil.ifOn(1))
 
 const abilityCheck = (a: NumNode | number, b?: NumNode | number) =>
   cmpGE(
@@ -209,7 +219,9 @@ const sheet = register(
   registerBuff(
     'ability_common_dmg_',
     teamBuff.combat.common_dmg_.add(
-      inEtherVeil.ifOn(
+      cmpGE(
+        inAnyEtherVeil,
+        1,
         abilityCheck(
           min(
             percent(dm.ability.maxDmg_),
