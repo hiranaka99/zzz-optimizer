@@ -51,6 +51,14 @@ const dm = {
     ...team.ability,
     electric_dmg_: data_gen.abilityParams[1],
   },
+  potential: {
+    pen_: data_gen.potentialParams[0],
+    penStep: data_gen.potentialParams[1],
+    atk: data_gen.potentialParams[2],
+    def: data_gen.potentialParams[3],
+    max_atk: data_gen.potentialParams[4],
+    max_def: data_gen.potentialParams[5],
+  },
   m1: {
     duration: data_gen.mindscapeParams[0][0],
     core_buff_: data_gen.mindscapeParams[0][1],

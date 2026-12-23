@@ -476,12 +476,12 @@ it.each([0, 2, 4])(
   }
 )
 
-// 3.4 HakushinData c89ce79, character/1191.json: the Core Passive gives every
-// Icy Blade hit +100% CRIT DMG on top of the base 50%.
+// 3.4 HakushinData c89ce79, character/1191.json:2308: from Potential Lv. 1, the
+// Core Passive gives every Icy Blade hit +100% CRIT DMG on top of the base 50%.
 it.each([0, 1, 2])('gives Icy Blade row %i the Core CRIT DMG', (index) => {
   const key = 'Ellen'
   const hit = (critMode: 'crit' | 'nonCrit') =>
-    squad([{ key }], [], critMode).formula(
+    squad([{ key, potential: 1 }], [], critMode).formula(
       key,
       `BasicAttackIcyBlade_${index}:standardDmg` as 'BasicAttackIcyBlade_0:standardDmg'
     )

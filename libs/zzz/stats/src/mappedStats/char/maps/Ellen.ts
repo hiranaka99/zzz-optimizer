@@ -79,7 +79,7 @@ const dm = {
     feast_begins_gain: data_gen.mindscapeParams[5][2],
     max_stacks: data_gen.mindscapeParams[5][3],
     stack_threshold: data_gen.mindscapeParams[5][4],
-    mv_mult_: data_gen.mindscapeParams[5][5],
+    dmg_: data_gen.mindscapeParams[5][5],
   },
 } as const
 

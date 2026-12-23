@@ -1,5 +1,6 @@
 import {
   cmpGE,
+  max,
   min,
   prod,
   subscript,
@@ -143,6 +144,41 @@ const sheet = register(
         ),
         3,
         shocked_enemy.ifOn(percent(dm.ability.electric_dmg_))
+      )
+    )
+  ),
+  // Potential Awakening: Perfect Service, 0 below Potential Lv. 2:
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1211.json#L1654-L1714
+  // Her own PEN Ratio is always raised:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Rina_Upgrade_02.json#L123-L149
+  registerBuff(
+    'potential_pen_',
+    ownBuff.combat.pen_.add(
+      percent(subscript(char.potential, dm.potential.pen_))
+    )
+  ),
+  // The conversion reads her in-combat PEN Ratio (`PenRatio_Battle`) without
+  // rounding it down:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/RinaAbility/Rina_UniqueSkill.json#L100-L115
+  // Unlike the PEN Ratio of the Core Passive, which the game removes from Rina
+  // again, it covers the whole squad with her:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/RinaAbility/Rina_UniqueSkill.json#L178-L225
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/RinaAbility/Rina_UniqueSkill.json#L503-L510
+  ...(['atk', 'def'] as const).flatMap((stat) =>
+    registerBuff(
+      `potential_${stat}`,
+      teamBuff.combat[stat].add(
+        minions_onField.ifOn(
+          min(
+            subscript(char.potential, dm.potential[`max_${stat}`]),
+            prod(
+              max(0, own.final.pen_),
+              // The step is the same at every level with Perfect Service
+              1 / dm.potential.penStep[2],
+              subscript(char.potential, dm.potential[stat])
+            )
+          )
+        )
       )
     )
   ),
