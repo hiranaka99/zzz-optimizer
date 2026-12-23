@@ -87,4 +87,15 @@ export const formulas = {
       name: 'dazeInst',
     },
   },
+  ultimate_heal: {
+    sheet: 'Sunna',
+    name: 'ultimate_heal',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'heal',
+      sheet: 'Sunna',
+      name: 'ultimate_heal',
+    },
+  },
 } as const
