@@ -1,15 +1,17 @@
-import { cmpGE, prod, subscript } from '@genshin-optimizer/pando/engine'
+import { cmpGE, prod, subscript, sum } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Manato'
 import {
   allBoolConditionals,
   allNumConditionals,
+  customHeal,
   namedEntries,
   own,
   ownBuff,
   percent,
   register,
   registerBuff,
+  team,
 } from '../../util'
 import {
   dmgDazeAndAnomOverride,
@@ -145,6 +147,26 @@ const sheet = register(
       'sheerForce',
       undefined,
       ...comboMaximum_crit_dmg_
+    )
+  ),
+
+  // Heals 33% of Max HP on activation. The dump has the action, with a
+  // placeholder number; the skill text has the real one.
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1441.json#L1176
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Norano_FirePointControl.json#L51-L82
+  customHeal('exSpecial_heal', prod(own.final.hp, percent(0.33))),
+  // Per stack of Remnant Flame. Each qualifying slash consumes one.
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1441.json#L1972
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Norano_MathSkill.json#L22-L44
+  customHeal(
+    'ability_heal',
+    cmpGE(
+      sum(
+        team.common.count.withSpecialty('support'),
+        team.common.count.withSpecialty('stun')
+      ),
+      1,
+      prod(own.final.hp, percent(dm.ability.healing))
     )
   ),
 

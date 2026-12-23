@@ -76,4 +76,26 @@ export const formulas = {
       name: 'dazeInst',
     },
   },
+  exSpecial_heal: {
+    sheet: 'Manato',
+    name: 'exSpecial_heal',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'heal',
+      sheet: 'Manato',
+      name: 'exSpecial_heal',
+    },
+  },
+  ability_heal: {
+    sheet: 'Manato',
+    name: 'ability_heal',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'heal',
+      sheet: 'Manato',
+      name: 'ability_heal',
+    },
+  },
 } as const
