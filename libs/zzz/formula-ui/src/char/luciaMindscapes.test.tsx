@@ -76,6 +76,7 @@ function openSheet({ mindscape, conds = {}, veils = [] }: SheetSetup) {
   }
 }
 
+const core = 'Core Passive: Lost Nocturne'
 const m2 = 'Great Magician'
 const m6 = 'The Never-Ending Journey'
 const wellspring = 'Ether Veil: Wellspring is active'
@@ -133,6 +134,15 @@ describe("Lucia's Mindscapes in an Ether Veil", () => {
     expect(openSheet({ mindscape: 6 }).rows(m6)).toEqual([])
   })
 
+  it.each([
+    { toggle: 'etherVeil', hp: [' Combat HP%5%'] },
+    { toggle: 'otherEtherVeil', hp: [] },
+  ])('shows the Core Passive Max HP $hp with $toggle on', ({ toggle, hp }) => {
+    expect(
+      openSheet({ mindscape: 6, conds: { [toggle]: 1 } }).rows(core)
+    ).toEqual(hp)
+  })
+
   it('has its own toggle for another Ether Veil at Mindscape 6, apart from Wellspring', () => {
     const { view, update } = openSheet({ mindscape: 6 })
     const headings = (name: string) =>
@@ -140,7 +150,7 @@ describe("Lucia's Mindscapes in an Ether Veil", () => {
         .getAllByRole('button', { name })
         .map((button) => section(view, button))
     expect(headings(other)).toEqual([m6])
-    expect(headings(wellspring)).toEqual(['Core Passive: Lost Nocturne', m2])
+    expect(headings(wellspring)).toEqual([core, m2])
     fireEvent.click(view.getByRole('button', { name: other }))
     expect(update.mock.calls).toEqual([[key, 'otherEtherVeil', key, null, 1]])
   })

@@ -217,8 +217,11 @@ const sheet = register(
       harmony_crit_,
       harmony_crit_dmg_
     ),
-    // The whole Ultimate is a Harmony, but only its final hit gains Max HP DMG
-    // (`ExSummonLastHit`). Mindscapes 2 and 6 cover every `ExSummonHit` (#555):
+    // The text calls the whole Ultimate a Harmony, whose "final attack" gains the
+    // flat DMG from Max HP. The game data gives that to `ExSummonLastHit` hits and
+    // Mindscapes 2 and 6 to `ExSummonHit` hits, but not which hits have those tags.
+    // That the main strike is the last hit, and the charge a Harmony hit, is
+    // inferred from the text (#466):
     // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1451.json#L1119
     // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Lucia_ExSummon_Buff.json#L112-L155
     // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Lucia_Talent_02.json#L43-L69

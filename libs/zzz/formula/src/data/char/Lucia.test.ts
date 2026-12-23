@@ -21,6 +21,7 @@ function build({
   hp = 0,
   atk = 0,
   etherVeil = 0,
+  otherEtherVeil = 0,
   critMode = 'nonCrit' as CritMode,
 } = {}) {
   return squad(
@@ -30,7 +31,7 @@ function build({
         mindscape,
         skills: { basic: 12, dodge: 12, special, assist: 12, chain: 12 },
         stats: [ownBuff.initial.hp.add(hp), ownBuff.initial.atk.add(atk)],
-        conds: { etherVeil },
+        conds: { etherVeil, otherEtherVeil },
       },
     ],
     [enemy.common.def.add(-953)],
@@ -39,7 +40,7 @@ function build({
 }
 
 // HakushinData c89ce79, character/1451.json. "This Ultimate is a Harmony"
-// (line 1119), with the rows Charge Single-Hit (1184) and Ultimate (1211):
+// (line 1119), with the rows Charge Single-Hit (1184) and Ultimate (1210):
 // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1451.json#L1119
 describe("Lucia's Ultimate: Charge, Great Armor!", () => {
   // EX Special text (line 860): "When any Harmony deals DMG, Lucia increases the
@@ -97,7 +98,7 @@ describe("Lucia's Ultimate: Charge, Great Armor!", () => {
 
   // Mindscape 6 text (line 1875): "When Lucia is inside any Ether Veil, [...]
   // Harmony always triggers a CRIT with Harmony CRIT DMG increased by 30%."
-  it('always crits on both hits at M6 in an Ether Veil, with 30% more CRIT DMG', () => {
+  it('always crits on both hits at M6 in any Ether Veil, with 30% more CRIT DMG', () => {
     const view = build({ mindscape: 6, etherVeil: 1 })
     const [crit, critDmg] = [
       view.final(key, 'crit_'),
@@ -107,24 +108,19 @@ describe("Lucia's Ultimate: Charge, Great Armor!", () => {
     const critMult = (
       hit: typeof charge | typeof mainStrike,
       mindscape: number,
-      etherVeil: number,
+      veil: { etherVeil?: number; otherEtherVeil?: number },
       critMode: CritMode
     ) =>
-      build({ mindscape, etherVeil, critMode }).formula(key, hit) /
-      build({ mindscape, etherVeil }).formula(key, hit)
+      build({ mindscape, ...veil, critMode }).formula(key, hit) /
+      build({ mindscape, ...veil }).formula(key, hit)
 
     for (const hit of [charge, mainStrike] as const) {
-      expect(critMult(hit, 6, 1, 'avg')).toBeCloseTo(1 + critDmg + 0.3, 6)
-      expect(critMult(hit, 6, 1, 'crit')).toBeCloseTo(1 + critDmg + 0.3, 6)
-      for (const [mindscape, etherVeil] of [
-        [5, 1],
-        [6, 0],
-      ]) {
-        expect(critMult(hit, mindscape, etherVeil, 'avg')).toBeCloseTo(
-          1 + crit * critDmg,
-          6
-        )
+      for (const veil of [{ etherVeil: 1 }, { otherEtherVeil: 1 }]) {
+        expect(critMult(hit, 6, veil, 'avg')).toBeCloseTo(1 + critDmg + 0.3, 6)
+        expect(critMult(hit, 6, veil, 'crit')).toBeCloseTo(1 + critDmg + 0.3, 6)
+        expect(critMult(hit, 5, veil, 'avg')).toBeCloseTo(1 + crit * critDmg, 6)
       }
+      expect(critMult(hit, 6, {}, 'avg')).toBeCloseTo(1 + crit * critDmg, 6)
     }
   })
 })
