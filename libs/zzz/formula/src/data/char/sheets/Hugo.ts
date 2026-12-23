@@ -20,6 +20,7 @@ import {
   registerBuff,
   team,
 } from '../../util'
+import { partBuffsOverride } from '../partDmg'
 import {
   dmgDazeAndAnomOverride,
   entriesForChar,
@@ -67,6 +68,49 @@ const core_totalize_addlMult_ = isStunned.ifOn(
   )
 )
 
+// Totalize belongs to the Finishing Move, the second of the two skills that the
+// EX Special adds up. The game gives these buffs only to the last hit,
+// `HugoVlad_Attack_ExSpecial_Enhance_01_AttackProperty_02_03`, and not to `_01`,
+// `_02_01` or `_02_02`. Not confirmed: the dump doesn't say which skill each hit
+// belongs to. The last hit is taken for the whole Finishing Move.
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1291.json#L1027
+// DMG Bonus of the Additional Ability:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/JsonBytes/NewAbility/AvatarAbility/HugoVladAbility/HugoVlad_MathSkill.json#L73-L124
+const ability_exSpecial_dmg_ = ownBuff.combat.dmg_.addWithDmgType(
+  'exSpecial',
+  ability_check(ifExSpecialTotalize(dm.ability.totalize_dmg_))
+)
+// CRIT Rate and CRIT DMG of Mindscape 1:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/JsonBytes/NewAbility/AvatarAbility/HugoVladAbility/HugoVlad_UniqueSkill.json#L776-L889
+const m1_exSpecial_crit_ = ownBuff.combat.crit_.addWithDmgType(
+  'exSpecial',
+  cmpGE(
+    char.mindscape,
+    1,
+    ifExSpecialTotalize(dark_abyss_reverb.ifOn(dm.m1.crit_))
+  )
+)
+const m1_exSpecial_crit_dmg_ = ownBuff.combat.crit_dmg_.addWithDmgType(
+  'exSpecial',
+  cmpGE(
+    char.mindscape,
+    1,
+    ifExSpecialTotalize(dark_abyss_reverb.ifOn(dm.m1.crit_dmg_))
+  )
+)
+// DEF ignore of Mindscape 2:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/JsonBytes/NewAbility/AvatarAbility/HugoVladAbility/HugoVlad_Talent_02.json#L10-L57
+const m2_exSpecial_defIgn_ = ownBuff.combat.defIgn_.addWithDmgType(
+  'exSpecial',
+  cmpGE(char.mindscape, 2, ifExSpecialTotalize(dm.m2.defIgn_))
+)
+// DMG Bonus of Mindscape 6:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/JsonBytes/NewAbility/AvatarAbility/HugoVladAbility/HugoVlad_Talent_04.json#L52-L92
+const m6_exSpecial_dmg_ = ownBuff.combat.dmg_.addWithDmgType(
+  'exSpecial',
+  cmpGE(char.mindscape, 6, ifExSpecialTotalize(dm.m6.totalize_dmg_))
+)
+
 const sheet = register(
   key,
   // Handles base stats, core stats and Mindscapes 3 + 5
@@ -110,6 +154,19 @@ const sheet = register(
       0,
       { damageType1: 'dash' },
       'atk'
+    ),
+    partBuffsOverride(
+      dm,
+      'special',
+      'EXSpecialAttackSoulHunterPunishment',
+      0,
+      { attribute: 'ice', damageType1: 'exSpecial' },
+      1,
+      ...ability_exSpecial_dmg_,
+      ...m1_exSpecial_crit_,
+      ...m1_exSpecial_crit_dmg_,
+      ...m2_exSpecial_defIgn_,
+      ...m6_exSpecial_dmg_
     ),
     // Skill text, for the held shots after Dodge Counter and Quick Assist: "The shot
     // is considered a Basic Attack, with its DMG treated as Basic Attack DMG."
@@ -189,10 +246,10 @@ const sheet = register(
   ),
   registerBuff(
     'ability_exSpecial_dmg_',
-    ownBuff.combat.dmg_.addWithDmgType(
-      'exSpecial',
-      ability_check(ifExSpecialTotalize(dm.ability.totalize_dmg_))
-    )
+    ability_exSpecial_dmg_,
+    undefined,
+    undefined,
+    false
   ),
   registerBuff(
     'ability_ult_dmg_',
@@ -203,25 +260,17 @@ const sheet = register(
   ),
   registerBuff(
     'm1_exSpecial_crit_',
-    ownBuff.combat.crit_.addWithDmgType(
-      'exSpecial',
-      cmpGE(
-        char.mindscape,
-        1,
-        ifExSpecialTotalize(dark_abyss_reverb.ifOn(dm.m1.crit_))
-      )
-    )
+    m1_exSpecial_crit_,
+    undefined,
+    undefined,
+    false
   ),
   registerBuff(
     'm1_exSpecial_crit_dmg_',
-    ownBuff.combat.crit_dmg_.addWithDmgType(
-      'exSpecial',
-      cmpGE(
-        char.mindscape,
-        1,
-        ifExSpecialTotalize(dark_abyss_reverb.ifOn(dm.m1.crit_dmg_))
-      )
-    )
+    m1_exSpecial_crit_dmg_,
+    undefined,
+    undefined,
+    false
   ),
   registerBuff(
     'm1_ult_crit_',
@@ -247,10 +296,10 @@ const sheet = register(
   ),
   registerBuff(
     'm2_exSpecial_defIgn_',
-    ownBuff.combat.defIgn_.addWithDmgType(
-      'exSpecial',
-      cmpGE(char.mindscape, 2, ifExSpecialTotalize(dm.m2.defIgn_))
-    )
+    m2_exSpecial_defIgn_,
+    undefined,
+    undefined,
+    false
   ),
   registerBuff(
     'm2_ult_defIgn_',
@@ -270,10 +319,10 @@ const sheet = register(
   ),
   registerBuff(
     'm6_exSpecial_dmg_',
-    ownBuff.combat.dmg_.addWithDmgType(
-      'exSpecial',
-      cmpGE(char.mindscape, 6, ifExSpecialTotalize(dm.m6.totalize_dmg_))
-    )
+    m6_exSpecial_dmg_,
+    undefined,
+    undefined,
+    false
   ),
   registerBuff(
     'm6_ult_dmg_',

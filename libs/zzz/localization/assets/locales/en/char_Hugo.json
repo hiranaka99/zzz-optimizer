@@ -1,6 +1,13 @@
 {
   "coreDarkAbyssReverb": "In Dark Abyss Reverb State",
   "coreStunLeft": "Remaining Stun time",
+  "EXSpecialAttackSoulHunterPunishment_0_part0": "First Hit",
+  "EXSpecialAttackSoulHunterPunishment_0_part1": "Finishing Move",
   "abilityCond": "Normal Enemy",
-  "m4Cond": "After a Charged Shot hits an enemy"
+  "ability_exSpecial_dmg_": "EX Special Attack: Soul Hunter - Punishment (Finishing Move) DMG Bonus",
+  "m1_exSpecial_crit_": "EX Special Attack: Soul Hunter - Punishment (Finishing Move) CRIT Rate",
+  "m1_exSpecial_crit_dmg_": "EX Special Attack: Soul Hunter - Punishment (Finishing Move) CRIT DMG",
+  "m2_exSpecial_defIgn_": "EX Special Attack: Soul Hunter - Punishment (Finishing Move) DEF ignore",
+  "m4Cond": "After a Charged Shot hits an enemy",
+  "m6_exSpecial_dmg_": "EX Special Attack: Soul Hunter - Punishment (Finishing Move) DMG Bonus"
 }

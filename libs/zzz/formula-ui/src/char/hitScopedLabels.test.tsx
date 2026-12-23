@@ -99,6 +99,20 @@ const cases: Case[] = [
     ],
     wholeType: ['Electric Dash Direct DMG RES Ignore'],
   },
+  // character/1291.json:1888, 1907, 1913 and 1937. The Additional Ability and
+  // Mindscape 6 have the same label.
+  {
+    key: 'Hugo',
+    squad: ['Ellen'],
+    conds: { dark_abyss_reverb: 1 },
+    labels: [
+      'EX Special Attack: Soul Hunter - Punishment (Finishing Move) DMG Bonus',
+      'EX Special Attack: Soul Hunter - Punishment (Finishing Move) DMG Bonus',
+      'EX Special Attack: Soul Hunter - Punishment (Finishing Move) CRIT Rate',
+      'EX Special Attack: Soul Hunter - Punishment (Finishing Move) CRIT DMG',
+      'EX Special Attack: Soul Hunter - Punishment (Finishing Move) DEF ignore',
+    ],
+  },
   // character/1261.json:2040 and 2164
   {
     key: 'Jane',

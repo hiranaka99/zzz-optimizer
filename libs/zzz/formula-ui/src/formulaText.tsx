@@ -12,7 +12,11 @@ import type {
 import type { CalcResult } from '@genshin-optimizer/pando/engine'
 import { statKeyTextMap } from '@genshin-optimizer/zzz/consts'
 import type { Tag } from '@genshin-optimizer/zzz/formula'
-import { isHitDmgQ } from '@genshin-optimizer/zzz/formula'
+import {
+  hitPartIndex,
+  isHitDmgQ,
+  isMember,
+} from '@genshin-optimizer/zzz/formula'
 import type { ReactNode } from 'react'
 import { Fragment } from 'react'
 import { TagDisplay } from './components'
@@ -22,6 +26,7 @@ import {
   isMultiplierQ,
 } from './formulaValueKind'
 import { isOpenableStat } from './nestedStats'
+import { trans } from './sheetTranslate'
 import { enemyStatLabel, isHitDmgBaseQ, tagQualifierLabel } from './tagLabel'
 
 type Output = CalcMeta<Tag, never>
@@ -84,9 +89,14 @@ function format(
     prec: number
   ): ReactNode[] {
     return ops.map((op, i) => {
-      const isShare = isAttributeShareOf(hit, op)
+      const part = partOf(hit, op)
+      const isShare = part !== undefined || isAttributeShareOf(hit, op)
       const text = isShare
-        ? { ...format(op, cache, hit), name: attributeDmgName(op) }
+        ? {
+            ...format(op, cache, hit),
+            name:
+              part === undefined ? attributeDmgName(op) : partDmgName(op, part),
+          }
         : format(op, cache, hit)
       if (text.name) {
         deps.add(text)
@@ -242,6 +252,39 @@ function isAttributeShareOf(
 ): boolean {
   const { qt, q, name } = (nameTag(data) && data.meta.tag) || {}
   return !!hit && name === hit && qt === 'formula' && isHitDmgQ(q)
+}
+
+/**
+ * The index of the part of `hit` whose DMG `data` is, for a hit row that adds up
+ * its parts. The rows of its factors are lifted like those of an attribute.
+ */
+function partOf(
+  hit: string | undefined,
+  data: CalcResult<number, Output>
+): number | undefined {
+  const { qt, q, name } = (nameTag(data) && data.meta.tag) || {}
+  if (!hit || !name || qt !== 'formula' || !isHitDmgQ(q)) return undefined
+  return hitPartIndex(hit, name)
+}
+
+/**
+ * Names a part's DMG after the label of the part in `char_<key>.json`, e.g.
+ * "Finishing Move DMG 1041.1"
+ */
+function partDmgName(
+  { val, meta }: CalcResult<number, Output>,
+  part: number
+): ReactNode {
+  const { src, name } = meta.tag!
+  const label =
+    src && name && isMember(src)
+      ? trans('char', src)[1](name)
+      : `Part ${part + 1}`
+  return (
+    <span>
+      {label} DMG {formulaValueString(val, 'flat')}
+    </span>
+  )
 }
 
 /** Names a hit's DMG after its attribute, e.g. "Physical DMG 1041.1" */

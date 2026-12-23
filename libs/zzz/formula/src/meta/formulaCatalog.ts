@@ -1022,6 +1022,35 @@ export const formulaCatalog = expandCatalog({
         },
       },
       [0, 63, 'dodge'],
+      {
+        dims: {
+          standardDmg: {
+            et: 'display',
+            qt: 'formula',
+            q: 'standardDmg',
+            skillType1: 'specialSkill',
+            attribute: 'ice',
+            damageType1: 'exSpecial',
+          },
+          dazeBuildup: {
+            et: 'own',
+            qt: 'formula',
+            q: 'dazeBuildup',
+            skillType1: 'specialSkill',
+            attribute: 'ice',
+            damageType1: 'exSpecial',
+          },
+          anomBuildup: {
+            et: 'own',
+            qt: 'formula',
+            q: 'anomBuildup',
+            skillType1: 'specialSkill',
+            attribute: 'ice',
+            damageType1: 'exSpecial',
+          },
+        },
+        skill: 'special',
+      },
       [0, 64, 'assist'],
       {
         dims: {

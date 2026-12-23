@@ -2,12 +2,13 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Hugo from '@genshin-optimizer/zzz/formula/meta/char/Hugo'
 import dm from '@genshin-optimizer/zzz/stats/char/Hugo'
 import { trans } from '../../util'
-import { createBaseSheet, fieldForBuff } from '../sheetUtil'
+import { buffFieldFor, createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Hugo'
 const [, ch] = trans('char', key)
 const cond = Hugo.conditionals
 const buff = Hugo.buffs
+const buffField = buffFieldFor(key, buff)
 
 const sheet = createBaseSheet(key, dm, {
   core: [
@@ -54,7 +55,7 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'fields',
       fields: [
-        fieldForBuff(buff.ability_exSpecial_dmg_),
+        buffField('ability_exSpecial_dmg_'),
         fieldForBuff(buff.ability_ult_dmg_),
       ],
     },
@@ -66,8 +67,8 @@ const sheet = createBaseSheet(key, dm, {
         label: ch('coreDarkAbyssReverb'),
         metadata: cond.dark_abyss_reverb,
         fields: [
-          fieldForBuff(buff.m1_exSpecial_crit_),
-          fieldForBuff(buff.m1_exSpecial_crit_dmg_),
+          buffField('m1_exSpecial_crit_'),
+          buffField('m1_exSpecial_crit_dmg_'),
           fieldForBuff(buff.m1_ult_crit_),
           fieldForBuff(buff.m1_ult_crit_dmg_),
         ],
@@ -78,7 +79,7 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'fields',
       fields: [
-        fieldForBuff(buff.m2_exSpecial_defIgn_),
+        buffField('m2_exSpecial_defIgn_'),
         fieldForBuff(buff.m2_ult_defIgn_),
       ],
     },
@@ -97,7 +98,7 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'fields',
       fields: [
-        fieldForBuff(buff.m6_exSpecial_dmg_),
+        buffField('m6_exSpecial_dmg_'),
         fieldForBuff(buff.m6_ult_dmg_),
         fieldForBuff(buff.m6_exSpecial_addlMult_),
       ],

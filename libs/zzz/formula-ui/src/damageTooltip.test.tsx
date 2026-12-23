@@ -13,7 +13,9 @@ import {
   wengineTagMapNodeEntries,
 } from '@genshin-optimizer/zzz/formula'
 import { buffs as CorinBuffs } from '@genshin-optimizer/zzz/formula/meta/char/Corin'
+import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { beforeAll, describe, expect, it } from 'vitest'
+import charHugo from '../../localization/assets/locales/en/char_Hugo.json'
 import {
   groupJoinedRows,
   joinCatalogRows,
@@ -44,6 +46,7 @@ beforeAll(async () => {
       'Aria',
       'Phoenix',
       'Vivian',
+      'Hugo',
     ],
     ['SteamOven', 'BigCylinder']
   )
@@ -440,6 +443,59 @@ describe('damage tooltip of a hit that deals two attributes', () => {
           /^DMG Bonus Multiplier 1\.000 := 1 \+ Ether Quick Assist DMG Bonus 0%/
         ),
         'RES Multiplier 0.800 := 1 − Enemy RES 20%',
+      ],
+    ])
+  })
+})
+
+// Totalize only covers the second part of Hugo's hit row, see #638
+describe('damage tooltip of a hit row that adds up its parts', () => {
+  const punishment = () => {
+    i18n.addResourceBundle('en', 'char_Hugo', charHugo)
+    return tooltip(
+      'Hugo',
+      'EXSpecialAttackSoulHunterPunishment_0:standardDmg',
+      {
+        mindscape: 6,
+        conds: { dark_abyss_reverb: 1 },
+      }
+    )
+  }
+
+  it('adds up the DMG of each part by name', () => {
+    expect(punishment().headline).toMatch(
+      /^First Hit DMG [\d.]+ \+ Finishing Move DMG [\d.]+$/
+    )
+  })
+
+  it("lists each part's factors below its DMG", () => {
+    const { rows } = punishment()
+    const second = rows.findIndex((row) => row.startsWith('Finishing Move DMG'))
+    const byPart = [rows.slice(0, second), rows.slice(second)]
+    const factors = byPart.map((part) =>
+      [
+        'DMG Multiplier',
+        'CRIT Multiplier',
+        'DMG Bonus Multiplier',
+        'DEF Multiplier',
+      ].map((name) => rowNamed(part, name))
+    )
+    expect(byPart.map(([first]) => first)).toEqual([
+      expect.stringMatching(/^First Hit DMG [\d.]+ := Base DMG /),
+      expect.stringMatching(/^Finishing Move DMG [\d.]+ := Base DMG /),
+    ])
+    expect(factors).toEqual([
+      [
+        'DMG Multiplier 44.2% := Base 18.7% + Growth 1.7% × (Special Attack Level 16 − 1)',
+        'CRIT Multiplier 1.236 := 1 + CRIT Rate 31.4% × CRIT DMG 75%',
+        'DMG Bonus Multiplier 1.000 := 1 + Ice EX Special DMG Bonus 0% + DMG Bonus 0%',
+        'DEF Multiplier 0.454 := Level Factor 794 / (Level Factor 794 + max(Enemy DEF 953, 0))',
+      ],
+      [
+        'DMG Multiplier 839% := Base 354.5% + Growth 32.3% × (Special Attack Level 16 − 1)',
+        'CRIT Multiplier 1.456 := 1 + CRIT Rate 43.4% × CRIT DMG 105%',
+        'DMG Bonus Multiplier 1.600 := 1 + Ice EX Special DMG Bonus 60%',
+        'DEF Multiplier 0.495 := Level Factor 794 / (Level Factor 794 + max(Enemy DEF 953 × (1 − DEF Ignore 15%), 0))',
       ],
     ])
   })
