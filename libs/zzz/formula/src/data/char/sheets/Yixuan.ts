@@ -179,10 +179,13 @@ const sheet = register(
     )
   ),
   registerBuff('m4_dmg_', m4_dmg_, undefined, undefined, false),
+  // Meditation comes from the Additional Ability, so this needs it active too.
+  // HakushinData c89ce79, character/1371.json:1997 and :2049
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/YiXuan_Talent_04.json#L79-L104
   registerBuff(
     'm6_sheer_dmg_',
     ownBuff.combat.sheer_dmg_.add(
-      cmpGE(char.mindscape, 6, meditation.ifOn(dm.m6.sheer_dmg_))
+      cmpGE(char.mindscape, 6, ability_check(meditation.ifOn(dm.m6.sheer_dmg_)))
     )
   )
 )
