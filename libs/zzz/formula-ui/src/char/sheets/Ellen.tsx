@@ -82,7 +82,7 @@ const sheet = createBaseSheet(key, dm, {
       conditional: {
         label: ch('m6Cond2'),
         metadata: cond.feast_begins,
-        fields: [fieldForBuff(buff.m6_dash_mv_mult_)],
+        fields: [fieldForBuff(buff.m6_dash_dmg_)],
       },
     },
   ],
