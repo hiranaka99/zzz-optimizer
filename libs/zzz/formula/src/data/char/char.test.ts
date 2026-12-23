@@ -2190,8 +2190,20 @@ describe('Kafka', () => {
         'basic_polarityDisorder_dmg',
         'ult_polarityDisorder_dmg',
       ] as KafkaFormula[]
-      const m5 = squad([{ key: 'Kafka', mindscape: 5 }])
-      const m6 = squad([{ key: 'Kafka', mindscape: 6 }])
+      const at = (mindscape: number, afterUltimate?: number) =>
+        squad([
+          {
+            key: 'Kafka',
+            mindscape,
+            conds:
+              afterUltimate === undefined
+                ? {}
+                : { [conditionals.Kafka.m6_after_ult.name]: afterUltimate },
+          },
+        ])
+      const m5 = at(5)
+      const m6 = at(6)
+      const m6AfterUlt = at(6, 1)
 
       it("makes Recitative's hits and its Lightning Surge ignore 30% DEF", () => {
         // What a 30% DEF ignore on every hit gives at M5
@@ -2210,9 +2222,11 @@ describe('Kafka', () => {
           expect(m6.formula('Kafka', name), name).toBeGreaterThan(
             m5.formula('Kafka', name)
           )
-          expect(m6.formula('Kafka', name), name).toBeCloseTo(
-            defIgn.formula('Kafka', name)
-          )
+          // With and without half-cost uses left after her Ultimate
+          for (const kafka of [m6, m6AfterUlt])
+            expect(kafka.formula('Kafka', name), name).toBeCloseTo(
+              defIgn.formula('Kafka', name)
+            )
         }
       })
 
@@ -2227,19 +2241,33 @@ describe('Kafka', () => {
           )
       })
 
-      it("raises Recitative's Anomaly Buildup by 45%, and no other hit's", () => {
+      it("raises Recitative's Anomaly Buildup by 45% while half-cost uses remain, and nothing else", () => {
         for (const { hit } of recitativeHits) {
           const name = formulaName(hit, 'anomBuildup')
-          expect(m6.formula('Kafka', name), hit).toBeCloseTo(
+          expect(m6AfterUlt.formula('Kafka', name), hit).toBeCloseTo(
             1.45 * m5.formula('Kafka', name)
           )
         }
         for (const { hit } of otherHits) {
           const name = formulaName(hit, 'anomBuildup')
-          expect(m6.formula('Kafka', name), hit).toEqual(
+          expect(m6AfterUlt.formula('Kafka', name), hit).toEqual(
             m5.formula('Kafka', name)
           )
         }
+        for (const { hit } of dmgHits)
+          expect(m6AfterUlt.formula('Kafka', formulaName(hit)), hit).toEqual(
+            m6.formula('Kafka', formulaName(hit))
+          )
+      })
+
+      it('changes no Anomaly Buildup when off, by default, or below M6', () => {
+        for (const kafka of [m6, at(6, 0), at(5, 0), at(5, 1)])
+          for (const { hit } of dmgHits) {
+            const name = formulaName(hit, 'anomBuildup')
+            expect(kafka.formula('Kafka', name), hit).toEqual(
+              m5.formula('Kafka', name)
+            )
+          }
       })
     })
   })

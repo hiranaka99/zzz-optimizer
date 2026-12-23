@@ -11,20 +11,23 @@ const cond = Kafka.conditionals
 const buff = Kafka.buffs
 const formula = Kafka.formulas
 
-/** A Lightning Surge or Polarity Disorder formula, titled from char_Kafka */
-const disorderHitDocuments = (name: keyof typeof formula) =>
+/** A Lightning Surge formula, titled from char_Kafka */
+const lightningSurgeDocuments = (name: keyof typeof formula) =>
   enemyDisorderDocuments(ch(name), formula[name].tag)
+/** A Polarity Disorder, which uses the stats of whoever built the Anomaly */
+const polarityDisorderDocuments = (name: keyof typeof formula) =>
+  enemyDisorderDocuments(ch(name), formula[name].tag, key)
 
 const sheet = createBaseSheet(key, dm, {
   perSkillAbility: {
     basic: {
-      BasicAttackTorture: disorderHitDocuments('basic_lightningSurge_dmg'),
-      BasicAttackDiscordantEcho: disorderHitDocuments(
+      BasicAttackTorture: lightningSurgeDocuments('basic_lightningSurge_dmg'),
+      BasicAttackDiscordantEcho: polarityDisorderDocuments(
         'basic_polarityDisorder_dmg'
       ),
     },
     special: {
-      EXSpecialAttackNocturneHuntRecitative: disorderHitDocuments(
+      EXSpecialAttackNocturneHuntRecitative: lightningSurgeDocuments(
         'exSpecial_lightningSurge_dmg'
       ),
       EXSpecialAttackNocturneHuntAria: [
@@ -39,7 +42,7 @@ const sheet = createBaseSheet(key, dm, {
       ],
     },
     chain: {
-      UltimateRequiemForYesterday: disorderHitDocuments(
+      UltimateRequiemForYesterday: polarityDisorderDocuments(
         'ult_polarityDisorder_dmg'
       ),
     },
@@ -52,7 +55,7 @@ const sheet = createBaseSheet(key, dm, {
         fieldForBuff(buff.core_disorder_special_stun_mult_),
       ],
     },
-    ...disorderHitDocuments('core_lightningSurge_dmg'),
+    ...lightningSurgeDocuments('core_lightningSurge_dmg'),
   ],
   ability: [
     {
@@ -82,14 +85,19 @@ const sheet = createBaseSheet(key, dm, {
       },
     },
   ],
-  m4: disorderHitDocuments('m4_lightningSurge_dmg'),
+  m4: lightningSurgeDocuments('m4_lightningSurge_dmg'),
   m6: [
     {
       type: 'fields',
-      fields: [
-        fieldForBuff(buff.m6_recitative_defIgn_),
-        fieldForBuff(buff.m6_recitative_anomBuildup_),
-      ],
+      fields: [fieldForBuff(buff.m6_recitative_defIgn_)],
+    },
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('m6_after_ult', { uses: dm.m6.discountedUses }),
+        metadata: cond.m6_after_ult,
+        fields: [fieldForBuff(buff.m6_recitative_anomBuildup_)],
+      },
     },
   ],
 })
