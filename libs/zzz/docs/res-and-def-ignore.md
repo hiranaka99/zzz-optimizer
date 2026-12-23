@@ -11,6 +11,8 @@ Most effects that ignore the enemy's RES or DEF only work on direct hits. Attrib
 
 Direct hits are Standard, Sheer and Sharp DMG. They add both kinds of ignore together. Sheer DMG has no DEF Multiplier, so DEF ignore does nothing there.
 
+Lucy's guard boars are the exception. They have stats of their own, so their hits (`summonDmg`) take none of these stats, nor `direct_stun_`. They only take the enemy's `resRed_`, `defRed_` and Stun DMG Multiplier.
+
 ## Find out which one it is
 
 The skill text rarely says. Look up the effect in the ZenlessData dump (see [AGENTS.md](../../../AGENTS.md)) and find the hook around its `ModifyAttackDataAction`:

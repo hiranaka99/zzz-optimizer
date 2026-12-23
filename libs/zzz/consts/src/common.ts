@@ -251,6 +251,7 @@ export const statKeyTextMap: Partial<Record<string, string>> = {
   hit_impact_threshold: 'Impact Threshold',
   hit_dmg_mult_m1_bonus_: 'Mindscape 1 Bonus',
   hit_dmg_mult_windbite_: 'Windbite',
+  hit_crit_dmg_m4_: 'Mindscape 4 CRIT DMG',
   hit_charge_count: 'Charge Count',
   level_factor: 'Level Factor',
   ap_mult_: 'AP Multiplier',

@@ -13,6 +13,9 @@ _Avoid_: Raw hit, merged hit
 **Part**:
 One of the skills that a hit row adds up. A bonus can cover a single part, such as Manato's Core Passive on the consecutive slashes of Combo Maximum.
 
+**Summon**:
+An ally that an Agent calls into battle and that fights with stats of its own, such as Lucy's guard boars. It has only the Agent's stats that its skill says it inherits, plus the buffs it gets itself. Its hits are listed with the Agent's.
+
 ### Assists
 
 **Quick Assist**:

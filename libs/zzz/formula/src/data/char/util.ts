@@ -40,6 +40,7 @@ import {
   untimedDisorderMult,
 } from '../common/anomaly'
 import { anomalyDamage } from '../common/dmg'
+import { summonDmg } from '../common/summonDmg'
 import {
   triggeredAnomaly,
   vortexAddition,
@@ -262,7 +263,7 @@ export function skillHitBases(
   const anomBase = value('AttributeInfliction', (buildup) =>
     constant(buildup / 100)
   )
-  return { dmgBase, dazeBase, anomBase }
+  return { dmgMulti, dmgBase, dazeBase, anomBase }
 }
 
 /**
@@ -355,20 +356,22 @@ export function dmgDazeAndAnomOverride<
 
 /**
  * Lists a hit's `q` once under fixed tags, with a value that may read its whole
- * formula under other tags.
+ * formula under other tags, or be another formula.
+ * @param cond Hides the hit behind this check
  */
 function listedUnderFixedTags(
   name: string,
   dmgTag: DmgTag,
   q: 'standardDmg' | 'dazeBuildup' | 'anomBuildup',
   base: NumNode,
-  value: NumNode
+  value: NumNode,
+  cond?: FormulaArg['cond']
 ): TagMapNodeEntries {
   const target = reader
     .name(name)
     .withTag({ et: 'display', qt: 'formula', q, ...dmgTag })
   return [
-    ownBuff.listing.formulas.add(listingItem(target)),
+    ownBuff.listing.formulas.add(listingItem(target, cond)),
     target.add(value),
     ownBuff.formula[`${q}Base` as const].name(name).add(base),
   ]
@@ -482,6 +485,82 @@ export function splitAttributeOverride<
               shareOf(secondary.attribute, secondary.share),
               shareOf(dmgTag.attribute, 1 - secondary.share)
             )
+          ),
+          customDaze(name, hitTag, dazeBase),
+          customAnomalyBuildup(name, hitTag, anomBase),
+        ],
+      },
+    },
+  }
+}
+
+/**
+ * Registers a direct hit by a summon that has stats of its own. See `summonDmg`
+ * for what the hit takes.
+ * @param base Base DMG, from the stats that the summon has
+ * @param critMult CRIT Multiplier of the summon, e.g. from `summonCritMult`
+ * @param arg `{ cond: <node> }` to hide the hit behind a conditional check
+ * @param extra Buffs that should only apply to this hit. Only those to the stats
+ * that `base` and `critMult` read have an effect
+ */
+export function customSummonDmg(
+  name: string,
+  dmgTag: DmgTag,
+  base: NumNode,
+  critMult: NumNode,
+  { cond }: Pick<FormulaArg, 'cond'> = {},
+  ...extra: TagMapNodeEntries
+): TagMapNodeEntries {
+  return [
+    ...listedUnderFixedTags(
+      name,
+      dmgTag,
+      'standardDmg',
+      base,
+      summonDmg(critMult),
+      cond
+    ),
+    ...extra.map(({ tag, value }) => ({ tag: { ...tag, name }, value })),
+  ]
+}
+
+/**
+ * Like `dmgDazeAndAnomOverride`, for a summon's hit that scales with ATK, see
+ * `customSummonDmg`. Only its DMG is the summon's own: its Daze and Anomaly
+ * Buildup still take the Agent's bonuses.
+ * @returns Keyed object for use in registerAllDmgDazeAndAnom
+ */
+export function summonHitOverride<
+  Stats extends MappedStats,
+  SkillName extends SkillKey,
+  AbilityName extends keyof Stats[SkillName],
+>(
+  mappedStats: Stats,
+  skillType: SkillName,
+  ability: AbilityName,
+  hitNumber: number,
+  dmgTag: DmgTag & Required<Pick<DmgTag, 'attribute'>>,
+  critMult: NumNode,
+  ...extra: TagMapNodeEntries
+) {
+  const name = `${ability as string}_${hitNumber}`
+  const hitTag: DmgTag = { skillType1: `${skillType}Skill`, ...dmgTag }
+  const { dmgMulti, dazeBase, anomBase } = skillHitBases(
+    mappedStats[skillType][ability][hitNumber],
+    'atk',
+    skillType
+  )
+  return {
+    [skillType]: {
+      [ability]: {
+        [hitNumber]: [
+          customSummonDmg(
+            name,
+            hitTag,
+            prod(own.final.atk, dmgMulti),
+            critMult,
+            {},
+            ...extra
           ),
           customDaze(name, hitTag, dazeBase),
           customAnomalyBuildup(name, hitTag, anomBase),

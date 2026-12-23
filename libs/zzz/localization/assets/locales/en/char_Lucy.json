@@ -1,3 +1,5 @@
 {
-  "cheerOnCond": "In the Cheer On! state"
+  "cheerOnCond": "In the Cheer On! state",
+  "ability_crit_": "Guard boars' CRIT Rate",
+  "ability_crit_dmg_": "Guard boars' CRIT DMG"
 }
