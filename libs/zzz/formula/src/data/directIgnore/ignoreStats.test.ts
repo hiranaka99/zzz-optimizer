@@ -3,7 +3,13 @@ import { expect, it } from 'vitest'
 import { listedTargetValue } from '../char/listedTargetValue'
 import type { SquadMember } from '../char/testSquad'
 import { squadCalculator } from '../char/testSquad'
-import { type DamageType, ownBuff, type TagMapNodeEntries } from '../util'
+import { enemyAnomalies } from '../common/anomaly'
+import {
+  conditionalEntries,
+  type DamageType,
+  ownBuff,
+  type TagMapNodeEntries,
+} from '../util'
 import { characterId, defGain, resGain, windswept } from './testIgnoreTable'
 
 /** Damage of a hit with `stats` on every member, over the same hit without */
@@ -29,15 +35,29 @@ function gain(
 
 const directRes = ownBuff.combat.direct_resIgn_.add(0.2)
 const directDef = ownBuff.combat.direct_defIgn_.add(0.3)
+const directStun = ownBuff.combat.direct_stun_.add(0.2)
+/** `directStun` on the 150% of `squadCalculator`'s enemy while Stunned */
+const stunGain = 1.7 / 1.5
+const stunnedFor = (members: readonly SquadMember[]) =>
+  members.map(({ key }) =>
+    conditionalEntries('enemy', key, null)('isStunned', 1)
+  )
 
 it.each([
   ['Billy', 'standardDmgInst', defGain(0.3)],
   ['Claret', 'sharpDmgInst', defGain(0.3)],
   // Sheer DMG has no DEF Multiplier
   ['Yixuan', 'sheerDmgInst', 1],
+  // An Aftershock
+  ['Pulchra', 'SpecialAttackRendingClawNightmareShadow_0', defGain(0.3)],
 ] as const)('raises %s’s %s', (key, name, defIgnored) => {
   expect(gain([{ key }], [directRes])(key, name)).toBeCloseTo(resGain(0.2), 8)
   expect(gain([{ key }], [directDef])(key, name)).toBeCloseTo(defIgnored, 8)
+  expect(
+    gain([{ key }], [directStun], stunnedFor([{ key }]))(key, name)
+  ).toBeCloseTo(stunGain, 8)
+  // Not Stunned
+  expect(gain([{ key }], [directStun])(key, name)).toBeCloseTo(1, 8)
 })
 
 it('adds to the shared ignores', () => {
@@ -128,6 +148,27 @@ it.each<{
     hits: [['Aria', 'perfectPitchAbloomDmg']],
   },
   {
+    kinds: 'Genesis Flare and its Vortex and Polarity Disorder',
+    squad: [
+      { key: 'Sunbringer' },
+      { key: 'NangongYu', mindscape: 2 },
+      { key: 'Kafka' },
+    ],
+    extra: [
+      conditionalEntries(
+        'anomaly',
+        'NangongYu',
+        null
+      )('enemyAnomaly', enemyAnomalies.indexOf('genesisFlare') + 1),
+    ],
+    hits: [
+      ['Sunbringer', 'anomalyDmgInst'],
+      ['Sunbringer', 'vortexDmgInst_fire'],
+      ['NangongYu', 'polarityDisorder_dmg'],
+      ['Kafka', 'basic_polarityDisorder_dmg'],
+    ],
+  },
+  {
     kinds: 'Luminize',
     squad: [
       {
@@ -143,12 +184,14 @@ it.each<{
       ['Remielle', 'ult_fullStoreLuminize_dmg'],
     ],
   },
-])('leaves $kinds to the shared ignores', ({ squad, extra, hits }) => {
+])('leaves $kinds to the shared stats', ({ squad, extra = [], hits }) => {
   const direct = gain(squad, [directRes, directDef], extra)
+  const stun = gain(squad, [directStun], [...extra, ...stunnedFor(squad)])
   const res = gain(squad, [ownBuff.combat.resIgn_.add(0.2)], extra)
   const def = gain(squad, [ownBuff.combat.defIgn_.add(0.3)], extra)
   for (const [key, name] of hits) {
     expect(direct(key, name), name).toBeCloseTo(1, 8)
+    expect(stun(key, name), name).toBeCloseTo(1, 8)
     // The shared ignores, which players also add as bonus stats, still apply
     expect(res(key, name), name).toBeGreaterThan(1.1)
     expect(def(key, name), name).toBeGreaterThan(1.1)
@@ -164,4 +207,10 @@ it('treats Frostburn - Break as a direct hit', () => {
     resGain(0.2) * defGain(0.3),
     8
   )
+  const stun = gain(
+    [{ key: 'Miyabi' }],
+    [directStun],
+    stunnedFor([{ key: 'Miyabi' }])
+  )
+  expect(stun('Miyabi', 'core_frostburnBreak_dmg')).toBeCloseTo(stunGain, 8)
 })

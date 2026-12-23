@@ -22,6 +22,7 @@ import {
   entriesForChar,
   getBaseTag,
   registerAllDmgDazeAndAnom,
+  splitAttributeOverride,
 } from '../util'
 
 const key: CharacterKey = 'Vivian'
@@ -167,12 +168,36 @@ const sheet = register(
       { ...baseTag, damageType1: 'exSpecial' },
       'atk',
       enhancedKit
+    ),
+    // "dealing Physical DMG and Ether DMG", from the single row 1331015. The
+    // game data has no split. In combat logs of the 3.4.3 to 3.4.5 betas (ZZZ
+    // Analytics runs run_1794376095258_xo5hwi6 and run_1795001117350_94cs33i,
+    // see #512), its 195.2% at Lv. 12 is a 48.8% Physical hit without Anomaly
+    // Buildup and a 146.4% Ether hit with all of it. How they share the Daze is
+    // unknown.
+    // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1331.json#L1276-L1277
+    // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1331.json#L1291-L1343
+    splitAttributeOverride(
+      dm,
+      'assist',
+      'QuickAssistFrostwingGuard',
+      0,
+      { attribute: 'ether', damageType1: 'quickAssist' },
+      { attribute: 'physical', share: 0.25 }
     )
   ),
 
+  // The text gives no damage type. All 712 ticks (skill 1331020) in the combat
+  // logs of the 3.4.3 to 3.4.5 betas carry both tags of her Basic Attacks,
+  // `AttackNormal` and `Normal`, next to `AvatarThinkIntervalDmgTag` (ZZZ
+  // Analytics runs run_1794376095258_xo5hwi6, run_1795001117350_94cs33i,
+  // run_1795653839429_4a9d59f and run_1795709593231_xrqop0y, see #512). Basic
+  // Attack DMG bonuses look for the first two, e.g. the one below. No logged
+  // run had such a bonus active.
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/AbyssS2_GlobalBuff_Day4_03.json#L30-L45
   ...customDmg(
     'core_prophecy_dmg',
-    { ...baseTag, damageType1: 'elemental' },
+    { ...baseTag, damageType1: 'basic' },
     statScaledBaseDmg(own.final.atk, dm.core.dmg)
   ),
 

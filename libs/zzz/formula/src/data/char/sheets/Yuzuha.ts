@@ -58,6 +58,21 @@ const basic_anomBuildup_ = ownBuff.combat.anomBuildup_.addWithDmgType(
   sum(percent(0.07), prod(char.basic, percent(0.015)))
 )
 
+// "Tanuki Kama inherits Yuzuha's initial ATK": the summon copies only Attack,
+// from her stats outside combat (`MasterBorn`). Whether it ignores her CRIT and
+// DMG Bonus is unverified (#466), so both still apply.
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1411.json#L292
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Yuzuha_SummonKuriaki_Default.json#L4-L11
+const tanukiHelperHit = (hit: number) =>
+  dmgDazeAndAnomOverride(
+    dm,
+    'basic',
+    'BasicAttackTanukiHelper',
+    hit,
+    { attribute: 'physical', damageType1: 'basic' },
+    own.initial.atk
+  )
+
 const sheet = register(
   key,
   // Handles base stats, core stats and Mindscapes 3 + 5
@@ -79,6 +94,9 @@ const sheet = register(
       },
       'atk'
     ),
+    // Coordinated Attack and Auto-Attack
+    tanukiHelperHit(0),
+    tanukiHelperHit(1),
     // Flavor Match changes the attribute of both hits, buildup included
     // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Yuzuha_MapleScar.json#L232-L262
     dynamicAttributeOverride(
@@ -101,9 +119,19 @@ const sheet = register(
     )
   ),
 
+  // The powerful shells are Assist Follow-Up hits, so M4's bonuses cover them:
+  // its file lists both shell attacks, and their skill row shares the category
+  // of her Assist Follow-Up rows. That row has 0 Daze and 0 Anomaly Buildup, so
+  // M4's Anomaly Buildup Rate has nothing to raise and only DMG is listed.
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Yuzuha_Talent_03.json#L17-L63
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/AvatarSkillTemplateTb.json#L30031-L30060
   ...customDmg(
     'm6_dmg',
-    { attribute: 'physical', damageType1: 'elemental' },
+    {
+      attribute: 'physical',
+      damageType1: 'assistFollowUp',
+      skillType1: 'assistSkill',
+    },
     cmpGE(char.mindscape, 6, statScaledBaseDmg(own.final.atk, dm.m6.dmg))
   ),
 

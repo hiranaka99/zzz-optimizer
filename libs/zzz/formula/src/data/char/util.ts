@@ -224,12 +224,19 @@ export function partShare(
 }
 
 /**
+ * What a hit's Base DMG scales on: a final (in-combat) stat by name, or any
+ * node, e.g. `own.initial.atk` for a summon that inherits initial ATK. A node
+ * deals standard DMG.
+ */
+type HitStat = Stat | NumNode
+
+/**
  * Base values shared by fixed-attribute and converted skill hits. A row with
  * `potential0` values uses them until Potential Lv. 1.
  */
 export function skillHitBases(
   skillParam: SkillParam,
-  stat: Stat,
+  stat: HitStat,
   abilityScalingType: AbilityScalingType
 ) {
   const { potential0 } = skillParam
@@ -251,7 +258,7 @@ export function skillHitBases(
     abilityScalingType
   )
   const dmgBase = prod(
-    own.final[stat],
+    typeof stat === 'string' ? own.final[stat] : stat,
     sum(dmgMulti, own.final.addlMult_),
     cmpEq(own.dmg.mv_mult_, 0, percent(1), own.dmg.mv_mult_)
   )
@@ -270,7 +277,7 @@ export function skillHitBases(
  * @param skillParam SkillParams object corresponding to the specific ability
  * @param name Name to register under
  * @param dmgTag Tag object containing damageType1, damageType2 and attribute. If not specified, attribute will be physical.
- * @param stat Stat that the damage scales on
+ * @param stat Stat that the damage scales on, see `HitStat`
  * @param abilityScalingType Ability level that the scaling depends on.
  * @param arg `{ team: true }` to use `teamBuff` instead of `ownBuff`. `{ cond: <node> }` to hide these instances behind a conditional check.
  * @param extra Buffs that should only apply to this damage instance
@@ -280,7 +287,7 @@ export function dmgDazeAndAnom(
   skillParam: SkillParam,
   name: string,
   dmgTag: DmgTag,
-  stat: Stat,
+  stat: HitStat,
   abilityScalingType: AbilityScalingType,
   arg: FormulaArg = {},
   ...extra: TagMapNodeEntries
@@ -317,7 +324,7 @@ export function dmgDazeAndAnom(
  * @param name Which ability from the skill to override
  * @param hitNumber Which hit from the ability to override
  * @param dmgTag Tag object containing damageType1, damageType2 and attribute. If not specified, attribute will be physical.
- * @param stat Stat that the damage scales on
+ * @param stat Stat that the damage scales on, see `HitStat`
  * @param arg `{ team: true }` to use `teamBuff` instead of `ownBuff`. `{ cond: <node> }` to hide these instances behind a conditional check.
  * @param extra Buffs that should only apply to this damage instance
  * @returns Keyed object for use in registerAllDmgDazeAndAnom
@@ -332,7 +339,7 @@ export function dmgDazeAndAnomOverride<
   name: AbilityName,
   hitNumber: number,
   dmgTag: DmgTag,
-  stat: Stat,
+  stat: HitStat,
   arg: FormulaArg = {},
   ...extra: TagMapNodeEntries
 ) {
@@ -351,6 +358,27 @@ export function dmgDazeAndAnomOverride<
       },
     },
   }
+}
+
+/**
+ * Lists a hit's `q` once under fixed tags, with a value that may read its whole
+ * formula under other tags.
+ */
+function listedUnderFixedTags(
+  name: string,
+  dmgTag: DmgTag,
+  q: 'standardDmg' | 'dazeBuildup' | 'anomBuildup',
+  base: NumNode,
+  value: NumNode
+): TagMapNodeEntries {
+  const target = reader
+    .name(name)
+    .withTag({ et: 'display', qt: 'formula', q, ...dmgTag })
+  return [
+    ownBuff.listing.formulas.add(listingItem(target)),
+    target.add(value),
+    ownBuff.formula[`${q}Base` as const].name(name).add(base),
+  ]
 }
 
 /**
@@ -386,29 +414,25 @@ export function gainedTypeOverride<
     'atk',
     skillType
   )
+  const hitTag: DmgTag = { skillType1: `${skillType}Skill`, ...dmgTag }
   const values = [
-    ['standardDmg', 'standardDmgBase', dmgBase],
-    ['dazeBuildup', 'dazeBuildupBase', dazeBase],
-    ['anomBuildup', 'anomBuildupBase', anomBase],
+    ['standardDmg', dmgBase],
+    ['dazeBuildup', dazeBase],
+    ['anomBuildup', anomBase],
   ] as const
   return {
     [skillType]: {
       [ability]: {
         [hitNumber]: [
-          ...values.map(([q, baseQ, base]): TagMapNodeEntries => {
-            const target = reader.name(name).withTag({
-              et: 'display',
-              qt: 'formula',
-              q,
-              skillType1: `${skillType}Skill`,
-              ...dmgTag,
-            })
+          ...values.map(([q, base]) => {
             const value = own.formula[q]
-            return [
-              ownBuff.listing.formulas.add(listingItem(target)),
-              target.add(cmpGE(gained, 1, tag(value, gainedType), value)),
-              ownBuff.formula[baseQ].name(name).add(base),
-            ]
+            return listedUnderFixedTags(
+              name,
+              hitTag,
+              q,
+              base,
+              cmpGE(gained, 1, tag(value, gainedType), value)
+            )
           }),
           extra.map(({ tag, value }) => ({ tag: { ...tag, name }, value })),
         ],
@@ -419,10 +443,8 @@ export function gainedTypeOverride<
 
 /**
  * Like `dmgDazeAndAnomOverride`, for a hit that scales with ATK and whose
- * attribute depends on the squad or a setting.
- *
- * As in `gainedTypeOverride`, the hit is listed once, here without an
- * attribute, and each listed value reads the whole formula with `attribute`.
+ * attribute depends on the squad or a setting. It is listed without one.
+ * @param attribute The attribute of the hit's DMG, Daze and Anomaly Buildup
  * @param extra Buffs that should only apply to this damage instance
  * @returns Keyed object for use in registerAllDmgDazeAndAnom
  */
@@ -440,36 +462,88 @@ export function dynamicAttributeOverride<
   ...extra: TagMapNodeEntries
 ) {
   const name = `${ability as string}_${hitNumber}`
+  const hitTag: DmgTag = { skillType1: `${skillType}Skill`, ...dmgTag }
   const { dmgBase, dazeBase, anomBase } = skillHitBases(
     mappedStats[skillType][ability][hitNumber],
     'atk',
     skillType
   )
-  const listed = (
-    q: 'standardDmg' | 'dazeBuildup' | 'anomBuildup',
-    base: NumNode
-  ): TagMapNodeEntries => {
-    const target = reader.name(name).withTag({
-      et: 'display',
-      qt: 'formula',
-      q,
-      skillType1: `${skillType}Skill`,
-      ...dmgTag,
-    })
-    return [
-      ownBuff.listing.formulas.add(listingItem(target)),
-      target.add(dynTag(own.formula[q], { attribute })),
-      ownBuff.formula[`${q}Base`].name(name).add(base),
-    ]
-  }
+  const values = [
+    ['standardDmg', dmgBase],
+    ['dazeBuildup', dazeBase],
+    ['anomBuildup', anomBase],
+  ] as const
   return {
     [skillType]: {
       [ability]: {
         [hitNumber]: [
-          listed('standardDmg', dmgBase),
-          listed('dazeBuildup', dazeBase),
-          listed('anomBuildup', anomBase),
+          ...values.map(([q, base]) =>
+            listedUnderFixedTags(
+              name,
+              hitTag,
+              q,
+              base,
+              dynTag(own.formula[q], { attribute })
+            )
+          ),
           extra.map(({ tag, value }) => ({ tag: { ...tag, name }, value })),
+        ],
+      },
+    },
+  }
+}
+
+/**
+ * Like `dmgDazeAndAnomOverride`, for a hit that scales with ATK and deals part
+ * of its DMG as another attribute, while its Daze and Anomaly Buildup stay
+ * whole and keep the attribute of `dmgTag`.
+ *
+ * The DMG stays one listing, so saved targets keep working. It adds up the
+ * whole formula read once per attribute, each at its share, so that attribute's
+ * DMG Bonus and RES reach only that share. Flat DMG counts once in total, as on
+ * every hit row, and is split the same way. Whether the game adds it to each
+ * attribute's hit instead is unverified.
+ * @param dmgTag The hit's tags, with the attribute that deals the rest
+ * @param secondary The other attribute and its share of the hit's DMG, 0 to 1
+ * @returns Keyed object for use in registerAllDmgDazeAndAnom
+ */
+export function splitAttributeOverride<
+  Stats extends MappedStats,
+  SkillName extends SkillKey,
+  AbilityName extends keyof Stats[SkillName],
+>(
+  mappedStats: Stats,
+  skillType: SkillName,
+  ability: AbilityName,
+  hitNumber: number,
+  dmgTag: DmgTag & Required<Pick<DmgTag, 'attribute'>>,
+  secondary: { attribute: NonNullable<DmgTag['attribute']>; share: number }
+) {
+  const name = `${ability as string}_${hitNumber}`
+  const hitTag: DmgTag = { skillType1: `${skillType}Skill`, ...dmgTag }
+  const { dmgBase, dazeBase, anomBase } = skillHitBases(
+    mappedStats[skillType][ability][hitNumber],
+    'atk',
+    skillType
+  )
+  const shareOf = (attribute: DmgTag['attribute'], share: number) =>
+    prod(percent(share), tag(own.formula.standardDmg, { attribute }))
+  return {
+    [skillType]: {
+      [ability]: {
+        [hitNumber]: [
+          listedUnderFixedTags(
+            name,
+            hitTag,
+            'standardDmg',
+            dmgBase,
+            sum(
+              shareOf(secondary.attribute, secondary.share),
+              shareOf(dmgTag.attribute, 1 - secondary.share)
+            )
+          ),
+          customDaze(name, hitTag, dazeBase),
+          customAnomalyBuildup(name, hitTag, anomBase),
         ],
       },
     },

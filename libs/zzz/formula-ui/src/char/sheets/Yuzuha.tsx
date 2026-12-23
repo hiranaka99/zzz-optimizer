@@ -1,4 +1,7 @@
-import type { ConditionalDocument } from '@genshin-optimizer/game-opt/sheet-ui'
+import type {
+  ConditionalDocument,
+  Document,
+} from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Yuzuha from '@genshin-optimizer/zzz/formula/meta/char/Yuzuha'
 import dm from '@genshin-optimizer/zzz/stats/char/Yuzuha'
@@ -10,6 +13,11 @@ const [, ch] = trans('char', key)
 const cond = Yuzuha.conditionals
 const buff = Yuzuha.buffs
 const formula = Yuzuha.formulas
+
+const sugarburstAnomBuildup = {
+  type: 'fields',
+  fields: [fieldForBuff(buff.basic_anomBuildup_)],
+} satisfies Document
 
 // Shown where Flavor Match is explained and above both hits it changes. Each
 // occurrence edits the same saved choice. Unset is Physical.
@@ -24,12 +32,16 @@ const flavorMatchDocument: ConditionalDocument = {
     unsetOption: 'physical',
   },
 }
+const sugarburstDocuments: Document[] = [
+  flavorMatchDocument,
+  sugarburstAnomBuildup,
+]
 
 const sheet = createBaseSheet(key, dm, {
   perSkillAbility: {
     basic: {
-      BasicAttackSugarburstSparkles: [flavorMatchDocument],
-      BasicAttackSugarburstSparklesMax: [flavorMatchDocument],
+      BasicAttackSugarburstSparkles: sugarburstDocuments,
+      BasicAttackSugarburstSparklesMax: sugarburstDocuments,
     },
     special: { SweetScare: [flavorMatchDocument] },
   },

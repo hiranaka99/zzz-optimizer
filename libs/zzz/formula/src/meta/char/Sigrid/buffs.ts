@@ -27,8 +27,8 @@ export const buffs = {
     name: 'core_stunned_mult_',
     tag: {
       et: 'display',
-      qt: 'dmg',
-      q: 'stunned_mult_',
+      qt: 'combat',
+      q: 'direct_stun_',
       sheet: 'Sigrid',
       name: 'core_stunned_mult_',
     },
