@@ -98,12 +98,7 @@ export const conditionalCatalog = {
   BranchBladeSong: { apply_or_trigger: 0 },
   BunnyBand: { wearerShielded: 0 },
   BunnyInWonderland: { exSpecial_assist: 4 },
-  Burnice: {
-    abloom: 0,
-    additional_burn: 0,
-    exSpecial_active: 0,
-    thermal_penetration: 7,
-  },
+  Burnice: { abloom: 0, exSpecial_active: 0, thermal_penetration: 7 },
   Caesar: {
     ability_debuff: 0,
     can_defensive_assist: 0,

@@ -83,7 +83,7 @@ describe('Abloom shares', () => {
     const extraHits = (abloom: number) =>
       squad(
         ['Alice', 'Piper', 'Burnice'],
-        { Burnice: { additional_burn: 1, abloom } },
+        { Burnice: { abloom } },
         { mindscape: { Burnice: 6 }, potential: 1 }
       )
     for (const key of ['Alice', 'Piper', 'Burnice'] as const) {
@@ -91,27 +91,26 @@ describe('Abloom shares', () => {
       expect(extraHits(0).ablooms(key), key).toEqual([])
       expect(extraHits(1).ablooms(key), key).toEqual(['exSpecialAbloomDmg'])
     }
-    // Alice's extra hit is a target of its own (#527)
+    // The extra hits are targets of their own (#527, #638)
     expect(extraHits(0).dmg('core_tick_dmg', 'Alice')).toBeGreaterThan(0)
+    expect(extraHits(0).dmg('m6_burn_dmg', 'Burnice')).toBeGreaterThan(0)
   })
 
   it('keeps extra-hit shares out of a real Abloom hit', () => {
-    const damage = (additional_burn: number) =>
+    const damage = (mindscape: number) =>
       squad(
         ['Burnice', 'Phoenix', 'Vivian'],
         {
           Phoenix: { basicAbloom: 1 },
           Vivian: { abloom: 1 },
-          Burnice: { additional_burn },
         },
-        { mindscape: { Burnice: 6 } }
+        { mindscape: { Burnice: mindscape } }
       ).dmg
-    const without = damage(0)
-    const withShare = damage(1)
-    expect(withShare('anomalyDmgInst', 'Burnice')).not.toBeCloseTo(
-      without('anomalyDmgInst', 'Burnice')!
-    )
-    for (const name of ['coreAbloomDmg', 'basicAbloomDmg'])
+    const without = damage(5)
+    const withShare = damage(6)
+    expect(without('m6_burn_dmg', 'Burnice')).toBeUndefined()
+    expect(withShare('m6_burn_dmg', 'Burnice')).toBeGreaterThan(0)
+    for (const name of ['anomalyDmgInst', 'coreAbloomDmg', 'basicAbloomDmg'])
       expect(withShare(name, 'Burnice'), name).toBeCloseTo(
         without(name, 'Burnice')!,
         6

@@ -182,16 +182,4 @@ export const buffs = {
       name: 'm6_fire_resIgn_',
     },
   },
-  m6_fire_anom_mv_mult_: {
-    sheet: 'Burnice',
-    name: 'm6_fire_anom_mv_mult_',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'anom_mv_mult_',
-      sheet: 'Burnice',
-      attribute: 'fire',
-      name: 'm6_fire_anom_mv_mult_',
-    },
-  },
 } as const

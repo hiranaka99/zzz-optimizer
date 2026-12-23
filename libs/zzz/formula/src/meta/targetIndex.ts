@@ -242,6 +242,7 @@ export const targetIndex = expandTargetIndex({
       Rcore_afterburn_dmg: 104,
       Rcore_afterburn_anomBuildup: 105,
       Rm6_additional_afterburn_dmg: 104,
+      Rm6_burn_dmg: 75,
       RexSpecialAbloomDmg: 106,
     },
     Caesar: {

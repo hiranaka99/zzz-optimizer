@@ -125,6 +125,10 @@ const sheet = createBaseSheet(key, dm, {
           title: ch('m6_additional_afterburn_dmg'),
           fieldRef: formula.m6_additional_afterburn_dmg.tag,
         },
+        {
+          title: ch('m6_burn_dmg'),
+          fieldRef: formula.m6_burn_dmg.tag,
+        },
       ],
     },
     {
@@ -139,14 +143,6 @@ const sheet = createBaseSheet(key, dm, {
             fieldRef: buff.m6_fire_resIgn_.tag,
           },
         ],
-      },
-    },
-    {
-      type: 'conditional',
-      conditional: {
-        label: ch('m6CondBurn'),
-        metadata: cond.additional_burn,
-        fields: [fieldForBuff(buff.m6_fire_anom_mv_mult_)],
       },
     },
   ],

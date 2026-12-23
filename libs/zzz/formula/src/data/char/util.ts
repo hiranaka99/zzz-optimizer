@@ -866,16 +866,22 @@ function anomalyBase(anomaly: AttributeAnomalyKey | 'genesisFlare'): NumNode {
  * both hits. Bonuses to the hit named `anomalyDmgInst` don't reach this one.
  * It scales with the stats of the Agent who lists it.
  * @param share The share of the original DMG, e.g. `percent(0.025)`
+ * @param arg `{ cond: <node> }` to hide the hit behind a conditional check
+ * @param extra Buffs that should only apply to this hit
  */
 export function anomalyShareDmg(
   name: string,
   attribute: AttributeAnomalyKey,
-  share: NumNode
+  share: NumNode,
+  arg: Pick<FormulaArg, 'cond'> = {},
+  ...extra: TagMapNodeEntries
 ): TagMapNodeEntries {
   return customAnomalyDmg(
     name,
     { attribute, damageType1: 'anomaly' },
-    prod(share, anomalyBase(attribute))
+    prod(share, anomalyBase(attribute)),
+    arg,
+    ...extra
   )
 }
 
