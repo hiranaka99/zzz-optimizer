@@ -2,6 +2,7 @@ import { cmpGE } from '@genshin-optimizer/pando/engine'
 import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
 import {
   allBoolConditionals,
+  namedEntries,
   own,
   ownBuff,
   percent,
@@ -16,6 +17,12 @@ const showCond4Set = cmpGE(discCount, 4, 'infer', '')
 
 const { triggersAbloom, triggersFreeze } = allBoolConditionals(key)
 
+const anomaly_disorder_buff_ = cmpGE(
+  discCount,
+  4,
+  triggersFreeze.ifOn(percent(0.16))
+)
+
 const sheet = registerDisc(
   key,
   // Handle 2-set effects
@@ -27,21 +34,19 @@ const sheet = registerDisc(
     ownBuff.combat.anomProf.add(cmpGE(discCount, 4, triggersAbloom.ifOn(48))),
     showCond4Set
   ),
+  // Listed once, and applied per damage type
   registerBuff(
-    'set4_anomaly_buff_',
-    ownBuff.combat.buff_.addWithDmgType(
-      'anomaly',
-      cmpGE(discCount, 4, triggersFreeze.ifOn(percent(0.16)))
-    ),
-    showCond4Set
+    'set4_anomaly_disorder_buff_',
+    ownBuff.combat.buff_.add(anomaly_disorder_buff_),
+    showCond4Set,
+    undefined,
+    false
   ),
-  registerBuff(
-    'set4_disorder_buff_',
-    ownBuff.combat.buff_.addWithDmgType(
-      'disorder',
-      cmpGE(discCount, 4, triggersFreeze.ifOn(percent(0.16)))
-    ),
-    showCond4Set
+  namedEntries(
+    'set4_anomaly_disorder_buff_',
+    ...(['anomaly', 'disorder'] as const).map((type) =>
+      ownBuff.combat.buff_.addWithDmgType(type, anomaly_disorder_buff_)
+    )
   )
 )
 export default sheet

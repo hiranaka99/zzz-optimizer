@@ -11,6 +11,7 @@ import dm from '@genshin-optimizer/zzz/stats/wengine/JoyauDore'
 import { remielleFluxAttribute } from '../../char/remielleFlux'
 import {
   allNumConditionals,
+  namedEntries,
   own,
   ownBuff,
   percent,
@@ -70,15 +71,18 @@ const sheet = registerWengine(
     showSpecialtyAndEquipped(key)
   ),
   // Conditional buffs
+  // Listed once, and applied to Vortex and to the Wind Attribute Anomaly
   registerBuff(
-    'cond_vortex_buff_',
-    ownBuff.combat.buff_.addWithDmgType('vortex', damageBonus),
-    showSpecialtyAndEquipped(key)
+    'cond_vortex_windswept_buff_',
+    ownBuff.combat.buff_.add(damageBonus),
+    showSpecialtyAndEquipped(key),
+    undefined,
+    false
   ),
-  registerBuff(
-    'cond_windswept_buff_',
-    ownBuff.combat.buff_.wind.addWithDmgType('anomaly', damageBonus),
-    showSpecialtyAndEquipped(key)
+  namedEntries(
+    'cond_vortex_windswept_buff_',
+    ownBuff.combat.buff_.addWithDmgType('vortex', damageBonus),
+    ownBuff.combat.buff_.wind.addWithDmgType('anomaly', damageBonus)
   ),
   registerBuff(
     'cond_anomProf',

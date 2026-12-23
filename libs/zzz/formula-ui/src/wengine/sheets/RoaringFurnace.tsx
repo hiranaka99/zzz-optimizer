@@ -27,9 +27,10 @@ const sheet: UISheetElement = {
     {
       type: 'fields',
       fields: [
-        tagToTagField(buff.exSpecial_dazeInc_.tag),
-        tagToTagField(buff.chain_dazeInc_.tag),
-        tagToTagField(buff.ult_dazeInc_.tag),
+        {
+          title: ch('exSpecial_chain_ult_dazeInc_'),
+          fieldRef: buff.exSpecial_chain_ult_dazeInc_.tag,
+        },
       ],
     },
     {

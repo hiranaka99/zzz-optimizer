@@ -3,6 +3,7 @@ import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import dm from '@genshin-optimizer/zzz/stats/wengine/QingmingBirdcage'
 import {
   allNumConditionals,
+  namedEntries,
   own,
   ownBuff,
   percent,
@@ -23,6 +24,14 @@ const { qingmingCompanionStacks } = allNumConditionals(
   true,
   0,
   dm.maxStacks
+)
+
+const ether_sheer_dmg_ = cmpSpecialtyAndEquipped(
+  key,
+  prod(
+    qingmingCompanionStacks,
+    percent(subscript(phase, dm.ult_exSpecial_sheer_ether_dmg_))
+  )
 )
 
 const sheet = registerWengine(
@@ -48,33 +57,19 @@ const sheet = registerWengine(
     ),
     showSpecialtyAndEquipped(key)
   ),
+  // Listed once, and applied per damage type
   registerBuff(
-    'qingmingCompanionStacks_ult_ether_sheer_dmg_',
-    ownBuff.combat.sheer_dmg_.ether.addWithDmgType(
-      'ult',
-      cmpSpecialtyAndEquipped(
-        key,
-        prod(
-          qingmingCompanionStacks,
-          percent(subscript(phase, dm.ult_exSpecial_sheer_ether_dmg_))
-        )
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+    'qingmingCompanionStacks_ult_exSpecial_ether_sheer_dmg_',
+    ownBuff.combat.sheer_dmg_.ether.add(ether_sheer_dmg_),
+    showSpecialtyAndEquipped(key),
+    undefined,
+    false
   ),
-  registerBuff(
-    'qingmingCompanionStacks_exSpecial_ether_sheer_dmg_',
-    ownBuff.combat.sheer_dmg_.ether.addWithDmgType(
-      'exSpecial',
-      cmpSpecialtyAndEquipped(
-        key,
-        prod(
-          qingmingCompanionStacks,
-          percent(subscript(phase, dm.ult_exSpecial_sheer_ether_dmg_))
-        )
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+  namedEntries(
+    'qingmingCompanionStacks_ult_exSpecial_ether_sheer_dmg_',
+    ...(['ult', 'exSpecial'] as const).map((type) =>
+      ownBuff.combat.sheer_dmg_.ether.addWithDmgType(type, ether_sheer_dmg_)
+    )
   )
 )
 export default sheet

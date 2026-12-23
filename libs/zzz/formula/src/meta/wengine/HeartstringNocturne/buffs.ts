@@ -11,30 +11,16 @@ export const buffs = {
       name: 'passive_crit_dmg_',
     },
   },
-  chain_resIgn_fire_: {
+  chain_ult_resIgn_fire_: {
     sheet: 'HeartstringNocturne',
-    name: 'chain_resIgn_fire_',
+    name: 'chain_ult_resIgn_fire_',
     tag: {
       et: 'display',
       qt: 'combat',
       q: 'resIgn_',
       sheet: 'HeartstringNocturne',
       attribute: 'fire',
-      damageType1: 'chain',
-      name: 'chain_resIgn_fire_',
-    },
-  },
-  ult_resIgn_fire_: {
-    sheet: 'HeartstringNocturne',
-    name: 'ult_resIgn_fire_',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'resIgn_',
-      sheet: 'HeartstringNocturne',
-      attribute: 'fire',
-      damageType1: 'ult',
-      name: 'ult_resIgn_fire_',
+      name: 'chain_ult_resIgn_fire_',
     },
   },
 } as const

@@ -11,40 +11,15 @@ export const buffs = {
       name: 'set2',
     },
   },
-  set4_basic_daze_: {
+  set4_basic_dash_dodgeCounter_daze_: {
     sheet: 'ShockstarDisco',
-    name: 'set4_basic_daze_',
+    name: 'set4_basic_dash_dodgeCounter_daze_',
     tag: {
       et: 'display',
       qt: 'combat',
       q: 'dazeInc_',
       sheet: 'ShockstarDisco',
-      damageType1: 'basic',
-      name: 'set4_basic_daze_',
-    },
-  },
-  set4_dash_daze_: {
-    sheet: 'ShockstarDisco',
-    name: 'set4_dash_daze_',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'dazeInc_',
-      sheet: 'ShockstarDisco',
-      damageType1: 'dash',
-      name: 'set4_dash_daze_',
-    },
-  },
-  set4_dodgeCounter_daze_: {
-    sheet: 'ShockstarDisco',
-    name: 'set4_dodgeCounter_daze_',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'dazeInc_',
-      sheet: 'ShockstarDisco',
-      damageType1: 'dodgeCounter',
-      name: 'set4_dodgeCounter_daze_',
+      name: 'set4_basic_dash_dodgeCounter_daze_',
     },
   },
 } as const

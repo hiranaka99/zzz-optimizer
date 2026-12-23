@@ -44,8 +44,10 @@ const sheet: UISheet<'2' | '4'> = {
           label: ch('set4_cond_freeze'),
           metadata: cond.triggersFreeze,
           fields: [
-            tagToTagField(buff.set4_anomaly_buff_.tag),
-            tagToTagField(buff.set4_disorder_buff_.tag),
+            {
+              title: ch('set4_anomaly_disorder_buff_'),
+              fieldRef: buff.set4_anomaly_disorder_buff_.tag,
+            },
           ],
         },
       },

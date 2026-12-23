@@ -6,7 +6,7 @@ import { st, tagToTagField, trans } from '../../util'
 import { PhaseWrapper } from '../components'
 
 const key: WengineKey = 'CordisGermina'
-const [chg, _ch] = trans('wengine', key)
+const [chg, ch] = trans('wengine', key)
 const icon = wengineAsset(key, 'icon')
 const cond = CordisGermina.conditionals
 const buff = CordisGermina.buffs
@@ -37,8 +37,10 @@ const sheet: UISheetElement = {
         metadata: cond.basic_exSpecial_used,
         fields: [
           tagToTagField(buff.cond_electric_dmg_.tag),
-          tagToTagField(buff.cond_basic_defIgn_.tag),
-          tagToTagField(buff.cond_ult_defIgn_.tag),
+          {
+            title: ch('cond_basic_ult_defIgn_'),
+            fieldRef: buff.cond_basic_ult_defIgn_.tag,
+          },
         ],
       },
     },

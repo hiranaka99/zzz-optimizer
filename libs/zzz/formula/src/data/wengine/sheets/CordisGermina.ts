@@ -3,6 +3,7 @@ import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import dm from '@genshin-optimizer/zzz/stats/wengine/CordisGermina'
 import {
   allNumConditionals,
+  namedEntries,
   own,
   ownBuff,
   percent,
@@ -19,6 +20,17 @@ const key: WengineKey = 'CordisGermina'
 const { phase } = own.wengine
 
 const { basic_exSpecial_used } = allNumConditionals(key, true, 0, dm.stacks)
+
+const defIgn_ = cmpSpecialtyAndEquipped(
+  key,
+  percent(
+    cmpGE(
+      basic_exSpecial_used,
+      dm.stack_threshold,
+      subscript(phase, dm.basic_ult_defIgn_)
+    )
+  )
+)
 
 const sheet = registerWengine(
   key,
@@ -44,39 +56,19 @@ const sheet = registerWengine(
     ),
     showSpecialtyAndEquipped(key)
   ),
+  // Listed once, and applied per damage type
   registerBuff(
-    'cond_basic_defIgn_',
-    ownBuff.combat.defIgn_.addWithDmgType(
-      'basic',
-      cmpSpecialtyAndEquipped(
-        key,
-        percent(
-          cmpGE(
-            basic_exSpecial_used,
-            dm.stack_threshold,
-            subscript(phase, dm.basic_ult_defIgn_)
-          )
-        )
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+    'cond_basic_ult_defIgn_',
+    ownBuff.combat.defIgn_.add(defIgn_),
+    showSpecialtyAndEquipped(key),
+    undefined,
+    false
   ),
-  registerBuff(
-    'cond_ult_defIgn_',
-    ownBuff.combat.defIgn_.addWithDmgType(
-      'ult',
-      cmpSpecialtyAndEquipped(
-        key,
-        percent(
-          cmpGE(
-            basic_exSpecial_used,
-            dm.stack_threshold,
-            subscript(phase, dm.basic_ult_defIgn_)
-          )
-        )
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+  namedEntries(
+    'cond_basic_ult_defIgn_',
+    ...(['basic', 'ult'] as const).map((type) =>
+      ownBuff.combat.defIgn_.addWithDmgType(type, defIgn_)
+    )
   )
 )
 export default sheet

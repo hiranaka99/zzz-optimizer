@@ -23,28 +23,15 @@ export const buffs = {
       name: 'set4_anomProf',
     },
   },
-  set4_anomaly_buff_: {
+  set4_anomaly_disorder_buff_: {
     sheet: 'NotesFromTheChained',
-    name: 'set4_anomaly_buff_',
+    name: 'set4_anomaly_disorder_buff_',
     tag: {
       et: 'display',
       qt: 'combat',
       q: 'buff_',
       sheet: 'NotesFromTheChained',
-      damageType1: 'anomaly',
-      name: 'set4_anomaly_buff_',
-    },
-  },
-  set4_disorder_buff_: {
-    sheet: 'NotesFromTheChained',
-    name: 'set4_disorder_buff_',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'buff_',
-      sheet: 'NotesFromTheChained',
-      damageType1: 'disorder',
-      name: 'set4_disorder_buff_',
+      name: 'set4_anomaly_disorder_buff_',
     },
   },
 } as const

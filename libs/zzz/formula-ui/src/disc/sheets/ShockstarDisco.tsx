@@ -6,7 +6,7 @@ import { trans } from '../../util'
 import { Set2Display, Set4Display } from '../components/SetDisplay'
 
 const key: DiscSetKey = 'ShockstarDisco'
-const [chg, _ch] = trans('disc', key)
+const [chg, ch] = trans('disc', key)
 const icon = discDefIcon(key)
 const buff = ShockstarDisco.buffs
 
@@ -33,16 +33,8 @@ const sheet: UISheet<'2' | '4'> = {
         type: 'fields',
         fields: [
           {
-            title: 'Basic Attack Daze', // TODO: L10n
-            fieldRef: buff.set4_basic_daze_.tag,
-          },
-          {
-            title: 'Dash Attack Daze', // TODO: L10n
-            fieldRef: buff.set4_dash_daze_.tag,
-          },
-          {
-            title: 'Dodge Counter Daze', // TODO: L10n
-            fieldRef: buff.set4_dodgeCounter_daze_.tag,
+            title: ch('set4_basic_dash_dodgeCounter_daze_'),
+            fieldRef: buff.set4_basic_dash_dodgeCounter_daze_.tag,
           },
         ],
       },
