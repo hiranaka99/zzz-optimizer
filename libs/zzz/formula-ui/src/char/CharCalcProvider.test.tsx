@@ -2412,15 +2412,21 @@ async function openSavedTarget(
   return { shown, tag, value, saved: team.frames[0].ref }
 }
 
-it.each<
-  [
-    when: string,
-    members: CharacterKey[],
-    settings: SavedSettings,
-    source: [CharacterKey, string],
-    mindscapes?: Partial<Record<CharacterKey, number>>,
-  ]
->([
+/** The Abloom hits that gained their Wind share after the split (#644) */
+const laterWindAblooms = [
+  ['Vivian', 'coreAbloomDmg'],
+  ['Burnice', 'exSpecialAbloomDmg'],
+  ['Grace', 'grenadeAbloomDmg'],
+] as const
+
+type MovedTarget = [
+  when: string,
+  members: CharacterKey[],
+  settings: SavedSettings,
+  source: [CharacterKey, string],
+  mindscapes?: Partial<Record<CharacterKey, number>>,
+]
+it.each<MovedTarget>([
   [
     'the only setting on',
     ['Piper', 'Phoenix'],
@@ -2447,12 +2453,16 @@ it.each<
     ['Phoenix', 'm4AbloomDmg'],
     { Phoenix: 4 },
   ],
-  [
-    'Vivian’s source from Windswept',
-    ['Roxy', 'Vivian'],
-    { Vivian: { abloom: 1 } },
-    ['Vivian', 'coreAbloomDmg'],
-  ],
+  // The old hit had no Wind share of Vivian's, Burnice's or Grace's Abloom:
+  // #644 added those after the split. Phoenix's was all it held for Roxy.
+  ...laterWindAblooms.map(
+    ([key]): MovedTarget => [
+      `Phoenix’s source, ignoring ${key}’s Wind Abloom`,
+      ['Roxy', key, 'Phoenix'],
+      { [key]: { abloom: 1 }, Phoenix: { basicAbloom: 1 } },
+      ['Phoenix', 'basicAbloomDmg'],
+    ]
+  ),
   [
     'the only source besides Velina’s own Wind Abloom',
     ['Velina', 'Phoenix'],
@@ -2493,14 +2503,13 @@ it.each<
   }
 )
 
-it.each<
-  [
-    when: string,
-    members: CharacterKey[],
-    settings: SavedSettings,
-    mindscapes?: Partial<Record<CharacterKey, number>>,
-  ]
->([
+type MissingTarget = [
+  when: string,
+  members: CharacterKey[],
+  settings: SavedSettings,
+  mindscapes?: Partial<Record<CharacterKey, number>>,
+]
+it.each<MissingTarget>([
   ['no source is on', ['Piper', 'Phoenix', 'Vivian'], {}],
   [
     'one Agent has two sources on',
@@ -2522,6 +2531,18 @@ it.each<
     'the only source on doesn’t cover the main Agent’s attribute',
     ['Remielle', 'Vivian'],
     { Vivian: { abloom: 1 } },
+  ],
+  ...laterWindAblooms.map(
+    ([key]): MissingTarget => [
+      `only ${key}’s Wind Abloom, added after the split, is on`,
+      ['Roxy', key],
+      { [key]: { abloom: 1 } },
+    ]
+  ),
+  [
+    'a Wind Agent has two of Phoenix’s sources on',
+    ['Roxy', 'Vivian', 'Phoenix'],
+    { Vivian: { abloom: 1 }, Phoenix: { basicAbloom: 1, ultAbloom: 1 } },
   ],
   [
     'only Velina’s own Wind Abloom is on',
@@ -2551,6 +2572,21 @@ it.each<
       value: undefined,
       saved: undefined,
     })
+  }
+)
+
+it.each(laterWindAblooms)(
+  'keeps a target saved on %s’s Wind Abloom since the split',
+  async (sheet, name) => {
+    const ref = { sheet, name, dim: 'anomalyDmg' }
+    const { shown, saved, value } = await openSavedTarget(
+      ['Roxy', sheet, 'Phoenix'],
+      { [sheet]: { abloom: 1 }, Phoenix: { basicAbloom: 1 } },
+      ref
+    )
+    expect(shown).toEqual(ref)
+    expect(saved).toEqual(ref)
+    expect(value).toBeGreaterThan(0)
   }
 )
 
