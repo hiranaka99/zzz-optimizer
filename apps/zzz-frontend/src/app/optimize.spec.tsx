@@ -957,7 +957,7 @@ it('distinguishes main stats by slot and keeps disc choices after dismissal', as
   expect(choice('Slot 4 main stat HP%', true)).toBeTruthy()
   fireEvent.click(choice('Slot 4 main stat HP%', true))
   expect(choice('Slot 4 main stat HP%', false)).toBeTruthy()
-  expect(choice('Slot 4 main stat ATK%', true)).toBeTruthy()
+  expect(choice('Slot 4 main stat ATK% Recommended', true)).toBeTruthy()
   expect(choice('Slot 5 main stat HP%', true)).toBeTruthy()
   const slot4 = within(screen.getByRole('group', { name: 'Slot 4 main stat' }))
   const allowed = () =>
@@ -1262,6 +1262,66 @@ it('warns before a search without set rules gets huge, and offers the 4p + 2p la
   )
 }, 30000)
 
+it('starts a new Agent on the discs the game recommends, and marks them even when not allowed', async () => {
+  const { database, configId } = setupAnby({})
+  database.optConfigs.remove(configId)
+  database.teams.set('Anby', (team) => ({
+    teammates: team.teammates.map((t) => ({ ...t, optConfigId: undefined })),
+  }))
+  await renderOptimize(database)
+  await openDiscFilters()
+  expect(
+    screen.getByText('Recommended by the game for this agent')
+  ).toBeTruthy()
+  const sets =
+    'King of the Summit, Shockstar Disco, Swing Jazz, or Thunder Metal'
+  expect(screen.getByText(`2p · ${sets}`)).toBeTruthy()
+  expect(screen.getByText(`4p · ${sets}`)).toBeTruthy()
+  const impact = 'Slot 6 main stat Impact% Recommended'
+  expect(screen.getByRole('button', { name: impact, pressed: true }))
+  expect(
+    screen.getByRole('button', { name: 'Slot 6 main stat HP%', pressed: false })
+  ).toBeTruthy()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Reset 2p' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Reset 4p' }))
+  fireEvent.click(screen.getByRole('button', { name: impact }))
+  expect(screen.getByText('4p · Any set')).toBeTruthy()
+  expect(screen.getByRole('button', { name: impact, pressed: false }))
+  const marked = screen
+    .getAllByRole('listitem')
+    .filter((row) => row.textContent?.includes('Recommended'))
+  expect(marked).toHaveLength(4)
+}, 30000)
+
+it('widens the disc rules only when that frees a missing slot', async () => {
+  const { database, configId } = await openOptimize({
+    setFilter4: ['AstralVoice'],
+  })
+  const allowAny = () =>
+    screen.queryByRole('button', { name: 'Allow any set and main stat' })
+  // Another Agent wears the only slot 6 disc, whatever its main stat.
+  expect(screen.getByText(/no eligible Drive Disc in slot 6/i)).toBeTruthy()
+  expect(allowAny()).toBeNull()
+  act(() => {
+    database.optConfigs.set(configId, { slot4: ['atk_'] })
+  })
+  expect(screen.getByText(/no eligible Drive Discs in slots 4, 6/i))
+  await act(async () => {
+    fireEvent.click(allowAny()!)
+  })
+  expect(database.optConfigs.get(configId)).toMatchObject({
+    setFilter4: [],
+    slot4: discSlotToMainStatKeys['4'],
+    useEquipped: false,
+  })
+  expect(screen.getByText(/no eligible Drive Disc in slot 6/i)).toBeTruthy()
+  expect(allowAny()).toBeNull()
+  expect(document.activeElement).toBe(
+    screen.getByRole('button', { name: 'Disc filters' })
+  )
+}, 30000)
+
 it('starts with any disc set and restricts only the chosen rule', async () => {
   await openOptimize()
   await openDiscFilters()
@@ -1506,9 +1566,12 @@ it('reports an empty set search only on Optimize and clears it when the filters 
     screen.getByRole('button', { name: 'Adjust disc filters' })
   ).toBeTruthy()
   expect(start.disabled).toBe(false)
-  act(() => {
-    database.optConfigs.set(configId, { setFilter4: ['AstralVoice'] })
+  await act(async () => {
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Allow any set and main stat' })
+    )
   })
+  expect(database.optConfigs.get(configId)?.setFilter4).toEqual([])
   expect(screen.queryByText(/no builds match/i)).toBeNull()
   expect(screen.queryByText('0 builds found')).toBeNull()
   expect(screen.queryByRole('button', { name: 'Search details' })).toBeNull()

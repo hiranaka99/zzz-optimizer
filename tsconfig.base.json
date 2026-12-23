@@ -161,6 +161,9 @@
       "@genshin-optimizer/zzz/stats/character-meta": [
         "./libs/zzz/stats/src/characterMeta.ts"
       ],
+      "@genshin-optimizer/zzz/stats/recommended-discs": [
+        "./libs/zzz/stats/src/recommendedDiscs.ts"
+      ],
       "@genshin-optimizer/zzz/stats/char/*": [
         "./libs/zzz/stats/src/mappedStats/char/maps/*.ts"
       ],
