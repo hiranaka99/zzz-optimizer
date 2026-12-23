@@ -27,8 +27,9 @@ import {
   listHitBonus,
   registerAllDmgDazeAndAnom,
 } from '../util'
+import { wellspringHp_ } from '../wellspring'
 
-const key: CharacterKey = 'Yidhari'
+const key = 'Yidhari' satisfies CharacterKey
 const baseTag = getBaseTag(data_gen)
 
 const { char } = own
@@ -114,7 +115,7 @@ const sheet = register(
   // Buffs
   registerBuff(
     'etherVeil_hp_',
-    teamBuff.combat.hp_.add(etherVeil.ifOn(percent(0.05)))
+    teamBuff.combat.hp_.add(wellspringHp_(key, etherVeil, 0.05))
   ),
   listHitBonus('crushingStrike_common_dmg_', crushingStrike_common_dmg_),
   registerBuff(

@@ -26,8 +26,9 @@ import {
   getBaseTag,
   registerAllDmgDazeAndAnom,
 } from '../util'
+import { wellspringHp_ } from '../wellspring'
 
-const key: CharacterKey = 'Lucia'
+const key = 'Lucia' satisfies CharacterKey
 const baseTag = getBaseTag(data_gen)
 
 const { char } = own
@@ -235,7 +236,7 @@ const sheet = register(
   ),
   registerBuff(
     'core_hp_',
-    teamBuff.combat.hp_.add(etherVeil.ifOn(percent(dm.core.hp_)))
+    teamBuff.combat.hp_.add(wellspringHp_(key, etherVeil, dm.core.hp_))
   ),
   registerBuff(
     'core_common_dmg_',

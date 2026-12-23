@@ -1,7 +1,6 @@
 import type { NumNode } from '@genshin-optimizer/pando/engine'
-import { cmpEq, max } from '@genshin-optimizer/pando/engine'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { member0, member1, member2 } from '../util'
+import { cmpEq } from '@genshin-optimizer/pando/engine'
+import { anyEtherVeilOn } from './etherVeil'
 
 /**
  * Agents who activate Ether Veil: Delusion Reprise. If several have it on, the
@@ -11,23 +10,13 @@ import { member0, member1, member2 } from '../util'
 const sources = ['Aria', 'NangongYu', 'Sunna'] as const
 type LaterSource = Exclude<(typeof sources)[number], 'Aria'>
 
-/**
- * 1 while another agent listed before `key` has Delusion Reprise on.
- * A team read excludes saved settings of agents no longer in the squad.
- */
+/** 1 while another agent listed before `key` has Delusion Reprise on */
 export function earlierDelusionReprise(key: LaterSource) {
-  return max(
-    ...sources.slice(0, sources.indexOf(key)).flatMap((source: CharacterKey) =>
-      [member0, member1, member2].map(
-        (member) =>
-          member.withTag({
-            sheet: source,
-            qt: 'cond',
-            q: 'etherVeil',
-            dst: key,
-          }).max
-      )
-    )
+  return anyEtherVeilOn(
+    key,
+    sources
+      .slice(0, sources.indexOf(key))
+      .map((source) => [source, 'etherVeil'] as const)
   )
 }
 
