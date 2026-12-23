@@ -96,7 +96,7 @@ export const formulas = {
       q: 'standardDmg',
       sheet: 'Miyabi',
       attribute: 'ice',
-      damageType1: 'anomaly',
+      damageType1: 'elemental',
       name: 'core_frostburnBreak_dmg',
     },
   },

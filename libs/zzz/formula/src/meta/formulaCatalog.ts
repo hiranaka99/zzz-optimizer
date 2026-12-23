@@ -1131,7 +1131,7 @@ export const formulaCatalog = expandCatalog({
             qt: 'formula',
             q: 'standardDmg',
             attribute: 'ice',
-            damageType1: 'anomaly',
+            damageType1: 'elemental',
           },
         },
       },
