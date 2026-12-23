@@ -26,6 +26,7 @@ import {
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
+  listHitBonus,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -39,7 +40,7 @@ const { energy_consumed } = allNumConditionals(
   key,
   true,
   0,
-  dm.m2.max_energy_consumed - dm.m2.energy_consumed
+  dm.m2.max_energy_consumed
 )
 
 // Seed's EX Special Attack gives the Vanguard Direct Strike, and the Vanguard's
@@ -72,6 +73,24 @@ const ability_basic_electric_resIgn_ =
 const m1_basic_crit_dmg_ = ownBuff.combat.crit_dmg_.addWithDmgType(
   'basic',
   cmpGE(char.mindscape, 1, percent(dm.m1.basic_crit_dmg_))
+)
+
+// 5% for every 5 Energy consumed, up to 120:
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1461.json#L1652
+// The game counts from the start of the EX Special Attack (10, then 5 per
+// barrage tick), and raises only Slaughter's hits:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Seed_Talent_02.json#L98-L117
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Seed_Talent_02.json#L140-L176
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Seed_Talent_02.json#L215-L238
+const m2_slaughter_dmg_ = ownBuff.combat.common_dmg_.add(
+  cmpGE(
+    char.mindscape,
+    2,
+    prod(
+      energy_consumed,
+      percent(dm.m2.basic_dmg_ / dm.m2.energy_consumed_step)
+    )
+  )
 )
 
 const sheet = register(
@@ -119,7 +138,8 @@ const sheet = register(
       'atk',
       undefined,
       ...ability_basic_dmg_,
-      ...ability_basic_electric_resIgn_
+      ...ability_basic_electric_resIgn_,
+      m2_slaughter_dmg_
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -147,10 +167,21 @@ const sheet = register(
     )
   ),
 
+  // Slaughter fires 3 laser beams of 165% ATK each, at most once every 3s. This
+  // is the DMG of all 3, which matches the 495% of skill row 1461021.
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1461.json#L1676
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Seed_Talent_04.json#L68-L100
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/AvatarSkillTemplateTb.json#L33923-L33927
+  // Unconfirmed (#466): the beams' attribute and whether the Additional Ability
+  // covers them, so they have neither.
   ...customDmg(
     'm6_dmg',
     { damageType1: 'elemental' },
-    cmpGE(char.mindscape, 6, statScaledBaseDmg(own.final.atk, dm.m6.dmg))
+    cmpGE(
+      char.mindscape,
+      6,
+      statScaledBaseDmg(own.final.atk, dm.m6.laser_beams * dm.m6.dmg)
+    )
   ),
 
   // Buffs
@@ -228,17 +259,7 @@ const sheet = register(
     'm2_vanguard_defIgn_',
     notOwnBuff.combat.direct_defIgn_.add(forVanguard(m2_defIgn_))
   ),
-  registerBuff(
-    'm2_basic_dmg_',
-    ownBuff.combat.dmg_.addWithDmgType(
-      'basic',
-      cmpGE(
-        char.mindscape,
-        2,
-        prod(energy_consumed, percent(dm.m2.basic_dmg_), percent(0.2))
-      )
-    )
-  ),
+  listHitBonus('m2_slaughter_dmg_', m2_slaughter_dmg_, 2),
   registerBuff(
     'm4_ult_dmg_',
     ownBuff.combat.dmg_.addWithDmgType(
