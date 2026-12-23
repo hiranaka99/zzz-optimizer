@@ -10,8 +10,9 @@ Adding or wiring up a ZZZ W-Engine: follow `libs/zzz/docs/adding-a-wengine.md` (
 
 For in-game behaviour that skill text and guides leave open (per-hit damage types, level formulas, what a Mindscape targets), search the ZenlessData dump.
 
-- **Where**: a shallow clone of the latest dump lives at `C:\Coding\ZenlessData`, outside the repo and every worktree, so all sessions share it. If it is missing, clone it with `git clone --depth 1 https://git.mero.moe/dimbreath/ZenlessData.git` (about 1.6 GB). Don't use the `libs/zzz/dm/ZenlessData` submodule for research: it is pinned to a 1.7.0 dump.
-- **Version**: the commit subject names the build, e.g. `CNPRODWin3.4.0_…`. Check it matches the game version you need. To update, run `git fetch --depth 1 origin master && git reset --hard origin/master` in the clone.
+- **Where**: a shallow clone of the latest dump lives at `C:\Coding\ZenlessData`, outside the repo and every worktree, so all sessions share it. If it is missing, clone it with `git clone --depth 1 https://git.mero.moe/dimbreath/ZenlessData.git` (about 1.6 GB).
+- **Update first**: before using the dump, run `powershell.exe -NoProfile -Command '& $env:LOCALAPPDATA\ZZZ-Optimizer\Update-ZenlessData.ps1'` with a 10-minute timeout. It takes seconds unless there is a new build. Don't update the clone with git yourself: other sessions share it.
+- **Version**: the script's last line names the installed build, e.g. `CNPRODWin3.4.0_…`. Check it matches the game version you need. If the update fails, use the installed build, and tell the user which one it is and why it wasn't updated.
 - **Layout**:
   - `Data/_unsorted/<Agent>_*.json` holds readable ability configs:
     - `<Agent>_UniqueSkill.json` is the Core Passive and `<Agent>_MathSkill.json` the Additional Ability. Their `Expression` strings show the real formulas, e.g. whether a conversion is floored, and `property(X)` versus `property(X_Battle)` tells initial from in-combat stats.
