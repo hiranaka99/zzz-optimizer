@@ -74,8 +74,8 @@ const sheet = createBaseSheet(key, dm, {
       type: 'fields',
       fields: [
         {
-          title: st('dmg'),
-          fieldRef: formula.m2_dmg.tag,
+          title: ch('m2_blockCounter_flat_dmg'),
+          fieldRef: buff.m2_blockCounter_flat_dmg.tag,
         },
       ],
     },
