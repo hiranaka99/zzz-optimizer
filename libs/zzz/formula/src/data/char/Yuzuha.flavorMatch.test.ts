@@ -5,7 +5,7 @@ import {
   allAttributeKeys,
   type CharacterKey,
 } from '@genshin-optimizer/zzz/consts'
-import { expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { toTag, validateFormulaRef } from '../..'
 import {
   enemy,
@@ -294,7 +294,7 @@ it.each([undefined, ...choices])(
   }
 )
 
-it('changes no other hit, stat or buff', () => {
+describe('other hits, stats and buffs', () => {
   const others = (choice: Choice | undefined) => {
     const { calc } = yuzuha(choice, lopsided)
     return lopsided.members!.flatMap((member) => {
@@ -312,7 +312,14 @@ it('changes no other hit, stat or buff', () => {
       )
     })
   }
-  const plain = others(undefined)
-  expect(plain.length).toBeGreaterThan(50)
-  for (const choice of choices) expect(others(choice), choice).toEqual(plain)
+  // Listing a whole squad is slow, so do it once per test
+  let plain: ReturnType<typeof others>
+  beforeAll(() => {
+    plain = others(undefined)
+  })
+
+  it.each(choices)('stay the same with Flavor Match %s', (choice) => {
+    expect(plain.length).toBeGreaterThan(50)
+    expect(others(choice)).toEqual(plain)
+  })
 })
