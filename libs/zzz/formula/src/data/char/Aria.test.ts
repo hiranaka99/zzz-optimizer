@@ -53,8 +53,12 @@ it('keeps M2 on Aria’s direct hits and Abloom while using the contributor’s 
       'BasicAttackPerfectPitch_2:standardDmg',
       'BasicAttackPerfectPitch_4:standardDmg',
       'DashAttackSilkySmoothCombo_0:standardDmg',
+      'DodgeCounterSlideShiftVariation_0:standardDmg',
       'QuickAssistShatterFantasy_0:standardDmg',
+      'AssistFollowUpEncoreSong_0:standardDmg',
+      'SpecialAttackFullSugarElectronica_0:standardDmg',
       'EXSpecialAttackFallIntoDelusion_0:standardDmg',
+      'ChainAttackDreamCollab_0:standardDmg',
       'Ultimate100Energy_0:standardDmg',
     ]) {
       expect(hit('Aria', name) / base('Aria', name), name).toBeCloseTo(
@@ -84,7 +88,7 @@ it('keeps M2 on Aria’s direct hits and Abloom while using the contributor’s 
 
 // 3.4 char_Aria_gen.json:238. Cat's Gaze counts as DMG dealt by the Agent who
 // triggers it (HakushinData c89ce79 character/1491.json:1653), and M2 covers
-// every direct hit, whatever its type.
+// every direct hit, whatever its type. ATK: Aria.json:7–34.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Aria_Talent_02.json#L61-L96
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Summer_UniqueSkill.json#L37-L54
 it('ignores DEF with M2 on the Cat’s Gaze that Aria triggers', () => {
@@ -99,13 +103,13 @@ it('ignores DEF with M2 on the Cat’s Gaze that Aria triggers', () => {
     )
   // 480% ATK at Sunna's Core F. The forced CRIT has 50% + 150% CRIT DMG.
   const atk = 124 + 59 * 7.4992 + 222 + 75
-  const base = (remaining: number) =>
+  const expected = (remaining: number) =>
     atk * 4.8 * 3 * (794 / (794 + 953 * remaining))
-  expect(catsGaze(0)).toBeCloseTo(base(1), 6)
-  expect(catsGaze(1)).toBeCloseTo(base(1), 6)
-  expect(catsGaze(1, 1)).toBeCloseTo(base(1), 6)
-  expect(catsGaze(2)).toBeCloseTo(base(0.84), 6)
-  expect(catsGaze(2, 1)).toBeCloseTo(base(0.76), 6)
+  expect(catsGaze(0)).toBeCloseTo(expected(1), 6)
+  expect(catsGaze(1)).toBeCloseTo(expected(1), 6)
+  expect(catsGaze(1, 1)).toBeCloseTo(expected(1), 6)
+  expect(catsGaze(2)).toBeCloseTo(expected(0.84), 6)
+  expect(catsGaze(2, 1)).toBeCloseTo(expected(0.76), 6)
 })
 
 // 3.4 char_Aria_gen.json:217,232 and Aria.json:7–34. Core F supplies 151

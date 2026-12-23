@@ -24,27 +24,19 @@ const renderSheet = (key: CharacterKey) =>
     </ThemeProvider>
   )
 
-it('links Sunna’s Cat’s Gaze note to the open issue about its hit type', () => {
-  renderSheet('Sunna')
+it.each([
+  [
+    'Sunna',
+    /Cat’s Gaze.*Skill-specific bonuses are excluded because the hit types are unverified/,
+  ],
+  [
+    'Aria',
+    /Perfect Pitch Abloom.*Its damage is unavailable if the levels differ/,
+  ],
+] as const)('links %s’s note to the open verification issue', (key, note) => {
+  renderSheet(key)
   const warning = screen.getByRole('alert')
-  expect(warning.textContent).toMatch(
-    /Cat’s Gaze.*Skill-specific bonuses are excluded because the hit types are unverified/
-  )
-  expect(
-    within(warning)
-      .getAllByRole('link')
-      .map((link) => [link.textContent, link.getAttribute('href')])
-  ).toEqual([
-    ['#466', 'https://github.com/hiranaka99/zzz-optimizer/issues/466'],
-  ])
-})
-
-it('links Aria’s unequal-level Abloom note to the open issue about its levels', () => {
-  renderSheet('Aria')
-  const warning = screen.getByRole('alert')
-  expect(warning.textContent).toMatch(
-    /Perfect Pitch Abloom.*Its damage is unavailable if the levels differ/
-  )
+  expect(warning.textContent).toMatch(note)
   expect(
     within(warning)
       .getAllByRole('link')
