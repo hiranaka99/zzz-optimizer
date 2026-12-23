@@ -816,9 +816,9 @@ it('keeps Anby’s M1 usable at M5 and M6 and unlocks Charge only at M6', () => 
 // 3.4 HakushinData c89ce79, character/1591.json:1605
 it('shows Sigrid’s Stun DMG Multiplier for direct hits while in Aerial Patrol Spear', () => {
   renderSheet('Sigrid', 0)
-  expectField('Direct Stun DMG Multiplier', '0%')
+  expectField('Direct DMG Stun DMG Multiplier', '0%')
   toggle(sigrid.aerialPatrolSpear)
-  expectField('Direct Stun DMG Multiplier', '20%')
+  expectField('Direct DMG Stun DMG Multiplier', '20%')
 }, 20_000)
 
 // 3.4 HakushinData c89ce79, character/1591.json, Talents 1 and 6.

@@ -64,7 +64,7 @@ describe('direct-only stat labels', () => {
     [own.final.direct_resIgn_.tag, 'Direct DMG RES Ignore'],
     [own.final.direct_defIgn_.tag, 'Direct DMG DEF Ignore'],
     [own.final.direct_resIgn_.wind.tag, 'Wind Direct DMG RES Ignore'],
-    [own.final.direct_stun_.tag, 'Direct Stun DMG Multiplier'],
+    [own.final.direct_stun_.tag, 'Direct DMG Stun DMG Multiplier'],
   ])('names them (%#)', (tag, label) => {
     const { container } = render(<TagLabel tag={tag} />)
     expect(container.textContent?.trim()).toBe(label)

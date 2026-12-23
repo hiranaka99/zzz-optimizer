@@ -167,7 +167,7 @@ describe('damage tooltip of a Basic Attack hit', () => {
       team: [conditionalEntries('enemy', 'Anby', null)('isStunned', 1)],
     })
     expect(rowNamed(rows, 'Stun DMG Multiplier')).toBe(
-      'Stun DMG Multiplier 1.700 := Enemy Stun DMG Multiplier 1.500 + Direct Stun DMG Multiplier 0.200'
+      'Stun DMG Multiplier 1.700 := Enemy Stun DMG Multiplier 1.500 + Direct DMG Stun DMG Multiplier 0.200'
     )
   })
 

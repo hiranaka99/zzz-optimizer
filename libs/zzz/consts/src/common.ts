@@ -190,7 +190,7 @@ export const statKeyTextMap: Partial<Record<string, string>> = {
   direct_dmg_: 'Direct DMG Bonus',
   direct_resIgn_: 'Direct DMG RES Ignore',
   direct_defIgn_: 'Direct DMG DEF Ignore',
-  direct_stun_: 'Direct Stun DMG Multiplier',
+  direct_stun_: 'Direct DMG Stun DMG Multiplier',
 
   initial_hp: 'Initial HP',
   initial_def: 'Initial DEF',

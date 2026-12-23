@@ -184,7 +184,7 @@ it.each<{
       ['Remielle', 'ult_fullStoreLuminize_dmg'],
     ],
   },
-])('leaves $kinds to the shared ignores', ({ squad, extra = [], hits }) => {
+])('leaves $kinds to the shared stats', ({ squad, extra = [], hits }) => {
   const direct = gain(squad, [directRes, directDef], extra)
   const stun = gain(squad, [directStun], [...extra, ...stunnedFor(squad)])
   const res = gain(squad, [ownBuff.combat.resIgn_.add(0.2)], extra)

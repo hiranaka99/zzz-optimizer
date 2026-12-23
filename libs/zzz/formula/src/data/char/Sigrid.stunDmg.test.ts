@@ -6,8 +6,8 @@ import { squadCalculator } from './testSquad'
 
 // "When Sigrid hits a Stunned enemy while in Aerial Patrol Spear" (3.4
 // HakushinData c89ce79, character/1591.json) raises the Stun DMG Multiplier by
-// 20%. The game does it in `OnHitOther`, the direct hook, so Anomaly damage
-// doesn't get it:
+// 20%. The game does it in `OnHitOther` only, which we read as direct hits only
+// (an inference, see libs/zzz/docs/res-and-def-ignore.md):
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Sigrid_UniqueSkill.json#L2696-L2719
 const key = 'Sigrid'
 const members = [key, 'Roxy'] as const
