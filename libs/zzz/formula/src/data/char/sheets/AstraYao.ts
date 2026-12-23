@@ -224,10 +224,10 @@ const sheet = register(
       cmpGE(char.mindscape, 1, prod(attack_hits, percent(dm.m1.resRed_)))
     )
   ),
-  // M4: "they will receive different buffs based on their specialty"
-  // (HakushinData character/1311.json#L1801). The game checks the specialty of
-  // the Agent that the Quick Assist brings in, and adds 300% of Astra Yao's
-  // in-combat ATK to the Base DMG:
+  // M4: "they will receive different buffs based on their specialty":
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1311.json#L1801
+  // The game checks the specialty of the Agent that the Quick Assist brings in,
+  // and adds 300% of Astra Yao's in-combat ATK to the Base DMG:
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/AstraAbility/Astra_Talent_03.json#L88-L186
   // Never to Astra Yao herself, and only in Idyllic Cadenza:
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/AstraAbility/Astra_Talent_03.json#L280-L297
