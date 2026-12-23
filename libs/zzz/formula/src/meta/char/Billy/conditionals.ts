@@ -1,12 +1,11 @@
 // WARNING: Generated file, do not modify
 export const conditionals = {
-  distance: {
+  crouchingShot: { sheet: 'Billy', name: 'crouchingShot', type: 'bool' },
+  m4_proximity: {
     sheet: 'Billy',
-    name: 'distance',
-    type: 'num',
-    int_only: true,
-    min: 0,
-    max: 32,
+    name: 'm4_proximity',
+    type: 'list',
+    list: ['within20', 'within15', 'within10', 'within5'],
   },
   m6_stacks: {
     sheet: 'Billy',

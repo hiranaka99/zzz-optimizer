@@ -12,13 +12,17 @@ const buff = Billy.buffs
 const sheet = createBaseSheet(key, dm, {
   core: [
     {
-      type: 'fields',
-      fields: [
-        {
-          title: ch('core_common_dmg_'),
-          fieldRef: buff.core_common_dmg_.tag,
-        },
-      ],
+      type: 'conditional',
+      conditional: {
+        label: ch('crouchingShot'),
+        metadata: cond.crouchingShot,
+        fields: [
+          {
+            title: ch('core_common_dmg_'),
+            fieldRef: buff.core_common_dmg_.tag,
+          },
+        ],
+      },
     },
   ],
   ability: [
@@ -41,8 +45,8 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'conditional',
       conditional: {
-        label: ch('m4Cond'),
-        metadata: cond.distance,
+        label: (_, value) => ch(`m4_proximity.${value}`),
+        metadata: cond.m4_proximity,
         fields: [fieldForBuff(buff.m4_exSpecial_crit_)],
       },
     },

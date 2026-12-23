@@ -1,5 +1,12 @@
 {
-  "core_common_dmg_": "Crouching Shot DMG",
-  "m4Cond": "Distance from target",
+  "crouchingShot": "Entered <strong>Crouching Shot</strong> during his <strong>Basic Attack</strong>, and has not moved, returned to standby, or been knocked back or launched since",
+  "core_common_dmg_": "Crouching Shot DMG increase",
+  "m4_proximity": {
+    "0": "Farther than 20m from the enemy",
+    "1": "Within 20m of the enemy",
+    "2": "Within 15m of the enemy",
+    "3": "Within 10m of the enemy",
+    "4": "Within 5m of the enemy"
+  },
   "m6Cond": "When Billy accumulates 10 hits on enemies or triggers a Perfect Dodge"
 }
