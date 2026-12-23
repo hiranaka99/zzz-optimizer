@@ -1,3 +1,4 @@
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { initialCharacterData } from '@genshin-optimizer/zzz/db'
 import { CharacterContext } from '@genshin-optimizer/zzz/db-ui'
 import { theme } from '@genshin-optimizer/zzz/theme'
@@ -12,16 +13,19 @@ vi.mock('@genshin-optimizer/zzz/formula-ui', async (load) => ({
   CharMechanicsGroupedDisplay: () => null,
 }))
 
-it('links Sunna’s Cat’s Gaze note to the open issue about its hit type', () => {
+const renderSheet = (key: CharacterKey) =>
   render(
     <ThemeProvider theme={theme}>
       <CharacterContext.Provider
-        value={{ ...initialCharacterData('Sunna'), key: 'Sunna' } as never}
+        value={{ ...initialCharacterData(key), key } as never}
       >
         <CharSheetSection />
       </CharacterContext.Provider>
     </ThemeProvider>
   )
+
+it('links Sunna’s Cat’s Gaze note to the open issue about its hit type', () => {
+  renderSheet('Sunna')
   const warning = screen.getByRole('alert')
   expect(warning.textContent).toMatch(
     /Cat’s Gaze.*Skill-specific bonuses are excluded because the hit types are unverified/
@@ -33,4 +37,9 @@ it('links Sunna’s Cat’s Gaze note to the open issue about its hit type', () 
   ).toEqual([
     ['#466', 'https://github.com/hiranaka99/zzz-optimizer/issues/466'],
   ])
+})
+
+it('shows no incomplete-sheet warning for Seth, whose Counter Assist has formulas', () => {
+  renderSheet('Seth')
+  expect(screen.queryByRole('alert')).toBeNull()
 })

@@ -1827,6 +1827,33 @@ export const formulaCatalog = expandCatalog({
         },
       },
       [0, 100, 'basic'],
+      {
+        dims: {
+          standardDmg: {
+            et: 'display',
+            qt: 'formula',
+            q: 'standardDmg',
+            skillType1: 'basicSkill',
+            damageType1: 'basic',
+          },
+          dazeBuildup: {
+            et: 'display',
+            qt: 'formula',
+            q: 'dazeBuildup',
+            skillType1: 'basicSkill',
+            damageType1: 'basic',
+          },
+          anomBuildup: {
+            et: 'display',
+            qt: 'formula',
+            q: 'anomBuildup',
+            skillType1: 'basicSkill',
+            damageType1: 'basic',
+          },
+        },
+        skill: 'basic',
+      },
+      [2, 10, 'assist'],
       [0, 101, 'assist'],
       {
         dims: {

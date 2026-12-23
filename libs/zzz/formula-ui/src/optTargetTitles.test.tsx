@@ -100,6 +100,7 @@ describe('custom hits with a skill type', () => {
           burniceLabels.m6_additional_afterburn_dmg,
       },
     ],
+    ['Yuzuha', { 'm6_dmg:standardDmg': 'DMG' }],
   ] as const)('shows the titles of %s’s sheet', async (key, expected) => {
     const titles = await listedTitles(key)
     for (const [target, title] of Object.entries(expected))
