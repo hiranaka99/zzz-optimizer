@@ -160,7 +160,7 @@ it.each([0, 1, 2, 3, 4, 5, 6])(
       .map(({ textContent }) => textContent)
       .filter((text) => /special/i.test(text!))
     expect(headings).toEqual([
-      'Special Attack',
+      'Special Attack', // the section's own title
       'Special Attack: Fading Rays',
       "EX Special Attack: Sun's Halo",
       'Special Attack: Assault Directive',

@@ -17,10 +17,12 @@ const dir = mkdtempSync(join(tmpdir(), 'zzz-locale-'))
 beforeAll(() => dumpChars(dir))
 afterAll(() => rmSync(dir, { recursive: true }))
 
+function readLocale(charKey: CharacterKey) {
+  return JSON.parse(readFileSync(join(dir, `char_${charKey}_gen.json`), 'utf8'))
+}
+
 function abilities(charKey: CharacterKey): Record<string, Ability> {
-  const locale = JSON.parse(
-    readFileSync(join(dir, `char_${charKey}_gen.json`), 'utf8')
-  )
+  const locale = readLocale(charKey)
   return Object.assign({}, ...allSkillKeys.map((skill) => locale[skill]))
 }
 
@@ -94,9 +96,7 @@ it.each(allCharacterKeys)('labels every hit of %s once', (key) => {
 })
 
 it.each(allCharacterKeys)('has a text for every skill of %s', (key) => {
-  const locale = JSON.parse(
-    readFileSync(join(dir, `char_${key}_gen.json`), 'utf8')
-  )
+  const locale = readLocale(key)
   const missing = Object.entries(allStats.char[key].skillParams).flatMap(
     ([skill, abilities]) =>
       Object.keys(abilities).filter((name) => !locale[skill][name]?.name)
