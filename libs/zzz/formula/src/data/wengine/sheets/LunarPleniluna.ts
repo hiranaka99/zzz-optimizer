@@ -1,7 +1,7 @@
 import { subscript } from '@genshin-optimizer/pando/engine'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import dm from '@genshin-optimizer/zzz/stats/wengine/LunarPleniluna'
-import { own, ownBuff, registerBuff } from '../../util'
+import { namedEntries, own, ownBuff, registerBuff } from '../../util'
 import {
   cmpSpecialtyAndEquipped,
   entriesForWengine,
@@ -12,44 +12,29 @@ import {
 const key: WengineKey = 'LunarPleniluna'
 const { phase } = own.wengine
 
+const dmg_ = cmpSpecialtyAndEquipped(
+  key,
+  subscript(phase, dm.basic_dash_dodgeCounter_dmg_)
+)
+
 const sheet = registerWengine(
   key,
   // Handles base stats and passive buffs
   entriesForWengine(key),
 
-  // Passive buffs
+  // Passive buffs. Listed once, and applied per damage type
   registerBuff(
-    'basic_dmg_',
-    ownBuff.combat.dmg_.addWithDmgType(
-      'basic',
-      cmpSpecialtyAndEquipped(
-        key,
-        subscript(phase, dm.basic_dash_dodgeCounter_dmg_)
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+    'basic_dash_dodgeCounter_dmg_',
+    ownBuff.combat.common_dmg_.add(dmg_),
+    showSpecialtyAndEquipped(key),
+    undefined,
+    false
   ),
-  registerBuff(
-    'dash_dmg_',
-    ownBuff.combat.dmg_.addWithDmgType(
-      'dash',
-      cmpSpecialtyAndEquipped(
-        key,
-        subscript(phase, dm.basic_dash_dodgeCounter_dmg_)
-      )
-    ),
-    showSpecialtyAndEquipped(key)
-  ),
-  registerBuff(
-    'dodgeCounter_dmg_',
-    ownBuff.combat.dmg_.addWithDmgType(
-      'dodgeCounter',
-      cmpSpecialtyAndEquipped(
-        key,
-        subscript(phase, dm.basic_dash_dodgeCounter_dmg_)
-      )
-    ),
-    showSpecialtyAndEquipped(key)
+  namedEntries(
+    'basic_dash_dodgeCounter_dmg_',
+    ...(['basic', 'dash', 'dodgeCounter'] as const).map((type) =>
+      ownBuff.combat.dmg_.addWithDmgType(type, dmg_)
+    )
   )
 )
 export default sheet

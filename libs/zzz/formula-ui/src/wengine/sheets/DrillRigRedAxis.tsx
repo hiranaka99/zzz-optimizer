@@ -3,7 +3,7 @@ import { wengineAsset } from '@genshin-optimizer/zzz/assets/wengines'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import * as DrillRigRedAxis from '@genshin-optimizer/zzz/formula/meta/wengine/DrillRigRedAxis'
 import dm from '@genshin-optimizer/zzz/stats/wengine/DrillRigRedAxis'
-import { tagToTagField, trans } from '../../util'
+import { trans } from '../../util'
 import { PhaseWrapper } from '../components'
 
 const key: WengineKey = 'DrillRigRedAxis'
@@ -30,8 +30,10 @@ const sheet: UISheetElement = {
         label: ch('cond'),
         metadata: cond.exSpecialOrChainUsed,
         fields: [
-          tagToTagField(buff.basic_eletric_dmg_.tag),
-          tagToTagField(buff.dash_eletric_dmg_.tag),
+          {
+            title: ch('basic_dash_electric_dmg_'),
+            fieldRef: buff.basic_dash_electric_dmg_.tag,
+          },
           {
             title: 'Duration', // TODO: L10n,
             fieldValue: dm.duration,
