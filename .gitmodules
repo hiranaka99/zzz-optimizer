@@ -1,7 +1,3 @@
-[submodule "libs/zzz/dm/ZenlessData"]
-	path = libs/zzz/dm/ZenlessData
-	url = https://git.mero.moe/dimbreath/ZenlessData.git
-	shallow = true
 [submodule "libs/zzz/dm/HakushinData"]
 	path = libs/zzz/dm/HakushinData
 	url = https://github.com/genshin-optimizer/zzz-hakushin-data

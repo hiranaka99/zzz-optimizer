@@ -12,7 +12,7 @@ This can lag the game launch. The workflow skips unversioned fixes and betas.
 
 For a newer version it opens one PR from `actions/hakushin-<version>` with
 the exact release commit, the importer version, and regenerated stats, ID maps,
-English text, asset data and formula metadata. It leaves ZenlessData alone.
+English text, asset data and formula metadata.
 Review the live version and changed skill parameters and approve CI if prompted.
 New agents, equipment, images and formula logic may need separate work.
 Merging the PR updates the pin used by new worktrees based on `master`.
