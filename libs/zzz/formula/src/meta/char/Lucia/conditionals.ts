@@ -7,4 +7,5 @@ export const conditionals = {
     type: 'bool',
   },
   etherVeil: { sheet: 'Lucia', name: 'etherVeil', type: 'bool' },
+  otherEtherVeil: { sheet: 'Lucia', name: 'otherEtherVeil', type: 'bool' },
 } as const

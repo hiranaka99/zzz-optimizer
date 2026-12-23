@@ -116,9 +116,10 @@ describe('Ether Veil: Wellspring', () => {
   )
 })
 
-// By design (#464), these follow the agent's own toggle only. In the game they
-// need any Wellspring, or any Ether Veil for Lucia's M6 (#556), except Zhao's
-// ATK, which needs her to activate it.
+// Lucia's Mindscapes work in any Agent's Wellspring (#556). See Lucia.test.ts for
+// other Ether Veils. By design (#464), Yidhari's and Zhao's effects follow their
+// own toggle only. In the game Yidhari's M4 needs any Wellspring too, and Zhao's
+// ATK needs her to activate it.
 describe('personal Ether Veil: Wellspring effects', () => {
   const everySubset = subsets(['Lucia', 'Yidhari', 'Zhao']).map((on) => ({
     on,
@@ -131,10 +132,7 @@ describe('personal Ether Veil: Wellspring effects', () => {
       member('Yidhari', on),
       member('Zhao', on),
     ])
-    expect(final('Yidhari', 'sheer_dmg_')).toBeCloseTo(
-      on.includes('Lucia') ? 0.15 : 0,
-      8
-    )
+    expect(final('Yidhari', 'sheer_dmg_')).toBeCloseTo(on.length ? 0.15 : 0, 8)
   })
 
   // HakushinData c89ce79, character/1451.json:1875
@@ -145,7 +143,7 @@ describe('personal Ether Veil: Wellspring effects', () => {
       member('Zhao', on),
     ])
     expect(final('Lucia', 'atk') - initial('Lucia', 'atk')).toBeCloseTo(
-      (on.includes('Lucia') ? initial('Lucia', 'hp') * 0.02 : 0) +
+      (on.length ? initial('Lucia', 'hp') * 0.02 : 0) +
         (on.includes('Zhao') ? 1000 : 0),
       6
     )
@@ -163,20 +161,26 @@ describe('personal Ether Veil: Wellspring effects', () => {
       critMode
     ).formula('Lucia', harmony)
 
-  // HakushinData c89ce79, character/1451.json:1851. Yidhari keeps Max HP equal.
-  it("gives Lucia's M2 Harmony DMG with her own toggle only", () => {
-    const base = harmonyDmg(['Yidhari'], 2, 'nonCrit')
-    expect(base).toBeGreaterThan(0)
-    expect(harmonyDmg(['Lucia', 'Yidhari'], 2, 'nonCrit') / base).toBeCloseTo(
-      1.15,
-      8
-    )
-  })
+  // HakushinData c89ce79, character/1451.json:1851
+  it.each(
+    subsets(['Lucia', 'Yidhari']).map((on) => ({
+      on,
+      mult: on.length ? 1.15 : 1,
+    }))
+  )(
+    "multiplies Lucia's M2 Harmony DMG by $mult with $on on",
+    ({ on, mult }) => {
+      const base = harmonyDmg(on, 1, 'nonCrit')
+      expect(base).toBeGreaterThan(0)
+      expect(harmonyDmg(on, 2, 'nonCrit') / base).toBeCloseTo(mult, 8)
+    }
+  )
 
   // HakushinData c89ce79, character/1451.json:1875, over the 5% CRIT Rate and
   // 50% CRIT DMG at :56-57
   it.each([
-    { on: ['Yidhari'], average: 1.025, crit: 1.5 },
+    { on: [], average: 1.025, crit: 1.5 },
+    { on: ['Yidhari'], average: 1.8, crit: 1.8 },
     { on: ['Lucia'], average: 1.8, crit: 1.8 },
     { on: ['Lucia', 'Yidhari'], average: 1.8, crit: 1.8 },
   ] as const)(

@@ -208,7 +208,12 @@ export const conditionalCatalog = {
     morale_burst_hit: 0,
     morale_consumed: 14,
   },
-  Lucia: { darkbreaker: 0, dreamersNurseryRhyme: 0, etherVeil: 0 },
+  Lucia: {
+    darkbreaker: 0,
+    dreamersNurseryRhyme: 0,
+    etherVeil: 0,
+    otherEtherVeil: 0,
+  },
   Lucy: { cheerOn: 0 },
   LunarDecrescent: { chainOrUltUsed: 0 },
   LunarSemiluna: { exSpecialUsed: 0 },

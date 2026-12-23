@@ -1,6 +1,7 @@
 import {
   cmpGE,
   constant,
+  max,
   min,
   prod,
   subscript,
@@ -20,33 +21,61 @@ import {
   team,
   teamBuff,
 } from '../../util'
+import { delusionRepriseOn } from '../delusionReprise'
+import { anyEtherVeilOn } from '../etherVeil'
 import {
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
   registerAllDmgDazeAndAnom,
 } from '../util'
-import { wellspringHp_ } from '../wellspring'
+import { wellspringHp_, wellspringOn } from '../wellspring'
 
 const key = 'Lucia' satisfies CharacterKey
 const baseTag = getBaseTag(data_gen)
 
 const { char } = own
 
-const { darkbreaker, etherVeil, dreamersNurseryRhyme } =
+const { darkbreaker, etherVeil, dreamersNurseryRhyme, otherEtherVeil } =
   allBoolConditionals(key)
+
+// Mindscape 2 needs the zone tag `ThemeSpace_Type_01`, which every Agent's
+// Wellspring has. Lucia doesn't have to be the one who activated it:
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1451.json#L1851
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Lucia_Talent_02.json#L43-L69
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Lucia_ExSummon_Buff.json#L247-L271
+const inWellspring = wellspringOn(key)
+
+// Mindscape 6 needs the generic zone tag `ThemeSpace`. Wellspring, Delusion
+// Reprise and Cissia's Cold-Blooded all have it, and cover the whole squad.
+// `otherEtherVeil` stands for any Ether Veil without a toggle of its own.
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1451.json#L1875
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Lucia_Talent_04.json#L2-L90
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Player_ThemeSpace_Type_01.json#L487-L492
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Player_ThemeSpace_Type_02.json#L348-L353
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Player_ThemeSpace_Type_04.json#L213-L218
+const inEtherVeil = max(
+  inWellspring,
+  delusionRepriseOn(key),
+  anyEtherVeilOn(key, [['Cissia', 'etherVeil']]),
+  otherEtherVeil.ifOn(1)
+)
 
 const exSpecial_harmony_dmg_ = ownBuff.combat.flat_dmg.add(
   prod(own.final.hp, sum(percent(0.34), prod(char.special, percent(0.03))))
 )
 const m2_harmony_dmg_ = ownBuff.combat.common_dmg_.add(
-  cmpGE(char.mindscape, 2, etherVeil.ifOn(percent(dm.m2.harmony_dmg_)))
+  cmpGE(char.mindscape, 2, cmpGE(inWellspring, 1, percent(dm.m2.harmony_dmg_)))
 )
 const harmony_crit_ = ownBuff.combat.crit_.add(
-  cmpGE(char.mindscape, 6, etherVeil.ifOn(percent(1)))
+  cmpGE(char.mindscape, 6, cmpGE(inEtherVeil, 1, percent(1)))
 )
 const harmony_crit_dmg_ = ownBuff.combat.crit_dmg_.add(
-  cmpGE(char.mindscape, 6, etherVeil.ifOn(percent(dm.m6.harmony_crit_dmg_)))
+  cmpGE(
+    char.mindscape,
+    6,
+    cmpGE(inEtherVeil, 1, percent(dm.m6.harmony_crit_dmg_))
+  )
 )
 
 const sheet = register(
@@ -188,11 +217,32 @@ const sheet = register(
       harmony_crit_,
       harmony_crit_dmg_
     ),
+    // The text calls the whole Ultimate a Harmony, whose "final attack" gains the
+    // flat DMG from Max HP. The game data gives that to `ExSummonLastHit` hits and
+    // Mindscapes 2 and 6 to `ExSummonHit` hits, but not which hits have those tags.
+    // That the main strike is the last hit, and the charge a Harmony hit, is
+    // inferred from the text (#466):
+    // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1451.json#L1119
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Lucia_ExSummon_Buff.json#L112-L155
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Lucia_Talent_02.json#L43-L69
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Lucia_Talent_04.json#L39-L90
     dmgDazeAndAnomOverride(
       dm,
       'chain',
       'UltimateChargeGreatArmor',
       0,
+      { ...baseTag, damageType1: 'ult' },
+      'atk',
+      undefined,
+      m2_harmony_dmg_,
+      harmony_crit_,
+      harmony_crit_dmg_
+    ),
+    dmgDazeAndAnomOverride(
+      dm,
+      'chain',
+      'UltimateChargeGreatArmor',
+      1,
       { ...baseTag, damageType1: 'ult' },
       'atk',
       undefined,
@@ -279,7 +329,7 @@ const sheet = register(
       cmpGE(
         char.mindscape,
         2,
-        darkbreaker.ifOn(etherVeil.ifOn(percent(dm.m2.sheer_dmg_)))
+        darkbreaker.ifOn(cmpGE(inWellspring, 1, percent(dm.m2.sheer_dmg_)))
       )
     )
   ),
@@ -289,7 +339,7 @@ const sheet = register(
       cmpGE(
         char.mindscape,
         6,
-        etherVeil.ifOn(prod(own.initial.hp, percent(dm.m6.atk_)))
+        cmpGE(inEtherVeil, 1, prod(own.initial.hp, percent(dm.m6.atk_)))
       )
     )
   ),

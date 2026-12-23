@@ -22,8 +22,8 @@ export function wellspringOn(reader: CharacterKey) {
 
 /**
  * Squad Max HP from `key`'s Wellspring, 0 if another agent is already credited
- * with it. An agent's own Wellspring effects, e.g. Yidhari's Mindscape 4, read
- * their own toggle instead (#464).
+ * with it. Yidhari's Mindscape 4 and Zhao's Core Passive ATK read the agent's own
+ * toggle instead (#464), and Lucia's Mindscapes 2 and 6 any of the three (#556).
  *
  * All three agents trigger the ability Player_ThemeSpace_Type_01. It is
  * `Unique` and its Max HP modifier has `ModifierStacking: "Prolong"`, so
