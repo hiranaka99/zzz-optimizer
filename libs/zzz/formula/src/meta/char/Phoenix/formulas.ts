@@ -87,6 +87,28 @@ export const formulas = {
       name: 'dazeInst',
     },
   },
+  soulSearchingBlaze_heal: {
+    sheet: 'Phoenix',
+    name: 'soulSearchingBlaze_heal',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'heal',
+      sheet: 'Phoenix',
+      name: 'soulSearchingBlaze_heal',
+    },
+  },
+  rebirth_heal: {
+    sheet: 'Phoenix',
+    name: 'rebirth_heal',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'heal',
+      sheet: 'Phoenix',
+      name: 'rebirth_heal',
+    },
+  },
   basicAbloomDmg: {
     sheet: 'Phoenix',
     name: 'basicAbloomDmg',
