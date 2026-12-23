@@ -97,16 +97,4 @@ export const formulas = {
       name: 'core_shield',
     },
   },
-  m2_dmg: {
-    sheet: 'Ben',
-    name: 'm2_dmg',
-    tag: {
-      et: 'own',
-      qt: 'formula',
-      q: 'standardDmg',
-      sheet: 'Ben',
-      damageType1: 'elemental',
-      name: 'm2_dmg',
-    },
-  },
 } as const

@@ -827,22 +827,11 @@ export const formulaCatalog = expandCatalog({
       [0, 35, 'dodge'],
       [0, 43, 'special'],
       [0, 37, 'special'],
-      [0, 44, 'special'],
       [0, 38, 'chain'],
       [0, 39, 'chain'],
       [0, 40, 'assist'],
       [0, 41, 'assist'],
       [0, 42, 'assist'],
-      {
-        dims: {
-          standardDmg: {
-            et: 'own',
-            qt: 'formula',
-            q: 'standardDmg',
-            damageType1: 'elemental',
-          },
-        },
-      },
       {
         dims: {
           standardDmg: {
@@ -884,6 +873,7 @@ export const formulaCatalog = expandCatalog({
         skill: 'basic',
       },
       [0, 36, 'dodge'],
+      [0, 44, 'special'],
       [2, 45, 'assist'],
       [3, 45, 'assist'],
       {
@@ -925,6 +915,16 @@ export const formulaCatalog = expandCatalog({
       [4, 50, 'assist'],
       [0, 51, 'chain'],
       [0, 52, 'chain'],
+      {
+        dims: {
+          standardDmg: {
+            et: 'own',
+            qt: 'formula',
+            q: 'standardDmg',
+            damageType1: 'elemental',
+          },
+        },
+      },
       {
         dims: {
           standardDmg: {

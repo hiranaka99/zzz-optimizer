@@ -33,6 +33,17 @@ export const buffs = {
       name: 'm1_dmg_red_',
     },
   },
+  m2_blockCounter_flat_dmg: {
+    sheet: 'Ben',
+    name: 'm2_blockCounter_flat_dmg',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'flat_dmg',
+      sheet: 'Ben',
+      name: 'm2_blockCounter_flat_dmg',
+    },
+  },
   m4_dmg_: {
     sheet: 'Ben',
     name: 'm4_dmg_',

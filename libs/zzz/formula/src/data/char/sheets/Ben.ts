@@ -3,14 +3,12 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Ben'
 import {
   allBoolConditionals,
-  customDmg,
   customShield,
   own,
   ownBuff,
   percent,
   register,
   registerBuff,
-  statScaledBaseDmg,
   team,
   teamBuff,
 } from '../../util'
@@ -18,6 +16,7 @@ import {
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
+  listHitBonus,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -30,6 +29,18 @@ const { shieldOn, enemyBlocked, attackLaunched } = allBoolConditionals(key)
 
 const m4_dmg_ = ownBuff.combat.common_dmg_.add(
   cmpGE(char.mindscape, 4, enemyBlocked.ifOn(percent(dm.m4.dmg_)))
+)
+
+// The game adds this DEF to the Base DMG of both Block Counters
+// (`Actor_AddedAttackDelta`), so it takes each hit's attribute, damage type and
+// bonuses, including Mindscape 4's:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/BenAbility/Ben_Talent_02.json#L12-L42
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/BenAbility/Ben_BlockManager.json#L134-L158
+// 300% from HakushinData c89ce79, character/1121.json:1533. The game file adds
+// 150% per hit event and lists three for the EX Block Counter, which would be
+// 450% if all of them hit (unverified, #466).
+const m2_blockCounter_flat_dmg = ownBuff.combat.flat_dmg.add(
+  cmpGE(char.mindscape, 2, prod(own.final.def, percent(dm.m2.dmg)))
 )
 
 const sheet = register(
@@ -92,6 +103,7 @@ const sheet = register(
       { damageType1: 'special' },
       'atk',
       undefined,
+      m2_blockCounter_flat_dmg,
       m4_dmg_
     ),
     // Per-hit buffs
@@ -100,9 +112,10 @@ const sheet = register(
       'special',
       'EXSpecialAttackCashflowCounter',
       2,
-      { ...baseTag, damageType1: 'special' },
+      { ...baseTag, damageType1: 'exSpecial' },
       'atk',
       undefined,
+      m2_blockCounter_flat_dmg,
       m4_dmg_
     )
   ),
@@ -114,11 +127,6 @@ const sheet = register(
       prod(own.final.def, percent(subscript(char.core, dm.core.shield_))),
       subscript(char.core, dm.core.shield)
     )
-  ),
-  ...customDmg(
-    'm2_dmg',
-    { damageType1: 'elemental' },
-    cmpGE(char.mindscape, 2, statScaledBaseDmg(own.final.def, dm.m2.dmg))
   ),
 
   // Buffs
@@ -147,6 +155,7 @@ const sheet = register(
       cmpGE(char.mindscape, 1, enemyBlocked.ifOn(percent(dm.m1.dmg_red_)))
     )
   ),
+  listHitBonus('m2_blockCounter_flat_dmg', m2_blockCounter_flat_dmg, 2),
   registerBuff('m4_dmg_', m4_dmg_, undefined, undefined, false),
   registerBuff(
     'm6_basic_dazeInc_',
