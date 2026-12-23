@@ -39,6 +39,21 @@ it('links Sunna’s Cat’s Gaze note to the open issue about its hit type', () 
   ])
 })
 
+it('links Aria’s unequal-level Abloom note to the open issue about its levels', () => {
+  renderSheet('Aria')
+  const warning = screen.getByRole('alert')
+  expect(warning.textContent).toMatch(
+    /Perfect Pitch Abloom.*Its damage is unavailable if the levels differ/
+  )
+  expect(
+    within(warning)
+      .getAllByRole('link')
+      .map((link) => [link.textContent, link.getAttribute('href')])
+  ).toEqual([
+    ['#466', 'https://github.com/hiranaka99/zzz-optimizer/issues/466'],
+  ])
+})
+
 it('shows no incomplete-sheet warning for Seth, whose Counter Assist has formulas', () => {
   renderSheet('Seth')
   expect(screen.queryByRole('alert')).toBeNull()

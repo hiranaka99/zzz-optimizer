@@ -82,6 +82,32 @@ it('keeps M2 on Aria’s direct hits and Abloom while using the contributor’s 
   }
 })
 
+// 3.4 char_Aria_gen.json:238. Cat's Gaze counts as DMG dealt by the Agent who
+// triggers it (HakushinData c89ce79 character/1491.json:1653), and M2 covers
+// every direct hit, whatever its type.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Aria_Talent_02.json#L61-L96
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Summer_UniqueSkill.json#L37-L54
+it('ignores DEF with M2 on the Cat’s Gaze that Aria triggers', () => {
+  const catsGaze = (mindscape: number, momentOfDelusion = 0) =>
+    listedTargetValue(
+      squad([
+        { key: 'Aria', mindscape, conds: { momentOfDelusion } },
+        { key: 'Sunna' },
+      ]).calc,
+      'Aria',
+      'catsGaze'
+    )
+  // 480% ATK at Sunna's Core F. The forced CRIT has 50% + 150% CRIT DMG.
+  const atk = 124 + 59 * 7.4992 + 222 + 75
+  const base = (remaining: number) =>
+    atk * 4.8 * 3 * (794 / (794 + 953 * remaining))
+  expect(catsGaze(0)).toBeCloseTo(base(1), 6)
+  expect(catsGaze(1)).toBeCloseTo(base(1), 6)
+  expect(catsGaze(1, 1)).toBeCloseTo(base(1), 6)
+  expect(catsGaze(2)).toBeCloseTo(base(0.84), 6)
+  expect(catsGaze(2, 1)).toBeCloseTo(base(0.76), 6)
+})
+
 // 3.4 char_Aria_gen.json:217,232 and Aria.json:7–34. Core F supplies 151
 // initial Mastery. Synthetic offsets reach both sides of the M1 threshold.
 // Ether_System is 62.5% ATK (ZenlessData e394577 BuffTemplateTb.json:40–334).
@@ -324,8 +350,8 @@ it('uses Anby’s Shock buildup and Aria’s Mastery and hit modifiers', () => {
   expect(hit({ refringed: 1 })).toBeCloseTo(shock * 2.1593 * 1.034, 6)
 })
 
-// OverrideAttackerBySelf does not establish both level terms. #52 requires
-// withholding unequal levels.
+// OverrideAttackerBySelf does not establish both level terms, so unequal
+// levels stay withheld until a capture settles them (#466).
 it('withholds invalid saved scores without hiding Aria’s direct hit', () => {
   const score = (abloomContributor: number, level = 60) => {
     const team = squad([
