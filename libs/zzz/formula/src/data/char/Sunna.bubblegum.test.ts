@@ -27,7 +27,7 @@ describe('Sunna — Basic Attack: Naughty Cat Spotted', () => {
 
   // Skill Lv. 11: 208% + 10 × 19%. Sunna has 5% CRIT Rate and 50% CRIT DMG, and
   // a Lv. 60 attacker keeps 794 / (794 + 953) of the DMG.
-  // HakushinData c89ce79, character/1491.json:496
+  // HakushinData c89ce79, character/1491.json:503-504
   it('deals 398% of initial ATK at Lv. 11', () => {
     expect(plain.initial(key, 'atk')).toBeCloseTo(2908, 6)
     expect(plain.formula(key, naughtyCat)).toBeCloseTo(
@@ -39,6 +39,7 @@ describe('Sunna — Basic Attack: Naughty Cat Spotted', () => {
   it.each<[string, number, Record<string, number>, TagMapNodeEntries?]>([
     // 30% of 2,908 initial ATK
     ['Angelic Chord-ination', 872.4, { angelicChordination: 1 }],
+    // HakushinData c89ce79, character/1491.json:706
     ['Delusion Reprise', 50, { etherVeil: 1 }],
     ['another combat ATK buff', 1000, {}, [ownBuff.combat.atk.add(1000)]],
     ['combat ATK%', 290.8, {}, [ownBuff.combat.atk_.add(0.1)]],

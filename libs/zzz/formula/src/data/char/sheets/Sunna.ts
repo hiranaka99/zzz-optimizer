@@ -90,8 +90,8 @@ const sheet = register(
     dm,
     // Bubblegum deals this hit and inherits Sunna's initial ATK, so combat ATK
     // buffs on the squad's Agents don't reach it. Her Special and EX Special
-    // hits stay on final ATK: Bubblegum's part of them is sent to Sunna, who
-    // deals it.
+    // hits stay on final ATK: Bubblegum's part of them is sent back to Sunna and
+    // plays as her own attack events.
     // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1491.json#L278
     // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Summer_SummonCat_Normal.json#L5-L12
     // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Summer_Cat_AttackCostManager.json#L5-L261

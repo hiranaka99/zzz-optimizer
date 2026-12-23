@@ -20,8 +20,8 @@ beforeAll(() => {
 describe('Sunna — Ultimate heal', () => {
   it.each([
     [1, 0, '200'],
-    [12, 0, '2,950'],
-    [12, 5, '3,950'],
+    [12, 0, '2950'],
+    [12, 5, '3950'],
   ])(
     'at skill Lv. %i and Mindscape %i, shows %s HP Recovery',
     (skillLevel, mindscape, hp) => {
