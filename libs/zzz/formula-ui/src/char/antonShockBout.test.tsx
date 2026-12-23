@@ -61,8 +61,11 @@ it('shows the extra bout under Burst Mode, from the chosen Shock', () => {
   expect(row(graces, bout).textContent).toContain('489.89')
 })
 
-it('hides the bout while Burst Mode is off', () => {
-  const view = antonSheet({})
+it.each<[string, Record<string, number>, CharacterKey[]]>([
+  ['Burst Mode is off', {}, ['Grace']],
+  ['his Additional Ability is inactive', { burst_mode: 1 }, []],
+])('hides the bout while %s', (_, conds, squad) => {
+  const view = antonSheet(conds, squad)
   expect(view.getByRole('button', { name: english.abilityCond })).toBeTruthy()
   expect(view.queryByText(bout)).toBeNull()
 })
@@ -70,7 +73,7 @@ it('hides the bout while Burst Mode is off', () => {
 it('lets the player choose between the squad’s Electric Agents', () => {
   const update = vi.fn()
   const view = antonSheet({ burst_mode: 1 }, ['Koleda', 'Grace'], update)
-  const select = view.getByLabelText<HTMLSelectElement>(source)
+  const select = view.getByLabelText(source) as HTMLSelectElement
   expect(
     within(select)
       .getAllByRole('option')
@@ -98,7 +101,7 @@ it('warns when the chosen Agent left the squad', () => {
   const conds = { burst_mode: 1, shockSource: id('Grace') }
   const view = antonSheet(conds, ['Koleda'], update)
   expect(row(view, source).textContent).toContain(
-    'Grace is no longer in the squad. Choose another Agent.'
+    'Grace is not an Electric Agent in the squad. Choose another Agent.'
   )
   fireEvent.change(view.getByLabelText(source), {
     target: { value: id(key) },

@@ -36,10 +36,10 @@ const anton = (
 describe('Anton’s Burst Mode Shock bout', () => {
   it('leaves the squad’s other hits as they are', () => {
     const off = anton({})
-    const on = anton({ burst_mode: 1 })
+    const burst = anton(on)
     // Pinned from before the bout, with Burst Mode off
-    expect(on.dmg(key, shock)).toBeCloseTo(809.55, 2)
-    expect(on.dmg('Grace', shock)).toBeCloseTo(1088.65, 2)
+    expect(burst.dmg(key, shock)).toBeCloseTo(809.55, 2)
+    expect(burst.dmg('Grace', shock)).toBeCloseTo(1088.65, 2)
     for (const [owner, name] of [
       [key, shock],
       [key, 'disorderDmgInst_electric'],
@@ -48,7 +48,9 @@ describe('Anton’s Burst Mode Shock bout', () => {
       ['Grace', shock],
       ['Grace', 'disorderDmgInst_electric'],
     ] as const)
-      expect(on.dmg(owner, name), `${owner} ${name}`).toBe(off.dmg(owner, name))
+      expect(burst.dmg(owner, name), `${owner} ${name}`).toBe(
+        off.dmg(owner, name)
+      )
   })
 
   it.each([
@@ -78,7 +80,10 @@ describe('Anton’s Burst Mode Shock bout', () => {
     expect(listed('Grace')).toEqual([])
   })
 
-  // Her debuff raises every Electric Anomaly hit on the enemy, whoever deals it:
+  // 18% per stack, up to 2 (HakushinData c89ce79, character/1181.json:1384). The
+  // logs in #481 show 36% on Shock. That the bout gets it too is read from the
+  // data, not measured: her debuff raises every Electric Anomaly hit on the
+  // enemy, whoever deals it.
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/LisaAbility/Lisa_Elec_MathSkill.json#L186-L214
   it.each([key, 'Grace'] as const)(
     'gains Grace’s Shock multiplier from %s’s Shock',

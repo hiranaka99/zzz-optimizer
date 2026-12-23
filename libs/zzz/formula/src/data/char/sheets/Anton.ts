@@ -45,7 +45,7 @@ const { shockSource } = allNumConditionals(key, true, 0)
 const shockAgent = anomalySources(allCharacterKeys)
   .filter(({ attribute }) => attribute === 'electric')
   .reduce<StrNode>(
-    (other, { key, id }) => cmpEq(shockSource, id, key, other),
+    (other, agent) => cmpEq(shockSource, agent.id, agent.key, other),
     cmpEq(shockSource, 0, key, '')
   )
 
@@ -248,10 +248,13 @@ const sheet = register(
 
   // A hit on top of the running Shock, whoever inflicted it, at 45% of "the
   // original DMG" (HakushinData c89ce79, character/1111.json:1727). It leaves
-  // the original alone. Alice's tick sets `OverrideAttackerBySelf` and this
-  // doesn't, so the Agent whose Shock it is stays the attacker.
+  // the original alone.
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/AntonAbility/Anton_MathSkill.json#L280-L302
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/AbilityConfigTemplateTb.json#L4507-L4511
+  // Inferred, not measured: the Agent who inflicted the Shock stays the
+  // attacker, so all stats and modifiers are theirs. The action lacks the
+  // `OverrideAttackerBySelf` that Alice's tick sets:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Alice_UniqueSkill.json#L295-L306
   ...squadAnomalyShareDmg(
     'ability_shock_dmg',
     'electric',
@@ -265,6 +268,7 @@ const sheet = register(
     ),
     shockAgent
   ),
+
   ...customShield(
     'm2_shield',
     cmpGE(char.mindscape, 2, prod(own.final.hp, percent(dm.m2.shield)))

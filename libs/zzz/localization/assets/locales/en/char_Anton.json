@@ -3,7 +3,7 @@
   "core_drill_dmg_": "Drill DMG",
   "abilityCond": "While in Burst Mode, for every 4 critical hits",
   "shockSource": "Agent who inflicted the Shock",
-  "shockSourceRemoved": "{{agent}} is no longer in the squad. Choose another Agent.",
+  "shockSourceRemoved": "{{agent}} is not an Electric Agent in the squad. Choose another Agent.",
   "ability_shock_dmg": "Burst Mode Extra Shock Bout DMG (45% of the original Shock)",
   "m6Cond": "When Piledriver Attack triggers a critical hit",
   "m6_dmg_": "Basic Attack: Enthusiastic Drills (Burst Mode) and Dodge Counter: Overload Drill (Burst Mode) DMG"

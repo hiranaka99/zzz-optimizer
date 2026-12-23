@@ -42,13 +42,13 @@ export function AntonShockSource() {
     ({ attribute }) => attribute === 'electric'
   )
   // Optimize loads the shared name table before showing the Character Sheet.
-  const agentName = (key: string) =>
-    t(`charNames_gen:${key}`, { defaultValue: key })
+  const agentName = (agent: string) =>
+    t(`charNames_gen:${agent}`, { defaultValue: agent })
   const selected = saved || antonId
   const removed = !options.some(({ id }) => id === selected)
   if (options.length === 1 && !removed) return agentName(options[0].key)
   const removedKey = allCharacterKeys.find(
-    (key) => Number(getCharacterMeta(key).id) === selected
+    (agent) => Number(getCharacterMeta(agent).id) === selected
   )
   const removedName = removedKey ? agentName(removedKey) : String(selected)
   return (
@@ -67,9 +67,9 @@ export function AntonShockSource() {
             {removedName}
           </option>
         )}
-        {options.map(({ key, id }) => (
-          <option key={key} value={id}>
-            {agentName(key)}
+        {options.map((agent) => (
+          <option key={agent.key} value={agent.id}>
+            {agentName(agent.key)}
           </option>
         ))}
       </Select>
