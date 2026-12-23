@@ -73,6 +73,31 @@ it('accounts for every generated skill in the loaded stat maps', () => {
   expect(errors.join('\n')).toBe('')
 })
 
+it.each([
+  ['generated', allStats.char.Pyrois.skillParams.special],
+  ['mapped', mappedStats.char.Pyrois.special],
+])(
+  'lists only the three named Special Attacks in Pyrois’s %s stats',
+  (_, special) => {
+    expect(Object.keys(special)).toEqual([
+      'SpecialAttackFadingRays',
+      'EXSpecialAttackSunsHalo',
+      'SpecialAttackAssaultDirective',
+    ])
+  }
+)
+
+it.each(allCharacterKeys)(
+  'names every generated and mapped skill of %s',
+  (key) => {
+    const groups = [
+      ...Object.values(allStats.char[key].skillParams),
+      ...Object.values(mappedStats.char[key]),
+    ]
+    expect(groups.flatMap((group) => Object.keys(group))).not.toContain('')
+  }
+)
+
 it('reports every missing skill, including empty skills and missing groups', () => {
   const generated = {
     A: { skillParams: { dodge: { Step: [], Counter: [{}] } } },

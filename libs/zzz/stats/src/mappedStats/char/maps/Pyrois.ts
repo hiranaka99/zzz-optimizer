@@ -22,7 +22,6 @@ const dm = {
       data_gen.skillParams['special']['EXSpecialAttackSunsHalo'],
     SpecialAttackAssaultDirective:
       data_gen.skillParams['special']['SpecialAttackAssaultDirective'],
-    '': data_gen.skillParams['special'][''],
   },
   chain: {
     ChainAttackCeremonialMarch:

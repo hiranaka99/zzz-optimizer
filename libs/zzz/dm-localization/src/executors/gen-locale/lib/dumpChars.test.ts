@@ -93,6 +93,17 @@ it.each(allCharacterKeys)('labels every hit of %s once', (key) => {
       expect(locale[name].params.length, name).toBe(hits.length)
 })
 
+it.each(allCharacterKeys)('has a text for every skill of %s', (key) => {
+  const locale = JSON.parse(
+    readFileSync(join(dir, `char_${key}_gen.json`), 'utf8')
+  )
+  const missing = Object.entries(allStats.char[key].skillParams).flatMap(
+    ([skill, abilities]) =>
+      Object.keys(abilities).filter((name) => !locale[skill][name]?.name)
+  )
+  expect(missing).toEqual([])
+})
+
 // The game attaches a skill data table to every hit row and to no cost, duration
 // or buff row.
 it.each(allCharacterKeys)(

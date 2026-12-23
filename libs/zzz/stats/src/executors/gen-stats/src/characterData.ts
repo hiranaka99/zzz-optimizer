@@ -289,15 +289,35 @@ function extractSkillParams(
     Object.entries(skills).map(([key, skill]) => [
       hakushinSkillMap[key],
       Object.fromEntries(
-        skill.Description.filter(filterUnbuffedKits).map((desc) => [
-          nameToKey(desc.Name),
-          getHitRows(charKey, desc).map((row) => hitParam(charKey, row)),
-        ])
+        skill.Description.filter(filterUnbuffedKits)
+          .filter((desc) => isNamedAbility(charKey, key, desc))
+          .map((desc) => [
+            nameToKey(desc.Name),
+            getHitRows(charKey, desc).map((row) => hitParam(charKey, row)),
+          ])
       ),
     ])
   )
   verifyObjKeys(skillParams, allSkillKeys)
   return skillParams
+}
+
+/**
+ * The game ends Pyrois's Special Attack table with a blank row, which becomes an
+ * ability without a name or parameters. An unnamed ability that has parameters
+ * needs a look, so it is an error.
+ * https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1551.json#L950
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/AvatarSkillDesTemplateTb.json#L50937-L50949
+ */
+function isNamedAbility(
+  charKey: CharacterKey,
+  skillKey: string,
+  { Name, Param }: CharacterData['skills']['Special']['Description'][number]
+) {
+  if (nameToKey(Name)) return true
+  if (Param?.length)
+    throw new Error(`${charKey}: ${skillKey}: unnamed ability with parameters`)
+  return false
 }
 
 // Agents whose hits keep their Potential Lv. 0 values
