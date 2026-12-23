@@ -63,11 +63,17 @@ const exSpecial_teamwork_dazeInc_ = ownBuff.combat.dazeInc_.addWithDmgType(
   cmpGE(char.potential, 1, percent(0.1))
 )
 
-// Mindscape 1 checks the quick-use states of the Teamwork Explosions too, which
-// have no others. `quick_use` already adds the 15% to both skills when it is on.
+// The text gives Mindscape 1's Daze to quick use of both skills (HakushinData
+// c89ce79, character/1101.json), but the game gives it only to four explosion
+// hits, two of them Teamwork Explosions, so the Strikes don't get it. The game
+// data doesn't name quick use; that condition comes from the text.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/JsonBytes/NewAbility/AvatarAbility/OokumaMariAbility/OokumaMari_Talent_01.json#L12-L56
+const m1_explosion_dazeInc_ = ownBuff.combat.dazeInc_.add(
+  cmpGE(char.mindscape, 1, quick_use.ifOn(percent(dm.m1.dazeInc_)))
+)
+// The Teamwork Explosions only happen on quick use
 const m1_teamwork_dazeInc_ = ownBuff.combat.dazeInc_.add(
-  cmpGE(char.mindscape, 1, quick_use.ifOn(0, percent(dm.m1.dazeInc_)))
+  cmpGE(char.mindscape, 1, percent(dm.m1.dazeInc_))
 )
 
 // The game adds this ATK to the Base DMG of the explosions
@@ -169,6 +175,16 @@ const sheet = register(
       dm,
       'special',
       'SpecialAttackHammerTime',
+      1,
+      { ...baseTag, damageType1: 'special', skillType1: 'specialSkill' },
+      'atk',
+      undefined,
+      m1_explosion_dazeInc_
+    ),
+    dmgDazeAndAnomOverride(
+      dm,
+      'special',
+      'SpecialAttackHammerTime',
       2,
       { ...baseTag, damageType1: 'special', skillType1: 'specialSkill' },
       'atk',
@@ -184,6 +200,7 @@ const sheet = register(
       'atk',
       undefined,
       ...exSpecial_dazeInc_,
+      m1_explosion_dazeInc_,
       m6_explosion_addlMult_
     ),
     dmgDazeAndAnomOverride(
@@ -310,20 +327,7 @@ const sheet = register(
     undefined,
     true
   ),
-  registerBuff(
-    'm1_special_dazeInc_',
-    ownBuff.combat.dazeInc_.addWithDmgType(
-      'special',
-      cmpGE(char.mindscape, 1, quick_use.ifOn(percent(dm.m1.dazeInc_)))
-    )
-  ),
-  registerBuff(
-    'm1_exSpecial_dazeInc_',
-    ownBuff.combat.dazeInc_.addWithDmgType(
-      'exSpecial',
-      cmpGE(char.mindscape, 1, quick_use.ifOn(percent(dm.m1.dazeInc_)))
-    )
-  ),
+  listHitBonus('m1_explosion_dazeInc_', m1_explosion_dazeInc_, 1),
   listHitBonus('m1_teamwork_dazeInc_', m1_teamwork_dazeInc_, 1),
   registerBuff(
     'm4_chain_dmg_',

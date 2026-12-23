@@ -127,28 +127,15 @@ export const buffs = {
       name: 'potential_crit_dmg_',
     },
   },
-  m1_special_dazeInc_: {
+  m1_explosion_dazeInc_: {
     sheet: 'Koleda',
-    name: 'm1_special_dazeInc_',
+    name: 'm1_explosion_dazeInc_',
     tag: {
       et: 'display',
       qt: 'combat',
       q: 'dazeInc_',
       sheet: 'Koleda',
-      damageType1: 'special',
-      name: 'm1_special_dazeInc_',
-    },
-  },
-  m1_exSpecial_dazeInc_: {
-    sheet: 'Koleda',
-    name: 'm1_exSpecial_dazeInc_',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'dazeInc_',
-      sheet: 'Koleda',
-      damageType1: 'exSpecial',
-      name: 'm1_exSpecial_dazeInc_',
+      name: 'm1_explosion_dazeInc_',
     },
   },
   m1_teamwork_dazeInc_: {
