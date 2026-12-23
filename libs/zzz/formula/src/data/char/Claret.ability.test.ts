@@ -26,7 +26,7 @@ it.each([
   { state: 'Remnant Edge off', mates, toggle: 0 },
   // A Fire Attack and an Ether Support Agent don't meet the squad condition
   {
-    state: 'no Stun, Electric or other Armorer Agent',
+    state: 'no Stun and no other Electric or Armorer Agent',
     mates: ['Soldier11', 'Nicole'],
     toggle: 1,
   },
