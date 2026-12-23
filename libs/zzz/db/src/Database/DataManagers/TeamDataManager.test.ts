@@ -133,6 +133,28 @@ describe('TeamDataManager', () => {
     ).toEqual([directStrike])
   })
 
+  it('loads Nekomata’s saved back attack settings next to a Stunned enemy', () => {
+    const storage = createTestSandboxStorage()
+    const setting = (sheet: string, condKey: string) => ({
+      sheet,
+      condKey,
+      src: 'Nekomata',
+      dst: null,
+      condValue: 1,
+    })
+    const conditionals = [
+      setting('Nekomata', 'from_behind'),
+      setting('Nekomata', 'pawpad_ambush'),
+      setting('enemy', 'isStunned'),
+    ]
+    storage.set('zzz_team_Nekomata', {
+      teammates: [{ characterKey: 'Nekomata' }],
+      frames: [{ conditionals }],
+    })
+    const { teams } = new ZzzDatabase(1, storage, validation)
+    expect(teams.get('Nekomata')?.frames[0].conditionals).toEqual(conditionals)
+  })
+
   it('saves one Anomaly on the enemy for the squad and loads older teams without one', () => {
     const storage = createTestSandboxStorage()
     const ref = {
