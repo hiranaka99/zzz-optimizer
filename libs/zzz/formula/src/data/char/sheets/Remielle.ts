@@ -425,8 +425,9 @@ const sheet = register(
       invitationToBloom(duringPrismaticBuffs(percent(dm.ability.anomBuildup_)))
     )
   ),
-  // M1: Phase Flow grants other members an AbnormalDamage bonus, including
-  // the Wind owner when resolving Vortex (#287).
+  // M1: Phase Flow grants other members an `AbnormalDamage` bonus. It covers
+  // Abloom (#449, `libs/zzz/docs/abnormal-damage.md`) and the Wind owner's
+  // Vortex (#287), but not Disorder.
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_Talent_01.json#L439-L456
   registerBuff(
     'm1_anomaly_dmg_',
@@ -437,7 +438,8 @@ const sheet = register(
   ),
   // M2: Anomaly agents' Anomaly DMG ignores DEF during the Prismatic buff.
   // Remielle resolves DEF at hit time for both kinds of Voidflare.
-  // CNPRODWin3.4.0 matches `AbnormalDamage` hits, not `Disorder` or `Abloom`:
+  // CNPRODWin3.4.0 matches `AbnormalDamage` hits, which include Abloom but not
+  // Disorder (#449, `libs/zzz/docs/abnormal-damage.md`):
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_Talent_02.json#L72-L101
   registerBuff(
     'm2_anomaly_defIgn_',

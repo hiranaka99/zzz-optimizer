@@ -140,10 +140,13 @@ const sheet = register(
   // Sear's CRIT covers AbnormalDamage hits (#302). That excludes Disorder:
   // Promeia lists AbnormalDamage and the Disorder group as separate cases. It
   // includes Vortex: Velina's team buff matches AbnormalDamage hits of the
-  // Catalysis (Vortex) group, and leaves Disorder out of that list.
+  // Catalysis (Vortex) group, and leaves Disorder out of that list. It includes
+  // Abloom: the kit text says Phoenix's own Abloom can crit, and only Sear lets
+  // it (#449, `libs/zzz/docs/abnormal-damage.md`).
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Pheony_UniqueSkill.json#L700-L756
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Promeia_MathSkill.json#L73-L87
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Velina_CardS3_Base_01.json#L129-L152
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1641.json#L278
   ...anomalyCritBuff(
     'core_anom_crit_',
     teamBuff.combat.anom_crit_,

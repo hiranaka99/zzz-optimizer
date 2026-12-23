@@ -56,9 +56,8 @@ const sheet = registerWengine(
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Weapon_Ability_14158.json#L43-L63
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Promeia_MathSkill.json#L73-L87
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/ActivityBattleAbility_SwitchTeamBattleActivity_Buff_S2_1_Lv3.json#L27-L33
-  // Abloom is covered too: it deals Attribute Anomaly DMG (3.4
-  // tooltips_gen.json:385–388) and reuses the original Anomaly's damage:
-  // https://github.com/hiranaka99/zzz-optimizer/issues/272#issuecomment-7891257035
+  // Abloom hits are `AbnormalDamage` hits too (#449). Evidence:
+  // `libs/zzz/docs/abnormal-damage.md`.
   // Not fully settled: the filter's group list does name Disorder. This has no
   // effect today, because only Remielle can trigger Refringe (3.4
   // char_Remielle_gen.json:225) and Remielle deals no Disorder DMG.
