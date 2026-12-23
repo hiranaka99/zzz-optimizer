@@ -54,7 +54,8 @@ const misstep: Document = {
 }
 const polarityDisorder = enemyDisorderDocuments(
   ch('polarityDisorder_dmg'),
-  formula.polarityDisorder_dmg.tag
+  formula.polarityDisorder_dmg.tag,
+  key
 )
 const ability: Document[] = [
   {

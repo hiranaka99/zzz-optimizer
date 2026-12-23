@@ -23,6 +23,10 @@
     "label": "Anomaly on the enemy: {{anomaly}}",
     "genesisFlare": "Genesis Flare"
   },
+  "enemyAnomalyBuilder": {
+    "label": "Built by",
+    "none": "Nobody in the squad, so {{agent}}’s stats are used"
+  },
   "windsweptDirectDmg": "Direct Wind and Contaminated attribute DMG Bonus",
   "shield": "Shield",
   "heal": "Healing",

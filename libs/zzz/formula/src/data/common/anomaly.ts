@@ -17,6 +17,7 @@ import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import {
   allBoolConditionals,
   allListConditionals,
+  allNumConditionals,
   allStatics,
   hitDmgMult,
   hitDmgPart,
@@ -35,6 +36,8 @@ import {
 import {
   anomTimePassed,
   disorderRemaining,
+  type OfBuilder,
+  ownStats,
   vortexRemaining,
   vortexTiming,
 } from './vortexTiming'
@@ -159,7 +162,9 @@ export function registerWindsweptBoostedBuff(
 // one settled by Vortex. Read it on the contributor before adding flat DMG
 // (e.g. Yanagi's separate AP term, char_Yanagi_gen.json:95,124).
 // https://zzz.gachabase.net/guides/1/covenant-of-dayat-remielle-dan-guide (Refringe)
-export const anomalyEffectMult = sum(percent(1), own.final.anomEffect_)
+const effectMult = (ofBuilder: OfBuilder) =>
+  sum(percent(1), ofBuilder(own.final.anomEffect_))
+export const anomalyEffectMult = effectMult(ownStats)
 
 // Windswept's direct DMG bonus, the Tempest Coefficient of Velina's Wind
 // trigger. 3.4 captures (#283) measured ×1.10 on Velina's direct Wind hits
@@ -217,14 +222,15 @@ export function timedDisorderMult(
   attribute: DisorderAttribute,
   base: number,
   additional: NumNode,
-  type: 'disorder' | 'vortex'
+  type: 'disorder' | 'vortex',
+  ofBuilder?: OfBuilder
 ): NumNode {
   const duration = attribute === 'frost' ? 20 : 10
   const remaining = hitDmgPart(
     'remainingTime',
     type === 'vortex'
       ? vortexRemaining(attribute, duration)
-      : disorderRemaining(attribute, duration)
+      : disorderRemaining(attribute, duration, { ofBuilder })
   )
   const rate = hitDmgPart('perSecond', disorderTimeMultipliers[attribute])
   return hitDmgMult(
@@ -246,7 +252,7 @@ export function untimedDisorderMult(base: number, additional: NumNode) {
   )
 }
 
-function disorderMult(anomaly: ConsumedAnomaly) {
+function disorderMult(anomaly: ConsumedAnomaly, ofBuilder: OfBuilder) {
   const bonus = (attribute: AttributeAnomalyKey) =>
     own.final.addl_disorder_.with('attribute', attribute)
   // 3.4: Sunbringer's Genesis Flare (FireSunbringer, 1002/1012) shares
@@ -262,16 +268,27 @@ function disorderMult(anomaly: ConsumedAnomaly) {
     anomaly,
     anomaly === 'frost' ? 6 : 4.5,
     additional,
-    'disorder'
+    'disorder',
+    ofBuilder
   )
 }
 
 /**
  * Base DMG for Disorder and hits that deal a share of the original Disorder.
  * The consumed anomaly determines the multiplier and which bonuses apply.
+ * @param ofBuilder Whose Anomaly it is. The elapsed time and the bonuses to the
+ * multiplier stay with the Agent dealing the hit, because the Disorder happens
+ * when they trigger it.
  */
-export function disorderBase(anomaly: ConsumedAnomaly): NumNode {
-  return prod(disorderMult(anomaly), own.final.atk, anomalyEffectMult)
+export function disorderBase(
+  anomaly: ConsumedAnomaly,
+  ofBuilder: OfBuilder = ownStats
+): NumNode {
+  return prod(
+    disorderMult(anomaly, ofBuilder),
+    ofBuilder(own.final.atk),
+    effectMult(ofBuilder)
+  )
 }
 
 /** The choices for the Attribute Anomaly on the enemy */
@@ -290,10 +307,20 @@ export const defaultEnemyAnomaly = 'electric' satisfies ConsumedAnomaly
 const { enemyAnomaly } = allListConditionals('anomaly', [...enemyAnomalies])
 // Like Contamination, it belongs to the enemy and is read squad-wide.
 const { enemyAnomaly: memberEnemyAnomaly } = allStatics('anomaly')
-const squadEnemyAnomaly = subscript(
+export const squadEnemyAnomaly = subscript(
   memberEnemyAnomaly.withTag({ et: 'team', src: null, dst: null }).max,
   [defaultEnemyAnomaly, ...enemyAnomalies]
 )
+
+// The game ID of the member who built it, 0 to let `anomalyBuilder.ts` pick.
+// Persist game IDs rather than squad positions, which change on a swap.
+const { enemyAnomalyBuilder } = allNumConditionals('anomaly', true, 0)
+const { enemyAnomalyBuilder: memberEnemyAnomalyBuilder } = allStatics('anomaly')
+export const squadEnemyAnomalyBuilder = memberEnemyAnomalyBuilder.withTag({
+  et: 'team',
+  src: null,
+  dst: null,
+}).max
 
 function byEnemyAnomaly<T>(value: (anomaly: ConsumedAnomaly) => T) {
   return Object.fromEntries(
@@ -308,11 +335,13 @@ export const enemyAnomalyDmgAttribute: StrNode = lookup(
   ''
 )
 
-/** `disorderBase` of the Anomaly on the enemy, with the reader's stats */
-export const enemyDisorderBase: NumNode = lookup(
-  squadEnemyAnomaly,
-  byEnemyAnomaly(disorderBase)
-)
+/** `disorderBase` of the Anomaly on the enemy */
+export function enemyDisorderBase(ofBuilder?: OfBuilder): NumNode {
+  return lookup(
+    squadEnemyAnomaly,
+    byEnemyAnomaly((anomaly) => disorderBase(anomaly, ofBuilder))
+  )
+}
 
 export default register(
   'anomaly',
@@ -320,6 +349,7 @@ export default register(
   memberWindswept.add(windswept.ifOn(1)),
   memberContaminated.add(contaminatedAttribute.value),
   memberEnemyAnomaly.add(enemyAnomaly.value),
+  memberEnemyAnomalyBuilder.add(enemyAnomalyBuilder),
   registerBuff(
     'frostbite_crit_dmg_',
     teamBuff.combat.crit_dmg_.add(

@@ -3,11 +3,13 @@ import type {
   Document,
   TagField,
 } from '@genshin-optimizer/game-opt/sheet-ui'
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { defaultEnemyAnomaly, type Tag } from '@genshin-optimizer/zzz/formula'
 import * as anomalyMeta from '@genshin-optimizer/zzz/formula/meta/common/anomaly'
 import type { ReactNode } from 'react'
 import { TagDisplay } from '../components'
 import { st } from '../util'
+import { EnemyAnomalyBuilder } from './EnemyAnomalyBuilder'
 
 const { contaminatedAttribute, enemyAnomaly } = anomalyMeta.conditionals
 
@@ -61,10 +63,31 @@ const enemyAnomalyDocument: ConditionalDocument = {
   },
 }
 
-/** An `enemyDisorderDmg` hit, under the Anomaly on the enemy that it follows */
-export function enemyDisorderDocuments(title: ReactNode, tag: Tag): Document[] {
+/**
+ * An `enemyDisorderDmg` hit, under the Anomaly on the enemy that it follows
+ * @param trigger The Agent dealing the hit, if it is `fromBuilder`. Also shows
+ * who built the Anomaly
+ */
+export function enemyDisorderDocuments(
+  title: ReactNode,
+  tag: Tag,
+  trigger?: CharacterKey
+): Document[] {
   return [
     enemyAnomalyDocument,
+    ...(trigger
+      ? [
+          {
+            type: 'fields' as const,
+            fields: [
+              {
+                title: st('enemyAnomalyBuilder.label'),
+                fieldValue: <EnemyAnomalyBuilder trigger={trigger} />,
+              },
+            ],
+          },
+        ]
+      : []),
     { type: 'fields', fields: [{ title, fieldRef: tag }] },
   ]
 }
