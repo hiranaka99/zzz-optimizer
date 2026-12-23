@@ -14,14 +14,16 @@ const key = 'YeShunguang' as const
 type Formula = keyof (typeof formulas)[typeof key] & string
 
 /**
- * The hits that Mindscape 6 raises. `mult` is the DMG Multiplier at skill level
- * 15, and `defIgn` the DEF that Mindscapes 1 and 2 ignore. Mindscape 2 covers
- * Soaring Light and Cleaving Heavens, but not Return to Dust.
+ * The hit rows that Mindscape 6 raises. Each has a single skill, so neither is a
+ * combined row. `mult` is the DMG Multiplier at skill level 15, and `defIgn` the
+ * DEF that Mindscapes 1 and 2 ignore. Mindscape 2 covers Soaring Light and
+ * Cleaving Heavens, but not Return to Dust.
  * https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1431.json#L1616-L1637
  * https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1431.json#L1886-L1907
+ * https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1431.json#L2676
  * https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1431.json#L2682
  */
-const lastHits = [
+const raisedRows = [
   {
     hit: 'EXSpecialAttackEnlightenedMindReturnToDust_0:standardDmg',
     type: 'exSpecial',
@@ -38,13 +40,23 @@ const lastHits = [
   },
 ] as const
 
-/** Core Passive +25% and Mindscape 1 +10% */
-const dmgBonus = 1.35
-/** Veil Vulnerability against an enemy with a 150% Stun DMG Multiplier */
+/**
+ * DMG Bonus Multiplier: Core Passive +25% and Mindscape 1 +10%
+ * https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1431.json#L2656
+ * https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1431.json#L2676
+ */
+const dmgBonusMult = 1.35
+/**
+ * Veil Vulnerability against an enemy with a 150% Stun DMG Multiplier, which it
+ * replaces whether or not the enemy is Stunned
+ * https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1431.json#L2656
+ */
 const veil = 1.5
 
 const { dmg_ } = ownBuff.combat
 const noDef = enemy.common.def.add(-953)
+/** Leaves the enemy its 953 DEF */
+const fullDef: TagMapNodeEntries = []
 const stunned = conditionalEntries('enemy', key, null)('isStunned', 1)
 
 /**
@@ -83,15 +95,15 @@ const added = (
 // The game adds in-combat ATK to the attack data of those two hits:
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Zhenzhen_Talent_04.json#L100-L141
 describe("Ye Shunguang M6's additional DMG", () => {
-  it.each(lastHits)(
+  it.each(raisedRows)(
     'raises the Base DMG of $hit by 1,500% of in-combat ATK',
     ({ hit, mult }) => {
-      expect(dmg(hit, 5)).toBeCloseTo(mult * dmgBonus * veil, 6)
-      expect(dmg(hit, 6)).toBeCloseTo((mult + 15) * dmgBonus * veil, 6)
+      expect(dmg(hit, 5)).toBeCloseTo(mult * dmgBonusMult * veil, 6)
+      expect(dmg(hit, 6)).toBeCloseTo((mult + 15) * dmgBonusMult * veil, 6)
     }
   )
 
-  it.each(lastHits)(
+  it.each(raisedRows)(
     'takes the Physical attribute and damage type of $hit',
     ({ hit, type, otherType }) => {
       const bonus = (...stats: TagMapNodeEntries) =>
@@ -100,32 +112,36 @@ describe("Ye Shunguang M6's additional DMG", () => {
       expect(bonus(...dmg_.addWithDmgType(type, 0.5))).toBeCloseTo(1.85, 6)
       expect(
         bonus(dmg_.ether.add(0.5), ...dmg_.addWithDmgType(otherType, 0.5))
-      ).toBeCloseTo(dmgBonus, 6)
+      ).toBeCloseTo(dmgBonusMult, 6)
     }
   )
 
-  it.each(lastHits)('takes the same Veil Vulnerability as $hit', ({ hit }) => {
-    const base = 15 * dmgBonus
-    expect(added(hit, [], [noDef])).toBeCloseTo(base * 1.5, 6)
-    expect(added(hit, [], [noDef, stunned])).toBeCloseTo(base * 1.5, 6)
-    expect(dmg(hit, 6, [], [noDef, stunned])).toBeCloseTo(dmg(hit, 6), 6)
-    // Mindscape 4 raises the cap to +200%
-    const stun = (mult: number) => enemyDebuff.common.stun_.add(mult - 1.5)
-    expect(added(hit, [], [noDef, stun(3)])).toBeCloseTo(base * 3, 6)
-    expect(added(hit, [], [noDef, stun(3), stunned])).toBeCloseTo(base * 3, 6)
-    expect(added(hit, [], [noDef, stun(3.5)])).toBeCloseTo(base * 3, 6)
-  })
+  it.each(raisedRows)(
+    'takes the same Veil Vulnerability as $hit',
+    ({ hit }) => {
+      const base = 15 * dmgBonusMult
+      expect(added(hit, [], [noDef])).toBeCloseTo(base * 1.5, 6)
+      expect(added(hit, [], [noDef, stunned])).toBeCloseTo(base * 1.5, 6)
+      expect(dmg(hit, 6, [], [noDef, stunned])).toBeCloseTo(dmg(hit, 6), 6)
+      // Mindscape 4 raises the cap to +200%
+      // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1431.json#L2694
+      const stun = (mult: number) => enemyDebuff.common.stun_.add(mult - 1.5)
+      expect(added(hit, [], [noDef, stun(3)])).toBeCloseTo(base * 3, 6)
+      expect(added(hit, [], [noDef, stun(3), stunned])).toBeCloseTo(base * 3, 6)
+      expect(added(hit, [], [noDef, stun(3.5)])).toBeCloseTo(base * 3, 6)
+    }
+  )
 
-  it.each(lastHits)('ignores the same DEF as $hit', ({ hit, defIgn }) => {
+  it.each(raisedRows)('ignores the same DEF as $hit', ({ hit, defIgn }) => {
     // The enemy has 953 DEF, and a level 60 attacker's level coefficient is 794
     const defMult = 794 / (794 + 953 * (1 - defIgn))
-    expect(added(hit, [], []) / added(hit)).toBeCloseTo(defMult, 6)
-    expect(dmg(hit, 6, [], []) / dmg(hit, 6)).toBeCloseTo(defMult, 6)
+    expect(added(hit, [], fullDef) / added(hit)).toBeCloseTo(defMult, 6)
+    expect(dmg(hit, 6, [], fullDef) / dmg(hit, 6)).toBeCloseTo(defMult, 6)
   })
 
   it('changes no other hit, Daze or Anomaly Buildup', () => {
     const [m5, m6] = [build(5), build(6)]
-    const raised = lastHits.map(({ hit }): string => hit)
+    const raised = raisedRows.map(({ hit }): string => hit)
     const others = (Object.keys(formulas[key]) as Formula[]).filter(
       (name) => !raised.includes(name)
     )
@@ -145,8 +161,8 @@ describe("Ye Shunguang M6's additional DMG", () => {
 
   // Skill level 11, without the DMG Bonus of Mindscape 1
   it.each([
-    [lastHits[0].hit, 22.171],
-    [lastHits[1].hit, 58.883],
+    [raisedRows[0].hit, 22.171],
+    [raisedRows[1].hit, 58.883],
   ])('adds nothing to %s at Mindscape 0', (hit, mult) => {
     expect(dmg(hit, 0)).toBeCloseTo(mult * 1.25 * veil, 6)
   })
