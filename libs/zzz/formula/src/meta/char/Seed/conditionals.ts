@@ -7,7 +7,7 @@ export const conditionals = {
     type: 'num',
     int_only: true,
     min: 0,
-    max: 60,
+    max: 120,
   },
   onslaught: { sheet: 'Seed', name: 'onslaught', type: 'bool' },
 } as const
