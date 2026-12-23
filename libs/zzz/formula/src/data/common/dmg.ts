@@ -14,6 +14,7 @@ import {
 import type { Member, TagMapNodeEntries } from '../util'
 import { enemy, own, ownBuff, percent } from '../util'
 import { isStunned } from './enemy'
+import type { OfBuilder } from './vortexTiming'
 
 const defLevelFactor = [
   -1, 50, 54, 58, 62, 66, 71, 76, 82, 88, 94, 100, 107, 114, 121, 129, 137, 145,
@@ -71,14 +72,16 @@ function resMult(...directIgn_: NumNode[]) {
 function sharedDamageFactors({
   owner,
   res_mult_ = ownBuff.dmg.res_mult_,
+  dmg_mult_ = ownBuff.dmg.dmg_mult_,
 }: {
   owner?: Member
   res_mult_?: typeof own.dmg.res_mult_
+  dmg_mult_?: NumNode
 }) {
   const resolution = (factor: typeof own.dmg.buff_mult_) =>
     owner ? factor.withTag({ src: owner }) : factor
   return [
-    ownBuff.dmg.dmg_mult_,
+    dmg_mult_,
     // Vortex accepts the owner's active Anomaly DMG bonuses in the same
     // multiplier as Catalysis. Keep the extra tag local to that read so it
     // cannot affect buildup, DEF ignore or the conditions that trigger buffs.
@@ -116,6 +119,29 @@ export const anomalyDamage = (
     own.dmg.def_mult_,
     buildupApMult,
     own.dmg.anom_lvl_mult_
+  )
+
+/**
+ * A hit that replays an Anomaly another squad member may have built. The Anomaly
+ * stores its builder's "ATK, PEN, Anomaly Proficiency, DMG Bonus, and other
+ * effects" (Anomaly Effect Strength, 3.4 tooltips_gen.json 1000023), and each
+ * builder's level as Velina's Wind Abloom does (`velinaAbloom`). The reader
+ * triggers the hit and supplies the rest: flat DMG and CRIT, the bonuses to that
+ * damage type, RES ignore and Stun. Which of those the builder supplies instead
+ * is unmeasured (#466).
+ * @param base Base DMG, already read from the builder where it should be
+ */
+export const replayedAnomalyDamage = (base: NumNode, ofBuilder: OfBuilder) =>
+  prod(
+    sum(
+      prod(base, ofBuilder(own.dmg.anom_base_mult_)),
+      own.final.anom_flat_dmg
+    ),
+    own.dmg.anomaly_crit_mult_,
+    ...sharedDamageFactors({ dmg_mult_: ofBuilder(own.dmg.dmg_mult_) }),
+    ofBuilder(own.dmg.def_mult_),
+    ofBuilder(buildupApMult),
+    ofBuilder(own.dmg.anom_lvl_mult_)
   )
 
 const data: TagMapNodeEntries = [

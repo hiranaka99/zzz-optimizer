@@ -1,5 +1,12 @@
-import { dynTag, type NumNode, prod } from '@genshin-optimizer/pando/engine'
+import {
+  dynTag,
+  type NumNode,
+  prod,
+  tag,
+} from '@genshin-optimizer/pando/engine'
 import { enemyAnomalyDmgAttribute, enemyDisorderBase } from '../common/anomaly'
+import { ofEnemyAnomalyBuilder } from '../common/anomalyBuilder'
+import { replayedAnomalyDamage } from '../common/dmg'
 import {
   type FormulaArg,
   listingItem,
@@ -18,17 +25,21 @@ import {
  * setting. The whole hit resolves under the chosen Anomaly's DMG attribute,
  * so its RES and every attribute-scoped bonus are read for that attribute.
  *
- * Not confirmed in game:
- * 1. Whether the hit's own attribute follows the consumed Anomaly. It is
- *    assumed to, because the hit replays that Disorder.
- * 2. Whose stats the original Disorder uses when a teammate built the
- *    Anomaly. The stats of the agent dealing the hit are used.
- * @param extra Buffs that only apply to this hit
+ * Not confirmed in game: whether the hit's own attribute follows the consumed
+ * Anomaly. It is assumed to, because the hit replays that Disorder.
+ * @param fromBuilder The original Disorder uses the stats of whoever built the
+ * Anomaly (`ofEnemyAnomalyBuilder`) instead of the Agent dealing the hit. That
+ * Agent's flat DMG, bonuses to Disorder and `extra` still apply, see
+ * `replayedAnomalyDamage`.
+ * @param extra Buffs of the Agent dealing the hit that only apply to this hit
  */
 export function enemyDisorderDmg(
   name: string,
   share: NumNode,
-  { cond = 'infer' }: Pick<FormulaArg, 'cond'> = {},
+  {
+    cond = 'infer',
+    fromBuilder = false,
+  }: Pick<FormulaArg, 'cond'> & { fromBuilder?: boolean } = {},
   ...extra: TagMapNodeEntries
 ): TagMapNodeEntries {
   const target = reader.name(name).withTag({
@@ -37,14 +48,32 @@ export function enemyDisorderDmg(
     q: 'anomalyDmg',
     damageType1: 'disorder',
   })
+  const attribute = { attribute: enemyAnomalyDmgAttribute }
   return [
     ownBuff.listing.formulas.add(listingItem(target, cond)),
-    target.add(
-      dynTag(own.formula.anomalyDmg, { attribute: enemyAnomalyDmgAttribute })
-    ),
-    ownBuff.formula.anomalyDmgBase
-      .name(name)
-      .add(prod(share, enemyDisorderBase)),
+    ...(fromBuilder
+      ? [
+          target.add(
+            dynTag(
+              replayedAnomalyDamage(
+                // Names the product, so the damage tooltip shows it as Base DMG
+                tag(prod(share, enemyDisorderBase(ofEnemyAnomalyBuilder)), {
+                  et: 'own',
+                  qt: 'formula',
+                  q: 'anomalyDmgBase',
+                }),
+                ofEnemyAnomalyBuilder
+              ),
+              attribute
+            )
+          ),
+        ]
+      : [
+          target.add(dynTag(own.formula.anomalyDmg, attribute)),
+          ownBuff.formula.anomalyDmgBase
+            .name(name)
+            .add(prod(share, enemyDisorderBase())),
+        ]),
     ...extra.map(({ tag, value }) => ({ tag: { ...tag, name }, value })),
   ]
 }

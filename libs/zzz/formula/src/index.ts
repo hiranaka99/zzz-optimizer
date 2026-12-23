@@ -42,8 +42,13 @@ export {
   anomalySources,
   anomalySources as voidflareSources,
   defaultEnemyAnomaly,
+  squadEnemyAnomaly,
   squadWindswept,
 } from './data/common/anomaly'
+export {
+  anomalyBuilders,
+  enemyAnomalyBuilderKey,
+} from './data/common/anomalyBuilder'
 export {
   vortexChoices,
   vortexSelection,
