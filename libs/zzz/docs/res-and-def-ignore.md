@@ -1,4 +1,4 @@
-# Choosing a RES or DEF ignore stat
+# Choosing a RES ignore, DEF ignore or Stun DMG Multiplier stat
 
 Most effects that ignore the enemy's RES or DEF only work on direct hits. Attribute Anomaly, Disorder, Vortex, Abloom and Luminize don't get them (#378).
 
@@ -29,6 +29,13 @@ The skill text rarely says. Look up the effect in the ZenlessData dump (see [AGE
 
 Link the hook in a comment next to the buff. If the dump doesn't settle it, say so in the comment rather than guessing.
 
+## Stun DMG Multiplier
+
+Read a buff to the Stun DMG Multiplier (`Actor_StunDamageTakeRatio`) the same way. It rests on the same inference, and no capture confirms it for this stat:
+
+- **Set by a `ModifyAttackDataAction` in a direct hook only:** use `direct_stun_`. Only direct hits against a Stunned enemy get it, so the sheet doesn't check for Stunned itself. [Sigrid's Core Passive](https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Sigrid_UniqueSkill.json#L2696-L2719) does this.
+- **Set in a modifier's `Properties` on the enemy:** every kind of damage gets it, so use `enemyDebuff.common.stun_`. [Roxy's Additional Ability](https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Pryce_MathSkill.json#L449-L455) does this.
+
 ## Use them in a sheet
 
 The direct-only stats take the same attribute and damage type scopes as the shared ones:
@@ -53,7 +60,7 @@ If an ignore covers several of an Agent's sources, such as Phoenix's M6, add it 
 
 Keep the buff's registered name when you move an existing ignore, e.g. `m1_defIgn_`. Sheets and labels refer to it.
 
-A sheet that builds its own Anomaly formula must read `res_mult_` and `def_mult_`. Never use `direct_res_mult_` or `direct_def_mult_` there.
+A sheet that builds its own Anomaly formula must read `res_mult_`, `def_mult_` and `stunned_mult_`. Never use `direct_res_mult_`, `direct_def_mult_` or `direct_stunned_mult_` there.
 
 ## Test it
 
@@ -63,3 +70,5 @@ Add a row for each source in `libs/zzz/formula/src/data/directIgnore/`:
 - Ignores that cover Anomaly damage go in a `testSharedIgnores([...])` table: `coversAnomaly.test.ts`, or a file of their own when an Agent needs many rows, such as `promeia.test.ts`.
 
 `testIgnoreTable.ts` describes the fields of a row.
+
+A `direct_stun_` buff gets a test next to its Agent's, such as `libs/zzz/formula/src/data/char/Sigrid.stunDmg.test.ts`.
