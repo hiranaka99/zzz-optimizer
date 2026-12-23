@@ -7,7 +7,9 @@ const special = 'SpecialAttackForkLightning_0'
 const exSpecial = 'EXSpecialAttackLightningBolt_0'
 const dash = 'DashAttackTaserBlast_0'
 
-const anby = (member: Omit<SquadMember, 'key'> = {}, stunned = 0) =>
+type Build = Omit<SquadMember, 'key'>
+
+const anby = (member: Build = {}, stunned = 0) =>
   squad(
     [{ key, ...member }],
     [conditionalEntries('enemy', key, null)('isStunned', stunned)]
@@ -71,7 +73,7 @@ it.each([
 ])(
   'inflicts $multiplier times the EX Special Daze at M$mindscape with Stunned $stunned and the Core Passive $after3rd',
   ({ mindscape, stunned, after3rd, multiplier }) => {
-    const daze = (member: Omit<SquadMember, 'key'>) =>
+    const daze = (member: Build) =>
       anby(member, stunned).formula(key, `${exSpecial}:dazeBuildup`)
     expect(
       daze({ mindscape, conds: { core_after3rdBasic: after3rd } }) / daze({})

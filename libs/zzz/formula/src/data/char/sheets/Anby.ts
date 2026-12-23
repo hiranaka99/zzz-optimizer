@@ -157,20 +157,15 @@ const sheet = register(
   // Basic Attacks and the Dash Attack (`Normal` and `Rush`) consume Charge. The
   // EX Special Attack only grants it:
   // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1011.json#L1475
-  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/AnbiAbility/Anbi_Talent_04.json#L95-L163
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/AnbiAbility/Anbi_Talent_04.json#L95-L249
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/AbilityConfigTemplateTb.json#L1030-L1032
-  registerBuff(
-    'm6_charge_basic_dmg_',
-    ownBuff.combat.dmg_.addWithDmgType(
-      'basic',
-      cmpGE(char.mindscape, 6, m6ChargeConsumed.ifOn(dm.m6.dmg_))
-    )
-  ),
-  registerBuff(
-    'm6_charge_dash_dmg_',
-    ownBuff.combat.dmg_.addWithDmgType(
-      'dash',
-      cmpGE(char.mindscape, 6, m6ChargeConsumed.ifOn(dm.m6.dmg_))
+  ...(['basic', 'dash'] as const).flatMap((type) =>
+    registerBuff(
+      `m6_charge_${type}_dmg_`,
+      ownBuff.combat.dmg_.addWithDmgType(
+        type,
+        cmpGE(char.mindscape, 6, m6ChargeConsumed.ifOn(dm.m6.dmg_))
+      )
     )
   )
 )
