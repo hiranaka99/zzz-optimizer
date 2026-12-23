@@ -15,11 +15,16 @@ function solo(member: SquadMember) {
 }
 
 /** The hits of an ability a player can pick, with their multipliers. */
-function multipliers(key: CharacterKey, ability: string, level: number) {
+function multipliers(
+  key: CharacterKey,
+  ability: string,
+  level: number,
+  potential: number
+) {
   const skills = Object.fromEntries(
     ['basic', 'dodge', 'special', 'assist', 'chain'].map((s) => [s, level])
   )
-  const build = solo({ key, skills })
+  const build = solo({ key, skills, potential })
   const view = build.calc.withTag({ src: key, dst: key })
   const per = {
     standardDmg: build.final(key, 'atk'),
@@ -47,6 +52,8 @@ it.each<
       lv12: number[][]
       dmgBonus?: number
       dazeBonus?: number
+      /** 0 by default */
+      potential?: number
     },
   ]
 >([
@@ -196,6 +203,7 @@ it.each<
     {
       lv1: [[0.194276, 0.176828, 0.16839]],
       lv12: [[0.388862, 0.265586, 0.16839]],
+      potential: 1,
     },
   ],
   [
@@ -437,12 +445,12 @@ it.each<
     },
   ],
 ])('%s %s lists %s', (key, ability, _, expected) => {
-  const { dmgBonus = 1, dazeBonus = 1 } = expected
+  const { dmgBonus = 1, dazeBonus = 1, potential = 0 } = expected
   for (const [level, rows] of [
     [1, expected.lv1],
     [12, expected.lv12],
   ] as const) {
-    const hits = multipliers(key, ability, level)
+    const hits = multipliers(key, ability, level, potential)
     expect(hits.length, `Lv. ${level}`).toBe(rows.length)
     rows.forEach(([dmg, daze, buildup], i) => {
       expect(hits[i]['standardDmg']).toBeCloseTo(dmg * dmgBonus, 4)

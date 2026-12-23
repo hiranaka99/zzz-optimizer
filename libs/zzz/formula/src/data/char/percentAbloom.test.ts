@@ -25,7 +25,7 @@ type Owner = keyof typeof hits
 const owners = Object.keys(hits) as Owner[]
 const isOwner = (key: CharacterKey): key is Owner => key in hits
 
-// Burnice's needs Potential Lv. 1. The others don't change with it
+// Burnice's and Grace's need Potential Lv. 1. Vivian's doesn't change with it
 const withAbloom = (
   key: Owner,
   build: Omit<SquadMember, 'key'> = {}

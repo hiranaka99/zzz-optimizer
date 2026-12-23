@@ -8,6 +8,7 @@ import { type SquadMember, squad } from './testSquad'
 const key = 'Grace'
 const vortex = 'VortexClusterGrenadeBaseMultiplier_0'
 const pulse = 'PulseGrenadeMultiplier_0'
+const cycle = 'SpecialAttackObstructionRemovalCycle_0'
 
 // Remove DEF and CRIT so unbuffed damage is ATK × DMG Multiplier.
 function grace({ stats = [], ...options }: Omit<SquadMember, 'key'> = {}) {
@@ -83,8 +84,32 @@ it.each([
   }
 )
 
+// character/1181.json:886-943 has the skill at Potential Lv. 1+ only
+it.each([
+  [0, false],
+  [1, true],
+  [6, true],
+])('at Potential Lv. %i lists Cycle: %s', (potential, unlocked) => {
+  const build = grace({ potential, skills: { special: 1 } })
+  const listed = build.calc
+    .withTag({ src: key, dst: key })
+    .listFormulas(own.listing.formulas)
+    .filter(({ tag }) => tag.name === cycle)
+  expect(listed.map(({ tag }) => tag.q).sort()).toEqual(
+    unlocked ? ['anomBuildup', 'dazeBuildup', 'standardDmg'] : []
+  )
+  // One of 29 throws: 1181018 / 29
+  expect(build.formula(key, `${cycle}:standardDmg`)).toBeCloseTo(
+    unlocked ? (build.final(key, 'atk') * 5.634) / 29 : 0
+  )
+  for (const buildup of ['dazeBuildup', 'anomBuildup'] as const)
+    expect(build.formula(key, `${cycle}:${buildup}`) > 0, buildup).toBe(
+      unlocked
+    )
+})
+
 it('applies flat DMG once only to available grenades', () => {
-  expectEnhancedFlatDmg(key, [pulse])
+  expectEnhancedFlatDmg(key, [pulse, cycle])
   expectEnhancedFlatDmg(key, [vortex], { fullZap: 1 })
 })
 
@@ -156,6 +181,16 @@ it('keeps Pulse direct damage separate from the conditional Abloom', () => {
   expect(on.formula(key, direct)).toBe(off.formula(key, direct))
 })
 
+it('triggers no Abloom below Potential Lv. 1, even when set to', () => {
+  const locked = grace({ potential: 0, conds: { abloom: 1 } })
+  expect(locked.formula(key, 'grenadeAbloomDmg')).toBe(0)
+  const listed = locked.calc
+    .withTag({ src: key, dst: key })
+    .listFormulas(own.listing.formulas)
+    .map(({ tag }) => tag.name)
+  expect(listed).not.toContain('grenadeAbloomDmg')
+})
+
 it('leaves the original grenade targets unchanged when the extras unlock', () => {
   const locked = grace({ potential: 0, skills: { special: 1 } })
   const unlocked = grace({ skills: { special: 1 } })
@@ -163,8 +198,6 @@ it('leaves the original grenade targets unchanged when the extras unlock', () =>
     ['SpecialAttackObstructionRemoval_0', 0.421],
     // Both grenades: 1181006 * 2
     ['EXSpecialAttackSuperchargedObstructionRemoval_0', 3.338],
-    // One of 29 throws: 1181018 / 29
-    ['SpecialAttackObstructionRemovalCycle_0', 5.634 / 29],
   ] as const) {
     const target = `${hit}:standardDmg`
     expect(unlocked.formula(key, target)).toBeCloseTo(
