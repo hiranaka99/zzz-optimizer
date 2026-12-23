@@ -6,5 +6,7 @@
   "featherbloomStacksCond": "Basic Attack: Featherbloom uses (stacks)",
   "m4_crit_": "Basic Attack: Fluttering Frock - Suspension, EX Special Attack: Fluttering Frock - Plunge, and Basic Attack: Featherbloom CRIT Rate",
   "m4Cond": "Basic Attack: Fluttering Frock - Suspension, EX Special Attack: Fluttering Frock - Plunge, or Basic Attack: Featherbloom hits target",
+  "guardFeathersCond": "Guard Feathers consumed by <strong>Basic Attack: Fluttering Frock - Suspension</strong> or <strong>EX Special Attack: Fluttering Frock - Plunge</strong>",
+  "m6_guard_feather_abloom_dmg": "Vivian: Mindscape 6 Abloom DMG",
   "potential_featherbloom_anomBuildup_": "Basic Attack: Featherbloom Anomaly Buildup Rate"
 }

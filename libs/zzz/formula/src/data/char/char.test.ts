@@ -4300,6 +4300,7 @@ describe('Vivian', () => {
       ['Soldier11', 3.424, 4.4512],
       ['Piper', 0.321, 0.4173],
       ['Ellen', 0.46224, 0.600912],
+      ['Roxy', 0.13696, 0.178048],
     ] as const
     type Mate = (typeof ratios)[number][0]
     const mates = ratios.map(([mate]) => mate)

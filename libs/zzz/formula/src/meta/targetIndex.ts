@@ -1403,6 +1403,7 @@ export const targetIndex = expandTargetIndex({
       JFeatherbladeExecution_0: [71],
       Rcore_prophecy_dmg: 249,
       RcoreAbloomDmg: 106,
+      Rm6_guard_feather_abloom_dmg: 106,
     },
     Yanagi: {
       L: 34,

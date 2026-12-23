@@ -113,4 +113,17 @@ export const formulas = {
       damageType2: 'abloom',
     },
   },
+  m6_guard_feather_abloom_dmg: {
+    sheet: 'Vivian',
+    name: 'm6_guard_feather_abloom_dmg',
+    tag: {
+      et: 'display',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'Vivian',
+      name: 'm6_guard_feather_abloom_dmg',
+      damageType1: 'anomaly',
+      damageType2: 'abloom',
+    },
+  },
 } as const

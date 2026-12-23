@@ -65,6 +65,19 @@ export const buffs = {
       name: 'exSpecial_ice_anom_mv_mult_',
     },
   },
+  exSpecial_wind_anom_mv_mult_: {
+    sheet: 'Burnice',
+    name: 'exSpecial_wind_anom_mv_mult_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'anom_mv_mult_',
+      sheet: 'Burnice',
+      attribute: 'wind',
+      damageType1: 'abloom',
+      name: 'exSpecial_wind_anom_mv_mult_',
+    },
+  },
   core_afterburn_dmg_: {
     sheet: 'Burnice',
     name: 'core_afterburn_dmg_',

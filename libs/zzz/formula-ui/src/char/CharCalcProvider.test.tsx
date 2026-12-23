@@ -2368,12 +2368,11 @@ it.each<
     ['Phoenix', 'm4AbloomDmg'],
     { Phoenix: 4 },
   ],
-  // Vivian's Wind share isn't modelled yet (#405)
   [
-    'the only source that covers Wind',
-    ['Roxy', 'Vivian', 'Phoenix'],
-    { Vivian: { abloom: 1 }, Phoenix: { basicAbloom: 1 } },
-    ['Phoenix', 'basicAbloomDmg'],
+    'Vivian’s source from Windswept',
+    ['Roxy', 'Vivian'],
+    { Vivian: { abloom: 1 } },
+    ['Vivian', 'coreAbloomDmg'],
   ],
   [
     'the only source besides Velina’s own Wind Abloom',
@@ -2442,7 +2441,7 @@ it.each<
   ],
   [
     'the only source on doesn’t cover the main Agent’s attribute',
-    ['Roxy', 'Vivian'],
+    ['Remielle', 'Vivian'],
     { Vivian: { abloom: 1 } },
   ],
   [

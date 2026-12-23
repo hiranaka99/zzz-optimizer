@@ -33,6 +33,7 @@ const sheet = createBaseSheet(key, dm, {
               fieldForBuff(buff.exSpecial_fire_anom_mv_mult_),
               fieldForBuff(buff.exSpecial_physical_anom_mv_mult_),
               fieldForBuff(buff.exSpecial_ice_anom_mv_mult_),
+              fieldForBuff(buff.exSpecial_wind_anom_mv_mult_),
             ],
           },
         },

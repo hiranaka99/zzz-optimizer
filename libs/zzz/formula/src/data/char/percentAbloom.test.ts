@@ -47,7 +47,7 @@ function squad(
   return (key: CharacterKey, name: string) => listedTargetValue(calc, key, name)
 }
 
-/** One Agent per attribute the three sources cover */
+/** One Agent per attribute the three sources cover, besides Wind */
 const attributes = ['Vivian', 'Grace', 'Burnice', 'Piper', 'Miyabi'] as const
 
 describe('Vivian’s, Burnice’s and Grace’s Abloom', () => {
@@ -148,16 +148,35 @@ describe('Which squad members list the hits', () => {
       }
   })
 
-  // The game has Wind percentages too, but they aren't modelled yet (#405).
-  // Lumiflux has no Anomaly.
-  it.each(['Roxy', 'Remielle'] as const)(
-    'not %s, whose attribute isn’t covered',
-    (key) => {
-      const dmg = squad([...owners.map((owner) => withAbloom(owner)), { key }])
-      for (const owner of owners) {
-        expect(dmg(owner, hits[owner])).toBeGreaterThan(0)
-        expect(() => dmg(key, hits[owner])).toThrow('Missing Optimize target')
-      }
+  it('not Remielle, whose Lumiflux has no Anomaly', () => {
+    const key = 'Remielle'
+    const dmg = squad([...owners.map((owner) => withAbloom(owner)), { key }])
+    for (const owner of owners) {
+      expect(dmg(owner, hits[owner])).toBeGreaterThan(0)
+      expect(() => dmg(key, hits[owner])).toThrow('Missing Optimize target')
+    }
+  })
+})
+
+// 3.4 kit text (HakushinData c89ce79): character/1331.json:1718, 0.32% per 10 AP
+// at Core F, with Vivian's 118 AP; 1171.json:844; 1181.json:729 (#405)
+describe('From Windswept', () => {
+  it.each([
+    ['Vivian', {}, 0.0032 * 11.8],
+    ['Vivian', { mindscape: 2 }, 0.0032 * 11.8 * 1.3 * 1.15],
+    ['Vivian', { potential: 6 }, 0.0032 * 11.8 * 1.65],
+    ['Burnice', {}, 0.24],
+    ['Grace', {}, 0.28],
+  ] as [Owner, Omit<SquadMember, 'key'>, number][])(
+    '%s’s hit at %o is %d of the original',
+    (owner, build, share) => {
+      const key = 'Roxy'
+      const dmg = squad([withAbloom(owner, build), { key }], 'nonCrit')
+      expect(dmg(key, 'anomalyDmgInst')).toBeGreaterThan(0)
+      expect(dmg(key, hits[owner]) / dmg(key, 'anomalyDmgInst')).toBeCloseTo(
+        share,
+        8
+      )
     }
   )
 })

@@ -460,6 +460,7 @@ export const conditionalCatalog = {
     abloom: 0,
     featherbloom_stacks: 4,
     fluttering_featherbloom_used: 0,
+    guard_feathers_consumed: 7,
     prophecy: 0,
   },
   VortexHatchet: { entering: 0 },

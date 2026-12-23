@@ -1,3 +1,4 @@
+import { objMap } from '@genshin-optimizer/common/util'
 import type { NumNode } from '@genshin-optimizer/pando/engine'
 import { cmpGE, prod, subscript, sum } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
@@ -41,6 +42,14 @@ const { featherbloom_stacks } = allNumConditionals(
   0,
   Math.max(...dm.potential.max_stacks)
 )
+// M6: Guard Feathers that Fluttering Frock - Suspension or Plunge consumed.
+// They use up all that Vivian has, so the number is the user's to set
+const { guard_feathers_consumed } = allNumConditionals(
+  key,
+  true,
+  0,
+  dm.m6.max_guard_feathers_consumed
+)
 
 const abilityCheck = (node: NumNode | number) =>
   cmpGE(
@@ -71,18 +80,37 @@ const coreAbloom = (dmg: readonly number[]) =>
       potentialAbloomMult
     )
   )
-// The game also has a Wind share, which isn't modelled yet (#405).
+// Wind: https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1331.json#L1718
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/JsonBytes/NewAbility/AvatarAbility/VivianAbility/Vivian_UniqueSkill.json#L313-L328
 const abloomShares = {
   ether: coreAbloom(dm.core.dmg_ether),
   electric: coreAbloom(dm.core.dmg_electric),
   fire: coreAbloom(dm.core.dmg_fire),
   physical: coreAbloom(dm.core.dmg_physical),
   ice: coreAbloom(dm.core.dmg_ice),
+  wind: coreAbloom(dm.core.dmg_wind),
 }
 // M2's RES ignore covers only hits tagged `Vivian_TriggerBuffAttack`, Vivian's
 // own trigger, not the squad's Anomaly DMG.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/JsonBytes/NewAbility/AvatarAbility/VivianAbility/Vivian_Talent_02.json#L17-L34
 const m2AbloomResIgn = cmpGE(char.mindscape, 2, percent(dm.m2.resIgn_))
+const abloomBonuses = { resIgn_: { name: 'm2_resIgn_', value: m2AbloomResIgn } }
+
+// M6's special Abloom deals the Core Passive's share once per Guard Feather
+// consumed, and the game triggers it only with at least one:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/JsonBytes/NewAbility/AvatarAbility/VivianAbility/Vivian_Talent_04.json#L58-L77
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/JsonBytes/NewAbility/AvatarAbility/VivianAbility/Vivian_Talent_04.json#L100-L124
+// It runs the same actions as Featherbloom's Abloom (`AnimEventIDs`). They apply
+// M2's multiplier (`AS_TalentMultipleDamage`) and the Potential bonus
+// (`_AS_AbloomUpgradeDamage`), and tag the hit `Vivian_TriggerBuffAttack`, which
+// M2's RES ignore looks for.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/JsonBytes/NewAbility/AvatarAbility/VivianAbility/Vivian_UniqueSkill.json#L161-L360
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/JsonBytes/NewAbility/AvatarAbility/VivianAbility/Vivian_Talent_02.json#L19-L33
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/_unsorted/Vivian_UniqueSkill_Upgrade_01.json#L72-L94
+const m6Feathers = cmpGE(char.mindscape, 6, guard_feathers_consumed)
+const m6AbloomShares = objMap(abloomShares, (share) =>
+  percent(prod(share, m6Feathers))
+)
 
 const sheet = register(
   key,
@@ -207,7 +235,7 @@ const sheet = register(
     owner: key,
     active: abloom.ifOn(1),
     shares: abloomShares,
-    bonuses: { resIgn_: { name: 'm2_resIgn_', value: m2AbloomResIgn } },
+    bonuses: abloomBonuses,
   }),
   listAbloomShares('core', abloomShares, (share) => abloom.ifOn(share)),
   registerBuff(
@@ -264,7 +292,7 @@ const sheet = register(
       cmpGE(char.mindscape, 2, dm.m2.ether_anomBuildup_)
     )
   ),
-  listAbloom('m2_resIgn_', 'resIgn_', abloom.ifOn(m2AbloomResIgn)),
+  listAbloom('m2_resIgn_', 'resIgn_', m2AbloomResIgn),
   registerBuff('m4_crit_', m4_crit_, undefined, undefined, false),
   registerBuff(
     'm4_atk_',
@@ -289,6 +317,14 @@ const sheet = register(
   registerBuff(
     'm6_ether_dmg_',
     ownBuff.combat.dmg_.ether.add(cmpGE(char.mindscape, 6, dm.m6.ether_dmg_))
-  )
+  ),
+  abloomSource({
+    name: 'm6_guard_feather_abloom_dmg',
+    owner: key,
+    active: m6Feathers,
+    shares: m6AbloomShares,
+    bonuses: abloomBonuses,
+  }),
+  listAbloomShares('m6', m6AbloomShares, (share) => share)
 )
 export default sheet

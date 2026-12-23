@@ -240,8 +240,6 @@ it('keeps M4 buildup on Abloom and M6 reapplication off both Abloom and Vortex',
 })
 
 it('keeps Tea Party off another attacker’s Abloom from Velina’s buildup', () => {
-  // Vivian's Wind multiplier isn't modelled yet (#405). Phoenix's has every
-  // attribute, so Phoenix is the attacker who triggers it from Windswept.
   const mates: CharacterKey[] = ['Phoenix', 'Vivian', 'Piper']
   const wind = 'basicAbloomDmg'
   const other = squad({ mates, mindscape: 1 })
@@ -249,11 +247,14 @@ it('keeps Tea Party off another attacker’s Abloom from Velina’s buildup', ()
   expect(upgraded.damage(wind)).toBeGreaterThan(0)
   expect(upgraded.damage(wind)).toBe(other.damage(wind))
   const core = 'coreAbloomDmg'
-  expect(upgraded.damage(core, 'Piper')).toBeGreaterThan(0)
+  for (const key of ['Velina', 'Piper'] as const)
+    expect(upgraded.damage(core, key)).toBeGreaterThan(0)
+  expect(upgraded.damage(core)).toBe(other.damage(core))
   for (const event of [1, 2, 3]) {
     const active = squad({ mates, mindscape: 2, event })
     expect(active.damage(wind)).toBe(upgraded.damage(wind))
-    expect(active.damage(core, 'Piper')).toBe(upgraded.damage(core, 'Piper'))
+    for (const key of ['Velina', 'Piper'] as const)
+      expect(active.damage(core, key)).toBe(upgraded.damage(core, key))
     expect(active.abloom).toBe(
       squad({ mates: ['Piper'], mindscape: 2, event }).abloom
     )

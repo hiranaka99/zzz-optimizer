@@ -57,13 +57,15 @@ const { thermal_penetration } = allNumConditionals(key, true, 0, dm.m2.stacks)
 // same 300% ATK Anomaly DMG, which the other shares match exactly:
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/AbilityConfigTemplateTb.json#L6425-L6443
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Burnice_UpGrade_YuJin.json#L158-L333
-// The game also has a Wind share, which isn't modelled yet (#405).
+// Wind: https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1171.json#L844
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/_unsorted/Burnice_UpGrade_YuJin.json#L308-L336
 const abloomShares = {
   ether: percent(4.8),
   electric: percent(2.4),
   fire: percent(6),
   physical: percent(3 / anomalyMultipliers.physical),
   ice: percent(0.6),
+  wind: percent(0.24),
 }
 
 const core_afterburn_dmg_ = ownBuff.combat.common_dmg_.add(

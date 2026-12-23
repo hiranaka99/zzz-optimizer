@@ -2552,6 +2552,12 @@ const vivianHits = {
   hits: ['coreAbloomDmg'],
   conds: ['abloom'],
 } as const
+// #405. At 1 Guard Feather
+const vivianM6Hits = {
+  owner: 'Vivian',
+  hits: ['m6_guard_feather_abloom_dmg'],
+  conds: ['guard_feathers_consumed'],
+} as const
 const burniceHits = {
   owner: 'Burnice',
   hits: ['exSpecialAbloomDmg'],
@@ -2588,6 +2594,8 @@ test.each([
   { key: 'Piper', ...phoenixHits },
   { key: 'Vivian', ...vivianHits },
   { key: 'Piper', ...vivianHits },
+  { key: 'Vivian', ...vivianM6Hits },
+  { key: 'Piper', ...vivianM6Hits },
   { key: 'Burnice', ...burniceHits },
   { key: 'Piper', ...burniceHits },
   { key: 'Grace', ...graceHits },

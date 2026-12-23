@@ -56,7 +56,7 @@ describe('Burnice Intense Heat Tossing Method', () => {
       const shares = listedNames(result, key, 'buffs').flatMap(({ name }) =>
         name?.startsWith('exSpecial_') ? [name] : []
       )
-      expect(new Set(shares).size).toBe(potential ? 5 : 0)
+      expect(new Set(shares).size).toBe(potential ? 6 : 0)
     }
   )
 

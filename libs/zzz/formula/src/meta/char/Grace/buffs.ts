@@ -65,6 +65,19 @@ export const buffs = {
       name: 'special_ice_anom_mv_mult_',
     },
   },
+  special_wind_anom_mv_mult_: {
+    sheet: 'Grace',
+    name: 'special_wind_anom_mv_mult_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'anom_mv_mult_',
+      sheet: 'Grace',
+      attribute: 'wind',
+      damageType1: 'abloom',
+      name: 'special_wind_anom_mv_mult_',
+    },
+  },
   core_special_electric_anomBuildup_: {
     sheet: 'Grace',
     name: 'core_special_electric_anomBuildup_',

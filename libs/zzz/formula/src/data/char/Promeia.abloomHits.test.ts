@@ -148,7 +148,11 @@ describe('Promeia’s Abloom hits', () => {
       { basicAbloom: 1, ultAbloom: 1, m4Abloom: 1 },
       ['basicAbloomDmg', 'ultAbloomDmg', 'm4AbloomDmg'],
     ],
-    ['Vivian', { abloom: 1 }, ['coreAbloomDmg']],
+    [
+      'Vivian',
+      { abloom: 1, guard_feathers_consumed: 5 },
+      ['coreAbloomDmg', 'm6_guard_feather_abloom_dmg'],
+    ],
     ['Burnice', { abloom: 1 }, ['exSpecialAbloomDmg']],
     ['Grace', { abloom: 1 }, ['grenadeAbloomDmg']],
   ] as const)('stay separate from %s’s', (key, conds, hits) => {
