@@ -49,7 +49,10 @@ describe('Nekomata Dodge Counters', () => {
     const base = squad([{ key }])
     const unlocked = squad([{ key, potential: 1 }])
     expect(base.formula(key, `${phantom}:standardDmg`)).toBeGreaterThan(0)
-    expectExistingResultsUnchanged(key, base, unlocked, [fluffy])
+    expectExistingResultsUnchanged(key, base, unlocked, [
+      fluffy,
+      'super_mean_pawprint_dmg',
+    ])
   })
 
   // 1021019 at effective Dodge Lv. 1 and 11. M3 and M5 each add two

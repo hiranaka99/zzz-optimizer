@@ -11,6 +11,7 @@ import {
 } from '../util'
 import { listedTargetValue } from './listedTargetValue'
 import {
+  anomalyBuiltBy,
   type EnemyAnomalyChoice,
   enemyAnomalyChoices,
   ordinaryDisorders,
@@ -45,7 +46,10 @@ type Setup = {
   anomaly?: EnemyAnomalyChoice
   /** The squad member whose controls set the Anomaly */
   setBy?: CharacterKey
+  /** Who the player says built it. The calculator picks when omitted */
+  builder?: CharacterKey
   mindscape?: number
+  core?: number
   time?: number
   stats?: SquadMember['stats']
   mates?: SquadMember[]
@@ -55,14 +59,16 @@ type Setup = {
 function kafka({
   anomaly,
   setBy = 'Kafka',
+  builder,
   mindscape = 4,
+  core,
   time = 0,
   stats,
   mates = [],
   extra = [],
 }: Setup = {}) {
   const calc = squadCalculator(
-    [{ key: 'Kafka', mindscape, stats }, ...mates],
+    [{ key: 'Kafka', mindscape, core, stats }, ...mates],
     [
       // No attribute resists: `squadCalculator` gives the enemy 10% Fire RES
       enemy.common.res_.fire.add(-0.1),
@@ -78,6 +84,7 @@ function kafka({
             )('enemyAnomaly', choices.indexOf(anomaly) + 1),
           ]
         : []),
+      ...(builder ? [anomalyBuiltBy(builder, setBy)] : []),
       ...extra,
     ]
   )
@@ -95,13 +102,19 @@ function kafka({
 
 /**
  * The Disorder and Anomaly Proficiency parts of each hit. An Anomaly Base DMG
- * bonus of 100% doubles the Disorder part only.
+ * bonus of 100% doubles the Disorder part only. The whole squad gets it, because
+ * a teammate can have built the Anomaly.
  */
 function parts(setup: Setup = {}) {
   const base = kafka(setup)
+  const double = (stats: SquadMember['stats'] = []) => [
+    ...stats,
+    ownBuff.combat.anom_base_.add(1),
+  ]
   const doubled = kafka({
     ...setup,
-    stats: [...(setup.stats ?? []), ownBuff.combat.anom_base_.add(1)],
+    stats: double(setup.stats),
+    mates: setup.mates?.map((mate) => ({ ...mate, stats: double(mate.stats) })),
   })
   return Object.fromEntries(
     hits.map((name) => {
@@ -167,25 +180,18 @@ describe('the Anomaly on the enemy, for Kafka’s Lightning Surge and Polarity D
   )
 
   it.each(ordinaryDisorders)(
-    'deals 25%% of the ordinary %s Disorder with Polarity Disorder, per ATK and AP',
+    'on %s built by %s, deals a quarter of their %s with Polarity Disorder',
     (anomaly, mate, ordinary) => {
       const mates = [{ key: mate }]
       for (const time of [0, 4, 40]) {
-        const { calc, hit } = kafka({ mates, time })
-        const { disorder } = parts({ anomaly, mates, time })[
-          'ult_polarityDisorder_dmg'
-        ]
-        const per = (key: CharacterKey, value: number) => {
-          const view = calc.withTag({ src: key, dst: key })
-          return (
-            value /
-            view.compute(own.final.atk).val /
-            view.compute(own.final.anomProf).val
-          )
-        }
-        expect(
-          per('Kafka', disorder) / per(mate, hit(ordinary, mate))
-        ).toBeCloseTo(0.25, 8)
+        const setup = { anomaly, builder: mate, mates, time }
+        const { hit } = kafka(setup)
+        expect(hit(ordinary, mate)).toBeGreaterThan(0)
+        for (const name of polarityDisorders)
+          expect(
+            parts(setup)[name].disorder / hit(ordinary, mate),
+            name
+          ).toBeCloseTo(0.25, 8)
       }
     }
   )
@@ -321,5 +327,122 @@ describe('the Anomaly on the enemy, for Kafka’s Lightning Surge and Polarity D
       expect(byBurnice.hit(name), name).toBe(byKafka.hit(name))
       expect(byBurnice.hit(name), name).toBeLessThan(unset.hit(name))
     }
+  })
+})
+
+// "The Disorder effect is calculated based on the original Anomaly"
+// (tooltips_gen.json 3000003), which holds its builder's ATK, PEN, Anomaly
+// Proficiency and DMG Bonus (1000023). Inferred from 3.4 captures of Yanagi's
+// Polarity Disorder, the same engine action (#276, #280).
+describe('whose stats Kafka’s Polarity Disorder uses', () => {
+  const atk = [ownBuff.combat.atk.add(1000)]
+  const anomProf = [ownBuff.combat.anomProf.add(300)]
+  const ether = 'disorderDmgInst_ether'
+  /** Aria builds Corruption, which Kafka can't */
+  const withAria = (
+    aria: SquadMember['stats'] = [],
+    { mates = [], ...setup }: Setup = {}
+  ): Setup => ({
+    anomaly: 'ether',
+    mates: [{ key: 'Aria', stats: aria }, ...mates],
+    ...setup,
+  })
+
+  it.each([
+    ['ATK', atk],
+    ['Anomaly Proficiency', anomProf],
+    ['PEN Ratio', [ownBuff.combat.pen_.add(0.3)]],
+    ['DMG Bonus', [ownBuff.combat.dmg_.ether.add(0.5)]],
+  ])(
+    'rises by a quarter of what Aria’s %s adds to her Disorder',
+    (_, stats) => {
+      const base = kafka(withAria())
+      const raised = kafka(withAria(stats))
+      // M1's Disorder DMG Bonus, for the whole squad, is on both sides
+      const gained = raised.hit(ether, 'Aria') - base.hit(ether, 'Aria')
+      expect(gained).toBeGreaterThan(0)
+      for (const name of polarityDisorders)
+        expect(
+          parts(withAria(stats))[name].disorder -
+            parts(withAria())[name].disorder,
+          name
+        ).toBeCloseTo(gained / 4, 4)
+    }
+  )
+
+  it('doesn’t follow Kafka’s ATK when Aria built the Anomaly', () => {
+    const base = kafka(withAria())
+    const raised = kafka(withAria([], { stats: atk }))
+    for (const name of polarityDisorders)
+      expect(raised.hit(name), name).toBeCloseTo(base.hit(name), 6)
+  })
+
+  // Velina's multipliers scaled Yanagi's own share in the captures
+  it('scales Kafka’s Anomaly Proficiency share with Aria’s multipliers, not her ATK', () => {
+    const share = (aria?: SquadMember['stats']) =>
+      parts(withAria(aria)).ult_polarityDisorder_dmg.anomProf
+    const bonus = [ownBuff.combat.common_dmg_.add(0.5)]
+    const dmgMult = (aria?: SquadMember['stats']) =>
+      kafka(withAria(aria))
+        .calc.withTag({ src: 'Aria', dst: 'Aria', attribute: 'ether' })
+        .compute(own.dmg.dmg_mult_).val
+    expect(share(atk)).toBeCloseTo(share(), 5)
+    expect(share(bonus) / share()).toBeCloseTo(dmgMult(bonus) / dmgMult(), 8)
+    expect(share(bonus)).toBeGreaterThan(share())
+  })
+
+  it('adds a share of Kafka’s own Anomaly Proficiency, whoever built the Anomaly', () => {
+    const base = parts(withAria())
+    const raised = parts(withAria([], { stats: anomProf }))
+    const ap = (stats: SquadMember['stats']) =>
+      kafka(withAria([], { stats }))
+        .calc.withTag({ src: 'Kafka', dst: 'Kafka' })
+        .compute(own.final.anomProf).val
+    for (const name of polarityDisorders) {
+      expect(raised[name].disorder, name).toBeCloseTo(base[name].disorder, 5)
+      expect(raised[name].anomProf / base[name].anomProf, name).toBeCloseTo(
+        ap(anomProf) / ap([]),
+        8
+      )
+    }
+  })
+
+  // Core Passive: +18% to the 100% multiplier of a non-Stunned enemy at base
+  // level, +35% at level F (char_Kafka_gen.json:190 and :232)
+  it('keeps Kafka’s Stun DMG Multiplier and Mindscape 1 bonus', () => {
+    const at = (setup: Setup) => parts(withAria([], setup))
+    for (const name of polarityDisorders) {
+      expect(
+        at({ core: 6 })[name].disorder / at({ core: 0 })[name].disorder,
+        name
+      ).toBeCloseTo(1.35 / 1.18, 8)
+      const [m0, m1] = [0, 1].map((mindscape) =>
+        kafka(withAria([], { mindscape })).hit(name)
+      )
+      expect(m1 / m0, name).toBeCloseTo(1.25, 8)
+    }
+  })
+
+  it('uses Kafka’s own Disorder when she built the Anomaly', () => {
+    const electric = 'disorderDmgInst_electric'
+    const at = (setup: Setup = {}) => ({
+      ...setup,
+      anomaly: 'electric' as const,
+      mates: [{ key: 'Yanagi' as const }],
+    })
+    // The calculator prefers her own Shock to Yanagi's
+    for (const setup of [at(), at({ builder: 'Kafka' })])
+      for (const stats of [[], atk, anomProf])
+        for (const name of polarityDisorders)
+          expect(
+            parts({ ...setup, stats })[name].disorder /
+              kafka({ ...setup, stats }).hit(electric),
+            name
+          ).toBeCloseTo(0.25, 8)
+    const byYanagi = at({ builder: 'Yanagi' })
+    expect(
+      parts(byYanagi).ult_polarityDisorder_dmg.disorder /
+        kafka(byYanagi).hit(electric, 'Yanagi')
+    ).toBeCloseTo(0.25, 8)
   })
 })

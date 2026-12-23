@@ -1,3 +1,15 @@
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
+import { conditionalEntries } from '../util'
+
+/** The player's choice of who built the Anomaly, set by `setBy`'s controls */
+export const anomalyBuiltBy = (builder: CharacterKey, setBy: CharacterKey) =>
+  conditionalEntries(
+    'anomaly',
+    setBy,
+    null
+  )('enemyAnomalyBuilder', Number(getCharacterMeta(builder).id))
+
 /**
  * Each choice of the `enemyAnomaly` setting in order, its DMG attribute, and its
  * Disorder multiplier (× ATK) with 0s and 4s of the Anomaly elapsed. Base + per

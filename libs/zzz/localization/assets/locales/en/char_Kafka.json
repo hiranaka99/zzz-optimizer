@@ -6,5 +6,6 @@
   "basic_polarityDisorder_dmg": "Polarity Disorder DMG (Basic Attack: Discordant Echo)",
   "ult_polarityDisorder_dmg": "Polarity Disorder DMG (Ultimate: Requiem for Yesterday)",
   "no_electric_anomaly": "Enemy is not affected by an <strong>Electric Attribute Anomaly</strong>",
-  "hunters_overture": "Hunter's Overture"
+  "hunters_overture": "Hunter's Overture",
+  "m6_after_ult": "Half-cost uses of <strong>EX Special Attack: Nocturne Hunt</strong> remain ({{uses}} after <strong>Ultimate: Requiem for Yesterday</strong>). <strong>Nocturne Hunt - Aria</strong> spends them too, but doesn't gain this bonus"
 }

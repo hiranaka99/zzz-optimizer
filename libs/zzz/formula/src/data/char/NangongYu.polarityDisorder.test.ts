@@ -1,6 +1,5 @@
 import { detach, read } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { describe, expect, it } from 'vitest'
 import { toTag } from '../../formulaRef'
 import {
@@ -12,6 +11,7 @@ import {
 } from '../util'
 import { listedTargetValue } from './listedTargetValue'
 import {
+  anomalyBuiltBy,
   type EnemyAnomalyChoice,
   enemyAnomalyChoices,
   ordinaryDisorders,
@@ -81,15 +81,7 @@ function build({
             ),
           ]
         : []),
-      ...(builder
-        ? [
-            conditionalEntries(
-              'anomaly',
-              setBy,
-              null
-            )('enemyAnomalyBuilder', Number(getCharacterMeta(builder).id)),
-          ]
-        : []),
+      ...(builder ? [anomalyBuiltBy(builder, setBy)] : []),
       ...extra,
     ]
   )
@@ -457,11 +449,7 @@ describe('Nangong Yu — whose Anomaly Polarity Disorder uses', () => {
           [
             conditionalEntries('anomaly', key, null)('enemyAnomaly', 1),
             conditionalEntries('anomaly', key, null)('anomTimePassed', 4),
-            conditionalEntries(
-              'anomaly',
-              key,
-              null
-            )('enemyAnomalyBuilder', Number(getCharacterMeta(builder).id)),
+            anomalyBuiltBy(builder, key),
           ]
         ),
         key,

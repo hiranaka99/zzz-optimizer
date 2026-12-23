@@ -31,8 +31,7 @@ import {
  * Anomaly (`ofEnemyAnomalyBuilder`) instead of the Agent dealing the hit. That
  * Agent's flat DMG, bonuses to Disorder and `extra` still apply, see
  * `anomalyDamage`. Without it, the hit uses the stats of the Agent dealing it
- * even if a teammate built the Anomaly, which is still the case for Kafka's hits
- * (#549).
+ * even if a teammate built the Anomaly, as Kafka's Lightning Surges do.
  * @param extra Buffs of the Agent dealing the hit that only apply to this hit
  */
 export function enemyDisorderDmg(
