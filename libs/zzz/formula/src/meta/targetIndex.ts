@@ -1529,7 +1529,7 @@ export const targetIndex = expandTargetIndex({
       IReplenishYourFun_0: [16, 16, 16],
       JWeHaveCookies_0: [17],
       JStuffedHardCandyShot_0: [17],
-      Rm6_dmg: 273,
+      Rm6_dmg: 274,
     },
     Zhao: {
       L: 128,
@@ -1546,7 +1546,7 @@ export const targetIndex = expandTargetIndex({
       EFrostflowTundra_0: [139],
       FTemporaryAlliance_0: [140],
       GBunnyBarrage_0: [141],
-      REntrySkillBurstOfFrost_0: [274],
+      REntrySkillBurstOfFrost_0: [275],
       HPatchTheGaps_0: [142],
       IFrostveilSuppression_0: [143, 143, 143],
       JFrostlightReflection_0: [144],
@@ -1572,7 +1572,7 @@ export const targetIndex = expandTargetIndex({
       GMaxEradicationMode_0: [68],
       HCoveringShot_0: [69],
       JDefensiveCounter_0: [71],
-      Rm6_ether_afterglow: 275,
+      Rm6_ether_afterglow: 276,
     },
     BigCylinder: { Rdamage: 126 },
     CannonRotor: { Rdamage: 126 },
@@ -1609,12 +1609,7 @@ export const targetIndex = expandTargetIndex({
     5, 1, 1, 5, 0, 1, 3, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 8, 5, 5, 5, 5, 0,
     2, 2, 3, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 1, 5, 5, 5, 5, 1, 11, 12,
     12, 12, 12, 12, 12, 12, 12, 12, 12, 14, 15, 15, 15, 15, 15, 15, 15, 15, 15,
-<<<<<<< HEAD
-    15, 15, 15, 8, 5, 5, 1, 8, 17, 18, 1, 5, 11, 12, 12, 12, 12, 12, 12, 12, 12,
-    12, 12, 11, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 13, 13, 5, 1, 5,
-=======
     15, 15, 15, 8, 5, 5, 1, 8, 17, 18, 5, 1, 5, 11, 12, 12, 12, 12, 12, 12, 12,
-    12, 12, 12, 11, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 13, 13, 5, 5, 1,
->>>>>>> origin/master
+    12, 12, 12, 11, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 13, 13, 5, 1, 5, 1,
   ],
 })
