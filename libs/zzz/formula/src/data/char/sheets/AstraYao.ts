@@ -66,7 +66,7 @@ function m4QuickAssistBuff(
   specialty: SpecialtyKey,
   value: NumNode
 ): TagMapNodeEntries {
-  const active = cmpGE(char.mindscape, 4, idyllic_cadenza.ifOn(value))
+  const m4Value = cmpGE(char.mindscape, 4, idyllic_cadenza.ifOn(value))
   return registerBuff(
     name,
     buff.addWithDmgType(
@@ -74,8 +74,8 @@ function m4QuickAssistBuff(
       cmpEq(
         target.char.key,
         key,
-        active,
-        cmpEq(target.char.specialty, specialty, active)
+        m4Value,
+        cmpEq(target.char.specialty, specialty, m4Value)
       )
     )
   )
@@ -229,6 +229,9 @@ const sheet = register(
   // The game checks the specialty of the Agent that the Quick Assist brings in,
   // and adds 300% of Astra Yao's in-combat ATK to the Base DMG:
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/AstraAbility/Astra_Talent_03.json#L88-L186
+  // In game the extra DMG only goes to the next heavy hit, which then ends the
+  // buff (L119-L122 and L154-L164). Heavy hits aren't modelled, so every Quick
+  // Assist row of an Attack agent gets it once, as if it held one heavy hit.
   // Never to Astra Yao herself, and only in Idyllic Cadenza:
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/AstraAbility/Astra_Talent_03.json#L280-L297
   m4QuickAssistBuff(

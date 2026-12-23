@@ -51,14 +51,16 @@ function changes(
   )
 }
 
-// Mindscape 4 text, HakushinData c89ce79, character/1311.json:1801. The game
-// checks the specialty of whoever the Quick Assist brings in, and reads Astra
-// Yao's in-combat ATK (`Atk_Battle`):
+// Mindscape 4 text:
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1311.json#L1801
+// The game checks the specialty of whoever the Quick Assist brings in, and reads
+// Astra Yao's in-combat ATK (`Atk_Battle`):
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/AstraAbility/Astra_Talent_03.json#L88-L186
 describe("Astra Yao M4's Quick Assist buffs", () => {
-  // DMG Multipliers at skill level 11, HakushinData c89ce79:
-  // character/1321.json:1370-1372 and character/1061.json:1264-1285. Corin's
-  // Quick Assist is a single row that adds up two skills.
+  // DMG Multipliers at skill level 11. Corin's Quick Assist is a single row that
+  // adds up two skills:
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1321.json#L1370-L1372
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1061.json#L1264-L1285
   it.each([
     ['Evelyn', 'QuickAssistFierceBlade_0', 1.481],
     ['Corin', 'QuickAssistEmergencyMeasures_0', 4.11],
