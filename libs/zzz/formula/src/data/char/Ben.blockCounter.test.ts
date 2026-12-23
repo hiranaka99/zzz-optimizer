@@ -1,7 +1,7 @@
 import { validateFormulaRef } from '../../savedTarget'
 import { formulas } from '../testFormulas'
 import { enemy, own, ownBuff, type TagMapNodeEntries } from '../util'
-import { type SquadMember, squad } from './testSquad'
+import { type CritMode, type SquadMember, squad } from './testSquad'
 
 const key = 'Ben' as const
 type Formula = keyof (typeof formulas)[typeof key] & string
@@ -10,7 +10,8 @@ const special = 'SpecialAttackFiscalFist_1:standardDmg'
 const exSpecial = 'EXSpecialAttackCashflowCounter_2:standardDmg'
 /**
  * The Block Counters, with their DMG Multiplier at skill levels 11 and 13.
- * HakushinData c89ce79, character/1121.json:633 and :769
+ * https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1121.json#L633
+ * https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1121.json#L769
  */
 const blockCounters = [
   {
@@ -43,14 +44,16 @@ const build = (
   {
     conds,
     extra = [],
+    critMode = 'nonCrit',
   }: Pick<SquadMember, 'conds'> & {
     extra?: TagMapNodeEntries
+    critMode?: CritMode
   } = {}
 ) =>
   squad(
     [{ key, mindscape, stats, conds }],
     [enemy.common.def.add(-953), enemy.common.res_.fire.add(-0.1), ...extra],
-    'nonCrit'
+    critMode
   )
 
 /** The tags of the direct DMG targets that the sheet lists */
@@ -61,11 +64,14 @@ const listedDmg = (mindscape: number) =>
     .map(({ tag }) => tag)
     .filter(({ q }) => q === 'standardDmg')
 
-// Mindscape 2 text, HakushinData c89ce79, character/1121.json:1533: "When
-// successfully triggering a Block Counter during Ben's Special Attack or EX
-// Special Attack, inflict an additional 300% of Ben's DEF as DMG."
+// Mindscape 2: "When successfully triggering a Block Counter during Ben's
+// Special Attack or EX Special Attack, inflict an additional 300% of Ben's DEF
+// as DMG."
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1121.json#L1533
 // The game adds in-combat DEF to the Base DMG of both Block Counters:
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/BenAbility/Ben_Talent_02.json#L12-L42
+// These tests pin the stated 300%. Whether the EX Block Counter gets 450% in
+// game is unverified (#466).
 describe("Ben M2's Block Counter DMG", () => {
   it.each(blockCounters)(
     'raises the Base DMG of $hit by 3 × in-combat DEF',
@@ -108,12 +114,18 @@ describe("Ben M2's Block Counter DMG", () => {
     }
   )
 
+  it.each(blockCounters)(
+    'scales all of $hit with its own attribute only',
+    ({ hit, attribute, otherAttribute }) => {
+      const dmg = (stats?: TagMapNodeEntries) =>
+        build(2, stats).formula(key, hit)
+      expect(dmg([dmg_[attribute].add(0.5)]) / dmg()).toBeCloseTo(1.5, 6)
+      expect(dmg([dmg_[otherAttribute].add(0.5)]) / dmg()).toBeCloseTo(1, 6)
+    }
+  )
+
   it.each(blockCounters)('scales $hit with CRIT', ({ hit }) => {
-    const crit = squad(
-      [{ key, mindscape: 2 }],
-      [enemy.common.def.add(-953), enemy.common.res_.fire.add(-0.1)],
-      'crit'
-    )
+    const crit = build(2, [], { critMode: 'crit' })
     const critDmg = crit.final(key, 'crit_dmg_')
     expect(critDmg).toBeGreaterThan(0)
     expect(crit.formula(key, hit) / build(2).formula(key, hit)).toBeCloseTo(
@@ -122,7 +134,9 @@ describe("Ben M2's Block Counter DMG", () => {
     )
   })
 
-  // Mindscape 4 raises the same hits:
+  // Mindscape 4's 30%:
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1121.json#L1545
+  // The game applies it to the same hits:
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/BenAbility/Ben_BlockManager.json#L134-L158
   it.each(blockCounters)(
     "gains Mindscape 4's 30% DMG Bonus on $hit",
@@ -167,8 +181,8 @@ describe("Ben M2's former standalone target", () => {
   })
 })
 
-// Block Counter is one of the skill's four DMG rows: HakushinData c89ce79,
-// character/1121.json:714-820
+// Block Counter is one of the skill's four DMG rows:
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1121.json#L714-L819
 it.each([0, 1, 2, 3])(
   'treats EX Special Attack: Cashflow Counter hit %i as EX Special only',
   (index) => {

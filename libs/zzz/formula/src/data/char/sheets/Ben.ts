@@ -36,9 +36,10 @@ const m4_dmg_ = ownBuff.combat.common_dmg_.add(
 // bonuses, including Mindscape 4's:
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/BenAbility/Ben_Talent_02.json#L12-L42
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/BenAbility/Ben_BlockManager.json#L134-L158
-// 300% from HakushinData c89ce79, character/1121.json:1533. The game file adds
-// 150% per hit event and lists three for the EX Block Counter, which would be
-// 450% if all of them hit (unverified, #466).
+// The 300% is from HakushinData:
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1121.json#L1533
+// The game file adds 150% per hit event and lists three for the EX Block
+// Counter, which would be 450% if all of them hit (unverified, #466).
 const m2_blockCounter_flat_dmg = ownBuff.combat.flat_dmg.add(
   cmpGE(char.mindscape, 2, prod(own.final.def, percent(dm.m2.dmg)))
 )
@@ -107,6 +108,8 @@ const sheet = register(
       m4_dmg_
     ),
     // Per-hit buffs
+    // The Block Counter is one of the EX Special Attack's own DMG rows:
+    // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1121.json#L714-L819
     dmgDazeAndAnomOverride(
       dm,
       'special',

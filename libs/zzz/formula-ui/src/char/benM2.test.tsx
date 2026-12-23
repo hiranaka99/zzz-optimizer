@@ -34,7 +34,7 @@ function m2Section(mindscape: number) {
   }
 }
 
-// ZZZ 3.4 text, HakushinData c89ce79, character/1121.json:1533
+// ZZZ 3.4 text: https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1121.json#L1533
 it.each([2, 6])(
   'shows the Block Counter bonus as the only row of Mindscape 2 at Mindscape %i',
   (mindscape) => {
