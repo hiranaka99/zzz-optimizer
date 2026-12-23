@@ -15,7 +15,8 @@ type Formula = keyof (typeof formulas)[typeof key] & string
 /**
  * The hits with a chainsaw detonation. `mult` is the DMG Multiplier at skill
  * level 15 and `slash` the part of it that the Core Passive covers. Which skill
- * of the Dodge Counter and Quick Assist is the slash is unverified (#466).
+ * of the Dodge Counter and Quick Assist is the slash is unverified (#466). The
+ * Assist Follow-Up's split is unknown, so the Core Passive covers all of it.
  * https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1061.json#L625-L667
  * https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1061.json#L801-L823
  * https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1061.json#L963-L985
@@ -114,7 +115,8 @@ const listedDmg = (mindscape: number) =>
 // The game adds in-combat ATK to the Base DMG of the detonations:
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/CorinAbility/Corin_Talent_04.json#L105-L168
 describe("Corin M6's Charge DMG", () => {
-  // The Core Passive's 37.5% covers the slashes, not the detonations:
+  // In these skills the Core Passive's 37.5% covers the slashes, not the
+  // detonations:
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/CorinAbility/Corin_UniqueSkill.json#L24-L80
   it.each(detonations)(
     'raises the Base DMG of $hit by 3% of in-combat ATK per Charge, outside the Core Passive',
