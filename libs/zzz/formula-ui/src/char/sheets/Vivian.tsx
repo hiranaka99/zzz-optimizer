@@ -23,6 +23,7 @@ const sheet = createBaseSheet(key, dm, {
           fieldForBuff(buff.core_fire_anom_mv_mult_),
           fieldForBuff(buff.core_physical_anom_mv_mult_),
           fieldForBuff(buff.core_ice_anom_mv_mult_),
+          fieldForBuff(buff.core_wind_anom_mv_mult_),
         ],
       },
     },
@@ -86,15 +87,10 @@ const sheet = createBaseSheet(key, dm, {
   m2: [
     {
       type: 'fields',
-      fields: [fieldForBuff(buff.m2_ether_anomBuildup_)],
-    },
-    {
-      type: 'conditional',
-      conditional: {
-        label: ch('coreAbloom'),
-        metadata: cond.abloom,
-        fields: [fieldForBuff(buff.m2_resIgn_)],
-      },
+      fields: [
+        fieldForBuff(buff.m2_ether_anomBuildup_),
+        fieldForBuff(buff.m2_resIgn_),
+      ],
     },
   ],
   m4: [
@@ -121,6 +117,22 @@ const sheet = createBaseSheet(key, dm, {
       type: 'fields',
       fields: [fieldForBuff(buff.m6_ether_dmg_)],
     },
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('guardFeathersCond'),
+        metadata: cond.guard_feathers_consumed,
+        fields: [
+          fieldForBuff(buff.m6_ether_anom_mv_mult_),
+          fieldForBuff(buff.m6_electric_anom_mv_mult_),
+          fieldForBuff(buff.m6_fire_anom_mv_mult_),
+          fieldForBuff(buff.m6_physical_anom_mv_mult_),
+          fieldForBuff(buff.m6_ice_anom_mv_mult_),
+          fieldForBuff(buff.m6_wind_anom_mv_mult_),
+        ],
+      },
+    },
+    abloomDmgDocument(key, formula.m6_guard_feather_abloom_dmg),
   ],
 })
 

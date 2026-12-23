@@ -31,13 +31,18 @@ const { fullZap, grenadeHit, chargeConsumed, zapConsumed, abloom } =
 const { exSpecialHit } = allNumConditionals(key, true, 0, dm.ability.stacks)
 
 // The extra Pulse Grenade (3.4 char_Grace_gen.json, special.Pulse).
-// The game also has a Wind share, which isn't modelled yet (#405).
+// Wind: https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1181.json#L729
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/_unsorted/Lisa_Upgrade_01.json#L474-L502
+// Unconfirmed: the game table's `AS_AbloomDamageRatio`, 357% ATK for every
+// attribute, is 2% above these shares of the text (28.56% for Wind).
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/FileCfg/AbilityConfigTemplateTb.json#L6824-L6842
 const abloomShares = {
   ether: percent(5.6),
   electric: percent(2.8),
   fire: percent(7),
   physical: percent(0.5),
   ice: percent(0.7),
+  wind: percent(0.28),
 }
 
 /**

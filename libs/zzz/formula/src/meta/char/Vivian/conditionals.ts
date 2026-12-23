@@ -14,5 +14,13 @@ export const conditionals = {
     name: 'fluttering_featherbloom_used',
     type: 'bool',
   },
+  guard_feathers_consumed: {
+    sheet: 'Vivian',
+    name: 'guard_feathers_consumed',
+    type: 'num',
+    int_only: true,
+    min: 0,
+    max: 5,
+  },
   prophecy: { sheet: 'Vivian', name: 'prophecy', type: 'bool' },
 } as const

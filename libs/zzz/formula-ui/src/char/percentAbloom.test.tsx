@@ -52,8 +52,12 @@ afterAll(() => {
   vi.unstubAllGlobals()
 })
 
-/** The text of `key`'s sheet at M2 with the Abloom setting on or off */
-function sheetText(key: CharacterKey, on: number) {
+/** The text of `key`'s sheet with one of its settings at `value` */
+function sheetText(
+  key: CharacterKey,
+  value: number,
+  { setting = 'abloom', mindscape = 2 } = {}
+) {
   const calc = zzzCalculatorWithEntries([
     ...teamData([key]),
     ...withMember(
@@ -63,7 +67,7 @@ function sheetText(key: CharacterKey, on: number) {
         level: 60,
         promotion: 5,
         core: 6,
-        mindscape: 2,
+        mindscape,
         // Burnice's and Grace's Abloom need Potential Lv. 1
         potential: 1,
       })
@@ -71,7 +75,7 @@ function sheetText(key: CharacterKey, on: number) {
     own.common.critMode.add('avg'),
     enemy.common.def.add(953),
     enemy.common.unstun_.add(1),
-    conditionalEntries(key, key, null)('abloom', on),
+    conditionalEntries(key, key, null)(setting, value),
   ])
   const { container } = render(
     <ThemeProvider theme={theme}>
@@ -87,8 +91,8 @@ function sheetText(key: CharacterKey, on: number) {
                     sheet: key,
                     src: key,
                     dst: null,
-                    condKey: 'abloom',
-                    condValue: on,
+                    condKey: setting,
+                    condValue: value,
                   },
                 ]}
               >
@@ -103,24 +107,24 @@ function sheetText(key: CharacterKey, on: number) {
   return container.textContent!.replace(/\s+/g, ' ')
 }
 
-// Ether, Electric, Fire, Physical and Ice (3.4 char_<Agent>_gen.json).
-// Vivian: 6.15%, 3.2%, 8%, 0.75% and 1.08% per 10 AP at Core F, with 118 AP and
-// Mindscape 2's 130%
+// Ether, Electric, Fire, Physical, Ice and Wind (3.4 char_<Agent>_gen.json).
+// Vivian: 6.15%, 3.2%, 8%, 0.75%, 1.08% and 0.32% per 10 AP at Core F, with 118
+// AP and Mindscape 2's 130%
 it.each([
   [
     'Vivian',
     'Vivian: Core Passive Abloom DMG',
-    ['94.3%', '49.1%', '122.7%', '11.5%', '16.6%'],
+    ['94.3%', '49.1%', '122.7%', '11.5%', '16.6%', '4.9%'],
   ],
   [
     'Burnice',
     'Burnice: Intense Heat Tossing Method Abloom DMG',
-    ['480%', '240%', '600%', '42.1%', '60%'],
+    ['480%', '240%', '600%', '42.1%', '60%', '24%'],
   ],
   [
     'Grace',
     'Grace: Pulse Grenade Abloom DMG',
-    ['560%', '280%', '700%', '50%', '70%'],
+    ['560%', '280%', '700%', '50%', '70%', '28.0%'],
   ],
 ] as const)(
   'shows %s’s multipliers and hit next to the setting',
@@ -131,7 +135,7 @@ it.each([
     ].map(([, value]) => value)
     expect(shown).toEqual(multipliers)
     expect(text).toMatch(
-      new RegExp(`Anomaly Damage Multiplier${multipliers[4]}${label}[\\d,.]+`)
+      new RegExp(`Anomaly Damage Multiplier${multipliers[5]}${label}[\\d,.]+`)
     )
     expect(sheetText(key, 0)).not.toContain(label)
   }
@@ -139,4 +143,26 @@ it.each([
 
 it('shows Vivian’s M2 RES ignore as an Abloom bonus', () => {
   expect(sheetText('Vivian', 1)).toMatch(/Abloom[^%]*RES Ignore15%/i)
+})
+
+// 3.4 char_Vivian_gen.json, mindscapes.6: up to 5 Guard Feathers, for 5 times
+// the shares above
+it('shows Vivian’s M6 Abloom once Guard Feathers are consumed', () => {
+  const label = 'Vivian: Mindscape 6 Abloom DMG'
+  const at = (feathers: number, mindscape = 6) =>
+    sheetText('Vivian', feathers, {
+      setting: 'guard_feathers_consumed',
+      mindscape,
+    })
+  const text = at(5)
+  expect(
+    [...text.matchAll(/Anomaly Damage Multiplier([\d.]+%)/g)].map(
+      ([, value]) => value
+    )
+  ).toEqual(['471.7%', '245.4%', '613.6%', '57.5%', '82.8%', '24.5%'])
+  expect(text).toMatch(new RegExp(`24.5%${label}[\\d,.]+`))
+  // Mindscape 2's RES ignore covers this hit too, without the other setting
+  expect(text).toMatch(/Abloom[^%]*RES Ignore15%/i)
+  expect(at(0)).not.toContain(label)
+  expect(at(5, 5)).not.toContain(label)
 })

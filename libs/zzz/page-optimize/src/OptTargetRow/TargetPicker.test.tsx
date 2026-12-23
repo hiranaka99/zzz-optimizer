@@ -188,6 +188,15 @@ const vivianSource = {
   hit: 'coreAbloomDmg',
   labels: ['Vivian: Core Passive Abloom DMG'],
 } as const
+// #405. 1 Guard Feather, which deals the Core Passive's share once. M2 adds
+// 30% and ignores 15% RES
+const vivianM6Source = {
+  owner: 'Vivian',
+  mindscape: 6,
+  settings: ['guard_feathers_consumed'],
+  hit: 'm6_guard_feather_abloom_dmg',
+  labels: ['Vivian: Mindscape 6 Abloom DMG'],
+} as const
 const burniceSource = {
   owner: 'Burnice',
   potential: 1,
@@ -244,6 +253,11 @@ it.each([
     key: 'Piper',
     ...vivianSource,
     expected: 109 * 7.13 * 0.0037 * 11.8 * 1.18,
+  },
+  {
+    key: 'Piper',
+    ...vivianM6Source,
+    expected: 109 * 7.13 * 0.0037 * 11.8 * 1.18 * 1.3 * 1.15,
   },
   { key: 'Burnice', ...burniceSource, expected: 124 * 0.5 * 6 * 1.2 },
   { key: 'Piper', ...burniceSource, expected: 109 * 3 * 1.18 },
