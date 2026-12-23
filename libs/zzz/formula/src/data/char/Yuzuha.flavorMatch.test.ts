@@ -191,7 +191,7 @@ function expectAttribute(
   members?: readonly CharacterKey[]
 ) {
   for (const other of allAttributeKeys) {
-    // Lumiflux isn't an attribute that anything can boost in the game
+    // No DMG Bonus is specific to Lumiflux, see remielleFlux.ts
     if (other === 'lumiflux') continue
     const matched = other === attribute
     expectBoth(

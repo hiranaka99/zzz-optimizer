@@ -4,7 +4,8 @@ import { type SquadMember, squad } from './testSquad'
 const key = 'Yuzuha'
 
 // "Tanuki Kama inherits Yuzuha's initial ATK." HakushinData c89ce79,
-// character/1411.json:292, and:
+// character/1411.json:292 (text), :733 and :759 (its DMG Multipliers), :303
+// (Tanuki Claws' first hit), and:
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Yuzuha_SummonKuriaki_Default.json#L4-L11
 describe('Yuzuha — Basic Attack: Tanuki Helper', () => {
   const coordinated = 'BasicAttackTanukiHelper_0:standardDmg'
