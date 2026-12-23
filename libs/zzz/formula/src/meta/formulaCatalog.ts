@@ -1133,6 +1133,46 @@ export const formulaCatalog = expandCatalog({
       {
         dims: { sheerForce: { et: 'display', qt: 'combat', q: 'sheerForce' } },
       },
+      {
+        dims: {
+          standardDmg: {
+            et: 'display',
+            qt: 'formula',
+            q: 'standardDmg',
+            skillType1: 'basicSkill',
+            attribute: 'physical',
+            damageType1: 'basic',
+          },
+          dazeBuildup: {
+            et: 'own',
+            qt: 'formula',
+            q: 'dazeBuildup',
+            skillType1: 'basicSkill',
+            attribute: 'physical',
+            damageType1: 'basic',
+          },
+          anomBuildup: {
+            et: 'own',
+            qt: 'formula',
+            q: 'anomBuildup',
+            skillType1: 'basicSkill',
+            attribute: 'physical',
+            damageType1: 'basic',
+          },
+        },
+        skill: 'basic',
+      },
+      {
+        dims: {
+          standardDmg: {
+            et: 'display',
+            qt: 'formula',
+            q: 'standardDmg',
+            attribute: 'fire',
+            damageType1: 'elemental',
+          },
+        },
+      },
       [1, 43, 'special'],
       {
         dims: {

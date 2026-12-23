@@ -11,6 +11,8 @@ Most effects that ignore the enemy's RES or DEF only work on direct hits. Attrib
 
 Direct hits are Standard, Sheer and Sharp DMG. They add both kinds of ignore together. Sheer DMG has no DEF Multiplier, so DEF ignore does nothing there.
 
+Hits by a Summon that go through `summonDmg`, such as those of Lucy's guard boars, are the exception. A Summon has stats of its own, so none of the ignore stats reach it, and neither does `direct_stun_`. What lowers the enemy's own RES or DEF (`resRed_`, `defRed_`) still counts.
+
 ## Find out which one it is
 
 The skill text rarely says. Look up the effect in the ZenlessData dump (see [AGENTS.md](../../../AGENTS.md)) and find the hook around its `ModifyAttackDataAction`:
