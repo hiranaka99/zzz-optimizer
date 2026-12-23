@@ -22,6 +22,19 @@ const sheet = createBaseSheet(key, dm, {
         },
       ],
     },
+    chain: {
+      UltimateSmashItAll: [
+        {
+          type: 'fields',
+          fields: [
+            {
+              title: ch('ultimate_heal'),
+              fieldRef: Sunna.formulas.ultimate_heal.tag,
+            },
+          ],
+        },
+      ],
+    },
   },
   core: [
     {
