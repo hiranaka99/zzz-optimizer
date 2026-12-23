@@ -112,6 +112,18 @@ describe('custom hits with a skill type', () => {
   })
 })
 
+describe('hits that are one of several', () => {
+  it('says that Zhu Yuan’s Mindscape 6 target is one of four bullets', async () => {
+    const title = 'Ether Buckshot DMG (1 of 4 Bullets)'
+    const titles = await listedTitles('ZhuYuan')
+    expect(titles['m6_ether_afterglow:standardDmg']).toEqual({
+      picker: [title],
+      selected: [title],
+      tag: [title],
+    })
+  })
+})
+
 // A title without a translation falls back to a key (`m6_dmg`, `heal`,
 // `BasicAttackTurboVolt`) or to the number of the hit
 const internalKey = /_|^[a-z]\S*$|[a-z][A-Z]|^\d+$/

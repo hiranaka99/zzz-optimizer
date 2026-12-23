@@ -38,7 +38,7 @@ export const incompleteCharSheets: Partial<
     issues: [466],
   },
   ZhuYuan: {
-    note: 'The Assist Follow-Up hit has no override yet (open TODO in her formula sheet), so hit-specific buffs may be missing from it.',
-    issues: [],
+    note: 'The Physical/Ether split of two skills still needs in-game testing. Assist Follow-Up: Defensive Counter counts as Ether DMG in full, though it also deals Physical DMG. The 2nd, 4th and 5th hits of Basic Attack: Don’t Move! count as Physical DMG in full, though they build up Ether Anomaly.',
+    issues: [466],
   },
 }

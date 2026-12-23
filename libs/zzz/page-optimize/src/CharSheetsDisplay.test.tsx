@@ -33,6 +33,10 @@ it.each([
     'Aria',
     /Perfect Pitch Abloom.*Its damage is unavailable if the levels differ/,
   ],
+  [
+    'ZhuYuan',
+    /Physical\/Ether split.*Assist Follow-Up: Defensive Counter counts as Ether DMG.*2nd, 4th and 5th hits of Basic Attack: Don’t Move! count as Physical DMG/,
+  ],
 ] as const)('links %s’s note to the open verification issue', (key, note) => {
   renderSheet(key)
   const warning = screen.getByRole('alert')
@@ -44,6 +48,11 @@ it.each([
   ).toEqual([
     ['#466', 'https://github.com/hiranaka99/zzz-optimizer/issues/466'],
   ])
+})
+
+it('does not claim that Zhu Yuan’s Assist Follow-Up misses buffs', () => {
+  renderSheet('ZhuYuan')
+  expect(screen.getByRole('alert').textContent).not.toMatch(/buff|override/i)
 })
 
 it('shows no incomplete-sheet warning for Seth, whose Counter Assist has formulas', () => {
