@@ -5,6 +5,7 @@ import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Ellen'
 import {
   allBoolConditionals,
   allNumConditionals,
+  namedEntries,
   own,
   ownBuff,
   percent,
@@ -29,10 +30,15 @@ const { exSpecial_chain_quickCharge, feast_begins } = allBoolConditionals(key)
 const { flash_freeze_consumed } = allNumConditionals(key, true, 0, dm.m1.stacks)
 const { flash_freeze } = allNumConditionals(key, true, 0, 3)
 
+// Potential Lv. 1 replaces the Core Passive and the Additional Ability:
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1191.json#L2210-L2211
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1191.json#L2308-L2309
+const enhancedKit = (value: NumNode) => cmpGE(char.potential, 1, value)
+
 const ability_check = (a: number | NumNode) =>
   cmpGE(
     sum(
-      team.common.count.withSpecialty('stun'),
+      enhancedKit(team.common.count.withSpecialty('stun')),
       team.common.count.ice,
       team.common.count.withFaction('VictoriaHousekeepingCo')
     ),
@@ -40,17 +46,34 @@ const ability_check = (a: number | NumNode) =>
     a
   )
 
+const core_crit_dmg_ = percent(subscript(char.core, dm.core.crit_dmg_))
 const core_basic_crit_dmg_ = ownBuff.combat.crit_dmg_.addWithDmgType(
   'basic',
-  percent(subscript(char.core, dm.core.crit_dmg_))
+  core_crit_dmg_
 )
 const core_dash_crit_dmg_ = ownBuff.combat.crit_dmg_.addWithDmgType(
   'dash',
-  percent(subscript(char.core, dm.core.crit_dmg_))
+  core_crit_dmg_
 )
-const m6_dash_mv_mult = ownBuff.dmg.mv_mult_.addWithDmgType(
+// The game only adds the Core Passive to Chain Attacks, Ultimates, Icy Blade
+// (`Card_A_01` and `Ellen_Upgrade_AttackProperty`) and Glacial Blade Wave
+// (`Enhance_02_03` to `_05`) with the zone tag of the enhanced kit's ability,
+// `Ellen_Upgrade_01`:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/EllenAbility/Ellen_UniqueSkill.json#L23-L77
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Ellen_Upgrade_01.json#L142-L149
+const core_enhanced_crit_dmg_ = enhancedKit(core_crit_dmg_)
+// Part of the Basic Attack CRIT DMG that the sheet lists as one buff
+const core_enhancedBasic_crit_dmg_ = namedEntries(
+  'core_basic_crit_dmg_',
+  ownBuff.combat.crit_dmg_.addWithDmgType('basic', core_enhanced_crit_dmg_)
+)
+// The game adds this to the hit's `Actor_AddedDamageRatio`, the DMG Bonus:
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1191.json#L2358
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/EllenAbility/Ellen_Talent_04.json#L171-L189
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/AbilityConfigTemplateTb.json#L7015-L7019
+const m6_dash_dmg_ = ownBuff.combat.dmg_.addWithDmgType(
   'dash',
-  cmpGE(char.mindscape, 6, feast_begins.ifOn(percent(dm.m6.mv_mult_)))
+  cmpGE(char.mindscape, 6, feast_begins.ifOn(percent(dm.m6.dmg_)))
 )
 
 const sheet = register(
@@ -106,7 +129,7 @@ const sheet = register(
       'atk',
       undefined,
       ...core_dash_crit_dmg_,
-      ...m6_dash_mv_mult
+      ...m6_dash_dmg_
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -146,7 +169,7 @@ const sheet = register(
       { ...baseTag, damageType1: 'basic' },
       'atk',
       undefined,
-      ...core_basic_crit_dmg_
+      ...core_enhancedBasic_crit_dmg_
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -156,7 +179,7 @@ const sheet = register(
       { ...baseTag, damageType1: 'basic' },
       'atk',
       undefined,
-      ...core_basic_crit_dmg_
+      ...core_enhancedBasic_crit_dmg_
     ),
     ...[0, 1, 2].map((hit) =>
       dmgDazeAndAnomOverride(
@@ -167,7 +190,7 @@ const sheet = register(
         { ...baseTag, damageType1: 'basic' },
         'atk',
         undefined,
-        ...core_basic_crit_dmg_
+        ...core_enhancedBasic_crit_dmg_
       )
     )
   ),
@@ -189,17 +212,11 @@ const sheet = register(
   ),
   registerBuff(
     'core_chain_crit_dmg_',
-    ownBuff.combat.crit_dmg_.addWithDmgType(
-      'chain',
-      percent(subscript(char.core, dm.core.crit_dmg_))
-    )
+    ownBuff.combat.crit_dmg_.addWithDmgType('chain', core_enhanced_crit_dmg_)
   ),
   registerBuff(
     'core_ult_crit_dmg_',
-    ownBuff.combat.crit_dmg_.addWithDmgType(
-      'ult',
-      percent(subscript(char.core, dm.core.crit_dmg_))
-    )
+    ownBuff.combat.crit_dmg_.addWithDmgType('ult', core_enhanced_crit_dmg_)
   ),
   registerBuff(
     'ability_ice_dmg_',
@@ -260,6 +277,6 @@ const sheet = register(
       )
     )
   ),
-  registerBuff('m6_dash_mv_mult_', m6_dash_mv_mult, undefined, undefined, false)
+  registerBuff('m6_dash_dmg_', m6_dash_dmg_, undefined, undefined, false)
 )
 export default sheet
