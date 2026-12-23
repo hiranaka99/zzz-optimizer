@@ -41,9 +41,15 @@ export * from './data/char/remielleVoidflares'
 export {
   anomalySources,
   anomalySources as voidflareSources,
+  type ConsumedAnomaly,
   defaultEnemyAnomaly,
+  squadEnemyAnomaly,
   squadWindswept,
 } from './data/common/anomaly'
+export {
+  anomalyBuilders,
+  enemyAnomalyBuilderKey,
+} from './data/common/anomalyBuilder'
 export {
   vortexChoices,
   vortexSelection,

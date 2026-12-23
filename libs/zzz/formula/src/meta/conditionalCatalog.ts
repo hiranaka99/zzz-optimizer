@@ -53,7 +53,12 @@ export const conditionalCatalog = {
   Alice: { assault_triggered: 0 },
   Anby: { core_after3rdBasic: 0, m1After4thBasicHit: 0, m6ChargeConsumed: 0 },
   AngelInTheShell: { enemyAnomaly: 0, onFieldOrSpecialUsed: 0 },
-  Anton: { burst_mode: 0, chain_ult_used: 0, piledriver_crits: 1 },
+  Anton: {
+    burst_mode: 0,
+    chain_ult_used: 0,
+    piledriver_crits: 1,
+    shockSource: 2,
+  },
   Aria: {
     abloomContributor: 2,
     etherVeil: 0,
@@ -479,6 +484,7 @@ export const conditionalCatalog = {
     anomTimePassed: 30,
     contaminatedAttribute: 31,
     enemyAnomaly: 32,
+    enemyAnomalyBuilder: 2,
     frostbite: 0,
     vortexWindsweptFirst: 0,
     windswept: 0,

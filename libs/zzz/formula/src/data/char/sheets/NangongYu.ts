@@ -194,9 +194,20 @@ const polarityDisorder_available = cmpGE(char.mindscape, 2, 1, ability_check(1))
  * Perfect Pitch, which consumes Nangong Yu's Dance Prowess.
  * https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1511.json#L1483
  *
- * Not confirmed in game:
- * 1. Whose stats the original Disorder uses when a teammate built the Anomaly.
- *    Nangong Yu's are used, see `enemyDisorderDmg`.
+ * The original Disorder uses the stats of whoever built the Anomaly: "The
+ * Disorder effect is calculated based on the original Anomaly"
+ * (tooltips_gen.json 3000003). This is inferred from Yanagi's Polarity Disorder,
+ * which followed Velina's ATK in 3.4 captures. Both triggers here set the same
+ * attack properties as hers (`Actor_DisorderByAttackProperty`,
+ * `Actor_DisorderDamageRatio`).
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/NangongYu_MathSkill.json#L466-L586
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/NangongYu_Talent_02.json#L290-L373
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/YanagiAbility/Yanagi_Exsp.json#L124-L165
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/YanagiAbility/Yanagi_Exsp.json#L392-L424
+ * https://github.com/hiranaka99/zzz-optimizer/issues/276#issuecomment-7871838914
+ *
+ * Not confirmed in game (#466):
+ * 1. The builder's stats, on a capture of Nangong Yu's own Polarity Disorder.
  * 2. Whether Mindscape 2's Chain Attack trigger deals 25% on Wind. The text has
  *    no exception, so it is assumed to. In the game data, the step that sets
  *    that trigger's ratio leaves out Wind, though its other steps and the
@@ -216,7 +227,10 @@ const polarityDisorder = enemyDisorderDmg(
       percent(dm.ability.polarityDisorder)
     )
   ),
-  { cond: cmpGE(polarityDisorder_available, 1, 'infer', '') }
+  {
+    cond: cmpGE(polarityDisorder_available, 1, 'infer', ''),
+    fromBuilder: true,
+  }
 )
 
 // --- Ultimate: Meteor Shower ---

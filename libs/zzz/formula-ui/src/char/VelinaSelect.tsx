@@ -1,8 +1,8 @@
 import { SetConditionalContext } from '@genshin-optimizer/game-opt/sheet-ui'
 import * as Velina from '@genshin-optimizer/zzz/formula/meta/char/Velina'
-import { Select } from '@mui/material'
 import { type ReactNode, useContext } from 'react'
 import { useTranslation } from 'react-i18next'
+import { SheetSelect } from './SheetSelect'
 
 export function VelinaSelect({
   field,
@@ -17,22 +17,12 @@ export function VelinaSelect({
   const setConditional = useContext(SetConditionalContext)
   const { sheet, name } = Velina.conditionals[field]
   return (
-    <Select
-      native
-      size="small"
-      variant="outlined"
-      color="primary"
-      inputProps={{ 'aria-label': t(field) }}
-      sx={{
-        bgcolor: 'transparent',
-        '& select:focus': { bgcolor: 'transparent' },
-      }}
+    <SheetSelect
+      label={t(field)}
       value={value}
-      onChange={(event) =>
-        setConditional(sheet, name, 'Velina', null, Number(event.target.value))
-      }
+      onChange={(value) => setConditional(sheet, name, 'Velina', null, value)}
     >
       {children}
-    </Select>
+    </SheetSelect>
   )
 }

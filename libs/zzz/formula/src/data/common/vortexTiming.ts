@@ -132,6 +132,15 @@ export const squadWindsweptDuration = sum(
   windsweptExtension.withTag(squad).max
 )
 
+/**
+ * Reads a stat from the squad member who built the Anomaly that a hit consumes
+ * or replays, where that isn't the Agent dealing the hit. Don't wrap a sum or product: the
+ * damage tooltip would name it after the hit.
+ */
+export type OfBuilder = (value: NumNode) => NumNode
+/** The Agent dealing the hit built the Anomaly */
+export const ownStats: OfBuilder = (value) => value
+
 // Pheony_Talent_02 (L19822) and Kafka_MathSkill (L20297) target Self.
 const phoenixBurn = cmpEq(
   own.char.key,
@@ -154,7 +163,11 @@ const kafkaShock = cmpEq(
  * extensions and the self-only Phoenix M2.
  * https://github.com/hiranaka99/zzz-optimizer/issues/284#issuecomment-7867987884
  */
-function anomalyDuration(attribute: DisorderAttribute, baseDuration: number) {
+function anomalyDuration(
+  attribute: DisorderAttribute,
+  baseDuration: number,
+  ofBuilder: OfBuilder = ownStats
+) {
   const extension = vortexExtension.withTag({
     ...squad,
     attribute: attribute === 'frost' ? 'ice' : attribute,
@@ -163,9 +176,9 @@ function anomalyDuration(attribute: DisorderAttribute, baseDuration: number) {
     baseDuration,
     extension,
     attribute === 'fire'
-      ? phoenixBurn
+      ? ofBuilder(phoenixBurn)
       : attribute === 'electric'
-        ? kafkaShock
+        ? ofBuilder(kafkaShock)
         : 0
   )
 }
@@ -180,18 +193,26 @@ export const recipientTimePassed = vortexElapsed.withTag({
 }).sum
 
 /**
- * Time left (s) on the Anomaly that Disorder consumes, by the reader's clock.
- * @param timePassed Whose clock to use instead, e.g. `recipientTimePassed`.
- * Extensions for one Agent alone (Phoenix, Kafka) stay with the reader.
+ * Time left (s) on the Anomaly that Disorder consumes.
+ * @param timePassed Whose clock to use, e.g. `recipientTimePassed`. The reader's
+ * by default.
+ * @param ofBuilder Whose Anomaly it is, for the extensions of one Agent alone
+ * (Phoenix, Kafka). The reader's by default.
  */
 export function disorderRemaining(
   attribute: DisorderAttribute,
   baseDuration: number,
-  timePassed: NumNode = anomTimePassed
+  {
+    timePassed = anomTimePassed,
+    ofBuilder,
+  }: { timePassed?: NumNode; ofBuilder?: OfBuilder } = {}
 ) {
   return max(
     0,
-    sum(anomalyDuration(attribute, baseDuration), prod(-1, timePassed))
+    sum(
+      anomalyDuration(attribute, baseDuration, ofBuilder),
+      prod(-1, timePassed)
+    )
   )
 }
 

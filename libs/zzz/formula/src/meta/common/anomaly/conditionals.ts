@@ -29,6 +29,13 @@ export const conditionals = {
       'genesisFlare',
     ],
   },
+  enemyAnomalyBuilder: {
+    sheet: 'anomaly',
+    name: 'enemyAnomalyBuilder',
+    type: 'num',
+    int_only: true,
+    min: 0,
+  },
   frostbite: { sheet: 'anomaly', name: 'frostbite', type: 'bool' },
   vortexWindsweptFirst: {
     sheet: 'anomaly',

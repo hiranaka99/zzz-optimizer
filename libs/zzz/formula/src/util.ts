@@ -19,6 +19,7 @@ import { ariaAbloomTeamData } from './data/char/ariaAbloom'
 import { ordinaryLuminizeTeamData } from './data/char/ordinaryLuminize'
 import { seedVanguardTeamData } from './data/char/seedVanguard'
 import { catsGazeTeamData } from './data/char/sunnaCatsGaze'
+import { anomalyBuilderTeamData } from './data/common/anomalyBuilder'
 import { vortexTeamData } from './data/common/vortexAttribution'
 import type { Member, Tag, TagMapNodeEntries } from './data/util'
 import {
@@ -185,6 +186,7 @@ export function teamData(members: readonly Member[]): TagMapNodeEntries {
     .withAll('et', [])
   return [
     ...vortexTeamData(members),
+    ...anomalyBuilderTeamData(members),
     ...abloomSourceTeamData(members),
     ...ariaAbloomTeamData(members),
     ...ordinaryLuminizeTeamData(members),

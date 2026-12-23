@@ -10,4 +10,11 @@ export const conditionals = {
     min: 0,
     max: 6,
   },
+  shockSource: {
+    sheet: 'Anton',
+    name: 'shockSource',
+    type: 'num',
+    int_only: true,
+    min: 0,
+  },
 } as const

@@ -1,5 +1,6 @@
 import { detach, read } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { describe, expect, it } from 'vitest'
 import { toTag } from '../../formulaRef'
 import {
@@ -29,10 +30,14 @@ type Setup = {
   anomaly?: EnemyAnomalyChoice
   /** The squad member whose controls set the Anomaly */
   setBy?: CharacterKey
+  /** Who the player says built it. The calculator picks when omitted */
+  builder?: CharacterKey
   mindscape?: number
   time?: number
   stats?: SquadMember['stats']
   mates?: CharacterKey[]
+  /** Extra entries by teammate */
+  mateStats?: Partial<Record<CharacterKey, SquadMember['stats']>>
   extra?: TagMapNodeEntries
 }
 
@@ -40,14 +45,19 @@ type Setup = {
 function build({
   anomaly,
   setBy = key,
+  builder,
   mindscape = 0,
   time = 0,
   stats,
   mates = ['Burnice'],
+  mateStats = {},
   extra = [],
 }: Setup = {}) {
   const calc = squadCalculator(
-    [{ key, mindscape, stats }, ...mates.map((key) => ({ key }))],
+    [
+      { key, mindscape, stats },
+      ...mates.map((key) => ({ key, stats: mateStats[key] })),
+    ],
     [
       // No attribute resists: `squadCalculator` gives the enemy 10% Fire RES
       enemy.common.res_.fire.add(-0.1),
@@ -69,6 +79,15 @@ function build({
               enemyAnomalyChoices.findIndex(([choice]) => choice === anomaly) +
                 1
             ),
+          ]
+        : []),
+      ...(builder
+        ? [
+            conditionalEntries(
+              'anomaly',
+              setBy,
+              null
+            )('enemyAnomalyBuilder', Number(getCharacterMeta(builder).id)),
           ]
         : []),
       ...extra,
@@ -132,35 +151,31 @@ describe('Nangong Yu — Polarity Disorder', () => {
     }
   )
 
-  // M2, because not every one of them activates the Additional Ability
+  // M2, because not every one of them activates the Additional Ability. Miyabi's
+  // is Frost and Sunbringer's Genesis Flare, each with its own multiplier.
   it.each(ordinaryDisorders)(
-    'with %s, deals a quarter of %s’s Disorder of it, per ATK and AP',
+    'on %s built by %s, deals a quarter of their %s',
     (anomaly, mate, ordinary) => {
       for (const time of [0, 4, 40]) {
-        const { view, hit } = build({
+        const { hit } = build({
           anomaly,
+          builder: mate,
           mates: [mate],
           mindscape: 2,
           time,
         })
-        const per = (member: CharacterKey, value: number) =>
-          value /
-          view(member).compute(own.final.atk).val /
-          view(member).compute(own.final.anomProf).val
-        expect(per(key, hit()) / per(mate, hit(ordinary, mate))).toBeCloseTo(
-          0.25,
-          8
-        )
+        expect(hit(ordinary, mate)).toBeGreaterThan(0)
+        expect(hit() / hit(ordinary, mate)).toBeCloseTo(0.25, 8)
       }
     }
   )
 
-  // Soldier 11 changes no Disorder and extends no Anomaly
+  // Alone, so that Nangong Yu's stats stand in for every builder
   it.each(enemyAnomalyChoices)(
     'with %s, follows that Disorder’s base and time bonus',
     (anomaly, _, fresh, after4s) => {
       const at = (setup: Setup) =>
-        build({ mates: ['Soldier11'], mindscape: 2, ...setup }).hit()
+        build({ mates: [], mindscape: 2, ...setup }).hit()
       const unset = at({})
       expect(at({ anomaly }) / unset).toBeCloseTo(fresh / 17, 8)
       expect(at({ anomaly, time: 4 }) / unset).toBeCloseTo(after4s / 17, 8)
@@ -183,16 +198,21 @@ describe('Nangong Yu — Polarity Disorder', () => {
     'with %s, reads RES and DMG bonuses for %s only',
     (anomaly, hitAttribute) => {
       const base = build({ anomaly }).hit()
+      // Burnice builds Burn, which stores the DMG Bonus. Nobody else here builds
+      // the others, so Nangong Yu's stats stand in.
+      const boost = (attribute: (typeof attributes)[number]) => {
+        const stats = [ownBuff.combat.dmg_[attribute].add(0.5)]
+        return anomaly === 'fire'
+          ? { mateStats: { Burnice: stats } }
+          : { stats }
+      }
       for (const attribute of attributes) {
         const applies = attribute === hitAttribute
         const resist = build({
           anomaly,
           extra: [enemy.common.res_[attribute].add(0.3)],
         })
-        const bonus = build({
-          anomaly,
-          stats: [ownBuff.combat.dmg_[attribute].add(0.5)],
-        })
+        const bonus = build({ anomaly, ...boost(attribute) })
         expect(resist.hit() / base, attribute).toBeCloseTo(applies ? 0.7 : 1, 8)
         expect(bonus.hit() / base, attribute).toBeCloseTo(applies ? 1.5 : 1, 8)
       }
@@ -293,4 +313,172 @@ describe('Nangong Yu — Polarity Disorder', () => {
       expect(calc.compute(detached).val).toBeCloseTo(hit(), 6)
     }
   )
+})
+
+// "The Disorder effect is calculated based on the original Anomaly"
+// (tooltips_gen.json 3000003), which holds its builder's ATK, PEN, Anomaly
+// Proficiency and DMG Bonus (1000023). 3.4 captures of Yanagi's Polarity
+// Disorder, the same engine action, scale with the builder's ATK (#276, #280).
+describe('Nangong Yu — whose Anomaly Polarity Disorder uses', () => {
+  const buffed = [
+    ownBuff.combat.atk.add(1000),
+    ownBuff.combat.anomProf.add(300),
+  ]
+  const withAria = (setup: Setup = {}) =>
+    build({ anomaly: 'ether', mates: ['Aria'], ...setup })
+  const ether = 'disorderDmgInst_ether'
+
+  it('deals 25% of Aria’s Disorder and follows her ATK and AP', () => {
+    const base = withAria()
+    const raised = withAria({ mateStats: { Aria: buffed } })
+    for (const { hit } of [base, raised])
+      expect(hit() / hit(ether, 'Aria')).toBeCloseTo(0.25, 8)
+    expect(base.hit()).toBeCloseTo(8387.29, 1)
+    expect(raised.hit()).toBeCloseTo(44461.55, 1)
+  })
+
+  it('doesn’t follow Nangong Yu’s stats when Aria built the Anomaly', () => {
+    const stats = [
+      ...buffed,
+      ownBuff.combat.pen_.add(0.3),
+      ownBuff.combat.dmg_.ether.add(0.5),
+    ]
+    const raised = withAria({ stats })
+    expect(raised.hit()).toBeCloseTo(withAria().hit(), 8)
+    // They do raise Nangong Yu's own Disorder
+    expect(raised.hit(ether)).toBeGreaterThan(withAria().hit(ether))
+  })
+
+  it('follows the PEN and DMG Bonus the Anomaly stored', () => {
+    for (const stat of [
+      ownBuff.combat.pen_.add(0.3),
+      ownBuff.combat.pen.add(100),
+      ownBuff.combat.dmg_.ether.add(0.5),
+      ownBuff.combat.common_dmg_.add(0.5),
+    ]) {
+      const raised = withAria({ mateStats: { Aria: [stat] } })
+      expect(raised.hit()).toBeGreaterThan(withAria().hit() * 1.05)
+      expect(raised.hit() / raised.hit(ether, 'Aria')).toBeCloseTo(0.25, 8)
+    }
+  })
+
+  it('uses Nangong Yu’s own Disorder when she built the Anomaly', () => {
+    const own = withAria({ builder: key })
+    expect(own.hit() / own.hit(ether)).toBeCloseTo(0.25, 8)
+    expect(own.hit()).toBeLessThan(withAria().hit())
+    const raised = withAria({ builder: key, mateStats: { Aria: buffed } })
+    expect(raised.hit()).toBeCloseTo(own.hit(), 8)
+    // Any member's controls set the builder
+    const setByAria = withAria({ builder: key, setBy: 'Aria' })
+    expect(setByAria.hit()).toBe(own.hit())
+  })
+
+  it('uses a builder of the selected Anomaly only', () => {
+    // Burnice can't build Corruption, nor Miyabi Freeze or Sunbringer Burn
+    const alone = withAria({ mates: ['Aria', 'Burnice'] })
+    const invalid = withAria({ mates: ['Aria', 'Burnice'], builder: 'Burnice' })
+    expect(invalid.hit()).toBe(alone.hit())
+    const pairs = [
+      ['ice', 'Miyabi'],
+      ['fire', 'Sunbringer'],
+    ] as const
+    for (const [anomaly, mate] of pairs) {
+      const at = (setup: Setup) =>
+        build({ anomaly, mates: [mate], mindscape: 2, ...setup }).hit()
+      expect(at({ mateStats: { [mate]: buffed } })).toBeCloseTo(at({}), 8)
+      expect(at({ stats: buffed })).toBeGreaterThan(at({}))
+    }
+  })
+
+  it('picks the Anomaly Agent first, whatever the squad order', () => {
+    // Burnice is Anomaly, Soldier 11 Attack. Both build Burn.
+    for (const mates of [
+      ['Burnice', 'Soldier11'],
+      ['Soldier11', 'Burnice'],
+    ] as CharacterKey[][]) {
+      const at = (builder?: CharacterKey) =>
+        build({ anomaly: 'fire', mates, builder })
+      const burn = 'disorderDmgInst_fire'
+      expect(at().hit() / at().hit(burn, 'Burnice')).toBeCloseTo(0.25, 8)
+      expect(
+        at('Soldier11').hit() / at('Soldier11').hit(burn, 'Soldier11')
+      ).toBeCloseTo(0.25, 8)
+    }
+  })
+
+  it('counts the time since the Anomaly by Nangong Yu’s clock', () => {
+    const at = (nangongYu: number, aria: number) =>
+      squadCalculator(
+        [{ key }, { key: 'Aria' }],
+        [
+          conditionalEntries('anomaly', key, null)('enemyAnomaly', 3),
+          conditionalEntries('anomaly', key, null)('anomTimePassed', nangongYu),
+          conditionalEntries('anomaly', 'Aria', null)('anomTimePassed', aria),
+        ]
+      )
+    const hit = (nangongYu: number, aria: number) =>
+      listedTargetValue(at(nangongYu, aria), key, target)
+    expect(hit(4, 0)).toBeLessThan(hit(0, 0))
+    expect(hit(0, 4)).toBe(hit(0, 0))
+  })
+
+  // Alice's Core Passive raises the squad's Assault Disorder with the time that
+  // Assault has lasted, by the clock of the member dealing the hit.
+  it('counts Alice’s Assault bonus by the same clock', () => {
+    const at = (alice: number) => {
+      const calc = squadCalculator(
+        [{ key }, { key: 'Alice' }],
+        [
+          conditionalEntries('anomaly', key, null)('enemyAnomaly', 4),
+          conditionalEntries('anomaly', key, null)('anomTimePassed', 4),
+          conditionalEntries('anomaly', 'Alice', null)('anomTimePassed', alice),
+        ]
+      )
+      return (member: CharacterKey, name: string) =>
+        listedTargetValue(calc, member, name)
+    }
+    const hit = at(4)(key, target)
+    expect(hit / at(4)('Alice', 'disorderDmgInst_physical')).toBeCloseTo(
+      0.25,
+      8
+    )
+    expect(at(0)(key, target)).toBeCloseTo(hit, 8)
+    expect(at(0)('Alice', 'disorderDmgInst_physical')).not.toBeCloseTo(
+      at(4)('Alice', 'disorderDmgInst_physical'),
+      2
+    )
+  })
+
+  it('counts Phoenix M2’s longer Burn only when Phoenix built it', () => {
+    const at = (builder: CharacterKey, mindscape: number) =>
+      listedTargetValue(
+        squadCalculator(
+          [{ key }, { key: 'Phoenix', mindscape }, { key: 'Burnice' }],
+          [
+            conditionalEntries('anomaly', key, null)('enemyAnomaly', 1),
+            conditionalEntries('anomaly', key, null)('anomTimePassed', 4),
+            conditionalEntries(
+              'anomaly',
+              key,
+              null
+            )('enemyAnomalyBuilder', Number(getCharacterMeta(builder).id)),
+          ]
+        ),
+        key,
+        target
+      )
+    expect(at('Phoenix', 2)).toBeGreaterThan(at('Phoenix', 1))
+    expect(at('Burnice', 2)).toBeCloseTo(at('Burnice', 1), 8)
+  })
+
+  it('scores a saved Optimize target with Aria’s stats', () => {
+    const { calc, hit } = withAria()
+    const saved = read({
+      ...toTag({ sheet: key, name: target, dim: 'anomalyDmg' })!,
+      src: key,
+      dst: key,
+    })
+    const [detached] = detach([saved], calc, () => undefined)
+    expect(calc.compute(detached).val).toBeCloseTo(hit(), 6)
+  })
 })

@@ -39,6 +39,9 @@ beforeAll(async () => {
       'Ben',
       'Grace',
       'StarlightBilly',
+      'NangongYu',
+      'Aria',
+      'Phoenix',
     ],
     ['SteamOven', 'BigCylinder']
   )
@@ -802,4 +805,39 @@ describe('Disorder and Vortex', () => {
       }
     }
   )
+
+  it('shows Nangong Yu’s share of the Disorder of whoever built the Anomaly', () => {
+    const baseDmg = (setup: Setup = {}) => {
+      const { rows } = tooltip('NangongYu', 'polarityDisorder_dmg', {
+        squad: ['Aria'],
+        team: [
+          conditionalEntries('anomaly', 'NangongYu', null)('enemyAnomaly', 3),
+        ],
+        ...setup,
+      })
+      return rowNamed(rows, 'Base DMG')
+    }
+    const atk = [ownBuff.combat.atk.add(5000)]
+    // Aria's Additional Ability makes Corruption last 3s longer
+    expect(baseDmg()).toMatch(/DMG Multiplier 2075% × Final ATK \d{3}\.\d+$/)
+    expect(baseDmg({ squadMember: { Aria: atk } })).toMatch(
+      /DMG Multiplier 2075% × Final ATK 5\d{3}\.\d+$/
+    )
+    expect(baseDmg({ member: atk })).toBe(baseDmg())
+
+    // As on Phoenix's own Burn, which their Mindscape 2 lengthens
+    const burn = (key: CharacterKey, name: string) =>
+      rowNamed(
+        tooltip(key, name, {
+          squad: key === 'Phoenix' ? ['NangongYu'] : ['Phoenix'],
+          mindscape: 2,
+          squadMindscape: { Phoenix: 2 },
+          team: [conditionalEntries('anomaly', key, null)('enemyAnomaly', 1)],
+        }).rows,
+        'DMG Multiplier'
+      )
+    expect(burn('NangongYu', 'polarityDisorder_dmg')).toBe(
+      burn('Phoenix', 'disorderDmgInst_fire')
+    )
+  })
 })
