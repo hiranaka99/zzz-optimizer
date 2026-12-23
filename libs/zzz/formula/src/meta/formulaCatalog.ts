@@ -826,22 +826,11 @@ export const formulaCatalog = expandCatalog({
       [0, 34, 'dodge'],
       [0, 42, 'special'],
       [0, 36, 'special'],
-      [0, 43, 'special'],
       [0, 37, 'chain'],
       [0, 38, 'chain'],
       [0, 39, 'assist'],
       [0, 40, 'assist'],
       [0, 41, 'assist'],
-      {
-        dims: {
-          standardDmg: {
-            et: 'own',
-            qt: 'formula',
-            q: 'standardDmg',
-            damageType1: 'elemental',
-          },
-        },
-      },
       {
         dims: {
           standardDmg: {
@@ -883,6 +872,7 @@ export const formulaCatalog = expandCatalog({
         skill: 'basic',
       },
       [0, 35, 'dodge'],
+      [0, 43, 'special'],
       [2, 44, 'assist'],
       [3, 44, 'assist'],
       {
@@ -925,6 +915,16 @@ export const formulaCatalog = expandCatalog({
       [4, 50, 'assist'],
       [0, 51, 'chain'],
       [0, 52, 'chain'],
+      {
+        dims: {
+          standardDmg: {
+            et: 'own',
+            qt: 'formula',
+            q: 'standardDmg',
+            damageType1: 'elemental',
+          },
+        },
+      },
       {
         dims: {
           standardDmg: {
@@ -1723,11 +1723,40 @@ export const formulaCatalog = expandCatalog({
       {
         dims: {
           standardDmg: {
+            et: 'display',
+            qt: 'formula',
+            q: 'standardDmg',
+            skillType1: 'assistSkill',
+            attribute: 'ether',
+            damageType1: 'quickAssist',
+          },
+          dazeBuildup: {
+            et: 'own',
+            qt: 'formula',
+            q: 'dazeBuildup',
+            skillType1: 'assistSkill',
+            attribute: 'ether',
+            damageType1: 'quickAssist',
+          },
+          anomBuildup: {
+            et: 'own',
+            qt: 'formula',
+            q: 'anomBuildup',
+            skillType1: 'assistSkill',
+            attribute: 'ether',
+            damageType1: 'quickAssist',
+          },
+        },
+        skill: 'assist',
+      },
+      {
+        dims: {
+          standardDmg: {
             et: 'own',
             qt: 'formula',
             q: 'standardDmg',
             attribute: 'ether',
-            damageType1: 'elemental',
+            damageType1: 'basic',
           },
         },
       },
@@ -1800,6 +1829,17 @@ export const formulaCatalog = expandCatalog({
       },
       [0, 101, 'basic'],
       [0, 102, 'assist'],
+      {
+        dims: {
+          standardDmg: {
+            et: 'own',
+            qt: 'formula',
+            q: 'standardDmg',
+            attribute: 'ether',
+            damageType1: 'elemental',
+          },
+        },
+      },
     ],
   },
   sheets: targetIndex.sheets,

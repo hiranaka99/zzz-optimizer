@@ -128,6 +128,7 @@ const stats: Record<Stat, Desc> = {
   direct_dmg_: agg,
   direct_resIgn_: agg,
   direct_defIgn_: agg,
+  direct_stun_: agg,
   gashBuildup_: agg,
   anomEffect_: agg,
 } as const
@@ -188,8 +189,8 @@ export const ownTag = {
     res_mult_: fixed,
     direct_res_mult_: fixed,
     dmg_taken_mult_: fixed,
-    // Personal additions stack with the shared enemy multiplier.
-    stunned_mult_: agg,
+    stunned_mult_: fixed,
+    direct_stunned_mult_: fixed,
     mv_mult_: agg,
     sheer_mult_: fixed,
     sharp_mult_: fixed,

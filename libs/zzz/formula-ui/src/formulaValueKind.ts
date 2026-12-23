@@ -36,9 +36,10 @@ const formulaValueKindOverrides: Partial<Record<string, FormulaValueKind>> = {
   // A hit's DMG Multiplier reads as a percentage, like the game's skill table
   hit_dmg_mult_: 'percent',
   hit_remaining_time: 'seconds',
-  // Enemy Stun / Unstun DMG Multipliers
+  // Enemy Stun / Unstun DMG Multipliers, and what direct hits add to them
   stun_: 'multiplier',
   unstun_: 'multiplier',
+  direct_stun_: 'multiplier',
 }
 
 export function formulaValueKind(tag: Tag | undefined): FormulaValueKind {

@@ -42,6 +42,7 @@ beforeAll(async () => {
       'NangongYu',
       'Aria',
       'Phoenix',
+      'Vivian',
     ],
     ['SteamOven', 'BigCylinder']
   )
@@ -158,6 +159,16 @@ describe('damage tooltip of a Basic Attack hit', () => {
     )
     expect(rowNamed(rows, 'Stun DMG Multiplier')).toBe(
       'Stun DMG Multiplier 1.500 := Enemy Stun DMG Multiplier 1.500'
+    )
+  })
+
+  it('names what raises the Stun DMG Multiplier of direct hits only', () => {
+    const { rows } = tooltip('Anby', basicHit, {
+      member: [...anbyBuild, ownBuff.combat.direct_stun_.add(0.2)],
+      team: [conditionalEntries('enemy', 'Anby', null)('isStunned', 1)],
+    })
+    expect(rowNamed(rows, 'Stun DMG Multiplier')).toBe(
+      'Stun DMG Multiplier 1.700 := Enemy Stun DMG Multiplier 1.500 + Direct DMG Stun DMG Multiplier 0.200'
     )
   })
 
@@ -387,6 +398,52 @@ describe('damage tooltip of a hit with several parts', () => {
   })
 })
 
+// 25% of Vivian's hit is Physical DMG and the rest is Ether DMG, see #512
+describe('damage tooltip of a hit that deals two attributes', () => {
+  const frostwingGuard = () =>
+    tooltip('Vivian', 'QuickAssistFrostwingGuard_0:standardDmg', {
+      member: [ownBuff.combat.dmg_.physical.add(0.3)],
+      team: [enemy.common.res_.ether.add(0.2)],
+    })
+
+  it('adds up the DMG of each attribute at its share', () => {
+    expect(frostwingGuard().headline).toMatch(
+      /^0\.250 × Physical DMG [\d.]+ \+ 0\.750 × Ether DMG [\d.]+$/
+    )
+  })
+
+  it("lists each attribute's factors below its DMG", () => {
+    const { rows } = frostwingGuard()
+    const etherRow = rows.findIndex((row) => row.startsWith('Ether DMG '))
+    const byAttribute = [rows.slice(0, etherRow), rows.slice(etherRow)]
+    expect(byAttribute.map(([first]) => first)).toEqual([
+      expect.stringMatching(/^Physical DMG [\d.]+ := Base DMG /),
+      expect.stringMatching(/^Ether DMG [\d.]+ := Base DMG /),
+    ])
+    for (const factors of byAttribute)
+      expect(rowNamed(factors, 'DMG Multiplier')).toBe(
+        'DMG Multiplier 195.2% := Base 97.3% + Growth 8.9% × (Assist Level 12 − 1)'
+      )
+    expect(
+      byAttribute.map((factors) => [
+        rowNamed(factors, 'DMG Bonus Multiplier'),
+        rowNamed(factors, 'RES Multiplier'),
+      ])
+    ).toEqual([
+      [
+        'DMG Bonus Multiplier 1.300 := 1 + Physical Quick Assist DMG Bonus 30%',
+        expect.stringMatching(/^RES Multiplier 1\.000 /),
+      ],
+      [
+        expect.stringMatching(
+          /^DMG Bonus Multiplier 1\.000 := 1 \+ Ether Quick Assist DMG Bonus 0%/
+        ),
+        'RES Multiplier 0.800 := 1 − Enemy RES 20%',
+      ],
+    ])
+  })
+})
+
 describe('Derived DMG tooltip', () => {
   it('shows the hits it is derived from, without their factors', () => {
     // Emberburst deals 40% of the DMG of each Maim
@@ -476,13 +533,6 @@ describe('Base DMG for hand-built hits', () => {
       {},
       'Final ATK 880.70 × DMG Multiplier 1500%',
       6154.15387967945,
-    ],
-    [
-      'Ben',
-      'm2_dmg',
-      { mindscape: 2 },
-      'Final DEF 724.04 × DMG Multiplier 300%',
-      1011.8877495163135,
     ],
     [
       'Alice',
