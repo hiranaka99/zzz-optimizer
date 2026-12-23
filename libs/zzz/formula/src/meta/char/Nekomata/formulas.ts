@@ -87,4 +87,16 @@ export const formulas = {
       name: 'dazeInst',
     },
   },
+  super_mean_pawprint_dmg: {
+    sheet: 'Nekomata',
+    name: 'super_mean_pawprint_dmg',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'standardDmg',
+      sheet: 'Nekomata',
+      attribute: 'physical',
+      name: 'super_mean_pawprint_dmg',
+    },
+  },
 } as const

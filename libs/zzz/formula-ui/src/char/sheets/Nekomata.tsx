@@ -8,6 +8,7 @@ const key: CharacterKey = 'Nekomata'
 const [, ch] = trans('char', key)
 const cond = Nekomata.conditionals
 const buff = Nekomata.buffs
+const formula = Nekomata.formulas
 
 const sheet = createBaseSheet(key, dm, {
   core: [
@@ -18,6 +19,16 @@ const sheet = createBaseSheet(key, dm, {
         metadata: cond.dodgeCounter_quickAssist_hit,
         fields: [fieldForBuff(buff.core_common_dmg_)],
       },
+    },
+    {
+      type: 'fields',
+      fields: [
+        {
+          title: ch('super_mean_pawprint_dmg'),
+          fieldRef: formula.super_mean_pawprint_dmg.tag,
+          showZero: false,
+        },
+      ],
     },
   ],
   ability: [

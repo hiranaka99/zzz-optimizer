@@ -1,5 +1,6 @@
 {
   "coreCond": "When Nekomata's Dodge Counter or Quick Assist hits an enemy",
+  "super_mean_pawprint_dmg": "Super Mean Pawprint DMG (once every 1s during Pawpad Ambush)",
   "abilityCond": "After any squad member inflicts Assault or, from Potential Lv. 1, Nekomata uses Dodge: Disappearing Tail",
   "potentialCond": "In the Pawpad Ambush state",
   "m1Cond": "When Nekomata hits an enemy from behind",

@@ -5,11 +5,13 @@ import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Nekomata'
 import {
   allBoolConditionals,
   allNumConditionals,
+  customDmg,
   own,
   ownBuff,
   percent,
   register,
   registerBuff,
+  statScaledBaseDmg,
   team,
 } from '../../util'
 import {
@@ -78,6 +80,17 @@ const sheet = register(
       'atk',
       ...enhancedAttackGate()
     )
+  ),
+  // Super Mean Pawprint, at most once per second in Pawpad Ambush. 30% of
+  // in-combat ATK (`Atk_Battle`):
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1021.json#L1627
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Tsubaki_UniqueSkill_Awaken.json#L644-L692
+  // The data gives no skill type, Daze or Anomaly Buildup for it (#466).
+  ...customDmg(
+    'super_mean_pawprint_dmg',
+    { attribute: 'physical' },
+    statScaledBaseDmg(own.final.atk, dm.core.pawprint_dmg),
+    ...enhancedAttackGate()
   ),
 
   // Buffs
