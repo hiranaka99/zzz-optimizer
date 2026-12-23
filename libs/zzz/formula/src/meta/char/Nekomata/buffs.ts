@@ -23,6 +23,18 @@ export const buffs = {
       name: 'ability_exSpecial_dmg_',
     },
   },
+  ability_dodgeCounter_dmg_: {
+    sheet: 'Nekomata',
+    name: 'ability_dodgeCounter_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'dmg_',
+      sheet: 'Nekomata',
+      damageType1: 'dodgeCounter',
+      name: 'ability_dodgeCounter_dmg_',
+    },
+  },
   m1_physical_resIgn_: {
     sheet: 'Nekomata',
     name: 'm1_physical_resIgn_',

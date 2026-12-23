@@ -26,7 +26,10 @@ const sheet = createBaseSheet(key, dm, {
       conditional: {
         label: ch('abilityCond'),
         metadata: cond.assaults_inflicted,
-        fields: [fieldForBuff(buff.ability_exSpecial_dmg_)],
+        fields: [
+          fieldForBuff(buff.ability_exSpecial_dmg_),
+          fieldForBuff(buff.ability_dodgeCounter_dmg_),
+        ],
       },
     },
   ],

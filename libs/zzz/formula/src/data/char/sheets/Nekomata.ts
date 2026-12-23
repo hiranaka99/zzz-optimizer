@@ -1,3 +1,4 @@
+import type { NumNode } from '@genshin-optimizer/pando/engine'
 import { cmpGE, prod, subscript, sum } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Nekomata'
@@ -33,6 +34,26 @@ const { assaults_inflicted } = allNumConditionals(
 const { exSpecials_used } = allNumConditionals(key, true, 0, dm.m4.stacks)
 const { chain_ult_used } = allNumConditionals(key, true, 0, dm.m6.stacks)
 
+const enhancedKit = (value: NumNode) => cmpGE(char.potential, 1, value)
+
+// Support squad members only count from Potential Lv. 1:
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1021.json#L1551
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1021.json#L1628
+const ability_check = (a: number | NumNode) =>
+  cmpGE(
+    sum(
+      enhancedKit(team.common.count.withSpecialty('support')),
+      team.common.count.physical,
+      team.common.count.withFaction('CunningHares')
+    ),
+    3,
+    a
+  )
+
+const ability_dmg_ = ability_check(
+  prod(assaults_inflicted, percent(dm.ability.exSpecial_dmg_))
+)
+
 const sheet = register(
   key,
   // Handles base stats, core stats and Mindscapes 3 + 5
@@ -66,17 +87,18 @@ const sheet = register(
   ),
   registerBuff(
     'ability_exSpecial_dmg_',
+    ownBuff.combat.dmg_.addWithDmgType('exSpecial', ability_dmg_)
+  ),
+  // The base ability only buffs `ExSp` hits, the enhanced one `Counter` or
+  // `ExSp`, with the same +35% and 2 stacks:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/TsubakiAbility/Tsubaki_MathSkill.json#L125-L140
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Tsubaki_MathSkill_Awaken.json#L84-L110
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/AbilityConfigTemplateTb.json#L1562-L1566
+  registerBuff(
+    'ability_dodgeCounter_dmg_',
     ownBuff.combat.dmg_.addWithDmgType(
-      'exSpecial',
-      cmpGE(
-        sum(
-          team.common.count.withSpecialty('support'),
-          team.common.count.physical,
-          team.common.count.withFaction('CunningHares')
-        ),
-        3,
-        prod(assaults_inflicted, percent(dm.ability.exSpecial_dmg_))
-      )
+      'dodgeCounter',
+      enhancedKit(ability_dmg_)
     )
   ),
   // The game ignores Physical RES in `OnHitOther`, which only covers direct
