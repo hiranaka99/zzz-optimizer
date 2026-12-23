@@ -57,7 +57,7 @@ const enhancedKit = (value: NumNode) => cmpGE(char.potential, 1, value)
 // Mindscape 1 also sets it on every hit against a Stunned enemy, at any
 // Potential level:
 // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1021.json#L1647
-// https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/JsonBytes/NewAbility/AvatarAbility/TsubakiAbility/Tsubaki_Talent_01.json#L24-L38
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/JsonBytes/NewAbility/AvatarAbility/TsubakiAbility/Tsubaki_Talent_01.json#L23-L37
 const hitsFromBehind = max(
   from_behind.ifOn(1),
   isStunned.ifOn(1),

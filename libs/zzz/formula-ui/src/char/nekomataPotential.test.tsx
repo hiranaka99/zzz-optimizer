@@ -22,12 +22,22 @@ afterEach(() => {
   vi.unstubAllEnvs()
 })
 
-/** Nekomata's sheet, with or without the Pawpad Ambush state */
-const nekomataSheet = (potential: number, pawpad_ambush = 1, mindscape = 0) =>
+/** Nekomata's sheet, with or without Pawpad Ambush and a Stunned enemy */
+const nekomataSheet = (
+  potential: number,
+  pawpad_ambush = 1,
+  mindscape = 0,
+  stunned = 0
+) =>
   render(
     <VelinaSheet
       main={key}
-      calc={calc(key, { potential, mindscape, conds: { pawpad_ambush } })}
+      calc={calc(key, {
+        potential,
+        mindscape,
+        conds: { pawpad_ambush },
+        team: [conditionalEntries('enemy', key, null)('isStunned', stunned)],
+      })}
     >
       <CharMechanicsGroupedDisplay charKey={key} />
     </VelinaSheet>
@@ -102,17 +112,7 @@ it.each([
 ])(
   'shows $shown% RES ignore at Mindscape 1 with the enemy’s Stunned setting at $stunned',
   ({ stunned, shown }) => {
-    const view = render(
-      <VelinaSheet
-        main={key}
-        calc={calc(key, {
-          mindscape: 1,
-          team: [conditionalEntries('enemy', key, null)('isStunned', stunned)],
-        })}
-      >
-        <CharMechanicsGroupedDisplay charKey={key} />
-      </VelinaSheet>
-    )
+    const view = nekomataSheet(0, 0, 1, stunned)
     expect(
       rows(view, 'Physical Direct DMG RES Ignore').map(({ value }) => value)
     ).toEqual(shown)
