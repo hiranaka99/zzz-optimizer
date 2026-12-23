@@ -53,14 +53,13 @@ describe('Phoenix — heals', () => {
     for (const heal of heals)
       expect(doubled[`${heal}:heal`]).toBeCloseTo(2 * base[`${heal}:heal`], 6)
     expect(others(doubled)).toEqual(others(base))
-    expect(Object.keys(others(base))).toEqual(
-      expect.arrayContaining([
-        'core_dmg:standardDmg',
-        'anomalyDmgInst:anomalyDmg',
-        'basicAbloomDmg:anomalyDmg',
-        'ultAbloomDmg:anomalyDmg',
-        'm4AbloomDmg:anomalyDmg',
-      ])
-    )
+    for (const dmg of [
+      'core_dmg:standardDmg',
+      'anomalyDmgInst:anomalyDmg',
+      'basicAbloomDmg:anomalyDmg',
+      'ultAbloomDmg:anomalyDmg',
+      'm4AbloomDmg:anomalyDmg',
+    ])
+      expect(base[dmg], dmg).toBeGreaterThan(0)
   })
 })
