@@ -79,4 +79,15 @@ export const buffs = {
       name: 'm2_ult_defIgn_',
     },
   },
+  m6_lastHit_addlMult_: {
+    sheet: 'YeShunguang',
+    name: 'm6_lastHit_addlMult_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'addlMult_',
+      sheet: 'YeShunguang',
+      name: 'm6_lastHit_addlMult_',
+    },
+  },
 } as const

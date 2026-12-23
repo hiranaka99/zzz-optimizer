@@ -1,12 +1,11 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as YeShunguang from '@genshin-optimizer/zzz/formula/meta/char/YeShunguang'
 import dm from '@genshin-optimizer/zzz/stats/char/YeShunguang'
-import { st } from '../../util'
-import { createBaseSheet, fieldForBuff } from '../sheetUtil'
+import { buffFieldFor, createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'YeShunguang'
 const buff = YeShunguang.buffs
-const formula = YeShunguang.formulas
+const buffField = buffFieldFor(key, buff)
 
 const sheet = createBaseSheet(key, dm, {
   core: [
@@ -46,7 +45,7 @@ const sheet = createBaseSheet(key, dm, {
   m6: [
     {
       type: 'fields',
-      fields: [{ title: st('dmg'), fieldRef: formula.m6_dmg.tag }],
+      fields: [buffField('m6_lastHit_addlMult_')],
     },
   ],
 })
