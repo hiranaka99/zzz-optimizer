@@ -1317,6 +1317,7 @@ export const targetIndex = expandTargetIndex({
       HSonicBeatdown_0: [15],
       IStageFright_0: [16, 16, 16],
       JJumpTraining_0: [17],
+      Rultimate_heal: 73,
     },
     Trigger: {
       L: 34,

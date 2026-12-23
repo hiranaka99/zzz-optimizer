@@ -230,7 +230,7 @@ export function partShare(
  */
 export function skillHitBases(
   skillParam: SkillParam,
-  stat: Stat,
+  stat: Stat | Read,
   abilityScalingType: AbilityScalingType
 ) {
   const { potential0 } = skillParam
@@ -252,7 +252,7 @@ export function skillHitBases(
     abilityScalingType
   )
   const dmgBase = prod(
-    own.final[stat],
+    typeof stat === 'string' ? own.final[stat] : stat,
     sum(dmgMulti, own.final.addlMult_),
     cmpEq(own.dmg.mv_mult_, 0, percent(1), own.dmg.mv_mult_)
   )
@@ -271,7 +271,7 @@ export function skillHitBases(
  * @param skillParam SkillParams object corresponding to the specific ability
  * @param name Name to register under
  * @param dmgTag Tag object containing damageType1, damageType2 and attribute. If not specified, attribute will be physical.
- * @param stat Stat that the damage scales on
+ * @param stat Final stat that the damage scales on, or a specific read such as `own.initial.atk`
  * @param abilityScalingType Ability level that the scaling depends on.
  * @param arg `{ team: true }` to use `teamBuff` instead of `ownBuff`. `{ cond: <node> }` to hide these instances behind a conditional check.
  * @param extra Buffs that should only apply to this damage instance
@@ -281,7 +281,7 @@ export function dmgDazeAndAnom(
   skillParam: SkillParam,
   name: string,
   dmgTag: DmgTag,
-  stat: Stat,
+  stat: Stat | Read,
   abilityScalingType: AbilityScalingType,
   arg: FormulaArg = {},
   ...extra: TagMapNodeEntries
@@ -318,7 +318,7 @@ export function dmgDazeAndAnom(
  * @param name Which ability from the skill to override
  * @param hitNumber Which hit from the ability to override
  * @param dmgTag Tag object containing damageType1, damageType2 and attribute. If not specified, attribute will be physical.
- * @param stat Stat that the damage scales on
+ * @param stat Final stat that the damage scales on, or a specific read such as `own.initial.atk`
  * @param arg `{ team: true }` to use `teamBuff` instead of `ownBuff`. `{ cond: <node> }` to hide these instances behind a conditional check.
  * @param extra Buffs that should only apply to this damage instance
  * @returns Keyed object for use in registerAllDmgDazeAndAnom
@@ -333,7 +333,7 @@ export function dmgDazeAndAnomOverride<
   name: AbilityName,
   hitNumber: number,
   dmgTag: DmgTag,
-  stat: Stat,
+  stat: Stat | Read,
   arg: FormulaArg = {},
   ...extra: TagMapNodeEntries
 ) {
