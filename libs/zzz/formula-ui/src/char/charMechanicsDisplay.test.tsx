@@ -804,7 +804,11 @@ it('keeps Anby’s M1 usable at M5 and M6 and unlocks Charge only at M6', () => 
   show('Anby', 6)
   expectChargingField()
   toggle(anby.m6Cond)
-  expectField('EX Special DMG Bonus', '45%')
+  // 3.4 HakushinData c89ce79, character/1011.json:1475
+  // Mindscape 2 adds 30% against Stunned enemies only
+  expectField('Basic DMG Bonus', '0%', '45%')
+  expectField('Dash DMG Bonus', '45%')
+  expect(screen.queryByText('EX Special DMG Bonus')).toBeNull()
   toggle(anby.m1Cond)
   expectField('Energy Regen', '0%')
 }, 20_000)
