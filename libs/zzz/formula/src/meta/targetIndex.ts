@@ -1477,6 +1477,10 @@ export const targetIndex = expandTargetIndex({
       HFrostshockReinforcement_0: [257],
       IFlashquakeRejection_0: [258, 258, 258],
       JGlacialOnslaught_0: [259],
+      RcrushingStrike_heal: 73,
+      RfrostCoil_heal: 73,
+      RglacialCrush_heal: 73,
+      Rm1_glacialCrush_heal: 73,
       Rm6_heal: 73,
     },
     Yixuan: {

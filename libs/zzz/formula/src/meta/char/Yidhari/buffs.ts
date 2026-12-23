@@ -11,6 +11,17 @@ export const buffs = {
       name: 'etherVeil_hp_',
     },
   },
+  crushingStrike_common_dmg_: {
+    sheet: 'Yidhari',
+    name: 'crushingStrike_common_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'common_dmg_',
+      sheet: 'Yidhari',
+      name: 'crushingStrike_common_dmg_',
+    },
+  },
   core_common_dmg_: {
     sheet: 'Yidhari',
     name: 'core_common_dmg_',
