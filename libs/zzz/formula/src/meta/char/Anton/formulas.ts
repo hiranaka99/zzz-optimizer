@@ -87,6 +87,19 @@ export const formulas = {
       name: 'dazeInst',
     },
   },
+  ability_shock_dmg: {
+    sheet: 'Anton',
+    name: 'ability_shock_dmg',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'derivedDmg',
+      sheet: 'Anton',
+      attribute: 'electric',
+      damageType1: 'anomaly',
+      name: 'ability_shock_dmg',
+    },
+  },
   m2_shield: {
     sheet: 'Anton',
     name: 'm2_shield',

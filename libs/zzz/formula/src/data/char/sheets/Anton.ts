@@ -1,6 +1,17 @@
-import { cmpGE, prod, subscript, sum } from '@genshin-optimizer/pando/engine'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import {
+  cmpEq,
+  cmpGE,
+  prod,
+  type StrNode,
+  subscript,
+  sum,
+} from '@genshin-optimizer/pando/engine'
+import {
+  allCharacterKeys,
+  type CharacterKey,
+} from '@genshin-optimizer/zzz/consts'
 import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Anton'
+import { anomalySources } from '../../common/anomaly'
 import {
   allBoolConditionals,
   allNumConditionals,
@@ -18,6 +29,7 @@ import {
   entriesForChar,
   getBaseTag,
   registerAllDmgDazeAndAnom,
+  squadAnomalyShareDmg,
 } from '../util'
 
 const key: CharacterKey = 'Anton'
@@ -27,6 +39,15 @@ const { char } = own
 
 const { burst_mode, chain_ult_used } = allBoolConditionals(key)
 const { piledriver_crits } = allNumConditionals(key, true, 0, dm.m6.stacks)
+
+// Whose Shock is on the enemy, as a game ID. Unset is Anton's own.
+const { shockSource } = allNumConditionals(key, true, 0)
+const shockAgent = anomalySources(allCharacterKeys)
+  .filter(({ attribute }) => attribute === 'electric')
+  .reduce<StrNode>(
+    (other, agent) => cmpEq(shockSource, agent.id, agent.key, other),
+    cmpEq(shockSource, 0, key, '')
+  )
 
 const core_piledriver_dmg_ = ownBuff.combat.common_dmg_.add(
   percent(subscript(char.core, dm.core.piledriver_dmg_))
@@ -225,6 +246,29 @@ const sheet = register(
     )
   ),
 
+  // A hit on top of the running Shock, whoever inflicted it, at 45% of "the
+  // original DMG" (HakushinData c89ce79, character/1111.json:1727). It leaves
+  // the original alone.
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/AntonAbility/Anton_MathSkill.json#L280-L302
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/AbilityConfigTemplateTb.json#L4507-L4511
+  // Inferred, not measured: the Agent who inflicted the Shock stays the
+  // attacker, so all stats and modifiers are theirs. The action lacks the
+  // `OverrideAttackerBySelf` that Alice's tick sets:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Alice_UniqueSkill.json#L295-L306
+  ...squadAnomalyShareDmg(
+    'ability_shock_dmg',
+    'electric',
+    cmpGE(
+      sum(
+        team.common.count.electric,
+        team.common.count.withFaction('BelebogHeavyIndustries')
+      ),
+      3,
+      burst_mode.ifOn(percent(dm.ability.dmg))
+    ),
+    shockAgent
+  ),
+
   ...customShield(
     'm2_shield',
     cmpGE(char.mindscape, 2, prod(own.final.hp, percent(dm.m2.shield)))
@@ -239,19 +283,6 @@ const sheet = register(
     false
   ),
   registerBuff('core_drill_dmg_', core_drill_dmg_, undefined, false, false),
-  registerBuff(
-    'ability_electric_anom_mv_mult_',
-    ownBuff.combat.anom_mv_mult_.electric.add(
-      cmpGE(
-        sum(
-          team.common.count.electric,
-          team.common.count.withFaction('BelebogHeavyIndustries')
-        ),
-        3,
-        burst_mode.ifOn(percent(dm.ability.dmg))
-      )
-    )
-  ),
   registerBuff(
     'm4_crit_',
     teamBuff.combat.crit_.add(

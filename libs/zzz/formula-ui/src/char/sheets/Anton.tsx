@@ -2,6 +2,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Anton from '@genshin-optimizer/zzz/formula/meta/char/Anton'
 import dm from '@genshin-optimizer/zzz/stats/char/Anton'
 import { st, trans } from '../../util'
+import { AntonShockSource } from '../AntonShockSource'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Anton'
@@ -32,8 +33,17 @@ const sheet = createBaseSheet(key, dm, {
       conditional: {
         label: ch('abilityCond'),
         metadata: cond.burst_mode,
-        fields: [fieldForBuff(buff.ability_electric_anom_mv_mult_)],
       },
+    },
+    {
+      type: 'fields',
+      fields: [
+        { title: ch('shockSource'), fieldValue: <AntonShockSource /> },
+        {
+          title: ch('ability_shock_dmg'),
+          fieldRef: formula.ability_shock_dmg.tag,
+        },
+      ],
     },
   ],
   m2: [
