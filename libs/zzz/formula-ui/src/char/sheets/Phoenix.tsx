@@ -37,6 +37,16 @@ const sheet = createBaseSheet(key, dm, {
     chain: {
       SoulSearchingBlaze: [
         {
+          type: 'fields',
+          fields: [
+            {
+              title: ch('soulSearchingBlaze_heal'),
+              fieldRef: formula.soulSearchingBlaze_heal.tag,
+            },
+          ],
+        },
+        { type: 'text', text: ch('soulSearchingBlaze_healNote') },
+        {
           type: 'conditional',
           conditional: {
             label: ch('ultAbloom'),
@@ -69,7 +79,10 @@ const sheet = createBaseSheet(key, dm, {
     },
     {
       type: 'fields',
-      fields: [{ title: st('dmg'), fieldRef: formula.core_dmg.tag }],
+      fields: [
+        { title: st('dmg'), fieldRef: formula.core_dmg.tag },
+        { title: ch('rebirth_heal'), fieldRef: formula.rebirth_heal.tag },
+      ],
     },
   ],
   ability: [

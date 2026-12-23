@@ -12,6 +12,7 @@ import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Phoenix'
 import {
   allBoolConditionals,
   customDmg,
+  customHeal,
   own,
   ownBuff,
   percent,
@@ -70,6 +71,20 @@ const sheet = register(
 
   // Formulas
   ...registerAllDmgDazeAndAnom(key, dm),
+
+  // The fixed part of the heal. The game also returns the HP that Ultimate:
+  // Perpetual Resurrection consumed (`AS_RecoverHP`), which has no fixed value.
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1641.json#L1072
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Pheony_ExQTE_HpManager.json#L192-L197
+  // That file's 0.2 for `AS_RecoverHP_Extra` is a default, which the 0.1 of
+  // `Pheony_ExQTE` replaces:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Pheony_ExQTE_HpManager.json#L64-L90
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Pheony_ExQTE.json#L330-L333
+  customHeal('soulSearchingBlaze_heal', prod(own.final.hp, percent(0.1))),
+  // The dump's 0.3 for `AS_ReviveHPRatio` is a placeholder. The game uses 50%:
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1641.json#L1701
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Pheony_AutoRebirth.json#L321-L326
+  customHeal('rebirth_heal', prod(own.final.hp, percent(dm.core.hpRecovery))),
 
   // Buffs
   abloomSource({
