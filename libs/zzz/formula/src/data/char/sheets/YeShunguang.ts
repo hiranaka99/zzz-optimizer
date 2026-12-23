@@ -1,19 +1,12 @@
 import { cmpGE, subscript } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/YeShunguang'
-import {
-  customDmg,
-  own,
-  ownBuff,
-  percent,
-  register,
-  registerBuff,
-  statScaledBaseDmg,
-} from '../../util'
+import { own, ownBuff, percent, register, registerBuff } from '../../util'
 import {
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
+  listHitBonus,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -39,6 +32,16 @@ const m2_exSpecial_defIgn_ = ownBuff.combat.defIgn_.addWithDmgType(
 const m2_ult_defIgn_ = ownBuff.combat.defIgn_.addWithDmgType(
   'ult',
   cmpGE(char.mindscape, 2, percent(dm.m2.defIgn_))
+)
+// The game adds this ATK (`Atk_Battle`) to the Base DMG of the last hit of
+// Return to Dust and of Cleaving Heavens (`Actor_AddedAttackDelta`), so it takes
+// each hit's damage type, Veil Vulnerability and DEF ignore. Zhenzhen is Ye
+// Shunguang's internal name:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Zhenzhen_Talent_04.json#L100-L141
+// The 1,500% is from HakushinData:
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1431.json#L2706
+const m6_lastHit_addlMult_ = ownBuff.combat.addlMult_.add(
+  cmpGE(char.mindscape, 6, percent(dm.m6.dmg))
 )
 
 const sheet = register(
@@ -194,7 +197,8 @@ const sheet = register(
       { ...baseTag, damageType1: 'exSpecial', skillType1: 'specialSkill' },
       'atk',
       undefined,
-      core_veilVulnerabilityCap_
+      core_veilVulnerabilityCap_,
+      m6_lastHit_addlMult_
     ),
 
     dmgDazeAndAnomOverride(
@@ -226,14 +230,9 @@ const sheet = register(
       'atk',
       undefined,
       core_veilVulnerabilityCap_,
-      ...m2_ult_defIgn_
+      ...m2_ult_defIgn_,
+      m6_lastHit_addlMult_
     )
-  ),
-
-  customDmg(
-    'm6_dmg',
-    { ...baseTag, damageType1: 'elemental' },
-    cmpGE(char.mindscape, 6, statScaledBaseDmg(own.final.atk, dm.m6.dmg))
   ),
 
   // Buffs
@@ -276,6 +275,7 @@ const sheet = register(
     undefined,
     false
   ),
-  registerBuff('m2_ult_defIgn_', m2_ult_defIgn_, undefined, undefined, false)
+  registerBuff('m2_ult_defIgn_', m2_ult_defIgn_, undefined, undefined, false),
+  listHitBonus('m6_lastHit_addlMult_', m6_lastHit_addlMult_, 6)
 )
 export default sheet

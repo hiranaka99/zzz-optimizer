@@ -1453,7 +1453,6 @@ export const targetIndex = expandTargetIndex({
       IWhenIReturn_0: [16, 16, 16],
       HEnlightenedMindTacticalSupport_0: [15],
       JEnlightenedMindUnification_0: [17],
-      Rm6_dmg: 18,
     },
     Yidhari: {
       RsheerDmgInst: 250,
