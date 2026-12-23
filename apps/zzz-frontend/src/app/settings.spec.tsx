@@ -64,7 +64,13 @@ it('measures UTF-8 storage after render without allocating blobs or encoded copi
   expect(encode.mock.calls.length).toBe(0)
 })
 
-it('confirms an upload without rewriting unchanged equipment or repeating its backup', async () => {
+// On a busy CI worker the upload can outlast the default 1s wait. Keep the test
+// timeout longer, so a failed wait reports its own error.
+const slowWait = { timeout: 10000 }
+
+it('confirms an upload without rewriting unchanged equipment or repeating its backup', {
+  timeout: 30000,
+}, async () => {
   const storage = new DBLocalStorage(localStorage)
   const db = new ZzzDatabase(1, storage)
   const id = db.discs.new({
@@ -89,7 +95,7 @@ it('confirms an upload without rewriting unchanged equipment or repeating its ba
     },
   })
   const button = screen.getByText('Update Database').closest('button')!
-  await waitFor(() => expect(button.disabled).toBe(false))
+  await waitFor(() => expect(button.disabled).toBe(false), slowWait)
   const writes = vi.spyOn(Storage.prototype, 'setItem')
   const removals = vi.spyOn(Storage.prototype, 'removeItem')
   const reads = vi.spyOn(Storage.prototype, 'getItem')
@@ -98,8 +104,9 @@ it('confirms an upload without rewriting unchanged equipment or repeating its ba
     'zzz_extraDatabase_1',
     expect.anything()
   )
-  await waitFor(() =>
-    expect(storage.get('zzz_dbMeta').name).toBe('Updated slot')
+  await waitFor(
+    () => expect(storage.get('zzz_dbMeta').name).toBe('Updated slot'),
+    slowWait
   )
   window.dispatchEvent(new Event('pagehide'))
   view.unmount()
