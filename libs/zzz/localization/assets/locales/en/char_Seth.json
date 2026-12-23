@@ -2,5 +2,8 @@
   "core_shield": "Shield of Firm Resolve",
   "coreCond": "Having a Shield of Firm Resolve",
   "abilityCond": "When Seth's Chain Attack: Final Judgment or Finishing Move during Basic Attack: Lightning Strike - Electrified hits an enemy",
-  "m1_shield_": "Shield Strength"
+  "m1_shield_": "Shield Strength",
+  "m6_finishingMove_addlMult_": "Finishing Move • Extra Electric DMG from ATK",
+  "m6_crit_": "Finishing Move CRIT Rate",
+  "m6_crit_dmg_": "Finishing Move CRIT DMG"
 }

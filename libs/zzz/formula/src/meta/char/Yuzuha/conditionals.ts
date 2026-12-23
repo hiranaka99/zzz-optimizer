@@ -5,6 +5,21 @@ export const conditionals = {
     name: 'exSpecial_ult_hit',
     type: 'bool',
   },
+  flavorMatch: {
+    sheet: 'Yuzuha',
+    name: 'flavorMatch',
+    type: 'list',
+    list: [
+      'physical',
+      'fire',
+      'ice',
+      'frost',
+      'electric',
+      'ether',
+      'wind',
+      'lumiflux',
+    ],
+  },
   powerful_shell_hits: {
     sheet: 'Yuzuha',
     name: 'powerful_shell_hits',

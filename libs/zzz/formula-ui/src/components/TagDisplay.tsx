@@ -2,7 +2,7 @@ import { SqBadge } from '@genshin-optimizer/common/ui'
 import type { Tag } from '@genshin-optimizer/zzz/formula'
 import { AttributeName } from '@genshin-optimizer/zzz/ui/character'
 import { damageTypeKeysMap, getDmgType } from '../char/util'
-import { isLuminize } from '../hooks/useFluxAttribute'
+import { isLuminize } from '../hooks/useDynamicAttribute'
 import { TagTitle } from './TagTitle'
 
 export function TagDisplay({

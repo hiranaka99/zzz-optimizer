@@ -47,6 +47,17 @@ export const buffs = {
       name: 'm4_defensiveAssist_dazeInc_',
     },
   },
+  m6_finishingMove_addlMult_: {
+    sheet: 'Seth',
+    name: 'm6_finishingMove_addlMult_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'addlMult_',
+      sheet: 'Seth',
+      name: 'm6_finishingMove_addlMult_',
+    },
+  },
   m6_crit_: {
     sheet: 'Seth',
     name: 'm6_crit_',
