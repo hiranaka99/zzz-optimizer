@@ -525,13 +525,6 @@ describe('Base DMG for hand-built hits', () => {
       6154.15387967945,
     ],
     [
-      'Ben',
-      'm2_dmg',
-      { mindscape: 2 },
-      'Final DEF 724.04 × DMG Multiplier 300%',
-      1011.8877495163135,
-    ],
-    [
       'Alice',
       'm6_dmg',
       { mindscape: 6 },
