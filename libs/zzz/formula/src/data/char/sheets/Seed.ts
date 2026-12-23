@@ -75,8 +75,10 @@ const m1_basic_crit_dmg_ = ownBuff.combat.crit_dmg_.addWithDmgType(
   cmpGE(char.mindscape, 1, percent(dm.m1.basic_crit_dmg_))
 )
 
-// "For every 5 Energy consumed", counted from the start of the EX Special Attack
-// (10, then 5 per barrage tick) up to 120, and only for Slaughter's hits:
+// 5% for every 5 Energy consumed, up to 120:
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1461.json#L1652
+// The game counts from the start of the EX Special Attack (10, then 5 per
+// barrage tick), and raises only Slaughter's hits:
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Seed_Talent_02.json#L98-L117
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Seed_Talent_02.json#L140-L176
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Seed_Talent_02.json#L215-L238
@@ -165,8 +167,9 @@ const sheet = register(
     )
   ),
 
-  // Each Slaughter fires 3 laser beams of 165% ATK. Their skill row, 1461021,
-  // holds the total, 495%.
+  // Slaughter fires 3 laser beams of 165% ATK each, at most once every 3s. This
+  // is the DMG of all 3, which matches the 495% of skill row 1461021.
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1461.json#L1676
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Seed_Talent_04.json#L68-L100
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/AvatarSkillTemplateTb.json#L33923-L33927
   // Unconfirmed (#466): the beams' attribute and whether the Additional Ability
