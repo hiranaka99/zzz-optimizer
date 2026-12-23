@@ -41,6 +41,17 @@ const sheet = createBaseSheet(key, dm, {
       },
     },
   ],
+  potential: [
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('potentialCond'),
+        metadata: cond.pawpad_ambush,
+        fields: [fieldForBuff(buff.potential_crit_dmg_)],
+      },
+    },
+  ],
+  hidePotentialUntilAwakened: true,
   m1: [
     {
       type: 'conditional',

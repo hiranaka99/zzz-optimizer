@@ -23,6 +23,17 @@ export const buffs = {
       name: 'ability_exSpecial_dmg_',
     },
   },
+  potential_crit_dmg_: {
+    sheet: 'Nekomata',
+    name: 'potential_crit_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'crit_dmg_',
+      sheet: 'Nekomata',
+      name: 'potential_crit_dmg_',
+    },
+  },
   m1_physical_resIgn_: {
     sheet: 'Nekomata',
     name: 'm1_physical_resIgn_',
