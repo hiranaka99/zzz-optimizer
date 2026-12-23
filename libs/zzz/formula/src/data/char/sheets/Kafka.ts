@@ -90,7 +90,8 @@ const textValues = {
   },
 } as const
 
-const { no_electric_anomaly, hunters_overture } = allBoolConditionals(key)
+const { no_electric_anomaly, hunters_overture, m6_after_ult } =
+  allBoolConditionals(key)
 
 const aria_anomBuildup_ = ownBuff.combat.anomBuildup_.add(
   no_electric_anomaly.ifOn(percent(textValues.aria_anomBuildup_))
@@ -107,9 +108,21 @@ const m1_lightningSurge_resIgn_ = ownBuff.combat.resIgn_.add(
 const m6_recitative_defIgn_ = ownBuff.combat.defIgn_.add(
   cmpGE(char.mindscape, 6, percent(dm.m6.recitative_defIgn_))
 )
-/** M6: EX Special Attack: Nocturne Hunt - Recitative's hits build up more Anomaly */
+/**
+ * M6: EX Special Attack: Nocturne Hunt - Recitative's hits build up more Anomaly
+ * while any of the 6 half-cost uses that her Ultimate grants remain. Each use
+ * of Nocturne Hunt spends one, Aria's too, but the game data lists Recitative's
+ * (Katana) hits only. The DEF ignore above doesn't need the Ultimate.
+ * https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1651.json#L1823
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Kafka_Talent_04.json#L126-L177
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Kafka_Talent_04.json#L277-L373
+ */
 const m6_recitative_anomBuildup_ = ownBuff.combat.anomBuildup_.add(
-  cmpGE(char.mindscape, 6, percent(dm.m6.recitative_anomBuildup_))
+  cmpGE(
+    char.mindscape,
+    6,
+    m6_after_ult.ifOn(percent(dm.m6.recitative_anomBuildup_))
+  )
 )
 
 /** A round and the Final Round of an EX Special Attack: Nocturne Hunt variant, with `extra` buffs on them only */
@@ -145,6 +158,22 @@ function exSpecialHits(
  * https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Kafka_Chain_Lightning_ForEnemy_Normal_04.json#L295-L300
  * Polarity Disorder uses the Attribute Anomaly the target has: in-game tooltip
  * 3000008, `libs/zzz/dm-localization/assets/locales/en/tooltips_gen.json`
+ *
+ * Her Polarity Disorders use the original Disorder of whoever built the Anomaly:
+ * "The Disorder effect is calculated based on the original Anomaly"
+ * (tooltips_gen.json 3000003). This is inferred from Yanagi's Polarity Disorder,
+ * which followed Velina's ATK in 3.4 captures. Both of Kafka's set the same
+ * attack properties as hers (`Actor_DisorderByAttackProperty`,
+ * `Actor_DisorderDamageRatio`), and add the share of Kafka's own Anomaly
+ * Proficiency (`property(ElementMystery_Battle)`). Not confirmed on a capture of
+ * her own (#466).
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Kafka_ExSpecial_Disorder.json#L253-L425
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/YanagiAbility/Yanagi_Exsp.json#L124-L165
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/YanagiAbility/Yanagi_Exsp.json#L392-L424
+ * https://github.com/hiranaka99/zzz-optimizer/issues/276#issuecomment-7871838914
+ *
+ * Her Lightning Surges still use Kafka's stats, whoever built the Anomaly. Whose
+ * they use in game is unverified.
  */
 function disorderHit(
   name: string,
@@ -153,6 +182,7 @@ function disorderHit(
     anomProf_,
     mindscape = 0,
     lightningSurge = false,
+    polarityDisorder = false,
     extra = [],
   }: {
     /** Share of her Anomaly Proficiency added as flat DMG */
@@ -161,6 +191,8 @@ function disorderHit(
     mindscape?: number
     /** A Lightning Surge, so M1's RES ignore applies to it */
     lightningSurge?: boolean
+    /** A Polarity Disorder, so the Disorder is that of whoever built the Anomaly */
+    polarityDisorder?: boolean
     /** Other buffs that only apply to this hit */
     extra?: TagMapNodeEntries
   } = {}
@@ -170,7 +202,12 @@ function disorderHit(
   return enemyDisorderDmg(
     name,
     gate(percent(disorder_)),
-    mindscape ? { cond: cmpGE(char.mindscape, mindscape, 'infer', '') } : {},
+    {
+      ...(mindscape
+        ? { cond: cmpGE(char.mindscape, mindscape, 'infer', '') }
+        : {}),
+      fromBuilder: polarityDisorder,
+    },
     ...(anomProf_
       ? [
           ownBuff.combat.anom_flat_dmg.add(
@@ -235,6 +272,7 @@ const sheet = register(
         char.basic,
         textValues.polarityDisorder.anomProf_
       ),
+      polarityDisorder: true,
     }
   ),
   ...disorderHit(
@@ -245,6 +283,7 @@ const sheet = register(
         char.chain,
         textValues.polarityDisorder.anomProf_
       ),
+      polarityDisorder: true,
     }
   ),
   ...disorderHit('m4_lightningSurge_dmg', dm.m4.lightningSurge_disorder_, {

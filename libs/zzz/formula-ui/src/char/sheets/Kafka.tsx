@@ -13,7 +13,12 @@ const formula = Kafka.formulas
 
 /** A Lightning Surge or Polarity Disorder formula, titled from char_Kafka */
 const disorderHitDocuments = (name: keyof typeof formula) =>
-  enemyDisorderDocuments(ch(name), formula[name].tag)
+  enemyDisorderDocuments(
+    ch(name),
+    formula[name].tag,
+    // Only her Polarity Disorders use the stats of whoever built the Anomaly
+    name.endsWith('_polarityDisorder_dmg') ? key : undefined
+  )
 
 const sheet = createBaseSheet(key, dm, {
   perSkillAbility: {
@@ -86,10 +91,15 @@ const sheet = createBaseSheet(key, dm, {
   m6: [
     {
       type: 'fields',
-      fields: [
-        fieldForBuff(buff.m6_recitative_defIgn_),
-        fieldForBuff(buff.m6_recitative_anomBuildup_),
-      ],
+      fields: [fieldForBuff(buff.m6_recitative_defIgn_)],
+    },
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('m6_after_ult', { uses: dm.m6.discountedUses }),
+        metadata: cond.m6_after_ult,
+        fields: [fieldForBuff(buff.m6_recitative_anomBuildup_)],
+      },
     },
   ],
 })
