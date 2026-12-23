@@ -74,12 +74,14 @@ const m4_crit_dmg_ = cmpGE(
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/LucyAbility/Lucy_Encourage.json#L130-L210
 //
 // Two combat logs of the 3.3.4 beta confirm it on all 589 of their hits, 144 of
-// them the Mindscape 6 explosion (skill 1151027). Each has a DMG Bonus
-// Multiplier of 1, no PEN and no PEN Ratio, where her own hits have up to 1.63
-// and 18 PEN. In the first log Norma's +30% CRIT DMG raises Lucy to 157.2% and
-// leaves the boars at 127.2%: her initial 117.2% and Mindscape 4. Norma's Stun
-// DMG Multiplier debuff on the enemy does reach them. No RES or DEF ignore was
-// active on Lucy, so leaving those out rests on the inherited stats alone.
+// them the Mindscape 6 explosion (skill 1151027). None has DMG Bonus, PEN or PEN
+// Ratio, though her own hits do. In the first log Lucy's 117.2% CRIT DMG gains
+// 10% from Mindscape 4 and 30% from Norma. The boars only gain the 10%.
+//
+// Unverified, as neither log has a case of it:
+// - RES and DEF ignore. Leaving them out rests on the inherited stats alone.
+// - ATK that only Lucy gains in combat. The logged boars have the squad's ATK
+//   buffs, so they read her final ATK, which includes hers.
 // https://assets.analytics.moe/runs/run_1793285730303_yqd51zn/combat-log.json
 // https://assets.analytics.moe/runs/run_1791770115104_r4uc9j0/combat-log.json
 const abilityCheck = (value: NumNode, otherwise?: NumNode) =>

@@ -11,7 +11,7 @@ Most effects that ignore the enemy's RES or DEF only work on direct hits. Attrib
 
 Direct hits are Standard, Sheer and Sharp DMG. They add both kinds of ignore together. Sheer DMG has no DEF Multiplier, so DEF ignore does nothing there.
 
-Lucy's guard boars are the exception. They have stats of their own, so their hits (`summonDmg`) take none of these stats, nor `direct_stun_`. They only take the enemy's `resRed_`, `defRed_` and Stun DMG Multiplier.
+Hits by a Summon that go through `summonDmg`, such as those of Lucy's guard boars, are the exception. A Summon has stats of its own, so none of the ignore stats reach it, and neither does `direct_stun_`. What lowers the enemy's own RES or DEF (`resRed_`, `defRed_`) still counts.
 
 ## Find out which one it is
 

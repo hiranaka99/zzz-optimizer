@@ -339,8 +339,9 @@ for (const values of [...Object.values(ownTag), ...Object.values(enemyTag)])
   for (const q of Object.keys(values)) reader.register('q', q)
 
 /**
- * Inline names for a hit's DMG Multiplier and related factors. These queries
- * are never added to or read, so they are registered without a reader.
+ * Inline names for the parts of a hit's formula that the damage tooltip labels,
+ * mostly of its DMG Multiplier. These queries are never added to or read, so
+ * they are registered without a reader.
  */
 export const hitDmgMultQs = {
   mult: 'hit_dmg_mult_',

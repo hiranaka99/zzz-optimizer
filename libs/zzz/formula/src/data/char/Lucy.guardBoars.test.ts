@@ -89,39 +89,87 @@ describe("Lucy's Mindscape 6 explosion", () => {
 })
 
 describe("Lucy's guard boars", () => {
-  /** Bonuses that Lucy has and a boar doesn't inherit */
-  const notInherited: Record<string, TagMapNodeEntries> = {
-    'Physical DMG': [ownBuff.initial.dmg_.physical.add(0.3)],
-    'Fire DMG': [ownBuff.initial.dmg_.fire.add(0.3)],
-    'Basic Attack DMG': ownBuff.combat.dmg_.addWithDmgType('basic', 0.3),
-    'Fire Basic Attack DMG': ownBuff.combat.dmg_.fire.addWithDmgType(
-      'basic',
-      0.3
-    ),
-    'Basic Attack skill DMG': ownBuff.combat.dmg_.addWithSkillType(
-      'basicSkill',
-      0.3
-    ),
-    'DMG Bonus': [ownBuff.combat.common_dmg_.add(0.2)],
-    'Buff Bonus': [ownBuff.combat.buff_.add(0.2)],
-    'PEN Ratio': [ownBuff.initial.pen_.add(0.24)],
-    PEN: [ownBuff.initial.pen.add(18)],
-    'DEF ignore': [ownBuff.combat.defIgn_.add(0.2)],
-    'direct DEF ignore': [ownBuff.combat.direct_defIgn_.add(0.2)],
-    'RES ignore': [ownBuff.combat.resIgn_.add(0.2)],
-    'direct RES ignore': [ownBuff.combat.direct_resIgn_.add(0.2)],
-    'flat DMG': [ownBuff.combat.flat_dmg.add(1000)],
-    'additional DMG Multiplier': [ownBuff.combat.addlMult_.add(1)],
+  /** DEF Multiplier against 953 DEF, of which `counted` is left, minus `pen` */
+  const def = (counted: number, pen = 0) => 794 / (794 + 953 * counted - pen)
+  const penRatio = def(1 - 0.24) / def(1)
+  const defIgn = def(1 - 0.2) / def(1)
+  const resIgn = [1.2, 1.1 / 0.9] // 0% Physical and 10% Fire RES
+
+  /**
+   * Bonuses that Lucy has and a boar doesn't inherit, and how much they multiply
+   * her own hits: Lady's Bat (Physical), Lady's Bat (Fire) and Home Run! (Fire).
+   * Those without a number only have to raise all three.
+   */
+  const notInherited: Record<
+    string,
+    [stats: TagMapNodeEntries, ownGains?: [number, number, number]]
+  > = {
+    'Physical DMG': [[ownBuff.initial.dmg_.physical.add(0.3)], [1.3, 1, 1]],
+    'Fire DMG': [[ownBuff.initial.dmg_.fire.add(0.3)], [1, 1.3, 1.3]],
+    'Basic Attack DMG': [
+      ownBuff.combat.dmg_.addWithDmgType('basic', 0.3),
+      [1.3, 1.3, 1],
+    ],
+    'Fire Basic Attack DMG': [
+      ownBuff.combat.dmg_.fire.addWithDmgType('basic', 0.3),
+      [1, 1.3, 1],
+    ],
+    'Basic Attack skill DMG': [
+      ownBuff.combat.dmg_.addWithSkillType('basicSkill', 0.3),
+      [1.3, 1.3, 1],
+    ],
+    'DMG Bonus': [[ownBuff.combat.common_dmg_.add(0.2)], [1.2, 1.2, 1.2]],
+    'Buff Bonus': [[ownBuff.combat.buff_.add(0.2)], [1.2, 1.2, 1.2]],
+    'PEN Ratio': [
+      [ownBuff.initial.pen_.add(0.24)],
+      [penRatio, penRatio, penRatio],
+    ],
+    PEN: [
+      [ownBuff.initial.pen.add(18)],
+      [def(1, 18) / def(1), def(1, 18) / def(1), def(1, 18) / def(1)],
+    ],
+    'DEF ignore': [[ownBuff.combat.defIgn_.add(0.2)], [defIgn, defIgn, defIgn]],
+    'direct DEF ignore': [
+      [ownBuff.combat.direct_defIgn_.add(0.2)],
+      [defIgn, defIgn, defIgn],
+    ],
+    'RES ignore': [
+      [ownBuff.combat.resIgn_.add(0.2)],
+      [resIgn[0], resIgn[1], resIgn[1]],
+    ],
+    'direct RES ignore': [
+      [ownBuff.combat.direct_resIgn_.add(0.2)],
+      [resIgn[0], resIgn[1], resIgn[1]],
+    ],
+    'flat DMG': [[ownBuff.combat.flat_dmg.add(1000)]],
+    'additional DMG Multiplier': [[ownBuff.combat.addlMult_.add(1)]],
   }
 
-  it.each(Object.entries(notInherited))("don't inherit %s", (bonus, stats) => {
-    for (const hit of boarHits)
-      expect(gain(hit, { stats }), hit).toBeCloseTo(1, 8)
-    // Lady's Bat's 3rd (ALT) hit deals Fire DMG
-    const ownGains = [ladysBat, exSpecial, fireBat].map((hit) =>
-      gain(hit, { stats })
-    )
-    expect(Math.max(...ownGains), bonus).toBeGreaterThan(1.001)
+  describe.each([0, 6])('at M%i', (mindscape) => {
+    it.each(
+      Object.entries(notInherited).map(
+        ([bonus, [stats, ownGains]]) => [bonus, stats, ownGains] as const
+      )
+    )("don't inherit %s", (_, stats, ownGains) => {
+      const base = { mindscape }
+      // The explosion deals nothing before Mindscape 6
+      for (const hit of mindscape < 6 ? basicBoarHits : boarHits)
+        expect(gain(hit, { stats }, base), hit).toBeCloseTo(1, 8)
+      ;[ladysBat, fireBat, exSpecial].forEach((hit, i) => {
+        const ownGain = gain(hit, { stats }, base)
+        if (ownGains) expect(ownGain, hit).toBeCloseTo(ownGains[i])
+        else expect(ownGain, hit).toBeGreaterThan(1.001)
+      })
+    })
+  })
+
+  it('take RES reduction of their own attribute only', () => {
+    const resRed = (hit: Hit, attribute: 'fire' | 'physical') =>
+      gain(hit, { extra: [enemyDebuff.common.resRed_[attribute].add(0.2)] })
+    for (const hit of basicBoarHits) {
+      expect(resRed(hit, 'physical'), hit).toBeCloseTo(1.2)
+      expect(resRed(hit, 'fire'), hit).toBeCloseTo(1, 8)
+    }
   })
 
   it("don't gain a Stun DMG Multiplier that only her direct hits get", () => {
@@ -134,13 +182,12 @@ describe("Lucy's guard boars", () => {
   })
 
   it('deal more against a debuffed enemy', () => {
-    const def = (reduced: number) => 794 / (794 + 953 * (1 - reduced))
     for (const hit of boarHits) {
       const isFire = hit === explosion
       expect(
         gain(hit, { extra: [enemyDebuff.common.defRed_.add(0.25)] }),
         hit
-      ).toBeCloseTo(def(0.25) / def(0))
+      ).toBeCloseTo(def(1 - 0.25) / def(1))
       expect(
         gain(hit, { extra: [enemyDebuff.common.resRed_.add(0.18)] }),
         hit

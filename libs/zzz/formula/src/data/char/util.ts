@@ -438,6 +438,48 @@ export function gainedTypeOverride<
 }
 
 /**
+ * Overrides the DMG of a hit that scales with ATK, and registers its Daze and
+ * Anomaly Buildup as usual
+ * @param dmgEntries Registers the DMG, from the hit's name, tags and bases
+ * @returns Keyed object for use in registerAllDmgDazeAndAnom
+ */
+function standardDmgOverride<
+  Stats extends MappedStats,
+  SkillName extends SkillKey,
+  AbilityName extends keyof Stats[SkillName],
+>(
+  mappedStats: Stats,
+  skillType: SkillName,
+  ability: AbilityName,
+  hitNumber: number,
+  dmgTag: DmgTag & Required<Pick<DmgTag, 'attribute'>>,
+  dmgEntries: (
+    name: string,
+    hitTag: DmgTag,
+    bases: ReturnType<typeof skillHitBases>
+  ) => TagMapNodeEntries
+) {
+  const name = `${ability as string}_${hitNumber}`
+  const hitTag: DmgTag = { skillType1: `${skillType}Skill`, ...dmgTag }
+  const bases = skillHitBases(
+    mappedStats[skillType][ability][hitNumber],
+    'atk',
+    skillType
+  )
+  return {
+    [skillType]: {
+      [ability]: {
+        [hitNumber]: [
+          dmgEntries(name, hitTag, bases),
+          customDaze(name, hitTag, bases.dazeBase),
+          customAnomalyBuildup(name, hitTag, bases.anomBase),
+        ],
+      },
+    },
+  }
+}
+
+/**
  * Like `dmgDazeAndAnomOverride`, for a hit that scales with ATK and deals part
  * of its DMG as another attribute, while its Daze and Anomaly Buildup stay
  * whole and keep the attribute of `dmgTag`.
@@ -463,35 +505,26 @@ export function splitAttributeOverride<
   dmgTag: DmgTag & Required<Pick<DmgTag, 'attribute'>>,
   secondary: { attribute: NonNullable<DmgTag['attribute']>; share: number }
 ) {
-  const name = `${ability as string}_${hitNumber}`
-  const hitTag: DmgTag = { skillType1: `${skillType}Skill`, ...dmgTag }
-  const { dmgBase, dazeBase, anomBase } = skillHitBases(
-    mappedStats[skillType][ability][hitNumber],
-    'atk',
-    skillType
-  )
   const shareOf = (attribute: DmgTag['attribute'], share: number) =>
     prod(percent(share), tag(own.formula.standardDmg, { attribute }))
-  return {
-    [skillType]: {
-      [ability]: {
-        [hitNumber]: [
-          listedUnderFixedTags(
-            name,
-            hitTag,
-            'standardDmg',
-            dmgBase,
-            sum(
-              shareOf(secondary.attribute, secondary.share),
-              shareOf(dmgTag.attribute, 1 - secondary.share)
-            )
-          ),
-          customDaze(name, hitTag, dazeBase),
-          customAnomalyBuildup(name, hitTag, anomBase),
-        ],
-      },
-    },
-  }
+  return standardDmgOverride(
+    mappedStats,
+    skillType,
+    ability,
+    hitNumber,
+    dmgTag,
+    (name, hitTag, { dmgBase }) =>
+      listedUnderFixedTags(
+        name,
+        hitTag,
+        'standardDmg',
+        dmgBase,
+        sum(
+          shareOf(secondary.attribute, secondary.share),
+          shareOf(dmgTag.attribute, 1 - secondary.share)
+        )
+      )
+  )
 }
 
 /**
@@ -543,31 +576,22 @@ export function summonHitOverride<
   critMult: NumNode,
   ...extra: TagMapNodeEntries
 ) {
-  const name = `${ability as string}_${hitNumber}`
-  const hitTag: DmgTag = { skillType1: `${skillType}Skill`, ...dmgTag }
-  const { dmgMulti, dazeBase, anomBase } = skillHitBases(
-    mappedStats[skillType][ability][hitNumber],
-    'atk',
-    skillType
+  return standardDmgOverride(
+    mappedStats,
+    skillType,
+    ability,
+    hitNumber,
+    dmgTag,
+    (name, hitTag, { dmgMulti }) =>
+      customSummonDmg(
+        name,
+        hitTag,
+        prod(own.final.atk, dmgMulti),
+        critMult,
+        {},
+        ...extra
+      )
   )
-  return {
-    [skillType]: {
-      [ability]: {
-        [hitNumber]: [
-          customSummonDmg(
-            name,
-            hitTag,
-            prod(own.final.atk, dmgMulti),
-            critMult,
-            {},
-            ...extra
-          ),
-          customDaze(name, hitTag, dazeBase),
-          customAnomalyBuildup(name, hitTag, anomBase),
-        ],
-      },
-    },
-  }
 }
 
 /**

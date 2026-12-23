@@ -39,8 +39,9 @@ export function summonCritMult(crit_: NumNode, crit_dmg_: NumNode): NumNode {
  * - the enemy's DEF, RES, DMG Taken and Stun DMG Multiplier, and the DMG that
  *   Windswept and Contamination add to direct hits on the enemy
  *
- * That leaves out DMG Bonus, Buff Bonus, flat DMG, PEN, PEN Ratio, every DEF and
- * RES ignore, and buffs that raise the attacker's Stun DMG Multiplier, such as
+ * That leaves out DMG Bonus, Buff Bonus, flat DMG, additions to the DMG
+ * Multiplier (`addlMult_`, `mv_mult_`), PEN, PEN Ratio, every DEF and RES
+ * ignore, and buffs that raise the attacker's Stun DMG Multiplier, such as
  * `direct_stun_`.
  * @param critMult_ 1 for a summon that inherits no CRIT stats
  */
@@ -54,6 +55,9 @@ export function summonDmg(critMult_: NumNode): NumNode {
       'direct_stunned_mult_',
       isStunned.ifOn(enemy.common.stun_, enemy.common.unstun_)
     ),
+    // Only DMG that the enemy receives more of: the game writes it to the enemy's
+    // Actor_WindDirectDamageTakeRatio, see `ability_direct_dmg_` in Roxy's sheet.
+    // A `direct_dmg_` that an Agent's own hits gain must not be read here.
     own.dmg.direct_dmg_mult_,
     factor(
       'direct_def_mult_',
