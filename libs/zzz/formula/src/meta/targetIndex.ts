@@ -849,6 +849,8 @@ export const targetIndex = expandTargetIndex({
       HEmergencyAid_0: [96],
       IPatientTurnedDoctor_0: [97, 97, 97],
       JRegenerationTherapy_0: [98],
+      RsoulSearchingBlaze_heal: 73,
+      Rrebirth_heal: 73,
       RbasicAbloomDmg: 106,
       RultAbloomDmg: 106,
       Rcore_dmg: 171,

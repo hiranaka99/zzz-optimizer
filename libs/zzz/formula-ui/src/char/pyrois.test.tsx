@@ -151,6 +151,24 @@ it('shows Mirage, Sunflare, Totalize and Glorious Legion at M0', () => {
   expectField('Glorious Legion CRIT DMG', '40%')
 })
 
+it.each([0, 1, 2, 3, 4, 5, 6])(
+  'shows only the three named Special Attacks at M%i',
+  (mindscape) => {
+    const { view } = renderSheet(mindscape)
+    const headings = view
+      .getAllByRole('heading')
+      .map(({ textContent }) => textContent)
+      .filter((text) => /special/i.test(text!))
+    expect(headings).toEqual([
+      'Special Attack', // the section's own title
+      'Special Attack: Fading Rays',
+      "EX Special Attack: Sun's Halo",
+      'Special Attack: Assault Directive',
+    ])
+    expect(view.container.textContent).not.toMatch(/char_Pyrois_gen|special\./)
+  }
+)
+
 it.each([0, 1, 3, 4, 5, 6])(
   'shows only unlocked controls and fields at M%i while keeping the descriptions',
   (mindscape) => {
