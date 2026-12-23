@@ -42,11 +42,17 @@ import { Profiler, type ReactNode, Suspense } from 'react'
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import anby from '../../../dm-localization/assets/locales/en/char_Anby_gen.json'
 import aria from '../../../dm-localization/assets/locales/en/char_Aria_gen.json'
+import lucia from '../../../dm-localization/assets/locales/en/char_Lucia_gen.json'
 import remielle from '../../../dm-localization/assets/locales/en/char_Remielle_gen.json'
 import sunna from '../../../dm-localization/assets/locales/en/char_Sunna_gen.json'
+import yidhari from '../../../dm-localization/assets/locales/en/char_Yidhari_gen.json'
+import zhao from '../../../dm-localization/assets/locales/en/char_Zhao_gen.json'
 import ariaLabels from '../../../localization/assets/locales/en/char_Aria.json'
+import luciaLabels from '../../../localization/assets/locales/en/char_Lucia.json'
 import english from '../../../localization/assets/locales/en/char_Remielle.json'
 import sunnaLabels from '../../../localization/assets/locales/en/char_Sunna.json'
+import yidhariLabels from '../../../localization/assets/locales/en/char_Yidhari.json'
+import zhaoLabels from '../../../localization/assets/locales/en/char_Zhao.json'
 import sheetLabels from '../../../localization/assets/locales/en/sheet.json'
 import { refFromJoinedRow } from '../catalogListing'
 import { addSourceNames, hitTag, openRenderedPanel } from '../formulaTestUtils'
@@ -379,6 +385,67 @@ it('shows only one Delusion Reprise grant on the squad and saved ATK target', {
   check(50)
   toggle(ultimate)
   check(0)
+})
+
+// ZZZ 3.4, HakushinData c89ce79 character/1451.json:1825, 1051.json:1232 and
+// 1341.json:1625.
+it('grants one Wellspring to a saved team that has it on for three Agents', async () => {
+  await loadTeamSheets(['Yidhari', 'Lucia', 'Zhao'], [])
+  i18n.addResourceBundle('en', 'char_Yidhari', yidhariLabels)
+  i18n.addResourceBundle('en', 'char_Yidhari_gen', yidhari)
+  i18n.addResourceBundle('en', 'char_Lucia', luciaLabels)
+  i18n.addResourceBundle('en', 'char_Lucia_gen', lucia)
+  i18n.addResourceBundle('en', 'char_Zhao', zhaoLabels)
+  i18n.addResourceBundle('en', 'char_Zhao_gen', zhao)
+  i18n.addResourceBundle('en', 'sheet', sheetLabels)
+  const storage = new SandboxStorage()
+  const saved = [
+    ['Yidhari', 'etherVeil'],
+    ['Lucia', 'etherVeil'],
+    ['Zhao', 'etherVeilWellspring'],
+  ] as const
+  const { database } = setup('Yidhari', storage)
+  for (const [key] of saved) database.chars.getOrCreate(key)
+  storage.set('zzz_team_Yidhari', {
+    teammates: saved.map(([characterKey]) => ({ characterKey })),
+    frames: [
+      {
+        ref: { sheet: 'stat', name: 'hp', dim: 'final' },
+        conditionals: saved.map(([sheet, condKey]) => ({
+          sheet,
+          condKey,
+          src: sheet,
+          dst: null,
+          condValue: 1,
+        })),
+      },
+    ],
+  })
+  const state = openSheet(
+    storage,
+    'Yidhari',
+    'Yidhari',
+    undefined,
+    'Lucia',
+    'Zhao'
+  )
+  const veils = state.view.getAllByRole('button', {
+    name: 'Ether Veil: Wellspring is active',
+  })
+  expect(veils).toHaveLength(3)
+  const grants = () => state.view.queryAllByText('5%').length
+  const granted = state.score()!
+  expect(granted).toBeGreaterThan(0)
+  expect(grants()).toBe(1)
+  // It stays at one until the last of them is off
+  for (const veil of veils.slice(0, 2)) {
+    fireEvent.click(veil)
+    expect(state.score()).toBeCloseTo(granted)
+    expect(grants()).toBe(1)
+  }
+  fireEvent.click(veils[2])
+  expect(state.score()).toBeCloseTo(granted / 1.05)
+  expect(grants()).toBe(0)
 })
 
 // HakushinData c89ce79 character/1491.json:1679. Anby.json:8, level 1 ATK.
