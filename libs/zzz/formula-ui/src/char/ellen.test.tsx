@@ -34,13 +34,11 @@ it.each([
   'shows the Core Passive CRIT DMG that Potential Lv. $potential has',
   ({ potential, enhanced }) => {
     const view = ellenSheet({ potential })
-    for (const hits of [
-      'Basic Attack: Flash Freeze Trimming and, from Potential Lv. 1, Glacial Blade Wave and Icy Blade',
-      'Dash Attack: Arctic Ambush (Charged Scissors)',
+    for (const title of [
+      'Basic Attack: Flash Freeze Trimming CRIT DMG (also Glacial Blade Wave and Icy Blade from Potential Lv. 1)',
+      'Dash Attack: Arctic Ambush (Charged Scissors) CRIT DMG',
     ])
-      expect(rows(view, `${hits} CRIT DMG`), hits).toEqual([
-        { section: core, value: 100 },
-      ])
+      expect(rows(view, title), title).toEqual([{ section: core, value: 100 }])
     for (const type of ['Chain', 'Ultimate'])
       expect(rows(view, `${type} CRIT DMG`), type).toEqual(enhanced)
   }

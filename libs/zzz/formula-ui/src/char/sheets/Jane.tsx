@@ -79,7 +79,7 @@ const sheet = createBaseSheet(key, dm, {
         label: ch('gnawedCond'),
         metadata: cond.gnawed,
         fields: [
-          fieldForBuff(buff.m2_defIgn_),
+          buffField('m2_defIgn_'),
           fieldForBuff(buff.m2_assault_defIgn_),
           fieldForBuff(buff.m2_assault_crit_dmg_),
         ],
