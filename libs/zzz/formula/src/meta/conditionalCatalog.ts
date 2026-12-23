@@ -33,6 +33,7 @@ export const conditionalRules = [
   },
   { type: 'list', list: ['condensed', 'sweeping', 'ultimate'] },
   { type: 'list', list: ['exSpecial', 'ult'] },
+  { type: 'num', int_only: true, min: 0, max: 75 },
   { type: 'num', int_only: false, min: 0, max: 30 },
   { type: 'list', list: ['fire', 'ice', 'electric', 'physical', 'ether'] },
   {
@@ -462,7 +463,12 @@ export const conditionalCatalog = {
     thrusts: 5,
   },
   YesterdayCalls: { offField: 0, physExSpecialUsed: 4 },
-  Yidhari: { erudition: 0, etherVeil: 0, missingHp: 16 },
+  Yidhari: {
+    crushingStrikeCharge: 14,
+    erudition: 0,
+    etherVeil: 0,
+    missingHp: 30,
+  },
   Yixuan: { meditation: 0, tranquility: 3 },
   YunkuiTales: { uponLaunchExSpecialChainOrUlt: 4 },
   Yuzuha: {
@@ -481,9 +487,9 @@ export const conditionalCatalog = {
   },
   ZhuYuan: { ex_chain_ult_used: 0, shotshells_hit: 7, suppresive_mode: 0 },
   anomaly: {
-    anomTimePassed: 30,
-    contaminatedAttribute: 31,
-    enemyAnomaly: 32,
+    anomTimePassed: 31,
+    contaminatedAttribute: 32,
+    enemyAnomaly: 33,
     enemyAnomalyBuilder: 2,
     frostbite: 0,
     vortexWindsweptFirst: 0,
