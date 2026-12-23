@@ -2,7 +2,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import type { CharacterData } from './character'
 import { filterUnbuffedKits } from './character'
 
-type SkillAbility =
+export type SkillAbility =
   CharacterData['skills'][keyof CharacterData['skills']]['Description'][number]
 type SkillDisplayRow = NonNullable<SkillAbility['Param']>[number]
 type SkillData = NonNullable<SkillDisplayRow['Param']>[string]

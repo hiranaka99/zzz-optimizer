@@ -130,6 +130,30 @@ it('rejects a Potential Lv. 0 hit without a Lv. 1+ counterpart', () => {
   )
 })
 
+it.each(['', ' ', '-'])('skips an ability named "%s" without rows', (Name) => {
+  const raw = structuredClone(getCharactersDetailedJSONData())
+  raw.Anby.skills.Special.Description.push(
+    { Name, Param: [], Potential: [] },
+    { Name, Desc: '', Potential: [] }
+  )
+  expect(getCharactersData(raw).Anby.skillParams).toEqual(
+    characters.Anby.skillParams
+  )
+})
+
+it.each([[[]], [[0]]])(
+  'rejects an unnamed ability with rows at Potential %j',
+  (Potential) => {
+    const raw = structuredClone(getCharactersDetailedJSONData())
+    const { Description } = raw.Anby.skills.Special
+    const { Param } = Description.find(({ Param }) => Param?.length)!
+    Description.push({ Name: '', Param, Potential })
+    expect(() => getCharactersData(raw)).toThrow(
+      'Anby: Special: unnamed ability with parameters'
+    )
+  }
+)
+
 /** The value of an in-game expression, worked out as plain arithmetic. */
 function evaluate(
   text: string,
