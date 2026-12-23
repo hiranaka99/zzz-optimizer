@@ -448,6 +448,65 @@ it('grants one Wellspring to a saved team that has it on for three Agents', asyn
   expect(grants()).toBe(0)
 })
 
+// HakushinData c89ce79, character/1451.json:1875: 2% of the initial Max HP.
+it('keeps Lucia’s M6 ATK from another Ether Veil or a squad member’s Wellspring in a saved team', async () => {
+  await loadTeamSheets(['Lucia', 'Yidhari'], [])
+  i18n.addResourceBundle('en', 'char_Yidhari', yidhariLabels)
+  i18n.addResourceBundle('en', 'char_Yidhari_gen', yidhari)
+  i18n.addResourceBundle('en', 'char_Lucia', luciaLabels)
+  i18n.addResourceBundle('en', 'char_Lucia_gen', lucia)
+  i18n.addResourceBundle('en', 'sheet', sheetLabels)
+  const storage = new SandboxStorage()
+  const { database } = setup('Lucia', storage)
+  database.chars.set('Lucia', {
+    level: 1,
+    promotion: 0,
+    core: 0,
+    mindscape: 6,
+  })
+  database.chars.getOrCreate('Yidhari')
+  database.teams.setTeammate('Lucia', 'Yidhari', 0)
+  database.teams.setFrame0('Lucia', {
+    ref: { sheet: 'stat', name: 'atk', dim: 'final' },
+  })
+  const open = () => openSheet(storage, 'Lucia', 'Lucia', undefined, 'Yidhari')
+  let state = open()
+  const reload = () => {
+    state.view.unmount()
+    state = open()
+  }
+  const other = () =>
+    fireEvent.click(
+      state.view.getByRole('button', {
+        name: 'Lucia is inside another Ether Veil',
+      })
+    )
+  // Lucia's card has two of these, in her Core Passive and Mindscape 2
+  const yidhariWellspring = () =>
+    fireEvent.click(
+      state.view
+        .getAllByRole('button', { name: 'Ether Veil: Wellspring is active' })
+        .at(-1)!
+    )
+  const check = (atk: number) => expect(state.score()).toBeCloseTo(atk, 6)
+  // Level 1 ATK and HP, from stats/Data/Characters/Lucia.json:8-12
+  const baseline = 109
+  const inVeil = baseline + 681 * 0.02
+  check(baseline)
+  other()
+  check(inVeil)
+  reload()
+  check(inVeil)
+  yidhariWellspring()
+  check(inVeil)
+  other()
+  check(inVeil)
+  reload()
+  check(inVeil)
+  act(() => state.database.teams.setTeammate('Lucia', null, 0))
+  check(baseline)
+})
+
 // HakushinData c89ce79 character/1491.json:1679. Anby.json:8, level 1 ATK.
 it('shows Sunna’s M2 ATK from another Veil or Aria and ignores locked saved settings', async () => {
   const { storage, database } = await veilSquad()
