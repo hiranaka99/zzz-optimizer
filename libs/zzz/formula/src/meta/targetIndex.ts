@@ -1529,7 +1529,7 @@ export const targetIndex = expandTargetIndex({
       IReplenishYourFun_0: [16, 16, 16],
       JWeHaveCookies_0: [17],
       JStuffedHardCandyShot_0: [17],
-      Rm6_dmg: 18,
+      Rm6_dmg: 273,
     },
     Zhao: {
       L: 128,
@@ -1546,7 +1546,7 @@ export const targetIndex = expandTargetIndex({
       EFrostflowTundra_0: [139],
       FTemporaryAlliance_0: [140],
       GBunnyBarrage_0: [141],
-      REntrySkillBurstOfFrost_0: [273],
+      REntrySkillBurstOfFrost_0: [274],
       HPatchTheGaps_0: [142],
       IFrostveilSuppression_0: [143, 143, 143],
       JFrostlightReflection_0: [144],
@@ -1610,6 +1610,6 @@ export const targetIndex = expandTargetIndex({
     2, 2, 3, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 1, 5, 5, 5, 5, 1, 11, 12,
     12, 12, 12, 12, 12, 12, 12, 12, 12, 14, 15, 15, 15, 15, 15, 15, 15, 15, 15,
     15, 15, 15, 8, 5, 5, 1, 8, 17, 18, 1, 5, 11, 12, 12, 12, 12, 12, 12, 12, 12,
-    12, 12, 11, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 13, 13, 5, 5,
+    12, 12, 11, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 13, 13, 5, 1, 5,
   ],
 })

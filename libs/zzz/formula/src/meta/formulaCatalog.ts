@@ -1799,6 +1799,7 @@ export const formulaCatalog = expandCatalog({
         },
       },
       [0, 101, 'basic'],
+      [2, 10, 'assist'],
       [0, 102, 'assist'],
     ],
   },

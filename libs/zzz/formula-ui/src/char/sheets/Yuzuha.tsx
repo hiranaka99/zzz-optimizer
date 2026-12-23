@@ -1,3 +1,4 @@
+import type { Document } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Yuzuha from '@genshin-optimizer/zzz/formula/meta/char/Yuzuha'
 import dm from '@genshin-optimizer/zzz/stats/char/Yuzuha'
@@ -10,7 +11,18 @@ const cond = Yuzuha.conditionals
 const buff = Yuzuha.buffs
 const formula = Yuzuha.formulas
 
+const sugarburstAnomBuildup = {
+  type: 'fields',
+  fields: [fieldForBuff(buff.basic_anomBuildup_)],
+} satisfies Document
+
 const sheet = createBaseSheet(key, dm, {
+  perSkillAbility: {
+    basic: {
+      BasicAttackSugarburstSparkles: [sugarburstAnomBuildup],
+      BasicAttackSugarburstSparklesMax: [sugarburstAnomBuildup],
+    },
+  },
   core: [
     {
       type: 'conditional',
