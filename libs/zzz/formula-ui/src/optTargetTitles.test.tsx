@@ -23,6 +23,7 @@ import yuzuhaLabels from '../../localization/assets/locales/en/char_Yuzuha.json'
 import { damageTypeKeysMap } from './char/util'
 import { qtMap } from './components/qtMap'
 import { TagTitle } from './components/TagTitle'
+import { dimLabel } from './dimLabels'
 import { addSourceNames } from './formulaTestNames.mjs'
 import {
   OptTargetSelectedLabel,
@@ -153,7 +154,11 @@ const internalKey = /_|^[a-z]\S*$|[a-z][A-Z]|^\d+$/
 const vagueTitle =
   /^((\w+ )?(Elemental|Additional) )?DMG$|^(Healing|HP Recovery|Shield|Shield Strength|Healing Over Time|3rd-Hit Healing)$/
 
-const statNames = new Set(Object.values(statKeyTextMap))
+const statNames = new Set([
+  ...Object.values(statKeyTextMap),
+  // What a hit's Daze and Anomaly Buildup are called without a title
+  ...['dazeBuildup', 'anomBuildup'].map(dimLabel),
+])
 /** Every Agent's own amount of buildup, with no effect to name */
 const genericBuildup = 'anomalyBuildupInst'
 const statQualifier = new RegExp(
@@ -167,6 +172,20 @@ function isStatName(title: string): boolean {
   return unqualified !== title && isStatName(unqualified)
 }
 
+/** The targets with a title, on any surface, that `isBad` rejects */
+function targetsTitled(
+  titles: Record<string, Titles>,
+  isBad: (texts: string[], name: string) => boolean
+) {
+  return Object.fromEntries(
+    Object.entries(titles).filter(([target, bySurface]) =>
+      Object.values(bySurface).some((title) =>
+        isBad(title, target.split(':')[0])
+      )
+    )
+  )
+}
+
 describe('titles of the listed formulas', () => {
   it.each(
     (Object.keys(formulaCatalog) as FormulaSheet[]).filter(
@@ -175,27 +194,24 @@ describe('titles of the listed formulas', () => {
     )
   )('say which effect gives a stat for %s', async (sheet) => {
     const titles = await listedTitles(sheet)
-    const statOnly = Object.entries(titles).filter(
-      ([target, bySurface]) =>
-        target.split(':')[0] !== genericBuildup &&
-        Object.values(bySurface).some((title) => isStatName(title.join(' ')))
+    const statOnly = targetsTitled(
+      titles,
+      (title, name) => name !== genericBuildup && isStatName(title.join(' '))
     )
-    expect(Object.fromEntries(statOnly)).toEqual({})
+    expect(statOnly).toEqual({})
   })
 
   it.each(Object.keys(formulaCatalog) as FormulaSheet[])(
     'say which hit, heal or shield is meant for %s',
     async (sheet) => {
       const titles = await listedTitles(sheet)
-      const vague = Object.entries(titles).filter(
-        ([target, bySurface]) =>
+      const vague = targetsTitled(
+        titles,
+        (title, name) =>
           // Every Agent's generic DMG has no hit to name
-          !isGenericDmgInstName(target.split(':')[0]) &&
-          Object.values(bySurface).some((title) =>
-            vagueTitle.test(title.join(' '))
-          )
+          !isGenericDmgInstName(name) && vagueTitle.test(title.join(' '))
       )
-      expect(Object.fromEntries(vague)).toEqual({})
+      expect(vague).toEqual({})
     }
   )
 
@@ -204,13 +220,11 @@ describe('titles of the listed formulas', () => {
     async (sheet) => {
       const titles = await listedTitles(sheet)
       expect(Object.keys(titles).length).toBeGreaterThan(0)
-      const unreadable = Object.entries(titles).filter(([, bySurface]) =>
-        Object.values(bySurface).some(
-          (title) =>
-            !title.length || title.some((text) => internalKey.test(text))
-        )
+      const unreadable = targetsTitled(
+        titles,
+        (title) => !title.length || title.some((text) => internalKey.test(text))
       )
-      expect(Object.fromEntries(unreadable)).toEqual({})
+      expect(unreadable).toEqual({})
     }
   )
 })
