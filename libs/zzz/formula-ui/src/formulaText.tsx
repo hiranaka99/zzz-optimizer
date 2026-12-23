@@ -231,7 +231,11 @@ function isOpenableStunMult(data: CalcResult<number, Output>): boolean {
   const { qt, q } = nameTag(data) ? data.meta.tag! : {}
   const [first, ...others] = data.meta.ops
   const isEnemyOnly = first && !others.length && nameTag(first)?.et === 'enemy'
-  return qt === 'dmg' && q === 'stunned_mult_' && !isEnemyOnly
+  return (
+    qt === 'dmg' &&
+    (q === 'stunned_mult_' || q === 'direct_stunned_mult_') &&
+    !isEnemyOnly
+  )
 }
 
 function FormulaName({ tag }: { tag: Tag }) {

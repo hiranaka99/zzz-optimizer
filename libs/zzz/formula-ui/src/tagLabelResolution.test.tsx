@@ -59,11 +59,12 @@ describe('cappedCrit CharBase display labels', () => {
   })
 })
 
-describe('direct-only ignore labels', () => {
+describe('direct-only stat labels', () => {
   it.each([
     [own.final.direct_resIgn_.tag, 'Direct DMG RES Ignore'],
     [own.final.direct_defIgn_.tag, 'Direct DMG DEF Ignore'],
     [own.final.direct_resIgn_.wind.tag, 'Wind Direct DMG RES Ignore'],
+    [own.final.direct_stun_.tag, 'Direct Stun DMG Multiplier'],
   ])('names them (%#)', (tag, label) => {
     const { container } = render(<TagLabel tag={tag} />)
     expect(container.textContent?.trim()).toBe(label)
@@ -126,6 +127,11 @@ describe('damage multiplier glossary labels', () => {
     ['dmg_mult_', own.dmg.dmg_mult_.tag, 'DMG Bonus Multiplier'],
     ['res_mult_', own.dmg.res_mult_.tag, 'RES Multiplier'],
     ['direct_res_mult_', own.dmg.direct_res_mult_.tag, 'RES Multiplier'],
+    [
+      'direct_stunned_mult_',
+      own.dmg.direct_stunned_mult_.tag,
+      'Stun DMG Multiplier',
+    ],
     ['direct_def_mult_', own.dmg.direct_def_mult_.tag, 'DEF Multiplier'],
     ['dmg_taken_mult_', own.dmg.dmg_taken_mult_.tag, 'DMG Taken Multiplier'],
   ])('renders %s as the glossary term', (_key, tag, label) => {

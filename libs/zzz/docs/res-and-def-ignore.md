@@ -29,6 +29,15 @@ The skill text rarely says. Look up the effect in the ZenlessData dump (see [AGE
 
 Link the hook in a comment next to the buff. If the dump doesn't settle it, say so in the comment rather than guessing.
 
+## Stun DMG Multiplier
+
+Read a buff to the Stun DMG Multiplier (`Actor_StunDamageTakeRatio`) the same way:
+
+- **Set by a `ModifyAttackDataAction` in a direct hook only:** use `direct_stun_`. Only direct hits against a Stunned enemy get it, so the sheet doesn't check for Stunned itself. [Sigrid's Core Passive](https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Sigrid_UniqueSkill.json#L2696-L2719) does this.
+- **Set in a modifier's `Properties` on the enemy:** every kind of damage gets it, so use `enemyDebuff.common.stun_`. [Roxy's Additional Ability](https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Pryce_MathSkill.json#L449-L455) does this.
+
+A sheet that builds its own Anomaly formula must read `stunned_mult_`, never `direct_stunned_mult_`.
+
 ## Use them in a sheet
 
 The direct-only stats take the same attribute and damage type scopes as the shared ones:

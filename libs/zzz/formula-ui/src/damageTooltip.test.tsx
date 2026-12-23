@@ -161,6 +161,16 @@ describe('damage tooltip of a Basic Attack hit', () => {
     )
   })
 
+  it('names what raises the Stun DMG Multiplier of direct hits only', () => {
+    const { rows } = tooltip('Anby', basicHit, {
+      member: [...anbyBuild, ownBuff.combat.direct_stun_.add(0.2)],
+      team: [conditionalEntries('enemy', 'Anby', null)('isStunned', 1)],
+    })
+    expect(rowNamed(rows, 'Stun DMG Multiplier')).toBe(
+      'Stun DMG Multiplier 1.700 := Enemy Stun DMG Multiplier 1.500 + Direct Stun DMG Multiplier 0.200'
+    )
+  })
+
   it('names what lowers the enemy DEF in the DEF Multiplier row', () => {
     const { rows } = tooltip('Anby', basicHit, {
       member: [

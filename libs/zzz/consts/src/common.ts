@@ -190,6 +190,7 @@ export const statKeyTextMap: Partial<Record<string, string>> = {
   direct_dmg_: 'Direct DMG Bonus',
   direct_resIgn_: 'Direct DMG RES Ignore',
   direct_defIgn_: 'Direct DMG DEF Ignore',
+  direct_stun_: 'Direct Stun DMG Multiplier',
 
   initial_hp: 'Initial HP',
   initial_def: 'Initial DEF',
@@ -213,9 +214,10 @@ export const statKeyTextMap: Partial<Record<string, string>> = {
   laceration_mult_: 'Laceration Multiplier',
   dmg_mult_: 'DMG Bonus Multiplier',
   def_mult_: 'DEF Multiplier',
-  // A hit takes either these two or the plain ones, so they share their names
+  // A hit takes either these or the plain ones, so they share their names
   direct_def_mult_: 'DEF Multiplier',
   direct_res_mult_: 'RES Multiplier',
+  direct_stunned_mult_: 'Stun DMG Multiplier',
   sharp_def_mult_: 'Sharp DMG DEF Multiplier',
   res_mult_: 'RES Multiplier',
   dmg_taken_mult_: 'DMG Taken Multiplier',
