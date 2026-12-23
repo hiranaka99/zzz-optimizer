@@ -3,5 +3,7 @@
     "onslaught": "When the Vanguard unleashes an EX Special Attack",
     "directStrike": "When Seed unleashes an EX Special Attack"
   },
-  "m2Cond": "Every 5 Energy consumed by EX Special Attack: Raining Iron Petals"
+  "m2Cond": "Energy consumed by EX Special Attack: Raining Iron Petals (0–120)",
+  "m2_slaughter_dmg_": "Basic Attack: Falling Petals - Slaughter DMG Bonus",
+  "m6_dmg": "DMG of all 3 laser beams (3 × 165% of ATK)"
 }
