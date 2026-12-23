@@ -1,4 +1,5 @@
 import {
+  conditionalEntries,
   enemy,
   enemyDebuff,
   own,
@@ -112,6 +113,9 @@ describe('Nekomata Dodge Counters', () => {
 // character/1021.json). The game sets `Actor_Backstab`, which Mindscape 1 checks:
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/_unsorted/Tsubaki_UniqueSkill_Awaken.json#L637-L643
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/JsonBytes/NewAbility/AvatarAbility/TsubakiAbility/Tsubaki_Talent_01.json#L10-L22
+// "If the enemy is Stunned, all Nekomata's attacks against them are considered
+// back attacks", at any Potential level. Mindscape 1 sets that itself:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/JsonBytes/NewAbility/AvatarAbility/TsubakiAbility/Tsubaki_Talent_01.json#L24-L38
 describe('Nekomata’s Mindscape 1', () => {
   type Case = {
     mindscape: number
@@ -143,6 +147,42 @@ describe('Nekomata’s Mindscape 1', () => {
         ).formula(key, `${phantom}:standardDmg`)
       expect(damage(member.conds) / damage({})).toBeCloseTo(
         (0.8 + ignored) / 0.8
+      )
+    }
+  )
+  it.each<Case>([
+    { mindscape: 1, potential: 0, conds: {}, ignored: 0.16 },
+    { mindscape: 1, potential: 1, conds: {}, ignored: 0.16 },
+    { mindscape: 1, potential: 6, conds: {}, ignored: 0.16 },
+    { mindscape: 1, potential: 0, conds: { from_behind: 1 }, ignored: 0.16 },
+    { mindscape: 1, potential: 1, conds: { pawpad_ambush: 1 }, ignored: 0.16 },
+    {
+      mindscape: 1,
+      potential: 1,
+      conds: { from_behind: 1, pawpad_ambush: 1 },
+      ignored: 0.16,
+    },
+    { mindscape: 0, potential: 0, conds: {}, ignored: 0 },
+    {
+      mindscape: 0,
+      potential: 1,
+      conds: { from_behind: 1, pawpad_ambush: 1 },
+      ignored: 0,
+    },
+  ])(
+    'ignores $ignored Physical RES on a Stunned enemy at M$mindscape and Potential Lv. $potential with $conds',
+    ({ ignored, conds, ...member }) => {
+      const damage = (stunned: number, conds: Record<string, number>) =>
+        squad(
+          [{ key, ...member, conds }],
+          [
+            enemy.common.res_.physical.add(0.2),
+            conditionalEntries('enemy', key, null)('isStunned', stunned),
+          ]
+        ).formula(key, `${phantom}:standardDmg`)
+      // The Stun DMG Multiplier is 150%
+      expect(damage(1, conds) / damage(0, {})).toBeCloseTo(
+        (1.5 * (0.8 + ignored)) / 0.8
       )
     }
   )

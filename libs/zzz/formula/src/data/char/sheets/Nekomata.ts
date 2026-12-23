@@ -8,6 +8,7 @@ import {
 } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Nekomata'
+import { isStunned } from '../../common/enemy'
 import {
   allBoolConditionals,
   allNumConditionals,
@@ -53,8 +54,13 @@ const enhancedKit = (value: NumNode) => cmpGE(char.potential, 1, value)
 // from behind" (HakushinData c89ce79, character/1021.json). Only the enhanced
 // kit has that state, which sets the `Actor_Backstab` that Mindscape 1 checks:
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/_unsorted/Tsubaki_UniqueSkill_Awaken.json#L637-L643
+// Mindscape 1 also sets it on every hit against a Stunned enemy, at any
+// Potential level:
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1021.json#L1647
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/JsonBytes/NewAbility/AvatarAbility/TsubakiAbility/Tsubaki_Talent_01.json#L24-L38
 const hitsFromBehind = max(
   from_behind.ifOn(1),
+  isStunned.ifOn(1),
   enhancedKit(pawpad_ambush.ifOn(1))
 )
 
