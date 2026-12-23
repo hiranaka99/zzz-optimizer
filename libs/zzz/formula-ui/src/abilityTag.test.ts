@@ -46,4 +46,10 @@ describe('parseAbilityFromTag', () => {
       abilityKey: 'UltimateVoidstrike',
     })
   })
+
+  it('leaves hits a sheet adds itself without an ability', () => {
+    const tag = formulaCatalog.Evelyn!.m6_follow_up_dmg_.dims.standardDmg
+    expect(tag.skillType1).toBe('chainSkill')
+    expect(parseAbilityFromTag(tag)).toBeUndefined()
+  })
 })
