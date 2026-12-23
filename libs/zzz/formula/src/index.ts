@@ -35,6 +35,7 @@ export {
   ordinarySlots,
   ordinarySourceId,
 } from './data/char/ordinaryLuminize'
+export { hitPartIndex } from './data/char/partDmg'
 export { remielleFluxAttribute } from './data/char/remielleFlux'
 export * from './data/char/remielleSpecialSources'
 export * from './data/char/remielleVoidflares'
