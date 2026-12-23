@@ -76,17 +76,17 @@ it('sets the charge up to 100% for up to 30% DMG Bonus on the 3rd hit', () => {
   ])
 
   const slider = view.getByRole('slider', {
-    name: 'Charge% from Basic Attack: Frostbite Embrace (level 2 starts at 53%, level 3 at 100%)',
+    name: 'Charge% from Basic Attack: Frostbite Embrace (level 2 starts at 54%, level 3 at 100%)',
   })
   expect(section(view, slider)).toBe(crushingStrike)
   expect(slider.getAttribute('max')).toBe('100')
-  fireEvent.change(slider, { target: { value: 53 } })
+  fireEvent.change(slider, { target: { value: 54 } })
   expect(update).toHaveBeenLastCalledWith(
     key,
     'crushingStrikeCharge',
     key,
     null,
-    53
+    54
   )
 })
 

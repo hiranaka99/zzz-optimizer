@@ -46,7 +46,7 @@ const { missingHp } = allNumConditionals(key, true, 0, 75)
 const coreMaxMissingHp = 100 * (1 - dm.core.hpThreshold1)
 
 // The charge built during Basic Attack: Frostbite Embrace, in % of the 86 frames
-// of the 3rd charge level. The 2nd level starts at 46 frames, or 53%.
+// of the 3rd charge level. The 2nd level starts at 46 frames, so from 54%.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Yidhari_ChargeAttack.json#L870-L987
 const { crushingStrikeCharge } = allNumConditionals(key, true, 0, 100)
 
@@ -58,11 +58,13 @@ const crushingStrike_common_dmg_ = ownBuff.combat.common_dmg_.add(
   prod(crushingStrikeCharge, constant(1 / 100), percent(0.3))
 )
 
-const missing_hp = prod(own.final.hp, missingHp, constant(1 / 100))
-// The same share for Frost Coil and Glacial Crush:
+const missingHpAmount = prod(own.final.hp, missingHp, constant(1 / 100))
+// Frost Coil and Glacial Crush heal `(MaxHP - CurHP) * AS_ExspRecoverHPRatio`,
+// which is 33% for both:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Yidhari_Space.json#L952-L989
 // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1051.json#L934
 // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1051.json#L944
-const exSpecial_heal = prod(missing_hp, percent(0.33))
+const exSpecial_heal = prod(missingHpAmount, percent(0.33))
 
 const sheet = register(
   key,
@@ -86,7 +88,10 @@ const sheet = register(
     )
   ),
 
-  // The text only says "10% HP", read as Max HP. The dump has no config for it:
+  // The text only says "10% HP". The game heals by a `Percentage`, which is of
+  // Max HP: Starlight - Billy's heals `threshold - CurHP / MaxHP` up to a threshold.
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Yidhari_Space.json#L585-L607
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/SPBilly_Talent_03.json#L140-L151
   // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1051.json#L261
   customHeal('crushingStrike_heal', prod(own.final.hp, percent(0.1))),
   customHeal('frostCoil_heal', exSpecial_heal),

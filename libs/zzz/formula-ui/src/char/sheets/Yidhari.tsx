@@ -6,13 +6,14 @@ import * as Yidhari from '@genshin-optimizer/zzz/formula/meta/char/Yidhari'
 import dm from '@genshin-optimizer/zzz/stats/char/Yidhari'
 import type { ReactNode } from 'react'
 import { st, trans } from '../../util'
-import { createBaseSheet, fieldForBuff } from '../sheetUtil'
+import { buffFieldFor, createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Yidhari'
 const [, ch] = trans('char', key)
 const cond = Yidhari.conditionals
 const buff = Yidhari.buffs
 const formula = Yidhari.formulas
+const buffField = buffFieldFor(key, buff)
 
 /** A heal from missing HP, with the setting it depends on */
 const missingHpHeal = (title: ReactNode, { tag }: IFormulaData<Tag>) =>
@@ -43,12 +44,7 @@ const sheet = createBaseSheet(key, dm, {
           conditional: {
             label: ch('crushingStrikeCharge'),
             metadata: cond.crushingStrikeCharge,
-            fields: [
-              {
-                title: ch('crushingStrike_common_dmg_'),
-                fieldRef: buff.crushingStrike_common_dmg_.tag,
-              },
-            ],
+            fields: [buffField('crushingStrike_common_dmg_')],
           },
         },
       ],

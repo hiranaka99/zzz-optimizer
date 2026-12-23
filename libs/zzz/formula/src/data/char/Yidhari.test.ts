@@ -20,6 +20,7 @@ describe('Yidhari — missing HP', () => {
   )
 
   it.each([
+    [0, 0],
     [25, 0],
     [49, 0],
     [50, 0.3],
@@ -29,12 +30,14 @@ describe('Yidhari — missing HP', () => {
     (missingHp, bonus) => {
       const critDmg = (
         conds: Record<string, number>,
-        mate: 'Koleda' | 'Yixuan'
+        mate: 'Koleda' | 'Nicole' | 'Yixuan'
       ) => squad([{ key, conds }, { key: mate }]).final(key, 'crit_dmg_')
-      const base = critDmg({}, 'Koleda')
-      expect(critDmg({ missingHp }, 'Koleda') - base).toBeCloseTo(bonus, 6)
+      const gain = (mate: Parameters<typeof critDmg>[1]) =>
+        critDmg({ missingHp }, mate) - critDmg({}, mate)
       // Needs a Stun or Support teammate
-      expect(critDmg({ missingHp }, 'Yixuan')).toBeCloseTo(base, 6)
+      expect(gain('Koleda')).toBeCloseTo(bonus, 6)
+      expect(gain('Nicole')).toBeCloseTo(bonus, 6)
+      expect(gain('Yixuan')).toBeCloseTo(0, 6)
     }
   )
 })
@@ -108,7 +111,8 @@ describe('Yidhari — charged Basic Attack: Crushing Strike', () => {
     }
   )
 
-  // DMG Multipliers at Lv. 11. HakushinData c89ce79, character/1051.json
+  // DMG Multipliers at Lv. 11. HakushinData c89ce79, character/1051.json:278-290 and
+  // :356-368
   it('keeps the 3rd hit on Ice, Basic Attack and Sheer Force like the 1st', () => {
     const { formula } = damage(0)
     expect(
