@@ -21,7 +21,7 @@ const { phase } = own.wengine
 
 const { basic_exSpecial_used } = allNumConditionals(key, true, 0, dm.stacks)
 
-const defIgn_ = cmpSpecialtyAndEquipped(
+const basic_ult_defIgn_ = cmpSpecialtyAndEquipped(
   key,
   percent(
     cmpGE(
@@ -59,7 +59,7 @@ const sheet = registerWengine(
   // Listed once, and applied per damage type
   registerBuff(
     'cond_basic_ult_defIgn_',
-    ownBuff.combat.defIgn_.add(defIgn_),
+    ownBuff.combat.defIgn_.add(basic_ult_defIgn_),
     showSpecialtyAndEquipped(key),
     undefined,
     false
@@ -67,7 +67,7 @@ const sheet = registerWengine(
   namedEntries(
     'cond_basic_ult_defIgn_',
     ...(['basic', 'ult'] as const).map((type) =>
-      ownBuff.combat.defIgn_.addWithDmgType(type, defIgn_)
+      ownBuff.combat.defIgn_.addWithDmgType(type, basic_ult_defIgn_)
     )
   )
 )

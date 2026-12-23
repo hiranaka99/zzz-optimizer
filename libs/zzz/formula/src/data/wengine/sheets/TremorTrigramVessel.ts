@@ -12,7 +12,7 @@ import {
 const key: WengineKey = 'TremorTrigramVessel'
 const { phase } = own.wengine
 
-const dmg_ = cmpSpecialtyAndEquipped(
+const exSpecial_ult_dmg_ = cmpSpecialtyAndEquipped(
   key,
   percent(subscript(phase, dm.exSpecial_ult_dmg_))
 )
@@ -25,7 +25,7 @@ const sheet = registerWengine(
   // Listed once, and applied per damage type
   registerBuff(
     'exSpecial_ult_dmg_',
-    ownBuff.combat.common_dmg_.add(dmg_),
+    ownBuff.combat.common_dmg_.add(exSpecial_ult_dmg_),
     showSpecialtyAndEquipped(key),
     undefined,
     false
@@ -33,7 +33,7 @@ const sheet = registerWengine(
   namedEntries(
     'exSpecial_ult_dmg_',
     ...(['exSpecial', 'ult'] as const).map((type) =>
-      ownBuff.combat.dmg_.addWithDmgType(type, dmg_)
+      ownBuff.combat.dmg_.addWithDmgType(type, exSpecial_ult_dmg_)
     )
   )
 )

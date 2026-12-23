@@ -26,7 +26,7 @@ const { qingmingCompanionStacks } = allNumConditionals(
   dm.maxStacks
 )
 
-const ether_sheer_dmg_ = cmpSpecialtyAndEquipped(
+const ult_exSpecial_ether_sheer_dmg_ = cmpSpecialtyAndEquipped(
   key,
   prod(
     qingmingCompanionStacks,
@@ -60,7 +60,7 @@ const sheet = registerWengine(
   // Listed once, and applied per damage type
   registerBuff(
     'qingmingCompanionStacks_ult_exSpecial_ether_sheer_dmg_',
-    ownBuff.combat.sheer_dmg_.ether.add(ether_sheer_dmg_),
+    ownBuff.combat.sheer_dmg_.ether.add(ult_exSpecial_ether_sheer_dmg_),
     showSpecialtyAndEquipped(key),
     undefined,
     false
@@ -68,7 +68,10 @@ const sheet = registerWengine(
   namedEntries(
     'qingmingCompanionStacks_ult_exSpecial_ether_sheer_dmg_',
     ...(['ult', 'exSpecial'] as const).map((type) =>
-      ownBuff.combat.sheer_dmg_.ether.addWithDmgType(type, ether_sheer_dmg_)
+      ownBuff.combat.sheer_dmg_.ether.addWithDmgType(
+        type,
+        ult_exSpecial_ether_sheer_dmg_
+      )
     )
   )
 )

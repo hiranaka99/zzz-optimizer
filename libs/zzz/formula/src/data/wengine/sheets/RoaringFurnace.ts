@@ -22,7 +22,7 @@ const { phase } = own.wengine
 
 const { chainOrUlt } = allNumConditionals(key, true, 0, dm.maxStacks)
 
-const dazeInc_ = cmpSpecialtyAndEquipped(
+const exSpecial_chain_ult_dazeInc_ = cmpSpecialtyAndEquipped(
   key,
   percent(subscript(phase, dm.exSpecial_chain_ult_dazeInc_))
 )
@@ -36,7 +36,7 @@ const sheet = registerWengine(
   // Listed once, and applied per damage type
   registerBuff(
     'exSpecial_chain_ult_dazeInc_',
-    ownBuff.combat.dazeInc_.add(dazeInc_),
+    ownBuff.combat.dazeInc_.add(exSpecial_chain_ult_dazeInc_),
     showSpecialtyAndEquipped(key),
     undefined,
     false
@@ -44,7 +44,7 @@ const sheet = registerWengine(
   namedEntries(
     'exSpecial_chain_ult_dazeInc_',
     ...(['exSpecial', 'chain', 'ult'] as const).map((type) =>
-      ownBuff.combat.dazeInc_.addWithDmgType(type, dazeInc_)
+      ownBuff.combat.dazeInc_.addWithDmgType(type, exSpecial_chain_ult_dazeInc_)
     )
   ),
 

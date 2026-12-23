@@ -18,68 +18,12 @@ import { addSourceNames, calc, openPanel, type Setup } from './formulaTestUtils'
 import { loadTeamSheets } from './teamSheets'
 import { WengineSheetDisplay } from './wengine/components'
 
-const wengines = [
-  'PeacekeeperSpecialized',
-  'RoaringFurnace',
-  'TremorTrigramVessel',
-  'CordisGermina',
-  'HeartstringNocturne',
-  'QingmingBirdcage',
-  'BlazingLaurel',
-  'AngelInTheShell',
-  'JoyauDore',
-] as const satisfies WengineKey[]
-const wearers: CharacterKey[] = [
-  'Seth',
-  'JuFufu',
-  'PanYinhu',
-  'Seed',
-  'Evelyn',
-  'Yixuan',
-  'Lighter',
-  'Aria',
-  'Velina',
-  'Burnice',
-  'Ellen',
-  'Anby',
-  'Miyabi',
-]
-
-setupVelinaSheet(wearers)
-beforeAll(async () => {
-  addSourceNames()
-  await loadTeamSheets([], [...wengines])
-})
-afterEach(cleanup)
-
-const conditionals = (
-  sheet: WengineKey | DiscSetKey,
-  wearer: CharacterKey,
-  conds: Record<string, number>
-): TagMapNodeEntries =>
-  Object.entries(conds).map(([name, value]) =>
-    conditionalEntries(sheet, wearer, null)(name, value)
-  )
-
-const engine = (key: WengineKey, phase: 1 | 2 | 3 | 4 | 5 = 1) =>
-  ({ key, level: 60, modification: 5, phase }) as const
-
-/** The titles and values of the bonuses on a sheet, e.g. `CRIT Rate 15%` */
-const rowsOf = (container: HTMLElement) =>
-  [...container.querySelectorAll('li')]
-    .map((row) =>
-      [...row.children]
-        .map((part) => part.textContent)
-        .join(' ')
-        .replace(/\s+/g, ' ')
-        .trim()
-    )
-    // The last is where Joyau Dore's own control goes
-    .filter((row) => row && !/^(Duration|Cooldown|CD)/i.test(row))
+/** Gear, its wearer, its settings, and the rows it then shows */
+type SheetCase<Key> = [Key, CharacterKey, Record<string, number>, string[]]
 
 // Values are of Phase 1, from phaseDescs[0] of
 // dm-localization/assets/locales/en/wengine_<key>_gen.json (3.4)
-it.each<[WengineKey, CharacterKey, Record<string, number>, string[]]>([
+const wengineCases: SheetCase<WengineKey>[] = [
   [
     'PeacekeeperSpecialized',
     'Seth',
@@ -157,22 +101,10 @@ it.each<[WengineKey, CharacterKey, Record<string, number>, string[]]>([
       'Anomaly Proficiency 60',
     ],
   ],
-])('%s shows each bonus as one row', async (key, wearer, conds, expected) => {
-  const setup: Setup = {
-    member: wengineTagMapNodeEntries(engine(key)),
-    team: conditionals(key, wearer, conds),
-  }
-  const { container } = render(
-    <VelinaSheet main={wearer} calc={calc(wearer, setup)}>
-      <WengineSheetDisplay wengine={engine(key) as never} />
-    </VelinaSheet>
-  )
-  // The names load after the first render
-  await waitFor(() => expect(rowsOf(container)).toEqual(expected))
-})
+]
 
 // Values from desc4 of dm-localization/assets/locales/en/disc_<key>_gen.json (3.4)
-it.each<[DiscSetKey, CharacterKey, Record<string, number>, string[]]>([
+const discCases: SheetCase<DiscSetKey>[] = [
   [
     'ShockstarDisco',
     'Anby',
@@ -202,7 +134,61 @@ it.each<[DiscSetKey, CharacterKey, Record<string, number>, string[]]>([
     { triggersAbloom: 1, triggersFreeze: 1 },
     ['Anomaly Proficiency 48', 'Attribute Anomaly and Disorder DMG Bonus 16%'],
   ],
-])(
+]
+
+setupVelinaSheet([...wengineCases, ...discCases].map(([, wearer]) => wearer))
+beforeAll(async () => {
+  addSourceNames()
+  await loadTeamSheets(
+    [],
+    wengineCases.map(([key]) => key)
+  )
+})
+afterEach(cleanup)
+
+const conditionals = (
+  sheet: WengineKey | DiscSetKey,
+  wearer: CharacterKey,
+  conds: Record<string, number>
+): TagMapNodeEntries =>
+  Object.entries(conds).map(([name, value]) =>
+    conditionalEntries(sheet, wearer, null)(name, value)
+  )
+
+const engine = (key: WengineKey, phase: 1 | 2 | 3 | 4 | 5 = 1) =>
+  ({ key, level: 60, modification: 5, phase }) as const
+
+/** The titles and values of the bonuses on a sheet, e.g. `CRIT Rate 15%` */
+const rowsOf = (container: HTMLElement) =>
+  [...container.querySelectorAll('li')]
+    .map((row) =>
+      [...row.children]
+        .map((part) => part.textContent)
+        .join(' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+    )
+    // Joyau Dore has an empty row, for a control that only some wearers get
+    .filter((row) => row && !/^(Duration|Cooldown|CD)/i.test(row))
+
+it.each(wengineCases)(
+  '%s shows each bonus as one row',
+  async (key, wearer, conds, expected) => {
+    const setup: Setup = {
+      member: wengineTagMapNodeEntries(engine(key)),
+      team: conditionals(key, wearer, conds),
+    }
+    const { container } = render(
+      <VelinaSheet main={wearer} calc={calc(wearer, setup)}>
+        <WengineSheetDisplay wengine={engine(key) as never} />
+      </VelinaSheet>
+    )
+    // The names load after the first render
+    await waitFor(() => expect(rowsOf(container)).toEqual(expected))
+  }
+)
+
+it.each(discCases)(
   '4-piece %s shows each bonus as one row',
   async (key, wearer, conds, expected) => {
     const setup: Setup = {

@@ -62,7 +62,6 @@ it('names every bonus that gear applies per hit type', async () => {
     ({ tag }) =>
       (isWengineKey(tag.sheet) || isDiscSetKey(tag.sheet)) &&
       tag.et !== 'display' &&
-      tag.qt === 'combat' &&
       (tag.damageType1 || tag.damageType2 || tag.skillType1 || tag.skillType2)
   )
   expect(applied.length).toBeGreaterThan(50)

@@ -1,3 +1,4 @@
+import { objMap } from '@genshin-optimizer/common/util'
 import {
   compileTagMapValues,
   setDebugMode,
@@ -45,6 +46,8 @@ type SharedBonus = {
   hits: DmgTag[]
   /** Hits of those types that don't get it, for their attribute */
   otherHits?: DmgTag[]
+  /** The bonus with other settings. Without it, 0 with every setting off */
+  otherwise?: { conds: Record<string, number>; value: number }
   value: number
 }
 
@@ -83,6 +86,7 @@ const wengines = {
     stat: 'defIgn_',
     hits: [{ damageType1: 'basic' }, { damageType1: 'ult' }],
     value: 0.32,
+    otherwise: { conds: { basic_exSpecial_used: 1 }, value: 0 },
   },
   HeartstringNocturne: {
     wearer: 'Evelyn',
@@ -121,8 +125,8 @@ const wengines = {
     conds: { windExSpecialUsed: 2 },
     row: 'cond_vortex_windswept_buff_',
     stat: 'buff_',
-    // Windswept is the Attribute Anomaly of Wind. Vortex has the attribute of
-    // the other Anomaly
+    // Windswept is Wind's Attribute Anomaly, and Vortex takes the attribute of
+    // the Anomaly it consumes (HakushinData c89ce79, noun.json:404-407 and 446-449)
     hits: [
       { attribute: 'fire', damageType1: 'vortex' },
       { attribute: 'wind', damageType1: 'anomaly' },
@@ -142,7 +146,8 @@ const discs = {
       { damageType1: 'basic' },
       { damageType1: 'dash' },
       { damageType1: 'dodgeCounter' },
-      // The 6th hit of Jane's Dancing Blades, at Potential Lv. 1
+      // The 6th hit of Jane's Dancing Blades, at Potential Lv. 1 (3.4,
+      // HakushinData c89ce79, character/1261.json:270-274)
       { damageType1: 'basic', damageType2: 'dash' },
     ],
     value: 0.2,
@@ -158,6 +163,7 @@ const discs = {
       { damageType1: 'basic', damageType2: 'dash' },
     ],
     value: 0.2 + 0.2,
+    otherwise: { conds: { freeze_shatter: 0 }, value: 0.2 },
   },
   ChaosJazz: {
     wearer: 'Burnice',
@@ -182,8 +188,8 @@ const teammate: CharacterKey = 'Nicole'
 /** The wearer's or a teammate's stats, with the gear's settings on or off */
 function setup(
   key: keyof typeof wengines | keyof typeof discs,
-  { wearer, conds = {} }: SharedBonus,
-  equipped: boolean
+  { wearer, conds = {} }: Pick<SharedBonus, 'wearer' | 'conds'>,
+  equipped = true
 ) {
   const character = (key: CharacterKey) =>
     charTagMapNodeEntries({
@@ -251,7 +257,7 @@ it.each(
   '%s lists its bonus once, and gives it once to each hit it covers',
   (key, bonus) => {
     const { wearer, row, stat, hits, otherHits = [], value } = bonus
-    const on = setup(key, bonus, true)
+    const on = setup(key, bonus)
     const off = setup(key, bonus, false)
     const gained = (member: CharacterKey, hit: DmgTag) =>
       on.stat(member, stat, hit) - off.stat(member, stat, hit)
@@ -267,11 +273,29 @@ it.each(
         ({ damageType1, skillType1 }) =>
           damageType1 === hit.damageType1 && skillType1 === hit.skillType1
       )
-    for (const hit of [
-      ...allHits.filter((hit) => !isCovered(hit)),
-      ...otherHits,
+    const attributes = new Set([
+      undefined,
+      ...hits.map(({ attribute }) => attribute),
     ])
+    const notCovered = [...attributes].flatMap((attribute) =>
+      allHits
+        .filter((hit) => !isCovered(hit))
+        .map((hit) => (attribute ? { ...hit, attribute } : hit))
+    )
+    for (const hit of [...notCovered, ...otherHits])
       expect(gained(wearer, hit), JSON.stringify(hit)).toBeCloseTo(0)
+
+    const otherwise =
+      bonus.otherwise ??
+      (bonus.conds && { conds: objMap(bonus.conds, () => 0), value: 0 })
+    if (otherwise) {
+      const other = setup(key, { wearer, conds: otherwise.conds })
+      for (const hit of hits)
+        expect(
+          other.stat(wearer, stat, hit) - off.stat(wearer, stat, hit),
+          JSON.stringify(hit)
+        ).toBeCloseTo(otherwise.value)
+    }
 
     const rows = on.rows.filter(
       ({ tag }) =>
@@ -282,3 +306,15 @@ it.each(
     expect(rows[0].val).toBeCloseTo(value)
   }
 )
+
+it('Angel in the Shell gives nothing to a wearer who is not Ether', () => {
+  const { conds, stat, hits } = wengines.AngelInTheShell
+  const piper = { wearer: 'Piper', conds } as const
+  const [on, off] = [true, false].map((equipped) =>
+    setup('AngelInTheShell', piper, equipped)
+  )
+  for (const hit of hits)
+    expect(on.stat('Piper', stat, hit)).toBeCloseTo(
+      off.stat('Piper', stat, hit)
+    )
+})
