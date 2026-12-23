@@ -22,18 +22,6 @@ export const formulas = {
       name: 'catsGaze',
     },
   },
-  anomalyBuildupInst: {
-    sheet: 'Remielle',
-    name: 'anomalyBuildupInst',
-    tag: {
-      et: 'own',
-      qt: 'formula',
-      q: 'anomBuildup',
-      sheet: 'Remielle',
-      attribute: 'lumiflux',
-      name: 'anomalyBuildupInst',
-    },
-  },
   dazeInst: {
     sheet: 'Remielle',
     name: 'dazeInst',
