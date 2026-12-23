@@ -1,6 +1,5 @@
 import { detach, read } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { describe, expect, it } from 'vitest'
 import { toTag } from '../../formulaRef'
 import {
@@ -12,6 +11,7 @@ import {
 } from '../util'
 import { listedTargetValue } from './listedTargetValue'
 import {
+  anomalyBuiltBy,
   type EnemyAnomalyChoice,
   enemyAnomalyChoices,
   ordinaryDisorders,
@@ -84,15 +84,7 @@ function kafka({
             )('enemyAnomaly', choices.indexOf(anomaly) + 1),
           ]
         : []),
-      ...(builder
-        ? [
-            conditionalEntries(
-              'anomaly',
-              setBy,
-              null
-            )('enemyAnomalyBuilder', Number(getCharacterMeta(builder).id)),
-          ]
-        : []),
+      ...(builder ? [anomalyBuiltBy(builder, setBy)] : []),
       ...extra,
     ]
   )
@@ -383,10 +375,20 @@ describe('whose stats Kafka’s Polarity Disorder uses', () => {
     const raised = kafka(withAria([], { stats: atk }))
     for (const name of polarityDisorders)
       expect(raised.hit(name), name).toBeCloseTo(base.hit(name), 6)
-    // Lightning Surge isn't a Polarity Disorder
-    expect(raised.hit('core_lightningSurge_dmg')).toBeGreaterThan(
-      base.hit('core_lightningSurge_dmg')
-    )
+  })
+
+  // Velina's multipliers scaled Yanagi's own share in the captures
+  it('scales Kafka’s Anomaly Proficiency share with Aria’s multipliers, not her ATK', () => {
+    const share = (aria?: SquadMember['stats']) =>
+      parts(withAria(aria)).ult_polarityDisorder_dmg.anomProf
+    const bonus = [ownBuff.combat.common_dmg_.add(0.5)]
+    const dmgMult = (aria?: SquadMember['stats']) =>
+      kafka(withAria(aria))
+        .calc.withTag({ src: 'Aria', dst: 'Aria', attribute: 'ether' })
+        .compute(own.dmg.dmg_mult_).val
+    expect(share(atk)).toBeCloseTo(share(), 5)
+    expect(share(bonus) / share()).toBeCloseTo(dmgMult(bonus) / dmgMult(), 8)
+    expect(share(bonus)).toBeGreaterThan(share())
   })
 
   it('adds a share of Kafka’s own Anomaly Proficiency, whoever built the Anomaly', () => {

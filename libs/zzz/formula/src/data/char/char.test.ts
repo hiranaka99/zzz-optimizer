@@ -2222,7 +2222,7 @@ describe('Kafka', () => {
           expect(m6.formula('Kafka', name), name).toBeGreaterThan(
             m5.formula('Kafka', name)
           )
-          // With and without discounted uses left after her Ultimate
+          // With and without half-cost uses left after her Ultimate
           for (const kafka of [m6, m6AfterUlt])
             expect(kafka.formula('Kafka', name), name).toBeCloseTo(
               defIgn.formula('Kafka', name)
@@ -2241,7 +2241,7 @@ describe('Kafka', () => {
           )
       })
 
-      it("raises Recitative's Anomaly Buildup by 45% while discounted uses remain, and nothing else", () => {
+      it("raises Recitative's Anomaly Buildup by 45% while half-cost uses remain, and nothing else", () => {
         for (const { hit } of recitativeHits) {
           const name = formulaName(hit, 'anomBuildup')
           expect(m6AfterUlt.formula('Kafka', name), hit).toBeCloseTo(

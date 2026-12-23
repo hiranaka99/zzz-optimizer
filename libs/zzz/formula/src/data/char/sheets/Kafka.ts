@@ -110,9 +110,11 @@ const m6_recitative_defIgn_ = ownBuff.combat.defIgn_.add(
 )
 /**
  * M6: EX Special Attack: Nocturne Hunt - Recitative's hits build up more Anomaly
- * while any of the 6 half-cost uses that her Ultimate grants remain. Each use
- * of Nocturne Hunt spends one, Aria's too, but the game data lists Recitative's
- * (Katana) hits only. The DEF ignore above doesn't need the Ultimate.
+ * while any of the 6 half-cost uses that her Ultimate grants remain. The bonus
+ * is on Recitative's (Katana) hits only. Aria's uses are taken to spend them too:
+ * the text counts "the next 6 uses of EX Special Attack: Nocturne Hunt", and the
+ * counter drops on each `Kafka_ExSpecial_ConsumeSP`, whose sender isn't in the
+ * dump. The DEF ignore above doesn't need the Ultimate.
  * https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1651.json#L1823
  * https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Kafka_Talent_04.json#L126-L177
  * https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Kafka_Talent_04.json#L277-L373
@@ -165,8 +167,9 @@ function exSpecialHits(
  * which followed Velina's ATK in 3.4 captures. Both of Kafka's set the same
  * attack properties as hers (`Actor_DisorderByAttackProperty`,
  * `Actor_DisorderDamageRatio`), and add the share of Kafka's own Anomaly
- * Proficiency (`property(ElementMystery_Battle)`). Not confirmed on a capture of
- * her own (#466).
+ * Proficiency (`property(ElementMystery_Battle)`). The builder's stored
+ * multipliers (AP, DMG Bonus, DEF, level) scale that share too, as Velina's did
+ * for Yanagi's. Not confirmed on a capture of Kafka's own.
  * https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Kafka_ExSpecial_Disorder.json#L253-L425
  * https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/YanagiAbility/Yanagi_Exsp.json#L124-L165
  * https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/YanagiAbility/Yanagi_Exsp.json#L392-L424
@@ -177,22 +180,17 @@ function exSpecialHits(
  */
 function disorderHit(
   name: string,
+  kind: 'lightningSurge' | 'polarityDisorder',
   disorder_: number | NumNode,
   {
     anomProf_,
     mindscape = 0,
-    lightningSurge = false,
-    polarityDisorder = false,
     extra = [],
   }: {
     /** Share of her Anomaly Proficiency added as flat DMG */
     anomProf_?: NumNode
     /** The Mindscape it needs: zero and hidden below it */
     mindscape?: number
-    /** A Lightning Surge, so M1's RES ignore applies to it */
-    lightningSurge?: boolean
-    /** A Polarity Disorder, so the Disorder is that of whoever built the Anomaly */
-    polarityDisorder?: boolean
     /** Other buffs that only apply to this hit */
     extra?: TagMapNodeEntries
   } = {}
@@ -206,7 +204,7 @@ function disorderHit(
       ...(mindscape
         ? { cond: cmpGE(char.mindscape, mindscape, 'infer', '') }
         : {}),
-      fromBuilder: polarityDisorder,
+      fromBuilder: kind === 'polarityDisorder',
     },
     ...(anomProf_
       ? [
@@ -215,7 +213,7 @@ function disorderHit(
           ),
         ]
       : []),
-    ...(lightningSurge ? [m1_lightningSurge_resIgn_] : []),
+    ...(kind === 'lightningSurge' ? [m1_lightningSurge_resIgn_] : []),
     ...extra
   )
 }
@@ -237,59 +235,67 @@ const sheet = register(
       m6_recitative_anomBuildup_
     )
   ),
-  ...disorderHit('core_lightningSurge_dmg', dm.core.lightningSurge_disorder_, {
-    anomProf_: subscript(char.core, dm.core.lightningSurge_anomProf_),
-    lightningSurge: true,
-  }),
+  ...disorderHit(
+    'core_lightningSurge_dmg',
+    'lightningSurge',
+    dm.core.lightningSurge_disorder_,
+    {
+      anomProf_: subscript(char.core, dm.core.lightningSurge_anomProf_),
+    }
+  ),
   ...disorderHit(
     'basic_lightningSurge_dmg',
+    'lightningSurge',
     textValues.basic_lightningSurge.disorder_,
     {
       anomProf_: atSkillLevel(
         char.basic,
         textValues.basic_lightningSurge.anomProf_
       ),
-      lightningSurge: true,
     }
   ),
   ...disorderHit(
     'exSpecial_lightningSurge_dmg',
+    'lightningSurge',
     textValues.exSpecial_lightningSurge.disorder_,
     {
       anomProf_: atSkillLevel(
         char.special,
         textValues.exSpecial_lightningSurge.anomProf_
       ),
-      lightningSurge: true,
       extra: [m6_recitative_defIgn_],
     }
   ),
   ...disorderHit(
     'basic_polarityDisorder_dmg',
+    'polarityDisorder',
     textValues.polarityDisorder.disorder_,
     {
       anomProf_: atSkillLevel(
         char.basic,
         textValues.polarityDisorder.anomProf_
       ),
-      polarityDisorder: true,
     }
   ),
   ...disorderHit(
     'ult_polarityDisorder_dmg',
+    'polarityDisorder',
     textValues.polarityDisorder.disorder_,
     {
       anomProf_: atSkillLevel(
         char.chain,
         textValues.polarityDisorder.anomProf_
       ),
-      polarityDisorder: true,
     }
   ),
-  ...disorderHit('m4_lightningSurge_dmg', dm.m4.lightningSurge_disorder_, {
-    mindscape: 4,
-    lightningSurge: true,
-  }),
+  ...disorderHit(
+    'm4_lightningSurge_dmg',
+    'lightningSurge',
+    dm.m4.lightningSurge_disorder_,
+    {
+      mindscape: 4,
+    }
+  ),
 
   // Core Passive
   registerBuff(

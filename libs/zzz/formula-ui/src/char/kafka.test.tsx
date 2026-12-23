@@ -28,7 +28,7 @@ const kafkaSheet = (setup: Setup, update?: SetConditionalFunc) =>
 
 const m6 = generated.mindscapes[6].name
 const afterUlt =
-  'Half-cost uses of EX Special Attack: Nocturne Hunt remain (6 after Ultimate: Requiem for Yesterday). Nocturne Hunt - Aria spends them too, but gains no Anomaly Buildup Rate'
+  "Half-cost uses of EX Special Attack: Nocturne Hunt remain (6 after Ultimate: Requiem for Yesterday). Nocturne Hunt - Aria spends them too, but doesn't gain this bonus"
 
 /** The percentages in the Mindscape 6 section */
 const m6Values = (view: ReturnType<typeof render>) =>
@@ -36,7 +36,7 @@ const m6Values = (view: ReturnType<typeof render>) =>
     .filter((row) => section(view, row) === m6)
     .map((row) => row.textContent!.match(/[\d.]+%/)?.[0])
 
-// 30% DEF ignore, and 45% Anomaly Buildup Rate only with discounted uses left:
+// 30% DEF ignore, and 45% Anomaly Buildup Rate only with half-cost uses left:
 // HakushinData c89ce79, character/1651.json:1823
 it('gates only the Mindscape 6 Anomaly Buildup Rate on the uses after her Ultimate', () => {
   const update = vi.fn<SetConditionalFunc>()
