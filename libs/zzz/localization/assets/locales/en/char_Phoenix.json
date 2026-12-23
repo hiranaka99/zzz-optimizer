@@ -5,5 +5,8 @@
   "m4Abloom": "Additional Abloom instance",
   "basicAbloomDmg": "Phoenix: Basic Attack Abloom DMG",
   "ultAbloomDmg": "Phoenix: Ultimate Abloom DMG",
-  "m4AbloomDmg": "Phoenix: Mindscape 4 Abloom DMG"
+  "m4AbloomDmg": "Phoenix: Mindscape 4 Abloom DMG",
+  "soulSearchingBlaze_heal": "Soul-Searching Blaze: Additional 10% Max HP Healing",
+  "soulSearchingBlaze_healNote": "Chain Attack: Last-Minute Salvation and Ultimate: Perpetual Resurrection also trigger this heal in the Wither state. The HP that the Ultimate consumed is recovered on top of it.",
+  "rebirth_heal": "Core Passive: Rebirth Healing"
 }
