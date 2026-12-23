@@ -30,6 +30,7 @@ import {
   anomalyShareDmg,
   dmgDazeAndAnomOverride,
   entriesForChar,
+  mindscapeGate,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -88,8 +89,7 @@ const sheet = register(
   ...customDmg(
     'm6_dmg',
     { attribute: 'physical', damageType1: 'elemental' },
-    cmpGE(char.mindscape, 6, statScaledBaseDmg(own.final.anomProf, dm.m6.dmg)),
-    undefined,
+    ...mindscapeGate(6, statScaledBaseDmg(own.final.anomProf, dm.m6.dmg)),
     m6_crit_
   ),
 

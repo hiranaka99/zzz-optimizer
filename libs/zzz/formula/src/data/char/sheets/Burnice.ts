@@ -40,6 +40,7 @@ import {
   entriesForChar,
   gainedTypeOverride,
   getBaseTag,
+  mindscapeGate,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -233,8 +234,7 @@ const sheet = register(
   ...customDmg(
     'm6_additional_afterburn_dmg',
     { ...baseTag, skillType1: 'assistSkill' },
-    cmpGE(
-      char.mindscape,
+    ...mindscapeGate(
       6,
       statScaledBaseDmg(
         own.final.atk,
@@ -244,7 +244,6 @@ const sheet = register(
         )
       )
     ),
-    undefined,
     core_afterburn_dmg_,
     m6_fire_resIgn_
   ),

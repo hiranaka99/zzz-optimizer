@@ -30,6 +30,7 @@ import {
   entriesForChar,
   getBaseTag,
   listHitBonus,
+  mindscapeGate,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -261,7 +262,7 @@ const sheet = register(
   ...customDmg(
     'm6_dmg',
     { ...getBaseTag(data_gen), damageType1: 'ult' },
-    cmpGE(char.mindscape, 6, statScaledBaseDmg(own.final.atk, dm.m6.dmg))
+    ...mindscapeGate(6, statScaledBaseDmg(own.final.atk, dm.m6.dmg))
   ),
 
   // Additional Ability

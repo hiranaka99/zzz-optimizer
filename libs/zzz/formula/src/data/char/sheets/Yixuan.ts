@@ -19,6 +19,7 @@ import {
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
+  mindscapeGate,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -115,12 +116,12 @@ const sheet = register(
   ...customSheerDmg(
     'm1_dmg',
     { ...baseTag, damageType1: 'elemental' },
-    cmpGE(char.mindscape, 1, statScaledBaseDmg(own.final.sheerForce, dm.m1.dmg))
+    ...mindscapeGate(1, statScaledBaseDmg(own.final.sheerForce, dm.m1.dmg))
   ),
   ...customSheerDmg(
     'm2_dmg',
     { ...baseTag, damageType1: 'exSpecial' },
-    cmpGE(char.mindscape, 2, statScaledBaseDmg(own.final.sheerForce, dm.m2.dmg))
+    ...mindscapeGate(2, statScaledBaseDmg(own.final.sheerForce, dm.m2.dmg))
   ),
 
   // Buffs

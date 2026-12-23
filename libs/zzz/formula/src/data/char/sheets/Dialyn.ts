@@ -29,6 +29,7 @@ import {
 import {
   dmgDazeAndAnomOverride,
   entriesForChar,
+  mindscapeGate,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -122,7 +123,7 @@ const sheet = register(
   ...customDmg(
     'm6_dmg',
     { attribute: 'physical', damageType1: 'exSpecial' },
-    cmpGE(char.mindscape, 6, statScaledBaseDmg(own.final.atk, dm.m6.dmg))
+    ...mindscapeGate(6, statScaledBaseDmg(own.final.atk, dm.m6.dmg))
   ),
 
   // Buffs

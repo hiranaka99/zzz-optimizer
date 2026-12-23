@@ -25,6 +25,7 @@ import {
   entriesForChar,
   getBaseTag,
   listHitBonus,
+  mindscapeGate,
   registerAllDmgDazeAndAnom,
 } from '../util'
 import { wellspringHp_ } from '../wellspring'
@@ -101,15 +102,14 @@ const sheet = register(
   // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1051.json#L1931
   customHeal(
     'm1_glacialCrush_heal',
-    cmpGE(
-      char.mindscape,
+    ...mindscapeGate(
       1,
       prod(exSpecial_heal, percent(1 + dm.m1.healingIncrease))
     )
   ),
   customHeal(
     'm6_heal',
-    cmpGE(char.mindscape, 6, prod(own.final.hp, percent(dm.m6.healing)))
+    ...mindscapeGate(6, prod(own.final.hp, percent(dm.m6.healing)))
   ),
 
   // Buffs

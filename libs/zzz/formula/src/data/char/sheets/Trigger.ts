@@ -27,6 +27,7 @@ import {
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
+  mindscapeGate,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -125,22 +126,20 @@ const sheet = register(
   ...customDmg(
     'm4_disconnect_dmg',
     { ...baseTag },
-    cmpGE(char.mindscape, 4, statScaledBaseDmg(own.final.atk, dm.m4.dmg))
+    ...mindscapeGate(4, statScaledBaseDmg(own.final.atk, dm.m4.dmg))
   ),
   ...customDaze(
     'm4_disconnect_daze',
     { ...baseTag },
-    cmpGE(char.mindscape, 4, percent(dm.m4.daze))
+    ...mindscapeGate(4, percent(dm.m4.daze))
   ),
   ...customDmg(
     'm6_armor_break_rounds_dmg',
     { ...baseTag },
-    cmpGE(
-      char.mindscape,
+    ...mindscapeGate(
       6,
       statScaledBaseDmg(own.final.atk, dm.m6.round_electric_dmg)
     ),
-    undefined,
     m6_armor_break_rounds_dmg_
   ),
 
