@@ -41,6 +41,7 @@ describe('Nekomata Super Mean Pawprint', () => {
     }
   )
 
+  // The data gives none of these, but that is not confirmed in game (#466)
   it('is Physical DMG of no skill type, with no Daze or Anomaly Buildup', () => {
     const [{ tag }] = listed(nekomata(1))
     expect(tag).toMatchObject({ attribute: 'physical', q: 'standardDmg' })
@@ -52,7 +53,7 @@ describe('Nekomata Super Mean Pawprint', () => {
     ] as const)
       expect(tag[type], type).toBeFalsy()
     expect(
-      Object.keys(formulas[key]).filter((name) => name.startsWith(pawprint))
+      Object.keys(formulas[key]).filter((name) => /pawprint/i.test(name))
     ).toEqual([pawprint])
   })
 

@@ -31,6 +31,7 @@ const {
   from_behind,
   one_enemy_onField,
 } = allBoolConditionals(key)
+// From Potential Lv. 1, uses of Dodge: Disappearing Tail count as well
 const { assaults_inflicted } = allNumConditionals(
   key,
   true,
@@ -57,7 +58,7 @@ const ability_check = (a: number | NumNode) =>
   )
 
 const ability_dmg_ = ability_check(
-  prod(assaults_inflicted, percent(dm.ability.exSpecial_dmg_))
+  prod(assaults_inflicted, percent(dm.ability.dmg_))
 )
 
 const sheet = register(
@@ -85,7 +86,8 @@ const sheet = register(
   // in-combat ATK (`Atk_Battle`):
   // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1021.json#L1627
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Tsubaki_UniqueSkill_Awaken.json#L644-L692
-  // The data gives no skill type, Daze or Anomaly Buildup for it (#466).
+  // Not confirmed in game (#466): its skill type, Daze and Anomaly Buildup. The
+  // data gives none, so they are left out.
   ...customDmg(
     'super_mean_pawprint_dmg',
     { attribute: 'physical' },
@@ -108,6 +110,7 @@ const sheet = register(
   ),
   // The base ability only buffs `ExSp` hits, the enhanced one `Counter` or
   // `ExSp`, with the same +35% and 2 stacks:
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1021.json#L1551
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/TsubakiAbility/Tsubaki_MathSkill.json#L125-L140
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Tsubaki_MathSkill_Awaken.json#L84-L110
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/AbilityConfigTemplateTb.json#L1562-L1566
