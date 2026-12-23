@@ -150,16 +150,15 @@ export const buffs = {
       name: 'm2_vanguard_defIgn_',
     },
   },
-  m2_basic_dmg_: {
+  m2_slaughter_dmg_: {
     sheet: 'Seed',
-    name: 'm2_basic_dmg_',
+    name: 'm2_slaughter_dmg_',
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'dmg_',
+      q: 'common_dmg_',
       sheet: 'Seed',
-      damageType1: 'basic',
-      name: 'm2_basic_dmg_',
+      name: 'm2_slaughter_dmg_',
     },
   },
   m4_ult_dmg_: {
