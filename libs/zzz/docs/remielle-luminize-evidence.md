@@ -162,9 +162,8 @@ The dump does not carry the tags that give each hit its damage type.
   ignore both match the attack pattern `AbnormalDamage`
   ([Talent_01 L439–456](https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_Talent_01.json#L439-L456),
   [Talent_02 L72–101](https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/RemielleOrigin_Talent_02.json#L72-L101)).
-  Disorder and Abloom have their own patterns, for example
-  [`Disorder`](https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/AbyssS2ThirdLoop_Anomaly_Card_A02.json#L15-L29) and
-  [`Abloom`](https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Burnice_CardS3_Base_01_Zenkov.json#L50-L53).
+  That pattern covers Abloom but not Disorder, so M1 and M2 raise Abloom too:
+  [which hits `AbnormalDamage` covers](abnormal-damage.md) (#449).
 
 Runtime rows: M1 and the M4 refill
 ([15811101](https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L18072-L18090)), M2 ([15811102](https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L18091-L18109)),

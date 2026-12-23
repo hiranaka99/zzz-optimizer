@@ -136,7 +136,8 @@ describe('Abloom shares', () => {
   })
 })
 
-// #302. Sear's CRIT is limited to AbnormalDamage, which excludes Disorder.
+// #302. Sear's CRIT is limited to AbnormalDamage, which excludes Disorder. It
+// covers Abloom, see `abnormalDamage.test.ts` (#449).
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Pheony_UniqueSkill.json#L700-L756
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Promeia_MathSkill.json#L73-L87
 describe('Phoenix’s Sear CRIT', () => {

@@ -349,7 +349,8 @@ const sheet = register(
   // The enemy's `OnBuffDamageBeingHit` checks for Burn, not for its attacker, so
   // it covers the squad. `OnBeingHit` lists only Burnice's own direct hits:
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/BurniceAbility/Burnice_Talent_04.json#L112-L152
-  // Whether a Fire Abloom or Luminize counts as Burn isn't verified (#406, #449).
+  // Whether a Fire Abloom or Luminize counts as Burn isn't verified (#406). #449
+  // settled Abloom for `AbnormalDamage` filters only, and this one names Burn.
   // Burnice's own Abloom keeps the ignore, and teammates get it on Burn alone,
   // which only Fire Agents deal.
   registerBuff(
