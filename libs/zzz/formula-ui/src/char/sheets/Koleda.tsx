@@ -92,10 +92,7 @@ const sheet = createBaseSheet(key, dm, {
       conditional: {
         label: ch('quickUseCond'),
         metadata: cond.quick_use,
-        fields: [
-          fieldForBuff(buff.m1_special_dazeInc_),
-          fieldForBuff(buff.m1_exSpecial_dazeInc_),
-        ],
+        fields: [buffField('m1_explosion_dazeInc_')],
       },
     },
     {
