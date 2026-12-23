@@ -103,6 +103,7 @@ export const buffs = {
       q: 'anomBuildup_',
       sheet: 'Yanagi',
       attribute: 'electric',
+      damageType1: 'basic',
       name: 'ability_electric_anomBuildup_',
     },
   },

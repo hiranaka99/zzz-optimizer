@@ -30,6 +30,9 @@ import page_wengine from '../../../../libs/zzz/localization/assets/locales/en/pa
 import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
 
 const i18n = createInstance()
+// Whichever test opens the disc editor first imports it cold, which can take
+// over 5s on a busy machine. Leave each test longer than that wait.
+vi.setConfig({ testTimeout: 20_000 })
 beforeAll(async () => {
   await i18n.init({
     lng: 'en',
@@ -196,7 +199,7 @@ it('waits for a screenshot to open the editor and queues each pasted image once'
   const queue = await screen.findByText(
     /Screenshots in file-queue/,
     {},
-    { timeout: 5000 }
+    { timeout: 10000 }
   )
   expect(queue.textContent).toContain('file-queue: 2')
   fireEvent.paste(window, { clipboardData: { files } })
@@ -245,7 +248,7 @@ async function openDiscEditor(mode: 'empty' | 'spare' | 'equipped') {
   const dialog = await screen.findByRole(
     'dialog',
     { name: 'Disc Editor' },
-    { timeout: 5000 }
+    { timeout: 10000 }
   )
   const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
   onTestFinished(() => {
