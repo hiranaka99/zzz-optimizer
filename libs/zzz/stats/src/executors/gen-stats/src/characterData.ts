@@ -78,8 +78,6 @@ export function getCharactersData(
     }
   )
 
-  data.Aria.skillParams.basic['BasicAttackPerfectPitch'] =
-    extractAriaPerfectPitch(characters.Aria.skills)
   delete data.Nicole.skillParams.dodge['DashAttackDoAsIPlease']
   return {
     ...data,
@@ -233,53 +231,6 @@ function skillParam({
     StunRatioGrowth,
     AttributeInfliction,
   }
-}
-
-// ZZZ 3.4 character/1501.json:496–886. Keep saved targets 0–4.
-// 1501022 gains ExChargeAttack only with 1501008
-// (Aria_CoAttackManager.json:329–401), so it needs a second target.
-function extractAriaPerfectPitch(skills: CharacterData['skills']) {
-  const tables = skills.Basic.Description.filter(
-    (desc) =>
-      desc.Name === 'Basic Attack: Perfect Pitch' &&
-      desc.Param &&
-      filterUnbuffedKits(desc)
-  )
-  if (tables.length !== 1)
-    throw new Error('Aria: missing or ambiguous Perfect Pitch hit table')
-  const rows = tables[0].Param!.filter(filterUnbuffedKits)
-  const hits = new Map<string, SkillHit>()
-  for (const { Param } of rows) {
-    for (const [id, source] of Object.entries(Param ?? {})) {
-      const first = hits.get(id) ?? skillParam(source)
-      for (const field of Object.keys(first) as (keyof SkillHit)[]) {
-        if (!Number.isFinite(first[field]) || first[field] !== source[field])
-          throw new Error(`Aria: inconsistent Perfect Pitch ${id} ${field}`)
-      }
-      hits.set(id, first)
-    }
-  }
-  function hit(id: string) {
-    const value = hits.get(id)
-    if (!value) throw new Error(`Aria: missing Perfect Pitch skill ${id}`)
-    return value
-  }
-  function coordinated(main: string, attack: string) {
-    for (const stat of ['DMG', 'Daze']) {
-      const label = `${attack} ${stat} Multiplier (Coordinated)`
-      const matches = rows.filter(({ Name }) => Name === label)
-      const params = matches[0]?.Param
-      if (matches.length !== 1 || !params?.[main] || !params['1501022'])
-        throw new Error(`Aria: missing or ambiguous Perfect Pitch ${label}`)
-    }
-    return [hit(main), hit('1501022')]
-  }
-  return [
-    hit('1501005'),
-    hit('1501006'),
-    ...coordinated('1501007', 'Charge Level Three Attack'),
-    ...coordinated('1501008', 'Enhanced Charge Attack'),
-  ]
 }
 
 function extractSkillParams(
