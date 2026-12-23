@@ -11,7 +11,6 @@ import {
   percent,
   register,
   registerBuff,
-  skillTypes,
   team,
   teamBuff,
 } from '../../util'
@@ -43,9 +42,12 @@ const m1Ignore = cmpGE(
 )
 const buildupRes = ownBuff.formula.enemyAnomBuildupRes_mult_.ether
 
-// 3.4 char_Aria_gen.json:138–141,239–240. OnHitOther covers direct
-// attacks. OnBuffDamageHitOther requires Aria_TriggerBuffAttack.
-// https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Aria_Talent_02.json#L2-L97
+// 3.4 char_Aria_gen.json:138–141,238. OnHitOther has no filter, so it covers
+// every direct hit she deals, including Sunna's Cat's Gaze when she triggers it.
+// OnBuffDamageHitOther requires Aria_TriggerBuffAttack, her Perfect Pitch Abloom.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Aria_Talent_02.json#L41-L97
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Summer_UniqueSkill.json#L37-L54
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Summer_UniqueSkill_DamageManager.json#L24-L87
 const m2Ignore = cmpGE(
   char.mindscape,
   2,
@@ -126,13 +128,8 @@ const sheet = register(
   ),
 
   // Buffs
-  namedEntries(
-    'm2_defIgn_',
-    ...skillTypes.map((type) =>
-      ownBuff.combat.defIgn_.addWithSkillType(type, m2Ignore)
-    )
-  ),
-  ownBuff.combat.defIgn_.name('standardDmgInst').add(m2Ignore),
+  // Listed once, with the Abloom entry below
+  namedEntries('m2_defIgn_', ownBuff.combat.direct_defIgn_.add(m2Ignore)),
   registerBuff(
     'm2_defIgn_',
     ownBuff.combat.defIgn_.name(ariaAbloomHit).add(m2Ignore),
