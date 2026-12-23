@@ -24,7 +24,7 @@ import {
 } from '@mui/material'
 import { useContext, useId, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
-import { searchControlsId } from '../optimizeSections'
+import { focusSearchControls, searchControlsId } from '../optimizeSections'
 import { changeText } from './BuildSummary'
 import { EquipActionsContext, EquipContext } from './EquipSession'
 
@@ -61,8 +61,8 @@ export function EquipConfirmation({ list }: { list?: GeneratedBuildList }) {
   )
 }
 
-/** The run that a list of builds came from, if its inputs have changed since. */
-export type PreviousSearch = { target: string; metric: string; time: string }
+/** Describes the run that builds came from, if its inputs have changed since. */
+export type PreviousSearch = string
 
 export function EquipBuild({
   plan,
@@ -118,9 +118,10 @@ export function EquipBuild({
         <Button
           variant="outlined"
           onClick={() => {
-            const controls = document.getElementById(searchControlsId)
-            controls?.focus({ preventScroll: true })
-            controls?.scrollIntoView?.({ block: 'start' })
+            focusSearchControls()
+            document
+              .getElementById(searchControlsId)
+              ?.scrollIntoView?.({ block: 'start' })
           }}
         >
           {t('backToSearch')}
@@ -129,6 +130,7 @@ export function EquipBuild({
         <Button
           color="info"
           size="small"
+          sx={{ minHeight: { xs: 44, sm: 32 } }}
           variant={equipped ? 'outlined' : 'contained'}
           startIcon={equipped ? <CheckIcon /> : <CheckroomIcon />}
           disabled={locked}
@@ -165,7 +167,7 @@ export function EquipBuild({
           <DialogContent dividers>
             {previous && (
               <Typography sx={{ mb: 2, overflowWrap: 'anywhere' }}>
-                {t('reviewPrevious', previous)}
+                {t('reviewPrevious', { search: previous })}
               </Typography>
             )}
             <TransferPreview plan={preview} />

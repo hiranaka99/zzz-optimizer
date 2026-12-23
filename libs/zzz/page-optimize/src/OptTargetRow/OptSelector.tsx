@@ -13,6 +13,7 @@ import {
   Popper,
   Skeleton,
 } from '@mui/material'
+import { visuallyHidden } from '@mui/utils'
 import {
   type Ref,
   Suspense,
@@ -99,7 +100,14 @@ export function OptSelector({ ref }: { ref?: Ref<OptTargetHandle> }) {
               overflowWrap: 'anywhere',
             }}
           >
-            <Box component="strong" sx={{ flexShrink: 0 }}>
+            <Box
+              component="strong"
+              // Phones need the room for the name
+              sx={{
+                flexShrink: 0,
+                ...(tag && { '@media (max-width: 599.95px)': visuallyHidden }),
+              }}
+            >
               {t(tag ? 'target' : 'unavailableTarget')}
             </Box>
             <Box component="span" ref={label} sx={{ display: 'contents' }}>
@@ -147,6 +155,10 @@ export function OptSelector({ ref }: { ref?: Ref<OptTargetHandle> }) {
               maxHeight: '60dvh',
               overflow: 'auto',
               p: 1,
+              bgcolor: 'contentNormal.main',
+              border: 1,
+              borderColor: 'secondary.main',
+              boxShadow: 8,
             }}
           >
             <Suspense fallback={<Skeleton height={64} />}>

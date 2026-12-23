@@ -144,7 +144,8 @@ export class Solver<ID extends string | number> {
 
     this.topN = topN
     this.optThreshold = minimum[0]
-    this.report = () => setProgress({ ...progress })
+    this.report = () =>
+      setProgress({ ...progress, best: this.bestBuilds[0]?.value })
     this.results = new Promise((res, rej) => {
       this.finalize = (result) => {
         this.releaseWorkers(true)
@@ -221,6 +222,12 @@ export class Solver<ID extends string | number> {
     } catch (e) {
       this.terminate(e)
     }
+  }
+
+  /** Ends early with the best builds that the workers have reported so far. */
+  stop() {
+    this.report()
+    this.finalize(this.bestBuilds)
   }
 
   private releaseWorkers(success: boolean) {

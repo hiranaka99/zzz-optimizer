@@ -3,10 +3,10 @@ import CloseIcon from '@mui/icons-material/Close'
 import TrendingUpIcon from '@mui/icons-material/TrendingUp'
 import { Alert, Box, Button, IconButton, Tooltip } from '@mui/material'
 import { visuallyHidden } from '@mui/utils'
-import { useEffect, useEffectEvent } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react'
 import { flushSync } from 'react-dom'
 import { useTranslation } from 'react-i18next'
-import type { OptimizeTab } from './optimizeSections'
+import { focusSearchControls, type OptimizeTab } from './optimizeSections'
 import type { SearchSnapshot } from './search'
 import { useSearch, useSearchState } from './useSearch'
 
@@ -53,8 +53,17 @@ export function SearchButton({
     return () => window.removeEventListener('keydown', onKeyDown, true)
   }, [])
 
+  // Starting without everything it needs disables the button. The panel next to
+  // it says what is missing.
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  useLayoutEffect(() => {
+    if (disabled && document.activeElement === buttonRef.current)
+      focusSearchControls()
+  }, [disabled])
+
   const button = (
     <Button
+      ref={buttonRef}
       aria-keyshortcuts="Control+Enter Meta+Enter"
       color={running ? 'error' : 'primary'}
       disabled={disabled}

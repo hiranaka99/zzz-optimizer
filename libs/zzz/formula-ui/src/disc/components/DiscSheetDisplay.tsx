@@ -45,7 +45,7 @@ export function DiscSheetDisplay({
             key={key}
             data-set-pieces={key}
             sx={{
-              opacity: (key === '2' ? fade2 : fade4) ? 0.5 : 1,
+              opacity: (key === '2' ? fade2 : fade4) ? 0.7 : 1,
             }}
           >
             <DiscUiSheetElement

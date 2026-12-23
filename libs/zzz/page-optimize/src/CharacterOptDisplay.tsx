@@ -54,6 +54,7 @@ import type { OptTargetHandle } from './OptTargetRow'
 import type { OptimizeTab } from './optimizeSections'
 import { setupBoardLayout, setupSectionId } from './optimizeSections'
 import { TabContent } from './TabContent'
+import { TargetTile } from './TargetTile'
 import { TeammatesSection } from './Teammates'
 
 const Optimize = lazy(() =>
@@ -83,10 +84,12 @@ export function CharacterOptDisplay({
   tab,
   sectionKeys,
   targetRef,
+  openSetup,
 }: {
   tab: OptimizeTab
   sectionKeys: string[]
   targetRef: RefObject<OptTargetHandle | null>
+  openSetup: (section: string) => void
 }) {
   const { t } = useTranslation('page_optimize')
   return (
@@ -104,6 +107,7 @@ export function CharacterOptDisplay({
               active={tab === 'optimize'}
               buildsHeading={buildsHeading}
               targetRef={targetRef}
+              openSetup={openSetup}
             />
           </Stack>
         </VisitedPanel>
@@ -128,10 +132,7 @@ function SectionHeading({
         display: 'flex',
         alignItems: 'center',
         gap: 1,
-        fontSize: '1rem',
         fontWeight: 700,
-        letterSpacing: '0.02em',
-        color: 'text.secondary',
         mb: 0.75,
       }}
     >
@@ -219,6 +220,9 @@ const CharacterSection = memo(function CharacterSection({
               characterKey={characterKey}
               onClick={onClick}
             />
+          </Box>
+          <Box sx={{ flexShrink: 0, '&:empty': { display: 'none' } }}>
+            <TargetTile />
           </Box>
           {/* Phones show the sheet above Setup, where it would push that away */}
           {!isNotXs && (

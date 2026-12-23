@@ -91,7 +91,16 @@ class BrowserWorker {
   terminate = vi.fn()
   numWorkers?: number
   numOfBuilds?: number
-  postMessage(request: { numWorkers: number; numOfBuilds: number }) {
+  stopped = false
+  postMessage(request: {
+    ty?: string
+    numWorkers: number
+    numOfBuilds: number
+  }) {
+    if (request.ty === 'stop') {
+      this.stopped = true
+      return
+    }
     this.numWorkers = request.numWorkers
     this.numOfBuilds = request.numOfBuilds
   }
@@ -105,8 +114,14 @@ class BrowserWorker {
     )
   }
 
-  report(total: number, builds: { ids: string[]; value: number }[] = []) {
-    const computed = builds.length ? total : 0
+  report(
+    total: number,
+    builds: { ids: string[]; value: number }[] = [],
+    { best, computed = builds.length ? total : 0 } = {} as {
+      best?: number
+      computed?: number
+    }
+  ) {
     this.onmessage?.(
       new MessageEvent('message', {
         data: {
@@ -116,6 +131,7 @@ class BrowserWorker {
           remaining: total - computed,
           skipped: 0,
           failed: 0,
+          best,
         },
       })
     )
@@ -245,7 +261,7 @@ it('keeps the collapsed build score without a percentage when equipped PEN is ze
   const row = screen.getByRole('group', { name: 'Build 1' })
   expect(row.textContent).toContain('PEN 42')
   expect(row.textContent).toContain('vs equipped (0)')
-  expect(row.textContent).not.toMatch(/%|NaN|∞|Tied/)
+  expect(row.textContent).not.toMatch(/[\d.]%|NaN|∞|Tied/)
   act(() => targetTurboVolt(database))
   expect(screen.getByText(/previous search: PEN · Final/)).toBeTruthy()
   expect(row.textContent).toContain('PEN 42')
@@ -397,6 +413,64 @@ it('starts from a number field with the value that is on screen', async () => {
   expect(Worker).toHaveBeenCalledOnce()
   expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy()
   expect(field.matches(':focus')).toBe(true)
+}, 30000)
+
+it('stops a search early with its best builds and says that better ones may exist', async () => {
+  const { database, buildIds } = await openSearch(1)
+  act(() => {
+    database.teams.setFrameConditionals('Anby', 0, [
+      {
+        sheet: 'enemy',
+        condKey: 'isStunned',
+        src: 'Anby',
+        dst: null,
+        condValue: 1,
+      },
+    ])
+  })
+  const Worker = vi.fn(BrowserWorker)
+  vi.stubGlobal('Worker', Worker)
+  vi.useFakeTimers()
+  click(/^optimize$/i)
+  await afterPaint()
+  const [worker] = Worker.mock.instances
+  act(() => worker.report(4e12))
+  expect(screen.queryByRole('button', { name: /^stop/i })).toBeNull()
+  act(() => worker.report(4e12, [], { best: 1234, computed: 1e12 }))
+  expect(screen.getByText(/Best so far/).textContent).toBe('Best so far: 1234')
+  expect(screen.getByText(/Checked or ruled out/).textContent).toMatch(
+    /^Checked or ruled out 25% of 4T combinations/
+  )
+  click(/^stop and keep best$/i)
+  expect(worker.stopped).toBe(true)
+  expect(document.activeElement).toBe(
+    screen.getByRole('region', { name: 'Search controls' })
+  )
+  await act(async () =>
+    worker.onmessage?.(
+      new MessageEvent('message', {
+        data: { ty: 'result', builds: [{ ids: buildIds, value: 1234 }] },
+      })
+    )
+  )
+  expect(screen.getByText('1 build found')).toBeTruthy()
+  expect(screen.getByText(/better builds may exist/)).toBeTruthy()
+  // The search had no set conditional on, so the build may be underrated.
+  const row = screen.getByRole('group', { name: 'Build 1' })
+  expect(row.textContent).toContain('4p conditionals were off')
+  expect(row.textContent).toMatch(/CRIT Rate[\d.]+%CRIT DMG[\d.]+%ATK\d+/)
+  act(() => {
+    database.teams.setFrame0('Anby', { critMode: 'crit' })
+  })
+  const run = () => screen.getByText(/previous search/i).textContent
+  expect(run()).toMatch(
+    /Hit mode: Average · Enemy stunned · 0 conditionals on · .*\. Optimize again/
+  )
+  expect(screen.getByText(/better builds may exist/)).toBeTruthy()
+  // The next search already does what the text would ask for.
+  click(/^optimize$/i)
+  await afterPaint()
+  expect(run()).not.toMatch(/Optimize again/)
 }, 30000)
 
 it('keeps results current after equipping one, and compares builds with a pinned one', async () => {

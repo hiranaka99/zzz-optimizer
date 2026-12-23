@@ -67,6 +67,7 @@ function fakeSolver() {
   const checks: Call<LimitCheck[] | undefined>[] = []
   const solver: BuildSolver = {
     cancel: vi.fn(cancel),
+    stop: vi.fn(),
     findBuilds(args, report) {
       const calls: Call<SolvedBuild[]>[] = []
       const result = begin(calls)
@@ -126,6 +127,7 @@ function setup(filters: Partial<OptConfig> = {}) {
   })
   const given: Partial<SearchInputs> = {
     hitMode: 'avg',
+    conditionals: [],
     target: { sheet: 'Anby', name: 'hit' },
     team: 'team',
     numWorkers: 1,
@@ -439,6 +441,43 @@ it.each(Object.entries(filterEdits))(
     expect(search.get().stopped).toBe(reason)
   }
 )
+
+it('keeps the best builds of a search that the player stops early', async () => {
+  const test = setup()
+  const { search, searches, solver } = test
+  const conditionals = [
+    {
+      sheet: 'AstralVoice',
+      condKey: 'astral',
+      src: agent,
+      dst: null,
+      condValue: 1,
+    },
+  ] satisfies SearchInputs['conditionals']
+  test.render({ hitMode: 'crit', conditionals })
+  await test.start()
+  search.stop()
+  expect(solver.stop).not.toHaveBeenCalled() // nothing to keep yet
+  searches[0].report({ ...progress(10), best: 42 })
+  search.stop()
+  expect(solver.stop).toHaveBeenCalledOnce()
+  await test.finish()
+  expect(search.get()).toMatchObject({
+    status: 'finished',
+    current: true,
+    results: { count: 1, partial: true },
+  })
+  expect(test.saved()).toMatchObject([
+    { critMode: 'crit', conditionals, partial: true },
+  ])
+  // It can end by itself before it hears about the stop.
+  await test.start()
+  searches[1].report({ ...progress(30), best: 42 })
+  search.stop()
+  await test.finish()
+  expect(search.get().results?.partial).toBeUndefined()
+  expect(test.saved()[0].partial).toBeUndefined()
+})
 
 it('names one reason when several inputs change at once', async () => {
   const test = setup()

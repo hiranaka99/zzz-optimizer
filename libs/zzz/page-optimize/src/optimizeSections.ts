@@ -18,6 +18,22 @@ export function setupSectionKeys(characterKey: CharacterKey): string[] {
 
 export const setupSectionId = (key: string) => `opt-section-${key}`
 export const searchControlsId = 'opt-search-controls'
+export const hitModeId = 'opt-hit-mode'
+export const targetOptionsId = 'opt-target-options'
+
+/** For controls that go away or disable themselves once they are used. */
+export function focusSearchControls() {
+  document.getElementById(searchControlsId)?.focus({ preventScroll: true })
+}
+
+/** Opens the hit mode menu, or on phones the options that it is folded into. */
+export function openHitMode() {
+  const button =
+    document.getElementById(hitModeId) ??
+    document.getElementById(targetOptionsId)
+  button?.focus()
+  button?.click()
+}
 
 /** Rough relative heights of the Setup sections, used to balance board columns. */
 const sectionWeight: Record<string, number> = {

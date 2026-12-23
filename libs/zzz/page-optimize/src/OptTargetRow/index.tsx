@@ -2,6 +2,7 @@ import TuneIcon from '@mui/icons-material/Tune'
 import { Box, IconButton, useMediaQuery, useTheme } from '@mui/material'
 import { memo, type Ref, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { targetOptionsId } from '../optimizeSections'
 import { AfterShockOverlayToggle } from './AfterShockOverlayToggle'
 import { AttributeOverlaySelector } from './AttributeOverlaySelector'
 import { CritModeSelector } from './CritModeSelector'
@@ -39,6 +40,7 @@ export const OptTargetRow = memo(function OptTargetRow({
       <OptSelector ref={targetRef} />
       {compact && (
         <IconButton
+          id={targetOptionsId}
           aria-label={t('targetOptions')}
           aria-expanded={open}
           aria-controls={open ? id : undefined}

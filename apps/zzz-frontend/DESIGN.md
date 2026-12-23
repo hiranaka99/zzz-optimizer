@@ -277,7 +277,7 @@ White text on Teal Action and on Toggle Green measures about 3:1. That works for
 
 ## Layout
 
-- **Shell:** a fixed column. At the top is a sticky 44px app bar, then on list pages and Optimize a sticky command bar directly beneath it, then a centred MUI `Container` at `maxWidth="xl"` (1536px), a flexible spacer and a footer band. The container's side gutter is tight (4px below `sm`, 8px above it), so cards nearly reach the viewport edge. The header and command bar publish their heights as `--zo-header-h` and `--zo-commandbar-h`. Anything else that sticks or scrolls into view offsets from those, not from a hard-coded number.
+- **Shell:** a fixed column. At the top is a sticky 44px app bar, then on list pages and Optimize a sticky command bar directly beneath it, then a MUI `Container` as wide as the window (`maxWidth={false}`), a flexible spacer and a footer band. The container's side gutter is tight (4px below `sm`, 8px above it), so cards nearly reach the viewport edge. The header and command bar publish their heights as `--zo-header-h` and `--zo-commandbar-h`. Anything else that sticks or scrolls into view offsets from those, not from a hard-coded number.
 - **Command bar:** each list page puts its common filters, count, sort and Add in one bar. It bleeds out to the container edge, wraps onto more lines when narrow, and adds a second line of active-filter chips only when a filter is on. Items run left to right: search or inline toggles, filter pills, More filters, a spacer, then the count, low-stakes text actions and Add at the right end.
 - **Grid:** MUI `Grid` and `Stack`, plus CSS grid for inventories. Discs and W-Engines are a dense auto-fill grid of compact row cards (columns at least 300px wide, 8px gap). Characters is a card grid under its command bar. Home splits into a wide left column and a narrower right column. Optimize is a Setup tab and an Optimize & Builds tab, both kept mounted. Setup has a jump row to its sections, and the stats panel is pinned beside them.
 - **Rhythm:** an 8px base unit (MUI `theme.spacing`). 4px gaps inside segmented groups, 8px between stacked controls, between command bar items and between cards, 16px card padding (8px below `sm` and on row cards), and 24px for list indents.
@@ -325,7 +325,7 @@ Chunky, filled and easy to hit.
 - **Inline slot filter:** the Discs command bar uses a small plain MUI `ToggleButtonGroup` (outlined segments, no fill) for slots 1 to 6, so it stays light next to the pills.
 
 ### Conditional toggles
-Buttons with a checkbox icon that switch a buff, filter or rule. Off is Steel Grey and on is Toggle Green, so a page of unused conditionals stays quiet. The Drive Disc main stats are the outlined form: 22 of them can be on at once.
+Buttons with a checkbox icon that switch a buff, filter or rule. Off is an outline in Steel Grey with no fill, and on is a Toggle Green fill, so a page of unused conditionals stays quiet. The Drive Disc main stats stay outlined when they are on, with a green outline and label: 22 of them can be on at once.
 
 ### Command bar (signature)
 `CommandBar` (`libs/zzz/ui/src/Components/CommandBar.tsx`) is the sticky strip under the header on Discs, W-Engines, Characters and Optimize.

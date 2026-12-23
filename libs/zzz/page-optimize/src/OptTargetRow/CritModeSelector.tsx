@@ -1,5 +1,4 @@
 import { DropdownButton } from '@genshin-optimizer/common/ui'
-import type { critModeKey } from '@genshin-optimizer/zzz/db'
 import { critModeKeys, getTeamFrame0 } from '@genshin-optimizer/zzz/db'
 import {
   useCharacterContext,
@@ -8,15 +7,11 @@ import {
 } from '@genshin-optimizer/zzz/db-ui'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { Box, MenuItem } from '@mui/material'
+import { useTranslation } from 'react-i18next'
+import { hitModeId } from '../optimizeSections'
 
-// TODO: translation
-const modeMap: Record<critModeKey, string> = {
-  avg: 'Average',
-  crit: 'Crit Hit',
-  nonCrit: 'Non-Crit Hit',
-  doubleCrit: 'Double Crit Hit',
-}
 export function CritModeSelector() {
+  const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()
   const character = useCharacterContext()!
   const critMode = useTeamSlice(
@@ -25,8 +20,12 @@ export function CritModeSelector() {
   )!
   return (
     <DropdownButton
+      id={hitModeId}
+      focusMenu
       title={
-        <Box sx={{ textWrap: 'nowrap' }}>Hit mode: {modeMap[critMode]}</Box>
+        <Box sx={{ textWrap: 'nowrap' }}>
+          {t('hitMode', { mode: t(`hitModes.${critMode}`) })}
+        </Box>
       }
       sx={{ px: 1.5, flexShrink: 0 }}
     >
@@ -45,7 +44,7 @@ export function CritModeSelector() {
               database.teams.setFrame0(character.key, { critMode: k })
             }
           >
-            {modeMap[k]}
+            {t(`hitModes.${k}`)}
           </MenuItem>
         ))}
     </DropdownButton>

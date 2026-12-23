@@ -93,7 +93,8 @@ export const WengineFilter = memo(function WengineFilter({
               <EquipmentFilterDialog
                 opener={opener}
                 title={t('wengineFilters')}
-                kind="wengine"
+                filters="wengine"
+                conditionals="wengine"
               >
                 <WengineLevelFilter />
                 <SpecialtySelector />

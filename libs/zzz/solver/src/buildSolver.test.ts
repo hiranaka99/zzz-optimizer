@@ -161,7 +161,20 @@ test('builds name their gear and keep the solver order for ties, with progress',
       value,
     }))
   ).toEqual(await reference.results)
-  expect(progress).toEqual(reference.progress)
+  expect(progress).toEqual({ ...reference.progress, best: 6 })
+})
+
+test('stopping asks the worker for its best builds, and only while it searches', async () => {
+  const { requests, workers } = fakeWorker()
+  solver.stop()
+  const builds = solver.findBuilds(args(), () => {})
+  await vi.waitFor(() => expect(requests).toHaveLength(1))
+  solver.stop()
+  expect(requests[1]).toEqual({ ty: 'stop' })
+  workers[0].answer(3)
+  expect((await builds)[0].value).toBe(3)
+  solver.stop()
+  expect(requests).toHaveLength(2)
 })
 
 test('loads the sheets of W-Engines the team calculator does not know', async () => {

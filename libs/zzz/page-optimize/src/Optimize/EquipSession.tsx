@@ -13,6 +13,7 @@ import {
   createContext,
   type ReactNode,
   useContext,
+  useEffect,
   useMemo,
   useState,
 } from 'react'
@@ -71,6 +72,13 @@ export function UndoEquip() {
   const { last, restored, error } = useContext(EquipContext)!
   const { undo, dismiss } = useContext(EquipActionsContext)!
   const locked = useInventoryLocked()
+  // Undo takes its own button away. Stay in the same bar.
+  useEffect(() => {
+    if (restored && document.activeElement === document.body)
+      document
+        .querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+        ?.focus()
+  }, [restored])
   if (restored)
     return (
       <Snackbar
@@ -90,6 +98,7 @@ export function UndoEquip() {
         startIcon={<UndoIcon />}
         onClick={() => undo(last)}
         disabled={locked}
+        sx={{ minHeight: { xs: 44, sm: 32 } }}
       >
         {t('undoEquip', {
           number: last.number,

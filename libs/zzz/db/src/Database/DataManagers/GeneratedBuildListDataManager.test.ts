@@ -64,6 +64,33 @@ describe('GeneratedBuildListDataManager', () => {
     }
   )
 
+  it('keeps what a search assumed, and drops only the parts it cannot read', () => {
+    const list = {
+      builds: [],
+      buildDate: 12345,
+      critMode: 'crit',
+      conditionals: [
+        {
+          sheet: 'AstralVoice',
+          condKey: 'astral',
+          src: 'Anby',
+          dst: null,
+          condValue: 1,
+        },
+      ],
+      partial: true,
+    }
+    expect(generatedBuildList['validate'](list)).toEqual(list)
+    expect(
+      generatedBuildList['validate']({
+        ...list,
+        critMode: 'other',
+        conditionals: 1,
+        partial: 'yes',
+      })
+    ).toEqual({ builds: [], buildDate: 12345 })
+  })
+
   it('should remove invalid wengineId', () => {
     const discIds = createValidDiscIds()
     const invalid = {

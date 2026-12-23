@@ -251,6 +251,18 @@ function useConditionalText({ label, badge }: Conditional) {
   })
 }
 
+/** Most conditionals are off, so only those that are on get a fill. */
+const switchStyle = (on: boolean) =>
+  ({
+    variant: on ? 'contained' : 'outlined',
+    color: on ? 'success' : 'inherit',
+    sx: {
+      borderRadius: 0,
+      borderColor: 'secondary.main',
+      minHeight: { xs: 44, sm: 0 },
+    },
+  }) as const
+
 function BoolConditional({
   conditional,
   setValue,
@@ -267,8 +279,7 @@ function BoolConditional({
     <Button
       fullWidth
       size="small"
-      sx={{ borderRadius: 0 }}
-      color={value ? 'success' : 'secondary'}
+      {...switchStyle(!!value)}
       aria-pressed={!!value}
       onClick={() => setValue(+!value)}
       // disabled={disabled}
@@ -305,8 +316,7 @@ function ListConditional({
       focusMenu
       fullWidth
       size="small"
-      sx={{ borderRadius: 0 }}
-      color={current ? 'success' : 'secondary'}
+      {...switchStyle(!!current)}
       title={
         <>
           {label} <Badge>{badge}</Badge>

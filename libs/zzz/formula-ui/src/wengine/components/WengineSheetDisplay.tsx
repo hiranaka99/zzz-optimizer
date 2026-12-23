@@ -84,7 +84,7 @@ export function WengineSheetDisplay({
           </span>
         </Typography>
       </CardContent>
-      <Box sx={{ opacity: fade ? 0.5 : 1 }}>{sheet}</Box>
+      <Box sx={{ opacity: fade ? 0.7 : 1 }}>{sheet}</Box>
     </ZCard>
   )
 }

@@ -3,15 +3,23 @@ import {
   useDataManagerValues,
 } from '@genshin-optimizer/common/database-ui'
 import { CardThemed } from '@genshin-optimizer/common/ui'
+import { valueString } from '@genshin-optimizer/common/util'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
-import { defaultOptConfig, getTeamFrame0 } from '@genshin-optimizer/zzz/db'
+import {
+  defaultOptConfig,
+  getTeamFrame0,
+  type Team,
+} from '@genshin-optimizer/zzz/db'
 import {
   OptConfigContext,
   OptConfigProvider,
   useCharacterContext,
   useDatabaseContext,
+  useStableTeamSlice,
+  useTeam,
   useTeamSlice,
 } from '@genshin-optimizer/zzz/db-ui'
+import { hasConditionals } from '@genshin-optimizer/zzz/formula'
 import {
   AriaAbloomStatus,
   OrdinaryLuminizeEstimate,
@@ -54,15 +62,18 @@ import {
   useState,
 } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
+import { activeConditionals, canUseSetConditionals } from '../assumptions'
 import type { OptTargetHandle } from '../OptTargetRow'
-import { searchControlsId } from '../optimizeSections'
+import { focusSearchControls, searchControlsId } from '../optimizeSections'
 import type { SearchSnapshot } from '../search'
 import { TabContent } from '../TabContent'
 import { useSearch, useSearchState } from '../useSearch'
 import { DiscFilter } from './DiscFilter'
 import { EquipConfirmation } from './EquipBuild'
 import GeneratedBuildsDisplay from './GeneratedBuildsDisplay'
+import { SearchAssumptions } from './SearchAssumptions'
 import { NoMatchingBuilds, SearchRequirements } from './SearchRequirements'
+import { compactCount, LongSearchWarning } from './SearchSize'
 import { StatFilterCard } from './StatFilterCard'
 import { useFilterValue } from './useFilterValue'
 import { WengineFilter } from './WengineFilter'
@@ -71,6 +82,7 @@ type OptimizeProps = {
   active: boolean
   buildsHeading: ReactNode
   targetRef: RefObject<OptTargetHandle | null>
+  openSetup: (section: string) => void
 }
 
 export function Optimize(props: OptimizeProps) {
@@ -103,11 +115,15 @@ export function Optimize(props: OptimizeProps) {
         <OptimizeWrapper
           buildsHeading={props.buildsHeading}
           targetRef={props.targetRef}
+          openSetup={props.openSetup}
         />
       </TabContent>
     </OptConfigProvider>
   )
 }
+
+const assumedConditionals = (team?: Team) =>
+  team ? activeConditionals(team) : []
 
 const hitDims = new Set([
   'standardDmg',
@@ -122,6 +138,7 @@ const hitDims = new Set([
 function OptimizeWrapper({
   buildsHeading,
   targetRef,
+  openSetup,
 }: Omit<OptimizeProps, 'active'>) {
   const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()
@@ -140,11 +157,16 @@ function OptimizeWrapper({
     characterKey,
     (team) => getTeamFrame0(team).critMode
   )
+  const conditionals = useStableTeamSlice(
+    useTeam(characterKey),
+    assumedConditionals
+  )
   const luminizeNotices = useLuminizeTargetNotices()
   const perfectPitch =
     ref?.sheet === 'Aria' && ref.name === 'perfectPitchAbloomDmg'
   const [numWorkers, setNumWorkers] = useState(defaultWorkerCount)
   const discFilters = useRef<HTMLButtonElement>(null)
+  const discConditionals = useRef<HTMLButtonElement>(null)
   const wengineFilters = useRef<HTMLButtonElement>(null)
   const { optConfig, optConfigId } = useContext(OptConfigContext)
   const discs = useDataManagerValues(database.discs)
@@ -160,6 +182,14 @@ function OptimizeWrapper({
     () => getEligibleEquipment(characterKey, equipmentFilters, discs, wengines),
     [characterKey, equipmentFilters, discs, wengines]
   )
+  const wengineConditionals = useMemo(
+    () => filteredWengines.some(({ key }) => hasConditionals(key)),
+    [filteredWengines]
+  )
+  const setConditionals = useMemo(
+    () => canUseSetConditionals(discsBySlot),
+    [discsBySlot]
+  )
   const missingSlots = allDiscSlotKeys.filter(
     (slot) => !discsBySlot[slot].length
   )
@@ -172,6 +202,7 @@ function OptimizeWrapper({
   useLayoutEffect(() => {
     search.setInputs({
       hitMode,
+      conditionals,
       target,
       optConfigId,
       filters: optConfig,
@@ -228,7 +259,11 @@ function OptimizeWrapper({
                 wengines={filteredWengines}
                 opener={wengineFilters}
               />
-              <DiscFilter discsBySlot={discsBySlot} opener={discFilters} />
+              <DiscFilter
+                discsBySlot={discsBySlot}
+                opener={discFilters}
+                conditionalsOpener={discConditionals}
+              />
             </Box>
 
             {target && perfectPitch && <AriaAbloomStatus />}
@@ -258,6 +293,12 @@ function OptimizeWrapper({
                 {t('zeroTarget', { metric: t(`metric.${ref.dim}`) })}
               </Alert>
             )}
+            {status !== 'running' && (
+              <LongSearchWarning
+                wengines={filteredWengines}
+                discsBySlot={discsBySlot}
+              />
+            )}
             {failure && <Alert severity="error">{t(failure)}</Alert>}
             <Box
               sx={{
@@ -268,6 +309,15 @@ function OptimizeWrapper({
                 gap: 1,
               }}
             >
+              <SearchAssumptions
+                critMode={hitMode ?? 'avg'}
+                conditionals={conditionals}
+                wengineConditionals={wengineConditionals}
+                setConditionals={setConditionals}
+                openSetup={openSetup}
+                wengineOpener={wengineFilters}
+                discOpener={discConditionals}
+              />
               <WorkerSelector
                 numWorkers={numWorkers}
                 setNumWorkers={setNumWorkers}
@@ -362,33 +412,85 @@ function SearchSummary({
   )
 }
 
+const duration = (seconds: number) =>
+  `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+
 /** Apart from the panel, as progress must not render the filters again. */
 function ProgressIndicator() {
   const running = useSearchState((state) => state.status === 'running')
+  return running && <RunningProgress />
+}
+
+function RunningProgress() {
+  const search = useSearch()
   const progress = useSearchState((state) => state.progress)
   const { t } = useTranslation('page_optimize')
-  if (!running) return null
+  const [seconds, setSeconds] = useState(0)
+  useEffect(() => {
+    const start = Date.now()
+    const timer = setInterval(
+      () => setSeconds(Math.floor((Date.now() - start) / 1000)),
+      1000
+    )
+    return () => clearInterval(timer)
+  }, [])
   const processed = progress ? progress.computed + progress.skipped : 0
+  const percent = progress?.total ? (processed / progress.total) * 100 : 0
+  const best = progress?.best
   return (
     <Stack spacing={0.5} sx={{ fontVariantNumeric: 'tabular-nums' }}>
-      <Typography variant="body2">
-        {progress ? (
-          <Trans
-            t={t}
-            i18nKey="processed"
-            values={{
-              processed: processed.toLocaleString(),
-              total: progress.total.toLocaleString(),
-            }}
-          />
-        ) : (
-          t('preparingSearch')
+      <Box
+        sx={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          columnGap: 2,
+          minHeight: { xs: 44, sm: 32 },
+        }}
+      >
+        {best !== undefined && (
+          <Typography>
+            <Trans
+              t={t}
+              i18nKey="bestSoFar"
+              values={{ value: valueString(best) }}
+            />
+          </Typography>
         )}
-      </Typography>
+        <Typography variant="body2" sx={{ flexGrow: 1 }}>
+          {progress ? (
+            <Trans
+              t={t}
+              i18nKey="processed"
+              values={{
+                percent: Math.floor(percent),
+                total: compactCount(progress.total),
+              }}
+            />
+          ) : (
+            t('preparingSearch')
+          )}
+          {seconds > 0 && ` · ${t('elapsed', { time: duration(seconds) })}`}
+        </Typography>
+        {best !== undefined && (
+          <Button
+            variant="outlined"
+            color="inherit"
+            size="small"
+            sx={{ minHeight: { xs: 44, sm: 32 } }}
+            onClick={() => {
+              search.stop()
+              focusSearchControls()
+            }}
+          >
+            {t('stopSearch')}
+          </Button>
+        )}
+      </Box>
       <LinearProgress
         aria-label={t(progress ? 'searchProgress' : 'preparingSearch')}
         variant={progress?.total ? 'determinate' : 'indeterminate'}
-        value={progress?.total ? (processed / progress.total) * 100 : undefined}
+        value={progress?.total ? percent : undefined}
         sx={{ height: 8, borderRadius: '4px' }}
       />
     </Stack>

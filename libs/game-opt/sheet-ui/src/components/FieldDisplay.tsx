@@ -492,15 +492,19 @@ export function TagFieldDisplay({
     </Box>
   )
 }
+// Rows are too close to each other for a taller target, but fingers can have a
+// wider one, over the value that it explains.
+const coarse =
+  typeof matchMedia === 'function' && !!matchMedia('(pointer: coarse)')?.matches
 const helpStyle = {
   display: 'inline-flex',
   alignItems: 'center',
   justifyContent: 'center',
   flexShrink: 0,
-  width: 24,
+  width: coarse ? 44 : 24,
   height: 24,
   // The 16px icon sets the spacing. The rest of the target may overlap it.
-  margin: '0 -4px',
+  margin: coarse ? '0 -14px' : '0 -4px',
   color: 'inherit',
   font: 'inherit',
   padding: 0,

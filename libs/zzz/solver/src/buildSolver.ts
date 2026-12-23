@@ -50,6 +50,8 @@ export type BuildSolver = {
   checkLimits(
     args: Omit<BuildSolverArgs, 'target' | 'numOfBuilds'>
   ): Promise<LimitCheck[] | undefined>
+  /** Ends `findBuilds` early. It still resolves, with the best builds so far. */
+  stop(): void
   /** Ends the call in progress, if any, and frees the workers. */
   cancel(): void
 }
@@ -94,6 +96,7 @@ export function createBuildSolver(): BuildSolver {
 
   return {
     cancel,
+    stop: () => runner.stop(),
     findBuilds: (args, onProgress) =>
       start(async (signal) => {
         const { target, statFilters, ...rest } = await loadSheets(args, signal)

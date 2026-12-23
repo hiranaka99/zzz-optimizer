@@ -124,7 +124,7 @@ const bonusStatQts = new Set(bonusStatQtKeys)
 const damageTypeStats = new Set<BonusStatKey>(bonusStatDmgTypeIncStats)
 const damageTypes = new Set(bonusStatDamageTypes)
 
-const conditionalSchema = z.object({
+export const conditionalSchema = z.object({
   sheet: z.string() as z.ZodType<Sheet>,
   src: z.string() as z.ZodType<Src>,
   dst: z.string().nullable() as z.ZodType<Dst>,
