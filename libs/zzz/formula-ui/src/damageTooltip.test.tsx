@@ -42,6 +42,7 @@ beforeAll(async () => {
       'NangongYu',
       'Aria',
       'Phoenix',
+      'Vivian',
     ],
     ['SteamOven', 'BigCylinder']
   )
@@ -394,6 +395,52 @@ describe('damage tooltip of a hit with several parts', () => {
     expect(rows.filter((row) => /^(Base|Growth) [\d.]+% :=/.test(row))).toEqual(
       []
     )
+  })
+})
+
+// 25% of Vivian's hit is Physical DMG and the rest is Ether DMG, see #512
+describe('damage tooltip of a hit that deals two attributes', () => {
+  const frostwingGuard = () =>
+    tooltip('Vivian', 'QuickAssistFrostwingGuard_0:standardDmg', {
+      member: [ownBuff.combat.dmg_.physical.add(0.3)],
+      team: [enemy.common.res_.ether.add(0.2)],
+    })
+
+  it('adds up the DMG of each attribute at its share', () => {
+    expect(frostwingGuard().headline).toMatch(
+      /^0\.250 × Physical DMG [\d.]+ \+ 0\.750 × Ether DMG [\d.]+$/
+    )
+  })
+
+  it("lists each attribute's factors below its DMG", () => {
+    const { rows } = frostwingGuard()
+    const etherRow = rows.findIndex((row) => row.startsWith('Ether DMG '))
+    const byAttribute = [rows.slice(0, etherRow), rows.slice(etherRow)]
+    expect(byAttribute.map(([first]) => first)).toEqual([
+      expect.stringMatching(/^Physical DMG [\d.]+ := Base DMG /),
+      expect.stringMatching(/^Ether DMG [\d.]+ := Base DMG /),
+    ])
+    for (const factors of byAttribute)
+      expect(rowNamed(factors, 'DMG Multiplier')).toBe(
+        'DMG Multiplier 195.2% := Base 97.3% + Growth 8.9% × (Assist Level 12 − 1)'
+      )
+    expect(
+      byAttribute.map((factors) => [
+        rowNamed(factors, 'DMG Bonus Multiplier'),
+        rowNamed(factors, 'RES Multiplier'),
+      ])
+    ).toEqual([
+      [
+        'DMG Bonus Multiplier 1.300 := 1 + Physical Quick Assist DMG Bonus 30%',
+        expect.stringMatching(/^RES Multiplier 1\.000 /),
+      ],
+      [
+        expect.stringMatching(
+          /^DMG Bonus Multiplier 1\.000 := 1 \+ Ether Quick Assist DMG Bonus 0%/
+        ),
+        'RES Multiplier 0.800 := 1 − Enemy RES 20%',
+      ],
+    ])
   })
 })
 
