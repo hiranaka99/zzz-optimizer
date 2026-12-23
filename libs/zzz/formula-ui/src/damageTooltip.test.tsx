@@ -12,6 +12,7 @@ import {
   ownBuff,
   wengineTagMapNodeEntries,
 } from '@genshin-optimizer/zzz/formula'
+import { buffs as CorinBuffs } from '@genshin-optimizer/zzz/formula/meta/char/Corin'
 import { beforeAll, describe, expect, it } from 'vitest'
 import {
   groupJoinedRows,
@@ -628,15 +629,19 @@ describe('Base DMG for hand-built hits', () => {
     }
   )
 
-  it('shows Corin’s per-charge multiplier separately from Charge Count', () => {
-    const { rows, value } = tooltip('Corin', 'm6_dmg', {
-      mindscape: 6,
-      conds: { charge: 3 },
-    })
-    expect(rowNamed(rows, 'Base DMG')).toBe(
-      'Base DMG 72.64 := Final ATK 807.14 × DMG Multiplier 3% × Charge Count 3'
+  // Mindscape 6 adds 3% of ATK per Charge to the Base DMG of the detonations
+  it('shows Corin’s Charge as an Additional DMG Multiplier of a detonation', () => {
+    const setup = { mindscape: 6, conds: { charge: 3 } }
+    const { rows } = tooltip('Corin', 'EXSpecialAttackSkirtAlert_2', setup)
+    expect(rowNamed(rows, 'Base DMG')).toMatch(
+      /^Base DMG [\d.]+ := Final ATK 807\.14 × \(DMG Multiplier 816\.1% \+ Additional DMG Multiplier 9%\)$/
     )
-    expect(value).toBeCloseTo(34.31645702752925, 9)
+    const bonus = calc('Corin', setup).compute(
+      read(CorinBuffs.m6_detonation_addlMult_.tag, undefined)
+    )
+    expect(text(formulaText(bonus as never).formula)).toBe(
+      'DMG Multiplier 3% × Charge Count 3'
+    )
   })
 
   it.each([

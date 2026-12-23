@@ -921,16 +921,6 @@ export const formulaCatalog = expandCatalog({
             et: 'own',
             qt: 'formula',
             q: 'standardDmg',
-            damageType1: 'elemental',
-          },
-        },
-      },
-      {
-        dims: {
-          standardDmg: {
-            et: 'own',
-            qt: 'formula',
-            q: 'standardDmg',
             attribute: 'physical',
             damageType1: 'exSpecial',
           },
@@ -1642,6 +1632,16 @@ export const formulaCatalog = expandCatalog({
       [0, 90, 'assist'],
       [0, 91, 'assist'],
       [0, 92, 'assist'],
+      {
+        dims: {
+          standardDmg: {
+            et: 'own',
+            qt: 'formula',
+            q: 'standardDmg',
+            damageType1: 'elemental',
+          },
+        },
+      },
       [0, 50, 'assist'],
       {
         dims: {

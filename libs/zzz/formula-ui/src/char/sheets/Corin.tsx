@@ -8,7 +8,6 @@ const key: CharacterKey = 'Corin'
 const [, ch] = trans('char', key)
 const cond = Corin.conditionals
 const buff = Corin.buffs
-const formula = Corin.formulas
 
 const sheet = createBaseSheet(key, dm, {
   // TODO: Add missing text for some hits
@@ -27,6 +26,10 @@ const sheet = createBaseSheet(key, dm, {
         {
           title: ch('core_quickAssist_common_dmg_'),
           fieldRef: buff.core_quickAssist_common_dmg_.tag,
+        },
+        {
+          title: ch('core_assistFollowUp_common_dmg_'),
+          fieldRef: buff.core_assistFollowUp_common_dmg_.tag,
         },
       ],
     },
@@ -72,8 +75,8 @@ const sheet = createBaseSheet(key, dm, {
         metadata: cond.charge,
         fields: [
           {
-            title: st('dmg'),
-            fieldRef: formula.m6_dmg.tag,
+            title: ch('m6_detonation_addlMult_'),
+            fieldRef: buff.m6_detonation_addlMult_.tag,
           },
         ],
       },
