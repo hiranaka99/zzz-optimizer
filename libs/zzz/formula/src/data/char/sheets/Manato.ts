@@ -155,9 +155,12 @@ const sheet = register(
   // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1441.json#L1176
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Norano_FirePointControl.json#L51-L82
   customHeal('exSpecial_heal', prod(own.final.hp, percent(0.33))),
-  // Per stack of Remnant Flame. Each qualifying slash consumes one.
+  // Per stack of Remnant Flame. A Misty Slash or consecutive slash below 100%
+  // HP consumes one.
   // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1441.json#L1972
-  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Norano_MathSkill.json#L22-L44
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Norano_MathSkill.json#L22-L43
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Norano_UniqueSkill.json#L313-L341
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Norano_UniqueSkill.json#L380-L408
   customHeal(
     'ability_heal',
     cmpGE(
