@@ -77,6 +77,7 @@ function openSheet({ mindscape, conds = {}, veils = [] }: SheetSetup) {
 }
 
 const core = 'Core Passive: Lost Nocturne'
+const exSpecial = 'EX Special Attack: Symphony of the Reaper - Daybreak'
 const m2 = 'Great Magician'
 const m6 = 'The Never-Ending Journey'
 const wellspring = 'Ether Veil: Wellspring is active'
@@ -86,6 +87,13 @@ const m6Rows = [
   'Harmony CRIT Rate100%',
   'Harmony CRIT DMG30%',
 ]
+
+// Special level 12 and 20,000 initial Max HP: 12 + 100 × (5 + 12 × 0.2),
+// HakushinData c89ce79, character/1451.json:860
+it("names the squad's Sheer Force from Darkbreaker on her EX Special Attack", () => {
+  const { rows } = openSheet({ mindscape: 0, conds: { darkbreaker: 1 } })
+  expect(rows(exSpecial)).toContain('Darkbreaker Sheer Force752')
+})
 
 // HakushinData c89ce79, character/1451.json:1825, :1851 and :1875
 describe("Lucia's Mindscapes in an Ether Veil", () => {

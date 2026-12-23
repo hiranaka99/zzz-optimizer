@@ -6,6 +6,7 @@
     "crit_dmg_": "Harmony CRIT DMG"
   },
   "exSpecialCond": "In the Darkbreaker state",
+  "exSpecial_sheerForce": "Darkbreaker Sheer Force",
   "coreCond": {
     "etherVeil": "Ether Veil: Wellspring is active",
     "dreamersNurseryRhyme": "In the Dreamer's Nursery Rhyme state"

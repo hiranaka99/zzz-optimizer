@@ -1,11 +1,16 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { isWengineKey } from '@genshin-optimizer/zzz/consts'
+import {
+  elementalData,
+  isWengineKey,
+  statKeyTextMap,
+} from '@genshin-optimizer/zzz/consts'
 import {
   type FormulaCatalogEntry,
   type FormulaSheet,
   formulaCatalog,
   isGenericDmgInstName,
   isMember,
+  STAT_SHEET,
   toTag,
 } from '@genshin-optimizer/zzz/formula'
 import { theme } from '@genshin-optimizer/zzz/theme'
@@ -15,6 +20,8 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import burniceLabels from '../../localization/assets/locales/en/char_Burnice.json'
 import evelynLabels from '../../localization/assets/locales/en/char_Evelyn.json'
 import yuzuhaLabels from '../../localization/assets/locales/en/char_Yuzuha.json'
+import { damageTypeKeysMap } from './char/util'
+import { qtMap } from './components/qtMap'
 import { TagTitle } from './components/TagTitle'
 import { addSourceNames } from './formulaTestNames.mjs'
 import {
@@ -126,6 +133,18 @@ describe('hits that are one of several', () => {
   })
 })
 
+describe('buffs that are targets', () => {
+  it('says that Lucia’s Sheer Force target is the one from Darkbreaker', async () => {
+    const title = 'Darkbreaker Sheer Force'
+    const titles = await listedTitles('Lucia')
+    expect(titles['exSpecial_sheerForce:sheerForce']).toEqual({
+      picker: [title],
+      selected: [title],
+      tag: [title],
+    })
+  })
+})
+
 // A title without a translation falls back to a key (`m6_dmg`, `heal`,
 // `BasicAttackTurboVolt`) or to the number of the hit
 const internalKey = /_|^[a-z]\S*$|[a-z][A-Z]|^\d+$/
@@ -134,7 +153,36 @@ const internalKey = /_|^[a-z]\S*$|[a-z][A-Z]|^\d+$/
 const vagueTitle =
   /^((\w+ )?(Elemental|Additional) )?DMG$|^(Healing|HP Recovery|Shield|Shield Strength|Healing Over Time|3rd-Hit Healing)$/
 
+const statNames = new Set(Object.values(statKeyTextMap))
+/** Every Agent's own amount of buildup, with no effect to name */
+const genericBuildup = 'anomalyBuildupInst'
+const statQualifier = new RegExp(
+  `^(${Object.values({ ...elementalData, ...damageTypeKeysMap, ...qtMap }).join('|')}) `
+)
+
+/** Whether a title is only a stat, such as `Sheer Force` or `Fire Basic ATK` */
+function isStatName(title: string): boolean {
+  if (statNames.has(title)) return true
+  const unqualified = title.replace(statQualifier, '')
+  return unqualified !== title && isStatName(unqualified)
+}
+
 describe('titles of the listed formulas', () => {
+  it.each(
+    (Object.keys(formulaCatalog) as FormulaSheet[]).filter(
+      // The stat targets are the Agent's own stats
+      (sheet) => sheet !== STAT_SHEET
+    )
+  )('say which effect gives a stat for %s', async (sheet) => {
+    const titles = await listedTitles(sheet)
+    const statOnly = Object.entries(titles).filter(
+      ([target, bySurface]) =>
+        target.split(':')[0] !== genericBuildup &&
+        Object.values(bySurface).some((title) => isStatName(title.join(' ')))
+    )
+    expect(Object.fromEntries(statOnly)).toEqual({})
+  })
+
   it.each(Object.keys(formulaCatalog) as FormulaSheet[])(
     'say which hit, heal or shield is meant for %s',
     async (sheet) => {
