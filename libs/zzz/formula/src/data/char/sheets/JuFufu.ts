@@ -27,6 +27,7 @@ import {
   enemyStunned,
   entriesForChar,
   getBaseTag,
+  mindscapeGate,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -151,7 +152,7 @@ const sheet = register(
   ...customDmg(
     'm6_dmg',
     { damageType1: 'chain' },
-    cmpGE(char.mindscape, 6, statScaledBaseDmg(own.final.atk, dm.m6.dmg))
+    ...mindscapeGate(6, statScaledBaseDmg(own.final.atk, dm.m6.dmg))
   ),
 
   // Buffs

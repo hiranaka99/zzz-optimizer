@@ -24,6 +24,7 @@ import {
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
+  mindscapeGate,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -116,7 +117,7 @@ const sheet = register(
 
   ...customShield(
     'm4_shield',
-    cmpGE(char.mindscape, 4, prod(own.final.hp, percent(dm.m4.shield_)))
+    ...mindscapeGate(4, prod(own.final.hp, percent(dm.m4.shield_)))
   ),
 
   // Core Passive

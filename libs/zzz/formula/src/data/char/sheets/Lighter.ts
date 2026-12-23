@@ -28,6 +28,7 @@ import {
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
+  mindscapeGate,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -150,7 +151,7 @@ const sheet = register(
   ...customDmg(
     'm6_blazing_impact_dmg',
     { ...baseTag, damageType1: 'elemental' },
-    cmpGE(char.mindscape, 6, prod(own.final.atk, m6BlazingImpactMult))
+    ...mindscapeGate(6, prod(own.final.atk, m6BlazingImpactMult))
   ),
 
   // Buffs

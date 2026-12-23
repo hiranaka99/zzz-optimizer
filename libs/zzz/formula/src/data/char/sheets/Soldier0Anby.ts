@@ -19,6 +19,7 @@ import {
   enhancedAttackGate,
   entriesForChar,
   getBaseTag,
+  mindscapeGate,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -155,7 +156,7 @@ const sheet = register(
   ...customDmg(
     'm6_additional_dmg',
     { ...baseTag, damageType1: 'aftershock' },
-    cmpGE(char.mindscape, 6, statScaledBaseDmg(own.final.atk, dm.m6.dmg))
+    ...mindscapeGate(6, statScaledBaseDmg(own.final.atk, dm.m6.dmg))
   ),
 
   // Buffs

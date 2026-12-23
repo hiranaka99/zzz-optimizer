@@ -18,6 +18,7 @@ import {
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
+  mindscapeGate,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -203,7 +204,7 @@ const sheet = register(
   ...customDmg(
     'm6_ether_afterglow',
     { ...baseTag, damageType1: 'elemental' },
-    cmpGE(char.mindscape, 6, statScaledBaseDmg(own.final.atk, dm.m6.dmg))
+    ...mindscapeGate(6, statScaledBaseDmg(own.final.atk, dm.m6.dmg))
   ),
 
   // Buffs

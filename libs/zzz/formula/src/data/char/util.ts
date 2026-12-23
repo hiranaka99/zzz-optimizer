@@ -155,6 +155,23 @@ export function enhancedAttackGate(
   ] as const
 }
 
+/**
+ * Lock a hit, Daze, shield or heal behind a Mindscape: below it, the formula is
+ * unlisted and worth 0. Spread it in place of the base:
+ * `customDmg('m6_dmg', dmgTag, ...mindscapeGate(6, base), hitBonus)`.
+ *
+ * The final hit is locked too, since flat DMG is added after Base DMG. Other
+ * formulas have no flat bonus, so they need only the lock on their base.
+ */
+export function mindscapeGate(level: 1 | 2 | 3 | 4 | 5 | 6, base: NumNode) {
+  const { mindscape } = own.char
+  return [
+    cmpGE(mindscape, level, base),
+    { cond: cmpGE(mindscape, level, 'infer', '') },
+    ownBuff.formula.standardDmg.add(cmpGE(mindscape, level, 1)),
+  ] as const
+}
+
 /** A value that grows with a skill's level: `base + perLevel × level` */
 export type LevelScaling = { base: number; perLevel: number }
 

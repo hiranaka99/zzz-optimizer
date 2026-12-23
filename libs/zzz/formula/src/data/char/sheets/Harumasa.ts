@@ -19,6 +19,7 @@ import {
   enhancedAttackGate,
   entriesForChar,
   getBaseTag,
+  mindscapeGate,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -182,10 +183,7 @@ const sheet = register(
   ...customDmg(
     'm6_dmg',
     { ...baseTag, damageType1: 'elemental' },
-    statScaledBaseDmg(own.final.atk, dm.m6.dmg),
-    { cond: cmpGE(char.mindscape, 6, 'infer', '') },
-    // Gate the final hit, since flat DMG is added after Base DMG
-    ownBuff.formula.standardDmg.add(cmpGE(char.mindscape, 6, 1))
+    ...mindscapeGate(6, statScaledBaseDmg(own.final.atk, dm.m6.dmg))
   ),
 
   // Buffs

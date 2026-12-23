@@ -27,6 +27,7 @@ import {
   dmgDazeAndAnomOverride,
   dynamicAttributeOverride,
   entriesForChar,
+  mindscapeGate,
   registerAllDmgDazeAndAnom,
 } from '../util'
 import { flavorMatchAttribute } from '../yuzuhaFlavorMatch'
@@ -134,7 +135,7 @@ const sheet = register(
       damageType1: 'assistFollowUp',
       skillType1: 'assistSkill',
     },
-    cmpGE(char.mindscape, 6, statScaledBaseDmg(own.final.atk, dm.m6.dmg))
+    ...mindscapeGate(6, statScaledBaseDmg(own.final.atk, dm.m6.dmg))
   ),
 
   // Buffs

@@ -27,6 +27,7 @@ import {
   entriesForChar,
   getBaseTag,
   listHitBonus,
+  mindscapeGate,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -177,8 +178,7 @@ const sheet = register(
   ...customDmg(
     'm6_dmg',
     { damageType1: 'elemental' },
-    cmpGE(
-      char.mindscape,
+    ...mindscapeGate(
       6,
       statScaledBaseDmg(own.final.atk, dm.m6.laser_beams * dm.m6.dmg)
     )

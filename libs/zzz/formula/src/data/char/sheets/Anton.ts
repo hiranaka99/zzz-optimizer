@@ -28,6 +28,7 @@ import {
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
+  mindscapeGate,
   registerAllDmgDazeAndAnom,
   squadAnomalyShareDmg,
 } from '../util'
@@ -271,7 +272,7 @@ const sheet = register(
 
   ...customShield(
     'm2_shield',
-    cmpGE(char.mindscape, 2, prod(own.final.hp, percent(dm.m2.shield)))
+    ...mindscapeGate(2, prod(own.final.hp, percent(dm.m2.shield)))
   ),
 
   // Buffs

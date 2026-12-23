@@ -18,7 +18,11 @@ import {
   team,
   teamBuff,
 } from '../../util'
-import { entriesForChar, registerAllDmgDazeAndAnom } from '../util'
+import {
+  entriesForChar,
+  mindscapeGate,
+  registerAllDmgDazeAndAnom,
+} from '../util'
 
 const key: CharacterKey = 'PanYinhu'
 
@@ -67,8 +71,7 @@ const sheet = register(
   ),
   customHeal(
     'm4_heal',
-    cmpGE(
-      char.mindscape,
+    ...mindscapeGate(
       4,
       prod(
         sum(100, prod(char.chain, 60)),
