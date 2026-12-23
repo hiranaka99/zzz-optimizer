@@ -7,7 +7,6 @@ import {
 } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey, SkillKey } from '@genshin-optimizer/zzz/consts'
 import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Sigrid'
-import { isStunned } from '../../common/enemy'
 import {
   allBoolConditionals,
   type DamageType,
@@ -133,10 +132,16 @@ const sheet = register(
 
   listHitBonus('tempered_dmg_', tempered_dmg_),
   listHitBonus('successfulBlock_dazeInc_', successfulBlock_dazeInc_),
+  // "When Sigrid hits a Stunned enemy while in Aerial Patrol Spear" is in
+  // `OnHitOther` only. That this leaves out Anomaly damage is inferred from how
+  // the kits use the hooks, see libs/zzz/docs/res-and-def-ignore.md.
+  // `direct_stun_` needs a Stunned enemy.
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1591.json#L1605
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Sigrid_UniqueSkill.json#L2696-L2719
   registerBuff(
     'core_stunned_mult_',
-    ownBuff.dmg.stunned_mult_.add(
-      aerialPatrolSpear.ifOn(isStunned.ifOn(percent(dm.core.stunned_mult_)))
+    ownBuff.combat.direct_stun_.add(
+      aerialPatrolSpear.ifOn(percent(dm.core.stunned_mult_))
     )
   ),
   registerBuff(

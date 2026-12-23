@@ -1078,15 +1078,15 @@ describe('enemy values in the formula panel', () => {
     ])
     cleanup()
 
-    // Kafka raises the multiplier of Disorder to at least 135%, which is less
-    // than 150% (char_Kafka_gen.json:239)
+    // Sigrid's 20% is for direct hits only. Kafka raises the multiplier of
+    // Disorder to at least 135%, which is less than 150%
+    // (char_Kafka_gen.json:239)
     const disorder = openPanel('Sigrid', 'disorderDmgInst_ice', {
       ...setup,
       squad: ['Kafka'],
     })
-    expect(disorder.sources(/^Stun DMG Multiplier 1.700/)).toEqual([
+    expect(disorder.sources(/^Stun DMG Multiplier 1.500/)).toEqual([
       'Enemy settings 1.500',
-      spear,
     ])
   })
 
