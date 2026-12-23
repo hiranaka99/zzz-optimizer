@@ -12,7 +12,7 @@ export function expectExistingResultsUnchanged(
   newHits: string[]
 ) {
   for (const name of Object.keys(formulas[key])) {
-    if (newHits.some((hit) => name.startsWith(`${hit}:`))) continue
+    if (newHits.includes(name.split(':')[0])) continue
     expect(unlocked.formula(key, name), name).toEqual(locked.formula(key, name))
   }
 }
