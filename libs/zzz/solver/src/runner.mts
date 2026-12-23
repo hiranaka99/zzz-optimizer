@@ -1,5 +1,5 @@
 import type { BuildResult, Progress } from '@genshin-optimizer/game-opt/solver'
-import type { OptimizeResponse } from './coordinator.js'
+import type { OptimizeResponse, StopRequest } from './coordinator.js'
 import type { OptimizeRequest } from './request.js'
 
 // Keep one coordinator per Optimize workspace. Its child workers are pooled
@@ -22,6 +22,12 @@ export class OptimizeRunner {
     }
     this.reject?.(error)
     this.reject = undefined
+  }
+
+  /** Makes the run in progress resolve with its best builds so far. */
+  stop() {
+    if (this.reject)
+      this.worker?.postMessage({ ty: 'stop' } satisfies StopRequest)
   }
 
   run(request: OptimizeRequest, onProgress: (progress: Progress) => void) {

@@ -1,7 +1,7 @@
 import { useBoolState } from '@genshin-optimizer/common/react-util'
 import { CardThemed, ModalWrapper } from '@genshin-optimizer/common/ui'
 import { objKeyMap } from '@genshin-optimizer/common/util'
-import { allDiscSetKeys, isWengineKey } from '@genshin-optimizer/zzz/consts'
+import { type CharacterKey, isWengineKey } from '@genshin-optimizer/zzz/consts'
 import {
   defaultOptConfig,
   type FilterField,
@@ -9,6 +9,7 @@ import {
   filterFields,
   type OptConfig,
   type Team,
+  type TeamConditional,
 } from '@genshin-optimizer/zzz/db'
 import {
   OptConfigContext,
@@ -22,12 +23,12 @@ import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank'
 import CloseIcon from '@mui/icons-material/Close'
 import FilterAltIcon from '@mui/icons-material/FilterAlt'
 import RestartAltIcon from '@mui/icons-material/RestartAlt'
+import ToggleOnIcon from '@mui/icons-material/ToggleOn'
 import {
   Button,
   type ButtonProps,
   CardContent,
   CardHeader,
-  Divider,
   IconButton,
   Skeleton,
   Stack,
@@ -40,6 +41,7 @@ import {
   useRef,
 } from 'react'
 import { useTranslation } from 'react-i18next'
+import { isDiscSheet } from '../assumptions'
 
 const focusRing = { outline: '2px solid white', outlineOffset: -3 }
 
@@ -74,36 +76,68 @@ export function useRestoreDefaults(kind: FilterKind) {
   }
 }
 
-/** Conditionals of this agent that are on, for the sheets a dialog shows. */
-function useActiveConditionals(kind: FilterKind) {
-  const key = useCharacterContext()!.key
-  const team = useTeam(key)
-  const conditionals = useStableTeamSlice(team, filterConditionals)
+/** Whether a conditional is on for this agent, on the sheets a dialog shows. */
+export function isActiveFor(agent: CharacterKey, kind: FilterKind) {
   const isSheet: (sheet: string) => boolean =
-    kind === 'disc'
-      ? (sheet) => (allDiscSetKeys as readonly string[]).includes(sheet)
-      : (sheet) => isWengineKey(sheet)
-  return conditionals.filter(
-    ({ sheet, src, condValue }) => condValue && src === key && isSheet(sheet)
-  ).length
+    kind === 'disc' ? isDiscSheet : isWengineKey
+  return ({ sheet, src, condValue }: TeamConditional) =>
+    !!condValue && src === agent && isSheet(sheet)
+}
+
+function ActiveConditionals({ kind }: { kind: FilterKind }) {
+  const { t } = useTranslation('page_optimize')
+  const key = useCharacterContext()!.key
+  const conditionals = useStableTeamSlice(useTeam(key), filterConditionals)
+  const count = conditionals.filter(isActiveFor(key, kind)).length
+  return !!count && <> · {t('conditionalsOn', { count })}</>
+}
+
+function RestoreDefaults({
+  kind,
+  onRestored,
+}: {
+  kind: FilterKind
+  onRestored: () => void
+}) {
+  const { t } = useTranslation('page_optimize')
+  const { changed, restore } = useRestoreDefaults(kind)
+  if (!changed) return null
+  return (
+    <Button
+      color="error"
+      size="small"
+      startIcon={<RestartAltIcon />}
+      sx={{ minHeight: 44 }}
+      onClick={() => {
+        // This button goes away once there is nothing to restore
+        restore()
+        onRestored()
+      }}
+    >
+      {t('restoreDefaults')}
+    </Button>
+  )
 }
 
 export function EquipmentFilterDialog({
   opener,
   title,
-  kind,
+  filters,
+  conditionals,
   children,
 }: {
   opener: RefObject<HTMLButtonElement | null>
   title: string
-  kind: FilterKind
+  /** The filters it holds, which it can put back to their defaults. */
+  filters?: FilterKind
+  /** The conditionals it holds. Its button counts those that are on. */
+  conditionals?: FilterKind
   children: ReactNode
 }) {
   const [show, onOpen, onClose] = useBoolState()
-  const { t } = useTranslation(['ui', 'page_optimize'])
-  const { changed, restore } = useRestoreDefaults(kind)
-  const active = useActiveConditionals(kind)
+  const { t } = useTranslation('ui')
   const close = useRef<HTMLButtonElement>(null)
+  const Icon = filters ? FilterAltIcon : ToggleOnIcon
   return (
     <>
       <Button
@@ -117,12 +151,7 @@ export function EquipmentFilterDialog({
         sx={{ minHeight: { xs: 44, sm: 32 } }}
       >
         {title}
-        {!!active && (
-          <>
-            {' · '}
-            {t('page_optimize:conditionalsOn', { count: active })}
-          </>
-        )}
+        {conditionals && <ActiveConditionals kind={conditionals} />}
       </Button>
       <ModalWrapper
         open={show}
@@ -135,34 +164,35 @@ export function EquipmentFilterDialog({
       >
         <CardThemed
           sx={{
+            // Without a scroll box of its own, so that the header can stick
+            overflow: 'clip',
             '& button:focus-visible, & input[type="number"]:focus-visible':
               focusRing,
           }}
         >
           <CardHeader
+            sx={{
+              position: 'sticky',
+              top: 0,
+              zIndex: 2,
+              bgcolor: 'contentNormal.main',
+              borderBottom: 1,
+              borderColor: 'divider',
+            }}
             title={
               <>
-                <FilterAltIcon sx={{ verticalAlign: 'middle', mr: 1 }} />
+                <Icon sx={{ verticalAlign: 'middle', mr: 1 }} />
                 {title}
               </>
             }
             slotProps={{ title: { component: 'h2' } }}
             action={
               <>
-                {changed && (
-                  <Button
-                    color="error"
-                    size="small"
-                    startIcon={<RestartAltIcon />}
-                    sx={{ minHeight: 44 }}
-                    onClick={() => {
-                      // This button goes away once there is nothing to restore
-                      restore()
-                      close.current?.focus()
-                    }}
-                  >
-                    {t('page_optimize:restoreDefaults')}
-                  </Button>
+                {filters && (
+                  <RestoreDefaults
+                    kind={filters}
+                    onRestored={() => close.current?.focus()}
+                  />
                 )}
                 <IconButton
                   ref={close}
@@ -175,7 +205,6 @@ export function EquipmentFilterDialog({
               </>
             }
           />
-          <Divider />
           <CardContent>
             <Suspense fallback={<Skeleton width="100%" height={500} />}>
               <Stack spacing={1}>{children}</Stack>
@@ -195,8 +224,9 @@ export function EquipmentFilterToggle({
     <Button
       aria-pressed={selected}
       startIcon={selected ? <CheckBoxIcon /> : <CheckBoxOutlineBlankIcon />}
-      color={selected ? 'success' : 'secondary'}
-      sx={{ '&:focus-visible': focusRing }}
+      variant={selected ? 'contained' : 'outlined'}
+      color={selected ? 'success' : 'inherit'}
+      sx={{ borderColor: 'secondary.main', '&:focus-visible': focusRing }}
       {...props}
     />
   )

@@ -30,13 +30,16 @@ import {
   EquipmentFilterDialog,
   EquipmentFilterToggle,
 } from './EquipmentFilterControls'
+import { SetConditionals } from './SetConditionals'
 
 export const DiscFilter = memo(function DiscFilter({
   discsBySlot,
   opener,
+  conditionalsOpener,
 }: {
   discsBySlot: Record<DiscSlotKey, ICachedDisc[]>
   opener: RefObject<HTMLButtonElement | null>
+  conditionalsOpener: RefObject<HTMLButtonElement | null>
 }) {
   const { database } = useDatabaseContext()
   const { optConfigId, optConfig } = useContext(OptConfigContext)
@@ -60,38 +63,51 @@ export const DiscFilter = memo(function DiscFilter({
               <DiscTypo key={key} discsBySlot={discsBySlot} slotKey={key} />
             ))}
           </Box>
-          <EquipmentFilterDialog
-            opener={opener}
-            title={t('discFilters')}
-            kind="disc"
+          <Box
+            sx={{
+              display: 'grid',
+              gap: 1,
+              gridTemplateColumns:
+                'repeat(auto-fit, minmax(min(100%, 9rem), 1fr))',
+            }}
           >
-            <DiscLevelFilter />
-            <MainStatSelector discsBySlot={discsBySlot} />
-            <EquipmentFilterToggle
-              selected={optConfig.useEquipped}
-              onClick={() =>
-                database.optConfigs.set(optConfigId, {
-                  useEquipped: !optConfig.useEquipped,
-                })
-              }
+            <EquipmentFilterDialog
+              opener={opener}
+              title={t('discFilters')}
+              filters="disc"
             >
-              {t('useEquippedDiscs')}
-            </EquipmentFilterToggle>
-            <EquipmentFilterToggle
-              selected={optConfig.allowRainbow}
-              onClick={() =>
-                database.optConfigs.set(optConfigId, {
-                  allowRainbow: !optConfig.allowRainbow,
-                })
-              }
-            >
-              {t('allowRainbow')}
-            </EquipmentFilterToggle>
-            <Typography variant="body2" color="text.secondary">
-              {t('allowRainbowDesc')}
-            </Typography>
-            <DiscSetFilter discBySlot={discsBySlot} />
-          </EquipmentFilterDialog>
+              <DiscLevelFilter />
+              <MainStatSelector discsBySlot={discsBySlot} />
+              <EquipmentFilterToggle
+                selected={optConfig.useEquipped}
+                onClick={() =>
+                  database.optConfigs.set(optConfigId, {
+                    useEquipped: !optConfig.useEquipped,
+                  })
+                }
+              >
+                {t('useEquippedDiscs')}
+              </EquipmentFilterToggle>
+              <EquipmentFilterToggle
+                selected={optConfig.allowRainbow}
+                onClick={() =>
+                  database.optConfigs.set(optConfigId, {
+                    allowRainbow: !optConfig.allowRainbow,
+                  })
+                }
+              >
+                {t('allowRainbow')}
+              </EquipmentFilterToggle>
+              <Typography variant="body2" color="text.secondary">
+                {t('allowRainbowDesc')}
+              </Typography>
+              <DiscSetFilter discBySlot={discsBySlot} />
+            </EquipmentFilterDialog>
+            <SetConditionals
+              discsBySlot={discsBySlot}
+              opener={conditionalsOpener}
+            />
+          </Box>
           <ActiveDiscFilters opener={opener} />
         </Stack>
       </CardContent>

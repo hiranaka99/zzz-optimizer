@@ -195,17 +195,21 @@ it('narrows hits by category and clears a search with no matches without changin
   expect(hits.getByRole('option', { name: /Taser Blast/ })).toBeTruthy()
   expect(hits.queryByRole('option', { name: /Turbo Volt/ })).toBeNull()
   fireEvent.keyDown(search, { key: 'Tab' })
-  const mode = screen.getByRole('button', { name: /Hit mode/ })
+  const mode = hitModeMenu()
   await act(async () => mode.focus())
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(document.activeElement).toBe(mode)
   expect(trigger.textContent).toContain('Turbo Volt')
 }, 20000)
 
+/** The search panel names the hit mode too, on a button that opens this menu. */
+const hitModeMenu = () =>
+  screen.getByRole('button', { name: /Hit mode/, expanded: false })
+
 it('links each Optimize dropdown to its own popup alongside the target picker', async () => {
   const { database } = setupAnby({})
   await renderOptimize(database)
-  const mode = screen.getByRole('button', { name: /Hit mode/ })
+  const mode = hitModeMenu()
   const builds = screen.getByRole('combobox', { name: 'Build limit' })
   expect(mode.id).not.toBe(builds.id)
   fireEvent.click(mode)
@@ -914,7 +918,7 @@ function trackCards(renderCard: () => void): typeof theme {
   }
 }
 
-it.each(['Disc filters and conditionals', 'W-Engine filters and conditionals'])(
+it.each(['Disc filters', 'W-Engine filters and conditionals'])(
   'moves focus into %s and restores it on Close and Escape',
   async (name) => {
     await openOptimize({ optWengine: true })
@@ -940,7 +944,7 @@ it.each(['Disc filters and conditionals', 'W-Engine filters and conditionals'])(
 it('distinguishes main stats by slot and keeps disc choices after dismissal', async () => {
   await openOptimize()
   const opener = screen.getByRole('button', {
-    name: 'Disc filters and conditionals',
+    name: 'Disc filters',
   })
   expect(screen.getByText('Disc 6').textContent).toBe('Disc 6 0')
   fireEvent.click(opener)
@@ -1090,27 +1094,173 @@ it('keeps W-Engine cards stable when eligibility is unchanged and updates counts
 
 async function openDiscFilters() {
   await act(async () => {
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Disc filters and conditionals' })
-    )
+    fireEvent.click(screen.getByRole('button', { name: 'Disc filters' }))
   })
 }
 
-it('keeps disc cards stable for rainbow and set rule changes', async () => {
-  const renderCard = vi.fn()
-  await openOptimize({}, trackCards(renderCard))
-  renderCard.mockClear()
+it('finds disc sets by name, also those without eligible discs', async () => {
+  await openOptimize()
   await openDiscFilters()
-  expect(renderCard).toHaveBeenCalled()
-  renderCard.mockClear()
-  fireEvent.click(screen.getByText('Allow rainbow builds'))
-  expect(renderCard).not.toHaveBeenCalled()
-  fireEvent.click(screen.getByRole('button', { name: 'Allow 4p Astral Voice' }))
-  fireEvent.click(
-    screen.getByRole('button', { name: 'Allow 2p Bloodwing Nocturne' })
-  )
-  expect(renderCard).not.toHaveBeenCalled()
+  const row = () => screen.getAllByRole('listitem').map((r) => r.textContent)
+  expect(row().some((text) => text?.includes('Branch & Blade'))).toBe(false)
+  const search = screen.getByRole('searchbox', { name: 'Find a set' })
+  fireEvent.change(search, { target: { value: 'branch' } })
+  expect(row()).toEqual([expect.stringMatching(/^Branch & Blade Song0 discs/)])
+  fireEvent.change(search, { target: { value: 'no such set' } })
+  expect(screen.getByText('No set matches this name.')).toBeTruthy()
+  fireEvent.change(search, { target: { value: '' } })
+  expect(
+    row().find((text) => text?.startsWith('Bloodwing Nocturne'))
+  ).toContain('none in slot')
 })
+
+it('sets the disc conditionals apart from the filters, renders only the changed card and turns all off', async () => {
+  const renderCard = vi.fn()
+  const { database } = await openOptimize(
+    { levelLow: 0, useEquipped: true },
+    trackCards(renderCard)
+  )
+  const opener = screen.getByRole('button', { name: 'Set conditionals' })
+  const assumed = () =>
+    screen.getByRole('button', { name: /disc conditionals? on$/ })
+  await act(async () => {
+    fireEvent.click(opener)
+  })
+  const dialog = within(
+    screen.getByRole('dialog', { name: 'Set conditionals' })
+  )
+  fireEvent.click(dialog.getByRole('button', { name: 'Show all sets' }))
+  const off = dialog.getAllByRole('button', { pressed: false })
+  renderCard.mockClear()
+  await act(async () => {
+    fireEvent.click(off[0])
+  })
+  expect(renderCard).not.toHaveBeenCalled()
+  expect(database.teams.get('Anby')?.frames[0].conditionals).toHaveLength(1)
+  const allOff = dialog.getByRole('button', { name: 'Turn all off' })
+  await act(async () => {
+    allOff.focus()
+    fireEvent.click(allOff)
+  })
+  expect(database.teams.get('Anby')?.frames[0].conditionals).toEqual([])
+  expect(document.activeElement?.textContent).toMatch(/^Every build with/)
+  await act(async () => {
+    fireEvent.click(dialog.getByRole('button', { name: 'Close' }))
+  })
+  act(() => {
+    database.teams.setFrameConditionals('Anby', 0, [
+      {
+        sheet: 'KingOfTheSummit',
+        condKey: 'launchExSpecialOrChain',
+        src: 'Anby',
+        dst: null,
+        condValue: 1,
+      },
+    ])
+  })
+  expect(assumed().textContent).toBe('1 disc conditional on')
+  expect(opener.textContent).toBe('Set conditionals · 1 conditional on')
+}, 30000)
+
+it('names what a search assumes and opens the control of each part', async () => {
+  Element.prototype.scrollIntoView ??= () => {}
+  const { database } = await openOptimize()
+  const part = (name: string | RegExp) =>
+    within(screen.getByRole('group', { name: 'Search assumes' })).getByRole(
+      'button',
+      { name }
+    )
+  fireEvent.click(part('Hit mode: Average'))
+  expect(await screen.findByRole('menu', { name: /Hit mode/ })).toBeTruthy()
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Crit Hit' }))
+  expect(part('Hit mode: Crit Hit')).toBeTruthy()
+  expect(part('0 Setup conditionals on')).toBeTruthy()
+  act(() => {
+    database.teams.setFrameConditionals('Anby', 0, [
+      {
+        sheet: 'enemy',
+        condKey: 'isStunned',
+        src: 'Anby',
+        dst: null,
+        condValue: 1,
+      },
+    ])
+  })
+  await act(async () => {
+    fireEvent.click(part('Enemy stunned'))
+  })
+  await waitFor(() =>
+    expect(document.activeElement).toBe(
+      screen.getByRole('region', { name: 'Enemy Editor' })
+    )
+  )
+}, 30000)
+
+it('shows the value of the target on Setup and what the last edit did to it', async () => {
+  const { database } = setupAnby({})
+  targetTurboVolt(database)
+  await renderOptimize(database, false)
+  const tile = screen.getByRole('group', { name: 'Target with equipped gear' })
+  expect(tile.textContent).toMatch(/Turbo Volt.*\d+(\.\d+)?DMG$/)
+  const stun = (condValue: number) =>
+    act(() => {
+      database.teams.setFrameConditionals('Anby', 0, [
+        {
+          sheet: 'enemy',
+          condKey: 'isStunned',
+          src: 'Anby',
+          dst: null,
+          condValue,
+        },
+      ])
+    })
+  stun(1)
+  expect(tile.textContent).toMatch(/DMG\+50(\.0)?% since the last change$/)
+  stun(0)
+  expect(tile.textContent).toMatch(/DMG-33\.3% since the last change$/)
+  act(() => {
+    database.teams.setFrame0('Anby', {
+      ref: { sheet: 'stat', name: 'atk', dim: 'final' },
+    })
+  })
+  expect(tile.textContent).toMatch(/ATK/)
+  expect(tile.textContent).not.toMatch(/since the last change/)
+})
+
+it('warns before a search without set rules gets huge, and offers the 4p + 2p layout', async () => {
+  const { database, configId } = await openOptimize({ levelLow: 0 })
+  const add = (count: number) => {
+    for (const slotKey of allDiscSlotKeys)
+      for (let i = 0; i < count; i++)
+        database.discs.new({
+          slotKey,
+          setKey: 'AstralVoice',
+          rarity: 'S',
+          level: 15,
+          mainStatKey: discSlotToMainStatKeys[slotKey][0],
+          // No slot has PEN as its main stat, which would make the disc invalid.
+          substats: [{ key: 'pen', upgrades: 1 }],
+          location: '',
+          lock: false,
+          trash: false,
+        })
+  }
+  const warning = () => screen.queryByText(/combinations, because rainbow/)
+  act(() => {
+    database.optConfigs.set(configId, { allowRainbow: true, optWengine: true })
+  })
+  expect(warning()).toBeNull()
+  act(() => add(110))
+  expect(warning()).toBeTruthy()
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Search 4p + 2p only' }))
+  })
+  expect(database.optConfigs.get(configId)?.allowRainbow).toBe(false)
+  expect(warning()).toBeNull()
+  expect(document.activeElement).toBe(
+    screen.getByRole('region', { name: 'Search controls' })
+  )
+}, 30000)
 
 it('starts with any disc set and restricts only the chosen rule', async () => {
   await openOptimize()

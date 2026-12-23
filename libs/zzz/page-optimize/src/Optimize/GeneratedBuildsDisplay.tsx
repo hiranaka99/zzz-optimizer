@@ -15,6 +15,7 @@ import ExpandLessIcon from '@mui/icons-material/ExpandLess'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import PushPinIcon from '@mui/icons-material/PushPin'
 import PushPinOutlinedIcon from '@mui/icons-material/PushPinOutlined'
+import WarningAmberIcon from '@mui/icons-material/WarningAmber'
 import {
   Box,
   Button,
@@ -26,6 +27,8 @@ import {
 } from '@mui/material'
 import { memo, Suspense, useCallback, useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { countConditionals, idleFourPiece } from '../assumptions'
+import { useSearchState } from '../useSearch'
 import { BuildSummary, type BuildSummaryProps } from './BuildSummary'
 import { EquipBuild, type PreviousSearch } from './EquipBuild'
 import { GeneratedBuildDetails } from './GeneratedBuildDetails'
@@ -42,7 +45,17 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
 }) {
   const { t } = useTranslation('page_optimize')
   const baseValue = useEquippedOptTargetValue()
-  const { builds, target, targetLabel, buildDate } = generatedBuildList
+  const { key } = useCharacterContext()!
+  const running = useSearchState((state) => state.status === 'running')
+  const {
+    builds,
+    target,
+    targetLabel,
+    buildDate,
+    critMode,
+    conditionals,
+    partial,
+  } = generatedBuildList
   const metric = target
     ? t([`metric.${target.dim}`, 'unknownMetric'])
     : t('unknownMetric')
@@ -67,27 +80,39 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
       ),
     [buildDate]
   )
-  const previous = useMemo(
-    () =>
-      current
-        ? undefined
-        : {
-            target: targetLabel ?? t('unknownTarget'),
-            metric,
-            time: buildDate
-              ? new Date(buildDate).toLocaleString()
-              : t('unknownTime'),
-          },
-    [current, targetLabel, t, metric, buildDate]
-  )
+  const previous = useMemo(() => {
+    if (current) return undefined
+    const parts = [targetLabel ?? t('unknownTarget'), metric]
+    // Older lists don't say what they assumed.
+    if (critMode) parts.push(t('hitMode', { mode: t(`hitModes.${critMode}`) }))
+    if (conditionals) {
+      const { stunned, setup, wengine, disc } = countConditionals(
+        key,
+        conditionals
+      )
+      if (stunned) parts.push(t('assumptions.stunned'))
+      parts.push(t('conditionalsOn', { count: setup + wengine + disc }))
+    }
+    parts.push(
+      buildDate ? new Date(buildDate).toLocaleString() : t('unknownTime')
+    )
+    return parts.join(' · ')
+  }, [current, targetLabel, t, metric, critMode, conditionals, key, buildDate])
   const scores = builds.map(({ value }) => valueString(value))
   // An integer and a rounded decimal can display the same value with different trailing zeros.
   const rounded = scores.map(Number)
   return (
-    <Stack spacing={1}>
+    <Stack spacing={1} sx={{ container: 'builds / inline-size' }}>
       {previous && (
         <Typography color="text.secondary" role="status">
-          {t('previousSearch', previous)}
+          {t('previousSearch', { search: previous })}
+          {!running && ` ${t('updatePrevious')}`}
+        </Typography>
+      )}
+      {partial && (
+        <Typography sx={{ display: 'flex', gap: 0.5, color: 'warning.light' }}>
+          <WarningAmberIcon />
+          {t('partialSearch')}
         </Typography>
       )}
       {pinned && (
@@ -122,6 +147,7 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
           index={i}
           score={scores[i]}
           previous={previous}
+          list={generatedBuildList}
           baseValue={current ? baseValue : undefined}
           valueLabel={valueLabel}
           tied={rounded.indexOf(rounded[i]) !== rounded.lastIndexOf(rounded[i])}
@@ -138,9 +164,11 @@ export default GeneratedBuildsDisplay
 const GeneratedBuildDisplay = memo(function GeneratedBuildDisplay({
   previous,
   onPin,
+  list,
   ...props
 }: BuildSummaryProps & {
   previous?: PreviousSearch
+  list: GeneratedBuildList
   onPin?: (index: number) => void
 }) {
   const { build, index, pinned } = props
@@ -153,6 +181,10 @@ const GeneratedBuildDisplay = memo(function GeneratedBuildDisplay({
   const plan = useMemo(
     () => planBuildEquip(database, character.key, build),
     [database, character, build, discs, wengine]
+  )
+  const idleSet = useMemo(
+    () => idleFourPiece(character.key, Object.values(discs), list),
+    [character.key, discs, list]
   )
   const { t } = useTranslation('page_optimize')
   const detailsId = useId()
@@ -177,7 +209,8 @@ const GeneratedBuildDisplay = memo(function GeneratedBuildDisplay({
                 display: 'flex',
                 flex: '1 1 16rem',
                 minWidth: 0,
-                alignItems: 'center',
+                // Next to the title, not halfway down a tall row on phones
+                alignItems: { xs: 'flex-start', md: 'center' },
                 gap: 0.5,
               }}
             >
@@ -197,7 +230,13 @@ const GeneratedBuildDisplay = memo(function GeneratedBuildDisplay({
                   <ExpandMoreIcon fontSize="small" />
                 )}
               </IconButton>
-              <BuildSummary {...props} discs={discs} wengine={wengine} />
+              <BuildSummary
+                {...props}
+                discs={discs}
+                wengine={wengine}
+                dim={list.target?.dim}
+                idleSet={idleSet}
+              />
             </Box>
             {onPin && (
               <Tooltip

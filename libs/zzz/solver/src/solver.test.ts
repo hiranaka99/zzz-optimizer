@@ -824,7 +824,14 @@ test('the only legal 4+2 build survives stronger individual discs in slots 5 and
         value: 58,
       },
     ],
-    progress: { total: 1, remaining: 0, computed: 1, skipped: 0, failed: 0 },
+    progress: {
+      total: 1,
+      remaining: 0,
+      computed: 1,
+      skipped: 0,
+      failed: 0,
+      best: 58,
+    },
   })
 })
 
@@ -915,7 +922,10 @@ test('4+2 allocations keep all eligible choices in W-Engine and slot order', asy
       expect(results).toEqual(builds)
       const reference = allowRainbow ? new Solver(unrestricted!) : solver
       await reference.results
-      expect(progress).toEqual(reference.progress)
+      expect(progress).toEqual({
+        ...reference.progress,
+        best: builds[0].value,
+      })
     }
   } finally {
     runner.terminate()

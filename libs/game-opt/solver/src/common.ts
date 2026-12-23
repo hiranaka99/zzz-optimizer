@@ -59,6 +59,7 @@ export interface Progress {
   skipped: number // # of builds not computed e.g. via pruning
   remaining: number // # of uncomputed and unskipped builds
   total: number // # of total builds
+  best?: number // value of the best build so far
 }
 
 export function buildCount<V>(candidates: readonly (readonly V[])[]): number {

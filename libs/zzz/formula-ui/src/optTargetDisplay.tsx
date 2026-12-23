@@ -167,14 +167,23 @@ function AbilityOptTargetLabel({
         <Typography
           component="span"
           variant="body2"
-          noWrap
-          sx={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}
+          sx={{
+            minWidth: 0,
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: { sm: 'nowrap' },
+            // Phones have room for two short lines, but not for the category
+            display: { xs: '-webkit-box', sm: 'block' },
+            WebkitLineClamp: 2,
+            WebkitBoxOrient: 'vertical',
+          }}
         >
           {abilityName}
           <Typography
             component="span"
             variant="body2"
             sx={{
+              display: { xs: 'none', sm: 'inline' },
               color: 'text.secondary',
             }}
           >

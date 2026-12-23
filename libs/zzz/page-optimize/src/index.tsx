@@ -165,6 +165,19 @@ const OptimizePageContent = memo(function OptimizePageContent({
     search.start()
     setTab('optimize')
   }, [search])
+  const destination = useRef<string>(undefined)
+  const openSetup = useCallback(
+    (section: string) => {
+      destination.current = section
+      changeTab('setup')
+    },
+    [changeTab]
+  )
+  useEffect(() => {
+    if (tab === 'setup' && destination.current)
+      jumpToSection(destination.current)
+    destination.current = undefined
+  }, [tab])
   const searchButton = <SearchButton tab={tab} onStart={startSearch} />
   const targetRef = useRef<OptTargetHandle>(null)
   const sectionKeys = useMemo(
@@ -190,12 +203,12 @@ const OptimizePageContent = memo(function OptimizePageContent({
                   value={tab}
                   onChange={(_e, v: OptimizeTab) => changeTab(v)}
                   sx={{
-                    minHeight: 32,
+                    minHeight: { xs: 44, sm: 32 },
                     flexShrink: 0,
                     '& .MuiTab-root': {
                       ...focusRing,
                       '&.Mui-selected': { color: activeColor },
-                      minHeight: 32,
+                      minHeight: { xs: 44, sm: 32 },
                       py: 0,
                       px: 1.5,
                       minWidth: 'auto',
@@ -231,6 +244,7 @@ const OptimizePageContent = memo(function OptimizePageContent({
           tab={tab}
           sectionKeys={sectionKeys}
           targetRef={targetRef}
+          openSetup={openSetup}
         />
       </Box>
     </SearchContext.Provider>

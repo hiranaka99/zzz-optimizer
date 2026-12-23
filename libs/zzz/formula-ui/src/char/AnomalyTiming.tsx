@@ -27,7 +27,10 @@ export function AnomalyTiming() {
         }}
       />
       <WindsweptDuration />
-      <Typography variant="body2" sx={{ px: { xs: 2, sm: 0 } }}>
+      <Typography
+        variant="body2"
+        sx={{ px: { xs: 2, sm: 0 }, maxWidth: '75ch' }}
+      >
         {st('anomalyTiming.explanation')}
       </Typography>
     </Stack>

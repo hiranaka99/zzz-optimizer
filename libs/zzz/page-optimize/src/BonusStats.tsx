@@ -106,7 +106,9 @@ export function BonusStatsSection() {
       ))}
       <InitialStatDropdown onSelect={newTarget} />
       <TextFieldLazy
+        label={t('bonusStatsNotesLabel')}
         placeholder={t('bonusStatsNotes')}
+        slotProps={{ inputLabel: { shrink: true } }}
         value={charMetaDesc}
         disabled={!characterKey}
         onChange={(value) => setDescription(value)}

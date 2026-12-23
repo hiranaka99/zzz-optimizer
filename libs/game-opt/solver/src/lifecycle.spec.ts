@@ -104,6 +104,25 @@ test('only dense slot indices cross the worker boundary and original IDs break t
   ])
 })
 
+test('stopping early resolves with the best builds so far and frees busy workers', async () => {
+  const Worker = vi.fn(BrowserWorker)
+  vi.stubGlobal('Worker', Worker)
+  const setProgress = vi.fn()
+  const solver = new Solver({ ...largeSearch(), setProgress })
+  const workers = Worker.mock.instances
+  for (const worker of workers) worker.report()
+  const ids = (id: number) => Array.from({ length: 7 }, () => id)
+  workers[0].report({ idle: false, builds: [{ ids: ids(8), value: 56 }] })
+  workers[1].report({ idle: false, builds: [{ ids: ids(9), value: 63 }] })
+  solver.stop()
+  const values = (await solver.results).map(({ value }) => value)
+  expect(values).toEqual([63, 56])
+  const last = setProgress.mock.lastCall![0]
+  expect(last.best).toBe(63)
+  expect(last.remaining).toBeGreaterThan(0)
+  expect(workers[0].terminate).toHaveBeenCalled()
+})
+
 test('unchanged progress leaves ranked scores untouched and avoids redundant cutoffs', async () => {
   const Worker = vi.fn(BrowserWorker)
   vi.stubGlobal('Worker', Worker)

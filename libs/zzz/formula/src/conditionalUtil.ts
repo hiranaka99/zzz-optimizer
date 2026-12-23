@@ -14,4 +14,7 @@ export function getConditional(
   return { sheet, name, ...conditionalRules[rules[name]] }
 }
 
+/** Whether any effect of a sheet has to be switched on by the player. */
+export const hasConditionals = (sheet: Sheet) => !!bySheet[sheet]
+
 export { isSharedConditional } from './persistence'

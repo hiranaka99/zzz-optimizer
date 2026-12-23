@@ -47,6 +47,7 @@ export function TeammateWengineSheetDisplay({
     <ZCard bgt="light" sx={{ height: '100%' }}>
       <CardHeader
         title={<WengineName wKey={wengine.key} />}
+        slotProps={{ title: { component: 'h3' } }}
         avatar={<ImgIcon src={wengineAsset(wengine.key, 'icon')} size={2} />}
       />
       <Box sx={{ px: 1, pb: 1 }}>
@@ -71,6 +72,7 @@ export function TeammateDiscSheetDisplay({
     <ZCard bgt="light" sx={{ height: '100%' }}>
       <CardHeader
         title={<DiscSetName setKey={setKey} />}
+        slotProps={{ title: { component: 'h3' } }}
         avatar={<ImgIcon src={discDefIcon(setKey)} size={2} />}
       />
       <Stack divider={<Divider />}>
@@ -80,7 +82,7 @@ export function TeammateDiscSheetDisplay({
           return [
             <Box key={piece}>
               <CardContent>
-                <Typography variant="subtitle1">
+                <Typography variant="subtitle1" component="h4">
                   {uiSheetElement.title}
                 </Typography>
                 <FilteredDocumentStack

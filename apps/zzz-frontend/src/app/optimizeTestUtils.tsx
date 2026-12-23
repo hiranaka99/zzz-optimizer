@@ -196,5 +196,5 @@ export async function openBuildsTab(tab: HTMLElement) {
   await act(async () => {
     await vi.dynamicImportSettled()
   })
-  await screen.findByRole('button', { name: 'Disc filters and conditionals' })
+  await screen.findByRole('button', { name: 'Disc filters' })
 }

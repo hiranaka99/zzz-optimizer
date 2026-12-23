@@ -5,6 +5,7 @@ import type { FormulaRef } from '@genshin-optimizer/zzz/formula'
 import { z } from 'zod'
 import type { DiscIds, IZZZDatabase, ZzzDatabase } from '../..'
 import { DataManager } from '../DataManager'
+import { conditionalSchema, critModeKeys } from './TeamDataManager'
 
 // JSON omits unequipped slots when their value is undefined.
 const discIdValueSchema = z.string().optional()
@@ -33,6 +34,12 @@ const generatedBuildListSchema = z.object({
   // switches to a different metric on the same hit.
   target: z.unknown().optional(),
   targetLabel: z.string().trim().min(1).optional().catch(undefined),
+  // What the search assumed. Lists from before these were saved lack them.
+  critMode: z.enum(critModeKeys).optional().catch(undefined),
+  /** Only those that were on. */
+  conditionals: z.array(conditionalSchema).optional().catch(undefined),
+  /** The player ended the search early, so better builds may exist. */
+  partial: z.literal(true).optional().catch(undefined),
 })
 
 export type GeneratedBuildList = Omit<
@@ -53,7 +60,7 @@ export class GeneratedBuildListDataManager extends DataManager<
     const result = generatedBuildListSchema.safeParse(obj)
     if (!result.success) return undefined
 
-    const { builds: rawBuilds, buildDate, targetLabel } = result.data
+    const { builds: rawBuilds, target: _, targetLabel, ...run } = result.data
     const target = this.database.validateFormulaRef(result.data.target)
 
     // Validate builds with database lookups
@@ -76,8 +83,8 @@ export class GeneratedBuildListDataManager extends DataManager<
     })
 
     return {
+      ...run,
       builds,
-      buildDate,
       target,
       targetLabel: target ? targetLabel : undefined,
     }

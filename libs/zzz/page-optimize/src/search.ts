@@ -10,6 +10,7 @@ import {
   type FormulaRef,
   filterFields,
   type OptConfig,
+  type TeamConditional,
   wengineStatsChanged,
   type ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
@@ -49,6 +50,8 @@ export type SearchInputs = {
    * for the Agent's own gear, which every candidate build replaces anyway.
    */
   team: unknown
+  /** Those that are on, to save with the builds. */
+  conditionals: TeamConditional[]
   /** The pieces that the filters allow, in inventory order, which breaks ties. */
   wengines: BuildSolverArgs['wengines']
   discsBySlot: BuildSolverArgs['discsBySlot']
@@ -69,6 +72,8 @@ const inputRules: { [K in InputKey]: InputRule<SearchInputs[K]> | undefined } =
     targetRef: { reason: 'target', same: sameJson },
     optConfigId: { reason: 'setup', same: Object.is },
     team: { reason: 'setup', same: Object.is },
+    // `team` holds them.
+    conditionals: undefined,
     wengines: {
       reason: 'inventory',
       same: (old, next) => samePieces(old, next, wengineStatsChanged),
@@ -103,7 +108,13 @@ export type SearchSnapshot = {
   progress?: Progress
   stopped?: StopReason
   failure?: 'searchStartFailed' | 'searchFailed' | 'searchSaveFailed'
-  results?: { count: number; computed: number; skipped: number }
+  results?: {
+    count: number
+    computed: number
+    skipped: number
+    /** The player ended the Search early, so better builds may exist. */
+    partial?: true
+  }
   /** Whether the results are what the same Search would still find now. */
   current: boolean
   /** Which stat limits rule out every build, when a Search found none. */
@@ -124,6 +135,8 @@ export type Search = {
   setInputs(inputs: SearchInputs | undefined): void
   /** Without inputs, the start waits for the next ones. */
   start(): void
+  /** Ends a running Search early, but keeps the best builds it found so far. */
+  stop(): void
   /** Ends a running Search and its checks, or dismisses why one stopped. */
   cancel(): void
   get(): SearchSnapshot
@@ -148,6 +161,7 @@ export function createSearch({
   /** Owns the solver, from the start of a Search or a check until its end. */
   let work: symbol | undefined
   let savedList: ReturnType<typeof getSavedList>
+  let stopping = false
 
   function update(change: Partial<SearchSnapshot>) {
     const next = { ...snapshot, ...change }
@@ -192,6 +206,7 @@ export function createSearch({
     // Take ownership before yielding for paint, while nothing is solving yet.
     const own = Symbol()
     work = own
+    stopping = false
     enter({ status: 'running' })
     // Rich sheet titles can depend on the squad, so read the name right away.
     const targetLabel = used.targetLabel()
@@ -230,6 +245,8 @@ export function createSearch({
     // A finished solver can still be cancelled before this gets its turn.
     if (work !== own) return
     work = undefined
+    // It can also run to the end before it hears that it should stop.
+    const partial = (stopping && !!snapshot.progress?.remaining) || undefined
     let saved = false
     try {
       saved = database.optConfigs.newOrSetGeneratedBuildList(optConfigId, {
@@ -237,6 +254,9 @@ export function createSearch({
         buildDate: Date.now(),
         target: used.targetRef,
         targetLabel,
+        critMode: used.hitMode,
+        conditionals: used.conditionals,
+        partial,
       })
     } catch {
       // Storage can be full.
@@ -247,7 +267,7 @@ export function createSearch({
     }
     savedList = getSavedList(optConfigId)
     const { computed = 0, skipped = 0 } = snapshot.progress ?? {}
-    const results = { count: builds.length, computed, skipped }
+    const results = { count: builds.length, computed, skipped, partial }
     if (builds.length || !activeLimits(filters).length) {
       enter({ status: 'finished', results })
       return
@@ -291,6 +311,15 @@ export function createSearch({
       enter({ status: 'idle' })
       if (following && inputs) begin(inputs)
       else startWaiting = true
+    },
+    stop() {
+      if (
+        snapshot.status !== 'running' ||
+        snapshot.progress?.best === undefined
+      )
+        return
+      stopping = true
+      solver.stop()
     },
     cancel() {
       startWaiting = false
