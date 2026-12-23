@@ -18,9 +18,12 @@ type Formula = keyof (typeof formulas)[typeof key] & string
 // The game file reads the initial ATK (`property(Attack)`):
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/SethAbility/Seth_UniqueSkill.json#L48-L63
 describe("Seth's Shield of Firm Resolve", () => {
-  const build = (mindscape: number, stats: TagMapNodeEntries = [], core = 6) =>
-    squad([{ key, mindscape, core, stats }])
-  const shield = (view: ReturnType<typeof build>) =>
+  const shieldBuild = (
+    mindscape: number,
+    stats: TagMapNodeEntries = [],
+    core = 6
+  ) => squad([{ key, mindscape, core, stats }])
+  const shield = (view: ReturnType<typeof shieldBuild>) =>
     view.formula(key, 'core_shield')
 
   it.each([
@@ -29,7 +32,7 @@ describe("Seth's Shield of Firm Resolve", () => {
     [6, 0.8 * 1.3],
   ])('at Mindscape %i, is initial ATK × %d', (mindscape, ratio) => {
     for (const atk of [0, 500, 2000]) {
-      const view = build(mindscape, [ownBuff.initial.atk.add(atk)])
+      const view = shieldBuild(mindscape, [ownBuff.initial.atk.add(atk)])
       const initial = view.initial(key, 'atk')
       expect(initial).toBeGreaterThan(atk)
       expect(shield(view)).toBeCloseTo(initial * ratio, 6)
@@ -41,13 +44,13 @@ describe("Seth's Shield of Firm Resolve", () => {
     [1, 0.5],
     [5, 0.76],
   ])('at Core level %i, is initial ATK × %d', (core, ratio) => {
-    const view = build(0, [], core)
+    const view = shieldBuild(0, [], core)
     expect(shield(view)).toBeCloseTo(view.initial(key, 'atk') * ratio, 6)
   })
 
   it.each([0, 1])('at Mindscape %i, ignores +100%% combat ATK', (mindscape) => {
-    const plain = build(mindscape)
-    const buffed = build(mindscape, [ownBuff.combat.atk_.add(1)])
+    const plain = shieldBuild(mindscape)
+    const buffed = shieldBuild(mindscape, [ownBuff.combat.atk_.add(1)])
     expect(buffed.final(key, 'atk')).toBeCloseTo(2 * plain.final(key, 'atk'), 6)
     expect(shield(plain)).toBeGreaterThan(0)
     expect(shield(buffed)).toBeCloseTo(shield(plain), 6)
@@ -66,7 +69,7 @@ describe("Seth's Shield of Firm Resolve", () => {
     [1, 3900],
     [6, 3900],
   ])('at Mindscape %i, is limited to %i', (mindscape, limit) => {
-    const view = build(mindscape, [ownBuff.initial.atk.add(5000)])
+    const view = shieldBuild(mindscape, [ownBuff.initial.atk.add(5000)])
     expect(shield(view)).toBeCloseTo(limit, 6)
   })
 })

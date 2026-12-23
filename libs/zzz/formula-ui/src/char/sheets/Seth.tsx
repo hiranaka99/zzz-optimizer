@@ -9,7 +9,7 @@ const [, ch] = trans('char', key)
 const cond = Seth.conditionals
 const buff = Seth.buffs
 const formula = Seth.formulas
-const m6Field = buffFieldFor(key, buff)
+const buffField = buffFieldFor(key, buff)
 
 const sheet = createBaseSheet(key, dm, {
   core: [
@@ -69,9 +69,9 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'fields',
       fields: [
-        m6Field('m6_finishingMove_addlMult_'),
-        m6Field('m6_crit_'),
-        m6Field('m6_crit_dmg_'),
+        buffField('m6_finishingMove_addlMult_'),
+        buffField('m6_crit_'),
+        buffField('m6_crit_dmg_'),
       ],
     },
   ],
