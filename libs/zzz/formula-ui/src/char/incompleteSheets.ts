@@ -14,9 +14,6 @@ export const incompleteSheetLabel = 'Incomplete implementation'
 export const incompleteSheetIssueUrl = (issue: number) =>
   `https://github.com/hiranaka99/zzz-optimizer/issues/${issue}`
 
-const counterAssistMissing =
-  'The Counter Assist added in 3.4 has no formulas yet.'
-
 /**
  * Agents whose sheet is known to be unfinished. The optimize page shows the sheet anyway and
  * flags it with a warning. Remove an entry once its gaps are closed.
@@ -36,7 +33,6 @@ export const incompleteCharSheets: Partial<
     note: 'Each ordinary Voidflare assumes one teammate of Remielle’s level supplies its buildup. Absolute ordinary damage still needs verification.',
     issues: [260, 261, 262],
   },
-  Seth: { note: counterAssistMissing, issues: [12] },
   Sunna: {
     note: 'Cat’s Gaze scores one full trigger for Attack and Anomaly agents, and for Sunna during Focused Creation! at Mindscape 6. Skill-specific bonuses are excluded because the hit types are unverified. Set combat states and stacks manually. The optimizer does not track timers, trigger counts, marks, Claw Sharpener or Energy.',
     issues: [466],

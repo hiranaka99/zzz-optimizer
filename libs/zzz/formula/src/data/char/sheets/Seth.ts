@@ -9,7 +9,6 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Seth'
 import {
   allBoolConditionals,
-  customDmg,
   customShield,
   enemyDebuff,
   own,
@@ -17,7 +16,6 @@ import {
   percent,
   register,
   registerBuff,
-  statScaledBaseDmg,
   team,
   teamBuff,
 } from '../../util'
@@ -25,6 +23,7 @@ import {
   dmgDazeAndAnomOverride,
   entriesForChar,
   getBaseTag,
+  listHitBonus,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
@@ -43,6 +42,17 @@ const m2_basic_electric_anomBuildup_ =
 const m4_defensiveAssist_dazeInc_ = ownBuff.combat.dazeInc_.addWithDmgType(
   'defensiveAssist',
   cmpGE(char.mindscape, 4, percent(dm.m4.dazeInc_))
+)
+// The game changes the Finishing Move's own hit: it adds the combat ATK
+// (`Atk_Battle`) to its Base DMG (`Actor_AddedAttackDelta`), always crits and
+// raises CRIT DMG:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/SethAbility/Seth_Talent_04.json#L16-L69
+// The 500% and 60% are from HakushinData:
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1271.json#L1615
+// The game file targets only `..._AttackProperty_02_02`. Whether `02_01` is a
+// part of the Finishing Move that misses these bonuses is unverified (#466).
+const m6_finishingMove_addlMult_ = ownBuff.combat.addlMult_.add(
+  cmpGE(char.mindscape, 6, percent(dm.m6.dmg))
 )
 const m6_crit_ = ownBuff.combat.crit_.add(cmpGE(char.mindscape, 6, percent(1)))
 const m6_crit_dmg_ = ownBuff.combat.crit_dmg_.add(
@@ -111,7 +121,10 @@ const sheet = register(
       { ...baseTag, damageType1: 'basic' },
       'atk',
       undefined,
-      ...m2_basic_electric_anomBuildup_
+      ...m2_basic_electric_anomBuildup_,
+      m6_finishingMove_addlMult_,
+      m6_crit_,
+      m6_crit_dmg_
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -145,6 +158,9 @@ const sheet = register(
     )
   ),
 
+  // The shield scales on initial ATK (`property(Attack)`):
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/SethAbility/Seth_UniqueSkill.json#L48-L63
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1271.json#L1565
   ...customShield(
     'core_shield',
     min(
@@ -158,7 +174,7 @@ const sheet = register(
         )
       ),
       prod(
-        own.final.atk,
+        own.initial.atk,
         percent(subscript(char.core, dm.core.shield)),
         cmpGE(
           char.mindscape,
@@ -168,14 +184,6 @@ const sheet = register(
         )
       )
     )
-  ),
-  ...customDmg(
-    'm6_dmg',
-    { damageType1: 'elemental' },
-    cmpGE(char.mindscape, 6, statScaledBaseDmg(own.final.atk, dm.m6.dmg)),
-    undefined,
-    m6_crit_,
-    m6_crit_dmg_
   ),
 
   // Buffs
@@ -214,7 +222,8 @@ const sheet = register(
     undefined,
     false
   ),
-  registerBuff('m6_crit_', m6_crit_, undefined, undefined, false),
-  registerBuff('m6_crit_dmg_', m6_crit_dmg_, undefined, undefined, false)
+  listHitBonus('m6_finishingMove_addlMult_', m6_finishingMove_addlMult_, 6),
+  listHitBonus('m6_crit_', m6_crit_, 6),
+  listHitBonus('m6_crit_dmg_', m6_crit_dmg_, 6)
 )
 export default sheet
