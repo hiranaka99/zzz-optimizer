@@ -1,9 +1,12 @@
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { fireRes, resGain } from '../directIgnore/testIgnoreTable'
 import { own, ownBuff } from '../util'
+import { listedTargetValue } from './listedTargetValue'
 import { type SquadMember, squad } from './testSquad'
 
 const key = 'Burnice'
 const specialAfterburn = 'm6_additional_afterburn_dmg'
+const extraBurn = 'm6_burn_dmg'
 const doubleShot = 'EXSpecialAttackIntenseHeatStirringMethodDoubleShot_0'
 
 const burnice = (
@@ -55,6 +58,45 @@ describe('Burnice Mindscape 6 special Afterburn', () => {
   })
 })
 
+// "trigger an additional instance of Burn DMG equal to 1,800% of the original
+// DMG", HakushinData c89ce79, character/1171.json:1895
+describe('Burnice Mindscape 6 extra Burn', () => {
+  const listed = ({ calc }: ReturnType<typeof squad>, owner: CharacterKey) =>
+    calc
+      .withTag({ src: owner, dst: owner })
+      .listFormulas(own.listing.formulas)
+      .filter(({ tag }) => tag.name === extraBurn)
+
+  it('is a hit of its own at 1,800% of her Burn, which stays at 100%', () => {
+    const { calc } = burnice()
+    const burn = listedTargetValue(calc, key, 'anomalyDmgInst')
+    expect(burn).toBeCloseTo(
+      listedTargetValue(burnice({ mindscape: 5 }).calc, key, 'anomalyDmgInst')
+    )
+    expect(listedTargetValue(calc, key, extraBurn) / burn).toBeCloseTo(18)
+  })
+
+  it('is listed as Fire Anomaly DMG for Burnice alone', () => {
+    const result = burnice({}, [{ key: 'Soldier11' }])
+    expect(
+      listed(result, key).map(({ tag }) => [tag.attribute, tag.damageType1])
+    ).toEqual([['fire', 'anomaly']])
+    expect(listed(result, 'Soldier11')).toEqual([])
+  })
+
+  it.each([0, 5])(
+    'is unlisted and 0 at Mindscape %i, even with flat DMG',
+    (mindscape) => {
+      const locked = burnice({
+        mindscape,
+        stats: [ownBuff.combat.anom_flat_dmg.add(1000)],
+      })
+      expect(listed(locked, key)).toEqual([])
+      expect(locked.formula(key, extraBurn)).toBe(0)
+    }
+  )
+})
+
 // The enemy's Burn handler doesn't check who dealt the Burn. The one for direct
 // hits lists only Burnice's:
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/BurniceAbility/Burnice_Talent_04.json#L112-L152
@@ -76,6 +118,7 @@ describe('Burnice Mindscape 6 Fire RES ignore', () => {
       )
       expect(ratio(member, 'disorderDmgInst_fire'), member).toBeCloseTo(1)
     }
+    expect(ratio(key, extraBurn)).toBeCloseTo(resGain(0.25, fireRes))
   })
 
   it('covers only Burnice’s Double Shot and special Afterburn among direct hits', () => {

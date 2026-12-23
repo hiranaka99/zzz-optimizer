@@ -34,6 +34,7 @@ import {
 import { abloomSource, listAbloomShares } from '../abloomSource'
 import {
   anomalyMultipliers,
+  anomalyShareDmg,
   dmgDazeAndAnomOverride,
   enhancedAttackGate,
   entriesForChar,
@@ -47,7 +48,7 @@ const baseTag = getBaseTag(data_gen)
 
 const { char } = own
 
-const { exSpecial_active, additional_burn, abloom } = allBoolConditionals(key)
+const { exSpecial_active, abloom } = allBoolConditionals(key)
 const { thermal_penetration } = allNumConditionals(key, true, 0, dm.m2.stacks)
 
 // EX Special Attack: Intense Heat Tossing Method (3.4 char_Burnice_gen.json).
@@ -247,6 +248,22 @@ const sheet = register(
     core_afterburn_dmg_,
     m6_fire_resIgn_
   ),
+  // A hit on top of the running Burn when Double Shot's fire blast lands, once
+  // every 20s per target (HakushinData c89ce79, character/1171.json:1895). It
+  // leaves the original alone. The game sets `OverrideFinalDamageRatio` to 9,
+  // 900% ATK, which is the text's 1,800% of Burn's 50% ATK tick.
+  // Burnice is the attacker, whoever inflicted the Burn. Unconfirmed: whose
+  // stats the original uses then. This takes Burnice's own Burn.
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/JsonBytes/NewAbility/AvatarAbility/BurniceAbility/Burnice_Talent_04.json#L45-L81
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/FileCfg/AbilityConfigTemplateTb.json#L6255-L6259
+  ...anomalyShareDmg(
+    'm6_burn_dmg',
+    'fire',
+    percent(dm.m6.additional_burn_dmg),
+    { cond: cmpGE(char.mindscape, 6, 'infer', '') },
+    // Gate the final hit, since flat DMG is added after Base DMG
+    ownBuff.formula.anomalyDmg.add(cmpGE(char.mindscape, 6, 1))
+  ),
 
   // Buffs
   abloomSource({
@@ -353,16 +370,6 @@ const sheet = register(
       )
     )
   ),
-  registerBuff('m6_fire_resIgn_', m6_fire_resIgn_, undefined, undefined, false),
-  registerBuff(
-    'm6_fire_anom_mv_mult_',
-    ownBuff.combat.anom_mv_mult_.fire.add(
-      cmpGE(
-        char.mindscape,
-        6,
-        additional_burn.ifOn(percent(dm.m6.additional_burn_dmg))
-      )
-    )
-  )
+  registerBuff('m6_fire_resIgn_', m6_fire_resIgn_, undefined, undefined, false)
 )
 export default sheet

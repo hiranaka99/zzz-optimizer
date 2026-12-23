@@ -126,6 +126,19 @@ export const formulas = {
       name: 'm6_additional_afterburn_dmg',
     },
   },
+  m6_burn_dmg: {
+    sheet: 'Burnice',
+    name: 'm6_burn_dmg',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'anomalyDmg',
+      sheet: 'Burnice',
+      attribute: 'fire',
+      damageType1: 'anomaly',
+      name: 'm6_burn_dmg',
+    },
+  },
   exSpecialAbloomDmg: {
     sheet: 'Burnice',
     name: 'exSpecialAbloomDmg',
