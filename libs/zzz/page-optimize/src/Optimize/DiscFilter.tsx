@@ -30,6 +30,11 @@ import {
   EquipmentFilterDialog,
   EquipmentFilterToggle,
 } from './EquipmentFilterControls'
+import {
+  RecommendedIcon,
+  RecommendedNote,
+  useRecommendedDiscs,
+} from './RecommendedDiscs'
 import { SetConditionals } from './SetConditionals'
 
 export const DiscFilter = memo(function DiscFilter({
@@ -76,6 +81,7 @@ export const DiscFilter = memo(function DiscFilter({
               title={t('discFilters')}
               filters="disc"
             >
+              <RecommendedNote />
               <DiscLevelFilter />
               <MainStatSelector discsBySlot={discsBySlot} />
               <EquipmentFilterToggle
@@ -140,6 +146,7 @@ function MainStatSelector({
   const { database } = useDatabaseContext()
   const { optConfigId, optConfig } = useContext(OptConfigContext)
   const { t } = useTranslation('page_optimize')
+  const recommended = useRecommendedDiscs()
   const discSlotBtns = (slotKey: '4' | '5' | '6') => {
     const all: readonly DiscMainStatKey[] = discSlotToMainStatKeys[slotKey]
     const allowed = optConfig[`slot${slotKey}`]
@@ -198,6 +205,12 @@ function MainStatSelector({
                 {t('discMainStat', { slot: slotKey })}
               </span>
               <StatDisplay statKey={key} showPercent />
+              {recommended[`slot${slotKey}`].includes(key) && (
+                <Box component="span" sx={{ ml: 0.5 }}>
+                  <RecommendedIcon />
+                  <span style={visuallyHidden}>{t('recommended')}</span>
+                </Box>
+              )}
             </EquipmentFilterToggle>
           )
         })}

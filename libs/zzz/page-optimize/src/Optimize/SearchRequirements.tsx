@@ -1,6 +1,6 @@
 import { getUnitStr } from '@genshin-optimizer/common/util'
 import type { DiscSlotKey } from '@genshin-optimizer/zzz/consts'
-import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
+import { anyDiscRules, type ICachedDisc } from '@genshin-optimizer/zzz/db'
 import {
   OptConfigContext,
   useCharacterContext,
@@ -8,7 +8,10 @@ import {
   useInventoryLocked,
 } from '@genshin-optimizer/zzz/db-ui'
 import { CharacterEditor } from '@genshin-optimizer/zzz/formula-ui'
-import type { LimitCheck } from '@genshin-optimizer/zzz/solver'
+import {
+  getEligibleEquipment,
+  type LimitCheck,
+} from '@genshin-optimizer/zzz/solver'
 import { Box, Button, Stack, Typography } from '@mui/material'
 import {
   type ReactNode,
@@ -19,6 +22,7 @@ import {
 } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
+import { AllowAnyDiscs } from './RecommendedDiscs'
 import { statLimitLabel } from './StatFilterCard'
 import { reachableText } from './statLimits'
 
@@ -67,10 +71,15 @@ export function NoMatchingBuilds({
   limits: LimitCheck[] | 'checking' | undefined
 }) {
   const { t } = useTranslation('page_optimize')
-  const {
-    optConfig: { setFilter2, setFilter4, allowRainbow, statFilters },
-  } = useContext(OptConfigContext)
+  const { optConfig } = useContext(OptConfigContext)
+  const { setFilter2, setFilter4, allowRainbow, statFilters } = optConfig
+  const anyRules = anyDiscRules()
   const restrictedSets = !!(setFilter2.length || setFilter4.length)
+  const restrictedDiscs =
+    restrictedSets ||
+    (['slot4', 'slot5', 'slot6'] as const).some(
+      (slot) => optConfig[slot].length < anyRules[slot].length
+    )
   const limitedStats = statFilters.some(({ disabled }) => !disabled)
   const blocking = Array.isArray(limits) && limits.some(({ blocks }) => blocks)
   if (Array.isArray(limits))
@@ -86,6 +95,7 @@ export function NoMatchingBuilds({
               <BlockingLimit key={check.index} check={check} />
             ))}
         </Stack>
+        {restrictedDiscs && <AllowAnyDiscs discFilters={discFilters} />}
       </Stack>
     )
   return (
@@ -98,6 +108,7 @@ export function NoMatchingBuilds({
       )}
       {restrictedSets && <Typography>{t('reviewSets')}</Typography>}
       {!allowRainbow && <Typography>{t('reviewRainbow')}</Typography>}
+      {restrictedDiscs && <AllowAnyDiscs discFilters={discFilters} />}
       {(restrictedSets || !allowRainbow || !limitedStats) && (
         <OpenControl trigger={discFilters}>
           {t('adjustDiscFilters')}
@@ -179,6 +190,12 @@ export function SearchRequirements({
   )
   const absent = missingSlots.filter((slot) => !owned.has(slot))
   const excluded = missingSlots.filter((slot) => owned.has(slot))
+  // Other filters, such as the disc level, may be what excludes them.
+  const allowAnyHelps = useMemo(() => {
+    const filters = { ...optConfig, ...anyDiscRules() }
+    const { discsBySlot } = getEligibleEquipment(key, filters, discs, [])
+    return (slot: DiscSlotKey) => !!discsBySlot[slot].length
+  }, [key, optConfig, discs])
   return (
     <Box role="status">
       <Stack component="ul" spacing={0.5} sx={{ m: 0, p: 0 }}>
@@ -253,6 +270,9 @@ export function SearchRequirements({
             <OpenControl trigger={discFilters}>
               {t('adjustDiscFilters')}
             </OpenControl>
+            {excluded.some(allowAnyHelps) && (
+              <AllowAnyDiscs discFilters={discFilters} />
+            )}
           </Requirement>
         )}
       </Stack>

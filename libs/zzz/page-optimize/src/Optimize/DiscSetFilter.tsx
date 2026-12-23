@@ -13,6 +13,7 @@ import { Box, Button, Stack, TextField, Typography } from '@mui/material'
 import { memo, useCallback, useContext, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { EquipmentFilterToggle } from './EquipmentFilterControls'
+import { RecommendedIcon, useRecommendedDiscs } from './RecommendedDiscs'
 
 const rules = [
   { key: 'setFilter2', pieces: 2 },
@@ -30,6 +31,7 @@ export function DiscSetFilter({
   const { database } = useDatabaseContext()
   const { optConfigId, optConfig } = useContext(OptConfigContext)
   const { setFilter2, setFilter4 } = optConfig
+  const recommended = useRecommendedDiscs().sets
   const summaries = {
     setFilter2: useRef<HTMLParagraphElement>(null),
     setFilter4: useRef<HTMLParagraphElement>(null),
@@ -62,6 +64,7 @@ export function DiscSetFilter({
     query
       ? t(`discNames_gen:${key}`).toLowerCase().includes(query)
       : showAllSets ||
+        recommended.includes(key) ||
         setFilter2.includes(key) ||
         setFilter4.includes(key) ||
         Object.values(discSetBySlot[key]).some((count) => count > 0)
@@ -145,6 +148,7 @@ export function DiscSetFilter({
             numSlot={discSetBySlot[key]}
             two={setFilter2.includes(key)}
             four={setFilter4.includes(key)}
+            recommended={recommended.includes(key)}
             toggle={toggle}
           />
         ))}
@@ -158,6 +162,7 @@ const SetRow = memo(function SetRow({
   numSlot,
   two,
   four,
+  recommended,
   toggle,
 }: {
   setKey: DiscSetKey
@@ -165,6 +170,7 @@ const SetRow = memo(function SetRow({
   /** Whether the 2p and 4p rules name this set. */
   two: boolean
   four: boolean
+  recommended: boolean
   toggle: ToggleSet
 }) {
   const { t } = useTranslation(['page_optimize', 'discNames_gen'])
@@ -185,12 +191,21 @@ const SetRow = memo(function SetRow({
     >
       <ImgIcon src={discDefIcon(setKey)} size={2} />
       <Box sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
-        <Typography variant="body2">{set}</Typography>
+        <Typography variant="body2">
+          {set}
+          {recommended && (
+            <>
+              {' '}
+              <RecommendedIcon />
+            </>
+          )}
+        </Typography>
         <Typography
           variant="body2"
           color="text.secondary"
           sx={{ fontVariantNumeric: 'tabular-nums' }}
         >
+          {recommended && `${t('recommended')} · `}
           {t('eligibleDiscs', { count })}
           {count > 0 &&
             missing.length > 0 &&

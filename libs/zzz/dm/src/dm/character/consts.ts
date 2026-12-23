@@ -1,6 +1,7 @@
 import type {
   AttributeKey,
   CharacterRarityKey,
+  DiscMainStatKey,
   FactionKey,
   SkillKey,
   SpecialtyKey,
@@ -131,6 +132,26 @@ export const coreStatMap: Record<string, StatKey> = {
   'Anomaly Mastery': 'anomMas',
   'PEN Ratio': 'pen_',
   HP: 'hp',
+} as const
+
+/** The game's property IDs of the main stats in disc slots 4 to 6. */
+export const discMainStatIdMap: Record<number, DiscMainStatKey> = {
+  11102: 'hp_',
+  12102: 'atk_',
+  12202: 'impact_',
+  13102: 'def_',
+  20103: 'crit_',
+  21103: 'crit_dmg_',
+  23103: 'pen_',
+  30502: 'enerRegen_',
+  31203: 'anomProf',
+  31402: 'anomMas_',
+  31503: 'physical_dmg_',
+  31603: 'fire_dmg_',
+  31703: 'ice_dmg_',
+  31803: 'electric_dmg_',
+  31903: 'ether_dmg_',
+  32303: 'wind_dmg_',
 } as const
 
 export type HakushinSkillKey =
