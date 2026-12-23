@@ -183,9 +183,13 @@ const sheet = register(
     )
   ),
 
+  // A direct hit, not Anomaly DMG: the game fires it as an attack and adds its
+  // ATK share in `OnHitOtherPre`.
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/UnagiAbility/Unagi_UniqueSkill.json#L99-L145
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/UnagiAbility/Unagi_UniqueSkill.json#L398-L414
   ...customDmg(
     'core_frostburnBreak_dmg',
-    { ...baseTag, damageType1: 'anomaly' },
+    { ...baseTag, damageType1: 'elemental' },
     statScaledBaseDmg(own.final.atk, subscript(char.core, dm.core.dmg)),
     undefined,
     m4_frostburnBreak_dmg_
@@ -207,9 +211,13 @@ const sheet = register(
       )
     )
   ),
+  // Every squad member builds up 14% to 20% more on a Frostburn target
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1091.json#L1792
   registerBuff(
     'core_anomBuildup_',
-    teamBuff.combat.anomBuildup_.add(frostburn.ifOn(dm.core.anomBuildup_))
+    teamBuff.combat.anomBuildup_.add(
+      frostburn.ifOn(percent(subscript(char.core, dm.core.anomBuildup_)))
+    )
   ),
   registerBuff('ability_dmg_', ability_dmg_, undefined, undefined, false),
   registerBuff(
