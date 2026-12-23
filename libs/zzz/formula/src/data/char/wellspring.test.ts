@@ -2,12 +2,12 @@ import { conditionalEntries } from '../util'
 import { type CritMode, squad } from './testSquad'
 import { wellspringOn } from './wellspring'
 
-const settings = {
+const toggles = {
   Lucia: 'etherVeil',
   Yidhari: 'etherVeil',
   Zhao: 'etherVeilWellspring',
 } as const
-type Source = keyof typeof settings
+type Source = keyof typeof toggles
 
 type Setup = {
   mindscape?: number
@@ -21,7 +21,7 @@ const member = (
 ) => ({
   key,
   mindscape,
-  conds: { [settings[key]]: +on.includes(key), ...extra },
+  conds: { [toggles[key]]: +on.includes(key), ...extra },
 })
 
 const subsets = (agents: readonly Source[]) =>
@@ -59,8 +59,8 @@ describe('Ether Veil: Wellspring', () => {
     )
   })
 
-  // Sheer Force is 30% of ATK and 10% of Max HP. Zhao's own Wellspring also
-  // gives 1,000 ATK at Core F.
+  // Sheer Force is 30% of ATK and 10% of Max HP (see common/index.ts). Zhao's
+  // own Wellspring also gives 1,000 ATK at Core F.
   it.each(
     subsets(['Lucia', 'Yidhari', 'Zhao']).map((on) => ({
       on,
@@ -91,7 +91,7 @@ describe('Ether Veil: Wellspring', () => {
       const ratio = (on: Source[]) => {
         const { initial, final } = squad(
           [member(present, on), { key: 'Anby' }],
-          [conditionalEntries(absent, absent, null)(settings[absent], 1)]
+          [conditionalEntries(absent, absent, null)(toggles[absent], 1)]
         )
         return final('Anby', 'hp') / initial('Anby', 'hp')
       }
@@ -116,12 +116,16 @@ describe('Ether Veil: Wellspring', () => {
   )
 })
 
-// Their own effects follow their own setting only
+// By design (#464), these follow the agent's own toggle only. In the game they
+// need any Wellspring, or any Ether Veil for Lucia's M6 (#556), except Zhao's
+// ATK, which needs her to activate it.
 describe('personal Ether Veil: Wellspring effects', () => {
-  const toggles = subsets(['Lucia', 'Yidhari', 'Zhao']).map((on) => ({ on }))
+  const everySubset = subsets(['Lucia', 'Yidhari', 'Zhao']).map((on) => ({
+    on,
+  }))
 
   // HakushinData c89ce79, character/1451.json:1851
-  it.each(toggles)("gives Lucia's M2 Sheer DMG with $on on", ({ on }) => {
+  it.each(everySubset)("gives Lucia's M2 Sheer DMG with $on on", ({ on }) => {
     const { final } = squad([
       member('Lucia', on, { mindscape: 2, extra: { darkbreaker: 1 } }),
       member('Yidhari', on),
@@ -134,7 +138,7 @@ describe('personal Ether Veil: Wellspring effects', () => {
   })
 
   // HakushinData c89ce79, character/1451.json:1875
-  it.each(toggles)("gives Lucia's M6 ATK with $on on", ({ on }) => {
+  it.each(everySubset)("gives Lucia's M6 ATK with $on on", ({ on }) => {
     const { initial, final } = squad([
       member('Lucia', on, { mindscape: 6 }),
       member('Yidhari', on),
@@ -160,7 +164,7 @@ describe('personal Ether Veil: Wellspring effects', () => {
     ).formula('Lucia', harmony)
 
   // HakushinData c89ce79, character/1451.json:1851. Yidhari keeps Max HP equal.
-  it("gives Lucia's M2 Harmony DMG with her own setting only", () => {
+  it("gives Lucia's M2 Harmony DMG with her own toggle only", () => {
     const base = harmonyDmg(['Yidhari'], 2, 'nonCrit')
     expect(base).toBeGreaterThan(0)
     expect(harmonyDmg(['Lucia', 'Yidhari'], 2, 'nonCrit') / base).toBeCloseTo(
@@ -169,8 +173,8 @@ describe('personal Ether Veil: Wellspring effects', () => {
     )
   })
 
-  // HakushinData c89ce79, character/1451.json:1875, over 5% CRIT Rate and 50%
-  // CRIT DMG
+  // HakushinData c89ce79, character/1451.json:1875, over the 5% CRIT Rate and
+  // 50% CRIT DMG at :56-57
   it.each([
     { on: ['Yidhari'], average: 1.025, crit: 1.5 },
     { on: ['Lucia'], average: 1.8, crit: 1.8 },
@@ -185,7 +189,7 @@ describe('personal Ether Veil: Wellspring effects', () => {
   )
 
   // HakushinData c89ce79, character/1051.json:1949
-  it.each(toggles)("gives Yidhari's M4 Max HP with $on on", ({ on }) => {
+  it.each(everySubset)("gives Yidhari's M4 Max HP with $on on", ({ on }) => {
     const { initial, final } = squad([
       member('Lucia', on),
       member('Yidhari', on, { mindscape: 4 }),
@@ -198,16 +202,19 @@ describe('personal Ether Veil: Wellspring effects', () => {
   })
 
   // HakushinData c89ce79, character/1341.json:1625
-  it.each(toggles)("gives Zhao's Core Passive ATK with $on on", ({ on }) => {
-    const { initial, final } = squad([
-      member('Lucia', on),
-      member('Yidhari', on),
-      member('Zhao', on),
-    ])
-    for (const key of ['Lucia', 'Yidhari', 'Zhao'] as const)
-      expect(final(key, 'atk') - initial(key, 'atk')).toBeCloseTo(
-        on.includes('Zhao') ? 1000 : 0,
-        6
-      )
-  })
+  it.each(everySubset)(
+    "gives Zhao's Core Passive ATK with $on on",
+    ({ on }) => {
+      const { initial, final } = squad([
+        member('Lucia', on),
+        member('Yidhari', on),
+        member('Zhao', on),
+      ])
+      for (const key of ['Lucia', 'Yidhari', 'Zhao'] as const)
+        expect(final(key, 'atk') - initial(key, 'atk')).toBeCloseTo(
+          on.includes('Zhao') ? 1000 : 0,
+          6
+        )
+    }
+  )
 })

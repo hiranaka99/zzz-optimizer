@@ -5,7 +5,7 @@ import { percent } from '../util'
 import { anyEtherVeilOn } from './etherVeil'
 
 /**
- * Agents who activate Ether Veil: Wellspring, with their setting for it. If
+ * Agents who activate Ether Veil: Wellspring, with their toggle for it. If
  * several have it on, the first one listed is credited with the squad Max HP.
  */
 const toggles = [
@@ -22,7 +22,8 @@ export function wellspringOn(reader: CharacterKey) {
 
 /**
  * Squad Max HP from `key`'s Wellspring, 0 if another agent is already credited
- * with it.
+ * with it. An agent's own Wellspring effects, e.g. Yidhari's Mindscape 4, read
+ * their own toggle instead (#464).
  *
  * All three agents trigger the ability Player_ThemeSpace_Type_01. It is
  * `Unique` and its Max HP modifier has `ModifierStacking: "Prolong"`, so

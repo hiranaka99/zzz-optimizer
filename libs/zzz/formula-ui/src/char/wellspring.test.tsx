@@ -4,12 +4,12 @@ import { beforeAll, expect, it } from 'vitest'
 import { addSourceNames, openPanel } from '../formulaTestUtils'
 import { loadTeamSheets } from '../teamSheets'
 
-const settings = {
+const toggles = {
   Lucia: 'etherVeil',
   Yidhari: 'etherVeil',
   Zhao: 'etherVeilWellspring',
 } as const satisfies Partial<Record<CharacterKey, string>>
-type Source = keyof typeof settings
+type Source = keyof typeof toggles
 
 beforeAll(async () => {
   addSourceNames()
@@ -36,7 +36,7 @@ it.each<{ on: Source[]; source: string }>([
       {
         squad: ['Lucia', 'Zhao'],
         team: on.map((key) =>
-          conditionalEntries(key, key, null)(settings[key], 1)
+          conditionalEntries(key, key, null)(toggles[key], 1)
         ),
       }
     )
