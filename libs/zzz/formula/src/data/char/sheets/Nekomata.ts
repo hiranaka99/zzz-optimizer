@@ -1,14 +1,17 @@
+import type { NumNode } from '@genshin-optimizer/pando/engine'
 import { cmpGE, prod, subscript, sum } from '@genshin-optimizer/pando/engine'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Nekomata'
 import {
   allBoolConditionals,
   allNumConditionals,
+  customDmg,
   own,
   ownBuff,
   percent,
   register,
   registerBuff,
+  statScaledBaseDmg,
   team,
 } from '../../util'
 import {
@@ -22,8 +25,13 @@ const key: CharacterKey = 'Nekomata'
 
 const { char } = own
 
-const { dodgeCounter_quickAssist_hit, from_behind, one_enemy_onField } =
-  allBoolConditionals(key)
+const {
+  dodgeCounter_quickAssist_hit,
+  pawpad_ambush,
+  from_behind,
+  one_enemy_onField,
+} = allBoolConditionals(key)
+// From Potential Lv. 1, uses of Dodge: Disappearing Tail count as well
 const { assaults_inflicted } = allNumConditionals(
   key,
   true,
@@ -32,6 +40,26 @@ const { assaults_inflicted } = allNumConditionals(
 )
 const { exSpecials_used } = allNumConditionals(key, true, 0, dm.m4.stacks)
 const { chain_ult_used } = allNumConditionals(key, true, 0, dm.m6.stacks)
+
+const enhancedKit = (value: NumNode) => cmpGE(char.potential, 1, value)
+
+// Support squad members only count from Potential Lv. 1:
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1021.json#L1551
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1021.json#L1628
+const ability_check = (a: number | NumNode) =>
+  cmpGE(
+    sum(
+      enhancedKit(team.common.count.withSpecialty('support')),
+      team.common.count.physical,
+      team.common.count.withFaction('CunningHares')
+    ),
+    3,
+    a
+  )
+
+const ability_dmg_ = ability_check(
+  prod(assaults_inflicted, percent(dm.ability.dmg_))
+)
 
 const sheet = register(
   key,
@@ -54,6 +82,18 @@ const sheet = register(
       ...enhancedAttackGate()
     )
   ),
+  // Super Mean Pawprint, at most once per second in Pawpad Ambush. 30% of
+  // in-combat ATK (`Atk_Battle`):
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1021.json#L1627
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Tsubaki_UniqueSkill_Awaken.json#L644-L692
+  // Not confirmed in game (#466): its skill type, Daze and Anomaly Buildup. The
+  // data gives none, so they are left out.
+  ...customDmg(
+    'super_mean_pawprint_dmg',
+    { attribute: 'physical' },
+    statScaledBaseDmg(own.final.atk, dm.core.pawprint_dmg),
+    ...enhancedAttackGate()
+  ),
 
   // Buffs
   registerBuff(
@@ -66,16 +106,31 @@ const sheet = register(
   ),
   registerBuff(
     'ability_exSpecial_dmg_',
+    ownBuff.combat.dmg_.addWithDmgType('exSpecial', ability_dmg_)
+  ),
+  // The base ability only buffs `ExSp` hits, the enhanced one `Counter` or
+  // `ExSp`, with the same +35% and 2 stacks:
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1021.json#L1551
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/TsubakiAbility/Tsubaki_MathSkill.json#L125-L140
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Tsubaki_MathSkill_Awaken.json#L84-L110
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/AbilityConfigTemplateTb.json#L1562-L1566
+  registerBuff(
+    'ability_dodgeCounter_dmg_',
     ownBuff.combat.dmg_.addWithDmgType(
-      'exSpecial',
-      cmpGE(
-        sum(
-          team.common.count.withSpecialty('support'),
-          team.common.count.physical,
-          team.common.count.withFaction('CunningHares')
-        ),
-        3,
-        prod(assaults_inflicted, percent(dm.ability.exSpecial_dmg_))
+      'dodgeCounter',
+      enhancedKit(ability_dmg_)
+    )
+  ),
+  // Potential Awakening: Nightborne Instinct, 0 below Potential Lv. 2:
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1021.json#L1723-L1782
+  // The Pawpad Ambush state holds the CRIT DMG, at 20% to 60% in game:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Tsubaki_UniqueSkill_Awaken.json#L781-L783
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/AbilityConfigTemplateTb.json#L1467-L1545
+  registerBuff(
+    'potential_crit_dmg_',
+    ownBuff.combat.crit_dmg_.add(
+      pawpad_ambush.ifOn(
+        percent(subscript(char.potential, dm.potential.crit_dmg_))
       )
     )
   ),

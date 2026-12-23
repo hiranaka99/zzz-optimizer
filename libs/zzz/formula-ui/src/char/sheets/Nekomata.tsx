@@ -8,6 +8,7 @@ const key: CharacterKey = 'Nekomata'
 const [, ch] = trans('char', key)
 const cond = Nekomata.conditionals
 const buff = Nekomata.buffs
+const formula = Nekomata.formulas
 
 const sheet = createBaseSheet(key, dm, {
   core: [
@@ -19,6 +20,16 @@ const sheet = createBaseSheet(key, dm, {
         fields: [fieldForBuff(buff.core_common_dmg_)],
       },
     },
+    {
+      type: 'fields',
+      fields: [
+        {
+          title: ch('super_mean_pawprint_dmg'),
+          fieldRef: formula.super_mean_pawprint_dmg.tag,
+          showZero: false,
+        },
+      ],
+    },
   ],
   ability: [
     {
@@ -26,10 +37,24 @@ const sheet = createBaseSheet(key, dm, {
       conditional: {
         label: ch('abilityCond'),
         metadata: cond.assaults_inflicted,
-        fields: [fieldForBuff(buff.ability_exSpecial_dmg_)],
+        fields: [
+          fieldForBuff(buff.ability_exSpecial_dmg_),
+          fieldForBuff(buff.ability_dodgeCounter_dmg_),
+        ],
       },
     },
   ],
+  potential: [
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('potentialCond'),
+        metadata: cond.pawpad_ambush,
+        fields: [fieldForBuff(buff.potential_crit_dmg_)],
+      },
+    },
+  ],
+  hidePotentialUntilAwakened: true,
   m1: [
     {
       type: 'conditional',
