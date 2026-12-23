@@ -56,7 +56,10 @@ export function formulaText(
   return format(data, hits, hit)
 }
 
-/** @param outerHit the name of the hit whose formula reads `data`, if any */
+/**
+ * @param outerHit the name of the hit whose formula reads `data`, if any. What
+ * `data` reads belongs to the hit that `data` names, or else to the same one.
+ */
 function format(
   data: CalcResult<number, Output>,
   cache: TextCache,
@@ -81,14 +84,14 @@ function format(
     prec: number
   ): ReactNode[] {
     return ops.map((op, i) => {
-      const part = isPartOf(hit, op)
-      const text = part
-        ? { ...format(op, cache, hit), name: partName(op) }
+      const isShare = isAttributeShareOf(hit, op)
+      const text = isShare
+        ? { ...format(op, cache, hit), name: attributeDmgName(op) }
         : format(op, cache, hit)
       if (text.name) {
         deps.add(text)
         if (text.stat) stats.add(text.stat)
-        if (part || isFactorRow(op)) {
+        if (isShare || isFactorRow(op)) {
           factorRows.add(text)
           for (const row of text.factorRows) {
             deps.add(row)
@@ -233,7 +236,7 @@ function isFactorRow(data: CalcResult<number, Output>): boolean {
  * two. Unlike the other hits that a Derived DMG hit reads, it has the hit's own
  * name. The rows of its factors are lifted, as the hit has no others.
  */
-function isPartOf(
+function isAttributeShareOf(
   hit: string | undefined,
   data: CalcResult<number, Output>
 ): boolean {
@@ -241,8 +244,11 @@ function isPartOf(
   return !!hit && name === hit && qt === 'formula' && isHitDmgQ(q)
 }
 
-/** Names a part of a hit after its attribute, e.g. "Physical DMG 260.3" */
-function partName({ val, meta }: CalcResult<number, Output>): ReactNode {
+/** Names a hit's DMG after its attribute, e.g. "Physical DMG 1041.1" */
+function attributeDmgName({
+  val,
+  meta,
+}: CalcResult<number, Output>): ReactNode {
   const label = tagQualifierLabel({ attribute: meta.tag!.attribute }, 'DMG')
   return (
     <span>

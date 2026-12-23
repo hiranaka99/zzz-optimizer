@@ -188,11 +188,12 @@ const sheet = register(
   ),
 
   // The text gives no damage type. All 712 ticks (skill 1331020) in the combat
-  // logs of the 3.4.3 to 3.4.5 betas carry `AttackNormal` and `Normal`, like her
-  // Basic Attacks (ZZZ Analytics runs run_1794376095258_xo5hwi6,
-  // run_1795001117350_94cs33i, run_1795653839429_4a9d59f and
-  // run_1795709593231_xrqop0y, see #512). Basic Attack DMG bonuses look for
-  // those two tags. No logged run had such a bonus active.
+  // logs of the 3.4.3 to 3.4.5 betas carry both tags of her Basic Attacks,
+  // `AttackNormal` and `Normal`, next to `AvatarThinkIntervalDmgTag` (ZZZ
+  // Analytics runs run_1794376095258_xo5hwi6, run_1795001117350_94cs33i,
+  // run_1795653839429_4a9d59f and run_1795709593231_xrqop0y, see #512). Basic
+  // Attack DMG bonuses look for the first two, e.g. the one below. No logged
+  // run had such a bonus active.
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/AbyssS2_GlobalBuff_Day4_03.json#L30-L45
   ...customDmg(
     'core_prophecy_dmg',

@@ -74,7 +74,7 @@ describe("Vivian's Quick Assist: Frostwing Guard", () => {
     expect(hit(guard, attrBonus('fire', 1)) / base).toBeCloseTo(1)
   })
 
-  it("reads the enemy's RES for each part's own attribute", () => {
+  it("reads the enemy's RES for each share's own attribute", () => {
     const base = hit(guard)
     expect(hit(guard, {}, resRed('physical', 0.2)) / base).toBeCloseTo(1.05)
     expect(hit(guard, {}, resRed('ether', 0.2)) / base).toBeCloseTo(1.15)
@@ -99,7 +99,7 @@ describe("Vivian's Quick Assist: Frostwing Guard", () => {
     }
   )
 
-  it('takes Quick Assist bonuses on both parts, and flat DMG once', () => {
+  it('takes Quick Assist bonuses on both shares, and flat DMG once', () => {
     const base = hit(guard)
     expect(hit(guard, typeBonus('quickAssist')) / base).toBeCloseTo(1.5)
     expect(hit(guard, typeBonus('basic')) / base).toBeCloseTo(1)
@@ -148,5 +148,21 @@ describe("Vivian's other hits", () => {
     expect(hit(dmg, attrBonus(attribute)) / base).toBeCloseTo(1.5)
     expect(hit(dmg, attrBonus(other)) / base).toBeCloseTo(1)
     expect(hit(dmg, typeBonus(type)) / base).toBeCloseTo(1.5)
+  })
+
+  // HakushinData c89ce79, character/1331.json:1854 and 1866
+  it('keep the ATK of M4 and the Ether DMG of M6', () => {
+    const withAtk = (used: number) =>
+      squad([
+        { key, mindscape: 4, conds: { fluttering_featherbloom_used: used } },
+      ])
+    expect(
+      withAtk(1).final(key, 'atk') / withAtk(0).final(key, 'atk')
+    ).toBeCloseTo(1.12)
+    // The Physical share of Frostwing Guard gains nothing from M6
+    const m6 = (name: Hit) =>
+      hit(name, { mindscape: 6 }) / hit(name, { mindscape: 5 })
+    expect(m6(prophecy)).toBeCloseTo(1.4)
+    expect(m6(guard)).toBeCloseTo(1 + 0.75 * 0.4)
   })
 })

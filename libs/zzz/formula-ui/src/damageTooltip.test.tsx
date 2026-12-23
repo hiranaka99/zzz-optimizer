@@ -405,19 +405,19 @@ describe('damage tooltip of a hit that deals two attributes', () => {
   it("lists each attribute's factors below its DMG", () => {
     const { rows } = frostwingGuard()
     const etherRow = rows.findIndex((row) => row.startsWith('Ether DMG '))
-    const parts = [rows.slice(0, etherRow), rows.slice(etherRow)]
-    expect(parts.map(([first]) => first)).toEqual([
+    const byAttribute = [rows.slice(0, etherRow), rows.slice(etherRow)]
+    expect(byAttribute.map(([first]) => first)).toEqual([
       expect.stringMatching(/^Physical DMG [\d.]+ := Base DMG /),
       expect.stringMatching(/^Ether DMG [\d.]+ := Base DMG /),
     ])
-    for (const part of parts)
-      expect(rowNamed(part, 'DMG Multiplier')).toBe(
+    for (const factors of byAttribute)
+      expect(rowNamed(factors, 'DMG Multiplier')).toBe(
         'DMG Multiplier 195.2% := Base 97.3% + Growth 8.9% × (Assist Level 12 − 1)'
       )
     expect(
-      parts.map((part) => [
-        rowNamed(part, 'DMG Bonus Multiplier'),
-        rowNamed(part, 'RES Multiplier'),
+      byAttribute.map((factors) => [
+        rowNamed(factors, 'DMG Bonus Multiplier'),
+        rowNamed(factors, 'RES Multiplier'),
       ])
     ).toEqual([
       [

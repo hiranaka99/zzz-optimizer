@@ -354,6 +354,27 @@ export function dmgDazeAndAnomOverride<
 }
 
 /**
+ * Lists a hit's `q` once under fixed tags, with a value that may read its whole
+ * formula under other tags.
+ */
+function listedUnderFixedTags(
+  name: string,
+  dmgTag: DmgTag,
+  q: 'standardDmg' | 'dazeBuildup' | 'anomBuildup',
+  base: NumNode,
+  value: NumNode
+): TagMapNodeEntries {
+  const target = reader
+    .name(name)
+    .withTag({ et: 'display', qt: 'formula', q, ...dmgTag })
+  return [
+    ownBuff.listing.formulas.add(listingItem(target)),
+    target.add(value),
+    ownBuff.formula[`${q}Base` as const].name(name).add(base),
+  ]
+}
+
+/**
  * Like `dmgDazeAndAnomOverride`, for a hit that scales with ATK and gains a
  * second damage type or skill type under a condition, such as Potential Lv. 1.
  *
@@ -386,29 +407,25 @@ export function gainedTypeOverride<
     'atk',
     skillType
   )
+  const hitTag: DmgTag = { skillType1: `${skillType}Skill`, ...dmgTag }
   const values = [
-    ['standardDmg', 'standardDmgBase', dmgBase],
-    ['dazeBuildup', 'dazeBuildupBase', dazeBase],
-    ['anomBuildup', 'anomBuildupBase', anomBase],
+    ['standardDmg', dmgBase],
+    ['dazeBuildup', dazeBase],
+    ['anomBuildup', anomBase],
   ] as const
   return {
     [skillType]: {
       [ability]: {
         [hitNumber]: [
-          ...values.map(([q, baseQ, base]): TagMapNodeEntries => {
-            const target = reader.name(name).withTag({
-              et: 'display',
-              qt: 'formula',
-              q,
-              skillType1: `${skillType}Skill`,
-              ...dmgTag,
-            })
+          ...values.map(([q, base]) => {
             const value = own.formula[q]
-            return [
-              ownBuff.listing.formulas.add(listingItem(target)),
-              target.add(cmpGE(gained, 1, tag(value, gainedType), value)),
-              ownBuff.formula[baseQ].name(name).add(base),
-            ]
+            return listedUnderFixedTags(
+              name,
+              hitTag,
+              q,
+              base,
+              cmpGE(gained, 1, tag(value, gainedType), value)
+            )
           }),
           extra.map(({ tag, value }) => ({ tag: { ...tag, name }, value })),
         ],
@@ -424,10 +441,11 @@ export function gainedTypeOverride<
  *
  * The DMG stays one listing, so saved targets keep working. It adds up the
  * whole formula read once per attribute, each at its share, so that attribute's
- * DMG Bonus and RES reach only that share. Flat DMG is split the same way and
- * counts once in total.
+ * DMG Bonus and RES reach only that share. Flat DMG counts once in total, as on
+ * every hit row, and is split the same way. Whether the game adds it to each
+ * attribute's hit instead is unverified.
  * @param dmgTag The hit's tags, with the attribute that deals the rest
- * @param other The other attribute and its share of the DMG Multiplier, 0 to 1
+ * @param secondary The other attribute and its share of the hit's DMG, 0 to 1
  * @returns Keyed object for use in registerAllDmgDazeAndAnom
  */
 export function splitAttributeOverride<
@@ -440,7 +458,7 @@ export function splitAttributeOverride<
   ability: AbilityName,
   hitNumber: number,
   dmgTag: DmgTag & Required<Pick<DmgTag, 'attribute'>>,
-  other: { attribute: NonNullable<DmgTag['attribute']>; share: number }
+  secondary: { attribute: NonNullable<DmgTag['attribute']>; share: number }
 ) {
   const name = `${ability as string}_${hitNumber}`
   const hitTag: DmgTag = { skillType1: `${skillType}Skill`, ...dmgTag }
@@ -449,28 +467,22 @@ export function splitAttributeOverride<
     'atk',
     skillType
   )
-  const target = reader.name(name).withTag({
-    et: 'display',
-    qt: 'formula',
-    q: 'standardDmg',
-    ...hitTag,
-  })
-  const part = (attribute: DmgTag['attribute'], share: number) =>
+  const shareOf = (attribute: DmgTag['attribute'], share: number) =>
     prod(percent(share), tag(own.formula.standardDmg, { attribute }))
   return {
     [skillType]: {
       [ability]: {
         [hitNumber]: [
-          [
-            ownBuff.listing.formulas.add(listingItem(target)),
-            target.add(
-              sum(
-                part(other.attribute, other.share),
-                part(dmgTag.attribute, 1 - other.share)
-              )
-            ),
-            ownBuff.formula.standardDmgBase.name(name).add(dmgBase),
-          ],
+          listedUnderFixedTags(
+            name,
+            hitTag,
+            'standardDmg',
+            dmgBase,
+            sum(
+              shareOf(secondary.attribute, secondary.share),
+              shareOf(dmgTag.attribute, 1 - secondary.share)
+            )
+          ),
           customDaze(name, hitTag, dazeBase),
           customAnomalyBuildup(name, hitTag, anomBase),
         ],
