@@ -56,6 +56,7 @@ export const stats = [
   'direct_dmg_',
   'direct_resIgn_',
   'direct_defIgn_',
+  'direct_stun_',
   'gashBuildup_',
   'anomEffect_',
 ] as const

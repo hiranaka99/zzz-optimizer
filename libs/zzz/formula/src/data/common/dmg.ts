@@ -63,19 +63,42 @@ function resMult(...directIgn_: NumNode[]) {
   )
 }
 
+/**
+ * Stun DMG Multiplier of anomaly dmg. Direct hits add `direct_stun_` to it.
+ */
+const stunnedMult = cmpGT(
+  own.final.veilVulnerabilityCap_,
+  0,
+  min(sum(percent(1), own.final.veilVulnerabilityCap_), enemy.common.stun_),
+  isStunned.ifOn(
+    // A special Stun DMG Multiplier is a floor of 100% + bonus while
+    // Stunned, and is added while not Stunned
+    cmpGT(
+      own.final.special_stun_mult_,
+      0,
+      max(enemy.common.stun_, sum(percent(1), own.final.special_stun_mult_)),
+      enemy.common.stun_
+    ),
+    sum(enemy.common.unstun_, own.final.special_stun_mult_)
+  )
+)
+
 // Vortex resolves the Wind owner's Anomaly DMG bonus and RES ignore against
 // the consumed attribute. The contributor supplies the DMG Bonus Multiplier.
 // The Direct DMG Multiplier is not shared: Anomaly, Disorder, Vortex and
 // Abloom damage aren't direct DMG (HakushinData noun.json 3000010–3000011,
 // TextMap Wind_System_Debuff_Des, #293). `prep.ts` adds it to direct hits.
-// Direct hits also have their own RES Multiplier, with `direct_resIgn_` (#381).
+// Direct hits also have their own RES Multiplier, with `direct_resIgn_` (#381),
+// and Stun DMG Multiplier, with `direct_stun_` (#506).
 function sharedDamageFactors({
   owner,
   res_mult_ = ownBuff.dmg.res_mult_,
+  stunned_mult_ = ownBuff.dmg.stunned_mult_,
   ofBuilder = ownStats,
 }: {
   owner?: Member
   res_mult_?: typeof own.dmg.res_mult_
+  stunned_mult_?: typeof own.dmg.stunned_mult_
   ofBuilder?: OfBuilder
 }) {
   const resolution = (factor: typeof own.dmg.buff_mult_) =>
@@ -99,7 +122,7 @@ function sharedDamageFactors({
       : ownBuff.dmg.buff_mult_,
     resolution(res_mult_),
     ownBuff.dmg.dmg_taken_mult_,
-    ownBuff.dmg.stunned_mult_,
+    stunned_mult_,
   ]
 }
 // Only this factor uses buildup AP. Other effects on the same hit (e.g.
@@ -136,9 +159,10 @@ export const anomalyDamage = (
 
 const data: TagMapNodeEntries = [
   // Shared by direct hits: standard, sheer and sharp dmg
-  ...sharedDamageFactors({ res_mult_: ownBuff.dmg.direct_res_mult_ }).map(
-    (buff) => ownBuff.dmg.shared.add(buff)
-  ),
+  ...sharedDamageFactors({
+    res_mult_: ownBuff.dmg.direct_res_mult_,
+    stunned_mult_: ownBuff.dmg.direct_stunned_mult_,
+  }).map((buff) => ownBuff.dmg.shared.add(buff)),
 
   // Level Factor of the DEF Multiplier
   ownBuff.dmg.level_factor.add(subscript(own.char.lvl, defLevelFactor)),
@@ -173,26 +197,16 @@ const data: TagMapNodeEntries = [
   ownBuff.dmg.dmg_taken_mult_.add(
     sum(percent(1), enemy.common.dmgInc_, prod(-1, enemy.common.dmgRed_))
   ),
-  // Stunned Multiplier
-  ownBuff.dmg.stunned_mult_.add(
+  // Stun DMG Multiplier of anomaly dmg
+  ownBuff.dmg.stunned_mult_.add(stunnedMult),
+  // Stun DMG Multiplier of standard, sheer and sharp dmg. The damage tooltip
+  // leaves `direct_stun_` out when it adds nothing.
+  ownBuff.dmg.direct_stunned_mult_.add(
     cmpGT(
-      own.final.veilVulnerabilityCap_,
+      isStunned.ifOn(own.final.direct_stun_),
       0,
-      min(sum(percent(1), own.final.veilVulnerabilityCap_), enemy.common.stun_),
-      isStunned.ifOn(
-        // A special Stun DMG Multiplier is a floor of 100% + bonus while
-        // Stunned, and is added while not Stunned
-        cmpGT(
-          own.final.special_stun_mult_,
-          0,
-          max(
-            enemy.common.stun_,
-            sum(percent(1), own.final.special_stun_mult_)
-          ),
-          enemy.common.stun_
-        ),
-        sum(enemy.common.unstun_, own.final.special_stun_mult_)
-      )
+      sum(stunnedMult, own.final.direct_stun_),
+      stunnedMult
     )
   ),
 

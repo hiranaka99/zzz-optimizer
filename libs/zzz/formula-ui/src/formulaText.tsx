@@ -12,6 +12,7 @@ import type {
 import type { CalcResult } from '@genshin-optimizer/pando/engine'
 import { statKeyTextMap } from '@genshin-optimizer/zzz/consts'
 import type { Tag } from '@genshin-optimizer/zzz/formula'
+import { isHitDmgQ } from '@genshin-optimizer/zzz/formula'
 import type { ReactNode } from 'react'
 import { Fragment } from 'react'
 import { TagDisplay } from './components'
@@ -48,16 +49,21 @@ export function formulaText(
   data: CalcResult<number, Output>,
   cache: TextCache = new Map()
 ): DamageFormulaText {
-  if (!data.meta.tag?.name) return format(data, cache, false)
+  const hit = data.meta.tag?.name
+  if (!hit) return format(data, cache)
   let hits = hitCaches.get(cache)
   if (!hits) hitCaches.set(cache, (hits = new Map()))
-  return format(data, hits, true)
+  return format(data, hits, hit)
 }
 
+/**
+ * @param outerHit the name of the hit whose formula reads `data`, if any. What
+ * `data` reads belongs to the hit that `data` names, or else to the same one.
+ */
 function format(
   data: CalcResult<number, Output>,
   cache: TextCache,
-  inHit: boolean
+  outerHit?: string
 ): DamageFormulaText {
   const old = cache.get(data) as DamageFormulaText | undefined
   if (old) return old
@@ -65,6 +71,7 @@ function format(
     val,
     meta: { op, ops },
   } = data
+  const hit = outerHit && (data.meta.tag?.name ?? outerHit)
   const usedTag = nameTag(data)
   const valueKind = formulaValueKind(usedTag)
   const displayVal = formulaValueString(val, valueKind)
@@ -77,11 +84,14 @@ function format(
     prec: number
   ): ReactNode[] {
     return ops.map((op, i) => {
-      const text = format(op, cache, inHit)
+      const isShare = isAttributeShareOf(hit, op)
+      const text = isShare
+        ? { ...format(op, cache, hit), name: attributeDmgName(op) }
+        : format(op, cache, hit)
       if (text.name) {
         deps.add(text)
         if (text.stat) stats.add(text.stat)
-        if (isFactorRow(op)) {
+        if (isShare || isFactorRow(op)) {
           factorRows.add(text)
           for (const row of text.factorRows) {
             deps.add(row)
@@ -181,7 +191,7 @@ function format(
   if (usedTag) {
     name = (
       <span>
-        <FormulaName tag={labelTag(data, usedTag, inHit)} /> {displayVal}
+        <FormulaName tag={labelTag(data, usedTag, !!outerHit)} /> {displayVal}
       </span>
     )
     sheet = undefined
@@ -222,6 +232,32 @@ function isFactorRow(data: CalcResult<number, Output>): boolean {
 }
 
 /**
+ * Whether `data` is the DMG of one attribute of `hit`, for a hit that adds up
+ * two. Unlike the other hits that a Derived DMG hit reads, it has the hit's own
+ * name. The rows of its factors are lifted, as the hit has no others.
+ */
+function isAttributeShareOf(
+  hit: string | undefined,
+  data: CalcResult<number, Output>
+): boolean {
+  const { qt, q, name } = (nameTag(data) && data.meta.tag) || {}
+  return !!hit && name === hit && qt === 'formula' && isHitDmgQ(q)
+}
+
+/** Names a hit's DMG after its attribute, e.g. "Physical DMG 1041.1" */
+function attributeDmgName({
+  val,
+  meta,
+}: CalcResult<number, Output>): ReactNode {
+  const label = tagQualifierLabel({ attribute: meta.tag!.attribute }, 'DMG')
+  return (
+    <span>
+      {label} {formulaValueString(val, 'flat')}
+    </span>
+  )
+}
+
+/**
  * Whether `data` is a hit's Stun DMG Multiplier with more to it than the
  * enemy's, which has a text of its own to open. Buffs can add to the multiplier.
  * The calculator also leaves out the name of the enemy's once that has several
@@ -231,7 +267,11 @@ function isOpenableStunMult(data: CalcResult<number, Output>): boolean {
   const { qt, q } = nameTag(data) ? data.meta.tag! : {}
   const [first, ...others] = data.meta.ops
   const isEnemyOnly = first && !others.length && nameTag(first)?.et === 'enemy'
-  return qt === 'dmg' && q === 'stunned_mult_' && !isEnemyOnly
+  return (
+    qt === 'dmg' &&
+    (q === 'stunned_mult_' || q === 'direct_stunned_mult_') &&
+    !isEnemyOnly
+  )
 }
 
 function FormulaName({ tag }: { tag: Tag }) {

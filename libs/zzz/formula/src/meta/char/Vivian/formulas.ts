@@ -96,7 +96,7 @@ export const formulas = {
       q: 'standardDmg',
       sheet: 'Vivian',
       attribute: 'ether',
-      damageType1: 'elemental',
+      damageType1: 'basic',
       name: 'core_prophecy_dmg',
     },
   },
