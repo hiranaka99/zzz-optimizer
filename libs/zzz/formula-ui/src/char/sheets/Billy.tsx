@@ -16,12 +16,7 @@ const sheet = createBaseSheet(key, dm, {
       conditional: {
         label: ch('crouchingShot'),
         metadata: cond.crouchingShot,
-        fields: [
-          {
-            title: ch('core_common_dmg_'),
-            fieldRef: buff.core_common_dmg_.tag,
-          },
-        ],
+        fields: [fieldForBuff(buff.core_common_dmg_)],
       },
     },
   ],

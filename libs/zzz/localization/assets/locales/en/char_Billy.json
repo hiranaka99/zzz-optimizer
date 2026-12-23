@@ -1,6 +1,5 @@
 {
-  "crouchingShot": "Entered <strong>Crouching Shot</strong> during his <strong>Basic Attack</strong>, and has not moved, returned to standby, or been knocked back or launched since",
-  "core_common_dmg_": "Crouching Shot DMG increase",
+  "crouchingShot": "Entered <strong>Crouching Shot</strong> during his <strong>Basic Attack</strong>, and has not moved, returned to standby, been knocked back or launched, or switched out since",
   "m4_proximity": {
     "0": "Farther than 20m from the enemy",
     "1": "Within 20m of the enemy",

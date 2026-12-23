@@ -11,12 +11,16 @@ const otherHits = [
   'BasicAttackFullFirepower_3:standardDmg', // Crouching Bullet
   'BasicAttackFullFirepower_4:standardDmg', // Rolling Shot
   'BasicAttackFullFirepower_5:standardDmg', // Finishing Shot
+  'DashAttackStarlightSanction_0:standardDmg',
+  'DashAttackStarlightSanction_1:standardDmg',
   'DodgeCounterFairFight_0:standardDmg',
   'SpecialAttackStandStill_0:standardDmg',
   'SpecialAttackStandStill_1:standardDmg',
   'SpecialAttackStandStill_2:standardDmg',
   'ChainAttackStarlightMirage_0:standardDmg',
   'UltimateStarlightShineBright_0:standardDmg',
+  'QuickAssistPowerOfTeamwork_0:standardDmg',
+  'AssistFollowUpFatalShot_0:standardDmg',
 ] as const
 const hits = [...otherHits, exSpecial] as const
 

@@ -26,6 +26,10 @@ const { ult_dmg_stacks } = allNumConditionals(key, true, 0, dm.ability.stacks)
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/AbilityConfigTemplateTb.json#L3444-L3445
 // Up to 32%:
 // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1081.json#L1562
+// The distances are in meters, as for Starlight Engine Replica, which needs
+// "at least 6 meters" and has `Distance` 6:
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/weapon/13108.json#L98
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/WeaponAbility/Weapon_Ability_13108.json#L19-L24
 // This was once `distance`, a CRIT Rate from 0 to 32. Don't reuse that name:
 // saved teams can still hold it.
 const m4Steps = ['within20', 'within15', 'within10', 'within5']
@@ -48,6 +52,9 @@ const sheet = register(
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/BillyAbility/Billy_UniqueSkill.json#L4-L304
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/BillyAbility/Billy_UniqueSkill.json#L454-L456
   // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1081.json#L1524
+  // `Start_02_*` are the Rolling Shots: M2 makes them Invulnerable.
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/BillyAbility/Billy_Talent_02.json#L4-L54
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1081.json#L1550
   registerBuff(
     'core_common_dmg_',
     ownBuff.combat.common_dmg_.add(
