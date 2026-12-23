@@ -8,8 +8,19 @@ const key: CharacterKey = 'Manato'
 const [, ch] = trans('char', key)
 const cond = Manato.conditionals
 const buff = Manato.buffs
+const formula = Manato.formulas
 
 const sheet = createBaseSheet(key, dm, {
+  perSkillAbility: {
+    special: {
+      EXSpecialAttackReturnToAshesFall: [
+        {
+          type: 'fields',
+          fields: [{ title: st('heal'), fieldRef: formula.exSpecial_heal.tag }],
+        },
+      ],
+    },
+  },
   core: [
     {
       type: 'conditional',
@@ -32,6 +43,14 @@ const sheet = createBaseSheet(key, dm, {
           fieldForBuff(buff.core_fire_dmg_),
         ],
       },
+    },
+  ],
+  ability: [
+    {
+      type: 'fields',
+      fields: [
+        { title: ch('ability_heal'), fieldRef: formula.ability_heal.tag },
+      ],
     },
   ],
   m1: [

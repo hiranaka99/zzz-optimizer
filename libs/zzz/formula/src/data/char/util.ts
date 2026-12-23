@@ -378,6 +378,50 @@ function listedUnderFixedTags(
 }
 
 /**
+ * Overrides a hit that scales with ATK and is listed under fixed tags, while
+ * each listed value may read its whole formula under other tags.
+ * @param read The listed value, given the formula it reads
+ */
+function fixedTagsOverride<
+  Stats extends MappedStats,
+  SkillName extends SkillKey,
+  AbilityName extends keyof Stats[SkillName],
+>(
+  mappedStats: Stats,
+  skillType: SkillName,
+  ability: AbilityName,
+  hitNumber: number,
+  dmgTag: DmgTag,
+  read: (formula: Read) => NumNode,
+  extra: TagMapNodeEntries
+) {
+  const name = `${ability as string}_${hitNumber}`
+  const hitTag: DmgTag = { skillType1: `${skillType}Skill`, ...dmgTag }
+  const { dmgBase, dazeBase, anomBase } = skillHitBases(
+    mappedStats[skillType][ability][hitNumber],
+    'atk',
+    skillType
+  )
+  const values = [
+    ['standardDmg', dmgBase],
+    ['dazeBuildup', dazeBase],
+    ['anomBuildup', anomBase],
+  ] as const
+  return {
+    [skillType]: {
+      [ability]: {
+        [hitNumber]: [
+          ...values.map(([q, base]) =>
+            listedUnderFixedTags(name, hitTag, q, base, read(own.formula[q]))
+          ),
+          extra.map(({ tag, value }) => ({ tag: { ...tag, name }, value })),
+        ],
+      },
+    },
+  }
+}
+
+/**
  * Like `dmgDazeAndAnomOverride`, for a hit that scales with ATK and gains a
  * second damage type or skill type under a condition, such as Potential Lv. 1.
  *
@@ -404,37 +448,46 @@ export function gainedTypeOverride<
   gained: NumNode,
   ...extra: TagMapNodeEntries
 ) {
-  const name = `${ability as string}_${hitNumber}`
-  const { dmgBase, dazeBase, anomBase } = skillHitBases(
-    mappedStats[skillType][ability][hitNumber],
-    'atk',
-    skillType
+  return fixedTagsOverride(
+    mappedStats,
+    skillType,
+    ability,
+    hitNumber,
+    dmgTag,
+    (formula) => cmpGE(gained, 1, tag(formula, gainedType), formula),
+    extra
   )
-  const hitTag: DmgTag = { skillType1: `${skillType}Skill`, ...dmgTag }
-  const values = [
-    ['standardDmg', dmgBase],
-    ['dazeBuildup', dazeBase],
-    ['anomBuildup', anomBase],
-  ] as const
-  return {
-    [skillType]: {
-      [ability]: {
-        [hitNumber]: [
-          ...values.map(([q, base]) => {
-            const value = own.formula[q]
-            return listedUnderFixedTags(
-              name,
-              hitTag,
-              q,
-              base,
-              cmpGE(gained, 1, tag(value, gainedType), value)
-            )
-          }),
-          extra.map(({ tag, value }) => ({ tag: { ...tag, name }, value })),
-        ],
-      },
-    },
-  }
+}
+
+/**
+ * Like `dmgDazeAndAnomOverride`, for a hit that scales with ATK and whose
+ * attribute depends on the squad or a setting. It is listed without one.
+ * @param attribute The attribute of the hit's DMG, Daze and Anomaly Buildup
+ * @param extra Buffs that should only apply to this damage instance
+ * @returns Keyed object for use in registerAllDmgDazeAndAnom
+ */
+export function dynamicAttributeOverride<
+  Stats extends MappedStats,
+  SkillName extends SkillKey,
+  AbilityName extends keyof Stats[SkillName],
+>(
+  mappedStats: Stats,
+  skillType: SkillName,
+  ability: AbilityName,
+  hitNumber: number,
+  dmgTag: Omit<DmgTag, 'attribute'>,
+  attribute: StrNode,
+  ...extra: TagMapNodeEntries
+) {
+  return fixedTagsOverride(
+    mappedStats,
+    skillType,
+    ability,
+    hitNumber,
+    dmgTag,
+    (formula) => dynTag(formula, { attribute }),
+    extra
+  )
 }
 
 /**

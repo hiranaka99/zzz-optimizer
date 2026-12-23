@@ -28,7 +28,11 @@ import { abilityLabelParts } from './char/abilityFormulaLabels'
 import type { TalentSheetElementKey } from './char/consts'
 import { damageTypeKeysMap, getVariant } from './char/util'
 import { TagTitle } from './components/TagTitle'
-import { fluxAttribute, useFluxAttribute } from './hooks/useFluxAttribute'
+import {
+  dynamicAttribute,
+  hasDynamicAttribute,
+  useDynamicAttribute,
+} from './hooks/useDynamicAttribute'
 import type { useOptCategoryCollapse } from './hooks/useOptCategoryCollapse'
 import {
   OptCollapsibleSectionHeader,
@@ -67,14 +71,14 @@ function secondaryDamageType(tag: Tag) {
     : null
 }
 
-/** The picker already has the team's sheets. Share translation and Flux
- * subscriptions across hits and keep authored titles for non-ability rows. */
+/** The picker already has the team's sheets. Share translation and
+ * attribute subscriptions across hits and keep authored titles for non-ability rows. */
 export function useTargetOptionLabel(key: CharacterKey, calc?: Calculator) {
   // Resolves the ability names that `abilityLabelParts` reads
   useTranslation(`char_${key}_gen`)
   const { palette } = useTheme()
-  const flux = useMemo(
-    () => (key === 'Remielle' && calc ? fluxAttribute(calc) : undefined),
+  const dynamic = useMemo(
+    () => (calc ? dynamicAttribute(key, calc) : undefined),
     [key, calc]
   )
   return useCallback(
@@ -85,7 +89,7 @@ export function useTargetOptionLabel(key: CharacterKey, calc?: Calculator) {
       const parts = abilityLabelParts(tag, true)
       if (!parts) return <TagTitle tag={tag} />
       const attribute =
-        tag.sheet === 'Remielle' && tag.q === 'standardDmg' ? flux : undefined
+        tag.sheet === key && hasDynamicAttribute(tag) ? dynamic : undefined
       const variant = attribute ?? getVariant(tag)
       // The picker's headings name the skill
       const details = [
@@ -110,7 +114,7 @@ export function useTargetOptionLabel(key: CharacterKey, calc?: Calculator) {
         </>
       )
     },
-    [flux, palette]
+    [key, dynamic, palette]
   )
 }
 
@@ -124,7 +128,7 @@ function AbilityOptTargetLabel({
 }) {
   // A saved target can render before its character sheet loads the ability names.
   useTranslation(`char_${tag.sheet}_gen`)
-  const flux = useFluxAttribute(tag)
+  const dynamic = useDynamicAttribute(tag)
   const parts = abilityLabelParts(tag)
   if (!parts) {
     console.error(
@@ -134,11 +138,11 @@ function AbilityOptTargetLabel({
     return null
   }
 
-  const variant = flux ?? getVariant(tag)
+  const variant = dynamic ?? getVariant(tag)
   const { skill, name: abilityName } = parts
   const skillName = (
     <>
-      {flux && `${elementalData[flux]} · `}
+      {dynamic && `${elementalData[dynamic]} · `}
       {st(`skills.${skill}`)}
     </>
   )

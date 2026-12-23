@@ -76,6 +76,50 @@ export const formulas = {
       name: 'dazeInst',
     },
   },
+  crushingStrike_heal: {
+    sheet: 'Yidhari',
+    name: 'crushingStrike_heal',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'heal',
+      sheet: 'Yidhari',
+      name: 'crushingStrike_heal',
+    },
+  },
+  frostCoil_heal: {
+    sheet: 'Yidhari',
+    name: 'frostCoil_heal',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'heal',
+      sheet: 'Yidhari',
+      name: 'frostCoil_heal',
+    },
+  },
+  glacialCrush_heal: {
+    sheet: 'Yidhari',
+    name: 'glacialCrush_heal',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'heal',
+      sheet: 'Yidhari',
+      name: 'glacialCrush_heal',
+    },
+  },
+  m1_glacialCrush_heal: {
+    sheet: 'Yidhari',
+    name: 'm1_glacialCrush_heal',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'heal',
+      sheet: 'Yidhari',
+      name: 'm1_glacialCrush_heal',
+    },
+  },
   m6_heal: {
     sheet: 'Yidhari',
     name: 'm6_heal',

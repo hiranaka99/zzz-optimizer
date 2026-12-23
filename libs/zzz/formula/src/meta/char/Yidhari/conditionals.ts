@@ -1,5 +1,13 @@
 // WARNING: Generated file, do not modify
 export const conditionals = {
+  crushingStrikeCharge: {
+    sheet: 'Yidhari',
+    name: 'crushingStrikeCharge',
+    type: 'num',
+    int_only: true,
+    min: 0,
+    max: 100,
+  },
   erudition: { sheet: 'Yidhari', name: 'erudition', type: 'bool' },
   etherVeil: { sheet: 'Yidhari', name: 'etherVeil', type: 'bool' },
   missingHp: {
@@ -8,6 +16,6 @@ export const conditionals = {
     type: 'num',
     int_only: true,
     min: 0,
-    max: 50,
+    max: 75,
   },
 } as const

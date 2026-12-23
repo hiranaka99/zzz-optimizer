@@ -1,5 +1,6 @@
 {
   "coreCond": "Tanuki Wish",
+  "flavorMatch": "Flavor Match: {{attribute}}",
   "m1Cond": "Enemy in Sweet Scare state",
   "m1_buffInc_": "Ability Attribute Anomaly DMG and Disorder DMG Buff Increase",
   "m6Cond": "Powerful Shells Hit"
