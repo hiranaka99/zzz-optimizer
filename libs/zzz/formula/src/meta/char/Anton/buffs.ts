@@ -22,18 +22,6 @@ export const buffs = {
       name: 'core_drill_dmg_',
     },
   },
-  ability_electric_anom_mv_mult_: {
-    sheet: 'Anton',
-    name: 'ability_electric_anom_mv_mult_',
-    tag: {
-      et: 'display',
-      qt: 'combat',
-      q: 'anom_mv_mult_',
-      sheet: 'Anton',
-      attribute: 'electric',
-      name: 'ability_electric_anom_mv_mult_',
-    },
-  },
   m4_crit_: {
     sheet: 'Anton',
     name: 'm4_crit_',

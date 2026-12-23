@@ -2,11 +2,14 @@ import { crawlObject, layeredAssignment } from '@genshin-optimizer/common/util'
 import {
   cmpEq,
   cmpGE,
+  cmpGT,
   cmpNE,
   constant,
+  dynTag,
   max,
   type NumNode,
   prod,
+  type StrNode,
   subscript,
   sum,
   sumfrac,
@@ -36,6 +39,7 @@ import {
   timedDisorderMult,
   untimedDisorderMult,
 } from '../common/anomaly'
+import { anomalyDamage } from '../common/dmg'
 import {
   triggeredAnomaly,
   vortexAddition,
@@ -48,6 +52,7 @@ import {
   customAnomalyBuildup,
   customAnomalyDmg,
   customDaze,
+  customDerivedDmg,
   customDmg,
   customHeal,
   customSharpDmg,
@@ -642,6 +647,39 @@ export function anomalyShareDmg(
     { attribute, damageType1: 'anomaly' },
     prod(share, anomalyBase(attribute))
   )
+}
+
+/**
+ * An `anomalyShareDmg` of an Anomaly that any squad member may have inflicted.
+ * Its stats and modifiers are all `source`'s, as on the original. For a trigger
+ * without `OverrideAttackerBySelf`, which would make its owner the attacker.
+ * @param share The share of the original DMG, read from the Agent who lists it.
+ * The hit is unlisted and deals nothing while this is 0
+ * @param source Key of the Agent who inflicted the Anomaly, '' for none
+ */
+export function squadAnomalyShareDmg(
+  name: string,
+  attribute: AttributeAnomalyKey,
+  share: NumNode,
+  source: StrNode
+): TagMapNodeEntries {
+  // An Agent who left the squad no longer counts towards their attribute
+  const active = cmpNE(
+    source,
+    '',
+    cmpGE(dynTag(own.common.count[attribute], { src: source }), 1, share)
+  )
+  // Names the base, so the damage tooltip shows it as Base DMG
+  const base = tag(anomalyBase(attribute), {
+    et: 'own',
+    qt: 'formula',
+    q: 'anomalyDmgBase',
+  })
+  const original = dynTag(anomalyDamage(undefined, base), { src: source })
+  return customDerivedDmg(name, cmpGT(active, 0, prod(share, original)), {
+    cond: cmpGT(active, 0, 'infer', ''),
+    dmgTag: { attribute, damageType1: 'anomaly' },
+  })
 }
 
 function genericDamage({ specialty, attribute }: CharacterDatum) {

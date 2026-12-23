@@ -620,6 +620,17 @@ export const formulaCatalog = expandCatalog({
       [0, 21, 'dodge'],
       [0, 22, 'dodge'],
       [0, 23, 'assist'],
+      {
+        dims: {
+          derivedDmg: {
+            et: 'own',
+            qt: 'formula',
+            q: 'derivedDmg',
+            attribute: 'electric',
+            damageType1: 'anomaly',
+          },
+        },
+      },
       { dims: { shield: { et: 'own', qt: 'formula', q: 'shield' } } },
       {
         dims: {
