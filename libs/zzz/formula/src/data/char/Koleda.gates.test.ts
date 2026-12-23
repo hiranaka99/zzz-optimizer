@@ -73,14 +73,21 @@ describe('Koleda — Additional Ability: Belobog Management', () => {
 
 type Setup = { potential?: number; mindscape?: number; quick_use?: number }
 
-/** The Daze of a Boiling Furnace hit, over its Daze without Core F's 60% */
-function dazeMult(hit: number, { quick_use = 0, ...member }: Setup) {
+const boilingFurnace = 'EXSpecialAttackBoilingFurnace'
+const hammerTime = 'SpecialAttackHammerTime'
+
+/** The Daze of a hit, over its Daze without Core F's 60% on EX Special Attacks */
+function dazeMult(
+  hit: number,
+  { quick_use = 0, ...member }: Setup,
+  ability = boilingFurnace
+) {
   const daze = (member: Omit<Setup, 'quick_use'>, quick_use = 0) =>
     squad([{ key, ...member, conds: { quick_use } }]).formula(
       key,
-      `EXSpecialAttackBoilingFurnace_${hit}:dazeBuildup` as never
+      `${ability}_${hit}:dazeBuildup` as never
     )
-  const base = daze({}) / 1.6
+  const base = daze({}) / (ability === boilingFurnace ? 1.6 : 1)
   expect(base).toBeGreaterThan(0)
   return daze(member, quick_use) / base
 }
@@ -91,7 +98,7 @@ function dazeMult(hit: number, { quick_use = 0, ...member }: Setup) {
 // Both check the same quick-use explosion states:
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/OokumaMari_Upgrade_01.json#L140-L179
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/OokumaMariAbility/OokumaMari_Talent_01.json#L12-L56
-// The Teamwork Explosion only happens on quick use, so its 10% is always on.
+// The Teamwork Explosion only happens on quick use, so both are always on for it.
 describe('Koleda — EX Special Attack: Boiling Furnace Daze', () => {
   it.each([
     { potential: 0, mindscape: 0, quick_use: 0, explosion: 1.6, teamwork: 1.6 },
@@ -105,7 +112,20 @@ describe('Koleda — EX Special Attack: Boiling Furnace Daze', () => {
       explosion: 1.75,
       teamwork: 1.75,
     },
-    { potential: 1, mindscape: 1, quick_use: 0, explosion: 1.6, teamwork: 1.7 },
+    {
+      potential: 0,
+      mindscape: 1,
+      quick_use: 0,
+      explosion: 1.6,
+      teamwork: 1.75,
+    },
+    {
+      potential: 1,
+      mindscape: 1,
+      quick_use: 0,
+      explosion: 1.6,
+      teamwork: 1.85,
+    },
     {
       potential: 1,
       mindscape: 1,
@@ -124,4 +144,20 @@ describe('Koleda — EX Special Attack: Boiling Furnace Daze', () => {
   it('leaves the strike before the explosion without the 10%', () => {
     expect(dazeMult(0, { potential: 1, quick_use: 1 })).toBeCloseTo(1.6)
   })
+})
+
+// Mindscape 1 covers the Special Attack's explosions too. It has no other Daze bonus.
+describe('Koleda — Special Attack: Hammer Time Daze', () => {
+  it.each([
+    { mindscape: 0, quick_use: 0, explosion: 1, teamwork: 1 },
+    { mindscape: 0, quick_use: 1, explosion: 1, teamwork: 1 },
+    { mindscape: 1, quick_use: 0, explosion: 1, teamwork: 1.15 },
+    { mindscape: 1, quick_use: 1, explosion: 1.15, teamwork: 1.15 },
+  ])(
+    'is x$explosion (Explosion) and x$teamwork (Teamwork) at M$mindscape, quick use $quick_use',
+    ({ explosion, teamwork, ...setup }) => {
+      expect(dazeMult(1, setup, hammerTime)).toBeCloseTo(explosion)
+      expect(dazeMult(2, setup, hammerTime)).toBeCloseTo(teamwork)
+    }
+  )
 })
