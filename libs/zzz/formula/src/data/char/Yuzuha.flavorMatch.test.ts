@@ -14,7 +14,7 @@ import {
   ownBuff,
   type TagMapNodeEntries,
 } from '../util'
-import { squad } from './testSquad'
+import { type SquadMember, squad } from './testSquad'
 
 const key = 'Yuzuha'
 
@@ -49,15 +49,16 @@ function yuzuha(
   { members = [key], basic = 11, stats = [], extra = [] }: Setup = {}
 ) {
   return squad(
-    members.map((member) =>
-      member === key
-        ? {
-            key,
-            skills: { basic },
-            stats,
-            conds: choice ? { flavorMatch: choices.indexOf(choice) + 1 } : {},
-          }
-        : { key: member }
+    members.map(
+      (member): SquadMember =>
+        member === key
+          ? {
+              key,
+              skills: { basic },
+              stats,
+              conds: choice ? { flavorMatch: choices.indexOf(choice) + 1 } : {},
+            }
+          : { key: member }
     ),
     extra
   )
