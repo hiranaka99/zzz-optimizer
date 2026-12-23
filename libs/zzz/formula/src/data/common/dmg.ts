@@ -14,6 +14,7 @@ import {
 import type { Member, TagMapNodeEntries } from '../util'
 import { enemy, own, ownBuff, percent } from '../util'
 import { isStunned } from './enemy'
+import { type OfBuilder, ownStats } from './vortexTiming'
 
 const defLevelFactor = [
   -1, 50, 54, 58, 62, 66, 71, 76, 82, 88, 94, 100, 107, 114, 121, 129, 137, 145,
@@ -71,14 +72,16 @@ function resMult(...directIgn_: NumNode[]) {
 function sharedDamageFactors({
   owner,
   res_mult_ = ownBuff.dmg.res_mult_,
+  ofBuilder = ownStats,
 }: {
   owner?: Member
   res_mult_?: typeof own.dmg.res_mult_
+  ofBuilder?: OfBuilder
 }) {
   const resolution = (factor: typeof own.dmg.buff_mult_) =>
     owner ? factor.withTag({ src: owner }) : factor
   return [
-    ownBuff.dmg.dmg_mult_,
+    ofBuilder(ownBuff.dmg.dmg_mult_),
     // Vortex accepts the owner's active Anomaly DMG bonuses in the same
     // multiplier as Catalysis. Keep the extra tag local to that read so it
     // cannot affect buildup, DEF ignore or the conditions that trigger buffs.
@@ -103,19 +106,32 @@ function sharedDamageFactors({
 // Timeweaver's Disorder threshold) still read the contributor's current AP.
 export const buildupApMult = own.dmg.ap_mult_.withTag({ buildup: 'anomaly' })
 
-// A fixed Abloom event replaces the normal base without changing the
-// contributor's other Anomaly factors.
+/**
+ * @param base A fixed Abloom event replaces the normal base without changing the
+ * contributor's other Anomaly factors.
+ * @param ofBuilder For a hit that replays an Anomaly another squad member may
+ * have built. The Anomaly stores its builder's "ATK, PEN, Anomaly Proficiency,
+ * DMG Bonus, and other effects" (Anomaly Effect Strength, 3.4 tooltips_gen.json
+ * 1000023). The reader triggers the hit and supplies the rest: flat DMG and
+ * CRIT, bonuses to that damage type, RES ignore and Stun. Unmeasured (#466):
+ * which of those the builder supplies instead, and whether the builder's level,
+ * Anomaly Base DMG and DEF ignore are stored too, as assumed here.
+ */
 export const anomalyDamage = (
   owner?: Member,
-  base: NumNode = own.formula.anomalyDmgBase
+  base: NumNode = own.formula.anomalyDmgBase,
+  ofBuilder: OfBuilder = ownStats
 ) =>
   prod(
-    sum(prod(base, own.dmg.anom_base_mult_), own.final.anom_flat_dmg),
+    sum(
+      prod(base, ofBuilder(own.dmg.anom_base_mult_)),
+      own.final.anom_flat_dmg
+    ),
     own.dmg.anomaly_crit_mult_,
-    ...sharedDamageFactors({ owner }),
-    own.dmg.def_mult_,
-    buildupApMult,
-    own.dmg.anom_lvl_mult_
+    ...sharedDamageFactors({ owner, ofBuilder }),
+    ofBuilder(own.dmg.def_mult_),
+    ofBuilder(buildupApMult),
+    ofBuilder(own.dmg.anom_lvl_mult_)
   )
 
 const data: TagMapNodeEntries = [

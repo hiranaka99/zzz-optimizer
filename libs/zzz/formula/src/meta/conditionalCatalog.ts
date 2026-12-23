@@ -483,6 +483,7 @@ export const conditionalCatalog = {
     anomTimePassed: 30,
     contaminatedAttribute: 31,
     enemyAnomaly: 32,
+    enemyAnomalyBuilder: 2,
     frostbite: 0,
     vortexWindsweptFirst: 0,
     windswept: 0,

@@ -155,6 +155,7 @@ const sharedAnomalyConditionals: ReadonlySet<string> = new Set([
   'vortexWindsweptFirst',
   'contaminatedAttribute',
   'enemyAnomaly',
+  'enemyAnomalyBuilder',
 ])
 
 /** One value per frame, shared by the main agent and teammate controls. */

@@ -175,6 +175,19 @@ describe('TeamDataManager', () => {
     expect(reload().conditionals).toEqual([row(8)])
     set('Burnice', 0)
     expect(reload().conditionals).toEqual([])
+    // Who built it is one value for the squad too, saved by game ID
+    teams.setFrameConditional(
+      'Kafka',
+      0,
+      'anomaly',
+      'enemyAnomalyBuilder',
+      'Burnice',
+      'Kafka',
+      1171
+    )
+    expect(reload().conditionals).toEqual([
+      { ...row(1171), condKey: 'enemyAnomalyBuilder' },
+    ])
   })
 
   it('reloads Remielle’s legacy toggles and saves both lingering windows without losing targets', () => {

@@ -103,7 +103,9 @@ const sheet = register(
     teamBuff.combat.addl_disorder_.physical.add(
       prod(
         min(
-          disorderRemaining('physical', 10, recipientTimePassed),
+          disorderRemaining('physical', 10, {
+            timePassed: recipientTimePassed,
+          }),
           maxDisorderSeconds
         ),
         percent(dm.core.addl_disorder_)

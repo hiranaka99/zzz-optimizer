@@ -1,3 +1,4 @@
+import type { SetConditionalFunc } from '@genshin-optimizer/game-opt/sheet-ui'
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { initialCharacterData } from '@genshin-optimizer/zzz/db'
 import {
@@ -33,12 +34,17 @@ export function nangongYuSheet({
   stunned = 0,
   teammates = [],
   conds = {},
+  anomaly = {},
+  update,
 }: {
   core?: number
   mindscape?: number
   stunned?: number
   teammates?: CharacterKey[]
   conds?: Record<string, number>
+  /** The Anomaly settings, e.g. `enemyAnomaly` */
+  anomaly?: Record<string, number>
+  update?: SetConditionalFunc
 } = {}) {
   const member = (key: CharacterKey, core = 0, mindscape = 0) =>
     withMember(
@@ -61,9 +67,12 @@ export function nangongYuSheet({
     ...Object.entries(conds).map(([name, value]) =>
       conditionalEntries(key, key, null)(name, value)
     ),
+    ...Object.entries(anomaly).map(([name, value]) =>
+      conditionalEntries('anomaly', key, null)(name, value)
+    ),
   ])
   return (
-    <VelinaSheet main={key} calc={calc}>
+    <VelinaSheet main={key} calc={calc} update={update}>
       <CharMechanicsGroupedDisplay charKey={key} />
     </VelinaSheet>
   )
