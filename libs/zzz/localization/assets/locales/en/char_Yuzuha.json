@@ -4,5 +4,6 @@
   "basic_anomBuildup_": "Basic Attack: Sugarburst Sparkles (including Max) Anomaly Buildup increase",
   "m1Cond": "Enemy in Sweet Scare state",
   "m1_buffInc_": "Ability Attribute Anomaly DMG and Disorder DMG Buff Increase",
-  "m6Cond": "Powerful Shells Hit"
+  "m6Cond": "Powerful Shells Hit",
+  "m6_dmg": "Assist Follow-Up: Stuffed Hard Candy Shot DMG per Powerful Shell"
 }

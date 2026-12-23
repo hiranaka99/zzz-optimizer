@@ -1,7 +1,7 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Harumasa from '@genshin-optimizer/zzz/formula/meta/char/Harumasa'
 import dm from '@genshin-optimizer/zzz/stats/char/Harumasa'
-import { st, trans } from '../../util'
+import { trans } from '../../util'
 import { buffFieldFor, createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Harumasa'
@@ -69,14 +69,13 @@ const sheet = createBaseSheet(key, dm, {
       conditional: {
         label: ch('m6Cond'),
         metadata: cond.haOtoNoYa,
-        fields: [
-          fieldForBuff(buff.m6_electric_resIgn_),
-          {
-            title: st('dmg'),
-            fieldRef: formula.m6_dmg.tag,
-          },
-        ],
+        fields: [fieldForBuff(buff.m6_electric_resIgn_)],
       },
+    },
+    // Optimize reads a target's title from the `fields` documents only
+    {
+      type: 'fields',
+      fields: [{ title: ch('m6_dmg'), fieldRef: formula.m6_dmg.tag }],
     },
   ],
 })

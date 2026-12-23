@@ -1,7 +1,7 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Yixuan from '@genshin-optimizer/zzz/formula/meta/char/Yixuan'
 import dm from '@genshin-optimizer/zzz/stats/char/Yixuan'
-import { st, trans } from '../../util'
+import { trans } from '../../util'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Yixuan'
@@ -31,7 +31,7 @@ const sheet = createBaseSheet(key, dm, {
       type: 'fields',
       fields: [
         {
-          title: st('dmg'),
+          title: ch('ability_dmg'),
           fieldRef: formula.ability_dmg.tag,
         },
         {
@@ -55,7 +55,7 @@ const sheet = createBaseSheet(key, dm, {
       fields: [
         fieldForBuff(buff.m1_crit_),
         {
-          title: st('dmg'),
+          title: ch('m1_dmg'),
           fieldRef: formula.m1_dmg.tag,
         },
       ],

@@ -21,7 +21,8 @@ import {
   team,
   teamBuff,
 } from '../../util'
-import { delusionRepriseAtk, earlierDelusionReprise } from '../delusionReprise'
+import { delusionRepriseAtk } from '../delusionReprise'
+import { squadEtherVeilOn } from '../squadEtherVeil'
 import { focused, focusedGazeBonus } from '../sunnaCatsGaze'
 import {
   atSkillLevel,
@@ -43,12 +44,9 @@ const {
 const { catsGazeStacks } = allNumConditionals(key, true, 0, dm.m1.max_stacks)
 
 // M2 grants ATK in any Veil, independently of the Cat's Gaze upgrade.
+// `otherEtherVeil` stands for any Ether Veil without a toggle of its own.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/Data/_unsorted/Summer_Talent_02.json#L81-L172
-const inVeil = max(
-  earlierDelusionReprise(key),
-  etherVeil.ifOn(1),
-  otherEtherVeil.ifOn(1)
-)
+const inVeil = max(squadEtherVeilOn(key), otherEtherVeil.ifOn(1))
 
 // property(Attack) reads initial ATK. The grant remains fractional up to the cap.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/Data/_unsorted/Summer_UniqueSkill.json#L215-L224

@@ -7,7 +7,7 @@ import { tagToTagField, trans } from '../../util'
 import { PhaseWrapper } from '../components'
 
 const key: WengineKey = 'BigCylinder'
-const [chg, _ch] = trans('wengine', key)
+const [chg, ch] = trans('wengine', key)
 const icon = wengineAsset(key, 'icon')
 const buff = BigCylinder.buffs
 const formula = BigCylinder.formulas
@@ -32,7 +32,7 @@ const sheet: UISheetElement = {
       type: 'fields',
       fields: [
         {
-          title: 'Additional DMG',
+          title: ch('damage'),
           fieldRef: formula.damage.tag,
         },
         {

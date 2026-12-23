@@ -1,7 +1,7 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Ben from '@genshin-optimizer/zzz/formula/meta/char/Ben'
 import dm from '@genshin-optimizer/zzz/stats/char/Ben'
-import { st, trans } from '../../util'
+import { trans } from '../../util'
 import { createBaseSheet, fieldForBuff } from '../sheetUtil'
 
 const key: CharacterKey = 'Ben'
@@ -18,7 +18,7 @@ const sheet = createBaseSheet(key, dm, {
           type: 'fields',
           fields: [
             {
-              title: st('shield'),
+              title: ch('special_shield'),
               fieldRef: formula.special_shield.tag,
             },
           ],
@@ -29,7 +29,7 @@ const sheet = createBaseSheet(key, dm, {
           type: 'fields',
           fields: [
             {
-              title: st('shield'),
+              title: ch('special_shield'),
               fieldRef: formula.special_shield.tag,
             },
           ],
@@ -43,7 +43,7 @@ const sheet = createBaseSheet(key, dm, {
       fields: [
         fieldForBuff(buff.core_atk),
         {
-          title: st('shield'),
+          title: ch('core_shield'),
           fieldRef: formula.core_shield.tag,
         },
       ],

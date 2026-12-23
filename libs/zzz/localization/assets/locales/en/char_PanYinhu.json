@@ -1,9 +1,9 @@
 {
-  "ultimate_heal": "Healing",
-  "ultimate_healOverTime": "Healing Over Time",
+  "ultimate_heal": "Ultimate: A Feast Fit for an Emperor! Healing",
+  "ultimate_healOverTime": "Ultimate: A Feast Fit for an Emperor! Healing Over Time (per second)",
   "coreCond": "EX Special Attack: Mountainous Pulse Strike hits an enemy and triggers Quick Assist",
   "abilityCond": "When Pan Yinhu hits an enemy with Special Attack: Touch of Death",
-  "m4_heal": "Healing",
+  "m4_heal": "Backup Provisions Healing",
   "m6_sheerForce": "Sheer Force Bonus Increase",
   "m6_maxSheerForce": "Maximum Sheer Force Increase"
 }

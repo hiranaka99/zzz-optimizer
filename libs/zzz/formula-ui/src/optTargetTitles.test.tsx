@@ -4,6 +4,7 @@ import {
   type FormulaCatalogEntry,
   type FormulaSheet,
   formulaCatalog,
+  isGenericDmgInstName,
   isMember,
   toTag,
 } from '@genshin-optimizer/zzz/formula'
@@ -13,6 +14,7 @@ import { render, waitFor } from '@testing-library/react'
 import { beforeAll, describe, expect, it } from 'vitest'
 import burniceLabels from '../../localization/assets/locales/en/char_Burnice.json'
 import evelynLabels from '../../localization/assets/locales/en/char_Evelyn.json'
+import yuzuhaLabels from '../../localization/assets/locales/en/char_Yuzuha.json'
 import { TagTitle } from './components/TagTitle'
 import { addSourceNames } from './formulaTestNames.mjs'
 import {
@@ -100,7 +102,7 @@ describe('custom hits with a skill type', () => {
           burniceLabels.m6_additional_afterburn_dmg,
       },
     ],
-    ['Yuzuha', { 'm6_dmg:standardDmg': 'DMG' }],
+    ['Yuzuha', { 'm6_dmg:standardDmg': yuzuhaLabels.m6_dmg }],
   ] as const)('shows the titles of %s’s sheet', async (key, expected) => {
     const titles = await listedTitles(key)
     for (const [target, title] of Object.entries(expected))
@@ -128,7 +130,27 @@ describe('hits that are one of several', () => {
 // `BasicAttackTurboVolt`) or to the number of the hit
 const internalKey = /_|^[a-z]\S*$|[a-z][A-Z]|^\d+$/
 
+/** Titles that fit any hit, heal or shield, so they don't say which one it is */
+const vagueTitle =
+  /^((\w+ )?(Elemental|Additional) )?DMG$|^(Healing|HP Recovery|Shield|Shield Strength|Healing Over Time|3rd-Hit Healing)$/
+
 describe('titles of the listed formulas', () => {
+  it.each(Object.keys(formulaCatalog) as FormulaSheet[])(
+    'say which hit, heal or shield is meant for %s',
+    async (sheet) => {
+      const titles = await listedTitles(sheet)
+      const vague = Object.entries(titles).filter(
+        ([target, bySurface]) =>
+          // Every Agent's generic DMG has no hit to name
+          !isGenericDmgInstName(target.split(':')[0]) &&
+          Object.values(bySurface).some((title) =>
+            vagueTitle.test(title.join(' '))
+          )
+      )
+      expect(Object.fromEntries(vague)).toEqual({})
+    }
+  )
+
   it.each(Object.keys(formulaCatalog) as FormulaSheet[])(
     'never shows an internal key for %s',
     async (sheet) => {

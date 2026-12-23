@@ -22,11 +22,11 @@ afterEach(() => {
 })
 
 /** Nekomata's sheet, with or without the Pawpad Ambush state */
-const nekomataSheet = (potential: number, pawpad_ambush = 1) =>
+const nekomataSheet = (potential: number, pawpad_ambush = 1, mindscape = 0) =>
   render(
     <VelinaSheet
       main={key}
-      calc={calc(key, { potential, conds: { pawpad_ambush } })}
+      calc={calc(key, { potential, mindscape, conds: { pawpad_ambush } })}
     >
       <CharMechanicsGroupedDisplay charKey={key} />
     </VelinaSheet>
@@ -77,3 +77,18 @@ it.each([0, 1])('hides the whole section at Potential Lv. %i', (potential) => {
   expect(toggleSections(view)).toEqual([])
   expect(potentialCritDmg(view)).toEqual([])
 })
+
+// In Pawpad Ambush, every attack counts as hitting from behind (HakushinData
+// c89ce79, character/1021.json), which Mindscape 1 needs
+it.each([
+  { pawpad_ambush: 0, shown: [] },
+  { pawpad_ambush: 1, shown: [16] },
+])(
+  'shows $shown% RES ignore at Mindscape 1 with Pawpad Ambush set to $pawpad_ambush',
+  ({ pawpad_ambush, shown }) => {
+    const view = nekomataSheet(6, pawpad_ambush, 1)
+    expect(
+      rows(view, 'Physical Direct DMG RES Ignore').map(({ value }) => value)
+    ).toEqual(shown)
+  }
+)

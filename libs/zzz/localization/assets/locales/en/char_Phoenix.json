@@ -13,5 +13,6 @@
   "m4_abloom_anom_mv_mult_": "Mindscape 4 Abloom DMG Multiplier",
   "soulSearchingBlaze_heal": "Soul-Searching Blaze: Additional 10% Max HP Healing",
   "soulSearchingBlaze_healNote": "Chain Attack: Last-Minute Salvation and Ultimate: Perpetual Resurrection also trigger this heal in the Wither state. The HP that the Ultimate consumed is recovered on top of it.",
-  "rebirth_heal": "Core Passive: Rebirth Healing"
+  "rebirth_heal": "Core Passive: Rebirth Healing",
+  "core_dmg": "Sear DMG"
 }

@@ -111,7 +111,7 @@ it('shows the same enhanced Perfect Pitch and Ultimate damage as Optimize at M5 
       [
         'BasicAttackPerfectPitch_5',
         'Enhanced Charge Attack (Coordinated)',
-        0.565,
+        4.377 + 0.565,
       ],
     ] as const) {
       expectDamage(state, view, name, title, 124 * multiplier * bonus)
@@ -132,7 +132,7 @@ it('ignores a saved placeholder and keeps ordinary hits, Chain Attack and Abloom
       [
         'BasicAttackPerfectPitch_3',
         'Charge Level Three Attack (Coordinated)',
-        0.565,
+        3.75 + 0.565,
       ],
       ['ChainAttackDreamCollab_0', 'Chain Attack: Dream Collab', 11.13],
     ] as const) {
@@ -157,6 +157,6 @@ it('explains coordinated damage and shows the automatic Ether bonus only at M6',
     within(view.getByText(title).closest('li')!).getByText('40%')
   ).toBeTruthy()
   expect(
-    view.getByText(/Coordinated rows show only the extra hit/)
+    view.getByText(/Coordinated rows already include the main hit/)
   ).toBeTruthy()
 })

@@ -1,3 +1,4 @@
 {
-  "cond": "EX Special Attack or Chain Attack used"
+  "cond": "EX Special Attack or Chain Attack used",
+  "basic_dash_electric_dmg_": "Basic Attack and Dash Attack Electric DMG Bonus"
 }

@@ -6,5 +6,7 @@
   "m2Cond": "Zhao recovers HP",
   "m4_basic_crit_dmg_": "Basic Attack: Final Verdict CRIT DMG",
   "m6CoreBuff": "Core Passive: Ideal Colleague CRIT Rate Buff Multiplier",
-  "m6ChargeIncrease": "Basic Attack: Final Verdict Charging DMG Bonus Multiplier"
+  "m6ChargeIncrease": "Basic Attack: Final Verdict Charging DMG Bonus Multiplier",
+  "special_heal": "Special Attack: Shatterfrost Surge Healing",
+  "exSpecial_heal": "EX Special Attack: Frostflow Tundra Healing"
 }

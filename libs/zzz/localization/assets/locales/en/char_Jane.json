@@ -4,5 +4,6 @@
   "gnawedCond": "Enemy in Gnawed state",
   "potential_assault_crit_dmg_": "Jane's Assault CRIT DMG",
   "m2_defIgn_": "DEF ignore, except for Disorder DMG",
-  "m4Cond": "When any squad member triggers the Assault or Disorder effects"
+  "m4Cond": "When any squad member triggers the Assault or Disorder effects",
+  "m6_additional_dmg": "Additional Attack DMG after a critical Assault"
 }

@@ -102,7 +102,7 @@ it('opens the formulas of both the generated and the equipped build', async () =
   await crit.close()
 
   // Only Cannon Rotor adds this hit.
-  const hit = open('Elemental DMG')
+  const hit = open('Cannon Rotor Additional DMG')
   expect(hit.shown().textContent).toContain('Base DMG')
   hit.switchTo('Equipped build')
   expect(hit.shown().textContent).toBe('This build doesn’t have this value.')

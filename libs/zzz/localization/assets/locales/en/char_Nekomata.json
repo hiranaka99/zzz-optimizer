@@ -3,6 +3,6 @@
   "super_mean_pawprint_dmg": "Super Mean Pawprint DMG (once every 1s during Pawpad Ambush)",
   "abilityCond": "After any squad member inflicts Assault or, from Potential Lv. 1, Nekomata uses Dodge: Disappearing Tail",
   "potentialCond": "In the Pawpad Ambush state",
-  "m1Cond": "When Nekomata hits an enemy from behind",
+  "m1Cond": "When Nekomata hits an enemy from behind (always in the Pawpad Ambush state)",
   "m2Cond": "When there's only one enemy on the field and Nekomata is in combat"
 }

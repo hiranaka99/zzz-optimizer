@@ -33,13 +33,20 @@ const sheet = createBaseSheet(key, dm, {
       SpecialAttackShatterfrostSurge: [
         {
           type: 'fields',
-          fields: [{ title: st('heal'), fieldRef: formula.special_heal.tag }],
+          fields: [
+            { title: ch('special_heal'), fieldRef: formula.special_heal.tag },
+          ],
         },
       ],
       EXSpecialAttackFrostflowTundra: [
         {
           type: 'fields',
-          fields: [{ title: st('heal'), fieldRef: formula.exSpecial_heal.tag }],
+          fields: [
+            {
+              title: ch('exSpecial_heal'),
+              fieldRef: formula.exSpecial_heal.tag,
+            },
+          ],
         },
       ],
     },

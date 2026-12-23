@@ -1,6 +1,7 @@
 import { prettify } from '@genshin-optimizer/common/util'
 import {
   compileTagMapValues,
+  read,
   setDebugMode,
 } from '@genshin-optimizer/pando/engine'
 import type {
@@ -16,7 +17,7 @@ import {
   withMember,
 } from '../..'
 import { Calculator } from '../../calculator'
-import { conditionals } from '../../meta'
+import { conditionals, DrillRigRedAxis, LunarPleniluna } from '../../meta'
 import { data, keys, values } from '..'
 import type { Read } from '../util'
 import {
@@ -412,6 +413,18 @@ describe('Disc sheets test', () => {
 
     expect(calc.compute(char.final.dmg_.electric.basic[0]).val).toBeCloseTo(0.8)
     expect(calc.compute(char.final.dmg_.electric.dash[0]).val).toBeCloseTo(0.8)
+    expect(calc.compute(char.final.dmg_.electric.special[0]).val).toBeCloseTo(0)
+    expect(calc.compute(char.final.dmg_.fire.basic[0]).val).toBeCloseTo(0)
+
+    // One row covers both damage types
+    expect(Object.keys(DrillRigRedAxis.buffs)).toEqual([
+      'basic_dash_electric_dmg_',
+    ])
+    expect(
+      calc.compute(
+        read(DrillRigRedAxis.buffs.basic_dash_electric_dmg_.tag, undefined)
+      ).val
+    ).toBeCloseTo(0.8)
   })
 
   it('ElectroLipGloss', () => {
@@ -971,6 +984,17 @@ describe('Disc sheets test', () => {
     expect(calc.compute(char.final.dmg_.basic[0]).val).toBeCloseTo(0.2)
     expect(calc.compute(char.final.dmg_.dash[0]).val).toBeCloseTo(0.2)
     expect(calc.compute(char.final.dmg_.dodgeCounter[0]).val).toBeCloseTo(0.2)
+    expect(calc.compute(char.final.dmg_.special[0]).val).toBeCloseTo(0)
+
+    // One row covers all three damage types
+    expect(Object.keys(LunarPleniluna.buffs)).toEqual([
+      'basic_dash_dodgeCounter_dmg_',
+    ])
+    expect(
+      calc.compute(
+        read(LunarPleniluna.buffs.basic_dash_dodgeCounter_dmg_.tag, undefined)
+      ).val
+    ).toBeCloseTo(0.2)
   })
 
   it('MagneticStormAlpha', () => {

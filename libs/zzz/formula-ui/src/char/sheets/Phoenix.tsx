@@ -1,7 +1,7 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import * as Phoenix from '@genshin-optimizer/zzz/formula/meta/char/Phoenix'
 import dm from '@genshin-optimizer/zzz/stats/char/Phoenix'
-import { st, trans } from '../../util'
+import { trans } from '../../util'
 import {
   abloomDmgDocument,
   buffFieldFor,
@@ -80,7 +80,7 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'fields',
       fields: [
-        { title: st('dmg'), fieldRef: formula.core_dmg.tag },
+        { title: ch('core_dmg'), fieldRef: formula.core_dmg.tag },
         { title: ch('rebirth_heal'), fieldRef: formula.rebirth_heal.tag },
       ],
     },

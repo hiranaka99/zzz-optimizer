@@ -5,5 +5,6 @@
   "m1_basic_sheer_dmg_": "Basic Attack: Toppling Mountain and Crushing Peaks Sheer DMG Bonus",
   "m4_exSpecial_dmg_": "EX Special Attack: Lion's Roar - Wrath and Mountain Tremor - Wrath DMG Bonus",
   "m4_basic_dmg_": "Basic Attack: Toppling Mountain and Crushing Peaks DMG Bonus",
-  "m6Bonus": "<fire>Fire DMG</fire> bonus increase from Vidyaraja"
+  "m6Bonus": "<fire>Fire DMG</fire> bonus increase from Vidyaraja",
+  "m6_dmg": "Basic Attack: Crushing Peaks Extra DMG"
 }

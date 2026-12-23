@@ -2,11 +2,11 @@ import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
 import { wengineAsset } from '@genshin-optimizer/zzz/assets/wengines'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import * as LunarPleniluna from '@genshin-optimizer/zzz/formula/meta/wengine/LunarPleniluna'
-import { tagToTagField, trans } from '../../util'
+import { trans } from '../../util'
 import { PhaseWrapper } from '../components'
 
 const key: WengineKey = 'LunarPleniluna'
-const [chg, _ch] = trans('wengine', key)
+const [chg, ch] = trans('wengine', key)
 const icon = wengineAsset(key, 'icon')
 const buff = LunarPleniluna.buffs
 
@@ -25,9 +25,10 @@ const sheet: UISheetElement = {
     {
       type: 'fields',
       fields: [
-        tagToTagField(buff.basic_dmg_.tag),
-        tagToTagField(buff.dash_dmg_.tag),
-        tagToTagField(buff.dodgeCounter_dmg_.tag),
+        {
+          title: ch('basic_dash_dodgeCounter_dmg_'),
+          fieldRef: buff.basic_dash_dodgeCounter_dmg_.tag,
+        },
       ],
     },
   ],

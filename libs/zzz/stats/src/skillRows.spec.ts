@@ -195,22 +195,10 @@ it.each(allCharacterKeys)(
             field,
             evaluate(Desc, (skillId) => data![skillId][field]),
           ]) as [keyof SkillHit, number][]
-          // Perfect Pitch keeps the coordinated hit apart, since it is tagged
-          // differently after each charge. See ariaM6.spec.ts.
-          const sums =
-            key === 'Aria' && row.includes('(Coordinated)')
-              ? hits.flatMap((hit, i) =>
-                  hits.slice(i + 1).map((other) => ({
-                    [base[0]]: hit[base[0]] + other[base[0]],
-                    [growth[0]]: hit[growth[0]] + other[growth[0]],
-                  }))
-                )
-              : hits
           if (
-            !sums.some((hit) =>
+            !hits.some((hit) =>
               [base, growth].every(
-                ([field, value]) =>
-                  Math.abs((hit as SkillHit)[field] - value) < 1e-10
+                ([field, value]) => Math.abs(hit[field] - value) < 1e-10
               )
             )
           )

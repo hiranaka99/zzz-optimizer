@@ -151,6 +151,17 @@ export const buffs = {
       name: 'm1_exSpecial_dazeInc_',
     },
   },
+  m1_teamwork_dazeInc_: {
+    sheet: 'Koleda',
+    name: 'm1_teamwork_dazeInc_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'dazeInc_',
+      sheet: 'Koleda',
+      name: 'm1_teamwork_dazeInc_',
+    },
+  },
   m4_chain_dmg_: {
     sheet: 'Koleda',
     name: 'm4_chain_dmg_',

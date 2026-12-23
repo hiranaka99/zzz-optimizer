@@ -1,5 +1,6 @@
 {
   "core_tick_dmg": "Core Passive Physical Anomaly Tick DMG (every 0.95s)",
   "coreCond2": "Alice triggers Assault",
-  "m4_basic_anomBuildup_": "Basic Attack: Celestial Overture (enhanced 5th hit) Anomaly Buildup increase"
+  "m4_basic_anomBuildup_": "Basic Attack: Celestial Overture (enhanced 5th hit) Anomaly Buildup increase",
+  "m6_dmg": "Victory State Extra Attack DMG"
 }

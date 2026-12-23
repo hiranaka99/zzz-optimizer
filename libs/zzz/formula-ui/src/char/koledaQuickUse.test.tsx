@@ -25,6 +25,28 @@ it.each([
   }
 )
 
+// Mindscape 1 gives quick use 15% more Daze. The setting covers both skills, and
+// the Teamwork Explosions have it without the setting
+// (HakushinData c89ce79, character/1101.json)
+it.each([
+  { mindscape: 0, quick_use: 0, bySetting: [], teamwork: [] },
+  { mindscape: 1, quick_use: 0, bySetting: [], teamwork: [15] },
+  { mindscape: 1, quick_use: 1, bySetting: [15], teamwork: [] },
+])(
+  'shows the 15% Daze once at Mindscape $mindscape with quick use $quick_use',
+  ({ mindscape, quick_use, bySetting, teamwork }) => {
+    const view = koledaSheet({ mindscape, quick_use })
+    const values = (title: string) =>
+      rows(view, title)
+        .filter((row) => row.section === m1)
+        .map(({ value }) => value)
+    expect(values('EX Special Daze Increase')).toEqual(bySetting)
+    expect(
+      values('Special and EX Special Attack Explosion (Teamwork) Daze Increase')
+    ).toEqual(teamwork)
+  }
+)
+
 // At Potential Lv. 1+, quick use gives the Explosion 10% more Daze. The
 // Teamwork Explosion always has it, since it only happens on quick use
 // (HakushinData c89ce79, character/1101.json)

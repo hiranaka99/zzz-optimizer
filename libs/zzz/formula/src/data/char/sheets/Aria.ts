@@ -62,7 +62,7 @@ const m2Ignore = cmpGE(
 // AvatarSkillDesTemplateTb.json:46406–46446,46796–46862 identifies the hits.
 // TextMap_ENTemplateTb.json:68808–68810,68850,68860,68890 confirms the
 // enhanced attack and identifies ExQTE as Ultimate, QTE as Chain Attack.
-// Only the Robot attack adds ExChargeAttack to the shared coordinated hit.
+// Only the Robot attack adds ExChargeAttack to the shared coordinated hit 1501022.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Aria_CoAttackManager.json#L329-L401
 const m6_ether_dmg_ = ownBuff.combat.dmg_.ether.add(
   cmpGE(char.mindscape, 6, percent(dm.m6.ether_dmg_))
@@ -77,7 +77,8 @@ const sheet = register(
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
-    // Generated targets 4 and 5 are 1501008 and its 1501022 component.
+    // Hit rows 4 and 5 are 1501008, alone and with the coordinated 1501022.
+    // Both skills get the bonus, so it covers the whole row.
     ...[4, 5].map((hit) =>
       dmgDazeAndAnomOverride(
         dm,

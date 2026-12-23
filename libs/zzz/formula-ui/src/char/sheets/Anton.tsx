@@ -51,7 +51,7 @@ const sheet = createBaseSheet(key, dm, {
       type: 'fields',
       fields: [
         {
-          title: st('shield'),
+          title: ch('m2_shield'),
           fieldRef: formula.m2_shield.tag,
         },
       ],
