@@ -17,10 +17,8 @@ export const buffs = {
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'defIgn_',
+      q: 'direct_defIgn_',
       sheet: 'BellicoseBlaze',
-      attribute: 'fire',
-      damageType1: 'aftershock',
       name: 'cond_fire_aftershock_defIgn_',
     },
   },

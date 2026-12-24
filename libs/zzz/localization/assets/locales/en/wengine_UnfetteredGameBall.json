@@ -1,3 +1,4 @@
 {
-  "cond": "Upon triggering an Attribute Counter effect"
+  "cond": "Upon triggering an Attribute Counter effect",
+  "cond_crit_": "Squad CRIT Rate"
 }

@@ -39,7 +39,7 @@ const wengineCases: SheetCase<WengineKey>[] = [
     { chainOrUlt: 2 },
     [
       'EX Special Attack, Chain Attack and Ultimate Daze Increase 28.0%',
-      'Fire DMG Bonus 20%',
+      'Squad DMG Bonus 20%',
     ],
   ],
   [
@@ -74,6 +74,19 @@ const wengineCases: SheetCase<WengineKey>[] = [
       'Ultimate and EX Special Attack Ether Sheer DMG Bonus 20%',
     ],
   ],
+  [
+    'RiotSuppressorMarkVI',
+    'ZhuYuan',
+    { charge: 1 },
+    ['CRIT Rate 15%', 'Basic Attack and Dash Attack Ether DMG Bonus 35%'],
+  ],
+  // A Fire Aftershock triggers it, but the row covers every direct hit
+  [
+    'BellicoseBlaze',
+    'OrphieMagus',
+    { fire_aftershocks: 2 },
+    ['CRIT Rate 20%', 'Direct DMG DEF Ignore 30%'],
+  ],
   // Attributes keep a row each
   [
     'BlazingLaurel',
@@ -100,6 +113,19 @@ const wengineCases: SheetCase<WengineKey>[] = [
       'Vortex and Windswept DMG Bonus 14.0%',
       'Anomaly Proficiency 60',
     ],
+  ],
+  // The title says that the whole squad gets it (#719)
+  [
+    'WeepingCradle',
+    'Rina',
+    { attack: 1, stacks: 6 },
+    ['Squad DMG Bonus 20.2%'],
+  ],
+  [
+    'UnfetteredGameBall',
+    'Nicole',
+    { anomaly_counter: 1 },
+    ['Squad CRIT Rate 12%'],
   ],
 ]
 
@@ -133,6 +159,13 @@ const discCases: SheetCase<DiscSetKey>[] = [
     'Miyabi',
     { triggersAbloom: 1, triggersFreeze: 1 },
     ['Anomaly Proficiency 48', 'Attribute Anomaly and Disorder DMG Bonus 16%'],
+  ],
+  // The title says that the whole squad gets it (#719)
+  [
+    'ProtoPunk',
+    'Ben',
+    { def_assist_or_evasive_assist: 1 },
+    ['Squad DMG Bonus 15%'],
   ],
 ]
 
