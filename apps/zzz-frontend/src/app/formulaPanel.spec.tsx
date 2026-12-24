@@ -96,6 +96,14 @@ it('opens the formula in a dialog, closes it by keyboard and returns focus', asy
   expect(await tooltipText()).toBe(tooltip)
 }, 20000)
 
+it('shows the enemy’s DEF and the Agent’s Level Factor', async () => {
+  await openAnby()
+  press(helpIcons(hitRow())[0]!)
+  expect(panelFormula()).toMatch(
+    /Level Factor 794 \/ \(\s*Level Factor 794 \+ max\(Enemy DEF 953, 0\)\)/
+  )
+}, 20000)
+
 it('opens on a tap without showing the tooltip first', async () => {
   await openAnby()
   const help = helpIcons(hitRow())[0]!

@@ -45,7 +45,6 @@ const testDatabaseJson = {
           enemyStats: [],
         },
       ],
-      enemyLvl: 80,
       enemyDef: 953,
       enemyStunMultiplier: 150,
     },

@@ -2514,7 +2514,6 @@ async function openSavedTarget(
   storage.set(`zzz_team_${key}`, {
     teammates: members.map((characterKey) => ({ characterKey })),
     frames: [{ ...keptSettings, conditionals, ref }],
-    enemyLvl: 70,
     enemyDef: 800,
     enemyStunMultiplier: 175,
   })
@@ -2540,7 +2539,6 @@ async function openSavedTarget(
   second.unmount()
 
   expect(team).toMatchObject({
-    enemyLvl: 70,
     enemyDef: 800,
     enemyStunMultiplier: 175,
     frames: [{ ...keptSettings, conditionals }],

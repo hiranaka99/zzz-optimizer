@@ -38,10 +38,9 @@ import { useCallback } from 'react'
 export function EnemyStatsSection() {
   const { database } = useDatabaseContext()
   const { key: characterKey } = useCharacterContext()!
-  const { enemyLvl, enemyDef, enemyStunMultiplier, enemyStats } = useTeamSlice(
+  const { enemyDef, enemyStunMultiplier, enemyStats } = useTeamSlice(
     characterKey,
     (team) => ({
-      enemyLvl: team.enemyLvl,
       enemyDef: team.enemyDef,
       enemyStunMultiplier: team.enemyStunMultiplier,
       enemyStats: getTeamFrame0(team).enemyStats,
@@ -71,12 +70,6 @@ export function EnemyStatsSection() {
   return (
     <Stack spacing={1}>
       <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-        <NumberInputLazy
-          label="Enemy Lvl"
-          value={enemyLvl}
-          slotProps={{ htmlInput: { min: 0, sx: { width: '4em' } } }}
-          onChange={(v) => database.teams.set(characterKey, { enemyLvl: v })}
-        />
         <NumberInputLazy
           label="Enemy DEF"
           value={enemyDef}

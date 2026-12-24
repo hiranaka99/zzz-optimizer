@@ -241,7 +241,6 @@ export function BuildCalcProvider({
 function calculatorInputs(team: Team) {
   const frames = team.frames.length ? team.frames : [getTeamFrame0(team)]
   return {
-    enemyLvl: team.enemyLvl,
     enemyDef: team.enemyDef,
     enemyStunMultiplier: team.enemyStunMultiplier,
     frames: frames.map(
@@ -259,7 +258,6 @@ type CalculatorInputs = ReturnType<typeof calculatorInputs>
 
 function enemyStatEntries(team: CalculatorInputs): TagMapNodeEntries {
   return [
-    enemy.common.lvl.add(team.enemyLvl),
     enemy.common.def.add(team.enemyDef),
     enemy.common.stun_.add(team.enemyStunMultiplier / 100),
     enemy.common.unstun_.add(1),
@@ -471,7 +469,6 @@ export function CharCalcMockCountProvider({
         ...teammates,
         // TODO: Get enemy values from db
         ownBuff.common.critMode.add('avg'),
-        enemy.common.lvl.add(100),
         enemy.common.def.add(900),
         enemy.common.stun_.add(1.5),
         enemy.common.unstun_.add(1),

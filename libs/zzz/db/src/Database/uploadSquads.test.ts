@@ -39,7 +39,7 @@ function addSquad(
   const optConfigId = db.optConfigs.new({ levelLow: n, generatedBuildListId })
   db.teams.set(key, {
     teammates: [{ characterKey: key, optConfigId }],
-    enemyLvl: n,
+    enemyDef: n,
   })
   db.charMeta.set(key, { description: `Note ${n}` })
 }
@@ -50,7 +50,7 @@ function squad(db: ZzzDatabase, key: CharacterKey) {
   const config = db.optConfigs.get(team?.teammates[0].optConfigId)
   const list = db.generatedBuildList.get(config?.generatedBuildListId)
   return {
-    enemyLvl: team?.enemyLvl,
+    enemyDef: team?.enemyDef,
     levelLow: config?.levelLow,
     results: list?.builds.map(({ value, discIds, wengineId }) => ({
       value,
@@ -62,13 +62,13 @@ function squad(db: ZzzDatabase, key: CharacterKey) {
 }
 /** What `squad` returns for `addSquad`. */
 const expected = (n: number, disc?: string, wengine?: string) => ({
-  enemyLvl: n,
+  enemyDef: n,
   levelLow: n,
   results: [{ value: n, disc, wengine }],
   note: `Note ${n}`,
 })
 const noSquad = {
-  enemyLvl: undefined,
+  enemyDef: undefined,
   levelLow: undefined,
   results: undefined,
   note: '',
@@ -150,11 +150,11 @@ describe('uploading squads with deleting', () => {
     const teammates = [{ characterKey: 'Anby', optConfigId: 'zzz_optConfig_0' }]
     importFile(
       db,
-      file(newDatabase(), { teams: [{ id: 'Anby', teammates, enemyLvl: 2 }] })
+      file(newDatabase(), { teams: [{ id: 'Anby', teammates, enemyDef: 2 }] })
     )
     expect(squad(db, 'Anby')).toEqual({
       ...noSquad,
-      enemyLvl: 2,
+      enemyDef: 2,
       note: 'Note 1',
     })
     expect(db.optConfigs.size).toBe(0)
@@ -338,7 +338,7 @@ describe.each([true, false])(
     })
 
     it.each([
-      ['enemy', (db: ZzzDatabase) => db.teams.set('Anby', { enemyLvl: 70 })],
+      ['enemy', (db: ZzzDatabase) => db.teams.set('Anby', { enemyDef: 70 })],
       [
         'teammate',
         (db: ZzzDatabase) => db.teams.setTeammate('Anby', 'Billy', 0),
@@ -381,6 +381,42 @@ describe.each([true, false])(
         beforeMerge: 1,
       })
       if (keep) expect(squadStorage(db)).toEqual(expect.arrayContaining(before))
+    })
+  }
+)
+
+// No formula read the enemy's level (#728)
+describe.each([true, false])(
+  'an older file with an enemy level (keep: %s)',
+  (keep) => {
+    function olderFile(n: number, enemyLvl: number) {
+      const other = newDatabase()
+      addSquad(other, 'Anby', n)
+      const upload = file(other)
+      upload.teams[0].enemyLvl = enemyLvl
+      return upload
+    }
+
+    it('gives a squad without the level, also in a download', () => {
+      const db = newDatabase()
+      const { squads } = importFile(db, olderFile(2, 60), { keep })
+      expect(squads.new).toEqual(['Anby'])
+      expect(squad(db, 'Anby')).toEqual(expected(2))
+      expect(JSON.stringify(squadStorage(db))).not.toContain('enemyLvl')
+      expect(JSON.stringify(file(db))).not.toContain('enemyLvl')
+    })
+
+    it('changes nothing if a squad differs only by the level', () => {
+      const db = newDatabase()
+      addSquad(db, 'Anby', 1)
+      const before = squadStorage(db)
+      const { squads } = importFile(db, olderFile(1, 60), { keep })
+      expect(squads).toMatchObject({
+        unchanged: ['Anby'],
+        replaced: [],
+        kept: [],
+      })
+      expect(squadStorage(db)).toEqual(before)
     })
   }
 )
@@ -451,7 +487,7 @@ describe('the squad counts', () => {
   })
 
   it.each([
-    ['squad', (db: ZzzDatabase) => db.teams.set('Anby', { enemyDef: 1 })],
+    ['squad', (db: ZzzDatabase) => db.teams.set('Anby', { enemyDef: 2 })],
     [
       'settings',
       (db: ZzzDatabase) => db.optConfigs.set('zzz_optConfig_0', { slot4: [] }),
