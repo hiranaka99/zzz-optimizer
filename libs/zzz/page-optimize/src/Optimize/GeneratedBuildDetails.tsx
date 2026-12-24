@@ -51,9 +51,7 @@ const BuildComparison = memo(function BuildComparison({
 }: DetailsProps) {
   const { t } = useTranslation('page_optimize')
   const equipped = useZzzCalcContext()
-  const baseName = pinned
-    ? t('buildNumber', { number: pinned.number })
-    : t('currentlyEquippedBuild')
+  const baseName = pinned?.title ?? t('currentlyEquippedBuild')
   const [showSheet, setShowSheet] = useState(false)
   const compare = useMemo(
     (): CompareBuild | null =>
@@ -70,7 +68,7 @@ const BuildComparison = memo(function BuildComparison({
   return (
     <BuildCalcProvider discIds={build.discIds} wengineId={build.wengineId}>
       <Stack spacing={1} sx={{ overflowWrap: 'anywhere' }}>
-        <ChangedStats equipped={equipped} pinned={pinned?.number} />
+        <ChangedStats equipped={equipped} pinned={pinned?.name} />
         <Button
           variant="outlined"
           aria-label={t('buildCalculationSheet', { name })}
@@ -97,7 +95,8 @@ const ChangedStats = memo(function ChangedStats({
   pinned,
 }: {
   equipped: ReturnType<typeof useZzzCalcContext>
-  pinned?: number
+  /** The name of the build that `equipped` is, if it isn't the equipped one. */
+  pinned?: string
 }) {
   const { t } = useTranslation('page_optimize')
   const titleId = useId()
@@ -118,7 +117,7 @@ const ChangedStats = memo(function ChangedStats({
     return (
       <Typography>
         {pinned
-          ? t('noStatChangesVsBuild', { number: pinned })
+          ? t('noStatChangesVsBuild', { name: pinned })
           : t('noStatChanges')}
       </Typography>
     )
@@ -126,7 +125,7 @@ const ChangedStats = memo(function ChangedStats({
     <Box>
       <Typography id={titleId} component="p" variant="subtitle2">
         {pinned
-          ? t('changedStatsVsBuild', { number: pinned })
+          ? t('changedStatsVsBuild', { name: pinned })
           : t('changedStats')}
       </Typography>
       <Box

@@ -66,10 +66,9 @@ import { focusSearchControls, searchControlsId } from '../optimizeSections'
 import type { SearchSnapshot } from '../search'
 import { TabContent } from '../TabContent'
 import { useSearch, useSearchState } from '../useSearch'
+import { BuildLists } from './BuildLists'
 import { DiscFilter } from './DiscFilter'
 import { EquipConfirmation } from './EquipBuild'
-import GeneratedBuildsDisplay from './GeneratedBuildsDisplay'
-import { SavedBuilds } from './SavedBuilds'
 import { SearchAssumptions } from './SearchAssumptions'
 import { NoMatchingBuilds, SearchRequirements } from './SearchRequirements'
 import { compactCount, LongSearchWarning } from './SearchSize'
@@ -227,6 +226,8 @@ function OptimizeWrapper({
   // Hidden behind the Setup tab, this no longer hears about edits.
   useLayoutEffect(() => () => search.setInputs(undefined), [search])
 
+  const showResults = (!ref || target) && !!generatedBuildList?.builds.length
+
   // Phones put the results below the filters, out of sight.
   const summary = useRef<HTMLDivElement>(null)
   const shown = useRef(results)
@@ -355,23 +356,22 @@ function OptimizeWrapper({
           <SearchSummary {...results} />
         </Box>
       )}
-      {(!ref || target) &&
-        (generatedBuildList?.builds.length ? (
-          <GeneratedBuildsDisplay
-            current={current}
-            generatedBuildList={generatedBuildList}
-          />
-        ) : current ? (
-          <NoMatchingBuilds discFilters={discFilters} limits={limits} />
-        ) : (
-          status !== 'running' &&
-          !failure && (
-            <Typography aria-live="polite">
-              {t(missingInput ? 'beforeSearch' : 'readyToSearch')}
-            </Typography>
-          )
-        ))}
-      <SavedBuilds />
+      <BuildLists
+        current={current}
+        results={showResults ? generatedBuildList : undefined}
+      >
+        {(!ref || target) &&
+          (current ? (
+            <NoMatchingBuilds discFilters={discFilters} limits={limits} />
+          ) : (
+            status !== 'running' &&
+            !failure && (
+              <Typography aria-live="polite">
+                {t(missingInput ? 'beforeSearch' : 'readyToSearch')}
+              </Typography>
+            )
+          ))}
+      </BuildLists>
     </>
   )
 }
