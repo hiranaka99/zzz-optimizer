@@ -65,7 +65,7 @@ const lastFormula = new WeakMap<
   { key: string; base: DetachedSolverBase }
 >()
 
-function buildDetachedSolverBase(
+export function buildDetachedSolverBase(
   {
     characterKey,
     calc: teamCalc,

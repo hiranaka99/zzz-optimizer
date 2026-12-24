@@ -15,6 +15,7 @@ import {
 } from '@genshin-optimizer/zzz/consts'
 import type { ICachedDisc, ICachedWengine } from '@genshin-optimizer/zzz/db'
 import type { CreateSolverConfigArgs } from './config'
+import type { DiscStats } from './discRolls'
 import { rainbowFilter } from './filters'
 
 export type OptimizeRequest = Pick<
@@ -72,20 +73,25 @@ export function candidateConfig(
   filter?: CandidateGroup<string>[]
 ): SolverConfig<string> {
   const { nodes, minimum, numWorkers, numOfBuilds } = request
+  return {
+    nodes,
+    minimum: [...minimum],
+    candidates: slotCandidates(request, readStats(nodes), filter),
+    numWorkers,
+    topN: numOfBuilds,
+    setProgress,
+  }
+}
+
+/** The stats and set counts that detached formulas still read. */
+export function readStats(nodes: OptimizeRequest['nodes']) {
   const reads = new Set<string>()
   traverse(nodes, (node, visit) => {
     if (node.op === 'read') reads.add(node.tag['q']!)
     node.br.forEach(visit)
     node.x.forEach(visit)
   })
-  return {
-    nodes,
-    minimum: [...minimum],
-    candidates: slotCandidates(request, reads, filter),
-    numWorkers,
-    topN: numOfBuilds,
-    setProgress,
-  }
+  return reads
 }
 
 function slotCandidates(
@@ -131,8 +137,15 @@ function discCandidate(
   disc: ICachedDisc,
   reads: Set<string>
 ): Candidate<string> {
-  const { id, mainStatKey, level, rarity, setKey, substats } = disc
-  const candidate = { id } as Candidate<string>
+  return { id: disc.id, ...discStats(disc, reads) } as Candidate<string>
+}
+
+/** What a disc adds to each of the `reads`. */
+export function discStats(
+  { mainStatKey, level, rarity, setKey, substats }: DiscStats,
+  reads: Set<string>
+) {
+  const candidate: Record<string, number> = {}
   if (reads.has(mainStatKey))
     candidate[mainStatKey] = getDiscMainStatVal(rarity, mainStatKey, level)
   for (const { key, upgrades } of substats)

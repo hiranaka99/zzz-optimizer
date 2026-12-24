@@ -1,3 +1,4 @@
+import { useEnemies } from '@genshin-optimizer/zzz/db-ui'
 import type { EnemyChoice } from '@genshin-optimizer/zzz/stats/enemies'
 import CloseIcon from '@mui/icons-material/Close'
 import {
@@ -33,7 +34,6 @@ import {
   UnknownEnemyRow,
 } from './EnemyOption'
 import { useCurrentEnemies } from './useCurrentEnemies'
-import { useEnemies } from './useEnemies'
 import { useSectionsWithRecent } from './useSectionsWithRecent'
 
 /** The bosses come first, then the enemies that the game doesn't tag as one. */

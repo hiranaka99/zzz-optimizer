@@ -70,6 +70,26 @@ const inWengineRange = (
     filters.useEquippedWengine
   )
 
+/** Whether a search may use a disc, if its level doesn't matter. */
+export const mayUseDisc = (
+  characterKey: CharacterKey,
+  squad: readonly CharacterKey[],
+  protectedAgents: readonly CharacterKey[],
+  filters: Pick<EquipmentFilters, 'useEquipped' | 'slot4' | 'slot5' | 'slot6'>,
+  { location, slotKey, mainStatKey }: ICachedDisc
+) =>
+  mayUseGearOf(
+    location,
+    characterKey,
+    squad,
+    protectedAgents,
+    filters.useEquipped
+  ) &&
+  (slotKey === '1' ||
+    slotKey === '2' ||
+    slotKey === '3' ||
+    filters[`slot${slotKey}`].includes(mainStatKey))
+
 /**
  * The gear that a search for `characterKey` may use.
  * @param squad The Agents that the search calculates with, whose gear is left
@@ -87,24 +107,10 @@ export function getEligibleEquipment(
 ) {
   const discsBySlot = objKeyMap(allDiscSlotKeys, (): ICachedDisc[] => [])
   for (const disc of discs) {
-    const { level, location, slotKey, mainStatKey } = disc
-    if (level < filters.levelLow || level > filters.levelHigh) continue
-    if (
-      !mayUseGearOf(
-        location,
-        characterKey,
-        squad,
-        protectedAgents,
-        filters.useEquipped
-      )
-    )
+    if (disc.level < filters.levelLow || disc.level > filters.levelHigh)
       continue
-    if (
-      (slotKey === '4' || slotKey === '5' || slotKey === '6') &&
-      !filters[`slot${slotKey}`].includes(mainStatKey)
-    )
-      continue
-    discsBySlot[slotKey].push(disc)
+    if (mayUseDisc(characterKey, squad, protectedAgents, filters, disc))
+      discsBySlot[disc.slotKey].push(disc)
   }
   return {
     discsBySlot,

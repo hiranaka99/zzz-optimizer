@@ -1,11 +1,18 @@
-import type { critModeKey, TeamConditional } from '@genshin-optimizer/zzz/db'
-import { useCharacterContext } from '@genshin-optimizer/zzz/db-ui'
+import {
+  type critModeKey,
+  getTeamEnemy,
+  type TeamConditional,
+} from '@genshin-optimizer/zzz/db'
+import {
+  useCharacterContext,
+  usePickedEnemy,
+  useTeamSlice,
+} from '@genshin-optimizer/zzz/db-ui'
 import WarningAmberIcon from '@mui/icons-material/WarningAmber'
 import { Box, Button, Typography } from '@mui/material'
 import { type ReactNode, type RefObject, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { countConditionals } from '../assumptions'
-import { usePickedEnemy } from '../Enemy/useEnemies'
 import { openHitMode } from '../optimizeSections'
 
 type Opener = RefObject<HTMLButtonElement | null>
@@ -36,7 +43,7 @@ export function SearchAssumptions({
   const { t } = useTranslation('page_optimize')
   const { key } = useCharacterContext()!
   const counts = countConditionals(key, conditionals)
-  const enemy = usePickedEnemy(key)
+  const enemy = usePickedEnemy(useTeamSlice(key, getTeamEnemy))
   const titleId = useId()
   // A W-Engine that isn't searched has its conditionals on the Setup tab only.
   const openWengine = () =>

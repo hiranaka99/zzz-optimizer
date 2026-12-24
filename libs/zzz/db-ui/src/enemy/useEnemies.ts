@@ -1,6 +1,4 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { getTeamEnemy } from '@genshin-optimizer/zzz/db'
-import { useTeamSlice } from '@genshin-optimizer/zzz/db-ui'
+import type { TeamEnemy } from '@genshin-optimizer/zzz/db'
 import { useCallback, useEffect, useState } from 'react'
 import { isEnemyChanged } from './enemyPreset'
 
@@ -10,7 +8,7 @@ let loaded: Enemies | undefined
 
 /** The table of enemies, which is only downloaded once it is needed. */
 export function useEnemies(needed: boolean): {
-  enemies?: Enemies
+  enemies: Enemies | undefined
   failed: boolean
   retry: () => void
 } {
@@ -40,12 +38,11 @@ export function useEnemies(needed: boolean): {
 }
 
 /**
- * The enemy that the player picked for this squad, and whether its values were
+ * The enemy that the player picked for a squad, and whether its values were
  * changed since. Nothing without one, until its name is loaded, or if the
  * table doesn't have it.
  */
-export function usePickedEnemy(characterKey: CharacterKey) {
-  const enemy = useTeamSlice(characterKey, getTeamEnemy)
+export function usePickedEnemy(enemy: TeamEnemy | undefined) {
   const preset = enemy?.enemyPreset
   const { enemies } = useEnemies(!!preset)
   const choice = preset && enemies?.getEnemy(preset, preset.level)

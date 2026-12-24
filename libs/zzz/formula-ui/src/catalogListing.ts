@@ -91,6 +91,10 @@ export function joinCatalogRows(
   return rows
 }
 
+/** Every formula that the build of `calc` lists for an Agent */
+export const liveCatalogRows = (charKey: CharacterKey, calc: Calculator) =>
+  joinCatalogRows(charKey, calc.listFormulas(own.listing.formulas))
+
 function readWithTag(read: Read<Tag>, tag: Tag): Read<Tag> {
   if (typeof read.withTag !== 'function') {
     throw new Error(

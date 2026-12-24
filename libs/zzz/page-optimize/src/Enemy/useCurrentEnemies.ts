@@ -1,3 +1,4 @@
+import { useEnemies } from '@genshin-optimizer/zzz/db-ui'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -9,7 +10,6 @@ import {
   type Period,
 } from './currentPeriods'
 import type { EnemyOption, EnemySection, UnknownEnemy } from './EnemyOption'
-import { useEnemies } from './useEnemies'
 
 type Enemies = NonNullable<ReturnType<typeof useEnemies>['enemies']>
 /** Without an entry while it loads, and `null` if it failed. */

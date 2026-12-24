@@ -4,6 +4,7 @@ export {
   createBuildSolver,
   type LimitCheck,
 } from './buildSolver'
+export { isBetter, isMaxLevel } from './discRolls'
 export {
   countWenginesBySpecialty,
   getEligibleEquipment,
@@ -11,3 +12,13 @@ export {
 } from './eligibility'
 export type { SolvedBuild } from './request'
 export { LIMIT_TOLERANCE } from './tolerance'
+export {
+  canBeat,
+  compareUpgrades,
+  findUpgrades,
+  getUpgradeDiscs,
+  relativeGain,
+  type Upgrade,
+  type UpgradeFilters,
+  type UpgradeSetup,
+} from './upgrades'

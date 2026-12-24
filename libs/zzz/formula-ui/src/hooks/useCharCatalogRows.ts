@@ -1,10 +1,9 @@
 import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import type { Calculator } from '@genshin-optimizer/zzz/formula'
-import { own } from '@genshin-optimizer/zzz/formula'
 import {
   type CatalogJoinedRow,
   groupJoinedRows,
-  joinCatalogRows,
+  liveCatalogRows,
 } from '../catalogListing'
 import {
   type AbilityFieldsBySkill,
@@ -41,7 +40,7 @@ export function useCharCatalogRows(
   }
   const cached = byCharacter.get(charKey)
   if (cached) return cached
-  const rows = joinCatalogRows(charKey, calc.listFormulas(own.listing.formulas))
+  const rows = liveCatalogRows(charKey, calc)
   const catalog = {
     rows,
     abilityFieldsBySkill: abilityFieldsBySkillFromRows(rows),
