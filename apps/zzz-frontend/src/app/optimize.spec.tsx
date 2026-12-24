@@ -1404,6 +1404,20 @@ it('names squad members’ gear as the reason only for gear that they alone hold
     expect.stringMatching(/^No eligible W-Engine /),
     expect.stringMatching(/^No eligible Drive Discs in slots 4, 6 /),
   ])
+  // Widening the disc rules can't free a disc that the squad holds back.
+  const allowAny = () =>
+    screen.queryByRole('button', { name: 'Allow any set and main stat' })
+  act(() => {
+    database.optConfigs.set(configId, { useEquipped: true })
+  })
+  expect(allowAny()).toBeTruthy()
+  act(() => {
+    database.optConfigs.set(configId, {
+      slot4: [...discSlotToMainStatKeys['4']],
+    })
+  })
+  expect(requirements()[1]).toMatch(/^The only Drive Discs for slot 6 /)
+  expect(allowAny()).toBeNull()
 }, 30000)
 
 it('starts with any disc set and restricts only the chosen rule', async () => {
