@@ -8,7 +8,9 @@ for the entry, tests and the benchmarks.
 
 The `target` of a search is a list of frames, each a formula with a
 multiplier. The score of a build is their weighted sum. A frame reads the
-conditionals of `preset0` unless it names another preset.
+conditionals of `preset0` unless it names another preset. `hits` can list
+frames of the target again, to get what each adds to the builds found. They
+are only evaluated for those builds, after the search.
 
 The ZZZ solver supplies the legal Drive Disc groups to the shared Game-opt solver.
 Grouped searches fold branches over the union of eligible items, share formula
