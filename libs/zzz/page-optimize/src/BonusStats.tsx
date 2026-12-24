@@ -29,11 +29,9 @@ import {
 import type { Attribute, Tag } from '@genshin-optimizer/zzz/formula'
 import { qtMap, TagDisplay } from '@genshin-optimizer/zzz/formula-ui'
 import { AttributeName, StatDisplay } from '@genshin-optimizer/zzz/ui/character'
-import {
-  CheckBox,
-  CheckBoxOutlineBlank,
-  DeleteForever,
-} from '@mui/icons-material'
+import CheckBoxIcon from '@mui/icons-material/CheckBox'
+import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank'
+import DeleteForeverIcon from '@mui/icons-material/DeleteForever'
 import {
   CardContent,
   IconButton,
@@ -181,7 +179,7 @@ function BonusStatDisplay({
           aria-pressed={!disabled}
           onClick={toggleDisabled}
         >
-          {disabled ? <CheckBoxOutlineBlank /> : <CheckBox />}
+          {disabled ? <CheckBoxOutlineBlankIcon /> : <CheckBoxIcon />}
         </IconButton>
         <Typography id={titleId}>
           <TagDisplay tag={tag} />
@@ -238,7 +236,7 @@ function BonusStatDisplay({
                     onClick={onDelete}
                     edge="end"
                   >
-                    <DeleteForever fontSize="small" />
+                    <DeleteForeverIcon fontSize="small" />
                   </IconButton>
                 </InputAdornment>
               ),
