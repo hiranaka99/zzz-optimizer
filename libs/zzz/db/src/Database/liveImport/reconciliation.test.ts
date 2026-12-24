@@ -567,6 +567,51 @@ it('follows approved IDs across reload, upgrades one copy, and leaves the other 
   }
 })
 
+it('lets saved builds follow their pieces through a sync, and be edited while it locks the gear', () => {
+  const { db, first, second, choices } = setup()
+  const lists = db.generatedBuildList
+  const gear = ({ discId, wengineId }: typeof first) => ({
+    wengineId,
+    discIds: objKeyMap(allDiscSlotKeys, (slot) =>
+      slot === '6' ? discId : undefined
+    ),
+  })
+  const pieces = (current: ZzzDatabase) =>
+    current.generatedBuildList
+      .savedBuilds('Anby')
+      .map(({ name, gear }) => [name, gear.discIds[6], gear.wengineId])
+      .sort()
+  lists.saveBuild({ agent: 'Anby', name: 'Kept', gear: gear(second) })
+  lists.saveBuild({ agent: 'Anby', name: 'Scrapped', gear: gear(first) })
+  approve(db, choices)
+  expect(pieces(db)).toEqual([
+    ['Kept', second.discId, second.wengineId],
+    ['Scrapped', first.discId, first.wengineId],
+  ])
+  expect(db.liveImport.apply(next)).toBe('applied')
+  const synced = [
+    ['Kept', second.discId, second.wengineId],
+    ['Scrapped', undefined, undefined],
+  ]
+  for (const current of [db, new ZzzDatabase(1, db.storage)])
+    expect(pieces(current)).toEqual(synced)
+
+  db.liveImportEnabled = () => true
+  expect(db.canEditInventory()).toBe(false)
+  const [scrapped] = lists
+    .savedBuilds('Anby')
+    .filter(({ name }) => name === 'Scrapped')
+  lists.remove(scrapped.id)
+  lists.saveBuild({ agent: 'Anby', name: 'Also', gear: gear(second) })
+  const kept = lists.savedBuilds('Anby').find(({ name }) => name === 'Kept')!
+  lists.renameBuild(kept.id, 'Renamed')
+  for (const current of [db, new ZzzDatabase(1, db.storage)])
+    expect(pieces(current)).toEqual([
+      ['Also', second.discId, second.wengineId],
+      ['Renamed', second.discId, second.wengineId],
+    ])
+})
+
 it('requires the same validated snapshot even when a new capture has identical contents', () => {
   const { db, choices } = setup()
   const input = validatedSnapshot.parse(snapshot)

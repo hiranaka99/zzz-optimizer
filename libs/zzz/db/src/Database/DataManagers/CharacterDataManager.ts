@@ -207,6 +207,9 @@ export class CharacterDataManager extends DataManager<
           ...wengine,
           location: '',
         })
+      const { generatedBuildList } = this.database
+      for (const { id } of generatedBuildList.savedBuilds(key))
+        generatedBuildList.remove(id)
 
       return super.remove(key)
     })

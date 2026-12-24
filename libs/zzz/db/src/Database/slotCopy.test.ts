@@ -108,6 +108,22 @@ function fill(db: ZzzDatabase) {
     wEngineTypes: ['stun'],
     generatedBuildListId,
   })
+  const [{ value: _, ...gear }] = builds
+  db.generatedBuildList.saveBuild({
+    agent: 'Anby',
+    name: 'For bosses',
+    gear,
+    search: { target, targetLabel: 'ATK', buildDate: 1234 },
+  })
+  // A Before copy, with an empty W-Engine slot.
+  db.generatedBuildList.new({
+    agent: 'Billy',
+    name: '',
+    savedDate: 5678,
+    automatic: true,
+    buildDate: 0,
+    builds: [{ value: 0, discIds: gear.discIds }],
+  })
   // Without a squad that uses it.
   db.optConfigs.new({ levelLow: 6 })
   db.teams.set('Billy', { teammates: [{ characterKey: 'Billy' }] })

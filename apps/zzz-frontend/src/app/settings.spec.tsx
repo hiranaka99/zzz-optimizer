@@ -619,13 +619,13 @@ it('explains each combination of the options, and does that', {
   const dups = screen.getByText('Detect Updates/Dupes')
   const option = screen.getByText('Delete items not in import')
   const replaces =
-    'Squads, search settings, saved results and notes in the import replace those of the same Agents. Other Agents keep theirs.'
+    'Squads, search settings, search results and notes in the import replace those of the same Agents. Other Agents keep theirs. Your saved builds stay, and those in the import are added.'
   const matching =
     'Match imported discs and W-Engines to your inventory and merge upgrades and duplicates.'
   const adding =
     'Add imported discs and W-Engines to your inventory without checking for upgrades or duplicates. None of yours will be deleted.'
   const partial =
-    'Assume the import is a partial inventory. Nothing will be deleted. Agents keep their squads, search settings, saved results and notes. The import only adds squads and notes to Agents without them.'
+    'Assume the import is a partial inventory. Nothing will be deleted. Agents keep their squads, search settings, search results and notes. The import only adds squads and notes to Agents without them, and its saved builds.'
   const removed = () => screen.queryAllByText(/^Removed:/).length
   const replaced = () => previewSection('Squads:').includes('Replaced: 1 / 1')
 
@@ -680,7 +680,7 @@ it.each([true, false])(
             'Replaced: 1 / 2',
             'Not in Import (kept): 1',
             'Merged Total: 2 -> 3',
-            'The import replaces the squad, search settings and saved results of: Ju Fufu',
+            'The import replaces the squad, search settings and search results of: Ju Fufu',
             'The import replaces the note of: Ju Fufu',
           ]
         : [
