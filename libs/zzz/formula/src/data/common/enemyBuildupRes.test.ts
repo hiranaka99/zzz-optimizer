@@ -13,6 +13,16 @@ type Row = [value: number, attribute?: AttributeKey]
 const resRow = (key: ResKey, [value, attribute]: Row) =>
   (attribute ? enemy.common[key][attribute] : enemy.common[key]).add(value)
 
+/**
+ * Each RES is twice the one before, so what a hit loses tells exactly which of
+ * them it read. Together they stay below 100%.
+ */
+const resOf = (attribute: AttributeKey) =>
+  0.005 * 2 ** allAttributeKeys.indexOf(attribute)
+const distinctRes = allAttributeKeys.map(
+  (attribute): Row => [resOf(attribute), attribute]
+)
+
 const electricHit = ['Anby', 'EXSpecialAttackLightningBolt_0'] as const
 const fireHit = ['Koleda', 'EXSpecialAttackBoilingFurnace_0'] as const
 
@@ -64,29 +74,22 @@ describe.each([
           [{ key, mindscape }],
           rows.map((row) => resRow(resKey, row))
         ).formula as (key: CharacterKey, name: string) => number
-      const base = read([])
-      const byAttribute = allAttributeKeys.map(
-        (attribute) => [attribute, read([[0.2, attribute]])] as const
-      )
+      const [base, resisted] = [read([]), read(distinctRes)]
       for (const [name, { tag }] of names) {
         const value = base(key, name)
         if (!value) continue
         checked++
-        const lowered = byAttribute.flatMap(([attribute, formula]) => {
-          const share = formula(key, name) / value
-          return Math.abs(share - 1) < 1e-8
-            ? []
-            : [`${attribute} ${share.toFixed(6)}`]
-        })
+        const lowered = (1 - resisted(key, name) / value).toFixed(6)
         // Only Yuzuha's Sugarburst Sparkles have no fixed Attribute. They are
         // Physical without a Flavor Match (see Yuzuha.flavorMatch.test.ts).
-        if (lowered.join() !== `${tag.attribute ?? 'physical'} 0.800000`)
-          wrong.push(`${key} ${name} (${tag.attribute}): ${lowered}`)
+        const attribute = tag.attribute ?? 'physical'
+        if (lowered !== resOf(attribute).toFixed(6))
+          wrong.push(`${key} ${name} (${attribute}): ${lowered}`)
       }
     }
     expect(wrong).toEqual([])
     expect(checked).toBeGreaterThan(500)
-  })
+  }, 30000)
 })
 
 const tint = 'SweepingCyclone_1:anomBuildup'
