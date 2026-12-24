@@ -26,6 +26,7 @@ import {
 import { useTranslation } from 'react-i18next'
 import { type EnemyOption, EnemyOptionRow, enemyOptionSx } from './EnemyOption'
 import { useEnemies } from './useEnemies'
+import { useSectionsWithRecent } from './useSectionsWithRecent'
 
 /** A group of choices with a heading. Search looks through all of them. */
 export type EnemySection = {
@@ -160,9 +161,10 @@ function EnemyList({
   const normalizedQuery = query.trim().toLocaleLowerCase()
   // Typing stays responsive while the hundreds of rows follow.
   const search = useDeferredValue(normalizedQuery)
+  const all = useSectionsWithRecent(sections, !!search)
   const listed = useMemo(
     () =>
-      sections.map(({ options, ...section }) => ({
+      all.map(({ options, ...section }) => ({
         ...section,
         options: options.map(
           (option, i): ListedOption => ({
@@ -173,7 +175,7 @@ function EnemyList({
           })
         ),
       })),
-    [id, sections]
+    [id, all]
   )
   const matches = useMemo(() => {
     const terms = search.split(/\s+/)

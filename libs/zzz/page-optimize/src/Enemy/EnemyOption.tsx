@@ -19,6 +19,11 @@ export type EnemyOption = {
   level?: number
 }
 
+/** The same for options of an enemy with the same values, DEF included. */
+export const enemyOptionKey = ({
+  enemy: { key, values },
+}: Pick<EnemyOption, 'enemy'>) => `${key}:${values.def}`
+
 /**
  * Styles for a list of `EnemyOptionRow`. There are hundreds of rows, so they
  * are plain elements without styles of their own.
@@ -131,6 +136,7 @@ export const EnemyOptionRow = memo(function EnemyOptionRow({
   active: boolean
   onPick: (option: EnemyOption) => void
 }) {
+  const { t } = useTranslation('page_optimize')
   const { name, values } = option.enemy
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: The combobox owns focus and handles keyboard selection via aria-activedescendant.
@@ -144,7 +150,11 @@ export const EnemyOptionRow = memo(function EnemyOptionRow({
       onMouseDown={(event) => event.preventDefault()}
       onClick={() => onPick(option)}
     >
-      <div data-name>{name}</div>
+      <div data-name>
+        {name}
+        {option.level !== undefined &&
+          ` · ${t('enemyPicker.level', { level: option.level })}`}
+      </div>
       <EnemyValuesText values={values} />
     </div>
   )

@@ -17,6 +17,7 @@ import { useTranslation } from 'react-i18next'
 import { enemyPickerId } from '../optimizeSections'
 import type { EnemyOption } from './EnemyOption'
 import { pickEnemy } from './enemyPreset'
+import { addRecentEnemy } from './recentEnemies'
 
 type Pick = {
   database: ZzzDatabase
@@ -71,6 +72,9 @@ export function EnemyPickSession({
       // An outdated tab doesn't save, and the app already shows why.
       if (!teams.setEnemy(characterKey, pickEnemy(before, enemy, level))) return
       const after = getTeamEnemy(teams.get(characterKey)!)
+      // Undo keeps it there. It brings back this squad's values, and the player
+      // may still want the enemy for another Agent.
+      if (after.enemyPreset) addRecentEnemy(after.enemyPreset)
       setRestored(false)
       if (!same(before, after))
         setLast({ database, characterKey, name, before, after })
