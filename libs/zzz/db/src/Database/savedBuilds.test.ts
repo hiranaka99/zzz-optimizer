@@ -182,6 +182,12 @@ describe('saved builds in an upload', () => {
   const sets = ['SwingJazz', 'FangedMetal', 'PufferElectro'] as const
   const engines = ['SteamOven', 'TheVault', 'DemaraBatteryMarkII'] as const
 
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+  // Each build is saved at another time, as a player would.
+  let now = 0
+
   type Entry = { saved?: string; results?: CharacterKey; gear: number }
   /** Adds the gear and the entries in this order, which decides their IDs. */
   function slot(gear: number[], entries: Entry[]) {
@@ -197,8 +203,10 @@ describe('saved builds in an upload', () => {
     )
     for (const { saved, results, gear: n } of entries) {
       const gear = pieces.get(n)!
-      if (saved)
+      if (saved) {
+        vi.setSystemTime((now += 1000))
         db.generatedBuildList.saveBuild({ agent: 'Anby', name: saved, gear })
+      }
       if (!results) continue
       const optConfigId = db.optConfigs.new({
         generatedBuildListId: db.generatedBuildList.new({
@@ -331,17 +339,22 @@ describe('saved builds in an upload', () => {
   )
 
   describe('that are automatic copies', () => {
-    /** The dates of its copies, and those of its named builds. */
+    /** The dates of its copies, each with other gear, and of its named builds. */
     function slotWith(copies: number[], named: number[] = []) {
-      const source = slot([0], [])
       const [row] = file(
         slot([0], [{ saved: 'Named', gear: 0 }])
       ).generatedBuildList
+      const discs = copies.map((date) => ({
+        ...disc,
+        level: date % 16,
+        id: `zzz_disc_${date}`,
+      }))
       const rows = [
         ...copies.map((savedDate) => ({
           savedDate,
           name: '',
           automatic: true,
+          builds: [{ discIds: { 1: `zzz_disc_${savedDate}` } }],
         })),
         ...named.map((savedDate) => ({ savedDate })),
       ].map((entry, i) => ({
@@ -349,8 +362,13 @@ describe('saved builds in an upload', () => {
         id: `zzz_generatedBuildList_${i}`,
         ...entry,
       }))
+      const source = file(slot([0], []))
       const db = newDatabase()
-      importFile(db, file(source, { generatedBuildList: rows }))
+      importFile(db, {
+        ...source,
+        discs: [...source.discs, ...discs],
+        generatedBuildList: rows,
+      })
       return db
     }
     const dates = (db: ZzzDatabase, automatic: true | undefined) =>
@@ -390,6 +408,72 @@ describe('saved builds in an upload', () => {
         }
       }
     )
+  })
+
+  describe('that the slot already had', () => {
+    const lists = (db: ZzzDatabase) => db.generatedBuildList
+    const only = (db: ZzzDatabase) => lists(db).savedBuilds('Anby')[0]
+    /** The file of a slot with one build, a named one or a Before copy. */
+    function uploaded(automatic: boolean) {
+      const upload = file(slot([0], [{ saved: 'File', gear: 0 }]))
+      if (automatic)
+        Object.assign(upload.generatedBuildList[0], {
+          automatic: true,
+          name: '',
+        })
+      return upload
+    }
+    const both = [{ ignoreDups: false }, { ignoreDups: true }]
+
+    it.each(both)(
+      'keep the name that the player gave them since (%o)',
+      (options) => {
+        for (const automatic of [false, true]) {
+          const upload = uploaded(automatic)
+          const db = newDatabase()
+          importFile(db, upload)
+          lists(db).renameBuild(only(db).id, 'Mine')
+          importFile(db, upload, options)
+          expect(shown(db)).toEqual([build('Mine', 0)])
+        }
+      }
+    )
+
+    it('come back if their pieces changed since', () => {
+      const db = newDatabase()
+      const upload = uploaded(false)
+      importFile(db, upload)
+      db.discs.set(only(db).gear.discIds[1]!, { level: 3 })
+      importFile(db, upload, { keep: true })
+      expect(byName(db)).toEqual([build('File', 0), build('File', 0)])
+    })
+
+    it('bring a name back even if the slot has a Before copy of the gear', () => {
+      const db = newDatabase()
+      const upload = uploaded(false)
+      const [row] = upload.generatedBuildList
+      importFile(db, {
+        ...upload,
+        generatedBuildList: [{ ...row, automatic: true, name: '' }],
+      })
+      for (let i = 0; i < 2; i++) {
+        importFile(db, upload)
+        expect(byName(db)).toEqual([build('', 0), build('File', 0)])
+      }
+    })
+
+    it('add no Before copy of gear that the slot saved at another time', () => {
+      const db = newDatabase()
+      const upload = uploaded(true)
+      importFile(db, upload)
+      upload.generatedBuildList[0].savedDate += 1000
+      importFile(db, upload)
+      expect(shown(db)).toEqual([build('', 0)])
+      // Only a build of the same Agent has it.
+      upload.generatedBuildList[0].agent = 'Billy'
+      importFile(db, upload)
+      expect(shown(db, 'Billy')).toEqual([build('', 0)])
+    })
   })
 
   it('stay in the slot with a full inventory that lacks one of their pieces', () => {

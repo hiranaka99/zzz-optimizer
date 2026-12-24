@@ -174,20 +174,32 @@ export function importSquads(
 }
 
 /**
- * The saved builds that the slot doesn't have yet. Those of the slot stay, so a
- * build counts once for each equal one that is already there.
+ * The saved builds that the slot doesn't have yet. Those of the slot keep their
+ * names, which the player may have changed since. A named build counts once for
+ * each equal one that is already there.
  */
 function newSavedBuilds(db: ZzzDatabase, lists: Records<GeneratedBuildList>) {
-  const key = ({ agent, name, savedDate, builds }: GeneratedBuildList) =>
-    JSON.stringify([agent, name, savedDate, buildStats(db, builds[0])])
-  const stored = new Map<string, number>()
-  for (const list of db.generatedBuildList.values)
-    if (list.agent) stored.set(key(list), (stored.get(key(list)) ?? 0) + 1)
+  const gearKey = ({ agent, builds }: GeneratedBuildList) =>
+    JSON.stringify([agent, buildStats(db, builds[0])])
+  const namedKey = (list: GeneratedBuildList) =>
+    `${list.savedDate} ${gearKey(list)}`
+  const gear = new Set<string>()
+  const named = new Map<string, number>()
+  for (const list of db.generatedBuildList.values) {
+    if (!list.agent) continue
+    gear.add(gearKey(list))
+    if (list.automatic) continue
+    const key = namedKey(list)
+    named.set(key, (named.get(key) ?? 0) + 1)
+  }
   return [...lists].flatMap(([id, list]) => {
     if (!list.agent) return []
-    const equal = stored.get(key(list))
+    // As with an equip, saved gear needs no Before copy.
+    if (list.automatic) return gear.has(gearKey(list)) ? [] : id
+    const key = namedKey(list)
+    const equal = named.get(key)
     if (!equal) return id
-    stored.set(key(list), equal - 1)
+    named.set(key, equal - 1)
     return []
   })
 }
