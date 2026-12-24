@@ -11,5 +11,5 @@
   "js/ts.preferences.importModuleSpecifier": "project-relative",
   "editor.defaultFormatter": "biomejs.biome",
   "files.eol": "\n",
-  "js/ts.tsdk.path": "node_modules/typescript/lib"
+  "js/ts.tsdk.path": "node_modules/@typescript/old/lib"
 }
