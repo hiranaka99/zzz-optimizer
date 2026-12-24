@@ -51,6 +51,16 @@ const targets: Record<string, BuildSolverArgs['target']> = {
     { tag: hit('EXSpecialAttackSharknami_0'), multiplier: 4 },
     { tag: hit('UltimateEndlessWinter_0'), multiplier: 1 },
   ],
+  // In and out of the Stun window, as for hits with different Stunned states
+  '3 hits, mixed': [
+    { tag: hit('BasicAttackFlashFreezeTrimming_2'), multiplier: 12 },
+    {
+      tag: hit('EXSpecialAttackSharknami_0'),
+      multiplier: 4,
+      preset: 'preset1',
+    },
+    { tag: hit('UltimateEndlessWinter_0'), multiplier: 1 },
+  ],
   '5 hits': [
     { tag: hit('BasicAttackFlashFreezeTrimming_2'), multiplier: 12 },
     { tag: hit('EXSpecialAttackSharknami_0'), multiplier: 4 },
