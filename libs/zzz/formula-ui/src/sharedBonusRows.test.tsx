@@ -101,7 +101,7 @@ const wengineCases: SheetCase<WengineKey>[] = [
     [
       'Anomaly Proficiency 90',
       'Attribute Anomaly and Disorder DMG Bonus 10%',
-      'Squad DMG Bonus 20%',
+      'DMG Bonus 20%',
     ],
   ],
   [
