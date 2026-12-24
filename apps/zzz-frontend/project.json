@@ -16,7 +16,20 @@
         { "externalDependencies": ["typescript"] }
       ],
       "options": {
-        "command": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.spec.json --noEmit"
+        "command": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.spec.json --noEmit && tsc -p tsconfig.e2e.json --noEmit"
+      }
+    },
+    "e2e": {
+      "dependsOn": ["build"],
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/zzz-frontend",
+        "commands": [
+          "playwright install --only-shell chromium",
+          "playwright test -c e2e/playwright.config.mts"
+        ],
+        "parallel": false,
+        "env": { "PLAYWRIGHT_SKIP_BROWSER_GC": "1" }
       }
     }
   },

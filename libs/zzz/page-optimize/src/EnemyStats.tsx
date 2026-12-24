@@ -34,6 +34,7 @@ import {
   Typography,
 } from '@mui/material'
 import { useCallback } from 'react'
+import { EnemyPresetField } from './Enemy/EnemyPresetField'
 
 export function EnemyStatsSection() {
   const { database } = useDatabaseContext()
@@ -69,6 +70,7 @@ export function EnemyStatsSection() {
 
   return (
     <Stack spacing={1}>
+      <EnemyPresetField />
       <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
         <NumberInputLazy
           label="Enemy DEF"
@@ -77,10 +79,10 @@ export function EnemyStatsSection() {
           onChange={(v) => database.teams.set(characterKey, { enemyDef: v })}
         />
         <NumberInputLazy
-          label="Enemy Stun Multiplier"
+          label="Enemy Stun DMG Multiplier"
           value={enemyStunMultiplier}
           slotProps={{
-            htmlInput: { min: 0, sx: { width: '8em' } },
+            htmlInput: { min: 0, sx: { width: '10em' } },
             input: {
               endAdornment: <InputAdornment position="end">%</InputAdornment>,
             },
@@ -167,7 +169,10 @@ function EnemyStatDisplay({
         <Typography>
           <TagDisplay tag={tag} />
         </Typography>
-        {isIn(['res_', 'resRed_'] as const, tag.q) && (
+        {isIn(
+          ['res_', 'resRed_', 'dazeRes_', 'anomBuildupRes_'] as const,
+          tag.q
+        ) && (
           <AttributeDropdown
             tag={tag}
             setAttribute={(ele) => {

@@ -24,7 +24,7 @@ For `v1.0.0`, there is no earlier release of this fork. Describe what the fork o
 
 ## Build and checks
 
-CI (`.github/workflows/ci.yml`) runs lint, test, format, typecheck, gen-file and the production build on every push to `master`. Wait for it to pass on the release commit before tagging. The local production build is `nx run zzz-frontend:build:production`. There is no Docker image and no release download.
+CI (`.github/workflows/ci.yml`) runs lint, test, format, typecheck, gen-file and the production build on every push to `master`, and [opens the built site in a browser](apps/zzz-frontend/README.md#testing-the-built-site). Wait for it to pass on the release commit before tagging. The local production build is `nx run zzz-frontend:build:production`. There is no Docker image and no release download.
 
 ## Deployment
 
@@ -32,14 +32,15 @@ Publishing the release starts **Deploy site** (`.github/workflows/deploy-site.ym
 
 1. checks out the tag and fails if the tag is not `v` plus `apps/zzz-frontend/package.json` `version`
 2. builds the site
-3. deploys it to GitHub Pages
+3. opens the built site in a browser. If a page, file or search fails, the run stops here and the live site stays as it is. The run keeps screenshots as the artifact `built-site-screenshots`.
+4. deploys it to GitHub Pages
 
 A release is not finished until:
 
 - the Deploy site run for its tag succeeds: `gh run list -R hiranaka99/zzz-optimizer --workflow deploy-site.yml`
 - the live site serves the new version. Check that https://hiranaka99.github.io/zzz-optimizer/ loads and its footer shows the new version. Pages can take a few minutes to update after the run.
 
-If the deploy fails for a transient reason, rerun it. To deploy an existing release again, run Deploy site by hand with its tag: `gh workflow run deploy-site.yml -R hiranaka99/zzz-optimizer -f tag=v1.0.0`.
+If the deploy fails for a transient reason, rerun it. To deploy an existing release again, run Deploy site by hand with its tag: `gh workflow run deploy-site.yml -R hiranaka99/zzz-optimizer -f tag=v1.0.0`. Releases up to `v1.3.0` don't contain the browser test, so their run skips it and says so in a notice.
 
 ## One-time repository setup
 

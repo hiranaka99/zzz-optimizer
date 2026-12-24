@@ -122,6 +122,56 @@ describe.each([
   })
 })
 
+describe('tooltip of Daze and Anomaly Buildup', () => {
+  const rows = (
+    key: CharacterKey,
+    hit: string,
+    name: string,
+    team: TagMapNodeEntries = [],
+    mindscape = 0
+  ) => rowNamed(tooltip(key, hit, { team, mindscape }).rows, name)
+
+  it('shows the enemy’s RES for the hit’s Attribute', () => {
+    const daze = (team?: TagMapNodeEntries) =>
+      rows(
+        'Anby',
+        'EXSpecialAttackLightningBolt_0:dazeBuildup',
+        'Enemy Daze Resistance Multiplier',
+        team
+      )
+    expect(daze()).toBe(
+      'Enemy Daze Resistance Multiplier 1.000 := max(1 − Enemy Daze RES 0%, 0)'
+    )
+    expect(daze([enemy.common.dazeRes_.electric.add(0.2)])).toBe(
+      'Enemy Daze Resistance Multiplier 0.800 := max(1 − Enemy Daze RES 20%, 0)'
+    )
+    expect(daze([enemy.common.dazeRes_.add(1.5)])).toBe(
+      'Enemy Daze Resistance Multiplier 0.000 := max(1 − Enemy Daze RES 150%, 0)'
+    )
+  })
+
+  it('shows the RES that a hit ignores', () => {
+    const buildup = (mindscape: number, team?: TagMapNodeEntries) =>
+      rows(
+        'Aria',
+        'BasicAttackSweetMelody_0:anomBuildup',
+        'Enemy Anomaly Buildup RES Multiplier',
+        team,
+        mindscape
+      )
+    const res = [enemy.common.anomBuildupRes_.ether.add(1.05)]
+    expect(buildup(0)).toBe(
+      'Enemy Anomaly Buildup RES Multiplier 1.000 := max(1 − Enemy Anomaly Buildup RES 0% + Anomaly Buildup RES Ignore 0%, 0)'
+    )
+    expect(buildup(0, res)).toBe(
+      'Enemy Anomaly Buildup RES Multiplier 0.000 := max(1 − Enemy Anomaly Buildup RES 105%, 0)'
+    )
+    expect(buildup(1, res)).toBe(
+      'Enemy Anomaly Buildup RES Multiplier 0.050 := max(1 − Enemy Anomaly Buildup RES 105% + Anomaly Buildup RES Ignore 10%, 0)'
+    )
+  })
+})
+
 describe('damage tooltip of a Basic Attack hit', () => {
   it('shows every factor, including those equal to 1, each with its row', () => {
     const { headline, rows } = tooltip('Anby', basicHit, { member: anbyBuild })

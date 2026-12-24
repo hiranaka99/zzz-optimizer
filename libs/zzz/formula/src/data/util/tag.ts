@@ -220,8 +220,9 @@ export const ownTag = {
     shield: prep,
     anomMas_mult_: prep,
     anomBuildup_mult_: prep,
-    // Include hit-specific RES ignore without changing the shared enemy RES.
-    enemyAnomBuildupRes_mult_: agg,
+    // Hit-specific RES ignore, which doesn't change the shared enemy RES.
+    anomBuildupResIgn_: agg,
+    enemyAnomBuildupRes_mult_: prep,
     anomBuildup: prep,
     daze_mult_: prep,
     enemyDazeRes_mult_: prep,
@@ -242,7 +243,6 @@ export const enemyTag = {
   // behavior of ModifyAttackData, where buffs are applied to the actual hit
   // rather than the character itself (prevents recursive buffs)
   common: {
-    lvl: fixed,
     def: agg,
     defRed_: agg,
     res_: agg,

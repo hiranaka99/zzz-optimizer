@@ -788,6 +788,8 @@ describe('App', () => {
         ...entries,
         dbMeta: '{"name":"Another optimizer"}',
         zzzz: 'Another site',
+        // Belongs to the device, not to the player's data.
+        zzzRecentEnemies: '[{"monsterId":30042,"variantId":31351}]',
       }))
         localStorage.setItem(key, value)
       await openApp('discs', (name) => () => `The ${name} page`)

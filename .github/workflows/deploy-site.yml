@@ -54,6 +54,15 @@ jobs:
         env:
           NX_DAEMON: false
           NX_URL_GITHUB_GO_CURRENT_VERSION: 'https://github.com/${{ github.repository }}/releases/tag/${{ env.TAG }}'
+      # If this fails, nothing is uploaded and the live site stays as it is.
+      - name: Test the built site
+        if: hashFiles('.github/actions/test-built-site/action.yml') != ''
+        uses: ./.github/actions/test-built-site
+      # Up to v1.3.0. Those releases can still be deployed again.
+      - name: Report that the release has no test
+        if: hashFiles('.github/actions/test-built-site/action.yml') == ''
+        run: |
+          echo "::notice title=Built site not tested::$TAG is older than the browser test of the built site, so it is deployed without it."
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist/apps/zzz-frontend

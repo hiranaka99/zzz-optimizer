@@ -1967,6 +1967,72 @@ test('ordinary Luminize ranks initial ATK through Jane and matches both sheet sc
   }
 })
 
+// Freedom Blues takes 20% off the RES, so its hits still build up 10%.
+test('Anomaly Buildup against 110% RES scores 0 unless a set lowers it, as on the sheet', async () => {
+  const key = 'Anby'
+  await loadFormulaSheets([key], [engine.key])
+  const discsBySlot = objKeyMap(allDiscSlotKeys, (slot) =>
+    slot === '5' || slot === '6'
+      ? [disc(slot, 'SwingJazz')]
+      : (['AstralVoice', 'FreedomBlues'] as const).map((set) => ({
+          ...disc(slot, set),
+          id: `${slot}-${set}`,
+        }))
+  )
+  const view = (set: 'AstralVoice' | 'FreedomBlues') =>
+    zzzCalculatorWithEntries([
+      ...teamData([key]),
+      ...withMember(
+        key,
+        ...charTagMapNodeEntries(initialCharacterData(key)),
+        ...wengineTagMapNodeEntries(engine),
+        ...discsToTagMapNodeEntries(
+          allDiscSlotKeys.map(
+            (slot) =>
+              discsBySlot[slot].find(({ setKey }) => setKey === set) ??
+              discsBySlot[slot][0]
+          )
+        )
+      ),
+      ...withPreset(
+        'preset0',
+        conditionalEntries('FreedomBlues', key, null)('exSpecialHit', 1),
+        own.common.critMode.add('avg'),
+        enemy.common.anomBuildupRes_.electric.add(1.1)
+      ),
+      enemy.common.def.add(953),
+      enemy.common.unstun_.add(1),
+    ])
+  const { tag } = Anby.formulas.anomalyBuildupInst
+  const cfg = createOptimizeConfig({
+    characterKey: key,
+    calc: view('AstralVoice'),
+    frames: [{ tag, multiplier: 1 }],
+    allowRainbow: true,
+    setFilter2: [],
+    setFilter4: [],
+    statFilters: [],
+    wengines: [engine],
+    discsBySlot,
+    numWorkers: 1,
+    numOfBuilds: 16,
+    setProgress: () => {},
+  })
+  const [best, ...others] = await new Solver(cfg!).results
+  expect(best.ids.slice(1, 5)).toEqual(
+    ['1', '2', '3', '4'].map((slot) => `${slot}-FreedomBlues`)
+  )
+  expect(others.length).toBeGreaterThan(0)
+  for (const { value } of others) expect(value).toBe(0)
+  const sheet = (set: 'AstralVoice' | 'FreedomBlues') =>
+    view(set)
+      .withTag({ src: key, dst: key, preset: 'preset0' })
+      .compute(read(tag, undefined)).val
+  expect(sheet('AstralVoice')).toBe(0)
+  expect(sheet('FreedomBlues')).toBeGreaterThan(0)
+  expect(best.value).toBeCloseTo(sheet('FreedomBlues'))
+})
+
 // Norma's Core Passive turns in-combat Sheer Force into flat ATK
 // (Norma.ts core_atk). Lucia's Darkbreaker supplies the Sheer Force.
 test('Norma’s missiles rank ATK with squad Sheer Force ATK and match both sheet scores', async () => {
