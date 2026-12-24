@@ -1,0 +1,272 @@
+import { createTestDBStorage } from '@genshin-optimizer/common/database'
+import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
+import { theme } from '@genshin-optimizer/zzz/theme'
+import {
+  DiscEditor,
+  DiscEditorSnackbarProvider,
+} from '@genshin-optimizer/zzz/ui/disc-editor'
+import type { IDisc } from '@genshin-optimizer/zzz/zood'
+// The editor imports its body on demand. Load it before the tests start.
+import '@genshin-optimizer/zzz/ui/disc-editor-body'
+import { ThemeProvider } from '@mui/material'
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react'
+import { createInstance } from 'i18next'
+import { I18nextProvider } from 'react-i18next'
+import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
+import discNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/discNames_gen.json'
+import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
+import statKey_gen from '../../../../libs/zzz/localization/assets/locales/en/statKey_gen.json'
+import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
+
+vi.setConfig({ testTimeout: 30_000 })
+const i18n = createInstance()
+const wait = { timeout: 10_000 }
+
+// The text on the next scanned card. Its set effect repeats the set's name.
+let setName = ''
+const cardText = () => [
+  `${setName} [4]`,
+  'Lv. 12/15',
+  'Main Stat',
+  'CRIT Rate 19.2%',
+  'Sub-Stats',
+  'ATK +2 9%',
+  'PEN 9',
+  'HP +1 224',
+  'DEF +1 30',
+]
+const scannedStats = {
+  slotKey: '4',
+  level: 12,
+  rarity: 'S',
+  mainStatKey: 'crit_',
+  substats: [
+    { key: 'atk_', upgrades: 3 },
+    { key: 'pen', upgrades: 1 },
+    { key: 'hp', upgrades: 2 },
+    { key: 'def', upgrades: 2 },
+  ],
+}
+
+const bbox = { x0: 0, y0: 0, x1: 10, y1: 10 }
+const blocks = (texts: string[]) => [
+  {
+    paragraphs: [{ lines: texts.map((text) => ({ text, bbox, words: [] })) }],
+  },
+]
+
+// Stands in for both workers of a scan: the image preprocessing worker and
+// the Tesseract worker, which get images and requests of their own.
+class ScanWorker {
+  onmessage?: (event: { data: unknown }) => void
+  terminate() {}
+  postMessage(message: {
+    id?: number
+    jobId?: number
+    action?: string
+    payload?: { image?: Uint8Array }
+  }) {
+    const reply = (data: unknown) =>
+      queueMicrotask(() => this.onmessage?.({ data }))
+    if (message.action) {
+      const image = message.payload?.image
+      const texts = image?.length === 2 ? ['Set Effect', setName] : cardText()
+      reply({
+        jobId: message.jobId,
+        status: 'resolve',
+        data: { blocks: blocks(image ? texts : []) },
+      })
+      return
+    }
+    const { id } = message
+    reply({ id, ocr: new ArrayBuffer(1) })
+    reply({
+      id,
+      result: {
+        image: new Blob(),
+        imageWidth: 480,
+        imageHeight: 860,
+        effect: new ArrayBuffer(2),
+        effectTop: 570,
+      },
+    })
+  }
+}
+
+beforeAll(async () => {
+  await i18n.init({
+    lng: 'en',
+    resources: {
+      en: { disc, discNames_gen, charNames_gen, statKey_gen, ui },
+    },
+  })
+})
+beforeEach(() => {
+  vi.stubGlobal('Worker', ScanWorker)
+  vi.stubGlobal('OffscreenCanvas', class {})
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    }
+  )
+  vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:scan')
+  vi.spyOn(URL, 'revokeObjectURL').mockReturnValue()
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockReturnValue()
+})
+afterEach(() => {
+  // Closes the capture and its workers while the stand-ins are still there.
+  cleanup()
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
+
+async function openEditor(saved?: IDisc) {
+  const database = new ZzzDatabase(1, createTestDBStorage())
+  if (saved) database.discs.set('saved', saved)
+  const edited = database.discs.get('saved') ?? {}
+  render(
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider theme={theme}>
+        <DatabaseContext.Provider
+          value={{ database, databases: [database], setDatabase: () => {} }}
+        >
+          <DiscEditorSnackbarProvider>
+            <DiscEditor
+              allowEmpty
+              allowUpload
+              disc={edited}
+              show
+              onShow={() => {}}
+              onClose={() => {}}
+            />
+          </DiscEditorSnackbarProvider>
+        </DatabaseContext.Provider>
+      </ThemeProvider>
+    </I18nextProvider>
+  )
+  // Inside `act`, React shows the loaded editor without its 300 ms pause.
+  await act(() => vi.dynamicImportSettled())
+  await screen.findByText('Disc Editor', {}, wait)
+  return database
+}
+
+const button = (name: string) =>
+  screen.getByRole<HTMLButtonElement>('button', { name })
+const setPicker = () =>
+  screen.getByRole<HTMLInputElement>('combobox', { name: /disc set/i })
+
+function upload() {
+  fireEvent.change(document.querySelector('#disc-scan-file-input')!, {
+    target: { files: [new File(['image'], 'disc.png')] },
+  })
+}
+async function chooseSet(name: string) {
+  fireEvent.mouseDown(setPicker())
+  fireEvent.click(await screen.findByRole('option', { name }, wait))
+}
+
+it('adds a scan without a known set only after the player chooses one', async () => {
+  const database = await openEditor()
+  // A set chosen before the scan is not the scanned disc's set.
+  await chooseSet('Swing Jazz')
+  expect(setPicker().value).toBe('Swing Jazz')
+
+  setName = 'Gilded Lantern Waltz'
+  upload()
+  await screen.findByText(/Could not detect set key\. Choose/, {}, wait)
+  await waitFor(() => expect(setPicker().value).toBe(''))
+  const add = button('Add Disc')
+  expect(add.disabled).toBe(true)
+
+  await chooseSet('Astral Voice')
+  expect(add.disabled).toBe(false)
+  fireEvent.click(add)
+  expect(database.discs.values).toEqual([
+    expect.objectContaining({ ...scannedStats, setKey: 'AstralVoice' }),
+  ])
+})
+
+it('pauses automatic capture on a scan without a known set until the player chooses one', async () => {
+  vi.stubGlobal(
+    'VideoFrame',
+    class {
+      close() {}
+    }
+  )
+  const track = Object.assign(new EventTarget(), {
+    readyState: 'live',
+    stop() {},
+  })
+  const stream = {
+    active: true,
+    getTracks: () => [track],
+    getVideoTracks: () => [track],
+  }
+  Object.defineProperty(navigator, 'mediaDevices', {
+    configurable: true,
+    value: { getDisplayMedia: async () => stream },
+  })
+  onTestFinished(() => {
+    Reflect.deleteProperty(navigator, 'mediaDevices')
+  })
+  const database = await openEditor()
+  vi.useFakeTimers()
+  const nextCapture = () => act(() => vi.advanceTimersByTimeAsync(5_000))
+
+  setName = 'Gilded Lantern Waltz'
+  await act(async () => {
+    fireEvent.click(button('Capture Screen'))
+  })
+  await nextCapture()
+  expect(screen.getByText(/Could not detect set key\. Choose/)).toBeTruthy()
+
+  setName = 'Swing Jazz'
+  await nextCapture()
+  await nextCapture()
+  expect(screen.getByText(disc.editor.capturePausedInvalid)).toBeTruthy()
+  expect(database.discs.values).toEqual([])
+
+  fireEvent.mouseDown(setPicker())
+  fireEvent.click(screen.getByRole('option', { name: 'Astral Voice' }))
+  await nextCapture()
+  expect(database.discs.values).toEqual([
+    expect.objectContaining({ ...scannedStats, setKey: 'AstralVoice' }),
+  ])
+})
+
+it('lets the player choose the set of a scan made while editing a saved disc', async () => {
+  const database = await openEditor({
+    setKey: 'SwingJazz',
+    slotKey: '4',
+    level: 15,
+    rarity: 'S',
+    mainStatKey: 'hp_',
+    substats: [],
+    location: '',
+    lock: false,
+    trash: false,
+  })
+  setName = 'Gilded Lantern Waltz'
+  upload()
+  await screen.findByText(/Could not detect set key\. Choose/, {}, wait)
+  await waitFor(() => expect(setPicker().value).toBe(''))
+  expect(button('Save Disc').disabled).toBe(true)
+
+  await chooseSet('Astral Voice')
+  fireEvent.click(button('Save Disc'))
+  expect(database.discs.values).toEqual([
+    expect.objectContaining({ ...scannedStats, setKey: 'AstralVoice' }),
+  ])
+})

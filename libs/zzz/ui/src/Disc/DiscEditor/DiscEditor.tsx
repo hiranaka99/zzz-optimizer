@@ -270,7 +270,8 @@ export function DiscEditorBody({
     [database.discs, clearEditor, pushSnackbar, t]
   )
 
-  // An unrecognized screenshot leaves an empty form with no validation errors.
+  // An unrecognized screenshot or set leaves no validation errors, but no disc
+  // to save either.
   const captureReady = isValid && (!scannedData || !!validatedDisc)
   const commitCaptureScan = useCallback((): CycleTickResult => {
     if (!captureReady) return 'pause'
@@ -468,7 +469,8 @@ export function DiscEditorBody({
                 }}
               >
                 <DiscSetAutocomplete
-                  disabled={disableSet || !!disc.id}
+                  // A scan can leave a saved disc without a set.
+                  disabled={disableSet || (!!disc.id && !!disc.setKey)}
                   size="small"
                   discSetKey={disc.setKey ?? ''}
                   setDiscSetKey={(key) =>

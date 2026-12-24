@@ -38,9 +38,13 @@ scan to collect intermediate images for the debug modal.
 
 The first OCR pass reads a thresholded PNG of the top 66% of the card.
 Recognition starts as soon as the PNG is ready, independently of the JPEG
-color preview. If the set and slot are missing from the header, a second
-pass reads the Set Effect title band. The scanner offsets its line and word
-boxes to match the full card before displaying them.
+color preview. If the header gives no known set, a second pass reads the
+Set Effect title band. The scanner offsets its line and word boxes to match
+the full card before displaying them.
+
+Both passes accept a set name only within `maxSetNameErrors` wrong characters
+of a known one. That limit is computed from the known names. If neither pass
+finds a set, the disc has none and the editor asks the player to choose it.
 
 ## Production checks
 
