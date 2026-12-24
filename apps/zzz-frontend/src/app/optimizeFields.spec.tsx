@@ -183,15 +183,7 @@ it('keeps the enemy editor stable across unrelated conditional edits', async () 
   expect(renderEnemy).toHaveBeenCalled()
   renderEnemy.mockClear()
   act(() => {
-    database.teams.setFrameConditional(
-      'Anby',
-      0,
-      'enemy',
-      'isStunned',
-      'Anby',
-      null,
-      1
-    )
+    database.teams.setConditional('Anby', 'enemy', 'isStunned', 'Anby', null, 1)
   })
   expect(renderEnemy).not.toHaveBeenCalled()
   act(() => {
@@ -239,15 +231,7 @@ it('holds Setup fields and draft notes while conditionals change on Optimize', a
   await openBuildsTab(screen.getByRole('tab', { name: 'Optimize & Builds' }))
   renderRow.mockClear()
   act(() => {
-    database.teams.setFrameConditional(
-      'Anby',
-      0,
-      'enemy',
-      'isStunned',
-      'Anby',
-      null,
-      1
-    )
+    database.teams.setConditional('Anby', 'enemy', 'isStunned', 'Anby', null, 1)
   })
   expect(renderRow).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('tab', { name: 'Setup' }))

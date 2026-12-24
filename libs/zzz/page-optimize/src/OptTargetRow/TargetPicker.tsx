@@ -205,7 +205,7 @@ export function TargetPicker({
 
   const choose = useCallback(
     (ref: FormulaRef) => {
-      database.teams.setFrame0(key, { ref })
+      database.teams.setTargetHit(key, ref)
       onSelect()
     },
     [database.teams, key, onSelect]

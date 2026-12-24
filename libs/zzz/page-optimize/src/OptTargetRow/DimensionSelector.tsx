@@ -35,7 +35,7 @@ export function DimensionSelector() {
       onChange={(_, dim: string | null) => {
         if (!dim || dim === ref.dim) return
         const next = withDim(ref, dim)
-        if (next) database.teams.setFrame0(character.key, { ref: next })
+        if (next) database.teams.setTargetHit(character.key, next)
       }}
       sx={{ flexShrink: 0 }}
     >

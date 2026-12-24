@@ -32,15 +32,7 @@ describe('TeamDataManager', () => {
     } as const
     const rows = () => teams.get('Pyrois')!.frames[0].conditionals
     const setWindswept = (src: 'Pyrois' | 'Roxy', value: number) =>
-      teams.setFrameConditional(
-        'Pyrois',
-        0,
-        'anomaly',
-        'windswept',
-        src,
-        null,
-        value
-      )
+      teams.setConditional('Pyrois', 'anomaly', 'windswept', src, null, value)
     teams.setFrame0('Pyrois', {
       conditionals: [{ ...windswept, src: 'Roxy', dst: 'Pyrois' }, windswept],
     })
@@ -76,9 +68,8 @@ describe('TeamDataManager', () => {
 
     const teams = reload()
     // Piper sets Physical (4th option): one row for the whole squad.
-    teams.setFrameConditional(
+    teams.setConditional(
       'Velina',
-      0,
       'anomaly',
       'contaminatedAttribute',
       'Piper',
@@ -175,9 +166,8 @@ describe('TeamDataManager', () => {
 
     const { teams } = new ZzzDatabase(1, storage, validation)
     const set = (src: 'Kafka' | 'Burnice', value: number) =>
-      teams.setFrameConditional(
+      teams.setConditional(
         'Kafka',
-        0,
         'anomaly',
         'enemyAnomaly',
         src,
@@ -199,9 +189,8 @@ describe('TeamDataManager', () => {
     set('Burnice', 0)
     expect(reload().conditionals).toEqual([])
     // Who built it is one value for the squad too, saved by game ID
-    teams.setFrameConditional(
+    teams.setConditional(
       'Kafka',
-      0,
       'anomaly',
       'enemyAnomalyBuilder',
       'Burnice',
@@ -244,15 +233,7 @@ describe('TeamDataManager', () => {
     }
     const saved = reload()
     for (const key of ['phaseFlow', 'prismatic'])
-      saved.setFrameConditional(
-        'Remielle',
-        0,
-        'Remielle',
-        key,
-        'Remielle',
-        null,
-        2
-      )
+      saved.setConditional('Remielle', 'Remielle', key, 'Remielle', null, 2)
     expect(reload().get('Remielle')?.frames[0]).toMatchObject({
       ref,
       conditionals: [selection('phaseFlow', 2), selection('prismatic', 2)],
@@ -860,8 +841,8 @@ describe('Enemy of a squad', () => {
     teams.setFrame0(key, { critMode: 'crit' })
     teams.setEnemy(key, enemy)
     const before = getTeamEnemy(teams.get(key)!)
-    teams.setFrameEnemyStat(key, 0, { q: 'dazeRes_' }, 5, 0)
-    teams.setFrameEnemyStat(key, 0, { q: 'dazeRes_' }, null, 1)
+    teams.setEnemyStat(key, { q: 'dazeRes_' }, 5, 0)
+    teams.setEnemyStat(key, { q: 'dazeRes_' }, null, 1)
     expect(before).toEqual(enemy)
 
     const { enemyPreset, ...unnamed } = before

@@ -28,16 +28,7 @@ function setup(main: CharacterKey, teammate: CharacterKey) {
     sheet: CharacterKey | DiscSetKey | WengineKey,
     condKey: string,
     value: number
-  ) =>
-    database.teams.setFrameConditional(
-      main,
-      0,
-      sheet,
-      condKey,
-      src,
-      null,
-      value
-    )
+  ) => database.teams.setConditional(main, sheet, condKey, src, null, value)
   return { database, saveSetting }
 }
 

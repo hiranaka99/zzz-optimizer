@@ -109,7 +109,7 @@ function setup(main: CharacterKey, mindscape: number) {
     teams,
     wrapper,
     hit: (on: number) =>
-      teams.setFrameConditional(main, 0, key, 'aftershock_hit', key, null, on),
+      teams.setConditional(main, key, 'aftershock_hit', key, null, on),
   }
 }
 

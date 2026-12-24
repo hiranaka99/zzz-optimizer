@@ -7,7 +7,7 @@ import {
 } from '@genshin-optimizer/zzz/consts'
 import {
   type GeneratedBuildList,
-  getTeamFrame0,
+  getTeamTarget,
   type ICachedDisc,
   type Team,
   type TeamConditional,
@@ -20,7 +20,7 @@ export function activeConditionals(team: Team): TeamConditional[] {
   const members = new Set<string>(
     team.teammates.map(({ characterKey }) => characterKey)
   )
-  return getTeamFrame0(team).conditionals.filter(
+  return getTeamTarget(team).settings.conditionals.filter(
     ({ condValue, src }) => condValue && members.has(src)
   )
 }

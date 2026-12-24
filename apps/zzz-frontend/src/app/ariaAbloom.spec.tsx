@@ -61,9 +61,8 @@ it('keeps the saved Perfect Pitch Abloom and raises it with Promeia’s squad bo
   database.teams.setFrame0('Aria', {
     ref: { sheet: 'Aria', name: 'perfectPitchAbloomDmg', dim: 'derivedDmg' },
   })
-  database.teams.setFrameConditional(
+  database.teams.setConditional(
     'Aria',
-    0,
     'Aria',
     'abloomContributor',
     'Aria',
@@ -156,9 +155,8 @@ it('selects one Perfect Pitch Abloom and explains why a saved target becomes una
   await act(async () => {
     database.chars.getOrCreate('Remielle')
     database.teams.setTeammate('Aria', 'Remielle', 0)
-    database.teams.setFrameConditional(
+    database.teams.setConditional(
       'Aria',
-      0,
       'Aria',
       'abloomContributor',
       'Aria',

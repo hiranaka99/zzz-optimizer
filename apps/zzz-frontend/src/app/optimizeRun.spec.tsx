@@ -425,7 +425,7 @@ it('starts from a number field with the value that is on screen', async () => {
 it('stops a search early with its best builds and says that better ones may exist', async () => {
   const { database, buildIds } = await openSearch(1)
   act(() => {
-    database.teams.setFrameConditionals('Anby', 0, [
+    database.teams.setConditionals('Anby', [
       {
         sheet: 'enemy',
         condKey: 'isStunned',

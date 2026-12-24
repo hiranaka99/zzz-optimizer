@@ -11,7 +11,7 @@ import { allAttributeKeys } from '@genshin-optimizer/zzz/consts'
 import type { EnemyStatKey, EnemyStatsTag } from '@genshin-optimizer/zzz/db'
 import {
   enemyStatKeys,
-  getTeamFrame0,
+  getTeamEnemy,
   newEnemyStatTag,
 } from '@genshin-optimizer/zzz/db'
 import {
@@ -41,32 +41,16 @@ export function EnemyStatsSection() {
   const { key: characterKey } = useCharacterContext()!
   const { enemyDef, enemyStunMultiplier, enemyStats } = useTeamSlice(
     characterKey,
-    (team) => ({
-      enemyDef: team.enemyDef,
-      enemyStunMultiplier: team.enemyStunMultiplier,
-      enemyStats: getTeamFrame0(team).enemyStats,
-    })
+    getTeamEnemy
   )!
-  const frameIndex = 0
 
   const setStat = useCallback(
     (tag: EnemyStatsTag, value: number | null, index?: number) =>
-      database.teams.setFrameEnemyStat(
-        characterKey,
-        frameIndex,
-        tag,
-        value,
-        index
-      ),
+      database.teams.setEnemyStat(characterKey, tag, value, index),
     [database, characterKey]
   )
   const newTarget = (q: EnemyStatKey) =>
-    database.teams.setFrameEnemyStat(
-      characterKey,
-      frameIndex,
-      newEnemyStatTag(q),
-      0
-    )
+    database.teams.setEnemyStat(characterKey, newEnemyStatTag(q), 0)
 
   return (
     <Stack spacing={1}>

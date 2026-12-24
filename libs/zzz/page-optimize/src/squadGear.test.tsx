@@ -129,15 +129,7 @@ describe.each(gears)('$key', (gear) => {
       view.unmount()
       const settings = [[setting, 1] as const, ...(buildUp ? [buildUp] : [])]
       for (const [name, value] of settings)
-        database.teams.setFrameConditional(
-          main,
-          0,
-          key,
-          name,
-          wearer,
-          dst,
-          value
-        )
+        database.teams.setConditional(main, key, name, wearer, dst, value)
       open(new ZzzDatabase(1, storage, validation), main)
       if (main === 'Billy') {
         expect(isOn(gear)).toBe(true)

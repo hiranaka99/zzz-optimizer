@@ -134,6 +134,13 @@ How much an Anomaly's damage grows with the attacker's level, from 1 at level 1 
 
 ### Optimize
 
+**Target**:
+What an Agent's Search maximizes: a stat, or hits that each have a count of how often they are added up. A squad saves it as a list. The pages use only the first hit so far.
+_Avoid_: Frame (an entry of the saved list)
+
+**Shared settings**:
+What every hit of a target is calculated with: the hit mode, conditionals, bonus stats and enemy values. They belong to the target, not to its first hit, so they stay when the hits change.
+
 **Recommended target**:
 The one optimization target the optimizer suggests for an Agent. It stands for what the Agent brings to the squad: their most representative hit if they deal damage, or whatever drives their contribution if they mainly buff, stun or shield. It is the same at every Mindscape and in every squad.
 _Avoid_: Default target, best target

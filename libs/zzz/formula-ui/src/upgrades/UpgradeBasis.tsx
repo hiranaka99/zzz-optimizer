@@ -1,7 +1,7 @@
 import { getUnitStr, valueString } from '@genshin-optimizer/common/util'
 import {
   getTeamEnemy,
-  getTeamFrame0,
+  getTeamTarget,
   type Team,
   teamCharacterKeys,
 } from '@genshin-optimizer/zzz/db'
@@ -30,7 +30,7 @@ export function UpgradeBasis({
 }) {
   const { t } = useTranslation(['upgrades', 'page_optimize'])
   const { names } = useCharacterNames()
-  const { conditionals, critMode, enemyStats } = getTeamFrame0(team)
+  const { conditionals, critMode, enemyStats } = getTeamTarget(team).settings
   const picked = usePickedEnemy(getTeamEnemy(team))
   const { isStunned } = enemyMeta.conditionals
   const stunned = conditionals.some(

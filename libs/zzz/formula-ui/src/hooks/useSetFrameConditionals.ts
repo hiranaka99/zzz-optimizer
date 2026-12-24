@@ -24,7 +24,7 @@ export function useSetFrameConditionals(key: CharacterKey) {
   return useCallback(
     (updates: readonly CondValue[]) => {
       const valid = updates.filter(validConditional)
-      if (valid.length) database.teams.setFrameConditionals(key, 0, valid)
+      if (valid.length) database.teams.setConditionals(key, valid)
     },
     [database.teams, key]
   )

@@ -30,11 +30,9 @@ export function AttributeOverlaySelector() {
     >
       <MenuItem
         onClick={() =>
-          database.teams.setFrame0(character.key, (frame) => {
-            if (!frame.ref) return false
-            const next = withAttribute(frame.ref, undefined)
-            return next ? { ref: next } : false
-          })
+          database.teams.setTargetHit(character.key, (ref) =>
+            withAttribute(ref, undefined)
+          )
         }
       >
         No Attribute
@@ -43,11 +41,9 @@ export function AttributeOverlaySelector() {
         <MenuItem
           key={attr}
           onClick={() =>
-            database.teams.setFrame0(character.key, (frame) => {
-              if (!frame.ref) return false
-              const next = withAttribute(frame.ref, attr)
-              return next ? { ref: next } : false
-            })
+            database.teams.setTargetHit(character.key, (ref) =>
+              withAttribute(ref, attr)
+            )
           }
         >
           <AttributeName attribute={attr} />

@@ -1,15 +1,19 @@
 import { notEmpty, toDecimal } from '@genshin-optimizer/common/util'
 import type { Read } from '@genshin-optimizer/game-opt/engine'
-import { presets } from '@genshin-optimizer/game-opt/engine'
 import { constant } from '@genshin-optimizer/pando/engine'
 import {
   allDiscSlotKeys,
   type CharacterKey,
   type WengineKey,
 } from '@genshin-optimizer/zzz/consts'
-import type { Team, ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import type {
+  TargetHit,
+  TargetSettings,
+  Team,
+  ZzzDatabase,
+} from '@genshin-optimizer/zzz/db'
 import {
-  getTeamFrame0,
+  getTeamTarget,
   initialTeam,
   teamCharacterKeys,
 } from '@genshin-optimizer/zzz/db'
@@ -64,22 +68,14 @@ export type CalculatorInputs = {
   squad: SquadSettings
 }
 
-/** Leaves out what doesn't change the calculator, such as the target. */
+/** Leaves out what doesn't change the calculator, such as the hits. */
 export function squadSettings(team: Team) {
-  const frames = team.frames.length ? team.frames : [getTeamFrame0(team)]
   return {
     /** The squad, with the Agent it is for first */
     members: teamCharacterKeys(team),
     enemyDef: team.enemyDef,
     enemyStunMultiplier: team.enemyStunMultiplier,
-    frames: frames.map(
-      ({ critMode, conditionals, bonusStats, enemyStats }) => ({
-        critMode,
-        conditionals,
-        bonusStats,
-        enemyStats,
-      })
-    ),
+    settings: getTeamTarget(team).settings,
   }
 }
 
@@ -140,26 +136,25 @@ export function agentCalculator({
     enemy.common.def.add(squad.enemyDef),
     enemy.common.stun_.add(squad.enemyStunMultiplier / 100),
     enemy.common.unstun_.add(1),
-    ...squad.frames.flatMap((frame, index) =>
-      frameEntries(frame, presets[index] ?? 'preset0', agent.character.key)
-    ),
+    ...settingsEntries(squad.settings, agent.character.key),
   ])
 }
 
-function frameEntries(
-  frame: SquadSettings['frames'][number],
-  preset: (typeof presets)[number],
+/** Every hit of the target reads the same preset, as they share the settings. */
+function settingsEntries(
+  { critMode, conditionals, bonusStats, enemyStats }: TargetSettings,
   characterKey: CharacterKey
 ): TagMapNodeEntries {
+  const { preset } = agentTag(characterKey)
   return [
-    ...withPreset(preset, ownBuff.common.critMode.add(frame.critMode)),
-    ...frame.conditionals.flatMap(({ sheet, src, dst, condKey, condValue }) =>
+    ...withPreset(preset, ownBuff.common.critMode.add(critMode)),
+    ...conditionals.flatMap(({ sheet, src, dst, condKey, condValue }) =>
       withPreset(
         preset,
         conditionalEntries(sheet, src, dst)(condKey, condValue)
       )
     ),
-    ...frame.bonusStats
+    ...bonusStats
       .filter(({ disabled }) => !disabled)
       .flatMap(({ tag, value }) =>
         withPreset(preset, {
@@ -168,7 +163,7 @@ function frameEntries(
           value: constant(toDecimal(value, tag.q ?? '')),
         })
       ),
-    ...frame.enemyStats.flatMap(({ tag, value }) =>
+    ...enemyStats.flatMap(({ tag, value }) =>
       withPreset(preset, {
         tag: { ...tag, qt: 'common', et: 'enemy', sheet: 'agg' },
         value: constant(toDecimal(value, tag.q ?? '')),
@@ -182,28 +177,67 @@ export const agentTag = (key: CharacterKey) =>
   ({ src: key, dst: key, preset: 'preset0' }) as const satisfies Tag
 
 /**
- * An Agent's target: the chosen one, otherwise the recommended one. It has a
- * `tag` and a `calcRead` only while it is active, so while the build lists it.
- * @param chosen The saved target, after `moveCombinedAbloomTarget`
- * @param rows What the Agent's build lists, from `liveCatalogRows`
+ * Applies the corrections of saved hits that need the squad's calculator. A hit
+ * without an equivalent is left out.
+ * @returns `hits` itself if they are all right
  */
-export function resolveOptTarget(
-  key: CharacterKey,
-  chosen: FormulaRef | undefined,
-  rows: CatalogJoinedRow[]
-) {
-  const looked = lookupFormulaRef(chosen ?? recommendedTarget(key))
+export function moveTargetHits(
+  hits: readonly TargetHit[],
+  calc: Calculator,
+  members: readonly CharacterKey[]
+): readonly TargetHit[] {
+  const moved = hits.map(({ ref }) =>
+    moveCombinedAbloomTarget(ref, calc, members)
+  )
+  if (moved.every((ref, i) => ref === hits[i].ref)) return hits
+  return hits.flatMap(({ count }, i) => {
+    const ref = moved[i]
+    return ref ? [{ ref, count }] : []
+  })
+}
+
+/**
+ * A hit as an Agent's build has it. It has a `tag` and a `calcRead` only while
+ * it is available, so while the build lists it.
+ */
+function resolveHit(ref: FormulaRef | undefined, rows: CatalogJoinedRow[]) {
+  const looked = lookupFormulaRef(ref)
   const row = looked && rows.find(({ entry }) => sameFormula(entry, looked.ref))
   const live = row && dimReadForDisplay(row, looked.ref.dim, looked.ref)
   return {
     ref: looked?.ref,
-    /** The player hasn't chosen a target, so this is the recommended one */
-    recommended: !chosen,
+    available: !!live,
     tag: live?.tag,
     entry: looked?.entry,
     calcRead: live?.read,
     dims: row ? [...row.reads.keys()] : [],
     reads: row?.reads,
+  }
+}
+
+/**
+ * An Agent's target: the chosen hits, otherwise the recommended one. The fields
+ * of the first hit are also those of the target, for what shows a single hit.
+ * @param saved The hits of the squad, after `moveTargetHits`
+ * @param rows What the Agent's build lists, from `liveCatalogRows`
+ */
+export function resolveOptTarget(
+  key: CharacterKey,
+  saved: readonly TargetHit[],
+  rows: CatalogJoinedRow[]
+) {
+  const chosen = saved.length
+    ? saved
+    : [{ ref: recommendedTarget(key), count: 1 }]
+  const hits = chosen.map(({ ref, count }) => ({
+    ...resolveHit(ref, rows),
+    count,
+  }))
+  return {
+    ...hits[0],
+    hits,
+    /** The player hasn't chosen a target, so this is the recommended one */
+    recommended: !saved.length,
   }
 }
 
@@ -216,9 +250,19 @@ export const agentValue = (
   read: Read<Tag>
 ): number => calc.withTag(agentTag(key)).compute(read).val
 
+/**
+ * The value of an Agent's target for a build.
+ * @returns undefined if the target is inactive
+ */
+export const targetValue = (
+  calc: Calculator,
+  key: CharacterKey,
+  { calcRead }: Pick<ResolvedOptTarget, 'calcRead'>
+): number | undefined => calcRead && agentValue(calc, key, calcRead)
+
 export type AgentSetup = CalculatorInputs & {
-  /** The target the player chose, if any */
-  savedTarget: FormulaRef | undefined
+  /** The hits the player chose, if any */
+  savedHits: readonly TargetHit[]
 }
 
 export type AgentCalculation = {
@@ -238,11 +282,10 @@ export function calculateSetup(setup: AgentSetup): AgentCalculation {
   const calc = agentCalculator(setup).withTag(agentTag(key))
   const target = resolveOptTarget(
     key,
-    moveCombinedAbloomTarget(setup.savedTarget, calc, setup.squad.members),
+    moveTargetHits(setup.savedHits, calc, setup.squad.members),
     liveCatalogRows(key, calc)
   )
-  const { calcRead } = target
-  return { calc, target, value: calcRead && agentValue(calc, key, calcRead) }
+  return { calc, target, value: targetValue(calc, key, target) }
 }
 
 // Upper layer: the same for the values in the database, which it never changes
@@ -271,7 +314,7 @@ export function readAgentSetup(
       .map((member) => readMember(database, member))
       .filter(notEmpty),
     squad,
-    savedTarget: getTeamFrame0(team).ref,
+    savedHits: getTeamTarget(team).hits,
   }
 }
 

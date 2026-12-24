@@ -2,7 +2,7 @@ import type { Read } from '@genshin-optimizer/game-opt/engine'
 import { useCharacterContext } from '@genshin-optimizer/zzz/db-ui'
 import type { Tag } from '@genshin-optimizer/zzz/formula'
 import { useCallback, useMemo } from 'react'
-import { agentValue } from '../agentCalculator'
+import { agentValue, targetValue } from '../agentCalculator'
 import { useResolvedOptTarget } from './useResolvedOptTarget'
 import { useZzzCalcContext } from './useZzzCalcContext'
 
@@ -19,7 +19,11 @@ export function useEquippedValue() {
 
 /** Optimization-target value for the currently equipped build. */
 export function useEquippedOptTargetValue(): number | undefined {
-  const equippedValue = useEquippedValue()
-  const { calcRead: read } = useResolvedOptTarget()
-  return useMemo(() => read && equippedValue(read), [read, equippedValue])
+  const key = useCharacterContext()?.key
+  const calc = useZzzCalcContext()
+  const target = useResolvedOptTarget()
+  return useMemo(
+    () => (key && calc ? targetValue(calc, key, target) : undefined),
+    [key, calc, target]
+  )
 }

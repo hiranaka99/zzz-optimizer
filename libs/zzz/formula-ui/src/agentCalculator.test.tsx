@@ -147,40 +147,30 @@ function roster() {
   })
   teams.set('Billy', { enemyDef: 800, enemyStunMultiplier: 175 })
   const wearer = ['Nicole', null] as const
-  teams.setFrameConditional(
+  teams.setConditional(
     'Billy',
-    0,
     'UnfetteredGameBall',
     'anomaly_counter',
     ...wearer,
     1
   )
-  teams.setFrameConditional('Billy', 0, 'enemy', 'isStunned', 'Billy', null, 1)
-  teams.setFrameBonusStat('Billy', 0, { q: 'atk', qt: 'combat' }, 250, false)
-  teams.setFrameBonusStat('Billy', 0, { q: 'dmg_', qt: 'combat' }, 90, true)
-  teams.setFrameEnemyStat('Billy', 0, { q: 'resRed_' }, 15)
+  teams.setConditional('Billy', 'enemy', 'isStunned', 'Billy', null, 1)
+  teams.setBonusStat('Billy', { q: 'atk', qt: 'combat' }, 250, false)
+  teams.setBonusStat('Billy', { q: 'dmg_', qt: 'combat' }, 90, true)
+  teams.setEnemyStat('Billy', { q: 'resRed_' }, 15)
 
   // Yanagi with the recommended target against another enemy
   teams.getOrCreate('Yanagi')
   teams.setTeammate('Yanagi', 'Nicole', 0)
   teams.set('Yanagi', { enemyDef: 600 })
-  teams.setFrameConditional(
+  teams.setConditional('Yanagi', 'anomaly', 'anomTimePassed', 'Yanagi', null, 3)
+  teams.setBonusStat(
     'Yanagi',
-    0,
-    'anomaly',
-    'anomTimePassed',
-    'Yanagi',
-    null,
-    3
-  )
-  teams.setFrameBonusStat(
-    'Yanagi',
-    0,
     { q: 'dmg_', qt: 'combat', attribute: 'electric' },
     20,
     false
   )
-  teams.setFrameEnemyStat('Yanagi', 0, { q: 'res_', attribute: 'electric' }, 20)
+  teams.setEnemyStat('Yanagi', { q: 'res_', attribute: 'electric' }, 20)
 
   // Nicole alone, with another hit mode
   teams.getOrCreate('Nicole')
@@ -273,6 +263,118 @@ it('moves a target on the old combined Abloom hit without saving it', async () =
   const shown = await shownOnOptimize(saved, 'Anby')
   expect(shown.value).toBe(value)
   expect(shown.ref).toEqual(target.ref)
+})
+
+describe('a target with several hits', () => {
+  const chosen = {
+    sheet: 'Velina',
+    name: 'standardDmgInst',
+    dim: 'standardDmg',
+  }
+  // Not available in this squad
+  const windAbloom = {
+    sheet: 'Velina',
+    name: 'windAbloomDmg',
+    dim: 'derivedDmg',
+  }
+  const resistance = (value: number) => ({
+    enemyStats: [{ tag: { q: 'resRed_' }, value }],
+  })
+  function open(key: CharacterKey, teammate: CharacterKey, frames: object[]) {
+    const { storage, database } = newDatabase()
+    database.chars.getOrCreate(key)
+    database.chars.getOrCreate(teammate)
+    storage.set(`zzz_team_${key}`, {
+      teammates: [{ characterKey: key }, { characterKey: teammate }],
+      frames,
+    })
+    return { storage, database: new ZzzDatabase(1, storage, validation) }
+  }
+
+  it('says for each one whether the squad has it, with the first entry’s settings', async () => {
+    const first = {
+      ref: chosen,
+      multiplier: 3,
+      critMode: 'crit',
+      ...resistance(20),
+    }
+    const { database } = open('Velina', 'Anby', [
+      first,
+      { ref: windAbloom, critMode: 'nonCrit', ...resistance(70) },
+    ])
+    const several = (await calculateAgent(database, 'Velina'))!
+    expect(several.target).toMatchObject({
+      ref: chosen,
+      recommended: false,
+      hits: [
+        { ref: chosen, count: 3, available: true, tag: several.target.tag },
+        { ref: windAbloom, count: 1, available: false, tag: undefined },
+      ],
+    })
+    // Until several hits can be searched (#756), the first one is the target.
+    const single = open('Velina', 'Anby', [first]).database
+    const one = (await calculateAgent(single, 'Velina'))!
+    expect(one.target.hits).toHaveLength(1)
+    expect(one.value).toBeGreaterThan(0)
+    expect(several.value).toBe(one.value)
+    expect(await shownOnOptimize(database, 'Velina')).toEqual(
+      await shownOnOptimize(single, 'Velina')
+    )
+  })
+
+  it('recommends one hit while none is chosen, with the saved settings', async () => {
+    const { database } = open('Velina', 'Anby', [{ critMode: 'crit' }])
+    const { target } = (await calculateAgent(database, 'Velina'))!
+    expect(target.recommended).toBe(true)
+    expect(target.hits).toMatchObject([
+      { ref: recommendedTarget('Velina'), count: 1, available: true },
+    ])
+    expect(readAgentSetup(database, 'Velina')).toMatchObject({
+      savedHits: [],
+      squad: { settings: { critMode: 'crit' } },
+    })
+  })
+
+  it('moves the old combined Abloom hit in every entry', async () => {
+    const attack = {
+      sheet: 'Anby',
+      name: 'standardDmgInst',
+      dim: 'standardDmg',
+    }
+    const combined = {
+      sheet: 'Anby',
+      name: 'abloomDmgInst',
+      dim: 'anomalyDmg',
+    }
+    const source = {
+      sheet: 'Phoenix',
+      name: 'basicAbloomDmg',
+      dim: 'anomalyDmg',
+    }
+    const conditional = {
+      sheet: 'Phoenix',
+      src: 'Phoenix',
+      dst: null,
+      condKey: 'basicAbloom',
+      condValue: 1,
+    }
+    const { storage, database } = open('Anby', 'Phoenix', [
+      { ref: attack, conditionals: [conditional] },
+      { ref: combined, multiplier: 2 },
+    ])
+    const { target } = (await calculateAgent(database, 'Anby'))!
+    expect(target.hits).toMatchObject([
+      { ref: attack, count: 1 },
+      { ref: source, count: 2, available: true },
+    ])
+    // Only the page saves it.
+    expect(storage.get('zzz_team_Anby').frames[1].ref).toEqual(combined)
+    await shownOnOptimize(database, 'Anby')
+    expect(storage.get('zzz_team_Anby').frames).toMatchObject([
+      { ref: attack, conditionals: [conditional] },
+      { ref: source, multiplier: 2 },
+    ])
+  })
 })
 
 it('has nothing for an Agent who isn’t in the roster', async () => {

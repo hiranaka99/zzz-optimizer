@@ -10,6 +10,7 @@ import {
   CharacterContext,
   DatabaseContext,
   useCharacter,
+  useTargetSetting,
   useTeam,
   useWengine,
 } from '@genshin-optimizer/zzz/db-ui'
@@ -34,6 +35,7 @@ function Squad({ main }: { main: CharacterKey }) {
   const character = useCharacter(main)!
   const team = useTeam(main)!
   const wengine = useWengine(character.equippedWengine)
+  const conditionals = useTargetSetting(main, 'conditionals')
   const set = useSetFrameConditionals(main)
   const members = Object.fromEntries(
     team.teammates.map(({ characterKey }) => [characterKey, characterKey])
@@ -57,9 +59,7 @@ function Squad({ main }: { main: CharacterKey }) {
                 showDstPicker: false,
               }}
             >
-              <ConditionalValuesContext.Provider
-                value={team.frames[0].conditionals}
-              >
+              <ConditionalValuesContext.Provider value={conditionals}>
                 <SetConditionalContext.Provider
                   value={(sheet, condKey, src, dst, condValue) =>
                     set([{ sheet, condKey, src, dst, condValue }])

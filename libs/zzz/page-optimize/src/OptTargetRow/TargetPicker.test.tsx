@@ -248,15 +248,7 @@ it.each([
     teams.setTeammate(key, first, 0)
     teams.setTeammate(key, second, 1)
     teams.setFrame0(key, { critMode: 'nonCrit' })
-    teams.setFrameConditional(
-      key,
-      0,
-      'Sunna',
-      'focusedCreation',
-      'Sunna',
-      null,
-      1
-    )
+    teams.setConditional(key, 'Sunna', 'focusedCreation', 'Sunna', null, 1)
 
     const view = open(database, key)
     const search = await openPicker()
@@ -407,7 +399,7 @@ it.each([
     teams.setTeammate(key, mate, 0)
     teams.setFrame0(key, { critMode: 'nonCrit' })
     const set = (setting: string, value: number) =>
-      teams.setFrameConditional(key, 0, owner, setting, owner, null, value)
+      teams.setConditional(key, owner, setting, owner, null, value)
     for (const setting of settings) set(setting, 1)
 
     const view = open(database, key)
@@ -437,15 +429,7 @@ it.each([
 
     // Without the trigger the target stays saved, but there is nothing to score
     act(() =>
-      saved.teams.setFrameConditional(
-        key,
-        0,
-        owner,
-        settings[0],
-        owner,
-        null,
-        0
-      )
+      saved.teams.setConditional(key, owner, settings[0], owner, null, 0)
     )
     expect(
       screen.getByRole('button', { name: new RegExp(`Unavailable.*${name}`) })

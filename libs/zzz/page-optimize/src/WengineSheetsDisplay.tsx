@@ -1,8 +1,9 @@
-import { stableArr } from '@genshin-optimizer/common/util'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
 import { isWengineKey } from '@genshin-optimizer/zzz/consts'
-import type { TeamConditional } from '@genshin-optimizer/zzz/db'
-import { useCharacterContext, useTeam } from '@genshin-optimizer/zzz/db-ui'
+import {
+  useCharacterContext,
+  useTargetSetting,
+} from '@genshin-optimizer/zzz/db-ui'
 import { WengineSheetDisplay } from '@genshin-optimizer/zzz/formula-ui'
 import { WengineAutocomplete } from '@genshin-optimizer/zzz/ui/wengine'
 import { Box, Grid, Stack } from '@mui/material'
@@ -10,9 +11,7 @@ import { useMemo, useState } from 'react'
 
 export function WengineSheetsDisplay() {
   const { key: characterKey } = useCharacterContext()!
-  const team = useTeam(characterKey)
-  const conditionals =
-    team?.frames?.[0]?.conditionals ?? stableArr<TeamConditional>()
+  const conditionals = useTargetSetting(characterKey, 'conditionals')
   const [wkey, setWkey] = useState<WengineKey | ''>('')
   const wList = useMemo(() => {
     const sets = conditionals.map((c) => c.sheet).filter(isWengineKey)

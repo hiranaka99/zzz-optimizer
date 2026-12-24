@@ -13,11 +13,9 @@ export function AfterShockOverlayToggle() {
   const { ref, entry } = useResolvedOptTarget()
   const setAfterShock = useCallback(
     (aftershock: boolean) =>
-      database.teams.setFrame0(character.key, (frame) => {
-        if (!frame.ref) return false
-        const next = withDamageType2(frame.ref, aftershock)
-        return next ? { ref: next } : false
-      }),
+      database.teams.setTargetHit(character.key, (ref) =>
+        withDamageType2(ref, aftershock)
+      ),
     [database, character.key]
   )
   if (!entry?.overlays?.damageType2 || !ref) return null

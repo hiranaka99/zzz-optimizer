@@ -80,9 +80,8 @@ it.each([
         dim: 'standardDmg',
       },
     })
-    database.teams.setFrameConditional(
+    database.teams.setConditional(
       'Anby',
-      0,
       'enemy',
       'isStunned',
       'Anby',

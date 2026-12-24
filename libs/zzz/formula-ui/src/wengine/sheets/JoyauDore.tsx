@@ -7,7 +7,11 @@ import {
 import { read } from '@genshin-optimizer/pando/engine'
 import { wengineAsset } from '@genshin-optimizer/zzz/assets/wengines'
 import type { WengineKey } from '@genshin-optimizer/zzz/consts'
-import { useCharacterContext, useTeam } from '@genshin-optimizer/zzz/db-ui'
+import {
+  useCharacterContext,
+  useTargetSetting,
+  useTeam,
+} from '@genshin-optimizer/zzz/db-ui'
 import * as JoyauDore from '@genshin-optimizer/zzz/formula/meta/wengine/JoyauDore'
 import { InputAdornment, Stack } from '@mui/material'
 import { useContext } from 'react'
@@ -47,9 +51,10 @@ function BuildupCoverage() {
 function ContributorShares() {
   const { t } = useTranslation('equipment')
   // The card scopes its conditionals to the wearer. These belong to each
-  // contributor, so read and edit the squad's frame directly.
+  // contributor, so read and edit the squad's settings directly.
   const main = useCharacterContext()!.key
   const team = useTeam(main)!
+  const conditionals = useTargetSetting(main, 'conditionals')
   const set = useSetFrameConditionals(main)
   const { sheet, name: condKey } = cond.buildupMissed
   return (
@@ -57,7 +62,7 @@ function ContributorShares() {
       {team.teammates.map(({ characterKey: member }) => {
         const setting = { sheet, condKey, src: member, dst: null }
         const missedShare =
-          team.frames[0].conditionals.find(
+          conditionals.find(
             (c) =>
               c.sheet === setting.sheet &&
               c.condKey === setting.condKey &&

@@ -24,6 +24,7 @@ import {
   useCharacter,
   useDatabaseContext,
   useStableTeamSlice,
+  useTargetSetting,
   useTeam,
 } from '@genshin-optimizer/zzz/db-ui'
 import { ValidatedTeams } from '@genshin-optimizer/zzz/db-ui/validated-teams'
@@ -457,7 +458,6 @@ function SetupSectionPicker({
 
 const teammateKeys = (team?: Team) =>
   team?.teammates.map((t) => t.characterKey) ?? []
-const frameConditionals = (team?: Team) => team?.frames[0]?.conditionals ?? []
 
 export default function PageOptimize() {
   return (
@@ -523,7 +523,7 @@ function OptimizeWorkspace() {
     [characterKey]
   )
 
-  const conditionals = useStableTeamSlice(team, frameConditionals)
+  const conditionals = useTargetSetting(characterKey, 'conditionals')
 
   return (
     <Box>

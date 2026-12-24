@@ -5,7 +5,7 @@ import {
 import { CardThemed } from '@genshin-optimizer/common/ui'
 import { valueString } from '@genshin-optimizer/common/util'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
-import { getTeamFrame0, type Team } from '@genshin-optimizer/zzz/db'
+import type { Team } from '@genshin-optimizer/zzz/db'
 import {
   OptConfigContext,
   OptConfigProvider,
@@ -14,6 +14,7 @@ import {
   useOutdated,
   useProtectedAgents,
   useStableTeamSlice,
+  useTargetSetting,
   useTeam,
   useTeamSlice,
 } from '@genshin-optimizer/zzz/db-ui'
@@ -145,10 +146,7 @@ function OptimizeWrapper({
   const current = useSearchState((state) => state.current)
   const limits = useSearchState((state) => state.limits)
   const missingInput = useSearchState((state) => state.ready === false)
-  const hitMode = useTeamSlice(
-    characterKey,
-    (team) => getTeamFrame0(team).critMode
-  )
+  const hitMode = useTargetSetting(characterKey, 'critMode')
   const conditionals = useStableTeamSlice(
     useTeam(characterKey),
     assumedConditionals
@@ -324,7 +322,7 @@ function OptimizeWrapper({
               }}
             >
               <SearchAssumptions
-                critMode={hitMode ?? 'avg'}
+                critMode={hitMode}
                 conditionals={conditionals}
                 wengineConditionals={wengineConditionals}
                 setConditionals={setConditionals}

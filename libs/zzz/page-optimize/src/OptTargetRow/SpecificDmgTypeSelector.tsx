@@ -15,11 +15,9 @@ export function SpecificDmgTypeSelector() {
   const { ref, entry } = useResolvedOptTarget()
   const setDmgType = useCallback(
     (dmgType?: SpecificDmgTypeKey) =>
-      database.teams.setFrame0(character.key, (frame) => {
-        if (!frame.ref) return false
-        const next = withDamageType1(frame.ref, dmgType)
-        return next ? { ref: next } : false
-      }),
+      database.teams.setTargetHit(character.key, (ref) =>
+        withDamageType1(ref, dmgType)
+      ),
     [database.teams, character.key]
   )
   if (!entry?.overlays?.damageType1 || !ref) return null

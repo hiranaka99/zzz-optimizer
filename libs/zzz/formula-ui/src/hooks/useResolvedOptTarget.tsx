@@ -1,6 +1,6 @@
 import {
   getMainCharacterKey,
-  getTeamFrame0,
+  getTeamTarget,
   type Team,
   teamCharacterKeys,
 } from '@genshin-optimizer/zzz/db'
@@ -8,7 +8,6 @@ import {
   useDatabaseContext,
   useStableTeamSlice,
 } from '@genshin-optimizer/zzz/db-ui'
-import { moveCombinedAbloomTarget } from '@genshin-optimizer/zzz/formula'
 import {
   createContext,
   type ReactNode,
@@ -16,30 +15,30 @@ import {
   useLayoutEffect,
   useMemo,
 } from 'react'
-import { resolveOptTarget } from '../agentCalculator'
+import { moveTargetHits, resolveOptTarget } from '../agentCalculator'
 import { useCharCatalogRows } from './useCharCatalogRows'
 import { useZzzCalcContext } from './useZzzCalcContext'
 
-const frameTarget = (team: Team) => getTeamFrame0(team).ref
+const savedHits = (team: Team) => getTeamTarget(team).hits
 
 /**
- * Keep the saved identity, but only offer a search tag for a live dimension.
+ * Keep the saved hits, but only offer a search tag for a live dimension.
  * Without a saved target, use the Agent's recommended one. It isn't saved, so
  * the team follows later corrections until the player chooses a target.
  */
-function useFrameTarget(team: Team) {
+function useTeamOptTarget(team: Team) {
   const { database } = useDatabaseContext()
   const key = getMainCharacterKey(team)
   const calc = useZzzCalcContext()
-  const saved = useStableTeamSlice(team, frameTarget)
+  const saved = useStableTeamSlice(team, savedHits)
   const members = useStableTeamSlice(team, teamCharacterKeys)
   const chosen = useMemo(
-    () => (calc ? moveCombinedAbloomTarget(saved, calc, members) : saved),
+    () => (calc ? moveTargetHits(saved, calc, members) : saved),
     [saved, calc, members]
   )
   // Decide once, so that later settings don't move the target again.
   useLayoutEffect(() => {
-    if (chosen !== saved) database.teams.setFrame0(key, { ref: chosen })
+    if (chosen !== saved) database.teams.setTargetHits(key, chosen)
   }, [chosen, saved, database, key])
   const { rows, statRows } = useCharCatalogRows(key, calc)
   return useMemo(
@@ -49,7 +48,7 @@ function useFrameTarget(team: Team) {
 }
 
 export const ResolvedOptTargetContext = createContext<ReturnType<
-  typeof useFrameTarget
+  typeof useTeamOptTarget
 > | null>(null)
 
 /** Resolve once against the equipped calculator, above any build previews. */
@@ -60,7 +59,7 @@ export function ResolvedOptTargetProvider({
   team: Team
   children: ReactNode
 }) {
-  const target = useFrameTarget(team)
+  const target = useTeamOptTarget(team)
   return (
     <ResolvedOptTargetContext.Provider value={target}>
       {children}

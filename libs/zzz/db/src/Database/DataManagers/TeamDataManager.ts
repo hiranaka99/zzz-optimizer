@@ -200,9 +200,22 @@ const optFrameSchema = z.object({
 /** Zod persist shape. `ref` is untrusted until `validateFormulaRef`. */
 type ParsedOptFrame = z.infer<typeof optFrameSchema>
 
+/** An entry of the saved target list. Read the list with `getTeamTarget`. */
 export type OptFrame = Omit<ParsedOptFrame, 'ref'> & {
   ref: FormulaRef | undefined
 }
+
+/** One hit of a target, or its stat */
+export type TargetHit = {
+  ref: FormulaRef
+  count: number
+}
+
+/** What every hit of a target is calculated with. The first entry holds it. */
+export type TargetSettings = Pick<
+  OptFrame,
+  'critMode' | 'conditionals' | 'bonusStats' | 'enemyStats'
+>
 
 const teammateDatumSchema = z.object({
   characterKey: z.enum(allCharacterKeys),
@@ -242,7 +255,7 @@ export type TeamEnemy = Pick<
   Team,
   'enemyDef' | 'enemyStunMultiplier' | 'enemyPreset'
 > &
-  Pick<OptFrame, 'enemyStats'>
+  Pick<TargetSettings, 'enemyStats'>
 
 export class TeamDataManager extends DataManager<
   CharacterKey,
@@ -514,30 +527,23 @@ export class TeamDataManager extends DataManager<
     return this.get(key) as Team
   }
 
-  setFrameConditional(
+  setConditional(
     teamKey: CharacterKey,
-    frameIndex: number,
     sheet: Sheet,
     condKey: string,
     src: Src,
     dst: Dst,
     condValue: number
   ) {
-    this.setFrameConditionals(teamKey, frameIndex, [
+    return this.setConditionals(teamKey, [
       { sheet, condKey, src, dst, condValue },
     ])
   }
 
-  /** Validate and publish only the final frame, including legacy destination clears. */
-  setFrameConditionals(
-    teamKey: CharacterKey,
-    frameIndex: number,
-    updates: readonly TeamConditional[]
-  ) {
-    this.set(teamKey, (team) => {
-      const frame = team.frames[frameIndex]
-      if (!frame) return false
-      const conditionals = [...frame.conditionals]
+  /** Validate and publish only the final settings, including legacy destination clears. */
+  setConditionals(teamKey: CharacterKey, updates: readonly TeamConditional[]) {
+    return this.setTargetSettings(teamKey, (settings) => {
+      const conditionals = [...settings.conditionals]
       let changed = false
       for (let { sheet, condKey, src, dst, condValue } of updates) {
         if (isSharedConditional(sheet, condKey)) {
@@ -557,57 +563,40 @@ export class TeamDataManager extends DataManager<
         if (index < 0) conditionals.push(row)
         else conditionals[index] = row
       }
-      if (!changed) return false
-      const frames = [...team.frames]
-      frames[frameIndex] = { ...frame, conditionals }
-      return { frames }
+      return changed && { conditionals }
     })
   }
 
-  setFrameBonusStat(
+  setBonusStat(
     teamKey: CharacterKey,
-    frameIndex: number,
     tag: BonusStatTag,
     value: number | null,
     disabled: boolean,
     index = -1
   ) {
-    this.set(teamKey, (team) => {
-      const frames = [...team.frames]
-      const frame = frames[frameIndex]
-      if (!frame) return false
-
-      const bonusStats = [...frame.bonusStats]
+    return this.setTargetSettings(teamKey, (settings) => {
+      const bonusStats = [...settings.bonusStats]
       if (index === -1 && value !== null) {
         bonusStats.push({ tag, value, disabled })
       } else if (value === null && index >= 0 && index < bonusStats.length) {
         bonusStats.splice(index, 1)
       } else if (value !== null && index >= 0 && index < bonusStats.length) {
-        bonusStats[index].value = value
-        bonusStats[index].tag = tag
-        bonusStats[index].disabled = disabled
+        bonusStats[index] = { tag, value, disabled }
       }
-      frames[frameIndex] = { ...frame, bonusStats }
-      return { frames }
+      return { bonusStats }
     })
   }
 
-  setFrameEnemyStat(
+  setEnemyStat(
     teamKey: CharacterKey,
-    frameIndex: number,
     tag: EnemyStatsTag,
     value: number | null,
     index?: number
   ) {
-    this.set(teamKey, (team) => {
-      const frames = [...team.frames]
-      const frame = frames[frameIndex]
-      if (!frame) return false
-
+    return this.setTargetSettings(teamKey, (settings) => {
+      const enemyStats = [...settings.enemyStats]
       const statIndex =
-        index ??
-        frame.enemyStats.findIndex((s) => shallowCompareObj(s.tag, tag))
-      const enemyStats = [...frame.enemyStats]
+        index ?? enemyStats.findIndex((s) => shallowCompareObj(s.tag, tag))
       if (statIndex === -1 && value !== null) {
         enemyStats.push({ tag, value })
       } else if (
@@ -621,49 +610,99 @@ export class TeamDataManager extends DataManager<
         statIndex >= 0 &&
         statIndex < enemyStats.length
       ) {
-        enemyStats[statIndex].value = value
-        enemyStats[statIndex].tag = tag
+        enemyStats[statIndex] = { tag, value }
       }
-      frames[frameIndex] = { ...frame, enemyStats }
-      return { frames }
+      return { enemyStats }
     })
   }
 
   /** Replaces the whole enemy in one write, such as to pick one or to undo. */
   setEnemy(teamKey: CharacterKey, enemy: TeamEnemy) {
     const { enemyDef, enemyStunMultiplier, enemyPreset, enemyStats } = enemy
+    return this.set(teamKey, (team) => ({
+      enemyDef,
+      enemyStunMultiplier,
+      enemyPreset,
+      frames: patchFrame0(team, { enemyStats }),
+    }))
+  }
+
+  /**
+   * Changes settings that every hit of the target shares. All writes of them,
+   * except for `setEnemy`, go through here.
+   */
+  setTargetSettings(
+    teamKey: CharacterKey,
+    update:
+      | Partial<TargetSettings>
+      | ((settings: TargetSettings) => Partial<TargetSettings> | false)
+  ) {
+    return this.setFrame0(teamKey, update)
+  }
+
+  /**
+   * Replaces the hits of the target. The shared settings stay as they are,
+   * whichever hit comes first. Nothing changes if a new hit is invalid.
+   */
+  setTargetHits(
+    teamKey: CharacterKey,
+    update:
+      | readonly TargetHit[]
+      | ((hits: readonly TargetHit[]) => readonly TargetHit[] | false)
+  ) {
     return this.set(teamKey, (team) => {
-      const frames = [...team.frames]
-      frames[0] = { ...getTeamFrame0(team), enemyStats }
-      return { enemyDef, enemyStunMultiplier, enemyPreset, frames }
+      const hits =
+        typeof update === 'function' ? update(getTeamTarget(team).hits) : update
+      if (hits === false) return false
+      const frames: OptFrame[] = []
+      for (const { ref: raw, count } of hits) {
+        const ref = this.validTargetRef(raw)
+        if (!ref) return false
+        // The first place in the list holds the settings, whatever its hit is.
+        const frame = team.frames[frames.length] ?? emptyFrame()
+        frames.push({ ...frame, ref, multiplier: count })
+      }
+      if (!frames.length)
+        return { frames: [{ ...getTeamFrame0(team), ref: undefined }] }
+      return { frames }
     })
   }
 
+  /**
+   * Replaces the first hit, or chooses one if there is none. Other hits and
+   * its count stay. A function changes the hit, if the player has chosen one.
+   */
+  setTargetHit(
+    teamKey: CharacterKey,
+    update: FormulaRef | ((ref: FormulaRef) => FormulaRef | undefined)
+  ) {
+    return this.setTargetHits(teamKey, ([first, ...others]) => {
+      const ref =
+        typeof update === 'function' ? first && update(first.ref) : update
+      return !!ref && [{ count: first?.count ?? 1, ref }, ...others]
+    })
+  }
+
+  /** Prefer `setTargetSettings` and `setTargetHits`. */
   setFrame0(
     teamKey: CharacterKey,
     update: Partial<OptFrame> | ((frame: OptFrame) => Partial<OptFrame> | false)
   ) {
-    this.set(teamKey, (team) => {
-      const frame0 = getTeamFrame0(team)
-      const patch = typeof update === 'function' ? update(frame0) : update
+    return this.set(teamKey, (team) => {
+      const patch =
+        typeof update === 'function' ? update(getTeamFrame0(team)) : update
       if (patch === false) return false
-      let nextPatch = patch
-      if ('ref' in patch) {
-        const sanitized = patch.ref
-          ? this.database.validateFormulaRef(patch.ref)
-          : undefined
-        if (patch.ref && !sanitized) {
-          console.error('[zzz-db] setFrame0: rejected invalid opt target', {
-            ref: patch.ref,
-          })
-          return false
-        }
-        nextPatch = { ...patch, ref: sanitized }
-      }
-      const frames = [...team.frames]
-      frames[0] = { ...frame0, ...nextPatch }
-      return { frames }
+      if (!patch.ref) return { frames: patchFrame0(team, patch) }
+      const ref = this.validTargetRef(patch.ref)
+      return !!ref && { frames: patchFrame0(team, { ...patch, ref }) }
     })
+  }
+
+  private validTargetRef(raw: FormulaRef): FormulaRef | undefined {
+    const ref = this.database.validateFormulaRef(raw)
+    if (!ref)
+      console.error('[zzz-db] rejected invalid opt target', { ref: raw })
+    return ref
   }
 
   setTeammateOptConfigId(
@@ -731,31 +770,57 @@ export class TeamDataManager extends DataManager<
   }
 }
 
-const emptyFrame0 = (): OptFrame => ({
-  ref: undefined,
-  multiplier: 1,
+/** What a target is calculated with until the player changes it */
+export const defaultTargetSettings: Readonly<TargetSettings> = {
   critMode: 'avg',
   bonusStats: [],
   conditionals: [],
   enemyStats: [],
+}
+
+const emptyFrame = (): OptFrame => ({
+  ref: undefined,
+  multiplier: 1,
+  ...structuredClone(defaultTargetSettings),
 })
 
-// for the current implementation the team is limited to only the first frame.
-export function getTeamFrame0(team: Team): OptFrame {
-  return team.frames[0] ?? emptyFrame0()
+/** Holds the shared settings, also while no target is chosen. */
+function getTeamFrame0(team: Team): OptFrame {
+  return team.frames[0] ?? emptyFrame()
+}
+
+function patchFrame0(team: Team, patch: Partial<OptFrame>): OptFrame[] {
+  return [{ ...getTeamFrame0(team), ...patch }, ...team.frames.slice(1)]
+}
+
+/** The target of a squad, as it is saved. Everything reads it from here. */
+export type TeamTarget = {
+  /** Empty while the player hasn't chosen a target. */
+  hits: TargetHit[]
+  settings: TargetSettings
+}
+
+export function getTeamTarget(team: Team): TeamTarget {
+  const { critMode, conditionals, bonusStats, enemyStats } = getTeamFrame0(team)
+  return {
+    hits: team.frames.flatMap(({ ref, multiplier }) =>
+      ref ? [{ ref, count: multiplier }] : []
+    ),
+    settings: { critMode, conditionals, bonusStats, enemyStats },
+  }
 }
 
 /** Saved rows are never changed in place, so this stays as it is. */
 export function getTeamEnemy(team: Team): TeamEnemy {
   const { enemyDef, enemyStunMultiplier, enemyPreset } = team
-  const { enemyStats } = getTeamFrame0(team)
+  const { enemyStats } = getTeamTarget(team).settings
   return { enemyDef, enemyStunMultiplier, enemyPreset, enemyStats }
 }
 
 export function initialTeam(mainKey: CharacterKey): Team {
   return {
     teammates: [{ characterKey: mainKey, optConfigId: undefined }],
-    frames: [emptyFrame0()],
+    frames: [emptyFrame()],
     enemyDef: 953,
     enemyStunMultiplier: 150,
   }

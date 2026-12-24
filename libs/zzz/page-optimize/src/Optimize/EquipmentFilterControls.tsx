@@ -8,15 +8,13 @@ import {
   type FilterGroup,
   filterFields,
   type OptConfig,
-  type Team,
   type TeamConditional,
 } from '@genshin-optimizer/zzz/db'
 import {
   OptConfigContext,
   useCharacterContext,
   useDatabaseContext,
-  useStableTeamSlice,
-  useTeam,
+  useTargetSetting,
 } from '@genshin-optimizer/zzz/db-ui'
 import CheckBoxIcon from '@mui/icons-material/CheckBox'
 import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank'
@@ -44,9 +42,6 @@ import { useTranslation } from 'react-i18next'
 import { isDiscSheet } from '../assumptions'
 
 const focusRing = { outline: '2px solid white', outlineOffset: -3 }
-
-export const filterConditionals = (team?: Team) =>
-  team?.frames[0]?.conditionals ?? []
 
 export type FilterKind = Extract<FilterGroup, 'disc' | 'wengine'>
 
@@ -87,7 +82,7 @@ export function isActiveFor(agent: CharacterKey, kind: FilterKind) {
 function ActiveConditionals({ kind }: { kind: FilterKind }) {
   const { t } = useTranslation('page_optimize')
   const key = useCharacterContext()!.key
-  const conditionals = useStableTeamSlice(useTeam(key), filterConditionals)
+  const conditionals = useTargetSetting(key, 'conditionals')
   const count = conditionals.filter(isActiveFor(key, kind)).length
   return !!count && <> · {t('conditionalsOn', { count })}</>
 }

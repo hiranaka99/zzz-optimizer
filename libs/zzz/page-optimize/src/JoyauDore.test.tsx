@@ -29,9 +29,8 @@ it('syncs Piper’s coverage on both two-stack cards and counts the squad AP onc
     chars.getOrCreate(key)
     teams.setTeammate('Piper', key, slot)
     wengines.new({ ...initialWengine('JoyauDore'), location: key })
-    teams.setFrameConditional(
+    teams.setConditional(
       'Piper',
-      0,
       'JoyauDore',
       'windExSpecialUsed',
       key,
@@ -71,9 +70,8 @@ it('saves Roxy’s Windswept coverage separately on Velina’s Joyau Dore card',
   teams.setFrame0('Roxy', {
     ref: { sheet: 'Roxy', name: 'anomalyDmgInst', dim: 'anomalyDmg' },
   })
-  teams.setFrameConditional(
+  teams.setConditional(
     'Roxy',
-    0,
     'JoyauDore',
     'windExSpecialUsed',
     'Velina',
