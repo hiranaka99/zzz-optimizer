@@ -11,6 +11,7 @@ import {
   type Inventory,
   inventory,
   type LiveDelta,
+  unknownItems,
 } from './snapshot'
 
 export type LiveImportChoices = Readonly<Record<string, string | null>>
@@ -436,6 +437,7 @@ export class Reconciliation {
       }
     | undefined
 
+  readonly unknownItems = unknownItems
   /** Review the first complete snapshot. A new review supersedes the last one. */
   preview(input: unknown, choices: LiveImportChoices | 'auto' | 'mirror' = {}) {
     const previous = this.pending

@@ -1,16 +1,17 @@
 import { useDataEntryBase } from '@genshin-optimizer/common/database-ui'
 import { CardThemed } from '@genshin-optimizer/common/ui'
 import { shorten } from '@genshin-optimizer/common/util'
-import {
-  type LiveImportChoices,
-  type LiveImportMatch,
-  type LiveImportPreview,
-  type LiveSnapshot,
-  unknownKeys,
-  type ZzzDatabase,
+import type {
+  LiveImportChoices,
+  LiveImportMatch,
+  LiveImportPreview,
+  LiveSnapshot,
+  ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
 import {
   isLocalLiveImportOrigin,
+  type ReviewError,
+  reviewError,
   useDatabaseContext,
   useLiveImport,
 } from '@genshin-optimizer/zzz/db-ui'
@@ -121,16 +122,12 @@ function unknownMessage(t: TFunction<'page_settings'>, keys: string[]) {
     .map((key) => shorten(words(key), maxNameLength))
     .join(', ')
   const more = keys.length - maxNames
+  // The app also looks for placeholders and other texts in inserted values.
+  const interpolation = { skipOnVariables: true }
   return more > 0
-    ? t('liveImport.manyUnknownItems', { names, more })
-    : t('liveImport.unknownItems', { names })
+    ? t('liveImport.manyUnknownItems', { names, more, interpolation })
+    : t('liveImport.unknownItems', { names, interpolation })
 }
-
-function planError(result: Extract<Plan, string>) {
-  if (result === 'invalid') return 'invalidMessage'
-  return result === 'unknown' ? 'unknownItems' : 'changed'
-}
-type Plan = ReturnType<ZzzDatabase['liveImport']['preview']>
 
 function Review({
   snapshot,
@@ -147,8 +144,7 @@ function Review({
     review: LiveImportPreview
     choices: LiveImportChoices
   }>()
-  const [error, setError] =
-    useState<Exclude<ReturnType<typeof confirm>, 'applied'>>()
+  const [error, setError] = useState<ReviewError>()
   const [mirror, setMirror] = useState(true)
   const current =
     pending?.snapshot === snapshot && pending.database === database
@@ -157,7 +153,7 @@ function Review({
     const plan = database.liveImport.preview(snapshot, choices)
     if (typeof plan === 'string') {
       cancel()
-      return setError(planError(plan))
+      return setError(reviewError(plan))
     }
     setError(undefined)
     setPending({ snapshot, database, review: plan, choices })
@@ -179,21 +175,26 @@ function Review({
       mirror ? 'mirror' : 'auto'
     )
     if (typeof plan === 'string') {
-      setError(planError(plan))
+      setError(reviewError(plan))
       return
     }
     link(plan)
   }
+  function errorMessage() {
+    if (error !== 'unknownItems')
+      return (pending || error) && t(`liveImport.${error ?? 'changed'}`)
+    // A later inventory can be broken, or have other unknown items or none.
+    const unknown = database.liveImport.unknownItems(snapshot)
+    if (!unknown) return t('liveImport.invalidMessage')
+    return unknown.length > 0 && unknownMessage(t, unknown)
+  }
   if (!current) {
-    // A later inventory can have other unknown items, or none.
-    const unknown = error === 'unknownItems' ? unknownKeys(snapshot) : undefined
+    const message = errorMessage()
     return (
       <>
-        {(unknown ? unknown.length > 0 : pending || error) && (
+        {message && (
           <Typography role="alert" color="warning.main">
-            {unknown
-              ? unknownMessage(t, unknown)
-              : t(`liveImport.${error ?? 'changed'}`)}
+            {message}
           </Typography>
         )}
         <Typography variant="body2">

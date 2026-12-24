@@ -42,7 +42,7 @@ const agents = new Set<string>(allCharacterKeys)
 const sets = new Set<string>(allDiscSetKeys)
 const engines = new Set<string>(allWengineKeys)
 /** The keys of the Agents, W-Engines and disc sets missing from the catalog. */
-export function unknownKeys({ agents: rows, discs, wengines }: Rows) {
+function unknownKeys({ agents: rows, discs, wengines }: Rows) {
   const unknown = new Set<string>()
   for (const { key } of rows) if (!agents.has(key)) unknown.add(key)
   for (const { location } of [...wengines, ...discs])
@@ -51,7 +51,7 @@ export function unknownKeys({ agents: rows, discs, wengines }: Rows) {
   for (const { setKey } of discs) if (!sets.has(setKey)) unknown.add(setKey)
   return [...unknown]
 }
-// A wrong specialty means that the data is broken, whatever else is unknown.
+// A wrong specialty means that the data is broken.
 function check(rows: Rows) {
   const mismatch = rows.agents.some(
     ({ key, specialty }) =>
@@ -60,6 +60,10 @@ function check(rows: Rows) {
   )
   if (mismatch) return 'invalid'
   return unknownKeys(rows).length ? 'unknown' : 'known'
+}
+/** Undefined if the data is broken, whatever else is unknown. */
+export function unknownItems(snapshot: LiveSnapshot) {
+  return check(snapshot) === 'invalid' ? undefined : unknownKeys(snapshot)
 }
 
 // The parser owns these rows. Keep the recursive mutation guard in development

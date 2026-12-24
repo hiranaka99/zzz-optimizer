@@ -25,6 +25,7 @@ import {
   useDatabaseContext,
   useLiveImport,
 } from '@genshin-optimizer/zzz/db-ui'
+import { i18n as appI18n } from '@genshin-optimizer/zzz/i18n'
 import PageSettings from '@genshin-optimizer/zzz/page-settings'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
@@ -545,7 +546,7 @@ beforeAll(async () => {
   await loadLiveImportClient()
   await i18n.init({
     lng: 'en',
-    interpolation: { escapeValue: false },
+    interpolation: appI18n.options.interpolation,
     resources: { en: { ui, page_settings, discNames_gen, wengineNames_gen } },
   })
 })
@@ -1589,6 +1590,21 @@ describe('with items that this version does not know', () => {
     }
   )
 
+  it('stops blaming them on an unlinked slot when a later inventory is broken', () => {
+    startImport()
+    const agents = [...inventory.agents, unknownAgent]
+    send({ agents })
+    click('Review inventory')
+    expect(screen.getByRole('alert').textContent).toBe(
+      doesNotKnow('Made Up Agent 12')
+    )
+    send(
+      { agents: [...agents.slice(1), { ...nekomata, specialty: 'stun' }] },
+      3
+    )
+    expect(screen.getByRole('alert').textContent).toContain('invalid data')
+  })
+
   describe.each([
     ['a malformed Agent', { ...nekomata, unexpected: true }, 'status'],
     ['a wrong specialty', { ...nekomata, specialty: 'stun' }, 'alert'],
@@ -1677,12 +1693,34 @@ describe('with items that this version does not know', () => {
     )
   })
 
-  it('shows their names as plain text', () => {
+  it.each([
+    ['markup', '<b>Bold</b> $&'],
+    ['a translation key', '$t(count.chars)'],
+    ['a placeholder', 'A{{x}}B {{more}}'],
+    ['repeated placeholders', '{{names}}{{names}}{{names}}{{names}}'],
+  ])('shows a name with %s as plain text', (_, key) => {
     linkInventory()
-    const key = '<b>Bold</b> $t(count.chars) {{names}} $&'
     send({ discs: [{ ...unknownDisc, setKey: key }] })
-    expect(screen.getByRole('status').textContent).toBe(doesNotKnow(key))
-    expect(screen.getByRole('status').children).toHaveLength(0)
+    const status = screen.getByRole('status')
+    expect(status.textContent).toBe(doesNotKnow(key))
+    expect(status.children).toHaveLength(0)
+
+    // A long list uses another text.
+    const keys = [key, 'Bb', 'Cc', 'Dd', 'Ee', 'Ff']
+    send(
+      {
+        discs: keys.map((setKey, i) => ({
+          ...unknownDisc,
+          id: `disc:${900 + i}`,
+          setKey,
+          location: '',
+        })),
+      },
+      3
+    )
+    expect(status.textContent).toBe(
+      doesNotKnow(`${key}, Bb, Cc, Dd, Ee and 1 more`)
+    )
   })
 })
 

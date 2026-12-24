@@ -4,7 +4,7 @@ import {
   type LiveImportPreview,
   loadLiveImport,
   slotAccount,
-  unknownKeys,
+  type ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
 import {
   createContext,
@@ -41,19 +41,29 @@ type ImportState = LiveImportState & {
   /** The keys that this version doesn't know, as they arrived. */
   unknownItems?: string[] | undefined
 }
-function pausedByUnknown({ snapshot }: LiveImportState): ImportState {
+function refused(
+  result: 'invalid' | 'unknown',
+  { liveImport }: ZzzDatabase,
+  { snapshot }: LiveImportState
+): ImportState {
+  if (result === 'invalid') return { status: 'invalidMessage' }
   return {
     status: 'paused',
     problem: 'unknownItems',
-    unknownItems: snapshot && unknownKeys(snapshot),
+    unknownItems: snapshot && liveImport.unknownItems(snapshot),
   }
 }
+/** Why a review can't go on, for a result other than a plan or "applied". */
+export function reviewError(result: string) {
+  if (result === 'invalid') return 'invalidMessage'
+  if (result === 'unknown') return 'unknownItems'
+  return result === 'failed' ? 'failed' : 'changed'
+}
+export type ReviewError = ReturnType<typeof reviewError>
 type LiveImportContextValue = ImportState & {
   enabled: boolean
   setEnabled: (enabled: boolean) => void
-  confirm: (
-    review: LiveImportPreview
-  ) => 'applied' | 'failed' | 'changed' | 'invalidMessage' | 'unknownItems'
+  confirm: (review: LiveImportPreview) => 'applied' | ReviewError
 }
 const LiveImportContext = createContext<LiveImportContextValue | null>(null)
 // Inventory rows only need to rerender when the lock changes, not for each
@@ -159,8 +169,8 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
         setState({ status: 'live', liveAccountId: changes.account.id })
       else {
         synced.current = undefined
-        if (result === 'invalid') setState({ status: 'invalidMessage' })
-        else if (result === 'unknown') setState(pausedByUnknown(current()))
+        if (result === 'invalid' || result === 'unknown')
+          setState(refused(result, database, current()))
         else setState({ ...current(), status: 'paused', problem: result })
       }
       return true
@@ -189,8 +199,8 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
       undefined,
       next.receivedAt
     )
-    if (result === 'invalid') return setState({ status: 'invalidMessage' })
-    if (result === 'unknown') return setState(pausedByUnknown(next))
+    if (result === 'invalid' || result === 'unknown')
+      return setState(refused(result, database, next))
     if (result === 'applied' || result === 'duplicate') {
       synced.current = database
       return setState({ status: 'live', liveAccountId: snapshot.account.id })
@@ -252,10 +262,7 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
       )
         return 'changed'
       const result = database.liveImport.apply(snapshot, review)
-      if (result === 'invalid') return 'invalidMessage'
-      if (result === 'unknown') return 'unknownItems'
-      if (result === 'failed') return 'failed'
-      if (result !== 'applied') return 'changed'
+      if (result !== 'applied') return reviewError(result)
       synced.current = database
       setState({ status: 'live', liveAccountId: snapshot.account.id })
       return 'applied'
