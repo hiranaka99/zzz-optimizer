@@ -3,6 +3,7 @@ import { objKeyMap } from '@genshin-optimizer/common/util'
 import {
   allDiscSlotKeys,
   allSpecialtyKeys,
+  type CharacterKey,
   discSlotToMainStatKeys,
 } from '@genshin-optimizer/zzz/consts'
 import {
@@ -1523,6 +1524,128 @@ it('names squad members’ gear as the reason only for gear that they alone hold
   })
   expect(requirements()[1]).toMatch(/^The only Drive Discs for slot 6 /)
   expect(allowAny()).toBeNull()
+}, 30000)
+
+it('names the protected Agents while equipped gear is allowed, and outdates the results when their gear goes', async () => {
+  const { database, configId } = await openWithBillysGear()
+  const start = screen.getByRole<HTMLButtonElement>('button', {
+    name: /^optimize$/i,
+  })
+  const keepGear = (key: CharacterKey, keepGear: boolean) =>
+    act(() => {
+      database.charMeta.set(key, { keepGear })
+    })
+  const protectedAgents = () =>
+    screen.queryAllByText(/^\d protected agent/).map((text) => text.textContent)
+  fireEvent.click(start)
+  await screen.findByText(/Build 1:/, {}, { timeout: 10000 })
+  act(() => {
+    database.chars.getOrCreate('Nicole')
+  })
+  // Anby uses her own gear, Nicole has none and Ellen isn't in the roster.
+  for (const key of ['Anby', 'Nicole', 'Ellen'] as const) keepGear(key, true)
+  expect(protectedAgents()).toEqual([
+    '1 protected agent · Nicole',
+    '1 protected agent · Nicole',
+  ])
+  expect(screen.queryByText(/previous search/i)).toBeNull()
+
+  keepGear('Billy', true)
+  expect(protectedAgents()).toEqual([
+    '2 protected agents · Billy, Nicole',
+    '2 protected agents · Billy, Nicole',
+  ])
+  expect(screen.getByText(/previous search/i)).toBeTruthy()
+  expect(start.disabled).toBe(true)
+  fireEvent.click(
+    screen.getByRole('button', { name: 'W-Engine filters and conditionals' })
+  )
+  const stun = () =>
+    within(screen.getByRole('dialog')).getByRole('button', { name: /^Stun,/ })
+      .textContent
+  expect(stun()).toBe('1')
+  keepGear('Billy', false)
+  expect(stun()).toBe('2')
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(start.disabled).toBe(false)
+
+  const filters = (change: Partial<OptConfig>) =>
+    act(() => {
+      database.optConfigs.set(configId, change)
+    })
+  filters({ useEquipped: false })
+  expect(protectedAgents()).toHaveLength(1)
+  filters({ useEquippedWengine: false })
+  expect(protectedAgents()).toEqual([])
+  filters({ useEquippedWengine: true, optWengine: false })
+  expect(protectedAgents()).toEqual([])
+  filters({ optWengine: true })
+  expect(protectedAgents()).toHaveLength(1)
+  keepGear('Nicole', false)
+  expect(protectedAgents()).toEqual([])
+}, 60000)
+
+it('names protected gear as the reason for an empty slot or a missing W-Engine', async () => {
+  const { database, configId, setTeammate } = await openWithBillysGear()
+  act(() => {
+    const free = database.wengines.values.find(({ location }) => !location)!
+    database.wengines.remove(free.id)
+    database.charMeta.set('Billy', { keepGear: true })
+  })
+  const requirements = () =>
+    within(currentStatus())
+      .getAllByRole('listitem')
+      .map((item) => item.textContent)
+  expect(requirements()).toEqual([
+    expect.stringMatching(/^The only W-Engines .* worn by protected agents\./),
+    expect.stringMatching(
+      /^The only Drive Discs for slot 6 .* worn by protected agents\./
+    ),
+  ])
+  // Widening the disc rules can't free a protected disc.
+  const allowAny = () =>
+    screen.queryByRole('button', { name: 'Allow any set and main stat' })
+  act(() => {
+    database.optConfigs.set(configId, { slot5: ['def_'] })
+  })
+  expect(allowAny()).toBeTruthy()
+  act(() => {
+    database.optConfigs.set(configId, {
+      slot5: [...discSlotToMainStatKeys['5']],
+    })
+  })
+  expect(allowAny()).toBeNull()
+
+  // In the squad, his gear stays out whether or not he is protected.
+  await setTeammate('Billy')
+  expect(requirements()).toEqual([
+    expect.stringMatching(/ worn by other squad members\./),
+    expect.stringMatching(/ worn by other squad members\./),
+  ])
+  act(() => {
+    const [wengine] = database.wengines.values
+    database.wengines.new({ ...wengine, location: 'Nicole' })
+    const disc = database.discs.values.find(({ slotKey }) => slotKey === '6')!
+    database.discs.new({ ...disc, location: 'Nicole' })
+    database.charMeta.set('Nicole', { keepGear: true })
+  })
+  expect(requirements()).toEqual([
+    expect.stringMatching(/ worn by other squad members or protected agents\./),
+    expect.stringMatching(/ worn by other squad members or protected agents\./),
+  ])
+
+  // Without equipped gear, it isn't the protection that rules them out.
+  act(() => {
+    database.optConfigs.set(configId, {
+      useEquipped: false,
+      useEquippedWengine: false,
+    })
+  })
+  expect(requirements()).toEqual([
+    expect.stringMatching(/^No eligible W-Engine /),
+    expect.stringMatching(/^No eligible Drive Disc in slot 6 /),
+  ])
 }, 30000)
 
 it('starts with any disc set and restricts only the chosen rule', async () => {

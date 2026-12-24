@@ -10,6 +10,7 @@ import {
   useCharacterContext,
   useDatabaseContext,
   useInventoryLocked,
+  useProtectedAgents,
 } from '@genshin-optimizer/zzz/db-ui'
 import { CharacterEditor } from '@genshin-optimizer/zzz/formula-ui'
 import {
@@ -196,21 +197,38 @@ export function SearchRequirements({
   )
   const absent = missingSlots.filter((slot) => !owned.has(slot))
   const excluded = missingSlots.filter((slot) => owned.has(slot))
-  // What the same filters would allow if the squad's gear weren't left out.
-  const withSquadGear = useMemo(
-    () => getEligibleEquipment(key, [], optConfig, discs, wengines),
+  const protectedAgents = useProtectedAgents()
+  // What the same filters would allow if nobody's gear were left out.
+  const withHeldGear = useMemo(
+    () => getEligibleEquipment(key, [], [], optConfig, discs, wengines),
     [key, optConfig, discs, wengines]
   )
-  const wornBySquad = excluded.filter(
-    (slot) => withSquadGear.discsBySlot[slot].length
-  )
-  const filteredOut = excluded.filter((slot) => !wornBySquad.includes(slot))
+  /** Who wears the gear, as the end of the message's translation key. */
+  function heldBy(gear: readonly (ICachedDisc | ICachedWengine)[]) {
+    if (!gear.length) return undefined
+    // The squad's gear stays out even without the protection.
+    const inSquad = gear.filter(
+      ({ location }) => location && squad.includes(location)
+    ).length
+    if (!inSquad) return 'Protected'
+    return inSquad === gear.length ? 'Squad' : 'SquadOrProtected'
+  }
+  const slotsHeldBy = (holder: ReturnType<typeof heldBy>) =>
+    excluded.filter((slot) => heldBy(withHeldGear.discsBySlot[slot]) === holder)
+  const filteredOut = slotsHeldBy(undefined)
   // Other filters, such as the disc level, may be what excludes them.
   const allowAnyHelps = useMemo(() => {
     const filters = { ...optConfig, ...anyDiscRules() }
-    const { discsBySlot } = getEligibleEquipment(key, squad, filters, discs, [])
+    const { discsBySlot } = getEligibleEquipment(
+      key,
+      squad,
+      protectedAgents,
+      filters,
+      discs,
+      []
+    )
     return (slot: DiscSlotKey) => !!discsBySlot[slot].length
-  }, [key, squad, optConfig, discs])
+  }, [key, squad, protectedAgents, optConfig, discs])
   return (
     <Box role="status">
       <Stack component="ul" spacing={0.5} sx={{ m: 0, p: 0 }}>
@@ -237,11 +255,7 @@ export function SearchRequirements({
             ) : optConfig.optWengine ? (
               <>
                 <Typography>
-                  {t(
-                    withSquadGear.wengines.length
-                      ? 'missingWengineSquad'
-                      : 'missingWengine'
-                  )}
+                  {t(`missingWengine${heldBy(withHeldGear.wengines) ?? ''}`)}
                 </Typography>
                 <OpenControl trigger={wengineFilters}>
                   {t('adjustWengineFilters')}
@@ -290,13 +304,20 @@ export function SearchRequirements({
                 })}
               </Typography>
             )}
-            {!!wornBySquad.length && (
-              <Typography>
-                {t('missingDiscSquad', {
-                  count: wornBySquad.length,
-                  slots: wornBySquad.join(', '),
-                })}
-              </Typography>
+            {(['Squad', 'Protected', 'SquadOrProtected'] as const).map(
+              (holder) => {
+                const slots = slotsHeldBy(holder)
+                return (
+                  !!slots.length && (
+                    <Typography key={holder}>
+                      {t(`missingDisc${holder}`, {
+                        count: slots.length,
+                        slots: slots.join(', '),
+                      })}
+                    </Typography>
+                  )
+                )
+              }
             )}
             <OpenControl trigger={discFilters}>
               {t('adjustDiscFilters')}

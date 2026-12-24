@@ -8,6 +8,7 @@ import {
   OptConfigContext,
   useCharacterContext,
   useDatabaseContext,
+  useProtectedAgents,
   useStableTeamSlice,
   useTeam,
 } from '@genshin-optimizer/zzz/db-ui'
@@ -43,6 +44,7 @@ import {
   EquipmentFilterToggle,
   filterConditionals,
 } from './EquipmentFilterControls'
+import { ProtectedAgentsButton } from './ProtectedAgents'
 import { useFilterValue } from './useFilterValue'
 import { WengineLevelFilter } from './WengineLevelFilter'
 export const WengineFilter = memo(function WengineFilter({
@@ -113,6 +115,7 @@ export const WengineFilter = memo(function WengineFilter({
                 <Typography variant="body2" color="text.secondary">
                   {t('squadWenginesLeftOut')}
                 </Typography>
+                <ProtectedAgentsButton />
                 <Suspense fallback={<Skeleton width="100%" height={500} />}>
                   <WengineCondSelector wengines={wengines} />
                 </Suspense>
@@ -136,15 +139,25 @@ function SpecialtySelector({ squad }: { squad: readonly CharacterKey[] }) {
   const { wEngineTypes, wlevelLow, wlevelHigh, useEquippedWengine } = optConfig
   const wengines = useDataManagerValues(database.wengines)
   const { key: characterKey } = useCharacterContext()!
+  const protectedAgents = useProtectedAgents()
   const totals = useMemo(
     () =>
       countWenginesBySpecialty(
         characterKey,
         squad,
+        protectedAgents,
         { wlevelLow, wlevelHigh, useEquippedWengine },
         wengines
       ),
-    [characterKey, squad, wengines, wlevelLow, wlevelHigh, useEquippedWengine]
+    [
+      characterKey,
+      squad,
+      protectedAgents,
+      wengines,
+      wlevelLow,
+      wlevelHigh,
+      useEquippedWengine,
+    ]
   )
   return (
     <WengineToggle
