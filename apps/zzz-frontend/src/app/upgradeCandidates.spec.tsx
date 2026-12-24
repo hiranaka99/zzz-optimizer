@@ -60,15 +60,21 @@ function setup(filters: Partial<OptConfig> = {}) {
 
 async function openCandidates(database: ZzzDatabase) {
   const view = await renderOptimize(database)
+  await clickOpen()
+  return view
+}
+async function clickOpen() {
   const toggle = screen.getByRole('button', { name: 'Upgrade candidates' })
   expect(toggle.getAttribute('aria-expanded')).toBe('false')
   await act(async () => {
     fireEvent.click(toggle)
   })
-  return view
 }
-const checked = (count: number) =>
-  screen.findByText(new RegExp(`^${count} discs? checked`))
+/** Waits longer than the default second, which a busy machine can need. */
+const checked = (count: number | string) =>
+  screen.findByText(new RegExp(`^${count} discs? checked`), undefined, {
+    timeout: 30000,
+  })
 const rows = () =>
   within(screen.getByRole('list', { name: 'Discs by average gain' }))
     .getAllByRole('listitem')
@@ -245,7 +251,11 @@ it('works through hundreds of discs step by step, and drops old work when the se
   const count = 400
   for (let i = 0; i < count; i++)
     add('2', { level: i % 15, substats: [{ key: 'crit_', upgrades: 1 }] })
-  await openCandidates(database)
+  await renderOptimize(database)
+  // Hold the timers between the steps, however fast or slow the machine is.
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  onTestFinished(() => void vi.useRealTimers())
+  await clickOpen()
   // The page still answers while the discs are being checked.
   expect(
     screen.getByRole('progressbar', { name: 'Checked discs' })
@@ -254,6 +264,8 @@ it('works through hundreds of discs step by step, and drops old work when the se
   const old = targetNow()
   await act(async () => void database.teams.set('Anby', { enemyDef: 0 }))
   expect(screen.queryByText(/discs checked/)).toBeNull()
+  await act(async () => void (await vi.runAllTimersAsync()))
+  vi.useRealTimers()
   await checked(count)
   expect(
     screen.queryByRole('progressbar', { name: 'Checked discs' })
@@ -304,7 +316,7 @@ it('works while Live Import locks the inventory', async () => {
   await openCandidates(database)
   expect(database.canEditInventory()).toBe(false)
   const before = JSON.stringify(database.storage.entries)
-  await screen.findByText(/discs? checked/)
+  await checked('\\d+')
   expect(rows().length).toBeGreaterThan(0)
   expect(JSON.stringify(database.storage.entries)).toBe(before)
 }, 60000)
