@@ -12,6 +12,7 @@ import {
   useCharacterContext,
   useDatabaseContext,
   useOutdated,
+  useProtectedAgents,
   useStableTeamSlice,
   useTeam,
   useTeamSlice,
@@ -161,6 +162,7 @@ function OptimizeWrapper({
   const { optConfig, optConfigId } = useContext(OptConfigContext)
   const discs = useDataManagerValues(database.discs)
   const wengines = useDataManagerValues(database.wengines)
+  const protectedAgents = useProtectedAgents()
   const generatedBuildList = useDataManagerBase(
     database.generatedBuildList,
     optConfig.generatedBuildListId ?? ''
@@ -173,11 +175,19 @@ function OptimizeWrapper({
       getEligibleEquipment(
         characterKey,
         team.members,
+        protectedAgents,
         equipmentFilters,
         discs,
         wengines
       ),
-    [characterKey, team.members, equipmentFilters, discs, wengines]
+    [
+      characterKey,
+      team.members,
+      protectedAgents,
+      equipmentFilters,
+      discs,
+      wengines,
+    ]
   )
   const wengineConditionals = useMemo(
     () => filteredWengines.some(({ key }) => hasConditionals(key)),

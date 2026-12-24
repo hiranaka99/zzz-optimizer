@@ -534,6 +534,7 @@ test('a level filter that empties a slot prevents both grouped and rainbow searc
   const equipment = getEligibleEquipment(
     'Anby',
     ['Anby'],
+    [],
     { ...filters, optWengine: false, levelHigh: 14 },
     allDiscSlotKeys.map((slot) => ({
       ...disc(slot, 'AstralVoice'),
@@ -578,9 +579,16 @@ test('specialty counts follow the level and owner filters but not the chosen spe
   ]
   const count = (
     change: Partial<typeof filters>,
-    squad: CharacterKey[] = ['Anby']
+    squad: CharacterKey[] = ['Anby'],
+    protectedAgents: CharacterKey[] = []
   ) =>
-    countWenginesBySpecialty('Anby', squad, { ...filters, ...change }, wengines)
+    countWenginesBySpecialty(
+      'Anby',
+      squad,
+      protectedAgents,
+      { ...filters, ...change },
+      wengines
+    )
   const counts = { attack: 1, stun: 2, anomaly: 0, support: 0, defense: 0 }
   expect(count({})).toMatchObject(counts)
   expect(count({ wEngineTypes: [] })).toEqual(count({}))
@@ -592,12 +600,17 @@ test('specialty counts follow the level and owner filters but not the chosen spe
   expect(count({ useEquippedWengine: true }, ['Anby', 'Billy'])).toEqual(
     count({})
   )
+  // Protecting Anby changes nothing in her own search.
+  expect(
+    count({ useEquippedWengine: true }, ['Anby'], ['Anby', 'Billy'])
+  ).toEqual(count({}))
   // Each count is what choosing only that specialty would allow.
   for (const type of allSpecialtyKeys)
     expect(
       getEligibleEquipment(
         'Anby',
         ['Anby'],
+        [],
         { ...filters, wEngineTypes: [type] },
         [],
         wengines
@@ -611,6 +624,7 @@ test('only eligible equipment can appear in the ranked builds', async () => {
   const equipment = getEligibleEquipment(
     'Anby',
     ['Anby'],
+    [],
     filters,
     [
       ...discs,
@@ -690,7 +704,7 @@ test.each([
   },
   { option: 'nothing equipped', options: {} },
 ])(
-  'a search allowed to use $option leaves out squad members’ gear and scores what equipping it gives',
+  'a search allowed to use $option leaves out squad members’ and protected Agents’ gear and scores what equipping it gives',
   async ({ options }) => {
     const key = 'Koleda'
     const members = [key, 'Lighter'] as const
@@ -765,11 +779,15 @@ test.each([
     }
     const tag = formulaCatalog[key]!['standardDmgInst'].dims['standardDmg']
     /** The best build, checked against the score once it is equipped */
-    const search = async (squad: readonly CharacterKey[]) => {
+    const search = async (
+      squad: readonly CharacterKey[],
+      protectedAgents: readonly CharacterKey[] = []
+    ) => {
       const cfg = createOptimizeConfig({
         ...getEligibleEquipment(
           key,
           squad,
+          protectedAgents,
           {
             levelLow: 0,
             levelHigh: 15,
@@ -825,6 +843,17 @@ test.each([
     const discOwner = useEquipped ? 'Lighter' : key
     expect(await search([key])).toEqual(
       gearOf(useEquippedWengine ? 'Lighter' : key, discOwner, discOwner)
+    )
+    // Lighter's gear is protected, Billy's isn't, and Koleda keeps her own
+    expect(await search([key], ['Lighter', key])).toEqual(
+      gearOf(
+        useEquippedWengine ? 'Billy' : key,
+        useEquipped ? 'Billy' : key,
+        key
+      )
+    )
+    expect(await search([key], ['Lighter', 'Billy'])).toEqual(
+      gearOf(key, key, key)
     )
   }
 )

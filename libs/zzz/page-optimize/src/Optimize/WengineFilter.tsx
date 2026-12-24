@@ -8,6 +8,7 @@ import {
   OptConfigContext,
   useCharacterContext,
   useDatabaseContext,
+  useProtectedAgents,
   useStableTeamSlice,
   useTeam,
 } from '@genshin-optimizer/zzz/db-ui'
@@ -136,15 +137,25 @@ function SpecialtySelector({ squad }: { squad: readonly CharacterKey[] }) {
   const { wEngineTypes, wlevelLow, wlevelHigh, useEquippedWengine } = optConfig
   const wengines = useDataManagerValues(database.wengines)
   const { key: characterKey } = useCharacterContext()!
+  const protectedAgents = useProtectedAgents()
   const totals = useMemo(
     () =>
       countWenginesBySpecialty(
         characterKey,
         squad,
+        protectedAgents,
         { wlevelLow, wlevelHigh, useEquippedWengine },
         wengines
       ),
-    [characterKey, squad, wengines, wlevelLow, wlevelHigh, useEquippedWengine]
+    [
+      characterKey,
+      squad,
+      protectedAgents,
+      wengines,
+      wlevelLow,
+      wlevelHigh,
+      useEquippedWengine,
+    ]
   )
   return (
     <WengineToggle

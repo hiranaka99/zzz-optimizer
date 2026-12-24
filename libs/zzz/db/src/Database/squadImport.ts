@@ -172,7 +172,8 @@ function importNotes(
     if (!key) continue
     const old = charMeta.data[key]
     if (!old || !keepNotInImport) {
-      charMeta.set(key, row)
+      // Files leave out what was never set, which `set` would keep.
+      charMeta.set(key, { keepGear: undefined, ...row })
       if (
         old?.description &&
         old.description !== charMeta.get(key).description &&
@@ -181,8 +182,12 @@ function importNotes(
         squads.replacedNotes.push(key)
     }
     // The entry can exist without a note, for sections the player collapsed.
-    else if (!old.description)
-      charMeta.set(key, { description: row.description })
+    else {
+      const description = old.description || row.description
+      const keepGear = old.keepGear ?? row.keepGear
+      if (description !== old.description || keepGear !== old.keepGear)
+        charMeta.set(key, { description, keepGear })
+    }
   }
 }
 

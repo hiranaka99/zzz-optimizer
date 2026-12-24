@@ -9,12 +9,22 @@ import {
 import type { FilterField, OptConfig } from '@genshin-optimizer/zzz/db'
 import {
   OptConfigContext,
+  useCharacterContext,
   useDatabaseContext,
+  useProtectedAgents,
 } from '@genshin-optimizer/zzz/db-ui'
 import CloseIcon from '@mui/icons-material/Close'
 import RestartAltIcon from '@mui/icons-material/RestartAlt'
-import { Box, Button, Typography, useMediaQuery, useTheme } from '@mui/material'
-import { type RefObject, useContext } from 'react'
+import ShieldIcon from '@mui/icons-material/Shield'
+import {
+  Box,
+  Button,
+  Chip,
+  Typography,
+  useMediaQuery,
+  useTheme,
+} from '@mui/material'
+import { type ReactNode, type RefObject, useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 import { type FilterKind, useRestoreDefaults } from './EquipmentFilterControls'
 
@@ -26,9 +36,37 @@ function levelRange(low: number, high: number) {
   return low === high ? low : `${low}–${high}`
 }
 
+/** Shows whose gear is left out. The other Agents' gear is still allowed. */
+function useProtectedAgentsFilter(useEquipped: boolean) {
+  const { t } = useTranslation(['page_optimize', 'charNames_gen'])
+  const { key: characterKey } = useCharacterContext()!
+  const agents = useProtectedAgents().filter((key) => key !== characterKey)
+  if (!useEquipped || !agents.length) return null
+  return (
+    <Chip
+      icon={<ShieldIcon />}
+      variant="outlined"
+      label={t('restrictions.protectedAgents', {
+        count: agents.length,
+        names: agents.map((key) => t(`charNames_gen:${key}`)).join(', '),
+      })}
+      sx={{
+        maxWidth: '100%',
+        height: 'auto',
+        minHeight: { xs: 44, sm: 32 },
+        '& .MuiChip-label': {
+          whiteSpace: 'normal',
+          overflowWrap: 'anywhere',
+        },
+      }}
+    />
+  )
+}
+
 export function ActiveDiscFilters({ opener }: Opener) {
   const { t } = useTranslation(['page_optimize', 'discNames_gen'])
   const { optConfig } = useContext(OptConfigContext)
+  const protectedAgents = useProtectedAgentsFilter(optConfig.useEquipped)
   const rules: Rule[] = []
   for (const pieces of [2, 4] as const) {
     const key = `setFilter${pieces}` as const
@@ -83,6 +121,7 @@ export function ActiveDiscFilters({ opener }: Opener) {
   return (
     <RuleButtons
       rules={rules}
+      protectedAgents={protectedAgents}
       opener={opener}
       kind="disc"
       defaults={t('restrictions.discDefaults')}
@@ -94,6 +133,7 @@ export function ActiveWengineFilters({ opener }: Opener) {
   const { t } = useTranslation(['page_optimize', 'page_wengine'])
   const { optConfig } = useContext(OptConfigContext)
   const { wlevelLow, wlevelHigh, wEngineTypes, useEquippedWengine } = optConfig
+  const protectedAgents = useProtectedAgentsFilter(useEquippedWengine)
   const rules: Rule[] = []
   if (wlevelLow !== 0 || wlevelHigh !== wengineMaxLevel)
     rules.push({
@@ -120,6 +160,7 @@ export function ActiveWengineFilters({ opener }: Opener) {
   return (
     <RuleButtons
       rules={rules}
+      protectedAgents={protectedAgents}
       opener={opener}
       kind="wengine"
       defaults={t('restrictions.wengineDefaults')}
@@ -129,11 +170,14 @@ export function ActiveWengineFilters({ opener }: Opener) {
 
 function RuleButtons({
   rules,
+  protectedAgents,
   opener,
   kind,
   defaults,
 }: Opener & {
   rules: Rule[]
+  /** Follows the other active filters. No default and no reset covers it. */
+  protectedAgents: ReactNode
   kind: FilterKind
   defaults: string
 }) {
@@ -145,8 +189,8 @@ function RuleButtons({
   const isDefaultRule = ({ clear }: Rule) =>
     (Object.keys(clear) as FilterField[]).every(isDefault)
   const defaultRules = rules.filter(isDefaultRule)
-  function group(items: Rule[], heading?: string) {
-    if (!items.length) return null
+  function group(items: Rule[], heading?: string, more?: ReactNode) {
+    if (!items.length && !more) return null
     return (
       <Box
         role="group"
@@ -185,13 +229,18 @@ function RuleButtons({
             {label}
           </Button>
         ))}
+        {more}
       </Box>
     )
   }
-  if (!rules.length && !changed) return null
+  if (!rules.length && !protectedAgents && !changed) return null
   return (
     <>
-      {group(rules.filter((rule) => !isDefaultRule(rule)))}
+      {group(
+        rules.filter((rule) => !isDefaultRule(rule)),
+        undefined,
+        protectedAgents
+      )}
       {compact && defaultRules.length > 0 ? (
         <Box component="details">
           <Box

@@ -150,6 +150,10 @@ _Avoid_: Best main stat
 One attempt to find the best builds for an Agent's optimization target, from its start until its builds are saved, or it is stopped or fails.
 _Avoid_: Run, optimization, session
 
+**Protected Agent**:
+An Agent whose gear the player keeps: no other Agent's Search uses their Drive Discs or W-Engine, even when equipped gear is allowed. Their own Search still does. The other squad members' gear is left out of a Search as well, but that alone doesn't make them protected.
+_Avoid_: Locked Agent (a lock is the in-game mark on a piece of gear), excluded Agent
+
 **Current results**:
 Saved builds whose Search would still give the same answer, because nothing it used has changed.
 _Avoid_: Fresh, valid

@@ -5,6 +5,8 @@ export interface ICharMeta {
   description: string
   /** Talent sheet categories collapsed in the optimize target picker / stats panel. */
   collapsedOptCategories: string[]
+  /** Whether other Agents' searches leave this Agent's gear out. */
+  keepGear?: boolean
 }
 
 export interface ICachedCharacter extends ICharacter {

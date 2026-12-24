@@ -82,6 +82,28 @@ it('describes the visible level, Mindscape and each skill as the agent changes',
   expect(within(updated).getByText('5')).toBeTruthy()
 })
 
+it('marks the Agents whose gear is kept, also in the card’s description', () => {
+  const db = new ZzzDatabase(1, new SandboxStorage())
+  for (const key of ['Anby', 'Billy'] as const) db.chars.getOrCreate(key)
+  renderRoster(db)
+  const card = (name: string, description = /Core Skill \d+\.$/) =>
+    within(screen.getByRole('button', { name: `Edit ${name}`, description }))
+  expect(card('Anby').queryByText('Protected')).toBeNull()
+  act(() => {
+    db.charMeta.set('Anby', { keepGear: true })
+  })
+  expect(
+    card('Anby', /\. Other agents’ searches leave their gear out\.$/).getByText(
+      'Protected'
+    )
+  ).toBeTruthy()
+  expect(card('Billy').queryByText('Protected')).toBeNull()
+  act(() => {
+    db.charMeta.set('Anby', { keepGear: false })
+  })
+  expect(card('Anby').queryByText('Protected')).toBeNull()
+})
+
 it('keeps the small level cap legible against the roster card', () => {
   const db = new ZzzDatabase(1, new SandboxStorage())
   db.chars.getOrCreate('Anby')

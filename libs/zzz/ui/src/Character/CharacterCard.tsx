@@ -11,11 +11,12 @@ import {
   milestoneMaxLevel,
   type SkillKey,
 } from '@genshin-optimizer/zzz/consts'
-import { useCharacter } from '@genshin-optimizer/zzz/db-ui'
+import { useCharacter, useKeepGear } from '@genshin-optimizer/zzz/db-ui'
 import type { CharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { ElementIcon } from '@genshin-optimizer/zzz/svgicons/element'
-import { Badge, CardActionArea, Typography } from '@mui/material'
+import ShieldIcon from '@mui/icons-material/Shield'
+import { Badge, CardActionArea, Chip, Typography } from '@mui/material'
 import {
   keyframes,
   type TypographyVariant as Variant,
@@ -62,6 +63,7 @@ export const CharacterCard = memo(function CharacterCard({
   const name = t(`charNames_gen:${characterKey}`)
   const descriptionId = useId()
   const characterStat = getCharacterMeta(characterKey)
+  const keepGear = useKeepGear(characterKey)
   const onClickHandler = useCallback(
     () => characterKey && onClick?.(characterKey),
     [characterKey, onClick]
@@ -87,6 +89,7 @@ export const CharacterCard = memo(function CharacterCard({
           sx={{
             display: 'flex',
             flexDirection: 'column',
+            position: 'relative',
             width: config.cardWidth,
             '@media (hover: hover) and (prefers-reduced-motion: no-preference)':
               {
@@ -100,6 +103,20 @@ export const CharacterCard = memo(function CharacterCard({
             characterStat={characterStat}
             charCardConfig={config}
           />
+          {keepGear && !config.isEditing && (
+            <Chip
+              icon={<ShieldIcon />}
+              label={t('characterCard.protected')}
+              size="small"
+              sx={{
+                position: 'absolute',
+                top: 8,
+                right: 8,
+                zIndex: 3,
+                bgcolor: 'contentLight.main',
+              }}
+            />
+          )}
           <CharInformation
             descriptionId={onClick ? descriptionId : undefined}
             name={name}
@@ -258,6 +275,7 @@ function CharInformation({
   const { t } = useTranslation('page_characters')
   const { attribute, rarity, specialty } = characterStat
   const character = useCharacter(characterKey)
+  const keepGear = useKeepGear(characterKey)
   const { level = 0, promotion = 0 } = character ?? {}
   return (
     <Box
@@ -277,6 +295,7 @@ function CharInformation({
             ...character,
             cap: milestoneMaxLevel[promotion],
           })}
+          {keepGear && ` ${t('characterCard.protectedDescription')}`}
         </span>
       )}
       <Box
