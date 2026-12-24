@@ -17,6 +17,9 @@ export class DataEntry<
     // A cached patch must never write an older generation back to the live slot.
     return this.database.isCurrent() && super.set(value)
   }
+  override clear() {
+    if (this.database.isCurrent()) super.clear()
+  }
   exportZOOD(zoodDb: Partial<IZZZDatabase & IZenlessObjectDescription>) {
     zoodDb[this.dataKey] = this.data
   }

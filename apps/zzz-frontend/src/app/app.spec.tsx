@@ -811,4 +811,106 @@ describe('App', () => {
       expect(json).toHaveProperty('zzz_dbMeta')
     })
   })
+
+  describe('when a newer version of the app saves in another tab', () => {
+    beforeEach(() => {
+      window.dispatchEvent(new Event('pagehide'))
+      onTestFinished(() => {
+        vi.restoreAllMocks()
+        localStorage.clear()
+        location.hash = ''
+      })
+    })
+
+    const text =
+      'Zenless Optimizer was updated in another tab. Changes in this tab are no longer saved.'
+    function expectMessage() {
+      const message = screen.getByRole('alert')
+      expect(message.textContent).toContain(text)
+      const buttons = within(message).getAllByRole('button')
+      expect(buttons.map((button) => button.textContent)).toEqual(['Reload'])
+      return { message, reload: buttons[0] }
+    }
+    const hearOfUpdate = () =>
+      act(async () => {
+        localStorage.setItem('zzz_db_ver', '10')
+        window.dispatchEvent(new StorageEvent('storage', { key: 'zzz_db_ver' }))
+      })
+
+    it('offers a reload on every page', async () => {
+      const reload = stubReload()
+      await openApp('discs', (name) => () => `The ${name} page`)
+      await screen.findByText('The discs page')
+      expect(screen.queryByRole('alert')).toBeNull()
+      await hearOfUpdate()
+      expectMessage()
+      for (const name of ['wengines', 'settings', 'discs']) {
+        openPage(name)
+        await screen.findByText(`The ${name} page`)
+        expectMessage()
+      }
+      expect(reload).not.toHaveBeenCalled()
+      fireEvent.click(expectMessage().reload)
+      expect(reload).toHaveBeenCalledOnce()
+    })
+
+    it.each(['before', 'after'])(
+      'stays above a dialog that opened %s the update',
+      async (when) => {
+        const reload = stubReload()
+        await openApp('discs', () => () => {
+          const [open, setOpen] = useState(when === 'before')
+          return (
+            <>
+              <button type="button" onClick={() => setOpen(true)}>
+                Edit
+              </button>
+              <Dialog open={open}>
+                <input aria-label="Level" />
+              </Dialog>
+            </>
+          )
+        })
+        if (when === 'before') await screen.findByLabelText('Level')
+        await hearOfUpdate()
+        if (when === 'after') fireEvent.click(await screen.findByText('Edit'))
+        const dialog = (await screen.findByLabelText('Level')).closest(
+          '.MuiModal-root'
+        )!
+        // Found by role, so the dialog doesn't hide it from screen readers.
+        await waitFor(expectMessage)
+        const { message, reload: button } = expectMessage()
+        const layer = document.querySelector('body > :has([role="alert"])')!
+        expect(layer.contains(message)).toBe(true)
+        expect(+getComputedStyle(layer).zIndex).toBeGreaterThan(
+          +getComputedStyle(dialog).zIndex
+        )
+        fireEvent.click(button)
+        expect(reload).toHaveBeenCalledOnce()
+      }
+    )
+
+    it('stays when the page or the frame around it fails', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      let fail = false
+      vi.doMock('./Footer', () => ({
+        default: () => {
+          if (fail) throw new Error('Broken footer')
+          return null
+        },
+      }))
+      onTestFinished(() => {
+        vi.doUnmock('./Footer')
+      })
+      await openApp('discs', (name) => () => `The ${name} page`)
+      await screen.findByText('The discs page')
+      await hearOfUpdate()
+      fail = true
+      openPage('wengines')
+      await waitFor(() => expect(screen.queryByRole('banner')).toBeNull())
+      expect(
+        screen.getAllByRole('alert').map((alert) => alert.textContent)
+      ).toContainEqual(expect.stringContaining(text))
+    })
+  })
 })

@@ -14,7 +14,15 @@ import { ThemeProvider } from '@mui/material'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createInstance } from 'i18next'
 import { I18nextProvider } from 'react-i18next'
-import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import {
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from 'vitest'
 import common from '../../../../libs/common/localization/assets/locales/en/common.json'
 import page_settings from '../../../../libs/zzz/localization/assets/locales/en/page_settings.json'
 
@@ -745,4 +753,96 @@ it('reports a full browser storage instead of a changed database', {
   expect(screen.getByText('import.json')).toBeTruthy()
   await waitFor(() => expect(button.disabled).toBe(false))
   expect(savedSlot(1).discs.size).toBe(0)
+})
+
+describe('in a tab that is older than the saved data', () => {
+  /** Opens Settings as a separate tab. Returns what a newer one then saves. */
+  async function openOlderTab() {
+    for (const slot of [1, 2] as const) {
+      const db = new ZzzDatabase(
+        slot,
+        slot === 1 ? new DBLocalStorage(localStorage) : new SandboxStorage()
+      )
+      db.dbMeta.set({ name: `Inventory ${slot}` })
+      db.discs.new(disc)
+      await db.toExtraLocalDB()
+    }
+    vi.resetModules()
+    const { loadBackupCodec } = await import('@genshin-optimizer/common/util')
+    await loadBackupCodec()
+    const tab = await import('@genshin-optimizer/zzz/db-ui')
+    const { DatabaseCard } = await import('@genshin-optimizer/zzz/ui/settings')
+    const Outdated = () => tab.useOutdated() && 'This tab is outdated'
+    render(
+      <I18nextProvider i18n={i18n}>
+        <ThemeProvider theme={theme}>
+          <tab.DatabaseProvider>
+            <tab.LiveImportProvider>
+              <DatabaseCard />
+              <Outdated />
+            </tab.LiveImportProvider>
+          </tab.DatabaseProvider>
+        </ThemeProvider>
+      </I18nextProvider>
+    )
+    return () => {
+      localStorage.setItem('zzz_db_ver', '10')
+      localStorage.setItem(
+        'zzz_extraDatabase_2',
+        JSON.stringify({ ...ZzzDatabase.loadBackup(2), zzz_db_ver: '10' })
+      )
+    }
+  }
+
+  function rename(from: string) {
+    const name = screen.getByDisplayValue(from)
+    fireEvent.change(name, { target: { value: 'Renamed' } })
+    fireEvent.blur(name)
+  }
+  it.each<[string, () => unknown]>([
+    ['renaming the active database', () => rename('Inventory 1')],
+    ['renaming the other database', () => rename('Inventory 2')],
+    ...['Clipboard', 'Upload', 'Download', 'Delete'].map(
+      (label): [string, () => unknown] => [
+        `${label} on the other database`,
+        () => fireEvent.click(screen.getAllByText(label)[1]),
+      ]
+    ),
+    ['Swap', () => fireEvent.click(screen.getAllByText('Swap')[0])],
+  ])('only reports the update after %s', async (_, use) => {
+    const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const update = await openOlderTab()
+    update()
+    const before = { ...localStorage }
+    const errors: unknown[] = []
+    const onError = (event: ErrorEvent) => errors.push(event.error)
+    window.addEventListener('error', onError)
+    onTestFinished(() => window.removeEventListener('error', onError))
+    await act(async () => {
+      use()
+    })
+    expect(await screen.findByText('This tab is outdated')).toBeTruthy()
+    expect(errors).toEqual([])
+    expect(alert).not.toHaveBeenCalled()
+    expect({ ...localStorage }).toEqual(before)
+    expect(screen.getByDisplayValue('Inventory 1')).toBeTruthy()
+    expect(screen.getByDisplayValue('Inventory 2')).toBeTruthy()
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+  })
+
+  it('does not blame another change when an upload is refused', async () => {
+    const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
+    const update = await openOlderTab()
+    await openUpload(1)
+    const button = screen.getByText('Update Database').closest('button')!
+    await waitFor(() => expect(button.disabled).toBe(false), slowWait)
+    update()
+    const before = { ...localStorage }
+    fireEvent.click(button)
+    expect(await screen.findByText('This tab is outdated')).toBeTruthy()
+    await waitFor(() => expect(button.disabled).toBe(false), slowWait)
+    expect(alert).not.toHaveBeenCalled()
+    expect({ ...localStorage }).toEqual(before)
+  })
 })

@@ -1,5 +1,6 @@
 import type { ZzzDatabase } from './Database'
 import { slotAccount } from './liveImport/link'
+import { isOutdated } from './outdated'
 
 export type SlotSummary = {
   accountId?: string | undefined
@@ -22,7 +23,7 @@ export function saveSlotSummary(db: ZzzDatabase) {
   }
   const key = `zzz_extraDatabaseSummary_${db.dbIndex}`
   const value = JSON.stringify(summary)
-  if (localStorage.getItem(key) !== value) {
+  if (!isOutdated() && localStorage.getItem(key) !== value) {
     try {
       localStorage.setItem(key, value)
     } catch {
@@ -52,13 +53,16 @@ export function getSlotSummary(
       )
         return {
           ...summary,
-          accountId: slotAccount(index + 1, true) ?? undefined,
+          accountId: isOutdated()
+            ? summary.accountId
+            : (slotAccount(index + 1, true) ?? undefined),
         }
     } catch {
       // A damaged summary can be regenerated from its inventory.
     }
   }
-  if (!(`zzz_extraDatabase_${index + 1}` in localStorage))
+  // An outdated tab may be unable to open the inventory.
+  if (!(`zzz_extraDatabase_${index + 1}` in localStorage) || isOutdated())
     return {
       name: `Database ${index + 1}`,
       lastEdit: 0,

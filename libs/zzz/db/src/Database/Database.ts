@@ -38,6 +38,7 @@ import {
 } from './liveImport/link'
 import { LiveImport } from './liveImport/storage'
 import { currentDBVersion, migrateStorage, migrateZOOD } from './migrate'
+import { isOutdated } from './outdated'
 import { saveSlotSummary } from './slotSummary'
 
 // Storage keeps insertion order when an existing key is updated. Remember
@@ -280,6 +281,7 @@ export class ZzzDatabase extends Database {
   }
 
   clear() {
+    if (!this.isCurrent()) return
     this.liveImport.reset()
     this.orderedKeys.clear()
     if (this.storage.getString(orderKey)) this.storage.remove(orderKey)
@@ -592,7 +594,17 @@ export class ZzzDatabase extends Database {
     return `zzz_backupPending_${this.dbIndex}`
   }
   // Storage events can arrive after a click, a socket frame or pagehide.
-  isCurrent = () => true
+  private isLatestRevision = () => true
+  /**
+   * Every write to the saved databases checks this first. The tab that opened
+   * the active slot vouches for it through `watchBackup`. An inactive slot has
+   * no such watcher. Previews are never saved, so they always stay usable.
+   */
+  isCurrent = () =>
+    this.isLatestRevision() &&
+    (this.isStaging ||
+      !(this.storage instanceof SandboxStorage) ||
+      !isOutdated())
   // A swapped-out instance can still be edited as an inactive slot, but
   // late solver callbacks must never save through it.
   private active = true
@@ -644,7 +656,8 @@ export class ZzzDatabase extends Database {
     this.active = true
     const liveStorage = this.storage
     if (cache)
-      this.isCurrent = () => this.storage === liveStorage && cache.current()
+      this.isLatestRevision = () =>
+        this.storage === liveStorage && cache.current()
     let firstEdit = true
     const edited = (reason: TriggerString) => {
       if (reason === 'invalid') return
@@ -695,7 +708,7 @@ export class ZzzDatabase extends Database {
       // Other inactive slots may still be saving through this generation.
       // They survive local swaps but must still reject edits from stale tabs.
       if (this.storage !== liveStorage)
-        this.isCurrent = cache?.current ?? (() => true)
+        this.isLatestRevision = cache?.current ?? (() => true)
       this.active = false
       this.backupState = 'unwatched'
     }
@@ -725,6 +738,7 @@ export class ZzzDatabase extends Database {
         onSaved?.()
       },
       current: () =>
+        !isOutdated() &&
         this.storage === storage &&
         (inactive
           ? localStorage.getItem('zzz_dbIndex') !== String(this.dbIndex) &&

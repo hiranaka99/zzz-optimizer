@@ -1,0 +1,34 @@
+import { DBLocalStorage } from '@genshin-optimizer/common/database'
+import { currentDBVersion } from './migrate'
+
+// For the whole tab, not per database: a newer version of the app has taken
+// over every slot. Final until a reload, even if the stored version drops
+// again, since only a reload can bring this tab the newer version.
+let outdated = false
+const listeners = new Set<() => void>()
+
+/**
+ * Whether a newer version of the app saved the databases in a format that this
+ * one doesn't know. Reads storage each time, since the other tab's storage
+ * event can arrive late or never. Check it before every write.
+ */
+export function isOutdated() {
+  if (
+    !outdated &&
+    new DBLocalStorage(localStorage).getDBVersion() > currentDBVersion
+  ) {
+    outdated = true
+    // A write can be refused while React renders.
+    queueMicrotask(() => {
+      for (const notify of listeners) notify()
+    })
+  }
+  return outdated
+}
+
+export function followOutdated(callback: () => void) {
+  listeners.add(callback)
+  return () => {
+    listeners.delete(callback)
+  }
+}

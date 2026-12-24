@@ -1,11 +1,12 @@
 import { useDataEntryBase } from '@genshin-optimizer/common/database-ui'
 import { iconInlineProps } from '@genshin-optimizer/common/svgicons'
 import { CardThemed } from '@genshin-optimizer/common/ui'
-import type {
-  ImportResult,
-  ImportResultCounter,
-  IZZZDatabase,
-  ZzzDatabase,
+import {
+  type ImportResult,
+  type ImportResultCounter,
+  type IZZZDatabase,
+  isOutdated,
+  type ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
 import {
   useDatabaseContext,
@@ -457,6 +458,8 @@ function ZOUploadAction({
   useEffect(() => {
     if (status !== 'refused') return
     setStatus('idle')
+    // The app already shows why an outdated tab doesn't save.
+    if (isOutdated()) return
     // The save can notice Live Import before this page hears of it.
     if (locked || (accountId && active.liveImportEnabled())) {
       reset()

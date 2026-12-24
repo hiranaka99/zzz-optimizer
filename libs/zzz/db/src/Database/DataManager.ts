@@ -25,6 +25,18 @@ export class DataManager<
   override saveStorageEntry(key: CacheKey, cached: CacheValue) {
     if (!this.database.isStaging) super.saveStorageEntry(key, cached)
   }
+  protected override setValidated(
+    key: CacheKey,
+    value: StorageValue,
+    reason: 'new' | 'update'
+  ) {
+    // Before toCache, which can already change other records.
+    return this.database.isCurrent() && super.setValidated(key, value, reason)
+  }
+  override remove(key: CacheKey, notify = true): CacheValue | undefined {
+    if (!this.database.isCurrent()) return undefined
+    return super.remove(key, notify)
+  }
   /** Install all saved rows before notifying any observers of the transaction. */
   installSaved(id: CacheKey, value: CacheValue | undefined) {
     if (value) this.cache(id, value)
@@ -156,6 +168,7 @@ export class EquipmentDataManager<
     return token
   }
   override remove(id: string, notify = true) {
+    if (!this.database.isCurrent()) return undefined
     this.database.liveImport.forget(id)
     return super.remove(id, notify)
   }

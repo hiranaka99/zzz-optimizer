@@ -5,9 +5,14 @@ import {
 } from '@genshin-optimizer/common/database'
 import {
   compressToB64Gzip,
+  objKeyMap,
   unzipFromB64Gzip,
 } from '@genshin-optimizer/common/util'
-import { allWengineKeys } from '@genshin-optimizer/zzz/consts'
+import {
+  allDiscSlotKeys,
+  allWengineKeys,
+  discSlotToMainStatKeys,
+} from '@genshin-optimizer/zzz/consts'
 import { getSlotSummary, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { maxedDevWengine } from '@genshin-optimizer/zzz/db/devData'
 import {
@@ -15,7 +20,7 @@ import {
   useDatabaseContext,
 } from '@genshin-optimizer/zzz/db-ui'
 import { act, renderHook } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 const slots = [1, 2, 3, 4] as const
 type Slot = (typeof slots)[number]
@@ -838,3 +843,285 @@ it.each(slots)(
     reload.unmount()
   }
 )
+
+/** Opens the app like a separate tab, with its own copy of every module. */
+async function openTab() {
+  vi.resetModules()
+  const { DatabaseProvider, useDatabaseContext, useOutdated } = await import(
+    '@genshin-optimizer/zzz/db-ui'
+  )
+  const { applyBuildEquip, getSlotSummary, planBuildEquip } = await import(
+    '@genshin-optimizer/zzz/db'
+  )
+  const { loadBackupCodec } = await import('@genshin-optimizer/common/util')
+  await loadBackupCodec()
+  const tab = renderHook(
+    () => ({
+      ...useDatabaseContext(),
+      outdated: useOutdated(),
+      applyBuildEquip,
+      getSlotSummary,
+      planBuildEquip,
+    }),
+    { wrapper: DatabaseProvider }
+  )
+  onTestFinished(tab.unmount)
+  return tab
+}
+
+/**
+ * What a later release does when it opens the saved databases. As text, this
+ * version would come before the current one.
+ */
+function updateElsewhere() {
+  localStorage.setItem('zzz_db_ver', '10')
+}
+
+describe('in a tab that is older than the saved data', () => {
+  it('does not save a squad edit, and notices without hearing from the other tab', async () => {
+    await populate(1)
+    const { result } = await openTab()
+    const { database } = result.current
+    act(() => saveBuild(database as unknown as ZzzDatabase))
+    expect(result.current.outdated).toBe(false)
+    updateElsewhere()
+    const before = { ...localStorage }
+    await act(async () => {
+      database.teams.setTeammate('Anby', 'Nicole', 0)
+    })
+    expect({ ...localStorage }).toEqual(before)
+    expect(result.current.outdated).toBe(true)
+  })
+
+  type Tab = Awaited<ReturnType<typeof openTab>>['result']['current']
+  const actions: [string, (tab: Tab) => unknown][] = [
+    [
+      'renaming the active database',
+      ({ database }) => database.dbMeta.set({ name: 'Renamed' }),
+    ],
+    [
+      'renaming an inactive database',
+      ({ databases }) => {
+        databases[1].dbMeta.set({ name: 'Renamed' })
+        return databases[1].toExtraLocalDB()
+      },
+    ],
+    [
+      'changing display settings',
+      ({ database }) => database.displayWengine.set({ showInventory: false }),
+    ],
+    [
+      'resetting display settings',
+      ({ database }) => database.displayWengine.clear(),
+    ],
+    [
+      'equipping a disc',
+      ({ database }) =>
+        database.discs.set('zzz_disc_0', { location: 'Nicole' }),
+    ],
+    [
+      'equipping a build',
+      ({ applyBuildEquip, database, planBuildEquip }) => {
+        const plan = planBuildEquip(database, 'Nicole', {
+          value: 1,
+          wengineId: 'zzz_wengine_0',
+          discIds: objKeyMap(allDiscSlotKeys, (slot) => `zzz_disc_1${slot}`),
+        })!
+        return applyBuildEquip(database, plan)
+      },
+    ],
+    ['removing a disc', ({ database }) => database.discs.remove('zzz_disc_0')],
+    [
+      'removing a W-Engine',
+      ({ database }) => database.wengines.remove('zzz_wengine_0'),
+    ],
+    ['removing an Agent', ({ database }) => database.chars.remove('Anby')],
+    ['removing a squad', ({ database }) => database.teams.remove('Anby')],
+    [
+      'saving a search result',
+      ({ database }) =>
+        database.optConfigs.newOrSetGeneratedBuildList(
+          database.optConfigs.keys[0],
+          { buildDate: 12345, builds: [] }
+        ),
+    ],
+    ['unlinking an account', ({ database }) => database.liveImport.unlink()],
+    [
+      'swapping slots',
+      ({ database, databases, setDatabase }) => {
+        databases[1].swapStorage(database)
+        setDatabase(1, databases[1])
+      },
+    ],
+    [
+      'deleting the active database',
+      ({ database, setDatabase }) => {
+        database.clear()
+        setDatabase(0, database)
+      },
+    ],
+    [
+      'deleting an inactive database',
+      ({ databases, setDatabase }) => {
+        databases[1].clear()
+        return databases[1].toExtraLocalDB({
+          clearPreSync: true,
+          onSaved: () => setDatabase(1, databases[1]),
+        })
+      },
+    ],
+    [
+      'uploading a file',
+      ({ databases, database }) => {
+        const { importedDatabase } = databases[1].previewZOOD(
+          { ...database.exportZOOD(), dbMeta: { name: 'Uploaded' } },
+          false,
+          false
+        )
+        return databases[1].replaceWith(importedDatabase, database)
+      },
+    ],
+    [
+      'importing a file',
+      ({ database, databases }) =>
+        database.importZOOD(databases[2].exportZOOD(), false, false),
+    ],
+    [
+      'listing the databases',
+      ({ databases, getSlotSummary }) =>
+        slots.map((slot) => getSlotSummary(databases, slot - 1)),
+    ],
+    ['reloading the databases', ({ reloadDatabases }) => reloadDatabases?.()],
+    ['hiding the tab', () => hideTab()],
+    ['closing the tab', () => window.dispatchEvent(new Event('pagehide'))],
+  ]
+  it.each(actions)('changes nothing in storage when %s', async (_, action) => {
+    await populate(1)
+    const setup = new ZzzDatabase(1, new DBLocalStorage(localStorage))
+    setup.chars.getOrCreate('Nicole')
+    for (const slotKey of allDiscSlotKeys)
+      setup.discs.set(`zzz_disc_1${slotKey}`, {
+        setKey: 'FangedMetal',
+        rarity: 'S',
+        level: 0,
+        slotKey,
+        mainStatKey: discSlotToMainStatKeys[slotKey][0],
+        substats: [],
+        location: '',
+        lock: false,
+        trash: false,
+      })
+    localStorage.setItem(
+      'zzz_liveImport',
+      JSON.stringify({
+        slot: 1,
+        accountId: 'Europe:10000001',
+        runId: 'run',
+        captureSession: 1,
+        seq: 1,
+      })
+    )
+    localStorage.setItem('zzz_liveImport_ids', '{"disc:1":"zzz_disc_0"}')
+    localStorage.setItem('zzzLiveImportBackup_2', '"original"')
+    const { result } = await openTab()
+    const { databases } = result.current
+    // Leave edits for the backup that hiding or closing the tab makes.
+    act(() => saveBuild(result.current.database as unknown as ZzzDatabase))
+    expect(databases.map((db) => db.dbMeta.get().name)).toHaveLength(4)
+    updateElsewhere()
+    localStorage.removeItem('zzz_extraDatabaseSummary_3')
+    const before = { ...localStorage }
+    await act(async () => {
+      await action(result.current)
+    })
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+    expect({ ...localStorage }).toEqual(before)
+    expect(result.current.outdated).toBe(true)
+  })
+
+  const storageEvent = (key: string) => () =>
+    window.dispatchEvent(new StorageEvent('storage', { key }))
+  it.each<[string, () => unknown]>([
+    ['a new version', storageEvent('zzz_db_ver')],
+    ['changed data', storageEvent('zzz_databaseRevision')],
+    [
+      'nothing until the player returns',
+      () => document.dispatchEvent(new Event('visibilitychange')),
+    ],
+  ])('keeps the inventory it has when it hears of %s', async (_, hear) => {
+    await populate(1)
+    const { result } = await openTab()
+    const { database } = result.current
+    updateElsewhere()
+    localStorage.setItem('zzz_databaseRevision', 'other')
+    localStorage.setItem('zzz_dbIndex', '3')
+    localStorage.setItem('zzz_team_Anby', '{"from":"the future"}')
+    const before = { ...localStorage }
+    await act(async () => {
+      hear()
+    })
+    expect(result.current.outdated).toBe(true)
+    expect(result.current.database === database).toBe(true)
+    expect(database.dbMeta.get().name).toBe('Inventory 1')
+    expect({ ...localStorage }).toEqual(before)
+  })
+
+  it('stays outdated if the stored version drops again', async () => {
+    await populate(1)
+    const version = localStorage.getItem('zzz_db_ver')!
+    const { result } = await openTab()
+    const { database } = result.current
+    updateElsewhere()
+    await act(async () => {
+      database.dbMeta.set({ name: 'Renamed' })
+    })
+    localStorage.setItem('zzz_db_ver', version)
+    const before = { ...localStorage }
+    await act(async () => {
+      expect(database.dbMeta.set({ name: 'Renamed' })).toBe(false)
+      document.dispatchEvent(new Event('visibilitychange'))
+      window.dispatchEvent(new Event('pagehide'))
+    })
+    expect({ ...localStorage }).toEqual(before)
+    expect(result.current.outdated).toBe(true)
+  })
+
+  it.each(['finishes', 'is cut short'])(
+    'drops an inactive edit if the update comes before its save %s',
+    async (end) => {
+      await populate(1)
+      const { result } = await openTab()
+      const inactive = result.current.databases[1]
+      inactive.dbMeta.set({ name: 'Renamed' })
+      const saved = inactive.toExtraLocalDB({ clearPreSync: true })
+      updateElsewhere()
+      const before = { ...localStorage }
+      if (end === 'is cut short') window.dispatchEvent(new Event('pagehide'))
+      await act(async () => {
+        expect(await saved).toBe(false)
+      })
+      expect({ ...localStorage }).toEqual(before)
+      expect(result.current.outdated).toBe(true)
+    }
+  )
+})
+
+it('reports no update to a tab that shares the saved format', async () => {
+  await populate(1)
+  const { result } = await openTab()
+  const other = new ZzzDatabase(1, new DBLocalStorage(localStorage))
+  other.dbMeta.set({ name: 'Elsewhere' })
+  localStorage.setItem('zzz_databaseRevision', 'other')
+  await act(async () => {
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: 'zzz_databaseRevision' })
+    )
+  })
+  expect(result.current.outdated).toBe(false)
+  expect(result.current.database.dbMeta.get().name).toBe('Elsewhere')
+  await act(async () => {
+    result.current.database.dbMeta.set({ name: 'Here' })
+  })
+  expect(JSON.parse(localStorage.getItem('zzz_dbMeta')!).name).toBe('Here')
+  expect(result.current.outdated).toBe(false)
+})

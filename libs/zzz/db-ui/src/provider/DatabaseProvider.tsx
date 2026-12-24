@@ -1,5 +1,6 @@
+import type { DbVersionKey } from '@genshin-optimizer/common/database'
 import { useDatabases } from '@genshin-optimizer/common/database-ui'
-import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import { isOutdated, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import type { ReactNode } from 'react'
 import {
   useCallback,
@@ -11,6 +12,7 @@ import {
 import { DatabaseContext, type DatabaseContextObj } from '../context'
 
 const revisionKey = 'zzz_databaseRevision'
+const versionKey: DbVersionKey = 'zzz_db_ver'
 function activeSlot() {
   return Number.parseInt(localStorage.getItem('zzz_dbIndex') || '1')
 }
@@ -19,7 +21,8 @@ function activeSlot() {
 // and lazy slot caches. A revision belongs to one generation of those caches.
 function generation() {
   let revision = localStorage.getItem(revisionKey)
-  const current = () => revision === localStorage.getItem(revisionKey)
+  const current = () =>
+    !isOutdated() && revision === localStorage.getItem(revisionKey)
   let pending = false
   function publish() {
     if (pending || !current()) return
@@ -47,6 +50,8 @@ export function DatabaseProvider({ children }: { children: ReactNode }) {
   const database = databases[index - 1]
   const reloadDatabases = useCallback(
     (next = generation()) => {
+      // Keep the inventory that this version can still show.
+      if (isOutdated()) return
       setCache(next)
       const active = activeSlot()
       setIndex(active)
@@ -55,6 +60,8 @@ export function DatabaseProvider({ children }: { children: ReactNode }) {
     [reload]
   )
   const refresh = useEffectEvent(() => {
+    // Also from a hidden tab, to give up Live Import at once.
+    if (isOutdated()) return
     if (
       (!backgroundSync && document.visibilityState === 'hidden') ||
       cache.current()
@@ -64,7 +71,8 @@ export function DatabaseProvider({ children }: { children: ReactNode }) {
   })
   useLayoutEffect(() => {
     const sync = (event: StorageEvent) => {
-      if (!event.key || event.key === revisionKey) refresh()
+      if (!event.key || event.key === revisionKey || event.key === versionKey)
+        refresh()
     }
     window.addEventListener('storage', sync)
     window.addEventListener('pageshow', refresh)

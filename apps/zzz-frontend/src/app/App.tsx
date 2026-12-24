@@ -26,6 +26,7 @@ import { ErrorBoundary } from './ErrorBoundary'
 import { ErrorMessage } from './ErrorMessage'
 import Footer from './Footer'
 import Header from './Header'
+import { OutdatedMessage } from './OutdatedMessage'
 import { isLoadError, lazyPage, pageOf, renewFailedPages } from './pages'
 import { pageMissing } from './reload'
 
@@ -57,6 +58,8 @@ export default function App() {
                 </HashRouter>
               </LiveImportProvider>
             </WindowErrorBoundary>
+            {/* Out here an error in the app can't take it away. */}
+            <OutdatedMessage />
           </DatabaseProvider>
         </WindowErrorBoundary>
       </ThemeProvider>
