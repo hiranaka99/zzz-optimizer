@@ -125,6 +125,10 @@ How much an Anomaly's damage grows with the attacker's level, from 1 at level 1 
 
 ### Optimize
 
+**Recommended target**:
+The one optimization target the optimizer suggests for an Agent. It stands for what the Agent brings to the squad: their most representative hit if they deal damage, or whatever drives their contribution if they mainly buff, stun or shield. It is the same at every Mindscape and in every squad.
+_Avoid_: Default target, best target
+
 **Recommended disc set**:
 A disc set the game itself names for an Agent, in its main picks or its alternative builds. An Agent has several, unranked: the Search decides between them.
 _Avoid_: Best set, best-in-slot, BiS, meta set

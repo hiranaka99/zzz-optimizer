@@ -107,9 +107,7 @@ it('selects one Perfect Pitch Abloom and explains why a saved target becomes una
   database.chars.getOrCreate('Anby')
   database.teams.getOrCreate('Aria')
   await renderOptimize(database)
-  fireEvent.click(
-    screen.getByRole('button', { name: 'Select an optimization target' })
-  )
+  fireEvent.click(screen.getByRole('button', { name: /^Recommended / }))
   const picker = within(await screen.findByRole('dialog'))
   expect(picker.getByText(/Aria · Ether \(inferred\)/)).toBeTruthy()
   const label = 'Perfect Pitch Abloom DMG'

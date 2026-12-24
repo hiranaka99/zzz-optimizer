@@ -107,17 +107,13 @@ it.each([
   ['several sources are', ['basicAbloom', 'ultAbloom']],
   ['no source is', []],
 ])(
-  'asks for a new target instead of searching when %s active',
+  'falls back to the recommended target when %s active',
   async (_, settings) => {
     const { database, list } = reopen(combined, settings)
     await renderOptimize(database)
-    expect(
-      screen.getByRole('button', { name: 'Select an optimization target' })
-    ).toBeTruthy()
-    expect(
-      screen.getByText('Select an optimization target to start a search.')
-    ).toBeTruthy()
-    expect(start().disabled).toBe(true)
+    const trigger = screen.getByRole('button', { name: /^Recommended / })
+    expect(database.teams.get('Anby')!.frames[0].ref).toBeUndefined()
+    expect(start().disabled).toBe(false)
 
     // The old list keeps its scores, but its target no longer exists
     expect(list().target).toBeUndefined()
@@ -126,9 +122,7 @@ it.each([
     expect(screen.getByText(/previous search: Unknown target/)).toBeTruthy()
     expect(row.textContent).not.toContain('Abloom')
 
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Select an optimization target' })
-    )
+    fireEvent.click(trigger)
     const picker = within(await screen.findByRole('dialog'))
     expect(picker.queryAllByRole('option', { name: /Abloom/ })).toHaveLength(
       settings.length
@@ -152,10 +146,7 @@ it.each([
       database.teams.get('Anby')!.teammates.map((t) => t.characterKey)
     ).toContain(owner)
     await renderOptimize(database)
-    expect(start().disabled).toBe(true)
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Select an optimization target' })
-    )
+    fireEvent.click(screen.getByRole('button', { name: /^Recommended / }))
     const picker = within(await screen.findByRole('dialog'))
     expect(picker.getAllByRole('option').length).toBeGreaterThan(0)
     expect(picker.queryAllByRole('option', { name: /Abloom/ })).toEqual([])

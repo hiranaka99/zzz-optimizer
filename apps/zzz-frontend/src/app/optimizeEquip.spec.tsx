@@ -316,7 +316,7 @@ it('confirms equip even when swapping out the W-Engine supplying the current hit
   await renderOptimize(database)
   fireEvent.click(await screen.findByRole('button', { name: 'Review build 1' }))
   fireEvent.click(screen.getByRole('button', { name: 'Confirm equip' }))
-  expect(await screen.findByText(/saved target is unavailable/i)).toBeTruthy()
+  expect(await screen.findByText(/target is unavailable/i)).toBeTruthy()
   expect(screen.queryByRole('group', { name: 'Build 1' })).toBeNull()
   expect(
     screen.getByText(/Equipped build 1 on Billy/).closest('[role="status"]')

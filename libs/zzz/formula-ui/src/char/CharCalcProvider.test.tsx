@@ -21,7 +21,7 @@ import {
   useTeam,
   useWengine,
 } from '@genshin-optimizer/zzz/db-ui'
-import { enemy, own } from '@genshin-optimizer/zzz/formula'
+import { enemy, own, recommendedTarget } from '@genshin-optimizer/zzz/formula'
 import * as Dialyn from '@genshin-optimizer/zzz/formula/meta/char/Dialyn'
 import * as Remielle from '@genshin-optimizer/zzz/formula/meta/char/Remielle'
 import * as validation from '@genshin-optimizer/zzz/formula/validation'
@@ -2689,7 +2689,7 @@ it.each<MissingTarget>([
     { Aria: { abloomContributor: agentId('Aria') } },
   ],
 ])(
-  'treats a saved combined Abloom target as missing when %s',
+  'replaces a saved combined Abloom target with the recommended one when %s',
   async (_, members, settings, mindscapes) => {
     const state = await openSavedTarget(
       members,
@@ -2697,12 +2697,9 @@ it.each<MissingTarget>([
       combinedAbloom(members[0]),
       mindscapes
     )
-    expect(state).toEqual({
-      shown: undefined,
-      tag: undefined,
-      value: undefined,
-      saved: undefined,
-    })
+    expect(state.shown).toEqual(recommendedTarget(members[0]))
+    expect(state.value).toBeGreaterThan(0)
+    expect(state.saved).toBeUndefined()
   }
 )
 
