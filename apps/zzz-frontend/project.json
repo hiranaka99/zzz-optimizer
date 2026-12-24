@@ -13,10 +13,10 @@
       "inputs": [
         "default",
         "^production",
-        { "externalDependencies": ["typescript"] }
+        { "externalDependencies": ["typescript", "@typescript/native"] }
       ],
       "options": {
-        "command": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.spec.json --noEmit && tsc -p tsconfig.e2e.json --noEmit"
+        "command": "tsc -p tsconfig.app.json --noEmit {args} && tsc -p tsconfig.spec.json --noEmit {args} && tsc -p tsconfig.e2e.json --noEmit {args}"
       }
     },
     "e2e": {
