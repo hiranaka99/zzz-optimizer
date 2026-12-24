@@ -6,11 +6,13 @@ import {
   discSlotToMainStatKeys,
 } from '@genshin-optimizer/zzz/consts'
 import {
+  defaultOptConfig,
   getTeamFrame0,
   initialWengine,
   type OptConfig,
   ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
+import { getRecommendedDiscs } from '@genshin-optimizer/zzz/stats/recommended-discs'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { getContrastRatio } from '@mui/material'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
@@ -1300,10 +1302,39 @@ it('starts a new Agent on the discs the game recommends, and marks them even whe
   expect(
     screen.getByText('Recommended by the game for this agent')
   ).toBeTruthy()
-  const sets =
-    'King of the Summit, Shockstar Disco, Swing Jazz, or Thunder Metal'
-  expect(screen.getByText(`2p · ${sets}`)).toBeTruthy()
-  expect(screen.getByText(`4p · ${sets}`)).toBeTruthy()
+  expect(
+    screen.getByText(
+      '4p · King of the Summit, Shockstar Disco, Swing Jazz, or Thunder Metal'
+    )
+  ).toBeTruthy()
+  // The last two have the 2-piece effect of Swing Jazz.
+  expect(
+    screen.getByText(
+      '2p · King of the Summit, Shockstar Disco, Swing Jazz, Thunder Metal, Bloodwing Nocturne, or Moonlight Lullaby'
+    )
+  ).toBeTruthy()
+  const marked = () =>
+    screen
+      .getAllByRole('listitem')
+      .filter((row) => row.textContent?.includes('Recommended'))
+  expect(marked()).toHaveLength(4)
+  for (const set of ['Bloodwing Nocturne', 'Moonlight Lullaby']) {
+    const rule = (pieces: number, pressed: boolean) =>
+      screen.getByRole('button', { name: `Allow ${pieces}p ${set}`, pressed })
+    expect(rule(2, true).closest('li')?.textContent).not.toContain(
+      'Recommended'
+    )
+    expect(rule(4, false)).toBeTruthy()
+  }
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Allow 2p Moonlight Lullaby' })
+  )
+  expect(
+    screen.getByText(
+      '2p · King of the Summit, Shockstar Disco, Swing Jazz, Thunder Metal, or Bloodwing Nocturne'
+    )
+  ).toBeTruthy()
+
   const impact = 'Slot 6 main stat Impact% Recommended'
   expect(screen.getByRole('button', { name: impact, pressed: true }))
   expect(
@@ -1315,10 +1346,35 @@ it('starts a new Agent on the discs the game recommends, and marks them even whe
   fireEvent.click(screen.getByRole('button', { name: impact }))
   expect(screen.getByText('4p · Any set')).toBeTruthy()
   expect(screen.getByRole('button', { name: impact, pressed: false }))
-  const marked = screen
-    .getAllByRole('listitem')
-    .filter((row) => row.textContent?.includes('Recommended'))
-  expect(marked).toHaveLength(4)
+  expect(marked()).toHaveLength(4)
+}, 30000)
+
+it('keeps saved disc sets, and restores the ones a new Agent starts with', async () => {
+  const { sets } = getRecommendedDiscs('Anby')
+  const { database, configId } = setupAnby({
+    ...defaultOptConfig('Anby'),
+    setFilter2: sets,
+  })
+  await renderOptimize(database)
+  const filters = () => database.optConfigs.get(configId)
+  const restore = () =>
+    screen.queryByRole('button', { name: 'Restore defaults' })
+  expect(filters()?.setFilter2).toEqual(sets)
+  expect(screen.getByText('2p set · 4 allowed')).toBeTruthy()
+
+  fireEvent.click(restore()!)
+  expect(filters()).toMatchObject(defaultOptConfig('Anby'))
+  expect(screen.getByText('2p set · 6 allowed')).toBeTruthy()
+  expect(screen.getByText('4p set · 4 allowed')).toBeTruthy()
+  expect(restore()).toBeNull()
+
+  // The order in which sets were chosen makes no difference.
+  await openDiscFilters()
+  const swingJazz = screen.getByRole('button', { name: 'Allow 2p Swing Jazz' })
+  fireEvent.click(swingJazz)
+  expect(restore()).toBeTruthy()
+  fireEvent.click(swingJazz)
+  expect(restore()).toBeNull()
 }, 30000)
 
 it('widens the disc rules only when that frees a missing slot', async () => {
