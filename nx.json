@@ -21,6 +21,11 @@
     "publish": {
       "dependsOn": ["build"]
     },
+    "typecheck": {
+      "options": {
+        "args": ["--incremental", "--checkers", "4"]
+      }
+    },
     "lint": {
       "options": {
         "args": ["--fix"]
