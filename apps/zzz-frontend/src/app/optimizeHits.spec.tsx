@@ -10,7 +10,12 @@ import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
-import { addDisc, renderOptimize, setupAnby } from './optimizeTestUtils'
+import {
+  addDisc,
+  openBuildsTab,
+  renderOptimize,
+  setupAnby,
+} from './optimizeTestUtils'
 
 // The first render imports Anby's sheets and the Optimize panel. On a busy
 // machine that takes seconds, so keep it out of the first test's time limit.
@@ -257,12 +262,15 @@ it('has the same total in the tile, results and saved builds before and after eq
   expect(from.textContent).toContain(list.targetLabel)
 
   click('Equip build 1')
-  const confirm = within(await screen.findByRole('dialog'))
-  await act(async () => {
-    fireEvent.click(confirm.getByRole('button', { name: /^Equip/ }))
-  })
   await screen.findByText(/Equipped build 1 on Anby/)
-  expect(screen.getAllByText(best!).length).toBeGreaterThan(1)
+  // A hidden tab keeps its last values, so look at the tile on Setup itself.
+  fireEvent.click(screen.getByRole('tab', { name: 'Setup' }))
+  await waitFor(() => expect(equippedTotal()).toBe(best))
+  await openBuildsTab(screen.getByRole('tab', { name: 'Optimize & Builds' }))
+  const savedScores = screen.getAllByText(/^Total DMG/)
+  expect(savedScores.map(({ textContent }) => textContent)).toContain(
+    `Total DMG ${best}`
+  )
 
   // Its results are of an earlier search once the total can be another one.
   expect(screen.queryByText(/From a previous search/)).toBeNull()
@@ -336,6 +344,26 @@ it('says how many saved hits no longer exist, until they are removed', async () 
     ['anomalyDmgInst', 3],
   ])
   expect(target(reloaded).settings).toEqual(settings)
+}, 20000)
+
+it('counts an old combined Abloom hit without an equivalent as missing', async () => {
+  const { database } = setup(turboVolt, chain, anomaly)
+  const team = database.storage.get('zzz_team_Anby')
+  const combined = { sheet: 'Anby', name: 'abloomDmgInst', dim: 'anomalyDmg' }
+  team.frames[1].ref = combined
+  database.storage.set('zzz_team_Anby', team)
+  const reloaded = new ZzzDatabase(1, database.storage, validation)
+  await renderOptimize(reloaded)
+  expect(screen.getByText(/1 saved hit no longer exists/)).toBeTruthy()
+  // It stays until the player agrees or edits the list.
+  expect(saved(reloaded)).toHaveLength(3)
+  const list = await openList('Edit hits')
+  setCount(count(list, 2), '4')
+  expect(saved(reloaded)).toEqual([
+    ['BasicAttackTurboVolt_0', 12],
+    ['anomalyDmgInst', 4],
+  ])
+  expect(screen.queryByText(/no longer exists/)).toBeNull()
 }, 20000)
 
 it('shows one hit as before, whatever count it has', async () => {

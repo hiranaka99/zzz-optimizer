@@ -1,5 +1,10 @@
-import type { FormulaRef, TargetHit } from '@genshin-optimizer/zzz/db'
-import { missingTargetHits } from '@genshin-optimizer/zzz/db'
+import {
+  type FormulaRef,
+  getTeamTarget,
+  missingTargetHits,
+  type TargetHit,
+  type Team,
+} from '@genshin-optimizer/zzz/db'
 import {
   useCharacterContext,
   useDatabaseContext,
@@ -10,6 +15,22 @@ import {
   useResolvedOptTarget,
 } from '@genshin-optimizer/zzz/formula-ui'
 import { useCallback, useMemo } from 'react'
+
+/**
+ * How many of several saved hits the page has to leave out: they no longer
+ * exist, or have no equivalent in this squad.
+ */
+function useMissingHits() {
+  const { key } = useCharacterContext()!
+  const { list, recommended } = useResolvedOptTarget()
+  const saved = useTeamSlice(key, savedCount)
+  if (!saved || saved.hits + saved.missing <= 1) return 0
+  return saved.missing + saved.hits - (recommended ? 0 : list.length)
+}
+const savedCount = (team: Team) => ({
+  hits: getTeamTarget(team).hits.length,
+  missing: missingTargetHits(team),
+})
 
 type HitsEdit = (hits: readonly TargetHit[]) => readonly TargetHit[] | false
 
@@ -27,12 +48,13 @@ export function useEditHits() {
   const { database } = useDatabaseContext()
   const { key } = useCharacterContext()!
   const { list } = useResolvedOptTarget()
+  const missing = useMissingHits()
   return useCallback(
     (edit: HitsEdit) =>
       database.teams.setTargetHits(key, (saved) =>
-        edit(saved.length ? saved : list)
+        edit(saved.length && !missing ? saved : list)
       ),
-    [database.teams, key, list]
+    [database.teams, key, list, missing]
   )
 }
 
@@ -54,10 +76,9 @@ export function useChangeHit(index: number): ChangeHit {
 
 /** The hits that several hits are without: these add nothing to the total. */
 export function useHitIssues() {
-  const { key } = useCharacterContext()!
   const { hits, several } = useResolvedOptTarget()
   const values = useEquippedHitValues()
-  const missing = useTeamSlice(key, missingTargetHits) ?? 0
+  const missing = useMissingHits()
   return useMemo(() => {
     const issues = hits.map((_, i) =>
       !several

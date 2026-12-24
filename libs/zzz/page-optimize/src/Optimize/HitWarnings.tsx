@@ -1,8 +1,4 @@
 import {
-  useCharacterContext,
-  useDatabaseContext,
-} from '@genshin-optimizer/zzz/db-ui'
-import {
   AriaAbloomStatus,
   OptTargetLabel,
   OrdinaryLuminizeStatus,
@@ -10,7 +6,7 @@ import {
 } from '@genshin-optimizer/zzz/formula-ui'
 import { Alert, Button } from '@mui/material'
 import { useTranslation } from 'react-i18next'
-import { useHitIssues } from '../OptTargetRow/useTargetHits'
+import { useEditHits, useHitIssues } from '../OptTargetRow/useTargetHits'
 import { focusSearchControls } from '../optimizeSections'
 
 /** Names the hits of several that add nothing to the total. */
@@ -21,9 +17,8 @@ export function HitWarnings({
   sourceStatus: boolean
 }) {
   const { t } = useTranslation('page_optimize')
-  const { database } = useDatabaseContext()
-  const { key } = useCharacterContext()!
   const { hits, available } = useResolvedOptTarget()
+  const editHits = useEditHits()
   const { issues, missing } = useHitIssues()
   const withIssue = (issue: 'unavailable' | 'zero') =>
     hits.filter((_, i) => issues[i] === issue)
@@ -59,8 +54,8 @@ export function HitWarnings({
               size="small"
               sx={{ minHeight: { xs: 44, sm: 32 } }}
               onClick={() => {
-                // Only the hits that still exist are saved.
-                database.teams.setTargetHits(key, (hits) => [...hits])
+                // Saves the ones that are left.
+                editHits((hits) => hits)
                 focusSearchControls()
               }}
             >

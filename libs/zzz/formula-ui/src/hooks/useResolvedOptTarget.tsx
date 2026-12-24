@@ -37,9 +37,12 @@ function useTeamOptTarget(team: Team) {
     () => (calc ? moveTargetHits(saved, calc, members) : saved),
     [saved, calc, members]
   )
-  // Decide once, so that later settings don't move the target again.
+  // Decide once, so that later settings don't move the target again. But don't
+  // drop one of several hits for good without a word.
   useLayoutEffect(() => {
-    if (chosen !== saved) database.teams.setTargetHits(key, chosen)
+    if (chosen === saved) return
+    if (saved.length > 1 && chosen.length < saved.length) return
+    database.teams.setTargetHits(key, chosen)
   }, [chosen, saved, database, key])
   const { rows, statRows } = useCharCatalogRows(key, calc)
   return useMemo(
