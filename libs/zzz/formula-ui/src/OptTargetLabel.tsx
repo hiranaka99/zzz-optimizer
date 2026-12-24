@@ -31,6 +31,21 @@ export function TargetHitLabel({
   )
 }
 
+/**
+ * Tells hits with a Stunned enemy from the others, if a target has both. The
+ * same hit can be in it once for each.
+ */
+export function HitStunned({
+  hit: { stunned },
+}: {
+  hit: Pick<ResolvedTargetHit, 'stunned'>
+}) {
+  const { t } = useTranslation('page_optimize')
+  return stunned === undefined
+    ? null
+    : t(stunned ? 'hitStunned' : 'hitNotStunned')
+}
+
 /** Names a target: its hit, or every one of several hits with its count. */
 export function OptTargetLabel({
   target: { hits, several },
@@ -57,6 +72,15 @@ export function OptTargetLabel({
           >
             {t('hitCount', { value: hit.count })}
           </Typography>
+          {hit.stunned !== undefined && (
+            <Typography
+              component="span"
+              variant="body2"
+              sx={{ flexShrink: 0, color: 'text.secondary' }}
+            >
+              <HitStunned hit={hit} />
+            </Typography>
+          )}
           {!hit.available && (
             <Typography
               component="span"

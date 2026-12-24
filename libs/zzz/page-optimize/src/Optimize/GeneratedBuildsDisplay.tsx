@@ -1,5 +1,6 @@
 import { valueString } from '@genshin-optimizer/common/util'
 import {
+  countStunned,
   type GeneratedBuild,
   type GeneratedBuildList,
   isSameGear,
@@ -21,7 +22,7 @@ import WarningAmberIcon from '@mui/icons-material/WarningAmber'
 import { IconButton, Stack, Tooltip, Typography } from '@mui/material'
 import { memo, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { countConditionals, idleFourPiece } from '../assumptions'
+import { countConditionals, idleFourPiece, stunnedText } from '../assumptions'
 import { useSearchState } from '../useSearch'
 import { BuildRow } from './BuildRow'
 import { Comparison, changeText, type PinnedBuild } from './BuildSummary'
@@ -76,12 +77,23 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
         key,
         conditionals
       )
-      if (stunned) parts.push(t('assumptions.stunned'))
+      const each = hits ?? [{}]
+      if (countStunned(each, stunned)) parts.push(stunnedText(t, each, stunned))
       parts.push(t('conditionalsOn', { count: setup + wengine + disc }))
     }
     parts.push(savedTime(t, buildDate))
     return parts.join(' · ')
-  }, [current, targetLabel, t, metric, critMode, conditionals, key, buildDate])
+  }, [
+    current,
+    targetLabel,
+    t,
+    metric,
+    critMode,
+    conditionals,
+    hits,
+    key,
+    buildDate,
+  ])
   const scores = builds.map(({ value }) => valueString(value))
   // An integer and a rounded decimal can display the same value with different trailing zeros.
   const rounded = scores.map(Number)

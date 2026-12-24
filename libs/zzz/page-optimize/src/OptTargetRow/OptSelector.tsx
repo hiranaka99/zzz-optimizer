@@ -3,6 +3,7 @@ import {
   useDatabaseContext,
 } from '@genshin-optimizer/zzz/db-ui'
 import {
+  HitStunned,
   OptTargetDebugHelp,
   TargetHitLabel,
   useResolvedOptTarget,
@@ -34,7 +35,7 @@ import { useHitIssues } from './useTargetHits'
 export type OptTargetHandle = {
   focus(): void
   click(): void
-  /** Names the target, with the counts of several hits */
+  /** Names the target, with the counts and Stunned states of several hits */
   getLabel(): string | undefined
 }
 
@@ -172,6 +173,11 @@ export function OptSelector({
                   <TargetHitLabel hit={target} inline />
                   <Box component="span" sx={{ flexShrink: 0 }}>
                     <strong>{t('hitCount', { value: target.count })}</strong>{' '}
+                    {target.stunned !== undefined && (
+                      <>
+                        <HitStunned hit={target} />{' '}
+                      </>
+                    )}
                     {t('moreHits', { count: hits.length - 1 })}
                   </Box>
                   <span ref={label} hidden>
@@ -180,6 +186,8 @@ export function OptSelector({
                         {!!i && ' + '}
                         <TargetHitLabel hit={hit} inline />{' '}
                         {t('hitCount', { value: hit.count })}
+                        {hit.stunned !== undefined && ' '}
+                        <HitStunned hit={hit} />
                       </Fragment>
                     ))}
                   </span>

@@ -1,12 +1,12 @@
 import { getUnitStr, valueString } from '@genshin-optimizer/common/util'
 import {
+  countStunned,
   getTeamEnemy,
   getTeamTarget,
   type Team,
   teamCharacterKeys,
 } from '@genshin-optimizer/zzz/db'
 import { usePickedEnemy } from '@genshin-optimizer/zzz/db-ui'
-import * as enemyMeta from '@genshin-optimizer/zzz/formula/meta/common/enemy'
 import { useCharacterNames } from '@genshin-optimizer/zzz/ui/character'
 import { Box, Typography } from '@mui/material'
 import { Trans, useTranslation } from 'react-i18next'
@@ -27,13 +27,10 @@ export function UpgradeBasis({
 }) {
   const { t } = useTranslation(['upgrades', 'page_optimize'])
   const { names } = useCharacterNames()
-  const { conditionals, critMode, enemyStats } = getTeamTarget(team).settings
+  const { critMode, enemyStats } = getTeamTarget(team).settings
   const picked = usePickedEnemy(getTeamEnemy(team))
-  const { isStunned } = enemyMeta.conditionals
-  const stunned = conditionals.some(
-    ({ sheet, condKey, condValue }) =>
-      sheet === isStunned.sheet && condKey === isStunned.name && condValue
-  )
+  const { hits, enemyStunned } = target
+  const stunned = countStunned(hits, enemyStunned)
   return (
     <Box
       component="dl"
@@ -102,8 +99,14 @@ export function UpgradeBasis({
         {stunned ? (
           <Trans
             t={t}
-            i18nKey="basis.stunned"
-            values={{ value: team.enemyStunMultiplier }}
+            i18nKey={
+              stunned < hits.length ? 'basis.stunnedHits' : 'basis.stunned'
+            }
+            values={{
+              value: team.enemyStunMultiplier,
+              stunned,
+              total: hits.length,
+            }}
             components={{ strong: <strong /> }}
           />
         ) : (

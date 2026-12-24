@@ -344,6 +344,7 @@ function OptimizeWrapper({
                 wengineConditionals={wengineConditionals}
                 setConditionals={setConditionals}
                 openSetup={openSetup}
+                openHits={() => targetRef.current?.click()}
                 wengineOpener={wengineFilters}
                 discOpener={discConditionals}
               />

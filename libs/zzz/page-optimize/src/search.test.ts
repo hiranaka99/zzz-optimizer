@@ -11,6 +11,7 @@ import {
   initialWengine,
   type OptConfig,
   type StatFilter,
+  type TargetHit,
   ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
 import type { Calculator } from '@genshin-optimizer/zzz/formula'
@@ -42,6 +43,12 @@ const other = { ...hit, name: 'ChainAttackElectroEngine_0' } as const
 const several = [
   { ref: hit, count: 12 },
   { ref: other, count: 1.5 },
+]
+/** Two entries of the same hit, and one more */
+const mixed: TargetHit[] = [
+  { ref: hit, count: 2, stunned: true },
+  { ref: hit, count: 2, stunned: false },
+  { ref: other, count: 1, stunned: true },
 ]
 const limit = (change: Partial<StatFilter> = {}): StatFilter => ({
   tag: { q: 'hp', qt: 'final' },
@@ -679,6 +686,46 @@ it.each(listEdits)(
     await finished.finish()
     finished.render({ hits })
     expect(finished.search.get().current).toBe(!counts)
+  }
+)
+
+it.each<[string, boolean, TargetHit[]]>([
+  [
+    'another hit with the same state first',
+    false,
+    [mixed[2], mixed[1], mixed[0]],
+  ],
+  // Stat limits then use the other state.
+  ['a hit with the other state first', true, [mixed[1], mixed[0], mixed[2]]],
+  [
+    'another state for one hit',
+    true,
+    [mixed[0], mixed[1], { ...mixed[2], stunned: false }],
+  ],
+  [
+    'the states of two hits swapped',
+    true,
+    mixed.map((hit) => ({ ...hit, stunned: !hit.stunned })),
+  ],
+])(
+  'follows %s of hits with a Stunned enemy and without (outdated: %s)',
+  async (_, outdated, hits) => {
+    const running = setup()
+    running.render({ hits: mixed })
+    await running.start()
+    running.render({ hits })
+    expect(running.search.get()).toMatchObject(
+      outdated
+        ? { status: 'stopped', stopped: 'target' }
+        : { status: 'running' }
+    )
+    const finished = setup()
+    finished.render({ hits: mixed })
+    await finished.start()
+    await finished.finish()
+    expect(finished.saved()).toMatchObject([{ hits: mixed }])
+    finished.render({ hits })
+    expect(finished.search.get().current).toBe(!outdated)
   }
 )
 

@@ -143,7 +143,11 @@ How often a hit is added to the total of a target with several hits. It can be a
 _Avoid_: Weight, multiplier (a hit has its own **DMG Multiplier**)
 
 **Shared settings**:
-What every hit of a target is calculated with: the hit mode, conditionals, bonus stats and enemy values. They belong to the target, not to its first hit, so they stay when the hits change.
+What every hit of a target is calculated with: the hit mode, conditionals, bonus stats and enemy values. They belong to the target, not to its first hit, so they stay when the hits change. With several hits, whether the enemy is Stunned isn't one of them, as each hit has its own **Stunned state**.
+
+**Stunned state**:
+Whether the enemy is Stunned for one hit of a target, so that a total can add up DMG in and out of the Stun window. The same hit can be in a target once for each state. The first hit's state is **Enemy is Stunned** in the enemy settings, which stats and stat limits also use. When another hit becomes the first one, the enemy settings take its state. For a target with one hit, only the enemy settings decide.
+_Avoid_: Stunned hit (the enemy is Stunned, not the hit)
 
 **Recommended target**:
 The one optimization target the optimizer suggests for an Agent. It stands for what the Agent brings to the squad: their most representative hit if they deal damage, or whatever drives their contribution if they mainly buff, stun or shield. It is the same at every Mindscape and in every squad.

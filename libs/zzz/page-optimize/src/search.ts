@@ -74,11 +74,13 @@ type InputKey = Exclude<keyof SearchInputs, 'filters'>
 const inputRules: { [K in InputKey]: InputRule<SearchInputs[K]> | undefined } =
   {
     hitMode: { reason: 'hitMode', same: Object.is },
-    // The order doesn't matter, nor does the count of a single hit. The shared
-    // settings stay when another hit comes first.
+    // The order doesn't matter, nor does the count of a single hit. But stat
+    // limits use the Stunned state of the first hit, whichever that is.
     hits: {
       reason: 'target',
-      same: (old, next) => sameJson(countedHits(old), countedHits(next)),
+      same: (old, next) =>
+        old[0]?.stunned === next[0]?.stunned &&
+        sameJson(countedHits(old), countedHits(next)),
     },
     optConfigId: { reason: 'setup', same: Object.is },
     team: { reason: 'setup', same: Object.is },

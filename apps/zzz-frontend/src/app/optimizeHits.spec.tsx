@@ -407,3 +407,147 @@ it('edits the list at phone width, from the target and its options', async () =>
     await screen.findByRole('dialog', { name: 'Target hits' })
   ).toBeTruthy()
 }, 20000)
+
+describe('hits with a Stunned enemy and without', () => {
+  const stunned = (list: List, number: number) =>
+    list.getByRole<HTMLInputElement>('checkbox', {
+      name: `Enemy is Stunned for hit ${number}`,
+    })
+  const states = (database: ZzzDatabase) =>
+    target(database).hits.map(({ stunned }) => stunned)
+  const shared = (database: ZzzDatabase) =>
+    target(database).settings.conditionals.some(
+      ({ condKey, condValue }) => condKey === 'isStunned' && !!condValue
+    )
+  const total = () => Number(equippedTotal().replaceAll(',', ''))
+  const assumes = () =>
+    within(screen.getByRole('group', { name: 'Search assumes', hidden: true }))
+  const enemySwitch = () =>
+    screen.getByRole<HTMLButtonElement>('button', {
+      name: 'Enemy is Stunned',
+      hidden: true,
+    })
+
+  it('adds the same hit once for each state, and keeps the first one the same as the enemy settings', async () => {
+    const { database } = setup({ ...turboVolt, count: 1 })
+    await renderOptimize(database, false)
+    expect(screen.queryByText(/applies to the first one/)).toBeNull()
+    const on = total()
+    fireEvent.click(enemySwitch())
+    const off = total()
+    expect(off).toBeLessThan(on)
+    fireEvent.click(enemySwitch())
+
+    const list = await openList('Add hits')
+    // The enemy settings decide for a single hit.
+    expect(list.queryByRole('checkbox')).toBeNull()
+    await add(list, 'turbo volt 1st')
+    expect(stunned(list, 2).checked).toBe(true)
+    expect(total()).toBeCloseTo(2 * on, -1)
+    // Space changes a native checkbox, which stays focused.
+    stunned(list, 2).focus()
+    fireEvent.click(stunned(list, 2))
+    expect(document.activeElement).toBe(stunned(list, 2))
+    expect(states(database)).toEqual([true, false])
+    expect(total()).toBeCloseTo(on + off, -1)
+    const both = equippedTotal()
+    expect(
+      screen.getByRole('group', {
+        name: 'Target with equipped gear',
+        hidden: true,
+      }).textContent
+    ).toMatch(/× 1\(Stunned\).*× 1\(not Stunned\)/)
+
+    // Another first hit brings its state, but the total stays.
+    fireEvent.click(list.getByRole('button', { name: 'Move hit 2 up' }))
+    expect(states(database)).toEqual([false, true])
+    expect(shared(database)).toBe(false)
+    expect(equippedTotal()).toBe(both)
+    fireEvent.click(stunned(list, 1))
+    expect(shared(database)).toBe(true)
+    expect(states(database)).toEqual([undefined, undefined])
+    expect(total()).toBeCloseTo(2 * on, -1)
+
+    // The enemy settings only change the first one.
+    expect(screen.getByText(/applies to the first one/)).toBeTruthy()
+    fireEvent.click(enemySwitch())
+    expect(stunned(list, 1).checked).toBe(false)
+    expect(stunned(list, 2).checked).toBe(true)
+    expect(equippedTotal()).toBe(both)
+    fireEvent.click(list.getByRole('button', { name: 'Remove hit 1' }))
+    expect(shared(database)).toBe(true)
+    expect(list.queryByRole('checkbox')).toBeNull()
+    expect(total()).toBe(on)
+  }, 20000)
+
+  it('says for how many a search assumes it, and names their states in older results', async () => {
+    vi.stubGlobal('Worker', SolverWorker)
+    const { database, configId } = setup(
+      { ...turboVolt, stunned: true },
+      { ...turboVolt, stunned: false },
+      { ...chain, stunned: false }
+    )
+    database.optConfigs.set(configId, { levelLow: 0, maxBuildsToShow: 1 })
+    database.wengines.new({
+      ...initialWengine('DemaraBatteryMarkII'),
+      location: 'Anby',
+    })
+    for (const slot of allDiscSlotKeys)
+      addDisc(database, slot, {
+        setKey: Number(slot) > 4 ? 'ThunderMetal' : 'WoodpeckerElectro',
+        level: 15,
+        location: 'Anby',
+      })
+    await renderOptimize(database)
+    const part = assumes().getByRole('button', {
+      name: 'Enemy stunned for 1 of 3 hits',
+    })
+    // It opens the list, where each hit has its own.
+    fireEvent.click(part)
+    const list = within(
+      await screen.findByRole('dialog', { name: 'Target hits' })
+    )
+    fireEvent.click(list.getByRole('button', { name: 'Done' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+    click('Upgrade candidates')
+    expect(
+      screen.getByText(/Stunned for 1 of 3 hits, with a/).textContent
+    ).toContain('150% Stun DMG Multiplier')
+    click('Upgrade candidates')
+
+    click('Optimize')
+    await screen.findByText('1 build found', undefined, { timeout: 15000 })
+    const [found] = database.generatedBuildList.values
+    expect(found.hits?.map(({ stunned }) => stunned)).toEqual([
+      true,
+      false,
+      false,
+    ])
+    expect(found.targetLabel).toMatch(
+      /× 12 \(Stunned\) \+ .*× 12 \(not Stunned\) \+ .*× 1\.5 \(not Stunned\)$/
+    )
+    // The search and the page add up the same.
+    expect(screen.getByText(/^Build 1: Total DMG/).textContent).toContain(
+      equippedTotal()
+    )
+    const change = (edit: (hits: readonly TargetHit[]) => TargetHit[]) =>
+      act(async () => {
+        database.teams.setTargetHits('Anby', edit)
+      })
+    await change(([a, b, c]) => [a, c, b])
+    expect(screen.queryByText(/From a previous search/)).toBeNull()
+    // The first hit now has the other state, which stats and limits use.
+    await change(([a, b, c]) => [b, a, c])
+    expect(screen.getByText(/From a previous search/).textContent).toContain(
+      `${found.targetLabel} · Total DMG · Hit mode: Crit Hit · Enemy stunned for 1 of 3 hits`
+    )
+    await change((hits) => hits.map((hit) => ({ ...hit, stunned: false })))
+    expect(
+      assumes().getByRole('button', { name: 'Enemy not stunned' })
+    ).toBeTruthy()
+    expect(screen.getByText(/From a previous search/).textContent).toContain(
+      'Enemy stunned for 1 of 3 hits'
+    )
+  }, 30000)
+})

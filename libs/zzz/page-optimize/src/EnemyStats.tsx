@@ -12,7 +12,9 @@ import type { EnemyStatKey, EnemyStatsTag } from '@genshin-optimizer/zzz/db'
 import {
   enemyStatKeys,
   getTeamEnemy,
+  getTeamTarget,
   newEnemyStatTag,
+  type Team,
 } from '@genshin-optimizer/zzz/db'
 import {
   useCharacterContext,
@@ -34,15 +36,21 @@ import {
   Typography,
 } from '@mui/material'
 import { useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 import { EnemyPresetField } from './Enemy/EnemyPresetField'
 
+const hasSeveralHits = (team: Team) => getTeamTarget(team).hits.length > 1
+
 export function EnemyStatsSection() {
+  const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()
   const { key: characterKey } = useCharacterContext()!
   const { enemyDef, enemyStunMultiplier, enemyStats } = useTeamSlice(
     characterKey,
     getTeamEnemy
   )!
+
+  const several = useTeamSlice(characterKey, hasSeveralHits)
 
   const setStat = useCallback(
     (tag: EnemyStatsTag, value: number | null, index?: number) =>
@@ -77,6 +85,11 @@ export function EnemyStatsSection() {
         />
       </Box>
       <DocumentDisplay document={enemyDoc} />
+      {several && (
+        <Typography variant="body2" color="text.secondary">
+          {t('stunnedFirstHit')}
+        </Typography>
+      )}
       {enemyStats.map(({ tag, value }, i) => (
         <EnemyStatDisplay
           key={`${tag.q}:${tag.attribute}:${i}`}

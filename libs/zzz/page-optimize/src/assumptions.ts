@@ -6,14 +6,17 @@ import {
   isWengineKey,
 } from '@genshin-optimizer/zzz/consts'
 import {
+  countStunned,
   type GeneratedBuildList,
   getTeamTarget,
   type ICachedDisc,
+  type TargetHit,
   type Team,
   type TeamConditional,
 } from '@genshin-optimizer/zzz/db'
 import { hasConditionals } from '@genshin-optimizer/zzz/formula'
 import * as enemyMeta from '@genshin-optimizer/zzz/formula/meta/common/enemy'
+import type { TFunction } from 'i18next'
 
 /** Those that are on and still belong to someone in the squad. */
 export function activeConditionals(team: Team): TeamConditional[] {
@@ -46,6 +49,21 @@ export function countConditionals(
     else counts.setup++
   }
   return counts
+}
+
+/**
+ * Whether the enemy is Stunned, or for how many of the hits if they differ
+ * @param shared The state of the hits that don't say so themselves
+ */
+export function stunnedText(
+  t: TFunction<'page_optimize'>,
+  hits: readonly Pick<TargetHit, 'stunned'>[],
+  shared: boolean
+) {
+  const stunned = countStunned(hits, shared)
+  if (stunned && stunned < hits.length)
+    return t('assumptions.stunnedHits', { stunned, total: hits.length })
+  return t(stunned ? 'assumptions.stunned' : 'assumptions.notStunned')
 }
 
 /** The build's 4p set, if its conditional effects were all off in the search. */

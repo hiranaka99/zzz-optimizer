@@ -18,7 +18,10 @@ export function TargetTile() {
   const resolved = useResolvedOptTarget()
   const value = useEquippedOptTargetValue()
   const titleId = useId()
-  const target = JSON.stringify(countedHits(resolved.list))
+  // Whether the enemy is Stunned is a setting, whose effect the player can see.
+  const target = JSON.stringify(
+    countedHits(resolved.list.map(({ ref, count }) => ({ ref, count })))
+  )
   const [seen, setSeen] = useState<{
     target?: string
     value?: number

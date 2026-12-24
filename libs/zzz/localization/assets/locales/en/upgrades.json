@@ -15,6 +15,7 @@
     "enemyChanged": "{{name}} (values changed)",
     "def": "DEF <strong>{{value}}</strong>",
     "stunned": "Stunned, with a <strong>{{value}}%</strong> Stun DMG Multiplier",
+    "stunnedHits": "Stunned for {{stunned}} of {{total}} hits, with a <strong>{{value}}%</strong> Stun DMG Multiplier",
     "notStunned": "Not stunned"
   },
   "method": {

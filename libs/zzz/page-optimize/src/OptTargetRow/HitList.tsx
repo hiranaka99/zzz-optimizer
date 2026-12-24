@@ -12,10 +12,12 @@ import DeleteForeverIcon from '@mui/icons-material/DeleteForever'
 import {
   Box,
   Button,
+  Checkbox,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
+  FormControlLabel,
   IconButton,
   Skeleton,
   Stack,
@@ -35,7 +37,7 @@ type RowControl = 'count' | 'up' | 'down' | 'remove'
 /** What gets the focus once the edit shows. The first one that it can go to. */
 type NextFocus = { index: number; controls: RowControl[] } | 'add'
 
-/** Lets the player combine hits, each with a count. */
+/** Lets the player combine hits, each with a count and a Stunned state. */
 export function HitList({
   open,
   onClose,
@@ -45,7 +47,7 @@ export function HitList({
 }) {
   const { t } = useTranslation('page_optimize')
   const fullScreen = useMediaQuery(useTheme().breakpoints.down('sm'))
-  const { hits, several } = useResolvedOptTarget()
+  const { hits, several, enemyStunned } = useResolvedOptTarget()
   const { issues } = useHitIssues()
   const edit = useEditHits()
   const titleId = useId()
@@ -237,6 +239,31 @@ export function HitList({
                       '&:empty': { display: 'none' },
                     }}
                   >
+                    {several && (
+                      <FormControlLabel
+                        label={t('hitList.stunned')}
+                        control={
+                          <Checkbox
+                            checked={hit.stunned ?? enemyStunned}
+                            onChange={(_, stunned) =>
+                              edit((hits) =>
+                                hits.map((hit, at) =>
+                                  at === i ? { ...hit, stunned } : hit
+                                )
+                              )
+                            }
+                            slotProps={{
+                              input: {
+                                'aria-label': t('hitList.stunnedHit', {
+                                  number,
+                                }),
+                              },
+                            }}
+                          />
+                        }
+                        sx={{ minHeight: 44, mr: 0.5 }}
+                      />
+                    )}
                     <HitOptions hit={hit} index={i} damageOnly={several} />
                   </Box>
                 </Box>
