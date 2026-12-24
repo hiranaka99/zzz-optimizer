@@ -47,7 +47,7 @@ const { chargeTime } = allNumConditionals(key, true, 0, 5)
 // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1341.json#L1542
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/_unsorted/XiaoZhao_MathSkill.json#L27-L40
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/_unsorted/XiaoZhao_MathSkill.json#L102-L128
-const inAnyEtherVeil = max(squadEtherVeilOn(), inEtherVeil.ifOn(1))
+const inAnyEtherVeil = squadEtherVeilOn(inEtherVeil)
 
 const abilityCheck = (a: NumNode | number, b?: NumNode | number) =>
   cmpGE(

@@ -1,7 +1,6 @@
 import {
   cmpGE,
   constant,
-  max,
   min,
   prod,
   subscript,
@@ -49,7 +48,7 @@ const inWellspring = wellspringOn()
 // `otherEtherVeil` stands for any Ether Veil without a toggle of its own.
 // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1451.json#L1875
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Lucia_Talent_04.json#L2-L90
-const inEtherVeil = max(squadEtherVeilOn(), otherEtherVeil.ifOn(1))
+const inEtherVeil = squadEtherVeilOn(otherEtherVeil)
 
 const exSpecial_harmony_dmg_ = ownBuff.combat.flat_dmg.add(
   prod(own.final.hp, sum(percent(0.34), prod(char.special, percent(0.03))))

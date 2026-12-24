@@ -11,6 +11,7 @@ import {
   charTagMapNodeEntries,
   conditionalEntries,
   discTagMapNodeEntries,
+  loadedSheetEntries,
   loadFormulaSheets,
   own,
   ownBuff,
@@ -68,10 +69,12 @@ it('turns on White Water Ballad with only the sheets of the squad loaded', async
       .compute(own.combat.crit_).val
 
   await loadFormulaSheets(['Piper'], [])
+  expect(loadedSheetEntries('Zhao')).toBeUndefined()
   expect(crit(['Piper'], 'WhiteWaterBallad', 'inEtherVeil', 0)).toBe(0)
   expect(crit(['Piper'], 'WhiteWaterBallad', 'inEtherVeil', 1)).toBeCloseTo(0.1)
   await loadFormulaSheets(['Zhao'], [])
   const squad = ['Zhao', 'Piper'] as const
+  expect(loadedSheetEntries('Lucia')).toBeUndefined()
   expect(crit(squad, 'Zhao', 'etherVeilWellspring', 0)).toBe(0)
   expect(crit(squad, 'Zhao', 'etherVeilWellspring', 1)).toBeCloseTo(0.1)
 })
