@@ -114,12 +114,37 @@ const wengineCases: SheetCase<WengineKey>[] = [
       'Anomaly Proficiency 60',
     ],
   ],
+  // A stat of its own, which the row explains (#773)
+  [
+    'DemaraBatteryMarkII',
+    'Anby',
+    { dodgeCounterOrAssistHit: 1 },
+    [
+      'Electric DMG Bonus 15%',
+      'Energy Generation Rate Not part of Energy Regen 18%',
+    ],
+  ],
+  [
+    'SpringEmbrace',
+    'Ben',
+    { when_attacked: 1 },
+    [
+      'DMG Taken Reduction 7.5%',
+      'Energy Generation Rate Not part of Energy Regen 10%',
+    ],
+  ],
   // The title says that the whole squad gets it (#719)
   [
     'WeepingCradle',
     'Rina',
-    { attack: 1, stacks: 6 },
-    ['Squad DMG Bonus 20.2%'],
+    { offField: 1, attack: 1, stacks: 6 },
+    ['Energy Regen 0.600', 'Squad DMG Bonus 20.2%'],
+  ],
+  [
+    'TheVault',
+    'Nicole',
+    { ether_hit: 1 },
+    ['DMG Bonus 15%', 'Energy Regen 0.500'],
   ],
   [
     'UnfetteredGameBall',

@@ -153,15 +153,15 @@ export const buffs = {
       name: 'm2_electric_anomBuildupResRed_',
     },
   },
-  m4_enerRegen_: {
+  m4_enerGenRate_: {
     sheet: 'Grace',
-    name: 'm4_enerRegen_',
+    name: 'm4_enerGenRate_',
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'enerRegen_',
+      q: 'enerGenRate_',
       sheet: 'Grace',
-      name: 'm4_enerRegen_',
+      name: 'm4_enerGenRate_',
     },
   },
   m6_special_mv_mult_: {

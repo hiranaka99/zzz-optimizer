@@ -1,5 +1,5 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { squadCalculator } from './char/testSquad'
+import type { CharacterKey, WengineKey } from '@genshin-optimizer/zzz/consts'
+import { squad, squadCalculator } from './char/testSquad'
 import { type GearKey, gearEntries } from './testGear'
 import { conditionalEntries, type DmgTag, own, type Read } from './util'
 
@@ -144,6 +144,138 @@ describe('Riot Suppressor Mark VI', () => {
         0,
         8
       )
+    }
+  )
+})
+
+/**
+ * The Energy Regen per second, Energy Generation Rate and DMG Bonus that `gear`
+ * with its settings at `conds` gives each member in combat
+ */
+function combatGains(
+  gear: WengineKey,
+  phase: 1 | 5,
+  [wearer, teammate]: readonly [CharacterKey, CharacterKey],
+  conds: Record<string, number>
+) {
+  const { calc, initial, final } = squad(
+    [{ key: wearer, stats: gearEntries(gear, phase) }, { key: teammate }],
+    Object.entries(conds).map(([name, value]) =>
+      conditionalEntries(gear, wearer, null)(name, value)
+    )
+  )
+  return [wearer, teammate].map((member) => ({
+    enerRegen: final(member, 'enerRegen') - initial(member, 'enerRegen'),
+    enerGenRate_: final(member, 'enerGenRate_'),
+    dmg_: calc
+      .withTag({ src: member, dst: member })
+      .compute(own.combat.common_dmg_).val,
+  }))
+}
+
+// Values are of Phase 1 and 5 in ZZZ 3.4 (#772):
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/weapon/14121.json#L98
+describe('Weeping Cradle', () => {
+  it.each([
+    [1, 0.6, 0.202],
+    [5, 1.2, 0.398],
+  ] as const)(
+    'at Phase %i gives an off-field wearer %d Energy Regen, whatever its %d DMG Bonus does',
+    (phase, enerRegen, dmg_) => {
+      for (const offField of [0, 1])
+        for (const attack of [0, 1]) {
+          const conds = { offField, attack, stacks: 6 }
+          const [wearer, teammate] = combatGains(
+            'WeepingCradle',
+            phase,
+            ['Rina', 'Billy'],
+            conds
+          )
+          const name = JSON.stringify(conds)
+          expect(wearer.enerRegen, name).toBeCloseTo(offField * enerRegen, 8)
+          expect(teammate.enerRegen, name).toBeCloseTo(0, 8)
+          for (const member of [wearer, teammate])
+            expect(member.dmg_, name).toBeCloseTo(attack * dmg_, 8)
+        }
+    }
+  )
+})
+
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/weapon/13103.json#L98
+describe('The Vault', () => {
+  it.each([
+    [1, 0.5, 0.15],
+    [5, 0.8, 0.24],
+  ] as const)(
+    'at Phase %i gives the wearer alone %d Energy Regen, and the squad %d DMG Bonus',
+    (phase, enerRegen, dmg_) => {
+      for (const ether_hit of [0, 1]) {
+        const [wearer, teammate] = combatGains(
+          'TheVault',
+          phase,
+          ['Nicole', 'Billy'],
+          { ether_hit }
+        )
+        const name = `setting at ${ether_hit}`
+        expect(wearer.enerRegen, name).toBeCloseTo(ether_hit * enerRegen, 8)
+        expect(teammate.enerRegen, name).toBeCloseTo(0, 8)
+        for (const member of [wearer, teammate])
+          expect(member.dmg_, name).toBeCloseTo(ether_hit * dmg_, 8)
+      }
+    }
+  )
+})
+
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/weapon/13101.json#L98
+describe('Demara Battery Mark II', () => {
+  it.each([
+    [1, 0.18],
+    [5, 0.275],
+  ] as const)(
+    'at Phase %i gives the wearer alone %d Energy Generation Rate, and nobody Energy Regen',
+    (phase, enerGenRate_) => {
+      for (const dodgeCounterOrAssistHit of [0, 1]) {
+        const [wearer, teammate] = combatGains(
+          'DemaraBatteryMarkII',
+          phase,
+          ['Anby', 'Billy'],
+          { dodgeCounterOrAssistHit }
+        )
+        const name = `setting at ${dodgeCounterOrAssistHit}`
+        expect(wearer.enerGenRate_, name).toBeCloseTo(
+          dodgeCounterOrAssistHit * enerGenRate_,
+          8
+        )
+        expect(teammate.enerGenRate_, name).toBeCloseTo(0, 8)
+        for (const member of [wearer, teammate])
+          expect(member.enerRegen, name).toBeCloseTo(0, 8)
+      }
+    }
+  )
+})
+
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/weapon/13011.json#L98
+describe('Spring Embrace', () => {
+  it.each([
+    [1, 0.1],
+    [5, 0.16],
+  ] as const)(
+    'at Phase %i gives the wearer and a teammate %d Energy Generation Rate, and nobody Energy Regen',
+    (phase, enerGenRate_) => {
+      for (const when_attacked of [0, 1])
+        for (const member of combatGains(
+          'SpringEmbrace',
+          phase,
+          ['Ben', 'Billy'],
+          { when_attacked }
+        )) {
+          const name = `setting at ${when_attacked}`
+          expect(member.enerGenRate_, name).toBeCloseTo(
+            when_attacked * enerGenRate_,
+            8
+          )
+          expect(member.enerRegen, name).toBeCloseTo(0, 8)
+        }
     }
   )
 })

@@ -25,6 +25,9 @@ export const stats = [
   'pen',
   'enerRegen',
   'enerRegen_',
+  // Not part of Energy Regen: the game data has a property for each. It only
+  // shows, since what it multiplies in the game wasn't tested (#773)
+  'enerGenRate_',
   'anomProf',
   'anomProf_',
   'anomMas',

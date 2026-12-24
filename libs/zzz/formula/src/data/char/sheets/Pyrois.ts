@@ -132,10 +132,15 @@ const sheet = register(
       )
     )
   ),
+  // Energy Generation Rate, not Energy Regen. ZZZ 3.4:
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1551.json#L1654
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/_unsorted/Pyrois_UniqueSkill.json#L711
   registerBuff(
-    'core_sunflare_enerRegen_',
-    ownBuff.combat.enerRegen_.add(
-      sunflare.ifOn(percent(subscript(char.core, dm.core.sunflare_enerRegen_)))
+    'core_sunflare_enerGenRate_',
+    ownBuff.combat.enerGenRate_.add(
+      sunflare.ifOn(
+        percent(subscript(char.core, dm.core.sunflare_enerGenRate_))
+      )
     )
   ),
   registerBuff(

@@ -272,10 +272,13 @@ const sheet = register(
       )
     )
   ),
+  // Energy Generation Rate, not Energy Regen. ZZZ 3.4:
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1181.json#L1603
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/JsonBytes/NewAbility/AvatarAbility/LisaAbility/Lisa_Talent_03.json#L300
   registerBuff(
-    'm4_enerRegen_',
-    ownBuff.combat.enerRegen_.add(
-      cmpGE(char.mindscape, 4, chargeConsumed.ifOn(percent(dm.m4.enerRegen_)))
+    'm4_enerGenRate_',
+    ownBuff.combat.enerGenRate_.add(
+      cmpGE(char.mindscape, 4, chargeConsumed.ifOn(percent(dm.m4.enerGenRate_)))
     )
   ),
   listHitBonus('m6_special_mv_mult_', m6_special_mv_mult_, 6),

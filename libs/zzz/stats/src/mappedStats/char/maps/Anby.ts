@@ -43,7 +43,7 @@ const dm = {
     cd: data_gen.abilityParams[1],
   },
   m1: {
-    ener_: data_gen.mindscapeParams[0][0],
+    enerGenRate_: data_gen.mindscapeParams[0][0],
     duration: data_gen.mindscapeParams[0][1],
   },
   m2: {

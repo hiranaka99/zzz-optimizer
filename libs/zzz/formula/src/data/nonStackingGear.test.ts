@@ -141,7 +141,14 @@ const squadEffects: [
   ['ReverbMarkIII', support, [['ATK', combat.atk_, 0.08]]],
   ['RoaringFurnace', stun, [['DMG', combat.common_dmg_, 0.2]]],
   ['SpectralGaze', stun, [['DEF reduction', enemyDebuff.common.defRed_, 0.25]]],
-  ['SpringEmbrace', defense, [['Energy Regen', combat.enerRegen_, 0.1]]],
+  [
+    'SpringEmbrace',
+    defense,
+    [
+      ['Energy Generation Rate', combat.enerGenRate_, 0.1],
+      ['Energy Regen', combat.enerRegen_, 0],
+    ],
+  ],
   ['TheVault', support, [['DMG', combat.common_dmg_, 0.15]]],
   [
     'Thoughtbop',

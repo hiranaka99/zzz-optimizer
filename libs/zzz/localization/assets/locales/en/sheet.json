@@ -30,6 +30,7 @@
   "windsweptDirectDmg": "Direct Wind and Contaminated attribute DMG Bonus",
   "shield": "Shield",
   "heal": "Healing",
+  "enerGenRateNote": "Not part of Energy Regen",
   "enterCombatOrSwitchIn": "Entering combat or switching in",
   "offField": "Character is off-field",
   "uponLaunch": {

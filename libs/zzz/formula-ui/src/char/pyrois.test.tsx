@@ -146,6 +146,7 @@ it('shows Mirage, Sunflare, Totalize and Glorious Legion at M0', () => {
   expectField('Ultimate CRIT DMG against Stunned enemies', '40%')
   expectControl('Sunflare is active', 'sunflare')
   expectField('Energy Generation Rate', '15%')
+  expectField('Not part of Energy Regen', '15%')
   expectField('DMG Bonus', '40%')
   expectField(/Totalize DMG Multiplier .*Eternal Imprisonment/, '2250%')
   expectField('Glorious Legion CRIT DMG', '40%')

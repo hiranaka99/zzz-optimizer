@@ -8,6 +8,7 @@ import {
   anyDiscRules,
   defaultOptConfig,
   filterFields,
+  statFilterStatKeys,
 } from './OptConfigDataManager'
 
 describe('OptConfigDataManager', () => {
@@ -34,6 +35,18 @@ describe('OptConfigDataManager', () => {
     }
     const result = optConfigs['validate'](invalid)
     expect(result?.statFilters[0]?.tag.attribute).toBeUndefined()
+  })
+
+  // Only a stat to look at (#773)
+  it('doesn’t offer or load Energy Generation Rate as a stat limit', () => {
+    expect(statFilterStatKeys).toContain('enerRegen')
+    expect(statFilterStatKeys).not.toContain('enerGenRate_')
+    const result = optConfigs['validate']({
+      statFilters: [{ tag: { q: 'enerGenRate_', qt: 'final' }, value: 0.1 }],
+    })
+    expect(result?.statFilters.map(({ tag }) => tag.q)).not.toContain(
+      'enerGenRate_'
+    )
   })
 
   it('should remove invalid generatedBuildListId', () => {

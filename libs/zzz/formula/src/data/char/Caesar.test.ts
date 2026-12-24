@@ -62,24 +62,27 @@ it('Caesar — Counter Assist: Bastion Suppression deals DMG, Daze and buildup',
   }
 })
 
-// Radiant Aegis raises Energy Regen by 10% only at Mindscape 2+ (#536).
+// Radiant Aegis raises Energy Generation Rate by 10% only at Mindscape 2+ (#536),
+// which isn't part of Energy Regen (#773).
 // HakushinData c89ce79, character/1071.json:1969, and:
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/CaesarAbility/Caesar_UniqueSkill.json#L510-L520
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/JsonBytes/NewAbility/AvatarAbility/CaesarAbility/Caesar_UniqueSkill.json#L676
 it.each([
-  [0, 1.2],
-  [1, 1.2],
-  [2, 1.32],
-  [6, 1.32],
+  [0, 0],
+  [1, 0],
+  [2, 0.1],
+  [6, 0.1],
 ])(
-  'Caesar — at Mindscape %i, has %d Energy Regen with Radiant Aegis',
-  (mindscape, enerRegen) => {
-    const regen = (radiant_aegis: number) =>
-      squad([{ key, mindscape, conds: { radiant_aegis } }]).final(
-        key,
-        'enerRegen'
-      )
-    expect(regen(0)).toBeCloseTo(1.2, 6)
-    expect(regen(1)).toBeCloseTo(enerRegen, 6)
+  'Caesar — at Mindscape %i, has %d Energy Generation Rate with Radiant Aegis',
+  (mindscape, enerGenRate_) => {
+    for (const [radiant_aegis, expected] of [
+      [0, 0],
+      [1, enerGenRate_],
+    ]) {
+      const { final } = squad([{ key, mindscape, conds: { radiant_aegis } }])
+      expect(final(key, 'enerGenRate_')).toBeCloseTo(expected, 6)
+      expect(final(key, 'enerRegen')).toBeCloseTo(1.2, 6)
+    }
   }
 )
 

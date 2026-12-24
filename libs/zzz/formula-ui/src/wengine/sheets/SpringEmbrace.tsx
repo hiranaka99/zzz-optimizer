@@ -34,7 +34,7 @@ const sheet: UISheetElement = {
         label: ch('cond'),
         metadata: cond.when_attacked,
         fields: [
-          tagToTagField(buff.cond_enerRegen_.tag),
+          tagToTagField(buff.cond_enerGenRate_.tag),
           {
             title: 'Duration', // TODO: L10n,
             fieldValue: dm.duration,
