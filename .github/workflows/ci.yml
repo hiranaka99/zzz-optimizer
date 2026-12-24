@@ -110,6 +110,8 @@ jobs:
           yarn run nx run zzz-frontend:build:production
         env:
           NX_DAEMON: false
+      - name: Test the built site
+        uses: ./.github/actions/test-built-site
   gen-file:
     runs-on: ubuntu-latest
     timeout-minutes: 15
