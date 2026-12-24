@@ -239,14 +239,12 @@ it('reviews a previous inventory build after a disc ID change and reload before 
 it('does not attach a newer search target to an imported legacy list with the same ID', async () => {
   const { database, view } = await openBuild()
   const [[id, { builds }]] = database.generatedBuildList.entries
-  const { format, version, dbVersion, source } = database.exportZOOD()
+  // The list belongs to a squad, so the file has that squad as well.
+  const file = database.exportZOOD()
   act(() => {
     database.importZOOD(
       {
-        format,
-        version,
-        dbVersion,
-        source,
+        ...file,
         generatedBuildList: [
           { id, buildDate: 1, builds: [{ ...builds[0], value: 42 }] },
         ],
