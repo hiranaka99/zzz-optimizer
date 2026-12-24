@@ -652,13 +652,9 @@ export class TeamDataManager extends DataManager<
   }
 
   /**
-   * Replaces the hits of the target. The shared settings stay as they are,
-   * whichever hit comes first. Nothing changes if a new hit or count is
-   * invalid, or if the hits can't be added up.
-   *
-   * The name also belongs to the target, not to a hit. A target with one hit
-   * keeps it without showing it, for when the player adds another hit. It only
-   * goes once that hit isn't one of the old target, as the name isn't for it.
+   * Replaces the hits of the target. The shared settings and the name stay as
+   * they are, whichever hit comes first. Nothing changes if a new hit or count
+   * is invalid, or if the hits can't be added up.
    */
   setTargetHits(
     teamKey: CharacterKey,
@@ -667,28 +663,53 @@ export class TeamDataManager extends DataManager<
       | ((hits: readonly TargetHit[]) => readonly TargetHit[] | false)
   ) {
     return this.set(teamKey, (team) => {
-      const old = getTeamTarget(team).hits
-      const hits = typeof update === 'function' ? update(old) : update
-      if (hits === false || !canCombine(hits)) return false
-      const frames: OptFrame[] = []
-      for (const { ref: raw, count } of hits) {
-        const ref = this.validTargetRef(raw)
-        if (!ref || !(count > 0) || !Number.isFinite(count)) return false
-        // The first place in the list holds the settings and the name, whatever
-        // its hit is.
-        const frame = team.frames[frames.length] ?? emptyFrame()
-        frames.push({ ...frame, ref, multiplier: count })
-      }
-      if (!frames.length)
-        return { frames: [{ ...getTeamFrame0(team), ref: undefined }] }
-      const [{ ref: only }] = hits
-      if (
-        hits.length === 1 &&
-        !old.some(
-          ({ ref }) => ref.sheet === only.sheet && ref.name === only.name
-        )
-      )
-        frames[0].description = undefined
+      const hits =
+        typeof update === 'function' ? update(getTeamTarget(team).hits) : update
+      const frames = hits !== false && this.framesOfHits(team, hits)
+      return frames && { frames }
+    })
+  }
+
+  private framesOfHits(
+    team: Team,
+    hits: readonly TargetHit[]
+  ): OptFrame[] | false {
+    if (!canCombine(hits)) return false
+    const frames: OptFrame[] = []
+    for (const { ref: raw, count } of hits) {
+      const ref = this.validTargetRef(raw)
+      if (!ref || !(count > 0) || !Number.isFinite(count)) return false
+      // The first place in the list holds the settings and the name, whatever
+      // its hit is.
+      const frame = team.frames[frames.length] ?? emptyFrame()
+      frames.push({ ...frame, ref, multiplier: count })
+    }
+    return frames.length ? frames : [{ ...getTeamFrame0(team), ref: undefined }]
+  }
+
+  /**
+   * Replaces the first hit, or chooses one if there is none. Other hits and
+   * its count stay. A function changes the hit, if the player has chosen one.
+   *
+   * A target with one hit keeps its name without showing it, for when the
+   * player adds another hit. Choosing another hit instead makes it another
+   * target, so then the name goes.
+   */
+  setTargetHit(
+    teamKey: CharacterKey,
+    update: FormulaRef | ((ref: FormulaRef) => FormulaRef | undefined)
+  ) {
+    return this.set(teamKey, (team) => {
+      const [first, ...others] = getTeamTarget(team).hits
+      const ref =
+        typeof update === 'function' ? first && update(first.ref) : update
+      const frames =
+        !!ref &&
+        this.framesOfHits(team, [{ count: first?.count ?? 1, ref }, ...others])
+      if (!frames) return false
+      const replaced =
+        first && (first.ref.sheet !== ref.sheet || first.ref.name !== ref.name)
+      if (replaced && !others.length) frames[0].description = undefined
       return { frames }
     })
   }
@@ -696,21 +717,6 @@ export class TeamDataManager extends DataManager<
   /** Names the target. An empty name removes it. */
   setTargetName(teamKey: CharacterKey, name: string) {
     return this.setFrame0(teamKey, { description: correctTargetName(name) })
-  }
-
-  /**
-   * Replaces the first hit, or chooses one if there is none. Other hits and
-   * its count stay. A function changes the hit, if the player has chosen one.
-   */
-  setTargetHit(
-    teamKey: CharacterKey,
-    update: FormulaRef | ((ref: FormulaRef) => FormulaRef | undefined)
-  ) {
-    return this.setTargetHits(teamKey, ([first, ...others]) => {
-      const ref =
-        typeof update === 'function' ? first && update(first.ref) : update
-      return !!ref && [{ count: first?.count ?? 1, ref }, ...others]
-    })
   }
 
   /** Prefer `setTargetSettings` and `setTargetHits`. */

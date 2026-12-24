@@ -39,7 +39,7 @@ const generatedBuildSchema = buildGearSchema.extend({
    * What each hit added to `value` when the search found the build, in the order
    * of the list's `hits`. Lists from before this was saved lack it.
    */
-  hitValues: z.array(z.number().nonnegative()).optional().catch(undefined),
+  hitValues: z.array(z.number()).optional().catch(undefined),
 })
 
 export type GeneratedBuild = z.infer<typeof generatedBuildSchema>

@@ -183,7 +183,6 @@ describe('the hits that search results and saved builds are for', () => {
       ['is missing', undefined],
       ['doesn’t have one value for each hit', [10, 10, 10]],
       ['has something else than numbers', [10, null]],
-      ['has a value that no hit can deal', [40, -10]],
       ['isn’t a list', 'broken'],
     ])('drop only that if it %s', (_, hitValues) => {
       const loaded = load({ ...list, builds: [{ ...build, hitValues }] })
