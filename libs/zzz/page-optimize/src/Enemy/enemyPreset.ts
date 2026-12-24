@@ -28,12 +28,15 @@ const presetRes = (
  * fight below level 60, and has to be the one that `values` are for.
  */
 export function pickEnemy(
-  { enemyStats }: TeamEnemy,
+  before: TeamEnemy,
   { monsterId, variantId, values }: EnemyChoice,
   level?: number
 ): TeamEnemy {
+  const enemyPreset = { monsterId, variantId, ...(level && { level }) }
+  // Other rows for the same values would only outdate the results.
+  if (!isEnemyChanged(before, values)) return { ...before, enemyPreset }
   return {
-    enemyPreset: { monsterId, variantId, ...(level && { level }) },
+    enemyPreset,
     enemyDef: values.def,
     enemyStunMultiplier: values.stunMultiplier,
     enemyStats: [
@@ -43,7 +46,7 @@ export function pickEnemy(
           return value ? [{ tag: { q, attribute }, value }] : []
         })
       ),
-      ...enemyStats.filter(({ tag }) => !isResKey(tag.q)),
+      ...before.enemyStats.filter(({ tag }) => !isResKey(tag.q)),
     ],
   }
 }

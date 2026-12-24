@@ -212,7 +212,7 @@ const teammateDatumSchema = z.object({
 
 export type TeammateDatum = z.infer<typeof teammateDatumSchema>
 
-const enemyPresetSchema = z.object({
+export const enemyPresetSchema = z.object({
   monsterId: z.number().int().positive(),
   variantId: z.number().int().positive(),
   /** The level that its DEF is for. Without one, it is that of level 60+. */

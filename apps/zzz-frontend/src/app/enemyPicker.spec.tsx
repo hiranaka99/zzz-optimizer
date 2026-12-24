@@ -5,7 +5,7 @@ import {
   ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { openBuildsTab, renderOptimize, setupAnby } from './optimizeTestUtils'
 
 const tableLoaded = vi.hoisted(() => vi.fn())
@@ -13,6 +13,9 @@ vi.mock('@genshin-optimizer/zzz/stats/enemies', async (original) => {
   tableLoaded()
   return original()
 })
+
+// The recent picks stay on the device.
+beforeEach(() => localStorage.clear())
 
 const editor = () =>
   within(screen.getByRole('region', { name: 'Enemy Editor' }))

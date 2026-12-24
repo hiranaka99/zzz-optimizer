@@ -26,6 +26,11 @@ export type EnemyOption = {
 /** An enemy of a newer game version, which the table has no values for. */
 export type UnknownEnemy = { name: string; fight: FightLabel }
 
+/** The same for options of an enemy with the same values, DEF included. */
+export const enemyOptionKey = ({
+  enemy: { key, values },
+}: Pick<EnemyOption, 'enemy'>) => `${key}:${values.def}`
+
 /**
  * Styles for a list of `EnemyOptionRow`. There are hundreds of rows, so they
  * are plain elements without styles of their own.
@@ -125,14 +130,20 @@ function EnemyValuesText({ values }: { values: EnemyValues }) {
   )
 }
 
-function FightText({ fight: { level, names } }: { fight: FightLabel }) {
+function EnemyHeading({
+  name,
+  fight,
+  level = fight?.level,
+}: Partial<Pick<EnemyOption, 'level' | 'fight'>> & { name: string }) {
   const { t } = useTranslation('page_optimize')
   return (
-    <div data-label>
-      {[t('enemyPicker.level', { level }), names.join(', ')]
-        .filter(Boolean)
-        .join(' · ')}
-    </div>
+    <>
+      <div data-name>
+        {name}
+        {level !== undefined && ` · ${t('enemyPicker.level', { level })}`}
+      </div>
+      {!!fight?.names.length && <div data-label>{fight.names.join(', ')}</div>}
+    </>
   )
 }
 
@@ -147,8 +158,7 @@ export function UnknownEnemyRow({ name, fight }: UnknownEnemy) {
       aria-disabled
       onMouseDown={(event) => event.preventDefault()}
     >
-      <div data-name>{name}</div>
-      <FightText fight={fight} />
+      <EnemyHeading name={name} fight={fight} />
       <div>{t('enemyPicker.unknown')}</div>
     </div>
   )
@@ -168,7 +178,7 @@ export const EnemyOptionRow = memo(function EnemyOptionRow({
   active: boolean
   onPick: (option: EnemyOption) => void
 }) {
-  const { enemy, fight } = option
+  const { enemy, level, fight } = option
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: The combobox owns focus and handles keyboard selection via aria-activedescendant.
     <div
@@ -181,8 +191,7 @@ export const EnemyOptionRow = memo(function EnemyOptionRow({
       onMouseDown={(event) => event.preventDefault()}
       onClick={() => onPick(option)}
     >
-      <div data-name>{enemy.name}</div>
-      {fight && <FightText fight={fight} />}
+      <EnemyHeading name={enemy.name} level={level} fight={fight} />
       <EnemyValuesText values={enemy.values} />
     </div>
   )

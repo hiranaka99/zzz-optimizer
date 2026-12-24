@@ -154,6 +154,8 @@ function stubHost(changed: Record<string, unknown> = {}) {
 }
 
 beforeEach(() => {
+  // The recent picks stay on the device.
+  localStorage.clear()
   // Only the date: the page needs its timers.
   vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 24, 12) })
 })
@@ -228,7 +230,7 @@ it('lists the current enemies first, with their mode, dates, fight and level', a
   ])
   const [first] = optionsOf(/^Deadly Assault/)
   expect(first).toContain(thrall)
-  expect(first).toContain('Level 70')
+  expect(first).toContain(`${thrall} · Lv. 70`)
   expect(first).toContain('Stun DMG Multiplier 200%')
   expect(missing()).toBeNull()
 
@@ -294,14 +296,14 @@ it('shows the hardest Shiyu Defense fights, and the others on request or by sear
   const shiyu = /^Shiyu Defense/
   // Both rooms have Tepes at the same level.
   expect(optionsOf(shiyu)).toEqual([
-    expect.stringMatching(/^Metamorphosed - TepesLevel 70 · Room 1, Room 2/),
-    expect.stringMatching(/^Wicked WraithLevel 70 · Room 2/),
+    expect.stringMatching(/^Metamorphosed - Tepes · Lv\. 70Room 1, Room 2/),
+    expect.stringMatching(/^Wicked Wraith · Lv\. 70Room 2/),
     'Show 5 more from lower levels',
   ])
   fireEvent.change(searchField(), { target: { value: 'heavy striker' } })
   await waitFor(() => expect(optionsOf(shiyu)).toHaveLength(1))
   expect(optionsOf(shiyu)[0]).toMatch(
-    /^Heavy StrikerLevel 50 · Critical Node: First FrontierDEF 639/
+    /^Heavy Striker · Lv\. 50Critical Node: First FrontierDEF 639/
   )
   fireEvent.change(searchField(), { target: { value: '' } })
   await waitFor(() => expect(optionsOf(shiyu)).toHaveLength(3))
@@ -312,7 +314,7 @@ it('shows the hardest Shiyu Defense fights, and the others on request or by sear
   fireEvent.keyDown(searchField(), { key: 'Enter' })
   expect(optionsOf(shiyu)).toHaveLength(7)
   expect(optionsOf(shiyu)[2]).toMatch(
-    /^Miasmic Trooper - ShieldguardLevel 60 · Critical Node: Third Frontier/
+    /^Miasmic Trooper - Shieldguard · Lv\. 60Critical Node: Third Frontier/
   )
   expect(searchField().getAttribute('aria-activedescendant')).toBe(
     optionIn(shiyu, /^Miasmic Trooper/).id
@@ -326,11 +328,19 @@ it('shows the hardest Shiyu Defense fights, and the others on request or by sear
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(screen.queryByText(/changed since you picked it/)).toBeNull()
 
-  // The picked enemy is never among the hidden ones.
+  // It comes back as a recent pick, also where the table alone has no level.
   await openPicker()
-  expect(optionIn(shiyu, /^Heavy Striker/).getAttribute('aria-selected')).toBe(
-    'true'
-  )
+  const [recent] = optionsOf(/^Recent picks$/)
+  expect(recent).toMatch(/^Heavy Striker · Lv\. 50DEF 639/)
+  fireEvent.click(optionIn(/^Bosses$/, new RegExp(thrall)))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(saved(database).enemyDef).toBe(953)
+  await openPicker()
+  fireEvent.click(optionIn(/^Recent picks$/, /^Heavy Striker/))
+  expect(saved(database)).toMatchObject({
+    enemyPreset: { monsterId: 20007, variantId: 11454, level: 50 },
+    enemyDef: 639,
+  })
 }, 20000)
 
 const endless = () =>
@@ -417,7 +427,7 @@ it('names an enemy that the table doesn’t know, but can’t pick it', async ()
   const before = saved(database)
   const shiyu = /^Shiyu Defense/
   const unknown = optionIn(shiyu, /^Boss of 3\.5/)
-  expect(unknown.textContent).toContain('Level 70 · Room 1')
+  expect(unknown.textContent).toContain('Lv. 70Room 1')
   expect(unknown.textContent).toContain('come with an update')
   expect(unknown.getAttribute('aria-disabled')).toBe('true')
   fireEvent.click(unknown)

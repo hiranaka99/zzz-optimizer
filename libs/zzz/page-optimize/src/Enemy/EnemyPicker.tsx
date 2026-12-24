@@ -34,6 +34,7 @@ import {
 } from './EnemyOption'
 import { useCurrentEnemies } from './useCurrentEnemies'
 import { useEnemies } from './useEnemies'
+import { useSectionsWithRecent } from './useSectionsWithRecent'
 
 /** A group of choices with a heading. Search looks through all of them. */
 export type EnemySection = {
@@ -184,9 +185,10 @@ function EnemyList({
   const normalizedQuery = query.trim().toLocaleLowerCase()
   // Typing stays responsive while the hundreds of rows follow.
   const search = useDeferredValue(normalizedQuery)
+  const all = useSectionsWithRecent(sections, !!search)
   const listed = useMemo(
     () =>
-      sections.map(({ options, ...section }) => ({
+      all.map(({ options, ...section }) => ({
         ...section,
         options: options.map(
           (option, i): ListedOption => ({
@@ -197,7 +199,7 @@ function EnemyList({
           })
         ),
       })),
-    [id, sections]
+    [id, all]
   )
   const matches = useMemo(() => {
     const terms = search.split(/\s+/)
@@ -217,11 +219,7 @@ function EnemyList({
     enemy.key === current?.key && enemy.values.def === current.values.def
   const visible = matches.map(({ shown, options, ...section }) => {
     const hidden = search ? [] : options.slice(shown ?? options.length)
-    if (
-      !hidden.length ||
-      unfolded.includes(section.id) ||
-      hidden.some(isSelected)
-    )
+    if (!hidden.length || unfolded.includes(section.id))
       return { ...section, options, more: undefined }
     const more: MoreRow = {
       id: `${id}-${section.id}-more`,
@@ -246,16 +244,16 @@ function EnemyList({
   }
   const count = matches.reduce((sum, { options }) => sum + options.length, 0)
 
-  const scrolledFor = useRef(listed)
+  const scrolledFor = useRef(sections)
   useEffect(() => {
-    const arrived = scrolledFor.current !== listed
-    scrolledFor.current = listed
+    const arrived = scrolledFor.current !== sections
+    scrolledFor.current = sections
     // The current enemies can arrive while the player already looks through
     // the others.
     if (arrived && list.current?.scrollTop) return
     if (activeId)
       document.getElementById(activeId)?.scrollIntoView?.({ block: 'nearest' })
-  }, [activeId, listed, matches])
+  }, [activeId, sections, matches])
 
   return (
     <>
