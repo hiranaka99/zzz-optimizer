@@ -2,8 +2,7 @@ import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import {
   applyBuildEquip,
   type BuildEquipPlan,
-  type GeneratedBuild,
-  type GeneratedBuildList,
+  type BuildGear,
   planBuildEquip,
 } from '@genshin-optimizer/zzz/db'
 import {
@@ -26,11 +25,14 @@ import {
 import { useContext, useId, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { focusSearchControls, searchControlsId } from '../optimizeSections'
-import { changeText } from './BuildSummary'
 import { EquipActionsContext, EquipContext } from './EquipSession'
 
 // Changing W-Engines can make the selected target and its entire list disappear.
-export function EquipConfirmation({ list }: { list?: GeneratedBuildList }) {
+export function EquipConfirmation({
+  builds,
+}: {
+  builds: BuildGear[] | undefined
+}) {
   const { t } = useTranslation(['page_optimize', 'charNames_gen'])
   const { database } = useDatabaseContext()
   const { key } = useCharacterContext()!
@@ -38,25 +40,21 @@ export function EquipConfirmation({ list }: { list?: GeneratedBuildList }) {
   if (
     !last ||
     key !== last.change.agent ||
-    last.build !== list?.builds[last.number - 1] ||
-    planBuildEquip(database, key, last.build)?.slots.length !== 0
+    !builds?.includes(last.build) ||
+    planBuildEquip(database, key, last.build, true)?.slots.length !== 0
   )
     return null
-  const gain =
-    last.replaced !== undefined && changeText(last.build.value, last.replaced)
+  const { name, gain } = last
+  const agent = t(`charNames_gen:${key}`)
   return (
     <Typography role="status" sx={{ display: 'flex', gap: 1, my: 0.5 }}>
       <CheckIcon color="success" />
       <span>
-        <Trans
-          t={t}
-          i18nKey={gain ? 'equipGain' : 'equipSuccess'}
-          values={{
-            number: last.number,
-            agent: t(`charNames_gen:${key}`),
-            gain,
-          }}
-        />
+        {gain ? (
+          <Trans t={t} i18nKey="equipGain" values={{ name, agent, gain }} />
+        ) : (
+          t('equipSuccess', { name, agent })
+        )}
       </span>
     </Typography>
   )
@@ -68,16 +66,20 @@ export type PreviousSearch = string
 export function EquipBuild({
   plan,
   build,
-  index,
+  name,
+  saved = false,
   previous,
-  baseValue,
+  gain,
 }: {
-  build: GeneratedBuild
-  index: number
+  build: BuildGear
+  /** The build within a sentence, such as "build 1" or its saved name. */
+  name: string
   plan: BuildEquipPlan | undefined
+  /** It may have empty slots, and no search can bring its pieces back. */
+  saved?: boolean
   previous?: PreviousSearch
-  /** What the equipped build scores before this one replaces it. */
-  baseValue?: number
+  /** How much better it scores than the gear that it would replace. */
+  gain?: string
 }) {
   const { t } = useTranslation(['page_optimize', 'charNames_gen'])
   const { database } = useDatabaseContext()
@@ -88,13 +90,12 @@ export function EquipBuild({
   const [preview, setPreview] = useState<BuildEquipPlan>()
   if (locked && preview) setPreview(undefined)
   const [lastAction, setLastAction] = useState<{
-    build: GeneratedBuild
+    build: BuildGear
     result: ReturnType<typeof applyBuildEquip>
   }>()
   // A new search can return the same items at the same rank.
   const result = lastAction?.build === build ? lastAction.result : undefined
   const equipped = plan?.slots.length === 0
-  const number = index + 1
   const agent = t(`charNames_gen:${key}`)
   const titleId = useId()
   function confirm(change: BuildEquipPlan) {
@@ -103,31 +104,37 @@ export function EquipBuild({
       change.build === build ? applyBuildEquip(database, change) : 'conflict'
     setLastAction({ build, result })
     if (typeof result === 'object')
-      record({ change: result, number, build, replaced: baseValue })
+      record({ change: result, name, build, gain })
   }
   function equip() {
     // Another Agent can take a saved piece without changing this list or
     // the equipped calculator. Capture the review snapshot at click time.
-    const current = planBuildEquip(database, key, build)
+    const current = planBuildEquip(database, key, build, saved)
     if (!current?.slots.length) return
-    if (previous || current.slots.some(({ incoming }) => incoming.location))
+    if (
+      previous ||
+      current.kept.length ||
+      current.slots.some(({ incoming }) => incoming.location)
+    )
       setPreview(current)
     else confirm(current)
   }
   return (
     <>
       {!plan ? (
-        <Button
-          variant="outlined"
-          onClick={() => {
-            focusSearchControls()
-            document
-              .getElementById(searchControlsId)
-              ?.scrollIntoView?.({ block: 'start' })
-          }}
-        >
-          {t('backToSearch')}
-        </Button>
+        !saved && (
+          <Button
+            variant="outlined"
+            onClick={() => {
+              focusSearchControls()
+              document
+                .getElementById(searchControlsId)
+                ?.scrollIntoView?.({ block: 'start' })
+            }}
+          >
+            {t('backToSearch')}
+          </Button>
+        )
       ) : (
         <Button
           color="info"
@@ -143,7 +150,7 @@ export function EquipBuild({
               : previous
                 ? 'reviewBuild'
                 : 'equipBuild',
-            { number }
+            { name }
           )}
           onClick={equip}
         >
@@ -151,11 +158,18 @@ export function EquipBuild({
         </Button>
       )}
       {/* The app already shows why an outdated tab doesn't save. */}
-      {!preview && (!plan || (typeof result === 'string' && !outdated)) && (
-        <Typography role="alert" sx={{ flexBasis: '100%' }}>
-          {t(result === 'failed' ? 'equipFailed' : 'equipConflict')}
-        </Typography>
-      )}
+      {!preview &&
+        ((!plan && !saved) || (typeof result === 'string' && !outdated)) && (
+          <Typography role="alert" sx={{ flexBasis: '100%' }}>
+            {t(
+              result === 'failed'
+                ? 'equipFailed'
+                : saved
+                  ? 'equipSavedConflict'
+                  : 'equipConflict'
+            )}
+          </Typography>
+        )}
       {preview && !locked && (
         <Dialog
           open
@@ -165,7 +179,7 @@ export function EquipBuild({
           maxWidth="sm"
         >
           <DialogTitle id={titleId}>
-            {t('equipTitle', { number, agent })}
+            {t('equipTitle', { name, agent })}
           </DialogTitle>
           <DialogContent dividers>
             {previous && (
@@ -247,6 +261,17 @@ function TransferPreview({ plan }: { plan: BuildEquipPlan }) {
           })}
         </Stack>
       ))}
+      {!!plan.kept.length && (
+        <Typography variant="body2">
+          {t('equipKeptSlots', {
+            slots: plan.kept
+              .map((slot) =>
+                slot === 'wengine' ? t('wengine') : t('discSlot', { slot })
+              )
+              .join(', '),
+          })}
+        </Typography>
+      )}
     </Stack>
   )
 }

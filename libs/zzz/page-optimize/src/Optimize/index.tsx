@@ -346,7 +346,7 @@ function OptimizeWrapper({
         </CardContent>
       </CardThemed>
       {buildsHeading}
-      <EquipConfirmation list={generatedBuildList} />
+      <EquipConfirmation builds={generatedBuildList?.builds} />
       {current && results && (
         <Box
           ref={summary}

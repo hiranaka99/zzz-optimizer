@@ -290,6 +290,11 @@ it('saves, renames and deletes while Live Import locks the inventory', async () 
   click('Rename Locked')
   await save('Still locked')
   expect(names()).toEqual(['Still locked'])
+  expect(
+    screen.getByRole<HTMLButtonElement>('button', {
+      name: 'Equipped Still locked',
+    }).disabled
+  ).toBe(true)
   click('Delete Still locked')
   fireEvent.click(
     within(await screen.findByRole('alertdialog')).getByRole('button', {
@@ -298,4 +303,106 @@ it('saves, renames and deletes while Live Import locks the inventory', async () 
   )
   await waitFor(() => expect(names()).toEqual([]))
   view.unmount()
+}, 60000)
+
+const wears = (database: ZzzDatabase, agent: 'Anby' | 'Billy' = 'Anby') => {
+  const { equippedDiscs, equippedWengine } = database.chars.get(agent)!
+  return { discIds: equippedDiscs, wengineId: equippedWengine }
+}
+
+it('equips a build by name, marks the one worn now, and undoes it', async () => {
+  const { database, worn, better, wengineId } = setup()
+  targetTurboVolt(database)
+  for (const [name, discIds] of [
+    ['Old', worn],
+    ['New', better],
+  ] as const)
+    database.generatedBuildList.saveBuild({
+      agent: 'Anby',
+      name,
+      gear: { discIds, wengineId },
+    })
+  await renderOptimize(database)
+  expect(list().getByRole('button', { name: 'Equipped Old' })).toBeTruthy()
+
+  click('Equip New')
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(wears(database)).toEqual({ discIds: better, wengineId })
+  const done = await list().findByText('Equipped New on Anby.')
+  expect(done.closest('[role="status"]')).toBeTruthy()
+  expect(list().getByRole('button', { name: 'Equipped New' })).toBeTruthy()
+  expect(list().getByRole('button', { name: 'Equip Old' })).toBeTruthy()
+
+  click('Undo New on Anby')
+  expect(wears(database)).toEqual({ discIds: worn, wengineId })
+  expect(list().getByRole('button', { name: 'Equipped Old' })).toBeTruthy()
+  expect(list().getByRole('button', { name: 'Equip New' })).toBeTruthy()
+  expect(list().queryByText('Equipped New on Anby.')).toBeNull()
+
+  act(() => {
+    database.discs.set(worn[4], { location: '' })
+  })
+  expect(list().getByRole('button', { name: 'Equip Old' })).toBeTruthy()
+}, 60000)
+
+it('reviews pieces of others and the empty slots that keep their gear', async () => {
+  const { database, worn, better, wengineId } = setup()
+  database.discs.set(better[1], { location: 'Billy' })
+  database.generatedBuildList.saveBuild({
+    agent: 'Anby',
+    name: 'Part',
+    gear: { discIds: { ...better, 5: undefined, 6: undefined } },
+  })
+  await renderOptimize(database)
+  const before = database.exportZOOD()
+  click('Equip Part')
+  const dialog = screen.getByRole('dialog', { name: 'Equip Part on Anby?' })
+  expect(dialog.textContent).toMatch(/Billy.*Slot 1.*Lv\. 15.*Lv\. 0/)
+  expect(dialog.textContent).toMatch(
+    /keep their current gear: Disc 5, Disc 6, W-Engine/
+  )
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(database.exportZOOD()).toEqual(before)
+
+  click('Equip Part')
+  click('Confirm equip')
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(wears(database)).toEqual({
+    discIds: { ...better, 5: worn[5], 6: worn[6] },
+    wengineId,
+  })
+  expect(wears(database, 'Billy').discIds[1]).toBe(worn[1])
+  expect(list().getByRole('button', { name: 'Equipped Part' })).toBeTruthy()
+
+  click('Undo Part on Anby')
+  expect(wears(database)).toEqual({ discIds: worn, wengineId })
+  expect(wears(database, 'Billy').discIds[1]).toBe(better[1])
+}, 60000)
+
+it('moves nothing if a piece disappears during the review, and says when none is left', async () => {
+  const { database, worn, better, wengineId } = setup()
+  database.generatedBuildList.saveBuild({
+    agent: 'Anby',
+    name: 'Mine',
+    gear: { discIds: { ...better, 5: undefined, 6: undefined } },
+  })
+  await renderOptimize(database)
+  click('Equip Mine')
+  act(() => {
+    database.discs.remove(better[1])
+  })
+  click('Confirm equip')
+  const alert = (await screen.findByRole('alert')).textContent
+  expect(alert).toMatch(/changed or is missing.*Nothing was moved/)
+  expect(alert).not.toMatch(/Optimize|search/i)
+  expect(wears(database)).toEqual({ discIds: worn, wengineId })
+
+  act(() => {
+    for (const slot of ['2', '3', '4'] as const)
+      database.discs.remove(better[slot])
+  })
+  expect(score('Mine')).toMatch(/no pieces left.*can’t be equipped/)
+  expect(list().queryByRole('button', { name: /^Equip/ })).toBeNull()
+  expect(screen.queryByRole('alert')).toBeNull()
 }, 60000)

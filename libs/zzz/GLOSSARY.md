@@ -167,5 +167,5 @@ Search results whose Search would still give the same answer, because nothing it
 _Avoid_: Fresh, valid
 
 **Saved build**:
-A set of pieces that the player keeps for one Agent under a name, from the Search results or from the gear the Agent wore. It holds pieces, not stats: its value always comes from the current target, squad, enemy and gear levels. A piece that is deleted leaves an empty slot, and no Search replaces it.
+A set of pieces that the player keeps for one Agent under a name, from the Search results or from the gear the Agent wore. It holds pieces, not stats: its value always comes from the current target, squad, enemy and gear levels. A piece that is deleted leaves an empty slot, and no Search replaces it. Equipping the build leaves the Agent's gear in its empty slots as it is.
 _Avoid_: Search result, loadout
