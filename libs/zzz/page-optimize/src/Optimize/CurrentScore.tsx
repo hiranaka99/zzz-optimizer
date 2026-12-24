@@ -2,12 +2,13 @@ import { getUnitStr, valueString } from '@genshin-optimizer/common/util'
 import type { BuildGear } from '@genshin-optimizer/zzz/db'
 import {
   BuildCalcProvider,
+  BuildOptTargetProvider,
   OptTargetSelectedLabel,
   useEquippedOptTargetValue,
   useResolvedOptTarget,
 } from '@genshin-optimizer/zzz/formula-ui'
 import { Typography } from '@mui/material'
-import { Suspense } from 'react'
+import { type ReactNode, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Comparison, type PinnedBuild } from './BuildSummary'
 
@@ -16,6 +17,12 @@ type ScoreProps = {
   /** Next to the score of an older search, say which one is new, or leave this
    * one out if they are the same. */
   show?: 'value' | 'now' | 'change'
+}
+
+type CalcProps = {
+  build: BuildGear
+  /** The equipped gear can't do the target's hit. */
+  inactive: boolean
 }
 
 /** Scores a build and what it is compared with, both for the current target. */
@@ -28,36 +35,52 @@ export function CurrentScore({
   /** Compare with the equipped gear, which has this value. */
   equippedValue?: number
 }) {
+  const { ref, tag } = useResolvedOptTarget()
+  const inactive = !!ref && !tag
   // A new W-Engine loads its sheet first
   return (
     <Suspense fallback={null}>
       {pinned ? (
-        <BuildCalcProvider
-          discIds={pinned.build.discIds}
-          wengineId={pinned.build.wengineId}
-        >
-          <ScoreVsPinned {...props} name={pinned.name} />
-        </BuildCalcProvider>
+        <BuildCalc build={pinned.build} inactive={inactive}>
+          <ScoreVsPinned {...props} inactive={inactive} name={pinned.name} />
+        </BuildCalc>
       ) : (
-        <Score {...props} base={equippedValue} />
+        <Score {...props} inactive={inactive} base={equippedValue} />
       )}
     </Suspense>
   )
 }
 
+function BuildCalc({
+  build,
+  inactive,
+  children,
+}: CalcProps & { children: ReactNode }) {
+  return (
+    <BuildCalcProvider discIds={build.discIds} wengineId={build.wengineId}>
+      {inactive ? (
+        <BuildOptTargetProvider>{children}</BuildOptTargetProvider>
+      ) : (
+        children
+      )}
+    </BuildCalcProvider>
+  )
+}
+
 /** The calculator around it has the pinned gear. */
-function ScoreVsPinned(props: ScoreProps & { name: string }) {
+function ScoreVsPinned(props: ScoreProps & CalcProps & { name: string }) {
   return <Score {...props} base={useEquippedOptTargetValue()} />
 }
 
 function Score({
   build,
+  inactive,
   ...props
-}: ScoreProps & { base: number | undefined; name?: string }) {
+}: ScoreProps & CalcProps & { base: number | undefined; name?: string }) {
   return (
-    <BuildCalcProvider discIds={build.discIds} wengineId={build.wengineId}>
+    <BuildCalc build={build} inactive={inactive}>
       <ScoreText {...props} />
-    </BuildCalcProvider>
+    </BuildCalc>
   )
 }
 

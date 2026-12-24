@@ -1,3 +1,4 @@
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import {
   getMainCharacterKey,
   getTeamFrame0,
@@ -5,10 +6,12 @@ import {
   teamCharacterKeys,
 } from '@genshin-optimizer/zzz/db'
 import {
+  useCharacterContext,
   useDatabaseContext,
   useStableTeamSlice,
 } from '@genshin-optimizer/zzz/db-ui'
 import {
+  type FormulaRef,
   lookupFormulaRef,
   moveCombinedAbloomTarget,
   recommendedTarget,
@@ -46,8 +49,17 @@ function useFrameTarget(team: Team) {
   useLayoutEffect(() => {
     if (chosen !== saved) database.teams.setFrame0(key, { ref: chosen })
   }, [chosen, saved, database, key])
-  const recommended = !chosen
   const raw = useMemo(() => chosen ?? recommendedTarget(key), [chosen, key])
+  return useLiveTarget(key, calc, raw, !chosen)
+}
+
+/** What this calculator lists for the target. */
+function useLiveTarget(
+  key: CharacterKey | undefined,
+  calc: ReturnType<typeof useZzzCalcContext>,
+  raw: FormulaRef | undefined,
+  recommended: boolean
+) {
   const { rows, statRows } = useCharCatalogRows(key, calc)
   return useMemo(() => {
     const looked = lookupFormulaRef(raw)
@@ -81,6 +93,21 @@ export function ResolvedOptTargetProvider({
   children: ReactNode
 }) {
   const target = useFrameTarget(team)
+  return (
+    <ResolvedOptTargetContext.Provider value={target}>
+      {children}
+    </ResolvedOptTargetContext.Provider>
+  )
+}
+
+/**
+ * Resolves the target again, for the build whose calculator is around it. Its
+ * gear can enable a hit that is inactive with the equipped gear.
+ */
+export function BuildOptTargetProvider({ children }: { children: ReactNode }) {
+  const { ref, recommended } = useResolvedOptTarget()
+  const key = useCharacterContext()?.key
+  const target = useLiveTarget(key, useZzzCalcContext(), ref, recommended)
   return (
     <ResolvedOptTargetContext.Provider value={target}>
       {children}
