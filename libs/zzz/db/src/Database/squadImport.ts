@@ -6,7 +6,8 @@ import type { DataManager } from './DataManager'
 import {
   type BuildGear,
   type GeneratedBuildList,
-  maxCopies,
+  isSavedBuild,
+  maxBeforeCopies,
 } from './DataManagers/GeneratedBuildListDataManager'
 import {
   defaultOptConfig,
@@ -68,7 +69,7 @@ export function importSquads(
   )
   const resultsIn = (id: unknown) => {
     const list = typeof id === 'string' ? lists.get(id) : undefined
-    return list?.agent ? undefined : list
+    return isSavedBuild(list) ? undefined : list
   }
   const configs = readRows(zood[optConfigs.dataKey], (row) => {
     const config = optConfigs.validate(row)
@@ -186,14 +187,14 @@ function newSavedBuilds(db: ZzzDatabase, lists: Records<GeneratedBuildList>) {
   const gear = new Set<string>()
   const named = new Map<string, number>()
   for (const list of db.generatedBuildList.values) {
-    if (!list.agent) continue
+    if (!isSavedBuild(list)) continue
     gear.add(gearKey(list))
     if (list.automatic) continue
     const key = namedKey(list)
     named.set(key, (named.get(key) ?? 0) + 1)
   }
   return [...lists].flatMap(([id, list]) => {
-    if (!list.agent) return []
+    if (!isSavedBuild(list)) return []
     // As with an equip, saved gear needs no Before copy.
     if (list.automatic) return gear.has(gearKey(list)) ? [] : id
     const key = namedKey(list)
@@ -204,7 +205,7 @@ function newSavedBuilds(db: ZzzDatabase, lists: Records<GeneratedBuildList>) {
   })
 }
 
-/** The automatic copies beyond the last few of each Agent, by their IDs. */
+/** The Before copies beyond the last few of each Agent, by their IDs. */
 function extraCopies(
   { generatedBuildList }: ZzzDatabase,
   lists: Records<GeneratedBuildList>,
@@ -220,11 +221,15 @@ function extraCopies(
       (id) => ({ id, list: lists.get(id)!, from: 'uploaded' }) as const
     ),
   ]
-    .filter(({ list }) => list.automatic)
-    .sort((a, b) => (b.list.savedDate ?? 0) - (a.list.savedDate ?? 0))
-  for (const { id, list, from } of copies) {
-    const count = kept.get(list.agent!) ?? 0
-    if (count < maxCopies) kept.set(list.agent!, count + 1)
+    .flatMap(({ id, list, from }) =>
+      isSavedBuild(list) && list.automatic
+        ? { id, from, agent: list.agent, savedDate: list.savedDate }
+        : []
+    )
+    .sort((a, b) => b.savedDate - a.savedDate)
+  for (const { id, from, agent } of copies) {
+    const count = kept.get(agent) ?? 0
+    if (count < maxBeforeCopies) kept.set(agent, count + 1)
     else extra[from].add(id)
   }
   return extra

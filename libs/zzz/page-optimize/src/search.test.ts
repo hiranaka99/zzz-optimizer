@@ -574,7 +574,7 @@ it('keeps results outdated when an edit is taken back', async () => {
   expect(search.get().current).toBe(false)
 })
 
-it('outdates results when an import replaces the saved builds', async () => {
+it('outdates results when an import replaces the search results', async () => {
   const { render, start, finish, database, build, saved, search } = setup()
   render()
   await start()

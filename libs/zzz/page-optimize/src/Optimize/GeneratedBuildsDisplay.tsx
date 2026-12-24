@@ -1,9 +1,10 @@
 import { valueString } from '@genshin-optimizer/common/util'
-import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
 import {
   type GeneratedBuild,
   type GeneratedBuildList,
+  isSameGear,
   planBuildEquip,
+  wornGear,
 } from '@genshin-optimizer/zzz/db'
 import {
   useCharacterContext,
@@ -25,6 +26,7 @@ import { CurrentScore } from './CurrentScore'
 import { EquipBuild, type PreviousSearch } from './EquipBuild'
 import { type Pin, PinButton } from './PinButton'
 import { SaveBuild } from './SaveBuild'
+import { savedTime } from './savedBuildName'
 
 /**
  * A UI component that renders a list of generated builds
@@ -72,9 +74,7 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
       if (stunned) parts.push(t('assumptions.stunned'))
       parts.push(t('conditionalsOn', { count: setup + wengine + disc }))
     }
-    parts.push(
-      buildDate ? new Date(buildDate).toLocaleString() : t('unknownTime')
-    )
+    parts.push(savedTime(t, buildDate))
     return parts.join(' · ')
   }, [current, targetLabel, t, metric, critMode, conditionals, key, buildDate])
   const scores = builds.map(({ value }) => valueString(value))
@@ -94,7 +94,7 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
           {t('partialSearch')}
         </Typography>
       )}
-      {/* A rank belongs to its run. Invalidating a missing item must keep an
+      {/* A rank belongs to its Search. Invalidating a missing item must keep an
           open review mounted so confirmation can report the conflict. */}
       {builds.map((build, i) => (
         <GeneratedBuildDisplay
@@ -161,7 +161,7 @@ const GeneratedBuildDisplay = memo(function GeneratedBuildDisplay({
         <>
           {onPin && (
             <PinButton
-              pin={{ list: 'results', run: list.buildDate, index }}
+              pin={{ list: 'results', buildDate: list.buildDate, index }}
               name={name}
               isPinned={pinned?.build === build}
               onPin={onPin}
@@ -221,10 +221,7 @@ function ResultScore({
   current,
 }: ResultScoreProps & { current: boolean }) {
   const { t } = useTranslation('page_optimize')
-  const { equippedDiscs, equippedWengine } = useCharacterContext()!
-  const isEquipped = (other: GeneratedBuild) =>
-    other.wengineId === equippedWengine &&
-    allDiscSlotKeys.every((slot) => other.discIds[slot] === equippedDiscs[slot])
+  const worn = wornGear(useCharacterContext()!)
   return (
     <>
       <Typography>
@@ -259,7 +256,7 @@ function ResultScore({
           {/* Wearing build 1 makes this the same comparison */}
           {build !== best &&
             !tied &&
-            !(baseValue !== undefined && isEquipped(best)) && (
+            !(baseValue !== undefined && isSameGear(best, worn)) && (
               <Comparison
                 value={build.value}
                 base={best.value}

@@ -68,7 +68,7 @@ function usePinnedBuild(
       const name = savedBuildName(t, build)
       return { build: build.gear, name, title: name }
     }
-    if (!pin || pin.run !== results?.buildDate) return undefined
+    if (!pin || pin.buildDate !== results?.buildDate) return undefined
     const build = results.builds[pin.index]
     const number = pin.index + 1
     return (

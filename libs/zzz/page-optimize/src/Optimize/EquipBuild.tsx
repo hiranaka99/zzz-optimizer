@@ -26,6 +26,7 @@ import { useContext, useId, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { focusSearchControls, searchControlsId } from '../optimizeSections'
 import { EquipActionsContext, EquipContext } from './EquipSession'
+import { slotNames } from './savedBuildName'
 
 // Changing W-Engines can make the selected target and its entire list disappear.
 export function EquipConfirmation({
@@ -41,7 +42,8 @@ export function EquipConfirmation({
     !last ||
     key !== last.change.agent ||
     !builds?.includes(last.build) ||
-    planBuildEquip(database, key, last.build, true)?.slots.length !== 0
+    planBuildEquip(database, key, last.build, { allowEmptySlots: true })?.slots
+      .length !== 0
   )
     return null
   const { name, gain } = last
@@ -109,7 +111,9 @@ export function EquipBuild({
   function equip() {
     // Another Agent can take a saved piece without changing this list or
     // the equipped calculator. Capture the review snapshot at click time.
-    const current = planBuildEquip(database, key, build, saved)
+    const current = planBuildEquip(database, key, build, {
+      allowEmptySlots: saved,
+    })
     if (!current?.slots.length) return
     if (
       previous ||
@@ -264,11 +268,7 @@ function TransferPreview({ plan }: { plan: BuildEquipPlan }) {
       {!!plan.kept.length && (
         <Typography variant="body2">
           {t('equipKeptSlots', {
-            slots: plan.kept
-              .map((slot) =>
-                slot === 'wengine' ? t('wengine') : t('discSlot', { slot })
-              )
-              .join(', '),
+            slots: slotNames(t, plan.kept),
           })}
         </Typography>
       )}

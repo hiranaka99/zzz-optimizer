@@ -10,7 +10,7 @@ import type {
   ICachedWengine,
 } from '../Interfaces'
 import type { ZzzDatabase } from './Database'
-import type { BuildGear, CopyChange } from './DataManagers'
+import type { BeforeCopyChange, BuildGear } from './DataManagers'
 
 type Equipment = ICachedDisc | ICachedWengine
 type Slot = DiscSlotKey | 'wengine'
@@ -30,6 +30,7 @@ function occupant(character: ICachedCharacter | undefined, slot: Slot) {
 export type BuildEquipPlan = {
   agent: CharacterKey
   build: BuildGear
+  allowEmptySlots: boolean
   items: Equipment[]
   slots: { incoming: Equipment; displaced?: Equipment | undefined }[]
   /** The build has nothing for these, so the agent's gear stays. */
@@ -44,7 +45,7 @@ export function planBuildEquip(
   db: ZzzDatabase,
   agent: CharacterKey,
   build: BuildGear,
-  allowEmptySlots = false
+  { allowEmptySlots = false } = {}
 ): BuildEquipPlan | undefined {
   const character = db.chars.get(agent)
   if (!character) return
@@ -78,10 +79,10 @@ export function planBuildEquip(
     if (incoming !== displaced) slots.push({ incoming, displaced })
   }
   if (!items.length) return
-  return { agent, build, slots, items, kept }
+  return { agent, build, allowEmptySlots, slots, items, kept }
 }
 
-function wornGear(character: ICachedCharacter): BuildGear {
+export function wornGear(character: ICachedCharacter): BuildGear {
   const worn = (slot: Slot) => occupant(character, slot) || undefined
   return {
     discIds: objKeyMap(allDiscSlotKeys, worn),
@@ -96,13 +97,14 @@ export type BuildEquipChange = {
   identities: ReadonlySet<symbol>
 }
 
-/** Also saves a copy of the gear that the agent wore, or changes nothing. */
+/** Also saves a Before copy of the gear worn, or changes nothing. */
 export function applyBuildEquip(
   db: ZzzDatabase,
   plan: BuildEquipPlan
 ): BuildEquipChange | 'conflict' | 'failed' {
   // Frozen records also catch same-ID edits, including to a displaced item.
-  const current = planBuildEquip(db, plan.agent, plan.build, !!plan.kept.length)
+  const { agent, build, allowEmptySlots } = plan
+  const current = planBuildEquip(db, agent, build, { allowEmptySlots })
   if (
     !current?.slots.length ||
     current.items.some((item, i) => item !== plan.items[i]) ||
@@ -118,7 +120,7 @@ export function applyBuildEquip(
     ...slot,
     destination: plan.agent,
   }))
-  const copy = db.generatedBuildList.planCopy(
+  const copy = db.generatedBuildList.planBeforeCopy(
     plan.agent,
     wornGear(db.chars.get(plan.agent)!),
     plan.build
@@ -163,8 +165,8 @@ function assignedItem(
 }
 
 /**
- * Leaves the copy that the equip made. The agent wears that gear again, so the
- * next equip makes no other copy of it.
+ * Leaves the Before copy that the equip made. The agent wears that gear again,
+ * so the next equip makes no other copy of it.
  */
 export function undoBuildEquip(db: ZzzDatabase, change: BuildEquipChange) {
   const swaps: Swap[] = []
@@ -201,7 +203,7 @@ function commitSwaps(
   db: ZzzDatabase,
   slots: Swap[],
   checked: Equipment[] = [],
-  copy?: CopyChange
+  copy?: BeforeCopyChange
 ): BuildEquipChange['after'] | 'conflict' | 'failed' {
   if (!db.canEditInventory()) return 'conflict'
   // Run the real swap logic against immutable records in isolation. Nothing
@@ -255,7 +257,7 @@ function saveEquipment(
   staged: ZzzDatabase,
   checked: Equipment[],
   items: Equipment[],
-  copy: CopyChange | undefined
+  copy: BeforeCopyChange | undefined
 ) {
   const { generatedBuildList: lists } = db
   const meta = db.dbMeta.toStorageKey()
@@ -271,11 +273,14 @@ function saveEquipment(
       saved.set(item.id, raw)
     }
     if (copy) {
-      if (db.storage.getString(copy.id) !== undefined) return 'conflict'
-      // Another page may have named a copy that would be removed.
-      for (const id of copy.removed)
-        if (db.storage.getString(id) !== lists.serialize(lists.get(id)!))
-          return 'conflict'
+      // Another page may have named a copy that would be renewed or removed, or
+      // saved a build under the ID of a new copy.
+      for (const id of [copy.id, ...copy.removed]) {
+        const list = lists.get(id)
+        const raw = db.storage.getString(id)
+        if (raw !== (list && lists.serialize(list))) return 'conflict'
+        if (raw !== undefined) saved.set(id, raw)
+      }
     }
     const raw = db.storage.getString(meta)
     if (raw !== JSON.stringify(db.dbMeta.get())) return 'conflict'

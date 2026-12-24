@@ -338,7 +338,7 @@ describe('saved builds in an upload', () => {
     }
   )
 
-  describe('that are automatic copies', () => {
+  describe('that are Before copies', () => {
     /** The dates of its copies, each with other gear, and of its named builds. */
     function slotWith(copies: number[], named: number[] = []) {
       const [row] = file(
@@ -506,7 +506,7 @@ describe('equipping a saved build', () => {
     const plan = (ids: { discIds: DiscIds; wengineId?: string }) => {
       db.generatedBuildList.saveBuild({ agent: 'Anby', name: 'A', gear: ids })
       const [saved] = db.generatedBuildList.savedBuilds('Anby')
-      return planBuildEquip(db, 'Anby', saved.gear, true)
+      return planBuildEquip(db, 'Anby', saved.gear, { allowEmptySlots: true })
     }
     return { db, gear, worn, plan }
   }
@@ -567,7 +567,7 @@ describe('equipping a saved build', () => {
   })
 })
 
-describe('the copy of the gear that an equip replaces', () => {
+describe('the Before copy of the gear that an equip replaces', () => {
   afterEach(() => {
     vi.useRealTimers()
     vi.unstubAllGlobals()
@@ -587,7 +587,10 @@ describe('the copy of the gear that an equip replaces', () => {
   /** Each equip is a second after the one before. */
   function equip(db: ZzzDatabase, id: string, agent: CharacterKey = 'Anby') {
     vi.advanceTimersByTime(1000)
-    return applyBuildEquip(db, planBuildEquip(db, agent, gearOf(id), true)!)
+    const plan = planBuildEquip(db, agent, gearOf(id), {
+      allowEmptySlots: true,
+    })
+    return applyBuildEquip(db, plan!)
   }
   const list = (db: ZzzDatabase, agent: CharacterKey = 'Anby') =>
     db.generatedBuildList
@@ -643,9 +646,38 @@ describe('the copy of the gear that an equip replaces', () => {
       ['copy', discs[0], 2000],
     ]
     expect(list(db)).toEqual(both)
+    // Each equip after that renews the date of the copy that it would make.
     equip(db, discs[1])
+    expect(list(db)).toEqual([
+      ['copy', discs[0], 4000],
+      ['copy', discs[1], 3000],
+    ])
     equip(db, discs[0])
-    expect(list(reload(db))).toEqual(both)
+    expect(list(reload(db))).toEqual([
+      ['copy', discs[1], 5000],
+      ['copy', discs[0], 4000],
+    ])
+  })
+
+  it('is not the first to go if the gear was saved long ago', () => {
+    const { db, discs } = setupFull()
+    const oldest = db.generatedBuildList.savedBuilds('Anby').at(-1)!
+    equip(db, discs[0])
+    equip(db, discs[6])
+    equip(db, discs[7])
+    for (const current of [db, reload(db)]) {
+      expect(list(current)).toEqual([
+        ['copy', discs[6], 9000],
+        ['copy', discs[0], 8000],
+        ['copy', discs[5], 7000],
+        ['copy', discs[4], 6000],
+        ['copy', discs[3], 5000],
+      ])
+      // A comparison with it goes on.
+      expect(current.generatedBuildList.savedBuilds('Anby')[1].id).toBe(
+        oldest.id
+      )
+    }
   })
 
   it('is not made for saved gear, but is if only another Agent saved it', () => {
@@ -717,10 +749,9 @@ describe('the copy of the gear that an equip replaces', () => {
     const change = equip(db, discs[1])
     if (typeof change === 'string') throw Error(change)
     expect(undoBuildEquip(db, change)).toBeUndefined()
-    const copies = [['copy', discs[0], 2000]]
-    expect(list(db)).toEqual(copies)
+    expect(list(db)).toEqual([['copy', discs[0], 2000]])
     equip(db, discs[2])
-    expect(list(reload(db))).toEqual(copies)
+    expect(list(reload(db))).toEqual([['copy', discs[0], 3000]])
   })
 
   it.each(['Old gear', ''])(
@@ -756,8 +787,19 @@ describe('the copy of the gear that an equip replaces', () => {
     }
     const entries = (db: ZzzDatabase) => Object.fromEntries(db.storage.entries)
 
-    it.each([1, 2, 3, 4])('if write %i does not fit', (failing) => {
+    /** The next equip replaces gear that has a copy, so it renews that one. */
+    function setupRenewal() {
       const { db, discs } = setupFull()
+      equip(db, discs[0])
+      return { db, discs }
+    }
+
+    it.each(
+      [setupFull, setupRenewal].flatMap((setup) =>
+        [1, 2, 3, 4].map((failing) => ({ setup, failing }))
+      )
+    )('if write $failing does not fit ($setup.name)', ({ setup, failing }) => {
+      const { db, discs } = setup()
       let writes = 0
       for (const method of ['set', 'setString'] as const) {
         const write = db.storage[method].bind(db.storage)
@@ -780,6 +822,20 @@ describe('the copy of the gear that an equip replaces', () => {
       expectUnchanged(db, discs[6], 'conflict')
       expect(list(reload(db)).at(-1)).toEqual(['Keep', discs[0], 2000])
     })
+
+    it.each(['named', 'deleted'])(
+      'if another tab %s the copy that would be renewed',
+      (change) => {
+        const { db, discs } = setupRenewal()
+        const lists = reload(db).generatedBuildList
+        const { id } = lists
+          .savedBuilds('Anby')
+          .find(({ gear }) => gear.discIds[1] === discs[0])!
+        if (change === 'named') lists.renameBuild(id, 'Keep')
+        else lists.remove(id)
+        expectUnchanged(db, discs[6], 'conflict')
+      }
+    )
 
     it('if another tab saved a build under the same ID', () => {
       const { db, discs } = setupDiscs(3)

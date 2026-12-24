@@ -1,9 +1,10 @@
-import { objKeyMap } from '@genshin-optimizer/common/util'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
 import {
-  maxCopies,
+  type BuildEquipPlan,
+  maxBeforeCopies,
   planBuildEquip,
   type SavedBuild,
+  wornGear,
 } from '@genshin-optimizer/zzz/db'
 import {
   useCharacterContext,
@@ -41,7 +42,7 @@ import { CurrentScore } from './CurrentScore'
 import { EquipBuild, EquipConfirmation } from './EquipBuild'
 import { type Pin, PinButton } from './PinButton'
 import { BuildNameDialog, SaveBuild } from './SaveBuild'
-import { savedBuildName, savedTime } from './savedBuildName'
+import { savedBuildName, savedTime, slotNames } from './savedBuildName'
 
 /** Everything in it works while Live Import locks the inventory. */
 export const SavedBuilds = memo(function SavedBuilds({
@@ -91,7 +92,7 @@ export const SavedBuilds = memo(function SavedBuilds({
       <Typography color="text.secondary">
         {t(builds.length ? 'savedBuildsHelp' : 'noSavedBuilds')}
         {builds.some(({ automatic }) => automatic) &&
-          ` ${t('savedCopiesHelp', { number: maxCopies })}`}
+          ` ${t('savedCopiesHelp', { number: maxBeforeCopies })}`}
       </Typography>
       {builds.map((build) => (
         <SavedBuildRow
@@ -111,16 +112,10 @@ export const SavedBuilds = memo(function SavedBuilds({
 
 function SaveEquippedGear() {
   const { t } = useTranslation('page_optimize')
-  const { equippedDiscs, equippedWengine } = useCharacterContext()!
+  const worn = wornGear(useCharacterContext()!)
   return (
     <SaveBuild
-      gear={{
-        discIds: objKeyMap(
-          allDiscSlotKeys,
-          (slot) => equippedDiscs[slot] || undefined
-        ),
-        wengineId: equippedWengine || undefined,
-      }}
+      gear={worn}
       suggestion={t('saveBuild.equippedName')}
       button={(open) => (
         <Button
@@ -128,7 +123,7 @@ function SaveEquippedGear() {
           color="inherit"
           startIcon={<BookmarkAddIcon />}
           disabled={
-            !equippedWengine && !Object.values(equippedDiscs).some(Boolean)
+            !worn.wengineId && !Object.values(worn.discIds).some(Boolean)
           }
           onClick={open}
           sx={{ minHeight: 44 }}
@@ -164,15 +159,14 @@ function SavedBuildRow({
   const wengine = useWengine(gear.wengineId)
   // The plan reads the current gear of the build and Agent from the database.
   const plan = useMemo(
-    () => planBuildEquip(database, character.key, gear, true),
+    () =>
+      planBuildEquip(database, character.key, gear, { allowEmptySlots: true }),
     [database, character, gear, discs, wengine]
   )
   const { ref, tag } = useResolvedOptTarget()
-  const emptySlots = [
-    ...(wengine ? [] : [t('wengine')]),
-    ...allDiscSlotKeys
-      .filter((slot) => !discs[slot])
-      .map((slot) => t('discSlot', { slot })),
+  const emptySlots: BuildEquipPlan['kept'] = [
+    ...(wengine ? [] : (['wengine'] as const)),
+    ...allDiscSlotKeys.filter((slot) => !discs[slot]),
   ]
   return (
     <BuildRow
@@ -194,7 +188,7 @@ function SavedBuildRow({
           {!!emptySlots.length && (
             <Typography variant="body2" sx={{ color: 'warning.light' }}>
               {plan
-                ? t('emptySlots', { slots: emptySlots.join(', ') })
+                ? t('emptySlots', { slots: slotNames(t, emptySlots) })
                 : t('noPiecesLeft')}
             </Typography>
           )}

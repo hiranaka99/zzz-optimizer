@@ -66,12 +66,12 @@ const savedBuildSchema = buildSearchSchema.extend({
   agent: z.enum(allCharacterKeys),
   name: z.string().trim().catch(''),
   savedDate: dateSchema,
-  /** A copy of the gear that an equip replaced, until the player names it. */
+  /** A Before copy, until the player names it. */
   automatic: z.literal(true).optional().catch(undefined),
 })
 
-/** How many automatic copies each Agent keeps. */
-export const maxCopies = 5
+/** How many Before copies each Agent keeps. */
+export const maxBeforeCopies = 5
 
 type SavedBuildFields = Pick<
   z.infer<typeof savedBuildSchema>,
@@ -83,6 +83,10 @@ export type GeneratedBuildList = Omit<
   z.infer<typeof searchResultsSchema>,
   'target'
 > & { target?: FormulaRef | undefined } & Partial<SavedBuildFields>
+
+export const isSavedBuild = (
+  list: GeneratedBuildList | undefined
+): list is GeneratedBuildList & SavedBuildFields => !!list?.agent
 
 /** The search that found a build, to tell the player where it is from. */
 export type BuildSearch = Pick<
@@ -97,16 +101,28 @@ export type SavedBuild = SavedBuildFields & {
   search?: BuildSearch | undefined
 }
 
-/** What an equip adds to and removes from the saved builds. */
-export type CopyChange = {
+/** What an equip changes in the Before copies: it adds or renews one. */
+export type BeforeCopyChange = {
   id: string
   list: GeneratedBuildList
   removed: string[]
 }
 
-const isSameGear = (a: BuildGear, b: BuildGear) =>
+export const isSameGear = (a: BuildGear, b: BuildGear) =>
   a.wengineId === b.wengineId &&
   allDiscSlotKeys.every((slot) => a.discIds[slot] === b.discIds[slot])
+
+const savedNow = ({
+  gear,
+  search,
+  ...fields
+}: Omit<SavedBuild, 'id' | 'savedDate'>): GeneratedBuildList => ({
+  buildDate: 0,
+  ...search,
+  builds: [{ ...gear, value: 0 }],
+  ...fields,
+  savedDate: Date.now(),
+})
 
 export class GeneratedBuildListDataManager extends DataManager<
   string,
@@ -135,7 +151,7 @@ export class GeneratedBuildListDataManager extends DataManager<
     )
     if (!result.success) return undefined
 
-    const { builds: rawBuilds, target: _, targetLabel, ...run } = result.data
+    const { builds: rawBuilds, target: _, targetLabel, ...rest } = result.data
     const target = this.database.validateFormulaRef(result.data.target)
 
     // Validate builds with database lookups
@@ -159,7 +175,7 @@ export class GeneratedBuildListDataManager extends DataManager<
     })
 
     return {
-      ...run,
+      ...rest,
       builds,
       target,
       targetLabel: target ? targetLabel : undefined,
@@ -173,21 +189,15 @@ export class GeneratedBuildListDataManager extends DataManager<
   /** The search results with this ID, but never a saved build. */
   results(id: string | undefined): GeneratedBuildList | undefined {
     const list = this.get(id)
-    return list?.agent ? undefined : list
+    return isSavedBuild(list) ? undefined : list
   }
   /** The Agent's saved builds, newest first. */
   savedBuilds(agent: CharacterKey): SavedBuild[] {
     return this.entries
       .flatMap(([id, list]) => {
-        if (list.agent !== agent) return []
-        const {
-          name = '',
-          savedDate = 0,
-          automatic,
-          target,
-          targetLabel,
-          buildDate,
-        } = list
+        if (!isSavedBuild(list) || list.agent !== agent) return []
+        const { name, savedDate, automatic, target, targetLabel, buildDate } =
+          list
         const search = (buildDate || targetLabel) && {
           target,
           targetLabel,
@@ -207,60 +217,47 @@ export class GeneratedBuildListDataManager extends DataManager<
       .sort((a, b) => b.savedDate - a.savedDate)
   }
   /** Throws if the browser storage is full, and then keeps nothing. */
-  saveBuild({
-    agent,
-    name,
-    gear,
-    search,
-  }: Omit<SavedBuild, 'id' | 'savedDate' | 'automatic'>) {
-    return this.store(this.generateKey(), {
-      buildDate: 0,
-      ...search,
-      builds: [{ ...gear, value: 0 }],
-      agent,
-      name,
-      savedDate: Date.now(),
-    })
+  saveBuild(build: Omit<SavedBuild, 'id' | 'savedDate' | 'automatic'>) {
+    return this.store(this.generateKey(), savedNow(build))
   }
   /**
-   * Makes an automatic copy a normal saved build. Throws if the browser storage
-   * is full, and then keeps the old name.
+   * Makes a Before copy a normal saved build. Throws if the browser storage is
+   * full, and then keeps the old name.
    */
   renameBuild(id: string, name: string) {
     const list = this.get(id)
     return (
-      !!list?.agent && this.store(id, { ...list, name, automatic: undefined })
+      isSavedBuild(list) &&
+      this.store(id, { ...list, name, automatic: undefined })
     )
   }
   /**
-   * The copy of the gear that the Agent wears before they equip a build.
-   * Nothing is stored yet, as that has to happen together with the equip.
+   * The Before copy of the gear that the Agent wears. If there is one already,
+   * it gets the new date, so that it isn't the next to go. Nothing is stored
+   * yet, as that has to happen together with the equip.
    */
-  planCopy(
+  planBeforeCopy(
     agent: CharacterKey,
     worn: BuildGear,
     equipping: BuildGear
-  ): CopyChange | undefined {
+  ): BeforeCopyChange | undefined {
     if (!worn.wengineId && !Object.values(worn.discIds).some(Boolean)) return
     const saved = this.savedBuilds(agent)
-    if (saved.some(({ gear }) => isSameGear(gear, worn))) return
-    const id = this.generateKey()
-    const valid = this.validate({
-      buildDate: 0,
-      builds: [{ ...worn, value: 0 }],
-      agent,
-      name: '',
-      savedDate: Date.now(),
-      automatic: true,
-    })
+    const same = saved.filter(({ gear }) => isSameGear(gear, worn))
+    const existing = same.find(({ automatic }) => automatic)
+    if (same.length && !existing) return
+    const id = existing?.id ?? this.generateKey()
+    const valid = this.validate(
+      savedNow({ agent, name: '', gear: worn, automatic: true })
+    )
     const list = valid && this.toCache(valid, id)
     if (!list) return
-    const copies = saved.filter(({ automatic }) => automatic)
-    const removed = copies
+    const others = saved.filter((copy) => copy.automatic && copy !== existing)
+    const removed = others
       // Undo takes this gear off again, and must not leave it lost.
       .filter(({ gear }) => !isSameGear(gear, equipping))
       .reverse()
-      .slice(0, Math.max(0, copies.length + 1 - maxCopies))
+      .slice(0, Math.max(0, others.length + 1 - maxBeforeCopies))
       .map(({ id }) => id)
     return { id, list, removed }
   }

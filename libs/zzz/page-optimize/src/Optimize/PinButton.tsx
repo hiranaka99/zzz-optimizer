@@ -3,9 +3,9 @@ import PushPinOutlinedIcon from '@mui/icons-material/PushPinOutlined'
 import { IconButton, Tooltip } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 
-/** Names a build of either list. A rank belongs to one run. */
+/** Names a build of either list. A rank belongs to one Search. */
 export type Pin =
-  | { list: 'results'; run: number; index: number }
+  | { list: 'results'; buildDate: number; index: number }
   | { list: 'saved'; id: string }
 
 export const pinnedButtonId = 'opt-pinned-build'
