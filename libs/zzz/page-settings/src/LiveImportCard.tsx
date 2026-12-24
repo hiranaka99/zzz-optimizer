@@ -51,7 +51,7 @@ export function LiveImportCard() {
           control={
             <Switch
               checked={enabled}
-              disabled={status === 'unsupported'}
+              disabled={status === 'unsupported' || status === 'outdatedTab'}
               onChange={(event) => setEnabled(event.target.checked)}
             />
           }

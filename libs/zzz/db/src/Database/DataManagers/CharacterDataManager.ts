@@ -125,7 +125,7 @@ export class CharacterDataManager extends DataManager<
 
   getOrCreate(key: CharacterKey): ICachedCharacter {
     if (!this.get(key)) {
-      this.set(key, initialCharacterData(key))
+      this.setNeeded(key, initialCharacterData(key))
     }
     return this.get(key) as ICachedCharacter
   }

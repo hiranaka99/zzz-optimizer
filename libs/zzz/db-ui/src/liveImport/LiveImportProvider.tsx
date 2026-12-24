@@ -1,5 +1,6 @@
 import { shallowCompareObj } from '@genshin-optimizer/common/util'
 import {
+  isOutdated,
   type LiveImportPreview,
   loadLiveImport,
   slotAccount,
@@ -17,6 +18,7 @@ import {
   useState,
 } from 'react'
 import { useDatabaseContext } from '../context'
+import { useOutdated } from '../hooks'
 import type { LiveImportState } from './client'
 import { isLiveImportOrigin } from './origin'
 import type { LiveDelta } from './wire'
@@ -72,6 +74,9 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
   const supported = isLiveImportOrigin(window.origin)
   const { database, databases, setBackgroundSync } = useDatabaseContext()
   const [enabled, setEnabled] = useState(isLiveImportEnabled)
+  // The setting is shared with the newer tab, so leave it as it is.
+  const outdated = useOutdated()
+  const connected = enabled && !outdated
   const [ready, setReady] = useState(!!client)
   const [state, setState] = useReducer(
     (previous: ImportState, next: ImportState) =>
@@ -82,7 +87,7 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
   // Only the lease holder gets inventory frames. Keep following revisions
   // while it has a snapshot, including while waiting for a slot swap back.
   const following =
-    enabled &&
+    connected &&
     (state.status === 'live' ||
       state.status === 'paused' ||
       state.status === 'reviewRequired')
@@ -116,7 +121,7 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
   const { isActive, linkedSlot } = useMemo(() => {
     function isActive() {
       return (
-        enabled &&
+        connected &&
         database.isActive() &&
         localStorage.getItem(preference) === 'true'
       )
@@ -133,7 +138,7 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
       return undefined
     }
     return { isActive, linkedSlot }
-  }, [enabled, database, databases])
+  }, [connected, database, databases])
   const receiveDelta = useEffectEvent(
     (changes: LiveDelta, current: () => LiveImportState) => {
       if (synced.current !== database || !isActive()) return false
@@ -187,15 +192,15 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
   // Wait for the new slot's backup and cross-tab listeners before catching
   // up. The tab that initiated a swap can itself be on standby.
   useEffect(() => {
-    if (!enabled || !ready || !database.isActive()) return
+    if (!connected || !ready || !database.isActive()) return
     // Backfill pre-index slots once before the socket delivers any inventory.
     for (const index of databases.keys())
       if (index + 1 !== database.dbIndex) slotAccount(index + 1, true)
     const current = latest.current()
     if (current.snapshot) receive(current)
-  }, [database, databases, enabled, ready])
+  }, [database, databases, connected, ready])
   useEffect(() => {
-    if (!enabled) {
+    if (!connected) {
       receive({ status: 'connecting' })
       return
     }
@@ -213,11 +218,11 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true
     }
-  }, [enabled, ready])
+  }, [connected, ready])
 
   const value = useMemo<LiveImportContextValue>(() => {
     function toggle(next: boolean) {
-      if (!supported) return
+      if (!supported || isOutdated()) return
       if (next) localStorage.setItem(preference, 'true')
       else localStorage.removeItem(preference)
       setEnabled(next)
@@ -242,15 +247,21 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
       setState({ status: 'live', liveAccountId: snapshot.account.id })
       return 'applied'
     }
-    return enabled
-      ? { ...state, enabled, setEnabled: toggle, confirm }
-      : {
-          status: supported ? 'off' : 'unsupported',
-          enabled,
-          setEnabled: toggle,
-          confirm,
-        }
-  }, [enabled, supported, state, isActive, database, linkedSlot])
+    if (connected) return { ...state, enabled, setEnabled: toggle, confirm }
+    let status: LiveImportState['status'] = 'off'
+    if (!supported) status = 'unsupported'
+    else if (outdated) status = 'outdatedTab'
+    return { status, enabled, setEnabled: toggle, confirm }
+  }, [
+    enabled,
+    connected,
+    outdated,
+    supported,
+    state,
+    isActive,
+    database,
+    linkedSlot,
+  ])
   return (
     <LiveImportContext.Provider value={value}>
       <InventoryAccess

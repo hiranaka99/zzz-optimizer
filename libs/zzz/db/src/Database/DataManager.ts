@@ -4,6 +4,7 @@ import {
 } from '@genshin-optimizer/common/database'
 import type { IZenlessObjectDescription, IZZZDatabase, ZzzDatabase } from '..'
 import type { UploadedGear } from './exim'
+import { isOutdated } from './outdated'
 export class DataManager<
   CacheKey extends string,
   DataKey extends string,
@@ -25,6 +26,18 @@ export class DataManager<
   override saveStorageEntry(key: CacheKey, cached: CacheValue) {
     if (!this.database.isStaging) super.saveStorageEntry(key, cached)
   }
+  protected override setValidated(
+    key: CacheKey,
+    value: StorageValue,
+    reason: 'new' | 'update'
+  ) {
+    // Before toCache, which can already change other records.
+    return this.database.isCurrent() && super.setValidated(key, value, reason)
+  }
+  override remove(key: CacheKey, notify = true): CacheValue | undefined {
+    if (!this.database.isCurrent()) return undefined
+    return super.remove(key, notify)
+  }
   /** Install all saved rows before notifying any observers of the transaction. */
   installSaved(id: CacheKey, value: CacheValue | undefined) {
     if (value) this.cache(id, value)
@@ -34,11 +47,24 @@ export class DataManager<
   override clear() {
     this.database.dbMeta.batchEdits(() => super.clear())
   }
-  /** Publish a record only after all related storage writes have succeeded. */
+  /**
+   * Publish a record without saving it: after all related storage writes have
+   * succeeded, or in an outdated tab, which can't save.
+   */
   publishSaved(id: CacheKey, value: CacheValue) {
     const reason = this.get(id) ? 'update' : 'new'
     this.cache(id, value)
     this.trigger(id, reason, value)
+  }
+  /**
+   * Save a record that a page can't render without. An outdated tab will never
+   * save it, so there it only exists in memory.
+   */
+  setNeeded(key: CacheKey, value: StorageValue) {
+    if (this.set(key, value) || !isOutdated()) return
+    const valid = this.validate(value, key)
+    const cached = valid && this.toCache(valid, key)
+    if (cached) this.publishSaved(key, cached)
   }
   /** Unlike `set`, this keeps nothing of a previous record with the same ID. */
   replace(id: CacheKey, value: StorageValue) {
@@ -162,6 +188,7 @@ export class EquipmentDataManager<
     return token
   }
   override remove(id: string, notify = true) {
+    if (!this.database.isCurrent()) return undefined
     this.database.liveImport.forget(id)
     return super.remove(id, notify)
   }

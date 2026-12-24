@@ -15,6 +15,7 @@
     "downloadBackup": "Download pre-sync backup",
     "changed": "The account, slot or inventory changed. Review the latest inventory before linking.",
     "failed": "Could not save this inventory. Check browser storage, then try again.",
+    "outdatedTab": "Paused. Zenless Optimizer was updated in another tab. Reload this tab to continue.",
     "stale": "Paused. The inventory is out of date. Reload the page and log in to ZZZ again.",
     "approve": "Link and import",
     "resolve": "Choose a local item for each game copy. Matching keeps the local ID used by builds. Add a separate copy to leave a local item unmatched.",

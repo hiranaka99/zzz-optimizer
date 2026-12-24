@@ -1944,3 +1944,20 @@ it('keeps focus when committing a stat limit and distinguishes empty, current an
   expect(screen.queryByText(/vs equipped/)).toBeNull()
   expect(screen.queryByRole('progressbar')).toBeNull()
 }, 30000)
+
+it('adds no Agent to the roster of an outdated tab, which refuses the teammate too', async () => {
+  // A tab stays outdated until a reload, so give this one its own modules.
+  vi.resetModules()
+  const tab = await import('./optimizeTestUtils.js')
+  const { database } = tab.setupAnby({})
+  await tab.renderOptimize(database, false)
+  onTestFinished(() => localStorage.clear())
+  localStorage.setItem('zzz_db_ver', '10')
+  fireEvent.click(screen.getByRole('button', { name: 'Add First Teammate' }))
+  const dialog = await screen.findByRole('dialog')
+  fireEvent.click(await within(dialog).findByText('Nicole'))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(database.isCurrent()).toBe(false)
+  expect(database.teams.get('Anby')?.teammates).toHaveLength(1)
+  expect(database.chars.keys).toEqual(['Anby'])
+})

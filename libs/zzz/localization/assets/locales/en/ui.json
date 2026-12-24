@@ -36,6 +36,8 @@
   "error": {
     "load": "This page could not be loaded. Zenless Optimizer may have been updated, or you may be offline. Reload to try again.",
     "unexpected": "An unexpected error occurred. Reload to try again.",
+    "newerData": "Your data was saved by a newer version of Zenless Optimizer, which this version can’t open. Your data is unchanged. Reload to get the new version.",
+    "outdatedTab": "Zenless Optimizer was updated in another tab. Changes in this tab are no longer saved.",
     "reload": "Reload",
     "download": "Download database"
   },

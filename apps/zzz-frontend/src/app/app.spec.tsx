@@ -237,6 +237,28 @@ describe('App', () => {
     expect(encode).not.toHaveBeenCalled()
   })
 
+  it('starts on data of an older version and migrates it', async () => {
+    localStorage.setItem('zzz_db_ver', '3')
+    localStorage.setItem('zzz_dbMeta', '{"name":"Older inventory"}')
+    localStorage.setItem(
+      'zzz_team_Anby',
+      JSON.stringify({
+        teammates: [{ characterKey: 'Anby' }],
+        frames: [{ tag: { q: 'atk', qt: 'final' } }],
+      })
+    )
+    onTestFinished(() => localStorage.clear())
+    const app = await openApp('discs', (name) => () => `The ${name} page`)
+    await screen.findByText('The discs page')
+    expect(screen.getByRole('banner').textContent).toContain('Older inventory')
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(localStorage.getItem('zzz_db_ver')).toBe('6')
+    expect(
+      JSON.parse(localStorage.getItem('zzz_team_Anby')!).frames[0].ref
+    ).toEqual({ sheet: 'stat', name: 'atk', dim: 'final' })
+    closeApp(app)
+  })
+
   it('renders navigation and the footer before any translation response', () => {
     render(<App />)
     expect(screen.getByRole('banner').textContent).toContain(
@@ -753,9 +775,10 @@ describe('App', () => {
 
     it('fills the window when the database cannot be opened, and downloads the stored entries of this app only', async () => {
       const entries = {
-        zzz_db_ver: '999',
+        zzz_db_ver: '1',
         zzz_dbIndex: '2',
-        zzz_disc_0: '{"setKey":"FromTheFuture"}',
+        // Damaged, so the migration to this version fails.
+        zzz_disc_0: 'null',
         zzz_extraDatabase_1: 'H4sIdamaged',
         zzzLiveImportEnabled: 'true',
         zzzLiveImportBackup_2: '{"name":"Before 🎵\ud800"}',
@@ -777,6 +800,22 @@ describe('App', () => {
       const { name, json } = await downloadFrom(message)
       expect(name).toMatch(/\.json$/)
       expect(json).toEqual(entries)
+    })
+
+    it('fills the window when the browser blocks the storage', async () => {
+      const { getItem } = Storage.prototype
+      vi.spyOn(Storage.prototype, 'getItem').mockImplementation(function (
+        this: Storage,
+        key
+      ) {
+        // i18next has already found the storage usable in an earlier test.
+        if (key === 'i18nextLng') return getItem.call(this, key)
+        throw new DOMException('Access is denied', 'SecurityError')
+      })
+      await openApp('discs', (name) => () => `The ${name} page`)
+      expect(screen.getByRole('alert').textContent).toContain(
+        'An unexpected error occurred.'
+      )
     })
 
     it('downloads the active database after the header fails', async () => {
@@ -809,6 +848,278 @@ describe('App', () => {
       const { json } = await downloadFrom(message)
       expect(json).toEqual({ ...localStorage })
       expect(json).toHaveProperty('zzz_dbMeta')
+    })
+  })
+
+  describe('when a newer version of the app saved the data', () => {
+    const newer = {
+      zzz_db_ver: '10',
+      zzz_dbIndex: '2',
+      zzz_databaseRevision: 'other',
+      // Not JSON to this version, which removes such an entry when it reads it.
+      zzz_disc_0: 'v10:FromTheFuture',
+      zzz_dbMeta: '{"name":"Newer inventory","format":10}',
+      zzz_extraDatabase_1: 'H4sIfuture',
+      zzz_extraDatabase_2: '{"zzz_db_ver":"10"}',
+      zzz_backupPending_2: '1',
+      zzz_slotDisplay_1: 'v10:display',
+      zzz_slotAccount_2: 'v10:account',
+      zzz_futureFeature: 'Before 🎵\ud800',
+      zzzLiveImportEnabled: 'true',
+      zzzLiveImportBackup_2: '{"name":"Before sync"}',
+      // A language that this version doesn't have.
+      i18nextLng: 'pl',
+    }
+    const connections: string[] = []
+    beforeEach(() => {
+      // The apps of earlier tests still listen for their document to close.
+      window.dispatchEvent(new Event('pagehide'))
+      localStorage.clear()
+      for (const [key, value] of Object.entries(newer))
+        localStorage.setItem(key, value)
+      connections.length = 0
+      vi.stubGlobal('origin', 'http://localhost:4200')
+      vi.stubGlobal(
+        'WebSocket',
+        class {
+          constructor(url: string) {
+            connections.push(url)
+          }
+          close() {}
+        }
+      )
+      onTestFinished(() => {
+        vi.restoreAllMocks()
+        localStorage.clear()
+        location.hash = ''
+      })
+    })
+    const open = () => openApp('discs', (name) => () => `The ${name} page`)
+
+    it('explains it in one message with a reload, without an error', async () => {
+      const errors = vi.spyOn(console, 'error')
+      const reload = stubReload()
+      await open()
+      const message = screen.getByRole('alert')
+      expect(message.textContent).toContain(
+        'Your data was saved by a newer version of Zenless Optimizer, which this version can’t open. Your data is unchanged. Reload to get the new version.'
+      )
+      const buttons = within(message).getAllByRole('button')
+      expect(buttons.map((button) => button.textContent)).toEqual([
+        'Reload',
+        'Download database',
+      ])
+      expect(screen.queryByRole('banner')).toBeNull()
+      expect(errors).not.toHaveBeenCalled()
+      expect(reload).not.toHaveBeenCalled()
+      fireEvent.click(buttons[0])
+      expect(reload).toHaveBeenCalledOnce()
+    })
+
+    it('writes nothing and leaves Live Import closed, also when the tab is hidden or closed', async () => {
+      const app = await open()
+      const visibility = vi.spyOn(document, 'visibilityState', 'get')
+      for (const state of ['hidden', 'visible'] as const) {
+        visibility.mockReturnValue(state)
+        document.dispatchEvent(new Event('visibilitychange'))
+      }
+      // Long enough for the pages and the Live Import client to load.
+      await act(() => new Promise((resolve) => setTimeout(resolve, 100)))
+      expect(screen.getAllByRole('alert')).toHaveLength(1)
+      closeApp(app)
+      expect({ ...localStorage }).toEqual(newer)
+      expect(connections).toEqual([])
+    })
+
+    it('downloads every stored entry of all slots unchanged', async () => {
+      await open()
+      const { json } = await downloadFrom(screen.getByRole('alert'))
+      expect(json).toEqual(newer)
+    })
+  })
+
+  describe('when a newer version of the app saves in another tab', () => {
+    beforeEach(() => {
+      window.dispatchEvent(new Event('pagehide'))
+      onTestFinished(() => {
+        vi.restoreAllMocks()
+        localStorage.clear()
+        location.hash = ''
+      })
+    })
+
+    const text =
+      'Zenless Optimizer was updated in another tab. Changes in this tab are no longer saved.'
+    function expectMessage() {
+      const message = screen.getByRole('alert')
+      expect(message.textContent).toContain(text)
+      const buttons = within(message).getAllByRole('button')
+      expect(buttons.map((button) => button.textContent)).toEqual(['Reload'])
+      return { message, reload: buttons[0] }
+    }
+    const hearOfUpdate = () =>
+      act(async () => {
+        localStorage.setItem('zzz_db_ver', '10')
+        window.dispatchEvent(new StorageEvent('storage', { key: 'zzz_db_ver' }))
+      })
+
+    it('offers a reload on every page', async () => {
+      const reload = stubReload()
+      await openApp('discs', (name) => () => `The ${name} page`)
+      await screen.findByText('The discs page')
+      expect(screen.queryByRole('alert')).toBeNull()
+      await hearOfUpdate()
+      expectMessage()
+      for (const name of ['wengines', 'settings', 'discs']) {
+        openPage(name)
+        await screen.findByText(`The ${name} page`)
+        expectMessage()
+      }
+      expect(reload).not.toHaveBeenCalled()
+      fireEvent.click(expectMessage().reload)
+      expect(reload).toHaveBeenCalledOnce()
+    })
+
+    // Load the page and its lazy parts before looking for anything, so that a
+    // slow import can't pass for a blank page.
+    const slow = { timeout: 5000 }
+    const settleImports = () => act(() => vi.dynamicImportSettled())
+    const openOptimize = async () => {
+      await import('@genshin-optimizer/zzz/page-optimize')
+      openPage('optimize')
+      const tab = { name: 'Optimize & Builds' }
+      await settleImports()
+      fireEvent.click(await screen.findByRole('tab', tab, slow))
+      await settleImports()
+      await screen.findByRole('button', { name: 'Disc filters' }, slow)
+    }
+    const openEditor = async () => {
+      await import('@genshin-optimizer/zzz/formula-ui/roster-editor')
+      act(() => {
+        location.hash = '#/characters/Anby'
+      })
+      await settleImports()
+      const dialog = await screen.findByRole('dialog', {}, slow)
+      await within(dialog).findByText('Done', {}, slow)
+    }
+    const target = { sheet: 'stat', name: 'atk', dim: 'final' } as const
+    it.each<[string, () => Promise<void>, (db: ZzzDatabase) => unknown]>([
+      [
+        'Optimize for a saved target',
+        openOptimize,
+        (db) => {
+          db.chars.getOrCreate('Anby')
+          db.teams.getOrCreate('Anby')
+          db.teams.setFrame0('Anby', { ref: target })
+          const id = db.optConfigs.new({})
+          db.teams.setTeammateOptConfigId('Anby', 'Anby', id)
+        },
+      ],
+      [
+        'Optimize for an Agent without filters',
+        openOptimize,
+        (db) => {
+          db.chars.getOrCreate('Anby')
+          db.teams.getOrCreate('Anby')
+        },
+      ],
+      [
+        'Optimize for an Agent without a squad',
+        openOptimize,
+        (db) => db.chars.getOrCreate('Anby'),
+      ],
+      ['Optimize without any Agent', openOptimize, () => {}],
+      [
+        'the editor for an Agent with a saved target',
+        openEditor,
+        (db) => {
+          db.chars.getOrCreate('Anby')
+          db.teams.getOrCreate('Anby')
+          db.teams.setFrame0('Anby', { ref: target })
+        },
+      ],
+      [
+        'the editor for an Agent without a squad',
+        openEditor,
+        (db) => db.chars.getOrCreate('Anby'),
+      ],
+    ])(
+      'still opens %s, and saves nothing',
+      {
+        timeout: 60000,
+      },
+      async (_, open, setup) => {
+        // Missing translations would hide the page for as long as they are retried.
+        vi.stubGlobal('fetch', async () => Response.json({}))
+        setup(new ZzzDatabase(1, new DBLocalStorage(localStorage)))
+        const app = await openApp('discs', (name) => () => `The ${name} page`)
+        await screen.findByText('The discs page')
+        await hearOfUpdate()
+        const before = { ...localStorage }
+        await open()
+        expectMessage()
+        closeApp(app)
+        expect({ ...localStorage }).toEqual(before)
+      }
+    )
+
+    it.each(['before', 'after'])(
+      'stays above a dialog that opened %s the update',
+      async (when) => {
+        const reload = stubReload()
+        await openApp('discs', () => () => {
+          const [open, setOpen] = useState(when === 'before')
+          return (
+            <>
+              <button type="button" onClick={() => setOpen(true)}>
+                Edit
+              </button>
+              <Dialog open={open}>
+                <input aria-label="Level" />
+              </Dialog>
+            </>
+          )
+        })
+        if (when === 'before') await screen.findByLabelText('Level')
+        await hearOfUpdate()
+        if (when === 'after') fireEvent.click(await screen.findByText('Edit'))
+        const dialog = (await screen.findByLabelText('Level')).closest(
+          '.MuiModal-root'
+        )!
+        // Found by role, so the dialog doesn't hide it from screen readers.
+        await waitFor(expectMessage)
+        const { message, reload: button } = expectMessage()
+        const layer = document.querySelector('body > :has([role="alert"])')!
+        expect(layer.contains(message)).toBe(true)
+        expect(+getComputedStyle(layer).zIndex).toBeGreaterThan(
+          +getComputedStyle(dialog).zIndex
+        )
+        fireEvent.click(button)
+        expect(reload).toHaveBeenCalledOnce()
+      }
+    )
+
+    it('stays when the page or the frame around it fails', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      let fail = false
+      vi.doMock('./Footer', () => ({
+        default: () => {
+          if (fail) throw new Error('Broken footer')
+          return null
+        },
+      }))
+      onTestFinished(() => {
+        vi.doUnmock('./Footer')
+      })
+      await openApp('discs', (name) => () => `The ${name} page`)
+      await screen.findByText('The discs page')
+      await hearOfUpdate()
+      fail = true
+      openPage('wengines')
+      await waitFor(() => expect(screen.queryByRole('banner')).toBeNull())
+      expect(
+        screen.getAllByRole('alert').map((alert) => alert.textContent)
+      ).toContainEqual(expect.stringContaining(text))
     })
   })
 })

@@ -19,4 +19,5 @@ export {
   validatedSnapshot,
 } from './liveImport/snapshot'
 export { loadLiveImport } from './liveImport/storage'
+export { followOutdated, isOutdated } from './outdated'
 export { getSlotSummary, type SlotSummary } from './slotSummary'
