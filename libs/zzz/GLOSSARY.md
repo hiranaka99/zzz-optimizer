@@ -135,8 +135,12 @@ How much an Anomaly's damage grows with the attacker's level, from 1 at level 1 
 ### Optimize
 
 **Target**:
-What an Agent's Search maximizes: a stat, or hits that each have a count of how often they are added up. A squad saves it as a list. The pages use only the first hit so far.
+What an Agent's Search maximizes: a stat, one hit, or the total of up to 10 hits. A total only adds up DMG, so it can't include stats, Daze or Anomaly Buildup. A squad saves the target as a list of hits.
 _Avoid_: Frame (an entry of the saved list)
+
+**Count**:
+How often a hit is added to the total of a target with several hits. It can be a fraction. A target with one hit ignores its count and shows what the hit deals once.
+_Avoid_: Weight, multiplier (a hit has its own **DMG Multiplier**)
 
 **Shared settings**:
 What every hit of a target is calculated with: the hit mode, conditionals, bonus stats and enemy values. They belong to the target, not to its first hit, so they stay when the hits change.
