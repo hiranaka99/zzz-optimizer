@@ -26,9 +26,16 @@ export function pageShown(page: string) {
   shownPage = page
 }
 
-export function pageFailed(page: string) {
-  if (page !== shownPage) leavePage()
+/**
+ * Handles a page, or a part of it, that can't be loaded. Returns whether it
+ * requested a reload. An open dialog only counts on the same page: React keeps
+ * the previous page and its dialogs until the next page has loaded or failed.
+ */
+export function pageMissing(page: string, dialogOpen: boolean) {
+  const samePage = page === shownPage
+  if (!samePage) leavePage()
   shownPage = undefined
+  return !(samePage && dialogOpen) && reloadOnce()
 }
 
 /**
@@ -53,7 +60,7 @@ export function isDialogOpen() {
  * Requests a reload, unless this tab has already tried one. Returns whether it
  * did. If the attempt can't be remembered, it doesn't reload.
  */
-export function reloadOnce() {
+function reloadOnce() {
   if (!navigator.onLine) return false
   try {
     if (sessionStorage.getItem(attemptKey)) return false

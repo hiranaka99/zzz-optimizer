@@ -416,6 +416,31 @@ describe('App', () => {
       expect(screen.queryByRole('alert')).toBeNull()
     })
 
+    it('can reload once again after a page has loaded and then thrown', async () => {
+      const reload = stubReload()
+      const app = await openApp('discs', missingFile)
+      await waitFor(() => expect(reload).toHaveBeenCalledOnce())
+      closeApp(app)
+
+      await openApp('discs', (name) =>
+        name === 'discs'
+          ? () => {
+              const [broken, setBroken] = useState(false)
+              if (broken) throw new Error('Broken page')
+              return (
+                <button type="button" onClick={() => setBroken(true)}>
+                  Break
+                </button>
+              )
+            }
+          : missingFile()
+      )
+      fireEvent.click(await screen.findByText('Break'))
+      await screen.findByRole('alert')
+      openPage('wengines')
+      await waitFor(() => expect(reload).toHaveBeenCalledTimes(2))
+    })
+
     it('can reload once again after the player closed a page that had loaded', async () => {
       const reload = stubReload()
       const app = await openApp('discs', missingFile)
@@ -502,6 +527,27 @@ describe('App', () => {
             <Part />
           </CharacterEditorDialog>
         )
+      })
+      await waitFor(() => expect(reload).toHaveBeenCalledOnce())
+      expect(screen.queryByRole('alert')).toBeNull()
+    })
+
+    it('reloads when the player leaves an open dialog for a page that is missing', async () => {
+      const reload = stubReload()
+      await openApp('discs', (name) =>
+        name === 'discs'
+          ? () => (
+              <Dialog open>
+                <input aria-label="Level" />
+              </Dialog>
+            )
+          : missingFile()
+      )
+      await screen.findByLabelText('Level')
+      // The browser's Back button, since the dialog covers the header.
+      act(() => {
+        location.hash = '#/wengines'
+        window.dispatchEvent(new PopStateEvent('popstate'))
       })
       await waitFor(() => expect(reload).toHaveBeenCalledOnce())
       expect(screen.queryByRole('alert')).toBeNull()
@@ -677,6 +723,18 @@ describe('App', () => {
         location: 'Anby',
         lock: true,
       })
+      db.chars.getOrCreate('Anby')
+      db.discs.new({
+        setKey: 'WoodpeckerElectro',
+        slotKey: '1',
+        rarity: 'S',
+        level: 15,
+        mainStatKey: 'hp',
+        substats: [{ key: 'crit_', upgrades: 2 }],
+        location: 'Anby',
+        lock: true,
+        trash: false,
+      })
       await openApp('settings', () => {
         throw new Error('Missing file')
       })
@@ -687,6 +745,9 @@ describe('App', () => {
       const restored = new ZzzDatabase(2, createTestDBStorage())
       restored.importZOOD(json, false, false)
       expect(restored.wengines.values).toEqual(db.wengines.values)
+      expect(restored.discs.values).toHaveLength(1)
+      expect(restored.discs.values).toEqual(db.discs.values)
+      expect(restored.chars.get('Anby')).toEqual(db.chars.get('Anby'))
       expect(restored.dbMeta.get().name).toBe('My inventory')
     })
 

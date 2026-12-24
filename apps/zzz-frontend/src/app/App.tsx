@@ -27,7 +27,7 @@ import { ErrorMessage } from './ErrorMessage'
 import Footer from './Footer'
 import Header from './Header'
 import { isLoadError, lazyPage, pageOf, renewFailedPages } from './pages'
-import { pageFailed, reloadOnce } from './reload'
+import { pageMissing } from './reload'
 
 const PageHome = lazyPage('/')
 const PageDiscs = lazyPage('/discs')
@@ -142,10 +142,11 @@ function Content() {
         <Container maxWidth={false} sx={{ px: { xs: 0.5, sm: 1, md: 3 } }}>
           <ErrorBoundary
             resetKeys={[location, database]}
-            onError={(error, dialogOpen) => {
+            recover={(error, dialogOpen) => {
               renewFailedPages()
-              pageFailed(pageOf(pathname))
-              return isLoadError(error) && !dialogOpen && reloadOnce()
+              return (
+                isLoadError(error) && pageMissing(pageOf(pathname), dialogOpen)
+              )
             }}
             pending={loading}
             fallback={(error) => <ErrorMessage error={error} />}

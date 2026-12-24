@@ -7,13 +7,13 @@ type Props = {
   /** A change in any of these clears the error. Keep the length constant. */
   resetKeys?: unknown[]
   /** Returns whether it requested a reload, which `pending` then waits for. */
-  onError?: (error: unknown, dialogOpen: boolean) => boolean
+  recover?: (error: unknown, dialogOpen: boolean) => boolean
   pending?: ReactNode
 }
 // Anything can be thrown, even undefined, so wrap it.
 type State = {
   failure?: { error: unknown; dialogOpen: boolean } | undefined
-  /** Whether to show the fallback. Set once `onError` has had its say. */
+  /** Whether to show the fallback. Set once `recover` has had its say. */
   settled?: boolean
 }
 
@@ -32,7 +32,7 @@ export class ErrorBoundary extends Component<Props, State> {
   override componentDidCatch(error: unknown) {
     clearTimeout(this.timer)
     const settle = () => this.setState({ settled: true })
-    if (this.props.onError?.(error, !!this.state.failure?.dialogOpen))
+    if (this.props.recover?.(error, !!this.state.failure?.dialogOpen))
       this.timer = window.setTimeout(settle, reloadTimeout)
     else settle()
   }
