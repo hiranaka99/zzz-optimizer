@@ -57,7 +57,7 @@ const dm = {
     attrRes_: data_gen.mindscapeParams[0][1],
   },
   m2: {
-    enerRegen_: data_gen.mindscapeParams[1][0],
+    enerGenRate_: data_gen.mindscapeParams[1][0],
     atk_increase_: data_gen.mindscapeParams[1][1],
   },
   m4: {

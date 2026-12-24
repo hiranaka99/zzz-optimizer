@@ -6,8 +6,10 @@ import {
 } from '@genshin-optimizer/zzz/consts'
 import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import * as validation from '@genshin-optimizer/zzz/formula/validation'
+import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { fireEvent, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import sheetLabels from '../../localization/assets/locales/en/sheet.json'
 import { open, score } from './squadTestFixture'
 
 type Gear = {
@@ -146,3 +148,21 @@ describe.each(gears)('$key', (gear) => {
     20000
   )
 })
+
+// The teammate's card has to explain the stat like the wearer's sheet (#773).
+// Phase 1 in ZZZ 3.4: dm-localization/assets/locales/en/wengine_SpringEmbrace_gen.json
+it.each(['Billy', 'Ben'] as const)(
+  'shows %s what Spring Embrace on Ben gives, and that it isn’t part of Energy Regen',
+  async (main) => {
+    i18n.addResourceBundle('en', 'sheet', sheetLabels)
+    open(squad('SpringEmbrace', 'Ben', main).database, main)
+    await screen.findByRole('status', {}, { timeout: 10000 })
+    fireEvent.click(screen.getByRole('button', { name: /When attacked/ }))
+    const row = (await screen.findByText('Energy Generation Rate')).closest(
+      'li'
+    )
+    expect(row?.textContent).toMatch(/Not part of Energy Regen.*10%/)
+    expect(screen.queryByText('Energy Regen')).toBeNull()
+  },
+  20000
+)

@@ -144,6 +144,7 @@ export const statKeyTextMap: Partial<Record<string, string>> = {
   enerRegen_: 'Energy Regen',
   enerRegen: 'Energy Regen',
   base_enerRegen: 'Base Energy Regen',
+  enerGenRate_: 'Energy Generation Rate',
   impact_: 'Impact',
   impact: 'Impact',
   dazeInc_: 'Daze Increase',

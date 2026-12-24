@@ -12,15 +12,15 @@ export const buffs = {
       name: 'core_mirage_ult_crit_dmg_',
     },
   },
-  core_sunflare_enerRegen_: {
+  core_sunflare_enerGenRate_: {
     sheet: 'Pyrois',
-    name: 'core_sunflare_enerRegen_',
+    name: 'core_sunflare_enerGenRate_',
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'enerRegen_',
+      q: 'enerGenRate_',
       sheet: 'Pyrois',
-      name: 'core_sunflare_enerRegen_',
+      name: 'core_sunflare_enerGenRate_',
     },
   },
   core_sunflare_common_dmg_: {

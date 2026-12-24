@@ -844,7 +844,8 @@ it('keeps Anby’s M1 usable at M5 and M6 and unlocks Charge only at M6', () => 
   expectChargingField()
   expect(screen.queryByRole('button', { name: anby.m6Cond })).toBeNull()
   toggle(anby.m1Cond)
-  expectField('Energy Regen', '12%')
+  expectField('Energy Generation Rate', '12%')
+  expectField('Not part of Energy Regen', '12%')
 
   show('Anby', 6)
   expectChargingField()
@@ -856,7 +857,7 @@ it('keeps Anby’s M1 usable at M5 and M6 and unlocks Charge only at M6', () => 
   expectField('Dash DMG Bonus', '45%')
   expect(screen.queryByText('EX Special DMG Bonus')).toBeNull()
   toggle(anby.m1Cond)
-  expectField('Energy Regen', '0%')
+  expectField('Energy Generation Rate', '0%')
 }, 20_000)
 
 // 3.4 HakushinData c89ce79, character/1591.json:1605

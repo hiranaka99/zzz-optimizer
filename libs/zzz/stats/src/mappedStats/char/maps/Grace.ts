@@ -71,7 +71,7 @@ const dm = {
     stacks_gained: data_gen.mindscapeParams[3][0],
     max_stacks: data_gen.mindscapeParams[3][1],
     stacks_consumed: data_gen.mindscapeParams[3][2],
-    enerRegen_: data_gen.mindscapeParams[3][3],
+    enerGenRate_: data_gen.mindscapeParams[3][3],
   },
   m6: {
     mv_mult_: data_gen.mindscapeParams[5][0],

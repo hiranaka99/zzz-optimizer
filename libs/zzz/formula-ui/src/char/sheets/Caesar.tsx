@@ -90,7 +90,7 @@ const sheet = createBaseSheet(key, dm, {
         label: ch('coreCond'),
         metadata: cond.radiant_aegis,
         fields: [
-          fieldForBuff(buff.m2_enerRegen_),
+          fieldForBuff(buff.m2_enerGenRate_),
           {
             title: ch('m2_atkInc_'),
             fieldValue: dm.m2.atk_increase_ * 100,

@@ -336,6 +336,27 @@ describe('TeamDataManager', () => {
     expect(result?.frames[0]?.ref).toBeUndefined()
   })
 
+  // Only a stat to look at (#773)
+  it('doesn’t load Energy Generation Rate as a target or a bonus stat', () => {
+    const storage = createTestSandboxStorage()
+    const bonus = (q: string) => ({ tag: { q, qt: 'combat' }, value: 0.2 })
+    const target = (name: string) => ({ sheet: 'stat', name, dim: 'final' })
+    storage.set(`zzz_team_${mainKey}`, {
+      teammates: [{ characterKey: mainKey }],
+      frames: ['enerRegen', 'enerGenRate_'].map((name) => ({
+        ref: target(name),
+        bonusStats: [bonus('enerRegen_'), bonus('enerGenRate_')],
+      })),
+    })
+    const team = new ZzzDatabase(1, storage, validation).teams.get(mainKey)
+    expect(team?.frames.map(({ ref }) => ref)).toEqual([
+      target('enerRegen'),
+      undefined,
+    ])
+    for (const { bonusStats } of team!.frames)
+      expect(bonusStats.map(({ tag }) => tag.q)).toEqual(['enerRegen_'])
+  })
+
   it('keeps valid config references and normalizes mixed frame data on reload', () => {
     const storage = createTestSandboxStorage()
     const config = new ZzzDatabase(1, storage).optConfigs.new()

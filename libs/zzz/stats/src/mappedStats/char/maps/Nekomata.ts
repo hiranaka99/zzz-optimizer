@@ -55,7 +55,7 @@ const dm = {
     physical_resIgn_: data_gen.mindscapeParams[0][0],
   },
   m2: {
-    enerRegen_: data_gen.mindscapeParams[1][0],
+    enerGenRate_: data_gen.mindscapeParams[1][0],
   },
   m4: {
     crit_: data_gen.mindscapeParams[3][0],

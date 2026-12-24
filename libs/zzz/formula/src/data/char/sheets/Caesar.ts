@@ -136,10 +136,13 @@ const sheet = register(
       cmpGE(char.mindscape, 1, radiant_aegis.ifOn(dm.m1.attrRes_))
     )
   ),
+  // Energy Generation Rate, not Energy Regen. ZZZ 3.4:
+  // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1071.json#L1969
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/JsonBytes/NewAbility/AvatarAbility/CaesarAbility/Caesar_UniqueSkill.json#L676
   registerBuff(
-    'm2_enerRegen_',
-    ownBuff.combat.enerRegen_.add(
-      cmpGE(char.mindscape, 2, radiant_aegis.ifOn(dm.m2.enerRegen_))
+    'm2_enerGenRate_',
+    ownBuff.combat.enerGenRate_.add(
+      cmpGE(char.mindscape, 2, radiant_aegis.ifOn(dm.m2.enerGenRate_))
     )
   ),
   registerBuff(

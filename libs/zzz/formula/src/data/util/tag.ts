@@ -98,6 +98,7 @@ const stats: Record<Stat, Desc> = {
   pen: agg,
   enerRegen: agg,
   enerRegen_: agg,
+  enerGenRate_: agg,
   anomProf: agg,
   anomProf_: agg,
   anomMas: agg,

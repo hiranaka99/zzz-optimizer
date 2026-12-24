@@ -56,15 +56,15 @@ export const buffs = {
       name: 'm1_resRed_',
     },
   },
-  m2_enerRegen_: {
+  m2_enerGenRate_: {
     sheet: 'Caesar',
-    name: 'm2_enerRegen_',
+    name: 'm2_enerGenRate_',
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'enerRegen_',
+      q: 'enerGenRate_',
       sheet: 'Caesar',
-      name: 'm2_enerRegen_',
+      name: 'm2_enerGenRate_',
     },
   },
   m6_exSpecial_assistFollowup_crit_: {
