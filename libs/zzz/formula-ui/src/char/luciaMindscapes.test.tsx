@@ -83,7 +83,7 @@ const m6 = 'The Never-Ending Journey'
 const wellspring = 'Ether Veil: Wellspring is active'
 const other = 'Lucia is inside an Ether Veil without its own setting'
 const m6Rows = [
-  "Lucia's ATK while inside any Ether Veil400",
+  'ATK while Lucia is inside any Ether Veil400',
   'Harmony CRIT Rate100%',
   'Harmony CRIT DMG30%',
 ]

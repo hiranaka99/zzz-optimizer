@@ -60,8 +60,8 @@ describe('the damage tooltip names a bonus that any Ether Veil turns on', () => 
       member: [ownBuff.initial.hp.add(20_000 - hp)],
     })
     // 2% of an initial Max HP of 20,000
-    expect(follow(/^Final ATK/, /flat ATK|Combat ATK/)).toContain(
-      "Lucia · Mindscape 6 Lucia's ATK while inside any Ether Veil 400"
+    expect(follow(/^Final ATK/, /flat ATK/)).toContain(
+      'Lucia · Mindscape 6 ATK while Lucia is inside any Ether Veil 400'
     )
   })
 })
