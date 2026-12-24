@@ -119,6 +119,8 @@ export type SolvedBuild = {
   wengineId: string
   discIds: Record<DiscSlotKey, string>
   value: number
+  /** What each of the requested `hits` adds to `value` */
+  hitValues?: number[]
 }
 
 /** Reads the IDs back in the order `slotCandidates` lists the slots. */
@@ -155,7 +157,8 @@ export function discStats(
   return candidate
 }
 
-function wengineCandidate(
+/** What a W-Engine adds to each of the `reads`. */
+export function wengineCandidate(
   wengine: ICachedWengine,
   reads: Set<string>
 ): Candidate<string> {

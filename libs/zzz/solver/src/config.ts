@@ -52,6 +52,11 @@ export type CreateSolverConfigArgs = {
   calc: Calculator
   /** Their weighted sum is the score. */
   frames: readonly TargetFrame[]
+  /**
+   * Terms of the score to also prepare one by one, see `hitNodes`. A missing
+   * one adds nothing.
+   */
+  hits?: readonly (TargetFrame | undefined)[]
   statFilters: Array<Omit<StatFilter, 'disabled'>>
   setFilter2: DiscSetKey[]
   setFilter4: DiscSetKey[]
@@ -65,6 +70,8 @@ export type CreateSolverConfigArgs = {
 type DetachedSolverBase = {
   nodes: NumTagFree[]
   minimum: number[]
+  /** What each of `hits` adds to the score. The search itself has no use for it. */
+  hitNodes?: NumTagFree[]
 }
 
 // A new calculator represents a new team, its equipment and conditionals.
@@ -80,6 +87,7 @@ export function buildDetachedSolverBase(
     characterKey,
     calc: teamCalc,
     frames,
+    hits,
     statFilters,
     wengines,
     setFilter2,
@@ -110,6 +118,7 @@ export function buildDetachedSolverBase(
     keys,
     fixed && [fixed.key, fixed.level, fixed.modification, fixed.phase],
     frames,
+    hits,
     statFilters,
     grouped ? null : [setFilter2, setFilter4],
   ])
@@ -117,22 +126,20 @@ export function buildDetachedSolverBase(
   if (cached?.key === key) return cached.base
 
   const discSetKeys = new Set(allDiscSetKeys)
+  const term = (frame: TargetFrame) =>
+    prod(
+      frame.multiplier,
+      new Read(
+        {
+          src: characterKey,
+          ...frame.tag,
+        },
+        undefined // undefined as 'infer'
+      ).with('preset', frame.preset ?? 'preset0')
+    )
   const undetachedNodes = [
     // optimization target
-    sum(
-      ...frames.map((frame) =>
-        prod(
-          frame.multiplier,
-          new Read(
-            {
-              src: characterKey,
-              ...frame.tag,
-            },
-            undefined // undefined as 'infer'
-          ).with('preset', frame.preset ?? 'preset0')
-        )
-      )
-    ),
+    sum(...frames.map(term)),
     // stat filters
     ...statFilters.map(({ tag, isMax }) => {
       // only apply src as tag for stat constraint
@@ -152,7 +159,7 @@ export function buildDetachedSolverBase(
   // converts game-specific calc into a more general representation usable by solver.
   // This will be reused across any number of builds
   const search = calculatorForCandidates(calc, characterKey, { keys, fixed })
-  const nodes = detach(undetachedNodes, search, (tag: Tag) => {
+  const dynamicTag = (tag: Tag) => {
     // Removes disc and wengine nodes from the opt character, while retaining data from the rest of the team.
     if (tag['src'] !== characterKey) return undefined // Wrong member
     if (tag['et'] !== 'own') return undefined // Not applied (only) to self
@@ -180,7 +187,17 @@ export function buildDetachedSolverBase(
       return { q: tag['sheet']! }
 
     return undefined
-  })
+  }
+  // Together, as the hits share nearly all of their formulas with the target.
+  const detached = detach(
+    [
+      ...undetachedNodes,
+      ...(hits ?? []).map((hit) => (hit ? term(hit) : constant(0))),
+    ],
+    search,
+    dynamicTag
+  )
+  const nodes = detached.slice(0, undetachedNodes.length)
   // Grouped allocations already enforce both set counts.
   if (!grouped)
     nodes.push(
@@ -195,8 +212,14 @@ export function buildDetachedSolverBase(
       // other calcs (graph, etc)
     )
 
+  const count = nodes.length
+  const unique = deduplicate(
+    [...nodes, ...detached.slice(undetachedNodes.length)],
+    { preserveOrder: true }
+  )
   const base = {
-    nodes: deduplicate(nodes, { preserveOrder: true }),
+    nodes: unique.slice(0, count),
+    ...(hits && { hitNodes: unique.slice(count) }),
     minimum: [
       Number.NEGATIVE_INFINITY, // opt-target itself is also used as a min constraint
       // Invert max constraints for pruning
@@ -222,9 +245,11 @@ export function createOptimizeRequest(
     numWorkers,
     numOfBuilds,
   } = args
+  const { nodes, minimum } = buildDetachedSolverBase(args, !allowRainbow)
   return {
     ty: 'init',
-    ...buildDetachedSolverBase(args, !allowRainbow),
+    nodes,
+    minimum,
     wengines,
     discsBySlot,
     setFilter2,
