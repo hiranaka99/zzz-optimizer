@@ -980,13 +980,17 @@ describe('App', () => {
       expect(reload).toHaveBeenCalledOnce()
     })
 
-    // Load the page first, so that a slow import can't pass for a blank page.
+    // Load the page and its lazy parts before looking for anything, so that a
+    // slow import can't pass for a blank page.
     const slow = { timeout: 5000 }
+    const settleImports = () => act(() => vi.dynamicImportSettled())
     const openOptimize = async () => {
       await import('@genshin-optimizer/zzz/page-optimize')
       openPage('optimize')
       const tab = { name: 'Optimize & Builds' }
+      await settleImports()
       fireEvent.click(await screen.findByRole('tab', tab, slow))
+      await settleImports()
       await screen.findByRole('button', { name: 'Disc filters' }, slow)
     }
     const openEditor = async () => {
@@ -994,6 +998,7 @@ describe('App', () => {
       act(() => {
         location.hash = '#/characters/Anby'
       })
+      await settleImports()
       const dialog = await screen.findByRole('dialog', {}, slow)
       await within(dialog).findByText('Done', {}, slow)
     }
