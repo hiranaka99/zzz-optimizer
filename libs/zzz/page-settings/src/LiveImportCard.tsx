@@ -1,11 +1,13 @@
 import { useDataEntryBase } from '@genshin-optimizer/common/database-ui'
 import { CardThemed } from '@genshin-optimizer/common/ui'
-import type {
-  LiveImportChoices,
-  LiveImportMatch,
-  LiveImportPreview,
-  LiveSnapshot,
-  ZzzDatabase,
+import { shorten } from '@genshin-optimizer/common/util'
+import {
+  type LiveImportChoices,
+  type LiveImportMatch,
+  type LiveImportPreview,
+  type LiveSnapshot,
+  unknownKeys,
+  type ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
 import {
   isLocalLiveImportOrigin,
@@ -22,6 +24,7 @@ import {
   Switch,
   Typography,
 } from '@mui/material'
+import type { TFunction } from 'i18next'
 import { useEffect, useMemo, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { GearMatches } from './GearMatches'
@@ -39,6 +42,7 @@ export function LiveImportCard() {
     linkedSlot,
     liveAccountId,
     problem,
+    unknownItems,
   } = useLiveImport()
   const accountId = snapshot?.account.id ?? liveAccountId
   const { database } = useDatabaseContext()
@@ -65,7 +69,9 @@ export function LiveImportCard() {
                   !isLocalLiveImportOrigin(window.origin)
                 ? // ZZZ-Fetcher refuses sites it was not told about.
                   t('liveImport.disconnectedSite', { origin: window.origin })
-                : t(`liveImport.${problem ?? status}`)}
+                : unknownItems
+                  ? unknownMessage(t, unknownItems)
+                  : t(`liveImport.${problem ?? status}`)}
         </Typography>
         {/* Outside the status line so it stays put and is not re-announced. */}
         <Link
@@ -100,6 +106,32 @@ export function LiveImportCard() {
   )
 }
 
+// The app has no names for these, so split their keys into words.
+function words(key: string) {
+  return key
+    .replace(/(\p{Ll}|\d)(?=\p{Lu})|(\p{L})(?=\d)/gu, '$& ')
+    .replace(/(\p{Lu})(?=\p{Lu}\p{Ll})/gu, '$& ')
+}
+// Another program sends these keys, so limit what they can fill.
+const maxNames = 5
+const maxNameLength = 40
+function unknownMessage(t: TFunction<'page_settings'>, keys: string[]) {
+  const names = keys
+    .slice(0, maxNames)
+    .map((key) => shorten(words(key), maxNameLength))
+    .join(', ')
+  const more = keys.length - maxNames
+  return more > 0
+    ? t('liveImport.manyUnknownItems', { names, more })
+    : t('liveImport.unknownItems', { names })
+}
+
+function planError(result: Extract<Plan, string>) {
+  if (result === 'invalid') return 'invalidMessage'
+  return result === 'unknown' ? 'unknownItems' : 'changed'
+}
+type Plan = ReturnType<ZzzDatabase['liveImport']['preview']>
+
 function Review({
   snapshot,
   database,
@@ -115,7 +147,8 @@ function Review({
     review: LiveImportPreview
     choices: LiveImportChoices
   }>()
-  const [error, setError] = useState<'changed' | 'invalidMessage' | 'failed'>()
+  const [error, setError] =
+    useState<Exclude<ReturnType<typeof confirm>, 'applied'>>()
   const [mirror, setMirror] = useState(true)
   const current =
     pending?.snapshot === snapshot && pending.database === database
@@ -124,7 +157,7 @@ function Review({
     const plan = database.liveImport.preview(snapshot, choices)
     if (typeof plan === 'string') {
       cancel()
-      return setError(plan === 'invalid' ? 'invalidMessage' : 'changed')
+      return setError(planError(plan))
     }
     setError(undefined)
     setPending({ snapshot, database, review: plan, choices })
@@ -146,17 +179,21 @@ function Review({
       mirror ? 'mirror' : 'auto'
     )
     if (typeof plan === 'string') {
-      setError(plan === 'invalid' ? 'invalidMessage' : 'changed')
+      setError(planError(plan))
       return
     }
     link(plan)
   }
-  if (!current)
+  if (!current) {
+    // A later inventory can have other unknown items, or none.
+    const unknown = error === 'unknownItems' ? unknownKeys(snapshot) : undefined
     return (
       <>
-        {(pending || error) && (
+        {(unknown ? unknown.length > 0 : pending || error) && (
           <Typography role="alert" color="warning.main">
-            {t(`liveImport.${error ?? 'changed'}`)}
+            {unknown
+              ? unknownMessage(t, unknown)
+              : t(`liveImport.${error ?? 'changed'}`)}
           </Typography>
         )}
         <Typography variant="body2">
@@ -192,6 +229,7 @@ function Review({
         </Stack>
       </>
     )
+  }
   const { review } = pending
   return (
     <CardThemed bgt="dark">

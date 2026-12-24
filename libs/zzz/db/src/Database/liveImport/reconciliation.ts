@@ -443,7 +443,7 @@ export class Reconciliation {
     const { link, unlinked } = this.current()
     if (link) return 'already-linked' as const
     const data = inventory(input)
-    if (!data) return 'invalid' as const
+    if (typeof data === 'string') return data
     const cached = previous?.current(input, data) ? previous : undefined
     const automatic = typeof choices === 'string'
     const resolve =
@@ -506,7 +506,7 @@ export class Reconciliation {
     )
       return 'snapshot-required'
     const rows = deltaRows(changes)
-    if (!rows) return 'invalid'
+    if (typeof rows === 'string') return rows
     const removed = [
       ...(changes.discs?.remove ?? []),
       ...(changes.wengines?.remove ?? []),
@@ -594,7 +594,7 @@ export class Reconciliation {
     const pending = this.pending
     this.cancel()
     const data = inventory(input)
-    if (!data) return 'invalid'
+    if (typeof data === 'string') return data
     const { db } = this
     const { link, removals, unlinked, localIds, publish } = this.current()
     let replay = false

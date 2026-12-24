@@ -15,6 +15,7 @@ export type {
 } from './liveImport/reconciliation'
 export {
   trackInventory,
+  unknownKeys,
   validatedDelta,
   validatedSnapshot,
 } from './liveImport/snapshot'

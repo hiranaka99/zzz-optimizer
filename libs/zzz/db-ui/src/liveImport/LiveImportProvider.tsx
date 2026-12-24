@@ -4,6 +4,7 @@ import {
   type LiveImportPreview,
   loadLiveImport,
   slotAccount,
+  unknownKeys,
 } from '@genshin-optimizer/zzz/db'
 import {
   createContext,
@@ -36,14 +37,23 @@ type ImportState = LiveImportState & {
   // inventory stays in the socket state for catch-up after a slot switch.
   liveAccountId?: string
   linkedSlot?: number
-  problem?: 'failed' | 'stale'
+  problem?: 'failed' | 'stale' | 'unknownItems'
+  /** The keys that this version doesn't know, as they arrived. */
+  unknownItems?: string[] | undefined
+}
+function pausedByUnknown({ snapshot }: LiveImportState): ImportState {
+  return {
+    status: 'paused',
+    problem: 'unknownItems',
+    unknownItems: snapshot && unknownKeys(snapshot),
+  }
 }
 type LiveImportContextValue = ImportState & {
   enabled: boolean
   setEnabled: (enabled: boolean) => void
   confirm: (
     review: LiveImportPreview
-  ) => 'applied' | 'failed' | 'changed' | 'invalidMessage'
+  ) => 'applied' | 'failed' | 'changed' | 'invalidMessage' | 'unknownItems'
 }
 const LiveImportContext = createContext<LiveImportContextValue | null>(null)
 // Inventory rows only need to rerender when the lock changes, not for each
@@ -150,6 +160,7 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
       else {
         synced.current = undefined
         if (result === 'invalid') setState({ status: 'invalidMessage' })
+        else if (result === 'unknown') setState(pausedByUnknown(current()))
         else setState({ ...current(), status: 'paused', problem: result })
       }
       return true
@@ -179,6 +190,7 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
       next.receivedAt
     )
     if (result === 'invalid') return setState({ status: 'invalidMessage' })
+    if (result === 'unknown') return setState(pausedByUnknown(next))
     if (result === 'applied' || result === 'duplicate') {
       synced.current = database
       return setState({ status: 'live', liveAccountId: snapshot.account.id })
@@ -241,6 +253,7 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
         return 'changed'
       const result = database.liveImport.apply(snapshot, review)
       if (result === 'invalid') return 'invalidMessage'
+      if (result === 'unknown') return 'unknownItems'
       if (result === 'failed') return 'failed'
       if (result !== 'applied') return 'changed'
       synced.current = database
