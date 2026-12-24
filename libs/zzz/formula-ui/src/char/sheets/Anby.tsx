@@ -32,7 +32,7 @@ const sheet = createBaseSheet(key, dm, {
       conditional: {
         label: ch('m1Cond'),
         metadata: cond.m1After4thBasicHit,
-        fields: [fieldForBuff(buff.m1_after4thHit_energyRegen_)],
+        fields: [fieldForBuff(buff.m1_after4thHit_enerGenRate_)],
       },
     },
   ],

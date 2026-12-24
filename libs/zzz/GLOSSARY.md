@@ -79,6 +79,15 @@ Remielle's empowered state, entered when her Floating Radiance is full and left 
 **Prismatic**:
 The effect Remielle applies alongside Lumiflux Buildup; it lasts as long as the enemy has Lumiflux Buildup.
 
+### Energy
+
+**Energy Regen**:
+The Energy an Agent gains per second. Main stats, Drive Disc sets and buffs raise it by a percentage or a flat amount.
+
+**Energy Generation Rate**:
+A stat of its own in the game, which effects such as Demara Battery Mark II raise by a percentage. It isn't part of Energy Regen. The optimizer only shows it: it is no target, no stat limit and feeds no formula, since what it multiplies in the game wasn't tested.
+_Avoid_: Energy Regen
+
 ### Damage formula
 
 **DMG Multiplier**:

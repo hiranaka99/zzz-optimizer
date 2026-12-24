@@ -636,12 +636,13 @@ describe('Pyrois Core states', () => {
           )
         const off = state(0)
         const on = state(1)
-        expect(off.final(key, 'enerRegen')).toEqual(
-          off.initial(key, 'enerRegen')
-        )
-        expect(on.final(key, 'enerRegen')).toBeCloseTo(
-          off.initial(key, 'enerRegen') * 1.15
-        )
+        expect(off.final(key, 'enerGenRate_')).toEqual(0)
+        expect(on.final(key, 'enerGenRate_')).toBeCloseTo(0.15)
+        // Not part of Energy Regen (#773)
+        for (const state of [off, on])
+          expect(state.final(key, 'enerRegen')).toEqual(
+            off.initial(key, 'enerRegen')
+          )
         expect(off.final(key, 'common_dmg_')).toEqual(0)
         expect(on.final(key, 'common_dmg_')).toBeCloseTo(bonus)
         for (const hit of [basic, ult] as const)
@@ -720,8 +721,9 @@ describe('Pyrois Unbound Swordstorm and Radiant Edge', () => {
       )
     const noEdge = active(0)
     const fullEdge = active(3)
+    expect(fullEdge.final(key, 'enerGenRate_')).toBeCloseTo(0.15)
     expect(fullEdge.final(key, 'enerRegen')).toBeCloseTo(
-      base.initial(key, 'enerRegen') * 1.15
+      base.initial(key, 'enerRegen')
     )
 
     // Level 60 vs 953 DEF, Sunflare and Stun. M1 gives 27.4% total CRIT

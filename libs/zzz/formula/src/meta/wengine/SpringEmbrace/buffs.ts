@@ -11,15 +11,15 @@ export const buffs = {
       name: 'passive_dmg_red_',
     },
   },
-  cond_enerRegen_: {
+  cond_enerGenRate_: {
     sheet: 'SpringEmbrace',
-    name: 'cond_enerRegen_',
+    name: 'cond_enerGenRate_',
     tag: {
       et: 'display',
       qt: 'combat',
-      q: 'enerRegen_',
+      q: 'enerGenRate_',
       sheet: 'SpringEmbrace',
-      name: 'cond_enerRegen_',
+      name: 'cond_enerGenRate_',
     },
   },
 } as const

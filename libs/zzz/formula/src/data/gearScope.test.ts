@@ -149,8 +149,8 @@ describe('Riot Suppressor Mark VI', () => {
 })
 
 /**
- * The Energy Regen per second and DMG Bonus that `gear` with its settings at
- * `conds` gives each member in combat
+ * The Energy Regen per second, Energy Generation Rate and DMG Bonus that `gear`
+ * with its settings at `conds` gives each member in combat
  */
 function combatGains(
   gear: WengineKey,
@@ -166,6 +166,7 @@ function combatGains(
   )
   return [wearer, teammate].map((member) => ({
     enerRegen: final(member, 'enerRegen') - initial(member, 'enerRegen'),
+    enerGenRate_: final(member, 'enerGenRate_'),
     dmg_: calc
       .withTag({ src: member, dst: member })
       .compute(own.combat.common_dmg_).val,
@@ -221,6 +222,60 @@ describe('The Vault', () => {
         for (const member of [wearer, teammate])
           expect(member.dmg_, name).toBeCloseTo(ether_hit * dmg_, 8)
       }
+    }
+  )
+})
+
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/weapon/13101.json#L98
+describe('Demara Battery Mark II', () => {
+  it.each([
+    [1, 0.18],
+    [5, 0.275],
+  ] as const)(
+    'at Phase %i gives the wearer alone %d Energy Generation Rate, and nobody Energy Regen',
+    (phase, enerGenRate_) => {
+      for (const dodgeCounterOrAssistHit of [0, 1]) {
+        const [wearer, teammate] = combatGains(
+          'DemaraBatteryMarkII',
+          phase,
+          ['Anby', 'Billy'],
+          { dodgeCounterOrAssistHit }
+        )
+        const name = `setting at ${dodgeCounterOrAssistHit}`
+        expect(wearer.enerGenRate_, name).toBeCloseTo(
+          dodgeCounterOrAssistHit * enerGenRate_,
+          8
+        )
+        expect(teammate.enerGenRate_, name).toBeCloseTo(0, 8)
+        for (const member of [wearer, teammate])
+          expect(member.enerRegen, name).toBeCloseTo(0, 8)
+      }
+    }
+  )
+})
+
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/weapon/13011.json#L98
+describe('Spring Embrace', () => {
+  it.each([
+    [1, 0.1],
+    [5, 0.16],
+  ] as const)(
+    'at Phase %i gives the wearer and a teammate %d Energy Generation Rate, and nobody Energy Regen',
+    (phase, enerGenRate_) => {
+      for (const when_attacked of [0, 1])
+        for (const member of combatGains(
+          'SpringEmbrace',
+          phase,
+          ['Ben', 'Billy'],
+          { when_attacked }
+        )) {
+          const name = `setting at ${when_attacked}`
+          expect(member.enerGenRate_, name).toBeCloseTo(
+            when_attacked * enerGenRate_,
+            8
+          )
+          expect(member.enerRegen, name).toBeCloseTo(0, 8)
+        }
     }
   )
 })

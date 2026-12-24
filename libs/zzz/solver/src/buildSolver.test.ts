@@ -2,9 +2,11 @@ import { objKeyMap } from '@genshin-optimizer/common/util'
 import { type Progress, Solver } from '@genshin-optimizer/game-opt/solver'
 import {
   allDiscSlotKeys,
+  type CharacterKey,
   type DiscSetKey,
   type DiscSlotKey,
   discSlotToMainStatKeys,
+  type WengineKey,
 } from '@genshin-optimizer/zzz/consts'
 import type {
   ICachedDisc,
@@ -274,6 +276,42 @@ test('keeps the worker of a finished search for 30 seconds', async () => {
   }
 })
 
+/**
+ * Searches for a build of `characterKey` with at least `minimum` Energy Regen,
+ * among `keys` and 2 pieces of Bloodwing Nocturne, with a setting of the first
+ * W-Engine at `on`
+ */
+async function searchEnergyRegen(
+  characterKey: CharacterKey,
+  keys: WengineKey[]
+) {
+  vi.stubGlobal('Worker', SolverWorker)
+  solver = createBuildSolver()
+  await loadFormulaSheets([characterKey], [])
+  const [key] = keys
+  return (setting: string, on: number, minimum: number) =>
+    solver.findBuilds(
+      args({
+        characterKey,
+        calc: zzzCalculatorWithEntries([
+          ...teamData([characterKey]),
+          ...withMember(
+            characterKey,
+            ...charTagMapNodeEntries({
+              ...initialCharacterData(characterKey),
+              level: 60,
+              promotion: 5,
+            })
+          ),
+          conditionalEntries(key, characterKey, null)(setting, on),
+        ]).withTag({ src: characterKey, dst: characterKey }),
+        wengines: keys.map((key) => ({ ...engine(key, key), phase: 1 })),
+        statFilters: [limit({ q: 'enerRegen', qt: 'final' }, minimum)],
+      }),
+      () => {}
+    )
+}
+
 // Nicole has 1.56 Energy Regen at Core F. 2 pieces of Bloodwing Nocturne add 20%
 // of it, and The Vault's own stat another 50%. In combat, Weeping Cradle adds 0.6
 // and The Vault 0.5 at Phase 1 (#772).
@@ -283,38 +321,31 @@ test.each([
 ] as const)(
   'a minimum Energy Regen counts what %s adds while its %s setting is on',
   async (key, setting, highest) => {
-    vi.stubGlobal('Worker', SolverWorker)
-    solver = createBuildSolver()
-    await loadFormulaSheets(['Nicole'], [])
-    const find = (on: number, minimum: number) =>
-      solver.findBuilds(
-        args({
-          characterKey: 'Nicole',
-          calc: zzzCalculatorWithEntries([
-            ...teamData(['Nicole']),
-            ...withMember(
-              'Nicole',
-              ...charTagMapNodeEntries({
-                ...initialCharacterData('Nicole'),
-                level: 60,
-                promotion: 5,
-              })
-            ),
-            conditionalEntries(key, 'Nicole', null)(setting, on),
-          ]).withTag({ src: 'Nicole', dst: 'Nicole' }),
-          wengines: [
-            engine('other', 'BashfulDemon'),
-            { ...engine(key, key), phase: 1 },
-          ],
-          statFilters: [limit({ q: 'enerRegen', qt: 'final' }, minimum)],
-        }),
-        () => {}
-      )
+    const search = await searchEnergyRegen('Nicole', [key, 'BashfulDemon'])
+    const find = (on: number, minimum: number) => search(setting, on, minimum)
     await expect(find(1, highest - 0.01)).resolves.toMatchObject([
       { wengineId: key },
     ])
     await expect(find(1, highest + 0.01)).resolves.toEqual([])
     await expect(find(0, highest - 0.01)).resolves.toEqual([])
+  }
+)
+
+// Anby has 1.2 Energy Regen, and Ben 1.56 at Core F. 2 pieces of Bloodwing
+// Nocturne add 20% of it. The two W-Engines raise Energy Generation Rate (#773).
+test.each([
+  ['Anby', 'DemaraBatteryMarkII', 'dodgeCounterOrAssistHit', 1.44],
+  ['Ben', 'SpringEmbrace', 'when_attacked', 1.872],
+] as const)(
+  'a minimum Energy Regen for %s counts Bloodwing Nocturne, but not what %s adds',
+  async (characterKey, key, setting, highest) => {
+    const search = await searchEnergyRegen(characterKey, [key])
+    for (const on of [0, 1]) {
+      await expect(search(setting, on, highest - 0.01)).resolves.toMatchObject([
+        { wengineId: key },
+      ])
+      await expect(search(setting, on, highest + 0.01)).resolves.toEqual([])
+    }
   }
 )
 

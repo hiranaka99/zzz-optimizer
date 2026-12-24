@@ -71,7 +71,7 @@ const sheet = createBaseSheet(key, dm, {
       conditional: {
         label: ch('m2Cond'),
         metadata: cond.one_enemy_onField,
-        fields: [fieldForBuff(buff.m2_enerRegen_)],
+        fields: [fieldForBuff(buff.m2_enerGenRate_)],
       },
     },
   ],
