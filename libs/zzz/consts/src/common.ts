@@ -184,6 +184,7 @@ export const statKeyTextMap: Partial<Record<string, string>> = {
   enemyResRed_: 'Enemy RES Reduction',
   enemyResIgn_: 'Enemy RES Ignore',
   anomBuildupRes_: 'Enemy Anomaly Buildup RES',
+  anomBuildupResIgn_: 'Anomaly Buildup RES Ignore',
   dazeRes_: 'Enemy Daze RES',
   dazeRed_: 'Enemy Daze Taken Reduction',
   dmgInc_: 'Enemy DMG Taken Increase',

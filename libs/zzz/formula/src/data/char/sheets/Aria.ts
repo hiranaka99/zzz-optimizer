@@ -34,13 +34,13 @@ const { fandomPower } = allNumConditionals(
 )
 const pitchBonus = prod(fandomPower, percent(dm.fandomPower.anomBuildup_))
 // ZenlessData e394577 Aria_Talent_01 OnHitOther. The 3.4 override
-// reduces RES for this hit only, increasing its RES multiplier.
+// reduces RES for this hit only.
 const m1Ignore = cmpGE(
   char.mindscape,
   1,
   percent(dm.m1.ether_anomBuildupResIgn_)
 )
-const buildupRes = ownBuff.formula.enemyAnomBuildupRes_mult_.ether
+const buildupResIgn = ownBuff.formula.anomBuildupResIgn_.ether
 
 // 3.4 char_Aria_gen.json:138–141,238. OnHitOther has no filter, so it covers
 // every direct hit she deals, including Sunna's Cat's Gaze when she triggers it.
@@ -137,11 +137,11 @@ const sheet = register(
     cmpGE(char.mindscape, 2, 'infer', '')
   ),
   ...(['basic', 'special', 'exSpecial'] as const).flatMap((type) =>
-    buildupRes.addWithDmgType(type, m1Ignore)
+    buildupResIgn.addWithDmgType(type, m1Ignore)
   ),
   registerBuff(
     'm1_ether_anomBuildupResIgn_',
-    buildupRes.add(m1Ignore),
+    buildupResIgn.add(m1Ignore),
     cmpGE(char.mindscape, 1, 'infer', ''),
     false,
     false

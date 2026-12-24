@@ -61,7 +61,7 @@ export const buffs = {
     tag: {
       et: 'display',
       qt: 'formula',
-      q: 'enemyAnomBuildupRes_mult_',
+      q: 'anomBuildupResIgn_',
       sheet: 'Aria',
       attribute: 'ether',
       name: 'm1_ether_anomBuildupResIgn_',

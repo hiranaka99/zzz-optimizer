@@ -1,4 +1,4 @@
-import { prod, sum } from '@genshin-optimizer/pando/engine'
+import { max, prod, sum } from '@genshin-optimizer/pando/engine'
 import type { TagMapNodeEntries } from '../util'
 import { enemy, own, ownBuff, percent } from '../util'
 
@@ -9,9 +9,17 @@ const data: TagMapNodeEntries = [
   ownBuff.formula.anomBuildup_mult_.add(
     sum(percent(1), own.final.anomBuildup_)
   ),
-  // Enemy Anomaly Buildup RES Multiplier
+  // Enemy Anomaly Buildup RES Multiplier. More than 100% RES, after what the
+  // hit ignores, leaves no buildup.
   ownBuff.formula.enemyAnomBuildupRes_mult_.add(
-    sum(percent(1), prod(-1, enemy.common.anomBuildupRes_))
+    max(
+      sum(
+        percent(1),
+        prod(-1, enemy.common.anomBuildupRes_),
+        own.formula.anomBuildupResIgn_
+      ),
+      0
+    )
   ),
 
   // Anomaly Buildup Formula
