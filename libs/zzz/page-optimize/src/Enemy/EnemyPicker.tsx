@@ -221,10 +221,8 @@ function EnemyList({
   const rows = visible.flatMap(({ options, more }) =>
     more ? [...options, more] : options
   )
-  const active =
-    rows.find((row) => row.id === cursor) ??
-    rows.find((row) => 'option' in row && isSelected(row)) ??
-    rows[0]
+  // Not the picked enemy: the latest pick for another Agent comes first.
+  const active = rows.find((row) => row.id === cursor) ?? rows[0]
   const activeId = active?.id
   const choose = (row: ListedOption | MoreRow) => {
     if ('option' in row) return onPick(row.option)

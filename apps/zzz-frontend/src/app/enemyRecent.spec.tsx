@@ -93,6 +93,42 @@ it('offers the picked enemy first for another Agent, also after a reload', async
   expect(savedEnemy(database, 'Billy').enemyPreset).toEqual(thrallPreset)
 }, 30000)
 
+it('starts at the latest pick for an Agent who has an older enemy', async () => {
+  Element.prototype.scrollIntoView ??= () => {}
+  const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
+  const { database } = setupAnby({})
+  database.chars.getOrCreate('Billy')
+  database.teams.getOrCreate('Billy')
+  // Not among the recent picks, so it is only in the long list below them.
+  database.teams.setEnemy('Billy', {
+    ...savedEnemy(database),
+    // HakushinData c89ce79 monster/30007.json: "Dead End Butcher"
+    enemyPreset: { monsterId: 30007, variantId: 11235 },
+  })
+  const view = await renderOptimize(database, false)
+  await pickEnemy(thrall)
+  view.unmount()
+
+  database.dbMeta.set({ optCharKey: 'Billy' })
+  await renderOptimize(database, false)
+  scroll.mockClear()
+  const input = await openPicker()
+  const [first] = enemyOptions()
+  expect(first).toBe(recentOptions()[0])
+  expect(nameOf(first)).toBe(thrall)
+  expect(input.getAttribute('aria-activedescendant')).toBe(first.id)
+  expect(new Set(scroll.mock.contexts)).toEqual(new Set([first]))
+  // The Agent's own enemy stays marked.
+  expect(
+    enemyOptions()
+      .filter((option) => option.getAttribute('aria-selected') === 'true')
+      .map(nameOf)
+  ).toEqual(['Dead End Butcher'])
+  fireEvent.keyDown(input, { key: 'Enter' })
+  await pickerClosed()
+  expect(savedEnemy(database, 'Billy').enemyPreset).toEqual(thrallPreset)
+}, 30000)
+
 it('shows each recent enemy once, newest first, and at most five', async () => {
   const { database } = setupAnby({})
   await renderOptimize(database, false)
