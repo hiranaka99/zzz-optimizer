@@ -222,6 +222,16 @@ describe('matching W-Engines', () => {
       ])
     }
   })
+
+  it('keeps the locks of identical copies when a file without IDs is uploaded again', () => {
+    const rows = [engine, { ...engine, lock: true }]
+    const db = newDatabase(...rows)
+    const before = db.wengines.values
+    importFile(db, upload(rows))
+    expect(db.wengines.values).toEqual(before)
+    importFile(db, upload([...rows].reverse()))
+    expect(db.wengines.values).toEqual(before)
+  })
 })
 
 describe('the Agents that hold W-Engines', () => {

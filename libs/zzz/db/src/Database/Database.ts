@@ -39,6 +39,7 @@ import {
 import { LiveImport } from './liveImport/storage'
 import { currentDBVersion, migrateStorage, migrateZOOD } from './migrate'
 import { saveSlotSummary } from './slotSummary'
+import { importSquads } from './squadImport'
 
 // Storage keeps insertion order when an existing key is updated. Remember
 // reordered inventories separately so unchanged rows need no remove/reinsert.
@@ -378,10 +379,11 @@ export class ZzzDatabase extends Database {
 
     try {
       this.dbMeta.batchEdits(() => {
-        this.dataManagers.forEach((dm) => {
-          if (dm === this.discs && merge) merge(this.discs, result)
-          else dm.importZOOD(zood, result)
-        })
+        this.chars.importZOOD(zood, result)
+        if (merge) merge(this.discs, result)
+        else this.discs.importZOOD(zood, result)
+        this.wengines.importZOOD(zood, result)
+        importSquads(this, zood, result)
         this.dataEntries.forEach((de) => de.importZOOD(zood, result))
       })
     } finally {

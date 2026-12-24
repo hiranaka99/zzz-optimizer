@@ -40,6 +40,10 @@ export class DataManager<
     this.cache(id, value)
     this.trigger(id, reason, value)
   }
+  /** Unlike `set`, this keeps nothing of a previous record with the same ID. */
+  replace(id: CacheKey, value: StorageValue) {
+    return this.setValidated(id, value, this.get(id) ? 'update' : 'new')
+  }
   hydrate(keys: readonly string[]) {
     for (const key of keys) {
       const id = this.toCacheKey(key)

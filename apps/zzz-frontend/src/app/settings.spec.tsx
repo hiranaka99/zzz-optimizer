@@ -23,11 +23,15 @@ import { createInstance } from 'i18next'
 import { I18nextProvider } from 'react-i18next'
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 import common from '../../../../libs/common/localization/assets/locales/en/common.json'
+import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
 import page_settings from '../../../../libs/zzz/localization/assets/locales/en/page_settings.json'
 
 const i18n = createInstance()
 beforeAll(async () => {
-  await i18n.init({ lng: 'en', resources: { en: { common, page_settings } } })
+  await i18n.init({
+    lng: 'en',
+    resources: { en: { common, charNames_gen, page_settings } },
+  })
 })
 
 afterEach(() => {
@@ -594,29 +598,10 @@ it('previews what an upload does to W-Engines and stores exactly that', {
   ])
   const option = screen.getByText('Delete items not in import')
   const dups = screen.getByText('Detect Updates/Dupes')
-  const tooltip = async (button: HTMLElement) => {
-    fireEvent.mouseOver(button)
-    const text = (await screen.findByRole('tooltip')).textContent
-    fireEvent.mouseLeave(button)
-    await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull())
-    return text
-  }
-  expect(await tooltip(option)).toBe(
-    'Treat the import as your full inventory. If it contains any valid discs, delete discs missing from the import. The same applies to W-Engines.'
-  )
-  expect(await tooltip(dups)).toBe(
-    'Match imported discs and W-Engines to your inventory and merge upgrades and duplicates.'
-  )
   fireEvent.click(dups)
-  expect(await tooltip(dups)).toBe(
-    'Add imported discs and W-Engines to your inventory without checking for upgrades or duplicates.'
-  )
   expect(previewSection('W-Engines:')).toContain('New: 3 / 4')
   fireEvent.click(dups)
   fireEvent.click(option)
-  expect(await tooltip(option)).toBe(
-    'Assume the import is a partial inventory. No discs or W-Engines will be deleted.'
-  )
   expect(previewSection('W-Engines:')).toEqual([
     'W-Engines: 4',
     'New: 1 / 4',
@@ -638,6 +623,136 @@ it('previews what an upload does to W-Engines and stores exactly that', {
     slowWait
   )
 })
+
+async function tooltip(button: HTMLElement) {
+  fireEvent.mouseOver(button)
+  const text = (await screen.findByRole('tooltip')).textContent
+  fireEvent.mouseLeave(button)
+  await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull())
+  return text
+}
+
+function addSquad(db: ZzzDatabase, key: 'Anby' | 'Billy' | 'JuFufu', n = 0) {
+  const optConfigId = db.optConfigs.new({
+    levelLow: n,
+    generatedBuildListId: db.generatedBuildList.new({
+      buildDate: n,
+      builds: [],
+    }),
+  })
+  db.teams.set(key, { teammates: [{ characterKey: key, optConfigId }] })
+}
+
+it('explains each combination of the options, and does that', {
+  timeout: 30000,
+}, async () => {
+  const db = new ZzzDatabase(1, new DBLocalStorage(localStorage))
+  const engine = { key: 'SteamOven', level: 60, modification: 5 } as const
+  db.discs.new({ ...disc, setKey: 'SwingJazz' })
+  db.wengines.new({ ...engine, phase: 1, location: '', lock: false })
+  addSquad(db, 'Anby')
+  const source = new ZzzDatabase(2, new SandboxStorage())
+  addSquad(source, 'Anby', 1)
+  settings()
+  await previewUpload({
+    ...source.exportZOOD(),
+    format: 'ZOOD',
+    source: 'Scan',
+    discs: [disc],
+    wengines: [{ ...engine, key: 'TheVault' }],
+  })
+  const dups = screen.getByText('Detect Updates/Dupes')
+  const option = screen.getByText('Delete items not in import')
+  const replaces =
+    'Squads, search settings, saved results and notes in the import replace those of the same Agents. Other Agents keep theirs.'
+  const matching =
+    'Match imported discs and W-Engines to your inventory and merge upgrades and duplicates.'
+  const adding =
+    'Add imported discs and W-Engines to your inventory without checking for upgrades or duplicates. None of yours will be deleted.'
+  const partial =
+    'Assume the import is a partial inventory. Nothing will be deleted. Agents keep their squads, search settings, saved results and notes. The import only adds squads and notes to Agents without them.'
+  const removed = () => screen.queryAllByText(/^Removed:/).length
+  const replaced = () => previewSection('Squads:').includes('Replaced: 1 / 1')
+
+  expect(await tooltip(dups)).toBe(matching)
+  expect(await tooltip(option)).toBe(
+    `Treat the import as your full inventory. If it contains any valid discs, delete discs missing from the import. The same applies to W-Engines. ${replaces}`
+  )
+  expect([removed(), replaced()]).toEqual([2, true])
+
+  fireEvent.click(dups)
+  expect(await tooltip(dups)).toBe(adding)
+  expect(await tooltip(option)).toBe(
+    `No discs or W-Engines will be deleted while Detect Updates/Dupes is off. ${replaces}`
+  )
+  expect([removed(), replaced()]).toEqual([0, true])
+
+  fireEvent.click(option)
+  expect(await tooltip(dups)).toBe(adding)
+  expect(await tooltip(option)).toBe(partial)
+  expect([removed(), replaced()]).toEqual([0, false])
+
+  fireEvent.click(dups)
+  expect(await tooltip(dups)).toBe(matching)
+  expect(await tooltip(option)).toBe(partial)
+  expect([removed(), replaced()]).toEqual([0, false])
+})
+
+it.each([true, false])(
+  'previews which squads and notes an upload replaces, and stores exactly that (Delete items not in import: %s)',
+  {
+    timeout: 30000,
+  },
+  async (replace) => {
+    const db = new ZzzDatabase(1, new DBLocalStorage(localStorage))
+    addSquad(db, 'Billy')
+    addSquad(db, 'JuFufu')
+    db.charMeta.set('JuFufu', { description: 'Mine' })
+    const source = new ZzzDatabase(2, new SandboxStorage())
+    addSquad(source, 'Anby', 1)
+    addSquad(source, 'JuFufu', 2)
+    source.charMeta.set('JuFufu', { description: 'Theirs' })
+    settings()
+    await previewUpload({ ...source.exportZOOD(), source: 'Scan' })
+    if (!replace)
+      fireEvent.click(screen.getByText('Delete items not in import'))
+    expect(previewSection('Squads:')).toEqual([
+      'Squads: 2',
+      'New: 1 / 2',
+      'Unchanged: 0 / 2',
+      ...(replace
+        ? [
+            'Replaced: 1 / 2',
+            'Not in Import (kept): 1',
+            'Merged Total: 2 -> 3',
+            'The import replaces the squad, search settings and saved results of: Ju Fufu',
+            'The import replaces the note of: Ju Fufu',
+          ]
+        : [
+            'Replaced: 0 / 2',
+            'Different in Import (kept): 1 / 2',
+            'Not in Import (kept): 1',
+            'Merged Total: 2 -> 3',
+          ]),
+    ])
+    fireEvent.click(screen.getByText('Update Database'))
+    await waitFor(() => expect(savedSlot(1).teams.size).toBe(3), slowWait)
+    const saved = savedSlot(1)
+    const levelLow = (key: 'Anby' | 'Billy' | 'JuFufu') =>
+      saved.optConfigs.get(saved.teams.get(key)?.teammates[0].optConfigId)
+        ?.levelLow
+    expect([levelLow('Anby'), levelLow('Billy'), levelLow('JuFufu')]).toEqual([
+      1,
+      0,
+      replace ? 2 : 0,
+    ])
+    expect(saved.optConfigs.size).toBe(3)
+    expect(saved.generatedBuildList.size).toBe(3)
+    expect(saved.charMeta.get('JuFufu').description).toBe(
+      replace ? 'Theirs' : 'Mine'
+    )
+  }
+)
 
 it('names unknown Agents and W-Engines as invalid', async () => {
   settings()

@@ -295,6 +295,7 @@ describe('uploading unknown Agents and W-Engines', () => {
 })
 
 describe('saved results in an upload with unknown gear', () => {
+  const fileList = 'zzz_generatedBuildList_file'
   function file(discs: object[], source?: string) {
     return upload(
       {
@@ -305,7 +306,7 @@ describe('saved results in an upload with unknown gear', () => {
         ],
         generatedBuildList: [
           {
-            id: 'list',
+            id: fileList,
             buildDate: 1,
             builds: ['zzz_wengine_0', 'zzz_wengine_1'].map((wengineId) => ({
               value: 1,
@@ -343,7 +344,7 @@ describe('saved results in an upload with unknown gear', () => {
         false
       )
       const lists = importedDatabase.generatedBuildList
-      expect(lists.get('list')?.builds).toEqual([
+      expect(lists.get(fileList)?.builds).toEqual([
         { value: 1, discIds: { 6: 'zzz_disc_1' } },
         {
           value: 1,
@@ -365,15 +366,13 @@ describe('saved results in an upload with unknown gear', () => {
     // Without an ID of its own, this disc is stored as zzz_disc_0.
     db.importZOOD(file([rejected, disc]), false, false)
     expect(db.discs.keys).toEqual(['zzz_disc_0'])
-    expect(db.generatedBuildList.get('list')?.builds[0].discIds).toEqual({})
+    expect(db.generatedBuildList.get(fileList)?.builds[0].discIds).toEqual({})
   })
 
   it('leaves the place empty for a scanner file, whose own IDs are not used', () => {
     const db = newDatabase()
     db.discs.new(disc as IDisc)
     db.importZOOD(file([rejected], 'Scanner'), true, false)
-    expect(
-      db.generatedBuildList.get('list')?.builds[0].discIds['5']
-    ).toBeUndefined()
+    expect(db.generatedBuildList.get(fileList)?.builds[0].discIds).toEqual({})
   })
 })

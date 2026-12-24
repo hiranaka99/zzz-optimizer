@@ -26,6 +26,15 @@ import { prioritizeLocation } from './prioritizeLocation'
 
 export { discGroup } from './discMatching'
 
+/** A valid disc from a file. */
+type UploadedDisc = {
+  disc: IDisc
+  /** Its ID in the file. */
+  fileId: string
+  /** The same ID, if it can match or become a stored one. */
+  id: string | undefined
+}
+
 export function discStatsChanged(old: IDisc, disc: IDisc) {
   return (
     !sameGroup(old, disc) ||
@@ -248,7 +257,7 @@ export class DiscDataManager extends EquipmentDataManager<
   prepareImport(rows: IDisc[] | undefined, native: boolean) {
     // Only valid rows can signal a full inventory or supply equipment.
     const discs = Array.isArray(rows) ? rows : []
-    const valid: { disc: IDisc; id: string | undefined }[] = []
+    const valid: UploadedDisc[] = []
     const invalid: IDisc[] = []
     const invalidReasons: RejectReason[][] = []
     const rejectedIds: unknown[] = []
@@ -262,6 +271,7 @@ export class DiscDataManager extends EquipmentDataManager<
         hasEquipment ||= namesOwner(row)
         valid.push({
           disc: deepFreeze(parsed.disc, 3),
+          fileId: String((row as ICachedDisc).id ?? ''),
           id: native ? (row as ICachedDisc).id : undefined,
         })
       } else {
@@ -288,7 +298,7 @@ export class DiscDataManager extends EquipmentDataManager<
     }
   }
   private mergeDiscs(
-    valid: { disc: IDisc; id: string | undefined }[],
+    valid: UploadedDisc[],
     hasEquipment: boolean,
     result: ImportResult
   ) {
@@ -318,8 +328,10 @@ export class DiscDataManager extends EquipmentDataManager<
     const buckets = result.ignoreDups ? undefined : new Map(this.buckets)
     const tails = new Map<string[], number>()
     const importOrder = new Set<string>()
+    // The ID in the file of each stored disc that is already imported.
+    const fileIds = new Map<string, string>()
     let reused = false
-    for (const { disc, id } of valid) {
+    for (const { disc, id, fileId } of valid) {
       let importDisc = disc
       let importId = id
       let matchedId: string | undefined
@@ -354,6 +366,7 @@ export class DiscDataManager extends EquipmentDataManager<
           ) {
             reused = true
             importOrder.add(importId)
+            fileIds.set(importId, fileId)
             continue
           }
           importOrder.delete(match.id)
@@ -370,6 +383,11 @@ export class DiscDataManager extends EquipmentDataManager<
             importOrder.delete(importId)
             importOrder.add(newId)
             moveReference(importId, newId)
+            const movedFileId = fileIds.get(importId)
+            if (movedFileId !== undefined) {
+              fileIds.delete(importId)
+              fileIds.set(newId, movedFileId)
+            }
             if (unmatched.delete(importId)) {
               unmatched.add(newId)
               // Moving a copy appends it to this group in the current
@@ -390,7 +408,11 @@ export class DiscDataManager extends EquipmentDataManager<
         moveReference(matchedId, importId)
       this.setValidated(importId, importDisc, matchedId ? 'update' : 'new')
       importOrder.add(importId)
+      fileIds.set(importId, fileId)
     }
+    for (const [storedId, fileId] of fileIds)
+      if (fileId && !result.discIds.has(fileId))
+        result.discIds.set(fileId, storedId)
     if (result.keepNotInImport || result.ignoreDups)
       result.discs.notInImport = unmatched.size
     else

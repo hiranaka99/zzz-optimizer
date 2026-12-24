@@ -1,10 +1,12 @@
 import { useDataEntryBase } from '@genshin-optimizer/common/database-ui'
 import { iconInlineProps } from '@genshin-optimizer/common/svgicons'
 import { CardThemed } from '@genshin-optimizer/common/ui'
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import type {
   ImportResult,
   ImportResultCounter,
   IZZZDatabase,
+  SquadImportResult,
   ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
 import {
@@ -206,7 +208,9 @@ export function UploadCard({
               <Typography>
                 {keepNotInImport
                   ? t('uploadCard.tooltip.keepNotInImport')
-                  : t('uploadCard.tooltip.delNotInImport')}
+                  : ignoreDups
+                    ? t('uploadCard.tooltip.delNotInImportIgnoreDup')
+                    : t('uploadCard.tooltip.delNotInImport')}
               </Typography>
             }
             placement="top"
@@ -263,7 +267,7 @@ export function UploadCard({
 }
 
 function ZOODUploadInfo({
-  importResult: { source, discs, characters, wengines },
+  importResult: { source, discs, characters, wengines, squads },
   importedDatabase,
 }: {
   importResult: ImportResult
@@ -313,6 +317,16 @@ function ZOODUploadInfo({
                 result={characters}
                 dbTotal={importedDatabase.chars.size}
                 type="chars"
+              />
+            </Grid>
+            <Grid
+              sx={{
+                flexGrow: 1,
+              }}
+            >
+              <SquadResult
+                result={squads}
+                dbTotal={importedDatabase.teams.size}
               />
             </Grid>
           </Grid>
@@ -500,6 +514,71 @@ function MergeResult({
               disabled
             />
           </div>
+        )}
+      </CardContent>
+    </CardThemed>
+  )
+}
+
+function SquadResult({
+  result,
+  dbTotal,
+}: {
+  result: SquadImportResult
+  dbTotal: number
+}) {
+  const { t } = useTranslation(['page_settings', 'charNames_gen'])
+  const total = result.import
+  const names = (keys: CharacterKey[]) =>
+    keys.map((key) => t(`charNames_gen:${key}`)).join(', ')
+  return (
+    <CardThemed bgt="light">
+      <CardContent sx={{ py: 1 }}>
+        <Typography>
+          {t('count.squads')} {total}
+        </Typography>
+      </CardContent>
+      <Divider />
+      <CardContent>
+        <Typography>
+          {t('count.new')} <strong>{result.new.length}</strong> / {total}
+        </Typography>
+        <Typography>
+          {t('count.unchanged')} <strong>{result.unchanged.length}</strong> /{' '}
+          {total}
+        </Typography>
+        <Typography
+          sx={{ color: result.replaced.length ? 'warning.main' : undefined }}
+        >
+          {t('count.replaced')} <strong>{result.replaced.length}</strong> /{' '}
+          {total}
+        </Typography>
+        {!!result.kept.length && (
+          <Typography>
+            {t('count.differentKept')} <strong>{result.kept.length}</strong> /{' '}
+            {total}
+          </Typography>
+        )}
+        {!!result.notInImport && (
+          <Typography>
+            {t('count.notInImportKept')} <strong>{result.notInImport}</strong>
+          </Typography>
+        )}
+        <Typography>
+          {t('count.dbTotal')} <strong>{result.beforeMerge}</strong> -&gt;{' '}
+          <strong>{dbTotal}</strong>
+        </Typography>
+        {!!result.replaced.length && (
+          <Typography sx={{ color: 'warning.main' }}>
+            {t('uploadCard.replacedSquads')}{' '}
+            <strong>{names(result.replaced)}</strong>
+          </Typography>
+        )}
+        {!!result.replacedNotes.length && (
+          <Typography sx={{ color: 'warning.main' }}>
+            {t('uploadCard.replacedNotes')}{' '}
+            <strong>{names(result.replacedNotes)}</strong>
+          </Typography>
         )}
       </CardContent>
     </CardThemed>

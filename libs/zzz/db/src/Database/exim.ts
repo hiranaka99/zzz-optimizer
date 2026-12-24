@@ -1,3 +1,4 @@
+import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import type {
   ICharacter,
   IDisc,
@@ -31,7 +32,18 @@ export function newImportResult(
     discs: newCounter(),
     wengines: newCounter(),
     characters: newCounter(),
+    squads: {
+      import: 0,
+      new: [],
+      unchanged: [],
+      replaced: [],
+      kept: [],
+      notInImport: 0,
+      beforeMerge: 0,
+      replacedNotes: [],
+    },
     rejectedIds: { discs: new Set(), wengines: new Set() },
+    discIds: new Map(),
     wengineIds: new Map(),
     keepNotInImport,
     ignoreDups,
@@ -50,6 +62,20 @@ export type ImportResultCounter<T> = {
   invalidReasons: RejectReason[][]
   notInImport: number
   beforeMerge: number
+}
+
+/** Agents by what happens to their squad, settings and saved results. */
+export type SquadImportResult = {
+  import: number // total # in file
+  new: CharacterKey[]
+  unchanged: CharacterKey[]
+  replaced: CharacterKey[]
+  /** The file has another squad, but the stored one stays. */
+  kept: CharacterKey[]
+  notInImport: number
+  beforeMerge: number
+  /** Agents whose note the file replaces, with or without a squad. */
+  replacedNotes: CharacterKey[]
 }
 
 /** The known rows of an upload. The others are added to `result`. */
@@ -79,11 +105,14 @@ export type ImportResult = {
   discs: ImportResultCounter<IDisc>
   wengines: ImportResultCounter<IWengine>
   characters: ImportResultCounter<ICharacter>
+  squads: SquadImportResult
   /**
    * IDs that rejected gear has in the file. Saved results in the file mean
    * that gear, never other gear with the same ID.
    */
   rejectedIds: Record<'discs' | 'wengines', Set<unknown>>
+  /** The stored ID of each disc in the file, by its ID in the file. */
+  discIds: Map<string, string>
   /** The stored ID of each W-Engine in the file, by its ID in the file. */
   wengineIds: Map<string, string>
   keepNotInImport: boolean

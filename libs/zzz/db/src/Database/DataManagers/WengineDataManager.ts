@@ -135,13 +135,18 @@ export class WengineDataManager extends EquipmentDataManager<
       else unmatched.set(key, new Set([id]))
     }
     // The smallest upgrade wins, then a free copy. A file without owners says
-    // nothing about free copies, so there an Agent's copy wins instead.
-    const isBetter = (a: ICachedWengine, b: ICachedWengine) =>
+    // nothing about free copies, so there an Agent's copy wins instead. Last,
+    // the lock decides, or identical copies would swap theirs on each upload.
+    const isBetter = (
+      a: ICachedWengine,
+      b: ICachedWengine,
+      { lock }: IWengine
+    ) =>
       (a.level - b.level ||
         a.modification - b.modification ||
         a.phase - b.phase ||
-        (Number(!a.location) - Number(!b.location)) * (hasEquipment ? 1 : -1)) >
-      0
+        (Number(!a.location) - Number(!b.location)) * (hasEquipment ? 1 : -1) ||
+        Number(a.lock === lock) - Number(b.lock === lock)) > 0
     // Better matches of the whole file go first, so that the order of the
     // file can't give a copy to the wrong W-Engine.
     const passes: ((copy: ICachedWengine, row: UploadedWengine) => boolean)[] =
@@ -161,7 +166,8 @@ export class WengineDataManager extends EquipmentDataManager<
         const match = [...duplicated, ...upgraded]
           .filter((copy) => accepts(copy, row))
           .reduce<ICachedWengine | undefined>(
-            (best, copy) => (best && !isBetter(copy, best) ? best : copy),
+            (best, copy) =>
+              best && !isBetter(copy, best, row.wengine) ? best : copy,
             undefined
           )
         if (!match) continue
