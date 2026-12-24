@@ -33,7 +33,7 @@ export type OptTargetHandle = {
 
 export function OptSelector({ ref }: { ref?: Ref<OptTargetHandle> }) {
   const { t } = useTranslation('page_optimize')
-  const { ref: currentRef, tag, calcRead } = useResolvedOptTarget()
+  const { ref: currentRef, recommended, tag, calcRead } = useResolvedOptTarget()
   const id = useId()
   const button = useRef<HTMLButtonElement>(null)
   const label = useRef<HTMLSpanElement>(null)
@@ -92,8 +92,10 @@ export function OptSelector({ ref }: { ref?: Ref<OptTargetHandle> }) {
           <Box
             sx={{
               display: 'flex',
-              gap: 0.75,
-              alignItems: 'center',
+              // Phones put the status above the name
+              flexDirection: { xs: 'column', sm: 'row' },
+              alignItems: { xs: 'flex-start', sm: 'center' },
+              columnGap: 0.75,
               minWidth: 0,
               overflow: 'hidden',
               whiteSpace: 'normal',
@@ -102,22 +104,40 @@ export function OptSelector({ ref }: { ref?: Ref<OptTargetHandle> }) {
           >
             <Box
               component="strong"
-              // Phones need the room for the name
+              // Phones leave it out for a chosen target
               sx={{
                 flexShrink: 0,
-                ...(tag && { '@media (max-width: 599.95px)': visuallyHidden }),
+                ...(tag &&
+                  !recommended && {
+                    '@media (max-width: 599.95px)': visuallyHidden,
+                  }),
               }}
             >
-              {t(tag ? 'target' : 'unavailableTarget')}
+              {t(
+                !tag
+                  ? 'unavailableTarget'
+                  : recommended
+                    ? 'recommendedTarget'
+                    : 'target'
+              )}
             </Box>
-            <Box component="span" ref={label} sx={{ display: 'contents' }}>
-              <OptTargetSelectedLabel
-                formulaRef={currentRef}
-                attribute={tag?.attribute}
-                inline
-              />
+            <Box
+              sx={{
+                display: 'flex',
+                gap: 0.75,
+                alignItems: 'center',
+                minWidth: 0,
+              }}
+            >
+              <Box component="span" ref={label} sx={{ display: 'contents' }}>
+                <OptTargetSelectedLabel
+                  formulaRef={currentRef}
+                  attribute={tag?.attribute}
+                  inline
+                />
+              </Box>
+              {tag && <OptTargetDebugHelp tag={tag} calcRead={calcRead} />}
             </Box>
-            {tag && <OptTargetDebugHelp tag={tag} calcRead={calcRead} />}
           </Box>
         ) : (
           t('selectTarget')

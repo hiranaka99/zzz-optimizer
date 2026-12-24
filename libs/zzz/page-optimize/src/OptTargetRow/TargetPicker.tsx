@@ -5,7 +5,7 @@ import {
   useCharacterContext,
   useDatabaseContext,
 } from '@genshin-optimizer/zzz/db-ui'
-import { sameFormula } from '@genshin-optimizer/zzz/formula'
+import { recommendedTarget, sameFormula } from '@genshin-optimizer/zzz/formula'
 import {
   AriaAbloomStatus,
   OrdinaryLuminizeStatus,
@@ -36,6 +36,9 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 
+/** Heads the list, above the categories of the catalog */
+const RECOMMENDED = 'recommended'
+
 export function TargetPicker({
   currentRef,
   onSelect,
@@ -61,33 +64,65 @@ export function TargetPicker({
     [catalog]
   )
   const group = groups.find((group) => group.category === category)
-  const options = useMemo(
-    () =>
-      (group ? [group] : groups).flatMap(({ category, rows }) =>
+  const options = useMemo(() => {
+    const recommended = recommendedTarget(key)
+    function toOption(
+      row: (typeof catalog.rows)[number],
+      dim: string | undefined,
+      category: string,
+      reason?: string
+    ) {
+      const ref = refFromJoinedRow(row, dim)
+      const read = ref && row.reads.get(ref.dim)
+      if (!read) return []
+      const value = valueString(
+        equippedValue(read) ?? 0,
+        getUnitStr(read.tag.q ?? '')
+      )
+      return [
+        {
+          ref,
+          category,
+          label: labelFor(ref, read.tag.attribute),
+          // Most values are DMG, so name the others
+          value:
+            ref.dim === 'dazeBuildup' || ref.dim === 'anomBuildup'
+              ? `${value} ${t(`metric.${ref.dim}`)}`
+              : value,
+          reason,
+        },
+      ]
+    }
+    const pinned =
+      !group &&
+      catalog.rows.find(({ entry }) => sameFormula(entry, recommended))
+    return [
+      // Also stays in its own category
+      ...(pinned
+        ? toOption(
+            pinned,
+            recommended.dim,
+            RECOMMENDED,
+            t(`recommendedReason.${key}`)
+          )
+        : []),
+      ...(group ? [group] : groups).flatMap(({ category, rows }) =>
         rows.flatMap((row) => {
-          // Lead with a metric this hit has. Some moves only deal Daze.
+          // Keep the metric of the current or recommended target. Otherwise
+          // lead with a metric this hit has. Some moves only deal Daze.
+          const known = [currentRef, recommended].find(
+            (ref) => sameFormula(row.entry, ref) && row.reads.has(ref!.dim)
+          )
           const live = [...row.reads].find(([, read]) => equippedValue(read))
-          const ref = refFromJoinedRow(row, live?.[0])
-          const read = ref && row.reads.get(ref.dim)
-          if (!read) return []
-          return [
-            {
-              ref,
-              category,
-              label: labelFor(ref, read.tag.attribute),
-              value: valueString(
-                equippedValue(read) ?? 0,
-                getUnitStr(read.tag.q ?? '')
-              ),
-            },
-          ]
+          return toOption(row, known?.dim ?? live?.[0], category)
         })
       ),
-    [group, groups, labelFor, equippedValue]
-  )
+    ]
+  }, [catalog, key, group, groups, currentRef, labelFor, equippedValue, t])
 
   const categoryLabel = useCallback(
     (category: string) => {
+      if (category === RECOMMENDED) return t('recommendedTarget')
       if (category === 'stats') return t('targetStats')
       if (category === 'other') return t('targetOther')
       if (isSkillKey(category)) return t(`sheet:skills.${category}`)
@@ -127,12 +162,21 @@ export function TargetPicker({
   const matches = useMemo(() => {
     if (!search || !labels) return options
     const terms = search.split(/\s+/)
-    return options.filter((_, i) =>
-      terms.every((term) => labels[i].includes(term))
+    return options.filter(
+      ({ category }, i) =>
+        // Its own category already has a match
+        category !== RECOMMENDED &&
+        terms.every((term) => labels[i].includes(term))
     )
   }, [labels, options, search])
   const selected = useMemo(
-    () => matches.findIndex(({ ref }) => sameFormula(currentRef, ref)),
+    () =>
+      matches.findIndex(
+        ({ ref, category }) =>
+          sameFormula(currentRef, ref) &&
+          // Enter must not replace a chosen metric with the recommended one
+          (category !== RECOMMENDED || currentRef?.dim === ref.dim)
+      ),
     [currentRef, matches]
   )
   const active =
@@ -279,6 +323,7 @@ export function TargetPicker({
           overflowY: 'auto',
           '& [role="option"]': {
             display: 'flex',
+            flexWrap: 'wrap',
             alignItems: 'center',
             gap: 1,
             minHeight: 44,
@@ -298,9 +343,14 @@ export function TargetPicker({
               display: 'flex',
               alignItems: 'center',
               gap: 1,
-              flexGrow: 1,
+              flex: '1 1 0',
               minWidth: 0,
               typography: 'body2',
+            },
+            '& > [id$="-reason"]': {
+              flexBasis: '100%',
+              typography: 'body2',
+              color: 'text.secondary',
             },
             '& > [id$="-value"]': {
               flexShrink: 0,
@@ -367,7 +417,12 @@ const TargetOption = memo(function TargetOption({
   choose,
 }: {
   id: string
-  option: { ref: FormulaRef; label: React.ReactNode; value: string }
+  option: {
+    ref: FormulaRef
+    label: React.ReactNode
+    value: string
+    reason?: string
+  }
   selected: boolean
   active: boolean
   choose: (ref: FormulaRef) => void
@@ -380,13 +435,14 @@ const TargetOption = memo(function TargetOption({
       tabIndex={-1}
       aria-selected={selected}
       aria-labelledby={`${id}-label`}
-      aria-describedby={`${id}-value`}
+      aria-describedby={`${id}-value${option.reason ? ` ${id}-reason` : ''}`}
       data-active={active || undefined}
       onMouseDown={(event) => event.preventDefault()}
       onClick={() => choose(option.ref)}
     >
       <div id={`${id}-label`}>{option.label}</div>
       <div id={`${id}-value`}>{option.value}</div>
+      {option.reason && <div id={`${id}-reason`}>{option.reason}</div>}
     </div>
   )
 })

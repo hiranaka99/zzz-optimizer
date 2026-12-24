@@ -11,6 +11,7 @@ import {
 import {
   lookupFormulaRef,
   moveCombinedAbloomTarget,
+  recommendedTarget,
   sameFormula,
 } from '@genshin-optimizer/zzz/formula'
 import {
@@ -26,21 +27,27 @@ import { useZzzCalcContext } from './useZzzCalcContext'
 
 const frameTarget = (team: Team) => getTeamFrame0(team).ref
 
-/** Keep the saved identity, but only offer a search tag for a live dimension. */
+/**
+ * Keep the saved identity, but only offer a search tag for a live dimension.
+ * Without a saved target, use the Agent's recommended one. It isn't saved, so
+ * the team follows later corrections until the player chooses a target.
+ */
 function useFrameTarget(team: Team) {
   const { database } = useDatabaseContext()
   const key = getMainCharacterKey(team)
   const calc = useZzzCalcContext()
   const saved = useStableTeamSlice(team, frameTarget)
   const members = useStableTeamSlice(team, teamCharacterKeys)
-  const raw = useMemo(
+  const chosen = useMemo(
     () => (calc ? moveCombinedAbloomTarget(saved, calc, members) : saved),
     [saved, calc, members]
   )
   // Decide once, so that later settings don't move the target again.
   useLayoutEffect(() => {
-    if (raw !== saved) database.teams.setFrame0(key, { ref: raw })
-  }, [raw, saved, database, key])
+    if (chosen !== saved) database.teams.setFrame0(key, { ref: chosen })
+  }, [chosen, saved, database, key])
+  const recommended = !chosen
+  const raw = useMemo(() => chosen ?? recommendedTarget(key), [chosen, key])
   const { rows, statRows } = useCharCatalogRows(key, calc)
   return useMemo(() => {
     const looked = lookupFormulaRef(raw)
@@ -50,13 +57,15 @@ function useFrameTarget(team: Team) {
     return {
       statRows,
       ref: looked?.ref,
+      /** The player hasn't chosen a target, so this is the recommended one */
+      recommended,
       tag: live?.tag,
       entry: looked?.entry,
       calcRead: live?.read,
       dims: row ? [...row.reads.keys()] : [],
       reads: row?.reads,
     }
-  }, [raw, rows, statRows])
+  }, [raw, recommended, rows, statRows])
 }
 
 export const ResolvedOptTargetContext = createContext<ReturnType<

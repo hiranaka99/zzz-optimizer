@@ -1,6 +1,9 @@
 import { SandboxStorage } from '@genshin-optimizer/common/database'
 import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import {
+  allCharacterKeys,
+  type CharacterKey,
+} from '@genshin-optimizer/zzz/consts'
 import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import {
   CharacterContext,
@@ -8,6 +11,7 @@ import {
   useCharacterContext,
   useTeam,
 } from '@genshin-optimizer/zzz/db-ui'
+import { recommendedTarget } from '@genshin-optimizer/zzz/formula'
 import {
   CharCalcProvider,
   ResolvedOptTargetProvider,
@@ -16,7 +20,7 @@ import {
 import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { Suspense } from 'react'
 import { beforeAll, expect, it } from 'vitest'
 import burnice from '../../../dm-localization/assets/locales/en/char_Burnice_gen.json'
@@ -33,6 +37,7 @@ import labels from '../../../localization/assets/locales/en/char_Sunna.json'
 import vivianLabels from '../../../localization/assets/locales/en/char_Vivian.json'
 import optimize from '../../../localization/assets/locales/en/page_optimize.json'
 import sheet from '../../../localization/assets/locales/en/sheet.json'
+import { DimensionSelector } from './DimensionSelector'
 import { OptSelector } from './OptSelector'
 
 beforeAll(() => {
@@ -67,6 +72,7 @@ function Team() {
     >
       <ResolvedOptTargetProvider team={team}>
         <OptSelector />
+        <DimensionSelector />
         <Score />
       </ResolvedOptTargetProvider>
     </CharCalcProvider>
@@ -99,12 +105,126 @@ async function openPicker() {
   fireEvent.click(
     await screen.findByRole(
       'button',
-      { name: /Select an optimization target/ },
+      { name: /^Recommended/ },
       { timeout: 10000 }
     )
   )
   return screen.findByRole('combobox', { expanded: true }, { timeout: 10000 })
 }
+
+/** Every target in the list, without the choices of the category menu */
+const targets = () =>
+  within(screen.getByRole('listbox')).queryAllByRole('option')
+
+/** The options in their own categories, without the recommended one on top */
+function listed() {
+  const pinned = within(screen.getByRole('group', { name: 'Recommended' }))
+  return targets().filter((option) => option !== pinned.getByRole('option'))
+}
+
+it('uses the recommended target without saving it until the player picks one', async () => {
+  const key = 'Evelyn'
+  const storage = new SandboxStorage()
+  const database = new ZzzDatabase(1, storage)
+  database.chars.getOrCreate(key)
+  database.teams.getOrCreate(key)
+  const ref = () => database.teams.get(key)?.frames[0].ref
+
+  const view = open(database, key)
+  await openPicker()
+  expect(Number(screen.getByRole('status').textContent)).toBeGreaterThan(0)
+  expect(ref()).toBeUndefined()
+
+  const pinned = within(
+    screen.getByRole('group', { name: 'Recommended' })
+  ).getByRole('option')
+  expect(pinned.getAttribute('aria-selected')).toBe('true')
+  expect(pinned.textContent).toContain(optimize.recommendedReason.Evelyn)
+  expect(targets()[0]).toBe(pinned)
+  const label = pinned.firstElementChild!.textContent
+  expect(
+    listed().filter((option) => option.firstElementChild?.textContent === label)
+  ).toHaveLength(1)
+
+  // Picking the recommended target counts as choosing it
+  fireEvent.click(pinned)
+  expect(ref()).toEqual(recommendedTarget(key))
+  expect(screen.getByRole('button', { name: /^Target / })).toBeTruthy()
+  view.unmount()
+
+  open(new ZzzDatabase(1, storage), key)
+  expect(screen.getByRole('button', { name: /^Target / })).toBeTruthy()
+}, 20000)
+
+it('saves the target when the player changes the metric of the recommended one', async () => {
+  const key = 'Anby'
+  const database = new ZzzDatabase(1, new SandboxStorage())
+  database.chars.getOrCreate(key)
+  database.teams.getOrCreate(key)
+
+  open(database, key)
+  await screen.findByRole('button', { name: /^Recommended/ })
+  fireEvent.click(screen.getByRole('button', { name: 'DMG' }))
+  expect(database.teams.get(key)?.frames[0].ref).toEqual({
+    ...recommendedTarget(key),
+    dim: 'standardDmg',
+  })
+  expect(screen.getByRole('button', { name: /^Target / })).toBeTruthy()
+}, 20000)
+
+it('has a reason for every Agent’s recommended target', () => {
+  expect(Object.keys(optimize.recommendedReason).sort()).toEqual(
+    [...allCharacterKeys].sort()
+  )
+})
+
+it('saves the recommended metric from search too, and keeps a chosen one', async () => {
+  const key = 'Anby'
+  const database = new ZzzDatabase(1, new SandboxStorage())
+  database.chars.getOrCreate(key)
+  database.teams.getOrCreate(key)
+  const ref = () => database.teams.get(key)?.frames[0].ref
+  const { name } = recommendedTarget(key)
+
+  open(database, key)
+  const search = await openPicker()
+  fireEvent.change(search, { target: { value: 'ex special' } })
+  expect(targets()[0].textContent).toMatch(/Daze$/)
+  fireEvent.keyDown(search, { key: 'Enter' })
+  expect(ref()).toEqual(recommendedTarget(key))
+
+  // Reopening and pressing Enter changes nothing
+  const chosen = { sheet: key, name, dim: 'standardDmg' } as const
+  act(() => database.teams.setFrame0(key, { ref: chosen }))
+  fireEvent.click(screen.getByRole('button', { name: /^Target / }))
+  const [pinned] = targets()
+  expect(pinned.textContent).toContain(optimize.recommendedReason.Anby)
+  expect(pinned.getAttribute('aria-selected')).toBe('false')
+  fireEvent.keyDown(screen.getByRole('combobox', { expanded: true }), {
+    key: 'Enter',
+  })
+  expect(ref()).toEqual(chosen)
+}, 20000)
+
+it('pins the recommended target only while every category is listed', async () => {
+  const key = 'Evelyn'
+  const database = new ZzzDatabase(1, new SandboxStorage())
+  database.chars.getOrCreate(key)
+  database.teams.getOrCreate(key)
+
+  open(database, key)
+  const search = await openPicker()
+  const pinned = () => screen.queryByRole('group', { name: 'Recommended' })
+  fireEvent.change(search, { target: { value: 'recommended' } })
+  expect(targets()).toEqual([])
+  fireEvent.change(search, { target: { value: '' } })
+  expect(pinned()).toBeTruthy()
+  fireEvent.change(screen.getByLabelText('Target category'), {
+    target: { value: 'chain' },
+  })
+  expect(targets().length).toBeGreaterThan(0)
+  expect(pinned()).toBeNull()
+}, 20000)
 
 // Lv1, Core 0, no gear. stats/Data/Characters/{Billy,Piper,Sunna}.json:5–8,
 // formula/src/util.ts:93 and HakushinData c89ce79 character/1491.json:1569,1679,1703.
@@ -292,8 +412,7 @@ it.each([
 
     const view = open(database, key)
     await openPicker()
-    const options = screen
-      .getAllByRole('option')
+    const options = listed()
       .map((option) => option.firstElementChild?.textContent ?? '')
       .filter((name) => name.includes('Abloom'))
     expect(options).toEqual(labels)

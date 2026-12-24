@@ -126,9 +126,7 @@ it('opens the target picker from the keyboard and returns to the saved target on
 it('searches by ability and saves the exact hit chosen with the arrow keys', async () => {
   const { database } = setupAnby({})
   await renderOptimize(database)
-  const trigger = screen.getByRole('button', {
-    name: 'Select an optimization target',
-  })
+  const trigger = screen.getByRole('button', { name: /^Recommended / })
   fireEvent.keyDown(trigger, { key: 'Enter' })
   const search = await screen.findByRole('combobox', {
     name: 'Search targets',
@@ -265,9 +263,7 @@ it('ranks both sheet scores for Jane selected in Optimize and hides them when sh
   vi.stubGlobal('Worker', SolverWorker)
   const { database, storage, atkDisc } = setupRemielle()
   const view = await renderOptimize(database, false)
-  fireEvent.click(
-    screen.getByRole('button', { name: 'Select an optimization target' })
-  )
+  fireEvent.click(screen.getByRole('button', { name: /^Recommended / }))
   const menu = within(await screen.findByRole('dialog'))
   const label = 'Luminize (Assist: Flower & Feather Dance)'
   const estimate = /Ordinary Luminize is an estimate/
@@ -354,9 +350,7 @@ it('keeps mixed ordinary hits in Optimize across reload and blocks the cast when
   vi.stubGlobal('Worker', SolverWorker)
   const { database, storage } = setupRemielle()
   const view = await renderOptimize(database, false)
-  fireEvent.click(
-    screen.getByRole('button', { name: 'Select an optimization target' })
-  )
+  fireEvent.click(screen.getByRole('button', { name: /^Recommended / }))
   const menu = within(await screen.findByRole('dialog'))
   function choose(parent: HTMLElement, name: string, agent: string) {
     const select = within(parent).getByRole('combobox', { name })
@@ -424,7 +418,7 @@ it('hides saved scores while a Luminize target is unavailable and restores the p
     builds: [{ value: 12345, discIds: character.equippedDiscs }],
   })
   await renderOptimize(database)
-  expect(await screen.findByText(/saved target is unavailable/i)).toBeTruthy()
+  expect(await screen.findByText(/target is unavailable/i)).toBeTruthy()
   expect(screen.queryByText(/Build 1:/)).toBeNull()
   act(() => {
     database.chars.set(key, { mindscape: 1 })
@@ -1324,9 +1318,13 @@ it('allows alternative disc sets and clears choices independently', async () => 
 
 it('lists every missing input for an empty inventory and opens the target picker', async () => {
   const { database } = setupAnby({})
+  // Phoenix isn't in the squad
+  database.teams.setFrame0('Anby', {
+    ref: { sheet: 'Phoenix', name: 'basicAbloomDmg', dim: 'anomalyDmg' },
+  })
   await renderOptimize(database)
   const requirements = within(currentStatus())
-  expect(requirements.getByText(/select an optimization target/i)).toBeTruthy()
+  expect(requirements.getByText(/this target is unavailable/i)).toBeTruthy()
   expect(requirements.getByText(/no W-Engines in your inventory/i)).toBeTruthy()
   expect(
     requirements.getByText(
@@ -1349,7 +1347,7 @@ it('lists every missing input for an empty inventory and opens the target picker
   fireEvent.click(requirements.getByRole('button', { name: 'Choose target' }))
   expect(
     await screen.findByRole('button', {
-      name: 'Select an optimization target',
+      name: /^Unavailable /,
       expanded: true,
     })
   ).toBeTruthy()
@@ -1468,8 +1466,8 @@ it('explains each missing input and enables Optimize when the last slot is fille
   expect(screen.getByRole('button', { name: 'Edit equipment' })).toBeTruthy()
   expect(screen.getByText(/complete the requirements above/i)).toBeTruthy()
   expect(screen.queryByText(/ready to search/i)).toBeNull()
-  expect(currentStatus().textContent).toMatch(/select an optimization target/i)
-  act(() => targetTurboVolt(database))
+  // The recommended target is enough to search with
+  expect(currentStatus().textContent).not.toMatch(/target/i)
   expect(screen.getByText(/equip a W-Engine/i)).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Optimize W-Engine' }))
   expect(screen.getByText(/no eligible Drive Disc in slot 6/i)).toBeTruthy()
