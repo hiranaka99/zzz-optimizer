@@ -1,0 +1,51 @@
+import { expect, pageNames, test } from './site.mjs'
+
+for (const name of pageNames)
+  test(`${name} opens by its address`, async ({ site }) => {
+    await site.open(name)
+  })
+
+test('Every page opens from the header', async ({ site }) => {
+  await site.open('Settings')
+  for (const name of pageNames) await site.openFromHeader(name)
+})
+
+test('A search finds a build', async ({ site }) => {
+  await site.open('Optimize')
+  await site.search()
+})
+
+test('The icons load and the addresses name this site', async ({ site }) => {
+  const { page } = site
+  await site.open('Home')
+
+  // A browser doesn't load any of these on a normal visit.
+  const icons = await page
+    .locator('link[rel~="icon"], link[rel="apple-touch-icon"]')
+    .evaluateAll((links) => links.map((link) => (link as HTMLLinkElement).href))
+  expect(icons).not.toEqual([])
+
+  const manifestUrl = await page
+    .locator('link[rel="manifest"]')
+    .evaluate((link) => (link as HTMLLinkElement).href)
+  const manifest = await (await page.request.get(manifestUrl)).json()
+  expect(manifest.icons).not.toEqual([])
+  for (const { src } of manifest.icons)
+    icons.push(new URL(src, manifestUrl).href)
+
+  for (const icon of icons) {
+    const { pathname } = new URL(icon)
+    const status = (await page.request.get(icon)).status()
+    expect.soft(status, `The icon ${pathname} should load`).toBe(200)
+  }
+
+  expect(manifest.start_url, 'The manifest needs a start_url').toBeDefined()
+  // Resolves against the address of the manifest, like in the browser.
+  const start = new URL(manifest.start_url, manifestUrl).href
+  expect(start, 'The app should start at its own address').toBe(site.url)
+
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
+    'content',
+    'https://hiranaka99.github.io/zzz-optimizer/'
+  )
+})

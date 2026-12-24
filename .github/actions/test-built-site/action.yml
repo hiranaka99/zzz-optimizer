@@ -1,0 +1,39 @@
+name: Test the built site
+description: Opens the site in dist/apps/zzz-frontend in a browser. Needs a checkout with dependencies and the production build.
+
+runs:
+  using: composite
+  steps:
+    - name: Get Playwright version
+      id: playwright
+      shell: bash
+      run: |
+        echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@v5
+      with:
+        path: ~/.cache/ms-playwright
+        # Each version of Playwright needs its own build of the browser.
+        key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+    - name: Install browser
+      shell: bash
+      # The runner already has the system libraries. Only fetch them if one is
+      # missing, so a problem with the package servers can't fail the test.
+      run: |
+        yarn playwright install --only-shell chromium
+        if ldd ~/.cache/ms-playwright/chromium_headless_shell-*/*/chrome-headless-shell | grep 'not found'; then
+          yarn playwright install-deps chromium-headless-shell
+        fi
+    - name: Open the built site
+      shell: bash
+      # Use the build that is already there.
+      run: |
+        yarn run nx run zzz-frontend:e2e --excludeTaskDependencies
+      env:
+        NX_DAEMON: false
+    - name: Keep screenshots
+      if: failure()
+      uses: actions/upload-artifact@v7
+      with:
+        name: built-site-screenshots
+        path: dist/e2e
+        if-no-files-found: ignore
