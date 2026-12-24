@@ -1,3 +1,4 @@
+import { useEnemies } from '@genshin-optimizer/zzz/db-ui'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -6,7 +7,6 @@ import {
   enemyOptionKey,
 } from './EnemyOption'
 import { readRecentEnemies } from './recentEnemies'
-import { useEnemies } from './useEnemies'
 
 const shownLimit = 5
 

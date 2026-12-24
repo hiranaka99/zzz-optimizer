@@ -21,6 +21,7 @@ export const InventoryStyles = styled(LocationOptionsProvider)(({ theme }) => ({
     '&.rankS': { '--rank-color': theme.palette.rankS.main },
     '&.rankA': { '--rank-color': theme.palette.rankA.main },
     '&.rankB': { '--rank-color': theme.palette.rankB.main },
+    '&.selected': { borderColor: theme.palette.success.main },
     '& .art': {
       position: 'relative',
       borderRadius: '50%',
@@ -186,8 +187,28 @@ export const InventoryStyles = styled(LocationOptionsProvider)(({ theme }) => ({
     '& > div': { flexGrow: 1, minWidth: 0 },
     '@media (any-pointer: coarse)': {
       gap: 8,
-      '& > button': { width: 44, height: 44 },
+      '& > button, & > .select': { width: 44, height: 44 },
       '& .idle-location, & .MuiInputBase-root': { minHeight: 44 },
+    },
+    '& > .select': {
+      width: 32,
+      height: 32,
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      flexShrink: 0,
+      cursor: 'pointer',
+    },
+    '& > .select input': {
+      width: 20,
+      height: 20,
+      margin: 0,
+      cursor: 'inherit',
+      accentColor: theme.palette.success.main,
+      '&:focus-visible': {
+        outline: '2px solid currentColor',
+        outlineOffset: 2,
+      },
     },
     '& > button': {
       background: 'none',

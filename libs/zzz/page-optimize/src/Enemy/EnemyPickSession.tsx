@@ -4,7 +4,11 @@ import {
   type TeamEnemy,
   type ZzzDatabase,
 } from '@genshin-optimizer/zzz/db'
-import { useDatabaseContext, useTeamSlice } from '@genshin-optimizer/zzz/db-ui'
+import {
+  pickEnemy,
+  useDatabaseContext,
+  useTeamSlice,
+} from '@genshin-optimizer/zzz/db-ui'
 import { Alert, Button, Snackbar } from '@mui/material'
 import {
   createContext,
@@ -16,7 +20,6 @@ import {
 import { useTranslation } from 'react-i18next'
 import { enemyPickerId } from '../optimizeSections'
 import type { EnemyOption } from './EnemyOption'
-import { pickEnemy } from './enemyPreset'
 import { addRecentEnemy } from './recentEnemies'
 
 type LastPick = {

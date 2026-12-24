@@ -2,6 +2,7 @@ import {
   type AttributeKey,
   allAttributeKeys,
 } from '@genshin-optimizer/zzz/consts'
+import { presetRes, resKeys } from '@genshin-optimizer/zzz/db-ui'
 import type {
   EnemyChoice,
   EnemyResKey,
@@ -11,7 +12,6 @@ import { AttributeName } from '@genshin-optimizer/zzz/ui/character'
 import type { Theme } from '@mui/material'
 import { Fragment, memo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { presetRes, resKeys } from './enemyPreset'
 
 /** Where an enemy appears, to tell the choices of a section apart. */
 type FightLabel = { level: number; names: string[] }
