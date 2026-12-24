@@ -5,6 +5,7 @@ import {
   countedHits,
   getTeamTarget,
   maxTargetHits,
+  maxTargetNameLength,
   missingTargetHits,
   type TargetHit,
 } from './TeamDataManager'
@@ -269,6 +270,76 @@ describe('a target of several hits', () => {
     expect(missingTargetHits(teams.get('Anby')!)).toBe(0)
     expect(target()).toEqual({
       hits: [{ ref: chain, count: 2 }],
+      settings: shared,
+    })
+  })
+})
+
+describe('the name of a target', () => {
+  const basic = { ref: turboVolt, count: 12 }
+  const chains = { ref: chain, count: 1.5 }
+  const anomalies = { ref: anomaly, count: 3 }
+  function named(...hits: TargetHit[]) {
+    const test = squad(shared)
+    test.teams.setTargetHits('Anby', hits)
+    expect(test.teams.setTargetName('Anby', '  Stun window ')).toBe(true)
+    return { ...test, name: () => test.target().name }
+  }
+
+  it('is trimmed, can be removed, and has a limited length', () => {
+    const { teams, target, name } = named(basic, chains)
+    expect(target()).toEqual({
+      name: 'Stun window',
+      hits: [basic, chains],
+      settings: shared,
+    })
+    teams.setTargetName('Anby', '   ')
+    expect(target()).not.toHaveProperty('name')
+    teams.setTargetName('Anby', 'x'.repeat(500))
+    expect(name()).toHaveLength(maxTargetNameLength)
+  })
+
+  it('belongs to the target, so it stays when hits are moved, removed or added', () => {
+    const { teams, name } = named(basic, chains)
+    const edits: ((hits: readonly TargetHit[]) => TargetHit[])[] = [
+      ([first, second]) => [second, first],
+      (hits) => [...hits, anomalies],
+      ([, ...others]) => others,
+      ([first]) => [{ ...first, count: 5 }],
+      ([first]) => [first, chains],
+    ]
+    for (const edit of edits) {
+      teams.setTargetHits('Anby', edit)
+      expect(name()).toBe('Stun window')
+    }
+    teams.setTargetSettings('Anby', { critMode: 'avg' })
+    teams.setTargetHit('Anby', chain)
+    expect(name()).toBe('Stun window')
+  })
+
+  it('goes once another hit is the whole target, which shows no name', () => {
+    const { teams, name } = named(basic, chains)
+    teams.setTargetHits('Anby', [basic])
+    // Another way to deal the same hit
+    teams.setTargetHit('Anby', { ...turboVolt, dim: 'dazeBuildup' })
+    expect(name()).toBe('Stun window')
+    teams.setTargetHit('Anby', chain)
+    expect(name()).toBeUndefined()
+  })
+
+  it.each([
+    ['  Mine ', 'Mine'],
+    ['', undefined],
+    [5, undefined],
+    ['y'.repeat(500), 'y'.repeat(maxTargetNameLength)],
+  ])('loads %j as %j, and keeps the hits', (description, name) => {
+    const { target } = squad(
+      { ref: turboVolt, multiplier: 12, description, ...shared },
+      { ref: chain, multiplier: 1.5, description: 'Not of the target' }
+    )
+    expect(target()).toEqual({
+      ...(name && { name }),
+      hits: [basic, chains],
       settings: shared,
     })
   })

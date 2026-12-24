@@ -69,6 +69,7 @@ describe('saved builds', () => {
     const search = {
       target: hit('BasicAttackTurboVolt_0'),
       targetLabel: 'Two hits',
+      targetName: 'Stun window',
       buildDate: 5,
       hits: [
         { ref: hit('BasicAttackTurboVolt_0'), count: 12 },

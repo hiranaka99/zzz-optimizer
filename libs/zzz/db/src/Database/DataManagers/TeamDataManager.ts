@@ -195,7 +195,8 @@ const optFrameSchema = z.object({
   bonusStats: z.array(bonusStatSchema).catch([]),
   conditionals: z.array(conditionalSchema).catch([]),
   enemyStats: z.array(enemyStatSchema).catch([]),
-  description: z.string().optional(),
+  /** The name of the target, if this is its first entry. */
+  description: z.string().optional().catch(undefined),
 })
 
 /** Zod persist shape. `ref` is untrusted until `validateFormulaRef`. */
@@ -214,6 +215,12 @@ export type TargetHit = {
 
 /** How many hits a target can have. */
 export const maxTargetHits = 10
+
+export const maxTargetNameLength = 60
+
+/** The name as it is saved. Without any text, there is none. */
+export const correctTargetName = (name: string | undefined) =>
+  name?.trim().slice(0, maxTargetNameLength).trim() || undefined
 
 /** What every hit of a target is calculated with. The first entry holds it. */
 export type TargetSettings = Pick<
@@ -372,7 +379,7 @@ export class TeamDataManager extends DataManager<
       bonusStats,
       conditionals,
       enemyStats,
-      description,
+      description: correctTargetName(description),
     }
   }
 
@@ -648,6 +655,10 @@ export class TeamDataManager extends DataManager<
    * Replaces the hits of the target. The shared settings stay as they are,
    * whichever hit comes first. Nothing changes if a new hit or count is
    * invalid, or if the hits can't be added up.
+   *
+   * The name also belongs to the target, not to a hit. A target with one hit
+   * keeps it without showing it, for when the player adds another hit. It only
+   * goes once that hit isn't one of the old target, as the name isn't for it.
    */
   setTargetHits(
     teamKey: CharacterKey,
@@ -656,21 +667,35 @@ export class TeamDataManager extends DataManager<
       | ((hits: readonly TargetHit[]) => readonly TargetHit[] | false)
   ) {
     return this.set(teamKey, (team) => {
-      const hits =
-        typeof update === 'function' ? update(getTeamTarget(team).hits) : update
+      const old = getTeamTarget(team).hits
+      const hits = typeof update === 'function' ? update(old) : update
       if (hits === false || !canCombine(hits)) return false
       const frames: OptFrame[] = []
       for (const { ref: raw, count } of hits) {
         const ref = this.validTargetRef(raw)
         if (!ref || !(count > 0) || !Number.isFinite(count)) return false
-        // The first place in the list holds the settings, whatever its hit is.
+        // The first place in the list holds the settings and the name, whatever
+        // its hit is.
         const frame = team.frames[frames.length] ?? emptyFrame()
         frames.push({ ...frame, ref, multiplier: count })
       }
       if (!frames.length)
         return { frames: [{ ...getTeamFrame0(team), ref: undefined }] }
+      const [{ ref: only }] = hits
+      if (
+        hits.length === 1 &&
+        !old.some(
+          ({ ref }) => ref.sheet === only.sheet && ref.name === only.name
+        )
+      )
+        frames[0].description = undefined
       return { frames }
     })
+  }
+
+  /** Names the target. An empty name removes it. */
+  setTargetName(teamKey: CharacterKey, name: string) {
+    return this.setFrame0(teamKey, { description: correctTargetName(name) })
   }
 
   /**
@@ -800,6 +825,8 @@ function patchFrame0(team: Team, patch: Partial<OptFrame>): OptFrame[] {
 
 /** The target of a squad, as it is saved. Everything reads it from here. */
 export type TeamTarget = {
+  /** What the player calls it. Only shown for several hits. */
+  name?: string
   /** Empty while the player hasn't chosen a target. */
   hits: TargetHit[]
   settings: TargetSettings
@@ -811,7 +838,13 @@ const canCombine = (hits: readonly TargetHit[]) =>
   (hits.length <= maxTargetHits && hits.every(({ ref }) => isDamageRef(ref)))
 
 export function getTeamTarget(team: Team): TeamTarget {
-  const { critMode, conditionals, bonusStats, enemyStats } = getTeamFrame0(team)
+  const {
+    critMode,
+    conditionals,
+    bonusStats,
+    enemyStats,
+    description: name,
+  } = getTeamFrame0(team)
   let hits = team.frames.flatMap(({ ref, multiplier }) =>
     ref ? [{ ref, count: multiplier }] : []
   )
@@ -821,6 +854,7 @@ export function getTeamTarget(team: Team): TeamTarget {
     hits = damage.length ? damage.slice(0, maxTargetHits) : [hits[0]]
   }
   return {
+    ...(name && { name }),
     hits,
     settings: { critMode, conditionals, bonusStats, enemyStats },
   }
