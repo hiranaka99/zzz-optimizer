@@ -7,6 +7,7 @@ import { isGenericDmgInstName, toTag } from '@genshin-optimizer/zzz/formula'
 import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import { allStats } from '@genshin-optimizer/zzz/stats'
 import { ZzzDatabase } from '../Database'
+import { getTeamEnemy, type TeamEnemy } from './TeamDataManager'
 
 describe('TeamDataManager', () => {
   let database: ZzzDatabase
@@ -812,6 +813,95 @@ describe('TeamDataManager', () => {
       sheet: 'stat',
       name: 'atk',
       dim: 'final',
+    })
+  })
+})
+
+describe('Enemy of a squad', () => {
+  const key = 'Anby'
+  const preset = { monsterId: 30042, variantId: 31353 }
+  const enemy = {
+    enemyPreset: { ...preset, level: 50 },
+    enemyDef: 710,
+    enemyStunMultiplier: 200,
+    enemyStats: [
+      { tag: { q: 'res_', attribute: 'electric' }, value: 40 },
+      { tag: { q: 'resRed_' }, value: 15 },
+    ],
+  } satisfies TeamEnemy
+  function setup() {
+    const storage = createTestSandboxStorage()
+    const database = new ZzzDatabase(1, storage, validation)
+    database.teams.getOrCreate(key)
+    return { storage, database, teams: database.teams }
+  }
+
+  it('is saved in one write, and survives a reload and an upload', () => {
+    const { database, storage, teams } = setup()
+    const changes = vi.fn()
+    teams.follow(key, changes)
+    expect(teams.setEnemy(key, enemy)).toBe(true)
+    expect(changes).toHaveBeenCalledTimes(1)
+    expect(getTeamEnemy(teams.get(key)!)).toEqual(enemy)
+
+    const reopened = new ZzzDatabase(1, storage, validation)
+    expect(getTeamEnemy(reopened.teams.get(key)!)).toEqual(enemy)
+    const uploaded = new ZzzDatabase(1, createTestSandboxStorage(), validation)
+    uploaded.importZOOD(
+      JSON.parse(JSON.stringify(database.exportZOOD())),
+      true,
+      true
+    )
+    expect(getTeamEnemy(uploaded.teams.get(key)!)).toEqual(enemy)
+  })
+
+  it('goes back to exactly what it was, even after edits of single rows', () => {
+    const { teams } = setup()
+    teams.setFrame0(key, { critMode: 'crit' })
+    teams.setEnemy(key, enemy)
+    const before = getTeamEnemy(teams.get(key)!)
+    teams.setFrameEnemyStat(key, 0, { q: 'dazeRes_' }, 5, 0)
+    teams.setFrameEnemyStat(key, 0, { q: 'dazeRes_' }, null, 1)
+    expect(before).toEqual(enemy)
+
+    const { enemyPreset, ...unnamed } = before
+    teams.setEnemy(key, unnamed)
+    expect(teams.get(key)).not.toHaveProperty('enemyPreset')
+    teams.setEnemy(key, before)
+    expect(getTeamEnemy(teams.get(key)!)).toEqual(enemy)
+    expect(teams.get(key)!.frames[0].critMode).toBe('crit')
+  })
+
+  it('keeps a preset that no table has', () => {
+    const { teams } = setup()
+    const enemyPreset = { monsterId: 1, variantId: 2 }
+    teams.set(key, { enemyPreset })
+    expect(teams.get(key)!.enemyPreset).toEqual(enemyPreset)
+  })
+
+  it.each([
+    null,
+    31353,
+    {},
+    { monsterId: 30042 },
+    { monsterId: '30042', variantId: '31353' },
+    { monsterId: 30042.5, variantId: 31353 },
+    { ...preset, level: 0 },
+    { ...preset, level: '50' },
+  ])('ignores the malformed preset %j and keeps the values', (enemyPreset) => {
+    const { storage } = setup()
+    storage.set(`zzz_team_${key}`, {
+      teammates: [{ characterKey: key }],
+      frames: [{ enemyStats: enemy.enemyStats }],
+      enemyDef: 710,
+      enemyStunMultiplier: 200,
+      enemyPreset,
+    })
+    const { teams } = new ZzzDatabase(1, storage, validation)
+    expect(teams.get(key)).not.toHaveProperty('enemyPreset')
+    expect(getTeamEnemy(teams.get(key)!)).toEqual({
+      ...enemy,
+      enemyPreset: undefined,
     })
   })
 })

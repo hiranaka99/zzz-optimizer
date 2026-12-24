@@ -138,6 +138,13 @@ export async function renderOptimize(
         disconnect() {}
       }
     )
+  // The enemy picker asks a host for the current enemies. Without a stub of its
+  // own, a spec can't reach it.
+  if (!vi.isMockFunction(globalThis.fetch))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new TypeError('Failed to fetch')))
+    )
   const i18n = createInstance()
   // Ability hit parameters are looked up outside React by the formula labels.
   formulaI18n.addResourceBundle('en', 'char_Anby_gen', char_Anby_gen)

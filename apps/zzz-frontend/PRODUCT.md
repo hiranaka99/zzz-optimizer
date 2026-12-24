@@ -34,12 +34,13 @@ Keeping the UI visually close to upstream was offered as a priority and was not 
 - Optimize gathers the agent, W-Engine and disc set sheets, teammates, enemy stats, bonus stats, Anomaly settings, damage type and the optimization target, then runs the solver.
 - Discs come in through the screenshot scanner (`libs/zzz/disc-scanner`) or ZOOD import (`libs/zzz/zood`). The database lives in the player's browser.
 - Game content is generated from the Hakush.in API (`libs/zzz/dm`, `libs/zzz/stats`). Images come from Enka and nanoka.cc.
+- The enemies of the current Deadly Assault and Shiyu Defense change more often than the app is released. The browser reads them from static.nanoka.cc when the enemy picker opens (`libs/zzz/page-optimize/src/Enemy/currentPeriods.ts`). Their values come from the table that ships with the app. Without that host, the full list of enemies still works.
 - Each published GitHub release deploys its static build to GitHub Pages (`deploy-site.yml`). `RELEASING.md` describes the process.
 
 ## Capabilities and Constraints
 
 - Stack: an Nx monorepo with React, MUI and Emotion, built by Vite. ZZZ code lives in `libs/zzz/*` (pages, UI, theme, formula, formula-ui, db, solver). Shared pieces live in `libs/common`, `libs/game-opt` and `libs/pando`.
-- A static site with no backend. All user data stays in local browser storage.
+- A static site with no backend. All user data stays in local browser storage. Requests to other hosts, such as the one for the current enemies, contain nothing about the player.
 - English is the only shipped locale (`libs/zzz/localization/assets/locales/en`). Copy goes through react-i18next.
 - Use the game's terms as players know them: Agent, W-Engine, Drive Disc (disc), disc set (2p/4p), Mindscape, Anomaly, Buildup, Aftershock, faction, specialty, rank S/A/B. `GLOSSARY-MAP.md` is the index of glossaries. The ZZZ glossary it links to (`libs/zzz/GLOSSARY.md`) has not been written yet.
 - The UI already exists and has an established MUI theme (`libs/zzz/theme`) with element, rank and Mindscape colours. No DESIGN.md records it yet.

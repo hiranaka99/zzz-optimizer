@@ -212,16 +212,37 @@ const teammateDatumSchema = z.object({
 
 export type TeammateDatum = z.infer<typeof teammateDatumSchema>
 
+export const enemyPresetSchema = z.object({
+  monsterId: z.number().int().positive(),
+  variantId: z.number().int().positive(),
+  /** The level that its DEF is for. Without one, it is that of level 60+. */
+  level: z.number().int().positive().optional(),
+})
+
+/**
+ * The enemy that the player picked. It only names the enemy: the squad's
+ * values count, and this version may not know the preset.
+ */
+export type EnemyPreset = z.infer<typeof enemyPresetSchema>
+
 const teamSchema = z.object({
   teammates: z.array(teammateDatumSchema).catch([]),
   frames: z.array(optFrameSchema).catch([]),
   enemyDef: z.number().catch(953),
   enemyStunMultiplier: z.number().catch(150),
+  enemyPreset: enemyPresetSchema.optional().catch(undefined),
 })
 
 export type Team = Omit<z.infer<typeof teamSchema>, 'frames'> & {
   frames: OptFrame[]
 }
+
+/** Everything that a squad stores about its enemy, except for conditionals. */
+export type TeamEnemy = Pick<
+  Team,
+  'enemyDef' | 'enemyStunMultiplier' | 'enemyPreset'
+> &
+  Pick<OptFrame, 'enemyStats'>
 
 export class TeamDataManager extends DataManager<
   CharacterKey,
@@ -242,6 +263,7 @@ export class TeamDataManager extends DataManager<
       frames: rawFrames,
       enemyDef,
       enemyStunMultiplier,
+      enemyPreset,
     } = result.data
 
     const teammates = this.validateTeammates(rawTeammates, key)
@@ -254,6 +276,7 @@ export class TeamDataManager extends DataManager<
       frames,
       enemyDef,
       enemyStunMultiplier,
+      ...(enemyPreset && { enemyPreset }),
     }
   }
 
@@ -606,6 +629,16 @@ export class TeamDataManager extends DataManager<
     })
   }
 
+  /** Replaces the whole enemy in one write, such as to pick one or to undo. */
+  setEnemy(teamKey: CharacterKey, enemy: TeamEnemy) {
+    const { enemyDef, enemyStunMultiplier, enemyPreset, enemyStats } = enemy
+    return this.set(teamKey, (team) => {
+      const frames = [...team.frames]
+      frames[0] = { ...getTeamFrame0(team), enemyStats }
+      return { enemyDef, enemyStunMultiplier, enemyPreset, frames }
+    })
+  }
+
   setFrame0(
     teamKey: CharacterKey,
     update: Partial<OptFrame> | ((frame: OptFrame) => Partial<OptFrame> | false)
@@ -710,6 +743,13 @@ const emptyFrame0 = (): OptFrame => ({
 // for the current implementation the team is limited to only the first frame.
 export function getTeamFrame0(team: Team): OptFrame {
   return team.frames[0] ?? emptyFrame0()
+}
+
+/** Saved rows are never changed in place, so this stays as it is. */
+export function getTeamEnemy(team: Team): TeamEnemy {
+  const { enemyDef, enemyStunMultiplier, enemyPreset } = team
+  const { enemyStats } = getTeamFrame0(team)
+  return { enemyDef, enemyStunMultiplier, enemyPreset, enemyStats }
 }
 
 export function initialTeam(mainKey: CharacterKey): Team {

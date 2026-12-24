@@ -1,4 +1,4 @@
-import { prod, sum } from '@genshin-optimizer/pando/engine'
+import { max, prod, sum } from '@genshin-optimizer/pando/engine'
 import type { TagMapNodeEntries } from '../util'
 import { enemy, own, ownBuff, percent } from '../util'
 
@@ -7,9 +7,10 @@ const data: TagMapNodeEntries = [
   ownBuff.formula.daze_mult_.add(
     sum(percent(1), own.final.dazeInc_, prod(-1, own.final.dazeRed_))
   ),
-  // Enemy Daze Resistance Multiplier
+  // Enemy Daze Resistance Multiplier. The floor is the app's own (#734), so that
+  // more than 100% RES never counts as negative Daze.
   ownBuff.formula.enemyDazeRes_mult_.add(
-    sum(percent(1), prod(-1, enemy.common.dazeRes_))
+    max(sum(percent(1), prod(-1, enemy.common.dazeRes_)), 0)
   ),
   // Enemy Daze Taken Multiplier
   ownBuff.formula.enemyDazeTaken_mult_.add(

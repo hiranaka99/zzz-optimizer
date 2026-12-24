@@ -5,6 +5,7 @@ import { Box, Button, Typography } from '@mui/material'
 import { type ReactNode, type RefObject, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { countConditionals } from '../assumptions'
+import { usePickedEnemy } from '../Enemy/useEnemies'
 import { openHitMode } from '../optimizeSections'
 
 type Opener = RefObject<HTMLButtonElement | null>
@@ -35,6 +36,7 @@ export function SearchAssumptions({
   const { t } = useTranslation('page_optimize')
   const { key } = useCharacterContext()!
   const counts = countConditionals(key, conditionals)
+  const enemy = usePickedEnemy(key)
   const titleId = useId()
   // A W-Engine that isn't searched has its conditionals on the Setup tab only.
   const openWengine = () =>
@@ -60,6 +62,13 @@ export function SearchAssumptions({
       <Part onClick={openHitMode}>
         {t('hitMode', { mode: t(`hitModes.${critMode}`) })}
       </Part>
+      {enemy && (
+        <Part onClick={() => openSetup('enemyStats')}>
+          {t(enemy.changed ? 'assumptions.enemyChanged' : 'assumptions.enemy', {
+            name: enemy.choice.name,
+          })}
+        </Part>
+      )}
       <Part onClick={() => openSetup('enemyStats')}>
         {t(counts.stunned ? 'assumptions.stunned' : 'assumptions.notStunned')}
       </Part>
