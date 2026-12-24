@@ -239,6 +239,8 @@
   "builds": "Builds",
   "savedBuilds": "Saved builds",
   "savedBuildsHelp": "Values use your current target, squad, enemy and gear levels.",
+  "savedCopiesHelp": "Before an equip, the replaced gear is saved as “Before”. Only the last {{number}} are kept. Rename one to keep it for good.",
+  "savedCopy": "Before ({{date}})",
   "noSavedBuilds": "Save a build from the results or the equipped gear to keep it here.",
   "unnamedBuild": "Unnamed build",
   "savedOn": "Saved: {{date}}",

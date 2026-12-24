@@ -4,7 +4,11 @@ import {
   valueString,
 } from '@genshin-optimizer/common/util'
 import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
-import { planBuildEquip, type SavedBuild } from '@genshin-optimizer/zzz/db'
+import {
+  maxCopies,
+  planBuildEquip,
+  type SavedBuild,
+} from '@genshin-optimizer/zzz/db'
 import {
   useCharacterContext,
   useDatabaseContext,
@@ -44,6 +48,7 @@ import {
   useRef,
   useState,
 } from 'react'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { SectionHeading } from '../SectionHeading'
 import { BuildRow } from './BuildRow'
@@ -90,6 +95,8 @@ export const SavedBuilds = memo(function SavedBuilds() {
       <EquipConfirmation builds={builds.map(({ gear }) => gear)} />
       <Typography color="text.secondary">
         {t(builds.length ? 'savedBuildsHelp' : 'noSavedBuilds')}
+        {builds.some(({ automatic }) => automatic) &&
+          ` ${t('savedCopiesHelp', { number: maxCopies })}`}
       </Typography>
       {builds.map((build) => (
         <SavedBuildRow
@@ -150,7 +157,10 @@ function SavedBuildRow({
   const { database } = useDatabaseContext()
   const character = useCharacterContext()!
   const { gear } = saved
-  const name = saved.name || t('unnamedBuild')
+  const name = saved.automatic
+    ? // The date tells the copies apart, also in the names of the buttons.
+      t('savedCopy', { date: savedTime(t, saved.savedDate) })
+    : saved.name || t('unnamedBuild')
   const discs = useDiscs(gear.discIds)
   const wengine = useWengine(gear.wengineId)
   // The plan reads the current gear of the build and Agent from the database.
@@ -192,7 +202,7 @@ function SavedBuildRow({
                 : t('noPiecesLeft')}
             </Typography>
           )}
-          <SavedFrom saved={saved} />
+          {!saved.automatic && <SavedFrom saved={saved} />}
         </>
       }
       actions={
@@ -235,21 +245,22 @@ function CurrentScore({ baseValue }: { baseValue: number | undefined }) {
   )
 }
 
+const savedTime = (t: TFunction<'page_optimize'>, date: number) =>
+  date ? new Date(date).toLocaleString() : t('unknownTime')
+
 /** When it was saved, and which search found it. */
 function SavedFrom({ saved: { savedDate, search } }: { saved: SavedBuild }) {
   const { t } = useTranslation('page_optimize')
-  const time = (date: number) =>
-    date ? new Date(date).toLocaleString() : t('unknownTime')
   return (
     <Typography variant="body2" color="text.secondary">
-      {t('savedOn', { date: time(savedDate) })}
+      {t('savedOn', { date: savedTime(t, savedDate) })}
       {search && (
         <>
           <br />
           {t('savedFrom', {
             target: search.targetLabel ?? t('unknownTarget'),
             metric: t([`metric.${search.target?.dim}`, 'unknownMetric']),
-            date: time(search.buildDate),
+            date: savedTime(t, search.buildDate),
           })}
         </>
       )}

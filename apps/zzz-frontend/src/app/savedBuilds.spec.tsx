@@ -406,3 +406,63 @@ it('moves nothing if a piece disappears during the review, and says when none is
   expect(list().queryByRole('button', { name: /^Equip/ })).toBeNull()
   expect(screen.queryByRole('alert')).toBeNull()
 }, 60000)
+
+it('saves the gear that a result replaces, to equip again after leaving the page', async () => {
+  const { database, worn, better, wengineId } = setup()
+  targetTurboVolt(database)
+  database.optConfigs.newOrSetGeneratedBuildList(database.optConfigs.keys[0], {
+    buildDate: 1,
+    builds: [{ discIds: better, wengineId, value: 42 }],
+  })
+  const view = await renderOptimize(database)
+  expect(names()).toEqual([])
+  const write = database.storage.set.bind(database.storage)
+  const full = vi.spyOn(database.storage, 'set')
+  full.mockImplementation(() => {
+    throw Error('full')
+  })
+  const equip = () => {
+    click('Review build 1')
+    click('Confirm equip')
+  }
+  equip()
+  expect((await screen.findByRole('alert')).textContent).toMatch(
+    /Your equipment is unchanged/
+  )
+  expect(wears(database)).toEqual({ discIds: worn, wengineId })
+  expect(names()).toEqual([])
+  full.mockImplementation(write)
+  equip()
+  await waitFor(() => expect(names()).toHaveLength(1))
+  view.unmount()
+
+  const reopened = new ZzzDatabase(1, database.storage)
+  await renderOptimize(reopened)
+  const [before] = names()
+  const [{ savedDate }] = reopened.generatedBuildList.savedBuilds('Anby')
+  const date = new Date(savedDate).toLocaleString()
+  expect(before).toBe(`Before (${date})`)
+  expect(score(before!)).toContain(before)
+  expect(list().getByText(/last 5 .*Rename/)).toBeTruthy()
+  click(`Equip ${before}`)
+  expect(wears(reopened)).toEqual({ discIds: worn, wengineId })
+  expect(await list().findByText(`Equipped ${before} on Anby.`)).toBeTruthy()
+  expect(names()).toHaveLength(2)
+}, 60000)
+
+it('keeps a copy for good once its suggested name is confirmed', async () => {
+  const { database, better, wengineId } = setup()
+  database.generatedBuildList.saveBuild({
+    agent: 'Anby',
+    name: 'New',
+    gear: { discIds: better, wengineId },
+  })
+  await renderOptimize(database)
+  click('Equip New')
+  const before = names().find((name) => name !== 'New')!
+  click(`Rename ${before}`)
+  await save()
+  expect(names().sort()).toEqual([before, 'New'])
+  expect(score(before)).toMatch(/Saved: /)
+  expect(list().queryByText(/last 5/)).toBeNull()
+}, 60000)
